@@ -24,9 +24,9 @@ use dmsg_types::{
     AccountId, Approval, CertifiedBatch, Ed25519Signature, Error, Hash, Result, ensure,
     user::{
         AccountCommand, AccountInfo, AccountMutation, AccountPqInfo, AdmissionTicket,
-        ControllerRole, CreateAccount, Device, DevicePqCommitment, DevicePqKeyEntry,
-        DevicePqKeysBundle, HardwarePurpose, MAX_DEVICES, OperationReceipt, PqSnapshot,
-        SecuritySnapshot, UserInit, XWING_PUBLIC_LEN, XWING_SUITE,
+        ControllerRole, CreateAccount, Device, DevicePqCommitment, DevicePqKeysBundle,
+        HardwarePurpose, MAX_DEVICES, OperationReceipt, PqSnapshot, SecuritySnapshot, UserInit,
+        XWING_PUBLIC_LEN, XWING_SUITE,
     },
 };
 use futures_util::future::{Either, join, join3, select, try_join, try_join_all};
@@ -1004,117 +1004,89 @@ pub(crate) async fn fetch_pq_commitments_if_present(
     Ok(Some(bundle.commitments))
 }
 
-/// Fetch full active device PQ keys for `account` and verify every key against
-/// `commitments` (already authenticated via `PqSnapshot.pq_keys_root`).
-///
-/// When `cloud` is provided, reads immutable raw KEM blobs from
-/// `/public/pq-keys/kem/{digest}` first and falls back to `dmsg_user`'s
-/// `get_device_pq_keys` query for any missing or unavailable devices.
-///
-/// # Errors
-/// Returns `Error::IntegrityFailed` if any returned key mismatches its certified
-/// commitment, fails X-Wing syntax validation, or is absent from both sources;
-/// returns `Error::Unavailable` when the relay is unreachable and the canister
-/// no longer retains raw blobs.
+/// Resolve the requested devices' X-Wing keys against their certified commitments.
+/// Local keys (e.g. from a pairing token) and relay replies use the same checks.
+/// A relay miss falls back to one batched canister query for the unresolved keys.
 pub(crate) async fn fetch_verified_device_pq_keys(
     ic: &Ic,
-    cloud: Option<&Cloud>,
-    home: Principal,
-    account: &AccountId,
-    commitments: &BTreeMap<Hash, DevicePqCommitment>,
+    cloud: &Cloud,
+    security: &Security,
     device_ids: Vec<Hash>,
-) -> Result<BTreeMap<Hash, DevicePqKeyEntry>> {
-    if commitments.is_empty() {
-        return Ok(BTreeMap::new());
-    }
-    let mut targets: Vec<Hash> = if device_ids.is_empty() {
-        commitments.keys().copied().collect()
-    } else {
-        device_ids
-            .into_iter()
-            .filter(|id| commitments.contains_key(id))
-            .collect()
-    };
+    local_keys: &[(Hash, &[u8])],
+) -> Result<BTreeMap<Hash, Vec<u8>>> {
+    let commitments = &security.pq_commitments;
+    let mut targets = device_ids;
+    targets.retain(|id| commitments.contains_key(id));
     targets.sort();
     targets.dedup();
-    if targets.is_empty() {
-        return Ok(BTreeMap::new());
-    }
 
-    let mut verified = BTreeMap::new();
-    let mut missing = Vec::new();
-    let mut relay_unavailable: Option<Error> = None;
-
-    if let Some(cloud) = cloud {
-        for id in targets {
-            let expected = &commitments[&id];
-            if relay_unavailable.is_some() {
-                missing.push(id);
-                continue;
-            }
-            match cloud.public_pq_key("kem", &expected.kem_digest).await {
-                Ok(Some(bytes)) => {
-                    validate_pq_kem_public(&expected.kem_suite, &bytes)?;
-                    ensure(
-                        pq_kem_key_digest(&expected.kem_suite, &bytes) == expected.kem_digest,
-                        Error::IntegrityFailed,
-                    )?;
-                    verified.insert(
-                        id,
-                        DevicePqKeyEntry {
-                            device_id: id,
-                            kem_suite: expected.kem_suite.clone(),
-                            kem_pub: serde_bytes::ByteBuf::from(bytes),
-                            kem_digest: expected.kem_digest,
-                            registered_at: 0,
-                            registered_by: Hash::default(),
-                            sig_suite: expected.sig_suite.clone(),
-                            sig_pub: None,
-                            sig_digest: expected.sig_digest,
-                        },
-                    );
-                }
-                Ok(None) => missing.push(id),
-                Err(error @ Error::Unavailable(_)) => {
-                    relay_unavailable = Some(error);
-                    missing.push(id);
-                }
-                Err(error) => return Err(error),
-            }
-        }
-    } else {
-        missing = targets;
-    }
-
-    if !missing.is_empty() {
-        let reply: Result<DevicePqKeysBundle> = ic
-            .query(home, "get_device_pq_keys", (account, missing.clone()))
-            .await?;
-        let Some(bundle) = query_value(reply)? else {
-            return Err(Error::PolicyStale);
+    // At most MAX_DEVICES certified recipients. One unavailable blob must not
+    // prevent resolving another device whose only copy is on the relay.
+    let reads = targets.into_iter().map(|id| async move {
+        let expected = &commitments[&id];
+        let local = local_keys.iter().find(|(device, key)| {
+            *device == id && pq_kem_key_digest(&expected.kem_suite, key) == expected.kem_digest
+        });
+        let result = match local {
+            Some((_, key)) => Ok(Some(key.to_vec())),
+            None => cloud.public_pq_key("kem", &expected.kem_digest).await,
         };
+        (id, result)
+    });
+    let mut verified = BTreeMap::new();
+    let mut missing = BTreeMap::new();
+    for (id, result) in futures_util::future::join_all(reads).await {
+        match result {
+            Ok(Some(key)) => {
+                verify_kem_key(&commitments[&id], &key)?;
+                verified.insert(id, key);
+            }
+            Ok(None) => {
+                missing.insert(id, Error::IntegrityFailed);
+            }
+            Err(error @ Error::Unavailable(_)) => {
+                missing.insert(id, error);
+            }
+            Err(error) => return Err(error),
+        }
+    }
+    if !missing.is_empty() {
+        let requested: Vec<Hash> = missing.keys().copied().collect();
+        let reply: Result<DevicePqKeysBundle> = ic
+            .query(
+                security.snapshot.home_user,
+                "get_device_pq_keys",
+                (security.snapshot.account_id, requested),
+            )
+            .await?;
+        let bundle = query_value(reply)?.ok_or(Error::PolicyStale)?;
         ensure(bundle.commitments == *commitments, Error::PolicyStale)?;
         for entry in bundle.keys {
-            let Some(expected) = commitments.get(&entry.device_id) else {
-                continue;
-            };
-            validate_pq_kem_public(&entry.kem_suite, entry.kem_pub.as_slice())?;
-            let computed = pq_kem_key_digest(&entry.kem_suite, entry.kem_pub.as_slice());
             ensure(
-                entry.kem_suite == expected.kem_suite
-                    && entry.kem_digest == expected.kem_digest
-                    && computed == expected.kem_digest,
+                missing.remove(&entry.device_id).is_some(),
                 Error::IntegrityFailed,
             )?;
-            verified.insert(entry.device_id, entry);
+            let expected = &commitments[&entry.device_id];
+            ensure(
+                entry.kem_suite == expected.kem_suite && entry.kem_digest == expected.kem_digest,
+                Error::IntegrityFailed,
+            )?;
+            verify_kem_key(expected, &entry.kem_pub)?;
+            verified.insert(entry.device_id, entry.kem_pub.into_vec());
         }
-        for id in &missing {
-            if !verified.contains_key(id) {
-                return Err(relay_unavailable.unwrap_or(Error::IntegrityFailed));
-            }
+        if let Some(error) = missing.into_values().next() {
+            return Err(error);
         }
     }
     Ok(verified)
+}
+
+fn verify_kem_key(expected: &DevicePqCommitment, key: &[u8]) -> Result<()> {
+    validate_pq_kem_public(&expected.kem_suite, key)?;
+    ensure(
+        pq_kem_key_digest(&expected.kem_suite, key) == expected.kem_digest,
+        Error::IntegrityFailed,
+    )
 }
 
 /// Fetch the authenticated account PQ policy view when the home supports schema 19.
@@ -2311,7 +2283,7 @@ impl Client {
             .pq_commitments
             .contains_key(&device.device_id)
         {
-            if let Some((suite, public_key)) = pq_kem {
+            if let Some((suite, public_key)) = &pq_kem {
                 if !state.security.supports_pq()
                     || self.pq_unsupported.contains(&(account.home, account.id))
                 {
@@ -2322,8 +2294,8 @@ impl Client {
                             &state,
                             AccountCommand::SetDevicePqKey {
                                 device_id: device.device_id,
-                                suite,
-                                public_key: serde_bytes::ByteBuf::from(public_key),
+                                suite: suite.clone(),
+                                public_key: serde_bytes::ByteBuf::from(public_key.clone()),
                             },
                             None,
                         )
@@ -2344,7 +2316,12 @@ impl Client {
                 return Err(Error::Forbidden);
             }
         }
-        self.rotate_root().await.map(|_| ())
+        let pairing_key = pq_kem
+            .as_ref()
+            .map(|(_, key)| (device.device_id, key.as_slice()));
+        self.rotate_root_with_pairing_key(pairing_key)
+            .await
+            .map(|_| ())
     }
 
     /// Ensure this unlocked workspace holds an X-Wing device key sealed under
@@ -2560,9 +2537,8 @@ pub(crate) fn is_pq_root_upgrade_ready(state: &AccountState, device_id: &Hash) -
 /// the client lock.
 ///
 /// Fast-paths with zero network calls once both keys are already committed in
-/// cached certified security and this session has tried to mirror them to the
-/// relay (unless an administrator sees all `VaultUnlock` devices are ready to
-/// upgrade from a classical root to `RootBundle v4`).
+/// cached certified security and neither key is due for relay publication
+/// (unless an administrator can upgrade a classical root to `RootBundle v4`).
 /// Degrades silently against pre-upgrade canisters.
 ///
 /// # Errors
@@ -2585,6 +2561,7 @@ pub async fn sync_device_pq_keys<H: Hold>(h: &H) -> Result<SyncPqOutcome> {
             let kem_digest = pq_kem_key_digest(XWING_SUITE, &pq_pub);
             let sig_digest = crate::pqc::pq_sig_key_digest(crate::pqc::MLDSA65_SUITE, &pq_sig_pub);
             let device_id = c.workspace.meta.device_id;
+            let mut mirror_only = None;
             if let Some(sec) = &c.security
                 && sec.snapshot.account_id == account.id
                 && sec.pq_commitments.get(&device_id).is_some_and(|entry| {
@@ -2596,10 +2573,14 @@ pub async fn sync_device_pq_keys<H: Hold>(h: &H) -> Result<SyncPqOutcome> {
             {
                 let maybe_upgrade = sec.snapshot.content_root_digest != c.pq_v4_vetkd_root
                     && can_upgrade_pq_root(sec, &device_id);
-                let mirrored =
-                    c.pq_mirrored.contains(&kem_digest) && c.pq_mirrored.contains(&sig_digest);
-                if !maybe_upgrade && mirrored {
-                    return Ok(None);
+                let now = now_ms();
+                if !maybe_upgrade {
+                    if !c.pq_mirror_due(&kem_digest, now) && !c.pq_mirror_due(&sig_digest, now) {
+                        return Ok(None);
+                    }
+                    if crate::client::fresh(sec, &account.id) && sec.active(&device_id).is_ok() {
+                        mirror_only = Some(sec.clone());
+                    }
                 }
             }
             Ok(Some((
@@ -2611,14 +2592,40 @@ pub async fn sync_device_pq_keys<H: Hold>(h: &H) -> Result<SyncPqOutcome> {
                 pq_sig_pub,
                 kem_digest,
                 sig_digest,
+                mirror_only,
             )))
         })
         .await?;
-    let Some((account, device_id, generation, ic, pq_pub, pq_sig_pub, kem_digest, sig_digest)) =
-        prep
+    let Some((
+        account,
+        device_id,
+        generation,
+        ic,
+        pq_pub,
+        pq_sig_pub,
+        kem_digest,
+        sig_digest,
+        mirror_only,
+    )) = prep
     else {
         return Ok(SyncPqOutcome::default());
     };
+
+    if let Some(security) = mirror_only {
+        mirror_device_pq_keys_hold(
+            h,
+            &account.id,
+            generation,
+            &security,
+            device_id,
+            &pq_pub,
+            kem_digest,
+            &pq_sig_pub,
+            sig_digest,
+        )
+        .await;
+        return Ok(SyncPqOutcome::default());
+    }
 
     let mut state = read_account(&ic, account.home, &account.id).await?;
     h.with(|c| {
@@ -2837,9 +2844,10 @@ async fn mirror_device_pq_keys_hold<H: Hold>(
             if c.session_generation != generation {
                 return Ok(None);
             }
+            let now = now_ms();
             let pending: Vec<(Hash, PqKeyUploadItem)> = candidates
                 .into_iter()
-                .filter(|(digest, _)| !c.pq_mirrored.contains(digest))
+                .filter(|(digest, _)| c.pq_mirror_due(digest, now))
                 .collect();
             if pending.is_empty() {
                 return Ok(None);
@@ -2854,27 +2862,34 @@ async fn mirror_device_pq_keys_hold<H: Hold>(
                 account,
                 &items,
                 Some(&security.evidence),
-                now_ms(),
+                now,
             ) else {
                 return Ok(None);
             };
+            // Reserve this attempt before releasing the client; cancelled or
+            // failed requests become eligible again after the same cooldown.
+            for digest in &digests {
+                c.pq_mirror_after
+                    .insert(*digest, now + 5 * dmsg_types::MINUTE);
+            }
             Ok(Some((c.cloud.clone(), req, digests)))
         })
         .await;
     let Ok(Some((cloud, req, digests))) = prepared else {
         return;
     };
-    // One attempt per session: a relay that keeps refusing must not cost every
-    // sync pass and attestation an IC read and a relay write.
-    let _ = cloud.send(req).await;
-    let _ = h
-        .with(|c| {
-            for digest in digests {
-                c.pq_mirrored.insert(digest);
-            }
-            Ok(())
-        })
-        .await;
+    if cloud.send(req).await.is_ok() {
+        let _ = h
+            .with(|c| {
+                if c.session_generation == generation {
+                    for digest in digests {
+                        c.pq_mirror_after.insert(digest, u64::MAX);
+                    }
+                }
+                Ok(())
+            })
+            .await;
+    }
 }
 
 async fn fetch_unlock_secret_once(

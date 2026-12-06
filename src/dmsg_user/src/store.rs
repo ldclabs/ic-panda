@@ -44,27 +44,22 @@ pub(crate) enum CertMigration {
 /// Certification tree facade supporting zero-downtime incremental migration
 /// from legacy [`CertMap`] to [`CompactCertMap`].
 pub(crate) struct MigratingCertMap<M: StableMemory> {
-    legacy: CertMap<M>,
+    legacy: Option<CertMap<M>>,
     compact: CompactCertMap<M>,
     mode: CertMigration,
 }
 
 impl<M: StableMemory> MigratingCertMap<M> {
-    pub(crate) fn new(
-        legacy_leaves: M,
-        legacy_nodes: M,
-        compact_nodes: M,
-        compact_small: M,
-        compact_large: M,
-    ) -> Self {
+    pub(crate) fn new(compact_nodes: M, compact_small: M, compact_large: M) -> Self {
         Self {
-            legacy: CertMap::new(legacy_leaves, legacy_nodes),
+            legacy: None,
             compact: CompactCertMap::new(compact_nodes, compact_small, compact_large),
             mode: CertMigration::Ready,
         }
     }
 
-    pub(crate) fn set_mode(&mut self, mode: CertMigration) {
+    pub(crate) fn resume(&mut self, mode: CertMigration, leaves: M, nodes: M) {
+        self.legacy = (mode != CertMigration::Ready).then(|| CertMap::new(leaves, nodes));
         self.mode = mode;
     }
 
@@ -73,16 +68,19 @@ impl<M: StableMemory> MigratingCertMap<M> {
         &self.mode
     }
 
-    #[cfg(test)]
+    fn legacy(&self) -> &CertMap<M> {
+        self.legacy.as_ref().expect("legacy migration active")
+    }
+
     pub(crate) fn legacy_mut(&mut self) -> &mut CertMap<M> {
-        &mut self.legacy
+        self.legacy.as_mut().expect("legacy migration active")
     }
 
     #[cfg(test)]
     pub(crate) fn root_hash(&self) -> [u8; 32] {
         match self.mode {
             CertMigration::Ready => self.compact.root_hash(),
-            CertMigration::Legacy | CertMigration::Migrating { .. } => self.legacy.root_hash(),
+            CertMigration::Legacy | CertMigration::Migrating { .. } => self.legacy().root_hash(),
         }
     }
 
@@ -90,26 +88,26 @@ impl<M: StableMemory> MigratingCertMap<M> {
     pub(crate) fn get(&self, key: &[u8]) -> Option<[u8; 32]> {
         match self.mode {
             CertMigration::Ready => self.compact.get(key),
-            CertMigration::Legacy | CertMigration::Migrating { .. } => self.legacy.get(key),
+            CertMigration::Legacy | CertMigration::Migrating { .. } => self.legacy().get(key),
         }
     }
 
     pub(crate) fn publish(&self) {
         match self.mode {
             CertMigration::Ready => self.compact.publish(),
-            CertMigration::Legacy | CertMigration::Migrating { .. } => self.legacy.publish(),
+            CertMigration::Legacy | CertMigration::Migrating { .. } => self.legacy().publish(),
         }
     }
 
     pub(crate) fn set(&mut self, key: Vec<u8>, child: [u8; 32]) -> bool {
         match &self.mode {
             CertMigration::Ready => self.compact.set(key, child),
-            CertMigration::Legacy => self.legacy.set(key, child),
+            CertMigration::Legacy => self.legacy_mut().set(key, child),
             CertMigration::Migrating { cursor } => {
                 let mirror = cursor
                     .as_ref()
                     .is_some_and(|bound| key.as_slice() <= bound.as_slice());
-                let changed = self.legacy.set(key.clone(), child);
+                let changed = self.legacy_mut().set(key.clone(), child);
                 if changed && mirror {
                     self.compact.set(key, child);
                 }
@@ -121,12 +119,10 @@ impl<M: StableMemory> MigratingCertMap<M> {
     pub(crate) fn delete(&mut self, key: &[u8]) -> bool {
         match &self.mode {
             CertMigration::Ready => self.compact.delete(key),
-            CertMigration::Legacy => self.legacy.delete(key),
+            CertMigration::Legacy => self.legacy_mut().delete(key),
             CertMigration::Migrating { cursor } => {
-                let mirror = cursor
-                    .as_ref()
-                    .is_some_and(|bound| key <= bound.as_slice());
-                let changed = self.legacy.delete(key);
+                let mirror = cursor.as_ref().is_some_and(|bound| key <= bound.as_slice());
+                let changed = self.legacy_mut().delete(key);
                 if changed && mirror {
                     self.compact.delete(key);
                 }
@@ -144,7 +140,7 @@ impl<M: StableMemory> MigratingCertMap<M> {
         match self.mode {
             CertMigration::Ready => self.compact.batch(canister, keys, value),
             CertMigration::Legacy | CertMigration::Migrating { .. } => {
-                self.legacy.batch(canister, keys, value)
+                self.legacy().batch(canister, keys, value)
             }
         }
     }
@@ -159,12 +155,13 @@ impl<M: StableMemory> MigratingCertMap<M> {
             CertMigration::Legacy => None,
             CertMigration::Migrating { cursor } => cursor.clone(),
         };
-        if cursor.is_none() && self.legacy.is_empty() {
+        if cursor.is_none() && self.legacy().is_empty() {
+            self.legacy = None;
             self.mode = CertMigration::Ready;
             return CertMigration::Ready;
         }
         let page = self
-            .legacy
+            .legacy()
             .leaves_page(cursor.as_deref(), max_leaves.saturating_add(1));
         let mut has_more = page.len() > max_leaves;
         for (processed, (key, child_hash)) in page.into_iter().take(max_leaves).enumerate() {
@@ -180,15 +177,16 @@ impl<M: StableMemory> MigratingCertMap<M> {
         } else {
             assert_eq!(
                 self.compact.len(),
-                self.legacy.len(),
+                self.legacy().len(),
                 "compact cert count mismatch"
             );
             assert_eq!(
                 self.compact.root_hash(),
-                self.legacy.root_hash(),
+                self.legacy().root_hash(),
                 "compact cert root mismatch"
             );
-            self.legacy.clear_fast();
+            self.legacy_mut().clear_fast();
+            self.legacy = None;
             self.mode = CertMigration::Ready;
         }
         self.mode.clone()
@@ -237,7 +235,7 @@ thread_local! {
     > = RefCell::new(StableBTreeMap::init(memory(5)));
     // Hashes only: each certified value is rebuilt from its record for a witness.
     pub(crate) static CERT: RefCell<MigratingCertMap<Memory>> = RefCell::new(
-        MigratingCertMap::new(memory(9), memory(10), memory(14), memory(15), memory(16))
+        MigratingCertMap::new(memory(14), memory(15), memory(16))
     );
     pub(crate) static PQ_ACCOUNTS: RefCell<
         StableBTreeMap<Vec<u8>, CompactStored<AccountPqState>, Memory>,
@@ -389,7 +387,7 @@ pub(crate) fn save_account(s: &AccountState) {
         default_home_user(),
         try_with_config(|cfg| cfg.init.home_cose),
     );
-    ACCOUNTS.with_borrow_mut(|t| t.put(s.account_id.as_slice(), &repr));
+    ACCOUNTS.with_borrow_mut(|t| t.insert(s.account_id.as_slice().to_vec(), Stored(repr)));
 }
 
 /// Persist `s`, update its security leaf and optionally its `pq/<account>` leaf,

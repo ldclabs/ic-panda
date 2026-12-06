@@ -326,32 +326,19 @@ impl<H: Hold> Devices for Certified<'_, H> {
         if !state.security.pq_commitments.contains_key(device) {
             return Ok(None);
         }
-        let (ic, cloud, home, account) = self
+        let (ic, cloud) = self
             .0
-            .with(|c| {
-                let account = c.account()?;
-                Ok((
-                    c.session()?.ic.clone(),
-                    c.cloud.clone(),
-                    account.home,
-                    account.id,
-                ))
-            })
+            .with(|c| Ok((c.session()?.ic.clone(), c.cloud.clone())))
             .await?;
-        let verified = crate::account::fetch_verified_device_pq_keys(
+        let mut verified = crate::account::fetch_verified_device_pq_keys(
             &ic,
-            Some(&cloud),
-            home,
-            &account,
-            &state.security.pq_commitments,
+            &cloud,
+            &state.security,
             vec![*device],
+            &[],
         )
         .await?;
-        Ok(verified
-            .into_iter()
-            .next()
-            .filter(|(_, entry)| entry.kem_suite == crate::pqc::XWING_SUITE)
-            .map(|(_, entry)| entry.kem_pub.into_vec()))
+        Ok(verified.remove(device))
     }
 }
 

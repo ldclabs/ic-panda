@@ -1224,6 +1224,16 @@ fn phase3_hybrid_attestation_schema3_anti_stripping_and_upgrade() {
             )
             .is_err()
     );
+    assert!(
+        query::<_, Result<DevicePqBlobPage>>(
+            &env.ic,
+            env.user,
+            person(1),
+            "preview_device_pq_blobs",
+            (ByteBuf::new(),),
+        )
+        .is_err()
+    );
     let noop_prune: Option<ByteBuf> = update(
         &env.ic,
         env.user,
@@ -1286,13 +1296,34 @@ fn phase3_hybrid_attestation_schema3_anti_stripping_and_upgrade() {
 
     // Drain raw `DEVICE_PQ_KEYS` rows while preserving commitments + certified `pq/<account>`.
     let mut cursor = ByteBuf::new();
+    assert!(
+        env.ic
+            .update_call(
+                env.user,
+                governance,
+                "prune_device_pq_blobs",
+                candid::encode_args((&cursor,)).unwrap()
+            )
+            .is_err()
+    );
     for _ in 0..8 {
+        let page = query::<_, Result<DevicePqBlobPage>>(
+            &env.ic,
+            env.user,
+            governance,
+            "preview_device_pq_blobs",
+            (&cursor,),
+        )
+        .unwrap();
+        if cursor.is_empty() {
+            assert_eq!(page.entries, vec![(id, keys_bundle.keys[0].clone())]);
+        }
         match update::<_, Option<ByteBuf>>(
             &env.ic,
             env.user,
             governance,
             "prune_device_pq_blobs",
-            (cursor,),
+            (cursor, Some(page.confirmation)),
         ) {
             Some(next) => cursor = next,
             None => break,

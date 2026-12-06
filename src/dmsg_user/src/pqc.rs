@@ -9,14 +9,10 @@ use crate::stable_codec::DevicePqKeyEntryRepr;
 use crate::state::AccountState;
 use crate::store::{DEVICE_PQ_KEYS, PQ_ACCOUNTS};
 use dmsg_protocol::{pq_keys_root, pq_recovery_kit_digest};
-use dmsg_runtime::storage::MapExt;
+use dmsg_runtime::storage::{MapExt, Stored};
 use dmsg_types::{user::*, *};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-
-/// Local stable-storage wrapper for [`DevicePqKeyEntry`].
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
-pub(crate) struct StoredDevicePqKey(pub(crate) DevicePqKeyEntry);
 
 /// Persistent per-account post-quantum policy and root-history invariants.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -110,10 +106,6 @@ pub(crate) struct PqContext {
     pub(crate) device_keys: BTreeMap<Hash, DevicePqKeyEntry>,
     /// Authoritative active PQ key commitments independent of raw blob storage.
     pub(crate) commitments: BTreeMap<Hash, DevicePqCommitment>,
-    /// Devices revoked in this transaction whose `DEVICE_PQ_KEYS` rows must be deleted.
-    pub(crate) removed_devices: Vec<Hash>,
-    /// Set by `complete_recovery` to clear every prior device's `DEVICE_PQ_KEYS` row.
-    pub(crate) cleared_all: bool,
 }
 
 impl PqContext {
@@ -124,42 +116,29 @@ impl PqContext {
     }
 
     pub(crate) fn commitment(&self, device_id: &Hash) -> Option<DevicePqCommitment> {
-        if let Some(c) = self.commitments.get(device_id) {
-            return Some(c.clone());
-        }
-        self.device_keys
-            .get(device_id)
-            .map(commitment_from_entry)
+        self.commitments.get(device_id).cloned()
     }
 
     pub(crate) fn has_device_key(&self, device_id: &Hash) -> bool {
-        self.commitments.contains_key(device_id) || self.device_keys.contains_key(device_id)
+        self.commitments.contains_key(device_id)
     }
 
     pub(crate) fn has_sig_key(&self, device_id: &Hash) -> bool {
         self.commitments
             .get(device_id)
             .is_some_and(|c| c.sig_digest.is_some())
-            || self
-                .device_keys
-                .get(device_id)
-                .is_some_and(|e| e.sig_digest.is_some() || e.sig_pub.is_some())
     }
 
     pub(crate) fn kem_commitment(&self, device_id: &Hash) -> Option<(&str, Hash)> {
-        if let Some(c) = self.commitments.get(device_id) {
-            return Some((c.kem_suite.as_str(), c.kem_digest));
-        }
-        self.device_keys
+        self.commitments
             .get(device_id)
-            .map(|e| (e.kem_suite.as_str(), e.kem_digest))
+            .map(|c| (c.kem_suite.as_str(), c.kem_digest))
     }
 
     pub(crate) fn set_entry(&mut self, device_id: Hash, entry: DevicePqKeyEntry) {
         self.commitments
             .insert(device_id, commitment_from_entry(&entry));
         self.device_keys.insert(device_id, entry);
-        self.removed_devices.retain(|id| *id != device_id);
     }
 
     pub(crate) fn set_signing_commitment(
@@ -171,15 +150,12 @@ impl PqContext {
         now: u64,
         by: Hash,
     ) {
-        if let Some(c) = self.commitments.get_mut(&device_id) {
-            c.sig_suite = Some(suite.clone());
-            c.sig_digest = Some(sig_digest);
-        } else if let Some(entry) = self.device_keys.get(&device_id) {
-            let mut c = commitment_from_entry(entry);
-            c.sig_suite = Some(suite.clone());
-            c.sig_digest = Some(sig_digest);
-            self.commitments.insert(device_id, c);
-        }
+        let commitment = self
+            .commitments
+            .get_mut(&device_id)
+            .expect("validated KEM commitment");
+        commitment.sig_suite = Some(suite.clone());
+        commitment.sig_digest = Some(sig_digest);
         if let Some(entry) = self.device_keys.get_mut(&device_id) {
             entry.sig_suite = Some(suite);
             entry.sig_pub = Some(public_key);
@@ -192,16 +168,11 @@ impl PqContext {
     pub(crate) fn remove_device(&mut self, device_id: &Hash) {
         self.commitments.remove(device_id);
         self.device_keys.remove(device_id);
-        if !self.removed_devices.contains(device_id) {
-            self.removed_devices.push(*device_id);
-        }
     }
 
     pub(crate) fn clear_all_devices(&mut self) {
         self.commitments.clear();
         self.device_keys.clear();
-        self.removed_devices.clear();
-        self.cleared_all = true;
     }
 
     pub(crate) fn active_commitments(
@@ -326,18 +297,15 @@ pub(crate) fn command_uses_pq(command: &AccountCommand) -> bool {
 pub(crate) fn load_context_for_command(
     account: &AccountState,
     command: &AccountCommand,
-    store_pq_blobs: bool,
 ) -> PqContext {
     let Some(state) = load_state(&account.account_id) else {
         return PqContext::default();
     };
     if let Some(commitments) = state.commitments.clone() {
         let mut device_keys = BTreeMap::new();
-        // When raw blobs remain enabled, load only the single target device row
-        // so rotating KEM keeps `sig_pub` and updating signing keeps `kem_pub`.
-        if store_pq_blobs
-            && let AccountCommand::SetDevicePqKey { device_id, .. }
-            | AccountCommand::SetDevicePqSigningKey { device_id, .. } = command
+        // A retained row stays usable until its verified off-chain copy is pruned.
+        if let AccountCommand::SetDevicePqKey { device_id, .. }
+        | AccountCommand::SetDevicePqSigningKey { device_id, .. } = command
             && commitments.contains_key(device_id)
             && let Some(entry) = load_device_pq_key(&account.account_id, device_id)
         {
@@ -347,8 +315,6 @@ pub(crate) fn load_context_for_command(
             state: Some(state),
             device_keys,
             commitments,
-            removed_devices: Vec::new(),
-            cleared_all: false,
         };
     }
     load_context_with_state(account, state)
@@ -383,8 +349,6 @@ fn load_context_with_state(account: &AccountState, state: AccountPqState) -> PqC
         state: Some(state),
         device_keys,
         commitments,
-        removed_devices: Vec::new(),
-        cleared_all: false,
     }
 }
 
@@ -412,9 +376,8 @@ pub(crate) fn persist_context(
     persist_context_with_blobs(account, before, after, true)
 }
 
-/// Persist changed PQ state and (when `store_pq_blobs` is true) changed raw
-/// `DEVICE_PQ_KEYS` rows. When `store_pq_blobs` is false, raw blobs are never
-/// written and any rotated/revoked/cleared device's stale blob is removed.
+/// Keep existing raw rows in sync until they are explicitly pruned. With
+/// storage disabled, new or previously pruned devices keep only commitments.
 pub(crate) fn persist_context_with_blobs(
     account: &AccountState,
     before: &PqContext,
@@ -439,98 +402,84 @@ pub(crate) fn persist_context_with_blobs(
         }
     }
     DEVICE_PQ_KEYS.with_borrow_mut(|t| {
-        if after.cleared_all {
-            for device_id in before.commitments.keys().chain(before.device_keys.keys()) {
-                let key = device_pq_key(account_id, device_id);
-                if t.contains(&key) {
-                    t.delete(&key);
-                    changed = true;
-                }
-            }
-        }
-        for device_id in &after.removed_devices {
-            let key = device_pq_key(account_id, device_id);
-            if t.contains(&key) {
-                t.delete(&key);
-                changed = true;
-            }
-        }
-        for device_id in before.device_keys.keys() {
-            if !after.device_keys.contains_key(device_id)
-                && !after.removed_devices.contains(device_id)
-            {
+        for device_id in before.commitments.keys() {
+            if !after.commitments.contains_key(device_id) {
                 t.delete(&device_pq_key(account_id, device_id));
-                changed = true;
             }
         }
         for (device_id, entry) in &after.device_keys {
-            if before.device_keys.get(device_id) != Some(entry) {
-                let key = device_pq_key(account_id, device_id);
-                if store_pq_blobs {
-                    t.put(&key, &DevicePqKeyEntryRepr::for_store(entry));
-                    changed = true;
-                } else if t.contains(&key) {
-                    t.delete(&key);
-                    changed = true;
-                }
-            }
-        }
-        if !store_pq_blobs {
-            for (device_id, c) in &after.commitments {
-                if before.commitments.get(device_id) != Some(c) {
-                    let key = device_pq_key(account_id, device_id);
-                    if t.contains(&key) {
-                        t.delete(&key);
-                        changed = true;
-                    }
-                }
+            let previous = before.device_keys.get(device_id);
+            if (store_pq_blobs || previous.is_some()) && previous != Some(entry) {
+                t.insert(
+                    device_pq_key(account_id, device_id),
+                    Stored(DevicePqKeyEntryRepr::for_store(entry)),
+                );
+                changed = true;
             }
         }
     });
     changed
 }
 
-/// Bounded maintenance cleanup that backfills inline `AccountPqState.commitments`
-/// for legacy pre-schema-22 rows before deleting up to 64 raw `DEVICE_PQ_KEYS` blobs.
-/// Callers must enforce admin authority and `!cfg.store_pq_blobs`.
-pub(crate) fn prune_device_pq_blobs(after: Vec<u8>) -> Option<Vec<u8>> {
-    use std::ops::Bound::{Excluded, Unbounded};
-    let keys: Vec<Vec<u8>> = DEVICE_PQ_KEYS.with_borrow(|t| {
-        t.keys_range((Excluded(after), Unbounded))
-            .take(64)
-            .collect()
-    });
+pub(crate) fn device_pq_blob_page(after: Vec<u8>) -> DevicePqBlobPage {
+    let entries: Vec<_> = DEVICE_PQ_KEYS
+        .with_borrow(|t| t.page(after, 64))
+        .into_iter()
+        .map(|(key, row)| {
+            let (account, device) = key.split_at(12);
+            let account = AccountId::try_from(account).expect("stored PQ account ID");
+            let device = Hash::new(device.try_into().expect("stored PQ device ID"));
+            (account, row.into_entry(device))
+        })
+        .collect();
+    let confirmation = dmsg_protocol::digest("dmsg/prune-device-pq-blobs/v1", &entries);
+    DevicePqBlobPage {
+        entries,
+        confirmation,
+    }
+}
+
+/// Clear only the page whose off-chain copies the operator confirmed. A rotation
+/// or a concurrent prune invalidates the confirmation before any rows are changed.
+pub(crate) fn prune_device_pq_blobs(
+    after: Vec<u8>,
+    confirmation: Option<Hash>,
+) -> Result<Option<Vec<u8>>> {
+    let page = device_pq_blob_page(after);
+    if page.entries.is_empty() {
+        return Ok(None);
+    }
+    ensure(
+        confirmation == Some(page.confirmation),
+        Error::VersionConflict,
+    )?;
     let mut cursor = None;
-    let mut backfilled: Option<AccountId> = None;
-    for key in keys {
+    let mut backfilled = None;
+    for (account_id, entry) in page.entries {
         if cursor.is_some() && crate::store::prune_budget_exceeded() {
             break;
         }
-        if key.len() >= 12
-            && let Ok(raw) = <[u8; 12]>::try_from(&key[..12])
-        {
-            let account_id = AccountId(raw);
-            if backfilled != Some(account_id) {
-                if let (Ok(account), Some(mut state)) =
-                    (crate::store::load(&account_id), load_state(&account_id))
-                    && (state.commitments.is_none() || state.pq_keys_root.is_none())
-                {
-                    let active = state
-                        .commitments
-                        .clone()
-                        .unwrap_or_else(|| scan_active_commitments(&account));
-                    state.pq_keys_root = Some(pq_keys_root(&active));
-                    state.offline_recovery_digest = state.compute_offline_recovery_digest();
-                    state.commitments = Some(active);
-                    PQ_ACCOUNTS.with_borrow_mut(|t| t.put(account_id.as_slice(), &state));
-                }
-                backfilled = Some(account_id);
+        if backfilled != Some(account_id) {
+            // Legacy commitments must be materialized while all its raw rows still exist.
+            let mut state = load_state(&account_id).expect("stored PQ account");
+            if state.commitments.is_none() || state.pq_keys_root.is_none() {
+                let account = crate::store::load(&account_id).expect("stored account");
+                let active = state
+                    .commitments
+                    .take()
+                    .unwrap_or_else(|| scan_active_commitments(&account));
+                state.pq_keys_root = Some(pq_keys_root(&active));
+                state.offline_recovery_digest = state.compute_offline_recovery_digest();
+                state.commitments = Some(active);
+                PQ_ACCOUNTS.with_borrow_mut(|t| t.put(account_id.as_slice(), &state));
             }
+            backfilled = Some(account_id);
         }
+        let key = device_pq_key(&account_id, &entry.device_id);
         DEVICE_PQ_KEYS.with_borrow_mut(|t| t.delete(&key));
         cursor = Some(key);
     }
-    cursor
+    Ok(cursor)
 }
 
 pub(crate) fn build_snapshot(
@@ -718,6 +667,12 @@ mod tests {
 
     fn sign(key: &SigningKey, msg: &[u8]) -> Ed25519Signature {
         key.sign(msg).to_bytes().into()
+    }
+
+    fn assert_device_key_round_trip(entry: &DevicePqKeyEntry) {
+        let bytes = cbor2::to_vec(&DevicePqKeyEntryRepr::for_store(entry)).unwrap();
+        let row: DevicePqKeyEntryRepr = cbor2::from_slice(&bytes).unwrap();
+        assert_eq!(row.into_entry(entry.device_id), *entry);
     }
 
     fn synthetic_xwing_pub(seed: u8) -> Vec<u8> {
@@ -1244,11 +1199,7 @@ mod tests {
             compact_from_bytes::<AccountPqState>(&compact_bytes(stored_state)),
             *stored_state
         );
-        let stored_key = StoredDevicePqKey(pq.device_keys.get(&new_id).unwrap().clone());
-        assert_eq!(
-            compact_from_bytes::<StoredDevicePqKey>(&compact_bytes(&stored_key)),
-            stored_key
-        );
+        assert_device_key_round_trip(&pq.device_keys[&new_id]);
     }
 
     #[test]
@@ -1529,12 +1480,8 @@ mod tests {
         };
         match_execution_receipt(&att.artifact, &receipt).unwrap();
 
-        // Compact stable round-trip for both StoredDevicePqKey (with sig_pub) and hybrid AuthorizedExecution.
-        let stored_key = StoredDevicePqKey(pq.device_keys[&admin_id].clone());
-        assert_eq!(
-            compact_from_bytes::<StoredDevicePqKey>(&compact_bytes(&stored_key)),
-            stored_key
-        );
+        // Stable round-trip for the signing public key and hybrid attestation.
+        assert_device_key_round_trip(&pq.device_keys[&admin_id]);
         assert_eq!(
             compact_from_bytes::<crate::state::AuthorizedExecution>(&compact_bytes(&execution)),
             execution
@@ -1977,7 +1924,7 @@ mod tests {
             content_recovery: ContentRecoveryMode::None,
             pq_lock: true,
         };
-        let ro_ctx = load_context_for_command(&s, &ro_cmd, true);
+        let ro_ctx = load_context_for_command(&s, &ro_cmd);
         assert!(ro_ctx.device_keys.is_empty());
         assert!(ro_ctx.has_device_key(&admin_id));
         let mut ro_after = ro_ctx.clone();
@@ -1997,20 +1944,61 @@ mod tests {
         assert_eq!(bundle.keys[0].device_id, admin_id);
         assert_eq!(bundle.commitments, fast_commitments.commitments);
 
-        // Pruning raw blobs backfills legacy commitments: None rows before deleting DEVICE_PQ_KEYS.
+        // A device rotates while the operator is verifying a page. Keep serving
+        // the current key until its own off-chain copy has been confirmed.
+        let preview = device_pq_blob_page(Vec::new());
+        assert_eq!(
+            preview.entries,
+            vec![(s.account_id, bundle.keys[0].clone())]
+        );
+        let new_key = synthetic_xwing_pub(73);
+        let rotate = AccountCommand::SetDevicePqKey {
+            device_id: admin_id,
+            suite: XWING_SUITE.into(),
+            public_key: new_key.clone().into(),
+        };
+        let before_rotate = load_context_for_command(&s, &rotate);
+        let mut after_rotate = before_rotate.clone();
+        mutate(&mut s, &mut after_rotate, &admin, rotate, 4, 2_250).unwrap();
+        assert!(persist_context_with_blobs(
+            &s,
+            &before_rotate,
+            &mut after_rotate,
+            false
+        ));
+        assert_eq!(
+            prune_device_pq_blobs(Vec::new(), Some(preview.confirmation)),
+            Err(Error::VersionConflict)
+        );
+        assert_eq!(
+            load_device_pq_key(&s.account_id, &admin_id)
+                .unwrap()
+                .kem_pub
+                .as_slice(),
+            new_key
+        );
+        let rotated = commitments_bundle(&s);
+        let preview = device_pq_blob_page(Vec::new());
+
+        // Backfill all legacy commitments before deleting the first raw row.
         crate::store::save_account(&s);
         let mut uncached = load_state(&s.account_id).unwrap();
         uncached.commitments = None;
         uncached.pq_keys_root = None;
         PQ_ACCOUNTS.with_borrow_mut(|t| t.put(s.account_id.as_slice(), &uncached));
-        assert!(prune_device_pq_blobs(Vec::new()).is_some());
+        assert_eq!(
+            prune_device_pq_blobs(Vec::new(), None),
+            Err(Error::VersionConflict)
+        );
+        assert!(
+            prune_device_pq_blobs(Vec::new(), Some(preview.confirmation))
+                .unwrap()
+                .is_some()
+        );
         assert!(load_device_pq_key(&s.account_id, &admin_id).is_none());
-        let after_prune = commitments_bundle(&s);
-        assert_eq!(after_prune.commitments, fast_commitments.commitments);
-        assert!(after_prune.keys.is_empty());
-        // Full keys_bundle(account, &[]) keeps exact certified commitments even with empty blobs.
+        assert_eq!(commitments_bundle(&s), rotated);
         let empty_blobs = keys_bundle(&s, &[]);
-        assert_eq!(empty_blobs.commitments, fast_commitments.commitments);
+        assert_eq!(empty_blobs.commitments, rotated.commitments);
         assert!(empty_blobs.keys.is_empty());
 
         // Off-chain mode (store_pq_blobs = false) supports signing enrollment & KEM rotation with 0 blobs written.
@@ -2030,10 +2018,15 @@ mod tests {
             public_key: ByteBuf::from(sig_pub),
             proof: ByteBuf::from(pop),
         };
-        let sig_before = load_context_for_command(&s, &sig_cmd, false);
+        let sig_before = load_context_for_command(&s, &sig_cmd);
         let mut sig_after = sig_before.clone();
-        mutate(&mut s, &mut sig_after, &admin, sig_cmd, 4, 2_300).unwrap();
-        assert!(persist_context_with_blobs(&s, &sig_before, &mut sig_after, false));
+        mutate(&mut s, &mut sig_after, &admin, sig_cmd, 5, 2_300).unwrap();
+        assert!(persist_context_with_blobs(
+            &s,
+            &sig_before,
+            &mut sig_after,
+            false
+        ));
         assert!(load_device_pq_key(&s.account_id, &admin_id).is_none());
         assert!(
             device_pq_commitment(&s.account_id, &admin_id)

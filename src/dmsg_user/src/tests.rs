@@ -3297,14 +3297,19 @@ fn migrating_cert_map_preserves_root_across_interleaved_writes_and_deletes() {
     use dmsg_runtime::cert_map::leaf_hash;
     use ic_stable_structures::VectorMemory;
 
-    let mut map = MigratingCertMap::new(
+    let leaves = VectorMemory::default();
+    let nodes = VectorMemory::default();
+    let compact = [
         VectorMemory::default(),
         VectorMemory::default(),
         VectorMemory::default(),
-        VectorMemory::default(),
-        VectorMemory::default(),
-    );
-    map.set_mode(CertMigration::Legacy);
+    ];
+    let reopen =
+        || MigratingCertMap::new(compact[0].clone(), compact[1].clone(), compact[2].clone());
+    let mut map = reopen();
+    map.resume(CertMigration::Ready, leaves.clone(), nodes.clone());
+    assert!(leaves.borrow().is_empty());
+    map.resume(CertMigration::Legacy, leaves.clone(), nodes.clone());
     let mut expected = BTreeMap::new();
     for i in 0u32..50 {
         let h = leaf_hash(&i.to_be_bytes());
@@ -3356,9 +3361,10 @@ fn migrating_cert_map_preserves_root_across_interleaved_writes_and_deletes() {
     expected.insert(large_key, large_val);
 
     let root_before_finish = map.root_hash();
-    // Simulate a mid-migration upgrade by re-applying the persisted cursor mode.
+    // Reopen both stable trees and resume from the persisted cursor.
     let persisted = map.mode().clone();
-    map.set_mode(persisted);
+    map = reopen();
+    map.resume(persisted, leaves.clone(), nodes.clone());
 
     let mut steps = 0;
     while map.step_migration(13) != CertMigration::Ready {
@@ -3368,7 +3374,7 @@ fn migrating_cert_map_preserves_root_across_interleaved_writes_and_deletes() {
     }
     assert_eq!(*map.mode(), CertMigration::Ready);
     assert_eq!(map.root_hash(), root_before_finish);
-    assert!(map.legacy_mut().is_empty());
+    assert!(dmsg_runtime::cert_map::CertMap::new(leaves, nodes).is_empty());
     for (k, v) in &expected {
         assert_eq!(map.get(k), Some(*v));
     }

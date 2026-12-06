@@ -49,11 +49,18 @@ test('bridge reads certified legacy and opt-in recovery policies, rejecting miss
 
   const pk = xwingPublic(new Uint8Array(32).fill(23))
   const commitment = { kem_suite: XWING_SUITE, kem_digest: pqKemKeyDigest(XWING_SUITE, pk) }
+  const otherId = new Uint8Array(32).fill(5)
+  const otherPk = xwingPublic(otherId)
+  const otherCommitment = { kem_suite: XWING_SUITE, kem_digest: pqKemKeyDigest(XWING_SUITE, otherPk) }
+  const commitments = [[id, commitment], [otherId, otherCommitment]] as const
+  wire.set(otherId, { ...device, input: { ...input, device_id: otherId, capabilities: ['FormalApprove'] } })
+  const otherDevice = { ...candidDevice, input: { ...candidDevice.input, device_id: otherId, capabilities: [{ FormalApprove: null }] } }
+  Object.assign(user, { get_device_bundle: async () => ({ Ok: [{}, [[id, candidDevice], [otherId, otherDevice]]] }) })
   const pqKey = Uint8Array.from([0x70, 0x71, 0x2f, ...f.accountId])
   const sec = canonical({ ...policy, issuer: f.issuer, account_id: f.accountId, home_user: f.home,
     security_epoch: 7, content_root_generation: 2, devices_root: digest('dmsg/devices/v1', wire) })
   const pq = canonical({ schema: 1, account_id: f.accountId, home_user: f.home, security_epoch: 7,
-    content_root_generation: 2, pq_keys_root: digest('dmsg/pq-keys/v1', new Map([[id, commitment]])) })
+    content_root_generation: 2, pq_keys_root: digest('dmsg/pq-keys/v1', new Map(commitments)) })
   const tree = [1, [2, f.accountId, [3, sec]], [2, pqKey, [3, pq]]]
   const proof = await f.certified(f.home, f.accountId, sec, [f.accountId], f.now, tree)
   const entries = [
@@ -63,15 +70,18 @@ test('bridge reads certified legacy and opt-in recovery policies, rejecting miss
   t.mock.method(user, 'security_snapshot_with_pq_batch', async () => ({
     Ok: { ...proof, schema: 1, canister: Principal.fromUint8Array(f.home), entries }
   }))
-  const keys = [{ ...commitment, device_id: id, kem_pub: pk }]
+  const keys = [
+    { ...commitment, device_id: id, kem_pub: pk },
+    { ...otherCommitment, device_id: otherId, kem_pub: otherPk }
+  ]
   let getKeysCalls = 0
   Object.assign(user, {
     get_device_pq_commitments: async () => {
       throw new Error("Canister has no query method 'get_device_pq_commitments'")
     },
-    get_device_pq_keys: async () => {
+    get_device_pq_keys: async (_account: unknown, ids: Uint8Array[]) => {
       getKeysCalls += 1
-      return { Ok: { commitments: [[id, commitment]], keys } }
+      return { Ok: { commitments, keys: keys.filter(key => !ids.length || ids.some(value => Buffer.from(value).equals(key.device_id))) } }
     }
   })
   assert.deepEqual((await reader.account(home, f.accountId)).devices[0].pq_pub, pk)
@@ -79,20 +89,32 @@ test('bridge reads certified legacy and opt-in recovery policies, rejecting miss
 
   // Prefer `get_device_pq_commitments` + public relay content-addressed blob fetch,
   // avoiding on-chain `get_device_pq_keys` completely on cache hit.
-  let fetchMode: 'ok' | 'miss' | 'tamper' = 'ok'
+  let fetchMode: 'ok' | 'miss' | 'tamper' | 'mixed' | 'oversized' = 'ok'
+  let cancelled = false
   let fetchedUrl = ''
   const wrongPk = xwingPublic(new Uint8Array(32).fill(99))
-  t.mock.method(globalThis, 'fetch', async (url: string | URL) => {
+  t.mock.method(globalThis, 'fetch', async (url: string | URL, init: RequestInit) => {
     fetchedUrl = String(url)
+    assert.ok(init.signal)
+    const first = fetchedUrl.endsWith(Buffer.from(commitment.kem_digest).toString('hex'))
+    if (first && fetchMode === 'mixed') {
+      return new Response(new ReadableStream({ start(controller) { controller.error(new TypeError('body interrupted')) } }))
+    }
+    if (first && fetchMode === 'oversized') {
+      return new Response(new ReadableStream({
+        pull(controller) { controller.enqueue(new Uint8Array(1300)) },
+        cancel() { cancelled = true }
+      }))
+    }
     if (fetchMode === 'miss') return new Response(null, { status: 404 })
-    const body = new Uint8Array(fetchMode === 'ok' ? pk : wrongPk)
+    const body = new Uint8Array(fetchMode === 'tamper' ? wrongPk : first ? pk : otherPk)
     return new Response(body, {
       status: 200,
       headers: { 'content-type': 'application/octet-stream', 'content-length': String(body.length) }
     })
   })
   Object.assign(user, {
-    get_device_pq_commitments: async () => ({ Ok: { commitments: [[id, commitment]], keys: [] } })
+    get_device_pq_commitments: async () => ({ Ok: { commitments, keys: [] } })
   })
   const relayReader = new Certified(
     { host: 'http://127.0.0.1:1', rootKey: f.rootKey, handle: 'aaaaa-aa', commerce: 'aaaaa-aa' },
@@ -114,6 +136,26 @@ test('bridge reads certified legacy and opt-in recovery policies, rejecting miss
     () => relayReader.account(home, f.accountId),
     error => error instanceof ConnectError && error.code === 'INTEGRITY_FAILED'
   )
+
+  fetchMode = 'oversized'
+  await assert.rejects(() => relayReader.account(home, f.accountId), /too large/)
+  assert.ok(cancelled)
+
+  // A body read fails for the first key; the second exists only on the relay.
+  fetchMode = 'mixed'
+  keys.length = 1
+  const mixed = await relayReader.account(home, f.accountId)
+  assert.deepEqual(mixed.devices.map(device => device.pq_pub), [pk, otherPk])
+
+  // Verifying a grant/reply needs no KEM blob. Sealing needs only the approvers' keys.
+  keys.length = 0
+  const previousCalls = getKeysCalls
+  fetchedUrl = ''
+  assert.equal((await relayReader.account(home, f.accountId, 'none')).devices.length, 2)
+  assert.equal(fetchedUrl, '')
+  const approvers = await relayReader.account(home, f.accountId, 'approvers')
+  assert.deepEqual(approvers.devices.map(device => device.pq_pub), [undefined, otherPk])
+  assert.equal(getKeysCalls, previousCalls)
 
   // Missing from both relay and canister fails closed.
   fetchMode = 'miss'

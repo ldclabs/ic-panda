@@ -10,9 +10,9 @@ import { Principal } from '@icp-sdk/core/principal'
 import { decodeCanonical as decodeContract, validateApp, type AppRegistration } from 'dmsg-sdk'
 import { DmsgError } from 'dmsg-sdk/errors'
 import { verifyCertifiedLeaf, verifyCertifiedPath } from 'dmsg-sdk/ic'
-import { XWING_SUITE, pqKemKeyDigest, xwingValidatePublic } from 'dmsg-sdk/pqc'
+import { XWING_PUBLIC_LEN, XWING_SUITE, pqKemKeyDigest, xwingValidatePublic } from 'dmsg-sdk/pqc'
 import { decodeCanonical, digest, equal, hex } from './codec.ts'
-import { ensure, fail } from './errors.ts'
+import { ConnectError, ensure, fail } from './errors.ts'
 
 const Error = IDL.Variant({
   NotFound: IDL.Null,
@@ -198,6 +198,10 @@ export interface CertifiedDevice {
   active: boolean
 }
 
+export function isApprover(device: CertifiedDevice): boolean {
+  return device.active && device.capabilities.includes('FormalApprove')
+}
+
 export interface CertifiedAccount {
   issuer: string
   home: Principal
@@ -262,24 +266,39 @@ export class Certified {
 
   private async fetchRelayKemKey(digestBytes: Uint8Array): Promise<'missing' | 'unavailable' | Uint8Array> {
     if (!this.relayOrigin) return 'missing'
-    let response: Response
     try {
-      response = await fetch(`${this.relayOrigin}/public/pq-keys/kem/${hex(digestBytes)}`, {
-        method: 'GET',
+      const response = await fetch(`${this.relayOrigin}/public/pq-keys/kem/${hex(digestBytes)}`, {
         credentials: 'omit',
         redirect: 'error',
-        mode: 'cors'
+        mode: 'cors',
+        signal: AbortSignal.timeout(8_000)
       })
-    } catch {
+      if (response.status === 404) return 'missing'
+      if (response.status !== 200) return 'unavailable'
+      ensure(response.body, 'INTEGRITY_FAILED', 'Empty PQ key response')
+      const reader = response.body.getReader()
+      const key = new Uint8Array(XWING_PUBLIC_LEN)
+      let used = 0
+      try {
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done) break
+          if (value.length > key.length - used) {
+            void reader.cancel().catch(() => {})
+            fail('INTEGRITY_FAILED', 'PQ key response too large')
+          }
+          key.set(value, used)
+          used += value.length
+        }
+      } finally {
+        reader.releaseLock()
+      }
+      ensure(used === key.length, 'INTEGRITY_FAILED', 'Incomplete PQ key response')
+      return key
+    } catch (error) {
+      if (error instanceof ConnectError) throw error
       return 'unavailable'
     }
-    if (response.status === 404) return 'missing'
-    if (response.status !== 200) return 'unavailable'
-    const declared = Number(response.headers.get('content-length') ?? '0')
-    ensure(!Number.isNaN(declared) && declared <= 4096, 'INTEGRITY_FAILED', 'PQ key response too large')
-    const raw = new Uint8Array(await response.arrayBuffer())
-    ensure(raw.length <= 4096, 'INTEGRITY_FAILED', 'PQ key response too large')
-    return raw
   }
 
   private async actor(idl: IDL.InterfaceFactory, canisterId: string | Principal) {
@@ -294,7 +313,7 @@ export class Certified {
   }
 
   /** The certified devices of `account` at `home`, which must be a registry home. */
-  async account(home: string, account: Uint8Array): Promise<CertifiedAccount> {
+  async account(home: string, account: Uint8Array, kemKeys: 'all' | 'approvers' | 'none' = 'all'): Promise<CertifiedAccount> {
     ensure((await this.userHomes()).includes(home), 'INTEGRITY_FAILED', 'Unknown user home')
     const user = await this.actor(userIdl, home)
     let batch: Batch
@@ -333,6 +352,16 @@ export class Certified {
         equal(snapshot.devices_root, digest('dmsg/devices/v1', wire)),
       'INTEGRITY_FAILED'
     )
+    const verifiedDevices: CertifiedDevice[] = devices.map(([, d]) => ({
+      device_id: bytes(d.input.device_id),
+      signing_pub: bytes(d.input.signing_pub),
+      hpke_pub: bytes(d.input.hpke_pub),
+      capabilities: d.input.capabilities.map((c) => Object.keys(c)[0]!),
+      active: d.revoked_at.length === 0
+    }))
+    const recipients = new Map(verifiedDevices
+      .filter(device => kemKeys === 'all' || (kemKeys === 'approvers' && isApprover(device)))
+      .map(device => [hex(device.device_id), device] as const))
     const pqPubByDevice = new Map<string, Uint8Array>()
     const pqKey = new Uint8Array([0x70, 0x71, 0x2f, ...account])
     const pqEntry = batchView.entries.find((e) => equal(e.key, pqKey))
@@ -340,7 +369,7 @@ export class Certified {
     const pqValue = pqEntry && (await verifyCertifiedPath(
       { ...batchView, entries: [pqEntry] }, pqKey, [pqKey], homeBytes, this.config.rootKey, BigInt(Date.now())
     )).value
-    if (pqValue) {
+    if (pqValue && recipients.size) {
       const pqSnap = decodeCanonical<Record<string, unknown>>(pqValue)
       ensure(
         pqSnap.schema === 1 &&
@@ -380,11 +409,13 @@ export class Certified {
       ensure(equal(pqSnap.pq_keys_root, digest('dmsg/pq-keys/v1', commitmentMap)), 'INTEGRITY_FAILED')
       const commitmentHex = new Map<string, { id: Uint8Array; entry: WirePqCommitment }>()
       for (const [id, entry] of commitmentMap) {
-        commitmentHex.set(hex(id), { id, entry })
+        const idHex = hex(id)
+        if (recipients.has(idHex)) commitmentHex.set(idHex, { id, entry })
       }
       const acceptCanisterKeys = (keys: RawPqBundle['keys']) => {
         for (const entry of keys) {
           const idHex = hex(bytes(entry.device_id))
+          if (!recipients.has(idHex)) continue
           const expected = commitmentHex.get(idHex)?.entry
           ensure(expected && !pqPubByDevice.has(idHex) && entry.kem_suite === expected.kem_suite, 'INTEGRITY_FAILED')
           const kemPub = bytes(entry.kem_pub)
@@ -399,23 +430,22 @@ export class Certified {
         }
       }
       acceptCanisterKeys(pqBundle.keys)
+      // A single relay failure must not skip other devices that only have an off-chain copy.
       const missingIds: Uint8Array[] = []
-      let relayUnavailable = false
-      for (const [idHex, { id, entry: expected }] of commitmentHex) {
-        if (pqPubByDevice.has(idHex)) continue
-        if (this.relayOrigin && !relayUnavailable) {
-          const fetched = await this.fetchRelayKemKey(expected.kem_digest)
-          if (fetched instanceof Uint8Array) {
-            ensure(expected.kem_suite === XWING_SUITE, 'UNSUPPORTED_PROTOCOL')
-            xwingValidatePublic(fetched)
-            ensure(equal(pqKemKeyDigest(expected.kem_suite, fetched), expected.kem_digest), 'INTEGRITY_FAILED')
-            pqPubByDevice.set(idHex, fetched)
-            continue
-          }
-          if (fetched === 'unavailable') relayUnavailable = true
+      const unavailable = new Set<string>()
+      await Promise.all([...commitmentHex].map(async ([idHex, { id, entry: expected }]) => {
+        if (pqPubByDevice.has(idHex)) return
+        const fetched = await this.fetchRelayKemKey(expected.kem_digest)
+        if (fetched instanceof Uint8Array) {
+          ensure(expected.kem_suite === XWING_SUITE, 'UNSUPPORTED_PROTOCOL')
+          xwingValidatePublic(fetched)
+          ensure(equal(pqKemKeyDigest(expected.kem_suite, fetched), expected.kem_digest), 'INTEGRITY_FAILED')
+          pqPubByDevice.set(idHex, fetched)
+        } else {
+          if (fetched === 'unavailable') unavailable.add(idHex)
+          missingIds.push(id)
         }
-        missingIds.push(id)
-      }
+      }))
       if (missingIds.length > 0 && !queriedKeys) {
         const fallback = ok((await user.get_device_pq_keys(account, missingIds)) as Answer<RawPqBundle>)
         ensure(
@@ -425,26 +455,12 @@ export class Certified {
         acceptCanisterKeys(fallback.keys)
       }
       if (pqPubByDevice.size !== commitmentHex.size) {
+        const relayUnavailable = [...unavailable].some((id) => !pqPubByDevice.has(id))
         fail(relayUnavailable ? 'UNAVAILABLE' : 'INTEGRITY_FAILED', 'Missing committed PQ key')
       }
     }
-    return {
-      issuer: snapshot.issuer as string,
-      home: Principal.fromText(home),
-      at,
-      devices: devices.map(([, d]) => {
-        const deviceId = bytes(d.input.device_id)
-        const idHex = hex(deviceId)
-        return {
-          device_id: deviceId,
-          signing_pub: bytes(d.input.signing_pub),
-          hpke_pub: bytes(d.input.hpke_pub),
-          pq_pub: pqPubByDevice.get(idHex),
-          capabilities: d.input.capabilities.map((c) => Object.keys(c)[0]!),
-          active: d.revoked_at.length === 0
-        }
-      })
-    }
+    for (const [id, key] of pqPubByDevice) recipients.get(id)!.pq_pub = key
+    return { issuer: snapshot.issuer as string, home: Principal.fromText(home), at, devices: verifiedDevices }
   }
 
   /** The certified registration of `appId`. */

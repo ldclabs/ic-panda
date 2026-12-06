@@ -1,6 +1,6 @@
 use crate::{
     commerce::Month,
-    pqc::{AccountPqState, StoredDevicePqKey},
+    pqc::AccountPqState,
     principal::AgentPrincipal,
     state::*,
     store::{CertMigration, Config},
@@ -1315,9 +1315,21 @@ pub struct DevicePqKeyEntryRepr {
 
 impl DevicePqKeyEntryRepr {
     pub(crate) fn for_store(entry: &DevicePqKeyEntry) -> Self {
-        let mut repr = StoredDevicePqKey(entry.clone()).to_repr();
-        repr.device_id = None;
-        repr
+        let (kem_suite_code, kem_suite) = encode_kem_suite(&entry.kem_suite);
+        let (sig_suite_code, sig_suite) = encode_sig_suite(entry.sig_suite.as_deref());
+        DevicePqKeyEntryRepr {
+            device_id: None,
+            kem_suite,
+            kem_pub: entry.kem_pub.clone(),
+            kem_digest: entry.kem_digest,
+            registered_at: entry.registered_at,
+            registered_by: entry.registered_by,
+            sig_suite,
+            sig_pub: entry.sig_pub.clone(),
+            sig_digest: entry.sig_digest,
+            kem_suite_code,
+            sig_suite_code,
+        }
     }
 
     pub(crate) fn into_entry(self, key_device_id: Hash) -> DevicePqKeyEntry {
@@ -1332,33 +1344,6 @@ impl DevicePqKeyEntryRepr {
             sig_pub: self.sig_pub,
             sig_digest: self.sig_digest,
         }
-    }
-}
-
-impl StableCodec for StoredDevicePqKey {
-    type Repr = DevicePqKeyEntryRepr;
-
-    fn to_repr(&self) -> Self::Repr {
-        let (kem_suite_code, kem_suite) = encode_kem_suite(&self.0.kem_suite);
-        let (sig_suite_code, sig_suite) = encode_sig_suite(self.0.sig_suite.as_deref());
-        DevicePqKeyEntryRepr {
-            device_id: Some(self.0.device_id),
-            kem_suite,
-            kem_pub: self.0.kem_pub.clone(),
-            kem_digest: self.0.kem_digest,
-            registered_at: self.0.registered_at,
-            registered_by: self.0.registered_by,
-            sig_suite,
-            sig_pub: self.0.sig_pub.clone(),
-            sig_digest: self.0.sig_digest,
-            kem_suite_code,
-            sig_suite_code,
-        }
-    }
-
-    fn from_repr(repr: Self::Repr) -> Self {
-        let id = repr.device_id.expect("device_id in standalone pq key");
-        Self(repr.into_entry(id))
     }
 }
 

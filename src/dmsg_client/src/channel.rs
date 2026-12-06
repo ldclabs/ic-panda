@@ -1674,18 +1674,18 @@ async fn read_recipients<H: Hold>(h: &H, accounts: &[String]) -> Result<Current>
     };
     let peers = member_security(h, accounts.iter().map(String::as_str)).await?;
     let needs_pq_fetch = peers.iter().any(|(_, s)| !s.pq_commitments.is_empty());
-    let (ic, cloud) = if needs_pq_fetch {
+    let readers = if needs_pq_fetch {
         let ic = h.reader().await?;
         let cloud = h.with(|c| Ok(c.cloud.clone())).await?;
-        (Some(ic), Some(cloud))
+        Some((ic, cloud))
     } else {
-        (None, None)
+        None
     };
     for (id, security) in peers {
         let account = id.to_string();
         current.expires_at = current.expires_at.min(security.expires_at());
         current.recipients.extend(devices_of(&account, &security));
-        if let Some(ic) = &ic
+        if let Some((ic, cloud)) = &readers
             && !security.pq_commitments.is_empty()
         {
             let content_devices: Vec<Hash> = security
@@ -1699,21 +1699,11 @@ async fn read_recipients<H: Hold>(h: &H, accounts: &[String]) -> Result<Current>
                 .map(|(dev_id, _)| *dev_id)
                 .collect();
             if !content_devices.is_empty() {
-                let verified = fetch_verified_device_pq_keys(
-                    ic,
-                    cloud.as_ref(),
-                    security.snapshot.home_user,
-                    &id,
-                    &security.pq_commitments,
-                    content_devices,
-                )
-                .await?;
-                for (dev_id, entry) in verified {
-                    if entry.kem_suite == XWING_SUITE {
-                        current
-                            .pq_keys
-                            .insert(recipient(&account, &dev_id), entry.kem_pub.into_vec());
-                    }
+                let verified =
+                    fetch_verified_device_pq_keys(ic, cloud, &security, content_devices, &[])
+                        .await?;
+                for (dev_id, key) in verified {
+                    current.pq_keys.insert(recipient(&account, &dev_id), key);
                 }
             }
         }

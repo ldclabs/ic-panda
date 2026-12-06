@@ -1225,3 +1225,100 @@ fn smtp_recipient_proof_vector() {
         serde_json::from_slice::<serde_json::Value>(&std::fs::read(path).unwrap()).unwrap()
     );
 }
+
+#[tokio::test]
+async fn root_recipients_can_use_local_and_pairing_keys_before_publication() {
+    let dir = crate::testing::TempDir::new();
+    let mut client = crate::testing::unlocked(&dir.0, false, None);
+    crate::testing::login(&mut client, 11).await;
+    let ic = client.session().unwrap().ic.clone();
+    client.cloud.network(false);
+    let own_id = client.workspace.meta.device_id;
+    let own_key = client.ensure_local_pq_key().unwrap();
+    let peer_id = Hash::new([42; 32]);
+    let peer_key = crate::pqc::xwing_public(&[42; 32]);
+    let known = [(own_id, own_key.as_slice()), (peer_id, peer_key.as_slice())];
+    let mut security = crate::testing::account_state(&client).security;
+    for (id, key) in known {
+        security.pq_commitments.insert(
+            id,
+            DevicePqCommitment {
+                kem_suite: XWING_SUITE.into(),
+                kem_digest: pq_kem_key_digest(XWING_SUITE, key),
+                sig_suite: None,
+                sig_digest: None,
+            },
+        );
+    }
+    let keys =
+        fetch_verified_device_pq_keys(&ic, &client.cloud, &security, vec![own_id, peer_id], &known)
+            .await
+            .unwrap();
+    assert_eq!(keys[&own_id], own_key);
+    assert_eq!(keys[&peer_id], peer_key);
+    let stale = [(peer_id, own_key.as_slice())];
+    assert!(
+        fetch_verified_device_pq_keys(&ic, &client.cloud, &security, vec![peer_id], &stale)
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn pq_mirror_retries_a_lost_reply_after_cooldown() {
+    let dir = crate::testing::TempDir::new();
+    let mut client = crate::testing::unlocked(&dir.0, false, None);
+    let account = client.account().unwrap().id;
+    let path = format!("/v1/accounts/{account}/pq-keys");
+    let server = crate::testing::scripted_relay(
+        &mut client,
+        vec![
+            ("POST", path.clone(), None),
+            (
+                "POST",
+                path,
+                Some(serde_json::json!({"ok": true, "data": {"items": []}})),
+            ),
+        ],
+    )
+    .await;
+    crate::testing::login(&mut client, 11).await;
+    let id = client.workspace.meta.device_id;
+    let kem = client.ensure_local_pq_key().unwrap();
+    let sig = client.ensure_local_pq_signing_key().unwrap();
+    let kem_digest = pq_kem_key_digest(XWING_SUITE, &kem);
+    let sig_digest = crate::pqc::pq_sig_key_digest(crate::pqc::MLDSA65_SUITE, &sig);
+    let mut security = crate::testing::account_state(&client).security;
+    security.certified_at = now_ms();
+    security.pq_commitments.insert(
+        id,
+        DevicePqCommitment {
+            kem_suite: XWING_SUITE.into(),
+            kem_digest,
+            sig_suite: Some(crate::pqc::MLDSA65_SUITE.into()),
+            sig_digest: Some(sig_digest),
+        },
+    );
+    client.security = Some(security);
+    for attempt in 0..3 {
+        if attempt == 2 {
+            for deadline in client.pq_mirror_after.values_mut() {
+                *deadline = now_ms() - 1;
+            }
+        }
+        assert_eq!(
+            sync_device_pq_keys(&client.hold()).await.unwrap(),
+            SyncPqOutcome::default()
+        );
+        for digest in [&kem_digest, &sig_digest] {
+            assert!(!client.pq_mirror_due(digest, now_ms()));
+            assert_eq!(
+                client.pq_mirror_due(digest, now_ms() + 6 * dmsg_types::MINUTE),
+                attempt < 2
+            );
+        }
+    }
+    assert_eq!(server.await.unwrap().len(), 2);
+    client.lock();
+    assert!(!client.pq_mirror_due(&kem_digest, now_ms()));
+}

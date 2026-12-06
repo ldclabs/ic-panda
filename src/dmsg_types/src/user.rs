@@ -707,6 +707,15 @@ pub struct DevicePqKeyEntry {
     pub sig_digest: Option<Hash>,
 }
 
+/// A bounded page of retained public keys for an operator to verify off-chain.
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct DevicePqBlobPage {
+    /// Account and device key, ordered by the stable account/device key.
+    pub entries: Vec<(AccountId, DevicePqKeyEntry)>,
+    /// Binds the exact page for a subsequent prune after its blobs are mirrored.
+    pub confirmation: Hash,
+}
+
 /// Certified independent post-quantum account leaf at `b"pq/" || account_id[12]`.
 /// Shares the same ICP certificate tree as [`SecuritySnapshot`], keeping
 /// `SecuritySnapshot` (schema 4/5) and `devices_root` unchanged for legacy

@@ -22,7 +22,7 @@ import {
 } from 'dmsg-sdk'
 import { DmsgError } from 'dmsg-sdk/errors'
 import { XWING_SUITE } from 'dmsg-sdk/pqc'
-import { Certified, type AppRegistration, type CertifiedAccount, type IcConfig } from './certified.ts'
+import { Certified, type AppRegistration, isApprover, type IcConfig } from './certified.ts'
 import { canonical, decodeCanonical, decodeMaps, equal, hex, random, randomId, unb64, unbase64, unhex } from './codec.ts'
 import {
   aesSeal,
@@ -326,7 +326,7 @@ export class Bridge {
       expires_at: number
     }
     const home = Principal.fromUint8Array(g.home).toText()
-    const account = await this.certified.account(home, pairing.account)
+    const account = await this.certified.account(home, pairing.account, 'none')
     const signer = account.devices.find((d) => equal(d.device_id, device))
     ensure(
       signer?.active &&
@@ -550,8 +550,8 @@ export class Bridge {
     kind: 'create' | 'read' | 'open',
     expiresAt: number
   ): Promise<Channel> {
-    const account = await this.certified.account(pairing.home!, pairing.account)
-    const recipients = this.approvers(account)
+    const account = await this.certified.account(pairing.home!, pairing.account, 'approvers')
+    const recipients = account.devices.filter(isApprover)
     ensure(recipients.length, 'NO_APPROVING_DEVICE')
     const resultKey = await resultPair()
     const requestId = randomId()
@@ -623,10 +623,6 @@ export class Bridge {
     return { requestId, pairing, resultKey, resultSecretKey, seen: 0, device: null, expiresAt }
   }
 
-  private approvers(account: CertifiedAccount) {
-    return account.devices.filter((d) => d.active && d.capabilities.includes('FormalApprove'))
-  }
-
   /** Read the newest reply of a channel, waiting up to `wait` ms for a new one. */
   private async poll(channel: Channel, wait: number) {
     return this.relay.call<Reply>(
@@ -646,7 +642,7 @@ export class Bridge {
     if (!reply.sealed || !reply.device_id || version <= channel.seen) return null
     const device = unhex(reply.device_id, 32)
     if (channel.device && !equal(channel.device, device)) fail('INTEGRITY_FAILED', 'Reply from a device that does not hold the operation')
-    const account = await this.certified.account(channel.pairing.home!, channel.pairing.account)
+    const account = await this.certified.account(channel.pairing.home!, channel.pairing.account, 'none')
     const certified = account.devices.find((d) => d.active && equal(d.device_id, device))
     ensure(certified, 'INTEGRITY_FAILED', 'Reply from outside the certified devices')
     const sealed = decodeCanonical<

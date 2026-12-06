@@ -72,6 +72,16 @@ pub fn check_deadline(deadline: u64, now: u64) -> Result<()> {
     )
 }
 
+// The optional public route can be absent or refused by an older relay or an
+// edge proxy. Only a successful response provides bytes to verify.
+fn pq_key_http_error(status: reqwest::StatusCode) -> Error {
+    if status == reqwest::StatusCode::NOT_FOUND {
+        Error::NotFound
+    } else {
+        Error::Unavailable(format!("relay: HTTP {status}"))
+    }
+}
+
 /// One raw post-quantum public-key blob mirrored to the relay's
 /// content-addressed public store (`POST /v1/accounts/{account}/pq-keys`).
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
@@ -819,7 +829,10 @@ impl Cloud {
             result = crate::transport::send(&self.http, request, "relay", policy, limit) => result,
         }
         .map_err(|e| match e {
-            crate::transport::Failure::TooLarge => Error::InvalidInput("RESPONSE_TOO_LARGE".into()),
+            crate::transport::Failure::TooLarge(status) if pq_key_read && !status.is_success() => {
+                pq_key_http_error(status)
+            }
+            crate::transport::Failure::TooLarge(_) => Error::InvalidInput("RESPONSE_TOO_LARGE".into()),
             crate::transport::Failure::Request(_) if mutation => Error::ExecutionUnknown,
             crate::transport::Failure::Request(e) if crate::transport::transient(&e) => {
                 crate::transport::unavailable(
@@ -832,6 +845,9 @@ impl Cloud {
             }
         })?;
         let status = response.status();
+        if pq_key_read && !status.is_success() {
+            return Err(pq_key_http_error(status));
+        }
         let retry_after = response
             .headers()
             .get("retry-after")
@@ -842,7 +858,10 @@ impl Cloud {
             .headers()
             .get(reqwest::header::CONTENT_TYPE)
             .and_then(|v| v.to_str().ok())
-            .is_some_and(|v| v.starts_with("application/octet-stream") || v.starts_with("image/"));
+            .is_some_and(|v| {
+                v.starts_with("application/octet-stream")
+                    || (!pq_key_read && v.starts_with("image/"))
+            });
         let data = response.into_body().to_vec();
         if binary && status.is_success() && octets {
             return Ok(Reply::Bytes(data));
@@ -1706,7 +1725,7 @@ impl Cloud {
         )
         .await
         .map_err(|error| match error {
-            crate::transport::Failure::TooLarge => Error::IntegrityFailed,
+            crate::transport::Failure::TooLarge(_) => Error::IntegrityFailed,
             crate::transport::Failure::Request(error) if crate::transport::transient(&error) => {
                 crate::transport::unavailable(
                     "download",
@@ -1785,7 +1804,7 @@ impl Cloud {
                 )
                 .await
                 .map_err(|error| match error {
-                    crate::transport::Failure::TooLarge => Error::IntegrityFailed,
+                    crate::transport::Failure::TooLarge(_) => Error::IntegrityFailed,
                     crate::transport::Failure::Request(error)
                         if crate::transport::transient(&error) =>
                     {

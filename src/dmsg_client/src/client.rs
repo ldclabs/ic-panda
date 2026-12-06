@@ -643,9 +643,9 @@ pub struct Client {
     /// Accounts whose user home rejected PQ commands in this session so
     /// background enrollment does not retry on every sync pass.
     pub(crate) pq_unsupported: BTreeSet<(Principal, AccountId)>,
-    /// PQ public-key commitment digests this session already tried to mirror
-    /// to the relay, so the PQ sync fast path makes no network calls.
-    pub(crate) pq_mirrored: BTreeSet<Hash>,
+    /// Earliest next relay publication per digest (in ms). Acknowledged blobs
+    /// use u64::MAX for the lifetime of this relay client, including across locks.
+    pub(crate) pq_mirror_after: BTreeMap<Hash, u64>,
     /// A verified v4 root using vetKD stays non-strict until the user changes recovery.
     pub(crate) pq_v4_vetkd_root: Option<Hash>,
     /// Set from outside the client to stop the imports under way; checked
@@ -908,7 +908,7 @@ pub(crate) async fn homes<H: Hold>(h: &H) -> Result<Vec<Principal>> {
 }
 
 /// Whether `state` is the account's and has more than ten seconds left.
-fn fresh(state: &Security, account: &AccountId) -> bool {
+pub(crate) fn fresh(state: &Security, account: &AccountId) -> bool {
     state.snapshot.account_id == *account && state.expires_at() > now_ms() + 10_000
 }
 
@@ -1057,7 +1057,7 @@ impl Client {
             library_maintained_at: None,
             library_collected_at: None,
             pq_unsupported: BTreeSet::new(),
-            pq_mirrored: BTreeSet::new(),
+            pq_mirror_after: BTreeMap::new(),
             pq_v4_vetkd_root: None,
             import_cancel: None,
         })
@@ -2699,6 +2699,12 @@ impl Client {
         self.workspace.meta.fast_declined = true;
         self.workspace.save_meta()?;
         self.status()
+    }
+
+    pub(crate) fn pq_mirror_due(&self, digest: &Hash, now: u64) -> bool {
+        self.pq_mirror_after
+            .get(digest)
+            .is_none_or(|after| *after <= now)
     }
 
     /// Lock: drop the login and every key. With background online the

@@ -521,6 +521,12 @@ async fn public_pq_key_and_upload_preparation_enforce_bounds_and_wire_shape() {
             (200, "application/octet-stream", payload_srv),
             (404, "application/json", not_found),
             (200, "application/octet-stream", oversized),
+            (404, "text/html", vec![b'x'; 16_384]),
+            (
+                403,
+                "application/json",
+                br#"{"ok":false,"error":{"code":"FORBIDDEN"}}"#.to_vec(),
+            ),
         ];
         for (status, content_type, body) in cases {
             let (mut socket, _) = listener.accept().await.unwrap();
@@ -548,6 +554,11 @@ async fn public_pq_key_and_upload_preparation_enforce_bounds_and_wire_shape() {
         cloud.public_pq_key("kem", &digest).await,
         Err(Error::IntegrityFailed)
     );
+    assert_eq!(cloud.public_pq_key("kem", &digest).await.unwrap(), None);
+    assert!(matches!(
+        cloud.public_pq_key("kem", &digest).await,
+        Err(Error::Unavailable(_))
+    ));
     assert!(matches!(
         cloud.public_pq_key("other", &digest).await,
         Err(Error::InvalidInput(_))

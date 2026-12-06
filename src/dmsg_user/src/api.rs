@@ -140,7 +140,7 @@ fn post_upgrade() {
         ic_cdk::api::canister_self(),
     )
     .expect("immutable allocator");
-    CERT.with_borrow_mut(|c| c.set_mode(cfg.cert_migration.clone()));
+    CERT.with_borrow_mut(|c| c.resume(cfg.cert_migration.clone(), memory(9), memory(10)));
     let mut dirty = cfg.schema < STABLE_SCHEMA;
     if cfg.cert_migration != CertMigration::Ready {
         let next = CERT.with_borrow_mut(|c| c.step_migration(POST_UPGRADE_CERT_MIGRATE_LEAVES));
@@ -398,7 +398,13 @@ fn admin_set_pq_blob_storage(enabled: bool) -> Result<()> {
 #[ic_cdk::query]
 fn validate_admin_set_pq_blob_storage(enabled: bool) -> Validation {
     let current = with_config(|cfg| cfg.store_pq_blobs);
-    let label = |flag: bool| if flag { "enabled (on-chain blobs)" } else { "disabled (commitments only)" };
+    let label = |flag: bool| {
+        if flag {
+            "enabled (on-chain blobs)"
+        } else {
+            "disabled (no new raw rows)"
+        }
+    };
     validation(Ok(format!(
         "Set on-chain device PQ public-key blob storage to {} (currently {}).{}",
         label(enabled),
@@ -407,23 +413,32 @@ fn validate_admin_set_pq_blob_storage(enabled: bool) -> Validation {
     )))
 }
 
-/// Whether raw device PQ public keys are currently persisted in `DEVICE_PQ_KEYS`.
+/// Whether newly enrolled devices get an on-chain raw PQ key row. Existing rows remain until pruned.
 #[ic_cdk::query]
 fn pq_blob_storage_enabled() -> bool {
     with_config(|cfg| cfg.store_pq_blobs)
 }
 
-/// Remove up to 64 raw `DEVICE_PQ_KEYS` entries after `after` (controller or
-/// governance only), backfilling inline commitments first. Returns `None` while
-/// on-chain PQ blob storage remains enabled or when no blobs remain.
+/// Preview up to 64 retained device PQ key rows after the exclusive cursor.
+/// Governance or a controller verifies their immutable off-chain copies before pruning.
+#[ic_cdk::query]
+fn preview_device_pq_blobs(after: ByteBuf) -> Result<DevicePqBlobPage> {
+    with_config(|cfg| admin::check_admin(ic_cdk::api::msg_caller(), cfg.init.governance))?;
+    Ok(pqc::device_pq_blob_page(after.into_vec()))
+}
+
+/// Prune the previewed page only after its off-chain copies have been verified.
+/// A missing or stale confirmation rejects a nonempty page. Continue from the returned cursor.
+/// Returns None when storage is enabled or there are no remaining rows.
 #[ic_cdk::update]
-fn prune_device_pq_blobs(after: ByteBuf) -> Option<ByteBuf> {
-    let (governance, store_pq_blobs) =
-        with_config(|cfg| (cfg.init.governance, cfg.store_pq_blobs));
+fn prune_device_pq_blobs(after: ByteBuf, confirmation: Option<Hash>) -> Option<ByteBuf> {
+    let (governance, store_pq_blobs) = with_config(|cfg| (cfg.init.governance, cfg.store_pq_blobs));
     if admin::check_admin(ic_cdk::api::msg_caller(), governance).is_err() || store_pq_blobs {
         return None;
     }
-    pqc::prune_device_pq_blobs(after.into_vec()).map(Into::into)
+    pqc::prune_device_pq_blobs(after.into_vec(), confirmation)
+        .expect("preview the current page and confirm its off-chain copies")
+        .map(Into::into)
 }
 
 /// Installed configuration with the current account limits. Services check it
@@ -587,7 +602,7 @@ async fn mutate_account(input: AccountMutation) -> Result<OperationReceipt> {
     let (handle_canister, store_pq_blobs) =
         with_config(|cfg| (cfg.init.handle_canister, cfg.store_pq_blobs));
     let before_pq = if uses_pq {
-        pqc::load_context_for_command(&s, &input.command, store_pq_blobs)
+        pqc::load_context_for_command(&s, &input.command)
     } else {
         pqc::PqContext::default()
     };
@@ -1227,8 +1242,8 @@ fn get_device_pq_commitments(account_id: AccountId) -> Result<DevicePqKeysBundle
     Ok(pqc::commitments_bundle(&s))
 }
 
-/// Public query returning active device PQ commitments and full PQ public keys.
-/// Pass an empty `device_ids` vector to fetch all active devices' PQ keys.
+/// Public query returning active device PQ commitments and any retained raw public keys.
+/// Pass an empty `device_ids` vector for all active devices. Offloaded keys are available from the relay.
 #[ic_cdk::query]
 fn get_device_pq_keys(account_id: AccountId, device_ids: Vec<Hash>) -> Result<DevicePqKeysBundle> {
     ensure(device_ids.len() <= MAX_DEVICES, Error::QuotaExceeded)?;

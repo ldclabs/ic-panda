@@ -1717,7 +1717,8 @@ impl Client {
             job.as_ref().is_none_or(|j| j.expected_generation == 0),
             Error::IntegrityFailed,
         )?;
-        self.advance_root(state, job, RootChange::Rotate).await
+        self.advance_root(state, job, RootChange::Rotate, None)
+            .await
     }
 
     /// Commit a new root generation wrapped to every active device holding
@@ -1729,9 +1730,17 @@ impl Client {
     /// and `Error::RecoveryIncomplete` when this device has not opened the
     /// current root yet.
     pub async fn rotate_root(&mut self) -> Result<u64> {
+        self.rotate_root_with_pairing_key(None).await
+    }
+
+    pub(crate) async fn rotate_root_with_pairing_key(
+        &mut self,
+        pairing_key: Option<(Hash, &[u8])>,
+    ) -> Result<u64> {
         let state = self.reconciled_root_state().await?;
         let job = self.workspace.private(self.keys()?, ROOT_JOB)?;
-        self.advance_root(state, job, RootChange::Rotate).await
+        self.advance_root(state, job, RootChange::Rotate, pairing_key)
+            .await
     }
 
     /// Commit a brand-new root generation without a `previous` link via
@@ -1744,7 +1753,7 @@ impl Client {
     pub async fn reset_content_root_after_recovery(&mut self) -> Result<u64> {
         let state = self.reconciled_root_state().await?;
         let job = self.workspace.private(self.keys()?, ROOT_JOB)?;
-        self.advance_root(state, job, RootChange::Reset).await
+        self.advance_root(state, job, RootChange::Reset, None).await
     }
 
     pub(crate) fn pq_upgrade_pending(&self) -> Result<bool> {
@@ -1797,7 +1806,7 @@ impl Client {
         if !current_matches {
             return Ok(None);
         }
-        self.advance_root(state, None, RootChange::UpgradePq)
+        self.advance_root(state, None, RootChange::UpgradePq, None)
             .await
             .map(Some)
     }
@@ -1835,6 +1844,7 @@ impl Client {
         mut state: AccountState,
         job: Option<RootJob>,
         change: RootChange,
+        pairing_key: Option<(Hash, &[u8])>,
     ) -> Result<u64> {
         let reset = matches!(change, RootChange::Reset);
         let account = self.account()?.clone();
@@ -2013,13 +2023,16 @@ impl Client {
                     .filter(|(id, _)| state.security.pq_commitments.contains_key(id))
                     .map(|(id, _)| *id)
                     .collect();
+                let mut local_keys: Vec<_> = pairing_key.into_iter().collect();
+                if let Some(key) = &self.workspace.meta.pq_hpke_pub {
+                    local_keys.push((self.workspace.meta.device_id, key.as_slice()));
+                }
                 fetch_verified_device_pq_keys(
                     &ic,
-                    Some(&self.cloud),
-                    account.home,
-                    &account.id,
-                    &state.security.pq_commitments,
+                    &self.cloud,
+                    &state.security,
                     device_ids,
+                    &local_keys,
                 )
                 .await?
             } else {
@@ -2048,10 +2061,10 @@ impl Client {
             let bytes = if use_v4 {
                 let mut recipients = Vec::with_capacity(vault_devices.len());
                 for (device, hpke_pub) in &vault_devices {
-                    if let Some(entry) = verified_pq_keys.get(device) {
+                    if let Some(key) = verified_pq_keys.get(device) {
                         recipients.push(RecipientV4 {
                             device: *device,
-                            key: RecipientKeyV4::XWing(entry.kem_pub.to_vec()),
+                            key: RecipientKeyV4::XWing(key.clone()),
                         });
                     } else {
                         ensure(!pq_lock, Error::Forbidden)?;

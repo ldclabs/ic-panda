@@ -829,6 +829,13 @@ type DeviceInput = record {
   // 32-byte Ed25519 verification key; protocol validation rejects invalid/weak keys.
   signing_pub : blob;
 };
+// A bounded page of retained public keys for an operator to verify off-chain.
+type DevicePqBlobPage = record {
+  // Account and device key, ordered by the stable account/device key.
+  entries : vec record { blob; DevicePqKeyEntry };
+  // Binds the exact page for a subsequent prune after its blobs are mirrored.
+  confirmation : blob;
+};
 // Compact per-device PQ key commitment hashed into `PqSnapshot.pq_keys_root`.
 type DevicePqCommitment = record {
   // Optional `dmsg/pq-sig-key/1` commitment digest of `(sig_suite, sig_pub)`.
@@ -1271,10 +1278,11 @@ type Result_14 = variant { Ok : OperationReceipt; Err : Error };
 type Result_15 = variant { Ok : PrincipalInfo; Err : Error };
 type Result_16 = variant { Ok : opt PendingRecovery; Err : Error };
 type Result_17 = variant { Ok : opt ContentRootRef; Err : Error };
-type Result_18 = variant { Ok : nat64; Err : Error };
-type Result_19 = variant { Ok : text; Err : text };
+type Result_18 = variant { Ok : DevicePqBlobPage; Err : Error };
+type Result_19 = variant { Ok : nat64; Err : Error };
 type Result_2 = variant { Ok : AuthenticationResult; Err : Error };
-type Result_20 = variant { Ok : ApplicationAuthorization; Err : Error };
+type Result_20 = variant { Ok : text; Err : text };
+type Result_21 = variant { Ok : ApplicationAuthorization; Err : Error };
 type Result_3 = variant { Ok : SignedArtifact; Err : Error };
 type Result_4 = variant { Ok : CertifiedBatch; Err : Error };
 type Result_5 = variant { Ok : ProductAuthorization; Err : Error };
@@ -1519,8 +1527,8 @@ service : (UserInit) -> {
   // Public query returning active device PQ snapshot and commitments without raw
   // public-key blobs (`keys` is always empty).
   get_device_pq_commitments : (blob) -> (Result_11) query;
-  // Public query returning active device PQ commitments and full PQ public keys.
-  // Pass an empty `device_ids` vector to fetch all active devices' PQ keys.
+  // Public query returning active device PQ commitments and any retained raw public keys.
+  // Pass an empty `device_ids` vector for all active devices. Offloaded keys are available from the relay.
   get_device_pq_keys : (blob, vec blob) -> (Result_11) query;
   // The retained result of a derivation; attestations are read with `get_attestation`.
   get_execution : (blob, blob) -> (Result_7) query;
@@ -1538,12 +1546,15 @@ service : (UserInit) -> {
   inspect_app_action : (blob, AppAction) -> (Result);
   mutate_account : (AccountMutation) -> (Result_14);
   my_account : () -> (opt blob) query;
-  // Whether raw device PQ public keys are currently persisted in `DEVICE_PQ_KEYS`.
+  // Whether newly enrolled devices get an on-chain raw PQ key row. Existing rows remain until pruned.
   pq_blob_storage_enabled : () -> (bool) query;
-  // Remove up to 64 raw `DEVICE_PQ_KEYS` entries after `after` (controller or
-  // governance only), backfilling inline commitments first. Returns `None` while
-  // on-chain PQ blob storage remains enabled or when no blobs remain.
-  prune_device_pq_blobs : (blob) -> (opt blob);
+  // Preview up to 64 retained device PQ key rows after the exclusive cursor.
+  // Governance or a controller verifies their immutable off-chain copies before pruning.
+  preview_device_pq_blobs : (blob) -> (Result_18) query;
+  // Prune the previewed page only after its off-chain copies have been verified.
+  // A missing or stale confirmation rejects a nonempty page. Continue from the returned cursor.
+  // Returns None when storage is enabled or there are no remaining rows.
+  prune_device_pq_blobs : (blob, opt blob) -> (opt blob);
   // Release expired terminal results across accounts, one page of execution
   // records after the cursor (controller or governance only). Start from an empty
   // cursor and continue with the returned key until it returns None.
@@ -1553,7 +1564,7 @@ service : (UserInit) -> {
   prune_external_approvals : (blob) -> (opt blob);
   // Push the account's current principal state to the directory. Idempotent and
   // never rolls the document back.
-  publish_principal : (blob) -> (Result_18);
+  publish_principal : (blob) -> (Result_19);
   reconcile_execution : (blob, blob) -> (Result_7);
   refresh_execution_entitlement : (blob) -> (Result_12);
   // Begin a delayed takeover from a bound login: after the account's recovery
@@ -1575,11 +1586,11 @@ service : (UserInit) -> {
   // Account count, capacity, today's admissions, unlock readiness, stable
   // pages, the cycle balance and monthly formal-execution totals.
   user_stats : () -> (UserStats) query;
-  validate_admin_set_account_limits : (nat64, nat32) -> (Result_19) query;
-  validate_admin_set_admission_key : (opt blob) -> (Result_19) query;
-  validate_admin_set_pq_blob_storage : (bool) -> (Result_19) query;
+  validate_admin_set_account_limits : (nat64, nat32) -> (Result_20) query;
+  validate_admin_set_admission_key : (opt blob) -> (Result_20) query;
+  validate_admin_set_pq_blob_storage : (bool) -> (Result_20) query;
   // Read-only revalidation by the fixed consumer. It creates no product order or claim.
-  verify_application_authorization : (blob, ApplicationApproval) -> (Result_20);
+  verify_application_authorization : (blob, ApplicationApproval) -> (Result_21);
   // A registered product may check whether its own account beneficiary still exists.
   verify_product_account : (text, Beneficiary) -> (Result);
 }

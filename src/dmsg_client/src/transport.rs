@@ -63,7 +63,7 @@ pub(crate) const WRITE: Policy = Policy {
 #[derive(Debug)]
 pub(crate) enum Failure {
     Request(reqwest::Error),
-    TooLarge,
+    TooLarge(http::StatusCode),
 }
 
 pub(crate) fn transient_status(status: u16) -> bool {
@@ -139,7 +139,7 @@ pub(crate) async fn send(
                 Diagnostic::request(source, error).emit();
                 transient(error)
             }
-            Err(Failure::TooLarge) => {
+            Err(Failure::TooLarge(_)) => {
                 Diagnostic::new(source, "response_too_large").emit();
                 false
             }
@@ -178,7 +178,7 @@ async fn exchange(
     let mut bytes = Vec::new();
     while let Some(chunk) = response.chunk().await.map_err(Failure::Request)? {
         if chunk.len() > limit.saturating_sub(bytes.len()) {
-            return Err(Failure::TooLarge);
+            return Err(Failure::TooLarge(response.status()));
         }
         bytes.extend_from_slice(&chunk);
     }
@@ -227,7 +227,7 @@ impl ic_agent::agent::HttpService for IcTransport {
         .await
         .map_err(|e| match e {
             Failure::Request(e) => AgentError::TransportError(TransportError::Reqwest(e)),
-            Failure::TooLarge => AgentError::ResponseSizeExceededLimit(),
+            Failure::TooLarge(_) => AgentError::ResponseSizeExceededLimit(),
         })
     }
 }
@@ -448,7 +448,7 @@ mod tests {
             )
             .await;
             if limit == 1 {
-                assert!(matches!(result, Err(Failure::TooLarge)));
+                assert!(matches!(result, Err(Failure::TooLarge(_))));
             } else {
                 assert_eq!(result.unwrap().status(), 403);
             }
