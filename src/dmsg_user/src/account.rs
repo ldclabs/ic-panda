@@ -48,7 +48,7 @@ pub(crate) fn create(
                     expected_generation: 0,
                     generation: 1,
                     security_epoch: 0,
-                    expires_at: now + 15 * MINUTE,
+                    expires_at: now.saturating_add(15 * MINUTE),
                 }),
                 2,
             )
@@ -116,6 +116,16 @@ pub(crate) fn check_admission(
     )
 }
 
+/// Verified cryptographic material from an earlier `check_device` call within
+/// the same async update, allowing post-await rechecks to validate all mutable
+/// account state without repeating identical Ed25519 / P-256 math.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct VerifiedApproval {
+    signing_pub: Hash,
+    security_epoch: u64,
+    hardware_key: Option<(Hash, Vec<u8>)>,
+}
+
 /// The single check of a device approval: the caller's binding, the
 /// device's state and rights, the epoch, sequence and deadline, its Ed25519
 /// signature, and the approval-key proof the account requires for
@@ -129,6 +139,20 @@ pub(crate) fn check_device<'a, T: serde::Serialize>(
     required: (Option<Capability>, bool, Option<HardwarePurpose>),
     now: u64,
 ) -> Result<&'a Device> {
+    check_device_cached(s, caller, approval, domain, payload, required, now, None).map(|(d, _)| d)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn check_device_cached<'a, T: serde::Serialize>(
+    s: &'a AccountState,
+    caller: Principal,
+    approval: &Approval,
+    domain: &str,
+    payload: &T,
+    required: (Option<Capability>, bool, Option<HardwarePurpose>),
+    now: u64,
+    cached: Option<&VerifiedApproval>,
+) -> Result<(&'a Device, VerifiedApproval)> {
     let (capability, admin, purpose) = required;
     authenticated(caller)?;
     ensure(s.auth_bindings.contains(&caller), Error::AuthRequired)?;
@@ -157,27 +181,58 @@ pub(crate) fn check_device<'a, T: serde::Serialize>(
     check_sequence(device.next_sequence, approval.sequence)?;
     expiry(now, approval.expires_at, 5 * MINUTE)?;
     nonzero(approval.request_id.as_slice())?;
-    let message = approval_message(s.home_user, &s.account_id, domain, payload, approval);
-    verify(
-        &device.input.signing_pub,
-        message.as_slice(),
-        approval.signature.as_slice(),
-    )?;
-    match &approval.hardware {
-        Some(proof) => verify_hardware(
-            s.approval_keys
-                .get(&approval.device_id)
-                .ok_or(Error::Forbidden)?,
-            message,
-            proof,
-        )?,
-        // Only the account's policy decides; a request cannot opt out.
-        None => ensure(
-            purpose.is_none_or(|p| !s.hardware_policy.contains(&p)),
-            Error::Forbidden,
-        )?,
+    let sig_cached = cached.is_some_and(|v| {
+        v.signing_pub == device.input.signing_pub && v.security_epoch == approval.security_epoch
+    });
+    let mut message = None;
+    if !sig_cached {
+        let msg = approval_message(s.home_user, &s.account_id, domain, payload, approval);
+        verify(
+            &device.input.signing_pub,
+            msg.as_slice(),
+            approval.signature.as_slice(),
+        )?;
+        message = Some(msg);
     }
-    Ok(device)
+    let hardware_key = match &approval.hardware {
+        Some(proof) => {
+            let key = s
+                .approval_keys
+                .get(&approval.device_id)
+                .ok_or(Error::Forbidden)?;
+            let hw_cached = sig_cached
+                && cached
+                    .and_then(|v| v.hardware_key.as_ref())
+                    .is_some_and(|(id, pk)| {
+                        *id == key.key_id && pk.as_slice() == key.public_key.as_slice()
+                    });
+            if !hw_cached {
+                let msg = message.unwrap_or_else(|| {
+                    approval_message(s.home_user, &s.account_id, domain, payload, approval)
+                });
+                verify_hardware(key, msg, proof)?;
+            } else {
+                ensure(proof.key_id == key.key_id, Error::Forbidden)?;
+            }
+            Some((key.key_id, key.public_key.to_vec()))
+        }
+        // Only the account's policy decides; a request cannot opt out.
+        None => {
+            ensure(
+                purpose.is_none_or(|p| !s.hardware_policy.contains(&p)),
+                Error::Forbidden,
+            )?;
+            None
+        }
+    };
+    Ok((
+        device,
+        VerifiedApproval {
+            signing_pub: device.input.signing_pub,
+            security_epoch: approval.security_epoch,
+            hardware_key,
+        },
+    ))
 }
 
 /// An administrator that can manage and hold the content root: the initial
@@ -254,8 +309,40 @@ pub(crate) fn accept_binding(
 pub(crate) enum Authorized {
     /// A committed operation with this request ID and digest; return it unchanged.
     Replay(OperationReceipt),
-    /// A new operation with its fingerprint, authorized to apply.
-    Fresh(Hash),
+    /// A new operation with its fingerprint and verified approval, authorized to apply.
+    Fresh(Hash, VerifiedApproval),
+}
+
+/// Hardware approval purpose required for `m` given the current PQ keys and
+/// whether an Agent principal record already exists.
+///
+/// Self first-time PQ key enrollment stays exempt for silent rollout; setting
+/// another device's PQ key or rotating an existing one requires `DeviceControl`.
+/// Implicitly enabling a principal via the first `UpdatePrincipal` requires
+/// `PrincipalControl`, matching `EnablePrincipal`.
+fn required_command_purpose(
+    m: &AccountMutation,
+    pq_ctx: Option<&PqContext>,
+    principal_missing: bool,
+) -> Option<HardwarePurpose> {
+    match &m.command {
+        AccountCommand::SetDevicePqKey { device_id, .. } => {
+            let rotating = pq_ctx.is_some_and(|p| p.device_keys.contains_key(device_id));
+            (*device_id != m.approval.device_id || rotating)
+                .then_some(HardwarePurpose::DeviceControl)
+        }
+        AccountCommand::SetDevicePqSigningKey { device_id, .. } => {
+            let rotating = pq_ctx
+                .and_then(|p| p.device_keys.get(device_id))
+                .is_some_and(|e| e.sig_pub.is_some());
+            (*device_id != m.approval.device_id || rotating)
+                .then_some(HardwarePurpose::DeviceControl)
+        }
+        AccountCommand::UpdatePrincipal { .. } => {
+            principal_missing.then_some(HardwarePurpose::PrincipalControl)
+        }
+        command => command_purpose(command),
+    }
 }
 
 /// Caller binding, idempotent replay, device approval and version checks
@@ -266,12 +353,24 @@ pub(crate) fn authorize_mutation(
     m: &AccountMutation,
     now: u64,
 ) -> Result<Authorized> {
+    authorize_mutation_with_context(s, caller, m, now, None, false, None)
+}
+
+pub(crate) fn authorize_mutation_with_context(
+    s: &AccountState,
+    caller: Principal,
+    m: &AccountMutation,
+    now: u64,
+    pq_ctx: Option<&PqContext>,
+    principal_missing: bool,
+    cached: Option<&VerifiedApproval>,
+) -> Result<Authorized> {
     ensure(
         s.account_id == m.account_id && s.auth_bindings.contains(&caller),
         Error::AuthRequired,
     )?;
-    let fp = digest("dmsg/account-operation/v2", m);
     if let Some(r) = s.operations.iter().find(|r| r.id == m.approval.request_id) {
+        let fp = digest("dmsg/account-operation/v2", m);
         ensure(r.digest == fp, Error::IdempotencyConflict)?;
         return Ok(Authorized::Replay(r.clone()));
     }
@@ -311,20 +410,26 @@ pub(crate) fn authorize_mutation(
         true => (None, false),
         false => (Some(Capability::RootManage), true),
     };
-    check_device(
+    let (_, verified) = check_device_cached(
         s,
         caller,
         &m.approval,
         ACCOUNT_DOMAIN,
         &payload,
-        (capability, admin, command_purpose(&m.command)),
+        (
+            capability,
+            admin,
+            required_command_purpose(m, pq_ctx, principal_missing),
+        ),
         now,
+        cached,
     )?;
     ensure(
         m.expected_version == s.account_version,
         Error::VersionConflict,
     )?;
-    Ok(Authorized::Fresh(fp))
+    let fp = digest("dmsg/account-operation/v2", m);
+    Ok(Authorized::Fresh(fp, verified))
 }
 
 /// Add `device`, enrolled by device `by`. A full table drops its earliest
@@ -505,6 +610,7 @@ pub(crate) fn apply(
     apply_with_pq(s, &mut pq_ctx, caller, m, now, handle_canister, plan)
 }
 
+#[cfg(test)]
 pub(crate) fn apply_with_pq(
     s: &mut AccountState,
     pq_ctx: &mut PqContext,
@@ -514,9 +620,31 @@ pub(crate) fn apply_with_pq(
     handle_canister: Principal,
     plan: &PlanId,
 ) -> Result<OperationReceipt> {
-    let fp = match authorize_mutation(s, caller, m, now)? {
+    apply_with_pq_cached(s, pq_ctx, caller, m, now, handle_canister, plan, None)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn apply_with_pq_cached(
+    s: &mut AccountState,
+    pq_ctx: &mut PqContext,
+    caller: Principal,
+    m: &AccountMutation,
+    now: u64,
+    handle_canister: Principal,
+    plan: &PlanId,
+    cached: Option<&VerifiedApproval>,
+) -> Result<OperationReceipt> {
+    let fp = match authorize_mutation_with_context(
+        s,
+        caller,
+        m,
+        now,
+        Some(pq_ctx),
+        false,
+        cached,
+    )? {
         Authorized::Replay(r) => return Ok(r),
-        Authorized::Fresh(fp) => fp,
+        Authorized::Fresh(fp, _) => fp,
     };
     // Work on a candidate after authorization: errors cannot persist a partial
     // device/root/pq change, and rejected callers do not clone the account.
@@ -657,7 +785,7 @@ pub(crate) fn apply_with_pq(
             next.pending_bindings.push(PendingBinding {
                 principal: *principal,
                 nonce: *nonce,
-                expires_at: now + BINDING_ACCEPT_MS,
+                expires_at: now.saturating_add(BINDING_ACCEPT_MS),
             });
         }
         AccountCommand::RemoveAuth { principal } => {
@@ -726,7 +854,7 @@ pub(crate) fn apply_with_pq(
             next.recovery_enabled = Some(*enabled);
             next.recovery_delay_ms = *delay_ms;
             if next_pq.state.is_some() {
-                pq.content_recovery = target_recovery;
+                pq.set_content_recovery(target_recovery);
                 next_pq.state = Some(pq);
             }
             invalidate_approvals(&mut next);
@@ -764,7 +892,7 @@ pub(crate) fn apply_with_pq(
                 expected_generation: *expected_generation,
                 generation,
                 security_epoch: s.security_epoch,
-                expires_at: now + 15 * MINUTE,
+                expires_at: now.saturating_add(15 * MINUTE),
             });
         }
         AccountCommand::CommitRoot {
@@ -855,8 +983,7 @@ pub(crate) fn apply_with_pq(
             ensure(device.revoked_at.is_none(), Error::DeviceNotApproved)?;
             match key {
                 Some(key) => {
-                    let key_id = approval_key_id(&key.public_key)?;
-                    verify_p256(
+                    let key_id = verify_approval_key(
                         &key.public_key,
                         approval_key_message(
                             s.home_user,
@@ -958,7 +1085,11 @@ pub(crate) fn apply_with_pq(
         } => {
             let device = next.devices.get(device_id).ok_or(Error::NotFound)?;
             ensure(device.revoked_at.is_none(), Error::DeviceNotApproved)?;
-            validate_pq_sig_public(suite, public_key.as_slice())?;
+            ensure(suite == MLDSA65_SUITE, Error::UnsupportedProtocol)?;
+            ensure(
+                next_pq.device_keys.contains_key(device_id),
+                Error::Forbidden,
+            )?;
             let pop = pq_signing_key_message(
                 s.home_user,
                 &s.account_id,
@@ -1037,7 +1168,7 @@ pub(crate) fn apply_with_pq(
             }
             next.recovery_enabled = Some(*takeover_enabled);
             next.recovery_delay_ms = *delay_ms;
-            pq.content_recovery = content_recovery.clone();
+            pq.set_content_recovery(content_recovery.clone());
             pq.pq_lock = *pq_lock;
             next_pq.state = Some(pq);
             invalidate_approvals(&mut next);

@@ -6,7 +6,7 @@ use dmsg_protocol::*;
 use dmsg_runtime::*;
 use dmsg_types::{cose::*, user::*, *};
 
-use crate::account::{check_device, finish};
+use crate::account::{VerifiedApproval, check_device, check_device_cached, finish};
 
 /// Shared read-only checks: binding, replay, request identity, lock state and
 /// the retained-execution window. Nothing is consumed.
@@ -64,6 +64,10 @@ pub(crate) enum CheckedPrepared {
 pub(crate) struct CheckedAttestation {
     pub(crate) prepared: CheckedPrepared,
     pub(crate) budget: Budget,
+    purpose: KeyPurpose,
+    signing_pub: Hash,
+    pq_signing_pub: Option<Vec<u8>>,
+    verified_approval: VerifiedApproval,
 }
 
 /// Read-only authorization of a device-signed statement. The device must hold
@@ -71,6 +75,7 @@ pub(crate) struct CheckedAttestation {
 /// must verify over the exact Sig_structure(s) under the device's registered
 /// key(s). Once a device registers an ML-DSA-65 signing key, single-Ed25519
 /// attestations are refused (anti-stripping).
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn check_attestation(
     s: &AccountState,
@@ -85,6 +90,42 @@ pub(crate) fn check_attestation(
     fingerprint: Hash,
     now: u64,
     init: &UserInit,
+) -> Result<CheckedAttestation> {
+    check_attestation_with_cache(
+        s,
+        caller,
+        account_id,
+        statement,
+        origin,
+        signature,
+        pq_signature,
+        pq_signing_pub,
+        approval,
+        fingerprint,
+        now,
+        init,
+        None,
+    )
+}
+
+/// Re-run every mutable account, policy, time and anti-stripping check after an
+/// async boundary while reusing already-verified COSE preparation and signatures
+/// when the device's classical and PQ signing keys are unchanged.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn check_attestation_with_cache(
+    s: &AccountState,
+    caller: Principal,
+    account_id: &AccountId,
+    statement: &Statement,
+    origin: &str,
+    signature: &Ed25519Signature,
+    pq_signature: Option<&[u8]>,
+    pq_signing_pub: Option<&[u8]>,
+    approval: &Approval,
+    fingerprint: Hash,
+    now: u64,
+    init: &UserInit,
+    previous: Option<CheckedAttestation>,
 ) -> Result<CheckedAttestation> {
     precheck(s, caller, account_id, approval, fingerprint, now)?;
     validate_origin(origin, &init.environment)?;
@@ -101,9 +142,10 @@ pub(crate) fn check_attestation(
             Error::Expired,
         )?;
     }
-    let (prepared, purpose) = match (pq_signing_pub, pq_signature) {
+    let cached_approval = previous.as_ref().map(|p| &p.verified_approval);
+    let (prepared, purpose, signing_pub, verified_approval) = match (pq_signing_pub, pq_signature) {
         (Some(pq_pub), Some(pq_sig)) => {
-            let device = check_device(
+            let (device, verified_approval) = check_device_cached(
                 s,
                 caller,
                 approval,
@@ -115,28 +157,47 @@ pub(crate) fn check_attestation(
                     Some(HardwarePurpose::Attestation),
                 ),
                 now,
+                cached_approval,
             )?;
-            let prepared =
-                prepare_hybrid_attestation(statement, &device.input.signing_pub, pq_pub)?;
-            let purpose = prepared.purpose.clone();
-            ensure(
-                s.sensitive_policy.allowed_purposes.contains(&purpose),
-                Error::Forbidden,
-            )?;
-            verify(
-                &device.input.signing_pub,
-                &prepared.classical_to_be_signed,
-                signature.as_slice(),
-            )?;
-            verify_mldsa65(pq_pub, &prepared.pq_to_be_signed, pq_sig)?;
-            (CheckedPrepared::Hybrid(prepared), purpose)
+            let signing_pub = device.input.signing_pub;
+            let reused = previous.filter(|p| {
+                matches!(p.prepared, CheckedPrepared::Hybrid(_))
+                    && p.signing_pub == signing_pub
+                    && p.pq_signing_pub.as_deref() == Some(pq_pub)
+            });
+            if let Some(prev) = reused {
+                ensure(
+                    s.sensitive_policy.allowed_purposes.contains(&prev.purpose),
+                    Error::Forbidden,
+                )?;
+                (prev.prepared, prev.purpose, signing_pub, verified_approval)
+            } else {
+                let prepared = prepare_hybrid_attestation(statement, &signing_pub, pq_pub)?;
+                let purpose = prepared.purpose.clone();
+                ensure(
+                    s.sensitive_policy.allowed_purposes.contains(&purpose),
+                    Error::Forbidden,
+                )?;
+                verify(
+                    &signing_pub,
+                    &prepared.classical_to_be_signed,
+                    signature.as_slice(),
+                )?;
+                prepared.verify_pq_signature(pq_sig)?;
+                (
+                    CheckedPrepared::Hybrid(prepared),
+                    purpose,
+                    signing_pub,
+                    verified_approval,
+                )
+            }
         }
         // Anti-stripping: a device with a registered PQ signing key must not
         // downgrade formal documents to classical Ed25519-only signatures, and
         // a device without one cannot submit an uncertified PQ signature.
         (Some(_), None) | (None, Some(_)) => return Err(Error::Forbidden),
         (None, None) => {
-            let device = check_device(
+            let (device, verified_approval) = check_device_cached(
                 s,
                 caller,
                 approval,
@@ -148,25 +209,47 @@ pub(crate) fn check_attestation(
                     Some(HardwarePurpose::Attestation),
                 ),
                 now,
+                cached_approval,
             )?;
-            let prepared = prepare_attestation(statement, &device.input.signing_pub)?;
-            let purpose = prepared.purpose.clone();
-            ensure(
-                s.sensitive_policy.allowed_purposes.contains(&purpose),
-                Error::Forbidden,
-            )?;
-            verify(
-                &device.input.signing_pub,
-                &prepared.to_be_signed,
-                signature.as_slice(),
-            )?;
-            (CheckedPrepared::Classical(prepared), purpose)
+            let signing_pub = device.input.signing_pub;
+            let reused = previous.filter(|p| {
+                matches!(p.prepared, CheckedPrepared::Classical(_))
+                    && p.signing_pub == signing_pub
+                    && p.pq_signing_pub.is_none()
+            });
+            if let Some(prev) = reused {
+                ensure(
+                    s.sensitive_policy.allowed_purposes.contains(&prev.purpose),
+                    Error::Forbidden,
+                )?;
+                (prev.prepared, prev.purpose, signing_pub, verified_approval)
+            } else {
+                let prepared = prepare_attestation(statement, &signing_pub)?;
+                let purpose = prepared.purpose.clone();
+                ensure(
+                    s.sensitive_policy.allowed_purposes.contains(&purpose),
+                    Error::Forbidden,
+                )?;
+                verify(&signing_pub, &prepared.to_be_signed, signature.as_slice())?;
+                (
+                    CheckedPrepared::Classical(prepared),
+                    purpose,
+                    signing_pub,
+                    verified_approval,
+                )
+            }
         }
     };
-    let _ = purpose;
     let mut budget = s.budget.clone();
     budget.count(now, s.sensitive_policy.daily_executions)?;
-    Ok(CheckedAttestation { prepared, budget })
+    Ok(CheckedAttestation {
+        prepared,
+        budget,
+        purpose,
+        signing_pub,
+        pq_signing_pub: pq_signing_pub.map(Vec::from),
+        verified_approval,
+    })
 }
 
 /// Commit a checked attestation in the same synchronous message as its final
@@ -182,7 +265,9 @@ pub(crate) fn commit_attestation(
     fingerprint: Hash,
     now: u64,
 ) -> Result<AuthorizedExecution> {
-    let CheckedAttestation { prepared, budget } = checked;
+    let CheckedAttestation {
+        prepared, budget, ..
+    } = checked;
     let (
         to_be_signed_digest,
         public_key_fingerprint,

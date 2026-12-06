@@ -1124,20 +1124,18 @@ fn stored_callbacks_preserve_concurrent_account_changes_and_other_executions() {
     committed(&mut s, 1);
     recovered(&mut s, 4, 10 * DAY);
     let at = 14 * DAY;
-    CONFIG.with_borrow_mut(|t| {
-        t.set(CompactStored::new(&Some(Config {
-            schema: STABLE_SCHEMA,
-            init: UserInit {
-                home_cose: s.home_cose,
-                ..test_init()
-            },
-            allocator: XidGenerator::new([1; 5]),
-            allocator_namespace_digest: Hash::new([1; 32]),
-            day: 0,
-            created_today: 0,
-            master_secret: Some(Hash::new([7; 32])),
-            execution_months: Vec::new(),
-        })))
+    save_config(&Config {
+        schema: STABLE_SCHEMA,
+        init: UserInit {
+            home_cose: s.home_cose,
+            ..test_init()
+        },
+        allocator: XidGenerator::new([1; 5]),
+        allocator_namespace_digest: Hash::new([1; 32]),
+        day: 0,
+        created_today: 0,
+        master_secret: Some(Hash::new([7; 32])),
+        execution_months: Vec::new(),
     });
     let request = derive_request(&s, 4, 1, at);
     let first = derive(&mut s, p(4), &request, at).unwrap();
@@ -1217,7 +1215,7 @@ fn stored_callbacks_preserve_concurrent_account_changes_and_other_executions() {
         ),
         Ok(completed)
     );
-    remove_execution(&s.account_id, &attested.approval.request_id);
+    remove_execution_only(&s.account_id, &attested.approval.request_id);
     assert_eq!(CERT.with_borrow(|c| c.get(&receipt_key)), None);
     assert_eq!(
         record_response(
@@ -2249,17 +2247,15 @@ fn accounts_keep_only_the_latest_operation_receipts() {
 
 #[test]
 fn home_totals_keep_the_latest_charged_months() {
-    CONFIG.with_borrow_mut(|t| {
-        t.set(CompactStored::new(&Some(Config {
-            schema: STABLE_SCHEMA,
-            init: test_init(),
-            allocator: XidGenerator::new([1; 5]),
-            allocator_namespace_digest: Hash::new([1; 32]),
-            day: 0,
-            created_today: 0,
-            master_secret: None,
-            execution_months: Vec::new(),
-        })))
+    save_config(&Config {
+        schema: STABLE_SCHEMA,
+        init: test_init(),
+        allocator: XidGenerator::new([1; 5]),
+        allocator_namespace_digest: Hash::new([1; 32]),
+        day: 0,
+        created_today: 0,
+        master_secret: None,
+        execution_months: Vec::new(),
     });
     let month = |at: u64| dmsg_protocol::billing::month_utc(at).unwrap();
     let row = |id: AccountId, at: u64| {
@@ -2317,17 +2313,15 @@ fn home_totals_keep_the_latest_charged_months() {
 
 #[test]
 fn principal_details_initialize_cas_and_preserve_controller_authority() {
-    CONFIG.with_borrow_mut(|t| {
-        t.set(CompactStored::new(&Some(Config {
-            schema: STABLE_SCHEMA,
-            init: test_init(),
-            allocator: XidGenerator::new([1; 5]),
-            allocator_namespace_digest: Hash::new([1; 32]),
-            day: 0,
-            created_today: 0,
-            master_secret: None,
-            execution_months: vec![],
-        })))
+    save_config(&Config {
+        schema: STABLE_SCHEMA,
+        init: test_init(),
+        allocator: XidGenerator::new([1; 5]),
+        allocator_namespace_digest: Hash::new([1; 32]),
+        day: 0,
+        created_today: 0,
+        master_secret: None,
+        execution_months: vec![],
     });
     let mut s = fixture();
     let mut principal = None;
@@ -3047,4 +3041,242 @@ fn deprecated_payment_offer_capability_cannot_be_granted_but_existing_devices_ca
             .capabilities
             .contains(&Capability::PaymentOffer)
     );
+}
+
+#[test]
+fn admission_tickets_block_replay_and_prune_expired_entries() {
+    let key = Hash::new([41; 32]);
+    let caller = p(41);
+    assert!(!is_admission_consumed(&key, caller, 1_000));
+    record_admission_consumed(&key, caller, 1_000, 500);
+    assert!(is_admission_consumed(&key, caller, 1_000));
+    // Distinct caller, expiry, or admission key remains distinct.
+    assert!(!is_admission_consumed(&key, p(42), 1_000));
+    assert!(!is_admission_consumed(&key, caller, 1_001));
+    assert!(!is_admission_consumed(&Hash::new([42; 32]), caller, 1_000));
+    // Recording a later ticket once the earlier deadline passes lazily prunes the expired entry.
+    record_admission_consumed(&key, p(42), 2_000, 1_000);
+    assert!(!is_admission_consumed(&key, caller, 1_000));
+    assert!(is_admission_consumed(&key, p(42), 2_000));
+}
+
+#[test]
+fn pq_key_rotation_and_cross_device_enrollment_require_device_control() {
+    let mut s = fixture();
+    let mut pq = crate::pqc::PqContext::default();
+    let admin_id = Hash::new([1; 32]);
+    let peer_id = Hash::new([2; 32]);
+    add_device(&mut s, device(2, false), 10).unwrap();
+    apply(&mut s, set_key(1, Some(key_input(1, 21))), 11).unwrap();
+    apply_as(&mut s, hardware_policy(&CONTROL_PURPOSES), 1, Some(21), 12).unwrap();
+
+    let run = |s: &mut AccountState,
+               pq: &mut crate::pqc::PqContext,
+               cmd: AccountCommand,
+               hw_key: Option<u8>,
+               t: u64| {
+        let mut m = mutation(s, cmd, 1, t);
+        if let Some(k) = hw_key {
+            let payload = (&m.expected_version, &m.command);
+            let mut approval = m.approval.clone();
+            prove(s, &mut approval, "dmsg/account/v2", &payload, k);
+            m.approval = approval;
+        }
+        account::apply_with_pq(s, pq, p(1), &m, t, p(7), &PlanId::Pro)
+    };
+
+    let xwing = |seed: u8| {
+        let mut buf = vec![0u8; XWING_PUBLIC_LEN];
+        buf[1184..1216].fill(seed.max(1));
+        serde_bytes::ByteBuf::from(buf)
+    };
+    // First-time self X-Wing enrollment is exempt from hardware proof.
+    run(
+        &mut s,
+        &mut pq,
+        AccountCommand::SetDevicePqKey {
+            device_id: admin_id,
+            suite: XWING_SUITE.into(),
+            public_key: xwing(1),
+        },
+        None,
+        20,
+    )
+    .unwrap();
+    // Rotating own existing X-Wing key requires DeviceControl hardware proof.
+    let rotate_kem = AccountCommand::SetDevicePqKey {
+        device_id: admin_id,
+        suite: XWING_SUITE.into(),
+        public_key: xwing(2),
+    };
+    assert_eq!(
+        run(&mut s, &mut pq, rotate_kem.clone(), None, 21),
+        Err(Error::Forbidden)
+    );
+    run(&mut s, &mut pq, rotate_kem, Some(21), 21).unwrap();
+    // Setting another device's X-Wing key requires DeviceControl hardware proof.
+    let set_peer_kem = AccountCommand::SetDevicePqKey {
+        device_id: peer_id,
+        suite: XWING_SUITE.into(),
+        public_key: xwing(3),
+    };
+    assert_eq!(
+        run(&mut s, &mut pq, set_peer_kem.clone(), None, 22),
+        Err(Error::Forbidden)
+    );
+    run(&mut s, &mut pq, set_peer_kem, Some(21), 22).unwrap();
+
+    let sig_cmd = |s: &AccountState, target: Hash, seed: u8| {
+        let signer = cose2::ml_dsa::MlDsaSigner::from_seed(
+            cose2::iana::AlgorithmML_DSA_65,
+            &[seed; 32],
+            None,
+        )
+        .unwrap();
+        let pub_key = signer.public_key();
+        let pop = signer
+            .sign_deterministic(
+                pq_signing_key_message(s.home_user, &s.account_id, target, MLDSA65_SUITE, &pub_key)
+                    .as_slice(),
+            )
+            .unwrap();
+        AccountCommand::SetDevicePqSigningKey {
+            device_id: target,
+            suite: MLDSA65_SUITE.into(),
+            public_key: serde_bytes::ByteBuf::from(pub_key),
+            proof: serde_bytes::ByteBuf::from(pop),
+        }
+    };
+    // First-time self ML-DSA-65 enrollment is exempt.
+    let first_self_sig = sig_cmd(&s, admin_id, 11);
+    run(&mut s, &mut pq, first_self_sig, None, 23).unwrap();
+    // Rotating own ML-DSA-65 key requires DeviceControl hardware proof.
+    let rotate_self_sig = sig_cmd(&s, admin_id, 12);
+    assert_eq!(
+        run(&mut s, &mut pq, rotate_self_sig.clone(), None, 24),
+        Err(Error::Forbidden)
+    );
+    run(&mut s, &mut pq, rotate_self_sig, Some(21), 24).unwrap();
+    // Setting another device's ML-DSA-65 key requires DeviceControl hardware proof.
+    let peer_sig = sig_cmd(&s, peer_id, 13);
+    assert_eq!(
+        run(&mut s, &mut pq, peer_sig.clone(), None, 25),
+        Err(Error::Forbidden)
+    );
+    run(&mut s, &mut pq, peer_sig, Some(21), 25).unwrap();
+}
+
+#[test]
+fn first_update_principal_requires_principal_control_under_hardware_policy() {
+    save_config(&Config {
+        schema: STABLE_SCHEMA,
+        init: test_init(),
+        allocator: XidGenerator::new([1; 5]),
+        allocator_namespace_digest: Hash::new([1; 32]),
+        day: 0,
+        created_today: 0,
+        master_secret: None,
+        execution_months: vec![],
+    });
+    let mut s = fixture();
+    apply(&mut s, set_key(1, Some(key_input(1, 31))), 10).unwrap();
+    apply_as(&mut s, hardware_policy(&CONTROL_PURPOSES), 1, Some(31), 11).unwrap();
+    let mut principal = None;
+    let mut doc = serde_json::json!({
+        "id": format!("https://id.dmsg.test/{}", s.account_id),
+        "protocol": "agent-delegation/1.0", "type": "person", "updated_at": 0,
+        "name": "Panda", "description": "Initial", "controllers": [],
+    });
+    let run = |s: &mut AccountState,
+               principal: &mut Option<crate::principal::AgentPrincipal>,
+               doc: &serde_json::Value,
+               hw_key: Option<u8>,
+               t: u64| {
+        let cmd = AccountCommand::UpdatePrincipal {
+            document: serde_json::to_vec(doc).unwrap().into(),
+        };
+        let mut m = mutation(s, cmd, 1, t);
+        if let Some(k) = hw_key {
+            let payload = (&m.expected_version, &m.command);
+            let mut approval = m.approval.clone();
+            prove(s, &mut approval, "dmsg/account/v2", &payload, k);
+            m.approval = approval;
+        }
+        crate::principal::apply(s, principal, p(1), &m, t)
+    };
+    assert_eq!(run(&mut s, &mut principal, &doc, None, 20), Err(Error::Forbidden));
+    run(&mut s, &mut principal, &doc, Some(31), 20).unwrap();
+    doc["updated_at"] = 20.into();
+    doc["name"] = "Updated".into();
+    // Subsequent metadata-only updates stay exempt from hardware proof.
+    run(&mut s, &mut principal, &doc, None, 21).unwrap();
+}
+
+#[test]
+fn commerce_charge_handles_out_of_order_months_and_rejects_zero_weight() {
+    save_config(&Config {
+        schema: STABLE_SCHEMA,
+        init: test_init(),
+        allocator: XidGenerator::new([1; 5]),
+        allocator_namespace_digest: Hash::new([1; 32]),
+        day: 0,
+        created_today: 0,
+        master_secret: None,
+        execution_months: Vec::new(),
+    });
+    let id = AccountId([55; 12]);
+    let feb = 1_771_070_400_000; // 2026-02-14
+    let jan = 1_768_478_400_000; // 2026-01-15
+    let seed = |at: u64, weight: u64| {
+        crate::commerce::save(&crate::commerce::Month {
+            usage: ExecutionUsage {
+                account_id: id,
+                month_utc: dmsg_protocol::billing::month_utc(at).unwrap(),
+                month_revision: 1,
+                business_revision: 1,
+                lease_revision: 1,
+                weight_policy_version: 1,
+                allowed_units: 100,
+                charged_units: 0,
+                valid_until_ms: at + MINUTE,
+            },
+            weights: ExecutionWeights {
+                version: 1,
+                ed25519: weight,
+            },
+            entitlement_digest: Hash::new([0; 32]),
+        });
+    };
+    seed(feb, 2);
+    seed(jan, 3);
+    crate::commerce::charge(&id, feb).unwrap();
+    crate::commerce::charge(&id, jan).unwrap();
+    crate::commerce::charge(&id, jan).unwrap();
+    let months = config().execution_months;
+    assert_eq!(months.len(), 2);
+    assert_eq!(months[0].month_utc, 202602);
+    assert_eq!(months[1].month_utc, 202601);
+    assert_eq!((months[1].accounts, months[1].attestations, months[1].charged_units), (1, 2, 6));
+
+    let zero_id = AccountId([56; 12]);
+    crate::commerce::save(&crate::commerce::Month {
+        usage: ExecutionUsage {
+            account_id: zero_id,
+            month_utc: dmsg_protocol::billing::month_utc(feb).unwrap(),
+            month_revision: 1,
+            business_revision: 1,
+            lease_revision: 1,
+            weight_policy_version: 1,
+            allowed_units: 100,
+            charged_units: 0,
+            valid_until_ms: feb + MINUTE,
+        },
+        weights: ExecutionWeights {
+            version: 1,
+            ed25519: 0,
+        },
+        entitlement_digest: Hash::new([0; 32]),
+    });
+    assert_eq!(crate::commerce::check_charge(&zero_id, feb), Err(Error::IntegrityFailed));
+    assert_eq!(crate::commerce::charge(&zero_id, feb), Err(Error::IntegrityFailed));
 }

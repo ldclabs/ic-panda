@@ -43,6 +43,37 @@ fn untrusted_service_is_rejected_before_commerce() {
         (Hash::new([4; 32]), expected.clone()),
     );
     assert_eq!(denied, Err(Error::Forbidden));
+    // A matching configured service without a stored live approval fails locally
+    // before touching the stopped commerce canister.
+    let missing: Result<ApplicationAuthorization> = update(
+        &f.ic,
+        f.user,
+        f.commerce,
+        "verify_application_authorization",
+        (Hash::new([4; 32]), expected.clone()),
+    );
+    assert_eq!(missing, Err(Error::NotFound));
+    let existing_id = f.create(1);
+    let mut existing = expected.clone();
+    existing.approving_account = existing_id;
+    let missing_op: Result<ApplicationAuthorization> = update(
+        &f.ic,
+        f.user,
+        f.commerce,
+        "verify_application_authorization",
+        (Hash::new([4; 32]), existing),
+    );
+    assert_eq!(missing_op, Err(Error::NotFound));
+    let mut bad_wallet = expected.clone();
+    bad_wallet.purpose = ApprovalPurpose::WalletCreate;
+    let bad_wallet_res: Result<ApplicationAuthorization> = update(
+        &f.ic,
+        f.user,
+        f.commerce,
+        "verify_application_authorization",
+        (Hash::new([4; 32]), bad_wallet),
+    );
+    assert_eq!(bad_wallet_res, Err(Error::Forbidden));
     expected.service = Principal::anonymous();
     let reached: Result<ApplicationAuthorization> = update(
         &f.ic,
@@ -79,7 +110,49 @@ fn inspect_refuses_product_ingress_and_anonymous_accounts_but_not_maintenance() 
         "create_account",
         (f.create_input(1),),
     );
-    f.create(1);
+    let id = f.create(1);
+    // Replicated ingress to query methods and unknown methods is refused.
+    assert_refused(&f.ic, f.user, person(1), "user_config", ());
+    assert_refused(
+        &f.ic,
+        f.user,
+        person(1),
+        "security_snapshot_batch",
+        (vec![id],),
+    );
+    assert_refused(
+        &f.ic,
+        f.user,
+        person(1),
+        "get_device_bundle",
+        (id, Hash::new([1; 32])),
+    );
+    // Non-controllers cannot invoke maintenance cleanup; strangers cannot push another account.
+    assert_refused(&f.ic, f.user, person(2), "prune_executions", (ByteBuf::new(),));
+    assert_refused(
+        &f.ic,
+        f.user,
+        person(2),
+        "prune_external_approvals",
+        (ByteBuf::new(),),
+    );
+    assert_refused(&f.ic, f.user, person(2), "publish_principal", (id,));
+    // Unbound logins cannot run bound-account update methods.
+    assert_refused(
+        &f.ic,
+        f.user,
+        person(2),
+        "refresh_execution_entitlement",
+        (id,),
+    );
+    assert_refused(
+        &f.ic,
+        f.user,
+        person(2),
+        "reconcile_execution",
+        (id, Hash::new([1; 32])),
+    );
+    // Controller maintenance cleanup remains permitted.
     let pruned: Option<ByteBuf> = update(
         &f.ic,
         f.user,
@@ -145,14 +218,13 @@ fn recovery_retries_preserve_pending_and_completed_results() {
     );
     assert_eq!(retry, Ok(()));
     assert_eq!(f.account_id(1, &id), before);
-    let wrong: Result<()> = update(
+    assert_refused(
         &f.ic,
         f.user,
         person(5),
         "complete_recovery",
         (id, request.op_id),
     );
-    assert_eq!(wrong, Err(Error::AuthRequired));
     assert_eq!(f.account_id(1, &id).auth_bindings, vec![person(1)]);
 }
 
@@ -165,7 +237,7 @@ fn a_login_binds_only_by_accepting_an_administrator_approval() {
         update(&f.ic, f.user, person(n), "accept_auth_binding", (id, nonce))
     };
     // Nobody but an administrator device can stage a binding.
-    assert_eq!(accept(5, nonce), Err(Error::NotFound));
+    assert_refused(&f.ic, f.user, person(5), "accept_auth_binding", (id, nonce));
     let version = f.account_id(1, &id).account_version;
     f.mutate(
         1,
@@ -180,8 +252,14 @@ fn a_login_binds_only_by_accepting_an_administrator_approval() {
     let unbound: Option<AccountId> = query(&f.ic, f.user, person(5), "my_account", ());
     assert_eq!(unbound, None);
     let epoch = f.account_id(1, &id).security_epoch;
-    assert_eq!(accept(6, nonce), Err(Error::NotFound));
-    assert_eq!(accept(5, Hash::new([6; 32])), Err(Error::NotFound));
+    assert_refused(&f.ic, f.user, person(6), "accept_auth_binding", (id, nonce));
+    assert_refused(
+        &f.ic,
+        f.user,
+        person(5),
+        "accept_auth_binding",
+        (id, Hash::new([6; 32])),
+    );
     assert_eq!(accept(5, nonce), Ok(()));
     assert_eq!(accept(5, nonce), Ok(()));
     let routed: Option<AccountId> = query(&f.ic, f.user, person(5), "my_account", ());
@@ -204,7 +282,7 @@ fn a_login_binds_only_by_accepting_an_administrator_approval() {
         },
     )
     .unwrap();
-    assert_eq!(accept(7, nonce), Err(Error::IdempotencyConflict));
+    assert_refused(&f.ic, f.user, person(7), "accept_auth_binding", (id, nonce));
     let kept: Option<AccountId> = query(&f.ic, f.user, person(7), "my_account", ());
     assert_eq!(kept, Some(other));
 
@@ -219,7 +297,8 @@ fn a_login_binds_only_by_accepting_an_administrator_approval() {
     )
     .unwrap();
     f.ic.advance_time(Duration::from_millis(BINDING_ACCEPT_MS));
-    assert_eq!(accept(8, nonce), Err(Error::NotFound));
+    f.ic.tick();
+    assert_refused(&f.ic, f.user, person(8), "accept_auth_binding", (id, nonce));
 }
 
 #[test]
@@ -274,23 +353,55 @@ fn admission_tickets_gate_new_accounts_when_governance_sets_a_key() {
         update(&f.ic, f.user, person(n), "create_account", (input,))
     };
     let deadline = time(&f.ic) + 5 * MINUTE;
-    assert_eq!(create(1, None), Err(Error::Forbidden));
-    assert_eq!(
-        create(1, Some(ticket(f.user, person(2), deadline))),
-        Err(Error::IntegrityFailed)
+    let create_arg = |n: u8, admission: Option<AdmissionTicket>| {
+        (CreateAccount {
+            admission,
+            ..f.create_input(n)
+        },)
+    };
+    assert_refused(&f.ic, f.user, person(1), "create_account", create_arg(1, None));
+    assert_refused(
+        &f.ic,
+        f.user,
+        person(1),
+        "create_account",
+        create_arg(1, Some(ticket(f.user, person(2), deadline))),
     );
-    assert_eq!(
-        create(
+    assert_refused(
+        &f.ic,
+        f.user,
+        person(1),
+        "create_account",
+        create_arg(
             1,
-            Some(ticket(f.user, person(1), time(&f.ic) + 11 * MINUTE))
+            Some(ticket(f.user, person(1), time(&f.ic) + 11 * MINUTE)),
         ),
-        Err(Error::Expired)
     );
     let stats: UserStats = query(&f.ic, f.user, Principal::anonymous(), "user_stats", ());
     assert_eq!((stats.accounts, stats.created_today), (0, 0));
-    let id = create(1, Some(ticket(f.user, person(1), deadline))).unwrap();
+    let used_ticket = ticket(f.user, person(1), deadline);
+    let id = create(1, Some(used_ticket.clone())).unwrap();
     // The route makes a retry return the account without another ticket.
     assert_eq!(create(1, None), Ok(id));
+    // Replaying the same ticket after removing the original login binding is blocked (S1).
+    f.bind(1, 3, &id, Hash::new([33; 32]));
+    f.mutate(
+        1,
+        &id,
+        AccountCommand::RemoveAuth {
+            principal: person(1),
+        },
+    )
+    .unwrap();
+    assert_refused(
+        &f.ic,
+        f.user,
+        person(1),
+        "create_account",
+        create_arg(1, Some(used_ticket)),
+    );
+    let stats: UserStats = query(&f.ic, f.user, Principal::anonymous(), "user_stats", ());
+    assert_eq!(stats.accounts, 1);
     // Clearing the key reopens creation to any authenticated caller.
     let cleared: Result<()> = update(
         &f.ic,
@@ -641,4 +752,76 @@ fn create_account_pre_reserves_root_slot_and_retry_keeps_it() {
     assert_eq!(after.current_root, Some(root));
     assert!(after.root_slot.is_none());
     assert_eq!(after.vault_write_state, VaultWriteState::Ready);
+}
+
+#[test]
+fn failed_add_device_remote_calls_are_counted_against_hourly_budget() {
+    let f = Fixture::new();
+    let id = f.create(1);
+    let add_attempt = |n: u8, req: u8| -> Result<OperationReceipt> {
+        let s = f.account_id(1, &id);
+        let input = device(n);
+        let request_id = Hash::new([req; 32]);
+        let proof: Ed25519Signature = key(n)
+            .sign(
+                digest(
+                    "dmsg/add-device/v1",
+                    &(f.user, &id, &input, s.account_version, request_id),
+                )
+                .as_slice(),
+            )
+            .to_bytes()
+            .into();
+        let command = AccountCommand::AddDevice {
+            device: input,
+            proof,
+            pq_public_key: None,
+        };
+        let mut approval = Approval {
+            device_id: Hash::new([1; 32]),
+            security_epoch: s.security_epoch,
+            sequence: s.devices[&Hash::new([1; 32])].next_sequence,
+            request_id,
+            expires_at: time(&f.ic) + MINUTE,
+            signature: Default::default(),
+            hardware: None,
+        };
+        approval.signature = key(1)
+            .sign(
+                approval_message(
+                    f.user,
+                    &id,
+                    "dmsg/account/v2",
+                    &(s.account_version, &command),
+                    &approval,
+                )
+                .as_slice(),
+            )
+            .to_bytes()
+            .into();
+        let mutation = AccountMutation {
+            account_id: id,
+            expected_version: s.account_version,
+            command,
+            approval,
+        };
+        update(&f.ic, f.user, person(1), "mutate_account", (mutation,))
+    };
+    // Fill the free plan's 2-device cap first.
+    add_attempt(2, 10).unwrap();
+    let hour = 60 * MINUTE;
+    f.ic.advance_time(Duration::from_millis(hour - time(&f.ic) % hour));
+    for i in 0..MAX_HOURLY_ACCOUNT_CALLS {
+        let res = add_attempt(3, 20 + i as u8);
+        assert_eq!(res, Err(Error::QuotaExceeded));
+    }
+    // Budget is now exhausted: even refresh_execution_entitlement is blocked without remote calls.
+    let refreshed: Result<dmsg_types::billing::ExecutionUsage> = update(
+        &f.ic,
+        f.user,
+        person(1),
+        "refresh_execution_entitlement",
+        (id,),
+    );
+    assert_eq!(refreshed, Err(Error::QuotaExceeded));
 }

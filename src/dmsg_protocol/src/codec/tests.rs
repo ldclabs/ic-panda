@@ -181,3 +181,22 @@ fn signature_domains_and_canonical_encoding_are_bound() {
     assert!(decode_canonical::<u64>(&[0x18, 0x01]).is_err());
     assert!(decode_canonical::<u64>(&[0x01, 0x01]).is_err());
 }
+
+#[test]
+fn bounded_digest_matches_digest_and_enforces_limit() {
+    let payload = ("hello", vec![1u8, 2, 3, 4], 42u64);
+    let encoded_len = canonical(&payload).len();
+    for domain in [
+        "dmsg/a/v1",
+        "dmsg/external-application-approval/v1/with-a-longer-domain-tag-beyond-23-bytes",
+    ] {
+        assert_eq!(
+            bounded_digest(domain, &payload, encoded_len).unwrap(),
+            digest(domain, &payload)
+        );
+        assert_eq!(
+            bounded_digest(domain, &payload, encoded_len - 1),
+            Err(Error::QuotaExceeded)
+        );
+    }
+}

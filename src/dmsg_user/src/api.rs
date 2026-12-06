@@ -2,7 +2,7 @@ use crate::{account, execution, pqc, principal, recovery, state::*, store::*, xi
 use candid::Principal;
 use dmsg_protocol::*;
 use dmsg_runtime::admin::{self, Validation, validation};
-use dmsg_runtime::storage::{CompactStored, MapExt};
+use dmsg_runtime::storage::MapExt;
 use dmsg_runtime::{self as stable};
 use dmsg_types::{agent::*, billing::*, cose::*, handle::*, user::*, *};
 use ic_auth_types::XidGenerator;
@@ -22,7 +22,7 @@ fn own(id: &AccountId, caller: Principal) -> Result<AccountState> {
 /// Generate the master secret behind device unlock secrets once, in a timer
 /// after installation. Upgrades keep it; a failed draw retries.
 fn ensure_master_secret() {
-    if config().master_secret.is_some() {
+    if with_config(|cfg| cfg.master_secret.is_some()) {
         return;
     }
     ic_cdk_timers::set_timer(Duration::ZERO, draw_master_secret());
@@ -75,17 +75,15 @@ fn init(args: UserInit) {
         .expect("principal origin");
     check_limits(args.max_accounts, args.daily_new_accounts).expect("hard limits");
     check_admission_key(args.admission_key.as_ref()).expect("admission key");
-    CONFIG.with_borrow_mut(|t| {
-        t.set(CompactStored::new(&Some(Config {
-            schema: STABLE_SCHEMA,
-            init: args,
-            allocator,
-            allocator_namespace_digest,
-            day: 0,
-            created_today: 0,
-            master_secret: None,
-            execution_months: Vec::new(),
-        })))
+    save_config(&Config {
+        schema: STABLE_SCHEMA,
+        init: args,
+        allocator,
+        allocator_namespace_digest,
+        day: 0,
+        created_today: 0,
+        master_secret: None,
+        execution_months: Vec::new(),
     });
     CERT.with_borrow(|c| c.publish());
     ensure_master_secret();
@@ -93,6 +91,8 @@ fn init(args: UserInit) {
 
 #[ic_cdk::post_upgrade]
 fn post_upgrade() {
+    #[cfg(target_arch = "wasm32")]
+    invalidate_config_cache();
     let mut cfg = config();
     assert!(
         matches!(cfg.schema, 14..=STABLE_SCHEMA),
@@ -119,6 +119,9 @@ fn post_upgrade() {
         // existing `ACCOUNTS` records or `SecuritySnapshot` (schema 4/5).
         // Schema 20 adds optional ML-DSA-65 signing key fields on `DEVICE_PQ_KEYS`
         // and optional schema-3 hybrid attestation bindings on `EXECUTIONS`.
+        // Schema 21 adds optional cached digests (`pq_keys_root`, `offline_recovery_digest`)
+        // on `PQ_ACCOUNTS`, consumed admission-ticket replay protection (`memory(13)`),
+        // and moves the transient hourly remote-call tracker (`memory(3)`) to heap.
         cfg.schema = STABLE_SCHEMA;
         save_config(&cfg);
     }
@@ -145,29 +148,123 @@ fn check_admission_key(key: Option<&Hash>) -> Result<()> {
     key.map_or(Ok(()), |k| validate_ed25519_key(k.as_slice()))
 }
 
-/// Refuse, before execution, ingress that the method would reject: service
-/// callbacks from anyone but their configured canister, account limits from
-/// anyone but a controller or governance, and account methods from the
-/// anonymous Principal. Maintenance stays open to everyone.
+/// Refuse, before execution, ingress that the method would reject: explicit
+/// update allowlist (rejects replicated ingress calls to query methods and
+/// unknown methods), bounded argument sizes, admission-ticket & replay check
+/// for account creation, pending-binding check for `accept_auth_binding`,
+/// `AUTH` membership for owned account updates, and admin/governance guards
+/// for maintenance and administrative methods.
 #[ic_cdk::inspect_message]
 fn inspect_message() {
+    const MAX_LARGE_ARG: usize = 96 * 1024;
+    const MAX_EXTERNAL_ARG: usize = MAX_PAYLOAD + 8 * 1024;
     let caller = ic_cdk::api::msg_caller();
-    let init = config().init;
-    let allowed = match ic_cdk::api::msg_method_name().as_str() {
-        "consume_handle_authorization" | "consume_handle_transfer_authorizations" => {
-            caller == init.handle_canister
+    let args = ic_cdk::api::msg_arg_data();
+    let method = ic_cdk::api::msg_method_name();
+    let allowed = with_config(|cfg| {
+        let init = &cfg.init;
+        let is_admin = || admin::check_admin(caller, init.governance).is_ok();
+        let is_bound = || {
+            authenticated(caller).is_ok() && AUTH.with_borrow(|t| t.contains(caller.as_slice()))
+        };
+        match method.as_str() {
+            "consume_handle_authorization" | "consume_handle_transfer_authorizations" => {
+                args.len() <= 4 * 1024 && caller == init.handle_canister
+            }
+            "verify_application_authorization" | "authorize_product_billing" => {
+                args.len() <= MAX_EXTERNAL_ARG
+                    && (caller == init.commerce_canister || caller == init.membership_canister)
+            }
+            // Only a registered product adapter, always a canister, calls it.
+            "verify_product_account" => false,
+            "admin_set_account_limits" | "admin_set_admission_key" => {
+                args.len() <= 256 && is_admin()
+            }
+            "prune_executions" | "prune_external_approvals" => args.len() <= 256 && is_admin(),
+            "publish_principal" => {
+                args.len() <= 256
+                    && candid::decode_one::<AccountId>(&args).is_ok_and(|id| {
+                        (is_admin()
+                            || (authenticated(caller).is_ok()
+                                && AUTH.with_borrow(|t| t.load(caller.as_slice())) == Some(id)))
+                            && !principal::is_publishing(&id)
+                    })
+            }
+            "create_account" => {
+                if args.len() > 8 * 1024 || authenticated(caller).is_err() {
+                    return false;
+                }
+                if AUTH.with_borrow(|t| t.contains(caller.as_slice())) {
+                    return true;
+                }
+                let at = now();
+                let created_today = if at / DAY > cfg.day {
+                    0
+                } else {
+                    cfg.created_today
+                };
+                if ACCOUNTS.with_borrow(|t| t.len()) >= init.max_accounts
+                    || created_today >= init.daily_new_accounts
+                {
+                    return false;
+                }
+                let Ok(input) = candid::decode_one::<CreateAccount>(&args) else {
+                    return false;
+                };
+                if account::check_admission(
+                    init.admission_key.as_ref(),
+                    ic_cdk::api::canister_self(),
+                    caller,
+                    input.admission.as_ref(),
+                    at,
+                )
+                .is_err()
+                {
+                    return false;
+                }
+                if let (Some(key), Some(ticket)) =
+                    (init.admission_key.as_ref(), input.admission.as_ref())
+                    && is_admission_consumed(key, caller, ticket.expires_at)
+                {
+                    return false;
+                }
+                true
+            }
+            "accept_auth_binding" => {
+                if args.len() > 256 || authenticated(caller).is_err() {
+                    return false;
+                }
+                let Ok((account_id, nonce)) = candid::decode_args::<(AccountId, Hash)>(&args)
+                else {
+                    return false;
+                };
+                let Ok(s) = load(&account_id) else {
+                    return false;
+                };
+                if s.auth_bindings.contains(&caller) {
+                    return true;
+                }
+                let at = now();
+                AUTH.with_borrow(|t| !t.contains(caller.as_slice()))
+                    && s.pending_bindings
+                        .iter()
+                        .any(|b| b.principal == caller && b.nonce == nonce && at < b.expires_at)
+            }
+            "mutate_account" | "attest" | "attest_app_action" => {
+                args.len() <= MAX_LARGE_ARG && is_bound()
+            }
+            "inspect_app_action" => args.len() <= 64 * 1024 && is_bound(),
+            "derive_root" | "request_recovery" => args.len() <= 4 * 1024 && is_bound(),
+            "reconcile_execution" | "complete_recovery" | "refresh_execution_entitlement" => {
+                args.len() <= 256 && is_bound()
+            }
+            "approve_authentication" | "approve_application" => {
+                args.len() <= MAX_EXTERNAL_ARG && is_bound()
+            }
+            // Reject replicated ingress calls to all query methods and unknown methods.
+            _ => false,
         }
-        "verify_application_authorization" | "authorize_product_billing" => {
-            caller == init.commerce_canister || caller == init.membership_canister
-        }
-        // Only a registered product adapter, always a canister, calls it.
-        "verify_product_account" => false,
-        "admin_set_account_limits" | "admin_set_admission_key" => {
-            admin::check_admin(caller, init.governance).is_ok()
-        }
-        "prune_executions" | "prune_external_approvals" | "publish_principal" => true,
-        _ => authenticated(caller).is_ok(),
-    };
+    });
     if allowed {
         ic_cdk::api::accept_message();
     }
@@ -278,6 +375,12 @@ fn create_account(input: CreateAccount) -> Result<AccountId> {
         input.admission.as_ref(),
         now,
     )?;
+    if let (Some(key), Some(ticket)) = (cfg.init.admission_key.as_ref(), input.admission.as_ref()) {
+        ensure(
+            !is_admission_consumed(key, who, ticket.expires_at),
+            Error::IdempotencyConflict,
+        )?;
+    }
     ensure(
         ACCOUNTS.with_borrow(|t| t.len()) < cfg.init.max_accounts,
         Error::QuotaExceeded,
@@ -289,13 +392,6 @@ fn create_account(input: CreateAccount) -> Result<AccountId> {
     ensure(
         cfg.created_today < cfg.init.daily_new_accounts,
         Error::QuotaExceeded,
-    )?;
-    xid::validate(
-        &cfg.allocator,
-        cfg.allocator_namespace_digest,
-        &cfg.init.environment,
-        &cfg.init.issuer_namespace,
-        canister_id,
     )?;
     let (id, allocator) = cfg
         .allocator
@@ -312,8 +408,11 @@ fn create_account(input: CreateAccount) -> Result<AccountId> {
         .checked_add(1)
         .ok_or(Error::QuotaExceeded)?;
     cfg.allocator = allocator;
-    // All fallible validation precedes these writes; one IC message commits all three.
-    save(&account);
+    // All fallible validation precedes these writes; one IC message commits all writes.
+    if let (Some(key), Some(ticket)) = (cfg.init.admission_key.as_ref(), input.admission.as_ref()) {
+        record_admission_consumed(key, who, ticket.expires_at, now);
+    }
+    save_with_cert(&account, false, None);
     AUTH.with_borrow_mut(|t| t.put(who.as_slice(), &id));
     save_config(&cfg);
     Ok(id)
@@ -326,7 +425,7 @@ fn create_account(input: CreateAccount) -> Result<AccountId> {
 fn unlock_secret(account_id: AccountId, device_id: Hash) -> Result<Hash> {
     let s = own(&account_id, ic_cdk::api::msg_caller())?;
     account::unlockable(&s, &device_id, now())?;
-    crate::store::unlock_secret(&config(), &account_id, &device_id)
+    with_config(|cfg| crate::store::unlock_secret(cfg, &account_id, &device_id))
 }
 
 /// A new login accepts the binding an administrator approved for it with the
@@ -362,6 +461,7 @@ async fn mutate_account(input: AccountMutation) -> Result<OperationReceipt> {
     }
     let mut s = load(&input.account_id)?;
     let mut plan = PlanId::Free;
+    let mut verified_approval = None;
     if matches!(input.command, AccountCommand::AddDevice { .. })
         && s.devices
             .values()
@@ -371,11 +471,11 @@ async fn mutate_account(input: AccountMutation) -> Result<OperationReceipt> {
     {
         // Reject unauthorized calls before spending cycles on commerce, and
         // return committed retries even after expiry, downgrade or an outage.
-        if let account::Authorized::Replay(receipt) =
-            account::authorize_mutation(&s, caller, &input, at)?
-        {
-            return Ok(receipt);
+        match account::authorize_mutation(&s, caller, &input, at)? {
+            account::Authorized::Replay(receipt) => return Ok(receipt),
+            account::Authorized::Fresh(_, verified) => verified_approval = Some(verified),
         }
+        admit_call(&input.account_id, at)?;
         (plan, at) = crate::commerce::device_plan(s.home_user, &input.account_id).await?;
         // The call may have raced a revocation, recovery or another enrollment.
         // apply rechecks the fresh account, approval, version and device count.
@@ -385,16 +485,25 @@ async fn mutate_account(input: AccountMutation) -> Result<OperationReceipt> {
         .operations
         .iter()
         .any(|r| r.id == input.approval.request_id);
-    let before_pq = pqc::load_context(&s);
+    let uses_pq = !replay && pqc::command_uses_pq(&input.command);
+    let before_epoch = s.security_epoch;
+    let before_root_gen = s.current_root.as_ref().map_or(0, |r| r.generation);
+    let before_pq = if uses_pq {
+        pqc::load_context(&s)
+    } else {
+        pqc::PqContext::default()
+    };
     let mut after_pq = before_pq.clone();
-    let r = account::apply_with_pq(
+    let handle_canister = with_config(|cfg| cfg.init.handle_canister);
+    let r = account::apply_with_pq_cached(
         &mut s,
         &mut after_pq,
         caller,
         &input,
         at,
-        config().init.handle_canister,
+        handle_canister,
         &plan,
+        verified_approval.as_ref(),
     )?;
     if replay {
         return Ok(r);
@@ -402,8 +511,26 @@ async fn mutate_account(input: AccountMutation) -> Result<OperationReceipt> {
     if let AccountCommand::RemoveAuth { principal } = input.command {
         AUTH.with_borrow_mut(|t| t.delete(principal.as_slice()));
     }
-    pqc::persist_context(&s.account_id, &before_pq, &after_pq);
-    save(&s);
+    let after_root_gen = s.current_root.as_ref().map_or(0, |r| r.generation);
+    let pq_header_changed = s.security_epoch != before_epoch || after_root_gen != before_root_gen;
+    if uses_pq {
+        let pq_changed = pqc::persist_context(&s, &before_pq, &mut after_pq);
+        let pq_snapshot = if pq_changed || pq_header_changed {
+            after_pq.state.as_ref().map(|pq| {
+                let root = pq
+                    .pq_keys_root
+                    .unwrap_or_else(|| pq_keys_root(&after_pq.active_commitments(&s)));
+                pqc::build_snapshot_with_root(&s, pq, root)
+            })
+        } else {
+            None
+        };
+        save_with_cert(&s, false, pq_snapshot.as_ref());
+    } else if pq_header_changed {
+        save(&s);
+    } else {
+        save_with_cert(&s, false, None);
+    }
     Ok(r)
 }
 
@@ -422,15 +549,25 @@ fn commit_principal(
     let receipt = principal::apply(&mut s, &mut p, caller, input, at)?;
     if !replay {
         principal::save(&input.account_id, p.as_ref().expect("applied principal"));
-        save(&s);
+        // Principal commands do not alter security_epoch, content_root_generation, or PQ state.
+        save_with_cert(&s, false, None);
     }
     Ok(receipt)
 }
 
-/// Push the account's current principal state to the directory. Anyone may
-/// retry a publication; it is idempotent and never rolls the document back.
+/// Push the account's current principal state to the directory. Idempotent and
+/// never rolls the document back.
 #[ic_cdk::update]
 async fn publish_principal(account_id: AccountId) -> Result<u64> {
+    let caller = ic_cdk::api::msg_caller();
+    let governance = with_config(|cfg| cfg.init.governance);
+    let is_admin = admin::check_admin(caller, governance).is_ok();
+    if !is_admin {
+        own(&account_id, caller)?;
+        if principal::needs_publish(&account_id) {
+            admit_call(&account_id, now())?;
+        }
+    }
     principal::publish(account_id).await
 }
 
@@ -444,14 +581,20 @@ fn get_principal(account_id: AccountId) -> Result<PrincipalInfo> {
 #[ic_cdk::update]
 fn consume_handle_authorization(intent: HandleIntent) -> Result<()> {
     let caller = ic_cdk::api::msg_caller();
-    ensure(caller == config().init.handle_canister, Error::Forbidden)?;
+    ensure(
+        with_config(|cfg| caller == cfg.init.handle_canister),
+        Error::Forbidden,
+    )?;
     check_handle_authorization(&intent, caller, now())
 }
 
 #[ic_cdk::update]
 fn consume_handle_transfer_authorizations(from: HandleIntent, accept: HandleIntent) -> Result<()> {
     let caller = ic_cdk::api::msg_caller();
-    ensure(caller == config().init.handle_canister, Error::Forbidden)?;
+    ensure(
+        with_config(|cfg| caller == cfg.init.handle_canister),
+        Error::Forbidden,
+    )?;
     let at = now();
     check_handle_authorization(&from, caller, at)?;
     check_handle_authorization(&accept, caller, at)
@@ -512,8 +655,7 @@ async fn inspect_app_action(
     let caller = ic_cdk::api::msg_caller();
     let account = own(&account_id, caller)?;
     ensure(!account.sensitive_policy.frozen, Error::Locked)?;
-    admit_call(&account_id, now())?;
-    crate::external::authorize_action(&account_id, &action).await?;
+    crate::external::authorize_action(&account_id, &action, now()).await?;
     let account = own(&account_id, caller)?;
     ensure(!account.sensitive_policy.frozen, Error::Locked)
 }
@@ -553,6 +695,15 @@ async fn attest_statement(
     action: Option<dmsg_types::app_action::AppAction>,
 ) -> Result<SignedArtifact> {
     let caller = ic_cdk::api::msg_caller();
+    let mut at = now();
+    let mut s = own(&account_id, caller)?;
+    ensure(
+        pq_signature
+            .as_ref()
+            .is_none_or(|b| b.len() <= MAX_PAYLOAD)
+            && origin.len() <= MAX_PAYLOAD,
+        Error::QuotaExceeded,
+    )?;
     let fingerprint = match &pq_signature {
         Some(pq_sig) => digest(
             "dmsg/attest-request/v2",
@@ -570,34 +721,36 @@ async fn attest_statement(
             &(&account_id, &statement, &origin, &signature, &approval),
         ),
     };
-    let mut at = now();
-    let mut s = own(&account_id, caller)?;
     if let Some(e) = load_execution(&account_id, &approval.request_id) {
         return existing_artifact(e, fingerprint);
     }
-    // Each check rereads configuration and device PQ signing key, as it does the account.
-    let check = |s: &AccountState, at: u64| {
+    // Each check rereads configuration and device PQ signing key, as it does the account,
+    // while reusing pure signature verification results when the signing keys did not change.
+    let check = |s: &AccountState, at: u64, previous: Option<execution::CheckedAttestation>| {
         let pq_sig_pub = pqc::load_device_pq_key(&account_id, &approval.device_id).and_then(|e| {
             (e.sig_suite.as_deref() == Some(MLDSA65_SUITE))
                 .then_some(e.sig_pub)
                 .flatten()
         });
-        execution::check_attestation(
-            s,
-            caller,
-            &account_id,
-            &statement,
-            &origin,
-            &signature,
-            pq_signature.as_ref().map(|b| b.as_slice()),
-            pq_sig_pub.as_ref().map(|b| b.as_slice()),
-            &approval,
-            fingerprint,
-            at,
-            &config().init,
-        )
+        with_config(|cfg| {
+            execution::check_attestation_with_cache(
+                s,
+                caller,
+                &account_id,
+                &statement,
+                &origin,
+                &signature,
+                pq_signature.as_ref().map(|b| b.as_slice()),
+                pq_sig_pub.as_ref().map(|b| b.as_slice()),
+                &approval,
+                fingerprint,
+                at,
+                &cfg.init,
+                previous,
+            )
+        })
     };
-    let mut checked = check(&s, at)?;
+    let mut checked = check(&s, at, None)?;
     if !crate::commerce::is_current(&account_id, at)? {
         admit_call(&account_id, at)?;
         at = crate::commerce::refresh(&account_id, at).await?;
@@ -605,17 +758,17 @@ async fn attest_statement(
         if let Some(e) = load_execution(&account_id, &approval.request_id) {
             return existing_artifact(e, fingerprint);
         }
-        checked = check(&s, at)?;
+        checked = check(&s, at, Some(checked))?;
     }
+    crate::commerce::check_charge(&account_id, at)?;
     if let Some(action) = &action {
-        admit_call(&account_id, at)?;
-        crate::external::authorize_action(&account_id, action).await?;
+        crate::external::authorize_action(&account_id, action, at).await?;
         at = now();
         s = own(&account_id, caller)?;
         if let Some(e) = load_execution(&account_id, &approval.request_id) {
             return existing_artifact(e, fingerprint);
         }
-        checked = check(&s, at)?;
+        checked = check(&s, at, Some(checked))?;
     }
     let e = execution::commit_attestation(
         &mut s,
@@ -630,9 +783,9 @@ async fn attest_statement(
     // All validation precedes writes: the month charge, the record, its
     // certified receipt and the account commit together in this message.
     crate::commerce::charge(&account_id, at)?;
-    prune_account_executions(&mut s, at);
-    save_execution(&e);
-    save(&s);
+    let (_, pruned_dirty) = prune_account_executions_only(&mut s, at);
+    let exec_dirty = save_execution_only(&e);
+    save_with_cert(&s, pruned_dirty || exec_dirty, None);
     existing_artifact(e, fingerprint)
 }
 
@@ -644,7 +797,8 @@ async fn derive_root(input: DeriveRootRequest) -> Result<ExecutionResult> {
     let caller = ic_cdk::api::msg_caller();
     let at = now();
     let mut s = own(&input.account_id, caller)?;
-    let pq = pqc::load_context(&s).effective(&s);
+    let pq = pqc::load_state(&s.account_id)
+        .unwrap_or_else(|| pqc::AccountPqState::default_for(&s));
     ensure(
         s.recovery_enabled.unwrap_or(true)
             && matches!(pq.content_recovery, ContentRecoveryMode::VetKdClassic),
@@ -652,17 +806,16 @@ async fn derive_root(input: DeriveRootRequest) -> Result<ExecutionResult> {
     )?;
     let fingerprint = digest("dmsg/derive-request/v1", &input);
     if let Some(e) = load_execution(&input.account_id, &input.approval.request_id) {
-        admit_call(&input.account_id, at)?;
-        return execute_existing(e, fingerprint).await;
+        return execute_existing(e, fingerprint, at).await;
     }
     let budget = execution::check_derivation(&s, caller, &input, fingerprint, at)?;
     admit_call(&input.account_id, at)?;
     let e = execution::commit_derivation(&mut s, input, fingerprint, budget, at);
     // All validation precedes writes, with no await until budget, sequence,
     // execution and certification have committed together.
-    prune_account_executions(&mut s, at);
-    save_execution(&e);
-    save(&s);
+    let (_, pruned_dirty) = prune_account_executions_only(&mut s, at);
+    let exec_dirty = save_execution_only(&e);
+    save_with_cert(&s, pruned_dirty || exec_dirty, None);
     drop(s);
     let ExecutionRecord::Derivation { grant, .. } = e.record else {
         unreachable!("derivation record")
@@ -670,13 +823,18 @@ async fn derive_root(input: DeriveRootRequest) -> Result<ExecutionResult> {
     dispatch(grant).await
 }
 
-async fn execute_existing(e: AuthorizedExecution, fingerprint: Hash) -> Result<ExecutionResult> {
+async fn execute_existing(
+    e: AuthorizedExecution,
+    fingerprint: Hash,
+    at: u64,
+) -> Result<ExecutionResult> {
     ensure(e.command_digest == fingerprint, Error::IdempotencyConflict)?;
     match e.record {
         ExecutionRecord::Derivation { grant, result } => {
             if result.is_terminal() {
                 return Ok(result);
             }
+            admit_call(&grant.account_id, at)?;
             dispatch(grant).await
         }
         ExecutionRecord::Attestation(_) => Err(Error::IdempotencyConflict),
@@ -777,7 +935,7 @@ async fn reconcile_execution(account_id: AccountId, request_id: Hash) -> Result<
     if response == Err(Error::NotFound) {
         let e = load_execution(&account_id, &request_id).ok_or(Error::ResultExpired)?;
         let digest = e.command_digest;
-        return execute_existing(e, digest).await;
+        return execute_existing(e, digest, now()).await;
     }
     record_response(&account_id, request_id, response)
 }
@@ -793,9 +951,12 @@ fn request_recovery(
 ) -> Result<()> {
     let caller = ic_cdk::api::msg_caller();
     let mut s = load(&account_id)?;
-    let pq_ctx = pqc::load_context(&s);
+    let pq_ctx = pqc::PqContext {
+        state: pqc::load_state(&account_id),
+        device_keys: Default::default(),
+    };
     recovery::begin_recovery_with_pq(&mut s, &pq_ctx, caller, &request, &device_proof, now())?;
-    save(&s);
+    save_with_cert(&s, false, None);
     Ok(())
 }
 
@@ -819,14 +980,21 @@ fn complete_recovery(account_id: AccountId, request_id: OpId) -> Result<()> {
         }
         t.put(caller.as_slice(), &account_id);
     });
-    pqc::persist_context(&account_id, &before_pq, &after_pq);
-    save(&s);
+    pqc::persist_context(&s, &before_pq, &mut after_pq);
+    let pq_snapshot = after_pq.state.as_ref().map(|pq| {
+        let root = pq
+            .pq_keys_root
+            .unwrap_or_else(|| pq_keys_root(&after_pq.active_commitments(&s)));
+        pqc::build_snapshot_with_root(&s, pq, root)
+    });
+    save_with_cert(&s, false, pq_snapshot.as_ref());
     Ok(())
 }
 
 #[ic_cdk::query]
 fn get_account(account_id: AccountId) -> Result<AccountInfo> {
-    Ok(own(&account_id, ic_cdk::api::msg_caller())?.info(&config().init.issuer_namespace))
+    let s = own(&account_id, ic_cdk::api::msg_caller())?;
+    Ok(with_config(|cfg| s.info(&cfg.init.issuer_namespace)))
 }
 
 #[ic_cdk::query]
@@ -855,7 +1023,7 @@ fn get_operation(account_id: AccountId, op_id: Hash) -> Result<OperationReceipt>
 
 #[ic_cdk::query]
 fn security_snapshot_batch(accounts: Vec<AccountId>) -> Result<CertifiedBatch> {
-    let namespace = config().init.issuer_namespace;
+    let namespace = with_config(|cfg| cfg.init.issuer_namespace.clone());
     CERT.with_borrow(|c| {
         c.batch(
             ic_cdk::api::canister_self(),
@@ -874,21 +1042,40 @@ fn security_snapshot_batch(accounts: Vec<AccountId>) -> Result<CertifiedBatch> {
 #[ic_cdk::query]
 fn security_snapshot_with_pq_batch(accounts: Vec<AccountId>) -> Result<CertifiedBatch> {
     ensure(accounts.len() <= MAX_BATCH / 2, Error::QuotaExceeded)?;
-    let namespace = config().init.issuer_namespace;
+    let namespace = with_config(|cfg| cfg.init.issuer_namespace.clone());
     let mut keys = Vec::with_capacity(accounts.len() * 2);
     for id in accounts {
         keys.push(id.to_vec());
         keys.push(pq_leaf_key(&id));
     }
+    // Adjacent keys belong to the same account, so reuse the decoded AccountState.
+    let mut last: Option<(AccountId, Option<AccountState>)> = None;
     CERT.with_borrow(|c| {
         c.batch(ic_cdk::api::canister_self(), keys, |key| {
-            certified_leaf(&namespace, key)
+            let (id, is_pq) = if let Ok(id) = AccountId::try_from(key) {
+                (id, false)
+            } else {
+                (AccountId::try_from(key.strip_prefix(b"pq/")?).ok()?, true)
+            };
+            let account = match &last {
+                Some((cached_id, _)) if *cached_id == id => last.as_ref().and_then(|(_, s)| s.as_ref()),
+                _ => {
+                    last = Some((id, load(&id).ok()));
+                    last.as_ref().and_then(|(_, s)| s.as_ref())
+                }
+            }?;
+            if is_pq {
+                pqc::snapshot_for_stored(account).map(|pq| canonical(&pq))
+            } else {
+                Some(canonical(&account.snapshot(&namespace)))
+            }
         })
     })
 }
 
 /// The certified value of an account leaf (12 raw ID bytes) or its `pq/` leaf.
 /// Dispatch on the length: an ID's leading timestamp bytes may spell `pq/`.
+#[cfg(test)]
 pub(crate) fn certified_leaf(namespace: &str, key: &[u8]) -> Option<Vec<u8>> {
     if let Ok(id) = AccountId::try_from(key) {
         return load(&id).ok().map(|s| canonical(&s.snapshot(namespace)));
@@ -918,7 +1105,8 @@ fn get_device_bundle(
     account_id: AccountId,
 ) -> Result<(SecuritySnapshot, std::collections::BTreeMap<Hash, Device>)> {
     let s = load(&account_id)?;
-    Ok((s.snapshot(&config().init.issuer_namespace), s.devices))
+    let snapshot = with_config(|cfg| s.snapshot(&cfg.init.issuer_namespace));
+    Ok((snapshot, s.devices))
 }
 
 /// The retained result of a derivation; attestations are read with `get_attestation`.
@@ -948,33 +1136,37 @@ fn get_attestation(account_id: AccountId, request_id: Hash) -> Result<SignedArti
 }
 
 /// Release expired terminal results across accounts, one page of execution
-/// records after the cursor; anyone may run it. Start from an empty cursor and
-/// continue with the returned key until it returns None.
+/// records after the cursor (controller or governance only). Start from an empty
+/// cursor and continue with the returned key until it returns None.
 #[ic_cdk::update]
 fn prune_executions(after: ByteBuf) -> Option<ByteBuf> {
+    let governance = with_config(|cfg| cfg.init.governance);
+    if admin::check_admin(ic_cdk::api::msg_caller(), governance).is_err() {
+        return None;
+    }
     crate::store::prune_executions(after.into_vec(), now()).map(ByteBuf::from)
 }
 
 #[ic_cdk::query]
 fn get_execution_receipt(account_id: AccountId, request_id: OpId) -> Result<CertifiedBatch> {
     own(&account_id, ic_cdk::api::msg_caller())?;
-    if let Some(execution) = load_execution(&account_id, &request_id) {
+    let execution = load_execution(&account_id, &request_id);
+    if let Some(execution) = &execution {
         ensure(
             matches!(execution.record, ExecutionRecord::Attestation(_)),
             Error::UnsupportedProtocol,
         )?;
     }
-    let namespace = config().init.issuer_namespace;
+    let receipt_bytes = execution.and_then(|e| {
+        with_config(|cfg| execution::receipt(&e, &cfg.init.issuer_namespace))
+            .ok()
+            .map(|r| canonical(&r))
+    });
     CERT.with_borrow(|c| {
         c.batch(
             ic_cdk::api::canister_self(),
             vec![execution_receipt_key(&account_id, request_id)],
-            |_| {
-                let execution = load_execution(&account_id, &request_id)?;
-                execution::receipt(&execution, &namespace)
-                    .ok()
-                    .map(|r| canonical(&r))
-            },
+            |_| receipt_bytes.clone(),
         )
     })
 }

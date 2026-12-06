@@ -2001,6 +2001,26 @@ impl Client {
             {
                 None
             }
+            AccountCommand::SetDevicePqKey { device_id, .. } => {
+                let rotating = state.security.pq_commitments.contains_key(device_id);
+                (*device_id != self.workspace.meta.device_id || rotating)
+                    .then_some(HardwarePurpose::DeviceControl)
+            }
+            AccountCommand::SetDevicePqSigningKey { device_id, .. } => {
+                let rotating = state
+                    .security
+                    .pq_commitments
+                    .get(device_id)
+                    .is_some_and(|c| c.sig_digest.is_some());
+                (*device_id != self.workspace.meta.device_id || rotating)
+                    .then_some(HardwarePurpose::DeviceControl)
+            }
+            AccountCommand::UpdatePrincipal { .. } => state
+                .security
+                .snapshot
+                .principal_updated_at
+                .is_none()
+                .then_some(HardwarePurpose::PrincipalControl),
             command => command_purpose(command),
         };
         Ok((mutation, message, purpose))

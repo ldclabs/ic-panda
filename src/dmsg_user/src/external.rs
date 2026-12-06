@@ -1,7 +1,14 @@
 //! Exact third-party approvals, separate from document billing and vault access.
-use crate::{account, state::AccountState, store};
+use crate::{
+    account::{self, VerifiedApproval},
+    state::AccountState,
+    store,
+};
 use candid::Principal;
-use dmsg_protocol::{application_purpose, canonical, digest, integration::*};
+use dmsg_protocol::{
+    application_purpose, authenticated, bounded_digest, canonical, integration::*,
+};
+use dmsg_runtime::admin;
 use dmsg_runtime::cert_map::leaf_hash;
 use dmsg_runtime::storage::{MapExt, Stored};
 use dmsg_types::{integration::*, user::*, *};
@@ -96,6 +103,7 @@ fn current_device(
     )
 }
 
+#[allow(clippy::too_many_arguments)]
 fn precheck<T: Serialize>(
     account: &AccountState,
     caller: Principal,
@@ -104,7 +112,8 @@ fn precheck<T: Serialize>(
     command: &T,
     needs: (Capability, Option<HardwarePurpose>),
     at: u64,
-) -> Result<()> {
+    cached: Option<&VerifiedApproval>,
+) -> Result<VerifiedApproval> {
     let (capability, purpose) = needs;
     current_device(
         account,
@@ -112,7 +121,7 @@ fn precheck<T: Serialize>(
         approval.security_epoch,
         &capability,
     )?;
-    account::check_device(
+    let (_, verified) = account::check_device_cached(
         account,
         caller,
         approval,
@@ -120,8 +129,9 @@ fn precheck<T: Serialize>(
         command,
         (Some(capability), false, purpose),
         at,
+        cached,
     )?;
-    Ok(())
+    Ok(verified)
 }
 
 fn existing(
@@ -202,37 +212,53 @@ fn commit(
 }
 
 /// Records never change after commit, so only added and pruned leaves touch the tree.
-fn save(id: &AccountId, old: &ExternalState, next: &ExternalState) {
-    EXTERNAL.with_borrow_mut(|t| t.put(id.as_slice(), next));
+/// When `next` has no live operations and its rate-limit hour has passed, drop the row
+/// instead of retaining empty state forever. Returns whether the cert tree changed.
+fn save_without_publish(
+    id: &AccountId,
+    old: &ExternalState,
+    next: &ExternalState,
+    current_hour: u64,
+) -> bool {
+    if next.operations.is_empty() && next.hour < current_hour {
+        EXTERNAL.with_borrow_mut(|t| t.delete(id.as_slice()));
+    } else {
+        EXTERNAL.with_borrow_mut(|t| t.put(id.as_slice(), next));
+    }
     store::CERT.with_borrow_mut(|c| {
+        let mut cert_dirty = false;
         for (op, record) in &old.operations {
             if matches!(record.body, ExternalBody::Authentication(_))
                 && !next.operations.contains_key(op)
             {
-                c.delete(&authentication_key(id, op));
+                cert_dirty |= c.delete(&authentication_key(id, op));
             }
         }
         for (op, record) in &next.operations {
             if let ExternalBody::Authentication(result) = &record.body
                 && !old.operations.contains_key(op)
             {
-                c.set(authentication_key(id, op), leaf_hash(&canonical(result)));
+                cert_dirty |= c.set(authentication_key(id, op), leaf_hash(&canonical(result)));
             }
         }
-        c.publish();
-    });
+        cert_dirty
+    })
+}
+
+#[cfg(test)]
+fn save(id: &AccountId, old: &ExternalState, next: &ExternalState) {
+    if save_without_publish(id, old, next, next.hour) {
+        store::CERT.with_borrow(|c| c.publish());
+    }
 }
 
 async fn configuration(
     app: String,
     product: Option<String>,
 ) -> Result<(AppRegistration, Option<ProductRegistration>)> {
-    let result: Result<(AppRegistration, Option<ProductRegistration>)> = dmsg_runtime::call(
-        store::config().init.commerce_canister,
-        "read_integration_configuration",
-        (app, product),
-    )
-    .await?;
+    let commerce = store::with_config(|cfg| cfg.init.commerce_canister);
+    let result: Result<(AppRegistration, Option<ProductRegistration>)> =
+        dmsg_runtime::call(commerce, "read_integration_configuration", (app, product)).await?;
     result
 }
 
@@ -240,7 +266,7 @@ async fn configuration(
 /// commerce service already admits only listed homes.
 fn home_binding(app: &AppRegistration, account: &AccountState) -> Result<()> {
     ensure(
-        app.environment == store::config().init.environment
+        store::with_config(|cfg| app.environment == cfg.init.environment)
             && account.home_user == ic_cdk::api::canister_self(),
         Error::Forbidden,
     )
@@ -254,12 +280,9 @@ async fn approve_authentication(
 ) -> Result<AuthenticationResult> {
     let caller = ic_cdk::api::msg_caller();
     let at = nanos_to_millis(ic_cdk::api::time());
-    ensure(
-        canonical(&(&request, &approval)).len() <= MAX_PAYLOAD,
-        Error::QuotaExceeded,
-    )?;
-    let fingerprint = digest(AUTH_DOMAIN, &(&request, &approval));
     let account = store::load(&account_id)?;
+    ensure(account.auth_bindings.contains(&caller), Error::AuthRequired)?;
+    let fingerprint = bounded_digest(AUTH_DOMAIN, &(&request, &approval), MAX_PAYLOAD)?;
     ensure(
         request.operation_id == approval.request_id,
         Error::IntegrityFailed,
@@ -278,7 +301,7 @@ async fn approve_authentication(
             _ => Err(Error::IdempotencyConflict),
         };
     }
-    precheck(
+    let verified = precheck(
         &account,
         caller,
         &approval,
@@ -286,6 +309,7 @@ async fn approve_authentication(
         &request,
         AUTHENTICATION_NEEDS,
         at,
+        None,
     )?;
     check_quota(&state, at)?;
     drop(state);
@@ -309,6 +333,7 @@ async fn approve_authentication(
         &request,
         AUTHENTICATION_NEEDS,
         at,
+        Some(&verified),
     )?;
     validate_authentication(&request, &app, at)?;
     home_binding(&app, &account)?;
@@ -331,8 +356,8 @@ async fn approve_authentication(
         ExternalBody::Authentication(result.clone()),
         at,
     )?;
-    save(&account_id, &old, &next);
-    store::save(&account);
+    let cert_dirty = save_without_publish(&account_id, &old, &next, at / (60 * MINUTE));
+    store::save_with_cert(&account, cert_dirty, None);
     Ok(result)
 }
 
@@ -370,10 +395,11 @@ fn service_for(
     application: &ApplicationApproval,
     product: Option<&ProductRegistration>,
 ) -> Result<Principal> {
-    let config = store::config().init;
+    let (commerce_canister, membership_canister) =
+        store::with_config(|cfg| (cfg.init.commerce_canister, cfg.init.membership_canister));
     Ok(match application.purpose {
-        ApprovalPurpose::CashCheckout => config.commerce_canister,
-        ApprovalPurpose::PandaSubscription => config.membership_canister,
+        ApprovalPurpose::CashCheckout => commerce_canister,
+        ApprovalPurpose::PandaSubscription => membership_canister,
         ApprovalPurpose::WalletCreate
         | ApprovalPurpose::WalletProposal
         | ApprovalPurpose::WalletJoin => {
@@ -395,12 +421,9 @@ async fn approve_application(application: ApplicationApproval, approval: Approva
     let caller = ic_cdk::api::msg_caller();
     let at = nanos_to_millis(ic_cdk::api::time());
     let id = application.approving_account;
-    ensure(
-        canonical(&(&application, &approval)).len() <= MAX_PAYLOAD,
-        Error::QuotaExceeded,
-    )?;
-    let fingerprint = digest(APPLICATION_DOMAIN, &(&application, &approval));
     let account = store::load(&id)?;
+    ensure(account.auth_bindings.contains(&caller), Error::AuthRequired)?;
+    let fingerprint = bounded_digest(APPLICATION_DOMAIN, &(&application, &approval), MAX_PAYLOAD)?;
     let state = load(&id);
     if existing(
         &state,
@@ -414,7 +437,7 @@ async fn approve_application(application: ApplicationApproval, approval: Approva
     {
         return Ok(approval.request_id);
     }
-    precheck(
+    let verified = precheck(
         &account,
         caller,
         &approval,
@@ -422,6 +445,7 @@ async fn approve_application(application: ApplicationApproval, approval: Approva
         &application,
         application_needs(&application.purpose),
         at,
+        None,
     )?;
     check_quota(&state, at)?;
     drop(state);
@@ -445,6 +469,7 @@ async fn approve_application(application: ApplicationApproval, approval: Approva
         &application,
         application_needs(&application.purpose),
         at,
+        Some(&verified),
     )?;
     let product = product.ok_or(Error::NotFound)?;
     validate_application_approval(
@@ -464,8 +489,8 @@ async fn approve_application(application: ApplicationApproval, approval: Approva
         ExternalBody::Application(application),
         at,
     )?;
-    save(&id, &old, &next);
-    store::save(&account);
+    let cert_dirty = save_without_publish(&id, &old, &next, at / (60 * MINUTE));
+    store::save_with_cert(&account, cert_dirty, None);
     Ok(approval.request_id)
 }
 
@@ -478,18 +503,51 @@ async fn verify_application_authorization(
     verify_application(ic_cdk::api::msg_caller(), approval_id, expected).await
 }
 
+fn check_stored_application(
+    account: &AccountState,
+    approval_id: Hash,
+    expected: &ApplicationApproval,
+    at: u64,
+) -> Result<u64> {
+    let state = load(&account.account_id);
+    let record = state.operations.get(&approval_id).ok_or(Error::NotFound)?;
+    ensure(
+        matches!(&record.body, ExternalBody::Application(approved) if *approved == *expected),
+        Error::IdempotencyConflict,
+    )?;
+    current_device(
+        account,
+        record.device_id,
+        record.security_epoch,
+        &capability(&record.body),
+    )?;
+    ensure(at < record.expires_at_ms, Error::Expired)?;
+    Ok(record.expires_at_ms)
+}
+
 async fn verify_application(
     caller: Principal,
     approval_id: Hash,
     expected: ApplicationApproval,
 ) -> Result<ApplicationAuthorization> {
+    authenticated(caller)?;
+    ensure(caller == expected.service, Error::Forbidden)?;
     // Wallet creation names the hub, which only the registration knows.
     if expected.purpose != ApprovalPurpose::WalletCreate {
+        ensure(caller == service_for(&expected, None)?, Error::Forbidden)?;
+    } else {
         ensure(
-            caller == service_for(&expected, None)? && caller == expected.service,
+            expected.beneficiary.subject_bytes.as_ref() == expected.service.as_slice(),
             Error::Forbidden,
         )?;
     }
+    validate_identifier(&expected.app_id)?;
+    validate_identifier(&expected.beneficiary.product_id)?;
+    // Require a matching, live stored approval before spending cycles on commerce,
+    // blocking cross-canister callers that bypass canister_inspect_message.
+    let at = nanos_to_millis(ic_cdk::api::time());
+    let account = store::load(&expected.approving_account)?;
+    check_stored_application(&account, approval_id, &expected, at)?;
     let (app, product) = configuration(
         expected.app_id.clone(),
         Some(expected.beneficiary.product_id.clone()),
@@ -505,60 +563,82 @@ async fn verify_application(
         Error::Forbidden,
     )?;
     validate_application_approval(&expected, &app, &product, service, at)?;
-    let state = load(&account.account_id);
-    let record = state.operations.get(&approval_id).ok_or(Error::NotFound)?;
-    ensure(
-        matches!(&record.body, ExternalBody::Application(approved) if *approved == expected),
-        Error::IdempotencyConflict,
-    )?;
-    current_device(
-        &account,
-        record.device_id,
-        record.security_epoch,
-        &capability(&record.body),
-    )?;
-    ensure(at < record.expires_at_ms, Error::Expired)?;
+    let valid_until_ms = check_stored_application(&account, approval_id, &expected, at)?;
     Ok(ApplicationAuthorization {
         approval_id,
         approval_hash: application_approval_hash(&expected),
         security_epoch: account.security_epoch,
         verified_at_ms: at,
-        valid_until_ms: record.expires_at_ms,
+        valid_until_ms,
     })
 }
 
-/// Bounded public cleanup removes only expired authentication/approval records.
+/// Bounded maintenance cleanup removes expired authentication/approval records
+/// and drops empty rows once their rate-limit hour has elapsed.
 #[ic_cdk::update]
 fn prune_external_approvals(after: serde_bytes::ByteBuf) -> Option<serde_bytes::ByteBuf> {
+    let governance = store::with_config(|cfg| cfg.init.governance);
+    if admin::check_admin(ic_cdk::api::msg_caller(), governance).is_err() {
+        return None;
+    }
     let at = nanos_to_millis(ic_cdk::api::time());
-    let entries = EXTERNAL.with_borrow(|t| t.page(after.to_vec(), 64));
-    let cursor = entries.last().map(|(key, _)| key.clone().into());
-    for (key, old) in entries {
+    prune_external_approvals_at(after.into_vec(), at).map(Into::into)
+}
+
+fn prune_external_approvals_at(after: Vec<u8>, at: u64) -> Option<Vec<u8>> {
+    use std::ops::Bound::{Excluded, Unbounded};
+    let current_hour = at / (60 * MINUTE);
+    let keys: Vec<Vec<u8>> = EXTERNAL.with_borrow(|t| {
+        t.keys_range((Excluded(after), Unbounded))
+            .take(64)
+            .collect()
+    });
+    let mut cursor = None;
+    let mut cert_dirty = false;
+    for key in keys {
+        if cursor.is_some() && store::prune_budget_exceeded() {
+            break;
+        }
         let Ok(raw) = <[u8; 12]>::try_from(key.as_slice()) else {
+            cursor = Some(key);
+            continue;
+        };
+        let id = AccountId(raw);
+        let Some(old) = EXTERNAL.with_borrow(|t| t.load(&key)) else {
+            cursor = Some(key);
             continue;
         };
         let mut next = old.clone();
         next.operations.retain(|_, r| at < r.expires_at_ms);
-        if next != old {
-            save(&AccountId(raw), &old, &next);
+        let drop_empty = next.operations.is_empty() && next.hour < current_hour;
+        if drop_empty || next.operations.len() != old.operations.len() {
+            cert_dirty |= save_without_publish(&id, &old, &next, current_hour);
         }
+        cursor = Some(key);
+    }
+    if cert_dirty {
+        store::CERT.with_borrow(|c| c.publish());
     }
     cursor
 }
 
 /// Confirm an exact product preparation before the local execution commit.
 /// Remote permission changes after this check are also enforced by product commit.
+/// Each outbound cross-canister call is counted individually against the hourly limit.
 pub(crate) async fn authorize_action(
     id: &AccountId,
     action: &dmsg_types::app_action::AppAction,
+    at: u64,
 ) -> Result<()> {
     dmsg_protocol::app_action::validate_app_action(action)?;
     ensure(action.signing_account == *id, Error::Forbidden)?;
+    store::admit_call(id, at)?;
     let (app, _) = configuration(action.app_id.clone(), None).await?;
     let at = nanos_to_millis(ic_cdk::api::time());
     dmsg_protocol::app_action::validate_action_admission(action, &app, at)?;
     // Account homes are immutable, so this binding check needs no reread.
     home_binding(&app, &store::load(id)?)?;
+    store::admit_call(id, at)?;
     let approved: Result<()> = dmsg_runtime::call(
         app.action_authority,
         "verify_dmsg_action",
@@ -567,6 +647,8 @@ pub(crate) async fn authorize_action(
     .await?;
     approved?;
     // A governance change during the authority call invalidates the admission.
+    let at = nanos_to_millis(ic_cdk::api::time());
+    store::admit_call(id, at)?;
     let (current, _) = configuration(action.app_id.clone(), None).await?;
     let at = nanos_to_millis(ic_cdk::api::time());
     ensure(current == app, Error::PolicyStale)?;
@@ -586,14 +668,6 @@ async fn authorize_product_billing(
         ApprovalPurpose::PandaSubscription => SettlementMethod::Panda,
         _ => return Err(Error::Forbidden),
     };
-    let checked = verify_application(
-        caller,
-        request.approval_id,
-        request.account_approval.clone(),
-    )
-    .await?;
-    let at = nanos_to_millis(ic_cdk::api::time());
-    validate_product_request(&request, caller, method, at)?;
     let home = ic_cdk::api::canister_self();
     let b = &request.offer.beneficiary;
     ensure(
@@ -603,8 +677,16 @@ async fn authorize_product_billing(
             && b.subject_bytes.as_ref() == request.account_approval.approving_account.as_slice(),
         Error::Forbidden,
     )?;
-    let account = store::load(&request.account_approval.approving_account)?;
-    ensure(!account.sensitive_policy.frozen, Error::Locked)?;
+    let at = nanos_to_millis(ic_cdk::api::time());
+    validate_product_request(&request, caller, method.clone(), at)?;
+    let checked = verify_application(
+        caller,
+        request.approval_id,
+        request.account_approval.clone(),
+    )
+    .await?;
+    let at = nanos_to_millis(ic_cdk::api::time());
+    validate_product_request(&request, caller, method, at)?;
     Ok(ProductAuthorization {
         request_hash: product_authorization_hash(&request),
         operator: request.account_approval.actor,
@@ -620,15 +702,12 @@ async fn verify_product_account(
     beneficiary: dmsg_types::membership::Beneficiary,
 ) -> Result<()> {
     let caller = ic_cdk::api::msg_caller();
+    authenticated(caller)?;
     let home = ic_cdk::api::canister_self();
-    let (app, product) = configuration(app_id, Some(beneficiary.product_id.clone())).await?;
-    let product = product.ok_or(Error::NotFound)?;
-    validate_subject(&beneficiary, &product)?;
+    validate_identifier(&app_id)?;
+    validate_identifier(&beneficiary.product_id)?;
     ensure(
-        caller == product.adapter
-            && beneficiary.authority_canister == home
-            && beneficiary.subject_schema == "dmsg-account-v1"
-            && app.environment == store::config().init.environment,
+        beneficiary.authority_canister == home && beneficiary.subject_schema == "dmsg-account-v1",
         Error::Forbidden,
     )?;
     let id = AccountId(
@@ -638,6 +717,15 @@ async fn verify_product_account(
             .try_into()
             .map_err(|_| Error::IntegrityFailed)?,
     );
+    ensure(!store::load(&id)?.sensitive_policy.frozen, Error::Locked)?;
+    let (app, product) = configuration(app_id, Some(beneficiary.product_id.clone())).await?;
+    let product = product.ok_or(Error::NotFound)?;
+    validate_subject(&beneficiary, &product)?;
+    ensure(
+        caller == product.adapter
+            && store::with_config(|cfg| app.environment == cfg.init.environment),
+        Error::Forbidden,
+    )?;
     let account = store::load(&id)?;
     ensure(!account.sensitive_policy.frozen, Error::Locked)
 }

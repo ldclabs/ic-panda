@@ -513,6 +513,36 @@ fn parse_hybrid_message(message: &SignMessage) -> Result<(Statement, &[u8], &[u8
     Ok((statement, classical_kid, pq_kid))
 }
 
+pub(crate) fn ed25519_key_and_thumbprint(public: &[u8]) -> Result<(Hash, Vec<u8>)> {
+    validate_ed25519_key(public)?;
+    let mut key = Key::new();
+    key.set_alg(COSE_ALGORITHM);
+    key.set_ops([iana::KeyOperationVerify]);
+    key.set_kty(iana::KeyTypeOKP);
+    key.insert(iana::OKPKeyParameterCrv, iana::EllipticCurveEd25519);
+    key.insert(iana::OKPKeyParameterX, public.to_vec());
+    let id = thumbprint(&key)?;
+    key.set_kid(id.to_vec());
+    Ok((id, key.to_vec().map_err(malformed)?))
+}
+
+pub(crate) fn pq_key_and_thumbprint(
+    public: &[u8],
+) -> Result<(Hash, Vec<u8>, cose2::ml_dsa::MlDsaVerifier)> {
+    ensure(public.len() == MLDSA65_PUBLIC_LEN, Error::IntegrityFailed)?;
+    let verifier =
+        cose2::ml_dsa::MlDsaVerifier::from_public_key(iana::AlgorithmML_DSA_65, public, None)
+            .map_err(|_| Error::IntegrityFailed)?;
+    let mut key = Key::new();
+    key.set_alg(COSE_PQ_ALGORITHM);
+    key.set_ops([iana::KeyOperationVerify]);
+    key.set_kty(iana::KeyTypeAKP);
+    key.insert(iana::AKPKeyParameterPub, public.to_vec());
+    let id = thumbprint(&key)?;
+    key.set_kid(id.to_vec());
+    Ok((id, key.to_vec().map_err(malformed)?, verifier))
+}
+
 /// Encode a public-only Ed25519 COSE_Key.
 ///
 /// `public` is a raw 32-byte Ed25519 key, not CBOR. The result declares the

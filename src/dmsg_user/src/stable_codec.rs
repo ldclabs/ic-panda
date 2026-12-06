@@ -631,6 +631,12 @@ pub struct AccountPqStateRepr {
     #[cbor(key = 8)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub offline_recovery_committed_digest: Option<Hash>,
+    #[cbor(key = 9)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_keys_root: Option<Hash>,
+    #[cbor(key = 10)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offline_recovery_digest: Option<Hash>,
 }
 
 impl StableCodec for AccountPqState {
@@ -662,6 +668,8 @@ impl StableCodec for AccountPqState {
             content_root_reset_generation: self.content_root_reset_generation,
             post_recovery_reset_generation: self.post_recovery_reset_generation,
             offline_recovery_committed_digest: self.offline_recovery_committed_digest,
+            pq_keys_root: self.pq_keys_root,
+            offline_recovery_digest: self.offline_recovery_digest,
         }
     }
 
@@ -687,6 +695,8 @@ impl StableCodec for AccountPqState {
             content_root_reset_generation: repr.content_root_reset_generation,
             post_recovery_reset_generation: repr.post_recovery_reset_generation,
             offline_recovery_committed_digest: repr.offline_recovery_committed_digest,
+            pq_keys_root: repr.pq_keys_root,
+            offline_recovery_digest: repr.offline_recovery_digest,
         }
     }
 }

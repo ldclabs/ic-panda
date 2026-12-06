@@ -436,14 +436,13 @@ fn user_governance_adjusts_account_limits() {
     assert!(limits(1, 100_001).is_err());
     assert!(limits(1, 10).unwrap().contains("existing accounts: 1"));
     govern(&f, f.user, f.sns, "admin_set_account_limits", (1u64, 10u32));
-    let full: Result<AccountId> = update(
+    assert_refused(
         &f.ic,
         f.user,
         person(2),
         "create_account",
         (f.create_input(2),),
     );
-    assert_eq!(full, Err(Error::QuotaExceeded));
     govern(&f, f.user, f.sns, "admin_set_account_limits", (2u64, 10u32));
     assert!(unchanged(limits(2, 10)));
     f.create(2);

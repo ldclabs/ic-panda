@@ -1,5 +1,5 @@
 use super::*;
-use dmsg_protocol::{approval_message, decode_canonical};
+use dmsg_protocol::{approval_message, decode_canonical, digest};
 use ed25519_dalek::{Signer, SigningKey};
 
 #[path = "../../dmsg_types/tests/support/integration.rs"]
@@ -103,6 +103,7 @@ fn device_approval_is_purpose_separated_and_rechecked_after_a_callback() {
         &request,
         FORMAL,
         at,
+        None,
     )
     .unwrap();
     assert!(
@@ -113,7 +114,8 @@ fn device_approval_is_purpose_separated_and_rechecked_after_a_callback() {
             APPLICATION_DOMAIN,
             &request,
             FORMAL,
-            at
+            at,
+            None,
         )
         .is_err()
     );
@@ -125,7 +127,8 @@ fn device_approval_is_purpose_separated_and_rechecked_after_a_callback() {
             AUTH_DOMAIN,
             &request,
             FORMAL,
-            approval.expires_at
+            approval.expires_at,
+            None,
         )
         .is_err()
     );
@@ -140,7 +143,8 @@ fn device_approval_is_purpose_separated_and_rechecked_after_a_callback() {
             AUTH_DOMAIN,
             &request,
             FORMAL,
-            at
+            at,
+            None,
         ),
         Err(Error::Forbidden)
     );
@@ -162,7 +166,8 @@ fn device_approval_is_purpose_separated_and_rechecked_after_a_callback() {
             AUTH_DOMAIN,
             &request,
             FORMAL,
-            at
+            at,
+            None,
         ),
         Err(Error::Locked)
     );
@@ -176,7 +181,8 @@ fn device_approval_is_purpose_separated_and_rechecked_after_a_callback() {
             AUTH_DOMAIN,
             &request,
             FORMAL,
-            at
+            at,
+            None,
         ),
         Err(Error::PolicyStale)
     );
@@ -194,7 +200,8 @@ fn device_approval_is_purpose_separated_and_rechecked_after_a_callback() {
             AUTH_DOMAIN,
             &request,
             FORMAL,
-            at
+            at,
+            None,
         ),
         Err(Error::DeviceNotApproved)
     );
@@ -218,6 +225,7 @@ fn a_device_handing_over_approves_no_application_or_authentication() {
                 &request,
                 FORMAL,
                 fixtures::NOW,
+                None,
             ),
             Err(Error::Forbidden)
         );
@@ -259,6 +267,7 @@ fn failed_quota_does_not_consume_sequence_and_replay_does_not_charge_again() {
         &request,
         FORMAL,
         at,
+        None,
     )
     .unwrap();
     commit(
@@ -336,6 +345,7 @@ fn authentication_is_independent_of_formal_execution_and_vault_state() {
         &request,
         FORMAL,
         fixtures::NOW,
+        None,
     )
     .unwrap();
     commit(
@@ -423,4 +433,45 @@ fn saved_authentication_leaves_follow_committed_and_pruned_records() {
     pruned.operations.remove(&Hash::new([2; 32]));
     save(&id, &state, &pruned);
     assert_eq!(leaves(), [expected(1), None, expected(3)]);
+}
+
+#[test]
+fn prune_external_approvals_drops_empty_rows_only_after_hour_elapsed() {
+    let mut account = account();
+    let id = AccountId([99; 12]);
+    account.account_id = id;
+    let mut state = ExternalState::default();
+    let mut request = fixtures::authentication();
+    let hour_ms = 60 * MINUTE;
+    let at = (fixtures::NOW / hour_ms) * hour_ms + MINUTE;
+    request.expires_at_ms = at + MINUTE;
+    let approval = signed(&account, &request);
+    let fingerprint = digest(AUTH_DOMAIN, &(&request, &approval));
+    let body = result(&account, request);
+    commit(&mut state, &mut account, &approval, fingerprint, body, at).unwrap();
+    save(&id, &ExternalState::default(), &state);
+
+    // Expired within the same rate-limit hour: drop operation & cert leaf, keep row for hourly count.
+    let same_hour_expired = at + 2 * MINUTE;
+    assert_eq!(
+        prune_external_approvals_at(Vec::new(), same_hour_expired),
+        Some(id.as_slice().to_vec())
+    );
+    let stored = EXTERNAL
+        .with_borrow(|t| t.load(id.as_slice()))
+        .expect("row kept during current hour");
+    assert!(stored.operations.is_empty());
+    assert_eq!(stored.used, 1);
+    assert_eq!(
+        store::CERT.with_borrow(|c| c.get(&authentication_key(&id, &approval.request_id))),
+        None
+    );
+
+    // Once the rate-limit hour elapses, pruning removes the empty row entirely.
+    let next_hour = at + hour_ms;
+    assert_eq!(
+        prune_external_approvals_at(Vec::new(), next_hour),
+        Some(id.as_slice().to_vec())
+    );
+    assert!(EXTERNAL.with_borrow(|t| t.load(id.as_slice())).is_none());
 }

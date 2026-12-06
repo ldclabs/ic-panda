@@ -13,13 +13,13 @@ use std::cell::RefCell;
 /// Device admission uses the existing commerce projection without adding
 /// fields to signed plan snapshots or persisting a second membership cache.
 pub async fn device_plan(home_user: candid::Principal, id: &AccountId) -> Result<(PlanId, u64)> {
-    let home = store::config().init.commerce_canister;
+    let home = store::with_config(|cfg| cfg.init.commerce_canister);
     let b = beneficiary(home_user, id);
     let reply: Result<EntitlementView> =
         dmsg_runtime::call(home, "refresh_entitlement", (b.clone(),)).await?;
     let at = nanos_to_millis(ic_cdk::api::time());
     ensure(
-        store::config().init.commerce_canister == home,
+        store::with_config(|cfg| cfg.init.commerce_canister == home),
         Error::PolicyStale,
     )?;
     let plan = match reply {
@@ -114,7 +114,7 @@ pub fn is_current(id: &AccountId, at: u64) -> Result<bool> {
 pub async fn refresh(id: &AccountId, at: u64) -> Result<u64> {
     let month = month_utc(at)?;
     let s = store::load(id)?;
-    let home = store::config().init.commerce_canister;
+    let home = store::with_config(|cfg| cfg.init.commerce_canister);
     let b = beneficiary(s.home_user, id);
     let result: Result<ExecutionEntitlement> = dmsg_runtime::call(
         home,
@@ -137,7 +137,9 @@ pub async fn refresh(id: &AccountId, at: u64) -> Result<u64> {
         Error::MembershipStale,
     )?;
     ensure(
-        monthly_allowance(month, s.created_at_ms, &e.month.segments)? == e.month.allowed_units,
+        e.month.weights.ed25519 > 0
+            && monthly_allowance(month, s.created_at_ms, &e.month.segments)?
+                == e.month.allowed_units,
         Error::IntegrityFailed,
     )?;
     let old = load(id, month);
@@ -182,6 +184,21 @@ pub async fn refresh(id: &AccountId, at: u64) -> Result<u64> {
     Ok(now)
 }
 
+/// Read-only check that the current monthly lease is live and has enough units
+/// for one attestation, before incurring remote action-authority calls.
+pub fn check_charge(id: &AccountId, now: u64) -> Result<()> {
+    let month = month_utc(now)?;
+    let m = load(id, month).ok_or(Error::MembershipStale)?;
+    ensure(now < m.usage.valid_until_ms, Error::MembershipStale)?;
+    ensure(m.weights.ed25519 > 0, Error::IntegrityFailed)?;
+    let charged = m
+        .usage
+        .charged_units
+        .checked_add(m.weights.ed25519)
+        .ok_or(Error::QuotaExceeded)?;
+    ensure(charged <= m.usage.allowed_units, Error::QuotaExceeded)
+}
+
 /// Charge one attestation to the current month. An attestation completes in
 /// the message that authorizes it, so nothing is held and settled later.
 pub fn charge(id: &AccountId, now: u64) -> Result<()> {
@@ -189,6 +206,7 @@ pub fn charge(id: &AccountId, now: u64) -> Result<()> {
     let mut m = load(id, month).ok_or(Error::MembershipStale)?;
     ensure(now < m.usage.valid_until_ms, Error::MembershipStale)?;
     let units = m.weights.ed25519;
+    ensure(units > 0, Error::IntegrityFailed)?;
     let charged = m
         .usage
         .charged_units
@@ -207,20 +225,30 @@ pub fn charge(id: &AccountId, now: u64) -> Result<()> {
 fn count(month: u32, first: bool, units: u64) {
     let mut cfg = store::config();
     let months = &mut cfg.execution_months;
-    if months.first().is_none_or(|t| t.month_utc != month) {
+    let index = if let Some(pos) = months.iter().position(|t| t.month_utc == month) {
+        pos
+    } else {
+        let pos = months
+            .iter()
+            .position(|t| t.month_utc < month)
+            .unwrap_or(months.len());
+        if pos >= EXECUTION_STATS_MONTHS {
+            return;
+        }
         months.insert(
-            0,
+            pos,
             ExecutionMonthStats {
                 month_utc: month,
                 ..Default::default()
             },
         );
         months.truncate(EXECUTION_STATS_MONTHS);
-    }
-    let t = &mut months[0];
-    t.accounts += u64::from(first);
-    t.attestations += 1;
-    t.charged_units += units;
+        pos
+    };
+    let t = &mut months[index];
+    t.accounts = t.accounts.saturating_add(u64::from(first));
+    t.attestations = t.attestations.saturating_add(1);
+    t.charged_units = t.charged_units.saturating_add(units);
     store::save_config(&cfg);
 }
 

@@ -79,13 +79,14 @@ pub(crate) fn begin_recovery_with_pq(
             .is_none_or(|r| r.request_id != request.op_id),
         Error::IdempotencyConflict,
     )?;
+    let execute_after = now.saturating_add(s.recovery_delay_ms);
     ensure(
-        request.expires_at > now + s.recovery_delay_ms && request.expires_at - now <= 14 * DAY,
+        request.expires_at > execute_after && request.expires_at - now <= 14 * DAY,
         Error::Expired,
     )?;
     s.pending_recovery = Some(PendingRecovery {
         request: request.clone(),
-        execute_after: now + s.recovery_delay_ms,
+        execute_after,
     });
     Ok(())
 }
@@ -159,7 +160,7 @@ pub(crate) fn complete_recovery_with_pq(
         pq.post_recovery_reset_generation = current_gen;
         pq_ctx.state = Some(pq);
     }
-    s.account_version += 1;
+    s.account_version = s.account_version.checked_add(1).expect("version exhausted");
     s.sensitive_policy.frozen = false;
     // The replaced devices' approval keys go with them, and so do their
     // policy and any succession: the recovered device registers a key and

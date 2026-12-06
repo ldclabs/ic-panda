@@ -47,6 +47,22 @@ pub fn digest<T: Serialize>(domain: &str, value: &T) -> Hash {
     sha256(&canonical(&(1u8, domain, value)))
 }
 
+/// Enforce `canonical(value).len() <= max_bytes` and return `digest(domain, value)`
+/// while serializing `value` only once.
+///
+/// # Errors
+/// Returns `Error::QuotaExceeded` when the canonical CBOR encoding of `value`
+/// exceeds `max_bytes`.
+pub fn bounded_digest<T: Serialize>(domain: &str, value: &T, max_bytes: usize) -> Result<Hash> {
+    let encoded = canonical(value);
+    ensure(encoded.len() <= max_bytes, Error::QuotaExceeded)?;
+    let mut hasher = Sha256::new();
+    hasher.update([0x83, 0x01]);
+    hasher.update(canonical(&domain));
+    hasher.update(&encoded);
+    Ok(Hash::new(hasher.finalize().into()))
+}
+
 /// Decode a protocol record and require byte-for-byte canonical re-encoding.
 ///
 /// The target type must preserve the public wire representation. This generic

@@ -89,9 +89,24 @@ pub struct PreparedHybridAttestation {
     /// Policy domain of the statement.
     pub purpose: KeyPurpose,
     message: SignMessage,
+    pq_verifier: cose2::ml_dsa::MlDsaVerifier,
 }
 
 impl PreparedHybridAttestation {
+    /// Verify the device's 3,309-byte ML-DSA-65 signature against
+    /// `pq_to_be_signed`, reusing the verifier expanded during preparation.
+    ///
+    /// # Errors
+    /// Returns `Error::IntegrityFailed` for a wrong length or invalid signature.
+    pub fn verify_pq_signature(&self, pq_signature: &[u8]) -> Result<()> {
+        ensure(
+            pq_signature.len() == MLDSA65_SIGNATURE_LEN,
+            Error::IntegrityFailed,
+        )?;
+        cose2::Verifier::verify(&self.pq_verifier, &self.pq_to_be_signed, pq_signature)
+            .map_err(|_| Error::IntegrityFailed)
+    }
+
     /// Attach the device's 64-byte Ed25519 signature and 3,309-byte ML-DSA-65
     /// signature over `classical_to_be_signed` and `pq_to_be_signed`.
     ///
@@ -127,8 +142,7 @@ pub fn prepare_attestation(
     statement: &Statement,
     signing_pub: &Hash,
 ) -> Result<PreparedAttestation> {
-    let thumbprint = key_thumbprint(&public_cose_key(&[], signing_pub.as_slice())?)?;
-    let cose_key = public_cose_key(thumbprint.as_slice(), signing_pub.as_slice())?;
+    let (thumbprint, cose_key) = crate::signing::ed25519_key_and_thumbprint(signing_pub.as_slice())?;
     let (message, to_be_signed) = prepare_cose(statement, thumbprint.as_slice())?;
     Ok(PreparedAttestation {
         to_be_signed,
@@ -152,10 +166,9 @@ pub fn prepare_hybrid_attestation(
     signing_pub: &Hash,
     pq_signing_pub: &[u8],
 ) -> Result<PreparedHybridAttestation> {
-    let thumbprint = key_thumbprint(&public_cose_key(&[], signing_pub.as_slice())?)?;
-    let cose_key = public_cose_key(thumbprint.as_slice(), signing_pub.as_slice())?;
-    let pq_thumbprint = key_thumbprint(&public_pq_cose_key(&[], pq_signing_pub)?)?;
-    let pq_cose_key = public_pq_cose_key(pq_thumbprint.as_slice(), pq_signing_pub)?;
+    let (thumbprint, cose_key) = crate::signing::ed25519_key_and_thumbprint(signing_pub.as_slice())?;
+    let (pq_thumbprint, pq_cose_key, pq_verifier) =
+        crate::signing::pq_key_and_thumbprint(pq_signing_pub)?;
     let (message, classical_to_be_signed, pq_to_be_signed) =
         prepare_hybrid_cose(statement, thumbprint.as_slice(), pq_thumbprint.as_slice())?;
     Ok(PreparedHybridAttestation {
@@ -167,6 +180,7 @@ pub fn prepare_hybrid_attestation(
         pq_thumbprint,
         purpose: statement_purpose(statement),
         message,
+        pq_verifier,
     })
 }
 

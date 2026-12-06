@@ -59,6 +59,19 @@ pub fn verify_p256(public_key: &[u8], message: &[u8], signature: &[u8; 64]) -> R
         .map_err(|_| Error::IntegrityFailed)
 }
 
+/// Validate a compressed 33-byte P-256 approval key, verify its low-`s` proof
+/// of possession over `message` in a single point decompression, and return
+/// its `dmsg/hardware-key/v1` identifier.
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` for anything other than a valid 33-byte
+/// compressed point and matching low-`s` signature.
+pub fn verify_approval_key(public_key: &[u8], message: &[u8], signature: &[u8; 64]) -> Result<Hash> {
+    ensure(public_key.len() == 33, Error::IntegrityFailed)?;
+    verify_p256(public_key, message, signature)?;
+    Ok(digest("dmsg/hardware-key/v1", &Bytes::new(public_key)))
+}
+
 /// Check `proof` for an approval whose `approval_message` is `message`,
 /// against the approving device's registered `key`.
 ///
@@ -243,6 +256,35 @@ mod tests {
                 DeviceControl
             ])
             .is_err()
+        );
+    }
+
+    #[test]
+    fn verify_approval_key_matches_id_and_rejects_invalid_inputs() {
+        use p256::ecdsa::signature::Signer;
+        let signing = key();
+        let pub_bytes = public(&signing);
+        let msg = b"approval-key-pop";
+        let sig: Signature = signing.sign(msg);
+        let low = sig.normalize_s();
+        let low_bytes: [u8; 64] = low.to_bytes().into();
+        assert_eq!(
+            verify_approval_key(&pub_bytes, msg, &low_bytes),
+            approval_key_id(&pub_bytes)
+        );
+        let (r, s) = low.split_scalars();
+        let high_bytes: [u8; 64] = Signature::from_scalars(r, -s).unwrap().to_bytes().into();
+        assert_eq!(
+            verify_approval_key(&pub_bytes, msg, &high_bytes),
+            Err(Error::IntegrityFailed)
+        );
+        assert_eq!(
+            verify_approval_key(&pub_bytes, b"wrong", &low_bytes),
+            Err(Error::IntegrityFailed)
+        );
+        assert_eq!(
+            verify_approval_key(&pub_bytes[..32], msg, &low_bytes),
+            Err(Error::IntegrityFailed)
         );
     }
 }

@@ -405,14 +405,13 @@ fn removed_and_recovered_logins_lose_their_routes() {
             .to_bytes()
             .to_vec(),
     );
-    let refused: Result<()> = update(
+    assert_refused(
         &f.ic,
         f.user,
         person(9),
         "request_recovery",
         (&id, request, pop),
     );
-    assert_eq!(refused, Err(Error::AuthRequired));
     f.recover(1, 9, &id);
     assert_eq!(f.account_id(1, &id).auth_bindings, vec![person(1)]);
     let recovered: Option<AccountId> = query(&f.ic, f.user, person(1), "my_account", ());

@@ -1526,13 +1526,14 @@ service : (UserInit) -> {
   mutate_account : (AccountMutation) -> (Result_14);
   my_account : () -> (opt blob) query;
   // Release expired terminal results across accounts, one page of execution
-  // records after the cursor; anyone may run it. Start from an empty cursor and
-  // continue with the returned key until it returns None.
+  // records after the cursor (controller or governance only). Start from an empty
+  // cursor and continue with the returned key until it returns None.
   prune_executions : (blob) -> (opt blob);
-  // Bounded public cleanup removes only expired authentication/approval records.
+  // Bounded maintenance cleanup removes expired authentication/approval records
+  // and drops empty rows once their rate-limit hour has elapsed.
   prune_external_approvals : (blob) -> (opt blob);
-  // Push the account's current principal state to the directory. Anyone may
-  // retry a publication; it is idempotent and never rolls the document back.
+  // Push the account's current principal state to the directory. Idempotent and
+  // never rolls the document back.
   publish_principal : (blob) -> (Result_18);
   reconcile_execution : (blob, blob) -> (Result_7);
   refresh_execution_entitlement : (blob) -> (Result_12);

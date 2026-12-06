@@ -16,7 +16,7 @@ use dmsg_runtime::storage::{CompactStored, MapExt};
 use dmsg_types::{agent::*, user::*, *};
 use ic_stable_structures::{DefaultMemoryImpl, StableBTreeMap, memory_manager::VirtualMemory};
 use serde::{Deserialize, Serialize};
-use std::cell::RefCell;
+use std::{cell::RefCell, collections::BTreeSet};
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub(crate) struct AgentPrincipal {
@@ -28,6 +28,36 @@ type Memory = VirtualMemory<DefaultMemoryImpl>;
 thread_local! {
     static PRINCIPALS: RefCell<StableBTreeMap<Vec<u8>, CompactStored<AgentPrincipal>, Memory>> =
         RefCell::new(StableBTreeMap::init(store::memory(8)));
+    // In-flight directory publications, preventing duplicate concurrent calls.
+    static PUBLISHING: RefCell<BTreeSet<AccountId>> = const { RefCell::new(BTreeSet::new()) };
+}
+
+struct PublishGuard(AccountId);
+
+impl PublishGuard {
+    fn acquire(id: AccountId) -> Result<Self> {
+        ensure(
+            PUBLISHING.with_borrow_mut(|set| set.insert(id)),
+            Error::Pending,
+        )?;
+        Ok(Self(id))
+    }
+}
+
+impl Drop for PublishGuard {
+    fn drop(&mut self) {
+        PUBLISHING.with_borrow_mut(|set| {
+            set.remove(&self.0);
+        });
+    }
+}
+
+pub(crate) fn is_publishing(id: &AccountId) -> bool {
+    PUBLISHING.with_borrow(|set| set.contains(id))
+}
+
+pub(crate) fn needs_publish(id: &AccountId) -> bool {
+    !is_publishing(id) && load(id).is_some_and(|p| p.published_version < p.state.version)
 }
 
 pub(crate) fn load(id: &AccountId) -> Option<AgentPrincipal> {
@@ -67,9 +97,17 @@ pub(crate) fn apply(
     m: &AccountMutation,
     now: u64,
 ) -> Result<OperationReceipt> {
-    let fp = match account::authorize_mutation(s, caller, m, now)? {
+    let fp = match account::authorize_mutation_with_context(
+        s,
+        caller,
+        m,
+        now,
+        None,
+        principal.is_none(),
+        None,
+    )? {
         Authorized::Replay(r) => return Ok(r),
-        Authorized::Fresh(fp) => fp,
+        Authorized::Fresh(fp, _) => fp,
     };
     let next = prepare(s, principal.clone(), m, now)?;
     // All fallible checks finished; no account clone is needed for atomicity.
@@ -125,7 +163,7 @@ pub(crate) fn prepare(
             )?;
             let document: agent_protocols::delegation::PrincipalDocument =
                 serde_json::from_slice(document).map_err(|e| invalid(&e.to_string()))?;
-            let origin = store::config().init.principal_origin;
+            let origin = store::with_config(|cfg| cfg.init.principal_origin.clone());
             ensure_valid(
                 document.id == agent::principal_id(&origin, &s.account_id),
                 "principal id",
@@ -228,7 +266,8 @@ pub(crate) async fn publish(account_id: AccountId) -> Result<u64> {
     if p.published_version >= p.state.version {
         return Ok(p.published_version);
     }
-    let directory = store::config().init.directory_canister;
+    let _guard = PublishGuard::acquire(account_id)?;
+    let directory = store::with_config(|cfg| cfg.init.directory_canister);
     let result: Result<Publication> =
         dmsg_runtime::call(directory, "publish", (account_id, p.state)).await?;
     let published = result?.version;
@@ -243,8 +282,9 @@ pub(crate) async fn publish(account_id: AccountId) -> Result<u64> {
 }
 
 pub(crate) fn info(account_id: &AccountId, p: AgentPrincipal) -> PrincipalInfo {
+    let origin = store::with_config(|cfg| cfg.init.principal_origin.clone());
     PrincipalInfo {
-        principal_id: agent::principal_id(&store::config().init.principal_origin, account_id),
+        principal_id: agent::principal_id(&origin, account_id),
         state: p.state,
         published_version: p.published_version,
     }
