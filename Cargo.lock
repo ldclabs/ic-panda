@@ -2529,7 +2529,7 @@ dependencies = [
 
 [[package]]
 name = "dmsg_cli"
-version = "2.1.0-beta.3"
+version = "2.1.0"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -2783,7 +2783,7 @@ dependencies = [
 
 [[package]]
 name = "dmsg_protocol"
-version = "0.4.9"
+version = "0.4.10"
 dependencies = [
  "aes-gcm 0.11.1",
  "agent-protocols",
@@ -2907,7 +2907,7 @@ dependencies = [
 
 [[package]]
 name = "dmsg_types"
-version = "0.4.9"
+version = "0.4.10"
 dependencies = [
  "candid",
  "cbor2",
@@ -4731,7 +4731,7 @@ dependencies = [
 
 [[package]]
 name = "ic_delegation_store"
-version = "3.2.0"
+version = "3.3.0"
 dependencies = [
  "candid",
  "cbor2",
@@ -4747,7 +4747,7 @@ dependencies = [
 
 [[package]]
 name = "ic_message_types"
-version = "3.2.0"
+version = "3.3.0"
 dependencies = [
  "candid",
  "ic-oss-types",
@@ -4758,7 +4758,7 @@ dependencies = [
 
 [[package]]
 name = "ic_name_identity"
-version = "3.2.0"
+version = "3.3.0"
 dependencies = [
  "candid",
  "cbor2",
@@ -4778,7 +4778,7 @@ dependencies = [
 
 [[package]]
 name = "ic_panda_luckypool"
-version = "3.2.0"
+version = "3.3.0"
 dependencies = [
  "base64 0.23.1",
  "candid",
@@ -4815,7 +4815,7 @@ dependencies = [
 
 [[package]]
 name = "ic_signin_with"
-version = "3.2.0"
+version = "3.3.0"
 dependencies = [
  "base64 0.23.1",
  "bs58",

@@ -6,6 +6,68 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
+## [2.1.0] - 2026-12-07
+
+- Add the post-quantum end-to-end encrypted Email workspace (`dmsg-email/1`)
+  for native dMsg mail (X-Wing + AES-256-GCM, Ed25519 + ML-DSA-65 against
+  ICP-certified keys) alongside external SMTP mail for `@dmsg.net` addresses,
+  permanent privacy aliases and verified custom domains (BYOD). Includes a
+  14-day Screener for unknown senders, conversation threads uniting native and
+  internet replies, sanitized HTML rendering, automatic encrypted cloud links
+  for 25–100 MiB attachments, SMTP transport and local SPF/DKIM/DMARC badges,
+  folder switching above the reading pane and automatic post-quantum email key
+  rotation.
+- Send and read end-to-end encrypted email across compatible external providers
+  with PQMail/1, showing verified vs. trust-on-first-use status, requiring
+  confirmation before mixed encrypted and ordinary SMTP delivery, and stopping
+  sends when a saved recipient key changes unexpectedly until reviewed. Display
+  automated sender attribution and structured PQMail-AI/1 data, and let
+  connected agents request structured parts or individual attachments under
+  mailbox permissions.
+- Add an end-to-end encrypted Contacts workspace synced across authorized
+  devices with a unified blocklist, identity-change verification and vCard 4.0
+  import/export. Contacts remember preferred `@handle` capitalization
+  (compatible with older devices, round-tripped via `X-DMSG-HANDLE`, without
+  resetting verification on casing-only edits); the contact picker, email
+  headers, Reply and Reply All prefer `@handle` while anchoring drafts and
+  signed headers to account IDs and deduplicating Reply All Cc entries. Contact
+  cards with multiple addresses offer a Compose menu respecting blocked
+  addresses and left-to-right address direction in RTL layouts.
+- Replace the reminder history view with an Action Center
+  (`dmsg-notifications/2`) counting only actionable items for the active
+  account, with direct incoming `dmsg-email/1` notifications, serialized
+  background email sync, route-level active-target suppression and in-place
+  migration from v1 state. Remove the Recent tab, history clearing, manual
+  mark-read controls, the merge-devices setting and the legacy daemon RPC
+  methods `notifications/observed`, `notifications/mark_read`,
+  `notifications/mark_all_read` and `notifications/clear_recent`. Clear stale
+  pending counts when notifications are disabled or credentials expire, and
+  keep channel read receipts tied to the end of the thread.
+- Send problem reports as end-to-end encrypted emails (`dmsg-email/1`) instead
+  of legacy letters, attaching screenshots as structured 30-day encrypted cloud
+  links and syncing submitted reports to Sent across devices. Journal original
+  encrypted requests for 72-hour deduplicated replay after interrupted sends,
+  roll back cleanly on confirmed rejections, keep reconciling pre-upgrade
+  drafts and update feedback and expiry copy across all 23 languages.
+- Show copyable DKIM CNAME records in the custom domain wizard, keep Verify DNS
+  available for paid inbound-only domains awaiting DKIM verification, reflect
+  actual verification status, cache claimed DNS records and align copy buttons
+  across Email settings and Contacts. Localize additional mail send errors and
+  fix Traditional Chinese phrasing.
+- Support direct presigned chunk uploads with automatic relay fallback, bounded
+  retries, shared grant renewal, cancellation tied to the workspace session and
+  clock-skew protection. Raise the inline encrypted email limit from 4 KiB to
+  16 KiB and handle byte-budgeted incremental mailbox sync pages.
+- Verify off-chain device post-quantum public keys against certified on-chain
+  commitments (with on-chain fallback and background publication outside the
+  client lock, including newly paired devices), include device ML-DSA-65 public
+  keys in hybrid attestations, mirror hardware-control checks for key rotation
+  and prefer verified read-only query previews for subscription and checkout
+  quotes (with fallback for older canisters).
+- Refresh welcome, workspace and plan copy for dMsg 2.0, update Agent Protocols
+  integration to 0.14.0 and fix channel creation getting stuck after a key
+  rotation lease expired.
+
 ## [2.1.0-beta.3] - 2026-12-05
 
 - Send and read end-to-end encrypted email across providers that support
@@ -1191,6 +1253,7 @@ The fixes below are also part of the `1.6.1-beta.1` source tag.
 
 The first release of the dMsg client.
 
+[2.1.0]: https://github.com/ldclabs/ic-panda/compare/2.0.0...2.1.0
 [2.1.0-beta.3]: https://github.com/ldclabs/ic-panda/compare/2.1.0-beta.2...2.1.0-beta.3
 [2.1.0-beta.2]: https://github.com/ldclabs/ic-panda/compare/2.1.0-beta.1...2.1.0-beta.2
 [2.1.0-beta.1]: https://github.com/ldclabs/ic-panda/compare/2.0.0...2.1.0-beta.1

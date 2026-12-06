@@ -62,7 +62,7 @@ codegen-units = 16
 
 [workspace.package]
 edition = "2024"
-version = "3.2.0"
+version = "3.3.0"
 repository = "https://github.com/ldclabs/ic-panda"
 keywords = ["canister", "icp", "panda"]
 categories = ["web-programming"]

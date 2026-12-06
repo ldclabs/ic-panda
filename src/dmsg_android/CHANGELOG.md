@@ -4,6 +4,50 @@ The app version and build number are set in [app/build.gradle.kts](app/build.gra
 
 ## 2.1.0
 
+### Build 19 — 2026-12-07
+
+- Replace the reminder history view with an Action Center
+  (`dmsg-notifications/2`) that counts and displays only actionable items for
+  the active account, removing the Recent tab, clear-history actions, manual
+  mark-read controls and the merge-devices setting. Direct incoming emails now
+  generate notifications with serialized background sync (without re-alerting
+  when allowing a sender from the Screener or marking a message unread).
+  Opening an uncached email notification syncs on demand and refreshes the
+  mailbox list and counts, and tapping a general inbox alert while already in
+  Inbox syncs from the relay. Existing notification state migrates in place,
+  stale pending counts clear when notifications are disabled or credentials
+  expire, and conversation read receipts stay tied to the end of the thread.
+- Send problem reports as end-to-end encrypted emails (`dmsg-email/1`) instead
+  of legacy letters, attaching screenshots as structured 30-day encrypted cloud
+  links and syncing submitted reports to Sent across devices. Screenshot-only
+  reports can now be submitted without description text. Interrupted sends
+  replay the original encrypted request within the 72-hour deduplication window,
+  remain retryable after transient relay expiry, roll back cleanly on confirmed
+  rejections and clearly explain when the replay window expires; pre-upgrade
+  drafts continue to reconcile.
+- Remember preferred `@handle` capitalization on contacts (stored compatibly
+  for older devices and round-tripped in vCard exports, without resetting
+  identity verification on casing-only edits). The contact picker, email
+  headers, Reply and Reply All prefer `@handle` while anchoring drafts and
+  signed headers to account IDs and deduplicating Reply All Cc entries. Contact
+  cards with multiple addresses show a Compose menu that respects blocked
+  addresses, and right-to-left layouts keep addresses (including all-digit
+  `@handles`) left-to-right.
+- Keep Verify DNS available for paid inbound-only custom domains while DKIM
+  verification is pending, show copyable DKIM CNAME records in the domain
+  wizard and reopen the DNS step when newly provisioned records arrive.
+- Map additional mail send and feedback errors to localized notices and refresh
+  missing strings across all 23 localizations.
+- Support direct presigned chunk uploads with automatic relay fallback and
+  scoped Bearer credentials for background transfers when advertised by the
+  grant. Raise the inline encrypted email limit from 4 KiB to 16 KiB and handle
+  byte-budgeted incremental mailbox sync pages.
+- Verify off-chain device post-quantum public keys against certified on-chain
+  commitments (with on-chain fallback and background publication, including
+  newly paired devices), include device ML-DSA-65 public keys in hybrid
+  attestations, align hardware-control checks for key rotation and prefer
+  verified read-only query previews for subscription and checkout quotes.
+
 ### Build 18 — 2026-12-05
 
 - Send and read end-to-end encrypted email across providers that support
