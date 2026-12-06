@@ -1137,7 +1137,7 @@ impl Client {
 
     // A message sent to this account has two independent folder entries. Keep
     // the wire ID for the received item, including notification and mark calls.
-    fn local_sent_id(&self, email_id: &str) -> Result<String> {
+    pub(crate) fn local_sent_id(&self, email_id: &str) -> Result<String> {
         let sent = format!("sent:{email_id}");
         if self
             .load_cached_email(email_id)?

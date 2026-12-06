@@ -74,7 +74,7 @@ export default {
   "deviceManageSecurity": "Quản lý bảo mật tài khoản",
   "deviceWalletProposals": "Tạo và phê duyệt đề xuất ví",
   "feedbackTitle": "Báo cáo sự cố",
-  "feedbackHint": "Gửi thư riêng miễn phí đến hỗ trợ dMsg. Kiểm tra mô tả, ảnh chụp và thông tin ứng dụng trước khi gửi.",
+  "feedbackHint": "Gửi email riêng tư được mã hóa đến hỗ trợ dMsg. Kiểm tra mô tả, ảnh chụp và thông tin ứng dụng trước khi gửi. Bộ phận hỗ trợ chỉ có thể trả lời trực tiếp nếu cài đặt liên hệ của bạn cho phép.",
   "feedbackScreenshots": "Ảnh chụp màn hình",
   "feedbackImageHint": "Tối đa 3 ảnh PNG, JPEG, WebP hoặc GIF, mỗi ảnh 10 MiB. Xóa thông tin bí mật trước. Bản sao ở lại Tệp; gửi sẽ tạo liên kết mã hóa có hiệu lực 30 ngày và dùng hạn mức lưu trữ. Ai có liên kết đầy đủ đều có thể mở.",
   "feedbackAttach": "Chọn ảnh chụp",
@@ -88,6 +88,7 @@ export default {
   "feedbackDiscardHint": "Chỉ xóa bản nháp. Bản sao ảnh và liên kết chia sẻ hiện có vẫn ở trong Tệp.",
   "feedbackDiscardTitle": "Bỏ bản nháp báo cáo?",
   "feedbackLocked": "Mở khóa dMsg để gửi báo cáo.",
+  "feedbackQuotaExceeded": "Hiện không thể gửi phản hồi. Bộ phận hỗ trợ chỉ nhận tối đa một email đang chờ mỗi 24 giờ cho đến khi xem xét, hoặc hạn mức lưu trữ đám mây đã đầy. Vui lòng đợi và thử lại sau.",
 
   "linkShowProfile": "Hiển thị hồ sơ công khai của tôi",
   "linkShowProfileHint": "Bất kỳ ai có liên kết này đều có thể xem hồ sơ công khai của bạn, ngay cả trước khi nhập mật khẩu.",

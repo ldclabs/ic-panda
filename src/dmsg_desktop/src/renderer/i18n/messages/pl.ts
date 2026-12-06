@@ -74,7 +74,7 @@ export default {
   "deviceManageSecurity": "Zarządzaj bezpieczeństwem konta",
   "deviceWalletProposals": "Twórz i zatwierdzaj propozycje portfela",
   "feedbackTitle": "Zgłoś problem",
-  "feedbackHint": "Wyślij bezpłatny prywatny list do pomocy dMsg. Przed wysłaniem sprawdź opis, zrzuty ekranu i informacje o aplikacji.",
+  "feedbackHint": "Wyślij prywatną, zaszyfrowaną wiadomość e-mail do pomocy dMsg. Przed wysłaniem sprawdź opis, zrzuty ekranu i informacje o aplikacji. Pomoc może odpowiedzieć bezpośrednio tylko wtedy, gdy pozwalają na to ustawienia kontaktu.",
   "feedbackScreenshots": "Zrzuty ekranu",
   "feedbackImageHint": "Do 3 obrazów PNG, JPEG, WebP lub GIF, po 10 MiB. Najpierw usuń tajne dane. Kopie pozostają w Plikach; wysłanie tworzy szyfrowane linki ważne 30 dni i zużywa limit miejsca. Każdy, kto ma pełny link, może go otworzyć.",
   "feedbackAttach": "Wybierz zrzuty",
@@ -88,6 +88,7 @@ export default {
   "feedbackDiscardHint": "Usuwany jest tylko szkic. Kopie i istniejące linki pozostają w Plikach.",
   "feedbackDiscardTitle": "Odrzucić szkic zgłoszenia?",
   "feedbackLocked": "Odblokuj dMsg, aby wysłać zgłoszenie.",
+  "feedbackQuotaExceeded": "Nie można teraz wysłać zgłoszenia. Pomoc przyjmuje najwyżej jedną oczekującą wiadomość e-mail co 24 godziny do czasu jej rozpatrzenia lub limit miejsca w chmurze został wyczerpany. Poczekaj i spróbuj ponownie później.",
 
   "linkShowProfile": "Pokaż mój profil publiczny",
   "linkShowProfileHint": "Każdy, kto ma ten link, może zobaczyć Twój profil publiczny, nawet przed wpisaniem hasła.",

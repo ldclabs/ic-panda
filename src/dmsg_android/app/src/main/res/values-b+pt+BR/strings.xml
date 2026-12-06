@@ -234,6 +234,8 @@
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
     <string name="empty_folder" formatted="false">"Nenhum arquivo nesta pasta"</string>
+    <string name="feedback_email_hint" formatted="false">"Envie um e-mail privado e criptografado ao suporte do dMsg. Revise a descrição, capturas e informações do aplicativo antes de enviar. O suporte só pode responder diretamente se suas configurações de contato permitirem."</string>
+    <string name="feedback_quota_exceeded" formatted="false">"Não foi possível enviar o feedback agora. O suporte aceita no máximo um e-mail pendente a cada 24 horas até a análise, ou a cota de armazenamento na nuvem está cheia. Aguarde e tente novamente mais tarde."</string>
     <string name="file_moved_to_trash" formatted="false">"Movido para a lixeira"</string>
     <string name="file_name_rule" formatted="false">"Use um nome com 1 a 255 caracteres, sem barras ou caracteres de controle."</string>
     <string name="file_name_taken" formatted="false">"Já existe um arquivo ou pasta com esse nome."</string>

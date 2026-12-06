@@ -74,7 +74,7 @@ export default {
   "deviceManageSecurity": "Accountbeveiliging beheren",
   "deviceWalletProposals": "Walletvoorstellen maken en goedkeuren",
   "feedbackTitle": "Een probleem melden",
-  "feedbackHint": "Stuur een gratis privébrief naar dMsg-ondersteuning. Controleer de beschrijving, schermafbeeldingen en appgegevens vóór het verzenden.",
+  "feedbackHint": "Stuur een versleutelde privé-e-mail naar dMsg-ondersteuning. Controleer de beschrijving, schermafbeeldingen en appgegevens vóór het verzenden. Ondersteuning kan alleen rechtstreeks antwoorden als uw contactinstellingen dit toestaan.",
   "feedbackScreenshots": "Schermafbeeldingen",
   "feedbackImageHint": "Maximaal 3 PNG-, JPEG-, WebP- of GIF-afbeeldingen van elk 10 MiB. Verwijder eerst geheimen. Kopieën blijven in Bestanden. Verzenden maakt versleutelde links voor 30 dagen en gebruikt uw opslagruimte. Iedereen met de volledige link kan deze openen.",
   "feedbackAttach": "Schermafbeeldingen kiezen",
@@ -88,6 +88,7 @@ export default {
   "feedbackDiscardHint": "Alleen het concept wordt verwijderd. Kopieën en bestaande links blijven in Bestanden.",
   "feedbackDiscardTitle": "Conceptmelding verwijderen?",
   "feedbackLocked": "Ontgrendel dMsg om een melding te versturen.",
+  "feedbackQuotaExceeded": "Feedback kan nu niet worden verzonden. Ondersteuning accepteert maximaal één openstaande e-mail per 24 uur tot beoordeling, of het cloudopslagquotum is vol. Wacht even en probeer het later opnieuw.",
 
   "linkShowProfile": "Mijn openbare profiel tonen",
   "linkShowProfileHint": "Iedereen met deze link kan je openbare profiel zien, zelfs voordat een wachtwoord is ingevoerd.",

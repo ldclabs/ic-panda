@@ -501,7 +501,7 @@ internal fun EmailComposeDialog(
     }
 }
 
-private fun emailSendError(code: String): String = when (code) {
+internal fun emailSendError(code: String): String = when (code) {
     "FORBIDDEN" -> str(R.string.mail_send_refused)
     "REKEY_REQUIRED" -> str(R.string.mail_recipient_key_stale)
     "POLICY_STALE" -> str(R.string.mail_policy_stale)

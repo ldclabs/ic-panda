@@ -74,7 +74,7 @@ export default {
   "deviceManageSecurity": "Pamahalaan ang seguridad ng account",
   "deviceWalletProposals": "Gumawa at mag-apruba ng mga panukala sa wallet",
   "feedbackTitle": "Mag-ulat ng problema",
-  "feedbackHint": "Magpadala ng libreng pribadong liham sa suporta ng dMsg. Suriin ang paglalarawan, mga screenshot at impormasyon ng app bago ipadala.",
+  "feedbackHint": "Magpadala ng pribado at naka-encrypt na email sa suporta ng dMsg. Suriin ang paglalarawan, mga screenshot at impormasyon ng app bago ipadala. Direktang makakasagot lang ang suporta kung pinapayagan ito ng iyong mga setting ng contact.",
   "feedbackScreenshots": "Mga screenshot",
   "feedbackImageHint": "Hanggang 3 PNG, JPEG, WebP o GIF na larawan, tig-10 MiB. Alisin muna ang mga lihim. Mananatili ang mga kopya sa Files; gagawa ang pagpapadala ng mga naka-encrypt na link na may bisa nang 30 araw at gagamit ng storage quota. Mabubuksan ito ng sinumang may kumpletong link.",
   "feedbackAttach": "Pumili ng mga screenshot",
@@ -88,6 +88,7 @@ export default {
   "feedbackDiscardHint": "Draft lang ang aalisin. Mananatili sa Files ang mga kopya at umiiral na share link.",
   "feedbackDiscardTitle": "Itapon ang draft ng ulat?",
   "feedbackLocked": "I-unlock ang dMsg upang magpadala ng ulat.",
+  "feedbackQuotaExceeded": "Hindi maipadala ang feedback ngayon. Tumatanggap ang suporta ng hanggang isang nakabinbing email bawat 24 na oras hanggang masuri, o puno na ang quota ng cloud storage. Maghintay at subukan ulit mamaya.",
 
   "linkShowProfile": "Ipakita ang pampublikong profile ko",
   "linkShowProfileHint": "Sinumang may link na ito ay makakakita sa pampublikong profile mo, kahit bago maglagay ng password.",

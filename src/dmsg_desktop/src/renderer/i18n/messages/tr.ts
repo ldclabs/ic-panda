@@ -74,7 +74,7 @@ export default {
   "deviceManageSecurity": "Hesap güvenliğini yönet",
   "deviceWalletProposals": "Cüzdan teklifleri oluştur ve onayla",
   "feedbackTitle": "Sorun bildir",
-  "feedbackHint": "dMsg desteğine ücretsiz özel bir mektup gönderin. Göndermeden önce açıklamayı, ekran görüntülerini ve uygulama bilgilerini inceleyin.",
+  "feedbackHint": "dMsg desteğine özel ve şifreli bir e-posta gönderin. Göndermeden önce açıklamayı, ekran görüntülerini ve uygulama bilgilerini inceleyin. Destek ekibi yalnızca kişi ayarlarınız izin veriyorsa doğrudan yanıt verebilir.",
   "feedbackScreenshots": "Ekran görüntüleri",
   "feedbackImageHint": "Her biri 10 MiB olan en fazla 3 PNG, JPEG, WebP veya GIF. Önce gizli bilgileri kaldırın. Kopyalar Dosyalar’da kalır; gönderim 30 gün geçerli şifreli bağlantılar oluşturur ve depolama kotasını kullanır. Tam bağlantıya sahip herkes açabilir.",
   "feedbackAttach": "Ekran görüntüsü seç",
@@ -88,6 +88,7 @@ export default {
   "feedbackDiscardHint": "Yalnızca taslak kaldırılır. Görüntü kopyaları ve mevcut paylaşım bağlantıları Dosyalar’da kalır.",
   "feedbackDiscardTitle": "Bildirim taslağı silinsin mi?",
   "feedbackLocked": "Bildirim göndermek için dMsg kilidini açın.",
+  "feedbackQuotaExceeded": "Şu anda geri bildirim gönderilemedi. Destek ekibi incelenene kadar her 24 saatte en fazla bir bekleyen e-posta kabul eder veya bulut depolama kotası dolmuştur. Bekleyip daha sonra tekrar deneyin.",
 
   "linkShowProfile": "Herkese açık profilimi göster",
   "linkShowProfileHint": "Bu bağlantıya sahip herkes, parola girmeden önce bile herkese açık profilinizi görebilir.",

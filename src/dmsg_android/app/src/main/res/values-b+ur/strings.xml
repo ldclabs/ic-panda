@@ -234,6 +234,8 @@
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
     <string name="empty_folder" formatted="false">"اس فولڈر میں کوئی فائل نہیں"</string>
+    <string name="feedback_email_hint" formatted="false">"dMsg معاونت کو نجی، خفیہ کردہ ای میل بھیجیں۔ بھیجنے سے پہلے تفصیل، اسکرین شاٹس اور ایپ کی معلومات دیکھ لیں۔ معاونت صرف اسی صورت میں براہِ راست جواب دے سکتی ہے جب آپ کی رابطہ ترتیبات اس کی اجازت دیں۔"</string>
+    <string name="feedback_quota_exceeded" formatted="false">"ابھی تاثرات نہیں بھیجے جا سکے۔ جائزے تک معاونت ہر 24 گھنٹے میں زیادہ سے زیادہ ایک زیرِ التواء ای میل قبول کرتی ہے، یا کلاؤڈ اسٹوریج کوٹہ بھر چکا ہے۔ انتظار کریں اور بعد میں دوبارہ کوشش کریں۔"</string>
     <string name="file_moved_to_trash" formatted="false">"ردی کی ٹوکری میں منتقل ہو گیا"</string>
     <string name="file_name_rule" formatted="false">"۱–۲۵۵ حروف کا نام استعمال کریں جس میں سلیش یا کنٹرول حروف نہ ہوں۔"</string>
     <string name="file_name_taken" formatted="false">"اس نام کی فائل یا فولڈر پہلے سے موجود ہے۔"</string>

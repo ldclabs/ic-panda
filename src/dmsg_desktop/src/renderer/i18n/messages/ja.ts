@@ -74,7 +74,7 @@ export default {
   "deviceManageSecurity": "アカウントのセキュリティを管理",
   "deviceWalletProposals": "ウォレット提案の作成と承認",
   "feedbackTitle": "問題を報告",
-  "feedbackHint": "dMsg サポートへ無料のプライベートな手紙を送ります。送信前に説明、スクリーンショット、アプリ情報を確認してください。",
+  "feedbackHint": "dMsg サポートへ暗号化されたプライベートメールを送信します。送信前に説明、スクリーンショット、アプリ情報を確認してください。連絡設定で許可されている場合のみ、サポートから直接返信できます。",
   "feedbackScreenshots": "スクリーンショット",
   "feedbackImageHint": "PNG、JPEG、WebP、GIF を最大 3 枚、各 10 MiB まで。秘密情報は先に削除してください。コピーはファイルに残ります。送信時に 30 日間有効な暗号化リンクを作成し、保存容量を使用します。完全なリンクを持つ人は閲覧できます。",
   "feedbackAttach": "スクリーンショットを選択",
@@ -88,6 +88,7 @@ export default {
   "feedbackDiscardHint": "下書きのみ削除します。画像のコピーと既存の共有リンクはファイルに残ります。",
   "feedbackDiscardTitle": "報告の下書きを破棄しますか？",
   "feedbackLocked": "dMsg のロックを解除して報告を送信してください。",
+  "feedbackQuotaExceeded": "現在フィードバックを送信できません。サポートは確認が完了するまで 24 時間につき未処理メールを最大 1 件受け付けます。またはクラウドストレージ容量が上限に達しています。しばらくしてから再試行してください。",
 
   "linkShowProfile": "公開プロフィールを表示",
   "linkShowProfileHint": "このリンクを持つ人は、パスワードを入力する前でもあなたの公開プロフィールを閲覧できます。",

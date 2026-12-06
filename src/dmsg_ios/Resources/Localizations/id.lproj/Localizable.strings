@@ -874,6 +874,8 @@
 	<string>Tidak dapat memeriksa pembaruan.</string>
 	<key>Could not decode this file for preview.</key>
 	<string>Tidak dapat mendekode file ini untuk pratinjau.</string>
+	<key>Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later.</key>
+	<string>Tidak dapat mengirim masukan saat ini. Dukungan menerima paling banyak satu email tertunda setiap 24 jam hingga ditinjau, atau kuota penyimpanan cloud penuh. Tunggu dan coba lagi nanti.</string>
 	<key>Could not update Password AutoFill.</key>
 	<string>Isi otomatis kata sandi gagal diperbarui.</string>
 	<key>Create</key>
@@ -3136,8 +3138,8 @@
 	<string>Bagian yang dipilih menggunakan versi yang berkonflik. Bagian lain mempertahankan versi saat ini.</string>
 	<key>Send</key>
 	<string>Kirim</string>
-	<key>Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.</key>
-	<string>Kirim surat pribadi gratis ke dukungan dMsg. Periksa deskripsi, tangkapan layar dan informasi aplikasi sebelum mengirim.</string>
+	<key>Send a private, encrypted email to dMsg support. Review your description, screenshots and app information before sending. Support can reply directly only if your contact settings allow it.</key>
+	<string>Kirim email pribadi terenkripsi ke dukungan dMsg. Periksa deskripsi, tangkapan layar, dan informasi aplikasi sebelum mengirim. Dukungan hanya dapat membalas langsung jika pengaturan kontak Anda mengizinkannya.</string>
 	<key>Send anyway</key>
 	<string>Tetap kirim</string>
 	<key>Send device request</key>

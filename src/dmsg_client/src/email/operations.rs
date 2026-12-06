@@ -435,10 +435,36 @@ async fn discover_pqmail_via_relay<H: Hold>(
     })
 }
 
+/// Caller-provided identity and synchronous state hooks for idempotent internal delivery.
+pub(crate) struct FixedInternalDelivery<'a> {
+    pub(crate) email_id: &'a str,
+    pub(crate) on_before_deliver: fn(&mut Client, &str) -> Result<()>,
+    pub(crate) on_rejected: fn(&mut Client, &str) -> Result<()>,
+}
+
 /// Compose, verify recipients, encrypt, upload (inline or `InboxDO` `ContentDO` R2 chunks),
 /// deliver internal (`POST /v1/emails/deliver`) and/or external (`POST /v1/emails/send-external`),
 /// and write `VRK_g`-encrypted `SentMeta`.
 pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<Json> {
+    send_email_inner(raw_h, input, None).await
+}
+
+/// Compose and deliver an internal `dmsg-email/1` message with a fixed `email_id` and
+/// deterministic `dedup_key`, so retries after an ambiguous relay reply reconcile cleanly.
+pub(crate) async fn send_email_fixed<H: Hold>(
+    raw_h: &H,
+    input: ComposeEmailInput,
+    fixed: FixedInternalDelivery<'_>,
+) -> Result<Json> {
+    validate_email_id(fixed.email_id)?;
+    send_email_inner(raw_h, input, Some(fixed)).await
+}
+
+async fn send_email_inner<H: Hold>(
+    raw_h: &H,
+    input: ComposeEmailInput,
+    fixed: Option<FixedInternalDelivery<'_>>,
+) -> Result<Json> {
     let h = Unlocked::new(raw_h).await?;
     let recipient_count = input
         .to
@@ -555,6 +581,10 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
         "structured parts require PQMail for every recipient",
     )?;
     ensure_valid(has_internal || has_external, "recipients")?;
+    ensure_valid(
+        fixed.is_none() || (has_internal && !has_external),
+        "fixed delivery requires internal recipients",
+    )?;
 
     // Resolve the identity selected by the composer before delivering to anyone.
     let from_address = match (explicit_from, has_external) {
@@ -779,7 +809,9 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
         }
     }
 
-    let email_id = random_hex();
+    let email_id = fixed
+        .as_ref()
+        .map_or_else(random_hex, |entry| entry.email_id.to_owned());
     let date_ms = now_ms();
     let sender_label = from_address
         .clone()
@@ -874,13 +906,23 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
             recipient_envelopes.push(entry);
         }
 
-        let content_digest = hex::encode(*sha256(&ciphertext));
-        let dedup_key = hex::encode(*email_dedup_key(
-            &h.account.to_string(),
-            "dmsg_internal",
-            &h.account.to_string(),
-            &content_digest,
-        ));
+        let dedup_key = match fixed.as_ref() {
+            Some(entry) => hex::encode(*email_dedup_key(
+                &h.account.to_string(),
+                "dmsg_internal",
+                &h.account.to_string(),
+                entry.email_id,
+            )),
+            None => {
+                let content_digest = hex::encode(*sha256(&ciphertext));
+                hex::encode(*email_dedup_key(
+                    &h.account.to_string(),
+                    "dmsg_internal",
+                    &h.account.to_string(),
+                    &content_digest,
+                ))
+            }
+        };
 
         let mut deliver_payload = json!({
             "email_id": email_id,
@@ -893,6 +935,12 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
         }
         if let Some(ref up_id) = source_upload_id {
             deliver_payload["source_upload_id"] = Json::String(up_id.clone());
+        }
+
+        if let Some(ref entry) = fixed {
+            let id = entry.email_id;
+            let hook = entry.on_before_deliver;
+            h.with(|c| hook(c, id)).await?;
         }
 
         let delivered = post_signed_command(
@@ -918,8 +966,16 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
             && !has_external
             && let Some(first) = failed.first()
         {
+            let code = first["code"].as_str().unwrap_or_default();
+            if code != "EXECUTION_UNKNOWN"
+                && let Some(ref entry) = fixed
+            {
+                let id = entry.email_id;
+                let hook = entry.on_rejected;
+                let _ = h.with(|c| hook(c, id)).await;
+            }
             return Err(crate::cloud::relay_error(
-                first["code"].as_str().unwrap_or_default(),
+                code,
                 first["message"].as_str().unwrap_or_default(),
             ));
         }
@@ -1417,6 +1473,19 @@ async fn resolve_compose_attachments<H: Hold>(
     }
 
     Ok((native_attachments, native_library_files, cloud_attachments))
+}
+
+/// Best-effort upload of a locally queued `SentMeta` record after a confirmed delivery.
+pub(crate) async fn flush_sent_meta_job<H: Hold>(h: &Unlocked<'_, H>, email_id: &str) {
+    let key = format!("{EMAIL_SENT_JOB_PREFIX}{email_id}");
+    let job = h
+        .with(|c| c.workspace.private::<Json>(c.keys()?, &key))
+        .await
+        .ok()
+        .flatten();
+    if let Some(job) = job {
+        let _ = post_sent_meta(h, email_id, &job).await;
+    }
 }
 
 /// Store a sealed `SentMeta` with the relay and drop its local retry job.

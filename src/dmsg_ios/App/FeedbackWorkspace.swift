@@ -2,15 +2,17 @@ import Foundation
 import Observation
 @preconcurrency import DMsgCore
 
-/// Explicit links only; receiving a letter never fetches or previews an image.
-func feedbackScreenshotURLs(_ text: String) -> [URL] {
-    let pattern = #"https://dmsg\.net/s/[0-9a-f]{64}#[A-Za-z0-9_-]{43}(?![A-Za-z0-9_/-])"#
-    guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
-    var seen = Set<URL>()
-    return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { match in
-        guard let range = Range(match.range, in: text), let url = URL(string: String(text[range])), seen.insert(url).inserted else { return nil }
-        return url
+@MainActor
+func feedbackSendFailure(_ error: Error) -> String {
+    if case MobileError.Failure(let code) = error {
+        if code == "QUOTA_EXCEEDED" {
+            return String(localized: "Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later.")
+        }
+        if code == "VERSION_CONFLICT" {
+            return letterSendFailure(error)
+        }
     }
+    return emailSendFailure(error)
 }
 
 struct FeedbackScreenshot: Codable, Identifiable, Equatable, Sendable {
@@ -183,13 +185,18 @@ final class FeedbackWorkspace {
                 guard let engine = model.engine else { return }
                 let result = try await coreOperation { try await engine.sendFeedback(id: original.id, revision: original.revision, operation: $0) }
                 guard stamp == generation, epoch == model.epoch, !Task.isCancelled else { return }
-                accept(try model.decode(result))
+                let decoded: FeedbackRecord = try model.decode(result)
+                accept(decoded)
+                if decoded.state == "sent" { model.emailRevision &+= 1 }
             } catch {
                 guard stamp == generation, epoch == model.epoch, !Task.isCancelled else { return }
-                failure = letterSendFailure(error)
+                failure = feedbackSendFailure(error)
                 if !model.uiTesting, let engine = model.engine, let result = try? await engine.feedback(), stamp == generation, epoch == model.epoch {
                     accept(try? model.decode(result))
-                    if record?.state == "sent" { failure = nil }
+                    if record?.state == "sent" {
+                        failure = nil
+                        model.emailRevision &+= 1
+                    }
                 }
             }
         }

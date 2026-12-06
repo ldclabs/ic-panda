@@ -74,7 +74,7 @@ export default {
   "deviceManageSecurity": "Urus keselamatan akaun",
   "deviceWalletProposals": "Cipta dan luluskan cadangan dompet",
   "feedbackTitle": "Laporkan masalah",
-  "feedbackHint": "Hantar surat peribadi percuma kepada sokongan dMsg. Semak huraian, tangkapan skrin dan maklumat aplikasi sebelum menghantar.",
+  "feedbackHint": "Hantar e-mel peribadi yang disulitkan kepada sokongan dMsg. Semak huraian, tangkapan skrin dan maklumat aplikasi sebelum menghantar. Sokongan hanya boleh membalas secara terus jika tetapan kenalan anda membenarkannya.",
   "feedbackScreenshots": "Tangkapan skrin",
   "feedbackImageHint": "Sehingga 3 imej PNG, JPEG, WebP atau GIF, 10 MiB setiap satu. Padam rahsia dahulu. Salinan kekal dalam Fail; penghantaran mencipta pautan disulitkan sah 30 hari dan menggunakan kuota storan. Sesiapa yang mempunyai pautan lengkap boleh membukanya.",
   "feedbackAttach": "Pilih tangkapan skrin",
@@ -88,6 +88,7 @@ export default {
   "feedbackDiscardHint": "Hanya draf dipadam. Salinan imej dan pautan perkongsian sedia ada kekal dalam Fail.",
   "feedbackDiscardTitle": "Buang draf laporan?",
   "feedbackLocked": "Buka kunci dMsg untuk menghantar laporan.",
+  "feedbackQuotaExceeded": "Tidak dapat menghantar maklum balas buat masa ini. Sokongan menerima paling banyak satu e-mel belum selesai setiap 24 jam sehingga disemak, atau kuota storan awan telah penuh. Tunggu dan cuba lagi nanti.",
 
   "linkShowProfile": "Paparkan profil awam saya",
   "linkShowProfileHint": "Sesiapa yang mempunyai pautan ini boleh melihat profil awam anda, walaupun sebelum memasukkan kata laluan.",

@@ -874,6 +874,8 @@
 	<string>Güncellemeler denetlenemedi.</string>
 	<key>Could not decode this file for preview.</key>
 	<string>Bu dosya önizleme için çözümlenemedi.</string>
+	<key>Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later.</key>
+	<string>Şu anda geri bildirim gönderilemedi. Destek ekibi incelenene kadar her 24 saatte en fazla bir bekleyen e-posta kabul eder veya bulut depolama kotası dolmuştur. Bekleyip daha sonra tekrar deneyin.</string>
 	<key>Could not update Password AutoFill.</key>
 	<string>Otomatik parola doldurma güncellenemedi.</string>
 	<key>Create</key>
@@ -3136,8 +3138,8 @@
 	<string>Seçilen bölümler çakışan sürümü kullanır. Diğer bölümler geçerli sürümü korur.</string>
 	<key>Send</key>
 	<string>Gönder</string>
-	<key>Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.</key>
-	<string>dMsg desteğine ücretsiz özel bir mektup gönderin. Göndermeden önce açıklamayı, ekran görüntülerini ve uygulama bilgilerini inceleyin.</string>
+	<key>Send a private, encrypted email to dMsg support. Review your description, screenshots and app information before sending. Support can reply directly only if your contact settings allow it.</key>
+	<string>dMsg desteğine özel ve şifreli bir e-posta gönderin. Göndermeden önce açıklamayı, ekran görüntülerini ve uygulama bilgilerini inceleyin. Destek ekibi yalnızca kişi ayarlarınız izin veriyorsa doğrudan yanıt verebilir.</string>
 	<key>Send anyway</key>
 	<string>Yine de gönder</string>
 	<key>Send device request</key>

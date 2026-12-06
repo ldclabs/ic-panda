@@ -453,21 +453,28 @@ change the wire contract nor relax security-evidence freshness.
 
 ## Letters
 
-`feedback` composes a free letter to support account `dbrt466u97gecq800000`.
-One device-local draft is sealed in each account workspace, with revision checks
-and idempotent saves. Up to three screenshots (PNG/JPEG/WebP/GIF, 10 MiB each)
-are pinned to library versions. Send creates independent encrypted share links
-lasting 30 days, then queues the exact letter under its original ID. Both share
-publication and letter submission recover unknown outcomes before reporting
-success. Failed attempts retain the draft, upload plans and ciphertext; editing
-is allowed only before a contact request was prepared. Drafts may exceed the
-4,500-byte description limit while editing, but cannot be sent until shortened.
-Discarding a draft keeps imported files and existing links in Files.
+`feedback` composes a private `dmsg-email/1` email to support account
+`dbrt466u97gecq800000`. One device-local draft is sealed in each account
+workspace, with revision checks and idempotent saves. Up to three screenshots
+(PNG/JPEG/WebP/GIF, 10 MiB each) are pinned to library versions. Send creates
+independent encrypted `ShareDO` links lasting 30 days, attaches them strictly as
+`cloud_attachments` (never appended to the plain-text body), and delivers the
+email under its original ID with a deterministic `dedup_key` (72-hour relay
+deduplication) so retries reconcile instead of duplicating. Sent reports also
+write encrypted `SentMeta` for multi-device sync in Sent. Both share publication
+and email delivery recover unknown outcomes before reporting success. Failed
+attempts retain the draft and share journals; editing is allowed only before an
+ambiguous delivery submission (a confirmed first-attempt recipient refusal stays
+editable, and any pre-upgrade prepared legacy letter continues to reconcile via
+the legacy inbox route). Drafts may exceed the 4,500-byte description limit
+while editing, but cannot be sent until shortened. Discarding a draft keeps
+imported files and existing links in Files.
 
-Feedback uses ordinary contact policy, pending-pair and storage limits. It does
-not enable paid delivery, bypass blocks or automatically open the sender's inbox
-for replies. The support account must publish a free inbox and handle/reopen
-pending contacts. Acceptance is not a read receipt. No log, secret or screenshot
+Feedback uses ordinary email policy, Screener (at most one pending email per
+stranger every 24 hours until reviewed) and storage limits. It does not bypass
+blocks or automatically open the sender's inbox for replies. The support account
+must publish an active `EmailKeyDescriptor` and accept emails from non-contacts.
+Acceptance is not a read receipt. No log, secret or screenshot
 is collected automatically.
 
 An inbox key is bound to the recipient's account security epoch and content

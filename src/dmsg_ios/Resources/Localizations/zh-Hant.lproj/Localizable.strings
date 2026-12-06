@@ -874,6 +874,8 @@
 	<string>無法檢查更新。</string>
 	<key>Could not decode this file for preview.</key>
 	<string>無法解析此檔案內容。</string>
+	<key>Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later.</key>
+	<string>暫時無法傳送回饋。在支援團隊處理前，每 24 小時最多接收一封待審核回饋郵件，或目前雲端儲存空間配額已滿。請稍後再試。</string>
 	<key>Could not update Password AutoFill.</key>
 	<string>無法更新密碼自動填寫。</string>
 	<key>Create</key>
@@ -3136,8 +3138,8 @@
 	<string>選取的部分採用衝突版本，其餘部分保留目前版本。</string>
 	<key>Send</key>
 	<string>傳送</string>
-	<key>Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.</key>
-	<string>免費傳送私人來信給 dMsg 支援。傳送前請核對描述、截圖和應用程式資訊。</string>
+	<key>Send a private, encrypted email to dMsg support. Review your description, screenshots and app information before sending. Support can reply directly only if your contact settings allow it.</key>
+	<string>向 dMsg 支援傳送私人加密郵件。傳送前請核對描述、截圖和應用程式資訊。僅當你的聯絡設定允許時，支援團隊才能直接回覆。</string>
 	<key>Send anyway</key>
 	<string>仍然傳送</string>
 	<key>Send device request</key>

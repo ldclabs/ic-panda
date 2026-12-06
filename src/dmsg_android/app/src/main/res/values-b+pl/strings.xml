@@ -234,6 +234,8 @@
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
     <string name="empty_folder" formatted="false">"Brak plików w tym folderze"</string>
+    <string name="feedback_email_hint" formatted="false">"Wyślij prywatną, zaszyfrowaną wiadomość e-mail do pomocy dMsg. Przed wysłaniem sprawdź opis, zrzuty ekranu i informacje o aplikacji. Pomoc może odpowiedzieć bezpośrednio tylko wtedy, gdy pozwalają na to ustawienia kontaktu."</string>
+    <string name="feedback_quota_exceeded" formatted="false">"Nie można teraz wysłać zgłoszenia. Pomoc przyjmuje najwyżej jedną oczekującą wiadomość e-mail co 24 godziny do czasu jej rozpatrzenia lub limit miejsca w chmurze został wyczerpany. Poczekaj i spróbuj ponownie później."</string>
     <string name="file_moved_to_trash" formatted="false">"Przeniesiono do kosza"</string>
     <string name="file_name_rule" formatted="false">"Użyj nazwy o długości 1–255 znaków, bez ukośników i znaków sterujących."</string>
     <string name="file_name_taken" formatted="false">"Plik lub folder o tej nazwie już istnieje."</string>

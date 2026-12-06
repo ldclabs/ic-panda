@@ -874,6 +874,8 @@
 	<string>Could not check for updates.</string>
 	<key>Could not decode this file for preview.</key>
 	<string>Could not decode this file for preview.</string>
+	<key>Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later.</key>
+	<string>Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later.</string>
 	<key>Could not update Password AutoFill.</key>
 	<string>Could not update Password AutoFill.</string>
 	<key>Create</key>
@@ -3136,8 +3138,8 @@
 	<string>Selected parts use the conflicting version. Other parts keep the current version.</string>
 	<key>Send</key>
 	<string>Send</string>
-	<key>Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.</key>
-	<string>Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.</string>
+	<key>Send a private, encrypted email to dMsg support. Review your description, screenshots and app information before sending. Support can reply directly only if your contact settings allow it.</key>
+	<string>Send a private, encrypted email to dMsg support. Review your description, screenshots and app information before sending. Support can reply directly only if your contact settings allow it.</string>
 	<key>Send anyway</key>
 	<string>Send anyway</string>
 	<key>Send device request</key>

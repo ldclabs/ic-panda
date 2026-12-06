@@ -140,6 +140,7 @@ pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
         "channel/mark" => &["channel/read"],
         m if m.starts_with("channel/") => &["channel/changed"],
         "inbox/configure" | "inbox/send" | "inbox/mark" => &["inbox/changed"],
+        "feedback/send" => &["email/changed"],
         "plan/checkout" | "plan/advance" | "handle/claim" | "handle/register" => {
             &["approval/changed"]
         }

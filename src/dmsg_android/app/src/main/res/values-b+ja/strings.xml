@@ -234,6 +234,8 @@
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
     <string name="empty_folder" formatted="false">"このフォルダにファイルはありません"</string>
+    <string name="feedback_email_hint" formatted="false">"dMsg サポートへ暗号化されたプライベートメールを送信します。送信前に説明、スクリーンショット、アプリ情報を確認してください。連絡設定で許可されている場合のみ、サポートから直接返信できます。"</string>
+    <string name="feedback_quota_exceeded" formatted="false">"現在フィードバックを送信できません。サポートは確認が完了するまで 24 時間につき未処理メールを最大 1 件受け付けます。またはクラウドストレージ容量が上限に達しています。しばらくしてから再試行してください。"</string>
     <string name="file_moved_to_trash" formatted="false">"ゴミ箱に移動しました"</string>
     <string name="file_name_rule" formatted="false">"スラッシュや制御文字を含まない、1～255文字の名前を使用してください。"</string>
     <string name="file_name_taken" formatted="false">"同じ名前のファイルまたはフォルダがすでに存在します。"</string>

@@ -234,6 +234,8 @@
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
     <string name="empty_folder" formatted="false">"В этой папке нет файлов"</string>
+    <string name="feedback_email_hint" formatted="false">"Отправьте конфиденциальное зашифрованное письмо в поддержку dMsg. Перед отправкой проверьте описание, снимки экрана и сведения о приложении. Поддержка сможет ответить напрямую, только если это разрешено вашими настройками контактов."</string>
+    <string name="feedback_quota_exceeded" formatted="false">"Сейчас не удалось отправить отзыв. Поддержка принимает не более одного нерассмотренного письма за 24 часа, либо квота облачного хранилища заполнена. Подождите и повторите попытку позже."</string>
     <string name="file_moved_to_trash" formatted="false">"Перемещено в корзину"</string>
     <string name="file_name_rule" formatted="false">"Используйте имя длиной 1–255 символов без косых черт и управляющих символов."</string>
     <string name="file_name_taken" formatted="false">"Файл или папка с таким именем уже существует."</string>

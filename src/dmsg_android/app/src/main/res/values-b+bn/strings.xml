@@ -234,6 +234,8 @@
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
     <string name="empty_folder" formatted="false">"এই ফোল্ডারে কোনো ফাইল নেই"</string>
+    <string name="feedback_email_hint" formatted="false">"dMsg সহায়তায় একটি ব্যক্তিগত, এনক্রিপ্ট করা ইমেল পাঠান। পাঠানোর আগে বিবরণ, স্ক্রিনশট ও অ্যাপের তথ্য যাচাই করুন। আপনার যোগাযোগের সেটিংস অনুমতি দিলেই কেবল সহায়তা দল সরাসরি উত্তর দিতে পারবে।"</string>
+    <string name="feedback_quota_exceeded" formatted="false">"এই মুহূর্তে প্রতিক্রিয়া পাঠানো যায়নি। পর্যালোচনা না হওয়া পর্যন্ত সহায়তা দল প্রতি ২৪ ঘণ্টায় সর্বাধিক একটি অমীমাংসিত ইমেল গ্রহণ করে, অথবা ক্লাউড স্টোরেজ কোটা পূর্ণ। কিছুক্ষণ পর আবার চেষ্টা করুন।"</string>
     <string name="file_moved_to_trash" formatted="false">"ট্র্যাশে সরানো হয়েছে"</string>
     <string name="file_name_rule" formatted="false">"স্ল্যাশ বা নিয়ন্ত্রণ অক্ষর ছাড়া ১–২৫৫ অক্ষরের নাম ব্যবহার করুন।"</string>
     <string name="file_name_taken" formatted="false">"এই নামে একটি ফাইল বা ফোল্ডার ইতিমধ্যেই আছে।"</string>

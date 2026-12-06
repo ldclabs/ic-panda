@@ -11349,5 +11349,13 @@
   "mail_recipient_key_stale": {
     "en": "The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter.",
     "ios": "The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter."
+  },
+  "feedback_email_hint": {
+    "en": "Send a private, encrypted email to dMsg support. Review your description, screenshots and app information before sending. Support can reply directly only if your contact settings allow it.",
+    "ios": "Send a private, encrypted email to dMsg support. Review your description, screenshots and app information before sending. Support can reply directly only if your contact settings allow it."
+  },
+  "feedback_quota_exceeded": {
+    "en": "Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later.",
+    "ios": "Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later."
   }
 }

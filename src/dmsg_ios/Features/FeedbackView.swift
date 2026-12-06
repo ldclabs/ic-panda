@@ -19,7 +19,7 @@ struct FeedbackView: View {
     var body: some View {
         Form {
             Section {
-                Text("Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.").font(.footnote).foregroundStyle(.secondary)
+                Text("Send a private, encrypted email to dMsg support. Review your description, screenshots and app information before sending. Support can reply directly only if your contact settings allow it.").font(.footnote).foregroundStyle(.secondary)
                 Text(FeedbackWorkspace.recipient).font(.footnote.monospaced()).textSelection(.enabled).environment(\.layoutDirection, .leftToRight)
             }
             if !form.loaded {
@@ -69,7 +69,7 @@ struct FeedbackView: View {
                     else if form.record?.state == "sent" { Label("Feedback delivered. This does not mean it has been read.", systemImage: "checkmark.circle").accessibilityIdentifier("feedback.sent") }
                     else if form.record?.state == "pending" { Text("Delivery is unconfirmed. Retry keeps the original report.").font(.footnote) }
                     else if form.record != nil { Text("Draft saved encrypted on this device.").font(.footnote).foregroundStyle(.secondary) }
-                    if let failure = importFailure ?? form.failure ?? form.record?.error.map({ letterSendFailure(MobileError.Failure(code: $0)) }) {
+                    if let failure = importFailure ?? form.failure ?? form.record?.error.map({ feedbackSendFailure(MobileError.Failure(code: $0)) }) {
                         NoticeBar(text: failure).accessibilityIdentifier("feedback.failure")
                     }
                     if form.dirty, form.failure != nil { SettingsAction("Retry") { Task { await form.flush(model) } }.disabled(form.saving || form.busy).accessibilityIdentifier("feedback.retry-save") }

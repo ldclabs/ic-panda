@@ -24,8 +24,11 @@
   const saveLabel = $derived(form.saving ? 'feedbackSaving' : form.dirty ? 'feedbackUnsaved' : form.record ? recordLabels[form.record.state] : null)
   const failure = $derived(importError || form.failure || form.record?.error || '')
   const failureText = $derived(failure === 'VERSION_CONFLICT' && form.record?.state === 'pending' ? t('letterPendingContact')
+    : failure === 'QUOTA_EXCEEDED' ? t('feedbackQuotaExceeded')
     : failure === 'REKEY_REQUIRED' ? t('letterRecipientKeyStale')
-    : failure === 'FORBIDDEN' ? t('letterContactNotAllowed')
+    : failure === 'POLICY_STALE' ? t('letterPolicyStale')
+    : failure === 'NOT_FOUND' ? t('emailRecipientKeyMissing')
+    : failure === 'FORBIDDEN' ? t('emailSafetyOrPolicyBlocked')
     : failure ? errorText(new CallError(failure)) : '')
 
   async function load() {

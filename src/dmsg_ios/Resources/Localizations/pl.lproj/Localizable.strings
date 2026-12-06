@@ -874,6 +874,8 @@
 	<string>Nie udało się sprawdzić aktualizacji.</string>
 	<key>Could not decode this file for preview.</key>
 	<string>Nie udało się odczytać tego pliku do podglądu.</string>
+	<key>Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later.</key>
+	<string>Nie można teraz wysłać zgłoszenia. Pomoc przyjmuje najwyżej jedną oczekującą wiadomość e-mail co 24 godziny do czasu jej rozpatrzenia lub limit miejsca w chmurze został wyczerpany. Poczekaj i spróbuj ponownie później.</string>
 	<key>Could not update Password AutoFill.</key>
 	<string>Nie udało się zaktualizować autouzupełniania haseł.</string>
 	<key>Create</key>
@@ -3136,8 +3138,8 @@
 	<string>Wybrane części używają wersji konfliktowej. Pozostałe zachowują bieżącą wersję.</string>
 	<key>Send</key>
 	<string>Wyślij</string>
-	<key>Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.</key>
-	<string>Wyślij bezpłatny prywatny list do pomocy dMsg. Przed wysłaniem sprawdź opis, zrzuty ekranu i informacje o aplikacji.</string>
+	<key>Send a private, encrypted email to dMsg support. Review your description, screenshots and app information before sending. Support can reply directly only if your contact settings allow it.</key>
+	<string>Wyślij prywatną, zaszyfrowaną wiadomość e-mail do pomocy dMsg. Przed wysłaniem sprawdź opis, zrzuty ekranu i informacje o aplikacji. Pomoc może odpowiedzieć bezpośrednio tylko wtedy, gdy pozwalają na to ustawienia kontaktu.</string>
 	<key>Send anyway</key>
 	<string>Wyślij mimo to</string>
 	<key>Send device request</key>

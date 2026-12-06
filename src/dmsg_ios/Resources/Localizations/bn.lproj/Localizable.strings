@@ -874,6 +874,8 @@
 	<string>আপডেট পরীক্ষা করা যায়নি।</string>
 	<key>Could not decode this file for preview.</key>
 	<string>প্রিভিউয়ের জন্য ফাইলটি ডিকোড করা যায়নি।</string>
+	<key>Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later.</key>
+	<string>এই মুহূর্তে প্রতিক্রিয়া পাঠানো যায়নি। পর্যালোচনা না হওয়া পর্যন্ত সহায়তা দল প্রতি ২৪ ঘণ্টায় সর্বাধিক একটি অমীমাংসিত ইমেল গ্রহণ করে, অথবা ক্লাউড স্টোরেজ কোটা পূর্ণ। কিছুক্ষণ পর আবার চেষ্টা করুন।</string>
 	<key>Could not update Password AutoFill.</key>
 	<string>পাসওয়ার্ড অটোফিল আপডেট করা যায়নি।</string>
 	<key>Create</key>
@@ -3136,8 +3138,8 @@
 	<string>বাছাই করা অংশগুলো বিরোধপূর্ণ সংস্করণ ব্যবহার করবে। বাকি অংশে বর্তমান সংস্করণ থাকবে।</string>
 	<key>Send</key>
 	<string>পাঠান</string>
-	<key>Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.</key>
-	<string>dMsg সহায়তায় বিনামূল্যে ব্যক্তিগত চিঠি পাঠান। পাঠানোর আগে বিবরণ, স্ক্রিনশট ও অ্যাপের তথ্য যাচাই করুন।</string>
+	<key>Send a private, encrypted email to dMsg support. Review your description, screenshots and app information before sending. Support can reply directly only if your contact settings allow it.</key>
+	<string>dMsg সহায়তায় একটি ব্যক্তিগত, এনক্রিপ্ট করা ইমেল পাঠান। পাঠানোর আগে বিবরণ, স্ক্রিনশট ও অ্যাপের তথ্য যাচাই করুন। আপনার যোগাযোগের সেটিংস অনুমতি দিলেই কেবল সহায়তা দল সরাসরি উত্তর দিতে পারবে।</string>
 	<key>Send anyway</key>
 	<string>তবুও পাঠান</string>
 	<key>Send device request</key>

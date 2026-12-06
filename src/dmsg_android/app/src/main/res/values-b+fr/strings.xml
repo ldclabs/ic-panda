@@ -234,6 +234,8 @@
     <string name="email_unknown_sender" formatted="false">"Expéditeur inconnu"</string>
     <string name="email_verify_dns" formatted="false">"Vérifier le DNS"</string>
     <string name="empty_folder" formatted="false">"Aucun fichier dans ce dossier"</string>
+    <string name="feedback_email_hint" formatted="false">"Envoyez un e-mail privé et chiffré au support dMsg. Vérifiez la description, les captures et les informations de l’application avant l’envoi. Le support ne peut répondre directement que si vos paramètres de contact l’autorisent."</string>
+    <string name="feedback_quota_exceeded" formatted="false">"Impossible d’envoyer le signalement pour le moment. Le support accepte au plus un e-mail en attente toutes les 24 heures avant examen, ou le quota de stockage cloud est atteint. Patientez puis réessayez."</string>
     <string name="file_moved_to_trash" formatted="false">"Déplacé dans la corbeille"</string>
     <string name="file_name_rule" formatted="false">"Utilisez un nom de 1 à 255 caractères, sans barres obliques ni caractères de contrôle."</string>
     <string name="file_name_taken" formatted="false">"Un fichier ou dossier porte déjà ce nom."</string>

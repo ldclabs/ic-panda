@@ -74,7 +74,7 @@ export default {
   "deviceManageSecurity": "Gerenciar a segurança da conta",
   "deviceWalletProposals": "Criar e aprovar propostas da carteira",
   "feedbackTitle": "Relatar um problema",
-  "feedbackHint": "Envie uma carta privada gratuita ao suporte do dMsg. Revise a descrição, capturas e informações do aplicativo antes de enviar.",
+  "feedbackHint": "Envie um e-mail privado e criptografado ao suporte do dMsg. Revise a descrição, capturas e informações do aplicativo antes de enviar. O suporte só pode responder diretamente se suas configurações de contato permitirem.",
   "feedbackScreenshots": "Capturas de tela",
   "feedbackImageHint": "Até 3 imagens PNG, JPEG, WebP ou GIF de 10 MiB cada. Remova segredos antes. As cópias ficam em Arquivos; o envio cria links criptografados válidos por 30 dias e usa sua cota. Quem tiver o link completo poderá abri-lo.",
   "feedbackAttach": "Escolher capturas",
@@ -88,6 +88,7 @@ export default {
   "feedbackDiscardHint": "Apenas o rascunho é removido. Cópias e links existentes ficam em Arquivos.",
   "feedbackDiscardTitle": "Descartar o rascunho do relato?",
   "feedbackLocked": "Desbloqueie o dMsg para enviar o relato.",
+  "feedbackQuotaExceeded": "Não foi possível enviar o feedback agora. O suporte aceita no máximo um e-mail pendente a cada 24 horas até a análise, ou a cota de armazenamento na nuvem está cheia. Aguarde e tente novamente mais tarde.",
 
   "linkShowProfile": "Mostrar meu perfil público",
   "linkShowProfileHint": "Qualquer pessoa com este link pode ver seu perfil público, mesmo antes de inserir a senha.",

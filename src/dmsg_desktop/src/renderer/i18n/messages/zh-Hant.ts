@@ -74,7 +74,7 @@ export default {
   "deviceManageSecurity": "管理帳戶安全",
   "deviceWalletProposals": "建立及核准錢包提案",
   "feedbackTitle": "回報問題",
-  "feedbackHint": "免費傳送私人來信給 dMsg 支援。傳送前請核對描述、截圖和應用程式資訊。",
+  "feedbackHint": "向 dMsg 支援傳送私人加密郵件。傳送前請核對描述、截圖和應用程式資訊。僅當你的聯絡設定允許時，支援團隊才能直接回覆。",
   "feedbackScreenshots": "截圖",
   "feedbackImageHint": "最多 3 張 PNG、JPEG、WebP 或 GIF 圖片，每張 10 MiB。請先移除機密內容。副本保存在檔案庫；傳送會建立有效期 30 天的加密連結，並占用儲存配額。持有完整連結的人可以查看。",
   "feedbackAttach": "選擇截圖",
@@ -88,6 +88,7 @@ export default {
   "feedbackDiscardHint": "僅刪除草稿。截圖副本和已有分享連結仍保留在檔案庫。",
   "feedbackDiscardTitle": "捨棄回報草稿？",
   "feedbackLocked": "解鎖 dMsg 後可傳送回報。",
+  "feedbackQuotaExceeded": "暫時無法傳送回饋。在支援團隊處理前，每 24 小時最多接收一封待審核回饋郵件，或目前雲端儲存空間配額已滿。請稍後再試。",
 
   "linkShowProfile": "顯示我的公開資料",
   "linkShowProfileHint": "持有此連結的人可以查看你的公開資料，無需先輸入口令。",

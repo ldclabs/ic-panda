@@ -234,6 +234,8 @@
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
     <string name="empty_folder" formatted="false">"Tidak ada file di folder ini"</string>
+    <string name="feedback_email_hint" formatted="false">"Kirim email pribadi terenkripsi ke dukungan dMsg. Periksa deskripsi, tangkapan layar, dan informasi aplikasi sebelum mengirim. Dukungan hanya dapat membalas langsung jika pengaturan kontak Anda mengizinkannya."</string>
+    <string name="feedback_quota_exceeded" formatted="false">"Tidak dapat mengirim masukan saat ini. Dukungan menerima paling banyak satu email tertunda setiap 24 jam hingga ditinjau, atau kuota penyimpanan cloud penuh. Tunggu dan coba lagi nanti."</string>
     <string name="file_moved_to_trash" formatted="false">"Dipindahkan ke Sampah"</string>
     <string name="file_name_rule" formatted="false">"Gunakan nama sepanjang 1–255 karakter tanpa garis miring atau karakter kontrol."</string>
     <string name="file_name_taken" formatted="false">"File atau folder dengan nama ini sudah ada."</string>

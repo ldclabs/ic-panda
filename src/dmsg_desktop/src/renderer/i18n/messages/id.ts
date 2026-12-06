@@ -74,7 +74,7 @@ export default {
   "deviceManageSecurity": "Kelola keamanan akun",
   "deviceWalletProposals": "Buat dan setujui proposal dompet",
   "feedbackTitle": "Laporkan masalah",
-  "feedbackHint": "Kirim surat pribadi gratis ke dukungan dMsg. Periksa deskripsi, tangkapan layar dan informasi aplikasi sebelum mengirim.",
+  "feedbackHint": "Kirim email pribadi terenkripsi ke dukungan dMsg. Periksa deskripsi, tangkapan layar, dan informasi aplikasi sebelum mengirim. Dukungan hanya dapat membalas langsung jika pengaturan kontak Anda mengizinkannya.",
   "feedbackScreenshots": "Tangkapan layar",
   "feedbackImageHint": "Maksimal 3 gambar PNG, JPEG, WebP atau GIF, masing-masing 10 MiB. Hapus rahasia terlebih dahulu. Salinan tetap di File; pengiriman membuat tautan terenkripsi berlaku 30 hari dan memakai kuota penyimpanan. Siapa pun dengan tautan lengkap dapat membukanya.",
   "feedbackAttach": "Pilih tangkapan layar",
@@ -88,6 +88,7 @@ export default {
   "feedbackDiscardHint": "Hanya draf yang dihapus. Salinan gambar dan tautan berbagi tetap di File.",
   "feedbackDiscardTitle": "Buang draf laporan?",
   "feedbackLocked": "Buka kunci dMsg untuk mengirim laporan.",
+  "feedbackQuotaExceeded": "Tidak dapat mengirim masukan saat ini. Dukungan menerima paling banyak satu email tertunda setiap 24 jam hingga ditinjau, atau kuota penyimpanan cloud penuh. Tunggu dan coba lagi nanti.",
 
   "linkShowProfile": "Tampilkan profil publik saya",
   "linkShowProfileHint": "Siapa pun yang memiliki tautan ini dapat melihat profil publik Anda, bahkan sebelum memasukkan kata sandi.",

@@ -874,6 +874,8 @@
 	<string>Hindi matingnan ang mga update.</string>
 	<key>Could not decode this file for preview.</key>
 	<string>Hindi ma-decode ang file na ito para sa preview.</string>
+	<key>Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later.</key>
+	<string>Hindi maipadala ang feedback ngayon. Tumatanggap ang suporta ng hanggang isang nakabinbing email bawat 24 na oras hanggang masuri, o puno na ang quota ng cloud storage. Maghintay at subukan ulit mamaya.</string>
 	<key>Could not update Password AutoFill.</key>
 	<string>Hindi ma-update ang awtomatikong pagpuno ng password.</string>
 	<key>Create</key>
@@ -3136,8 +3138,8 @@
 	<string>Gagamitin ng mga napiling bahagi ang magkasalungat na bersyon. Pananatilihin ng iba ang kasalukuyang bersyon.</string>
 	<key>Send</key>
 	<string>Ipadala</string>
-	<key>Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.</key>
-	<string>Magpadala ng libreng pribadong liham sa suporta ng dMsg. Suriin ang paglalarawan, mga screenshot at impormasyon ng app bago ipadala.</string>
+	<key>Send a private, encrypted email to dMsg support. Review your description, screenshots and app information before sending. Support can reply directly only if your contact settings allow it.</key>
+	<string>Magpadala ng pribado at naka-encrypt na email sa suporta ng dMsg. Suriin ang paglalarawan, mga screenshot at impormasyon ng app bago ipadala. Direktang makakasagot lang ang suporta kung pinapayagan ito ng iyong mga setting ng contact.</string>
 	<key>Send anyway</key>
 	<string>Ipadala pa rin</string>
 	<key>Send device request</key>

@@ -76,7 +76,7 @@ const messages = {
   "deviceManageSecurity": "Manage account security",
   "deviceWalletProposals": "Create and approve wallet proposals",
   "feedbackTitle": "Report a problem",
-  "feedbackHint": "Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.",
+  "feedbackHint": "Send a private, encrypted email to dMsg support. Review your description, screenshots and app information before sending. Support can reply directly only if your contact settings allow it.",
   "feedbackScreenshots": "Screenshots",
   "feedbackImageHint": "Up to 3 PNG, JPEG, WebP or GIF images, 10 MiB each. Remove secrets first. Copies stay in Files; sending creates encrypted links valid for 30 days and uses your storage quota. Anyone with a complete link can open it.",
   "feedbackAttach": "Choose screenshots",
@@ -90,6 +90,7 @@ const messages = {
   "feedbackDiscardHint": "Only the draft is removed. Screenshot copies and existing share links remain in Files.",
   "feedbackDiscardTitle": "Discard feedback draft?",
   "feedbackLocked": "Unlock dMsg to send feedback.",
+  "feedbackQuotaExceeded": "Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later.",
 
   "linkShowProfile": "Show my public profile",
   "linkShowProfileHint": "Anyone with this link can see your public profile, even before entering a password.",

@@ -874,6 +874,8 @@
 	<string>ไม่สามารถตรวจสอบการอัปเดตได้</string>
 	<key>Could not decode this file for preview.</key>
 	<string>ไม่สามารถถอดรหัสไฟล์นี้เพื่อดูตัวอย่างได้</string>
+	<key>Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later.</key>
+	<string>ไม่สามารถส่งข้อเสนอแนะได้ในขณะนี้ ฝ่ายสนับสนุนรับอีเมลที่รอตรวจสอบได้สูงสุด 1 ฉบับทุก 24 ชั่วโมง หรือโควตาพื้นที่เก็บข้อมูลคลาวด์เต็มแล้ว โปรดรอแล้วลองอีกครั้งในภายหลัง</string>
 	<key>Could not update Password AutoFill.</key>
 	<string>อัปเดตการกรอกรหัสผ่านอัตโนมัติไม่สำเร็จ</string>
 	<key>Create</key>
@@ -3136,8 +3138,8 @@
 	<string>ส่วนที่เลือกจะใช้เวอร์ชันที่ขัดแย้ง ส่วนอื่นจะเก็บเวอร์ชันปัจจุบันไว้</string>
 	<key>Send</key>
 	<string>ส่ง</string>
-	<key>Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.</key>
-	<string>ส่งจดหมายส่วนตัวฟรีถึงฝ่ายสนับสนุน dMsg ตรวจสอบคำอธิบาย ภาพหน้าจอ และข้อมูลแอปก่อนส่ง</string>
+	<key>Send a private, encrypted email to dMsg support. Review your description, screenshots and app information before sending. Support can reply directly only if your contact settings allow it.</key>
+	<string>ส่งอีเมลส่วนตัวที่เข้ารหัสถึงฝ่ายสนับสนุน dMsg ตรวจสอบคำอธิบาย ภาพหน้าจอ และข้อมูลแอปก่อนส่ง ฝ่ายสนับสนุนจะตอบกลับโดยตรงได้ก็ต่อเมื่อการตั้งค่าการติดต่อของคุณอนุญาตเท่านั้น</string>
 	<key>Send anyway</key>
 	<string>ส่งต่อไป</string>
 	<key>Send device request</key>

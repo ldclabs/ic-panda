@@ -874,6 +874,8 @@
 	<string>اپ ڈیٹس چیک نہیں کی جا سکیں۔</string>
 	<key>Could not decode this file for preview.</key>
 	<string>پیش منظر کے لیے اس فائل کو ڈی کوڈ نہیں کیا جا سکا۔</string>
+	<key>Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later.</key>
+	<string>ابھی تاثرات نہیں بھیجے جا سکے۔ جائزے تک معاونت ہر 24 گھنٹے میں زیادہ سے زیادہ ایک زیرِ التواء ای میل قبول کرتی ہے، یا کلاؤڈ اسٹوریج کوٹہ بھر چکا ہے۔ انتظار کریں اور بعد میں دوبارہ کوشش کریں۔</string>
 	<key>Could not update Password AutoFill.</key>
 	<string>پاس ورڈ آٹو فل کو اپ ڈیٹ نہیں کیا جا سکا۔</string>
 	<key>Create</key>
@@ -3136,8 +3138,8 @@
 	<string>منتخب حصے متصادم ورژن استعمال کریں گے۔ باقی حصے موجودہ ورژن برقرار رکھیں گے۔</string>
 	<key>Send</key>
 	<string>بھیجیں</string>
-	<key>Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.</key>
-	<string>dMsg معاونت کو مفت نجی خط بھیجیں۔ بھیجنے سے پہلے تفصیل، اسکرین شاٹس اور ایپ کی معلومات دیکھ لیں۔</string>
+	<key>Send a private, encrypted email to dMsg support. Review your description, screenshots and app information before sending. Support can reply directly only if your contact settings allow it.</key>
+	<string>dMsg معاونت کو نجی، خفیہ کردہ ای میل بھیجیں۔ بھیجنے سے پہلے تفصیل، اسکرین شاٹس اور ایپ کی معلومات دیکھ لیں۔ معاونت صرف اسی صورت میں براہِ راست جواب دے سکتی ہے جب آپ کی رابطہ ترتیبات اس کی اجازت دیں۔</string>
 	<key>Send anyway</key>
 	<string>پھر بھی بھیجیں</string>
 	<key>Send device request</key>

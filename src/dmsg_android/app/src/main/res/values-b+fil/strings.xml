@@ -234,6 +234,8 @@
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
     <string name="empty_folder" formatted="false">"Walang file sa folder na ito"</string>
+    <string name="feedback_email_hint" formatted="false">"Magpadala ng pribado at naka-encrypt na email sa suporta ng dMsg. Suriin ang paglalarawan, mga screenshot at impormasyon ng app bago ipadala. Direktang makakasagot lang ang suporta kung pinapayagan ito ng iyong mga setting ng contact."</string>
+    <string name="feedback_quota_exceeded" formatted="false">"Hindi maipadala ang feedback ngayon. Tumatanggap ang suporta ng hanggang isang nakabinbing email bawat 24 na oras hanggang masuri, o puno na ang quota ng cloud storage. Maghintay at subukan ulit mamaya."</string>
     <string name="file_moved_to_trash" formatted="false">"Inilipat sa Basurahan"</string>
     <string name="file_name_rule" formatted="false">"Gumamit ng pangalang may 1–255 character na walang slash o control character."</string>
     <string name="file_name_taken" formatted="false">"May file o folder na may ganitong pangalan."</string>

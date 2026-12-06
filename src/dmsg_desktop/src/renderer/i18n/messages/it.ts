@@ -74,7 +74,7 @@ export default {
   "deviceManageSecurity": "Gestire la sicurezza dell’account",
   "deviceWalletProposals": "Creare e approvare proposte del portafoglio",
   "feedbackTitle": "Segnala un problema",
-  "feedbackHint": "Invia una lettera privata gratuita al supporto dMsg. Controlla descrizione, schermate e informazioni sull’app prima dell’invio.",
+  "feedbackHint": "Invia un’email privata e crittografata al supporto dMsg. Controlla descrizione, schermate e informazioni sull’app prima dell’invio. Il supporto può rispondere direttamente solo se le tue impostazioni di contatto lo consentono.",
   "feedbackScreenshots": "Schermate",
   "feedbackImageHint": "Fino a 3 immagini PNG, JPEG, WebP o GIF da 10 MiB ciascuna. Rimuovi prima i segreti. Le copie restano in File; l’invio crea link cifrati validi per 30 giorni e usa la tua quota. Chiunque abbia il link completo può aprirlo.",
   "feedbackAttach": "Scegli schermate",
@@ -88,6 +88,7 @@ export default {
   "feedbackDiscardHint": "Viene eliminata solo la bozza. Copie e link esistenti restano in File.",
   "feedbackDiscardTitle": "Eliminare la bozza della segnalazione?",
   "feedbackLocked": "Sblocca dMsg per inviare una segnalazione.",
+  "feedbackQuotaExceeded": "Impossibile inviare il feedback in questo momento. Il supporto accetta al massimo un’email in sospeso ogni 24 ore fino alla revisione, oppure la quota di archiviazione cloud è piena. Attendi e riprova più tardi.",
 
   "linkShowProfile": "Mostra il mio profilo pubblico",
   "linkShowProfileHint": "Chiunque abbia questo link può vedere il tuo profilo pubblico, anche prima di inserire la password.",

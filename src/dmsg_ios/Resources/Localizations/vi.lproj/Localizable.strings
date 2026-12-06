@@ -874,6 +874,8 @@
 	<string>Không thể kiểm tra cập nhật.</string>
 	<key>Could not decode this file for preview.</key>
 	<string>Không thể giải mã tệp này để xem trước.</string>
+	<key>Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later.</key>
+	<string>Hiện không thể gửi phản hồi. Bộ phận hỗ trợ chỉ nhận tối đa một email đang chờ mỗi 24 giờ cho đến khi xem xét, hoặc hạn mức lưu trữ đám mây đã đầy. Vui lòng đợi và thử lại sau.</string>
 	<key>Could not update Password AutoFill.</key>
 	<string>Không thể cập nhật tính năng tự động điền mật khẩu.</string>
 	<key>Create</key>
@@ -3136,8 +3138,8 @@
 	<string>Các phần đã chọn dùng phiên bản xung đột. Các phần còn lại giữ phiên bản hiện tại.</string>
 	<key>Send</key>
 	<string>Gửi</string>
-	<key>Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.</key>
-	<string>Gửi thư riêng miễn phí đến hỗ trợ dMsg. Kiểm tra mô tả, ảnh chụp và thông tin ứng dụng trước khi gửi.</string>
+	<key>Send a private, encrypted email to dMsg support. Review your description, screenshots and app information before sending. Support can reply directly only if your contact settings allow it.</key>
+	<string>Gửi email riêng tư được mã hóa đến hỗ trợ dMsg. Kiểm tra mô tả, ảnh chụp và thông tin ứng dụng trước khi gửi. Bộ phận hỗ trợ chỉ có thể trả lời trực tiếp nếu cài đặt liên hệ của bạn cho phép.</string>
 	<key>Send anyway</key>
 	<string>Vẫn gửi</string>
 	<key>Send device request</key>

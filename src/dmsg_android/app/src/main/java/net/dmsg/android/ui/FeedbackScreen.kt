@@ -34,8 +34,13 @@ import net.dmsg.android.core.*
     val editable = !busy && (value == null || value.state == "draft")
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(pagePadding()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ReadFeedback(report, client.feedback::load)
-        value?.error?.let { Notice(errorText(it), true) }
+        value?.error?.let { Notice(feedbackSendError(it), true) }
             ?: Notice(str(R.string.text_review_the_report_before_sending_no_vault_entries_messages_or_log_299c6b0))
+        Text(
+            str(R.string.feedback_email_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         if (form != null) {
             val bytes = form.text.toByteArray().size
             DetailCard {
@@ -91,7 +96,7 @@ import net.dmsg.android.core.*
                     Icon(Icons.Outlined.AddPhotoAlternate, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_add_screenshot_8363406))
                 }
             }
-            if (value?.state != "sent") Button(onClick = { confirming = true }, enabled = form.text.isNotBlank() && bytes <= 4500 && !busy, modifier = Modifier.fillMaxWidth()) {
+            if (value?.state != "sent") Button(onClick = { confirming = true }, enabled = (form.text.isNotBlank() || form.files.isNotEmpty()) && bytes <= 4500 && !busy, modifier = Modifier.fillMaxWidth()) {
                 Text(if (value?.state == "pending") str(R.string.text_retry_original_report_4bb9eaa) else str(R.string.text_review_and_send_1d7f384))
             }
             if (value?.state == "pending" && value.editable) OutlinedButton(onClick = client.feedback::edit, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
@@ -129,4 +134,9 @@ import net.dmsg.android.core.*
         }
     }, confirmButton = { TextButton(onClick = { confirming = false; client.feedback.send() }) { Text(str(R.string.text_send_06acd73)) } }, dismissButton = { TextButton(onClick = { confirming = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
     if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text(str(R.string.text_clear_the_current_report_fb452fb)) }, text = { Text(str(R.string.text_already_delivered_copies_cannot_be_recalled_086aeef)) }, confirmButton = { TextButton(onClick = { discard = false; client.feedback.discard() }) { Text(str(R.string.text_continue_fd19155)) } }, dismissButton = { TextButton(onClick = { discard = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+}
+
+private fun feedbackSendError(code: String): String = when (code) {
+    "QUOTA_EXCEEDED" -> str(R.string.feedback_quota_exceeded)
+    else -> emailSendError(code)
 }

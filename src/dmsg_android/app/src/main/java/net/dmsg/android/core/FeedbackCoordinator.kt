@@ -53,7 +53,11 @@ class FeedbackCoordinator(private val client: ClientController) {
             check(current == null || current.id == value.id) { "VERSION_CONFLICT" }
             val saved = if (current?.state == "draft" || current == null) parseFeedback(core.saveFeedback(value.copy(revision = current?.revision ?: 0u)).decode())!! else current
             client.operation { core.sendFeedback(saved.id, saved.revision, it) }
-        }, key = "feedback:send", serial = turn, onError = { load() }) { dirty = false; load() }
+        }, key = "feedback:send", serial = turn, onError = { load() }) {
+            dirty = false
+            load()
+            client.email.browse(syncRemote = false)
+        }
     }
     fun edit() { val id = report.value()?.id ?: return; client.perform({ it.editFeedback(id) }, key = "feedback:edit", serial = turn) { load() } }
     fun discard() {

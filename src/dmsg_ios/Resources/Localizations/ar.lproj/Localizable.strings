@@ -874,6 +874,8 @@
 	<string>تعذّر التحقق من التحديثات.</string>
 	<key>Could not decode this file for preview.</key>
 	<string>تعذر فك ترميز هذا الملف للمعاينة.</string>
+	<key>Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later.</key>
+	<string>تعذر إرسال الملاحظات الآن. يقبل الدعم بريدًا معلقًا واحدًا كحد أقصى كل 24 ساعة حتى تتم مراجعته، أو أن حصة التخزين السحابي ممتلئة. يُرجى الانتظار وإعادة المحاولة لاحقًا.</string>
 	<key>Could not update Password AutoFill.</key>
 	<string>تعذّر تحديث التعبئة التلقائية لكلمات المرور.</string>
 	<key>Create</key>
@@ -3136,8 +3138,8 @@
 	<string>تستخدم الأجزاء المحددة الإصدار المتعارض. وتحتفظ الأجزاء الأخرى بالإصدار الحالي.</string>
 	<key>Send</key>
 	<string>إرسال</string>
-	<key>Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.</key>
-	<string>أرسل رسالة خاصة مجانية إلى دعم dMsg. راجع الوصف ولقطات الشاشة ومعلومات التطبيق قبل الإرسال.</string>
+	<key>Send a private, encrypted email to dMsg support. Review your description, screenshots and app information before sending. Support can reply directly only if your contact settings allow it.</key>
+	<string>أرسل بريدًا إلكترونيًا خاصًا ومشفّرًا إلى دعم dMsg. راجع الوصف ولقطات الشاشة ومعلومات التطبيق قبل الإرسال. يمكن للدعم الرد مباشرة فقط إذا كانت إعدادات الاتصال لديك تسمح بذلك.</string>
 	<key>Send anyway</key>
 	<string>إرسال على أي حال</string>
 	<key>Send device request</key>

@@ -997,21 +997,25 @@ production accounts or exercise a real cross-device pairing session.
 
 ## Problem feedback
 
-Settings → Report a problem sends a free private letter to
+Settings → Report a problem sends a private encrypted `dmsg-email/1` email to
 `dbrt466u97gecq800000`. Enter a description, paste or choose up to three
 screenshots, and review the app version/platform before Send. Screenshots are
 imported through the main process into the encrypted local file library; nothing
-is uploaded while editing. Sending shares them with 30-day encrypted links using
-ordinary storage quota. Complete links grant access to their holders.
+is uploaded while editing. Sending shares them with 30-day encrypted `ShareDO`
+links attached strictly in `cloud_attachments` using ordinary storage quota.
+Complete links grant access to their holders.
 
 Drafts persist encrypted across navigation and app restarts. Failed saves and
-sends can be retried; uploads and letters keep their original identities.
+sends can be retried; uploads and emails keep their original identities and
+deterministic `dedup_key`, and confirmed sends sync to Sent across devices.
 Unconfirmed delivery is distinct from success. Lock/account changes clear the
 renderer, and a late response cannot populate another session. The sender's
-inbox policy and contact permissions are unchanged. Existing inbox rules still
-apply: support must allow free letters and reopen a pending contact before the
-same person can send another. Received links use the existing explicit link
-confirmation flow, without automatic previews.
+inbox policy and contact permissions are unchanged; support can reply directly
+only when the sender's contact settings allow it. Ordinary email and Screener
+rules apply (support must publish an `EmailKeyDescriptor`, accept mail from
+non-contacts, and Screener accepts at most one pending email per sender every
+24 hours until reviewed). Pre-upgrade prepared legacy letters still reconcile
+through the legacy inbox route.
 
 The focused Electron check is `DMSG_DESKTOP_SMOKE=feedback node scripts/smoke.mjs`
 after `pnpm build`; it uses an isolated mock daemon and screenshot clipboard.

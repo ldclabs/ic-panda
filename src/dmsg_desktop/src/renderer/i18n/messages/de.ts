@@ -74,7 +74,7 @@ export default {
   "deviceManageSecurity": "Kontosicherheit verwalten",
   "deviceWalletProposals": "Wallet-Vorschläge erstellen und genehmigen",
   "feedbackTitle": "Problem melden",
-  "feedbackHint": "Senden Sie dem dMsg-Support einen kostenlosen, privaten Brief. Prüfen Sie Beschreibung, Screenshots und App-Informationen vor dem Senden.",
+  "feedbackHint": "Senden Sie dem dMsg-Support eine private, verschlüsselte E-Mail. Prüfen Sie Beschreibung, Screenshots und App-Informationen vor dem Senden. Der Support kann nur direkt antworten, wenn Ihre Kontakteinstellungen dies erlauben.",
   "feedbackScreenshots": "Screenshots",
   "feedbackImageHint": "Bis zu 3 Bilder als PNG, JPEG, WebP oder GIF, jeweils 10 MiB. Entfernen Sie vertrauliche Inhalte. Kopien bleiben in Dateien. Beim Senden entstehen verschlüsselte Links für 30 Tage, die Ihr Speicherkontingent nutzen. Jeder mit dem vollständigen Link kann sie öffnen.",
   "feedbackAttach": "Screenshots auswählen",
@@ -88,6 +88,7 @@ export default {
   "feedbackDiscardHint": "Nur der Entwurf wird entfernt. Screenshot-Kopien und vorhandene Freigabelinks bleiben in Dateien.",
   "feedbackDiscardTitle": "Meldungsentwurf verwerfen?",
   "feedbackLocked": "Entsperren Sie dMsg, um eine Meldung zu senden.",
+  "feedbackQuotaExceeded": "Feedback konnte derzeit nicht gesendet werden. Der Support nimmt bis zur Prüfung höchstens eine ausstehende E-Mail alle 24 Stunden an, oder das Cloud-Speicherkontingent ist voll. Bitte warten Sie und versuchen Sie es später erneut.",
 
   "linkShowProfile": "Mein öffentliches Profil anzeigen",
   "linkShowProfileHint": "Jeder mit diesem Link kann Ihr öffentliches Profil sehen, auch vor der Eingabe eines Passworts.",

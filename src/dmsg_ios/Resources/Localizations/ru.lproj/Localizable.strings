@@ -874,6 +874,8 @@
 	<string>Не удалось проверить обновления.</string>
 	<key>Could not decode this file for preview.</key>
 	<string>Не удалось декодировать файл для предпросмотра.</string>
+	<key>Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later.</key>
+	<string>Сейчас не удалось отправить отзыв. Поддержка принимает не более одного нерассмотренного письма за 24 часа, либо квота облачного хранилища заполнена. Подождите и повторите попытку позже.</string>
 	<key>Could not update Password AutoFill.</key>
 	<string>Не удалось обновить автозаполнение паролей.</string>
 	<key>Create</key>
@@ -3136,8 +3138,8 @@
 	<string>Выбранные части берутся из конфликтующей версии. Остальные сохраняются из текущей версии.</string>
 	<key>Send</key>
 	<string>Отправить</string>
-	<key>Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.</key>
-	<string>Отправьте бесплатное личное письмо в поддержку dMsg. Перед отправкой проверьте описание, снимки экрана и сведения о приложении.</string>
+	<key>Send a private, encrypted email to dMsg support. Review your description, screenshots and app information before sending. Support can reply directly only if your contact settings allow it.</key>
+	<string>Отправьте конфиденциальное зашифрованное письмо в поддержку dMsg. Перед отправкой проверьте описание, снимки экрана и сведения о приложении. Поддержка сможет ответить напрямую, только если это разрешено вашими настройками контактов.</string>
 	<key>Send anyway</key>
 	<string>Всё равно отправить</string>
 	<key>Send device request</key>

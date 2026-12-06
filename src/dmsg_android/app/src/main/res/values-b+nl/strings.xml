@@ -234,6 +234,8 @@
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
     <string name="empty_folder" formatted="false">"Geen bestanden in deze map"</string>
+    <string name="feedback_email_hint" formatted="false">"Stuur een versleutelde privé-e-mail naar dMsg-ondersteuning. Controleer de beschrijving, schermafbeeldingen en appgegevens vóór het verzenden. Ondersteuning kan alleen rechtstreeks antwoorden als uw contactinstellingen dit toestaan."</string>
+    <string name="feedback_quota_exceeded" formatted="false">"Feedback kan nu niet worden verzonden. Ondersteuning accepteert maximaal één openstaande e-mail per 24 uur tot beoordeling, of het cloudopslagquotum is vol. Wacht even en probeer het later opnieuw."</string>
     <string name="file_moved_to_trash" formatted="false">"Verplaatst naar prullenmand"</string>
     <string name="file_name_rule" formatted="false">"Gebruik een naam van 1–255 tekens zonder schuine strepen of besturingstekens."</string>
     <string name="file_name_taken" formatted="false">"Er bestaat al een bestand of map met deze naam."</string>

@@ -74,7 +74,7 @@ export default {
   "deviceManageSecurity": "계정 보안 관리",
   "deviceWalletProposals": "지갑 제안 생성 및 승인",
   "feedbackTitle": "문제 신고",
-  "feedbackHint": "dMsg 지원팀에 무료 비공개 편지를 보냅니다. 보내기 전에 설명, 스크린샷과 앱 정보를 확인하세요.",
+  "feedbackHint": "dMsg 지원팀에 암호화된 비공개 이메일을 보냅니다. 보내기 전에 설명, 스크린샷과 앱 정보를 확인하세요. 연락처 설정에서 허용한 경우에만 지원팀이 직접 답장할 수 있습니다.",
   "feedbackScreenshots": "스크린샷",
   "feedbackImageHint": "PNG, JPEG, WebP 또는 GIF 최대 3장, 각 10 MiB. 먼저 비밀 정보를 제거하세요. 사본은 파일에 남으며, 보내면 30일간 유효한 암호화 링크가 생성되고 저장 용량을 사용합니다. 전체 링크를 가진 사람은 열 수 있습니다.",
   "feedbackAttach": "스크린샷 선택",
@@ -88,6 +88,7 @@ export default {
   "feedbackDiscardHint": "초안만 삭제됩니다. 스크린샷 사본과 기존 공유 링크는 파일에 남습니다.",
   "feedbackDiscardTitle": "신고 초안을 삭제할까요?",
   "feedbackLocked": "dMsg 잠금을 해제하여 신고를 보내세요.",
+  "feedbackQuotaExceeded": "지금은 의견을 보낼 수 없습니다. 지원팀은 검토 전까지 24시간마다 대기 중인 이메일을 최대 1건만 받거나 클라우드 저장 공간 할당량이 가득 찼습니다. 잠시 후 다시 시도하세요.",
 
   "linkShowProfile": "내 공개 프로필 표시",
   "linkShowProfileHint": "이 링크가 있는 사람은 비밀번호를 입력하기 전에도 내 공개 프로필을 볼 수 있습니다.",

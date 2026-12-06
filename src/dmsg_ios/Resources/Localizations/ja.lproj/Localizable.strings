@@ -874,6 +874,8 @@
 	<string>アップデートを確認できませんでした。</string>
 	<key>Could not decode this file for preview.</key>
 	<string>このファイルをプレビュー用に解析できませんでした。</string>
+	<key>Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later.</key>
+	<string>現在フィードバックを送信できません。サポートは確認が完了するまで 24 時間につき未処理メールを最大 1 件受け付けます。またはクラウドストレージ容量が上限に達しています。しばらくしてから再試行してください。</string>
 	<key>Could not update Password AutoFill.</key>
 	<string>パスワードの自動入力を更新できませんでした。</string>
 	<key>Create</key>
@@ -3136,8 +3138,8 @@
 	<string>選択した部分には競合バージョンを使用し、それ以外は現在のバージョンを保持します。</string>
 	<key>Send</key>
 	<string>送信</string>
-	<key>Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.</key>
-	<string>dMsg サポートへ無料のプライベートな手紙を送ります。送信前に説明、スクリーンショット、アプリ情報を確認してください。</string>
+	<key>Send a private, encrypted email to dMsg support. Review your description, screenshots and app information before sending. Support can reply directly only if your contact settings allow it.</key>
+	<string>dMsg サポートへ暗号化されたプライベートメールを送信します。送信前に説明、スクリーンショット、アプリ情報を確認してください。連絡設定で許可されている場合のみ、サポートから直接返信できます。</string>
 	<key>Send anyway</key>
 	<string>このまま送信</string>
 	<key>Send device request</key>

@@ -234,6 +234,8 @@
     <string name="email_unknown_sender" formatted="false">"未知发件人"</string>
     <string name="email_verify_dns" formatted="false">"校验 DNS"</string>
     <string name="empty_folder" formatted="false">"此文件夹中没有文件"</string>
+    <string name="feedback_email_hint" formatted="false">"向 dMsg 支持发送私密加密邮件。发送前请核对描述、截图和应用信息。仅当你的联系设置允许时，支持团队才能直接回复。"</string>
+    <string name="feedback_quota_exceeded" formatted="false">"暂时无法发送反馈。在支持团队处理前，每 24 小时最多接收一封待审核反馈邮件，或当前云存储配额已满。请稍后重试。"</string>
     <string name="file_moved_to_trash" formatted="false">"已移入回收站"</string>
     <string name="file_name_rule" formatted="false">"名称须为 1–255 个字符，且不能包含斜杠或控制字符。"</string>
     <string name="file_name_taken" formatted="false">"已存在同名文件或文件夹。"</string>

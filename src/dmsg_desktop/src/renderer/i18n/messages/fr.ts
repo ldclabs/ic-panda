@@ -74,7 +74,7 @@ export default {
   "deviceManageSecurity": "Gérer la sécurité du compte",
   "deviceWalletProposals": "Créer et approuver des propositions de portefeuille",
   "feedbackTitle": "Signaler un problème",
-  "feedbackHint": "Envoyez gratuitement un courrier privé au support dMsg. Vérifiez la description, les captures et les informations de l’application avant l’envoi.",
+  "feedbackHint": "Envoyez un e-mail privé et chiffré au support dMsg. Vérifiez la description, les captures et les informations de l’application avant l’envoi. Le support ne peut répondre directement que si vos paramètres de contact l’autorisent.",
   "feedbackScreenshots": "Captures d’écran",
   "feedbackImageHint": "Jusqu’à 3 images PNG, JPEG, WebP ou GIF de 10 MiB chacune. Retirez les secrets. Les copies restent dans Fichiers. L’envoi crée des liens chiffrés valables 30 jours et utilise votre quota. Toute personne ayant le lien complet peut l’ouvrir.",
   "feedbackAttach": "Choisir des captures",
@@ -88,6 +88,7 @@ export default {
   "feedbackDiscardHint": "Seul le brouillon est supprimé. Les copies et les liens existants restent dans Fichiers.",
   "feedbackDiscardTitle": "Supprimer le brouillon du signalement ?",
   "feedbackLocked": "Déverrouillez dMsg pour envoyer un signalement.",
+  "feedbackQuotaExceeded": "Impossible d’envoyer le signalement pour le moment. Le support accepte au plus un e-mail en attente toutes les 24 heures avant examen, ou le quota de stockage cloud est atteint. Patientez puis réessayez.",
 
   "linkShowProfile": "Afficher mon profil public",
   "linkShowProfileHint": "Toute personne disposant du lien peut consulter votre profil public, même avant de saisir un mot de passe.",

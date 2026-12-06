@@ -234,6 +234,8 @@
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
     <string name="empty_folder" formatted="false">"이 폴더에 파일 없음"</string>
+    <string name="feedback_email_hint" formatted="false">"dMsg 지원팀에 암호화된 비공개 이메일을 보냅니다. 보내기 전에 설명, 스크린샷과 앱 정보를 확인하세요. 연락처 설정에서 허용한 경우에만 지원팀이 직접 답장할 수 있습니다."</string>
+    <string name="feedback_quota_exceeded" formatted="false">"지금은 의견을 보낼 수 없습니다. 지원팀은 검토 전까지 24시간마다 대기 중인 이메일을 최대 1건만 받거나 클라우드 저장 공간 할당량이 가득 찼습니다. 잠시 후 다시 시도하세요."</string>
     <string name="file_moved_to_trash" formatted="false">"휴지통으로 이동됨"</string>
     <string name="file_name_rule" formatted="false">"슬래시나 제어 문자 없이 1~255자로 이름을 입력하세요."</string>
     <string name="file_name_taken" formatted="false">"이 이름의 파일이나 폴더가 이미 있습니다."</string>

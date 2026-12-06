@@ -234,6 +234,8 @@
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
     <string name="empty_folder" formatted="false">"Không có tệp trong thư mục này"</string>
+    <string name="feedback_email_hint" formatted="false">"Gửi email riêng tư được mã hóa đến hỗ trợ dMsg. Kiểm tra mô tả, ảnh chụp và thông tin ứng dụng trước khi gửi. Bộ phận hỗ trợ chỉ có thể trả lời trực tiếp nếu cài đặt liên hệ của bạn cho phép."</string>
+    <string name="feedback_quota_exceeded" formatted="false">"Hiện không thể gửi phản hồi. Bộ phận hỗ trợ chỉ nhận tối đa một email đang chờ mỗi 24 giờ cho đến khi xem xét, hoặc hạn mức lưu trữ đám mây đã đầy. Vui lòng đợi và thử lại sau."</string>
     <string name="file_moved_to_trash" formatted="false">"Đã chuyển vào Thùng rác"</string>
     <string name="file_name_rule" formatted="false">"Dùng tên dài 1–255 ký tự, không chứa dấu gạch chéo hoặc ký tự điều khiển."</string>
     <string name="file_name_taken" formatted="false">"Đã có tệp hoặc thư mục mang tên này."</string>

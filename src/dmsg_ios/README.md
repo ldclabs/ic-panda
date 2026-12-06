@@ -1211,26 +1211,30 @@ If a selected Passkey has reached its session limit, recovery pins both sign-out
 
 ## Problem feedback
 
-Account → Report a problem shares the Rust core's free support-letter flow to
-`dbrt466u97gecq800000`. Descriptions and up to three selected screenshots are
-saved encrypted on this device. Photos and Files imports stay local until Send;
-then independent encrypted share links last 30 days and consume ordinary cloud
-storage quota. The form previews the selected images and app/platform information.
-No logs or images are collected automatically. Links may be opened by anyone
-holding the complete URL.
+Account → Report a problem shares the Rust core's encrypted `dmsg-email/1`
+support-report flow to `dbrt466u97gecq800000`. Descriptions and up to three
+selected screenshots are saved encrypted on this device. Photos and Files
+imports stay local until Send; then independent encrypted `ShareDO` links last
+30 days, consume ordinary cloud storage quota, and travel strictly as structured
+`cloud_attachments`. The form previews the selected images and app/platform
+information. No logs or images are collected automatically. Links may be opened
+by anyone holding the complete URL.
 
 Draft writes belong to the account workspace and survive navigation and restart.
 A failed save keeps the text editable, reports the unsaved changes and offers a retry.
 Explicit lock flushes the latest authored draft behind the session transition
-fence. Interrupted uploads and sends retry their original identities; success
-requires confirmed visible delivery, not merely a queued operation. A report
-with an already prepared contact request stays immutable while it is reconciled.
-Discarding a draft leaves its imported files and existing share links in Files.
-Received screenshot links open only on a tap. Ordinary contact limits remain:
-support needs a free inbox, and must explicitly reopen pending contacts on iOS.
-Sending feedback does not automatically enable replies to the sender.
+fence. Interrupted uploads and sends retry their original identities and
+deterministic `dedup_key`; success requires confirmed relay acceptance, not
+merely a queued operation, and writes encrypted `SentMeta` for Sent sync across
+devices. A report with an ambiguous delivery attempt (or a pre-upgrade prepared
+legacy letter) stays immutable while it is reconciled. Discarding a draft leaves
+its imported files and existing share links in Files. Ordinary email and
+Screener limits remain: support needs a published `EmailKeyDescriptor` and open
+contact mode, and Screener allows at most one pending email per sender every 24
+hours until reviewed. Sending feedback does not automatically enable replies
+to the sender.
 
-`FeedbackTests` validates native snapshot/link handling; `FeedbackUITests` covers
+`FeedbackTests` validates native snapshot decoding and error mapping; `FeedbackUITests` covers
 navigation, screenshot presentation, failure/retry and the Chinese, German and
 Arabic theme matrix. UI tests use presentation fixtures, while shared-core tests
 cover encrypted persistence and interrupted upload/publication recovery.
