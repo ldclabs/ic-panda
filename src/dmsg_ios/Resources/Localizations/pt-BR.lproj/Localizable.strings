@@ -992,6 +992,8 @@
 	<string>Dias de retenção</string>
 	<key>Delegated agent</key>
 	<string>Agente delegado</string>
+	<key>Delegation</key>
+	<string>Delegação</string>
 	<key>Delegations</key>
 	<string>Delegações</string>
 	<key>Delete</key>
@@ -1394,6 +1396,8 @@
 	<string>Esquecer chave de criptografia?</string>
 	<key>Forget key &amp; send standard email</key>
 	<string>Esquecer chave e enviar e-mail padrão</string>
+	<key>Format</key>
+	<string>Formato</string>
 	<key>Freeze this wallet?</key>
 	<string>Congelar esta carteira?</string>
 	<key>Freeze wallet</key>
@@ -2554,6 +2558,8 @@
 	<string>ID da conta do destinatário</string>
 	<key>Recipient address</key>
 	<string>Endereço do destinatário</string>
+	<key>Recipient has not published a dMsg Email key yet.</key>
+	<string>O destinatário ainda não publicou uma chave de e-mail dMsg.</string>
 	<key>Recipients</key>
 	<string>Destinatários</string>
 	<key>Reconcile original execution</key>

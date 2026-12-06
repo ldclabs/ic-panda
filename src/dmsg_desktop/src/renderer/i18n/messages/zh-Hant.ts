@@ -3264,7 +3264,7 @@ export default {
     "emailSentToast": "邮件已发送",
     "emailPartlyDelivered": "已傳送，但未投遞給 {recipients}。",
     "emailSafetyOrPolicyBlocked": "受联系人安全告警或对方接收策略限制，发送已中止。",
-    "emailRecipientKeyMissing": "对方尚未发布 dMsg 邮箱公钥。",
+    "emailRecipientKeyMissing": "對方尚未發布 dMsg 郵箱公鑰。",
     "emailTabDomains": "自訂網域 (BYOD)",
     "emailTabAliases": "隱私別名",
     "emailTabPolicy": "接收原則與金鑰",

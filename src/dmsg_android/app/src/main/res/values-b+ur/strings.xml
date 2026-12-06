@@ -271,9 +271,11 @@
     <string name="mail_checked_sent" formatted="false">"میں نے بھیجی گئی میل دیکھ لی ہے"</string>
     <string name="mail_choose_sender" formatted="false">"بھیجنے کے لیے دستیاب پتہ منتخب کریں۔"</string>
     <string name="mail_choose_vcard" formatted="false">"ایک فائل منتخب کریں"</string>
+    <string name="mail_delegation" formatted="false">"تفویض"</string>
     <string name="mail_delete_one" formatted="false">"یہ ای میل حذف کریں؟"</string>
     <string name="mail_external_delivery" formatted="false">"بیرونی وصول کنندگان کو یہ پیغام SMTP کے ذریعے ملتا ہے۔"</string>
     <string name="mail_file_limits" formatted="false">"پیغام کی حد سے بڑی فائلیں مرموز لنکس کے طور پر بھیجی جاتی ہیں۔ فی فائل حد 100 MiB ہے۔"</string>
+    <string name="mail_format" formatted="false">"فارمیٹ"</string>
     <string name="mail_formatted" formatted="false">"فارمیٹ شدہ پیغام دیکھیں"</string>
     <string name="mail_identity_unavailable" formatted="false">"شناخت کی تصدیق نہیں ہو سکی۔ کنکشن ملنے پر دوبارہ کوشش کریں۔"</string>
     <string name="mail_imported" formatted="false">"درآمد شدہ"</string>
@@ -283,8 +285,11 @@
     <string name="mail_key_not_published" formatted="false">"ابھی شائع نہیں ہوئی"</string>
     <string name="mail_key_title" formatted="false">"ای میل کی خفیہ کاری کی کلید"</string>
     <string name="mail_key_unconfirmed" formatted="false">"اشاعت کی تصدیق نہیں ہو سکی"</string>
+    <string name="mail_policy_stale" formatted="false">"بھیجنے یا وصول کرنے کی ترتیبات بدل گئی ہیں۔ یہ خط دوبارہ بھیجیں۔ اگر پھر بھی ناکام ہو تو آپ اور وصول کنندہ دونوں dMsg کا لاک کھول کر سنک کریں، پھر دوبارہ کوشش کریں۔"</string>
     <string name="mail_pq_tls" formatted="false">"پوسٹ کوانٹم TLS لازمی"</string>
     <string name="mail_recipient_hint" formatted="false">"@نام یا ای میل"</string>
+    <string name="mail_recipient_key_missing" formatted="false">"وصول کنندہ نے ابھی تک dMsg ای میل کلید شائع نہیں کی ہے۔"</string>
+    <string name="mail_recipient_key_stale" formatted="false">"وصول کنندہ کی وصولی کی ترتیبات اپ ڈیٹ ہونی چاہئیں۔ ان سے dMsg کا لاک کھول کر سنک کرنے کو کہیں، پھر یہ خط دوبارہ بھیجیں۔"</string>
     <string name="mail_recipients" formatted="false">"وصول کنندگان"</string>
     <string name="mail_saved" formatted="false">"محفوظ کیا گیا"</string>
     <string name="mail_send_refused" formatted="false">"ارسال کی درخواست مسترد ہوگئی۔ وصول کنندگان کی شناخت اور ارسال کی اجازتیں جانچیں۔"</string>

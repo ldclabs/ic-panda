@@ -992,6 +992,8 @@
 	<string>Saklama süresi (gün)</string>
 	<key>Delegated agent</key>
 	<string>Yetkilendirilmiş ajan</string>
+	<key>Delegation</key>
+	<string>Yetkilendirme</string>
 	<key>Delegations</key>
 	<string>Heyetler</string>
 	<key>Delete</key>
@@ -1394,6 +1396,8 @@
 	<string>Şifreleme anahtarı unutulsun mu?</string>
 	<key>Forget key &amp; send standard email</key>
 	<string>Anahtarı unut ve standart e-posta gönder</string>
+	<key>Format</key>
+	<string>Biçim</string>
 	<key>Freeze this wallet?</key>
 	<string>Bu cüzdan dondurulsun mu?</string>
 	<key>Freeze wallet</key>
@@ -2554,6 +2558,8 @@
 	<string>Alıcı hesap kimliği</string>
 	<key>Recipient address</key>
 	<string>Alıcı adresi</string>
+	<key>Recipient has not published a dMsg Email key yet.</key>
+	<string>Alıcı henüz bir dMsg E-posta anahtarı yayımlamadı.</string>
 	<key>Recipients</key>
 	<string>Alıcılar</string>
 	<key>Reconcile original execution</key>

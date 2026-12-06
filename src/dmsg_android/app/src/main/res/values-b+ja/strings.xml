@@ -271,9 +271,11 @@
     <string name="mail_checked_sent" formatted="false">"送信済みを確認しました"</string>
     <string name="mail_choose_sender" formatted="false">"送信可能な差出人アドレスを選んでください。"</string>
     <string name="mail_choose_vcard" formatted="false">"ファイルを選択"</string>
+    <string name="mail_delegation" formatted="false">"委任"</string>
     <string name="mail_delete_one" formatted="false">"このメールを削除しますか？"</string>
     <string name="mail_external_delivery" formatted="false">"外部の受信者には SMTP で配信されます。"</string>
     <string name="mail_file_limits" formatted="false">"メールの上限を超えるファイルは暗号化リンクで送信されます。1ファイルの上限は100 MiBです。"</string>
+    <string name="mail_format" formatted="false">"形式"</string>
     <string name="mail_formatted" formatted="false">"書式付きで表示"</string>
     <string name="mail_identity_unavailable" formatted="false">"本人確認ができませんでした。接続後にもう一度お試しください。"</string>
     <string name="mail_imported" formatted="false">"読み込み済み"</string>
@@ -283,8 +285,11 @@
     <string name="mail_key_not_published" formatted="false">"未公開"</string>
     <string name="mail_key_title" formatted="false">"メール暗号化鍵"</string>
     <string name="mail_key_unconfirmed" formatted="false">"公開状態を確認できません"</string>
+    <string name="mail_policy_stale" formatted="false">"送信または受信の設定が変わりました。この手紙を再試行してください。再び失敗する場合は、あなたと受信者の両方が dMsg のロックを解除して同期した後、もう一度お試しください。"</string>
     <string name="mail_pq_tls" formatted="false">"耐量子 TLS を必須にする"</string>
     <string name="mail_recipient_hint" formatted="false">"@ユーザー名またはメールアドレス"</string>
+    <string name="mail_recipient_key_missing" formatted="false">"受信者はまだ dMsg メール鍵を公開していません。"</string>
+    <string name="mail_recipient_key_stale" formatted="false">"受信者の受信設定を更新する必要があります。相手に dMsg のロックを解除して同期してもらい、この手紙を再試行してください。"</string>
     <string name="mail_recipients" formatted="false">"受信者"</string>
     <string name="mail_saved" formatted="false">"保存されました"</string>
     <string name="mail_send_refused" formatted="false">"送信が拒否されました。宛先の本人確認と送信権限を確認してください。"</string>

@@ -992,6 +992,8 @@
 	<string>أيام الاحتفاظ</string>
 	<key>Delegated agent</key>
 	<string>وكيل مفوّض</string>
+	<key>Delegation</key>
+	<string>التفويض</string>
 	<key>Delegations</key>
 	<string>التفويضات</string>
 	<key>Delete</key>
@@ -1394,6 +1396,8 @@
 	<string>نسيان مفتاح التشفير؟</string>
 	<key>Forget key &amp; send standard email</key>
 	<string>نسيان المفتاح والإرسال كبريد عادي</string>
+	<key>Format</key>
+	<string>التنسيق</string>
 	<key>Freeze this wallet?</key>
 	<string>هل تريد تجميد هذه المحفظة؟</string>
 	<key>Freeze wallet</key>
@@ -2554,6 +2558,8 @@
 	<string>معرّف حساب المستلم</string>
 	<key>Recipient address</key>
 	<string>عنوان المستلم</string>
+	<key>Recipient has not published a dMsg Email key yet.</key>
+	<string>لم ينشر المستلم مفتاح بريد dMsg بعد.</string>
 	<key>Recipients</key>
 	<string>المستلمون</string>
 	<key>Reconcile original execution</key>

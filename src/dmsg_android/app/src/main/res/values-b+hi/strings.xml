@@ -271,9 +271,11 @@
     <string name="mail_checked_sent" formatted="false">"मैंने भेजे गए मेल देख लिए हैं"</string>
     <string name="mail_choose_sender" formatted="false">"भेजने के लिए उपलब्ध पता चुनें।"</string>
     <string name="mail_choose_vcard" formatted="false">"एक फ़ाइल चुनें"</string>
+    <string name="mail_delegation" formatted="false">"प्रत्यायोजन"</string>
     <string name="mail_delete_one" formatted="false">"यह ईमेल हटाएँ?"</string>
     <string name="mail_external_delivery" formatted="false">"बाहरी प्राप्तकर्ताओं को यह संदेश SMTP से मिलता है।"</string>
     <string name="mail_file_limits" formatted="false">"संदेश की सीमा से बड़ी फ़ाइलें एन्क्रिप्टेड लिंक के रूप में भेजी जाती हैं। हर फ़ाइल की सीमा 100 MiB है।"</string>
+    <string name="mail_format" formatted="false">"प्रारूप"</string>
     <string name="mail_formatted" formatted="false">"स्वरूपित संदेश देखें"</string>
     <string name="mail_identity_unavailable" formatted="false">"पहचान की जाँच नहीं हो सकी। कनेक्ट होने पर फिर कोशिश करें।"</string>
     <string name="mail_imported" formatted="false">"आयातित"</string>
@@ -283,8 +285,11 @@
     <string name="mail_key_not_published" formatted="false">"प्रकाशित नहीं हुई"</string>
     <string name="mail_key_title" formatted="false">"ईमेल एन्क्रिप्शन कुंजी"</string>
     <string name="mail_key_unconfirmed" formatted="false">"प्रकाशन की पुष्टि नहीं हो सकी"</string>
+    <string name="mail_policy_stale" formatted="false">"पत्र भेजने या पाने की सेटिंग बदल गई है। इस पत्र को दोबारा भेजें। अगर फिर भी विफल हो, तो आप और प्राप्तकर्ता दोनों dMsg अनलॉक करके सिंक करें और फिर कोशिश करें।"</string>
     <string name="mail_pq_tls" formatted="false">"पोस्ट-क्वांटम TLS आवश्यक"</string>
     <string name="mail_recipient_hint" formatted="false">"@नाम या ईमेल"</string>
+    <string name="mail_recipient_key_missing" formatted="false">"प्राप्तकर्ता ने अभी तक dMsg ईमेल कुंजी प्रकाशित नहीं की है।"</string>
+    <string name="mail_recipient_key_stale" formatted="false">"प्राप्तकर्ता की पत्र पाने की सेटिंग अपडेट करनी है। उनसे dMsg अनलॉक करके सिंक करने को कहें, फिर इस पत्र को दोबारा भेजें।"</string>
     <string name="mail_recipients" formatted="false">"प्राप्तकर्ता"</string>
     <string name="mail_saved" formatted="false">"सहेजा गया"</string>
     <string name="mail_send_refused" formatted="false">"भेजने से इनकार किया गया। प्राप्तकर्ताओं की पहचान और भेजने की अपनी अनुमतियाँ जाँचें।"</string>

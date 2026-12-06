@@ -992,6 +992,8 @@
 	<string>رکھنے کی مدت (دن)</string>
 	<key>Delegated agent</key>
 	<string>تفویض کردہ ایجنٹ</string>
+	<key>Delegation</key>
+	<string>تفویض</string>
 	<key>Delegations</key>
 	<string>وفود</string>
 	<key>Delete</key>
@@ -1394,6 +1396,8 @@
 	<string>انکرپشن کلید بھلائیں؟</string>
 	<key>Forget key &amp; send standard email</key>
 	<string>کلید بھلائیں اور عام ای میل بھیجیں</string>
+	<key>Format</key>
+	<string>فارمیٹ</string>
 	<key>Freeze this wallet?</key>
 	<string>اس پرس کو منجمد کریں؟</string>
 	<key>Freeze wallet</key>
@@ -2554,6 +2558,8 @@
 	<string>وصول کنندہ کے اکاؤنٹ کی شناخت</string>
 	<key>Recipient address</key>
 	<string>وصول کنندہ کا پتہ</string>
+	<key>Recipient has not published a dMsg Email key yet.</key>
+	<string>وصول کنندہ نے ابھی تک dMsg ای میل کلید شائع نہیں کی ہے۔</string>
 	<key>Recipients</key>
 	<string>وصول کنندگان</string>
 	<key>Reconcile original execution</key>

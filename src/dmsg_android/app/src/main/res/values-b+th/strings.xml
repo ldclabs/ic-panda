@@ -271,9 +271,11 @@
     <string name="mail_checked_sent" formatted="false">"ตรวจสอบเมลที่ส่งแล้ว"</string>
     <string name="mail_choose_sender" formatted="false">"เลือกที่อยู่ผู้ส่งที่ใช้งานได้"</string>
     <string name="mail_choose_vcard" formatted="false">"เลือกไฟล์"</string>
+    <string name="mail_delegation" formatted="false">"การมอบหมาย"</string>
     <string name="mail_delete_one" formatted="false">"ลบอีเมลนี้หรือไม่"</string>
     <string name="mail_external_delivery" formatted="false">"ผู้รับภายนอกจะได้รับข้อความนี้ผ่าน SMTP"</string>
     <string name="mail_file_limits" formatted="false">"ไฟล์ที่เกินขีดจำกัดของข้อความจะส่งเป็นลิงก์ที่เข้ารหัส ไฟล์ละไม่เกิน 100 MiB"</string>
+    <string name="mail_format" formatted="false">"รูปแบบ"</string>
     <string name="mail_formatted" formatted="false">"ดูข้อความที่จัดรูปแบบ"</string>
     <string name="mail_identity_unavailable" formatted="false">"ตรวจสอบตัวตนไม่ได้ โปรดลองอีกครั้งเมื่อเชื่อมต่อแล้ว"</string>
     <string name="mail_imported" formatted="false">"นำเข้าแล้ว"</string>
@@ -283,8 +285,11 @@
     <string name="mail_key_not_published" formatted="false">"ยังไม่ได้เผยแพร่"</string>
     <string name="mail_key_title" formatted="false">"กุญแจเข้ารหัสอีเมล"</string>
     <string name="mail_key_unconfirmed" formatted="false">"ยืนยันสถานะการเผยแพร่ไม่ได้"</string>
+    <string name="mail_policy_stale" formatted="false">"การตั้งค่าการส่งหรือรับมีการเปลี่ยนแปลง ลองส่งจดหมายฉบับนี้อีกครั้ง หากยังไม่สำเร็จ ทั้งคุณและผู้รับควรปลดล็อก dMsg และซิงค์ก่อนลองอีกครั้ง"</string>
     <string name="mail_pq_tls" formatted="false">"ต้องใช้ TLS แบบหลังควอนตัม"</string>
     <string name="mail_recipient_hint" formatted="false">"@ชื่อผู้ใช้หรืออีเมล"</string>
+    <string name="mail_recipient_key_missing" formatted="false">"ผู้รับยังไม่ได้เผยแพร่คีย์อีเมล dMsg"</string>
+    <string name="mail_recipient_key_stale" formatted="false">"ต้องอัปเดตการตั้งค่ารับจดหมายของผู้รับ ขอให้ผู้รับปลดล็อก dMsg และซิงค์ จากนั้นลองส่งจดหมายฉบับนี้อีกครั้ง"</string>
     <string name="mail_recipients" formatted="false">"ผู้รับ"</string>
     <string name="mail_saved" formatted="false">"บันทึกแล้ว"</string>
     <string name="mail_send_refused" formatted="false">"การส่งถูกปฏิเสธ โปรดตรวจสอบตัวตนของผู้รับและสิทธิ์การส่ง"</string>

@@ -605,6 +605,11 @@ private struct EmailDetailView: View {
     @State private var exportName = ""
     @State private var exporting = false
     @State private var showRecipients = false
+    @State private var contactRecipients: [String: String] = [:]
+
+    private func displayRecipient(_ address: String) -> String {
+        contactRecipients[address.lowercased()] ?? address
+    }
 
     var body: some View {
         List {
@@ -629,15 +634,16 @@ private struct EmailDetailView: View {
                     ?? (summary.spoofWarnings.isEmpty ? summary.authorDisplayName : nil)
                     ?? [summary.from, summary.mailFrom, summary.senderAccount].compactMap { $0 }.first { !$0.isEmpty }
                     ?? String(localized: "Unknown sender")
-                let recipients = summary.to.isEmpty ? [summary.rcptTo ?? ""] : summary.to
+                let rawRecipients = summary.to.isEmpty ? [summary.rcptTo ?? ""] : summary.to
+                let recipients = rawRecipients.map(displayRecipient)
 
                 Section {
                     DisclosureGroup(isExpanded: $showRecipients) {
                         addressRow("Sender", [summary.from])
                         addressRow("To", recipients)
-                        if let rcpt = summary.rcptTo, !recipients.contains(rcpt) { addressRow("Recipient address", [rcpt]) }
-                        addressRow("Cc", detail.cc)
-                        addressRow("Bcc", detail.bcc)
+                        if let rcpt = summary.rcptTo, !rawRecipients.contains(rcpt) { addressRow("Recipient address", [rcpt]) }
+                        addressRow("Cc", detail.cc.map(displayRecipient))
+                        addressRow("Bcc", detail.bcc.map(displayRecipient))
                     } label: {
                         HStack(alignment: .top, spacing: 10) {
                             Avatar(name, seed: summary.senderAccount ?? summary.from, kind: .person)
@@ -678,13 +684,15 @@ private struct EmailDetailView: View {
                             }
                         }
                         if let ai = detail.aiAttribution {
-                            LabeledContent("PQMail-AI/1") {
+                            LabeledContent {
                                 Text(ai.subjectKind == "delegated_agent"
                                      ? String(localized: "Delegated agent")
                                      : ai.subjectKind == "automated"
                                      ? String(localized: "Automated sender")
                                      : ai.subjectKind)
                                     .font(.footnote)
+                            } label: {
+                                Text(verbatim: "PQMail-AI/1")
                             }
                             if let ref = ai.delegationRefHex {
                                 LabeledContent("Delegation") {
@@ -864,7 +872,8 @@ private struct EmailDetailView: View {
                     if !summary.replyTo.isEmpty {
                         Button("Reply", systemImage: "arrowshape.turn.up.left") {
                             let subject = summary.subject.lowercased().hasPrefix("re:") ? summary.subject : "Re: \(summary.subject)"
-                            model.mailEditor.open(EmailComposition(initialTo: summary.replyTo, initialFrom: summary.replyFrom,
+                            let initialTo = EmailDraft.preferredRecipients(summary.replyTo, handles: contactRecipients)
+                            model.mailEditor.open(EmailComposition(initialTo: initialTo, initialFrom: summary.replyFrom,
                                 initialSubject: subject, replyDraftID: emailId, inReplyTo: detail?.messageId ?? summary.emailId,
                                 threadId: summary.threadId ?? summary.emailId), model: model)
                         }
@@ -973,14 +982,18 @@ private struct EmailDetailView: View {
         guard let detail else { return }
         let summary = detail.summary
         let subject = summary.subject.lowercased().hasPrefix("re:") ? summary.subject : "Re: \(summary.subject)"
-        let primary = summary.replyTo
+        let primaryRaw = summary.replyTo
+        let primary = EmailDraft.preferredRecipients(primaryRaw, handles: contactRecipients)
         let selfAddr = (summary.rcptTo ?? "").lowercased()
-        var seen = Set<String>([selfAddr, primary.lowercased()].filter { !$0.isEmpty })
-        let ccItems = ((summary.outgoing ? [] : summary.to) + detail.cc).filter { addr in
+        var seen = Set<String>(([selfAddr] + EmailDraft.addresses(primaryRaw).flatMap { [$0.lowercased(), displayRecipient($0).lowercased()] }).filter { !$0.isEmpty })
+        let ccItems = ((summary.outgoing ? [] : summary.to) + detail.cc).compactMap { addr -> String? in
             let norm = addr.lowercased()
-            guard !norm.isEmpty, !seen.contains(norm) else { return false }
+            let preferred = displayRecipient(addr)
+            let prefNorm = preferred.lowercased()
+            guard !norm.isEmpty, !seen.contains(norm), !seen.contains(prefNorm) else { return nil }
             seen.insert(norm)
-            return true
+            seen.insert(prefNorm)
+            return preferred
         }
         model.mailEditor.open(EmailComposition(
             initialTo: primary,
@@ -1075,6 +1088,19 @@ private struct EmailDetailView: View {
             )
             guard epoch == model.epoch, !model.concealed, !Task.isCancelled else { return }
             detail = loaded
+            let accounts = Set(([loaded.summary.senderAccount].compactMap { $0 } + loaded.summary.to + loaded.cc + loaded.bcc)
+                .filter(validMessageAccount))
+            var resolved: [String: String] = [:]
+            for account in accounts {
+                if let snap = try? await engine.contactsSearch(query: account, filterKind: "dmsg", group: nil, limit: 5),
+                   let hits: [ContactSearchHitData] = try? await model.decodeInBackground(snap),
+                   let dmsg = hits.first(where: { $0.entry.record.dmsg?.accountId.caseInsensitiveCompare(account) == .orderedSame })?.entry.record.dmsg,
+                   dmsg.mailRecipient != dmsg.accountId {
+                    resolved[account.lowercased()] = dmsg.mailRecipient
+                }
+            }
+            guard epoch == model.epoch, !model.concealed, !Task.isCancelled else { return }
+            contactRecipients = resolved
             if !automaticallyMarked && !loaded.summary.read && !loaded.summary.legacy && loaded.summary.folder == "inbox" {
                 automaticallyMarked = true
                 _ = try await engine.emailMark(emailId: emailId, folder: nil, read: true, starred: nil)
@@ -1138,6 +1164,31 @@ struct EmailDraft: Equatable, Codable {
     static func addresses(_ text: String) -> [String] {
         text.components(separatedBy: CharacterSet(charactersIn: ",;，；、\n"))
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    }
+
+    static func appendRecipient(_ current: String, picked: String, replacing accountId: String? = nil) -> String {
+        var items = addresses(current)
+        if let index = items.firstIndex(where: { $0.caseInsensitiveCompare(picked) == .orderedSame }) {
+            items[index] = picked
+            if let accountId, accountId.caseInsensitiveCompare(picked) != .orderedSame {
+                items.removeAll { $0.caseInsensitiveCompare(accountId) == .orderedSame }
+            }
+            return items.joined(separator: ", ")
+        }
+        if let accountId,
+           let index = items.firstIndex(where: { $0.caseInsensitiveCompare(accountId) == .orderedSame }) {
+            items[index] = picked
+        } else {
+            items.append(picked)
+        }
+        return items.joined(separator: ", ")
+    }
+
+    static func preferredRecipients(_ raw: String, handles: [String: String]) -> String {
+        guard !handles.isEmpty else { return raw }
+        return addresses(raw)
+            .map { handles[$0.lowercased()] ?? $0 }
+            .joined(separator: ", ")
     }
 
     static func replyIdentity(_ raw: String) -> String {
@@ -1370,9 +1421,7 @@ struct EmailComposeSheet: View {
             NavigationStack {
                 EmailContactPickerSheet { picked in
                     let append: (String) -> String = { current in
-                        var items = EmailDraft.addresses(current)
-                        if !items.contains(where: { $0.caseInsensitiveCompare(picked) == .orderedSame }) { items.append(picked) }
-                        return items.joined(separator: ", ")
+                        EmailDraft.appendRecipient(current, picked: picked.address, replacing: picked.accountId)
                     }
                     switch target {
                     case .to: draft.toText = append(draft.toText)
@@ -1659,15 +1708,33 @@ struct EmailComposeSheet: View {
             draft.uncertain = false
             if case MobileError.Failure(let code) = error, ["EXECUTION_UNKNOWN", "RESULT_EXPIRED", "PENDING"].contains(code) {
                 draft.uncertain = true
-            } else if case MobileError.Failure("FORBIDDEN") = error {
-                failure = String(localized: "Sending was refused. Review recipient identities and your sending permissions.")
-            } else { failure = InboxLoading.message(error) }
+            } else {
+                failure = emailSendFailure(error)
+            }
         }
     }
 }
 
+@MainActor
+func emailSendFailure(_ error: Error) -> String {
+    if case MobileError.Failure(let code) = error {
+        switch code {
+        case "FORBIDDEN":
+            return String(localized: "Sending was refused. Review recipient identities and your sending permissions.")
+        case "REKEY_REQUIRED":
+            return String(localized: "The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter.")
+        case "POLICY_STALE":
+            return String(localized: "Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.")
+        case "NOT_FOUND":
+            return String(localized: "Recipient has not published a dMsg Email key yet.")
+        default: break
+        }
+    }
+    return InboxLoading.message(error)
+}
+
 private struct EmailContactPickerSheet: View {
-    let onPick: (String) -> Void
+    let onPick: (ContactMailTarget) -> Void
     @Environment(SessionModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
@@ -1689,15 +1756,18 @@ private struct EmailContactPickerSheet: View {
             } else {
                 ForEach(hits) { hit in
                     let rec = hit.entry.record
-                    let addresses = targets(rec)
+                    let addresses = rec.mailTargets(projection: projection)
                     if addresses.count > 1 {
                         DisclosureGroup {
-                            ForEach(addresses, id: \.self) { address in
-                                Button { pick(address) } label: { Text(verbatim: address) }
+                            ForEach(addresses, id: \.address) { target in
+                                Button { pick(target) } label: {
+                                    Text(verbatim: target.address)
+                                        .environment(\.layoutDirection, .leftToRight)
+                                }
                             }
                         } label: { person(rec, id: hit.id) }
-                    } else if let address = addresses.first {
-                        Button { pick(address) } label: { person(rec, id: hit.id) }.foregroundStyle(.primary)
+                    } else if let target = addresses.first {
+                        Button { pick(target) } label: { person(rec, id: hit.id) }.foregroundStyle(.primary)
                     }
                 }
             }
@@ -1716,25 +1786,18 @@ private struct EmailContactPickerSheet: View {
         }
     }
 
-    private func targets(_ record: ContactRecordData) -> [String] {
-        var targets = record.externalEmails.map(\.address).filter { projection?.blocks($0) != true }
-        if let account = record.dmsg?.accountId, projection?.effectiveBlockedAccounts.contains(account) != true {
-            targets.insert(account, at: 0)
-        }
-        return targets
-    }
-
     private func person(_ record: ContactRecordData, id: String) -> some View {
         HStack(spacing: 10) {
             Avatar(record.effectiveName, seed: record.dmsg?.accountId ?? id, kind: .person)
             VStack(alignment: .leading) {
                 Text(verbatim: record.effectiveName).font(.body.weight(.medium))
                 Text(verbatim: record.subtitle).rowSubtitle()
+                    .environment(\.layoutDirection, .leftToRight)
             }
         }
     }
 
-    private func pick(_ target: String) { onPick(target); dismiss() }
+    private func pick(_ target: ContactMailTarget) { onPick(target); dismiss() }
 
     private func load() async {
         guard let engine = model.mailContactsEngine, !model.concealed else { return }
@@ -1749,7 +1812,7 @@ private struct EmailContactPickerSheet: View {
                 try await engine.contactsSearch(query: request, filterKind: "all", group: nil, limit: 50))
             guard request == query, epoch == model.epoch, !Task.isCancelled else { return }
             projection = env.projection
-            hits = all.filter { !$0.entry.record.blocked && !targets($0.entry.record).isEmpty }
+            hits = all.filter { !$0.entry.record.mailTargets(projection: env.projection).isEmpty }
             loading = false
         } catch {
             if request == query, epoch == model.epoch, !Task.isCancelled { failed = true; loading = false }

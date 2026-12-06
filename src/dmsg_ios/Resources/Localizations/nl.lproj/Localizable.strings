@@ -992,6 +992,8 @@
 	<string>Bewaartermijn in dagen</string>
 	<key>Delegated agent</key>
 	<string>Gedelegeerde agent</string>
+	<key>Delegation</key>
+	<string>Delegatie</string>
 	<key>Delegations</key>
 	<string>Delegaties</string>
 	<key>Delete</key>
@@ -1394,6 +1396,8 @@
 	<string>Versleutelingssleutel vergeten?</string>
 	<key>Forget key &amp; send standard email</key>
 	<string>Sleutel vergeten &amp; gewoon verzenden</string>
+	<key>Format</key>
+	<string>Indeling</string>
 	<key>Freeze this wallet?</key>
 	<string>Deze portemonnee bevriezen?</string>
 	<key>Freeze wallet</key>
@@ -2554,6 +2558,8 @@
 	<string>Account-ID van ontvanger</string>
 	<key>Recipient address</key>
 	<string>Adres van ontvanger</string>
+	<key>Recipient has not published a dMsg Email key yet.</key>
+	<string>De ontvanger heeft nog geen dMsg-e-mailsleutel gepubliceerd.</string>
 	<key>Recipients</key>
 	<string>Ontvangers</string>
 	<key>Reconcile original execution</key>

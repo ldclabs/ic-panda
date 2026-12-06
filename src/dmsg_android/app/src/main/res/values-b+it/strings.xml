@@ -271,9 +271,11 @@
     <string name="mail_checked_sent" formatted="false">"Ho controllato la posta inviata"</string>
     <string name="mail_choose_sender" formatted="false">"Scegli un indirizzo mittente disponibile."</string>
     <string name="mail_choose_vcard" formatted="false">"Scegli un file"</string>
+    <string name="mail_delegation" formatted="false">"Delega"</string>
     <string name="mail_delete_one" formatted="false">"Eliminare questa e-mail?"</string>
     <string name="mail_external_delivery" formatted="false">"I destinatari esterni ricevono questo messaggio tramite SMTP."</string>
     <string name="mail_file_limits" formatted="false">"I file che superano il limite del messaggio vengono inviati come link cifrati. Massimo 100 MiB per file."</string>
+    <string name="mail_format" formatted="false">"Formato"</string>
     <string name="mail_formatted" formatted="false">"Visualizza messaggio formattato"</string>
     <string name="mail_identity_unavailable" formatted="false">"Impossibile verificare l’identità. Riprova quando sei online."</string>
     <string name="mail_imported" formatted="false">"Importati"</string>
@@ -283,8 +285,11 @@
     <string name="mail_key_not_published" formatted="false">"Non pubblicata"</string>
     <string name="mail_key_title" formatted="false">"Chiave di cifratura email"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Impossibile confermare la pubblicazione"</string>
+    <string name="mail_policy_stale" formatted="false">"Le impostazioni di invio o ricezione sono cambiate. Riprova a inviare questa lettera. Se non riesci ancora, tu e il destinatario dovete sbloccare dMsg e sincronizzare prima di riprovare."</string>
     <string name="mail_pq_tls" formatted="false">"Richiedi TLS post-quantistico"</string>
     <string name="mail_recipient_hint" formatted="false">"@utente o e-mail"</string>
+    <string name="mail_recipient_key_missing" formatted="false">"Il destinatario non ha ancora pubblicato una chiave email dMsg."</string>
+    <string name="mail_recipient_key_stale" formatted="false">"Le impostazioni di ricezione del destinatario vanno aggiornate. Chiedigli di sbloccare dMsg e sincronizzare, poi riprova a inviare questa lettera."</string>
     <string name="mail_recipients" formatted="false">"Destinatari"</string>
     <string name="mail_saved" formatted="false">"Salvato"</string>
     <string name="mail_send_refused" formatted="false">"Invio rifiutato. Verifica le identità dei destinatari e i permessi di invio."</string>

@@ -27,6 +27,13 @@
   import { remember, remembered } from '../view-memory'
   import { nameOf } from './channels/names.svelte'
   import ComposeEmail from './email/ComposeEmail.svelte'
+  import {
+    dmsgMailRecipient,
+    isAccountId,
+    preferredMailRecipient,
+    preferredMailRecipients,
+    replyAllCcRecipients
+  } from './email/recipients'
 
   type Folder = 'inbox' | 'screener' | 'sent' | 'archive' | 'trash'
 
@@ -113,6 +120,42 @@
 
   let alive = true
   let detailSeq = 0
+  let contactHandles = $state<Record<string, string>>({})
+  let handleSeq = 0
+
+  async function resolveContactHandles(message: any) {
+    const seq = ++handleSeq
+    const emailId = message?.summary?.email_id
+    const accounts = [...new Set(
+      [
+        message?.summary?.sender_account,
+        ...(message?.summary?.to ?? []),
+        ...(message?.cc ?? []),
+        ...(message?.bcc ?? [])
+      ].filter((value): value is string => typeof value === 'string' && isAccountId(value))
+        .map((value) => value.trim())
+    )]
+    if (!accounts.length) {
+      contactHandles = {}
+      return
+    }
+    const resolved: Record<string, string> = {}
+    for (const account of accounts) {
+      try {
+        const hits = await call<any[]>('contacts/search', { query: account, filter: 'dmsg', limit: 5 })
+        const dmsg = hits?.find((hit) => hit?.entry?.record?.dmsg?.account_id?.toLowerCase() === account.toLowerCase())?.entry?.record?.dmsg
+        if (dmsg) {
+          const recipient = dmsgMailRecipient(dmsg.account_id, dmsg.pinned_handle, dmsg.display_handle)
+          if (recipient !== dmsg.account_id) resolved[account.toLowerCase()] = recipient
+        }
+      } catch {
+        // Reader stays available when contacts search is unavailable.
+      }
+    }
+    if (alive && unlocked && seq === handleSeq && detail?.summary?.email_id === emailId) {
+      contactHandles = resolved
+    }
+  }
 
 
   const unlocked = $derived(status?.state === 'unlocked')
@@ -325,6 +368,8 @@
     detailError = null
     if (detail?.summary.email_id !== id) {
       detail = null
+      contactHandles = {}
+      handleSeq++
       readingPane?.scrollTo({ top: 0 })
     }
     detailLoading = !!id
@@ -334,6 +379,7 @@
       if (!alive || seq !== detailSeq || readingId !== id || !unlocked) return
       if (!res?.summary) throw new CallError('NOT_FOUND')
       detail = res
+      void resolveContactHandles(res)
       if (openingLink === id) {
         openingLink = ''
         folder = res.summary.folder
@@ -428,7 +474,7 @@
     const target = outgoing ? (s.to ?? []).join(', ') : s.sender_account || s.mail_from || s.from || ''
     const subj = s.subject?.toLowerCase().startsWith('re:') ? s.subject : `Re: ${s.subject || ''}`.trim()
     startCompose({
-      to: target,
+      to: preferredMailRecipients(target, contactHandles),
       from: outgoing ? s.from : s.rcpt_to,
       subject: subj,
       inReplyTo: detail.message_id || s.email_id,
@@ -440,11 +486,15 @@
     if (!detail?.summary) return
     const s = detail.summary
     const outgoing = s.source === 'sent' || s.folder === 'sent'
-    const primaryTarget = outgoing ? (s.to ?? []).join(', ') : s.sender_account || s.mail_from || s.from || ''
+    const primaryRaw = outgoing ? (s.to ?? []).join(', ') : s.sender_account || s.mail_from || s.from || ''
+    const primaryTarget = preferredMailRecipients(primaryRaw, contactHandles)
     const selfAddr = (s.rcpt_to || '').toLowerCase()
-    const ccCandidates = [...(outgoing ? [] : (s.to ?? [])), ...(detail.cc ?? [])]
-      .filter((addr) => addr && addr.toLowerCase() !== selfAddr && addr.toLowerCase() !== primaryTarget.toLowerCase())
-    const uniqueCc = [...new Set(ccCandidates)]
+    const uniqueCc = replyAllCcRecipients(
+      [...(outgoing ? [] : (s.to ?? [])), ...(detail.cc ?? [])],
+      selfAddr,
+      primaryRaw,
+      contactHandles
+    )
     const subj = s.subject?.toLowerCase().startsWith('re:') ? s.subject : `Re: ${s.subject || ''}`.trim()
     startCompose({
       to: primaryTarget,
@@ -549,7 +599,7 @@
   $effect(() => {
     const id = readingId, remote = allowRemoteImages
     if (unlocked && (!compact || reading)) untrack(() => void loadDetail(id, remote))
-    else { detailSeq++; detail = null; detailLoading = false }
+    else { detailSeq++; handleSeq++; detail = null; contactHandles = {}; detailLoading = false }
   })
 
   $effect(() => {
@@ -581,7 +631,10 @@
       if (folder === 'screener') void pool()
     })
     const offSettings = onChange(['email/settings_changed'], refreshSettings)
-    return () => { offList(); offSettings() }
+    const offContacts = onChange(['contacts/changed'], () => {
+      if (detail) void resolveContactHandles(detail)
+    })
+    return () => { offList(); offSettings(); offContacts() }
   })
 
   onDestroy(() => {
@@ -873,10 +926,11 @@
           {@const s = detail.summary}
           {@const sec = securityMeta(s.security_tier)}
           {@const author = s.source === 'sent' || s.folder === 'sent' ? s.from || t('emailFromPrimary') : displaySender(s)}
+          {@const rawTo = s.to?.length ? s.to : s.rcpt_to ? [s.rcpt_to] : []}
           {@const recipients = [
-            { label: t('emailToLabel'), values: s.to?.length ? s.to : s.rcpt_to ? [s.rcpt_to] : [] },
-            { label: t('emailCcLabel'), values: detail.cc },
-            { label: t('emailBccLabel'), values: detail.bcc },
+            { label: t('emailToLabel'), values: rawTo.map((value: string) => preferredMailRecipient(value, contactHandles)) },
+            { label: t('emailCcLabel'), values: (detail.cc ?? []).map((value: string) => preferredMailRecipient(value, contactHandles)) },
+            { label: t('emailBccLabel'), values: (detail.bcc ?? []).map((value: string) => preferredMailRecipient(value, contactHandles)) },
             { label: `${t('recipient')} · SMTP`, values: s.rcpt_to && s.to?.length && !s.to.includes(s.rcpt_to) ? [s.rcpt_to] : [] }
           ].filter(row => row.values?.length)}
           {#key s.email_id}

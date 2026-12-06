@@ -170,11 +170,48 @@ final class MailContactUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(picker.frame.height, 44)
         picker.tap()
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
-        app.buttons["取消"].firstMatch.tap()
+        let ada = app.staticTexts["Ada Chen"].firstMatch
+        XCTAssertTrue(ada.waitForExistence(timeout: 5))
+        ada.tap()
+        let handle = app.buttons["@ada"].firstMatch
+        XCTAssertTrue(handle.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["040g2081040g2081040g"].exists)
+        capture(app, "new-email-picker-zh-Hans")
+        handle.tap()
+        let toField = app.textFields["email.compose.to"].firstMatch
+        XCTAssertTrue(toField.waitForExistence(timeout: 5))
+        XCTAssertEqual(toField.value as? String, "@ada")
+        capture(app, "new-email-picked-handle-zh-Hans")
+        picker.tap()
+        XCTAssertTrue(ada.waitForExistence(timeout: 5))
+        ada.tap()
+        let external = app.buttons["design@studio.example"].firstMatch
+        XCTAssertTrue(external.waitForExistence(timeout: 5))
+        external.tap()
+        XCTAssertEqual(toField.value as? String, "@ada, design@studio.example")
         let input = app.textFields["email.compose.subject"].firstMatch
         input.tap()
         input.typeText(String(repeating: "design review ", count: 10))
         XCTAssertGreaterThan(subject.frame.height, to.frame.height)
+        app.buttons["取消"].firstMatch.tap()
+        let discard = app.buttons["丢弃"].firstMatch
+        XCTAssertTrue(discard.waitForExistence(timeout: 5))
+        discard.tap()
+        XCTAssertTrue(toField.waitForNonExistence(timeout: 5))
+        openContacts(app, language: "zh-Hans")
+        let contactRow = app.buttons["contacts.row.ada"]
+        XCTAssertTrue(contactRow.waitForExistence(timeout: 5))
+        contactRow.tap()
+        let quickCompose = app.buttons["contacts.quick.compose"]
+        XCTAssertTrue(quickCompose.waitForExistence(timeout: 5))
+        quickCompose.tap()
+        XCTAssertTrue(app.buttons["@ada"].firstMatch.waitForExistence(timeout: 5))
+        let chosen = app.buttons["design@studio.example"].firstMatch
+        XCTAssertTrue(chosen.waitForExistence(timeout: 5))
+        capture(app, "contact-quick-compose-menu-zh-Hans")
+        chosen.tap()
+        XCTAssertTrue(toField.waitForExistence(timeout: 5))
+        XCTAssertEqual(toField.value as? String, "design@studio.example")
     }
 
     func testComposeReturnsWithAddressesSubjectAndBody() {

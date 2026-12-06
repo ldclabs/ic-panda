@@ -992,6 +992,8 @@
 	<string>保持日数</string>
 	<key>Delegated agent</key>
 	<string>委任エージェント</string>
+	<key>Delegation</key>
+	<string>委任</string>
 	<key>Delegations</key>
 	<string>代表団</string>
 	<key>Delete</key>
@@ -1394,6 +1396,8 @@
 	<string>暗号化キーを削除しますか？</string>
 	<key>Forget key &amp; send standard email</key>
 	<string>キーを削除して通常メールで送信</string>
+	<key>Format</key>
+	<string>形式</string>
 	<key>Freeze this wallet?</key>
 	<string>このウォレットを凍結しますか?</string>
 	<key>Freeze wallet</key>
@@ -2554,6 +2558,8 @@
 	<string>受信者のアカウントID</string>
 	<key>Recipient address</key>
 	<string>受信者のアドレス</string>
+	<key>Recipient has not published a dMsg Email key yet.</key>
+	<string>受信者はまだ dMsg メール鍵を公開していません。</string>
 	<key>Recipients</key>
 	<string>受信者</string>
 	<key>Reconcile original execution</key>

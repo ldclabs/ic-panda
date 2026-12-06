@@ -62,6 +62,33 @@ class ContactsModelsTest {
         val rec = hits[0].entry.record
         assertEquals("Alice Work", rec.effectiveName)
         assertEquals("@alice · alice@example.com", rec.subtitle)
+        assertEquals("@alice", rec.dmsg?.mailRecipient)
+        assertEquals(listOf("@alice", "alice@example.com"), rec.mailRecipients(null))
+        assertEquals(
+            listOf("alice@example.com"),
+            rec.mailRecipients(ContactProjection(effectiveBlockedAccounts = listOf("040g2081040g2001040g"))),
+        )
+        assertEquals("040g2081040g2001040g", ContactDmsgLink("040g2081040g2001040g", " @ ").mailRecipient)
+        assertEquals("@ICPandaDAO", ContactDmsgLink("dbckt3mu97gecq800000", "icpandadao", "ICPandaDAO").mailRecipient)
+        assertEquals("@icpandadao", ContactDmsgLink("dbckt3mu97gecq800000", "icpandadao", "OtherDAO").mailRecipient)
+        val encodedMixed = encodeContactInput(
+            ContactInput(dmsg = ContactDmsgLink("dbckt3mu97gecq800000", "icpandadao", "ICPandaDAO")),
+        )
+        assertTrue(encodedMixed.contains("\"display_handle\":\"ICPandaDAO\""))
+        val handleMap = mapOf("dbckt3mu97gecq800000" to "@ICPandaDAO", "040g2081040g2001040g" to "@Alice")
+        assertEquals("@ICPandaDAO, bob@example.com", preferredMailRecipients("DBCKT3MU97GECQ800000, bob@example.com", handleMap))
+        assertEquals(
+            listOf("@Alice", "bob@example.com"),
+            replyAllCcRecipients(
+                candidates = listOf("@icpandadao", "dbckt3mu97gecq800000", "040g2081040g2001040g", "@alice", "bob@example.com"),
+                selfAddr = "me@dmsg.net",
+                primaryRaw = "dbckt3mu97gecq800000",
+                handles = handleMap,
+            ),
+        )
+        assertEquals("@alice, bob@example.com", appendMailRecipient("040g2081040g2001040g, bob@example.com", "@alice", "040g2081040g2001040g"))
+        assertEquals("@alice", appendMailRecipient("@ALICE, 040g2081040g2001040g", "@alice", "040g2081040g2001040g"))
+        assertEquals("040g2081040g2001040g", appendMailRecipient("040g2081040g2001040g", "040g2081040g2001040g", "040g2081040g2001040g"))
         assertTrue(rec.externalEmails[0].trustScreener)
         assertFalse(rec.externalEmails[0].autoLoadImages)
         assertEquals("040g 2081 040g 2001 040g", formatAccountChunks(rec.dmsg!!.accountId))

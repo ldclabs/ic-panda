@@ -271,9 +271,11 @@
     <string name="mail_checked_sent" formatted="false">"Отправленные проверены"</string>
     <string name="mail_choose_sender" formatted="false">"Выберите доступный адрес отправителя."</string>
     <string name="mail_choose_vcard" formatted="false">"Выбрать файл"</string>
+    <string name="mail_delegation" formatted="false">"Делегирование"</string>
     <string name="mail_delete_one" formatted="false">"Удалить это письмо?"</string>
     <string name="mail_external_delivery" formatted="false">"Внешние получатели получат письмо по SMTP."</string>
     <string name="mail_file_limits" formatted="false">"Файлы сверх лимита письма отправляются в виде зашифрованных ссылок. До 100 МиБ на файл."</string>
+    <string name="mail_format" formatted="false">"Формат"</string>
     <string name="mail_formatted" formatted="false">"Показать письмо с оформлением"</string>
     <string name="mail_identity_unavailable" formatted="false">"Не удалось проверить личность. Повторите после подключения."</string>
     <string name="mail_imported" formatted="false">"Импортировано"</string>
@@ -283,8 +285,11 @@
     <string name="mail_key_not_published" formatted="false">"Не опубликован"</string>
     <string name="mail_key_title" formatted="false">"Ключ шифрования почты"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Не удалось подтвердить публикацию"</string>
+    <string name="mail_policy_stale" formatted="false">"Настройки отправки или приёма изменились. Повторите отправку этого письма. Если снова не получится, вам и получателю нужно разблокировать dMsg и выполнить синхронизацию перед новой попыткой."</string>
     <string name="mail_pq_tls" formatted="false">"Требовать постквантовый TLS"</string>
     <string name="mail_recipient_hint" formatted="false">"@имя или эл. почта"</string>
+    <string name="mail_recipient_key_missing" formatted="false">"Получатель ещё не опубликовал ключ электронной почты dMsg."</string>
+    <string name="mail_recipient_key_stale" formatted="false">"Настройки приёма писем получателя нужно обновить. Попросите его разблокировать dMsg и выполнить синхронизацию, затем повторите отправку этого письма."</string>
     <string name="mail_recipients" formatted="false">"Получатели"</string>
     <string name="mail_saved" formatted="false">"Сохранено"</string>
     <string name="mail_send_refused" formatted="false">"В отправке отказано. Проверьте личности получателей и права на отправку."</string>

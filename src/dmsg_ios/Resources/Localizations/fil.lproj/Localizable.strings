@@ -992,6 +992,8 @@
 	<string>Mga araw ng pagpapanatili</string>
 	<key>Delegated agent</key>
 	<string>Delegated na agent</string>
+	<key>Delegation</key>
+	<string>Delegasyon</string>
 	<key>Delegations</key>
 	<string>Mga delegasyon</string>
 	<key>Delete</key>
@@ -1394,6 +1396,8 @@
 	<string>Kalimutan ang encryption key?</string>
 	<key>Forget key &amp; send standard email</key>
 	<string>Kalimutan ang key at magpadala ng karaniwang email</string>
+	<key>Format</key>
+	<string>Format</string>
 	<key>Freeze this wallet?</key>
 	<string>I-freeze ang wallet na ito?</string>
 	<key>Freeze wallet</key>
@@ -2554,6 +2558,8 @@
 	<string>Account ID ng tatanggap</string>
 	<key>Recipient address</key>
 	<string>Address ng tatanggap</string>
+	<key>Recipient has not published a dMsg Email key yet.</key>
+	<string>Hindi pa naglalathala ang tatanggap ng dMsg Email key.</string>
 	<key>Recipients</key>
 	<string>Mga tatanggap</string>
 	<key>Reconcile original execution</key>

@@ -271,9 +271,11 @@
     <string name="mail_checked_sent" formatted="false">"Sprawdzono wysłane"</string>
     <string name="mail_choose_sender" formatted="false">"Wybierz dostępny adres nadawcy."</string>
     <string name="mail_choose_vcard" formatted="false">"Wybierz plik"</string>
+    <string name="mail_delegation" formatted="false">"Delegacja"</string>
     <string name="mail_delete_one" formatted="false">"Usunąć tę wiadomość?"</string>
     <string name="mail_external_delivery" formatted="false">"Odbiorcy zewnętrzni otrzymają tę wiadomość przez SMTP."</string>
     <string name="mail_file_limits" formatted="false">"Pliki przekraczające limit wiadomości są wysyłane jako szyfrowane łącza. Limit pliku to 100 MiB."</string>
+    <string name="mail_format" formatted="false">"Format"</string>
     <string name="mail_formatted" formatted="false">"Pokaż sformatowaną wiadomość"</string>
     <string name="mail_identity_unavailable" formatted="false">"Nie udało się sprawdzić tożsamości. Spróbuj ponownie po połączeniu."</string>
     <string name="mail_imported" formatted="false">"Zaimportowano"</string>
@@ -283,8 +285,11 @@
     <string name="mail_key_not_published" formatted="false">"Nie opublikowano"</string>
     <string name="mail_key_title" formatted="false">"Klucz szyfrowania poczty"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Nie można potwierdzić publikacji"</string>
+    <string name="mail_policy_stale" formatted="false">"Ustawienia wysyłania lub odbierania się zmieniły. Ponów wysłanie tego listu. Jeśli nadal się nie uda, Ty i odbiorca powinniście odblokować dMsg i zsynchronizować dane przed kolejną próbą."</string>
     <string name="mail_pq_tls" formatted="false">"Wymagaj postkwantowego TLS"</string>
     <string name="mail_recipient_hint" formatted="false">"@nazwa lub e-mail"</string>
+    <string name="mail_recipient_key_missing" formatted="false">"Odbiorca nie opublikował jeszcze klucza e-mail dMsg."</string>
+    <string name="mail_recipient_key_stale" formatted="false">"Ustawienia odbierania u odbiorcy wymagają aktualizacji. Poproś odbiorcę o odblokowanie dMsg i synchronizację, a następnie ponów wysłanie tego listu."</string>
     <string name="mail_recipients" formatted="false">"Odbiorcy"</string>
     <string name="mail_saved" formatted="false">"Zapisano"</string>
     <string name="mail_send_refused" formatted="false">"Odmowa wysyłki. Sprawdź tożsamość odbiorców i swoje uprawnienia do wysyłania."</string>

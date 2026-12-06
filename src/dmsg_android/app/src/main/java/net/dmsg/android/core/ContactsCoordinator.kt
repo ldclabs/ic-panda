@@ -20,9 +20,25 @@ data class ContactExternalEmail(
 data class ContactDmsgLink(
     val accountId: String,
     val pinnedHandle: String? = null,
+    val displayHandle: String? = null,
     val knownResetGeneration: ULong? = null,
     val inboxAllow: Boolean = true,
     val verifiedAt: ULong? = null,
+) {
+    val visibleHandle: String?
+        get() {
+            val pinned = pinnedHandle?.trim()?.trim('@')?.takeIf { it.isNotEmpty() } ?: return null
+            val display = displayHandle?.trim()?.trim('@')?.takeIf { it.isNotEmpty() }
+            return if (display != null && display.equals(pinned, ignoreCase = true)) display else pinned
+        }
+
+    val mailRecipient: String
+        get() = visibleHandle?.let { "@$it" } ?: accountId
+}
+
+internal data class ContactMailTarget(
+    val address: String,
+    val accountId: String? = null,
 )
 
 data class ContactFieldItem(
@@ -47,7 +63,7 @@ data class ContactRecord(
     val effectiveName: String
         get() = nickname.trim().ifEmpty {
             displayName?.trim().orEmpty().ifEmpty {
-                dmsg?.pinnedHandle?.takeIf { it.isNotBlank() }?.let { "@$it" }
+                dmsg?.visibleHandle?.let { "@$it" }
                     ?: externalEmails.firstOrNull()?.address
                     ?: dmsg?.accountId
                     ?: contactId
@@ -56,7 +72,7 @@ data class ContactRecord(
 
     val subtitle: String
         get() = buildList {
-            dmsg?.pinnedHandle?.takeIf { it.isNotBlank() }?.let { add("@$it") }
+            dmsg?.visibleHandle?.let { add("@$it") }
                 ?: dmsg?.accountId?.let { add(it) }
             externalEmails.firstOrNull()?.address?.let { add(it) }
         }.joinToString(" · ")
@@ -99,10 +115,17 @@ internal fun ContactProjection?.blocksAddress(address: String): Boolean {
     }
 }
 
-internal fun ContactRecord.mailRecipients(projection: ContactProjection?): List<String> = if (blocked) emptyList() else buildList {
-    dmsg?.accountId?.takeUnless { projection.blocksAccount(it) }?.let(::add)
-    externalEmails.map { it.address }.filterNot { projection.blocksAddress(it) }.forEach(::add)
-}
+internal fun ContactRecord.mailTargets(projection: ContactProjection?): List<ContactMailTarget> =
+    if (blocked) emptyList() else buildList {
+        dmsg?.takeUnless { projection.blocksAccount(it.accountId) }?.let {
+            add(ContactMailTarget(it.mailRecipient, it.accountId))
+        }
+        externalEmails.map { it.address }.filterNot { projection.blocksAddress(it) }
+            .forEach { add(ContactMailTarget(it)) }
+    }
+
+internal fun ContactRecord.mailRecipients(projection: ContactProjection?): List<String> =
+    mailTargets(projection).map { it.address }
 
 data class ContactProjectionEnvelope(
     val projection: ContactProjection,
@@ -149,7 +172,7 @@ internal data class ContactEditorDraft(
     val displayName: String = entry?.record?.displayName.orEmpty(),
     val groups: String = entry?.record?.groups?.joinToString(", ").orEmpty(),
     val account: String = entry?.record?.dmsg?.accountId.orEmpty(),
-    val handle: String = entry?.record?.dmsg?.pinnedHandle.orEmpty(),
+    val handle: String = entry?.record?.dmsg?.visibleHandle.orEmpty(),
     val inboxAllow: Boolean = entry?.record?.dmsg?.inboxAllow ?: true,
     val emails: List<ContactExternalEmail> = entry?.record?.externalEmails.orEmpty(),
     val pendingEmail: String = "",
@@ -176,6 +199,7 @@ fun encodeContactInput(input: ContactInput): String = buildJsonObject {
         putJsonObject("dmsg") {
             put("account_id", link.accountId)
             link.pinnedHandle?.let { put("pinned_handle", it) }
+            link.displayHandle?.let { put("display_handle", it) }
             link.knownResetGeneration?.let { put("known_reset_generation", JsonPrimitive(it.toString().toBigInteger())) }
             put("inbox_allow", link.inboxAllow)
             link.verifiedAt?.let { put("verified_at", JsonPrimitive(it.toString().toBigInteger())) }
@@ -211,6 +235,7 @@ fun parseContactEntry(value: JsonElement): ContactEntry {
         ContactDmsgLink(
             accountId = it.required("account_id"),
             pinnedHandle = it.text("pinned_handle"),
+            displayHandle = it.text("display_handle"),
             knownResetGeneration = it.unsigned("known_reset_generation"),
             inboxAllow = it.flag("inbox_allow", true),
             verifiedAt = it.unsigned("verified_at"),
@@ -377,6 +402,26 @@ class ContactsCoordinator(private val client: ClientController) {
         }, key = "contacts:picker", replace = true, quiet = true, onError = { pickerHits.fail(request, it) }) { (hits, projection) ->
             if (pickerHits.accept(request, hits)) projectionValue.value = projection
         }
+    }
+
+    fun resolveMailHandles(accounts: Set<String>, onDone: (Map<String, String>) -> Unit) {
+        val targets = accounts.map { it.trim() }.filter { validAccount(it) }.distinct()
+        if (targets.isEmpty()) {
+            onDone(emptyMap())
+            return
+        }
+        client.perform({ core ->
+            buildMap {
+                for (account in targets) {
+                    val found = parseContactHits(core.contactsSearch(account, "dmsg", null, 5u).decode())
+                    val dmsg = found.firstOrNull { it.entry.record.dmsg?.accountId.equals(account, ignoreCase = true) }
+                        ?.entry?.record?.dmsg ?: continue
+                    if (dmsg.mailRecipient != dmsg.accountId) {
+                        put(account.lowercase(), dmsg.mailRecipient)
+                    }
+                }
+            }
+        }, key = "contacts:mail-handles", replace = true, quiet = true, onError = { onDone(emptyMap()) }) { onDone(it) }
     }
 
     fun loadDetail(id: String) {

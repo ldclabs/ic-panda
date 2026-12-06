@@ -992,6 +992,8 @@
 	<string>保留天數</string>
 	<key>Delegated agent</key>
 	<string>委託代理</string>
+	<key>Delegation</key>
+	<string>委託</string>
 	<key>Delegations</key>
 	<string>委託</string>
 	<key>Delete</key>
@@ -1394,6 +1396,8 @@
 	<string>忘記此聯絡人的加密公鑰？</string>
 	<key>Forget key &amp; send standard email</key>
 	<string>忘記公鑰並以一般郵件傳送</string>
+	<key>Format</key>
+	<string>格式</string>
 	<key>Freeze this wallet?</key>
 	<string>凍結此錢包？</string>
 	<key>Freeze wallet</key>
@@ -2554,6 +2558,8 @@
 	<string>收件人帳號 ID</string>
 	<key>Recipient address</key>
 	<string>收款地址</string>
+	<key>Recipient has not published a dMsg Email key yet.</key>
+	<string>對方尚未發布 dMsg 郵箱公鑰。</string>
 	<key>Recipients</key>
 	<string>收件人</string>
 	<key>Reconcile original execution</key>

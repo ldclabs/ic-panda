@@ -157,7 +157,7 @@ impl CachedContactDoc {
             .record
             .dmsg
             .as_ref()
-            .and_then(|d| d.pinned_handle.as_ref())
+            .and_then(|d| d.visible_handle())
             .map(|h| (format!("@{h}"), PreparedText::new(h)));
         let account_id = entry
             .record

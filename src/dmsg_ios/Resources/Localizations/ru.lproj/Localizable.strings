@@ -992,6 +992,8 @@
 	<string>Срок хранения в днях</string>
 	<key>Delegated agent</key>
 	<string>Делегированный агент</string>
+	<key>Delegation</key>
+	<string>Делегирование</string>
 	<key>Delegations</key>
 	<string>Делегирования</string>
 	<key>Delete</key>
@@ -1394,6 +1396,8 @@
 	<string>Забыть ключ шифрования?</string>
 	<key>Forget key &amp; send standard email</key>
 	<string>Забыть ключ и отправить обычно</string>
+	<key>Format</key>
+	<string>Формат</string>
 	<key>Freeze this wallet?</key>
 	<string>Заморозить этот кошелёк?</string>
 	<key>Freeze wallet</key>
@@ -2554,6 +2558,8 @@
 	<string>ID аккаунта получателя</string>
 	<key>Recipient address</key>
 	<string>Адрес получателя</string>
+	<key>Recipient has not published a dMsg Email key yet.</key>
+	<string>Получатель ещё не опубликовал ключ электронной почты dMsg.</string>
 	<key>Recipients</key>
 	<string>Получатели</string>
 	<key>Reconcile original execution</key>

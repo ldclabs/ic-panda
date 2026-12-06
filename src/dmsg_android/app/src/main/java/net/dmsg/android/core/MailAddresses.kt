@@ -13,6 +13,56 @@ internal fun validMailbox(value: String): Boolean =
 internal fun mailAddresses(raw: String): List<String> =
     raw.split(',', ';', '，', '；', '、', '\n').map(String::trim).filter(String::isNotEmpty)
 
+internal fun appendMailRecipient(current: String, picked: String, replacing: String? = null): String {
+    val items = mailAddresses(current).toMutableList()
+    val existing = items.indexOfFirst { it.equals(picked, ignoreCase = true) }
+    if (existing >= 0) {
+        items[existing] = picked
+        if (replacing != null && !replacing.equals(picked, ignoreCase = true)) {
+            items.removeAll { it.equals(replacing, ignoreCase = true) }
+        }
+        return items.joinToString(", ")
+    }
+    val accountIndex = replacing?.let { target -> items.indexOfFirst { it.equals(target, ignoreCase = true) } } ?: -1
+    if (accountIndex >= 0) items[accountIndex] = picked else items.add(picked)
+    return items.joinToString(", ")
+}
+
+internal fun preferredMailRecipient(address: String, handles: Map<String, String>): String =
+    handles[address.trim().lowercase()] ?: address
+
+internal fun preferredMailRecipients(raw: String, handles: Map<String, String>): String =
+    if (handles.isEmpty()) raw else mailAddresses(raw).joinToString(", ") { preferredMailRecipient(it, handles) }
+
+internal fun replyAllCcRecipients(
+    candidates: List<String>,
+    selfAddr: String,
+    primaryRaw: String,
+    handles: Map<String, String>,
+): List<String> {
+    val seen = buildSet {
+        selfAddr.trim().lowercase().takeIf { it.isNotEmpty() }?.let(::add)
+        mailAddresses(primaryRaw).forEach { addr ->
+            add(addr.lowercase())
+            add(preferredMailRecipient(addr, handles).lowercase())
+        }
+    }.toMutableSet()
+    return buildList {
+        for (addr in candidates) {
+            val trimmed = addr.trim()
+            if (trimmed.isEmpty()) continue
+            val norm = trimmed.lowercase()
+            val preferred = preferredMailRecipient(trimmed, handles)
+            val prefNorm = preferred.lowercase()
+            if (norm !in seen && prefNorm !in seen) {
+                seen.add(norm)
+                seen.add(prefNorm)
+                add(preferred)
+            }
+        }
+    }
+}
+
 internal fun privacyAlias(address: String): Boolean {
     val local = address.lowercase().takeIf { it.endsWith("@dmsg.net") }?.substringBefore('@')?.substringBefore('+') ?: return false
     return '-' in local || '.' in local

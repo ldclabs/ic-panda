@@ -1,6 +1,7 @@
 <script lang="ts">
   import { DropdownMenu } from 'bits-ui'
   import { localeDir } from '../../shared/locales'
+  import { dmsgMailRecipient, visibleDmsgHandle } from './email/recipients'
   import Select from '../components/Select.svelte'
   import { focusListRow } from '../components/list-keys'
   import Avatar from '../components/Avatar.svelte'
@@ -47,6 +48,7 @@
     dmsg?: {
       account_id: string
       pinned_handle?: string | null
+      display_handle?: string | null
       known_reset_generation?: number | null
       inbox_allow: boolean
       verified_at?: number | null
@@ -177,13 +179,15 @@
   function effectiveName(rec: ContactRecord): string {
     if (rec.nickname.trim()) return rec.nickname.trim()
     if (rec.display_name?.trim()) return rec.display_name.trim()
-    if (rec.dmsg?.pinned_handle) return `@${rec.dmsg.pinned_handle}`
+    const handle = visibleDmsgHandle(rec.dmsg?.pinned_handle, rec.dmsg?.display_handle)
+    if (handle) return `@${handle}`
     if (rec.external_emails[0]?.address) return rec.external_emails[0].address
     return rec.dmsg?.account_id ?? rec.contact_id
   }
 
   function subtitle(rec: ContactRecord): string {
-    if (rec.dmsg?.pinned_handle) return `@${rec.dmsg.pinned_handle}`
+    const handle = visibleDmsgHandle(rec.dmsg?.pinned_handle, rec.dmsg?.display_handle)
+    if (handle) return `@${handle}`
     if (rec.external_emails[0]?.address) return rec.external_emails[0].address
     return rec.dmsg?.account_id ?? ''
   }
@@ -296,7 +300,7 @@
     draftNickname = entry.record.nickname
     draftDisplayName = entry.record.display_name ?? ''
     draftAccountId = entry.record.dmsg?.account_id ?? ''
-    draftPinnedHandle = entry.record.dmsg?.pinned_handle ?? ''
+    draftPinnedHandle = visibleDmsgHandle(entry.record.dmsg?.pinned_handle, entry.record.dmsg?.display_handle) ?? ''
     draftInboxAllow = entry.record.dmsg?.inbox_allow ?? true
     draftGroups = [...entry.record.groups]
     draftExternalEmails = entry.record.external_emails.map((e) => ({ ...e }))
@@ -333,11 +337,15 @@
     draftFailure = null
     try {
       const previous = editingEntry?.record.dmsg
-      const sameIdentity = previous?.account_id === draftAccountId.trim() && (previous?.pinned_handle ?? '') === draftPinnedHandle.trim().replace(/^@/, '')
+      const rawHandle = draftPinnedHandle.trim().replace(/^@+/, '')
+      const canonicalHandle = rawHandle.toLowerCase()
+      const sameIdentity = previous?.account_id === draftAccountId.trim()
+        && (previous?.pinned_handle ?? '').toLowerCase() === canonicalHandle
       const dmsg = draftAccountId.trim()
         ? {
             account_id: draftAccountId.trim(),
-            pinned_handle: draftPinnedHandle.trim().replace(/^@/, '') || null,
+            pinned_handle: canonicalHandle || null,
+            display_handle: rawHandle && rawHandle !== canonicalHandle ? rawHandle : null,
             known_reset_generation: sameIdentity ? previous?.known_reset_generation ?? null : null,
             inbox_allow: draftInboxAllow,
             verified_at: sameIdentity ? previous?.verified_at ?? null : null
@@ -768,12 +776,16 @@
 
             <div class="flex flex-wrap items-center gap-2">
               {#if (rec.dmsg || rec.external_emails.length) && go && !rec.blocked}
-                {#if !rec.dmsg && rec.external_emails.length > 1}
+                {@const composeTargets = [
+                  ...(rec.dmsg ? [dmsgMailRecipient(rec.dmsg.account_id, rec.dmsg.pinned_handle, rec.dmsg.display_handle)] : []),
+                  ...rec.external_emails.map((email) => email.address)
+                ]}
+                {#if composeTargets.length > 1}
                   <DropdownMenu.Root dir={localeDir(locale())}>
                     <DropdownMenu.Trigger class={buttonClass('primary', 'sm')}><Icon name="mail" />{t('emailWrite')}<Icon name="chevron-down" /></DropdownMenu.Trigger>
                     <DropdownMenu.Portal><DropdownMenu.Content class={menuContentClass}>
-                      {#each rec.external_emails as email (email.address)}
-                        <DropdownMenu.Item class={menuItemClass} onSelect={() => go?.(`/inbox?to=${encodeURIComponent(email.address)}`)}><bdi dir="ltr">{email.address}</bdi></DropdownMenu.Item>
+                      {#each composeTargets as address (address)}
+                        <DropdownMenu.Item class={menuItemClass} onSelect={() => go?.(`/inbox?to=${encodeURIComponent(address)}`)}><bdi dir="ltr">{address}</bdi></DropdownMenu.Item>
                       {/each}
                     </DropdownMenu.Content></DropdownMenu.Portal>
                   </DropdownMenu.Root>
@@ -781,7 +793,7 @@
                   <button
                     type="button"
                     class={buttonClass('primary', 'sm')}
-                    onclick={() => go(`/inbox?to=${encodeURIComponent(rec.dmsg?.account_id ?? rec.external_emails[0].address)}`)}
+                    onclick={() => go(`/inbox?to=${encodeURIComponent(composeTargets[0])}`)}
                   >
                     <Icon name="mail" />{t('emailWrite')}
                   </button>
@@ -820,8 +832,9 @@
               <dl class="divide-y divide-line">
                 <Fact compact label={t('contactsAccountId')}><Id id={rec.dmsg.account_id} copyLabel={t('copy')} /></Fact>
                 {#if rec.dmsg.pinned_handle}
+                  {@const shownHandle = visibleDmsgHandle(rec.dmsg.pinned_handle, rec.dmsg.display_handle) ?? rec.dmsg.pinned_handle}
                   <Fact compact label={t('contactsPinnedHandle')}>
-                    <Id id={`@${rec.dmsg.pinned_handle}`} full wrap copyLabel={t('copy')} testid="contact-copy-handle" />
+                    <Id id={`@${shownHandle}`} full wrap copyLabel={t('copy')} testid="contact-copy-handle" />
                   </Fact>
                 {/if}
                 <Fact compact label={t('contactsInboxAllow')}>

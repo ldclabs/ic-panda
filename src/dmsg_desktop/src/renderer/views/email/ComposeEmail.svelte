@@ -20,6 +20,7 @@
     formatAttachmentBytes,
     type ComposeAttachmentItem
   } from './attachments'
+  import { appendMailRecipient, dmsgMailRecipient, splitMailRecipients } from './recipients'
 
   let {
     open = $bindable(false),
@@ -103,15 +104,9 @@
   let error = $state('')
   let generation = 0
 
-  const splitList = (raw: string) =>
-    raw
-      .split(/[,;\n]+/)
-      .map((s) => s.trim())
-      .filter(Boolean)
-
-  const toList = $derived(splitList(toText))
-  const ccList = $derived(splitList(ccText))
-  const bccList = $derived(splitList(bccText))
+  const toList = $derived(splitMailRecipients(toText))
+  const ccList = $derived(splitMailRecipients(ccText))
+  const bccList = $derived(splitMailRecipients(bccText))
   const allRecipients = $derived([...toList, ...ccList, ...bccList])
   const tooManyRecipients = $derived(allRecipients.length > 20)
   const hasDraft = $derived(!!(body || attachments.length || ccText || bccText || toText !== initialTo || subject !== initialSubject || fromIdentity !== initialFrom))
@@ -214,15 +209,12 @@
     contactId: string
     label: string
     accountId?: string
+    handle?: string
     email?: string
   }) {
-    const value = picked.accountId || picked.email || picked.label
+    const value = dmsgMailRecipient(picked.accountId || picked.email || picked.label, picked.handle)
     if (!value) return
-    const append = (cur: string) => {
-      const existing = splitList(cur)
-      if (existing.includes(value)) return cur
-      return [...existing, value].join(', ')
-    }
+    const append = (cur: string) => appendMailRecipient(cur, value, picked.accountId)
     if (pickerTarget === 'to') toText = append(toText)
     else if (pickerTarget === 'cc') ccText = append(ccText)
     else bccText = append(bccText)
@@ -378,9 +370,11 @@
             ? t('emailSafetyOrPolicyBlocked')
             : code(e) === 'REKEY_REQUIRED'
               ? t('letterRecipientKeyStale')
-              : code(e) === 'NOT_FOUND'
-                ? t('emailRecipientKeyMissing')
-                : errorText(e)
+              : code(e) === 'POLICY_STALE'
+                ? t('letterPolicyStale')
+                : code(e) === 'NOT_FOUND'
+                  ? t('emailRecipientKeyMissing')
+                  : errorText(e)
       }
     } finally {
       if (at === generation) busy = false

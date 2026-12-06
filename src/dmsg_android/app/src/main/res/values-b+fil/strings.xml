@@ -271,9 +271,11 @@
     <string name="mail_checked_sent" formatted="false">"Nasuri ko na ang Naipadala"</string>
     <string name="mail_choose_sender" formatted="false">"Pumili ng magagamit na address ng nagpadala."</string>
     <string name="mail_choose_vcard" formatted="false">"Pumili ng file"</string>
+    <string name="mail_delegation" formatted="false">"Delegasyon"</string>
     <string name="mail_delete_one" formatted="false">"Burahin ang email na ito?"</string>
     <string name="mail_external_delivery" formatted="false">"Sa SMTP matatanggap ng mga panlabas na recipient ang mensahe."</string>
     <string name="mail_file_limits" formatted="false">"Ipapadala bilang naka-encrypt na link ang mga file na lampas sa limitasyon ng mensahe. Hanggang 100 MiB bawat file."</string>
+    <string name="mail_format" formatted="false">"Format"</string>
     <string name="mail_formatted" formatted="false">"Tingnan ang naka-format na mensahe"</string>
     <string name="mail_identity_unavailable" formatted="false">"Hindi masuri ang pagkakakilanlan. Subukan muli kapag nakakonekta na."</string>
     <string name="mail_imported" formatted="false">"Na-import"</string>
@@ -283,8 +285,11 @@
     <string name="mail_key_not_published" formatted="false">"Hindi pa nailalathala"</string>
     <string name="mail_key_title" formatted="false">"Susi sa pag-encrypt ng email"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Hindi makumpirma ang paglalathala"</string>
+    <string name="mail_policy_stale" formatted="false">"Nagbago ang mga setting sa pagpapadala o pagtanggap. Subukang muli ang liham na ito. Kung mabigo pa rin, ikaw at ang tatanggap ay kailangang mag-unlock ng dMsg at mag-sync bago muling subukan."</string>
     <string name="mail_pq_tls" formatted="false">"Kailangan ang post-quantum TLS"</string>
     <string name="mail_recipient_hint" formatted="false">"@pangalan o email"</string>
+    <string name="mail_recipient_key_missing" formatted="false">"Hindi pa naglalathala ang tatanggap ng dMsg Email key."</string>
+    <string name="mail_recipient_key_stale" formatted="false">"Kailangang i-update ang mga setting sa pagtanggap ng tatanggap. Hilingin sa kanilang i-unlock ang dMsg at mag-sync, saka subukang muli ang liham na ito."</string>
     <string name="mail_recipients" formatted="false">"Mga tatanggap"</string>
     <string name="mail_saved" formatted="false">"Nai-save"</string>
     <string name="mail_send_refused" formatted="false">"Tinanggihan ang pagpapadala. Suriin ang pagkakakilanlan ng mga tatanggap at ang iyong pahintulot sa pagpapadala."</string>

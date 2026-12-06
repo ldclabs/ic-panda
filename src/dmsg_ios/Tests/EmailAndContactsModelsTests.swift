@@ -1,4 +1,5 @@
 import XCTest
+@preconcurrency import DMsgCore
 @testable import dMsg
 
 final class EmailAndContactsModelsTests: XCTestCase {
@@ -157,7 +158,47 @@ final class EmailAndContactsModelsTests: XCTestCase {
         let entry = try decoder.decode(ContactEntryData.self, from: Data(contactJson.utf8))
         XCTAssertEqual(entry.record.effectiveName, "Alice")
         XCTAssertEqual(entry.record.dmsg?.pinnedHandle, "alice")
+        XCTAssertEqual(entry.record.dmsg?.mailRecipient, "@alice")
+        XCTAssertEqual(entry.record.mailTargets(projection: nil), [
+            ContactMailTarget(address: "@alice", accountId: "ac_alice"),
+            ContactMailTarget(address: "alice@example.com", accountId: nil)
+        ])
+        XCTAssertEqual(ContactDmsgLink(accountId: "ac_alice", pinnedHandle: " @alice ", inboxAllow: true).mailRecipient, "@alice")
+        XCTAssertEqual(ContactDmsgLink(accountId: "ac_alice", pinnedHandle: "icpandadao", displayHandle: "ICPandaDAO", inboxAllow: true).mailRecipient, "@ICPandaDAO")
+        XCTAssertEqual(ContactDmsgLink(accountId: "ac_alice", pinnedHandle: "icpandadao", displayHandle: "OtherDAO", inboxAllow: true).mailRecipient, "@icpandadao")
+        XCTAssertEqual(ContactDmsgLink(accountId: "ac_alice", pinnedHandle: " @ ", inboxAllow: true).mailRecipient, "ac_alice")
+        XCTAssertEqual(ContactDmsgLink(accountId: "ac_alice", pinnedHandle: nil, inboxAllow: true).mailRecipient, "ac_alice")
+        let blockedProjection = ContactProjectionData(
+            appliedContactUpdatedAt: 1,
+            lastOpId: nil,
+            allowAccounts: [],
+            blockedAccounts: [:],
+            effectiveBlockedAccounts: ["ac_alice"],
+            blockedExternal: [],
+            allowedExternal: [],
+            standaloneBlockedExternal: [],
+            standaloneBlockedAccounts: []
+        )
+        XCTAssertEqual(entry.record.mailTargets(projection: blockedProjection), [
+            ContactMailTarget(address: "alice@example.com", accountId: nil)
+        ])
+        XCTAssertEqual(EmailDraft.appendRecipient("", picked: "@alice", replacing: "ac_alice"), "@alice")
+        XCTAssertEqual(EmailDraft.appendRecipient("ac_alice, bob@example.com", picked: "@alice", replacing: "ac_alice"), "@alice, bob@example.com")
+        XCTAssertEqual(EmailDraft.appendRecipient("@ALICE, ac_alice", picked: "@alice", replacing: "ac_alice"), "@alice")
+        XCTAssertEqual(EmailDraft.appendRecipient("ac_alice", picked: "ac_alice", replacing: "ac_alice"), "ac_alice")
+        XCTAssertEqual(
+            EmailDraft.preferredRecipients("AC_ALICE, bob@example.com", handles: ["ac_alice": "@alice"]),
+            "@alice, bob@example.com"
+        )
         XCTAssertEqual(entry.record.externalEmails.first?.address, "alice@example.com")
+    }
+
+    @MainActor
+    func testEmailSendFailureUsesLocalizedMessagesWithoutRawCodes() {
+        for code in ["FORBIDDEN", "REKEY_REQUIRED", "POLICY_STALE", "NOT_FOUND"] {
+            let text = emailSendFailure(MobileError.Failure(code: code))
+            XCTAssertFalse(text.contains(code), text)
+        }
     }
 
     func testReplyAndTransportKeepTheOriginalIdentityAcrossFolders() throws {

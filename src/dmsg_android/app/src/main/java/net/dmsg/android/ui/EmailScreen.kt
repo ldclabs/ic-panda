@@ -355,6 +355,20 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
     }
 
     val detail = detailState.valueOrNull()?.takeIf { it.summary.emailId == emailId }
+    var contactHandles by remember(emailId) { mutableStateOf<Map<String, String>>(emptyMap()) }
+    LaunchedEffect(state.epoch, detail?.summary?.emailId, detail?.summary?.senderAccount, detail?.summary?.to, detail?.cc, detail?.bcc) {
+        val current = detail ?: return@LaunchedEffect
+        val accounts = buildSet {
+            current.summary.senderAccount?.let(::add)
+            addAll(current.summary.to)
+            addAll(current.cc)
+            addAll(current.summary.cc)
+            addAll(current.bcc)
+        }.filter { validAccount(it) }.toSet()
+        client.contacts.resolveMailHandles(accounts) { resolved ->
+            contactHandles = resolved
+        }
+    }
     val canShowThread = detail?.summary?.let { !it.legacy && it.folder in setOf("inbox", "sent", "archive") } == true
     LaunchedEffect(state.epoch, emailId, canShowThread) {
         if (canShowThread) client.email.loadThread(emailId)
@@ -375,7 +389,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
     fun reply(message: EmailDetail) {
         val summary = message.summary
         val subject = if (summary.subject.startsWith("Re:", ignoreCase = true)) summary.subject else "Re: ${summary.subject}"
-        client.email.editors.open(MailComposition(to = summary.replyTo, from = summary.replyFrom,
+        client.email.editors.open(MailComposition(to = preferredMailRecipients(summary.replyTo, contactHandles), from = summary.replyFrom,
             subject = subject, key = "reply:" + emailId, inReplyTo = message.messageId ?: emailId,
             threadId = summary.threadId ?: emailId))
     }
@@ -383,11 +397,15 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
     fun openReplyAll(message: EmailDetail) {
         val summary = message.summary
         val subject = if (summary.subject.startsWith("Re:", ignoreCase = true)) summary.subject else "Re: ${summary.subject}"
-        val primaryTarget = summary.replyTo
+        val primaryRaw = summary.replyTo
+        val primaryTarget = preferredMailRecipients(primaryRaw, contactHandles)
         val selfAddr = summary.rcptTo?.lowercase().orEmpty()
-        val ccList = ((if (summary.outgoing) emptyList() else summary.to) + message.cc)
-            .filter { it.isNotBlank() && !it.equals(selfAddr, ignoreCase = true) && !it.equals(primaryTarget, ignoreCase = true) }
-            .distinctBy { it.lowercase() }
+        val ccList = replyAllCcRecipients(
+            candidates = (if (summary.outgoing) emptyList() else summary.to) + message.cc,
+            selfAddr = selfAddr,
+            primaryRaw = primaryRaw,
+            handles = contactHandles,
+        )
         client.email.editors.open(MailComposition(to = primaryTarget, cc = ccList.joinToString(", "),
             from = summary.replyFrom, subject = subject, key = "reply-all:" + emailId,
             inReplyTo = message.messageId ?: emailId, threadId = summary.threadId ?: emailId))
@@ -452,7 +470,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                     else -> Triple(str(R.string.email_security_external), Icons.Outlined.Public, MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 TextButton(onClick = { recipientsOpen = !recipientsOpen }, modifier = Modifier.testTag("mail-recipients-toggle")) {
-                    val first = summary.to.firstOrNull() ?: summary.rcptTo
+                    val first = (summary.to.firstOrNull() ?: summary.rcptTo)?.let { preferredMailRecipient(it, contactHandles) }
                     Text(if (first.isNullOrBlank()) str(R.string.mail_recipients) else str(R.string.text_to_50fd5b7) + " · " + first,
                         modifier = Modifier.weight(1f, fill = false), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Icon(if (recipientsOpen) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
@@ -461,7 +479,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                     listOf(R.string.text_to_50fd5b7 to summary.to.ifEmpty { listOfNotNull(summary.rcptTo) },
                         R.string.email_cc to detail.cc.ifEmpty { summary.cc }, R.string.email_bcc to detail.bcc)
                         .filter { it.second.isNotEmpty() }.forEach { (label, values) ->
-                            LabelValue(str(label), values.joinToString(", "), code = true)
+                            LabelValue(str(label), values.joinToString(", ") { preferredMailRecipient(it, contactHandles) }, code = true)
                         }
                     summary.rcptTo?.takeIf { it !in summary.to && summary.to.isNotEmpty() }?.let { LabelValue("Delivered-To", it, code = true) }
                     summary.mailFrom?.takeIf { it != summary.authorMailbox }?.let { LabelValue("Return-Path", it, code = true) }
@@ -483,7 +501,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                         str(R.string.email_not_verified)
                     }
                     LabelValue(str(R.string.email_signature), sigText, code = true)
-                    summary.wireFormat?.let { fmt -> LabelValue("Format", fmt, code = true) }
+                    summary.wireFormat?.let { fmt -> LabelValue(str(R.string.mail_format), fmt, code = true) }
                     detail.aiAttribution?.let { ai ->
                         val aiLabel = when (ai.subjectKind) {
                             "delegated_agent" -> str(R.string.email_ai_attribution_delegated)
@@ -491,7 +509,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                             else -> ai.subjectKind
                         }
                         LabelValue("PQMail-AI/1", aiLabel)
-                        ai.delegationRefHex?.let { ref -> LabelValue("Delegation", ref.take(16) + "…", code = true) }
+                        ai.delegationRefHex?.let { ref -> LabelValue(str(R.string.mail_delegation), ref.take(16) + "…", code = true) }
                     }
                     detail.emailKeyGen?.let { gen -> LabelValue("EmailKey", "#$gen", code = true) }
                     if (detail.authentication.isEmpty()) {

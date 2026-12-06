@@ -271,9 +271,11 @@
     <string name="mail_checked_sent" formatted="false">"Saya sudah memeriksa Terkirim"</string>
     <string name="mail_choose_sender" formatted="false">"Pilih alamat pengirim yang tersedia."</string>
     <string name="mail_choose_vcard" formatted="false">"Pilih file"</string>
+    <string name="mail_delegation" formatted="false">"Delegasi"</string>
     <string name="mail_delete_one" formatted="false">"Hapus email ini?"</string>
     <string name="mail_external_delivery" formatted="false">"Penerima eksternal menerima pesan ini melalui SMTP."</string>
     <string name="mail_file_limits" formatted="false">"File yang melebihi batas pesan dikirim sebagai tautan terenkripsi. Maksimum 100 MiB per file."</string>
+    <string name="mail_format" formatted="false">"Format"</string>
     <string name="mail_formatted" formatted="false">"Lihat pesan berformat"</string>
     <string name="mail_identity_unavailable" formatted="false">"Identitas tidak dapat diperiksa. Coba lagi setelah terhubung."</string>
     <string name="mail_imported" formatted="false">"Diimpor"</string>
@@ -283,8 +285,11 @@
     <string name="mail_key_not_published" formatted="false">"Belum diterbitkan"</string>
     <string name="mail_key_title" formatted="false">"Kunci enkripsi email"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Publikasi belum dapat dikonfirmasi"</string>
+    <string name="mail_policy_stale" formatted="false">"Pengaturan pengiriman atau penerimaan telah berubah. Coba kirim surat ini lagi. Jika masih gagal, Anda dan penerima perlu membuka kunci dMsg dan menyinkronkan sebelum mencoba lagi."</string>
     <string name="mail_pq_tls" formatted="false">"Wajibkan TLS pascakuantum"</string>
     <string name="mail_recipient_hint" formatted="false">"@nama atau email"</string>
+    <string name="mail_recipient_key_missing" formatted="false">"Penerima belum memublikasikan kunci Email dMsg."</string>
+    <string name="mail_recipient_key_stale" formatted="false">"Pengaturan penerimaan penerima perlu diperbarui. Minta mereka membuka kunci dMsg dan menyinkronkan, lalu coba kirim surat ini lagi."</string>
     <string name="mail_recipients" formatted="false">"Penerima"</string>
     <string name="mail_saved" formatted="false">"Disimpan"</string>
     <string name="mail_send_refused" formatted="false">"Pengiriman ditolak. Periksa identitas penerima dan izin pengiriman Anda."</string>

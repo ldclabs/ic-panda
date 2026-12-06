@@ -121,9 +121,12 @@ pub struct ExternalEmailEntry {
 pub struct DmsgContactLink {
     /// Immutable canonical 20-character Xid `AccountId`.
     pub account_id: String,
-    /// Optional pinned handle; a transfer pointing this handle elsewhere triggers a hard warning.
+    /// Optional pinned canonical lowercase handle; a transfer pointing this handle elsewhere triggers a hard warning.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pinned_handle: Option<String>,
+    /// Optional display casing for `pinned_handle` (must normalize to `pinned_handle`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display_handle: Option<String>,
     /// Last observed `PqSnapshot.content_root_reset_generation`; an increase triggers a hard warning.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub known_reset_generation: Option<u64>,
@@ -133,6 +136,42 @@ pub struct DmsgContactLink {
     /// Optional Unix millisecond timestamp of offline QR identity verification.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub verified_at: Option<u64>,
+}
+
+impl DmsgContactLink {
+    /// Handle with preserved display casing when present, falling back to canonical `pinned_handle`.
+    #[must_use]
+    pub fn visible_handle(&self) -> Option<&str> {
+        let pinned = self.pinned_handle.as_deref().filter(|h| !h.is_empty())?;
+        self.display_handle
+            .as_deref()
+            .filter(|d| !d.is_empty() && d.eq_ignore_ascii_case(pinned))
+            .or(Some(pinned))
+    }
+}
+
+fn normalize_contact_handle(
+    raw_pinned: Option<&str>,
+    raw_display: Option<&str>,
+) -> Result<(Option<String>, Option<String>)> {
+    let Some(clean) = raw_pinned
+        .map(|s| s.trim().trim_start_matches('@'))
+        .filter(|s| !s.is_empty())
+    else {
+        return Ok((None, None));
+    };
+    let canonical = normalize_handle(clean)?;
+    let preferred = raw_display
+        .map(|s| s.trim().trim_start_matches('@'))
+        .filter(|s| !s.is_empty())
+        .map(|d| {
+            ensure_valid(normalize_handle(d)? == canonical, "display_handle")?;
+            Ok(d)
+        })
+        .transpose()?
+        .unwrap_or(clean);
+    let display = (preferred != canonical).then(|| preferred.to_string());
+    Ok((Some(canonical), display))
 }
 
 fn default_true() -> bool {
@@ -196,12 +235,7 @@ impl ContactRecord {
         {
             return name.to_string();
         }
-        if let Some(handle) = self
-            .dmsg
-            .as_ref()
-            .and_then(|d| d.pinned_handle.as_deref())
-            .filter(|h| !h.is_empty())
-        {
+        if let Some(handle) = self.dmsg.as_ref().and_then(DmsgContactLink::visible_handle) {
             return format!("@{handle}");
         }
         if let Some(email) = self.external_emails.first() {
@@ -593,13 +627,12 @@ fn normalize_contact_input(
                 .parse::<AccountId>()
                 .map_err(|_| dmsg_types::invalid("account_id"))?;
             link.account_id = parsed.to_string();
-            link.pinned_handle = match link.pinned_handle {
-                Some(h) if !h.trim().is_empty() => {
-                    let clean = h.trim().trim_start_matches('@');
-                    Some(normalize_handle(clean)?)
-                }
-                _ => None,
-            };
+            let (pinned_handle, display_handle) = normalize_contact_handle(
+                link.pinned_handle.as_deref(),
+                link.display_handle.as_deref(),
+            )?;
+            link.pinned_handle = pinned_handle;
+            link.display_handle = display_handle;
             Some(link)
         }
         None => None,
@@ -925,11 +958,9 @@ impl Client {
             dmsg.account_id = account_id;
         }
         if let Some(h) = new_pinned_handle {
-            dmsg.pinned_handle = if h.trim().is_empty() {
-                None
-            } else {
-                Some(normalize_handle(h.trim().trim_start_matches('@'))?)
-            };
+            let (pinned, display) = normalize_contact_handle(Some(h), None)?;
+            dmsg.pinned_handle = pinned;
+            dmsg.display_handle = display;
         }
         if let Some(reset_gen) = new_reset_generation {
             dmsg.known_reset_generation = Some(reset_gen);
@@ -1808,10 +1839,8 @@ fn parse_vcards(vcf: &str) -> Vec<ParsedVcard> {
             "X-DMSG-HANDLE" => {
                 let raw = vcard_unescape(rhs);
                 let trimmed = raw.trim().trim_start_matches('@');
-                if !trimmed.is_empty()
-                    && let Ok(norm) = normalize_handle(trimmed)
-                {
-                    card.dmsg_handle = Some(norm);
+                if !trimmed.is_empty() && normalize_handle(trimmed).is_ok() {
+                    card.dmsg_handle = Some(trimmed.to_string());
                 }
             }
             "X-DMSG-FIELD" => {
@@ -1882,7 +1911,7 @@ impl Client {
             }
             if let Some(dmsg) = r.dmsg.as_ref() {
                 push_vcard_folded_line(&mut out, &format!("X-DMSG-ACCOUNT:{}", dmsg.account_id));
-                if let Some(handle) = dmsg.pinned_handle.as_deref().filter(|s| !s.is_empty()) {
+                if let Some(handle) = dmsg.visible_handle() {
                     push_vcard_folded_line(&mut out, &format!("X-DMSG-HANDLE:{handle}"));
                 }
             }
@@ -1978,6 +2007,7 @@ impl Client {
                     rec.dmsg = Some(DmsgContactLink {
                         account_id: acct,
                         pinned_handle: card.dmsg_handle,
+                        display_handle: None,
                         known_reset_generation: None,
                         inbox_allow: true,
                         verified_at: None,
@@ -2063,6 +2093,7 @@ impl Client {
                     dmsg: card.dmsg_account.map(|account_id| DmsgContactLink {
                         account_id,
                         pinned_handle: card.dmsg_handle,
+                        display_handle: None,
                         known_reset_generation: None,
                         inbox_allow: true,
                         verified_at: None,
@@ -2281,6 +2312,7 @@ mod tests {
                     dmsg: Some(DmsgContactLink {
                         account_id: alice_id.clone(),
                         pinned_handle: Some("alice".into()),
+                        display_handle: None,
                         known_reset_generation: Some(2),
                         inbox_allow: true,
                         verified_at: None,
@@ -2341,6 +2373,7 @@ mod tests {
                     dmsg: Some(DmsgContactLink {
                         account_id: alice_id.clone(),
                         pinned_handle: None,
+                        display_handle: None,
                         known_reset_generation: None,
                         inbox_allow: true,
                         verified_at: None,
@@ -2404,6 +2437,7 @@ mod tests {
                     dmsg: Some(DmsgContactLink {
                         account_id: alice_id.clone(),
                         pinned_handle: Some("alice".into()),
+                        display_handle: None,
                         known_reset_generation: Some(1),
                         inbox_allow: true,
                         verified_at: None,
@@ -2465,6 +2499,7 @@ mod tests {
                     dmsg: Some(DmsgContactLink {
                         account_id: spammer_id.clone(),
                         pinned_handle: None,
+                        display_handle: None,
                         known_reset_generation: None,
                         inbox_allow: false,
                         verified_at: None,
@@ -2575,6 +2610,7 @@ mod tests {
         let link = |account_id: &str| DmsgContactLink {
             account_id: account_id.to_string(),
             pinned_handle: None,
+            display_handle: None,
             known_reset_generation: None,
             inbox_allow: true,
             verified_at: Some(1_700_000_000_000),
@@ -2638,6 +2674,7 @@ mod tests {
             dmsg: Some(DmsgContactLink {
                 account_id: account.clone(),
                 pinned_handle: None,
+                display_handle: None,
                 known_reset_generation: None,
                 inbox_allow: false,
                 verified_at: None,
@@ -2746,6 +2783,7 @@ mod tests {
                 dmsg: Some(DmsgContactLink {
                     account_id: alice_id.clone(),
                     pinned_handle: Some("alice".into()),
+                    display_handle: None,
                     known_reset_generation: None,
                     inbox_allow: true,
                     verified_at: None,
@@ -2834,5 +2872,126 @@ mod tests {
             .unwrap();
         assert_eq!(bob_after.record.external_emails.len(), 2);
         assert!(bob_after.record.groups.contains(&"VIP".to_string()));
+    }
+
+    #[test]
+    fn contact_preserves_display_handle_casing_and_rejects_mismatch() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let account_id = sample_account(0x55);
+
+        let saved = c
+            .contact_upsert(
+                None,
+                None,
+                ContactInput {
+                    dmsg: Some(DmsgContactLink {
+                        account_id: account_id.clone(),
+                        pinned_handle: Some("@ICPandaDAO".into()),
+                        display_handle: None,
+                        known_reset_generation: None,
+                        inbox_allow: true,
+                        verified_at: None,
+                    }),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        let link = saved.record.dmsg.as_ref().unwrap();
+        assert_eq!(link.pinned_handle.as_deref(), Some("icpandadao"));
+        assert_eq!(link.display_handle.as_deref(), Some("ICPandaDAO"));
+        assert_eq!(link.visible_handle(), Some("ICPandaDAO"));
+        assert_eq!(saved.record.effective_name(), "@ICPandaDAO");
+
+        let hits = c
+            .search_contacts("icpanda", ContactFilter::Dmsg, 10)
+            .unwrap();
+        assert_eq!(hits.len(), 1);
+        assert!(!hits[0].name_spans.is_empty());
+
+        let named = c
+            .contact_upsert(
+                Some(&saved.id),
+                Some(&saved.revision),
+                ContactInput {
+                    nickname: "Treasury".into(),
+                    dmsg: Some(DmsgContactLink {
+                        account_id: account_id.clone(),
+                        pinned_handle: Some("icpandadao".into()),
+                        display_handle: Some("ICPandaDAO".into()),
+                        known_reset_generation: None,
+                        inbox_allow: true,
+                        verified_at: None,
+                    }),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        let handle_hits = c
+            .search_contacts("icpanda", ContactFilter::Dmsg, 10)
+            .unwrap();
+        assert_eq!(handle_hits.len(), 1);
+        assert_eq!(handle_hits[0].match_field.as_deref(), Some("handle"));
+        assert_eq!(handle_hits[0].match_value.as_deref(), Some("@ICPandaDAO"));
+
+        let vcf = c.export_contacts_vcard().unwrap();
+        assert!(vcf.contains("X-DMSG-HANDLE:ICPandaDAO"));
+        let dir_dst = crate::testing::TempDir::new();
+        let mut dst = crate::testing::unlocked(&dir_dst.0, false, None);
+        let imported = dst.import_contacts_vcard(&vcf).unwrap();
+        assert_eq!(imported.imported, 1);
+        let restored = dst.contacts_list(false).unwrap();
+        let restored_link = restored[0].record.dmsg.as_ref().unwrap();
+        assert_eq!(restored_link.pinned_handle.as_deref(), Some("icpandadao"));
+        assert_eq!(restored_link.display_handle.as_deref(), Some("ICPandaDAO"));
+
+        let err = c
+            .contact_upsert(
+                Some(&named.id),
+                Some(&named.revision),
+                ContactInput {
+                    dmsg: Some(DmsgContactLink {
+                        account_id: account_id.clone(),
+                        pinned_handle: Some("icpandadao".into()),
+                        display_handle: Some("OtherDAO".into()),
+                        known_reset_generation: None,
+                        inbox_allow: true,
+                        verified_at: None,
+                    }),
+                    ..Default::default()
+                },
+            )
+            .unwrap_err();
+        assert!(matches!(err, Error::InvalidInput(_)));
+
+        let lowered = c
+            .contact_confirm_identity_change(&saved.id, None, Some("icpandadao"), None)
+            .unwrap();
+        let lowered_link = lowered.record.dmsg.as_ref().unwrap();
+        assert_eq!(lowered_link.pinned_handle.as_deref(), Some("icpandadao"));
+        assert_eq!(lowered_link.display_handle, None);
+
+        let recased = c
+            .contact_confirm_identity_change(&saved.id, None, Some("ICPandaDAO"), None)
+            .unwrap();
+        assert_eq!(
+            recased
+                .record
+                .dmsg
+                .as_ref()
+                .unwrap()
+                .display_handle
+                .as_deref(),
+            Some("ICPandaDAO")
+        );
+
+        let legacy: DmsgContactLink = serde_json::from_value(serde_json::json!({
+            "account_id": account_id,
+            "pinned_handle": "icpandadao",
+            "inbox_allow": true,
+        }))
+        .unwrap();
+        assert_eq!(legacy.display_handle, None);
+        assert_eq!(legacy.visible_handle(), Some("icpandadao"));
     }
 }

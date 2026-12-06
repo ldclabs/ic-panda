@@ -271,9 +271,11 @@
     <string name="mail_checked_sent" formatted="false">"Ya revisé los enviados"</string>
     <string name="mail_choose_sender" formatted="false">"Selecciona una dirección de envío disponible."</string>
     <string name="mail_choose_vcard" formatted="false">"Elegir un archivo"</string>
+    <string name="mail_delegation" formatted="false">"Delegación"</string>
     <string name="mail_delete_one" formatted="false">"¿Eliminar este correo?"</string>
     <string name="mail_external_delivery" formatted="false">"Los destinatarios externos recibirán el mensaje por SMTP."</string>
     <string name="mail_file_limits" formatted="false">"Los archivos que superen el límite del mensaje se enviarán como enlaces cifrados. Máximo de 100 MiB por archivo."</string>
+    <string name="mail_format" formatted="false">"Formato"</string>
     <string name="mail_formatted" formatted="false">"Ver mensaje con formato"</string>
     <string name="mail_identity_unavailable" formatted="false">"No se pudo verificar la identidad. Inténtalo de nuevo con conexión."</string>
     <string name="mail_imported" formatted="false">"Importados"</string>
@@ -283,8 +285,11 @@
     <string name="mail_key_not_published" formatted="false">"Sin publicar"</string>
     <string name="mail_key_title" formatted="false">"Clave de cifrado del correo"</string>
     <string name="mail_key_unconfirmed" formatted="false">"No se pudo confirmar la publicación"</string>
+    <string name="mail_policy_stale" formatted="false">"La configuración de envío o recepción ha cambiado. Reintenta esta carta. Si vuelve a fallar, tanto tú como el destinatario debéis desbloquear dMsg y sincronizar antes de intentarlo de nuevo."</string>
     <string name="mail_pq_tls" formatted="false">"Exigir TLS poscuántico"</string>
     <string name="mail_recipient_hint" formatted="false">"@usuario o correo"</string>
+    <string name="mail_recipient_key_missing" formatted="false">"El destinatario aún no ha publicado una clave de correo dMsg."</string>
+    <string name="mail_recipient_key_stale" formatted="false">"La configuración de recepción del destinatario necesita actualizarse. Pídele que desbloquee dMsg y sincronice; después, reintenta esta carta."</string>
     <string name="mail_recipients" formatted="false">"Destinatarios"</string>
     <string name="mail_saved" formatted="false">"Guardado"</string>
     <string name="mail_send_refused" formatted="false">"Envío rechazado. Revisa la identidad de los destinatarios y tus permisos de envío."</string>

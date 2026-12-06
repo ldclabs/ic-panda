@@ -271,9 +271,11 @@
     <string name="mail_checked_sent" formatted="false">"Đã kiểm tra thư đã gửi"</string>
     <string name="mail_choose_sender" formatted="false">"Chọn một địa chỉ gửi khả dụng."</string>
     <string name="mail_choose_vcard" formatted="false">"Chọn tệp"</string>
+    <string name="mail_delegation" formatted="false">"Ủy quyền"</string>
     <string name="mail_delete_one" formatted="false">"Xóa email này?"</string>
     <string name="mail_external_delivery" formatted="false">"Người nhận bên ngoài nhận thư này qua SMTP."</string>
     <string name="mail_file_limits" formatted="false">"Tệp vượt giới hạn thư sẽ được gửi dưới dạng liên kết mã hóa. Tối đa 100 MiB mỗi tệp."</string>
+    <string name="mail_format" formatted="false">"Định dạng"</string>
     <string name="mail_formatted" formatted="false">"Xem thư có định dạng"</string>
     <string name="mail_identity_unavailable" formatted="false">"Không kiểm tra được danh tính. Hãy thử lại khi có kết nối."</string>
     <string name="mail_imported" formatted="false">"Đã nhập"</string>
@@ -283,8 +285,11 @@
     <string name="mail_key_not_published" formatted="false">"Chưa công bố"</string>
     <string name="mail_key_title" formatted="false">"Khóa mã hóa email"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Chưa thể xác nhận việc công bố"</string>
+    <string name="mail_policy_stale" formatted="false">"Cài đặt gửi hoặc nhận đã thay đổi. Hãy thử gửi lại thư này. Nếu vẫn thất bại, bạn và người nhận cần mở khóa dMsg và đồng bộ trước khi thử lại."</string>
     <string name="mail_pq_tls" formatted="false">"Yêu cầu TLS hậu lượng tử"</string>
     <string name="mail_recipient_hint" formatted="false">"@tên hoặc email"</string>
+    <string name="mail_recipient_key_missing" formatted="false">"Người nhận chưa công bố khóa Email dMsg."</string>
+    <string name="mail_recipient_key_stale" formatted="false">"Cài đặt nhận thư của người nhận cần được cập nhật. Hãy nhờ họ mở khóa dMsg và đồng bộ, rồi thử gửi lại thư này."</string>
     <string name="mail_recipients" formatted="false">"Người nhận"</string>
     <string name="mail_saved" formatted="false">"Đã lưu"</string>
     <string name="mail_send_refused" formatted="false">"Gửi thư bị từ chối. Kiểm tra danh tính người nhận và quyền gửi của bạn."</string>

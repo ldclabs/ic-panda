@@ -271,9 +271,11 @@
     <string name="mail_checked_sent" formatted="false">"Ik heb Verzonden gecontroleerd"</string>
     <string name="mail_choose_sender" formatted="false">"Kies een beschikbaar afzenderadres."</string>
     <string name="mail_choose_vcard" formatted="false">"Kies een bestand"</string>
+    <string name="mail_delegation" formatted="false">"Delegatie"</string>
     <string name="mail_delete_one" formatted="false">"Deze e-mail verwijderen?"</string>
     <string name="mail_external_delivery" formatted="false">"Externe ontvangers krijgen dit bericht via SMTP."</string>
     <string name="mail_file_limits" formatted="false">"Bestanden boven de berichtlimiet worden als versleutelde links verzonden. Maximaal 100 MiB per bestand."</string>
+    <string name="mail_format" formatted="false">"Indeling"</string>
     <string name="mail_formatted" formatted="false">"Opgemaakt bericht bekijken"</string>
     <string name="mail_identity_unavailable" formatted="false">"Identiteit kon niet worden gecontroleerd. Probeer het opnieuw als je online bent."</string>
     <string name="mail_imported" formatted="false">"Geïmporteerd"</string>
@@ -283,8 +285,11 @@
     <string name="mail_key_not_published" formatted="false">"Niet gepubliceerd"</string>
     <string name="mail_key_title" formatted="false">"Versleutelingssleutel voor e-mail"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Publicatie kan niet worden bevestigd"</string>
+    <string name="mail_policy_stale" formatted="false">"De verzend- of ontvangstinstellingen zijn gewijzigd. Probeer deze brief opnieuw. Als het blijft mislukken, moeten jij en de ontvanger dMsg ontgrendelen en synchroniseren voordat je het opnieuw probeert."</string>
     <string name="mail_pq_tls" formatted="false">"Postkwantum-TLS vereisen"</string>
     <string name="mail_recipient_hint" formatted="false">"@gebruikersnaam of e-mailadres"</string>
+    <string name="mail_recipient_key_missing" formatted="false">"De ontvanger heeft nog geen dMsg-e-mailsleutel gepubliceerd."</string>
+    <string name="mail_recipient_key_stale" formatted="false">"De ontvangstinstellingen van de ontvanger moeten worden bijgewerkt. Vraag de ontvanger om dMsg te ontgrendelen en te synchroniseren en probeer deze brief daarna opnieuw."</string>
     <string name="mail_recipients" formatted="false">"Ontvangers"</string>
     <string name="mail_saved" formatted="false">"Opgeslagen"</string>
     <string name="mail_send_refused" formatted="false">"Verzenden geweigerd. Controleer de identiteit van de ontvangers en je verzendrechten."</string>

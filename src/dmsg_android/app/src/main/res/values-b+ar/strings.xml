@@ -271,9 +271,11 @@
     <string name="mail_checked_sent" formatted="false">"راجعت البريد المرسل"</string>
     <string name="mail_choose_sender" formatted="false">"اختر عنوان إرسال متاحًا."</string>
     <string name="mail_choose_vcard" formatted="false">"اختيار ملف"</string>
+    <string name="mail_delegation" formatted="false">"التفويض"</string>
     <string name="mail_delete_one" formatted="false">"هل تريد حذف هذه الرسالة؟"</string>
     <string name="mail_external_delivery" formatted="false">"يتلقى المستلمون الخارجيون هذه الرسالة عبر SMTP."</string>
     <string name="mail_file_limits" formatted="false">"تُرسل الملفات التي تتجاوز حد الرسالة كروابط مشفّرة. الحد الأقصى للملف 100 MiB."</string>
+    <string name="mail_format" formatted="false">"التنسيق"</string>
     <string name="mail_formatted" formatted="false">"عرض الرسالة المنسّقة"</string>
     <string name="mail_identity_unavailable" formatted="false">"تعذّر التحقق من الهوية. أعد المحاولة عند الاتصال."</string>
     <string name="mail_imported" formatted="false">"تم استيرادها"</string>
@@ -283,8 +285,11 @@
     <string name="mail_key_not_published" formatted="false">"لم يُنشر بعد"</string>
     <string name="mail_key_title" formatted="false">"مفتاح تشفير البريد"</string>
     <string name="mail_key_unconfirmed" formatted="false">"تعذّر تأكيد النشر"</string>
+    <string name="mail_policy_stale" formatted="false">"تغيّرت إعدادات الإرسال أو الاستلام. أعد محاولة إرسال هذه الرسالة. إذا استمر الفشل، فعليك أنت والمستلم فتح قفل dMsg والمزامنة قبل المحاولة مجددًا."</string>
     <string name="mail_pq_tls" formatted="false">"اشتراط TLS المقاوم للحوسبة الكمّية"</string>
     <string name="mail_recipient_hint" formatted="false">"اسم مستخدم يبدأ بـ @ أو بريد إلكتروني"</string>
+    <string name="mail_recipient_key_missing" formatted="false">"لم ينشر المستلم مفتاح بريد dMsg بعد."</string>
+    <string name="mail_recipient_key_stale" formatted="false">"تحتاج إعدادات الاستلام لدى المستلم إلى تحديث. اطلب منه فتح قفل dMsg والمزامنة، ثم أعد محاولة إرسال هذه الرسالة."</string>
     <string name="mail_recipients" formatted="false">"المستلمون"</string>
     <string name="mail_saved" formatted="false">"تم الحفظ"</string>
     <string name="mail_send_refused" formatted="false">"رُفض الإرسال. راجع هوية المستلمين وأذونات الإرسال."</string>

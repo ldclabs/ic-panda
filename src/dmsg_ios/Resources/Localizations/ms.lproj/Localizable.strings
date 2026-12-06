@@ -992,6 +992,8 @@
 	<string>Tempoh simpanan (hari)</string>
 	<key>Delegated agent</key>
 	<string>Ejen diwakilkan</string>
+	<key>Delegation</key>
+	<string>Perwakilan</string>
 	<key>Delegations</key>
 	<string>Perwakilan</string>
 	<key>Delete</key>
@@ -1394,6 +1396,8 @@
 	<string>Lupakan kunci penyulitan?</string>
 	<key>Forget key &amp; send standard email</key>
 	<string>Lupakan kunci &amp; hantar e-mel biasa</string>
+	<key>Format</key>
+	<string>Format</string>
 	<key>Freeze this wallet?</key>
 	<string>Bekukan dompet ini?</string>
 	<key>Freeze wallet</key>
@@ -2554,6 +2558,8 @@
 	<string>ID akaun penerima</string>
 	<key>Recipient address</key>
 	<string>Alamat penerima</string>
+	<key>Recipient has not published a dMsg Email key yet.</key>
+	<string>Penerima belum menerbitkan kunci E-mel dMsg lagi.</string>
 	<key>Recipients</key>
 	<string>Penerima</string>
 	<key>Reconcile original execution</key>

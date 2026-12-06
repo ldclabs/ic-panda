@@ -368,11 +368,15 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
                         color = if (blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                         var chooseAddress by remember(entry.id) { mutableStateOf(false) }
-                        val targets = rec.dmsg?.let { listOf(it.accountId) } ?: rec.externalEmails.map { it.address }
+                        val dmsgBlocked = blocked || !review?.warnings.isNullOrEmpty()
+                        val targets = buildList {
+                            rec.dmsg?.let { add(it.mailRecipient to !dmsgBlocked) }
+                            rec.externalEmails.forEach { add(it.address to (!blocked && !projection.blocksAddress(it.address))) }
+                        }
                         if (targets.isNotEmpty()) Box {
-                            Button(modifier = Modifier.testTag("contact-quick-compose"), enabled = !blocked && if (rec.dmsg != null) review?.warnings.isNullOrEmpty() else targets.any { !projection.blocksAddress(it) },
+                            Button(modifier = Modifier.testTag("contact-quick-compose"), enabled = targets.any { it.second },
                                 onClick = {
-                                    if (targets.size == 1) client.email.editors.open(MailComposition(to = targets.single()))
+                                    if (targets.size == 1) client.email.editors.open(MailComposition(to = targets.single().first))
                                     else chooseAddress = true
                                 }) {
                                 Icon(Icons.Outlined.MailOutline, null)
@@ -380,8 +384,8 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
                                 Text(str(R.string.email_compose))
                             }
                             DropdownMenu(chooseAddress, { chooseAddress = false }) {
-                                targets.forEach { address ->
-                                    DropdownMenuItem(text = { Text(address) }, enabled = !projection.blocksAddress(address),
+                                targets.forEach { (address, enabled) ->
+                                    DropdownMenuItem(text = { Text(address) }, enabled = enabled,
                                         onClick = { chooseAddress = false; client.email.editors.open(MailComposition(to = address)) })
                                 }
                             }
@@ -425,7 +429,7 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
                         CopyButton(str(R.string.text_copy_account_id_7bcff24), key = dmsg.accountId) {
                             client.clipboard.copy(dmsg.accountId)
                         }
-                        dmsg.pinnedHandle?.takeIf { it.isNotBlank() }?.let { handle ->
+                        dmsg.visibleHandle?.let { handle ->
                             LabelValue(str(R.string.contacts_handle), "@$handle", code = true)
                         }
                         LabelValue(
@@ -626,14 +630,23 @@ private fun ContactEditorDialog(
     val validAddress = pending.isEmpty() || validMailbox(pending)
     val validId = draft.account.isEmpty() || validAccount(draft.account)
     val handleNeedsId = draft.handle.isNotBlank() && draft.account.isBlank()
-    val sameIdentity = draft.account == rec?.dmsg?.accountId && draft.handle == rec.dmsg.pinnedHandle.orEmpty()
-    val link = draft.account.takeIf(String::isNotBlank)?.let { ContactDmsgLink(it, draft.handle.ifEmpty { null },
-        if (sameIdentity) rec.dmsg.knownResetGeneration else null, draft.inboxAllow,
-        if (sameIdentity) rec.dmsg.verifiedAt else null) }
+    val trimmedHandle = draft.handle.trim().trimStart('@')
+    val canonicalHandle = trimmedHandle.lowercase()
+    val sameIdentity = draft.account == rec?.dmsg?.accountId && canonicalHandle.equals(rec.dmsg.pinnedHandle.orEmpty(), ignoreCase = true)
+    val link = draft.account.takeIf(String::isNotBlank)?.let {
+        ContactDmsgLink(
+            accountId = it,
+            pinnedHandle = canonicalHandle.ifEmpty { null },
+            displayHandle = trimmedHandle.takeIf { h -> h.isNotEmpty() && h != canonicalHandle },
+            knownResetGeneration = if (sameIdentity) rec.dmsg.knownResetGeneration else null,
+            inboxAllow = draft.inboxAllow,
+            verifiedAt = if (sameIdentity) rec.dmsg.verifiedAt else null,
+        )
+    }
     val groups = mailAddresses(draft.groups).distinct()
     val dirty = draft.nickname != rec?.nickname.orEmpty() || draft.displayName != rec?.displayName.orEmpty() ||
         groups != rec?.groups.orEmpty() || draft.account != rec?.dmsg?.accountId.orEmpty() ||
-        draft.handle != rec?.dmsg?.pinnedHandle.orEmpty() || draft.inboxAllow != (rec?.dmsg?.inboxAllow ?: true) ||
+        draft.handle != rec?.dmsg?.visibleHandle.orEmpty() || draft.inboxAllow != (rec?.dmsg?.inboxAllow ?: true) ||
         emails != rec?.externalEmails.orEmpty() || draft.notes != rec?.notes.orEmpty()
     val hasIdentity = draft.nickname.isNotBlank() || draft.displayName.isNotBlank() || link != null || emails.isNotEmpty()
     fun close() { if (dirty) discard = true else onDismiss() }

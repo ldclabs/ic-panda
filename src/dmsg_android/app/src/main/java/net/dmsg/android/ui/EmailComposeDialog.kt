@@ -141,7 +141,7 @@ internal fun EmailComposeDialog(
             else {
                 edit(draft)
                 refused = code == "FORBIDDEN"
-                error = if (refused) str(R.string.mail_send_refused) else errorText(code)
+                error = emailSendError(code)
             }
         }) { undelivered ->
             sending = false
@@ -161,7 +161,8 @@ internal fun EmailComposeDialog(
         expiredKeysForgotten = false
         client.email.planSend(composeInput(false), onError = { code ->
             sending = false
-            error = errorText(code)
+            refused = code == "FORBIDDEN"
+            error = emailSendError(code)
         }) { plan ->
             deliveryPlanId = plan.deliveryPlanId
             sending = false
@@ -429,8 +430,8 @@ internal fun EmailComposeDialog(
         confirmButton = { TextButton(onClick = ::onDismiss) { Text(str(R.string.text_keep_draft_89639c8)) } },
         dismissButton = { TextButton(onClick = { client.email.editors.edit(draftKey, null); onDismiss() }) { Text(str(R.string.text_discard_changes_9c7370b)) } })
     pickTarget?.let { target ->
-        MailContactPicker(client, close = { pickTarget = null }) { address ->
-            fun append(value: String) = (mailAddresses(value) + address).distinctBy { it.lowercase() }.joinToString(", ")
+        MailContactPicker(client, close = { pickTarget = null }) { picked ->
+            fun append(value: String) = appendMailRecipient(value, picked.address, picked.accountId)
             edit(when (target) { "cc" -> draft.copy(cc = append(draft.cc)); "bcc" -> draft.copy(bcc = append(draft.bcc)); else -> draft.copy(to = append(draft.to)) })
             pickTarget = null
         }
@@ -500,8 +501,16 @@ internal fun EmailComposeDialog(
     }
 }
 
+private fun emailSendError(code: String): String = when (code) {
+    "FORBIDDEN" -> str(R.string.mail_send_refused)
+    "REKEY_REQUIRED" -> str(R.string.mail_recipient_key_stale)
+    "POLICY_STALE" -> str(R.string.mail_policy_stale)
+    "NOT_FOUND" -> str(R.string.mail_recipient_key_missing)
+    else -> errorText(code)
+}
+
 @Composable
-private fun MailContactPicker(client: ClientController, close: () -> Unit, pick: (String) -> Unit) {
+private fun MailContactPicker(client: ClientController, close: () -> Unit, pick: (ContactMailTarget) -> Unit) {
     var query by remember { mutableStateOf("") }
     val hits by client.contacts.pickerHits.state.collectAsStateWithLifecycle()
     val projection by client.contacts.projection.collectAsStateWithLifecycle()
@@ -515,8 +524,8 @@ private fun MailContactPicker(client: ClientController, close: () -> Unit, pick:
                 if (hits is ReadState.Empty) item { EmptyState(str(R.string.contacts_no_results), glyph = R.drawable.glyph_profile) }
                 items(hits.valueOrNull().orEmpty(), key = { it.entry.id }) { hit ->
                     val rec = hit.entry.record
-                    rec.mailRecipients(projection).forEach { address ->
-                        ListRow(rec.effectiveName, supporting = address) { pick(address) }
+                    rec.mailTargets(projection).forEach { target ->
+                        ListRow(rec.effectiveName, supporting = target.address) { pick(target) }
                     }
                 }
             }

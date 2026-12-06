@@ -992,6 +992,8 @@
 	<string>Số ngày lưu giữ</string>
 	<key>Delegated agent</key>
 	<string>Tác nhân ủy quyền</string>
+	<key>Delegation</key>
+	<string>Ủy quyền</string>
 	<key>Delegations</key>
 	<string>Đoàn đại biểu</string>
 	<key>Delete</key>
@@ -1394,6 +1396,8 @@
 	<string>Quên khóa mã hóa?</string>
 	<key>Forget key &amp; send standard email</key>
 	<string>Quên khóa và gửi email thông thường</string>
+	<key>Format</key>
+	<string>Định dạng</string>
 	<key>Freeze this wallet?</key>
 	<string>Đóng băng ví này?</string>
 	<key>Freeze wallet</key>
@@ -2554,6 +2558,8 @@
 	<string>ID tài khoản người nhận</string>
 	<key>Recipient address</key>
 	<string>Địa chỉ người nhận</string>
+	<key>Recipient has not published a dMsg Email key yet.</key>
+	<string>Người nhận chưa công bố khóa Email dMsg.</string>
 	<key>Recipients</key>
 	<string>Người nhận</string>
 	<key>Reconcile original execution</key>

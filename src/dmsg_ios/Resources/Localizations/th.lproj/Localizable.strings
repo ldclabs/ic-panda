@@ -992,6 +992,8 @@
 	<string>จำนวนวันที่เก็บไว้</string>
 	<key>Delegated agent</key>
 	<string>เอเจนต์ที่ได้รับมอบหมาย</string>
+	<key>Delegation</key>
+	<string>การมอบหมาย</string>
 	<key>Delegations</key>
 	<string>การมอบหมาย</string>
 	<key>Delete</key>
@@ -1394,6 +1396,8 @@
 	<string>ลืมคีย์การเข้ารหัสหรือไม่?</string>
 	<key>Forget key &amp; send standard email</key>
 	<string>ลืมคีย์และส่งเป็นอีเมลปกติ</string>
+	<key>Format</key>
+	<string>รูปแบบ</string>
 	<key>Freeze this wallet?</key>
 	<string>แช่แข็งกระเป๋าเงินนี้เหรอ?</string>
 	<key>Freeze wallet</key>
@@ -2554,6 +2558,8 @@
 	<string>รหัสบัญชีผู้รับ</string>
 	<key>Recipient address</key>
 	<string>ที่อยู่ผู้รับ</string>
+	<key>Recipient has not published a dMsg Email key yet.</key>
+	<string>ผู้รับยังไม่ได้เผยแพร่คีย์อีเมล dMsg</string>
 	<key>Recipients</key>
 	<string>ผู้รับ</string>
 	<key>Reconcile original execution</key>

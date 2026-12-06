@@ -9,6 +9,7 @@
   import { buttonClass, cn } from './ui'
   import { t } from '../i18n/index.svelte'
   import { call, errorText } from '../rpc'
+  import { visibleDmsgHandle } from '../views/email/recipients'
 
   export interface ContactPickerHit {
     entry: {
@@ -18,7 +19,7 @@
         display_name?: string | null
         groups: string[]
         blocked: boolean
-        dmsg?: { account_id: string; pinned_handle?: string | null; verified_at?: number | null } | null
+        dmsg?: { account_id: string; pinned_handle?: string | null; display_handle?: string | null; verified_at?: number | null } | null
         external_emails: { address: string }[]
       }
     }
@@ -54,7 +55,8 @@
   const options = $derived(hits.flatMap(hit => {
     const rec = hit.entry.record
     const destinations: {hit: ContactPickerHit; value: string; address: string; external: boolean}[] = []
-    if (mode !== 'external' && rec.dmsg) destinations.push({ hit, value: rec.dmsg.account_id, address: rec.dmsg.pinned_handle ? `@${rec.dmsg.pinned_handle}` : rec.dmsg.account_id, external: false })
+    const handle = visibleDmsgHandle(rec.dmsg?.pinned_handle, rec.dmsg?.display_handle)
+    if (mode !== 'external' && rec.dmsg) destinations.push({ hit, value: rec.dmsg.account_id, address: handle ? `@${handle}` : rec.dmsg.account_id, external: false })
     if (mode !== 'dmsg') for (const { address } of rec.external_emails) destinations.push({ hit, value: address, address, external: true })
     const matched = hit.match_field === 'email' ? hit.match_value?.toLowerCase() : undefined
     if (matched) destinations.sort((left, right) => Number(right.value.toLowerCase() === matched) - Number(left.value.toLowerCase() === matched))
@@ -64,7 +66,8 @@
   function effectiveName(rec: ContactPickerHit['entry']['record']): string {
     if (rec.nickname.trim()) return rec.nickname.trim()
     if (rec.display_name?.trim()) return rec.display_name.trim()
-    if (rec.dmsg?.pinned_handle) return `@${rec.dmsg.pinned_handle}`
+    const handle = visibleDmsgHandle(rec.dmsg?.pinned_handle, rec.dmsg?.display_handle)
+    if (handle) return `@${handle}`
     if (rec.external_emails[0]?.address) return rec.external_emails[0].address
     return rec.dmsg?.account_id ?? ''
   }
@@ -106,7 +109,7 @@
     onPick({
       contactId: option.hit.entry.id, label: effectiveName(rec),
       accountId: option.external ? undefined : option.value,
-      handle: option.external ? undefined : rec.dmsg?.pinned_handle ?? undefined,
+      handle: option.external ? undefined : visibleDmsgHandle(rec.dmsg?.pinned_handle, rec.dmsg?.display_handle),
       email: option.external ? option.value : undefined
     })
     open = false

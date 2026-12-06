@@ -992,6 +992,8 @@
 	<string>রাখার সময় (দিন)</string>
 	<key>Delegated agent</key>
 	<string>প্রতিনিধি এজেন্ট</string>
+	<key>Delegation</key>
+	<string>প্রতিনিধিত্ব</string>
 	<key>Delegations</key>
 	<string>প্রতিনিধি দল</string>
 	<key>Delete</key>
@@ -1394,6 +1396,8 @@
 	<string>এনক্রিপশন কী ভুলে যাবেন?</string>
 	<key>Forget key &amp; send standard email</key>
 	<string>কী ভুলে যান ও সাধারণ ইমেইল পাঠান</string>
+	<key>Format</key>
+	<string>ফরম্যাট</string>
 	<key>Freeze this wallet?</key>
 	<string>এই মানিব্যাগ ফ্রিজ?</string>
 	<key>Freeze wallet</key>
@@ -2554,6 +2558,8 @@
 	<string>প্রাপকের অ্যাকাউন্ট আইডি</string>
 	<key>Recipient address</key>
 	<string>প্রাপকের ঠিকানা</string>
+	<key>Recipient has not published a dMsg Email key yet.</key>
+	<string>প্রাপক এখনো কোনো dMsg ইমেইল কী প্রকাশ করেননি।</string>
 	<key>Recipients</key>
 	<string>প্রাপক</string>
 	<key>Reconcile original execution</key>

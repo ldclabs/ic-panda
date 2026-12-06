@@ -271,9 +271,11 @@
     <string name="mail_checked_sent" formatted="false">"I checked Sent"</string>
     <string name="mail_choose_sender" formatted="false">"Choose an available sender to reply."</string>
     <string name="mail_choose_vcard" formatted="false">"Choose vCard file"</string>
+    <string name="mail_delegation" formatted="false">"Delegation"</string>
     <string name="mail_delete_one" formatted="false">"Delete this email?"</string>
     <string name="mail_external_delivery" formatted="false">"External recipients receive this message by email (SMTP)."</string>
     <string name="mail_file_limits" formatted="false">"Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB."</string>
+    <string name="mail_format" formatted="false">"Format"</string>
     <string name="mail_formatted" formatted="false">"View formatted message"</string>
     <string name="mail_identity_unavailable" formatted="false">"Identity could not be checked. Try again when connected."</string>
     <string name="mail_imported" formatted="false">"Imported"</string>
@@ -283,8 +285,11 @@
     <string name="mail_key_not_published" formatted="false">"Not published"</string>
     <string name="mail_key_title" formatted="false">"Email encryption key"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Unable to confirm publication"</string>
+    <string name="mail_policy_stale" formatted="false">"Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again."</string>
     <string name="mail_pq_tls" formatted="false">"Require post-quantum TLS"</string>
     <string name="mail_recipient_hint" formatted="false">"@handle or email"</string>
+    <string name="mail_recipient_key_missing" formatted="false">"Recipient has not published a dMsg Email key yet."</string>
+    <string name="mail_recipient_key_stale" formatted="false">"The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter."</string>
     <string name="mail_recipients" formatted="false">"Recipients"</string>
     <string name="mail_saved" formatted="false">"Saved"</string>
     <string name="mail_send_refused" formatted="false">"Sending was refused. Review recipient identities and your sending permissions."</string>

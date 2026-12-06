@@ -271,9 +271,11 @@
     <string name="mail_checked_sent" formatted="false">"我已檢查寄件備份"</string>
     <string name="mail_choose_sender" formatted="false">"請選擇可用的寄件地址。"</string>
     <string name="mail_choose_vcard" formatted="false">"選擇檔案"</string>
+    <string name="mail_delegation" formatted="false">"委託"</string>
     <string name="mail_delete_one" formatted="false">"刪除此郵件？"</string>
     <string name="mail_external_delivery" formatted="false">"外部收件人會透過 SMTP 收到郵件。"</string>
     <string name="mail_file_limits" formatted="false">"超出郵件容量的檔案會轉為加密連結。單一檔案上限為 100 MiB。"</string>
+    <string name="mail_format" formatted="false">"格式"</string>
     <string name="mail_formatted" formatted="false">"查看排版後的郵件"</string>
     <string name="mail_identity_unavailable" formatted="false">"暫時無法核對身分。連線後可再試一次。"</string>
     <string name="mail_imported" formatted="false">"已匯入"</string>
@@ -283,8 +285,11 @@
     <string name="mail_key_not_published" formatted="false">"尚未發布"</string>
     <string name="mail_key_title" formatted="false">"信箱加密金鑰"</string>
     <string name="mail_key_unconfirmed" formatted="false">"暫時無法確認發布狀態"</string>
+    <string name="mail_policy_stale" formatted="false">"收發設定剛剛發生變化。請重試這封信；如果仍失敗，請你和對方都解鎖 dMsg 並完成同步後再試。"</string>
     <string name="mail_pq_tls" formatted="false">"要求後量子 TLS"</string>
     <string name="mail_recipient_hint" formatted="false">"@使用者名稱或電郵地址"</string>
+    <string name="mail_recipient_key_missing" formatted="false">"對方尚未發布 dMsg 郵箱公鑰。"</string>
+    <string name="mail_recipient_key_stale" formatted="false">"對方的收信設定需要更新。請對方解鎖 dMsg 並完成同步，再重試這封信。"</string>
     <string name="mail_recipients" formatted="false">"收件人"</string>
     <string name="mail_saved" formatted="false">"已儲存"</string>
     <string name="mail_send_refused" formatted="false">"寄件遭拒。請核對收件人身分和你的寄件權限。"</string>

@@ -37,9 +37,33 @@ struct ContactExternalEmail: Codable, Equatable, Identifiable, Sendable {
 struct ContactDmsgLink: Codable, Equatable, Sendable {
     let accountId: String
     var pinnedHandle: String?
+    var displayHandle: String? = nil
     var knownResetGeneration: UInt64?
     var inboxAllow: Bool
     var verifiedAt: UInt64?
+
+    var visibleHandle: String? {
+        let pinned = (pinnedHandle ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "@"))
+        guard !pinned.isEmpty else { return nil }
+        let display = (displayHandle ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "@"))
+        if !display.isEmpty && display.caseInsensitiveCompare(pinned) == .orderedSame {
+            return display
+        }
+        return pinned
+    }
+
+    var mailRecipient: String {
+        visibleHandle.map { "@\($0)" } ?? accountId
+    }
+}
+
+struct ContactMailTarget: Equatable, Sendable {
+    let address: String
+    let accountId: String?
 }
 
 struct ContactFieldItem: Codable, Equatable, Sendable {
@@ -65,7 +89,7 @@ struct ContactRecordData: Decodable, Equatable, Sendable {
         let nick = nickname.trimmingCharacters(in: .whitespacesAndNewlines)
         if !nick.isEmpty { return nick }
         if let dn = displayName?.trimmingCharacters(in: .whitespacesAndNewlines), !dn.isEmpty { return dn }
-        if let handle = dmsg?.pinnedHandle, !handle.isEmpty { return "@\(handle)" }
+        if let handle = dmsg?.visibleHandle { return "@\(handle)" }
         if let email = externalEmails.first?.address, !email.isEmpty { return email }
         if let accountId = dmsg?.accountId, !accountId.isEmpty { return accountId }
         return contactId
@@ -73,10 +97,22 @@ struct ContactRecordData: Decodable, Equatable, Sendable {
 
     var subtitle: String {
         var parts: [String] = []
-        if let handle = dmsg?.pinnedHandle, !handle.isEmpty { parts.append("@\(handle)") }
+        if let handle = dmsg?.visibleHandle { parts.append("@\(handle)") }
         else if let accountId = dmsg?.accountId { parts.append(accountId) }
         if let email = externalEmails.first?.address { parts.append(email) }
         return parts.joined(separator: " · ")
+    }
+
+    func mailTargets(projection: ContactProjectionData?) -> [ContactMailTarget] {
+        guard !blocked else { return [] }
+        var targets = externalEmails
+            .map(\.address)
+            .filter { projection?.blocks($0) != true }
+            .map { ContactMailTarget(address: $0, accountId: nil) }
+        if let dmsg, projection?.effectiveBlockedAccounts.contains(dmsg.accountId) != true {
+            targets.insert(ContactMailTarget(address: dmsg.mailRecipient, accountId: dmsg.accountId), at: 0)
+        }
+        return targets
     }
 }
 
@@ -586,23 +622,35 @@ struct ContactDetailView: View {
                     .padding(.vertical, 8)
                     if rec.dmsg != nil || !rec.externalEmails.isEmpty {
                         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+                        let dmsgDisabled = isBlocked || working || safetyReport?.warnings.isEmpty == false
+                        let totalChoices = (rec.dmsg == nil ? 0 : 1) + rec.externalEmails.count
+                        let anyEnabled = (rec.dmsg != nil && !dmsgDisabled) || rec.externalEmails.contains { !isBlocked && !working && projection?.blocks($0.address) != true }
                         layout {
-                            if let account = rec.dmsg?.accountId {
-                                Button("Compose", systemImage: "envelope") { compose(to: account) }
+                            if totalChoices == 1, let dmsg = rec.dmsg {
+                                Button("Compose", systemImage: "envelope") { compose(to: dmsg.mailRecipient) }
                                     .accessibilityIdentifier("contacts.quick.compose")
-                                    .disabled(isBlocked || working || safetyReport?.warnings.isEmpty == false)
-                                Button("Verify identity", systemImage: "checkmark.shield") { Task { await review(entry, present: true) } }
-                                    .disabled(isBlocked || working)
-                            } else if rec.externalEmails.count == 1, let email = rec.externalEmails.first {
+                                    .disabled(dmsgDisabled)
+                            } else if totalChoices == 1, let email = rec.externalEmails.first {
                                 Button("Compose", systemImage: "envelope") { compose(to: email.address) }
                                     .accessibilityIdentifier("contacts.quick.compose")
                                     .disabled(isBlocked || working || projection?.blocks(email.address) == true)
-                            } else if !rec.externalEmails.isEmpty {
+                            } else if totalChoices > 1 {
                                 Menu("Compose", systemImage: "envelope") {
-                                    ForEach(rec.externalEmails) { email in
-                                        Button(email.address) { compose(to: email.address) }.disabled(projection?.blocks(email.address) == true)
+                                    if let dmsg = rec.dmsg {
+                                        Button(dmsg.mailRecipient) { compose(to: dmsg.mailRecipient) }
+                                            .disabled(dmsgDisabled)
                                     }
-                                }.disabled(isBlocked || working).accessibilityIdentifier("contacts.quick.compose")
+                                    ForEach(rec.externalEmails) { email in
+                                        Button(email.address) { compose(to: email.address) }
+                                            .disabled(projection?.blocks(email.address) == true)
+                                    }
+                                }
+                                .disabled(!anyEnabled)
+                                .accessibilityIdentifier("contacts.quick.compose")
+                            }
+                            if rec.dmsg != nil {
+                                Button("Verify identity", systemImage: "checkmark.shield") { Task { await review(entry, present: true) } }
+                                    .disabled(isBlocked || working)
                             }
                         }
                         .buttonStyle(.bordered)
@@ -651,7 +699,7 @@ struct ContactDetailView: View {
                 if let dmsg = rec.dmsg {
                     Section("dMsg") {
                         FingerprintRow(title: "Account ID", value: dmsg.accountId)
-                        if let handle = dmsg.pinnedHandle, !handle.isEmpty {
+                        if let handle = dmsg.visibleHandle {
                             HStack {
                                 Text("Handle").foregroundStyle(.secondary)
                                 Spacer()
@@ -913,7 +961,7 @@ private struct ContactEditorView: View {
         _displayName = State(initialValue: rec?.displayName ?? "")
         _groupsText = State(initialValue: rec?.groups.joined(separator: ", ") ?? "")
         _accountId = State(initialValue: rec?.dmsg?.accountId ?? "")
-        _pinnedHandle = State(initialValue: rec?.dmsg?.pinnedHandle ?? "")
+        _pinnedHandle = State(initialValue: rec?.dmsg?.visibleHandle ?? "")
         _inboxAllow = State(initialValue: rec?.dmsg?.inboxAllow ?? true)
         _externalEmails = State(initialValue: rec?.externalEmails ?? [])
         _notes = State(initialValue: rec?.notes ?? "")
@@ -924,7 +972,7 @@ private struct ContactEditorView: View {
         let rec = entry?.record
         return nickname != (rec?.nickname ?? "") || displayName != (rec?.displayName ?? "") ||
             groupsText != (rec?.groups.joined(separator: ", ") ?? "") || accountId != (rec?.dmsg?.accountId ?? "") ||
-            pinnedHandle != (rec?.dmsg?.pinnedHandle ?? "") || inboxAllow != (rec?.dmsg?.inboxAllow ?? true) ||
+            pinnedHandle != (rec?.dmsg?.visibleHandle ?? "") || inboxAllow != (rec?.dmsg?.inboxAllow ?? true) ||
             externalEmails != (rec?.externalEmails ?? []) || !newEmail.isEmpty || notes != (rec?.notes ?? "")
     }
     private var canSave: Bool {
@@ -1055,10 +1103,13 @@ private struct ContactEditorView: View {
             .split(whereSeparator: { ",，、".contains($0) })
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
-        let sameIdentity = trimmedAccount == entry?.record.dmsg?.accountId && trimmedHandle == (entry?.record.dmsg?.pinnedHandle ?? "")
+        let sameIdentity = trimmedAccount == entry?.record.dmsg?.accountId
+            && trimmedHandle.caseInsensitiveCompare(entry?.record.dmsg?.pinnedHandle ?? "") == .orderedSame
+        let canonicalHandle = trimmedHandle.lowercased()
         let dmsg: ContactDmsgLink? = trimmedAccount.isEmpty ? nil : ContactDmsgLink(
             accountId: trimmedAccount,
-            pinnedHandle: trimmedHandle.isEmpty ? nil : trimmedHandle,
+            pinnedHandle: canonicalHandle.isEmpty ? nil : canonicalHandle,
+            displayHandle: trimmedHandle.isEmpty || trimmedHandle == canonicalHandle ? nil : trimmedHandle,
             knownResetGeneration: sameIdentity ? entry?.record.dmsg?.knownResetGeneration : nil,
             inboxAllow: inboxAllow,
             verifiedAt: sameIdentity ? entry?.record.dmsg?.verifiedAt : nil
@@ -1103,7 +1154,7 @@ private struct ContactSafetySheet: View {
             Section {
                 if warnings.isEmpty, let link = entry.record.dmsg {
                     FingerprintRow(title: "Account ID", value: link.accountId)
-                    if let handle = link.pinnedHandle { LabeledContent("Handle", value: "@" + handle) }
+                    if let handle = link.visibleHandle { LabeledContent("Handle", value: "@" + handle) }
                 }
                 ForEach(warnings) { warning in
                     VStack(alignment: .leading, spacing: 6) {

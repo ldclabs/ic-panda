@@ -11329,5 +11329,25 @@
     "ur": "%1$s کی انکرپشن کلید غیر متوقع طور پر تبدیل ہو گئی ہے، جو چھیڑ چھاڑ کی علامت ہو سکتی ہے۔ صرف تب آگے بڑھیں جب آپ نے کسی دوسرے ذریعے سے اس تبدیلی کی تصدیق کر لی ہو۔ اس سے صرف محفوظ شدہ کلید حذف ہوگی اور آپ کی ای میل نہیں بھیجی جائے گی۔",
     "pl": "Klucz szyfrowania dla %1$s zmienił się nieoczekiwanie, co może oznaczać manipulację. Kontynuuj tylko po zweryfikowaniu zmiany innym kanałem. Usuwa to wyłącznie zapisany klucz i nie wysyła wiadomości.",
     "nl": "De versleutelingssleutel voor %1$s is onverwacht gewijzigd, wat op manipulatie kan wijzen. Ga alleen door als u deze wijziging via een ander kanaal hebt geverifieerd. Hiermee wordt alleen de opgeslagen sleutel verwijderd en wordt uw e-mail niet verzonden."
+  },
+  "mail_delegation": {
+    "en": "Delegation",
+    "ios": "Delegation"
+  },
+  "mail_format": {
+    "en": "Format",
+    "ios": "Format"
+  },
+  "mail_policy_stale": {
+    "en": "Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.",
+    "ios": "Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again."
+  },
+  "mail_recipient_key_missing": {
+    "en": "Recipient has not published a dMsg Email key yet.",
+    "ios": "Recipient has not published a dMsg Email key yet."
+  },
+  "mail_recipient_key_stale": {
+    "en": "The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter.",
+    "ios": "The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter."
   }
 }
