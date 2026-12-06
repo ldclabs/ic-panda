@@ -224,6 +224,15 @@ pub struct Budget {
     pub callers: BTreeMap<Principal, u32>,
 }
 
+impl Budget {
+    pub(crate) fn totals(&self) -> Self {
+        Self {
+            calls: self.calls,
+            callers: BTreeMap::new(),
+        }
+    }
+}
+
 /// Service configuration and per-period call budgets. The initial catalog lives in CATALOGS.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Config {
@@ -373,14 +382,7 @@ fn prune_budgets(c: &mut Config, at: u64) {
 /// `StableCell` during upgrades or emergency `set_admission_pause`.
 pub fn persist_config() {
     CONFIG.with_borrow(|c| {
-        let compact = c.as_ref().map(|cfg| {
-            let mut copy = cfg.clone();
-            copy.reads.callers.clear();
-            copy.refreshes.callers.clear();
-            copy.authorizations.callers.clear();
-            copy
-        });
-        STABLE_CONFIG.with_borrow_mut(|t| t.set(CompactStored::new(&compact)));
+        STABLE_CONFIG.with_borrow_mut(|t| t.set(CompactStored::new(c)));
     });
 }
 
@@ -635,9 +637,8 @@ pub fn certify<T: Serialize>(key: Vec<u8>, value: &T) {
     CERT.with_borrow_mut(|c| c.insert(key, &dmsg_protocol::canonical(value)));
 }
 
-/// Certify the catalog effective at `at`, skipping CBOR encoding and stable
-/// writes when that version is already cached as certified.
-pub fn certify_catalog(at: u64) -> Catalog {
+/// Keep the shared catalog leaf current even for an account with no entitlement leaf.
+pub fn certify_catalog(at: u64) {
     with_catalog(at, |c| {
         let already = CERTIFIED_CATALOG.with_borrow(|cached| {
             cached.as_ref().is_some_and(|entry| entry.version == c.version)
@@ -645,7 +646,11 @@ pub fn certify_catalog(at: u64) -> Catalog {
         if !already {
             let bytes = dmsg_protocol::canonical(c);
             let hash = leaf_hash(&bytes);
-            CERT.with_borrow_mut(|tree| tree.insert(catalog_key().to_vec(), &bytes));
+            CERT.with_borrow_mut(|tree| {
+                if tree.set(catalog_key().to_vec(), hash) {
+                    tree.publish();
+                }
+            });
             CERTIFIED_CATALOG.with_borrow_mut(|cached| {
                 *cached = Some(CertifiedCatalog {
                     version: c.version,
@@ -654,7 +659,6 @@ pub fn certify_catalog(at: u64) -> Catalog {
                 });
             });
         }
-        c.clone()
     })
 }
 
@@ -693,6 +697,6 @@ pub fn certified_catalog() -> Option<Vec<u8>> {
 /// follows time, is refreshed before the root is republished.
 pub fn publish_certification(at: u64) {
     CERTIFIED_CATALOG.with_borrow_mut(|cached| *cached = None);
-    let _ = certify_catalog(at);
+    certify_catalog(at);
     CERT.with_borrow(|c| c.publish());
 }

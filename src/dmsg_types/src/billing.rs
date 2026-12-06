@@ -407,7 +407,7 @@ pub struct MonthEntitlement {
     pub business_revision: u64,
     /// Versioned execution-cost weights.
     pub weights: ExecutionWeights,
-    /// Contiguous quota segments, limited to 64 by protocol validation.
+    /// Contiguous quota segments retaining each change of rate or supporting contract.
     pub segments: Vec<MonthSegment>,
     /// Total monthly units, rounding down once after summing weighted durations.
     pub allowed_units: u64,

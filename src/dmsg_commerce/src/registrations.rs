@@ -43,12 +43,17 @@ fn product_version_key(product_id: &str, config_version: u64) -> [u8; 40] {
 /// stores an exact byte-for-byte match for `(product_id, config_version)`.
 pub(crate) fn intern_product(product: &ProductRegistration) -> bool {
     let key = product_version_key(&product.product_id, product.config_version);
-    if let Some(existing) = PRODUCT_HISTORY_CACHE.with_borrow(|c| c.get(&key).cloned()) {
-        return existing == *product;
+    // ICRC treats an explicit zero subaccount and an omitted subaccount as equal.
+    // The checkout commitment hashes their distinct serialized representations.
+    let matches = |existing: &ProductRegistration| {
+        existing == product && existing.merchant.subaccount == product.merchant.subaccount
+    };
+    if let Some(matched) = PRODUCT_HISTORY_CACHE.with_borrow(|c| c.get(&key).map(matches)) {
+        return matched;
     }
     let stored = PRODUCT_HISTORY.with_borrow(|t| t.get(&store::FixedKey(key)).map(|v| v.0));
     if let Some(existing) = stored {
-        let matched = existing == *product;
+        let matched = matches(&existing);
         PRODUCT_HISTORY_CACHE.with_borrow_mut(|c| {
             if c.len() >= 512 {
                 c.clear();
@@ -276,7 +281,6 @@ fn register_integration_product(product: ProductRegistration) -> Result<()> {
     store::check_admin(ic_cdk::api::msg_caller())?;
     if check_product(&product)? {
         PRODUCTS.with_borrow_mut(|t| t.put(product.product_id.as_bytes(), &product));
-        let _ = intern_product(&product);
         PRODUCT_CACHE.with_borrow_mut(|c| {
             if let Some(m) = c.as_mut() {
                 m.insert(product.product_id.clone(), product.clone());

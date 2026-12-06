@@ -354,8 +354,7 @@ fn overlaps_other_formal(s: &model::Subject, start: u64, expiry: u64) -> bool {
         let end = model::end(c);
         c.source.priority() == 2
             && !matches!(c.source, ContractSource::AppStore { .. })
-            && c.starts_at_ms < expiry
-            && start < end
+            && start.max(c.starts_at_ms) < end.min(expiry)
     })
 }
 
@@ -377,6 +376,8 @@ fn apply(
             c.starts_at_ms > t.purchased_at_ms
                 && !c.source.is_grant()
                 && c.source.is_sandbox() == (t.environment == StoreEnvironment::Sandbox)
+                && (matches!(c.source, ContractSource::AppStore { .. })
+                    || c.starts_at_ms < model::end(c))
         })
         .map(|c| c.starts_at_ms)
         .min();
@@ -411,7 +412,7 @@ fn apply(
             .expires_at_ms
             .ok_or_else(|| dmsg_types::invalid("subscription expiry"))?;
         ensure_valid(
-            expiry - t.purchased_at_ms <= 400 * DAY,
+            expiry <= existing.expires_at_ms || expiry - t.purchased_at_ms <= 400 * DAY,
             "subscription interval",
         )?;
         existing.expires_at_ms = expiry;
@@ -652,7 +653,10 @@ fn apply_one(
     // Pausing new admissions must still allow revocations and status refreshes of
     // already-recorded transactions so existing paid users do not lapse after 24 hours.
     ensure(
-        !store::config(|c| c.paused) || !new_transaction || transaction.revoked_at_ms.is_some(),
+        !store::config(|c| c.paused)
+            || !new_transaction
+            || transaction.revoked_at_ms.is_some()
+            || transaction.is_upgraded == Some(true),
         Error::Forbidden,
     )?;
     let kind = with_config(|cfg| {
@@ -1537,6 +1541,17 @@ mod tests {
             apply(&mut s, &delayed, &StoreProductKind::Plan(PlanId::Pro), &cat, NOW),
             Err(Error::Forbidden)
         );
+        // A cancelled, unstarted cash renewal occupies no part of the Apple interval.
+        s.contracts[0].terminated_at_ms = Some(NOW);
+        apply(
+            &mut s,
+            &delayed,
+            &StoreProductKind::Plan(PlanId::Pro),
+            &cat,
+            NOW,
+        )
+        .unwrap();
+        assert_eq!(s.active(NOW).unwrap().plan.plan_id, PlanId::Pro);
         // Apple storage add-on rejects a stale base subscription lease, and accepts once fresh.
         let mut apple_sub = transaction("403", NOW - DAY);
         apple_sub.environment = StoreEnvironment::Production;

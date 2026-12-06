@@ -13,6 +13,10 @@ pub(crate) fn now() -> u64 {
     nanos_to_millis(ic_cdk::api::time())
 }
 
+thread_local! {
+    static UPGRADED_AT: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
 pub(crate) fn valid_subject(b: &Beneficiary) -> Result<()> {
     beneficiary_account(b)?;
     ensure(
@@ -253,7 +257,7 @@ fn init(args: CommerceInit) {
     set_config(Config::new(args));
     persist_config();
     publish_certification(at);
-    crate::settlement::start();
+    crate::settlement::start(at);
 }
 
 #[ic_cdk::pre_upgrade]
@@ -264,14 +268,16 @@ fn pre_upgrade() {
 #[ic_cdk::post_upgrade]
 fn post_upgrade() {
     let started = ic_cdk::api::performance_counter(0);
+    let at = now();
+    UPGRADED_AT.set(at);
     // Decoding the configuration rejects another stable schema before any call runs.
     config(|_| ());
     load_catalogs();
     resume_cert_migration();
     crate::registrations::reload_caches();
     crate::checkout_store::reload_caches();
-    publish_certification(now());
-    crate::settlement::start();
+    publish_certification(at);
+    crate::settlement::start(at);
     ic_cdk::println!(
         "commerce_upgrade subjects={} instructions={}",
         SUBJECTS.with_borrow(|t| t.len()),
@@ -426,7 +432,9 @@ fn validate_schedule_policy(c: Catalog) -> Validation {
 
 #[ic_cdk::update]
 fn refresh_catalog() -> Catalog {
-    certify_catalog(now())
+    let at = now();
+    certify_catalog(at);
+    catalog(at)
 }
 
 #[ic_cdk::query]
@@ -545,12 +553,14 @@ async fn refresh_loaded(
 #[ic_cdk::update]
 async fn refresh_entitlement(b: Beneficiary) -> Result<EntitlementView> {
     valid_subject(&b)?;
+    let at = now();
+    certify_catalog(at);
     let s = load(&b)?;
     refresh_loaded(
         s,
         ic_cdk::api::canister_self(),
         ic_cdk::api::msg_caller(),
-        now(),
+        at,
     )
     .await
     .map(|(_, view, _)| view)
@@ -655,9 +665,15 @@ async fn get_execution_entitlement(
         s.created_at_ms = Some(account_created_at_ms);
         save_subject(&s);
     }
-    let (s, view, at) = refresh_loaded(s, home, caller, at).await?;
+    let (mut s, mut view, at) = refresh_loaded(s, home, caller, at).await?;
     ensure(month_utc(at)? == month, Error::MembershipStale)?;
-    let month = model::month(&s, &month_catalogs(month, at)?, month)?;
+    let mut month = model::month(&s, &month_catalogs(month, at)?, month)?;
+    // Earlier wasm collapsed long histories to 64 segments. A user home may
+    // already hold that digest and requires a new revision for the corrected month.
+    if month.segments.len() > 64 && view.issued_at_ms < UPGRADED_AT.get() {
+        view = publish(home, &mut s, at)?;
+        month.month_revision = view.lease_revision;
+    }
     Ok(ExecutionEntitlement { view, month })
 }
 

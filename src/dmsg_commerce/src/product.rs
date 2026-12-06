@@ -156,7 +156,7 @@ fn released_key(offer: &BillingOffer) -> Hash {
 /// Remove local adapter artifacts that can no longer be exercised once `order` is archived:
 /// - `DELIVERED` decisions (only used for cash cancellation before term end),
 /// - single-use storage add-on `BOOKS` rows once expired,
-/// - `RELEASED` operation markers once both `accept_by_ms` and `expires_at_ms` have elapsed.
+/// - `RELEASED` operation markers after the latest possible reservation deadline.
 pub(crate) fn prune_archived_order(order: &crate::checkout_model::Order, at: u64) {
     #[cfg(target_arch = "wasm32")]
     if order.quote.product.adapter != ic_cdk::api::canister_self() {
@@ -171,15 +171,32 @@ pub(crate) fn prune_archived_order(order: &crate::checkout_model::Order, at: u64
     {
         DELIVERED.with_borrow_mut(|t| t.delete(contract_id.as_slice()));
     }
-    if matches!(Sku::parse(&offer.sku), Ok(Sku::Storage(_))) && offer.expires_at_ms <= at {
+    if matches!(Sku::parse(&offer.sku), Ok(Sku::Storage(_))) {
         let key = topic(offer);
-        BOOKS.with_borrow_mut(|t| t.delete(key.as_slice()));
+        BOOKS.with_borrow_mut(|t| {
+            if let Some(book) = t.load(key.as_slice())
+                && book.reservation.as_ref().is_none_or(|r| {
+                    r.request.offer == *offer && r.decision_id.is_none() && r.until_ms <= at
+                })
+                && book.contracts.iter().all(|c| c.offer.expires_at_ms <= at)
+            {
+                t.delete(key.as_slice());
+            }
+        });
     }
-    if offer.accept_by_ms <= at && offer.expires_at_ms <= at {
+    if at
+        >= offer
+            .expires_at_ms
+            .min(offer.accept_by_ms.saturating_add(APPLICATION_TTL_MS))
+    {
         let scoped = released_key(offer);
+        let hash = billing_offer_hash(offer);
         RELEASED.with_borrow_mut(|t| {
-            t.delete(scoped.as_slice());
-            t.delete(offer.operation_id.as_slice());
+            for key in [scoped, offer.operation_id] {
+                if t.load(key.as_slice()) == Some(hash) {
+                    t.delete(key.as_slice());
+                }
+            }
         });
     }
 }
@@ -920,6 +937,25 @@ pub(crate) fn observe(s: &mut Subject, view: &PandaClaimView, at: u64) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn archive_only_removes_release_markers_for_its_exact_offer() {
+        use crate::checkout_model::{Order, fixture};
+        let order = Order::new(fixture::base::principal(8), fixture::open());
+        let offer = &order.quote.offer;
+        let this = billing_offer_hash(offer);
+        let other = Hash::new([77; 32]);
+        let scoped = released_key(offer);
+        RELEASED.with_borrow_mut(|t| {
+            t.put(offer.operation_id.as_slice(), &other);
+            t.put(scoped.as_slice(), &this);
+        });
+        prune_archived_order(&order, offer.accept_by_ms + APPLICATION_TTL_MS);
+        RELEASED.with_borrow(|t| {
+            assert_eq!(t.load(offer.operation_id.as_slice()), Some(other));
+            assert_eq!(t.load(scoped.as_slice()), None);
+        });
+    }
 
     #[test]
     fn skus_select_one_product_kind() {

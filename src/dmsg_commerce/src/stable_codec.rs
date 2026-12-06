@@ -88,7 +88,7 @@ impl<L: Serialize, C: Serialize> Serialize for Versioned<L, C> {
 
 impl<'de, L, C> Deserialize<'de> for Versioned<L, C>
 where
-    L: de::DeserializeOwned,
+    L: Deserialize<'de>,
     C: Deserialize<'de>,
 {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
@@ -96,7 +96,7 @@ where
 
         impl<'de, L, C> Visitor<'de> for DualVisitor<L, C>
         where
-            L: de::DeserializeOwned,
+            L: Deserialize<'de>,
             C: Deserialize<'de>,
         {
             type Value = Versioned<L, C>;
@@ -123,15 +123,13 @@ where
                 self,
                 mut map: A,
             ) -> std::result::Result<Self::Value, A::Error> {
-                // Only reached when reading a pre-schema-9 record; round-trip the map through
-                // `cbor2`'s native deserializer so both `#[derive(Cbor)]` integer-keyed maps and
-                // legacy string-keyed `serde::Deserialize` structs decode identically.
                 let mut entries = Vec::new();
-                while let Some(pair) = map.next_entry::<cbor2::Value, cbor2::Value>()? {
+                while let Some(pair) = map.next_entry()? {
                     entries.push(pair);
                 }
-                let raw = cbor2::to_vec(&cbor2::Value::Map(entries)).map_err(de::Error::custom)?;
-                let value = cbor2::from_slice::<L>(&raw).map_err(de::Error::custom)?;
+                let value = cbor2::Value::Map(entries)
+                    .deserialized()
+                    .map_err(de::Error::custom)?;
                 Ok(Versioned::Legacy(Box::new(value)))
             }
         }
@@ -1171,9 +1169,9 @@ impl StableCodec for Config {
             day: self.day,
             orders: self.orders,
             minute: self.minute,
-            reads: self.reads.clone(),
-            refreshes: self.refreshes.clone(),
-            authorizations: self.authorizations.clone(),
+            reads: self.reads.totals(),
+            refreshes: self.refreshes.totals(),
+            authorizations: self.authorizations.totals(),
             cert_migration: self.cert_migration.clone(),
         }
     }
@@ -2265,6 +2263,20 @@ mod tests {
     use dmsg_protocol::{billing::next_year, canonical, digest};
     use dmsg_runtime::storage::{compact_bytes, compact_from_bytes};
     use dmsg_types::DAY;
+
+    #[test]
+    fn order_roundtrip_keeps_the_exact_merchant_subaccount_in_the_quote_hash() {
+        let mut order = Order::new(fixture::base::principal(8), fixture::open());
+        order.quote.product.merchant.subaccount = None;
+        let _ = compact_bytes(&order);
+        order.quote.product.merchant.subaccount = Some([0; 32]);
+        let expected = dmsg_protocol::commerce_v2::checkout_quote_hash(&order.quote);
+        let restored: Order = compact_from_bytes(&compact_bytes(&order));
+        assert_eq!(
+            dmsg_protocol::commerce_v2::checkout_quote_hash(&restored.quote),
+            expected
+        );
+    }
 
     #[test]
     fn local_subject_uses_integer_keys_without_changing_public_projection() {

@@ -7,6 +7,54 @@ const DAY_MS: u64 = 86_400_000;
 const NOW: u64 = 1_000 * DAY_MS;
 
 #[test]
+fn subscription_preview_must_match_the_requested_purchase() {
+    let mut offer = fixture::base::offer();
+    offer.app_id = DMSG_APP.into();
+    let b = offer.beneficiary.clone();
+    let op = offer.operation_id;
+    let sku = offer.sku.clone();
+    assert_eq!(
+        prepare::check_subscription_preview(&offer, &b, &sku, op),
+        Ok(())
+    );
+    assert_eq!(
+        prepare::check_subscription_preview(&offer, &b, "different-plan", op),
+        Err(Error::IntegrityFailed)
+    );
+    offer.operation_id = Hash::new([84; 32]);
+    assert_eq!(
+        prepare::check_subscription_preview(&offer, &b, &sku, op),
+        Err(Error::IntegrityFailed)
+    );
+    offer.operation_id = op;
+    offer.beneficiary.authority_canister = Principal::anonymous();
+    assert_eq!(
+        prepare::check_subscription_preview(&offer, &b, &sku, op),
+        Err(Error::IntegrityFailed)
+    );
+}
+
+#[test]
+fn cash_preview_must_use_the_selected_ledger_even_if_both_are_verified() {
+    let quote = fixture::checkout();
+    let mut other = quote.asset.clone();
+    other.ledger = fixture::base::principal(94);
+    let selected = other.ledger;
+    let assets = [other, quote.asset.clone()].map(|policy| SettlementAssetView {
+        policy,
+        ledger_verified: true,
+    });
+    assert_eq!(
+        prepare::check_cash_asset(&quote, quote.asset.ledger, &assets),
+        Ok(())
+    );
+    assert_eq!(
+        prepare::check_cash_asset(&quote, selected, &assets),
+        Err(Error::IntegrityFailed)
+    );
+}
+
+#[test]
 fn benefit_list_uses_tier_devices_and_the_hubs_actual_wallet_quotas() {
     use dmsg_types::wallet::PlanQuota;
     let catalog = Catalog {

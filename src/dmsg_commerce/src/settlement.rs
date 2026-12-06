@@ -35,11 +35,12 @@ const BACKLOG_REARM_MS: u64 = 5_000;
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 struct Backfill {
-    // Independent cursors keep pending transfers moving while orders backfill.
+    // Schema 8 completed the settlement pass without indexing unfunded orders for expiry.
+    // Use a new order cursor so existing installations also visit those rows.
     // Older cursors restart safely: scheduling is idempotent.
-    order_after: Option<Hash>,
+    order_expiry_after: Option<Hash>,
     transfer_after: Option<Hash>,
-    orders_done: bool,
+    order_expiry_done: bool,
     transfers_done: bool,
 }
 
@@ -97,7 +98,7 @@ fn backfill_transfers_done() -> bool {
 fn backfill_done() -> bool {
     BACKFILL.with_borrow(|t| {
         let b = &t.get().0;
-        b.orders_done && b.transfers_done
+        b.order_expiry_done && b.transfers_done
     })
 }
 
@@ -258,6 +259,10 @@ fn backoff_delay(job: Job, error: &Error) -> u64 {
         }
         return FEE_BLOCKED_RETRY_MS;
     }
+    retry_delay(job)
+}
+
+fn retry_delay(job: Job) -> u64 {
     let key = job.key();
     let attempt = FAILURES.with_borrow_mut(|m| {
         if m.len() >= 4096 && !m.contains_key(&key) {
@@ -287,7 +292,7 @@ pub(crate) fn wake_fee_blocked(at: u64) {
 /// indexed immediately, including writes behind a backfill cursor.
 fn backfill(at: u64) {
     let mut cursor = BACKFILL.with_borrow(|t| t.get().0.clone());
-    if cursor.orders_done && cursor.transfers_done {
+    if cursor.order_expiry_done && cursor.transfers_done {
         return;
     }
     if !cursor.transfers_done {
@@ -298,13 +303,14 @@ fn backfill(at: u64) {
         cursor.transfer_after = rows.last().map(|t| t.view.transfer_id);
         cursor.transfers_done = rows.len() < BATCH / 2;
     }
-    if !cursor.orders_done {
-        let rows = checkout_store::settlement_orders(cursor.order_after, BATCH / 2);
+    if !cursor.order_expiry_done {
+        let rows = checkout_store::settlement_orders(cursor.order_expiry_after, BATCH / 2);
         for o in &rows {
             schedule_order(o, at);
+            checkout_store::index_order_expiry(o);
         }
-        cursor.order_after = rows.last().map(|o| o.id);
-        cursor.orders_done = rows.len() < BATCH / 2;
+        cursor.order_expiry_after = rows.last().map(|o| o.id);
+        cursor.order_expiry_done = rows.len() < BATCH / 2;
     }
     BACKFILL.with_borrow_mut(|t| t.set(Stored(cursor)));
 }
@@ -351,9 +357,8 @@ fn due(at: u64) -> Vec<(Job, u64)> {
 }
 
 /// Re-arm the event-driven timer after init or upgrade; idle canisters arm nothing.
-pub(crate) fn start() {
+pub(crate) fn start(at: u64) {
     ARMED.with(|cell| cell.set(None));
-    let at = now();
     if crate::store::cert_migration_pending() {
         arm_at(at, at.saturating_add(BACKLOG_REARM_MS));
         return;
@@ -419,98 +424,45 @@ async fn run() {
             }
         }
     }
-    // Prepare eligible due transfers and dispatch concurrently in bounded chunks.
-    let mut ready = Vec::new();
-    for (id, deadline) in transfers {
-        let job = Job::Transfer(id);
-        if JOBS.with_borrow(|t| t.load(&job.key())) != Some(deadline) {
-            continue;
-        }
-        let t = match checkout_store::transfer(id) {
-            Ok(t) => t,
-            Err(_) => {
-                schedule(job, None, at, false);
-                continue;
-            }
-        };
-        if t.view.status != CashTransferStatus::Pending {
-            schedule_transfer_inner(&t, at, false);
-            if JOBS.with_borrow(|t| t.load(&job.key())).is_none() {
-                continue;
-            }
-        }
-        ready.push(id);
-    }
-    for chunk in ready.chunks(PARALLEL_TRANSFERS) {
-        let futs = chunk.iter().map(|&id| async move {
-            let mut local_at = at;
-            let res = checkout::dispatch_transfer(id, caller, true, &mut local_at).await;
-            (id, local_at, res)
-        });
-        let results = join_all(futs).await;
-        at = now();
-        for (id, _, res) in results {
+    for chunk in transfers.chunks(PARALLEL_TRANSFERS) {
+        futures::future::join_all(chunk.iter().map(|&(id, deadline)| async move {
             let job = Job::Transfer(id);
-            match res {
-                Ok(_) => {
-                    FAILURES.with_borrow_mut(|m| m.remove(&job.key()));
-                }
-                Err(error) => {
-                    let delay = backoff_delay(job, &error);
-                    if JOBS.with_borrow(|t| t.load(&job.key())).is_some() {
-                        schedule(job, Some(at.saturating_add(delay)), at, false);
-                    }
-                    ic_cdk::println!("commerce settlement {job:?}: {error:?}");
+            if JOBS.with_borrow(|t| t.load(&job.key())) != Some(deadline) {
+                return;
+            }
+            let Ok(t) = checkout_store::transfer(id) else {
+                schedule(job, None, at, false);
+                return;
+            };
+            if t.view.status != CashTransferStatus::Pending {
+                schedule_transfer_inner(&t, at, false);
+                if !JOBS.with_borrow(|t| t.contains(&job.key())) {
+                    return;
                 }
             }
-        }
+            let mut local_at = at;
+            let result = checkout::dispatch_transfer(id, caller, true, &mut local_at).await;
+            // A ledger rejection is a successful call. The durable index tells us
+            // whether the recorded outcome still needs another attempt.
+            if JOBS.with_borrow(|t| t.contains(&job.key())) {
+                schedule(
+                    job,
+                    Some(local_at.saturating_add(retry_delay(job))),
+                    local_at,
+                    false,
+                );
+            }
+            if let Err(error) = result {
+                ic_cdk::println!("commerce settlement {job:?}: {error:?}");
+            }
+        }))
+        .await;
+        at = now();
     }
     if earliest_due().is_none_or(|next| next > at) {
         let _ = checkout_store::sweep(at.saturating_sub(AUTO_SWEEP_GRACE_MS));
     }
     arm_next(at);
-}
-
-/// Poll a bounded batch of futures concurrently without requiring `futures/alloc`.
-async fn join_all<F: std::future::Future>(iter: impl IntoIterator<Item = F>) -> Vec<F::Output> {
-    use std::{future::poll_fn, pin::Pin, task::Poll};
-
-    struct Slot<F: std::future::Future> {
-        fut: Option<Pin<Box<F>>>,
-        out: Option<F::Output>,
-    }
-
-    let mut slots: Vec<Slot<F>> = iter
-        .into_iter()
-        .map(|f| Slot {
-            fut: Some(Box::pin(f)),
-            out: None,
-        })
-        .collect();
-    poll_fn(|cx| {
-        let mut pending = false;
-        for slot in &mut slots {
-            if let Some(pinned) = slot.fut.as_mut() {
-                match pinned.as_mut().poll(cx) {
-                    Poll::Ready(val) => {
-                        slot.out = Some(val);
-                        slot.fut = None;
-                    }
-                    Poll::Pending => pending = true,
-                }
-            }
-        }
-        if pending {
-            Poll::Pending
-        } else {
-            Poll::Ready(())
-        }
-    })
-    .await;
-    slots
-        .into_iter()
-        .map(|slot| slot.out.expect("future completed"))
-        .collect()
 }
 
 #[cfg(test)]
@@ -625,11 +577,43 @@ mod tests {
         schedule(job, None, at, false);
         backfill(at);
         assert!(due(at).contains(&(job, at)));
-        assert!(!BACKFILL.with_borrow(|t| t.get().0.orders_done));
+        assert!(!BACKFILL.with_borrow(|t| t.get().0.order_expiry_done));
         backfill(at);
         backfill(at);
-        assert!(BACKFILL.with_borrow(|t| t.get().0.orders_done && t.get().0.transfers_done));
+        assert!(BACKFILL.with_borrow(|t| t.get().0.order_expiry_done && t.get().0.transfers_done));
         assert_eq!(due(at), vec![(job, at)]);
+    }
+
+    #[test]
+    fn completed_schema_8_backfill_still_indexes_abandoned_orders() {
+        use crate::checkout_model::fixture;
+
+        #[derive(Serialize)]
+        struct Schema8Backfill {
+            orders_done: bool,
+            transfers_done: bool,
+        }
+
+        let legacy = dmsg_protocol::canonical(&Schema8Backfill {
+            orders_done: true,
+            transfers_done: true,
+        });
+        let cursor: Backfill = cbor2::from_slice(&legacy).unwrap();
+        assert!(cursor.transfers_done && !cursor.order_expiry_done);
+        BACKFILL.with_borrow_mut(|t| t.set(Stored(cursor)));
+        store::set_config(store::Config::new(fixture::init()));
+        let mut o = Order::new(fixture::base::principal(8), fixture::open());
+        o.status = CheckoutStatus::AwaitingFunding;
+        checkout_store::save_state(&o);
+        let deadline = o.archive_after().unwrap();
+        assert_eq!(checkout_store::earliest_expiry(), None);
+        backfill(deadline);
+        assert_eq!(checkout_store::earliest_expiry(), Some(deadline));
+        assert_eq!(checkout_store::sweep(deadline).orders, 1);
+        assert_eq!(
+            checkout_store::order(o.id).unwrap().authorization,
+            o.authorization
+        );
     }
 
     #[test]
@@ -645,8 +629,11 @@ mod tests {
                 after: Some(Hash::new([7; 32])),
             });
             let cursor: Backfill = cbor2::from_slice(&bytes).unwrap();
-            assert!(!cursor.orders_done && !cursor.transfers_done);
-            assert_eq!((cursor.order_after, cursor.transfer_after), (None, None));
+            assert!(!cursor.order_expiry_done && !cursor.transfers_done);
+            assert_eq!(
+                (cursor.order_expiry_after, cursor.transfer_after),
+                (None, None)
+            );
         }
     }
 

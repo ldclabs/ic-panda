@@ -135,7 +135,7 @@ Accounts, root secrets, funds and accounting must survive upgrades; reinstalling
 | user | 21 million accounts per home; 100,000 new accounts per UTC day | [Account capacity](../src/dmsg_user/README.md#容量与成本) |
 | handle | 10 million active names | [Name capacity](../src/dmsg_handle/README.md#容量与成本) |
 | COSE | 1 million accounts with recovery derivations, across all homes | [Recovery capacity](../src/dmsg_cose/README.md#容量与扩展) |
-| commerce | 10 million beneficiaries and 10 million lifetime orders | [Commerce](../src/dmsg_commerce/README.md) |
+| commerce | Governance ceilings of 50 million beneficiaries and 100 million lifetime orders | [Commerce](../src/dmsg_commerce/README.md) |
 | membership | 1 million full records, 10 million lifetime operations | [Membership](../src/membership/README.md) |
 | directory | 64 KiB per document; no total-count constant | [Directory](../src/dmsg_directory/README.md) |
 | wallet | 64 members, 256 addresses, 64 cosigners | [Wallet](../src/dmsg_wallet/README.md) |

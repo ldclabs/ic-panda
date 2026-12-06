@@ -502,8 +502,14 @@ fn validate_transaction(
             ensure_valid(t.base_contract_id.is_none(), "subscription base")?;
             ensure_valid(
                 t.order_id.is_some()
-                    && t.expires_at_ms
-                        .is_some_and(|e| e >= t.purchased_at_ms && e - t.purchased_at_ms <= 400 * DAY)
+                    && t.expires_at_ms.is_some_and(|e| {
+                        e >= t.purchased_at_ms
+                            && (e - t.purchased_at_ms <= 400 * DAY
+                                || previous.is_some_and(|p| {
+                                    p.transaction.order_id == t.order_id
+                                        && p.transaction.expires_at_ms.is_some_and(|old| e <= old)
+                                }))
+                    })
                     && t.term_starts_at_ms
                         .is_none_or(|start| start <= t.purchased_at_ms),
                 "subscription period",
@@ -635,8 +641,7 @@ fn apply(
                     !s.contracts.iter().any(|c| {
                         let end = model::end(c);
                         c.source.priority() == 2
-                            && c.starts_at_ms < expires
-                            && t.purchased_at_ms < end
+                            && t.purchased_at_ms.max(c.starts_at_ms) < end.min(expires)
                             && !matches!(
                                 &c.source,
                                 ContractSource::GooglePlay { token_hash, environment, .. }
@@ -808,16 +813,9 @@ fn apply_one(
         &transaction.token_hash,
     );
     let previous = TOKENS.with_borrow(|m| m.load(token.as_slice()));
-    // Pausing new admissions still permits revocations, replacements, and status refreshes
-    // of already-recorded tokens so existing paid subscribers do not lapse after 24 hours.
-    ensure(
-        !store::config(|c| c.paused)
-            || previous.is_some()
-            || !eligible(&transaction.state)
-            || transaction.replaced,
-        Error::Forbidden,
-    )?;
     let kind = with_config(|cfg| validate_transaction(&transaction, cfg, previous.as_ref(), at))?;
+    let id = transaction_id(&transaction, &kind);
+    let prior = RECEIPTS.with_borrow(|m| m.load(id.as_slice()));
     let linked = transaction
         .linked_token_hash
         .map(|hash| {
@@ -834,8 +832,6 @@ fn apply_one(
             Error::Forbidden,
         )?;
     }
-    let id = transaction_id(&transaction, &kind);
-    let prior = RECEIPTS.with_borrow(|m| m.load(id.as_slice()));
     let facts = fingerprint(&transaction);
     let mut subject = api::get_subject(&transaction.beneficiary)?;
     if previous.as_ref().is_some_and(|p| {
@@ -845,6 +841,15 @@ fn apply_one(
     }) {
         return subject.view.ok_or(Error::NotFound).map(|v| (v, false));
     }
+    // Renewals have a new order ID on the same token. Only an already admitted
+    // receipt may grant service during a pause. Negative observations still apply.
+    ensure(
+        !store::config(|c| c.paused)
+            || prior.as_ref().is_some_and(|r| r.delivered)
+            || !eligible(&transaction.state)
+            || transaction.replaced,
+        Error::Forbidden,
+    )?;
     let catalog = store::catalog(at);
     let parent = transaction
         .base_contract_id

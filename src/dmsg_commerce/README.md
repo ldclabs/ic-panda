@@ -166,7 +166,7 @@ Production 配置可通过 `accept_sandbox = opt true` 接受 Sandbox 年度套�
 - 从未购买或获赠的账户没有主体，也没有认证叶：`get_entitlement_batch` 返回不存在证明，配合认证目录即为 Free。`get_execution_entitlement` 对这类账户按目录和 user home 提供的账户创建时间直接计算，不写状态，租约版本为 0；已保存主体的第一次投影是版本 1。
 - `EntitlementView` 是合同的投影：当前基础档（没有有效合同时为 Free）加上有效的存储包。租约长度取决于权益能否被收回：首购现金退款窗口内的租约最长一小时；窗口外的现金、已到期和 Free 租约最长 30 天；App Store 与 Google Play 租约最长 24 小时（配合服务端通知与验证方刷新）；固定时长赠予/补偿租约最长 7 天（由本 canister 直接撤销并即时重认证）；PANDA 资格可能丢失，由 PANDA 支撑的租约不超过 1 天，也不超过 membership 的资格租约。所有租约都在下一个合同或存储包边界、下一个目录生效时间截止。资格不可核验时，视图截止时间等于签发时间，不会退化为可复用的 Free 租约。视图以 `entitlement_key(beneficiary)` 写入认证树；若重投影结果与现有视图语义一致且未推进 `valid_until_ms`（包括持续 `Unverifiable`/`Suspended`），则跳过 `lease_revision` 递增与认证树重写。
 - `refresh_entitlement` 在视图剩余不足 10 分钟、业务版本变化、目录切换或新增目录排期落入旧租约时重新投影，否则返回原视图。新增排期会截断刷新后的租约；仅目录变化沿用已核验资格，不额外读取 SNS。当前合同来自 PANDA 且需要续租时，先调用 membership 的 `refresh_panda_claim`，它在同一个 10 分钟窗口内重新核验合格的认领：membership 返回 `Pending`、`QuotaExceeded`，或调用本身没有完成（membership 停止、`Unavailable`、`ExecutionUnknown`），都表示没有读取 SNS，原资格截止时间继续有效；目录变化仍会更新资源投影和租约版本，但不会延长资格。只有明确的否定答案把合同标为不可核验。两种情况都在 1 分钟内不再重试。
-- `get_execution_entitlement(beneficiary, month, account_created_at_ms)` 只接受该主体的 user home，返回视图和当月的 `MonthEntitlement`。当月按合同、资格暂停和实际生效的目录切分为最多 64 个片段；资格暂停期间按 Free 计算，从账户创建时间开始积分，最后向下取整。user home 最多缓存 1 小时，与资源租约长度无关。
+- `get_execution_entitlement(beneficiary, month, account_created_at_ms)` 只接受该主体的 user home，返回视图和当月的 `MonthEntitlement`。当月按合同、资格暂停和实际生效的目录保留连续的真实片段，每段记录原费率和合同来源；资格暂停期间按 Free 计算，从账户创建时间开始积分，最后向下取整。合同、暂停与目录条数限定每月最多 16,769 个片段。超过 64 段的月份需要先升级 user home 的额度校验。user home 最多缓存 1 小时，与资源租约长度无关。
 - 新老会员都可享受当前同档套餐更高的资源额度：`effective_limits` 取合同快照与当前目录的逐项较大值，执行额度只比较相同执行权重下的单位；合同价格、期限和 `plan_snapshot` 保持原样。月签名额度按目录实际生效时间分段折算，不追溯改写之前的片段，也不重置已用次数。已有账户刷新权益即可领取新额度，无需重新购买。
 
 ### 目录
@@ -200,7 +200,7 @@ Production 配置可通过 `accept_sandbox = opt true` 接受 Sandbox 年度套�
 | 应用 / 产品注册        | 64 / 256                                                             |
 | 结算资产               | 2 个，每种资产最多一个                                               |
 | 每个账本的有效价格快照 | 256（先清理过期条目，仍满时按 `policy_version` FIFO 淘汰最旧快照）   |
-| 每个主体的合同 / 存储包 | 64（先清理历史月与已结束沙盒/测试合同） / 64                        |
+| 每个主体的合同 / 存储包 | 64（保留当月计量与可恢复的商店合同） / 64                        |
 | 入口拦截（`inspect_message`） | 显式 update 白名单、载荷大小上限、治理/验证方/收款方/订单存在性预检 |
 
 只有实际发出的外部调用才计入额度；本地退款分配、重复请求和被 guard 拦下的并发调用不计。计数按分钟保存在 heap，升级时由 `pre_upgrade` 写入稳定内存。全局额度只影响可用性：大量不同的 principal 可以在一分钟内耗尽它，但不会影响资金。
@@ -212,11 +212,13 @@ Production 配置可通过 `accept_sandbox = opt true` 接受 Sandbox 年度套�
 - 订单须没有可退余额（不大于单次网络费的粉尘余额不阻断归档，也不会把已归档订单重新拉回热表）、服务准备、费用准备和未完成出金，并已有确定的产品结果（过期未入金的 `AwaitingFunding` 订单在 `activation_deadline_ms + 30 天` 后归档并转为 `RefundCommitted`）；在最后一次资金变动与服务终点（或激活期限）两者较晚值之后 30 天归档。
 - 归档本地适配器订单时，同步清理已不可取消的 `DELIVERED` 决定、已过期的单次存储加购 `BOOKS` 行以及已过期的 `RELEASED` 标记。
 - 出金腿在 `Succeeded` 或 `Superseded` 之后 30 天归档。`Unknown`、未完成的出金和未结清的资金不会归档。
-- 冷订单删除重复的授权与决定正文，保留输入摘要、完整报价、最终回执、入金引用和账本余额。直接读取和读者索引照常可用。迟到的入金会把原订单恢复为热记录，并原路退款。区块去重记录和订单 ID 永不回收。
+- 冷订单在产品预留已解决后删除重复授权；过期未入金的订单保留原授权，直至适配器确认释放。归档会删除决定正文，保留输入摘要、完整报价、最终回执、入金引用和账本余额。直接读取和读者索引照常可用。迟到的入金会把原订单恢复为热记录，并原路退款。区块去重记录和订单 ID 永不回收。
 
 `Applied` 订单要等自动归集全部收入、退回可支付的费用准备且所有出金完成后才能归档。最后一次归集带走无法单独退回的余额；更大的余额由定时任务自动退回付款人，`claim_checkout_fee_reserve` 仍可手动推进。
 
 ### 存储
+
+升级时，后台按页为既有热订单补齐过期索引。
 
 稳定布局为 schema 9，并向后兼容惰性解码 schema 8 记录（`Subject`、`Order`、`Transfer` 及 Apple/Play/Promo 均按首字节区分旧 map 与新 `[9, compact_map]` 整数键紧凑 CBOR；不兼容的 schema 直接 trap）。`MemoryManager` 使用 128 页（8 MiB）的分配桶，可寻址 256 GiB。`governance` 不再写入 `ORDER_READERS` / `TRANSFER_READERS` 每条冗余索引行，治理分页直接跨热表与冷表归并读取。
 
@@ -263,6 +265,7 @@ heap 保存配置缓存（含每 caller 限流表）、目录与已认证目录�
 ### 新增批量与只读预览接口
 
 - `apply_app_store_transactions_batch(vec StoreTransaction)` / `apply_google_play_transactions_batch(vec PlayTransaction)`：单条 update 最多提交 64 条已验证交易，逐条返回独立结果，并在末尾仅发布一次认证根。
+- `refresh_entitlement` 一并认证当时生效的目录；即使账户没有权益记录，也能用缺席证明和新目录计算 Free 限额。
 - `prepare_account_subscription_query` / `quote_checkout_query`：本地报价只读 `query` 预览接口（客户端仍本地校验并在 `open_checkout` 中经共识复核）；旧版 update 接口保留兼容。
 - `clear_settlement_price_authority` / `validate_clear_settlement_price_authority`：治理清除已委派的价格权威，恢复为仅 governance/controller 可发价。
 
@@ -475,7 +478,7 @@ commerce 自动执行收入归集、费用准备退回和已分配出金的派�
 
 ### 升级
 
-升级要求 schema 不变。先停止 canister，等在途的账本与产品回调完成，创建快照，再升级、启动：
+当前版本支持从 schema 8 原地升级到 schema 9。先停止 canister，等在途的账本与产品回调完成，创建快照，再升级、启动：
 
 ```sh
 icp canister stop dmsg_commerce -e ic
@@ -486,9 +489,11 @@ icp canister start dmsg_commerce -e ic
 
 升级不传参数，`post_upgrade` 不读取参数，配置不会因此改变；`icp deploy` 安装前会比较新构建的接口与已部署的接口，不兼容时停下。`pre_upgrade` 保存调用计数，不能跳过。升级打断的出金腿停在 `InFlight`，定时任务在去重窗口内以原参数重试，也可用 `process_checkout_transfer` 手动恢复；停在 `Reserving` 或 `Applying` 的订单用 `reconcile_checkout` 恢复。
 
-升级不重建认证树，成本不随订单和主体数量增长，见“容量与成本”。
+schema 8 升级先复制一批认证叶子，再由定时器完成余量；schema 9 的后续升级直接使用已迁移的认证树。下节记录旧布局的测量。
 
 ## 容量与成本
+
+2026-12-06 使用同一 Rust 工具链的 release Wasm 和 PocketIC `commerce_cost_profile`，对比 `16ec25dc` 与本次修复。32 笔订单样本中，第 32 笔开单流程由 147,310,716 降至 90,534,744 cycles（−38.5%）。该时点已分配的稳定内存由 176,226,304 B 增至 201,392,128 B（+24 MiB），32 笔热订单的同版本升级由 12.62B 增至 15.57B cycles（+23.4%）。下表保留早期大规模样本的独立测量。
 
 2026-10-07 的 `commerce_capacity_profile`：主机用 commerce 自己的存储代码构建 stable memory 镜像（每个主体一份 Plus 现金合同，另有热订单），压缩上传到 PocketIC 后升级并测量。cycles 只统计 commerce，升级 cycles 包含安装 Wasm 模块；原有 B 树节点布局与改进后的定址节点用同一组镜像对比：
 
@@ -503,7 +508,7 @@ icp canister start dmsg_commerce -e ic
 - 续期是一次真实写入（重投影主体并更新认证路径）。定址节点使 100 万主体时的续期减少 25%，从 10 万到 100 万只增加 4.5%（B 树为 12.4%）。
 - 有效租约内的执行额度读取不写状态，Free 账户不建记录；两者都只比基本消息费用略高。
 - 原生计数（release，100 万个 key）：一次认证写的 stable 读从 4,394 次降到 167 次，写从 439 次降到 57 次；单个 key 的 witness 读取从 2,216 次降到 156 次；每个 key 的内部节点占 201 字节（B 树为 208 字节）。主机构建 100 万主体的时间从 135 秒降到 62 秒。
-- 每个付费主体约 1.3 KB（主体记录约 980 B，叶子 140 B，内部节点 201 B），另有 ProductBook、决定和回执；由两份镜像的差值反推，热订单连同索引约 9 KB/单。`MAX_SUBJECTS` 与 `MAX_ORDERS` 取 1,000 万，按此估算的数据量远低于 256 GiB 的寻址上限。超过 100 万主体的规模没有实测。
+- 每个付费主体约 1.3 KB（主体记录约 980 B，叶子 140 B，内部节点 201 B），另有 ProductBook、决定和回执；由两份镜像的差值反推，热订单连同索引约 9 KB/单。当时两个治理上限均为 1,000 万。schema 9 将配置上限提高到 5,000 万主体和 1 亿笔累计订单；本组样本测到 100 万主体，未验证新上限的容量。
 - 从未购买的账户不占 commerce 状态，所以注册用户数不受限；上限只与付费主体数和累计订单数有关。dmsg_user 只在正式执行且月缓存过期时调用 `get_execution_entitlement`，云端每小时用 query 重读，两者都不随账户数线性占用 update 吞吐。
 - 活跃 PANDA 会员每天约一次 SNS 读取，受 commerce 的 `refreshes_per_minute` 和 membership 的 `qualifications_per_minute` 共同限制（初始各 200/分钟，约 28 万活跃会员，高于 PANDA SNS 20 万的神经元上限）；提高前须实测 SNS `get_neuron` 的 query 吞吐。
 

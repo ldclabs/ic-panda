@@ -172,6 +172,18 @@ fn catalog_activation_keeps_lease_and_month_consistent() {
     );
     // No commerce record was created for the Free account.
     let b = dmsg_protocol::billing::beneficiary(f.user, &id);
+    let missing: Result<EntitlementView> = update(
+        &f.ic,
+        f.commerce,
+        Principal::anonymous(),
+        "refresh_entitlement",
+        (&b,),
+    );
+    assert_eq!(missing, Err(Error::NotFound));
+    let catalog: Result<CertifiedBatch> = query(&f.ic, f.commerce, person(1), "get_catalog", ());
+    let active: Catalog =
+        cbor2::from_slice(catalog.unwrap().entries[0].value.as_ref().unwrap()).unwrap();
+    assert_eq!(active.version, 3);
     let batch: Result<CertifiedBatch> = query(
         &f.ic,
         f.commerce,
@@ -879,8 +891,8 @@ fn commerce_cost_profile() {
         );
         cancelled.unwrap();
         if [0, 7, 31].contains(&i) {
-            let before = f.ic.cycle_balance(f.commerce);
-            let page: Result<CheckoutOperationsPage> = update(
+            let started = std::time::Instant::now();
+            let page: Result<CheckoutOperationsPage> = query(
                 &f.ic,
                 f.commerce,
                 person(99),
@@ -888,13 +900,13 @@ fn commerce_cost_profile() {
                 (None::<Hash>, 32u16),
             );
             assert!(page.unwrap().orders.is_empty());
-            let query_cycles = before - f.ic.cycle_balance(f.commerce);
+            let host_query_us = started.elapsed().as_micros();
             let metrics =
                 f.ic.canister_status(f.commerce, None)
                     .unwrap()
                     .memory_metrics;
             println!(
-                "commerce orders={} open_scenario_cycles={open_cycles} unrelated_reader_cycles={query_cycles} stable_bytes={} heap_bytes={}",
+                "commerce orders={} open_scenario_cycles={open_cycles} unrelated_reader_host_us={host_query_us} stable_bytes={} heap_bytes={}",
                 i + 1,
                 metrics.stable_memory_size,
                 metrics.wasm_memory_size
@@ -1189,6 +1201,13 @@ fn ingress_guard_pause_store_refresh_and_price_eviction() {
     new_play.token_hash = Hash::new([99; 32]);
     new_play.order_id = Some("GPA.NEW-PAUSED".into());
     assert_eq!(super::google_play::deliver(&f, &new_play), Err(Error::Forbidden));
+    let mut renewal = play_tx.clone();
+    renewal.order_id = Some("GPA.RENEWAL".into());
+    renewal.revision += 1;
+    assert_eq!(
+        super::google_play::deliver(&f, &renewal),
+        Err(Error::Forbidden)
+    );
 
     // Existing transactions still refresh/revoke while paused.
     f.ic.advance_time(std::time::Duration::from_secs(10 * 60));

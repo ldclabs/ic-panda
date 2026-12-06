@@ -781,7 +781,7 @@ type MonthEntitlement = record {
   calculation_version : nat16;
   // Product subject receiving the benefit.
   beneficiary : Beneficiary;
-  // Contiguous quota segments, limited to 64 by protocol validation.
+  // Contiguous quota segments retaining each change of rate or supporting contract.
   segments : vec MonthSegment;
   // Total monthly units, rounding down once after summing weighted durations.
   allowed_units : nat64;

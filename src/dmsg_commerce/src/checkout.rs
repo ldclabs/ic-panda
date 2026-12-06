@@ -183,8 +183,9 @@ async fn verify_settlement_asset(ledger: Principal, sample_transfer: Option<u128
     )?;
     current.verified = true;
     current.fee = fee;
-    save_asset(&current, now())?;
-    crate::settlement::wake_fee_blocked(now());
+    let at = now();
+    save_asset(&current, at)?;
+    crate::settlement::wake_fee_blocked(at);
     Ok(())
 }
 

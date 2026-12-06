@@ -69,8 +69,9 @@ fn price_archive_key(ledger: Principal, policy_version: u64) -> [u8; 40] {
 /// snapshot already occupies `(ledger, policy_version)` (triggering inline fallback).
 pub(crate) fn intern_asset_snapshot(asset: &SettlementAsset) -> bool {
     let key = price_archive_key(asset.ledger, asset.policy_version);
-    if let Some(existing) = PRICE_ARCHIVE_CACHE.with_borrow(|c| c.get(&key).cloned()) {
-        return existing == *asset;
+    if let Some(matched) = PRICE_ARCHIVE_CACHE.with_borrow(|c| c.get(&key).map(|old| old == asset))
+    {
+        return matched;
     }
     let stored = PRICE_ARCHIVE.with_borrow(|t| t.get(&store::FixedKey(key)).map(|v| v.0));
     if let Some(existing) = stored {
@@ -560,6 +561,17 @@ fn expiry_key(at: u64, id: Hash) -> Vec<u8> {
     [at.to_be_bytes().as_slice(), id.as_slice()].concat()
 }
 
+pub(crate) fn index_order_expiry(o: &Order) -> Option<u64> {
+    let deadline = o.archive_after_for(asset_fee)?;
+    let key = expiry_key(deadline, o.id);
+    ORDER_EXPIRY.with_borrow_mut(|t| {
+        if !t.contains(&key) {
+            t.put(&key, &());
+        }
+    });
+    Some(deadline)
+}
+
 fn transfer_expiry(t: &Transfer) -> Option<u64> {
     matches!(
         t.view.status,
@@ -606,14 +618,16 @@ pub(crate) fn save(o: &mut Order, at: u64) {
             CheckoutStatus::Applied | CheckoutStatus::RefundCommitted | CheckoutStatus::Rejected
         );
     if keep_archived {
+        if o.reservation_released && o.authorization.take().is_some() {
+            crate::product::prune_archived_order(o, at);
+        }
         ARCHIVED_ORDERS.with_borrow_mut(|t| t.put(o.id.as_slice(), o));
     } else {
         if was_archived {
             ARCHIVED_ORDERS.with_borrow_mut(|t| t.delete(o.id.as_slice()));
         }
         ORDERS.with_borrow_mut(|t| t.put(o.id.as_slice(), o));
-        if let Some(deadline) = o.archive_after_for(asset_fee) {
-            ORDER_EXPIRY.with_borrow_mut(|t| t.put(&expiry_key(deadline, o.id), &()));
+        if let Some(deadline) = index_order_expiry(o) {
             crate::settlement::note_expiry(deadline, at);
         }
     }
@@ -716,14 +730,14 @@ pub(crate) fn sweep(at: u64) -> CheckoutHistorySweep {
             && o.archive_after_for(asset_fee)
                 .is_some_and(|end| end <= at)
         {
-            if o.status == CheckoutStatus::AwaitingFunding
-                && at >= o.quote.cash.activation_deadline_ms
-            {
+            if o.status == CheckoutStatus::AwaitingFunding {
                 o.status = CheckoutStatus::RefundCommitted;
+                // Reconciliation still owes the adapter a release of this exact reservation.
+            } else {
+                o.authorization = None;
+                o.reservation_released = true;
             }
-            o.authorization = None;
             o.decision = None;
-            o.reservation_released = true;
             crate::product::prune_archived_order(&o, at);
             ARCHIVED_ORDERS.with_borrow_mut(|t| t.put(id.as_slice(), &o));
             ORDERS.with_borrow_mut(|t| t.delete(id.as_slice()));
@@ -1073,7 +1087,8 @@ mod tests {
         assert_eq!(sweep(deadline).orders, 1);
         let cold = order(abandoned.id).unwrap();
         assert_eq!(cold.status, CheckoutStatus::RefundCommitted);
-        assert!(cold.reservation_released);
+        assert!(!cold.reservation_released);
+        assert_eq!(cold.authorization, abandoned.authorization);
         assert!(!hot(abandoned.id));
     }
 

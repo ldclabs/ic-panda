@@ -92,13 +92,44 @@ pub async fn plan_quote<H: Hold>(
         }
         Err(error) => return Err(error),
     };
+    let offer = offer?;
+    check_subscription_preview(&offer, &beneficiary, sku, operation)?;
     let request = CheckoutRequest {
-        offer: offer?,
+        offer,
         approving_account: account,
         product_approval: None,
         method,
     };
     quote(&h, request, DMSG_ORIGIN, selection, actor, &ic, &services).await
+}
+
+pub(super) fn check_subscription_preview(
+    offer: &BillingOffer,
+    beneficiary: &Beneficiary,
+    sku: &str,
+    operation: Hash,
+) -> Result<()> {
+    ensure(
+        offer.app_id == DMSG_APP
+            && &offer.beneficiary == beneficiary
+            && offer.sku == sku
+            && offer.operation_id == operation,
+        Error::IntegrityFailed,
+    )
+}
+
+pub(super) fn check_cash_asset(
+    quote: &CheckoutQuote,
+    ledger: Principal,
+    assets: &[SettlementAssetView],
+) -> Result<()> {
+    ensure(quote.asset.ledger == ledger, Error::IntegrityFailed)?;
+    ensure(
+        assets
+            .iter()
+            .any(|a| a.ledger_verified && a.policy == quote.asset),
+        Error::PolicyStale,
+    )
 }
 
 pub(super) async fn quote_request<H: Hold>(
@@ -175,12 +206,7 @@ async fn quote<H: Hold>(
                     anonymous.query(services.commerce, "settlement_assets", ())
                 )?;
             let quote = quote?;
-            ensure(
-                assets
-                    .iter()
-                    .any(|a| a.ledger_verified && a.policy == quote.asset),
-                Error::PolicyStale,
-            )?;
+            check_cash_asset(&quote, ledger, &assets)?;
             // The service's terms must be exactly those it would compute.
             let expected = commerce_v2::checkout_quote(
                 services.commerce,

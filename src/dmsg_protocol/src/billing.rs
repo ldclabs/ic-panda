@@ -81,12 +81,15 @@ pub fn month_bounds(month: u32) -> Result<(u64, u64)> {
     Ok((month_start_ms(start)?, month_start_ms(end)?))
 }
 
+// A month has at most two endpoints per contract and pause, plus catalog transitions.
+const MAX_MONTH_SEGMENTS: usize = 1 + 2 * 64 * (1 + 128) + 256;
+
 /// Sum exact weighted milliseconds, then round once for the entire month.
-/// At most 64 contiguous segments must cover the month from account creation
+/// Contiguous segments must cover the month from account creation
 /// (or month start for older accounts). Gaps/overlaps return IntegrityFailed.
 pub fn monthly_allowance(month: u32, created_at_ms: u64, segments: &[MonthSegment]) -> Result<u64> {
     let (start, end) = month_bounds(month)?;
-    ensure(segments.len() <= 64, Error::QuotaExceeded)?;
+    ensure(segments.len() <= MAX_MONTH_SEGMENTS, Error::QuotaExceeded)?;
     let mut cursor = start.max(created_at_ms).min(end);
     let mut total = 0u128;
     for s in segments {
@@ -215,7 +218,7 @@ mod boundary_tests {
             .collect::<Vec<_>>();
         assert_eq!(monthly_allowance(202609, a, &many), Ok(10));
         assert_eq!(
-            monthly_allowance(202609, a, &vec![segment(a, b); 65]),
+            monthly_allowance(202609, a, &vec![segment(a, b); MAX_MONTH_SEGMENTS + 1]),
             Err(Error::QuotaExceeded)
         );
     }

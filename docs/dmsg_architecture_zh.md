@@ -135,7 +135,7 @@ hub 核验创建批准与付款，创建独立实例。钱包按成员批准和�
 | user | 每 home 最多 2,100 万账户；每日新账户最多 10 万 | [账户容量](../src/dmsg_user/README.md#容量与成本) |
 | handle | 1,000 万活跃名称 | [名称容量](../src/dmsg_handle/README.md#容量与成本) |
 | COSE | 100 万个做过恢复派生的账户，所有 home 合计 | [恢复容量](../src/dmsg_cose/README.md#容量与扩展) |
-| commerce | 受益主体和累计订单各 1,000 万 | [商业服务](../src/dmsg_commerce/README.md) |
+| commerce | 治理上限为 5,000 万个受益主体、1 亿笔累计订单 | [商业服务](../src/dmsg_commerce/README.md) |
 | membership | 完整记录 100 万、累计操作 1,000 万 | [资格服务](../src/membership/README.md) |
 | directory | 单文档最多 64 KiB，未设总数常量 | [目录](../src/dmsg_directory/README.md) |
 | wallet | 成员 64、地址 256、协签人 64 | [钱包](../src/dmsg_wallet/README.md) |
