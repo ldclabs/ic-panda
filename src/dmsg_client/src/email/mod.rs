@@ -2069,12 +2069,15 @@ mod tests {
                 (
                     "GET",
                     format!("{base}/emails?after=0&limit=100"),
-                    page((1..=100).map(row).collect(), 100),
+                    Some(json!({"ok":true,"data":{
+                        "entries": (1..=40).map(row).collect::<Vec<_>>(),
+                        "next_cursor":40, "has_more":true
+                    }})),
                 ),
                 (
                     "GET",
-                    format!("{base}/emails?after=100&limit=100"),
-                    page(vec![row(101)], 101),
+                    format!("{base}/emails?after=40&limit=100"),
+                    page((41..=101).map(row).collect(), 101),
                 ),
                 (
                     "GET",
@@ -2495,7 +2498,10 @@ mod tests {
         crate::testing::warm(&mut client);
         sync_emails(&client.hold()).await.unwrap();
         let list = client.emails_list(Some("inbox")).unwrap();
-        assert_eq!(list.len(), 2);
+        assert_eq!(list.len(), 3);
+        let direct = list.iter().find(|i| i.subject == "direct fixture").unwrap();
+        let direct_body = client.email_get_local(&direct.email_id, false).unwrap();
+        assert!(direct_body.text.len() > 63 * 1024);
         let large = list
             .iter()
             .max_by_key(|i| i.bytes)

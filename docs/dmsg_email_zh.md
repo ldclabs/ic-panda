@@ -331,10 +331,12 @@ dMsg 联系人采用“**端到端加密主真相源 + 最小运行投影**”�
 
 ### 7.1 两级密文同步、可恢复已发送与旧私信兼容
 
-1. **首台设备写回对称头索引（`EmailHeaderIndex`）**：首台解锁并解密来信的设备将主题、摘要、收发件人与安全等级封装为 `EmailHeaderIndex`，用当前内容根 `VRK_g` 加密（域 `"dmsg/email-header-index/1"`）写回云端索引流。其余设备按游标增量拉取对称解密即可快速渲染完整列表，无需重复执行 X-Wing 解封；大于 4 KiB（同步阶段大于 256 KiB）的正文与附件在打开邮件时按需下载解密。
-2. **多设备与离线恢复可读的已发送（`SentMeta`）**：发件完成后，客户端将包含自用 `MEK`、完整 `bcc[]`、安全等级、`pq_effective`、短正文 `inline_ciphertext`（或 `upload_id`）及外部 `Message-ID` 的 `SentMeta` 用 `VRK_g` 加密（域 `"dmsg/email-sent-meta/1"`）上传，并配 LDK 加密重试任务（`email-sent-job:<id>`），保证多设备与 `PQ Recovery Kit` 全量恢复后仍能打开全部已发正文、附件与私有 Bcc。
+1. **首台设备写回对称头索引（`EmailHeaderIndex`）**：首台解锁并解密来信的设备将主题、摘要、收发件人与安全等级封装为 `EmailHeaderIndex`，用当前内容根 `VRK_g` 加密（域 `"dmsg/email-header-index/1"`）写回云端索引流。其余设备按游标增量拉取对称解密即可快速渲染完整列表，无需重复执行 X-Wing 解封；同步时可直接解密内联正文，也可预取不超过 256 KiB 的上传正文。更大的上传正文在打开时下载解密。
+2. **多设备与离线恢复可读的已发送（`SentMeta`）**：发件完成后，客户端将包含自用 `MEK`、完整 `bcc[]`、安全等级、`pq_effective`、不超过 16 KiB 的 `inline_ciphertext` 或 `upload_id` 及外部 `Message-ID` 的 `SentMeta` 用 `VRK_g` 加密（域 `"dmsg/email-sent-meta/1"`）上传，并配 LDK 加密重试任务（`email-sent-job:<id>`），保证多设备与 `PQ Recovery Kit` 全量恢复后仍能打开全部已发正文、附件与私有 Bcc。
 3. **给自己发信的隔离存储**：发往本账户的邮件在本地缓存中自动分离为 `<email_id>`（收件副本）与 `sent:<email_id>`（已发送副本），防止标记已读或移入文件夹时相互冲突。
 4. **旧版私信平滑投影**：本机既有的 `inbox-letter:*` 与 `inbox-job:outgoing:*` 记录自动以 `legacy_letter` 只读投影到收件箱、归档与已发送；旧版发件记录未保存正文时显式标记 `legacy_body_unrecoverable = true`，不静默丢失或伪造内容。
+
+收件与已发送列表可因响应字节预算提前结束一页。若 `has_more` 为真或条数达到请求上限，以 `next_cursor` 继续请求。返回 `has_more: true` 的页面必须推进游标。
 
 ### 7.2 零明文落盘的本地加密搜索
 

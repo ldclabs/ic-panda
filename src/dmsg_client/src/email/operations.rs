@@ -1028,7 +1028,6 @@ async fn send_email_inner<H: Hold>(
     let mut stored_bytes = ciphertext.len() as u64;
 
     if has_internal {
-        // Upload > 4 KiB ciphertext to sender's InboxDO (ContentDO) once; <= 4 KiB travels inline!
         if ciphertext.len() <= MAX_EMAIL_INLINE_BYTES {
             inline_ciphertext = Some(b64(&ciphertext));
         } else {
