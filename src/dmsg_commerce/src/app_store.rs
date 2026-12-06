@@ -623,13 +623,14 @@ fn previous_subscription_expiry(owner: &Beneficiary, t: &StoreTransaction) -> Re
     Ok(expiry)
 }
 
-#[ic_cdk::update]
-fn apply_app_store_transaction(transaction: StoreTransaction) -> Result<EntitlementView> {
-    let caller = ic_cdk::api::msg_caller();
-    let home = ic_cdk::api::canister_self();
-    let at = api::now();
-    with_config(|cfg| ensure(cfg.verifiers.contains(&caller), Error::Forbidden))?;
-    let mut transaction = transaction;
+const MAX_BATCH: usize = 64;
+
+fn apply_one(
+    home: candid::Principal,
+    mut transaction: StoreTransaction,
+    at: u64,
+    publish: bool,
+) -> Result<(EntitlementView, bool)> {
     // Absence and false have the same meaning; preserve legacy fingerprints.
     if transaction.is_upgraded == Some(false) {
         transaction.is_upgraded = None;
@@ -694,7 +695,7 @@ fn apply_app_store_transaction(transaction: StoreTransaction) -> Result<Entitlem
                 Error::IdempotencyConflict,
             )?;
             if transaction.checked_at_ms == old.checked_at_ms {
-                return subject.view.ok_or(Error::NotFound);
+                return subject.view.ok_or(Error::NotFound).map(|v| (v, false));
             }
             business_changed = false;
         }
@@ -743,8 +744,52 @@ fn apply_app_store_transaction(transaction: StoreTransaction) -> Result<Entitlem
     if business_changed {
         crate::promo::observe_purchase(&mut subject, at);
     }
-    store::save(&subject);
-    Ok(view)
+    let root_changed = if publish {
+        store::save(&subject);
+        false
+    } else {
+        store::save_unpub(&subject)
+    };
+    Ok((view, root_changed))
+}
+
+#[ic_cdk::update]
+fn apply_app_store_transaction(transaction: StoreTransaction) -> Result<EntitlementView> {
+    let caller = ic_cdk::api::msg_caller();
+    with_config(|cfg| ensure(cfg.verifiers.contains(&caller), Error::Forbidden))?;
+    apply_one(ic_cdk::api::canister_self(), transaction, api::now(), true).map(|(view, _)| view)
+}
+
+/// Apply up to 64 verified App Store transactions in one update message, publishing
+/// the certified root once at the end when at least one leaf changes. Each item returns
+/// its own outcome without rolling back independent sibling items.
+#[ic_cdk::update]
+fn apply_app_store_transactions_batch(
+    transactions: Vec<StoreTransaction>,
+) -> Result<Vec<Result<EntitlementView>>> {
+    let caller = ic_cdk::api::msg_caller();
+    with_config(|cfg| ensure(cfg.verifiers.contains(&caller), Error::Forbidden))?;
+    ensure_valid(
+        !transactions.is_empty() && transactions.len() <= MAX_BATCH,
+        "batch size",
+    )?;
+    let home = ic_cdk::api::canister_self();
+    let at = api::now();
+    let mut dirty = false;
+    let mut results = Vec::with_capacity(transactions.len());
+    for tx in transactions {
+        match apply_one(home, tx, at, false) {
+            Ok((view, changed)) => {
+                dirty |= changed;
+                results.push(Ok(view));
+            }
+            Err(err) => results.push(Err(err)),
+        }
+    }
+    if dirty {
+        store::CERT.with_borrow(|c| c.publish());
+    }
+    Ok(results)
 }
 
 #[cfg(test)]

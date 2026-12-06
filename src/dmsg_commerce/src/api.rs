@@ -106,7 +106,9 @@ fn inspect_message() {
     let is_admin = || check_admin(caller).is_ok();
     let allowed = match method.as_str() {
         "admin_set_limits" | "admin_add_user_home" | "set_admission_pause"
-        | "set_settlement_price_authority" => args.len() <= 512 && is_admin(),
+        | "set_settlement_price_authority" | "clear_settlement_price_authority" => {
+            args.len() <= 512 && is_admin()
+        }
         "verify_settlement_asset" | "register_settlement_asset" | "schedule_policy"
         | "register_integration_app" | "register_integration_product" | "set_app_store_config"
         | "set_google_play_config" | "set_promo_config" => args.len() <= MAX_ADMIN_ARG && is_admin(),
@@ -117,8 +119,14 @@ fn inspect_message() {
         "apply_app_store_transaction" => {
             args.len() <= 8 * 1024 && crate::app_store::is_verifier(caller)
         }
+        "apply_app_store_transactions_batch" => {
+            args.len() <= 192 * 1024 && crate::app_store::is_verifier(caller)
+        }
         "apply_google_play_transaction" => {
             args.len() <= 8 * 1024 && crate::google_play::is_verifier(caller)
+        }
+        "apply_google_play_transactions_batch" => {
+            args.len() <= 192 * 1024 && crate::google_play::is_verifier(caller)
         }
         "apply_promo_grant" | "check_guest_pass_issuer" => {
             args.len() <= 4 * 1024 && crate::promo::is_authorized(caller, false)

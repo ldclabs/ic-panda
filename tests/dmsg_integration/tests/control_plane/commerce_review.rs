@@ -1457,3 +1457,182 @@ fn schema_8_to_9_upgrade_preserves_records_witnesses_and_governance_pages() {
     assert!(gov_ids.contains(&cash_order_id));
     assert!(gov_ids.contains(&post_order_id));
 }
+
+#[test]
+fn batch_iap_query_quote_and_clear_price_authority() {
+    use dmsg_types::app_store::*;
+
+    let f = Fixture::commercial();
+    let a1 = f.create(1);
+    let a2 = f.create(2);
+    let now = time(&f.ic);
+
+    // Query offer & quote match consensus terms without issuing update calls.
+    let op_id = Hash::new([61; 32]);
+    let b1 = beneficiary(f.user, &a1);
+    let offer: BillingOffer = query::<_, Result<BillingOffer>>(
+        &f.ic,
+        f.commerce,
+        Principal::anonymous(),
+        "prepare_account_subscription_query",
+        ("dmsg".to_string(), b1.clone(), "plus".to_string(), op_id),
+    )
+    .unwrap();
+    let payer = icrc_ledger_types::icrc1::account::Account {
+        owner: person(1),
+        subaccount: None,
+    };
+    let q: CheckoutQuote = query::<_, Result<CheckoutQuote>>(
+        &f.ic,
+        f.commerce,
+        Principal::anonymous(),
+        "quote_checkout_query",
+        (&offer, f.ledger, payer),
+    )
+    .unwrap();
+    assert_eq!(q.offer, offer);
+    assert_eq!(q.asset.ledger, f.ledger);
+
+    // App Store batch: 2 valid + 1 invalid inside a single update, publishing root once.
+    let apple_verifier = person(88);
+    let apple_cfg = AppStoreConfig {
+        environment: StoreEnvironment::Production,
+        verifiers: vec![apple_verifier],
+        bundle_id: "net.dmsg.ios".into(),
+        app_apple_id: 42,
+        products: vec![StoreProduct {
+            product_id: "test.plus.annual".into(),
+            kind: StoreProductKind::Plan(PlanId::Plus),
+        }],
+        accept_sandbox: Some(false),
+    };
+    update::<_, Result<()>>(
+        &f.ic,
+        f.commerce,
+        f.sns,
+        "set_app_store_config",
+        (apple_cfg,),
+    )
+    .unwrap();
+    let make_apple = |acct: &AccountId, id: &str| StoreTransaction {
+        beneficiary: beneficiary(f.user, acct),
+        transaction_id: id.into(),
+        original_transaction_id: id.into(),
+        product_id: "test.plus.annual".into(),
+        app_account_token: dmsg_protocol::app_store::account_token(f.user, acct),
+        bundle_id: "net.dmsg.ios".into(),
+        environment: StoreEnvironment::Production,
+        purchased_at_ms: now,
+        expires_at_ms: Some(now + 365 * DAY),
+        revoked_at_ms: None,
+        is_upgraded: None,
+        signed_at_ms: now,
+        checked_at_ms: now,
+    };
+    let mut bad_apple = make_apple(&a1, "bad-id");
+    bad_apple.transaction_id = "not-numeric".into();
+    assert_refused(
+        &f.ic,
+        f.commerce,
+        person(1),
+        "apply_app_store_transactions_batch",
+        (vec![make_apple(&a1, "7001")],),
+    );
+    let apple_results: Vec<Result<EntitlementView>> = update::<_, Result<_>>(
+        &f.ic,
+        f.commerce,
+        apple_verifier,
+        "apply_app_store_transactions_batch",
+        (vec![make_apple(&a1, "7001"), bad_apple, make_apple(&a2, "7002")],),
+    )
+    .unwrap();
+    assert_eq!(apple_results.len(), 3);
+    assert_eq!(apple_results[0].as_ref().unwrap().plan_snapshot.plan_id, PlanId::Plus);
+    assert!(matches!(apple_results[1], Err(Error::InvalidInput(_))));
+    assert_eq!(apple_results[2].as_ref().unwrap().plan_snapshot.plan_id, PlanId::Plus);
+
+    // Google Play batch: 1 valid + 1 invalid on separate accounts.
+    let a3 = f.create(3);
+    let play_cfg = super::google_play::configure(&f);
+    let play_tx = super::google_play::transaction(&f, &a3);
+    let mut bad_play = play_tx.clone();
+    bad_play.package_name = "wrong.pkg".into();
+    assert_refused(
+        &f.ic,
+        f.commerce,
+        person(1),
+        "apply_google_play_transactions_batch",
+        (vec![play_tx.clone()],),
+    );
+    let play_results: Vec<Result<EntitlementView>> = update::<_, Result<_>>(
+        &f.ic,
+        f.commerce,
+        play_cfg.verifiers[0],
+        "apply_google_play_transactions_batch",
+        (vec![play_tx, bad_play],),
+    )
+    .unwrap();
+    assert_eq!(play_results.len(), 2);
+    assert_eq!(play_results[0].as_ref().unwrap().plan_snapshot.plan_id, PlanId::Plus);
+    assert!(play_results[1].is_err());
+
+    // Certified query reflects both Apple & Play batched leaves immediately.
+    let batch: CertifiedBatch = query::<_, Result<CertifiedBatch>>(
+        &f.ic,
+        f.commerce,
+        person(1),
+        "get_entitlement_batch",
+        (vec![b1, beneficiary(f.user, &a2), beneficiary(f.user, &a3)],),
+    )
+    .unwrap();
+    assert!(batch.entries.iter().all(|e| e.value.is_some()));
+
+    // Clear delegated price authority revokes oracle publish permission.
+    let oracle = person(77);
+    update::<_, Result<()>>(
+        &f.ic,
+        f.commerce,
+        f.sns,
+        "set_settlement_price_authority",
+        (oracle,),
+    )
+    .unwrap();
+    let preview: std::result::Result<String, String> = query(
+        &f.ic,
+        f.commerce,
+        person(1),
+        "validate_clear_settlement_price_authority",
+        (),
+    );
+    assert!(preview.unwrap().contains(&oracle.to_text()));
+    assert_refused(
+        &f.ic,
+        f.commerce,
+        person(1),
+        "clear_settlement_price_authority",
+        (),
+    );
+    update::<_, Result<()>>(
+        &f.ic,
+        f.commerce,
+        f.sns,
+        "clear_settlement_price_authority",
+        (),
+    )
+    .unwrap();
+    assert_refused(
+        &f.ic,
+        f.commerce,
+        oracle,
+        "publish_settlement_price",
+        (f.ledger, 1_000_000u128, DAY),
+    );
+    let preview_again: std::result::Result<String, String> = query(
+        &f.ic,
+        f.commerce,
+        person(1),
+        "validate_clear_settlement_price_authority",
+        (),
+    );
+    assert!(preview_again.unwrap().contains("Already unset"));
+}

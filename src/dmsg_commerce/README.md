@@ -142,7 +142,9 @@ Production 配置可通过 `accept_sandbox = opt true` 接受 Sandbox 年度套�
 | `Succeeded`  | 已确认区块                   | —                                                                                                                            |
 | `Superseded` | 已被修订后的新腿替代         | —                                                                                                                            |
 
-定时任务对 `TemporarilyUnavailable`、确定未执行的调用失败以及窗口内的 `InFlight` / `Unknown` 使用原参数重试；`BadFee`、其他明确拒绝、`TooOld` 与超出 24 小时窗口的未知结果保留供人工修订或对账，不自动更换时间戳。自动调用以 commerce 自己的 principal 计入现有资金类全局与每 caller 预算。
+定时任务采用事件驱动定时器（空闲时不唤醒），在每个批次（最多 32 项）中**优先排空到期出金腿**，仅当全部到期出金腿可装入当前批次时才按 `(32 - transfers) / 2` 的剩余名额分配新订单收入，避免出金积压引发 `TooOld` 连锁过期；到期出金腿按每批最多 16 条并发派发，对 `TemporarilyUnavailable`、确定未执行的调用失败以及窗口内的 `InFlight` / `Unknown` 采用指数退避（1 分钟起、上限 1 小时）原参数重试，遇到 `FeeBlocked` 退避 1 天并在 `verify_settlement_asset` 成功后立即唤醒。`BadFee`、其他明确拒绝、`TooOld` 与超出 24 小时窗口的未知结果保留供人工修订或对账，不自动更换时间戳。自动结算使用独立的 `CallBudget::Settlement` 预算与并发池（32 槽），不与外部资金查账或人工转账互相挤占。
+
+若治理将 `max_network_fee_atomic` 设得与 `network_fee_atomic` 相等，则 `fee_reserve_atomic = 2 * max_network_fee_atomic`（跨语言 `commerce_v2` 固定公式）在最后一次收入归集后剩余金额不大于单次网络费，会被直接随收入一并结清，从而把每单出金从 2 笔降至 1 笔。
 
 `created_at_time` 在分配时就已固定，所以出金腿必须在 24 小时内派发；`InFlight` 和 `Unknown` 也要在这个窗口内用原参数重试，才能靠账本去重得到确定结果，超出窗口后只能凭实际区块对账。同一条腿的派发、对账和修订由内存 guard 互斥；升级只丢弃 guard，冻结参数仍保留。
 
@@ -162,7 +164,7 @@ Production 配置可通过 `accept_sandbox = opt true` 接受 Sandbox 年度套�
 
 - 受益主体（`Beneficiary`，其 authority 必须在 `user_homes` 中）保存当月及以后的合同、存储包、最后一次服务结束时间和最近一次视图。首次购买或获赠时创建主体，数量受 `max_subjects` 限制。
 - 从未购买或获赠的账户没有主体，也没有认证叶：`get_entitlement_batch` 返回不存在证明，配合认证目录即为 Free。`get_execution_entitlement` 对这类账户按目录和 user home 提供的账户创建时间直接计算，不写状态，租约版本为 0；已保存主体的第一次投影是版本 1。
-- `EntitlementView` 是合同的投影：当前基础档（没有有效合同时为 Free）加上有效的存储包。租约长度取决于权益能否被收回：首购现金退款窗口内的租约最长一小时；窗口外的现金、已到期和 Free 租约最长 30 天；PANDA 资格可能丢失，由 PANDA 支撑的租约不超过 1 天，也不超过 membership 的资格租约。所有租约都在下一个合同或存储包边界、下一个目录生效时间截止。资格不可核验时，视图截止时间等于签发时间，不会退化为可复用的 Free 租约。视图以 `entitlement_key(beneficiary)` 写入认证树。
+- `EntitlementView` 是合同的投影：当前基础档（没有有效合同时为 Free）加上有效的存储包。租约长度取决于权益能否被收回：首购现金退款窗口内的租约最长一小时；窗口外的现金、已到期和 Free 租约最长 30 天；App Store 与 Google Play 租约最长 24 小时（配合服务端通知与验证方刷新）；固定时长赠予/补偿租约最长 7 天（由本 canister 直接撤销并即时重认证）；PANDA 资格可能丢失，由 PANDA 支撑的租约不超过 1 天，也不超过 membership 的资格租约。所有租约都在下一个合同或存储包边界、下一个目录生效时间截止。资格不可核验时，视图截止时间等于签发时间，不会退化为可复用的 Free 租约。视图以 `entitlement_key(beneficiary)` 写入认证树；若重投影结果与现有视图语义一致且未推进 `valid_until_ms`（包括持续 `Unverifiable`/`Suspended`），则跳过 `lease_revision` 递增与认证树重写。
 - `refresh_entitlement` 在视图剩余不足 10 分钟、业务版本变化、目录切换或新增目录排期落入旧租约时重新投影，否则返回原视图。新增排期会截断刷新后的租约；仅目录变化沿用已核验资格，不额外读取 SNS。当前合同来自 PANDA 且需要续租时，先调用 membership 的 `refresh_panda_claim`，它在同一个 10 分钟窗口内重新核验合格的认领：membership 返回 `Pending`、`QuotaExceeded`，或调用本身没有完成（membership 停止、`Unavailable`、`ExecutionUnknown`），都表示没有读取 SNS，原资格截止时间继续有效；目录变化仍会更新资源投影和租约版本，但不会延长资格。只有明确的否定答案把合同标为不可核验。两种情况都在 1 分钟内不再重试。
 - `get_execution_entitlement(beneficiary, month, account_created_at_ms)` 只接受该主体的 user home，返回视图和当月的 `MonthEntitlement`。当月按合同、资格暂停和实际生效的目录切分为最多 64 个片段；资格暂停期间按 Free 计算，从账户创建时间开始积分，最后向下取整。user home 最多缓存 1 小时，与资源租约长度无关。
 - 新老会员都可享受当前同档套餐更高的资源额度：`effective_limits` 取合同快照与当前目录的逐项较大值，执行额度只比较相同执行权重下的单位；合同价格、期限和 `plan_snapshot` 保持原样。月签名额度按目录实际生效时间分段折算，不追溯改写之前的片段，也不重置已用次数。已有账户刷新权益即可领取新额度，无需重新购买。
@@ -179,11 +181,11 @@ Production 配置可通过 `accept_sandbox = opt true` 接受 Sandbox 年度套�
 
 准入上限由治理用 `admin_set_limits` 设定，`get_commerce_limits` 查询当前值；只拒绝新的主体、订单和外部调用，已接受操作的恢复不受影响。
 
-| `CommerceLimits` 字段       | 含义                                                       | 上界       |
-| --------------------------- | ---------------------------------------------------------- | ---------: |
-| `max_subjects`              | 受益主体数，包含购买及获赠账户                           | 10,000,000 |
-| `max_hot_orders`            | 热订单数，包含所有有效订阅；不大于 `max_orders`            | 10,000,000 |
-| `max_orders`                | 累计订单身份（热与冷）                                     | 10,000,000 |
+| `CommerceLimits` 字段       | 含义                                                       | 上界        |
+| --------------------------- | ---------------------------------------------------------- | ----------: |
+| `max_subjects`              | 受益主体数，包含购买及获赠账户                             |  50,000,000 |
+| `max_hot_orders`            | 热订单数，包含所有有效订阅；不大于 `max_orders`            | 100,000,000 |
+| `max_orders`                | 累计订单身份（热与冷，与主体上限解耦）                     | 100,000,000 |
 | `daily_orders`              | 每 UTC 日的新订单                                          |  1,000,000 |
 | `calls_per_minute`          | 资金、产品与出金调用（查账、预留、Apply、取消、派发、对账） |    100,000 |
 | `calls_per_caller`          | 上一项中单个 caller 每分钟可用的份额；派发出金的运维 principal 需要比终端用户多 | `calls_per_minute` |
@@ -192,21 +194,23 @@ Production 配置可通过 `accept_sandbox = opt true` 接受 Sandbox 年度套�
 
 资金类调用每个 caller 的额度由 `calls_per_caller` 设定；授权每 caller 固定 10 次、资格刷新每 caller 固定 20 次；user home 为其账户刷新时可用全部全局额度。每类预算保存当分钟的累计数和每个 caller 的计数，判定不随 caller 数量变慢。其他固定上限：
 
-| 项目                   | 限制                   |
-| ---------------------- | ---------------------- |
-| 同时进行的受保护调用   | 128                    |
-| 应用 / 产品注册        | 64 / 256               |
-| 结算资产               | 2 个，每种资产最多一个 |
-| 每个账本的有效价格快照 | 256                    |
-| 每个主体的有效存储包   | 64                     |
+| 项目                   | 限制                                                                 |
+| ---------------------- | -------------------------------------------------------------------- |
+| 同时进行的受保护调用   | 按池隔离：资金 64 / 产品 64 / 权益 64 / 人工出金 64 / 自动结算 32    |
+| 应用 / 产品注册        | 64 / 256                                                             |
+| 结算资产               | 2 个，每种资产最多一个                                               |
+| 每个账本的有效价格快照 | 256（先清理过期条目，仍满时按 `policy_version` FIFO 淘汰最旧快照）   |
+| 每个主体的合同 / 存储包 | 64（先清理历史月与已结束沙盒/测试合同） / 64                        |
+| 入口拦截（`inspect_message`） | 显式 update 白名单、载荷大小上限、治理/验证方/收款方/订单存在性预检 |
 
 只有实际发出的外部调用才计入额度；本地退款分配、重复请求和被 guard 拦下的并发调用不计。计数按分钟保存在 heap，升级时由 `pre_upgrade` 写入稳定内存。全局额度只影响可用性：大量不同的 principal 可以在一分钟内耗尽它，但不会影响资金。
 
 ### 历史归档
 
-`sweep_checkout_history` 每次最多归档 32 个订单和 32 条出金腿：
+`sweep_checkout_history` 每次最多归档 32 个订单和 32 条出金腿；当无到期结算任务时，事件驱动定时器也会在归档截止时间后额外宽限 7 天自动执行清扫：
 
-- 订单须没有可退余额、服务准备、费用准备和未完成出金，并已有确定的产品结果；在最后一次资金变动与服务终点（或激活期限）两者较晚值之后 30 天归档。
+- 订单须没有可退余额（不大于单次网络费的粉尘余额不阻断归档，也不会把已归档订单重新拉回热表）、服务准备、费用准备和未完成出金，并已有确定的产品结果（过期未入金的 `AwaitingFunding` 订单在 `activation_deadline_ms + 30 天` 后归档并转为 `RefundCommitted`）；在最后一次资金变动与服务终点（或激活期限）两者较晚值之后 30 天归档。
+- 归档本地适配器订单时，同步清理已不可取消的 `DELIVERED` 决定、已过期的单次存储加购 `BOOKS` 行以及已过期的 `RELEASED` 标记。
 - 出金腿在 `Succeeded` 或 `Superseded` 之后 30 天归档。`Unknown`、未完成的出金和未结清的资金不会归档。
 - 冷订单删除重复的授权与决定正文，保留输入摘要、完整报价、最终回执、入金引用和账本余额。直接读取和读者索引照常可用。迟到的入金会把原订单恢复为热记录，并原路退款。区块去重记录和订单 ID 永不回收。
 
@@ -214,38 +218,53 @@ Production 配置可通过 `accept_sandbox = opt true` 接受 Sandbox 年度套�
 
 ### 存储
 
-稳定布局为开发 schema 8。私有 `stable_codec.rs` 用 CBOR 整数 key 保存记录，读到其他 schema 直接 trap，不迁移旧布局。`MemoryManager` 使用 128 页（8 MiB）的分配桶，可寻址 256 GiB。
+稳定布局为 schema 9，并向后兼容惰性解码 schema 8 记录（`Subject`、`Order`、`Transfer` 及 Apple/Play/Promo 均按首字节区分旧 map 与新 `[9, compact_map]` 整数键紧凑 CBOR；不兼容的 schema 直接 trap）。`MemoryManager` 使用 128 页（8 MiB）的分配桶，可寻址 256 GiB。`governance` 不再写入 `ORDER_READERS` / `TRANSFER_READERS` 每条冗余索引行，治理分页直接跨热表与冷表归并读取。
 
 | Memory | 内容                                                       |
 | -----: | ---------------------------------------------------------- |
-|      0 | 配置 `StableCell`：初始化参数、准入上限、暂停状态、每日订单与每分钟调用计数 |
-|      1 | `SUBJECTS`：主体 → 合同、存储包与当前视图                  |
+|      0 | 配置 `StableCell`：初始化参数、准入上限、暂停状态、每日订单、分钟总量计数（不持久化临时每 caller map）及认证树迁移状态（key 13） |
+|      1 | `SUBJECTS`：主体 → 合同、存储包与当前视图（schema 9 紧凑 CBOR，引用 `user_homes` 索引与目录版本） |
 |      6 | `CATALOGS`：版本 → 目录                                    |
 |   8、9 | 应用、产品注册                                             |
 |     10 | 结算资产，含验证标记与当前观测到的 fee                     |
-| 11、24 | 热订单、冷订单                                             |
+| 11、24 | 热订单、冷订单（schema 9 外置产品/价格快照并去重 `BillingOffer`） |
 |     12 | 入金：`(订单, 区块)` → `CheckoutDeposit`                   |
-| 13、25 | 热出金腿、冷出金腿                                         |
+| 13、25 | 热出金腿、冷出金腿（schema 9 去重 `memo`/`max_fee_atomic`） |
 |     14 | 区块去重：`(ledger, block)` → 订单                         |
-|     15 | 价格权威                                                   |
-|     16 | 产品 book                                                  |
-|     17 | 已交付决定（按合同 ID）                                    |
+|     15 | 价格权威（可用 `clear_settlement_price_authority` 清除）   |
+|     16 | 产品 book（已过期存储加购 book 随归档清理）                |
+|     17 | 已交付现金决定（按合同 ID；PANDA 不写入，取消或归档后清理） |
 |     18 | 产品回执（按决定 ID）                                      |
 |     19 | 现金取消回执                                               |
-|     20 | 已释放的产品操作                                           |
-|     21 | 价格历史：`(ledger, policy_version)` → 资产快照            |
-| 22、23 | 订单、出金腿的读者索引                                     |
+|     20 | 已释放的产品操作（按 `(app_id, operation_id)` 域隔离，兼容读取旧裸 key，过期归档后清理） |
+|     21 | 价格历史：`(ledger, policy_version)` → 资产快照（每账本最多 256 条，先清过期再 FIFO 淘汰） |
+| 22、23 | 订单、出金腿的读者索引（不含 `governance`）                |
 | 26、27 | 订单、出金腿的归档到期索引                                 |
+| 28、29 | 旧版 `CertMap` 叶子与节点（仅升级迁移期间保留，迁移核对一致后 O(1) 清空） |
 |     30 | 商户归集索引：`(商户 owner, 服务终点, 订单)` → 未归集完的 `Applied` 订单 |
 | 31、32 | 自动结算截止时间索引与任务索引：订单收入 / 出金腿，固定批次处理 |
 |     33 | 自动结算索引补建游标，订单和转账分别推进，每分钟各最多补建 16 条热记录 |
-|     34 | 出金腿的到期子索引，为派发保留批次名额 |
-|     35 | Apple 配置：验证方、应用、环境与商品映射 |
-|     36 | 按环境与交易号去重的 Apple 交易观察与指纹 |
-|     37 | 原始 Apple 订阅当前接续的受益账号；每笔交易仍按 36 中的记录固定归属 |
-| 28、29 | 认证 map 的叶子（key → 认证值哈希）与按 id 定址的内部节点  |
+|     34 | 出金腿的到期子索引，优先排空到期转账                       |
+|     35 | Apple 配置：验证方、应用、环境与商品映射                   |
+|     36 | Apple 交易观察与指纹（紧凑 CBOR，省略可派生 `app_account_token`） |
+|     37 | 原始 Apple 订阅当前接续的受益账号（紧凑 `Beneficiary`）    |
+|     38 | Google Play 配置：验证方、包名、环境与商品/选项/优惠映射   |
+|     39 | Google Play token 观察（紧凑指针指向 `40` 中最新回执，消除双份 `PlayTransaction` 存储） |
+|     40 | Google Play 回执（紧凑 CBOR，省略可派生 `account_binding`） |
+|     41 | Promo 配置：启用开关与验证方                               |
+|     42 | Promo 发放回执（紧凑 CBOR）                                |
+|     43 | Promo 按档位/时长/补偿类别的累计统计                       |
+| 44、45 | 新版 `CompactCertMap::new_32`：85 B 内部节点与 65 B 叶子 slab（合计 150 B/叶） |
+|     46 | `PRODUCT_HISTORY`（40 B 定长键）：订单引用的不可变版本化 `ProductRegistration` 快照 |
+|     47 | `PRICE_ARCHIVE`（40 B 定长键）：仅在已提交订单引用时写入的 `SettlementAsset` 快照 |
 
-heap 保存配置缓存（含调用计数）、目录缓存、调用 guard 和定时器运行状态。认证树用 `dmsg_runtime::cert_map` 存放在 stable memory，只保存 key 与哈希；注册、目录和付费主体视图的认证值在查询时从记录重新生成，并与已认证哈希核对。订单、出金腿和资产没有认证叶。`post_upgrade` 加载目录缓存，按当前时间刷新目录叶后发布根，不扫描订单或主体；新增结算索引由定时任务有界补建，已有订单和转账记录仍用 schema 8，补建游标跨升级保留。升级在日志中记录 `commerce_upgrade subjects=… instructions=…`。
+heap 保存配置缓存（含每 caller 限流表）、目录与已认证目录缓存、应用/产品/资产与版本快照缓存、调用 guard 和定时器/退避状态。新安装 canister 直接使用 `CompactCertMap::new_32`（`memory(44..=45)`）；从 schema 8 升级时，`post_upgrade` 先在线迁移最多 1,024 条叶子，更大规模由定时器每批 512 条增量双写迁移，核对 `len()` 与 `root_hash()` 完全一致后以 O(1) 清空旧 `memory(28..=29)` 并切换至 `Ready`。
+
+### 新增批量与只读预览接口
+
+- `apply_app_store_transactions_batch(vec StoreTransaction)` / `apply_google_play_transactions_batch(vec PlayTransaction)`：单条 update 最多提交 64 条已验证交易，逐条返回独立结果，并在末尾仅发布一次认证根。
+- `prepare_account_subscription_query` / `quote_checkout_query`：本地报价只读 `query` 预览接口（客户端仍本地校验并在 `open_checkout` 中经共识复核）；旧版 update 接口保留兼容。
+- `clear_settlement_price_authority` / `validate_clear_settlement_price_authority`：治理清除已委派的价格权威，恢复为仅 governance/controller 可发价。
 
 ## 部署流程
 
@@ -439,7 +458,7 @@ commerce 自动执行收入归集、费用准备退回和已分配出金的派�
 - **目录**：用 `schedule_policy` 提前至少 7 天安排；仅提高额度可传 `effective_at_ms = 0` 立即发布，规则见上文“目录”。
 - **条款**：登记后，该版本的条款文件不能再改；文件与 dmsg_frontend 的 `src/lib/legal/terms.json` 记录的摘要不一致时，前端构建会失败。修改条款时新增 `v<N+1>.txt`，运行 `node scripts/terms-digest.mjs --write` 更新清单，先部署前端，再把产品注册的 `terms_hash` 更新为新摘要。新条款随即用于报价，不需要与目录同步；下一份目录的 `terms_digest` 和 `terms_version` 随后跟进。
 - **注册**：每次更新须 `config_version + 1`。应用的 `app_id`、`environment`、`authentication_receiver`、`action_authority`，以及产品的 `product_id`、`environment`、`quote_authority`、`adapter`、`subject_schema`、`subject_size` 不可修改，`beneficiary_authorities` 只能在末尾追加。有 `SignAction` 能力的应用必须提供 `action_schema`（应用自己命令的 schema），可在新版本中修改；版本要求精确匹配，按旧版本准备的在途动作随之失效。现金报价包含完整的产品注册，注册变化后尚未开单的报价不能再开单，需要重新报价。商户账户在报价时冻结，修改只影响新订单。
-- **暂停**：`set_admission_pause(true)` 只停止新的现金报价和开单；对账、退款、出金、PANDA 和权益刷新照常进行。在注册中把应用或产品的 `paused` 设为 true，会同时停止现金和 PANDA 的新报价与批准。资产级暂停用 `register_settlement_asset` 把 `enabled` 设为 `false`：价格字段和 `policy_version` 在更新时被忽略，沿用最近发布的价格，已有订单继续；恢复时设为 `true`，价格已过期则先重发价格。
+- **暂停**：`set_admission_pause(true)` 停止新的现金报价/开单、新赠予发放以及新的 App Store / Google Play 购买准入；既有订单的对账、退款、出金、既有 App Store / Google Play 交易的状态刷新与撤销/退款、PANDA 租约刷新与到期照常进行。在注册中把应用或产品的 `paused` 设为 true，会同时停止现金和 PANDA 的新报价与批准。资产级暂停用 `register_settlement_asset` 把 `enabled` 设为 `false`：价格字段和 `policy_version` 在更新时被忽略，沿用最近发布的价格，已有订单继续；恢复时设为 `true`，价格已过期则先重发价格。
 
   ```sh
   icp canister call -e ic dmsg_commerce register_settlement_asset '(record {
@@ -497,7 +516,7 @@ icp canister start dmsg_commerce -e ic
 - 只识别 `1xfer`/`2xfer` 入金。铸造到订单子账户等其他区块无法入账，也没有清扫接口。
 - 已开始的现金服务仅首份基础会员有七天自助退款窗口；PANDA 合同不能主动提前退出，已知失格则终止，原租约结束后可重新申请。
 - 单个实例仍集中其全部 user home 的付费写入、逐单收入归集和 PANDA 刷新；PANDA 会员的 SNS 读取额度见“容量与成本”。
-- 客户端按 home 定位账户，但只连接构建配置中的一个 commerce；按账户 home 选择 commerce 实例尚未实现，多实例目前只在 canister 与私有云端可用。
+- 桌面与共享客户端已按账户 `user_home` 的 `UserInit.commerce_canister` 路由到对应 commerce 实例；单实例部署时所有 home 指向同一个 ID。
 - 服务余额小于一次网络费时无法转出（见“运维”的归集节奏）。
 - 超过 100 万主体的容量、真实资金、正式钱包和私有云端端到端都未验收。
 
@@ -506,7 +525,10 @@ icp canister start dmsg_commerce -e ic
 | 文件                    | 内容                                                                            |
 | ----------------------- | ------------------------------------------------------------------------------- |
 | `src/api.rs`            | 初始化与升级、目录治理、权益刷新、执行额度                                      |
-| `src/app_store.rs`      | 治理配置、Apple 验证方准入、幂等交易与退款、原交易账号绑定、权益投影 |
+| `src/google_play.rs`    | 治理配置、Google Play 验证方准入、token 指针与回执、替换/退款、批量提交         |
+| `src/promo.rs`          | 固定时长赠予/补偿治理、幂等发放与撤销、转化归因、会员展示 v3                    |
+| `src/settlement.rs`     | 事件驱动自动结算调度、出金优先排空、并发派发、指数退避与后台归档清扫            |
+| `src/app_store.rs`      | 治理配置、Apple 验证方准入、幂等交易与退款、原交易账号绑定、批量提交与权益投影  |
 | `src/model.rs`          | 主体、资格暂停、存储包、权益投影与月额度片段                                    |
 | `src/product.rs`        | dMsg 产品：SKU 与报价、ProductBook 预留/交付/取消、PANDA 资格观察               |
 | `src/checkout.rs`       | 资产治理、报价、开单、入金、交付、取消、退款、收入、出金派发与对账               |
@@ -599,6 +621,6 @@ cargo test --locked -p dmsg_integration --features pocketic-tests --test control
 
 ### 固定时长赠予与会员展示 v3
 
-治理通过 `validate_set_promo_config`、`set_promo_config` 登记发放 principal，默认关闭。受控 `apply_promo_grant` 仅接受 dMsg 受益人的 Plus、Pro、Max 30 或 365 天固定区间。同一 grant_id 只交付一次，参数变化返回幂等冲突。可通过 update 取回权威回执或撤销，`promo_stats` 按档位、时长和补偿类别给出累计份数。正式合同优先于赠予，赠予优先于沙盒。赠予租约最长一天，纯赠期不能加购年度存储。首次现金退款资格独立于赠予历史。
+治理通过 `validate_set_promo_config`、`set_promo_config` 登记发放 principal，默认关闭。受控 `apply_promo_grant` 仅接受 dMsg 受益人的 Plus、Pro、Max 30 或 365 天固定区间。同一 grant_id 只交付一次，参数变化返回幂等冲突。可通过 update 取回权威回执或撤销，`promo_stats` 按档位、时长和补偿类别给出累计份数。正式合同优先于赠予，赠予优先于沙盒。赠予租约最长 7 天（由本 canister 直接撤销并即时重认证），纯赠期不能加购年度存储。首次现金退款资格独立于赠予历史。
 
 `get_membership_terms_v3` 使用开放来源和操作标识。消费者按认证权益的 business_revision、active_contract_id 匹配展示条款，未知来源仍可读取档位和区间。v1/v2 无法表达营销来源时返回 UnsupportedProtocol。先升级目标 commerce 实例，再发布使用 v3 的客户端和服务，最后开放生产赠予。新来源已写入后，停发使用治理开关。公开字节合同见 [Candid](dmsg_commerce.did)。

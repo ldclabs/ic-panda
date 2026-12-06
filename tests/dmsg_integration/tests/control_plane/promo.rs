@@ -80,7 +80,8 @@ fn fixed_grants_replay_pause_revoke_six_products_and_legacy_readers() {
         );
         let v = v.unwrap();
         assert_eq!(v.plan_snapshot.plan_id, plan);
-        assert!(v.valid_until_ms <= time(&f.ic) + DAY);
+        assert!(v.valid_until_ms > time(&f.ic) + DAY);
+        assert!(v.valid_until_ms <= time(&f.ic) + 7 * DAY);
         assert_eq!(
             apply(
                 &f,

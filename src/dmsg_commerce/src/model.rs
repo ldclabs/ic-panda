@@ -78,6 +78,11 @@ pub const APP_STORE_LEASE_MS: u64 = DAY;
 /// this fallback lease.
 pub const GOOGLE_PLAY_LEASE_MS: u64 = DAY;
 
+/// Longest resource lease for promotional and compensation grants. Revocation happens
+/// directly on this canister and recertifies the subject immediately, so a 7-day lease
+/// avoids daily refresh updates while bounding stale offline caches.
+pub const PROMO_LEASE_MS: u64 = 7 * DAY;
+
 /// The subject's first cash base contract while its unused time can still be
 /// refunded: its only formal base contract ever, started, not ended, within
 /// [`CASH_REFUND_WINDOW_MS`] of its start. An upgrade or a renewal adds a
@@ -302,10 +307,10 @@ pub fn project(
         APP_STORE_LEASE_MS
     } else if matches!(source, Some(ContractSource::GooglePlay { .. })) {
         GOOGLE_PLAY_LEASE_MS
-    } else if matches!(source, Some(ContractSource::Sns { .. }))
-        || source.is_some_and(ContractSource::is_grant)
-    {
+    } else if matches!(source, Some(ContractSource::Sns { .. })) {
         PANDA_LEASE_MS
+    } else if source.is_some_and(ContractSource::is_grant) {
+        PROMO_LEASE_MS
     } else {
         CASH_LEASE_MS
     };

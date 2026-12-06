@@ -384,6 +384,25 @@ fn prepare_account_subscription(
     )
 }
 
+/// Read-only preview variant of `prepare_account_subscription`. The returned offer is
+/// still re-verified in consensus inside `open_checkout`.
+#[ic_cdk::query]
+fn prepare_account_subscription_query(
+    app_id: String,
+    beneficiary: Beneficiary,
+    sku: String,
+    operation_id: Hash,
+) -> Result<BillingOffer> {
+    offer(
+        ic_cdk::api::canister_self(),
+        app_id,
+        beneficiary,
+        sku,
+        operation_id,
+        now(),
+    )
+}
+
 pub(crate) fn verify_billing_offer_local(
     home: Principal,
     value: &BillingOffer,

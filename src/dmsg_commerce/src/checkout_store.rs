@@ -250,6 +250,10 @@ pub(crate) fn set_price_authority(authority: Principal) {
     PRICE_AUTHORITY.with_borrow_mut(|t| t.set(Stored(Some(authority))));
 }
 
+pub(crate) fn clear_price_authority() {
+    PRICE_AUTHORITY.with_borrow_mut(|t| t.set(Stored(None)));
+}
+
 pub(crate) fn order_with_origin(id: Hash) -> Option<(Order, bool)> {
     if let Some(o) = ORDERS.with_borrow(|t| t.load(id.as_slice())) {
         return Some((o, false));

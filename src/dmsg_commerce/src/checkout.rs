@@ -218,6 +218,35 @@ fn quotable_asset(ledger: Principal) -> Result<Asset> {
     Ok(a)
 }
 
+/// Read-only checkout quote preview for products whose `quote_authority` is this canister.
+/// Clients still verify terms locally and `open_checkout` re-verifies in consensus.
+#[ic_cdk::query]
+fn quote_checkout_query(
+    offer: BillingOffer,
+    ledger: Principal,
+    payer: Account,
+) -> Result<CheckoutQuote> {
+    let home = ic_cdk::api::canister_self();
+    let (app, product) = configuration(&offer)?;
+    let at = now();
+    validate_billing_offer(&offer, &app, &product, at)?;
+    authenticated(payer.owner)?;
+    ensure(!store::config(|c| c.paused), Error::Locked)?;
+    ensure(
+        offer
+            .allowed_settlement_methods
+            .contains(&SettlementMethod::Cash)
+            && product.ledgers.contains(&ledger),
+        Error::Forbidden,
+    )?;
+    ensure(product.quote_authority == home, Error::UnsupportedProtocol)?;
+    let a = quotable_asset(ledger)?;
+    asset_available(&a.policy, at)?;
+    ensure(a.policy.environment == offer.environment, Error::Forbidden)?;
+    crate::product::verify_billing_offer_local(home, &offer, at)?;
+    checkout_quote(home, offer, &app, &product, a.policy, payer, at)
+}
+
 #[ic_cdk::update]
 async fn quote_checkout(
     offer: BillingOffer,
@@ -1158,6 +1187,24 @@ fn validate_set_settlement_price_authority(authority: Principal) -> Validation {
             admin::unchanged(current != Some(authority), "Already set"),
         )
     }))
+}
+
+/// Remove the delegated settlement price authority so only governance/controllers may publish prices.
+#[ic_cdk::update]
+fn clear_settlement_price_authority() -> Result<()> {
+    store::check_admin(ic_cdk::api::msg_caller())?;
+    clear_price_authority();
+    Ok(())
+}
+
+#[ic_cdk::query]
+fn validate_clear_settlement_price_authority() -> Validation {
+    let current = price_authority();
+    validation(Ok(format!(
+        "Clear the settlement price authority (currently {}).{}",
+        current.map_or("unset".into(), |p| p.to_text()),
+        admin::unchanged(current.is_some(), "Already unset"),
+    )))
 }
 
 fn check_observation(

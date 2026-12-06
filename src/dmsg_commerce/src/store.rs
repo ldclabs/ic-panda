@@ -555,6 +555,16 @@ pub fn save(s: &Subject) {
     }
 }
 
+/// Persist `s` and update its certified leaf hash without publishing the canister root yet.
+/// Returns `true` if the root hash changed; callers batching multiple updates call `CERT.publish()` once.
+pub fn save_unpub(s: &Subject) -> bool {
+    save_subject(s);
+    s.view.as_ref().is_some_and(|v| {
+        let bytes = dmsg_protocol::canonical(v);
+        CERT.with_borrow_mut(|c| c.set(entitlement_key(&s.beneficiary).to_vec(), leaf_hash(&bytes)))
+    })
+}
+
 pub fn save_catalog(c: &Catalog) {
     CATALOGS.with_borrow_mut(|t| t.put(&c.version.to_be_bytes(), c));
     CATALOG_CACHE.with_borrow_mut(|cache| cache.push(c.clone()));

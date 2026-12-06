@@ -853,7 +853,7 @@ pub(crate) async fn query_handle_reserved(
     }
 }
 
-fn missing_query_method(message: &str, method: &str) -> bool {
+pub(crate) fn missing_query_method(message: &str, method: &str) -> bool {
     message.contains(method)
         && (message.contains("has no query method")
             || message.contains("IC0536")

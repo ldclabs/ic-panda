@@ -2,6 +2,7 @@
 //! network wait. Fixed terms, payer checks and journals stay unchanged.
 
 use super::*;
+use crate::handle::missing_query_method;
 
 pub(super) async fn registrations<H: Hold>(
     h: &H,
@@ -69,13 +70,28 @@ pub async fn plan_quote<H: Hold>(
         })
         .await?;
     let operation = Hash::new(crate::crypto::random_id());
-    let offer: Result<BillingOffer> = ic
-        .update(
+    let anonymous = h.anonymous().await?;
+    let offer: Result<BillingOffer> = match anonymous
+        .query(
             services.commerce,
-            "prepare_account_subscription",
+            "prepare_account_subscription_query",
             (DMSG_APP, &beneficiary, sku, operation),
         )
-        .await?;
+        .await
+    {
+        Ok(reply) => reply,
+        Err(Error::Unavailable(message))
+            if missing_query_method(&message, "prepare_account_subscription_query") =>
+        {
+            ic.update(
+                services.commerce,
+                "prepare_account_subscription",
+                (DMSG_APP, &beneficiary, sku, operation),
+            )
+            .await?
+        }
+        Err(error) => return Err(error),
+    };
     let request = CheckoutRequest {
         offer: offer?,
         approving_account: account,
@@ -130,14 +146,34 @@ async fn quote<H: Hold>(
             };
             h.with(|c| c.ensure_payer(actor)).await?;
             let anonymous = h.anonymous().await?;
-            let (quote, assets): (Result<CheckoutQuote>, Vec<SettlementAssetView>) = futures_util::try_join!(
+            let quote_fut = async {
+                if product.quote_authority == services.commerce {
+                    match anonymous
+                        .query(
+                            services.commerce,
+                            "quote_checkout_query",
+                            (&request.offer, ledger, payer),
+                        )
+                        .await
+                    {
+                        Ok(reply) => return Ok(reply),
+                        Err(Error::Unavailable(message))
+                            if missing_query_method(&message, "quote_checkout_query") => {}
+                        Err(error) => return Err(error),
+                    }
+                }
                 ic.update(
                     services.commerce,
                     "quote_checkout",
-                    (&request.offer, ledger, payer)
-                ),
-                anonymous.query(services.commerce, "settlement_assets", ())
-            )?;
+                    (&request.offer, ledger, payer),
+                )
+                .await
+            };
+            let (quote, assets): (Result<CheckoutQuote>, Vec<SettlementAssetView>) =
+                futures_util::try_join!(
+                    quote_fut,
+                    anonymous.query(services.commerce, "settlement_assets", ())
+                )?;
             let quote = quote?;
             ensure(
                 assets

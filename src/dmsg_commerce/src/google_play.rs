@@ -794,12 +794,14 @@ fn apply(
     Ok((receipt, replaced))
 }
 
-#[ic_cdk::update]
-fn apply_google_play_transaction(transaction: PlayTransaction) -> Result<EntitlementView> {
-    let caller = ic_cdk::api::msg_caller();
-    let home = ic_cdk::api::canister_self();
-    let at = api::now();
-    with_config(|cfg| ensure(cfg.verifiers.contains(&caller), Error::Forbidden))?;
+const MAX_BATCH: usize = 64;
+
+fn apply_one(
+    home: candid::Principal,
+    transaction: PlayTransaction,
+    at: u64,
+    publish: bool,
+) -> Result<(EntitlementView, bool)> {
     let token = token_id(
         &transaction.environment,
         &transaction.package_name,
@@ -841,7 +843,7 @@ fn apply_google_play_transaction(transaction: PlayTransaction) -> Result<Entitle
             && p.transaction.checked_at_ms == transaction.checked_at_ms
             && p.fingerprint == facts
     }) {
-        return subject.view.ok_or(Error::NotFound);
+        return subject.view.ok_or(Error::NotFound).map(|v| (v, false));
     }
     let catalog = store::catalog(at);
     let parent = transaction
@@ -916,8 +918,52 @@ fn apply_google_play_transaction(transaction: PlayTransaction) -> Result<Entitle
     if business_changed {
         crate::promo::observe_purchase(&mut subject, at);
     }
-    store::save(&subject);
-    Ok(view)
+    let root_changed = if publish {
+        store::save(&subject);
+        false
+    } else {
+        store::save_unpub(&subject)
+    };
+    Ok((view, root_changed))
+}
+
+#[ic_cdk::update]
+fn apply_google_play_transaction(transaction: PlayTransaction) -> Result<EntitlementView> {
+    let caller = ic_cdk::api::msg_caller();
+    with_config(|cfg| ensure(cfg.verifiers.contains(&caller), Error::Forbidden))?;
+    apply_one(ic_cdk::api::canister_self(), transaction, api::now(), true).map(|(view, _)| view)
+}
+
+/// Apply up to 64 verified Google Play transactions in one update message, publishing
+/// the certified root once at the end when at least one leaf changes. Each item returns
+/// its own outcome without rolling back independent sibling items.
+#[ic_cdk::update]
+fn apply_google_play_transactions_batch(
+    transactions: Vec<PlayTransaction>,
+) -> Result<Vec<Result<EntitlementView>>> {
+    let caller = ic_cdk::api::msg_caller();
+    with_config(|cfg| ensure(cfg.verifiers.contains(&caller), Error::Forbidden))?;
+    ensure_valid(
+        !transactions.is_empty() && transactions.len() <= MAX_BATCH,
+        "batch size",
+    )?;
+    let home = ic_cdk::api::canister_self();
+    let at = api::now();
+    let mut dirty = false;
+    let mut results = Vec::with_capacity(transactions.len());
+    for tx in transactions {
+        match apply_one(home, tx, at, false) {
+            Ok((view, changed)) => {
+                dirty |= changed;
+                results.push(Ok(view));
+            }
+            Err(err) => results.push(Err(err)),
+        }
+    }
+    if dirty {
+        store::CERT.with_borrow(|c| c.publish());
+    }
+    Ok(results)
 }
 
 #[ic_cdk::query]
