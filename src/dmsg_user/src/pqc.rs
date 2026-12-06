@@ -5,6 +5,7 @@
 //! `memory(12)`) leaves `ACCOUNTS`, `SecuritySnapshot` (schema 4/5),
 //! `Device`, and `devices_root` byte-identical for legacy cross-account readers.
 
+use crate::stable_codec::DevicePqKeyEntryRepr;
 use crate::state::AccountState;
 use crate::store::{DEVICE_PQ_KEYS, PQ_ACCOUNTS};
 use dmsg_protocol::{pq_keys_root, pq_recovery_kit_digest};
@@ -36,6 +37,10 @@ pub(crate) struct AccountPqState {
     /// Cached `offline_recovery_digest` of `content_recovery` (absent on pre-schema-21 rows).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) offline_recovery_digest: Option<Hash>,
+    /// Inline active device PQ commitments (absent on pre-schema-22 rows).
+    /// Avoids scanning 3.2 KiB `DEVICE_PQ_KEYS` rows for commitment queries and policy checks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) commitments: Option<BTreeMap<Hash, DevicePqCommitment>>,
 }
 
 impl AccountPqState {
@@ -59,6 +64,7 @@ impl AccountPqState {
             offline_recovery_committed_digest: None,
             pq_keys_root: None,
             offline_recovery_digest: None,
+            commitments: None,
         }
     }
 
@@ -100,6 +106,9 @@ impl AccountPqState {
 pub(crate) struct PqContext {
     pub(crate) state: Option<AccountPqState>,
     pub(crate) device_keys: BTreeMap<Hash, DevicePqKeyEntry>,
+    /// True when loaded without scanning `DEVICE_PQ_KEYS` because the command
+    /// only reads active device commitments already cached in `state.commitments`.
+    pub(crate) commitments_only: bool,
 }
 
 impl PqContext {
@@ -109,10 +118,50 @@ impl PqContext {
             .unwrap_or_else(|| AccountPqState::default_for(account))
     }
 
+    pub(crate) fn has_device_key(&self, device_id: &Hash) -> bool {
+        self.device_keys.contains_key(device_id)
+            || (self.commitments_only
+                && self
+                    .state
+                    .as_ref()
+                    .and_then(|s| s.commitments.as_ref())
+                    .is_some_and(|m| m.contains_key(device_id)))
+    }
+
+    pub(crate) fn kem_commitment(&self, device_id: &Hash) -> Option<(&str, Hash)> {
+        if let Some(entry) = self.device_keys.get(device_id) {
+            return Some((entry.kem_suite.as_str(), entry.kem_digest));
+        }
+        if self.commitments_only {
+            return self
+                .state
+                .as_ref()?
+                .commitments
+                .as_ref()?
+                .get(device_id)
+                .map(|c| (c.kem_suite.as_str(), c.kem_digest));
+        }
+        None
+    }
+
     pub(crate) fn active_commitments(
         &self,
         account: &AccountState,
     ) -> BTreeMap<Hash, DevicePqCommitment> {
+        if self.commitments_only
+            && let Some(cached) = self.state.as_ref().and_then(|s| s.commitments.as_ref())
+        {
+            return cached
+                .iter()
+                .filter(|(id, _)| {
+                    account
+                        .devices
+                        .get(*id)
+                        .is_some_and(|d| d.revoked_at.is_none())
+                })
+                .map(|(id, c)| (*id, c.clone()))
+                .collect();
+        }
         account
             .devices
             .iter()
@@ -175,7 +224,31 @@ pub(crate) fn load_device_pq_key(
 ) -> Option<DevicePqKeyEntry> {
     DEVICE_PQ_KEYS
         .with_borrow(|t| t.load(&device_pq_key(account_id, device_id)))
-        .map(|StoredDevicePqKey(entry)| entry)
+        .map(|repr| repr.into_entry(*device_id))
+}
+
+fn scan_active_commitments(account: &AccountState) -> BTreeMap<Hash, DevicePqCommitment> {
+    let mut commitments = BTreeMap::new();
+    DEVICE_PQ_KEYS.with_borrow(|t| {
+        for (device_id, device) in &account.devices {
+            if device.revoked_at.is_some() {
+                continue;
+            }
+            if let Some(repr) = t.load(&device_pq_key(&account.account_id, device_id)) {
+                let entry = repr.into_entry(*device_id);
+                commitments.insert(
+                    *device_id,
+                    DevicePqCommitment {
+                        kem_suite: entry.kem_suite,
+                        kem_digest: entry.kem_digest,
+                        sig_suite: entry.sig_suite,
+                        sig_digest: entry.sig_digest,
+                    },
+                );
+            }
+        }
+    });
+    commitments
 }
 
 pub(crate) fn command_uses_pq(command: &AccountCommand) -> bool {
@@ -194,39 +267,78 @@ pub(crate) fn command_uses_pq(command: &AccountCommand) -> bool {
     )
 }
 
+fn command_reads_commitments_only(command: &AccountCommand) -> bool {
+    matches!(
+        command,
+        AccountCommand::SetDeviceCapabilities { .. }
+            | AccountCommand::SetRecoveryPolicy { .. }
+            | AccountCommand::CommitRoot { .. }
+            | AccountCommand::SetPqRecoveryPolicy { .. }
+            | AccountCommand::ResetContentRoot { .. }
+    )
+}
+
+pub(crate) fn load_context_for_command(
+    account: &AccountState,
+    command: &AccountCommand,
+) -> PqContext {
+    let Some(state) = load_state(&account.account_id) else {
+        return PqContext::default();
+    };
+    if command_reads_commitments_only(command) && state.commitments.is_some() {
+        return PqContext {
+            state: Some(state),
+            device_keys: BTreeMap::new(),
+            commitments_only: true,
+        };
+    }
+    load_context_with_state(account, state)
+}
+
 pub(crate) fn load_context(account: &AccountState) -> PqContext {
     let Some(state) = load_state(&account.account_id) else {
         return PqContext::default();
     };
+    load_context_with_state(account, state)
+}
+
+fn load_context_with_state(account: &AccountState, state: AccountPqState) -> PqContext {
     let mut device_keys = BTreeMap::new();
     DEVICE_PQ_KEYS.with_borrow(|t| {
         for (device_id, device) in &account.devices {
             if device.revoked_at.is_some() {
                 continue;
             }
-            if let Some(StoredDevicePqKey(entry)) =
-                t.load(&device_pq_key(&account.account_id, device_id))
-            {
-                device_keys.insert(*device_id, entry);
+            if let Some(repr) = t.load(&device_pq_key(&account.account_id, device_id)) {
+                device_keys.insert(*device_id, repr.into_entry(*device_id));
             }
         }
     });
     PqContext {
         state: Some(state),
         device_keys,
+        commitments_only: false,
     }
 }
 
-/// Keep cached commitment digests on `AccountPqState` in sync with active devices
-/// and `content_recovery` so snapshot rebuilds avoid scanning `DEVICE_PQ_KEYS`.
+/// Keep cached commitment digests and inline commitments on `AccountPqState` in
+/// sync with active devices and `content_recovery` so reads avoid scanning `DEVICE_PQ_KEYS`.
 pub(crate) fn sync_cached_digests(account: &AccountState, ctx: &mut PqContext) {
     if ctx.state.is_none() {
         return;
     }
-    let root = pq_keys_root(&ctx.active_commitments(account));
+    if ctx.commitments_only {
+        if let Some(state) = ctx.state.as_mut() {
+            state.offline_recovery_digest = state.compute_offline_recovery_digest();
+        }
+        return;
+    }
+    let active = ctx.active_commitments(account);
+    let root = pq_keys_root(&active);
     if let Some(state) = ctx.state.as_mut() {
         state.pq_keys_root = Some(root);
         state.offline_recovery_digest = state.compute_offline_recovery_digest();
+        state.commitments = Some(active);
     }
 }
 
@@ -253,6 +365,9 @@ pub(crate) fn persist_context(
             }
         }
     }
+    if after.commitments_only {
+        return changed;
+    }
     DEVICE_PQ_KEYS.with_borrow_mut(|t| {
         for device_id in before.device_keys.keys() {
             if !after.device_keys.contains_key(device_id) {
@@ -264,7 +379,7 @@ pub(crate) fn persist_context(
             if before.device_keys.get(device_id) != Some(entry) {
                 t.put(
                     &device_pq_key(account_id, device_id),
-                    &StoredDevicePqKey(entry.clone()),
+                    &DevicePqKeyEntryRepr::for_store(entry),
                 );
                 changed = true;
             }
@@ -305,35 +420,77 @@ pub(crate) fn snapshot_for_stored(account: &AccountState) -> Option<PqSnapshot> 
     let pq = load_state(&account.account_id)?;
     let keys_root = match pq.pq_keys_root {
         Some(root) => root,
-        None => {
-            let mut commitments = BTreeMap::new();
-            DEVICE_PQ_KEYS.with_borrow(|t| {
-                for (device_id, device) in &account.devices {
-                    if device.revoked_at.is_some() {
-                        continue;
-                    }
-                    if let Some(StoredDevicePqKey(entry)) =
-                        t.load(&device_pq_key(&account.account_id, device_id))
-                    {
-                        commitments.insert(
-                            *device_id,
-                            DevicePqCommitment {
-                                kem_suite: entry.kem_suite,
-                                kem_digest: entry.kem_digest,
-                                sig_suite: entry.sig_suite,
-                                sig_digest: entry.sig_digest,
-                            },
-                        );
-                    }
-                }
-            });
-            pq_keys_root(&commitments)
-        }
+        None => match &pq.commitments {
+            Some(commitments) => pq_keys_root(commitments),
+            None => pq_keys_root(&scan_active_commitments(account)),
+        },
     };
     Some(build_snapshot_with_root(account, &pq, keys_root))
 }
 
+/// Active PQ snapshot and commitments without raw public-key blobs.
+/// Uses inline `AccountPqState.commitments` when populated (zero `DEVICE_PQ_KEYS` reads).
+pub(crate) fn commitments_bundle(account: &AccountState) -> DevicePqKeysBundle {
+    let Some(pq) = load_state(&account.account_id) else {
+        return DevicePqKeysBundle {
+            snapshot: None,
+            commitments: BTreeMap::new(),
+            keys: Vec::new(),
+        };
+    };
+    let commitments = pq
+        .commitments
+        .clone()
+        .unwrap_or_else(|| scan_active_commitments(account));
+    let keys_root = pq
+        .pq_keys_root
+        .unwrap_or_else(|| pq_keys_root(&commitments));
+    let snapshot = Some(build_snapshot_with_root(account, &pq, keys_root));
+    DevicePqKeysBundle {
+        snapshot,
+        commitments,
+        keys: Vec::new(),
+    }
+}
+
 pub(crate) fn keys_bundle(account: &AccountState, device_ids: &[Hash]) -> DevicePqKeysBundle {
+    if !device_ids.is_empty() {
+        let Some(pq) = load_state(&account.account_id) else {
+            return DevicePqKeysBundle {
+                snapshot: None,
+                commitments: BTreeMap::new(),
+                keys: Vec::new(),
+            };
+        };
+        if let Some(commitments) = pq.commitments.clone() {
+            let keys_root = pq
+                .pq_keys_root
+                .unwrap_or_else(|| pq_keys_root(&commitments));
+            let snapshot = Some(build_snapshot_with_root(account, &pq, keys_root));
+            let mut seen = Vec::with_capacity(device_ids.len().min(MAX_DEVICES));
+            let mut keys = Vec::with_capacity(device_ids.len().min(MAX_DEVICES));
+            for id in device_ids.iter().take(MAX_DEVICES) {
+                if seen.contains(id) {
+                    continue;
+                }
+                seen.push(*id);
+                if commitments.contains_key(id)
+                    && account
+                        .devices
+                        .get(id)
+                        .is_some_and(|d| d.revoked_at.is_none())
+                    && let Some(entry) = load_device_pq_key(&account.account_id, id)
+                {
+                    keys.push(entry);
+                }
+            }
+            return DevicePqKeysBundle {
+                snapshot,
+                commitments,
+                keys,
+            };
+        }
+    }
     let ctx = load_context(account);
     let commitments = ctx.active_commitments(account);
     let snapshot = ctx
@@ -1653,16 +1810,47 @@ mod tests {
         let from_cache = snapshot_for_stored(&s).unwrap();
         assert_eq!(Some(from_cache.clone()), after.snapshot(&s));
 
-        // Pre-schema-21 row without cached digests falls back cleanly to scanning DEVICE_PQ_KEYS.
+        // Pre-schema-22 row without cached digests/commitments falls back cleanly to scanning DEVICE_PQ_KEYS.
         let mut legacy = cached_state.clone();
         legacy.pq_keys_root = None;
         legacy.offline_recovery_digest = None;
+        legacy.commitments = None;
         PQ_ACCOUNTS.with_borrow_mut(|t| t.put(s.account_id.as_slice(), &legacy));
         assert_eq!(snapshot_for_stored(&s).unwrap(), from_cache);
+        let legacy_commitments = commitments_bundle(&s);
+        assert_eq!(legacy_commitments.snapshot, Some(from_cache.clone()));
+        assert!(legacy_commitments.keys.is_empty());
+        assert_eq!(legacy_commitments.commitments.len(), 1);
 
-        // keys_bundle deduplicates repeated device IDs.
+        // Restoring cached inline commitments skips DEVICE_PQ_KEYS on commitments_only commands and queries.
+        PQ_ACCOUNTS.with_borrow_mut(|t| t.put(s.account_id.as_slice(), &cached_state));
+        let fast_commitments = commitments_bundle(&s);
+        assert_eq!(fast_commitments, legacy_commitments);
+        let ro_cmd = AccountCommand::SetPqRecoveryPolicy {
+            takeover_enabled: true,
+            delay_ms: 3 * DAY,
+            content_recovery: ContentRecoveryMode::None,
+            pq_lock: true,
+        };
+        let ro_ctx = load_context_for_command(&s, &ro_cmd);
+        assert!(ro_ctx.commitments_only);
+        assert!(ro_ctx.device_keys.is_empty());
+        assert!(ro_ctx.has_device_key(&admin_id));
+        let mut ro_after = ro_ctx.clone();
+        mutate(&mut s, &mut ro_after, &admin, ro_cmd, 3, 2_200).unwrap();
+        assert!(persist_context(&s, &ro_ctx, &mut ro_after));
+        // Raw DEVICE_PQ_KEYS entry must survive a commitments_only persist untouched.
+        assert_eq!(
+            load_device_pq_key(&s.account_id, &admin_id)
+                .unwrap()
+                .device_id,
+            admin_id
+        );
+
+        // keys_bundle deduplicates repeated device IDs and reads selectively from inline commitments.
         let bundle = keys_bundle(&s, &[admin_id, admin_id, Hash::new([99; 32])]);
         assert_eq!(bundle.keys.len(), 1);
         assert_eq!(bundle.keys[0].device_id, admin_id);
+        assert_eq!(bundle.commitments, fast_commitments.commitments);
     }
 }

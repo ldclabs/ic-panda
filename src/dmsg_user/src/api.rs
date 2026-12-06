@@ -19,6 +19,37 @@ fn own(id: &AccountId, caller: Principal) -> Result<AccountState> {
     Ok(s)
 }
 
+const POST_UPGRADE_CERT_MIGRATE_LEAVES: usize = 1_024;
+const TIMER_CERT_MIGRATE_LEAVES: usize = 2_048;
+
+/// Resume online migration from legacy `CertMap` (`memory(9..=10)`) to
+/// `CompactCertMap` (`memory(14..=16)`) in bounded timer batches until ready.
+fn ensure_cert_migration() {
+    if with_config(|cfg| cfg.cert_migration == CertMigration::Ready) {
+        return;
+    }
+    ic_cdk_timers::set_timer(Duration::ZERO, async {
+        step_cert_migration_timer();
+    });
+}
+
+fn step_cert_migration_timer() {
+    let mut cfg = config();
+    if cfg.cert_migration == CertMigration::Ready {
+        return;
+    }
+    let next = CERT.with_borrow_mut(|c| c.step_migration(TIMER_CERT_MIGRATE_LEAVES));
+    cfg.cert_migration = next;
+    save_config(&cfg);
+    if cfg.cert_migration == CertMigration::Ready {
+        CERT.with_borrow(|c| c.publish());
+    } else {
+        ic_cdk_timers::set_timer(Duration::ZERO, async {
+            step_cert_migration_timer();
+        });
+    }
+}
+
 /// Generate the master secret behind device unlock secrets once, in a timer
 /// after installation. Upgrades keep it; a failed draw retries.
 fn ensure_master_secret() {
@@ -84,6 +115,7 @@ fn init(args: UserInit) {
         created_today: 0,
         master_secret: None,
         execution_months: Vec::new(),
+        cert_migration: CertMigration::Ready,
     });
     CERT.with_borrow(|c| c.publish());
     ensure_master_secret();
@@ -107,7 +139,16 @@ fn post_upgrade() {
         ic_cdk::api::canister_self(),
     )
     .expect("immutable allocator");
-    if cfg.schema < STABLE_SCHEMA {
+    CERT.with_borrow_mut(|c| c.set_mode(cfg.cert_migration.clone()));
+    let mut dirty = cfg.schema < STABLE_SCHEMA;
+    if cfg.cert_migration != CertMigration::Ready {
+        let next = CERT.with_borrow_mut(|c| c.step_migration(POST_UPGRADE_CERT_MIGRATE_LEAVES));
+        if next != cfg.cert_migration {
+            cfg.cert_migration = next;
+            dirty = true;
+        }
+    }
+    if dirty {
         // The certification bytes are unchanged. Old principal records
         // acquire empty metadata (14), old accounts no approval keys and no
         // hardware policy (15) and no successions (16), in their stable
@@ -122,11 +163,17 @@ fn post_upgrade() {
         // Schema 21 adds optional cached digests (`pq_keys_root`, `offline_recovery_digest`)
         // on `PQ_ACCOUNTS`, consumed admission-ticket replay protection (`memory(13)`),
         // and moves the transient hourly remote-call tracker (`memory(3)`) to heap.
+        // Schema 22 migrates certification smoothly to `CompactCertMap` (`memory(14..=16)`,
+        // dropping the duplicate `leaves` B-tree), lazily writes compact `AccountState`
+        // and `DEVICE_PQ_KEYS` rows while decoding all schema 14..=21 rows unchanged,
+        // caches inline PQ `commitments` on `PQ_ACCOUNTS`, and initializes fresh canisters
+        // with 256-page (16 MiB) `MemoryManager` buckets (512 GiB cap).
         cfg.schema = STABLE_SCHEMA;
         save_config(&cfg);
     }
     // Certification nodes persist in stable memory; only the root is republished.
     CERT.with_borrow(|c| c.publish());
+    ensure_cert_migration();
     ensure_master_secret();
     #[cfg(target_arch = "wasm32")]
     ic_cdk::println!(
@@ -489,7 +536,7 @@ async fn mutate_account(input: AccountMutation) -> Result<OperationReceipt> {
     let before_epoch = s.security_epoch;
     let before_root_gen = s.current_root.as_ref().map_or(0, |r| r.generation);
     let before_pq = if uses_pq {
-        pqc::load_context(&s)
+        pqc::load_context_for_command(&s, &input.command)
     } else {
         pqc::PqContext::default()
     };
@@ -954,6 +1001,7 @@ fn request_recovery(
     let pq_ctx = pqc::PqContext {
         state: pqc::load_state(&account_id),
         device_keys: Default::default(),
+        commitments_only: true,
     };
     recovery::begin_recovery_with_pq(&mut s, &pq_ctx, caller, &request, &device_proof, now())?;
     save_with_cert(&s, false, None);
@@ -1082,6 +1130,14 @@ pub(crate) fn certified_leaf(namespace: &str, key: &[u8]) -> Option<Vec<u8>> {
     }
     let id = AccountId::try_from(key.strip_prefix(b"pq/")?).ok()?;
     pqc::snapshot_for_stored(&load(&id).ok()?).map(|pq| canonical(&pq))
+}
+
+/// Public query returning active device PQ snapshot and commitments without raw
+/// public-key blobs (`keys` is always empty).
+#[ic_cdk::query]
+fn get_device_pq_commitments(account_id: AccountId) -> Result<DevicePqKeysBundle> {
+    let s = load(&account_id)?;
+    Ok(pqc::commitments_bundle(&s))
 }
 
 /// Public query returning active device PQ commitments and full PQ public keys.

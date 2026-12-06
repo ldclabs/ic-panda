@@ -983,9 +983,15 @@ pub(crate) async fn fetch_pq_commitments_if_present(
     else {
         return Ok(None);
     };
-    let reply: Result<DevicePqKeysBundle> = ic
-        .query(home, "get_device_pq_keys", (account, Vec::<Hash>::new()))
-        .await?;
+    const METHOD: &str = "get_device_pq_commitments";
+    let reply: Result<DevicePqKeysBundle> = match ic.query(home, METHOD, (account,)).await {
+        Ok(reply) => reply,
+        Err(error) if missing_query(&error, METHOD) => {
+            ic.query(home, "get_device_pq_keys", (account, Vec::<Hash>::new()))
+                .await?
+        }
+        Err(error) => return Err(error),
+    };
     let Some(bundle) = query_value(reply)? else {
         return Ok(None);
     };

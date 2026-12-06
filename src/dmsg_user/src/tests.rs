@@ -1136,6 +1136,7 @@ fn stored_callbacks_preserve_concurrent_account_changes_and_other_executions() {
         created_today: 0,
         master_secret: Some(Hash::new([7; 32])),
         execution_months: Vec::new(),
+        cert_migration: CertMigration::Ready,
     });
     let request = derive_request(&s, 4, 1, at);
     let first = derive(&mut s, p(4), &request, at).unwrap();
@@ -2256,6 +2257,7 @@ fn home_totals_keep_the_latest_charged_months() {
         created_today: 0,
         master_secret: None,
         execution_months: Vec::new(),
+        cert_migration: CertMigration::Ready,
     });
     let month = |at: u64| dmsg_protocol::billing::month_utc(at).unwrap();
     let row = |id: AccountId, at: u64| {
@@ -2322,6 +2324,7 @@ fn principal_details_initialize_cas_and_preserve_controller_authority() {
         created_today: 0,
         master_secret: None,
         execution_months: vec![],
+        cert_migration: CertMigration::Ready,
     });
     let mut s = fixture();
     let mut principal = None;
@@ -3177,6 +3180,7 @@ fn first_update_principal_requires_principal_control_under_hardware_policy() {
         created_today: 0,
         master_secret: None,
         execution_months: vec![],
+        cert_migration: CertMigration::Ready,
     });
     let mut s = fixture();
     apply(&mut s, set_key(1, Some(key_input(1, 31))), 10).unwrap();
@@ -3223,6 +3227,7 @@ fn commerce_charge_handles_out_of_order_months_and_rejects_zero_weight() {
         created_today: 0,
         master_secret: None,
         execution_months: Vec::new(),
+        cert_migration: CertMigration::Ready,
     });
     let id = AccountId([55; 12]);
     let feb = 1_771_070_400_000; // 2026-02-14
@@ -3279,4 +3284,88 @@ fn commerce_charge_handles_out_of_order_months_and_rejects_zero_weight() {
     });
     assert_eq!(crate::commerce::check_charge(&zero_id, feb), Err(Error::IntegrityFailed));
     assert_eq!(crate::commerce::charge(&zero_id, feb), Err(Error::IntegrityFailed));
+}
+
+#[test]
+fn migrating_cert_map_preserves_root_across_interleaved_writes_and_deletes() {
+    use dmsg_runtime::cert_map::leaf_hash;
+    use ic_stable_structures::VectorMemory;
+
+    let mut map = MigratingCertMap::new(
+        VectorMemory::default(),
+        VectorMemory::default(),
+        VectorMemory::default(),
+        VectorMemory::default(),
+        VectorMemory::default(),
+    );
+    map.set_mode(CertMigration::Legacy);
+    let mut expected = BTreeMap::new();
+    for i in 0u32..50 {
+        let h = leaf_hash(&i.to_be_bytes());
+        let key = h[..12].to_vec();
+        let val = leaf_hash(&format!("init-{i}").into_bytes());
+        map.legacy_mut().set(key.clone(), val);
+        expected.insert(key, val);
+    }
+    let initial_root = map.root_hash();
+
+    // Page 1: copy 12 leaves into compact tree while staying in Migrating mode.
+    let state = map.step_migration(12);
+    let CertMigration::Migrating {
+        cursor: Some(ref bound),
+    } = state
+    else {
+        panic!("expected Migrating with cursor, got {state:?}");
+    };
+    assert_eq!(map.root_hash(), initial_root);
+
+    // Interleave updates/inserts/deletes strictly below, equal to, and strictly above `bound`.
+    let below_existing = expected.keys().next().unwrap().clone();
+    let updated_below = leaf_hash(b"updated-below");
+    assert!(map.set(below_existing.clone(), updated_below));
+    expected.insert(below_existing, updated_below);
+
+    let insert_below = vec![0u8; 12];
+    let val_insert_below = leaf_hash(b"insert-below");
+    assert!(map.set(insert_below.clone(), val_insert_below));
+    expected.insert(insert_below, val_insert_below);
+
+    let delete_at_cursor = bound.clone();
+    assert!(map.delete(&delete_at_cursor));
+    expected.remove(&delete_at_cursor);
+
+    let above_existing = expected.keys().next_back().unwrap().clone();
+    assert!(map.delete(&above_existing));
+    expected.remove(&above_existing);
+
+    let insert_above = [&b"pq/"[..], &[0xff; 12]].concat();
+    let val_insert_above = leaf_hash(b"insert-above");
+    assert!(map.set(insert_above.clone(), val_insert_above));
+    expected.insert(insert_above, val_insert_above);
+
+    // Also include a large (>15 B) leaf after cursor.
+    let large_key = [&b"r/"[..], &[0xee; 12], &[0xaa; 32]].concat();
+    let large_val = leaf_hash(b"large-receipt");
+    assert!(map.set(large_key.clone(), large_val));
+    expected.insert(large_key, large_val);
+
+    let root_before_finish = map.root_hash();
+    // Simulate a mid-migration upgrade by re-applying the persisted cursor mode.
+    let persisted = map.mode().clone();
+    map.set_mode(persisted);
+
+    let mut steps = 0;
+    while map.step_migration(13) != CertMigration::Ready {
+        steps += 1;
+        assert!(steps < 10);
+        assert_eq!(map.root_hash(), root_before_finish);
+    }
+    assert_eq!(*map.mode(), CertMigration::Ready);
+    assert_eq!(map.root_hash(), root_before_finish);
+    assert!(map.legacy_mut().is_empty());
+    for (k, v) in &expected {
+        assert_eq!(map.get(k), Some(*v));
+    }
+    assert_eq!(map.get(&delete_at_cursor), None);
+    assert_eq!(map.get(&above_existing), None);
 }

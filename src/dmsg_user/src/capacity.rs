@@ -206,6 +206,18 @@ fn capacity_image() {
     let current = month_utc(AT).expect("month");
     let previous = month_utc(AT - 31 * DAY).expect("month");
     let mut accounts = 0;
+    let base_config = |allocator: &XidGenerator| Config {
+        schema: STABLE_SCHEMA,
+        init: init.clone(),
+        allocator: allocator.clone(),
+        allocator_namespace_digest: namespace_digest,
+        day: AT / DAY,
+        created_today: 0,
+        master_secret: Some(digest("capacity master", &home)),
+        execution_months: Vec::new(),
+        cert_migration: CertMigration::Ready,
+    };
+    save_config(&base_config(&allocator));
     for target in SIZES {
         let started = std::time::Instant::now();
         while accounts < target {
@@ -216,7 +228,7 @@ fn capacity_image() {
                 .expect("account id");
             allocator = next;
             let s = account(home, init.home_cose, i, id);
-            ACCOUNTS.with_borrow_mut(|t| t.put(id.as_slice(), &s));
+            save_account(&s);
             for login in &s.auth_bindings {
                 AUTH.with_borrow_mut(|t| t.put(login.as_slice(), &id));
             }
@@ -239,16 +251,7 @@ fn capacity_image() {
             }
             accounts += 1;
         }
-        save_config(&Config {
-            schema: STABLE_SCHEMA,
-            init: init.clone(),
-            allocator: allocator.clone(),
-            allocator_namespace_digest: namespace_digest,
-            day: AT / DAY,
-            created_today: 0,
-            master_secret: Some(digest("capacity master", &home)),
-            execution_months: Vec::new(),
-        });
+        save_config(&base_config(&allocator));
         let bytes = RAW.with(|m| {
             let image = m.borrow();
             std::fs::write(dir.join(format!("user-{accounts}.bin")), &*image).expect("image");

@@ -573,8 +573,8 @@ fn validate_root_commit(
             let mut entries = Vec::with_capacity(recipients.len());
             let mut all_pq = true;
             for device_id in &recipients {
-                if let Some(key) = pq_ctx.device_keys.get(device_id) {
-                    entries.push((*device_id, key.kem_suite.as_str(), key.kem_digest));
+                if let Some((kem_suite, kem_digest)) = pq_ctx.kem_commitment(device_id) {
+                    entries.push((*device_id, kem_suite, kem_digest));
                 } else {
                     ensure(!pq.pq_lock, Error::Forbidden)?;
                     let device = s.devices.get(device_id).ok_or(Error::IntegrityFailed)?;
@@ -755,10 +755,7 @@ pub(crate) fn apply_with_pq_cached(
                     .effective(s)
                     .requires_pq_device(s.recovery_enabled.unwrap_or(true))
             {
-                ensure(
-                    next_pq.device_keys.contains_key(device_id),
-                    Error::Forbidden,
-                )?;
+                ensure(next_pq.has_device_key(device_id), Error::Forbidden)?;
             }
             let mut input = device.input.clone();
             input.capabilities = capabilities.clone();
@@ -1137,7 +1134,7 @@ pub(crate) fn apply_with_pq_cached(
                 let all_pq = s
                     .root_recipients()
                     .iter()
-                    .all(|id| next_pq.device_keys.contains_key(id));
+                    .all(|id| next_pq.has_device_key(id));
                 ensure(all_pq, Error::Forbidden)?;
             }
             let mut pq = next_pq.effective(s);

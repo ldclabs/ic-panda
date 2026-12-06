@@ -825,3 +825,346 @@ fn failed_add_device_remote_calls_are_counted_against_hourly_budget() {
     );
     assert_eq!(refreshed, Err(Error::QuotaExceeded));
 }
+
+#[test]
+fn device_pq_commitments_query_omits_raw_keys_and_matches_bundle() {
+    let f = Fixture::new();
+    let id = f.create(1);
+    // Replicated ingress to the new query method is refused.
+    assert_refused(&f.ic, f.user, person(1), "get_device_pq_commitments", (id,));
+    let mut xwing = vec![0u8; XWING_PUBLIC_LEN];
+    xwing[1184..1216].fill(7);
+    f.mutate(
+        1,
+        &id,
+        AccountCommand::SetDevicePqKey {
+            device_id: Hash::new([1; 32]),
+            suite: XWING_SUITE.into(),
+            public_key: ByteBuf::from(xwing),
+        },
+    )
+    .unwrap();
+    let full: Result<DevicePqKeysBundle> = query(
+        &f.ic,
+        f.user,
+        Principal::anonymous(),
+        "get_device_pq_keys",
+        (id, Vec::<Hash>::new()),
+    );
+    let full = full.unwrap();
+    assert_eq!(full.keys.len(), 1);
+    let slim: Result<DevicePqKeysBundle> = query(
+        &f.ic,
+        f.user,
+        Principal::anonymous(),
+        "get_device_pq_commitments",
+        (id,),
+    );
+    let slim = slim.unwrap();
+    assert!(slim.keys.is_empty());
+    assert_eq!(slim.snapshot, full.snapshot);
+    assert_eq!(slim.commitments, full.commitments);
+    let selective: Result<DevicePqKeysBundle> = query(
+        &f.ic,
+        f.user,
+        Principal::anonymous(),
+        "get_device_pq_keys",
+        (id, vec![Hash::new([1; 32]), Hash::new([1; 32])]),
+    );
+    let selective = selective.unwrap();
+    assert_eq!(selective.keys, full.keys);
+    assert_eq!(selective.commitments, full.commitments);
+}
+
+#[test]
+#[ignore = "requires DMSG_PRE_SCHEMA22_USER_WASM pointing to schema 21 dmsg_user.wasm"]
+fn schema_21_smoothly_upgrades_to_schema_22_with_inline_and_timer_cert_migration() {
+    let pre_path = std::env::var("DMSG_PRE_SCHEMA22_USER_WASM")
+        .expect("set DMSG_PRE_SCHEMA22_USER_WASM to schema 21 dmsg_user.wasm");
+    let pre_wasm = std::fs::read(&pre_path).expect("read pre-schema-22 wasm");
+    let new_wasm = wasm("dmsg_user");
+
+    // Part 1: Inline migration (<= 1,024 leaves) with PQ keys, root, receipt, and absence proof.
+    let f = Fixture::new();
+    let mut init: UserInit = query(&f.ic, f.user, Principal::anonymous(), "user_config", ());
+    init.max_accounts = 10_000;
+    init.daily_new_accounts = 10_000;
+    f.ic.reinstall_canister(
+        f.user,
+        pre_wasm.clone(),
+        candid::encode_one(&init).unwrap(),
+        None,
+    )
+    .unwrap();
+    f.ic.tick();
+
+    let id = f.create(1);
+    let mut xwing = vec![0u8; XWING_PUBLIC_LEN];
+    xwing[1184..1216].fill(19);
+    f.mutate(
+        1,
+        &id,
+        AccountCommand::SetDevicePqKey {
+            device_id: Hash::new([1; 32]),
+            suite: XWING_SUITE.into(),
+            public_key: ByteBuf::from(xwing),
+        },
+    )
+    .unwrap();
+    let _root = f.rekey(1, &id);
+    let stmt = Statement {
+        issuer: f.account_id(1, &id).issuer,
+        subject: None,
+        issued_at: None,
+        content: StatementContent::Text("before-upgrade".into()),
+    };
+    let req = f.attest_request(1, &id, stmt);
+    let _: SignedArtifact =
+        update::<_, Result<SignedArtifact>>(&f.ic, f.user, person(1), "attest", (req.clone(),))
+            .unwrap();
+    let info_before = f.account_id(1, &id);
+    let pq_before: DevicePqKeysBundle = query::<_, Result<DevicePqKeysBundle>>(
+        &f.ic,
+        f.user,
+        Principal::anonymous(),
+        "get_device_pq_keys",
+        (id, Vec::<Hash>::new()),
+    )
+    .unwrap();
+    let snap_before: CertifiedBatch = query::<_, Result<CertifiedBatch>>(
+        &f.ic,
+        f.user,
+        Principal::anonymous(),
+        "security_snapshot_with_pq_batch",
+        (vec![id],),
+    )
+    .unwrap();
+    let verify_entry = |f: &Fixture, batch: &CertifiedBatch, path: &[u8]| -> Option<Vec<u8>> {
+        assert_eq!(batch.canister, f.user);
+        let entry = batch
+            .entries
+            .iter()
+            .find(|e| e.key.as_ref() == path)
+            .expect("missing certified batch entry");
+        let witness: ic_certification::HashTree = cbor2::from_slice(&entry.witness).unwrap();
+        let cert: ic_certification::Certificate = cbor2::from_slice(&batch.certificate).unwrap();
+        assert_eq!(
+            cert.tree.lookup_path([
+                b"canister".as_slice(),
+                f.user.as_slice(),
+                b"certified_data".as_slice()
+            ]),
+            ic_certification::LookupResult::Found(&witness.digest())
+        );
+        match &entry.value {
+            Some(val) => {
+                assert_eq!(
+                    witness.lookup_path([path]),
+                    ic_certification::LookupResult::Found(val.as_slice())
+                );
+                Some(val.to_vec())
+            }
+            None => {
+                assert_eq!(
+                    witness.lookup_path([path]),
+                    ic_certification::LookupResult::Absent
+                );
+                None
+            }
+        }
+    };
+
+    let leaf_before = verify_entry(&f, &snap_before, id.as_slice()).unwrap();
+    let pq_leaf_before = verify_entry(&f, &snap_before, &pq_leaf_key(&id)).unwrap();
+
+    f.ic.upgrade_canister(
+        f.user,
+        new_wasm.clone(),
+        candid::encode_args(()).unwrap(),
+        None,
+    )
+    .unwrap();
+    assert_eq!(f.account_id(1, &id), info_before);
+    let absent_id = AccountId([0xff; 12]);
+    let snap_after: CertifiedBatch = query::<_, Result<CertifiedBatch>>(
+        &f.ic,
+        f.user,
+        Principal::anonymous(),
+        "security_snapshot_with_pq_batch",
+        (vec![id, absent_id],),
+    )
+    .unwrap();
+    assert_eq!(verify_entry(&f, &snap_after, id.as_slice()), Some(leaf_before));
+    assert_eq!(
+        verify_entry(&f, &snap_after, &pq_leaf_key(&id)),
+        Some(pq_leaf_before)
+    );
+    assert_eq!(verify_entry(&f, &snap_after, absent_id.as_slice()), None);
+    assert_eq!(verify_entry(&f, &snap_after, &pq_leaf_key(&absent_id)), None);
+    // Legacy PQ row (commitments = None) falls back cleanly on get_device_pq_commitments.
+    let slim_legacy: DevicePqKeysBundle = query::<_, Result<DevicePqKeysBundle>>(
+        &f.ic,
+        f.user,
+        Principal::anonymous(),
+        "get_device_pq_commitments",
+        (id,),
+    )
+    .unwrap();
+    assert!(slim_legacy.keys.is_empty());
+    assert_eq!(slim_legacy.snapshot, pq_before.snapshot);
+    assert_eq!(slim_legacy.commitments, pq_before.commitments);
+    let receipt_after: CertifiedBatch = query::<_, Result<CertifiedBatch>>(
+        &f.ic,
+        f.user,
+        person(1),
+        "get_execution_receipt",
+        (id, req.approval.request_id),
+    )
+    .unwrap();
+    assert!(
+        verify_entry(
+            &f,
+            &receipt_after,
+            &execution_receipt_key(&id, req.approval.request_id),
+        )
+        .is_some()
+    );
+
+    // Post-upgrade mutation lazily rewrites AccountState to compact schema 22 and keeps cert valid.
+    f.mutate(
+        1,
+        &id,
+        AccountCommand::SetRecoveryDelay { delay_ms: 2 * DAY },
+    )
+    .unwrap();
+    assert_eq!(f.account_id(1, &id).recovery_delay_ms, 2 * DAY);
+    // PQ rotation backfills inline commitments and omits device_id in DEVICE_PQ_KEYS.
+    let mut xwing2 = vec![0u8; XWING_PUBLIC_LEN];
+    xwing2[1184..1216].fill(23);
+    f.mutate(
+        1,
+        &id,
+        AccountCommand::SetDevicePqKey {
+            device_id: Hash::new([1; 32]),
+            suite: XWING_SUITE.into(),
+            public_key: ByteBuf::from(xwing2),
+        },
+    )
+    .unwrap();
+    let slim_cached: DevicePqKeysBundle = query::<_, Result<DevicePqKeysBundle>>(
+        &f.ic,
+        f.user,
+        Principal::anonymous(),
+        "get_device_pq_commitments",
+        (id,),
+    )
+    .unwrap();
+    assert_eq!(slim_cached.commitments.len(), 1);
+    assert!(slim_cached.keys.is_empty());
+
+    // Part 2: Multi-page timer-driven CertMap migration (> 1,024 leaves) with live writes mid-flight.
+    f.ic.reinstall_canister(
+        f.user,
+        pre_wasm,
+        candid::encode_one(&init).unwrap(),
+        None,
+    )
+    .unwrap();
+    f.ic.tick();
+    let mut ids = Vec::with_capacity(1_060);
+    for i in 0u32..1_060 {
+        let caller = Principal::self_authenticating(
+            dmsg_protocol::sha256(&i.to_be_bytes()).as_slice(),
+        );
+        let sk = ed25519_dalek::SigningKey::from_bytes(&dmsg_protocol::sha256(
+            &[&b"dev"[..], &i.to_be_bytes()].concat(),
+        ));
+        let dev = DeviceInput {
+            device_id: dmsg_protocol::sha256(&[&b"id"[..], &i.to_be_bytes()].concat()),
+            signing_pub: sk.verifying_key().to_bytes().into(),
+            hpke_pub: dmsg_protocol::sha256(&[&b"hpke"[..], &i.to_be_bytes()].concat()),
+            role: ControllerRole::Administrator,
+            capabilities: vec![
+                Capability::RootManage,
+                Capability::FormalApprove,
+                Capability::VaultUnlock,
+                Capability::ContentSign,
+            ],
+        };
+        let op_id = dmsg_protocol::sha256(&[&b"op"[..], &i.to_be_bytes()].concat());
+        let expires_at = time(&f.ic) + MINUTE;
+        let proof: Ed25519Signature = sk
+            .sign(
+                digest(
+                    "dmsg/create-account/v1",
+                    &(f.user, caller, &dev, op_id, expires_at),
+                )
+                .as_slice(),
+            )
+            .to_bytes()
+            .into();
+        let input = CreateAccount {
+            device: dev,
+            op_id,
+            expires_at,
+            proof,
+            admission: None,
+            root_op_id: None,
+        };
+        let created: AccountId =
+            update::<_, Result<AccountId>>(&f.ic, f.user, caller, "create_account", (input,))
+                .unwrap();
+        ids.push(created);
+    }
+    // Upgrade stops inline migration at 1,024 leaves and schedules background timer for remaining 36.
+    f.ic.upgrade_canister(
+        f.user,
+        new_wasm.clone(),
+        candid::encode_args(()).unwrap(),
+        None,
+    )
+    .unwrap();
+    // Create one more account while / right as timer migration executes.
+    let extra = f.create(9);
+    // Advance ticks so the scheduled zero-delay timer drains remaining leaves and flips to Ready.
+    for _ in 0..4 {
+        f.ic.tick();
+    }
+    // Verify certified batch across first, middle, last legacy accounts, new account, and absent ID.
+    let sample = vec![ids[0], ids[512], ids[1_023], ids[1_059], extra];
+    let batch: CertifiedBatch = query::<_, Result<CertifiedBatch>>(
+        &f.ic,
+        f.user,
+        Principal::anonymous(),
+        "security_snapshot_with_pq_batch",
+        (sample.clone(),),
+    )
+    .unwrap();
+    for check_id in &sample {
+        let bytes = verify_entry(&f, &batch, check_id.as_slice()).unwrap();
+        let snap: SecuritySnapshot = decode_canonical(&bytes).unwrap();
+        assert_eq!(snap.account_id, *check_id);
+        assert_eq!(verify_entry(&f, &batch, &pq_leaf_key(check_id)), None);
+    }
+    // Re-upgrade already-migrated schema 22 canister stays fast and preserves all certified leaves.
+    f.ic.upgrade_canister(
+        f.user,
+        new_wasm,
+        candid::encode_args(()).unwrap(),
+        None,
+    )
+    .unwrap();
+    let absent2 = AccountId([0xfe; 12]);
+    let batch2: CertifiedBatch = query::<_, Result<CertifiedBatch>>(
+        &f.ic,
+        f.user,
+        Principal::anonymous(),
+        "security_snapshot_with_pq_batch",
+        (vec![ids[0], ids[1_059], extra, absent2],),
+    )
+    .unwrap();
+    assert!(verify_entry(&f, &batch2, ids[0].as_slice()).is_some());
+    assert!(verify_entry(&f, &batch2, ids[1_059].as_slice()).is_some());
+    assert!(verify_entry(&f, &batch2, extra.as_slice()).is_some());
+    assert_eq!(verify_entry(&f, &batch2, absent2.as_slice()), None);
+}

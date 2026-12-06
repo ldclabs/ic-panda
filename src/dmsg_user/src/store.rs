@@ -1,13 +1,14 @@
-use crate::pqc::{AccountPqState, StoredDevicePqKey};
+use crate::pqc::AccountPqState;
+use crate::stable_codec::{AccountStateRepr, DevicePqKeyEntryRepr};
 use crate::state::*;
 use candid::Principal;
 use dmsg_protocol::{canonical, digest, execution_receipt_key, pq_leaf_key};
-use dmsg_runtime::cert_map::{CertMap, leaf_hash};
+use dmsg_runtime::cert_map::{CertMap, CompactCertMap, leaf_hash};
 use dmsg_runtime::storage::{CompactStored, MapExt, Stored};
 use dmsg_types::{user::*, *};
 use ic_auth_types::XidGenerator;
 use ic_stable_structures::{
-    DefaultMemoryImpl, StableBTreeMap, StableCell,
+    DefaultMemoryImpl, Memory as StableMemory, StableBTreeMap, StableCell,
     memory_manager::{MemoryId, MemoryManager, VirtualMemory},
 };
 use serde::{Deserialize, Serialize};
@@ -16,10 +17,183 @@ use std::collections::BTreeMap;
 
 // Stable layout: config=0, accounts=1, permanent auth routes=2, retired
 // hourly-calls memory=3, retired memory=4, execution records=5, monthly
-// usage=6, external approvals=7, principals=8, certified leaf hashes=9,
-// certification nodes=10, pq account state=11, device pq keys=12, consumed
-// admission tickets=13.
+// usage=6, external approvals=7, principals=8, legacy certified leaf hashes=9,
+// legacy certification nodes=10, pq account state=11, device pq keys=12,
+// consumed admission tickets=13, compact cert nodes=14, compact cert small
+// leaves (<=15 B)=15, compact cert large leaves (16..=64 B)=16.
 type Memory = VirtualMemory<DefaultMemoryImpl>;
+
+// 256 Wasm pages (16 MiB) per bucket gives fresh canisters a 512 GiB ceiling
+// (32,768 buckets), matching IC's 500 GiB canister limit. Existing canisters
+// keep loading their persisted 128-page bucket header transparently.
+const MEMORY_BUCKET_PAGES: u16 = 256;
+
+/// Progress of the online migration from legacy `CertMap` (`memory(9..=10)`) to
+/// `CompactCertMap` (`memory(14..=16)`).
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) enum CertMigration {
+    /// Pre-schema-22 canister before compact certification tree migration starts.
+    #[default]
+    Legacy,
+    /// Dual-writing keys `<= cursor` while copying legacy leaves into `CompactCertMap`.
+    Migrating { cursor: Option<Vec<u8>> },
+    /// Fully served from `CompactCertMap` (`memory(14..=16)`).
+    Ready,
+}
+
+/// Certification tree facade supporting zero-downtime incremental migration
+/// from legacy [`CertMap`] to [`CompactCertMap`].
+pub(crate) struct MigratingCertMap<M: StableMemory> {
+    legacy: CertMap<M>,
+    compact: CompactCertMap<M>,
+    mode: CertMigration,
+}
+
+impl<M: StableMemory> MigratingCertMap<M> {
+    pub(crate) fn new(
+        legacy_leaves: M,
+        legacy_nodes: M,
+        compact_nodes: M,
+        compact_small: M,
+        compact_large: M,
+    ) -> Self {
+        Self {
+            legacy: CertMap::new(legacy_leaves, legacy_nodes),
+            compact: CompactCertMap::new(compact_nodes, compact_small, compact_large),
+            mode: CertMigration::Ready,
+        }
+    }
+
+    pub(crate) fn set_mode(&mut self, mode: CertMigration) {
+        self.mode = mode;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn mode(&self) -> &CertMigration {
+        &self.mode
+    }
+
+    #[cfg(test)]
+    pub(crate) fn legacy_mut(&mut self) -> &mut CertMap<M> {
+        &mut self.legacy
+    }
+
+    #[cfg(test)]
+    pub(crate) fn root_hash(&self) -> [u8; 32] {
+        match self.mode {
+            CertMigration::Ready => self.compact.root_hash(),
+            CertMigration::Legacy | CertMigration::Migrating { .. } => self.legacy.root_hash(),
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn get(&self, key: &[u8]) -> Option<[u8; 32]> {
+        match self.mode {
+            CertMigration::Ready => self.compact.get(key),
+            CertMigration::Legacy | CertMigration::Migrating { .. } => self.legacy.get(key),
+        }
+    }
+
+    pub(crate) fn publish(&self) {
+        match self.mode {
+            CertMigration::Ready => self.compact.publish(),
+            CertMigration::Legacy | CertMigration::Migrating { .. } => self.legacy.publish(),
+        }
+    }
+
+    pub(crate) fn set(&mut self, key: Vec<u8>, child: [u8; 32]) -> bool {
+        match &self.mode {
+            CertMigration::Ready => self.compact.set(key, child),
+            CertMigration::Legacy => self.legacy.set(key, child),
+            CertMigration::Migrating { cursor } => {
+                let mirror = cursor
+                    .as_ref()
+                    .is_some_and(|bound| key.as_slice() <= bound.as_slice());
+                let changed = self.legacy.set(key.clone(), child);
+                if changed && mirror {
+                    self.compact.set(key, child);
+                }
+                changed
+            }
+        }
+    }
+
+    pub(crate) fn delete(&mut self, key: &[u8]) -> bool {
+        match &self.mode {
+            CertMigration::Ready => self.compact.delete(key),
+            CertMigration::Legacy => self.legacy.delete(key),
+            CertMigration::Migrating { cursor } => {
+                let mirror = cursor
+                    .as_ref()
+                    .is_some_and(|bound| key <= bound.as_slice());
+                let changed = self.legacy.delete(key);
+                if changed && mirror {
+                    self.compact.delete(key);
+                }
+                changed
+            }
+        }
+    }
+
+    pub(crate) fn batch(
+        &self,
+        canister: Principal,
+        keys: Vec<Vec<u8>>,
+        value: impl FnMut(&[u8]) -> Option<Vec<u8>>,
+    ) -> Result<CertifiedBatch> {
+        match self.mode {
+            CertMigration::Ready => self.compact.batch(canister, keys, value),
+            CertMigration::Legacy | CertMigration::Migrating { .. } => {
+                self.legacy.batch(canister, keys, value)
+            }
+        }
+    }
+
+    /// Copy up to `max_leaves` legacy certified entries into `CompactCertMap`,
+    /// stopping early if the instruction budget is reached. Once all legacy
+    /// entries match `len()` and `root_hash()`, clears the legacy map in O(1)
+    /// and switches atomically to [`CertMigration::Ready`].
+    pub(crate) fn step_migration(&mut self, max_leaves: usize) -> CertMigration {
+        let mut cursor = match &self.mode {
+            CertMigration::Ready => return CertMigration::Ready,
+            CertMigration::Legacy => None,
+            CertMigration::Migrating { cursor } => cursor.clone(),
+        };
+        if cursor.is_none() && self.legacy.is_empty() {
+            self.mode = CertMigration::Ready;
+            return CertMigration::Ready;
+        }
+        let page = self
+            .legacy
+            .leaves_page(cursor.as_deref(), max_leaves.saturating_add(1));
+        let mut has_more = page.len() > max_leaves;
+        for (processed, (key, child_hash)) in page.into_iter().take(max_leaves).enumerate() {
+            if processed > 0 && prune_budget_exceeded() {
+                has_more = true;
+                break;
+            }
+            self.compact.set(key.clone(), child_hash);
+            cursor = Some(key);
+        }
+        if has_more {
+            self.mode = CertMigration::Migrating { cursor };
+        } else {
+            assert_eq!(
+                self.compact.len(),
+                self.legacy.len(),
+                "compact cert count mismatch"
+            );
+            assert_eq!(
+                self.compact.root_hash(),
+                self.legacy.root_hash(),
+                "compact cert root mismatch"
+            );
+            self.legacy.clear_fast();
+            self.mode = CertMigration::Ready;
+        }
+        self.mode.clone()
+    }
+}
 
 #[derive(Default)]
 struct HourlyCallTracker {
@@ -40,13 +214,18 @@ thread_local! {
     // Stable memory itself; on the host a shared vector the capacity image exports.
     pub(crate) static RAW: DefaultMemoryImpl = DefaultMemoryImpl::default();
     pub(crate) static MEMORY: RefCell<MemoryManager<DefaultMemoryImpl>> =
-        RefCell::new(MemoryManager::init(RAW.with(Clone::clone)));
+        RefCell::new(MemoryManager::init_with_bucket_size(
+            RAW.with(Clone::clone),
+            MEMORY_BUCKET_PAGES,
+        ));
     pub(crate) static CONFIG: RefCell<StableCell<CompactStored<Option<Config>>, Memory>> =
         RefCell::new(StableCell::init(memory(0), CompactStored::new(&None)));
     // Heap cache of the decoded Config; cleared/updated on every save_config.
     static CONFIG_CACHE: RefCell<Option<Config>> = const { RefCell::new(None) };
+    // Stored<AccountStateRepr> is byte-identical on disk to CompactStored<AccountState>,
+    // allowing omitted account_id/home_user/home_cose defaults while reading schema 14..=21 rows.
     pub(crate) static ACCOUNTS: RefCell<
-        StableBTreeMap<Vec<u8>, CompactStored<AccountState>, Memory>,
+        StableBTreeMap<Vec<u8>, Stored<AccountStateRepr>, Memory>,
     > = RefCell::new(StableBTreeMap::init(memory(1)));
     pub(crate) static AUTH: RefCell<StableBTreeMap<Vec<u8>, Stored<AccountId>, Memory>> =
         RefCell::new(StableBTreeMap::init(memory(2)));
@@ -57,13 +236,14 @@ thread_local! {
         StableBTreeMap<Vec<u8>, CompactStored<AuthorizedExecution>, Memory>,
     > = RefCell::new(StableBTreeMap::init(memory(5)));
     // Hashes only: each certified value is rebuilt from its record for a witness.
-    pub(crate) static CERT: RefCell<CertMap<Memory>> =
-        RefCell::new(CertMap::new(memory(9), memory(10)));
+    pub(crate) static CERT: RefCell<MigratingCertMap<Memory>> = RefCell::new(
+        MigratingCertMap::new(memory(9), memory(10), memory(14), memory(15), memory(16))
+    );
     pub(crate) static PQ_ACCOUNTS: RefCell<
         StableBTreeMap<Vec<u8>, CompactStored<AccountPqState>, Memory>,
     > = RefCell::new(StableBTreeMap::init(memory(11)));
     pub(crate) static DEVICE_PQ_KEYS: RefCell<
-        StableBTreeMap<Vec<u8>, CompactStored<StoredDevicePqKey>, Memory>,
+        StableBTreeMap<Vec<u8>, Stored<DevicePqKeyEntryRepr>, Memory>,
     > = RefCell::new(StableBTreeMap::init(memory(12)));
     // Consumed admission tickets keyed by `expires_at_ms[8] || digest[32]`,
     // lazily evicted once expired so a ticket cannot be replayed after RemoveAuth.
@@ -84,14 +264,26 @@ pub(crate) struct Config {
     pub(crate) master_secret: Option<Hash>,
     // Public totals of the latest charged months, newest first.
     pub(crate) execution_months: Vec<ExecutionMonthStats>,
+    // Online certification tree migration state (defaults to Legacy for pre-schema-22 configs).
+    #[serde(default)]
+    pub(crate) cert_migration: CertMigration,
+}
+
+fn try_with_config<R>(f: impl FnOnce(&Config) -> R) -> Option<R> {
+    let cold = CONFIG_CACHE.with_borrow(Option::is_none);
+    if cold {
+        let loaded = CONFIG.with_borrow(|t| t.get().value());
+        CONFIG_CACHE.with_borrow_mut(|cache| {
+            if cache.is_none() {
+                *cache = loaded;
+            }
+        });
+    }
+    CONFIG_CACHE.with_borrow(|cache| cache.as_ref().map(f))
 }
 
 pub(crate) fn with_config<R>(f: impl FnOnce(&Config) -> R) -> R {
-    CONFIG_CACHE.with_borrow_mut(|cache| {
-        let cfg =
-            cache.get_or_insert_with(|| CONFIG.with_borrow(|t| t.get().value().expect("initialized")));
-        f(cfg)
-    })
+    try_with_config(f).expect("initialized")
 }
 
 pub(crate) fn config() -> Config {
@@ -163,13 +355,33 @@ pub(crate) fn unlock_secret(
     ))
 }
 
+#[cfg(target_arch = "wasm32")]
+fn default_home_user() -> Option<Principal> {
+    Some(ic_cdk::api::canister_self())
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn default_home_user() -> Option<Principal> {
+    None
+}
+
 pub(crate) fn load(id: &AccountId) -> Result<AccountState> {
-    ACCOUNTS.with_borrow(|t| t.load(id.as_slice()).ok_or(Error::NotFound))
+    let repr = ACCOUNTS.with_borrow(|t| t.load(id.as_slice()).ok_or(Error::NotFound))?;
+    Ok(repr.into_account(
+        *id,
+        || default_home_user().expect("home_user"),
+        || with_config(|cfg| cfg.init.home_cose),
+    ))
 }
 
 /// Persist internal bookkeeping without changing the public security snapshot.
 pub(crate) fn save_account(s: &AccountState) {
-    ACCOUNTS.with_borrow_mut(|t| t.put(s.account_id.as_slice(), s));
+    let repr = AccountStateRepr::for_store(
+        s,
+        default_home_user(),
+        try_with_config(|cfg| cfg.init.home_cose),
+    );
+    ACCOUNTS.with_borrow_mut(|t| t.put(s.account_id.as_slice(), &repr));
 }
 
 /// Persist `s`, update its security leaf and optionally its `pq/<account>` leaf,
@@ -327,4 +539,4 @@ pub(crate) fn prune_executions(after: Vec<u8>, now: u64) -> Option<Vec<u8>> {
     cursor
 }
 
-pub(crate) const STABLE_SCHEMA: u16 = 21;
+pub(crate) const STABLE_SCHEMA: u16 = 22;

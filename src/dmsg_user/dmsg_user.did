@@ -1506,6 +1506,9 @@ service : (UserInit) -> {
   // The retained artifact of an attestation, for a client resuming after a lost reply.
   get_attestation : (blob, blob) -> (Result_3) query;
   get_device_bundle : (blob) -> (Result_10) query;
+  // Public query returning active device PQ snapshot and commitments without raw
+  // public-key blobs (`keys` is always empty).
+  get_device_pq_commitments : (blob) -> (Result_11) query;
   // Public query returning active device PQ commitments and full PQ public keys.
   // Pass an empty `device_ids` vector to fetch all active devices' PQ keys.
   get_device_pq_keys : (blob, vec blob) -> (Result_11) query;
