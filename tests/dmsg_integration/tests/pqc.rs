@@ -1234,14 +1234,14 @@ fn phase3_hybrid_attestation_schema3_anti_stripping_and_upgrade() {
         )
         .is_err()
     );
-    let noop_prune: Option<ByteBuf> = update(
+    let blocked_prune: Result<Option<ByteBuf>> = update(
         &env.ic,
         env.user,
         governance,
         "prune_device_pq_blobs",
         (ByteBuf::new(),),
     );
-    assert_eq!(noop_prune, None);
+    assert_eq!(blocked_prune, Err(Error::Forbidden));
     assert_eq!(env.pq_keys_bundle(&id).keys.len(), 1);
 
     let val_same: std::result::Result<String, String> = query(
@@ -1296,16 +1296,22 @@ fn phase3_hybrid_attestation_schema3_anti_stripping_and_upgrade() {
 
     // Drain raw `DEVICE_PQ_KEYS` rows while preserving commitments + certified `pq/<account>`.
     let mut cursor = ByteBuf::new();
-    assert!(
-        env.ic
-            .update_call(
-                env.user,
-                governance,
-                "prune_device_pq_blobs",
-                candid::encode_args((&cursor,)).unwrap()
-            )
-            .is_err()
+    let missing_conf: Result<Option<ByteBuf>> = update(
+        &env.ic,
+        env.user,
+        governance,
+        "prune_device_pq_blobs",
+        (&cursor,),
     );
+    assert_eq!(missing_conf, Err(Error::VersionConflict));
+    let stale_conf: Result<Option<ByteBuf>> = update(
+        &env.ic,
+        env.user,
+        governance,
+        "prune_device_pq_blobs",
+        (&cursor, Some(Hash::new([0xee; 32]))),
+    );
+    assert_eq!(stale_conf, Err(Error::VersionConflict));
     for _ in 0..8 {
         let page = query::<_, Result<DevicePqBlobPage>>(
             &env.ic,
@@ -1318,13 +1324,15 @@ fn phase3_hybrid_attestation_schema3_anti_stripping_and_upgrade() {
         if cursor.is_empty() {
             assert_eq!(page.entries, vec![(id, keys_bundle.keys[0].clone())]);
         }
-        match update::<_, Option<ByteBuf>>(
+        match update::<_, Result<Option<ByteBuf>>>(
             &env.ic,
             env.user,
             governance,
             "prune_device_pq_blobs",
             (cursor, Some(page.confirmation)),
-        ) {
+        )
+        .unwrap()
+        {
             Some(next) => cursor = next,
             None => break,
         }

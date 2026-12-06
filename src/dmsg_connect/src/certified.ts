@@ -412,6 +412,14 @@ export class Certified {
         const idHex = hex(id)
         if (recipients.has(idHex)) commitmentHex.set(idHex, { id, entry })
       }
+      const validateXwingKey = (key: Uint8Array) => {
+        try {
+          xwingValidatePublic(key)
+        } catch (error) {
+          if (error instanceof DmsgError) fail('INTEGRITY_FAILED', error.code)
+          throw error
+        }
+      }
       const acceptCanisterKeys = (keys: RawPqBundle['keys']) => {
         for (const entry of keys) {
           const idHex = hex(bytes(entry.device_id))
@@ -421,7 +429,7 @@ export class Certified {
           const kemPub = bytes(entry.kem_pub)
           const kemDigest = bytes(entry.kem_digest)
           ensure(entry.kem_suite === XWING_SUITE, 'UNSUPPORTED_PROTOCOL')
-          xwingValidatePublic(kemPub)
+          validateXwingKey(kemPub)
           ensure(
             equal(kemDigest, expected.kem_digest) && equal(pqKemKeyDigest(entry.kem_suite, kemPub), kemDigest),
             'INTEGRITY_FAILED'
@@ -435,10 +443,10 @@ export class Certified {
       const unavailable = new Set<string>()
       await Promise.all([...commitmentHex].map(async ([idHex, { id, entry: expected }]) => {
         if (pqPubByDevice.has(idHex)) return
+        ensure(expected.kem_suite === XWING_SUITE, 'UNSUPPORTED_PROTOCOL')
         const fetched = await this.fetchRelayKemKey(expected.kem_digest)
         if (fetched instanceof Uint8Array) {
-          ensure(expected.kem_suite === XWING_SUITE, 'UNSUPPORTED_PROTOCOL')
-          xwingValidatePublic(fetched)
+          validateXwingKey(fetched)
           ensure(equal(pqKemKeyDigest(expected.kem_suite, fetched), expected.kem_digest), 'INTEGRITY_FAILED')
           pqPubByDevice.set(idHex, fetched)
         } else {

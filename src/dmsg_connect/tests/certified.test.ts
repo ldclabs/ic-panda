@@ -89,10 +89,11 @@ test('bridge reads certified legacy and opt-in recovery policies, rejecting miss
 
   // Prefer `get_device_pq_commitments` + public relay content-addressed blob fetch,
   // avoiding on-chain `get_device_pq_keys` completely on cache hit.
-  let fetchMode: 'ok' | 'miss' | 'tamper' | 'mixed' | 'oversized' = 'ok'
+  let fetchMode: 'ok' | 'miss' | 'tamper' | 'malformed' | 'mixed' | 'oversized' = 'ok'
   let cancelled = false
   let fetchedUrl = ''
   const wrongPk = xwingPublic(new Uint8Array(32).fill(99))
+  const malformedPk = new Uint8Array(pk.length).fill(0xff)
   t.mock.method(globalThis, 'fetch', async (url: string | URL, init: RequestInit) => {
     fetchedUrl = String(url)
     assert.ok(init.signal)
@@ -107,7 +108,9 @@ test('bridge reads certified legacy and opt-in recovery policies, rejecting miss
       }))
     }
     if (fetchMode === 'miss') return new Response(null, { status: 404 })
-    const body = new Uint8Array(fetchMode === 'tamper' ? wrongPk : first ? pk : otherPk)
+    const body = new Uint8Array(
+      fetchMode === 'tamper' ? wrongPk : fetchMode === 'malformed' ? malformedPk : first ? pk : otherPk
+    )
     return new Response(body, {
       status: 200,
       headers: { 'content-type': 'application/octet-stream', 'content-length': String(body.length) }
@@ -130,8 +133,13 @@ test('bridge reads certified legacy and opt-in recovery policies, rejecting miss
   assert.deepEqual((await relayReader.account(home, f.accountId)).devices[0].pq_pub, pk)
   assert.equal(getKeysCalls, 1)
 
-  // Tampered relay bytes fail closed without accepting forged keys.
+  // Tampered or syntactically invalid relay bytes fail closed as ConnectError(INTEGRITY_FAILED).
   fetchMode = 'tamper'
+  await assert.rejects(
+    () => relayReader.account(home, f.accountId),
+    error => error instanceof ConnectError && error.code === 'INTEGRITY_FAILED'
+  )
+  fetchMode = 'malformed'
   await assert.rejects(
     () => relayReader.account(home, f.accountId),
     error => error instanceof ConnectError && error.code === 'INTEGRITY_FAILED'
@@ -162,6 +170,44 @@ test('bridge reads certified legacy and opt-in recovery policies, rejecting miss
   keys.length = 0
   await assert.rejects(() => relayReader.account(home, f.accountId), /Missing committed PQ key/)
   await assert.rejects(() => reader.account(home, f.accountId), /Missing committed PQ key/)
+
+  // Unknown KEM suites reject as UNSUPPORTED_PROTOCOL before fetching from the relay.
+  const futureCommitment = { kem_suite: 'future-kem-v2', kem_digest: new Uint8Array(32).fill(77) }
+  const futureCommitments = [[id, futureCommitment]] as const
+  const futurePq = canonical({
+    schema: 1,
+    account_id: f.accountId,
+    home_user: f.home,
+    security_epoch: 7,
+    content_root_generation: 2,
+    pq_keys_root: digest('dmsg/pq-keys/v1', new Map(futureCommitments))
+  })
+  const futureTree = [1, [2, f.accountId, [3, sec]], [2, pqKey, [3, futurePq]]]
+  const futureProof = await f.certified(f.home, f.accountId, sec, [f.accountId], f.now, futureTree)
+  t.mock.method(user, 'security_snapshot_with_pq_batch', async () => ({
+    Ok: {
+      ...futureProof,
+      schema: 1,
+      canister: Principal.fromUint8Array(f.home),
+      entries: [
+        { key: f.accountId, value: [sec], witness: canonical(futureTree) },
+        { key: pqKey, value: [futurePq], witness: canonical(futureTree) }
+      ]
+    }
+  }))
+  Object.assign(user, {
+    get_device_pq_commitments: async () => ({ Ok: { commitments: futureCommitments, keys: [] } })
+  })
+  fetchedUrl = ''
+  await assert.rejects(
+    () => relayReader.account(home, f.accountId),
+    error => error instanceof ConnectError && error.code === 'UNSUPPORTED_PROTOCOL'
+  )
+  assert.equal(fetchedUrl, '')
+
+  t.mock.method(user, 'security_snapshot_with_pq_batch', async () => ({
+    Ok: { ...proof, schema: 1, canister: Principal.fromUint8Array(f.home), entries }
+  }))
   entries[1].value = []
   await assert.rejects(() => reader.account(home, f.accountId), error => error instanceof Error && error.message.includes('INTEGRITY_FAILED'))
 })

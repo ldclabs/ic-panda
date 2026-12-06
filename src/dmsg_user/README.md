@@ -91,7 +91,7 @@ schema 22 起，新实例直接使用紧凑认证树。旧实例升级时按页�
 
 设备后量子公钥的权威承诺由 `pq/<account>` 认证。`get_device_pq_commitments` 只返回承诺，`get_device_pq_keys` 还返回链上保留的原始公钥。schema 23 默认保留原始公钥。中继与双读客户端就绪后，治理可调用 `admin_set_pq_blob_storage(false)`，使新登记设备只在链上保留承诺。已有公钥行继续随轮换更新，直到其链下副本核对完成。
 
-治理或 controller 从空游标调用 `preview_device_pq_blobs(after)`，每页最多 64 行。逐个读取中继的 KEM 和签名公钥并重算承诺摘要，补齐缺失副本，再将该页的 `confirmation` 交给 `prune_device_pq_blobs(after, opt confirmation)`。返回的游标用于预览下一页。页面在核对期间发生变化时，重新预览当前页。仅传游标的旧清理调用会拒绝删除非空页。删除的行释放表内可复用空间，已分配的稳定内存仍计入容量。重新开启链上存储后，已清理设备的历史原始字节仍从中继读取。
+治理或 controller 从空游标调用 `preview_device_pq_blobs(after)`，每页最多 64 行。逐个读取中继的 KEM 和签名公钥并重算承诺摘要，补齐缺失副本，再将该页的 `confirmation` 交给 `prune_device_pq_blobs(after, opt confirmation)`。链上存储尚未关闭或非管理员调用返回 `Forbidden`；页面在核对期间发生变化或缺少确认值时对非空页返回 `VersionConflict`，重新预览当前页即可；返回的游标用于预览下一页直至 `Ok(None)`。删除的行释放表内可复用空间，已分配的稳定内存仍计入容量。重新开启链上存储后，已清理设备的历史原始字节仍从中继读取。
 
 新增设备只统计未撤销设备。超出 Free 的 2 台额度时，user home 经已配置 commerce 的 `refresh_entitlement` 读取当前套餐；未购买会员的 `NotFound` 按 Free 处理，失效或不可核验的权益不放行新增设备。跨 canister 等待后重新读取时间、配置与账户，并重新核验设备批准、版本和数量。存量超额及会员到期不会自动撤销设备，撤销、换根和恢复仍可执行；已成功操作继续返回原回执。设备额度由现有 `PlanId` 推导，不向合同、资源投影、账户记录或签名载荷增加字段，稳定布局和 Candid 接口不变。
 

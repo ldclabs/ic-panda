@@ -428,17 +428,16 @@ fn preview_device_pq_blobs(after: ByteBuf) -> Result<DevicePqBlobPage> {
 }
 
 /// Prune the previewed page only after its off-chain copies have been verified.
-/// A missing or stale confirmation rejects a nonempty page. Continue from the returned cursor.
-/// Returns None when storage is enabled or there are no remaining rows.
+/// Returns `Err(Error::Forbidden)` when called by a non-admin or while on-chain
+/// PQ blob storage is still enabled, and `Err(Error::VersionConflict)` when a
+/// nonempty page's confirmation is missing or stale. Continue from the returned
+/// cursor until `Ok(None)`.
 #[ic_cdk::update]
-fn prune_device_pq_blobs(after: ByteBuf, confirmation: Option<Hash>) -> Option<ByteBuf> {
+fn prune_device_pq_blobs(after: ByteBuf, confirmation: Option<Hash>) -> Result<Option<ByteBuf>> {
     let (governance, store_pq_blobs) = with_config(|cfg| (cfg.init.governance, cfg.store_pq_blobs));
-    if admin::check_admin(ic_cdk::api::msg_caller(), governance).is_err() || store_pq_blobs {
-        return None;
-    }
-    pqc::prune_device_pq_blobs(after.into_vec(), confirmation)
-        .expect("preview the current page and confirm its off-chain copies")
-        .map(Into::into)
+    admin::check_admin(ic_cdk::api::msg_caller(), governance)?;
+    ensure(!store_pq_blobs, Error::Forbidden)?;
+    Ok(pqc::prune_device_pq_blobs(after.into_vec(), confirmation)?.map(Into::into))
 }
 
 /// Installed configuration with the current account limits. Services check it

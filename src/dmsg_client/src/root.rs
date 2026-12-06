@@ -2027,6 +2027,11 @@ impl Client {
                 if let Some(key) = &self.workspace.meta.pq_hpke_pub {
                     local_keys.push((self.workspace.meta.device_id, key.as_slice()));
                 }
+                for ((queued_account, _), (device_id, item)) in &self.pending_pq_mirrors {
+                    if *queued_account == account.id && item.kind == "kem" {
+                        local_keys.push((*device_id, item.public_key.as_slice()));
+                    }
+                }
                 fetch_verified_device_pq_keys(
                     &ic,
                     &self.cloud,

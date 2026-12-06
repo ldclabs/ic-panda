@@ -1074,11 +1074,26 @@ pub(crate) async fn fetch_verified_device_pq_keys(
             verify_kem_key(expected, &entry.kem_pub)?;
             verified.insert(entry.device_id, entry.kem_pub.into_vec());
         }
-        if let Some(error) = missing.into_values().next() {
+        if let Some(error) = missing_pq_key_error(missing) {
             return Err(error);
         }
     }
     Ok(verified)
+}
+
+/// Prefer `Error::Unavailable` deterministically when resolving multiple device
+/// keys fails with a mix of relay outages and missing blobs, regardless of
+/// `device_id` sort order (matching `dmsg_connect`).
+fn missing_pq_key_error(missing: BTreeMap<Hash, Error>) -> Option<Error> {
+    if missing.is_empty() {
+        return None;
+    }
+    Some(
+        missing
+            .into_values()
+            .find(|error| matches!(error, Error::Unavailable(_)))
+            .unwrap_or(Error::IntegrityFailed),
+    )
 }
 
 fn verify_kem_key(expected: &DevicePqCommitment, key: &[u8]) -> Result<()> {
@@ -2319,9 +2334,74 @@ impl Client {
         let pairing_key = pq_kem
             .as_ref()
             .map(|(_, key)| (device.device_id, key.as_slice()));
-        self.rotate_root_with_pairing_key(pairing_key)
-            .await
-            .map(|_| ())
+        self.rotate_root_with_pairing_key(pairing_key).await?;
+        if let Some((suite, public_key)) = pq_kem {
+            self.mirror_paired_pq_kem_best_effort(account.id, device.device_id, suite, public_key)
+                .await;
+        }
+        Ok(())
+    }
+
+    /// Best-effort bounded relay upload of a newly paired/successor device's
+    /// certified X-Wing KEM key so peers, web bridges, and immediate follow-up
+    /// root rotations do not fail before the new device unlocks and syncs.
+    /// If the upload fails or times out, the key stays queued in
+    /// `pending_pq_mirrors` for local reuse and background retry.
+    async fn mirror_paired_pq_kem_best_effort(
+        &mut self,
+        account: AccountId,
+        device_id: Hash,
+        suite: String,
+        public_key: Vec<u8>,
+    ) {
+        let digest = pq_kem_key_digest(&suite, &public_key);
+        let committed = self.security.as_ref().is_some_and(|sec| {
+            sec.snapshot.account_id == account
+                && sec.active(&device_id).is_ok()
+                && sec
+                    .pq_commitments
+                    .get(&device_id)
+                    .is_some_and(|c| c.kem_suite == suite && c.kem_digest == digest)
+        });
+        if !committed {
+            return;
+        }
+        self.queue_paired_pq_kem(account, device_id, suite, public_key);
+        let now = now_ms();
+        if !self.pq_mirror_due(&digest, now) {
+            return;
+        }
+        let prepared = {
+            let Some(sec) = self.security.as_ref() else {
+                return;
+            };
+            let Some((_, item)) = self.pending_pq_mirrors.get(&(account, digest)) else {
+                return;
+            };
+            let Ok(signer) = self.signer(sec) else {
+                return;
+            };
+            self.cloud.prepare_publish_pq_keys(
+                &signer,
+                &account,
+                std::slice::from_ref(item),
+                Some(&sec.evidence),
+                now,
+            )
+        };
+        let Ok(req) = prepared else {
+            return;
+        };
+        self.pq_mirror_after
+            .insert(digest, now + PQ_MIRROR_COOLDOWN_MS);
+        let cloud = self.cloud.clone();
+        if matches!(
+            tokio::time::timeout(PAIRING_PQ_MIRROR_TIMEOUT, cloud.send(req)).await,
+            Ok(Ok(_))
+        ) {
+            self.pq_mirror_after.insert(digest, u64::MAX);
+            self.pending_pq_mirrors.remove(&(account, digest));
+        }
     }
 
     /// Ensure this unlocked workspace holds an X-Wing device key sealed under
@@ -2575,7 +2655,10 @@ pub async fn sync_device_pq_keys<H: Hold>(h: &H) -> Result<SyncPqOutcome> {
                     && can_upgrade_pq_root(sec, &device_id);
                 let now = now_ms();
                 if !maybe_upgrade {
-                    if !c.pq_mirror_due(&kem_digest, now) && !c.pq_mirror_due(&sig_digest, now) {
+                    if !c.pq_mirror_due(&kem_digest, now)
+                        && !c.pq_mirror_due(&sig_digest, now)
+                        && !c.has_due_pending_pq_mirror(&account.id, sec, now)
+                    {
                         return Ok(None);
                     }
                     if crate::client::fresh(sec, &account.id) && sec.active(&device_id).is_ok() {
@@ -2796,6 +2879,9 @@ pub async fn sync_device_pq_keys<H: Hold>(h: &H) -> Result<SyncPqOutcome> {
     Ok(outcome)
 }
 
+const PQ_MIRROR_COOLDOWN_MS: u64 = 5 * dmsg_types::MINUTE;
+const PAIRING_PQ_MIRROR_TIMEOUT: Duration = Duration::from_secs(3);
+
 #[allow(clippy::too_many_arguments)]
 async fn mirror_device_pq_keys_hold<H: Hold>(
     h: &H,
@@ -2808,47 +2894,68 @@ async fn mirror_device_pq_keys_hold<H: Hold>(
     pq_sig_pub: &[u8; crate::pqc::MLDSA65_PUBLIC_LEN],
     sig_digest: Hash,
 ) {
-    let Some(commitment) = security.pq_commitments.get(&device_id) else {
-        return;
-    };
     let mut candidates = Vec::new();
-    if commitment.kem_suite == XWING_SUITE && commitment.kem_digest == kem_digest {
-        candidates.push((
-            kem_digest,
-            PqKeyUploadItem {
-                device_id: hex::encode(*device_id),
-                kind: "kem",
-                suite: XWING_SUITE.into(),
-                public_key: serde_bytes::ByteBuf::from(pq_pub.to_vec()),
-            },
-        ));
-    }
-    if commitment.sig_suite.as_deref() == Some(crate::pqc::MLDSA65_SUITE)
-        && commitment.sig_digest == Some(sig_digest)
-    {
-        candidates.push((
-            sig_digest,
-            PqKeyUploadItem {
-                device_id: hex::encode(*device_id),
-                kind: "sig",
-                suite: crate::pqc::MLDSA65_SUITE.into(),
-                public_key: serde_bytes::ByteBuf::from(pq_sig_pub.to_vec()),
-            },
-        ));
-    }
-    if candidates.is_empty() {
-        return;
+    if let Some(commitment) = security.pq_commitments.get(&device_id) {
+        if commitment.kem_suite == XWING_SUITE && commitment.kem_digest == kem_digest {
+            candidates.push((
+                kem_digest,
+                PqKeyUploadItem {
+                    device_id: hex::encode(*device_id),
+                    kind: "kem",
+                    suite: XWING_SUITE.into(),
+                    public_key: serde_bytes::ByteBuf::from(pq_pub.to_vec()),
+                },
+            ));
+        }
+        if commitment.sig_suite.as_deref() == Some(crate::pqc::MLDSA65_SUITE)
+            && commitment.sig_digest == Some(sig_digest)
+        {
+            candidates.push((
+                sig_digest,
+                PqKeyUploadItem {
+                    device_id: hex::encode(*device_id),
+                    kind: "sig",
+                    suite: crate::pqc::MLDSA65_SUITE.into(),
+                    public_key: serde_bytes::ByteBuf::from(pq_sig_pub.to_vec()),
+                },
+            ));
+        }
     }
     let prepared = h
         .with(|c| {
             if c.session_generation != generation {
                 return Ok(None);
             }
+            // Drop queued paired device keys once acknowledged, revoked, or rotated.
+            let mirror_after = &c.pq_mirror_after;
+            c.pending_pq_mirrors
+                .retain(|(acc, digest), (dev_id, item)| {
+                    if acc != account {
+                        return true;
+                    }
+                    mirror_after.get(digest) != Some(&u64::MAX)
+                        && security.active(dev_id).is_ok()
+                        && security
+                            .pq_commitments
+                            .get(dev_id)
+                            .is_some_and(|cm| cm.kem_suite == item.suite && cm.kem_digest == *digest)
+                });
             let now = now_ms();
-            let pending: Vec<(Hash, PqKeyUploadItem)> = candidates
+            let mut pending: Vec<(Hash, PqKeyUploadItem)> = candidates
                 .into_iter()
                 .filter(|(digest, _)| c.pq_mirror_due(digest, now))
                 .collect();
+            for ((acc, digest), (_, item)) in &c.pending_pq_mirrors {
+                if pending.len() >= 32 {
+                    break;
+                }
+                if acc == account
+                    && c.pq_mirror_due(digest, now)
+                    && !pending.iter().any(|(d, _)| d == digest)
+                {
+                    pending.push((*digest, item.clone()));
+                }
+            }
             if pending.is_empty() {
                 return Ok(None);
             }
@@ -2870,7 +2977,7 @@ async fn mirror_device_pq_keys_hold<H: Hold>(
             // failed requests become eligible again after the same cooldown.
             for digest in &digests {
                 c.pq_mirror_after
-                    .insert(*digest, now + 5 * dmsg_types::MINUTE);
+                    .insert(*digest, now + PQ_MIRROR_COOLDOWN_MS);
             }
             Ok(Some((c.cloud.clone(), req, digests)))
         })
@@ -2884,6 +2991,7 @@ async fn mirror_device_pq_keys_hold<H: Hold>(
                 if c.session_generation == generation {
                     for digest in digests {
                         c.pq_mirror_after.insert(digest, u64::MAX);
+                        c.pending_pq_mirrors.remove(&(*account, digest));
                     }
                 }
                 Ok(())

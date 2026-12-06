@@ -646,6 +646,10 @@ pub struct Client {
     /// Earliest next relay publication per digest (in ms). Acknowledged blobs
     /// use u64::MAX for the lifetime of this relay client, including across locks.
     pub(crate) pq_mirror_after: BTreeMap<Hash, u64>,
+    /// Newly enrolled peer/paired device PQ KEM keys awaiting relay acknowledgement
+    /// (keyed by `(account_id, kem_digest)` -> `(device_id, upload_item)`), reused
+    /// locally against certified commitments and retried outside the lock by `sync_device_pq_keys`.
+    pub(crate) pending_pq_mirrors: BTreeMap<(AccountId, Hash), (Hash, crate::cloud::PqKeyUploadItem)>,
     /// A verified v4 root using vetKD stays non-strict until the user changes recovery.
     pub(crate) pq_v4_vetkd_root: Option<Hash>,
     /// Set from outside the client to stop the imports under way; checked
@@ -1058,6 +1062,7 @@ impl Client {
             library_collected_at: None,
             pq_unsupported: BTreeSet::new(),
             pq_mirror_after: BTreeMap::new(),
+            pending_pq_mirrors: BTreeMap::new(),
             pq_v4_vetkd_root: None,
             import_cancel: None,
         })
@@ -2705,6 +2710,74 @@ impl Client {
         self.pq_mirror_after
             .get(digest)
             .is_none_or(|after| *after <= now)
+    }
+
+    /// Queue a certified paired/successor device's KEM key for relay publication
+    /// until acknowledged or superseded by a later commitment.
+    pub(crate) fn queue_paired_pq_kem(
+        &mut self,
+        account: AccountId,
+        device_id: Hash,
+        suite: String,
+        public_key: Vec<u8>,
+    ) -> Hash {
+        let digest = dmsg_protocol::pq_kem_key_digest(&suite, &public_key);
+        if self.pq_mirror_after.get(&digest) == Some(&u64::MAX) {
+            return digest;
+        }
+        let key = (account, digest);
+        if !self.pending_pq_mirrors.contains_key(&key) && self.pending_pq_mirrors.len() >= 32 {
+            self.pending_pq_mirrors.pop_first();
+        }
+        self.pending_pq_mirrors.insert(
+            key,
+            (
+                device_id,
+                crate::cloud::PqKeyUploadItem {
+                    device_id: hex::encode(*device_id),
+                    kind: "kem",
+                    suite,
+                    public_key: ByteBuf::from(public_key),
+                },
+            ),
+        );
+        digest
+    }
+
+    pub(crate) fn has_due_pending_pq_mirror(
+        &self,
+        account: &AccountId,
+        security: &Security,
+        now: u64,
+    ) -> bool {
+        self.pending_pq_mirrors
+            .iter()
+            .any(|((acc, digest), (dev_id, item))| {
+                acc == account
+                    && self.pq_mirror_due(digest, now)
+                    && security.active(dev_id).is_ok()
+                    && security
+                        .pq_commitments
+                        .get(dev_id)
+                        .is_some_and(|c| c.kem_suite == item.suite && c.kem_digest == *digest)
+            })
+    }
+
+    /// Own and pending paired KEM keys held in memory for `account`. Callers still
+    /// verify every key against its IC-certified commitment before use.
+    pub(crate) fn local_pq_kem_keys(&self, account: &AccountId) -> Vec<(Hash, Vec<u8>)> {
+        let mut out = Vec::new();
+        if self.account().is_ok_and(|a| a.id == *account)
+            && let Some(key) = &self.workspace.meta.pq_hpke_pub
+        {
+            out.push((self.workspace.meta.device_id, key.to_vec()));
+        }
+        for ((acc, _), (dev_id, item)) in &self.pending_pq_mirrors {
+            if acc == account && item.kind == "kem" {
+                out.push((*dev_id, item.public_key.to_vec()));
+            }
+        }
+        out
     }
 
     /// Lock: drop the login and every key. With background online the

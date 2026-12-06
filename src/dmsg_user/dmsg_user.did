@@ -1279,10 +1279,11 @@ type Result_15 = variant { Ok : PrincipalInfo; Err : Error };
 type Result_16 = variant { Ok : opt PendingRecovery; Err : Error };
 type Result_17 = variant { Ok : opt ContentRootRef; Err : Error };
 type Result_18 = variant { Ok : DevicePqBlobPage; Err : Error };
-type Result_19 = variant { Ok : nat64; Err : Error };
+type Result_19 = variant { Ok : opt blob; Err : Error };
 type Result_2 = variant { Ok : AuthenticationResult; Err : Error };
-type Result_20 = variant { Ok : text; Err : text };
-type Result_21 = variant { Ok : ApplicationAuthorization; Err : Error };
+type Result_20 = variant { Ok : nat64; Err : Error };
+type Result_21 = variant { Ok : text; Err : text };
+type Result_22 = variant { Ok : ApplicationAuthorization; Err : Error };
 type Result_3 = variant { Ok : SignedArtifact; Err : Error };
 type Result_4 = variant { Ok : CertifiedBatch; Err : Error };
 type Result_5 = variant { Ok : ProductAuthorization; Err : Error };
@@ -1552,9 +1553,11 @@ service : (UserInit) -> {
   // Governance or a controller verifies their immutable off-chain copies before pruning.
   preview_device_pq_blobs : (blob) -> (Result_18) query;
   // Prune the previewed page only after its off-chain copies have been verified.
-  // A missing or stale confirmation rejects a nonempty page. Continue from the returned cursor.
-  // Returns None when storage is enabled or there are no remaining rows.
-  prune_device_pq_blobs : (blob, opt blob) -> (opt blob);
+  // Returns `Err(Error::Forbidden)` when called by a non-admin or while on-chain
+  // PQ blob storage is still enabled, and `Err(Error::VersionConflict)` when a
+  // nonempty page's confirmation is missing or stale. Continue from the returned
+  // cursor until `Ok(None)`.
+  prune_device_pq_blobs : (blob, opt blob) -> (Result_19);
   // Release expired terminal results across accounts, one page of execution
   // records after the cursor (controller or governance only). Start from an empty
   // cursor and continue with the returned key until it returns None.
@@ -1564,7 +1567,7 @@ service : (UserInit) -> {
   prune_external_approvals : (blob) -> (opt blob);
   // Push the account's current principal state to the directory. Idempotent and
   // never rolls the document back.
-  publish_principal : (blob) -> (Result_19);
+  publish_principal : (blob) -> (Result_20);
   reconcile_execution : (blob, blob) -> (Result_7);
   refresh_execution_entitlement : (blob) -> (Result_12);
   // Begin a delayed takeover from a bound login: after the account's recovery
@@ -1586,11 +1589,11 @@ service : (UserInit) -> {
   // Account count, capacity, today's admissions, unlock readiness, stable
   // pages, the cycle balance and monthly formal-execution totals.
   user_stats : () -> (UserStats) query;
-  validate_admin_set_account_limits : (nat64, nat32) -> (Result_20) query;
-  validate_admin_set_admission_key : (opt blob) -> (Result_20) query;
-  validate_admin_set_pq_blob_storage : (bool) -> (Result_20) query;
+  validate_admin_set_account_limits : (nat64, nat32) -> (Result_21) query;
+  validate_admin_set_admission_key : (opt blob) -> (Result_21) query;
+  validate_admin_set_pq_blob_storage : (bool) -> (Result_21) query;
   // Read-only revalidation by the fixed consumer. It creates no product order or claim.
-  verify_application_authorization : (blob, ApplicationApproval) -> (Result_21);
+  verify_application_authorization : (blob, ApplicationApproval) -> (Result_22);
   // A registered product may check whether its own account beneficiary still exists.
   verify_product_account : (text, Beneficiary) -> (Result);
 }

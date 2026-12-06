@@ -1676,8 +1676,16 @@ async fn read_recipients<H: Hold>(h: &H, accounts: &[String]) -> Result<Current>
     let needs_pq_fetch = peers.iter().any(|(_, s)| !s.pq_commitments.is_empty());
     let readers = if needs_pq_fetch {
         let ic = h.reader().await?;
-        let cloud = h.with(|c| Ok(c.cloud.clone())).await?;
-        Some((ic, cloud))
+        let (cloud, own_pq) = h
+            .with(|c| {
+                let own = c
+                    .account()
+                    .ok()
+                    .map(|account| (account.id, c.local_pq_kem_keys(&account.id)));
+                Ok((c.cloud.clone(), own))
+            })
+            .await?;
+        Some((ic, cloud, own_pq))
     } else {
         None
     };
@@ -1685,7 +1693,7 @@ async fn read_recipients<H: Hold>(h: &H, accounts: &[String]) -> Result<Current>
         let account = id.to_string();
         current.expires_at = current.expires_at.min(security.expires_at());
         current.recipients.extend(devices_of(&account, &security));
-        if let Some((ic, cloud)) = &readers
+        if let Some((ic, cloud, own_pq)) = &readers
             && !security.pq_commitments.is_empty()
         {
             let content_devices: Vec<Hash> = security
@@ -1699,9 +1707,23 @@ async fn read_recipients<H: Hold>(h: &H, accounts: &[String]) -> Result<Current>
                 .map(|(dev_id, _)| *dev_id)
                 .collect();
             if !content_devices.is_empty() {
-                let verified =
-                    fetch_verified_device_pq_keys(ic, cloud, &security, content_devices, &[])
-                        .await?;
+                let local_refs: Vec<(Hash, &[u8])> = own_pq
+                    .as_ref()
+                    .filter(|(own_id, _)| *own_id == id)
+                    .map(|(_, keys)| {
+                        keys.iter()
+                            .map(|(dev_id, key)| (*dev_id, key.as_slice()))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let verified = fetch_verified_device_pq_keys(
+                    ic,
+                    cloud,
+                    &security,
+                    content_devices,
+                    &local_refs,
+                )
+                .await?;
                 for (dev_id, key) in verified {
                     current.pq_keys.insert(recipient(&account, &dev_id), key);
                 }

@@ -1322,3 +1322,129 @@ async fn pq_mirror_retries_a_lost_reply_after_cooldown() {
     client.lock();
     assert!(!client.pq_mirror_due(&kem_digest, now_ms()));
 }
+
+#[tokio::test]
+async fn paired_pq_kem_is_reused_locally_and_retried_by_sync_until_acknowledged() {
+    let dir = crate::testing::TempDir::new();
+    let mut client = crate::testing::unlocked(&dir.0, false, None);
+    let account = client.account().unwrap().id;
+    let path = format!("/v1/accounts/{account}/pq-keys");
+    let server = crate::testing::scripted_relay(
+        &mut client,
+        vec![
+            ("POST", path.clone(), None),
+            (
+                "POST",
+                path,
+                Some(serde_json::json!({"ok": true, "data": {"items": []}})),
+            ),
+        ],
+    )
+    .await;
+    crate::testing::login(&mut client, 11).await;
+    let own_id = client.workspace.meta.device_id;
+    let own_kem = client.ensure_local_pq_key().unwrap();
+    let own_sig = client.ensure_local_pq_signing_key().unwrap();
+    let own_kem_digest = pq_kem_key_digest(XWING_SUITE, &own_kem);
+    let own_sig_digest = crate::pqc::pq_sig_key_digest(crate::pqc::MLDSA65_SUITE, &own_sig);
+    // Mark own keys already acknowledged so sync triggers solely for the queued paired key.
+    client.pq_mirror_after.insert(own_kem_digest, u64::MAX);
+    client.pq_mirror_after.insert(own_sig_digest, u64::MAX);
+
+    let paired_id = Hash::new([77; 32]);
+    let paired_kem = crate::pqc::xwing_public(&[77; 32]);
+    let paired_digest = pq_kem_key_digest(XWING_SUITE, &paired_kem);
+    let mut security = crate::testing::account_state(&client).security;
+    security.certified_at = now_ms();
+    let mut paired_dev = security.devices[&own_id].clone();
+    paired_dev.input.device_id = paired_id;
+    security.devices.insert(paired_id, paired_dev);
+    security.pq_commitments.insert(
+        own_id,
+        DevicePqCommitment {
+            kem_suite: XWING_SUITE.into(),
+            kem_digest: own_kem_digest,
+            sig_suite: Some(crate::pqc::MLDSA65_SUITE.into()),
+            sig_digest: Some(own_sig_digest),
+        },
+    );
+    security.pq_commitments.insert(
+        paired_id,
+        DevicePqCommitment {
+            kem_suite: XWING_SUITE.into(),
+            kem_digest: paired_digest,
+            sig_suite: None,
+            sig_digest: None,
+        },
+    );
+    client.security = Some(security);
+
+    // Also queue a stale device key not present in `pq_commitments` to verify cleanup.
+    let stale_id = Hash::new([88; 32]);
+    let stale_digest = client.queue_paired_pq_kem(
+        account,
+        stale_id,
+        XWING_SUITE.into(),
+        crate::pqc::xwing_public(&[88; 32]).to_vec(),
+    );
+
+    // First immediate attempt fails (dropped reply): key stays queued & reusable locally.
+    client
+        .mirror_paired_pq_kem_best_effort(
+            account,
+            paired_id,
+            XWING_SUITE.into(),
+            paired_kem.to_vec(),
+        )
+        .await;
+    assert!(client.pending_pq_mirrors.contains_key(&(account, paired_digest)));
+    let local = client.local_pq_kem_keys(&account);
+    assert!(local.iter().any(|(id, k)| *id == own_id && k == &own_kem));
+    assert!(
+        local
+            .iter()
+            .any(|(id, k)| *id == paired_id && k == &paired_kem)
+    );
+    assert!(!client.pq_mirror_due(&paired_digest, now_ms()));
+
+    // Within cooldown, sync fast-paths with zero network requests.
+    assert_eq!(
+        sync_device_pq_keys(&client.hold()).await.unwrap(),
+        SyncPqOutcome::default()
+    );
+
+    // After cooldown, sync retries outside the lock, clears pending + stale entries, and locks at u64::MAX.
+    client
+        .pq_mirror_after
+        .insert(paired_digest, now_ms() - 1);
+    assert_eq!(
+        sync_device_pq_keys(&client.hold()).await.unwrap(),
+        SyncPqOutcome::default()
+    );
+    assert!(!client.pending_pq_mirrors.contains_key(&(account, paired_digest)));
+    assert!(!client.pending_pq_mirrors.contains_key(&(account, stale_digest)));
+    assert_eq!(client.pq_mirror_after.get(&paired_digest), Some(&u64::MAX));
+    assert_eq!(server.await.unwrap().len(), 2);
+}
+
+#[test]
+fn missing_pq_key_error_prefers_unavailable_regardless_of_device_id_order() {
+    let low = Hash::new([0x01; 32]);
+    let high = Hash::new([0xfe; 32]);
+    let unavail = Error::Unavailable("relay: HTTP 503".into());
+
+    let a = BTreeMap::from([(low, Error::IntegrityFailed), (high, unavail.clone())]);
+    let b = BTreeMap::from([(low, unavail.clone()), (high, Error::IntegrityFailed)]);
+    assert_eq!(missing_pq_key_error(a), Some(unavail.clone()));
+    assert_eq!(missing_pq_key_error(b), Some(unavail));
+
+    let only_missing = BTreeMap::from([
+        (low, Error::IntegrityFailed),
+        (high, Error::IntegrityFailed),
+    ]);
+    assert_eq!(
+        missing_pq_key_error(only_missing),
+        Some(Error::IntegrityFailed)
+    );
+    assert_eq!(missing_pq_key_error(BTreeMap::new()), None);
+}
