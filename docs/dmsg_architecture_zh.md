@@ -132,6 +132,7 @@ hub 核验创建批准与付款，创建独立实例。钱包按成员批准和�
 
 | 服务 | 代码上限 | 测量入口 |
 | --- | --- | --- |
+| auth | 治理可配 `max_identities` ≤ 5 亿、`daily_registrations` ≤ 1,000 万、`requests_per_minute` / `renewals_per_minute` ≤ 20 万、v1 `max_challenges` ≤ 10 万（均允许设 0 应急暂停）；每身份最多 16 会话；delegation 有效期可配 12 小时–30 天 | [认证服务](../src/dmsg_auth/README.md) |
 | user | 每 home 最多 2,100 万账户；每日新账户最多 10 万 | [账户容量](../src/dmsg_user/README.md#容量与成本) |
 | handle | 1,000 万活跃名称 | [名称容量](../src/dmsg_handle/README.md#容量与成本) |
 | COSE | 100 万个做过恢复派生的账户，所有 home 合计 | [恢复容量](../src/dmsg_cose/README.md#容量与扩展) |

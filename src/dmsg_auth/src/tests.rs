@@ -1,13 +1,24 @@
 use super::*;
+use crate::sig_map::{
+    SIGNATURE_TTL_MS, SIGNATURE_TTL_NS, SignatureMap, canister_sig_public_key_der,
+    delegation_message_hash, hash_seed,
+};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+use candid::Encode;
 use cbor2::Value;
-use p256::ecdsa::{Signature, SigningKey, signature::Signer};
+use ed25519_dalek::{Signer as EdSigner, SigningKey as EdSigningKey};
+use ic_canister_sig_creation::{
+    CanisterSigPublicKey, DELEGATION_SIG_DOMAIN, delegation_signature_msg,
+    signature_map::CanisterSigInputs,
+};
+use p256::ecdsa::{Signature, SigningKey};
 
 fn setup() {
     save_android_signers(vec![]);
     IDENTITIES.with_borrow_mut(|m| m.clear_new());
     SESSIONS.with_borrow_mut(|m| m.clear_new());
     REGISTRATIONS.with_borrow_mut(|m| m.clear_new());
+    clear_used_challenges_for_test();
     TRANSIENT.with_borrow_mut(|t| *t = Transient::default());
     save_config(Config {
         schema: 1,
@@ -25,7 +36,21 @@ fn setup() {
         .into(),
         day: 0,
         registered: 0,
+        delegation_ttl_ms: None,
     });
+}
+
+fn cache_grant(grant: &IssuedGrant, now: u64) -> LiveGrant {
+    let seed = with_config(|cfg| seed(cfg, &grant.identity)).unwrap();
+    let live = LiveGrant {
+        renewed_at: grant.renewed_at,
+        expiration: grant.expiration,
+        seed_hash: hash_seed(&seed),
+        msg_hash: delegation_message_hash(&grant.public, grant.expiration),
+        sig_expires_at_ms: now.saturating_add(SIGNATURE_TTL_MS),
+    };
+    record_grant(grant.caller, live, now);
+    live
 }
 
 fn device(n: u8) -> (Principal, Vec<u8>) {
@@ -46,6 +71,28 @@ fn challenge(n: u8, action: AuthAction, now: u64) -> AuthChallenge {
         now,
     )
     .unwrap()
+}
+
+fn stateless(
+    n: u8,
+    action: AuthAction,
+    nonce_byte: u8,
+    now: u64,
+) -> (AuthChallenge, Hash, Vec<u8>) {
+    let (caller, public) = device(n);
+    let client_nonce = Hash::new([nonce_byte; 32]);
+    let c = issue_challenge(
+        caller,
+        Principal::from_slice(&[9]),
+        StatelessChallengeRequest {
+            public_key: public.clone().into(),
+            action,
+            client_nonce,
+        },
+        now,
+    )
+    .unwrap();
+    (c, client_nonce, public)
 }
 
 fn response(challenge: &Hash, register: bool) -> PasskeyResponse {
@@ -99,9 +146,9 @@ fn response(challenge: &Hash, register: bool) -> PasskeyResponse {
     }
 }
 
-fn enroll() -> Session {
+fn enroll() -> IssuedGrant {
     let c = challenge(1, AuthAction::Register, 1000);
-    register(
+    let grant = register(
         device(1).0,
         Principal::from_slice(&[9]),
         RegisterPasskey {
@@ -111,7 +158,9 @@ fn enroll() -> Session {
         },
         1001,
     )
-    .unwrap()
+    .unwrap();
+    cache_grant(&grant, 1001);
+    grant
 }
 
 #[test]
@@ -125,12 +174,13 @@ fn redelivering_the_same_registration_never_creates_another_identity_or_session(
     };
     let caller = device(1).0;
     let canister = Principal::from_slice(&[9]);
-    register(caller, canister, input.clone(), 1001).unwrap();
+    let grant = register(caller, canister, input.clone(), 1001).unwrap();
+    cache_grant(&grant, 1001);
     assert!(register(caller, canister, input.clone(), 1002).is_err());
     assert_eq!(IDENTITIES.with_borrow(|m| m.len()), 1);
     assert_eq!(SESSIONS.with_borrow(|m| m.len()), 1);
     assert_eq!(config().registered, 1);
-    logout(caller).unwrap();
+    assert!(logout(caller).unwrap().is_some());
     assert!(register(caller, canister, input, 1003).is_err());
     assert_eq!(
         SESSIONS.with_borrow(|m| m.len()),
@@ -149,7 +199,8 @@ fn logout_and_logout_all_cannot_be_undone_by_replaying_authentication() {
         challenge: c.challenge,
         response: response(&c.challenge, false),
     };
-    login(device(2).0, proof.clone(), 2001).unwrap();
+    let second = login(device(2).0, proof.clone(), 2001).unwrap();
+    cache_grant(&second, 2001);
     logout(device(2).0).unwrap();
     assert!(matches!(
         login(device(2).0, proof, 2002),
@@ -161,9 +212,10 @@ fn logout_and_logout_all_cannot_be_undone_by_replaying_authentication() {
         challenge: c.challenge,
         response: response(&c.challenge, false),
     };
-    logout_all(device(3).0, proof.clone(), 3001).unwrap();
+    let removed = logout_all(device(3).0, proof.clone(), 3001).unwrap();
+    assert_eq!(removed.len(), 1);
     assert!(matches!(
-        renew(device(1).0, DAY, |_| Ok(false)),
+        renew(device(1).0, DAY, |_| true),
         Err(Error::AuthRequired)
     ));
     assert!(matches!(
@@ -193,7 +245,7 @@ fn logout_and_logout_all_cannot_be_undone_by_replaying_authentication() {
     )
     .unwrap();
     assert_eq!(session.identity, first.identity);
-    assert!(renew(device(1).0, 180 * DAY, |_| Ok(false)).is_ok());
+    assert!(renew(device(1).0, 180 * DAY, |_| true).is_ok());
 }
 
 #[test]
@@ -240,9 +292,10 @@ fn operation_key_expiry_and_session_limits_are_enforced() {
 }
 
 #[test]
-fn stable_records_survive_transient_reset_and_budgets_bound_renewals() {
+fn stable_records_survive_transient_reset_and_renew_is_stable_read_only() {
     setup();
     let first = enroll();
+    let stable_before = cbor2::to_vec(&session(device(1).0).unwrap()).unwrap();
     let cfg = config();
     let bytes = cbor2::to_vec(&cfg).unwrap();
     let restored: Config = cbor2::from_slice(&bytes).unwrap();
@@ -250,23 +303,56 @@ fn stable_records_survive_transient_reset_and_budgets_bound_renewals() {
         seed(&cfg, &first.identity),
         seed(&restored, &first.identity)
     );
-    TRANSIENT.with_borrow_mut(|t| *t = Transient::default());
-    assert_eq!(session(device(1).0).unwrap().identity, first.identity);
+    // Within 1 minute while witness is present, renew is refused.
     assert!(matches!(
-        renew(device(1).0, 1002, |_| Ok(false)),
+        renew(device(1).0, 1002, |_| true),
         Err(Error::QuotaExceeded)
     ));
-    let renewed = renew(device(1).0, MINUTE + 1001, |_| Ok(false)).unwrap();
+    // After 1 minute, renew issues a fresh expiration without mutating SESSIONS.
+    let renewed = renew(device(1).0, MINUTE + 1001, |_| true).unwrap();
+    cache_grant(&renewed, MINUTE + 1001);
     assert_eq!(
         renewed.expiration,
         (MINUTE + 1001 + AUTH_TTL_MS) * NANOS_PER_MILLISECOND
     );
+    assert_eq!(
+        cbor2::to_vec(&session(device(1).0).unwrap()).unwrap(),
+        stable_before,
+        "renew must not rewrite the stable session record"
+    );
+    // Transient reset (simulated upgrade) allows one immediate renewal without writing SESSIONS.
+    TRANSIENT.with_borrow_mut(|t| *t = Transient::default());
+    assert_eq!(session(device(1).0).unwrap().identity, first.identity);
+    let post_upgrade = renew(device(1).0, MINUTE + 1002, |_| true).unwrap();
+    cache_grant(&post_upgrade, MINUTE + 1002);
+    assert_eq!(
+        post_upgrade.expiration,
+        (MINUTE + 1002 + AUTH_TTL_MS) * NANOS_PER_MILLISECOND
+    );
+    assert!(matches!(
+        renew(device(1).0, MINUTE + 1003, |_| true),
+        Err(Error::QuotaExceeded)
+    ));
+    // Configurable delegation TTL up to 30 days.
+    let mut cfg = config();
+    cfg.delegation_ttl_ms = Some(MAX_AUTH_TTL_MS);
+    save_config(cfg);
+    let long_lived = renew(device(1).0, 3 * MINUTE, |_| true).unwrap();
+    assert_eq!(
+        long_lived.expiration,
+        (3 * MINUTE + MAX_AUTH_TTL_MS) * NANOS_PER_MILLISECOND
+    );
+    assert_eq!(
+        cbor2::to_vec(&session(device(1).0).unwrap()).unwrap(),
+        stable_before
+    );
+    // Tight interactive budget: 1 request allows prepare now and refuses completion this minute.
     let mut cfg = config();
     let mut limits: AuthLimits = cfg.limits.into();
     limits.requests_per_minute = 1;
     cfg.limits = limits.into();
     save_config(cfg);
-    let c = challenge(3, AuthAction::Login, 2 * MINUTE);
+    let c = challenge(3, AuthAction::Login, 4 * MINUTE);
     assert!(matches!(
         login(
             device(3).0,
@@ -274,7 +360,7 @@ fn stable_records_survive_transient_reset_and_budgets_bound_renewals() {
                 challenge: c.challenge,
                 response: response(&c.challenge, false)
             },
-            2 * MINUTE + 1
+            4 * MINUTE + 1
         ),
         Err(Error::QuotaExceeded)
     ));
@@ -289,7 +375,7 @@ fn stable_records_survive_transient_reset_and_budgets_bound_renewals() {
                 public_key: public.into(),
                 action: AuthAction::Login
             },
-            2 * MINUTE
+            4 * MINUTE
         ),
         Err(Error::QuotaExceeded)
     ));
@@ -449,7 +535,6 @@ fn caller_budget_survives_challenge_replacement_and_logout() {
         u32::from(REQUESTS_PER_CALLER)
     );
 
-    // A different caller can still complete a real authentication.
     let end = challenge(3, AuthAction::LogoutAll, now + 3);
     logout_all(
         device(3).0,
@@ -461,8 +546,6 @@ fn caller_budget_survives_challenge_replacement_and_logout() {
     )
     .unwrap();
 
-    // The next minute admits the caller again, but replacing a challenge does
-    // not reset its new per-caller budget.
     for _ in 0..REQUESTS_PER_CALLER {
         challenge(2, AuthAction::Login, now + MINUTE);
     }
@@ -486,13 +569,16 @@ fn caller_budget_survives_challenge_replacement_and_logout() {
 }
 
 #[test]
-fn caller_tracking_is_bounded_without_evicting_existing_callers() {
+fn caller_tracking_clears_on_rollover_and_still_admits_prior_v1_completion() {
     setup();
     let c = challenge(1, AuthAction::Register, 1000);
-    // A challenge from the previous minute keeps its completion slot.
+    // Minute rollover clears `callers` in O(1) without pinning prior `pending` slots.
     challenge(2, AuthAction::Login, MINUTE);
+    assert_eq!(TRANSIENT.with_borrow(|t| t.callers.len()), 1);
+    // Fill `callers` to MAX_RATE_CALLERS; new preparations are refused, while the
+    // already-prepared v1 challenge from the previous minute can still complete.
     TRANSIENT.with_borrow_mut(|t| {
-        for n in 0..MAX_RATE_CALLERS - 2 {
+        for n in 0..MAX_RATE_CALLERS - 1 {
             t.callers
                 .insert(Principal::from_slice(&(n as u64).to_be_bytes()), 1);
         }
@@ -511,7 +597,26 @@ fn caller_tracking_is_bounded_without_evicting_existing_callers() {
         ),
         Err(Error::QuotaExceeded)
     );
-    register(
+    // Stateless v2 completion also obeys MAX_RATE_CALLERS.
+    let (v2_c, v2_nonce, v2_pub) = stateless(4, AuthAction::Login, 4, MINUTE + 1);
+    assert_eq!(
+        login_v2(
+            device(4).0,
+            Principal::from_slice(&[9]),
+            AuthenticatePasskeyV2 {
+                public_key: v2_pub.into(),
+                client_nonce: v2_nonce,
+                expires_at: v2_c.expires_at,
+                challenge: v2_c.challenge,
+                response: response(&v2_c.challenge, false),
+            },
+            MINUTE + 1,
+        )
+        .err(),
+        Some(Error::QuotaExceeded)
+    );
+    // Previously prepared v1 challenge completes even when `callers` is full.
+    let reg = register(
         device(1).0,
         Principal::from_slice(&[9]),
         RegisterPasskey {
@@ -522,9 +627,16 @@ fn caller_tracking_is_bounded_without_evicting_existing_callers() {
         MINUTE + 2,
     )
     .unwrap();
-    assert_eq!(TRANSIENT.with_borrow(|t| t.callers.len()), MAX_RATE_CALLERS);
-    challenge(3, AuthAction::Login, 2 * MINUTE);
-    assert_eq!(TRANSIENT.with_borrow(|t| t.callers.len()), 2);
+    cache_grant(&reg, MINUTE + 2);
+    // Renew rollover is independent and must not clear interactive `callers`.
+    renew(device(1).0, 2 * MINUTE + 3, |_| true).unwrap();
+    assert_eq!(
+        TRANSIENT.with_borrow(|t| t.callers.len()),
+        MAX_RATE_CALLERS + 1
+    );
+    // Next interactive request in the new minute clears `callers` cleanly.
+    challenge(3, AuthAction::Login, 2 * MINUTE + 4);
+    assert_eq!(TRANSIENT.with_borrow(|t| t.callers.len()), 1);
 }
 
 #[test]
@@ -532,7 +644,7 @@ fn signature_restoration_preserves_the_grant_and_uses_the_renewal_budget() {
     setup();
     let first = enroll();
     let c = challenge(2, AuthAction::Login, 2000);
-    login(
+    let second = login(
         device(2).0,
         AuthenticatePasskey {
             challenge: c.challenge,
@@ -541,29 +653,25 @@ fn signature_restoration_preserves_the_grant_and_uses_the_renewal_budget() {
         2001,
     )
     .unwrap();
+    cache_grant(&second, 2001);
     let mut cfg = config();
     let mut limits: AuthLimits = cfg.limits.into();
     limits.renewals_per_minute = 1;
     cfg.limits = limits.into();
     save_config(cfg);
     assert_eq!(
-        renew(device(1).0, 3000, |_| Ok(false)).err(),
+        renew(device(1).0, 3000, |_| true).err(),
         Some(Error::QuotaExceeded)
     );
     assert_eq!(TRANSIENT.with_borrow(|t| t.renewals), 0);
-    let restored = renew(device(1).0, 3000, |_| Ok(true)).unwrap();
-    let original = cbor2::to_vec(&first).unwrap();
-    assert_eq!(cbor2::to_vec(&restored).unwrap(), original);
+    let restored = renew(device(1).0, 3000, |_| false).unwrap();
+    assert_eq!(restored, first);
     assert_eq!(
-        cbor2::to_vec(&session(device(1).0).unwrap()).unwrap(),
-        original
-    );
-    assert_eq!(
-        renew(device(2).0, 3001, |_| Ok(true)).err(),
+        renew(device(2).0, 3001, |_| false).err(),
         Some(Error::QuotaExceeded)
     );
     let renewed = renew(device(1).0, MINUTE + 1001, |_| {
-        panic!("a normal renewal does not need a witness lookup")
+        panic!("a normal renewal past cooldown does not need a witness lookup")
     })
     .unwrap();
     assert_eq!(renewed.renewed_at, MINUTE + 1001);
@@ -576,4 +684,310 @@ fn signature_restoration_preserves_the_grant_and_uses_the_renewal_budget() {
         .err(),
         Some(Error::AuthRequired)
     );
+}
+
+#[test]
+fn seed_and_sig_map_match_reference_encodings_and_refresh_safely() {
+    let salt = Hash::new([0x11; 32]);
+    let id = Hash::new([0x22; 32]);
+    assert_eq!(
+        seed_from_salt(&salt, &id),
+        digest("dmsg/auth-seed/v1", &(salt, id))
+    );
+
+    let canister = Principal::from_text("mpld4-maaaa-aaaas-qhepa-cai").unwrap();
+    let (_, pubkey) = device(7);
+    let expiration = 1_799_000_000_123_000_000u64;
+    let ref_msg = delegation_signature_msg(&pubkey, expiration, None);
+    let ref_inputs = CanisterSigInputs {
+        domain: DELEGATION_SIG_DOMAIN,
+        seed: salt.as_slice(),
+        message: &ref_msg,
+    };
+    assert_eq!(
+        delegation_message_hash(&pubkey, expiration),
+        ref_inputs.message_hash()
+    );
+    assert_eq!(
+        canister_sig_public_key_der(canister, &salt),
+        CanisterSigPublicKey::new(canister, salt.to_vec()).to_der()
+    );
+
+    let mut map = SignatureMap::default();
+    let s_hash = hash_seed(&salt);
+    let m_hash = delegation_message_hash(&pubkey, expiration);
+    let t0 = 1_000_000_000u64;
+    map.add_signature(s_hash, m_hash, t0);
+    assert_eq!(map.len(), 1);
+    assert!(map.contains(&s_hash, &m_hash));
+    // Re-adding the same signature later extends expiration without double-counting.
+    let t1 = t0 + 30_000_000_000;
+    map.add_signature(s_hash, m_hash, t1);
+    assert_eq!(map.len(), 1);
+    // Pruning right after the first deadline must NOT remove the refreshed leaf.
+    assert_eq!(map.prune_expired(t0 + SIGNATURE_TTL_NS, 8), 0);
+    assert!(map.contains(&s_hash, &m_hash));
+    assert_eq!(map.len(), 1);
+    // Pruning at the refreshed deadline removes it cleanly.
+    assert_eq!(map.prune_expired(t1 + SIGNATURE_TTL_NS, 8), 1);
+    assert!(!map.contains(&s_hash, &m_hash));
+    assert_eq!(map.len(), 0);
+}
+
+#[test]
+fn prepare_keeps_nonce_in_heap_until_logout_all_or_persist() {
+    setup();
+    enroll();
+    assert_eq!(config().nonce, 0, "prepare must not write Config to stable");
+    assert_eq!(current_nonce(), 1);
+    let end = challenge(2, AuthAction::LogoutAll, 2000);
+    assert_eq!(config().nonce, 0);
+    assert_eq!(current_nonce(), 2);
+    logout_all(
+        device(2).0,
+        AuthenticatePasskey {
+            challenge: end.challenge,
+            response: response(&end.challenge, false),
+        },
+        2001,
+    )
+    .unwrap();
+    assert_eq!(
+        config().nonce,
+        2,
+        "logout_all flushes nonce high-water mark"
+    );
+    challenge(3, AuthAction::Login, 3000);
+    assert_eq!(config().nonce, 2);
+    persist_nonce();
+    assert_eq!(config().nonce, 3);
+}
+
+#[test]
+fn stateless_v2_prevents_replay_across_upgrade_and_invalidates_cross_version() {
+    setup();
+    let canister = Principal::from_slice(&[9]);
+    let issuer = EdSigningKey::from_bytes(&[99; 32]);
+    let mut cfg = config();
+    cfg.admission_key = Some(Hash::new(issuer.verifying_key().to_bytes()));
+    save_config(cfg);
+
+    let (caller1, _) = device(1);
+    let (c1, n1, pk1) = stateless(1, AuthAction::Register, 10, 10_000);
+    // Missing admission ticket fails BEFORE WebAuthn decoding even on garbage response.
+    let bad_reg = RegisterPasskeyV2 {
+        public_key: pk1.clone().into(),
+        client_nonce: n1,
+        expires_at: c1.expires_at,
+        challenge: c1.challenge,
+        response: PasskeyResponse {
+            credential_id: vec![1, 2, 3].into(),
+            client_data_json: b"not-json".to_vec().into(),
+            authenticator_data: b"not-cbor".to_vec().into(),
+            signature: vec![].into(),
+        },
+        admission: None,
+    };
+    assert_eq!(
+        register_v2(caller1, canister, bad_reg, 10_001).err(),
+        Some(Error::Forbidden)
+    );
+    let expires_at = 10_000 + 5 * MINUTE;
+    let sig = issuer.sign(account_admission_message(canister, caller1, expires_at).as_slice());
+    let ticket = AdmissionTicket {
+        expires_at,
+        signature: sig.to_bytes().into(),
+    };
+    let good_reg = RegisterPasskeyV2 {
+        public_key: pk1.into(),
+        client_nonce: n1,
+        expires_at: c1.expires_at,
+        challenge: c1.challenge,
+        response: response(&c1.challenge, true),
+        admission: Some(ticket),
+    };
+    // inspect_register_v2 accepts valid ticket and rejects missing ticket.
+    assert!(inspect_register_v2(
+        caller1,
+        canister,
+        10_002,
+        &Encode!(&good_reg).unwrap()
+    ));
+    let mut no_ticket = good_reg.clone();
+    no_ticket.admission = None;
+    assert!(!inspect_register_v2(
+        caller1,
+        canister,
+        10_002,
+        &Encode!(&no_ticket).unwrap()
+    ));
+    let reg = register_v2(caller1, canister, good_reg.clone(), 10_002).unwrap();
+    cache_grant(&reg, 10_002);
+
+    // Prepare a v1 login and a v2 login before logout_all_v2.
+    let stale_v1 = challenge(2, AuthAction::Login, 10_100);
+    let (stale_v2, stale_n2, stale_pk2) = stateless(3, AuthAction::Login, 11, 10_100);
+    let (end_c, end_n, end_pk) = stateless(4, AuthAction::LogoutAll, 12, 10_200);
+    let end_proof = AuthenticatePasskeyV2 {
+        public_key: end_pk.into(),
+        client_nonce: end_n,
+        expires_at: end_c.expires_at,
+        challenge: end_c.challenge,
+        response: response(&end_c.challenge, false),
+    };
+    assert!(inspect_auth_v2(
+        device(4).0,
+        canister,
+        AuthAction::LogoutAll,
+        10_201,
+        &Encode!(&end_proof).unwrap()
+    ));
+    let mut bad_sig = end_proof.clone();
+    bad_sig.response.signature[5] ^= 1;
+    assert!(!inspect_auth_v2(
+        device(4).0,
+        canister,
+        AuthAction::LogoutAll,
+        10_201,
+        &Encode!(&bad_sig).unwrap()
+    ));
+    let removed = logout_all_v2(device(4).0, canister, end_proof.clone(), 10_201).unwrap();
+    assert_eq!(removed.len(), 1);
+
+    // Simulate upgrade wiping TRANSIENT: completed v2 proof MUST remain rejected.
+    TRANSIENT.with_borrow_mut(|t| *t = Transient::default());
+    restore_used_challenges();
+    assert_eq!(
+        logout_all_v2(device(4).0, canister, end_proof, 10_202).err(),
+        Some(Error::AuthRequired)
+    );
+    // Both pre-existing v1 and v2 challenges are retired by logout_all_v2.
+    assert_eq!(
+        login_v2(
+            device(3).0,
+            canister,
+            AuthenticatePasskeyV2 {
+                public_key: stale_pk2.into(),
+                client_nonce: stale_n2,
+                expires_at: stale_v2.expires_at,
+                challenge: stale_v2.challenge,
+                response: response(&stale_v2.challenge, false),
+            },
+            10_202,
+        )
+        .err(),
+        Some(Error::AuthRequired)
+    );
+    let _ = stale_v1;
+
+    // A fresh v2 challenge issued strictly after logout_at_ms succeeds; v1 logout_all retires another v2 challenge.
+    let (fresh_v2, fresh_n, fresh_pk) = stateless(5, AuthAction::Login, 13, 10_202);
+    login_v2(
+        device(5).0,
+        canister,
+        AuthenticatePasskeyV2 {
+            public_key: fresh_pk.into(),
+            client_nonce: fresh_n,
+            expires_at: fresh_v2.expires_at,
+            challenge: fresh_v2.challenge,
+            response: response(&fresh_v2.challenge, false),
+        },
+        10_203,
+    )
+    .unwrap();
+    let (stale_after_v1, sn, spk) = stateless(6, AuthAction::Login, 14, 10_300);
+    let end_v1 = challenge(7, AuthAction::LogoutAll, 10_300);
+    logout_all(
+        device(7).0,
+        AuthenticatePasskey {
+            challenge: end_v1.challenge,
+            response: response(&end_v1.challenge, false),
+        },
+        10_301,
+    )
+    .unwrap();
+    assert_eq!(
+        login_v2(
+            device(6).0,
+            canister,
+            AuthenticatePasskeyV2 {
+                public_key: spk.into(),
+                client_nonce: sn,
+                expires_at: stale_after_v1.expires_at,
+                challenge: stale_after_v1.challenge,
+                response: response(&stale_after_v1.challenge, false),
+            },
+            10_302,
+        )
+        .err(),
+        Some(Error::AuthRequired)
+    );
+    // Expired used challenges are pruned cleanly.
+    assert!(prune_used_challenges(10_300 + CHALLENGE_TTL_MS, 32) >= 3);
+    assert_eq!(used_challenges_len(), 0);
+}
+
+#[test]
+fn legacy_cbor_and_limits_and_canister_caller_rejection() {
+    setup();
+    let int = |n: i64| Value::Integer(n.into());
+    // Decode legacy Config without key 9 (delegation_ttl_ms).
+    let legacy_limits = Value::Map(vec![
+        (int(1), int(100)),
+        (int(2), int(10)),
+        (int(3), int(20)),
+        (int(4), int(30)),
+        (int(5), int(40)),
+    ]);
+    let legacy_cfg = cbor2::to_vec(&Value::Map(vec![
+        (int(1), int(1)),
+        (int(2), Value::Bytes(vec![1])),
+        (int(3), Value::Bytes(vec![8; 32])),
+        (int(4), int(7)),
+        (int(5), Value::Null),
+        (int(6), legacy_limits),
+        (int(7), int(1)),
+        (int(8), int(2)),
+    ]))
+    .unwrap();
+    let decoded_cfg: Config = cbor2::from_slice(&legacy_cfg).unwrap();
+    assert_eq!(decoded_cfg.delegation_ttl_ms, None);
+    assert_eq!(delegation_ttl_ms(&decoded_cfg), AUTH_TTL_MS);
+
+    // Decode legacy Identity without key 4 (logout_at_ms).
+    let legacy_id = cbor2::to_vec(&Value::Map(vec![
+        (int(1), Value::Bytes(vec![4; 65])),
+        (int(2), Value::Array(vec![])),
+        (int(3), int(5)),
+    ]))
+    .unwrap();
+    let decoded_id: Identity = cbor2::from_slice(&legacy_id).unwrap();
+    assert_eq!(decoded_id.logout_at_ms, 0);
+
+    // Emergency zero pause is allowed; excessive upper bounds are rejected.
+    let paused = AuthLimits {
+        max_identities: 1,
+        daily_registrations: 0,
+        requests_per_minute: 0,
+        renewals_per_minute: 0,
+        max_challenges: 0,
+    };
+    validate_limits(&paused).unwrap();
+    let mut bad = paused.clone();
+    bad.renewals_per_minute = MAX_RENEWALS_PER_MINUTE_LIMIT + 1;
+    assert!(validate_limits(&bad).is_err());
+    validate_delegation_ttl(MIN_AUTH_TTL_MS).unwrap();
+    validate_delegation_ttl(MAX_AUTH_TTL_MS).unwrap();
+    assert!(validate_delegation_ttl(MIN_AUTH_TTL_MS - 1).is_err());
+    assert!(validate_delegation_ttl(MAX_AUTH_TTL_MS + 1).is_err());
+
+    // Canister principal (opaque, not self-authenticating) is rejected everywhere.
+    let canister_caller = Principal::from_text("mpld4-maaaa-aaaas-qhepa-cai").unwrap();
+    assert_eq!(logout(canister_caller), Err(Error::Forbidden));
+    assert_eq!(
+        renew(canister_caller, 1000, |_| true),
+        Err(Error::Forbidden)
+    );
+    assert!(!inspect_logout(canister_caller));
+    assert!(!inspect_logout(device(99).0));
 }

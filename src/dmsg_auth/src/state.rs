@@ -1,49 +1,127 @@
 //! Synchronous auth transitions. Fallible checks precede stable writes.
 use crate::store::*;
 use candid::Principal;
-use dmsg_protocol::{authenticated, canonical, digest, expiry, passkey::*, verify};
+use dmsg_protocol::{
+    account_admission_message, authenticated, canonical, digest, expiry, passkey::*, verify,
+};
 use dmsg_runtime::storage::Stored;
-use dmsg_types::{auth::*, *};
+use dmsg_types::{auth::*, user::AdmissionTicket, *};
 use hmac::{KeyInit, Mac, SimpleHmac};
-use sha2::Sha256;
+use serde_bytes::{ByteBuf, Bytes};
+use sha2::{Digest, Sha256};
 
 const REQUESTS_PER_CALLER: u8 = 8;
 const MAX_RATE_CALLERS: usize = 100_000;
+const PRUNE_PENDING_NORMAL: usize = 50;
+const PRUNE_PENDING_PRESSURE: usize = 256;
+pub(crate) const MAX_IDENTITIES_LIMIT: u64 = 500_000_000;
+pub(crate) const MAX_DAILY_REGISTRATIONS_LIMIT: u32 = 10_000_000;
+pub(crate) const MAX_REQUESTS_PER_MINUTE_LIMIT: u32 = 200_000;
+pub(crate) const MAX_RENEWALS_PER_MINUTE_LIMIT: u32 = 200_000;
+pub(crate) const MAX_CHALLENGES_LIMIT: u32 = 100_000;
+/// RFC 8949 canonical CBOR prefix of `(1u8, "dmsg/auth-seed/v1", (salt: bstr32, id: bstr32))`.
+const SEED_CBOR_PREFIX: &[u8] = b"\x83\x01\x71dmsg/auth-seed/v1\x82\x58\x20";
+const BSTR32_HEADER: [u8; 2] = [0x58, 0x20];
 
-enum Request {
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Request {
     Prepare,
-    Complete,
+    CompleteV1,
+    CompleteV2,
     Renew,
+}
+
+/// Output of a successful session issuance/renewal before updating the certified witness map.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct IssuedGrant {
+    pub caller: Principal,
+    pub identity: Hash,
+    pub public: ByteBuf,
+    pub renewed_at: u64,
+    pub expiration: u64,
+}
+
+/// True only for self-authenticating user/device principals (`SHA-224(DER) || 0x02`).
+pub(crate) fn is_self_authenticating(caller: Principal) -> bool {
+    let bytes = caller.as_slice();
+    bytes.len() == 29 && bytes[28] == 2
+}
+
+pub(crate) fn require_device_caller(caller: Principal) -> Result<()> {
+    authenticated(caller)?;
+    ensure(is_self_authenticating(caller), Error::Forbidden)
 }
 
 pub(crate) fn validate_limits(l: &AuthLimits) -> Result<()> {
     ensure_valid(
-        l.max_identities > 0
-            && l.daily_registrations > 0
-            && l.requests_per_minute > 0
-            && l.renewals_per_minute > 0
-            && (1..=100_000).contains(&l.max_challenges),
+        (1..=MAX_IDENTITIES_LIMIT).contains(&l.max_identities)
+            && l.daily_registrations <= MAX_DAILY_REGISTRATIONS_LIMIT
+            && l.requests_per_minute <= MAX_REQUESTS_PER_MINUTE_LIMIT
+            && l.renewals_per_minute <= MAX_RENEWALS_PER_MINUTE_LIMIT
+            && l.max_challenges <= MAX_CHALLENGES_LIMIT,
         "auth limits",
     )
 }
 
+pub(crate) fn validate_delegation_ttl(ttl_ms: u64) -> Result<()> {
+    ensure_valid(
+        (MIN_AUTH_TTL_MS..=MAX_AUTH_TTL_MS).contains(&ttl_ms),
+        "delegation ttl",
+    )
+}
+
+pub(crate) fn delegation_ttl_ms(cfg: &Config) -> u64 {
+    cfg.delegation_ttl_ms.unwrap_or(AUTH_TTL_MS)
+}
+
+fn can_rate_locked(
+    t: &Transient,
+    caller: Principal,
+    now: u64,
+    limits: &AuthLimits,
+    request: Request,
+) -> bool {
+    let bucket = now / MINUTE;
+    if request == Request::Renew {
+        let used = if bucket > t.renew_minute {
+            0
+        } else {
+            t.renewals
+        };
+        return used < limits.renewals_per_minute;
+    }
+    let rolled = bucket > t.minute;
+    let requests = if rolled { 0 } else { t.requests };
+    let preparations = if rolled { 0 } else { t.preparations };
+    let (previous, callers_len) = if rolled {
+        (None, 0)
+    } else {
+        (t.callers.get(&caller).copied(), t.callers.len())
+    };
+    let used = previous.unwrap_or(0);
+    if used >= REQUESTS_PER_CALLER {
+        return false;
+    }
+    if request != Request::CompleteV1 && previous.is_none() && callers_len >= MAX_RATE_CALLERS {
+        return false;
+    }
+    if requests >= limits.requests_per_minute {
+        return false;
+    }
+    if request == Request::Prepare && preparations >= (limits.requests_per_minute / 2).max(1) {
+        return false;
+    }
+    true
+}
+
 fn rate(caller: Principal, now: u64, limits: &AuthLimits, request: Request) -> Result<()> {
+    let bucket = now / MINUTE;
     TRANSIENT.with_borrow_mut(|t| {
-        if t.minute != now / MINUTE {
-            t.minute = now / MINUTE;
-            t.requests = 0;
-            t.preparations = 0;
-            // Keep a counter slot for every live challenge across the minute
-            // boundary, so new callers cannot crowd out its completion.
-            t.callers = t
-                .pending
-                .iter()
-                .filter(|(_, p)| now < p.challenge.expires_at)
-                .map(|(caller, _)| (*caller, 0))
-                .collect();
-            t.renewals = 0;
-        }
-        if matches!(request, Request::Renew) {
+        if request == Request::Renew {
+            if bucket > t.renew_minute {
+                t.renew_minute = bucket;
+                t.renewals = 0;
+            }
             ensure(
                 t.renewals < limits.renewals_per_minute,
                 Error::QuotaExceeded,
@@ -51,18 +129,28 @@ fn rate(caller: Principal, now: u64, limits: &AuthLimits, request: Request) -> R
             t.renewals += 1;
             return Ok(());
         }
+        if bucket > t.minute {
+            t.minute = bucket;
+            t.requests = 0;
+            t.preparations = 0;
+            t.callers.clear();
+        }
         let previous = t.callers.get(&caller).copied();
         let used = previous.unwrap_or(0);
         ensure(used < REQUESTS_PER_CALLER, Error::QuotaExceeded)?;
+        // v1 completions already hold a bounded live `pending` entry, so new callers
+        // cannot crowd them out across minute boundaries without copying `pending`.
         ensure(
-            previous.is_some() || t.callers.len() < MAX_RATE_CALLERS,
+            request == Request::CompleteV1
+                || previous.is_some()
+                || t.callers.len() < MAX_RATE_CALLERS,
             Error::QuotaExceeded,
         )?;
         ensure(
             t.requests < limits.requests_per_minute,
             Error::QuotaExceeded,
         )?;
-        if matches!(request, Request::Prepare) {
+        if request == Request::Prepare {
             // Leave at least half the shared budget for challenge completions.
             // A one-request budget can still prepare now and finish next minute.
             ensure(
@@ -77,49 +165,152 @@ fn rate(caller: Principal, now: u64, limits: &AuthLimits, request: Request) -> R
     })
 }
 
+fn challenge_key(salt: &Hash) -> Hash {
+    TRANSIENT.with_borrow_mut(|t| {
+        if let Some((cached_salt, key)) = t.challenge_key
+            && cached_salt == *salt
+        {
+            return key;
+        }
+        let key = digest("dmsg/auth-challenge-key/v1", salt);
+        t.challenge_key = Some((*salt, key));
+        key
+    })
+}
+
+fn stateless_challenge_mac(
+    salt: &Hash,
+    canister: Principal,
+    caller: Principal,
+    public_key: &[u8],
+    action: AuthAction,
+    client_nonce: &Hash,
+    expires_at: u64,
+) -> Hash {
+    let key = challenge_key(salt);
+    let mut mac = SimpleHmac::<Sha256>::new_from_slice(key.as_slice()).expect("32-byte HMAC key");
+    mac.update(&canonical(&(
+        "dmsg/auth-challenge/v2",
+        canister,
+        caller,
+        Bytes::new(public_key),
+        action,
+        client_nonce,
+        expires_at,
+    )));
+    Hash::new(mac.finalize().into_bytes().into())
+}
+
+fn fast_public_matches_caller(der: &[u8], caller: Principal) -> bool {
+    der.len() == 91
+        && der.starts_with(P256_SPKI_PREFIX)
+        && der[P256_SPKI_PREFIX.len()] == 4
+        && Principal::self_authenticating(der) == caller
+}
+
+fn prune_pending_locked(t: &mut Transient, now: u64, max_steps: usize) -> usize {
+    let mut removed = 0;
+    for _ in 0..max_steps {
+        let Some(&(expires, who)) = t.expirations.first() else {
+            break;
+        };
+        if expires > now {
+            break;
+        }
+        t.expirations.remove(&(expires, who));
+        t.pending.remove(&who);
+        removed += 1;
+    }
+    removed
+}
+
+pub(crate) fn prune_pending(now: u64, max_steps: usize) -> usize {
+    TRANSIENT.with_borrow_mut(|t| prune_pending_locked(t, now, max_steps))
+}
+
+pub(crate) fn live_pending_count(now: u64) -> u64 {
+    TRANSIENT.with_borrow(|t| {
+        let expired = t
+            .expirations
+            .iter()
+            .take_while(|&&(expires, _)| expires <= now)
+            .count();
+        t.pending.len().saturating_sub(expired) as u64
+    })
+}
+
+/// Issue a stateless HMAC-bound challenge via `query` (0 cycles, no consensus write).
+pub(crate) fn issue_challenge(
+    caller: Principal,
+    canister: Principal,
+    input: StatelessChallengeRequest,
+    now: u64,
+) -> Result<AuthChallenge> {
+    require_device_caller(caller)?;
+    hardware_public(&input.public_key)?;
+    ensure(
+        Principal::self_authenticating(&input.public_key) == caller,
+        Error::Forbidden,
+    )?;
+    let salt = with_config(|cfg| cfg.salt)
+        .ok_or_else(|| Error::Unavailable("auth initialization".into()))?;
+    let expires_at = now.checked_add(CHALLENGE_TTL_MS).ok_or(Error::Expired)?;
+    let challenge = stateless_challenge_mac(
+        &salt,
+        canister,
+        caller,
+        &input.public_key,
+        input.action,
+        &input.client_nonce,
+        expires_at,
+    );
+    Ok(AuthChallenge {
+        challenge,
+        expires_at,
+        action: input.action,
+    })
+}
+
+/// Legacy v1 stateful challenge preparation (retained for backward compatibility).
 pub(crate) fn prepare(
     caller: Principal,
     canister: Principal,
     input: ChallengeRequest,
     now: u64,
 ) -> Result<AuthChallenge> {
-    authenticated(caller)?;
+    require_device_caller(caller)?;
     hardware_public(&input.public_key)?;
     ensure(
         Principal::self_authenticating(&input.public_key) == caller,
         Error::Forbidden,
     )?;
-    let mut cfg = config();
-    let salt = cfg
-        .salt
-        .ok_or_else(|| Error::Unavailable("auth initialization".into()))?;
-    let limits: AuthLimits = cfg.limits.clone().into();
+    let (salt, limits) = with_config(|cfg| (cfg.salt, AuthLimits::from(cfg.limits.clone())));
+    let salt = salt.ok_or_else(|| Error::Unavailable("auth initialization".into()))?;
+    ensure(limits.max_challenges > 0, Error::QuotaExceeded)?;
     TRANSIENT.with_borrow_mut(|t| {
-        for _ in 0..50 {
-            let Some(&(expires, who)) = t.expirations.first() else {
-                break;
-            };
-            if expires > now {
-                break;
-            }
-            t.expirations.remove(&(expires, who));
-            t.pending.remove(&who);
-        }
+        let limit = limits.max_challenges as usize;
+        let steps = if t.pending.len() >= limit {
+            PRUNE_PENDING_PRESSURE
+        } else {
+            PRUNE_PENDING_NORMAL
+        };
+        prune_pending_locked(t, now, steps);
         ensure(
-            t.pending.contains_key(&caller) || t.pending.len() < limits.max_challenges as usize,
+            t.pending.contains_key(&caller) || t.pending.len() < limit,
             Error::QuotaExceeded,
         )
     })?;
     rate(caller, now, &limits, Request::Prepare)?;
-    cfg.nonce = cfg.nonce.checked_add(1).ok_or(Error::QuotaExceeded)?;
+    let nonce = next_nonce().ok_or(Error::QuotaExceeded)?;
     let expires_at = now.checked_add(CHALLENGE_TTL_MS).ok_or(Error::Expired)?;
-    let mut mac = SimpleHmac::<Sha256>::new_from_slice(salt.as_slice()).expect("32-byte HMAC key");
+    let key = challenge_key(&salt);
+    let mut mac = SimpleHmac::<Sha256>::new_from_slice(key.as_slice()).expect("32-byte HMAC key");
     mac.update(&canonical(&(
         "dmsg/auth-challenge/v1",
         canister,
         caller,
         &input,
-        cfg.nonce,
+        nonce,
         expires_at,
     )));
     let challenge = AuthChallenge {
@@ -127,8 +318,6 @@ pub(crate) fn prepare(
         expires_at,
         action: input.action,
     };
-    let nonce = cfg.nonce;
-    save_config(cfg);
     remove_pending(caller);
     TRANSIENT.with_borrow_mut(|t| {
         t.expirations.insert((expires_at, caller));
@@ -145,6 +334,7 @@ pub(crate) fn prepare(
 }
 
 fn pending(caller: Principal, challenge: &Hash, action: AuthAction, now: u64) -> Result<Pending> {
+    require_device_caller(caller)?;
     let p = TRANSIENT
         .with_borrow(|t| t.pending.get(&caller).cloned())
         .ok_or(Error::AuthRequired)?;
@@ -153,71 +343,125 @@ fn pending(caller: Principal, challenge: &Hash, action: AuthAction, now: u64) ->
         p.challenge.action == action && p.challenge.challenge == *challenge,
         Error::IntegrityFailed,
     )?;
-    rate(caller, now, &config().limits.into(), Request::Complete)?;
+    let limits = with_config(|cfg| AuthLimits::from(cfg.limits.clone()));
+    rate(caller, now, &limits, Request::CompleteV1)?;
     Ok(p)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn verify_stateless(
+    caller: Principal,
+    canister: Principal,
+    public_key: &[u8],
+    client_nonce: &Hash,
+    expires_at: u64,
+    challenge: &Hash,
+    action: AuthAction,
+    now: u64,
+) -> Result<u64> {
+    require_device_caller(caller)?;
+    hardware_public(public_key)?;
+    ensure(
+        Principal::self_authenticating(public_key) == caller,
+        Error::Forbidden,
+    )?;
+    expiry(now, expires_at, CHALLENGE_TTL_MS)?;
+    let (salt, limits) = with_config(|cfg| (cfg.salt, AuthLimits::from(cfg.limits.clone())));
+    let salt = salt.ok_or_else(|| Error::Unavailable("auth initialization".into()))?;
+    let expected = stateless_challenge_mac(
+        &salt,
+        canister,
+        caller,
+        public_key,
+        action,
+        client_nonce,
+        expires_at,
+    );
+    ensure(expected == *challenge, Error::IntegrityFailed)?;
+    ensure(!has_used_challenge(challenge), Error::AuthRequired)?;
+    rate(caller, now, &limits, Request::CompleteV2)?;
+    Ok(expires_at.saturating_sub(CHALLENGE_TTL_MS))
 }
 
 fn remember(
     caller: Principal,
     id: Hash,
     mut identity: Identity,
-    p: Pending,
+    is_new_identity: bool,
+    public: ByteBuf,
+    ttl_ms: u64,
     now: u64,
-) -> Result<Session> {
+) -> Result<IssuedGrant> {
     if let Some(previous) = session(caller) {
         ensure(previous.identity == id, Error::IdempotencyConflict)?;
     }
+    let mut write_identity = is_new_identity;
     if !identity.sessions.contains(&caller) {
         ensure(
             identity.sessions.len() < MAX_AUTH_SESSIONS,
             Error::SessionLimitExceeded,
         )?;
         identity.sessions.push(caller);
+        write_identity = true;
     }
+    let expiration = millis_to_nanos(now.checked_add(ttl_ms).ok_or(Error::Expired)?)?;
     let session = Session {
         identity: id,
         renewed_at: now,
-        expiration: millis_to_nanos(now.checked_add(AUTH_TTL_MS).ok_or(Error::Expired)?)?,
-        public: p.public,
+        expiration,
+        public: public.clone(),
     };
-    IDENTITIES.with_borrow_mut(|m| m.insert(*id, Stored(identity)));
-    SESSIONS.with_borrow_mut(|m| m.insert(caller.as_slice().to_vec(), Stored(session.clone())));
-    remove_pending(caller);
-    Ok(session)
+    if write_identity {
+        IDENTITIES.with_borrow_mut(|m| m.insert(*id, Stored(identity)));
+    }
+    SESSIONS.with_borrow_mut(|m| m.insert(caller.as_slice().to_vec(), Stored(session)));
+    Ok(IssuedGrant {
+        caller,
+        identity: id,
+        public,
+        renewed_at: now,
+        expiration,
+    })
 }
 
-pub(crate) fn register(
+fn check_admission(
+    key: &Hash,
+    canister: Principal,
+    caller: Principal,
+    admission: Option<&AdmissionTicket>,
+    now: u64,
+) -> Result<()> {
+    let ticket = admission.ok_or(Error::Forbidden)?;
+    expiry(now, ticket.expires_at, 10 * MINUTE)?;
+    verify(
+        key,
+        account_admission_message(canister, caller, ticket.expires_at).as_slice(),
+        ticket.signature.as_slice(),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn complete_register(
     caller: Principal,
     canister: Principal,
-    input: RegisterPasskey,
+    public_key: ByteBuf,
+    challenge: Hash,
+    response: PasskeyResponse,
+    admission: Option<AdmissionTicket>,
     now: u64,
-) -> Result<Session> {
-    let p = pending(caller, &input.challenge, AuthAction::Register, now)?;
-    ensure(
-        !REGISTRATIONS.with_borrow(|m| m.contains_key(&caller.as_slice().to_vec())),
-        Error::IdempotencyConflict,
-    )?;
-    let public =
-        verify_registration_with_android(&input.response, &input.challenge, &android_signers())?;
-    let id = credential_hash(&input.response.credential_id)?;
-    ensure(identity(&id).is_none(), Error::IdempotencyConflict)?;
+    stateless_expires_at: Option<u64>,
+) -> Result<IssuedGrant> {
+    ensure(!has_registration(caller), Error::IdempotencyConflict)?;
+    ensure(!has_session(caller), Error::IdempotencyConflict)?;
+    let id = credential_hash(&response.credential_id)?;
+    ensure(!has_identity(&id), Error::IdempotencyConflict)?;
     let mut cfg = config();
     let limits: AuthLimits = cfg.limits.clone().into();
-    if let Some(key) = cfg.admission_key {
-        let ticket = input.admission.ok_or(Error::Forbidden)?;
-        expiry(now, ticket.expires_at, 10 * MINUTE)?;
-        verify(
-            &key,
-            dmsg_protocol::account_admission_message(canister, caller, ticket.expires_at)
-                .as_slice(),
-            ticket.signature.as_slice(),
-        )?;
-    }
     ensure(
         IDENTITIES.with_borrow(|m| m.len()) < limits.max_identities,
         Error::QuotaExceeded,
     )?;
-    if cfg.day != now / DAY {
+    if now / DAY > cfg.day {
         cfg.day = now / DAY;
         cfg.registered = 0;
     }
@@ -225,6 +469,13 @@ pub(crate) fn register(
         cfg.registered < limits.daily_registrations,
         Error::QuotaExceeded,
     )?;
+    if let Some(key) = cfg.admission_key {
+        check_admission(&key, canister, caller, admission.as_ref(), now)?;
+    }
+    let public = with_android_signers(|signers| {
+        verify_registration_with_android(&response, &challenge, signers)
+    })?;
+    let ttl_ms = delegation_ttl_ms(&cfg);
     let result = remember(
         caller,
         id,
@@ -232,49 +483,181 @@ pub(crate) fn register(
             public: public.into(),
             sessions: vec![],
             logout_nonce: 0,
+            logout_at_ms: 0,
         },
-        p,
+        true,
+        public_key,
+        ttl_ms,
         now,
     )?;
     cfg.registered += 1;
     REGISTRATIONS.with_borrow_mut(|m| m.insert(caller.as_slice().to_vec(), *id));
     save_config(cfg);
+    match stateless_expires_at {
+        Some(expires_at) => record_used_challenge(challenge, expires_at, now),
+        None => remove_pending(caller),
+    }
     Ok(result)
 }
 
-pub(crate) fn login(caller: Principal, input: AuthenticatePasskey, now: u64) -> Result<Session> {
-    let p = pending(caller, &input.challenge, AuthAction::Login, now)?;
-    let id = credential_hash(&input.response.credential_id)?;
-    let identity = identity(&id).ok_or(Error::NotFound)?;
-    ensure(p.nonce > identity.logout_nonce, Error::AuthRequired)?;
-    verify_assertion_with_android(
-        &input.response,
-        &input.challenge,
-        &identity.public,
-        &android_signers(),
-    )?;
-    remember(caller, id, identity, p, now)
+pub(crate) fn register(
+    caller: Principal,
+    canister: Principal,
+    input: RegisterPasskey,
+    now: u64,
+) -> Result<IssuedGrant> {
+    let p = pending(caller, &input.challenge, AuthAction::Register, now)?;
+    complete_register(
+        caller,
+        canister,
+        p.public,
+        input.challenge,
+        input.response,
+        input.admission,
+        now,
+        None,
+    )
 }
 
+pub(crate) fn register_v2(
+    caller: Principal,
+    canister: Principal,
+    input: RegisterPasskeyV2,
+    now: u64,
+) -> Result<IssuedGrant> {
+    verify_stateless(
+        caller,
+        canister,
+        &input.public_key,
+        &input.client_nonce,
+        input.expires_at,
+        &input.challenge,
+        AuthAction::Register,
+        now,
+    )?;
+    complete_register(
+        caller,
+        canister,
+        input.public_key,
+        input.challenge,
+        input.response,
+        input.admission,
+        now,
+        Some(input.expires_at),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn complete_login(
+    caller: Principal,
+    public_key: ByteBuf,
+    challenge: Hash,
+    response: PasskeyResponse,
+    now: u64,
+    v1_nonce: Option<u64>,
+    stateless_times: Option<(u64, u64)>,
+) -> Result<IssuedGrant> {
+    let id = credential_hash(&response.credential_id)?;
+    let identity = identity(&id).ok_or(Error::NotFound)?;
+    if let Some(nonce) = v1_nonce {
+        ensure(nonce > identity.logout_nonce, Error::AuthRequired)?;
+    }
+    if let Some((issued_at, _)) = stateless_times {
+        ensure(issued_at > identity.logout_at_ms, Error::AuthRequired)?;
+    }
+    with_android_signers(|signers| {
+        verify_assertion_with_android(&response, &challenge, &identity.public, signers)
+    })?;
+    let ttl_ms = with_config(delegation_ttl_ms);
+    let result = remember(caller, id, identity, false, public_key, ttl_ms, now)?;
+    match stateless_times {
+        Some((_, expires_at)) => record_used_challenge(challenge, expires_at, now),
+        None => remove_pending(caller),
+    }
+    Ok(result)
+}
+
+pub(crate) fn login(
+    caller: Principal,
+    input: AuthenticatePasskey,
+    now: u64,
+) -> Result<IssuedGrant> {
+    let p = pending(caller, &input.challenge, AuthAction::Login, now)?;
+    complete_login(
+        caller,
+        p.public,
+        input.challenge,
+        input.response,
+        now,
+        Some(p.nonce),
+        None,
+    )
+}
+
+pub(crate) fn login_v2(
+    caller: Principal,
+    canister: Principal,
+    input: AuthenticatePasskeyV2,
+    now: u64,
+) -> Result<IssuedGrant> {
+    let issued_at = verify_stateless(
+        caller,
+        canister,
+        &input.public_key,
+        &input.client_nonce,
+        input.expires_at,
+        &input.challenge,
+        AuthAction::Login,
+        now,
+    )?;
+    complete_login(
+        caller,
+        input.public_key,
+        input.challenge,
+        input.response,
+        now,
+        None,
+        Some((issued_at, input.expires_at)),
+    )
+}
+
+/// Stable read-only renewal: cooldown and witness expiration live in `TRANSIENT.live_grants`.
 pub(crate) fn renew(
     caller: Principal,
     now: u64,
-    signature_missing: impl FnOnce(&Session) -> Result<bool>,
-) -> Result<Session> {
-    let mut session = session(caller).ok_or(Error::AuthRequired)?;
-    let due = now >= session.renewed_at.saturating_add(MINUTE);
-    ensure(due || signature_missing(&session)?, Error::QuotaExceeded)?;
-    let cfg = config();
-    rate(caller, now, &cfg.limits.into(), Request::Renew)?;
-    if due {
-        session.expiration = millis_to_nanos(now.checked_add(AUTH_TTL_MS).ok_or(Error::Expired)?)?;
-        session.renewed_at = now;
-        SESSIONS.with_borrow_mut(|m| m.insert(caller.as_slice().to_vec(), Stored(session.clone())));
-    }
-    Ok(session)
+    signature_present: impl FnOnce(&LiveGrant) -> bool,
+) -> Result<IssuedGrant> {
+    require_device_caller(caller)?;
+    let session = session(caller).ok_or(Error::AuthRequired)?;
+    let (limits, ttl_ms) =
+        with_config(|cfg| (AuthLimits::from(cfg.limits.clone()), delegation_ttl_ms(cfg)));
+    let existing = live_grant(caller);
+    let restore_only = match existing {
+        Some(grant) if now < grant.renewed_at.saturating_add(MINUTE) => {
+            ensure(!signature_present(&grant), Error::QuotaExceeded)?;
+            Some(grant)
+        }
+        _ => None,
+    };
+    rate(caller, now, &limits, Request::Renew)?;
+    let (renewed_at, expiration) = match restore_only {
+        Some(grant) => (grant.renewed_at, grant.expiration),
+        None => (
+            now,
+            millis_to_nanos(now.checked_add(ttl_ms).ok_or(Error::Expired)?)?,
+        ),
+    };
+    Ok(IssuedGrant {
+        caller,
+        identity: session.identity,
+        public: session.public,
+        renewed_at,
+        expiration,
+    })
 }
 
-pub(crate) fn logout(caller: Principal) -> Result<()> {
+pub(crate) fn logout(caller: Principal) -> Result<Option<LiveGrant>> {
+    require_device_caller(caller)?;
     if let Some(session) = session(caller) {
         let mut identity = identity(&session.identity).ok_or(Error::IntegrityFailed)?;
         identity.sessions.retain(|p| *p != caller);
@@ -282,37 +665,354 @@ pub(crate) fn logout(caller: Principal) -> Result<()> {
         SESSIONS.with_borrow_mut(|m| m.remove(&caller.as_slice().to_vec()));
     }
     remove_pending(caller);
-    Ok(())
+    Ok(remove_grant(caller))
 }
 
-pub(crate) fn logout_all(caller: Principal, input: AuthenticatePasskey, now: u64) -> Result<()> {
-    let p = pending(caller, &input.challenge, AuthAction::LogoutAll, now)?;
-    let id = credential_hash(&input.response.credential_id)?;
+fn complete_logout_all(
+    caller: Principal,
+    challenge: Hash,
+    response: PasskeyResponse,
+    now: u64,
+    v1_nonce: Option<u64>,
+    stateless_times: Option<(u64, u64)>,
+) -> Result<Vec<LiveGrant>> {
+    let id = credential_hash(&response.credential_id)?;
     let mut identity = identity(&id).ok_or(Error::NotFound)?;
-    ensure(p.nonce > identity.logout_nonce, Error::AuthRequired)?;
-    verify_assertion_with_android(
-        &input.response,
-        &input.challenge,
-        &identity.public,
-        &android_signers(),
-    )?;
+    if let Some(nonce) = v1_nonce {
+        ensure(nonce > identity.logout_nonce, Error::AuthRequired)?;
+    }
+    if let Some((issued_at, _)) = stateless_times {
+        ensure(issued_at > identity.logout_at_ms, Error::AuthRequired)?;
+    }
+    with_android_signers(|signers| {
+        verify_assertion_with_android(&response, &challenge, &identity.public, signers)
+    })?;
+    let mut removed_grants = Vec::new();
     for who in &identity.sessions {
         SESSIONS.with_borrow_mut(|m| m.remove(&who.as_slice().to_vec()));
         remove_pending(*who);
+        if let Some(grant) = remove_grant(*who) {
+            removed_grants.push(grant);
+        }
     }
     identity.sessions.clear();
-    // Also retire assertions prepared by devices that had not logged in yet.
-    identity.logout_nonce = config().nonce;
+    // Retire both v1 pending nonces and v2 stateless challenges issued at or before `now`.
+    let nonce = current_nonce();
+    identity.logout_nonce = identity.logout_nonce.max(nonce);
+    identity.logout_at_ms = identity.logout_at_ms.max(now);
     IDENTITIES.with_borrow_mut(|m| m.insert(*id, Stored(identity)));
-    remove_pending(caller);
-    Ok(())
+    persist_nonce();
+    match stateless_times {
+        Some((_, expires_at)) => record_used_challenge(challenge, expires_at, now),
+        None => remove_pending(caller),
+    }
+    Ok(removed_grants)
+}
+
+pub(crate) fn logout_all(
+    caller: Principal,
+    input: AuthenticatePasskey,
+    now: u64,
+) -> Result<Vec<LiveGrant>> {
+    let p = pending(caller, &input.challenge, AuthAction::LogoutAll, now)?;
+    complete_logout_all(
+        caller,
+        input.challenge,
+        input.response,
+        now,
+        Some(p.nonce),
+        None,
+    )
+}
+
+pub(crate) fn logout_all_v2(
+    caller: Principal,
+    canister: Principal,
+    input: AuthenticatePasskeyV2,
+    now: u64,
+) -> Result<Vec<LiveGrant>> {
+    let issued_at = verify_stateless(
+        caller,
+        canister,
+        &input.public_key,
+        &input.client_nonce,
+        input.expires_at,
+        &input.challenge,
+        AuthAction::LogoutAll,
+        now,
+    )?;
+    complete_logout_all(
+        caller,
+        input.challenge,
+        input.response,
+        now,
+        None,
+        Some((issued_at, input.expires_at)),
+    )
+}
+
+/// Zero-allocation deterministic derivation identical to `digest("dmsg/auth-seed/v1", &(salt, id))`.
+pub(crate) fn seed_from_salt(salt: &Hash, id: &Hash) -> Hash {
+    let mut hasher = Sha256::new();
+    hasher.update(SEED_CBOR_PREFIX);
+    hasher.update(salt.as_slice());
+    hasher.update(BSTR32_HEADER);
+    hasher.update(id.as_slice());
+    Hash::new(hasher.finalize().into())
 }
 
 pub(crate) fn seed(cfg: &Config, id: &Hash) -> Result<Hash> {
     let salt = cfg
         .salt
         .ok_or_else(|| Error::Unavailable("auth initialization".into()))?;
-    Ok(digest("dmsg/auth-seed/v1", &(salt, id)))
+    Ok(seed_from_salt(&salt, id))
+}
+
+fn decode_bounded_candid<T: candid::CandidType + for<'de> serde::Deserialize<'de>>(
+    arg: &[u8],
+) -> Option<T> {
+    let mut cfg = candid::DecoderConfig::new();
+    cfg.set_skipping_quota(10_000);
+    candid::decode_one_with_config(arg, &cfg).ok()
+}
+
+pub(crate) fn inspect_prepare(caller: Principal, now: u64, arg: &[u8]) -> bool {
+    if !is_self_authenticating(caller) {
+        return false;
+    }
+    let (ready, limits) =
+        with_config(|cfg| (cfg.salt.is_some(), AuthLimits::from(cfg.limits.clone())));
+    if !ready || limits.max_challenges == 0 {
+        return false;
+    }
+    let allowed = TRANSIENT.with_borrow(|t| {
+        if !can_rate_locked(t, caller, now, &limits, Request::Prepare) {
+            return false;
+        }
+        let limit = limits.max_challenges as usize;
+        t.pending.contains_key(&caller)
+            || t.pending.len() < limit
+            || t.expirations.first().is_some_and(|&(exp, _)| exp <= now)
+    });
+    if !allowed {
+        return false;
+    }
+    let Some(req) = decode_bounded_candid::<ChallengeRequest>(arg) else {
+        return false;
+    };
+    fast_public_matches_caller(&req.public_key, caller)
+}
+
+pub(crate) fn inspect_complete_v1(
+    caller: Principal,
+    action: AuthAction,
+    now: u64,
+    arg: &[u8],
+) -> bool {
+    if !is_self_authenticating(caller) {
+        return false;
+    }
+    let limits = with_config(|cfg| AuthLimits::from(cfg.limits.clone()));
+    let expected = TRANSIENT.with_borrow(|t| {
+        let p = t.pending.get(&caller)?;
+        if p.challenge.action != action
+            || expiry(now, p.challenge.expires_at, CHALLENGE_TTL_MS).is_err()
+        {
+            return None;
+        }
+        if !can_rate_locked(t, caller, now, &limits, Request::CompleteV1) {
+            return None;
+        }
+        Some(p.challenge.challenge)
+    });
+    let Some(expected) = expected else {
+        return false;
+    };
+    match action {
+        AuthAction::Register => {
+            decode_bounded_candid::<RegisterPasskey>(arg).is_some_and(|r| r.challenge == expected)
+        }
+        AuthAction::Login | AuthAction::LogoutAll => {
+            decode_bounded_candid::<AuthenticatePasskey>(arg)
+                .is_some_and(|a| a.challenge == expected)
+        }
+    }
+}
+
+pub(crate) fn inspect_register_v2(
+    caller: Principal,
+    canister: Principal,
+    now: u64,
+    arg: &[u8],
+) -> bool {
+    if !is_self_authenticating(caller) {
+        return false;
+    }
+    let (salt, admission_key, limits, day, registered) = with_config(|cfg| {
+        (
+            cfg.salt,
+            cfg.admission_key,
+            AuthLimits::from(cfg.limits.clone()),
+            cfg.day,
+            cfg.registered,
+        )
+    });
+    let Some(salt) = salt else {
+        return false;
+    };
+    if !TRANSIENT.with_borrow(|t| can_rate_locked(t, caller, now, &limits, Request::CompleteV2)) {
+        return false;
+    }
+    if has_registration(caller) || has_session(caller) {
+        return false;
+    }
+    if IDENTITIES.with_borrow(|m| m.len()) >= limits.max_identities {
+        return false;
+    }
+    let today_registered = if now / DAY > day { 0 } else { registered };
+    if today_registered >= limits.daily_registrations {
+        return false;
+    }
+    let Some(input) = decode_bounded_candid::<RegisterPasskeyV2>(arg) else {
+        return false;
+    };
+    if !fast_public_matches_caller(&input.public_key, caller)
+        || expiry(now, input.expires_at, CHALLENGE_TTL_MS).is_err()
+        || has_used_challenge(&input.challenge)
+    {
+        return false;
+    }
+    if stateless_challenge_mac(
+        &salt,
+        canister,
+        caller,
+        &input.public_key,
+        AuthAction::Register,
+        &input.client_nonce,
+        input.expires_at,
+    ) != input.challenge
+    {
+        return false;
+    }
+    if let Some(key) = admission_key
+        && check_admission(&key, canister, caller, input.admission.as_ref(), now).is_err()
+    {
+        return false;
+    }
+    true
+}
+
+pub(crate) fn inspect_auth_v2(
+    caller: Principal,
+    canister: Principal,
+    action: AuthAction,
+    now: u64,
+    arg: &[u8],
+) -> bool {
+    if !is_self_authenticating(caller) {
+        return false;
+    }
+    let (salt, limits) = with_config(|cfg| (cfg.salt, AuthLimits::from(cfg.limits.clone())));
+    let Some(salt) = salt else {
+        return false;
+    };
+    if !TRANSIENT.with_borrow(|t| can_rate_locked(t, caller, now, &limits, Request::CompleteV2)) {
+        return false;
+    }
+    let Some(input) = decode_bounded_candid::<AuthenticatePasskeyV2>(arg) else {
+        return false;
+    };
+    if !fast_public_matches_caller(&input.public_key, caller)
+        || expiry(now, input.expires_at, CHALLENGE_TTL_MS).is_err()
+        || has_used_challenge(&input.challenge)
+    {
+        return false;
+    }
+    if stateless_challenge_mac(
+        &salt,
+        canister,
+        caller,
+        &input.public_key,
+        action,
+        &input.client_nonce,
+        input.expires_at,
+    ) != input.challenge
+    {
+        return false;
+    }
+    let Ok(id) = credential_hash(&input.response.credential_id) else {
+        return false;
+    };
+    // Unknown credentials pass (within rate limits) so legitimate users receive `NotFound`.
+    // Known credentials must be fresh and carry a valid Passkey assertion before consensus.
+    if let Some(ident) = identity(&id) {
+        let issued_at = input.expires_at.saturating_sub(CHALLENGE_TTL_MS);
+        if issued_at <= ident.logout_at_ms {
+            return false;
+        }
+        return with_android_signers(|signers| {
+            verify_assertion_with_android(&input.response, &input.challenge, &ident.public, signers)
+        })
+        .is_ok();
+    }
+    true
+}
+
+pub(crate) fn inspect_renew(
+    caller: Principal,
+    now: u64,
+    signature_present: impl FnOnce(&LiveGrant) -> bool,
+) -> bool {
+    if !is_self_authenticating(caller) || !has_session(caller) {
+        return false;
+    }
+    let limits = with_config(|cfg| AuthLimits::from(cfg.limits.clone()));
+    if !TRANSIENT.with_borrow(|t| can_rate_locked(t, caller, now, &limits, Request::Renew)) {
+        return false;
+    }
+    match live_grant(caller) {
+        Some(grant) if now < grant.renewed_at.saturating_add(MINUTE) => !signature_present(&grant),
+        _ => true,
+    }
+}
+
+pub(crate) fn inspect_logout(caller: Principal) -> bool {
+    is_self_authenticating(caller)
+        && (has_session(caller) || TRANSIENT.with_borrow(|t| t.pending.contains_key(&caller)))
+}
+
+pub(crate) fn runtime_stats(now: u64, signatures: u64) -> AuthRuntimeStats {
+    let bucket = now / MINUTE;
+    let today = now / DAY;
+    let (ttl_ms, day_registered) = with_config(|cfg| {
+        let registered = if today > cfg.day { 0 } else { cfg.registered };
+        (delegation_ttl_ms(cfg), registered)
+    });
+    let (live_grants, rate_callers, minute_requests, minute_preparations, minute_renewals) =
+        TRANSIENT.with_borrow(|t| {
+            let (callers, reqs, preps) = if bucket > t.minute {
+                (0, 0, 0)
+            } else {
+                (t.callers.len() as u64, t.requests, t.preparations)
+            };
+            let renewals = if bucket > t.renew_minute {
+                0
+            } else {
+                t.renewals
+            };
+            (t.live_grants.len() as u64, callers, reqs, preps, renewals)
+        });
+    AuthRuntimeStats {
+        delegation_ttl_ms: ttl_ms,
+        signatures,
+        live_grants,
+        used_challenges: used_challenges_len(),
+        rate_callers,
+        minute_requests,
+        minute_preparations,
+        minute_renewals,
+        day_registered,
+    }
 }
 
 #[cfg(test)]

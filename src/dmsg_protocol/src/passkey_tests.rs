@@ -245,3 +245,69 @@ fn passkey_transport_vectors_match() {
     )
     .unwrap();
 }
+
+#[test]
+fn rp_hash_constant_and_strict_cbor_extensions_and_cose_key_params() {
+    assert_eq!(PASSKEY_RP_HASH, sha256(PASSKEY_RP.as_bytes()).as_slice());
+    let challenge = Hash::new([0x55; 32]);
+    let public = key().verifying_key().to_sec1_point(false);
+
+    // Non-map extension on assertion must be rejected.
+    let mut bad_ext = assertion(&challenge);
+    bad_ext.authenticator_data[32] |= 0x80;
+    let mut raw = bad_ext.authenticator_data.into_vec();
+    raw.extend(cbor2::to_vec(&Value::Array(vec![])).unwrap());
+    let message = [raw.as_slice(), sha256(&bad_ext.client_data_json).as_slice()].concat();
+    let sig: Signature = key().sign(&message);
+    bad_ext.authenticator_data = raw.into();
+    bad_ext.signature = sig.to_der().as_bytes().to_vec().into();
+    assert!(verify_assertion(&bad_ext, &challenge, public.as_bytes()).is_err());
+
+    // Map extension on assertion is accepted.
+    let mut ok_ext = assertion(&challenge);
+    ok_ext.authenticator_data[32] |= 0x80;
+    let mut raw = ok_ext.authenticator_data.into_vec();
+    raw.extend(
+        cbor2::to_vec(&Value::Map(vec![(
+            Value::Text("credProps".into()),
+            Value::Bool(true),
+        )]))
+        .unwrap(),
+    );
+    let message = [raw.as_slice(), sha256(&ok_ext.client_data_json).as_slice()].concat();
+    let sig: Signature = key().sign(&message);
+    ok_ext.authenticator_data = raw.into();
+    ok_ext.signature = sig.to_der().as_bytes().to_vec().into();
+    verify_assertion(&ok_ext, &challenge, public.as_bytes()).unwrap();
+
+    // Private COSE_Key parameter (-4) on registration must be rejected.
+    let id = vec![1, 2, 3];
+    let bad_cose = Value::Map(vec![
+        (integer(1), integer(2)),
+        (integer(3), integer(-7)),
+        (integer(-1), integer(1)),
+        (integer(-2), Value::Bytes(public.as_bytes()[1..33].to_vec())),
+        (integer(-3), Value::Bytes(public.as_bytes()[33..].to_vec())),
+        (integer(-4), Value::Bytes(vec![7; 32])),
+    ]);
+    let data = [
+        auth_data(0x5d),
+        vec![0; 16],
+        vec![0, 3],
+        id.clone(),
+        cbor2::to_vec(&bad_cose).unwrap(),
+    ]
+    .concat();
+    let attestation = Value::Map(vec![
+        (Value::Text("fmt".into()), Value::Text("none".into())),
+        (Value::Text("attStmt".into()), Value::Map(vec![])),
+        (Value::Text("authData".into()), Value::Bytes(data)),
+    ]);
+    let bad_reg = PasskeyResponse {
+        credential_id: id.into(),
+        client_data_json: client(&challenge, true).into(),
+        authenticator_data: cbor2::to_vec(&attestation).unwrap().into(),
+        signature: vec![].into(),
+    };
+    assert!(verify_registration(&bad_reg, &challenge).is_err());
+}

@@ -7,13 +7,22 @@ publish = false
 
 [dependencies]
 dmsg_types = { path = "../dmsg_types" }
-dmsg_protocol = { path = "../dmsg_protocol" }
+dmsg_protocol = { path = "../dmsg_protocol", default-features = false }
 candid.workspace = true
 serde = { workspace = true, features = ["derive"] }
 serde_bytes.workspace = true
 cbor2.workspace = true
 ic-cdk.workspace = true
 ic-stable-structures.workspace = true
-ic-certification.workspace = true
-icrc-ledger-types.workspace = true
-num-traits.workspace = true
+ic-certification = { workspace = true, optional = true }
+icrc-ledger-types = { workspace = true, optional = true }
+num-traits = { workspace = true, optional = true }
+
+[features]
+default = ["full"]
+full = [
+  "dmsg_protocol/full",
+  "dep:ic-certification",
+  "dep:icrc-ledger-types",
+  "dep:num-traits",
+]

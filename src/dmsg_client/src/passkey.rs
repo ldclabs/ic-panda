@@ -181,7 +181,7 @@ impl DeviceLogin {
             Error::IntegrityFailed,
         )?;
         ensure(
-            expires_at > now && expires_at <= now.saturating_add(AUTH_TTL_MS + MINUTE),
+            expires_at > now && expires_at <= now.saturating_add(MAX_AUTH_TTL_MS + MINUTE),
             Error::Expired,
         )?;
         ensure(
@@ -200,7 +200,7 @@ impl DeviceLogin {
             &parent.user_key,
             root_key,
             u128::from(now) * u128::from(NANOS_PER_MILLISECOND),
-            Some(u128::from(AUTH_TTL_MS + MINUTE) * u128::from(NANOS_PER_MILLISECOND)),
+            Some(u128::from(MAX_AUTH_TTL_MS + MINUTE) * u128::from(NANOS_PER_MILLISECOND)),
         )
         .map_err(|_| Error::IntegrityFailed)?;
         let seed = Zeroizing::new(random_key());
@@ -245,6 +245,7 @@ pub struct PasskeySession {
     key: DeviceLogin,
     hardware: Arc<dyn HardwareAnchor>,
     request: PasskeyRequest,
+    client_nonce: Option<Hash>,
     expected_credential: Option<ByteBuf>,
     admission: Option<dmsg_types::user::AdmissionTicket>,
     submitted: Option<Hash>,
@@ -300,13 +301,15 @@ impl PasskeySession {
         if action != AuthAction::LogoutAll {
             key.targets = crate::account::login_targets(&config).await?;
         }
+        let client_nonce = Hash::new(random_id());
         let challenge: Result<AuthChallenge> = ic
-            .update(
+            .query(
                 auth,
-                "prepare_challenge",
-                (ChallengeRequest {
+                "issue_challenge",
+                (StatelessChallengeRequest {
                     public_key: key.public.clone(),
                     action,
+                    client_nonce,
                 },),
             )
             .await?;
@@ -326,6 +329,7 @@ impl PasskeySession {
             admission,
             submitted: None,
             confirmed: false,
+            client_nonce: Some(client_nonce),
             expected_credential: expected_credential.clone(),
             request: PasskeyRequest {
                 protocol: PROTOCOL.into(),
@@ -426,45 +430,93 @@ impl PasskeySession {
             // registering a second identity for this caller. An identical
             // request racing its earlier delivery therefore has one effect.
             self.submitted = Some(digest);
-            let result: Result<Result<u64>> = match self.request.challenge.action {
-                AuthAction::Register => {
-                    ic.update(
-                        auth,
-                        "register",
-                        (RegisterPasskey {
-                            challenge,
-                            response,
-                            admission: self.admission.clone(),
-                        },),
-                    )
-                    .await
-                }
-                AuthAction::Login => {
-                    ic.update(
-                        auth,
-                        "login",
-                        (AuthenticatePasskey {
-                            challenge,
-                            response,
-                        },),
-                    )
-                    .await
-                }
-                AuthAction::LogoutAll => {
-                    let result: Result<()> = ic
-                        .update(
+            let expires_at = self.request.challenge.expires_at;
+            let result: Result<Result<u64>> =
+                match (self.request.challenge.action, self.client_nonce) {
+                    (AuthAction::Register, Some(client_nonce)) => {
+                        ic.update(
                             auth,
-                            "logout_all",
+                            "register_v2",
+                            (RegisterPasskeyV2 {
+                                public_key: self.key.public.clone(),
+                                client_nonce,
+                                expires_at,
+                                challenge,
+                                response,
+                                admission: self.admission.clone(),
+                            },),
+                        )
+                        .await
+                    }
+                    (AuthAction::Register, None) => {
+                        ic.update(
+                            auth,
+                            "register",
+                            (RegisterPasskey {
+                                challenge,
+                                response,
+                                admission: self.admission.clone(),
+                            },),
+                        )
+                        .await
+                    }
+                    (AuthAction::Login, Some(client_nonce)) => {
+                        ic.update(
+                            auth,
+                            "login_v2",
+                            (AuthenticatePasskeyV2 {
+                                public_key: self.key.public.clone(),
+                                client_nonce,
+                                expires_at,
+                                challenge,
+                                response,
+                            },),
+                        )
+                        .await
+                    }
+                    (AuthAction::Login, None) => {
+                        ic.update(
+                            auth,
+                            "login",
                             (AuthenticatePasskey {
                                 challenge,
                                 response,
                             },),
                         )
-                        .await?;
-                    result?;
-                    return Ok(None);
-                }
-            };
+                        .await
+                    }
+                    (AuthAction::LogoutAll, Some(client_nonce)) => {
+                        let result: Result<()> = ic
+                            .update(
+                                auth,
+                                "logout_all_v2",
+                                (AuthenticatePasskeyV2 {
+                                    public_key: self.key.public.clone(),
+                                    client_nonce,
+                                    expires_at,
+                                    challenge,
+                                    response,
+                                },),
+                            )
+                            .await?;
+                        result?;
+                        return Ok(None);
+                    }
+                    (AuthAction::LogoutAll, None) => {
+                        let result: Result<()> = ic
+                            .update(
+                                auth,
+                                "logout_all",
+                                (AuthenticatePasskey {
+                                    challenge,
+                                    response,
+                                },),
+                            )
+                            .await?;
+                        result?;
+                        return Ok(None);
+                    }
+                };
             match result {
                 Ok(Ok(_)) => self.confirmed = true,
                 Ok(Err(error)) if retrying => rejection = Some(error),
@@ -747,17 +799,31 @@ pub async fn ensure_login<H: Hold + ?Sized>(h: &H, min_validity: u64) -> Result<
             p.expiration / NANOS_PER_MILLISECOND <= now_ms().saturating_add(min_validity)
         }) {
             let renewed: Result<Result<u64>> = ic.update(key.auth, "renew", ()).await;
-            if matches!(renewed, Ok(Err(Error::AuthRequired))) {
-                return Err(Error::AuthRequired);
-            }
+            let renew_err = match renewed {
+                Ok(Ok(_)) => None,
+                Ok(Err(Error::AuthRequired)) => return Err(Error::AuthRequired),
+                Ok(Err(error)) | Err(error) => Some(error),
+            };
             let parent: Result<AuthDelegation> = match ic
                 .query(key.auth, "get_delegation", (key.public.clone(),))
                 .await
             {
                 Ok(value) => value,
-                Err(error) => return Err(renewed.err().unwrap_or(error)),
+                Err(error) => return Err(renew_err.unwrap_or(error)),
             };
-            key.parent = Some(parent?);
+            let parent = match parent {
+                Ok(grant)
+                    if grant.expiration / NANOS_PER_MILLISECOND
+                        > now_ms().saturating_add(min_validity) =>
+                {
+                    grant
+                }
+                Ok(grant) if renew_err.is_none() => grant,
+                Ok(_) => return Err(renew_err.expect("checked renew error")),
+                Err(Error::AuthRequired) => return Err(Error::AuthRequired),
+                Err(error) => return Err(renew_err.unwrap_or(error)),
+            };
+            key.parent = Some(parent);
             ensure(key.principal()? == expected, Error::IntegrityFailed)?;
             // A remembered device never logs in again, so each renewal keeps
             // the scope current; the previous one stays usable if this fails.
@@ -858,6 +924,7 @@ pub fn test_session(
         config,
         key,
         hardware,
+        client_nonce: None,
         expected_credential: request.credential_id.clone(),
         deadline: request.challenge.expires_at,
         request,

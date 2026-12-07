@@ -280,6 +280,7 @@ async fn completion_retry_retrieves_the_same_grant_without_registering_again() {
             next_url: dmsg_protocol::login::IOS_CALLBACK.into(),
             credential_id: None,
         },
+        client_nonce: None,
         expected_credential: None,
         admission: None,
         submitted: None,
@@ -581,4 +582,94 @@ fn provisional_and_unbound_workspaces_do_not_persist_login() {
     c.forget_passkey().unwrap();
     assert!(!c.renewable());
     assert!(c.keys.is_some() && c.root.is_some());
+}
+
+#[test]
+fn derive_accepts_delegations_up_to_max_auth_ttl_and_rejects_excess() {
+    use ic_certification_v3::{Certificate, HashTree, fork, labeled, leaf};
+    use sha2::{Digest, Sha256};
+
+    let auth = Principal::from_slice(&[1, 1]);
+    let mut key = DeviceLogin::new(auth, &Hardware).unwrap();
+    let user_key = ic_auth_verifier::CanisterSigPublicKey::new(auth, vec![9; 32]).to_der();
+    let now = now_ms();
+    let signer = ic_verify_bls_signature::PrivateKey::deserialize(&[1; 32]).unwrap();
+    let mut root =
+        hex::decode("308182301d060d2b0601040182dc7c0503010201060c2b0601040182dc7c05030201036100")
+            .unwrap();
+    root.extend(signer.public_key().serialize());
+
+    let sign_parent = |expires_at: u64| -> AuthDelegation {
+        let expiration = expires_at * NANOS_PER_MILLISECOND;
+        let issued = Delegation {
+            pubkey: key.public.to_vec(),
+            expiration,
+            targets: None,
+            permissions: None,
+        };
+        let witness = labeled(
+            b"sig",
+            labeled(
+                Sha256::digest([9; 32]).to_vec(),
+                labeled(Sha256::digest(issued.signable()).to_vec(), leaf(b"")),
+            ),
+        );
+        let mut nanos = now * NANOS_PER_MILLISECOND;
+        let mut time = Vec::new();
+        loop {
+            let byte = (nanos & 127) as u8;
+            nanos >>= 7;
+            time.push(byte | if nanos > 0 { 128 } else { 0 });
+            if nanos == 0 {
+                break;
+            }
+        }
+        let tree = fork(
+            labeled(
+                b"canister",
+                labeled(
+                    auth.as_slice(),
+                    labeled(b"certified_data", leaf(witness.digest())),
+                ),
+            ),
+            labeled(b"time", leaf(time)),
+        );
+        let signature = signer.sign(&[b"\x0dic-state-root".as_slice(), &tree.digest()].concat());
+        let certificate = Certificate {
+            tree,
+            signature: signature.serialize().to_vec(),
+            delegation: None,
+        };
+        #[derive(Serialize)]
+        struct CanisterSignature {
+            certificate: ByteBuf,
+            tree: HashTree,
+        }
+        AuthDelegation {
+            user_key: user_key.clone().into(),
+            public_key: key.public.clone(),
+            expiration,
+            signature: [
+                vec![0xd9, 0xd9, 0xf7],
+                canonical(&CanisterSignature {
+                    certificate: [vec![0xd9, 0xd9, 0xf7], canonical(&certificate)]
+                        .concat()
+                        .into(),
+                    tree: witness,
+                }),
+            ]
+            .concat()
+            .into(),
+        }
+    };
+
+    key.parent = Some(sign_parent(now + MAX_AUTH_TTL_MS));
+    let derived = key.derive(&Hardware, &root, &[auth], now).unwrap();
+    assert_eq!(derived.expires_at, now + MAX_AUTH_TTL_MS);
+
+    key.parent = Some(sign_parent(now + MAX_AUTH_TTL_MS + 2 * MINUTE));
+    assert_eq!(
+        key.derive(&Hardware, &root, &[auth], now).err(),
+        Some(Error::Expired)
+    );
 }

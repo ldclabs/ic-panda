@@ -135,11 +135,22 @@ pub fn nonzero(id: &[u8]) -> Result<()> {
 ///
 /// # Errors
 /// Invalid points return `Error::IntegrityFailed`.
+#[cfg(feature = "full")]
 pub fn validate_transport_key(compressed: &[u8; 48]) -> Result<()> {
     let point =
         Option::<ic_bls12_381::G1Affine>::from(ic_bls12_381::G1Affine::from_compressed(compressed))
             .ok_or(Error::IntegrityFailed)?;
     ensure(!bool::from(point.is_identity()), Error::IntegrityFailed)
+}
+
+/// Build the digest an admission issuer signs for one caller's account
+/// creation under `dmsg/account-admission/v1`.
+///
+/// Binds the user home, the creating login Principal and the ticket deadline.
+/// A caller holds at most one account per home, so the ticket is single-use
+/// without a nonce. This constructs bytes only; it checks nothing.
+pub fn account_admission_message(home: Principal, caller: Principal, expires_at: u64) -> Hash {
+    digest("dmsg/account-admission/v1", &(home, caller, expires_at))
 }
 
 /// Build the digest signed by a device to authorize an operation.
@@ -215,5 +226,5 @@ pub fn check_sequence(next: u64, sequence: u64) -> Result<()> {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "full"))]
 mod tests;

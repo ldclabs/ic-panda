@@ -86,6 +86,9 @@ codegen-units = 1
 [profile.release.package.ic_signin_with]
 codegen-units = 1
 
+[profile.release.package.dmsg_auth]
+codegen-units = 1
+
 [profile.mobile]
 inherits = "release"
 lto = false

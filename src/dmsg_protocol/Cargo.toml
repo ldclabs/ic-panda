@@ -11,16 +11,16 @@ categories = ["cryptography", "encoding"]
 publish = true
 
 [dependencies]
-aes-gcm.workspace = true
-hkdf.workspace = true
-zeroize.workspace = true
-agent-protocols.workspace = true
+aes-gcm = { workspace = true, optional = true }
+hkdf = { workspace = true, optional = true }
+zeroize = { workspace = true, optional = true }
+agent-protocols = { workspace = true, optional = true }
 base64.workspace = true
-hmac.workspace = true
+hmac = { workspace = true, optional = true }
 serde_json.workspace = true
-serde_jcs.workspace = true
-ic_auth_verifier = { workspace = true, features = ["envelope"] }
-ic-certification-v3.workspace = true
+serde_jcs = { workspace = true, optional = true }
+ic_auth_verifier = { workspace = true, features = ["envelope"], optional = true }
+ic-certification-v3 = { workspace = true, optional = true }
 dmsg_types.workspace = true
 candid.workspace = true
 serde = { workspace = true, features = ["derive"] }
@@ -29,27 +29,50 @@ cbor2.workspace = true
 cose2 = { workspace = true, features = [
   "crypto-ed25519-dalek",
   "crypto-ml-dsa",
-] }
+], optional = true }
 sha2.workspace = true
-sha3.workspace = true
-ripemd.workspace = true
-bs58.workspace = true
-k256 = { workspace = true, features = ["ecdsa", "schnorr"] }
+sha3 = { workspace = true, optional = true }
+ripemd = { workspace = true, optional = true }
+bs58 = { workspace = true, optional = true }
+k256 = { workspace = true, features = ["ecdsa", "schnorr"], optional = true }
 p256 = { workspace = true, features = ["ecdsa"] }
 ed25519-dalek.workspace = true
-ic_bls12_381.workspace = true
-icrc-ledger-types.workspace = true
-url.workspace = true
-mime.workspace = true
-jiff.workspace = true
-num-bigint.workspace = true
-num-traits.workspace = true
+ic_bls12_381 = { workspace = true, optional = true }
+icrc-ledger-types = { workspace = true, optional = true }
+url = { workspace = true, optional = true }
+mime = { workspace = true, optional = true }
+jiff = { workspace = true, optional = true }
+num-bigint = { workspace = true, optional = true }
+num-traits = { workspace = true, optional = true }
 ic-vetkeys = { workspace = true, optional = true }
 vetkd_key_id = { workspace = true, optional = true }
 
 [features]
+default = ["full"]
+full = [
+  "dep:aes-gcm",
+  "dep:hkdf",
+  "dep:zeroize",
+  "dep:agent-protocols",
+  "dep:hmac",
+  "dep:serde_jcs",
+  "dep:ic_auth_verifier",
+  "dep:ic-certification-v3",
+  "dep:cose2",
+  "dep:sha3",
+  "dep:ripemd",
+  "dep:bs58",
+  "dep:k256",
+  "dep:ic_bls12_381",
+  "dep:icrc-ledger-types",
+  "dep:url",
+  "dep:mime",
+  "dep:jiff",
+  "dep:num-bigint",
+  "dep:num-traits",
+]
 # Offline COSE master-key pins for deployment tooling.
-cose-pins = ["dep:ic-vetkeys", "dep:vetkd_key_id"]
+cose-pins = ["full", "dep:ic-vetkeys", "dep:vetkd_key_id"]
 
 [dev-dependencies]
 ic-secp256k1.workspace = true

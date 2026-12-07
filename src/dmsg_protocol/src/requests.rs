@@ -142,7 +142,8 @@ pub fn prepare_attestation(
     statement: &Statement,
     signing_pub: &Hash,
 ) -> Result<PreparedAttestation> {
-    let (thumbprint, cose_key) = crate::signing::ed25519_key_and_thumbprint(signing_pub.as_slice())?;
+    let (thumbprint, cose_key) =
+        crate::signing::ed25519_key_and_thumbprint(signing_pub.as_slice())?;
     let (message, to_be_signed) = prepare_cose(statement, thumbprint.as_slice())?;
     Ok(PreparedAttestation {
         to_be_signed,
@@ -166,7 +167,8 @@ pub fn prepare_hybrid_attestation(
     signing_pub: &Hash,
     pq_signing_pub: &[u8],
 ) -> Result<PreparedHybridAttestation> {
-    let (thumbprint, cose_key) = crate::signing::ed25519_key_and_thumbprint(signing_pub.as_slice())?;
+    let (thumbprint, cose_key) =
+        crate::signing::ed25519_key_and_thumbprint(signing_pub.as_slice())?;
     let (pq_thumbprint, pq_cose_key, pq_verifier) =
         crate::signing::pq_key_and_thumbprint(pq_signing_pub)?;
     let (message, classical_to_be_signed, pq_to_be_signed) =
@@ -345,16 +347,6 @@ pub fn successor_device_message(
             predecessor,
         ),
     )
-}
-
-/// Build the digest an admission issuer signs for one caller's account
-/// creation under `dmsg/account-admission/v1`.
-///
-/// Binds the user home, the creating login Principal and the ticket deadline.
-/// A caller holds at most one account per home, so the ticket is single-use
-/// without a nonce. This constructs bytes only; it checks nothing.
-pub fn account_admission_message(home: Principal, caller: Principal, expires_at: u64) -> Hash {
-    digest("dmsg/account-admission/v1", &(home, caller, expires_at))
 }
 
 /// Build the proof-of-possession digest a controller key signs for its

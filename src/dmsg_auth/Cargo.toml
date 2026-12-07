@@ -9,8 +9,8 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-dmsg_protocol = { path = "../dmsg_protocol" }
-dmsg_runtime = { path = "../dmsg_runtime" }
+dmsg_protocol = { path = "../dmsg_protocol", default-features = false }
+dmsg_runtime = { path = "../dmsg_runtime", default-features = false }
 dmsg_types = { path = "../dmsg_types" }
 candid.workspace = true
 cbor2.workspace = true
@@ -22,7 +22,6 @@ ic-cdk.workspace = true
 ic-cdk-timers.workspace = true
 ic-cdk-management-canister.workspace = true
 ic-stable-structures.workspace = true
-ic-canister-sig-creation.workspace = true
 ic-certification.workspace = true
 lib_dummy_getrandom = { path = "../lib_dummy_getrandom" }
 
@@ -30,3 +29,5 @@ lib_dummy_getrandom = { path = "../lib_dummy_getrandom" }
 p256 = { workspace = true, features = ["ecdsa"] }
 base64.workspace = true
 serde_json.workspace = true
+ic-canister-sig-creation.workspace = true
+ed25519-dalek.workspace = true

@@ -59,6 +59,27 @@ type AuthLimits = record {
   // Simultaneously pending one-use challenges.
   max_challenges : nat32;
 };
+// Additional transient and policy telemetry for capacity monitoring.
+type AuthRuntimeStats = record {
+  // Distinct interactive callers tracked in the current UTC minute.
+  rate_callers : nat64;
+  // Renewals counted in the current UTC minute.
+  minute_renewals : nat32;
+  // Identities registered in the current UTC day.
+  day_registered : nat32;
+  // Retained persistent replay entries for completed stateless v2 challenges.
+  used_challenges : nat64;
+  // Interactive requests counted in the current UTC minute.
+  minute_requests : nat32;
+  // v1 challenge preparations counted in the current UTC minute.
+  minute_preparations : nat32;
+  // Cached transient grant states (cooldown + witness lookup).
+  live_grants : nat64;
+  // Currently configured delegation lifetime, in milliseconds.
+  delegation_ttl_ms : nat64;
+  // Cached certified delegation signatures awaiting retrieval/pruning.
+  signatures : nat64;
+};
 // Public service statistics; no user or credential inventory.
 type AuthStats = record {
   // Whether registration requires a cloud admission ticket.
@@ -71,7 +92,7 @@ type AuthStats = record {
   stable_pages : nat64;
   // Stored identities.
   identities : nat64;
-  // Pending interactive challenges.
+  // Live pending v1 interactive challenges.
   challenges : nat64;
   // Whether initialization has produced the identity salt.
   ready : bool;
@@ -84,6 +105,19 @@ type AuthenticatePasskey = record {
   challenge : blob;
   // WebAuthn assertion result.
   response : PasskeyResponse;
+};
+// Login or logout-all assertion completed against a stateless query-issued challenge.
+type AuthenticatePasskeyV2 = record {
+  // Server HMAC challenge returned by `issue_challenge`.
+  challenge : blob;
+  // P-256 SPKI DER; its self-authenticating Principal must be the caller.
+  public_key : blob;
+  // WebAuthn assertion result.
+  response : PasskeyResponse;
+  // Exclusive challenge deadline in Unix milliseconds returned by `issue_challenge`.
+  expires_at : nat64;
+  // Caller nonce supplied to `issue_challenge`.
+  client_nonce : blob;
 };
 // A hardware caller asks for one interactive operation.
 type ChallengeRequest = record {
@@ -178,25 +212,57 @@ type RegisterPasskey = record {
   // WebAuthn creation result.
   response : PasskeyResponse;
 };
+// Registration completed against a stateless query-issued challenge.
+type RegisterPasskeyV2 = record {
+  // Server HMAC challenge returned by `issue_challenge`.
+  challenge : blob;
+  // P-256 SPKI DER; its self-authenticating Principal must be the caller.
+  public_key : blob;
+  // Ticket bound to this canister and the hardware caller.
+  admission : opt AdmissionTicket;
+  // WebAuthn creation result.
+  response : PasskeyResponse;
+  // Exclusive challenge deadline in Unix milliseconds returned by `issue_challenge`.
+  expires_at : nat64;
+  // Caller nonce supplied to `issue_challenge`.
+  client_nonce : blob;
+};
 type Result = variant { Ok; Err : Error };
 type Result_1 = variant { Ok : AuthDelegation; Err : Error };
-type Result_2 = variant { Ok : nat64; Err : Error };
-type Result_3 = variant { Ok : AuthChallenge; Err : Error };
+type Result_2 = variant { Ok : AuthChallenge; Err : Error };
+type Result_3 = variant { Ok : nat64; Err : Error };
 type Result_4 = variant { Ok : text; Err : text };
+// A hardware caller asks for a stateless HMAC-bound challenge via query.
+type StatelessChallengeRequest = record {
+  // Operation to authorize.
+  action : AuthAction;
+  // P-256 SPKI DER; its self-authenticating Principal must be the caller.
+  public_key : blob;
+  // Caller-generated 32-byte random nonce ensuring per-attempt uniqueness.
+  client_nonce : blob;
+};
 service : (AuthInit) -> {
   admin_set_admission_key : (opt blob) -> (Result);
   admin_set_android_signers : (vec blob) -> (Result);
+  admin_set_delegation_ttl : (nat64) -> (Result);
   admin_set_limits : (AuthLimits) -> (Result);
   android_signers : () -> (vec blob) query;
+  auth_runtime_stats : () -> (AuthRuntimeStats) query;
   auth_stats : () -> (AuthStats) query;
+  delegation_ttl_ms : () -> (nat64) query;
   get_delegation : (blob) -> (Result_1) query;
-  login : (AuthenticatePasskey) -> (Result_2);
+  issue_challenge : (StatelessChallengeRequest) -> (Result_2) query;
+  login : (AuthenticatePasskey) -> (Result_3);
+  login_v2 : (AuthenticatePasskeyV2) -> (Result_3);
   logout : () -> (Result);
   logout_all : (AuthenticatePasskey) -> (Result);
-  prepare_challenge : (ChallengeRequest) -> (Result_3);
-  register : (RegisterPasskey) -> (Result_2);
-  renew : () -> (Result_2);
+  logout_all_v2 : (AuthenticatePasskeyV2) -> (Result);
+  prepare_challenge : (ChallengeRequest) -> (Result_2);
+  register : (RegisterPasskey) -> (Result_3);
+  register_v2 : (RegisterPasskeyV2) -> (Result_3);
+  renew : () -> (Result_3);
   validate_admin_set_admission_key : (opt blob) -> (Result_4) query;
   validate_admin_set_android_signers : (vec blob) -> (Result_4) query;
+  validate_admin_set_delegation_ttl : (nat64) -> (Result_4) query;
   validate_admin_set_limits : (AuthLimits) -> (Result_4) query;
 }

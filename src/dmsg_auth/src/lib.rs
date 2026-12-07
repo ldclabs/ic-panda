@@ -1,30 +1,145 @@
 //! First-party single-passkey identities and renewable hardware sessions.
+mod sig_map;
 mod state;
 mod store;
 
 use candid::Principal;
-use dmsg_protocol::{authenticated, passkey::hardware_public, validate_ed25519_key};
+use dmsg_protocol::{authenticated, validate_ed25519_key};
 use dmsg_runtime::admin::{self, Validation, validation};
-use dmsg_types::{auth::*, *};
-use ic_canister_sig_creation::{
-    CanisterSigPublicKey, DELEGATION_SIG_DOMAIN, delegation_signature_msg,
-    signature_map::{CanisterSigInputs, LABEL_SIG, SignatureMap},
+use dmsg_types::{
+    Error, Hash, MINUTE, NANOS_PER_MILLISECOND, Result as AuthResult, auth::*, ensure,
+    nanos_to_millis,
 };
-use ic_certification::labeled_hash;
+use sig_map::{
+    MAX_PRUNE_PER_SWEEP, SIGNATURE_TTL_MS, SignatureMap, canister_sig_public_key_der,
+    delegation_message_hash, hash_seed,
+};
 use std::{cell::RefCell, time::Duration};
 use store::*;
+
+const MAX_EMPTY_ARG: usize = 16;
+const MAX_SMALL_ARG: usize = 512;
+const MAX_AUTH_ARG: usize = 24 * 1024;
+const INIT_RETRY_MIN_SECS: u64 = 10;
+const INIT_RETRY_MAX_SECS: u64 = 300;
+const CLEANUP_SWEEP_BATCH: usize = 256;
 
 thread_local! {
     static SIGNATURES: RefCell<SignatureMap> = RefCell::new(SignatureMap::default());
 }
 
-fn publish() {
-    SIGNATURES
-        .with_borrow(|s| ic_cdk::api::certified_data_set(labeled_hash(LABEL_SIG, &s.root_hash())));
+fn guard_arg_size(max: usize) -> std::result::Result<(), String> {
+    if ic_cdk::api::msg_arg_data().len() <= max {
+        Ok(())
+    } else {
+        Err("argument too large".into())
+    }
 }
 
-fn initialize_salt() {
-    ic_cdk_timers::set_timer(Duration::ZERO, async {
+fn guard_device_empty() -> std::result::Result<(), String> {
+    if !state::is_self_authenticating(ic_cdk::api::msg_caller()) {
+        return Err("self-authenticating caller required".into());
+    }
+    guard_arg_size(MAX_EMPTY_ARG)
+}
+
+fn guard_device_small() -> std::result::Result<(), String> {
+    if !state::is_self_authenticating(ic_cdk::api::msg_caller()) {
+        return Err("self-authenticating caller required".into());
+    }
+    guard_arg_size(MAX_SMALL_ARG)
+}
+
+fn guard_device_auth() -> std::result::Result<(), String> {
+    if !state::is_self_authenticating(ic_cdk::api::msg_caller()) {
+        return Err("self-authenticating caller required".into());
+    }
+    guard_arg_size(MAX_AUTH_ARG)
+}
+
+fn guard_small_arg() -> std::result::Result<(), String> {
+    guard_arg_size(MAX_SMALL_ARG)
+}
+
+fn guard_admin_small() -> std::result::Result<(), String> {
+    let caller = ic_cdk::api::msg_caller();
+    if with_config(|cfg| admin::check_admin(caller, cfg.governance).is_err()) {
+        return Err("forbidden".into());
+    }
+    guard_arg_size(MAX_SMALL_ARG)
+}
+
+fn publish() {
+    SIGNATURES.with_borrow(|s| ic_cdk::api::certified_data_set(s.certified_root()));
+}
+
+fn schedule_cleanup(now_ns: u64) {
+    let next_sig = SIGNATURES.with_borrow(|s| s.next_expiration());
+    let next_transient = TRANSIENT.with_borrow(|t| {
+        let pending = t
+            .expirations
+            .first()
+            .map(|&(ms, _)| ms.saturating_mul(NANOS_PER_MILLISECOND));
+        let used = t
+            .used_expirations
+            .first()
+            .map(|&(ms, _)| ms.saturating_mul(NANOS_PER_MILLISECOND));
+        let grant = t
+            .grant_expirations
+            .first()
+            .map(|&(ms, _)| ms.saturating_mul(NANOS_PER_MILLISECOND));
+        [pending, used, grant].into_iter().flatten().min()
+    });
+    let Some(target_ns) = [next_sig, next_transient].into_iter().flatten().min() else {
+        if let Some((_, old)) = TRANSIENT.with_borrow_mut(|t| t.cleanup_timer.take()) {
+            ic_cdk_timers::clear_timer(old);
+        }
+        return;
+    };
+    let old_timer = TRANSIENT.with_borrow_mut(|t| {
+        if let Some((scheduled, _)) = t.cleanup_timer
+            && scheduled <= target_ns
+        {
+            return Err(());
+        }
+        Ok(t.cleanup_timer.take().map(|(_, id)| id))
+    });
+    let Ok(old_timer) = old_timer else {
+        return;
+    };
+    if let Some(old) = old_timer {
+        ic_cdk_timers::clear_timer(old);
+    }
+    let delay_ns = target_ns.saturating_sub(now_ns).max(1_000_000_000);
+    let timer_id = ic_cdk_timers::set_timer(Duration::from_nanos(delay_ns), async {
+        TRANSIENT.with_borrow_mut(|t| t.cleanup_timer = None);
+        let now_ns = ic_cdk::api::time();
+        let now_ms = nanos_to_millis(now_ns);
+        let removed_sigs =
+            SIGNATURES.with_borrow_mut(|s| s.prune_expired(now_ns, MAX_PRUNE_PER_SWEEP));
+        if removed_sigs > 0 {
+            publish();
+        }
+        prune_grants(now_ms, CLEANUP_SWEEP_BATCH);
+        state::prune_pending(now_ms, CLEANUP_SWEEP_BATCH);
+        prune_used_challenges(now_ms, CLEANUP_SWEEP_BATCH);
+        schedule_cleanup(now_ns);
+    });
+    TRANSIENT.with_borrow_mut(|t| t.cleanup_timer = Some((target_ns, timer_id)));
+}
+
+#[cfg(target_arch = "wasm32")]
+fn wasm_memory_bytes() -> u64 {
+    core::arch::wasm32::memory_size(0) as u64 * 65_536
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn wasm_memory_bytes() -> u64 {
+    0
+}
+
+fn initialize_salt(delay_secs: u64) {
+    ic_cdk_timers::set_timer(Duration::from_secs(delay_secs), async move {
         let random = ic_cdk_management_canister::raw_rand().await;
         let mut cfg = config();
         if cfg.salt.is_some() {
@@ -36,9 +151,10 @@ fn initialize_salt() {
                 save_config(cfg);
             }
             None => {
-                ic_cdk_timers::set_timer(Duration::from_secs(10), async {
-                    initialize_salt();
-                });
+                let next = delay_secs
+                    .saturating_mul(2)
+                    .clamp(INIT_RETRY_MIN_SECS, INIT_RETRY_MAX_SECS);
+                initialize_salt(next);
             }
         }
     });
@@ -60,36 +176,93 @@ fn init(input: AuthInit) {
         limits: input.limits.into(),
         day: 0,
         registered: 0,
+        delegation_ttl_ms: None,
     });
     publish();
-    initialize_salt();
+    initialize_salt(0);
+}
+
+#[ic_cdk::pre_upgrade]
+fn pre_upgrade() {
+    persist_nonce();
 }
 
 #[ic_cdk::post_upgrade]
 fn post_upgrade() {
-    assert_eq!(config().schema, 1, "auth stable schema");
+    let start = ic_cdk::api::performance_counter(0);
+    let (schema, nonce, needs_salt) =
+        with_config(|cfg| (cfg.schema, cfg.nonce, cfg.salt.is_none()));
+    assert_eq!(schema, 1, "auth stable schema");
+    TRANSIENT.with_borrow_mut(|t| t.nonce = Some(nonce));
+    restore_used_challenges();
     publish();
-    if config().salt.is_none() {
-        initialize_salt();
+    if needs_salt {
+        initialize_salt(0);
     }
+    schedule_cleanup(ic_cdk::api::time());
+    let instructions = ic_cdk::api::performance_counter(0).saturating_sub(start);
+    let wasm_memory_bytes = wasm_memory_bytes();
+    ic_cdk::println!(
+        "dmsg_auth upgrade: instructions={instructions} wasm_memory_bytes={wasm_memory_bytes}"
+    );
 }
 
 #[ic_cdk::inspect_message]
 fn inspect_message() {
     let caller = ic_cdk::api::msg_caller();
     let now = nanos_to_millis(ic_cdk::api::time());
-    if ic_cdk::api::msg_arg_data().len() > 24 * 1024 {
-        return;
-    }
-    let allowed = match ic_cdk::api::msg_method_name().as_str() {
-        "renew" => session(caller).is_some_and(|s| {
-            now >= s.renewed_at.saturating_add(MINUTE) || signature_missing(&s).unwrap_or(false)
-        }),
-        "admin_set_limits" | "admin_set_admission_key" | "admin_set_android_signers" => {
-            admin::check_admin(caller, config().governance).is_ok()
+    let arg = ic_cdk::api::msg_arg_data();
+    let method = ic_cdk::api::msg_method_name();
+    let allowed = match method.as_str() {
+        "renew" => {
+            arg.len() <= MAX_EMPTY_ARG && state::inspect_renew(caller, now, signature_present)
         }
-        "prepare_challenge" | "register" | "login" | "logout" | "logout_all" => {
-            authenticated(caller).is_ok()
+        "logout" => arg.len() <= MAX_EMPTY_ARG && state::inspect_logout(caller),
+        "prepare_challenge" => {
+            arg.len() <= MAX_SMALL_ARG && state::inspect_prepare(caller, now, &arg)
+        }
+        "register" => {
+            arg.len() <= MAX_AUTH_ARG
+                && state::inspect_complete_v1(caller, AuthAction::Register, now, &arg)
+        }
+        "login" => {
+            arg.len() <= MAX_AUTH_ARG
+                && state::inspect_complete_v1(caller, AuthAction::Login, now, &arg)
+        }
+        "logout_all" => {
+            arg.len() <= MAX_AUTH_ARG
+                && state::inspect_complete_v1(caller, AuthAction::LogoutAll, now, &arg)
+        }
+        "register_v2" => {
+            arg.len() <= MAX_AUTH_ARG
+                && state::inspect_register_v2(caller, ic_cdk::api::canister_self(), now, &arg)
+        }
+        "login_v2" => {
+            arg.len() <= MAX_AUTH_ARG
+                && state::inspect_auth_v2(
+                    caller,
+                    ic_cdk::api::canister_self(),
+                    AuthAction::Login,
+                    now,
+                    &arg,
+                )
+        }
+        "logout_all_v2" => {
+            arg.len() <= MAX_AUTH_ARG
+                && state::inspect_auth_v2(
+                    caller,
+                    ic_cdk::api::canister_self(),
+                    AuthAction::LogoutAll,
+                    now,
+                    &arg,
+                )
+        }
+        "admin_set_limits"
+        | "admin_set_admission_key"
+        | "admin_set_android_signers"
+        | "admin_set_delegation_ttl" => {
+            arg.len() <= MAX_SMALL_ARG
+                && with_config(|cfg| admin::check_admin(caller, cfg.governance).is_ok())
         }
         _ => false,
     };
@@ -98,126 +271,204 @@ fn inspect_message() {
     }
 }
 
-fn issue(session: Session) -> Result<u64> {
-    let seed = state::seed(&config(), &session.identity)?;
-    let message = delegation_signature_msg(&session.public, session.expiration, None);
+fn signature_present(grant: &LiveGrant) -> bool {
+    SIGNATURES.with_borrow(|s| s.contains(&grant.seed_hash, &grant.msg_hash))
+}
+
+fn issue(grant: state::IssuedGrant, now_ns: u64, now_ms: u64) -> AuthResult<u64> {
+    let seed = with_config(|cfg| state::seed(cfg, &grant.identity))?;
+    let seed_hash = hash_seed(&seed);
+    let msg_hash = delegation_message_hash(&grant.public, grant.expiration);
     SIGNATURES.with_borrow_mut(|s| {
-        s.add_signature(&CanisterSigInputs {
-            domain: DELEGATION_SIG_DOMAIN,
-            seed: seed.as_slice(),
-            message: &message,
-        })
+        s.add_signature(seed_hash, msg_hash, now_ns);
     });
     publish();
-    Ok(session.expiration)
+    record_grant(
+        grant.caller,
+        LiveGrant {
+            renewed_at: grant.renewed_at,
+            expiration: grant.expiration,
+            seed_hash,
+            msg_hash,
+            sig_expires_at_ms: now_ms.saturating_add(SIGNATURE_TTL_MS),
+        },
+        now_ms,
+    );
+    schedule_cleanup(now_ns);
+    Ok(grant.expiration)
 }
 
-fn signature_missing(session: &Session) -> Result<bool> {
-    let seed = state::seed(&config(), &session.identity)?;
-    let message = delegation_signature_msg(&session.public, session.expiration, None);
-    let inputs = CanisterSigInputs {
-        domain: DELEGATION_SIG_DOMAIN,
-        seed: seed.as_slice(),
-        message: &message,
-    };
-    Ok(SIGNATURES.with_borrow(|s| s.witness(inputs.seed, inputs.message_hash()).is_none()))
+fn revoke_witnesses(grants: &[LiveGrant]) {
+    let changed = SIGNATURES.with_borrow_mut(|s| {
+        let mut any = false;
+        for grant in grants {
+            if s.delete(&grant.seed_hash, &grant.msg_hash) {
+                any = true;
+            }
+        }
+        any
+    });
+    if changed {
+        publish();
+    }
 }
 
-#[ic_cdk::update]
-fn prepare_challenge(input: ChallengeRequest) -> Result<AuthChallenge> {
+#[ic_cdk::query(guard = "guard_small_arg")]
+fn issue_challenge(input: StatelessChallengeRequest) -> AuthResult<AuthChallenge> {
     let caller = ic_cdk::api::msg_caller();
     let now = nanos_to_millis(ic_cdk::api::time());
-    state::prepare(caller, ic_cdk::api::canister_self(), input, now)
+    state::issue_challenge(caller, ic_cdk::api::canister_self(), input, now)
 }
 
-#[ic_cdk::update]
-fn register(input: RegisterPasskey) -> Result<u64> {
+#[ic_cdk::update(guard = "guard_device_small")]
+fn prepare_challenge(input: ChallengeRequest) -> AuthResult<AuthChallenge> {
+    let caller = ic_cdk::api::msg_caller();
+    let now_ns = ic_cdk::api::time();
+    let now = nanos_to_millis(now_ns);
+    let challenge = state::prepare(caller, ic_cdk::api::canister_self(), input, now)?;
+    schedule_cleanup(now_ns);
+    Ok(challenge)
+}
+
+#[ic_cdk::update(guard = "guard_device_auth")]
+fn register(input: RegisterPasskey) -> AuthResult<u64> {
+    let caller = ic_cdk::api::msg_caller();
+    let now_ns = ic_cdk::api::time();
+    let now = nanos_to_millis(now_ns);
+    let grant = state::register(caller, ic_cdk::api::canister_self(), input, now)?;
+    issue(grant, now_ns, now)
+}
+
+#[ic_cdk::update(guard = "guard_device_auth")]
+fn register_v2(input: RegisterPasskeyV2) -> AuthResult<u64> {
+    let caller = ic_cdk::api::msg_caller();
+    let now_ns = ic_cdk::api::time();
+    let now = nanos_to_millis(now_ns);
+    let grant = state::register_v2(caller, ic_cdk::api::canister_self(), input, now)?;
+    issue(grant, now_ns, now)
+}
+
+#[ic_cdk::update(guard = "guard_device_auth")]
+fn login(input: AuthenticatePasskey) -> AuthResult<u64> {
+    let caller = ic_cdk::api::msg_caller();
+    let now_ns = ic_cdk::api::time();
+    let now = nanos_to_millis(now_ns);
+    let grant = state::login(caller, input, now)?;
+    issue(grant, now_ns, now)
+}
+
+#[ic_cdk::update(guard = "guard_device_auth")]
+fn login_v2(input: AuthenticatePasskeyV2) -> AuthResult<u64> {
+    let caller = ic_cdk::api::msg_caller();
+    let now_ns = ic_cdk::api::time();
+    let now = nanos_to_millis(now_ns);
+    let grant = state::login_v2(caller, ic_cdk::api::canister_self(), input, now)?;
+    issue(grant, now_ns, now)
+}
+
+#[ic_cdk::update(guard = "guard_device_empty")]
+fn renew() -> AuthResult<u64> {
+    let caller = ic_cdk::api::msg_caller();
+    let now_ns = ic_cdk::api::time();
+    let now = nanos_to_millis(now_ns);
+    let grant = state::renew(caller, now, signature_present)?;
+    issue(grant, now_ns, now)
+}
+
+#[ic_cdk::update(guard = "guard_device_empty")]
+fn logout() -> AuthResult<()> {
+    if let Some(grant) = state::logout(ic_cdk::api::msg_caller())? {
+        revoke_witnesses(&[grant]);
+    }
+    Ok(())
+}
+
+#[ic_cdk::update(guard = "guard_device_auth")]
+fn logout_all(input: AuthenticatePasskey) -> AuthResult<()> {
     let caller = ic_cdk::api::msg_caller();
     let now = nanos_to_millis(ic_cdk::api::time());
-    issue(state::register(
-        caller,
-        ic_cdk::api::canister_self(),
-        input,
-        now,
-    )?)
+    let removed = state::logout_all(caller, input, now)?;
+    revoke_witnesses(&removed);
+    Ok(())
 }
 
-#[ic_cdk::update]
-fn login(input: AuthenticatePasskey) -> Result<u64> {
+#[ic_cdk::update(guard = "guard_device_auth")]
+fn logout_all_v2(input: AuthenticatePasskeyV2) -> AuthResult<()> {
     let caller = ic_cdk::api::msg_caller();
-    let now = nanos_to_millis(ic_cdk::api::time());
-    issue(state::login(caller, input, now)?)
+    let now_ns = ic_cdk::api::time();
+    let now = nanos_to_millis(now_ns);
+    let removed = state::logout_all_v2(caller, ic_cdk::api::canister_self(), input, now)?;
+    revoke_witnesses(&removed);
+    schedule_cleanup(now_ns);
+    Ok(())
 }
 
-#[ic_cdk::update]
-fn renew() -> Result<u64> {
+#[ic_cdk::query(guard = "guard_small_arg")]
+fn get_delegation(public_key: serde_bytes::ByteBuf) -> AuthResult<AuthDelegation> {
     let caller = ic_cdk::api::msg_caller();
-    let now = nanos_to_millis(ic_cdk::api::time());
-    issue(state::renew(caller, now, signature_missing)?)
-}
-
-#[ic_cdk::update]
-fn logout() -> Result<()> {
-    state::logout(ic_cdk::api::msg_caller())
-}
-
-#[ic_cdk::update]
-fn logout_all(input: AuthenticatePasskey) -> Result<()> {
-    let caller = ic_cdk::api::msg_caller();
-    let now = nanos_to_millis(ic_cdk::api::time());
-    state::logout_all(caller, input, now)
-}
-
-#[ic_cdk::query]
-fn get_delegation(public_key: serde_bytes::ByteBuf) -> Result<AuthDelegation> {
-    hardware_public(&public_key)?;
-    let session =
-        session(Principal::self_authenticating(&public_key)).ok_or(Error::AuthRequired)?;
-    let now = ic_cdk::api::time();
+    state::require_device_caller(caller)?;
+    ensure(public_key.len() == 91, Error::IntegrityFailed)?;
     ensure(
-        now < session.expiration && session.public == public_key,
-        Error::Expired,
+        Principal::self_authenticating(&public_key) == caller,
+        Error::Forbidden,
     )?;
-    let seed = state::seed(&config(), &session.identity)?;
-    let user_key = CanisterSigPublicKey::new(ic_cdk::api::canister_self(), seed.to_vec());
-    let message = delegation_signature_msg(&public_key, session.expiration, None);
+    let session = session(caller).ok_or(Error::AuthRequired)?;
+    ensure(session.public == public_key, Error::IntegrityFailed)?;
+    let grant = live_grant(caller)
+        .ok_or_else(|| Error::Unavailable("delegation signature expired; renew".into()))?;
+    let now_ns = ic_cdk::api::time();
+    ensure(now_ns < grant.expiration, Error::Expired)?;
+    let certificate = ic_cdk::api::data_certificate()
+        .ok_or_else(|| Error::Unavailable("data certificate unavailable".into()))?;
     let signature = SIGNATURES
-        .with_borrow(|s| {
-            s.get_signature_as_cbor(
-                &CanisterSigInputs {
-                    domain: DELEGATION_SIG_DOMAIN,
-                    seed: seed.as_slice(),
-                    message: &message,
-                },
-                None,
-            )
-        })
-        .map_err(|_| Error::Unavailable("delegation signature expired; renew".into()))?;
+        .with_borrow(|s| s.cbor_signature(&grant.seed_hash, &grant.msg_hash, &certificate))
+        .ok_or_else(|| Error::Unavailable("delegation signature expired; renew".into()))?;
+    let seed = with_config(|cfg| state::seed(cfg, &session.identity))?;
+    let user_key = canister_sig_public_key_der(ic_cdk::api::canister_self(), &seed);
     Ok(AuthDelegation {
-        user_key: user_key.to_der().into(),
+        user_key: user_key.into(),
         public_key,
-        expiration: session.expiration,
+        expiration: grant.expiration,
         signature: signature.into(),
     })
 }
 
 #[ic_cdk::query]
 fn auth_stats() -> AuthStats {
-    let cfg = config();
+    let now = nanos_to_millis(ic_cdk::api::time());
+    let (ready, admission_required, limits) = with_config(|cfg| {
+        (
+            cfg.salt.is_some(),
+            cfg.admission_key.is_some(),
+            AuthLimits::from(cfg.limits.clone()),
+        )
+    });
     AuthStats {
         identities: IDENTITIES.with_borrow(|m| m.len()),
         sessions: SESSIONS.with_borrow(|m| m.len()),
-        challenges: TRANSIENT.with_borrow(|t| t.pending.len() as u64),
-        ready: cfg.salt.is_some(),
-        admission_required: cfg.admission_key.is_some(),
-        limits: cfg.limits.into(),
+        challenges: state::live_pending_count(now),
+        ready,
+        admission_required,
+        limits,
         stable_pages: ic_cdk::api::stable_size(),
         cycles: ic_cdk::api::canister_cycle_balance(),
     }
 }
 
-#[ic_cdk::update]
-fn admin_set_limits(limits: AuthLimits) -> Result<()> {
+#[ic_cdk::query]
+fn auth_runtime_stats() -> AuthRuntimeStats {
+    let now = nanos_to_millis(ic_cdk::api::time());
+    let signatures = SIGNATURES.with_borrow(|s| s.len() as u64);
+    state::runtime_stats(now, signatures)
+}
+
+#[ic_cdk::query]
+fn delegation_ttl_ms() -> u64 {
+    with_config(state::delegation_ttl_ms)
+}
+
+#[ic_cdk::update(guard = "guard_admin_small")]
+fn admin_set_limits(limits: AuthLimits) -> AuthResult<()> {
     let caller = ic_cdk::api::msg_caller();
     let mut cfg = config();
     admin::check_admin(caller, cfg.governance)?;
@@ -227,15 +478,19 @@ fn admin_set_limits(limits: AuthLimits) -> Result<()> {
     Ok(())
 }
 
-#[ic_cdk::query]
+#[ic_cdk::query(guard = "guard_small_arg")]
 fn validate_admin_set_limits(limits: AuthLimits) -> Validation {
-    validation(
-        state::validate_limits(&limits).map(|()| format!("Set authentication budgets: {limits:?}")),
-    )
+    validation(state::validate_limits(&limits).map(|()| {
+        let fresh = with_config(|cfg| AuthLimits::from(cfg.limits.clone()) != limits);
+        format!(
+            "Set authentication budgets: {limits:?}.{}",
+            admin::unchanged(fresh, "Matches current limits")
+        )
+    }))
 }
 
-#[ic_cdk::update]
-fn admin_set_admission_key(key: Option<Hash>) -> Result<()> {
+#[ic_cdk::update(guard = "guard_admin_small")]
+fn admin_set_admission_key(key: Option<Hash>) -> AuthResult<()> {
     let caller = ic_cdk::api::msg_caller();
     let mut cfg = config();
     admin::check_admin(caller, cfg.governance)?;
@@ -247,13 +502,21 @@ fn admin_set_admission_key(key: Option<Hash>) -> Result<()> {
     Ok(())
 }
 
-#[ic_cdk::query]
+#[ic_cdk::query(guard = "guard_small_arg")]
 fn validate_admin_set_admission_key(key: Option<Hash>) -> Validation {
     validation((|| {
         if let Some(key) = key {
             validate_ed25519_key(key.as_slice())?;
         }
-        Ok(format!("Set auth registration admission key: {key:?}"))
+        let fresh = with_config(|cfg| cfg.admission_key != key);
+        let rendered = match key {
+            Some(k) => admin::hex(k.as_slice()),
+            None => "none (open registration)".into(),
+        };
+        Ok(format!(
+            "Set auth registration admission key: {rendered}.{}",
+            admin::unchanged(fresh, "Already configured")
+        ))
     })())
 }
 
@@ -262,25 +525,58 @@ fn android_signers() -> Vec<Hash> {
     store::android_signers()
 }
 
-#[ic_cdk::update]
-fn admin_set_android_signers(signers: Vec<Hash>) -> Result<()> {
+#[ic_cdk::update(guard = "guard_admin_small")]
+fn admin_set_android_signers(signers: Vec<Hash>) -> AuthResult<()> {
     let caller = ic_cdk::api::msg_caller();
-    admin::check_admin(caller, config().governance)?;
+    with_config(|cfg| admin::check_admin(caller, cfg.governance))?;
     dmsg_protocol::passkey::validate_android_signers(&signers)?;
     save_android_signers(signers);
     Ok(())
 }
 
-#[ic_cdk::query]
+#[ic_cdk::query(guard = "guard_small_arg")]
 fn validate_admin_set_android_signers(signers: Vec<Hash>) -> Validation {
     validation(
         dmsg_protocol::passkey::validate_android_signers(&signers).map(|()| {
+            let fresh = with_android_signers(|current| current != signers.as_slice());
+            let hexes: Vec<String> = signers.iter().map(|h| admin::hex(h.as_slice())).collect();
             format!(
-                "Replace Android Passkey certificate allowlist with {} entries: {signers:?}",
-                signers.len()
+                "Replace Android Passkey certificate allowlist with {} entries: [{}].{}",
+                signers.len(),
+                hexes.join(", "),
+                admin::unchanged(fresh, "Matches current allowlist")
             )
         }),
     )
+}
+
+#[ic_cdk::update(guard = "guard_admin_small")]
+fn admin_set_delegation_ttl(ttl_ms: u64) -> AuthResult<()> {
+    let caller = ic_cdk::api::msg_caller();
+    let mut cfg = config();
+    admin::check_admin(caller, cfg.governance)?;
+    state::validate_delegation_ttl(ttl_ms)?;
+    cfg.delegation_ttl_ms = Some(ttl_ms);
+    save_config(cfg);
+    Ok(())
+}
+
+#[ic_cdk::query(guard = "guard_small_arg")]
+fn validate_admin_set_delegation_ttl(ttl_ms: u64) -> Validation {
+    validation(state::validate_delegation_ttl(ttl_ms).map(|()| {
+        let fresh = with_config(|cfg| state::delegation_ttl_ms(cfg) != ttl_ms);
+        let hours = ttl_ms / (60 * MINUTE);
+        let rem_ms = ttl_ms % (60 * MINUTE);
+        format!(
+            "Set auth delegation TTL to {ttl_ms} ms ({hours}h{rem}).{}",
+            admin::unchanged(fresh, "Matches current TTL"),
+            rem = if rem_ms == 0 {
+                String::new()
+            } else {
+                format!(" +{rem_ms}ms")
+            }
+        )
+    }))
 }
 
 ic_cdk::export_candid!();

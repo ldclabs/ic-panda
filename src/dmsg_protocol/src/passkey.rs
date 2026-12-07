@@ -3,8 +3,17 @@ use crate::sha256;
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use cbor2::Value;
 use dmsg_types::{auth::*, *};
-use p256::ecdsa::{Signature, VerifyingKey, signature::Verifier};
+use p256::ecdsa::{Signature, VerifyingKey, signature::hazmat::PrehashVerifier};
 use serde::Deserialize;
+use sha2::{Digest, Sha256};
+
+/// Precomputed `SHA-256("dmsg.net")`.
+const PASSKEY_RP_HASH: [u8; 32] = [
+    0x9f, 0x7c, 0x82, 0x76, 0xc3, 0x3d, 0x53, 0xc4, 0xed, 0xa5, 0xb0, 0xf8, 0x6b, 0x12, 0x62, 0x0c,
+    0x90, 0x91, 0x55, 0x42, 0x1e, 0xc8, 0x49, 0xa8, 0xf1, 0x8f, 0x4c, 0x4c, 0x10, 0x68, 0x00, 0x4f,
+];
+const ANDROID_ORIGIN_PREFIX: &str = "android:apk-key-hash:";
+const ANDROID_HASH_B64_LEN: usize = 43;
 
 /// DER prefix of an uncompressed P-256 SubjectPublicKeyInfo.
 pub const P256_SPKI_PREFIX: &[u8] = &[
@@ -28,10 +37,21 @@ pub fn android_origin(certificate: &Hash) -> String {
 
 /// Exact certificate admission; prefixes, wildcard origins and padded aliases are refused.
 pub fn allowed_origin(origin: &str, android_signers: &[Hash]) -> bool {
-    origin == PASSKEY_ORIGIN
-        || android_signers
-            .iter()
-            .any(|hash| origin == android_origin(hash))
+    if origin == PASSKEY_ORIGIN {
+        return true;
+    }
+    let Some(encoded) = origin.strip_prefix(ANDROID_ORIGIN_PREFIX) else {
+        return false;
+    };
+    if encoded.len() != ANDROID_HASH_B64_LEN {
+        return false;
+    }
+    let mut buf = [0u8; ANDROID_HASH_B64_LEN];
+    android_signers.iter().any(|hash| {
+        URL_SAFE_NO_PAD
+            .encode_slice(hash.as_slice(), &mut buf)
+            .is_ok_and(|n| n == ANDROID_HASH_B64_LEN && buf.as_slice() == encoded.as_bytes())
+    })
 }
 
 /// Validate the bounded governance policy. An empty list disables native Android login.
@@ -100,7 +120,10 @@ fn client_data(
     register: bool,
     android_signers: &[Hash],
 ) -> Result<Hash> {
-    credential_hash(&response.credential_id)?;
+    ensure(
+        !response.credential_id.is_empty() && response.credential_id.len() <= MAX_CREDENTIAL_ID,
+        Error::IntegrityFailed,
+    )?;
     ensure(
         response.client_data_json.len() <= 4096,
         Error::QuotaExceeded,
@@ -127,7 +150,7 @@ fn authenticator(data: &[u8], registration: bool) -> Result<()> {
     ensure((37..=8192).contains(&data.len()), Error::IntegrityFailed)?;
     let flags = data[32];
     ensure(
-        data[..32] == sha256(PASSKEY_RP.as_bytes())[..]
+        data[..32] == PASSKEY_RP_HASH
             && flags & 0x05 == 0x05
             && (flags & 0x40 != 0) == registration
             && (flags & 0x10 == 0 || flags & 0x08 != 0),
@@ -203,14 +226,18 @@ pub fn verify_registration_with_android(
         return Err(Error::IntegrityFailed);
     };
     if data[32] & 0x80 != 0 {
-        let _: Value = Value::deserialize(&mut de).map_err(|_| Error::IntegrityFailed)?;
+        let Value::Map(_) = Value::deserialize(&mut de).map_err(|_| Error::IntegrityFailed)? else {
+            return Err(Error::IntegrityFailed);
+        };
     }
     ensure(
         de.offset() == data.len() - 55 - id_len,
         Error::IntegrityFailed,
     )?;
+    let private_param = integer(-4);
     ensure(
-        field(&key, &integer(1))? == &integer(2)
+        key.iter().all(|(k, _)| k != &private_param)
+            && field(&key, &integer(1))? == &integer(2)
             && field(&key, &integer(3))? == &integer(-7)
             && field(&key, &integer(-1))? == &integer(1),
         Error::IntegrityFailed,
@@ -250,16 +277,18 @@ pub fn verify_assertion_with_android(
             Error::IntegrityFailed,
         )?;
     } else {
-        cbor(&response.authenticator_data[37..])?;
+        let Value::Map(_) = cbor(&response.authenticator_data[37..])? else {
+            return Err(Error::IntegrityFailed);
+        };
     }
     ensure(response.signature.len() <= 80, Error::IntegrityFailed)?;
     let signature = Signature::from_der(&response.signature).map_err(|_| Error::IntegrityFailed)?;
     let key = VerifyingKey::from_sec1_bytes(public).map_err(|_| Error::IntegrityFailed)?;
-    key.verify(
-        &[response.authenticator_data.as_ref(), client_hash.as_slice()].concat(),
-        &signature,
-    )
-    .map_err(|_| Error::IntegrityFailed)
+    let mut hasher = Sha256::new();
+    hasher.update(response.authenticator_data.as_ref());
+    hasher.update(client_hash.as_slice());
+    key.verify_prehash(&hasher.finalize(), &signature)
+        .map_err(|_| Error::IntegrityFailed)
 }
 
 #[cfg(test)]

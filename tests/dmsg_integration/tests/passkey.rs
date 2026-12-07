@@ -157,9 +157,9 @@ fn client_recovers_a_pruned_registration_grant_without_another_identity() {
     )
     .unwrap();
 
-    // The registration reached the issuer, but its response was lost. A later
-    // device issues a signature after the one-minute retention window.
-    f.ic.advance_time(Duration::from_secs(61));
+    // The registration reached the issuer, but its response was lost. Advance
+    // past the two-minute witness retention window so it is pruned.
+    f.ic.advance_time(Duration::from_secs(121));
     let second = Device::new(2);
     let another = f.challenge(&second, AuthAction::Login);
     f.update::<Result<u64>>(
@@ -291,12 +291,25 @@ impl Fixture {
             .ic
             .query_call(
                 self.auth,
-                Principal::anonymous(),
+                device.sender().unwrap(),
                 "get_delegation",
                 Encode!(&ByteBuf::from(device.der())).unwrap(),
             )
             .unwrap();
         Decode!(&res, Result<AuthDelegation>).unwrap()
+    }
+
+    fn runtime_stats(&self) -> AuthRuntimeStats {
+        let res = self
+            .ic
+            .query_call(
+                self.auth,
+                Principal::anonymous(),
+                "auth_runtime_stats",
+                Encode!().unwrap(),
+            )
+            .unwrap();
+        Decode!(&res, AuthRuntimeStats).unwrap()
     }
 
     fn register(&self, device: &Device) -> AuthDelegation {
@@ -458,21 +471,21 @@ fn upgrade_renewal_replay_and_session_budget() {
     assert_eq!(f.stats().sessions, 1);
     assert_eq!(f.stats().challenges, 0);
     assert!(f.delegation(&first).is_err());
-    // Upgrade loses the witness, not the grant or its one-minute interval.
-    // An ingress renewal must restore the same delegation immediately.
-    assert_eq!(
-        f.update::<Result<u64>>(first.sender().unwrap(), "renew", Encode!().unwrap()),
-        Ok(original.expiration)
-    );
+    // Upgrade drops transient witnesses and cooldown state, not the stable grant.
+    // An ingress renewal re-issues immediately without rewriting SESSIONS.
+    let reissued = f
+        .update::<Result<u64>>(first.sender().unwrap(), "renew", Encode!().unwrap())
+        .unwrap();
+    assert!(reissued >= original.expiration);
     let restored = f.delegation(&first).unwrap();
     f.verify(&restored);
     assert_eq!(restored.user_key, original.user_key);
     assert_eq!(restored.public_key, original.public_key);
-    assert_eq!(restored.expiration, original.expiration);
+    assert_eq!(restored.expiration, reissued);
     assert!(
         f.ic.update_call(f.auth, first.sender().unwrap(), "renew", Encode!().unwrap())
             .is_err(),
-        "the restored witness must not bypass the renewal interval again"
+        "the re-issued witness must not bypass the renewal interval again"
     );
     f.ic.advance_time(Duration::from_secs(180 * 24 * 3600));
     f.ic.tick();
@@ -485,7 +498,8 @@ fn upgrade_renewal_replay_and_session_budget() {
     assert_eq!(original.user_key, renewed.user_key);
     assert!(renewed.expiration > original.expiration);
     assert!(
-        f.update::<Result<u64>>(
+        f.ic.update_call(
+            f.auth,
             Device::new(2).sender().unwrap(),
             "login",
             Encode!(&AuthenticatePasskey {
@@ -535,8 +549,9 @@ fn upgrade_renewal_replay_and_session_budget() {
     f.ic.advance_time(Duration::from_secs(60));
     f.ic.tick();
     let c = f.challenge(&outsider, AuthAction::Login);
-    assert_eq!(
-        f.update::<Result<u64>>(
+    assert!(
+        f.ic.update_call(
+            f.auth,
             outsider.sender().unwrap(),
             "login",
             Encode!(&AuthenticatePasskey {
@@ -544,8 +559,9 @@ fn upgrade_renewal_replay_and_session_budget() {
                 response: response(&c.challenge, false)
             })
             .unwrap()
-        ),
-        Err(Error::QuotaExceeded)
+        )
+        .is_err(),
+        "over-quota login ingress must be rejected before consensus"
     );
     assert_eq!(f.stats().sessions, 16);
     f.update::<Result<()>>(
@@ -567,7 +583,8 @@ fn upgrade_renewal_replay_and_session_budget() {
     .unwrap();
     assert_eq!(f.stats().sessions, 0);
     assert!(
-        f.update::<Result<()>>(
+        f.ic.update_call(
+            f.auth,
             outsider.sender().unwrap(),
             "logout_all",
             Encode!(&proof).unwrap()
@@ -609,17 +626,31 @@ fn invalid_requests_and_preparations_cannot_spend_completion_capacity() {
         challenge: c.challenge,
         response: response(&c.challenge, false),
     };
+    let balance_before = f.ic.cycle_balance(f.auth);
     for _ in 0..8 {
-        assert_eq!(
-            f.update::<Result<u64>>(
+        assert!(
+            f.ic.update_call(
+                f.auth,
                 outsider.sender().unwrap(),
                 "login",
                 Encode!(&proof).unwrap(),
-            ),
-            Err(Error::AuthRequired)
+            )
+            .is_err(),
+            "login without a pending challenge must be rejected in inspect_message"
         );
-        assert_eq!(
-            f.update::<Result<AuthChallenge>>(
+        assert!(
+            f.ic.update_call(
+                f.auth,
+                outsider.sender().unwrap(),
+                "logout",
+                vec![0u8; 1024],
+            )
+            .is_err(),
+            "oversized or idle logout must be rejected in inspect_message"
+        );
+        assert!(
+            f.ic.update_call(
+                f.auth,
                 outsider.sender().unwrap(),
                 "prepare_challenge",
                 Encode!(&ChallengeRequest {
@@ -627,10 +658,16 @@ fn invalid_requests_and_preparations_cannot_spend_completion_capacity() {
                     action: AuthAction::Login,
                 })
                 .unwrap(),
-            ),
-            Err(Error::QuotaExceeded)
+            )
+            .is_err(),
+            "over-budget prepare_challenge must be rejected in inspect_message"
         );
     }
+    assert_eq!(
+        f.ic.cycle_balance(f.auth),
+        balance_before,
+        "rejected ingress must not burn canister cycles"
+    );
     f.update::<Result<u64>>(second.sender().unwrap(), "login", Encode!(&proof).unwrap())
         .unwrap();
     f.verify(&f.delegation(&second).unwrap());
@@ -742,4 +779,228 @@ fn p256_ingress_and_targeted_child_delegation_are_accepted_by_ic() {
             "child targets must be enforced"
         );
     });
+}
+
+#[test]
+fn stateless_v2_auth_configurable_ttl_caller_bound_delegation_and_cleanup_timer() {
+    let f = Fixture::new();
+    let d1 = Device::new(11);
+    let d2 = Device::new(12);
+    let nonce1 = Hash::new([1; 32]);
+    let nonce2 = Hash::new([2; 32]);
+    let nonce3 = Hash::new([3; 32]);
+
+    // Default TTL stays 12h for upgraded/released client compatibility.
+    let ttl_bytes =
+        f.ic.query_call(
+            f.auth,
+            Principal::anonymous(),
+            "delegation_ttl_ms",
+            Encode!().unwrap(),
+        )
+        .unwrap();
+    assert_eq!(Decode!(&ttl_bytes, u64).unwrap(), AUTH_TTL_MS);
+
+    // Governance validators render lowercase hex fingerprints and unchanged notes.
+    let signer_hash = Hash::new([0xab; 32]);
+    let val_bytes =
+        f.ic.query_call(
+            f.auth,
+            Principal::anonymous(),
+            "validate_admin_set_android_signers",
+            Encode!(&vec![signer_hash]).unwrap(),
+        )
+        .unwrap();
+    let val = Decode!(&val_bytes, std::result::Result<String, String>)
+        .unwrap()
+        .unwrap();
+    assert!(val.contains(&"ab".repeat(32)), "expected hex output: {val}");
+
+    // Raise delegation TTL to 30 days via governance.
+    f.update::<Result<()>>(
+        f.controller,
+        "admin_set_delegation_ttl",
+        Encode!(&MAX_AUTH_TTL_MS).unwrap(),
+    )
+    .unwrap();
+    let val_ttl_bytes =
+        f.ic.query_call(
+            f.auth,
+            Principal::anonymous(),
+            "validate_admin_set_delegation_ttl",
+            Encode!(&MAX_AUTH_TTL_MS).unwrap(),
+        )
+        .unwrap();
+    let val_ttl = Decode!(&val_ttl_bytes, std::result::Result<String, String>)
+        .unwrap()
+        .unwrap();
+    assert!(val_ttl.contains("Matches current TTL"), "{val_ttl}");
+
+    // Stateless query challenge costs 0 cycles and completes via register_v2.
+    let balance = f.ic.cycle_balance(f.auth);
+    let c1_bytes =
+        f.ic.query_call(
+            f.auth,
+            d1.sender().unwrap(),
+            "issue_challenge",
+            Encode!(&StatelessChallengeRequest {
+                public_key: d1.der().into(),
+                action: AuthAction::Register,
+                client_nonce: nonce1,
+            })
+            .unwrap(),
+        )
+        .unwrap();
+    assert_eq!(f.ic.cycle_balance(f.auth), balance);
+    let c1 = Decode!(&c1_bytes, Result<AuthChallenge>).unwrap().unwrap();
+    let reg_v2 = RegisterPasskeyV2 {
+        public_key: d1.der().into(),
+        client_nonce: nonce1,
+        expires_at: c1.expires_at,
+        challenge: c1.challenge,
+        response: response(&c1.challenge, true),
+        admission: None,
+    };
+    let exp = f
+        .update::<Result<u64>>(
+            d1.sender().unwrap(),
+            "register_v2",
+            Encode!(&reg_v2).unwrap(),
+        )
+        .unwrap();
+    let now_ns = f.ic.get_time().as_nanos_since_unix_epoch();
+    assert!(exp > now_ns + (MAX_AUTH_TTL_MS - MINUTE) * NANOS_PER_MILLISECOND);
+
+    // get_delegation rejects anonymous and mismatched callers.
+    let anon =
+        f.ic.query_call(
+            f.auth,
+            Principal::anonymous(),
+            "get_delegation",
+            Encode!(&ByteBuf::from(d1.der())).unwrap(),
+        )
+        .unwrap();
+    assert_eq!(
+        Decode!(&anon, Result<AuthDelegation>).unwrap(),
+        Err(Error::AuthRequired)
+    );
+    let foreign =
+        f.ic.query_call(
+            f.auth,
+            d2.sender().unwrap(),
+            "get_delegation",
+            Encode!(&ByteBuf::from(d1.der())).unwrap(),
+        )
+        .unwrap();
+    assert_eq!(
+        Decode!(&foreign, Result<AuthDelegation>).unwrap(),
+        Err(Error::Forbidden)
+    );
+    let grant1 = f.delegation(&d1).unwrap();
+    f.verify(&grant1);
+    assert_eq!(f.runtime_stats().signatures, 1);
+    assert_eq!(f.runtime_stats().used_challenges, 1);
+
+    // login_v2 on d2 rejects invalid signature in inspect_message (0 cycles).
+    let c2_bytes =
+        f.ic.query_call(
+            f.auth,
+            d2.sender().unwrap(),
+            "issue_challenge",
+            Encode!(&StatelessChallengeRequest {
+                public_key: d2.der().into(),
+                action: AuthAction::Login,
+                client_nonce: nonce2,
+            })
+            .unwrap(),
+        )
+        .unwrap();
+    let c2 = Decode!(&c2_bytes, Result<AuthChallenge>).unwrap().unwrap();
+    let mut bad_login = AuthenticatePasskeyV2 {
+        public_key: d2.der().into(),
+        client_nonce: nonce2,
+        expires_at: c2.expires_at,
+        challenge: c2.challenge,
+        response: response(&c2.challenge, false),
+    };
+    bad_login.response.signature[5] ^= 1;
+    let bal = f.ic.cycle_balance(f.auth);
+    assert!(
+        f.ic.update_call(
+            f.auth,
+            d2.sender().unwrap(),
+            "login_v2",
+            Encode!(&bad_login).unwrap(),
+        )
+        .is_err()
+    );
+    assert_eq!(f.ic.cycle_balance(f.auth), bal);
+
+    let good_login = AuthenticatePasskeyV2 {
+        public_key: d2.der().into(),
+        client_nonce: nonce2,
+        expires_at: c2.expires_at,
+        challenge: c2.challenge,
+        response: response(&c2.challenge, false),
+    };
+    f.update::<Result<u64>>(
+        d2.sender().unwrap(),
+        "login_v2",
+        Encode!(&good_login).unwrap(),
+    )
+    .unwrap();
+    f.verify(&f.delegation(&d2).unwrap());
+
+    // Upgrade preserves USED_CHALLENGES, so replaying login_v2 is still rejected.
+    f.ic.upgrade_canister(f.auth, wasm(), Encode!().unwrap(), Some(f.controller))
+        .unwrap();
+    assert!(
+        f.ic.update_call(
+            f.auth,
+            d2.sender().unwrap(),
+            "login_v2",
+            Encode!(&good_login).unwrap(),
+        )
+        .is_err()
+    );
+    assert_eq!(f.runtime_stats().delegation_ttl_ms, MAX_AUTH_TTL_MS);
+
+    // Renew d1, advance past the 2-minute witness TTL, and confirm the idle timer sweeps it.
+    f.update::<Result<u64>>(d1.sender().unwrap(), "renew", Encode!().unwrap())
+        .unwrap();
+    assert_eq!(f.runtime_stats().signatures, 1);
+    f.ic.advance_time(Duration::from_secs(125));
+    f.ic.tick();
+    assert_eq!(f.runtime_stats().signatures, 0);
+    assert_eq!(f.runtime_stats().live_grants, 0);
+
+    // logout_all_v2 clears every session immediately.
+    let c3_bytes =
+        f.ic.query_call(
+            f.auth,
+            d1.sender().unwrap(),
+            "issue_challenge",
+            Encode!(&StatelessChallengeRequest {
+                public_key: d1.der().into(),
+                action: AuthAction::LogoutAll,
+                client_nonce: nonce3,
+            })
+            .unwrap(),
+        )
+        .unwrap();
+    let c3 = Decode!(&c3_bytes, Result<AuthChallenge>).unwrap().unwrap();
+    f.update::<Result<()>>(
+        d1.sender().unwrap(),
+        "logout_all_v2",
+        Encode!(&AuthenticatePasskeyV2 {
+            public_key: d1.der().into(),
+            client_nonce: nonce3,
+            expires_at: c3.expires_at,
+            challenge: c3.challenge,
+            response: response(&c3.challenge, false),
+        })
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(f.stats().sessions, 0);
 }

@@ -2512,6 +2512,7 @@ dependencies = [
  "dmsg_protocol",
  "dmsg_runtime",
  "dmsg_types",
+ "ed25519-dalek 3.0.0",
  "hmac 0.13.0",
  "ic-canister-sig-creation",
  "ic-cdk",

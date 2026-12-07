@@ -1,11 +1,16 @@
 //! Public contracts of dmsg_auth. Times are Unix milliseconds except delegation expiration.
-use crate::{Hash, MINUTE, user::AdmissionTicket};
+use crate::{DAY, Hash, MINUTE, user::AdmissionTicket};
 use candid::{CandidType, Principal};
 use serde::{Deserialize, Serialize};
 use serde_bytes::ByteBuf;
 
-/// Fixed lifetime of an issued delegation.
+/// Default and legacy lifetime of an issued delegation (12 hours).
+/// Upgraded canisters keep this default until governance adjusts it.
 pub const AUTH_TTL_MS: u64 = 12 * 60 * MINUTE;
+/// Minimum governance-configured delegation lifetime (12 hours).
+pub const MIN_AUTH_TTL_MS: u64 = AUTH_TTL_MS;
+/// Maximum governance-configured delegation lifetime (30 days, matching II).
+pub const MAX_AUTH_TTL_MS: u64 = 30 * DAY;
 /// Lifetime of a one-use interactive challenge.
 pub const CHALLENGE_TTL_MS: u64 = 5 * MINUTE;
 /// Maximum remembered devices per login identity.
@@ -65,6 +70,17 @@ pub struct ChallengeRequest {
     pub action: AuthAction,
 }
 
+/// A hardware caller asks for a stateless HMAC-bound challenge via query.
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct StatelessChallengeRequest {
+    /// P-256 SPKI DER; its self-authenticating Principal must be the caller.
+    pub public_key: ByteBuf,
+    /// Operation to authorize.
+    pub action: AuthAction,
+    /// Caller-generated 32-byte random nonce ensuring per-attempt uniqueness.
+    pub client_nonce: Hash,
+}
+
 /// Server-generated challenge, bound to the caller and operation.
 #[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct AuthChallenge {
@@ -109,6 +125,38 @@ pub struct AuthenticatePasskey {
     pub response: PasskeyResponse,
 }
 
+/// Registration completed against a stateless query-issued challenge.
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct RegisterPasskeyV2 {
+    /// P-256 SPKI DER; its self-authenticating Principal must be the caller.
+    pub public_key: ByteBuf,
+    /// Caller nonce supplied to `issue_challenge`.
+    pub client_nonce: Hash,
+    /// Exclusive challenge deadline in Unix milliseconds returned by `issue_challenge`.
+    pub expires_at: u64,
+    /// Server HMAC challenge returned by `issue_challenge`.
+    pub challenge: Hash,
+    /// WebAuthn creation result.
+    pub response: PasskeyResponse,
+    /// Ticket bound to this canister and the hardware caller.
+    pub admission: Option<AdmissionTicket>,
+}
+
+/// Login or logout-all assertion completed against a stateless query-issued challenge.
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct AuthenticatePasskeyV2 {
+    /// P-256 SPKI DER; its self-authenticating Principal must be the caller.
+    pub public_key: ByteBuf,
+    /// Caller nonce supplied to `issue_challenge`.
+    pub client_nonce: Hash,
+    /// Exclusive challenge deadline in Unix milliseconds returned by `issue_challenge`.
+    pub expires_at: u64,
+    /// Server HMAC challenge returned by `issue_challenge`.
+    pub challenge: Hash,
+    /// WebAuthn assertion result.
+    pub response: PasskeyResponse,
+}
+
 /// A delegation signed by the auth canister, addressed to the device key.
 #[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct AuthDelegation {
@@ -129,7 +177,7 @@ pub struct AuthStats {
     pub identities: u64,
     /// Stored sessions.
     pub sessions: u64,
-    /// Pending interactive challenges.
+    /// Live pending v1 interactive challenges.
     pub challenges: u64,
     /// Whether initialization has produced the identity salt.
     pub ready: bool,
@@ -141,6 +189,29 @@ pub struct AuthStats {
     pub stable_pages: u64,
     /// Canister cycle balance.
     pub cycles: u128,
+}
+
+/// Additional transient and policy telemetry for capacity monitoring.
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct AuthRuntimeStats {
+    /// Currently configured delegation lifetime, in milliseconds.
+    pub delegation_ttl_ms: u64,
+    /// Cached certified delegation signatures awaiting retrieval/pruning.
+    pub signatures: u64,
+    /// Cached transient grant states (cooldown + witness lookup).
+    pub live_grants: u64,
+    /// Retained persistent replay entries for completed stateless v2 challenges.
+    pub used_challenges: u64,
+    /// Distinct interactive callers tracked in the current UTC minute.
+    pub rate_callers: u64,
+    /// Interactive requests counted in the current UTC minute.
+    pub minute_requests: u32,
+    /// v1 challenge preparations counted in the current UTC minute.
+    pub minute_preparations: u32,
+    /// Renewals counted in the current UTC minute.
+    pub minute_renewals: u32,
+    /// Identities registered in the current UTC day.
+    pub day_registered: u32,
 }
 
 /// Fragment request to the first-party browser page; it never handles K_dev's secret.

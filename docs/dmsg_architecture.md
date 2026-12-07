@@ -132,6 +132,7 @@ Accounts, root secrets, funds and accounting must survive upgrades; reinstalling
 
 | Service | Code ceiling | Measurement source |
 | --- | --- | --- |
+| auth | Governance-configurable `max_identities` ≤ 500M, `daily_registrations` ≤ 10M, `requests_per_minute` / `renewals_per_minute` ≤ 200k, v1 `max_challenges` ≤ 100k (0 pauses); max 16 sessions/identity; delegation TTL 12h–30d | [Auth service](../src/dmsg_auth/README.md) |
 | user | 21 million accounts per home; 100,000 new accounts per UTC day | [Account capacity](../src/dmsg_user/README.md#容量与成本) |
 | handle | 10 million active names | [Name capacity](../src/dmsg_handle/README.md#容量与成本) |
 | COSE | 1 million accounts with recovery derivations, across all homes | [Recovery capacity](../src/dmsg_cose/README.md#容量与扩展) |
