@@ -3505,15 +3505,58 @@ fn recovery_derivation_enforces_min_cycles_window_cap_and_caller_fault_accountin
     // A delayed failure from an earlier takeover using the same device and
     // root generation must not refund an attempt in the current recovery.
     s.completed_recovery.as_mut().unwrap().completed_at = Some(late_at);
-    execution::settle_budget(
-        &mut s,
-        g2,
-        &ExecutionResult {
-            request_id: g2.request_id,
-            outcome: ExecutionOutcome::Failed(Error::Expired),
-            cycles_cost_upper_bound: 0,
-            cycles_charged: 0,
+    let expired_g2 = ExecutionResult {
+        request_id: g2.request_id,
+        outcome: ExecutionOutcome::Failed(Error::Expired),
+        cycles_cost_upper_bound: 0,
+        cycles_charged: 0,
+    };
+    execution::settle_budget(&mut s, g2, &expired_g2);
+    assert_eq!(s.completed_recovery.as_ref().unwrap().derivations, 1);
+
+    // Legacy receipts (completed_at = None) use the original recovery device's
+    // enrollment timestamp for refunds too, never refreshing on re-enrollment.
+    let recovered_id = Hash::new([4; 32]);
+    s.completed_recovery.as_mut().unwrap().completed_at = None;
+    s.devices.get_mut(&recovered_id).unwrap().added_at = late_at;
+    execution::settle_budget(&mut s, g2, &expired_g2);
+    assert_eq!(s.completed_recovery.as_ref().unwrap().derivations, 1);
+
+    s.devices.get_mut(&recovered_id).unwrap().added_at = completed_at;
+    s.devices.get_mut(&recovered_id).unwrap().added_by = Some(Hash::new([5; 32]));
+    let reenr = derive_request(&s, 4, root.generation, completed_at + 4);
+    assert_eq!(
+        derive(&mut s, p(1), &reenr, completed_at + 4),
+        Err(Error::Forbidden)
+    );
+    execution::settle_budget(&mut s, g2, &expired_g2);
+    assert_eq!(s.completed_recovery.as_ref().unwrap().derivations, 1);
+
+    // A matching legacy grant approved at/after the original enrollment still refunds.
+    s.devices.get_mut(&recovered_id).unwrap().added_by = None;
+    execution::settle_budget(&mut s, g2, &expired_g2);
+    assert_eq!(s.completed_recovery.as_ref().unwrap().derivations, 0);
+
+    // Revoking the recovered device permanently clears its root_generation right.
+    s.devices.insert(
+        Hash::new([5; 32]),
+        Device {
+            input: device(5, true),
+            added_at: completed_at + 5,
+            added_by: Some(recovered_id),
+            revoked_at: None,
+            next_sequence: 0,
         },
     );
-    assert_eq!(s.completed_recovery.as_ref().unwrap().derivations, 1);
+    let revoke_recovered = mutation(&s, revoke(4), 5, completed_at + 6);
+    account::apply(
+        &mut s,
+        p(1),
+        &revoke_recovered,
+        completed_at + 6,
+        p(7),
+        &PlanId::Free,
+    )
+    .unwrap();
+    assert_eq!(s.completed_recovery.as_ref().unwrap().root_generation, None);
 }

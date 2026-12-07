@@ -47,7 +47,7 @@ flowchart LR
 COSE 不验证设备签名，设备批准、账户状态和恢复资格由 user home 负责。COSE 的安全性等于“已登记 user home 的正确性 + COSE 自己的独立检查”。`execute` 按开销从低到高独立核对：
 
 - `grant.home_cose` 是本 canister、`caller == grant.home_user`、`account_id` 非全零。
-- caller 在已缓存的 `user_homes` 指纹表中且未被 `admin_set_home_paused` 暂停，账户 ID 第 4–9 字节等于该 home 的 5 字节分配器指纹。
+- caller 在已缓存的 `user_homes` 指纹表中，账户 ID 第 4–9 字节等于该 home 的 5 字节分配器指纹；新请求另要求该 home 未被 `admin_set_home_paused` 暂停（暂停期间仍可对账已有结果与超期满一小时的授权）。
 - `execution_sequence > 0`；`approved_at ≤ now + clock_skew_ms`（默认 30 秒，容忍跨子网时钟偏差），授权期限不超过 5 分钟。
 - 对查无记录的请求，授权到期满一小时后直接返回 `Err(ResultExpired)`。一小时是所有结果的最短保留期，治理延长保留期也不会使已清理的结果重新占用失败额度。
 - `request_id` 由账户、`security_epoch`、`device_id`、`device_sequence` 推出；当前活跃保留记录少于 64 条。
@@ -81,8 +81,8 @@ COSE 不再永久保留空闲 `Home` 或单调 `closed_sequence` 墓碑。由于
 
 1. 认证 caller 与 grant 绑定，读取活跃账户状态（如存在先将升级丢失回调的 `InFlight` 记为 `Unknown`）。
 2. 同一 `request_id` 已存在：摘要（`dmsg/cose-execution/v4`，覆盖完整 grant）相同则返回原结果，否则返回 `IdempotencyConflict`。
-3. home 已暂停或全局预算任一项为 `0` 时，拒绝新请求；已有结果和过期结果仍可对账。
-4. 新请求校验 `execution_sequence > 0`、序号、授权时间窗（含 `clock_skew_ms`）、活跃保留数 `< 64` 与 `request_id`。授权到期已满一小时且查无记录时返回 `Err(ResultExpired)`。新活跃账户先顺带回收最多 8 条已到期索引项，再检查 `max_active_accounts`。
+3. 查无记录时先校验 `execution_sequence > 0`、序号、授权时间窗（含 `clock_skew_ms`）、授权到期是否已满一小时（满一小时直接返回 `Err(ResultExpired)`）、活跃保留数 `< 64` 与 `request_id`。
+4. home 已暂停或全局预算任一项为 `0` 时，拒绝新请求（单 home 暂停时即便账户活跃窗口已满 64 条也返回 `Unavailable`）；已有结果与到期满一小时的授权已在前两步完成对账。新活跃账户先顺带回收最多 8 条已到期索引项，再检查 `max_active_accounts`。
 5. 已过期或执行前检查失败的请求消耗单账户 `daily_failures` 额度，写入 `Failed` 并注册到期索引。
 6. 合法派生先预检流动 cycles `≥ reserved + 2B`（不足直接返回可重试 `Err(Unavailable)`，不消耗序号与预算），再预留单账户与全局预算，写入 `Executing` 并在 `EXPIRY` 登记 `retire_at = 0`、在内存 `AWAITING` 登记在途，单次 Candid 编码后直调管理 canister `vetkd_derive_key`（unbounded wait）。
 7. 回调重读当前时间、账户状态与 `account_limits`，截断诊断错误（`≤ 256 B` UTF-8），写入紧凑 `Completed` / `Failed` / `Unknown`，结算预算（`executed = failure.is_none() || cycles_charged > 0`，与 `dmsg_user` 一致），更新 `EXPIRY` 到期键并同步按需清理定时器。

@@ -681,9 +681,9 @@ fn resolve_abandoned_from_index(
     unknown_retention_ms: u64,
     max_entries: usize,
     within_budget: impl Fn() -> bool,
-) -> (u32, Option<AccountId>) {
+) -> (u32, Option<AccountId>, bool) {
     let Some(start) = ABANDONED_CURSOR.take() else {
-        return (0, None);
+        return (0, None, false);
     };
     let keys: Vec<_> = with_expiry(|map| {
         map.into_iter()
@@ -693,13 +693,23 @@ fn resolve_abandoned_from_index(
     });
     let mut touched = 0u32;
     let mut last = None;
+    let mut exhausted = false;
     for (i, key) in keys.into_iter().enumerate() {
         if i == max_entries || (i > 0 && !within_budget()) {
             ABANDONED_CURSOR.set(Some(key));
+            exhausted = i < max_entries;
             break;
         }
         let (_, account_id, seq) = parse_expiry_key(&key);
-        if last == Some(account_id) || awaiting(account_id.0, seq) {
+        if awaiting(account_id.0, seq) {
+            continue;
+        }
+        if last == Some(account_id) {
+            // All non-awaiting InFlight records for this account were already handled above;
+            // drop any extra stale index marker without reloading the Home row.
+            with_expiry_mut(|e| {
+                e.remove(&key);
+            });
             continue;
         }
         if let Some(mut h) = home(&account_id) {
@@ -708,7 +718,7 @@ fn resolve_abandoned_from_index(
             } else {
                 // Stale index marker left behind if the record was already resolved.
                 with_expiry_mut(|e| {
-                    e.remove(&expiry_key(0, account_id.0, seq));
+                    e.remove(&key);
                 });
             }
         } else {
@@ -719,7 +729,7 @@ fn resolve_abandoned_from_index(
         touched += 1;
         last = Some(account_id);
     }
-    (touched, last)
+    (touched, last, exhausted)
 }
 
 /// Remove up to `max_entries` expired results and idle accounts in `O(expired)`,
@@ -761,20 +771,22 @@ pub(crate) fn prune_executions(
         }
     }
 
+    let mut abandoned_exhausted = false;
     if homes_scanned == 0 || within_budget() {
-        let (abandoned_homes, abandoned_last) = resolve_abandoned_from_index(
+        let (abandoned_homes, abandoned_last, exhausted) = resolve_abandoned_from_index(
             now,
             limits.unknown_retention_ms,
             max_entries,
             &within_budget,
         );
         homes_scanned += abandoned_homes;
+        abandoned_exhausted = exhausted;
         if abandoned_last.is_some() {
             last = abandoned_last;
         }
     }
 
-    if homes_scanned == 0 || within_budget() {
+    if !abandoned_exhausted && (homes_scanned == 0 || within_budget()) {
         let (scanned, removed, expired_last) = prune_expired(now, max_entries, within_budget);
         homes_scanned += scanned;
         results_removed += removed;
@@ -1211,5 +1223,105 @@ mod tests {
         assert_eq!((rest.homes_scanned, rest.results_removed), (3, 3));
         assert_eq!(rest.next_after, None);
         assert_eq!(accounts(), 10);
+    }
+
+    #[test]
+    fn cleanup_removes_multiple_stale_in_flight_markers_and_stops_on_budget() {
+        init_test_config();
+        let limits = CoseAccountLimits::default();
+        let missing = AccountId([80; 12]);
+        let active = AccountId([81; 12]);
+        let expired = AccountId([82; 12]);
+
+        // Two stale markers for an evicted account with no Home row.
+        with_expiry_mut(|e| {
+            e.insert(expiry_key(0, missing.0, 1), ());
+            e.insert(expiry_key(0, missing.0, 2), ());
+        });
+
+        // Active account: seq 1 abandoned InFlight, seq 2 live awaiting, seq 3 & 4 stale markers.
+        let mut h = model::Home::default();
+        for seq in 1..=2 {
+            let req = Hash::new([seq as u8; 32]);
+            h.executions.insert(
+                seq,
+                model::Execution {
+                    request_id: req,
+                    digest: req,
+                    expires_at: MINUTE,
+                    retire_at: 0,
+                    state: model::ExecutionState::InFlight,
+                },
+            );
+            let res = ExecutionResult {
+                request_id: req,
+                cycles_cost_upper_bound: 5,
+                cycles_charged: 0,
+                outcome: ExecutionOutcome::Executing,
+            };
+            save_execution(&active, &mut h, seq, &res, 0, &[], 2);
+        }
+        with_expiry_mut(|e| {
+            e.insert(expiry_key(0, active.0, 3), ());
+            e.insert(expiry_key(0, active.0, 4), ());
+        });
+        let live = AwaitingCall::begin(&active, 2);
+
+        start_abandoned_scan();
+        let cleaned = prune_executions(2, CLEANUP_BATCH, || true);
+        assert_eq!(cleaned.next_after, None);
+        assert_eq!(cleaned.homes_scanned, 2);
+        assert_eq!(
+            execution(&active, 1, Hash::new([1; 32])).unwrap().outcome,
+            ExecutionOutcome::Unknown(Error::ExecutionUnknown)
+        );
+        // Only seq 1's Unknown expiry key and seq 2's live InFlight key remain.
+        assert_eq!(expiry_len(), 2);
+        assert!(with_expiry(|m| m
+            .unwrap()
+            .contains_key(&expiry_key(0, active.0, 2))));
+        assert!(with_expiry(|m| {
+            m.unwrap().contains_key(&expiry_key(
+                MINUTE + limits.unknown_retention_ms,
+                active.0,
+                1,
+            ))
+        }));
+
+        // When the abandoned sweep stops early for budget after skipping only live
+        // awaiting keys, prune_executions must not spill over into prune_expired.
+        let live2 = AwaitingCall::begin(&active, 5);
+        with_expiry_mut(|e| {
+            e.insert(expiry_key(0, active.0, 5), ());
+        });
+        let mut eh = model::Home::default();
+        let ereq = Hash::new([9; 32]);
+        let retire_at = MINUTE + limits.result_retention_ms;
+        eh.executions.insert(
+            1,
+            model::Execution {
+                request_id: ereq,
+                digest: ereq,
+                expires_at: MINUTE,
+                retire_at,
+                state: model::ExecutionState::Terminal,
+            },
+        );
+        let eres = ExecutionResult {
+            request_id: ereq,
+            cycles_cost_upper_bound: 0,
+            cycles_charged: 0,
+            outcome: ExecutionOutcome::Failed(Error::Expired),
+        };
+        save_execution(&expired, &mut eh, 1, &eres, retire_at, &[], 2);
+
+        start_abandoned_scan();
+        let paused = prune_executions(2 * DAY, CLEANUP_BATCH, || false);
+        assert_eq!((paused.homes_scanned, paused.results_removed), (0, 0));
+        assert!(paused.next_after.is_some());
+        assert!(home(&expired).is_some());
+
+        drop(live2);
+        drop(live);
     }
 }

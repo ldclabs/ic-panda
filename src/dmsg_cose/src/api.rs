@@ -688,8 +688,13 @@ async fn execute(grant: ExecutionGrant) -> CoseResult<ExecutionResult> {
 
     let at = now();
     let (mut h, existed) = load_or_default_home(&grant.account_id, at, limits.unknown_retention_ms);
-    if let Some(sequence) = h.check(&grant, at, &limits)? {
-        return execution(&grant.account_id, sequence, grant.request_id);
+    match h.check(&grant, at, &limits) {
+        Ok(Some(sequence)) => return execution(&grant.account_id, sequence, grant.request_id),
+        Ok(None) => {}
+        Err(Error::QuotaExceeded) if home_paused => {
+            return Err(Error::Unavailable("user home is paused".into()));
+        }
+        Err(err) => return Err(err),
     }
     // Pauses stop new work. A user home must still be able to settle an old
     // grant, including when its result expired during the pause.

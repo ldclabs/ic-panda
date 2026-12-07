@@ -736,6 +736,11 @@ pub(crate) fn apply_with_pq_cached(
             // Revoking either device ends its succession.
             next.successions
                 .retain(|old, new| old != device_id && new != device_id);
+            if let Some(receipt) = &mut next.completed_recovery
+                && receipt.device_id == *device_id
+            {
+                receipt.root_generation = None;
+            }
             ensure_valid(has_administrator(&next), "last administrator")?;
             changed(&mut next, &s.root_recipients());
         }

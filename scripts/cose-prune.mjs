@@ -18,7 +18,18 @@ const pageType = IDL.Record({
 
 const hex = (bytes) => Buffer.from(bytes).toString('hex')
 
-/** Run one cleanup pass from `after` (an `opt blob` cursor) to its end. */
+const parseCursor = (value) => {
+  if (!/^[0-9a-fA-F]{24}$/.test(value)) {
+    throw new Error('--after must be 24 hex characters (12-byte account ID)')
+  }
+  return Uint8Array.from(Buffer.from(value, 'hex'))
+}
+
+/**
+ * Run one cleanup pass to its end. `dmsg_cose` tracks its internal cursors,
+ * so re-running after an interruption continues automatically; `after` is
+ * forwarded for interface compatibility.
+ */
 export async function prunePass(cose, after = [], log = () => {}) {
   let pages = 0
   let removed = 0
@@ -83,10 +94,10 @@ async function main() {
       return IDL.decode([pageType], Uint8Array.from(Buffer.from(reply.trim(), 'hex')))[0]
     }
   }
-  const after = values.after ? [Uint8Array.from(Buffer.from(values.after, 'hex'))] : []
-  // Name the cursor after every full page, so an interrupted pass can resume.
+  const after = values.after ? [parseCursor(values.after)] : []
+  // Log progress after every full page; COSE tracks remaining work internally.
   const { pages, removed } = await prunePass(cose, after, (page) => {
-    if (page.next_after.length) console.error(`Done up to --after ${hex(page.next_after[0])}`)
+    if (page.next_after.length) console.error(`Done up to ${hex(page.next_after[0])}`)
   })
   console.log(`Scanned ${pages} pages and removed ${removed} expired results.`)
 }

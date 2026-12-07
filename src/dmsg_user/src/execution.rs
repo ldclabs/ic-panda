@@ -344,6 +344,18 @@ const RECOVERY_DERIVATION_WINDOW: u64 = 30 * DAY;
 /// Maximum vetKD derivations allowed under a single completed recovery.
 const MAX_RECOVERY_DERIVATIONS: u32 = 10;
 
+/// Effective completion time for a recovery receipt. Legacy receipts without
+/// `completed_at` fall back to the original recovery device's enrollment time,
+/// rejecting devices re-enrolled later via `AddDevice` (`added_by: Some(_)`).
+fn recovery_completed_at(s: &AccountState, receipt: &RecoveryReceipt) -> Option<u64> {
+    receipt.completed_at.or_else(|| {
+        s.devices
+            .get(&receipt.device_id)
+            .filter(|d| d.added_by.is_none())
+            .map(|d| d.added_at)
+    })
+}
+
 /// Read-only authorization of a recovered device's derivation: only the
 /// committed generation it was enrolled for, within the recovery window and
 /// attempt cap, until it commits a new root. Each new request counts against
@@ -373,13 +385,14 @@ pub(crate) fn check_derivation(
                 .is_some_and(|r| r.generation == input.generation),
         Error::Forbidden,
     )?;
-    // Recovery replaced the device table and enrolled this device at completion.
-    // The enrollment time was already persisted before receipts had a timestamp.
+    // Recovery replaced the device table and enrolled this device at completion
+    // with `added_by: None`. Reject a revoked device evicted and re-enrolled later.
     let device = s
         .devices
         .get(&receipt.device_id)
         .ok_or(Error::DeviceNotApproved)?;
-    let completed_at = receipt.completed_at.unwrap_or(device.added_at);
+    ensure(device.added_by.is_none(), Error::Forbidden)?;
+    let completed_at = recovery_completed_at(s, receipt).ok_or(Error::Forbidden)?;
     ensure(
         now < completed_at.saturating_add(RECOVERY_DERIVATION_WINDOW),
         Error::Expired,
@@ -487,13 +500,15 @@ pub(crate) fn settle_budget(
         _ => return,
     };
     s.budget.settle(grant.approved_at, 0, 0, executed);
+    let completed_at = s
+        .completed_recovery
+        .as_ref()
+        .and_then(|receipt| recovery_completed_at(s, receipt));
     if !executed
         && let Some(receipt) = &mut s.completed_recovery
         && receipt.device_id == grant.device_id
         && receipt.root_generation == Some(grant.generation)
-        && receipt
-            .completed_at
-            .is_none_or(|at| grant.approved_at >= at)
+        && completed_at.is_some_and(|at| grant.approved_at >= at)
     {
         receipt.derivations = receipt.derivations.saturating_sub(1);
     }

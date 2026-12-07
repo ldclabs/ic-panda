@@ -29,6 +29,7 @@ test('CLI uses the selected icp identity and decodes the Candid reply', (t) => {
     { mode: 0o755 }
   )
   const argsLog = join(dir, 'args.json')
+  const afterHex = '0102030405060708090a0b0c'
   const output = execFileSync(
     process.execPath,
     [
@@ -40,7 +41,7 @@ test('CLI uses the selected icp identity and decodes the Candid reply', (t) => {
       '--identity',
       'controller',
       '--after',
-      'ab'
+      afterHex
     ],
     {
       encoding: 'utf8',
@@ -50,11 +51,23 @@ test('CLI uses the selected icp identity and decodes the Candid reply', (t) => {
   const args = JSON.parse(readFileSync(argsLog, 'utf8'))
   assert.deepEqual(args.slice(0, 4), ['canister', 'call', 'aaaaa-aa', 'prune_executions'])
   assert.deepEqual(IDL.decode([cursorType], Uint8Array.from(Buffer.from(args[4], 'hex'))), [
-    cursor(0xab)
+    [Uint8Array.from(Buffer.from(afterHex, 'hex'))]
   ])
   assert.equal(args[args.indexOf('--identity') + 1], 'controller')
   assert.equal(args[args.indexOf('--root-key') + 1], 'fetch')
   assert.match(output, /removed 3 expired results/)
+})
+
+test('CLI rejects --after cursors that are not 12-byte hex account IDs', () => {
+  assert.throws(
+    () =>
+      execFileSync(
+        process.execPath,
+        [join(import.meta.dirname, 'cose-prune.mjs'), '--canister', 'aaaaa-aa', '--after', 'ab'],
+        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
+      ),
+    /24 hex characters/
+  )
 })
 
 test('follows next_after until a short page ends the pass', async () => {

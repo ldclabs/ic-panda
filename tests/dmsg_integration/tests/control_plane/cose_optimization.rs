@@ -799,6 +799,30 @@ fn cose_budget_change_keeps_key_identity_and_current_usage() {
     assert_eq!(state.config, f.config);
     // The retained successful result keeps its conservative cost upper bound.
     assert!(f.result(&first).unwrap().cycles_cost_upper_bound > 0);
+    // A paused home still reports Unavailable for new work even when the account window is full.
+    f.set_account_limits(CoseAccountLimits {
+        daily_failures: 64,
+        ..Default::default()
+    })
+    .unwrap();
+    for seq in 1..=64 {
+        assert_eq!(
+            f.execute(&f.expired(7, seq)).unwrap().outcome,
+            ExecutionOutcome::Failed(Error::Expired)
+        );
+    }
+    let pause_full: Result<()> = update(
+        &f.ic,
+        f.cose,
+        governance,
+        "admin_set_home_paused",
+        (f.home, true),
+    );
+    assert_eq!(pause_full, Ok(()));
+    assert!(matches!(
+        f.execute(&f.grant(7, 65)),
+        Err(Error::Unavailable(_))
+    ));
 }
 
 #[test]
