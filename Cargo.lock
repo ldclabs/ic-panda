@@ -2675,6 +2675,7 @@ dependencies = [
  "ic-cdk-management-canister 0.3.0",
  "ic-cdk-timers",
  "ic-stable-structures",
+ "ic0",
  "lib_dummy_getrandom",
  "serde",
  "serde_bytes",

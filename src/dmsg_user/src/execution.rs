@@ -364,7 +364,6 @@ pub(crate) fn check_derivation(
         fingerprint,
         now,
     )?;
-    validate_transport_key(&input.transport_public_key)?;
     let receipt = s.completed_recovery.as_ref().ok_or(Error::Forbidden)?;
     ensure(
         receipt.device_id == input.approval.device_id
@@ -374,16 +373,26 @@ pub(crate) fn check_derivation(
                 .is_some_and(|r| r.generation == input.generation),
         Error::Forbidden,
     )?;
-    if let Some(completed_at) = receipt.completed_at {
-        ensure(
-            now < completed_at.saturating_add(RECOVERY_DERIVATION_WINDOW),
-            Error::Expired,
-        )?;
-    }
+    // Recovery replaced the device table and enrolled this device at completion.
+    // The enrollment time was already persisted before receipts had a timestamp.
+    let device = s
+        .devices
+        .get(&receipt.device_id)
+        .ok_or(Error::DeviceNotApproved)?;
+    let completed_at = receipt.completed_at.unwrap_or(device.added_at);
+    ensure(
+        now < completed_at.saturating_add(RECOVERY_DERIVATION_WINDOW),
+        Error::Expired,
+    )?;
     ensure(
         receipt.derivations < MAX_RECOVERY_DERIVATIONS,
         Error::QuotaExceeded,
     )?;
+    ensure(
+        (MIN_DERIVE_MAX_CYCLES..=MAX_DERIVE_MAX_CYCLES).contains(&input.max_cycles),
+        Error::QuotaExceeded,
+    )?;
+    validate_transport_key(&input.transport_public_key)?;
     check_device(
         s,
         caller,
@@ -393,10 +402,6 @@ pub(crate) fn check_derivation(
         // Recovery needs no approval key: the lost devices took theirs.
         (Some(Capability::RootManage), true, None),
         now,
-    )?;
-    ensure(
-        (MIN_DERIVE_MAX_CYCLES..=MAX_DERIVE_MAX_CYCLES).contains(&input.max_cycles),
-        Error::QuotaExceeded,
     )?;
     let mut budget = s.budget.clone();
     budget.count(now, s.sensitive_policy.daily_executions)?;
@@ -486,6 +491,9 @@ pub(crate) fn settle_budget(
         && let Some(receipt) = &mut s.completed_recovery
         && receipt.device_id == grant.device_id
         && receipt.root_generation == Some(grant.generation)
+        && receipt
+            .completed_at
+            .is_none_or(|at| grant.approved_at >= at)
     {
         receipt.derivations = receipt.derivations.saturating_sub(1);
     }

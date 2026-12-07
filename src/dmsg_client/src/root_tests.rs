@@ -952,10 +952,20 @@ fn wraps_v4_bundle_mixed_recipients_and_recovers_v4_to_v3_to_v2_chain_with_paper
     );
 }
 
-#[test]
-fn offline_mainnet_recovery_key_matches_cose_pins_and_is_valid_g2() {
+#[tokio::test]
+async fn offline_mainnet_recovery_key_matches_cose_pins_and_is_valid_g2() {
+    let dir = crate::testing::TempDir::new();
+    let mut client = crate::testing::unlocked(&dir.0, false, None);
+    client.config.environment = Environment::Production;
     let cose = candid::Principal::from_text("wcwxh-xqaaa-aaaaj-qsjwq-cai").unwrap();
-    let derived = derive_mainnet_recovery_key(cose, &Environment::Production, "key_1").unwrap();
+    let derived = client
+        .recovery_key(&AccountId([1; 12]), 1, cose)
+        .await
+        .unwrap();
+    assert!(matches!(
+        client.recovery_key(&AccountId([0; 12]), 1, cose).await,
+        Err(Error::InvalidInput(_))
+    ));
     assert_eq!(derived.home_cose, cose.to_text());
     assert_eq!(derived.key_name, "key_1");
     let raw = unb64(&derived.public_key).unwrap();

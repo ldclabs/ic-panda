@@ -150,6 +150,8 @@ thread_local! {
     // empties it and a trapped callback drops its entry, so an InFlight record
     // absent here lost its callback.
     static AWAITING: RefCell<BTreeSet<([u8; 12], u64)>> = const { RefCell::new(BTreeSet::new()) };
+    // Inclusive next key in the in-flight prefix after an upgrade or callback trap.
+    static ABANDONED_CURSOR: Cell<Option<[u8; 28]>> = const { Cell::new(None) };
     // Heap RAII marker preventing `initialize_keys` from locking in `Initializing` after a trap.
     static INITIALIZING: Cell<bool> = const { Cell::new(false) };
     #[cfg(target_arch = "wasm32")]
@@ -315,6 +317,15 @@ impl AwaitingCall {
 impl Drop for AwaitingCall {
     fn drop(&mut self) {
         AWAITING.with_borrow_mut(|s| s.remove(&self.0));
+        #[cfg(target_arch = "wasm32")]
+        if ic_cdk::futures::is_recovering_from_trap() {
+            let (account, sequence) = self.0;
+            let key = expiry_key(0, account, sequence);
+            ABANDONED_CURSOR.set(Some(
+                ABANDONED_CURSOR.get().map_or(key, |cursor| cursor.min(key)),
+            ));
+            sync_cleanup_timer(nanos_to_millis(ic_cdk::api::time()), 0);
+        }
     }
 }
 
@@ -361,49 +372,71 @@ pub(crate) fn save_execution(
     removed: &[model::PrunedEntry],
     now: u64,
 ) {
-    let account = account_id.as_slice();
+    remove_pruned_entries(account_id, removed);
     EXECUTIONS.with_borrow_mut(|t| {
-        for entry in removed {
-            t.remove(&execution_key(account, entry.sequence));
-        }
-        t.insert(execution_key(account, sequence), encode_result(result));
+        t.insert(
+            execution_key(account_id.as_slice(), sequence),
+            encode_result(result),
+        );
     });
     with_expiry_mut(|e| {
-        for entry in removed {
-            if entry.retire_at > 0 {
-                e.remove(&expiry_key(entry.retire_at, account_id.0, entry.sequence));
-            }
-        }
         if new_retire_at > 0 {
             e.remove(&expiry_key(0, account_id.0, sequence));
         }
         e.insert(expiry_key(new_retire_at, account_id.0, sequence), ());
     });
-    if !removed.is_empty() {
-        let unknown_removed = removed.iter().filter(|e| e.was_unknown).count() as u64;
-        record_pruned(removed.len() as u64, unknown_removed);
-    }
     put_home(account_id, h, now);
 }
 
-/// Remove a specific `Unknown` execution retired by governance before its TTL.
-pub(crate) fn remove_retired_unknown(
-    account_id: &AccountId,
-    h: &mut model::Home,
-    sequence: u64,
-    retire_at: u64,
-    now: u64,
-) {
-    EXECUTIONS.with_borrow_mut(|t| {
-        t.remove(&execution_key(account_id.as_slice(), sequence));
-    });
-    if retire_at > 0 {
-        with_expiry_mut(|e| {
-            e.remove(&expiry_key(retire_at, account_id.0, sequence));
-        });
+fn remove_pruned_entries(account: &AccountId, removed: &[model::PrunedEntry]) {
+    if removed.is_empty() {
+        return;
     }
-    record_pruned(1, 1);
-    put_home(account_id, h, now);
+    let mut unknown_removed = 0;
+    EXECUTIONS.with_borrow_mut(|t| {
+        for entry in removed {
+            t.remove(&execution_key(account.as_slice(), entry.sequence));
+            // Unmigrated schema 10 results have no index entry or active gauge yet.
+            if entry.retire_at != 0 {
+                with_expiry_mut(|index| {
+                    index.remove(&expiry_key(entry.retire_at, account.0, entry.sequence))
+                });
+                unknown_removed += u64::from(entry.was_unknown);
+            }
+        }
+    });
+    record_pruned(removed.len() as u64, unknown_removed);
+}
+
+/// Close an Unknown without turning a later replay into a zero-cost Failed(Expired).
+pub(crate) fn retire_unknown(account_id: &AccountId, h: &mut model::Home, sequence: u64, now: u64) {
+    let entry = h.executions.get_mut(&sequence).expect("checked unknown");
+    let retire_at = entry.retire_at;
+    let keep_until = entry.expires_at.saturating_add(model::MIN_RETENTION_MS);
+    if now < keep_until {
+        let mut result = execution(account_id, sequence, entry.request_id).expect("unknown result");
+        result.outcome = ExecutionOutcome::ResultExpired;
+        entry.state = model::ExecutionState::Terminal;
+        entry.retire_at = keep_until;
+        if retire_at != 0 {
+            with_expiry_mut(|e| e.remove(&expiry_key(retire_at, account_id.0, sequence)));
+        }
+        save_execution(account_id, h, sequence, &result, keep_until, &[], now);
+        if retire_at != 0 {
+            record_pruned(0, 1);
+        }
+    } else {
+        h.executions.remove(&sequence);
+        remove_pruned_entries(
+            account_id,
+            &[model::PrunedEntry {
+                sequence,
+                retire_at,
+                was_unknown: true,
+            }],
+        );
+        put_home(account_id, h, now);
+    }
 }
 
 pub(crate) fn execution(
@@ -592,8 +625,7 @@ pub(crate) fn migrate_legacy_homes(
     let mut results_removed = 0u32;
     let mut last = None;
     let mut stopped_early = false;
-    let mut new_unknown_total = 0u64;
-    let mut active_unknown_seen = 0u64;
+    let mut active_unknown_added = 0u64;
     for raw_key in keys {
         if scanned > 0 && !within_budget() {
             stopped_early = true;
@@ -606,45 +638,20 @@ pub(crate) fn migrate_legacy_homes(
             continue;
         };
         let mut h = decode_home(&raw_home);
-        let abandoned = h.abandon(
-            |seq| awaiting(account_id.0, seq),
-            limits.unknown_retention_ms,
-        );
-        if !abandoned.is_empty() {
-            EXECUTIONS.with_borrow_mut(|t| {
-                for (seq, _) in &abandoned {
-                    let k = execution_key(account_id.as_slice(), *seq);
-                    if let Some(old) = t.get(&k) {
-                        t.insert(k, rewrite_abandoned_result(&old));
-                    }
-                }
-            });
-            new_unknown_total += abandoned.len() as u64;
-        }
-        let mut expired_seqs = Vec::new();
-        for (&seq, exec) in &mut h.executions {
-            let retire_at = exec.effective_retire_at(limits);
-            exec.retire_at = retire_at;
-            if exec.state != model::ExecutionState::InFlight && retire_at <= now {
-                expired_seqs.push(seq);
-            }
-        }
-        if !expired_seqs.is_empty() {
-            EXECUTIONS.with_borrow_mut(|t| {
-                for seq in &expired_seqs {
-                    t.remove(&execution_key(account_id.as_slice(), *seq));
-                    h.executions.remove(seq);
-                }
-            });
-            results_removed += expired_seqs.len() as u32;
-        }
+        resolve_abandoned(&account_id, &mut h, limits.unknown_retention_ms);
+        let removed = h.prune(now, limits);
+        remove_pruned_entries(&account_id, &removed);
+        results_removed += removed.len() as u32;
         if !h.executions.is_empty() {
             with_expiry_mut(|e| {
-                for (&seq, exec) in &h.executions {
-                    if exec.state == model::ExecutionState::Unknown {
-                        active_unknown_seen += 1;
+                for (&seq, exec) in &mut h.executions {
+                    // Live writes may have already migrated this entry ahead of the cursor.
+                    if exec.retire_at == 0 && exec.state != model::ExecutionState::InFlight {
+                        exec.retire_at = exec.effective_retire_at(limits);
+                        e.insert(expiry_key(exec.retire_at, account_id.0, seq), ());
+                        active_unknown_added +=
+                            u64::from(exec.state == model::ExecutionState::Unknown);
                     }
-                    e.insert(expiry_key(exec.retire_at, account_id.0, seq), ());
                 }
             });
         }
@@ -652,14 +659,8 @@ pub(crate) fn migrate_legacy_homes(
         scanned += 1;
         last = Some(account_id);
     }
-    if new_unknown_total > 0 || active_unknown_seen > 0 || results_removed > 0 {
-        update_global(|g| {
-            g.unknown = g.unknown.saturating_add(new_unknown_total);
-            g.active_unknown = g.active_unknown.saturating_add(active_unknown_seen);
-            g.pruned_total = g.pruned_total.saturating_add(u64::from(results_removed));
-            Ok(())
-        })
-        .expect("legacy migration counters");
+    if active_unknown_added != 0 {
+        count_unknown(0, active_unknown_added);
     }
     let next = if has_more || stopped_early {
         last
@@ -669,19 +670,10 @@ pub(crate) fn migrate_legacy_homes(
     (scanned, results_removed, next)
 }
 
-fn has_abandoned_in_flight() -> bool {
-    with_expiry(|opt| {
-        let Some(map) = opt else {
-            return false;
-        };
-        for key in map.keys_range([0u8; 28]..=IN_FLIGHT_MAX_KEY) {
-            let (_, account, seq) = parse_expiry_key(&key);
-            if !awaiting(account.0, seq) {
-                return true;
-            }
-        }
-        false
-    })
+pub(crate) fn start_abandoned_scan() {
+    ABANDONED_CURSOR.set(with_expiry(|map| {
+        map?.keys_range(..=IN_FLIGHT_MAX_KEY).next()
+    }));
 }
 
 fn resolve_abandoned_from_index(
@@ -690,34 +682,25 @@ fn resolve_abandoned_from_index(
     max_entries: usize,
     within_budget: impl Fn() -> bool,
 ) -> (u32, Option<AccountId>) {
-    let mut keys: Vec<[u8; 28]> = Vec::new();
-    with_expiry(|opt| {
-        let Some(map) = opt else {
-            return;
-        };
-        for key in map.keys_range([0u8; 28]..=IN_FLIGHT_MAX_KEY) {
-            let (_, account, seq) = parse_expiry_key(&key);
-            if !awaiting(account.0, seq) {
-                keys.push(key);
-                if keys.len() == max_entries {
-                    break;
-                }
-            }
-        }
-    });
-    if keys.is_empty() {
+    let Some(start) = ABANDONED_CURSOR.take() else {
         return (0, None);
-    }
+    };
+    let keys: Vec<_> = with_expiry(|map| {
+        map.into_iter()
+            .flat_map(|m| m.keys_range(start..=IN_FLIGHT_MAX_KEY))
+            .take(max_entries + 1)
+            .collect()
+    });
     let mut touched = 0u32;
     let mut last = None;
-    let mut seen = BTreeSet::new();
-    for key in keys {
-        let (_, account_id, seq) = parse_expiry_key(&key);
-        if !seen.insert(account_id) {
-            continue;
-        }
-        if touched > 0 && !within_budget() {
+    for (i, key) in keys.into_iter().enumerate() {
+        if i == max_entries || (i > 0 && !within_budget()) {
+            ABANDONED_CURSOR.set(Some(key));
             break;
+        }
+        let (_, account_id, seq) = parse_expiry_key(&key);
+        if last == Some(account_id) || awaiting(account_id.0, seq) {
+            continue;
         }
         if let Some(mut h) = home(&account_id) {
             if resolve_abandoned(&account_id, &mut h, unknown_retention_ms) {
@@ -757,9 +740,8 @@ pub(crate) fn prune_executions(
     let mut last = None;
 
     if let Some(cursor) = migration_cursor {
-        let cursor_arg = (cursor != AccountId([0; 12])).then_some(cursor);
         let (scanned, removed, next) = migrate_legacy_homes(
-            cursor_arg,
+            Some(cursor),
             now,
             &limits,
             LEGACY_MIGRATION_BATCH,
@@ -792,75 +774,14 @@ pub(crate) fn prune_executions(
         }
     }
 
-    if now >= 1 && (homes_scanned == 0 || within_budget()) {
-        let end_key = expiry_key(now, [0xff; 12], u64::MAX);
-        let mut grouped: BTreeMap<AccountId, Vec<[u8; 28]>> = BTreeMap::new();
-        let mut collected = 0usize;
-        with_expiry(|opt| {
-            let Some(map) = opt else {
-                return;
-            };
-            for key in map.keys_range(FIRST_RETIRE_KEY..=end_key) {
-                let (_, account_id, _) = parse_expiry_key(&key);
-                grouped.entry(account_id).or_default().push(key);
-                collected += 1;
-                if collected >= max_entries {
-                    break;
-                }
-            }
-        });
-
-        let mut total_removed = 0u64;
-        let mut unknown_removed = 0u64;
-        for (account_id, keys) in grouped {
-            if homes_scanned > 0 && !within_budget() {
-                break;
-            }
-            homes_scanned += 1;
-            last = Some(account_id);
-            let mut h_opt = home(&account_id);
-            let mut changed = false;
-            if let Some(h) = &mut h_opt {
-                for key in &keys {
-                    let (retire_at, _, seq) = parse_expiry_key(key);
-                    if seq == 0 {
-                        // Midnight budget eviction sentinel: re-evaluate idleness below.
-                        changed = true;
-                        continue;
-                    }
-                    if h.executions.get(&seq).is_some_and(|e| {
-                        e.state != model::ExecutionState::InFlight && e.retire_at == retire_at
-                    }) {
-                        let entry = h.executions.remove(&seq).expect("checked entry");
-                        EXECUTIONS.with_borrow_mut(|t| {
-                            t.remove(&execution_key(account_id.as_slice(), seq));
-                        });
-                        total_removed += 1;
-                        if entry.state == model::ExecutionState::Unknown {
-                            unknown_removed += 1;
-                        }
-                        changed = true;
-                    }
-                }
-                if changed {
-                    put_home(&account_id, h, now);
-                }
-            }
-            with_expiry_mut(|e| {
-                for key in &keys {
-                    e.remove(key);
-                }
-            });
-        }
-        if total_removed > 0 {
-            record_pruned(total_removed, unknown_removed);
-            results_removed += total_removed as u32;
-        }
+    if homes_scanned == 0 || within_budget() {
+        let (scanned, removed, expired_last) = prune_expired(now, max_entries, within_budget);
+        homes_scanned += scanned;
+        results_removed += removed;
+        last = expired_last.or(last);
     }
-
-    let more_due = with_config(|c| c.config.legacy_migration_cursor.is_some())
-        || has_abandoned_in_flight()
-        || earliest_retire_at().is_some_and(|at| at <= now);
+    let more_due =
+        ABANDONED_CURSOR.get().is_some() || earliest_retire_at().is_some_and(|at| at <= now);
     ExecutionCleanup {
         next_after: more_due.then_some(last.unwrap_or(AccountId([0; 12]))),
         homes_scanned,
@@ -868,14 +789,79 @@ pub(crate) fn prune_executions(
     }
 }
 
+fn prune_expired(
+    now: u64,
+    max_entries: usize,
+    within_budget: impl Fn() -> bool,
+) -> (u32, u32, Option<AccountId>) {
+    if now == 0 {
+        return (0, 0, None);
+    }
+    let end_key = expiry_key(now, [0xff; 12], u64::MAX);
+    let mut grouped: BTreeMap<AccountId, Vec<[u8; 28]>> = BTreeMap::new();
+    with_expiry(|opt| {
+        let Some(map) = opt else {
+            return;
+        };
+        for key in map.keys_range(FIRST_RETIRE_KEY..=end_key).take(max_entries) {
+            let (_, account_id, _) = parse_expiry_key(&key);
+            grouped.entry(account_id).or_default().push(key);
+        }
+    });
+
+    let mut homes_scanned = 0;
+    let mut last = None;
+    let mut total_removed = 0u32;
+    let mut unknown_removed = 0u64;
+    for (account_id, keys) in grouped {
+        if homes_scanned > 0 && !within_budget() {
+            break;
+        }
+        homes_scanned += 1;
+        last = Some(account_id);
+        if let Some(mut h) = home(&account_id) {
+            let mut changed = false;
+            for key in &keys {
+                let (retire_at, _, seq) = parse_expiry_key(key);
+                if seq == 0 {
+                    // Midnight budget eviction sentinel: re-evaluate idleness below.
+                    changed = true;
+                    continue;
+                }
+                if h.executions.get(&seq).is_some_and(|e| {
+                    e.state != model::ExecutionState::InFlight && e.retire_at == retire_at
+                }) {
+                    let entry = h.executions.remove(&seq).expect("checked entry");
+                    EXECUTIONS.with_borrow_mut(|t| {
+                        t.remove(&execution_key(account_id.as_slice(), seq));
+                    });
+                    total_removed += 1;
+                    if entry.state == model::ExecutionState::Unknown {
+                        unknown_removed += 1;
+                    }
+                    changed = true;
+                }
+            }
+            if changed {
+                put_home(&account_id, &mut h, now);
+            }
+        }
+        with_expiry_mut(|e| {
+            for key in &keys {
+                e.remove(key);
+            }
+        });
+    }
+    if total_removed > 0 {
+        record_pruned(u64::from(total_removed), unknown_removed);
+    }
+    (homes_scanned, total_removed, last)
+}
+
 /// Opportunistically reclaim a small bounded batch of due entries before
 /// saving a new active account, keeping the canister self-cleaning under load.
 pub(crate) fn piggyback_prune(now: u64) {
-    let has_due = with_config(|c| c.config.legacy_migration_cursor.is_some())
-        || earliest_retire_at().is_some_and(|at| at <= now);
-    if has_due {
-        let _ = prune_executions(now, PIGGYBACK_PRUNE_BATCH, || true);
-    }
+    prune_expired(now, PIGGYBACK_PRUNE_BATCH, || true);
 }
 
 pub(crate) fn earliest_retire_at() -> Option<u64> {
@@ -893,7 +879,9 @@ pub(crate) fn earliest_retire_at() -> Option<u64> {
 
 /// Desired timestamp (Unix ms) for the next on-demand cleanup timer, or `None` when idle.
 pub(crate) fn desired_cleanup_at(now: u64) -> Option<u64> {
-    if with_config(|c| c.config.legacy_migration_cursor.is_some()) || has_abandoned_in_flight() {
+    if with_config(|c| c.config.legacy_migration_cursor.is_some())
+        || ABANDONED_CURSOR.get().is_some()
+    {
         return Some(now);
     }
     earliest_retire_at()
@@ -1087,19 +1075,101 @@ mod tests {
             outcome: ExecutionOutcome::Unknown(Error::ExecutionUnknown),
             ..executing(sequence)
         };
-        let call = AwaitingCall::begin(&account, 2);
-        let cleaned = prune_executions(2, CLEANUP_BATCH, || true);
+        let call = AwaitingCall::begin(&account, 1);
+        // Steady-state scheduling does not traverse the in-flight prefix. A sweep
+        // started by an upgrade must make progress even across live entries.
+        assert_eq!(desired_cleanup_at(2), None);
+        start_abandoned_scan();
+        let skipped = prune_executions(2, 1, || true);
+        assert_eq!(skipped.homes_scanned, 0);
+        assert!(skipped.next_after.is_some());
+        let cleaned = prune_executions(2, 1, || true);
         assert_eq!((cleaned.homes_scanned, cleaned.results_removed), (1, 0));
-        assert_eq!(execution(&account, 1, Hash::new([1; 32])), Ok(unknown(1)));
-        assert_eq!(execution(&account, 2, Hash::new([2; 32])), Ok(executing(2)));
+        assert_eq!(cleaned.next_after, None);
+        assert_eq!(execution(&account, 1, Hash::new([1; 32])), Ok(executing(1)));
+        assert_eq!(execution(&account, 2, Hash::new([2; 32])), Ok(unknown(2)));
         assert_eq!(GLOBAL.with_borrow(|t| t.get().value().unknown), 1);
         assert_eq!(GLOBAL.with_borrow(|t| t.get().value().active_unknown), 1);
 
         drop(call);
+        start_abandoned_scan();
         prune_executions(2, CLEANUP_BATCH, || true);
-        assert_eq!(execution(&account, 2, Hash::new([2; 32])), Ok(unknown(2)));
+        assert_eq!(execution(&account, 1, Hash::new([1; 32])), Ok(unknown(1)));
         assert_eq!(GLOBAL.with_borrow(|t| t.get().value().unknown), 2);
         assert_eq!(GLOBAL.with_borrow(|t| t.get().value().active_unknown), 2);
+    }
+
+    #[test]
+    fn legacy_migration_counts_unknowns_once_across_live_writes_and_expiry() {
+        init_test_config();
+        let limits = CoseAccountLimits::default();
+        let account = AccountId([73; 12]);
+        let mut h = model::Home::default();
+        for (seq, state) in [
+            (1, model::ExecutionState::InFlight),
+            (2, model::ExecutionState::Unknown),
+        ] {
+            let request_id = Hash::new([seq as u8; 32]);
+            h.executions.insert(
+                seq,
+                model::Execution {
+                    request_id,
+                    digest: request_id,
+                    expires_at: MINUTE,
+                    retire_at: 0,
+                    state,
+                },
+            );
+            let result = ExecutionResult {
+                request_id,
+                cycles_cost_upper_bound: 5,
+                cycles_charged: 0,
+                outcome: if seq == 1 {
+                    ExecutionOutcome::Executing
+                } else {
+                    ExecutionOutcome::Unknown(Error::ExecutionUnknown)
+                },
+            };
+            EXECUTIONS.with_borrow_mut(|t| {
+                t.insert(
+                    execution_key(account.as_slice(), seq),
+                    encode_result(&result),
+                )
+            });
+        }
+        put_home(&account, &mut h, 2);
+        count_unknown(1, 0); // Schema 10 tracked only the lifetime Unknown count.
+        let mut config = cfg();
+        config.legacy_migration_cursor = Some(AccountId([72; 12]));
+        save_cfg(&config);
+        piggyback_prune(2);
+        assert_eq!(
+            cfg().legacy_migration_cursor,
+            config.legacy_migration_cursor
+        );
+        assert_eq!(expiry_len(), 0);
+        let (mut h, _) = load_or_default_home(&account, 2, limits.unknown_retention_ms);
+        retire_unknown(&account, &mut h, 2, MINUTE);
+        assert_eq!(GLOBAL.with_borrow(|t| t.get().value().active_unknown), 1);
+        migrate_legacy_homes(None, MINUTE, &limits, 1, || true);
+        let global = GLOBAL.with_borrow(|t| t.get().value());
+        assert_eq!((global.unknown, global.active_unknown), (2, 1));
+        assert_eq!(expiry_len(), 2);
+        // A resumed migration can encounter these same indexed rows after their TTL.
+        migrate_legacy_homes(
+            None,
+            MINUTE + limits.unknown_retention_ms,
+            &limits,
+            1,
+            || true,
+        );
+        assert_eq!(expiry_len(), 0);
+        assert_eq!(accounts(), 0);
+        let global = GLOBAL.with_borrow(|t| t.get().value());
+        assert_eq!(
+            (global.unknown, global.active_unknown, global.pruned_total),
+            (2, 0, 2)
+        );
     }
 
     #[test]

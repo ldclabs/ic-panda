@@ -270,9 +270,9 @@ impl Home {
                 && grant.expires_at - grant.approved_at <= 5 * MINUTE,
             Error::Expired,
         )?;
-        // Past the retention window, a pruned or unsubmitted grant cannot execute
-        // and must not allocate stable state.
-        if now >= grant.expires_at.saturating_add(limits.result_retention_ms) {
+        // Retention can increase after a result was pruned. Only the minimum
+        // retention window proves that a missing grant has never executed.
+        if now >= grant.expires_at.saturating_add(MIN_RETENTION_MS) {
             return Err(Error::ResultExpired);
         }
         let retained = self
@@ -417,9 +417,8 @@ impl Home {
         abandoned
     }
 
-    /// Remove an explicit `Unknown` entry requested by governance before its TTL,
-    /// once its grant deadline (`expires_at`) has passed so it cannot re-dispatch.
-    pub fn retire_unknown(&mut self, request_id: &Hash, now: u64) -> Result<(u64, u64)> {
+    /// Find an Unknown whose grant deadline has passed and which governance can retire.
+    pub fn retirable_unknown(&self, request_id: &Hash, now: u64) -> Result<u64> {
         let sequence = self.sequence(request_id).ok_or(Error::NotFound)?;
         let entry = &self.executions[&sequence];
         ensure_valid(
@@ -427,9 +426,7 @@ impl Home {
             "execution is not unknown",
         )?;
         ensure(now >= entry.expires_at, Error::Pending)?;
-        let retire_at = entry.retire_at;
-        self.executions.remove(&sequence);
-        Ok((sequence, retire_at))
+        Ok(sequence)
     }
 
     /// Clear expired daily counters before encoding so idle fields are omitted.
@@ -631,13 +628,11 @@ mod tests {
         assert_eq!(h.check(&g(1), 2 * DAY, &limits), Ok(Some(1)));
         // Governance cannot retire before expires_at, preventing re-dispatch.
         assert_eq!(
-            h.retire_unknown(&g(1).request_id, MINUTE - 1),
+            h.retirable_unknown(&g(1).request_id, MINUTE - 1),
             Err(Error::Pending)
         );
         // Once past expires_at, governance can retire early.
-        let (seq, key_at) = h.retire_unknown(&g(1).request_id, 2 * DAY).unwrap();
-        assert_eq!((seq, key_at), (1, retire_at));
-        assert!(h.is_idle(2 * DAY));
+        assert_eq!(h.retirable_unknown(&g(1).request_id, 2 * DAY), Ok(1));
 
         // Or let unknown retention expire naturally.
         prepare(&mut h, &g(2), 2, Some(1), &limits).unwrap();
@@ -645,8 +640,8 @@ mod tests {
         unknown2.outcome = ExecutionOutcome::Unknown(Error::ExecutionUnknown);
         h.finish(2, &unknown2, &limits);
         let removed = h.prune(MINUTE + 7 * DAY, &limits);
-        assert_eq!(removed.len(), 1);
-        assert!(removed[0].was_unknown);
+        assert_eq!(removed.len(), 2);
+        assert!(removed.iter().all(|entry| entry.was_unknown));
         assert!(h.is_idle(MINUTE + 7 * DAY));
     }
 

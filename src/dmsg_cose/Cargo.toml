@@ -17,6 +17,7 @@ cbor2.workspace = true
 serde = { workspace = true, features = ["derive"] }
 serde_bytes.workspace = true
 ic-cdk.workspace = true
+ic0.workspace = true
 ic-cdk-timers.workspace = true
 ic-cdk-management-canister.workspace = true
 ic-stable-structures.workspace = true

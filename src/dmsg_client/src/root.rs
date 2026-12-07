@@ -1501,6 +1501,7 @@ impl Client {
         generation: u64,
         home_cose: candid::Principal,
     ) -> Result<RecoveryKey> {
+        nonzero(account.as_slice())?;
         ensure(generation > 0, Error::InvalidInput("generation".into()))?;
         if self.config.environment == Environment::Production {
             return derive_mainnet_recovery_key(home_cose, &Environment::Production, "key_1");

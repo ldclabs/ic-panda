@@ -87,7 +87,7 @@ fn format_truncated(error: &impl std::fmt::Debug) -> String {
 }
 
 fn guard_arg_size(max: usize) -> std::result::Result<(), String> {
-    if ic_cdk::api::msg_arg_data().len() <= max {
+    if ic0::msg_arg_data_size() <= max {
         Ok(())
     } else {
         Err("argument too large".into())
@@ -199,6 +199,7 @@ fn post_upgrade() {
     } else {
         refresh_cache(c);
     }
+    start_abandoned_scan();
     sync_cleanup_timer(at, 0);
     let instructions = ic_cdk::api::performance_counter(0).saturating_sub(start);
     let st = runtime_stats(at);
@@ -466,8 +467,8 @@ fn admin_retire_unknown(account_id: AccountId, request_id: Hash) -> CoseResult<(
     let unknown_retention = with_config(|c| c.config.account_limits.unknown_retention_ms);
     let (mut h, existed) = load_or_default_home(&account_id, at, unknown_retention);
     ensure(existed, Error::NotFound)?;
-    let (sequence, retire_at) = h.retire_unknown(&request_id, at)?;
-    remove_retired_unknown(&account_id, &mut h, sequence, retire_at, at);
+    let sequence = h.retirable_unknown(&request_id, at)?;
+    retire_unknown(&account_id, &mut h, sequence, at);
     sync_cleanup_timer(at, 0);
     Ok(())
 }
@@ -523,7 +524,7 @@ fn cose_runtime_stats() -> CoseRuntimeStats {
 #[ic_cdk::inspect_message]
 fn inspect_message() {
     let caller = ic_cdk::api::msg_caller();
-    let arg_len = ic_cdk::api::msg_arg_data().len();
+    let arg_len = ic0::msg_arg_data_size();
     let method = ic_cdk::api::msg_method_name();
     let allowed = with_config(|cached| {
         let is_admin = || admin::check_admin(caller, cached.config.state.config.governance).is_ok();
@@ -576,10 +577,9 @@ fn describe_ready(
     generation: u64,
     canister_id: Principal,
 ) -> CoseResult<KeyDescriptor> {
-    ensure(
-        cached.config.state.initialization == Initialization::Ready,
-        Error::Unavailable("chain keys are not ready".into()),
-    )?;
+    if cached.config.state.initialization != Initialization::Ready {
+        return Err(Error::Unavailable("chain keys are not ready".into()));
+    }
     nonzero(account_id.as_slice())?;
     ensure_valid(generation > 0, "generation")?;
     let config = &cached.config.state.config;
@@ -673,19 +673,15 @@ async fn execute(grant: ExecutionGrant) -> CoseResult<ExecutionResult> {
         Error::Forbidden,
     )?;
     nonzero(grant.account_id.as_slice())?;
-    let (limits, global_paused) = with_config(|cached| {
-        ensure(
-            cached.config.state.initialization == Initialization::Ready,
-            Error::Unavailable("chain keys are not ready".into()),
-        )?;
+    let (limits, home_paused, global_paused) = with_config(|cached| {
+        if cached.config.state.initialization != Initialization::Ready {
+            return Err(Error::Unavailable("chain keys are not ready".into()));
+        }
         check_home(cached, caller, &grant.account_id)?;
-        ensure(
-            !cached.is_home_paused(caller),
-            Error::Unavailable("user home is paused".into()),
-        )?;
         let cfg_init = &cached.config.state.config;
         Ok::<_, Error>((
             cached.config.account_limits.clone(),
+            cached.is_home_paused(caller),
             cfg_init.daily_executions == 0 || cfg_init.daily_cycles == 0,
         ))
     })?;
@@ -694,6 +690,11 @@ async fn execute(grant: ExecutionGrant) -> CoseResult<ExecutionResult> {
     let (mut h, existed) = load_or_default_home(&grant.account_id, at, limits.unknown_retention_ms);
     if let Some(sequence) = h.check(&grant, at, &limits)? {
         return execution(&grant.account_id, sequence, grant.request_id);
+    }
+    // Pauses stop new work. A user home must still be able to settle an old
+    // grant, including when its result expired during the pause.
+    if home_paused {
+        return Err(Error::Unavailable("user home is paused".into()));
     }
     if global_paused {
         return Err(Error::QuotaExceeded);
@@ -707,7 +708,7 @@ async fn execute(grant: ExecutionGrant) -> CoseResult<ExecutionResult> {
         )?;
     }
 
-    // Expired requests within the retention window still record Failed(Expired)
+    // An unseen grant less than an hour past expiry can still record Failed(Expired)
     // against `daily_failures`, without calling the management canister.
     let prepared = if at >= grant.expires_at {
         Err(Error::Expired)
@@ -719,10 +720,9 @@ async fn execute(grant: ExecutionGrant) -> CoseResult<ExecutionResult> {
         // Pre-check liquid cycle headroom before consuming a sequence or writing
         // stable state, so low-cycle calls remain retryable after top-up.
         let required = p.reserved.saturating_add(CALLBACK_CYCLE_MARGIN);
-        ensure(
-            liquid_cycle_balance() >= required,
-            Error::Unavailable("insufficient liquid cycles".into()),
-        )?;
+        if liquid_cycle_balance() < required {
+            return Err(Error::Unavailable("insufficient liquid cycles".into()));
+        }
     }
 
     let cycles = prepared.as_ref().ok().map(|p| p.reserved);

@@ -9,6 +9,10 @@ struct CoseFixture {
 
 impl CoseFixture {
     fn new(daily_executions: u32) -> Self {
+        Self::with_module(daily_executions, wasm("dmsg_cose"))
+    }
+
+    fn with_module(daily_executions: u32, module: Vec<u8>) -> Self {
         let ic = PocketIcBuilder::new()
             .with_application_subnet()
             .with_fiduciary_subnet()
@@ -30,12 +34,7 @@ impl CoseFixture {
             daily_executions,
             daily_cycles: 10_000_000_000_000,
         };
-        ic.install_canister(
-            cose,
-            wasm("dmsg_cose"),
-            candid::encode_one(&config).unwrap(),
-            None,
-        );
+        ic.install_canister(cose, module, candid::encode_one(&config).unwrap(), None);
         let initialized: Result<candid::Reserved> =
             update(&ic, cose, Principal::anonymous(), "initialize_keys", ());
         initialized.unwrap();
@@ -379,6 +378,13 @@ fn cose_retention_cleanup_and_upgrade_preserve_replay_protection() {
     let _ = f.prune(None);
     assert_eq!(f.stats().accounts, 0);
     assert_eq!(f.stats().results, 0);
+    f.set_account_limits(CoseAccountLimits {
+        result_retention_ms: 7 * DAY,
+        ..Default::default()
+    })
+    .unwrap();
+    assert_eq!(f.execute(&first), Err(Error::ResultExpired));
+    assert_eq!(f.stats().accounts, 0);
     assert_eq!(
         f.execute(&f.grant(1, 500)).unwrap().status(),
         ExecutionStatus::Completed
@@ -547,6 +553,37 @@ fn cose_authenticates_the_configured_home_before_new_requests_and_replays() {
             .unwrap()
             .ends_with("1 of 10000000 active accounts. Already listed; no change.")
     );
+}
+
+#[test]
+#[ignore = "requires DMSG_PRE_COSE_WASM built from schema 10"]
+fn cose_upgrades_real_schema_10_results_and_daily_usage() {
+    let old = std::env::var_os("DMSG_PRE_COSE_WASM").expect("schema 10 Wasm");
+    let f = CoseFixture::with_module(10, std::fs::read(old).unwrap());
+    assert_eq!(f.stats().max_accounts, 1_000_000);
+    let grant = f.grant(1, 1);
+    let key = f.execute(&grant).unwrap();
+    assert_eq!(key.status(), ExecutionStatus::Completed);
+    let expired = f.expired(2, 1);
+    let failed = f.execute(&expired).unwrap();
+    assert_eq!(failed.outcome, ExecutionOutcome::Failed(Error::Expired));
+
+    f.upgrade();
+    assert_eq!(f.execute(&grant), Ok(key.clone()));
+    assert_eq!(f.result(&expired), Ok(failed));
+    let stats = f.runtime_stats();
+    assert_eq!(
+        (stats.active_accounts, stats.results, stats.expiry_entries),
+        (2, 2, 2)
+    );
+    assert_eq!(
+        (stats.executions_today, stats.cycles_today),
+        (1, key.cycles_charged)
+    );
+    f.ic.advance_time(Duration::from_millis(2 * DAY));
+    f.prune(None);
+    assert_eq!(f.stats().accounts, 0);
+    assert_eq!(f.execute(&grant), Err(Error::ResultExpired));
 }
 
 #[test]
@@ -719,7 +756,7 @@ fn cose_budget_change_keeps_key_identity_and_current_usage() {
     // Replays still work while paused; new requests (including expired/failed) are refused.
     assert_eq!(f.execute(&first), Ok(completed.clone()));
     assert_eq!(f.execute(&f.expired(6, 1)), Err(Error::QuotaExceeded));
-    // Per-home pause also blocks execute while allowing get_execution reconciliation.
+    // Per-home pause blocks new work and lets the user home reconcile old grants.
     set_budget(governance, 4, cycles * 2).unwrap();
     let pause_home: Result<()> = update(
         &f.ic,
@@ -731,6 +768,11 @@ fn cose_budget_change_keeps_key_identity_and_current_usage() {
     assert_eq!(pause_home, Ok(()));
     assert!(matches!(f.execute(&third), Err(Error::Unavailable(_))));
     assert_eq!(f.result(&first), Ok(completed.clone()));
+    assert_eq!(f.execute(&first), Ok(completed.clone()));
+    let mut missing = f.expired(6, 1);
+    missing.approved_at -= 60 * MINUTE;
+    missing.expires_at -= 60 * MINUTE;
+    assert_eq!(f.execute(&missing), Err(Error::ResultExpired));
     let resume_home: Result<()> = update(
         &f.ic,
         f.cose,
@@ -932,7 +974,15 @@ fn cose_upgrade_without_stopping_records_abandoned_calls_as_unknown() {
     );
     assert_eq!(retired, Ok(()));
     assert_eq!(f.runtime_stats().active_unknown, 0);
+    let closed = f.result(&first).unwrap();
+    assert_eq!(closed.outcome, ExecutionOutcome::ResultExpired);
+    assert_eq!(f.execute(&first), Ok(closed));
+    let failures = f.runtime_stats().failed_today;
+    f.ic.advance_time(Duration::from_millis(60 * MINUTE));
+    f.prune(None);
     assert_eq!(f.result(&first), Err(Error::NotFound));
+    assert_eq!(f.execute(&first), Err(Error::ResultExpired));
+    assert_eq!(f.runtime_stats().failed_today, failures);
 }
 
 #[test]

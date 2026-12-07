@@ -1,8 +1,61 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { IDL } from '@icp-sdk/core/candid'
 import { prunePass } from './cose-prune.mjs'
 
 const cursor = (n) => [Uint8Array.of(n)]
+
+test('CLI uses the selected icp identity and decodes the Candid reply', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'cose-prune-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const cursorType = IDL.Opt(IDL.Vec(IDL.Nat8))
+  const pageType = IDL.Record({
+    next_after: cursorType,
+    homes_scanned: IDL.Nat32,
+    results_removed: IDL.Nat32
+  })
+  const reply = IDL.encode([pageType], [{ next_after: [], homes_scanned: 1, results_removed: 3 }])
+  writeFileSync(
+    join(dir, 'icp'),
+    [
+      '#!/usr/bin/env node',
+      "require('node:fs').writeFileSync(process.env.ICP_ARGS_LOG, JSON.stringify(process.argv.slice(2)))",
+      `console.log('${Buffer.from(reply).toString('hex')}')`
+    ].join('\n'),
+    { mode: 0o755 }
+  )
+  const argsLog = join(dir, 'args.json')
+  const output = execFileSync(
+    process.execPath,
+    [
+      join(import.meta.dirname, 'cose-prune.mjs'),
+      '--canister',
+      'aaaaa-aa',
+      '--host',
+      'http://127.0.0.1:8000',
+      '--identity',
+      'controller',
+      '--after',
+      'ab'
+    ],
+    {
+      encoding: 'utf8',
+      env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, ICP_ARGS_LOG: argsLog }
+    }
+  )
+  const args = JSON.parse(readFileSync(argsLog, 'utf8'))
+  assert.deepEqual(args.slice(0, 4), ['canister', 'call', 'aaaaa-aa', 'prune_executions'])
+  assert.deepEqual(IDL.decode([cursorType], Uint8Array.from(Buffer.from(args[4], 'hex'))), [
+    cursor(0xab)
+  ])
+  assert.equal(args[args.indexOf('--identity') + 1], 'controller')
+  assert.equal(args[args.indexOf('--root-key') + 1], 'fetch')
+  assert.match(output, /removed 3 expired results/)
+})
 
 test('follows next_after until a short page ends the pass', async () => {
   const calls = []

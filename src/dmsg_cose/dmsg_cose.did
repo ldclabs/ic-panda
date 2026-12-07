@@ -109,7 +109,7 @@ type CoseStats = record {
   cycles : nat;
   // UTC day (days since the Unix epoch) of the usage below.
   budget_day : nat64;
-  // Accounts that have reached this executor; their records are kept.
+  // Active accounts with retained results or current daily counters.
   accounts : nat64;
   // Management calls this module instance is awaiting.
   in_flight : nat64;
@@ -205,14 +205,13 @@ type Error = variant {
   // The operation is not yet complete; query/retry the same operation as appropriate.
   Pending;
 };
-// Public maintenance page of expired COSE execution results.
-// The caller supplies next_after to continue, including across upgrades.
+// One batch of COSE maintenance. The executor tracks remaining work internally.
 type ExecutionCleanup = record {
-  // Exclusive account cursor for the next page; None ends this pass.
+  // Pass this value back to continue while more work is due. None ends the pass.
   next_after : opt blob;
-  // Number of homes inspected (at most 64).
+  // Number of home visits during migration, abandoned-call recovery and expiry cleanup.
   homes_scanned : nat32;
-  // Expired terminal results deleted; replay high-water marks are preserved.
+  // Number of expired results removed by this batch.
   results_removed : nat32;
 };
 // User-home authorization passed to the configured COSE home.

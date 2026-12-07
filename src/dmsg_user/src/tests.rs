@@ -3499,4 +3499,21 @@ fn recovery_derivation_enforces_min_cycles_window_cap_and_caller_fault_accountin
     let late_at = completed_at + 30 * DAY;
     let late = derive_request(&s, 4, root.generation, late_at);
     assert_eq!(derive(&mut s, p(1), &late, late_at), Err(Error::Expired));
+    s.completed_recovery.as_mut().unwrap().completed_at = None;
+    assert_eq!(derive(&mut s, p(1), &late, late_at), Err(Error::Expired));
+
+    // A delayed failure from an earlier takeover using the same device and
+    // root generation must not refund an attempt in the current recovery.
+    s.completed_recovery.as_mut().unwrap().completed_at = Some(late_at);
+    execution::settle_budget(
+        &mut s,
+        g2,
+        &ExecutionResult {
+            request_id: g2.request_id,
+            outcome: ExecutionOutcome::Failed(Error::Expired),
+            cycles_cost_upper_bound: 0,
+            cycles_charged: 0,
+        },
+    );
+    assert_eq!(s.completed_recovery.as_ref().unwrap().derivations, 1);
 }

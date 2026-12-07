@@ -30,7 +30,7 @@ flowchart LR
 
 | 类别 | 方法                                                                                                                                     | 调用者                               |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| 执行 | `execute(grant)`                                                                                                                         | 账户所属且未暂停的 user home         |
+| 执行 | `execute(grant)`                                                                                                                         | 账户所属 user home；暂停期间可对账   |
 | 结果 | `get_execution(account_id, request_id)`                                                                                                  | 账户所属的 user home（query）        |
 | 公钥 | `certified_root_public_key(account_id, generation)`、`root_public_key(account_id, generation)`                                           | 任何人（query），不证明账户存在      |
 | 状态 | `key_state`、`cose_stats`、`cose_runtime_stats`                                                                                          | 任何人（query）                      |
@@ -49,7 +49,7 @@ COSE 不验证设备签名，设备批准、账户状态和恢复资格由 user 
 - `grant.home_cose` 是本 canister、`caller == grant.home_user`、`account_id` 非全零。
 - caller 在已缓存的 `user_homes` 指纹表中且未被 `admin_set_home_paused` 暂停，账户 ID 第 4–9 字节等于该 home 的 5 字节分配器指纹。
 - `execution_sequence > 0`；`approved_at ≤ now + clock_skew_ms`（默认 30 秒，容忍跨子网时钟偏差），授权期限不超过 5 分钟。
-- `now < expires_at + result_retention_ms`（超出保留期的过期/已清理请求直接返回 `Err(ResultExpired)`，零写盘）。
+- 对查无记录的请求，授权到期满一小时后直接返回 `Err(ResultExpired)`。一小时是所有结果的最短保留期，治理延长保留期也不会使已清理的结果重新占用失败额度。
 - `request_id` 由账户、`security_epoch`、`device_id`、`device_sequence` 推出；当前活跃保留记录少于 64 条。
 - `generation` 为正；`transport_key` 是合法的 BLS12-381 G1 点（非单位元）。
 - 预留成本不超过 `grant.max_cycles`，且可用流动 cycles（`canister_liquid_cycle_balance`）满足 `reserved + 2B` 回调安全余量。
@@ -79,10 +79,10 @@ COSE 不再永久保留空闲 `Home` 或单调 `closed_sequence` 墓碑。由于
 
 `execute(grant)` 在一个同步消息段内完成校验和提交，只在管理调用处等待：
 
-1. 认证 caller、暂停状态与 grant 绑定，读取活跃账户状态（如存在先将升级丢失回调的 `InFlight` 记为 `Unknown`）。
+1. 认证 caller 与 grant 绑定，读取活跃账户状态（如存在先将升级丢失回调的 `InFlight` 记为 `Unknown`）。
 2. 同一 `request_id` 已存在：摘要（`dmsg/cose-execution/v4`，覆盖完整 grant）相同则返回原结果，否则返回 `IdempotencyConflict`。
-3. 全局预算任一项为 `0`（应急暂停）时，拒绝新请求（重放查询仍可用）。
-4. 新请求：校验 `execution_sequence > 0`、序号未冲突、时间窗（含 `clock_skew_ms`）、未超出保留期（否则直接 `Err(ResultExpired)`）、活跃保留数 `< 64` 与 `request_id` 推导。新活跃账户先顺带回收最多 8 条已到期索引项，再检查 `max_active_accounts`。
+3. home 已暂停或全局预算任一项为 `0` 时，拒绝新请求；已有结果和过期结果仍可对账。
+4. 新请求校验 `execution_sequence > 0`、序号、授权时间窗（含 `clock_skew_ms`）、活跃保留数 `< 64` 与 `request_id`。授权到期已满一小时且查无记录时返回 `Err(ResultExpired)`。新活跃账户先顺带回收最多 8 条已到期索引项，再检查 `max_active_accounts`。
 5. 已过期或执行前检查失败的请求消耗单账户 `daily_failures` 额度，写入 `Failed` 并注册到期索引。
 6. 合法派生先预检流动 cycles `≥ reserved + 2B`（不足直接返回可重试 `Err(Unavailable)`，不消耗序号与预算），再预留单账户与全局预算，写入 `Executing` 并在 `EXPIRY` 登记 `retire_at = 0`、在内存 `AWAITING` 登记在途，单次 Candid 编码后直调管理 canister `vetkd_derive_key`（unbounded wait）。
 7. 回调重读当前时间、账户状态与 `account_limits`，截断诊断错误（`≤ 256 B` UTF-8），写入紧凑 `Completed` / `Failed` / `Unknown`，结算预算（`executed = failure.is_none() || cycles_charged > 0`，与 `dmsg_user` 一致），更新 `EXPIRY` 到期键并同步按需清理定时器。
@@ -91,17 +91,17 @@ COSE 不再永久保留空闲 `Home` 或单调 `closed_sequence` 墓碑。由于
 | ------------------------------------------- | -------------------- | ------------ | ------------------------------------------- |
 | 同参数重放                                  | 原结果               | —            | —                                           |
 | 未就绪、caller 不符、home 已暂停            | `Err`                | 不写盘       | 不占                                        |
-| 超出保留期（`now ≥ expires_at + retention`） | `Err(ResultExpired)` | 不写盘       | 不占                                        |
+| 授权到期满一小时且查无记录                  | `Err(ResultExpired)` | 不写盘       | 不占                                        |
 | 全局暂停（预算为 `0`）、超窗、超限          | `Err(QuotaExceeded)` | 不写盘       | 不占                                        |
 | 流动 cycles 不足（含 2B 回调余量）          | `Err(Unavailable)`   | 不写盘可重试 | 不占                                        |
-| 保留期内已过期，或执行前检查失败            | `Failed`             | 保留至到期   | 计入 `daily_failures`（不占派生 cycles）    |
+| 首次收到时授权过期不足一小时，或执行前检查失败 | `Failed`          | 保留至到期   | 计入 `daily_failures`（不占派生 cycles）    |
 | 管理调用未发出或明确拒绝且扣费为 0          | `Failed`，扣费 0     | 保留至到期   | 退回次数与 cycles                           |
 | 管理调用返回（或拒绝但有部分扣费）          | `Completed`/`Failed` | 保留至到期   | 保留次数，cycles 结算为 `cycles_charged`    |
 | 管理调用结果未知，或升级丢失回调            | `Unknown`            | 保留 7 天    | 保留完整预留；到期或 `admin_retire_unknown` 后清理 |
 
-`Unknown` 不再永久保留（默认 `unknown_retention_ms = 7 天`，可调 `1h–30d`），且在 `now >= expires_at` 后可由 `admin_retire_unknown` 提前清理。清理后 `dmsg_user.reconcile_execution` 会安全收敛为终态（不重派生），不会永久锁死账户的 `SetRecoveryPolicy`、`SetPqRecoveryPolicy` 或 `pq_lock`。
+`Unknown` 的保留期默认为 7 天，治理可设为 1 小时至 30 天。授权到期后，`admin_retire_unknown` 可提前结束对账。到期不足一小时时，COSE 保留紧凑的 `ResultExpired` 终态及原费用上界，满一小时即可删除。`dmsg_user` 对账后释放待决状态，保留已预留的恢复次数。
 
-升级未先停止 canister 时，在途调用回调随旧模块丢失：`get_execution` 立即按 `Unknown(ExecutionUnknown)` 返回，`post_upgrade` 安排 0 延迟定时器从 `EXPIRY` 的 `retire_at == 0` 前缀以 `O(abandoned)` 自动写回 `Unknown` 并计入 `unknown` 与 `active_unknown`。
+升级丢失回调时，`get_execution` 立即返回 `Unknown(ExecutionUnknown)`。后台定时器按游标分批检查在途索引，将已丢失回调的请求写回为 `Unknown` 并更新计数。普通回调只查询最近到期时间。回调 trap 也会从受影响的位置唤醒清理。
 
 ### 预算与限额
 
@@ -206,7 +206,7 @@ cargo run -p dmsg_protocol --features cose-pins --example cose_pins -- <COSE can
 
 - **紧急暂停**：调用 `admin_set_daily_budget(0, cycles)` 暂停全部新请求，或调用 `admin_set_home_paused(home, true)` 暂停单个 user home。
 - **监控**：定期读取 `cose_runtime_stats`，关注 `liquid_cycles`、`active_accounts`、`active_unknown`、`failed_today`、`pruned_total` 与 `legacy_migration_pending`。
-- **手动清理**（通常无需定期运行，因内部定时器自动清理）：由 controller 或 governance 执行 `icp canister call dmsg_cose prune_executions '(null)' -e ic`（或本地使用 [scripts/cose-prune.mjs](../../scripts/cose-prune.mjs)）。
+- **手动清理**可由 controller 调用 `icp canister call dmsg_cose prune_executions '(null)' -e ic`。需要连续处理多页时，运行 `node scripts/cose-prune.mjs --canister <COSE ID> --identity <controller 身份名>`。省略 `--identity` 时使用 icp CLI 的当前身份。[维护脚本](../../scripts/cose-prune.mjs)
 - **不能删除 canister**，原因见“密钥派生与公钥认证”。
 
 ## 当前限制
@@ -235,4 +235,6 @@ node --test scripts/cose-prune.test.mjs
 cargo test --locked -p dmsg_integration --features pocketic-tests --test control_plane cose_ -- --test-threads=1
 ```
 
-2026-12-07 实测（独立 release Wasm 经 `ic-wasm shrink`、`wasm-opt -O3` 与 `gzip -n` 打包后为 523 KiB；PocketIC 样本）：`execute` 总扣费约 26.18B cycles（其中管理 canister `vetkd_derive_key` 实扣 26,153,846,153 cycles，本 canister 自身开销约 26.9M cycles），重放约 8.70M cycles，零到期 `prune_executions` 约 6.86M cycles；schema 10 → 11 原地升级（单活跃账户 + 单空闲墓碑）约 1.60M 指令，常规 schema 11 升级约 1.21M 指令。主网真实扣费与 `key_state` 须另行核验。
+用旧模块验证升级时，将 `DMSG_PRE_COSE_WASM` 指向提交 `44ff873a` 构建的 schema 10 Wasm，将 `DMSG_WASM_DIR` 指向当前 Wasm 目录，再运行 `cargo test --locked -p dmsg_integration --features pocketic-tests --test control_plane cose_upgrades_real_schema_10_results_and_daily_usage -- --ignored`。
+
+2026-12-08 本地独立 release 构建按发布流程写入 Candid 元数据，经 `ic-wasm shrink`、`wasm-opt -O3` 与 `gzip -n` 打包后为 532,813 字节。PocketIC 在账户没有历史结果时测得首次派生 26,180,787,610 cycles，其中 vetKD 管理调用占 26,153,846,153 cycles。同一请求重试为 8,696,911 cycles，无到期项的清理为 6,856,928 cycles。使用真实 schema 10 模块创建两个账户，分别保留成功和失败结果，原地升级至 schema 11 的日志记录了 1,549,583 条指令。

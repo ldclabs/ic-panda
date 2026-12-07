@@ -236,22 +236,21 @@ impl ExecutionResult {
     }
 }
 
-/// Public maintenance page of expired COSE execution results.
-/// The caller supplies next_after to continue, including across upgrades.
+/// One batch of COSE maintenance. The executor tracks remaining work internally.
 #[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct ExecutionCleanup {
-    /// Exclusive account cursor for the next page; None ends this pass.
+    /// Pass this value back to continue while more work is due. None ends the pass.
     pub next_after: Option<AccountId>,
-    /// Number of homes inspected (at most 64).
+    /// Number of home visits during migration, abandoned-call recovery and expiry cleanup.
     pub homes_scanned: u32,
-    /// Expired terminal results deleted; replay high-water marks are preserved.
+    /// Number of expired results removed by this batch.
     pub results_removed: u32,
 }
 
 /// Operational counters of a COSE executor.
 #[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct CoseStats {
-    /// Accounts that have reached this executor; their records are kept.
+    /// Active accounts with retained results or current daily counters.
     pub accounts: u64,
     /// Account capacity shared by every configured user home.
     pub max_accounts: u64,

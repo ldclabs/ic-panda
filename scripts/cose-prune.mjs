@@ -2,26 +2,19 @@
 // prune_executions until the pass ends. Routine cleanup runs automatically via
 // an on-demand timer and piggyback pruning; manual calls require a controller
 // or SNS governance identity (e.g. via `icp canister call dmsg_cose prune_executions '(null)'`).
-import { Actor, AnonymousIdentity, HttpAgent } from '@icp-sdk/core/agent'
+import { IDL } from '@icp-sdk/core/candid'
+import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 
 // The one method used, as in src/dmsg_cose/dmsg_cose.did.
-const idlFactory = ({ IDL }) =>
-  IDL.Service({
-    prune_executions: IDL.Func(
-      [IDL.Opt(IDL.Vec(IDL.Nat8))],
-      [
-        IDL.Record({
-          next_after: IDL.Opt(IDL.Vec(IDL.Nat8)),
-          homes_scanned: IDL.Nat32,
-          results_removed: IDL.Nat32
-        })
-      ],
-      []
-    )
-  })
+const cursorType = IDL.Opt(IDL.Vec(IDL.Nat8))
+const pageType = IDL.Record({
+  next_after: cursorType,
+  homes_scanned: IDL.Nat32,
+  results_removed: IDL.Nat32
+})
 
 const hex = (bytes) => Buffer.from(bytes).toString('hex')
 
@@ -51,23 +44,45 @@ async function main() {
     options: {
       canister: { type: 'string' },
       host: { type: 'string', default: 'https://icp-api.io' },
+      identity: { type: 'string' },
       after: { type: 'string' }
     }
   })
   if (!values.canister)
     throw new Error(
-      'Usage: node scripts/cose-prune.mjs --canister <dmsg_cose ID> [--host URL] [--after HEX]'
+      'Usage: node scripts/cose-prune.mjs --canister <dmsg_cose ID> [--identity NAME] [--host URL] [--after HEX]'
     )
   const url = new URL(values.host)
   const local = ['localhost', '127.0.0.1'].includes(url.hostname)
   if (url.protocol !== 'https:' && !local) throw new Error('HTTPS host required')
-  const agent = await HttpAgent.create({
-    host: url.origin,
-    identity: new AnonymousIdentity(),
-    // Only a local replica has a root key of its own.
-    shouldFetchRootKey: local
-  })
-  const cose = Actor.createActor(idlFactory, { agent, canisterId: values.canister })
+  // icp signs with the selected controller identity, including keychain-backed identities.
+  const cose = {
+    prune_executions(after) {
+      const reply = execFileSync(
+        'icp',
+        [
+          'canister',
+          'call',
+          values.canister,
+          'prune_executions',
+          hex(IDL.encode([cursorType], [after])),
+          '--args-format',
+          'hex',
+          '--output',
+          'hex',
+          '--candid',
+          resolve(import.meta.dirname, '../src/dmsg_cose/dmsg_cose.did'),
+          '--network',
+          url.origin,
+          '--root-key',
+          local ? 'fetch' : 'mainnet',
+          ...(values.identity ? ['--identity', values.identity] : [])
+        ],
+        { encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'] }
+      )
+      return IDL.decode([pageType], Uint8Array.from(Buffer.from(reply.trim(), 'hex')))[0]
+    }
+  }
   const after = values.after ? [Uint8Array.from(Buffer.from(values.after, 'hex'))] : []
   // Name the cursor after every full page, so an interrupted pass can resume.
   const { pages, removed } = await prunePass(cose, after, (page) => {
