@@ -575,6 +575,7 @@ fn caller_tracking_clears_on_rollover_and_still_admits_prior_v1_completion() {
     // Minute rollover clears `callers` in O(1) without pinning prior `pending` slots.
     challenge(2, AuthAction::Login, MINUTE);
     assert_eq!(TRANSIENT.with_borrow(|t| t.callers.len()), 1);
+    let (v2_c, v2_nonce, v2_pub) = stateless(4, AuthAction::Login, 4, MINUTE + 1);
     // Fill `callers` to MAX_RATE_CALLERS; new preparations are refused, while the
     // already-prepared v1 challenge from the previous minute can still complete.
     TRANSIENT.with_borrow_mut(|t| {
@@ -597,8 +598,20 @@ fn caller_tracking_clears_on_rollover_and_still_admits_prior_v1_completion() {
         ),
         Err(Error::QuotaExceeded)
     );
-    // Stateless v2 completion also obeys MAX_RATE_CALLERS.
-    let (v2_c, v2_nonce, v2_pub) = stateless(4, AuthAction::Login, 4, MINUTE + 1);
+    // Stateless v2 challenge queries and completions both obey MAX_RATE_CALLERS.
+    assert_eq!(
+        issue_challenge(
+            device(4).0,
+            Principal::from_slice(&[9]),
+            StatelessChallengeRequest {
+                public_key: v2_pub.clone().into(),
+                action: AuthAction::Login,
+                client_nonce: Hash::new([5; 32]),
+            },
+            MINUTE + 1,
+        ),
+        Err(Error::QuotaExceeded)
+    );
     assert_eq!(
         login_v2(
             device(4).0,
@@ -719,11 +732,13 @@ fn seed_and_sig_map_match_reference_encodings_and_refresh_safely() {
     let t0 = 1_000_000_000u64;
     map.add_signature(s_hash, m_hash, t0);
     assert_eq!(map.len(), 1);
-    assert!(map.contains(&s_hash, &m_hash));
+    assert!(map.contains(&s_hash, &m_hash, t0));
     // Re-adding the same signature later extends expiration without double-counting.
     let t1 = t0 + 30_000_000_000;
     map.add_signature(s_hash, m_hash, t1);
     assert_eq!(map.len(), 1);
+    assert!(map.contains(&s_hash, &m_hash, t1 + SIGNATURE_TTL_NS - 1));
+    assert!(!map.contains(&s_hash, &m_hash, t1 + SIGNATURE_TTL_NS));
     assert!(
         map.cbor_signature(&s_hash, &m_hash, b"certificate", t1 + SIGNATURE_TTL_NS - 1)
             .is_some()
@@ -734,11 +749,11 @@ fn seed_and_sig_map_match_reference_encodings_and_refresh_safely() {
     );
     // Pruning right after the first deadline must NOT remove the refreshed leaf.
     assert_eq!(map.prune_expired(t0 + SIGNATURE_TTL_NS, 8), 0);
-    assert!(map.contains(&s_hash, &m_hash));
+    assert!(map.contains(&s_hash, &m_hash, t0 + SIGNATURE_TTL_NS));
     assert_eq!(map.len(), 1);
     // Pruning at the refreshed deadline removes it cleanly.
     assert_eq!(map.prune_expired(t1 + SIGNATURE_TTL_NS, 8), 1);
-    assert!(!map.contains(&s_hash, &m_hash));
+    assert!(!map.contains(&s_hash, &m_hash, t1 + SIGNATURE_TTL_NS - 1));
     assert_eq!(map.len(), 0);
 }
 
@@ -798,24 +813,60 @@ fn registration_query_checks_capacity_before_creating_a_credential() {
     setup();
     enroll();
     let (caller, public) = device(2);
-    let req = StatelessChallengeRequest {
-        public_key: public.into(),
-        action: AuthAction::Register,
-        client_nonce: Hash::new([1; 32]),
+    let issue = |action, now| {
+        issue_challenge(
+            caller,
+            Principal::from_slice(&[9]),
+            StatelessChallengeRequest {
+                public_key: public.clone().into(),
+                action,
+                client_nonce: Hash::new([1; 32]),
+            },
+            now,
+        )
     };
-    let issue = |now| issue_challenge(caller, Principal::from_slice(&[9]), req.clone(), now);
     let mut cfg = config();
     let mut limits = AuthLimits::from(cfg.limits.clone());
     limits.daily_registrations = 1;
     cfg.limits = limits.clone().into();
     save_config(cfg.clone());
-    assert_eq!(issue(2000), Err(Error::QuotaExceeded));
-    assert!(issue(DAY).is_ok());
+    assert_eq!(issue(AuthAction::Register, 2000), Err(Error::QuotaExceeded));
+    assert!(issue(AuthAction::Login, 2000).is_ok());
+    assert!(issue(AuthAction::LogoutAll, 2000).is_ok());
+    assert!(issue(AuthAction::Register, DAY).is_ok());
     assert_eq!(runtime_stats(DAY, 0).minute_requests, 0);
     limits.requests_per_minute = 0;
+    cfg.limits = limits.clone().into();
+    save_config(cfg.clone());
+    assert_eq!(issue(AuthAction::Register, DAY), Err(Error::QuotaExceeded));
+    assert_eq!(issue(AuthAction::Login, DAY), Err(Error::QuotaExceeded));
+    assert_eq!(issue(AuthAction::LogoutAll, DAY), Err(Error::QuotaExceeded));
+    // Per-caller saturation rejects all v2 challenge queries without charging the bucket.
+    limits.requests_per_minute = 20;
     cfg.limits = limits.into();
     save_config(cfg);
-    assert_eq!(issue(DAY), Err(Error::QuotaExceeded));
+    for step in 0..8 {
+        let _ = challenge(2, AuthAction::Login, DAY + step);
+    }
+    assert_eq!(runtime_stats(DAY + 8, 0).minute_requests, 8);
+    assert_eq!(issue(AuthAction::Login, DAY + 8), Err(Error::QuotaExceeded));
+    assert_eq!(
+        issue(AuthAction::LogoutAll, DAY + 8),
+        Err(Error::QuotaExceeded)
+    );
+    assert_eq!(runtime_stats(DAY + 8, 0).minute_requests, 8);
+}
+
+#[test]
+fn caller_rate_map_uses_secret_per_minute_hash_key() {
+    setup();
+    let _ = challenge(1, AuthAction::Login, 1_000);
+    let key_m0 = TRANSIENT.with_borrow(|t| t.callers.hasher().0);
+    assert_ne!(key_m0, [0; 16], "initial minute must be keyed from salt");
+    let _ = challenge(1, AuthAction::Login, MINUTE + 1_000);
+    let key_m1 = TRANSIENT.with_borrow(|t| t.callers.hasher().0);
+    assert_ne!(key_m1, [0; 16]);
+    assert_ne!(key_m0, key_m1, "minute rollover must rotate the hash key");
 }
 
 #[test]

@@ -169,12 +169,12 @@ impl SignatureMap {
         removed
     }
 
-    /// Zero-allocation membership test (unlike building and discarding a Merkle witness).
-    pub(crate) fn contains(&self, seed_hash: &CertHash, msg_hash: &CertHash) -> bool {
+    /// Zero-allocation liveness test matching `cbor_signature` expiry semantics.
+    pub(crate) fn contains(&self, seed_hash: &CertHash, msg_hash: &CertHash, now_ns: u64) -> bool {
         self.certified_map
             .get(seed_hash.as_slice())
             .and_then(|m| m.get(msg_hash.as_slice()))
-            .is_some()
+            .is_some_and(|entry| now_ns < entry.0)
     }
 
     /// Encode a self-described CBOR `CanisterSig` while the witness is live.
@@ -198,7 +198,8 @@ impl SignatureMap {
             certificate: Bytes::new(certificate),
             tree: labeled(LABEL_SIG, witness),
         };
-        let mut out = Vec::with_capacity(SELF_DESCRIBED_CBOR.len() + certificate.len());
+        // Reserve headroom for CBOR headers and the Merkle witness tree to avoid resizing once.
+        let mut out = Vec::with_capacity(SELF_DESCRIBED_CBOR.len() + certificate.len() + 512);
         out.extend_from_slice(&SELF_DESCRIBED_CBOR);
         cbor2::to_writer(&sig, &mut out).expect("canister signature CBOR encoding");
         Some(out)

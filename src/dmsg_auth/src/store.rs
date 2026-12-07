@@ -8,9 +8,11 @@ use ic_stable_structures::{
     memory_manager::{MemoryId, MemoryManager, VirtualMemory},
 };
 use serde_bytes::ByteBuf;
+use sha2::{Digest, Sha256};
 use std::{
     cell::RefCell,
     collections::{BTreeMap, BTreeSet, HashMap},
+    hash::{BuildHasher, Hasher},
 };
 
 type Memory = VirtualMemory<DefaultMemoryImpl>;
@@ -125,6 +127,44 @@ pub(crate) struct LiveGrant {
     pub sig_expires_at_ms: u64,
 }
 
+/// Per-minute secret-keyed SHA-256 `BuildHasher` so `wasm32-unknown-unknown`
+/// never relies on deterministic `RandomState` stack/heap addresses.
+/// A 16-byte key plus a 29-byte self-authenticating `Principal` stays inside one
+/// 64-byte SHA-256 compression block.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct CallerHashBuilder(pub(crate) [u8; 16]);
+
+pub(crate) struct CallerHasher(Sha256);
+
+impl CallerHashBuilder {
+    pub(crate) fn from_digest(digest: &[u8; 32]) -> Self {
+        let mut key = [0u8; 16];
+        key.copy_from_slice(&digest[..16]);
+        Self(key)
+    }
+}
+
+impl BuildHasher for CallerHashBuilder {
+    type Hasher = CallerHasher;
+
+    fn build_hasher(&self) -> Self::Hasher {
+        let mut hasher = Sha256::new();
+        hasher.update(self.0);
+        CallerHasher(hasher)
+    }
+}
+
+impl Hasher for CallerHasher {
+    fn write(&mut self, bytes: &[u8]) {
+        self.0.update(bytes);
+    }
+
+    fn finish(&self) -> u64 {
+        let digest = self.0.clone().finalize();
+        u64::from_le_bytes(digest[..8].try_into().expect("sha256 length"))
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct Transient {
     pub pending: BTreeMap<Principal, Pending>,
@@ -139,7 +179,7 @@ pub(crate) struct Transient {
     pub minute: u64,
     pub requests: u32,
     pub preparations: u32,
-    pub callers: HashMap<Principal, u8>,
+    pub callers: HashMap<Principal, u8, CallerHashBuilder>,
     pub renew_minute: u64,
     pub renewals: u32,
     pub cleanup_timer: Option<(u64, ic_cdk_timers::TimerId)>,

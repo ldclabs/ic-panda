@@ -22,10 +22,12 @@ if [ -z "${DMSG_PRE_ANDROID_WASM_DIR:-}" ]; then
 fi
 test "$(cat "$DMSG_PRE_ANDROID_WASM_DIR/source-commit")" = "$baseline"
 
-CARGO_TARGET_DIR="$build_dir" cargo build --locked --release --target wasm32-unknown-unknown -p dmsg_auth
+for canister in dmsg_auth dmsg_cose; do
+  CARGO_TARGET_DIR="$build_dir" cargo build --locked --release --target wasm32-unknown-unknown -p "$canister"
+done
 CARGO_TARGET_DIR="$build_dir" cargo build --locked --release --target wasm32-unknown-unknown \
   -p dmsg_commerce -p dmsg_user -p dmsg_directory -p dmsg_handle \
-  -p dmsg_cose -p membership -p dmsg_test_ledger -p dmsg_test_sns
+  -p membership -p dmsg_test_ledger -p dmsg_test_sns
 export DMSG_WASM_DIR="$build_dir/wasm32-unknown-unknown/release"
 
 # Forward state decoding alone does not prove compatibility with released clients.

@@ -215,11 +215,15 @@ fn post_upgrade() {
 #[ic_cdk::inspect_message]
 fn inspect_message() {
     let caller = ic_cdk::api::msg_caller();
-    let now = nanos_to_millis(ic_cdk::api::time());
+    let now_ns = ic_cdk::api::time();
+    let now = nanos_to_millis(now_ns);
     let len = ic0::msg_arg_data_size();
     let method = ic_cdk::api::msg_method_name();
     let allowed = match method.as_str() {
-        "renew" => len <= MAX_EMPTY_ARG && state::inspect_renew(caller, now, signature_present),
+        "renew" => {
+            len <= MAX_EMPTY_ARG
+                && state::inspect_renew(caller, now, |grant| signature_present(grant, now_ns))
+        }
         "logout" => len <= MAX_EMPTY_ARG && state::inspect_logout(caller),
         "prepare_challenge" => {
             len <= MAX_SMALL_ARG && state::inspect_prepare(caller, now, &msg_arg_data())
@@ -279,8 +283,8 @@ fn inspect_message() {
     }
 }
 
-fn signature_present(grant: &LiveGrant) -> bool {
-    SIGNATURES.with_borrow(|s| s.contains(&grant.seed_hash, &grant.msg_hash))
+fn signature_present(grant: &LiveGrant, now_ns: u64) -> bool {
+    SIGNATURES.with_borrow(|s| s.contains(&grant.seed_hash, &grant.msg_hash, now_ns))
 }
 
 fn issue(grant: state::IssuedGrant, now_ns: u64, now_ms: u64) -> AuthResult<u64> {
@@ -384,7 +388,7 @@ fn renew() -> AuthResult<u64> {
     let caller = ic_cdk::api::msg_caller();
     let now_ns = ic_cdk::api::time();
     let now = nanos_to_millis(now_ns);
-    let grant = state::renew(caller, now, signature_present)?;
+    let grant = state::renew(caller, now, |grant| signature_present(grant, now_ns))?;
     issue(grant, now_ns, now)
 }
 

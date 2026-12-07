@@ -9,6 +9,7 @@ use dmsg_types::{auth::*, user::AdmissionTicket, *};
 use hmac::{KeyInit, Mac, SimpleHmac};
 use serde_bytes::{ByteBuf, Bytes};
 use sha2::{Digest, Sha256};
+use std::collections::HashMap;
 
 const REQUESTS_PER_CALLER: u8 = 8;
 const MAX_RATE_CALLERS: usize = 100_000;
@@ -114,10 +115,20 @@ fn can_rate_locked(
     true
 }
 
+fn caller_hash_builder(salt: Option<Hash>, bucket: u64) -> CallerHashBuilder {
+    match salt {
+        Some(salt) => {
+            let key = digest("dmsg/auth-rate-key/v1", &(salt, bucket));
+            CallerHashBuilder::from_digest(&key)
+        }
+        None => CallerHashBuilder::default(),
+    }
+}
+
 fn rate(caller: Principal, now: u64, limits: &AuthLimits, request: Request) -> Result<()> {
     let bucket = now / MINUTE;
-    TRANSIENT.with_borrow_mut(|t| {
-        if request == Request::Renew {
+    if request == Request::Renew {
+        return TRANSIENT.with_borrow_mut(|t| {
             if bucket > t.renew_minute {
                 t.renew_minute = bucket;
                 t.renewals = 0;
@@ -127,14 +138,24 @@ fn rate(caller: Principal, now: u64, limits: &AuthLimits, request: Request) -> R
                 Error::QuotaExceeded,
             )?;
             t.renewals += 1;
-            return Ok(());
-        }
+            Ok(())
+        });
+    }
+    let needs_rekey = TRANSIENT.with_borrow(|t| {
+        bucket > t.minute || (t.callers.is_empty() && t.callers.hasher().0 == [0; 16])
+    });
+    let next_hasher = needs_rekey.then(|| caller_hash_builder(with_config(|cfg| cfg.salt), bucket));
+    TRANSIENT.with_borrow_mut(|t| {
         if bucket > t.minute {
             t.minute = bucket;
             t.requests = 0;
             t.preparations = 0;
-            // The copy-only keys and counters let us drop the table in one deallocation.
-            t.callers = Default::default();
+            // The copy-only keys and counters drop in one deallocation, rekeyed per minute.
+            t.callers = HashMap::with_hasher(next_hasher.expect("computed on rollover"));
+        } else if let Some(hasher) = next_hasher
+            && t.callers.is_empty()
+        {
+            t.callers = HashMap::with_hasher(hasher);
         }
         let previous = t.callers.get(&caller).copied();
         let used = previous.unwrap_or(0);
@@ -257,8 +278,10 @@ pub(crate) fn issue_challenge(
         let salt = cfg
             .salt
             .ok_or_else(|| Error::Unavailable("auth initialization".into()))?;
+        let limits = AuthLimits::from(cfg.limits.clone());
+        check_interactive_rate(caller, &limits, now)?;
         if input.action == AuthAction::Register {
-            preflight_register_v2(caller, cfg, now)?;
+            check_registration(caller, cfg, &limits, now)?;
         }
         Ok(salt)
     })?;
@@ -473,12 +496,16 @@ fn check_registration(
     )
 }
 
+fn check_interactive_rate(caller: Principal, limits: &AuthLimits, now: u64) -> Result<()> {
+    ensure(
+        TRANSIENT.with_borrow(|t| can_rate_locked(t, caller, now, limits, Request::CompleteV2)),
+        Error::QuotaExceeded,
+    )
+}
+
 fn preflight_register_v2(caller: Principal, cfg: &Config, now: u64) -> Result<()> {
     let limits = AuthLimits::from(cfg.limits.clone());
-    ensure(
-        TRANSIENT.with_borrow(|t| can_rate_locked(t, caller, now, &limits, Request::CompleteV2)),
-        Error::QuotaExceeded,
-    )?;
+    check_interactive_rate(caller, &limits, now)?;
     check_registration(caller, cfg, &limits, now)
 }
 
