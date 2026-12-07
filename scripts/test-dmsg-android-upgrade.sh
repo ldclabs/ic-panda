@@ -22,8 +22,9 @@ if [ -z "${DMSG_PRE_ANDROID_WASM_DIR:-}" ]; then
 fi
 test "$(cat "$DMSG_PRE_ANDROID_WASM_DIR/source-commit")" = "$baseline"
 
+CARGO_TARGET_DIR="$build_dir" cargo build --locked --release --target wasm32-unknown-unknown -p dmsg_auth
 CARGO_TARGET_DIR="$build_dir" cargo build --locked --release --target wasm32-unknown-unknown \
-  -p dmsg_auth -p dmsg_commerce -p dmsg_user -p dmsg_directory -p dmsg_handle \
+  -p dmsg_commerce -p dmsg_user -p dmsg_directory -p dmsg_handle \
   -p dmsg_cose -p membership -p dmsg_test_ledger -p dmsg_test_sns
 export DMSG_WASM_DIR="$build_dir/wasm32-unknown-unknown/release"
 
@@ -37,6 +38,8 @@ done
 
 export DMSG_PRE_GOOGLE_PLAY_WASM="$DMSG_PRE_ANDROID_WASM_DIR/dmsg_commerce.wasm"
 export DMSG_PRE_ANDROID_AUTH_WASM="$DMSG_PRE_ANDROID_WASM_DIR/dmsg_auth.wasm"
+export DMSG_V1_AUTH_WASM="$DMSG_PRE_ANDROID_AUTH_WASM"
 CARGO_TARGET_DIR="$build_dir" cargo test --locked -p dmsg_integration --features pocketic-tests \
   --test control_plane --test passkey -- --include-ignored \
-  commerce::google_play:: pre_android_upgrade_preserves_identity_sessions_and_exact_certificate_policy
+  commerce::google_play:: pre_android_upgrade_preserves_identity_sessions_and_exact_certificate_policy \
+  client_falls_back_to_v1_challenges_on_a_released_issuer

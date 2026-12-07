@@ -133,7 +133,8 @@ fn rate(caller: Principal, now: u64, limits: &AuthLimits, request: Request) -> R
             t.minute = bucket;
             t.requests = 0;
             t.preparations = 0;
-            t.callers.clear();
+            // The copy-only keys and counters let us drop the table in one deallocation.
+            t.callers = Default::default();
         }
         let previous = t.callers.get(&caller).copied();
         let used = previous.unwrap_or(0);
@@ -252,8 +253,15 @@ pub(crate) fn issue_challenge(
         Principal::self_authenticating(&input.public_key) == caller,
         Error::Forbidden,
     )?;
-    let salt = with_config(|cfg| cfg.salt)
-        .ok_or_else(|| Error::Unavailable("auth initialization".into()))?;
+    let salt = with_config(|cfg| -> Result<Hash> {
+        let salt = cfg
+            .salt
+            .ok_or_else(|| Error::Unavailable("auth initialization".into()))?;
+        if input.action == AuthAction::Register {
+            preflight_register_v2(caller, cfg, now)?;
+        }
+        Ok(salt)
+    })?;
     let expires_at = now.checked_add(CHALLENGE_TTL_MS).ok_or(Error::Expired)?;
     let challenge = stateless_challenge_mac(
         &salt,
@@ -440,6 +448,40 @@ fn check_admission(
     )
 }
 
+fn registrations_today(cfg: &Config, now: u64) -> u32 {
+    if now / DAY > cfg.day {
+        0
+    } else {
+        cfg.registered
+    }
+}
+
+fn check_registration(
+    caller: Principal,
+    cfg: &Config,
+    limits: &AuthLimits,
+    now: u64,
+) -> Result<()> {
+    ensure(
+        !has_registration(caller) && !has_session(caller),
+        Error::IdempotencyConflict,
+    )?;
+    ensure(
+        IDENTITIES.with_borrow(|m| m.len()) < limits.max_identities
+            && registrations_today(cfg, now) < limits.daily_registrations,
+        Error::QuotaExceeded,
+    )
+}
+
+fn preflight_register_v2(caller: Principal, cfg: &Config, now: u64) -> Result<()> {
+    let limits = AuthLimits::from(cfg.limits.clone());
+    ensure(
+        TRANSIENT.with_borrow(|t| can_rate_locked(t, caller, now, &limits, Request::CompleteV2)),
+        Error::QuotaExceeded,
+    )?;
+    check_registration(caller, cfg, &limits, now)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn complete_register(
     caller: Principal,
@@ -451,24 +493,11 @@ fn complete_register(
     now: u64,
     stateless_expires_at: Option<u64>,
 ) -> Result<IssuedGrant> {
-    ensure(!has_registration(caller), Error::IdempotencyConflict)?;
-    ensure(!has_session(caller), Error::IdempotencyConflict)?;
+    let mut cfg = config();
+    let limits = AuthLimits::from(cfg.limits.clone());
+    check_registration(caller, &cfg, &limits, now)?;
     let id = credential_hash(&response.credential_id)?;
     ensure(!has_identity(&id), Error::IdempotencyConflict)?;
-    let mut cfg = config();
-    let limits: AuthLimits = cfg.limits.clone().into();
-    ensure(
-        IDENTITIES.with_borrow(|m| m.len()) < limits.max_identities,
-        Error::QuotaExceeded,
-    )?;
-    if now / DAY > cfg.day {
-        cfg.day = now / DAY;
-        cfg.registered = 0;
-    }
-    ensure(
-        cfg.registered < limits.daily_registrations,
-        Error::QuotaExceeded,
-    )?;
     if let Some(key) = cfg.admission_key {
         check_admission(&key, canister, caller, admission.as_ref(), now)?;
     }
@@ -490,7 +519,8 @@ fn complete_register(
         ttl_ms,
         now,
     )?;
-    cfg.registered += 1;
+    cfg.registered = registrations_today(&cfg, now) + 1;
+    cfg.day = cfg.day.max(now / DAY);
     REGISTRATIONS.with_borrow_mut(|m| m.insert(caller.as_slice().to_vec(), *id));
     save_config(cfg);
     match stateless_expires_at {
@@ -848,31 +878,13 @@ pub(crate) fn inspect_register_v2(
     if !is_self_authenticating(caller) {
         return false;
     }
-    let (salt, admission_key, limits, day, registered) = with_config(|cfg| {
-        (
-            cfg.salt,
-            cfg.admission_key,
-            AuthLimits::from(cfg.limits.clone()),
-            cfg.day,
-            cfg.registered,
-        )
-    });
-    let Some(salt) = salt else {
+    let Some((salt, admission_key)) = with_config(|cfg| {
+        let salt = cfg.salt?;
+        preflight_register_v2(caller, cfg, now).ok()?;
+        Some((salt, cfg.admission_key))
+    }) else {
         return false;
     };
-    if !TRANSIENT.with_borrow(|t| can_rate_locked(t, caller, now, &limits, Request::CompleteV2)) {
-        return false;
-    }
-    if has_registration(caller) || has_session(caller) {
-        return false;
-    }
-    if IDENTITIES.with_borrow(|m| m.len()) >= limits.max_identities {
-        return false;
-    }
-    let today_registered = if now / DAY > day { 0 } else { registered };
-    if today_registered >= limits.daily_registrations {
-        return false;
-    }
     let Some(input) = decode_bounded_candid::<RegisterPasskeyV2>(arg) else {
         return false;
     };
@@ -966,14 +978,18 @@ pub(crate) fn inspect_renew(
     if !is_self_authenticating(caller) || !has_session(caller) {
         return false;
     }
-    let limits = with_config(|cfg| AuthLimits::from(cfg.limits.clone()));
-    if !TRANSIENT.with_borrow(|t| can_rate_locked(t, caller, now, &limits, Request::Renew)) {
+    if !renewal_budget_available(caller, now) {
         return false;
     }
     match live_grant(caller) {
         Some(grant) if now < grant.renewed_at.saturating_add(MINUTE) => !signature_present(&grant),
         _ => true,
     }
+}
+
+pub(crate) fn renewal_budget_available(caller: Principal, now: u64) -> bool {
+    let limits = with_config(|cfg| AuthLimits::from(cfg.limits.clone()));
+    TRANSIENT.with_borrow(|t| can_rate_locked(t, caller, now, &limits, Request::Renew))
 }
 
 pub(crate) fn inspect_logout(caller: Principal) -> bool {
@@ -983,11 +999,8 @@ pub(crate) fn inspect_logout(caller: Principal) -> bool {
 
 pub(crate) fn runtime_stats(now: u64, signatures: u64) -> AuthRuntimeStats {
     let bucket = now / MINUTE;
-    let today = now / DAY;
-    let (ttl_ms, day_registered) = with_config(|cfg| {
-        let registered = if today > cfg.day { 0 } else { cfg.registered };
-        (delegation_ttl_ms(cfg), registered)
-    });
+    let (ttl_ms, day_registered) =
+        with_config(|cfg| (delegation_ttl_ms(cfg), registrations_today(cfg, now)));
     let (live_grants, rate_callers, minute_requests, minute_preparations, minute_renewals) =
         TRANSIENT.with_borrow(|t| {
             let (callers, reqs, preps) = if bucket > t.minute {

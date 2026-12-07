@@ -28,3 +28,7 @@ full = [
   "dep:icrc-ledger-types",
   "dep:num-traits",
 ]
+
+[[example]]
+name = "check_ledger_blocks"
+required-features = ["full"]

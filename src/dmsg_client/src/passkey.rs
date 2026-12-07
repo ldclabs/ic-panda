@@ -302,8 +302,8 @@ impl PasskeySession {
             key.targets = crate::account::login_targets(&config).await?;
         }
         let client_nonce = Hash::new(random_id());
-        let challenge: Result<AuthChallenge> = ic
-            .query(
+        let (challenge, client_nonce) = match ic
+            .query::<_, Result<AuthChallenge>>(
                 auth,
                 "issue_challenge",
                 (StatelessChallengeRequest {
@@ -312,8 +312,26 @@ impl PasskeySession {
                     client_nonce,
                 },),
             )
-            .await?;
-        let challenge = challenge?;
+            .await
+        {
+            Ok(reply) => (reply?, Some(client_nonce)),
+            Err(Error::Unavailable(message))
+                if crate::handle::missing_query_method(&message, "issue_challenge") =>
+            {
+                let reply: Result<AuthChallenge> = ic
+                    .update(
+                        auth,
+                        "prepare_challenge",
+                        (ChallengeRequest {
+                            public_key: key.public.clone(),
+                            action,
+                        },),
+                    )
+                    .await?;
+                (reply?, None)
+            }
+            Err(error) => return Err(error),
+        };
         let now = now_ms();
         dmsg_protocol::expiry(now, challenge.expires_at, CHALLENGE_TTL_MS + MINUTE)?;
         ensure(challenge.action == action, Error::IntegrityFailed)?;
@@ -329,7 +347,7 @@ impl PasskeySession {
             admission,
             submitted: None,
             confirmed: false,
-            client_nonce: Some(client_nonce),
+            client_nonce,
             expected_credential: expected_credential.clone(),
             request: PasskeyRequest {
                 protocol: PROTOCOL.into(),
@@ -549,7 +567,7 @@ impl PasskeySession {
     }
 
     /// The issuer's grant for this hardware key. Its certified signature is
-    /// pruned a minute after issue, so a later retry renews the same session.
+    /// short-lived, so a later retry renews the same session.
     async fn grant(&self, ic: &Ic) -> Result<Result<AuthDelegation>> {
         let auth = self.key.auth;
         let grant: Result<AuthDelegation> = ic
@@ -820,7 +838,7 @@ pub async fn ensure_login<H: Hold + ?Sized>(h: &H, min_validity: u64) -> Result<
                 }
                 Ok(grant) if renew_err.is_none() => grant,
                 Ok(_) => return Err(renew_err.expect("checked renew error")),
-                Err(Error::AuthRequired) => return Err(Error::AuthRequired),
+                Err(error @ (Error::AuthRequired | Error::QuotaExceeded)) => return Err(error),
                 Err(error) => return Err(renew_err.unwrap_or(error)),
             };
             key.parent = Some(parent);

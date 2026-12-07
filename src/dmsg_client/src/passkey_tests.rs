@@ -1,7 +1,7 @@
 use super::*;
 use crate::{
     secure::SecureStorage,
-    testing::{self, MemoryStorage, TempDir},
+    testing::{self, MemoryStorage, TempDir, TestPresence},
 };
 use p256::ecdsa::{SigningKey, signature::Signer};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -324,35 +324,11 @@ async fn completion_retry_retrieves_the_same_grant_without_registering_again() {
     server.abort();
 }
 
-struct Person;
-
-impl crate::secure::PresenceKey for Person {
-    fn presence(&self) -> Option<crate::secure::Presence> {
-        Some(crate::secure::Presence::Biometrics)
-    }
-
-    fn create(&self, _: bool) -> Result<(Vec<u8>, Vec<u8>, Zeroizing<crate::crypto::Key>)> {
-        Ok((vec![3; 10], vec![3; 65], Zeroizing::new([5; 32])))
-    }
-
-    fn open(&self, _: &[u8], _: &[u8], _: bool) -> Result<Zeroizing<crate::crypto::Key>> {
-        Ok(Zeroizing::new([5; 32]))
-    }
-
-    fn biometry_state(&self) -> Option<Hash> {
-        None
-    }
-
-    fn confirm(&self, _: &str) -> Result<()> {
-        Ok(())
-    }
-}
-
 #[test]
 fn capacity_reset_pins_the_failed_credential_and_preserves_the_remembered_login() {
     let dir = TempDir::new();
     let mut c = client(&dir, Arc::new(MemoryStorage::default()));
-    c.set_presence_key(Arc::new(Person));
+    c.set_presence_key(Arc::new(TestPresence));
     c.passkey.as_mut().unwrap().credential = vec![11; 32].into();
     let prepared = c
         .prepare_login_keys(Zeroizing::new(testing::SECRET))
@@ -434,7 +410,7 @@ fn passkey_login_binds_hardware_again_after_an_explicit_unbind() {
     let dir = TempDir::new();
     let secure = Arc::new(MemoryStorage::default());
     let mut c = client(&dir, secure.clone());
-    c.set_presence_key(Arc::new(Person));
+    c.set_presence_key(Arc::new(TestPresence));
     // Unbinding a Passkey login signs out and records the decline.
     c.workspace.meta.bound_declined = true;
     let prepared = c
@@ -457,7 +433,7 @@ async fn saved_passkey_delegation_survives_workspace_switch() {
     let mut c = client(&dir, secure.clone());
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     c.config.ic_host = format!("http://{}", listener.local_addr().unwrap());
-    c.set_presence_key(Arc::new(Person));
+    c.set_presence_key(Arc::new(TestPresence));
     let prepared = c
         .prepare_login_keys(Zeroizing::new(testing::SECRET))
         .unwrap()

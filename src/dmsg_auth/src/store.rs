@@ -10,7 +10,7 @@ use ic_stable_structures::{
 use serde_bytes::ByteBuf;
 use std::{
     cell::RefCell,
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeMap, BTreeSet, HashMap},
 };
 
 type Memory = VirtualMemory<DefaultMemoryImpl>;
@@ -130,6 +130,8 @@ pub(crate) struct Transient {
     pub pending: BTreeMap<Principal, Pending>,
     pub expirations: BTreeSet<(u64, Principal)>,
     pub used_expirations: BTreeSet<(u64, [u8; 32])>,
+    /// Next stable key to index after an upgrade, inclusive.
+    pub used_scan_from: Option<[u8; 32]>,
     pub live_grants: BTreeMap<Principal, LiveGrant>,
     pub grant_expirations: BTreeSet<(u64, Principal)>,
     pub nonce: Option<u64>,
@@ -137,7 +139,7 @@ pub(crate) struct Transient {
     pub minute: u64,
     pub requests: u32,
     pub preparations: u32,
-    pub callers: BTreeMap<Principal, u8>,
+    pub callers: HashMap<Principal, u8>,
     pub renew_minute: u64,
     pub renewals: u32,
     pub cleanup_timer: Option<(u64, ic_cdk_timers::TimerId)>,
@@ -222,15 +224,17 @@ pub(crate) fn live_grant(caller: Principal) -> Option<LiveGrant> {
     TRANSIENT.with_borrow(|t| t.live_grants.get(&caller).copied())
 }
 
-pub(crate) fn record_grant(caller: Principal, grant: LiveGrant, now_ms: u64) {
+pub(crate) fn record_grant(caller: Principal, grant: LiveGrant, now_ms: u64) -> Option<LiveGrant> {
     TRANSIENT.with_borrow_mut(|t| {
         prune_grants_locked(t, now_ms, 8);
-        if let Some(old) = t.live_grants.insert(caller, grant) {
+        let previous = t.live_grants.insert(caller, grant);
+        if let Some(old) = previous {
             t.grant_expirations.remove(&(old.sig_expires_at_ms, caller));
         }
         t.grant_expirations
             .insert((grant.sig_expires_at_ms, caller));
-    });
+        previous
+    })
 }
 
 pub(crate) fn remove_grant(caller: Principal) -> Option<LiveGrant> {
@@ -319,14 +323,25 @@ pub(crate) fn prune_used_challenges(now_ms: u64, max_steps: usize) -> usize {
     removed
 }
 
-pub(crate) fn restore_used_challenges() {
-    if !used_challenges_allocated() {
-        return;
+pub(crate) fn start_used_challenge_restore() {
+    if used_challenges_len() > 0 {
+        TRANSIENT.with_borrow_mut(|t| t.used_scan_from = Some([0; 32]));
     }
-    let entries: Vec<(u64, [u8; 32])> =
-        USED_CHALLENGES.with_borrow(|m| m.iter().map(|e| (e.value(), *e.key())).collect());
+}
+
+/// Replay checks always read the stable map. Only its cleanup index needs rebuilding.
+pub(crate) fn restore_used_challenges(max_steps: usize) {
     TRANSIENT.with_borrow_mut(|t| {
-        t.used_expirations = entries.into_iter().collect();
+        let Some(start) = t.used_scan_from else {
+            return;
+        };
+        USED_CHALLENGES.with_borrow(|m| {
+            let mut entries = m.range(start..);
+            for entry in entries.by_ref().take(max_steps) {
+                t.used_expirations.insert((entry.value(), *entry.key()));
+            }
+            t.used_scan_from = entries.next().map(|entry| *entry.key());
+        });
     });
 }
 

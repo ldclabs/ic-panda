@@ -117,6 +117,49 @@ fn limits() -> AuthLimits {
     }
 }
 
+fn check_client_logout_all(initial_wasm: Vec<u8>, expected_pending: u64) {
+    use dmsg_client::testing::{self, MemoryStorage, TempDir, TestPresence};
+    use std::sync::Arc;
+
+    let mut f = Fixture::with_wasm(initial_wasm);
+    f.register(&Device::new(1));
+    let mut config = testing::config(false);
+    config.auth = Some(f.auth);
+    config.root_key = Some(f.ic.root_key().unwrap());
+    config.ic_host = f.ic.make_live(None).to_string();
+    let dir = TempDir::new();
+    let mut client =
+        dmsg_client::Client::open(config, &dir.0, Some(Arc::new(MemoryStorage::default())))
+            .unwrap();
+    client.set_presence_key(Arc::new(TestPresence));
+    client
+        .set_hardware_anchor(Arc::new(Device::new(2)))
+        .unwrap();
+    let setup = client
+        .passkey_start(AuthAction::LogoutAll, Some(vec![1, 2, 3]))
+        .unwrap();
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let mut session = rt
+        .block_on(setup.start(dmsg_protocol::login::IOS_CALLBACK.into()))
+        .unwrap();
+    assert_eq!(f.stats().challenges, expected_pending);
+    let proof = response(&session.request().challenge.challenge, false);
+    assert!(rt.block_on(session.complete(proof)).unwrap().is_none());
+    assert_eq!(f.stats().sessions, 0);
+}
+
+#[test]
+fn client_uses_stateless_challenges() {
+    check_client_logout_all(wasm(), 0);
+}
+
+#[test]
+#[ignore = "requires DMSG_V1_AUTH_WASM pointing to a v1-only auth release"]
+fn client_falls_back_to_v1_challenges_on_a_released_issuer() {
+    let old = std::fs::read(std::env::var_os("DMSG_V1_AUTH_WASM").expect("v1 auth Wasm")).unwrap();
+    check_client_logout_all(old, 1);
+}
+
 impl dmsg_client::secure::HardwareAnchor for Device {
     fn create(&self) -> Result<(Vec<u8>, Vec<u8>)> {
         Ok((
@@ -900,6 +943,16 @@ fn stateless_v2_auth_configurable_ttl_caller_bound_delegation_and_cleanup_timer(
     f.verify(&grant1);
     assert_eq!(f.runtime_stats().signatures, 1);
     assert_eq!(f.runtime_stats().used_challenges, 1);
+    f.ic.advance_time(Duration::from_secs(61));
+    f.ic.tick();
+    f.update::<Result<u64>>(d1.sender().unwrap(), "renew", Encode!().unwrap())
+        .unwrap();
+    assert_eq!(
+        f.runtime_stats().signatures,
+        1,
+        "renewal replaces the previous witness"
+    );
+    f.verify(&f.delegation(&d1).unwrap());
 
     // login_v2 on d2 rejects invalid signature in inspect_message (0 cycles).
     let c2_bytes =
@@ -973,6 +1026,17 @@ fn stateless_v2_auth_configurable_ttl_caller_bound_delegation_and_cleanup_timer(
     f.ic.tick();
     assert_eq!(f.runtime_stats().signatures, 0);
     assert_eq!(f.runtime_stats().live_grants, 0);
+    let paused = AuthLimits {
+        renewals_per_minute: 0,
+        ..limits()
+    };
+    f.update::<Result<()>>(f.controller, "admin_set_limits", Encode!(&paused).unwrap())
+        .unwrap();
+    assert!(
+        f.ic.update_call(f.auth, d1.sender().unwrap(), "renew", Encode!().unwrap())
+            .is_err()
+    );
+    assert_eq!(f.delegation(&d1), Err(Error::QuotaExceeded));
 
     // logout_all_v2 clears every session immediately.
     let c3_bytes =

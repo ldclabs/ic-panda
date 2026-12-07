@@ -1,4 +1,8 @@
-#![doc = include_str!("../README.md")]
+#![cfg_attr(feature = "full", doc = include_str!("../README.md"))]
+#![cfg_attr(
+    not(feature = "full"),
+    doc = "Shared dMsg protocol primitives for canisters."
+)]
 #![warn(missing_docs)]
 mod codec;
 #[cfg(any(feature = "full", feature = "cose"))]

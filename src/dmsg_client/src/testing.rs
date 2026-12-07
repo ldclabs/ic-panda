@@ -21,6 +21,39 @@ use std::sync::Arc;
 
 pub use crate::passkey::test_session as passkey_session;
 
+/// A biometric provider for exercising client flows without OS prompts.
+pub struct TestPresence;
+
+impl crate::secure::PresenceKey for TestPresence {
+    fn presence(&self) -> Option<crate::secure::Presence> {
+        Some(crate::secure::Presence::Biometrics)
+    }
+
+    fn create(
+        &self,
+        _: bool,
+    ) -> dmsg_types::Result<(Vec<u8>, Vec<u8>, zeroize::Zeroizing<crate::crypto::Key>)> {
+        Ok((vec![3; 10], vec![3; 65], zeroize::Zeroizing::new([5; 32])))
+    }
+
+    fn open(
+        &self,
+        _: &[u8],
+        _: &[u8],
+        _: bool,
+    ) -> dmsg_types::Result<zeroize::Zeroizing<crate::crypto::Key>> {
+        Ok(zeroize::Zeroizing::new([5; 32]))
+    }
+
+    fn biometry_state(&self) -> Option<Hash> {
+        None
+    }
+
+    fn confirm(&self, _: &str) -> dmsg_types::Result<()> {
+        Ok(())
+    }
+}
+
 /// KDF-using fixtures represent independent applications. Run those fixtures in turn so
 /// their unrelated imports are not interpreted as simultaneous requests to the same host.
 #[cfg(test)]

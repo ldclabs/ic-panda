@@ -177,14 +177,16 @@ impl SignatureMap {
             .is_some()
     }
 
-    /// Encode a self-described CBOR `CanisterSig` if the witness is currently present.
+    /// Encode a self-described CBOR `CanisterSig` while the witness is live.
     pub(crate) fn cbor_signature(
         &self,
         seed_hash: &CertHash,
         msg_hash: &CertHash,
         certificate: &[u8],
+        now_ns: u64,
     ) -> Option<Vec<u8>> {
-        if !self.contains(seed_hash, msg_hash) {
+        let entry = self.certified_map.get(seed_hash)?.get(msg_hash)?;
+        if now_ns >= entry.0 {
             return None;
         }
         let witness = self
@@ -196,10 +198,9 @@ impl SignatureMap {
             certificate: Bytes::new(certificate),
             tree: labeled(LABEL_SIG, witness),
         };
-        let body = cbor2::to_vec(&sig).expect("canister signature CBOR encoding");
-        let mut out = Vec::with_capacity(SELF_DESCRIBED_CBOR.len() + body.len());
+        let mut out = Vec::with_capacity(SELF_DESCRIBED_CBOR.len() + certificate.len());
         out.extend_from_slice(&SELF_DESCRIBED_CBOR);
-        out.extend_from_slice(&body);
+        cbor2::to_writer(&sig, &mut out).expect("canister signature CBOR encoding");
         Some(out)
     }
 

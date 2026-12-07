@@ -724,6 +724,14 @@ fn seed_and_sig_map_match_reference_encodings_and_refresh_safely() {
     let t1 = t0 + 30_000_000_000;
     map.add_signature(s_hash, m_hash, t1);
     assert_eq!(map.len(), 1);
+    assert!(
+        map.cbor_signature(&s_hash, &m_hash, b"certificate", t1 + SIGNATURE_TTL_NS - 1)
+            .is_some()
+    );
+    assert!(
+        map.cbor_signature(&s_hash, &m_hash, b"certificate", t1 + SIGNATURE_TTL_NS)
+            .is_none()
+    );
     // Pruning right after the first deadline must NOT remove the refreshed leaf.
     assert_eq!(map.prune_expired(t0 + SIGNATURE_TTL_NS, 8), 0);
     assert!(map.contains(&s_hash, &m_hash));
@@ -761,6 +769,53 @@ fn prepare_keeps_nonce_in_heap_until_logout_all_or_persist() {
     assert_eq!(config().nonce, 2);
     persist_nonce();
     assert_eq!(config().nonce, 3);
+}
+
+#[test]
+fn replay_cleanup_resumes_in_batches_without_a_gap_in_protection() {
+    setup();
+    for n in 1..=5 {
+        record_used_challenge(Hash::new([n; 32]), 100, 0);
+    }
+    TRANSIENT.with_borrow_mut(|t| *t = Transient::default());
+    start_used_challenge_restore();
+    restore_used_challenges(2);
+    assert_eq!(TRANSIENT.with_borrow(|t| t.used_expirations.len()), 2);
+    assert!(has_used_challenge(&Hash::new([5; 32])));
+    assert_eq!(prune_used_challenges(100, 2), 2);
+    // A completion inserted behind the scan cursor already has its own cleanup entry.
+    record_used_challenge(Hash::new([0; 32]), 200, 100);
+    restore_used_challenges(2);
+    restore_used_challenges(2);
+    assert!(TRANSIENT.with_borrow(|t| t.used_scan_from.is_none()));
+    assert_eq!(prune_used_challenges(100, 8), 3);
+    assert_eq!(used_challenges_len(), 1);
+    assert_eq!(prune_used_challenges(200, 8), 1);
+}
+
+#[test]
+fn registration_query_checks_capacity_before_creating_a_credential() {
+    setup();
+    enroll();
+    let (caller, public) = device(2);
+    let req = StatelessChallengeRequest {
+        public_key: public.into(),
+        action: AuthAction::Register,
+        client_nonce: Hash::new([1; 32]),
+    };
+    let issue = |now| issue_challenge(caller, Principal::from_slice(&[9]), req.clone(), now);
+    let mut cfg = config();
+    let mut limits = AuthLimits::from(cfg.limits.clone());
+    limits.daily_registrations = 1;
+    cfg.limits = limits.clone().into();
+    save_config(cfg.clone());
+    assert_eq!(issue(2000), Err(Error::QuotaExceeded));
+    assert!(issue(DAY).is_ok());
+    assert_eq!(runtime_stats(DAY, 0).minute_requests, 0);
+    limits.requests_per_minute = 0;
+    cfg.limits = limits.into();
+    save_config(cfg);
+    assert_eq!(issue(DAY), Err(Error::QuotaExceeded));
 }
 
 #[test]
@@ -853,15 +908,27 @@ fn stateless_v2_prevents_replay_across_upgrade_and_invalidates_cross_version() {
     ));
     let removed = logout_all_v2(device(4).0, canister, end_proof.clone(), 10_201).unwrap();
     assert_eq!(removed.len(), 1);
+    assert_eq!(
+        login(
+            device(2).0,
+            AuthenticatePasskey {
+                challenge: stale_v1.challenge,
+                response: response(&stale_v1.challenge, false),
+            },
+            10_202,
+        )
+        .unwrap_err(),
+        Error::AuthRequired
+    );
 
     // Simulate upgrade wiping TRANSIENT: completed v2 proof MUST remain rejected.
     TRANSIENT.with_borrow_mut(|t| *t = Transient::default());
-    restore_used_challenges();
+    start_used_challenge_restore();
     assert_eq!(
         logout_all_v2(device(4).0, canister, end_proof, 10_202).err(),
         Some(Error::AuthRequired)
     );
-    // Both pre-existing v1 and v2 challenges are retired by logout_all_v2.
+    // The v2 cutoff still applies while the cleanup index is being rebuilt.
     assert_eq!(
         login_v2(
             device(3).0,
@@ -878,7 +945,7 @@ fn stateless_v2_prevents_replay_across_upgrade_and_invalidates_cross_version() {
         .err(),
         Some(Error::AuthRequired)
     );
-    let _ = stale_v1;
+    restore_used_challenges(32);
 
     // A fresh v2 challenge issued strictly after logout_at_ms succeeds; v1 logout_all retires another v2 challenge.
     let (fresh_v2, fresh_n, fresh_pk) = stateless(5, AuthAction::Login, 13, 10_202);

@@ -43,7 +43,7 @@ flowchart TB
 
 | 服务 | 权威数据与职责 | 实例关系 |
 | --- | --- | --- |
-| [dmsg_auth](../src/dmsg_auth/README.md) | Passkey 身份、硬件登录会话、12 小时 IC delegation | 固定 issuer；每身份最多 16 个会话 |
+| [dmsg_auth](../src/dmsg_auth/README.md) | Passkey 身份、硬件登录会话、可配有效期的 IC delegation | 固定 issuer；每身份最多 16 个会话 |
 | [dmsg_user](../src/dmsg_user/README.md) | 认证绑定、设备、根承诺、恢复、正式回执与执行月账 | 每部署 1–64 个 home |
 | [dmsg_cose](../src/dmsg_cose/README.md) | 内容根 vetKD 公钥与恢复派生 | 一个实例可服务多个 home；不签普通文档 |
 | [dmsg_handle](../src/dmsg_handle/README.md) | 名称、旧名认领、收费、转移、home 列表 | 部署内共享注册表 |
@@ -105,7 +105,7 @@ hub 核验创建批准与付款，创建独立实例。钱包按成员批准和�
 
 ### 4.9 登录续期
 
-客户端支持 II 与 Passkey。生产配置已包含 `dmsg_auth`；Passkey 是否可用还取决于平台硬件、origin 与部署配置。Passkey 登录会话按需续期，每份 delegation 有效 12 小时；锁定不等于退出登录。撤销会话不使已签发 delegation 立即失效。见 [Passkey](protocol/passkey-v1_zh.md)。
+客户端支持 II 与 Passkey。生产配置已包含 `dmsg_auth`；Passkey 是否可用还取决于平台硬件、origin 与部署配置。Passkey 登录会话按需续期，每份 delegation 默认有效 12 小时，治理可调至最长 30 天；锁定不等于退出登录。撤销会话不使已签发 delegation 立即失效。见 [Passkey](protocol/passkey-v1_zh.md)。
 
 ## 5. 链上负载
 
@@ -132,7 +132,7 @@ hub 核验创建批准与付款，创建独立实例。钱包按成员批准和�
 
 | 服务 | 代码上限 | 测量入口 |
 | --- | --- | --- |
-| auth | 治理可配 `max_identities` ≤ 5 亿、`daily_registrations` ≤ 1,000 万、`requests_per_minute` / `renewals_per_minute` ≤ 20 万、v1 `max_challenges` ≤ 10 万（均允许设 0 应急暂停）；每身份最多 16 会话；delegation 有效期可配 12 小时–30 天 | [认证服务](../src/dmsg_auth/README.md) |
+| auth | 治理可配 `max_identities` 范围为 1 至 5 亿、`daily_registrations` ≤ 1,000 万、`requests_per_minute` / `renewals_per_minute` ≤ 20 万、v1 `max_challenges` ≤ 10 万（每日、每分钟及 v1 待完成数量均可设 0 暂停）；每身份最多 16 会话；delegation 有效期可配 12 小时–30 天 | [认证服务](../src/dmsg_auth/README.md) |
 | user | 每 home 最多 2,100 万账户；每日新账户最多 10 万 | [账户容量](../src/dmsg_user/README.md#容量与成本) |
 | handle | 1,000 万活跃名称 | [名称容量](../src/dmsg_handle/README.md#容量与成本) |
 | COSE | 方案 C 时间窗去重（无永久账户态，历史总用户无上限）；治理可配 `max_active_accounts` ≤ 5 亿（默认 1,000 万）、单账户日限额默认 5 次 / 250B cycles / 16 次失败（0 暂停）、终态保留 1h–7d（默认 24h）、`Unknown` 保留 1h–30d（默认 7d）；单账户保留窗 64 | [恢复容量](../src/dmsg_cose/README.md#容量与扩展) |

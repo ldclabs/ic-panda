@@ -19,11 +19,11 @@
 | `logout_all(AuthenticatePasskey)`              | （v1 兼容）新鲜 Passkey 验证后删除该身份全部会话并推进 `logout_nonce` 与 `logout_at_ms`，旧 v1/v2 认证结果均不可重建                                                 |
 | `delegation_ttl_ms()` / `auth_runtime_stats()` | 只读查询当前 delegation 有效期（毫秒）及签名表、活跃 grant、已用 v2 challenge 与限流窗口计数                                                                         |
 
-时间通常为 Unix 毫秒；delegation `expiration` 为 IC 纳秒。Candid 与浏览器 CBOR 操作名均为 `register/login/logout_all`。
+时间通常为 Unix 毫秒；delegation `expiration` 为 IC 纳秒。浏览器 CBOR 操作名沿用 `register/login/logout_all`。客户端优先用 v2，仅在签发方缺少 `issue_challenge` 时改用 v1 获取并完成本次挑战。
 
-新增会话触及每身份 16 个会话上限时返回 `SessionLimitExceeded`，客户端错误码为 `SESSION_LIMIT_EXCEEDED`。全局限流、续期间隔及其他容量限制继续返回 `QuotaExceeded` / `QUOTA_EXCEEDED`。桌面和 iOS 仅在 Passkey 登录收到会话上限错误时提示退出所有设备的登录；普通额度错误保留重试入口。
+新增会话触及每身份 16 个会话上限时返回 `SessionLimitExceeded`，客户端错误码为 `SESSION_LIMIT_EXCEEDED`。执行阶段的限流和容量错误为 `QuotaExceeded` / `QUOTA_EXCEEDED`。入口预检拒绝请求时，IC 不返回 Candid 业务错误。已登记设备缺少可取回的签名且全局续期预算用尽时，`get_delegation` 返回 `QuotaExceeded`。桌面和 iOS 仅在 Passkey 登录收到会话上限错误时提示退出所有设备的登录；普通额度错误保留重试入口。
 
-交互总预算同时计入 v1 准备与 v1/v2 完成请求；v1 准备阶段每分钟最多使用总预算的一半（向下取整，最少一次），为完成请求保留额度。不存在、过期或不匹配的 challenge 不消耗共享额度；匹配 challenge 后的认证失败仍计入预算。每个 caller 每分钟最多八次交互请求，替换 challenge 或退出不会重置计数；跨分钟时临时计数表 O(1) 清空（不再复制 `pending`），每分钟最多跟踪十万个新 caller，已准备好的 v1 challenge 跨分钟仍可完成。各项速率/配额支持设为 `0` 应急暂停，并设有代码上界。`canister_inspect_message` 按方法限制参数字节数并提前拒绝非自认证 caller、无 pending/无效签名/超额 ingress。
+交互总预算同时计入 v1 准备与 v1/v2 完成请求；v1 准备阶段每分钟最多使用总预算的一半（向下取整，最少一次），为完成请求保留额度。不存在、过期或不匹配的 challenge 不消耗共享额度；匹配 challenge 后的认证失败仍计入预算。每个 caller 每分钟最多八次交互请求，替换 challenge 或退出不会重置计数；跨分钟时临时计数表 O(1) 清空（不再复制 `pending`），跟踪到十万个 caller 后停止接纳新 caller 的准备请求和 v2 完成请求，已准备好的 v1 challenge 跨分钟仍可完成。每日注册、交互、续期和 v1 待完成 challenge 的额度支持设为 `0` 应急暂停，并设有代码上界。`canister_inspect_message` 按方法限制参数字节数并提前拒绝非自认证 caller、无 pending/无效签名/超额 ingress。
 
 会话每分钟最多延长一次 delegation（冷却态与 witness 均在临时内存，`renew` 不写 stable memory）。升级清空临时缓存后，已有会话可通过 `renew` 立即签发新委托并重新进入一分钟冷却；补发/续签仍计入独立的全局续期预算，已经退出的会话不能续签。delegation 有效期支持治理通过 `admin_set_delegation_ttl` 在 `12 小时–30 天` 之间调整，原地升级默认保持 `12 小时`，需等待客户端普遍支持 `MAX_AUTH_TTL_MS`（30 天）后再上调。
 
@@ -37,7 +37,7 @@ Android Credential Manager 的 origin 为 `android:apk-key-hash:<base64url-no-pa
 
 Android 在申请系统凭据前，使用系统签名轮换链的最后一枚证书（当前 signer）查询签发方准入，注册继续完成 readiness、admission 与 targets 预检查。系统返回凭据后，客户端要求原始 origin 精确匹配此次请求开始时从 `SigningInfo.signingCertificateHistory` 取得的某一枚证书；这兼容凭据提供方使用轮换链中较早证书的情况。缺少签名链或存在多个独立 signer 时拒绝请求。最终认证仍以 canister 当前政策和原始签名为准，预检查不代替权威校验。包名、证书和 `dmsg.net` 的 Digital Asset Links 还需分别配置 `delegate_permission/common.handle_all_urls` 与 `delegate_permission/common.get_login_creds`；这份准入列表不是 DAL 的替代。
 
-证书轮换按安装包实际 signer 同时登记新旧正式证书，完成发行过渡后移除旧项。移除项会拒绝新的 WebAuthn 证明，不自动撤销已登记硬件会话或已经签发的最长 12 小时 delegation；现有 `logout/logout_all` 与账户设备撤销保持独立。生产不使用测试向量中的合成证书。
+证书轮换按安装包实际 signer 同时登记新旧正式证书，完成发行过渡后移除旧项。移除项会拒绝新的 WebAuthn 证明，不自动撤销已登记硬件会话或已经签发的 delegation；现有 `logout/logout_all` 与账户设备撤销保持独立。生产不使用测试向量中的合成证书。
 
 新增稳定内存 ID 4 独立保存列表；ID 0–3 的配置、salt、身份、会话与注册 caller 索引编码不变。旧 Wasm→新 Wasm 使用原地升级，不重装。测试向量为 [passkey-android-v1.json](../../tests/vectors/client/passkey-android-v1.json)。本地升级测试不表示线上 issuer 已升级或任何证书已准入。
 
@@ -59,9 +59,9 @@ Android 在申请系统凭据前，使用系统签名轮换链的最后一枚证
 
 iOS 用 AuthenticationServices 原生生成相同数据，经 UniFFI 提交共享 Rust 流程；Associated Domains 使用已有的 `webcredentials:dmsg.net` 和 AASA。原生 origin 须在真实签名设备验证，不能用模拟器结果替代。
 
-注册客户端先检查 issuer 是否就绪并取得所需准入票据，再申请 challenge 和调用系统创建凭据；本次交互的截止时间不超过票据与 challenge 的较早到期时间。准入接口只签发短期票据，不创建身份，网络失败可有界重试。系统保存凭据不等于服务端完成注册；尚未注册的凭据登录返回 `NotFound`，不能据此自动创建另一个身份。每次主动创建新凭据会建立独立的登录身份，关联已有账户仍须走账户认证绑定。
+注册客户端先检查 issuer 是否就绪并取得所需准入票据，再申请 challenge。v2 注册查询会预检当前剩余容量和交互预算，查询成功后客户端才调用系统创建凭据；本次交互的截止时间不超过票据与 challenge 的较早到期时间。准入接口只签发短期票据，不创建身份，网络失败可有界重试。系统保存凭据不等于服务端完成注册；尚未注册的凭据登录返回 `NotFound`，不能据此自动创建另一个身份。每次主动创建新凭据会建立独立的登录身份，关联已有账户仍须走账户认证绑定。
 
-委托的部署 targets 也在系统创建凭据前读取；全部退出不派生委托，不读取 targets。持有原交互会话的客户端只在原挑战有效期内重试：先取回同一硬件 caller 的 delegation，签名已被签发方按一分钟期限修剪时先 `renew` 同一会话再读取；仅在尚未确认成功且服务端报告该会话不存在时，重送相同证明。凭据、硬件钥匙和挑战不变；服务端一次性挑战及注册 caller 索引保证重复投递不会产生第二个身份，也不能恢复已退出的会话。
+委托的部署 targets 也在系统创建凭据前读取；全部退出不派生委托，不读取 targets。持有原交互会话的客户端只在原挑战有效期内重试：先取回同一硬件 caller 的 delegation，签名已被签发方按两分钟期限修剪时先 `renew` 同一会话再读取；仅在尚未确认成功且服务端报告该会话不存在时，重送相同证明。凭据、硬件钥匙和挑战不变；服务端一次性挑战及注册 caller 索引保证重复投递不会产生第二个身份，也不能恢复已退出的会话。
 
 iOS 的当前绑定流程在临时网络、硬件或存储失败时保留原生响应和已验证的身份，继续完成原账户的绑定审批，不再次调用系统创建凭据。“继续”只续用已保存的流程，不会打开创建凭据的系统界面。取消、锁定、离开页面，或后台暂停使会话代际变化时丢弃待完成流程，失效会话不接纳迟到结果；之后可主动选择已有 Passkey 重新认证并绑定。iOS 与桌面的绑定入口都区分已有凭据与新建身份。
 
@@ -75,7 +75,7 @@ iOS 的当前绑定流程在临时网络、硬件或存储失败时保留原生�
 
 父 delegation 不限 targets。客户端为内存 Ed25519 钥匙追加一级限定 targets 的 delegation，范围沿用 dmsg-login/1，每次在线续期按当前部署刷新，截止不超过父级。共享 `Hold::ensure_login` 默认保留十分钟余量：先用内存身份，再使用本机缓存父委托，最后才在线续期。并发续期合并；暂时网络或 Keychain 故障保留凭据；明确失效则要求重新登录。返回时核对工作区与会话代数，锁定/切换/退出后不接纳迟到结果。
 
-锁定清除内容密钥和内存会话钥，保留硬件登录凭据。本机读取、搜索和复制秘密不调用续期。关闭快速解锁保留硬件绑定与登录凭据；解除硬件绑定时按退出本机处理，并尽力结束服务端会话。退出所有登录只停止后续签发，已签发的委托最多仍有效 12 小时；内容设备撤销继续使用账户现有入口。
+锁定清除内容密钥和内存会话钥，保留硬件登录凭据。本机读取、搜索和复制秘密不调用续期。关闭快速解锁保留硬件绑定与登录凭据；解除硬件绑定时按退出本机处理，并尽力结束服务端会话。退出所有登录只停止后续签发，已签发的委托可用到各自的截止时间，默认 12 小时，最长 30 天；内容设备撤销继续使用账户现有入口。
 
 ## 启用与发布
 

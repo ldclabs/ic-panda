@@ -6,8 +6,10 @@ python3 scripts/sync-agent-protocols.py --check
 
 packages=(-p dmsg_protocol -p dmsg_runtime -p dmsg_types -p dmsg_auth -p dmsg_user -p dmsg_handle -p dmsg_cose -p dmsg_directory -p membership -p dmsg_commerce -p dmsg_wallet -p dmsg_wallet_hub -p dmsg_account_product)
 cargo test --locked "${packages[@]}"
+cargo test --locked -p dmsg_protocol -p dmsg_runtime --no-default-features
 cargo clippy --locked "${packages[@]}" -p dmsg_integration -p dmsg_test_ledger -p dmsg_test_sns -p dmsg_test_cmc --all-targets --features dmsg_integration/pocketic-tests -- -D warnings
-cargo build --locked --release --target wasm32-unknown-unknown -p dmsg_auth -p dmsg_user -p dmsg_handle -p dmsg_cose -p dmsg_directory -p membership -p dmsg_commerce -p dmsg_wallet -p dmsg_wallet_hub -p dmsg_test_ledger -p dmsg_test_sns -p dmsg_test_cmc -p dmsg_account_product
+cargo build --locked --release --target wasm32-unknown-unknown -p dmsg_auth
+cargo build --locked --release --target wasm32-unknown-unknown -p dmsg_user -p dmsg_handle -p dmsg_cose -p dmsg_directory -p membership -p dmsg_commerce -p dmsg_wallet -p dmsg_wallet_hub -p dmsg_test_ledger -p dmsg_test_sns -p dmsg_test_cmc -p dmsg_account_product
 # Built alone so its dependency features don't change the dMsg Wasm above.
 cargo build --locked --release --target wasm32-unknown-unknown -p ic_signin_with
 

@@ -43,7 +43,7 @@ flowchart TB
 
 | Service | Authoritative state and responsibility | Instance relationship |
 | --- | --- | --- |
-| [dmsg_auth](../src/dmsg_auth/README.md) | Passkey identities, hardware login sessions, 12-hour IC delegations | Fixed issuer; at most 16 sessions per identity |
+| [dmsg_auth](../src/dmsg_auth/README.md) | Passkey identities, hardware login sessions, configurable IC delegation lifetimes | Fixed issuer; at most 16 sessions per identity |
 | [dmsg_user](../src/dmsg_user/README.md) | Authentication bindings, devices, root commitments, recovery, attestation receipts and monthly execution accounting | 1–64 homes per deployment |
 | [dmsg_cose](../src/dmsg_cose/README.md) | Content-root vetKD public key and recovery derivation | One instance may serve several homes; no ordinary document signing |
 | [dmsg_handle](../src/dmsg_handle/README.md) | Names, legacy claims, fees, transfers and home discovery | Shared deployment registry |
@@ -105,7 +105,7 @@ A `.dmsgvault` file is an independently password-encrypted backup of ordinary va
 
 ### 4.9 Login renewal
 
-Clients support II and Passkey. Production configuration includes `dmsg_auth`; availability also depends on platform hardware, origin and deployment configuration. Passkey sessions renew on demand, with each delegation valid for 12 hours. Locking is distinct from logging out. Revoking a session does not immediately invalidate issued delegations. See [Passkey](protocol/passkey-v1_zh.md).
+Clients support II and Passkey. Production configuration includes `dmsg_auth`; availability also depends on platform hardware, origin and deployment configuration. Passkey sessions renew on demand, with delegation lifetimes from 12 hours (the default) to 30 days. Locking is distinct from logging out. Revoking a session does not immediately invalidate issued delegations. See [Passkey](protocol/passkey-v1_zh.md).
 
 ## 5. On-chain work
 
@@ -132,7 +132,7 @@ Accounts, root secrets, funds and accounting must survive upgrades; reinstalling
 
 | Service | Code ceiling | Measurement source |
 | --- | --- | --- |
-| auth | Governance-configurable `max_identities` ≤ 500M, `daily_registrations` ≤ 10M, `requests_per_minute` / `renewals_per_minute` ≤ 200k, v1 `max_challenges` ≤ 100k (0 pauses); max 16 sessions/identity; delegation TTL 12h–30d | [Auth service](../src/dmsg_auth/README.md) |
+| auth | Governance-configurable `max_identities` 1–500M, `daily_registrations` ≤ 10M, `requests_per_minute` / `renewals_per_minute` ≤ 200k, v1 `max_challenges` ≤ 100k (daily and per-minute budgets and the v1 pending limit accept 0 to pause). Max 16 sessions/identity; delegation TTL 12h–30d | [Auth service](../src/dmsg_auth/README.md) |
 | user | 21 million accounts per home; 100,000 new accounts per UTC day | [Account capacity](../src/dmsg_user/README.md#容量与成本) |
 | handle | 10 million active names | [Name capacity](../src/dmsg_handle/README.md#容量与成本) |
 | COSE | Option C TTL-only deduplication (no permanent account state; unbounded lifetime users); governance-configurable `max_active_accounts` ≤ 500M (default 10M), per-account default 5 derivations / 250B cycles / 16 failures per UTC day (0 pauses), terminal retention 1h–7d (default 24h), `Unknown` retention 1h–30d (default 7d); window 64 | [Recovery capacity](../src/dmsg_cose/README.md#容量与扩展) |

@@ -81,10 +81,35 @@ ic-verify-bls-signature.workspace = true
 ic-canister-sig-creation.workspace = true
 hex.workspace = true
 
+[[test]]
+name = "signing"
+required-features = ["full"]
+
+[[example]]
+name = "android_vector"
+required-features = ["full"]
+
+[[example]]
+name = "attestation_vector"
+required-features = ["full"]
+
+[[example]]
+name = "authentication_vector"
+required-features = ["full"]
+
 [[example]]
 name = "cose_pins"
 required-features = ["cose-pins"]
 
+[[example]]
+name = "google_play_vector"
+required-features = ["full"]
+
+[[example]]
+name = "verify"
+required-features = ["full"]
+
 [[bench]]
 name = "validation"
 harness = false
+required-features = ["full"]

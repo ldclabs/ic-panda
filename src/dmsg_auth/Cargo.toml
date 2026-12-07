@@ -21,6 +21,7 @@ sha2.workspace = true
 ic-cdk.workspace = true
 ic-cdk-timers.workspace = true
 ic-cdk-management-canister.workspace = true
+ic0.workspace = true
 ic-stable-structures.workspace = true
 ic-certification.workspace = true
 lib_dummy_getrandom = { path = "../lib_dummy_getrandom" }
