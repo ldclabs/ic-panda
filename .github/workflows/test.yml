@@ -66,8 +66,9 @@ jobs:
           try { ./scripts/dmsg/install.ps1 -VerifyFile $copy -SignerPem $pem }
           catch { Write-Host "Modified executable rejected"; exit 0 }
           throw 'Accepted a modified executable'
-  test:
+  lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Keep in step with rust-toolchain.toml.
@@ -79,16 +80,77 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      # The desktop client crates are rustfmt-clean; their vector tests run with the workspace.
-      # The two-device daemon test (tests/dmsg_integration/tests/desktop.rs) needs the private relay.
+      # The desktop client crates are rustfmt-clean.
       - name: Check adopted Agent Protocols fixtures
         run: python3 scripts/sync-agent-protocols.py --check
       - name: Check client formatting
         run: cargo fmt --check -p dmsg_client -p dmsg_agent -p dmsg_cli
       - name: Run clippy
-        run: cargo clippy --verbose --all-targets --all-features
-      - name: Run tests
-        run: cargo test --verbose --workspace -- --nocapture
+        run: cargo clippy --all-targets --all-features
+  test-workspace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_PROFILE_TEST_DEBUG: line-tables-only
+      RUSTFLAGS: "-C link-arg=-fuse-ld=mold"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install mold linker
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mold
+      # Keep in step with rust-toolchain.toml.
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: 1.98.1
+      # Only main saves the cache; pull requests restore it.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # Client leaf crates run sequentially in test-client to avoid parallel link OOM;
+      # dmsg_integration tests are gated on pocketic-tests and run in the dmsg matrix.
+      - name: Run workspace tests
+        run: >
+          cargo test --workspace
+          --exclude dmsg_client
+          --exclude dmsg_cli
+          --exclude dmsg_mobile
+          --exclude dmsg_integration
+  test-client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_PROFILE_TEST_DEBUG: line-tables-only
+      RUSTFLAGS: "-C link-arg=-fuse-ld=mold"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install mold linker
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mold
+      # Keep in step with rust-toolchain.toml.
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: 1.98.1
+      # Only main saves the cache; pull requests restore it.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # Build standalone pqmail once in dev profile (reusing workspace deps) for
+      # pqmail_cleanroom_interop instead of compiling a separate mobile profile tree.
+      - name: Build pqmail CLI for interop test
+        run: cargo build -p pqmail_core --features cli --bin pqmail
+      # Enable `testing` so pqmail_cleanroom_interop runs and the compiled dmsg_client
+      # library matches dmsg_cli and dmsg_mobile dev-dependencies.
+      # The two-device daemon test (tests/dmsg_integration/tests/desktop.rs) needs the private relay.
+      - name: Test dmsg_client
+        env:
+          PQMAIL_BIN: ${{ github.workspace }}/target/debug/pqmail
+        run: cargo test -p dmsg_client --features testing
+      # Override macOS-only compact-unwind opt-level=1 on Linux ELF to cut compile RAM and time.
+      - name: Test dmsg_cli
+        run: cargo test -p dmsg_cli --config 'profile.test.package.dmsg_cli.opt-level=0'
+      # `--lib` runs all dmsg_mobile unit tests without archiving staticlib or linking cdylib.
+      - name: Test dmsg_mobile
+        run: cargo test -p dmsg_mobile --lib
   # The PocketIC suites take most of the run, so each runner takes a third of them.
   dmsg:
     runs-on: ubuntu-latest

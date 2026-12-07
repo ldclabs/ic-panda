@@ -1,15 +1,25 @@
 #!/usr/bin/env python3
-"""Bind generated Swift and both native slices to source, toolchain and profile."""
+"""Bind generated Swift and native slices to source, toolchain, profile and targets."""
 import argparse
 import hashlib
 import json
 import os
 import pathlib
 import subprocess
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/mobile"))
+from fingerprint import update_mobile_inputs  # noqa: E402
+
 BRIDGE = ROOT / "src/dmsg_ios/CoreBridge"
 MANIFEST = BRIDGE / "Artifacts/build.json"
+TARGET_SLICES = {
+    "aarch64-apple-ios": "ios-arm64",
+    "aarch64-apple-ios-sim": "ios-arm64-simulator",
+}
+DEFAULT_TARGETS = ("aarch64-apple-ios", "aarch64-apple-ios-sim")
+VALID_LTO = {"thin", "fat", "true", "false", "off"}
 
 
 def digest(path):
@@ -24,73 +34,98 @@ def command(*args):
     return subprocess.check_output(args, cwd=ROOT, text=True).strip()
 
 
-def source_hash():
-    # Hash the actual local dependency closure, not a hand-maintained crate list.
-    metadata = json.loads(command("cargo", "metadata", "--locked", "--no-deps", "--format-version", "1"))
-    packages = {pathlib.Path(p["manifest_path"]).parent.resolve(): p for p in metadata["packages"]}
-    entry = next(path for path, package in packages.items() if package["name"] == "dmsg_mobile")
-    pending, selected = [entry], set()
-    while pending:
-        path = pending.pop()
-        if path in selected:
-            continue
-        if not path.is_relative_to(ROOT):
-            raise SystemExit("A local native dependency is outside the reviewed repository")
-        selected.add(path)
-        for dependency in packages[path]["dependencies"]:
-            if dependency.get("path") and dependency.get("kind") != "dev":
-                candidate = pathlib.Path(dependency["path"]).resolve()
-                if candidate not in packages:
-                    raise SystemExit("A local native dependency is absent from workspace metadata")
-                pending.append(candidate)
-    roots = [str(p.relative_to(ROOT)) for p in sorted(selected)]
-    roots += ["Cargo.toml", "Cargo.lock", ".cargo", "rust-toolchain.toml",
-              "scripts/ios/build-core.sh", "scripts/ios/artifacts.py", "scripts/mobile/cargo-bindgen.py"]
-    paths = set(command("git", "ls-files", "--cached", "--others", "--exclude-standard", "--", *roots).splitlines())
+def parse_targets(raw):
+    targets = [item.strip() for item in raw.split(",") if item.strip()]
+    if not targets or any(t not in TARGET_SLICES for t in targets):
+        raise SystemExit("Targets must be aarch64-apple-ios and/or aarch64-apple-ios-sim")
+    return list(dict.fromkeys(targets))
+
+
+def source_hash(profile=None, release_lto=None):
     h = hashlib.sha256()
-    for name in sorted(paths):
-        path = ROOT / name
-        if path.is_file():
-            h.update(name.encode() + b"\0" + digest(path).encode() + b"\n")
+    profiles = ("dev", "release") if profile in (None, "release") else ("dev",)
+    if profile == "release":
+        lto = release_lto or os.environ.get("DMSG_IOS_RELEASE_LTO", "thin")
+        if lto not in VALID_LTO:
+            raise SystemExit("DMSG_IOS_RELEASE_LTO must be thin, fat, true, false, or off")
+        h.update(b"release-lto=" + lto.encode() + b"\0")
+    update_mobile_inputs(
+        h,
+        ROOT,
+        profiles=profiles,
+        extra_files=(ROOT / "scripts/ios/build-core.sh", ROOT / "scripts/ios/artifacts.py"),
+    )
     return h.hexdigest()
 
 
 def artifacts():
-    return [ROOT / "Cargo.lock", BRIDGE / "Generated/DMsgCore.swift", *sorted((BRIDGE / "Artifacts/DMsgCoreFFI.xcframework").rglob("*.a")), *sorted((BRIDGE / "Headers").glob("*"))]
+    return [
+        BRIDGE / "Generated/DMsgCore.swift",
+        *sorted((BRIDGE / "Artifacts/DMsgCoreFFI.xcframework").rglob("*.a")),
+        *sorted((BRIDGE / "Headers").glob("*")),
+    ]
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["record", "verify", "fingerprint"])
     parser.add_argument("--profile", choices=["debug", "release"])
+    parser.add_argument("--targets", default=None)
+    parser.add_argument("--release-lto", default=None)
     parser.add_argument("--source-sha256")
     args = parser.parse_args()
-    current_source = source_hash()
+    requested_targets = parse_targets(args.targets) if args.targets else list(DEFAULT_TARGETS)
     if args.action == "fingerprint":
-        print(current_source)
+        print(source_hash(profile=args.profile, release_lto=args.release_lto))
         return
-    if args.source_sha256 and args.source_sha256 != current_source:
-        parser.exit(os.EX_TEMPFAIL, "Rust build inputs changed during the build; rebuild before recording artifacts\n")
     if args.action == "record":
         if not args.profile:
             parser.error("record requires --profile")
+        current_source = source_hash(profile=args.profile, release_lto=args.release_lto)
+        if args.source_sha256 and args.source_sha256 != current_source:
+            parser.exit(os.EX_TEMPFAIL, "Rust build inputs changed during the build; rebuild before recording artifacts\n")
         files = artifacts()
-        if len([p for p in files if p.suffix == ".a"]) != 2:
-            raise SystemExit("Expected device and simulator libraries")
-        value = {"schema": 1, "commit": command("git", "rev-parse", "HEAD"), "source_sha256": current_source,
-                 "profile": args.profile, "rustc": command("rustc", "--version"), "xcode": command("xcodebuild", "-version"),
-                 "artifacts": {str(p.relative_to(ROOT)): digest(p) for p in files}}
+        present_slices = {p.parent.name for p in files if p.suffix == ".a"}
+        expected_slices = {TARGET_SLICES[t] for t in requested_targets}
+        if present_slices != expected_slices:
+            raise SystemExit(
+                f"Expected XCFramework slices {sorted(expected_slices)}, found {sorted(present_slices)}"
+            )
+        value = {
+            "schema": 2,
+            "commit": command("git", "rev-parse", "HEAD"),
+            "source_sha256": current_source,
+            "profile": args.profile,
+            "targets": requested_targets,
+            "rustc": command("rustc", "--version"),
+            "xcode": command("xcodebuild", "-version"),
+            "artifacts": {str(p.relative_to(ROOT)): digest(p) for p in files},
+        }
+        if args.profile == "release":
+            value["release_lto"] = args.release_lto or os.environ.get("DMSG_IOS_RELEASE_LTO", "thin")
         MANIFEST.write_text(json.dumps(value, indent=2) + "\n")
     else:
+        if not MANIFEST.is_file():
+            raise SystemExit("Missing native artifact manifest; rebuild the core")
         value = json.loads(MANIFEST.read_text())
-        if value["source_sha256"] != current_source:
+        profile = args.profile or value.get("profile")
+        if args.profile and value.get("profile") != args.profile:
+            raise SystemExit(f"Expected {args.profile} native libraries, found {value.get('profile')}")
+        recorded_targets = value.get("targets") or list(DEFAULT_TARGETS)
+        if not set(requested_targets).issubset(recorded_targets):
+            raise SystemExit(
+                f"Expected targets {requested_targets}, found {recorded_targets}; rebuild the core"
+            )
+        current_source = source_hash(profile=profile, release_lto=args.release_lto)
+        if value.get("source_sha256") != current_source:
             raise SystemExit("Rust sources differ from the native artifacts; rebuild the core")
-        if args.profile and value["profile"] != args.profile:
-            raise SystemExit(f"Expected {args.profile} native libraries, found {value['profile']}")
-        for name, expected in value["artifacts"].items():
-            if digest(ROOT / name) != expected:
+        if value.get("rustc") != command("rustc", "--version"):
+            raise SystemExit("Rust compiler version changed; rebuild the core")
+        for name, expected in value.get("artifacts", {}).items():
+            path = ROOT / name
+            if not path.is_file() or digest(path) != expected:
                 raise SystemExit(f"Artifact changed: {name}")
-        print(f"Verified {value['profile']} native artifacts and source fingerprint")
+        print(f"Verified {value['profile']} native artifacts ({','.join(recorded_targets)}) and source fingerprint")
 
 
 if __name__ == "__main__":

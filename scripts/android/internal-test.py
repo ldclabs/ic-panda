@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Build and verify the signed Google Play internal-test bundle locally."""
+import argparse
 import ctypes
 import json
 import os
@@ -60,6 +61,18 @@ def signing_environment(env):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Build and verify the signed Google Play internal-test bundle.")
+    parser.add_argument(
+        "--abis",
+        default=os.environ.get("DMSG_ANDROID_ABIS", "arm64-v8a,x86_64"),
+        help="Comma-separated Android ABIs (default: arm64-v8a,x86_64)",
+    )
+    args = parser.parse_args()
+    abis = args.abis.split(",")
+    if not abis or any(abi not in {"arm64-v8a", "x86_64"} for abi in abis):
+        parser.error("ABIs must be arm64-v8a and/or x86_64")
+    abis_csv = ",".join(abis)
+
     env = build_environment()
     config = env.get("DMSG_ANDROID_CLIENT_FILE")
     if config:
@@ -73,7 +86,7 @@ def main():
 
     env = signing_environment(env)
     subprocess.run([str(ANDROID / "gradlew"), "--console=plain", "--dependency-verification=strict",
-                    "--max-workers=3", "-Pdmsg.abis=arm64-v8a,x86_64", ":app:bundleProductionGmsRelease"],
+                    "--max-workers=3", f"-Pdmsg.abis={abis_csv}", ":app:bundleProductionGmsRelease"],
                    cwd=ANDROID, env=env, check=True)
     variant = "productionGmsRelease"
     bundle = BUILD / "outputs/bundle" / variant / "app-production-gms-release.aab"
@@ -97,7 +110,7 @@ def main():
         report = delivery.with_suffix(".verification.json")
         shutil.copyfile(bundle, delivery)
         subprocess.run([sys.executable, str(ROOT / "scripts/android/verify-package.py"),
-                        str(delivery), "--output", str(report)], check=True)
+                        str(delivery), "--abis", abis_csv, "--output", str(report)], check=True)
         delivery.replace(OUTPUT / delivery.name)
         report.replace(OUTPUT / report.name)
     print(f"Upload to Google Play: {OUTPUT / delivery.name}")

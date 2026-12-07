@@ -34,6 +34,39 @@ members = [
 ]
 resolver = "2"
 
+# Optimize heavy crypto/KDF dependencies in dev and test builds (inherited by test)
+# so Argon2 backups, PQ signatures/KEMs, and AEAD tests stay fast locally and in CI.
+[profile.dev.package]
+aes = { opt-level = 2 }
+aes-gcm = { opt-level = 2 }
+argon2 = { opt-level = 2 }
+blake2 = { opt-level = 2 }
+chacha20 = { opt-level = 2 }
+chacha20poly1305 = { opt-level = 2 }
+crypto-bigint = { opt-level = 2 }
+curve25519-dalek = { opt-level = 2 }
+ed25519-dalek = { opt-level = 2 }
+ghash = { opt-level = 2 }
+hkdf = { opt-level = 2 }
+hmac = { opt-level = 2 }
+ic_bls12_381 = { opt-level = 2 }
+k256 = { opt-level = 2 }
+miniz_oxide = { opt-level = 2 }
+ml-dsa = { opt-level = 2 }
+ml-kem = { opt-level = 2 }
+module-lattice = { opt-level = 2 }
+num-bigint-dig = { opt-level = 2 }
+p256 = { opt-level = 2 }
+poly1305 = { opt-level = 2 }
+polyval = { opt-level = 2 }
+rsa = { opt-level = 2 }
+sha2 = { opt-level = 2 }
+sha3 = { opt-level = 2 }
+shake = { opt-level = 2 }
+turboshake = { opt-level = 2 }
+x-wing = { opt-level = 2 }
+x25519-dalek = { opt-level = 2 }
+
 # Keep the daemon's test unwind tables below Mach-O's 16 MiB compact-unwind limit.
 [profile.test.package.dmsg_cli]
 opt-level = 1
