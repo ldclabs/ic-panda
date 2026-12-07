@@ -146,7 +146,10 @@ jobs:
           PQMAIL_BIN: ${{ github.workspace }}/target/debug/pqmail
         run: cargo test -p dmsg_client --features testing
       # Override macOS-only compact-unwind opt-level=1 on Linux ELF to cut compile RAM and time.
+      # Unoptimized async RPC futures exceed libtest's 2 MiB default thread stack at opt-level=0.
       - name: Test dmsg_cli
+        env:
+          RUST_MIN_STACK: "16777216"
         run: cargo test -p dmsg_cli --config 'profile.test.package.dmsg_cli.opt-level=0'
       # `--lib` runs all dmsg_mobile unit tests without archiving staticlib or linking cdylib.
       - name: Test dmsg_mobile
