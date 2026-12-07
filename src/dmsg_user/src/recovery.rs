@@ -155,6 +155,8 @@ pub(crate) fn complete_recovery_with_pq(
         new_auth: caller,
         device_id,
         root_generation: allow_vetkd.then_some(current_gen).flatten(),
+        completed_at: Some(now),
+        derivations: 0,
     });
     if pq_ctx.state.is_some() || !allow_vetkd {
         pq.post_recovery_reset_generation = current_gen;

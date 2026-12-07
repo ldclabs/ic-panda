@@ -89,6 +89,9 @@ codegen-units = 1
 [profile.release.package.dmsg_auth]
 codegen-units = 1
 
+[profile.release.package.dmsg_cose]
+codegen-units = 1
+
 [profile.mobile]
 inherits = "release"
 lto = false
@@ -183,7 +186,6 @@ ic_auth_types = "0.10"
 ic_auth_verifier = { version = "0.10" }
 ic_bls12_381 = "0.10"
 ic_cose_types = "0.12"
-ic_cose_chain_key = { version = "0.12" }
 ic-certification = "4"
 # ic_auth_verifier 0.10 and ic-agent 0.49 certificates use version 3.
 ic-certification-v3 = { package = "ic-certification", version = "3" }

@@ -1,7 +1,7 @@
 #![doc = include_str!("../README.md")]
 //! Implementation support for the reference ICP canisters. Not a wire protocol.
 pub mod admin;
-#[cfg(feature = "full")]
+#[cfg(any(feature = "full", feature = "cose"))]
 mod budget;
 #[cfg(feature = "full")]
 pub mod cert_map;
@@ -14,7 +14,7 @@ pub mod name_tree;
 #[cfg(feature = "full")]
 pub mod stable_types;
 pub mod storage;
-#[cfg(feature = "full")]
+#[cfg(any(feature = "full", feature = "cose"))]
 pub use budget::Budget;
 #[cfg(feature = "full")]
 pub use certified::{MAX_CERTIFIED_RESPONSE_BYTES, certified_batch, query_certificate};

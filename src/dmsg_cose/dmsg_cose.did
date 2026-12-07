@@ -1,3 +1,35 @@
+// Certified public provenance of the content-root vetKD key.
+// 
+// The canister sets `certified_data` to `key.public_key_fingerprint`
+// (`SHA-256(key.public_key)`). Callers must verify `certificate` against the
+// IC root key and `key.home_cose` before encrypting recovery envelopes.
+type CertifiedKeyDescriptor = record {
+  // Public descriptor of the content-root key.
+  key : KeyDescriptor;
+  // CBOR-encoded IC subnet certificate authenticating `certified_data`.
+  certificate : blob;
+};
+// Governance-configurable per-account limits, active-account cap, retention
+// windows, and cross-subnet clock skew tolerance for `dmsg_cose`.
+// 
+// Setting `daily_executions`, `daily_cycles`, `daily_failures`, or
+// `max_active_accounts` to `0` pauses the corresponding path.
+type CoseAccountLimits = record {
+  // Retention period for `Unknown` results past `expires_at`, in milliseconds (`1h..=30d`).
+  unknown_retention_ms : nat64;
+  // Maximum tolerated future `approved_at` clock skew across subnets, in milliseconds (`0..=2m`).
+  clock_skew_ms : nat64;
+  // Maximum reserved or settled cycles per account per UTC day (`0` pauses).
+  daily_cycles : nat;
+  // Retention period for terminal results past `expires_at`, in milliseconds (`1h..=7d`).
+  result_retention_ms : nat64;
+  // Maximum vetKD derivations per account per UTC day (`0` pauses; max `100`).
+  daily_executions : nat32;
+  // Maximum simultaneously retained active accounts (`0` pauses new accounts; max `500_000_000`).
+  max_active_accounts : nat64;
+  // Maximum zero-budget rejected/expired `Failed` writes per account per UTC day (`0` pauses; max `64`).
+  daily_failures : nat32;
+};
 // Deployment configuration for the COSE executor.
 // Production validation requires `key_1` and a nonzero fingerprint;
 // changing derivation inputs changes key identity.
@@ -21,6 +53,51 @@ type CoseInit = record {
   // User homes authorized to supply execution grants, each only for the
   // accounts whose IDs carry its allocator fingerprint. Append-only.
   user_homes : vec principal;
+};
+// Extended operational metrics of a COSE executor.
+type CoseRuntimeStats = record {
+  // Wasm linear heap memory in bytes.
+  wasm_memory_bytes : nat64;
+  // Entries tracked in the expiry and in-flight index.
+  expiry_entries : nat64;
+  // Currently paused user homes.
+  paused_homes : vec principal;
+  // Derivations counted today against `daily_executions`.
+  executions_today : nat32;
+  // Currently retained `Unknown` executions awaiting expiry or retirement.
+  active_unknown : nat64;
+  // Currently active accounts (with retained results or today's budget).
+  active_accounts : nat64;
+  // Retained execution results.
+  results : nat64;
+  // Next scheduled background cleanup timestamp in Unix milliseconds, if any.
+  next_cleanup_at : opt nat64;
+  // Total canister cycle balance.
+  cycles : nat;
+  // UTC day (days since the Unix epoch) of the usage counters below.
+  budget_day : nat64;
+  // Cumulative results pruned since schema 11 install or upgrade.
+  pruned_total : nat64;
+  // Cumulative executions ever recorded as `Unknown`.
+  unknown_total : nat64;
+  // Zero-budget failed/expired executions recorded today.
+  failed_today : nat32;
+  // Management calls this module instance is awaiting.
+  in_flight : nat64;
+  // Stable memory in 64 KiB pages.
+  stable_pages : nat64;
+  // Configured cap on simultaneously active accounts.
+  max_active_accounts : nat64;
+  // Active per-account limits, retention windows, and skew tolerance.
+  account_limits : CoseAccountLimits;
+  // Number of registered user homes.
+  user_homes : nat32;
+  // Whether legacy schema 10 home migration still has remaining accounts.
+  legacy_migration_pending : bool;
+  // Liquid cycle balance above the freezing threshold reserve.
+  liquid_cycles : nat;
+  // Reserved or settled cycles today against `daily_cycles`.
+  cycles_today : nat;
 };
 // Operational counters of a COSE executor.
 type CoseStats = record {
@@ -251,34 +328,53 @@ type MasterKey = record {
   key_name : text;
 };
 type Result = variant { Ok; Err : Error };
-type Result_1 = variant { Ok : ExecutionResult; Err : Error };
-type Result_2 = variant { Ok : KeyState; Err : Error };
-type Result_3 = variant { Ok : KeyDescriptor; Err : Error };
-type Result_4 = variant { Ok : text; Err : text };
+type Result_1 = variant { Ok : CertifiedKeyDescriptor; Err : Error };
+type Result_2 = variant { Ok : ExecutionResult; Err : Error };
+type Result_3 = variant { Ok : KeyState; Err : Error };
+type Result_4 = variant { Ok : KeyDescriptor; Err : Error };
+type Result_5 = variant { Ok : text; Err : text };
 service : (CoseInit) -> {
   // Append a user home. Its `dmsg_user` must name this canister as
   // `home_cose` and share the environment and issuer namespace.
   admin_add_user_home : (principal) -> (Result);
-  // Set the global daily limits. Counts already used today are retained.
+  // Immediately retire a retained `Unknown` execution before its retention TTL,
+  // unblocking `dmsg_user.reconcile_execution` to converge to `ResultExpired`.
+  admin_retire_unknown : (blob, blob) -> (Result);
+  // Configure per-account daily limits, active-account cap, retention windows,
+  // and cross-subnet clock skew tolerance.
+  admin_set_account_limits : (CoseAccountLimits) -> (Result);
+  // Set the global daily limits. Either value may be set to `0` for an emergency
+  // pause; counts already used today are retained.
   admin_set_daily_budget : (nat32, nat) -> (Result);
-  // Account capacity, retained results, Unknown executions, today's global
-  // budget usage, stable pages and the cycle balance.
+  // Temporarily pause or resume `execute` calls from one registered user home
+  // without removing it from routing.
+  admin_set_home_paused : (principal, bool) -> (Result);
+  // Certified content-root vetKD public key carrying the IC subnet certificate
+  // over `certified_data == key.public_key_fingerprint`.
+  certified_root_public_key : (blob, nat64) -> (Result_1) query;
+  // Extended operational counters, liquid cycles, active Unknown gauge, paused
+  // homes, and active per-account limits.
+  cose_runtime_stats : () -> (CoseRuntimeStats) query;
+  // Active account count and cap, retained results, Unknown executions, today's
+  // global budget usage, stable pages and the cycle balance.
   cose_stats : () -> (CoseStats) query;
-  execute : (ExecutionGrant) -> (Result_1);
-  get_execution : (blob, blob) -> (Result_1) query;
+  execute : (ExecutionGrant) -> (Result_2);
+  get_execution : (blob, blob) -> (Result_2) query;
   // Fetch the content-root vetKD public key and check it against its pin.
-  initialize_keys : () -> (Result_2);
+  initialize_keys : () -> (Result_3);
   key_state : () -> (KeyState) query;
-  // Prune one bounded page of expired terminal results, retaining replay guards.
-  // Public maintenance is safe: a page inspects at most 64 accounts and stops
-  // between accounts after half the 40B update instruction limit.
+  // Prune one bounded batch of due expired results and idle accounts in `O(expired)`.
+  // Restricted to controller or governance; background maintenance also runs
+  // automatically via an on-demand timer and bounded piggyback pruning.
   prune_executions : (opt blob) -> (ExecutionCleanup);
   // The content-root vetKD public key, described for one account and root
-  // generation. Clients encrypt that generation's recovery envelope to the
-  // identity `canonical((account_id, generation))` under this key. No
-  // management call, registration or stable write is needed for this query.
-  root_public_key : (blob, nat64) -> (Result_3) query;
-  validate_admin_add_user_home : (principal) -> (Result_4) query;
-  validate_admin_set_daily_budget : (nat32, nat) -> (Result_4) query;
-  validate_initialize_keys : () -> (Result_4) query;
+  // generation. Prefer offline mainnet derivation or [`certified_root_public_key`]
+  // before encrypting a recovery envelope.
+  root_public_key : (blob, nat64) -> (Result_4) query;
+  validate_admin_add_user_home : (principal) -> (Result_5) query;
+  validate_admin_retire_unknown : (blob, blob) -> (Result_5) query;
+  validate_admin_set_account_limits : (CoseAccountLimits) -> (Result_5) query;
+  validate_admin_set_daily_budget : (nat32, nat) -> (Result_5) query;
+  validate_admin_set_home_paused : (principal, bool) -> (Result_5) query;
+  validate_initialize_keys : () -> (Result_5) query;
 }

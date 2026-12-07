@@ -145,13 +145,20 @@ fn initialization_checks_home_version_and_budgets() {
         |c| c.user_homes.push(c.user_homes[0]),
         |c| c.governance = Principal::anonymous(),
         |c| c.issuer_namespace = "relative/".into(),
-        |c| c.daily_executions = 0,
-        |c| c.daily_cycles = 0,
     ];
     for change in changes {
         let mut changed = config.clone();
         change(&mut changed);
         assert!(changed.validate(config.executing_canister).is_err());
+    }
+    // Zero daily budgets are permitted for emergency pauses and must survive upgrade validation.
+    for change in [
+        (|c: &mut CoseInit| c.daily_executions = 0) as fn(&mut CoseInit),
+        |c| c.daily_cycles = 0,
+    ] {
+        let mut paused = config.clone();
+        change(&mut paused);
+        assert_eq!(paused.validate(config.executing_canister), Ok(()));
     }
 }
 

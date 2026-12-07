@@ -305,7 +305,9 @@ impl StableCodec for Config {
         let cert_migration = match repr.cert_migration {
             None => CertMigration::Legacy,
             Some(1) => CertMigration::Migrating {
-                cursor: repr.cert_migration_cursor.map(serde_bytes::ByteBuf::into_vec),
+                cursor: repr
+                    .cert_migration_cursor
+                    .map(serde_bytes::ByteBuf::into_vec),
             },
             Some(2) => CertMigration::Ready,
             Some(other) => panic!("unknown cert migration state {other}"),
@@ -440,6 +442,12 @@ pub struct RecoveryReceiptRepr {
     #[cbor(key = 4)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub root_generation: Option<u64>,
+    #[cbor(key = 5)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub completed_at: Option<u64>,
+    #[cbor(key = 6)]
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub derivations: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Cbor)]
@@ -842,6 +850,8 @@ impl AccountStateRepr {
                 new_auth: r.new_auth,
                 device_id: r.device_id,
                 root_generation: r.root_generation,
+                completed_at: r.completed_at,
+                derivations: r.derivations,
             }),
             approval_keys: self
                 .approval_keys
@@ -940,6 +950,8 @@ impl StableCodec for AccountState {
                     new_auth: r.new_auth,
                     device_id: r.device_id,
                     root_generation: r.root_generation,
+                    completed_at: r.completed_at,
+                    derivations: r.derivations,
                 }),
             approval_keys: self
                 .approval_keys
@@ -1439,6 +1451,8 @@ mod tests {
             new_auth: p(9),
             device_id: Hash::new([9; 32]),
             root_generation: Some(7),
+            completed_at: None,
+            derivations: 0,
         });
         state.current_root = Some(ContentRootRef {
             generation: 7,
@@ -1591,6 +1605,8 @@ mod tests {
                     new_auth: r.new_auth,
                     device_id: r.device_id,
                     root_generation: r.root_generation,
+                    completed_at: r.completed_at,
+                    derivations: r.derivations,
                 }),
                 pending_bindings: s
                     .pending_bindings
@@ -1641,6 +1657,15 @@ mod tests {
             "2a5002d9b1af78b7abb38e2681dad52d0fc65f28a64df4e003aed28ee87b06d0"
         );
         assert_eq!(compact_from_bytes::<AccountState>(&legacy_full_bytes), full);
+        let mut with_recovery_meta = full.clone();
+        if let Some(receipt) = &mut with_recovery_meta.completed_recovery {
+            receipt.completed_at = Some(1_700_086_500_000);
+            receipt.derivations = 3;
+        }
+        assert_eq!(
+            compact_from_bytes::<AccountState>(&compact_bytes(&with_recovery_meta)),
+            with_recovery_meta
+        );
         let compact = compact_bytes(&full);
         assert!(compact.len() + 1_500 < legacy_full_bytes.len());
         let plain = cbor2::to_vec(&full).unwrap();

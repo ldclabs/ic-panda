@@ -2,27 +2,175 @@ use cbor2::Cbor;
 use dmsg_protocol::*;
 use dmsg_runtime::*;
 use dmsg_types::{cose::*, *};
+use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 use std::collections::BTreeMap;
+use std::fmt;
 
-// Cover everything a user home may authorize for one account in a day.
-const HOME_DAILY_EXECUTIONS: u32 = 100;
-const HOME_DAILY_CYCLES: u128 = 1_100_000_000_000;
-const RESULT_RETENTION: u64 = DAY;
+/// Maximum per-account daily vetKD derivations governance may configure.
+pub const MAX_ACCOUNT_DAILY_EXECUTIONS: u32 = 100;
+/// Maximum per-account daily zero-budget failed writes governance may configure.
+pub const MAX_ACCOUNT_DAILY_FAILURES: u32 = WINDOW as u32;
+/// Maximum simultaneously active accounts governance may configure.
+pub const MAX_ACTIVE_ACCOUNTS: u64 = 500_000_000;
+/// One hour in milliseconds.
+pub const HOUR: u64 = 60 * MINUTE;
+/// Minimum retention window for terminal and unknown execution results (1 hour).
+pub const MIN_RETENTION_MS: u64 = HOUR;
+/// Maximum retention window for terminal execution results (7 days).
+pub const MAX_RESULT_RETENTION_MS: u64 = 7 * DAY;
+/// Maximum retention window for `Unknown` execution results (30 days).
+pub const MAX_UNKNOWN_RETENTION_MS: u64 = 30 * DAY;
+/// Maximum tolerated future `approved_at` clock skew across subnets (2 minutes).
+pub const MAX_CLOCK_SKEW_MS: u64 = 2 * MINUTE;
+/// Maximum UTF-8 byte length persisted for diagnostic error strings.
+pub const MAX_ERROR_BYTES: usize = 256;
 
-/// Global budget and the number of executions recorded as Unknown.
+/// Validate governance-configurable per-account limits and retention windows.
+pub fn validate_account_limits(limits: &CoseAccountLimits) -> Result<()> {
+    ensure_valid(
+        limits.daily_executions <= MAX_ACCOUNT_DAILY_EXECUTIONS,
+        "daily_executions",
+    )?;
+    ensure_valid(
+        limits.daily_failures <= MAX_ACCOUNT_DAILY_FAILURES,
+        "daily_failures",
+    )?;
+    ensure_valid(
+        limits.max_active_accounts <= MAX_ACTIVE_ACCOUNTS,
+        "max_active_accounts",
+    )?;
+    ensure_valid(
+        (MIN_RETENTION_MS..=MAX_RESULT_RETENTION_MS).contains(&limits.result_retention_ms),
+        "result_retention_ms",
+    )?;
+    ensure_valid(
+        (MIN_RETENTION_MS..=MAX_UNKNOWN_RETENTION_MS).contains(&limits.unknown_retention_ms),
+        "unknown_retention_ms",
+    )?;
+    ensure_valid(limits.clock_skew_ms <= MAX_CLOCK_SKEW_MS, "clock_skew_ms")
+}
+
+/// Truncate a diagnostic string to at most `max_bytes` on a UTF-8 char boundary.
+pub fn truncate_utf8(mut text: String, max_bytes: usize) -> String {
+    if text.len() <= max_bytes {
+        return text;
+    }
+    if max_bytes < 3 {
+        let mut end = max_bytes;
+        while end > 0 && !text.is_char_boundary(end) {
+            end -= 1;
+        }
+        text.truncate(end);
+        return text;
+    }
+    let mut end = max_bytes - 3;
+    while end > 0 && !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    text.truncate(end);
+    text.push_str("...");
+    text
+}
+
+/// Global budget and operational counters persisted in page 127 of memory 0.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Global {
     pub budget: Budget,
     pub unknown: u64,
+    pub active_unknown: u64,
+    pub failed_day: u64,
+    pub failed_today: u32,
+    pub pruned_total: u64,
 }
 
-/// A returned unknown outcome cannot be dispatched again, but must retain its
-/// result. It does not block later closed sequences.
-#[derive(Clone, Debug, PartialEq, Eq, Cbor)]
+impl Global {
+    /// Count one zero-budget rejected or expired execution recorded at `now`.
+    pub fn record_failure(&mut self, now: u64) {
+        let day = now / DAY;
+        if day > self.failed_day {
+            self.failed_day = day;
+            self.failed_today = 1;
+        } else {
+            self.failed_today = self.failed_today.saturating_add(1);
+        }
+    }
+
+    /// Zero-budget failed executions counted on UTC `day`.
+    pub fn failures_today(&self, day: u64) -> u32 {
+        if self.failed_day == day {
+            self.failed_today
+        } else {
+            0
+        }
+    }
+}
+
+/// Lifecycle state of a retained execution.
+///
+/// Schema 11 encodes this as a 1-byte CBOR unsigned integer (`0`/`1`/`2`) while
+/// still decoding legacy schema 10 text variants during in-place upgrades.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ExecutionState {
     InFlight,
     Unknown,
     Terminal,
+}
+
+impl Serialize for ExecutionState {
+    fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+        let code: u8 = match self {
+            Self::InFlight => 0,
+            Self::Unknown => 1,
+            Self::Terminal => 2,
+        };
+        serializer.serialize_u8(code)
+    }
+}
+
+impl<'de> Deserialize<'de> for ExecutionState {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
+        struct StateVisitor;
+
+        impl de::Visitor<'_> for StateVisitor {
+            type Value = ExecutionState;
+
+            fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.write_str("execution state integer (0..=2) or legacy variant name")
+            }
+
+            fn visit_u64<E: de::Error>(self, value: u64) -> std::result::Result<Self::Value, E> {
+                match value {
+                    0 => Ok(ExecutionState::InFlight),
+                    1 => Ok(ExecutionState::Unknown),
+                    2 => Ok(ExecutionState::Terminal),
+                    other => Err(E::custom(format!("unknown execution state code {other}"))),
+                }
+            }
+
+            fn visit_str<E: de::Error>(self, value: &str) -> std::result::Result<Self::Value, E> {
+                match value {
+                    "InFlight" => Ok(ExecutionState::InFlight),
+                    "Unknown" => Ok(ExecutionState::Unknown),
+                    "Terminal" => Ok(ExecutionState::Terminal),
+                    other => Err(E::custom(format!("unknown execution state {other}"))),
+                }
+            }
+        }
+
+        deserializer.deserialize_any(StateVisitor)
+    }
+}
+
+/// Metadata removed when an expired execution is pruned from [`Home`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PrunedEntry {
+    pub sequence: u64,
+    pub retire_at: u64,
+    pub was_unknown: bool,
+}
+
+fn is_zero_u64(v: &u64) -> bool {
+    *v == 0
 }
 
 /// Private retained-execution metadata; this CBOR form is its stable representation.
@@ -36,31 +184,72 @@ pub struct Execution {
     pub expires_at: u64,
     #[cbor(key = 4)]
     pub state: ExecutionState,
+    /// Exact expiry-index timestamp (`0` while `InFlight`, `>= 1` once finished).
+    #[cbor(key = 5)]
+    #[serde(default, skip_serializing_if = "is_zero_u64")]
+    pub retire_at: u64,
 }
 
 impl Execution {
-    fn retained(&self, sequence: u64, closed_sequence: u64, now: u64) -> bool {
-        self.state != ExecutionState::Terminal
-            || sequence > closed_sequence
-            || self.expires_at.saturating_add(RESULT_RETENTION) > now
+    /// Compute the effective expiry-index timestamp, filling in legacy schema 10
+    /// entries whose `retire_at` was omitted (`0`).
+    pub fn effective_retire_at(&self, limits: &CoseAccountLimits) -> u64 {
+        match self.state {
+            ExecutionState::InFlight => 0,
+            ExecutionState::Unknown => {
+                if self.retire_at > 0 {
+                    self.retire_at
+                } else {
+                    self.expires_at
+                        .saturating_add(limits.unknown_retention_ms)
+                        .max(1)
+                }
+            }
+            ExecutionState::Terminal => {
+                if self.retire_at > 0 {
+                    self.retire_at
+                } else {
+                    self.expires_at
+                        .saturating_add(limits.result_retention_ms)
+                        .max(1)
+                }
+            }
+        }
+    }
+
+    /// Whether this entry still occupies a slot in the per-account window at `now`.
+    pub fn retained(&self, now: u64, limits: &CoseAccountLimits) -> bool {
+        self.state == ExecutionState::InFlight || self.effective_retire_at(limits) > now
     }
 }
 
+/// Active-only per-account deduplication window and daily budget (Option C).
+///
+/// Rows are deleted once all executions retire and daily counters roll past the
+/// current UTC day, keeping steady-state storage `O(active derivations)` instead
+/// of `O(total accounts ever recovered)`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Home {
-    pub closed_sequence: u64,
     pub executions: BTreeMap<u64, Execution>,
     pub budget: Budget,
+    pub failed_day: u64,
+    pub failed_today: u32,
 }
 
+/// Domain-separated commitment over the full grant for idempotency conflict checks.
 pub fn grant_digest(grant: &ExecutionGrant) -> Hash {
     digest("dmsg/cose-execution/v4", grant)
 }
 
 impl Home {
-    /// Check replay and window bounds after the entry point authenticates the
-    /// configured user home, before deriving keys.
-    pub fn check(&self, grant: &ExecutionGrant, now: u64) -> Result<Option<u64>> {
+    /// Check replay, time-window, and capacity bounds after authenticating the
+    /// configured user home, before deriving keys or writing state.
+    pub fn check(
+        &self,
+        grant: &ExecutionGrant,
+        now: u64,
+        limits: &CoseAccountLimits,
+    ) -> Result<Option<u64>> {
         if let Some(sequence) = self.sequence(&grant.request_id) {
             ensure(
                 self.executions[&sequence].digest == grant_digest(grant),
@@ -69,16 +258,29 @@ impl Home {
             return Ok(Some(sequence));
         }
         let sequence = grant.execution_sequence;
-        if sequence <= self.closed_sequence {
+        if sequence == 0 {
             return Err(Error::ResultExpired);
         }
-        ensure(
-            sequence - self.closed_sequence <= WINDOW as u64,
-            Error::QuotaExceeded,
-        )?;
         if self.executions.contains_key(&sequence) {
             return Err(Error::IdempotencyConflict);
         }
+        ensure(
+            grant.approved_at <= now.saturating_add(limits.clock_skew_ms)
+                && grant.expires_at > grant.approved_at
+                && grant.expires_at - grant.approved_at <= 5 * MINUTE,
+            Error::Expired,
+        )?;
+        // Past the retention window, a pruned or unsubmitted grant cannot execute
+        // and must not allocate stable state.
+        if now >= grant.expires_at.saturating_add(limits.result_retention_ms) {
+            return Err(Error::ResultExpired);
+        }
+        let retained = self
+            .executions
+            .values()
+            .filter(|e| e.retained(now, limits))
+            .count();
+        ensure(retained < WINDOW, Error::QuotaExceeded)?;
         ensure(
             grant.request_id
                 == execution_request_id(
@@ -89,41 +291,54 @@ impl Home {
                 ),
             Error::IdempotencyConflict,
         )?;
-        ensure(
-            grant.approved_at <= now
-                && grant.expires_at > grant.approved_at
-                && grant.expires_at - grant.approved_at <= 5 * MINUTE,
-            Error::Expired,
-        )?;
-        let retained = self
-            .executions
-            .iter()
-            .filter(|(seq, e)| e.retained(**seq, self.closed_sequence, now))
-            .count();
-        ensure(retained < WINDOW, Error::QuotaExceeded)?;
         Ok(None)
     }
 
+    /// Find the sequence number retaining `request_id`, if present.
     pub fn sequence(&self, request_id: &Hash) -> Option<u64> {
         self.executions
             .iter()
             .find_map(|(seq, e)| (e.request_id == *request_id).then_some(*seq))
     }
 
-    /// Called after check, without an intervening await. Only a management call
-    /// (`cost`) consumes budget; expired or rejected requests close regardless.
-    /// Return only the result keys to delete; no result bodies are loaded.
+    /// Reserve one zero-budget rejected/expired execution against `limit`.
+    fn reserve_failure(&mut self, now: u64, limit: u32) -> Result<()> {
+        let day = now / DAY;
+        let next = if day > self.failed_day {
+            1
+        } else {
+            self.failed_today
+                .checked_add(1)
+                .ok_or(Error::QuotaExceeded)?
+        };
+        ensure(next <= limit, Error::QuotaExceeded)?;
+        self.failed_day = day;
+        self.failed_today = next;
+        Ok(())
+    }
+
+    /// Called after [`Self::check`], without an intervening await.
+    ///
+    /// A management call (`Some(cost)`) consumes the derivation budget; a
+    /// rejected or expired request (`None`) consumes the failure budget so
+    /// zero-cost failures cannot spam storage without bound.
     pub fn prepare(
         &mut self,
         grant: &ExecutionGrant,
         now: u64,
         cost: Option<u128>,
-    ) -> Result<Vec<u64>> {
-        if let Some(cost) = cost {
-            self.budget
-                .reserve(now, cost, HOME_DAILY_EXECUTIONS, HOME_DAILY_CYCLES)?;
+        limits: &CoseAccountLimits,
+    ) -> Result<Vec<PrunedEntry>> {
+        match cost {
+            Some(cost) => {
+                self.budget
+                    .reserve(now, cost, limits.daily_executions, limits.daily_cycles)?;
+            }
+            None => {
+                self.reserve_failure(now, limits.daily_failures)?;
+            }
         }
-        let removed = self.prune(now);
+        let removed = self.prune(now, limits);
         self.executions.insert(
             grant.execution_sequence,
             Execution {
@@ -131,71 +346,146 @@ impl Home {
                 digest: grant_digest(grant),
                 expires_at: grant.expires_at,
                 state: ExecutionState::InFlight,
+                retire_at: 0,
             },
         );
         Ok(removed)
     }
 
-    pub fn prune(&mut self, now: u64) -> Vec<u64> {
+    /// Remove all executions whose retention period has elapsed at `now`.
+    pub fn prune(&mut self, now: u64, limits: &CoseAccountLimits) -> Vec<PrunedEntry> {
         let mut removed = Vec::new();
         self.executions.retain(|seq, e| {
-            let keep = e.retained(*seq, self.closed_sequence, now);
+            let keep = e.retained(now, limits);
             if !keep {
-                removed.push(*seq);
+                removed.push(PrunedEntry {
+                    sequence: *seq,
+                    retire_at: e.retire_at,
+                    was_unknown: e.state == ExecutionState::Unknown,
+                });
             }
             keep
         });
         removed
     }
 
-    pub fn finish(&mut self, sequence: u64, result: &ExecutionResult) {
+    /// Transition an in-flight execution to `Unknown` or `Terminal` and return
+    /// its expiry-index timestamp (`>= 1`).
+    pub fn finish(
+        &mut self,
+        sequence: u64,
+        result: &ExecutionResult,
+        limits: &CoseAccountLimits,
+    ) -> u64 {
         let execution = self
             .executions
             .get_mut(&sequence)
             .expect("prepared execution");
         assert_eq!(execution.request_id, result.request_id);
-        execution.state = match &result.outcome {
-            ExecutionOutcome::Unknown(_) => ExecutionState::Unknown,
+        let (state, retention) = match &result.outcome {
+            ExecutionOutcome::Unknown(_) => (ExecutionState::Unknown, limits.unknown_retention_ms),
             ExecutionOutcome::Completed(_)
             | ExecutionOutcome::Failed(_)
-            | ExecutionOutcome::ResultExpired => ExecutionState::Terminal,
+            | ExecutionOutcome::ResultExpired => {
+                (ExecutionState::Terminal, limits.result_retention_ms)
+            }
             _ => panic!("execution has not returned"),
         };
-        self.close();
+        let retire_at = execution.expires_at.saturating_add(retention).max(1);
+        execution.state = state;
+        execution.retire_at = retire_at;
+        retire_at
     }
 
-    /// Record as Unknown every InFlight execution whose management call this
-    /// module instance is not awaiting: an upgrade dropped its callback.
-    /// Return their sequences.
-    pub fn abandon(&mut self, awaiting: impl Fn(u64) -> bool) -> Vec<u64> {
+    /// Mark as `Unknown` every `InFlight` execution this module instance is not
+    /// awaiting (e.g., an unstopped upgrade dropped its callback). Returns
+    /// `(sequence, retire_at)` pairs.
+    pub fn abandon(
+        &mut self,
+        awaiting: impl Fn(u64) -> bool,
+        unknown_retention_ms: u64,
+    ) -> Vec<(u64, u64)> {
         let mut abandoned = Vec::new();
         for (sequence, e) in &mut self.executions {
             if e.state == ExecutionState::InFlight && !awaiting(*sequence) {
+                let retire_at = e.expires_at.saturating_add(unknown_retention_ms).max(1);
                 e.state = ExecutionState::Unknown;
-                abandoned.push(*sequence);
+                e.retire_at = retire_at;
+                abandoned.push((*sequence, retire_at));
             }
-        }
-        if !abandoned.is_empty() {
-            self.close();
         }
         abandoned
     }
 
-    fn close(&mut self) {
-        while self.closed_sequence.checked_add(1).is_some_and(|next| {
-            self.executions
-                .get(&next)
-                .is_some_and(|e| e.state != ExecutionState::InFlight)
-        }) {
-            self.closed_sequence += 1;
+    /// Remove an explicit `Unknown` entry requested by governance before its TTL,
+    /// once its grant deadline (`expires_at`) has passed so it cannot re-dispatch.
+    pub fn retire_unknown(&mut self, request_id: &Hash, now: u64) -> Result<(u64, u64)> {
+        let sequence = self.sequence(request_id).ok_or(Error::NotFound)?;
+        let entry = &self.executions[&sequence];
+        ensure_valid(
+            entry.state == ExecutionState::Unknown,
+            "execution is not unknown",
+        )?;
+        ensure(now >= entry.expires_at, Error::Pending)?;
+        let retire_at = entry.retire_at;
+        self.executions.remove(&sequence);
+        Ok((sequence, retire_at))
+    }
+
+    /// Clear expired daily counters before encoding so idle fields are omitted.
+    pub fn compact_budgets(&mut self, now: u64) {
+        let day = now / DAY;
+        if self.budget.day < day || (self.budget.executions == 0 && self.budget.cycles == 0) {
+            self.budget = Budget::default();
         }
+        if self.failed_day < day || self.failed_today == 0 {
+            self.failed_day = 0;
+            self.failed_today = 0;
+        }
+    }
+
+    /// Whether this account holds neither retained executions nor active today's counters.
+    pub fn is_idle(&self, now: u64) -> bool {
+        let day = now / DAY;
+        self.executions.is_empty()
+            && (self.budget.day < day || (self.budget.executions == 0 && self.budget.cycles == 0))
+            && (self.failed_day < day || self.failed_today == 0)
+    }
+
+    /// When `executions` is empty but today's counters must persist until UTC
+    /// midnight, returns the exact next-day timestamp (`>= 1`) for eviction.
+    pub fn next_budget_reset_ms(&self, now: u64) -> Option<u64> {
+        if !self.executions.is_empty() || self.is_idle(now) {
+            return None;
+        }
+        let day = now / DAY;
+        let active_budget_day =
+            if self.budget.day >= day && (self.budget.executions > 0 || self.budget.cycles > 0) {
+                self.budget.day
+            } else {
+                0
+            };
+        let active_failed_day = if self.failed_day >= day && self.failed_today > 0 {
+            self.failed_day
+        } else {
+            0
+        };
+        Some(
+            active_budget_day
+                .max(active_failed_day)
+                .saturating_add(1)
+                .saturating_mul(DAY)
+                .max(1),
+        )
     }
 }
 
+/// Build the immutable vetKD derivation context for `config`.
 pub fn context(config: &CoseInit) -> Vec<u8> {
     content_root_context(&config.environment, config.derivation_version)
 }
 
+/// Build the IBE identity input `canonical((account_id, generation))`.
 pub fn root_input(account_id: &AccountId, generation: u64) -> Vec<u8> {
     canonical(&(account_id, generation))
 }
@@ -205,11 +495,26 @@ mod tests {
     use super::*;
     use candid::Principal;
 
-    fn prepare(h: &mut Home, grant: &ExecutionGrant, now: u64, cost: u128) -> Result<Option<u64>> {
-        if let Some(sequence) = h.check(grant, now)? {
+    fn wide_limits() -> CoseAccountLimits {
+        CoseAccountLimits {
+            daily_executions: 100,
+            daily_cycles: 1_100_000_000_000,
+            daily_failures: 64,
+            ..Default::default()
+        }
+    }
+
+    fn prepare(
+        h: &mut Home,
+        grant: &ExecutionGrant,
+        now: u64,
+        cost: Option<u128>,
+        limits: &CoseAccountLimits,
+    ) -> Result<Option<u64>> {
+        if let Some(sequence) = h.check(grant, now, limits)? {
             return Ok(Some(sequence));
         }
-        h.prepare(grant, now, Some(cost))?;
+        h.prepare(grant, now, cost, limits)?;
         Ok(None)
     }
 
@@ -241,220 +546,230 @@ mod tests {
     }
 
     #[test]
-    fn a_full_window_refuses_the_next_sequence_until_results_retire() {
+    fn full_window_refuses_new_request_until_retention_elapses() {
+        let limits = wide_limits();
         let mut h = Home::default();
         for sequence in 1..=64 {
-            prepare(&mut h, &g(sequence), 2, 1).unwrap();
-            h.finish(sequence, &done(sequence));
+            prepare(&mut h, &g(sequence), 2, Some(1), &limits).unwrap();
+            h.finish(sequence, &done(sequence), &limits);
         }
-        assert_eq!(h.closed_sequence, 64);
-        assert_eq!(h.check(&g(65), 2), Err(Error::QuotaExceeded));
-        assert_eq!(h.check(&g(1), 2), Ok(Some(1)));
+        assert_eq!(h.check(&g(65), 2, &limits), Err(Error::QuotaExceeded));
+        assert_eq!(h.check(&g(1), 2, &limits), Ok(Some(1)));
         let mut next = g(65);
         next.approved_at = 2 * DAY;
         next.expires_at = next.approved_at + MINUTE;
-        prepare(&mut h, &next, next.approved_at, 1).unwrap();
+        prepare(&mut h, &next, next.approved_at, Some(1), &limits).unwrap();
+        assert_eq!(h.executions.len(), 1);
     }
 
     #[test]
-    fn abandoned_calls_become_unknown_and_release_the_window() {
+    fn past_retention_grants_return_result_expired_without_home_state() {
+        let limits = CoseAccountLimits::default();
+        let empty = Home::default();
+        assert_eq!(
+            empty.check(&g(1), MINUTE + DAY, &limits),
+            Err(Error::ResultExpired)
+        );
+        // High sequence numbers work immediately after an idle home was evicted.
+        let mut later = g(500);
+        later.approved_at = 30 * DAY;
+        later.expires_at = later.approved_at + MINUTE;
+        assert_eq!(empty.check(&later, later.approved_at, &limits), Ok(None));
+        assert_eq!(empty.check(&g(0), 2, &limits), Err(Error::ResultExpired));
+    }
+
+    #[test]
+    fn future_approved_at_tolerates_configured_clock_skew() {
+        let limits = CoseAccountLimits::default();
+        let h = Home::default();
+        let mut grant = g(1);
+        grant.approved_at = 100_000;
+        grant.expires_at = 100_000 + MINUTE;
+        // 30s ahead passes; 30s + 1ms ahead fails.
+        assert_eq!(h.check(&grant, 70_000, &limits), Ok(None));
+        assert_eq!(h.check(&grant, 69_999, &limits), Err(Error::Expired));
+    }
+
+    #[test]
+    fn default_per_account_budgets_cap_derivations_and_failures() {
+        let limits = CoseAccountLimits::default();
+        let mut h = Home::default();
+        for seq in 1..=5 {
+            prepare(&mut h, &g(seq), 2, Some(26_000_000_000), &limits).unwrap();
+            h.finish(seq, &done(seq), &limits);
+        }
+        assert_eq!(
+            prepare(&mut h, &g(6), 2, Some(26_000_000_000), &limits),
+            Err(Error::QuotaExceeded)
+        );
+        for seq in 10..26 {
+            prepare(&mut h, &g(seq), 2, None, &limits).unwrap();
+            h.finish(seq, &done(seq), &limits);
+        }
+        assert_eq!(
+            prepare(&mut h, &g(26), 2, None, &limits),
+            Err(Error::QuotaExceeded)
+        );
+        // Zero-budget failures roll over cleanly on the next UTC day.
+        let mut next_day = g(26);
+        next_day.approved_at = 2 * DAY;
+        next_day.expires_at = 2 * DAY + MINUTE;
+        prepare(&mut h, &next_day, 2 * DAY, None, &limits).unwrap();
+    }
+
+    #[test]
+    fn unknown_entries_expire_after_unknown_retention_and_can_be_retired() {
+        let limits = CoseAccountLimits::default();
+        let mut h = Home::default();
+        prepare(&mut h, &g(1), 2, Some(1), &limits).unwrap();
+        let mut unknown = done(1);
+        unknown.outcome = ExecutionOutcome::Unknown(Error::ExecutionUnknown);
+        let retire_at = h.finish(1, &unknown, &limits);
+        assert_eq!(retire_at, MINUTE + 7 * DAY);
+        // Still retained after 2 days (normal terminal retention is 1 day).
+        assert!(h.prune(2 * DAY, &limits).is_empty());
+        assert_eq!(h.check(&g(1), 2 * DAY, &limits), Ok(Some(1)));
+        // Governance cannot retire before expires_at, preventing re-dispatch.
+        assert_eq!(
+            h.retire_unknown(&g(1).request_id, MINUTE - 1),
+            Err(Error::Pending)
+        );
+        // Once past expires_at, governance can retire early.
+        let (seq, key_at) = h.retire_unknown(&g(1).request_id, 2 * DAY).unwrap();
+        assert_eq!((seq, key_at), (1, retire_at));
+        assert!(h.is_idle(2 * DAY));
+
+        // Or let unknown retention expire naturally.
+        prepare(&mut h, &g(2), 2, Some(1), &limits).unwrap();
+        let mut unknown2 = done(2);
+        unknown2.outcome = ExecutionOutcome::Unknown(Error::ExecutionUnknown);
+        h.finish(2, &unknown2, &limits);
+        let removed = h.prune(MINUTE + 7 * DAY, &limits);
+        assert_eq!(removed.len(), 1);
+        assert!(removed[0].was_unknown);
+        assert!(h.is_idle(MINUTE + 7 * DAY));
+    }
+
+    #[test]
+    fn short_retention_tracks_midnight_budget_reset() {
+        let limits = CoseAccountLimits {
+            result_retention_ms: HOUR,
+            ..Default::default()
+        };
+        let mut h = Home::default();
+        let mut grant = g(1);
+        grant.approved_at = DAY + MINUTE;
+        grant.expires_at = DAY + 2 * MINUTE;
+        prepare(&mut h, &grant, DAY + MINUTE, Some(10), &limits).unwrap();
+        h.finish(1, &done(1), &limits);
+        let after_hour = DAY + 2 * MINUTE + HOUR;
+        assert_eq!(h.prune(after_hour, &limits).len(), 1);
+        assert!(!h.is_idle(after_hour));
+        assert_eq!(h.next_budget_reset_ms(after_hour), Some(2 * DAY));
+        assert!(h.is_idle(2 * DAY));
+        assert_eq!(h.next_budget_reset_ms(2 * DAY), None);
+    }
+
+    #[test]
+    fn truncate_utf8_respects_multibyte_boundaries() {
+        assert_eq!(truncate_utf8("ok".into(), 10), "ok");
+        assert_eq!(truncate_utf8("abcdef".into(), 5), "ab...");
+        let zh = "错误详情信息".to_string();
+        let out = truncate_utf8(zh, 10);
+        assert!(out.len() <= 10);
+        assert!(out.ends_with("..."));
+    }
+
+    #[test]
+    fn validate_account_limits_bounds() {
+        assert_eq!(
+            validate_account_limits(&CoseAccountLimits::default()),
+            Ok(())
+        );
+        let paused = CoseAccountLimits {
+            daily_executions: 0,
+            daily_cycles: 0,
+            daily_failures: 0,
+            max_active_accounts: 0,
+            ..Default::default()
+        };
+        assert_eq!(validate_account_limits(&paused), Ok(()));
+        for mutate in [
+            (|l: &mut CoseAccountLimits| l.daily_executions = 101) as fn(&mut CoseAccountLimits),
+            |l| l.daily_failures = 65,
+            |l| l.max_active_accounts = MAX_ACTIVE_ACCOUNTS + 1,
+            |l| l.result_retention_ms = HOUR - 1,
+            |l| l.result_retention_ms = 7 * DAY + 1,
+            |l| l.unknown_retention_ms = HOUR - 1,
+            |l| l.unknown_retention_ms = 30 * DAY + 1,
+            |l| l.clock_skew_ms = 2 * MINUTE + 1,
+        ] {
+            let mut bad = CoseAccountLimits::default();
+            mutate(&mut bad);
+            assert!(validate_account_limits(&bad).is_err());
+        }
+    }
+
+    #[test]
+    fn abandoned_calls_become_unknown_and_leave_awaited_entries_intact() {
+        let limits = CoseAccountLimits::default();
         let mut h = Home::default();
         for sequence in 1..=3 {
-            prepare(&mut h, &g(sequence), 2, 1).unwrap();
+            prepare(&mut h, &g(sequence), 2, Some(1), &limits).unwrap();
         }
-        h.finish(2, &done(2));
-        assert_eq!(h.closed_sequence, 0);
-        // Sequence 3 is still awaited by this instance; sequence 1 is not.
-        assert_eq!(h.abandon(|sequence| sequence == 3), vec![1]);
+        h.finish(2, &done(2), &limits);
+        let abandoned = h.abandon(|sequence| sequence == 3, limits.unknown_retention_ms);
+        assert_eq!(abandoned, vec![(1, MINUTE + 7 * DAY)]);
         assert_eq!(h.executions[&1].state, ExecutionState::Unknown);
         assert_eq!(h.executions[&3].state, ExecutionState::InFlight);
-        assert_eq!(h.closed_sequence, 2);
-        assert!(h.abandon(|sequence| sequence == 3).is_empty());
-        h.finish(3, &done(3));
-        assert_eq!(h.closed_sequence, 3);
-    }
-
-    #[test]
-    fn rejected_and_expired_requests_close_without_budget() {
-        let mut h = Home::default();
-        h.budget.executions = HOME_DAILY_EXECUTIONS;
-        let budget = h.budget.clone();
-        h.check(&g(1), 2).unwrap();
-        assert!(h.prepare(&g(1), 2, None).unwrap().is_empty());
-        assert_eq!(h.budget, budget);
-        let mut failed = done(1);
-        failed.outcome = ExecutionOutcome::Failed(Error::Expired);
-        h.finish(1, &failed);
-        assert_eq!(h.closed_sequence, 1);
-        h.check(&g(2), 2).unwrap();
-        assert_eq!(h.prepare(&g(2), 2, Some(1)), Err(Error::QuotaExceeded));
-    }
-
-    #[test]
-    fn pruning_keeps_holes_and_budgets_but_reclaims_idle_terminal_results() {
-        let mut h = Home::default();
-        for sequence in 1..=3 {
-            prepare(&mut h, &g(sequence), 2, 1).unwrap();
-        }
-        h.finish(1, &done(1));
-        h.finish(3, &done(3));
-        let budget = h.budget.clone();
-        assert!(h.prune(DAY).is_empty());
-        assert_eq!(h.prune(DAY + MINUTE), vec![1]);
-        assert_eq!(h.budget, budget);
-        assert_eq!(h.closed_sequence, 1);
-        assert_eq!(h.check(&g(1), 2 * DAY), Err(Error::ResultExpired));
-        h.finish(2, &done(2));
-        assert_eq!(h.prune(2 * DAY), vec![2, 3]);
-        assert_eq!(h.closed_sequence, 3);
-    }
-
-    #[test]
-    fn out_of_order_and_replay_never_skip_a_hole() {
-        let mut h = Home::default();
-        prepare(&mut h, &g(2), 2, 1).unwrap();
-        h.finish(2, &done(2));
-        assert_eq!(h.closed_sequence, 0);
-        prepare(&mut h, &g(1), 2, 1).unwrap();
-        h.finish(1, &done(1));
-        assert_eq!(h.closed_sequence, 2);
-        assert!(prepare(&mut h, &g(1), 2, 1).unwrap().is_some());
-        let mut bad = g(1);
-        bad.max_cycles = 99;
-        assert_eq!(prepare(&mut h, &bad, 2, 1), Err(Error::IdempotencyConflict));
-        h.executions.clear();
-        assert_eq!(prepare(&mut h, &g(1), 2, 1), Err(Error::ResultExpired));
+        assert!(
+            h.abandon(|sequence| sequence == 3, limits.unknown_retention_ms)
+                .is_empty()
+        );
     }
 
     #[test]
     fn cleaned_request_cannot_reuse_id_with_new_device_sequence() {
+        let limits = CoseAccountLimits::default();
         let mut h = Home::default();
-        prepare(&mut h, &g(1), 2, 1).unwrap();
-        h.finish(1, &done(1));
+        prepare(&mut h, &g(1), 2, Some(1), &limits).unwrap();
+        h.finish(1, &done(1), &limits);
         let mut second = g(2);
         second.approved_at = 2 * DAY;
         second.expires_at = 2 * DAY + MINUTE;
-        prepare(&mut h, &second, 2 * DAY, 1).unwrap();
-        h.finish(2, &done(2));
+        prepare(&mut h, &second, 2 * DAY, Some(1), &limits).unwrap();
+        h.finish(2, &done(2), &limits);
         assert!(!h.executions.contains_key(&1));
         let mut replay = g(3);
         replay.approved_at = 2 * DAY;
         replay.expires_at = 2 * DAY + MINUTE;
         replay.request_id = g(1).request_id;
         assert_eq!(
-            prepare(&mut h, &replay, 2 * DAY, 1),
+            prepare(&mut h, &replay, 2 * DAY, Some(1), &limits),
             Err(Error::IdempotencyConflict)
         );
         assert_eq!(
-            prepare(&mut h, &g(1), 2 * DAY, 1),
+            prepare(&mut h, &g(1), 2 * DAY, Some(1), &limits),
             Err(Error::ResultExpired)
         );
     }
 
     #[test]
-    fn a_rejected_execution_does_not_block_the_next_window() {
-        let mut h = Home::default();
-        for seq in 1..=65 {
-            let mut grant = g(seq);
-            let at = if seq <= 64 { 2 } else { 2 * DAY };
-            grant.approved_at = at;
-            grant.expires_at = at + MINUTE;
-            prepare(&mut h, &grant, at, 1).unwrap();
-            let mut result = done(seq);
-            if seq == 1 {
-                result.outcome = ExecutionOutcome::Failed(Error::UnsupportedProtocol);
-            }
-            h.finish(seq, &result);
-        }
-        assert_eq!(h.closed_sequence, 65);
-    }
-
-    #[test]
-    fn only_in_flight_executions_pin_the_sequence_window() {
-        let mut h = Home::default();
-        for sequence in 1..=3 {
-            prepare(&mut h, &g(sequence), 2, 1).unwrap();
-        }
-        let mut unknown = done(1);
-        unknown.outcome = ExecutionOutcome::Unknown(Error::ExecutionUnknown);
-        h.finish(1, &unknown);
-        h.finish(3, &done(3));
-        let mut next = g(4);
-        next.approved_at = 2 * DAY;
-        next.expires_at = next.approved_at + MINUTE;
-        h.check(&next, next.approved_at).unwrap();
-        assert!(
-            h.prepare(&next, next.approved_at, Some(1))
-                .unwrap()
-                .is_empty()
-        );
-        assert_eq!(h.closed_sequence, 1);
-        assert_eq!(h.executions.len(), 4);
-        h.finish(1, &done(1));
-        assert_eq!(h.closed_sequence, 1);
-        h.finish(2, &done(2));
-        assert_eq!(h.closed_sequence, 3);
-    }
-
-    #[test]
-    fn returned_unknown_keeps_its_result_without_pinning_later_windows() {
-        use dmsg_runtime::storage::{compact_bytes, compact_from_bytes};
-
-        let mut h = Home::default();
-        for sequence in 1..=WINDOW as u64 {
-            prepare(&mut h, &g(sequence), 2, 1).unwrap();
-            let mut result = done(sequence);
-            if sequence == 1 {
-                result.outcome = ExecutionOutcome::Unknown(Error::ExecutionUnknown);
-            }
-            h.finish(sequence, &result);
-        }
-        assert_eq!(h.closed_sequence, 64);
-        // The exact state must survive an upgrade before cleanup.
-        let mut h = compact_from_bytes::<Home>(&compact_bytes(&h));
-        assert_eq!(h.prune(30 * DAY), (2..=64).collect::<Vec<_>>());
-        assert_eq!(h.executions.len(), 1);
-        assert_eq!(h.executions[&1].state, ExecutionState::Unknown);
-        assert_eq!(h.check(&g(1), 30 * DAY), Ok(Some(1)));
-        assert_eq!(h.check(&g(2), 30 * DAY), Err(Error::ResultExpired));
-        let mut changed = g(1);
-        changed.max_cycles += 1;
-        assert_eq!(h.check(&changed, 30 * DAY), Err(Error::IdempotencyConflict));
-        let mut next = g(65);
-        next.approved_at = 30 * DAY;
-        next.expires_at = next.approved_at + MINUTE;
-        prepare(&mut h, &next, next.approved_at, 1).unwrap();
-        h.finish(65, &done(65));
-        assert_eq!(h.closed_sequence, 65);
-    }
-
-    #[test]
     fn failed_budget_reservation_does_not_prune_or_insert() {
+        let limits = CoseAccountLimits::default();
         let mut h = Home::default();
-        prepare(&mut h, &g(1), 2, 1).unwrap();
-        h.finish(1, &done(1));
+        prepare(&mut h, &g(1), 2, Some(1), &limits).unwrap();
+        h.finish(1, &done(1), &limits);
         h.budget.day = 2;
-        h.budget.executions = HOME_DAILY_EXECUTIONS;
+        h.budget.executions = limits.daily_executions;
         let before = h.clone();
         let mut next = g(2);
         next.approved_at = 2 * DAY;
-        next.expires_at = next.approved_at + MINUTE;
+        next.expires_at = 2 * DAY + MINUTE;
         assert_eq!(
-            prepare(&mut h, &next, next.approved_at, 1),
+            prepare(&mut h, &next, next.approved_at, Some(1), &limits),
             Err(Error::QuotaExceeded)
         );
         assert_eq!(h, before);
-    }
-
-    #[test]
-    fn last_sequence_finishes_without_overflow() {
-        let mut h = Home {
-            closed_sequence: u64::MAX - 1,
-            ..Default::default()
-        };
-        let grant = g(u64::MAX);
-        prepare(&mut h, &grant, 2, 1).unwrap();
-        h.finish(u64::MAX, &done(u64::MAX));
-        assert_eq!(h.closed_sequence, u64::MAX);
     }
 }

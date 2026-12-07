@@ -404,103 +404,10 @@ pub fn validate_directory_init(config: &DirectoryInit) -> Result<()> {
     )
 }
 
-/// Digest committing to an account-ID allocator's deployment namespace.
-///
-/// The first five bytes are the allocator fingerprint embedded at bytes 4..9 of
-/// every account ID the user home allocates, which lets the directory route an
-/// account to the home that created it.
-pub fn account_allocator_digest(
-    environment: &Environment,
-    namespace: &str,
-    canister: candid::Principal,
-) -> Hash {
-    digest(
-        "dmsg/account-id-generator/v1",
-        &("dmsg", environment, namespace, canister),
-    )
-}
-
-/// Whether an account ID was allocated by the home with this allocator digest.
-pub fn allocated_by(account_id: &AccountId, allocator_digest: &Hash) -> bool {
-    !account_id.is_empty() && account_id.as_slice()[4..9] == allocator_digest[..5]
-}
-
-/// Maximum user homes one service routes accounts to (64).
-///
-/// A chosen bound, not a measured capacity: [`account_home`] computes one
-/// allocator digest per listed home on every call, so the list stays short.
-pub const MAX_USER_HOMES: usize = 64;
-
-/// Check that `home` may be appended to `homes`; false when it is already listed.
-///
-/// Distinct allocator fingerprints keep every account routed to exactly one
-/// home. The home's `dmsg_user` must share the environment and namespace.
-pub fn check_user_home(
-    environment: &Environment,
-    namespace: &str,
-    homes: &[candid::Principal],
-    home: candid::Principal,
-) -> Result<bool> {
-    if homes.contains(&home) {
-        return Ok(false);
-    }
-    authenticated(home)?;
-    ensure(homes.len() < MAX_USER_HOMES, Error::QuotaExceeded)?;
-    let fingerprint = account_allocator_digest(environment, namespace, home);
-    ensure(
-        homes
-            .iter()
-            .all(|h| account_allocator_digest(environment, namespace, *h)[..5] != fingerprint[..5]),
-        Error::IntegrityFailed,
-    )?;
-    Ok(true)
-}
-
-/// Validate a non-empty initial user-home list, in order, with [`check_user_home`].
-pub fn validate_user_homes(
-    environment: &Environment,
-    namespace: &str,
-    homes: &[candid::Principal],
-) -> Result<()> {
-    ensure_valid(!homes.is_empty(), "user homes")?;
-    for (index, home) in homes.iter().enumerate() {
-        ensure_valid(
-            check_user_home(environment, namespace, &homes[..index], *home)?,
-            "duplicate user home",
-        )?;
-    }
-    Ok(())
-}
-
-/// The listed user home whose allocator fingerprint the account ID carries.
-pub fn account_home(
-    environment: &Environment,
-    namespace: &str,
-    homes: &[candid::Principal],
-    account_id: &AccountId,
-) -> Option<candid::Principal> {
-    homes.iter().copied().find(|home| {
-        allocated_by(
-            account_id,
-            &account_allocator_digest(environment, namespace, *home),
-        )
-    })
-}
-
-/// Whether `home` is listed and allocated the account; one digest, no scan.
-pub fn is_account_home(
-    environment: &Environment,
-    namespace: &str,
-    homes: &[candid::Principal],
-    home: candid::Principal,
-    account_id: &AccountId,
-) -> bool {
-    homes.contains(&home)
-        && allocated_by(
-            account_id,
-            &account_allocator_digest(environment, namespace, home),
-        )
-}
+pub use crate::cose::{
+    MAX_USER_HOMES, account_allocator_digest, account_home, allocated_by, check_user_home,
+    is_account_home, validate_user_homes,
+};
 
 #[cfg(test)]
 #[path = "agent_tests.rs"]

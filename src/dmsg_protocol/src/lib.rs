@@ -1,11 +1,15 @@
 #![doc = include_str!("../README.md")]
 #![warn(missing_docs)]
 mod codec;
+#[cfg(any(feature = "full", feature = "cose"))]
+mod cose;
 #[cfg(feature = "full")]
 mod handle;
 #[cfg(feature = "full")]
 mod requests;
 pub use codec::*;
+#[cfg(any(feature = "full", feature = "cose"))]
+pub use cose::{CoseInitExt, content_root_context};
 #[cfg(feature = "full")]
 pub use handle::*;
 #[cfg(feature = "full")]
@@ -26,9 +30,9 @@ mod signing;
 #[cfg(feature = "full")]
 pub use signing::*;
 
-#[cfg(feature = "full")]
+#[cfg(any(feature = "full", feature = "cose"))]
 mod identity;
-#[cfg(feature = "full")]
+#[cfg(any(feature = "full", feature = "cose"))]
 pub use identity::*;
 #[cfg(feature = "full")]
 mod hardware;
@@ -46,6 +50,14 @@ pub use receipt::*;
 /// Agent Delegation hosted-controller policy and principal documents.
 #[cfg(feature = "full")]
 pub mod agent;
+/// User-home routing subset exposed when building with `cose` without `full`.
+#[cfg(all(feature = "cose", not(feature = "full")))]
+pub mod agent {
+    pub use crate::cose::{
+        MAX_USER_HOMES, account_allocator_digest, account_home, allocated_by, check_user_home,
+        is_account_home, validate_user_homes,
+    };
+}
 #[cfg(feature = "full")]
 pub mod billing;
 #[cfg(feature = "full")]

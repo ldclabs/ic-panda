@@ -272,3 +272,115 @@ pub struct CoseStats {
     /// Cycle balance.
     pub cycles: u128,
 }
+
+/// Certified public provenance of the content-root vetKD key.
+///
+/// The canister sets `certified_data` to `key.public_key_fingerprint`
+/// (`SHA-256(key.public_key)`). Callers must verify `certificate` against the
+/// IC root key and `key.home_cose` before encrypting recovery envelopes.
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct CertifiedKeyDescriptor {
+    /// Public descriptor of the content-root key.
+    pub key: KeyDescriptor,
+    /// CBOR-encoded IC subnet certificate authenticating `certified_data`.
+    pub certificate: ByteBuf,
+}
+
+/// Default per-account vetKD derivations permitted per UTC day.
+pub const DEFAULT_COSE_ACCOUNT_DAILY_EXECUTIONS: u32 = 5;
+/// Default per-account reserved/settled cycles permitted per UTC day (250B).
+pub const DEFAULT_COSE_ACCOUNT_DAILY_CYCLES: u128 = 250_000_000_000;
+/// Default per-account zero-budget rejected/expired writes permitted per UTC day.
+pub const DEFAULT_COSE_ACCOUNT_DAILY_FAILURES: u32 = 16;
+/// Default cap on simultaneously retained active accounts (idle accounts are evicted).
+pub const DEFAULT_COSE_MAX_ACTIVE_ACCOUNTS: u64 = 10_000_000;
+/// Default retention period for terminal results past `expires_at` (24 hours).
+pub const DEFAULT_COSE_RESULT_RETENTION_MS: u64 = DAY;
+/// Default retention period for `Unknown` results past `expires_at` (7 days).
+pub const DEFAULT_COSE_UNKNOWN_RETENTION_MS: u64 = 7 * DAY;
+/// Default tolerated future `approved_at` clock skew across subnets (30 seconds).
+pub const DEFAULT_COSE_CLOCK_SKEW_MS: u64 = 30 * SECOND;
+
+/// Governance-configurable per-account limits, active-account cap, retention
+/// windows, and cross-subnet clock skew tolerance for `dmsg_cose`.
+///
+/// Setting `daily_executions`, `daily_cycles`, `daily_failures`, or
+/// `max_active_accounts` to `0` pauses the corresponding path.
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct CoseAccountLimits {
+    /// Maximum vetKD derivations per account per UTC day (`0` pauses; max `100`).
+    pub daily_executions: u32,
+    /// Maximum reserved or settled cycles per account per UTC day (`0` pauses).
+    pub daily_cycles: u128,
+    /// Maximum zero-budget rejected/expired `Failed` writes per account per UTC day (`0` pauses; max `64`).
+    pub daily_failures: u32,
+    /// Maximum simultaneously retained active accounts (`0` pauses new accounts; max `500_000_000`).
+    pub max_active_accounts: u64,
+    /// Retention period for terminal results past `expires_at`, in milliseconds (`1h..=7d`).
+    pub result_retention_ms: u64,
+    /// Retention period for `Unknown` results past `expires_at`, in milliseconds (`1h..=30d`).
+    pub unknown_retention_ms: u64,
+    /// Maximum tolerated future `approved_at` clock skew across subnets, in milliseconds (`0..=2m`).
+    pub clock_skew_ms: u64,
+}
+
+impl Default for CoseAccountLimits {
+    fn default() -> Self {
+        Self {
+            daily_executions: DEFAULT_COSE_ACCOUNT_DAILY_EXECUTIONS,
+            daily_cycles: DEFAULT_COSE_ACCOUNT_DAILY_CYCLES,
+            daily_failures: DEFAULT_COSE_ACCOUNT_DAILY_FAILURES,
+            max_active_accounts: DEFAULT_COSE_MAX_ACTIVE_ACCOUNTS,
+            result_retention_ms: DEFAULT_COSE_RESULT_RETENTION_MS,
+            unknown_retention_ms: DEFAULT_COSE_UNKNOWN_RETENTION_MS,
+            clock_skew_ms: DEFAULT_COSE_CLOCK_SKEW_MS,
+        }
+    }
+}
+
+/// Extended operational metrics of a COSE executor.
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct CoseRuntimeStats {
+    /// Currently active accounts (with retained results or today's budget).
+    pub active_accounts: u64,
+    /// Configured cap on simultaneously active accounts.
+    pub max_active_accounts: u64,
+    /// Retained execution results.
+    pub results: u64,
+    /// Entries tracked in the expiry and in-flight index.
+    pub expiry_entries: u64,
+    /// Management calls this module instance is awaiting.
+    pub in_flight: u64,
+    /// Cumulative executions ever recorded as `Unknown`.
+    pub unknown_total: u64,
+    /// Currently retained `Unknown` executions awaiting expiry or retirement.
+    pub active_unknown: u64,
+    /// UTC day (days since the Unix epoch) of the usage counters below.
+    pub budget_day: u64,
+    /// Derivations counted today against `daily_executions`.
+    pub executions_today: u32,
+    /// Reserved or settled cycles today against `daily_cycles`.
+    pub cycles_today: u128,
+    /// Zero-budget failed/expired executions recorded today.
+    pub failed_today: u32,
+    /// Cumulative results pruned since schema 11 install or upgrade.
+    pub pruned_total: u64,
+    /// Number of registered user homes.
+    pub user_homes: u32,
+    /// Currently paused user homes.
+    pub paused_homes: Vec<Principal>,
+    /// Active per-account limits, retention windows, and skew tolerance.
+    pub account_limits: CoseAccountLimits,
+    /// Next scheduled background cleanup timestamp in Unix milliseconds, if any.
+    pub next_cleanup_at: Option<u64>,
+    /// Whether legacy schema 10 home migration still has remaining accounts.
+    pub legacy_migration_pending: bool,
+    /// Stable memory in 64 KiB pages.
+    pub stable_pages: u64,
+    /// Wasm linear heap memory in bytes.
+    pub wasm_memory_bytes: u64,
+    /// Total canister cycle balance.
+    pub cycles: u128,
+    /// Liquid cycle balance above the freezing threshold reserve.
+    pub liquid_cycles: u128,
+}

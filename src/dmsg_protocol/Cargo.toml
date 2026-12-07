@@ -49,7 +49,10 @@ vetkd_key_id = { workspace = true, optional = true }
 
 [features]
 default = ["full"]
+# Minimal subset needed by `dmsg_cose` (vetKD transport-key check, home routing, config validation).
+cose = ["dep:ic_bls12_381", "dep:url"]
 full = [
+  "cose",
   "dep:aes-gcm",
   "dep:hkdf",
   "dep:zeroize",
@@ -63,9 +66,7 @@ full = [
   "dep:ripemd",
   "dep:bs58",
   "dep:k256",
-  "dep:ic_bls12_381",
   "dep:icrc-ledger-types",
-  "dep:url",
   "dep:mime",
   "dep:jiff",
   "dep:num-bigint",

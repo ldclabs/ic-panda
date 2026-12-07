@@ -951,3 +951,48 @@ fn wraps_v4_bundle_mixed_recipients_and_recovers_v4_to_v3_to_v2_chain_with_paper
         Some(Error::IntegrityFailed)
     );
 }
+
+#[test]
+fn offline_mainnet_recovery_key_matches_cose_pins_and_is_valid_g2() {
+    let cose = candid::Principal::from_text("wcwxh-xqaaa-aaaaj-qsjwq-cai").unwrap();
+    let derived = derive_mainnet_recovery_key(cose, &Environment::Production, "key_1").unwrap();
+    assert_eq!(derived.home_cose, cose.to_text());
+    assert_eq!(derived.key_name, "key_1");
+    let raw = unb64(&derived.public_key).unwrap();
+    assert_eq!(raw.len(), 96);
+    assert!(DerivedPublicKey::deserialize(&raw).is_ok());
+    let expected = dmsg_protocol::cose_pins::content_root_public_key(
+        dmsg_protocol::cose_pins::KeySource::Mainnet,
+        cose,
+        &Environment::Production,
+        "key_1",
+    )
+    .unwrap();
+    assert_eq!(raw, expected);
+    // Rejects invalid/unauthenticated certificate bytes on verify_certified_recovery_key.
+    let bad = dmsg_types::cose::CertifiedKeyDescriptor {
+        key: dmsg_types::cose::KeyDescriptor {
+            account_id: AccountId([1; 12]),
+            home_cose: cose,
+            master_key_name: "key_1".into(),
+            environment: Environment::Local,
+            derivation_version: 2,
+            key_generation: 1,
+            public_key: raw.clone().into(),
+            public_key_fingerprint: sha256(&raw),
+        },
+        certificate: vec![0xff, 0x00].into(),
+    };
+    assert_eq!(
+        verify_certified_recovery_key(
+            &bad,
+            &AccountId([1; 12]),
+            1,
+            cose,
+            &Environment::Local,
+            &[0u8; 133],
+            1_700_000_000_000,
+        ),
+        Err(Error::IntegrityFailed)
+    );
+}

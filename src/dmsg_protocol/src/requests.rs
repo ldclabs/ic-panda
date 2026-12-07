@@ -210,60 +210,6 @@ pub fn app_action_statement(request: &AppActionAttestRequest) -> Result<Statemen
     })
 }
 
-/// vetKD context of every content-root key:
-/// `canonical(("dmsg/content-root/v2", environment, derivation_version))`.
-///
-/// Each account's IBE identity is `canonical((account_id, generation))`, and
-/// the context's vetKD public key is the COSE master pin.
-pub fn content_root_context(environment: &Environment, derivation_version: u16) -> Vec<u8> {
-    canonical(&("dmsg/content-root/v2", environment, derivation_version))
-}
-
-/// Validate fixed COSE deployment configuration without accessing ICP master keys.
-pub trait CoseInitExt {
-    /// Check executing canister against id, derivation version 2, namespace, user
-    /// homes, governance, key name and positive budgets. Production requires
-    /// key_1 and a nonzero fingerprint; this does not fetch/check actual keys.
-    ///
-    /// # Errors
-    /// Invalid configuration returns `Error::InvalidInput`; excluded user-home or
-    /// governance Principals return `Error::AuthRequired`; homes are checked by
-    /// [`crate::agent::validate_user_homes`].
-    fn validate(&self, id: Principal) -> Result<()>;
-}
-
-impl CoseInitExt for CoseInit {
-    fn validate(&self, id: Principal) -> Result<()> {
-        ensure_valid(
-            self.executing_canister == id && self.derivation_version == 2,
-            "immutable key home/version",
-        )?;
-        validate_namespace(&self.issuer_namespace)?;
-        crate::agent::validate_user_homes(
-            &self.environment,
-            &self.issuer_namespace,
-            &self.user_homes,
-        )?;
-        authenticated(self.governance)?;
-        if self.environment == Environment::Production {
-            ensure_valid(self.master.key_name == "key_1", "production requires key_1")?;
-            nonzero(self.master.expected_fingerprint.as_slice())?;
-        } else {
-            ensure_valid(
-                matches!(
-                    self.master.key_name.as_str(),
-                    "key_1" | "test_key_1" | "dfx_test_key"
-                ),
-                "key name",
-            )?;
-        }
-        ensure_valid(
-            self.daily_executions > 0 && self.daily_cycles > 0,
-            "hard budgets",
-        )
-    }
-}
-
 /// Device-approval domain of every classical [`AttestRequest`] and [`AppActionAttestRequest`].
 pub const ATTEST_APPROVAL_DOMAIN: &str = "dmsg/attest/v1";
 

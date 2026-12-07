@@ -135,7 +135,7 @@ pub fn nonzero(id: &[u8]) -> Result<()> {
 ///
 /// # Errors
 /// Invalid points return `Error::IntegrityFailed`.
-#[cfg(feature = "full")]
+#[cfg(any(feature = "full", feature = "cose"))]
 pub fn validate_transport_key(compressed: &[u8; 48]) -> Result<()> {
     let point =
         Option::<ic_bls12_381::G1Affine>::from(ic_bls12_381::G1Affine::from_compressed(compressed))

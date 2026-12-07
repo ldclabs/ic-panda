@@ -334,9 +334,20 @@ pub(crate) fn commit_attestation(
     Ok(e)
 }
 
+/// Minimum `max_cycles` accepted for a vetKD recovery derivation grant (20B),
+/// blocking trivial zero-budget `max_cycles = 1` failure spam before dispatch.
+const MIN_DERIVE_MAX_CYCLES: u128 = 20_000_000_000;
+/// Maximum `max_cycles` accepted for a single vetKD recovery derivation grant.
+const MAX_DERIVE_MAX_CYCLES: u128 = 100_000_000_000;
+/// Maximum lifetime of a completed recovery's derivation right before rekeying.
+const RECOVERY_DERIVATION_WINDOW: u64 = 30 * DAY;
+/// Maximum vetKD derivations allowed under a single completed recovery.
+const MAX_RECOVERY_DERIVATIONS: u32 = 10;
+
 /// Read-only authorization of a recovered device's derivation: only the
-/// committed generation it was enrolled for, until it commits a new root. Each
-/// new request counts against the daily executions.
+/// committed generation it was enrolled for, within the recovery window and
+/// attempt cap, until it commits a new root. Each new request counts against
+/// the daily executions.
 pub(crate) fn check_derivation(
     s: &AccountState,
     caller: Principal,
@@ -354,14 +365,24 @@ pub(crate) fn check_derivation(
         now,
     )?;
     validate_transport_key(&input.transport_public_key)?;
+    let receipt = s.completed_recovery.as_ref().ok_or(Error::Forbidden)?;
     ensure(
-        s.completed_recovery.as_ref().is_some_and(|r| {
-            r.device_id == input.approval.device_id && r.root_generation == Some(input.generation)
-        }) && s
-            .current_root
-            .as_ref()
-            .is_some_and(|r| r.generation == input.generation),
+        receipt.device_id == input.approval.device_id
+            && receipt.root_generation == Some(input.generation)
+            && s.current_root
+                .as_ref()
+                .is_some_and(|r| r.generation == input.generation),
         Error::Forbidden,
+    )?;
+    if let Some(completed_at) = receipt.completed_at {
+        ensure(
+            now < completed_at.saturating_add(RECOVERY_DERIVATION_WINDOW),
+            Error::Expired,
+        )?;
+    }
+    ensure(
+        receipt.derivations < MAX_RECOVERY_DERIVATIONS,
+        Error::QuotaExceeded,
     )?;
     check_device(
         s,
@@ -374,7 +395,7 @@ pub(crate) fn check_derivation(
         now,
     )?;
     ensure(
-        input.max_cycles > 0 && input.max_cycles <= 100_000_000_000,
+        (MIN_DERIVE_MAX_CYCLES..=MAX_DERIVE_MAX_CYCLES).contains(&input.max_cycles),
         Error::QuotaExceeded,
     )?;
     let mut budget = s.budget.clone();
@@ -391,6 +412,9 @@ pub(crate) fn commit_derivation(
     now: u64,
 ) -> AuthorizedExecution {
     s.budget = budget;
+    if let Some(receipt) = &mut s.completed_recovery {
+        receipt.derivations = receipt.derivations.saturating_add(1);
+    }
     let grant = ExecutionGrant {
         account_id: s.account_id,
         home_user: s.home_user,
@@ -440,19 +464,31 @@ pub(crate) fn rejected_dispatch_result(
     }
 }
 
-/// Return the counted derivation when COSE ran nothing; a completed or
-/// unknown derivation keeps its count.
+/// Return the counted derivation when COSE returned a transient/expired failure
+/// with zero cycles charged; caller-induced rejections (`QuotaExceeded`,
+/// `InvalidInput`, `IntegrityFailed`) keep their execution count so low
+/// `max_cycles` cannot spam COSE for free.
 pub(crate) fn settle_budget(
     s: &mut AccountState,
     grant: &ExecutionGrant,
     result: &ExecutionResult,
 ) {
-    let executed = match result.outcome {
+    let executed = match &result.outcome {
         ExecutionOutcome::Completed(_) => true,
+        ExecutionOutcome::Failed(
+            Error::QuotaExceeded | Error::InvalidInput(_) | Error::IntegrityFailed,
+        ) => true,
         ExecutionOutcome::Failed(_) => result.cycles_charged > 0,
         _ => return,
     };
     s.budget.settle(grant.approved_at, 0, 0, executed);
+    if !executed
+        && let Some(receipt) = &mut s.completed_recovery
+        && receipt.device_id == grant.device_id
+        && receipt.root_generation == Some(grant.generation)
+    {
+        receipt.derivations = receipt.derivations.saturating_sub(1);
+    }
 }
 
 /// Record COSE's answer on a derivation. The answer must name this request

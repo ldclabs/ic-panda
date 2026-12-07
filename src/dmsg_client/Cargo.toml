@@ -23,7 +23,7 @@ cose2 = { workspace = true, features = ["crypto-aes-gcm", "crypto-ml-dsa"] }
 icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
 unicode-segmentation = "1"
 tempfile = "3"
-dmsg_protocol = { path = "../dmsg_protocol" }
+dmsg_protocol = { path = "../dmsg_protocol", features = ["cose-pins"] }
 dmsg_types = { path = "../dmsg_types" }
 pqmail_core = { path = "../pqmail_core" }
 ed25519-dalek.workspace = true

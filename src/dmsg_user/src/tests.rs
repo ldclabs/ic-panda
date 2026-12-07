@@ -3213,7 +3213,10 @@ fn first_update_principal_requires_principal_control_under_hardware_policy() {
         }
         crate::principal::apply(s, principal, p(1), &m, t)
     };
-    assert_eq!(run(&mut s, &mut principal, &doc, None, 20), Err(Error::Forbidden));
+    assert_eq!(
+        run(&mut s, &mut principal, &doc, None, 20),
+        Err(Error::Forbidden)
+    );
     run(&mut s, &mut principal, &doc, Some(31), 20).unwrap();
     doc["updated_at"] = 20.into();
     doc["name"] = "Updated".into();
@@ -3267,7 +3270,14 @@ fn commerce_charge_handles_out_of_order_months_and_rejects_zero_weight() {
     assert_eq!(months.len(), 2);
     assert_eq!(months[0].month_utc, 202602);
     assert_eq!(months[1].month_utc, 202601);
-    assert_eq!((months[1].accounts, months[1].attestations, months[1].charged_units), (1, 2, 6));
+    assert_eq!(
+        (
+            months[1].accounts,
+            months[1].attestations,
+            months[1].charged_units
+        ),
+        (1, 2, 6)
+    );
 
     let zero_id = AccountId([56; 12]);
     crate::commerce::save(&crate::commerce::Month {
@@ -3288,8 +3298,14 @@ fn commerce_charge_handles_out_of_order_months_and_rejects_zero_weight() {
         },
         entitlement_digest: Hash::new([0; 32]),
     });
-    assert_eq!(crate::commerce::check_charge(&zero_id, feb), Err(Error::IntegrityFailed));
-    assert_eq!(crate::commerce::charge(&zero_id, feb), Err(Error::IntegrityFailed));
+    assert_eq!(
+        crate::commerce::check_charge(&zero_id, feb),
+        Err(Error::IntegrityFailed)
+    );
+    assert_eq!(
+        crate::commerce::charge(&zero_id, feb),
+        Err(Error::IntegrityFailed)
+    );
 }
 
 #[test]
@@ -3380,4 +3396,107 @@ fn migrating_cert_map_preserves_root_across_interleaved_writes_and_deletes() {
     }
     assert_eq!(map.get(&delete_at_cursor), None);
     assert_eq!(map.get(&above_existing), None);
+}
+
+#[test]
+fn recovery_derivation_enforces_min_cycles_window_cap_and_caller_fault_accounting() {
+    let mut s = fresh_fixture();
+    let _ = committed(&mut s, 2);
+    apply(
+        &mut s,
+        AccountCommand::SetRecoveryPolicy {
+            enabled: true,
+            delay_ms: DAY,
+        },
+        3,
+    )
+    .unwrap();
+    let root = committed(&mut s, 4);
+    let req = RecoveryRequest {
+        op_id: Hash::new([91; 32]),
+        new_auth: p(1),
+        device: device(4, true),
+        expires_at: 10 * DAY,
+    };
+    let proof = sk(4)
+        .sign(recovery_device_message(s.home_user, &s.account_id, &req).as_slice())
+        .to_bytes();
+    recovery::begin_recovery(&mut s, p(1), &req, &proof, 5).unwrap();
+    let completed_at = DAY + 5;
+    recovery::complete_recovery(&mut s, p(1), req.op_id, completed_at).unwrap();
+
+    // Below 20B minimum max_cycles is rejected before committing a grant.
+    let mut low = derive_request(&s, 4, root.generation, completed_at + 1);
+    low.max_cycles = 1;
+    low.approval.signature = sk(4)
+        .sign(
+            approval_message(
+                s.home_user,
+                &low.account_id,
+                DERIVE_APPROVAL_DOMAIN,
+                &derive_approval_command(&low),
+                &low.approval,
+            )
+            .as_slice(),
+        )
+        .to_bytes()
+        .into();
+    assert_eq!(
+        derive(&mut s, p(1), &low, completed_at + 1),
+        Err(Error::QuotaExceeded)
+    );
+
+    // Caller-induced Failed(QuotaExceeded) retains both daily budget and recovery attempt.
+    let r1 = derive_request(&s, 4, root.generation, completed_at + 1);
+    let e1 = derive(&mut s, p(1), &r1, completed_at + 1).unwrap();
+    let ExecutionRecord::Derivation { grant: g1, .. } = &e1.record else {
+        panic!("derivation");
+    };
+    assert_eq!(s.budget.executions, 1);
+    assert_eq!(s.completed_recovery.as_ref().unwrap().derivations, 1);
+    execution::settle_budget(
+        &mut s,
+        g1,
+        &ExecutionResult {
+            request_id: g1.request_id,
+            outcome: ExecutionOutcome::Failed(Error::QuotaExceeded),
+            cycles_cost_upper_bound: 0,
+            cycles_charged: 0,
+        },
+    );
+    assert_eq!(s.budget.executions, 1);
+    assert_eq!(s.completed_recovery.as_ref().unwrap().derivations, 1);
+
+    // Transient Failed(Unavailable) with 0 charged refunds both daily budget and attempt.
+    let r2 = derive_request(&s, 4, root.generation, completed_at + 2);
+    let e2 = derive(&mut s, p(1), &r2, completed_at + 2).unwrap();
+    let ExecutionRecord::Derivation { grant: g2, .. } = &e2.record else {
+        panic!("derivation");
+    };
+    execution::settle_budget(
+        &mut s,
+        g2,
+        &ExecutionResult {
+            request_id: g2.request_id,
+            outcome: ExecutionOutcome::Failed(Error::Unavailable("transient".into())),
+            cycles_cost_upper_bound: 0,
+            cycles_charged: 0,
+        },
+    );
+    assert_eq!(s.budget.executions, 1);
+    assert_eq!(s.completed_recovery.as_ref().unwrap().derivations, 1);
+
+    // Hitting the 10-derivation cap per completed recovery returns QuotaExceeded.
+    s.completed_recovery.as_mut().unwrap().derivations = 10;
+    let capped = derive_request(&s, 4, root.generation, completed_at + 3);
+    assert_eq!(
+        derive(&mut s, p(1), &capped, completed_at + 3),
+        Err(Error::QuotaExceeded)
+    );
+
+    // Past the 30-day window returns Expired even with attempts remaining.
+    s.completed_recovery.as_mut().unwrap().derivations = 1;
+    let late_at = completed_at + 30 * DAY;
+    let late = derive_request(&s, 4, root.generation, late_at);
+    assert_eq!(derive(&mut s, p(1), &late, late_at), Err(Error::Expired));
 }

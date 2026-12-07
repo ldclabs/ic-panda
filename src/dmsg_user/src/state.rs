@@ -30,6 +30,10 @@ pub struct RecoveryReceipt {
     /// Root generation the recovered device may still derive; None once it
     /// commits a new root.
     pub root_generation: Option<u64>,
+    /// Unix millisecond timestamp when delayed recovery completed (None for legacy rows).
+    pub completed_at: Option<u64>,
+    /// Number of derivations consumed under this completed recovery.
+    pub derivations: u32,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]

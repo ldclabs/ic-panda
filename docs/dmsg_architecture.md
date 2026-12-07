@@ -135,7 +135,7 @@ Accounts, root secrets, funds and accounting must survive upgrades; reinstalling
 | auth | Governance-configurable `max_identities` ≤ 500M, `daily_registrations` ≤ 10M, `requests_per_minute` / `renewals_per_minute` ≤ 200k, v1 `max_challenges` ≤ 100k (0 pauses); max 16 sessions/identity; delegation TTL 12h–30d | [Auth service](../src/dmsg_auth/README.md) |
 | user | 21 million accounts per home; 100,000 new accounts per UTC day | [Account capacity](../src/dmsg_user/README.md#容量与成本) |
 | handle | 10 million active names | [Name capacity](../src/dmsg_handle/README.md#容量与成本) |
-| COSE | 1 million accounts with recovery derivations, across all homes | [Recovery capacity](../src/dmsg_cose/README.md#容量与扩展) |
+| COSE | Option C TTL-only deduplication (no permanent account state; unbounded lifetime users); governance-configurable `max_active_accounts` ≤ 500M (default 10M), per-account default 5 derivations / 250B cycles / 16 failures per UTC day (0 pauses), terminal retention 1h–7d (default 24h), `Unknown` retention 1h–30d (default 7d); window 64 | [Recovery capacity](../src/dmsg_cose/README.md#容量与扩展) |
 | commerce | Governance ceilings of 50 million beneficiaries and 100 million lifetime orders | [Commerce](../src/dmsg_commerce/README.md) |
 | membership | 1 million full records, 10 million lifetime operations | [Membership](../src/membership/README.md) |
 | directory | 64 KiB per document; no total-count constant | [Directory](../src/dmsg_directory/README.md) |

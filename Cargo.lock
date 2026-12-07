@@ -2672,8 +2672,8 @@ dependencies = [
  "dmsg_types",
  "ic-cdk",
  "ic-cdk-management-canister 0.3.0",
+ "ic-cdk-timers",
  "ic-stable-structures",
- "ic_cose_chain_key",
  "lib_dummy_getrandom",
  "serde",
  "serde_bytes",
@@ -4689,22 +4689,6 @@ dependencies = [
  "rand_core 0.6.4",
  "subtle",
  "zeroize",
-]
-
-[[package]]
-name = "ic_cose_chain_key"
-version = "0.12.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "19215e913bed4d74418bb3036bbdcd64a8ba9d3115830e7d1b39358738ece668"
-dependencies = [
- "candid",
- "ic-cdk",
- "ic-cdk-management-canister 0.3.0",
- "ic-dummy-getrandom-for-wasm",
- "ic-ed25519",
- "ic-secp256k1",
- "serde",
- "serde_bytes",
 ]
 
 [[package]]

@@ -27,9 +27,7 @@ use dmsg_protocol::{
     root_recipients_digest_v3, verify,
 };
 use dmsg_types::{
-    AccountId, Environment, Error, Hash, Result,
-    cose::KeyDescriptor,
-    ensure,
+    AccountId, Environment, Error, Hash, Result, ensure,
     user::{AccountCommand, Capability, ContentRecoveryMode, ContentRootRef, RootReservation},
 };
 use futures_util::future::BoxFuture;
@@ -1491,45 +1489,40 @@ impl Client {
         }
     }
 
-    /// The content-root key of `generation`, checked against the account's
-    /// COSE home, the deployment and the master key.
+    /// The authenticated content-root key of `generation`, derived offline from
+    /// the pinned mainnet vetKD master key in `Production` and verified against
+    /// `certified_root_public_key`'s IC subnet certificate in `Staging`/`Local`.
     ///
     /// # Errors
-    /// Any mismatch returns `Error::IntegrityFailed`.
+    /// Any mismatch or invalid certificate returns `Error::IntegrityFailed`.
     pub async fn recovery_key(
         &self,
         account: &AccountId,
         generation: u64,
         home_cose: candid::Principal,
     ) -> Result<RecoveryKey> {
-        let key: Result<KeyDescriptor> = self
-            .session()?
-            .ic
-            .query(home_cose, "root_public_key", (account, generation))
+        ensure(generation > 0, Error::InvalidInput("generation".into()))?;
+        if self.config.environment == Environment::Production {
+            return derive_mainnet_recovery_key(home_cose, &Environment::Production, "key_1");
+        }
+        let ic = self.session()?.ic.clone();
+        let certified: Result<dmsg_types::cose::CertifiedKeyDescriptor> = ic
+            .query(
+                home_cose,
+                "certified_root_public_key",
+                (account, generation),
+            )
             .await?;
-        let key = key?;
-        let names: &[&str] = if self.config.environment == Environment::Local {
-            &["key_1", "test_key_1", "dfx_test_key"]
-        } else {
-            &["key_1"]
-        };
-        ensure(
-            key.home_cose == home_cose
-                && key.key_generation == generation
-                && key.derivation_version == 2
-                && key.account_id == *account
-                && key.environment == self.config.environment
-                && key.public_key.len() == 96
-                && key.public_key_fingerprint == sha256(&key.public_key)
-                && names.contains(&key.master_key_name.as_str())
-                && DerivedPublicKey::deserialize(&key.public_key).is_ok(),
-            Error::IntegrityFailed,
-        )?;
-        Ok(RecoveryKey {
-            home_cose: home_cose.to_text(),
-            key_name: key.master_key_name,
-            public_key: b64(&key.public_key),
-        })
+        let certified = certified?;
+        verify_certified_recovery_key(
+            &certified,
+            account,
+            generation,
+            home_cose,
+            &self.config.environment,
+            &ic.root_key(),
+            now_ms(),
+        )
     }
 
     /// The upload plan of a root rotation in flight.
@@ -2255,6 +2248,86 @@ impl Client {
         self.workspace.delete_private(ROOT_JOB)?;
         Ok(current.generation)
     }
+}
+
+/// Derive the pinned IC mainnet vetKD content-root public key offline.
+pub(crate) fn derive_mainnet_recovery_key(
+    home_cose: candid::Principal,
+    environment: &Environment,
+    key_name: &str,
+) -> Result<RecoveryKey> {
+    let public_key = dmsg_protocol::cose_pins::content_root_public_key(
+        dmsg_protocol::cose_pins::KeySource::Mainnet,
+        home_cose,
+        environment,
+        key_name,
+    )?;
+    ensure(
+        public_key.len() == 96 && DerivedPublicKey::deserialize(&public_key).is_ok(),
+        Error::IntegrityFailed,
+    )?;
+    Ok(RecoveryKey {
+        home_cose: home_cose.to_text(),
+        key_name: key_name.into(),
+        public_key: b64(&public_key),
+    })
+}
+
+/// Authenticate a `certified_root_public_key` reply against the IC subnet
+/// certificate (`certified_data == sha256(public_key)`) and descriptor bounds.
+/// In `Staging`, also cross-checks against the offline IC mainnet master key.
+pub(crate) fn verify_certified_recovery_key(
+    certified: &dmsg_types::cose::CertifiedKeyDescriptor,
+    account: &AccountId,
+    generation: u64,
+    home_cose: candid::Principal,
+    environment: &Environment,
+    root_key: &[u8],
+    at_ms: u64,
+) -> Result<RecoveryKey> {
+    let (certified_fp, _) = dmsg_protocol::authentication::verify_certified_root(
+        &certified.certificate,
+        home_cose,
+        root_key,
+        at_ms,
+    )?;
+    let key = &certified.key;
+    let names: &[&str] = if *environment == Environment::Local {
+        &["key_1", "test_key_1", "dfx_test_key"]
+    } else {
+        &["key_1"]
+    };
+    let fingerprint = sha256(&key.public_key);
+    ensure(
+        key.home_cose == home_cose
+            && key.key_generation == generation
+            && key.derivation_version == 2
+            && key.account_id == *account
+            && key.environment == *environment
+            && key.public_key.len() == 96
+            && key.public_key_fingerprint == fingerprint
+            && certified_fp == fingerprint
+            && names.contains(&key.master_key_name.as_str())
+            && DerivedPublicKey::deserialize(&key.public_key).is_ok(),
+        Error::IntegrityFailed,
+    )?;
+    if *environment != Environment::Local {
+        let expected = dmsg_protocol::cose_pins::content_root_public_key(
+            dmsg_protocol::cose_pins::KeySource::Mainnet,
+            home_cose,
+            environment,
+            &key.master_key_name,
+        )?;
+        ensure(
+            key.public_key.as_slice() == expected.as_slice(),
+            Error::IntegrityFailed,
+        )?;
+    }
+    Ok(RecoveryKey {
+        home_cose: home_cose.to_text(),
+        key_name: key.master_key_name.clone(),
+        public_key: b64(&key.public_key),
+    })
 }
 
 #[cfg(test)]

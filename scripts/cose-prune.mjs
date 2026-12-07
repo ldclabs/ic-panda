@@ -1,6 +1,7 @@
-// Anonymous public maintenance for dmsg_cose: page through prune_executions
-// until the pass ends. Each page inspects at most 64 accounts; pruning keeps
-// replay guards, so a repeated or interrupted pass is harmless.
+// Controller/governance maintenance helper for dmsg_cose: page through
+// prune_executions until the pass ends. Routine cleanup runs automatically via
+// an on-demand timer and piggyback pruning; manual calls require a controller
+// or SNS governance identity (e.g. via `icp canister call dmsg_cose prune_executions '(null)'`).
 import { Actor, AnonymousIdentity, HttpAgent } from '@icp-sdk/core/agent'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'

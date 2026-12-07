@@ -103,6 +103,36 @@ impl CoseFixture {
         )
     }
 
+    fn runtime_stats(&self) -> CoseRuntimeStats {
+        query(
+            &self.ic,
+            self.cose,
+            Principal::anonymous(),
+            "cose_runtime_stats",
+            (),
+        )
+    }
+
+    fn set_account_limits(&self, limits: CoseAccountLimits) -> Result<()> {
+        update(
+            &self.ic,
+            self.cose,
+            self.config.governance,
+            "admin_set_account_limits",
+            (limits,),
+        )
+    }
+
+    fn prune(&self, after: Option<AccountId>) -> ExecutionCleanup {
+        update(
+            &self.ic,
+            self.cose,
+            self.config.governance,
+            "prune_executions",
+            (after,),
+        )
+    }
+
     fn account(&self, n: u8) -> AccountId {
         home_account(self.home, n)
     }
@@ -161,6 +191,13 @@ impl CoseFixture {
 #[ignore = "cycles comparison for dmsg_cose builds"]
 fn cose_cycles_profile() {
     let f = CoseFixture::new(1000);
+    f.set_account_limits(CoseAccountLimits {
+        daily_executions: 100,
+        daily_cycles: 1_100_000_000_000,
+        daily_failures: 64,
+        ..Default::default()
+    })
+    .unwrap();
     for history in 0..9 {
         let grant = f.grant(1, history + 1);
         let before = f.ic.cycle_balance(f.cose);
@@ -261,40 +298,31 @@ fn cose_query_and_cleanup_cycles_profile() {
     let f = CoseFixture::new(1000);
     let args = (AccountId([1; 12]), 7u64);
     let expected: Result<KeyDescriptor> = query(&f.ic, f.cose, f.home, "root_public_key", args);
-    // Replicated queries follow the same path used by the user canister;
-    // measure their cycle balance delta rather than host/PocketIC latency.
-    let before = f.ic.cycle_balance(f.cose);
-    let actual: Result<KeyDescriptor> = update(&f.ic, f.cose, f.home, "root_public_key", args);
-    let cycles = before - f.ic.cycle_balance(f.cose);
-    assert_eq!(actual, expected);
+    assert!(expected.is_ok());
+    // Replicated ingress calls to query methods are refused by inspect_message.
+    assert_refused(&f.ic, f.cose, f.home, "root_public_key", args);
     println!(
-        "cose_root_public_key cycles={cycles} key={:?}",
-        actual.unwrap().public_key
+        "cose_root_public_key key={:?}",
+        expected.unwrap().public_key
     );
     for count in [0, 4, 8] {
         let f = CoseFixture::new(1000);
+        f.set_account_limits(CoseAccountLimits {
+            daily_executions: 20,
+            daily_cycles: 700_000_000_000,
+            ..Default::default()
+        })
+        .unwrap();
         for sequence in 1..=count {
             assert_eq!(
                 f.execute(&f.grant(1, sequence)).unwrap().status(),
                 ExecutionStatus::Completed
             );
         }
-        let _: ExecutionCleanup = update(
-            &f.ic,
-            f.cose,
-            Principal::anonymous(),
-            "prune_executions",
-            (None::<AccountId>,),
-        );
+        let _ = f.prune(None);
         f.ic.advance_time(Duration::from_millis(2 * DAY));
         let before = f.ic.cycle_balance(f.cose);
-        let cleaned: ExecutionCleanup = update(
-            &f.ic,
-            f.cose,
-            Principal::anonymous(),
-            "prune_executions",
-            (None::<AccountId>,),
-        );
+        let cleaned = f.prune(None);
         assert_eq!(u64::from(cleaned.results_removed), count);
         println!(
             "cose_cleanup results={count} cycles={}",
@@ -306,6 +334,11 @@ fn cose_query_and_cleanup_cycles_profile() {
 #[test]
 fn cose_retention_cleanup_and_upgrade_preserve_replay_protection() {
     let f = CoseFixture::new(1000);
+    f.set_account_limits(CoseAccountLimits {
+        daily_failures: 64,
+        ..Default::default()
+    })
+    .unwrap();
     let first = f.grant(1, 1);
     let result = f.execute(&first).unwrap();
     assert_eq!(result.status(), ExecutionStatus::Completed);
@@ -332,10 +365,24 @@ fn cose_retention_cleanup_and_upgrade_preserve_replay_protection() {
     assert_eq!(result.cycles_cost_upper_bound, 0);
     assert_eq!(f.result(&first), Err(Error::NotFound));
     assert_eq!(f.execute(&first), Err(Error::ResultExpired));
-    assert_eq!(f.result(&neighbor), neighbor_result);
+    // Neighbor's expired record is still readable until the cleanup timer/prune runs.
+    let _ = f.prune(None);
+    assert_eq!(f.result(&neighbor), Err(Error::NotFound));
+    assert_eq!(f.execute(&neighbor), Err(Error::ResultExpired));
+    let _ = neighbor_result;
     f.upgrade();
     assert_eq!(f.result(&next), Ok(result));
     assert_eq!(f.execute(&first), Err(Error::ResultExpired));
+    // After account 1's last entry expires too, zero idle accounts remain (Option C),
+    // yet a much higher sequence number works cleanly.
+    f.ic.advance_time(Duration::from_secs(2 * 24 * 60 * 60));
+    let _ = f.prune(None);
+    assert_eq!(f.stats().accounts, 0);
+    assert_eq!(f.stats().results, 0);
+    assert_eq!(
+        f.execute(&f.grant(1, 500)).unwrap().status(),
+        ExecutionStatus::Completed
+    );
 }
 
 #[test]
@@ -394,21 +441,21 @@ fn cose_unsent_calls_fail_without_trapping_or_consuming_budgets() {
     )
     .unwrap();
     let grant = f.grant(1, 2);
-    let failed = f.execute(&grant).unwrap();
+    // Pre-check rejects before committing state or consuming budgets, so the
+    // exact same grant can succeed once the canister is topped up.
     assert!(matches!(
-        &failed.outcome,
-        ExecutionOutcome::Failed(Error::Unavailable(detail))
-            if detail.contains("InsufficientLiquidCycleBalance")
+        f.execute(&grant),
+        Err(Error::Unavailable(detail)) if detail.contains("insufficient liquid cycles")
     ));
-    assert_eq!(
-        (failed.cycles_cost_upper_bound, failed.cycles_charged),
-        (0, 0)
-    );
-    assert_eq!(f.result(&grant), Ok(failed.clone()));
+    assert_eq!(f.result(&grant), Err(Error::NotFound));
+    assert_eq!(f.stats().executions_today, 0);
+    assert_eq!(f.stats().cycles_today, 0);
     f.ic.add_cycles(f.cose, 1_000_000_000_000_000);
     f.upgrade();
-    // A known failure is retained, not dispatched again after the top-up.
-    assert_eq!(f.execute(&grant), Ok(failed));
+    assert_eq!(
+        f.execute(&grant).unwrap().status(),
+        ExecutionStatus::Completed
+    );
     assert_eq!(
         f.execute(&f.grant(1, 3)).unwrap().status(),
         ExecutionStatus::Completed
@@ -447,7 +494,35 @@ fn cose_authenticates_the_configured_home_before_new_requests_and_replays() {
         (&grant.account_id, grant.request_id),
     );
     assert_eq!(denied, Err(Error::Forbidden));
-    // Proposals to add a home show how much shared capacity is in use.
+    // Default-deny inspect_message refuses unknown methods, replicated queries,
+    // anonymous maintenance, and oversized payloads before execution.
+    assert_refused(
+        &f.ic,
+        f.cose,
+        Principal::anonymous(),
+        "nonexistent_method",
+        (),
+    );
+    assert_refused(&f.ic, f.cose, Principal::anonymous(), "cose_stats", ());
+    assert_refused(
+        &f.ic,
+        f.cose,
+        Principal::anonymous(),
+        "root_public_key",
+        (&grant.account_id, 1u64),
+    );
+    assert_refused(
+        &f.ic,
+        f.cose,
+        person(99),
+        "prune_executions",
+        (None::<AccountId>,),
+    );
+    assert!(
+        f.ic.update_call(f.cose, f.home, "execute", vec![0u8; 2048])
+            .is_err()
+    );
+    // Proposals to add a home show how much shared active capacity is in use.
     let rendered: std::result::Result<String, String> = query(
         &f.ic,
         f.cose,
@@ -458,7 +533,7 @@ fn cose_authenticates_the_configured_home_before_new_requests_and_replays() {
     assert!(
         rendered
             .unwrap()
-            .ends_with("All homes share this executor's 1 of 1000000 accounts.")
+            .ends_with("All homes share this executor's 1 of 10000000 active accounts.")
     );
     let rendered: std::result::Result<String, String> = query(
         &f.ic,
@@ -470,55 +545,95 @@ fn cose_authenticates_the_configured_home_before_new_requests_and_replays() {
     assert!(
         rendered
             .unwrap()
-            .ends_with("1 of 1000000 accounts. Already listed; no change.")
+            .ends_with("1 of 10000000 active accounts. Already listed; no change.")
     );
 }
 
 #[test]
-fn cose_returned_unknown_survives_upgrade_without_blocking_later_cleanup() {
+fn cose_returned_unknown_survives_upgrade_retires_after_ttl_and_migrates_schema_10() {
     use dmsg_runtime::storage::compact_bytes;
     use ic_stable_structures::{
-        StableBTreeMap,
+        RestrictedMemory, StableBTreeMap, StableCell,
         memory_manager::{MemoryId, MemoryManager},
     };
     use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 
     let f = CoseFixture::new(1000);
+    f.set_account_limits(CoseAccountLimits {
+        daily_failures: 64,
+        ..Default::default()
+    })
+    .unwrap();
     let first = f.grant(1, 1);
     let mut unknown = f.execute(&first).unwrap();
     assert_eq!(unknown.status(), ExecutionStatus::Completed);
     unknown.outcome = ExecutionOutcome::Unknown(Error::ExecutionUnknown);
-    // Fault injection into the stable layout: emulate a returned unknown
-    // management outcome, without adding any test-only entry point to the
-    // production Wasm.
+    // Fault-inject a legacy schema 10 layout directly into stable memory:
+    // account 1 holds a text-encoded "Unknown" entry + full schema 10 result body,
+    // account 9 holds an idle legacy empty Home tombstone (must be dropped on upgrade).
     let memory = Rc::new(RefCell::new(f.ic.get_stable_memory(f.cose)));
     let manager = MemoryManager::init(memory.clone());
+    let mut cfg_cell = StableCell::<Vec<u8>, _>::init(
+        RestrictedMemory::new(manager.get(MemoryId::new(0)), 0..127),
+        vec![],
+    );
+    let mut cfg_map: BTreeMap<u8, cbor2::Value> = cbor2::from_slice(cfg_cell.get()).unwrap();
+    cfg_map.insert(1, 10u64.into());
+    cfg_cell.set(cbor2::to_vec(&cfg_map).unwrap());
+
     let mut homes = StableBTreeMap::<Vec<u8>, Vec<u8>, _>::init(manager.get(MemoryId::new(1)));
     let account_key = first.account_id.to_vec();
     let mut home: BTreeMap<u8, cbor2::Value> =
         cbor2::from_slice(&homes.get(&account_key).unwrap()).unwrap();
     let mut metadata: BTreeMap<u64, BTreeMap<u8, cbor2::Value>> =
         cbor2::from_slice(&cbor2::to_vec(&home[&4]).unwrap()).unwrap();
-    let state = metadata.get_mut(&1).unwrap().get_mut(&4).unwrap();
-    assert_eq!(*state, cbor2::Value::Text("Terminal".into()));
-    *state = cbor2::Value::Text("Unknown".into());
+    metadata
+        .get_mut(&1)
+        .unwrap()
+        .insert(4, cbor2::Value::Text("Unknown".into()));
+    metadata.get_mut(&1).unwrap().remove(&5);
+    home.insert(2, 1u64.into()); // legacy closed_sequence
     home.insert(
         4,
         cbor2::from_slice(&cbor2::to_vec(&metadata).unwrap()).unwrap(),
     );
     homes.insert(account_key.clone(), cbor2::to_vec(&home).unwrap());
+
+    // Idle legacy tombstone from an old UTC day.
+    let tombstone = cbor2::Value::Map(vec![
+        (2u8.into(), 3u64.into()),
+        (4u8.into(), cbor2::Value::Map(vec![])),
+        (
+            5u8.into(),
+            cbor2::Value::Map(vec![
+                (1u8.into(), 1u64.into()),
+                (2u8.into(), 1u64.into()),
+                (3u8.into(), 1u64.into()),
+            ]),
+        ),
+    ]);
+    homes.insert(f.account(9).to_vec(), cbor2::to_vec(&tombstone).unwrap());
+
     let mut results = StableBTreeMap::<Vec<u8>, Vec<u8>, _>::init(manager.get(MemoryId::new(2)));
     results.insert(
         [account_key, 1u64.to_be_bytes().to_vec()].concat(),
         compact_bytes(&unknown),
     );
-    drop((homes, results, manager));
+    // Clear EXPIRY index to emulate schema 10 before MemoryId(3) existed.
+    let mut expiry = StableBTreeMap::<[u8; 28], (), _>::init(manager.get(MemoryId::new(3)));
+    expiry.clear_new();
+    drop((cfg_cell, homes, results, expiry, manager));
     f.ic.set_stable_memory(
         f.cose,
         memory.borrow().clone(),
         pocket_ic::common::rest::BlobCompression::NoCompression,
     );
+
     f.upgrade();
+    let rt = f.runtime_stats();
+    assert!(!rt.legacy_migration_pending);
+    assert_eq!(rt.active_accounts, 1); // tombstone account 9 evicted on upgrade!
+    assert_eq!(rt.active_unknown, 1);
     assert_eq!(f.execute(&first), Ok(unknown.clone()));
     let mut conflict = first.clone();
     conflict.max_cycles -= 1;
@@ -529,14 +644,9 @@ fn cose_returned_unknown_survives_upgrade_without_blocking_later_cleanup() {
             ExecutionOutcome::Failed(Error::Expired)
         );
     }
-    f.ic.advance_time(Duration::from_millis(30 * DAY));
-    let cleaned: ExecutionCleanup = update(
-        &f.ic,
-        f.cose,
-        Principal::anonymous(),
-        "prune_executions",
-        (None::<AccountId>,),
-    );
+    // After 2 days, the 63 terminal results expire while Unknown (7d TTL) stays retained.
+    f.ic.advance_time(Duration::from_millis(2 * DAY));
+    let cleaned = f.prune(None);
     assert_eq!(cleaned.results_removed, 63);
     f.upgrade();
     assert_eq!(f.result(&first), Ok(unknown.clone()));
@@ -545,6 +655,15 @@ fn cose_returned_unknown_survives_upgrade_without_blocking_later_cleanup() {
         f.execute(&f.grant(1, 65)).unwrap().status(),
         ExecutionStatus::Completed
     );
+
+    // After the 7-day Unknown TTL passes, Unknown retires too (unblocking reconcile_execution).
+    f.ic.advance_time(Duration::from_millis(6 * DAY));
+    let cleaned = f.prune(None);
+    assert!(cleaned.results_removed >= 1);
+    assert_eq!(f.result(&first), Err(Error::NotFound));
+    assert_eq!(f.execute(&first), Err(Error::ResultExpired));
+    assert_eq!(f.runtime_stats().active_unknown, 0);
+    assert_eq!(f.stats().accounts, 0);
 }
 
 #[test]
@@ -552,8 +671,8 @@ fn cose_budget_change_keeps_key_identity_and_current_usage() {
     let f = CoseFixture::new(2);
     let first = f.grant(1, 1);
     let completed = f.execute(&first).unwrap();
-    // Three 128-page buckets plus the memory-manager header; no fourth budget bucket.
-    assert!(f.ic.get_stable_memory(f.cose).len() <= (1 + 3 * 128) * 65_536);
+    // Four 128-page buckets (config+global, homes, results, lazy expiry index) plus header.
+    assert!(f.ic.get_stable_memory(f.cose).len() <= (1 + 4 * 128) * 65_536);
     assert_eq!(
         f.execute(&f.grant(2, 1)).unwrap().status(),
         ExecutionStatus::Completed
@@ -579,14 +698,15 @@ fn cose_budget_change_keeps_key_identity_and_current_usage() {
         (4u32, cycles * 2),
     );
     assert!(rendered.unwrap().contains("4 derivations"));
-    let rejected: std::result::Result<String, String> = query(
+    // Zero budgets are accepted for emergency pauses and survive upgrades.
+    let pause_preview: std::result::Result<String, String> = query(
         &f.ic,
         f.cose,
         Principal::anonymous(),
         "validate_admin_set_daily_budget",
         (0u32, cycles),
     );
-    assert!(rejected.is_err());
+    assert!(pause_preview.unwrap().contains("emergency pause"));
     assert_refused(
         &f.ic,
         f.cose,
@@ -594,11 +714,31 @@ fn cose_budget_change_keeps_key_identity_and_current_usage() {
         "admin_set_daily_budget",
         (4u32, cycles * 2),
     );
-    assert!(matches!(
-        set_budget(governance, 0, cycles),
-        Err(Error::InvalidInput(_))
-    ));
+    set_budget(governance, 0, cycles).unwrap();
+    f.upgrade();
+    // Replays still work while paused; new requests (including expired/failed) are refused.
+    assert_eq!(f.execute(&first), Ok(completed.clone()));
+    assert_eq!(f.execute(&f.expired(6, 1)), Err(Error::QuotaExceeded));
+    // Per-home pause also blocks execute while allowing get_execution reconciliation.
     set_budget(governance, 4, cycles * 2).unwrap();
+    let pause_home: Result<()> = update(
+        &f.ic,
+        f.cose,
+        governance,
+        "admin_set_home_paused",
+        (f.home, true),
+    );
+    assert_eq!(pause_home, Ok(()));
+    assert!(matches!(f.execute(&third), Err(Error::Unavailable(_))));
+    assert_eq!(f.result(&first), Ok(completed.clone()));
+    let resume_home: Result<()> = update(
+        &f.ic,
+        f.cose,
+        governance,
+        "admin_set_home_paused",
+        (f.home, false),
+    );
+    assert_eq!(resume_home, Ok(()));
     f.upgrade();
     assert_eq!(f.execute(&first), Ok(completed));
     assert_eq!(
@@ -620,7 +760,7 @@ fn cose_budget_change_keeps_key_identity_and_current_usage() {
 }
 
 #[test]
-fn cose_idle_cleanup_is_bounded_public_and_preserves_replay_guards() {
+fn cose_idle_cleanup_is_admin_gated_index_driven_and_auto_scheduled() {
     let f = CoseFixture::new(1000);
     let mut grants = vec![];
     for account in 1..=70 {
@@ -629,20 +769,30 @@ fn cose_idle_cleanup_is_bounded_public_and_preserves_replay_guards() {
         f.execute(&grant).unwrap();
         grants.push(grant);
     }
-    let prune = |after: Option<AccountId>| -> ExecutionCleanup {
-        update(&f.ic, f.cose, person(72), "prune_executions", (after,))
-    };
-    let early = prune(None);
-    assert_eq!((early.homes_scanned, early.results_removed), (64, 0));
+    assert_eq!(f.stats().accounts, 70);
+    assert_refused(
+        &f.ic,
+        f.cose,
+        person(72),
+        "prune_executions",
+        (None::<AccountId>,),
+    );
+    // Nothing expired yet: index-driven prune inspects 0 accounts.
+    let early = f.prune(None);
+    assert_eq!((early.homes_scanned, early.results_removed), (0, 0));
+    assert_eq!(early.next_after, None);
+    assert!(f.runtime_stats().next_cleanup_at.is_some());
+
+    // Advancing past retention lets the on-demand background timer evict all 70
+    // expired results AND remove every idle Home row automatically.
     f.ic.advance_time(Duration::from_millis(2 * DAY));
-    let first = prune(None);
-    assert_eq!((first.homes_scanned, first.results_removed), (64, 64));
-    assert_eq!(first.next_after, Some(f.account(64)));
-    assert!(f.result(&grants[64]).is_ok());
-    f.upgrade();
-    let last = prune(first.next_after);
-    assert_eq!((last.homes_scanned, last.results_removed), (6, 6));
-    assert_eq!(last.next_after, None);
+    for _ in 0..5 {
+        f.ic.tick();
+    }
+    assert_eq!(f.stats().results, 0);
+    assert_eq!(f.stats().accounts, 0);
+    assert_eq!(f.runtime_stats().expiry_entries, 0);
+    assert_eq!(f.runtime_stats().next_cleanup_at, None);
     for grant in grants {
         assert_eq!(f.result(&grant), Err(Error::NotFound));
         assert_eq!(f.execute(&grant), Err(Error::ResultExpired));
@@ -672,7 +822,7 @@ fn cose_settles_budgets_to_the_charged_fee() {
             stats.in_flight,
             stats.unknown
         ),
-        (1, 1_000_000, 1, 0, 0)
+        (1, DEFAULT_COSE_MAX_ACTIVE_ACCOUNTS, 1, 0, 0)
     );
     assert_eq!(stats.budget_day, time(&f.ic) / DAY);
     assert_eq!(
@@ -680,9 +830,23 @@ fn cose_settles_budgets_to_the_charged_fee() {
         (1, root.cycles_charged)
     );
     assert!(stats.stable_pages > 0 && stats.cycles > 0);
-    // At the upper bound one account fit 16 derivations a day (1.1T / 68.3B);
-    // the settled fee leaves room for many more.
-    for sequence in 2..=20 {
+    // Default tight per-account limit allows 5 derivations/day and blocks the 6th.
+    for sequence in 2..=DEFAULT_COSE_ACCOUNT_DAILY_EXECUTIONS as u64 {
+        assert_eq!(
+            f.execute(&f.grant(1, sequence)).unwrap().status(),
+            ExecutionStatus::Completed
+        );
+    }
+    assert_eq!(f.execute(&f.grant(1, 6)), Err(Error::QuotaExceeded));
+    // Raising limits via governance proves budgets settle to actual charged fee
+    // (20 * 26.15B = ~523B fits under 700B, whereas 20 * 68.3B = ~1.36T would not).
+    f.set_account_limits(CoseAccountLimits {
+        daily_executions: 25,
+        daily_cycles: 700_000_000_000,
+        ..Default::default()
+    })
+    .unwrap();
+    for sequence in 6..=20 {
         assert_eq!(
             f.execute(&f.grant(1, sequence)).unwrap().status(),
             ExecutionStatus::Completed
@@ -719,22 +883,56 @@ fn cose_upgrade_without_stopping_records_abandoned_calls_as_unknown() {
         outcome: ExecutionOutcome::Unknown(Error::ExecutionUnknown),
         ..f.result(&first).unwrap()
     };
-    // The query reports what the next update records.
+    // The post-upgrade 0-delay timer automatically records abandoned calls as Unknown.
     assert_eq!(f.result(&first), Ok(unknown.clone()));
-    assert_eq!(f.stats().unknown, 0);
+    assert_eq!(f.stats().unknown, 1);
+    assert_eq!(f.runtime_stats().active_unknown, 1);
     assert_eq!(
         f.execute(&f.grant(1, 2)).unwrap().status(),
         ExecutionStatus::Completed
     );
     let stats = f.stats();
     assert_eq!((stats.in_flight, stats.unknown), (0, 1));
-    // The original request is not derived again, and the window moves on:
-    // sequence 65 would be refused while sequence 1 stayed in flight.
+    // The original request is not derived again.
     assert_eq!(f.execute(&first), Ok(unknown));
     assert_eq!(
         f.execute(&f.expired(1, 65)).unwrap().outcome,
         ExecutionOutcome::Failed(Error::Expired)
     );
+    // Governance cannot retire Unknown before expires_at, preventing re-dispatch.
+    let too_early: Result<()> = update(
+        &f.ic,
+        f.cose,
+        f.config.governance,
+        "admin_retire_unknown",
+        (&first.account_id, first.request_id),
+    );
+    assert_eq!(too_early, Err(Error::Pending));
+    // Once past expires_at, governance can retire Unknown immediately.
+    f.ic.advance_time(Duration::from_millis(2 * MINUTE));
+    f.ic.tick();
+    let preview: std::result::Result<String, String> = query(
+        &f.ic,
+        f.cose,
+        Principal::anonymous(),
+        "validate_admin_retire_unknown",
+        (&first.account_id, first.request_id),
+    );
+    assert!(
+        preview
+            .unwrap()
+            .contains("Retire Unknown execution sequence 1")
+    );
+    let retired: Result<()> = update(
+        &f.ic,
+        f.cose,
+        f.config.governance,
+        "admin_retire_unknown",
+        (&first.account_id, first.request_id),
+    );
+    assert_eq!(retired, Ok(()));
+    assert_eq!(f.runtime_stats().active_unknown, 0);
+    assert_eq!(f.result(&first), Err(Error::NotFound));
 }
 
 #[test]
@@ -742,6 +940,7 @@ fn cose_offline_pin_matches_the_initialized_production_key() {
     use dmsg_protocol::cose_pins::{KeySource, content_root_public_key, master_key_pin};
 
     let ic = PocketIcBuilder::new()
+        .with_nns_subnet()
         .with_application_subnet()
         .with_fiduciary_subnet()
         .build();
@@ -787,27 +986,85 @@ fn cose_offline_pin_matches_the_initialized_production_key() {
                 "root_public_key",
                 (AccountId([1; 12]), 1u64),
             );
-            assert_eq!(
-                described.unwrap().public_key.as_slice(),
-                content_root_public_key(
-                    KeySource::PocketIc,
-                    cose,
-                    &Environment::Production,
-                    "key_1"
-                )
-                .unwrap()
+            let expected_pk = content_root_public_key(
+                KeySource::PocketIc,
+                cose,
+                &Environment::Production,
+                "key_1",
+            )
+            .unwrap();
+            assert_eq!(described.unwrap().public_key.as_slice(), expected_pk);
+            // certified_root_public_key authenticates the key fingerprint via IC certified_data.
+            let certified: Result<CertifiedKeyDescriptor> = query(
+                &ic,
+                cose,
+                Principal::anonymous(),
+                "certified_root_public_key",
+                (AccountId([1; 12]), 1u64),
             );
+            let certified = certified.unwrap();
+            assert_eq!(certified.key.public_key.as_slice(), expected_pk);
+            let root_key = ic.root_key().unwrap();
+            let (cert_fp, _) = dmsg_protocol::authentication::verify_certified_root(
+                &certified.certificate,
+                cose,
+                &root_key,
+                time(&ic),
+            )
+            .unwrap();
+            assert_eq!(cert_fp, pin);
+            // Tampering public_key breaks equality with the certified fingerprint.
+            assert_ne!(cert_fp, dmsg_protocol::sha256(&[0u8; 96]));
         }
     }
 }
 
-// A full public cleanup page: 64 idle accounts, each with 64 expired results.
-// They carry no payload; a removal also reads the result and rewrites the rest
-// of its leaf. Run with --ignored after building the release Wasm.
+#[test]
+fn cose_tolerates_clock_skew_and_caps_zero_budget_failures() {
+    let f = CoseFixture::new(1000);
+    // +30s future approved_at succeeds under default cross-subnet skew tolerance.
+    let mut skewed = f.grant(1, 1);
+    skewed.approved_at = time(&f.ic) + 30_000;
+    skewed.expires_at = skewed.approved_at + MINUTE;
+    assert_eq!(
+        f.execute(&skewed).unwrap().status(),
+        ExecutionStatus::Completed
+    );
+    // +31s exceeds the default 30s tolerance.
+    let mut too_far = f.grant(1, 2);
+    too_far.approved_at = time(&f.ic) + 31_000;
+    too_far.expires_at = too_far.approved_at + MINUTE;
+    assert_eq!(f.execute(&too_far), Err(Error::Expired));
+
+    // Default daily_failures = 16 blocks the 17th zero-budget failed write.
+    for seq in 1..=DEFAULT_COSE_ACCOUNT_DAILY_FAILURES as u64 {
+        let mut low = f.grant(2, seq);
+        low.max_cycles = 1;
+        assert_eq!(
+            f.execute(&low).unwrap().outcome,
+            ExecutionOutcome::Failed(Error::QuotaExceeded)
+        );
+    }
+    let mut over = f.grant(2, 17);
+    over.max_cycles = 1;
+    assert_eq!(f.execute(&over), Err(Error::QuotaExceeded));
+    assert_eq!(
+        f.runtime_stats().failed_today,
+        DEFAULT_COSE_ACCOUNT_DAILY_FAILURES
+    );
+}
+
+// A full cleanup pass: 64 idle accounts, each with 64 expired results.
+// Run with --ignored after building the release Wasm.
 #[test]
 #[ignore = "cleanup page profile for dmsg_cose builds"]
 fn cose_cleanup_page_profile() {
     let f = CoseFixture::new(1000);
+    f.set_account_limits(CoseAccountLimits {
+        daily_failures: 64,
+        ..Default::default()
+    })
+    .unwrap();
     for account in 1..=64u8 {
         for sequence in 1..=64 {
             assert_eq!(
@@ -818,16 +1075,27 @@ fn cose_cleanup_page_profile() {
     }
     f.ic.advance_time(Duration::from_millis(2 * DAY));
     let before = f.ic.cycle_balance(f.cose);
-    let cleaned: ExecutionCleanup = update(
-        &f.ic,
-        f.cose,
-        Principal::anonymous(),
-        "prune_executions",
-        (None::<AccountId>,),
-    );
-    assert_eq!((cleaned.homes_scanned, cleaned.results_removed), (64, 4096));
+    let mut removed = 0u64;
+    let mut pages = 0u32;
+    let mut cursor = None;
+    loop {
+        let cleaned = f.prune(cursor);
+        pages += 1;
+        removed += u64::from(cleaned.results_removed);
+        cursor = cleaned.next_after;
+        if cursor.is_none() {
+            break;
+        }
+    }
+    // The on-demand background timer runs concurrently across update rounds,
+    // so verify total reclaimed results across manual + timer cleanup.
+    let rt = f.runtime_stats();
+    assert_eq!(rt.pruned_total, 4096);
+    assert_eq!(f.stats().results, 0);
+    assert_eq!(f.stats().accounts, 0);
     println!(
-        "cose_cleanup_page homes=64 results=4096 cycles={}",
+        "cose_cleanup_page pages={pages} manual_removed={removed} total_pruned={} cycles={}",
+        rt.pruned_total,
         before - f.ic.cycle_balance(f.cose)
     );
 }
