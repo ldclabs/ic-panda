@@ -106,7 +106,7 @@ The top-level message object is `PQMailEnvelope` (`application/pqmail+cbor; vers
    info = CanonicalCBOR(["pqmail/v1/recipient", recipient_address, msg_id, kid])
    ```
 
-A recipient attempts decapsulation against entries matching its `kid` using its canonical `recipient_address` (aliases may share a key). To bound pre-verification HPKE work, `recipients` contains at most `512` entries and a verifier tries at most `16` entries matching the same `kid`. Any decapsulation failing `MEK` length (32 B), `commitment`, or AEAD verification **MUST** be discarded. After unpadding, verify the signature as follows:
+A recipient attempts decapsulation against entries matching its `kid` using its canonical `recipient_address` (aliases may share a key). A sender **MUST** emit at most `512` recipient entries and at most `16` entries per `kid`. A verifier tries at most `16` entries matching the same `kid` to bound pre-verification HPKE work. Any decapsulation failing `MEK` length (32 B), `commitment`, or AEAD verification **MUST** be discarded. After unpadding, verify the signature as follows:
 
 - **Identity and Key Selection**: The signing key **MUST** come from a sender key bundle accepted under §4, selected uniquely by `protected` header `4` (`kid`). `cwt-claims.iss`, sender `bundle.address`, and `Manifest.from.uri` **MUST** be byte-identical, and `Manifest.msg_id` **MUST** equal the envelope `msg_id`. If the signing key carries `restricted_to_extension`, any verifier not implementing that extension **MUST** reject the message.
 - **Real-Time and Long-Term Archival Validation (LTV) Time Rules**:
@@ -224,11 +224,12 @@ Content-Transfer-Encoding: base64
 ```
 
 - The outer `Subject` **MUST** be `...`, and outer headers **MUST NOT** contain `Bcc`, `In-Reply-To`, or `References`. Clients **MUST** display only decrypted and signature-verified manifest headers. If the outer `From` address differs from `Manifest.from.uri` under §2.1 comparison rules, the client **MUST** display a spoofing warning.
+- Each PQMail MIME entity may have at most `256` header fields. A `PQMail-Key` header may carry at most `256 KiB` of decoded key-bundle bytes.
 - When a single send includes recipients without PQMail/1 support, the client **MUST** split delivery into groups and obtain explicit sender confirmation before sending the unencrypted plaintext SMTP group.
 
 ### 5.2 Co-Located Encrypted Attachment Blobs (RFC 2387)
 
-When `mime_cid` references are used, the top-level MIME container is `multipart/related` (RFC 2387) whose root part is the §5.1 `multipart/encrypted` structure and whose subsequent sibling parts hold the raw chunked attachment ciphertexts, enabling IMAP clients to inspect `BODYSTRUCTURE`, fetch only the root envelope first, and lazily `FETCH` attachment blobs on demand:
+When `mime_cid` references are used, the top-level MIME container is `multipart/related` (RFC 2387) whose root part is the §5.1 `multipart/encrypted` structure. At most `256` subsequent sibling parts hold the raw chunked attachment ciphertexts. An IMAP client can inspect `BODYSTRUCTURE`, fetch the root envelope first, and `FETCH` attachment blobs on demand:
 
 ```text
 Content-Type: multipart/related; type="multipart/encrypted"; boundary="pqmail-rel-91c2"

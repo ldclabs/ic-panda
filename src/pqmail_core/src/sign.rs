@@ -449,6 +449,9 @@ pub fn parse_sign1(
         let label = item
             .as_i64()
             .ok_or_else(|| Error::Cose("crit entry must be integer".into()))?;
+        if label == 2 {
+            return Err(Error::Cose("crit MUST NOT include itself (2)".into()));
+        }
         if !seen_crit.insert(label) {
             return Err(Error::Cose(format!("duplicate crit label: {label}")));
         }
@@ -457,7 +460,6 @@ pub fn parse_sign1(
     if !seen_crit.contains(&15) || !seen_crit.contains(&16) {
         return Err(Error::Cose("crit MUST include 15 and 16".into()));
     }
-    // Per RFC 9052 §3.1, `crit` (2) must not reference itself.
     let mut understood: HashSet<i64> = [1, 3, 4, 15, 16].into_iter().collect();
     understood.extend(understood_extensions.iter().copied());
     for &label in &crit {

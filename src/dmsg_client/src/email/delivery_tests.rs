@@ -23,6 +23,7 @@ struct MailRelay {
     incoming: Vec<Value>,
     directory: Vec<u8>,
     directory_reads: usize,
+    directory_barrier: Option<Arc<tokio::sync::Barrier>>,
 }
 
 async fn relay(
@@ -102,7 +103,18 @@ async fn relay(
         } else {
             json!({"ok":false,"error":{"code":"NOT_FOUND","message":"fixture"}})
         };
-        std::future::ready(response.unwrap_or_else(|| (status, axum::Json(reply)).into_response()))
+        let response = response.unwrap_or_else(|| (status, axum::Json(reply)).into_response());
+        let barrier = if path.ends_with("/pqmail-discover") {
+            s.directory_barrier.clone()
+        } else {
+            None
+        };
+        async move {
+            if let Some(barrier) = barrier {
+                barrier.wait().await;
+            }
+            response
+        }
     };
     let app = Router::new().fallback(any(handle));
     (
@@ -226,7 +238,20 @@ async fn send_and_receive(directory: bool) {
     relay_to(&mut bob, &origin);
     warm(&mut bob);
     sync_emails(&bob.hold()).await.unwrap();
-    let received = get_email(&bob.hold(), &id, false).await.unwrap();
+    let received = if directory {
+        // Both opens must try the old pin before either receives the refreshed bundle.
+        shared.lock().unwrap().directory_barrier = Some(Arc::new(tokio::sync::Barrier::new(2)));
+        let hold = bob.hold();
+        let (first, second) = tokio::time::timeout(std::time::Duration::from_secs(10), async {
+            tokio::join!(get_email(&hold, &id, false), get_email(&hold, &id, false))
+        })
+        .await
+        .unwrap();
+        assert_eq!(second.unwrap().text, "Delivered");
+        first.unwrap()
+    } else {
+        get_email(&bob.hold(), &id, false).await.unwrap()
+    };
     assert_eq!(
         received.summary.security_tier,
         EmailSecurityTier::PqmailE2eeTofu
@@ -248,7 +273,7 @@ async fn send_and_receive(directory: bool) {
     assert_eq!(received.structured_parts.len(), 1);
     assert_eq!(
         shared.lock().unwrap().directory_reads,
-        usize::from(directory)
+        2 * usize::from(directory)
     );
     let sent_id = sent["email_id"].as_str().unwrap();
     assert_eq!(
@@ -272,7 +297,7 @@ async fn profile0_rotated_mail_survives_smtp_and_sent_sync() {
 }
 
 #[tokio::test]
-async fn pinned_directory_sender_without_key_header_refreshes_on_open() {
+async fn pinned_directory_sender_without_key_header_refreshes_on_concurrent_open() {
     send_and_receive(true).await;
 }
 

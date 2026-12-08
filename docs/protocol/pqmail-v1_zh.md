@@ -102,7 +102,7 @@ PQMail 有意将同域本地部分仅 ASCII 大小写不同的拼写视为同一
    info = CanonicalCBOR(["pqmail/v1/recipient", recipient_address, msg_id, kid])
    ```
 
-接收方用自己的规范地址尝试匹配 `kid` 的条目（别名可共用公钥），按对应套件解封；为防止验签前 HPKE 算力放大，单封信封 `recipients` 上限为 `512` 条，同一 `kid` 最多尝试 `16` 条。`MEK` 长度、`commitment` 或 AEAD 验证不通过的结果均不得使用；成功后去填充并按以下规则验签：
+接收方用自己的规范地址尝试匹配 `kid` 的条目（别名可共用公钥），按对应套件解封。发送方的单封信封 `recipients` 上限为 `512` 条，同一 `kid` 最多 `16` 条。为限制验签前的 HPKE 工作量，接收方对同一 `kid` 最多尝试 `16` 条。`MEK` 长度、`commitment` 或 AEAD 验证不通过的结果均不得使用；成功后去填充并按以下规则验签：
 
 - **身份与公钥选择**：签名公钥 **MUST** 取自按 §4 接受的发件人公钥束，按 `protected` 头 `4` 选择唯一签名条目；`cwt-claims.iss`、发件人 `bundle.address` 与 `Manifest.from.uri` **MUST** 完全相同，`Manifest.msg_id` **MUST** 等于信封 `msg_id`；若签名公钥设有 `restricted_to_extension`，未实现该扩展的验证方 **MUST** 拒绝。
 - **实时验签与长期归档验签（LTV）时间规则**：
@@ -220,11 +220,12 @@ Content-Transfer-Encoding: base64
 ```
 
 - 外层 `Subject` **MUST** 为 `...`，外层 **MUST NOT** 含 `Bcc`、`In-Reply-To`、`References`。客户端 **MUST** 只展示解密并验签后的清单头；外层 `From` 地址按 §2.1 比较规则与 `Manifest.from.uri` 不一致时，**MUST** 告警。
+- 每个 PQMail MIME 部件最多 `256` 个头字段。`PQMail-Key` 携带的公钥束经 Base64 解码后最多 `256 KiB`。
 - 同次发送若确有不支持 PQMail/1 的收件人，客户端 **MUST** 分组投递，明文组经发件人明确确认后才能发送。
 
 ### 5.2 同信携带附件密文（RFC 2387）
 
-使用 `mime_cid` 时，顶层为 `multipart/related`（RFC 2387）：根部件是 §5.1 的 `multipart/encrypted`，每个附件密文是其后的兄弟部件，便于 IMAP 客户端通过 `BODYSTRUCTURE` 先只取根部件展示正文、按需 `FETCH` 附件密文：
+使用 `mime_cid` 时，顶层为 `multipart/related`（RFC 2387）。根部件是 §5.1 的 `multipart/encrypted`，其后最多 `256` 个兄弟部件携带附件密文。IMAP 客户端可通过 `BODYSTRUCTURE` 先取根部件展示正文，再按需 `FETCH` 附件密文：
 
 ```text
 Content-Type: multipart/related; type="multipart/encrypted"; boundary="pqmail-rel-91c2"

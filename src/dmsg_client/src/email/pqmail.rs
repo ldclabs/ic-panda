@@ -911,8 +911,8 @@ impl Client {
         self.workspace.delete_private(&key)
     }
 
-    /// Verify and store a directory-fetched key bundle, returning `true` when the pin changed.
-    pub(super) fn accept_directory_bundle(&self, smtp: &str, wire: &[u8]) -> Result<bool> {
+    /// Verify a directory-fetched key bundle and update the pin when needed.
+    pub(super) fn accept_directory_bundle(&self, smtp: &str, wire: &[u8]) -> Result<()> {
         let now = now_ms();
         let existing = self.pqmail_get_pin(smtp)?;
         let secs = (now / 1000) as i64;
@@ -932,7 +932,7 @@ impl Client {
                 || (record.pin.version == bundle.payload.bundle_version
                     && record.pin.payload_sha256 == bundle.payload_sha256)
             {
-                return Ok(false);
+                return Ok(());
             }
         }
         self.workspace.put_private(
@@ -944,8 +944,7 @@ impl Client {
                 bundle_cose_b64: BASE64_STD.encode(wire),
                 updated_at_secs: secs,
             },
-        )?;
-        Ok(true)
+        )
     }
 
     /// Verify and pin a first-seen Profile 0 `PQMail-Key` header (or rollover update)
@@ -2506,36 +2505,32 @@ mod tests {
         sender.commit_prepared_pqmail_bundle(&v1).unwrap();
         let wire_v1 = BASE64_STD.decode(&v1.exported.bundle_cose_b64).unwrap();
 
-        assert!(
-            peer.accept_directory_bundle("alice@example.org", &wire_v1)
-                .unwrap()
-        );
+        peer.accept_directory_bundle("alice@example.org", &wire_v1)
+            .unwrap();
         // Identical unverified bundle is a no-op.
-        assert!(
-            !peer
-                .accept_directory_bundle("alice@example.org", &wire_v1)
-                .unwrap()
-        );
+        let key = pin_storage_key(&normalize_smtp("alice@example.org").unwrap());
+        let mut pin = peer.pqmail_get_pin("alice@example.org").unwrap().unwrap();
+        pin.updated_at_secs -= 1;
+        peer.workspace
+            .put_private(peer.keys().unwrap(), &key, &pin)
+            .unwrap();
+        peer.accept_directory_bundle("alice@example.org", &wire_v1)
+            .unwrap();
+        let after = peer.pqmail_get_pin("alice@example.org").unwrap().unwrap();
+        assert_eq!(after.updated_at_secs, pin.updated_at_secs);
 
         // Promote the pin to verified and verify refreshing the same bundle never downgrades it.
-        let mut pin = peer.pqmail_get_pin("alice@example.org").unwrap().unwrap();
         pin.verified = true;
         pin.pin.verified = true;
         peer.workspace
-            .put_private(
-                peer.keys().unwrap(),
-                &pin_storage_key(&normalize_smtp("alice@example.org").unwrap()),
-                &pin,
-            )
+            .put_private(peer.keys().unwrap(), &key, &pin)
             .unwrap();
-        assert!(
-            !peer
-                .accept_directory_bundle("alice@example.org", &wire_v1)
-                .unwrap()
-        );
+        peer.accept_directory_bundle("alice@example.org", &wire_v1)
+            .unwrap();
         let after = peer.pqmail_get_pin("alice@example.org").unwrap().unwrap();
         assert!(after.verified);
         assert!(after.pin.verified);
+        assert_eq!(after.updated_at_secs, pin.updated_at_secs);
 
         // A newer version without a directory proof is still rejected.
         sender.ensure_email_key_ring(true).unwrap();

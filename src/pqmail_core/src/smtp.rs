@@ -14,6 +14,7 @@ use crate::{
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::ops::ControlFlow;
 
 /// Sibling encrypted blob part carried inside RFC 2387 `multipart/related`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -183,6 +184,9 @@ pub struct BuildPqmailMime<'a> {
 /// Outer `Subject` is fixed to `"..."` and `Bcc`, `In-Reply-To`, `References`
 /// are never emitted on the outer headers.
 pub fn build_pqmail_mime(params: &BuildPqmailMime<'_>) -> Result<String> {
+    if params.sibling_blobs.len() > MAX_MIME_PARTS {
+        return Err(Error::Mime("too many MIME parts".into()));
+    }
     if [
         Some(params.outer_from),
         Some(params.outer_to),
@@ -322,18 +326,33 @@ fn parse_mime_entity(raw: &str) -> Result<MimeEntity<'_>> {
         .get("content-type")
         .cloned()
         .ok_or_else(|| Error::Mime("missing Content-Type header".into()))?;
-    let media_type = content_type
-        .split(';')
-        .next()
-        .unwrap_or("")
-        .trim()
-        .to_ascii_lowercase();
+    let media_type = mime_media_type(&content_type).to_ascii_lowercase();
     Ok(MimeEntity {
         headers,
         content_type,
         media_type,
         body,
     })
+}
+
+fn mime_media_type(content_type: &str) -> &str {
+    content_type.split(';').next().unwrap_or("").trim()
+}
+
+// Recognize the declaration independently of the limits on parsing a PQMail entity.
+fn declared_content_type(head: &str) -> Option<String> {
+    let mut lines = head.split("\r\n");
+    let value = lines.find_map(|line| {
+        let (name, value) = line.split_once(':')?;
+        (!line.starts_with([' ', '\t']) && name.trim().eq_ignore_ascii_case("content-type"))
+            .then_some(value.trim())
+    })?;
+    let mut value = value.to_owned();
+    for line in lines.take_while(|line| line.starts_with([' ', '\t'])) {
+        value.push(' ');
+        value.push_str(line.trim_start_matches([' ', '\t']));
+    }
+    Some(value)
 }
 
 fn extract_param<'a>(header_value: &'a str, param_name: &str) -> Option<&'a str> {
@@ -353,14 +372,16 @@ fn extract_param<'a>(header_value: &'a str, param_name: &str) -> Option<&'a str>
     None
 }
 
-fn split_mime_parts<'a>(entity: &MimeEntity<'a>, max_parts: usize) -> Result<Vec<MimeEntity<'a>>> {
-    let boundary = extract_param(&entity.content_type, "boundary")
+fn visit_mime_parts<'a>(
+    content_type: &str,
+    body: &'a str,
+    mut visit: impl FnMut(&'a str) -> Result<ControlFlow<()>>,
+) -> Result<()> {
+    let boundary = extract_param(content_type, "boundary")
         .ok_or_else(|| Error::Mime("missing MIME boundary parameter".into()))?;
     let delim = format!("--{boundary}");
     let close = format!("--{boundary}--");
-    let mut parts = Vec::new();
     let mut current_start: Option<usize> = None;
-    let body = entity.body;
     let mut pos = 0usize;
 
     while pos <= body.len() {
@@ -371,17 +392,16 @@ fn split_mime_parts<'a>(entity: &MimeEntity<'a>, max_parts: usize) -> Result<Vec
         let line = &body[pos..line_end];
         if line == delim || line == close {
             if let Some(start) = current_start {
-                if parts.len() >= max_parts {
-                    return Err(Error::Mime("too many MIME parts".into()));
-                }
                 // Trim the CRLF immediately preceding the boundary delimiter.
                 let slice = body[start..pos]
                     .strip_suffix("\r\n")
                     .unwrap_or(&body[start..pos]);
-                parts.push(parse_mime_entity(slice)?);
+                if visit(slice)?.is_break() {
+                    return Ok(());
+                }
             }
             if line == close {
-                return Ok(parts);
+                return Ok(());
             }
             current_start = Some((line_end + 2).min(body.len()));
         }
@@ -393,39 +413,16 @@ fn split_mime_parts<'a>(entity: &MimeEntity<'a>, max_parts: usize) -> Result<Vec
     Err(Error::Mime("missing closing MIME boundary".into()))
 }
 
-fn first_mime_part<'a>(entity: &MimeEntity<'a>) -> Result<Option<MimeEntity<'a>>> {
-    let boundary = extract_param(&entity.content_type, "boundary")
-        .ok_or_else(|| Error::Mime("missing MIME boundary parameter".into()))?;
-    let delim = format!("--{boundary}");
-    let close = format!("--{boundary}--");
-    let mut current_start: Option<usize> = None;
-    let body = entity.body;
-    let mut pos = 0usize;
-
-    while pos <= body.len() {
-        let line_end = body[pos..]
-            .find("\r\n")
-            .map(|rel| pos + rel)
-            .unwrap_or(body.len());
-        let line = &body[pos..line_end];
-        if line == delim || line == close {
-            if let Some(start) = current_start {
-                let slice = body[start..pos]
-                    .strip_suffix("\r\n")
-                    .unwrap_or(&body[start..pos]);
-                return Ok(Some(parse_mime_entity(slice)?));
-            }
-            if line == close {
-                return Ok(None);
-            }
-            current_start = Some((line_end + 2).min(body.len()));
+fn split_mime_parts<'a>(entity: &MimeEntity<'a>, max_parts: usize) -> Result<Vec<MimeEntity<'a>>> {
+    let mut parts = Vec::new();
+    visit_mime_parts(&entity.content_type, entity.body, |part| {
+        if parts.len() >= max_parts {
+            return Err(Error::Mime("too many MIME parts".into()));
         }
-        if line_end == body.len() {
-            break;
-        }
-        pos = line_end + 2;
-    }
-    Err(Error::Mime("missing closing MIME boundary".into()))
+        parts.push(parse_mime_entity(part)?);
+        Ok(ControlFlow::Continue(()))
+    })?;
+    Ok(parts)
 }
 
 fn decode_binary_part(part: &MimeEntity<'_>) -> Result<Vec<u8>> {
@@ -563,17 +560,30 @@ pub fn parse_pqmail_mime(raw_eml: &str) -> Result<ParsedPqmailMime> {
 
 /// Recognize the PQMail control protocol before decoding any ciphertext.
 pub fn declares_pqmail(raw: &str) -> bool {
-    let Ok(root) = parse_mime_entity(raw) else {
+    let Some((head, body)) = raw.split_once("\r\n\r\n") else {
         return false;
     };
-    let encrypted = |part: &MimeEntity<'_>| {
-        part.media_type == "multipart/encrypted"
-            && extract_param(&part.content_type, "protocol")
+    let Some(content_type) = declared_content_type(head) else {
+        return false;
+    };
+    let encrypted = |content_type: &str| {
+        mime_media_type(content_type).eq_ignore_ascii_case("multipart/encrypted")
+            && extract_param(content_type, "protocol")
                 .is_some_and(|v| v.eq_ignore_ascii_case(MEDIA_TYPE_ENCRYPTED_CONTROL))
     };
-    encrypted(&root)
-        || (root.media_type == "multipart/related"
-            && first_mime_part(&root).is_ok_and(|part| part.as_ref().is_some_and(encrypted)))
+    if !mime_media_type(&content_type).eq_ignore_ascii_case("multipart/related") {
+        return encrypted(&content_type);
+    }
+    let mut declared = false;
+    let _ = visit_mime_parts(&content_type, body, |part| {
+        declared = part
+            .split_once("\r\n\r\n")
+            .and_then(|(head, _)| declared_content_type(head))
+            .as_deref()
+            .is_some_and(encrypted);
+        Ok(ControlFlow::Break(()))
+    });
+    declared
 }
 
 /// Detect whether raw MIME text appears to be a `PQMail/1` encrypted message

@@ -147,6 +147,40 @@ fn envelope_rejects_excessive_recipients_and_kid_matches() {
 }
 
 #[test]
+fn seal_limits_aliases_sharing_a_recipient_key() {
+    let (sender, bundle) = make_sender("mailto:alice@example.org");
+    let recipient = EncryptionPrivateKey::generate(EncryptionAlg::XWing).unwrap();
+    let mut manifest =
+        sample_manifest("mailto:alice@example.org", "mailto:bob@example.net", vec![]);
+    let targets: Vec<_> = (0..=MAX_KID_MATCH_ATTEMPTS)
+        .map(|i| RecipientTarget {
+            address: format!("mailto:bob-{i}@example.net"),
+            encryption_key: recipient.public_key(),
+        })
+        .collect();
+    manifest.to = targets
+        .iter()
+        .map(|target| MailboxAddr::new(&target.address, None).unwrap())
+        .collect();
+    let options = SignManifestOptions {
+        iat: NOW,
+        ..Default::default()
+    };
+    let allowed = &targets[..MAX_KID_MATCH_ATTEMPTS];
+    let (envelope, _) =
+        seal_envelope(&manifest, &sender, &options, allowed, AeadAlg::Aes256Gcm).unwrap();
+    open_envelope(
+        &envelope,
+        &allowed.last().unwrap().address,
+        &recipient,
+        &bundle,
+        ManifestVerifyOptions::live(NOW),
+    )
+    .unwrap();
+    assert!(seal_envelope(&manifest, &sender, &options, &targets, AeadAlg::Aes256Gcm).is_err());
+}
+
+#[test]
 fn surreptitious_forwarding_uses_typed_error() {
     let (sender_sk, sender_bundle) = make_sender("mailto:alice@example.org");
     let bob_enc = EncryptionPrivateKey::generate(EncryptionAlg::XWing).unwrap();
@@ -347,10 +381,14 @@ fn smtp_parser_bounds_parts_headers_and_key_header() {
     for i in 0..=MAX_MIME_HEADERS {
         many_headers.push_str(&format!("X-H-{i}: v\r\n"));
     }
-    many_headers.push_str(&format!(
-        "Content-Type: multipart/encrypted; protocol=\"{MEDIA_TYPE_ENCRYPTED_CONTROL}\"; boundary=\"b\"\r\n\r\n--b--\r\n"
+    let oversized_headers = format!(
+        "{many_headers}Content-Type: multipart/encrypted;\r\n protocol=\"{MEDIA_TYPE_ENCRYPTED_CONTROL}\"; boundary=\"b\"\r\n\r\n--b--\r\n"
+    );
+    assert!(declares_pqmail(&oversized_headers));
+    assert!(matches!(
+        parse_pqmail_mime(&oversized_headers),
+        Err(pqmail_core::Error::Mime(msg)) if msg == "too many MIME headers"
     ));
-    assert!(parse_pqmail_mime(&many_headers).is_err());
 
     let mut rel = String::from(
         "From: <a@example.org>\r\n\
@@ -380,6 +418,12 @@ Content-Transfer-Encoding: base64\r\n\r\n\
     // declares_pqmail inspects only the first part, while parse_pqmail_mime enforces MAX_MIME_PARTS.
     assert!(declares_pqmail(&rel));
     assert!(parse_pqmail_mime(&rel).is_err());
+    let oversized_root = rel.replacen("--rel\r\n", &format!("--rel\r\n{many_headers}"), 1);
+    assert!(declares_pqmail(&oversized_root));
+    assert!(matches!(
+        parse_pqmail_mime(&oversized_root),
+        Err(pqmail_core::Error::Mime(msg)) if msg == "too many MIME headers"
+    ));
 
     let oversized = format!("v=1; bundle={}", "A".repeat(MAX_KEY_BUNDLE_HEADER_LEN * 2));
     assert!(parse_pqmail_key_header(&oversized).is_err());
@@ -445,10 +489,10 @@ fn cose_rejects_self_referential_crit_header() {
         &cose,
         "application/pqmail-manifest+cbor",
         "application/pqmail-signed+cose;v=1",
-        &[],
+        &[2],
     )
     .unwrap_err();
-    assert!(err.to_string().contains("unknown critical COSE header: 2"));
+    assert!(err.to_string().contains("crit MUST NOT include itself (2)"));
 }
 
 #[test]
@@ -485,6 +529,7 @@ fn https_blob_locator_validates_scheme_authority_and_bearer() {
         "https://[not-ipv6]/blob",
         "https://cdn.example.org/blob\r\nX-Test: 1",
         "https://cdn.example.org/blob with space",
+        "https://cdn.example.org/blob\u{a0}",
     ] {
         let loc = HttpsBlobLocator {
             url: bad_url.into(),
@@ -505,7 +550,13 @@ fn https_blob_locator_validates_scheme_authority_and_bearer() {
         );
     }
 
-    for bad_token in ["", "tok\r\nInjected: 1", "tok with space", "tok\0null"] {
+    for bad_token in [
+        "",
+        "tok\r\nInjected: 1",
+        "tok with space",
+        "tok\0null",
+        "tok\u{a0}",
+    ] {
         let loc = HttpsBlobLocator {
             url: "https://cdn.example.org/blob".into(),
             auth_bearer: Some(bad_token.into()),

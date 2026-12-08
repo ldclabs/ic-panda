@@ -77,7 +77,7 @@ pqmail-envelope = {
   1: 1,                              ; v
   2: msg-id,                         ; msg_id
   3: stream-aead-alg,                ; aead_alg of encrypted_manifest
-  4: [1*512 pqmail-recipient],       ; recipients (at most 16 matched per kid on open)
+  4: [1*512 pqmail-recipient],       ; recipients (senders emit at most 16 per kid)
   5: bstr .size 32,                  ; commitment to MEK
   6: bstr .size (48..2097168),       ; encrypted_manifest (ciphertext || 16 B tag)
   * ext-key => any,

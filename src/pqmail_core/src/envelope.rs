@@ -22,7 +22,7 @@ use crate::{
     sign::{SigningPrivateKey, encode_sign1, parse_sign1, verify_raw_signature},
 };
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use zeroize::Zeroizing;
 
 /// Content disposition (`1 = inline`, `2 = attachment`).
@@ -126,9 +126,7 @@ pub struct HttpsBlobLocator {
 fn validate_https_locator_url(url: &str) -> Result<()> {
     if url.is_empty()
         || url.len() > 2048
-        || url
-            .chars()
-            .any(|c| c.is_control() || c.is_ascii_whitespace())
+        || url.chars().any(|c| c.is_control() || c.is_whitespace())
     {
         return Err(Error::Envelope("invalid https locator URL".into()));
     }
@@ -187,9 +185,7 @@ fn validate_https_locator_url(url: &str) -> Result<()> {
 fn validate_auth_bearer(token: &str) -> Result<()> {
     if token.is_empty()
         || token.len() > 2048
-        || token
-            .chars()
-            .any(|c| c.is_control() || c.is_ascii_whitespace())
+        || token.chars().any(|c| c.is_control() || c.is_whitespace())
     {
         return Err(Error::Envelope("invalid auth_bearer".into()));
     }
@@ -1538,10 +1534,10 @@ pub fn seal_signed_manifest_with_mek(
     targets: &[RecipientTarget],
     aead_alg: AeadAlg,
 ) -> Result<Vec<u8>> {
-    if targets.is_empty() {
-        return Err(Error::Envelope(
-            "at least one recipient target is required".into(),
-        ));
+    if !(1..=MAX_ENVELOPE_RECIPIENTS).contains(&targets.len()) {
+        return Err(Error::Envelope(format!(
+            "envelope recipients count must be in 1..={MAX_ENVELOPE_RECIPIENTS}"
+        )));
     }
     let padded = pad_iso7816_bucket(signed_manifest_bytes)?;
     let secrets = derive_manifest_secrets(mek, &msg_id, aead_alg)?;
@@ -1554,8 +1550,16 @@ pub fn seal_signed_manifest_with_mek(
     )?;
 
     let mut recipients = Vec::with_capacity(targets.len());
+    let mut kid_counts = HashMap::new();
     for target in targets {
         let kid = target.encryption_key.kid();
+        let count = kid_counts.entry(kid).or_insert(0);
+        *count += 1;
+        if *count > MAX_KID_MATCH_ATTEMPTS {
+            return Err(Error::Envelope(format!(
+                "too many recipient entries matching kid (max {MAX_KID_MATCH_ATTEMPTS})"
+            )));
+        }
         let info = recipient_hpke_info(&target.address, &msg_id, &kid)?;
         let (enc, ciphertext) = hpke_seal_mek(&target.encryption_key, &info, mek)?;
         recipients.push(PQMailRecipient {
