@@ -45,12 +45,27 @@ export const MAX_ACTION_SCHEMA_BYTES = 16 * 1024;
 export const MAX_ACTION_DEPTH = 3;
 const U128 = (1n << 128n) - 1n;
 const vectorLimits: Record<string, number> = {
-  "Vec<Principal>": MAX_USER_HOMES,
   "Vec<CommerceHome>": MAX_USER_HOMES,
   "Vec<PandaRatePolicy>": 128,
 };
+const fieldVectorLimits: Record<string, number> = {
+  "ProductRegistration.beneficiary_authorities": MAX_USER_HOMES,
+};
 
-function fields(shape: Record<string, unknown>, value: unknown): void {
+function validateField(type: string, value: unknown, maxVec?: number): void {
+  if (maxVec !== undefined && type.startsWith("Vec<")) {
+    ensure(Array.isArray(value) && value.length <= maxVec, "INVALID_INPUT");
+    for (const item of value) validateShape(type.slice(4, -1), item);
+    return;
+  }
+  validateShape(type, value);
+}
+
+function fields(
+  shape: Record<string, unknown>,
+  value: unknown,
+  owner?: string,
+): void {
   ensure(
     value &&
       typeof value === "object" &&
@@ -65,13 +80,14 @@ function fields(shape: Record<string, unknown>, value: unknown): void {
   );
   for (const name of names) {
     const expected = shape[name] as string;
+    const limit = owner ? fieldVectorLimits[`${owner}.${name}`] : undefined;
     if (expected.startsWith("Optional<")) {
       if (Object.hasOwn(record, name)) {
-        validateShape(expected.slice(9, -1), record[name]);
+        validateField(expected.slice(9, -1), record[name], limit);
       }
     } else {
       ensure(Object.hasOwn(record, name), "INVALID_INPUT");
-      validateShape(expected, record[name]);
+      validateField(expected, record[name], limit);
     }
   }
 }
@@ -158,7 +174,7 @@ export function validateShape(type: string, value: unknown): void {
     else fields(variant[tag], fieldsValue);
     return;
   }
-  fields(shape as Record<string, unknown>, value);
+  fields(shape as Record<string, unknown>, value, type);
 }
 
 export function validateIdentifier(value: string): void {

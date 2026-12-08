@@ -114,6 +114,9 @@ test('product authorities and commerce home bindings accept up to 256 homes', ()
   validateProduct({ ...product, beneficiary_authorities: homes })
   validateShape('Vec<CommerceHome>', homes.map(home => ({ user_home: home, commerce_canister: home })))
   assert.throws(() => validateProduct({ ...product, beneficiary_authorities: [...homes, Uint8Array.of(1, 2)] }))
+  // Other `Vec<Principal>` vectors keep the default 64-element cap.
+  assert.throws(() => validateShape('Vec<Principal>', homes.slice(0, 65)), { code: 'INVALID_INPUT' })
+  assert.throws(() => validateShape('ProductRegistration', { ...product, ledgers: homes.slice(0, 65) }), { code: 'INVALID_INPUT' })
 })
 
 

@@ -24,6 +24,38 @@ fn clock_skew_allows_an_early_callback_but_preserves_the_decision_interval() {
     validate_decision(&decision, NOW).unwrap();
     decision.apply_by_ms = decision.decided_at_ms;
     assert_eq!(validate_decision(&decision, NOW), Err(Error::Expired));
+
+    let terms = f::terms();
+    let at = NOW + MINUTE;
+    let panda = ProductDecision {
+        version: 2,
+        offer: terms.offer.clone(),
+        decision_id: Hash::new([47; 32]),
+        source: SettlementSource::Panda {
+            claim_id: Hash::new([48; 32]),
+            quote_hash: panda_quote_hash(&terms.quote),
+            committed_until_ms: terms.offer.expires_at_ms,
+            lease_until_ms: at + PANDA_LEASE_MS,
+        },
+        decided_at_ms: at,
+        apply_by_ms: at + 5 * MINUTE,
+    };
+    let mut c = contract(
+        &panda,
+        SubscriptionSource::PandaClaim {
+            claim_id: Hash::new([48; 32]),
+            quote: terms.quote,
+        },
+        10,
+        at,
+    )
+    .unwrap();
+    let skewed = at + CLOCK_SKEW_MS;
+    assert_eq!(
+        observe_contract(&mut c, Eligibility::Eligible, skewed, skewed, at),
+        Err(Error::MembershipStale)
+    );
+    observe_contract(&mut c, Eligibility::Eligible, skewed, skewed + 1, at).unwrap();
 }
 
 #[test]

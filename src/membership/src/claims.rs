@@ -203,6 +203,7 @@ fn preflight_request_local(
     )?;
     ensure(
         t.quote.quoted_at_ms <= at.saturating_add(CLOCK_SKEW_MS)
+            && t.quote.quoted_at_ms < t.quote.application_deadline_ms
             && at < t.quote.application_deadline_ms,
         Error::IntegrityFailed,
     )?;
@@ -678,7 +679,7 @@ async fn qualify_hot(
             return Ok(hot);
         }
     }
-    let _guard = begin_qualification(Hash::new(hot.neuron_id))?;
+    let guard = begin_qualification(Hash::new(hot.neuron_id))?;
     let start_gen = hot.generation;
     let is_active_renewal = status == PandaClaimStatus::Active;
 
@@ -760,12 +761,15 @@ async fn qualify_hot(
     }
     save_hot_only(id, &old, &mut current, now, true);
     clear_unused_authorization(id, &current, now);
+    drop(guard);
     if !current.holds()
         && !current.reservation_released()
         && !current.had_decision()
         && now < current.application_deadline_ms
+        && let Err(err) = release_product(id, is_adapter, now).await
+        && err != Error::Pending
     {
-        release_product(id, is_adapter, now).await?;
+        return Err(err);
     }
     Ok(current)
 }
@@ -1107,7 +1111,7 @@ async fn refresh_neuron_claim(neuron_id: Hash) -> DmsgResult<u32> {
         Error::IntegrityFailed,
     )?;
     ensure(sns::has_permission(&neuron, caller), Error::Forbidden)?;
-    store::record_owner_refresh(neuron_id.into_array(), now)?;
+    store::record_owner_refresh(neuron_id.into_array(), now);
 
     let mut updated = 0u32;
     let mut cert_dirty = false;

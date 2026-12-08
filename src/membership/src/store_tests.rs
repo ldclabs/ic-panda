@@ -283,6 +283,35 @@ fn a_small_service_can_still_qualify_new_applications() {
 }
 
 #[test]
+fn record_owner_refresh_evicts_earliest_entry_when_full() {
+    init_test();
+    let at = fixture::base::NOW;
+    for i in 0..MAX_OWNER_COOLDOWN_ENTRIES {
+        let mut id = [0u8; 32];
+        id[..8].copy_from_slice(&(i as u64).to_be_bytes());
+        record_owner_refresh(id, at + i as u64);
+    }
+    let extra = [0xff; 32];
+    let now = at + MAX_OWNER_COOLDOWN_ENTRIES as u64;
+    assert_eq!(
+        check_owner_refresh_cooldown(extra, now),
+        Err(Error::QuotaExceeded)
+    );
+    // Recording after an in-flight verified read evicts the earliest-expiring entry (`0`)
+    // instead of failing and discarding the observation.
+    record_owner_refresh(extra, now);
+    assert_eq!(
+        LIMITS.with_borrow(|l| l.owner_cooldowns.len()),
+        MAX_OWNER_COOLDOWN_ENTRIES
+    );
+    assert_eq!(
+        check_owner_refresh_cooldown(extra, now),
+        Err(Error::Pending)
+    );
+    assert!(LIMITS.with_borrow(|l| !l.owner_cooldowns.contains_key(&[0u8; 32])));
+}
+
+#[test]
 fn quotes_exhausting_the_authorization_budget_leave_activations_available() {
     init_test();
     let at = fixture::base::NOW;

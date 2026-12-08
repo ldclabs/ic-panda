@@ -389,7 +389,8 @@ pub fn observe_contract(
     }
     if eligibility == Eligibility::Eligible {
         ensure(
-            at < lease_until_ms
+            observed_at_ms < lease_until_ms
+                && at < lease_until_ms
                 && lease_until_ms <= observed_at_ms.saturating_add(PANDA_LEASE_MS)
                 && lease_until_ms <= contract.offer.expires_at_ms,
             Error::MembershipStale,
@@ -488,6 +489,7 @@ pub fn validate_panda_terms(
     ensure(
         quoted == terms.quote
             && terms.quote.quoted_at_ms <= at.saturating_add(CLOCK_SKEW_MS)
+            && terms.quote.quoted_at_ms < terms.quote.application_deadline_ms
             && at < terms.quote.application_deadline_ms,
         Error::IntegrityFailed,
     )?;

@@ -179,6 +179,7 @@ export function validatePandaTerms(
       equalBytes(terms.neuron_id, neuron) &&
       equalBytes(terms.approving_account, request.approving_account) &&
       q.quoted_at_ms <= now + CLOCK_SKEW_MS &&
+      q.quoted_at_ms < q.application_deadline_ms &&
       now < q.application_deadline_ms,
     "INTEGRITY_FAILED",
   );

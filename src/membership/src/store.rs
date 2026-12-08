@@ -580,13 +580,27 @@ pub(crate) fn check_owner_refresh_cooldown(neuron_id: [u8; 32], at: u64) -> Dmsg
     })
 }
 
-pub(crate) fn record_owner_refresh(neuron_id: [u8; 32], at: u64) -> DmsgResult<()> {
-    check_owner_refresh_cooldown(neuron_id, at)?;
+/// Record the per-neuron cooldown after `has_permission` succeeded.
+/// Evicts the earliest-expiring entry if full so an already-verified observation is kept.
+pub(crate) fn record_owner_refresh(neuron_id: [u8; 32], at: u64) {
     LIMITS.with_borrow_mut(|l| {
+        if !l.owner_cooldowns.contains_key(&neuron_id)
+            && l.owner_cooldowns.len() >= MAX_OWNER_COOLDOWN_ENTRIES
+        {
+            l.owner_cooldowns.retain(|_, &mut until| until > at);
+            if l.owner_cooldowns.len() >= MAX_OWNER_COOLDOWN_ENTRIES
+                && let Some(oldest) = l
+                    .owner_cooldowns
+                    .iter()
+                    .min_by_key(|(_, until)| **until)
+                    .map(|(&id, _)| id)
+            {
+                l.owner_cooldowns.remove(&oldest);
+            }
+        }
         l.owner_cooldowns
             .insert(neuron_id, at.saturating_add(OWNER_REFRESH_COOLDOWN_MS));
     });
-    Ok(())
 }
 
 /// Heap RAII guard capping global concurrent authorization calls and deduplicating per `claim_id`.
