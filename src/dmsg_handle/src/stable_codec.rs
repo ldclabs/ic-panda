@@ -266,6 +266,9 @@ pub struct OwnershipReceiptRepr {
     pub digest: Hash,
     #[cbor(key = 2)]
     pub record: HandleRecordRepr,
+    #[cbor(key = 3)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retire_at: Option<u64>,
 }
 
 impl StableCodec for OwnershipReceipt {
@@ -275,6 +278,7 @@ impl StableCodec for OwnershipReceipt {
         OwnershipReceiptRepr {
             digest: self.digest,
             record: self.record.to_repr(),
+            retire_at: self.retire_at,
         }
     }
 
@@ -282,6 +286,7 @@ impl StableCodec for OwnershipReceipt {
         Self {
             digest: repr.digest,
             record: HandleRecord::from_repr(repr.record),
+            retire_at: repr.retire_at,
         }
     }
 }
@@ -1098,6 +1103,7 @@ mod tests {
         let receipt = OwnershipReceipt {
             digest: Hash::new([11; 32]),
             record,
+            retire_at: Some(1234),
         };
         assert_eq!(
             compact_from_bytes::<OwnershipReceipt>(&compact_bytes(&receipt)),

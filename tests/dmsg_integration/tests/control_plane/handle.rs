@@ -526,10 +526,24 @@ fn handle_cycles_profile() {
             measure(&f, history, "register", || register(&f, &input)).unwrap();
             measure(&f, history, "register_retry", || register(&f, &input)).unwrap();
             let taken = registration(&f, &owner, &input.intent.handle, history as u8 + 80);
-            assert_eq!(
-                measure(&f, history, "register_taken", || register(&f, &taken)),
-                Err(Error::VersionConflict)
-            );
+            measure(&f, history, "register_taken", || {
+                match f.ic.update_call(
+                    f.handle,
+                    person(1),
+                    "register_handle",
+                    candid::encode_args((&taken,)).unwrap(),
+                ) {
+                    // Older builds returned the business error in the reply.
+                    Ok(reply) => assert_eq!(
+                        candid::decode_one::<Result<HandleOperation>>(&reply).unwrap(),
+                        Err(Error::VersionConflict)
+                    ),
+                    Err(reject) => assert_eq!(
+                        reject.error_code,
+                        pocket_ic::ErrorCode::CanisterRejectedMessage
+                    ),
+                }
+            });
         } else {
             register(&f, &input).unwrap();
         }
@@ -2148,6 +2162,12 @@ fn policy_of(f: &Fixture) -> HandlePolicy {
 #[test]
 fn handle_inspect_message_refuses_unauthorized_oversized_and_replicated_queries() {
     let f = Fixture::new();
+    let stable_bytes =
+        f.ic.canister_status(f.handle, None)
+            .unwrap()
+            .memory_metrics
+            .stable_memory_size;
+    assert_eq!(Nat::from(stats_of(&f).stable_pages * 65_536), stable_bytes);
     let owner = f.create(1);
     seal_snapshot(&f, &[]);
     let before_cycles = f.ic.cycle_balance(f.handle);
@@ -2573,19 +2593,42 @@ fn handle_admin_retire_unknown_releases_stuck_locks_after_window() {
     let r: Result<()> = update(&f.ic, f.handle, f.sns, "admin_set_limits", (limits,));
     r.unwrap();
 
-    // Charge whose response was lost; test ledger triggers lose_next_response on valid transfer.
+    // Interrupt the callback for a charge without an allowance. Retiring it
+    // requires evidence that the ledger never debited the payer.
     f.mint(person(1), price("stuckname"));
-    f.approve_handle(person(1), price("stuckname"));
     let stuck = registration(&f, &owner, "stuckname", 1);
     authorize(&f, 1, &stuck.intent);
     void(
         &f.ic,
         f.ledger,
         Principal::anonymous(),
-        "lose_next_response",
-        (),
+        "delay_next_response",
+        (10u8,),
     );
-    assert_eq!(register(&f, &stuck), Err(Error::ExecutionUnknown));
+    f.ic.submit_call(
+        f.handle,
+        person(1),
+        "register_handle",
+        candid::encode_args((&stuck,)).unwrap(),
+    )
+    .unwrap();
+    for _ in 0..10 {
+        f.ic.tick();
+        if operation(&f, &stuck).is_ok() {
+            break;
+        }
+    }
+    assert_eq!(operation(&f, &stuck).unwrap().phase, HandlePhase::Charging);
+    upgrade(&f);
+    assert_eq!(commit(&f, &stuck), Err(Error::ExecutionUnknown));
+    let balance: Nat = query(
+        &f.ic,
+        f.ledger,
+        person(1),
+        "icrc1_balance_of",
+        (stuck.payer,),
+    );
+    assert_eq!(balance, Nat::from(price("stuckname")));
     assert_eq!(stats_of(&f).pending, 1);
 
     // Validator and update both refuse retirement before 25h.

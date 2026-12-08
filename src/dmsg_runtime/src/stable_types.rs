@@ -239,17 +239,60 @@ stable_struct!(RegistrationRepr => Registration {
     4 => display_handle: Option<String>,
 });
 
-stable_struct!(HandleOperationRepr => HandleOperation {
-    1 => registration: RegistrationRepr as codec,
-    2 => digest: Hash,
-    3 => phase: HandlePhase,
-    4 => amount: u128,
-    5 => created_at: u64,
-    7 => memo: Hash,
+#[derive(Clone, Debug, PartialEq, Eq, Cbor)]
+pub struct HandleOperationRepr {
+    #[cbor(key = 1)]
+    pub registration: RegistrationRepr,
+    #[cbor(key = 2)]
+    pub digest: Hash,
+    #[cbor(key = 3)]
+    pub phase: HandlePhase,
+    #[cbor(key = 4)]
+    pub amount: u128,
+    #[cbor(key = 5)]
+    pub created_at: u64,
+    #[cbor(key = 7)]
+    pub memo: Hash,
+    #[cbor(key = 8)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    8 => ledger_block: Option<u64>,
-    9 => payee: AccountRepr as codec,
-});
+    pub ledger_block: Option<u64>,
+    #[cbor(key = 9)]
+    pub payee: AccountRepr,
+    #[cbor(key = 10)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retire_at: Option<u64>,
+}
+
+impl StableCodec for HandleOperation {
+    type Repr = HandleOperationRepr;
+
+    fn to_repr(&self) -> Self::Repr {
+        HandleOperationRepr {
+            registration: self.registration.to_repr(),
+            digest: self.digest,
+            phase: self.phase.clone(),
+            amount: self.amount,
+            created_at: self.created_at,
+            memo: self.memo,
+            ledger_block: self.ledger_block,
+            payee: self.payee.to_repr(),
+            retire_at: None,
+        }
+    }
+
+    fn from_repr(repr: Self::Repr) -> Self {
+        Self {
+            registration: Registration::from_repr(repr.registration),
+            digest: repr.digest,
+            phase: repr.phase,
+            amount: repr.amount,
+            created_at: repr.created_at,
+            memo: repr.memo,
+            ledger_block: repr.ledger_block,
+            payee: Account::from_repr(repr.payee),
+        }
+    }
+}
 
 stable_struct!(CommercialReservationRepr => CommercialReservation {
     1 => reservation_id: Hash,

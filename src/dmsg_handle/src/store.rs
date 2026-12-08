@@ -5,7 +5,8 @@ use crate::stable_codec::{
 use candid::Principal;
 use dmsg_protocol::{agent::account_allocator_digest, canonical, digest};
 use dmsg_runtime::name_tree::{NameTree, PreparedBucket, PreparedEntry};
-use dmsg_runtime::storage::{CompactStored, MapExt};
+use dmsg_runtime::stable_types::HandleOperationRepr;
+use dmsg_runtime::storage::{CompactStored, MapExt, StableCodec, Stored};
 use dmsg_types::{handle::*, *};
 #[cfg(target_arch = "wasm32")]
 use ic_certification::hash_tree::fork_hash;
@@ -161,6 +162,7 @@ impl CachedConfig {
 pub(crate) struct OwnershipReceipt {
     pub(crate) digest: Hash,
     pub(crate) record: HandleRecord,
+    pub(crate) retire_at: Option<u64>,
 }
 
 type Memory = VirtualMemory<DefaultMemoryImpl>;
@@ -212,9 +214,9 @@ thread_local! {
         StableBTreeMap<Vec<u8>, CompactStored<LegacyReservation>, Memory>,
     > = RefCell::new(StableBTreeMap::init(memory(2)));
     pub(crate) static OPS: RefCell<
-        StableBTreeMap<[u8; 32], CompactStored<HandleOperation>, Memory>,
+        StableBTreeMap<[u8; 32], Stored<HandleOperationRepr>, Memory>,
     > = RefCell::new(StableBTreeMap::init(memory(3)));
-    // Name -> operation key of the Charging/ChargeUnknown registration holding it.
+    // Bucket-prefixed name -> operation key. Older locks use the bare ASCII name.
     pub(crate) static LOCKS: RefCell<StableBTreeMap<Vec<u8>, [u8; 32], Memory>> =
         RefCell::new(StableBTreeMap::init(memory(4)));
     static LEGACY_EVENTS: RefCell<Option<LegacyEventsLog>> = const { RefCell::new(None) };
@@ -284,7 +286,7 @@ fn get_legacy_event(sequence: u64) -> Option<HandleEvent> {
     })
 }
 
-fn with_expiry_if_present<R>(default: R, f: impl FnOnce(&ExpirySet) -> R) -> R {
+fn with_expiry_if_present<R>(default: R, f: impl FnOnce(&mut ExpirySet) -> R) -> R {
     EXPIRY.with_borrow_mut(|slot| {
         if slot.is_none() {
             if memory(14).size() == 0 {
@@ -292,7 +294,7 @@ fn with_expiry_if_present<R>(default: R, f: impl FnOnce(&ExpirySet) -> R) -> R {
             }
             *slot = Some(StableBTreeSet::init(memory(14)));
         }
-        f(slot.as_ref().expect("expiry initialized"))
+        f(slot.as_mut().expect("expiry initialized"))
     })
 }
 
@@ -354,6 +356,12 @@ pub(crate) fn names_migrated() -> bool {
     with_cfg(|c| c.migration.names_done)
 }
 
+// Initializing an empty stable B-tree allocates a memory-manager bucket. Stats
+// should observe the allocated tables without growing them, even transiently.
+pub(crate) fn allocated_len(id: u8, len: impl FnOnce() -> u64) -> u64 {
+    if memory(id).size() == 0 { 0 } else { len() }
+}
+
 pub(crate) fn legacy_names_len() -> u64 {
     if names_migrated() || memory(1).size() == 0 {
         return 0;
@@ -362,21 +370,22 @@ pub(crate) fn legacy_names_len() -> u64 {
 }
 
 pub(crate) fn active_names_len() -> u64 {
-    NAMES_V2.with_borrow(StableBTreeMap::len) + legacy_names_len()
+    allocated_len(11, || NAMES_V2.with_borrow(StableBTreeMap::len)) + legacy_names_len()
 }
 
 pub(crate) fn owners_len() -> u64 {
-    let v2 = OWNERS_V2.with_borrow(StableBTreeSet::len);
-    let legacy = with_cfg(|c| !c.migration.legacy_owners_done && memory(10).size() > 0);
-    if legacy {
-        v2 + with_legacy_owners(StableBTreeSet::len)
+    let v2 = allocated_len(12, || OWNERS_V2.with_borrow(StableBTreeSet::len));
+    if with_cfg(|c| c.migration.from_schema == 11) {
+        // Each unmigrated schema 11 name already has an owner index entry.
+        // The old index also retains copies of moved names until it is drained.
+        v2 + legacy_names_len()
     } else {
         v2
     }
 }
 
 pub(crate) fn expiry_len() -> u64 {
-    with_expiry_if_present(0, StableBTreeSet::len)
+    with_expiry_if_present(0, |set| set.len())
 }
 
 pub(crate) fn next_expiry_ms() -> Option<u64> {
@@ -427,22 +436,77 @@ pub(crate) fn canonical_record_in_bucket(bucket: u32, handle: &[u8]) -> Option<V
     None
 }
 
-pub(crate) fn bucket_count(bucket: u32) -> u32 {
+pub(crate) fn bucket_has_room(bucket: u32, limit: u32) -> bool {
+    if limit == 0 {
+        return true;
+    }
+    let limit = limit as usize;
     let start = NameKey::bucket_start(bucket);
     let mut count = NAMES_V2.with_borrow(|t| {
-        t.range(start..)
-            .take_while(|e| e.key().bucket() == bucket)
+        t.keys_range(start..)
+            .take_while(|key| key.bucket() == bucket)
+            .take(limit)
             .count()
     });
-    if !names_migrated() {
-        let prefix = bucket.to_be_bytes();
+    let prefix = bucket.to_be_bytes();
+    if count < limit && !names_migrated() {
         count += with_legacy_names(|t| {
-            t.range(prefix.to_vec()..)
-                .take_while(|e| e.key().starts_with(&prefix))
+            t.keys_range(prefix.to_vec()..)
+                .take_while(|key| key.starts_with(&prefix))
+                .take(limit - count)
                 .count()
         });
     }
-    u32::try_from(count).unwrap_or(u32::MAX)
+    if count == limit {
+        return false;
+    }
+    let remaining = limit - count;
+    if (hot().pending as usize) < remaining {
+        return true;
+    }
+    LOCKS.with_borrow(|locks| {
+        let reserved = locks
+            .keys_range(prefix.to_vec()..)
+            .take_while(|key| key.starts_with(&prefix))
+            .take(remaining)
+            .count();
+        // All bucket prefixes start with zero. Only bare locks surviving an
+        // upgrade need their bucket computed, until the charge settles.
+        reserved < remaining
+            && locks
+                .keys_range(vec![b'0']..)
+                .filter(|key| {
+                    bucket_of(std::str::from_utf8(key).expect("legacy lock name")) == bucket
+                })
+                .take(remaining - reserved)
+                .count()
+                < remaining - reserved
+    })
+}
+
+pub(crate) fn name_lock(bucket: u32, name: &str) -> Option<[u8; 32]> {
+    if hot().pending == 0 {
+        return None;
+    }
+    let key = NameKey::new(bucket, name.as_bytes());
+    LOCKS.with_borrow(|t| {
+        t.get(&key.as_slice().to_vec())
+            .or_else(|| t.get(&name.as_bytes().to_vec()))
+    })
+}
+
+pub(crate) fn lock_name(bucket: u32, name: &str, op_key: &Hash) {
+    let key = NameKey::new(bucket, name.as_bytes());
+    LOCKS.with_borrow_mut(|t| t.insert(key.as_slice().to_vec(), op_key.into_array()));
+}
+
+pub(crate) fn unlock_name(bucket: u32, name: &str) {
+    let key = NameKey::new(bucket, name.as_bytes());
+    LOCKS.with_borrow_mut(|t| {
+        if t.remove(&key.as_slice().to_vec()).is_none() {
+            t.remove(&name.as_bytes().to_vec());
+        }
+    });
 }
 
 pub(crate) fn prepare_bucket(bucket: u32) -> PreparedBucket {
@@ -546,14 +610,11 @@ pub(crate) fn put_name_and_owner(
         with_legacy_names_mut(|t| {
             t.remove(&key.as_slice().to_vec());
         });
-    }
-    if remove_legacy_owner {
-        with_legacy_owners_mut(|t| {
-            if let Some(prev) = from {
+        if remove_legacy_owner && let Some(prev) = from {
+            with_legacy_owners_mut(|t| {
                 t.remove(&[prev.as_slice(), name.as_bytes()].concat());
-            }
-            t.remove(&[record.owner_account.as_slice(), name.as_bytes()].concat());
-        });
+            });
+        }
     }
 }
 
@@ -721,13 +782,18 @@ pub(crate) fn list_events(start: u64, take: usize) -> Vec<HandleEvent> {
 pub(crate) fn op(key: &Hash) -> Result<HandleOperation> {
     OPS.with_borrow(|t| {
         t.get(&key.into_array())
-            .map(CompactStored::into_inner)
+            .map(|value| HandleOperation::from_repr(value.0))
             .ok_or(Error::NotFound)
     })
 }
 
-pub(crate) fn save_op(key: &Hash, o: &HandleOperation) {
-    OPS.with_borrow_mut(|t| t.insert(key.into_array(), CompactStored::new(o)));
+pub(crate) fn save_op(key: &Hash, o: &HandleOperation, retire_at: Option<u64>) {
+    let mut repr = o.to_repr();
+    repr.retire_at = retire_at;
+    OPS.with_borrow_mut(|t| t.insert(key.into_array(), Stored(repr)));
+    if let Some(at) = retire_at {
+        schedule_expiry(at, EXPIRY_KIND_OP, key);
+    }
 }
 
 pub(crate) fn has_ownership(key: &Hash) -> bool {
@@ -751,6 +817,7 @@ pub(crate) fn save_ownership(key: &Hash, fingerprint: Hash, record: HandleRecord
             CompactStored::new(&OwnershipReceipt {
                 digest: fingerprint,
                 record,
+                retire_at: Some(retire_at),
             }),
         )
     });
@@ -772,54 +839,45 @@ pub(crate) fn prune_expired(
     let mut pruned_ops = 0u64;
     let mut pruned_ownership = 0u64;
     let mut pruned_events = 0u64;
-    let mut expiry_keys = Vec::new();
-    if max_items > 0 {
-        with_expiry_if_present((), |set| {
-            for key in set.iter() {
-                if expiry_keys.len() >= max_items || !within_budget() {
-                    break;
-                }
-                let (retire_at, _, _) = expiry_parts(&key);
-                if retire_at > now {
-                    break;
-                }
-                expiry_keys.push(key);
+    with_expiry_if_present((), |set| {
+        for _ in 0..max_items {
+            if !within_budget() {
+                break;
             }
-        });
-    }
-    if !expiry_keys.is_empty() {
-        with_expiry_mut(|set| {
-            for key in expiry_keys {
-                set.remove(&key);
-                let (_, kind, op_key) = expiry_parts(&key);
-                match kind {
-                    EXPIRY_KIND_OP => {
-                        let removable = OPS.with_borrow(|t| {
-                            t.get(&op_key).is_some_and(|v| {
-                                matches!(
-                                    v.into_inner().phase,
-                                    HandlePhase::Committed | HandlePhase::Rejected { .. }
-                                )
-                            })
-                        });
-                        if removable {
-                            OPS.with_borrow_mut(|t| {
-                                t.remove(&op_key);
-                            });
-                            pruned_ops += 1;
-                        }
-                    }
-                    EXPIRY_KIND_OWNERSHIP => {
-                        let removed = OWNERSHIP.with_borrow_mut(|t| t.remove(&op_key).is_some());
-                        if removed {
-                            pruned_ownership += 1;
-                        }
-                    }
-                    _ => {}
-                }
+            let Some(key) = set.first() else { break };
+            let (retire_at, kind, op_key) = expiry_parts(&key);
+            if retire_at > now {
+                break;
             }
-        });
-    }
+            set.remove(&key);
+            match kind {
+                EXPIRY_KIND_OP => OPS.with_borrow_mut(|t| {
+                    if let Some(Stored(o)) = t.get(&op_key)
+                        && o.retire_at.is_none_or(|at| at == retire_at)
+                        && matches!(
+                            o.phase,
+                            HandlePhase::Committed | HandlePhase::Rejected { .. }
+                        )
+                    {
+                        t.remove(&op_key);
+                        pruned_ops += 1;
+                    }
+                }),
+                EXPIRY_KIND_OWNERSHIP => OWNERSHIP.with_borrow_mut(|t| {
+                    if t.get(&op_key).is_some_and(|receipt| {
+                        receipt
+                            .into_inner()
+                            .retire_at
+                            .is_none_or(|at| at == retire_at)
+                    }) {
+                        t.remove(&op_key);
+                        pruned_ownership += 1;
+                    }
+                }),
+                _ => {}
+            }
+        }
+    });
 
     let mut h = hot();
     if max_retained_events > 0 && max_items > 0 {
@@ -830,21 +888,19 @@ pub(crate) fn prune_expired(
         let to_drop = excess.min(max_items as u64);
         if to_drop > 0 {
             let legacy_end = with_cfg(|c| c.legacy_events_end);
-            let mut floor = h.events_floor;
-            let limit_end = floor + to_drop;
-            while floor < limit_end && floor < legacy_end && within_budget() {
-                floor += 1;
-                pruned_events += 1;
-            }
+            let limit_end = h.events_floor + to_drop;
+            // Legacy log entries are hidden by the floor; only v2 entries need
+            // individual stable-map removals.
+            let mut floor = h.events_floor.max(legacy_end.min(limit_end));
             if floor < limit_end && within_budget() {
                 EVENTS_V2.with_borrow_mut(|t| {
                     while floor < limit_end && within_budget() {
                         t.remove(&floor);
                         floor += 1;
-                        pruned_events += 1;
                     }
                 });
             }
+            pruned_events = floor - h.events_floor;
             h.events_floor = floor;
         }
     }
@@ -859,188 +915,140 @@ pub(crate) fn prune_expired(
 }
 
 /// Run one instruction-bounded incremental step of schema 10/11 -> 12 migration.
-/// Returns `true` when `c.migration` changed and should be persisted.
+/// Returns `true` when a row was processed or the migration state advanced.
 pub(crate) fn step_migration(
     c: &mut Config,
     batch: usize,
     within_budget: impl Fn() -> bool,
 ) -> bool {
-    let mut dirty = false;
+    if batch == 0 || !within_budget() {
+        return false;
+    }
 
-    // 1. Move legacy `NAMES` (memory 1) into `NAMES_V2` (11) + `OWNERS_V2` (12),
-    // keeping `LEGACY_NAMES` and `NAMES_V2` strictly disjoint.
-    if !c.migration.names_done && within_budget() {
+    // Move one row and both of its indexes in the same budgeted step. Only a
+    // drained source allows readers to stop consulting the legacy table.
+    if !c.migration.names_done {
         if memory(1).size() == 0 {
             c.migration.names_done = true;
-            dirty = true;
-        } else {
-            let mut moved = Vec::with_capacity(batch);
-            with_legacy_names(|t| {
-                for entry in t.iter() {
-                    if moved.len() >= batch || !within_budget() {
-                        break;
-                    }
-                    moved.push((entry.key().clone(), entry.value().into_inner()));
-                }
-            });
-            if moved.is_empty() {
-                c.migration.names_done = true;
-                dirty = true;
-            } else {
-                NAMES_V2.with_borrow_mut(|names| {
-                    OWNERS_V2.with_borrow_mut(|owners| {
-                        with_legacy_names_mut(|legacy| {
-                            for (raw_key, record) in moved {
-                                let bucket = u32::from_be_bytes([
-                                    raw_key[0], raw_key[1], raw_key[2], raw_key[3],
-                                ]);
-                                let nk = NameKey::new(bucket, record.handle.as_bytes());
-                                names.insert(nk, FixedHandleRecord::from_record(&record));
-                                owners.insert(OwnerKey::new(
-                                    &record.owner_account,
-                                    record.handle.as_bytes(),
-                                ));
-                                legacy.remove(&raw_key);
-                            }
-                        });
-                    });
-                });
-                if with_legacy_names(StableBTreeMap::is_empty) {
-                    c.migration.names_done = true;
-                }
-                dirty = true;
-            }
+            return true;
         }
-    }
-
-    // 2. Drain obsolete schema 11 `LEGACY_OWNERS` (memory 10) once `NAMES` finished.
-    if c.migration.names_done && !c.migration.legacy_owners_done && within_budget() {
-        if memory(10).size() == 0 {
-            c.migration.legacy_owners_done = true;
-            dirty = true;
-        } else {
-            let mut keys = Vec::with_capacity(batch);
-            with_legacy_owners(|t| {
-                for key in t.iter() {
-                    if keys.len() >= batch || !within_budget() {
-                        break;
-                    }
-                    keys.push(key);
-                }
-            });
-            if keys.is_empty() {
-                c.migration.legacy_owners_done = true;
-                dirty = true;
-            } else {
-                with_legacy_owners_mut(|t| {
-                    for key in keys {
-                        t.remove(&key);
-                    }
-                });
-                if with_legacy_owners(StableBTreeSet::is_empty) {
-                    c.migration.legacy_owners_done = true;
-                }
-                dirty = true;
-            }
-        }
-    }
-
-    // 3. Index pre-upgrade terminal `OPS` entries into `EXPIRY`.
-    if !c.migration.ops_done && within_budget() {
-        let start = match c.migration.ops_cursor {
-            Some(last) => Bound::Excluded(last.into_array()),
-            None => Bound::Unbounded,
-        };
-        let mut last_seen = None;
-        let mut to_index = Vec::new();
-        let mut scanned = 0usize;
-        OPS.with_borrow(|t| {
-            for entry in t.range((start, Bound::Unbounded)) {
-                if scanned >= batch || !within_budget() {
+        return with_legacy_names_mut(|legacy| {
+            let before = legacy.len();
+            for _ in 0..batch {
+                if !within_budget() {
                     break;
                 }
-                let key = *entry.key();
-                let o = entry.value().into_inner();
-                scanned += 1;
-                last_seen = Some(key);
-                if o.created_at <= c.migration.upgrade_at_ms {
-                    let retention = match o.phase {
-                        HandlePhase::Committed => Some(c.limits.op_retention_ms),
-                        HandlePhase::Rejected { .. } => Some(c.limits.rejected_op_retention_ms),
-                        HandlePhase::Charging | HandlePhase::ChargeUnknown => None,
-                    };
-                    if let Some(retention) = retention {
-                        let retire_at = c.migration.upgrade_at_ms.saturating_add(retention);
-                        to_index.push(expiry_key(retire_at, EXPIRY_KIND_OP, &key));
-                    }
-                }
+                let Some((raw_key, value)) = legacy.pop_first() else {
+                    break;
+                };
+                let record = value.into_inner();
+                let bucket = u32::from_be_bytes(raw_key[..4].try_into().expect("legacy bucket"));
+                let handle = record.handle.as_bytes();
+                NAMES_V2.with_borrow_mut(|t| {
+                    t.insert(
+                        NameKey::new(bucket, handle),
+                        FixedHandleRecord::from_record(&record),
+                    );
+                });
+                OWNERS_V2.with_borrow_mut(|t| {
+                    t.insert(OwnerKey::new(&record.owner_account, handle));
+                });
             }
+            c.migration.names_done = legacy.is_empty();
+            c.migration.names_done || legacy.len() < before
         });
-        if !to_index.is_empty() {
-            with_expiry_mut(|set| {
-                for key in to_index {
-                    set.insert(key);
-                }
-            });
+    }
+    if !c.migration.legacy_owners_done {
+        // Once every name has its v2 owner, reset the obsolete index header
+        // and allocator in O(1), regardless of the number of old owners.
+        if memory(10).size() != 0 {
+            with_legacy_owners_mut(StableBTreeSet::clear);
         }
-        if scanned == 0 {
+        c.migration.legacy_owners_done = true;
+        return true;
+    }
+
+    let upgraded_at = c.migration.upgrade_at_ms;
+    if !c.migration.ops_done {
+        if memory(3).size() == 0 {
             c.migration.ops_done = true;
-            c.migration.ops_cursor = None;
-            dirty = true;
-        } else {
-            c.migration.ops_cursor = last_seen.map(Hash::new);
-            if scanned < batch && within_budget() {
-                c.migration.ops_done = true;
-                c.migration.ops_cursor = None;
-            }
-            dirty = true;
+            return true;
         }
-    }
-
-    // 4. Index existing `OWNERSHIP` replay receipts into `EXPIRY`.
-    if !c.migration.ownership_done && within_budget() {
-        let start = match c.migration.ownership_cursor {
-            Some(last) => Bound::Excluded(last.into_array()),
-            None => Bound::Unbounded,
-        };
-        let mut last_seen = None;
-        let mut to_index = Vec::new();
-        let mut scanned = 0usize;
-        let retire_at = c
-            .migration
-            .upgrade_at_ms
-            .saturating_add(c.limits.ownership_retention_ms);
-        OWNERSHIP.with_borrow(|t| {
-            for entry in t.range((start, Bound::Unbounded)) {
-                if scanned >= batch || !within_budget() {
-                    break;
-                }
-                let key = *entry.key();
-                scanned += 1;
-                last_seen = Some(key);
-                to_index.push(expiry_key(retire_at, EXPIRY_KIND_OWNERSHIP, &key));
-            }
+        let previous = c.migration.ops_cursor;
+        c.migration.ops_done = OPS.with_borrow(|ops| {
+            backfill_expiry(
+                ops,
+                &mut c.migration.ops_cursor,
+                batch,
+                within_budget,
+                EXPIRY_KIND_OP,
+                |Stored(o)| {
+                    if o.retire_at.is_some() || o.created_at > upgraded_at {
+                        return None;
+                    }
+                    let ttl = match o.phase {
+                        HandlePhase::Committed => c.limits.op_retention_ms,
+                        HandlePhase::Rejected { .. } => c.limits.rejected_op_retention_ms,
+                        _ => return None,
+                    };
+                    Some(upgraded_at.saturating_add(ttl))
+                },
+            )
         });
-        if !to_index.is_empty() {
-            with_expiry_mut(|set| {
-                for key in to_index {
-                    set.insert(key);
-                }
-            });
-        }
-        if scanned == 0 {
-            c.migration.ownership_done = true;
-            c.migration.ownership_cursor = None;
-            dirty = true;
-        } else {
-            c.migration.ownership_cursor = last_seen.map(Hash::new);
-            if scanned < batch && within_budget() {
-                c.migration.ownership_done = true;
-                c.migration.ownership_cursor = None;
-            }
-            dirty = true;
-        }
+        return c.migration.ops_done || c.migration.ops_cursor != previous;
     }
-
-    dirty
+    if !c.migration.ownership_done {
+        if memory(7).size() == 0 {
+            c.migration.ownership_done = true;
+            return true;
+        }
+        let previous = c.migration.ownership_cursor;
+        let retire_at = upgraded_at.saturating_add(c.limits.ownership_retention_ms);
+        c.migration.ownership_done = OWNERSHIP.with_borrow(|receipts| {
+            backfill_expiry(
+                receipts,
+                &mut c.migration.ownership_cursor,
+                batch,
+                within_budget,
+                EXPIRY_KIND_OWNERSHIP,
+                |receipt| {
+                    receipt
+                        .into_inner()
+                        .retire_at
+                        .is_none()
+                        .then_some(retire_at)
+                },
+            )
+        });
+        return c.migration.ownership_done || c.migration.ownership_cursor != previous;
+    }
+    false
 }
+
+// Advance the cursor only after writing the marker. Rows finalized since the
+// upgrade already carry their own deadline and marker.
+fn backfill_expiry<V: ic_stable_structures::Storable>(
+    records: &StableBTreeMap<[u8; 32], V, Memory>,
+    cursor: &mut Option<Hash>,
+    batch: usize,
+    within_budget: impl Fn() -> bool,
+    kind: u8,
+    deadline: impl Fn(V) -> Option<u64>,
+) -> bool {
+    let start = cursor.map_or(Bound::Unbounded, |key| Bound::Excluded(key.into_array()));
+    for (processed, entry) in records.range((start, Bound::Unbounded)).enumerate() {
+        if processed == batch || !within_budget() {
+            return false;
+        }
+        let key = Hash::new(*entry.key());
+        if let Some(at) = deadline(entry.value()) {
+            schedule_expiry(at, kind, &key);
+        }
+        *cursor = Some(key);
+    }
+    *cursor = None;
+    true
+}
+
+#[cfg(test)]
+mod tests;

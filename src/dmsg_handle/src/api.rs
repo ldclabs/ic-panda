@@ -6,7 +6,7 @@ use crate::{
         record_auth_failure, record_handle_transfer, record_op_retry, record_reg_failure,
         record_transfer,
     },
-    stable_codec::{EXPIRY_KIND_OP, HotState, MAX_ERROR_BYTES, truncate_utf8},
+    stable_codec::{HotState, MAX_ERROR_BYTES, truncate_utf8},
     store::*,
 };
 use candid::{CandidType, Nat, Principal};
@@ -276,11 +276,8 @@ fn check_fee(fee: u128) -> HandleResult<()> {
 }
 
 fn check_bucket_capacity(bucket: u32, max_bucket_names: u32) -> HandleResult<()> {
-    if max_bucket_names == 0 {
-        return Ok(());
-    }
     ensure(
-        bucket_count(bucket) < max_bucket_names,
+        bucket_has_room(bucket, max_bucket_names),
         Error::QuotaExceeded,
     )
 }
@@ -370,9 +367,8 @@ fn run_migration_tick() {
     }
     if still_pending {
         schedule_migration_timer();
-    } else {
-        sync_cleanup_timer(now());
     }
+    sync_cleanup_timer(now());
 }
 
 fn piggyback_prune(at: u64, max_retained_events: u64) {
@@ -603,9 +599,8 @@ fn post_upgrade() {
     publish_root();
     if pending_migration {
         schedule_migration_timer();
-    } else {
-        sync_cleanup_timer(at);
     }
+    sync_cleanup_timer(at);
     ic_cdk::println!(
         "handle_upgrade from_schema={} schema={} names={} legacy_pending={} migration_pending={} instructions={}",
         from_schema,
@@ -663,11 +658,11 @@ fn handle_stats() -> HandleStats {
         active_names: active_names_len(),
         legacy_names_pending: legacy_names_len(),
         owners: owners_len(),
-        legacy_reservations: LEGACY.with_borrow(|t| t.len()),
-        ops: OPS.with_borrow(|t| t.len()),
-        locks: LOCKS.with_borrow(|t| t.len()),
-        active_accounts: ACTIVE_ACCOUNTS.with_borrow(|t| t.len()),
-        ownership_receipts: OWNERSHIP.with_borrow(|t| t.len()),
+        legacy_reservations: allocated_len(2, || LEGACY.with_borrow(|t| t.len())),
+        ops: allocated_len(3, || OPS.with_borrow(|t| t.len())),
+        locks: allocated_len(4, || LOCKS.with_borrow(|t| t.len())),
+        active_accounts: allocated_len(6, || ACTIVE_ACCOUNTS.with_borrow(|t| t.len())),
+        ownership_receipts: allocated_len(7, || OWNERSHIP.with_borrow(|t| t.len())),
         expiry_entries: expiry_len(),
         events_total: h.events_len,
         events_retained: h.events_len.saturating_sub(h.events_floor),
@@ -944,9 +939,11 @@ fn check_retire_unknown(
     )?;
     let key = op_key(account_id, op_id);
     let o = op(&key)?;
-    let retirable = matches!(o.phase, HandlePhase::ChargeUnknown)
-        || (matches!(o.phase, HandlePhase::Charging) && !ChargeGuard::is_live(&key));
-    ensure(retirable, Error::VersionConflict)?;
+    ensure(
+        matches!(o.phase, HandlePhase::ChargeUnknown | HandlePhase::Charging),
+        Error::VersionConflict,
+    )?;
+    ensure(!ChargeGuard::is_live(&key), Error::Pending)?;
     let min_at = o
         .created_at
         .saturating_add(c.limits.unknown_retire_after_ms);
@@ -971,16 +968,15 @@ fn admin_retire_unknown(
     o.phase = HandlePhase::Rejected {
         reason: clean_reason,
     };
-    save_op(&key, &o);
     let (retention, max_events) = with_cfg(|c| {
         (
             c.limits.rejected_op_retention_ms,
             c.limits.max_retained_events,
         )
     });
-    schedule_expiry(at.saturating_add(retention), EXPIRY_KIND_OP, &key);
+    save_op(&key, &o, Some(at.saturating_add(retention)));
     let mut h = hot();
-    release(&mut h, &o);
+    release(&mut h, &o, bucket_of(&o.registration.intent.handle));
     h.retired_unknown = h.retired_unknown.saturating_add(1);
     save_hot(h);
     clear_op_retry(&key);
@@ -1029,9 +1025,8 @@ fn prune_handle_history(limit: u32) -> HandleResult<HandlePruneReport> {
         });
     if migration_pending {
         schedule_migration_timer();
-    } else {
-        sync_cleanup_timer(at);
     }
+    sync_cleanup_timer(at);
     let h = hot();
     Ok(HandlePruneReport {
         pruned_ops,
@@ -1546,9 +1541,9 @@ async fn register_handle(registration: Registration) -> HandleResult<HandleOpera
     let args = transfer_args(&o)?;
     let _call = ChargeGuard::acquire(key)?;
     let i = &o.registration.intent;
-    LOCKS.with_borrow_mut(|t| t.insert(i.handle.as_bytes().to_vec(), key.into_array()));
+    lock_name(bucket, &i.handle, &key);
     ACTIVE_ACCOUNTS.with_borrow_mut(|t| t.insert(i.account_id.0));
-    save_op(&key, &o);
+    save_op(&key, &o, None);
     let mut h = hot();
     h.pending = h.pending.checked_add(1).expect("pending overflow");
     save_hot(h);
@@ -1607,7 +1602,7 @@ fn check_available(bucket: u32, name: &str) -> HandleResult<()> {
     ensure(
         !contains_name_in_bucket(bucket, name)
             && !LEGACY.with_borrow(|t| t.contains(raw))
-            && !LOCKS.with_borrow(|t| t.contains_key(&raw.to_vec())),
+            && name_lock(bucket, name).is_none(),
         Error::VersionConflict,
     )
 }
@@ -1630,8 +1625,8 @@ fn check_name_capacity(limits: &HandleLimits, h: &HotState) -> HandleResult<()> 
     )
 }
 
-fn release(h: &mut HotState, o: &HandleOperation) {
-    LOCKS.with_borrow_mut(|t| t.remove(&o.registration.intent.handle.as_bytes().to_vec()));
+fn release(h: &mut HotState, o: &HandleOperation, bucket: u32) {
+    unlock_name(bucket, &o.registration.intent.handle);
     ACTIVE_ACCOUNTS.with_borrow_mut(|t| t.remove(&o.registration.intent.account_id.0));
     h.pending = h.pending.checked_sub(1).expect("pending accounting");
 }
@@ -1673,11 +1668,11 @@ async fn charge(
         },
         // This rejection cannot resolve the previous ambiguous attempt.
         Ok(Err(_)) if was_unknown => charge_unknown(key, o, true, at),
-        Ok(Err(error)) => reject(key, o, error.to_string(), at),
+        Ok(Err(error)) => reject(key, o, error.to_string(), at, bucket),
         Err(failure) if failure.preserves_unknown(was_unknown) => {
             charge_unknown(key, o, was_unknown, at)
         }
-        Err(_) => reject(key, o, "ledger call not executed".into(), at),
+        Err(_) => reject(key, o, "ledger call not executed".into(), at, bucket),
     }
 }
 
@@ -1688,7 +1683,7 @@ fn charge_unknown(
     at: u64,
 ) -> HandleResult<HandleOperation> {
     o.phase = HandlePhase::ChargeUnknown;
-    save_op(key, &o);
+    save_op(key, &o, None);
     if was_unknown {
         let cooldown = with_cfg(|c| c.limits.op_retry_cooldown_ms);
         record_op_retry(at, key, RETRY_COMMIT, cooldown);
@@ -1703,22 +1698,22 @@ fn reject(
     mut o: HandleOperation,
     reason: String,
     at: u64,
+    bucket: u32,
 ) -> HandleResult<HandleOperation> {
     let reason = truncate_utf8(reason, MAX_ERROR_BYTES);
     o.phase = HandlePhase::Rejected {
         reason: reason.clone(),
     };
-    save_op(key, &o);
     let (retention, max_events) = with_cfg(|c| {
         (
             c.limits.rejected_op_retention_ms,
             c.limits.max_retained_events,
         )
     });
-    schedule_expiry(at.saturating_add(retention), EXPIRY_KIND_OP, key);
+    save_op(key, &o, Some(at.saturating_add(retention)));
     record_reg_failure(at, &o.registration.intent.account_id);
     let mut h = hot();
-    release(&mut h, &o);
+    release(&mut h, &o, bucket);
     save_hot(h);
     clear_op_retry(key);
     piggyback_prune(at, max_events);
@@ -1738,7 +1733,7 @@ fn finish_paid(
     )?;
     let i = &o.registration.intent;
     ensure(
-        LOCKS.with_borrow(|t| t.get(&i.handle.as_bytes().to_vec())) == Some(key.into_array())
+        name_lock(bucket, &i.handle) == Some(key.into_array())
             && !contains_name_in_bucket(bucket, &i.handle),
         Error::VersionConflict,
     )?;
@@ -1764,9 +1759,8 @@ fn finish_paid(
         at,
     );
     o.phase = HandlePhase::Committed;
-    save_op(key, &o);
-    schedule_expiry(at.saturating_add(op_retention), EXPIRY_KIND_OP, key);
-    release(&mut h, &o);
+    save_op(key, &o, Some(at.saturating_add(op_retention)));
+    release(&mut h, &o, bucket);
     save_hot(h);
     clear_op_retry(key);
     piggyback_prune(at, max_events);
@@ -1814,7 +1808,7 @@ async fn commit_handle(account_id: AccountId, op_id: Hash) -> HandleResult<Handl
     let bucket = bucket_of(&o.registration.intent.handle);
     if o.phase != HandlePhase::Charging {
         o.phase = HandlePhase::Charging;
-        save_op(&key, &o);
+        save_op(&key, &o, None);
     }
     charge(&key, args, true, bucket).await
 }
@@ -2008,7 +2002,18 @@ async fn transfer_handle(from: HandleIntent, accept: HandleIntent) -> HandleResu
         }
     } else {
         match consume(from_home, &from).await {
-            Ok(()) => consume(accept_home, &accept).await,
+            Ok(()) => {
+                let at = now();
+                with_cached(|cached| {
+                    let limits = &cached.config.limits;
+                    check_not_paused(limits)?;
+                    check_home_active(cached, from_home)?;
+                    check_home_active(cached, accept_home)?;
+                    check_liquid_cycles(limits)?;
+                    check_auth_failure_budget(at, limits.auth_failures_per_minute)
+                })?;
+                consume(accept_home, &accept).await
+            }
             Err(err) => Err(err),
         }
     };

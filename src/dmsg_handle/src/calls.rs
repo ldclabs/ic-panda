@@ -10,15 +10,46 @@ const MAX_RETRY_TRACKED: usize = 16_384;
 pub(crate) const RETRY_COMMIT: u8 = 1;
 pub(crate) const RETRY_RECONCILE: u8 = 2;
 
+// Counts evict the least frequent account, timestamps the oldest entry. The
+// secondary ordering keeps insertion logarithmic even when the table is full.
+#[derive(Default)]
+struct RateTable<K, V> {
+    values: BTreeMap<K, V>,
+    by_value: BTreeSet<(V, K)>,
+}
+
+impl<K: Copy + Ord, V: Copy + Ord> RateTable<K, V> {
+    fn get(&self, key: &K) -> Option<V> {
+        self.values.get(key).copied()
+    }
+
+    fn set(&mut self, key: K, value: V, capacity: usize) {
+        if let Some(old) = self.values.insert(key, value) {
+            self.by_value.remove(&(old, key));
+        } else if self.values.len() > capacity
+            && let Some((_, victim)) = self.by_value.pop_first()
+        {
+            self.values.remove(&victim);
+        }
+        self.by_value.insert((value, key));
+    }
+
+    fn remove(&mut self, key: &K) {
+        if let Some(old) = self.values.remove(key) {
+            self.by_value.remove(&(old, *key));
+        }
+    }
+}
+
 #[derive(Default)]
 struct RateState {
     auth_minute: u64,
     auth_failures: u32,
     account_day: u64,
-    reg_failures: BTreeMap<[u8; 12], u32>,
-    transfers: BTreeMap<[u8; 12], u32>,
-    handle_last_transfer: BTreeMap<[u8; 20], u64>,
-    op_last_retry: BTreeMap<([u8; 32], u8), u64>,
+    reg_failures: RateTable<[u8; 12], u32>,
+    transfers: RateTable<[u8; 12], u32>,
+    handle_last_transfer: RateTable<[u8; 20], u64>,
+    op_last_retry: RateTable<([u8; 32], u8), u64>,
 }
 
 impl RateState {
@@ -34,8 +65,8 @@ impl RateState {
         let day = now / DAY;
         if day != self.account_day {
             self.account_day = day;
-            self.reg_failures.clear();
-            self.transfers.clear();
+            self.reg_failures = RateTable::default();
+            self.transfers = RateTable::default();
         }
     }
 }
@@ -47,44 +78,6 @@ fn pack_handle(name: &str) -> [u8; 20] {
     key[0] = bytes.len() as u8;
     key[1..1 + bytes.len()].copy_from_slice(bytes);
     key
-}
-
-fn evict_lowest(map: &mut BTreeMap<[u8; 12], u32>) {
-    if map.len() < MAX_RATE_TRACKED {
-        return;
-    }
-    if let Some((victim, _)) = map.iter().min_by_key(|&(_, count)| *count) {
-        let victim = *victim;
-        map.remove(&victim);
-    }
-}
-
-fn evict_oldest_handle(map: &mut BTreeMap<[u8; 20], u64>, now: u64, cooldown_ms: u64) {
-    if map.len() < MAX_RATE_TRACKED {
-        return;
-    }
-    let cutoff = now.saturating_sub(cooldown_ms);
-    map.retain(|_, ts| *ts > cutoff);
-    if map.len() >= MAX_RATE_TRACKED
-        && let Some((victim, _)) = map.iter().min_by_key(|&(_, ts)| *ts)
-    {
-        let victim = *victim;
-        map.remove(&victim);
-    }
-}
-
-fn evict_oldest_retry(map: &mut BTreeMap<([u8; 32], u8), u64>, now: u64, cooldown_ms: u64) {
-    if map.len() < MAX_RETRY_TRACKED {
-        return;
-    }
-    let cutoff = now.saturating_sub(cooldown_ms);
-    map.retain(|_, ts| *ts > cutoff);
-    if map.len() >= MAX_RETRY_TRACKED
-        && let Some((victim, _)) = map.iter().min_by_key(|&(_, ts)| *ts)
-    {
-        let victim = *victim;
-        map.remove(&victim);
-    }
 }
 
 thread_local! {
@@ -196,7 +189,7 @@ pub(crate) fn check_reg_failure_quota(now: u64, account: &AccountId, limit: u32)
     ensure(limit > 0, Error::QuotaExceeded)?;
     let count = RATES.with_borrow(|r| {
         if now / DAY == r.account_day {
-            r.reg_failures.get(&account.0).copied().unwrap_or(0)
+            r.reg_failures.get(&account.0).unwrap_or(0)
         } else {
             0
         }
@@ -207,11 +200,9 @@ pub(crate) fn check_reg_failure_quota(now: u64, account: &AccountId, limit: u32)
 pub(crate) fn record_reg_failure(now: u64, account: &AccountId) {
     RATES.with_borrow_mut(|r| {
         r.sync_day(now);
-        if !r.reg_failures.contains_key(&account.0) {
-            evict_lowest(&mut r.reg_failures);
-        }
-        let entry = r.reg_failures.entry(account.0).or_insert(0);
-        *entry = entry.saturating_add(1);
+        let count = r.reg_failures.get(&account.0).unwrap_or(0);
+        r.reg_failures
+            .set(account.0, count.saturating_add(1), MAX_RATE_TRACKED);
     });
 }
 
@@ -219,7 +210,7 @@ pub(crate) fn check_transfer_quota(now: u64, account: &AccountId, limit: u32) ->
     ensure(limit > 0, Error::QuotaExceeded)?;
     let count = RATES.with_borrow(|r| {
         if now / DAY == r.account_day {
-            r.transfers.get(&account.0).copied().unwrap_or(0)
+            r.transfers.get(&account.0).unwrap_or(0)
         } else {
             0
         }
@@ -230,11 +221,9 @@ pub(crate) fn check_transfer_quota(now: u64, account: &AccountId, limit: u32) ->
 pub(crate) fn record_transfer(now: u64, account: &AccountId) {
     RATES.with_borrow_mut(|r| {
         r.sync_day(now);
-        if !r.transfers.contains_key(&account.0) {
-            evict_lowest(&mut r.transfers);
-        }
-        let entry = r.transfers.entry(account.0).or_insert(0);
-        *entry = entry.saturating_add(1);
+        let count = r.transfers.get(&account.0).unwrap_or(0);
+        r.transfers
+            .set(account.0, count.saturating_add(1), MAX_RATE_TRACKED);
     });
 }
 
@@ -246,7 +235,7 @@ pub(crate) fn check_handle_transfer_cooldown(now: u64, name: &str, cooldown_ms: 
     let ready = RATES.with_borrow(|r| {
         r.handle_last_transfer
             .get(&key)
-            .is_none_or(|&last| now.saturating_sub(last) >= cooldown_ms)
+            .is_none_or(|last| now.saturating_sub(last) >= cooldown_ms)
     });
     ensure(ready, Error::QuotaExceeded)
 }
@@ -257,10 +246,7 @@ pub(crate) fn record_handle_transfer(now: u64, name: &str, cooldown_ms: u64) {
     }
     let key = pack_handle(name);
     RATES.with_borrow_mut(|r| {
-        if !r.handle_last_transfer.contains_key(&key) {
-            evict_oldest_handle(&mut r.handle_last_transfer, now, cooldown_ms);
-        }
-        r.handle_last_transfer.insert(key, now);
+        r.handle_last_transfer.set(key, now, MAX_RATE_TRACKED);
     });
 }
 
@@ -276,7 +262,7 @@ pub(crate) fn check_op_retry_cooldown(
     let ready = RATES.with_borrow(|r| {
         r.op_last_retry
             .get(&(key.into_array(), kind))
-            .is_none_or(|&last| now.saturating_sub(last) >= cooldown_ms)
+            .is_none_or(|last| now.saturating_sub(last) >= cooldown_ms)
     });
     ensure(ready, Error::QuotaExceeded)
 }
@@ -287,10 +273,7 @@ pub(crate) fn record_op_retry(now: u64, key: &Hash, kind: u8, cooldown_ms: u64) 
     }
     let map_key = (key.into_array(), kind);
     RATES.with_borrow_mut(|r| {
-        if !r.op_last_retry.contains_key(&map_key) {
-            evict_oldest_retry(&mut r.op_last_retry, now, cooldown_ms);
-        }
-        r.op_last_retry.insert(map_key, now);
+        r.op_last_retry.set(map_key, now, MAX_RETRY_TRACKED);
     });
 }
 
@@ -310,6 +293,21 @@ pub(crate) fn reset_rates_for_test() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn full_rate_table_evicts_the_current_minimum() {
+        let mut table = RateTable::default();
+        table.set(1, 1, 2);
+        table.set(2, 2, 2);
+        table.set(1, 3, 2);
+        table.set(3, 4, 2);
+        assert_eq!(table.get(&1), Some(3));
+        assert_eq!(table.get(&2), None);
+        table.remove(&1);
+        table.set(4, 5, 2);
+        assert_eq!(table.get(&3), Some(4));
+        assert_eq!(table.by_value.len(), 2);
+    }
 
     #[test]
     fn rejected_duplicate_does_not_release_the_live_call() {
