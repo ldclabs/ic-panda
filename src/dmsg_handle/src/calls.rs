@@ -24,6 +24,11 @@ impl<K: Copy + Ord, V: Copy + Ord> RateTable<K, V> {
     }
 
     fn set(&mut self, key: K, value: V, capacity: usize) {
+        if capacity == 0 {
+            self.values.clear();
+            self.by_value.clear();
+            return;
+        }
         if let Some(old) = self.values.insert(key, value) {
             self.by_value.remove(&(old, key));
         } else if self.values.len() > capacity
@@ -307,6 +312,9 @@ mod tests {
         table.set(4, 5, 2);
         assert_eq!(table.get(&3), Some(4));
         assert_eq!(table.by_value.len(), 2);
+        table.set(5, 6, 0);
+        assert!(table.values.is_empty());
+        assert!(table.by_value.is_empty());
     }
 
     #[test]

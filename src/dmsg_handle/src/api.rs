@@ -1970,6 +1970,32 @@ fn preflight_transfer(
     })
 }
 
+fn check_transfer_state(
+    cached: &CachedConfig,
+    from: &HandleIntent,
+    expected: &HandleRecord,
+    bucket: u32,
+    from_home: Principal,
+    accept_home: Principal,
+    at: u64,
+) -> HandleResult<(u64, u64, u64, Hash)> {
+    let limits = &cached.config.limits;
+    check_not_paused(limits)?;
+    check_home_active(cached, from_home)?;
+    check_home_active(cached, accept_home)?;
+    check_liquid_cycles(limits)?;
+    check_transfer_quota(at, &from.account_id, limits.account_daily_transfers)?;
+    check_handle_transfer_cooldown(at, &from.handle, limits.handle_transfer_cooldown_ms)?;
+    let current = record_in_bucket(bucket, &from.handle).ok_or(Error::NotFound)?;
+    ensure(current == *expected, Error::VersionConflict)?;
+    Ok((
+        limits.ownership_retention_ms,
+        limits.max_retained_events,
+        limits.handle_transfer_cooldown_ms,
+        cached.snapshot_id(),
+    ))
+}
+
 #[ic_cdk::update(guard = "guard_transfer_arg")]
 async fn transfer_handle(from: HandleIntent, accept: HandleIntent) -> HandleResult<HandleRecord> {
     let caller = ic_cdk::api::msg_caller();
@@ -2005,12 +2031,8 @@ async fn transfer_handle(from: HandleIntent, accept: HandleIntent) -> HandleResu
             Ok(()) => {
                 let at = now();
                 with_cached(|cached| {
-                    let limits = &cached.config.limits;
-                    check_not_paused(limits)?;
-                    check_home_active(cached, from_home)?;
-                    check_home_active(cached, accept_home)?;
-                    check_liquid_cycles(limits)?;
-                    check_auth_failure_budget(at, limits.auth_failures_per_minute)
+                    check_transfer_state(cached, &from, &r, bucket, from_home, accept_home, at)?;
+                    check_auth_failure_budget(at, cached.config.limits.auth_failures_per_minute)
                 })?;
                 consume(accept_home, &accept).await
             }
@@ -2029,24 +2051,9 @@ async fn transfer_handle(from: HandleIntent, accept: HandleIntent) -> HandleResu
     if let Some(record) = ownership_replay(&key, &fingerprint)? {
         return Ok(record);
     }
-    let (ownership_retention, max_events, cooldown_ms, snapshot_id) =
-        with_cached(|cached| -> HandleResult<_> {
-            let limits = &cached.config.limits;
-            check_not_paused(limits)?;
-            check_home_active(cached, from_home)?;
-            check_home_active(cached, accept_home)?;
-            check_liquid_cycles(limits)?;
-            check_transfer_quota(at, &from.account_id, limits.account_daily_transfers)?;
-            check_handle_transfer_cooldown(at, &from.handle, limits.handle_transfer_cooldown_ms)?;
-            let current = record_in_bucket(bucket, &from.handle).ok_or(Error::NotFound)?;
-            ensure(current == r, Error::VersionConflict)?;
-            Ok((
-                limits.ownership_retention_ms,
-                limits.max_retained_events,
-                limits.handle_transfer_cooldown_ms,
-                cached.snapshot_id(),
-            ))
-        })?;
+    let (ownership_retention, max_events, cooldown_ms, snapshot_id) = with_cached(|cached| {
+        check_transfer_state(cached, &from, &r, bucket, from_home, accept_home, at)
+    })?;
     let mut h = hot();
     let result = commit_name(
         &mut h,

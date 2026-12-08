@@ -881,20 +881,16 @@ pub(crate) fn prune_expired(
 
     let mut h = hot();
     if max_retained_events > 0 && max_items > 0 {
-        let excess = h
-            .events_len
-            .saturating_sub(h.events_floor)
-            .saturating_sub(max_retained_events);
-        let to_drop = excess.min(max_items as u64);
-        if to_drop > 0 {
+        let target_floor = h.events_len.saturating_sub(max_retained_events);
+        if target_floor > h.events_floor {
             let legacy_end = with_cfg(|c| c.legacy_events_end);
-            let limit_end = h.events_floor + to_drop;
-            // Legacy log entries are hidden by the floor; only v2 entries need
-            // individual stable-map removals.
-            let mut floor = h.events_floor.max(legacy_end.min(limit_end));
-            if floor < limit_end && within_budget() {
+            // Legacy log entries are hidden in O(1) by advancing the floor; only
+            // v2 entries require individual stable-map removals capped by `max_items`.
+            let mut floor = h.events_floor.max(legacy_end.min(target_floor));
+            let v2_end = floor + target_floor.saturating_sub(floor).min(max_items as u64);
+            if floor < v2_end && within_budget() {
                 EVENTS_V2.with_borrow_mut(|t| {
-                    while floor < limit_end && within_budget() {
+                    while floor < v2_end && within_budget() {
                         t.remove(&floor);
                         floor += 1;
                     }
@@ -967,6 +963,15 @@ pub(crate) fn step_migration(
         c.migration.legacy_owners_done = true;
         return true;
     }
+    if hot().pending > 0 && memory(4).size() != 0 {
+        let (moved, has_more) = migrate_legacy_locks(batch, &within_budget);
+        if moved {
+            return true;
+        }
+        if has_more {
+            return false;
+        }
+    }
 
     let upgraded_at = c.migration.upgrade_at_ms;
     if !c.migration.ops_done {
@@ -1023,6 +1028,28 @@ pub(crate) fn step_migration(
         return c.migration.ownership_done || c.migration.ownership_cursor != previous;
     }
     false
+}
+
+// Rewrite pre-upgrade bare ASCII name locks to bucket-prefixed keys so
+// `bucket_has_room` avoids linear SHA-256 scans while unresolved charges linger.
+fn migrate_legacy_locks(batch: usize, within_budget: impl Fn() -> bool) -> (bool, bool) {
+    LOCKS.with_borrow_mut(|locks| {
+        let mut moved = false;
+        for _ in 0..batch {
+            let Some(bare) = locks.keys_range(vec![b'0']..).next() else {
+                return (moved, false);
+            };
+            if !within_budget() {
+                return (moved, true);
+            }
+            let op_key = locks.remove(&bare).expect("bare lock present");
+            let name = std::str::from_utf8(&bare).expect("legacy lock name");
+            let prefixed = NameKey::new(bucket_of(name), &bare);
+            locks.insert(prefixed.as_slice().to_vec(), op_key);
+            moved = true;
+        }
+        (moved, locks.keys_range(vec![b'0']..).next().is_some())
+    })
 }
 
 // Advance the cursor only after writing the marker. Rows finalized since the

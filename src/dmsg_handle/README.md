@@ -161,7 +161,7 @@ handle 是全局唯一的名称注册表，所有 user home 共用。它不保�
 | 1 | `LEGACY_NAMES`（旧 schema 10/11 活跃名称表，懒初始化，增量迁入 memory 11 后排空） |
 | 2 | `LEGACY`：名称 → `LegacyReservation` |
 | 3 | `OPS`：op key → 注册收费操作（终态按方案 B TTL 淘汰） |
-| 4 | `LOCKS`：4 字节大端桶号和名称 → 持锁操作的 op key；升级前按名称保存的锁在原扣款结算时释放 |
+| 4 | `LOCKS`：4 字节大端桶号和名称 → 持锁操作的 op key；升级前按名称保存的锁在迁移期间按预算改写为桶前缀键，改写前及结算时仍兼容识别 |
 | 5、8 | `LEGACY_EVENTS`（旧 schema `StableLog` 索引与数据，懒初始化，按 `legacy_events_end` 只读回退） |
 | 6 | `ACTIVE_ACCOUNTS`：有未决扣款的账户 |
 | 7 | `OWNERSHIP`：op key → 认领或转移回执（按方案 B TTL 淘汰） |
@@ -174,7 +174,7 @@ handle 是全局唯一的名称注册表，所有 user home 共用。它不保�
 
 op key 为 `digest("dmsg/handle-operation/v1", (account_id, op_id))`。私有的 `stable_codec.rs` 负责冷配置兼容 CBOR 与定长/紧凑二进制编码，不影响公开 Candid、摘要和认证叶编码。heap 保存 `CachedConfig`（含预排序 `home_fingerprints`、`paused_homes` 与预编码的 `config_cbor` / 哈希）、认证树顶层 64 KiB 节点缓存、调用 guard（`ChargeGuard` / `AuthGuard`）和有界限流表（`RateState`）。没有 `pre_upgrade`；`post_upgrade` 校验 schema、记录 `performance_counter(1)` 指令数、推进首批迁移（若有）并重新发布根哈希。
 
-注册在发出扣款时同时预留全局和所在桶的名额，结算时释放两处预留。若要回退到 `491adea` 的 Wasm，须先确认 `handle_stats.pending == 0`，该版本只识别裸名称锁。新终态操作和权属回执保存各自的到期时间。迁移只为尚无到期时间的旧记录补建索引；迁移和清理每处理一条记录就重新检查指令预算。全部名称迁完后，旧 owner 索引通过重置表头和分配器一次性清空。
+注册在发出扣款时同时预留全局和所在桶的名额，结算时释放两处预留。若要回退到 `491adea` 的 Wasm，须先确认 `handle_stats.pending == 0` 且 `migration_pending == false`（该版本只识别裸名称锁，且不读取 `retire_at` 保护窗口）。新终态操作和权属回执保存各自的到期时间；迁移按预算改写遗留裸名称锁，并只为尚无到期时间的旧记录补建索引。迁移和清理每处理一条记录就重新检查指令预算；超限的历史 `LEGACY_EVENTS` 游标一次推进到位，单批上限仅约束 `EVENTS_V2` 逐条删除。全部名称迁完后，旧 owner 索引通过重置表头和分配器一次性清空；手动 `prune_handle_history` 每次最多推进一个迁移阶段并继续调度零延迟后台定时器。
 
 ### 容量与成本
 
@@ -189,7 +189,7 @@ op key 为 `digest("dmsg/handle-operation/v1", (account_id, op_id))`。私有的
 - **并发、限流与单桶上限**：`max_inflight_auth` 默认 256（1–10,000）、`auth_failures_per_minute` 默认 120（0–100,000）、`account_daily_registration_failures` 默认 16（0–1,000）、`account_daily_transfers` 默认 32（0–10,000）、`handle_transfer_cooldown_ms` 默认 0（0–7 天）、`op_retry_cooldown_ms` 默认 5 秒（0–1 小时）、`max_bucket_names` 默认 `1,024`（`0` 关闭或 `64..=100,000`）。
 - **旧名快照**：不超过 `1,000,000` 条，每批导入 1–256 条，每条最多 16 个冻结管理员。
 
-`dmsg_handle` 使用 `dmsg_protocol` / `dmsg_runtime` 的最小 `handle` feature、`codegen-units = 1` 与独立 Wasm 构建。在 `491adea` 上，release Wasm 体积实测为原始 `3,438,502` 字节、`ic-wasm metadata` + `shrink` + `wasm-opt -O3` 后 `2,223,535` 字节（约 `2.12 MiB`）、`gzip -n` 后 `737,635` 字节（约 `720.3 KiB`）。
+`dmsg_handle` 使用 `dmsg_protocol` / `dmsg_runtime` 的最小 `handle` feature、`codegen-units = 1` 与独立 Wasm 构建；当前 schema 12 release Wasm 体积实测为原始 `3,478,233` 字节、`ic-wasm metadata` + `shrink` + `wasm-opt -O3` 后 `2,246,881` 字节（约 `2.14 MiB`）、`gzip -n` 后 `746,258` 字节（约 `728.8 KiB`）。
 
 schema 12 常规升级不遍历名称（仅 schema 10/11 → 12 触发增量迁移）。下表为 **2026-10-06 在 schema 9（历史基线，不含 schema 11 的 `OWNERS`/`display_handle`，也不含 schema 12 的紧凑 `NAMES_V2`/`OWNERS_V2` 与 TTL 淘汰）**、Rust 1.98.1、PocketIC 16.0.0、release 配置下的 `handle_active_name_capacity_profile` 实测，名称均为 20 字节（当时的上限，现为 19 字节，测试已更新为 schema 12 布局与 19 字节名称；本轮尚未重跑 1,000 万–1 亿规模 profile）：
 
