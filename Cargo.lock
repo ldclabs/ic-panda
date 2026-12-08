@@ -4714,7 +4714,7 @@ dependencies = [
 
 [[package]]
 name = "ic_delegation_store"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "candid",
  "cbor2",
@@ -4730,7 +4730,7 @@ dependencies = [
 
 [[package]]
 name = "ic_message_types"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "candid",
  "ic-oss-types",
@@ -4741,7 +4741,7 @@ dependencies = [
 
 [[package]]
 name = "ic_name_identity"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "candid",
  "cbor2",
@@ -4761,7 +4761,7 @@ dependencies = [
 
 [[package]]
 name = "ic_panda_luckypool"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "base64 0.23.1",
  "candid",
@@ -4798,7 +4798,7 @@ dependencies = [
 
 [[package]]
 name = "ic_signin_with"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "base64 0.23.1",
  "bs58",
