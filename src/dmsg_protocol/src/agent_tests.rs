@@ -333,6 +333,7 @@ fn document_budget_covers_maximum_urls_and_later_safety_changes() {
 }
 
 /// Fixed account-approval digest for a registration.
+#[cfg(feature = "full")]
 #[test]
 fn register_controller_approval_digest_vector() {
     use dmsg_types::user::*;

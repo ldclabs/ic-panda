@@ -138,13 +138,8 @@ fn inspect_message() {
 /// Check a domain list for `/.well-known/ic-domains`. The principal origin's
 /// host must stay listed: every principal ID resolves at that custom domain.
 fn check_domains(init: &DirectoryInit, domains: &[String]) -> DirResult<()> {
-    agent::validate_custom_domains(domains)?;
-    let host = agent::origin_host(&init.principal_origin);
-    ensure_valid(
-        host.as_deref()
-            .is_some_and(|h| domains.iter().any(|d| d == h)),
-        "principal origin domain",
-    )
+    let host = agent::origin_host(&init.principal_origin).expect("validated directory origin");
+    agent::validate_domain_replacement(domains, &host)
 }
 
 fn step_background_work(
@@ -215,8 +210,12 @@ fn step_background_work(
     }
 
     // 5. Administrative incremental HTTP response recertification over v2 INDEX.
-    if c.http_recertify_active && c.records_migrated && within_instructions(instruction_limit) {
-        let (next, finished, _) =
+    if c.http_recertify_active
+        && c.records_migrated
+        && recertify_batch > 0
+        && within_instructions(instruction_limit)
+    {
+        let (next, finished) =
             step_http_recertify(c.http_recertify_cursor, recertify_batch, || {
                 within_instructions(instruction_limit)
             });
@@ -304,8 +303,12 @@ fn post_upgrade() {
         STABLE_SCHEMA => {}
         schema => panic!("unsupported directory stable schema {schema}"),
     }
-    agent::validate_directory_init(&c.init).expect("directory configuration");
-    check_domains(&c.init, &c.init.custom_domains).expect("directory domains");
+    agent::validate_stored_directory_init(&c.init).expect("directory configuration");
+    let host = agent::origin_host(&c.init.principal_origin).expect("validated directory origin");
+    assert!(
+        c.init.custom_domains.contains(&host),
+        "principal origin domain"
+    );
     agent::validate_directory_limits(&c.limits).expect("directory limits");
     assert!(
         c.paused_homes.iter().all(|h| c.init.user_homes.contains(h)),
@@ -519,7 +522,7 @@ fn admin_recertify_http() -> DirResult<()> {
         c.http_recertify_active = true;
         c.http_recertify_cursor = None;
         if c.records_migrated {
-            let (next, finished, _) = step_http_recertify(None, TIMER_RECERTIFY_BATCH, || {
+            let (next, finished) = step_http_recertify(None, TIMER_RECERTIFY_BATCH, || {
                 within_instructions(TIMER_INSTRUCTIONS)
             });
             c.http_recertify_cursor = next;
@@ -562,61 +565,25 @@ fn publication(id: &AccountId, principal_origin: &str, meta: &RecordMeta) -> Pub
 /// publication, and the same version with other content is rejected.
 #[ic_cdk::update(guard = "guard_publish_arg")]
 fn publish(account_id: AccountId, state: PrincipalPublicationInput) -> DirResult<Publication> {
-    let state = PrincipalState::from(state);
     let caller = ic_cdk::api::msg_caller();
-    let (init_for_render, limits, home_idx, records_migrated, paused, current) =
-        with_config(|cached| {
-            let records_migrated = cached.config.records_migrated;
-            let paused = cached.is_home_paused(caller);
-            let current = load_meta(
-                &account_id,
-                &cached.config.init.user_homes,
-                records_migrated,
-            );
-            let authorized = match &current {
-                Some(meta) => meta.home_user == caller,
-                None => cached.is_account_home(caller, &account_id),
-            };
-            if !authorized {
-                return Err(Error::Forbidden);
-            }
-            if let Some(meta) = &current
-                && state.version < meta.version
-            {
-                return Ok((
-                    None,
-                    cached.config.limits.clone(),
-                    0u8,
-                    records_migrated,
-                    paused,
-                    Some(*meta),
-                ));
-            }
-            let home_idx = cached.home_index(caller).ok_or(Error::Forbidden)?;
-            Ok((
-                Some(cached.config.init.clone()),
-                cached.config.limits.clone(),
-                home_idx,
-                records_migrated,
-                paused,
-                current,
-            ))
-        })?;
+    with_config(|cached| publish_from_home(cached, caller, account_id, state.into()))
+}
 
-    if let Some(meta) = &current
-        && state.version < meta.version
-    {
-        return with_config(|cached| {
-            Ok(publication(
-                &account_id,
-                &cached.config.init.principal_origin,
-                meta,
-            ))
-        });
-    }
-
-    let init = init_for_render.expect("authorized non-stale publish");
+fn publish_from_home(
+    cached: &CachedConfig,
+    caller: Principal,
+    account_id: AccountId,
+    state: PrincipalState,
+) -> DirResult<Publication> {
+    let home_idx = cached.home_index(caller).ok_or(Error::Forbidden)?;
+    let init = &cached.config.init;
+    let records_migrated = cached.config.records_migrated;
+    let current = load_meta(&account_id, &init.user_homes, records_migrated);
     if let Some(meta) = &current {
+        ensure(meta.home_user == caller, Error::Forbidden)?;
+        if state.version < meta.version {
+            return Ok(publication(&account_id, &init.principal_origin, meta));
+        }
         if state.version == meta.version {
             // Valid stored records never exceed these bounds; reject oversized
             // conflicting replays before canonical CBOR serialization.
@@ -635,11 +602,19 @@ fn publish(account_id: AccountId, state: PrincipalPublicationInput) -> DirResult
         }
         ensure(state.updated_at > meta.updated_at, Error::IntegrityFailed)?;
     } else {
+        ensure(
+            cached.is_account_home(home_idx, &account_id),
+            Error::Forbidden,
+        )?;
         ensure_valid(state.version > 0, "principal version")?;
         ensure_valid(state.updated_at > 0, "principal updated_at")?;
     }
 
-    ensure(!paused, Error::Unavailable("user home paused".into()))?;
+    ensure(
+        !cached.is_home_paused(caller),
+        Error::Unavailable("user home paused".into()),
+    )?;
+    let limits = &cached.config.limits;
     if current.is_none() {
         ensure(
             count(records_migrated) < limits.max_publications,
@@ -658,7 +633,7 @@ fn publish(account_id: AccountId, state: PrincipalPublicationInput) -> DirResult
         Error::QuotaExceeded,
     )?;
 
-    let document = agent::render_principal_document(&init, &account_id, &state)?;
+    let document = agent::render_principal_document(init, &account_id, &state)?;
     ensure(
         document.len() <= agent::MAX_PRINCIPAL_DOCUMENT_BYTES,
         Error::QuotaExceeded,

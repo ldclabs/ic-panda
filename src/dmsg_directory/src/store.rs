@@ -1,4 +1,6 @@
-use crate::blob_store::{BlobCounters, BlobStore, CODEC_DEFLATE, decode_document, encode_document};
+use crate::blob_store::{
+    BlobChain, BlobCounters, BlobStore, CODEC_DEFLATE, decode_document, encode_document,
+};
 use crate::http::{self, CertMigration, DomainsCert};
 use candid::Principal;
 use dmsg_protocol::agent;
@@ -85,7 +87,7 @@ impl Config {
 /// and certified `/.well-known/ic-domains` hashes.
 pub(crate) struct CachedConfig {
     pub(crate) config: Config,
-    home_fingerprints: Vec<(Principal, [u8; 5])>,
+    home_fingerprints: Vec<[u8; 5]>,
     pub(crate) domains_cert: DomainsCert,
 }
 
@@ -102,8 +104,7 @@ impl CachedConfig {
                     &config.init.issuer_namespace,
                     home,
                 );
-                let fp: [u8; 5] = digest[..5].try_into().expect("5-byte fingerprint");
-                (home, fp)
+                digest[..5].try_into().expect("5-byte fingerprint")
             })
             .collect();
         let domains_cert = http::build_domains_cert(&config.init.custom_domains);
@@ -131,13 +132,8 @@ impl CachedConfig {
         self.config.paused_homes.binary_search(&home).is_ok()
     }
 
-    pub(crate) fn is_account_home(&self, home: Principal, id: &AccountId) -> bool {
-        !id.is_empty()
-            && self
-                .home_fingerprints
-                .iter()
-                .find(|(h, _)| *h == home)
-                .is_some_and(|(_, fp)| id.as_slice()[4..9] == fp[..])
+    pub(crate) fn is_account_home(&self, home_idx: u8, id: &AccountId) -> bool {
+        !id.is_empty() && id.as_slice()[4..9] == self.home_fingerprints[usize::from(home_idx)]
     }
 }
 
@@ -159,7 +155,7 @@ pub(crate) struct FixedMeta {
     pub(crate) home_idx: u8,
     pub(crate) raw_len: u32,
     pub(crate) stored_len: u32,
-    pub(crate) blob_head: u32,
+    pub(crate) blob: BlobChain,
     pub(crate) version: u64,
     pub(crate) updated_at: u64,
     pub(crate) state_digest: Hash,
@@ -182,8 +178,8 @@ impl Storable for FixedMeta {
         out[1] = self.home_idx;
         out[4..8].copy_from_slice(&self.raw_len.to_be_bytes());
         out[8..12].copy_from_slice(&self.stored_len.to_be_bytes());
-        out[12..16].copy_from_slice(&self.blob_head.to_be_bytes());
-        // Bytes 16..20 reserved (zero) for future expansion.
+        out[12..16].copy_from_slice(&self.blob.head.to_be_bytes());
+        out[16..20].copy_from_slice(&self.blob.tail.to_be_bytes());
         out[20..28].copy_from_slice(&self.version.to_be_bytes());
         out[28..36].copy_from_slice(&self.updated_at.to_be_bytes());
         out[36..68].copy_from_slice(self.state_digest.as_slice());
@@ -199,7 +195,10 @@ impl Storable for FixedMeta {
             home_idx: b[1],
             raw_len: u32::from_be_bytes(b[4..8].try_into().expect("raw_len")),
             stored_len: u32::from_be_bytes(b[8..12].try_into().expect("stored_len")),
-            blob_head: u32::from_be_bytes(b[12..16].try_into().expect("blob_head")),
+            blob: BlobChain {
+                head: u32::from_be_bytes(b[12..16].try_into().expect("blob_head")),
+                tail: u32::from_be_bytes(b[16..20].try_into().expect("blob_tail")),
+            },
             version: u64::from_be_bytes(b[20..28].try_into().expect("version")),
             updated_at: u64::from_be_bytes(b[28..36].try_into().expect("updated_at")),
             state_digest: Hash::new(b[36..68].try_into().expect("state_digest")),
@@ -314,7 +313,7 @@ pub(crate) fn load_document_digest(id: &AccountId, records_migrated: bool) -> Op
 pub(crate) fn load_document(id: &AccountId, records_migrated: bool) -> Option<(Vec<u8>, Hash)> {
     let key = account_key(id);
     if let Some(meta) = INDEX.with_borrow(|t| t.get(&key)) {
-        let stored = BLOBS.with_borrow(|b| b.read(meta.blob_head, meta.stored_len as usize));
+        let stored = BLOBS.with_borrow(|b| b.read(meta.blob.head, meta.stored_len as usize));
         let raw = decode_document(meta.codec, stored, meta.raw_len as usize);
         return Some((raw, meta.document_digest));
     }
@@ -359,13 +358,13 @@ fn write_v2_record(
     let (codec, encoded) = encode_document(document);
     let old = INDEX.with_borrow(|t| t.get(&key)).map(|prev| {
         (
-            prev.blob_head,
+            prev.blob,
             prev.stored_len as usize,
             prev.raw_len as usize,
             prev.codec == CODEC_DEFLATE,
         )
     });
-    let blob_head = BLOBS.with_borrow_mut(|b| {
+    let blob = BLOBS.with_borrow_mut(|b| {
         b.replace(
             encoded.as_ref(),
             document.len(),
@@ -378,7 +377,7 @@ fn write_v2_record(
         home_idx,
         raw_len: u32::try_from(document.len()).expect("document length fits u32"),
         stored_len: u32::try_from(encoded.len()).expect("stored length fits u32"),
-        blob_head,
+        blob,
         version,
         updated_at,
         state_digest,
@@ -429,36 +428,24 @@ pub(crate) fn step_schema6_doc_backfill(
     within_budget: impl Fn() -> bool,
 ) -> (Option<[u8; 12]>, bool) {
     use std::ops::Bound::{Excluded, Unbounded};
-    let page: Vec<(Vec<u8>, Record)> = LEGACY_RECORDS.with_borrow(|records| {
-        let start = match cursor {
-            Some(c) => Excluded(c.to_vec()),
-            None => Unbounded,
-        };
-        records
-            .range((start, Unbounded))
-            .take(max_records.saturating_add(1))
-            .map(|entry| (entry.key().clone(), entry.value().into_inner()))
-            .collect()
-    });
-    let mut has_more = page.len() > max_records;
-    for (processed, (key, record)) in page.into_iter().take(max_records).enumerate() {
-        if processed > 0 && !within_budget() {
-            has_more = true;
-            break;
+    let start = cursor.map_or(Unbounded, |key| Excluded(key.to_vec()));
+    LEGACY_RECORDS.with_borrow(|records| {
+        for (processed, entry) in records.range((start, Unbounded)).enumerate() {
+            if processed == max_records || (processed > 0 && !within_budget()) {
+                return (cursor, false);
+            }
+            let record = entry.value().into_inner();
+            assert_eq!(
+                dmsg_protocol::sha256(&record.document),
+                record.document_digest,
+                "stored principal document digest",
+            );
+            let key = entry.key().as_slice();
+            http::certify_document_body(key, &record.document);
+            cursor = Some(key.try_into().expect("12-byte legacy key"));
         }
-        assert_eq!(
-            dmsg_protocol::sha256(&record.document),
-            record.document_digest,
-            "stored principal document digest",
-        );
-        http::certify_document_body(&key, &record.document);
-        cursor = Some(key.try_into().expect("12-byte legacy key"));
-    }
-    if has_more {
-        (cursor, false)
-    } else {
         (None, true)
-    }
+    })
 }
 
 /// Move up to `max_records` legacy schema 6/7 entries from `memory(1)` into
@@ -507,43 +494,31 @@ pub(crate) fn step_record_migration(
 }
 
 /// Incrementally recertify HTTP document response hashes across `INDEX`
-/// without reading or decompressing `BLOBS`. Returns `(next_cursor, finished, changed)`.
+/// without reading or decompressing `BLOBS`. Returns `(next_cursor, finished)`.
 pub(crate) fn step_http_recertify(
     mut cursor: Option<[u8; 12]>,
     max_records: usize,
     within_budget: impl Fn() -> bool,
-) -> (Option<[u8; 12]>, bool, bool) {
+) -> (Option<[u8; 12]>, bool) {
     use std::ops::Bound::{Excluded, Unbounded};
-    let page: Vec<([u8; 12], Hash)> = INDEX.with_borrow(|index| {
-        let start = match cursor {
-            Some(c) => Excluded(c),
-            None => Unbounded,
-        };
-        index
-            .range((start, Unbounded))
-            .take(max_records.saturating_add(1))
-            .map(|entry| (*entry.key(), entry.value().document_digest))
-            .collect()
-    });
-    let mut has_more = page.len() > max_records;
+    let start = cursor.map_or(Unbounded, Excluded);
     let mut changed = false;
-    for (processed, (key, digest)) in page.into_iter().take(max_records).enumerate() {
-        if processed > 0 && !within_budget() {
-            has_more = true;
-            break;
+    let progress = INDEX.with_borrow(|index| {
+        for (processed, entry) in index.range((start, Unbounded)).enumerate() {
+            if processed == max_records || (processed > 0 && !within_budget()) {
+                return (cursor, false);
+            }
+            let key = *entry.key();
+            changed |=
+                http::recertify_document_http(&AccountId(key), entry.value().document_digest);
+            cursor = Some(key);
         }
-        let id = AccountId(key);
-        changed |= http::recertify_document_http(&id, digest);
-        cursor = Some(key);
-    }
+        (None, true)
+    });
     if changed {
         http::publish();
     }
-    if has_more {
-        (cursor, false, changed)
-    } else {
-        (None, true, changed)
-    }
+    progress
 }
 
 #[cfg(test)]
@@ -557,7 +532,10 @@ mod tests {
             home_idx: 17,
             raw_len: 42_000,
             stored_len: 9_123,
-            blob_head: 777,
+            blob: BlobChain {
+                head: 777,
+                tail: 800,
+            },
             version: 9,
             updated_at: 1_790_000_000_123,
             state_digest: Hash::new([3; 32]),
@@ -566,5 +544,28 @@ mod tests {
         let bytes = meta.to_bytes();
         assert_eq!(bytes.len(), FIXED_META_SIZE);
         assert_eq!(FixedMeta::from_bytes(bytes), meta);
+    }
+
+    #[test]
+    fn schema6_backfill_checks_budget_before_decoding_the_next_body() {
+        let first = [1; 12];
+        let mut records = StableBTreeMap::init(memory(1));
+        records.insert(
+            first.to_vec(),
+            dmsg_runtime::storage::compact_bytes(&Record {
+                home_user: Principal::from_slice(&[1]),
+                version: 1,
+                updated_at: 1,
+                state_digest: Hash::new([0; 32]),
+                document_digest: dmsg_protocol::sha256(b"{}"),
+                document: b"{}".to_vec().into(),
+            }),
+        );
+        // An invalid CBOR sentinel makes an eager read beyond the budget observable.
+        records.insert(vec![2; 12], vec![0xff]);
+        assert_eq!(
+            step_schema6_doc_backfill(None, 512, || false),
+            (Some(first), false)
+        );
     }
 }

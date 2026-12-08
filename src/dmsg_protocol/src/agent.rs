@@ -57,7 +57,6 @@ fn validate_metadata_fields(document: &sdk::PrincipalDocument) -> Result<Vec<u8>
         validate_metadata_url(avatar)?;
     }
     ensure(document.links.len() <= 100, Error::QuotaExceeded)?;
-    let mut link_urls = BTreeSet::new();
     for link in &document.links {
         ensure_valid(
             !link.name.trim().is_empty()
@@ -69,13 +68,17 @@ fn validate_metadata_fields(document: &sdk::PrincipalDocument) -> Result<Vec<u8>
             "principal link",
         )?;
         validate_metadata_url(&link.url)?;
-        link_urls.insert(link.url.as_str());
     }
     // extra remains the SDK's open JSON object; dMsg's link_images extension
     // maps a link URL to its HTTPS image URL, preserving legacy artwork.
     if let Some(images) = document.extra.get("dmsg.link_images") {
         let images = images.as_object().ok_or_else(|| invalid("link images"))?;
         ensure(images.len() <= 100, Error::QuotaExceeded)?;
+        let link_urls: BTreeSet<_> = document
+            .links
+            .iter()
+            .map(|link| link.url.as_str())
+            .collect();
         for (link, image) in images {
             ensure_valid(link_urls.contains(link.as_str()), "link image target")?;
             validate_metadata_url(image.as_str().ok_or_else(|| invalid("link image URL"))?)?;
@@ -382,12 +385,27 @@ fn is_valid_dns_domain(domain: &str) -> bool {
 /// Validate the domains served at `/.well-known/ic-domains`: at most eight
 /// distinct lowercase multi-label DNS names (1..=253 bytes, RFC 1123 labels 1..=63 bytes).
 pub fn validate_custom_domains(domains: &[String]) -> Result<()> {
+    validate_domain_list(domains, None)
+}
+
+/// Validate a replacement list for an installed directory. Its permanent host
+/// may have been admitted before the multi-label DNS requirement.
+pub fn validate_domain_replacement(domains: &[String], permanent_host: &str) -> Result<()> {
+    ensure_valid(
+        domains.iter().any(|d| d == permanent_host),
+        "principal origin domain",
+    )?;
+    validate_domain_list(domains, Some(permanent_host))
+}
+
+fn validate_domain_list(domains: &[String], permanent_host: Option<&str>) -> Result<()> {
     let mut seen = BTreeSet::new();
     ensure_valid(
         domains.len() <= 8
-            && domains
-                .iter()
-                .all(|d| is_valid_dns_domain(d) && seen.insert(d.as_str())),
+            && domains.iter().all(|d| {
+                (Some(d.as_str()) == permanent_host || is_valid_dns_domain(d))
+                    && seen.insert(d.as_str())
+            }),
         "directory domains",
     )
 }
@@ -422,13 +440,34 @@ pub fn origin_host(origin: &str) -> Option<String> {
 /// Invalid configuration returns `Error::InvalidInput`, `Error::AuthRequired`,
 /// `Error::QuotaExceeded` or, for colliding home fingerprints, `Error::IntegrityFailed`.
 pub fn validate_directory_init(config: &DirectoryInit) -> Result<()> {
+    validate_custom_domains(&config.custom_domains)?;
+    validate_directory_settings(config)
+}
+
+/// Recheck an installed configuration using the domain syntax accepted since
+/// schema 6. Domain registration rules apply when governance replaces the list.
+pub fn validate_stored_directory_init(config: &DirectoryInit) -> Result<()> {
+    ensure_valid(
+        config.custom_domains.len() <= 8
+            && config.custom_domains.iter().all(|d| {
+                !d.is_empty()
+                    && d.len() <= 253
+                    && d.bytes().all(|b| {
+                        b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'-')
+                    })
+            }),
+        "directory domains",
+    )?;
+    validate_directory_settings(config)
+}
+
+fn validate_directory_settings(config: &DirectoryInit) -> Result<()> {
     validate_namespace(&config.issuer_namespace)?;
     validate_user_homes(
         &config.environment,
         &config.issuer_namespace,
         &config.user_homes,
     )?;
-    validate_custom_domains(&config.custom_domains)?;
     authenticated(config.governance)?;
     validate_principal_origin(&config.principal_origin)?;
     validate_principal_origin(&config.controller_source)?;
@@ -451,6 +490,6 @@ pub use crate::cose::{
     is_account_home, validate_user_homes,
 };
 
-#[cfg(all(test, feature = "full"))]
+#[cfg(test)]
 #[path = "agent_tests.rs"]
 mod tests;

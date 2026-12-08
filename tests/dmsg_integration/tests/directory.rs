@@ -199,10 +199,10 @@ impl Fixture {
         response
     }
 
-    fn upgrade(&self) -> bool {
+    fn upgrade(&self) {
         self.ic
             .upgrade_canister(self.directory, wasm(), vec![], None)
-            .is_ok()
+            .expect("upgrade directory");
     }
 }
 
@@ -317,7 +317,7 @@ fn http_routes_and_changed_documents_are_certified() {
         .with_body(original.body().to_vec())
         .build();
     assert!(!f.verify(HttpRequest::get(&path).build(), tampered));
-    assert!(f.upgrade());
+    f.upgrade();
     assert_eq!(f.get(&path).body(), updated.body());
     assert_eq!(f.get("/favicon.ico").body(), icon.body());
     assert_eq!(f.get("/unknown").status_code().as_u16(), 404);
@@ -425,7 +425,7 @@ fn governance_appends_homes_replaces_domains_and_upgrades_keep_configuration() {
     let mut expected = f.config.clone();
     expected.user_homes.push(home);
     expected.custom_domains = domains;
-    assert!(f.upgrade());
+    f.upgrade();
     let actual: DirectoryInit = f.query("directory_config", ());
     assert_eq!(actual, expected);
     for (id, publication) in [(first, initial), (second, other)] {
@@ -620,7 +620,7 @@ fn governance_limits_home_pause_recertification_and_batch_query() {
     let id2 = f.id(0, 2);
     let id3 = f.id(1, 1);
     let s1 = state(1);
-    let p1 = f.publish(0, id1, &s1).unwrap();
+    f.publish(0, id1, &s1).unwrap();
     assert_eq!(f.publish(0, id2, &s1), Err(Error::QuotaExceeded));
 
     let mut retired = s1.clone();
@@ -630,7 +630,6 @@ fn governance_limits_home_pause_recertification_and_batch_query() {
     let p1_v2 = f.publish(0, id1, &retired).unwrap();
     assert_eq!(p1_v2.version, 2);
 
-    // Low liquid-cycle reserve blocks new writes but still allows idempotent replays.
     // Low liquid-cycle reserve blocks new writes (via freezing_threshold) while
     // still allowing idempotent and older-version replays.
     f.update::<_, Result<()>>(
@@ -670,8 +669,6 @@ fn governance_limits_home_pause_recertification_and_batch_query() {
         },
     )
     .unwrap();
-    let _ = p1;
-
     // Restore normal limits and test per-home pause/resume.
     f.update::<_, Result<()>>(
         governance(),
@@ -758,12 +755,20 @@ fn governance_limits_home_pause_recertification_and_batch_query() {
 }
 
 #[test]
+#[ignore = "requires DMSG_SCHEMA6_DIRECTORY_WASM pointing to a schema-6 release Wasm"]
+fn in_place_upgrade_from_schema6_backfills_document_proofs() {
+    check_legacy_upgrade("DMSG_SCHEMA6_DIRECTORY_WASM");
+}
+
+#[test]
 #[ignore = "requires DMSG_SCHEMA7_DIRECTORY_WASM pointing to a schema-7 release Wasm"]
 fn in_place_upgrade_from_schema7_migrates_incrementally() {
-    let old_path =
-        std::env::var_os("DMSG_SCHEMA7_DIRECTORY_WASM").expect("set DMSG_SCHEMA7_DIRECTORY_WASM");
-    let old_wasm = std::fs::read(old_path).expect("read schema-7 wasm");
+    check_legacy_upgrade("DMSG_SCHEMA7_DIRECTORY_WASM");
+}
 
+fn check_legacy_upgrade(wasm_variable: &str) {
+    let old_wasm = std::fs::read(std::env::var_os(wasm_variable).expect(wasm_variable))
+        .expect("read legacy directory Wasm");
     let ic = PocketIcBuilder::new()
         .with_nns_subnet()
         .with_application_subnet()
@@ -775,11 +780,15 @@ fn in_place_upgrade_from_schema7_migrates_incrementally() {
         environment: Environment::Local,
         issuer_namespace: "https://dmsg.test/u/".into(),
         user_homes: vec![homes[0]],
-        principal_origin: "https://id.dmsg.test".into(),
+        principal_origin: "https://localhost".into(),
         controller_source: "https://dmsg.test".into(),
         delegation_service: "https://api.dmsg.test".into(),
         profile_url_prefix: "https://dmsg.test/".into(),
-        custom_domains: vec!["id.dmsg.test".into()],
+        custom_domains: vec![
+            "localhost".into(),
+            "id.dmsg.test".into(),
+            "id.dmsg.test".into(),
+        ],
         governance: governance(),
     };
     ic.install_canister(
@@ -795,36 +804,39 @@ fn in_place_upgrade_from_schema7_migrates_incrementally() {
         config,
     };
 
-    // Publish 320 accounts (> POST_UPGRADE_RECORD_MIGRATE_BATCH = 256) on schema 7.
+    // Cross both the record (256) and certification (1,024) migration batches.
+    const ACCOUNTS: u32 = 1_100;
     let base = state(2);
     let mut expected_digests = Vec::new();
-    for i in 1..=320u32 {
+    for i in 1..=ACCOUNTS {
         let id = f.id(0, i);
         let pub_info = f.publish(0, id, &base).unwrap();
         expected_digests.push((id, pub_info.document_digest));
     }
 
-    assert!(f.upgrade());
+    let old_domains = f.get("/.well-known/ic-domains").body().to_vec();
+    f.upgrade();
+    assert_eq!(f.get("/.well-known/ic-domains").body(), old_domains);
 
     // Immediately after upgrade (mid-migration), reads and concurrent updates must stay exact.
     let mid: DirectoryStats = f.query("directory_stats", ());
-    assert_eq!(mid.publications, 320);
+    assert_eq!(mid.publications, u64::from(ACCOUNTS));
     assert!(mid.legacy_records > 0 && mid.migration_pending);
-    let (tail_id, _) = expected_digests[319];
+    let (tail_id, original_digest) = *expected_digests.last().unwrap();
     assert_eq!(
         sha256(f.get(&format!("/{tail_id}")).body()),
-        expected_digests[319].1
+        original_digest
     );
     let mut updated = base.clone();
     updated.version = 2;
     updated.updated_at += 1;
     updated.controllers[0].name = Some("mid-migration".into());
     let updated_pub = f.publish(0, tail_id, &updated).unwrap();
-    expected_digests[319].1 = updated_pub.document_digest;
+    expected_digests.last_mut().unwrap().1 = updated_pub.document_digest;
 
     // Total publications must never double-count across INDEX and LEGACY_RECORDS.
     let after_write: DirectoryStats = f.query("directory_stats", ());
-    assert_eq!(after_write.publications, 320);
+    assert_eq!(after_write.publications, u64::from(ACCOUNTS));
 
     // Drain background timer ticks until migration finishes.
     for _ in 0..30 {
@@ -838,15 +850,15 @@ fn in_place_upgrade_from_schema7_migrates_incrementally() {
     let done: DirectoryStats = f.query("directory_stats", ());
     assert!(!done.migration_pending, "{done:?}");
     assert_eq!(done.legacy_records, 0);
-    assert_eq!(done.publications, 320);
-    assert_eq!(done.compressed_documents, 320);
+    assert_eq!(done.publications, u64::from(ACCOUNTS));
+    assert_eq!(done.compressed_documents, u64::from(ACCOUNTS));
     assert!(done.stored_document_bytes * 2 < done.raw_document_bytes);
 
     for (id, digest) in [
         expected_digests[0],
         expected_digests[127],
         expected_digests[255],
-        expected_digests[319],
+        *expected_digests.last().unwrap(),
     ] {
         let resp = f.get(&format!("/{id}"));
         assert_eq!(resp.status_code().as_u16(), 200);
@@ -859,13 +871,21 @@ fn in_place_upgrade_from_schema7_migrates_incrementally() {
         assert_eq!(batch.entries[0].value.as_deref().unwrap(), resp.body());
     }
     // Subsequent schema 8 -> 8 upgrade stays Ready and preserves all records.
-    assert!(f.upgrade());
+    f.upgrade();
     let reupgraded: DirectoryStats = f.query("directory_stats", ());
     assert!(!reupgraded.migration_pending);
-    assert_eq!(reupgraded.publications, 320);
+    assert_eq!(reupgraded.publications, u64::from(ACCOUNTS));
     assert_eq!(
         sha256(f.get(&format!("/{tail_id}")).body()),
         updated_pub.document_digest
+    );
+    assert_eq!(f.get("/.well-known/ic-domains").body(), old_domains);
+    let domains = vec!["localhost".to_string(), "new.dmsg.test".into()];
+    f.update::<_, Result<()>>(governance(), "admin_set_custom_domains", (&domains,))
+        .unwrap();
+    assert_eq!(
+        f.get("/.well-known/ic-domains").body(),
+        b"localhost\nnew.dmsg.test"
     );
 }
 
@@ -910,18 +930,32 @@ fn directory_cost_and_rebuild_profile() {
             .memory_metrics
             .wasm_memory_size;
     let before = f.ic.cycle_balance(f.directory);
-    assert!(f.upgrade());
+    f.upgrade();
     let cycles = before - f.ic.cycle_balance(f.directory);
     let after_heap =
         f.ic.canister_status(f.directory, None)
             .unwrap()
             .memory_metrics
             .wasm_memory_size;
-    let stats: DirectoryStats = f.query("directory_stats", ());
+    #[derive(CandidType, serde::Deserialize)]
+    struct ProfileStats {
+        stable_pages: u64,
+        raw_document_bytes: Option<u64>,
+        stored_document_bytes: Option<u64>,
+        compressed_documents: Option<u64>,
+    }
+    let stats: ProfileStats = f.query("directory_stats", ());
     println!(
-        "directory_rebuild records=130 heap_before={before_heap} heap_after={after_heap} cycles={cycles} raw_bytes={} stored_bytes={} compressed={}",
-        stats.raw_document_bytes, stats.stored_document_bytes, stats.compressed_documents,
+        "directory_rebuild records=130 heap_before={before_heap} heap_after={after_heap} cycles={cycles} stable_pages={}",
+        stats.stable_pages,
     );
+    if let (Some(raw), Some(stored), Some(compressed)) = (
+        stats.raw_document_bytes,
+        stats.stored_document_bytes,
+        stats.compressed_documents,
+    ) {
+        println!("directory_storage raw_bytes={raw} stored_bytes={stored} compressed={compressed}");
+    }
     for i in [1, 64, 128] {
         let id = f.id(0, 1_000 + i);
         assert_eq!(

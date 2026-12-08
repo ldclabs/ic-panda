@@ -53,7 +53,7 @@ flowchart LR
 2. **旧版本**：`state.version` 小于已发布版本时直接返回当前 `Publication`，不校验传入的状态，乱序或重复的重试因此无害。
 3. **同版本**：`digest("dmsg/principal-state/v1", state)` 必须等于记录中的摘要，相同时返回当前 `Publication`，不同时返回 `IdempotencyConflict`。
 4. **新版本**：首次发布要求 `version > 0` 与 `updated_at > 0`，且总发布数低于 `max_publications`（达到上限后仍允许已发布账户提交更新，不阻塞退役/泄露处置）；已有账户要求 `updated_at` 严格大于已发布值，否则返回 `IntegrityFailed`。同时检查 home 未被暂停、`canister_liquid_cycle_balance >= min_liquid_cycles`（为 `0` 时关闭），以及 `controllers ≤ 32`、`metadata ≤ 32 KiB`。随后以严格 I-JSON 单次解析并渲染文档（拒绝重复 JSON 键、越界整数及超深嵌套）：状态或配置不合法返回 `InvalidInput`，超出数量或字节上限返回 `QuotaExceeded`。版本可以跳号，home 只需推送最新状态。
-5. **提交**：仅在 `raw deflate` 严格缩小时压缩正文（保留逐字节原文），写入定长索引与分块 blob arena（若仍在迁移期内则删除旧表对应键），更新两条认证树并设置新的根哈希一次，返回 `Publication`。
+5. **提交**：仅在 `raw deflate` 至少节省一个 256 B 存储块时压缩正文，写入定长索引与分块 blob arena（若仍在迁移期内则删除旧表对应键），更新两条认证树并设置新的根哈希一次，返回 `Publication`。
 
 任何一步失败都不改变已发布的文档。`Publication` 包含 `principal_id`、`home_user`、`version`、`updated_at` 和正文的 SHA-256 `document_digest`。
 
@@ -79,7 +79,7 @@ flowchart LR
 - **认证方式**：HTTP 认证 v2，response-only，认证全部响应头；请求方法和 query 不参与认证。
 - **路由**：与认证库的路径规则一致：先做百分号解码，忽略连续斜线产生的空段，尾斜线是不同的路径，忽略 query。`//<id>`、百分号编码等等价写法返回同一个认证响应；非规范的账户文本、`/<id>/` 和 `/<id>/x` 返回 404。principal 解析仍只认文档 `id` 那个规范 URL。
 - **认证树**：`http_expr` 下每个表达式路径的第一段是 [`dmsg_runtime::cert_map::CompactCertMap`](../dmsg_runtime/src/cert_map.rs) 中的一个 key，值为该段子树的哈希：每个账户一个 20 字节规范 Xid key（`new_32`，85 B 节点 + 65 B 叶子），`.well-known` 对应域名列表，`favicon.ico` 对应图标，`<*>` 对应兜底 404；`documents` 使用 12 字节原始账户 ID（`new_15`，85 B 节点 + 48 B 叶子）。CEL 字符串、响应头哈希与固定响应子树在堆上预计算，热路径不重建 `HttpCertificationTree`。`http_request` 附带 `data_certificate` 前读取一次 `ic_cdk::api::time()`，避免副本 query cache 在长时间无写入时返回过期证书。
-- **证明**：200 响应的证明直接复用已读取的 `document_digest`，不再二次读库；404 证明在 O(1) 时间内仅提取最多 3 个唯一首段（`<*>`、请求首段与可选 `""`），`CertMap`/`CompactCertMap::witness` 亦对入参 key 去重，防止深层多段 404 URL 造成读放大；对 `/<account_id>/x` 仅读取 100 B 定长元数据中的 `document_digest`，不解压正文。
+- **证明**：200 响应的证明直接复用已读取的 `document_digest`，不再二次读库；404 证明仅需最多 3 个唯一首段（`<*>`、请求首段与可选 `""`），`CertMap`/`CompactCertMap::witness` 亦对入参 key 去重，防止深层多段 404 URL 造成读放大；对 `/<account_id>/x` 仅读取 100 B 定长元数据中的 `document_digest`，不解压正文。
 - **响应格式与在线重认证**：查询时用当前代码构造响应并与已认证哈希核对，不一致就 trap。schema 8 内的常规升级只重新认证 404、域名列表和 favicon，不访问文档；修改文档响应头或认证表达式时，可通过 `admin_recertify_http`（经 timer 分批遍历定长索引，不解压正文）在线重认证全部已发布文档。单元测试 `document_response_certification_is_pinned` 固定了文档响应的认证哈希，这类改动会先让它失败。
 
 ### 存储
@@ -92,15 +92,15 @@ flowchart LR
 | 1 | 历史 schema 6/7 `StableBTreeMap`（在线迁移完成后清空） |
 | 2、3 | 历史 HTTP `CertMap` 叶与 201 B 节点（在线迁移并校验 `len` / `root_hash` 一致后 `clear_fast`） |
 | 4、5 | 历史 JSON 文档 `CertMap` 叶与 201 B 节点（同上） |
-| 6 | v2 定长元数据索引 `StableBTreeMap<[u8; 12], FixedMeta>`（每条 100 B：`codec`、`home_idx`、`raw_len`、`stored_len`、`blob_head`、`version`、`updated_at`、`state_digest`、`document_digest`） |
-| 7 | v2 分块正文 arena `BlobStore`（256 B 块 = 4 B `next: u32` + 252 B 载荷，O(1) 链表拼接回收；slot 0 同步记录压缩计数与原始/存储字节数） |
+| 6 | v2 定长元数据索引 `StableBTreeMap<[u8; 12], FixedMeta>`（每条 100 B：`codec`、`home_idx`、`raw_len`、`stored_len`、`blob_head`、`blob_tail`、`version`、`updated_at`、`state_digest`、`document_digest`） |
+| 7 | v2 分块正文 arena `BlobStore`（256 B 块 = 4 B `next: u32` + 252 B 载荷，用链尾直接接回空闲链表。早期 schema 8 的索引将链尾字段留零，首次覆盖时才遍历旧链。slot 0 记录压缩计数与原始、存储字节数） |
 | 8、9 | v2 紧凑 HTTP `CompactCertMap::new_32`（85 B 节点 + 65 B 叶子 = 150 B/叶） |
 | 10、11 | v2 紧凑 JSON 文档 `CompactCertMap::new_15`（85 B 节点 + 48 B 叶子 = 133 B/叶） |
 
 `post_upgrade` 支持从 **schema 6、7、8** 无损原地升级，并校验已持久化配置、域名与限额：
-- **schema 6 → 8**：先在 `post_upgrade` 有界步长内将旧记录直接回填到紧凑 `memory(10..=11)`（跳过旧 `memory(4..=5)`；超大实例未完部分由 timer 续跑，期间 `principal_document(s)` 返回 `Pending`），完成后再增量迁移 HTTP 认证树与旧记录。
+- **schema 6 → 8**：先在 `post_upgrade` 的条数和指令预算内逐条读取旧文档，直接回填到紧凑 `memory(10..=11)`（跳过旧 `memory(4..=5)`；超大实例未完部分由 timer 续跑，期间 `principal_document(s)` 返回 `Pending`），完成后再增量迁移 HTTP 认证树与旧记录。
 - **schema 7 → 8**：`post_upgrade` 内联迁移一批认证叶（每树最多 1,024 条）与旧记录（最多 256 条），剩余部分通过 `ic_cdk_timers`（`Duration::ZERO`、2B 指令预算/批）后台完成；期间双读与双写保持 `INDEX` 与旧表严格互斥，`publications` 计数精确无重复。
-- **schema 8 → 8**：若无待续迁移则跳过无变化的配置写盘，仅重新认证 404、域名列表与 favicon，并输出升级指令与页数诊断日志。升级不读参数。
+- **schema 8 → 8**：若无待续迁移则跳过无变化的配置写盘，仅重新认证 404、域名列表与 favicon，并输出升级指令与页数诊断日志。升级不读参数。升级沿用已存域名列表及其认证正文，治理下次替换列表时按现行规则校验别名。
 
 `publish` 的输入 `metadata` 为可选字段：旧 home 未发送时按 `{}` 处理，新 home 可以直接发送 bytes；这使 Candid 接口兼容旧版。原 schema 6 的同版本重试只在四个旧字段的摘要全部一致且元数据恰为 `{}` 时接受，不重写原正文；修改展示字段必须推进版本。
 
@@ -108,7 +108,7 @@ flowchart LR
 
 - 安装后不可修改：`environment`、`issuer_namespace`、`principal_origin`、`controller_source`、`delegation_service`、`profile_url_prefix` 和 `governance`。
 - `admin_add_user_home(home)`：只能追加，最多 64 个，分配器指纹互不相同；已列出的 home 返回 `Ok`，不做改动。directory 读不到新 home 的配置，提交前用新 home 的 `user_config` 核对它的 `environment`、`issuer_namespace`、`principal_origin` 和 `directory_canister`。
-- `admin_set_custom_domains(domains)`：整体替换，最多 8 个不重复的小写多段 RFC 1123 DNS 名称（每段 1..=63 字节，首尾为字母或数字），立即重新认证；与当前列表相同时不做改动。列表必须包含 `principal_origin` 的主机名（支持带显式端口的本地/预发布 origin），否则返回 `InvalidInput`；安装时同样检查。
+- `admin_set_custom_domains(domains)`：整体替换，最多 8 个不重复的小写多段 RFC 1123 DNS 名称（每段 1..=63 字节，首尾为字母或数字），立即重新认证；与当前列表相同时不做改动。列表必须包含 `principal_origin` 的主机名（支持带显式端口的本地/预发布 origin），否则返回 `InvalidInput`；新安装校验列表中的每个域名。历史实例替换列表时可以保留安装时已接受的永久主机名。
 - `admin_set_limits(limits)`：更新 `max_publications`（默认 50,000,000，上限 500,000,000；设为 `0` 暂停新账户发布，但仍放行已发布账户的更新）与 `min_liquid_cycles`（默认 10B，上限 100T；设为 `0` 关闭预检）。
 - `admin_set_home_paused(home, paused)`：暂停或恢复单个已登记 user home 的新版本发布；只读的旧版本/同版本幂等重试不受影响。
 - `admin_recertify_http()`：重新认证固定路由，并在后台分批重认证所有已发布账户的 HTTP 响应哈希。
@@ -117,7 +117,7 @@ flowchart LR
 
 ### 容量与成本
 
-- 每个账户占一条记录（文档正文加约百字节的固定字段），并分别进入 HTTP 响应树和文档正文树。一次发布更新两条认证路径；schema 7 内的常规升级成本不随账户数增长（首次 6 → 7 迁移需遍历）；key 分布均匀时单树证明约嵌套 log₂(n)+2 层，外加顶层分叉。
+- 每个账户占一条定长元数据索引和若干正文块，并分别进入 HTTP 响应树和文档正文树。一次发布更新两条认证路径。迁移结束后，schema 8 内的常规升级成本不随账户数增长。key 分布均匀时单树证明约嵌套 log₂(n)+2 层，外加顶层分叉。
 - home 通过跨 canister 调用发布，消息的字节费由 home 承担，directory 支付执行和存储。HTTP 网关以非复制 query 调用 `http_request`。
 - ingress 由 `canister_inspect_message` 预过滤，其他人发送的 ingress 不产生接收费。
 - `directory_stats` 返回已发布账户数、stable 页数和 cycles 余额。
@@ -131,6 +131,8 @@ flowchart LR
 | 旧版本 `publish`（以 home 身份发送 ingress） | 7,859,411 | 60,613,634 |
 
 28 KiB 旧版本 `publish` 的成本主要是按字节计的 ingress 接收费；生产中 home 以跨 canister 调用发布，这部分不由 directory 承担。130 条记录时升级消耗 3,126,997,395 cycles，升级后 Wasm 线性内存从 2,228,224 降到 1,441,792 字节。这些是本地小样本，不代表网关吞吐或最大容量。
+
+2026-12-08 用相同的独立 release 构建和 PocketIC 发布样本，对比 `d32e599` 与本次修复。242 B 文档可以放入一个块，跳过压缩后，首次发布从 9,705,705 降至 8,634,574 cycles（−11.0%）。带 16 个 controller 的 28,366 B 文档仍使用压缩，首次发布从 95,725,976 变为 95,824,137 cycles（+0.1%）。130 条记录的样本在两次构建中均占 1,793 个 stable 页。
 
 ## 部署流程
 
@@ -307,7 +309,7 @@ URL 字段不能含原始控制字符、双引号和反斜线，需要时用百�
 | 文件 | 内容 |
 | --- | --- |
 | `src/api.rs` | Candid 入口：严格 `inspect_message` 与入参 `guard`、初始化与增量升级、发布规则、单条/批量查询、管理方法与 `validate_*` 预演 |
-| `src/http.rs` | O(1) HTTP 路由与 404 首段证明、预计算响应认证哈希、`MigratingCertMap` 双树与 `CertifiedBatch` |
+| `src/http.rs` | HTTP 路由与最多三个首段的 404 证明、预计算响应认证哈希、`MigratingCertMap` 双树与 `CertifiedBatch` |
 | `src/store.rs` | schema 8 稳定内存布局、堆缓存 `Config` 与 home 指纹、100 B 定长 `INDEX`、增量迁移与 HTTP 重认证 |
 | `src/blob_store.rs` | 256 B 分块正文 arena（`u32` 链式回收、slot 0 统计计数）与按需 raw deflate 编解码 |
 | `src/stable_codec.rs` | `Config`（向后兼容 schema 6/7）与历史 `Record` 的紧凑 CBOR 表示 |
@@ -325,6 +327,10 @@ POCKET_IC_BIN=/path/to/pocket-ic cargo test --locked -p dmsg_integration --featu
 ```
 
 `DMSG_WASM_DIR` 可以指向另一份构建，用同样的输入比较 profile。
+
+升级回归使用已发布的目录 Wasm。将 `DMSG_SCHEMA6_DIRECTORY_WASM` 指向 `canisters-v3.1.0` 的 `dmsg_directory.wasm.gz`，将 `DMSG_SCHEMA7_DIRECTORY_WASM` 指向 `canisters-v3.3.0` 的同名文件，然后运行 `cargo test --locked -p dmsg_integration --features pocketic-tests --test directory in_place_upgrade -- --ignored`。每个用例发布 1,100 个账户，检查后台迁移期间更新后的认证正文、计数，以及再次升级后的域名配置。
+
+与 `canisters-v3.3.0` 的 Candid 静态兼容检查通过。与 `canisters-v3.1.0` 比较时，`didc check` 会报告共享 `Error` 多出 `SessionLimitExceeded`。该变体在提交 `8f5b86f5` 引入，早于 schema 8。
 
 - 单元测试：路由与认证库的路径规则一致；404 证明表明请求路径和更具体的通配路径都不存在；用保存的正文摘要计算的认证与直接哈希正文相同；文档响应的认证哈希固定不变；配置与记录的稳定编码往返。`dmsg_protocol::agent` 覆盖渲染、状态不变量、配置校验和 home 路由，`dmsg_runtime::cert_map` 覆盖存在与不存在证明以及树形。
 - [directory.rs](../../tests/dmsg_integration/tests/directory.rs)（PocketIC，只安装 directory）：调用者校验、幂等与版本规则、失败不改变已发布的文档、字节上限与安全变更、等价路径与 404、篡改正文被 `ic-response-verification` 拒绝、匿名者、未登记 home 与访客的 ingress 在执行前被拒绝、governance 追加 home 和替换域名及其预演（缺少 `principal_origin` 主机名的列表被拒绝）、升级后配置、文档与 `directory_stats` 一致。

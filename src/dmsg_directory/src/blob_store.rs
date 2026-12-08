@@ -16,12 +16,17 @@ const PAYLOAD_SIZE: usize = CHUNK_SIZE - 4;
 const MAGIC: &[u8; 4] = b"DBLB";
 const VERSION: u8 = 1;
 const HEADER_LEN: usize = 48;
-const DEFLATE_MIN_BYTES: usize = 64;
 
 /// Uncompressed exact document bytes.
 pub(crate) const CODEC_RAW: u8 = 0;
 /// Raw RFC 1951 deflate bytes that decompress to the exact document bytes.
 pub(crate) const CODEC_DEFLATE: u8 = 1;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct BlobChain {
+    pub(crate) head: u32,
+    pub(crate) tail: u32,
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct BlobCounters {
@@ -64,14 +69,15 @@ fn grow_to<M: Memory>(mem: &M, end: u64) {
     }
 }
 
-/// Compress `raw` with raw deflate only when it strictly shrinks the payload.
+/// Pay the decompression cost on reads only when deflate saves at least one chunk.
 pub(crate) fn encode_document(raw: &[u8]) -> (u8, Cow<'_, [u8]>) {
-    if raw.len() >= DEFLATE_MIN_BYTES {
+    let raw_chunks = raw.len().div_ceil(PAYLOAD_SIZE);
+    if raw_chunks > 1 {
         let mut encoder =
             DeflateEncoder::new(Vec::with_capacity(raw.len() / 2), Compression::default());
         if encoder.write_all(raw).is_ok()
             && let Ok(compressed) = encoder.finish()
-            && compressed.len() < raw.len()
+            && compressed.len().div_ceil(PAYLOAD_SIZE) < raw_chunks
         {
             return (CODEC_DEFLATE, Cow::Owned(compressed));
         }
@@ -160,18 +166,18 @@ impl<M: Memory> BlobStore<M> {
         u32::from_be_bytes(buf)
     }
 
-    /// Persist `data`, optionally reclaim `old` `(head, stored_len, raw_len, compressed)`,
+    /// Persist `data`, optionally reclaim `old` `(chain, stored_len, raw_len, compressed)`,
     /// and update live accounting counters with a single header write.
     pub(crate) fn replace(
         &mut self,
         data: &[u8],
         raw_len: usize,
         compressed: bool,
-        old: Option<(u32, usize, usize, bool)>,
-    ) -> u32 {
+        old: Option<(BlobChain, usize, usize, bool)>,
+    ) -> BlobChain {
         let mut header = self.read_header();
-        if let Some((old_head, old_stored, old_raw, old_compressed)) = old {
-            self.splice_free(&mut header, old_head, old_stored);
+        if let Some((old_chain, old_stored, old_raw, old_compressed)) = old {
+            self.splice_free(&mut header, old_chain, old_stored);
             header.counters.raw_document_bytes = header
                 .counters
                 .raw_document_bytes
@@ -185,7 +191,7 @@ impl<M: Memory> BlobStore<M> {
                     header.counters.compressed_documents.saturating_sub(1);
             }
         }
-        let head = self.alloc_and_write(&mut header, data);
+        let chain = self.alloc_and_write(&mut header, data);
         header.counters.raw_document_bytes = header
             .counters
             .raw_document_bytes
@@ -199,12 +205,12 @@ impl<M: Memory> BlobStore<M> {
                 header.counters.compressed_documents.saturating_add(1);
         }
         self.write_header(&header);
-        head
+        chain
     }
 
-    fn alloc_and_write(&mut self, header: &mut Header, data: &[u8]) -> u32 {
+    fn alloc_and_write(&mut self, header: &mut Header, data: &[u8]) -> BlobChain {
         if data.is_empty() {
-            return 0;
+            return BlobChain::default();
         }
         let needed = data.len().div_ceil(PAYLOAD_SIZE);
         let needed_u32 = u32::try_from(needed).expect("blob chunk count");
@@ -226,7 +232,10 @@ impl<M: Memory> BlobStore<M> {
             }
             self.mem.write(u64::from(start) * CHUNK_SIZE as u64, &buf);
             header.next_id = end_id;
-            return start;
+            return BlobChain {
+                head: start,
+                tail: end_id - 1,
+            };
         }
         let mut ids = Vec::with_capacity(needed);
         while ids.len() < needed && header.free_head != 0 {
@@ -256,28 +265,35 @@ impl<M: Memory> BlobStore<M> {
             chunk[4..4 + piece.len()].copy_from_slice(piece);
             self.mem.write(u64::from(id) * CHUNK_SIZE as u64, &chunk);
         }
-        ids[0]
+        BlobChain {
+            head: ids[0],
+            tail: ids[needed - 1],
+        }
     }
 
-    fn splice_free(&mut self, header: &mut Header, head: u32, stored_len: usize) {
+    fn splice_free(&mut self, header: &mut Header, chain: BlobChain, stored_len: usize) {
         if stored_len == 0 {
-            assert_eq!(head, 0, "empty blob has nonzero head");
+            assert_eq!(chain, BlobChain::default(), "empty blob chain");
             return;
         }
         let expected = stored_len.div_ceil(PAYLOAD_SIZE);
-        let mut cur = head;
-        let mut tail = 0u32;
-        for _ in 0..expected {
-            assert!(cur != 0 && cur < header.next_id, "corrupt blob chain {cur}");
-            tail = cur;
-            cur = self.read_next(cur);
+        let mut tail = chain.tail;
+        if tail == 0 {
+            // Early schema 8 indexes left the tail field zero. Walk an old
+            // chain once, on its first replacement.
+            tail = chain.head;
+            for _ in 1..expected {
+                assert!(tail != 0 && tail < header.next_id, "corrupt blob chain");
+                tail = self.read_next(tail);
+            }
         }
-        assert_eq!(cur, 0, "blob chain longer than stored length");
+        assert!(tail != 0 && tail < header.next_id, "corrupt blob tail");
+        assert_eq!(self.read_next(tail), 0, "blob tail has successor");
         self.mem.write(
             u64::from(tail) * CHUNK_SIZE as u64,
             &header.free_head.to_be_bytes(),
         );
-        header.free_head = head;
+        header.free_head = chain.head;
         header.free_count = header
             .free_count
             .checked_add(expected as u32)
@@ -324,20 +340,27 @@ mod tests {
 
         let first = vec![0xab; 700]; // 3 chunks
         let h1 = store.replace(&first, 700, false, None);
-        assert_eq!(h1, 1);
-        assert_eq!(store.read(h1, first.len()), first);
+        assert_eq!(h1, BlobChain { head: 1, tail: 3 });
+        assert_eq!(store.read(h1.head, first.len()), first);
         assert_eq!(store.read_header().next_id, 4);
 
         let second = vec![0xcd; 200]; // 1 chunk
         let h2 = store.replace(&second, 500, true, None);
-        assert_eq!(h2, 4);
-        assert_eq!(store.read(h2, second.len()), second);
+        assert_eq!(h2, BlobChain { head: 4, tail: 4 });
+        assert_eq!(store.read(h2.head, second.len()), second);
 
         // Shrink `first` from 3 chunks to 2 chunks: frees 3, pops 2, leaves 1 free.
         let smaller = vec![0x11; 300];
-        let h1_new = store.replace(&smaller, 300, false, Some((h1, first.len(), 700, false)));
-        assert_eq!(store.read(h1_new, smaller.len()), smaller);
-        assert_eq!(store.read(h2, second.len()), second);
+        let old_chain = BlobChain { tail: 0, ..h1 };
+        let h1_new = store.replace(
+            &smaller,
+            300,
+            false,
+            Some((old_chain, first.len(), 700, false)),
+        );
+        assert_eq!(h1_new, BlobChain { head: 1, tail: 2 });
+        assert_eq!(store.read(h1_new.head, smaller.len()), smaller);
+        assert_eq!(store.read(h2.head, second.len()), second);
         let hdr = store.read_header();
         assert_eq!(hdr.next_id, 5);
         assert_eq!(hdr.free_count, 1);
@@ -353,10 +376,20 @@ mod tests {
         // Spill across the 1 remaining free chunk plus 2 fresh chunks.
         let bigger = (0..600).map(|i| (i % 251) as u8).collect::<Vec<_>>();
         let h3 = store.replace(&bigger, 600, false, None);
-        assert_eq!(store.read(h3, bigger.len()), bigger);
+        assert_eq!(h3, BlobChain { head: 3, tail: 6 });
+        assert_eq!(store.read(h3.head, bigger.len()), bigger);
         let hdr = store.read_header();
         assert_eq!(hdr.free_count, 0);
         assert_eq!(hdr.next_id, 7);
+        let shrunk = store.replace(
+            b"x",
+            1,
+            false,
+            Some((h3, bigger.len(), bigger.len(), false)),
+        );
+        assert_eq!(store.read(shrunk.head, 1), b"x");
+        assert_eq!(store.read(h2.head, second.len()), second);
+        assert_eq!(store.read_header().free_count, 2);
     }
 
     #[test]
@@ -381,5 +414,11 @@ mod tests {
             decode_document(codec, encoded.into_owned(), tiny.len()),
             tiny
         );
+
+        // A smaller encoding that occupies the same arena slots would only
+        // add work to each read. Cover both the one-chunk and two-chunk cases.
+        assert_eq!(encode_document(&[b'a'; PAYLOAD_SIZE]).0, CODEC_RAW);
+        let same_chunks: Vec<u8> = (0..=255).cycle().take(480).collect();
+        assert_eq!(encode_document(&same_chunks).0, CODEC_RAW);
     }
 }

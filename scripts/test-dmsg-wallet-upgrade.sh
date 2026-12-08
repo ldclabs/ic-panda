@@ -19,8 +19,9 @@ test "$(shasum -a 256 "$old_module" | cut -d ' ' -f 1)" = \
   e292e1cba5e54cde276e1d0bf10c5a916de0a80a91d650c1cfe3b46018a7bf5f
 export DMSG_SCHEMA1_WALLET_WASM="$old_module"
 
+CARGO_TARGET_DIR="$build_dir" cargo build --locked --release --target wasm32-unknown-unknown -p dmsg_directory
 CARGO_TARGET_DIR="$build_dir" cargo build --locked --release --target wasm32-unknown-unknown \
-  -p dmsg_user -p dmsg_handle -p dmsg_cose -p dmsg_directory \
+  -p dmsg_user -p dmsg_handle -p dmsg_cose \
   -p membership -p dmsg_commerce -p dmsg_wallet -p dmsg_wallet_hub \
   -p dmsg_test_ledger -p dmsg_test_sns -p dmsg_test_cmc
 export DMSG_WASM_DIR="$build_dir/wasm32-unknown-unknown/release"

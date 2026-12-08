@@ -418,6 +418,9 @@ pub(crate) fn certify_domains(domains_cert: &DomainsCert) {
 /// Certify the fallback 404, domain list and favicon, publishing the root once.
 /// Existing document hashes stay untouched in stable memory.
 pub(crate) fn certify_fixed(domains_cert: &DomainsCert) {
+    // Warm this in replicated state so read-only traffic after an upgrade
+    // reuses the header hash even before the next publication.
+    LazyLock::force(&DOC_HEADERS_HASH);
     TREE.with_borrow_mut(|tree| {
         tree.set(WILDCARD_TERM.to_vec(), *NOT_FOUND_SUBTREE_HASH);
         tree.set(
@@ -437,7 +440,7 @@ enum Route {
     NotFound,
 }
 
-/// O(1) routing matching `ic-http-certification` segment normalization:
+/// Route using the same segment normalization as `ic-http-certification`:
 /// consecutive slashes are collapsed, a trailing slash stays distinct, and
 /// deep paths short-circuit after inspecting at most three non-empty segments.
 fn parse_route(path: &str) -> Route {
@@ -459,8 +462,8 @@ fn parse_route(path: &str) -> Route {
 
 /// Distinct first segments under `http_expr` required for a certified 404
 /// fallback witness. Mathematically equivalent to deduplicating `[<*>, req[1]]`
-/// with the first segments of `more_specific_wildcards_for(req, [<*>])`, in O(1)
-/// time with at most 3 entries and zero heap allocations per segment.
+/// with the first segments of `more_specific_wildcards_for(req, [<*>])`.
+/// Only the first nonempty segment is needed, with at most three borrowed keys.
 fn fallback_keys(path: &str) -> ([&[u8]; 3], usize) {
     let mut out = [WILDCARD_TERM; 3];
     let mut len = 1;
@@ -612,6 +615,7 @@ pub(crate) fn document_batches(
 ) -> Result<CertifiedBatch> {
     let certificate = dmsg_runtime::query_certificate()?;
     let keys = ids.iter().map(|id| id.to_vec()).collect();
+    let http_root = TREE.with_borrow(|tree| labeled_hash(PATH_PREFIX, &tree.root_hash()));
     dmsg_runtime::certified_batch(canister, keys, certificate, |key| {
         let mut loaded = None;
         let proof = DOCUMENTS.with_borrow(|tree| {
@@ -624,10 +628,7 @@ pub(crate) fn document_batches(
         });
         (
             loaded,
-            fork(
-                labeled(DOCUMENT_PREFIX, proof),
-                pruned(TREE.with_borrow(|tree| labeled_hash(PATH_PREFIX, &tree.root_hash()))),
-            ),
+            fork(labeled(DOCUMENT_PREFIX, proof), pruned(http_root)),
         )
     })
 }
