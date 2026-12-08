@@ -68,6 +68,24 @@ pub const MIN_ENCRYPTED_MANIFEST_LEN: usize = 48;
 /// Maximum `rollover_chain` links allowed in a key bundle unprotected header.
 pub const MAX_ROLLOVER_CHAIN_LEN: usize = 16;
 
+/// Maximum recipient entries allowed in a single `PQMailEnvelope`.
+pub const MAX_ENVELOPE_RECIPIENTS: usize = 512;
+
+/// Maximum HPKE decapsulation attempts for entries matching one `kid` in `open_envelope`.
+pub const MAX_KID_MATCH_ATTEMPTS: usize = 16;
+
+/// Maximum attachment/inline parts allowed in a single `PQMailManifest`.
+pub const MAX_MANIFEST_PARTS: usize = 256;
+
+/// Maximum unfolded header fields allowed per MIME entity in `smtp`.
+pub const MAX_MIME_HEADERS: usize = 256;
+
+/// Maximum sibling blob MIME parts allowed inside `multipart/related`.
+pub const MAX_MIME_PARTS: usize = 256;
+
+/// Maximum decoded `PQMail-Key` bundle size in bytes (`256 KiB`).
+pub const MAX_KEY_BUNDLE_HEADER_LEN: usize = 262_144;
+
 /// Maximum `trust-proof` payload bytes (`128 KiB`).
 pub const MAX_TRUST_PROOF_LEN: usize = 131_072;
 
@@ -174,6 +192,10 @@ pub enum Error {
     #[error("envelope error: {0}")]
     Envelope(String),
 
+    /// Envelope re-sealed to a recipient absent from the signed `To`/`Cc`/`Bcc` headers.
+    #[error("surreptitious forwarding: {0}")]
+    SurreptitiousForwarding(String),
+
     /// Chunked stream length, chunk size, Merkle root, or proof verification failure.
     #[error("stream error: {0}")]
     Stream(String),
@@ -204,5 +226,10 @@ impl Error {
             reason,
             detail: detail.into(),
         }
+    }
+
+    /// Return `true` when this error reports suspected surreptitious forwarding.
+    pub fn is_surreptitious_forwarding(&self) -> bool {
+        matches!(self, Self::SurreptitiousForwarding(_))
     }
 }

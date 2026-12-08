@@ -3,16 +3,17 @@
 //! header encoding (PQMail/1 Section 5).
 
 use crate::{
-    Error, MEDIA_TYPE_ENCRYPTED_CONTROL, Result,
+    Error, MAX_KEY_BUNDLE_HEADER_LEN, MAX_MIME_HEADERS, MAX_MIME_PARTS,
+    MEDIA_TYPE_ENCRYPTED_CONTROL, Result,
     bundle::VerifiedKeyBundle,
     crypto::EncryptionPrivateKey,
-    envelope::{ManifestVerifyOptions, OpenedEnvelope, PartData, open_envelope},
+    envelope::{EncryptedBlobRef, ManifestVerifyOptions, OpenedEnvelope, PartData, open_envelope},
     identity::{MailboxIdentity, normalize_smtp, parse_wire_mailto},
     stream::open_blob,
 };
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// Sibling encrypted blob part carried inside RFC 2387 `multipart/related`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -102,6 +103,10 @@ pub fn format_pqmail_key_header(bundle_cose_bytes: &[u8]) -> String {
 
 /// Parse a `PQMail-Key` header value and return the decoded CBOR bytes.
 pub fn parse_pqmail_key_header(header_value: &str) -> Result<Vec<u8>> {
+    // Allow generous room for RFC 2045 base64 expansion (4/3) plus folding whitespace.
+    if header_value.len() > MAX_KEY_BUNDLE_HEADER_LEN * 2 {
+        return Err(Error::Mime("PQMail-Key header exceeds size limit".into()));
+    }
     let mut version_ok = false;
     let mut bundle_b64: Option<String> = None;
     for part in header_value.split(';') {
@@ -138,9 +143,17 @@ pub fn parse_pqmail_key_header(header_value: &str) -> Result<Vec<u8>> {
         return Err(Error::Mime("PQMail-Key header missing v=1".into()));
     }
     let b64 = bundle_b64.ok_or_else(|| Error::Mime("PQMail-Key header missing bundle=".into()))?;
-    BASE64
+    let max_b64_len = MAX_KEY_BUNDLE_HEADER_LEN.div_ceil(3) * 4;
+    if b64.len() > max_b64_len {
+        return Err(Error::Mime("PQMail-Key bundle exceeds size limit".into()));
+    }
+    let raw = BASE64
         .decode(b64.as_bytes())
-        .map_err(|_| Error::Mime("invalid base64 in PQMail-Key header".into()))
+        .map_err(|_| Error::Mime("invalid base64 in PQMail-Key header".into()))?;
+    if raw.len() > MAX_KEY_BUNDLE_HEADER_LEN {
+        return Err(Error::Mime("PQMail-Key bundle exceeds size limit".into()));
+    }
+    Ok(raw)
 }
 
 /// Parameters for building a standards-compliant RFC 1847 / RFC 2387 PQMail MIME message.
@@ -284,6 +297,9 @@ fn parse_mime_entity(raw: &str) -> Result<MimeEntity<'_>> {
             last.push(' ');
             last.push_str(line.trim_start_matches([' ', '\t']));
         } else if !line.is_empty() {
+            if unfolded.len() >= MAX_MIME_HEADERS {
+                return Err(Error::Mime("too many MIME headers".into()));
+            }
             unfolded.push(line.to_owned());
         }
     }
@@ -337,7 +353,7 @@ fn extract_param<'a>(header_value: &'a str, param_name: &str) -> Option<&'a str>
     None
 }
 
-fn split_mime_parts<'a>(entity: &MimeEntity<'a>) -> Result<Vec<MimeEntity<'a>>> {
+fn split_mime_parts<'a>(entity: &MimeEntity<'a>, max_parts: usize) -> Result<Vec<MimeEntity<'a>>> {
     let boundary = extract_param(&entity.content_type, "boundary")
         .ok_or_else(|| Error::Mime("missing MIME boundary parameter".into()))?;
     let delim = format!("--{boundary}");
@@ -355,6 +371,9 @@ fn split_mime_parts<'a>(entity: &MimeEntity<'a>) -> Result<Vec<MimeEntity<'a>>> 
         let line = &body[pos..line_end];
         if line == delim || line == close {
             if let Some(start) = current_start {
+                if parts.len() >= max_parts {
+                    return Err(Error::Mime("too many MIME parts".into()));
+                }
                 // Trim the CRLF immediately preceding the boundary delimiter.
                 let slice = body[start..pos]
                     .strip_suffix("\r\n")
@@ -363,6 +382,41 @@ fn split_mime_parts<'a>(entity: &MimeEntity<'a>) -> Result<Vec<MimeEntity<'a>>> 
             }
             if line == close {
                 return Ok(parts);
+            }
+            current_start = Some((line_end + 2).min(body.len()));
+        }
+        if line_end == body.len() {
+            break;
+        }
+        pos = line_end + 2;
+    }
+    Err(Error::Mime("missing closing MIME boundary".into()))
+}
+
+fn first_mime_part<'a>(entity: &MimeEntity<'a>) -> Result<Option<MimeEntity<'a>>> {
+    let boundary = extract_param(&entity.content_type, "boundary")
+        .ok_or_else(|| Error::Mime("missing MIME boundary parameter".into()))?;
+    let delim = format!("--{boundary}");
+    let close = format!("--{boundary}--");
+    let mut current_start: Option<usize> = None;
+    let body = entity.body;
+    let mut pos = 0usize;
+
+    while pos <= body.len() {
+        let line_end = body[pos..]
+            .find("\r\n")
+            .map(|rel| pos + rel)
+            .unwrap_or(body.len());
+        let line = &body[pos..line_end];
+        if line == delim || line == close {
+            if let Some(start) = current_start {
+                let slice = body[start..pos]
+                    .strip_suffix("\r\n")
+                    .unwrap_or(&body[start..pos]);
+                return Ok(Some(parse_mime_entity(slice)?));
+            }
+            if line == close {
+                return Ok(None);
             }
             current_start = Some((line_end + 2).min(body.len()));
         }
@@ -430,7 +484,7 @@ pub fn parse_pqmail_mime(raw_eml: &str) -> Result<ParsedPqmailMime> {
                 "multipart/related missing type=\"multipart/encrypted\"".into(),
             ));
         }
-        let parts = split_mime_parts(&message)?;
+        let parts = split_mime_parts(&message, MAX_MIME_PARTS + 1)?;
         if parts.is_empty() {
             return Err(Error::Mime("empty multipart/related".into()));
         }
@@ -455,7 +509,7 @@ pub fn parse_pqmail_mime(raw_eml: &str) -> Result<ParsedPqmailMime> {
             "expected protocol=\"{MEDIA_TYPE_ENCRYPTED_CONTROL}\", got {protocol}"
         )));
     }
-    let parts = split_mime_parts(&enc_root)?;
+    let parts = split_mime_parts(&enc_root, 2)?;
     if parts.len() != 2 {
         return Err(Error::Mime(format!(
             "RFC 1847 multipart/encrypted must have 2 parts, got {}",
@@ -475,6 +529,7 @@ pub fn parse_pqmail_mime(raw_eml: &str) -> Result<ParsedPqmailMime> {
     let envelope_bytes = decode_binary_part(&parts[1])?;
 
     let mut sibling_blobs = Vec::with_capacity(blob_entities.len());
+    let mut seen_cids = HashSet::with_capacity(blob_entities.len());
     for blob in blob_entities {
         let cid_raw = blob
             .headers
@@ -487,11 +542,7 @@ pub fn parse_pqmail_mime(raw_eml: &str) -> Result<ParsedPqmailMime> {
             .and_then(|s| s.strip_suffix('>'))
             .unwrap_or("")
             .to_owned();
-        if cid.is_empty()
-            || sibling_blobs
-                .iter()
-                .any(|b: &MimeBlobPart| b.content_id == cid)
-        {
+        if cid.is_empty() || !seen_cids.insert(cid.clone()) {
             return Err(Error::Mime("missing or duplicate MIME Content-ID".into()));
         }
         let ciphertext = decode_binary_part(&blob)?;
@@ -522,7 +573,7 @@ pub fn declares_pqmail(raw: &str) -> bool {
     };
     encrypted(&root)
         || (root.media_type == "multipart/related"
-            && split_mime_parts(&root).is_ok_and(|parts| parts.first().is_some_and(encrypted)))
+            && first_mime_part(&root).is_ok_and(|part| part.as_ref().is_some_and(encrypted)))
 }
 
 /// Detect whether raw MIME text appears to be a `PQMail/1` encrypted message
@@ -559,6 +610,17 @@ pub fn open_pqmail_mime(
         return Err(Error::Mime("outer From spoofing detected".into()));
     }
 
+    let mut blob_by_cid: HashMap<&str, &[u8]> = HashMap::with_capacity(parsed.sibling_blobs.len());
+    for blob in &parsed.sibling_blobs {
+        if blob.content_id.is_empty()
+            || blob_by_cid
+                .insert(blob.content_id.as_str(), blob.ciphertext.as_slice())
+                .is_some()
+        {
+            return Err(Error::Mime("missing or duplicate MIME Content-ID".into()));
+        }
+    }
+    let mut seen_refs: HashMap<&str, &EncryptedBlobRef> = HashMap::new();
     let mut decrypted_blobs = BTreeMap::new();
     for part in &opened.verified.manifest.parts {
         let PartData::Blob(blob_ref) = &part.data else {
@@ -567,17 +629,19 @@ pub fn open_pqmail_mime(
         let Some(cid) = &blob_ref.source.mime_cid else {
             continue;
         };
-        let matches: Vec<&MimeBlobPart> = parsed
-            .sibling_blobs
-            .iter()
-            .filter(|b| !b.content_id.is_empty() && b.content_id == *cid)
-            .collect();
-        if matches.len() != 1 {
-            return Err(Error::Mime(format!(
-                "missing or ambiguous MIME attachment for cid {cid}"
-            )));
+        if let Some(prev_ref) = seen_refs.get(cid.as_str()) {
+            if *prev_ref != blob_ref.as_ref() {
+                return Err(Error::Mime(format!(
+                    "conflicting blob metadata for cid {cid}"
+                )));
+            }
+            continue;
         }
-        let plaintext = open_blob(&matches[0].ciphertext, blob_ref)?;
+        let ciphertext = blob_by_cid
+            .get(cid.as_str())
+            .ok_or_else(|| Error::Mime(format!("missing MIME attachment for cid {cid}")))?;
+        let plaintext = open_blob(ciphertext, blob_ref)?;
+        seen_refs.insert(cid.as_str(), blob_ref.as_ref());
         decrypted_blobs.insert(cid.clone(), plaintext);
     }
 

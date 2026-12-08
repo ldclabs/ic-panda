@@ -282,9 +282,32 @@ pub fn open_blob(ciphertext: &[u8], blob_ref: &EncryptedBlobRef) -> Result<Vec<u
     Ok(out)
 }
 
-/// Decrypt a single chunk after optionally verifying its Merkle inclusion proof
-/// (for random-access HTTP `Range` streaming).
+/// Decrypt a single chunk after verifying its RFC 9162 Merkle inclusion proof
+/// against `blob_ref.ciphertext_merkle_root` (for random-access HTTP `Range` streaming).
 pub fn open_blob_chunk(
+    chunk_ciphertext: &[u8],
+    chunk_index: u32,
+    blob_ref: &EncryptedBlobRef,
+    merkle_proof: &[[u8; 32]],
+) -> Result<Vec<u8>> {
+    open_blob_chunk_inner(chunk_ciphertext, chunk_index, blob_ref, Some(merkle_proof))
+}
+
+/// Decrypt a single chunk **without** verifying a Merkle inclusion proof.
+///
+/// The per-chunk AEAD still prevents modification, reordering, or truncation by parties that
+/// do not know `blob_key`, but it does **not** prevent equivocation by the sender or another
+/// co-recipient of the same message who also knows `blob_key`. Prefer [`open_blob_chunk`] or
+/// [`open_blob`] whenever full sender authenticity is required.
+pub fn open_blob_chunk_unverified_merkle(
+    chunk_ciphertext: &[u8],
+    chunk_index: u32,
+    blob_ref: &EncryptedBlobRef,
+) -> Result<Vec<u8>> {
+    open_blob_chunk_inner(chunk_ciphertext, chunk_index, blob_ref, None)
+}
+
+fn open_blob_chunk_inner(
     chunk_ciphertext: &[u8],
     chunk_index: u32,
     blob_ref: &EncryptedBlobRef,

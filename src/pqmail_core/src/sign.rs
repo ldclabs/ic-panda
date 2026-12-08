@@ -226,7 +226,9 @@ pub fn verify_raw_signature(
             let ed_ok = ed_vk.verify(&m_prime, &ed_sig).is_ok();
 
             if !(pq_ok && ed_ok) {
-                return Err(Error::Crypto("composite signature verification failed".into()));
+                return Err(Error::Crypto(
+                    "composite signature verification failed".into(),
+                ));
             }
             Ok(())
         }
@@ -241,7 +243,9 @@ pub fn verify_raw_signature(
             let sig = MlDsaSig::<MlDsa65>::decode(&sig_arr.into())
                 .ok_or_else(|| Error::Crypto("malformed ML-DSA-65 signature".into()))?;
             if !vk.verify_with_context(message, &[], &sig) {
-                return Err(Error::Crypto("ML-DSA-65 signature verification failed".into()));
+                return Err(Error::Crypto(
+                    "ML-DSA-65 signature verification failed".into(),
+                ));
             }
             Ok(())
         }
@@ -256,7 +260,9 @@ pub fn verify_raw_signature(
             let sig = MlDsaSig::<MlDsa87>::decode(&sig_arr.into())
                 .ok_or_else(|| Error::Crypto("malformed ML-DSA-87 signature".into()))?;
             if !vk.verify_with_context(message, &[], &sig) {
-                return Err(Error::Crypto("ML-DSA-87 signature verification failed".into()));
+                return Err(Error::Crypto(
+                    "ML-DSA-87 signature verification failed".into(),
+                ));
             }
             Ok(())
         }
@@ -451,7 +457,8 @@ pub fn parse_sign1(
     if !seen_crit.contains(&15) || !seen_crit.contains(&16) {
         return Err(Error::Cose("crit MUST include 15 and 16".into()));
     }
-    let mut understood: HashSet<i64> = [1, 2, 3, 4, 15, 16].into_iter().collect();
+    // Per RFC 9052 §3.1, `crit` (2) must not reference itself.
+    let mut understood: HashSet<i64> = [1, 3, 4, 15, 16].into_iter().collect();
     understood.extend(understood_extensions.iter().copied());
     for &label in &crit {
         if !understood.contains(&label) {

@@ -5,8 +5,8 @@
 use crate::{
     AAD_SIGNED_MANIFEST, CONTENT_TYPE_MANIFEST, Error, HEADER_AI_DELEGATION_REF,
     HEADER_AI_SUBJECT_KIND, HEADER_TIMESTAMP_3161, MAX_CLOCK_SKEW_SECS, MAX_ENCRYPTED_MANIFEST_LEN,
-    MAX_SIGNED_MANIFEST_LEN, MAX_TIMESTAMP_LEN, MIN_ENCRYPTED_MANIFEST_LEN, PQMAIL_VERSION, Result,
-    TYP_SIGNED_MANIFEST,
+    MAX_ENVELOPE_RECIPIENTS, MAX_KID_MATCH_ATTEMPTS, MAX_MANIFEST_PARTS, MAX_SIGNED_MANIFEST_LEN,
+    MAX_TIMESTAMP_LEN, MIN_ENCRYPTED_MANIFEST_LEN, PQMAIL_VERSION, Result, TYP_SIGNED_MANIFEST,
     ai::{
         AiAttribution, MANIFEST_KEY_STRUCTURED_PARTS, StructuredPart, SubjectKind,
         parse_structured_parts, verify_ai_attribution,
@@ -123,17 +123,86 @@ pub struct HttpsBlobLocator {
     pub expires_at: Option<i64>,
 }
 
+fn validate_https_locator_url(url: &str) -> Result<()> {
+    if url.is_empty()
+        || url.len() > 2048
+        || url
+            .chars()
+            .any(|c| c.is_control() || c.is_ascii_whitespace())
+    {
+        return Err(Error::Envelope("invalid https locator URL".into()));
+    }
+    let Some(rest) = url.strip_prefix("https://") else {
+        return Err(Error::Envelope(
+            "https locator URL must use https:// scheme".into(),
+        ));
+    };
+    let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let authority = &rest[..authority_end];
+    if authority.is_empty() || authority.contains('@') || authority.contains('\\') {
+        return Err(Error::Envelope("invalid https locator authority".into()));
+    }
+    let (host, port) = if let Some(after_open) = authority.strip_prefix('[') {
+        let Some((ip, tail)) = after_open.split_once(']') else {
+            return Err(Error::Envelope("invalid IPv6 host in https locator".into()));
+        };
+        if ip.parse::<std::net::Ipv6Addr>().is_err() {
+            return Err(Error::Envelope("invalid IPv6 host in https locator".into()));
+        }
+        let port = if tail.is_empty() {
+            None
+        } else if let Some(p) = tail.strip_prefix(':') {
+            Some(p)
+        } else {
+            return Err(Error::Envelope("invalid https locator port".into()));
+        };
+        (ip, port)
+    } else if let Some((h, p)) = authority.split_once(':') {
+        (h, Some(p))
+    } else {
+        (authority, None)
+    };
+    if !authority.starts_with('[')
+        && (host.is_empty()
+            || host.starts_with('.')
+            || host.ends_with('.')
+            || host.contains("..")
+            || !host
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-'))
+    {
+        return Err(Error::Envelope("invalid https locator host".into()));
+    }
+    if let Some(p) = port {
+        let valid_port = !p.is_empty()
+            && p.bytes().all(|b| b.is_ascii_digit())
+            && p.parse::<u16>().is_ok_and(|n| n > 0);
+        if !valid_port {
+            return Err(Error::Envelope("invalid https locator port".into()));
+        }
+    }
+    Ok(())
+}
+
+fn validate_auth_bearer(token: &str) -> Result<()> {
+    if token.is_empty()
+        || token.len() > 2048
+        || token
+            .chars()
+            .any(|c| c.is_control() || c.is_ascii_whitespace())
+    {
+        return Err(Error::Envelope("invalid auth_bearer".into()));
+    }
+    Ok(())
+}
+
 impl HttpsBlobLocator {
     /// Encode to CBOR map.
     pub fn to_cbor_value(&self) -> Result<CborValue> {
-        if self.url.is_empty() || self.url.len() > 2048 {
-            return Err(Error::Envelope("invalid https locator URL length".into()));
-        }
+        validate_https_locator_url(&self.url)?;
         let mut entries = vec![(CborValue::from_i64(1), CborValue::Text(self.url.clone()))];
         if let Some(token) = &self.auth_bearer {
-            if token.is_empty() || token.len() > 2048 {
-                return Err(Error::Envelope("invalid auth_bearer length".into()));
-            }
+            validate_auth_bearer(token)?;
             entries.push((CborValue::from_i64(2), CborValue::Text(token.clone())));
         }
         if let Some(exp) = self.expires_at {
@@ -151,17 +220,19 @@ impl HttpsBlobLocator {
         let url = value
             .map_get_int(1)
             .and_then(CborValue::as_text)
-            .filter(|s| !s.is_empty() && s.len() <= 2048)
             .ok_or_else(|| Error::Envelope("invalid https locator url (1)".into()))?
             .to_owned();
+        validate_https_locator_url(&url)?;
         let auth_bearer = match value.map_get_int(2) {
             None => None,
-            Some(v) => Some(
-                v.as_text()
-                    .filter(|s| !s.is_empty() && s.len() <= 2048)
+            Some(v) => {
+                let token = v
+                    .as_text()
                     .ok_or_else(|| Error::Envelope("invalid auth_bearer (2)".into()))?
-                    .to_owned(),
-            ),
+                    .to_owned();
+                validate_auth_bearer(&token)?;
+                Some(token)
+            }
         };
         let expires_at = match value.map_get_int(3) {
             None => None,
@@ -656,6 +727,11 @@ impl PQMailManifest {
             entries.push((CborValue::from_i64(16), CborValue::Text(th.clone())));
         }
         if !self.parts.is_empty() {
+            if self.parts.len() > MAX_MANIFEST_PARTS {
+                return Err(Error::Envelope(format!(
+                    "manifest parts exceeds maximum ({MAX_MANIFEST_PARTS})"
+                )));
+            }
             entries.push((
                 CborValue::from_i64(17),
                 CborValue::Array(
@@ -829,10 +905,8 @@ impl PQMailManifest {
             None => Vec::new(),
             Some(v) => v
                 .as_array()
-                .filter(|a| !a.is_empty())
-                .ok_or_else(|| {
-                    Error::Envelope("manifest parts (17) must be non-empty array".into())
-                })?
+                .filter(|a| !a.is_empty() && a.len() <= MAX_MANIFEST_PARTS)
+                .ok_or_else(|| Error::Envelope("manifest parts (17) out of bounds".into()))?
                 .iter()
                 .map(MailPart::from_cbor_value)
                 .collect::<Result<Vec<_>>>()?,
@@ -1227,10 +1301,10 @@ pub struct PQMailEnvelope {
 impl PQMailEnvelope {
     /// Encode to strict Core Deterministic CBOR.
     pub fn to_cbor_bytes(&self) -> Result<Vec<u8>> {
-        if self.recipients.is_empty() {
-            return Err(Error::Envelope(
-                "envelope must have at least one recipient".into(),
-            ));
+        if self.recipients.is_empty() || self.recipients.len() > MAX_ENVELOPE_RECIPIENTS {
+            return Err(Error::Envelope(format!(
+                "envelope recipients count must be in 1..={MAX_ENVELOPE_RECIPIENTS}"
+            )));
         }
         if self.encrypted_manifest.len() < MIN_ENCRYPTED_MANIFEST_LEN
             || self.encrypted_manifest.len() > MAX_ENCRYPTED_MANIFEST_LEN
@@ -1295,8 +1369,12 @@ impl PQMailEnvelope {
         let recipients = root
             .map_get_int(4)
             .and_then(CborValue::as_array)
-            .filter(|a| !a.is_empty())
-            .ok_or_else(|| Error::Envelope("envelope recipients (4) must be non-empty".into()))?
+            .filter(|a| !a.is_empty() && a.len() <= MAX_ENVELOPE_RECIPIENTS)
+            .ok_or_else(|| {
+                Error::Envelope(format!(
+                    "envelope recipients (4) count must be in 1..={MAX_ENVELOPE_RECIPIENTS}"
+                ))
+            })?
             .iter()
             .map(PQMailRecipient::from_cbor_value)
             .collect::<Result<Vec<_>>>()?;
@@ -1512,9 +1590,16 @@ pub fn open_envelope(
     let info = recipient_hpke_info(recipient_address, &env.msg_id, &kid)?;
 
     let mut matched_mek: Option<Zeroizing<[u8; 32]>> = None;
+    let mut kid_attempts = 0usize;
     for rec in &env.recipients {
         if rec.kid != kid {
             continue;
+        }
+        kid_attempts += 1;
+        if kid_attempts > MAX_KID_MATCH_ATTEMPTS {
+            return Err(Error::Envelope(format!(
+                "too many recipient entries matching kid (max {MAX_KID_MATCH_ATTEMPTS})"
+            )));
         }
         let Ok(candidate) = hpke_open_mek(recipient_key, &rec.enc, &info, &rec.ciphertext) else {
             continue;
@@ -1548,8 +1633,8 @@ pub fn open_envelope(
 
     if let Some(bcc) = &verified.manifest.bcc {
         if bcc.uri != recipient_address {
-            return Err(Error::Envelope(
-                "surreptitious forwarding / Bcc recipient mismatch".into(),
+            return Err(Error::SurreptitiousForwarding(
+                "Bcc recipient mismatch".into(),
             ));
         }
         if env.recipients.len() != 1 {
@@ -1565,8 +1650,8 @@ pub fn open_envelope(
             .chain(verified.manifest.cc.iter())
             .any(|addr| addr.uri == recipient_address);
         if !intended {
-            return Err(Error::Envelope(
-                "surreptitious forwarding / recipient intent mismatch".into(),
+            return Err(Error::SurreptitiousForwarding(
+                "recipient intent mismatch".into(),
             ));
         }
     }

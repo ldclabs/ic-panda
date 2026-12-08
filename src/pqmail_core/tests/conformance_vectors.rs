@@ -543,7 +543,7 @@ fn tv01_through_tv13_core_conformance() {
     let chunks: Vec<&[u8]> = cs_ct.chunks(step).collect();
     for (idx, chunk) in chunks.iter().enumerate() {
         let proof = chunk_merkle_proof(&chunks, idx).unwrap();
-        let dec = open_blob_chunk(chunk, idx as u32, pdf_ref, Some(&proof)).unwrap();
+        let dec = open_blob_chunk(chunk, idx as u32, pdf_ref, &proof).unwrap();
         let expected_start = idx * (pdf_ref.chunk_size as usize);
         let expected_end = ((idx + 1) * (pdf_ref.chunk_size as usize)).min(pdf_pt.len());
         assert_eq!(dec, &pdf_pt[expected_start..expected_end]);

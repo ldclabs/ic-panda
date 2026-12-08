@@ -2797,7 +2797,7 @@ pub async fn get_email<H: Hold>(
             if let Some(wire) = disc.bundle_bytes {
                 match h.with(|c| c.accept_directory_bundle(sender, &wire)).await {
                     Err(Error::PolicyStale) => {}
-                    Ok(()) => refreshed = true,
+                    Ok(changed) => refreshed = changed,
                     Err(err) => return Err(err),
                 }
             } else if disc.bundle_status == Some(404)

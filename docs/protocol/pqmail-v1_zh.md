@@ -77,7 +77,7 @@ PQMail 有意将同域本地部分仅 ASCII 大小写不同的拼写视为同一
 
 1. **清单**：构造 `PQMailManifest`，按 §2.4 编码为 `manifest_bytes`。
 2. **签名**：生成 Tag 18 `COSE_Sign1`（`PQMailSignedManifest`）：
-   - `protected` 必含 `1`（alg）、`2`（crit，至少含 `15`、`16`）、`3`（`"application/pqmail-manifest+cbor"`）、`4`（签名公钥的 `kid`）、`15`（cwt-claims：`iss` = `Manifest.from.uri`，`iat`）、`16`（typ：`"application/pqmail-signed+cose;v=1"`）；
+   - `protected` 必含 `1`（alg）、`2`（crit，至少含 `15`、`16`，不得包含自身 `2`）、`3`（`"application/pqmail-manifest+cbor"`）、`4`（签名公钥的 `kid`）、`15`（cwt-claims：`iss` = `Manifest.from.uri`，`iat`）、`16`（typ：`"application/pqmail-signed+cose;v=1"`）；
    - `external_aad` 为 `b"pqmail/v1/signed-manifest"`：
      ```text
      Sig_structure = CanonicalCBOR(["Signature1", protected, b"pqmail/v1/signed-manifest", manifest_bytes])
@@ -102,7 +102,7 @@ PQMail 有意将同域本地部分仅 ASCII 大小写不同的拼写视为同一
    info = CanonicalCBOR(["pqmail/v1/recipient", recipient_address, msg_id, kid])
    ```
 
-接收方用自己的规范地址尝试匹配 `kid` 的条目（别名可共用公钥），按对应套件解封。`MEK` 长度、`commitment` 或 AEAD 验证不通过的结果均不得使用；成功后去填充并按以下规则验签：
+接收方用自己的规范地址尝试匹配 `kid` 的条目（别名可共用公钥），按对应套件解封；为防止验签前 HPKE 算力放大，单封信封 `recipients` 上限为 `512` 条，同一 `kid` 最多尝试 `16` 条。`MEK` 长度、`commitment` 或 AEAD 验证不通过的结果均不得使用；成功后去填充并按以下规则验签：
 
 - **身份与公钥选择**：签名公钥 **MUST** 取自按 §4 接受的发件人公钥束，按 `protected` 头 `4` 选择唯一签名条目；`cwt-claims.iss`、发件人 `bundle.address` 与 `Manifest.from.uri` **MUST** 完全相同，`Manifest.msg_id` **MUST** 等于信封 `msg_id`；若签名公钥设有 `restricted_to_extension`，未实现该扩展的验证方 **MUST** 拒绝。
 - **实时验签与长期归档验签（LTV）时间规则**：
@@ -112,14 +112,14 @@ PQMail 有意将同域本地部分仅 ASCII 大小写不同的拼写视为同一
 ### 3.2 清单（`PQMailManifest`）
 
 - 正文：`15: text_plain`、`16: text_html`（UTF-8）；
-- `17: parts[]`：内联资源用 `disposition = 1`，附件用 `2`；供 HTML `cid:` 引用时各 `content_id` 须唯一。`data` 为内联字节串或 `encrypted-blob-ref`。HTML 展示前须执行白名单净化，默认不加载远程资源；
+- `17: parts[]`：最多 `256` 项；内联资源用 `disposition = 1`，附件用 `2`；供 HTML `cid:` 引用时各 `content_id` 须唯一。`data` 为内联字节串或 `encrypted-blob-ref`（重复引用同一 `mime_cid` 时须缓存去重并拒绝元信息冲突）。HTML 展示前须执行白名单净化，默认不加载远程资源；
 - `text_plain`、`text_html`、`parts` **MUST** 至少有一项。`extra_headers` 只承载额外信息头，不得覆盖清单核心字段或改变身份、收件意图判定。
 
 ### 3.3 密送（Bcc）与防隐蔽转发
 
 - **发送**：
   1. 发给 `To/Cc` 的主信封中 **MUST** 省略 `Manifest.bcc`；`To/Cc` 都为空时只发送密送信封；
-  2. 每位密送收件人单独投递，SMTP `RCPT TO` 与信封 `recipients` 都只含该收件人，外层 `To/Cc` 不得列出密送地址。每个副本使用新的随机 `msg_id`、独立的 `MEK` 和独立外层 `Message-ID`，在清单 `bcc`（键 `7`）写入该地址，保留相同的内层 `rfc5322_message_id` 以维持会话线程。
+  2. 每位密送收件人单独投递，SMTP `RCPT TO` 与信封 `recipients` 都只含该收件人，外层 `To/Cc` 不得列出密送地址。每个副本使用新的随机 `msg_id`、独立的 `MEK`、独立外层 `Message-ID`，以及重新封装的同信附件密文（独立 `blob_key`、`stream_id` 与 `Content-ID`，避免按密文或 CID 关联；注：附件大小与发信时间仍可能被全局观察者关联），在清单 `bcc`（键 `7`）写入该地址，保留相同的内层 `rfc5322_message_id` 以维持会话线程。
 - **接收**（本邮箱规范地址记为 `self`）：
   - `Manifest.bcc` 存在时，信封 **MUST** 只有一个收件人条目，且 `self == Manifest.bcc.uri`；用户对此邮件“全部回复”前，客户端 **MUST** 提示这会暴露其密送身份；
   - `Manifest.bcc` 不存在时，收信 **MUST** 满足 `self ∈ Manifest.to ∪ Manifest.cc`（仅读取本端发件时已保存的“已发送”副本时可核对 `self == Manifest.from.uri`）；

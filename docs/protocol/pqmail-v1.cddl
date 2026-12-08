@@ -77,7 +77,7 @@ pqmail-envelope = {
   1: 1,                              ; v
   2: msg-id,                         ; msg_id
   3: stream-aead-alg,                ; aead_alg of encrypted_manifest
-  4: [+ pqmail-recipient],           ; recipients
+  4: [1*512 pqmail-recipient],       ; recipients (at most 16 matched per kid on open)
   5: bstr .size 32,                  ; commitment to MEK
   6: bstr .size (48..2097168),       ; encrypted_manifest (ciphertext || 16 B tag)
   * ext-key => any,
@@ -96,7 +96,7 @@ pqmail-recipient = {
 sign1<content, typ, unprotected-map, body> = #6.18([
   protected: bstr .cbor ({
     1: cose-sig-alg,                 ; alg
-    2: [+ int],                      ; crit: MUST include 15 and 16
+    2: [+ int],                      ; crit: MUST include 15 and 16; MUST NOT include 2
     3: content,
     4: kid,                          ; signer's signing key
     15: cwt-claims,                  ; iss = manifest from or bundle address
@@ -136,7 +136,7 @@ pqmail-manifest = {
   ? 14: [+ (tstr .size (3..256))],   ; references
   ? 15: tstr .size (0..1048576),     ; text_plain
   ? 16: tstr .size (0..1048576),     ; text_html (sanitize before rendering)
-  ? 17: [+ mail-part],               ; parts
+  ? 17: [1*256 mail-part],           ; parts
   ? 18: { * (tstr .size (1..64)) => (tstr .size (0..2048)) }, ; extra_headers (e.g. List-Id)
   * ext-key => any,
 }
@@ -182,8 +182,8 @@ blob-source = {
 }
 
 https-blob-locator = {
-  1: absolute-uri,                   ; url: HTTPS, supports Range and optional chunk proofs
-  ? 2: tstr .size (1..2048),         ; auth_bearer: short-lived read-only token
+  1: absolute-uri,                   ; url: https:// only, no userinfo/controls/whitespace
+  ? 2: tstr .size (1..2048),         ; auth_bearer: short-lived token, no controls/whitespace
   ? 3: i64,                          ; expires_at (Unix seconds)
   * ext-key => any,
 }

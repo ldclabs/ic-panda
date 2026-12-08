@@ -23,6 +23,7 @@ use crate::crypto::derive;
 use crate::now_ms;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64_STD;
+use dmsg_protocol::email::MAX_EMAIL_NATIVE_BYTES;
 use dmsg_types::{Error, Result, ensure, ensure_valid};
 use pqmail_core::{
     ai::SubjectKind,
@@ -35,20 +36,20 @@ use pqmail_core::{
     crypto::EncryptionPrivateKey,
     discovery::{DkimSummary, DnsPqmailPolicy, Profile0Context, allow_profile0_header},
     envelope::{
-        BlobSource, ContentDisposition, MailPart, MailboxAddr, ManifestVerifyOptions,
-        PQMailManifest, PartData, RecipientTarget, SignManifestOptions, open_envelope,
-        seal_envelope,
+        BlobSource, ContentDisposition, EncryptedBlobRef, MailPart, MailboxAddr,
+        ManifestVerifyOptions, PQMailManifest, PartData, RecipientTarget, SignManifestOptions,
+        open_envelope, seal_envelope,
     },
     identity::{MailboxIdentity, normalize_smtp, parse_wire_mailto},
     sign::SigningPrivateKey,
     smtp::{
-        BuildPqmailMime, MimeBlobPart, build_pqmail_mime, extract_addr_spec,
+        BuildPqmailMime, MimeBlobPart, ParsedPqmailMime, build_pqmail_mime, extract_addr_spec,
         format_pqmail_key_header, format_rfc5322_utc, parse_pqmail_key_header, parse_pqmail_mime,
     },
     stream::{MIN_CHUNK_SIZE, open_blob, seal_blob},
 };
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use zeroize::Zeroizing;
 
 /// Inline attachment ceiling before using chunked AEAD encrypted blobs (`64 KiB`).
@@ -910,7 +911,8 @@ impl Client {
         self.workspace.delete_private(&key)
     }
 
-    pub(super) fn accept_directory_bundle(&self, smtp: &str, wire: &[u8]) -> Result<()> {
+    /// Verify and store a directory-fetched key bundle, returning `true` when the pin changed.
+    pub(super) fn accept_directory_bundle(&self, smtp: &str, wire: &[u8]) -> Result<bool> {
         let now = now_ms();
         let existing = self.pqmail_get_pin(smtp)?;
         let secs = (now / 1000) as i64;
@@ -924,6 +926,14 @@ impl Client {
             // Enforces rollback protection, rollover chains, and verified -> TOFU anti-downgrade.
             check_bundle_update(&record.pin, &bundle, secs, DirectoryProofStatus::None)
                 .map_err(|_| Error::IntegrityFailed)?;
+            // Never overwrite a verified pin (or rewrite an identical unverified pin) on refresh.
+            if record.verified
+                || record.pin.verified
+                || (record.pin.version == bundle.payload.bundle_version
+                    && record.pin.payload_sha256 == bundle.payload_sha256)
+            {
+                return Ok(false);
+            }
         }
         self.workspace.put_private(
             self.keys()?,
@@ -934,7 +944,8 @@ impl Client {
                 bundle_cose_b64: BASE64_STD.encode(wire),
                 updated_at_secs: secs,
             },
-        )
+        )?;
+        Ok(true)
     }
 
     /// Verify and pin a first-seen Profile 0 `PQMail-Key` header (or rollover update)
@@ -962,7 +973,7 @@ impl Client {
             // Already pinned: update ONLY via valid direct chain or rollover_chain (and never downgrade verified -> TOFU).
             check_bundle_update(&prior.pin, &verified, now_secs, DirectoryProofStatus::None)
                 .map_err(|_| Error::IntegrityFailed)?;
-            if prior.verified {
+            if prior.verified || prior.pin.verified {
                 return Ok(prior.clone());
             }
         } else {
@@ -1238,46 +1249,50 @@ impl Client {
             })
             .collect::<Result<_>>()?;
 
-        let mut parts = Vec::with_capacity(attachments.len());
-        let mut sibling_blobs = Vec::new();
-        // Keep a typical signed manifest within the 64 KiB padding bucket. Larger files still
-        // travel in this message as independently encrypted MIME siblings before considering cloud links.
-        let mut inline_budget = (PQMAIL_INLINE_PART_LIMIT / 2)
-            .saturating_sub(text_plain.len() + text_html.map_or(0, str::len));
-        for (idx, &(filename, content_type, data)) in attachments.iter().enumerate() {
-            let part_data = if data.len() <= inline_budget {
-                inline_budget -= data.len();
-                PartData::Inline(data.to_vec())
-            } else {
-                let cid = format!(
-                    "blob-{idx}-{}@{}",
-                    crate::upload::random_hex(),
-                    from_id.domain
-                );
-                let (ct, blob_ref) = seal_blob(
-                    data,
-                    AeadAlg::Aes256Gcm,
-                    MIN_CHUNK_SIZE,
-                    BlobSource {
-                        mime_cid: Some(cid.clone()),
-                        https_locators: vec![],
-                    },
-                )
-                .map_err(|_| Error::IntegrityFailed)?;
-                sibling_blobs.push(MimeBlobPart {
-                    content_id: cid,
-                    ciphertext: ct,
+        let seal_copy_parts = || -> Result<(Vec<MailPart>, Vec<MimeBlobPart>)> {
+            let mut parts = Vec::with_capacity(attachments.len());
+            let mut sibling_blobs = Vec::new();
+            // Keep a typical signed manifest within the 64 KiB padding bucket. Larger files still
+            // travel in this message as independently encrypted MIME siblings before considering
+            // cloud links. Each isolated copy seals fresh blob keys, stream IDs, and CIDs.
+            let mut inline_budget = (PQMAIL_INLINE_PART_LIMIT / 2)
+                .saturating_sub(text_plain.len() + text_html.map_or(0, str::len));
+            for (idx, &(filename, content_type, data)) in attachments.iter().enumerate() {
+                let part_data = if data.len() <= inline_budget {
+                    inline_budget -= data.len();
+                    PartData::Inline(data.to_vec())
+                } else {
+                    let cid = format!(
+                        "blob-{idx}-{}@{}",
+                        crate::upload::random_hex(),
+                        from_id.domain
+                    );
+                    let (ct, blob_ref) = seal_blob(
+                        data,
+                        AeadAlg::Aes256Gcm,
+                        MIN_CHUNK_SIZE,
+                        BlobSource {
+                            mime_cid: Some(cid.clone()),
+                            https_locators: vec![],
+                        },
+                    )
+                    .map_err(|_| Error::IntegrityFailed)?;
+                    sibling_blobs.push(MimeBlobPart {
+                        content_id: cid,
+                        ciphertext: ct,
+                    });
+                    PartData::Blob(Box::new(blob_ref))
+                };
+                parts.push(MailPart {
+                    disposition: ContentDisposition::Attachment,
+                    content_type: content_type.to_owned(),
+                    filename: Some(filename.to_owned()),
+                    content_id: None,
+                    data: part_data,
                 });
-                PartData::Blob(Box::new(blob_ref))
-            };
-            parts.push(MailPart {
-                disposition: ContentDisposition::Attachment,
-                content_type: content_type.to_owned(),
-                filename: Some(filename.to_owned()),
-                content_id: None,
-                data: part_data,
-            });
-        }
+            }
+            Ok((parts, sibling_blobs))
+        };
 
         // The display name is signed in the manifest; the outer header carries only the address.
         let from_display_name = from_display_name
@@ -1289,6 +1304,7 @@ impl Client {
 
         // 1. Primary shared To/Cc envelope (Manifest.bcc = None).
         if !to_targets.is_empty() || !cc_targets.is_empty() {
+            let (parts, sibling_blobs) = seal_copy_parts()?;
             let mut msg_id = [0u8; 16];
             getrandom::fill(&mut msg_id).map_err(|_| Error::IntegrityFailed)?;
             let manifest = PQMailManifest {
@@ -1311,7 +1327,7 @@ impl Client {
                 references: references.to_vec(),
                 text_plain: Some(text_plain.to_owned()),
                 text_html: text_html.map(str::to_owned),
-                parts: parts.clone(),
+                parts,
                 extra_headers: BTreeMap::new(),
                 structured_parts: structured_parts.to_vec(),
             };
@@ -1375,14 +1391,15 @@ impl Client {
                 is_bcc: false,
                 msg_id,
                 envelope_bytes,
-                sibling_blobs: sibling_blobs.clone(),
+                sibling_blobs,
                 raw_eml,
             });
         }
 
-        // 2. Isolated single-recipient Bcc envelopes (fresh msg_id + fresh MEK + distinct outer Message-ID).
+        // 2. Isolated single-recipient Bcc envelopes (fresh msg_id, MEK, blob keys/CIDs, and outer Message-ID).
         for (bcc_smtp, bcc_key) in bcc_targets {
             let bcc_id = normalize_smtp(bcc_smtp).map_err(|_| dmsg_types::invalid("bcc"))?;
+            let (parts, sibling_blobs) = seal_copy_parts()?;
             let mut msg_id = [0u8; 16];
             getrandom::fill(&mut msg_id).map_err(|_| Error::IntegrityFailed)?;
             let manifest = PQMailManifest {
@@ -1408,7 +1425,7 @@ impl Client {
                 references: references.to_vec(),
                 text_plain: Some(text_plain.to_owned()),
                 text_html: text_html.map(str::to_owned),
-                parts: parts.clone(),
+                parts,
                 extra_headers: BTreeMap::new(),
                 structured_parts: structured_parts.to_vec(),
             };
@@ -1444,7 +1461,7 @@ impl Client {
                 is_bcc: true,
                 msg_id,
                 envelope_bytes,
-                sibling_blobs: sibling_blobs.clone(),
+                sibling_blobs,
                 raw_eml,
             });
         }
@@ -1467,6 +1484,26 @@ impl Client {
         evidence_time: Option<i64>,
     ) -> Result<OpenedPqmailMessage> {
         let parsed = parse_pqmail_mime(raw_eml).map_err(|_| Error::IntegrityFailed)?;
+        self.open_parsed_pqmail_mime_message(
+            &parsed,
+            recipient_smtp,
+            sender_bundle,
+            verified_bundle,
+            now_secs,
+            evidence_time,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn open_parsed_pqmail_mime_message(
+        &self,
+        parsed: &ParsedPqmailMime,
+        recipient_smtp: &str,
+        sender_bundle: &VerifiedKeyBundle,
+        verified_bundle: bool,
+        now_secs: i64,
+        evidence_time: Option<i64>,
+    ) -> Result<OpenedPqmailMessage> {
         let recipient_id =
             normalize_smtp(recipient_smtp).map_err(|_| dmsg_types::invalid("recipient"))?;
         let priv_keys = self.pqmail_encryption_private_keys()?;
@@ -1477,7 +1514,7 @@ impl Client {
             support_ai_ext: true,
         };
 
-        let mut last_err = None;
+        let mut forward_attack = false;
         let mut opened = None;
         for key in &priv_keys {
             match open_envelope(
@@ -1491,19 +1528,15 @@ impl Client {
                     opened = Some(ok);
                     break;
                 }
-                Err(e) => last_err = Some(e),
+                Err(e) if e.is_surreptitious_forwarding() => forward_attack = true,
+                Err(_) => {}
             }
         }
         // `Forbidden` means only a copy re-sealed to a recipient its signed headers omit.
-        let opened = opened.ok_or_else(|| {
-            let is_forward_attack = last_err
-                .as_ref()
-                .is_some_and(|e| e.to_string().contains("surreptitious forwarding"));
-            if is_forward_attack {
-                Error::Forbidden
-            } else {
-                Error::IntegrityFailed
-            }
+        let opened = opened.ok_or(if forward_attack {
+            Error::Forbidden
+        } else {
+            Error::IntegrityFailed
         })?;
 
         let mut spoof_warnings = Vec::new();
@@ -1521,25 +1554,70 @@ impl Client {
         }
 
         let manifest = &opened.verified.manifest;
-        let mut attachments = Vec::new();
+        let blob_by_cid: HashMap<&str, &[u8]> = parsed
+            .sibling_blobs
+            .iter()
+            .filter(|b| !b.content_id.is_empty())
+            .map(|b| (b.content_id.as_str(), b.ciphertext.as_slice()))
+            .collect();
+        let mut blob_cache: HashMap<&str, (&EncryptedBlobRef, u64, String, String)> =
+            HashMap::new();
+        let mut total_attachment_bytes = 0u64;
+        let mut attachments = Vec::with_capacity(manifest.parts.len());
         for part in &manifest.parts {
-            let bytes = match &part.data {
-                PartData::Inline(raw) => raw.clone(),
+            let filename = part
+                .filename
+                .clone()
+                .unwrap_or_else(|| "attachment.bin".into());
+            let (size, sha256_hex, data_b64) = match &part.data {
+                PartData::Inline(raw) => {
+                    let size = raw.len() as u64;
+                    total_attachment_bytes = total_attachment_bytes
+                        .checked_add(size)
+                        .ok_or(Error::IntegrityFailed)?;
+                    ensure(
+                        total_attachment_bytes <= MAX_EMAIL_NATIVE_BYTES as u64,
+                        Error::IntegrityFailed,
+                    )?;
+                    (size, hex::encode(*sha256(raw)), b64(raw))
+                }
                 PartData::Blob(blob_ref) => {
                     if let Some(cid) = &blob_ref.source.mime_cid {
-                        let matched = parsed
-                            .sibling_blobs
-                            .iter()
-                            .find(|b| !b.content_id.is_empty() && b.content_id == *cid)
+                        let cached = if let Some(entry) = blob_cache.get(cid.as_str()) {
+                            ensure(entry.0 == blob_ref.as_ref(), Error::IntegrityFailed)?;
+                            entry
+                        } else {
+                            let ciphertext = blob_by_cid
+                                .get(cid.as_str())
+                                .ok_or(Error::IntegrityFailed)?;
+                            let bytes = open_blob(ciphertext, blob_ref)
+                                .map_err(|_| Error::IntegrityFailed)?;
+                            let size = bytes.len() as u64;
+                            ensure(
+                                total_attachment_bytes
+                                    .checked_add(size)
+                                    .is_some_and(|n| n <= MAX_EMAIL_NATIVE_BYTES as u64),
+                                Error::IntegrityFailed,
+                            )?;
+                            let entry = (
+                                blob_ref.as_ref(),
+                                size,
+                                hex::encode(*sha256(&bytes)),
+                                b64(&bytes),
+                            );
+                            blob_cache.entry(cid.as_str()).or_insert(entry)
+                        };
+                        total_attachment_bytes = total_attachment_bytes
+                            .checked_add(cached.1)
                             .ok_or(Error::IntegrityFailed)?;
-                        open_blob(&matched.ciphertext, blob_ref)
-                            .map_err(|_| Error::IntegrityFailed)?
+                        ensure(
+                            total_attachment_bytes <= MAX_EMAIL_NATIVE_BYTES as u64,
+                            Error::IntegrityFailed,
+                        )?;
+                        (cached.1, cached.2.clone(), cached.3.clone())
                     } else {
                         attachments.push(EmailAttachment {
-                            filename: part
-                                .filename
-                                .clone()
-                                .unwrap_or_else(|| "attachment.bin".into()),
+                            filename,
                             content_type: part.content_type.clone(),
                             size: blob_ref.plaintext_size,
                             sha256: String::new(),
@@ -1550,14 +1628,11 @@ impl Client {
                 }
             };
             attachments.push(EmailAttachment {
-                filename: part
-                    .filename
-                    .clone()
-                    .unwrap_or_else(|| "attachment.bin".into()),
+                filename,
                 content_type: part.content_type.clone(),
-                size: bytes.len() as u64,
-                sha256: hex::encode(*sha256(&bytes)),
-                data_b64: Some(b64(&bytes)),
+                size,
+                sha256: sha256_hex,
+                data_b64: Some(data_b64),
             });
         }
 
@@ -1713,6 +1788,7 @@ impl Client {
             BundleVerifyOptions::live(now)
         };
         let bundle = verify_key_bundle(&wire, opts).map_err(|_| Error::IntegrityFailed)?;
+        let parsed = parse_pqmail_mime(raw_text).map_err(|_| Error::IntegrityFailed)?;
         let mut resealed = false;
         for rcpt in meta["rcpt_tos"]
             .as_array()
@@ -1727,8 +1803,8 @@ impl Client {
             let published = record
                 .and_then(|r| parse_wire_mailto(&r.address).ok())
                 .map(|addr| format!("{}@{}", addr.local, addr.domain));
-            match self.open_pqmail_mime_message(
-                raw_text,
+            match self.open_parsed_pqmail_mime_message(
+                &parsed,
                 published.as_deref().unwrap_or(rcpt),
                 &bundle,
                 pin.verified,
@@ -2410,5 +2486,375 @@ mod tests {
         // Clearing by `@handle` form removes the pin stored under `alice@dmsg.net`.
         assert!(peer.pqmail_clear_pin("@alice").unwrap());
         assert!(peer.pqmail_get_pin("alice@dmsg.net").unwrap().is_none());
+    }
+
+    #[tokio::test]
+    async fn accept_directory_bundle_preserves_verified_pin_and_skips_noop_writes() {
+        let sender_dir = TempDir::new();
+        let peer_dir = TempDir::new();
+        let mut sender = unlocked(&sender_dir.0, false, None);
+        let peer = unlocked(&peer_dir.0, false, None);
+        sender.ensure_email_key_ring(false).unwrap();
+        let v1 = sender
+            .prepare_pqmail_key_bundle(
+                "alice@example.org",
+                PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
+                None,
+                &[],
+            )
+            .unwrap();
+        sender.commit_prepared_pqmail_bundle(&v1).unwrap();
+        let wire_v1 = BASE64_STD.decode(&v1.exported.bundle_cose_b64).unwrap();
+
+        assert!(
+            peer.accept_directory_bundle("alice@example.org", &wire_v1)
+                .unwrap()
+        );
+        // Identical unverified bundle is a no-op.
+        assert!(
+            !peer
+                .accept_directory_bundle("alice@example.org", &wire_v1)
+                .unwrap()
+        );
+
+        // Promote the pin to verified and verify refreshing the same bundle never downgrades it.
+        let mut pin = peer.pqmail_get_pin("alice@example.org").unwrap().unwrap();
+        pin.verified = true;
+        pin.pin.verified = true;
+        peer.workspace
+            .put_private(
+                peer.keys().unwrap(),
+                &pin_storage_key(&normalize_smtp("alice@example.org").unwrap()),
+                &pin,
+            )
+            .unwrap();
+        assert!(
+            !peer
+                .accept_directory_bundle("alice@example.org", &wire_v1)
+                .unwrap()
+        );
+        let after = peer.pqmail_get_pin("alice@example.org").unwrap().unwrap();
+        assert!(after.verified);
+        assert!(after.pin.verified);
+
+        // A newer version without a directory proof is still rejected.
+        sender.ensure_email_key_ring(true).unwrap();
+        let v2 = sender
+            .prepare_pqmail_key_bundle(
+                "alice@example.org",
+                PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
+                None,
+                &[],
+            )
+            .unwrap();
+        let wire_v2 = BASE64_STD.decode(&v2.exported.bundle_cose_b64).unwrap();
+        assert_eq!(
+            peer.accept_directory_bundle("alice@example.org", &wire_v2),
+            Err(Error::IntegrityFailed)
+        );
+    }
+
+    #[tokio::test]
+    async fn bcc_copies_seal_independent_sibling_blobs() {
+        let alice_dir = TempDir::new();
+        let bob_dir = TempDir::new();
+        let carol_dir = TempDir::new();
+        let dave_dir = TempDir::new();
+        let mut alice = unlocked(&alice_dir.0, false, None);
+        let mut bob = unlocked(&bob_dir.0, false, None);
+        let mut carol = unlocked(&carol_dir.0, false, None);
+        let mut dave = unlocked(&dave_dir.0, false, None);
+        for c in [&mut alice, &mut bob, &mut carol, &mut dave] {
+            c.ensure_email_key_ring(false).unwrap();
+        }
+        let bob_pub = bob.pqmail_encryption_private_keys().unwrap()[0].public_key();
+        let carol_pub = carol.pqmail_encryption_private_keys().unwrap()[0].public_key();
+        let dave_pub = dave.pqmail_encryption_private_keys().unwrap()[0].public_key();
+        let big = vec![0xab; PQMAIL_INLINE_PART_LIMIT + 1024];
+
+        let copies = alice
+            .seal_pqmail_batch(
+                "alice@example.org",
+                Some("Alice"),
+                &[("bob@example.net".to_owned(), bob_pub)],
+                &[],
+                &[
+                    ("carol@example.net".to_owned(), carol_pub),
+                    ("dave@example.net".to_owned(), dave_pub),
+                ],
+                "Secret",
+                "body",
+                None,
+                &[("file.bin", "application/octet-stream", &big)],
+                &[],
+                None,
+                None,
+                &[],
+            )
+            .unwrap();
+        assert_eq!(copies.len(), 3);
+        let cids: Vec<&str> = copies
+            .iter()
+            .map(|c| c.sibling_blobs[0].content_id.as_str())
+            .collect();
+        assert_ne!(cids[0], cids[1]);
+        assert_ne!(cids[0], cids[2]);
+        assert_ne!(cids[1], cids[2]);
+        assert_ne!(
+            copies[0].sibling_blobs[0].ciphertext,
+            copies[1].sibling_blobs[0].ciphertext
+        );
+        assert_ne!(
+            copies[1].sibling_blobs[0].ciphertext,
+            copies[2].sibling_blobs[0].ciphertext
+        );
+
+        let alice_bundle = alice
+            .prepare_pqmail_key_bundle(
+                "alice@example.org",
+                PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
+                None,
+                &[],
+            )
+            .unwrap();
+        let alice_wire = BASE64_STD
+            .decode(&alice_bundle.exported.bundle_cose_b64)
+            .unwrap();
+        let now_secs = (now_ms() / 1000) as i64;
+        let verified_alice =
+            verify_key_bundle(&alice_wire, BundleVerifyOptions::live(now_secs)).unwrap();
+        let opened_carol = carol
+            .open_pqmail_mime_message(
+                &copies[1].raw_eml,
+                "carol@example.net",
+                &verified_alice,
+                false,
+                now_secs,
+                None,
+            )
+            .unwrap();
+        assert_eq!(opened_carol.attachments[0].size, big.len() as u64);
+    }
+
+    #[tokio::test]
+    async fn multi_key_open_preserves_surreptitious_forwarding_error() {
+        let alice_dir = TempDir::new();
+        let carol_dir = TempDir::new();
+        let mut alice = unlocked(&alice_dir.0, false, None);
+        let mut carol = unlocked(&carol_dir.0, false, None);
+        alice.ensure_email_key_ring(false).unwrap();
+        carol.ensure_email_key_ring(false).unwrap();
+        // Rotate so Carol has >= 2 encryption keys (active first, retired second).
+        carol.ensure_email_key_ring(true).unwrap();
+        let carol_keys = carol.pqmail_encryption_private_keys().unwrap();
+        assert!(carol_keys.len() >= 2);
+
+        let alice_bundle = alice
+            .prepare_pqmail_key_bundle(
+                "alice@example.org",
+                PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
+                None,
+                &[],
+            )
+            .unwrap();
+        let alice_wire = BASE64_STD
+            .decode(&alice_bundle.exported.bundle_cose_b64)
+            .unwrap();
+        let now_secs = (now_ms() / 1000) as i64;
+        let verified_alice =
+            verify_key_bundle(&alice_wire, BundleVerifyOptions::live(now_secs)).unwrap();
+        let signer = alice.pqmail_signing_private_key().unwrap();
+
+        let manifest = PQMailManifest {
+            msg_id: [9u8; 16],
+            rfc5322_message_id: "<fwd@example.org>".into(),
+            from: MailboxAddr::new("mailto:alice@example.org", None).unwrap(),
+            to: vec![MailboxAddr::new("mailto:bob@example.net", None).unwrap()],
+            cc: vec![],
+            bcc: None,
+            sender: None,
+            reply_to: vec![],
+            subject: "Private".into(),
+            date_ms: now_secs * 1000,
+            tz_offset_min: None,
+            in_reply_to: None,
+            references: vec![],
+            text_plain: Some("for bob only".into()),
+            text_html: None,
+            parts: vec![],
+            extra_headers: BTreeMap::new(),
+            structured_parts: vec![],
+        };
+        // Seal to Bob, extract the signed manifest, then re-seal to Carol's FIRST key so the
+        // second (retired) key fails afterward with a non-forwarding error.
+        let bob_enc =
+            EncryptionPrivateKey::generate(pqmail_core::akp::EncryptionAlg::XWing).unwrap();
+        let (orig_bytes, _) = seal_envelope(
+            &manifest,
+            &signer,
+            &SignManifestOptions {
+                iat: now_secs,
+                ..Default::default()
+            },
+            &[RecipientTarget {
+                address: "mailto:bob@example.net".into(),
+                encryption_key: bob_enc.public_key(),
+            }],
+            AeadAlg::Aes256Gcm,
+        )
+        .unwrap();
+        let opened_bob = open_envelope(
+            &orig_bytes,
+            "mailto:bob@example.net",
+            &bob_enc,
+            &verified_alice,
+            ManifestVerifyOptions::live(now_secs),
+        )
+        .unwrap();
+        let env_bytes = pqmail_core::envelope::seal_signed_manifest_with_mek(
+            manifest.msg_id,
+            &opened_bob.signed_manifest_bytes,
+            &[7u8; 32],
+            &[RecipientTarget {
+                address: "mailto:carol@example.net".into(),
+                encryption_key: carol_keys[0].public_key(),
+            }],
+            AeadAlg::Aes256Gcm,
+        )
+        .unwrap();
+        let eml = build_pqmail_mime(&BuildPqmailMime {
+            outer_from: "<alice@example.org>",
+            outer_to: "carol@example.net",
+            outer_cc: None,
+            outer_date: &format_rfc5322_utc(now_secs),
+            outer_message_id: "<outer-fwd@example.org>",
+            pqmail_key_header: None,
+            envelope_bytes: &env_bytes,
+            sibling_blobs: &[],
+        })
+        .unwrap();
+
+        assert_eq!(
+            carol
+                .open_pqmail_mime_message(
+                    &eml,
+                    "carol@example.net",
+                    &verified_alice,
+                    false,
+                    now_secs,
+                    None,
+                )
+                .unwrap_err(),
+            Error::Forbidden
+        );
+    }
+
+    #[tokio::test]
+    async fn duplicate_blob_cid_respects_total_attachment_budget() {
+        let alice_dir = TempDir::new();
+        let bob_dir = TempDir::new();
+        let mut alice = unlocked(&alice_dir.0, false, None);
+        let mut bob = unlocked(&bob_dir.0, false, None);
+        alice.ensure_email_key_ring(false).unwrap();
+        bob.ensure_email_key_ring(false).unwrap();
+        let bob_pub = bob.pqmail_encryption_private_keys().unwrap()[0].public_key();
+
+        let alice_bundle = alice
+            .prepare_pqmail_key_bundle(
+                "alice@example.org",
+                PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
+                None,
+                &[],
+            )
+            .unwrap();
+        let alice_wire = BASE64_STD
+            .decode(&alice_bundle.exported.bundle_cose_b64)
+            .unwrap();
+        let now_secs = (now_ms() / 1000) as i64;
+        let verified_alice =
+            verify_key_bundle(&alice_wire, BundleVerifyOptions::live(now_secs)).unwrap();
+        let signer = alice.pqmail_signing_private_key().unwrap();
+
+        let cid = "blob-0-big@example.org".to_owned();
+        let chunk = vec![0x33; 1024 * 1024];
+        let (ct, blob_ref) = seal_blob(
+            &chunk,
+            AeadAlg::Aes256Gcm,
+            MIN_CHUNK_SIZE,
+            BlobSource {
+                mime_cid: Some(cid.clone()),
+                https_locators: vec![],
+            },
+        )
+        .unwrap();
+        let part = MailPart {
+            disposition: ContentDisposition::Attachment,
+            content_type: "application/octet-stream".into(),
+            filename: Some("big.bin".into()),
+            content_id: None,
+            data: PartData::Blob(Box::new(blob_ref)),
+        };
+        let repeat_over_budget = (MAX_EMAIL_NATIVE_BYTES / chunk.len()) + 1;
+        let manifest = PQMailManifest {
+            msg_id: [0x11; 16],
+            rfc5322_message_id: "<bomb@example.org>".into(),
+            from: MailboxAddr::new("mailto:alice@example.org", None).unwrap(),
+            to: vec![MailboxAddr::new("mailto:bob@example.net", None).unwrap()],
+            cc: vec![],
+            bcc: None,
+            sender: None,
+            reply_to: vec![],
+            subject: "Dup blob".into(),
+            date_ms: now_secs * 1000,
+            tz_offset_min: None,
+            in_reply_to: None,
+            references: vec![],
+            text_plain: Some("hi".into()),
+            text_html: None,
+            parts: vec![part; repeat_over_budget],
+            extra_headers: BTreeMap::new(),
+            structured_parts: vec![],
+        };
+        let (env_bytes, _) = seal_envelope(
+            &manifest,
+            &signer,
+            &SignManifestOptions {
+                iat: now_secs,
+                ..Default::default()
+            },
+            &[RecipientTarget {
+                address: "mailto:bob@example.net".into(),
+                encryption_key: bob_pub,
+            }],
+            AeadAlg::Aes256Gcm,
+        )
+        .unwrap();
+        let eml = build_pqmail_mime(&BuildPqmailMime {
+            outer_from: "<alice@example.org>",
+            outer_to: "bob@example.net",
+            outer_cc: None,
+            outer_date: &format_rfc5322_utc(now_secs),
+            outer_message_id: "<outer-bomb@example.org>",
+            pqmail_key_header: None,
+            envelope_bytes: &env_bytes,
+            sibling_blobs: &[MimeBlobPart {
+                content_id: cid,
+                ciphertext: ct,
+            }],
+        })
+        .unwrap();
+
+        assert_eq!(
+            bob.open_pqmail_mime_message(
+                &eml,
+                "bob@example.net",
+                &verified_alice,
+                false,
+                now_secs,
+                None,
+            )
+            .unwrap_err(),
+            Error::IntegrityFailed
+        );
     }
 }

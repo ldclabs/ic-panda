@@ -81,7 +81,7 @@ The top-level message object is `PQMailEnvelope` (`application/pqmail+cbor; vers
 
 1. **Manifest**: Construct `PQMailManifest` and encode per §2.4 as `manifest_bytes`.
 2. **Signature**: Create a Tag 18 `COSE_Sign1` (`PQMailSignedManifest`):
-   - `protected` **MUST** include `1` (`alg`), `2` (`crit`, containing at least `15` and `16`), `3` (`"application/pqmail-manifest+cbor"`), `4` (signing key `kid`), `15` (`cwt-claims`: `iss` = `Manifest.from.uri`, `iat`), and `16` (`typ`: `"application/pqmail-signed+cose;v=1"`).
+   - `protected` **MUST** include `1` (`alg`), `2` (`crit`, containing at least `15` and `16`, and **MUST NOT** self-reference `2`), `3` (`"application/pqmail-manifest+cbor"`), `4` (signing key `kid`), `15` (`cwt-claims`: `iss` = `Manifest.from.uri`, `iat`), and `16` (`typ`: `"application/pqmail-signed+cose;v=1"`).
    - `external_aad` is `b"pqmail/v1/signed-manifest"`:
      ```text
      Sig_structure = CanonicalCBOR(["Signature1", protected, b"pqmail/v1/signed-manifest", manifest_bytes])
@@ -106,7 +106,7 @@ The top-level message object is `PQMailEnvelope` (`application/pqmail+cbor; vers
    info = CanonicalCBOR(["pqmail/v1/recipient", recipient_address, msg_id, kid])
    ```
 
-A recipient attempts decapsulation against entries matching its `kid` using its canonical `recipient_address` (aliases may share a key). Any decapsulation failing `MEK` length (32 B), `commitment`, or AEAD verification **MUST** be discarded. After unpadding, verify the signature as follows:
+A recipient attempts decapsulation against entries matching its `kid` using its canonical `recipient_address` (aliases may share a key). To bound pre-verification HPKE work, `recipients` contains at most `512` entries and a verifier tries at most `16` entries matching the same `kid`. Any decapsulation failing `MEK` length (32 B), `commitment`, or AEAD verification **MUST** be discarded. After unpadding, verify the signature as follows:
 
 - **Identity and Key Selection**: The signing key **MUST** come from a sender key bundle accepted under §4, selected uniquely by `protected` header `4` (`kid`). `cwt-claims.iss`, sender `bundle.address`, and `Manifest.from.uri` **MUST** be byte-identical, and `Manifest.msg_id` **MUST** equal the envelope `msg_id`. If the signing key carries `restricted_to_extension`, any verifier not implementing that extension **MUST** reject the message.
 - **Real-Time and Long-Term Archival Validation (LTV) Time Rules**:
@@ -116,14 +116,14 @@ A recipient attempts decapsulation against entries matching its `kid` using its 
 ### 3.2 Manifest (`PQMailManifest`)
 
 - Bodies: `15: text_plain` and `16: text_html` (UTF-8 strings).
-- `17: parts[]`: inline resources use `disposition = 1`; attachments use `disposition = 2`. When referenced via HTML `cid:`, each `content_id` **MUST** be unique within the manifest. `data` is either an inline byte string or an `encrypted-blob-ref`. Clients **MUST** sanitize `text_html` against a strict allowlist before rendering and **MUST** block remote resource loading by default.
+- `17: parts[]`: at most `256` entries; inline resources use `disposition = 1`; attachments use `disposition = 2`. When referenced via HTML `cid:`, each `content_id` **MUST** be unique within the manifest. `data` is either an inline byte string or an `encrypted-blob-ref` (repeated references to the same `mime_cid` **MUST** reuse cached plaintext and reject conflicting metadata). Clients **MUST** sanitize `text_html` against a strict allowlist before rendering and **MUST** block remote resource loading by default.
 - At least one of `text_plain`, `text_html`, or `parts` **MUST** be present. `extra_headers` conveys supplemental metadata only and **MUST NOT** override core manifest fields or alter sender identity or recipient intent checks.
 
 ### 3.3 Blind Carbon Copy (`Bcc`) and Anti-Surreptitious Forwarding
 
 - **Sending**:
   1. The primary envelope sent to `To`/`Cc` recipients **MUST** omit `Manifest.bcc`. When both `To` and `Cc` are empty, only Bcc envelopes are sent.
-  2. Each Bcc recipient receives a separate message whose SMTP `RCPT TO` and envelope `recipients` array contain only that single recipient; outer `To`/`Cc` headers **MUST NOT** list Bcc addresses. Each Bcc copy **MUST** use a fresh random `msg_id`, an independent `MEK`, and a distinct outer `Message-ID`, set `Manifest.bcc` (key `7`) to that recipient's address, and retain the shared inner `rfc5322_message_id` to preserve threading.
+  2. Each Bcc recipient receives a separate message whose SMTP `RCPT TO` and envelope `recipients` array contain only that single recipient; outer `To`/`Cc` headers **MUST NOT** list Bcc addresses. Each Bcc copy **MUST** use a fresh random `msg_id`, an independent `MEK`, a distinct outer `Message-ID`, and freshly sealed sibling MIME blobs (independent `blob_key`, `stream_id`, and `Content-ID` to avoid ciphertext/CID correlation; note that attachment size and delivery timing remain observable to a network observer), set `Manifest.bcc` (key `7`) to that recipient's address, and retain the shared inner `rfc5322_message_id` to preserve threading.
 - **Receiving** (let `self` be the local mailbox's canonical address):
   - When `Manifest.bcc` is present, the envelope **MUST** contain exactly one recipient entry and `self == Manifest.bcc.uri`. Before executing Reply-All on such a message, the client **MUST** display a secondary confirmation warning that replying to all will reveal the user's hidden Bcc status.
   - When `Manifest.bcc` is absent, inbound receipt **MUST** satisfy `self in Manifest.to U Manifest.cc` (reading one's own saved Sent copy **MAY** instead verify `self == Manifest.from.uri`).
