@@ -1,7 +1,9 @@
 //! Full-fee PANDA commitments. No upgrade, replacement, buyout or early-close variants.
 use crate::{
-    AccountId, Hash, integration::*, integration_billing::ProductAuthorizationRequest,
-    membership::Eligibility,
+    AccountId, Hash,
+    integration::*,
+    integration_billing::ProductAuthorizationRequest,
+    membership::{Beneficiary, Eligibility},
 };
 use candid::{CandidType, Principal};
 use serde::{Deserialize, Serialize};
@@ -22,11 +24,11 @@ pub struct PandaServiceConfig {
     /// Commerce canister of each user home; entries are only appended.
     pub commerce_homes: Vec<CommerceHome>,
     /// Maximum claims simultaneously occupying a neuron, including unresolved Apply decisions.
-    /// Must not exceed the service's 1,000,000 full-record limit.
+    /// Must not exceed the service's configured `max_full_claims` limit.
     pub max_claims: u64,
     /// Successful new applications per UTC hour.
     pub hourly_applications: u64,
-    /// SNS neuron reads per UTC minute; every active claim needs about one per hour.
+    /// SNS neuron reads per UTC minute; every active claim needs about one per `PANDA_LEASE_MS` (three days).
     pub qualifications_per_minute: u64,
     /// Quote and application calls per UTC minute; activations have a separate
     /// budget of the same size. Each actor may use ten of either per minute.
@@ -131,6 +133,32 @@ pub struct PandaClaimView {
     pub repair_elapsed_ms: u64,
     /// Durable terminal product receipt, if available.
     pub receipt: Option<ProductReceipt>,
+}
+
+/// Compact lease view returned to product adapters during qualification refresh,
+/// omitting the immutable offer terms and delivery receipt.
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct PandaClaimLease {
+    /// Protocol version two.
+    pub version: u16,
+    /// Stable claim identity.
+    pub claim_id: Hash,
+    /// Exact membership canister issuing this lease observation.
+    pub home_membership: Principal,
+    /// Product beneficiary bound to the claim.
+    pub beneficiary: Beneficiary,
+    /// Current lifecycle.
+    pub status: PandaClaimStatus,
+    /// Last qualification result.
+    pub eligibility: Eligibility,
+    /// Observation start time, not the delayed callback time.
+    pub observed_at_ms: u64,
+    /// Exclusive short lease end; never later than the contract's E.
+    pub valid_until_ms: u64,
+    /// Monotone qualification/view revision.
+    pub lease_revision: u64,
+    /// Zero before successful Apply; fixed to the original E afterwards.
+    pub committed_until_ms: u64,
 }
 
 /// Owner/adapter/governance operations, including terminated commitments still occupying capacity.

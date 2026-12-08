@@ -13,6 +13,7 @@ pub struct NeuronId {
 #[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct NeuronPermission {
     pub principal: Option<Principal>,
+    pub permission_type: Vec<i32>,
 }
 
 #[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -33,7 +34,6 @@ pub struct Neuron {
 #[derive(CandidType, Serialize, Deserialize, Clone)]
 pub struct GovernanceError {
     pub error_type: i32,
-    pub error_message: String,
 }
 
 #[derive(CandidType, Serialize, Deserialize, Clone)]
@@ -62,9 +62,16 @@ pub struct SnsCanisters {
 #[derive(CandidType, Serialize)]
 pub struct ListRequest {}
 
-/// The actor only has to be listed on the neuron, alongside any other principals; the
-/// global occupancy keeps one neuron from supporting two benefits. The earliest unlock
-/// must not precede the membership end `end` (exclusive), so the neuron stays locked
+/// True when `principal` holds at least one SNS permission on `n`.
+pub fn has_permission(n: &Neuron, principal: Principal) -> bool {
+    n.permissions
+        .iter()
+        .any(|p| p.principal == Some(principal) && !p.permission_type.is_empty())
+}
+
+/// The actor only has to hold at least one permission on the neuron, alongside any other
+/// principals; global occupancy keeps one neuron from supporting two benefits. The earliest
+/// unlock must not precede the membership end `end` (exclusive), so the neuron stays locked
 /// for the entire paid interval.
 pub fn assess(
     n: &Neuron,
@@ -91,7 +98,7 @@ pub fn assess(
                 s.checked_mul(1000).ok_or(Error::IntegrityFailed)?
             }
         };
-        Ok(n.permissions.iter().any(|p| p.principal == Some(actor))
+        Ok(has_permission(n, actor)
             && u128::from(n.cached_neuron_stake_e8s.saturating_sub(n.neuron_fees_e8s)) >= required
             && unlock >= end)
     })();
@@ -111,6 +118,7 @@ mod tests {
             id: Some(NeuronId { id: vec![1; 32] }),
             permissions: vec![NeuronPermission {
                 principal: Some(Principal::from_slice(&[1])),
+                permission_type: vec![3, 4],
             }],
             cached_neuron_stake_e8s: 110,
             neuron_fees_e8s: 10,
@@ -152,15 +160,18 @@ mod tests {
     }
 
     #[test]
-    fn a_listed_actor_qualifies_beside_the_owner_and_an_unlisted_one_does_not() {
+    fn a_listed_actor_qualifies_beside_the_owner_and_empty_permissions_do_not() {
         let mut n = neuron();
         n.permissions.insert(
             0,
             NeuronPermission {
                 principal: Some(Principal::from_slice(&[2])),
+                permission_type: vec![1, 2, 3, 4],
             },
         );
         assert_eq!(check(&n), Eligibility::Eligible);
+        n.permissions[1].permission_type.clear();
+        assert_eq!(check(&n), Eligibility::Ineligible);
         n.permissions.remove(1);
         assert_eq!(check(&n), Eligibility::Ineligible);
     }

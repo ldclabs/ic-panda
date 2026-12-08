@@ -628,6 +628,18 @@ export const schemas = {
     "repair_elapsed_ms": "u64",
     "receipt": "Option<ProductReceipt>"
   },
+  "PandaClaimLease": {
+    "version": "u16",
+    "claim_id": "Hash",
+    "home_membership": "Principal",
+    "beneficiary": "Beneficiary",
+    "status": "PandaClaimStatus",
+    "eligibility": "Eligibility",
+    "observed_at_ms": "u64",
+    "valid_until_ms": "u64",
+    "lease_revision": "u64",
+    "committed_until_ms": "u64"
+  },
   "PandaOperationsPage": {
     "claims": "Vec<PandaClaimView>",
     "next": "Option<Hash>"

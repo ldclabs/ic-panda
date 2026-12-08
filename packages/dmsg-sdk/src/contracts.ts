@@ -583,6 +583,19 @@ export interface PandaClaimView {
   receipt: (ProductReceipt | null)
 }
 
+export interface PandaClaimLease {
+  version: bigint
+  claim_id: Uint8Array
+  home_membership: Uint8Array
+  beneficiary: Beneficiary
+  status: PandaClaimStatus
+  eligibility: Eligibility
+  observed_at_ms: bigint
+  valid_until_ms: bigint
+  lease_revision: bigint
+  committed_until_ms: bigint
+}
+
 export interface PandaOperationsPage {
   claims: PandaClaimView[]
   next: (Uint8Array | null)

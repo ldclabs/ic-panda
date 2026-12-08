@@ -31,11 +31,8 @@ pub fn allocated_by(account_id: &AccountId, allocator_digest: &Hash) -> bool {
     !account_id.is_empty() && account_id.as_slice()[4..9] == allocator_digest[..5]
 }
 
-/// Maximum user homes one service routes accounts to (64).
-///
-/// A chosen bound, not a measured capacity: [`account_home`] computes one
-/// allocator digest per listed home on every call, so the list stays short.
-pub const MAX_USER_HOMES: usize = 64;
+/// Maximum user homes one service routes accounts to (256, fitting a `u8` index).
+pub const MAX_USER_HOMES: usize = 256;
 
 /// Check that `home` may be appended to `homes`; false when it is already listed.
 ///

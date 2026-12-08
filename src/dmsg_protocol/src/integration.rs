@@ -1,5 +1,7 @@
 //! External integration validation and exact commitments. No network or storage.
-use crate::{authenticated, digest, membership::mul_div, nonzero, validate_origin};
+#[cfg(feature = "full")]
+use crate::validate_origin;
+use crate::{authenticated, digest, membership::mul_div, nonzero};
 use candid::Principal;
 use dmsg_types::{integration::*, membership::Beneficiary, *};
 
@@ -31,6 +33,7 @@ fn unique<T: PartialEq>(items: &[T], max: usize, nonempty: bool) -> Result<()> {
 
 /// Validate an application configuration, without establishing its governance origin.
 /// Run it when a registration is accepted; request checks rely on accepted registrations.
+#[cfg(feature = "full")]
 pub fn validate_app(app: &AppRegistration) -> Result<()> {
     ensure(
         app.version == INTEGRATION_VERSION,
@@ -194,7 +197,7 @@ pub fn validate_billing_offer(
         "paid interval",
     )?;
     ensure(
-        offer.issued_at_ms <= now
+        offer.issued_at_ms <= now.saturating_add(CLOCK_SKEW_MS)
             && now < offer.accept_by_ms
             && offer.accept_by_ms <= offer.expires_at_ms
             && offer.accept_by_ms.saturating_sub(offer.issued_at_ms) <= OFFER_TTL_MS,
@@ -214,7 +217,10 @@ pub fn validate_rate_policy(policy: &PandaRatePolicy) -> Result<()> {
         Error::UnsupportedProtocol,
     )?;
     ensure_valid(
-        policy.policy_version > 0 && policy.r_num > 0 && policy.r_den > 0,
+        policy.policy_version > 0
+            && policy.r_num > 0
+            && policy.r_num <= u128::MAX / 100
+            && policy.r_den > 0,
         "PANDA rate",
     )?;
     ensure_valid(
@@ -403,7 +409,7 @@ pub fn match_product_receipt(receipt: &ProductReceipt, decision: &ProductDecisio
         receipt.decision_id == decision.decision_id
             && receipt.decision_hash == product_decision_hash(decision)
             && receipt.adapter == decision.offer.adapter
-            && receipt.applied_at_ms >= decision.decided_at_ms,
+            && receipt.applied_at_ms.saturating_add(CLOCK_SKEW_MS) >= decision.decided_at_ms,
         Error::IntegrityFailed,
     )?;
     if let ProductOutcome::Applied {

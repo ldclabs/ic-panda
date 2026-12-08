@@ -137,7 +137,7 @@ Accounts, root secrets, funds and accounting must survive upgrades; reinstalling
 | handle | Option B TTL deduplication (terminal `OPS` default 7d / `Rejected` 24h, `OWNERSHIP` 7d, configurable); governance-configurable `max_active_names` ≤ 500M (default 100M; 0 pauses new registrations/claims), `max_pending` ≤ 100k (default 1,000; 0 pauses), `max_retained_events` ≤ 500M (default 1M; 0 keeps all), `min_liquid_cycles` ≤ 100T (default 10B), per-bucket cap default 1,024, and per-home pause; `ChargeUnknown` retirable by governance after ≥ 25h | [Name capacity](../src/dmsg_handle/README.md#容量与成本) |
 | COSE | Option C TTL-only deduplication (no permanent account state; unbounded lifetime users); governance-configurable `max_active_accounts` ≤ 500M (default 10M), per-account default 5 derivations / 250B cycles / 16 failures per UTC day (0 pauses), terminal retention 1h–7d (default 24h), `Unknown` retention 1h–30d (default 7d); window 64 | [Recovery capacity](../src/dmsg_cose/README.md#容量与扩展) |
 | commerce | Governance ceilings of 50 million beneficiaries and 100 million lifetime orders | [Commerce](../src/dmsg_commerce/README.md) |
-| membership | 1 million full records, 10 million lifetime operations | [Membership](../src/membership/README.md) |
+| membership | Governance-configurable `max_full_claims` ≤ 50M (default 5M) and `max_operations` ≤ 500M (default 100M); TTL-expirable pre-`Applying` tombstones (default 90d, 30d–10y configurable) with permanent post-`Applying` tombstones; `PANDA_LEASE_MS = 3d`; `Applying` retirable by governance after `E`; per-home pause | [Membership](../src/membership/README.md) |
 | directory | 64 KiB per document (`metadata` ≤ 32 KiB, opportunistic raw deflate); governance-configurable `max_publications` ≤ 500M (default 50M; 0 pauses new accounts while keeping existing-account updates open), `min_liquid_cycles` ≤ 100T (default 10B; 0 disables), and per-home pause; certified batch query 1–64 accounts (≤ 256 KiB) | [Directory](../src/dmsg_directory/README.md) |
 | wallet | 64 members, 256 addresses, 64 cosigners | [Wallet](../src/dmsg_wallet/README.md) |
 
@@ -147,7 +147,7 @@ These are protective limits, not production throughput guarantees. Historical Po
 
 ### 8.1 Routing
 
-Account Xids contain `timestamp[4] ‖ allocator fingerprint[5] ‖ counter[3]`. The fingerprint derives from environment, issuer namespace and creating home. Service `user_homes` lists are append-only, contain at most 64 entries and reject fingerprint collisions. Adding a home does not reroute existing accounts.
+Account Xids contain `timestamp[4] ‖ allocator fingerprint[5] ‖ counter[3]`. The fingerprint derives from environment, issuer namespace and creating home. Service `user_homes` lists are append-only, contain at most 256 entries and reject fingerprint collisions. Adding a home does not reroute existing accounts.
 
 ### 8.2 Instance strategy
 

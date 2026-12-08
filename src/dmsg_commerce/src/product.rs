@@ -150,7 +150,10 @@ fn put_receipt(r: &ProductReceipt) {
 }
 
 fn released_key(offer: &BillingOffer) -> Hash {
-    digest("dmsg/product/released/v2", &(&offer.app_id, offer.operation_id))
+    digest(
+        "dmsg/product/released/v2",
+        &(&offer.app_id, offer.operation_id),
+    )
 }
 
 fn release_marker_deadline(offer: &BillingOffer) -> u64 {
@@ -208,11 +211,7 @@ pub(crate) fn release_local_for_archive(
 /// - `DELIVERED` decisions (only used for cash cancellation before term end),
 /// - single-use storage add-on `BOOKS` rows once expired,
 /// - `RELEASED` operation markers after the latest possible reservation deadline.
-pub(crate) fn prune_archived_order(
-    home: Principal,
-    order: &crate::checkout_model::Order,
-    at: u64,
-) {
+pub(crate) fn prune_archived_order(home: Principal, order: &crate::checkout_model::Order, at: u64) {
     if order.quote.product.adapter != home {
         return;
     }
@@ -253,9 +252,8 @@ pub(crate) fn prune_archived_order(
 
 fn released(offer: &BillingOffer) -> bool {
     let scoped = released_key(offer);
-    RELEASED.with_borrow(|t| {
-        t.contains(scoped.as_slice()) || t.contains(offer.operation_id.as_slice())
-    })
+    RELEASED
+        .with_borrow(|t| t.contains(scoped.as_slice()) || t.contains(offer.operation_id.as_slice()))
 }
 
 /// A definite rejection frees only this decision's reservation.
@@ -939,7 +937,7 @@ fn get_cash_cancellation(id: Hash) -> Result<Option<CashCancellationReceipt>> {
 
 /// Qualification updates never change a business CAS revision or revive terminated rights.
 /// Returns the updated subject without writing `SUBJECTS` yet when the caller will project it.
-pub(crate) fn observe(s: &mut Subject, view: &PandaClaimView, at: u64) -> Result<()> {
+pub(crate) fn observe(s: &mut Subject, view: &PandaClaimLease, at: u64) -> Result<()> {
     let key = base_key(&s.beneficiary);
     let mut b = BOOKS
         .with_borrow(|t| t.load(key.as_slice()))

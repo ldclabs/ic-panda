@@ -9,7 +9,8 @@ mod codec;
     feature = "full",
     feature = "cose",
     feature = "directory",
-    feature = "handle"
+    feature = "handle",
+    feature = "membership"
 ))]
 mod cose;
 #[cfg(any(feature = "full", feature = "handle"))]
@@ -43,14 +44,16 @@ pub use signing::*;
     feature = "full",
     feature = "cose",
     feature = "directory",
-    feature = "handle"
+    feature = "handle",
+    feature = "membership"
 ))]
 mod identity;
 #[cfg(any(
     feature = "full",
     feature = "cose",
     feature = "directory",
-    feature = "handle"
+    feature = "handle",
+    feature = "membership"
 ))]
 pub use identity::*;
 #[cfg(feature = "full")]
@@ -69,9 +72,9 @@ pub use receipt::*;
 /// Agent Delegation hosted-controller policy and principal documents.
 #[cfg(any(feature = "full", feature = "directory"))]
 pub mod agent;
-/// User-home routing subset exposed when building with `cose` or `handle` without `full` or `directory`.
+/// User-home routing subset exposed when building with `cose`, `handle`, or `membership` without `full` or `directory`.
 #[cfg(all(
-    any(feature = "cose", feature = "handle"),
+    any(feature = "cose", feature = "handle", feature = "membership"),
     not(any(feature = "full", feature = "directory"))
 ))]
 pub mod agent {
@@ -82,11 +85,11 @@ pub mod agent {
 }
 #[cfg(feature = "full")]
 pub mod billing;
-#[cfg(feature = "full")]
+#[cfg(any(feature = "full", feature = "membership"))]
 pub mod membership;
 
 /// Third-party authentication, signing and subscription contracts.
-#[cfg(feature = "full")]
+#[cfg(any(feature = "full", feature = "membership"))]
 pub mod integration;
 
 /// Independent verification of dedicated third-party IC authentication proofs.
@@ -108,7 +111,7 @@ pub mod connect;
 extern crate self as dmsg_protocol;
 
 /// Pure operational v2 money and product-contract rules.
-#[cfg(feature = "full")]
+#[cfg(any(feature = "full", feature = "membership"))]
 pub mod commerce_v2;
 
 /// Shared product-side interval reservation and contract CAS.

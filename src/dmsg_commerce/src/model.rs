@@ -342,8 +342,7 @@ pub fn project(
     // unstarted term lies beyond the next boundary. Store providers can refund
     // purchases at any time, so App Store and Google Play use 24-hour fallback
     // leases refreshed alongside provider notifications. A PANDA qualification
-    // can be lost at any time, so its lease is bounded by the day membership
-    // issues.
+    // can be lost at any time, so its lease is bounded by `PANDA_LEASE_MS` (three days).
     let source = active.as_ref().map(|c| &c.source);
     let lease = if refund_window(s, at).is_some() {
         REFUNDABLE_LEASE_MS
@@ -735,12 +734,12 @@ mod tests {
     }
 
     #[test]
-    fn cash_leases_last_thirty_days_panda_a_day_and_refundable_an_hour() {
+    fn cash_leases_last_thirty_days_panda_three_days_and_refundable_an_hour() {
         let (start, end) = month_bounds(202609).unwrap();
         let at = start + DAY;
         let mut s = subject(start, end + 365 * DAY);
         let v = project(HOME, &mut s, &catalog(), at, None).unwrap();
-        assert_eq!(v.valid_until_ms, at + DAY);
+        assert_eq!(v.valid_until_ms, at + PANDA_LEASE_MS);
         assert_eq!(refund_window(&s, at), None);
         s.contracts[0].source = ContractSource::Cash {
             order_id: Hash::new([5; 32]),

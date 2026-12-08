@@ -31,7 +31,7 @@ export const COMMERCE_VERSION = 2n;
 export const AUTH_TTL_MS = 300_000n;
 export const MAX_SESSION_MS = 86_400_000n;
 export const OFFER_TTL_MS = 900_000n;
-export const PANDA_LEASE_MS = 3_600_000n;
+export const PANDA_LEASE_MS = 259_200_000n;
 export const CASH_FUNDING_MS = 1_800_000n;
 export const CASH_ACTIVATION_MS = 86_400_000n;
 export const APPLICATION_TTL_MS = 86_400_000n;
@@ -357,7 +357,7 @@ export function validateProduct(product: ProductRegistration): void {
   );
   unique(product.ledgers, 2);
   // One authority per subject home, like the app's user homes (MAX_USER_HOMES).
-  unique(product.beneficiary_authorities, 64);
+  unique(product.beneficiary_authorities, 256);
   for (const p of [
     product.quote_authority,
     product.adapter,

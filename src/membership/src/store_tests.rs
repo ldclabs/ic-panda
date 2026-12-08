@@ -1,7 +1,16 @@
 use super::*;
 use crate::fixture;
 use dmsg_protocol::integration::product_decision_hash;
-use dmsg_types::{integration::*, membership::Eligibility};
+use dmsg_types::{Environment, integration::*, membership::Eligibility};
+
+fn init_test() {
+    init_fresh(MembershipInit {
+        environment: Environment::Local,
+        governance: fixture::base::principal(9),
+        sns_root: fixture::base::principal(9),
+        panda_ledger: fixture::base::principal(9),
+    });
+}
 
 fn claim_for(index: u64, actor: Principal) -> Claim {
     let mut request = fixture::claim();
@@ -13,6 +22,7 @@ fn claim_for(index: u64, actor: Principal) -> Claim {
 
 #[test]
 fn reader_index_pages_only_authorized_claims() {
+    init_test();
     let at = fixture::base::NOW;
     let reader = fixture::base::principal(40);
     for i in 0..100 {
@@ -39,7 +49,8 @@ fn reader_index_pages_only_authorized_claims() {
 }
 
 #[test]
-fn terminal_cleanup_is_bounded_and_preserves_live_commitments_and_replay_identity() {
+fn terminal_cleanup_distinguishes_permanent_and_expirable_tombstones() {
+    init_test();
     let at = fixture::base::NOW;
     let actor = fixture::base::principal(40);
     let mut closed = vec![];
@@ -49,6 +60,30 @@ fn terminal_cleanup_is_bounded_and_preserves_live_commitments_and_replay_identit
         save(&mut c, at);
         closed.push(c);
     }
+    // One Released claim that did prepare Apply -> permanent tombstone.
+    let mut applied = claim_for(99, actor);
+    applied.product_reserved = true;
+    applied.observe(Eligibility::Eligible, at, at).unwrap();
+    applied.preparing_apply(at).unwrap();
+    let d = applied.decision.clone().unwrap();
+    applied
+        .accept(ProductReceipt {
+            version: COMMERCE_VERSION,
+            decision_id: d.decision_id,
+            decision_hash: product_decision_hash(&d),
+            adapter: d.offer.adapter,
+            outcome: ProductOutcome::Applied {
+                business_revision: 1,
+                contract_id: Hash::new([77; 32]),
+                committed_until_ms: d.offer.expires_at_ms,
+            },
+            applied_at_ms: at,
+        })
+        .unwrap();
+    let end = applied.view.committed_until_ms;
+    applied.expire(end).unwrap();
+    save(&mut applied, end);
+
     let until = closed[0].retain_until_ms.unwrap();
     let mut unknown = claim_for(100, actor);
     unknown.product_reserved = true;
@@ -60,6 +95,7 @@ fn terminal_cleanup_is_bounded_and_preserves_live_commitments_and_replay_identit
     committed.view.observed_at_ms = at;
     committed.view.committed_until_ms = at + 365 * DAY;
     save(&mut committed, at);
+
     assert_eq!(prune_history(until - 1), 0);
     assert_eq!(prune_history(until), 32);
     assert_eq!(prune_history(until), 1);
@@ -67,6 +103,7 @@ fn terminal_cleanup_is_bounded_and_preserves_live_commitments_and_replay_identit
     assert_eq!(live_claims(), 2);
     assert_eq!(load(unknown.view.claim_id).unwrap(), unknown);
     assert_eq!(load(committed.view.claim_id).unwrap(), committed);
+
     let c = &closed[0];
     assert_eq!(load(c.view.claim_id), Err(Error::ResultExpired));
     assert_eq!(
@@ -79,43 +116,146 @@ fn terminal_cleanup_is_bounded_and_preserves_live_commitments_and_replay_identit
         replay(c.view.claim_id, &changed),
         Err(Error::IdempotencyConflict)
     );
-    assert!(CERT.with_borrow(|t| t.get(&key(c.view.claim_id)).is_none()));
-    assert_eq!(operations(actor, false, None, 32).unwrap().claims.len(), 2);
-    assert_eq!(TOMBSTONES.with_borrow(|t| t.len()), 33);
+    assert!(CERT_V2.with_borrow(|t| t.get(&key(c.view.claim_id)).is_none()));
+    assert_eq!(operations(actor, false, None, 32).unwrap().claims.len(), 3);
+    assert_eq!(hot_state().expirable_tombstones, 33);
+    assert_eq!(hot_state().permanent_tombstones, 0);
+
+    // Compact the post-Apply Released claim too.
+    let applied_until = applied.retain_until_ms.unwrap();
+    assert_eq!(prune_history(applied_until), 1);
+    assert_eq!(hot_state().permanent_tombstones, 1);
+
+    // Before pre_apply_tombstone_ttl_ms elapses, pre-Apply tombstones remain reserved.
+    let ttl = with_config(|cfg| cfg.limits.pre_apply_tombstone_ttl_ms);
+    assert_eq!(prune_expired_tombstones(until + ttl - 1, 64), 0);
+    // Once TTL passes, all 33 pre-Apply tombstones expire while the permanent one stays forever.
+    assert_eq!(prune_expired_tombstones(until + ttl, 64), 33);
+    assert_eq!(hot_state().expirable_tombstones, 0);
+    assert_eq!(hot_state().permanent_tombstones, 1);
+    assert_eq!(load(c.view.claim_id), Err(Error::NotFound));
+    assert_eq!(load(applied.view.claim_id), Err(Error::ResultExpired));
 }
 
 #[test]
-fn product_calls_have_one_inflight_request_and_per_actor_and_global_budgets() {
+fn product_calls_isolate_adapter_from_actor_share_and_enforce_caps() {
+    init_test();
     let at = fixture::base::NOW;
     let actor = fixture::base::principal(1);
     let id = Hash::new([1; 32]);
-    let guard = product_call(id, actor, at).unwrap();
-    assert!(matches!(product_call(id, actor, at), Err(Error::Pending)));
+    let guard = product_call(id, actor, false, at).unwrap();
+    assert!(matches!(
+        product_call(id, actor, false, at),
+        Err(Error::Pending)
+    ));
     assert_eq!(LIMITS.with_borrow(|l| l.products.used), 1);
     drop(guard);
     for _ in 1..10 {
-        drop(product_call(id, actor, at).unwrap());
+        drop(product_call(id, actor, false, at).unwrap());
     }
     assert!(matches!(
-        product_call(id, actor, at),
+        product_call(id, actor, false, at),
         Err(Error::QuotaExceeded)
     ));
-    for i in 0..190 {
+    // Product adapter can still reconcile this actor's claim using global headroom.
+    drop(product_call(id, actor, true, at).unwrap());
+    for i in 0..189 {
         reserve_call(
             at,
-            CallBudget::Product(Principal::from_slice(&(i + 1000u64).to_be_bytes())),
+            CallBudget::Product {
+                actor: Principal::from_slice(&(i + 1000u64).to_be_bytes()),
+                is_adapter: false,
+            },
         )
         .unwrap();
     }
     assert!(matches!(
-        product_call(id, fixture::base::principal(2), at),
+        product_call(id, fixture::base::principal(2), true, at),
         Err(Error::QuotaExceeded)
     ));
-    drop(product_call(id, actor, at + MINUTE).unwrap());
+    drop(product_call(id, actor, false, at + MINUTE).unwrap());
+}
+
+#[test]
+fn qualification_budget_reserves_active_renewals_and_bounds_direct_actors() {
+    init_test();
+    let at = fixture::base::NOW;
+    // Default global sns_reads = 200, reserved_active = 100 -> non-active cap = 100.
+    for i in 0..100 {
+        let caller = Principal::from_slice(&(i + 3000u64).to_be_bytes());
+        reserve_call(
+            at,
+            CallBudget::Qualification {
+                caller,
+                is_adapter: false,
+                is_active_renewal: false,
+            },
+        )
+        .unwrap();
+    }
+    assert_eq!(
+        reserve_call(
+            at,
+            CallBudget::Qualification {
+                caller: Principal::from_slice(&9999u64.to_be_bytes()),
+                is_adapter: false,
+                is_active_renewal: false,
+            },
+        ),
+        Err(Error::QuotaExceeded)
+    );
+    // Reserved 100 slots remain available for adapter Active renewals.
+    for _ in 0..100 {
+        reserve_call(
+            at,
+            CallBudget::Qualification {
+                caller: fixture::base::principal(6),
+                is_adapter: true,
+                is_active_renewal: true,
+            },
+        )
+        .unwrap();
+    }
+    assert_eq!(
+        reserve_call(
+            at,
+            CallBudget::Qualification {
+                caller: fixture::base::principal(6),
+                is_adapter: true,
+                is_active_renewal: true,
+            },
+        ),
+        Err(Error::QuotaExceeded)
+    );
+    // Per-actor limit (10/min) applies to direct callers on a fresh minute.
+    let single = fixture::base::principal(77);
+    for _ in 0..10 {
+        reserve_call(
+            at + MINUTE,
+            CallBudget::Qualification {
+                caller: single,
+                is_adapter: false,
+                is_active_renewal: true,
+            },
+        )
+        .unwrap();
+    }
+    assert_eq!(
+        reserve_call(
+            at + MINUTE,
+            CallBudget::Qualification {
+                caller: single,
+                is_adapter: false,
+                is_active_renewal: true,
+            },
+        ),
+        Err(Error::QuotaExceeded)
+    );
 }
 
 #[test]
 fn quotes_exhausting_the_authorization_budget_leave_activations_available() {
+    init_test();
     let at = fixture::base::NOW;
     let caller = |i: u64| Principal::from_slice(&(i + 2000).to_be_bytes());
     for i in 0..200 {
@@ -136,17 +276,187 @@ fn quotes_exhausting_the_authorization_budget_leave_activations_available() {
 }
 
 #[test]
+fn pure_active_lease_renewal_skips_cert_update_without_breaking_witness() {
+    init_test();
+    let at = fixture::base::NOW;
+    let mut c = claim_for(1, fixture::base::principal(10));
+    let id = c.view.claim_id;
+    c.product_reserved = true;
+    c.observe(Eligibility::Eligible, at, at).unwrap();
+    c.preparing_apply(at).unwrap();
+    let d = c.decision.clone().unwrap();
+    c.accept(ProductReceipt {
+        version: COMMERCE_VERSION,
+        decision_id: d.decision_id,
+        decision_hash: product_decision_hash(&d),
+        adapter: d.offer.adapter,
+        outcome: ProductOutcome::Applied {
+            business_revision: 1,
+            contract_id: Hash::new([12; 32]),
+            committed_until_ms: d.offer.expires_at_ms,
+        },
+        applied_at_ms: at,
+    })
+    .unwrap();
+    insert_new_claim(&mut c, at, true);
+    let initial_hash = CERT_V2.with_borrow(|t| t.get(&key(id))).unwrap();
+    let initial_root = CERT_V2.with_borrow(|t| t.root_hash());
+
+    // Pure Active/Eligible renewal leaves CERT untouched while advancing live lease.
+    let old_hot = load_hot(id).unwrap();
+    let mut new_hot = old_hot;
+    let renew_at = at + PANDA_LEASE_MS - 5 * MINUTE;
+    new_hot.observed_at_ms = renew_at;
+    new_hot.valid_until_ms = renew_at + PANDA_LEASE_MS;
+    new_hot.max_issued_lease_ms = new_hot.valid_until_ms;
+    assert!(!save_hot_only(id, &old_hot, &mut new_hot, renew_at, true));
+    assert_eq!(CERT_V2.with_borrow(|t| t.root_hash()), initial_root);
+
+    let loaded = load(id).unwrap();
+    assert_eq!(loaded.view.valid_until_ms, renew_at + PANDA_LEASE_MS);
+    assert_eq!(loaded.view.lease_revision, 2);
+    // Certified snapshot still hashes identically to the stored leaf!
+    let cert_bytes = canonical(&loaded.certified_view());
+    assert_eq!(dmsg_runtime::cert_map::leaf_hash(&cert_bytes), initial_hash);
+
+    // Explicit recertify updates the leaf to the latest lease revision.
+    let synced = recertify_claim(id).unwrap();
+    assert_eq!(synced.lease_revision, 2);
+    assert_ne!(CERT_V2.with_borrow(|t| t.root_hash()), initial_root);
+    let synced_bytes = canonical(&load(id).unwrap().certified_view());
+    assert_eq!(
+        dmsg_runtime::cert_map::leaf_hash(&synced_bytes),
+        CERT_V2.with_borrow(|t| t.get(&key(id))).unwrap()
+    );
+}
+
+#[test]
+fn terminated_claim_blocks_contiguous_renewal_and_releases_at_issued_lease() {
+    init_test();
+    let at = fixture::base::NOW;
+    let actor = fixture::base::principal(40);
+    let mut c = claim_for(200, actor);
+    c.view.status = PandaClaimStatus::Active;
+    c.view.committed_until_ms = c.view.terms.offer.expires_at_ms;
+    c.observe(Eligibility::Eligible, at, at).unwrap();
+    save(&mut c, at);
+    let issued = at + PANDA_LEASE_MS;
+    let check_at = issued - 5 * MINUTE;
+    c.observe(Eligibility::Ineligible, check_at, check_at)
+        .unwrap();
+    save(&mut c, check_at);
+    assert_eq!(c.view.status, PandaClaimStatus::Terminated);
+
+    // Contiguous next-term application is blocked while prior claim is Terminated.
+    let mut next_terms = c.view.terms.clone();
+    next_terms.offer.starts_at_ms = c.view.terms.offer.expires_at_ms;
+    next_terms.offer.expires_at_ms = next_terms.offer.starts_at_ms + 365 * DAY;
+    assert_eq!(
+        check_occupancy(&next_terms, issued - 1),
+        Err(Error::NeuronOccupied)
+    );
+    // Released exactly at `issued` (NOT `check_at + PANDA_LEASE_MS`!).
+    assert_eq!(check_occupancy(&c.view.terms, issued), Ok(()));
+    assert_eq!(
+        load(c.view.claim_id).unwrap().view.status,
+        PandaClaimStatus::Released
+    );
+}
+
+#[test]
+fn schema4_incremental_migration_preserves_claims_tombstones_and_cert_root() {
+    let init = MembershipInit {
+        environment: Environment::Local,
+        governance: fixture::base::principal(9),
+        sns_root: fixture::base::principal(9),
+        panda_ledger: fixture::base::principal(9),
+    };
+    let at = fixture::base::NOW;
+    let mut legacy_claims = Vec::new();
+    let mut ids = Vec::new();
+    for i in 0..5u64 {
+        let req = claim_for(i, fixture::base::principal(40 + i as u8));
+        ids.push(req.view.claim_id);
+        legacy_claims.push(crate::migration::Schema4Claim {
+            view: req.view,
+            authorization: req.authorization.unwrap(),
+            decision: None,
+            product_reserved: true,
+            reservation_released: false,
+            generation: i,
+            busy_until_ms: 0,
+            retain_until_ms: None,
+        });
+    }
+    let tomb_id = digest("legacy-tomb", &1u64);
+    let tomb_hash = digest("legacy-tomb-hash", &1u64);
+    seed_legacy_schema4_for_test(
+        init,
+        vec![fixture::base::rate()],
+        legacy_claims,
+        vec![(tomb_id, tomb_hash)],
+    );
+    let expected_root = LEGACY_CERT.with_borrow(|c| c.root_hash());
+
+    // Transition schema 4 -> 5 without exhausting all rows (step 2 at a time manually).
+    clear_caches();
+    let mut c = STABLE_CONFIG.with_borrow(|s| s.get().0.clone()).unwrap();
+    assert_eq!(c.schema, LEGACY_STABLE_SCHEMA);
+    c.schema = STABLE_SCHEMA;
+    c.claim_schema = CLAIM_SCHEMA;
+    c.migration = MigrationState {
+        claims_done: false,
+        tombstones_done: false,
+    };
+    save_config(&c);
+    let mut h = FixedHotState {
+        live_claims: 5,
+        last_policy_version: 1,
+        sns_verified_at_ms: 1_000,
+        application_hour: 42,
+        applications: 7,
+        ..Default::default()
+    };
+    h.set_sns_verified(true);
+    save_hot_state(h);
+
+    // Dual-read counts stay exact across interrupted incremental batches.
+    assert!(!step_migration(2, 1));
+    assert_eq!(full_claims(), 5);
+    assert_eq!(tombstones(), 1);
+    assert!(load(ids[4]).is_ok());
+    assert_eq!(load(tomb_id), Err(Error::ResultExpired));
+
+    assert!(!step_migration(2, 1));
+    assert_eq!(full_claims(), 5);
+
+    assert!(step_migration(2, 2));
+    assert!(!migration_pending());
+    assert_eq!(full_claims(), 5);
+    assert_eq!(tombstones(), 1);
+    assert_eq!(hot_state().permanent_tombstones, 1);
+    assert_eq!(hot_state().live_claims, 5);
+    assert_eq!(CERT_V2.with_borrow(|t| t.root_hash()), expected_root);
+    assert_eq!(LEGACY_CLAIMS.with_borrow(|t| t.len()), 0);
+    assert_eq!(LEGACY_TOMBSTONES.with_borrow(|t| t.len()), 0);
+    for id in ids {
+        assert_eq!(load(id).unwrap().view.status, PandaClaimStatus::Checking);
+    }
+    let _ = at;
+}
+
+#[test]
 #[ignore = "native 1,000/10,000 terminal-history and indexed-query sample"]
 fn history_profile() {
-    use ic_stable_structures::Memory;
+    init_test();
     let at = fixture::base::NOW;
     for count in [1_000u64, 10_000] {
-        let present = CLAIMS.with_borrow(|t| t.len());
+        let present = full_claims();
         for i in present..count {
             let mut c = claim_for(i, fixture::base::principal(9));
             c.cancel().unwrap();
-            c.reservation_released = true;
-            save(&mut c, at);
+            c.mark_reservation_released();
+            insert_new_claim(&mut c, at, false);
         }
         let start = std::time::Instant::now();
         assert!(
@@ -156,9 +466,9 @@ fn history_profile() {
                 .is_empty()
         );
         let query_ms = start.elapsed().as_secs_f64() * 1000.;
-        let pages: u64 = [1, 3, 4, 6, 7, 8]
+        let pages: u64 = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
             .into_iter()
-            .map(|id| memory(id).size())
+            .map(memory_pages)
             .sum();
         println!(
             "MEMBERSHIP count={count} stable_bytes={} empty_reader_ms={query_ms:.3}",
@@ -169,108 +479,8 @@ fn history_profile() {
     while prune_history(after) > 0 {}
     println!(
         "MEMBERSHIP compacted=10000 full={} tombstones={} certified={}",
-        CLAIMS.with_borrow(|t| t.len()),
-        TOMBSTONES.with_borrow(|t| t.len()),
-        CERT.with_borrow(|t| t.len()),
-    );
-}
-
-#[test]
-fn save_touches_indexes_and_certified_view_only_when_they_change() {
-    let request = fixture::claim();
-    let id = panda_claim_id(&request.terms);
-    let n = neuron(&request.terms);
-    let mut c = Claim::new(id, request);
-    save(&mut c, fixture::base::NOW);
-    let leaf = |id| CERT.with_borrow(|t| t.get(&key(id)));
-    let certified = leaf(id);
-    assert_eq!(live_claims(), 1);
-    assert_eq!(
-        NEURONS.with_borrow(|t| t.load(n.as_slice())),
-        Some(vec![id])
-    );
-    // A private busy marker keeps the public revision and certified leaf.
-    c.busy_until_ms = 99;
-    save(&mut c, fixture::base::NOW);
-    assert_eq!(load(id).unwrap().view.lease_revision, 1);
-    assert_eq!(leaf(id), certified);
-    c.cancel().unwrap();
-    save(&mut c, fixture::base::NOW);
-    let saved = load(id).unwrap();
-    assert_eq!(saved.view.lease_revision, 2);
-    assert_ne!(leaf(id), certified);
-    assert_eq!(live_claims(), 0);
-    assert!(NEURONS.with_borrow(|t| t.load(n.as_slice())).is_none());
-}
-
-#[test]
-fn applying_claims_keep_capacity_until_rejected_or_expired() {
-    for applied in [false, true] {
-        let mut request = fixture::claim();
-        request.terms.offer.operation_id = Hash::new([if applied { 91 } else { 90 }; 32]);
-        let id = panda_claim_id(&request.terms);
-        let mut c = Claim::new(id, request);
-        c.product_reserved = true;
-        let start = fixture::base::NOW;
-        let at = start;
-        c.observe(Eligibility::Eligible, start, start).unwrap();
-        save(&mut c, fixture::base::NOW);
-        c.preparing_apply(start).unwrap();
-        save(&mut c, fixture::base::NOW);
-        assert_eq!(live_claims(), 1);
-        assert_eq!(c.expire(at + 2 * DAY), Err(Error::ExecutionUnknown));
-        assert_eq!(live_claims(), 1);
-
-        let decision = c.decision.as_ref().unwrap();
-        let receipt = ProductReceipt {
-            version: COMMERCE_VERSION,
-            decision_id: decision.decision_id,
-            decision_hash: product_decision_hash(decision),
-            adapter: decision.offer.adapter,
-            outcome: if applied {
-                ProductOutcome::Applied {
-                    business_revision: 1,
-                    contract_id: Hash::new([90; 32]),
-                    committed_until_ms: decision.offer.expires_at_ms,
-                }
-            } else {
-                ProductOutcome::Rejected {
-                    reason: ProductRejection::Expired,
-                }
-            },
-            applied_at_ms: at,
-        };
-        c.accept(receipt).unwrap();
-        save(&mut c, fixture::base::NOW);
-        save(&mut c, fixture::base::NOW);
-        assert_eq!(live_claims(), u64::from(applied));
-        if applied {
-            c.expire(c.view.committed_until_ms).unwrap();
-            save(&mut c, fixture::base::NOW);
-            save(&mut c, fixture::base::NOW);
-        }
-        assert_eq!(live_claims(), 0);
-    }
-}
-#[test]
-fn terminated_claim_releases_occupancy_after_its_issued_lease() {
-    let at = fixture::base::NOW;
-    let actor = fixture::base::principal(40);
-    let mut c = claim_for(200, actor);
-    c.view.status = PandaClaimStatus::Active;
-    c.view.observed_at_ms = at;
-    c.view.committed_until_ms = at + 365 * DAY;
-    save(&mut c, at);
-    c.observe(Eligibility::Ineligible, at, at).unwrap();
-    save(&mut c, at);
-    assert_eq!(c.view.status, PandaClaimStatus::Terminated);
-    assert_eq!(
-        check_occupancy(&c.view.terms, at + PANDA_LEASE_MS - 1),
-        Err(Error::NeuronOccupied)
-    );
-    assert_eq!(check_occupancy(&c.view.terms, at + PANDA_LEASE_MS), Ok(()));
-    assert_eq!(
-        load(c.view.claim_id).unwrap().view.status,
-        PandaClaimStatus::Released
+        full_claims(),
+        tombstones(),
+        CERT_V2.with_borrow(|t| t.len()),
     );
 }

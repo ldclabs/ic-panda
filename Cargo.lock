@@ -5619,12 +5619,15 @@ dependencies = [
  "dmsg_protocol",
  "dmsg_runtime",
  "dmsg_types",
- "futures",
  "ic-cdk",
+ "ic-cdk-timers",
+ "ic-certification 4.0.1",
  "ic-stable-structures",
+ "ic0",
  "icrc-ledger-types",
  "lib_dummy_getrandom",
  "serde",
+ "serde_bytes",
 ]
 
 [[package]]

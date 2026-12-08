@@ -28,10 +28,12 @@ handle = [
   "dep:icrc-ledger-types",
   "dep:num-traits",
 ]
+membership = ["dmsg_protocol/membership", "dep:ic-certification"]
 full = [
   "cose",
   "directory",
   "handle",
+  "membership",
   "dmsg_protocol/full",
   "dep:icrc-ledger-types",
   "dep:num-traits",

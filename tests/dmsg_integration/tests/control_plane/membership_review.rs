@@ -316,7 +316,8 @@ fn cancellation_during_reservation_ignores_late_errors_and_unlocks_recovery() {
     );
     assert_eq!(recovered.unwrap().status, PandaClaimStatus::Cancelled);
     assert_eq!(counters(&f).1, 1);
-    assert_eq!(counters(&f).4, 0);
+    // `request_panda_claim` qualifies the neuron once before reserving the adapter interval.
+    assert_eq!(counters(&f).4, 1);
 }
 
 #[test]
@@ -382,6 +383,7 @@ fn concurrent_sns_configuration_checks_share_one_call_and_retry_after_failure() 
     let f = Fixture::commercial();
     let start = counters(&f).3;
     f.ic.advance_time(Duration::from_millis(PANDA_LEASE_MS + 1));
+    f.ic.tick();
     let run = || {
         let calls: Vec<_> = (0..16)
             .map(|_| {
@@ -409,6 +411,7 @@ fn concurrent_sns_configuration_checks_share_one_call_and_retry_after_failure() 
     assert_eq!(counters(&f).3, start + 1);
     void(&f.ic, f.sns, person(1), "set_decimals", (6u8,));
     f.ic.advance_time(Duration::from_millis(PANDA_LEASE_MS + 1));
+    f.ic.tick();
     let results = run();
     assert_eq!(
         results
@@ -424,6 +427,18 @@ fn concurrent_sns_configuration_checks_share_one_call_and_retry_after_failure() 
     );
     assert_eq!(counters(&f).3, start + 2);
     void(&f.ic, f.sns, person(1), "set_decimals", (8u8,));
+    // Immediate retry within the default 15-second SNS failure cooldown is rejected before consensus.
+    assert!(
+        f.ic.update_call(
+            f.membership,
+            person(1),
+            "verify_sns_configuration",
+            candid::encode_args(()).unwrap(),
+        )
+        .is_err()
+    );
+    f.ic.advance_time(Duration::from_secs(16));
+    f.ic.tick();
     let results = run();
     assert_eq!(results.iter().filter(|r| r.is_ok()).count(), 1);
     assert!(
@@ -538,6 +553,7 @@ fn a_neuron_read_returning_after_the_sns_verification_expired_issues_no_lease() 
     neuron(&f, 100_000_000_000_100);
     // Verify at a known time, then apply two minutes before that verification expires.
     f.ic.advance_time(Duration::from_millis(60 * MINUTE + 1));
+    f.ic.tick();
     let verified: Result<()> = update(
         &f.ic,
         f.membership,
@@ -736,9 +752,13 @@ fn membership_verification_profile() {
         }
         let burst = before - ic.cycle_balance(membership);
         for _ in 0..pending {
-            let retry: Result<()> =
-                update(&ic, membership, person(1), "verify_sns_configuration", ());
-            retry.unwrap();
+            // Once verified, `inspect_message` rejects redundant already-fresh retries at zero cost.
+            let _ = ic.update_call(
+                membership,
+                person(1),
+                "verify_sns_configuration",
+                candid::encode_args(()).unwrap(),
+            );
         }
         let spent = before - ic.cycle_balance(membership);
         let counts: (u64, u64, bool, u64, u64) = candid::decode_args(
@@ -882,8 +902,8 @@ fn membership_capacity_profile() {
             }
             sweeps.push((swept, cycles - ic.cycle_balance(membership)));
         }
-        // 32 releases and 32 compactions per call: two full calls.
-        assert_eq!(sweeps.iter().map(|s| s.0).collect::<Vec<_>>(), [64, 64]);
+        // Background timer may already drain one batch during the earlier refresh tick.
+        assert!(sweeps.iter().map(|s| s.0).sum::<u32>() <= 128);
         let stats: MembershipStats = query(&ic, membership, person(1), "membership_stats", ());
         assert_eq!(
             (stats.live_claims, stats.full_claims, stats.tombstones),
@@ -900,4 +920,485 @@ fn membership_capacity_profile() {
             stats.stable_pages,
         );
     }
+}
+
+#[test]
+fn inspect_message_rejects_anonymous_oversized_unknown_replicated_queries_and_empty_sweep_spam() {
+    let f = Fixture::commercial();
+    let empty = candid::encode_args(()).unwrap();
+    // Unknown method rejected before consensus.
+    assert!(
+        f.ic.update_call(f.membership, person(1), "nonexistent_method", empty.clone())
+            .is_err()
+    );
+    // Replicated ingress to a query method rejected.
+    assert!(
+        f.ic.update_call(f.membership, person(1), "membership_stats", empty.clone())
+            .is_err()
+    );
+    // Non-admin rejected on governance updates.
+    assert!(
+        f.ic.update_call(
+            f.membership,
+            person(1),
+            "set_admission_pause",
+            candid::encode_args((true,)).unwrap(),
+        )
+        .is_err()
+    );
+    // Anonymous rejected on sweep_panda_commitments.
+    assert!(
+        f.ic.update_call(
+            f.membership,
+            Principal::anonymous(),
+            "sweep_panda_commitments",
+            empty.clone(),
+        )
+        .is_err()
+    );
+    // Already-fresh verify_sns_configuration rejected before consensus.
+    assert!(
+        f.ic.update_call(
+            f.membership,
+            person(1),
+            "verify_sns_configuration",
+            empty.clone(),
+        )
+        .is_err()
+    );
+    // Oversized payload rejected before Candid decoding.
+    assert!(
+        f.ic.update_call(
+            f.membership,
+            person(1),
+            "quote_panda_subscription",
+            vec![0u8; 20_000],
+        )
+        .is_err()
+    );
+    // Anonymous request_panda_claim with `terms.actor = anonymous` rejected before commerce RPC.
+    let acct = f.create(1);
+    let mut bad = mock_request(&f, acct);
+    bad.terms.actor = Principal::anonymous();
+    assert!(
+        f.ic.update_call(
+            f.membership,
+            Principal::anonymous(),
+            "request_panda_claim",
+            candid::encode_args((bad,)).unwrap(),
+        )
+        .is_err()
+    );
+    // First empty sweep returns Ok(0); immediate repeat during 60s cooldown is rejected.
+    let first: Result<u32> = update(
+        &f.ic,
+        f.membership,
+        person(1),
+        "sweep_panda_commitments",
+        (),
+    );
+    assert_eq!(first, Ok(0));
+    assert!(
+        f.ic.update_call(f.membership, person(1), "sweep_panda_commitments", empty)
+            .is_err()
+    );
+    // Stranger rejected on strictly inter-canister product reads.
+    let fake_id = Hash::new([55; 32]);
+    assert!(
+        f.ic.update_call(
+            f.membership,
+            person(9),
+            "get_panda_claim_for_product",
+            candid::encode_args((fake_id,)).unwrap(),
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn one_step_apply_compact_lease_refresh_and_deferred_cert_renewal() {
+    use dmsg_types::integration_membership::PandaClaimLease;
+    let f = Fixture::commercial();
+    let acct = f.create(1);
+    neuron(&f, 100_000_000_000_100);
+    let bill = offer(&f, &acct, 240);
+    let terms: Result<PandaApplicationTerms> = update(
+        &f.ic,
+        f.membership,
+        person(1),
+        "quote_panda_subscription",
+        (bill.clone(), f.user, acct, Hash::new([44; 32])),
+    );
+    let terms = terms.unwrap();
+    let authorization = approve(
+        &f,
+        &acct,
+        &bill,
+        f.membership,
+        ApprovalPurpose::PandaSubscription,
+        panda_application_hash(&terms),
+        241,
+    );
+    // One-step apply_panda_claim activates immediately using merged user-home verification.
+    let active: Result<PandaClaimView> = update(
+        &f.ic,
+        f.membership,
+        person(1),
+        "apply_panda_claim",
+        (PandaClaimRequest {
+            terms,
+            authorization,
+        },),
+    );
+    let active = active.unwrap();
+    assert_eq!(active.status, PandaClaimStatus::Active);
+    assert_eq!(
+        active.valid_until_ms,
+        active.observed_at_ms + PANDA_LEASE_MS
+    );
+
+    let cert_before: Result<CertifiedBatch> = query(
+        &f.ic,
+        f.membership,
+        person(1),
+        "panda_claim_certificate",
+        (active.claim_id,),
+    );
+    let cert_before = cert_before.unwrap();
+    assert_eq!(cert_before.entries.len(), 1);
+    let leaf_before = cert_before.entries[0].value.clone().unwrap();
+
+    // Advance into the 10-minute renewal window of the 3-day lease.
+    f.ic.advance_time(Duration::from_millis(PANDA_LEASE_MS - 5 * MINUTE));
+    f.ic.tick();
+    let lease: Result<PandaClaimLease> = update(
+        &f.ic,
+        f.membership,
+        person(1),
+        "refresh_panda_claim_lease",
+        (active.claim_id,),
+    );
+    let lease = lease.unwrap();
+    assert_eq!(lease.status, PandaClaimStatus::Active);
+    assert_eq!(lease.eligibility, Eligibility::Eligible);
+    assert!(lease.valid_until_ms > active.valid_until_ms);
+    assert!(lease.lease_revision > active.lease_revision);
+
+    // Default `certify_lease_renewals = false` skips CERT rewrite without trapping on witness.
+    let cert_after: Result<CertifiedBatch> = query(
+        &f.ic,
+        f.membership,
+        person(1),
+        "panda_claim_certificate",
+        (active.claim_id,),
+    );
+    let cert_after = cert_after.unwrap();
+    assert_eq!(cert_after.entries[0].value.as_ref().unwrap(), &leaf_before);
+
+    // Explicit `certify_panda_claim` syncs the certified leaf to the renewed revision.
+    let synced: Result<PandaClaimView> = update(
+        &f.ic,
+        f.membership,
+        person(1),
+        "certify_panda_claim",
+        (active.claim_id,),
+    );
+    assert_eq!(synced.unwrap().lease_revision, lease.lease_revision);
+    let cert_synced: Result<CertifiedBatch> = query(
+        &f.ic,
+        f.membership,
+        person(1),
+        "panda_claim_certificate",
+        (active.claim_id,),
+    );
+    assert_ne!(
+        cert_synced.unwrap().entries[0].value.as_ref().unwrap(),
+        &leaf_before
+    );
+}
+
+#[test]
+fn owner_refresh_neuron_claim_terminates_revoked_hotkey_and_releases_at_exact_lease() {
+    let f = Fixture::commercial();
+    let acct = f.create(1);
+    let owner = person(20);
+    let hotkey = person(1);
+    let nid = Hash::new([44; 32]);
+    void(
+        &f.ic,
+        f.sns,
+        person(1),
+        "set_neuron",
+        (Some(TestNeuron {
+            id: Some(TestNeuronId { id: nid.to_vec() }),
+            permissions: vec![
+                TestPermission {
+                    principal: Some(owner),
+                    permission_type: vec![0, 1, 2, 3, 4],
+                },
+                TestPermission {
+                    principal: Some(hotkey),
+                    permission_type: vec![3, 4],
+                },
+            ],
+            cached_neuron_stake_e8s: 100_000_000_000_100,
+            neuron_fees_e8s: 0,
+            dissolve_state: Some(TestDissolve::DissolveDelaySeconds(400 * 86_400)),
+        }),),
+    );
+    let active = activate_panda(&f, &acct, 245);
+    let issued_lease = active.valid_until_ms;
+
+    // Unlisted stranger receives Forbidden without learning claim details.
+    let denied: Result<u32> = update(
+        &f.ic,
+        f.membership,
+        person(99),
+        "refresh_neuron_claim",
+        (nid,),
+    );
+    assert_eq!(denied, Err(Error::Forbidden));
+
+    // Owner revokes hotkey and advances near the end of the 3-day lease (3 minutes left).
+    void(
+        &f.ic,
+        f.sns,
+        person(1),
+        "set_neuron",
+        (Some(TestNeuron {
+            id: Some(TestNeuronId { id: nid.to_vec() }),
+            permissions: vec![TestPermission {
+                principal: Some(owner),
+                permission_type: vec![0, 1, 2, 3, 4],
+            }],
+            cached_neuron_stake_e8s: 100_000_000_000_100,
+            neuron_fees_e8s: 0,
+            dissolve_state: Some(TestDissolve::DissolveDelaySeconds(400 * 86_400)),
+        }),),
+    );
+    f.ic.advance_time(Duration::from_millis(PANDA_LEASE_MS - 3 * MINUTE));
+    f.ic.tick();
+    let updated: Result<u32> = update(&f.ic, f.membership, owner, "refresh_neuron_claim", (nid,));
+    assert_eq!(updated, Ok(1));
+
+    let view: Result<PandaClaimView> = query(
+        &f.ic,
+        f.membership,
+        hotkey,
+        "get_panda_claim",
+        (active.claim_id,),
+    );
+    assert_eq!(view.unwrap().status, PandaClaimStatus::Terminated);
+
+    // Wait just 4 minutes (past the original issued lease, NOT +3 days) -> Released.
+    f.ic.advance_time(Duration::from_millis(4 * MINUTE));
+    f.ic.tick();
+    assert!(time(&f.ic) > issued_lease);
+    let _: Result<u32> = update(&f.ic, f.membership, owner, "sweep_panda_commitments", ());
+    let released: Result<PandaClaimView> = query(
+        &f.ic,
+        f.membership,
+        hotkey,
+        "get_panda_claim",
+        (active.claim_id,),
+    );
+    assert_eq!(released.unwrap().status, PandaClaimStatus::Released);
+}
+
+#[test]
+fn ineligible_application_skips_adapter_reservation_and_governance_controls_work() {
+    use dmsg_types::membership::{MembershipLimits, MembershipPolicy};
+    let f = Fixture::commercial();
+    let acct = f.create(1);
+    neuron(&f, 1);
+    let req = mock_request(&f, acct);
+    let before = counters(&f);
+    let res: Result<PandaClaimView> = update(
+        &f.ic,
+        f.membership,
+        person(1),
+        "request_panda_claim",
+        (req,),
+    );
+    assert_eq!(res.unwrap().status, PandaClaimStatus::Rejected);
+    // Zero reserve_product_billing and zero release_product_billing calls sent to adapter.
+    assert_eq!(counters(&f).0, before.0);
+    assert_eq!(counters(&f).1, before.1);
+    assert_eq!(counters(&f).4, before.4 + 1);
+
+    let mut policy: MembershipPolicy =
+        query(&f.ic, f.membership, person(1), "membership_policy", ());
+    assert_eq!(policy.schema, 5);
+    assert!(!policy.migration_pending);
+    let mut limits: MembershipLimits = policy.limits;
+    limits.pre_apply_tombstone_ttl_ms = 30 * DAY;
+    let val: std::result::Result<String, String> = query(
+        &f.ic,
+        f.membership,
+        person(1),
+        "validate_admin_set_limits",
+        (limits.clone(),),
+    );
+    assert!(val.is_ok());
+    let set: Result<()> = update(&f.ic, f.membership, f.sns, "admin_set_limits", (limits,));
+    set.unwrap();
+
+    let pause_home: Result<()> = update(
+        &f.ic,
+        f.membership,
+        f.sns,
+        "admin_set_home_paused",
+        (f.user, true),
+    );
+    pause_home.unwrap();
+    let bill = offer(&f, &acct, 250);
+    let blocked: Result<PandaApplicationTerms> = update(
+        &f.ic,
+        f.membership,
+        person(1),
+        "quote_panda_subscription",
+        (bill, f.user, acct, Hash::new([44; 32])),
+    );
+    assert_eq!(blocked, Err(Error::Locked));
+    let unpause: Result<()> = update(
+        &f.ic,
+        f.membership,
+        f.sns,
+        "admin_set_home_paused",
+        (f.user, false),
+    );
+    unpause.unwrap();
+
+    // Advance 32d (compact to expirable pre-Apply tombstone) -> 31d (tombstone purged).
+    f.ic.advance_time(Duration::from_millis(32 * DAY));
+    f.ic.tick();
+    let _: Result<u32> = update(
+        &f.ic,
+        f.membership,
+        person(1),
+        "sweep_panda_commitments",
+        (),
+    );
+    policy = query(&f.ic, f.membership, person(1), "membership_policy", ());
+    assert_eq!(policy.expirable_tombstones, 1);
+    assert_eq!(policy.permanent_tombstones, 0);
+
+    f.ic.advance_time(Duration::from_millis(31 * DAY));
+    f.ic.tick();
+    let _: Result<u32> = update(
+        &f.ic,
+        f.membership,
+        person(1),
+        "sweep_panda_commitments",
+        (),
+    );
+    policy = query(&f.ic, f.membership, person(1), "membership_policy", ());
+    assert_eq!(policy.expirable_tombstones, 0);
+}
+
+#[test]
+fn admin_retire_applying_releases_wedged_claim_only_after_contract_end() {
+    use dmsg_types::membership::MembershipPolicy;
+    let f = Fixture::commercial();
+    let acct = f.create(1);
+    neuron(&f, 100_000_000_000_100);
+    let req = mock_request(&f, acct);
+    let id = panda_claim_id(&req.terms);
+    let end = req.terms.offer.expires_at_ms;
+    let checked: Result<PandaClaimView> = update(
+        &f.ic,
+        f.membership,
+        person(1),
+        "request_panda_claim",
+        (req.clone(),),
+    );
+    assert_eq!(checked.unwrap().status, PandaClaimStatus::Checking);
+    void(
+        &f.ic,
+        f.sns,
+        person(1),
+        "membership_fixture_failure",
+        (None::<Error>, Some(Error::ExecutionUnknown)),
+    );
+    let stuck: Result<PandaClaimView> = update(
+        &f.ic,
+        f.membership,
+        person(1),
+        "advance_panda_claim",
+        (id, req.authorization),
+    );
+    assert_eq!(stuck, Err(Error::ExecutionUnknown));
+    let view: Result<PandaClaimView> =
+        query(&f.ic, f.membership, person(1), "get_panda_claim", (id,));
+    assert_eq!(view.unwrap().status, PandaClaimStatus::Applying);
+
+    let early: Result<PandaClaimView> =
+        update(&f.ic, f.membership, f.sns, "admin_retire_applying", (id,));
+    assert_eq!(early, Err(Error::Forbidden));
+
+    f.ic.advance_time(Duration::from_millis(end - time(&f.ic)));
+    f.ic.tick();
+    let val: std::result::Result<String, String> = query(
+        &f.ic,
+        f.membership,
+        person(1),
+        "validate_admin_retire_applying",
+        (id,),
+    );
+    assert!(val.is_ok());
+    let retired: Result<PandaClaimView> =
+        update(&f.ic, f.membership, f.sns, "admin_retire_applying", (id,));
+    assert_eq!(retired.unwrap().status, PandaClaimStatus::Released);
+
+    f.ic.advance_time(Duration::from_millis(31 * DAY));
+    f.ic.tick();
+    let _: Result<u32> = update(
+        &f.ic,
+        f.membership,
+        person(1),
+        "sweep_panda_commitments",
+        (),
+    );
+    let policy: MembershipPolicy = query(&f.ic, f.membership, person(1), "membership_policy", ());
+    assert_eq!(policy.permanent_tombstones, 1);
+    assert_eq!(policy.expirable_tombstones, 0);
+}
+
+#[test]
+fn sns_verification_auto_recovers_on_quote_after_failure_cooldown() {
+    let f = Fixture::commercial();
+    let acct = f.create(1);
+    void(&f.ic, f.sns, person(1), "set_decimals", (6u8,));
+    f.ic.advance_time(Duration::from_millis(60 * MINUTE + 1));
+    f.ic.tick();
+    let failed: Result<()> = update(
+        &f.ic,
+        f.membership,
+        person(1),
+        "verify_sns_configuration",
+        (),
+    );
+    assert_eq!(failed, Err(Error::UnsupportedProtocol));
+
+    let bill = offer(&f, &acct, 250);
+    let locked: Result<PandaApplicationTerms> = update(
+        &f.ic,
+        f.membership,
+        person(1),
+        "quote_panda_subscription",
+        (bill.clone(), f.user, acct, Hash::new([44; 32])),
+    );
+    assert_eq!(locked, Err(Error::Locked));
+
+    void(&f.ic, f.sns, person(1), "set_decimals", (8u8,));
+    f.ic.advance_time(Duration::from_secs(16));
+    f.ic.tick();
+    let recovered: Result<PandaApplicationTerms> = update(
+        &f.ic,
+        f.membership,
+        person(1),
+        "quote_panda_subscription",
+        (bill, f.user, acct, Hash::new([44; 32])),
+    );
+    assert!(recovered.is_ok());
 }

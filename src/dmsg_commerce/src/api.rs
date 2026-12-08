@@ -105,13 +105,19 @@ fn inspect_message() {
     let method = ic_cdk::api::msg_method_name();
     let is_admin = || check_admin(caller).is_ok();
     let allowed = match method.as_str() {
-        "admin_set_limits" | "admin_add_user_home" | "set_admission_pause"
-        | "set_settlement_price_authority" | "clear_settlement_price_authority" => {
-            args.len() <= 512 && is_admin()
-        }
-        "verify_settlement_asset" | "register_settlement_asset" | "schedule_policy"
-        | "register_integration_app" | "register_integration_product" | "set_app_store_config"
-        | "set_google_play_config" | "set_promo_config" => args.len() <= MAX_ADMIN_ARG && is_admin(),
+        "admin_set_limits"
+        | "admin_add_user_home"
+        | "set_admission_pause"
+        | "set_settlement_price_authority"
+        | "clear_settlement_price_authority" => args.len() <= 512 && is_admin(),
+        "verify_settlement_asset"
+        | "register_settlement_asset"
+        | "schedule_policy"
+        | "register_integration_app"
+        | "register_integration_product"
+        | "set_app_store_config"
+        | "set_google_play_config"
+        | "set_promo_config" => args.len() <= MAX_ADMIN_ARG && is_admin(),
         "publish_settlement_price" => {
             args.len() <= 512
                 && (crate::checkout_store::price_authority() == Some(caller) || is_admin())
@@ -155,17 +161,16 @@ fn inspect_message() {
                         .is_ok_and(|o| o.quote.product.adapter == caller)
                 })
         }
-        "read_integration_configuration" => {
-            args.len() <= 512 && authenticated(caller).is_ok()
-        }
+        "read_integration_configuration" => args.len() <= 512 && authenticated(caller).is_ok(),
         "open_checkout" => {
             args.len() <= MAX_OPEN_ARG
                 && authenticated(caller).is_ok()
                 && candid::decode_one::<OpenCheckout>(&args).is_ok_and(|input| {
                     caller == input.quote.cash.payer.owner
-                        || crate::checkout_store::order(
-                            dmsg_protocol::commerce_v2::checkout_id(home, &input.quote.offer),
-                        )
+                        || crate::checkout_store::order(dmsg_protocol::commerce_v2::checkout_id(
+                            home,
+                            &input.quote.offer,
+                        ))
                         .is_ok_and(|o| crate::checkout_store::read_access(&o, caller).is_ok())
                 })
         }
@@ -180,12 +185,13 @@ fn inspect_message() {
         "claim_checkout_refund" => {
             args.len() <= 4 * 1024
                 && authenticated(caller).is_ok()
-                && candid::decode_args::<(Hash, Principal, Vec<u128>, Hash)>(&args)
-                    .is_ok_and(|(id, _, blocks, _)| {
+                && candid::decode_args::<(Hash, Principal, Vec<u128>, Hash)>(&args).is_ok_and(
+                    |(id, _, blocks, _)| {
                         !blocks.is_empty()
                             && blocks.len() <= 32
                             && crate::checkout_store::has_order(id)
-                    })
+                    },
+                )
         }
         "revise_checkout_transfer_fee" => {
             args.len() <= 256
@@ -208,13 +214,11 @@ fn inspect_message() {
         }
         "reconcile_checkout" | "claim_checkout_fee_reserve" => {
             args.len() <= 256
-                && candid::decode_one::<Hash>(&args)
-                    .is_ok_and(crate::checkout_store::has_order)
+                && candid::decode_one::<Hash>(&args).is_ok_and(crate::checkout_store::has_order)
         }
         "process_checkout_transfer" => {
             args.len() <= 256
-                && candid::decode_one::<Hash>(&args)
-                    .is_ok_and(crate::checkout_store::has_transfer)
+                && candid::decode_one::<Hash>(&args).is_ok_and(crate::checkout_store::has_transfer)
         }
         "reconcile_checkout_transfer" => {
             args.len() <= 512
@@ -491,22 +495,22 @@ async fn refresh_loaded(
             return Ok((s, view, at));
         }
         reserve_call(at, CallBudget::Refresh(caller))?;
-        let response: Result<Result<dmsg_types::integration_membership::PandaClaimView>> =
+        let response: Result<Result<dmsg_types::integration_membership::PandaClaimLease>> =
             dmsg_runtime::call(
                 config(|c| c.membership_canister),
-                "refresh_panda_claim",
+                "refresh_panda_claim_lease",
                 (id,),
             )
             .await;
         at = now();
         s = load(&b)?;
         match response {
-            Ok(Ok(view))
-                if view.claim_id == id
-                    && view.terms.offer.beneficiary == b
-                    && view.terms.home_membership == config(|c| c.membership_canister) =>
+            Ok(Ok(lease))
+                if lease.claim_id == id
+                    && lease.beneficiary == b
+                    && lease.home_membership == config(|c| c.membership_canister) =>
             {
-                crate::product::observe(&mut s, &view, at)?;
+                crate::product::observe(&mut s, &lease, at)?;
             }
             // Membership coalesced or rate-limited the check, or the call did
             // not complete: nothing was learned, so the previous qualification

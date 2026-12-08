@@ -1,6 +1,5 @@
-//! One-time conversion of claims written before PANDA activation became immediate.
-use crate::{claim::Claim, store};
-use dmsg_protocol::canonical;
+//! Bounded incremental migration from schema 4 (claim schemas 0..=3) into schema 5.
+use crate::claim::Claim;
 use dmsg_types::{
     integration::*,
     integration_billing::ProductAuthorizationRequest,
@@ -10,13 +9,12 @@ use dmsg_types::{
 };
 use ic_stable_structures::{Storable, storable::Bound};
 use serde::{Deserialize, Serialize};
-use std::{borrow::Cow, ops::Bound as KeyBound};
+use std::borrow::Cow;
 
-/// Stable claim records written before immediate activation still carry cooling
-/// and repair fields, and one status variant the current enum no longer has.
+/// Legacy claim records written before immediate activation (`claim_schema == 0`).
 #[derive(Serialize, Deserialize)]
-struct LegacyClaim {
-    view: LegacyView,
+struct LegacyCoolingClaim {
+    view: LegacyCoolingView,
     authorization: ProductAuthorizationRequest,
     cooling_ms: u64,
     decision: Option<ProductDecision>,
@@ -28,7 +26,7 @@ struct LegacyClaim {
 }
 
 #[derive(Serialize, Deserialize)]
-struct LegacyView {
+struct LegacyCoolingView {
     version: u16,
     claim_id: Hash,
     terms: PandaApplicationTerms,
@@ -55,48 +53,21 @@ enum LegacyStatus {
     Released,
 }
 
-impl LegacyClaim {
-    fn into_claim(self) -> Claim {
-        let status = match self.view.status {
-            LegacyStatus::Checking => PandaClaimStatus::Checking,
-            // The old cooling period was only a wait; no Apply exists yet.
-            LegacyStatus::CoolingDown => PandaClaimStatus::Checking,
-            LegacyStatus::Applying => PandaClaimStatus::Applying,
-            LegacyStatus::Active => PandaClaimStatus::Active,
-            LegacyStatus::Terminated => PandaClaimStatus::Terminated,
-            LegacyStatus::Cancelled => PandaClaimStatus::Cancelled,
-            LegacyStatus::Rejected => PandaClaimStatus::Rejected,
-            LegacyStatus::Released => PandaClaimStatus::Released,
-        };
-        Claim {
-            view: PandaClaimView {
-                version: self.view.version,
-                claim_id: self.view.claim_id,
-                terms: self.view.terms,
-                status,
-                eligibility: self.view.eligibility,
-                observed_at_ms: self.view.observed_at_ms,
-                valid_until_ms: self.view.valid_until_ms,
-                lease_revision: self.view.lease_revision,
-                cooling_until_ms: None,
-                committed_until_ms: self.view.committed_until_ms,
-                repair_elapsed_ms: 0,
-                receipt: self.view.receipt,
-            },
-            authorization: self.authorization,
-            decision: self.decision,
-            product_reserved: self.product_reserved,
-            reservation_released: self.reservation_released,
-            generation: self.generation,
-            busy_until_ms: self.busy_until_ms,
-            retain_until_ms: self.retain_until_ms,
-        }
-    }
+/// Schema 4 claim records (`claim_schema` 2 or 3).
+#[derive(Serialize, Deserialize)]
+pub(crate) struct Schema4Claim {
+    pub view: PandaClaimView,
+    pub authorization: ProductAuthorizationRequest,
+    pub decision: Option<ProductDecision>,
+    pub product_reserved: bool,
+    pub reservation_released: bool,
+    pub generation: u64,
+    pub busy_until_ms: u64,
+    pub retain_until_ms: Option<u64>,
 }
 
-/// Raw stable value, so migration can inspect records without asking the
-/// current `Claim` decoder to accept the old schema.
-struct Raw(Vec<u8>);
+/// Raw stable bytes so migration decodes any legacy schema 4 record without assuming v3.
+pub(crate) struct Raw(pub Vec<u8>);
 
 impl Storable for Raw {
     const BOUND: Bound = Bound::Unbounded;
@@ -114,50 +85,106 @@ impl Storable for Raw {
     }
 }
 
-/// Rewrite legacy claim records in the claim map. A record already in the
-/// current schema is left alone, so an interrupted upgrade can be retried.
-pub(crate) fn claims() {
-    let mut claims: ic_stable_structures::StableBTreeMap<Vec<u8>, Raw, _> =
-        ic_stable_structures::StableBTreeMap::init(store::memory(1));
-    migrate_records(&mut claims, |claim| {
-        store::CERT.with_borrow_mut(|t| {
-            t.insert(store::key(claim.view.claim_id), &canonical(&claim.view));
-        });
-    });
+fn finalize_legacy_claim(
+    mut view: PandaClaimView,
+    authorization: ProductAuthorizationRequest,
+    decision: Option<ProductDecision>,
+    product_reserved: bool,
+    reservation_released: bool,
+    generation: u64,
+    retain_until_ms: Option<u64>,
+) -> Claim {
+    view.cooling_until_ms = None;
+    view.repair_elapsed_ms = 0;
+    let had_decision = decision.is_some()
+        || view.receipt.is_some()
+        || view.committed_until_ms > 0
+        || matches!(
+            view.status,
+            PandaClaimStatus::Applying
+                | PandaClaimStatus::Active
+                | PandaClaimStatus::Terminated
+                | PandaClaimStatus::Released
+        );
+    // Legacy schema 4 used a 1-day lease and did not persist `max_issued_lease_ms`.
+    // Preserve conservative occupancy for already-Terminated claims clamped to E.
+    let max_issued_lease_ms = match view.status {
+        PandaClaimStatus::Terminated => view
+            .observed_at_ms
+            .saturating_add(DAY)
+            .min(view.committed_until_ms),
+        PandaClaimStatus::Active => view.valid_until_ms.min(view.committed_until_ms),
+        _ => view.valid_until_ms.min(view.terms.offer.expires_at_ms),
+    };
+    let keep_auth =
+        !had_decision && (view.status == PandaClaimStatus::Checking || !reservation_released);
+    let keep_decision = view.status == PandaClaimStatus::Applying && view.receipt.is_none();
+    let cert_observed_at_ms = view.observed_at_ms;
+    let cert_valid_until_ms = view.valid_until_ms;
+    let cert_lease_revision = view.lease_revision;
+    Claim {
+        view,
+        authorization: keep_auth.then_some(authorization),
+        decision: keep_decision.then_some(decision).flatten(),
+        had_decision,
+        product_reserved,
+        reservation_released,
+        generation,
+        retain_until_ms,
+        max_issued_lease_ms,
+        unverifiable_streak: 0,
+        cert_observed_at_ms,
+        cert_valid_until_ms,
+        cert_lease_revision,
+    }
 }
 
-fn migrate_records<M: ic_stable_structures::Memory>(
-    claims: &mut ic_stable_structures::StableBTreeMap<Vec<u8>, Raw, M>,
-    mut migrated: impl FnMut(&Claim),
-) {
-    let mut after: Option<Vec<u8>> = None;
-    loop {
-        let start = after
-            .as_ref()
-            .map_or(KeyBound::Unbounded, |key| KeyBound::Excluded(key.clone()));
-        let batch: Vec<(Vec<u8>, Vec<u8>)> = claims
-            .range((start, KeyBound::Unbounded))
-            .take(64)
-            .map(|entry| (entry.key().clone(), entry.value().0.clone()))
-            .collect();
-        if batch.is_empty() {
-            return;
-        }
-        for (key, bytes) in &batch {
-            if let Ok(old) = cbor2::from_slice::<LegacyClaim>(bytes) {
-                let claim = old.into_claim();
-                let bytes = cbor2::to_vec(&claim).expect("claim migration encoding");
-                claims.insert(key.clone(), Raw(bytes));
-                migrated(&claim);
-            } else {
-                let claim: Claim = cbor2::from_slice(bytes).expect("claim schema");
-                let bytes = cbor2::to_vec(&claim).expect("claim rewrite encoding");
-                claims.insert(key.clone(), Raw(bytes));
-                migrated(&claim);
-            }
-        }
-        after = batch.last().map(|(key, _)| key.clone());
+/// Decode a schema 4 claim record (claim schema 0, 1, 2, or 3) into the current `Claim`.
+pub(crate) fn decode_legacy_claim(bytes: &[u8]) -> Claim {
+    if let Ok(old) = cbor2::from_slice::<LegacyCoolingClaim>(bytes) {
+        let status = match old.view.status {
+            LegacyStatus::Checking | LegacyStatus::CoolingDown => PandaClaimStatus::Checking,
+            LegacyStatus::Applying => PandaClaimStatus::Applying,
+            LegacyStatus::Active => PandaClaimStatus::Active,
+            LegacyStatus::Terminated => PandaClaimStatus::Terminated,
+            LegacyStatus::Cancelled => PandaClaimStatus::Cancelled,
+            LegacyStatus::Rejected => PandaClaimStatus::Rejected,
+            LegacyStatus::Released => PandaClaimStatus::Released,
+        };
+        let view = PandaClaimView {
+            version: old.view.version,
+            claim_id: old.view.claim_id,
+            terms: old.view.terms,
+            status,
+            eligibility: old.view.eligibility,
+            observed_at_ms: old.view.observed_at_ms,
+            valid_until_ms: old.view.valid_until_ms,
+            lease_revision: old.view.lease_revision,
+            cooling_until_ms: None,
+            committed_until_ms: old.view.committed_until_ms,
+            repair_elapsed_ms: 0,
+            receipt: old.view.receipt,
+        };
+        return finalize_legacy_claim(
+            view,
+            old.authorization,
+            old.decision,
+            old.product_reserved,
+            old.reservation_released,
+            old.generation,
+            old.retain_until_ms,
+        );
     }
+    let current: Schema4Claim = cbor2::from_slice(bytes).expect("legacy schema 4 claim");
+    finalize_legacy_claim(
+        current.view,
+        current.authorization,
+        current.decision,
+        current.product_reserved,
+        current.reservation_released,
+        current.generation,
+        current.retain_until_ms,
+    )
 }
 
 #[cfg(test)]
@@ -165,19 +192,18 @@ mod tests {
     use super::*;
     use crate::fixture;
     use dmsg_types::{integration_membership::PandaServiceConfig, membership::MembershipInit};
-    use ic_stable_structures::{DefaultMemoryImpl, StableBTreeMap};
 
-    fn legacy_cooling_claim() -> LegacyClaim {
+    fn legacy_cooling_claim() -> LegacyCoolingClaim {
         let request = fixture::claim();
-        LegacyClaim {
-            view: LegacyView {
+        LegacyCoolingClaim {
+            view: LegacyCoolingView {
                 version: COMMERCE_VERSION,
                 claim_id: Hash::new([7; 32]),
                 terms: request.terms.clone(),
                 status: LegacyStatus::CoolingDown,
                 eligibility: Eligibility::Eligible,
                 observed_at_ms: fixture::base::NOW,
-                valid_until_ms: fixture::base::NOW + PANDA_LEASE_MS,
+                valid_until_ms: fixture::base::NOW + DAY,
                 lease_revision: 1,
                 cooling_until_ms: Some(fixture::base::NOW),
                 committed_until_ms: 0,
@@ -196,37 +222,74 @@ mod tests {
     }
 
     #[test]
-    fn a_cooling_claim_becomes_checking_and_keeps_its_terms() {
+    fn a_cooling_claim_decodes_as_checking_and_keeps_its_terms() {
         let old = legacy_cooling_claim();
         let terms = old.view.terms.clone();
         let bytes = cbor2::to_vec(&old).expect("legacy encoding");
-        let decoded: LegacyClaim = cbor2::from_slice(&bytes).expect("legacy decoding");
-        let claim = decoded.into_claim();
+        let claim = decode_legacy_claim(&bytes);
         assert_eq!(claim.view.status, PandaClaimStatus::Checking);
         assert_eq!(claim.view.terms, terms);
         assert!(claim.product_reserved);
-        let current = cbor2::to_vec(&claim).expect("current encoding");
-        let decoded: Claim = cbor2::from_slice(&current).expect("current decoding");
-        assert_eq!(decoded.view.status, PandaClaimStatus::Checking);
+        assert!(claim.authorization.is_some());
+        assert!(!claim.had_decision);
     }
 
     #[test]
-    fn the_claim_map_rewrites_legacy_bytes() {
-        let old = legacy_cooling_claim();
-        let id = old.view.claim_id;
-        let mut records: StableBTreeMap<Vec<u8>, Raw, _> =
-            StableBTreeMap::init(DefaultMemoryImpl::default());
-        records.insert(
-            id.as_slice().to_vec(),
-            Raw(cbor2::to_vec(&old).expect("legacy encoding")),
-        );
-        let mut migrated = vec![];
-        migrate_records(&mut records, |claim| migrated.push(claim.view.claim_id));
-        assert_eq!(migrated, vec![id]);
-        let bytes = records.get(&id.as_slice().to_vec()).expect("record").0;
-        let claim: Claim = cbor2::from_slice(&bytes).expect("current decoding");
-        assert_eq!(claim.view.status, PandaClaimStatus::Checking);
-        assert_eq!(claim.view.terms, old.view.terms);
+    fn a_schema4_active_claim_drops_dead_authorization_and_decision() {
+        let request = fixture::claim();
+        let end = request.terms.offer.expires_at_ms;
+        let old = Schema4Claim {
+            view: PandaClaimView {
+                version: COMMERCE_VERSION,
+                claim_id: Hash::new([9; 32]),
+                terms: request.terms.clone(),
+                status: PandaClaimStatus::Active,
+                eligibility: Eligibility::Eligible,
+                observed_at_ms: fixture::base::NOW,
+                valid_until_ms: fixture::base::NOW + DAY,
+                lease_revision: 2,
+                cooling_until_ms: None,
+                committed_until_ms: end,
+                repair_elapsed_ms: 0,
+                receipt: Some(ProductReceipt {
+                    version: COMMERCE_VERSION,
+                    decision_id: crate::claim::decision_id_for(Hash::new([9; 32])),
+                    decision_hash: Hash::new([1; 32]),
+                    adapter: request.terms.offer.adapter,
+                    outcome: ProductOutcome::Applied {
+                        business_revision: 1,
+                        contract_id: Hash::new([2; 32]),
+                        committed_until_ms: end,
+                    },
+                    applied_at_ms: fixture::base::NOW,
+                }),
+            },
+            authorization: request.authorization,
+            decision: Some(ProductDecision {
+                version: COMMERCE_VERSION,
+                offer: request.terms.offer.clone(),
+                decision_id: crate::claim::decision_id_for(Hash::new([9; 32])),
+                source: SettlementSource::Panda {
+                    claim_id: Hash::new([9; 32]),
+                    quote_hash: Hash::new([3; 32]),
+                    committed_until_ms: end,
+                    lease_until_ms: fixture::base::NOW + DAY,
+                },
+                decided_at_ms: fixture::base::NOW,
+                apply_by_ms: fixture::base::NOW + 5 * MINUTE,
+            }),
+            product_reserved: true,
+            reservation_released: false,
+            generation: 3,
+            busy_until_ms: 99,
+            retain_until_ms: None,
+        };
+        let bytes = cbor2::to_vec(&old).unwrap();
+        let claim = decode_legacy_claim(&bytes);
+        assert!(claim.had_decision);
+        assert!(claim.authorization.is_none());
+        assert!(claim.decision.is_none());
+        assert_eq!(claim.max_issued_lease_ms, fixture::base::NOW + DAY);
     }
 
     #[derive(Serialize)]
@@ -242,7 +305,7 @@ mod tests {
     }
 
     #[test]
-    fn a_config_without_a_claim_schema_reads_as_zero() {
+    fn a_schema4_config_decodes_cleanly_into_schema5_config() {
         let init = MembershipInit {
             environment: Environment::Local,
             governance: fixture::base::principal(90),
@@ -250,85 +313,24 @@ mod tests {
             panda_ledger: fixture::base::principal(90),
         };
         let old = LegacyConfig {
-            schema: crate::store::STABLE_SCHEMA,
+            schema: 4,
             init,
             service: None,
-            sns_verified: false,
-            sns_verified_at_ms: 0,
-            paused: false,
-            application_hour: 0,
-            applications: 0,
+            sns_verified: true,
+            sns_verified_at_ms: 1234,
+            paused: true,
+            application_hour: 56,
+            applications: 7,
         };
         let bytes = cbor2::to_vec(&old).expect("legacy config encoding");
-        let config: crate::store::Config =
+        let config: crate::stable_codec::Config =
             cbor2::from_slice(&bytes).expect("legacy config decoding");
+        assert_eq!(config.schema, 4);
         assert_eq!(config.claim_schema, 0);
-    }
-    #[derive(Serialize)]
-    struct V2View {
-        version: u16,
-        claim_id: Hash,
-        terms: PandaApplicationTerms,
-        status: PandaClaimStatus,
-        eligibility: Eligibility,
-        observed_at_ms: u64,
-        valid_until_ms: u64,
-        lease_revision: u64,
-        committed_until_ms: u64,
-        receipt: Option<ProductReceipt>,
-    }
-
-    #[derive(Serialize)]
-    struct V2Claim {
-        view: V2View,
-        authorization: ProductAuthorizationRequest,
-        decision: Option<ProductDecision>,
-        product_reserved: bool,
-        reservation_released: bool,
-        generation: u64,
-        busy_until_ms: u64,
-        retain_until_ms: Option<u64>,
-    }
-
-    #[test]
-    fn a_claim_written_without_the_legacy_fields_is_rewritten() {
-        let base = legacy_cooling_claim().into_claim();
-        let old = V2Claim {
-            view: V2View {
-                version: base.view.version,
-                claim_id: base.view.claim_id,
-                terms: base.view.terms.clone(),
-                status: base.view.status.clone(),
-                eligibility: base.view.eligibility.clone(),
-                observed_at_ms: base.view.observed_at_ms,
-                valid_until_ms: base.view.valid_until_ms,
-                lease_revision: base.view.lease_revision,
-                committed_until_ms: base.view.committed_until_ms,
-                receipt: None,
-            },
-            authorization: base.authorization,
-            decision: None,
-            product_reserved: true,
-            reservation_released: false,
-            generation: 0,
-            busy_until_ms: 0,
-            retain_until_ms: None,
-        };
-        let bytes = cbor2::to_vec(&old).expect("v2 encoding");
-        let decoded: Claim = cbor2::from_slice(&bytes).expect("v2 decoding");
-        assert_eq!(decoded.view.cooling_until_ms, None);
-        assert_eq!(decoded.view.repair_elapsed_ms, 0);
-        let id = decoded.view.claim_id;
-        let mut records: StableBTreeMap<Vec<u8>, Raw, _> =
-            StableBTreeMap::init(DefaultMemoryImpl::default());
-        records.insert(id.as_slice().to_vec(), Raw(bytes));
-        let mut migrated = vec![];
-        migrate_records(&mut records, |claim| migrated.push(claim.view.claim_id));
-        assert_eq!(migrated, vec![id]);
-        let bytes = records.get(&id.as_slice().to_vec()).expect("record").0;
-        let claim: Claim = cbor2::from_slice(&bytes).expect("rewritten claim");
-        assert_eq!(claim.view.status, PandaClaimStatus::Checking);
-        assert_eq!(claim.view.cooling_until_ms, None);
-        assert_eq!(claim.view.repair_elapsed_ms, 0);
+        assert!(config.sns_verified);
+        assert_eq!(config.sns_verified_at_ms, 1234);
+        assert!(config.paused);
+        assert_eq!(config.application_hour, 56);
+        assert_eq!(config.applications, 7);
     }
 }

@@ -20,7 +20,7 @@ flowchart LR
   C -- "authorize_product_billing<br/>verify_application_authorization<br/>verify_product_account" --> U["dmsg_user"]
   U -- "read_integration_configuration<br/>get_execution_entitlement" --> C
   M["membership"] -- "verify_billing_offer / reserve / apply<br/>read_integration_configuration" --> C
-  C -- "refresh_panda_claim<br/>get_panda_claim_for_product" --> M
+  C -- "refresh_panda_claim_lease<br/>get_panda_claim_for_product" --> M
   C -- "产品回调" --> P["外部产品 adapter"]
   P -- "get_checkout_for_product" --> C
   G["governance"] -- "注册、资产、目录、暂停" --> C
@@ -363,7 +363,7 @@ commerce 按 user home 分区：一个 `dmsg_user` 只能列在一个 commerce �
 
    `icp deploy` 按 icp.yaml 用 [recipes/rust.hbs](../../recipes/rust.hbs) 构建（与 canisters-release.yml 相同的 Candid 元数据、shrink、wasm-opt -O3 和 `gzip -n`），并写入环境变量 `PUBLIC_CANISTER_ID:<名称>`。用 `icp canister status` 记录实际的模块哈希和 controllers。
 
-4. 安装 `dmsg_user`，其中 `commerce_canister`、`membership_canister` 指向上面的 ID，其他字段见 [dmsg_user](../dmsg_user/README.md)。然后安装 `membership`，并由它的 governance 调用 `configure_panda_service`，其中 `commerce_homes` 列出 `{ user_home = <dmsg_user ID>; commerce_canister = <本 canister> }`，`qualifications_per_minute` 按活跃 PANDA 会员数设置（每会员每小时约一次 SNS 读取），见 [membership](../membership/README.md)。
+4. 安装 `dmsg_user`，其中 `commerce_canister`、`membership_canister` 指向上面的 ID，其他字段见 [dmsg_user](../dmsg_user/README.md)。然后安装 `membership`，并由它的 governance 调用 `configure_panda_service`，其中 `commerce_homes` 列出 `{ user_home = <dmsg_user ID>; commerce_canister = <本 canister> }`，`qualifications_per_minute` 按活跃 PANDA 会员数设置（每会员每 3 天约一次 SNS 读取），见 [membership](../membership/README.md)。
 
 5. 用 governance 身份按顺序完成配置。产品必须先于引用它的应用登记：
 

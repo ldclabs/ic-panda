@@ -218,6 +218,66 @@ type MembershipInit = record {
   // PANDA SNS governance and this service's governance authority.
   governance : principal;
 };
+// Governed operational limits for the membership canister beyond `PandaServiceConfig`.
+type MembershipLimits = record {
+  // Retention duration (in ms) after compaction for pre-`Applying` tombstones (`Cancelled` or pre-Apply `Rejected`).
+  pre_apply_tombstone_ttl_ms : nat64;
+  // Hard ceiling on simultaneously retained complete claim records.
+  max_full_claims : nat64;
+  // Per-minute qualification calls reserved exclusively for `Active` claim lease renewals.
+  reserved_active_qualifications : nat32;
+  // Per-actor per-minute share for authorization, activation, and product budgets.
+  actor_calls_per_minute : nat32;
+  // Global concurrent in-flight authorization flows (`quote`/`request`/`advance`/`apply`).
+  max_inflight_authorizations : nat32;
+  // Global concurrent in-flight product adapter calls.
+  max_inflight_product_calls : nat32;
+  // Hard ceiling on complete records plus retained tombstones.
+  max_operations : nat64;
+  // Per-actor per-minute share for direct SNS neuron qualification reads.
+  actor_qualifications_per_minute : nat32;
+  // Global concurrent in-flight SNS `get_neuron` qualification calls.
+  max_inflight_qualifications : nat32;
+  // Minimum cooldown (in ms) before retrying a failed SNS configuration verification.
+  sns_failure_cooldown_ms : nat64;
+  // Whether routine `Active`/`Eligible` lease renewals rewrite the certified Merkle leaf.
+  certify_lease_renewals : bool;
+};
+// Read-only operational snapshot returned by `membership_policy`.
+type MembershipPolicy = record {
+  // Configured service limits and home-to-commerce map, if set.
+  "service" : opt PandaServiceConfig;
+  // Earliest scheduled expiry, retention compaction, or tombstone expiry (Unix ms).
+  next_sweep_at_ms : opt nat64;
+  // Whether the stored SNS verification is fresh at query time.
+  sns_fresh : bool;
+  // Individual user homes paused for new admissions.
+  paused_homes : vec principal;
+  // Active stable memory schema version.
+  schema : nat16;
+  // Immutable initialization pins.
+  init : MembershipInit;
+  // Pre-`Applying` tombstones awaiting TTL expiry.
+  expirable_tombstones : nat64;
+  // Total immutable rate policies retained in archive (active + superseded).
+  policy_archive_count : nat64;
+  // Accepted applications written during `application_hour`.
+  applications_in_hour : nat64;
+  // Post-`Applying` tombstones retained permanently.
+  permanent_tombstones : nat64;
+  // Whether incremental background schema migration is still running.
+  migration_pending : bool;
+  // Whether the last SNS configuration check succeeded.
+  sns_verified : bool;
+  // Timestamp of the last successful SNS configuration check (Unix ms).
+  sns_verified_at_ms : nat64;
+  // Extended operational limits.
+  limits : MembershipLimits;
+  // Whether new quotes, applications, and activations are globally paused.
+  paused : bool;
+  // Current UTC hour bucket for `applications_in_hour`.
+  application_hour : nat64;
+};
 // Record counts and resources of the membership canister, read against
 // `PandaServiceConfig` to see how much admission headroom remains.
 type MembershipStats = record {
@@ -227,10 +287,9 @@ type MembershipStats = record {
   cycles : nat;
   // Stable memory in 64 KiB pages.
   stable_pages : nat64;
-  // Complete records, live or retained after a terminal state; at most 1,000,000.
+  // Complete records, live or retained after a terminal state.
   full_claims : nat64;
-  // Compacted operations whose claim ID stays reserved; together with the
-  // complete records at most 10,000,000.
+  // Compacted operations whose claim ID stays reserved (permanent and expirable pre-Apply).
   tombstones : nat64;
 };
 // Complete neuron, economic owner, dMsg account and bill selected before device approval.
@@ -251,6 +310,30 @@ type PandaApplicationTerms = record {
   sns_governance : principal;
   // Exact 32-byte SNS neuron ID.
   neuron_id : blob;
+};
+// Compact lease view returned to product adapters during qualification refresh,
+// omitting the immutable offer terms and delivery receipt.
+type PandaClaimLease = record {
+  // Current lifecycle.
+  status : PandaClaimStatus;
+  // Exact membership canister issuing this lease observation.
+  home_membership : principal;
+  // Stable claim identity.
+  claim_id : blob;
+  // Product beneficiary bound to the claim.
+  beneficiary : Beneficiary;
+  // Exclusive short lease end; never later than the contract's E.
+  valid_until_ms : nat64;
+  // Observation start time, not the delayed callback time.
+  observed_at_ms : nat64;
+  // Monotone qualification/view revision.
+  lease_revision : nat64;
+  // Last qualification result.
+  eligibility : Eligibility;
+  // Protocol version two.
+  version : nat16;
+  // Zero before successful Apply; fixed to the original E afterwards.
+  committed_until_ms : nat64;
 };
 // Initial approval of the same immutable terms.
 type PandaClaimRequest = record {
@@ -350,7 +433,7 @@ type PandaRatePolicy = record {
 // Deployment-wide service limits, independent of product plan names.
 type PandaServiceConfig = record {
   // Maximum claims simultaneously occupying a neuron, including unresolved Apply decisions.
-  // Must not exceed the service's 1,000,000 full-record limit.
+  // Must not exceed the service's configured `max_full_claims` limit.
   max_claims : nat64;
   // Product adapter calls (reserve, release, apply, decision lookup) per UTC
   // minute; each actor may use ten per minute.
@@ -360,7 +443,7 @@ type PandaServiceConfig = record {
   // Quote and application calls per UTC minute; activations have a separate
   // budget of the same size. Each actor may use ten of either per minute.
   authorizations_per_minute : nat64;
-  // SNS neuron reads per UTC minute; every active claim needs about one per hour.
+  // SNS neuron reads per UTC minute; every active claim needs about one per `PANDA_LEASE_MS` (three days).
   qualifications_per_minute : nat64;
   // Commerce canister of each user home; entries are only appended.
   commerce_homes : vec CommerceHome;
@@ -378,6 +461,7 @@ type PandaServiceView = record {
   // New applications are paused; existing claims keep refreshing.
   paused : bool;
 };
+type PreEncoded = variant { Ok : CertifiedBatch; Err : Error };
 // Explicit product permission; not a claim that the payer has a project role.
 type ProductApproval = record {
   // Accepted settlement method.
@@ -455,11 +539,11 @@ type ProductRejection = variant {
 };
 type Result = variant { Ok : PandaClaimView; Err : Error };
 type Result_1 = variant { Ok; Err : Error };
-type Result_2 = variant { Ok : CertifiedBatch; Err : Error };
-type Result_3 = variant { Ok : PandaOperationsPage; Err : Error };
-type Result_4 = variant { Ok : PandaApplicationTerms; Err : Error };
-type Result_5 = variant { Ok : PandaRatePolicy; Err : Error };
-type Result_6 = variant { Ok : nat32; Err : Error };
+type Result_2 = variant { Ok : PandaOperationsPage; Err : Error };
+type Result_3 = variant { Ok : PandaApplicationTerms; Err : Error };
+type Result_4 = variant { Ok : nat32; Err : Error };
+type Result_5 = variant { Ok : PandaClaimLease; Err : Error };
+type Result_6 = variant { Ok : PandaRatePolicy; Err : Error };
 type Result_7 = variant { Ok : text; Err : text };
 // Mutually exclusive settlement sources. PANDA always covers the entire offer.
 type SettlementMethod = variant {
@@ -469,32 +553,55 @@ type SettlementMethod = variant {
   Panda;
 };
 service : (MembershipInit) -> {
+  // Governance retirement of an unresolved `Applying` claim after its entire contract end `E` has elapsed.
+  admin_retire_applying : (blob) -> (Result);
+  // Pause or resume new PANDA admissions for one registered `user_home`; existing claims keep refreshing.
+  admin_set_home_paused : (principal, bool) -> (Result_1);
+  // Update extended operational limits, tombstone TTL, and lease renewal certification mode.
+  admin_set_limits : (MembershipLimits) -> (Result_1);
   advance_panda_claim : (blob, ProductAuthorizationRequest) -> (Result);
+  // Optional one-step application + immediate activation: reuses the initial authorization
+  // without a second client round-trip or duplicate `read_integration_configuration` calls.
+  apply_panda_claim : (PandaClaimRequest) -> (Result);
   cancel_panda_application : (blob) -> (Result);
+  // Explicitly synchronize a claim's certified Merkle leaf with its latest renewed lease.
+  certify_panda_claim : (blob) -> (Result);
   // Set the PANDA service limits and the commerce canister of each user home.
   configure_panda_service : (PandaServiceConfig) -> (Result_1);
   get_panda_claim : (blob) -> (Result) query;
   get_panda_claim_for_product : (blob) -> (Result);
+  // Read-only operational snapshot of limits, home map, SNS freshness, and tombstone counts.
+  membership_policy : () -> (MembershipPolicy) query;
   // Record counts against the service limits, with the stable size and cycle balance.
   membership_stats : () -> (MembershipStats) query;
-  panda_claim_certificate : (blob) -> (Result_2) query;
-  panda_operations : (opt blob, nat16) -> (Result_3) query;
+  panda_claim_certificate : (blob) -> (PreEncoded) query;
+  panda_operations : (opt blob, nat16) -> (Result_2) query;
   // The SNS whose neurons qualify, its ledger, whether new applications are
-  // paused and the announced rates: what a client shows before it quotes.
+  // paused and the active non-superseded announced rates.
   panda_service : () -> (PandaServiceView) query;
   quote_panda_subscription : (BillingOffer, principal, blob, blob) -> (
-      Result_4,
+      Result_3,
     );
   reconcile_panda_claim : (blob) -> (Result);
+  // Allow any principal still holding an SNS permission on `neuron_id` (e.g. the owner
+  // after revoking a hotkey) to trigger an immediate eligibility re-check on occupying
+  // claims without exposing another account's claim details. Returns updated claim count.
+  refresh_neuron_claim : (blob) -> (Result_4);
   refresh_panda_claim : (blob) -> (Result);
+  // Compact qualification refresh for product adapters: returns only `PandaClaimLease`
+  // (~100 B) instead of the full `PandaClaimView` (~2 KB).
+  refresh_panda_claim_lease : (blob) -> (Result_5);
   request_panda_claim : (PandaClaimRequest) -> (Result);
   // Announce an immutable PANDA conversion rate for its products.
-  schedule_panda_rate : (PandaRatePolicy) -> (Result_5);
+  schedule_panda_rate : (PandaRatePolicy) -> (Result_6);
   // Pause or resume new PANDA applications; existing claims keep refreshing.
   set_admission_pause : (bool) -> (Result_1);
-  // Release due commitments and compact due history, at most 32 of each per call;
-  // returns how many were processed, so a maintenance job repeats until zero.
-  sweep_panda_commitments : () -> (Result_6);
+  // Release due commitments, compact due history, and prune expired pre-`Applying` tombstones;
+  // returns how many items were processed, so a maintenance job repeats until zero.
+  sweep_panda_commitments : () -> (Result_4);
+  validate_admin_retire_applying : (blob) -> (Result_7) query;
+  validate_admin_set_home_paused : (principal, bool) -> (Result_7) query;
+  validate_admin_set_limits : (MembershipLimits) -> (Result_7) query;
   validate_configure_panda_service : (PandaServiceConfig) -> (Result_7) query;
   validate_schedule_panda_rate : (PandaRatePolicy) -> (Result_7) query;
   validate_set_admission_pause : (bool) -> (Result_7) query;

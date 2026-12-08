@@ -201,15 +201,17 @@ observation has expired, then releases it; the original commitment end alone
 does not hold the neuron. Expiry releases each remaining reference exactly once;
 releasing the current term does not remove an already committed next term.
 
-Qualification leases last at most one day and never pass E. Known ineligibility
+Qualification leases last at most three days (`PANDA_LEASE_MS`) and never pass E. Known ineligibility
 stops new rights and terminates the claim immediately; `Unverifiable` stops new
-rights without terminating and never extends an old lease. A terminated term
-never revives; after the issued lease ends the user may apply again with a
+rights without terminating and never extends an old lease (consecutive `Unverifiable`
+checks back off exponentially from 1 to 15 minutes). A terminated term
+never revives; after the previously issued lease ends the user may apply again with a
 restored, qualified neuron. Terminated product contracts no longer reserve their
 old billing intervals; their original terms and receipts remain historical
 evidence. A neuron read that returns after its SNS configuration verification expired (after one hour) or failed issues no lease
-and clears no commitment. `refresh_panda_claim`/`reconcile_panda_claim` preserve
-the original claim/decision.
+and clears no commitment. `refresh_panda_claim`/`refresh_panda_claim_lease`/`reconcile_panda_claim` preserve
+the original claim/decision; any principal still holding an SNS permission on the neuron
+(such as the owner after revoking a hotkey) may trigger `refresh_neuron_claim` without learning account details.
 
 Temporary product reservation failures preserve the accepted application for
 reconciliation. Reserve, receipt lookup, Apply and release each consume the
@@ -224,15 +226,21 @@ Only one SNS configuration verification is dispatched at a time; concurrent
 callers receive `Pending` and can reuse its cached result on retry.
 
 Full terminal records are retained for 30 days after the later of the terminal
-transition and application deadline. The bounded commitment sweep also compacts
-up to 32 due terminal records, retaining the immutable operation digest. Its
-return value counts both, so maintenance repeats it until zero. Compacted
-claims return `ResultExpired`; same-ID/different-terms retries remain conflicts.
-Open commitments and unknown Apply decisions are not compacted. Admission caps
-full records at 1,000,000 and total retained operation identities at 10,000,000;
-these bounds are not production capacity claims. Operations pagination uses
-reader indexes and includes a cursor only when more accessible full records
-remain. Archived claim certificate leaves are removed.
+transition and application deadline. The bounded commitment sweep (and on-demand
+internal timer) also compacts up to 32 due terminal records and prunes up to 64
+expired pre-`Applying` tombstones, retaining the immutable operation digest. Its
+return value counts all three, so maintenance repeats it until zero. Post-`Applying`
+tombstones are retained permanently; pre-`Applying` tombstones (`Cancelled` or
+pre-Apply `Rejected`) expire after 90 days by default (governable between 30 days
+and 10 years). While retained, compacted claims return `ResultExpired` and
+same-ID/different-terms retries remain conflicts. Open commitments and unknown
+Apply decisions are not compacted (stalled `Applying` claims past contract end `E`
+may be retired by governance via `admin_retire_applying`). Admission defaults cap
+full records at 5,000,000 and total retained operation identities at 100,000,000
+(governable up to 50,000,000 / 500,000,000); these bounds are not production
+capacity claims. Operations pagination uses reader indexes and includes a cursor
+only when more accessible full records remain. Archived claim certificate leaves
+are removed.
 
 ## Product adapter and bounded rights
 

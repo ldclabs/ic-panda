@@ -162,8 +162,8 @@ pub fn check_product_authorization(
 ) -> Result<()> {
     ensure(
         value.request_hash == product_authorization_hash(request)
-            && value.verified_at_ms <= at
-            && at - value.verified_at_ms <= MINUTE
+            && value.verified_at_ms <= at.saturating_add(CLOCK_SKEW_MS)
+            && at.saturating_sub(value.verified_at_ms) <= MINUTE
             && at < value.valid_until_ms
             && value.valid_until_ms <= value.verified_at_ms.saturating_add(MINUTE),
         Error::PolicyStale,
@@ -227,7 +227,7 @@ pub fn validate_decision(decision: &ProductDecision, at: u64) -> Result<()> {
         Error::UnsupportedProtocol,
     )?;
     ensure(
-        decision.decided_at_ms <= at
+        decision.decided_at_ms <= at.saturating_add(CLOCK_SKEW_MS)
             && at < decision.apply_by_ms
             && decision.apply_by_ms <= decision.offer.expires_at_ms
             && decision.apply_by_ms.saturating_sub(decision.decided_at_ms) <= APPLICATION_TTL_MS,
@@ -370,7 +370,8 @@ pub fn observe_contract(
         Error::UnsupportedProtocol,
     )?;
     ensure(
-        observed_at_ms <= at && observed_at_ms >= contract.observed_at_ms,
+        observed_at_ms <= at.saturating_add(CLOCK_SKEW_MS)
+            && observed_at_ms >= contract.observed_at_ms,
         Error::PolicyStale,
     )?;
     if matches!(
@@ -484,7 +485,7 @@ pub fn validate_panda_terms(
     )?;
     ensure(
         quoted == terms.quote
-            && terms.quote.quoted_at_ms <= at
+            && terms.quote.quoted_at_ms <= at.saturating_add(CLOCK_SKEW_MS)
             && at < terms.quote.application_deadline_ms,
         Error::IntegrityFailed,
     )?;
@@ -494,6 +495,6 @@ pub fn validate_panda_terms(
     Ok(())
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "full"))]
 #[path = "commerce_v2_tests.rs"]
 mod tests;

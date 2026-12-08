@@ -1,5 +1,5 @@
-//! Host-built capacity images: the canister's own claim records, indexes and
-//! certification tree, which `membership_capacity_profile` loads into PocketIC.
+//! Host-built schema 5 capacity images: the canister's own claim records, indexes,
+//! and compact certification trie, which `membership_capacity_profile` loads into PocketIC.
 use crate::{
     claim::Claim,
     fixture::{self, base::*},
@@ -8,7 +8,9 @@ use crate::{
 use candid::Principal;
 use dmsg_protocol::{commerce_v2::*, digest, integration::product_decision_hash};
 use dmsg_types::{
-    integration::*, integration_membership::*, membership::Eligibility, membership::MembershipInit,
+    integration::*,
+    integration_membership::*,
+    membership::{Eligibility, MembershipInit, MembershipLimits},
     *,
 };
 
@@ -36,7 +38,7 @@ fn request(sns: Principal, i: u64) -> PandaClaimRequest {
     r
 }
 
-/// An applied full waiver: decision, Applied receipt and a one-hour lease from `AT`.
+/// An applied full waiver: receipt and a `PANDA_LEASE_MS` (3-day) lease from `AT`.
 fn active(sns: Principal, i: u64) -> Claim {
     let r = request(sns, i);
     let mut c = Claim::new(panda_claim_id(&r.terms), r);
@@ -73,44 +75,38 @@ fn capacity_image() {
     let dir =
         std::path::PathBuf::from(std::env::var_os("DMSG_MEMBERSHIP_IMAGE_DIR").expect("image dir"));
     let sns = Principal::from_text(SNS).unwrap();
-    store::save_config(&store::Config {
-        schema: store::STABLE_SCHEMA,
-        init: MembershipInit {
-            environment: Environment::Local,
-            governance: sns,
-            sns_root: sns,
-            panda_ledger: sns,
-        },
-        service: Some(PandaServiceConfig {
-            commerce_homes: vec![CommerceHome {
-                user_home: principal(5),
-                commerce_canister: principal(6),
-            }],
-            max_claims: store::MAX_FULL_CLAIMS,
-            hourly_applications: 10_000,
-            qualifications_per_minute: 200,
-            authorizations_per_minute: 200,
-            product_calls_per_minute: 200,
-        }),
-        sns_verified: false,
-        sns_verified_at_ms: 0,
-        paused: false,
-        application_hour: 0,
-        applications: 0,
-        claim_schema: store::CLAIM_SCHEMA,
+    store::init_fresh(MembershipInit {
+        environment: Environment::Local,
+        governance: sns,
+        sns_root: sns,
+        panda_ledger: sns,
     });
+    let mut cfg = store::config();
+    cfg.limits = MembershipLimits::default();
+    cfg.service = Some(PandaServiceConfig {
+        commerce_homes: vec![CommerceHome {
+            user_home: principal(5),
+            commerce_canister: principal(6),
+        }],
+        max_claims: cfg.limits.max_full_claims,
+        hourly_applications: 10_000,
+        qualifications_per_minute: 200,
+        authorizations_per_minute: 200,
+        product_calls_per_minute: 200,
+    });
+    store::save_config(&cfg);
     for i in 0..DUE {
         let r = request(sns, u64::MAX - i);
         let mut c = Claim::new(panda_claim_id(&r.terms), r);
         c.cancel().expect("cancel");
-        c.reservation_released = true;
-        store::save(&mut c, AT);
+        c.mark_reservation_released();
+        store::insert_new_claim(&mut c, AT, false);
     }
     let mut claims = 0;
     for target in SIZES {
         let started = std::time::Instant::now();
         while claims < target {
-            store::save(&mut active(sns, claims), AT);
+            store::insert_new_claim(&mut active(sns, claims), AT, false);
             claims += 1;
         }
         let path = dir.join(format!("membership-{claims}.bin"));

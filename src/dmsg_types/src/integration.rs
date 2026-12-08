@@ -18,8 +18,10 @@ pub const CASH_FUNDING_MS: u64 = 30 * crate::MINUTE;
 pub const CASH_ACTIVATION_MS: u64 = 24 * 60 * crate::MINUTE;
 /// Maximum PANDA application interval, also bounded by the contract end.
 pub const APPLICATION_TTL_MS: u64 = 24 * 60 * crate::MINUTE;
-/// Maximum live qualification lease, always truncated to the contract end.
-pub const PANDA_LEASE_MS: u64 = crate::DAY;
+/// Maximum live qualification lease (three days), always truncated to the contract end.
+pub const PANDA_LEASE_MS: u64 = 3 * crate::DAY;
+/// Bounded forward clock-skew tolerance applied to cross-subnet timestamps.
+pub const CLOCK_SKEW_MS: u64 = 10 * crate::SECOND;
 /// A beneficiary's first cash purchase of a base plan may be refunded for its
 /// unused time within this long after it starts, once. Its resource leases
 /// stay an hour long until then, so a refund takes effect soon.

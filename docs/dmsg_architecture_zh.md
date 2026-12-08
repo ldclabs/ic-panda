@@ -137,7 +137,7 @@ hub 核验创建批准与付款，创建独立实例。钱包按成员批准和�
 | handle | 方案 B 时间窗去重（终态 `OPS` 默认 7 天 / `Rejected` 24 小时、`OWNERSHIP` 7 天，可配）；治理可配 `max_active_names` ≤ 5 亿（默认 1 亿，0 暂停新注册与认领）、`max_pending` ≤ 10 万（默认 1,000，0 暂停）、`max_retained_events` ≤ 5 亿（默认 100 万，0 保留全部）、`min_liquid_cycles` ≤ 100T（默认 10B）、单桶上限默认 1,024 与按 home 暂停；`ChargeUnknown` 满 ≥ 25h 可由治理退役 | [名称容量](../src/dmsg_handle/README.md#容量与成本) |
 | COSE | 方案 C 时间窗去重（无永久账户态，历史总用户无上限）；治理可配 `max_active_accounts` ≤ 5 亿（默认 1,000 万）、单账户日限额默认 5 次 / 250B cycles / 16 次失败（0 暂停）、终态保留 1h–7d（默认 24h）、`Unknown` 保留 1h–30d（默认 7d）；单账户保留窗 64 | [恢复容量](../src/dmsg_cose/README.md#容量与扩展) |
 | commerce | 治理上限为 5,000 万个受益主体、1 亿笔累计订单 | [商业服务](../src/dmsg_commerce/README.md) |
-| membership | 完整记录 100 万、累计操作 1,000 万 | [资格服务](../src/membership/README.md) |
+| membership | 治理可配 `max_full_claims` ≤ 5,000 万（默认 500 万）、`max_operations` ≤ 5 亿（默认 1 亿）；未进入 `Applying` 的墓碑支持 TTL 回收（默认 90 天，30 天–10 年可配），已 `Applying` 墓碑永久保留；`PANDA_LEASE_MS = 3 天`；`Applying` 超过 `E` 可由治理退役；支持按 home 暂停 | [资格服务](../src/membership/README.md) |
 | directory | 单文档最多 64 KiB（`metadata` ≤ 32 KiB，按需 raw deflate 压缩）；治理可配 `max_publications` ≤ 5 亿（默认 5,000 万，0 暂停新账户但放行已有账户更新）、`min_liquid_cycles` ≤ 100T（默认 10B，0 关闭）与按 home 暂停；单批认证查询 1–64 账户（≤ 256 KiB） | [目录](../src/dmsg_directory/README.md) |
 | wallet | 成员 64、地址 256、协签人 64 | [钱包](../src/dmsg_wallet/README.md) |
 
@@ -147,7 +147,7 @@ hub 核验创建批准与付款，创建独立实例。钱包按成员批准和�
 
 ### 8.1 路由
 
-账户 Xid 是 `时间戳[4] ‖ 分配器指纹[5] ‖ 计数[3]`。指纹来自环境、issuer namespace 与创建 home；各服务的 `user_homes` 只追加、最多 64 项，并拒绝指纹冲突。新 home 不重映射已有账户。
+账户 Xid 是 `时间戳[4] ‖ 分配器指纹[5] ‖ 计数[3]`。指纹来自环境、issuer namespace 与创建 home；各服务的 `user_homes` 只追加、最多 256 项，并拒绝指纹冲突。新 home 不重映射已有账户。
 
 ### 8.2 实例策略
 
