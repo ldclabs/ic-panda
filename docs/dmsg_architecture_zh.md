@@ -122,7 +122,7 @@ hub 核验创建批准与付款，创建独立实例。钱包按成员批准和�
 
 ## 6. 存储与升级
 
-业务记录与认证索引主要放在 stable memory，公开 wire 编码与内部紧凑编码分开。常规升级重新加载配置和认证根；迁移可能另有遍历，例如 handle schema 10 → 11 建 owner 索引、directory 6 → 7 建文档认证树。
+业务记录与认证索引主要放在 stable memory，公开 wire 编码与内部紧凑编码分开。常规升级重新加载配置和认证根；迁移可能另有遍历，例如 handle schema 10 → 11 建 owner 索引、directory schema 6/7 → 8 增量迁移紧凑认证树与分块压缩正文。
 
 当前 user schema 为 18，支持从 14–17 保留数据升级；旧账户保留恢复状态和原有认证叶，新账户或显式恢复策略使用 schema 5 安全叶。钱包 schema 1 → 2 保留成员绑定。稳定布局版本与 wire schema 不是同一编号。
 
@@ -138,7 +138,7 @@ hub 核验创建批准与付款，创建独立实例。钱包按成员批准和�
 | COSE | 方案 C 时间窗去重（无永久账户态，历史总用户无上限）；治理可配 `max_active_accounts` ≤ 5 亿（默认 1,000 万）、单账户日限额默认 5 次 / 250B cycles / 16 次失败（0 暂停）、终态保留 1h–7d（默认 24h）、`Unknown` 保留 1h–30d（默认 7d）；单账户保留窗 64 | [恢复容量](../src/dmsg_cose/README.md#容量与扩展) |
 | commerce | 治理上限为 5,000 万个受益主体、1 亿笔累计订单 | [商业服务](../src/dmsg_commerce/README.md) |
 | membership | 完整记录 100 万、累计操作 1,000 万 | [资格服务](../src/membership/README.md) |
-| directory | 单文档最多 64 KiB，未设总数常量 | [目录](../src/dmsg_directory/README.md) |
+| directory | 单文档最多 64 KiB（`metadata` ≤ 32 KiB，按需 raw deflate 压缩）；治理可配 `max_publications` ≤ 5 亿（默认 5,000 万，0 暂停新账户但放行已有账户更新）、`min_liquid_cycles` ≤ 100T（默认 10B，0 关闭）与按 home 暂停；单批认证查询 1–64 账户（≤ 256 KiB） | [目录](../src/dmsg_directory/README.md) |
 | wallet | 成员 64、地址 256、协签人 64 | [钱包](../src/dmsg_wallet/README.md) |
 
 这些是防护上限，不是生产吞吐承诺。历史 PocketIC 样本中，user 测到 100 万账户，handle 测到 1,000 万名称；负载构成、schema、存储和 cycles 原始记录留在组件 README。新增字段与交易类型须重新测量，不把历史单价外推成当前容量保证。

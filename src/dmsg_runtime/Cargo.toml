@@ -21,10 +21,11 @@ num-traits = { workspace = true, optional = true }
 [features]
 default = ["full"]
 cose = ["dmsg_protocol/cose"]
+directory = ["dmsg_protocol/directory", "dep:ic-certification"]
 full = [
   "cose",
+  "directory",
   "dmsg_protocol/full",
-  "dep:ic-certification",
   "dep:icrc-ledger-types",
   "dep:num-traits",
 ]

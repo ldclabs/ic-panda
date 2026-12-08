@@ -51,14 +51,15 @@ vetkd_key_id = { workspace = true, optional = true }
 default = ["full"]
 # Minimal subset needed by `dmsg_cose` (vetKD transport-key check, home routing, config validation).
 cose = ["dep:ic_bls12_381", "dep:url"]
+# Minimal subset needed by `dmsg_directory` (principal validation/rendering, home routing, domains).
+directory = ["dep:agent-protocols", "dep:serde_jcs", "dep:url"]
 full = [
   "cose",
+  "directory",
   "dep:aes-gcm",
   "dep:hkdf",
   "dep:zeroize",
-  "dep:agent-protocols",
   "dep:hmac",
-  "dep:serde_jcs",
   "dep:ic_auth_verifier",
   "dep:ic-certification-v3",
   "dep:cose2",

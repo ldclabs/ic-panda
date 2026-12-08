@@ -3,9 +3,9 @@
 pub mod admin;
 #[cfg(any(feature = "full", feature = "cose"))]
 mod budget;
-#[cfg(feature = "full")]
+#[cfg(any(feature = "full", feature = "directory"))]
 pub mod cert_map;
-#[cfg(feature = "full")]
+#[cfg(any(feature = "full", feature = "directory"))]
 mod certified;
 #[cfg(feature = "full")]
 pub mod ledger;
@@ -16,7 +16,7 @@ pub mod stable_types;
 pub mod storage;
 #[cfg(any(feature = "full", feature = "cose"))]
 pub use budget::Budget;
-#[cfg(feature = "full")]
+#[cfg(any(feature = "full", feature = "directory"))]
 pub use certified::{MAX_CERTIFIED_RESPONSE_BYTES, certified_batch, query_certificate};
 #[cfg(feature = "full")]
 mod calls;

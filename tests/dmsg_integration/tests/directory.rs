@@ -392,9 +392,14 @@ fn governance_appends_homes_replaces_domains_and_upgrades_keep_configuration() {
     assert_eq!(f.publish(0, second, &state(1)), Err(Error::Forbidden));
 
     let domains = vec!["id.dmsg.test".to_string(), "new.dmsg.test".to_string()];
-    // Malformed lists and lists without the principal origin's host are refused.
+    // Malformed lists, duplicates, and lists without the principal origin's host are refused.
     for invalid in [
         vec!["id.dmsg.test".to_string(), "New.dmsg.test".to_string()],
+        vec!["id.dmsg.test".to_string(), "id.dmsg.test".to_string()],
+        vec!["id.dmsg.test".to_string(), "localhost".to_string()],
+        vec!["id.dmsg.test".to_string(), "a..b.test".to_string()],
+        vec!["id.dmsg.test".to_string(), "-bad.dmsg.test".to_string()],
+        vec!["id.dmsg.test".to_string(), "bad-.dmsg.test".to_string()],
         vec!["new.dmsg.test".to_string()],
         vec![],
     ] {
@@ -436,7 +441,432 @@ fn governance_appends_homes_replaces_domains_and_upgrades_keep_configuration() {
     );
     let stats: DirectoryStats = f.query("directory_stats", ());
     assert_eq!(stats.publications, 2);
-    assert!(stats.stable_pages > 0 && stats.cycles > 0);
+    assert_eq!(stats.max_publications, DEFAULT_DIRECTORY_MAX_PUBLICATIONS);
+    assert_eq!(stats.paused_homes, 0);
+    assert_eq!(stats.legacy_records, 0);
+    assert!(!stats.migration_pending);
+    assert!(!stats.recertification_pending);
+    assert!(stats.compressed_documents == 2);
+    assert!(stats.stored_document_bytes < stats.raw_document_bytes);
+    assert!(
+        stats.stable_pages > 0
+            && stats.wasm_pages > 0
+            && stats.cycles > 0
+            && stats.liquid_cycles > 0
+    );
+}
+
+#[test]
+fn hardening_admission_guards_deep_404_and_certificate_freshness() {
+    let f = Fixture::new();
+    let id = f.id(0, 1);
+
+    // inspect_message enforces explicit method allowlist even for administrators.
+    f.refused(governance(), "get_publication", (id,));
+    f.refused(governance(), "unknown_method", ());
+
+    // Entry guards reject oversized arguments before Candid decoding.
+    let reject =
+        f.ic.query_call(
+            f.directory,
+            Principal::anonymous(),
+            "get_publication",
+            vec![0u8; 256],
+        )
+        .expect_err("oversized get_publication");
+    assert!(
+        reject.reject_message.contains("argument too large"),
+        "{reject:?}"
+    );
+    let reject =
+        f.ic.query_call(
+            f.directory,
+            Principal::anonymous(),
+            "principal_document",
+            vec![0u8; 256],
+        )
+        .expect_err("oversized principal_document");
+    assert!(
+        reject.reject_message.contains("argument too large"),
+        "{reject:?}"
+    );
+    let reject =
+        f.ic.query_call(
+            f.directory,
+            Principal::anonymous(),
+            "principal_documents",
+            vec![0u8; 4_096],
+        )
+        .expect_err("oversized principal_documents");
+    assert!(
+        reject.reject_message.contains("argument too large"),
+        "{reject:?}"
+    );
+    let reject =
+        f.ic.query_call(
+            f.directory,
+            Principal::anonymous(),
+            "http_request",
+            vec![0u8; 70_000],
+        )
+        .expect_err("oversized http_request");
+    assert!(
+        reject.reject_message.contains("argument too large"),
+        "{reject:?}"
+    );
+    let reject =
+        f.ic.query_call(
+            f.directory,
+            Principal::anonymous(),
+            "validate_admin_set_custom_domains",
+            vec![0u8; 5_000],
+        )
+        .expect_err("oversized validate_admin_set_custom_domains");
+    assert!(
+        reject.reject_message.contains("argument too large"),
+        "{reject:?}"
+    );
+    let reject =
+        f.ic.update_call(f.directory, f.homes[0], "publish", vec![0u8; 140_000])
+            .expect_err("oversized publish");
+    assert_eq!(
+        reject.error_code,
+        pocket_ic::ErrorCode::CanisterRejectedMessage
+    );
+
+    // First publication rejects version == 0, updated_at == 0, and duplicate JSON keys.
+    let mut zero_ver = state(1);
+    zero_ver.version = 0;
+    assert!(matches!(
+        f.publish(0, id, &zero_ver),
+        Err(Error::InvalidInput(_))
+    ));
+    let mut zero_ts = state(0);
+    zero_ts.updated_at = 0;
+    assert!(matches!(
+        f.publish(0, id, &zero_ts),
+        Err(Error::InvalidInput(_))
+    ));
+    let mut dup_meta = state(1);
+    dup_meta.metadata = br#"{"name":"Alice","name":"Bob"}"#.to_vec().into();
+    assert!(matches!(
+        f.publish(0, id, &dup_meta),
+        Err(Error::InvalidInput(_))
+    ));
+
+    // Deep multi-segment 404 paths must stay O(1) without trapping or load amplification.
+    f.publish(0, id, &state(16)).unwrap();
+    for deep in [
+        format!("/{id}{}", "/a".repeat(2_000)),
+        format!("/.well-known{}", "/a".repeat(500)),
+        format!("/favicon.ico{}", "/a".repeat(500)),
+        format!("/unknown{}", "/a".repeat(500)),
+        "/%3c$%3e".into(),
+        "/%3c*%3e".into(),
+        format!("/{id}/%3c$%3e"),
+        format!("/{id}/%3c*%3e"),
+    ] {
+        let resp = f.get(&deep);
+        assert_eq!(resp.status_code().as_u16(), 404, "len={}", deep.len());
+    }
+
+    // Advance replica time well past the 300s gateway freshness window without any writes;
+    // identical http_request queries must still return a freshly certified response.
+    let path = format!("/{id}");
+    let first = f.get(&path);
+    assert_eq!(first.status_code().as_u16(), 200);
+    f.ic.advance_time(std::time::Duration::from_secs(600));
+    f.ic.tick();
+    let refreshed = f.get(&path);
+    assert_eq!(refreshed.status_code().as_u16(), 200);
+    assert_eq!(refreshed.body(), first.body());
+}
+
+#[test]
+fn governance_limits_home_pause_recertification_and_batch_query() {
+    let f = Fixture::new();
+    let add: Result<()> = f.update(governance(), "admin_add_user_home", (f.homes[1],));
+    add.unwrap();
+
+    let policy: DirectoryPolicy = f.query("directory_policy", ());
+    assert_eq!(policy.schema, 8);
+    assert_eq!(policy.limits, DirectoryLimits::default());
+    assert!(policy.paused_homes.is_empty());
+    assert!(!policy.migration_pending);
+    assert!(!policy.recertification_pending);
+
+    // Invalid limits are rejected.
+    let bad = DirectoryLimits {
+        max_publications: MAX_DIRECTORY_PUBLICATIONS + 1,
+        min_liquid_cycles: 0,
+    };
+    let v: std::result::Result<String, String> = f.query("validate_admin_set_limits", (&bad,));
+    assert!(v.is_err());
+    let r: Result<()> = f.update(governance(), "admin_set_limits", (&bad,));
+    assert!(matches!(r, Err(Error::InvalidInput(_))));
+
+    // Cap at 1 publication: existing account updates still succeed when cap is reached.
+    let cap1 = DirectoryLimits {
+        max_publications: 1,
+        min_liquid_cycles: DEFAULT_DIRECTORY_MIN_LIQUID_CYCLES,
+    };
+    let preview: std::result::Result<String, String> =
+        f.query("validate_admin_set_limits", (&cap1,));
+    assert!(preview.unwrap().contains("max_publications=1"));
+    f.update::<_, Result<()>>(governance(), "admin_set_limits", (&cap1,))
+        .unwrap();
+
+    let id1 = f.id(0, 1);
+    let id2 = f.id(0, 2);
+    let id3 = f.id(1, 1);
+    let s1 = state(1);
+    let p1 = f.publish(0, id1, &s1).unwrap();
+    assert_eq!(f.publish(0, id2, &s1), Err(Error::QuotaExceeded));
+
+    let mut retired = s1.clone();
+    retired.version = 2;
+    retired.updated_at += 1;
+    retired.controllers[0].retired_at = Some(retired.updated_at);
+    let p1_v2 = f.publish(0, id1, &retired).unwrap();
+    assert_eq!(p1_v2.version, 2);
+
+    // Low liquid-cycle reserve blocks new writes but still allows idempotent replays.
+    // Low liquid-cycle reserve blocks new writes (via freezing_threshold) while
+    // still allowing idempotent and older-version replays.
+    f.update::<_, Result<()>>(
+        governance(),
+        "admin_set_limits",
+        (&DirectoryLimits {
+            max_publications: 100,
+            min_liquid_cycles: 500_000_000_000,
+        },),
+    )
+    .unwrap();
+    let status = f.ic.canister_status(f.directory, None).unwrap();
+    let idle: u128 = status.idle_cycles_burned_per_day.0.try_into().unwrap();
+    let threshold = (f.ic.cycle_balance(f.directory) - 100_000_000_000) * 86_400 / idle;
+    f.ic.update_canister_settings(
+        f.directory,
+        None,
+        pocket_ic::CanisterSettings {
+            freezing_threshold: Some(candid::Nat::from(threshold)),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let low_res = f.publish(0, id2, &s1);
+    assert!(
+        matches!(low_res, Err(Error::Unavailable(_))),
+        "expected Unavailable, got {low_res:?}"
+    );
+    assert_eq!(f.publish(0, id1, &retired).unwrap(), p1_v2);
+    assert_eq!(f.publish(0, id1, &s1).unwrap(), p1_v2);
+    f.ic.update_canister_settings(
+        f.directory,
+        None,
+        pocket_ic::CanisterSettings {
+            freezing_threshold: Some(candid::Nat::from(2_592_000u64)),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let _ = p1;
+
+    // Restore normal limits and test per-home pause/resume.
+    f.update::<_, Result<()>>(
+        governance(),
+        "admin_set_limits",
+        (&DirectoryLimits::default(),),
+    )
+    .unwrap();
+    let unknown_home = Principal::self_authenticating([77; 32]);
+    assert_eq!(
+        f.update::<_, Result<()>>(governance(), "admin_set_home_paused", (unknown_home, true)),
+        Err(Error::NotFound)
+    );
+    let preview: std::result::Result<String, String> =
+        f.query("validate_admin_set_home_paused", (f.homes[0], true));
+    assert!(preview.unwrap().starts_with("Pause publishing"));
+    f.update::<_, Result<()>>(governance(), "admin_set_home_paused", (f.homes[0], true))
+        .unwrap();
+    assert!(matches!(f.publish(0, id2, &s1), Err(Error::Unavailable(_))));
+    // Idempotent replay on paused home remains harmless; other home stays writable.
+    assert_eq!(f.publish(0, id1, &retired).unwrap(), p1_v2);
+    f.publish(1, id3, &s1).unwrap();
+    f.update::<_, Result<()>>(governance(), "admin_set_home_paused", (f.homes[0], false))
+        .unwrap();
+    f.publish(0, id2, &s1).unwrap();
+
+    // Batch certified document query returns present docs matching HTTP and certified absence.
+    let missing = f.id(0, 999);
+    let batch: Result<CertifiedBatch> = f.query("principal_documents", (vec![id1, id3, missing],));
+    let batch = batch.unwrap();
+    assert_eq!(batch.entries.len(), 3);
+    assert_eq!(
+        batch.entries[0].value.as_deref().unwrap(),
+        f.get(&format!("/{id1}")).body()
+    );
+    assert_eq!(
+        batch.entries[1].value.as_deref().unwrap(),
+        f.get(&format!("/{id3}")).body()
+    );
+    assert!(batch.entries[2].value.is_none());
+    let root_key = f.ic.root_key().unwrap();
+    let now_ms = f.ic.get_time().as_nanos_since_unix_epoch() / 1_000_000;
+    for (account, expected_present) in [(id1, true), (id3, true), (missing, false)] {
+        let verified = dmsg_client::certified::certified_path(
+            &batch,
+            account.as_slice(),
+            &[b"documents", account.as_slice()],
+            f.directory,
+            &root_key,
+            now_ms,
+        )
+        .unwrap();
+        if expected_present {
+            assert_eq!(
+                verified.as_deref(),
+                Some(f.get(&format!("/{account}")).body())
+            );
+        } else {
+            assert!(verified.is_none());
+        }
+    }
+    assert_eq!(
+        f.query::<_, Result<CertifiedBatch>>("principal_documents", (Vec::<AccountId>::new(),)),
+        Err(Error::QuotaExceeded)
+    );
+    let too_many = (0..65u32).map(|i| f.id(0, i)).collect::<Vec<_>>();
+    assert_eq!(
+        f.query::<_, Result<CertifiedBatch>>("principal_documents", (too_many,)),
+        Err(Error::QuotaExceeded)
+    );
+
+    // Online HTTP recertification preserves certified responses across all routes.
+    let preview: std::result::Result<String, String> = f.query("validate_admin_recertify_http", ());
+    assert!(preview.unwrap().contains("3 published accounts"));
+    f.update::<_, Result<()>>(governance(), "admin_recertify_http", ())
+        .unwrap();
+    let stats: DirectoryStats = f.query("directory_stats", ());
+    assert!(!stats.recertification_pending);
+    for id in [id1, id2, id3] {
+        assert_eq!(f.get(&format!("/{id}")).status_code().as_u16(), 200);
+    }
+    assert_eq!(f.get("/.well-known/ic-domains").body(), b"id.dmsg.test");
+    assert_eq!(f.get("/favicon.ico").status_code().as_u16(), 200);
+    assert_eq!(f.get("/not-found").status_code().as_u16(), 404);
+}
+
+#[test]
+#[ignore = "requires DMSG_SCHEMA7_DIRECTORY_WASM pointing to a schema-7 release Wasm"]
+fn in_place_upgrade_from_schema7_migrates_incrementally() {
+    let old_path =
+        std::env::var_os("DMSG_SCHEMA7_DIRECTORY_WASM").expect("set DMSG_SCHEMA7_DIRECTORY_WASM");
+    let old_wasm = std::fs::read(old_path).expect("read schema-7 wasm");
+
+    let ic = PocketIcBuilder::new()
+        .with_nns_subnet()
+        .with_application_subnet()
+        .build();
+    let homes = [ic.create_canister(), ic.create_canister()];
+    let directory = ic.create_canister();
+    ic.add_cycles(directory, 100_000_000_000_000);
+    let config = DirectoryInit {
+        environment: Environment::Local,
+        issuer_namespace: "https://dmsg.test/u/".into(),
+        user_homes: vec![homes[0]],
+        principal_origin: "https://id.dmsg.test".into(),
+        controller_source: "https://dmsg.test".into(),
+        delegation_service: "https://api.dmsg.test".into(),
+        profile_url_prefix: "https://dmsg.test/".into(),
+        custom_domains: vec!["id.dmsg.test".into()],
+        governance: governance(),
+    };
+    ic.install_canister(
+        directory,
+        old_wasm,
+        candid::encode_args((&config,)).unwrap(),
+        None,
+    );
+    let f = Fixture {
+        ic,
+        directory,
+        homes,
+        config,
+    };
+
+    // Publish 320 accounts (> POST_UPGRADE_RECORD_MIGRATE_BATCH = 256) on schema 7.
+    let base = state(2);
+    let mut expected_digests = Vec::new();
+    for i in 1..=320u32 {
+        let id = f.id(0, i);
+        let pub_info = f.publish(0, id, &base).unwrap();
+        expected_digests.push((id, pub_info.document_digest));
+    }
+
+    assert!(f.upgrade());
+
+    // Immediately after upgrade (mid-migration), reads and concurrent updates must stay exact.
+    let mid: DirectoryStats = f.query("directory_stats", ());
+    assert_eq!(mid.publications, 320);
+    assert!(mid.legacy_records > 0 && mid.migration_pending);
+    let (tail_id, _) = expected_digests[319];
+    assert_eq!(
+        sha256(f.get(&format!("/{tail_id}")).body()),
+        expected_digests[319].1
+    );
+    let mut updated = base.clone();
+    updated.version = 2;
+    updated.updated_at += 1;
+    updated.controllers[0].name = Some("mid-migration".into());
+    let updated_pub = f.publish(0, tail_id, &updated).unwrap();
+    expected_digests[319].1 = updated_pub.document_digest;
+
+    // Total publications must never double-count across INDEX and LEGACY_RECORDS.
+    let after_write: DirectoryStats = f.query("directory_stats", ());
+    assert_eq!(after_write.publications, 320);
+
+    // Drain background timer ticks until migration finishes.
+    for _ in 0..30 {
+        let st: DirectoryStats = f.query("directory_stats", ());
+        if !st.migration_pending {
+            break;
+        }
+        f.ic.advance_time(std::time::Duration::from_secs(1));
+        f.ic.tick();
+    }
+    let done: DirectoryStats = f.query("directory_stats", ());
+    assert!(!done.migration_pending, "{done:?}");
+    assert_eq!(done.legacy_records, 0);
+    assert_eq!(done.publications, 320);
+    assert_eq!(done.compressed_documents, 320);
+    assert!(done.stored_document_bytes * 2 < done.raw_document_bytes);
+
+    for (id, digest) in [
+        expected_digests[0],
+        expected_digests[127],
+        expected_digests[255],
+        expected_digests[319],
+    ] {
+        let resp = f.get(&format!("/{id}"));
+        assert_eq!(resp.status_code().as_u16(), 200);
+        assert_eq!(sha256(resp.body()), digest);
+        let pub_info = f.publication(id).unwrap();
+        assert_eq!(pub_info.document_digest, digest);
+        let batch: CertifiedBatch = f
+            .query::<_, Result<CertifiedBatch>>("principal_document", (id,))
+            .unwrap();
+        assert_eq!(batch.entries[0].value.as_deref().unwrap(), resp.body());
+    }
+    // Subsequent schema 8 -> 8 upgrade stays Ready and preserves all records.
+    assert!(f.upgrade());
+    let reupgraded: DirectoryStats = f.query("directory_stats", ());
+    assert!(!reupgraded.migration_pending);
+    assert_eq!(reupgraded.publications, 320);
+    assert_eq!(
+        sha256(f.get(&format!("/{tail_id}")).body()),
+        updated_pub.document_digest
+    );
 }
 
 /// Run explicitly with --ignored --exact --nocapture. DMSG_WASM_DIR can point
@@ -448,33 +878,19 @@ fn directory_cost_and_rebuild_profile() {
     for count in [0, 16] {
         let id = f.id(0, count);
         let principal = state(count);
-        f.publish(0, id, &principal).unwrap();
+        let before = f.ic.cycle_balance(f.directory);
+        let publication = f.publish(0, id, &principal).unwrap();
+        let publish_cycles = before - f.ic.cycle_balance(f.directory);
         let request = HttpRequest::get(format!("/{id}")).build();
         let certified: HttpResponse<'static> = f.query("http_request", (&request,));
         assert!(f.verify(request.clone(), certified.clone()));
-        let before = f.ic.cycle_balance(f.directory);
-        let publication: Result<Publication> =
-            f.update(Principal::anonymous(), "get_publication", (id,));
+        assert_eq!(publication.document_digest, sha256(certified.body()));
         println!(
-            "directory_publication controllers={count} bytes={} cycles={}",
+            "directory_publish controllers={count} bytes={} cycles={publish_cycles}",
             certified.body().len(),
-            before - f.ic.cycle_balance(f.directory)
         );
-        assert_eq!(
-            publication.unwrap().document_digest,
-            sha256(certified.body())
-        );
-        // Replicated queries measure deterministic cycle cost without the HTTP
-        // certificate (which is only present in non-replicated queries).
-        let before = f.ic.cycle_balance(f.directory);
-        let response: HttpResponse<'static> =
-            f.update(Principal::anonymous(), "http_request", (&request,));
-        println!(
-            "directory_http controllers={count} bytes={} cycles={}",
-            response.body().len(),
-            before - f.ic.cycle_balance(f.directory)
-        );
-        assert_eq!(response.body(), certified.body());
+        let fetched = f.publication(id).unwrap();
+        assert_eq!(fetched.document_digest, sha256(certified.body()));
         let before = f.ic.cycle_balance(f.directory);
         let mut older = principal;
         older.version = 0;
@@ -501,8 +917,10 @@ fn directory_cost_and_rebuild_profile() {
             .unwrap()
             .memory_metrics
             .wasm_memory_size;
+    let stats: DirectoryStats = f.query("directory_stats", ());
     println!(
-        "directory_rebuild records=130 heap_before={before_heap} heap_after={after_heap} cycles={cycles}"
+        "directory_rebuild records=130 heap_before={before_heap} heap_after={after_heap} cycles={cycles} raw_bytes={} stored_bytes={} compressed={}",
+        stats.raw_document_bytes, stats.stored_document_bytes, stats.compressed_documents,
     );
     for i in [1, 64, 128] {
         let id = f.id(0, 1_000 + i);

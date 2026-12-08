@@ -428,3 +428,41 @@ fn principal_document_retains_metadata_and_link_images_with_one_identity() {
         .insert("oversized".into(), "x".repeat(32768).into());
     assert_eq!(principal_metadata(&invalid), Err(Error::QuotaExceeded));
 }
+
+#[test]
+fn metadata_rejects_duplicate_json_keys_and_domains_enforce_dns_rules() {
+    let mut dup = state();
+    dup.metadata = br#"{"name":"Alice","name":"Bob"}"#.to_vec().into();
+    assert!(matches!(
+        validate_principal_state(&dup),
+        Err(Error::InvalidInput(_))
+    ));
+    assert!(matches!(
+        render_principal_document(&config(), &account(), &dup),
+        Err(Error::InvalidInput(_))
+    ));
+    let mut nested = state();
+    nested.metadata = br#"{"extra":{"k":1,"k":2}}"#.to_vec().into();
+    assert!(matches!(
+        validate_principal_state(&nested),
+        Err(Error::InvalidInput(_))
+    ));
+
+    validate_custom_domains(&["id.dmsg.net".into(), "a-1.id2.dmsg.net".into()]).unwrap();
+    for bad in [
+        vec!["id.dmsg.net".into(), "id.dmsg.net".into()],
+        vec!["localhost".into()],
+        vec![".id.dmsg.net".into()],
+        vec!["id.dmsg.net.".into()],
+        vec!["id..dmsg.net".into()],
+        vec!["-id.dmsg.net".into()],
+        vec!["id-.dmsg.net".into()],
+        vec![format!("{}.dmsg.net", "a".repeat(64))],
+    ] {
+        assert!(validate_custom_domains(&bad).is_err(), "{bad:?}");
+    }
+    assert_eq!(
+        origin_host("https://id.dmsg.test:8443").as_deref(),
+        Some("id.dmsg.test")
+    );
+}

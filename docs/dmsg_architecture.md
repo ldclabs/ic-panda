@@ -122,7 +122,7 @@ Keeping ordinary content off-chain does not mean the entire client or cloud serv
 
 ## 6. Storage and upgrades
 
-Business records and certified indexes primarily live in stable memory. Public wire encoding is separate from compact internal storage. Routine upgrades reload configuration and certified roots; migrations may traverse records, such as the handle schema 10 → 11 owner index and directory 6 → 7 document tree.
+Business records and certified indexes primarily live in stable memory. Public wire encoding is separate from compact internal storage. Routine upgrades reload configuration and certified roots; migrations may traverse records, such as the handle schema 10 → 11 owner index and directory schema 6/7 → 8 incremental migration to compact certification trees and compressed chunked blobs.
 
 The current user schema is 18, with data-preserving upgrades from 14–17. Legacy accounts retain recovery policy and their existing certified leaf; new accounts and explicit recovery policies use schema 5 security leaves. Wallet schema 1 → 2 preserves member bindings. Stable-layout and wire-schema versions are different numbers.
 
@@ -138,7 +138,7 @@ Accounts, root secrets, funds and accounting must survive upgrades; reinstalling
 | COSE | Option C TTL-only deduplication (no permanent account state; unbounded lifetime users); governance-configurable `max_active_accounts` ≤ 500M (default 10M), per-account default 5 derivations / 250B cycles / 16 failures per UTC day (0 pauses), terminal retention 1h–7d (default 24h), `Unknown` retention 1h–30d (default 7d); window 64 | [Recovery capacity](../src/dmsg_cose/README.md#容量与扩展) |
 | commerce | Governance ceilings of 50 million beneficiaries and 100 million lifetime orders | [Commerce](../src/dmsg_commerce/README.md) |
 | membership | 1 million full records, 10 million lifetime operations | [Membership](../src/membership/README.md) |
-| directory | 64 KiB per document; no total-count constant | [Directory](../src/dmsg_directory/README.md) |
+| directory | 64 KiB per document (`metadata` ≤ 32 KiB, opportunistic raw deflate); governance-configurable `max_publications` ≤ 500M (default 50M; 0 pauses new accounts while keeping existing-account updates open), `min_liquid_cycles` ≤ 100T (default 10B; 0 disables), and per-home pause; certified batch query 1–64 accounts (≤ 256 KiB) | [Directory](../src/dmsg_directory/README.md) |
 | wallet | 64 members, 256 addresses, 64 cosigners | [Wallet](../src/dmsg_wallet/README.md) |
 
 These are protective limits, not production throughput guarantees. Historical PocketIC fixtures reached one million user accounts and ten million handle names. Their workload, schema, storage and cycles measurements remain in component READMEs. New fields and transaction types require new measurements; historical unit costs are not current capacity guarantees.

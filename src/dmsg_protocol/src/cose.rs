@@ -2,9 +2,13 @@
 //!
 //! Exposed under the lightweight `cose` feature (and `full`) so `dmsg_cose`
 //! builds without unrelated signing, ledger, or HTTP certification crates.
-use crate::{authenticated, canonical, digest, identity::validate_namespace};
+use crate::{authenticated, digest};
+#[cfg(any(feature = "full", feature = "cose"))]
+use crate::{canonical, identity::validate_namespace};
 use candid::Principal;
-use dmsg_types::{cose::CoseInit, *};
+#[cfg(any(feature = "full", feature = "cose"))]
+use dmsg_types::cose::CoseInit;
+use dmsg_types::*;
 
 /// Digest committing to an account-ID allocator's deployment namespace.
 ///
@@ -118,11 +122,13 @@ pub fn is_account_home(
 ///
 /// Each account's IBE identity is `canonical((account_id, generation))`, and
 /// the context's vetKD public key is the COSE master pin.
+#[cfg(any(feature = "full", feature = "cose"))]
 pub fn content_root_context(environment: &Environment, derivation_version: u16) -> Vec<u8> {
     canonical(&("dmsg/content-root/v2", environment, derivation_version))
 }
 
 /// Validate fixed COSE deployment configuration without accessing ICP master keys.
+#[cfg(any(feature = "full", feature = "cose"))]
 pub trait CoseInitExt {
     /// Check executing canister against id, derivation version 2, namespace, user
     /// homes, governance and key name. Zero daily budgets are accepted so
@@ -137,6 +143,7 @@ pub trait CoseInitExt {
     fn validate(&self, id: Principal) -> Result<()>;
 }
 
+#[cfg(any(feature = "full", feature = "cose"))]
 impl CoseInitExt for CoseInit {
     fn validate(&self, id: Principal) -> Result<()> {
         ensure_valid(

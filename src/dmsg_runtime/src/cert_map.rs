@@ -425,8 +425,14 @@ impl<M: Memory> CertMap<M> {
         let Some(root) = self.meta().root else {
             return empty();
         };
+        let mut seen = (keys.len() > 1).then(std::collections::BTreeSet::<&[u8]>::new);
         let mut targets = std::collections::BTreeMap::new();
         for key in keys {
+            if let Some(seen) = seen.as_mut()
+                && !seen.insert(*key)
+            {
+                continue;
+            }
             if let Some(hash) = self.get(key) {
                 let child = child(key);
                 assert_eq!(child.digest(), hash, "certified value changed");
@@ -729,16 +735,18 @@ enum LeafSlabs<M: Memory> {
         small: LeafSlab<M, SMALL_LEAF_SLOT>,
         large: LeafSlab<M, LARGE_LEAF_SLOT>,
     },
+    Fixed15(LeafSlab<M, SMALL_LEAF_SLOT>),
     Fixed32(LeafSlab<M, MEDIUM_LEAF_SLOT>),
 }
 
 /// Certified crit-bit trie without a duplicate `leaves` B-tree.
 ///
 /// Produces byte-identical root hashes and Merkle witnesses to [`CertMap`]
-/// while storing internal nodes in 85-byte fixed slots and leaves either in
+/// while storing internal nodes in 85-byte fixed slots and leaves in either
 /// dedicated 48-byte (`<= 15` B) and 97-byte (`16..=64` B) slabs ([`Self::new`]),
-/// or in a single 65-byte slab for `<= 32`-byte keys ([`Self::new_32`]) with
-/// O(1) free-list reuse. Absence-proof neighbors are found directly in the trie.
+/// a single 48-byte slab for `<= 15`-byte keys ([`Self::new_15`]), or a single
+/// 65-byte slab for `<= 32`-byte keys ([`Self::new_32`]) with O(1) free-list
+/// reuse. Absence-proof neighbors are found directly in the trie.
 pub struct CompactCertMap<M: Memory> {
     nodes: M,
     leaves: LeafSlabs<M>,
@@ -752,6 +760,14 @@ impl<M: Memory> CompactCertMap<M> {
                 small: LeafSlab::new(small_leaves),
                 large: LeafSlab::new(large_leaves),
             },
+        }
+    }
+
+    /// Construct a two-memory trie whose single 48-byte leaf slab holds keys up to 15 bytes.
+    pub fn new_15(nodes: M, leaves: M) -> Self {
+        Self {
+            nodes,
+            leaves: LeafSlabs::Fixed15(LeafSlab::new(leaves)),
         }
     }
 
@@ -795,7 +811,8 @@ impl<M: Memory> CompactCertMap<M> {
 
     fn read_leaf(&self, at: CompactRef) -> (Vec<u8>, Hash) {
         match (at, &self.leaves) {
-            (CompactRef::SmallLeaf(id), LeafSlabs::Dual { small, .. }) => small.read_leaf(id),
+            (CompactRef::SmallLeaf(id), LeafSlabs::Dual { small, .. })
+            | (CompactRef::SmallLeaf(id), LeafSlabs::Fixed15(small)) => small.read_leaf(id),
             (CompactRef::LargeLeaf(id), LeafSlabs::Dual { large, .. }) => large.read_leaf(id),
             (CompactRef::MediumLeaf(id), LeafSlabs::Fixed32(slab)) => slab.read_leaf(id),
             (CompactRef::Node(id), _) => panic!("expected leaf, got node {id}"),
@@ -805,7 +822,8 @@ impl<M: Memory> CompactCertMap<M> {
 
     fn update_leaf(&mut self, at: CompactRef, key: &[u8], child_hash: &Hash) {
         match (at, &self.leaves) {
-            (CompactRef::SmallLeaf(id), LeafSlabs::Dual { small, .. }) => {
+            (CompactRef::SmallLeaf(id), LeafSlabs::Dual { small, .. })
+            | (CompactRef::SmallLeaf(id), LeafSlabs::Fixed15(small)) => {
                 small.write_leaf(id, key, child_hash)
             }
             (CompactRef::LargeLeaf(id), LeafSlabs::Dual { large, .. }) => {
@@ -828,6 +846,13 @@ impl<M: Memory> CompactCertMap<M> {
                     CompactRef::LargeLeaf(large.allocate(key, child_hash))
                 }
             }
+            LeafSlabs::Fixed15(slab) => {
+                assert!(
+                    key.len() <= COMPACT_SMALL_KEY,
+                    "certified key longer than {COMPACT_SMALL_KEY}"
+                );
+                CompactRef::SmallLeaf(slab.allocate(key, child_hash))
+            }
             LeafSlabs::Fixed32(slab) => {
                 assert!(
                     key.len() <= COMPACT_MEDIUM_KEY,
@@ -840,7 +865,8 @@ impl<M: Memory> CompactCertMap<M> {
 
     fn free_leaf(&mut self, at: CompactRef) {
         match (at, &self.leaves) {
-            (CompactRef::SmallLeaf(id), LeafSlabs::Dual { small, .. }) => small.free(id),
+            (CompactRef::SmallLeaf(id), LeafSlabs::Dual { small, .. })
+            | (CompactRef::SmallLeaf(id), LeafSlabs::Fixed15(small)) => small.free(id),
             (CompactRef::LargeLeaf(id), LeafSlabs::Dual { large, .. }) => large.free(id),
             (CompactRef::MediumLeaf(id), LeafSlabs::Fixed32(slab)) => slab.free(id),
             (CompactRef::Node(id), _) => panic!("expected leaf, got node {id}"),
@@ -1070,8 +1096,14 @@ impl<M: Memory> CompactCertMap<M> {
         let Some(root) = self.meta().root else {
             return empty();
         };
+        let mut seen = (keys.len() > 1).then(std::collections::BTreeSet::<&[u8]>::new);
         let mut targets = std::collections::BTreeMap::new();
         for key in keys {
+            if let Some(seen) = seen.as_mut()
+                && !seen.insert(*key)
+            {
+                continue;
+            }
             let (steps, bottom) = self.walk(Some(root), key);
             let bottom = bottom.expect("non-empty map");
             let (closest_key, closest_hash) = self.read_leaf(bottom.at);
@@ -1373,10 +1405,8 @@ mod tests {
             assert_eq!(compact.root_hash(), legacy.root_hash());
             for k in probes.iter().chain(expected.keys()) {
                 assert_eq!(compact.get(k), legacy.get(k));
-                let w_legacy =
-                    legacy.witness(&[k.as_slice()], |key| leaf(expected[key].clone()));
-                let w_compact =
-                    compact.witness(&[k.as_slice()], |key| leaf(expected[key].clone()));
+                let w_legacy = legacy.witness(&[k.as_slice()], |key| leaf(expected[key].clone()));
+                let w_compact = compact.witness(&[k.as_slice()], |key| leaf(expected[key].clone()));
                 assert_eq!(
                     cbor2::to_vec(&w_compact).unwrap(),
                     cbor2::to_vec(&w_legacy).unwrap(),
@@ -1545,5 +1575,44 @@ mod tests {
         assert!(compact.delete(&present));
         assert_eq!(compact.len(), 3_999);
         assert_eq!(compact.root_hash(), legacy.root_hash());
+    }
+
+    #[test]
+    fn compact_cert_map_15_matches_legacy_and_witness_deduplicates_keys() {
+        let mut legacy = map();
+        let mut compact = CompactCertMap::new_15(VectorMemory::default(), VectorMemory::default());
+        for i in 0u32..512 {
+            let mut key = [0u8; 12];
+            key[8..].copy_from_slice(&i.to_be_bytes());
+            let val = leaf_hash(&i.to_le_bytes());
+            legacy.set(key.to_vec(), val);
+            compact.set(key.to_vec(), val);
+        }
+        assert_eq!(compact.len(), 512);
+        assert_eq!(compact.root_hash(), legacy.root_hash());
+
+        let mut present = [0u8; 12];
+        present[8..].copy_from_slice(&7u32.to_be_bytes());
+        let absent = [0xffu8; 12];
+        let val = leaf_hash(&7u32.to_le_bytes());
+        let dup_keys = vec![&present[..]; 64]
+            .into_iter()
+            .chain(std::iter::repeat_n(&absent[..], 64))
+            .collect::<Vec<_>>();
+
+        let mut legacy_calls = 0usize;
+        let lw = legacy.witness(&dup_keys, |_| {
+            legacy_calls += 1;
+            pruned(val)
+        });
+        let mut compact_calls = 0usize;
+        let cw = compact.witness(&dup_keys, |_| {
+            compact_calls += 1;
+            pruned(val)
+        });
+        assert_eq!(legacy_calls, 1);
+        assert_eq!(compact_calls, 1);
+        assert_eq!(cw.digest(), lw.digest());
+        assert_eq!(cbor2::to_vec(&cw).unwrap(), cbor2::to_vec(&lw).unwrap());
     }
 }

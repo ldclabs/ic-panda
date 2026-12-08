@@ -27,9 +27,19 @@ pub const MAX_DIRECTORY_URL_BYTES: usize = 2_048;
 /// Maximum principal document (64 KiB), including future retirement fields.
 pub const MAX_PRINCIPAL_DOCUMENT_BYTES: usize = 65_536;
 
-/// Validate and retain only the editable members of the official document.
-/// Identity and authority always come from the account and its controllers.
-pub fn principal_metadata(document: &sdk::PrincipalDocument) -> Result<Vec<u8>> {
+fn validate_metadata_url(value: &str) -> Result<()> {
+    validate_document_url_bytes(value, 2048)?;
+    let parsed = url::Url::parse(value).map_err(|_| invalid("principal URL"))?;
+    ensure_valid(
+        parsed.scheme() == "https"
+            && parsed.host_str().is_some()
+            && parsed.username().is_empty()
+            && parsed.password().is_none(),
+        "principal URL",
+    )
+}
+
+fn validate_metadata_fields(document: &sdk::PrincipalDocument) -> Result<Vec<u8>> {
     let text = |value: &Option<String>, max: usize, multiline: bool| {
         value.as_ref().is_none_or(|s| {
             s.chars().count() <= max
@@ -43,21 +53,11 @@ pub fn principal_metadata(document: &sdk::PrincipalDocument) -> Result<Vec<u8>> 
         text(&document.description, 2000, true),
         "principal description",
     )?;
-    let url = |value: &str| -> Result<()> {
-        validate_document_url_bytes(value, 2048)?;
-        let parsed = url::Url::parse(value).map_err(|_| invalid("principal URL"))?;
-        ensure_valid(
-            parsed.scheme() == "https"
-                && parsed.host_str().is_some()
-                && parsed.username().is_empty()
-                && parsed.password().is_none(),
-            "principal URL",
-        )
-    };
     if let Some(avatar) = &document.avatar_url {
-        url(avatar)?;
+        validate_metadata_url(avatar)?;
     }
     ensure(document.links.len() <= 100, Error::QuotaExceeded)?;
+    let mut link_urls = BTreeSet::new();
     for link in &document.links {
         ensure_valid(
             !link.name.trim().is_empty()
@@ -68,7 +68,8 @@ pub fn principal_metadata(document: &sdk::PrincipalDocument) -> Result<Vec<u8>> 
                 && !link.rel.chars().any(char::is_control),
             "principal link",
         )?;
-        url(&link.url)?;
+        validate_metadata_url(&link.url)?;
+        link_urls.insert(link.url.as_str());
     }
     // extra remains the SDK's open JSON object; dMsg's link_images extension
     // maps a link URL to its HTTPS image URL, preserving legacy artwork.
@@ -76,11 +77,8 @@ pub fn principal_metadata(document: &sdk::PrincipalDocument) -> Result<Vec<u8>> 
         let images = images.as_object().ok_or_else(|| invalid("link images"))?;
         ensure(images.len() <= 100, Error::QuotaExceeded)?;
         for (link, image) in images {
-            ensure_valid(
-                document.links.iter().any(|l| &l.url == link),
-                "link image target",
-            )?;
-            url(image.as_str().ok_or_else(|| invalid("link image URL"))?)?;
+            ensure_valid(link_urls.contains(link.as_str()), "link image target")?;
+            validate_metadata_url(image.as_str().ok_or_else(|| invalid("link image URL"))?)?;
         }
     }
     let metadata = serde_json::json!({
@@ -89,16 +87,24 @@ pub fn principal_metadata(document: &sdk::PrincipalDocument) -> Result<Vec<u8>> 
     });
     let bytes = serde_jcs::to_vec(&metadata).map_err(|e| invalid(&e.to_string()))?;
     ensure(bytes.len() <= 32768, Error::QuotaExceeded)?;
+    Ok(bytes)
+}
+
+/// Validate and retain only the editable members of the official document.
+/// Identity and authority always come from the account and its controllers.
+pub fn principal_metadata(document: &sdk::PrincipalDocument) -> Result<Vec<u8>> {
+    let bytes = validate_metadata_fields(document)?;
     sdk_id::parse_strict_json(std::str::from_utf8(&bytes).expect("JCS UTF-8"))
         .map_err(sdk_error)?;
     Ok(bytes)
 }
 
-/// Read the bounded display members into the official document type.
+/// Read the bounded display members into the official document type using strict
+/// I-JSON parsing on the raw input bytes (rejecting duplicate keys and unsafe numbers).
 fn metadata_document(bytes: &[u8]) -> Result<sdk::PrincipalDocument> {
     ensure(bytes.len() <= 32768, Error::QuotaExceeded)?;
-    let mut value: serde_json::Value =
-        serde_json::from_slice(bytes).map_err(|e| invalid(&e.to_string()))?;
+    let text = std::str::from_utf8(bytes).map_err(|_| invalid("principal metadata UTF-8"))?;
+    let mut value = sdk_id::parse_strict_json(text).map_err(sdk_error)?;
     let fields = value
         .as_object_mut()
         .ok_or_else(|| invalid("principal metadata"))?;
@@ -114,7 +120,7 @@ fn metadata_document(bytes: &[u8]) -> Result<sdk::PrincipalDocument> {
     fields.insert("updated_at".into(), 0.into());
     let document: sdk::PrincipalDocument =
         serde_json::from_value(value).map_err(|e| invalid(&e.to_string()))?;
-    principal_metadata(&document)?;
+    validate_metadata_fields(&document)?;
     Ok(document)
 }
 
@@ -204,6 +210,12 @@ pub fn validate_controller_name(name: &str) -> Result<()> {
 /// # Errors
 /// Violations return `Error::InvalidInput` or, for count/byte limits, `Error::QuotaExceeded`.
 pub fn validate_principal_state(state: &PrincipalState) -> Result<()> {
+    validate_principal_state_with_metadata(state).map(|_| ())
+}
+
+fn validate_principal_state_with_metadata(
+    state: &PrincipalState,
+) -> Result<sdk::PrincipalDocument> {
     ensure(
         state.controllers.len() <= MAX_CONTROLLER_RECORDS
             && state
@@ -214,7 +226,7 @@ pub fn validate_principal_state(state: &PrincipalState) -> Result<()> {
                 <= MAX_CURRENT_CONTROLLERS,
         Error::QuotaExceeded,
     )?;
-    metadata_document(&state.metadata)?;
+    let metadata = metadata_document(&state.metadata)?;
     millis(state.updated_at)?;
     let mut keys = BTreeSet::new();
     for (index, c) in state.controllers.iter().enumerate() {
@@ -246,7 +258,8 @@ pub fn validate_principal_state(state: &PrincipalState) -> Result<()> {
     ensure(
         principal_document_size_bound(state) <= MAX_PRINCIPAL_DOCUMENT_BYTES,
         Error::QuotaExceeded,
-    )
+    )?;
+    Ok(metadata)
 }
 
 /// Conservative JCS byte budget after the count and field checks above.
@@ -300,7 +313,7 @@ pub fn render_principal_document(
     account_id: &AccountId,
     state: &PrincipalState,
 ) -> Result<Vec<u8>> {
-    validate_principal_state(state)?;
+    let metadata = validate_principal_state_with_metadata(state)?;
     let mut controllers = Vec::new();
     let mut retired_controllers = Vec::new();
     for c in &state.controllers {
@@ -329,7 +342,6 @@ pub fn render_principal_document(
             controllers.push(record);
         }
     }
-    let metadata = metadata_document(&state.metadata)?;
     let profile_url = format!("{}{account_id}", config.profile_url_prefix);
     let document = sdk::PrincipalDocument {
         id: principal_id(&config.principal_origin, account_id),
@@ -350,20 +362,50 @@ pub fn render_principal_document(
     serde_jcs::to_vec(&document).map_err(|error| Error::InvalidInput(error.to_string()))
 }
 
+fn is_valid_dns_domain(domain: &str) -> bool {
+    if domain.is_empty() || domain.len() > 253 || !domain.contains('.') {
+        return false;
+    }
+    domain.split('.').all(|label| {
+        let bytes = label.as_bytes();
+        !bytes.is_empty()
+            && bytes.len() <= 63
+            && (bytes[0].is_ascii_lowercase() || bytes[0].is_ascii_digit())
+            && (bytes[bytes.len() - 1].is_ascii_lowercase()
+                || bytes[bytes.len() - 1].is_ascii_digit())
+            && bytes
+                .iter()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'-')
+    })
+}
+
 /// Validate the domains served at `/.well-known/ic-domains`: at most eight
-/// lowercase DNS names of 1..253 bytes.
+/// distinct lowercase multi-label DNS names (1..=253 bytes, RFC 1123 labels 1..=63 bytes).
 pub fn validate_custom_domains(domains: &[String]) -> Result<()> {
+    let mut seen = BTreeSet::new();
     ensure_valid(
         domains.len() <= 8
-            && domains.iter().all(|d| {
-                !d.is_empty()
-                    && d.len() <= 253
-                    && d.bytes().all(|b| {
-                        b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'.' || b == b'-'
-                    })
-            }),
+            && domains
+                .iter()
+                .all(|d| is_valid_dns_domain(d) && seen.insert(d.as_str())),
         "directory domains",
     )
+}
+
+/// Validate governance-configurable directory limits.
+pub fn validate_directory_limits(limits: &DirectoryLimits) -> Result<()> {
+    ensure_valid(
+        limits.max_publications <= MAX_DIRECTORY_PUBLICATIONS
+            && limits.min_liquid_cycles <= MAX_DIRECTORY_MIN_LIQUID_CYCLES,
+        "directory limits",
+    )
+}
+
+/// Extract the lowercase ASCII host from an HTTPS principal origin URL.
+pub fn origin_host(origin: &str) -> Option<String> {
+    url::Url::parse(origin)
+        .ok()
+        .and_then(|u| u.host_str().map(str::to_owned))
 }
 
 /// Validate a directory configuration without accessing any canister.
@@ -409,6 +451,6 @@ pub use crate::cose::{
     is_account_home, validate_user_homes,
 };
 
-#[cfg(test)]
+#[cfg(all(test, feature = "full"))]
 #[path = "agent_tests.rs"]
 mod tests;

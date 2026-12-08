@@ -171,13 +171,82 @@ pub struct Publication {
     pub document_digest: Hash,
 }
 
+/// Default maximum published accounts shared across all configured user homes (50,000,000).
+pub const DEFAULT_DIRECTORY_MAX_PUBLICATIONS: u64 = 50_000_000;
+/// Upper bound on governance-configured `max_publications` (500,000,000).
+pub const MAX_DIRECTORY_PUBLICATIONS: u64 = 500_000_000;
+/// Default minimum liquid cycle reserve required before a non-idempotent publish (10B cycles).
+pub const DEFAULT_DIRECTORY_MIN_LIQUID_CYCLES: u128 = 10_000_000_000;
+/// Upper bound on governance-configured `min_liquid_cycles` (100T cycles).
+pub const MAX_DIRECTORY_MIN_LIQUID_CYCLES: u128 = 100_000_000_000_000;
+
+/// Governance-configurable directory capacity and cycle-reserve guards.
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct DirectoryLimits {
+    /// Maximum published accounts across all homes (`0` pauses new accounts while still
+    /// allowing updates to already-published accounts; max `500_000_000`).
+    pub max_publications: u64,
+    /// Minimum liquid cycle balance required to accept a new write (`0` disables the check).
+    pub min_liquid_cycles: u128,
+}
+
+impl Default for DirectoryLimits {
+    fn default() -> Self {
+        Self {
+            max_publications: DEFAULT_DIRECTORY_MAX_PUBLICATIONS,
+            min_liquid_cycles: DEFAULT_DIRECTORY_MIN_LIQUID_CYCLES,
+        }
+    }
+}
+
+/// Active directory governance policy and background maintenance state.
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct DirectoryPolicy {
+    /// Stable storage schema version currently active.
+    pub schema: u16,
+    /// Capacity and liquid-cycle admission limits.
+    pub limits: DirectoryLimits,
+    /// Registered user homes whose `publish` calls are currently paused.
+    pub paused_homes: Vec<Principal>,
+    /// Whether any background schema/certification migration is still draining.
+    pub migration_pending: bool,
+    /// Whether an administrative HTTP response recertification pass is running.
+    pub recertification_pending: bool,
+}
+
 /// Operational counters of the directory.
 #[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct DirectoryStats {
-    /// Published accounts.
+    /// Published accounts (v2 index plus any unmigrated legacy records).
     pub publications: u64,
+    /// Governance-configured maximum published accounts (`0` pauses new accounts).
+    pub max_publications: u64,
+    /// Number of currently paused user homes.
+    pub paused_homes: u32,
     /// Stable memory in 64 KiB pages.
     pub stable_pages: u64,
-    /// Cycle balance.
+    /// Wasm linear memory in 64 KiB pages.
+    pub wasm_pages: u64,
+    /// Total cycle balance.
     pub cycles: u128,
+    /// Liquid cycle balance above the freezing reserve.
+    pub liquid_cycles: u128,
+    /// Legacy schema 6/7 records still awaiting incremental migration.
+    pub legacy_records: u64,
+    /// Migrated v2 records stored with raw deflate compression.
+    pub compressed_documents: u64,
+    /// Total uncompressed JSON bytes across migrated v2 records.
+    pub raw_document_bytes: u64,
+    /// Total stored blob payload bytes across migrated v2 records.
+    pub stored_document_bytes: u64,
+    /// Stable pages allocated to the compact HTTP certification tree (`memory(8..=9)`).
+    pub http_cert_pages: u64,
+    /// Stable pages allocated to the compact document certification tree (`memory(10..=11)`).
+    pub doc_cert_pages: u64,
+    /// Stable pages allocated to the v2 record index and blob arena (`memory(6..=7)`).
+    pub blob_pages: u64,
+    /// Whether any background schema/certification migration is still draining.
+    pub migration_pending: bool,
+    /// Whether an administrative HTTP response recertification pass is running.
+    pub recertification_pending: bool,
 }

@@ -22,7 +22,7 @@ flowchart LR
 | 组件 | 在发布流程中的职责 |
 | --- | --- |
 | `dmsg_directory` | 按账户保存已渲染的文档和发布版本，维护 HTTP 认证树，返回文档、404 和 `/.well-known/ic-domains` |
-| `dmsg_user` | 可有多个分片（user home）。账户的 principal 变更（启用、登记、退役、泄露标记、改名）在所属 home 提交，提交后立即推送；失败时任何人可用 `publish_principal` 重试，`get_principal` 的 `published_version` 显示已发布到哪个版本 |
+| `dmsg_user` | 可有多个分片（user home）。账户的 principal 变更（启用、登记、退役、泄露标记、改名）在所属 home 提交，提交后立即推送；失败时账户所有者或管理员可用 `publish_principal` 重试，`get_principal` 的 `published_version` 显示已发布到哪个版本 |
 | delegation 服务 | 文档 `delegation_service` 指向的源。接收事件时现取文档，并用 home 认证快照中的 `principal_updated_at` 判断文档是否滞后 |
 | ICP HTTP 网关 | 终止自定义域的 TLS，校验 canister 响应的认证后再交给客户端 |
 
@@ -31,12 +31,12 @@ flowchart LR
 | 类别 | 方法 | 调用者 |
 | --- | --- | --- |
 | 发布 | `publish` | 账户所属的 user home，跨 canister 调用 |
-| 查询 | `principal_document`、`get_publication`、`directory_config`、`directory_stats` | 任何人 |
+| 查询 | `principal_document`、`principal_documents`（1–64 账户批量认证）、`get_publication`、`directory_config`、`directory_policy`、`directory_stats` | 任何人 |
 | HTTP | `http_request`（Candid 中隐藏） | HTTP 网关 |
-| 管理 | `admin_add_user_home`、`admin_set_custom_domains` | controller 或 SNS governance |
-| 预演 | `validate_admin_add_user_home`、`validate_admin_set_custom_domains` | 任何人，只读 query |
+| 管理 | `admin_add_user_home`、`admin_set_custom_domains`、`admin_set_limits`、`admin_set_home_paused`、`admin_recertify_http` | controller 或 SNS governance |
+| 预演 | 对应 `validate_admin_*` | 任何人，只读 query |
 
-`canister_inspect_message` 只接受两类 ingress：已登记 home 的 `publish`，以及 controller 或 governance 的调用。home 发布和 SNS 执行提案都走跨 canister 调用，查询走 query，所以其他 ingress 在执行前被拒绝，本 canister 不为它们付费。它只在单个副本上运行，不是安全边界，每个方法仍各自检查调用者。
+`canister_inspect_message` 采用显式方法白名单与默认拒绝（`_ => false`），并按方法校验 `ic0::msg_arg_data_size()` 上限：仅接受已登记 home 的 `publish` 以及 controller / governance 的上述管理方法；所有 `update` / `query` 入口均另挂解码前 `guard` 限制入参字节数（空参 ≤ 16 B、单账户 ≤ 128 B、小管理参 ≤ 256 B、批量查询 ≤ 2 KiB、域名列表 ≤ 4 KiB、HTTP 请求 ≤ 64 KiB、`publish` ≤ 128 KiB）。`inspect_message` 只在单个副本上运行，不是安全边界，每个方法仍各自检查调用者。
 
 ### 权威与信任边界
 
@@ -52,8 +52,8 @@ flowchart LR
 1. **调用者**：账户已发布时必须是记录的 `home_user`；首次发布时必须在 `user_homes` 中，且账户 ID 第 4..9 字节等于该 home 的分配器指纹，即 `account_allocator_digest(environment, issuer_namespace, home)` 的前 5 字节。否则返回 `Forbidden`。
 2. **旧版本**：`state.version` 小于已发布版本时直接返回当前 `Publication`，不校验传入的状态，乱序或重复的重试因此无害。
 3. **同版本**：`digest("dmsg/principal-state/v1", state)` 必须等于记录中的摘要，相同时返回当前 `Publication`，不同时返回 `IdempotencyConflict`。
-4. **新版本**：`updated_at` 必须大于已发布的值，否则返回 `IntegrityFailed`。然后渲染文档：状态或配置不合法返回 `InvalidInput`，超出数量或字节上限返回 `QuotaExceeded`。版本可以跳号，home 只需推送最新状态。
-5. **提交**：写入记录、更新认证树并设置新的根哈希，返回 `Publication`。
+4. **新版本**：首次发布要求 `version > 0` 与 `updated_at > 0`，且总发布数低于 `max_publications`（达到上限后仍允许已发布账户提交更新，不阻塞退役/泄露处置）；已有账户要求 `updated_at` 严格大于已发布值，否则返回 `IntegrityFailed`。同时检查 home 未被暂停、`canister_liquid_cycle_balance >= min_liquid_cycles`（为 `0` 时关闭），以及 `controllers ≤ 32`、`metadata ≤ 32 KiB`。随后以严格 I-JSON 单次解析并渲染文档（拒绝重复 JSON 键、越界整数及超深嵌套）：状态或配置不合法返回 `InvalidInput`，超出数量或字节上限返回 `QuotaExceeded`。版本可以跳号，home 只需推送最新状态。
+5. **提交**：仅在 `raw deflate` 严格缩小时压缩正文（保留逐字节原文），写入定长索引与分块 blob arena（若仍在迁移期内则删除旧表对应键），更新两条认证树并设置新的根哈希一次，返回 `Publication`。
 
 任何一步失败都不改变已发布的文档。`Publication` 包含 `principal_id`、`home_user`、`version`、`updated_at` 和正文的 SHA-256 `document_digest`。
 
@@ -78,22 +78,29 @@ flowchart LR
 
 - **认证方式**：HTTP 认证 v2，response-only，认证全部响应头；请求方法和 query 不参与认证。
 - **路由**：与认证库的路径规则一致：先做百分号解码，忽略连续斜线产生的空段，尾斜线是不同的路径，忽略 query。`//<id>`、百分号编码等等价写法返回同一个认证响应；非规范的账户文本、`/<id>/` 和 `/<id>/x` 返回 404。principal 解析仍只认文档 `id` 那个规范 URL。
-- **认证树**：`http_expr` 下每个表达式路径的第一段是 [`dmsg_runtime::cert_map`](../dmsg_runtime/src/cert_map.rs) 中的一个 key，值为该段子树的哈希：每个账户一个 key（账户 ID 文本），`.well-known` 对应域名列表，`favicon.ico` 对应图标，`<*>` 对应兜底 404。树只存哈希，位于 stable memory，一次写入只重算一条路径。文档的子树哈希由记录中保存的正文 SHA-256 计算，查询时不重新哈希正文。
-- **证明**：200 响应的证明只披露该账户的段；404 证明还披露请求路径的第一段和各级更具体通配路径的第一段，以满足网关“精确路径和更具体的通配路径都不存在”的检查。
-- **响应格式固定**：查询时用当前代码重新构造响应，并与已认证的哈希核对，不一致就 trap。schema 7 内的常规升级只重新认证 404、域名列表和 favicon，不访问文档；修改文档响应的头部或认证表达式时，必须同时重新认证所有文档（目前没有实现），否则所有文档请求都会失败。单元测试 `document_response_certification_is_pinned` 固定了文档响应的认证哈希，这类改动（包括升级 `ic-http-certification`）会先让它失败。
+- **认证树**：`http_expr` 下每个表达式路径的第一段是 [`dmsg_runtime::cert_map::CompactCertMap`](../dmsg_runtime/src/cert_map.rs) 中的一个 key，值为该段子树的哈希：每个账户一个 20 字节规范 Xid key（`new_32`，85 B 节点 + 65 B 叶子），`.well-known` 对应域名列表，`favicon.ico` 对应图标，`<*>` 对应兜底 404；`documents` 使用 12 字节原始账户 ID（`new_15`，85 B 节点 + 48 B 叶子）。CEL 字符串、响应头哈希与固定响应子树在堆上预计算，热路径不重建 `HttpCertificationTree`。`http_request` 附带 `data_certificate` 前读取一次 `ic_cdk::api::time()`，避免副本 query cache 在长时间无写入时返回过期证书。
+- **证明**：200 响应的证明直接复用已读取的 `document_digest`，不再二次读库；404 证明在 O(1) 时间内仅提取最多 3 个唯一首段（`<*>`、请求首段与可选 `""`），`CertMap`/`CompactCertMap::witness` 亦对入参 key 去重，防止深层多段 404 URL 造成读放大；对 `/<account_id>/x` 仅读取 100 B 定长元数据中的 `document_digest`，不解压正文。
+- **响应格式与在线重认证**：查询时用当前代码构造响应并与已认证哈希核对，不一致就 trap。schema 8 内的常规升级只重新认证 404、域名列表和 favicon，不访问文档；修改文档响应头或认证表达式时，可通过 `admin_recertify_http`（经 timer 分批遍历定长索引，不解压正文）在线重认证全部已发布文档。单元测试 `document_response_certification_is_pinned` 固定了文档响应的认证哈希，这类改动会先让它失败。
 
 ### 存储
 
+新装 canister 使用 256 页（16 MiB）`MemoryManager` 桶（寻址上限 512 GiB，匹配 ICP 500 GiB 限制）；已初始化的旧 canister 自动保留原有 128 页（256 GiB 上限）桶头。
+
 | memory | 内容 |
 | --- | --- |
-| 0 | `StableCell`：`schema = 7` 与 `DirectoryInit`，包括追加的 home 和当前域名 |
-| 1 | `StableBTreeMap`：账户 ID（12 字节）→ `{home_user, version, updated_at, state_digest, document_digest, document}`，紧凑 CBOR |
-| 2 | 认证树的叶：第一段 → 子树哈希 |
-| 3 | HTTP 认证树的内部节点，201 字节定长槽位 |
-| 4 | JSON 文档认证 map 的叶：原始账户 ID → 正文 leaf hash |
-| 5 | JSON 文档认证 map 的内部节点，201 字节定长槽位 |
+| 0 | `StableCell`：`schema = 8`、`DirectoryInit`、治理限额（`DirectoryLimits`）、暂停的 home 列表与后台迁移/重认证游标 |
+| 1 | 历史 schema 6/7 `StableBTreeMap`（在线迁移完成后清空） |
+| 2、3 | 历史 HTTP `CertMap` 叶与 201 B 节点（在线迁移并校验 `len` / `root_hash` 一致后 `clear_fast`） |
+| 4、5 | 历史 JSON 文档 `CertMap` 叶与 201 B 节点（同上） |
+| 6 | v2 定长元数据索引 `StableBTreeMap<[u8; 12], FixedMeta>`（每条 100 B：`codec`、`home_idx`、`raw_len`、`stored_len`、`blob_head`、`version`、`updated_at`、`state_digest`、`document_digest`） |
+| 7 | v2 分块正文 arena `BlobStore`（256 B 块 = 4 B `next: u32` + 252 B 载荷，O(1) 链表拼接回收；slot 0 同步记录压缩计数与原始/存储字节数） |
+| 8、9 | v2 紧凑 HTTP `CompactCertMap::new_32`（85 B 节点 + 65 B 叶子 = 150 B/叶） |
+| 10、11 | v2 紧凑 JSON 文档 `CompactCertMap::new_15`（85 B 节点 + 48 B 叶子 = 133 B/叶） |
 
-`post_upgrade` 支持 schema 6 → 7 的保留数据升级：逐条读取现有正文、核对其 SHA-256，在新 memory 4/5 建立文档认证树，保留原记录、HTTP 认证树、配置、正文、状态摘要、版本与时间。首次迁移需要遍历已发布文档，内存中每次只保留一条；发生 trap 时整个升级事务回滚。schema 7 的后续升级不再遍历，只重新认证 404、域名列表与 favicon。其他布局明确拒绝，升级不读参数。
+`post_upgrade` 支持从 **schema 6、7、8** 无损原地升级，并校验已持久化配置、域名与限额：
+- **schema 6 → 8**：先在 `post_upgrade` 有界步长内将旧记录直接回填到紧凑 `memory(10..=11)`（跳过旧 `memory(4..=5)`；超大实例未完部分由 timer 续跑，期间 `principal_document(s)` 返回 `Pending`），完成后再增量迁移 HTTP 认证树与旧记录。
+- **schema 7 → 8**：`post_upgrade` 内联迁移一批认证叶（每树最多 1,024 条）与旧记录（最多 256 条），剩余部分通过 `ic_cdk_timers`（`Duration::ZERO`、2B 指令预算/批）后台完成；期间双读与双写保持 `INDEX` 与旧表严格互斥，`publications` 计数精确无重复。
+- **schema 8 → 8**：若无待续迁移则跳过无变化的配置写盘，仅重新认证 404、域名列表与 favicon，并输出升级指令与页数诊断日志。升级不读参数。
 
 `publish` 的输入 `metadata` 为可选字段：旧 home 未发送时按 `{}` 处理，新 home 可以直接发送 bytes；这使 Candid 接口兼容旧版。原 schema 6 的同版本重试只在四个旧字段的摘要全部一致且元数据恰为 `{}` 时接受，不重写原正文；修改展示字段必须推进版本。
 
@@ -101,8 +108,12 @@ flowchart LR
 
 - 安装后不可修改：`environment`、`issuer_namespace`、`principal_origin`、`controller_source`、`delegation_service`、`profile_url_prefix` 和 `governance`。
 - `admin_add_user_home(home)`：只能追加，最多 64 个，分配器指纹互不相同；已列出的 home 返回 `Ok`，不做改动。directory 读不到新 home 的配置，提交前用新 home 的 `user_config` 核对它的 `environment`、`issuer_namespace`、`principal_origin` 和 `directory_canister`。
-- `admin_set_custom_domains(domains)`：整体替换，最多 8 个小写 DNS 名称，立即重新认证；与当前列表相同时不做改动。列表必须包含 `principal_origin` 的主机名，否则返回 `InvalidInput`；安装时同样检查。
-- 每个管理方法都有同参数的 `validate_*` query：按当前状态执行相同的检查，通过时返回给投票者看的说明（新 home 的分配器指纹，或当前与新的域名），失败时返回错误名。它们可以登记为 SNS 通用函数的验证方法。
+- `admin_set_custom_domains(domains)`：整体替换，最多 8 个不重复的小写多段 RFC 1123 DNS 名称（每段 1..=63 字节，首尾为字母或数字），立即重新认证；与当前列表相同时不做改动。列表必须包含 `principal_origin` 的主机名（支持带显式端口的本地/预发布 origin），否则返回 `InvalidInput`；安装时同样检查。
+- `admin_set_limits(limits)`：更新 `max_publications`（默认 50,000,000，上限 500,000,000；设为 `0` 暂停新账户发布，但仍放行已发布账户的更新）与 `min_liquid_cycles`（默认 10B，上限 100T；设为 `0` 关闭预检）。
+- `admin_set_home_paused(home, paused)`：暂停或恢复单个已登记 user home 的新版本发布；只读的旧版本/同版本幂等重试不受影响。
+- `admin_recertify_http()`：重新认证固定路由，并在后台分批重认证所有已发布账户的 HTTP 响应哈希。
+- `directory_policy()`：只读返回当前 `schema`、`limits`、`paused_homes` 及后台迁移/重认证状态。
+- 每个管理方法都有同参数的 `validate_*` query：按当前状态执行相同的检查，通过时返回给投票者看的说明，失败时返回错误名，可登记为 SNS 通用函数的验证方法。
 
 ### 容量与成本
 
@@ -268,7 +279,7 @@ URL 字段不能含原始控制字符、双引号和反斜线，需要时用百�
 
 - **新增 user home**：先以相同的 `environment`、`issuer_namespace`、`principal_origin` 和指向本 canister 的 `directory_canister` 安装新 home，用 `icp canister call -n ic <home> user_config '()' --query` 核对，再由 controller 或 governance 调用 `admin_add_user_home(home)`；`validate_admin_add_user_home` 显示新 home 的分配器指纹。handle、cose、payment 和 commerce 也要登记，见 [dmsg_canisters](../../docs/dmsg_canisters_zh.md)。登记前，该 home 的账户发布返回 `Forbidden`，登记后用 `publish_principal` 补发。已有 home 不能移除。
 - **cycles**：发布的执行和文档存储由本 canister 付费。用 `directory_stats` 监控已发布账户数、stable 页数和余额，交给 SNS 后也可以看 SNS root 的汇总。
-- **升级**：支持 schema 6 → 7 及 schema 7 后续升级。先升级 directory，再逐个升级 user home；用 release 产物升级，交给 SNS 之前，每次升级前留一个快照：
+- **升级**：支持从 schema 6、7、8 原地无损升级。先升级 directory，再逐个升级 user home；用 release 产物升级，交给 SNS 之前，每次升级前留一个快照：
 
   ```sh
   icp canister metadata dmsg_directory candid:service -e ic > deployed.did
@@ -287,18 +298,19 @@ URL 字段不能含原始控制字符、双引号和反斜线，需要时用百�
 
 - 不支持账户迁移 home（`handoff`），也没有外部 key 预留（`reserve_external_key`）。
 - 不能撤回发布：账户启用 principal 后文档一直公开；可以退役全部 controller，但不能删除文档。
-- 文档响应的格式固定在已认证的哈希中，没有重新认证全部文档的流程。
 - `admin_add_user_home` 不读取新 home 的配置，须由提案人和投票者用 `user_config` 核对。
-- 最大容量没有在大规模数据上实测；主网部署、自定义域登记和 SNS 提案流程尚未执行。
+- `MemoryManager` 释放旧表/旧树后不会归还已分配的桶，线上已初始化实例仍沿用 128 页（256 GiB 上限）桶头；更大规模需通过为新 `dmsg_user` home 绑定独立 `principal_origin`（新目录 canister）水平扩展。
+- 当前依赖为 `agent-protocols 0.14.0`；主网 canister ID 已登记在 [.icp/data/mappings/ic.ids.json](../../.icp/data/mappings/ic.ids.json)，但千万级以上真实负载仍未在主网实测。
 
 ## 实现
 
 | 文件 | 内容 |
 | --- | --- |
-| `src/api.rs` | Candid 入口：初始化与升级、发布规则、查询、管理方法与 `validate_*` 预演 |
-| `src/http.rs` | HTTP 路由、响应构造、认证树与证明 |
-| `src/store.rs` | 稳定内存布局、配置与记录读写；写入记录时同步认证 |
-| `src/stable_codec.rs` | 配置与记录的紧凑 CBOR 表示 |
+| `src/api.rs` | Candid 入口：严格 `inspect_message` 与入参 `guard`、初始化与增量升级、发布规则、单条/批量查询、管理方法与 `validate_*` 预演 |
+| `src/http.rs` | O(1) HTTP 路由与 404 首段证明、预计算响应认证哈希、`MigratingCertMap` 双树与 `CertifiedBatch` |
+| `src/store.rs` | schema 8 稳定内存布局、堆缓存 `Config` 与 home 指纹、100 B 定长 `INDEX`、增量迁移与 HTTP 重认证 |
+| `src/blob_store.rs` | 256 B 分块正文 arena（`u32` 链式回收、slot 0 统计计数）与按需 raw deflate 编解码 |
+| `src/stable_codec.rs` | `Config`（向后兼容 schema 6/7）与历史 `Record` 的紧凑 CBOR 表示 |
 
 文档渲染、配置校验和 home 路由在 [dmsg_protocol::agent](../dmsg_protocol/src/agent.rs)，认证树在 [dmsg_runtime::cert_map](../dmsg_runtime/src/cert_map.rs)，管理权限与预演格式在 [dmsg_runtime::admin](../dmsg_runtime/src/admin.rs)。
 

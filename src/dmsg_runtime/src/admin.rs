@@ -6,7 +6,7 @@
 //! `validate_*` query that SNS governance calls before the vote: it runs the
 //! method's checks against current state and renders the payload for voters.
 use candid::Principal;
-#[cfg(any(feature = "full", feature = "cose"))]
+#[cfg(any(feature = "full", feature = "cose", feature = "directory"))]
 use dmsg_protocol::agent::account_allocator_digest;
 use dmsg_types::*;
 
@@ -44,7 +44,7 @@ pub fn unchanged(fresh: bool, state: &str) -> String {
 
 /// Render an `admin_add_user_home` payload with the account-ID allocator
 /// fingerprint that routes accounts to the home.
-#[cfg(any(feature = "full", feature = "cose"))]
+#[cfg(any(feature = "full", feature = "cose", feature = "directory"))]
 pub fn user_home_payload(
     environment: &Environment,
     namespace: &str,

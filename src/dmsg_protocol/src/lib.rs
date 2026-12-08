@@ -5,7 +5,7 @@
 )]
 #![warn(missing_docs)]
 mod codec;
-#[cfg(any(feature = "full", feature = "cose"))]
+#[cfg(any(feature = "full", feature = "cose", feature = "directory"))]
 mod cose;
 #[cfg(feature = "full")]
 mod handle;
@@ -34,9 +34,9 @@ mod signing;
 #[cfg(feature = "full")]
 pub use signing::*;
 
-#[cfg(any(feature = "full", feature = "cose"))]
+#[cfg(any(feature = "full", feature = "cose", feature = "directory"))]
 mod identity;
-#[cfg(any(feature = "full", feature = "cose"))]
+#[cfg(any(feature = "full", feature = "cose", feature = "directory"))]
 pub use identity::*;
 #[cfg(feature = "full")]
 mod hardware;
@@ -52,10 +52,10 @@ mod receipt;
 pub use receipt::*;
 
 /// Agent Delegation hosted-controller policy and principal documents.
-#[cfg(feature = "full")]
+#[cfg(any(feature = "full", feature = "directory"))]
 pub mod agent;
-/// User-home routing subset exposed when building with `cose` without `full`.
-#[cfg(all(feature = "cose", not(feature = "full")))]
+/// User-home routing subset exposed when building with `cose` without `full` or `directory`.
+#[cfg(all(feature = "cose", not(any(feature = "full", feature = "directory"))))]
 pub mod agent {
     pub use crate::cose::{
         MAX_USER_HOMES, account_allocator_digest, account_home, allocated_by, check_user_home,
