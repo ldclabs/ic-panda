@@ -6,7 +6,9 @@
 //! Integer assignments are stable schema: key 0 is reserved, existing keys
 //! must never be reused, and new fields receive new positive keys.
 
-use crate::{Budget, storage::StableCodec};
+#[cfg(any(feature = "full", feature = "cose"))]
+use crate::Budget;
+use crate::storage::StableCodec;
 use candid::Principal;
 use cbor2::Cbor;
 use dmsg_types::{
@@ -86,6 +88,7 @@ impl StableCodec for Account {
     }
 }
 
+#[cfg(any(feature = "full", feature = "cose"))]
 stable_struct!(BudgetRepr => Budget {
     1 => day: u64,
     2 => executions: u32,

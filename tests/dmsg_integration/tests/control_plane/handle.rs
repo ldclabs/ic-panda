@@ -303,16 +303,22 @@ fn handle_unknown_charges_keep_locks_across_time_and_upgrade() {
     assert_eq!(pending.phase, HandlePhase::ChargeUnknown);
     let same_owner = registration(&f, &owner, "second", 2);
     let other_owner = registration(&f, &other, "other", 3);
-    // No authorization exists for these requests: the quota must reject them
-    // locally, before user calls that would instead return NotFound.
+    // No authorization exists for these requests: inspect_message refuses them
+    // before consensus (0 cycles) without calling user homes or writing OPS.
     for input in [&same_owner, &other_owner] {
-        assert_eq!(register(&f, input), Err(Error::QuotaExceeded));
+        assert_refused(&f.ic, f.handle, person(1), "register_handle", (input,));
         assert_eq!(operation(&f, input), Err(Error::NotFound));
     }
     assert_eq!(register(&f, &unknown).unwrap(), pending);
     f.ic.advance_time(Duration::from_secs(16 * 60));
     upgrade(&f);
-    assert_eq!(register(&f, &other_owner), Err(Error::QuotaExceeded));
+    assert_refused(
+        &f.ic,
+        f.handle,
+        person(1),
+        "register_handle",
+        (&other_owner,),
+    );
     let paid = commit(&f, &unknown).unwrap(); // ledger Duplicate, original timestamp
     assert_eq!(paid.phase, HandlePhase::Committed);
     assert_eq!(paid.ledger_block, Some(0));
@@ -336,7 +342,13 @@ fn handle_unknown_charges_keep_locks_across_time_and_upgrade() {
     let failed = operation(&f, &rejected).unwrap();
     assert!(matches!(failed.phase, HandlePhase::Rejected { .. }));
     assert_eq!(register(&f, &rejected).unwrap(), failed);
-    assert_eq!(commit(&f, &rejected), Err(Error::VersionConflict));
+    assert_refused(
+        &f.ic,
+        f.handle,
+        person(1),
+        "commit_handle",
+        (&rejected.intent.account_id, rejected.intent.op_id),
+    );
     let absent: Option<HandleEvent> =
         query(&f.ic, f.handle, person(1), "get_handle_event", (1u64,));
     assert_eq!(absent, None);
@@ -432,14 +444,23 @@ fn handle_concurrent_registrations_charge_once_and_rebuild_certificates() {
     let next = registration(&f, &owner, "gamma", 3);
     authorize(&f, 1, &next.intent);
     let calls = [submit(&next), submit(&next)];
+    let mut succeeded = 0;
     for call in calls {
         let result: Result<HandleOperation> =
             candid::decode_one(&f.ic.await_call(call).unwrap()).unwrap();
-        assert!(matches!(
-            result.unwrap().phase,
-            HandlePhase::Committed | HandlePhase::Charging
-        ));
+        match result {
+            Ok(op) => {
+                assert!(matches!(
+                    op.phase,
+                    HandlePhase::Committed | HandlePhase::Charging
+                ));
+                succeeded += 1;
+            }
+            Err(Error::Pending) => {}
+            other => panic!("unexpected concurrent register result: {other:?}"),
+        }
     }
+    assert!(succeeded >= 1);
     assert_eq!(register(&f, &next).unwrap().phase, HandlePhase::Committed);
     let event: Option<HandleEvent> = query(&f.ic, f.handle, person(1), "get_handle_event", (2u64,));
     let event = event.unwrap();
@@ -613,7 +634,13 @@ fn handle_failed_charges_are_diagnostic_and_release_names_accounts_and_capacity(
     // The spent operation ID never charges again, even after upgrade.
     upgrade(&f);
     assert_eq!(register(&f, &input).unwrap(), rejected);
-    assert_eq!(commit(&f, &input), Err(Error::VersionConflict));
+    assert_refused(
+        &f.ic,
+        f.handle,
+        person(1),
+        "commit_handle",
+        (&input.intent.account_id, input.intent.op_id),
+    );
     // Another account can buy the name at once: no unpaid lock or capacity remains.
     let next = registration(&f, &other, "allowance", 4);
     authorize(&f, 2, &next.intent);
@@ -648,8 +675,7 @@ fn handle_fee_and_revenue_updates_only_affect_new_operations() {
     seal_snapshot(&f, &[]);
     f.mint(person(1), 3 * price("feechange"));
     f.approve_handle(person(1), 3 * price("feechange"));
-    let denied: Result<()> = update(&f.ic, f.handle, person(99), "update_ledger_fee", (11u128,));
-    assert_eq!(denied, Err(Error::Forbidden));
+    assert_denied(&f.ic, f.handle, person(99), "update_ledger_fee", (11u128,));
     void(
         &f.ic,
         f.ledger,
@@ -670,7 +696,7 @@ fn handle_fee_and_revenue_updates_only_affect_new_operations() {
     // An approval prepared under the old quote must be prepared again.
     let old = registration(&f, &owner, "feechange", 1);
     authorize(&f, 1, &old.intent);
-    assert_eq!(register(&f, &old), Err(Error::FeeBlocked));
+    assert_refused(&f.ic, f.handle, person(1), "register_handle", (&old,));
     assert_eq!(operation(&f, &old), Err(Error::NotFound));
     let mut new = registration(&f, &owner, "feechange", 2);
     new.fee = 11;
@@ -742,7 +768,7 @@ fn handle_routes_authorizations_to_each_accounts_user_home() {
     authorize(&f, 2, &input.intent);
     f.mint(person(1), 2 * price("remotename"));
     f.approve_handle(person(1), 2 * price("remotename"));
-    assert_eq!(register(&f, &input), Err(Error::NotFound));
+    assert_refused(&f.ic, f.handle, person(1), "register_handle", (&input,));
 
     let add = |caller: Principal, home: Principal| -> Result<()> {
         update(&f.ic, f.handle, caller, "admin_add_user_home", (home,))
@@ -759,7 +785,7 @@ fn handle_routes_authorizations_to_each_accounts_user_home() {
             .unwrap()
             .starts_with(&format!("Add user home {second}"))
     );
-    assert_eq!(add(person(9), second), Err(Error::Forbidden));
+    assert_denied(&f.ic, f.handle, person(9), "admin_add_user_home", (second,));
     assert_eq!(add(f.sns, Principal::anonymous()), Err(Error::AuthRequired));
     assert_eq!(add(f.sns, second), Ok(()));
     assert_eq!(add(f.sns, second), Ok(()));
@@ -832,14 +858,13 @@ fn handle_governance_runs_validated_admin_operations() {
             .unwrap()
             .starts_with(&format!("Begin legacy snapshot {}", "05".repeat(32)))
     );
-    let denied: Result<()> = update(
+    assert_denied(
         &f.ic,
         f.handle,
         person(99),
         "begin_legacy_snapshot",
         (snapshot.clone(),),
     );
-    assert_eq!(denied, Err(Error::Forbidden));
     let begun: Result<()> = update(
         &f.ic,
         f.handle,
@@ -934,8 +959,7 @@ fn handle_governance_runs_validated_admin_operations() {
         (wallet,),
     );
     assert!(rendered.unwrap().contains(&wallet.to_string()));
-    let denied: Result<()> = update(&f.ic, f.handle, person(1), "admin_set_revenue", (wallet,));
-    assert_eq!(denied, Err(Error::Forbidden));
+    assert_denied(&f.ic, f.handle, person(1), "admin_set_revenue", (wallet,));
     let set: Result<()> = update(&f.ic, f.handle, f.sns, "admin_set_revenue", (wallet,));
     set.unwrap();
     let same: Rendered = query(
@@ -1015,32 +1039,30 @@ fn handle_legacy_lookups_and_frozen_admin_claims_survive_upgrade() {
         let intent = claim_intent(&f, &owner, &snapshot, entry, n as u8 + 1);
         authorize(&f, 1, &intent);
         for caller in [person(2), person(80)] {
-            let result: Result<HandleRecord> = update(
+            assert_refused(
                 &f.ic,
                 f.handle,
                 caller,
                 "claim_legacy_handle",
                 (&intent, snapshot.snapshot_id),
             );
-            assert_eq!(
-                result,
-                Err(if entry.quarantined {
-                    Error::Locked
-                } else {
-                    Error::Forbidden
-                })
-            );
         }
-        let result: Result<HandleRecord> = update(
-            &f.ic,
-            f.handle,
-            person(1),
-            "claim_legacy_handle",
-            (&intent, snapshot.snapshot_id),
-        );
         if entry.quarantined {
-            assert_eq!(result, Err(Error::Locked));
+            assert_refused(
+                &f.ic,
+                f.handle,
+                person(1),
+                "claim_legacy_handle",
+                (&intent, snapshot.snapshot_id),
+            );
         } else {
+            let result: Result<HandleRecord> = update(
+                &f.ic,
+                f.handle,
+                person(1),
+                "claim_legacy_handle",
+                (&intent, snapshot.snapshot_id),
+            );
             assert_eq!(result.unwrap().owner_account, owner);
         }
     }
@@ -1142,11 +1164,20 @@ fn handle_batched_transfer_checks_both_approvals_and_commits_once() {
             .unwrap()
         })
         .collect();
+    let mut committed = 0;
     for call in calls {
         let result: Result<HandleRecord> =
             candid::decode_one(&f.ic.await_call(call).unwrap()).unwrap();
-        assert_eq!(result.unwrap().version, 2);
+        match result {
+            Ok(rec) => {
+                assert_eq!(rec.version, 2);
+                committed += 1;
+            }
+            Err(Error::Pending) => {}
+            other => panic!("unexpected concurrent transfer result: {other:?}"),
+        }
     }
+    assert!(committed >= 1);
     let absent: Option<HandleEvent> =
         query(&f.ic, f.handle, person(1), "get_handle_event", (2u64,));
     assert!(absent.is_none());
@@ -1325,12 +1356,9 @@ fn handle_display_casing_survives_old_schema_upgrade() {
     authorize(&f, 1, &mixed.intent);
     let mut changed = mixed.clone();
     changed.display_handle = Some("MIXEDCASE".into());
-    assert_eq!(register(&f, &changed), Err(Error::IntegrityFailed));
+    assert_refused(&f.ic, f.handle, person(1), "register_handle", (&changed,));
     changed.display_handle = Some("OtherName".into());
-    assert!(matches!(
-        register(&f, &changed),
-        Err(Error::InvalidInput(_))
-    ));
+    assert_refused(&f.ic, f.handle, person(1), "register_handle", (&changed,));
     let paid = register(&f, &mixed).unwrap();
     assert_eq!(paid.phase, HandlePhase::Committed);
     assert_eq!(register(&f, &mixed).unwrap(), paid);
@@ -1369,7 +1397,7 @@ fn handle_display_casing_survives_old_schema_upgrade() {
         duplicate.display_handle.as_deref(),
     );
     authorize(&f, 1, &duplicate.intent);
-    assert_eq!(register(&f, &duplicate), Err(Error::VersionConflict));
+    assert_refused(&f.ic, f.handle, person(1), "register_handle", (&duplicate,));
     let balance: Nat = query(
         &f.ic,
         f.ledger,
@@ -1440,14 +1468,31 @@ fn handle_claim_receipts_survive_transfer_and_reject_other_operations() {
         .into_iter()
         .map(|call| candid::decode_one(&f.ic.await_call(call).unwrap()).unwrap())
         .collect();
-    let original = results[0].clone().unwrap();
-    assert_eq!(results[1], Ok(original.clone()));
+    let original = results
+        .iter()
+        .find_map(|r| r.as_ref().ok().cloned())
+        .expect("at least one concurrent claim succeeds");
+    for r in &results {
+        assert!(matches!(r, Ok(rec) if *rec == original) || *r == Err(Error::Pending));
+    }
     let mut other_op = claim.clone();
     other_op.op_id = Hash::new([99; 32]);
-    assert_eq!(run(&other_op), Err(Error::IdempotencyConflict));
+    assert_refused(
+        &f.ic,
+        f.handle,
+        person(1),
+        "claim_legacy_handle",
+        (&other_op, snapshot.snapshot_id),
+    );
     // Reusing the same operation for another reserved name cannot return its receipt.
     let other_name = claim_intent(&f, &owner, &snapshot, &entries[1], 1);
-    assert_eq!(run(&other_name), Err(Error::IdempotencyConflict));
+    assert_refused(
+        &f.ic,
+        f.handle,
+        person(1),
+        "claim_legacy_handle",
+        (&other_name, snapshot.snapshot_id),
+    );
     let (from, accept) = transfer_intents(&f, &owner, &target, "claimone", 1, 2);
     authorize(&f, 1, &from);
     authorize(&f, 2, &accept);
@@ -1461,7 +1506,13 @@ fn handle_claim_receipts_survive_transfer_and_reject_other_operations() {
     assert_eq!(moved.unwrap().version, 2);
     upgrade(&f);
     assert_eq!(run(&claim), Ok(original));
-    assert_eq!(run(&other_op), Err(Error::IdempotencyConflict));
+    assert_refused(
+        &f.ic,
+        f.handle,
+        person(1),
+        "claim_legacy_handle",
+        (&other_op, snapshot.snapshot_id),
+    );
     let end: Option<HandleEvent> = query(&f.ic, f.handle, person(1), "get_handle_event", (2u64,));
     assert_eq!(end, None);
     assert_eq!(record_of(&f, "claimone").owner_account, target);
@@ -1620,6 +1671,10 @@ fn handle_reconciliation_rejects_mismatched_evidence_without_changing_state() {
             "replace_block",
             (0u64, wrong),
         );
+        f.ic.advance_time(Duration::from_millis(
+            DEFAULT_HANDLE_OP_RETRY_COOLDOWN_MS,
+        ));
+        f.ic.tick();
         assert_eq!(
             reconcile(&f, &input, 0),
             Err(Error::IntegrityFailed),
@@ -1706,8 +1761,20 @@ fn handle_live_charge_excludes_retry_and_reconciliation() {
         .unwrap();
     f.ic.tick();
     assert_eq!(operation(&f, &input).unwrap().phase, HandlePhase::Charging);
-    assert_eq!(commit(&f, &input), Err(Error::Pending));
-    assert_eq!(reconcile(&f, &input, 0), Err(Error::Pending));
+    assert_refused(
+        &f.ic,
+        f.handle,
+        person(1),
+        "commit_handle",
+        (&input.intent.account_id, input.intent.op_id),
+    );
+    assert_refused(
+        &f.ic,
+        f.handle,
+        person(99),
+        "reconcile_handle_charge",
+        (&input.intent.account_id, input.intent.op_id, 0u64),
+    );
     let paid: Result<HandleOperation> =
         candid::decode_one(&f.ic.await_call(retry).unwrap()).unwrap();
     let paid = paid.unwrap();
@@ -1724,12 +1791,52 @@ fn handle_live_charge_excludes_retry_and_reconciliation() {
 #[test]
 #[ignore = "1k–10M active-name upgrade, certificate and transfer capacity"]
 fn handle_active_name_capacity_profile() {
-    use dmsg_runtime::{name_tree::NameTree, storage::CompactStored};
+    use dmsg_runtime::name_tree::NameTree;
     use ic_stable_structures::{
-        StableBTreeMap,
+        StableBTreeMap, StableBTreeSet, Storable,
         memory_manager::{MemoryId, MemoryManager},
+        storable::Bound,
     };
-    use std::{cell::RefCell, rc::Rc, time::Instant};
+    use std::{borrow::Cow, cell::RefCell, rc::Rc, time::Instant};
+
+    #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+    struct BoundedKey<const MAX: usize>(Vec<u8>);
+    impl<const MAX: usize> Storable for BoundedKey<MAX> {
+        const BOUND: Bound = Bound::Bounded {
+            max_size: MAX as u32,
+            is_fixed_size: false,
+        };
+        fn to_bytes(&self) -> Cow<'_, [u8]> {
+            Cow::Borrowed(&self.0)
+        }
+        fn into_bytes(self) -> Vec<u8> {
+            self.0
+        }
+        fn from_bytes(bytes: Cow<'_, [u8]>) -> Self {
+            Self(bytes.into_owned())
+        }
+    }
+
+    let encode_fixed = |r: &HandleRecord| -> [u8; 55] {
+        let mut out = [0u8; 55];
+        out[..12].copy_from_slice(r.owner_account.as_slice());
+        out[12..20].copy_from_slice(&r.version.to_be_bytes());
+        out[20..52].copy_from_slice(r.event_tip.as_slice());
+        let mask: u32 = if let Some(display) = &r.display_handle {
+            let mut m = 1u32 << 19;
+            for (i, b) in display.bytes().enumerate() {
+                if b.is_ascii_uppercase() {
+                    m |= 1u32 << i;
+                }
+            }
+            m
+        } else {
+            0
+        };
+        out[52..55].copy_from_slice(&mask.to_be_bytes()[1..4]);
+        out
+    };
+
     for count in [1_000u64, 100_000, 1_000_000, 10_000_000] {
         let f = Fixture::new();
         let owner = f.create(1);
@@ -1743,7 +1850,7 @@ fn handle_active_name_capacity_profile() {
         };
         let snapshot = seal_snapshot(&f, std::slice::from_ref(&legacy));
         let record = |n: u64| HandleRecord {
-            display_handle: None,
+            display_handle: Some(format!("Capacity{n:011}")),
             handle: format!("capacity{n:011}"),
             owner_account: owner,
             version: 1,
@@ -1752,13 +1859,14 @@ fn handle_active_name_capacity_profile() {
         let began = Instant::now();
         let memory = Rc::new(RefCell::new(f.ic.get_stable_memory(f.handle)));
         {
-            // 8 MiB buckets; names in memory 1 keyed by bucket and name, tree
-            // nodes in memory 9.
-            let manager = MemoryManager::init_with_bucket_size(memory.clone(), 128);
-            let mut names = StableBTreeMap::<Vec<u8>, CompactStored<HandleRecord>, _>::init(
-                manager.get(MemoryId::new(1)),
+            // Schema 12: 16 MiB buckets on fresh canisters; NAMES_V2 in memory 11,
+            // OWNERS_V2 in memory 12, certification tree nodes in memory 9.
+            let manager = MemoryManager::init_with_bucket_size(memory.clone(), 256);
+            let mut names = StableBTreeMap::<BoundedKey<23>, [u8; 55], _>::init(
+                manager.get(MemoryId::new(11)),
             );
-            // The PocketIC server stops after a minute without requests.
+            let mut owners =
+                StableBTreeSet::<BoundedKey<31>, _>::init(manager.get(MemoryId::new(12)));
             let keep_alive = |n: u64| {
                 if n.is_multiple_of(500_000) {
                     f.ic.get_time();
@@ -1769,22 +1877,37 @@ fn handle_active_name_capacity_profile() {
                 let r = record(n);
                 let bucket = handle_bucket(&r.handle).to_be_bytes();
                 names.insert(
-                    [&bucket[..], r.handle.as_bytes()].concat(),
-                    CompactStored::new(&r),
+                    BoundedKey([&bucket[..], r.handle.as_bytes()].concat()),
+                    encode_fixed(&r),
                 );
+                owners.insert(BoundedKey(
+                    [r.owner_account.as_slice(), r.handle.as_bytes()].concat(),
+                ));
             }
             let mut tree = NameTree::new(manager.get(MemoryId::new(9)));
             let mut members: Vec<(Vec<u8>, Vec<u8>)> = Vec::new();
             let mut current = None;
             for (n, e) in (0..).zip(names.iter()) {
                 keep_alive(n);
-                let bucket = u32::from_be_bytes(e.key()[..4].try_into().unwrap());
+                let raw_key = e.key().0.as_slice();
+                let bucket = u32::from_be_bytes(raw_key[..4].try_into().unwrap());
                 if let Some(previous) = current.filter(|b| *b != bucket) {
                     tree.update(previous, &members);
                     members.clear();
                 }
                 current = Some(bucket);
-                members.push((e.key()[4..].to_vec(), canonical(&e.value().into_inner())));
+                let h = std::str::from_utf8(&raw_key[4..]).unwrap();
+                let mut disp = h.as_bytes().to_vec();
+                disp[0] = disp[0].to_ascii_uppercase();
+                let val = e.value();
+                let r = HandleRecord {
+                    handle: h.into(),
+                    display_handle: Some(String::from_utf8(disp).unwrap()),
+                    owner_account: AccountId(val[..12].try_into().unwrap()),
+                    version: u64::from_be_bytes(val[12..20].try_into().unwrap()),
+                    event_tip: Hash::new(val[20..52].try_into().unwrap()),
+                };
+                members.push((raw_key[4..].to_vec(), canonical(&r)));
             }
             if let Some(bucket) = current {
                 tree.update(bucket, &members);
@@ -1813,7 +1936,6 @@ fn handle_active_name_capacity_profile() {
         let batch = batch.unwrap();
         assert_eq!(batch.entries.len(), 64);
         let wire_bytes = candid::encode_one(Ok::<_, Error>(&batch)).unwrap().len();
-        // A write rehashes one bucket and the path above it.
         let (from, accept) = transfer_intents(&f, &owner, &target, &record(1).handle, 1, 3);
         authorize(&f, 1, &from);
         authorize(&f, 2, &accept);
@@ -1847,18 +1969,22 @@ fn handle_active_name_capacity_profile() {
             host_build.as_secs()
         );
         if count == 10_000_000 {
-            // Full registries reject additions locally but still transfer names.
+            let limits = HandleLimits {
+                max_active_names: 10_000_000,
+                ..Default::default()
+            };
+            let set: Result<()> = update(&f.ic, f.handle, f.sns, "admin_set_limits", (limits,));
+            set.unwrap();
             let addition = registration(&f, &owner, "capacityaddition", 1);
-            assert_eq!(register(&f, &addition), Err(Error::QuotaExceeded));
+            assert_refused(&f.ic, f.handle, person(1), "register_handle", (&addition,));
             let claim = claim_intent(&f, &owner, &snapshot, &legacy, 2);
-            let result: Result<HandleRecord> = update(
+            assert_refused(
                 &f.ic,
                 f.handle,
                 person(1),
                 "claim_legacy_handle",
                 (&claim, snapshot.snapshot_id),
             );
-            assert_eq!(result, Err(Error::QuotaExceeded));
         }
     }
 }
@@ -1931,7 +2057,7 @@ fn reserved_handles_block_new_registrations_without_affecting_legacy_claims_or_t
     ] {
         let input = registration(&f, &owner, name, nonce);
         authorize(&f, 1, &input.intent);
-        assert_eq!(register(&f, &input), Err(Error::Forbidden), "{name}");
+        assert_refused(&f.ic, f.handle, person(1), "register_handle", (&input,));
         assert_eq!(operation(&f, &input), Err(Error::NotFound), "{name}");
     }
     let remaining: Nat = query(
@@ -1985,4 +2111,956 @@ fn reserved_handles_block_new_registrations_without_affecting_legacy_claims_or_t
     assert_eq!(moved.owner_account, target);
     assert_eq!(moved.version, 2);
     verify_names(&f, &[moved]);
+}
+
+fn verify_certified_config(f: &Fixture) -> HandleInit {
+    let batch: Result<CertifiedBatch> = query(
+        &f.ic,
+        f.handle,
+        person(99),
+        "get_handle_config_certified",
+        (),
+    );
+    let batch = batch.unwrap();
+    let raw = dmsg_client::certified::certified_leaf(
+        &batch,
+        b"config",
+        f.handle,
+        &f.ic.root_key().unwrap(),
+        time(&f.ic),
+    )
+    .unwrap()
+    .expect("certified config leaf present");
+    let decoded: HandleInit = cbor2::from_slice(&raw).unwrap();
+    let plain: HandleInit = query(&f.ic, f.handle, person(99), "get_handle_config", ());
+    assert_eq!(decoded, plain);
+    decoded
+}
+
+fn stats_of(f: &Fixture) -> HandleStats {
+    query(&f.ic, f.handle, person(99), "handle_stats", ())
+}
+
+fn policy_of(f: &Fixture) -> HandlePolicy {
+    query(&f.ic, f.handle, person(99), "handle_policy", ())
+}
+
+#[test]
+fn handle_inspect_message_refuses_unauthorized_oversized_and_replicated_queries() {
+    let f = Fixture::new();
+    let owner = f.create(1);
+    seal_snapshot(&f, &[]);
+    let before_cycles = f.ic.cycle_balance(f.handle);
+
+    // Unknown methods and replicated ingress calls to query methods are refused at 0 cycles.
+    assert_refused(&f.ic, f.handle, person(1), "no_such_method", ());
+    assert_refused(&f.ic, f.handle, person(1), "get_handle_config", ());
+    assert_refused(
+        &f.ic,
+        f.handle,
+        person(1),
+        "get_handle_config_certified",
+        (),
+    );
+    assert_refused(&f.ic, f.handle, person(1), "handle_stats", ());
+    assert_refused(&f.ic, f.handle, person(1), "handle_policy", ());
+    assert_refused(
+        &f.ic,
+        f.handle,
+        person(1),
+        "resolve_handle_certified",
+        (vec!["alice"],),
+    );
+    assert_refused(&f.ic, f.handle, person(1), "snapshot_progress", ());
+    assert_refused(&f.ic, f.handle, person(1), "get_handle_event", (0u64,));
+    assert_refused(&f.ic, f.handle, person(1), "get_handle_events", (0u64, 8u16));
+    assert_refused(
+        &f.ic,
+        f.handle,
+        person(1),
+        "validate_update_ledger_fee",
+        (10u128,),
+    );
+
+    // Non-admin callers are refused on every admin endpoint.
+    let limits = HandleLimits::default();
+    assert_refused(&f.ic, f.handle, person(1), "admin_set_limits", (&limits,));
+    assert_refused(
+        &f.ic,
+        f.handle,
+        person(1),
+        "admin_set_home_paused",
+        (f.user, true),
+    );
+    assert_refused(
+        &f.ic,
+        f.handle,
+        person(1),
+        "admin_set_registration_homes",
+        (vec![f.user],),
+    );
+    assert_refused(
+        &f.ic,
+        f.handle,
+        person(1),
+        "admin_retire_unknown",
+        (&owner, Hash::new([1; 32]), "unexecuted"),
+    );
+    assert_refused(&f.ic, f.handle, person(1), "prune_handle_history", (16u32,));
+    assert_refused(&f.ic, f.handle, person(1), "seal_legacy_snapshot", ());
+
+    // Anonymous callers are refused on all public business updates.
+    let mut anon_reg = registration(&f, &owner, "anontest", 1);
+    anon_reg.payer = account(Principal::anonymous());
+    anon_reg.intent.terms_digest =
+        charge_terms_digest(f.ledger, &anon_reg.payer, price("anontest") - 10, 10);
+    assert_refused(
+        &f.ic,
+        f.handle,
+        Principal::anonymous(),
+        "register_handle",
+        (&anon_reg,),
+    );
+    assert_refused(
+        &f.ic,
+        f.handle,
+        Principal::anonymous(),
+        "commit_handle",
+        (&owner, Hash::new([1; 32])),
+    );
+    assert_refused(
+        &f.ic,
+        f.handle,
+        Principal::anonymous(),
+        "reconcile_handle_charge",
+        (&owner, Hash::new([1; 32]), 0u64),
+    );
+    let (from, accept) = transfer_intents(&f, &owner, &f.create(2), "anontest", 1, 2);
+    assert_refused(
+        &f.ic,
+        f.handle,
+        Principal::anonymous(),
+        "transfer_handle",
+        (&from, &accept),
+    );
+
+    // Oversized payloads are refused before Candid decoding.
+    let reject = f
+        .ic
+        .update_call(f.handle, person(1), "register_handle", vec![0u8; 4_096])
+        .expect_err("oversized register_handle");
+    assert_eq!(
+        reject.error_code,
+        pocket_ic::ErrorCode::CanisterRejectedMessage
+    );
+
+    // Query guards reject oversized arguments before decoding.
+    let q_reject = f
+        .ic
+        .query_call(
+            f.handle,
+            person(1),
+            "resolve_handle_certified",
+            vec![0u8; 8_192],
+        )
+        .expect_err("oversized query");
+    assert!(q_reject.reject_message.contains("exceeds limit"));
+
+    // None of the refused ingress messages charged canister execution cycles.
+    assert_eq!(f.ic.cycle_balance(f.handle), before_cycles);
+}
+
+#[test]
+fn handle_certified_config_tracks_empty_nonempty_and_admin_mutations() {
+    let f = Fixture::new();
+    let owner = f.create(1);
+    seal_snapshot(&f, &[]);
+
+    // Empty tree: both certified config and certified handle absence proofs verify.
+    let cfg0 = verify_certified_config(&f);
+    assert_eq!(cfg0.user_homes, vec![f.user]);
+    let absent_batch: Result<CertifiedBatch> = query(
+        &f.ic,
+        f.handle,
+        person(99),
+        "resolve_handle_certified",
+        (vec!["alice", "Alice", "panda"],),
+    );
+    let absent_batch = absent_batch.unwrap();
+    assert_eq!(absent_batch.entries.len(), 3);
+    for name in ["alice", "panda"] {
+        let p = handle_path(name);
+        let p_refs: Vec<&[u8]> = p.iter().map(Vec::as_slice).collect();
+        assert_eq!(
+            dmsg_client::certified::certified_path(
+                &absent_batch,
+                name.as_bytes(),
+                &p_refs,
+                f.handle,
+                &f.ic.root_key().unwrap(),
+                time(&f.ic),
+            )
+            .unwrap(),
+            None
+        );
+    }
+
+    // Admin updates on empty tree refresh the certified config leaf immediately.
+    let second_home = install_user_home(&f, f.commerce);
+    let r: Result<()> = update(&f.ic, f.handle, f.sns, "admin_add_user_home", (second_home,));
+    r.unwrap();
+    assert_eq!(verify_certified_config(&f).user_homes, vec![f.user, second_home]);
+
+    let r: Result<()> = update(
+        &f.ic,
+        f.handle,
+        f.sns,
+        "admin_set_registration_homes",
+        (vec![second_home],),
+    );
+    r.unwrap();
+    assert_eq!(
+        verify_certified_config(&f).registration_homes,
+        vec![second_home]
+    );
+
+    // Three precomputed 7+ byte names sharing certification bucket 820,844 to exercise
+    // `PreparedBucket` multi-key witness generation in one batch without debug-mode grinding.
+    let same_bucket: Vec<String> = ["bucket_a0", "bkt438857", "bkt5470340"]
+        .into_iter()
+        .map(str::to_string)
+        .collect();
+    let target_bucket = handle_bucket(&same_bucket[0]);
+    assert!(same_bucket.iter().all(|n| handle_bucket(n) == target_bucket));
+
+    let total: u128 = same_bucket.iter().map(|n| price(n)).sum();
+    f.mint(person(1), total);
+    f.approve_handle(person(1), total);
+    let mut committed_records = Vec::new();
+    for (idx, name) in same_bucket.iter().enumerate() {
+        let mut reg = registration(&f, &owner, name, idx as u8 + 1);
+        let mut disp = name.as_bytes().to_vec();
+        disp[0] = disp[0].to_ascii_uppercase();
+        reg.display_handle = Some(String::from_utf8(disp).unwrap());
+        reg.intent.terms_digest = registration_terms_digest(
+            f.ledger,
+            &reg.payer,
+            price(name) - 10,
+            10,
+            reg.display_handle.as_deref(),
+        );
+        authorize(&f, 1, &reg.intent);
+        assert_eq!(register(&f, &reg).unwrap().phase, HandlePhase::Committed);
+        committed_records.push(record_of(&f, name));
+    }
+
+    // Query all 3 same-bucket names plus a duplicate uppercase spelling and an absent name.
+    let mut query_names = same_bucket.clone();
+    query_names.push(same_bucket[0].to_ascii_uppercase());
+    query_names.push("missingname".into());
+    let batch: Result<CertifiedBatch> = query(
+        &f.ic,
+        f.handle,
+        person(99),
+        "resolve_handle_certified",
+        (query_names,),
+    );
+    let batch = batch.unwrap();
+    assert_eq!(batch.entries.len(), 5);
+    assert_eq!(batch.entries[0].witness, batch.entries[3].witness);
+    for rec in &committed_records {
+        let p = handle_path(&rec.handle);
+        let p_refs: Vec<&[u8]> = p.iter().map(Vec::as_slice).collect();
+        assert_eq!(
+            dmsg_client::certified::certified_path(
+                &batch,
+                rec.handle.as_bytes(),
+                &p_refs,
+                f.handle,
+                &f.ic.root_key().unwrap(),
+                time(&f.ic),
+            )
+            .unwrap(),
+            Some(canonical(rec))
+        );
+    }
+    let mp = handle_path("missingname");
+    let mp_refs: Vec<&[u8]> = mp.iter().map(Vec::as_slice).collect();
+    assert_eq!(
+        dmsg_client::certified::certified_path(
+            &batch,
+            b"missingname",
+            &mp_refs,
+            f.handle,
+            &f.ic.root_key().unwrap(),
+            time(&f.ic),
+        )
+        .unwrap(),
+        None
+    );
+
+    // Non-empty tree: admin mutations to fee, revenue, and limits.max_pending recertify config.
+    let r: Result<()> = update(&f.ic, f.handle, f.sns, "update_ledger_fee", (25u128,));
+    r.unwrap();
+    let mut limits = policy_of(&f).limits;
+    limits.max_pending = 2_500;
+    let r: Result<()> = update(&f.ic, f.handle, f.sns, "admin_set_limits", (limits,));
+    r.unwrap();
+    let new_rev = Account {
+        owner: person(55),
+        subaccount: Some([9; 32]),
+    };
+    let r: Result<()> = update(&f.ic, f.handle, f.sns, "admin_set_revenue", (new_rev,));
+    r.unwrap();
+    let cfg1 = verify_certified_config(&f);
+    assert_eq!(cfg1.ledger_fee, 25);
+    assert_eq!(cfg1.max_pending, 2_500);
+    assert_eq!(cfg1.revenue, new_rev);
+
+    upgrade(&f);
+    assert_eq!(verify_certified_config(&f), cfg1);
+    verify_names(&f, &committed_records);
+}
+
+#[test]
+fn handle_option_b_ttl_prunes_terminal_ops_ownership_and_rolls_events() {
+    let f = Fixture::new();
+    let owner = f.create(1);
+    let target = f.create(2);
+    let legacy = LegacyReservation {
+        handle: "ttlclaim".into(),
+        legacy_owner: person(1),
+        legacy_name_principal: None,
+        frozen_admins: vec![],
+        quarantined: false,
+    };
+    let snapshot = seal_snapshot(&f, std::slice::from_ref(&legacy));
+
+    // Configure short retention windows and rolling event cap of 2.
+    let limits = HandleLimits {
+        op_retention_ms: MIN_HANDLE_OP_RETENTION_MS, // 1h
+        rejected_op_retention_ms: MIN_HANDLE_REJECTED_OP_RETENTION_MS, // 10m
+        ownership_retention_ms: MIN_HANDLE_OP_RETENTION_MS, // 1h
+        max_retained_events: 2,
+        ..Default::default()
+    };
+    let r: Result<()> = update(&f.ic, f.handle, f.sns, "admin_set_limits", (limits,));
+    r.unwrap();
+
+    // 1. Rejected registration (0 allowance) -> pruned after 10m.
+    let rejected = registration(&f, &owner, "ttlreject", 1);
+    authorize(&f, 1, &rejected.intent);
+    assert!(matches!(register(&f, &rejected), Err(Error::Unavailable(_))));
+    assert!(operation(&f, &rejected).is_ok());
+
+    // 2. Committed registration -> pruned after 1h.
+    let paid_name = registration(&f, &owner, "ttlpaid", 2);
+    f.mint(person(1), price("ttlpaid") + price("ttlunknown"));
+    f.approve_handle(person(1), price("ttlpaid") + price("ttlunknown"));
+    authorize(&f, 1, &paid_name.intent);
+    assert_eq!(register(&f, &paid_name).unwrap().phase, HandlePhase::Committed);
+
+    // 3. Legacy claim + transfer -> OWNERSHIP receipts pruned after 1h; total 3 events (> cap 2).
+    let claim = claim_intent(&f, &owner, &snapshot, &legacy, 3);
+    authorize(&f, 1, &claim);
+    let claimed: Result<HandleRecord> = update(
+        &f.ic,
+        f.handle,
+        person(1),
+        "claim_legacy_handle",
+        (&claim, snapshot.snapshot_id),
+    );
+    claimed.unwrap();
+
+    let (from, accept) = transfer_intents(&f, &owner, &target, "ttlclaim", 1, 4);
+    authorize(&f, 1, &from);
+    authorize(&f, 2, &accept);
+    let moved: Result<HandleRecord> = update(
+        &f.ic,
+        f.handle,
+        person(1),
+        "transfer_handle",
+        (&from, &accept),
+    );
+    let moved = moved.unwrap();
+    assert_eq!(moved.version, 2);
+
+    // Rolling cap evicted event 0 (keeping events 1 and 2) with unbroken event_tip.
+    let ev0: Option<HandleEvent> = query(&f.ic, f.handle, person(1), "get_handle_event", (0u64,));
+    assert_eq!(ev0, None);
+    let batch_ev: Result<Vec<HandleEvent>> =
+        query(&f.ic, f.handle, person(1), "get_handle_events", (0u64, 10u16));
+    let batch_ev = batch_ev.unwrap();
+    assert_eq!(batch_ev.len(), 2);
+    assert_eq!(batch_ev[0].sequence, 1);
+    assert_eq!(batch_ev[1].sequence, 2);
+    assert_eq!(digest("dmsg/handle-event/v1", &batch_ev[1]), moved.event_tip);
+
+    // 4. ChargeUnknown operation -> MUST NEVER be pruned by TTL.
+    let unknown = registration(&f, &owner, "ttlunknown", 5);
+    authorize(&f, 1, &unknown.intent);
+    void(
+        &f.ic,
+        f.ledger,
+        Principal::anonymous(),
+        "lose_next_response",
+        (),
+    );
+    assert_eq!(register(&f, &unknown), Err(Error::ExecutionUnknown));
+
+    // After 11 minutes: rejected op pruned by timer; committed op & ownership remain.
+    f.ic.advance_time(Duration::from_secs(11 * 60));
+    f.ic.tick();
+    f.ic.tick();
+    assert_eq!(operation(&f, &rejected), Err(Error::NotFound));
+    assert!(operation(&f, &paid_name).is_ok());
+    assert_eq!(
+        operation(&f, &unknown).unwrap().phase,
+        HandlePhase::ChargeUnknown
+    );
+    let s1 = stats_of(&f);
+    assert_eq!(s1.pruned_ops, 1);
+    assert_eq!(s1.pruned_events, 1);
+    assert_eq!(s1.events_total, 3);
+    assert_eq!(s1.events_retained, 2);
+
+    // After 61 minutes: committed op & both ownership receipts pruned; ChargeUnknown intact.
+    f.ic.advance_time(Duration::from_secs(55 * 60));
+    f.ic.tick();
+    f.ic.tick();
+    assert_eq!(operation(&f, &paid_name), Err(Error::NotFound));
+    assert_eq!(
+        operation(&f, &unknown).unwrap().phase,
+        HandlePhase::ChargeUnknown
+    );
+    let s2 = stats_of(&f);
+    assert_eq!(s2.ops, 1); // only ChargeUnknown
+    assert_eq!(s2.ownership_receipts, 0);
+    assert_eq!(s2.expiry_entries, 0);
+    assert_eq!(s2.pruned_ops, 2);
+    assert_eq!(s2.pruned_ownership, 2);
+
+    // After TTL pruning, NAMES_V2 and version CAS still prevent any double execution.
+    assert_refused(&f.ic, f.handle, person(1), "register_handle", (&paid_name,));
+    assert_refused(
+        &f.ic,
+        f.handle,
+        person(1),
+        "claim_legacy_handle",
+        (&claim, snapshot.snapshot_id),
+    );
+    assert_refused(
+        &f.ic,
+        f.handle,
+        person(1),
+        "transfer_handle",
+        (&from, &accept),
+    );
+}
+
+#[test]
+fn handle_admin_retire_unknown_releases_stuck_locks_after_window() {
+    let f = Fixture::new();
+    let owner = f.create(1);
+    let other = f.create(2);
+    seal_snapshot(&f, &[]);
+
+    let limits = HandleLimits {
+        unknown_retire_after_ms: MIN_HANDLE_UNKNOWN_RETIRE_AFTER_MS, // 25h
+        rejected_op_retention_ms: MIN_HANDLE_REJECTED_OP_RETENTION_MS, // 10m
+        ..Default::default()
+    };
+    let r: Result<()> = update(&f.ic, f.handle, f.sns, "admin_set_limits", (limits,));
+    r.unwrap();
+
+    // Charge whose response was lost; test ledger triggers lose_next_response on valid transfer.
+    f.mint(person(1), price("stuckname"));
+    f.approve_handle(person(1), price("stuckname"));
+    let stuck = registration(&f, &owner, "stuckname", 1);
+    authorize(&f, 1, &stuck.intent);
+    void(
+        &f.ic,
+        f.ledger,
+        Principal::anonymous(),
+        "lose_next_response",
+        (),
+    );
+    assert_eq!(register(&f, &stuck), Err(Error::ExecutionUnknown));
+    assert_eq!(stats_of(&f).pending, 1);
+
+    // Validator and update both refuse retirement before 25h.
+    let early_val: std::result::Result<String, String> = query(
+        &f.ic,
+        f.handle,
+        person(99),
+        "validate_admin_retire_unknown",
+        (&owner, stuck.intent.op_id, "verified no debit"),
+    );
+    assert_eq!(early_val, Err("Pending".into()));
+    let early: Result<HandleOperation> = update(
+        &f.ic,
+        f.handle,
+        f.sns,
+        "admin_retire_unknown",
+        (&owner, stuck.intent.op_id, "verified no debit"),
+    );
+    assert_eq!(early, Err(Error::Pending));
+
+    // Advance past 25h: governance retires it, freeing name, account and pending count.
+    f.ic.advance_time(Duration::from_secs(25 * 3600 + 1));
+    f.ic.tick();
+    let preview: std::result::Result<String, String> = query(
+        &f.ic,
+        f.handle,
+        person(99),
+        "validate_admin_retire_unknown",
+        (&owner, stuck.intent.op_id, "verified no debit"),
+    );
+    assert!(preview.unwrap().contains("stuckname"));
+
+    let retired: Result<HandleOperation> = update(
+        &f.ic,
+        f.handle,
+        f.sns,
+        "admin_retire_unknown",
+        (&owner, stuck.intent.op_id, "verified no debit"),
+    );
+    assert_eq!(
+        retired.unwrap().phase,
+        HandlePhase::Rejected {
+            reason: "verified no debit".into()
+        }
+    );
+    let st = stats_of(&f);
+    assert_eq!(st.pending, 0);
+    assert_eq!(st.locks, 0);
+    assert_eq!(st.active_accounts, 0);
+    assert_eq!(st.retired_unknown, 1);
+
+    // Same name and original account are both unlocked and usable again.
+    f.mint(person(1), 2 * price("stuckname"));
+    f.approve_handle(person(1), 2 * price("stuckname"));
+    let fresh_other = registration(&f, &other, "stuckname", 2);
+    authorize(&f, 2, &fresh_other.intent);
+    assert_eq!(
+        register(&f, &fresh_other).unwrap().phase,
+        HandlePhase::Committed
+    );
+    let owner_new = registration(&f, &owner, "ownerfree", 3);
+    authorize(&f, 1, &owner_new.intent);
+    assert_eq!(
+        register(&f, &owner_new).unwrap().phase,
+        HandlePhase::Committed
+    );
+
+    // Retired op is also TTL-pruned via explicit admin prune after 10m.
+    f.ic.advance_time(Duration::from_secs(11 * 60));
+    let report: Result<HandlePruneReport> =
+        update(&f.ic, f.handle, f.sns, "prune_handle_history", (64u32,));
+    let report = report.unwrap();
+    assert_eq!(report.pruned_ops, 1);
+    assert_eq!(operation(&f, &stuck), Err(Error::NotFound));
+}
+
+#[test]
+fn handle_governance_limits_pause_home_pause_and_rate_limits() {
+    let f = Fixture::new();
+    let owner = f.create(1);
+    let target = f.create(2);
+    seal_snapshot(&f, &[]);
+
+    // Prepare one ChargeUnknown op before pausing, to verify settlement stays open.
+    f.mint(person(1), 5 * price("pausetest"));
+    f.approve_handle(person(1), price("pausetest"));
+    let pending_op = registration(&f, &target, "pausetest", 1);
+    authorize(&f, 2, &pending_op.intent);
+    void(
+        &f.ic,
+        f.ledger,
+        Principal::anonymous(),
+        "lose_next_response",
+        (),
+    );
+    assert_eq!(register(&f, &pending_op), Err(Error::ExecutionUnknown));
+
+    // Global emergency pause blocks new writes, while commit_handle still settles!
+    let mut paused = HandleLimits {
+        paused: true,
+        ..Default::default()
+    };
+    let r: Result<()> = update(&f.ic, f.handle, f.sns, "admin_set_limits", (&paused,));
+    r.unwrap();
+    let blocked = registration(&f, &owner, "blockednew", 2);
+    authorize(&f, 1, &blocked.intent);
+    assert_refused(&f.ic, f.handle, person(1), "register_handle", (&blocked,));
+    assert_eq!(
+        commit(&f, &pending_op).unwrap().phase,
+        HandlePhase::Committed
+    );
+
+    // Unpause, then pause only `f.user`.
+    paused.paused = false;
+    let r: Result<()> = update(&f.ic, f.handle, f.sns, "admin_set_limits", (&paused,));
+    r.unwrap();
+    let val_pause: std::result::Result<String, String> = query(
+        &f.ic,
+        f.handle,
+        person(99),
+        "validate_admin_set_home_paused",
+        (f.user, true),
+    );
+    assert!(val_pause.unwrap().starts_with("Pause new handle operations"));
+    let r: Result<()> = update(
+        &f.ic,
+        f.handle,
+        f.sns,
+        "admin_set_home_paused",
+        (f.user, true),
+    );
+    r.unwrap();
+    assert_eq!(policy_of(&f).paused_homes, vec![f.user]);
+    assert_refused(&f.ic, f.handle, person(1), "register_handle", (&blocked,));
+    let r: Result<()> = update(
+        &f.ic,
+        f.handle,
+        f.sns,
+        "admin_set_home_paused",
+        (f.user, false),
+    );
+    r.unwrap();
+
+    // Per-account daily registration failure limit blocks 0-allowance spam.
+    let tight = HandleLimits {
+        account_daily_registration_failures: 1,
+        account_daily_transfers: 1,
+        handle_transfer_cooldown_ms: 60_000,
+        auth_failures_per_minute: 1,
+        ..Default::default()
+    };
+    let r: Result<()> = update(&f.ic, f.handle, f.sns, "admin_set_limits", (&tight,));
+    r.unwrap();
+
+    // 1 rejected reg (0 allowance left) hits account_daily_registration_failures = 1.
+    assert!(matches!(register(&f, &blocked), Err(Error::Unavailable(_))));
+    let blocked2 = registration(&f, &owner, "blockedtwo", 3);
+    authorize(&f, 1, &blocked2.intent);
+    assert_refused(&f.ic, f.handle, person(1), "register_handle", (&blocked2,));
+
+    // 1 unauthorized consume() triggers global auth_failures_per_minute = 1.
+    let unauth = registration(&f, &target, "unauthtest", 4);
+    assert_eq!(register(&f, &unauth), Err(Error::NotFound));
+    let unauth2 = registration(&f, &target, "unauthtwo", 5);
+    assert_refused(&f.ic, f.handle, person(1), "register_handle", (&unauth2,));
+
+    // Next minute restores auth failure budget; transfer quota & cooldown enforce limits.
+    f.ic.advance_time(Duration::from_secs(61));
+    let (from1, accept1) = transfer_intents(&f, &target, &owner, "pausetest", 1, 6);
+    authorize(&f, 2, &from1);
+    authorize(&f, 1, &accept1);
+    let moved: Result<HandleRecord> = update(
+        &f.ic,
+        f.handle,
+        person(1),
+        "transfer_handle",
+        (&from1, &accept1),
+    );
+    assert_eq!(moved.unwrap().version, 2);
+
+    // Immediate transfer back is refused by handle_transfer_cooldown_ms = 60s.
+    let (from2, accept2) = transfer_intents(&f, &owner, &target, "pausetest", 2, 7);
+    authorize(&f, 1, &from2);
+    authorize(&f, 2, &accept2);
+    assert_refused(
+        &f.ic,
+        f.handle,
+        person(1),
+        "transfer_handle",
+        (&from2, &accept2),
+    );
+    f.ic.advance_time(Duration::from_secs(61));
+    f.ic.tick();
+    let moved2: Result<HandleRecord> = update(
+        &f.ic,
+        f.handle,
+        person(1),
+        "transfer_handle",
+        (&from2, &accept2),
+    );
+    assert_eq!(moved2.unwrap().version, 3);
+
+    // `min_liquid_cycles` above a low-cycle canister's balance refuses new writes cleanly.
+    let low = f.ic.create_canister();
+    f.ic.add_cycles(low, 5_000_000_000_000); // 5T cycles
+    let low_init = HandleInit {
+        environment: Environment::Local,
+        issuer_namespace: "https://dmsg.example/u/".into(),
+        user_homes: vec![f.user],
+        registration_homes: vec![f.user],
+        ledger: f.ledger,
+        ledger_fee: 10,
+        revenue: handle_revenue(),
+        max_pending: 16,
+        governance: f.sns,
+    };
+    f.ic.install_canister(
+        low,
+        wasm("dmsg_handle"),
+        candid::encode_one(&low_init).unwrap(),
+        None,
+    );
+    let snap = LegacySnapshot {
+        source_canister: person(80),
+        snapshot_id: Hash::new([6; 32]),
+        freeze_version: 1,
+        event_tip: Hash::new([0; 32]),
+        count: 0,
+        entries_digest: Hash::new([0; 32]),
+    };
+    let r: Result<()> = update(&f.ic, low, f.sns, "begin_legacy_snapshot", (snap,));
+    r.unwrap();
+    let r: Result<SnapshotProgress> = update(&f.ic, low, f.sns, "seal_legacy_snapshot", ());
+    r.unwrap();
+    let high_floor = HandleLimits {
+        min_liquid_cycles: 10_000_000_000_000, // 10T > 5T balance
+        ..Default::default()
+    };
+    let r: Result<()> = update(&f.ic, low, f.sns, "admin_set_limits", (high_floor,));
+    r.unwrap();
+    let mut low_reg = registration(&f, &owner, "lowcycles", 8);
+    low_reg.intent.handle_canister = low;
+    assert_refused(&f.ic, low, person(1), "register_handle", (&low_reg,));
+}
+
+#[test]
+fn handle_schema_10_and_11_upgrade_migrates_incrementally_and_preserves_proofs() {
+    use cbor2::Cbor;
+    use dmsg_runtime::{
+        name_tree::NameTree,
+        stable_types::{HandleInitRepr, HandleRecordRepr, SnapshotProgressRepr},
+        storage::{CompactStored, StableCodec},
+    };
+    use ic_stable_structures::{
+        StableBTreeMap, StableBTreeSet, StableCell, StableLog,
+        memory_manager::{MemoryId, MemoryManager},
+    };
+    use std::{cell::RefCell, rc::Rc};
+
+    #[derive(Clone, Cbor)]
+    struct OldConfigRepr {
+        #[cbor(key = 1)]
+        schema: u16,
+        #[cbor(key = 2)]
+        init: HandleInitRepr,
+        #[cbor(key = 3)]
+        progress: SnapshotProgressRepr,
+        #[cbor(key = 5)]
+        event_tip: Hash,
+        #[cbor(key = 6)]
+        pending: u32,
+    }
+    #[derive(Clone, Cbor)]
+    struct OldReceiptRepr {
+        #[cbor(key = 1)]
+        digest: Hash,
+        #[cbor(key = 2)]
+        record: HandleRecordRepr,
+    }
+    struct OldConfig(OldConfigRepr);
+    impl StableCodec for OldConfig {
+        type Repr = OldConfigRepr;
+        fn to_repr(&self) -> Self::Repr {
+            self.0.clone()
+        }
+        fn from_repr(repr: Self::Repr) -> Self {
+            Self(repr)
+        }
+    }
+    struct OldReceipt(OldReceiptRepr);
+    impl StableCodec for OldReceipt {
+        type Repr = OldReceiptRepr;
+        fn to_repr(&self) -> Self::Repr {
+            self.0.clone()
+        }
+        fn from_repr(repr: Self::Repr) -> Self {
+            Self(repr)
+        }
+    }
+
+    for from_schema in [10u16, 11u16] {
+        let f = Fixture::new();
+        let owner = f.create(1);
+        let init: HandleInit = query(&f.ic, f.handle, person(1), "get_handle_config", ());
+        let snap = LegacySnapshot {
+            source_canister: person(80),
+            snapshot_id: Hash::new([9; 32]),
+            freeze_version: 1,
+            event_tip: Hash::new([0; 32]),
+            count: 0,
+            entries_digest: Hash::new([0; 32]),
+        };
+        let ev0 = HandleEvent {
+            sequence: 0,
+            previous: Hash::new([0; 32]),
+            handle: "legacyone".into(),
+            from: None,
+            to: owner,
+            version: 1,
+            at: time(&f.ic),
+            legacy_snapshot: snap.snapshot_id,
+        };
+        let tip0 = digest("dmsg/handle-event/v1", &ev0);
+        let rec0 = HandleRecord {
+            handle: "legacyone".into(),
+            display_handle: Some("LegacyOne".into()),
+            owner_account: owner,
+            version: 1,
+            event_tip: tip0,
+        };
+        let rec1 = HandleRecord {
+            handle: "legacytwo".into(),
+            display_handle: None,
+            owner_account: owner,
+            version: 1,
+            event_tip: tip0,
+        };
+        let receipt_key = digest("dmsg/handle-operation/v1", &(owner, Hash::new([7; 32])));
+        let committed_reg = registration(&f, &owner, "legacyone", 11);
+        let committed_key = digest(
+            "dmsg/handle-operation/v1",
+            &(owner, committed_reg.intent.op_id),
+        );
+        let committed_op = HandleOperation {
+            digest: digest("dmsg/handle-registration/v1", &committed_reg),
+            registration: committed_reg,
+            phase: HandlePhase::Committed,
+            amount: price("legacyone") - 10,
+            payee: init.revenue,
+            created_at: time(&f.ic),
+            memo: Hash::new([3; 32]),
+            ledger_block: Some(0),
+        };
+
+        // Construct a genuine 128-page (8 MiB bucket) schema 10 or 11 stable memory image.
+        let mem = Rc::new(RefCell::new(Vec::<u8>::new()));
+        {
+            let mgr = MemoryManager::init_with_bucket_size(mem.clone(), 128);
+            let mut cfg_cell = StableCell::<CompactStored<Option<OldConfig>>, _>::init(
+                mgr.get(MemoryId::new(0)),
+                CompactStored::new(&None),
+            );
+            cfg_cell.set(CompactStored::some(&OldConfig(OldConfigRepr {
+                schema: from_schema,
+                init: init.to_repr(),
+                progress: SnapshotProgress {
+                    snapshot: Some(snap.clone()),
+                    imported: 0,
+                    rolling_digest: Hash::new([0; 32]),
+                    last_handle: None,
+                    sealed: true,
+                }
+                .to_repr(),
+                event_tip: tip0,
+                pending: 0,
+            })));
+            let mut names = StableBTreeMap::<Vec<u8>, CompactStored<HandleRecord>, _>::init(
+                mgr.get(MemoryId::new(1)),
+            );
+            let mut tree = NameTree::new(mgr.get(MemoryId::new(9)));
+            for r in [&rec0, &rec1] {
+                let b = handle_bucket(&r.handle);
+                names.insert(
+                    [&b.to_be_bytes()[..], r.handle.as_bytes()].concat(),
+                    CompactStored::new(r),
+                );
+                tree.update(b, &[(r.handle.as_bytes().to_vec(), canonical(r))]);
+            }
+            if from_schema == 11 {
+                let mut owners = StableBTreeSet::<Vec<u8>, _>::init(mgr.get(MemoryId::new(10)));
+                for r in [&rec0, &rec1] {
+                    owners.insert([owner.as_slice(), r.handle.as_bytes()].concat());
+                }
+            }
+            let mut ops = StableBTreeMap::<[u8; 32], CompactStored<HandleOperation>, _>::init(
+                mgr.get(MemoryId::new(3)),
+            );
+            ops.insert(
+                committed_key.into_array(),
+                CompactStored::new(&committed_op),
+            );
+            let events = StableLog::<CompactStored<HandleEvent>, _, _>::init(
+                mgr.get(MemoryId::new(5)),
+                mgr.get(MemoryId::new(8)),
+            );
+            events.append(&CompactStored::new(&ev0)).unwrap();
+            let mut ownership = StableBTreeMap::<[u8; 32], CompactStored<OldReceipt>, _>::init(
+                mgr.get(MemoryId::new(7)),
+            );
+            ownership.insert(
+                receipt_key.into_array(),
+                CompactStored::new(&OldReceipt(OldReceiptRepr {
+                    digest: Hash::new([8; 32]),
+                    record: rec1.to_repr(),
+                })),
+            );
+        }
+
+        f.ic.set_stable_memory(
+            f.handle,
+            Rc::try_unwrap(mem).unwrap().into_inner(),
+            pocket_ic::common::rest::BlobCompression::NoCompression,
+        );
+        upgrade(&f);
+
+        let st = stats_of(&f);
+        assert_eq!(st.schema, 12);
+        assert!(!st.migration_pending);
+        assert_eq!(st.active_names, 2);
+        assert_eq!(st.legacy_names_pending, 0);
+        assert_eq!(st.owners, 2);
+        assert_eq!(st.events_total, 1);
+        assert_eq!(st.ops, 1);
+        assert_eq!(st.ownership_receipts, 1);
+        assert_eq!(st.expiry_entries, 2); // 1 committed OPS + 1 OWNERSHIP receipt
+
+        verify_names(&f, &[rec0.clone(), rec1.clone()]);
+        assert_eq!(verify_certified_config(&f), init);
+        let listed: Result<Vec<HandleRecord>> = query(
+            &f.ic,
+            f.handle,
+            person(1),
+            "account_handles",
+            (&owner, Option::<String>::None, 10u16),
+        );
+        assert_eq!(listed.unwrap(), vec![rec0, rec1]);
+        let read_ev0: Option<HandleEvent> =
+            query(&f.ic, f.handle, person(1), "get_handle_event", (0u64,));
+        assert_eq!(read_ev0, Some(ev0));
+
+        // New registration appends compact event seq=1 chaining from legacy tip0.
+        let new_reg = registration(&f, &owner, "afterupgrade", 12);
+        f.mint(person(1), price("afterupgrade"));
+        f.approve_handle(person(1), price("afterupgrade"));
+        authorize(&f, 1, &new_reg.intent);
+        assert_eq!(
+            register(&f, &new_reg).unwrap().phase,
+            HandlePhase::Committed
+        );
+        let read_ev1: Option<HandleEvent> =
+            query(&f.ic, f.handle, person(1), "get_handle_event", (1u64,));
+        let ev1 = read_ev1.unwrap();
+        assert_eq!(ev1.sequence, 1);
+        assert_eq!(ev1.previous, tip0);
+        assert_eq!(ev1.legacy_snapshot, snap.snapshot_id);
+
+        // Pre-upgrade terminal OPS and OWNERSHIP receipts expire cleanly after default 7d TTL.
+        f.ic.advance_time(Duration::from_secs(7 * 24 * 3600 + 5));
+        f.ic.tick();
+        f.ic.tick();
+        let st_after = stats_of(&f);
+        assert_eq!(st_after.ops, 0);
+        assert_eq!(st_after.ownership_receipts, 0);
+        assert_eq!(st_after.expiry_entries, 0);
+        assert_eq!(st_after.pruned_ops, 2);
+        assert_eq!(st_after.pruned_ownership, 1);
+    }
 }

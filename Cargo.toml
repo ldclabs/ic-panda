@@ -95,6 +95,9 @@ codegen-units = 1
 [profile.release.package.dmsg_directory]
 codegen-units = 1
 
+[profile.release.package.dmsg_handle]
+codegen-units = 1
+
 [profile.mobile]
 inherits = "release"
 lto = false

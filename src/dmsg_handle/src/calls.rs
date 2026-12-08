@@ -1,21 +1,118 @@
-use dmsg_types::{Error, Hash, Result, ensure};
-use std::{cell::RefCell, collections::BTreeSet};
+use dmsg_types::{AccountId, DAY, Error, Hash, MINUTE, Result, ensure};
+use std::{
+    cell::RefCell,
+    collections::{BTreeMap, BTreeSet},
+};
+
+const MAX_RATE_TRACKED: usize = 65_536;
+const MAX_RETRY_TRACKED: usize = 16_384;
+
+pub(crate) const RETRY_COMMIT: u8 = 1;
+pub(crate) const RETRY_RECONCILE: u8 = 2;
+
+#[derive(Default)]
+struct RateState {
+    auth_minute: u64,
+    auth_failures: u32,
+    account_day: u64,
+    reg_failures: BTreeMap<[u8; 12], u32>,
+    transfers: BTreeMap<[u8; 12], u32>,
+    handle_last_transfer: BTreeMap<[u8; 20], u64>,
+    op_last_retry: BTreeMap<([u8; 32], u8), u64>,
+}
+
+impl RateState {
+    fn sync_minute(&mut self, now: u64) {
+        let minute = now / MINUTE;
+        if minute != self.auth_minute {
+            self.auth_minute = minute;
+            self.auth_failures = 0;
+        }
+    }
+
+    fn sync_day(&mut self, now: u64) {
+        let day = now / DAY;
+        if day != self.account_day {
+            self.account_day = day;
+            self.reg_failures.clear();
+            self.transfers.clear();
+        }
+    }
+}
+
+fn pack_handle(name: &str) -> [u8; 20] {
+    let mut key = [0u8; 20];
+    let bytes = name.as_bytes();
+    debug_assert!(bytes.len() <= 19);
+    key[0] = bytes.len() as u8;
+    key[1..1 + bytes.len()].copy_from_slice(bytes);
+    key
+}
+
+fn evict_lowest(map: &mut BTreeMap<[u8; 12], u32>) {
+    if map.len() < MAX_RATE_TRACKED {
+        return;
+    }
+    if let Some((victim, _)) = map.iter().min_by_key(|&(_, count)| *count) {
+        let victim = *victim;
+        map.remove(&victim);
+    }
+}
+
+fn evict_oldest_handle(map: &mut BTreeMap<[u8; 20], u64>, now: u64, cooldown_ms: u64) {
+    if map.len() < MAX_RATE_TRACKED {
+        return;
+    }
+    let cutoff = now.saturating_sub(cooldown_ms);
+    map.retain(|_, ts| *ts > cutoff);
+    if map.len() >= MAX_RATE_TRACKED
+        && let Some((victim, _)) = map.iter().min_by_key(|&(_, ts)| *ts)
+    {
+        let victim = *victim;
+        map.remove(&victim);
+    }
+}
+
+fn evict_oldest_retry(map: &mut BTreeMap<([u8; 32], u8), u64>, now: u64, cooldown_ms: u64) {
+    if map.len() < MAX_RETRY_TRACKED {
+        return;
+    }
+    let cutoff = now.saturating_sub(cooldown_ms);
+    map.retain(|_, ts| *ts > cutoff);
+    if map.len() >= MAX_RETRY_TRACKED
+        && let Some((victim, _)) = map.iter().min_by_key(|&(_, ts)| *ts)
+    {
+        let victim = *victim;
+        map.remove(&victim);
+    }
+}
 
 thread_local! {
-    static CHARGES: RefCell<BTreeSet<Hash>> = const { RefCell::new(BTreeSet::new()) };
+    static CHARGES: RefCell<BTreeSet<[u8; 32]>> = const { RefCell::new(BTreeSet::new()) };
+    static INFLIGHT_AUTH: RefCell<BTreeSet<[u8; 32]>> = const { RefCell::new(BTreeSet::new()) };
+    static RATES: RefCell<RateState> = RefCell::new(RateState::default());
 }
 
 // A durable Charging phase may outlive its callback. This guard tracks only
 // live calls, drops on CDK cancellation, and disappears on upgrade. The number
 // of guards is bounded by the registry's durable pending-operation limit.
-pub(crate) struct ChargeGuard(Hash);
+pub(crate) struct ChargeGuard([u8; 32]);
 
 impl ChargeGuard {
     pub(crate) fn acquire(key: Hash) -> Result<Self> {
+        let raw = key.into_array();
         CHARGES.with_borrow_mut(|calls| {
-            ensure(calls.insert(key), Error::Pending)?;
-            Ok(Self(key))
+            ensure(calls.insert(raw), Error::Pending)?;
+            Ok(Self(raw))
         })
+    }
+
+    pub(crate) fn is_live(key: &Hash) -> bool {
+        CHARGES.with_borrow(|calls| calls.contains(key.as_slice()))
+    }
+
+    pub(crate) fn live_count() -> u32 {
+        CHARGES.with_borrow(|calls| calls.len() as u32)
     }
 }
 
@@ -23,6 +120,191 @@ impl Drop for ChargeGuard {
     fn drop(&mut self) {
         CHARGES.with_borrow_mut(|calls| calls.remove(&self.0));
     }
+}
+
+// Bounds concurrent outbound `consume_*` calls to user homes and rejects
+// duplicate in-flight checks for the same operation key.
+pub(crate) struct AuthGuard([u8; 32]);
+
+impl AuthGuard {
+    pub(crate) fn acquire(key: Hash, max_inflight: u32) -> Result<Self> {
+        let raw = key.into_array();
+        INFLIGHT_AUTH.with_borrow_mut(|calls| {
+            ensure(!calls.contains(&raw), Error::Pending)?;
+            ensure(calls.len() < max_inflight as usize, Error::QuotaExceeded)?;
+            calls.insert(raw);
+            Ok(Self(raw))
+        })
+    }
+
+    pub(crate) fn check_available(key: &Hash, max_inflight: u32) -> Result<()> {
+        INFLIGHT_AUTH.with_borrow(|calls| {
+            ensure(!calls.contains(key.as_slice()), Error::Pending)?;
+            ensure(calls.len() < max_inflight as usize, Error::QuotaExceeded)
+        })
+    }
+
+    pub(crate) fn inflight_count() -> u32 {
+        INFLIGHT_AUTH.with_borrow(|calls| calls.len() as u32)
+    }
+}
+
+impl Drop for AuthGuard {
+    fn drop(&mut self) {
+        INFLIGHT_AUTH.with_borrow_mut(|calls| calls.remove(&self.0));
+    }
+}
+
+pub(crate) fn auth_failures_in_minute(now: u64) -> u32 {
+    RATES.with_borrow(|r| {
+        if now / MINUTE == r.auth_minute {
+            r.auth_failures
+        } else {
+            0
+        }
+    })
+}
+
+pub(crate) fn check_auth_failure_budget(now: u64, limit: u32) -> Result<()> {
+    ensure(
+        limit > 0 && auth_failures_in_minute(now) < limit,
+        Error::QuotaExceeded,
+    )
+}
+
+pub(crate) fn is_caller_auth_failure(err: &Error) -> bool {
+    matches!(
+        err,
+        Error::NotFound
+            | Error::Expired
+            | Error::IdempotencyConflict
+            | Error::Forbidden
+            | Error::InvalidInput(_)
+            | Error::IntegrityFailed
+            | Error::AuthRequired
+    )
+}
+
+pub(crate) fn record_auth_failure(now: u64) {
+    RATES.with_borrow_mut(|r| {
+        r.sync_minute(now);
+        r.auth_failures = r.auth_failures.saturating_add(1);
+    });
+}
+
+pub(crate) fn check_reg_failure_quota(now: u64, account: &AccountId, limit: u32) -> Result<()> {
+    ensure(limit > 0, Error::QuotaExceeded)?;
+    let count = RATES.with_borrow(|r| {
+        if now / DAY == r.account_day {
+            r.reg_failures.get(&account.0).copied().unwrap_or(0)
+        } else {
+            0
+        }
+    });
+    ensure(count < limit, Error::QuotaExceeded)
+}
+
+pub(crate) fn record_reg_failure(now: u64, account: &AccountId) {
+    RATES.with_borrow_mut(|r| {
+        r.sync_day(now);
+        if !r.reg_failures.contains_key(&account.0) {
+            evict_lowest(&mut r.reg_failures);
+        }
+        let entry = r.reg_failures.entry(account.0).or_insert(0);
+        *entry = entry.saturating_add(1);
+    });
+}
+
+pub(crate) fn check_transfer_quota(now: u64, account: &AccountId, limit: u32) -> Result<()> {
+    ensure(limit > 0, Error::QuotaExceeded)?;
+    let count = RATES.with_borrow(|r| {
+        if now / DAY == r.account_day {
+            r.transfers.get(&account.0).copied().unwrap_or(0)
+        } else {
+            0
+        }
+    });
+    ensure(count < limit, Error::QuotaExceeded)
+}
+
+pub(crate) fn record_transfer(now: u64, account: &AccountId) {
+    RATES.with_borrow_mut(|r| {
+        r.sync_day(now);
+        if !r.transfers.contains_key(&account.0) {
+            evict_lowest(&mut r.transfers);
+        }
+        let entry = r.transfers.entry(account.0).or_insert(0);
+        *entry = entry.saturating_add(1);
+    });
+}
+
+pub(crate) fn check_handle_transfer_cooldown(now: u64, name: &str, cooldown_ms: u64) -> Result<()> {
+    if cooldown_ms == 0 {
+        return Ok(());
+    }
+    let key = pack_handle(name);
+    let ready = RATES.with_borrow(|r| {
+        r.handle_last_transfer
+            .get(&key)
+            .is_none_or(|&last| now.saturating_sub(last) >= cooldown_ms)
+    });
+    ensure(ready, Error::QuotaExceeded)
+}
+
+pub(crate) fn record_handle_transfer(now: u64, name: &str, cooldown_ms: u64) {
+    if cooldown_ms == 0 {
+        return;
+    }
+    let key = pack_handle(name);
+    RATES.with_borrow_mut(|r| {
+        if !r.handle_last_transfer.contains_key(&key) {
+            evict_oldest_handle(&mut r.handle_last_transfer, now, cooldown_ms);
+        }
+        r.handle_last_transfer.insert(key, now);
+    });
+}
+
+pub(crate) fn check_op_retry_cooldown(
+    now: u64,
+    key: &Hash,
+    kind: u8,
+    cooldown_ms: u64,
+) -> Result<()> {
+    if cooldown_ms == 0 {
+        return Ok(());
+    }
+    let ready = RATES.with_borrow(|r| {
+        r.op_last_retry
+            .get(&(key.into_array(), kind))
+            .is_none_or(|&last| now.saturating_sub(last) >= cooldown_ms)
+    });
+    ensure(ready, Error::QuotaExceeded)
+}
+
+pub(crate) fn record_op_retry(now: u64, key: &Hash, kind: u8, cooldown_ms: u64) {
+    if cooldown_ms == 0 {
+        return;
+    }
+    let map_key = (key.into_array(), kind);
+    RATES.with_borrow_mut(|r| {
+        if !r.op_last_retry.contains_key(&map_key) {
+            evict_oldest_retry(&mut r.op_last_retry, now, cooldown_ms);
+        }
+        r.op_last_retry.insert(map_key, now);
+    });
+}
+
+pub(crate) fn clear_op_retry(key: &Hash) {
+    let raw = key.into_array();
+    RATES.with_borrow_mut(|r| {
+        r.op_last_retry.remove(&(raw, RETRY_COMMIT));
+        r.op_last_retry.remove(&(raw, RETRY_RECONCILE));
+    });
+}
+
+#[cfg(test)]
+pub(crate) fn reset_rates_for_test() {
+    RATES.with_borrow_mut(|r| *r = RateState::default());
 }
 
 #[cfg(test)]
@@ -33,10 +315,80 @@ mod tests {
     fn rejected_duplicate_does_not_release_the_live_call() {
         let key = Hash::new([1; 32]);
         let call = ChargeGuard::acquire(key).unwrap();
+        assert!(ChargeGuard::is_live(&key));
         for _ in 0..2 {
             assert!(matches!(ChargeGuard::acquire(key), Err(Error::Pending)));
         }
         drop(call);
+        assert!(!ChargeGuard::is_live(&key));
         assert!(ChargeGuard::acquire(key).is_ok());
+    }
+
+    #[test]
+    fn auth_guard_enforces_dedup_and_global_limit() {
+        let k1 = Hash::new([2; 32]);
+        let k2 = Hash::new([3; 32]);
+        let g1 = AuthGuard::acquire(k1, 1).unwrap();
+        assert_eq!(AuthGuard::check_available(&k1, 2), Err(Error::Pending));
+        assert_eq!(
+            AuthGuard::check_available(&k2, 1),
+            Err(Error::QuotaExceeded)
+        );
+        assert_eq!(AuthGuard::acquire(k1, 2).err(), Some(Error::Pending));
+        assert_eq!(AuthGuard::acquire(k2, 1).err(), Some(Error::QuotaExceeded));
+        drop(g1);
+        assert_eq!(AuthGuard::check_available(&k2, 1), Ok(()));
+        let _g2 = AuthGuard::acquire(k2, 1).unwrap();
+    }
+
+    #[test]
+    fn rate_windows_roll_over_by_minute_and_day() {
+        reset_rates_for_test();
+        let account = AccountId([9; 12]);
+        let key = Hash::new([7; 32]);
+        let t0 = 10 * DAY;
+
+        record_auth_failure(t0);
+        assert_eq!(check_auth_failure_budget(t0, 1), Err(Error::QuotaExceeded));
+        assert_eq!(check_auth_failure_budget(t0 + MINUTE, 1), Ok(()));
+
+        record_reg_failure(t0, &account);
+        assert_eq!(
+            check_reg_failure_quota(t0, &account, 1),
+            Err(Error::QuotaExceeded)
+        );
+        assert_eq!(check_reg_failure_quota(t0 + DAY, &account, 1), Ok(()));
+
+        record_transfer(t0, &account);
+        assert_eq!(
+            check_transfer_quota(t0, &account, 1),
+            Err(Error::QuotaExceeded)
+        );
+        assert_eq!(check_transfer_quota(t0 + DAY, &account, 1), Ok(()));
+
+        record_handle_transfer(t0, "alice", 5_000);
+        assert_eq!(
+            check_handle_transfer_cooldown(t0 + 4_999, "alice", 5_000),
+            Err(Error::QuotaExceeded)
+        );
+        assert_eq!(
+            check_handle_transfer_cooldown(t0 + 5_000, "alice", 5_000),
+            Ok(())
+        );
+
+        record_op_retry(t0, &key, RETRY_RECONCILE, 5_000);
+        assert_eq!(
+            check_op_retry_cooldown(t0 + 1_000, &key, RETRY_RECONCILE, 5_000),
+            Err(Error::QuotaExceeded)
+        );
+        assert_eq!(
+            check_op_retry_cooldown(t0 + 1_000, &key, RETRY_COMMIT, 5_000),
+            Ok(())
+        );
+        clear_op_retry(&key);
+        assert_eq!(
+            check_op_retry_cooldown(t0 + 1_000, &key, RETRY_RECONCILE, 5_000),
+            Ok(())
+        );
     }
 }

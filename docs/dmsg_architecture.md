@@ -122,7 +122,7 @@ Keeping ordinary content off-chain does not mean the entire client or cloud serv
 
 ## 6. Storage and upgrades
 
-Business records and certified indexes primarily live in stable memory. Public wire encoding is separate from compact internal storage. Routine upgrades reload configuration and certified roots; migrations may traverse records, such as the handle schema 10 → 11 owner index and directory schema 6/7 → 8 incremental migration to compact certification trees and compressed chunked blobs.
+Business records and certified indexes primarily live in stable memory. Public wire encoding is separate from compact internal storage. Routine upgrades reload configuration and certified roots; migrations may traverse records, such as handle schema 10/11 → 12 incremental migration to fixed-size name/owner tables, hot/cold config split and expiry index, and directory schema 6/7 → 8 incremental migration to compact certification trees and compressed chunked blobs.
 
 The current user schema is 18, with data-preserving upgrades from 14–17. Legacy accounts retain recovery policy and their existing certified leaf; new accounts and explicit recovery policies use schema 5 security leaves. Wallet schema 1 → 2 preserves member bindings. Stable-layout and wire-schema versions are different numbers.
 
@@ -134,7 +134,7 @@ Accounts, root secrets, funds and accounting must survive upgrades; reinstalling
 | --- | --- | --- |
 | auth | Governance-configurable `max_identities` 1–500M, `daily_registrations` ≤ 10M, `requests_per_minute` / `renewals_per_minute` ≤ 200k, v1 `max_challenges` ≤ 100k (daily and per-minute budgets and the v1 pending limit accept 0 to pause). Max 16 sessions/identity; delegation TTL 12h–30d | [Auth service](../src/dmsg_auth/README.md) |
 | user | 21 million accounts per home; 100,000 new accounts per UTC day | [Account capacity](../src/dmsg_user/README.md#容量与成本) |
-| handle | 10 million active names | [Name capacity](../src/dmsg_handle/README.md#容量与成本) |
+| handle | Option B TTL deduplication (terminal `OPS` default 7d / `Rejected` 24h, `OWNERSHIP` 7d, configurable); governance-configurable `max_active_names` ≤ 500M (default 100M; 0 pauses new registrations/claims), `max_pending` ≤ 100k (default 1,000; 0 pauses), `max_retained_events` ≤ 500M (default 1M; 0 keeps all), `min_liquid_cycles` ≤ 100T (default 10B), per-bucket cap default 1,024, and per-home pause; `ChargeUnknown` retirable by governance after ≥ 25h | [Name capacity](../src/dmsg_handle/README.md#容量与成本) |
 | COSE | Option C TTL-only deduplication (no permanent account state; unbounded lifetime users); governance-configurable `max_active_accounts` ≤ 500M (default 10M), per-account default 5 derivations / 250B cycles / 16 failures per UTC day (0 pauses), terminal retention 1h–7d (default 24h), `Unknown` retention 1h–30d (default 7d); window 64 | [Recovery capacity](../src/dmsg_cose/README.md#容量与扩展) |
 | commerce | Governance ceilings of 50 million beneficiaries and 100 million lifetime orders | [Commerce](../src/dmsg_commerce/README.md) |
 | membership | 1 million full records, 10 million lifetime operations | [Membership](../src/membership/README.md) |

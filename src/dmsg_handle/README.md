@@ -37,20 +37,22 @@ handle 是全局唯一的名称注册表，所有 user home 共用。它不保�
 | 对账 | `reconcile_handle_charge`                                                                                                                  | 任何人，以账本区块为证据     |
 | 认领 | `claim_legacy_handle`                                                                                                                      | 冻结 owner 或冻结管理员      |
 | 转移 | `transfer_handle`                                                                                                                          | 任何人，需携带双方批准       |
-| 查询 | `resolve_handle_certified`、`get_handle_event`、`get_handle_operation`、`get_legacy_reservation`、`is_handle_reserved`、`snapshot_progress`、`get_handle_config` | 任何人                       |
-| 管理 | `begin_legacy_snapshot`、`import_legacy_handles`、`seal_legacy_snapshot`、`update_ledger_fee`、`admin_set_revenue`、`admin_add_user_home`  | controller 或 SNS governance |
-| 预演 | 与每个管理方法同参数的 `validate_*`，如 `validate_import_legacy_handles`                                                                   | 任何人，只读 query           |
+| 查询 | `resolve_handle_certified`、`get_handle_config_certified`、`account_handles`、`get_handle_event`、`get_handle_events`、`get_handle_operation`、`get_legacy_reservation`、`is_handle_reserved`、`snapshot_progress`、`get_handle_config`、`handle_policy`、`handle_stats` | 任何人 |
+| 管理 | `begin_legacy_snapshot`、`import_legacy_handles`、`seal_legacy_snapshot`、`update_ledger_fee`、`admin_set_revenue`、`admin_add_user_home`、`admin_set_registration_homes`、`admin_set_limits`、`admin_set_home_paused`、`admin_retire_unknown`、`prune_handle_history` | controller 或 SNS governance |
+| 预演 | 与治理提案方法同参数的 `validate_*`，如 `validate_import_legacy_handles`、`validate_admin_set_limits`、`validate_admin_retire_unknown`（维护清理方法 `prune_handle_history` 无 `validate_*`） | 任何人，只读 query |
 
 管理方法接受本 canister 的 controller 或初始化固定的 `governance`。`validate_*` 按当前状态执行与对应方法相同的校验，通过时返回给提案投票者看的说明文字，失败时返回错误名；它不修改状态，可用于 SNS 通用提案的验证方法，也可供 controller 提交前预演。
+
+入口准入采用默认拒绝（default-deny）的 `canister_inspect_message` 白名单：未知方法、经 replicated ingress 提交的 query、超限参数载荷、非管理员调用管理方法、匿名调用业务 update，以及本地预检即可判定的无效业务请求（如未封存、全局暂停、home 暂停、格式/条款错误、保留名、锁冲突、重复/额度超限、重试冷却未满、liquid cycles 不足）会在共识执行前直接拒绝；所有 `update` 与 `query` 入口还带有基于 `ic0::msg_arg_data_size()` 的预解码 `guard`，在 Candid 解码前拦截超大载荷。业务 update 方法体内继续执行 `authenticated(caller)` 与完整校验（`inspect_message` 只作提前拒绝）。
 
 ### 授权模型
 
 账户发起的名称操作分两步授权：
 
 1. 账户在 `dmsg_user` 调用 `mutate_account`，命令为 `AuthorizeHandle { intent }`。user 要求 caller 是该账户的认证绑定、账户处于 Active，并由具有 `RootManage` 能力的管理员设备签名整条命令；`intent.account_id` 必须是该账户，`intent.handle_canister` 必须是配置的 handle。设备批准须在 60 秒内提交。注册与旧名认领的授权随批准一同到期；转移任一方的授权自提交起保留十分钟（`TRANSFER_AUTHORIZATION_MS`），同一意图再次授权即续期。每个账户最多同时保留 32 条。user 的 query `get_handle_authorization(account_id, op_id)` 返回仍有效的授权的截止时间，转移双方据此查看对方是否已授权。
-2. handle 处理业务调用时，向账户所在的 user home 调用 `consume_handle_authorization`。转移双方在同一 home 时改用 `consume_handle_transfer_authorizations` 一次核对双方，在不同 home 时分别核对。user 只接受配置的 handle 作为调用者，要求同一 `op_id` 下存有完全相同且未过期的意图。这一步只读，不再检查设备撤销或账户状态；重复执行由 handle 按 `(account_id, op_id)` 去重。
+2. handle 处理业务调用时，向账户所在的 user home 调用 `consume_handle_authorization`。转移双方在同一 home 时改用 `consume_handle_transfer_authorizations` 一次核对双方，在不同 home 时分别核对。出站授权调用受 `AuthGuard` 约束：同一 `(account_id, op_id)` 同时只允许一笔在途授权（并发重复返回 `Pending`），全局在途数不超过 `max_inflight_auth`（默认 256，可配 1–10,000），并受每分钟全局授权失败预算 `auth_failures_per_minute`（默认 120）保护。user 只接受配置的 handle 作为调用者，要求同一 `op_id` 下存有完全相同且未过期的意图。这一步只读，不再检查设备撤销或账户状态；重复执行由 handle 在保留窗口内按 `(account_id, op_id)` 去重。
 
-账户所在的 home 由账户 ID 决定：user home 分配的每个 ID 在第 4–9 字节带有它的分配器指纹，即 `account_allocator_digest(environment, issuer_namespace, home)` 的前 5 字节（与 `dmsg_directory` 的路由相同）。handle 在 `user_homes` 中按指纹查找，找不到返回 `NotFound`。`user_homes` 只能追加：新增分片时由 controller 或 governance 调用 `admin_add_user_home`，各 home 的指纹必须互不相同，最多 64 个。cose、payment、directory 和 commerce 用同名方法登记同一 home，见 [dmsg_canisters](../../docs/dmsg_canisters_zh.md)。
+账户所在的 home 由账户 ID 决定：user home 分配的每个 ID 在第 4–9 字节带有它的分配器指纹，即 `account_allocator_digest(environment, issuer_namespace, home)` 的前 5 字节（与 `dmsg_directory` 的路由相同）。handle 在 `user_homes` 的预排序指纹缓存中二分查找（$O(\log H)$），找不到返回 `NotFound`；若该 home 已被 `admin_set_home_paused` 暂停，新注册、认领和转移返回 `Unavailable`（已有 `commit_handle`、`reconcile_handle_charge` 与重放继续放行）。`user_homes` 只能追加：新增分片时由 controller 或 governance 调用 `admin_add_user_home`，各 home 的指纹必须互不相同，最多 64 个。cose、payment、directory 和 commerce 用同名方法登记同一 home，见 [dmsg_canisters](../../docs/dmsg_canisters_zh.md)。
 
 `HandleIntent` 固定 handle canister、动作、账户、目标账户、预期版本、`op_id` 和 `terms_digest`，`terms_digest` 再固定各动作的具体条款：
 
@@ -95,11 +97,12 @@ handle 是全局唯一的名称注册表，所有 user home 共用。它不保�
 | `Committed`           | 权属、事件、操作终态和锁释放在同一回调中提交                                                    |
 | `Rejected { reason }` | 首次扣款被账本明确拒绝或确定未执行。立即释放锁，该 `op_id` 作废，重放返回同一终态               |
 
-- 重试使用完全相同的账本参数，账本去重窗口内返回 `Duplicate` 即视为已付款。DFINITY ICRC 账本的窗口默认为 24 小时，从 `created_at_time` 起算；结果未知时应在窗口内用 `commit_handle` 重试。窗口过后重试只会被拒绝，操作保持 `ChargeUnknown`，只能用实际区块对账；若扣款从未执行，名称锁和账户锁不会释放。系统不会刷新时间戳，也不会因本地超时释放名称。
+- 重试使用完全相同的账本参数，账本去重窗口内返回 `Duplicate` 即视为已付款。DFINITY ICRC 账本的窗口默认为 24 小时，从 `created_at_time` 起算；结果未知时应在窗口内用 `commit_handle` 重试。窗口过后重试只会被拒绝，操作保持 `ChargeUnknown`，可继续用实际区块通过 `reconcile_handle_charge` 对账；若链下核验确认账本从未扣款且距 `created_at` 已满 `unknown_retire_after_ms`（治理可配 25 小时–90 天，默认 7 天），controller 或 governance 可调用 `admin_retire_unknown(account_id, op_id, reason)` 将其转入 `Rejected` 并释放名称锁、账户锁与 `pending` 计数（预演入口 `validate_admin_retire_unknown`）。系统不会自动刷新时间戳，也不会因本地超时自动释放名称。
 - 出现过未知结果后，后续拒绝不能证明之前没有扣款，操作保持 `ChargeUnknown`。
-- `commit_handle` 只接受付款人。`reconcile_handle_charge` 任何人可调用，但只在区块的付款账户、收款账户（操作的 `payee`）、金额、memo、`created_at_time` 和 spender（handle 的默认账户）全部匹配时提交。
+- `commit_handle` 只接受付款人。`reconcile_handle_charge` 任何非匿名调用者均可调用，但只在区块的付款账户、收款账户（操作的 `payee`）、金额、memo、`created_at_time` 和 spender（handle 的默认账户）全部匹配时提交。两者均受单操作重试冷却 `op_retry_cooldown_ms`（默认 5 秒，可配 0–1 小时）保护。
+- `Rejected { reason }` 的诊断文本持久化前按 UTF-8 字符边界截断至最多 256 字节。
 - 内存中的调用 guard 使同一操作的扣款、重试与对账互斥，执行中返回 `Pending`。升级会清空 guard，遗留的 `Charging` 按结果未知处理。
-- `get_handle_operation(account_id, op_id)` 返回操作的当前状态，客户端据此恢复原流程。
+- `get_handle_operation(account_id, op_id)` 返回保留期内的操作状态，客户端据此恢复原流程。终态 `Committed`（默认 7 天，可配 1 小时–90 天）与 `Rejected`（默认 24 小时，可配 10 分钟–30 天）采用方案 B 时间窗去重，过期后自动淘汰；未决的 `Charging` / `ChargeUnknown` 不参与 TTL 淘汰。
 
 ### 旧名认领
 
@@ -116,51 +119,77 @@ handle 是全局唯一的名称注册表，所有 user home 共用。它不保�
 
 双方的授权都要在调用时有效。一方授权后把令牌交给另一方，令牌要经频道或链接送达，对方还要在自己的设备上批准，所以授权保留十分钟而不是随 60 秒的设备批准到期；缺少一方的授权时 `transfer_handle` 返回 `NotFound`，任一方过期时返回 `Expired`，重新授权同一意图即可。客户端的顺序是：owner 准备令牌（尚不授权），接收方授权 `AcceptTransfer`，owner 从接收方的 user home 读到这份授权后，在十分钟内授权自己的一侧并提交。转出名称在审批中按高风险处理。
 
-认领和转移按 `(account_id, op_id)` 保存请求摘要与原始权属回执：原请求重放返回原结果，即使名称后来又被转移；同一 ID 换了参数返回 `IdempotencyConflict`。
+认领和转移按 `(account_id, op_id)` 保存请求摘要与原始权属回执（方案 B 时间窗去重，默认保留 7 天，可配 1 小时–90 天）：保留期内原请求重放返回原结果，即使名称后来又被转移；同一 ID 换了参数返回 `IdempotencyConflict`。回执过期淘汰后，原授权意图早已超过 60 秒（认领）或 10 分钟（转移）的 user home 有效期，无法重放。
 
 ### 认证查询与事件
 
-认证树只证明名称：叶是 `HandleRecord` 的规范 CBOR，包含当前 owner、版本、产生该权属的事件摘要 `event_tip`，以及新注册的展示大小写 `display_handle`（旧记录省略该字段）。名称按 `handle_bucket(name)`（`digest("dmsg/handle-bucket/v1", name)` 的前 20 位）分进 2^20 个桶，树分两层：
+认证树同时证明名称与公开配置 `HandleInit`：
 
-- 上层是按桶号位组成的二叉标签树：下面没有名称的节点是 `Empty`，否则是 `fork(labeled([0], 左), labeled([1], 右))`。
-- 每个桶是其名称按字节序组成的平衡 `fork` 树，叶为 `labeled(name, leaf(record))`。
+- 名称叶是 `HandleRecord` 的规范 CBOR，包含当前 owner、版本、产生该权属的事件摘要 `event_tip`，以及新注册的展示大小写 `display_handle`（旧记录省略该字段）。名称按 `handle_bucket(name)`（`digest("dmsg/handle-bucket/v1", name)` 的前 20 位）分进 2^20 个桶，树分两层：
+  - 上层是按桶号位组成的二叉标签树：下面没有名称的节点是 `Empty`，否则是 `fork(labeled([0], 左), labeled([1], 右))`。
+  - 每个桶是其名称按字节序组成的平衡 `fork` 树，叶为 `labeled(name, leaf(record))`。
+- 顶层配置叶路径为 `["config"]`，叶字节是 `HandleInit` 的规范 CBOR（含 `environment`、`issuer_namespace`、`user_homes`、`registration_homes`、`ledger`、`ledger_fee`、`revenue`、`max_pending`、`governance`）。当名称树为空时，发布 `labeled("config", leaf(config_cbor))`（由于 `[0]`/`[1]` 字节序小于 `"config"`，名称不存在证明直接由 `labeled("config", pruned(config_leaf_hash))` 构成）；当名称树非空时，发布 `fork(names_tree, labeled("config", leaf(config_cbor)))`。配置字段变更时同步重算并发布根哈希。
 
-名称的证明路径因此是 20 个 `[0]`/`[1]` 标签（桶号从高位到低位）加名称字节。每个节点的哈希存放在 stable memory 的定长数组（64 MiB），写入时只重算所在桶和它上方的 20 个节点；升级不遍历名称，只重新发布根哈希。初始化时即发布空树的根，名称尚不存在时也能给出不存在证明。
+名称的证明路径保持为 20 个 `[0]`/`[1]` 标签（桶号从高位到低位）加名称字节，与旧版验证器完全兼容。每个节点的哈希存放在 stable memory 的定长数组（64 MiB），并在 heap 懒加载缓存顶层 `0..=10` 层共 2,048 个节点（64 KiB）以减少 stable read 系统调用；写入时只重算所在桶和它上方的 20 个节点；升级不遍历名称，只重新发布根哈希。
 
-`resolve_handle_certified` 每次查询 1–64 个名称，返回包含或不存在证明；同一批中落在同一桶的名称只读一次桶。验证者须核对信任根、canister ID、证书时间、witness，并按上述路径查找叶字节。旧名预留和快照进度不进入认证树。
+`resolve_handle_certified` 每次查询 1–64 个名称，返回包含或不存在证明；同一批中落在同一桶的名称只读一次桶并复用预计算的桶内 fork 哈希（单键 $O(\log k)$ 零 SHA-256 构造 witness）；响应直接经单次 Candid 编码与 `manual_reply` 输出，同时检查不超过 256 KiB。`get_handle_config_certified` 返回 `["config"]` 叶的认证批次（`CertifiedBatch`）。验证者须核对信任根、canister ID、证书时间、witness，并按上述路径查找叶字节。旧名预留和快照进度不进入认证树。
 
-每次权属变化追加一条 `HandleEvent`（`StableLog`，序号即追加时的日志长度），事件以 `previous` 串成全局摘要链，摘要为 `digest("dmsg/handle-event/v1", event)`，并记录所属快照 ID。`get_handle_event(sequence)` 是普通 query，`HandleRecord.event_tip` 可用来核对读到的事件。
+每次权属变化追加一条 `HandleEvent`（`EVENTS_V2`，序号单调递增），事件以 `previous` 串成全局摘要链，摘要为 `digest("dmsg/handle-event/v1", event)`，并记录所属快照 ID。默认启用滚动保留上限 `max_retained_events = 1,000,000`（治理可配 `0..=500,000,000`，`0` 表示永久保留全部事件），超出上限时按序淘汰最早事件并推进 `events_floor`；`events_total` 与摘要链 `event_tip` 始终单调连续。`get_handle_event(sequence)` 读取单条，`get_handle_events(start, take)` 批量读取 1–64 条，均为普通 query，`HandleRecord.event_tip` 可用来核对读到的事件。
 
-`get_legacy_reservation`、`is_handle_reserved`、`snapshot_progress`、`get_handle_operation`、`get_handle_config` 也是普通 query。认领会在链上重新核对完整冻结记录，伪造的预留查询结果只会让认领失败。
+`get_legacy_reservation`、`is_handle_reserved`、`snapshot_progress`、`get_handle_operation`、`get_handle_config`、`handle_policy`、`handle_stats` 也是普通 query（`get_handle_config` 保留兼容，待主网升级到 schema 12 后客户端可逐步迁移到 `get_handle_config_certified`）。认领会在链上重新核对完整冻结记录，伪造的预留查询结果只会让认领失败。
 
 `account_handles(account_id, after, take)` 按名称的字节序分页列出账户名下的活跃名称，每页 1–64 条，任何人可查。它不带证书，客户端逐个用 `resolve_handle_certified` 核验后再显示为“我的名称”。
 
 ### 存储
 
-稳定布局为 schema 11。相对 schema 10：新增 memory 10 的 `OWNERS`（owner 账户 ID + 名称）索引，注册、认领和转移在写名称记录时同步更新它；从 schema 10 升级时，`post_upgrade` 遍历一次活跃名称建立索引。未认领的旧名预留没有 owner 账户，不进入索引，所以这次迁移的成本只随已注册或已认领的名称数增长。迁移没有做规模实测：活跃名称很多的实例升级前，先在 PocketIC 中以同规模状态测量指令数，必要时改成分批迁移。schema 10 相对 schema 9：配置增加收入账户 `revenue`，注册操作增加收款账户 `payee`；schema 9 没有迁移路径，2026-10-17 主网 handle 尚未导入旧名，直接重装。schema 9 相对 schema 8：配置用 `environment`、`issuer_namespace`、`user_homes` 取代单个 `home_user`；名称表的键加上桶号前缀；认证树从 heap 移到 memory 9；分配桶从 1 MiB 改为 8 MiB。`post_upgrade` 遇到其他 schema 直接失败，布局变化须编写显式迁移。`MemoryManager` 使用 128 页（8 MiB）分配桶，32,768 个桶可寻址 256 GiB。
+稳定布局为 schema 12。新安装实例的 `MemoryManager` 使用 256 页（16 MiB）分配桶，32,768 个桶可寻址 512 GiB；已有 128 页（8 MiB，256 GiB 上限）分配桶的旧实例原地升级时自动沿用原桶大小。
 
-| Memory | 内容                                                                                                            |
-| -----: | --------------------------------------------------------------------------------------------------------------- |
-|      0 | 配置 `StableCell`：`HandleInit`（含 `governance`、`user_homes` 和 `revenue`）、快照进度、事件链 tip、未决扣款数 |
-|      1 | `NAMES`：桶号（4 字节大端）+ 名称 → `HandleRecord`，同一桶的名称连续存放                                        |
-|      2 | `LEGACY`：名称 → `LegacyReservation`                                                                            |
-|      3 | `OPS`：op key → 注册收费操作                                                                                    |
-|      4 | `LOCKS`：名称 → 持锁操作的 op key                                                                               |
-|   5、8 | `EVENTS`：`StableLog` 的索引与数据                                                                              |
-|      6 | `ACTIVE_ACCOUNTS`：有未决扣款的账户                                                                             |
-|      7 | `OWNERSHIP`：op key → 认领或转移回执                                                                            |
-|      9 | 认证树：2^21 个节点哈希的定长数组，`Empty` 节点存为全零                                                         |
-|     10 | `OWNERS`：owner 账户 ID + 名称，列出账户名下的活跃名称                                                          |
+相对 schema 11 的主要变化：
 
-op key 为 `digest("dmsg/handle-operation/v1", (account_id, op_id))`。私有的 `stable_codec.rs` 用 CBOR 整数 map key 保存记录，不影响公开 Candid、摘要和认证叶编码。heap 只保存已解码的配置（每次变更同步写入 stable cell）和调用 guard。没有 `pre_upgrade`；`post_upgrade` 校验 schema 并重新发布根哈希，除 schema 10 到 11 的一次性索引迁移外，成本与名称数无关。操作、回执和事件只增不删，以保持幂等语义。
+- **冷热配置拆分（memory 0）**：通过 `RestrictedMemory` 将 memory 0 拆为 `0..127` 页的冷配置 `STABLE_CONFIG` 与第 `127..128` 页的定长 88 字节热状态 `STABLE_HOT`（`pending`、`event_tip`、`events_total`、`events_floor` 及累计清理计数），常规写入不再反复 CBOR 编码和重写完整配置。
+- **紧凑定长/有界 v2 表（memory 11–13）**：
+  - `NAMES_V2`（memory 11）：`NameKey`（有界 23 字节：4 字节大端桶号 + 1–19 字节规范名）→ 定长 55 字节 `FixedHandleRecord`（`owner[12] + version[8] + event_tip[32] + display_mask[3]`，其中 20 位掩码编码是否存在 `display_handle` 及最多 19 个 ASCII 字母的大写位，认证 CBOR 直接在栈上 160 字节缓冲写出，零堆分配）。
+  - `OWNERS_V2`（memory 12）：`OwnerKey`（有界 31 字节：12 字节 `AccountId` + 1–19 字节规范名）。
+  - `EVENTS_V2`（memory 13）：`u64` 序号 → `CompactEvent`（有界 94 字节，省略键中已含的 `sequence` 与配置中固定的 32 字节 `legacy_snapshot`，`version` 用无符号 LEB128 编码），支持按 `max_retained_events` 滚动删除最旧事件。
+- **方案 B 过期索引（memory 14）**：`EXPIRY` 存定长 41 字节键 `[retire_at_be:8 | kind:1 | op_key:32]`，仅跟踪终态 `OPS`（`Committed` / `Rejected`）与 `OWNERSHIP` 回执；采用**单次按需定时器**（队列为空时 0 tick）+ 写路径顺带清理（最多 8 条）+ 管理入口 `prune_handle_history(limit)` 兜底。
+- **支持从 schema 10 与 schema 11 增量原地升级**：`post_upgrade` 在单次 20B 指令预算内联推进迁移游标，剩余部分交由零延迟 `ic_cdk_timers`（单批 15B 预算）后台分批完成，期间通过双读/互斥写保持查询与写入可用；迁移将 `LEGACY_NAMES`（memory 1）迁入 `NAMES_V2` + `OWNERS_V2`、清空 `LEGACY_OWNERS`（memory 10）、并为升级前已存在的终态 `OPS` 与 `OWNERSHIP` 建立 `EXPIRY` 索引；历史 `LEGACY_EVENTS`（memory 5、8）在 `legacy_events_end` 前保持只读回退，新事件写入 `EVENTS_V2`。`post_upgrade` 遇到 10/11/12 之外的 schema 直接失败。
+
+| Memory | 内容 |
+| -----: | ---- |
+| 0 (`0..127`) | 冷配置 `StableCell`：`HandleInit`、快照进度、`HandleLimits`、`paused_homes`、迁移游标、`legacy_events_end` |
+| 0 (`127..128`) | `STABLE_HOT`：定长 88 字节热状态（`pending`、`event_tip`、`events_total`、`events_floor`、累计清理/退役计数） |
+| 1 | `LEGACY_NAMES`（旧 schema 10/11 活跃名称表，懒初始化，增量迁入 memory 11 后排空） |
+| 2 | `LEGACY`：名称 → `LegacyReservation` |
+| 3 | `OPS`：op key → 注册收费操作（终态按方案 B TTL 淘汰） |
+| 4 | `LOCKS`：名称 → 持锁操作的 op key |
+| 5、8 | `LEGACY_EVENTS`（旧 schema `StableLog` 索引与数据，懒初始化，按 `legacy_events_end` 只读回退） |
+| 6 | `ACTIVE_ACCOUNTS`：有未决扣款的账户 |
+| 7 | `OWNERSHIP`：op key → 认领或转移回执（按方案 B TTL 淘汰） |
+| 9 | 认证树：2^21 个节点哈希的定长数组（64 MiB），`Empty` 节点存为全零 |
+| 10 | `LEGACY_OWNERS`（旧 schema 11 owner 索引，懒初始化，迁移期间排空） |
+| 11 | `NAMES_V2`：`NameKey`（≤ 23 B）→ `FixedHandleRecord`（55 B），同一桶的名称连续存放 |
+| 12 | `OWNERS_V2`：`OwnerKey`（≤ 31 B），列出账户名下的活跃名称 |
+| 13 | `EVENTS_V2`：`sequence (u64)` → `CompactEvent`（≤ 94 B），支持滚动淘汰 |
+| 14 | `EXPIRY`：定长 41 B 键 `[retire_at_be:8 | kind:1 | op_key:32]`，懒初始化 |
+
+op key 为 `digest("dmsg/handle-operation/v1", (account_id, op_id))`。私有的 `stable_codec.rs` 负责冷配置兼容 CBOR 与定长/紧凑二进制编码，不影响公开 Candid、摘要和认证叶编码。heap 保存 `CachedConfig`（含预排序 `home_fingerprints`、`paused_homes` 与预编码的 `config_cbor` / 哈希）、认证树顶层 64 KiB 节点缓存、调用 guard（`ChargeGuard` / `AuthGuard`）和有界限流表（`RateState`）。没有 `pre_upgrade`；`post_upgrade` 校验 schema、记录 `performance_counter(1)` 指令数、推进首批迁移（若有）并重新发布根哈希。
 
 ### 容量与成本
 
-- 活跃名称与未决扣款合计不超过 10,000,000（`MAX_ACTIVE_NAMES`）。新注册和认领在授权前后都检查，为已发出的扣款保留提交位置；达到上限返回 `QuotaExceeded`，转移、重放、重试和对账不受影响。
-- 全局未决扣款不超过 `max_pending`（1–10,000），每个账户同时最多一笔。
-- 旧名快照不超过 1,000,000 条，每批导入 1–256 条，每条最多 16 个冻结管理员。
+治理可通过 `admin_set_limits`（预演 `validate_admin_set_limits`）在线调整以下 `HandleLimits` 参数：
 
-升级不遍历名称（schema 10 到 11 的一次性索引迁移除外）：节点哈希留在 stable memory，`post_upgrade` 只重新发布根哈希。名称数影响的是 stable 存储、名称表 B 树的深度和证明大小。以下为 2026-10-06 在 schema 9、Rust 1.98.1、PocketIC 16.0.0、release 配置下的 `handle_active_name_capacity_profile` 实测，名称均为 20 字节（当时的上限，现为 19 字节，测试已改用 19 字节名称）；每个样本另有 1 条未认领旧名，未模拟同规模的收费操作、事件或回执历史：
+- **活跃名称上限 `max_active_names`**：默认 **100,000,000**（1 亿），治理上限 **500,000,000**（5 亿），设 `0` 暂停新注册与认领（转移、重放、重试与对账不受影响）。
+- **未决扣款上限 `max_pending`**：默认 `1,000`，治理上限 `100,000`（设 `0` 暂停新注册），每个账户同时最多一笔。
+- **紧急暂停与按 home 暂停**：`paused = true` 暂停所有新注册、认领与转移；`admin_set_home_paused(home, bool)` 可单独暂停/恢复指定 user home。
+- **cycles 安全水位 `min_liquid_cycles`**：默认 `10B` cycles，上限 `100T`（`0` 关闭），低于水位时拒绝新写入。
+- **方案 B TTL 保留窗**：`op_retention_ms` 默认 7 天（1 小时–90 天）、`rejected_op_retention_ms` 默认 24 小时（10 分钟–30 天）、`ownership_retention_ms` 默认 7 天（1 小时–90 天）、`unknown_retire_after_ms` 默认 7 天（25 小时–90 天）。
+- **事件滚动上限 `max_retained_events`**：默认 `1,000,000`（`0` 永久保留，上限 `500,000,000`）。
+- **并发、限流与单桶上限**：`max_inflight_auth` 默认 256（1–10,000）、`auth_failures_per_minute` 默认 120（0–100,000）、`account_daily_registration_failures` 默认 16（0–1,000）、`account_daily_transfers` 默认 32（0–10,000）、`handle_transfer_cooldown_ms` 默认 0（0–7 天）、`op_retry_cooldown_ms` 默认 5 秒（0–1 小时）、`max_bucket_names` 默认 `1,024`（`0` 关闭或 `64..=100,000`）。
+- **旧名快照**：不超过 `1,000,000` 条，每批导入 1–256 条，每条最多 16 个冻结管理员。
+
+`dmsg_handle` 已通过 `dmsg_protocol` / `dmsg_runtime` 的最小 `handle` feature、`codegen-units = 1` 与独立 Wasm 构建剥离无关依赖；优化后的 release Wasm 体积实测为原始 `3,438,502` 字节、`ic-wasm metadata` + `shrink` + `wasm-opt -O3` 后 `2,223,535` 字节（约 `2.12 MiB`）、`gzip -n` 后 `737,635` 字节（约 `720.3 KiB`）。
+
+schema 12 常规升级不遍历名称（仅 schema 10/11 → 12 触发增量迁移）。下表为 **2026-10-06 在 schema 9（历史基线，不含 schema 11 的 `OWNERS`/`display_handle`，也不含 schema 12 的紧凑 `NAMES_V2`/`OWNERS_V2` 与 TTL 淘汰）**、Rust 1.98.1、PocketIC 16.0.0、release 配置下的 `handle_active_name_capacity_profile` 实测，名称均为 20 字节（当时的上限，现为 19 字节，测试已更新为 schema 12 布局与 19 字节名称；本轮尚未重跑 1,000 万–1 亿规模 profile）：
 
 | 活跃名称数 | 升级指令数 |   升级 cycles | 一次转移 cycles | heap 字节 |   stable 字节 | 64 名称响应字节 |
 | ---------: | ---------: | ------------: | --------------: | --------: | ------------: | --------------: |
@@ -197,10 +226,10 @@ op key 为 `digest("dmsg/handle-operation/v1", (account_id, op_id))`。私有的
 | `ledger`             | PANDA 账本，须为支持 ICRC-2 与 ICRC-3 `icrc3_get_blocks` 的 DFINITY ICRC 账本；生产为 `druyg-tyaaa-aaaaq-aactq-cai`（[sns_canister_ids.json](../../sns_canister_ids.json) 的 `ledger_canister_id`）。初始化后不可修改            |
 | `ledger_fee`         | 账本当前的 `icrc1_fee`（2026-10-06 主网 PANDA 账本为 10,000），必须小于 100 PANDA；之后用 `update_ledger_fee` 维护                                                                                                               |
 | `revenue`            | 直接接收注册费的 ICRC 账户，例如 ICPanda DAO 多签钱包；之后由 controller 或 governance 用 `admin_set_revenue` 替换，只影响新操作                                                                                                 |
-| `max_pending`        | 全局未决扣款上限，1–10,000                                                                                                                                                                                                       |
+| `max_pending`        | 全局未决扣款上限，初始化要求 1–10,000（后续可通过 `admin_set_limits` 调整为 0–100,000，设 `0` 暂停新注册） |
 | `governance`         | 除 controller 外可以执行管理方法的 SNS governance canister；生产为 `dwv6s-6aaaa-aaaaq-aacta-cai`（[sns_canister_ids.json](../../sns_canister_ids.json) 的 `governance_canister_id`），本地可填部署者 principal。初始化后不可修改 |
 
-`user_homes`、`ledger`、`governance` 和 `revenue.owner` 不能是匿名或管理 canister principal，`revenue.owner` 也不能是本 canister（handle 没有出金方法），`issuer_namespace` 须通过与 `dmsg_user` 相同的格式校验，参数不合法时安装失败。每个 `dmsg_user` 的 `UserInit.handle_canister` 都必须指向本 canister。两者互相引用，所以先创建 canister ID，再分别安装。
+`user_homes`、`ledger`、`governance` 和 `revenue.owner` 不能是匿名或管理 canister principal，`revenue.owner` 也不能是本 canister（handle 没有出金方法）；在 `Production` 环境下，`revenue` 也不允许设为 `governance` 的默认子账户（`subaccount = null` 或全零 32 字节），防止资金锁死在治理默认账户。`issuer_namespace` 须通过与 `dmsg_user` 相同的格式校验，参数不合法时安装失败。每个 `dmsg_user` 的 `UserInit.handle_canister` 都必须指向本 canister。两者互相引用，所以先创建 canister ID，再分别安装。
 
 ### 步骤
 
@@ -265,7 +294,7 @@ op key 为 `digest("dmsg/handle-operation/v1", (account_id, op_id))`。私有的
 
 7. 部署后检查：`get_handle_config` 与安装参数一致；`snapshot_progress` 显示已封存且 `imported` 等于快照 `count`；`resolve_handle_certified` 的证书能通过客户端验证。
 
-8. 封存后立即由官方账户注册容易被用来冒充的通用名称，例如 `admin`、`support`、`official`、`system`、`help`、`security`（2026-10-06 查询时旧系统均未注册）。走正常注册流程，费用直接进入收入账户。
+8. 核对系统与品牌保留名拦截：`admin`、`support`、`official`、`system`、`help`、`security` 等通用职能名及 `dmsg` 前缀已内置于 `RESERVED_SYSTEM_HANDLES`，普通注册会直接返回 `Forbidden`（无法通过 `register_handle` 注册），可用 `is_handle_reserved` 确认。若需为官方账户启用未在保留表中的其他品牌/业务名称，再走正常注册流程，费用直接进入收入账户。
 
 9. 主网验收：用测试账户通过客户端注册一个 7 字节以上的名称，核对账本区块和 `get_handle_operation`，并在客户端验证 `resolve_handle_certified`；核对收入账户收到 `price − ledger_fee`、handle 自己的账户余额为 0；完成一次真实的旧名认领和一次测试账户之间的转移。
 
@@ -276,14 +305,19 @@ op key 为 `digest("dmsg/handle-operation/v1", (account_id, op_id))`。私有的
 1. 把 SNS root（`d7wvo-iiaaa-aaaaq-aacsq-cai`，[sns_canister_ids.json](../../sns_canister_ids.json) 的 `root_canister_id`）加为 controller，再提交 `RegisterDappCanisters` 提案登记 handle，模板见 [proposal-467.sh](../../proposals/proposal-467.sh)。通过后用 `icp canister status dmsg_handle -e ic` 核对 controllers：SNS root 应是唯一的 controller；团队 controller 若仍在，用 `icp canister settings update dmsg_handle -e ic --remove-controller <principal>` 移除。
 2. 提交 `AddGenericNervousSystemFunction` 提案登记通用函数，目标和验证方法都在 handle canister 上。登记时须填写 `topic`；quill 不支持该字段，用 `icp canister call -n ic` 调用 governance 的 `manage_neuron` 提交，参数模板见 [proposal-452.sh](../../proposals/proposal-452.sh)（当时用 dfx 提交）。建议的主题：
 
-   | 目标方法                | 验证方法                         | 主题                                                   |
-   | ----------------------- | -------------------------------- | ------------------------------------------------------ |
-   | `update_ledger_fee`     | `validate_update_ledger_fee`     | `ApplicationBusinessLogic`                             |
-   | `admin_set_revenue`     | `validate_admin_set_revenue`     | `CriticalDappOperations`（关键主题）                   |
-   | `admin_add_user_home`   | `validate_admin_add_user_home`   | `CriticalDappOperations`（关键主题）                   |
-   | `begin_legacy_snapshot` | `validate_begin_legacy_snapshot` | `CriticalDappOperations`（关键主题，交接后仍需迁移时） |
-   | `import_legacy_handles` | `validate_import_legacy_handles` | 同上                                                   |
-   | `seal_legacy_snapshot`  | `validate_seal_legacy_snapshot`  | 同上                                                   |
+   | 目标方法                       | 验证方法                                | 主题                                                   |
+   | ------------------------------ | --------------------------------------- | ------------------------------------------------------ |
+   | `update_ledger_fee`            | `validate_update_ledger_fee`            | `ApplicationBusinessLogic`                             |
+   | `admin_set_registration_homes` | `validate_admin_set_registration_homes` | `ApplicationBusinessLogic`                             |
+   | `admin_set_limits`             | `validate_admin_set_limits`             | `CriticalDappOperations`（关键主题）                   |
+   | `admin_set_home_paused`        | `validate_admin_set_home_paused`        | `CriticalDappOperations`（关键主题）                   |
+   | `admin_retire_unknown`         | `validate_admin_retire_unknown`         | `CriticalDappOperations`（关键主题）                   |
+   | `admin_set_revenue`            | `validate_admin_set_revenue`            | `CriticalDappOperations`（关键主题）                   |
+   | `admin_add_user_home`          | `validate_admin_add_user_home`          | `CriticalDappOperations`（关键主题）                   |
+   | `prune_handle_history`         | 无（维护清理，也可由 controller 调用）  | `ApplicationBusinessLogic`（按需登记）                 |
+   | `begin_legacy_snapshot`        | `validate_begin_legacy_snapshot`        | `CriticalDappOperations`（关键主题，交接后仍需迁移时） |
+   | `import_legacy_handles`        | `validate_import_legacy_handles`        | 同上                                                   |
+   | `seal_legacy_snapshot`         | `validate_seal_legacy_snapshot`         | 同上                                                   |
 
 3. 之后用 `ExecuteGenericNervousSystemFunction` 提案执行，载荷是目标方法的 Candid 参数，可用 `didc encode -d src/dmsg_handle/dmsg_handle.did -m <method> '<参数>'` 生成；迁移计划中的 `candid_hex` 可直接作为载荷。
 4. 升级改用 `UpgradeSnsControlledCanister` 提案，Wasm 用 release 产物，`canister_upgrade_arg` 留空（`post_upgrade` 不读参数）；SNS 默认先停止 canister 再升级。
@@ -297,9 +331,9 @@ op key 为 `digest("dmsg/handle-operation/v1", (account_id, op_id))`。私有的
 - 账本手续费变化时，由 controller 或 governance 调用 `update_ledger_fee(fee)`，新值仍须小于 100 PANDA。它只影响新订单：已有操作保留原金额、fee、memo 和账本时间，客户端按新配置重新准备报价。
 - 注册费直接进入收入账户。更换时由 controller 或 governance 调用 `admin_set_revenue(account)`，`validate_admin_set_revenue` 预演并显示当前账户。它只影响新操作：已发出扣款的操作保留原 `payee`，重试与对账都按它核对。owner 不能是本 canister：handle 没有出金方法，转入自己账户的 PANDA 无法再转出。
 
-  收入账户选 SNS 国库时，用 governance 的 `token-distribution` 子账户 `f6cc24dd368235dbdf2b3c792e399ac10f00a0003373de6d0960ae55ca873ebb`（与 luckypool 的 `admin_collect_tokens` 相同），不要用 governance 的默认账户（`subaccount = null`），转入那里的 PANDA 可能无法再转出。
+  收入账户选 SNS 国库时，用 governance 的 `token-distribution` 子账户 `f6cc24dd368235dbdf2b3c792e399ac10f00a0003373de6d0960ae55ca873ebb`（与 luckypool 的 `admin_collect_tokens` 相同）。`Production` 环境下代码会直接拒绝 `governance` 的默认账户（`subaccount = null` 或全零 32 字节），非生产环境 `validate_admin_set_revenue` 也会附加警告，防止转入的 PANDA 无法再转出。
 
-- 交给 SNS 前，由 controller 升级。升级要求 schema 不变。先停止 canister，让在途的账本回调完成，再用 release 产物升级、启动并查看日志：
+- 交给 SNS 前，由 controller 升级。支持 schema 12 原地升级以及从 schema 10 / 11 增量迁移到 schema 12（其他 schema 直接失败）。先停止 canister，让在途的账本回调完成，再用 release 产物升级、启动并查看日志：
 
   ```sh
   icp canister metadata dmsg_handle candid:service -e ic > deployed.did
@@ -310,7 +344,7 @@ op key 为 `digest("dmsg/handle-operation/v1", (account_id, op_id))`。私有的
   icp canister logs dmsg_handle -e ic
   ```
 
-  `dmsg_handle.did` 取自同一 release，停止 canister 前先用 `didc check` 确认新接口兼容已部署的接口。`icp canister install` 升级前还会比较新 Wasm 内嵌的 `candid:service` 与已部署的接口，不兼容时停下，不要用 `--yes` 跳过。升级不传参数：`post_upgrade` 不读取参数，不要重新提供 `HandleInit`，它不会修改配置。日志中的 `handle_upgrade names=… instructions=…` 记录本次重建的名称数和指令数。若升级打断了扣款，操作停在 `Charging` 或 `ChargeUnknown`，由付款人 `commit_handle` 或任何人 `reconcile_handle_charge` 恢复。
+  `dmsg_handle.did` 取自同一 release，停止 canister 前先用 `didc check` 确认新接口兼容已部署的接口。`icp canister install` 升级前还会比较新 Wasm 内嵌的 `candid:service` 与已部署的接口，不兼容时停下，不要用 `--yes` 跳过。升级不传参数：`post_upgrade` 不读取参数，不要重新提供 `HandleInit`，它不会修改配置。日志中的 `handle_upgrade` 记录本次 schema 迁移状态、名称数与 `performance_counter(1)` 指令数；若 `migration_pending = true`，后台定时器会分批完成剩余迁移，也可经 `handle_stats` 观察或由管理员调用 `prune_handle_history` 推进。若升级打断了扣款，操作停在 `Charging` 或 `ChargeUnknown`，由付款人 `commit_handle` 或非匿名调用者 `reconcile_handle_charge` 恢复。
 
 - 升级成本与名称数无关，实测约 4B cycles（主要是安装 Wasm），升级前确认余额。
 
@@ -402,17 +436,18 @@ op key 为 `digest("dmsg/handle-operation/v1", (account_id, op_id))`。私有的
 
 - 隔离名称（`quarantined`）没有解除或处置接口。这类名称在旧系统中由名称账户自己持有，冻结角色表里又没有 role 1 的管理员，没有人能证明控制权；认领返回 `Locked`，名称永久保留。
 - 每个实例只能导入一个旧快照；更换快照需要新实例。
-- 单实例最多 10,000,000 个活跃名称；更大规模须重新实测存储和写入成本，或按名称分片（尚未实现）。
-- 生产部署和真实 PANDA 账本都未验收。
+- 单实例默认上限为 100,000,000（1 亿）活跃名称（治理可配至 500,000,000，默认新装实例 16 MiB 分配桶地址空间 512 GiB；旧 8 MiB 分配桶实例为 256 GiB）；历史 PocketIC 仅在 schema 9 上实测至 1,000 万，更高规模前须重跑容量 profile，跨 canister 名称分片尚未实现。
+- `ChargeUnknown`（或因升级中断的 `Charging`）不会自动超时释放；超过 `unknown_retire_after_ms`（≥ 25 小时）且链下确认未扣款后，可由治理经 `admin_retire_unknown` 退役并释放锁。
+- 生产环境升级到 schema 12 后需通过 `handle_stats` 确认 `migration_pending = false`，之后再按计划将客户端从 `get_handle_config` 迁移到 `get_handle_config_certified`。
 
 ## 实现
 
 | 文件                  | 内容                                                                            |
 | --------------------- | ------------------------------------------------------------------------------- |
-| `src/api.rs`          | Candid 入口、注册扣款状态机、认领、转移、快照导入、治理入口与 `validate_*` 预演 |
-| `src/store.rs`        | 稳定表、配置缓存、回执与 op key、容量常量                                       |
-| `src/calls.rs`        | 扣款调用 guard                                                                  |
-| `src/stable_codec.rs` | 配置、名称、导入、操作、事件和回执的紧凑 CBOR 表示                              |
+| `src/api.rs`          | Candid 入口、默认拒绝 `inspect_message`、预解码 `guard`、注册扣款状态机、认领、转移、快照导入、治理入口与 `validate_*` 预演 |
+| `src/store.rs`        | schema 12 稳定表、冷热拆分、配置缓存、增量迁移、`EXPIRY` 清理、认证根与回执/op key |
+| `src/calls.rs`        | 扣款调用 `ChargeGuard`、出站授权 `AuthGuard` 与有界内存限流表 `RateState` |
+| `src/stable_codec.rs` | 兼容 CBOR 冷配置、定长 `HotState` / `FixedHandleRecord` / `EXPIRY` 键及紧凑 `CompactEvent` |
 
 选择依据参考 ICP 官方的 [Stable structures](https://docs.internetcomputer.org/languages/rust/stable-structures/)、[消息执行原子性](https://docs.internetcomputer.org/references/message-execution-properties/)和[性能测量建议](https://docs.internetcomputer.org/guides/canister-management/optimization/)。
 

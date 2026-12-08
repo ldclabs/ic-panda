@@ -216,3 +216,229 @@ pub struct SnapshotProgress {
     /// Whether the imported snapshot has been finalized.
     pub sealed: bool,
 }
+
+/// One hour expressed in milliseconds.
+const HOUR_MS: u64 = 60 * MINUTE;
+
+/// Default maximum simultaneously active names plus pending charges (100M).
+pub const DEFAULT_HANDLE_MAX_ACTIVE_NAMES: u64 = 100_000_000;
+/// Hard ceiling on governance-configured `max_active_names` (500M).
+pub const MAX_HANDLE_ACTIVE_NAMES_LIMIT: u64 = 500_000_000;
+/// Default maximum concurrent pending ledger charges.
+pub const DEFAULT_HANDLE_MAX_PENDING: u32 = 1_000;
+/// Hard ceiling on governance-configured `max_pending`.
+pub const MAX_HANDLE_PENDING_LIMIT: u32 = 100_000;
+/// Default liquid cycle reserve kept before accepting new write operations (10B cycles).
+pub const DEFAULT_HANDLE_MIN_LIQUID_CYCLES: u128 = 10_000_000_000;
+/// Hard ceiling on `min_liquid_cycles` (100T cycles).
+pub const MAX_HANDLE_MIN_LIQUID_CYCLES: u128 = 100_000_000_000_000;
+/// Default retention for `Committed` registration operations in `OPS` (7 days).
+pub const DEFAULT_HANDLE_OP_RETENTION_MS: u64 = 7 * DAY;
+/// Minimum retention for `Committed` registration operations (1 hour).
+pub const MIN_HANDLE_OP_RETENTION_MS: u64 = HOUR_MS;
+/// Maximum retention for `Committed` registration operations (90 days).
+pub const MAX_HANDLE_OP_RETENTION_MS: u64 = 90 * DAY;
+/// Default retention for `Rejected` registration operations in `OPS` (24 hours).
+pub const DEFAULT_HANDLE_REJECTED_OP_RETENTION_MS: u64 = DAY;
+/// Minimum retention for `Rejected` registration operations (10 minutes).
+pub const MIN_HANDLE_REJECTED_OP_RETENTION_MS: u64 = 10 * MINUTE;
+/// Maximum retention for `Rejected` registration operations (30 days).
+pub const MAX_HANDLE_REJECTED_OP_RETENTION_MS: u64 = 30 * DAY;
+/// Default retention for `ClaimLegacy` and `Transfer` replay receipts (7 days).
+pub const DEFAULT_HANDLE_OWNERSHIP_RETENTION_MS: u64 = 7 * DAY;
+/// Minimum age before governance may retire an unresolved `ChargeUnknown` op (25 hours,
+/// strictly past the standard 24-hour DFINITY ICRC ledger deduplication window plus drift).
+pub const MIN_HANDLE_UNKNOWN_RETIRE_AFTER_MS: u64 = 25 * HOUR_MS;
+/// Default age before governance may retire an unresolved `ChargeUnknown` op (7 days).
+pub const DEFAULT_HANDLE_UNKNOWN_RETIRE_AFTER_MS: u64 = 7 * DAY;
+/// Maximum age threshold for `unknown_retire_after_ms` (90 days).
+pub const MAX_HANDLE_UNKNOWN_RETIRE_AFTER_MS: u64 = 90 * DAY;
+/// Default rolling retention window for on-chain ownership events (1M most recent; `0` keeps all).
+pub const DEFAULT_HANDLE_MAX_RETAINED_EVENTS: u64 = 1_000_000;
+/// Hard ceiling on `max_retained_events` (500M).
+pub const MAX_HANDLE_RETAINED_EVENTS_LIMIT: u64 = 500_000_000;
+/// Default maximum concurrent outbound authorization checks to user homes.
+pub const DEFAULT_HANDLE_MAX_INFLIGHT_AUTH: u32 = 256;
+/// Hard ceiling on `max_inflight_auth`.
+pub const MAX_HANDLE_INFLIGHT_AUTH_LIMIT: u32 = 10_000;
+/// Default global authorization-check failures permitted per UTC minute (`0` pauses auth calls).
+pub const DEFAULT_HANDLE_AUTH_FAILURES_PER_MINUTE: u32 = 120;
+/// Hard ceiling on `auth_failures_per_minute`.
+pub const MAX_HANDLE_AUTH_FAILURES_PER_MINUTE: u32 = 100_000;
+/// Default rejected registrations permitted per account per UTC day (`0` pauses new registrations).
+pub const DEFAULT_HANDLE_ACCOUNT_DAILY_REG_FAILURES: u32 = 16;
+/// Hard ceiling on `account_daily_registration_failures`.
+pub const MAX_HANDLE_ACCOUNT_DAILY_REG_FAILURES: u32 = 1_000;
+/// Default ownership transfers permitted per source account per UTC day (`0` pauses transfers).
+pub const DEFAULT_HANDLE_ACCOUNT_DAILY_TRANSFERS: u32 = 32;
+/// Hard ceiling on `account_daily_transfers`.
+pub const MAX_HANDLE_ACCOUNT_DAILY_TRANSFERS: u32 = 10_000;
+/// Maximum per-handle transfer cooldown (7 days).
+pub const MAX_HANDLE_TRANSFER_COOLDOWN_MS: u64 = 7 * DAY;
+/// Default per-operation retry cooldown on `commit_handle` and `reconcile_handle_charge` (5 seconds).
+pub const DEFAULT_HANDLE_OP_RETRY_COOLDOWN_MS: u64 = 5 * SECOND;
+/// Maximum per-operation retry cooldown (1 hour).
+pub const MAX_HANDLE_OP_RETRY_COOLDOWN_MS: u64 = HOUR_MS;
+/// Default per-bucket active-name cap guarding against adversarial hash-bucket grinding.
+pub const DEFAULT_HANDLE_MAX_BUCKET_NAMES: u32 = 1_024;
+/// Minimum non-zero `max_bucket_names`.
+pub const MIN_HANDLE_MAX_BUCKET_NAMES: u32 = 64;
+/// Maximum `max_bucket_names`.
+pub const MAX_HANDLE_MAX_BUCKET_NAMES: u32 = 100_000;
+
+/// Governance-configurable capacity, TTL retention, cycle headroom and rate limits
+/// for `dmsg_handle`.
+///
+/// Setting `paused = true` halts new registrations, legacy claims and transfers
+/// while continuing to allow `commit_handle`, `reconcile_handle_charge` and replays.
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct HandleLimits {
+    /// Maximum active names plus pending charges (`0` pauses additions; max `500_000_000`).
+    pub max_active_names: u64,
+    /// Maximum concurrent pending ledger charges (`0` pauses new registrations; max `100_000`).
+    pub max_pending: u32,
+    /// Minimum liquid cycle balance required to start new writes (`0` disables; max `100T`).
+    pub min_liquid_cycles: u128,
+    /// Emergency pause for new registrations, legacy claims and transfers.
+    pub paused: bool,
+    /// Retention for `Committed` registration operations in `OPS` (`1h..=90d`).
+    pub op_retention_ms: u64,
+    /// Retention for `Rejected` registration operations in `OPS` (`10m..=30d`).
+    pub rejected_op_retention_ms: u64,
+    /// Retention for `ClaimLegacy` and `Transfer` replay receipts (`1h..=90d`).
+    pub ownership_retention_ms: u64,
+    /// Minimum age before `admin_retire_unknown` may retire an unresolved charge (`25h..=90d`).
+    pub unknown_retire_after_ms: u64,
+    /// Rolling cap on retained on-chain ownership events (`0` retains all; max `500_000_000`).
+    pub max_retained_events: u64,
+    /// Maximum concurrent outbound authorization calls to user homes (`1..=10_000`).
+    pub max_inflight_auth: u32,
+    /// Global authorization failures permitted per UTC minute (`0` pauses; max `100_000`).
+    pub auth_failures_per_minute: u32,
+    /// Rejected registration charges permitted per account per UTC day (`0` pauses; max `1_000`).
+    pub account_daily_registration_failures: u32,
+    /// Ownership transfers permitted per source account per UTC day (`0` pauses; max `10_000`).
+    pub account_daily_transfers: u32,
+    /// Optional per-handle cooldown between transfers in milliseconds (`0` disables; max `7d`).
+    pub handle_transfer_cooldown_ms: u64,
+    /// Per-operation cooldown between failed/repeat `commit_handle` or `reconcile_handle_charge` attempts (`0` disables; max `1h`).
+    pub op_retry_cooldown_ms: u64,
+    /// Maximum active names allowed in a single certification bucket (`0` disables; otherwise `64..=100_000`).
+    pub max_bucket_names: u32,
+}
+
+impl Default for HandleLimits {
+    fn default() -> Self {
+        Self {
+            max_active_names: DEFAULT_HANDLE_MAX_ACTIVE_NAMES,
+            max_pending: DEFAULT_HANDLE_MAX_PENDING,
+            min_liquid_cycles: DEFAULT_HANDLE_MIN_LIQUID_CYCLES,
+            paused: false,
+            op_retention_ms: DEFAULT_HANDLE_OP_RETENTION_MS,
+            rejected_op_retention_ms: DEFAULT_HANDLE_REJECTED_OP_RETENTION_MS,
+            ownership_retention_ms: DEFAULT_HANDLE_OWNERSHIP_RETENTION_MS,
+            unknown_retire_after_ms: DEFAULT_HANDLE_UNKNOWN_RETIRE_AFTER_MS,
+            max_retained_events: DEFAULT_HANDLE_MAX_RETAINED_EVENTS,
+            max_inflight_auth: DEFAULT_HANDLE_MAX_INFLIGHT_AUTH,
+            auth_failures_per_minute: DEFAULT_HANDLE_AUTH_FAILURES_PER_MINUTE,
+            account_daily_registration_failures: DEFAULT_HANDLE_ACCOUNT_DAILY_REG_FAILURES,
+            account_daily_transfers: DEFAULT_HANDLE_ACCOUNT_DAILY_TRANSFERS,
+            handle_transfer_cooldown_ms: 0,
+            op_retry_cooldown_ms: DEFAULT_HANDLE_OP_RETRY_COOLDOWN_MS,
+            max_bucket_names: DEFAULT_HANDLE_MAX_BUCKET_NAMES,
+        }
+    }
+}
+
+/// Active governance policy snapshot of `dmsg_handle`.
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct HandlePolicy {
+    /// Stable storage layout schema version.
+    pub schema: u16,
+    /// Active capacity, retention, cycle and rate limits.
+    pub limits: HandleLimits,
+    /// Registered user homes currently paused by governance.
+    pub paused_homes: Vec<Principal>,
+    /// Whether an in-place stable-storage migration still has remaining batches.
+    pub migration_pending: bool,
+}
+
+/// Live capacity, storage, migration and cycle counters of `dmsg_handle`.
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct HandleStats {
+    /// Stable storage layout schema version.
+    pub schema: u16,
+    /// Total active canonical names across v2 and any unmigrated legacy map.
+    pub active_names: u64,
+    /// Active names still waiting in legacy `memory(1)` for background migration.
+    pub legacy_names_pending: u64,
+    /// Entries in the active owner-to-handle index.
+    pub owners: u64,
+    /// Imported frozen legacy name reservations.
+    pub legacy_reservations: u64,
+    /// Retained registration charge operations in `OPS`.
+    pub ops: u64,
+    /// Active pending name locks.
+    pub locks: u64,
+    /// Active pending account locks.
+    pub active_accounts: u64,
+    /// Retained claim/transfer replay receipts in `OWNERSHIP`.
+    pub ownership_receipts: u64,
+    /// Scheduled TTL expiration markers in `EXPIRY`.
+    pub expiry_entries: u64,
+    /// Cumulative monotonic ownership event count (next sequence number).
+    pub events_total: u64,
+    /// Ownership events currently retained on chain (`events_total - events_floor`).
+    pub events_retained: u64,
+    /// Lowest ownership event sequence not yet evicted by the rolling window.
+    pub events_floor: u64,
+    /// Durable count of unresolved `Charging` / `ChargeUnknown` operations.
+    pub pending: u32,
+    /// Live in-flight ledger charge / retry / reconcile guards on this instance.
+    pub live_charges: u32,
+    /// Live in-flight outbound `consume_*` calls on this instance.
+    pub inflight_auth: u32,
+    /// Number of registered user homes.
+    pub user_homes: u32,
+    /// Number of user homes accepting new account registrations.
+    pub registration_homes: u32,
+    /// Registered user homes currently paused by governance.
+    pub paused_homes: Vec<Principal>,
+    /// Whether an in-place stable-storage migration still has remaining batches.
+    pub migration_pending: bool,
+    /// Cumulative terminal registration operations pruned by TTL.
+    pub pruned_ops: u64,
+    /// Cumulative ownership replay receipts pruned by TTL.
+    pub pruned_ownership: u64,
+    /// Cumulative ownership events evicted by the rolling cap.
+    pub pruned_events: u64,
+    /// Cumulative unresolved charges retired via `admin_retire_unknown`.
+    pub retired_unknown: u64,
+    /// Failed outbound authorization checks counted in the current UTC minute.
+    pub auth_failures_current_minute: u32,
+    /// Total allocated stable memory in 64 KiB Wasm pages.
+    pub stable_pages: u64,
+    /// Current canister cycle balance.
+    pub cycle_balance: u128,
+    /// Current liquid (spendable) canister cycle balance.
+    pub liquid_cycles: u128,
+}
+
+/// Summary returned by `prune_handle_history`.
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct HandlePruneReport {
+    /// Expired `OPS` entries removed in this call.
+    pub pruned_ops: u64,
+    /// Expired `OWNERSHIP` receipts removed in this call.
+    pub pruned_ownership: u64,
+    /// Oldest ownership events evicted by `max_retained_events` in this call.
+    pub pruned_events: u64,
+    /// Remaining markers in `EXPIRY`.
+    pub remaining_expiry: u64,
+    /// Remaining retained events on chain.
+    pub remaining_events: u64,
+    /// Whether this call also ran a background migration batch.
+    pub migrated_step: bool,
+    /// Whether migration work still remains after this call.
+    pub migration_pending: bool,
+}

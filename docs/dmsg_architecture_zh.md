@@ -122,7 +122,7 @@ hub 核验创建批准与付款，创建独立实例。钱包按成员批准和�
 
 ## 6. 存储与升级
 
-业务记录与认证索引主要放在 stable memory，公开 wire 编码与内部紧凑编码分开。常规升级重新加载配置和认证根；迁移可能另有遍历，例如 handle schema 10 → 11 建 owner 索引、directory schema 6/7 → 8 增量迁移紧凑认证树与分块压缩正文。
+业务记录与认证索引主要放在 stable memory，公开 wire 编码与内部紧凑编码分开。常规升级重新加载配置和认证根；迁移可能另有遍历，例如 handle schema 10/11 → 12 增量迁移定长名称/owner 表、冷热配置拆分与过期索引，directory schema 6/7 → 8 增量迁移紧凑认证树与分块压缩正文。
 
 当前 user schema 为 18，支持从 14–17 保留数据升级；旧账户保留恢复状态和原有认证叶，新账户或显式恢复策略使用 schema 5 安全叶。钱包 schema 1 → 2 保留成员绑定。稳定布局版本与 wire schema 不是同一编号。
 
@@ -134,7 +134,7 @@ hub 核验创建批准与付款，创建独立实例。钱包按成员批准和�
 | --- | --- | --- |
 | auth | 治理可配 `max_identities` 范围为 1 至 5 亿、`daily_registrations` ≤ 1,000 万、`requests_per_minute` / `renewals_per_minute` ≤ 20 万、v1 `max_challenges` ≤ 10 万（每日、每分钟及 v1 待完成数量均可设 0 暂停）；每身份最多 16 会话；delegation 有效期可配 12 小时–30 天 | [认证服务](../src/dmsg_auth/README.md) |
 | user | 每 home 最多 2,100 万账户；每日新账户最多 10 万 | [账户容量](../src/dmsg_user/README.md#容量与成本) |
-| handle | 1,000 万活跃名称 | [名称容量](../src/dmsg_handle/README.md#容量与成本) |
+| handle | 方案 B 时间窗去重（终态 `OPS` 默认 7 天 / `Rejected` 24 小时、`OWNERSHIP` 7 天，可配）；治理可配 `max_active_names` ≤ 5 亿（默认 1 亿，0 暂停新注册与认领）、`max_pending` ≤ 10 万（默认 1,000，0 暂停）、`max_retained_events` ≤ 5 亿（默认 100 万，0 保留全部）、`min_liquid_cycles` ≤ 100T（默认 10B）、单桶上限默认 1,024 与按 home 暂停；`ChargeUnknown` 满 ≥ 25h 可由治理退役 | [名称容量](../src/dmsg_handle/README.md#容量与成本) |
 | COSE | 方案 C 时间窗去重（无永久账户态，历史总用户无上限）；治理可配 `max_active_accounts` ≤ 5 亿（默认 1,000 万）、单账户日限额默认 5 次 / 250B cycles / 16 次失败（0 暂停）、终态保留 1h–7d（默认 24h）、`Unknown` 保留 1h–30d（默认 7d）；单账户保留窗 64 | [恢复容量](../src/dmsg_cose/README.md#容量与扩展) |
 | commerce | 治理上限为 5,000 万个受益主体、1 亿笔累计订单 | [商业服务](../src/dmsg_commerce/README.md) |
 | membership | 完整记录 100 万、累计操作 1,000 万 | [资格服务](../src/membership/README.md) |

@@ -26,9 +26,11 @@ if [ -z "${DMSG_PRE_PRINCIPAL_WASM_DIR:-}" ]; then
 fi
 test "$(cat "$DMSG_PRE_PRINCIPAL_WASM_DIR/source-commit")" = "$baseline"
 
-CARGO_TARGET_DIR="$build_dir" cargo build --locked --release --target wasm32-unknown-unknown -p dmsg_directory
+for canister in dmsg_directory dmsg_handle; do
+  CARGO_TARGET_DIR="$build_dir" cargo build --locked --release --target wasm32-unknown-unknown -p "$canister"
+done
 CARGO_TARGET_DIR="$build_dir" cargo build --locked --release --target wasm32-unknown-unknown \
-  -p dmsg_user -p dmsg_handle -p dmsg_cose \
+  -p dmsg_user -p dmsg_cose \
   -p dmsg_commerce -p membership -p dmsg_test_ledger -p dmsg_test_sns
 export DMSG_WASM_DIR="$build_dir/wasm32-unknown-unknown/release"
 

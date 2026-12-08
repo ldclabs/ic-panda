@@ -202,5 +202,78 @@ pub fn price(handle: &str) -> u128 {
     }
 }
 
+/// Validate governance-configurable [`handle::HandleLimits`].
+///
+/// # Errors
+/// Out-of-range fields return `Error::InvalidInput`.
+pub fn validate_handle_limits(limits: &dmsg_types::handle::HandleLimits) -> Result<()> {
+    use dmsg_types::handle::*;
+    ensure_valid(
+        limits.max_active_names <= MAX_HANDLE_ACTIVE_NAMES_LIMIT,
+        "max_active_names",
+    )?;
+    ensure_valid(
+        limits.max_pending <= MAX_HANDLE_PENDING_LIMIT,
+        "max_pending",
+    )?;
+    ensure_valid(
+        limits.min_liquid_cycles <= MAX_HANDLE_MIN_LIQUID_CYCLES,
+        "min_liquid_cycles",
+    )?;
+    ensure_valid(
+        (MIN_HANDLE_OP_RETENTION_MS..=MAX_HANDLE_OP_RETENTION_MS).contains(&limits.op_retention_ms),
+        "op_retention_ms",
+    )?;
+    ensure_valid(
+        (MIN_HANDLE_REJECTED_OP_RETENTION_MS..=MAX_HANDLE_REJECTED_OP_RETENTION_MS)
+            .contains(&limits.rejected_op_retention_ms),
+        "rejected_op_retention_ms",
+    )?;
+    ensure_valid(
+        (MIN_HANDLE_OP_RETENTION_MS..=MAX_HANDLE_OP_RETENTION_MS)
+            .contains(&limits.ownership_retention_ms),
+        "ownership_retention_ms",
+    )?;
+    ensure_valid(
+        (MIN_HANDLE_UNKNOWN_RETIRE_AFTER_MS..=MAX_HANDLE_UNKNOWN_RETIRE_AFTER_MS)
+            .contains(&limits.unknown_retire_after_ms),
+        "unknown_retire_after_ms",
+    )?;
+    ensure_valid(
+        limits.max_retained_events <= MAX_HANDLE_RETAINED_EVENTS_LIMIT,
+        "max_retained_events",
+    )?;
+    ensure_valid(
+        (1..=MAX_HANDLE_INFLIGHT_AUTH_LIMIT).contains(&limits.max_inflight_auth),
+        "max_inflight_auth",
+    )?;
+    ensure_valid(
+        limits.auth_failures_per_minute <= MAX_HANDLE_AUTH_FAILURES_PER_MINUTE,
+        "auth_failures_per_minute",
+    )?;
+    ensure_valid(
+        limits.account_daily_registration_failures <= MAX_HANDLE_ACCOUNT_DAILY_REG_FAILURES,
+        "account_daily_registration_failures",
+    )?;
+    ensure_valid(
+        limits.account_daily_transfers <= MAX_HANDLE_ACCOUNT_DAILY_TRANSFERS,
+        "account_daily_transfers",
+    )?;
+    ensure_valid(
+        limits.handle_transfer_cooldown_ms <= MAX_HANDLE_TRANSFER_COOLDOWN_MS,
+        "handle_transfer_cooldown_ms",
+    )?;
+    ensure_valid(
+        limits.op_retry_cooldown_ms <= MAX_HANDLE_OP_RETRY_COOLDOWN_MS,
+        "op_retry_cooldown_ms",
+    )?;
+    ensure_valid(
+        limits.max_bucket_names == 0
+            || (MIN_HANDLE_MAX_BUCKET_NAMES..=MAX_HANDLE_MAX_BUCKET_NAMES)
+                .contains(&limits.max_bucket_names),
+        "max_bucket_names",
+    )
+}
+
 #[cfg(test)]
 mod tests;

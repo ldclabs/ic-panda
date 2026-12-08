@@ -173,6 +173,45 @@ type HandleIntent = record {
   // Commitment to action-specific terms, including charge terms when applicable.
   terms_digest : blob;
 };
+// Governance-configurable capacity, TTL retention, cycle headroom and rate limits
+// for `dmsg_handle`.
+// 
+// Setting `paused = true` halts new registrations, legacy claims and transfers
+// while continuing to allow `commit_handle`, `reconcile_handle_charge` and replays.
+type HandleLimits = record {
+  // Maximum concurrent pending ledger charges (`0` pauses new registrations; max `100_000`).
+  max_pending : nat32;
+  // Retention for `Rejected` registration operations in `OPS` (`10m..=30d`).
+  rejected_op_retention_ms : nat64;
+  // Rejected registration charges permitted per account per UTC day (`0` pauses; max `1_000`).
+  account_daily_registration_failures : nat32;
+  // Per-operation cooldown between failed/repeat `commit_handle` or `reconcile_handle_charge` attempts (`0` disables; max `1h`).
+  op_retry_cooldown_ms : nat64;
+  // Maximum active names plus pending charges (`0` pauses additions; max `500_000_000`).
+  max_active_names : nat64;
+  // Rolling cap on retained on-chain ownership events (`0` retains all; max `500_000_000`).
+  max_retained_events : nat64;
+  // Maximum concurrent outbound authorization calls to user homes (`1..=10_000`).
+  max_inflight_auth : nat32;
+  // Minimum liquid cycle balance required to start new writes (`0` disables; max `100T`).
+  min_liquid_cycles : nat;
+  // Retention for `Committed` registration operations in `OPS` (`1h..=90d`).
+  op_retention_ms : nat64;
+  // Retention for `ClaimLegacy` and `Transfer` replay receipts (`1h..=90d`).
+  ownership_retention_ms : nat64;
+  // Ownership transfers permitted per source account per UTC day (`0` pauses; max `10_000`).
+  account_daily_transfers : nat32;
+  // Emergency pause for new registrations, legacy claims and transfers.
+  paused : bool;
+  // Global authorization failures permitted per UTC minute (`0` pauses; max `100_000`).
+  auth_failures_per_minute : nat32;
+  // Minimum age before `admin_retire_unknown` may retire an unresolved charge (`25h..=90d`).
+  unknown_retire_after_ms : nat64;
+  // Optional per-handle cooldown between transfers in milliseconds (`0` disables; max `7d`).
+  handle_transfer_cooldown_ms : nat64;
+  // Maximum active names allowed in a single certification bucket (`0` disables; otherwise `64..=100_000`).
+  max_bucket_names : nat32;
+};
 // Query view of a name registration and its ledger charge.
 type HandleOperation = record {
   // Fixed registration intent and payment terms.
@@ -207,6 +246,34 @@ type HandlePhase = variant {
   // Name and account are locked while the ledger charge is in flight.
   Charging;
 };
+// Active governance policy snapshot of `dmsg_handle`.
+type HandlePolicy = record {
+  // Registered user homes currently paused by governance.
+  paused_homes : vec principal;
+  // Stable storage layout schema version.
+  schema : nat16;
+  // Whether an in-place stable-storage migration still has remaining batches.
+  migration_pending : bool;
+  // Active capacity, retention, cycle and rate limits.
+  limits : HandleLimits;
+};
+// Summary returned by `prune_handle_history`.
+type HandlePruneReport = record {
+  // Expired `OPS` entries removed in this call.
+  pruned_ops : nat64;
+  // Expired `OWNERSHIP` receipts removed in this call.
+  pruned_ownership : nat64;
+  // Whether this call also ran a background migration batch.
+  migrated_step : bool;
+  // Whether migration work still remains after this call.
+  migration_pending : bool;
+  // Remaining retained events on chain.
+  remaining_events : nat64;
+  // Remaining markers in `EXPIRY`.
+  remaining_expiry : nat64;
+  // Oldest ownership events evicted by `max_retained_events` in this call.
+  pruned_events : nat64;
+};
 // Current canonical name ownership and event-chain tip.
 type HandleRecord = record {
   // Digest of the latest committed ownership event.
@@ -219,6 +286,65 @@ type HandleRecord = record {
   display_handle : opt text;
   // Stable dMsg account that currently owns the name.
   owner_account : blob;
+};
+// Live capacity, storage, migration and cycle counters of `dmsg_handle`.
+type HandleStats = record {
+  // Retained registration charge operations in `OPS`.
+  ops : nat64;
+  // Live in-flight outbound `consume_*` calls on this instance.
+  inflight_auth : nat32;
+  // Retained claim/transfer replay receipts in `OWNERSHIP`.
+  ownership_receipts : nat64;
+  // Scheduled TTL expiration markers in `EXPIRY`.
+  expiry_entries : nat64;
+  // Durable count of unresolved `Charging` / `ChargeUnknown` operations.
+  pending : nat32;
+  // Entries in the active owner-to-handle index.
+  owners : nat64;
+  // Registered user homes currently paused by governance.
+  paused_homes : vec principal;
+  // Stable storage layout schema version.
+  schema : nat16;
+  // Imported frozen legacy name reservations.
+  legacy_reservations : nat64;
+  // Cumulative terminal registration operations pruned by TTL.
+  pruned_ops : nat64;
+  // Cumulative ownership replay receipts pruned by TTL.
+  pruned_ownership : nat64;
+  // Active pending account locks.
+  active_accounts : nat64;
+  // Lowest ownership event sequence not yet evicted by the rolling window.
+  events_floor : nat64;
+  // Active pending name locks.
+  locks : nat64;
+  // Cumulative unresolved charges retired via `admin_retire_unknown`.
+  retired_unknown : nat64;
+  // Live in-flight ledger charge / retry / reconcile guards on this instance.
+  live_charges : nat32;
+  // Cumulative monotonic ownership event count (next sequence number).
+  events_total : nat64;
+  // Whether an in-place stable-storage migration still has remaining batches.
+  migration_pending : bool;
+  // Current canister cycle balance.
+  cycle_balance : nat;
+  // Active names still waiting in legacy `memory(1)` for background migration.
+  legacy_names_pending : nat64;
+  // Ownership events currently retained on chain (`events_total - events_floor`).
+  events_retained : nat64;
+  // Total active canonical names across v2 and any unmigrated legacy map.
+  active_names : nat64;
+  // Number of user homes accepting new account registrations.
+  registration_homes : nat32;
+  // Failed outbound authorization checks counted in the current UTC minute.
+  auth_failures_current_minute : nat32;
+  // Total allocated stable memory in 64 KiB Wasm pages.
+  stable_pages : nat64;
+  // Number of registered user homes.
+  user_homes : nat32;
+  // Cumulative ownership events evicted by the rolling cap.
+  pruned_events : nat64;
+  // Current liquid (spendable) canister cycle balance.
+  liquid_cycles : nat;
 };
 // Frozen name claim; ambiguous ownership is quarantined for resolution.
 type LegacyReservation = record {
@@ -249,6 +375,7 @@ type LegacySnapshot = record {
   // Legacy state version at the write freeze.
   freeze_version : nat64;
 };
+type PreEncoded = variant { Ok : CertifiedBatch; Err : Error };
 // Authorized name intent and fixed ledger charge terms.
 type Registration = record {
   // Ledger network fee in integer base units.
@@ -263,13 +390,14 @@ type Registration = record {
 };
 type Result = variant { Ok : vec HandleRecord; Err : Error };
 type Result_1 = variant { Ok; Err : Error };
-type Result_2 = variant { Ok : HandleRecord; Err : Error };
-type Result_3 = variant { Ok : HandleOperation; Err : Error };
-type Result_4 = variant { Ok : opt LegacyReservation; Err : Error };
-type Result_5 = variant { Ok : SnapshotProgress; Err : Error };
-type Result_6 = variant { Ok : bool; Err : Error };
-type Result_7 = variant { Ok : CertifiedBatch; Err : Error };
-type Result_8 = variant { Ok : text; Err : text };
+type Result_2 = variant { Ok : HandleOperation; Err : Error };
+type Result_3 = variant { Ok : HandleRecord; Err : Error };
+type Result_4 = variant { Ok : vec HandleEvent; Err : Error };
+type Result_5 = variant { Ok : opt LegacyReservation; Err : Error };
+type Result_6 = variant { Ok : SnapshotProgress; Err : Error };
+type Result_7 = variant { Ok : bool; Err : Error };
+type Result_8 = variant { Ok : HandlePruneReport; Err : Error };
+type Result_9 = variant { Ok : text; Err : text };
 // Progress of the restricted legacy name import process.
 type SnapshotProgress = record {
   // Last imported canonical name, for ordered continuation.
@@ -290,37 +418,60 @@ service : (HandleInit) -> {
   // Append a user home. Its `dmsg_user` must name this canister as
   // `handle_canister` and share the environment and issuer namespace.
   admin_add_user_home : (principal) -> (Result_1);
+  // Retire an unresolved `ChargeUnknown` (or orphaned `Charging`) registration once
+  // `unknown_retire_after_ms` (at least 25 hours, past the ledger dedup window) has
+  // elapsed and governance has verified off-chain that no ledger debit executed.
+  admin_retire_unknown : (blob, blob, text) -> (Result_2);
+  // Pause or resume new handle operations for a registered user home.
+  // Existing `commit_handle`, `reconcile_handle_charge` and replays remain available.
+  admin_set_home_paused : (principal, bool) -> (Result_1);
+  // Update governance-configurable capacity, TTL retention, cycle headroom and rate limits.
+  admin_set_limits : (HandleLimits) -> (Result_1);
   // Replace the homes accepting new accounts. An empty list closes registration.
   admin_set_registration_homes : (vec principal) -> (Result_1);
   // Send the charges of new registrations to `account`. Operations already
   // started keep their payee.
   admin_set_revenue : (Account) -> (Result_1);
   begin_legacy_snapshot : (LegacySnapshot) -> (Result_1);
-  claim_legacy_handle : (HandleIntent, blob) -> (Result_2);
-  commit_handle : (blob, blob) -> (Result_3);
+  claim_legacy_handle : (HandleIntent, blob) -> (Result_3);
+  commit_handle : (blob, blob) -> (Result_2);
   get_handle_config : () -> (HandleInit) query;
+  // IC-certified canonical CBOR encoding of `HandleInit` under leaf path `["config"]`.
+  get_handle_config_certified : () -> (PreEncoded) query;
   get_handle_event : (nat64) -> (opt HandleEvent) query;
-  get_handle_operation : (blob, blob) -> (Result_3) query;
-  get_legacy_reservation : (text) -> (Result_4) query;
-  import_legacy_handles : (blob, nat64, vec LegacyReservation) -> (Result_5);
+  // Bounded batch read of retained ownership events starting at `start` (at most `take`, 1–64).
+  get_handle_events : (nat64, nat16) -> (Result_4) query;
+  get_handle_operation : (blob, blob) -> (Result_2) query;
+  get_legacy_reservation : (text) -> (Result_5) query;
+  // Active governance policy, limits and paused user homes.
+  handle_policy : () -> (HandlePolicy) query;
+  // Live capacity, storage, migration, pruning and cycle metrics.
+  handle_stats : () -> (HandleStats) query;
+  import_legacy_handles : (blob, nat64, vec LegacyReservation) -> (Result_6);
   // Whether `handle` is reserved by system or brand policy and cannot be newly
   // registered. Existing active names and frozen legacy reservations are
   // unaffected.
-  is_handle_reserved : (text) -> (Result_6) query;
-  reconcile_handle_charge : (blob, blob, nat64) -> (Result_3);
-  register_handle : (Registration) -> (Result_3);
-  resolve_handle_certified : (vec text) -> (Result_7) query;
-  seal_legacy_snapshot : () -> (Result_5);
+  is_handle_reserved : (text) -> (Result_7) query;
+  // Bounded administrative cleanup of expired `OPS` / `OWNERSHIP` entries, excess
+  // rolling events, and any remaining schema migration batches.
+  prune_handle_history : (nat32) -> (Result_8);
+  reconcile_handle_charge : (blob, blob, nat64) -> (Result_2);
+  register_handle : (Registration) -> (Result_2);
+  resolve_handle_certified : (vec text) -> (PreEncoded) query;
+  seal_legacy_snapshot : () -> (Result_6);
   snapshot_progress : () -> (SnapshotProgress) query;
-  transfer_handle : (HandleIntent, HandleIntent) -> (Result_2);
+  transfer_handle : (HandleIntent, HandleIntent) -> (Result_3);
   update_ledger_fee : (nat) -> (Result_1);
-  validate_admin_add_user_home : (principal) -> (Result_8) query;
-  validate_admin_set_registration_homes : (vec principal) -> (Result_8) query;
-  validate_admin_set_revenue : (Account) -> (Result_8) query;
-  validate_begin_legacy_snapshot : (LegacySnapshot) -> (Result_8) query;
+  validate_admin_add_user_home : (principal) -> (Result_9) query;
+  validate_admin_retire_unknown : (blob, blob, text) -> (Result_9) query;
+  validate_admin_set_home_paused : (principal, bool) -> (Result_9) query;
+  validate_admin_set_limits : (HandleLimits) -> (Result_9) query;
+  validate_admin_set_registration_homes : (vec principal) -> (Result_9) query;
+  validate_admin_set_revenue : (Account) -> (Result_9) query;
+  validate_begin_legacy_snapshot : (LegacySnapshot) -> (Result_9) query;
   validate_import_legacy_handles : (blob, nat64, vec LegacyReservation) -> (
-      Result_8,
+      Result_9,
     ) query;
-  validate_seal_legacy_snapshot : () -> (Result_8) query;
-  validate_update_ledger_fee : (nat) -> (Result_8) query;
+  validate_seal_legacy_snapshot : () -> (Result_9) query;
+  validate_update_ledger_fee : (nat) -> (Result_9) query;
 }

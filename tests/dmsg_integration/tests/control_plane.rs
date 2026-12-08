@@ -1443,14 +1443,13 @@ fn frozen_names_cannot_be_sold_and_transfers_require_both_subjects() {
         },
     )
     .unwrap();
-    let forged: Result<HandleRecord> = update(
+    assert_refused(
         &f.ic,
         f.handle,
         person(2),
         "claim_legacy_handle",
         (intent.clone(), snapshot.snapshot_id),
     );
-    assert_eq!(forged, Err(Error::Forbidden));
     let claimed: Result<HandleRecord> = update(
         &f.ic,
         f.handle,

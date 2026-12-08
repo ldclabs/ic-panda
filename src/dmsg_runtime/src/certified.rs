@@ -24,8 +24,60 @@ pub fn certified_batch(
     canister: candid::Principal,
     keys: Vec<Vec<u8>>,
     certificate: Vec<u8>,
-    mut prove: impl FnMut(&[u8]) -> (Option<Vec<u8>>, HashTree),
+    prove: impl FnMut(&[u8]) -> (Option<Vec<u8>>, HashTree),
 ) -> Result<CertifiedBatch> {
+    assemble_certified_batch(canister, keys, certificate, prove).map(|(batch, _)| batch)
+}
+
+/// Assemble and Candid-encode `Ok(CertifiedBatch)` once, enforcing the wire limit,
+/// so query methods with `encode_with` avoid encoding the batch a second time.
+pub fn certified_batch_encoded(
+    canister: candid::Principal,
+    keys: Vec<Vec<u8>>,
+    certificate: Vec<u8>,
+    mut prove: impl FnMut(&[u8]) -> (Option<Vec<u8>>, Vec<u8>),
+) -> Result<Vec<u8>> {
+    ensure(
+        !keys.is_empty()
+            && keys.len() <= MAX_BATCH
+            && certificate.len() <= MAX_CERTIFIED_RESPONSE_BYTES,
+        Error::QuotaExceeded,
+    )?;
+    let mut bytes = certificate.len();
+    let mut entries = Vec::with_capacity(keys.len());
+    for key in keys {
+        let (value, witness) = prove(&key);
+        bytes = bytes
+            .saturating_add(key.len())
+            .saturating_add(value.as_ref().map_or(0, Vec::len))
+            .saturating_add(witness.len());
+        ensure(bytes <= MAX_CERTIFIED_RESPONSE_BYTES, Error::QuotaExceeded)?;
+        entries.push(CertifiedEntry {
+            key: key.into(),
+            value: value.map(ByteBuf::from),
+            witness: witness.into(),
+        });
+    }
+    let batch = CertifiedBatch {
+        schema: 1,
+        canister,
+        certificate: certificate.into(),
+        entries,
+    };
+    let encoded = candid::encode_one(Ok::<_, Error>(&batch)).expect("certified response");
+    ensure(
+        encoded.len() <= MAX_CERTIFIED_RESPONSE_BYTES,
+        Error::QuotaExceeded,
+    )?;
+    Ok(encoded)
+}
+
+fn assemble_certified_batch(
+    canister: candid::Principal,
+    keys: Vec<Vec<u8>>,
+    certificate: Vec<u8>,
+    mut prove: impl FnMut(&[u8]) -> (Option<Vec<u8>>, HashTree),
+) -> Result<(CertifiedBatch, Vec<u8>)> {
     ensure(
         !keys.is_empty()
             && keys.len() <= MAX_BATCH
@@ -57,14 +109,12 @@ pub fn certified_batch(
     };
     // Include Candid's type table, Result variant, vector lengths and
     // certificate. Raw field lengths alone are not a wire-response bound.
+    let encoded = candid::encode_one(Ok::<_, Error>(&batch)).expect("certified response");
     ensure(
-        candid::encode_one(Ok::<_, Error>(&batch))
-            .expect("certified response")
-            .len()
-            <= MAX_CERTIFIED_RESPONSE_BYTES,
+        encoded.len() <= MAX_CERTIFIED_RESPONSE_BYTES,
         Error::QuotaExceeded,
     )?;
-    Ok(batch)
+    Ok((batch, encoded))
 }
 
 #[cfg(test)]

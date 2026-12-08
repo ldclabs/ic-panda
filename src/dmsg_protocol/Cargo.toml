@@ -53,9 +53,12 @@ default = ["full"]
 cose = ["dep:ic_bls12_381", "dep:url"]
 # Minimal subset needed by `dmsg_directory` (principal validation/rendering, home routing, domains).
 directory = ["dep:agent-protocols", "dep:serde_jcs", "dep:url"]
+# Minimal subset needed by `dmsg_handle` (handle rules/bucketing/pricing, home routing, namespaces).
+handle = ["dep:icrc-ledger-types", "dep:url"]
 full = [
   "cose",
   "directory",
+  "handle",
   "dep:aes-gcm",
   "dep:hkdf",
   "dep:zeroize",

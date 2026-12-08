@@ -9,13 +9,17 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-dmsg_protocol = { path = "../dmsg_protocol" }
-dmsg_runtime = { path = "../dmsg_runtime" }
+dmsg_protocol = { path = "../dmsg_protocol", default-features = false, features = ["handle"] }
+dmsg_runtime = { path = "../dmsg_runtime", default-features = false, features = ["handle"] }
 ic-stable-structures.workspace = true
+ic-certification.workspace = true
+ic-cdk-timers.workspace = true
+ic0.workspace = true
 cbor2.workspace = true
 dmsg_types = { path = "../dmsg_types" }
 candid.workspace = true
 serde = { workspace = true, features = ["derive"] }
+serde_bytes.workspace = true
 ic-cdk.workspace = true
 icrc-ledger-types.workspace = true
 lib_dummy_getrandom = { path = "../lib_dummy_getrandom" }
