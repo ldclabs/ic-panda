@@ -277,6 +277,10 @@ impl<M: Memory> BlobStore<M> {
             return;
         }
         let expected = stored_len.div_ceil(PAYLOAD_SIZE);
+        assert!(
+            chain.head != 0 && chain.head < header.next_id,
+            "corrupt blob head"
+        );
         let mut tail = chain.tail;
         if tail == 0 {
             // Early schema 8 indexes left the tail field zero. Walk an old
@@ -288,6 +292,9 @@ impl<M: Memory> BlobStore<M> {
             }
         }
         assert!(tail != 0 && tail < header.next_id, "corrupt blob tail");
+        if expected == 1 {
+            assert_eq!(chain.head, tail, "single-chunk blob head/tail mismatch");
+        }
         assert_eq!(self.read_next(tail), 0, "blob tail has successor");
         self.mem.write(
             u64::from(tail) * CHUNK_SIZE as u64,
@@ -420,5 +427,48 @@ mod tests {
         assert_eq!(encode_document(&[b'a'; PAYLOAD_SIZE]).0, CODEC_RAW);
         let same_chunks: Vec<u8> = (0..=255).cycle().take(480).collect();
         assert_eq!(encode_document(&same_chunks).0, CODEC_RAW);
+    }
+
+    #[test]
+    #[should_panic(expected = "corrupt blob head")]
+    fn splice_free_rejects_zero_head_with_nonzero_tail() {
+        let mut store = BlobStore::new(VectorMemory::default());
+        let chain = store.replace(b"hello", 5, false, None);
+        store.replace(
+            b"world",
+            5,
+            false,
+            Some((
+                BlobChain {
+                    head: 0,
+                    tail: chain.tail,
+                },
+                5,
+                5,
+                false,
+            )),
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "single-chunk blob head/tail mismatch")]
+    fn splice_free_rejects_mismatched_single_chunk_head_and_tail() {
+        let mut store = BlobStore::new(VectorMemory::default());
+        let first = store.replace(b"a", 1, false, None);
+        let second = store.replace(b"b", 1, false, None);
+        store.replace(
+            b"c",
+            1,
+            false,
+            Some((
+                BlobChain {
+                    head: first.head,
+                    tail: second.tail,
+                },
+                1,
+                1,
+                false,
+            )),
+        );
     }
 }

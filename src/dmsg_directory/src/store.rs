@@ -418,33 +418,49 @@ pub(crate) fn save(
     http::certify_document(id, document_digest, document);
 }
 
+fn backfill_schema6_from<M: StableMemory>(
+    records: &StableBTreeMap<Vec<u8>, CompactStored<Record>, M>,
+    mut cursor: Option<[u8; 12]>,
+    max_records: usize,
+    within_budget: impl Fn() -> bool,
+    mut certify: impl FnMut(&[u8], &[u8]),
+) -> (Option<[u8; 12]>, bool) {
+    use std::ops::Bound::{Excluded, Unbounded};
+    let start = cursor.map_or(Unbounded, |key| Excluded(key.to_vec()));
+    for (processed, entry) in records.range((start, Unbounded)).enumerate() {
+        if processed == max_records || (processed > 0 && !within_budget()) {
+            return (cursor, false);
+        }
+        let record = entry.value().into_inner();
+        assert_eq!(
+            dmsg_protocol::sha256(&record.document),
+            record.document_digest,
+            "stored principal document digest",
+        );
+        let key = entry.key().as_slice();
+        certify(key, &record.document);
+        cursor = Some(key.try_into().expect("12-byte legacy key"));
+    }
+    (None, true)
+}
+
 /// One-time incremental schema 6 -> 8 backfill: read legacy records after `cursor`,
 /// verify each SHA-256 against `document_digest`, and populate the compact
 /// `DOCUMENTS` certification tree directly without allocating legacy `memory(4..=5)`.
 /// Returns `(next_cursor, finished)`.
 pub(crate) fn step_schema6_doc_backfill(
-    mut cursor: Option<[u8; 12]>,
+    cursor: Option<[u8; 12]>,
     max_records: usize,
     within_budget: impl Fn() -> bool,
 ) -> (Option<[u8; 12]>, bool) {
-    use std::ops::Bound::{Excluded, Unbounded};
-    let start = cursor.map_or(Unbounded, |key| Excluded(key.to_vec()));
     LEGACY_RECORDS.with_borrow(|records| {
-        for (processed, entry) in records.range((start, Unbounded)).enumerate() {
-            if processed == max_records || (processed > 0 && !within_budget()) {
-                return (cursor, false);
-            }
-            let record = entry.value().into_inner();
-            assert_eq!(
-                dmsg_protocol::sha256(&record.document),
-                record.document_digest,
-                "stored principal document digest",
-            );
-            let key = entry.key().as_slice();
-            http::certify_document_body(key, &record.document);
-            cursor = Some(key.try_into().expect("12-byte legacy key"));
-        }
-        (None, true)
+        backfill_schema6_from(
+            records,
+            cursor,
+            max_records,
+            within_budget,
+            http::certify_document_body,
+        )
     })
 }
 
@@ -549,8 +565,9 @@ mod tests {
     #[test]
     fn schema6_backfill_checks_budget_before_decoding_the_next_body() {
         let first = [1; 12];
-        let mut records = StableBTreeMap::init(memory(1));
-        records.insert(
+        let mem = ic_stable_structures::VectorMemory::default();
+        let mut raw_records = StableBTreeMap::init(mem.clone());
+        raw_records.insert(
             first.to_vec(),
             dmsg_runtime::storage::compact_bytes(&Record {
                 home_user: Principal::from_slice(&[1]),
@@ -562,10 +579,22 @@ mod tests {
             }),
         );
         // An invalid CBOR sentinel makes an eager read beyond the budget observable.
-        records.insert(vec![2; 12], vec![0xff]);
+        raw_records.insert(vec![2; 12], vec![0xff]);
+        drop(raw_records);
+
+        let typed_records: StableBTreeMap<Vec<u8>, CompactStored<Record>, _> =
+            StableBTreeMap::init(mem);
+        let mut certified = Vec::new();
         assert_eq!(
-            step_schema6_doc_backfill(None, 512, || false),
+            backfill_schema6_from(
+                &typed_records,
+                None,
+                512,
+                || false,
+                |key, body| certified.push((key.to_vec(), body.to_vec())),
+            ),
             (Some(first), false)
         );
+        assert_eq!(certified, vec![(first.to_vec(), b"{}".to_vec())]);
     }
 }

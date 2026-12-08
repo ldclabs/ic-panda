@@ -466,4 +466,24 @@ fn metadata_rejects_duplicate_json_keys_and_domains_enforce_dns_rules() {
         origin_host("https://id.dmsg.test:8443").as_deref(),
         Some("id.dmsg.test")
     );
+    validate_domain_replacement(&["localhost".into(), "id.dmsg.net".into()], "localhost").unwrap();
+    assert!(
+        validate_domain_replacement(&["localhost".into(), "localhost".into()], "localhost")
+            .is_err()
+    );
+    assert!(
+        validate_domain_replacement(&["localhost".into(), "alias".into()], "localhost").is_err()
+    );
+    for bad_host in [
+        "",
+        "ID.dmsg.net",
+        "bad\nhost",
+        "host:8443",
+        &"a".repeat(254),
+    ] {
+        assert!(
+            validate_domain_replacement(&[bad_host.into()], bad_host).is_err(),
+            "{bad_host:?}"
+        );
+    }
 }

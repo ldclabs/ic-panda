@@ -382,6 +382,14 @@ fn is_valid_dns_domain(domain: &str) -> bool {
     })
 }
 
+fn is_legacy_dns_domain(domain: &str) -> bool {
+    !domain.is_empty()
+        && domain.len() <= 253
+        && domain
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'-'))
+}
+
 /// Validate the domains served at `/.well-known/ic-domains`: at most eight
 /// distinct lowercase multi-label DNS names (1..=253 bytes, RFC 1123 labels 1..=63 bytes).
 pub fn validate_custom_domains(domains: &[String]) -> Result<()> {
@@ -389,10 +397,11 @@ pub fn validate_custom_domains(domains: &[String]) -> Result<()> {
 }
 
 /// Validate a replacement list for an installed directory. Its permanent host
-/// may have been admitted before the multi-label DNS requirement.
+/// may have been admitted before the multi-label DNS requirement, while still
+/// requiring the legacy lowercase DNS character set and length bounds.
 pub fn validate_domain_replacement(domains: &[String], permanent_host: &str) -> Result<()> {
     ensure_valid(
-        domains.iter().any(|d| d == permanent_host),
+        is_legacy_dns_domain(permanent_host) && domains.iter().any(|d| d == permanent_host),
         "principal origin domain",
     )?;
     validate_domain_list(domains, Some(permanent_host))
@@ -449,13 +458,10 @@ pub fn validate_directory_init(config: &DirectoryInit) -> Result<()> {
 pub fn validate_stored_directory_init(config: &DirectoryInit) -> Result<()> {
     ensure_valid(
         config.custom_domains.len() <= 8
-            && config.custom_domains.iter().all(|d| {
-                !d.is_empty()
-                    && d.len() <= 253
-                    && d.bytes().all(|b| {
-                        b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'-')
-                    })
-            }),
+            && config
+                .custom_domains
+                .iter()
+                .all(|d| is_legacy_dns_domain(d)),
         "directory domains",
     )?;
     validate_directory_settings(config)
