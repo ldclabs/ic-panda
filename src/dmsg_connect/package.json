@@ -1,6 +1,6 @@
 {
   "name": "@dmsg/connect",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "dmsg-connect/1 bridge page (connect.dmsg.net): pairing, sealed requests, replies and certified checks; also the headless bridge of the desktop tests",
   "type": "module",

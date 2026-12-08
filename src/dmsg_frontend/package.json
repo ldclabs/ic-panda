@@ -89,5 +89,5 @@
     "indexnow": "node scripts/indexnow.mjs"
   },
   "type": "module",
-  "version": "3.8.1"
+  "version": "3.8.2"
 }
