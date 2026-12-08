@@ -14,6 +14,7 @@ const hasStaticTarget = (path) => {
 }
 const manifest = JSON.parse(read('_/knowledge.json'))
 const appStore = 'https://apps.apple.com/app/id6827050680'
+const googlePlay = 'https://play.google.com/store/apps/details?id=net.dmsg.android'
 const normalizeQuotes = (text) => text.replace(/[‘’]/g, "'").trim()
 
 // Ensure temporary adapter-static outputs were promoted cleanly to IC paths.
@@ -60,6 +61,10 @@ for (const route of [
   assert.ok(
     document.querySelector(`main a[href="${appStore}"]`),
     'index.html: public iPhone/iPad download without JS'
+  )
+  assert.ok(
+    document.querySelector(`main a[href="${googlePlay}"]`),
+    'index.html: public Android Google Play download without JS'
   )
   assert.ok(document.querySelectorAll('main h2').length >= 7, 'index.html: complete sections')
   assert.equal(document.querySelectorAll('.plans .plan').length, 4, 'index.html: four plan cards')
@@ -114,10 +119,15 @@ for (const route of [
   assert.equal(data.url, 'https://dmsg.net/')
   assert.ok(data.operatingSystem.includes('iOS'))
   assert.ok(data.operatingSystem.includes('iPadOS'))
+  assert.ok(data.operatingSystem.includes('Android'))
   assert.ok(Array.isArray(data.downloadUrl), 'index.html: downloadUrl is an array')
   assert.ok(
     data.downloadUrl.some((url) => url === appStore),
     'index.html: downloadUrl contains the exact App Store URL'
+  )
+  assert.ok(
+    data.downloadUrl.some((url) => url === googlePlay),
+    'index.html: downloadUrl contains the exact Google Play URL'
   )
 
   const faq = linked.find((item) => item['@type'] === 'FAQPage')
@@ -276,6 +286,10 @@ for (const path of ['_/about.html', '_/about.zh.html']) {
   assert.ok(
     document.querySelector(`main a[href="${appStore}"]`),
     `${path}: public iPhone/iPad download without JS`
+  )
+  assert.ok(
+    document.querySelector(`main a[href="${googlePlay}"]`),
+    `${path}: public Android Google Play download without JS`
   )
   assert.ok(document.querySelectorAll('main h2').length >= 7, `${path}: complete guide`)
   assert.equal(document.querySelectorAll('table tbody tr').length, 4, `${path}: shared membership figures`)

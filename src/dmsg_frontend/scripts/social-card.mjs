@@ -42,9 +42,19 @@ async function wrap(text, size, width, locale) {
     const clauses = text.split(/(?<=，)/).map((line) => line.trim()).filter(Boolean)
     if (clauses.length === 2 && (await fits(clauses, size, width))) return clauses
   }
+  if (locale === 'ja' && text.includes('、')) {
+    const clauses = text.split(/(?<=、)/).map((line) => line.trim()).filter(Boolean)
+    if (clauses.length === 2 && (await fits(clauses, size, width))) return clauses
+  }
+  const jaTrailing = /^(?:は|が|を|に|で|と|も|へ|の|や|から|まで|だけ|のみ)$/
   const words = []
   for (const part of new Intl.Segmenter(locale, { granularity: 'word' }).segment(text)) {
-    if (!part.isWordLike && !/\s/.test(part.segment) && words.length) words[words.length - 1] += part.segment
+    if (
+      words.length &&
+      ((!part.isWordLike && !/\s/.test(part.segment)) ||
+        (locale === 'ja' && jaTrailing.test(part.segment)))
+    )
+      words[words.length - 1] += part.segment
     else words.push(part.segment)
   }
   const lines = ['']
@@ -54,7 +64,23 @@ async function wrap(text, size, width, locale) {
     if (lines[last] && await measure(next, size) > width) lines.push(word.trimStart())
     else lines[last] = next
   }
-  return lines.map((line) => line.trim()).filter(Boolean)
+  const result = lines.map((line) => line.trim()).filter(Boolean)
+  if (result.length === 2) {
+    let best = result
+    let bestDiff = Math.abs((await measure(result[0], size)) - (await measure(result[1], size)))
+    for (let i = 1; i < words.length; i++) {
+      const a = words.slice(0, i).join('').trim()
+      const b = words.slice(i).join('').trim()
+      if (!a || !b) continue
+      const [wa, wb] = await Promise.all([measure(a, size), measure(b, size)])
+      if (wa <= width && wb <= width && Math.abs(wa - wb) < bestDiff) {
+        best = [a, b]
+        bestDiff = Math.abs(wa - wb)
+      }
+    }
+    return best
+  }
+  return result
 }
 async function fits(lines, size, width) {
   return lines.length <= 2 && (await Promise.all(lines.map((line) => measure(line, size)))).every((measured) => measured <= width)
@@ -76,16 +102,16 @@ for (const locale of requested.length ? requested : locales) {
   const direction = rtl ? 'rtl' : 'ltr'
   const x = rtl ? 1136 : 64
   let titleSize = locale.startsWith('zh') ? 82 : locale === 'ru' ? 54 : locale === 'ar' ? 72 : 78
-  let first = await wrap(copy.heroKeepPrivate, titleSize, 510, locale)
-  while (titleSize > 32 && !(await fits(first, titleSize, 510))) {
+  let first = await wrap(copy.heroKeepPrivate, titleSize, 490, locale)
+  while (titleSize > 32 && !(await fits(first, titleSize, 490))) {
     titleSize -= 2
-    first = await wrap(copy.heroKeepPrivate, titleSize, 510, locale)
+    first = await wrap(copy.heroKeepPrivate, titleSize, 490, locale)
   }
   let secondSize = locale.startsWith('zh') ? 54 : locale === 'ar' ? 49 : 42
-  let second = await wrap(copy.heroChooseAccess, secondSize, 540, locale)
-  while (secondSize > 24 && !(await fits(second, secondSize, 540))) {
+  let second = await wrap(copy.heroChooseAccess, secondSize, 490, locale)
+  while (secondSize > 24 && !(await fits(second, secondSize, 490))) {
     secondSize -= 2
-    second = await wrap(copy.heroChooseAccess, secondSize, 540, locale)
+    second = await wrap(copy.heroChooseAccess, secondSize, 490, locale)
   }
   const firstY = first.length === 1 ? 238 : 206
   const secondY = firstY + (first.length - 1) * (titleSize + 7) + 77

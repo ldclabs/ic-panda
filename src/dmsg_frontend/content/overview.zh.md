@@ -1,14 +1,14 @@
 # dMsg 端密 — 后量子端到端加密的私密工作台
 
-dMsg 端密是一款面向个人、专业团队与 AI 代理的后量子端到端加密私密工作台：采用混合 X-Wing（ML-KEM-768 + X25519）加密与混合 Ed25519 + ML-DSA-65 签名，在已授权设备间同步保险库、通讯录与后量子加密邮件，公钥由运行在 Internet Computer（ICP）主网的容器认证核验（唯一控制者为 ICPanda SNS Root `d7wvo-iiaaa-aaaaq-aacsq-cai`），支持 `@dmsg.net` 与自定义域名互联网邮件、浏览器免注册收发文件，并通过本机 MCP 为 AI 助手提供隐藏字段遮蔽与逐次人工审批。
+dMsg 端密是一款面向个人、专业团队与 AI 协作的后量子端到端加密私密工作台：密码、密钥、文件与邮件始终在你授权的设备间后量子端到端加密保存，站内邮件、PQMail/1 互通邮件与免注册文件链接只传递独立的后量子密文副本（普通外部 SMTP 邮件如实标明保护级别）。系统采用混合 X-Wing（ML-KEM-768 + X25519）加密与混合 Ed25519 + ML-DSA-65 签名，公钥与设备权限由运行在 Internet Computer（ICP）主网的容器认证核验（唯一控制者为 ICPanda SNS Root `d7wvo-iiaaa-aaaaq-aacsq-cai`），支持 `@dmsg.net` 与自定义域名互联网邮件、浏览器免注册收发文件，并通过本机 MCP 为 AI 助手提供密码遮蔽与逐次人工审批。
 
 [English](https://dmsg.net/_/about.html) · [最新发布与校验值](https://github.com/ldclabs/ic-panda/releases/latest) · [公开源码](https://github.com/ldclabs/ic-panda) · [智能体阅读索引](https://dmsg.net/llms.txt)
 
 ## 核心要点
 
 - **产品定位：** 后量子端到端加密的保险库、本地文件库、加密邮件与通讯录，支持限时文件与保险库条目快照分享、免注册文件收集、面对面加密近场分享、加密频道与按权限接入的 AI Agent。
-- **品牌与商店名：** 中文正式名 `端密`（联合标识 `dMsg 端密`），英文名 `dMsg`，App Store 现网名 `dMsg - Private Workspace`。
-- **支持平台：** iPhone 与 iPad（App Store）、Apple Silicon Mac、Windows x64，命令行另支持 Linux（`x86_64` 与 `arm64`）。Android 版（`net.dmsg.android`）正在等待 Google Play 审核。
+- **品牌与商店名：** 中文正式名 `端密`（联合标识 `dMsg 端密`），英文名 `dMsg`，App Store 现网名 `dMsg - Private Workspace`，Google Play 现网名 `dMsg - Private Workspace` / `dMsg 端密 - 私密加密工作区`。
+- **支持平台：** iPhone 与 iPad（App Store）、Android（Google Play）、Apple Silicon Mac、Windows x64，命令行另支持 Linux（`x86_64` 与 `arm64`）。
 - **套餐价格：** <!-- prices -->
 - **后量子密码底座：** 全链路采用混合 X-Wing（ML-KEM-768 + X25519）+ AES-256-GCM 与混合 Ed25519 + ML-DSA-65 双签，并支持离线后量子恢复纸卡（`DMSG-PQK1`）。
 - **后量子邮件与 ICP 认证 PKI：** dMsg 联系人间邮件自动对照 ICP 认证快照核验收件人公钥，无需手对 PGP 指纹并防范邮局静默换钥 MITM；撤设备自动轮换 `EmailKey`；25 MiB 站内独立持有，25–100 MiB 自动转为签名加密云附件。外部邮件（`@dmsg.net`、隐私别名与自定义域名 BYOD）支持开放标准 `PQMail/1` 跨域名后量子端到端加密（优先探测 `pqmail.<domain>` 目录并兼容根域回退、支持 DKIM 覆盖的 `PQMail-Key` 零门槛引导与防降级冲突阻断）；普通外部 SMTP 邮件如实标明最弱一环保护级别，陌生人进入不占主配额的 14 天隔离筛查箱，入库前即以你的 X-Wing 公钥流式加密。
@@ -53,9 +53,10 @@ dMsg 端密是一款面向个人、专业团队与 AI 代理的后量子端到�
 
 ## 安装与开始使用
 
-dMsg 端密已上架 App Store（需 iOS 18 / iPadOS 18 或更高版本）。桌面安装包支持 macOS Apple Silicon 与 Windows x64（Windows 验证覆盖少于 macOS）。命令行另支持 Linux `x86_64` 与 `arm64`。Android 版（`net.dmsg.android`）正在等待 Google Play 审核。
+dMsg 端密已上架 App Store（需 iOS 18 / iPadOS 18 或更高版本）与 Google Play（需 Android 12 或更高版本）。桌面安装包支持 macOS Apple Silicon 与 Windows x64（Windows 验证覆盖少于 macOS）。命令行另支持 Linux `x86_64` 与 `arm64`。
 
 - [在 App Store 下载 dMsg 端密](https://apps.apple.com/app/id6827050680)
+- [在 Google Play 下载 dMsg 端密](https://play.google.com/store/apps/details?id=net.dmsg.android)
 - [下载 Mac 版](https://github.com/ldclabs/ic-panda/releases/latest/download/dMsg-mac-arm64.dmg)
 - [下载 Windows 版](https://github.com/ldclabs/ic-panda/releases/latest/download/dMsg-win-x64.exe)
 - [查看全部发行包、CLI 与 SHA-256 校验值](https://github.com/ldclabs/ic-panda/releases/latest)
@@ -144,7 +145,7 @@ Free、Plus、Pro、Max 享有相同的后量子端到端加密与审批安全�
 
 ### 套餐支付、支持平台与永久删除账户如何运作？
 
-结账前请在客户端内确认实时价格、外部邮件配额、可用支付方式与续期条款。当前桌面端支持 ckUSDC 或 ckUSDT 年付、符合条件的 PANDA 神经元抵扣年度会员，以及在 `/_/redeem` 核对的固定时长兑换码（到期不自动扣费）。现已提供 iPhone 与 iPad 版（App Store）、macOS（Apple Silicon）与 Windows（x64）桌面端及 macOS / Windows / Linux 命令行工具；Android 版（`net.dmsg.android`）正在等待 Google Play 审核。永久删除云端账户详见 [删除账户指南](https://dmsg.net/_/delete-account)。
+结账前请在客户端内确认实时价格、外部邮件配额、可用支付方式与续期条款。当前桌面端支持 ckUSDC 或 ckUSDT 年付、符合条件的 PANDA 神经元抵扣年度会员，以及在 `/_/redeem` 核对的固定时长兑换码（到期不自动扣费）。现已提供 iPhone 与 iPad 版（App Store）、Android 版（Google Play）、macOS（Apple Silicon）与 Windows（x64）桌面端及 macOS / Windows / Linux 命令行工具。永久删除云端账户详见 [删除账户指南](https://dmsg.net/_/delete-account)。
 
 ## 公开文档与版本依据
 

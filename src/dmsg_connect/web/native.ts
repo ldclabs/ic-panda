@@ -13,7 +13,8 @@ try {
     el('p', {}, kind === 'pair' ? t('pairInApp') : t('approvals')),
     el('div', { class: 'actions' },
       el('a', { class: 'button', href }, t('openDmsg')),
-      el('a', { class: 'button secondary', href: 'https://apps.apple.com/app/id6827050680' }, 'App Store')
+      el('a', { class: 'button secondary', href: 'https://apps.apple.com/app/id6827050680' }, 'App Store'),
+      el('a', { class: 'button secondary', href: 'https://play.google.com/store/apps/details?id=net.dmsg.android' }, 'Google Play')
     )
   )
 } catch { main.append(el('h1', {}, t('openDmsg')), el('p', { class: 'error', role: 'alert' }, t('invalid'))) }

@@ -2,6 +2,8 @@
   import { onMount } from 'svelte'
   import {
     APP_STORE,
+    GOOGLE_PLAY,
+    installFor,
     MAC_APP,
     RELEASE,
     REPO,
@@ -57,6 +59,11 @@
       key: 'landingAvailableApp'
     },
     {
+      glyph: 'google-play',
+      name: 'Android',
+      key: 'landingAvailableGoogle'
+    },
+    {
       glyph: 'apple',
       name: 'macOS',
       key: 'landingAppleSilicon'
@@ -70,12 +77,13 @@
       glyph: 'terminal',
       name: 'Linux',
       key: 'landingCommandLine'
-    },
-    {
-      glyph: 'time',
-      name: 'Android',
-      key: 'landingWaitingGoogle'
     }
+  ]
+  const DOWNLOADS: { href: string; glyph: GlyphName; key: MessageKey }[] = [
+    { href: APP_STORE, glyph: 'apple', key: 'downloadAppStore' },
+    { href: GOOGLE_PLAY, glyph: 'google-play', key: 'downloadGooglePlay' },
+    { href: MAC_APP, glyph: 'download', key: 'downloadMac' },
+    { href: WINDOWS_APP, glyph: 'download', key: 'landingDownloadWindows' }
   ]
   const DOCS = '/_/docs'
   // The public record of ICPanda DAO's SNS: proposals, votes and the
@@ -93,6 +101,7 @@
   let scrollSentinel = $state<HTMLDivElement>()
   let scrolled = $state(false)
   let install = $state<Method>('brew')
+  let preferredDownload = $state(APP_STORE)
   let mailMode = $state<MailMode>('native')
   let mailTabNative = $state<HTMLButtonElement>()
   let mailTabExternal = $state<HTMLButtonElement>()
@@ -434,6 +443,13 @@
   // sections are observed: an anchor inside one, such as #collaboration, is
   // marked by its section.
   onMount(() => {
+    const detected = installFor(
+      navigator.userAgent,
+      navigator.maxTouchPoints
+    ).href
+    if (DOWNLOADS.some((item) => item.href === detected)) {
+      preferredDownload = detected
+    }
     const compact = matchMedia('(max-width: 1280px)')
     const updateNav = () => {
       closeMenu()
@@ -1240,13 +1256,13 @@
               >{/each}
           </ul>
           <div class="release-actions"
-            ><a class="button primary" href={APP_STORE}
-              ><Glyph name="apple" />{$t('downloadAppStore')}</a
-            ><a class="button secondary" href={MAC_APP}
-              ><Glyph name="download" />{$t('downloadMac')}</a
-            ><a class="button secondary" href={WINDOWS_APP}
-              ><Glyph name="download" />{$t('landingDownloadWindows')}</a
-            ></div
+            >{#each DOWNLOADS as item}<a
+                class={item.href === preferredDownload
+                  ? 'button primary'
+                  : 'button secondary'}
+                href={item.href}
+                ><Glyph name={item.glyph} />{$t(item.key)}</a
+              >{/each}</div
           >
           <a
             class="text-link"

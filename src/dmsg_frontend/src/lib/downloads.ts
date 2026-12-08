@@ -7,6 +7,8 @@ export const RELEASE = `${REPO}/releases/latest`
 export const MAC_APP = `${REPO}/releases/latest/download/dMsg-mac-arm64.dmg`
 export const WINDOWS_APP = `${REPO}/releases/latest/download/dMsg-win-x64.exe`
 export const APP_STORE = 'https://apps.apple.com/app/id6827050680'
+export const GOOGLE_PLAY =
+  'https://play.google.com/store/apps/details?id=net.dmsg.android'
 /** The landing page's section listing every platform. */
 const ALL_DOWNLOADS = '/#release'
 
@@ -20,7 +22,7 @@ export function installFor(userAgent: string, touchPoints: number): Install {
     (/Macintosh/.test(userAgent) && touchPoints > 1)
   if (ios) return { href: APP_STORE, label: 'downloadAppStore' }
   if (/Android/.test(userAgent))
-    return { href: ALL_DOWNLOADS, label: 'downloadDmsg' }
+    return { href: GOOGLE_PLAY, label: 'downloadGooglePlay' }
   if (/Macintosh/.test(userAgent))
     return { href: MAC_APP, label: 'downloadMac' }
   if (/Windows/.test(userAgent))

@@ -2719,13 +2719,6 @@ html[dir='rtl'] .home .switch-row input:checked + .switch::after {
   line-height: 1;
   letter-spacing: -0.058em;
 }
-.home .up {
-  display: inline-flex;
-  transform: rotate(-90deg);
-}
-html[dir='rtl'] .home .up {
-  transform: rotate(90deg);
-}
 .home .closing p {
   margin: 0 auto 30px;
   font-size: 18px;

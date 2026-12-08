@@ -11,7 +11,7 @@ in `icp.yaml`) and domain, has no login and never touches Internet Identity.
 | `/` | Direct-visit overview: browser connection guidance, links to open or get dMsg, and this browser's connected accounts; shares the bridge page |
 | `/v1/` | The bridge window: the hello from `window.opener`, the origin the browser reports, one nonce and proof per command, results to that origin only |
 | `/v1/pair#…` | The page a device opens to connect this browser to an account; the fragment is cleared as soon as it is read |
-| `/app/pair`, `/app/request` | Native app links, with a browser fallback to open dMsg or the App Store |
+| `/app/pair`, `/app/request` | Native app links, with a browser fallback to open dMsg, the App Store, or Google Play |
 
 All five pages share the restrained palette and Gate logo from the
 [website design system](../dmsg_frontend/DESIGN.md), with light/dark themes,

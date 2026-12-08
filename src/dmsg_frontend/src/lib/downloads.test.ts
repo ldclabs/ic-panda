@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import en from '$lib/i18n/messages/en'
-import { APP_STORE, installFor, MAC_APP, WINDOWS_APP } from './downloads'
+import {
+  APP_STORE,
+  GOOGLE_PLAY,
+  installFor,
+  MAC_APP,
+  WINDOWS_APP
+} from './downloads'
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_4 like Mac OS X)'
 const IPAD = 'Mozilla/5.0 (iPad; CPU OS 18_4 like Mac OS X)'
@@ -17,11 +23,10 @@ describe('installFor', () => {
   })
 
   it('sends a device without its own installer to the full list', () => {
-    for (const agent of [ANDROID, LINUX])
-      expect(installFor(agent, 5)).toEqual({
-        href: '/#release',
-        label: 'downloadDmsg'
-      })
+    expect(installFor(LINUX, 0)).toEqual({
+      href: '/#release',
+      label: 'downloadDmsg'
+    })
   })
 
   it('offers the published App Store app on iPhones and iPads', () => {
@@ -37,8 +42,15 @@ describe('installFor', () => {
     }
   })
 
+  it('offers the published Google Play app on Android devices', () => {
+    expect(installFor(ANDROID, 5)).toEqual({
+      href: GOOGLE_PLAY,
+      label: 'downloadGooglePlay'
+    })
+  })
+
   it('names only labels the catalogs translate', () => {
-    for (const agent of [IPHONE, MAC, WINDOWS, ANDROID])
+    for (const agent of [IPHONE, MAC, WINDOWS, ANDROID, LINUX])
       expect(en).toHaveProperty([installFor(agent, 0).label])
   })
 })

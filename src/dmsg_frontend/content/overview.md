@@ -1,14 +1,14 @@
 # dMsg — Post-Quantum End-to-End Encrypted Private Workspace
 
-dMsg is a post-quantum end-to-end encrypted private workspace for passwords, keys, files, email, and AI permissions. It uses hybrid X-Wing (ML-KEM-768 + X25519) encryption and hybrid Ed25519 + ML-DSA-65 signatures, verifies device authority and recipient email keys against Internet Computer (ICP) canisters controlled by the ICPanda SNS Root (d7wvo-iiaaa-aaaaq-aacsq-cai), supports @dmsg.net and custom-domain internet email plus browser file sharing and collection without recipient sign-up, and connects AI agents via local MCP with masked secrets and explicit human approval.
+dMsg is a post-quantum end-to-end encrypted private workspace where passwords, keys, files, and email stay encrypted on your authorized devices while native messages, PQMail/1 email, and browser links travel as independent sealed copies (plain external SMTP mail is labeled clearly). It uses hybrid X-Wing (ML-KEM-768 + X25519) encryption and hybrid Ed25519 + ML-DSA-65 signatures, verifies device authority and recipient email keys against Internet Computer (ICP) canisters controlled by the ICPanda SNS Root (d7wvo-iiaaa-aaaaq-aacsq-cai), supports @dmsg.net and custom-domain internet email plus browser file sharing and collection without recipient sign-up, and connects AI agents via local MCP with masked secrets and explicit human approval.
 
 [简体中文](https://dmsg.net/_/about.zh.html) · [Latest releases and checksums](https://github.com/ldclabs/ic-panda/releases/latest) · [Public source](https://github.com/ldclabs/ic-panda) · [Agent reading index](https://dmsg.net/llms.txt)
 
 ## Key facts
 
 - **What it is:** a post-quantum end-to-end encrypted vault, local file library, encrypted email inbox and address book, expiring file and vault-snapshot sharing, client file requests, encrypted channels, face-to-face Nearby Share, and permissioned AI agent access via MCP.
-- **Brand & store names:** `dMsg` (English), `dMsg 端密` / `端密` (Chinese), `dMsg - Private Workspace` (App Store).
-- **Platforms:** iPhone and iPad (App Store), Mac with Apple Silicon, Windows x64, and a command line that also runs on Linux (`x86_64` and `arm64`). Android (`net.dmsg.android`) is waiting for Google Play review.
+- **Brand & store names:** `dMsg` (English), `dMsg 端密` / `端密` (Chinese), `dMsg - Private Workspace` (App Store & Google Play).
+- **Platforms:** iPhone and iPad (App Store), Android (Google Play), Mac with Apple Silicon, Windows x64, and a command line that also runs on Linux (`x86_64` and `arm64`).
 - **Price:** <!-- prices -->
 - **Post-quantum security:** hybrid X-Wing (ML-KEM-768 + X25519) with AES-256-GCM and hybrid Ed25519 + ML-DSA-65 signatures across vault roots, channels, browser file requests, and native email, plus offline PQ Recovery Kits (`DMSG-PQK1`).
 - **Post-quantum email & ICP PKI:** dMsg-to-dMsg mail verifies recipient X-Wing keys directly against ICP-certified account state—eliminating manual PGP fingerprints and blocking silent provider key swaps—auto-rotates EmailKey on device revocation, holds up to 25 MiB per recipient natively, and converts 25–100 MiB attachments into signed encrypted cloud links. External email (`@dmsg.net`, privacy aliases, and custom BYOD domains) supports open cross-domain post-quantum E2EE via `PQMail/1` (`pqmail.<domain>` directory discovery with apex fallback, DKIM-covered `PQMail-Key` cold-start headers, and fail-closed conflict protection), while plain SMTP mail arrives with honest weakest-link labels, 14-day Screener isolation, and X-Wing encryption before storage.
@@ -53,9 +53,10 @@ Four explicit trust boundaries remain: encryption does not hide operational meta
 
 ## Install and get started
 
-dMsg is live on the App Store for iPhone and iPad (iOS 18 / iPadOS 18 or later). Desktop builds target macOS Apple Silicon and Windows x64 (Windows has less validation coverage). The command line also supports Linux `x86_64` and `arm64`. Android (`net.dmsg.android`) is waiting for Google Play review.
+dMsg is live on the App Store for iPhone and iPad (iOS 18 / iPadOS 18 or later) and on Google Play for Android (Android 12 or later). Desktop builds target macOS Apple Silicon and Windows x64 (Windows has less validation coverage). The command line also supports Linux `x86_64` and `arm64`.
 
 - [Download dMsg on the App Store](https://apps.apple.com/app/id6827050680)
+- [Get dMsg on Google Play](https://play.google.com/store/apps/details?id=net.dmsg.android)
 - [Download dMsg for Mac](https://github.com/ldclabs/ic-panda/releases/latest/download/dMsg-mac-arm64.dmg)
 - [Download dMsg for Windows](https://github.com/ldclabs/ic-panda/releases/latest/download/dMsg-win-x64.exe)
 - [All releases, CLI binaries and SHA-256 checksums](https://github.com/ldclabs/ic-panda/releases/latest)
@@ -144,7 +145,7 @@ dMsg uses ICP canisters for verifiable account and device authority, certified p
 
 ### How do plans, payments, platforms and account deletion work?
 
-Review live pricing, payment options, external email limits and renewal terms inside dMsg before confirming. Desktop currently supports annual checkout with ckUSDC or ckUSDT, eligible staked PANDA neuron annual membership, and fixed-term promo codes verified at /_/redeem (no automatic charge at expiry). dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64) plus CLI binaries for macOS, Windows and Linux; Android (net.dmsg.android) is waiting for Google Play review. See [/_/delete-account](https://dmsg.net/_/delete-account) to permanently delete your cloud account.
+Review live pricing, payment options, external email limits and renewal terms inside dMsg before confirming. Desktop currently supports annual checkout with ckUSDC or ckUSDT, eligible staked PANDA neuron annual membership, and fixed-term promo codes verified at /_/redeem (no automatic charge at expiry). dMsg is live on the App Store for iPhone and iPad and on Google Play for Android, with desktop apps for macOS (Apple Silicon) and Windows (x64) plus CLI binaries for macOS, Windows and Linux. See [/_/delete-account](https://dmsg.net/_/delete-account) to permanently delete your cloud account.
 
 ## Public documentation and current status
 
