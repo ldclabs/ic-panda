@@ -7,6 +7,7 @@ use candid::Principal;
 use dmsg_protocol::{billing::*, *};
 use dmsg_runtime::admin::{self, Validation, hex, validation};
 use dmsg_runtime::storage::MapExt;
+use dmsg_types::integration_membership::{PandaClaimLease, PandaClaimView};
 use dmsg_types::{billing::*, integration::LEASE_RENEW_WINDOW_MS, membership::*, *};
 
 pub(crate) fn now() -> u64 {
@@ -470,6 +471,27 @@ fn validate_set_admission_pause(paused: bool) -> Validation {
     ))
 }
 
+// Commerce can be upgraded first while its pinned membership still serves schema 4.
+async fn refresh_claim_lease(membership: Principal, id: Hash) -> Result<Result<PandaClaimLease>> {
+    use ic_cdk::call::{Call, CallFailed, RejectCode};
+
+    const METHOD: &str = "refresh_panda_claim_lease";
+    match Call::bounded_wait(membership, METHOD).with_arg(id).await {
+        Ok(reply) => reply.candid().map_err(|_| Error::ExecutionUnknown),
+        Err(CallFailed::CallRejected(r))
+            if r.reject_code() == Ok(RejectCode::CanisterError)
+                && r.reject_message().starts_with(&format!(
+                    "IC0536: Error from Canister {membership}: Canister has no update method '{METHOD}'."
+                )) =>
+        {
+            let view: Result<PandaClaimView> =
+                dmsg_runtime::call(membership, "refresh_panda_claim", (id,)).await?;
+            Ok(view.map(Into::into))
+        }
+        Err(_) => Err(Error::ExecutionUnknown),
+    }
+}
+
 async fn refresh_loaded(
     mut s: Subject,
     canister_id: Principal,
@@ -495,13 +517,7 @@ async fn refresh_loaded(
             return Ok((s, view, at));
         }
         reserve_call(at, CallBudget::Refresh(caller))?;
-        let response: Result<Result<dmsg_types::integration_membership::PandaClaimLease>> =
-            dmsg_runtime::call(
-                config(|c| c.membership_canister),
-                "refresh_panda_claim_lease",
-                (id,),
-            )
-            .await;
+        let response = refresh_claim_lease(config(|c| c.membership_canister), id).await;
         at = now();
         s = load(&b)?;
         match response {
@@ -514,7 +530,7 @@ async fn refresh_loaded(
             }
             // Membership coalesced or rate-limited the check, or the call did
             // not complete: nothing was learned, so the previous qualification
-            // lease stands. It ends within a day in any case.
+            // lease stands until its original deadline.
             Ok(Err(
                 Error::Pending
                 | Error::QuotaExceeded

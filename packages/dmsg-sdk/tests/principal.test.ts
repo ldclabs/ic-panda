@@ -69,6 +69,10 @@ test("root-path IDs and handles are disjoint; routing uses the account allocator
     accountHome(f.account, "Local", f.namespace, [f.home]),
     f.home,
   );
+  const homes = Array.from({ length: 255 }, (_, i) => Uint8Array.of(i, 0, 1));
+  homes.push(f.home);
+  assert.deepEqual(accountHome(f.account, "Local", f.namespace, homes), f.home);
+  assert.throws(() => accountHome(f.account, "Local", f.namespace, [...homes, f.home]));
   assert.equal(
     accountHome(f.account, "Production", f.namespace, [f.home]),
     null,

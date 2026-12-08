@@ -107,7 +107,7 @@ flowchart LR
 ### 配置与治理
 
 - 安装后不可修改：`environment`、`issuer_namespace`、`principal_origin`、`controller_source`、`delegation_service`、`profile_url_prefix` 和 `governance`。
-- `admin_add_user_home(home)`：只能追加，最多 64 个，分配器指纹互不相同；已列出的 home 返回 `Ok`，不做改动。directory 读不到新 home 的配置，提交前用新 home 的 `user_config` 核对它的 `environment`、`issuer_namespace`、`principal_origin` 和 `directory_canister`。
+- `admin_add_user_home(home)`：只能追加，最多 256 个，分配器指纹互不相同；已列出的 home 返回 `Ok`，不做改动。directory 读不到新 home 的配置，提交前用新 home 的 `user_config` 核对它的 `environment`、`issuer_namespace`、`principal_origin` 和 `directory_canister`。
 - `admin_set_custom_domains(domains)`：整体替换，最多 8 个不重复的小写多段 RFC 1123 DNS 名称（每段 1..=63 字节，首尾为字母或数字），立即重新认证；与当前列表相同时不做改动。列表必须包含 `principal_origin` 的主机名（支持带显式端口的本地/预发布 origin），否则返回 `InvalidInput`；新安装校验列表中的每个域名。历史实例替换列表时可以保留安装时已接受的永久主机名。
 - `admin_set_limits(limits)`：更新 `max_publications`（默认 50,000,000，上限 500,000,000；设为 `0` 暂停新账户发布，但仍放行已发布账户的更新）与 `min_liquid_cycles`（默认 10B，上限 100T；设为 `0` 关闭预检）。
 - `admin_set_home_paused(home, paused)`：暂停或恢复单个已登记 user home 的新版本发布；只读的旧版本/同版本幂等重试不受影响。
@@ -146,7 +146,7 @@ flowchart LR
 | --- | --- |
 | `environment` | 生产为 `Production`，与所有 `dmsg_user` 相同。它参与分配器指纹，不一致时没有账户能发布 |
 | `issuer_namespace` | 与所有 `dmsg_user` 的同名字段相同 |
-| `user_homes` | 至少一个 `dmsg_user` canister ID；之后只能追加，最多 64 个，分配器指纹互不相同 |
+| `user_homes` | 至少一个 `dmsg_user` canister ID；之后只能追加，最多 256 个，分配器指纹互不相同 |
 | `principal_origin` | principal ID 的 HTTPS origin，不含路径，最多 512 字节；计划值 `https://id.dmsg.net`。须等于每个 home 的 `UserInit.principal_origin` 和客户端的 `principalOrigin`；它的主机名须列入 `custom_domains`，并按下文指向本 canister |
 | `controller_source` | controller 的 `source` origin，最多 512 字节；计划值 `https://dmsg.net` |
 | `delegation_service` | 权威 delegation 服务的 HTTPS origin，不含路径，最多 512 字节；计划值 `https://api.dmsg.net`，即 dmsg-cloud 中继的 API origin。须与中继的 `API_ORIGIN` 和客户端的 `relay`（客户端向它提交事件）逐字一致；第三方经该 origin 的发现文档定位查询与读取端点 |

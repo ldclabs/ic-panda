@@ -161,6 +161,23 @@ pub struct PandaClaimLease {
     pub committed_until_ms: u64,
 }
 
+impl From<PandaClaimView> for PandaClaimLease {
+    fn from(view: PandaClaimView) -> Self {
+        Self {
+            version: view.version,
+            claim_id: view.claim_id,
+            home_membership: view.terms.home_membership,
+            beneficiary: view.terms.offer.beneficiary,
+            status: view.status,
+            eligibility: view.eligibility,
+            observed_at_ms: view.observed_at_ms,
+            valid_until_ms: view.valid_until_ms,
+            lease_revision: view.lease_revision,
+            committed_until_ms: view.committed_until_ms,
+        }
+    }
+}
+
 /// Owner/adapter/governance operations, including terminated commitments still occupying capacity.
 #[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct PandaOperationsPage {

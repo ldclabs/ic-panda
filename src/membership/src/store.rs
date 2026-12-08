@@ -237,11 +237,10 @@ pub(crate) fn memory(id: u8) -> Memory {
 }
 
 fn ensure_config_cache() {
-    CONFIG_CACHE.with_borrow_mut(|slot| {
-        if slot.is_none() {
-            *slot = STABLE_CONFIG.with_borrow(|c| c.get().0.clone());
-        }
-    });
+    if CONFIG_CACHE.with_borrow(Option::is_none) {
+        let config = STABLE_CONFIG.with_borrow(|c| c.get().0.clone());
+        CONFIG_CACHE.with_borrow_mut(|slot| *slot = config);
+    }
 }
 
 pub(crate) fn with_config<R>(f: impl FnOnce(&Config) -> R) -> R {
@@ -323,11 +322,17 @@ pub(crate) fn init_upgrade() {
             CONFIG_CACHE.with_borrow_mut(|slot| *slot = Some(c));
         }
     } else {
-        // Transition schema 4 -> schema 5 metadata inline (at most 64 policies).
+        assert!(
+            c.claim_schema <= 3,
+            "unsupported legacy claim schema {}",
+            c.claim_schema
+        );
+        // Transition the bounded schema 4 rate schedule along with its metadata.
         let legacy_live = LEGACY_LIVE_CLAIMS.with_borrow(|v| *v.get());
         let legacy_last_ver = LEGACY_LAST_VERSION.with_borrow(|v| *v.get());
         let legacy_policies: Vec<PandaRatePolicy> =
             LEGACY_POLICIES.with_borrow(|t| t.iter().map(|e| e.value().0).collect());
+        c.active_policy_versions = Some(legacy_policies.iter().map(|p| p.policy_version).collect());
         POLICY_ARCHIVE.with_borrow_mut(|archive| {
             for p in &legacy_policies {
                 let entry = ArchivedPolicy::new(p.clone(), true);
@@ -487,7 +492,10 @@ fn budgets() -> Budgets {
             product_calls,
             actor_calls: c.limits.actor_calls_per_minute,
             actor_qualifications: c.limits.actor_qualifications_per_minute,
-            reserved_active: c.limits.reserved_active_qualifications.min(sns_reads),
+            reserved_active: c
+                .limits
+                .reserved_active_qualifications
+                .min(sns_reads.saturating_sub(1)),
         }
     })
 }
@@ -526,7 +534,6 @@ pub fn reserve_call(at: u64, kind: CallBudget) -> DmsgResult<()> {
                 ensure(l.qualifications < b.sns_reads, Error::QuotaExceeded)?;
                 if !is_active_renewal {
                     let non_active_cap = b.sns_reads.saturating_sub(b.reserved_active);
-                    // When reserved == sns_reads, still allow 0 non-active; default reserves half.
                     ensure(
                         l.non_active_qualifications < non_active_cap,
                         Error::QuotaExceeded,
@@ -556,8 +563,8 @@ pub fn reserve_call(at: u64, kind: CallBudget) -> DmsgResult<()> {
     })
 }
 
-/// Enforce and record the per-neuron cooldown for owner-triggered `refresh_neuron_claim`.
-pub(crate) fn take_owner_refresh_cooldown(neuron_id: [u8; 32], at: u64) -> DmsgResult<()> {
+/// Check before spending an SNS read. Only a verified owner starts the cooldown.
+pub(crate) fn check_owner_refresh_cooldown(neuron_id: [u8; 32], at: u64) -> DmsgResult<()> {
     LIMITS.with_borrow_mut(|l| {
         if let Some(&until) = l.owner_cooldowns.get(&neuron_id) {
             ensure(at >= until, Error::Pending)?;
@@ -569,10 +576,17 @@ pub(crate) fn take_owner_refresh_cooldown(neuron_id: [u8; 32], at: u64) -> DmsgR
                 Error::QuotaExceeded,
             )?;
         }
-        l.owner_cooldowns
-            .insert(neuron_id, at.saturating_add(OWNER_REFRESH_COOLDOWN_MS));
         Ok(())
     })
+}
+
+pub(crate) fn record_owner_refresh(neuron_id: [u8; 32], at: u64) -> DmsgResult<()> {
+    check_owner_refresh_cooldown(neuron_id, at)?;
+    LIMITS.with_borrow_mut(|l| {
+        l.owner_cooldowns
+            .insert(neuron_id, at.saturating_add(OWNER_REFRESH_COOLDOWN_MS));
+    });
+    Ok(())
 }
 
 /// Heap RAII guard capping global concurrent authorization calls and deduplicating per `claim_id`.
@@ -615,18 +629,14 @@ impl Drop for QualificationGuard {
     }
 }
 
-pub fn begin_qualification(id: Hash) -> DmsgResult<QualificationGuard> {
+pub fn begin_qualification(neuron_id: Hash) -> DmsgResult<QualificationGuard> {
     let cap = with_config(|c| c.limits.max_inflight_qualifications as usize);
     INFLIGHT.with_borrow_mut(|i| {
-        ensure(!i.qualifications.contains(&id), Error::Pending)?;
+        ensure(!i.qualifications.contains(&neuron_id), Error::Pending)?;
         ensure(i.qualifications.len() < cap, Error::QuotaExceeded)?;
-        i.qualifications.insert(id);
-        Ok(QualificationGuard(id))
+        i.qualifications.insert(neuron_id);
+        Ok(QualificationGuard(neuron_id))
     })
-}
-
-pub(crate) fn is_qualifying(id: Hash) -> bool {
-    INFLIGHT.with_borrow(|i| i.qualifications.contains(&id))
 }
 
 /// Heap guard: coalesce retries until the original adapter callback completes; upgrades drop it.
@@ -667,6 +677,7 @@ fn legacy_neuron_key(terms: &PandaApplicationTerms) -> Hash {
     )
 }
 
+#[cfg(test)]
 fn legacy_expiry_key(at: u64, id: Hash) -> Vec<u8> {
     [&at.to_be_bytes(), id.as_slice()].concat()
 }
@@ -751,7 +762,7 @@ pub(crate) fn load_lease(id: Hash, hot: &FixedClaimHot) -> DmsgResult<PandaClaim
             committed_until_ms: hot.committed_until_ms,
         });
     }
-    Ok(load(id)?.lease_view())
+    Ok(load(id)?.view.into())
 }
 
 pub fn load(id: Hash) -> DmsgResult<Claim> {
@@ -790,10 +801,10 @@ pub(crate) fn ensure_promoted(id: Hash) {
     if CLAIM_HOT.with_borrow(|t| t.contains_key(&raw)) {
         return;
     }
-    if let Some(bytes) = LEGACY_CLAIMS.with_borrow_mut(|t| t.remove(&raw.to_vec())) {
-        let claim = decode_legacy_claim(&bytes.0);
-        remove_legacy_claim_indexes(&claim);
-        write_migrated_claim_v2(&claim);
+    if let Some(bytes) = LEGACY_CLAIMS.with_borrow_mut(|t| t.remove(&raw.to_vec()))
+        && move_legacy_claim(&decode_legacy_claim(&bytes.0))
+    {
+        publish();
     }
 }
 
@@ -978,6 +989,9 @@ pub(crate) fn update_claim(c: &mut Claim, old: &Claim, at: u64, publish_now: boo
     let id = c.view.claim_id;
     ensure_promoted(id);
     let raw = id.into_array();
+    if !c.holds() && c.reservation_released {
+        c.authorization = None;
+    }
     if !c.holds() && c.retain_until_ms.is_none() {
         c.retain_until_ms = Some(
             at.max(c.view.terms.quote.application_deadline_ms)
@@ -1176,7 +1190,7 @@ pub fn check_occupancy(terms: &PandaApplicationTerms, at: u64) -> DmsgResult<()>
             let old = hot;
             expire_hot(&mut hot, at)?;
             cert_dirty |= save_hot_only(id, &old, &mut hot, at, false);
-            clear_expired_authorization(id, &hot, at);
+            clear_unused_authorization(id, &hot, at);
         } else {
             held.push((id, hot));
         }
@@ -1218,8 +1232,8 @@ pub(crate) fn expire_hot(hot: &mut FixedClaimHot, at: u64) -> DmsgResult<()> {
     Ok(())
 }
 
-pub(crate) fn clear_expired_authorization(id: Hash, hot: &FixedClaimHot, at: u64) {
-    if !hot.holds() && at >= hot.application_deadline_ms {
+pub(crate) fn clear_unused_authorization(id: Hash, hot: &FixedClaimHot, at: u64) {
+    if !hot.holds() && (hot.reservation_released() || at >= hot.application_deadline_ms) {
         let raw = id.into_array();
         if let Some(entry) = CLAIM_COLD.with_borrow(|t| t.get(&raw)) {
             let mut cold = entry.into_inner();
@@ -1282,7 +1296,7 @@ pub(crate) fn sweep_bounded(
         let old = hot;
         if expire_hot(&mut hot, at).is_ok() {
             cert_dirty |= save_hot_only(id, &old, &mut hot, at, false);
-            clear_expired_authorization(id, &hot, at);
+            clear_unused_authorization(id, &hot, at);
             released += 1;
         } else {
             EXPIRATIONS_V2.with_borrow_mut(|t| t.remove(&k));
@@ -1397,24 +1411,13 @@ pub(crate) fn prune_expired_tombstones(at: u64, limit: usize) -> u32 {
     removed as u32
 }
 
-fn remove_legacy_claim_indexes(c: &Claim) {
+// Readers and occupancy consult both sets of indexes until the last claim moves.
+fn move_legacy_claim(c: &Claim) -> bool {
     let id = c.view.claim_id;
     LEGACY_READERS.with_borrow_mut(|t| {
         t.remove(&legacy_reader_key(c.view.terms.actor, id));
         t.remove(&legacy_reader_key(c.view.terms.offer.adapter, id));
     });
-    if let Some(until) = c.retain_until_ms {
-        LEGACY_RETENTION.with_borrow_mut(|t| t.delete(&legacy_expiry_key(until, id)));
-    }
-    let legacy_release = match c.view.status {
-        PandaClaimStatus::Checking => Some(c.view.terms.quote.application_deadline_ms),
-        PandaClaimStatus::Active => Some(c.view.committed_until_ms),
-        PandaClaimStatus::Terminated => Some(c.view.observed_at_ms.saturating_add(DAY)),
-        _ => None,
-    };
-    if let Some(rel) = legacy_release {
-        LEGACY_EXPIRATIONS.with_borrow_mut(|t| t.delete(&legacy_expiry_key(rel, id)));
-    }
     if c.holds() {
         let nk = legacy_neuron_key(&c.view.terms);
         LEGACY_NEURONS.with_borrow_mut(|t| {
@@ -1428,10 +1431,6 @@ fn remove_legacy_claim_indexes(c: &Claim) {
             }
         });
     }
-}
-
-fn write_migrated_claim_v2(c: &Claim) {
-    let id = c.view.claim_id;
     let raw = id.into_array();
     let policy_matches = rate::ensure_archived(&c.view.terms.quote.policy);
     let (home_idx, cold) = with_config(|cfg| {
@@ -1461,7 +1460,11 @@ fn write_migrated_claim_v2(c: &Claim) {
     }
     let cert_view = c.certified_view();
     let leaf = dmsg_runtime::cert_map::leaf_hash(&canonical(&cert_view));
-    CERT_V2.with_borrow_mut(|t| t.set(key(id), leaf));
+    let k = key(id);
+    CERT_V2.with_borrow_mut(|t| t.set(k.clone(), leaf));
+    // Pre-v3 views changed shape. Their new bytes must also verify against
+    // the still-published legacy tree until every claim has moved.
+    LEGACY_CERT.with_borrow_mut(|t| t.set(k, leaf))
 }
 
 fn clear_legacy_tables() {
@@ -1494,27 +1497,20 @@ pub(crate) fn step_migration(max_claims: usize, max_tombstones: usize) -> bool {
         return true;
     }
     let mut changed = false;
+    let mut cert_dirty = false;
 
     if !cfg.migration.claims_done {
         for _ in 0..max_claims {
             if !within_migration_budget(start) {
                 break;
             }
-            let next = LEGACY_CLAIMS.with_borrow_mut(|t| {
-                let first_key = t.first_key_value().map(|(k, _)| k)?;
-                t.remove(&first_key).map(|v| (first_key, v))
-            });
+            let next = LEGACY_CLAIMS.with_borrow_mut(|t| t.pop_first());
             let Some((_, raw_val)) = next else {
                 cfg.migration.claims_done = true;
                 changed = true;
                 break;
             };
-            let claim = decode_legacy_claim(&raw_val.0);
-            if !CLAIM_HOT
-                .with_borrow(|t| t.contains_key(claim.view.claim_id.as_slice().try_into().unwrap()))
-            {
-                write_migrated_claim_v2(&claim);
-            }
+            cert_dirty |= move_legacy_claim(&decode_legacy_claim(&raw_val.0));
         }
         if !cfg.migration.claims_done && LEGACY_CLAIMS.with_borrow(|t| t.is_empty()) {
             cfg.migration.claims_done = true;
@@ -1528,10 +1524,7 @@ pub(crate) fn step_migration(max_claims: usize, max_tombstones: usize) -> bool {
             if !within_migration_budget(start) {
                 break;
             }
-            let next = LEGACY_TOMBSTONES.with_borrow_mut(|t| {
-                let first_key = t.first_key_value().map(|(k, _)| k)?;
-                t.remove(&first_key).map(|v| (first_key, v.0))
-            });
+            let next = LEGACY_TOMBSTONES.with_borrow_mut(|t| t.pop_first());
             let Some((k, app_hash)) = next else {
                 cfg.migration.tombstones_done = true;
                 changed = true;
@@ -1540,7 +1533,7 @@ pub(crate) fn step_migration(max_claims: usize, max_tombstones: usize) -> bool {
             let id: [u8; 32] = k.try_into().expect("legacy tombstone key");
             if !TOMBSTONES_V2.with_borrow(|t| t.contains_key(&id)) {
                 TOMBSTONES_V2
-                    .with_borrow_mut(|t| t.insert(id, FixedTombstone::permanent(app_hash)));
+                    .with_borrow_mut(|t| t.insert(id, FixedTombstone::permanent(app_hash.0)));
                 moved += 1;
             }
         }
@@ -1559,8 +1552,10 @@ pub(crate) fn step_migration(max_claims: usize, max_tombstones: usize) -> bool {
         save_config(&cfg);
         if !cfg.migration.pending() {
             clear_legacy_tables();
-            publish();
         }
+    }
+    if cert_dirty || (changed && cfg.migration.claims_done) {
+        publish();
     }
     !cfg.migration.pending()
 }
@@ -1598,7 +1593,6 @@ pub(crate) fn schedule_background_timer() {
             BG_TIMER.set(None);
             if migration_pending() {
                 run_migration_slice();
-                publish();
                 schedule_background_timer();
             } else {
                 let _ = sweep(now_ms());
@@ -1716,15 +1710,33 @@ fn operations(
     Ok(PandaOperationsPage { claims, next })
 }
 
+fn certified_claim_bytes(id: Hash, caller: Principal) -> DmsgResult<Vec<u8>> {
+    if !claims_migrated()
+        && let Some(raw) = LEGACY_CLAIMS.with_borrow(|t| t.get(&id.to_vec()))
+    {
+        actor(&decode_legacy_claim(&raw.0), caller)?;
+        // Preserve the exact historical view, including older status and field layouts.
+        #[derive(serde::Deserialize)]
+        struct Record {
+            view: cbor2::Value,
+        }
+        let record: Record = cbor2::from_slice(&raw.0).expect("legacy certified view");
+        return Ok(canonical(&record.view));
+    }
+    let claim = load(id)?;
+    actor(&claim, caller)?;
+    Ok(canonical(&claim.certified_view()))
+}
+
 /// Build an already-Candid-encoded `Result<CertifiedBatch>` once, using the active cert tree.
 pub(crate) fn encode_claim_certificate(
     canister: Principal,
     id: Hash,
-    certified_view: &PandaClaimView,
+    caller: Principal,
 ) -> DmsgResult<Vec<u8>> {
+    let encoded_leaf = certified_claim_bytes(id, caller)?;
     let cert_bytes = dmsg_runtime::query_certificate()?;
     let k = key(id);
-    let encoded_leaf = canonical(certified_view);
     dmsg_runtime::certified_batch_encoded(canister, vec![k], cert_bytes, |leaf_key| {
         let mut out_val = None;
         let witness = if claims_migrated() {

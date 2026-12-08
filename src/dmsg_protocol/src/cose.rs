@@ -75,11 +75,16 @@ pub fn validate_user_homes(
     homes: &[Principal],
 ) -> Result<()> {
     ensure_valid(!homes.is_empty(), "user homes")?;
-    for (index, home) in homes.iter().enumerate() {
-        ensure_valid(
-            check_user_home(environment, namespace, &homes[..index], *home)?,
-            "duplicate user home",
-        )?;
+    ensure(homes.len() <= MAX_USER_HOMES, Error::QuotaExceeded)?;
+    let mut fingerprints = std::collections::BTreeMap::new();
+    for &home in homes {
+        authenticated(home)?;
+        let digest = account_allocator_digest(environment, namespace, home);
+        let prefix: [u8; 5] = digest[..5].try_into().unwrap();
+        if let Some(previous) = fingerprints.insert(prefix, home) {
+            ensure_valid(previous != home, "duplicate user home")?;
+            return Err(Error::IntegrityFailed);
+        }
     }
     Ok(())
 }

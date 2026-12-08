@@ -13,6 +13,7 @@ import { digest, equalBytes, canonical } from "./encoding.ts";
 import {
   CASH_ACTIVATION_MS,
   CASH_FUNDING_MS,
+  CLOCK_SKEW_MS,
   CKUSDC_LEDGER,
   CKUSDT_LEDGER,
   COMMERCE_VERSION,
@@ -177,7 +178,7 @@ export function validatePandaTerms(
       equalBytes(terms.actor, actor) &&
       equalBytes(terms.neuron_id, neuron) &&
       equalBytes(terms.approving_account, request.approving_account) &&
-      q.quoted_at_ms <= now &&
+      q.quoted_at_ms <= now + CLOCK_SKEW_MS &&
       now < q.application_deadline_ms,
     "INTEGRITY_FAILED",
   );

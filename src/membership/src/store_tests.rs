@@ -254,6 +254,35 @@ fn qualification_budget_reserves_active_renewals_and_bounds_direct_actors() {
 }
 
 #[test]
+fn a_small_service_can_still_qualify_new_applications() {
+    init_test();
+    let caller = fixture::base::principal(1);
+    let mut cfg = config();
+    cfg.service = Some(PandaServiceConfig {
+        commerce_homes: vec![],
+        qualifications_per_minute: 2,
+        authorizations_per_minute: 10,
+        product_calls_per_minute: 10,
+        max_claims: 10,
+        hourly_applications: 10,
+    });
+    save_config(&cfg);
+    let read = |active| {
+        reserve_call(
+            fixture::base::NOW,
+            CallBudget::Qualification {
+                caller,
+                is_adapter: false,
+                is_active_renewal: active,
+            },
+        )
+    };
+    assert_eq!(read(false), Ok(()));
+    assert_eq!(read(false), Err(Error::QuotaExceeded));
+    assert_eq!(read(true), Ok(()));
+}
+
+#[test]
 fn quotes_exhausting_the_authorization_budget_leave_activations_available() {
     init_test();
     let at = fixture::base::NOW;
@@ -443,6 +472,68 @@ fn schema4_incremental_migration_preserves_claims_tombstones_and_cert_root() {
         assert_eq!(load(id).unwrap().view.status, PandaClaimStatus::Checking);
     }
     let _ = at;
+}
+
+#[test]
+fn a_migration_slice_moves_reader_occupancy_and_certified_view_together() {
+    init_test();
+    let at = fixture::base::NOW;
+    let reader = fixture::base::principal(40);
+    let mut cfg = config();
+    cfg.migration.claims_done = false;
+    save_config(&cfg);
+    for tag in [1, 2] {
+        let mut claim = claim_for(tag, reader);
+        let id = Hash::new([tag as u8; 32]);
+        claim.view.claim_id = id;
+        claim.view.terms.sns_governance = cfg.init.governance;
+        let nk = legacy_neuron_key(&claim.view.terms);
+        let mut view = cbor2::Value::serialized(&claim.view).unwrap();
+        // Claim schema 2 certified the view before the two compatibility fields were added.
+        view.as_map_mut().unwrap().retain(|(k, _)| {
+            !matches!(k.as_text(), Some("cooling_until_ms" | "repair_elapsed_ms"))
+        });
+        let leaf = canonical(&view);
+        let row = crate::migration::Schema4Claim {
+            view: claim.view,
+            authorization: claim.authorization.unwrap(),
+            decision: None,
+            product_reserved: false,
+            reservation_released: false,
+            generation: 0,
+            busy_until_ms: 0,
+            retain_until_ms: None,
+        };
+        let mut row = cbor2::Value::serialized(&row).unwrap();
+        row.as_map_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|(k, _)| k.as_text() == Some("view"))
+            .unwrap()
+            .1 = view;
+        LEGACY_CLAIMS.with_borrow_mut(|t| t.insert(id.to_vec(), Raw(canonical(&row))));
+        LEGACY_READERS.with_borrow_mut(|t| t.insert(legacy_reader_key(reader, id), ()));
+        LEGACY_NEURONS.with_borrow_mut(|t| t.put(nk.as_slice(), &vec![id]));
+        LEGACY_CERT.with_borrow_mut(|t| t.set(key(id), dmsg_runtime::cert_map::leaf_hash(&leaf)));
+        assert_eq!(certified_claim_bytes(id, reader).unwrap(), leaf);
+    }
+    mutate_hot_state(|h| h.live_claims = 2);
+    assert!(!step_migration(1, 0));
+    let id = Hash::new([1; 32]);
+    let old = load(id).unwrap();
+    let leaf = certified_claim_bytes(id, reader).unwrap();
+    assert_eq!(
+        LEGACY_CERT.with_borrow(|t| t.get(&key(id))),
+        Some(dmsg_runtime::cert_map::leaf_hash(&leaf))
+    );
+    let mut cancelled = old.clone();
+    cancelled.cancel().unwrap();
+    update_claim(&mut cancelled, &old, at, true);
+    assert!(neuron_claim_ids(old.view.terms.neuron_id).is_empty());
+    assert_eq!(prune_history(cancelled.retain_until_ms.unwrap()), 1);
+    let page = operations(reader, false, None, 2).unwrap();
+    assert_eq!(page.claims.len(), 1);
+    assert_eq!(page.claims[0].claim_id, Hash::new([2; 32]));
 }
 
 #[test]

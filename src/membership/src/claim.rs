@@ -31,6 +31,7 @@ pub struct Claim {
     /// True once a `ProductDecision` was prepared (governs permanent vs expirable tombstone).
     pub had_decision: bool,
     pub product_reserved: bool,
+    /// No outstanding reservation to release (also true before the first attempt).
     pub reservation_released: bool,
     pub generation: u64,
     pub retain_until_ms: Option<u64>,
@@ -65,7 +66,7 @@ impl Claim {
             decision: None,
             had_decision: false,
             product_reserved: false,
-            reservation_released: false,
+            reservation_released: true,
             generation: 0,
             retain_until_ms: None,
             max_issued_lease_ms: 0,
@@ -88,21 +89,6 @@ impl Claim {
             self.max_issued_lease_ms,
             self.view.observed_at_ms,
         )
-    }
-
-    pub fn lease_view(&self) -> PandaClaimLease {
-        PandaClaimLease {
-            version: self.view.version,
-            claim_id: self.view.claim_id,
-            home_membership: self.view.terms.home_membership,
-            beneficiary: self.view.terms.offer.beneficiary.clone(),
-            status: self.view.status.clone(),
-            eligibility: self.view.eligibility.clone(),
-            observed_at_ms: self.view.observed_at_ms,
-            valid_until_ms: self.view.valid_until_ms,
-            lease_revision: self.view.lease_revision,
-            committed_until_ms: self.view.committed_until_ms,
-        }
     }
 
     /// Reconstruct the exact `PandaClaimView` snapshot currently certified in the Merkle tree.

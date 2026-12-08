@@ -304,12 +304,21 @@ impl Fixture {
     fn with_modules(
         generous: bool,
         configure_membership: impl FnOnce(&mut dmsg_types::membership::MembershipInit),
+        modules: [Vec<u8>; 4],
+    ) -> Self {
+        Self::with_membership_module(generous, configure_membership, modules, wasm("membership"))
+    }
+
+    fn with_membership_module(
+        generous: bool,
+        configure_membership: impl FnOnce(&mut dmsg_types::membership::MembershipInit),
         [
             user_module,
             directory_module,
             handle_module,
             commerce_module,
         ]: [Vec<u8>; 4],
+        membership_module: Vec<u8>,
     ) -> Self {
         let ic = PocketIcBuilder::new()
             .with_nns_subnet()
@@ -474,7 +483,7 @@ impl Fixture {
         configure_membership(&mut membership_init);
         ic.install_canister(
             membership,
-            wasm("membership"),
+            membership_module,
             candid::encode_args((membership_init,)).unwrap(),
             None,
         );

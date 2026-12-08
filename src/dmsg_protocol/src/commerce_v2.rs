@@ -163,6 +163,7 @@ pub fn check_product_authorization(
     ensure(
         value.request_hash == product_authorization_hash(request)
             && value.verified_at_ms <= at.saturating_add(CLOCK_SKEW_MS)
+            && value.verified_at_ms < value.valid_until_ms
             && at.saturating_sub(value.verified_at_ms) <= MINUTE
             && at < value.valid_until_ms
             && value.valid_until_ms <= value.verified_at_ms.saturating_add(MINUTE),
@@ -228,6 +229,7 @@ pub fn validate_decision(decision: &ProductDecision, at: u64) -> Result<()> {
     )?;
     ensure(
         decision.decided_at_ms <= at.saturating_add(CLOCK_SKEW_MS)
+            && decision.decided_at_ms < decision.apply_by_ms
             && at < decision.apply_by_ms
             && decision.apply_by_ms <= decision.offer.expires_at_ms
             && decision.apply_by_ms.saturating_sub(decision.decided_at_ms) <= APPLICATION_TTL_MS,

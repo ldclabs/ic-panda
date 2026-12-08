@@ -282,6 +282,34 @@ fn temporary_reservation_failures_retry_with_limits_and_archive_without_replayin
 }
 
 #[test]
+fn a_refused_reservation_retry_releases_an_earlier_unknown_attempt() {
+    let f = Fixture::commercial();
+    let account = f.create(1);
+    neuron(&f, 100_000_000_000_100);
+    let req = mock_request(&f, account);
+    let id = panda_claim_id(&req.terms);
+    failure(&f, Some(Error::ExecutionUnknown));
+    let first: Result<PandaClaimView> = update(
+        &f.ic,
+        f.membership,
+        person(1),
+        "request_panda_claim",
+        (req,),
+    );
+    assert_eq!(first, Err(Error::ExecutionUnknown));
+    failure(&f, Some(Error::Forbidden));
+    let result: Result<PandaClaimView> = update(
+        &f.ic,
+        f.membership,
+        person(1),
+        "reconcile_panda_claim",
+        (id,),
+    );
+    assert_eq!(result.unwrap().status, PandaClaimStatus::Rejected);
+    assert_eq!(counters(&f).1, 1);
+}
+
+#[test]
 fn cancellation_during_reservation_ignores_late_errors_and_unlocks_recovery() {
     let f = Fixture::commercial();
     let account = f.create(1);
@@ -1016,6 +1044,70 @@ fn inspect_message_rejects_anonymous_oversized_unknown_replicated_queries_and_em
 }
 
 #[test]
+#[ignore = "requires a schema 4 DMSG_MEMBERSHIP_BASELINE_WASM"]
+fn commerce_renews_across_the_schema4_membership_upgrade() {
+    let old = std::fs::read(
+        std::env::var_os("DMSG_MEMBERSHIP_BASELINE_WASM").expect("schema 4 Wasm path"),
+    )
+    .unwrap();
+    let f = Fixture::with_membership_module(
+        false,
+        |_| {},
+        [
+            wasm("dmsg_user"),
+            wasm("dmsg_directory"),
+            wasm("dmsg_handle"),
+            wasm("dmsg_commerce"),
+        ],
+        old,
+    );
+    let account = f.create(1);
+    let active = activate_panda(&f, &account, 230);
+    let renew = || {
+        let view: Result<EntitlementView> = update(
+            &f.ic,
+            f.commerce,
+            person(1),
+            "refresh_entitlement",
+            (beneficiary(f.user, &account),),
+        );
+        let view = view.unwrap();
+        assert_eq!(view.source_status, SourceStatus::Active);
+        view.valid_until_ms
+    };
+    f.ic.advance_time(Duration::from_millis(DAY + 1));
+    let legacy_until = renew();
+    assert!(legacy_until > active.valid_until_ms);
+    let before: Result<CertifiedBatch> = query(
+        &f.ic,
+        f.membership,
+        person(1),
+        "panda_claim_certificate",
+        (active.claim_id,),
+    );
+    f.ic.upgrade_canister(
+        f.membership,
+        wasm("membership"),
+        candid::encode_args(()).unwrap(),
+        None,
+    )
+    .unwrap();
+    let after: Result<CertifiedBatch> = query(
+        &f.ic,
+        f.membership,
+        person(1),
+        "panda_claim_certificate",
+        (active.claim_id,),
+    );
+    assert_eq!(
+        before.unwrap().entries[0].value,
+        after.unwrap().entries[0].value
+    );
+    f.ic.advance_time(Duration::from_millis(DAY + 1));
+    assert!(renew() > legacy_until + DAY);
+}
+
+#[test]
 fn one_step_apply_compact_lease_refresh_and_deferred_cert_renewal() {
     use dmsg_types::integration_membership::PandaClaimLease;
     let f = Fixture::commercial();
@@ -1149,7 +1241,9 @@ fn owner_refresh_neuron_claim_terminates_revoked_hotkey_and_releases_at_exact_le
     let active = activate_panda(&f, &acct, 245);
     let issued_lease = active.valid_until_ms;
 
-    // Unlisted stranger receives Forbidden without learning claim details.
+    // An unlisted caller cannot consume the owner's cooldown.
+    f.ic.advance_time(Duration::from_millis(PANDA_LEASE_MS - 3 * MINUTE));
+    f.ic.tick();
     let denied: Result<u32> = update(
         &f.ic,
         f.membership,
@@ -1159,7 +1253,7 @@ fn owner_refresh_neuron_claim_terminates_revoked_hotkey_and_releases_at_exact_le
     );
     assert_eq!(denied, Err(Error::Forbidden));
 
-    // Owner revokes hotkey and advances near the end of the 3-day lease (3 minutes left).
+    // The owner can refresh immediately after revoking the hotkey.
     void(
         &f.ic,
         f.sns,
@@ -1176,8 +1270,6 @@ fn owner_refresh_neuron_claim_terminates_revoked_hotkey_and_releases_at_exact_le
             dissolve_state: Some(TestDissolve::DissolveDelaySeconds(400 * 86_400)),
         }),),
     );
-    f.ic.advance_time(Duration::from_millis(PANDA_LEASE_MS - 3 * MINUTE));
-    f.ic.tick();
     let updated: Result<u32> = update(&f.ic, f.membership, owner, "refresh_neuron_claim", (nid,));
     assert_eq!(updated, Ok(1));
 
@@ -1212,6 +1304,7 @@ fn ineligible_application_skips_adapter_reservation_and_governance_controls_work
     let acct = f.create(1);
     neuron(&f, 1);
     let req = mock_request(&f, acct);
+    let id = panda_claim_id(&req.terms);
     let before = counters(&f);
     let res: Result<PandaClaimView> = update(
         &f.ic,
@@ -1221,6 +1314,14 @@ fn ineligible_application_skips_adapter_reservation_and_governance_controls_work
         (req,),
     );
     assert_eq!(res.unwrap().status, PandaClaimStatus::Rejected);
+    let reconciled: Result<PandaClaimView> = update(
+        &f.ic,
+        f.membership,
+        person(1),
+        "reconcile_panda_claim",
+        (id,),
+    );
+    assert_eq!(reconciled.unwrap().status, PandaClaimStatus::Rejected);
     // Zero reserve_product_billing and zero release_product_billing calls sent to adapter.
     assert_eq!(counters(&f).0, before.0);
     assert_eq!(counters(&f).1, before.1);

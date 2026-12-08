@@ -106,19 +106,34 @@ test('PANDA exact ceiling and wide intermediates match Rust', () => {
   assert.throws(() => requiredPandaStake(0n, 1n, 1n))
   assert.throws(() => requiredPandaStake(1n, 0n, 1n))
   assert.throws(() => requiredPandaStake(1n, 1n, 0n))
+  assert.throws(() => requiredPandaStake(1n, max / 100n + 1n, max), { code: 'QUOTA_EXCEEDED' })
+})
+
+test('product authorities and commerce home bindings accept up to 256 homes', () => {
+  const homes = Array.from({ length: 256 }, (_, i) => Uint8Array.of(i, 1))
+  validateProduct({ ...product, beneficiary_authorities: homes })
+  validateShape('Vec<CommerceHome>', homes.map(home => ({ user_home: home, commerce_canister: home })))
+  assert.throws(() => validateProduct({ ...product, beneficiary_authorities: [...homes, Uint8Array.of(1, 2)] }))
 })
 
 
 test('only the first rate policy skips the notice', () => {
   const policy = fixture('panda_quote')[2].policy
+  const rates = Array.from({ length: 128 }, (_, i) => ({ ...policy, policy_version: BigInt(i + 1) }))
+  validateShape('Vec<PandaRatePolicy>', rates)
+  assert.throws(() => validateShape('Vec<PandaRatePolicy>', [...rates, policy]))
   validateRatePolicy({ ...policy, policy_version: 1n, published_at_ms: now, effective_at_ms: now })
   const later = { ...policy, policy_version: 2n, published_at_ms: now, effective_at_ms: now }
   assert.throws(() => validateRatePolicy(later), { code: 'INVALID_INPUT' })
   validateRatePolicy({ ...later, published_at_ms: now - 1_296_000_000n })
+  assert.throws(() => validateRatePolicy({ ...policy, r_num: ((1n << 128n) - 1n) / 100n + 1n }), { code: 'INVALID_INPUT' })
 })
 
 test('quotations, approval and receipt bindings match the Rust admission rules', () => {
   const expected = fixture('panda_quote')[2]
+  validateBillingOffer({ ...offer, issued_at_ms: now + 10_000n }, app, product, now)
+  assert.throws(() => validateBillingOffer({ ...offer, issued_at_ms: now + 10_001n }, app, product, now), { code: 'EXPIRED' })
+  assert.throws(() => validateBillingOffer({ ...offer, issued_at_ms: now + 10_000n, accept_by_ms: now + 1n }, app, product, now), { code: 'EXPIRED' })
   assert.deepEqual(quotePanda(offer, app, product, expected.policy, now), expected)
   assert.throws(() => quotePanda(offer, app, product, { ...expected.policy, effective_at_ms: now + 1n }, now), { code: 'POLICY_STALE' })
   assert.throws(() => quotePanda(offer, app, product, { ...expected.policy, environment: 'Production' }, now), { code: 'FORBIDDEN' })
@@ -133,6 +148,8 @@ test('quotations, approval and receipt bindings match the Rust admission rules',
   const d = fixture('decision')[2]
   const receipt = { version: 2n, decision_id: d.decision_id, decision_hash: digest('dmsg/commerce/decision/v2', d), adapter: d.offer.adapter, outcome: { Applied: { business_revision: 10n, contract_id: new Uint8Array(32).fill(27), committed_until_ms: d.offer.expires_at_ms } }, applied_at_ms: d.decided_at_ms }
   matchProductReceipt(receipt, d)
+  matchProductReceipt({ ...receipt, applied_at_ms: d.decided_at_ms - 10_000n }, d)
+  assert.throws(() => matchProductReceipt({ ...receipt, applied_at_ms: d.decided_at_ms - 10_001n }, d), { code: 'INTEGRITY_FAILED' })
   assert.throws(() => matchProductReceipt({ ...receipt, applied_at_ms: d.apply_by_ms }, d), { code: 'INTEGRITY_FAILED' })
   receipt.outcome.Applied.committed_until_ms = now
   assert.throws(() => matchProductReceipt(receipt, d), { code: 'INTEGRITY_FAILED' })

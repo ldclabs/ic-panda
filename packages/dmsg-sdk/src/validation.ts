@@ -32,6 +32,8 @@ export const AUTH_TTL_MS = 300_000n;
 export const MAX_SESSION_MS = 86_400_000n;
 export const OFFER_TTL_MS = 900_000n;
 export const PANDA_LEASE_MS = 259_200_000n;
+export const CLOCK_SKEW_MS = 10_000n;
+export const MAX_USER_HOMES = 256;
 export const CASH_FUNDING_MS = 1_800_000n;
 export const CASH_ACTIVATION_MS = 86_400_000n;
 export const APPLICATION_TTL_MS = 86_400_000n;
@@ -42,6 +44,11 @@ export const MAX_ACTION_SCHEMA_BYTES = 16 * 1024;
 /** Maximum value and field-type nesting; a top-level argument is level one. */
 export const MAX_ACTION_DEPTH = 3;
 const U128 = (1n << 128n) - 1n;
+const vectorLimits: Record<string, number> = {
+  "Vec<Principal>": MAX_USER_HOMES,
+  "Vec<CommerceHome>": MAX_USER_HOMES,
+  "Vec<PandaRatePolicy>": 128,
+};
 
 function fields(shape: Record<string, unknown>, value: unknown): void {
   ensure(
@@ -76,7 +83,8 @@ export function validateShape(type: string, value: unknown): void {
     return;
   }
   if (type.startsWith("Vec<")) {
-    ensure(Array.isArray(value) && value.length <= 64, "INVALID_INPUT");
+    const max = vectorLimits[type] ?? 64;
+    ensure(Array.isArray(value) && value.length <= max, "INVALID_INPUT");
     for (const item of value) validateShape(type.slice(4, -1), item);
     return;
   }
@@ -357,7 +365,7 @@ export function validateProduct(product: ProductRegistration): void {
   );
   unique(product.ledgers, 2);
   // One authority per subject home, like the app's user homes (MAX_USER_HOMES).
-  unique(product.beneficiary_authorities, 256);
+  unique(product.beneficiary_authorities, MAX_USER_HOMES);
   for (const p of [
     product.quote_authority,
     product.adapter,
@@ -422,7 +430,8 @@ export function validateBillingOffer(
     "INVALID_INPUT",
   );
   ensure(
-    offer.issued_at_ms <= now &&
+    offer.issued_at_ms <= now + CLOCK_SKEW_MS &&
+      offer.issued_at_ms < offer.accept_by_ms &&
       now < offer.accept_by_ms &&
       offer.accept_by_ms <= offer.expires_at_ms &&
       offer.accept_by_ms - offer.issued_at_ms <= OFFER_TTL_MS,
@@ -476,6 +485,7 @@ export function requiredPandaStake(
       typeof value === "bigint" && value > 0n && value <= U128,
       "INVALID_INPUT",
     );
+  ensure(numerator <= U128 / 100n, "QUOTA_EXCEEDED");
   const n = amount * numerator * 100_000_000n,
     d = 1_000_000n * denominator;
   const stake = (n + d - 1n) / d;
@@ -489,6 +499,7 @@ export function validateRatePolicy(policy: PandaRatePolicy): void {
   ensure(
     policy.policy_version > 0n &&
       policy.r_num > 0n &&
+      policy.r_num <= U128 / 100n &&
       policy.r_den > 0n &&
       (policy.policy_version === 1n ||
         policy.effective_at_ms - policy.published_at_ms >= POLICY_NOTICE_MS),
@@ -643,7 +654,7 @@ export function matchProductReceipt(
         digest("dmsg/commerce/decision/v2", decision),
       ) &&
       equalBytes(value.adapter, decision.offer.adapter) &&
-      value.applied_at_ms >= decision.decided_at_ms,
+      value.applied_at_ms + CLOCK_SKEW_MS >= decision.decided_at_ms,
     "INTEGRITY_FAILED",
   );
   if ("Applied" in value.outcome)

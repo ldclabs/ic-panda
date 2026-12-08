@@ -4,8 +4,8 @@ use crate::{
     rate, sns,
     stable_codec::FixedClaimHot,
     store::{
-        self, CallBudget, actor, actor_hot, begin_auth, begin_qualification, check_occupancy,
-        clear_expired_authorization, ensure_promoted, expire_hot, insert_new_claim, live_claims,
+        self, CallBudget, actor_hot, begin_auth, begin_qualification, check_occupancy,
+        clear_unused_authorization, ensure_promoted, expire_hot, insert_new_claim, live_claims,
         load, load_hot, load_lease, preflight_occupancy, save_hot_only, sweep_bounded,
         update_claim,
     },
@@ -18,12 +18,7 @@ use dmsg_types::{
     ensure, ensure_valid, integration::*, integration_billing::*, integration_membership::*,
     membership::Eligibility, nanos_to_millis,
 };
-use std::{
-    future::Future,
-    marker::PhantomData,
-    pin::Pin,
-    task::{Context, Poll},
-};
+use std::{future::Future, marker::PhantomData, task::Poll};
 
 /// Zero-dependency two-future join so `membership` avoids pulling the full `futures` crate.
 pub(crate) async fn join2<F1, F2>(f1: F1, f2: F2) -> (F1::Output, F2::Output)
@@ -31,43 +26,26 @@ where
     F1: Future,
     F2: Future,
 {
-    struct Join2<F1: Future, F2: Future> {
-        f1: F1,
-        f2: F2,
-        o1: Option<F1::Output>,
-        o2: Option<F2::Output>,
-    }
-
-    impl<F1: Future, F2: Future> Future for Join2<F1, F2> {
-        type Output = (F1::Output, F2::Output);
-
-        fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
-            // SAFETY: fields are never moved once `self` is pinned.
-            let this = unsafe { self.get_unchecked_mut() };
-            if this.o1.is_none()
-                && let Poll::Ready(v) = unsafe { Pin::new_unchecked(&mut this.f1) }.poll(cx)
-            {
-                this.o1 = Some(v);
-            }
-            if this.o2.is_none()
-                && let Poll::Ready(v) = unsafe { Pin::new_unchecked(&mut this.f2) }.poll(cx)
-            {
-                this.o2 = Some(v);
-            }
-            if this.o1.is_some() && this.o2.is_some() {
-                Poll::Ready((this.o1.take().unwrap(), this.o2.take().unwrap()))
-            } else {
-                Poll::Pending
-            }
+    let mut first = std::pin::pin!(f1);
+    let mut second = std::pin::pin!(f2);
+    let (mut a, mut b) = (None, None);
+    std::future::poll_fn(|cx| {
+        if a.is_none()
+            && let Poll::Ready(value) = first.as_mut().poll(cx)
+        {
+            a = Some(value);
         }
-    }
-
-    Join2 {
-        f1,
-        f2,
-        o1: None,
-        o2: None,
-    }
+        if b.is_none()
+            && let Poll::Ready(value) = second.as_mut().poll(cx)
+        {
+            b = Some(value);
+        }
+        if a.is_some() && b.is_some() {
+            Poll::Ready((a.take().unwrap(), b.take().unwrap()))
+        } else {
+            Poll::Pending
+        }
+    })
     .await
 }
 
@@ -133,7 +111,7 @@ async fn ensure_admission(user_home: Principal, at: u64) -> DmsgResult<(Principa
         ensure(!c.is_home_paused(user_home), Error::Locked)?;
         Ok::<_, Error>(commerce)
     })?;
-    if !store::sns_verified() {
+    if !store::sns_fresh(at) {
         if store::sns_failure_cooldown_active(at) {
             return Err(Error::Locked);
         }
@@ -175,6 +153,7 @@ fn preflight_offer(offer: &BillingOffer, environment: &Environment, at: u64) -> 
     )?;
     ensure(
         offer.issued_at_ms <= at.saturating_add(CLOCK_SKEW_MS)
+            && offer.issued_at_ms < offer.accept_by_ms
             && at < offer.accept_by_ms
             && offer.accept_by_ms <= offer.expires_at_ms
             && offer.accept_by_ms.saturating_sub(offer.issued_at_ms) <= OFFER_TTL_MS,
@@ -382,6 +361,7 @@ async fn authorize(
             approved.approval_id == a.approval_id
                 && approved.approval_hash == application_approval_hash(&a.account_approval)
                 && approved.verified_at_ms <= at.saturating_add(CLOCK_SKEW_MS)
+                && approved.verified_at_ms < approved.valid_until_ms
                 && at.saturating_sub(approved.verified_at_ms) <= MINUTE
                 && at < approved.valid_until_ms,
             Error::PolicyStale,
@@ -478,7 +458,7 @@ async fn request_panda_claim(request: PandaClaimRequest) -> DmsgResult<PandaClai
     let hot = qualify_hot(id, at, caller, false, false).await?;
     if hot.holds() {
         let at = nanos_to_millis(ic_cdk::api::time());
-        let _ = reserve_product(id, caller, false, at).await?;
+        let _ = reserve_product(id, false, at).await?;
     }
     Ok(load(id)?.view)
 }
@@ -507,7 +487,7 @@ async fn apply_panda_claim(request: PandaClaimRequest) -> DmsgResult<PandaClaimV
             PandaClaimStatus::Cancelled | PandaClaimStatus::Rejected => Ok(c.view),
         };
     }
-    let at = reserve_product(id, caller, false, at).await?;
+    let at = reserve_product(id, false, at).await?;
     // Forced fresh SNS read after the last external await and before preparing Apply.
     let hot = qualify_hot(id, at, caller, false, true).await?;
     ensure(
@@ -527,12 +507,7 @@ async fn apply_panda_claim(request: PandaClaimRequest) -> DmsgResult<PandaClaimV
 }
 
 /// Reserve the product interval once; returns the time after any product call.
-async fn reserve_product(
-    id: Hash,
-    _caller: Principal,
-    is_adapter: bool,
-    at: u64,
-) -> DmsgResult<u64> {
+async fn reserve_product(id: Hash, is_adapter: bool, at: u64) -> DmsgResult<u64> {
     let hot = load_hot(id)?;
     if hot.product_reserved() || !hot.holds() {
         return Ok(at);
@@ -540,6 +515,14 @@ async fn reserve_product(
     let old = load(id)?;
     let auth = old.authorization.clone().ok_or(Error::IntegrityFailed)?;
     let guard = store::product_call(id, old.view.terms.actor, is_adapter, at)?;
+    // A lost reply can leave a reservation at the adapter. Persist that
+    // possibility before dispatch, so cancellation and retries can release it.
+    let previously_clear = old.reservation_released;
+    if previously_clear {
+        let mut attempting = old.clone();
+        attempting.reservation_released = false;
+        update_claim(&mut attempting, &old, at, false);
+    }
     let answer: std::result::Result<DmsgResult<()>, CallFailure> = call_classified(
         old.view.terms.offer.adapter,
         "reserve_product_billing",
@@ -566,7 +549,7 @@ async fn reserve_product(
                     | Error::UnsupportedProtocol
                     | Error::Locked))
         );
-        if definite_unreserved {
+        if previously_clear && definite_unreserved {
             current.mark_reservation_released();
             update_claim(&mut current, &current_old, at, true);
             return Ok(at);
@@ -588,11 +571,23 @@ async fn reserve_product(
             )) => return Err(e),
             Ok(Err(_)) => {
                 current.reject();
+                if previously_clear {
+                    current.mark_reservation_released();
+                }
+            }
+            Err(CallFailure::NotExecuted) if previously_clear => {
                 current.mark_reservation_released();
+                update_claim(&mut current, &current_old, at, false);
+                return Err(CallFailure::NotExecuted.into());
             }
             Err(failure) => return Err(failure.into()),
         }
         update_claim(&mut current, &current_old, at, true);
+        if !current.holds() && !current.reservation_released {
+            drop(guard);
+            release_product(id, is_adapter, at).await?;
+            return Ok(nanos_to_millis(ic_cdk::api::time()));
+        }
     }
     Ok(at)
 }
@@ -670,7 +665,7 @@ async fn qualify_hot(
         let old = hot;
         expire_hot(&mut hot, at)?;
         save_hot_only(id, &old, &mut hot, at, true);
-        clear_expired_authorization(id, &hot, at);
+        clear_unused_authorization(id, &hot, at);
         return Ok(hot);
     }
     if !force && hot.observed_at_ms > 0 {
@@ -683,7 +678,7 @@ async fn qualify_hot(
             return Ok(hot);
         }
     }
-    let _guard = begin_qualification(id)?;
+    let _guard = begin_qualification(Hash::new(hot.neuron_id))?;
     let start_gen = hot.generation;
     let is_active_renewal = status == PandaClaimStatus::Active;
 
@@ -764,9 +759,8 @@ async fn qualify_hot(
         apply_observation_hot(&mut current, eligibility, at, now)?;
     }
     save_hot_only(id, &old, &mut current, now, true);
-    clear_expired_authorization(id, &current, now);
+    clear_unused_authorization(id, &current, now);
     if !current.holds()
-        && current.product_reserved()
         && !current.reservation_released()
         && !current.had_decision()
         && now < current.application_deadline_ms
@@ -812,14 +806,13 @@ async fn advance_inner(
     let _inflight = begin_auth(Some(id))?;
     store::reserve_call(at, CallBudget::Activation(caller))?;
 
-    let at = reserve_product(id, caller, false, at).await?;
+    reserve_product(id, false, at).await?;
     let after_reserve = load_hot(id)?;
     ensure(
         after_reserve.status() == PandaClaimStatus::Checking,
         Error::MembershipIneligible,
     )?;
     let expected_gen = after_reserve.generation;
-    let _ = at;
     let (at, authorization_until) = authorize(&request, home, false).await?;
     let current_hot = load_hot(id)?;
     ensure(
@@ -987,7 +980,7 @@ async fn reconcile_panda_claim(id: Hash) -> DmsgResult<PandaClaimView> {
             release_product(id, is_adapter, at).await?;
         }
         PandaClaimStatus::Checking => {
-            let at = reserve_product(id, caller, is_adapter, at).await?;
+            let at = reserve_product(id, is_adapter, at).await?;
             let _ = qualify_hot(id, at, caller, is_adapter, false).await?;
         }
         _ => {}
@@ -1010,7 +1003,7 @@ async fn refresh_inner(
         let mut next = hot;
         expire_hot(&mut next, at)?;
         save_hot_only(id, &hot, &mut next, at, true);
-        clear_expired_authorization(id, &next, at);
+        clear_unused_authorization(id, &next, at);
         return Ok(next);
     }
     if hot.status() == PandaClaimStatus::Active
@@ -1078,12 +1071,8 @@ async fn refresh_neuron_claim(neuron_id: Hash) -> DmsgResult<u32> {
         })
         .collect();
     ensure(!candidates.is_empty(), Error::NotFound)?;
-    ensure(
-        candidates.iter().all(|(id, _)| !store::is_qualifying(*id)),
-        Error::Pending,
-    )?;
-
-    store::take_owner_refresh_cooldown(neuron_id.into_array(), at)?;
+    store::check_owner_refresh_cooldown(neuron_id.into_array(), at)?;
+    let guard = begin_qualification(neuron_id)?;
     let _ = crate::api::fresh_sns(at, true).await?;
     let reserve_at = nanos_to_millis(ic_cdk::api::time());
     store::reserve_call(
@@ -1110,7 +1099,15 @@ async fn refresh_neuron_claim(neuron_id: Hash) -> DmsgResult<u32> {
     let Some(sns::NeuronResult::Neuron(neuron)) = reply.result else {
         return Err(Error::Unavailable("neuron unverifiable".into()));
     };
+    ensure(
+        neuron
+            .id
+            .as_ref()
+            .is_some_and(|id| id.id == neuron_id.as_slice()),
+        Error::IntegrityFailed,
+    )?;
     ensure(sns::has_permission(&neuron, caller), Error::Forbidden)?;
+    store::record_owner_refresh(neuron_id.into_array(), now)?;
 
     let mut updated = 0u32;
     let mut cert_dirty = false;
@@ -1131,7 +1128,7 @@ async fn refresh_neuron_claim(neuron_id: Hash) -> DmsgResult<u32> {
         if current.release_at().is_some_and(|end| now >= end) {
             if expire_hot(&mut current, now).is_ok() {
                 cert_dirty |= save_hot_only(id, &old, &mut current, now, false);
-                clear_expired_authorization(id, &current, now);
+                clear_unused_authorization(id, &current, now);
                 updated += 1;
             }
             continue;
@@ -1146,10 +1143,9 @@ async fn refresh_neuron_claim(neuron_id: Hash) -> DmsgResult<u32> {
         );
         if apply_observation_hot(&mut current, eligibility, at, now).is_ok() {
             cert_dirty |= save_hot_only(id, &old, &mut current, now, false);
-            clear_expired_authorization(id, &current, now);
+            clear_unused_authorization(id, &current, now);
             updated += 1;
             if !current.holds()
-                && current.product_reserved()
                 && !current.reservation_released()
                 && !current.had_decision()
                 && now < current.application_deadline_ms
@@ -1161,8 +1157,9 @@ async fn refresh_neuron_claim(neuron_id: Hash) -> DmsgResult<u32> {
     if cert_dirty {
         store::publish();
     }
+    drop(guard);
     for id in to_release {
-        let _ = release_product(id, false, now).await;
+        let _ = release_product(id, false, nanos_to_millis(ic_cdk::api::time())).await;
     }
     Ok(updated)
 }
@@ -1190,10 +1187,7 @@ fn panda_claim_certificate(id: Hash) -> PreEncoded<DmsgResult<CertifiedBatch>> {
     let caller = ic_cdk::api::msg_caller();
     let encoded = (|| -> DmsgResult<Vec<u8>> {
         authenticated(caller)?;
-        let c = load(id)?;
-        actor(&c, caller)?;
-        let cert_view = c.certified_view();
-        store::encode_claim_certificate(ic_cdk::api::canister_self(), id, &cert_view)
+        store::encode_claim_certificate(ic_cdk::api::canister_self(), id, caller)
     })();
     let bytes = match encoded {
         Ok(bytes) => bytes,

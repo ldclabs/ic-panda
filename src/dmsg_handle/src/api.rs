@@ -35,7 +35,7 @@ const MAX_SMALL_ARG: usize = 256;
 const MAX_RETIRE_ARG: usize = 512;
 const MAX_REGISTER_ARG: usize = 1_024;
 const MAX_TRANSFER_ARG: usize = 1_536;
-const MAX_HOMES_ARG: usize = 4_096;
+const MAX_HOMES_ARG: usize = 8_192; // 256 Candid principals of up to 29 bytes each.
 const MAX_BATCH_QUERY_ARG: usize = 4_096;
 const MAX_IMPORT_ARG: usize = 192 * 1024;
 

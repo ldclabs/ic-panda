@@ -44,7 +44,7 @@ flowchart TB
 | Service | Authoritative state and responsibility | Instance relationship |
 | --- | --- | --- |
 | [dmsg_auth](../src/dmsg_auth/README.md) | Passkey identities, hardware login sessions, configurable IC delegation lifetimes | Fixed issuer; at most 16 sessions per identity |
-| [dmsg_user](../src/dmsg_user/README.md) | Authentication bindings, devices, root commitments, recovery, attestation receipts and monthly execution accounting | 1–64 homes per deployment |
+| [dmsg_user](../src/dmsg_user/README.md) | Authentication bindings, devices, root commitments, recovery, attestation receipts and monthly execution accounting | 1–256 homes per deployment |
 | [dmsg_cose](../src/dmsg_cose/README.md) | Content-root vetKD public key and recovery derivation | One instance may serve several homes; no ordinary document signing |
 | [dmsg_handle](../src/dmsg_handle/README.md) | Names, legacy claims, fees, transfers and home discovery | Shared deployment registry |
 | [dmsg_directory](../src/dmsg_directory/README.md) | Certified PrincipalDocument publication | Directory for a fixed principal origin |
@@ -85,7 +85,7 @@ The cloud stores encrypted content. Ordinary files can use short-lived S3 GET UR
 
 - Name operations consume exact authorization from the account home. New registrations charge through the PANDA ledger; legacy names use frozen ownership evidence.
 - `dmsg_commerce` handles cash checkout, Apple / Google Play facts and fixed-duration grants from authorized issuers, then publishes certified entitlements.
-- `membership` verifies PANDA SNS eligibility and neuron commitments before submitting product decisions. Eligibility leases last at most one day; ordinary content does not query SNS per operation.
+- `membership` verifies PANDA SNS eligibility and neuron commitments before submitting product decisions. Eligibility leases last at most three days. Ordinary content operations use the lease.
 
 See [commerce](protocol/commerce.md).
 

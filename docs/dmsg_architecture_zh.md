@@ -44,7 +44,7 @@ flowchart TB
 | 服务 | 权威数据与职责 | 实例关系 |
 | --- | --- | --- |
 | [dmsg_auth](../src/dmsg_auth/README.md) | Passkey 身份、硬件登录会话、可配有效期的 IC delegation | 固定 issuer；每身份最多 16 个会话 |
-| [dmsg_user](../src/dmsg_user/README.md) | 认证绑定、设备、根承诺、恢复、正式回执与执行月账 | 每部署 1–64 个 home |
+| [dmsg_user](../src/dmsg_user/README.md) | 认证绑定、设备、根承诺、恢复、正式回执与执行月账 | 每部署 1–256 个 home |
 | [dmsg_cose](../src/dmsg_cose/README.md) | 内容根 vetKD 公钥与恢复派生 | 一个实例可服务多个 home；不签普通文档 |
 | [dmsg_handle](../src/dmsg_handle/README.md) | 名称、旧名认领、收费、转移、home 列表 | 部署内共享注册表 |
 | [dmsg_directory](../src/dmsg_directory/README.md) | 认证发布 PrincipalDocument | 固定 principal origin 对应的目录 |
@@ -85,7 +85,7 @@ flowchart TB
 
 - 名称操作消费账户 home 中的精确授权；新注册通过 PANDA 账本收费，旧名按冻结权属认领。
 - `dmsg_commerce` 处理现金结账、Apple / Google Play 事实和授权发放方的固定时长赠予，发布认证权益。
-- `membership` 验证 PANDA SNS 资格和神经元占用，再向产品提交决定；资格租约最多一天，普通内容操作不逐条读取 SNS。
+- `membership` 验证 PANDA SNS 资格和神经元占用，再向产品提交决定；资格租约最多三天，普通内容操作复用租约。
 
 详见[商业合同](protocol/commerce_zh.md)。
 

@@ -13,6 +13,19 @@ use dmsg_types::{DAY, Environment, Error, Hash, MINUTE};
 #[path = "../../dmsg_types/tests/support/commerce.rs"]
 mod f;
 use f::base::*;
+
+#[test]
+fn clock_skew_allows_an_early_callback_but_preserves_the_decision_interval() {
+    use crate::commerce_v2::validate_decision;
+    use dmsg_types::integration::CLOCK_SKEW_MS;
+
+    let mut decision = decision();
+    decision.decided_at_ms = NOW + CLOCK_SKEW_MS;
+    validate_decision(&decision, NOW).unwrap();
+    decision.apply_by_ms = decision.decided_at_ms;
+    assert_eq!(validate_decision(&decision, NOW), Err(Error::Expired));
+}
+
 #[test]
 fn cash_price_is_exact_and_admission_never_infers_a_dollar_peg() {
     let mut a = f::asset();

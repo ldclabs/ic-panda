@@ -1,6 +1,7 @@
 /** One public identity document for machine and human readers. */
 import canonicalize from "canonicalize";
 import { accountBytes } from "./bundle.ts";
+import { MAX_USER_HOMES } from "./validation.ts";
 import { ensure } from "./cose-errors.ts";
 import { decodeCanonical, digest, equal, utf8 } from "./cose-codec.ts";
 import { verifyCertifiedPath, type CertifiedBatch } from "./ic.ts";
@@ -276,7 +277,7 @@ export function accountHome(
   ensure(
     ["Local", "Staging", "Production"].includes(environment) &&
       homes.length > 0 &&
-      homes.length <= 64,
+      homes.length <= MAX_USER_HOMES,
     "INVALID_INPUT",
   );
   const matches = homes.filter((home) =>

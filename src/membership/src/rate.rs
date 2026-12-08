@@ -32,21 +32,23 @@ fn ensure_active_cache() {
         if slot.is_some() {
             return;
         }
-        let mut active: Vec<PandaRatePolicy> = store::POLICY_ARCHIVE.with_borrow(|t| {
-            t.iter()
-                .map(|e| e.value().into_inner())
-                .filter(|a| a.active)
-                .map(|a| a.policy)
-                .collect()
-        });
+        let mut active: Vec<_> = match store::with_config(|cfg| cfg.active_policy_versions.clone())
+        {
+            Some(versions) => versions
+                .into_iter()
+                .map(|version| lookup_archived(version).expect("scheduled rate policy"))
+                .collect(),
+            // Earlier schema 5 installs bootstrap on the first rate read, keeping
+            // the upgrade itself bounded. The next schedule persists the index.
+            None => store::POLICY_ARCHIVE.with_borrow(|t| {
+                t.iter()
+                    .map(|e| e.value().into_inner())
+                    .filter(|a| a.active)
+                    .map(|a| a.policy)
+                    .collect()
+            }),
+        };
         active.sort_by_key(|p| (p.effective_at_ms, p.policy_version));
-        ARCHIVE_CACHE.with_borrow_mut(|cache| {
-            for p in &active {
-                if cache.len() < MAX_ARCHIVE_CACHE {
-                    cache.insert(p.policy_version, p.clone());
-                }
-            }
-        });
         *slot = Some(active);
     });
 }
@@ -223,13 +225,16 @@ fn schedule(
         t.insert(policy.policy_version, CompactStored::new(&fresh));
     });
     store::mutate_hot_state(|h| h.last_policy_version = policy.policy_version);
-    ACTIVE_CACHE.with_borrow_mut(|slot| {
-        if let Some(list) = slot.as_mut() {
-            list.retain(|p| !pruned.contains(&p.policy_version));
-            list.push(policy.clone());
-            list.sort_by_key(|p| (p.effective_at_ms, p.policy_version));
-        }
+    let versions = ACTIVE_CACHE.with_borrow_mut(|slot| {
+        let list = slot.as_mut().expect("rate schedule checked");
+        list.retain(|p| !pruned.contains(&p.policy_version));
+        list.push(policy.clone());
+        list.sort_by_key(|p| (p.effective_at_ms, p.policy_version));
+        list.iter().map(|p| p.policy_version).collect()
     });
+    let mut cfg = store::config();
+    cfg.active_policy_versions = Some(versions);
+    store::save_config(&cfg);
     ARCHIVE_CACHE.with_borrow_mut(|c| {
         if c.len() >= MAX_ARCHIVE_CACHE
             && let Some(&oldest) = c.keys().next()
@@ -360,7 +365,15 @@ mod tests {
         // Pruned policy 1 is excluded from `announced` yet stays readable in `POLICY_ARCHIVE`.
         assert!(announced(at + MINUTE).iter().all(|x| x.policy_version != 1));
         assert_eq!(lookup_archived(1), Some(p.clone()));
+        assert_eq!(store::config().active_policy_versions, Some(vec![2, 3]));
+        let expected = announced(at + MINUTE);
         clear_cache();
+        assert_eq!(announced(at + MINUTE), expected);
+        let mut cfg = store::config();
+        cfg.active_policy_versions = None;
+        store::save_config(&cfg);
+        clear_cache();
+        assert_eq!(announced(at + MINUTE), expected);
         let mut reused = p;
         reused.r_num += 1;
         reused.effective_at_ms = at + 2 * DAY;

@@ -212,6 +212,7 @@ fn user_homes_route_each_account_to_its_allocator() {
     let full: Vec<Principal> = (0..MAX_USER_HOMES as u16)
         .map(|n| Principal::from_slice(&n.to_be_bytes()))
         .collect();
+    validate_user_homes(&env, ns, &full).unwrap();
     assert_eq!(
         check_user_home(&env, ns, &full, next),
         Err(Error::QuotaExceeded)

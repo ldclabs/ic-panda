@@ -108,12 +108,15 @@ fn finalize_legacy_claim(
         );
     // Legacy schema 4 used a 1-day lease and did not persist `max_issued_lease_ms`.
     // Preserve conservative occupancy for already-Terminated claims clamped to E.
-    let max_issued_lease_ms = match view.status {
-        PandaClaimStatus::Terminated => view
+    let max_issued_lease_ms = match (&view.status, &view.eligibility) {
+        // An Unverifiable observation overwrote valid_until_ms. A lease issued
+        // before it can still be live when the next observation terminates the claim.
+        (PandaClaimStatus::Terminated, _)
+        | (PandaClaimStatus::Active, Eligibility::Unverifiable) => view
             .observed_at_ms
             .saturating_add(DAY)
             .min(view.committed_until_ms),
-        PandaClaimStatus::Active => view.valid_until_ms.min(view.committed_until_ms),
+        (PandaClaimStatus::Active, _) => view.valid_until_ms.min(view.committed_until_ms),
         _ => view.valid_until_ms.min(view.terms.offer.expires_at_ms),
     };
     let keep_auth =
@@ -141,49 +144,49 @@ fn finalize_legacy_claim(
 
 /// Decode a schema 4 claim record (claim schema 0, 1, 2, or 3) into the current `Claim`.
 pub(crate) fn decode_legacy_claim(bytes: &[u8]) -> Claim {
-    if let Ok(old) = cbor2::from_slice::<LegacyCoolingClaim>(bytes) {
-        let status = match old.view.status {
-            LegacyStatus::Checking | LegacyStatus::CoolingDown => PandaClaimStatus::Checking,
-            LegacyStatus::Applying => PandaClaimStatus::Applying,
-            LegacyStatus::Active => PandaClaimStatus::Active,
-            LegacyStatus::Terminated => PandaClaimStatus::Terminated,
-            LegacyStatus::Cancelled => PandaClaimStatus::Cancelled,
-            LegacyStatus::Rejected => PandaClaimStatus::Rejected,
-            LegacyStatus::Released => PandaClaimStatus::Released,
-        };
-        let view = PandaClaimView {
-            version: old.view.version,
-            claim_id: old.view.claim_id,
-            terms: old.view.terms,
-            status,
-            eligibility: old.view.eligibility,
-            observed_at_ms: old.view.observed_at_ms,
-            valid_until_ms: old.view.valid_until_ms,
-            lease_revision: old.view.lease_revision,
-            cooling_until_ms: None,
-            committed_until_ms: old.view.committed_until_ms,
-            repair_elapsed_ms: 0,
-            receipt: old.view.receipt,
-        };
+    if let Ok(current) = cbor2::from_slice::<Schema4Claim>(bytes) {
         return finalize_legacy_claim(
-            view,
-            old.authorization,
-            old.decision,
-            old.product_reserved,
-            old.reservation_released,
-            old.generation,
-            old.retain_until_ms,
+            current.view,
+            current.authorization,
+            current.decision,
+            current.product_reserved,
+            current.reservation_released,
+            current.generation,
+            current.retain_until_ms,
         );
     }
-    let current: Schema4Claim = cbor2::from_slice(bytes).expect("legacy schema 4 claim");
+    let old: LegacyCoolingClaim = cbor2::from_slice(bytes).expect("legacy cooling claim");
+    let status = match old.view.status {
+        LegacyStatus::Checking | LegacyStatus::CoolingDown => PandaClaimStatus::Checking,
+        LegacyStatus::Applying => PandaClaimStatus::Applying,
+        LegacyStatus::Active => PandaClaimStatus::Active,
+        LegacyStatus::Terminated => PandaClaimStatus::Terminated,
+        LegacyStatus::Cancelled => PandaClaimStatus::Cancelled,
+        LegacyStatus::Rejected => PandaClaimStatus::Rejected,
+        LegacyStatus::Released => PandaClaimStatus::Released,
+    };
+    let view = PandaClaimView {
+        version: old.view.version,
+        claim_id: old.view.claim_id,
+        terms: old.view.terms,
+        status,
+        eligibility: old.view.eligibility,
+        observed_at_ms: old.view.observed_at_ms,
+        valid_until_ms: old.view.valid_until_ms,
+        lease_revision: old.view.lease_revision,
+        cooling_until_ms: None,
+        committed_until_ms: old.view.committed_until_ms,
+        repair_elapsed_ms: 0,
+        receipt: old.view.receipt,
+    };
     finalize_legacy_claim(
-        current.view,
-        current.authorization,
-        current.decision,
-        current.product_reserved,
-        current.reservation_released,
-        current.generation,
-        current.retain_until_ms,
+        view,
+        old.authorization,
+        old.decision,
+        old.product_reserved,
+        old.reservation_released,
+        old.generation,
+        old.retain_until_ms,
     )
 }
 
@@ -238,7 +241,7 @@ mod tests {
     fn a_schema4_active_claim_drops_dead_authorization_and_decision() {
         let request = fixture::claim();
         let end = request.terms.offer.expires_at_ms;
-        let old = Schema4Claim {
+        let mut old = Schema4Claim {
             view: PandaClaimView {
                 version: COMMERCE_VERSION,
                 claim_id: Hash::new([9; 32]),
@@ -290,6 +293,15 @@ mod tests {
         assert!(claim.authorization.is_none());
         assert!(claim.decision.is_none());
         assert_eq!(claim.max_issued_lease_ms, fixture::base::NOW + DAY);
+
+        // Schema 4 discarded the last eligible deadline on an Unverifiable read.
+        old.view.eligibility = Eligibility::Unverifiable;
+        old.view.observed_at_ms += DAY - 5 * MINUTE;
+        old.view.valid_until_ms = old.view.observed_at_ms;
+        let mut migrated = decode_legacy_claim(&cbor2::to_vec(&old).unwrap());
+        let at = old.view.observed_at_ms + MINUTE;
+        migrated.observe(Eligibility::Ineligible, at, at).unwrap();
+        assert!(migrated.release_at().unwrap() >= fixture::base::NOW + DAY);
     }
 
     #[derive(Serialize)]

@@ -1212,6 +1212,9 @@ pub struct Config {
     pub claim_schema: u16,
     pub init: MembershipInit,
     pub service: Option<PandaServiceConfig>,
+    /// Bounded set still considered by the rate schedule. Older schema 5 images have no index.
+    #[serde(default)]
+    pub active_policy_versions: Option<Vec<u64>>,
     #[serde(default)]
     pub limits: MembershipLimits,
     #[serde(default)]
@@ -1238,6 +1241,7 @@ impl Config {
             claim_schema,
             init,
             service: None,
+            active_policy_versions: Some(Vec::new()),
             limits: MembershipLimits::default(),
             paused_homes: Vec::new(),
             migration: MigrationState::ready(),

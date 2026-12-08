@@ -137,7 +137,7 @@ COSE 不再永久保留空闲 `Home` 或单调 `closed_sequence` 墓碑。由于
 
 ### 多 user home
 
-`dmsg_user` 按实例分片，多个 home 可以共用一个 COSE。`user_homes` 只能追加，最多 64 个，分配器指纹不能重复。新 home 须以本 canister 为 `home_cose`，并使用相同的 `environment` 和 `issuer_namespace`。COSE 在内存中缓存排序后的 `(Principal, [u8; 5])` 表，认证为零分配 `O(log N)` 查找。若单个 home 异常，可用 `admin_set_home_paused` 临时熔断而不影响路由。
+`dmsg_user` 按实例分片，多个 home 可以共用一个 COSE。`user_homes` 只能追加，最多 256 个，分配器指纹不能重复。新 home 须以本 canister 为 `home_cose`，并使用相同的 `environment` 和 `issuer_namespace`。COSE 在内存中缓存排序后的 `(Principal, [u8; 5])` 表，认证为零分配 `O(log N)` 查找。若单个 home 异常，可用 `admin_set_home_paused` 临时熔断而不影响路由。
 
 ### 容量与扩展
 
@@ -145,7 +145,7 @@ COSE 不再永久保留空闲 `Home` 或单调 `closed_sequence` 墓碑。由于
 | ------------------ | ---------------------------------------------- | ---------------------------------------- |
 | 历史总恢复用户     | **无上限**（方案 C 自动驱逐空闲账户）          | [store.rs](src/store.rs)                 |
 | 同时活跃账户       | 默认 10,000,000，治理可配 `0–500,000,000`      | `admin_set_account_limits`               |
-| user home          | 64                                             | `dmsg_protocol::agent::MAX_USER_HOMES`   |
+| user home          | 256                                            | `dmsg_protocol::agent::MAX_USER_HOMES`   |
 | 单账户活跃保留执行 | 64                                             | `dmsg_runtime::WINDOW`                   |
 | 授权期限           | 5 分钟（正向时钟偏差默认容忍 30 秒）           | [model.rs](src/model.rs)                 |
 

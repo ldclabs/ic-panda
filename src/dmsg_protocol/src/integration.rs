@@ -198,6 +198,7 @@ pub fn validate_billing_offer(
     )?;
     ensure(
         offer.issued_at_ms <= now.saturating_add(CLOCK_SKEW_MS)
+            && offer.issued_at_ms < offer.accept_by_ms
             && now < offer.accept_by_ms
             && offer.accept_by_ms <= offer.expires_at_ms
             && offer.accept_by_ms.saturating_sub(offer.issued_at_ms) <= OFFER_TTL_MS,

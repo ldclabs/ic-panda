@@ -119,7 +119,7 @@ governance 模块不固定。主网 PANDA SNS 开启了 `automatically_advance_t
 
 - `Local` 之外，发布时间取执行时的共识时间；首份费率（`policy_version = 1`）可立即生效，之后的费率生效时间至少晚 15 天（`validate_schedule_panda_rate` 在距投票期余量不足 5 天时给出提示）。版本号严格递增且须小于 `u64::MAX`；`r_num` 须 `<= u128::MAX / 100`；最高版本单独保存，旧版本被归档后也不能复用。
 - 用同一版本和相同业务字段重试，返回原政策（保留原发布时间）；字段不同返回 `IdempotencyConflict`。
-- 同一产品在同一生效时间只能有一个政策，每个产品取已生效的最新政策。所列产品都已有更晚生效政策的旧政策，在下次发布时在 `POLICY_ARCHIVE` 中标记为非活跃归档而非删除（供冷申请按版本号引用，节省重复存储）；活跃政策最多 64 个，`panda_service()` 只返回未被覆盖的政策。
+- 同一产品在同一生效时间只能有一个政策，每个产品取已生效的最新政策。所列产品都已有更晚生效政策的旧政策，在下次发布时在 `POLICY_ARCHIVE` 中标记为非活跃归档而非删除（供冷申请按版本号引用，节省重复存储）；活跃政策最多 128 个，`panda_service()` 只返回未被覆盖的政策。
 - 申请冻结报价时的政策。首次申请时费率必须仍是当前政策，激活时不再比较。
 - 第一份费率不要求提前发布，可在发布时立即生效。生效之前，PANDA 报价返回 `NotFound`。
 
@@ -134,7 +134,7 @@ governance 模块不固定。主网 PANDA SNS 开启了 `automatically_advance_t
 | 授权     | `quote`、`request`、`apply` 发出外部调用之前     | `authorizations_per_minute`，每个 caller `actor_calls_per_minute`（默认 10）次/分钟          |
 | 激活     | `advance` 发出外部调用之前                       | 与授权同样大小、单独计数，每个 caller `actor_calls_per_minute`（默认 10）次/分钟             |
 | 产品调用 | reserve、release、apply、`get_product_decision`  | `product_calls_per_minute`，actor 发起时受 `actor_calls_per_minute` 限制（adapter 独立隔离） |
-| 资格读取 | 每次 `get_neuron`                                | `qualifications_per_minute`；保留 `reserved_active_qualifications`（默认 100）专供 `Active` 续租；actor 发起受 `actor_qualifications_per_minute`（默认 10）限制 |
+| 资格读取 | 每次 `get_neuron`                                | `qualifications_per_minute`；预留 `reserved_active_qualifications`（默认 100，最多为总额度减一）专供 `Active` 续租；actor 发起受 `actor_qualifications_per_minute`（默认 10）限制 |
 | SNS 核验 | 每次配置核验（并发 2 个调用）                    | 与资格读取同一上限，单独计数；失败后冷却 `sns_failure_cooldown_ms`（默认 15s）               |
 | 并发在途 | 授权 / 资格读取 / 产品调用                       | 各由 `MembershipLimits.max_inflight_*` 限制（默认各 128），heap RAII guard 释放              |
 | 新申请   | 每个 UTC 小时成功写入的申请                      | `hourly_applications`，不超过 10,000                                                         |
@@ -143,7 +143,7 @@ governance 模块不固定。主网 PANDA SNS 开启了 `automatically_advance_t
 - 三个每分钟额度都在 1–100,000 之间，服务配置之前各为 200；扩展限额通过 `admin_set_limits` 治理配置，`membership_policy` 只读查询。
 - 只有实际发出的调用才计入额度；SNS 配置核验先于资格读取扣额，重放、合并的核验和被 guard 拦下的并发调用不计。每分钟计数只在 heap，升级后重新开始。
 - 激活只能由已接受申请的 `actor` 发起，与报价分开计数；`Active` 续租拥有预留池，所以大量报价或新申请不会挤占已生效会员的租约刷新。
-- 同一申请同时只有一个授权流、一个资格读取和一个产品调用，重复请求返回 `Pending`。
+- 同一申请同时只有一个授权流和一个产品调用。资格读取按神经元合并并发请求，重复请求返回 `Pending`。只有核验通过的持权人刷新才开始该神经元的 5 分钟冷却。
 - 全局额度只影响可用性：大量不同的 principal 可以在一分钟内用完授权额度，但不会影响已接受的承诺。
 
 ### 历史压缩
@@ -345,7 +345,7 @@ membership 内置按需单次定时器（`ic_cdk_timers`），自动调度下一
 
 ### 升级
 
-升级支持同版本（schema 5）及从 schema 4 到 schema 5 的在线增量迁移，禁止降级。先停止 canister，等在途的 SNS 与产品调用完成（都是有界等待），创建快照，再升级、启动：
+滚动升级时，先升级各 home 对应的 commerce。新版 commerce 可通过旧 membership 的完整视图续租，也能接收 schema 5 的三天租约。随后升级共享 membership，它支持同版本升级和从 schema 4 到 schema 5 的在线增量迁移。先停止 canister，等在途的 SNS 与产品调用完成（都是有界等待），创建快照，再升级、启动：
 
 ```sh
 icp canister stop membership -e ic
