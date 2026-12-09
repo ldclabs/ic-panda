@@ -6,6 +6,8 @@
 	<string>%@ / %@</string>
 	<key>%@@dmsg.net</key>
 	<string>%@@dmsg.net</string>
+	<key>%lld / %lld accounts · %lld / %lld prefixes</key>
+	<string>%lld / %lld 个账号 · %lld / %lld 个前缀</string>
 	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
 	<string>还有 %lld 台授权设备尚未登记后量子密钥。请先更新这些设备，再开启防降级锁。</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
@@ -20,6 +22,8 @@
 	<string>30 天</string>
 	<key>7 days</key>
 	<string>7 天</string>
+	<key>@alice or account ID</key>
+	<string>@alice 或账号 ID</string>
 	<key>@handle or email</key>
 	<string>@用户名或邮箱地址</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
@@ -328,6 +332,14 @@
 	<string>无法获取资产信息，请重试后再输入金额。</string>
 	<key>Asset identifier</key>
 	<string>资产标识</string>
+	<key>Assign domain prefix</key>
+	<string>分配域名邮箱前缀</string>
+	<key>Assign prefix</key>
+	<string>分配前缀</string>
+	<key>Assigned %@. Accept to start receiving mail.</key>
+	<string>已获分配 %@。确认接受后即可开始收信。</string>
+	<key>Assigned prefixes stay pending until the member accepts.</key>
+	<string>分配的前缀在成员确认接受前保持待确认状态。</string>
 	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
 	<string>至少 6 个字符。请单独保管口令，dMsg 无法找回。</string>
 	<key>At most %lld names at a time.</key>
@@ -996,6 +1008,8 @@
 	<string>日期</string>
 	<key>Days before removal</key>
 	<string>保留天数</string>
+	<key>Decline</key>
+	<string>拒绝</string>
 	<key>Delegated agent</key>
 	<string>委托代理</string>
 	<key>Delegation</key>
@@ -1128,6 +1142,12 @@
 	<string>域名</string>
 	<key>Domain DNS verified</key>
 	<string>域名 DNS 校验通过</string>
+	<key>Domain invite declined</key>
+	<string>已拒绝域名邀请</string>
+	<key>Domain owner</key>
+	<string>域名所有者</string>
+	<key>Domain prefix accepted</key>
+	<string>已接受域名邮箱前缀</string>
 	<key>Domain unbound</key>
 	<string>已解绑域名</string>
 	<key>Done</key>
@@ -1670,16 +1690,24 @@
 	<string>留在旧设备</string>
 	<key>Leave conversation</key>
 	<string>退出会话</string>
+	<key>Leave domain</key>
+	<string>退出该域名</string>
+	<key>Leave domain?</key>
+	<string>确认退出该域名？</string>
 	<key>Leave empty to keep existing value</key>
 	<string>留空以保留现有内容</string>
 	<key>Leave this form?</key>
 	<string>离开此表单？</string>
 	<key>Leave this step behind?</key>
 	<string>跳过这一步？</string>
+	<key>Leaving immediately releases all your prefixes on this domain. Existing mail already in your inbox stays encrypted locally.</key>
+	<string>退出后你将立即释放该域名下的全部前缀，未来来信不再投递给你；已收到的历史邮件保留在你的邮箱中。</string>
 	<key>Left behind</key>
 	<string>已留下</string>
 	<key>Left out</key>
 	<string>未传</string>
+	<key>Left shared domain</key>
+	<string>已退出共享域名</string>
 	<key>Legacy</key>
 	<string>旧版信件</string>
 	<key>Legacy dMsg encrypted letter</key>
@@ -1816,8 +1844,12 @@
 	<string>目标成员账号 ID</string>
 	<key>Member account or Principal</key>
 	<string>成员账号或 Principal</string>
+	<key>Member dMsg account or @handle</key>
+	<string>成员 dMsg 账号或 @用户名</string>
 	<key>Member label</key>
 	<string>成员标签</string>
+	<key>Member prefixes</key>
+	<string>成员邮箱前缀</string>
 	<key>Members</key>
 	<string>成员列表</string>
 	<key>Merge individual fields</key>
@@ -2300,6 +2332,8 @@
 	<string>付款</string>
 	<key>Pending DNS</key>
 	<string>等待 DNS 验证</string>
+	<key>Pending acceptance</key>
+	<string>待成员确认</string>
 	<key>Pending account recovery</key>
 	<string>待处理的账号恢复</string>
 	<key>Pending backups</key>
@@ -2364,6 +2398,14 @@
 	<string>后量子恢复策略</string>
 	<key>Post-quantum: %lld / %lld devices</key>
 	<string>后量子：%1$lld / %2$lld 台设备</string>
+	<key>Prefix assigned</key>
+	<string>已分配前缀</string>
+	<key>Prefix revoked</key>
+	<string>已收回前缀</string>
+	<key>Prefixes (comma-separated)</key>
+	<string>邮箱前缀（逗号分隔）</string>
+	<key>Prefixes on domains owned by others. Accepting activates encrypted delivery to your inbox.</key>
+	<string>由其他域名所有者分配给你的邮箱前缀。接受后发往该地址的邮件将端到端加密投递到你的邮箱。</string>
 	<key>Prepare selected snapshot</key>
 	<string>准备所选快照</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2722,6 +2764,8 @@
 	<string>举报已收到，等待处理</string>
 	<key>Reported account</key>
 	<string>被举报账号</string>
+	<key>Reputation paused</key>
+	<string>信誉受限暂停</string>
 	<key>Request ID</key>
 	<string>请求 ID</string>
 	<key>Request a signature</key>
@@ -2926,6 +2970,8 @@
 	<string>撤销或取消</string>
 	<key>Revoke or cancel this link</key>
 	<string>撤销或取消此链接</string>
+	<key>Revoke prefix?</key>
+	<string>确认收回前缀？</string>
 	<key>Revoke the old credential at its provider</key>
 	<string>在服务提供方撤销旧凭据</string>
 	<key>Revoke the old device</key>
@@ -2950,6 +2996,8 @@
 	<string>撤销后将无法继续下载。已保存的副本会保留。</string>
 	<key>Revoking stops new downloads through this link. Local files stay; downloads already started and downloaded copies cannot be recalled.</key>
 	<string>撤销后无法再通过此链接开始下载。本机文件不受影响，已开始的下载及已下载的副本无法收回。</string>
+	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
+	<string>收回后该前缀的新邮件将不再投递到对方邮箱；对方邮箱中已收到的历史加密邮件不受影响。</string>
 	<key>Role</key>
 	<string>角色</string>
 	<key>Rotate conversation keys</key>
@@ -3248,6 +3296,8 @@
 	<string>分享 vCard</string>
 	<key>Shared copies leave dMsg's protection and cannot be recalled.</key>
 	<string>分享的副本会离开 dMsg 的保护范围，无法撤回。</string>
+	<key>Shared domain mailboxes</key>
+	<string>共享域名邮箱</string>
 	<key>Shared items are unavailable. Open the app again after unlocking this device.</key>
 	<string>分享内容暂不可用，请解锁设备后重新打开应用。</string>
 	<key>Shared items are waiting on this device. Importing encrypts them into the currently selected account.</key>
@@ -3636,6 +3686,8 @@
 	<string>这台设备可能获得你的私密内容。批准后仍需完成内容根分发。</string>
 	<key>This device replaces</key>
 	<string>本设备替换</string>
+	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
+	<string>该域名下仍有 %lld 个其他成员账号。解绑将立即吊销全部成员委托并停止所有人的收发件。</string>
 	<key>This file cannot be opened. You can delete it.</key>
 	<string>这个文件无法打开。你可以删除它。</string>
 	<key>This file exceeds the size limit for this operation.</key>
@@ -3888,6 +3940,8 @@
 	<string>升级硬件保护</string>
 	<key>Upgrade to %@</key>
 	<string>升级至 %@</string>
+	<key>Upgrade to Plus or higher to delegate prefixes to other accounts.</key>
+	<string>升级到 Plus 及以上套餐后，可将域名下的前缀分配给其他成员账号。</string>
 	<key>Uploading</key>
 	<string>正在上传</string>
 	<key>Uploading encrypted backup</key>
@@ -4102,6 +4156,8 @@
 	<string>请抄写或打印此纸卡并离线保管。私钥种子绝不会保存在本设备中。</string>
 	<key>Yes</key>
 	<string>是</string>
+	<key>You (owner)</key>
+	<string>本人（所有者）</string>
 	<key>You are using the latest version.</key>
 	<string>当前已是最新版本。</string>
 	<key>You are viewing an immutable historical version.</key>

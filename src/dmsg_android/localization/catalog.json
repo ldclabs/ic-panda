@@ -11357,5 +11357,213 @@
   "feedback_quota_exceeded": {
     "en": "Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later.",
     "ios": "Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later."
+  },
+  "email_domain_reputation_paused": {
+    "en": "Reputation paused",
+    "ios": "Reputation paused"
+  },
+  "email_domain_members_heading": {
+    "en": "Member prefixes",
+    "ios": "Member prefixes"
+  },
+  "email_domain_member_upgrade_hint": {
+    "en": "Upgrade to Plus or higher to delegate prefixes to other accounts.",
+    "ios": "Upgrade to Plus or higher to delegate prefixes to other accounts."
+  },
+  "email_domain_member_pending": {
+    "en": "Pending acceptance",
+    "ios": "Pending acceptance"
+  },
+  "email_domain_owner_self": {
+    "en": "You (owner)",
+    "ios": "You (owner)"
+  },
+  "email_domain_revoke_prefix": {
+    "en": "Revoke",
+    "ios": "Revoke"
+  },
+  "email_domain_revoke_title": {
+    "en": "Revoke prefix?",
+    "ios": "Revoke prefix?"
+  },
+  "email_domain_revoke_body": {
+    "en": "Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.",
+    "ios": "Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them."
+  },
+  "email_domain_member_revoked": {
+    "en": "Prefix revoked",
+    "ios": "Prefix revoked"
+  },
+  "email_domain_assign_member": {
+    "en": "Assign prefix",
+    "ios": "Assign prefix"
+  },
+  "email_domain_assign_title": {
+    "en": "Assign domain prefix",
+    "ios": "Assign domain prefix"
+  },
+  "email_domain_member_account_label": {
+    "en": "Member dMsg account or @handle",
+    "ios": "Member dMsg account or @handle"
+  },
+  "email_domain_member_account_placeholder": {
+    "en": "@alice or account ID",
+    "ios": "@alice or account ID"
+  },
+  "email_domain_member_prefixes_label": {
+    "en": "Prefixes (comma-separated)",
+    "ios": "Prefixes (comma-separated)"
+  },
+  "email_domain_assign_pending_hint": {
+    "en": "Assigned prefixes stay pending until the member accepts.",
+    "ios": "Assigned prefixes stay pending until the member accepts."
+  },
+  "email_domain_member_assigned": {
+    "en": "Prefix assigned",
+    "ios": "Prefix assigned"
+  },
+  "email_shared_domains_title": {
+    "en": "Shared domain mailboxes",
+    "ios": "Shared domain mailboxes"
+  },
+  "email_shared_domains_hint": {
+    "en": "Prefixes on domains owned by others. Accepting activates encrypted delivery to your inbox.",
+    "ios": "Prefixes on domains owned by others. Accepting activates encrypted delivery to your inbox."
+  },
+  "email_shared_domain_owner": {
+    "en": "Domain owner",
+    "ios": "Domain owner"
+  },
+  "email_shared_domain_accept": {
+    "en": "Accept",
+    "ios": "Accept"
+  },
+  "email_shared_domain_decline": {
+    "en": "Decline",
+    "ios": "Decline"
+  },
+  "email_shared_domain_leave": {
+    "en": "Leave domain",
+    "ios": "Leave domain"
+  },
+  "email_shared_domain_leave_title": {
+    "en": "Leave domain?",
+    "ios": "Leave domain?"
+  },
+  "email_shared_domain_leave_body": {
+    "en": "Leaving immediately releases all your prefixes on this domain. Existing mail already in your inbox stays encrypted locally.",
+    "ios": "Leaving immediately releases all your prefixes on this domain. Existing mail already in your inbox stays encrypted locally."
+  },
+  "email_shared_domain_accepted": {
+    "en": "Domain prefix accepted",
+    "ios": "Domain prefix accepted"
+  },
+  "email_shared_domain_declined": {
+    "en": "Domain invite declined",
+    "ios": "Domain invite declined"
+  },
+  "email_shared_domain_left": {
+    "en": "Left shared domain",
+    "ios": "Left shared domain"
+  },
+  "email_domain_members_summary": {
+    "en": "%1$d / %2$d accounts · %3$d / %4$d prefixes",
+    "zh-Hans": "%1$d / %2$d 个账号 · %3$d / %4$d 个前缀",
+    "zh-Hant": "%1$d / %2$d 個帳號 · %3$d / %4$d 個前綴",
+    "ar": "%1$d / %2$d حساب · %3$d / %4$d بادئة",
+    "bn": "%1$d / %2$d অ্যাকাউন্ট · %3$d / %4$d প্রিফিক্স",
+    "de": "%1$d / %2$d Konten · %3$d / %4$d Präfixe",
+    "es": "%1$d / %2$d cuentas · %3$d / %4$d prefijos",
+    "fil": "%1$d / %2$d account · %3$d / %4$d prefix",
+    "fr": "%1$d / %2$d comptes · %3$d / %4$d préfixes",
+    "hi": "%1$d / %2$d खाते · %3$d / %4$d उपसर्ग",
+    "id": "%1$d / %2$d akun · %3$d / %4$d prefiks",
+    "it": "%1$d / %2$d account · %3$d / %4$d prefissi",
+    "ja": "%1$d / %2$d アカウント · %3$d / %4$d プレフィックス",
+    "ko": "%1$d / %2$d 계정 · %3$d / %4$d 접두사",
+    "ms": "%1$d / %2$d akaun · %3$d / %4$d awalan",
+    "nl": "%1$d / %2$d accounts · %3$d / %4$d prefixen",
+    "pl": "%1$d / %2$d kont · %3$d / %4$d prefiksów",
+    "pt-BR": "%1$d / %2$d contas · %3$d / %4$d prefixos",
+    "ru": "%1$d / %2$d аккаунтов · %3$d / %4$d префиксов",
+    "th": "%1$d / %2$d บัญชี · %3$d / %4$d คำนำหน้า",
+    "tr": "%1$d / %2$d hesap · %3$d / %4$d ön ek",
+    "ur": "%1$d / %2$d اکاؤنٹس · %3$d / %4$d سابقے",
+    "vi": "%1$d / %2$d tài khoản · %3$d / %4$d tiền tố"
+  },
+  "email_domain_revoke_prefix_row": {
+    "en": "Revoke %1$s",
+    "zh-Hans": "收回 %1$s",
+    "zh-Hant": "收回 %1$s",
+    "ar": "سحب %1$s",
+    "bn": "প্রত্যাহার %1$s",
+    "de": "Entziehen %1$s",
+    "es": "Revocar %1$s",
+    "fil": "Bawiin %1$s",
+    "fr": "Révoquer %1$s",
+    "hi": "वापस लें %1$s",
+    "id": "Cabut %1$s",
+    "it": "Revoca %1$s",
+    "ja": "取り消す %1$s",
+    "ko": "회수 %1$s",
+    "ms": "Batalkan %1$s",
+    "nl": "Intrekken %1$s",
+    "pl": "Cofnij %1$s",
+    "pt-BR": "Revogar %1$s",
+    "ru": "Отозвать %1$s",
+    "th": "เพิกถอน %1$s",
+    "tr": "Geri al %1$s",
+    "ur": "منسوخ کریں %1$s",
+    "vi": "Thu hồi %1$s"
+  },
+  "email_unbind_domain_force_body": {
+    "en": "This domain still has %1$d other member account(s). Unbinding immediately revokes all delegated prefixes and stops routing mail for everyone.",
+    "zh-Hans": "该域名下仍有 %1$d 个其他成员账号。解绑将立即吊销全部成员委托并停止所有人的收发件。",
+    "zh-Hant": "此網域仍有 %1$d 個其他成員帳號。解除綁定將立即撤銷所有成員委派並停止所有人的收寄信。",
+    "ar": "لا يزال هذا النطاق يحتوي على %1$d من حسابات الأعضاء الأخرى. يؤدي فك الربط فوراً إلى إلغاء جميع البادئات المفوضة وإيقاف توجيه البريد للجميع.",
+    "bn": "এই ডোমেইনে এখনো %1$dটি অন্যান্য সদস্য অ্যাকাউন্ট আছে। আনবাইন্ড করলে সব বরাদ্দ প্রিফিক্স অবিলম্বে বাতিল হবে এবং সবার মেইল বন্ধ হয়ে যাবে।",
+    "de": "Diese Domain hat noch %1$d weitere Mitgliedskonten. Das Trennen widerruft sofort alle delegierten Präfixe und stoppt den E-Mail-Verkehr für alle.",
+    "es": "Este dominio aún tiene %1$d otra(s) cuenta(s) miembro(s). Desvincular revoca de inmediato todos los prefijos delegados y detiene el correo para todos.",
+    "fil": "Mayroon pa ring %1$d ibang miyembrong account ang domain na ito. Agad na babawiin ng pag-unbind ang lahat ng itinalagang prefix at ititigil ang mail para sa lahat.",
+    "fr": "Ce domaine compte encore %1$d autre(s) compte(s) membre(s). La dissociation révoque immédiatement tous les préfixes délégués et arrête le routage pour tout le monde.",
+    "hi": "इस डोमेन में अभी भी %1$d अन्य सदस्य खाते हैं। अनबाइंड करने से सभी सौंपे गए उपसर्ग तुरंत रद्द हो जाएंगे और सभी के लिए मेल रुक जाएगा।",
+    "id": "Domain ini masih memiliki %1$d akun anggota lain. Melepas domain segera mencabut semua prefiks delegasi dan menghentikan email untuk semua orang.",
+    "it": "Questo dominio ha ancora %1$d altro/i account membro. Scollegarlo revoca subito tutti i prefissi delegati e ferma la posta per tutti.",
+    "ja": "このドメインにはまだ %1$d 件の他メンバーアカウントがあります。解除するとすべての委任が直ちに取り消され、全員のメール配信が停止します。",
+    "ko": "이 도메인에 아직 다른 구성원 계정 %1$d개가 연결되어 있습니다. 연결 해제 시 모든 위임이 즉시 취소되고 모두의 메일 라우팅이 중단됩니다.",
+    "ms": "Domain ini masih mempunyai %1$d akaun ahli lain. Nyahikat akan membatalkan semua awalan yang diwakilkan serta-merta dan menghentikan mel untuk semua orang.",
+    "nl": "Dit domein heeft nog %1$d andere ledenaccount(s). Ontkoppelen trekt direct alle gedelegeerde prefixen in en stopt e-mail voor iedereen.",
+    "pl": "Ta domena ma nadal %1$d inne konta członkowskie. Odłączenie natychmiast cofnie wszystkie delegowane prefiksy i zatrzyma pocztę dla wszystkich.",
+    "pt-BR": "Este domínio ainda tem %1$d outra(s) conta(s) membro(s). Desvincular revoga imediatamente todos os prefixos delegados e interrompe o roteamento para todos.",
+    "ru": "К этому домену всё ещё привязаны другие аккаунты (%1$d). Отвязка немедленно отзовёт все делегированные префиксы и остановит почту для всех.",
+    "th": "โดเมนนี้ยังมีบัญชีสมาชิกอื่นอีก %1$d บัญชี การยกเลิกการผูกจะเพิกถอนคำนำหน้าที่มอบหมายทั้งหมดทันทีและหยุดรับส่งอีเมลสำหรับทุกคน",
+    "tr": "Bu alan adında hâlâ %1$d diğer üye hesabı var. Bağlantıyı kaldırmak tüm yetkili ön ekleri anında iptal eder ve herkes için posta yönlendirmesini durdurur.",
+    "ur": "اس ڈومین میں اب بھی %1$d دیگر رکن اکاؤنٹس ہیں۔ ان بائنڈ کرنے سے تمام تفویض کردہ سابقے فوراً منسوخ ہو جائیں گے اور سب کے لیے میل بند ہو جائے گی۔",
+    "vi": "Tên miền này vẫn còn %1$d tài khoản thành viên khác. Hủy liên kết sẽ thu hồi ngay mọi tiền tố được cấp và dừng định tuyến thư cho tất cả mọi người."
+  },
+  "email_shared_domain_pending_notice": {
+    "en": "Assigned %1$s. Accept to start receiving mail.",
+    "zh-Hans": "已获分配 %1$s。确认接受后即可开始收信。",
+    "zh-Hant": "已獲分配 %1$s。確認接受後即可開始收信。",
+    "ar": "تم تعيين %1$s. اقبل لبدء استقبال البريد.",
+    "bn": "%1$s বরাদ্দ করা হয়েছে। মেইল পেতে গ্রহণ করুন।",
+    "de": "Zugewiesen: %1$s. Nimm an, um E-Mails zu empfangen.",
+    "es": "Asignado: %1$s. Acepta para recibir correo.",
+    "fil": "Itinalaga: %1$s. Tanggapin upang tumanggap ng mail.",
+    "fr": "Attribué : %1$s. Acceptez pour recevoir des e-mails.",
+    "hi": "%1$s सौंपा गया। मेल प्राप्त करने के लिए स्वीकार करें।",
+    "id": "Ditetapkan: %1$s. Terima untuk mulai menerima email.",
+    "it": "Assegnato: %1$s. Accetta per ricevere email.",
+    "ja": "%1$s が割り当てられました。承認して受信を開始してください。",
+    "ko": "%1$s이(가) 할당되었습니다. 수락하여 수신을 시작하세요.",
+    "ms": "Ditetapkan: %1$s. Terima untuk mula menerima mel.",
+    "nl": "%1$s toegewezen. Accepteer om e-mail te ontvangen.",
+    "pl": "Przypisano %1$s. Zaakceptuj, aby odbierać pocztę.",
+    "pt-BR": "Atribuído: %1$s. Aceite para começar a receber e-mails.",
+    "ru": "Назначено: %1$s. Примите, чтобы получать письма.",
+    "th": "ได้รับมอบหมาย %1$s ยอมรับเพื่อเริ่มรับอีเมล",
+    "tr": "%1$s atandı. Posta almaya başlamak için kabul edin.",
+    "ur": "%1$s تفویض کیا گیا۔ میل موصول کرنے کے لیے قبول کریں۔",
+    "vi": "Đã cấp %1$s. Chấp nhận để bắt đầu nhận thư."
   }
 }

@@ -143,7 +143,25 @@
     <string name="email_destroy_alias_title" formatted="false">"Destroy alias permanently?"</string>
     <string name="email_dns_instructions" formatted="false">"Add the TXT verification record and MX records at your DNS provider, then verify."</string>
     <string name="email_dns_issue" formatted="false">"DNS issue"</string>
+    <string name="email_domain_assign_member" formatted="false">"Magtalaga ng prefix"</string>
+    <string name="email_domain_assign_pending_hint" formatted="false">"Mananatiling nakabinbin ang mga itinalagang prefix hanggang tanggapin ng miyembro."</string>
+    <string name="email_domain_assign_title" formatted="false">"Magtalaga ng domain prefix"</string>
     <string name="email_domain_label" formatted="false">"Domain"</string>
+    <string name="email_domain_member_account_label" formatted="false">"dMsg account o @handle ng miyembro"</string>
+    <string name="email_domain_member_account_placeholder" formatted="false">"@alice o account ID"</string>
+    <string name="email_domain_member_assigned" formatted="false">"Naitalaga ang prefix"</string>
+    <string name="email_domain_member_pending" formatted="false">"Naghihintay ng pagtanggap"</string>
+    <string name="email_domain_member_prefixes_label" formatted="false">"Mga prefix (pinaghihiwalay ng kuwit)"</string>
+    <string name="email_domain_member_revoked" formatted="false">"Binawi ang prefix"</string>
+    <string name="email_domain_member_upgrade_hint" formatted="false">"Mag-upgrade sa Plus o mas mataas para magtalaga ng mga prefix sa ibang account."</string>
+    <string name="email_domain_members_heading" formatted="false">"Mga prefix ng miyembro"</string>
+    <string name="email_domain_members_summary" formatted="true">"%1$d / %2$d account · %3$d / %4$d prefix"</string>
+    <string name="email_domain_owner_self" formatted="false">"Ikaw (may-ari)"</string>
+    <string name="email_domain_reputation_paused" formatted="false">"Naka-pause (reputasyon)"</string>
+    <string name="email_domain_revoke_body" formatted="false">"Ititigil ng pagbawi ang pagruruta ng mga bagong mail para sa prefix na ito sa account na iyon. Mananatili sa kanila ang mga natanggap nang mail."</string>
+    <string name="email_domain_revoke_prefix" formatted="false">"Bawiin ang pahintulot"</string>
+    <string name="email_domain_revoke_prefix_row" formatted="true">"Bawiin %1$s"</string>
+    <string name="email_domain_revoke_title" formatted="false">"Bawiin ang prefix?"</string>
     <string name="email_domain_verified" formatted="false">"Domain DNS verified"</string>
     <string name="email_downgrade_free_notice" formatted="false">"Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses."</string>
     <string name="email_downgrade_paid_notice" formatted="false">"Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending."</string>
@@ -217,6 +235,18 @@
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"Nagpadala"</string>
     <string name="email_sent" formatted="false">"Naipadala"</string>
+    <string name="email_shared_domain_accept" formatted="false">"Tanggapin"</string>
+    <string name="email_shared_domain_accepted" formatted="false">"Tinanggap ang domain prefix"</string>
+    <string name="email_shared_domain_decline" formatted="false">"Tanggihan"</string>
+    <string name="email_shared_domain_declined" formatted="false">"Tinanggihan ang imbitasyon sa domain"</string>
+    <string name="email_shared_domain_leave" formatted="false">"Umalis sa domain"</string>
+    <string name="email_shared_domain_leave_body" formatted="false">"Agad na ilalabas ng pag-alis ang lahat ng iyong prefix sa domain na ito. Mananatiling naka-encrypt nang lokal ang mga natanggap mo nang mail."</string>
+    <string name="email_shared_domain_leave_title" formatted="false">"Umalis sa domain?"</string>
+    <string name="email_shared_domain_left" formatted="false">"Umalis sa shared domain"</string>
+    <string name="email_shared_domain_owner" formatted="false">"May-ari ng domain"</string>
+    <string name="email_shared_domain_pending_notice" formatted="true">"Itinalaga: %1$s. Tanggapin upang tumanggap ng mail."</string>
+    <string name="email_shared_domains_hint" formatted="false">"Mga prefix sa mga domain na pagmamay-ari ng iba. Pinapagana ng pagtanggap ang naka-encrypt na paghahatid sa iyong inbox."</string>
+    <string name="email_shared_domains_title" formatted="false">"Mga shared domain mailbox"</string>
     <string name="email_signature" formatted="false">"Lagda"</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"Hindi tugma ang panlabas na SMTP From (%1$s) sa nilagdaang PQMail sender (%2$s)."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"Posibleng palihim na pag-forward: muling na-encrypt ang mensaheng PQMail na ito para sa tatanggap na wala sa nilagdaang header."</string>
@@ -230,6 +260,7 @@
     <string name="email_trash" formatted="false">"Basura"</string>
     <string name="email_unbind_domain" formatted="false">"Unbind domain"</string>
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
+    <string name="email_unbind_domain_force_body" formatted="true">"Mayroon pa ring %1$d ibang miyembrong account ang domain na ito. Agad na babawiin ng pag-unbind ang lahat ng itinalagang prefix at ititigil ang mail para sa lahat."</string>
     <string name="email_unbind_domain_title" formatted="false">"Unbind domain?"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>

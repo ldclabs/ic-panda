@@ -33,8 +33,9 @@ export function emailContactsFixture(methods, peer) {
     dmsg: account_id ? { account_id, pinned_handle, inbox_allow: true } : null,
     external_emails: (id === 'robin' ? [address, longContactAddress] : [address]).map(address => ({ address, trust_screener: false, auto_load_images: false })), fields: [], blocked: false
   } }))
-  const settings = { aliases: [{ alias_norm: 'design-studio', status: 'active', outbound_enabled: true }], domains: [],
-    external_policy: 'external_screener', alias_limit: 3, domain_limit: 2, alias_annual_used: 1, alias_annual_cap: 4, outbound_allowed: true }
+  const ownerAccount = '0123456789abcdefghig'
+  const settings = { aliases: [{ alias_norm: 'design-studio', status: 'active', outbound_enabled: true }], domains: [], domain_bindings: [],
+    external_policy: 'external_screener', alias_limit: 3, domain_limit: 2, domain_member_limit: 5, domain_prefix_limit: 20, alias_annual_used: 1, alias_annual_cap: 4, outbound_allowed: true }
   const projection = { effective_blocked_accounts: [], blocked_accounts: {}, allowed_external: [], blocked_external: [], standalone_blocked_external: [] }
   Object.assign(methods, {
     'email/screener_decide': ({email_id, decision}) => {
@@ -47,9 +48,12 @@ export function emailContactsFixture(methods, peer) {
       for (let i = messages.length - 1; i >= 0; i--) if (messages[i].summary.folder === 'trash') messages.splice(i, 1)
       return {}
     },
-    'email/domain': ({action, domain, catch_all, senders}) => {
+    'email/domain': ({action, domain, catch_all, senders, force}) => {
       if (action === 'claim') {
-        const entry = {domain_norm: domain, catch_all, senders, status: 'pending_verify', outbound_enabled: false,
+        const list = Array.isArray(senders) && senders.length ? senders : ['me']
+        const entry = {domain_norm: domain, catch_all, senders: list, status: 'pending_verify', outbound_enabled: false,
+          members: list.map(local_part => ({ domain_norm: domain, local_part, member_account: ownerAccount, status: 'active', created_at: Date.now(), updated_at: Date.now() })),
+          manifest_version: 0,
           dns_records: {
             verify_txt: {host: '_dmsg-verify.' + domain, value: 'fixture-record'},
             mx: [{priority: 10, host: 'mx.example.org'}],
@@ -74,8 +78,51 @@ export function emailContactsFixture(methods, peer) {
         }
       }
       if (action === 'update') entry.catch_all = catch_all
-      if (action === 'unbind') settings.domains.splice(settings.domains.indexOf(entry), 1)
+      if (action === 'unbind') {
+        const hasOther = (entry.members ?? []).some(m => m.member_account !== ownerAccount)
+        if (hasOther && !force) throw { code: 'VERSION_CONFLICT', message: 'Domain still has active or pending member prefixes' }
+        settings.domains.splice(settings.domains.indexOf(entry), 1)
+      }
       return entry
+    },
+    'email/domain_member': ({action, domain, member_account, prefixes}) => {
+      if (action === 'assign') {
+        const entry = settings.domains.find(d => d.domain_norm === domain)
+        const resolved = member_account === '@mira' ? peer : member_account
+        for (const local_part of prefixes ?? []) {
+          const existing = entry.members.find(m => m.local_part === local_part)
+          if (existing) {
+            existing.member_account = resolved
+            existing.status = resolved === ownerAccount ? 'active' : 'pending_accept'
+          } else {
+            entry.members.push({ domain_norm: domain, local_part, member_account: resolved, status: resolved === ownerAccount ? 'active' : 'pending_accept', created_at: Date.now(), updated_at: Date.now() })
+          }
+        }
+        entry.manifest_version = (entry.manifest_version ?? 0) + 1
+        return entry
+      }
+      if (action === 'revoke') {
+        const entry = settings.domains.find(d => d.domain_norm === domain)
+        entry.members = entry.members.filter(m => !(prefixes ?? []).includes(m.local_part))
+        entry.manifest_version = (entry.manifest_version ?? 0) + 1
+        return entry
+      }
+      const idx = settings.domain_bindings.findIndex(b => b.domain_norm === domain)
+      if (idx < 0) return {}
+      if (action === 'accept') {
+        for (const p of settings.domain_bindings[idx].prefixes) p.status = 'active'
+        return settings.domain_bindings[idx]
+      }
+      if (action === 'decline') {
+        settings.domain_bindings[idx].prefixes = settings.domain_bindings[idx].prefixes.filter(p => p.status !== 'pending_accept')
+        if (settings.domain_bindings[idx].prefixes.length === 0) settings.domain_bindings.splice(idx, 1)
+        return {}
+      }
+      if (action === 'leave') {
+        settings.domain_bindings.splice(idx, 1)
+        return {}
+      }
+      return {}
     },
     'email/alias': ({action, alias}) => {
       if (action === 'create') { settings.aliases.push({alias_norm: alias, status: 'active', outbound_enabled: true}); settings.alias_annual_used++ }
@@ -308,6 +355,56 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await dialog().getByRole('button', {name:'Done'}).click()
   await domainRow.getByText('Active (Send & Receive)', {exact:true}).waitFor()
   assert.equal(await domainRow.getByRole('button', {name:'Verify DNS'}).count(), 0)
+  // Delegate prefixes to a member account and verify both owner delegation and shared domain bindings.
+  await id('email-domain-assign-btn-studio.example').click()
+  await id('email-domain-member-account').fill('@mira')
+  await id('email-domain-member-prefixes').fill('mira, design')
+  await id('email-domain-assign-submit').click()
+  await domainRow.getByText('mira@studio.example', {exact:true}).waitFor()
+  await domainRow.getByText('design@studio.example', {exact:true}).waitFor()
+  await domainRow.getByText('Pending acceptance').first().waitFor()
+  // Also populate a shared domain binding so both sections are captured across themes/locales/RTL/narrow.
+  const currentSettings = methods['email/settings_get']()
+  currentSettings.domain_bindings.push({
+    domain_norm: 'acme.example',
+    owner_account: 'miraowner0123456789ab',
+    domain_status: 'active_full',
+    reputation_suspended: false,
+    dkim_verified_at: Date.now(),
+    checked_at: Date.now(),
+    outbound_enabled: true,
+    is_catch_all_target: false,
+    is_postmaster_target: false,
+    synced_at: Date.now(),
+    prefixes: [{ local_part: 'alice', status: 'pending_accept', created_at: Date.now(), updated_at: Date.now() }]
+  })
+  await go('/settings')
+  await go('/settings/email')
+  const sharedSection = id('email-shared-domains-section')
+  await sharedSection.getByText('acme.example', {exact:true}).waitFor()
+  await sharedSection.getByText(/alice@acme\.example/).waitFor()
+  await main.evaluate(() => document.querySelectorAll('[role="status"][aria-live="polite"] button[aria-label]').forEach(button => button.click()))
+  await formMatrix(app, main, out, 'email-domain-members', '[data-testid="email-settings-view"]', [
+    ['en', 'light', 1180, 760],
+    ['en', 'dark', 1180, 760],
+    ['zh', 'light', 1180, 760],
+    ['ar', 'dark', 1180, 760],
+    ['en', 'light', 760, 540]
+  ])
+  await size(1180, 760)
+  // Accept pending shared domain prefix and then leave.
+  await sharedSection.getByRole('button', {name:'Accept'}).click()
+  await waitFor(() => latest('email/domain_member')?.action === 'accept' && latest('email/domain_member')?.domain === 'acme.example')
+  await sharedSection.getByText('alice@acme.example', {exact:true}).waitFor()
+  await sharedSection.getByRole('button', {name:'Leave domain'}).click()
+  await dialog().getByRole('button', {name:'Leave domain'}).click()
+  await sharedSection.waitFor({state:'detached'})
+  // Revoke one delegated prefix, leaving mira@studio.example so Unbind tests the force-unbind confirmation.
+  const domainRowAfter = id('email-settings-view').locator('div.rounded-xl').filter({hasText:'studio.example'}).first()
+  const designRow = domainRowAfter.locator('div.rounded-lg').filter({hasText:'design@studio.example'}).first()
+  await designRow.getByRole('button', {name:'Revoke'}).click()
+  await dialog().getByRole('button', {name:'Revoke'}).click()
+  await designRow.waitFor({state:'detached'})
   const aliasCopyCheck = await id('email-settings-view').evaluate((el) => {
     const btn = [...el.querySelectorAll('button')].find(b => b.textContent?.trim() === 'Copy')
     if (!btn) return null
@@ -327,11 +424,13 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   assert.ok(aliasCopyCheck.deltaY <= 1.5, `alias CopyButton icon misaligned by ${aliasCopyCheck.deltaY}px`)
   await id('email-settings-view').getByText('Unbind domain').click()
   await dialog().getByText('studio.example', {exact:true}).waitFor()
+  await dialog().getByText(/1 other member account/).waitFor()
   methods['email/domain'] = fail
   await dialog().getByRole('button', {name:'Unbind domain'}).click()
   await id('confirmation-error').waitFor()
   methods['email/domain'] = domainMethod
   await dialog().getByRole('button', {name:'Retry'}).click()
+  await waitFor(() => latest('email/domain')?.action === 'unbind' && latest('email/domain')?.force === true)
   await id('email-add-domain-btn').waitFor()
   await id('email-add-alias-btn').click()
   await dialog().getByText('Custom', {exact:true}).click()

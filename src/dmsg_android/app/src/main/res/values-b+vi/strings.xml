@@ -143,7 +143,25 @@
     <string name="email_destroy_alias_title" formatted="false">"Destroy alias permanently?"</string>
     <string name="email_dns_instructions" formatted="false">"Add the TXT verification record and MX records at your DNS provider, then verify."</string>
     <string name="email_dns_issue" formatted="false">"DNS issue"</string>
+    <string name="email_domain_assign_member" formatted="false">"Cấp tiền tố"</string>
+    <string name="email_domain_assign_pending_hint" formatted="false">"Các tiền tố được cấp sẽ ở trạng thái chờ cho đến khi thành viên chấp nhận."</string>
+    <string name="email_domain_assign_title" formatted="false">"Cấp tiền tố tên miền"</string>
     <string name="email_domain_label" formatted="false">"Domain"</string>
+    <string name="email_domain_member_account_label" formatted="false">"Tài khoản dMsg hoặc @handle thành viên"</string>
+    <string name="email_domain_member_account_placeholder" formatted="false">"@alice hoặc ID tài khoản"</string>
+    <string name="email_domain_member_assigned" formatted="false">"Đã cấp tiền tố"</string>
+    <string name="email_domain_member_pending" formatted="false">"Chờ chấp nhận"</string>
+    <string name="email_domain_member_prefixes_label" formatted="false">"Tiền tố (ngăn cách bằng dấu phẩy)"</string>
+    <string name="email_domain_member_revoked" formatted="false">"Đã thu hồi tiền tố"</string>
+    <string name="email_domain_member_upgrade_hint" formatted="false">"Nâng cấp lên Plus trở lên để ủy quyền tiền tố cho tài khoản khác."</string>
+    <string name="email_domain_members_heading" formatted="false">"Tiền tố thành viên"</string>
+    <string name="email_domain_members_summary" formatted="true">"%1$d / %2$d tài khoản · %3$d / %4$d tiền tố"</string>
+    <string name="email_domain_owner_self" formatted="false">"Bạn (chủ sở hữu)"</string>
+    <string name="email_domain_reputation_paused" formatted="false">"Tạm dừng do uy tín"</string>
+    <string name="email_domain_revoke_body" formatted="false">"Thu hồi sẽ dừng chuyển thư mới của tiền tố này đến tài khoản đó. Thư đã nhận vẫn ở lại trong hộp thư của họ."</string>
+    <string name="email_domain_revoke_prefix" formatted="false">"Thu hồi quyền"</string>
+    <string name="email_domain_revoke_prefix_row" formatted="true">"Thu hồi %1$s"</string>
+    <string name="email_domain_revoke_title" formatted="false">"Thu hồi tiền tố?"</string>
     <string name="email_domain_verified" formatted="false">"Domain DNS verified"</string>
     <string name="email_downgrade_free_notice" formatted="false">"Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses."</string>
     <string name="email_downgrade_paid_notice" formatted="false">"Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending."</string>
@@ -217,6 +235,18 @@
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"Người gửi"</string>
     <string name="email_sent" formatted="false">"Đã gửi"</string>
+    <string name="email_shared_domain_accept" formatted="false">"Chấp nhận"</string>
+    <string name="email_shared_domain_accepted" formatted="false">"Đã chấp nhận tiền tố tên miền"</string>
+    <string name="email_shared_domain_decline" formatted="false">"Từ chối"</string>
+    <string name="email_shared_domain_declined" formatted="false">"Đã từ chối lời mời tên miền"</string>
+    <string name="email_shared_domain_leave" formatted="false">"Rời tên miền"</string>
+    <string name="email_shared_domain_leave_body" formatted="false">"Rời đi sẽ giải phóng ngay tất cả tiền tố của bạn trên tên miền này. Thư đã nhận vẫn được mã hóa cục bộ trong hộp thư của bạn."</string>
+    <string name="email_shared_domain_leave_title" formatted="false">"Rời tên miền?"</string>
+    <string name="email_shared_domain_left" formatted="false">"Đã rời tên miền dùng chung"</string>
+    <string name="email_shared_domain_owner" formatted="false">"Chủ sở hữu tên miền"</string>
+    <string name="email_shared_domain_pending_notice" formatted="true">"Đã cấp %1$s. Chấp nhận để bắt đầu nhận thư."</string>
+    <string name="email_shared_domains_hint" formatted="false">"Các tiền tố trên tên miền của người khác. Chấp nhận sẽ kích hoạt nhận thư mã hóa vào hộp thư của bạn."</string>
+    <string name="email_shared_domains_title" formatted="false">"Hộp thư tên miền dùng chung"</string>
     <string name="email_signature" formatted="false">"Chữ ký"</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"Người gửi SMTP bên ngoài (%1$s) không khớp với người gửi PQMail đã ký (%2$s)."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"Nghi ngờ chuyển tiếp ẩn: thư PQMail này đã được mã hóa lại cho người nhận không có trong tiêu đề đã ký."</string>
@@ -230,6 +260,7 @@
     <string name="email_trash" formatted="false">"Thùng rác"</string>
     <string name="email_unbind_domain" formatted="false">"Unbind domain"</string>
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
+    <string name="email_unbind_domain_force_body" formatted="true">"Tên miền này vẫn còn %1$d tài khoản thành viên khác. Hủy liên kết sẽ thu hồi ngay mọi tiền tố được cấp và dừng định tuyến thư cho tất cả mọi người."</string>
     <string name="email_unbind_domain_title" formatted="false">"Unbind domain?"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>

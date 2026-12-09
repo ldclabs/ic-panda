@@ -93,6 +93,8 @@ test('windows never decide or grant, and never send human', () => {
   assert.equal(isRead('account/pq_recovery_policy'), false)
   assert.equal(isRead('recovery/reset_content_root'), false)
   assert.equal(isRead('session/migrate_device_bound'), false)
+  assert.equal(WINDOW_METHODS.has('email/domain_member'), true)
+  assert.equal(isRead('email/domain_member'), false)
   assert.deepEqual(windowParams('account/pq_recovery_policy', { source: 'cli', pq_lock: true }), { source: 'gui', pq_lock: true })
   for (const method of [
     'inbox/pay',

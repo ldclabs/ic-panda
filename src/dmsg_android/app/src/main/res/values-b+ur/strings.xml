@@ -143,7 +143,25 @@
     <string name="email_destroy_alias_title" formatted="false">"Destroy alias permanently?"</string>
     <string name="email_dns_instructions" formatted="false">"Add the TXT verification record and MX records at your DNS provider, then verify."</string>
     <string name="email_dns_issue" formatted="false">"DNS issue"</string>
+    <string name="email_domain_assign_member" formatted="false">"سابقہ تفویض کریں"</string>
+    <string name="email_domain_assign_pending_hint" formatted="false">"تفویض کردہ سابقے رکن کے قبول کرنے تک زیر التوا رہتے ہیں۔"</string>
+    <string name="email_domain_assign_title" formatted="false">"ڈومین سابقہ تفویض کریں"</string>
     <string name="email_domain_label" formatted="false">"Domain"</string>
+    <string name="email_domain_member_account_label" formatted="false">"رکن کا dMsg اکاؤنٹ یا @ہینڈل"</string>
+    <string name="email_domain_member_account_placeholder" formatted="false">"@alice یا اکاؤنٹ ID"</string>
+    <string name="email_domain_member_assigned" formatted="false">"سابقہ تفویض ہو گیا"</string>
+    <string name="email_domain_member_pending" formatted="false">"قبولیت زیر التوا"</string>
+    <string name="email_domain_member_prefixes_label" formatted="false">"سابقے (کوما سے جدا)"</string>
+    <string name="email_domain_member_revoked" formatted="false">"سابقہ منسوخ کر دیا گیا"</string>
+    <string name="email_domain_member_upgrade_hint" formatted="false">"دوسرے اکاؤنٹس کو سابقے تفویض کرنے کے لیے Plus یا اعلیٰ پلان پر اپ گریڈ کریں۔"</string>
+    <string name="email_domain_members_heading" formatted="false">"ارکان کے سابقے"</string>
+    <string name="email_domain_members_summary" formatted="true">"%1$d / %2$d اکاؤنٹس · %3$d / %4$d سابقے"</string>
+    <string name="email_domain_owner_self" formatted="false">"آپ (مالک)"</string>
+    <string name="email_domain_reputation_paused" formatted="false">"ساکھ کے باعث موقوف"</string>
+    <string name="email_domain_revoke_body" formatted="false">"منسوخ کرنے سے اس سابقے کی آئندہ ای میلز اس اکاؤنٹ پر نہیں جائیں گی۔ پہلے سے موصول ای میلز ان کے ان باکس میں رہیں گی۔"</string>
+    <string name="email_domain_revoke_prefix" formatted="false">"اجازت واپس لیں"</string>
+    <string name="email_domain_revoke_prefix_row" formatted="true">"منسوخ کریں %1$s"</string>
+    <string name="email_domain_revoke_title" formatted="false">"سابقہ منسوخ کریں؟"</string>
     <string name="email_domain_verified" formatted="false">"Domain DNS verified"</string>
     <string name="email_downgrade_free_notice" formatted="false">"Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses."</string>
     <string name="email_downgrade_paid_notice" formatted="false">"Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending."</string>
@@ -217,6 +235,18 @@
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"بھیجنے والا"</string>
     <string name="email_sent" formatted="false">"بھیج دیا گیا"</string>
+    <string name="email_shared_domain_accept" formatted="false">"قبول کریں"</string>
+    <string name="email_shared_domain_accepted" formatted="false">"ڈومین سابقہ قبول کر لیا گیا"</string>
+    <string name="email_shared_domain_decline" formatted="false">"مسترد کریں"</string>
+    <string name="email_shared_domain_declined" formatted="false">"ڈومین دعوت مسترد کر دی گئی"</string>
+    <string name="email_shared_domain_leave" formatted="false">"ڈومین چھوڑیں"</string>
+    <string name="email_shared_domain_leave_body" formatted="false">"چھوڑنے سے اس ڈومین پر آپ کے تمام سابقے فوراً آزاد ہو جائیں گے۔ پہلے سے موصول ای میلز مقامی طور پر خفیہ رہیں گی۔"</string>
+    <string name="email_shared_domain_leave_title" formatted="false">"ڈومین چھوڑیں؟"</string>
+    <string name="email_shared_domain_left" formatted="false">"مشترکہ ڈومین چھوڑ دیا گیا"</string>
+    <string name="email_shared_domain_owner" formatted="false">"ڈومین مالک"</string>
+    <string name="email_shared_domain_pending_notice" formatted="true">"%1$s تفویض کیا گیا۔ میل موصول کرنے کے لیے قبول کریں۔"</string>
+    <string name="email_shared_domains_hint" formatted="false">"دوسروں کی ملکیت والے ڈومینز پر سابقے۔ قبول کرنے سے آپ کے ان باکس میں خفیہ ترسیل فعال ہو جاتی ہے۔"</string>
+    <string name="email_shared_domains_title" formatted="false">"مشترکہ ڈومین میل باکسز"</string>
     <string name="email_signature" formatted="false">"دستخط"</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"بیرونی SMTP مرسل (%1$s) دستخط شدہ PQMail مرسل (%2$s) سے میل نہیں کھاتا۔"</string>
     <string name="email_spoof_resealed_forward" formatted="false">"ممکنہ خفیہ فارورڈنگ: یہ PQMail پیغام ایسے وصول کنندہ کے لیے دوبارہ انکرپٹ کیا گیا ہے جو دستخط شدہ ہیڈرز میں نہیں ہے۔"</string>
@@ -230,6 +260,7 @@
     <string name="email_trash" formatted="false">"ردی کی ٹوکری"</string>
     <string name="email_unbind_domain" formatted="false">"Unbind domain"</string>
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
+    <string name="email_unbind_domain_force_body" formatted="true">"اس ڈومین میں اب بھی %1$d دیگر رکن اکاؤنٹس ہیں۔ ان بائنڈ کرنے سے تمام تفویض کردہ سابقے فوراً منسوخ ہو جائیں گے اور سب کے لیے میل بند ہو جائے گی۔"</string>
     <string name="email_unbind_domain_title" formatted="false">"Unbind domain?"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>

@@ -143,7 +143,25 @@
     <string name="email_destroy_alias_title" formatted="false">"永久销毁别名？"</string>
     <string name="email_dns_instructions" formatted="false">"请在您的 DNS 服务商处添加 TXT 验证记录和 MX 记录，然后再点击验证。"</string>
     <string name="email_dns_issue" formatted="false">"DNS 异常"</string>
+    <string name="email_domain_assign_member" formatted="false">"分配前缀"</string>
+    <string name="email_domain_assign_pending_hint" formatted="false">"分配的前缀在成员确认接受前保持待确认状态。"</string>
+    <string name="email_domain_assign_title" formatted="false">"分配域名邮箱前缀"</string>
     <string name="email_domain_label" formatted="false">"域名"</string>
+    <string name="email_domain_member_account_label" formatted="false">"成员 dMsg 账号或 @用户名"</string>
+    <string name="email_domain_member_account_placeholder" formatted="false">"@alice 或账号 ID"</string>
+    <string name="email_domain_member_assigned" formatted="false">"已分配前缀"</string>
+    <string name="email_domain_member_pending" formatted="false">"待成员确认"</string>
+    <string name="email_domain_member_prefixes_label" formatted="false">"邮箱前缀（逗号分隔）"</string>
+    <string name="email_domain_member_revoked" formatted="false">"已收回前缀"</string>
+    <string name="email_domain_member_upgrade_hint" formatted="false">"升级到 Plus 及以上套餐后，可将域名下的前缀分配给其他成员账号。"</string>
+    <string name="email_domain_members_heading" formatted="false">"成员邮箱前缀"</string>
+    <string name="email_domain_members_summary" formatted="true">"%1$d / %2$d 个账号 · %3$d / %4$d 个前缀"</string>
+    <string name="email_domain_owner_self" formatted="false">"本人（所有者）"</string>
+    <string name="email_domain_reputation_paused" formatted="false">"信誉受限暂停"</string>
+    <string name="email_domain_revoke_body" formatted="false">"收回后该前缀的新邮件将不再投递到对方邮箱；对方邮箱中已收到的历史加密邮件不受影响。"</string>
+    <string name="email_domain_revoke_prefix" formatted="false">"撤销"</string>
+    <string name="email_domain_revoke_prefix_row" formatted="true">"收回 %1$s"</string>
+    <string name="email_domain_revoke_title" formatted="false">"确认收回前缀？"</string>
     <string name="email_domain_verified" formatted="false">"域名 DNS 校验通过"</string>
     <string name="email_downgrade_free_notice" formatted="false">"您当前的套餐不包含外部发信别名或自定义域名。现有地址仍可继续接收外部邮件。"</string>
     <string name="email_downgrade_paid_notice" formatted="false">"您当前套餐的可用别名或域名配额减少。现有地址仍可正常收信，请选择保留哪些地址用于发信。"</string>
@@ -217,6 +235,18 @@
     <string name="email_select_prompt" formatted="false">"选择一封邮件"</string>
     <string name="email_sender" formatted="false">"发件人"</string>
     <string name="email_sent" formatted="false">"已发送"</string>
+    <string name="email_shared_domain_accept" formatted="false">"接收"</string>
+    <string name="email_shared_domain_accepted" formatted="false">"已接受域名邮箱前缀"</string>
+    <string name="email_shared_domain_decline" formatted="false">"拒绝"</string>
+    <string name="email_shared_domain_declined" formatted="false">"已拒绝域名邀请"</string>
+    <string name="email_shared_domain_leave" formatted="false">"退出该域名"</string>
+    <string name="email_shared_domain_leave_body" formatted="false">"退出后你将立即释放该域名下的全部前缀，未来来信不再投递给你；已收到的历史邮件保留在你的邮箱中。"</string>
+    <string name="email_shared_domain_leave_title" formatted="false">"确认退出该域名？"</string>
+    <string name="email_shared_domain_left" formatted="false">"已退出共享域名"</string>
+    <string name="email_shared_domain_owner" formatted="false">"域名所有者"</string>
+    <string name="email_shared_domain_pending_notice" formatted="true">"已获分配 %1$s。确认接受后即可开始收信。"</string>
+    <string name="email_shared_domains_hint" formatted="false">"由其他域名所有者分配给你的邮箱前缀。接受后发往该地址的邮件将端到端加密投递到你的邮箱。"</string>
+    <string name="email_shared_domains_title" formatted="false">"共享域名邮箱"</string>
     <string name="email_signature" formatted="false">"签名状态"</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"外层 SMTP 发件人（%1$s）与 PQMail 已签名发件人（%2$s）不一致。"</string>
     <string name="email_spoof_resealed_forward" formatted="false">"疑似隐蔽转发：此 PQMail 邮件被重新封装给了未出现在已签名收件人列表中的地址。"</string>
@@ -230,6 +260,7 @@
     <string name="email_trash" formatted="false">"回收站"</string>
     <string name="email_unbind_domain" formatted="false">"解绑域名"</string>
     <string name="email_unbind_domain_body" formatted="false">"解绑后，发往该域名的邮件将不再路由至您的 dMsg 收件箱。"</string>
+    <string name="email_unbind_domain_force_body" formatted="true">"该域名下仍有 %1$d 个其他成员账号。解绑将立即吊销全部成员委托并停止所有人的收发件。"</string>
     <string name="email_unbind_domain_title" formatted="false">"解绑域名？"</string>
     <string name="email_unknown_sender" formatted="false">"未知发件人"</string>
     <string name="email_verify_dns" formatted="false">"校验 DNS"</string>

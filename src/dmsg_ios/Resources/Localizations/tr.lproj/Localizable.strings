@@ -6,6 +6,8 @@
 	<string>%@ / %@</string>
 	<key>%@@dmsg.net</key>
 	<string>%@@dmsg.net</string>
+	<key>%lld / %lld accounts · %lld / %lld prefixes</key>
+	<string>%lld / %lld hesap · %lld / %lld ön ek</string>
 	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
 	<string>%lld yetkili cihaz henüz kuantum sonrası anahtar kaydetmedi. Kuantum sonrası kilidi açmadan önce bu cihazları güncelleyin.</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
@@ -20,6 +22,8 @@
 	<string>30 gün</string>
 	<key>7 days</key>
 	<string>7 gün</string>
+	<key>@alice or account ID</key>
+	<string>@alice veya hesap kimliği</string>
 	<key>@handle or email</key>
 	<string>@kullanıcı adı veya e-posta</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
@@ -328,6 +332,14 @@
 	<string>Varlık ayrıntıları alınamadı. Tutar girmeden önce yeniden deneyin.</string>
 	<key>Asset identifier</key>
 	<string>Varlık tanımlayıcı</string>
+	<key>Assign domain prefix</key>
+	<string>Alan adı ön eki ata</string>
+	<key>Assign prefix</key>
+	<string>Ön ek ata</string>
+	<key>Assigned %@. Accept to start receiving mail.</key>
+	<string>%@ atandı. Posta almaya başlamak için kabul edin.</string>
+	<key>Assigned prefixes stay pending until the member accepts.</key>
+	<string>Atanan ön ekler üye kabul edene kadar beklemede kalır.</string>
 	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
 	<string>En az 6 karakter. Parolayı ayrı saklayın. dMsg parolayı kurtaramaz.</string>
 	<key>At most %lld names at a time.</key>
@@ -996,6 +1008,8 @@
 	<string>Tarih</string>
 	<key>Days before removal</key>
 	<string>Saklama süresi (gün)</string>
+	<key>Decline</key>
+	<string>Reddet</string>
 	<key>Delegated agent</key>
 	<string>Yetkilendirilmiş ajan</string>
 	<key>Delegation</key>
@@ -1128,6 +1142,12 @@
 	<string>Domain</string>
 	<key>Domain DNS verified</key>
 	<string>Domain DNS verified</string>
+	<key>Domain invite declined</key>
+	<string>Alan adı daveti reddedildi</string>
+	<key>Domain owner</key>
+	<string>Alan adı sahibi</string>
+	<key>Domain prefix accepted</key>
+	<string>Alan adı ön eki kabul edildi</string>
 	<key>Domain unbound</key>
 	<string>Domain unbound</string>
 	<key>Done</key>
@@ -1670,16 +1690,24 @@
 	<string>Geride bırak</string>
 	<key>Leave conversation</key>
 	<string>Görüşmeden ayrıl</string>
+	<key>Leave domain</key>
+	<string>Alan adından ayrıl</string>
+	<key>Leave domain?</key>
+	<string>Alan adından ayrılınsın mı?</string>
 	<key>Leave empty to keep existing value</key>
 	<string>Mevcut değeri korumak için boş bırakın</string>
 	<key>Leave this form?</key>
 	<string>Bu formdan çıkılsın mı?</string>
 	<key>Leave this step behind?</key>
 	<string>Bu adım geride bırakılsın mı?</string>
+	<key>Leaving immediately releases all your prefixes on this domain. Existing mail already in your inbox stays encrypted locally.</key>
+	<string>Ayrılmak bu alan adındaki tüm ön eklerinizi anında serbest bırakır. Mevcut postalarınız yerel olarak şifreli kalır.</string>
 	<key>Left behind</key>
 	<string>Geride bırakıldı</string>
 	<key>Left out</key>
 	<string>Atlandı</string>
+	<key>Left shared domain</key>
+	<string>Paylaşılan alan adından ayrılındı</string>
 	<key>Legacy</key>
 	<string>Eski sürüm</string>
 	<key>Legacy dMsg encrypted letter</key>
@@ -1816,8 +1844,12 @@
 	<string>Üye hesap kimliği</string>
 	<key>Member account or Principal</key>
 	<string>Üye hesabı veya Principal</string>
+	<key>Member dMsg account or @handle</key>
+	<string>Üye dMsg hesabı veya @kullanıcı</string>
 	<key>Member label</key>
 	<string>Üye etiketi</string>
+	<key>Member prefixes</key>
+	<string>Üye ön ekleri</string>
 	<key>Members</key>
 	<string>Üyeler</string>
 	<key>Merge individual fields</key>
@@ -2300,6 +2332,8 @@
 	<string>Ödemeler</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
+	<key>Pending acceptance</key>
+	<string>Onay bekleniyor</string>
 	<key>Pending account recovery</key>
 	<string>Bekleyen hesap kurtarma</string>
 	<key>Pending backups</key>
@@ -2364,6 +2398,14 @@
 	<string>Kuantum sonrası kurtarma politikası</string>
 	<key>Post-quantum: %lld / %lld devices</key>
 	<string>Kuantum sonrası: %1$lld / %2$lld cihaz</string>
+	<key>Prefix assigned</key>
+	<string>Ön ek atandı</string>
+	<key>Prefix revoked</key>
+	<string>Ön ek geri alındı</string>
+	<key>Prefixes (comma-separated)</key>
+	<string>Ön ekler (virgülle ayrılmış)</string>
+	<key>Prefixes on domains owned by others. Accepting activates encrypted delivery to your inbox.</key>
+	<string>Başkalarına ait alan adlarındaki ön ekler. Kabul etmek gelen kutunuza şifreli teslimatı etkinleştirir.</string>
 	<key>Prepare selected snapshot</key>
 	<string>Seçilen anlık görüntüyü hazırla</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2722,6 +2764,8 @@
 	<string>Rapor incelenmek üzere alındı</string>
 	<key>Reported account</key>
 	<string>Bildirilen hesap</string>
+	<key>Reputation paused</key>
+	<string>İtibar nedeniyle duraklatıldı</string>
 	<key>Request ID</key>
 	<string>Talep Kimliği</string>
 	<key>Request a signature</key>
@@ -2926,6 +2970,8 @@
 	<string>İptal et veya iptal et</string>
 	<key>Revoke or cancel this link</key>
 	<string>Bu bağlantıyı iptal edin veya iptal edin</string>
+	<key>Revoke prefix?</key>
+	<string>Ön ek geri alınsın mı?</string>
 	<key>Revoke the old credential at its provider</key>
 	<string>Sağlayıcıdaki eski kimlik bilgisini iptal edin</string>
 	<key>Revoke the old device</key>
@@ -2950,6 +2996,8 @@
 	<string>İptal edildikten sonra yeni indirmeler engellenir. Kaydedilmiş kopyalar kalır.</string>
 	<key>Revoking stops new downloads through this link. Local files stay; downloads already started and downloaded copies cannot be recalled.</key>
 	<string>İptal etme, bu bağlantı üzerinden yapılan yeni indirmeleri durdurur. Yerel dosyalar kalır; indirmeler zaten başlatılmış ve indirilen kopyalar geri çağrılamaz.</string>
+	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
+	<string>Geri alma işlemi bu ön ek için gelecek postaların o hesaba iletilmesini durdurur. Mevcut postalar gelen kutularında kalır.</string>
 	<key>Role</key>
 	<string>Rol</string>
 	<key>Rotate conversation keys</key>
@@ -3248,6 +3296,8 @@
 	<string>Share vCard</string>
 	<key>Shared copies leave dMsg's protection and cannot be recalled.</key>
 	<string>Paylaşılan kopyalar dMsg korumasından çıkar ve geri çağırılamaz.</string>
+	<key>Shared domain mailboxes</key>
+	<string>Paylaşılan alan adı posta kutuları</string>
 	<key>Shared items are unavailable. Open the app again after unlocking this device.</key>
 	<string>Paylaşılan öğeler kullanılamıyor. Bu cihazın kilidini açtıktan sonra uygulamayı tekrar açın.</string>
 	<key>Shared items are waiting on this device. Importing encrypts them into the currently selected account.</key>
@@ -3636,6 +3686,8 @@
 	<string>Bu cihaz özel içeriğinizi alabilir. İçerik kökü onaylandıktan sonra yeniden dağıtılmalıdır.</string>
 	<key>This device replaces</key>
 	<string>Bu cihazın yerini aldığı cihaz</string>
+	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
+	<string>Bu alan adında hâlâ %lld diğer üye hesabı var. Bağlantıyı kaldırmak tüm yetkili ön ekleri anında iptal eder ve herkes için posta yönlendirmesini durdurur.</string>
 	<key>This file cannot be opened. You can delete it.</key>
 	<string>Bu dosya açılamıyor. Silebilirsiniz.</string>
 	<key>This file exceeds the size limit for this operation.</key>
@@ -3888,6 +3940,8 @@
 	<string>Donanım korumasını yükselt</string>
 	<key>Upgrade to %@</key>
 	<string>%@ planına yükselt</string>
+	<key>Upgrade to Plus or higher to delegate prefixes to other accounts.</key>
+	<string>Diğer hesaplara ön ek yetkisi vermek için Plus veya üzeri plana yükseltin.</string>
 	<key>Uploading</key>
 	<string>Yükleniyor</string>
 	<key>Uploading encrypted backup</key>
@@ -4102,6 +4156,8 @@
 	<string>Bu kartı yazın veya yazdırın ve çevrimdışı saklayın. Gizli tohum bu cihazda asla saklanmaz.</string>
 	<key>Yes</key>
 	<string>Evet</string>
+	<key>You (owner)</key>
+	<string>Siz (sahip)</string>
 	<key>You are using the latest version.</key>
 	<string>En son sürümü kullanıyorsunuz.</string>
 	<key>You are viewing an immutable historical version.</key>

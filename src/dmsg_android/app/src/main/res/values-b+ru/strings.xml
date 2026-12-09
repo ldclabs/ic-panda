@@ -143,7 +143,25 @@
     <string name="email_destroy_alias_title" formatted="false">"Destroy alias permanently?"</string>
     <string name="email_dns_instructions" formatted="false">"Add the TXT verification record and MX records at your DNS provider, then verify."</string>
     <string name="email_dns_issue" formatted="false">"DNS issue"</string>
+    <string name="email_domain_assign_member" formatted="false">"Назначить префикс"</string>
+    <string name="email_domain_assign_pending_hint" formatted="false">"Назначенные префиксы ожидают подтверждения участника."</string>
+    <string name="email_domain_assign_title" formatted="false">"Назначить префикс домена"</string>
     <string name="email_domain_label" formatted="false">"Domain"</string>
+    <string name="email_domain_member_account_label" formatted="false">"Аккаунт dMsg участника или @handle"</string>
+    <string name="email_domain_member_account_placeholder" formatted="false">"@alice или ID аккаунта"</string>
+    <string name="email_domain_member_assigned" formatted="false">"Префикс назначен"</string>
+    <string name="email_domain_member_pending" formatted="false">"Ожидает принятия"</string>
+    <string name="email_domain_member_prefixes_label" formatted="false">"Префиксы (через запятую)"</string>
+    <string name="email_domain_member_revoked" formatted="false">"Префикс отозван"</string>
+    <string name="email_domain_member_upgrade_hint" formatted="false">"Перейдите на Plus или выше, чтобы делегировать префиксы другим аккаунтам."</string>
+    <string name="email_domain_members_heading" formatted="false">"Префиксы участников"</string>
+    <string name="email_domain_members_summary" formatted="true">"%1$d / %2$d аккаунтов · %3$d / %4$d префиксов"</string>
+    <string name="email_domain_owner_self" formatted="false">"Вы (владелец)"</string>
+    <string name="email_domain_reputation_paused" formatted="false">"Пауза по репутации"</string>
+    <string name="email_domain_revoke_body" formatted="false">"Отзыв остановит доставку новых писем для этого префикса. Уже полученные письма останутся у участника."</string>
+    <string name="email_domain_revoke_prefix" formatted="false">"Отозвать"</string>
+    <string name="email_domain_revoke_prefix_row" formatted="true">"Отозвать %1$s"</string>
+    <string name="email_domain_revoke_title" formatted="false">"Отозвать префикс?"</string>
     <string name="email_domain_verified" formatted="false">"Domain DNS verified"</string>
     <string name="email_downgrade_free_notice" formatted="false">"Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses."</string>
     <string name="email_downgrade_paid_notice" formatted="false">"Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending."</string>
@@ -217,6 +235,18 @@
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"Отправитель"</string>
     <string name="email_sent" formatted="false">"Отправлено"</string>
+    <string name="email_shared_domain_accept" formatted="false">"Принять"</string>
+    <string name="email_shared_domain_accepted" formatted="false">"Префикс домена принят"</string>
+    <string name="email_shared_domain_decline" formatted="false">"Отклонить"</string>
+    <string name="email_shared_domain_declined" formatted="false">"Приглашение отклонено"</string>
+    <string name="email_shared_domain_leave" formatted="false">"Покинуть домен"</string>
+    <string name="email_shared_domain_leave_body" formatted="false">"Выход немедленно освободит все ваши префиксы в этом домене. Уже полученные письма останутся в вашем ящике."</string>
+    <string name="email_shared_domain_leave_title" formatted="false">"Покинуть домен?"</string>
+    <string name="email_shared_domain_left" formatted="false">"Вы покинули общий домен"</string>
+    <string name="email_shared_domain_owner" formatted="false">"Владелец домена"</string>
+    <string name="email_shared_domain_pending_notice" formatted="true">"Назначено: %1$s. Примите, чтобы получать письма."</string>
+    <string name="email_shared_domains_hint" formatted="false">"Префиксы на доменах других владельцев. Принятие включает зашифрованную доставку в ваш ящик."</string>
+    <string name="email_shared_domains_title" formatted="false">"Общие доменные ящики"</string>
     <string name="email_signature" formatted="false">"Подпись"</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"Внешний отправитель SMTP (%1$s) не совпадает с подписанным отправителем PQMail (%2$s)."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"Возможна скрытая пересылка: сообщение PQMail перешифровано для получателя, отсутствующего в подписанных заголовках."</string>
@@ -230,6 +260,7 @@
     <string name="email_trash" formatted="false">"Корзина"</string>
     <string name="email_unbind_domain" formatted="false">"Unbind domain"</string>
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
+    <string name="email_unbind_domain_force_body" formatted="true">"К этому домену всё ещё привязаны другие аккаунты (%1$d). Отвязка немедленно отзовёт все делегированные префиксы и остановит почту для всех."</string>
     <string name="email_unbind_domain_title" formatted="false">"Unbind domain?"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>

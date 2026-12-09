@@ -143,7 +143,25 @@
     <string name="email_destroy_alias_title" formatted="false">"Destroy alias permanently?"</string>
     <string name="email_dns_instructions" formatted="false">"Add the TXT verification record and MX records at your DNS provider, then verify."</string>
     <string name="email_dns_issue" formatted="false">"DNS issue"</string>
+    <string name="email_domain_assign_member" formatted="false">"プレフィックスを割り当て"</string>
+    <string name="email_domain_assign_pending_hint" formatted="false">"割り当てられたプレフィックスはメンバーが承認するまで保留されます。"</string>
+    <string name="email_domain_assign_title" formatted="false">"ドメインプレフィックスを割り当て"</string>
     <string name="email_domain_label" formatted="false">"Domain"</string>
+    <string name="email_domain_member_account_label" formatted="false">"メンバーの dMsg アカウントまたは @ハンドル"</string>
+    <string name="email_domain_member_account_placeholder" formatted="false">"@alice またはアカウント ID"</string>
+    <string name="email_domain_member_assigned" formatted="false">"プレフィックスを割り当てました"</string>
+    <string name="email_domain_member_pending" formatted="false">"承認待ち"</string>
+    <string name="email_domain_member_prefixes_label" formatted="false">"プレフィックス（カンマ区切り）"</string>
+    <string name="email_domain_member_revoked" formatted="false">"プレフィックスを取り消しました"</string>
+    <string name="email_domain_member_upgrade_hint" formatted="false">"他のアカウントにプレフィックスを委任するには Plus 以上にアップグレードしてください。"</string>
+    <string name="email_domain_members_heading" formatted="false">"メンバー用プレフィックス"</string>
+    <string name="email_domain_members_summary" formatted="true">"%1$d / %2$d アカウント · %3$d / %4$d プレフィックス"</string>
+    <string name="email_domain_owner_self" formatted="false">"自分（所有者）"</string>
+    <string name="email_domain_reputation_paused" formatted="false">"レピュテーション停止"</string>
+    <string name="email_domain_revoke_body" formatted="false">"取り消すと、このプレフィックス宛ての新規メールはそのアカウントへ配信されなくなります。既存の受信メールは残ります。"</string>
+    <string name="email_domain_revoke_prefix" formatted="false">"取り消し"</string>
+    <string name="email_domain_revoke_prefix_row" formatted="true">"取り消す %1$s"</string>
+    <string name="email_domain_revoke_title" formatted="false">"プレフィックスを取り消しますか？"</string>
     <string name="email_domain_verified" formatted="false">"Domain DNS verified"</string>
     <string name="email_downgrade_free_notice" formatted="false">"Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses."</string>
     <string name="email_downgrade_paid_notice" formatted="false">"Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending."</string>
@@ -217,6 +235,18 @@
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"送信者"</string>
     <string name="email_sent" formatted="false">"送信済み"</string>
+    <string name="email_shared_domain_accept" formatted="false">"受け入れる"</string>
+    <string name="email_shared_domain_accepted" formatted="false">"ドメインプレフィックスを承認しました"</string>
+    <string name="email_shared_domain_decline" formatted="false">"辞退"</string>
+    <string name="email_shared_domain_declined" formatted="false">"ドメイン招待を辞退しました"</string>
+    <string name="email_shared_domain_leave" formatted="false">"ドメインから退出"</string>
+    <string name="email_shared_domain_leave_body" formatted="false">"退出するとこのドメイン上の自分のプレフィックスが直ちに解放されます。すでに受信したメールはローカルに残ります。"</string>
+    <string name="email_shared_domain_leave_title" formatted="false">"ドメインから退出しますか？"</string>
+    <string name="email_shared_domain_left" formatted="false">"共有ドメインから退出しました"</string>
+    <string name="email_shared_domain_owner" formatted="false">"ドメイン所有者"</string>
+    <string name="email_shared_domain_pending_notice" formatted="true">"%1$s が割り当てられました。承認して受信を開始してください。"</string>
+    <string name="email_shared_domains_hint" formatted="false">"他の所有者のドメインから割り当てられたプレフィックスです。承認すると受信トレイへの暗号化配信が有効になります。"</string>
+    <string name="email_shared_domains_title" formatted="false">"共有ドメインメールボックス"</string>
     <string name="email_signature" formatted="false">"署名"</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"外側の SMTP 送信元（%1$s）が署名済み PQMail 送信者（%2$s）と一致しません。"</string>
     <string name="email_spoof_resealed_forward" formatted="false">"不正転送の疑い：この PQMail メッセージは署名済み宛先に含まれない受信者向けに再暗号化されています。"</string>
@@ -230,6 +260,7 @@
     <string name="email_trash" formatted="false">"ゴミ箱"</string>
     <string name="email_unbind_domain" formatted="false">"Unbind domain"</string>
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
+    <string name="email_unbind_domain_force_body" formatted="true">"このドメインにはまだ %1$d 件の他メンバーアカウントがあります。解除するとすべての委任が直ちに取り消され、全員のメール配信が停止します。"</string>
     <string name="email_unbind_domain_title" formatted="false">"Unbind domain?"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>

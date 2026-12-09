@@ -188,6 +188,8 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
     override func emailSettingsUpdate(externalPolicy: String?, outboundAliases: [String]?, outboundDomains: [String]?) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "UNAVAILABLE") }
     override func emailInboundTlsUpdate(inboundTls: String) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "UNAVAILABLE") }
     override func emailDomainManage(action: String, domain: String, catchAll: Bool?, senders: [String]?) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "UNAVAILABLE") }
+    override func emailDomainUnbind(domain: String, force: Bool) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "UNAVAILABLE") }
+    override func emailDomainMemberManage(action: String, domain: String, memberAccount: String?, prefixes: [String]?, catchAll: Bool?, catchAllTarget: String?) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "UNAVAILABLE") }
     override func contactProjectionStatus() async throws -> ObjectSnapshot {
         try snapshot(["pending_jobs": 0, "projection": ["applied_contact_updated_at": 1, "allow_accounts": [],
                       "blocked_accounts": [:], "effective_blocked_accounts": [], "blocked_external": [],

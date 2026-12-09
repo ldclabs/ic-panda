@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -36,6 +37,9 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
     var showAddAlias by remember { mutableStateOf(false) }
     var showOutboundDialog by remember { mutableStateOf(false) }
     var unbindDomainTarget by remember { mutableStateOf<String?>(null) }
+    var assignDomainTarget by remember { mutableStateOf<String?>(null) }
+    var revokePrefixTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var leaveDomainTarget by remember { mutableStateOf<String?>(null) }
     var destroyAliasTarget by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(state.epoch) {
@@ -43,9 +47,24 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
         client.email.readKeyPublication()
     }
 
+    val myAccount = state.session?.account.orEmpty()
     val settings = settingsState.valueOrNull()
     val liveAliases = remember(settings) { settings?.aliases.orEmpty().filter { it.status != "tombstoned" } }
     val domains = settings?.domains.orEmpty()
+    val domainBindings = settings?.domainBindings.orEmpty()
+
+    fun memberRows(domain: EmailDomainItem): List<EmailDomainMember> =
+        if (domain.members.isNotEmpty()) domain.members
+        else domain.senders.map { EmailDomainMember(localPart = it, memberAccount = myAccount, status = "active") }
+
+    fun otherMemberCount(domain: EmailDomainItem): Int =
+        memberRows(domain).map { it.memberAccount }.filter { it.isNotEmpty() && it != myAccount }.toSet().size
+
+    fun distinctAccountCount(domain: EmailDomainItem): Int =
+        buildSet {
+            if (myAccount.isNotEmpty()) add(myAccount)
+            memberRows(domain).forEach { if (it.memberAccount.isNotEmpty()) add(it.memberAccount) }
+        }.size.coerceAtLeast(1)
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(pagePadding()).testTag("email-settings"),
@@ -88,10 +107,14 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
             Section(footer = str(R.string.email_custom_domains_hint)) {
                 InfoRow(label = str(R.string.email_quota), value = "${domains.size} / ${settings.domainLimit}")
                 domains.forEach { domain ->
-                    val statusLabel = when (domain.status) {
-                        "active_full" -> str(R.string.text_active_45e5d33)
-                        "active_inbound_only" -> str(R.string.email_inbound_only)
-                        "pending_verify" -> str(R.string.email_pending_dns)
+                    val rows = memberRows(domain)
+                    val ownerRows = rows.filter { it.memberAccount == myAccount }
+                    val accountCount = distinctAccountCount(domain)
+                    val statusLabel = when {
+                        domain.reputationSuspended -> str(R.string.email_domain_reputation_paused)
+                        domain.status == "active_full" -> str(R.string.text_active_45e5d33)
+                        domain.status == "active_inbound_only" -> str(R.string.email_inbound_only)
+                        domain.status == "pending_verify" -> str(R.string.email_pending_dns)
                         else -> str(R.string.email_dns_issue)
                     }
                     CodeRow(label = statusLabel, value = domain.domainNorm)
@@ -101,6 +124,52 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
                         enabled = !state.working("email:domain:update:" + domain.domainNorm),
                         change = { next -> client.email.manageDomain("update", domain.domainNorm, catchAll = next) },
                     )
+                    if (domain.status != "pending_verify" || rows.isNotEmpty()) {
+                        InfoRow(
+                            label = str(R.string.email_domain_members_heading),
+                            value = str(
+                                R.string.email_domain_members_summary,
+                                accountCount,
+                                settings.domainMemberLimit,
+                                rows.size,
+                                settings.domainPrefixLimit,
+                            ),
+                        )
+                        if (settings.domainMemberLimit <= 1) {
+                            Notice(text = str(R.string.email_domain_member_upgrade_hint))
+                        }
+                        rows.forEach { row ->
+                            val isSelf = row.memberAccount == myAccount
+                            val addr = "${row.localPart}@${domain.domainNorm}"
+                            val badge = str(
+                                if (row.status == "active") R.string.text_active_45e5d33
+                                else R.string.email_domain_member_pending,
+                            )
+                            val who = if (isSelf) str(R.string.email_domain_owner_self) else row.memberAccount
+                            CodeRow(
+                                label = "$badge · $who",
+                                value = addr,
+                                onCopy = { client.clipboard.copy(addr) },
+                            )
+                            if (!isSelf || ownerRows.size > 1) {
+                                ListRow(
+                                    headline = str(R.string.email_domain_revoke_prefix_row, addr),
+                                    icon = Icons.Outlined.RemoveCircleOutline,
+                                    destructive = true,
+                                    enabled = !state.working("email:domain-member:revoke:" + domain.domainNorm),
+                                ) {
+                                    revokePrefixTarget = domain.domainNorm to row.localPart
+                                }
+                            }
+                        }
+                        ListRow(
+                            headline = str(R.string.email_domain_assign_member),
+                            icon = Icons.Outlined.PersonAdd,
+                            enabled = domain.status != "pending_verify" && settings.domainMemberLimit > 1,
+                        ) {
+                            assignDomainTarget = domain.domainNorm
+                        }
+                    }
                     if (domain.canVerifyDns(settings.outboundAllowed)) {
                         ListRow(str(R.string.email_verify_dns), icon = Icons.Outlined.Dns) {
                             val instructions = domain.instructions ?: client.email.claimedDomains[domain.domainNorm]
@@ -134,6 +203,69 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
                     enabled = domains.size < settings.domainLimit,
                 ) {
                     resumeDomain = null; showAddDomain = true
+                }
+            }
+
+            if (domainBindings.isNotEmpty()) {
+                SectionTitle(str(R.string.email_shared_domains_title))
+                Section(footer = str(R.string.email_shared_domains_hint)) {
+                    domainBindings.forEach { binding ->
+                        val pending = binding.prefixes.filter { it.status == "pending_accept" }
+                        val active = binding.prefixes.filter { it.status == "active" }
+                        val statusLabel = when {
+                            binding.reputationSuspended -> str(R.string.email_domain_reputation_paused)
+                            binding.domainStatus == "suspended_dns" -> str(R.string.email_dns_issue)
+                            binding.outboundEnabled -> str(R.string.text_active_45e5d33)
+                            else -> str(R.string.email_inbound_only)
+                        }
+                        CodeRow(label = statusLabel, value = binding.domainNorm)
+                        InfoRow(label = str(R.string.email_shared_domain_owner), value = binding.ownerAccount)
+                        if (pending.isNotEmpty()) {
+                            val list = pending.joinToString(", ") { "${it.localPart}@${binding.domainNorm}" }
+                            Notice(text = str(R.string.email_shared_domain_pending_notice, list)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    TextButton(
+                                        enabled = !state.working("email:domain-member:accept:" + binding.domainNorm),
+                                        onClick = {
+                                            client.email.manageDomainMember("accept", binding.domainNorm) {
+                                                client.noticeText(str(R.string.email_shared_domain_accepted))
+                                            }
+                                        },
+                                    ) {
+                                        Text(str(R.string.email_shared_domain_accept))
+                                    }
+                                    TextButton(
+                                        enabled = !state.working("email:domain-member:decline:" + binding.domainNorm),
+                                        onClick = {
+                                            client.email.manageDomainMember("decline", binding.domainNorm) {
+                                                client.noticeText(str(R.string.email_shared_domain_declined))
+                                            }
+                                        },
+                                    ) {
+                                        Text(str(R.string.email_shared_domain_decline), color = MaterialTheme.colorScheme.error)
+                                    }
+                                }
+                            }
+                        }
+                        active.forEach { prefix ->
+                            val addr = "${prefix.localPart}@${binding.domainNorm}"
+                            CodeRow(
+                                label = str(R.string.text_active_45e5d33),
+                                value = addr,
+                                onCopy = { client.clipboard.copy(addr) },
+                            )
+                        }
+                        if (active.isNotEmpty()) {
+                            ListRow(
+                                headline = str(R.string.email_shared_domain_leave),
+                                icon = Icons.AutoMirrored.Outlined.Logout,
+                                destructive = true,
+                                enabled = !state.working("email:domain-member:leave:" + binding.domainNorm),
+                            ) {
+                                leaveDomainTarget = binding.domainNorm
+                            }
+                        }
+                    }
                 }
             }
 
@@ -227,21 +359,77 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
         )
     }
 
+    assignDomainTarget?.let { domainNorm ->
+        AssignDomainMemberDialog(
+            client = client,
+            domain = domainNorm,
+            onDismiss = { assignDomainTarget = null },
+        )
+    }
+
     unbindDomainTarget?.let { target ->
+        val otherCount = domains.firstOrNull { it.domainNorm == target }?.let { otherMemberCount(it) } ?: 0
+        val bodyText = if (otherCount > 0) {
+            str(R.string.email_unbind_domain_force_body, otherCount)
+        } else {
+            str(R.string.email_unbind_domain_body)
+        }
         AlertDialog(
             onDismissRequest = { unbindDomainTarget = null },
             title = { Text(str(R.string.email_unbind_domain_title)) },
-            text = { Text(target + "\n\n" + str(R.string.email_unbind_domain_body)) },
+            text = { Text(target + "\n\n" + bodyText) },
             confirmButton = {
                 TextButton(onClick = {
                     unbindDomainTarget = null
-                    client.email.manageDomain("unbind", target)
+                    client.email.unbindDomain(target, force = otherCount > 0)
                 }) {
                     Text(str(R.string.email_unbind_domain), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { unbindDomainTarget = null }) { Text(str(R.string.text_cancel_998b9c4)) }
+            },
+        )
+    }
+
+    revokePrefixTarget?.let { (domain, localPart) ->
+        AlertDialog(
+            onDismissRequest = { revokePrefixTarget = null },
+            title = { Text(str(R.string.email_domain_revoke_title)) },
+            text = { Text("$localPart@$domain\n\n" + str(R.string.email_domain_revoke_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    revokePrefixTarget = null
+                    client.email.manageDomainMember("revoke", domain, prefixes = listOf(localPart)) {
+                        client.noticeText(str(R.string.email_domain_member_revoked))
+                    }
+                }) {
+                    Text(str(R.string.email_domain_revoke_prefix), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { revokePrefixTarget = null }) { Text(str(R.string.text_cancel_998b9c4)) }
+            },
+        )
+    }
+
+    leaveDomainTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { leaveDomainTarget = null },
+            title = { Text(str(R.string.email_shared_domain_leave_title)) },
+            text = { Text(target + "\n\n" + str(R.string.email_shared_domain_leave_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    leaveDomainTarget = null
+                    client.email.manageDomainMember("leave", target) {
+                        client.noticeText(str(R.string.email_shared_domain_left))
+                    }
+                }) {
+                    Text(str(R.string.email_shared_domain_leave), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { leaveDomainTarget = null }) { Text(str(R.string.text_cancel_998b9c4)) }
             },
         )
     }
@@ -518,4 +706,79 @@ private fun domainStatusLabel(status: String?): Int = when (status) {
     "active_inbound_only" -> R.string.email_inbound_only
     "pending_verify" -> R.string.email_pending_dns
     else -> R.string.email_dns_issue
+}
+
+@Composable
+private fun AssignDomainMemberDialog(
+    client: ClientController,
+    domain: String,
+    onDismiss: () -> Unit,
+) {
+    var memberAccount by remember { mutableStateOf("") }
+    var prefixesText by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(str(R.string.email_domain_assign_title)) },
+        text = {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("@$domain", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                error?.let { Notice(text = errorText(it), warning = true) }
+                OutlinedTextField(
+                    value = memberAccount,
+                    keyboardOptions = identifierKeyboard,
+                    onValueChange = { memberAccount = it; error = null },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !busy,
+                    label = { Text(str(R.string.email_domain_member_account_label)) },
+                    placeholder = { Text(str(R.string.email_domain_member_account_placeholder)) },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = prefixesText,
+                    keyboardOptions = identifierKeyboard,
+                    onValueChange = { prefixesText = it; error = null },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !busy,
+                    label = { Text(str(R.string.email_domain_member_prefixes_label)) },
+                    placeholder = { Text("alice, sales") },
+                    singleLine = true,
+                )
+                Text(str(R.string.email_domain_assign_pending_hint), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !busy && memberAccount.isNotBlank() && prefixesText.isNotBlank(),
+                onClick = {
+                    val prefixes = prefixesText
+                        .split(',', ';', ' ')
+                        .map { it.trim().lowercase() }
+                        .filter { it.isNotEmpty() }
+                    if (prefixes.isEmpty()) return@TextButton
+                    busy = true
+                    error = null
+                    client.email.manageDomainMember(
+                        action = "assign",
+                        domain = domain,
+                        memberAccount = memberAccount.trim(),
+                        prefixes = prefixes,
+                        onError = { busy = false; error = it },
+                        onDone = {
+                            busy = false
+                            client.noticeText(str(R.string.email_domain_member_assigned))
+                            onDismiss()
+                        },
+                    )
+                },
+            ) {
+                Text(str(R.string.email_domain_assign_member))
+            }
+        },
+        dismissButton = {
+            TextButton(enabled = !busy, onClick = onDismiss) { Text(str(R.string.text_cancel_998b9c4)) }
+        },
+    )
 }

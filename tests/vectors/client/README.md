@@ -22,6 +22,7 @@ test-only.
 | `connect-v1.json` | [dmsg-connect/1](../../../docs/protocol/connect-v1_zh.md): the command and its proof message, the operation digest, pairing ID, invitation and MAC, the ConnectRequest CBOR and COSE, the envelope's AAD and HPKE wrapping, a reply sealed with HPKE in auth mode, and a Connect PoP | `dmsg_client::connect::tests`; `src/dmsg_connect/tests/vectors.test.ts`; the relay's copy in `dmsg-core/interop` |
 | `pqc-xwing-v1.json` | Phase 0 X-Wing HPKE (`0x647a`, HKDF-SHA256, AES-256-GCM, Base mode) with raw 32-byte X-Wing seeds: keypairs, `dmsg/pq-kem-key/1` commitment digests, deterministic seals (`enc`, `ciphertext`, canonical CBOR envelope), and open/public-key rejections | `dmsg_client::pqc::tests`; `packages/dmsg-sdk/tests/pqc.test.ts` |
 | `pqc-recovery-kit-v1.json` | Phase 0 `PQ Recovery Kit` v1 (`DMSG-PQK1-...` Crockford Base32 card format, human-entry normalization variants, `dmsg/pq-recovery-kit-pub/1` digest, X-Wing root recovery envelope, and invalid-card rejections) | `dmsg_client::pqc::tests`; `packages/dmsg-sdk/tests/pqc.test.ts` |
+| `pqc-email-v1.json` | `dmsg-email/1` deterministic vectors: Tag 98 `COSE_Sign` hybrid `EmailKeyDescriptor`, `dmsg/email-sig/1` signature context, and Tag 98 hybrid `DomainRoutingManifest` (`application/vnd.dmsg.email-domain-manifest+cose;v=1`) | `dmsg_protocol::email::tests` |
 
 ```sh
 cargo test -p dmsg_client -p dmsg_protocol

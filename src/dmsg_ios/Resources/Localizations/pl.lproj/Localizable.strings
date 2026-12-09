@@ -6,6 +6,8 @@
 	<string>%@ / %@</string>
 	<key>%@@dmsg.net</key>
 	<string>%@@dmsg.net</string>
+	<key>%lld / %lld accounts · %lld / %lld prefixes</key>
+	<string>%lld / %lld kont · %lld / %lld prefiksów</string>
 	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
 	<string>%lld autoryzowanych urządzeń nie zarejestrowało jeszcze klucza postkwantowego. Zaktualizuj je przed włączeniem blokady postkwantowej.</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
@@ -20,6 +22,8 @@
 	<string>30 dni</string>
 	<key>7 days</key>
 	<string>7 dni</string>
+	<key>@alice or account ID</key>
+	<string>@alice lub ID konta</string>
 	<key>@handle or email</key>
 	<string>@nazwa lub e-mail</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
@@ -328,6 +332,14 @@
 	<string>Dane aktywa są niedostępne. Spróbuj ponownie przed wpisaniem kwoty.</string>
 	<key>Asset identifier</key>
 	<string>Identyfikator zasobu</string>
+	<key>Assign domain prefix</key>
+	<string>Przypisz prefiks domeny</string>
+	<key>Assign prefix</key>
+	<string>Przypisz prefiks</string>
+	<key>Assigned %@. Accept to start receiving mail.</key>
+	<string>Przypisano %@. Zaakceptuj, aby odbierać pocztę.</string>
+	<key>Assigned prefixes stay pending until the member accepts.</key>
+	<string>Przypisane prefiksy oczekują na akceptację członka.</string>
 	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
 	<string>Co najmniej 6 znaków. Przechowuj hasło oddzielnie. dMsg nie może go odzyskać.</string>
 	<key>At most %lld names at a time.</key>
@@ -996,6 +1008,8 @@
 	<string>Data</string>
 	<key>Days before removal</key>
 	<string>Dni przechowywania</string>
+	<key>Decline</key>
+	<string>Odrzuć</string>
 	<key>Delegated agent</key>
 	<string>Delegowany agent</string>
 	<key>Delegation</key>
@@ -1128,6 +1142,12 @@
 	<string>Domain</string>
 	<key>Domain DNS verified</key>
 	<string>Domain DNS verified</string>
+	<key>Domain invite declined</key>
+	<string>Odrzucono zaproszenie do domeny</string>
+	<key>Domain owner</key>
+	<string>Właściciel domeny</string>
+	<key>Domain prefix accepted</key>
+	<string>Zaakceptowano prefiks domeny</string>
 	<key>Domain unbound</key>
 	<string>Domain unbound</string>
 	<key>Done</key>
@@ -1670,16 +1690,24 @@
 	<string>Pozostaw</string>
 	<key>Leave conversation</key>
 	<string>Opuść rozmowę</string>
+	<key>Leave domain</key>
+	<string>Opuść domenę</string>
+	<key>Leave domain?</key>
+	<string>Opuścić domenę?</string>
 	<key>Leave empty to keep existing value</key>
 	<string>Pozostaw puste, aby zachować istniejącą wartość</string>
 	<key>Leave this form?</key>
 	<string>Opuścić formularz?</string>
 	<key>Leave this step behind?</key>
 	<string>Pozostawić ten krok?</string>
+	<key>Leaving immediately releases all your prefixes on this domain. Existing mail already in your inbox stays encrypted locally.</key>
+	<string>Opuszczenie natychmiast zwalnia wszystkie Twoje prefiksy w tej domenie. Odebrane wcześniej wiadomości pozostaną lokalnie zaszyfrowane.</string>
 	<key>Left behind</key>
 	<string>Pozostawione</string>
 	<key>Left out</key>
 	<string>Pominięte</string>
+	<key>Left shared domain</key>
+	<string>Opuszczono współdzieloną domenę</string>
 	<key>Legacy</key>
 	<string>Starsza wersja</string>
 	<key>Legacy dMsg encrypted letter</key>
@@ -1816,8 +1844,12 @@
 	<string>Identyfikator konta członkowskiego</string>
 	<key>Member account or Principal</key>
 	<string>Konto członkowskie lub Principal</string>
+	<key>Member dMsg account or @handle</key>
+	<string>Konto dMsg lub @handle członka</string>
 	<key>Member label</key>
 	<string>Etykieta członka</string>
+	<key>Member prefixes</key>
+	<string>Prefiksy członków</string>
 	<key>Members</key>
 	<string>Członkowie</string>
 	<key>Merge individual fields</key>
@@ -2300,6 +2332,8 @@
 	<string>Płatności</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
+	<key>Pending acceptance</key>
+	<string>Oczekuje na akceptację</string>
 	<key>Pending account recovery</key>
 	<string>Oczekujące odzyskiwanie konta</string>
 	<key>Pending backups</key>
@@ -2364,6 +2398,14 @@
 	<string>Postkwantowa polityka odzyskiwania</string>
 	<key>Post-quantum: %lld / %lld devices</key>
 	<string>Postkwantowo: %1$lld / %2$lld urządzeń</string>
+	<key>Prefix assigned</key>
+	<string>Prefiks przypisany</string>
+	<key>Prefix revoked</key>
+	<string>Prefiks cofnięty</string>
+	<key>Prefixes (comma-separated)</key>
+	<string>Prefiksy (oddzielone przecinkami)</string>
+	<key>Prefixes on domains owned by others. Accepting activates encrypted delivery to your inbox.</key>
+	<string>Prefiksy w domenach należących do innych. Akceptacja włącza szyfrowane dostarczanie do Twojej skrzynki.</string>
 	<key>Prepare selected snapshot</key>
 	<string>Przygotuj wybraną migawkę</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2722,6 +2764,8 @@
 	<string>Raport otrzymany do przeglądu</string>
 	<key>Reported account</key>
 	<string>Zgłoszone konto</string>
+	<key>Reputation paused</key>
+	<string>Wstrzymane (reputacja)</string>
 	<key>Request ID</key>
 	<string>Identyfikator żądania</string>
 	<key>Request a signature</key>
@@ -2926,6 +2970,8 @@
 	<string>Odwołaj lub anuluj</string>
 	<key>Revoke or cancel this link</key>
 	<string>Unieważnij lub anuluj to łącze</string>
+	<key>Revoke prefix?</key>
+	<string>Cofnąć prefiks?</string>
 	<key>Revoke the old credential at its provider</key>
 	<string>Unieważnij stare dane uwierzytelniające u jego dostawcy</string>
 	<key>Revoke the old device</key>
@@ -2950,6 +2996,8 @@
 	<string>Cofnięcie dostępu blokuje dalsze pobieranie. Zapisane kopie pozostają.</string>
 	<key>Revoking stops new downloads through this link. Local files stay; downloads already started and downloaded copies cannot be recalled.</key>
 	<string>Unieważnienie zatrzymuje pobieranie nowych plików za pośrednictwem tego łącza. Pliki lokalne pozostają; pobieranie już rozpoczęte i pobranych kopii nie można przywołać.</string>
+	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
+	<string>Cofnięcie zatrzyma dostarczanie przyszłych wiadomości dla tego prefiksu na to konto. Dotychczasowe wiadomości pozostaną w jego skrzynce.</string>
 	<key>Role</key>
 	<string>Rola</string>
 	<key>Rotate conversation keys</key>
@@ -3248,6 +3296,8 @@
 	<string>Share vCard</string>
 	<key>Shared copies leave dMsg's protection and cannot be recalled.</key>
 	<string>Udostępnione kopie opuszczają ochronę dMsg i nie można ich wycofać.</string>
+	<key>Shared domain mailboxes</key>
+	<string>Współdzielone skrzynki domenowe</string>
 	<key>Shared items are unavailable. Open the app again after unlocking this device.</key>
 	<string>Udostępnione elementy są niedostępne. Otwórz aplikację ponownie po odblokowaniu tego urządzenia.</string>
 	<key>Shared items are waiting on this device. Importing encrypts them into the currently selected account.</key>
@@ -3636,6 +3686,8 @@
 	<string>To urządzenie może odbierać Twoje prywatne treści. Główny klucz szyfrowania treści musi zostać ponownie rozpowszechniony po zatwierdzeniu.</string>
 	<key>This device replaces</key>
 	<string>To urządzenie zastępuje</string>
+	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
+	<string>Ta domena ma nadal %lld inne konta członkowskie. Odłączenie natychmiast cofnie wszystkie delegowane prefiksy i zatrzyma pocztę dla wszystkich.</string>
 	<key>This file cannot be opened. You can delete it.</key>
 	<string>Nie można otworzyć tego pliku. Możesz go usunąć.</string>
 	<key>This file exceeds the size limit for this operation.</key>
@@ -3888,6 +3940,8 @@
 	<string>Uaktualnij ochronę sprzętową</string>
 	<key>Upgrade to %@</key>
 	<string>Przejdź na %@</string>
+	<key>Upgrade to Plus or higher to delegate prefixes to other accounts.</key>
+	<string>Przejdź na plan Plus lub wyższy, aby delegować prefiksy innym kontom.</string>
 	<key>Uploading</key>
 	<string>Przesyłanie</string>
 	<key>Uploading encrypted backup</key>
@@ -4102,6 +4156,8 @@
 	<string>Zapisz lub wydrukuj tę kartę i przechowuj ją offline. Tajne ziarno nigdy nie jest zapisywane na tym urządzeniu.</string>
 	<key>Yes</key>
 	<string>Tak</string>
+	<key>You (owner)</key>
+	<string>Ty (właściciel)</string>
 	<key>You are using the latest version.</key>
 	<string>Używasz najnowszej wersji.</string>
 	<key>You are viewing an immutable historical version.</key>

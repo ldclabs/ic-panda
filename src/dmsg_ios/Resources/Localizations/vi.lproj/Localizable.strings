@@ -6,6 +6,8 @@
 	<string>%@ / %@</string>
 	<key>%@@dmsg.net</key>
 	<string>%@@dmsg.net</string>
+	<key>%lld / %lld accounts · %lld / %lld prefixes</key>
+	<string>%lld / %lld tài khoản · %lld / %lld tiền tố</string>
 	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
 	<string>%lld thiết bị được ủy quyền chưa đăng ký khóa hậu lượng tử. Hãy cập nhật chúng trước khi bật khóa hậu lượng tử.</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
@@ -20,6 +22,8 @@
 	<string>30 ngày</string>
 	<key>7 days</key>
 	<string>7 ngày</string>
+	<key>@alice or account ID</key>
+	<string>@alice hoặc ID tài khoản</string>
 	<key>@handle or email</key>
 	<string>@tên hoặc email</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
@@ -328,6 +332,14 @@
 	<string>Không có thông tin tài sản. Hãy thử lại trước khi nhập số tiền.</string>
 	<key>Asset identifier</key>
 	<string>Mã định danh tài sản</string>
+	<key>Assign domain prefix</key>
+	<string>Cấp tiền tố tên miền</string>
+	<key>Assign prefix</key>
+	<string>Cấp tiền tố</string>
+	<key>Assigned %@. Accept to start receiving mail.</key>
+	<string>Đã cấp %@. Chấp nhận để bắt đầu nhận thư.</string>
+	<key>Assigned prefixes stay pending until the member accepts.</key>
+	<string>Các tiền tố được cấp sẽ ở trạng thái chờ cho đến khi thành viên chấp nhận.</string>
 	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
 	<string>Ít nhất 6 ký tự. Hãy lưu mật khẩu riêng. dMsg không thể khôi phục mật khẩu.</string>
 	<key>At most %lld names at a time.</key>
@@ -996,6 +1008,8 @@
 	<string>Ngày</string>
 	<key>Days before removal</key>
 	<string>Số ngày lưu giữ</string>
+	<key>Decline</key>
+	<string>Từ chối</string>
 	<key>Delegated agent</key>
 	<string>Tác nhân ủy quyền</string>
 	<key>Delegation</key>
@@ -1128,6 +1142,12 @@
 	<string>Domain</string>
 	<key>Domain DNS verified</key>
 	<string>Domain DNS verified</string>
+	<key>Domain invite declined</key>
+	<string>Đã từ chối lời mời tên miền</string>
+	<key>Domain owner</key>
+	<string>Chủ sở hữu tên miền</string>
+	<key>Domain prefix accepted</key>
+	<string>Đã chấp nhận tiền tố tên miền</string>
 	<key>Domain unbound</key>
 	<string>Domain unbound</string>
 	<key>Done</key>
@@ -1670,16 +1690,24 @@
 	<string>Bỏ lại</string>
 	<key>Leave conversation</key>
 	<string>Rời khỏi cuộc trò chuyện</string>
+	<key>Leave domain</key>
+	<string>Rời tên miền</string>
+	<key>Leave domain?</key>
+	<string>Rời tên miền?</string>
 	<key>Leave empty to keep existing value</key>
 	<string>Để trống để giữ giá trị hiện có</string>
 	<key>Leave this form?</key>
 	<string>Rời khỏi biểu mẫu này?</string>
 	<key>Leave this step behind?</key>
 	<string>Bỏ lại bước này?</string>
+	<key>Leaving immediately releases all your prefixes on this domain. Existing mail already in your inbox stays encrypted locally.</key>
+	<string>Rời đi sẽ giải phóng ngay tất cả tiền tố của bạn trên tên miền này. Thư đã nhận vẫn được mã hóa cục bộ trong hộp thư của bạn.</string>
 	<key>Left behind</key>
 	<string>Đã bỏ lại</string>
 	<key>Left out</key>
 	<string>Bị bỏ qua</string>
+	<key>Left shared domain</key>
+	<string>Đã rời tên miền dùng chung</string>
 	<key>Legacy</key>
 	<string>Phiên bản cũ</string>
 	<key>Legacy dMsg encrypted letter</key>
@@ -1816,8 +1844,12 @@
 	<string>ID tài khoản thành viên</string>
 	<key>Member account or Principal</key>
 	<string>Tài khoản thành viên hoặc Principal</string>
+	<key>Member dMsg account or @handle</key>
+	<string>Tài khoản dMsg hoặc @handle thành viên</string>
 	<key>Member label</key>
 	<string>Nhãn thành viên</string>
+	<key>Member prefixes</key>
+	<string>Tiền tố thành viên</string>
 	<key>Members</key>
 	<string>Thành viên</string>
 	<key>Merge individual fields</key>
@@ -2300,6 +2332,8 @@
 	<string>Thanh toán</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
+	<key>Pending acceptance</key>
+	<string>Chờ chấp nhận</string>
 	<key>Pending account recovery</key>
 	<string>Khôi phục tài khoản đang chờ</string>
 	<key>Pending backups</key>
@@ -2364,6 +2398,14 @@
 	<string>Chính sách khôi phục hậu lượng tử</string>
 	<key>Post-quantum: %lld / %lld devices</key>
 	<string>Hậu lượng tử: %1$lld / %2$lld thiết bị</string>
+	<key>Prefix assigned</key>
+	<string>Đã cấp tiền tố</string>
+	<key>Prefix revoked</key>
+	<string>Đã thu hồi tiền tố</string>
+	<key>Prefixes (comma-separated)</key>
+	<string>Tiền tố (ngăn cách bằng dấu phẩy)</string>
+	<key>Prefixes on domains owned by others. Accepting activates encrypted delivery to your inbox.</key>
+	<string>Các tiền tố trên tên miền của người khác. Chấp nhận sẽ kích hoạt nhận thư mã hóa vào hộp thư của bạn.</string>
 	<key>Prepare selected snapshot</key>
 	<string>Chuẩn bị ảnh chụp nhanh đã chọn</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2722,6 +2764,8 @@
 	<string>Đã nhận được báo cáo để xem xét</string>
 	<key>Reported account</key>
 	<string>Tài khoản được báo cáo</string>
+	<key>Reputation paused</key>
+	<string>Tạm dừng do uy tín</string>
 	<key>Request ID</key>
 	<string>ID yêu cầu</string>
 	<key>Request a signature</key>
@@ -2926,6 +2970,8 @@
 	<string>Thu hồi hoặc hủy bỏ</string>
 	<key>Revoke or cancel this link</key>
 	<string>Thu hồi hoặc hủy liên kết này</string>
+	<key>Revoke prefix?</key>
+	<string>Thu hồi tiền tố?</string>
 	<key>Revoke the old credential at its provider</key>
 	<string>Thu hồi thông tin xác thực cũ tại nhà cung cấp của nó</string>
 	<key>Revoke the old device</key>
@@ -2950,6 +2996,8 @@
 	<string>Thu hồi sẽ chặn lượt tải xuống tiếp theo. Bản sao đã lưu vẫn còn.</string>
 	<key>Revoking stops new downloads through this link. Local files stay; downloads already started and downloaded copies cannot be recalled.</key>
 	<string>Việc thu hồi sẽ dừng tải xuống mới thông qua liên kết này. Các tập tin cục bộ vẫn còn; quá trình tải xuống đã bắt đầu và các bản sao đã tải xuống không thể thu hồi được.</string>
+	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
+	<string>Thu hồi sẽ dừng chuyển thư mới của tiền tố này đến tài khoản đó. Thư đã nhận vẫn ở lại trong hộp thư của họ.</string>
 	<key>Role</key>
 	<string>Vai trò</string>
 	<key>Rotate conversation keys</key>
@@ -3248,6 +3296,8 @@
 	<string>Share vCard</string>
 	<key>Shared copies leave dMsg's protection and cannot be recalled.</key>
 	<string>Các bản sao được chia sẻ để lại sự bảo vệ của dMsg và không thể thu hồi được.</string>
+	<key>Shared domain mailboxes</key>
+	<string>Hộp thư tên miền dùng chung</string>
 	<key>Shared items are unavailable. Open the app again after unlocking this device.</key>
 	<string>Các mục được chia sẻ không có sẵn. Mở lại ứng dụng sau khi mở khóa thiết bị này.</string>
 	<key>Shared items are waiting on this device. Importing encrypts them into the currently selected account.</key>
@@ -3636,6 +3686,8 @@
 	<string>Thiết bị này có thể nhận được nội dung riêng tư của bạn. Khóa mã hóa nội dung chính phải được phân phối lại sau khi được phê duyệt.</string>
 	<key>This device replaces</key>
 	<string>Thiết bị này thay thế</string>
+	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
+	<string>Tên miền này vẫn còn %lld tài khoản thành viên khác. Hủy liên kết sẽ thu hồi ngay mọi tiền tố được cấp và dừng định tuyến thư cho tất cả mọi người.</string>
 	<key>This file cannot be opened. You can delete it.</key>
 	<string>Không thể mở tệp này. Bạn có thể xóa nó.</string>
 	<key>This file exceeds the size limit for this operation.</key>
@@ -3888,6 +3940,8 @@
 	<string>Nâng cấp bảo vệ phần cứng</string>
 	<key>Upgrade to %@</key>
 	<string>Nâng cấp lên %@</string>
+	<key>Upgrade to Plus or higher to delegate prefixes to other accounts.</key>
+	<string>Nâng cấp lên Plus trở lên để ủy quyền tiền tố cho tài khoản khác.</string>
 	<key>Uploading</key>
 	<string>Đang tải lên</string>
 	<key>Uploading encrypted backup</key>
@@ -4102,6 +4156,8 @@
 	<string>Ghi lại hoặc in thẻ này và cất giữ ngoại tuyến. Hạt giống bí mật không bao giờ được lưu trên thiết bị này.</string>
 	<key>Yes</key>
 	<string>Có</string>
+	<key>You (owner)</key>
+	<string>Bạn (chủ sở hữu)</string>
 	<key>You are using the latest version.</key>
 	<string>Bạn đang dùng phiên bản mới nhất.</string>
 	<key>You are viewing an immutable historical version.</key>

@@ -143,7 +143,25 @@
     <string name="email_destroy_alias_title" formatted="false">"Destroy alias permanently?"</string>
     <string name="email_dns_instructions" formatted="false">"Add the TXT verification record and MX records at your DNS provider, then verify."</string>
     <string name="email_dns_issue" formatted="false">"DNS issue"</string>
+    <string name="email_domain_assign_member" formatted="false">"Assign prefix"</string>
+    <string name="email_domain_assign_pending_hint" formatted="false">"Assigned prefixes stay pending until the member accepts."</string>
+    <string name="email_domain_assign_title" formatted="false">"Assign domain prefix"</string>
     <string name="email_domain_label" formatted="false">"Domain"</string>
+    <string name="email_domain_member_account_label" formatted="false">"Member dMsg account or @handle"</string>
+    <string name="email_domain_member_account_placeholder" formatted="false">"@alice or account ID"</string>
+    <string name="email_domain_member_assigned" formatted="false">"Prefix assigned"</string>
+    <string name="email_domain_member_pending" formatted="false">"Pending acceptance"</string>
+    <string name="email_domain_member_prefixes_label" formatted="false">"Prefixes (comma-separated)"</string>
+    <string name="email_domain_member_revoked" formatted="false">"Prefix revoked"</string>
+    <string name="email_domain_member_upgrade_hint" formatted="false">"Upgrade to Plus or higher to delegate prefixes to other accounts."</string>
+    <string name="email_domain_members_heading" formatted="false">"Member prefixes"</string>
+    <string name="email_domain_members_summary" formatted="true">"%1$d / %2$d accounts · %3$d / %4$d prefixes"</string>
+    <string name="email_domain_owner_self" formatted="false">"You (owner)"</string>
+    <string name="email_domain_reputation_paused" formatted="false">"Reputation paused"</string>
+    <string name="email_domain_revoke_body" formatted="false">"Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them."</string>
+    <string name="email_domain_revoke_prefix" formatted="false">"Revoke"</string>
+    <string name="email_domain_revoke_prefix_row" formatted="true">"Revoke %1$s"</string>
+    <string name="email_domain_revoke_title" formatted="false">"Revoke prefix?"</string>
     <string name="email_domain_verified" formatted="false">"Domain DNS verified"</string>
     <string name="email_downgrade_free_notice" formatted="false">"Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses."</string>
     <string name="email_downgrade_paid_notice" formatted="false">"Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending."</string>
@@ -217,6 +235,18 @@
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"Sender"</string>
     <string name="email_sent" formatted="false">"Sent"</string>
+    <string name="email_shared_domain_accept" formatted="false">"Accept"</string>
+    <string name="email_shared_domain_accepted" formatted="false">"Domain prefix accepted"</string>
+    <string name="email_shared_domain_decline" formatted="false">"Decline"</string>
+    <string name="email_shared_domain_declined" formatted="false">"Domain invite declined"</string>
+    <string name="email_shared_domain_leave" formatted="false">"Leave domain"</string>
+    <string name="email_shared_domain_leave_body" formatted="false">"Leaving immediately releases all your prefixes on this domain. Existing mail already in your inbox stays encrypted locally."</string>
+    <string name="email_shared_domain_leave_title" formatted="false">"Leave domain?"</string>
+    <string name="email_shared_domain_left" formatted="false">"Left shared domain"</string>
+    <string name="email_shared_domain_owner" formatted="false">"Domain owner"</string>
+    <string name="email_shared_domain_pending_notice" formatted="true">"Assigned %1$s. Accept to start receiving mail."</string>
+    <string name="email_shared_domains_hint" formatted="false">"Prefixes on domains owned by others. Accepting activates encrypted delivery to your inbox."</string>
+    <string name="email_shared_domains_title" formatted="false">"Shared domain mailboxes"</string>
     <string name="email_signature" formatted="false">"Signature"</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"Outer SMTP From (%1$s) does not match the signed PQMail sender (%2$s)."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"Possible surreptitious forwarding: this PQMail message was re-encrypted to a recipient not listed in the signed headers."</string>
@@ -230,6 +260,7 @@
     <string name="email_trash" formatted="false">"Trash"</string>
     <string name="email_unbind_domain" formatted="false">"Unbind domain"</string>
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
+    <string name="email_unbind_domain_force_body" formatted="true">"This domain still has %1$d other member account(s). Unbinding immediately revokes all delegated prefixes and stops routing mail for everyone."</string>
     <string name="email_unbind_domain_title" formatted="false">"Unbind domain?"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>

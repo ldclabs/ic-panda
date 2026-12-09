@@ -6,6 +6,8 @@
 	<string>%@ / %@</string>
 	<key>%@@dmsg.net</key>
 	<string>%@@dmsg.net</string>
+	<key>%lld / %lld accounts · %lld / %lld prefixes</key>
+	<string>%lld / %lld アカウント · %lld / %lld プレフィックス</string>
 	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
 	<string>まだ %lld 台の認可済みデバイスが耐量子鍵を登録していません。耐量子ロックを有効にする前に更新してください。</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
@@ -20,6 +22,8 @@
 	<string>30 日</string>
 	<key>7 days</key>
 	<string>7日間</string>
+	<key>@alice or account ID</key>
+	<string>@alice またはアカウント ID</string>
 	<key>@handle or email</key>
 	<string>@ユーザー名またはメールアドレス</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
@@ -328,6 +332,14 @@
 	<string>資産情報を取得できません。再試行してから金額を入力してください。</string>
 	<key>Asset identifier</key>
 	<string>資産識別子</string>
+	<key>Assign domain prefix</key>
+	<string>ドメインプレフィックスを割り当て</string>
+	<key>Assign prefix</key>
+	<string>プレフィックスを割り当て</string>
+	<key>Assigned %@. Accept to start receiving mail.</key>
+	<string>%@ が割り当てられました。承認して受信を開始してください。</string>
+	<key>Assigned prefixes stay pending until the member accepts.</key>
+	<string>割り当てられたプレフィックスはメンバーが承認するまで保留されます。</string>
 	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
 	<string>6 文字以上。パスワードは別に保管してください。dMsg では復元できません。</string>
 	<key>At most %lld names at a time.</key>
@@ -996,6 +1008,8 @@
 	<string>日付</string>
 	<key>Days before removal</key>
 	<string>保持日数</string>
+	<key>Decline</key>
+	<string>辞退</string>
 	<key>Delegated agent</key>
 	<string>委任エージェント</string>
 	<key>Delegation</key>
@@ -1128,6 +1142,12 @@
 	<string>Domain</string>
 	<key>Domain DNS verified</key>
 	<string>Domain DNS verified</string>
+	<key>Domain invite declined</key>
+	<string>ドメイン招待を辞退しました</string>
+	<key>Domain owner</key>
+	<string>ドメイン所有者</string>
+	<key>Domain prefix accepted</key>
+	<string>ドメインプレフィックスを承認しました</string>
 	<key>Domain unbound</key>
 	<string>Domain unbound</string>
 	<key>Done</key>
@@ -1670,16 +1690,24 @@
 	<string>残しておく</string>
 	<key>Leave conversation</key>
 	<string>会話を離れる</string>
+	<key>Leave domain</key>
+	<string>ドメインから退出</string>
+	<key>Leave domain?</key>
+	<string>ドメインから退出しますか？</string>
 	<key>Leave empty to keep existing value</key>
 	<string>既存の値を維持するには空のままにしておきます</string>
 	<key>Leave this form?</key>
 	<string>このフォームを離れますか？</string>
 	<key>Leave this step behind?</key>
 	<string>この手順をスキップしますか？</string>
+	<key>Leaving immediately releases all your prefixes on this domain. Existing mail already in your inbox stays encrypted locally.</key>
+	<string>退出するとこのドメイン上の自分のプレフィックスが直ちに解放されます。すでに受信したメールはローカルに残ります。</string>
 	<key>Left behind</key>
 	<string>残置</string>
 	<key>Left out</key>
 	<string>除外</string>
+	<key>Left shared domain</key>
+	<string>共有ドメインから退出しました</string>
 	<key>Legacy</key>
 	<string>旧バージョン</string>
 	<key>Legacy dMsg encrypted letter</key>
@@ -1816,8 +1844,12 @@
 	<string>会員アカウントID</string>
 	<key>Member account or Principal</key>
 	<string>メンバーアカウントまたはPrincipal</string>
+	<key>Member dMsg account or @handle</key>
+	<string>メンバーの dMsg アカウントまたは @ハンドル</string>
 	<key>Member label</key>
 	<string>メンバーラベル</string>
+	<key>Member prefixes</key>
+	<string>メンバー用プレフィックス</string>
 	<key>Members</key>
 	<string>メンバー</string>
 	<key>Merge individual fields</key>
@@ -2300,6 +2332,8 @@
 	<string>支払い</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
+	<key>Pending acceptance</key>
+	<string>承認待ち</string>
 	<key>Pending account recovery</key>
 	<string>保留中のアカウント復旧</string>
 	<key>Pending backups</key>
@@ -2364,6 +2398,14 @@
 	<string>耐量子リカバリポリシー</string>
 	<key>Post-quantum: %lld / %lld devices</key>
 	<string>耐量子: %1$lld / %2$lld 台のデバイス</string>
+	<key>Prefix assigned</key>
+	<string>プレフィックスを割り当てました</string>
+	<key>Prefix revoked</key>
+	<string>プレフィックスを取り消しました</string>
+	<key>Prefixes (comma-separated)</key>
+	<string>プレフィックス（カンマ区切り）</string>
+	<key>Prefixes on domains owned by others. Accepting activates encrypted delivery to your inbox.</key>
+	<string>他の所有者のドメインから割り当てられたプレフィックスです。承認すると受信トレイへの暗号化配信が有効になります。</string>
 	<key>Prepare selected snapshot</key>
 	<string>選択したスナップショットを準備します</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2722,6 +2764,8 @@
 	<string>レビューのために受け取ったレポート</string>
 	<key>Reported account</key>
 	<string>報告されたアカウント</string>
+	<key>Reputation paused</key>
+	<string>レピュテーション停止</string>
 	<key>Request ID</key>
 	<string>リクエストID</string>
 	<key>Request a signature</key>
@@ -2926,6 +2970,8 @@
 	<string>取り消しまたはキャンセル</string>
 	<key>Revoke or cancel this link</key>
 	<string>このリンクを取り消すかキャンセルします</string>
+	<key>Revoke prefix?</key>
+	<string>プレフィックスを取り消しますか？</string>
 	<key>Revoke the old credential at its provider</key>
 	<string>プロバイダーで古い認証情報を取り消す</string>
 	<key>Revoke the old device</key>
@@ -2950,6 +2996,8 @@
 	<string>取り消すと以後のダウンロードを停止します。保存済みのコピーは残ります。</string>
 	<key>Revoking stops new downloads through this link. Local files stay; downloads already started and downloaded copies cannot be recalled.</key>
 	<string>取り消すと、このリンクからの新しいダウンロードが停止されます。ローカルファイルはそのまま残ります。ダウンロードはすでに開始されており、ダウンロードしたコピーを取り消すことはできません。</string>
+	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
+	<string>取り消すと、このプレフィックス宛ての新規メールはそのアカウントへ配信されなくなります。既存の受信メールは残ります。</string>
 	<key>Role</key>
 	<string>役割</string>
 	<key>Rotate conversation keys</key>
@@ -3248,6 +3296,8 @@
 	<string>Share vCard</string>
 	<key>Shared copies leave dMsg's protection and cannot be recalled.</key>
 	<string>共有されたコピーは dMsg の保護対象外となり、取り消すことはできません。</string>
+	<key>Shared domain mailboxes</key>
+	<string>共有ドメインメールボックス</string>
 	<key>Shared items are unavailable. Open the app again after unlocking this device.</key>
 	<string>共有アイテムは利用できません。このデバイスのロックを解除した後、アプリを再度開きます。</string>
 	<key>Shared items are waiting on this device. Importing encrypts them into the currently selected account.</key>
@@ -3636,6 +3686,8 @@
 	<string>このデバイスはあなたのプライベートコンテンツを受信する可能性があります。コンテンツルートは承認後に再配布する必要があります。</string>
 	<key>This device replaces</key>
 	<string>このデバイスが置き換える相手</string>
+	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
+	<string>このドメインにはまだ %lld 件の他メンバーアカウントがあります。解除するとすべての委任が直ちに取り消され、全員のメール配信が停止します。</string>
 	<key>This file cannot be opened. You can delete it.</key>
 	<string>このファイルは開けません。削除できます。</string>
 	<key>This file exceeds the size limit for this operation.</key>
@@ -3888,6 +3940,8 @@
 	<string>ハードウェア保護をアップグレード</string>
 	<key>Upgrade to %@</key>
 	<string>%@ にアップグレード</string>
+	<key>Upgrade to Plus or higher to delegate prefixes to other accounts.</key>
+	<string>他のアカウントにプレフィックスを委任するには Plus 以上にアップグレードしてください。</string>
 	<key>Uploading</key>
 	<string>アップロード中</string>
 	<key>Uploading encrypted backup</key>
@@ -4102,6 +4156,8 @@
 	<string>このカードを書き留めるか印刷し、オフラインで保管してください。秘密シードはこのデバイスに保存されません。</string>
 	<key>Yes</key>
 	<string>はい</string>
+	<key>You (owner)</key>
+	<string>自分（所有者）</string>
 	<key>You are using the latest version.</key>
 	<string>最新バージョンを使用しています。</string>
 	<key>You are viewing an immutable historical version.</key>

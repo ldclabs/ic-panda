@@ -30,6 +30,19 @@ pub const EMAIL_SIG_PROFILE: &str = "application/vnd.dmsg.email-sig+cose;v=1";
 /// External AAD strictly isolating daily email signatures from `FormalApprove`.
 pub const EMAIL_SIG_AAD: &str = "dmsg/email-sig/1";
 
+/// COSE header 16 profile for root-administrator signed BYOD `DomainRoutingManifest` (`COSE_Sign` Tag 98).
+pub const EMAIL_DOMAIN_MANIFEST_PROFILE: &str =
+    "application/vnd.dmsg.email-domain-manifest+cose;v=1";
+
+/// External AAD strictly isolating BYOD `DomainRoutingManifest` signatures.
+pub const EMAIL_DOMAIN_MANIFEST_AAD: &str = "dmsg/email-domain-manifest/1";
+
+/// Maximum encoded size of a Tag 98 `COSE_Sign` `DomainRoutingManifest` (32 KiB).
+pub const MAX_EMAIL_DOMAIN_MANIFEST_BYTES: usize = 32 * 1024;
+
+/// Maximum explicit prefix routes permitted inside a single `DomainRoutingManifest`.
+pub const MAX_DOMAIN_MANIFEST_ROUTES: usize = 300;
+
 /// Maximum native email payload + attachments size before `ShareDO` cloud attachments (25 MiB).
 pub const MAX_EMAIL_NATIVE_BYTES: usize = 25 * 1024 * 1024;
 
@@ -122,6 +135,47 @@ pub struct VerifiedEmailSig {
     pub device_id: Hash,
     /// Whether the verified ML-DSA-65 key is committed by the certified device.
     pub post_quantum_signed: bool,
+}
+
+/// Canonical CBOR payload of a root-administrator signed BYOD `DomainRoutingManifest`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DomainRoutingManifestPayload {
+    /// Wire schema version (must be `1`).
+    pub v: u8,
+    /// Normalized lowercase BYOD custom domain (e.g. `acme.com`).
+    pub domain: String,
+    /// Canonical 20-character Xid account identifier of the domain owner.
+    pub owner_account: String,
+    /// 32-byte SHA-256 DNS commitment (`SHA-256("dmsg/byod-binding/v2\0domain\0owner\0token")`).
+    pub domain_binding: ByteBuf,
+    /// Strictly monotonic manifest version (`>= 1`).
+    pub manifest_version: u64,
+    /// Map of normalized local-part prefix (no `+`) to canonical 20-character member `AccountId`.
+    pub routes: BTreeMap<String, String>,
+    /// Optional catch-all recipient `AccountId` (present iff catch-all is enabled).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub catch_all_target: Option<String>,
+    /// Optional `postmaster@` recipient `AccountId` (defaults to `owner_account` when omitted).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub postmaster_target: Option<String>,
+    /// Manifest issuance timestamp in Unix milliseconds.
+    pub issued_at_ms: u64,
+}
+
+/// Verified BYOD `DomainRoutingManifest` checked against the domain owner's certified state.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VerifiedDomainRoutingManifest {
+    /// Validated manifest payload.
+    pub payload: DomainRoutingManifestPayload,
+    /// Signer issuer URI from protected CWT claims header 15.
+    pub issuer: String,
+    /// 32-byte device ID of the signing `root_administrator` device.
+    pub device_id: Hash,
+    /// Whether the verified ML-DSA-65 key is committed by the certified device.
+    pub post_quantum_signed: bool,
+    /// Domain-separated commitment (`dmsg/email-domain-manifest-digest/1`) over raw COSE bytes.
+    pub cose_digest: Hash,
 }
 
 /// Encrypted Sent-folder metadata (`VRK_g`-encrypted in cloud `email_sent` stream).
@@ -260,6 +314,157 @@ pub fn decode_email_key_descriptor_payload(bytes: &[u8]) -> Result<EmailKeyDescr
     let payload: EmailKeyDescriptorPayload = decode_canonical(bytes)?;
     validate_email_key_descriptor_payload(&payload)?;
     Ok(payload)
+}
+
+/// Check whether `domain` is a normalized lowercase custom BYOD domain name (not `dmsg.net`).
+pub fn is_valid_custom_domain(domain: &str) -> bool {
+    if !(4..=253).contains(&domain.len())
+        || domain == "dmsg.net"
+        || domain.ends_with(".dmsg.net")
+        || domain.contains("..")
+    {
+        return false;
+    }
+    let mut count = 0usize;
+    let mut last = "";
+    for label in domain.split('.') {
+        count += 1;
+        last = label;
+        let bytes = label.as_bytes();
+        if bytes.is_empty()
+            || bytes.len() > 63
+            || !(bytes[0].is_ascii_lowercase() || bytes[0].is_ascii_digit())
+            || !(bytes[bytes.len() - 1].is_ascii_lowercase()
+                || bytes[bytes.len() - 1].is_ascii_digit())
+            || !bytes
+                .iter()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-')
+        {
+            return false;
+        }
+    }
+    count >= 2
+        && ((last.len() >= 2 && last.bytes().all(|c| c.is_ascii_lowercase()))
+            || last.strip_prefix("xn--").is_some_and(|rest| {
+                rest.len() >= 2
+                    && rest
+                        .bytes()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+            }))
+}
+
+/// Check whether `local` is a valid normalized BYOD custom domain prefix (no `+` subaddress).
+pub fn is_valid_domain_prefix(local: &str) -> bool {
+    let bytes = local.as_bytes();
+    if !(1..=64).contains(&bytes.len()) || local.contains("..") {
+        return false;
+    }
+    let is_alnum = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit();
+    is_alnum(bytes[0])
+        && is_alnum(bytes[bytes.len() - 1])
+        && bytes
+            .iter()
+            .all(|&b| is_alnum(b) || b == b'.' || b == b'_' || b == b'-')
+}
+
+/// Compute the 32-byte SHA-256 DNS commitment (`dmsg/byod-binding/v2`) for a BYOD domain claim.
+pub fn byod_domain_binding(domain: &str, owner_account: &str, verify_token: &str) -> [u8; 32] {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    hasher.update(b"dmsg/byod-binding/v2\0");
+    hasher.update(domain.as_bytes());
+    hasher.update(b"\0");
+    hasher.update(owner_account.as_bytes());
+    hasher.update(b"\0");
+    hasher.update(verify_token.as_bytes());
+    hasher.finalize().into()
+}
+
+/// Validate structural invariants of a [`DomainRoutingManifestPayload`].
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` if version, domain, owner account, binding length,
+/// manifest version, route keys/accounts, or target accounts are invalid.
+pub fn validate_domain_routing_manifest_payload(
+    payload: &DomainRoutingManifestPayload,
+) -> Result<()> {
+    ensure(payload.v == 1, Error::IntegrityFailed)?;
+    ensure(
+        is_valid_custom_domain(&payload.domain),
+        Error::IntegrityFailed,
+    )?;
+    let _owner: AccountId = payload
+        .owner_account
+        .parse()
+        .map_err(|_| Error::IntegrityFailed)?;
+    ensure(payload.domain_binding.len() == 32, Error::IntegrityFailed)?;
+    ensure(payload.manifest_version >= 1, Error::IntegrityFailed)?;
+    ensure(
+        payload.routes.len() <= MAX_DOMAIN_MANIFEST_ROUTES,
+        Error::IntegrityFailed,
+    )?;
+    for (prefix, account) in &payload.routes {
+        ensure(is_valid_domain_prefix(prefix), Error::IntegrityFailed)?;
+        let _member: AccountId = account.parse().map_err(|_| Error::IntegrityFailed)?;
+    }
+    if let Some(ref target) = payload.catch_all_target {
+        let _parsed: AccountId = target.parse().map_err(|_| Error::IntegrityFailed)?;
+    }
+    if let Some(ref target) = payload.postmaster_target {
+        let _parsed: AccountId = target.parse().map_err(|_| Error::IntegrityFailed)?;
+    }
+    Ok(())
+}
+
+/// Encode [`DomainRoutingManifestPayload`] into RFC 8949 canonical CBOR bytes.
+///
+/// # Errors
+/// Returns validation errors if the payload violates structural invariants.
+pub fn encode_domain_routing_manifest_payload(
+    payload: &DomainRoutingManifestPayload,
+) -> Result<Vec<u8>> {
+    validate_domain_routing_manifest_payload(payload)?;
+    let encoded = canonical(payload);
+    ensure(
+        encoded.len() <= MAX_EMAIL_DOMAIN_MANIFEST_BYTES - 4096,
+        Error::QuotaExceeded,
+    )?;
+    Ok(encoded)
+}
+
+/// Decode and strictly validate canonical CBOR [`DomainRoutingManifestPayload`].
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` or `Error::QuotaExceeded` on malformed or non-canonical bytes.
+pub fn decode_domain_routing_manifest_payload(
+    bytes: &[u8],
+) -> Result<DomainRoutingManifestPayload> {
+    ensure(
+        bytes.len() <= MAX_EMAIL_DOMAIN_MANIFEST_BYTES,
+        Error::QuotaExceeded,
+    )?;
+    let payload: DomainRoutingManifestPayload = decode_canonical(bytes)?;
+    validate_domain_routing_manifest_payload(&payload)?;
+    Ok(payload)
+}
+
+/// Resolve the target `AccountId` authorized by `payload` for a normalized `base_local` (with `+tag` stripped).
+pub fn resolve_manifest_route<'a>(
+    payload: &'a DomainRoutingManifestPayload,
+    base_local: &str,
+) -> Option<&'a str> {
+    if let Some(account) = payload.routes.get(base_local) {
+        return Some(account.as_str());
+    }
+    if base_local == "postmaster" {
+        return Some(
+            payload
+                .postmaster_target
+                .as_deref()
+                .unwrap_or(payload.owner_account.as_str()),
+        );
+    }
+    payload.catch_all_target.as_deref()
 }
 
 fn is_canonical_email_id(id: &str) -> bool {
@@ -735,6 +940,136 @@ pub fn verify_email_key_descriptor(
         pq_effective,
         cose_digest: digest(
             "dmsg/email-key-descriptor-digest/1",
+            &Bytes::new(cose_bytes),
+        ),
+    })
+}
+
+/// Sign a [`DomainRoutingManifestPayload`] using the domain owner's `root_administrator` device.
+///
+/// # Errors
+/// Returns validation errors or `Error::IntegrityFailed` if signing fails.
+pub fn sign_domain_routing_manifest(
+    issuer: &str,
+    device_id: &Hash,
+    payload: &DomainRoutingManifestPayload,
+    ed25519_signing_key: &SigningKey,
+    mldsa65_seed: Option<&[u8; MLDSA65_SEED_LEN]>,
+) -> Result<Vec<u8>> {
+    let payload_bytes = encode_domain_routing_manifest_payload(payload)?;
+    let signed = build_cose_sign_tag98(
+        issuer,
+        EMAIL_DOMAIN_MANIFEST_PROFILE,
+        EMAIL_DOMAIN_MANIFEST_AAD,
+        device_id,
+        &payload_bytes,
+        ed25519_signing_key,
+        mldsa65_seed,
+    )?;
+    ensure(
+        signed.len() <= MAX_EMAIL_DOMAIN_MANIFEST_BYTES,
+        Error::QuotaExceeded,
+    )?;
+    Ok(signed)
+}
+
+/// Verify a Tag 98 `COSE_Sign` [`DomainRoutingManifestPayload`] against the domain owner's
+/// certified `SecuritySnapshot` and device commitments.
+///
+/// Enforces:
+/// - Signer is an active `root_administrator` (`Administrator` + `RootManage` + `VaultUnlock`)
+/// - Anti-stripping: refuses single-signature Ed25519 when the signer has a certified PQ `sig_digest`
+/// - Deliberately does NOT require `vault_write_state == Ready` so adding another device does not
+///   interrupt inbound company mail while the signing admin device remains active.
+///
+/// # Errors
+/// Returns `Error::AuthRequired`, `Error::Forbidden`, `Error::UnsupportedProtocol`, or `Error::IntegrityFailed`.
+pub fn verify_domain_routing_manifest(
+    cose_bytes: &[u8],
+    security: &SecuritySnapshot,
+    devices: &BTreeMap<Hash, Device>,
+    pq_commitments: Option<&BTreeMap<Hash, DevicePqCommitment>>,
+    pq_sig_pub: Option<&[u8]>,
+) -> Result<VerifiedDomainRoutingManifest> {
+    let parsed = parse_cose_sign_tag98(cose_bytes, EMAIL_DOMAIN_MANIFEST_PROFILE)?;
+    ensure(parsed.issuer == security.issuer, Error::AuthRequired)?;
+
+    let manifest = decode_domain_routing_manifest_payload(&parsed.payload)?;
+    ensure(
+        manifest.owner_account == security.account_id.to_string(),
+        Error::AuthRequired,
+    )?;
+
+    let classical = &parsed.slots[0];
+    ensure(
+        classical.alg == -19 && classical.signature.len() == 64,
+        Error::UnsupportedProtocol,
+    )?;
+    let device_id = classical.kid;
+    let device = devices
+        .get(&device_id)
+        .filter(|d| d.revoked_at.is_none())
+        .ok_or(Error::AuthRequired)?;
+    ensure(
+        device.input.role == ControllerRole::Administrator
+            && device.input.capabilities.contains(&Capability::RootManage)
+            && device.input.capabilities.contains(&Capability::VaultUnlock),
+        Error::Forbidden,
+    )?;
+
+    let ed_tbs = cbor_sig_structure(
+        &parsed.outer_protected,
+        &classical.protected_bytes,
+        EMAIL_DOMAIN_MANIFEST_AAD.as_bytes(),
+        &parsed.payload,
+    );
+    verify(&device.input.signing_pub, &ed_tbs, &classical.signature)?;
+
+    let commitment = pq_commitments.and_then(|map| map.get(&device_id));
+    let requires_pq_sig = commitment.and_then(|c| c.sig_digest).is_some();
+    let mut post_quantum_signed = false;
+
+    if requires_pq_sig || parsed.slots.len() == 2 {
+        ensure(parsed.slots.len() == 2, Error::IntegrityFailed)?;
+        let pub_bytes = pq_sig_pub.ok_or(Error::IntegrityFailed)?;
+        ensure(
+            pub_bytes.len() == MLDSA65_PUBLIC_LEN,
+            Error::IntegrityFailed,
+        )?;
+        if let Some(expected_digest) = commitment.and_then(|c| c.sig_digest) {
+            let suite = commitment
+                .and_then(|c| c.sig_suite.as_deref())
+                .unwrap_or(MLDSA65_SUITE);
+            ensure(suite == MLDSA65_SUITE, Error::UnsupportedProtocol)?;
+            ensure(
+                pq_sig_key_digest(suite, pub_bytes) == expected_digest,
+                Error::IntegrityFailed,
+            )?;
+        }
+        let pq_slot = &parsed.slots[1];
+        ensure(
+            pq_slot.alg == -49
+                && pq_slot.kid == device_id
+                && pq_slot.signature.len() == MLDSA65_SIGNATURE_LEN,
+            Error::IntegrityFailed,
+        )?;
+        let pq_tbs = cbor_sig_structure(
+            &parsed.outer_protected,
+            &pq_slot.protected_bytes,
+            EMAIL_DOMAIN_MANIFEST_AAD.as_bytes(),
+            &parsed.payload,
+        );
+        verify_mldsa65(pub_bytes, &pq_tbs, &pq_slot.signature)?;
+        post_quantum_signed = requires_pq_sig;
+    }
+
+    Ok(VerifiedDomainRoutingManifest {
+        payload: manifest,
+        issuer: parsed.issuer,
+        device_id,
+        post_quantum_signed,
+        cose_digest: digest(
+            "dmsg/email-domain-manifest-digest/1",
             &Bytes::new(cose_bytes),
         ),
     })
@@ -1254,6 +1589,41 @@ mod tests {
             "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
         );
 
+        let member_account = AccountId([9u8; 12]).to_string();
+        let manifest_domain = "acme.example";
+        let manifest_binding = byod_domain_binding(manifest_domain, &account_str, "claim-token-v1");
+        let mut manifest_routes = BTreeMap::new();
+        manifest_routes.insert("alice".into(), member_account.clone());
+        manifest_routes.insert("ceo".into(), account_str.clone());
+        let manifest_payload = DomainRoutingManifestPayload {
+            v: 1,
+            domain: manifest_domain.into(),
+            owner_account: account_str.clone(),
+            domain_binding: ByteBuf::from(manifest_binding.to_vec()),
+            manifest_version: 1,
+            routes: manifest_routes,
+            catch_all_target: Some(account_str.clone()),
+            postmaster_target: None,
+            issued_at_ms: 1_800_000_002_000,
+        };
+        let manifest_payload_cbor =
+            encode_domain_routing_manifest_payload(&manifest_payload).unwrap();
+        let manifest_cose_hybrid = sign_domain_routing_manifest(
+            &issuer,
+            &device_id,
+            &manifest_payload,
+            &ed_key,
+            Some(&pq_seed),
+        )
+        .unwrap();
+        let manifest_cose_classic =
+            sign_domain_routing_manifest(&issuer, &device_id, &manifest_payload, &ed_key, None)
+                .unwrap();
+        let manifest_digest = digest(
+            "dmsg/email-domain-manifest-digest/1",
+            &Bytes::new(&manifest_cose_hybrid),
+        );
+
         let generated = serde_json::json!({
             "schema": "pqc-email-v1",
             "account_id": account_str,
@@ -1275,6 +1645,13 @@ mod tests {
             "email_sig_cose_classic_b64": URL_SAFE_NO_PAD.encode(&email_sig_cose_classic),
             "email_envelope_info_hex": hex::encode(&env_info),
             "email_dedup_key_hex": hex::encode(dedup.as_slice()),
+            "domain_manifest_domain": manifest_domain,
+            "domain_manifest_member_account": member_account,
+            "domain_manifest_binding_hex": hex::encode(manifest_binding),
+            "domain_manifest_payload_cbor_hex": hex::encode(&manifest_payload_cbor),
+            "domain_manifest_cose_hybrid_b64": URL_SAFE_NO_PAD.encode(&manifest_cose_hybrid),
+            "domain_manifest_cose_classic_b64": URL_SAFE_NO_PAD.encode(&manifest_cose_classic),
+            "domain_manifest_cose_digest_hex": hex::encode(manifest_digest.as_slice()),
         });
 
         let vector_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -1289,5 +1666,113 @@ mod tests {
         let committed: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(&vector_path).unwrap()).unwrap();
         assert_eq!(committed, generated);
+    }
+
+    #[test]
+    fn domain_routing_manifest_enforces_root_admin_antistripping_and_routes() {
+        let owner = AccountId([1u8; 12]);
+        let alice = AccountId([2u8; 12]);
+        let bob = AccountId([3u8; 12]);
+        let device_id = Hash::new([0x44; 32]);
+        let ed_key = SigningKey::from_bytes(&[0x55; 32]);
+        let ed_pub = Hash::new(ed_key.verifying_key().to_bytes());
+        let pq_seed = [0x66u8; 32];
+        let pq_signer =
+            cose2::ml_dsa::MlDsaSigner::from_seed(cose2::iana::AlgorithmML_DSA_65, &pq_seed, None)
+                .unwrap();
+        let pq_pub = pq_signer.public_key();
+        let (mut sec, devices, _pq, pq_commitments) = fixture_security(
+            owner,
+            device_id,
+            ed_pub,
+            ControllerRole::Administrator,
+            vec![
+                Capability::RootManage,
+                Capability::VaultUnlock,
+                Capability::ContentSign,
+            ],
+            (1, 2),
+            Some(&pq_pub),
+        );
+        // Deliberately verify manifest remains valid even during RekeyRequired while admin device is active.
+        sec.vault_write_state = VaultWriteState::RekeyRequired;
+        let issuer = sec.issuer.clone();
+        let binding = byod_domain_binding("acme.example", &owner.to_string(), "tok-1");
+        let mut routes = BTreeMap::new();
+        routes.insert("alice".into(), alice.to_string());
+        routes.insert("ceo".into(), owner.to_string());
+        let payload = DomainRoutingManifestPayload {
+            v: 1,
+            domain: "acme.example".into(),
+            owner_account: owner.to_string(),
+            domain_binding: ByteBuf::from(binding.to_vec()),
+            manifest_version: 1,
+            routes,
+            catch_all_target: Some(bob.to_string()),
+            postmaster_target: None,
+            issued_at_ms: 1_800_000_000_000,
+        };
+        let hybrid =
+            sign_domain_routing_manifest(&issuer, &device_id, &payload, &ed_key, Some(&pq_seed))
+                .unwrap();
+        let verified = verify_domain_routing_manifest(
+            &hybrid,
+            &sec,
+            &devices,
+            Some(&pq_commitments),
+            Some(&pq_pub),
+        )
+        .unwrap();
+        assert!(verified.post_quantum_signed);
+        assert_eq!(
+            resolve_manifest_route(&verified.payload, "alice"),
+            Some(alice.to_string().as_str())
+        );
+        assert_eq!(
+            resolve_manifest_route(&verified.payload, "postmaster"),
+            Some(owner.to_string().as_str())
+        );
+        assert_eq!(
+            resolve_manifest_route(&verified.payload, "unknown"),
+            Some(bob.to_string().as_str())
+        );
+
+        // Domain isolation: manifest cannot be accepted as EmailKeyDescriptor.
+        assert_eq!(
+            verify_email_key_descriptor(
+                &hybrid,
+                &SecuritySnapshot {
+                    vault_write_state: VaultWriteState::Ready,
+                    ..sec.clone()
+                },
+                &devices,
+                None,
+                Some(&pq_commitments),
+                Some(&pq_pub),
+            ),
+            Err(Error::UnsupportedProtocol)
+        );
+
+        // Anti-stripping: classical-only manifest rejected when sig_digest exists.
+        let classic =
+            sign_domain_routing_manifest(&issuer, &device_id, &payload, &ed_key, None).unwrap();
+        assert_eq!(
+            verify_domain_routing_manifest(
+                &classic,
+                &sec,
+                &devices,
+                Some(&pq_commitments),
+                Some(&pq_pub),
+            ),
+            Err(Error::IntegrityFailed)
+        );
+
+        // Prefix containing '+' is rejected.
+        let mut bad = payload.clone();
+        bad.routes.insert("alice+tag".into(), alice.to_string());
+        assert_eq!(
+            validate_domain_routing_manifest_payload(&bad),
+            Err(Error::IntegrityFailed)
+        );
     }
 }

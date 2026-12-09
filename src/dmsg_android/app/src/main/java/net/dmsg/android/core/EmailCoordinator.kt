@@ -150,6 +150,26 @@ data class EmailAliasItem(
     val outboundEnabled: Boolean,
 )
 
+data class EmailDomainMember(
+    val localPart: String,
+    val memberAccount: String,
+    val status: String,
+)
+
+data class EmailDomainBindingPrefix(
+    val localPart: String,
+    val status: String,
+)
+
+data class EmailDomainBinding(
+    val domainNorm: String,
+    val ownerAccount: String,
+    val domainStatus: String,
+    val reputationSuspended: Boolean = false,
+    val outboundEnabled: Boolean = false,
+    val prefixes: List<EmailDomainBindingPrefix> = emptyList(),
+)
+
 data class EmailDomainItem(
     val domainNorm: String,
     val status: String,
@@ -158,6 +178,9 @@ data class EmailDomainItem(
     val outboundEnabled: Boolean,
     val dkimVerifiedAt: ULong? = null,
     val instructions: ClaimedDomainResponse? = null,
+    val reputationSuspended: Boolean = false,
+    val members: List<EmailDomainMember> = emptyList(),
+    val manifestVersion: Int = 0,
 ) {
     fun canVerifyDns(outboundAllowed: Boolean): Boolean =
         status == "pending_verify" ||
@@ -172,10 +195,13 @@ data class EmailSettings(
     val aliasAnnualCap: Int = 2,
     val aliasAnnualUsed: Int = 0,
     val domainLimit: Int = 1,
+    val domainMemberLimit: Int = 1,
+    val domainPrefixLimit: Int = 10,
     val excessAliases: Int = 0,
     val excessDomains: Int = 0,
     val aliases: List<EmailAliasItem> = emptyList(),
     val domains: List<EmailDomainItem> = emptyList(),
+    val domainBindings: List<EmailDomainBinding> = emptyList(),
     val inboundTls: String? = null,
 )
 
@@ -479,6 +505,16 @@ fun parseEmailSettings(value: JsonElement): EmailSettings {
     }
     val domains = (row["domains"] as? JsonArray).orEmpty().map { item ->
         val obj = item.objectValue()
+        val members = (obj["members"] as? JsonArray).orEmpty().mapNotNull { entry ->
+            val m = entry as? JsonObject ?: return@mapNotNull null
+            val local = m.text("local_part") ?: return@mapNotNull null
+            val member = m.text("member_account") ?: return@mapNotNull null
+            EmailDomainMember(
+                localPart = local,
+                memberAccount = member,
+                status = m.text("status") ?: "active",
+            )
+        }
         EmailDomainItem(
             domainNorm = obj.required("domain_norm"),
             instructions = if (obj["dns_records"] is JsonObject) parseClaimedDomain(obj) else null,
@@ -487,6 +523,30 @@ fun parseEmailSettings(value: JsonElement): EmailSettings {
             senders = (obj["senders"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }.orEmpty(),
             outboundEnabled = obj.flag("outbound_enabled", false),
             dkimVerifiedAt = obj.unsigned("dkim_verified_at"),
+            reputationSuspended = obj.flag("reputation_suspended", false),
+            members = members,
+            manifestVersion = (obj.unsigned("manifest_version") ?: 0uL).toInt(),
+        )
+    }
+    val domainBindings = (row["domain_bindings"] as? JsonArray).orEmpty().mapNotNull { item ->
+        val obj = item as? JsonObject ?: return@mapNotNull null
+        val domainNorm = obj.text("domain_norm") ?: return@mapNotNull null
+        val ownerAccount = obj.text("owner_account") ?: return@mapNotNull null
+        val prefixes = (obj["prefixes"] as? JsonArray).orEmpty().mapNotNull { pItem ->
+            val p = pItem as? JsonObject ?: return@mapNotNull null
+            val local = p.text("local_part") ?: return@mapNotNull null
+            EmailDomainBindingPrefix(
+                localPart = local,
+                status = p.text("status") ?: "pending_accept",
+            )
+        }
+        EmailDomainBinding(
+            domainNorm = domainNorm,
+            ownerAccount = ownerAccount,
+            domainStatus = obj.text("domain_status") ?: "active_inbound_only",
+            reputationSuspended = obj.flag("reputation_suspended", false),
+            outboundEnabled = obj.flag("outbound_enabled", false),
+            prefixes = prefixes,
         )
     }
     return EmailSettings(
@@ -497,10 +557,13 @@ fun parseEmailSettings(value: JsonElement): EmailSettings {
         aliasAnnualCap = (row.unsigned("alias_annual_cap") ?: 2uL).toInt(),
         aliasAnnualUsed = (row.unsigned("alias_annual_used") ?: 0uL).toInt(),
         domainLimit = (row.unsigned("domain_limit") ?: 1uL).toInt(),
+        domainMemberLimit = (row.unsigned("domain_member_limit") ?: 1uL).toInt(),
+        domainPrefixLimit = (row.unsigned("domain_prefix_limit") ?: 10uL).toInt(),
         excessAliases = (row.unsigned("excess_aliases") ?: 0uL).toInt(),
         excessDomains = (row.unsigned("excess_domains") ?: 0uL).toInt(),
         aliases = aliases,
         domains = domains,
+        domainBindings = domainBindings,
     )
 }
 
@@ -764,6 +827,46 @@ class EmailCoordinator(private val client: ClientController) {
             }
             if (action == "unbind") claimedDomains.remove(domain)
             onDone(claimed)
+        }
+    }
+
+    fun unbindDomain(
+        domain: String,
+        force: Boolean = false,
+        onError: (String) -> Unit = {},
+        onDone: () -> Unit = {},
+    ) {
+        client.perform({ core ->
+            core.emailDomainUnbind(domain, force)
+        }, key = "email:domain:unbind:$domain", onError = onError) {
+            claimedDomains.remove(domain)
+            loadSettings()
+            onDone()
+        }
+    }
+
+    fun manageDomainMember(
+        action: String,
+        domain: String,
+        memberAccount: String? = null,
+        prefixes: List<String>? = null,
+        catchAll: Boolean? = null,
+        catchAllTarget: String? = null,
+        onError: (String) -> Unit = {},
+        onDone: () -> Unit = {},
+    ) {
+        client.perform({ core ->
+            core.emailDomainMemberManage(
+                action,
+                domain,
+                memberAccount,
+                prefixes,
+                catchAll,
+                catchAllTarget,
+            )
+        }, key = "email:domain-member:$action:$domain", onError = onError) {
+            loadSettings()
+            onDone()
         }
     }
 

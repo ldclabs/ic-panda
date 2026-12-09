@@ -142,13 +142,34 @@
       }
     }
     const domains: any[] = settings?.domains ?? []
+    const seenDomainFrom = new Set<string>()
     for (const d of domains) {
-      if (d.status === 'active_full' && d.outbound_enabled) {
+      if (d.status === 'active_full' && d.outbound_enabled && !d.reputation_suspended) {
         const senders: string[] = d.senders?.length ? d.senders : ['me']
         for (const s of senders) {
+          const val = `domain:${s}@${d.domain_norm}`
+          if (seenDomainFrom.has(val)) continue
+          seenDomainFrom.add(val)
           opts.push({
-            value: `domain:${s}@${d.domain_norm}`,
+            value: val,
             label: `${s}@${d.domain_norm}`,
+            mono: true
+          })
+        }
+      }
+    }
+    const bindings: any[] = settings?.domain_bindings ?? []
+    for (const b of bindings) {
+      if (b.outbound_enabled && !b.reputation_suspended) {
+        for (const p of b.prefixes ?? []) {
+          if (p.status !== 'active' || !p.local_part) continue
+          const addr = `${p.local_part}@${b.domain_norm}`
+          const val = `domain:${addr}`
+          if (seenDomainFrom.has(val)) continue
+          seenDomainFrom.add(val)
+          opts.push({
+            value: val,
+            label: addr,
             mono: true
           })
         }

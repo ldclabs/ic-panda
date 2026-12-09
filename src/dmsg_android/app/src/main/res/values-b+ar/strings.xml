@@ -143,7 +143,25 @@
     <string name="email_destroy_alias_title" formatted="false">"هل تريد حذف العنوان المستعار نهائيًا؟"</string>
     <string name="email_dns_instructions" formatted="false">"أضف سجل التحقق TXT وسجلات MX لدى مزوّد DNS، ثم تحقّق منها."</string>
     <string name="email_dns_issue" formatted="false">"مشكلة في DNS"</string>
+    <string name="email_domain_assign_member" formatted="false">"تعيين بادئة"</string>
+    <string name="email_domain_assign_pending_hint" formatted="false">"تظل البادئات المعينة معلقة حتى يقبلها العضو."</string>
+    <string name="email_domain_assign_title" formatted="false">"تعيين بادئة نطاق"</string>
     <string name="email_domain_label" formatted="false">"النطاق"</string>
+    <string name="email_domain_member_account_label" formatted="false">"حساب dMsg للعضو أو @المعرف"</string>
+    <string name="email_domain_member_account_placeholder" formatted="false">"@alice أو معرف الحساب"</string>
+    <string name="email_domain_member_assigned" formatted="false">"تم تعيين البادئة"</string>
+    <string name="email_domain_member_pending" formatted="false">"بانتظار القبول"</string>
+    <string name="email_domain_member_prefixes_label" formatted="false">"البادئات (مفصولة بفواصل)"</string>
+    <string name="email_domain_member_revoked" formatted="false">"تم سحب البادئة"</string>
+    <string name="email_domain_member_upgrade_hint" formatted="false">"قم بالترقية إلى خطة Plus أو أعلى لتفويض بادئات إلى حسابات أخرى."</string>
+    <string name="email_domain_members_heading" formatted="false">"بادئات الأعضاء"</string>
+    <string name="email_domain_members_summary" formatted="true">"%1$d / %2$d حساب · %3$d / %4$d بادئة"</string>
+    <string name="email_domain_owner_self" formatted="false">"أنت (المالك)"</string>
+    <string name="email_domain_reputation_paused" formatted="false">"متوقف بسبب السمعة"</string>
+    <string name="email_domain_revoke_body" formatted="false">"يؤدي السحب إلى إيقاف توجيه الرسائل المستقبلية لهذه البادئة إلى ذلك الحساب. تبقى الرسائل الموجودة في صندوقه لديه."</string>
+    <string name="email_domain_revoke_prefix" formatted="false">"إلغاء"</string>
+    <string name="email_domain_revoke_prefix_row" formatted="true">"سحب %1$s"</string>
+    <string name="email_domain_revoke_title" formatted="false">"سحب البادئة؟"</string>
     <string name="email_domain_verified" formatted="false">"تم التحقق من DNS للنطاق"</string>
     <string name="email_downgrade_free_notice" formatted="false">"يستمر الاستلام على عناوينك الحالية. لا تتضمن خطتك الإرسال من الأسماء المستعارة والنطاقات المخصصة."</string>
     <string name="email_downgrade_paid_notice" formatted="false">"تسمح خطتك الحالية بعدد أقل من العناوين المستعارة أو النطاقات النشطة. ستواصل استقبال البريد. اختر العناوين التي ستستخدمها للإرسال."</string>
@@ -217,6 +235,18 @@
     <string name="email_select_prompt" formatted="false">"اختر رسالة"</string>
     <string name="email_sender" formatted="false">"المرسل"</string>
     <string name="email_sent" formatted="false">"تم الإرسال"</string>
+    <string name="email_shared_domain_accept" formatted="false">"قبول"</string>
+    <string name="email_shared_domain_accepted" formatted="false">"تم قبول بادئة النطاق"</string>
+    <string name="email_shared_domain_decline" formatted="false">"رفض"</string>
+    <string name="email_shared_domain_declined" formatted="false">"تم رفض دعوة النطاق"</string>
+    <string name="email_shared_domain_leave" formatted="false">"مغادرة النطاق"</string>
+    <string name="email_shared_domain_leave_body" formatted="false">"تؤدي المغادرة فوراً إلى تحرير جميع بادئاتك على هذا النطاق. تبقى الرسائل الموجودة مشفرة محلياً في صندوقك."</string>
+    <string name="email_shared_domain_leave_title" formatted="false">"مغادرة النطاق؟"</string>
+    <string name="email_shared_domain_left" formatted="false">"تمت مغادرة النطاق المشترك"</string>
+    <string name="email_shared_domain_owner" formatted="false">"مالك النطاق"</string>
+    <string name="email_shared_domain_pending_notice" formatted="true">"تم تعيين %1$s. اقبل لبدء استقبال البريد."</string>
+    <string name="email_shared_domains_hint" formatted="false">"بادئات على نطاقات يملكها آخرون. يؤدي القبول إلى تفعيل التسليم المشفر إلى صندوق الوارد الخاص بك."</string>
+    <string name="email_shared_domains_title" formatted="false">"صناديق النطاقات المشتركة"</string>
     <string name="email_signature" formatted="false">"التوقيع"</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"عنوان المرسل الخارجي SMTP (%1$s) لا يطابق المرسل الموقّع في PQMail (%2$s)."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"احتمال إعادة توجيه خفية: أُعيد تشفير رسالة PQMail هذه لمستلم غير مدرج في الترويسات الموقّعة."</string>
@@ -230,6 +260,7 @@
     <string name="email_trash" formatted="false">"المهملات"</string>
     <string name="email_unbind_domain" formatted="false">"إلغاء ربط النطاق"</string>
     <string name="email_unbind_domain_body" formatted="false">"ستتوقف إحالة بريد هذا النطاق إلى صندوق الوارد في dMsg."</string>
+    <string name="email_unbind_domain_force_body" formatted="true">"لا يزال هذا النطاق يحتوي على %1$d من حسابات الأعضاء الأخرى. يؤدي فك الربط فوراً إلى إلغاء جميع البادئات المفوضة وإيقاف توجيه البريد للجميع."</string>
     <string name="email_unbind_domain_title" formatted="false">"هل تريد إلغاء ربط النطاق؟"</string>
     <string name="email_unknown_sender" formatted="false">"مرسل غير معروف"</string>
     <string name="email_verify_dns" formatted="false">"التحقق من DNS"</string>

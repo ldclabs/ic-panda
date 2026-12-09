@@ -143,7 +143,25 @@
     <string name="email_destroy_alias_title" formatted="false">"Destroy alias permanently?"</string>
     <string name="email_dns_instructions" formatted="false">"Add the TXT verification record and MX records at your DNS provider, then verify."</string>
     <string name="email_dns_issue" formatted="false">"DNS issue"</string>
+    <string name="email_domain_assign_member" formatted="false">"접두사 할당"</string>
+    <string name="email_domain_assign_pending_hint" formatted="false">"할당된 접두사는 구성원이 수락할 때까지 대기 상태로 유지됩니다."</string>
+    <string name="email_domain_assign_title" formatted="false">"도메인 접두사 할당"</string>
     <string name="email_domain_label" formatted="false">"Domain"</string>
+    <string name="email_domain_member_account_label" formatted="false">"구성원 dMsg 계정 또는 @핸들"</string>
+    <string name="email_domain_member_account_placeholder" formatted="false">"@alice 또는 계정 ID"</string>
+    <string name="email_domain_member_assigned" formatted="false">"접두사가 할당되었습니다"</string>
+    <string name="email_domain_member_pending" formatted="false">"수락 대기 중"</string>
+    <string name="email_domain_member_prefixes_label" formatted="false">"접두사(쉼표로 구분)"</string>
+    <string name="email_domain_member_revoked" formatted="false">"접두사가 회수되었습니다"</string>
+    <string name="email_domain_member_upgrade_hint" formatted="false">"다른 계정에 접두사를 위임하려면 Plus 이상으로 업그레이드하세요."</string>
+    <string name="email_domain_members_heading" formatted="false">"구성원 접두사"</string>
+    <string name="email_domain_members_summary" formatted="true">"%1$d / %2$d 계정 · %3$d / %4$d 접두사"</string>
+    <string name="email_domain_owner_self" formatted="false">"나(소유자)"</string>
+    <string name="email_domain_reputation_paused" formatted="false">"평판으로 일시 중지"</string>
+    <string name="email_domain_revoke_body" formatted="false">"회수하면 이 접두사의 향후 메일이 해당 계정으로 전달되지 않습니다. 이미 받은 메일은 그대로 남습니다."</string>
+    <string name="email_domain_revoke_prefix" formatted="false">"철회"</string>
+    <string name="email_domain_revoke_prefix_row" formatted="true">"회수 %1$s"</string>
+    <string name="email_domain_revoke_title" formatted="false">"접두사를 회수할까요?"</string>
     <string name="email_domain_verified" formatted="false">"Domain DNS verified"</string>
     <string name="email_downgrade_free_notice" formatted="false">"Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses."</string>
     <string name="email_downgrade_paid_notice" formatted="false">"Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending."</string>
@@ -217,6 +235,18 @@
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"보낸 사람"</string>
     <string name="email_sent" formatted="false">"보냄"</string>
+    <string name="email_shared_domain_accept" formatted="false">"수락"</string>
+    <string name="email_shared_domain_accepted" formatted="false">"도메인 접두사를 수락했습니다"</string>
+    <string name="email_shared_domain_decline" formatted="false">"거절"</string>
+    <string name="email_shared_domain_declined" formatted="false">"도메인 초대를 거절했습니다"</string>
+    <string name="email_shared_domain_leave" formatted="false">"도메인 나가기"</string>
+    <string name="email_shared_domain_leave_body" formatted="false">"나가면 이 도메인의 모든 내 접두사가 즉시 해제됩니다. 이미 받은 메일은 로컬에 암호화되어 유지됩니다."</string>
+    <string name="email_shared_domain_leave_title" formatted="false">"도메인에서 나갈까요?"</string>
+    <string name="email_shared_domain_left" formatted="false">"공유 도메인에서 나갔습니다"</string>
+    <string name="email_shared_domain_owner" formatted="false">"도메인 소유자"</string>
+    <string name="email_shared_domain_pending_notice" formatted="true">"%1$s이(가) 할당되었습니다. 수락하여 수신을 시작하세요."</string>
+    <string name="email_shared_domains_hint" formatted="false">"다른 도메인 소유자가 할당한 메일 접두사입니다. 수락하면 암호화된 메일이 내 받은편지함으로 전달됩니다."</string>
+    <string name="email_shared_domains_title" formatted="false">"공유 도메인 메일함"</string>
     <string name="email_signature" formatted="false">"서명"</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"외부 SMTP 발신자(%1$s)가 서명된 PQMail 발신자(%2$s)와 일치하지 않습니다."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"은밀한 전달 의심: 이 PQMail 메시지가 서명된 헤더에 없는 수신자에게 다시 암호화되었습니다."</string>
@@ -230,6 +260,7 @@
     <string name="email_trash" formatted="false">"휴지통"</string>
     <string name="email_unbind_domain" formatted="false">"Unbind domain"</string>
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
+    <string name="email_unbind_domain_force_body" formatted="true">"이 도메인에 아직 다른 구성원 계정 %1$d개가 연결되어 있습니다. 연결 해제 시 모든 위임이 즉시 취소되고 모두의 메일 라우팅이 중단됩니다."</string>
     <string name="email_unbind_domain_title" formatted="false">"Unbind domain?"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>

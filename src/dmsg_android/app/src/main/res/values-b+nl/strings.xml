@@ -143,7 +143,25 @@
     <string name="email_destroy_alias_title" formatted="false">"Destroy alias permanently?"</string>
     <string name="email_dns_instructions" formatted="false">"Add the TXT verification record and MX records at your DNS provider, then verify."</string>
     <string name="email_dns_issue" formatted="false">"DNS issue"</string>
+    <string name="email_domain_assign_member" formatted="false">"Prefix toewijzen"</string>
+    <string name="email_domain_assign_pending_hint" formatted="false">"Toegewezen prefixen blijven in behandeling totdat het lid accepteert."</string>
+    <string name="email_domain_assign_title" formatted="false">"Domeinprefix toewijzen"</string>
     <string name="email_domain_label" formatted="false">"Domain"</string>
+    <string name="email_domain_member_account_label" formatted="false">"dMsg-account of @handle van lid"</string>
+    <string name="email_domain_member_account_placeholder" formatted="false">"@alice of account-ID"</string>
+    <string name="email_domain_member_assigned" formatted="false">"Prefix toegewezen"</string>
+    <string name="email_domain_member_pending" formatted="false">"Wacht op acceptatie"</string>
+    <string name="email_domain_member_prefixes_label" formatted="false">"Prefixen (gescheiden door komma’s)"</string>
+    <string name="email_domain_member_revoked" formatted="false">"Prefix ingetrokken"</string>
+    <string name="email_domain_member_upgrade_hint" formatted="false">"Upgrade naar Plus of hoger om prefixen aan andere accounts te delegeren."</string>
+    <string name="email_domain_members_heading" formatted="false">"Ledenprefixen"</string>
+    <string name="email_domain_members_summary" formatted="true">"%1$d / %2$d accounts · %3$d / %4$d prefixen"</string>
+    <string name="email_domain_owner_self" formatted="false">"Jij (eigenaar)"</string>
+    <string name="email_domain_reputation_paused" formatted="false">"Gepauzeerd (reputatie)"</string>
+    <string name="email_domain_revoke_body" formatted="false">"Intrekken stopt de bezorging van toekomstige e-mail voor dit prefix naar dat account. Eerder ontvangen e-mail blijft in hun inbox."</string>
+    <string name="email_domain_revoke_prefix" formatted="false">"Intrekken"</string>
+    <string name="email_domain_revoke_prefix_row" formatted="true">"Intrekken %1$s"</string>
+    <string name="email_domain_revoke_title" formatted="false">"Prefix intrekken?"</string>
     <string name="email_domain_verified" formatted="false">"Domain DNS verified"</string>
     <string name="email_downgrade_free_notice" formatted="false">"Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses."</string>
     <string name="email_downgrade_paid_notice" formatted="false">"Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending."</string>
@@ -217,6 +235,18 @@
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"Afzender"</string>
     <string name="email_sent" formatted="false">"Verzonden"</string>
+    <string name="email_shared_domain_accept" formatted="false">"Accepteren"</string>
+    <string name="email_shared_domain_accepted" formatted="false">"Domeinprefix geaccepteerd"</string>
+    <string name="email_shared_domain_decline" formatted="false">"Weigeren"</string>
+    <string name="email_shared_domain_declined" formatted="false">"Domeinuitnodiging geweigerd"</string>
+    <string name="email_shared_domain_leave" formatted="false">"Domein verlaten"</string>
+    <string name="email_shared_domain_leave_body" formatted="false">"Verlaten geeft direct al je prefixen op dit domein vrij. Eerder ontvangen e-mail blijft lokaal versleuteld."</string>
+    <string name="email_shared_domain_leave_title" formatted="false">"Domein verlaten?"</string>
+    <string name="email_shared_domain_left" formatted="false">"Gedeeld domein verlaten"</string>
+    <string name="email_shared_domain_owner" formatted="false">"Domeineigenaar"</string>
+    <string name="email_shared_domain_pending_notice" formatted="true">"%1$s toegewezen. Accepteer om e-mail te ontvangen."</string>
+    <string name="email_shared_domains_hint" formatted="false">"Prefixen op domeinen van anderen. Accepteren activeert versleutelde bezorging in je inbox."</string>
+    <string name="email_shared_domains_title" formatted="false">"Gedeelde domeinpostvakken"</string>
     <string name="email_signature" formatted="false">"Handtekening"</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"Buitenste SMTP-afzender (%1$s) komt niet overeen met de ondertekende PQMail-afzender (%2$s)."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"Mogelijk heimelijk doorgestuurd: dit PQMail-bericht is opnieuw versleuteld voor een ontvanger buiten de ondertekende koppen."</string>
@@ -230,6 +260,7 @@
     <string name="email_trash" formatted="false">"Prullenbak"</string>
     <string name="email_unbind_domain" formatted="false">"Unbind domain"</string>
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
+    <string name="email_unbind_domain_force_body" formatted="true">"Dit domein heeft nog %1$d andere ledenaccount(s). Ontkoppelen trekt direct alle gedelegeerde prefixen in en stopt e-mail voor iedereen."</string>
     <string name="email_unbind_domain_title" formatted="false">"Unbind domain?"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>

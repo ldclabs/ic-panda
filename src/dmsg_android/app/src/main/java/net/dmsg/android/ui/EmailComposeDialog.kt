@@ -90,9 +90,19 @@ internal fun EmailComposeDialog(
             cfg.aliases.filter { it.status == "active" && it.outboundEnabled }.forEach {
                 add("${it.aliasNorm}@dmsg.net")
             }
-            cfg.domains.filter { it.status == "active_full" && it.outboundEnabled }.forEach { d ->
+            val seenDomains = LinkedHashSet<String>()
+            cfg.domains.filter { it.status == "active_full" && it.outboundEnabled && !it.reputationSuspended }.forEach { d ->
                 val senders = d.senders.ifEmpty { listOf("me") }
-                senders.forEach { s -> add("$s@${d.domainNorm}") }
+                senders.forEach { s ->
+                    val addr = "$s@${d.domainNorm}"
+                    if (seenDomains.add(addr)) add(addr)
+                }
+            }
+            cfg.domainBindings.filter { it.outboundEnabled && !it.reputationSuspended }.forEach { b ->
+                b.prefixes.filter { it.status == "active" }.forEach { p ->
+                    val addr = "${p.localPart}@${b.domainNorm}"
+                    if (seenDomains.add(addr)) add(addr)
+                }
             }
         }
     }

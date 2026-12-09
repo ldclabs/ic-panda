@@ -2,9 +2,11 @@
   import { onDestroy, untrack } from 'svelte'
   import Checkbox from '../components/Checkbox.svelte'
   import Confirm from '../components/Confirm.svelte'
+  import ContactPicker from '../components/ContactPicker.svelte'
   import CopyButton from '../components/CopyButton.svelte'
   import Dialog from '../components/Dialog.svelte'
   import Icon from '../components/Icon.svelte'
+  import Id from '../components/page/Id.svelte'
   import Locked from '../components/page/Locked.svelte'
   import Notice from '../components/page/Notice.svelte'
   import Pill from '../components/page/Pill.svelte'
@@ -51,17 +53,59 @@
   let aliasInput = $state('')
   let destroyAliasTarget = $state<string | null>(null)
 
+  // Domain member delegation & shared binding state.
+  let assignDomain = $state<string | null>(null)
+  let assignMemberInput = $state('')
+  let assignPrefixesInput = $state('')
+  let contactPickerOpen = $state(false)
+  let revokeTarget = $state<{ domain: string; localPart: string; memberAccount: string } | null>(null)
+  let leaveTarget = $state<string | null>(null)
+
   // Downgrade self-selection dialog state.
   let selectOutboundOpen = $state(false)
   let pickedAliases = $state<string[]>([])
   let pickedDomains = $state<string[]>([])
 
   const unlocked = $derived(status?.state === 'unlocked')
+  const myAccount = $derived<string>(status?.account ?? '')
   const liveAliases = $derived(
     (settings?.aliases ?? []).filter((a: any) => a.status !== 'tombstoned')
   )
   const domains = $derived(settings?.domains ?? [])
+  const domainBindings = $derived<any[]>(settings?.domain_bindings ?? [])
+  const domainMemberLimit = $derived<number>(settings?.domain_member_limit ?? 1)
+  const domainPrefixLimit = $derived<number>(settings?.domain_prefix_limit ?? 10)
   const externalPolicy = $derived(settings?.external_policy ?? 'external_screener')
+
+  function domainMemberRows(d: any): Array<{ local_part: string; member_account: string; status: string }> {
+    if (Array.isArray(d?.members) && d.members.length > 0) return d.members
+    const senders: string[] = Array.isArray(d?.senders) ? d.senders : []
+    return senders.map((local_part) => ({
+      local_part,
+      member_account: myAccount,
+      status: 'active'
+    }))
+  }
+
+  function domainOtherMembers(d: any): string[] {
+    const accounts = new Set<string>()
+    for (const row of domainMemberRows(d)) {
+      if (row.member_account && row.member_account !== myAccount) accounts.add(row.member_account)
+    }
+    return [...accounts]
+  }
+
+  function domainDistinctAccountCount(d: any): number {
+    const accounts = new Set<string>()
+    if (myAccount) accounts.add(myAccount)
+    for (const row of domainMemberRows(d)) {
+      if (row.member_account) accounts.add(row.member_account)
+    }
+    return Math.max(1, accounts.size)
+  }
+
+  const unbindTargetEntry = $derived(domains.find((d: any) => d.domain_norm === unbindTarget) ?? null)
+  const unbindOtherMemberCount = $derived(unbindTargetEntry ? domainOtherMembers(unbindTargetEntry).length : 0)
 
   function generateRandomAlias(): string {
     const words = ['moss', 'fern', 'pine', 'sage', 'reed', 'cove', 'vale', 'mist', 'oak', 'dew']
@@ -232,13 +276,96 @@
     if (!unbindTarget) return
     busy = true
     try {
-      await call('email/domain', { action: 'unbind', domain: unbindTarget })
-      claimedRecords.delete(unbindTarget)
+      const target = unbindTarget
+      const force = unbindOtherMemberCount > 0 ? true : undefined
+      await call('email/domain', { action: 'unbind', domain: target, ...(force ? { force } : {}) })
+      claimedRecords.delete(target)
       toast(() => t('emailDomainUnboundToast'))
       await refreshSettings()
     } finally {
       busy = false
     }
+  }
+
+  function openAssignDialog(domainName: string) {
+    dialogError = ''
+    assignMemberInput = ''
+    assignPrefixesInput = ''
+    assignDomain = domainName
+  }
+
+  async function assignMemberPrefixes() {
+    if (!assignDomain || !assignMemberInput.trim() || !assignPrefixesInput.trim() || busy) return
+    const prefixes = assignPrefixesInput
+      .split(/[,;\s]+/)
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean)
+    if (prefixes.length === 0) return
+    busy = true
+    dialogError = ''
+    try {
+      const targetMember = assignMemberInput.trim()
+      await call('email/domain_member', {
+        action: 'assign',
+        domain: assignDomain,
+        member_account: targetMember,
+        prefixes
+      })
+      if (!alive) return
+      assignDomain = null
+      toast(() => (targetMember === myAccount ? t('updated') : t('emailDomainMemberAssignedToast')))
+      await refreshSettings()
+    } catch (e) {
+      if (alive) dialogError = errorText(e)
+    } finally {
+      busy = false
+    }
+  }
+
+  async function confirmRevokePrefix() {
+    if (!revokeTarget) return
+    busy = true
+    try {
+      await call('email/domain_member', {
+        action: 'revoke',
+        domain: revokeTarget.domain,
+        prefixes: [revokeTarget.localPart]
+      })
+      toast(() => t('emailDomainMemberRevokedToast'))
+      await refreshSettings()
+    } finally {
+      busy = false
+    }
+  }
+
+  async function respondSharedDomain(domainName: string, action: 'accept' | 'decline' | 'leave') {
+    if (busy) return
+    busy = true
+    error = ''
+    try {
+      await call('email/domain_member', { action, domain: domainName })
+      if (!alive) return
+      toast(() =>
+        action === 'accept'
+          ? t('emailSharedDomainAcceptedToast')
+          : action === 'decline'
+            ? t('emailSharedDomainDeclinedToast')
+            : t('emailSharedDomainLeftToast')
+      )
+      await refreshSettings()
+    } catch (e) {
+      if (alive) {
+        if (action === 'leave') throw e
+        toast(() => errorText(e))
+      }
+    } finally {
+      busy = false
+    }
+  }
+
+  async function confirmLeaveDomain() {
+    if (!leaveTarget) return
+    await respondSharedDomain(leaveTarget, 'leave')
   }
 
   function openNewAliasDialog() {
@@ -339,6 +466,11 @@
   }
 
   $effect(() => {
+    void [assignMemberInput, assignPrefixesInput]
+    if (assignDomain) dialogError = ''
+  })
+
+  $effect(() => {
     if (unlocked) untrack(() => void refreshSettings())
     else claimedRecords.clear()
   })
@@ -395,24 +527,31 @@
           <div class="grid gap-2.5">
             {#each domains as d (d.domain_norm)}
               {@const needsDkim = d.status === 'active_inbound_only' && settings.outbound_allowed && d.dkim_verified_at == null}
+              {@const memberRows = domainMemberRows(d)}
+              {@const ownerRows = memberRows.filter((row) => row.member_account === myAccount)}
+              {@const accountCount = domainDistinctAccountCount(d)}
               <div class="grid gap-2 rounded-xl border border-line bg-surface-2/60 p-3.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <bdi dir="ltr" class="min-w-0 break-all font-mono text-body font-medium text-ink">{d.domain_norm}</bdi>
                   <div class="flex flex-wrap items-center gap-2">
                     <Pill
-                      tone={d.status === 'active_full'
-                        ? 'ok'
-                        : d.status === 'suspended_dns' || d.status === 'suspended_reputation'
-                          ? 'danger'
-                          : 'warn'}
+                      tone={d.reputation_suspended
+                        ? 'danger'
+                        : d.status === 'active_full'
+                          ? 'ok'
+                          : d.status === 'suspended_dns' || d.status === 'suspended_reputation'
+                            ? 'danger'
+                            : 'warn'}
                     >
-                      {d.status === 'active_full'
-                        ? t('emailDomainStatusFull')
-                        : d.status === 'active_inbound_only'
-                          ? t('emailInboundOnly')
-                          : d.status === 'pending_verify'
-                            ? t('emailDomainStatusPending')
-                            : t('emailDomainStatusDnsError')}
+                      {d.reputation_suspended || d.status === 'suspended_reputation'
+                        ? t('emailDomainStatusReputation')
+                        : d.status === 'active_full'
+                          ? t('emailDomainStatusFull')
+                          : d.status === 'active_inbound_only'
+                            ? t('emailInboundOnly')
+                            : d.status === 'pending_verify'
+                              ? t('emailDomainStatusPending')
+                              : t('emailDomainStatusDnsError')}
                     </Pill>
                     {#if d.status === 'pending_verify' || d.status === 'suspended_dns' || needsDkim}
                       <button
@@ -443,11 +582,159 @@
                 >
                   {t('emailDomainCatchAll')}
                 </Switch>
+                {#if d.status !== 'pending_verify' || memberRows.length > 0}
+                  <div class="mt-1 grid gap-2 border-t border-line/70 pt-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-callout font-medium text-ink">{t('emailDomainMembersHeading')}</span>
+                        <Pill tone="neutral">
+                          {t('emailDomainMembersQuota', { used: accountCount, max: domainMemberLimit })}
+                        </Pill>
+                        <Pill tone="neutral">
+                          {t('emailDomainPrefixesQuota', { used: memberRows.length, max: domainPrefixLimit })}
+                        </Pill>
+                      </div>
+                      <button
+                        type="button"
+                        class={buttonClass('secondary', 'xs')}
+                        disabled={busy || d.status === 'pending_verify' || domainMemberLimit <= 1}
+                        onclick={() => openAssignDialog(d.domain_norm)}
+                        data-testid={`email-domain-assign-btn-${d.domain_norm}`}
+                      >
+                        <Icon name="add" />
+                        {t('emailDomainAssignMember')}
+                      </button>
+                    </div>
+                    {#if domainMemberLimit <= 1}
+                      <p class="text-caption text-muted">{t('emailDomainMemberUpgradeHint')}</p>
+                    {/if}
+                    {#if memberRows.length > 0}
+                      <div class="grid gap-1.5">
+                        {#each memberRows as row (`${row.local_part}:${row.member_account}`)}
+                          {@const isSelf = row.member_account === myAccount}
+                          <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line/60 bg-surface-1/70 px-2.5 py-1.5">
+                            <div class="flex min-w-0 flex-wrap items-center gap-2">
+                              <bdi dir="ltr" class="min-w-0 break-all font-mono text-code text-ink">{row.local_part}@{d.domain_norm}</bdi>
+                              <CopyButton class={buttonClass('ghost', 'xs')} value={`${row.local_part}@${d.domain_norm}`} label={t('copy')} />
+                              {#if isSelf}
+                                <Pill tone="neutral">{t('emailDomainOwnerSelf')}</Pill>
+                              {:else}
+                                <Id id={row.member_account} />
+                              {/if}
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                              <Pill tone={row.status === 'active' ? 'ok' : 'warn'}>
+                                {row.status === 'active' ? t('emailDomainMemberActive') : t('emailDomainMemberPending')}
+                              </Pill>
+                              {#if !isSelf || ownerRows.length > 1}
+                                <button
+                                  type="button"
+                                  class={buttonClass('danger', 'xs')}
+                                  disabled={busy}
+                                  onclick={() => (revokeTarget = { domain: d.domain_norm, localPart: row.local_part, memberAccount: row.member_account })}
+                                >
+                                  {t('emailDomainRevokePrefix')}
+                                </button>
+                              {/if}
+                            </div>
+                          </div>
+                        {/each}
+                      </div>
+                    {/if}
+                  </div>
+                {/if}
               </div>
             {/each}
           </div>
         {/if}
       </Section>
+
+      {#if domainBindings.length > 0}
+        <Section title={t('emailSharedDomainsTitle')} description={t('emailSharedDomainsHint')} icon="members" testid="email-shared-domains-section">
+          <div class="grid gap-2.5">
+            {#each domainBindings as b (b.domain_norm)}
+              {@const pendingPrefixes = (b.prefixes ?? []).filter((p: any) => p.status === 'pending_accept')}
+              {@const activePrefixes = (b.prefixes ?? []).filter((p: any) => p.status === 'active')}
+              <div class="grid gap-2.5 rounded-xl border border-line bg-surface-2/60 p-3.5" data-testid={`email-shared-domain-${b.domain_norm}`}>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <bdi dir="ltr" class="min-w-0 break-all font-mono text-body font-medium text-ink">{b.domain_norm}</bdi>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <Pill
+                      tone={b.reputation_suspended || b.domain_status === 'suspended_dns'
+                        ? 'danger'
+                        : b.outbound_enabled
+                          ? 'ok'
+                          : 'neutral'}
+                    >
+                      {b.reputation_suspended
+                        ? t('emailDomainStatusReputation')
+                        : b.domain_status === 'suspended_dns'
+                          ? t('emailDomainStatusDnsError')
+                          : b.outbound_enabled
+                            ? t('emailDomainStatusFull')
+                            : t('emailInboundOnly')}
+                    </Pill>
+                    {#if activePrefixes.length > 0}
+                      <button
+                        type="button"
+                        class={buttonClass('danger', 'xs')}
+                        disabled={busy}
+                        onclick={() => (leaveTarget = b.domain_norm)}
+                      >
+                        {t('emailSharedDomainLeave')}
+                      </button>
+                    {/if}
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-caption text-muted">
+                  <span>{t('emailSharedDomainOwner')}</span>
+                  <Id id={b.owner_account} />
+                </div>
+                {#if pendingPrefixes.length > 0}
+                  <Notice tone="info">
+                    {t('emailSharedDomainPendingNotice', {
+                      prefixes: pendingPrefixes.map((p: any) => `${p.local_part}@${b.domain_norm}`).join(', ')
+                    })}
+                    {#snippet action()}
+                      <div class="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          class={buttonClass('primary', 'xs')}
+                          disabled={busy}
+                          onclick={() => respondSharedDomain(b.domain_norm, 'accept')}
+                        >
+                          {t('emailSharedDomainAccept')}
+                        </button>
+                        <button
+                          type="button"
+                          class={buttonClass('ghost', 'xs')}
+                          disabled={busy}
+                          onclick={() => respondSharedDomain(b.domain_norm, 'decline')}
+                        >
+                          {t('emailSharedDomainDecline')}
+                        </button>
+                      </div>
+                    {/snippet}
+                  </Notice>
+                {/if}
+                {#if activePrefixes.length > 0}
+                  <div class="grid gap-1.5">
+                    {#each activePrefixes as p (p.local_part)}
+                      <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line/60 bg-surface-1/70 px-2.5 py-1.5">
+                        <div class="flex min-w-0 flex-wrap items-center gap-2">
+                          <bdi dir="ltr" class="min-w-0 break-all font-mono text-code text-ink">{p.local_part}@{b.domain_norm}</bdi>
+                          <CopyButton class={buttonClass('ghost', 'xs')} value={`${p.local_part}@${b.domain_norm}`} label={t('copy')} />
+                        </div>
+                        <Pill tone="ok">{t('emailDomainMemberActive')}</Pill>
+                      </div>
+                    {/each}
+                  </div>
+                {/if}
+              </div>
+            {/each}
+          </div>
+        </Section>
+      {/if}
 
       <Section title={t('emailTabAliases')} description={t('emailAliasesHint')} icon="key">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -721,16 +1008,104 @@
     </div>
   </Dialog>
 
+  <!-- Assign Domain Member Prefix Dialog -->
+  <Dialog
+    dismissible={!busy}
+    bind:open={() => assignDomain !== null, (open) => { if (!open) assignDomain = null }}
+    title={t('emailDomainAssignDialogTitle')}
+    testid="email-domain-assign-dialog"
+  >
+    <div class="grid gap-3">
+      {#if assignDomain}
+        <bdi dir="ltr" class="font-mono text-callout text-muted">@{assignDomain}</bdi>
+      {/if}
+      {#if dialogError}<Notice tone="danger">{dialogError}</Notice>{/if}
+      <div class="flex items-end gap-2">
+        <div class="min-w-0 flex-1">
+          <TextField
+            id="email-domain-member-account"
+            bind:value={assignMemberInput}
+            label={t('emailDomainMemberAccountLabel')}
+            placeholder={t('emailDomainMemberAccountPlaceholder')}
+            disabled={busy}
+            data-testid="email-domain-member-account"
+          />
+        </div>
+        <button
+          type="button"
+          class={buttonClass('secondary', 'sm')}
+          disabled={busy}
+          onclick={() => (contactPickerOpen = true)}
+        >
+          {t('emailDomainPickContact')}
+        </button>
+      </div>
+      <TextField
+        id="email-domain-member-prefixes"
+        bind:value={assignPrefixesInput}
+        label={t('emailDomainMemberPrefixesLabel')}
+        placeholder={t('emailDomainMemberPrefixesPlaceholder')}
+        disabled={busy}
+        data-testid="email-domain-member-prefixes"
+      />
+      <div class="flex justify-end gap-2">
+        <button type="button" class={buttonClass('ghost', 'sm')} disabled={busy} onclick={() => (assignDomain = null)}>{t('cancel')}</button>
+        <button
+          type="button"
+          class={buttonClass('primary', 'sm')}
+          disabled={busy || !assignMemberInput.trim() || !assignPrefixesInput.trim()}
+          onclick={assignMemberPrefixes}
+          data-testid="email-domain-assign-submit"
+        >
+          {t('emailDomainAssignMember')}
+        </button>
+      </div>
+    </div>
+  </Dialog>
+
+  <ContactPicker
+    bind:open={contactPickerOpen}
+    mode="dmsg"
+    onPick={(picked) => {
+      if (picked.accountId) assignMemberInput = picked.accountId
+      else if (picked.handle) assignMemberInput = `@${picked.handle}`
+    }}
+  />
+
   <Confirm
     bind:open={() => unbindTarget !== null, (open) => { if (!open) unbindTarget = null }}
     focusCancel
     title={t('emailUnbindDomain')}
-    description={t('emailUnbindDomainConfirm')}
+    description={unbindOtherMemberCount > 0
+      ? t('emailDomainUnbindForceConfirm', { count: unbindOtherMemberCount })
+      : t('emailUnbindDomainConfirm')}
     confirm={t('emailUnbindDomain')}
     tone="danger"
     onConfirm={confirmUnbindDomain}
     onReview={refreshSettings}
   >{#snippet body()}<bdi dir="ltr" class="select-text break-all font-mono text-body">{unbindTarget}</bdi>{/snippet}</Confirm>
+
+  <Confirm
+    bind:open={() => revokeTarget !== null, (open) => { if (!open) revokeTarget = null }}
+    focusCancel
+    title={t('emailDomainRevokePrefix')}
+    description={t('emailDomainRevokeConfirm')}
+    confirm={t('emailDomainRevokePrefix')}
+    tone="danger"
+    onConfirm={confirmRevokePrefix}
+    onReview={refreshSettings}
+  >{#snippet body()}{#if revokeTarget}<bdi dir="ltr" class="select-text break-all font-mono text-body">{revokeTarget.localPart}@{revokeTarget.domain}</bdi>{/if}{/snippet}</Confirm>
+
+  <Confirm
+    bind:open={() => leaveTarget !== null, (open) => { if (!open) leaveTarget = null }}
+    focusCancel
+    title={t('emailSharedDomainLeave')}
+    description={t('emailSharedDomainLeaveConfirm')}
+    confirm={t('emailSharedDomainLeave')}
+    tone="danger"
+    onConfirm={confirmLeaveDomain}
+    onReview={refreshSettings}
+  >{#snippet body()}<bdi dir="ltr" class="select-text break-all font-mono text-body">{leaveTarget}</bdi>{/snippet}</Confirm>
 
   <Confirm
     bind:open={() => destroyAliasTarget !== null, (open) => { if (!open) destroyAliasTarget = null }}

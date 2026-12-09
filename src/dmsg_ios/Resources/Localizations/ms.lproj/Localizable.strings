@@ -6,6 +6,8 @@
 	<string>%@ / %@</string>
 	<key>%@@dmsg.net</key>
 	<string>%@@dmsg.net</string>
+	<key>%lld / %lld accounts · %lld / %lld prefixes</key>
+	<string>%lld / %lld akaun · %lld / %lld awalan</string>
 	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
 	<string>%lld peranti dibenarkan belum mendaftar kunci pascakuantum. Kemas kini peranti tersebut sebelum mengaktifkan kunci pascakuantum.</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
@@ -20,6 +22,8 @@
 	<string>30 hari</string>
 	<key>7 days</key>
 	<string>7 hari</string>
+	<key>@alice or account ID</key>
+	<string>@alice atau ID akaun</string>
 	<key>@handle or email</key>
 	<string>@nama atau e-mel</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
@@ -328,6 +332,14 @@
 	<string>Butiran aset tidak tersedia. Cuba lagi sebelum memasukkan amaun.</string>
 	<key>Asset identifier</key>
 	<string>Pengecam aset</string>
+	<key>Assign domain prefix</key>
+	<string>Tetapkan awalan domain</string>
+	<key>Assign prefix</key>
+	<string>Tetapkan awalan</string>
+	<key>Assigned %@. Accept to start receiving mail.</key>
+	<string>Ditetapkan: %@. Terima untuk mula menerima mel.</string>
+	<key>Assigned prefixes stay pending until the member accepts.</key>
+	<string>Awalan yang ditetapkan kekal menunggu sehingga ahli menerimanya.</string>
 	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
 	<string>Sekurang-kurangnya 6 aksara. Simpan kata laluan berasingan. dMsg tidak boleh memulihkannya.</string>
 	<key>At most %lld names at a time.</key>
@@ -996,6 +1008,8 @@
 	<string>Tarikh</string>
 	<key>Days before removal</key>
 	<string>Tempoh simpanan (hari)</string>
+	<key>Decline</key>
+	<string>Tolak</string>
 	<key>Delegated agent</key>
 	<string>Ejen diwakilkan</string>
 	<key>Delegation</key>
@@ -1128,6 +1142,12 @@
 	<string>Domain</string>
 	<key>Domain DNS verified</key>
 	<string>Domain DNS verified</string>
+	<key>Domain invite declined</key>
+	<string>Jemputan domain ditolak</string>
+	<key>Domain owner</key>
+	<string>Pemilik domain</string>
+	<key>Domain prefix accepted</key>
+	<string>Awalan domain diterima</string>
 	<key>Domain unbound</key>
 	<string>Domain unbound</string>
 	<key>Done</key>
@@ -1670,16 +1690,24 @@
 	<string>Tinggalkan</string>
 	<key>Leave conversation</key>
 	<string>Tinggalkan perbualan</string>
+	<key>Leave domain</key>
+	<string>Keluar dari domain</string>
+	<key>Leave domain?</key>
+	<string>Keluar dari domain?</string>
 	<key>Leave empty to keep existing value</key>
 	<string>Biarkan kosong untuk mengekalkan nilai sedia ada</string>
 	<key>Leave this form?</key>
 	<string>Keluar daripada borang ini?</string>
 	<key>Leave this step behind?</key>
 	<string>Tinggalkan langkah ini?</string>
+	<key>Leaving immediately releases all your prefixes on this domain. Existing mail already in your inbox stays encrypted locally.</key>
+	<string>Keluar melepaskan semua awalan anda pada domain ini serta-merta. Mel sedia ada kekal tersulit secara setempat.</string>
 	<key>Left behind</key>
 	<string>Ditinggalkan</string>
 	<key>Left out</key>
 	<string>Dikecualikan</string>
+	<key>Left shared domain</key>
+	<string>Keluar dari domain kongsi</string>
 	<key>Legacy</key>
 	<string>Legasi</string>
 	<key>Legacy dMsg encrypted letter</key>
@@ -1816,8 +1844,12 @@
 	<string>ID akaun ahli</string>
 	<key>Member account or Principal</key>
 	<string>Akaun ahli atau Principal</string>
+	<key>Member dMsg account or @handle</key>
+	<string>Akaun dMsg ahli atau @handle</string>
 	<key>Member label</key>
 	<string>Label ahli</string>
+	<key>Member prefixes</key>
+	<string>Awalan ahli</string>
 	<key>Members</key>
 	<string>Ahli</string>
 	<key>Merge individual fields</key>
@@ -2300,6 +2332,8 @@
 	<string>Pembayaran</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
+	<key>Pending acceptance</key>
+	<string>Menunggu penerimaan</string>
 	<key>Pending account recovery</key>
 	<string>Pemulihan akaun belum selesai</string>
 	<key>Pending backups</key>
@@ -2364,6 +2398,14 @@
 	<string>Dasar pemulihan pascakuantum</string>
 	<key>Post-quantum: %lld / %lld devices</key>
 	<string>Pascakuantum: %1$lld / %2$lld peranti</string>
+	<key>Prefix assigned</key>
+	<string>Awalan ditetapkan</string>
+	<key>Prefix revoked</key>
+	<string>Awalan dibatalkan</string>
+	<key>Prefixes (comma-separated)</key>
+	<string>Awalan (dipisahkan koma)</string>
+	<key>Prefixes on domains owned by others. Accepting activates encrypted delivery to your inbox.</key>
+	<string>Awalan pada domain milik orang lain. Penerimaan mengaktifkan penghantaran tersulit ke peti masuk anda.</string>
 	<key>Prepare selected snapshot</key>
 	<string>Sediakan syot kilat yang dipilih</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2722,6 +2764,8 @@
 	<string>Laporan diterima untuk semakan</string>
 	<key>Reported account</key>
 	<string>Akaun yang dilaporkan</string>
+	<key>Reputation paused</key>
+	<string>Dijeda (reputasi)</string>
 	<key>Request ID</key>
 	<string>Minta ID</string>
 	<key>Request a signature</key>
@@ -2926,6 +2970,8 @@
 	<string>Batalkan atau batalkan</string>
 	<key>Revoke or cancel this link</key>
 	<string>Batalkan atau batalkan pautan ini</string>
+	<key>Revoke prefix?</key>
+	<string>Batalkan awalan?</string>
 	<key>Revoke the old credential at its provider</key>
 	<string>Batalkan kelayakan lama di pembekalnya</string>
 	<key>Revoke the old device</key>
@@ -2950,6 +2996,8 @@
 	<string>Pembatalan menghentikan muat turun seterusnya. Salinan yang disimpan kekal.</string>
 	<key>Revoking stops new downloads through this link. Local files stay; downloads already started and downloaded copies cannot be recalled.</key>
 	<string>Pembatalan menghentikan muat turun baharu melalui pautan ini. Fail tempatan kekal; muat turun sudah dimulakan dan salinan yang dimuat turun tidak dapat ditarik balik.</string>
+	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
+	<string>Pembatalan menghentikan penghalaan mel masa hadapan bagi awalan ini ke akaun tersebut. Mel sedia ada kekal dalam peti masuk mereka.</string>
 	<key>Role</key>
 	<string>Peranan</string>
 	<key>Rotate conversation keys</key>
@@ -3248,6 +3296,8 @@
 	<string>Share vCard</string>
 	<key>Shared copies leave dMsg's protection and cannot be recalled.</key>
 	<string>Salinan yang dikongsi meninggalkan perlindungan dMsg dan tidak boleh ditarik balik.</string>
+	<key>Shared domain mailboxes</key>
+	<string>Peti mel domain kongsi</string>
 	<key>Shared items are unavailable. Open the app again after unlocking this device.</key>
 	<string>Item yang dikongsi tidak tersedia. Buka apl sekali lagi selepas membuka kunci peranti ini.</string>
 	<key>Shared items are waiting on this device. Importing encrypts them into the currently selected account.</key>
@@ -3636,6 +3686,8 @@
 	<string>Peranti ini mungkin menerima kandungan peribadi anda. Kunci penyulitan kandungan induk mesti diedarkan semula selepas diluluskan.</string>
 	<key>This device replaces</key>
 	<string>Peranti ini menggantikan</string>
+	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
+	<string>Domain ini masih mempunyai %lld akaun ahli lain. Nyahikat akan membatalkan semua awalan yang diwakilkan serta-merta dan menghentikan mel untuk semua orang.</string>
 	<key>This file cannot be opened. You can delete it.</key>
 	<string>Fail ini tidak dapat dibuka. Anda boleh memadamnya.</string>
 	<key>This file exceeds the size limit for this operation.</key>
@@ -3888,6 +3940,8 @@
 	<string>Naik taraf perlindungan perkakasan</string>
 	<key>Upgrade to %@</key>
 	<string>Naik taraf ke %@</string>
+	<key>Upgrade to Plus or higher to delegate prefixes to other accounts.</key>
+	<string>Naik taraf ke Plus atau lebih tinggi untuk mewakilkan awalan kepada akaun lain.</string>
 	<key>Uploading</key>
 	<string>Memuat naik</string>
 	<key>Uploading encrypted backup</key>
@@ -4102,6 +4156,8 @@
 	<string>Catat atau cetak kad ini dan simpan secara luar talian. Benih rahsia tidak pernah disimpan pada peranti ini.</string>
 	<key>Yes</key>
 	<string>Ya</string>
+	<key>You (owner)</key>
+	<string>Anda (pemilik)</string>
 	<key>You are using the latest version.</key>
 	<string>Anda sedang menggunakan versi terkini.</string>
 	<key>You are viewing an immutable historical version.</key>

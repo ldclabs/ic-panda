@@ -143,7 +143,25 @@
     <string name="email_destroy_alias_title" formatted="false">"Destroy alias permanently?"</string>
     <string name="email_dns_instructions" formatted="false">"Add the TXT verification record and MX records at your DNS provider, then verify."</string>
     <string name="email_dns_issue" formatted="false">"DNS issue"</string>
+    <string name="email_domain_assign_member" formatted="false">"Tetapkan awalan"</string>
+    <string name="email_domain_assign_pending_hint" formatted="false">"Awalan yang ditetapkan kekal menunggu sehingga ahli menerimanya."</string>
+    <string name="email_domain_assign_title" formatted="false">"Tetapkan awalan domain"</string>
     <string name="email_domain_label" formatted="false">"Domain"</string>
+    <string name="email_domain_member_account_label" formatted="false">"Akaun dMsg ahli atau @handle"</string>
+    <string name="email_domain_member_account_placeholder" formatted="false">"@alice atau ID akaun"</string>
+    <string name="email_domain_member_assigned" formatted="false">"Awalan ditetapkan"</string>
+    <string name="email_domain_member_pending" formatted="false">"Menunggu penerimaan"</string>
+    <string name="email_domain_member_prefixes_label" formatted="false">"Awalan (dipisahkan koma)"</string>
+    <string name="email_domain_member_revoked" formatted="false">"Awalan dibatalkan"</string>
+    <string name="email_domain_member_upgrade_hint" formatted="false">"Naik taraf ke Plus atau lebih tinggi untuk mewakilkan awalan kepada akaun lain."</string>
+    <string name="email_domain_members_heading" formatted="false">"Awalan ahli"</string>
+    <string name="email_domain_members_summary" formatted="true">"%1$d / %2$d akaun · %3$d / %4$d awalan"</string>
+    <string name="email_domain_owner_self" formatted="false">"Anda (pemilik)"</string>
+    <string name="email_domain_reputation_paused" formatted="false">"Dijeda (reputasi)"</string>
+    <string name="email_domain_revoke_body" formatted="false">"Pembatalan menghentikan penghalaan mel masa hadapan bagi awalan ini ke akaun tersebut. Mel sedia ada kekal dalam peti masuk mereka."</string>
+    <string name="email_domain_revoke_prefix" formatted="false">"Tarik balik"</string>
+    <string name="email_domain_revoke_prefix_row" formatted="true">"Batalkan %1$s"</string>
+    <string name="email_domain_revoke_title" formatted="false">"Batalkan awalan?"</string>
     <string name="email_domain_verified" formatted="false">"Domain DNS verified"</string>
     <string name="email_downgrade_free_notice" formatted="false">"Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses."</string>
     <string name="email_downgrade_paid_notice" formatted="false">"Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending."</string>
@@ -217,6 +235,18 @@
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"Penghantar"</string>
     <string name="email_sent" formatted="false">"Dihantar"</string>
+    <string name="email_shared_domain_accept" formatted="false">"Terima"</string>
+    <string name="email_shared_domain_accepted" formatted="false">"Awalan domain diterima"</string>
+    <string name="email_shared_domain_decline" formatted="false">"Tolak"</string>
+    <string name="email_shared_domain_declined" formatted="false">"Jemputan domain ditolak"</string>
+    <string name="email_shared_domain_leave" formatted="false">"Keluar dari domain"</string>
+    <string name="email_shared_domain_leave_body" formatted="false">"Keluar melepaskan semua awalan anda pada domain ini serta-merta. Mel sedia ada kekal tersulit secara setempat."</string>
+    <string name="email_shared_domain_leave_title" formatted="false">"Keluar dari domain?"</string>
+    <string name="email_shared_domain_left" formatted="false">"Keluar dari domain kongsi"</string>
+    <string name="email_shared_domain_owner" formatted="false">"Pemilik domain"</string>
+    <string name="email_shared_domain_pending_notice" formatted="true">"Ditetapkan: %1$s. Terima untuk mula menerima mel."</string>
+    <string name="email_shared_domains_hint" formatted="false">"Awalan pada domain milik orang lain. Penerimaan mengaktifkan penghantaran tersulit ke peti masuk anda."</string>
+    <string name="email_shared_domains_title" formatted="false">"Peti mel domain kongsi"</string>
     <string name="email_signature" formatted="false">"Tandatangan"</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"Pengirim SMTP luar (%1$s) tidak sepadan dengan pengirim PQMail bertandatangan (%2$s)."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"Kemungkinan pemajuan tersembunyi: mesej PQMail ini disulitkan semula untuk penerima yang tiada dalam pengepala bertandatangan."</string>
@@ -230,6 +260,7 @@
     <string name="email_trash" formatted="false">"Sampah"</string>
     <string name="email_unbind_domain" formatted="false">"Unbind domain"</string>
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
+    <string name="email_unbind_domain_force_body" formatted="true">"Domain ini masih mempunyai %1$d akaun ahli lain. Nyahikat akan membatalkan semua awalan yang diwakilkan serta-merta dan menghentikan mel untuk semua orang."</string>
     <string name="email_unbind_domain_title" formatted="false">"Unbind domain?"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>

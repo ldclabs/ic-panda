@@ -8,15 +8,16 @@ use crate::daemon::Daemon;
 use crate::params::{number, optional, parse, text, to_json};
 use dmsg_client::email::{
     ComposeEmailInput, decide_screener, email_settings, empty_sent, empty_trash,
-    ensure_and_publish_email_key, get_email, manage_email_alias, manage_email_domain, mark_email,
-    outbound_status, screener_status, send_email, sync_emails, update_email_settings,
+    ensure_and_publish_email_key, get_email, manage_email_alias, manage_email_domain,
+    manage_email_domain_member, mark_email, outbound_status, screener_status, send_email,
+    sync_emails, update_email_settings,
 };
 use dmsg_client::hold::{Hold, Unlocked};
 use dmsg_types::{Error, Result};
 use serde_json::Value;
 
 /// The RPC methods this module serves.
-pub(crate) const METHODS: [&str; 21] = [
+pub(crate) const METHODS: [&str; 22] = [
     "email/list",
     "email/counts",
     "email/get",
@@ -37,6 +38,7 @@ pub(crate) const METHODS: [&str; 21] = [
     "email/settings_update",
     "email/alias",
     "email/domain",
+    "email/domain_member",
     "email/outbound_status",
 ];
 
@@ -50,9 +52,11 @@ pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
         | "email/empty_trash"
         | "email/empty_sent"
         | "email/pqmail_forget_pin" => &["email/changed"],
-        "email/settings_update" | "email/alias" | "email/domain" | "email/publish_key" => {
-            &["email/settings_changed"]
-        }
+        "email/settings_update"
+        | "email/alias"
+        | "email/domain"
+        | "email/domain_member"
+        | "email/publish_key" => &["email/settings_changed"],
         _ => &[],
     }
 }
@@ -209,7 +213,34 @@ impl Daemon {
                 let domain = text(params, "domain")?;
                 let catch_all = params["catch_all"].as_bool();
                 let senders = optional_string_vec(params, "senders")?;
-                manage_email_domain(&hold, &action, &domain, catch_all, senders).await
+                let force = params["force"].as_bool();
+                manage_email_domain(&hold, &action, &domain, catch_all, senders, force).await
+            }
+            "email/domain_member" => {
+                let action = text(params, "action")?;
+                let domain = text(params, "domain")?;
+                let member_account = optional(params, "member_account", text)?;
+                let prefixes = optional_string_vec(params, "prefixes")?;
+                let catch_all = params["catch_all"].as_bool();
+                let catch_all_target = if params.get("catch_all_target").is_some() {
+                    if params["catch_all_target"].is_null() {
+                        Some(None)
+                    } else {
+                        Some(Some(text(params, "catch_all_target")?))
+                    }
+                } else {
+                    None
+                };
+                manage_email_domain_member(
+                    &hold,
+                    &action,
+                    &domain,
+                    member_account.as_deref(),
+                    prefixes,
+                    catch_all,
+                    catch_all_target.as_ref().map(|o| o.as_deref()),
+                )
+                .await
             }
             _ => Err(Error::NotFound),
         }

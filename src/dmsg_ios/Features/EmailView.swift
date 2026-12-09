@@ -1597,9 +1597,19 @@ struct EmailComposeSheet: View {
             for a in settings.aliases where a.status == "active" && a.outboundEnabled {
                 list.append("\(a.aliasNorm)@dmsg.net")
             }
-            for d in settings.domains where d.status == "active_full" && d.outboundEnabled {
+            var seenDomains: Set<String> = []
+            for d in settings.domains where d.status == "active_full" && d.outboundEnabled && d.reputationSuspended != true {
                 let senders = d.senders.isEmpty ? ["me"] : d.senders
-                for s in senders { list.append("\(s)@\(d.domainNorm)") }
+                for s in senders {
+                    let addr = "\(s)@\(d.domainNorm)"
+                    if seenDomains.insert(addr).inserted { list.append(addr) }
+                }
+            }
+            for b in settings.domainBindings ?? [] where b.outboundEnabled && b.reputationSuspended != true {
+                for p in b.prefixes where p.status == "active" {
+                    let addr = "\(p.localPart)@\(b.domainNorm)"
+                    if seenDomains.insert(addr).inserted { list.append(addr) }
+                }
             }
         } catch {
             guard !Task.isCancelled, workspace == model.viewGeneration else { return }

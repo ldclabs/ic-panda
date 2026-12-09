@@ -143,7 +143,25 @@
     <string name="email_destroy_alias_title" formatted="false">"Destroy alias permanently?"</string>
     <string name="email_dns_instructions" formatted="false">"Add the TXT verification record and MX records at your DNS provider, then verify."</string>
     <string name="email_dns_issue" formatted="false">"DNS issue"</string>
+    <string name="email_domain_assign_member" formatted="false">"उपसर्ग सौंपें"</string>
+    <string name="email_domain_assign_pending_hint" formatted="false">"सदस्य द्वारा स्वीकार किए जाने तक सौंपे गए उपसर्ग लंबित रहते हैं।"</string>
+    <string name="email_domain_assign_title" formatted="false">"डोमेन उपसर्ग सौंपें"</string>
     <string name="email_domain_label" formatted="false">"Domain"</string>
+    <string name="email_domain_member_account_label" formatted="false">"सदस्य dMsg खाता या @हैंडल"</string>
+    <string name="email_domain_member_account_placeholder" formatted="false">"@alice या खाता ID"</string>
+    <string name="email_domain_member_assigned" formatted="false">"उपसर्ग सौंपा गया"</string>
+    <string name="email_domain_member_pending" formatted="false">"स्वीकृति लंबित"</string>
+    <string name="email_domain_member_prefixes_label" formatted="false">"उपसर्ग (अल्पविराम से अलग)"</string>
+    <string name="email_domain_member_revoked" formatted="false">"उपसर्ग वापस लिया गया"</string>
+    <string name="email_domain_member_upgrade_hint" formatted="false">"अन्य खातों को उपसर्ग सौंपने के लिए Plus या उच्च प्लान में अपग्रेड करें।"</string>
+    <string name="email_domain_members_heading" formatted="false">"सदस्य उपसर्ग"</string>
+    <string name="email_domain_members_summary" formatted="true">"%1$d / %2$d खाते · %3$d / %4$d उपसर्ग"</string>
+    <string name="email_domain_owner_self" formatted="false">"आप (स्वामी)"</string>
+    <string name="email_domain_reputation_paused" formatted="false">"प्रतिष्ठा हेतु रुका"</string>
+    <string name="email_domain_revoke_body" formatted="false">"वापस लेने पर इस उपसर्ग के भविष्य के ईमेल उस खाते में नहीं जाएंगे। पहले से प्राप्त मेल उनके इनबॉक्स में रहेंगे।"</string>
+    <string name="email_domain_revoke_prefix" formatted="false">"निरस्त करें"</string>
+    <string name="email_domain_revoke_prefix_row" formatted="true">"वापस लें %1$s"</string>
+    <string name="email_domain_revoke_title" formatted="false">"उपसर्ग वापस लें?"</string>
     <string name="email_domain_verified" formatted="false">"Domain DNS verified"</string>
     <string name="email_downgrade_free_notice" formatted="false">"Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses."</string>
     <string name="email_downgrade_paid_notice" formatted="false">"Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending."</string>
@@ -217,6 +235,18 @@
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"प्रेषक"</string>
     <string name="email_sent" formatted="false">"भेजा गया"</string>
+    <string name="email_shared_domain_accept" formatted="false">"स्वीकार करें"</string>
+    <string name="email_shared_domain_accepted" formatted="false">"डोमेन उपसर्ग स्वीकार किया गया"</string>
+    <string name="email_shared_domain_decline" formatted="false">"अस्वीकार करें"</string>
+    <string name="email_shared_domain_declined" formatted="false">"डोमेन आमंत्रण अस्वीकार किया गया"</string>
+    <string name="email_shared_domain_leave" formatted="false">"डोमेन छोड़ें"</string>
+    <string name="email_shared_domain_leave_body" formatted="false">"छोड़ने से इस डोमेन पर आपके सभी उपसर्ग तुरंत मुक्त हो जाएंगे। पहले से प्राप्त मेल स्थानीय रूप से एन्क्रिप्टेड रहेंगे।"</string>
+    <string name="email_shared_domain_leave_title" formatted="false">"डोमेन छोड़ें?"</string>
+    <string name="email_shared_domain_left" formatted="false">"साझा डोमेन छोड़ दिया गया"</string>
+    <string name="email_shared_domain_owner" formatted="false">"डोमेन स्वामी"</string>
+    <string name="email_shared_domain_pending_notice" formatted="true">"%1$s सौंपा गया। मेल प्राप्त करने के लिए स्वीकार करें।"</string>
+    <string name="email_shared_domains_hint" formatted="false">"अन्य स्वामियों के डोमेन पर उपसर्ग। स्वीकार करने से आपके इनबॉक्स में एन्क्रिप्टेड डिलीवरी सक्रिय हो जाती है।"</string>
+    <string name="email_shared_domains_title" formatted="false">"साझा डोमेन मेलबॉक्स"</string>
     <string name="email_signature" formatted="false">"हस्ताक्षर"</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"बाहरी SMTP प्रेषक (%1$s) हस्ताक्षरित PQMail प्रेषक (%2$s) से मेल नहीं खाता।"</string>
     <string name="email_spoof_resealed_forward" formatted="false">"संभावित गुप्त फ़ॉरवर्डिंग: इस PQMail संदेश को ऐसे प्राप्तकर्ता के लिए पुनः एन्क्रिप्ट किया गया है जो हस्ताक्षरित हेडर में नहीं है।"</string>
@@ -230,6 +260,7 @@
     <string name="email_trash" formatted="false">"कचरा"</string>
     <string name="email_unbind_domain" formatted="false">"Unbind domain"</string>
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
+    <string name="email_unbind_domain_force_body" formatted="true">"इस डोमेन में अभी भी %1$d अन्य सदस्य खाते हैं। अनबाइंड करने से सभी सौंपे गए उपसर्ग तुरंत रद्द हो जाएंगे और सभी के लिए मेल रुक जाएगा।"</string>
     <string name="email_unbind_domain_title" formatted="false">"Unbind domain?"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>

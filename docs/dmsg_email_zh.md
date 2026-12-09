@@ -288,7 +288,7 @@ flowchart TD
 | 2. Plus 子地址 | `alice+github@dmsg.net` | RFC 5233 `+` 扩展，归属主 Handle | 继承主 Handle 的 `HandleRecord.version == 1` 校验 |
 | 3. 永久隐私别名 | `moss-9k4x@dmsg.net`、`p.7k2x9m4@dmsg.net` | 7–32 字符 `[a-z0-9._-]`，**强制包含 `-` 或 `.`**（与 Handle 100% 正交） | 仅用于外部 SMTP，不进入站内目录解析；外发自动剥离发件人显示名以防泄露主身份；支持 `create / pause / resume / destroy`，销毁后永久墓碑永不回收 |
 | 4. 稳定账户 ID | `<20字符AccountId>` | 12 字节 Xid 不可变主锚点 | 仅用于站内通信；因 Xid 可枚举，默认永久关闭外部 SMTP 入站 |
-| 5. 自定义域名（BYOD） | `you@yourdomain.com` | 用户自有 DNS（`claim / verify / update / unbind`） | 经 DNS TXT 所有权与 DKIM 校验激活；支持单域 Catch-All 入站与显式外发地址列表；周期性复检 DNS，记录失效即停发；解绑后释放不留墓碑，历史加密邮件仍留在原账户 |
+| 5. 自定义域名（BYOD） | `you@yourdomain.com`、`alice@acme.com` | 用户自有 DNS（`claim / verify / update / unbind`）+ 多账号前缀委托（`DomainRoutingManifest`） | 经 DNS TXT 所有权与 DKIM 校验激活；支持单域 Catch-All 入站、显式发件前缀，以及通过域名所有者 `root_administrator` 混合双签 `DomainRoutingManifest`（Tag 98 `COSE_Sign`，`application/vnd.dmsg.email-domain-manifest+cose;v=1`）将不同前缀委托给其他 dMsg 账号（两步确认：`assign` 后待成员显式 `accept` 方激活，成员可随时 `decline`/`leave`，所有者可单方 `revoke`；前缀禁止含 `+` 以保障 `+tag` 子地址无歧义）；周期性复检 DNS，记录失效即停发；解绑后释放不留墓碑，历史加密邮件仍留在原收件账户 |
 
 **关键防劫持与反滥用机制**：
 

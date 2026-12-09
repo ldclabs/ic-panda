@@ -6,6 +6,8 @@
 	<string>%@ / %@</string>
 	<key>%@@dmsg.net</key>
 	<string>%@@dmsg.net</string>
+	<key>%lld / %lld accounts · %lld / %lld prefixes</key>
+	<string>%lld / %lld অ্যাকাউন্ট · %lld / %lld প্রিফিক্স</string>
 	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
 	<string>%lldটি অনুমোদিত ডিভাইস এখনো পোস্ট-কোয়ান্টাম কী নিবন্ধন করেনি। পোস্ট-কোয়ান্টাম লক চালু করার আগে এগুলো আপডেট করুন।</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
@@ -20,6 +22,8 @@
 	<string>৩০ দিন</string>
 	<key>7 days</key>
 	<string>7 দিন</string>
+	<key>@alice or account ID</key>
+	<string>@alice বা অ্যাকাউন্ট ID</string>
 	<key>@handle or email</key>
 	<string>@নাম বা ইমেল</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
@@ -328,6 +332,14 @@
 	<string>সম্পদের তথ্য পাওয়া যাচ্ছে না। পরিমাণ লেখার আগে আবার চেষ্টা করুন।</string>
 	<key>Asset identifier</key>
 	<string>সম্পদ শনাক্তকারী</string>
+	<key>Assign domain prefix</key>
+	<string>ডোমেইন প্রিফিক্স বরাদ্দ করুন</string>
+	<key>Assign prefix</key>
+	<string>প্রিফিক্স বরাদ্দ করুন</string>
+	<key>Assigned %@. Accept to start receiving mail.</key>
+	<string>%@ বরাদ্দ করা হয়েছে। মেইল পেতে গ্রহণ করুন।</string>
+	<key>Assigned prefixes stay pending until the member accepts.</key>
+	<string>সদস্য গ্রহণ না করা পর্যন্ত বরাদ্দকৃত প্রিফিক্স অপেক্ষমাণ থাকে।</string>
 	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
 	<string>কমপক্ষে ৬টি অক্ষর। পাসওয়ার্ড আলাদা করে রাখুন। dMsg এটি পুনরুদ্ধার করতে পারে না।</string>
 	<key>At most %lld names at a time.</key>
@@ -996,6 +1008,8 @@
 	<string>তারিখ</string>
 	<key>Days before removal</key>
 	<string>রাখার সময় (দিন)</string>
+	<key>Decline</key>
+	<string>প্রত্যাখ্যান</string>
 	<key>Delegated agent</key>
 	<string>প্রতিনিধি এজেন্ট</string>
 	<key>Delegation</key>
@@ -1128,6 +1142,12 @@
 	<string>Domain</string>
 	<key>Domain DNS verified</key>
 	<string>Domain DNS verified</string>
+	<key>Domain invite declined</key>
+	<string>ডোমেইন আমন্ত্রণ প্রত্যাখ্যাত হয়েছে</string>
+	<key>Domain owner</key>
+	<string>ডোমেইন মালিক</string>
+	<key>Domain prefix accepted</key>
+	<string>ডোমেইন প্রিফিক্স গৃহীত হয়েছে</string>
 	<key>Domain unbound</key>
 	<string>Domain unbound</string>
 	<key>Done</key>
@@ -1670,16 +1690,24 @@
 	<string>রেখে যান</string>
 	<key>Leave conversation</key>
 	<string>কথোপকথন ছেড়ে দিন</string>
+	<key>Leave domain</key>
+	<string>ডোমেইন ছাড়ুন</string>
+	<key>Leave domain?</key>
+	<string>ডোমেইন ছাড়বেন?</string>
 	<key>Leave empty to keep existing value</key>
 	<string>বিদ্যমান মান রাখতে খালি ছেড়ে দিন</string>
 	<key>Leave this form?</key>
 	<string>এই ফর্ম থেকে বের হবেন?</string>
 	<key>Leave this step behind?</key>
 	<string>এই ধাপটি রেখে যাবেন?</string>
+	<key>Leaving immediately releases all your prefixes on this domain. Existing mail already in your inbox stays encrypted locally.</key>
+	<string>ছেড়ে দিলে এই ডোমেইনে আপনার সব প্রিফিক্স অবিলম্বে মুক্ত হবে। আগে পাওয়া মেইল স্থানীয়ভাবে এনক্রিপ্টেড থাকবে।</string>
 	<key>Left behind</key>
 	<string>রেখে যাওয়া</string>
 	<key>Left out</key>
 	<string>বাদ গেছে</string>
+	<key>Left shared domain</key>
+	<string>শেয়ার্ড ডোমেইন ছেড়ে দিয়েছেন</string>
 	<key>Legacy</key>
 	<string>পুরনো সংস্করণ</string>
 	<key>Legacy dMsg encrypted letter</key>
@@ -1816,8 +1844,12 @@
 	<string>সদস্য অ্যাকাউন্ট আইডি</string>
 	<key>Member account or Principal</key>
 	<string>সদস্য অ্যাকাউন্ট বা Principal</string>
+	<key>Member dMsg account or @handle</key>
+	<string>সদস্যের dMsg অ্যাকাউন্ট বা @হ্যান্ডেল</string>
 	<key>Member label</key>
 	<string>সদস্য লেবেল</string>
+	<key>Member prefixes</key>
+	<string>সদস্য প্রিফিক্স</string>
 	<key>Members</key>
 	<string>সদস্যরা</string>
 	<key>Merge individual fields</key>
@@ -2300,6 +2332,8 @@
 	<string>পেমেন্ট</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
+	<key>Pending acceptance</key>
+	<string>সম্মতির অপেক্ষায়</string>
 	<key>Pending account recovery</key>
 	<string>অপেক্ষমাণ অ্যাকাউন্ট পুনরুদ্ধার</string>
 	<key>Pending backups</key>
@@ -2364,6 +2398,14 @@
 	<string>পোস্ট-কোয়ান্টাম পুনরুদ্ধার নীতি</string>
 	<key>Post-quantum: %lld / %lld devices</key>
 	<string>পোস্ট-কোয়ান্টাম: %1$lld / %2$lld ডিভাইস</string>
+	<key>Prefix assigned</key>
+	<string>প্রিফিক্স বরাদ্দ হয়েছে</string>
+	<key>Prefix revoked</key>
+	<string>প্রিফিক্স প্রত্যাহার করা হয়েছে</string>
+	<key>Prefixes (comma-separated)</key>
+	<string>প্রিফিক্স (কমা দিয়ে আলাদা)</string>
+	<key>Prefixes on domains owned by others. Accepting activates encrypted delivery to your inbox.</key>
+	<string>অন্যদের মালিকানাধীন ডোমেইনের প্রিফিক্স। গ্রহণ করলে আপনার ইনবক্সে এনক্রিপ্টেড ডেলিভারি চালু হবে।</string>
 	<key>Prepare selected snapshot</key>
 	<string>নির্বাচিত স্ন্যাপশট প্রস্তুত করুন</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2722,6 +2764,8 @@
 	<string>পর্যালোচনার জন্য রিপোর্ট প্রাপ্ত</string>
 	<key>Reported account</key>
 	<string>রিপোর্ট করা অ্যাকাউন্ট</string>
+	<key>Reputation paused</key>
+	<string>সুনামের কারণে স্থগিত</string>
 	<key>Request ID</key>
 	<string>আইডি অনুরোধ করুন</string>
 	<key>Request a signature</key>
@@ -2926,6 +2970,8 @@
 	<string>প্রত্যাহার বা বাতিল করুন</string>
 	<key>Revoke or cancel this link</key>
 	<string>এই লিঙ্ক প্রত্যাহার বা বাতিল করুন</string>
+	<key>Revoke prefix?</key>
+	<string>প্রিফিক্স প্রত্যাহার করবেন?</string>
 	<key>Revoke the old credential at its provider</key>
 	<string>এর প্রদানকারীতে পুরানো শংসাপত্র প্রত্যাহার করুন</string>
 	<key>Revoke the old device</key>
@@ -2950,6 +2996,8 @@
 	<string>প্রত্যাহার করলে পরবর্তী ডাউনলোড বন্ধ হবে। সংরক্ষিত কপি থেকে যাবে।</string>
 	<key>Revoking stops new downloads through this link. Local files stay; downloads already started and downloaded copies cannot be recalled.</key>
 	<string>প্রত্যাহার করা এই লিঙ্কের মাধ্যমে নতুন ডাউনলোড বন্ধ করে। স্থানীয় ফাইল থাকে; ডাউনলোডগুলি ইতিমধ্যেই শুরু হয়েছে এবং ডাউনলোড করা অনুলিপিগুলি প্রত্যাহার করা যাবে না৷</string>
+	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
+	<string>প্রত্যাহার করলে এই প্রিফিক্সের ভবিষ্যৎ মেইল ওই অ্যাকাউন্টে যাবে না। ইতিমধ্যে প্রাপ্ত মেইল তাদের ইনবক্সেই থাকবে।</string>
 	<key>Role</key>
 	<string>ভূমিকা</string>
 	<key>Rotate conversation keys</key>
@@ -3248,6 +3296,8 @@
 	<string>Share vCard</string>
 	<key>Shared copies leave dMsg's protection and cannot be recalled.</key>
 	<string>শেয়ার করা কপি dMsg এর সুরক্ষা ছেড়ে যায় এবং প্রত্যাহার করা যায় না।</string>
+	<key>Shared domain mailboxes</key>
+	<string>শেয়ার্ড ডোমেইন মেইলবক্স</string>
 	<key>Shared items are unavailable. Open the app again after unlocking this device.</key>
 	<string>ভাগ করা আইটেম অনুপলব্ধ. এই ডিভাইসটি আনলক করার পরে আবার অ্যাপটি খুলুন।</string>
 	<key>Shared items are waiting on this device. Importing encrypts them into the currently selected account.</key>
@@ -3636,6 +3686,8 @@
 	<string>এই ডিভাইসটি আপনার ব্যক্তিগত সামগ্রী পেতে পারে৷ অনুমোদনের পরে মাস্টার বিষয়বস্তু-এনক্রিপশন কী পুনরায় বিতরণ করা আবশ্যক।</string>
 	<key>This device replaces</key>
 	<string>এই ডিভাইস যার জায়গা নিচ্ছে</string>
+	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
+	<string>এই ডোমেইনে এখনো %lldটি অন্যান্য সদস্য অ্যাকাউন্ট আছে। আনবাইন্ড করলে সব বরাদ্দ প্রিফিক্স অবিলম্বে বাতিল হবে এবং সবার মেইল বন্ধ হয়ে যাবে।</string>
 	<key>This file cannot be opened. You can delete it.</key>
 	<string>এই ফাইলটি খোলা যাচ্ছে না। আপনি মুছে ফেলতে পারেন।</string>
 	<key>This file exceeds the size limit for this operation.</key>
@@ -3888,6 +3940,8 @@
 	<string>হার্ডওয়্যার সুরক্ষা আপগ্রেড করুন</string>
 	<key>Upgrade to %@</key>
 	<string>%@-এ আপগ্রেড করুন</string>
+	<key>Upgrade to Plus or higher to delegate prefixes to other accounts.</key>
+	<string>অন্য অ্যাকাউন্টে প্রিফিক্স বরাদ্দ করতে Plus বা উচ্চতর প্ল্যানে আপগ্রেড করুন।</string>
 	<key>Uploading</key>
 	<string>আপলোড হচ্ছে</string>
 	<key>Uploading encrypted backup</key>
@@ -4102,6 +4156,8 @@
 	<string>এই কার্ডটি লিখে রাখুন বা প্রিন্ট করে অফলাইনে সংরক্ষণ করুন। গোপন সিড কখনোই এই ডিভাইসে সংরক্ষিত হয় না।</string>
 	<key>Yes</key>
 	<string>হ্যাঁ</string>
+	<key>You (owner)</key>
+	<string>আপনি (মালিক)</string>
 	<key>You are using the latest version.</key>
 	<string>আপনি সর্বশেষ সংস্করণ ব্যবহার করছেন।</string>
 	<key>You are viewing an immutable historical version.</key>

@@ -23,9 +23,9 @@ pub use mime::{
 };
 pub use operations::{
     decide_screener, email_key_publication, email_settings, empty_sent, empty_trash,
-    ensure_and_publish_email_key, get_email, manage_email_alias, manage_email_domain, mark_email,
-    outbound_status, plan_email_send, publish_email_key, screener_status, send_email, sync_emails,
-    update_email_settings,
+    ensure_and_publish_email_key, get_email, manage_email_alias, manage_email_domain,
+    manage_email_domain_member, mark_email, outbound_status, plan_email_send, publish_email_key,
+    screener_status, send_email, sync_emails, update_email_settings,
 };
 pub use pqmail::{
     ExportedPqmailKeyBundle, OpenedPqmailMessage, PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
@@ -45,8 +45,9 @@ use crate::pqc::{
 use crate::search::HighlightSpan;
 use dmsg_protocol::email::inbound::{self, InboundContext, InboundKeys};
 use dmsg_protocol::email::{
-    EmailHeaderIndex, EmailKeyDescriptorPayload, EmailSigClaims, MAX_EMAIL_NATIVE_BYTES, SentMeta,
-    email_attachments_merkle_root, email_envelope_info, sign_email_key_descriptor, sign_email_sig,
+    DomainRoutingManifestPayload, EmailHeaderIndex, EmailKeyDescriptorPayload, EmailSigClaims,
+    MAX_EMAIL_NATIVE_BYTES, SentMeta, byod_domain_binding, email_attachments_merkle_root,
+    email_envelope_info, sign_domain_routing_manifest, sign_email_key_descriptor, sign_email_sig,
 };
 use dmsg_types::{AccountId, Error, Hash, Result, ensure, ensure_valid};
 use ed25519_dalek::SigningKey;
@@ -985,6 +986,41 @@ impl Client {
         let pq_pub_b64 = pq_seed.map(|s| b64(&mldsa65_public(s)));
         let cose =
             sign_email_key_descriptor(&account.issuer, &device_id, &payload, &ed_key, pq_seed)?;
+        Ok((b64(&cose), pq_pub_b64))
+    }
+
+    /// Sign a BYOD [`DomainRoutingManifestPayload`] with this `root_administrator` device's
+    /// Ed25519 + ML-DSA-65 hybrid keys.
+    pub fn sign_domain_routing_manifest(
+        &self,
+        domain: &str,
+        verify_token: &str,
+        manifest_version: u64,
+        routes: BTreeMap<String, String>,
+        catch_all_target: Option<String>,
+        postmaster_target: Option<String>,
+    ) -> Result<(String, Option<String>)> {
+        let account = self.account()?;
+        let owner_account = account.id.to_string();
+        let binding = byod_domain_binding(domain, &owner_account, verify_token);
+        let payload = DomainRoutingManifestPayload {
+            v: 1,
+            domain: domain.to_owned(),
+            owner_account,
+            domain_binding: ByteBuf::from(binding.to_vec()),
+            manifest_version,
+            routes,
+            catch_all_target,
+            postmaster_target,
+            issued_at_ms: now_ms(),
+        };
+        let device_id = self.device_id()?;
+        let keys = self.keys()?;
+        let ed_key = SigningKey::from_bytes(&keys.signing);
+        let pq_seed = keys.pq_signing.as_deref();
+        let pq_pub_b64 = pq_seed.map(|s| b64(&mldsa65_public(s)));
+        let cose =
+            sign_domain_routing_manifest(&account.issuer, &device_id, &payload, &ed_key, pq_seed)?;
         Ok((b64(&cose), pq_pub_b64))
     }
 

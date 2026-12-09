@@ -119,19 +119,29 @@ final class EmailAndContactsModelsTests: XCTestCase {
           "alias_annual_cap": 15,
           "alias_annual_used": 2,
           "domain_limit": 2,
+          "domain_member_limit": 5,
+          "domain_prefix_limit": 20,
           "excess_aliases": 0,
           "excess_domains": 0,
           "aliases": [
             {"alias_norm": "moss-9k4x", "status": "active", "outbound_enabled": true, "created_at": 1, "updated_at": 2}
           ],
           "domains": [
-            {"domain_norm": "example.org", "verify_token": "tok", "status": "active_full", "catch_all": true, "senders": ["me"], "outbound_enabled": true, "dkim_verified_at": 3, "checked_at": 4, "created_at": 1}
+            {"domain_norm": "example.org", "verify_token": "tok", "status": "active_full", "reputation_suspended": false, "catch_all": true, "senders": ["me"], "members": [{"local_part": "me", "member_account": "ac_owner", "status": "active"}, {"local_part": "alice", "member_account": "ac_alice", "status": "pending_accept"}], "manifest_version": 2, "outbound_enabled": true, "dkim_verified_at": 3, "checked_at": 4, "created_at": 1}
+          ],
+          "domain_bindings": [
+            {"domain_norm": "acme.org", "owner_account": "ac_owner", "domain_status": "active_full", "reputation_suspended": false, "outbound_enabled": true, "prefixes": [{"local_part": "bob", "status": "active"}]}
           ]
         }
         """
         let settings = try decoder.decode(EmailSettingsData.self, from: Data(settingsJson.utf8))
         XCTAssertEqual(settings.aliases.first?.aliasNorm, "moss-9k4x")
         XCTAssertEqual(settings.domains.first?.domainNorm, "example.org")
+        XCTAssertEqual(settings.domainMemberLimit, 5)
+        XCTAssertEqual(settings.domainPrefixLimit, 20)
+        XCTAssertEqual(settings.domains.first?.members?.count, 2)
+        XCTAssertEqual(settings.domainBindings?.first?.domainNorm, "acme.org")
+        XCTAssertEqual(settings.domainBindings?.first?.prefixes.first?.localPart, "bob")
 
         let contactJson = """
         {

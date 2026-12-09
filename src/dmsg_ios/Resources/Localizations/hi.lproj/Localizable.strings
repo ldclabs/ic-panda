@@ -6,6 +6,8 @@
 	<string>%@ / %@</string>
 	<key>%@@dmsg.net</key>
 	<string>%@@dmsg.net</string>
+	<key>%lld / %lld accounts · %lld / %lld prefixes</key>
+	<string>%lld / %lld खाते · %lld / %lld उपसर्ग</string>
 	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
 	<string>%lld अधिकृत डिवाइस ने अभी तक पोस्ट-क्वांटम कुंजी पंजीकृत नहीं की है। पोस्ट-क्वांटम लॉक चालू करने से पहले उन्हें अपडेट करें।</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
@@ -20,6 +22,8 @@
 	<string>30 दिन</string>
 	<key>7 days</key>
 	<string>7 दिन</string>
+	<key>@alice or account ID</key>
+	<string>@alice या खाता ID</string>
 	<key>@handle or email</key>
 	<string>@नाम या ईमेल</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
@@ -328,6 +332,14 @@
 	<string>संपत्ति का विवरण उपलब्ध नहीं है। राशि भरने से पहले पुनः प्रयास करें।</string>
 	<key>Asset identifier</key>
 	<string>संपत्ति पहचानकर्ता</string>
+	<key>Assign domain prefix</key>
+	<string>डोमेन उपसर्ग सौंपें</string>
+	<key>Assign prefix</key>
+	<string>उपसर्ग सौंपें</string>
+	<key>Assigned %@. Accept to start receiving mail.</key>
+	<string>%@ सौंपा गया। मेल प्राप्त करने के लिए स्वीकार करें।</string>
+	<key>Assigned prefixes stay pending until the member accepts.</key>
+	<string>सदस्य द्वारा स्वीकार किए जाने तक सौंपे गए उपसर्ग लंबित रहते हैं।</string>
 	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
 	<string>कम से कम 6 अक्षर। पासवर्ड अलग रखें। dMsg इसे वापस नहीं ला सकता।</string>
 	<key>At most %lld names at a time.</key>
@@ -996,6 +1008,8 @@
 	<string>दिनांक</string>
 	<key>Days before removal</key>
 	<string>रखने की अवधि (दिन)</string>
+	<key>Decline</key>
+	<string>अस्वीकार करें</string>
 	<key>Delegated agent</key>
 	<string>प्रत्यायोजित एजेंट</string>
 	<key>Delegation</key>
@@ -1128,6 +1142,12 @@
 	<string>Domain</string>
 	<key>Domain DNS verified</key>
 	<string>Domain DNS verified</string>
+	<key>Domain invite declined</key>
+	<string>डोमेन आमंत्रण अस्वीकार किया गया</string>
+	<key>Domain owner</key>
+	<string>डोमेन स्वामी</string>
+	<key>Domain prefix accepted</key>
+	<string>डोमेन उपसर्ग स्वीकार किया गया</string>
 	<key>Domain unbound</key>
 	<string>Domain unbound</string>
 	<key>Done</key>
@@ -1670,16 +1690,24 @@
 	<string>छोड़ दें</string>
 	<key>Leave conversation</key>
 	<string>बातचीत छोड़ो</string>
+	<key>Leave domain</key>
+	<string>डोमेन छोड़ें</string>
+	<key>Leave domain?</key>
+	<string>डोमेन छोड़ें?</string>
 	<key>Leave empty to keep existing value</key>
 	<string>मौजूदा मान बनाए रखने के लिए खाली छोड़ें</string>
 	<key>Leave this form?</key>
 	<string>यह फ़ॉर्म छोड़ें?</string>
 	<key>Leave this step behind?</key>
 	<string>यह चरण छोड़ दें?</string>
+	<key>Leaving immediately releases all your prefixes on this domain. Existing mail already in your inbox stays encrypted locally.</key>
+	<string>छोड़ने से इस डोमेन पर आपके सभी उपसर्ग तुरंत मुक्त हो जाएंगे। पहले से प्राप्त मेल स्थानीय रूप से एन्क्रिप्टेड रहेंगे।</string>
 	<key>Left behind</key>
 	<string>छोड़ा गया</string>
 	<key>Left out</key>
 	<string>छोड़े गए</string>
+	<key>Left shared domain</key>
+	<string>साझा डोमेन छोड़ दिया गया</string>
 	<key>Legacy</key>
 	<string>पुराना संस्करण</string>
 	<key>Legacy dMsg encrypted letter</key>
@@ -1816,8 +1844,12 @@
 	<string>सदस्य खाता आईडी</string>
 	<key>Member account or Principal</key>
 	<string>सदस्य खाता या Principal</string>
+	<key>Member dMsg account or @handle</key>
+	<string>सदस्य dMsg खाता या @हैंडल</string>
 	<key>Member label</key>
 	<string>सदस्य लेबल</string>
+	<key>Member prefixes</key>
+	<string>सदस्य उपसर्ग</string>
 	<key>Members</key>
 	<string>सदस्य</string>
 	<key>Merge individual fields</key>
@@ -2300,6 +2332,8 @@
 	<string>भुगतान</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
+	<key>Pending acceptance</key>
+	<string>स्वीकृति लंबित</string>
 	<key>Pending account recovery</key>
 	<string>लंबित खाता पुनर्प्राप्ति</string>
 	<key>Pending backups</key>
@@ -2364,6 +2398,14 @@
 	<string>पोस्ट-क्वांटम पुनर्प्राप्ति नीति</string>
 	<key>Post-quantum: %lld / %lld devices</key>
 	<string>पोस्ट-क्वांटम: %1$lld / %2$lld डिवाइस</string>
+	<key>Prefix assigned</key>
+	<string>उपसर्ग सौंपा गया</string>
+	<key>Prefix revoked</key>
+	<string>उपसर्ग वापस लिया गया</string>
+	<key>Prefixes (comma-separated)</key>
+	<string>उपसर्ग (अल्पविराम से अलग)</string>
+	<key>Prefixes on domains owned by others. Accepting activates encrypted delivery to your inbox.</key>
+	<string>अन्य स्वामियों के डोमेन पर उपसर्ग। स्वीकार करने से आपके इनबॉक्स में एन्क्रिप्टेड डिलीवरी सक्रिय हो जाती है।</string>
 	<key>Prepare selected snapshot</key>
 	<string>चयनित स्नैपशॉट तैयार करें</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2722,6 +2764,8 @@
 	<string>समीक्षा हेतु रिपोर्ट प्राप्त हुई</string>
 	<key>Reported account</key>
 	<string>रिपोर्ट किया गया खाता</string>
+	<key>Reputation paused</key>
+	<string>प्रतिष्ठा हेतु रुका</string>
 	<key>Request ID</key>
 	<string>आईडी का अनुरोध करें</string>
 	<key>Request a signature</key>
@@ -2926,6 +2970,8 @@
 	<string>रद्द करें या रद्द करें</string>
 	<key>Revoke or cancel this link</key>
 	<string>इस लिंक को निरस्त या रद्द करें</string>
+	<key>Revoke prefix?</key>
+	<string>उपसर्ग वापस लें?</string>
 	<key>Revoke the old credential at its provider</key>
 	<string>इसके प्रदाता के पुराने क्रेडेंशियल को निरस्त करें</string>
 	<key>Revoke the old device</key>
@@ -2950,6 +2996,8 @@
 	<string>अनुमति वापस लेने से आगे के डाउनलोड रुक जाते हैं। सहेजी हुई प्रतियाँ बनी रहती हैं।</string>
 	<key>Revoking stops new downloads through this link. Local files stay; downloads already started and downloaded copies cannot be recalled.</key>
 	<string>निरस्त करने से इस लिंक के माध्यम से नए डाउनलोड रुक जाते हैं। स्थानीय फ़ाइलें रहती हैं; डाउनलोड पहले ही प्रारंभ हो चुके हैं और डाउनलोड की गई प्रतियाँ वापस नहीं ली जा सकतीं।</string>
+	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
+	<string>वापस लेने पर इस उपसर्ग के भविष्य के ईमेल उस खाते में नहीं जाएंगे। पहले से प्राप्त मेल उनके इनबॉक्स में रहेंगे।</string>
 	<key>Role</key>
 	<string>भूमिका</string>
 	<key>Rotate conversation keys</key>
@@ -3248,6 +3296,8 @@
 	<string>Share vCard</string>
 	<key>Shared copies leave dMsg's protection and cannot be recalled.</key>
 	<string>साझा की गई प्रतियां dMsg की सुरक्षा छोड़ देती हैं और उन्हें वापस नहीं लिया जा सकता है।</string>
+	<key>Shared domain mailboxes</key>
+	<string>साझा डोमेन मेलबॉक्स</string>
 	<key>Shared items are unavailable. Open the app again after unlocking this device.</key>
 	<string>साझा आइटम अनुपलब्ध हैं. इस डिवाइस को अनलॉक करने के बाद ऐप को दोबारा खोलें।</string>
 	<key>Shared items are waiting on this device. Importing encrypts them into the currently selected account.</key>
@@ -3636,6 +3686,8 @@
 	<string>यह उपकरण आपकी निजी सामग्री प्राप्त कर सकता है. अनुमोदन के बाद सामग्री रूट को पुनर्वितरित किया जाना चाहिए।</string>
 	<key>This device replaces</key>
 	<string>यह उपकरण इसकी जगह लेता है</string>
+	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
+	<string>इस डोमेन में अभी भी %lld अन्य सदस्य खाते हैं। अनबाइंड करने से सभी सौंपे गए उपसर्ग तुरंत रद्द हो जाएंगे और सभी के लिए मेल रुक जाएगा।</string>
 	<key>This file cannot be opened. You can delete it.</key>
 	<string>यह फ़ाइल खुल नहीं सकती। आप इसे हटा सकते हैं।</string>
 	<key>This file exceeds the size limit for this operation.</key>
@@ -3888,6 +3940,8 @@
 	<string>हार्डवेयर सुरक्षा अपग्रेड करें</string>
 	<key>Upgrade to %@</key>
 	<string>%@ में अपग्रेड करें</string>
+	<key>Upgrade to Plus or higher to delegate prefixes to other accounts.</key>
+	<string>अन्य खातों को उपसर्ग सौंपने के लिए Plus या उच्च प्लान में अपग्रेड करें।</string>
 	<key>Uploading</key>
 	<string>अपलोड हो रहा है</string>
 	<key>Uploading encrypted backup</key>
@@ -4102,6 +4156,8 @@
 	<string>इस कार्ड को लिख लें या प्रिंट करें और ऑफ़लाइन सुरक्षित रखें। गुप्त सीड कभी भी इस डिवाइस पर सहेजा नहीं जाता।</string>
 	<key>Yes</key>
 	<string>हाँ</string>
+	<key>You (owner)</key>
+	<string>आप (स्वामी)</string>
 	<key>You are using the latest version.</key>
 	<string>आप नवीनतम संस्करण का उपयोग कर रहे हैं।</string>
 	<key>You are viewing an immutable historical version.</key>

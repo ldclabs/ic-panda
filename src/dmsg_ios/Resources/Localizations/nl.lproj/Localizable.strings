@@ -6,6 +6,8 @@
 	<string>%@ / %@</string>
 	<key>%@@dmsg.net</key>
 	<string>%@@dmsg.net</string>
+	<key>%lld / %lld accounts · %lld / %lld prefixes</key>
+	<string>%lld / %lld accounts · %lld / %lld prefixen</string>
 	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
 	<string>%lld geautoriseerde apparaten hebben nog geen post-kwantumsleutel geregistreerd. Werk ze bij voordat u het post-kwantumslot inschakelt.</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
@@ -20,6 +22,8 @@
 	<string>30 dagen</string>
 	<key>7 days</key>
 	<string>7 dagen</string>
+	<key>@alice or account ID</key>
+	<string>@alice of account-ID</string>
 	<key>@handle or email</key>
 	<string>@gebruikersnaam of e-mailadres</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
@@ -328,6 +332,14 @@
 	<string>Activagegevens niet beschikbaar. Probeer opnieuw voordat je een bedrag invoert.</string>
 	<key>Asset identifier</key>
 	<string>Item-ID</string>
+	<key>Assign domain prefix</key>
+	<string>Domeinprefix toewijzen</string>
+	<key>Assign prefix</key>
+	<string>Prefix toewijzen</string>
+	<key>Assigned %@. Accept to start receiving mail.</key>
+	<string>%@ toegewezen. Accepteer om e-mail te ontvangen.</string>
+	<key>Assigned prefixes stay pending until the member accepts.</key>
+	<string>Toegewezen prefixen blijven in behandeling totdat het lid accepteert.</string>
 	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
 	<string>Minstens 6 tekens. Bewaar het wachtwoord apart. dMsg kan het niet herstellen.</string>
 	<key>At most %lld names at a time.</key>
@@ -996,6 +1008,8 @@
 	<string>Datum</string>
 	<key>Days before removal</key>
 	<string>Bewaartermijn in dagen</string>
+	<key>Decline</key>
+	<string>Weigeren</string>
 	<key>Delegated agent</key>
 	<string>Gedelegeerde agent</string>
 	<key>Delegation</key>
@@ -1128,6 +1142,12 @@
 	<string>Domain</string>
 	<key>Domain DNS verified</key>
 	<string>Domain DNS verified</string>
+	<key>Domain invite declined</key>
+	<string>Domeinuitnodiging geweigerd</string>
+	<key>Domain owner</key>
+	<string>Domeineigenaar</string>
+	<key>Domain prefix accepted</key>
+	<string>Domeinprefix geaccepteerd</string>
 	<key>Domain unbound</key>
 	<string>Domain unbound</string>
 	<key>Done</key>
@@ -1670,16 +1690,24 @@
 	<string>Achterlaten</string>
 	<key>Leave conversation</key>
 	<string>Verlaat het gesprek</string>
+	<key>Leave domain</key>
+	<string>Domein verlaten</string>
+	<key>Leave domain?</key>
+	<string>Domein verlaten?</string>
 	<key>Leave empty to keep existing value</key>
 	<string>Laat leeg om de bestaande waarde te behouden</string>
 	<key>Leave this form?</key>
 	<string>Dit formulier verlaten?</string>
 	<key>Leave this step behind?</key>
 	<string>Deze stap achterlaten?</string>
+	<key>Leaving immediately releases all your prefixes on this domain. Existing mail already in your inbox stays encrypted locally.</key>
+	<string>Verlaten geeft direct al je prefixen op dit domein vrij. Eerder ontvangen e-mail blijft lokaal versleuteld.</string>
 	<key>Left behind</key>
 	<string>Achtergelaten</string>
 	<key>Left out</key>
 	<string>Overgeslagen</string>
+	<key>Left shared domain</key>
+	<string>Gedeeld domein verlaten</string>
 	<key>Legacy</key>
 	<string>Oude versie</string>
 	<key>Legacy dMsg encrypted letter</key>
@@ -1816,8 +1844,12 @@
 	<string>Account-ID van lid</string>
 	<key>Member account or Principal</key>
 	<string>Lidaccount of Principal</string>
+	<key>Member dMsg account or @handle</key>
+	<string>dMsg-account of @handle van lid</string>
 	<key>Member label</key>
 	<string>Lidmaatschapslabel</string>
+	<key>Member prefixes</key>
+	<string>Ledenprefixen</string>
 	<key>Members</key>
 	<string>Leden</string>
 	<key>Merge individual fields</key>
@@ -2300,6 +2332,8 @@
 	<string>Betalingen</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
+	<key>Pending acceptance</key>
+	<string>Wacht op acceptatie</string>
 	<key>Pending account recovery</key>
 	<string>Accountherstel in behandeling</string>
 	<key>Pending backups</key>
@@ -2364,6 +2398,14 @@
 	<string>Post-kwantumherstelbeleid</string>
 	<key>Post-quantum: %lld / %lld devices</key>
 	<string>Post-kwantum: %1$lld / %2$lld apparaten</string>
+	<key>Prefix assigned</key>
+	<string>Prefix toegewezen</string>
+	<key>Prefix revoked</key>
+	<string>Prefix ingetrokken</string>
+	<key>Prefixes (comma-separated)</key>
+	<string>Prefixen (gescheiden door komma’s)</string>
+	<key>Prefixes on domains owned by others. Accepting activates encrypted delivery to your inbox.</key>
+	<string>Prefixen op domeinen van anderen. Accepteren activeert versleutelde bezorging in je inbox.</string>
 	<key>Prepare selected snapshot</key>
 	<string>Bereid de geselecteerde momentopname voor</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2722,6 +2764,8 @@
 	<string>Rapport ontvangen ter beoordeling</string>
 	<key>Reported account</key>
 	<string>Gerapporteerde rekening</string>
+	<key>Reputation paused</key>
+	<string>Gepauzeerd (reputatie)</string>
 	<key>Request ID</key>
 	<string>ID aanvragen</string>
 	<key>Request a signature</key>
@@ -2926,6 +2970,8 @@
 	<string>Intrekken of annuleren</string>
 	<key>Revoke or cancel this link</key>
 	<string>Trek deze link in of annuleer deze</string>
+	<key>Revoke prefix?</key>
+	<string>Prefix intrekken?</string>
 	<key>Revoke the old credential at its provider</key>
 	<string>Trek de oude inloggegevens bij de provider in</string>
 	<key>Revoke the old device</key>
@@ -2950,6 +2996,8 @@
 	<string>Intrekken voorkomt nieuwe downloads. Opgeslagen kopieën blijven behouden.</string>
 	<key>Revoking stops new downloads through this link. Local files stay; downloads already started and downloaded copies cannot be recalled.</key>
 	<string>Intrekken stopt nieuwe downloads via deze link. Lokale bestanden blijven; downloads die al zijn gestart en gedownloade kopieën kunnen niet worden teruggehaald.</string>
+	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
+	<string>Intrekken stopt de bezorging van toekomstige e-mail voor dit prefix naar dat account. Eerder ontvangen e-mail blijft in hun inbox.</string>
 	<key>Role</key>
 	<string>Rol</string>
 	<key>Rotate conversation keys</key>
@@ -3248,6 +3296,8 @@
 	<string>Share vCard</string>
 	<key>Shared copies leave dMsg's protection and cannot be recalled.</key>
 	<string>Gedeelde kopieën verlaten de bescherming van dMsg en kunnen niet worden ingetrokken.</string>
+	<key>Shared domain mailboxes</key>
+	<string>Gedeelde domeinpostvakken</string>
 	<key>Shared items are unavailable. Open the app again after unlocking this device.</key>
 	<string>Gedeelde items zijn niet beschikbaar. Open de app opnieuw nadat je dit apparaat heeft ontgrendeld.</string>
 	<key>Shared items are waiting on this device. Importing encrypts them into the currently selected account.</key>
@@ -3636,6 +3686,8 @@
 	<string>Dit apparaat kan je privé-inhoud ontvangen. De hoofdsleutel voor inhoudsversleuteling moet na goedkeuring opnieuw worden gedistribueerd.</string>
 	<key>This device replaces</key>
 	<string>Dit apparaat vervangt</string>
+	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
+	<string>Dit domein heeft nog %lld andere ledenaccount(s). Ontkoppelen trekt direct alle gedelegeerde prefixen in en stopt e-mail voor iedereen.</string>
 	<key>This file cannot be opened. You can delete it.</key>
 	<string>Dit bestand kan niet worden geopend. Je kunt het verwijderen.</string>
 	<key>This file exceeds the size limit for this operation.</key>
@@ -3888,6 +3940,8 @@
 	<string>Hardwarebescherming upgraden</string>
 	<key>Upgrade to %@</key>
 	<string>Upgraden naar %@</string>
+	<key>Upgrade to Plus or higher to delegate prefixes to other accounts.</key>
+	<string>Upgrade naar Plus of hoger om prefixen aan andere accounts te delegeren.</string>
 	<key>Uploading</key>
 	<string>Uploaden</string>
 	<key>Uploading encrypted backup</key>
@@ -4102,6 +4156,8 @@
 	<string>Schrijf deze kaart op of druk hem af en bewaar hem offline. De geheime seed wordt nooit op dit apparaat opgeslagen.</string>
 	<key>Yes</key>
 	<string>Ja</string>
+	<key>You (owner)</key>
+	<string>Jij (eigenaar)</string>
 	<key>You are using the latest version.</key>
 	<string>Je gebruikt de nieuwste versie.</string>
 	<key>You are viewing an immutable historical version.</key>

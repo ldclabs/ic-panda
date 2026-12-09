@@ -6,6 +6,8 @@
 	<string>%@ / %@</string>
 	<key>%@@dmsg.net</key>
 	<string>%@@dmsg.net</string>
+	<key>%lld / %lld accounts · %lld / %lld prefixes</key>
+	<string>%lld / %lld 계정 · %lld / %lld 접두사</string>
 	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
 	<string>승인된 기기 %lld대가 아직 양자 내성 키를 등록하지 않았습니다. 양자 내성 잠금을 켜기 전에 해당 기기를 업데이트하세요.</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
@@ -20,6 +22,8 @@
 	<string>30일</string>
 	<key>7 days</key>
 	<string>7일</string>
+	<key>@alice or account ID</key>
+	<string>@alice 또는 계정 ID</string>
 	<key>@handle or email</key>
 	<string>@사용자 이름 또는 이메일</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
@@ -328,6 +332,14 @@
 	<string>자산 정보를 불러올 수 없습니다. 다시 시도한 후 금액을 입력하세요.</string>
 	<key>Asset identifier</key>
 	<string>자산 식별자</string>
+	<key>Assign domain prefix</key>
+	<string>도메인 접두사 할당</string>
+	<key>Assign prefix</key>
+	<string>접두사 할당</string>
+	<key>Assigned %@. Accept to start receiving mail.</key>
+	<string>%@이(가) 할당되었습니다. 수락하여 수신을 시작하세요.</string>
+	<key>Assigned prefixes stay pending until the member accepts.</key>
+	<string>할당된 접두사는 구성원이 수락할 때까지 대기 상태로 유지됩니다.</string>
 	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
 	<string>6자 이상 입력하세요. 암호는 따로 보관하세요. dMsg는 암호를 복구할 수 없습니다.</string>
 	<key>At most %lld names at a time.</key>
@@ -996,6 +1008,8 @@
 	<string>날짜</string>
 	<key>Days before removal</key>
 	<string>보관 일수</string>
+	<key>Decline</key>
+	<string>거절</string>
 	<key>Delegated agent</key>
 	<string>위임 에이전트</string>
 	<key>Delegation</key>
@@ -1128,6 +1142,12 @@
 	<string>Domain</string>
 	<key>Domain DNS verified</key>
 	<string>Domain DNS verified</string>
+	<key>Domain invite declined</key>
+	<string>도메인 초대를 거절했습니다</string>
+	<key>Domain owner</key>
+	<string>도메인 소유자</string>
+	<key>Domain prefix accepted</key>
+	<string>도메인 접두사를 수락했습니다</string>
 	<key>Domain unbound</key>
 	<string>Domain unbound</string>
 	<key>Done</key>
@@ -1670,16 +1690,24 @@
 	<string>남겨 두기</string>
 	<key>Leave conversation</key>
 	<string>대화 나가기</string>
+	<key>Leave domain</key>
+	<string>도메인 나가기</string>
+	<key>Leave domain?</key>
+	<string>도메인에서 나갈까요?</string>
 	<key>Leave empty to keep existing value</key>
 	<string>기존 값을 유지하려면 비워 두세요.</string>
 	<key>Leave this form?</key>
 	<string>이 양식에서 나갈까요?</string>
 	<key>Leave this step behind?</key>
 	<string>이 단계를 건너뛸까요?</string>
+	<key>Leaving immediately releases all your prefixes on this domain. Existing mail already in your inbox stays encrypted locally.</key>
+	<string>나가면 이 도메인의 모든 내 접두사가 즉시 해제됩니다. 이미 받은 메일은 로컬에 암호화되어 유지됩니다.</string>
 	<key>Left behind</key>
 	<string>남겨 둠</string>
 	<key>Left out</key>
 	<string>제외됨</string>
+	<key>Left shared domain</key>
+	<string>공유 도메인에서 나갔습니다</string>
 	<key>Legacy</key>
 	<string>이전 버전</string>
 	<key>Legacy dMsg encrypted letter</key>
@@ -1816,8 +1844,12 @@
 	<string>회원 계정 ID</string>
 	<key>Member account or Principal</key>
 	<string>회원 계정 또는 Principal</string>
+	<key>Member dMsg account or @handle</key>
+	<string>구성원 dMsg 계정 또는 @핸들</string>
 	<key>Member label</key>
 	<string>회원 라벨</string>
+	<key>Member prefixes</key>
+	<string>구성원 접두사</string>
 	<key>Members</key>
 	<string>회원</string>
 	<key>Merge individual fields</key>
@@ -2300,6 +2332,8 @@
 	<string>결제</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
+	<key>Pending acceptance</key>
+	<string>수락 대기 중</string>
 	<key>Pending account recovery</key>
 	<string>대기 중인 계정 복구</string>
 	<key>Pending backups</key>
@@ -2364,6 +2398,14 @@
 	<string>양자 내성 복구 정책</string>
 	<key>Post-quantum: %lld / %lld devices</key>
 	<string>양자 내성: %1$lld / %2$lld대 기기</string>
+	<key>Prefix assigned</key>
+	<string>접두사가 할당되었습니다</string>
+	<key>Prefix revoked</key>
+	<string>접두사가 회수되었습니다</string>
+	<key>Prefixes (comma-separated)</key>
+	<string>접두사(쉼표로 구분)</string>
+	<key>Prefixes on domains owned by others. Accepting activates encrypted delivery to your inbox.</key>
+	<string>다른 도메인 소유자가 할당한 메일 접두사입니다. 수락하면 암호화된 메일이 내 받은편지함으로 전달됩니다.</string>
 	<key>Prepare selected snapshot</key>
 	<string>선택한 스냅샷 준비</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2722,6 +2764,8 @@
 	<string>검토를 위해 접수된 보고서</string>
 	<key>Reported account</key>
 	<string>신고된 계정</string>
+	<key>Reputation paused</key>
+	<string>평판으로 일시 중지</string>
 	<key>Request ID</key>
 	<string>요청 ID</string>
 	<key>Request a signature</key>
@@ -2926,6 +2970,8 @@
 	<string>취소 또는 취소</string>
 	<key>Revoke or cancel this link</key>
 	<string>이 링크를 취소하거나 취소하세요</string>
+	<key>Revoke prefix?</key>
+	<string>접두사를 회수할까요?</string>
 	<key>Revoke the old credential at its provider</key>
 	<string>제공업체에서 이전 자격 증명을 취소합니다.</string>
 	<key>Revoke the old device</key>
@@ -2950,6 +2996,8 @@
 	<string>취소하면 이후 다운로드가 중단됩니다. 이미 저장한 사본은 유지됩니다.</string>
 	<key>Revoking stops new downloads through this link. Local files stay; downloads already started and downloaded copies cannot be recalled.</key>
 	<string>취소하면 이 링크를 통한 새 다운로드가 중지됩니다. 로컬 파일은 유지됩니다. 다운로드가 이미 시작되었으며 다운로드한 복사본은 회수할 수 없습니다.</string>
+	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
+	<string>회수하면 이 접두사의 향후 메일이 해당 계정으로 전달되지 않습니다. 이미 받은 메일은 그대로 남습니다.</string>
 	<key>Role</key>
 	<string>역할</string>
 	<key>Rotate conversation keys</key>
@@ -3248,6 +3296,8 @@
 	<string>Share vCard</string>
 	<key>Shared copies leave dMsg's protection and cannot be recalled.</key>
 	<string>공유 사본은 dMsg의 보호를 벗어나며 회수할 수 없습니다.</string>
+	<key>Shared domain mailboxes</key>
+	<string>공유 도메인 메일함</string>
 	<key>Shared items are unavailable. Open the app again after unlocking this device.</key>
 	<string>공유 항목을 사용할 수 없습니다. 이 기기를 잠금 해제한 후 앱을 다시여세요.</string>
 	<key>Shared items are waiting on this device. Importing encrypts them into the currently selected account.</key>
@@ -3636,6 +3686,8 @@
 	<string>이 장치는 귀하의 비공개 콘텐츠를 수신할 수 있습니다. 콘텐츠 루트는 승인 후 재배포되어야 합니다.</string>
 	<key>This device replaces</key>
 	<string>이 장치가 대체하는 장치</string>
+	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
+	<string>이 도메인에 아직 다른 구성원 계정 %lld개가 연결되어 있습니다. 연결 해제 시 모든 위임이 즉시 취소되고 모두의 메일 라우팅이 중단됩니다.</string>
 	<key>This file cannot be opened. You can delete it.</key>
 	<string>이 파일을 열 수 없습니다. 삭제할 수 있습니다.</string>
 	<key>This file exceeds the size limit for this operation.</key>
@@ -3888,6 +3940,8 @@
 	<string>하드웨어 보호 업그레이드</string>
 	<key>Upgrade to %@</key>
 	<string>%@로 업그레이드</string>
+	<key>Upgrade to Plus or higher to delegate prefixes to other accounts.</key>
+	<string>다른 계정에 접두사를 위임하려면 Plus 이상으로 업그레이드하세요.</string>
 	<key>Uploading</key>
 	<string>업로드 중</string>
 	<key>Uploading encrypted backup</key>
@@ -4102,6 +4156,8 @@
 	<string>이 카드를 적거나 인쇄하여 오프라인으로 보관하세요. 비밀 시드는 이 기기에 절대 저장되지 않습니다.</string>
 	<key>Yes</key>
 	<string>예</string>
+	<key>You (owner)</key>
+	<string>나(소유자)</string>
 	<key>You are using the latest version.</key>
 	<string>최신 버전을 사용 중입니다.</string>
 	<key>You are viewing an immutable historical version.</key>

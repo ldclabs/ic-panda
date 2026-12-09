@@ -127,17 +127,44 @@ class EmailModelsTest {
               "alias_annual_cap": 15,
               "alias_annual_used": 2,
               "domain_limit": 2,
+              "domain_member_limit": 5,
+              "domain_prefix_limit": 20,
               "excess_aliases": 1,
               "excess_domains": 0,
               "aliases": [{"alias_norm": "moss-9k4x", "status": "active", "outbound_enabled": true}],
-              "domains": [{"domain_norm": "example.org", "status": "active_full", "catch_all": true, "senders": ["me"], "outbound_enabled": true}]
+              "domains": [{
+                "domain_norm": "example.org",
+                "status": "active_full",
+                "reputation_suspended": false,
+                "catch_all": true,
+                "senders": ["me"],
+                "members": [
+                  {"local_part": "me", "member_account": "ac_owner", "status": "active"},
+                  {"local_part": "alice", "member_account": "ac_alice", "status": "pending_accept"}
+                ],
+                "manifest_version": 2,
+                "outbound_enabled": true
+              }],
+              "domain_bindings": [{
+                "domain_norm": "acme.org",
+                "owner_account": "ac_owner",
+                "domain_status": "active_full",
+                "reputation_suspended": false,
+                "outbound_enabled": true,
+                "prefixes": [{"local_part": "bob", "status": "active"}]
+              }]
             }
         """.trimIndent()
         val settings = parseEmailSettings(Json.parseToJsonElement(settingsJson))
         assertEquals(5, settings.aliasLimit)
         assertEquals(1, settings.excessAliases)
+        assertEquals(5, settings.domainMemberLimit)
+        assertEquals(20, settings.domainPrefixLimit)
         assertEquals("moss-9k4x", settings.aliases.single().aliasNorm)
         assertEquals("example.org", settings.domains.single().domainNorm)
+        assertEquals(2, settings.domains.single().members.size)
+        assertEquals("acme.org", settings.domainBindings.single().domainNorm)
+        assertEquals("bob", settings.domainBindings.single().prefixes.single().localPart)
     }
 
     @Test

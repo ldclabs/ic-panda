@@ -6,6 +6,8 @@
 	<string>%@ / %@</string>
 	<key>%@@dmsg.net</key>
 	<string>%@@dmsg.net</string>
+	<key>%lld / %lld accounts · %lld / %lld prefixes</key>
+	<string>%lld / %lld บัญชี · %lld / %lld คำนำหน้า</string>
 	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
 	<string>อุปกรณ์ที่ได้รับอนุญาต %lld เครื่องยังไม่ได้ลงทะเบียนคีย์หลังควอนตัม โปรดอัปเดตก่อนเปิดล็อกหลังควอนตัม</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
@@ -20,6 +22,8 @@
 	<string>30 วัน</string>
 	<key>7 days</key>
 	<string>7 วัน</string>
+	<key>@alice or account ID</key>
+	<string>@alice หรือรหัสบัญชี</string>
 	<key>@handle or email</key>
 	<string>@ชื่อผู้ใช้หรืออีเมล</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
@@ -328,6 +332,14 @@
 	<string>ข้อมูลสินทรัพย์ไม่พร้อมใช้งาน ลองใหม่ก่อนกรอกจำนวนเงิน</string>
 	<key>Asset identifier</key>
 	<string>ตัวระบุสินทรัพย์</string>
+	<key>Assign domain prefix</key>
+	<string>กำหนดคำนำหน้าโดเมน</string>
+	<key>Assign prefix</key>
+	<string>กำหนดคำนำหน้า</string>
+	<key>Assigned %@. Accept to start receiving mail.</key>
+	<string>ได้รับมอบหมาย %@ ยอมรับเพื่อเริ่มรับอีเมล</string>
+	<key>Assigned prefixes stay pending until the member accepts.</key>
+	<string>คำนำหน้าที่กำหนดจะรอการยืนยันจนกว่าสมาชิกจะยอมรับ</string>
 	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
 	<string>อย่างน้อย 6 ตัวอักษร เก็บรหัสผ่านแยกไว้ dMsg ไม่สามารถกู้คืนรหัสผ่านได้</string>
 	<key>At most %lld names at a time.</key>
@@ -996,6 +1008,8 @@
 	<string>วันที่</string>
 	<key>Days before removal</key>
 	<string>จำนวนวันที่เก็บไว้</string>
+	<key>Decline</key>
+	<string>ปฏิเสธ</string>
 	<key>Delegated agent</key>
 	<string>เอเจนต์ที่ได้รับมอบหมาย</string>
 	<key>Delegation</key>
@@ -1128,6 +1142,12 @@
 	<string>Domain</string>
 	<key>Domain DNS verified</key>
 	<string>Domain DNS verified</string>
+	<key>Domain invite declined</key>
+	<string>ปฏิเสธคำเชิญโดเมนแล้ว</string>
+	<key>Domain owner</key>
+	<string>เจ้าของโดเมน</string>
+	<key>Domain prefix accepted</key>
+	<string>ยอมรับคำนำหน้าโดเมนแล้ว</string>
 	<key>Domain unbound</key>
 	<string>Domain unbound</string>
 	<key>Done</key>
@@ -1670,16 +1690,24 @@
 	<string>ทิ้งไว้</string>
 	<key>Leave conversation</key>
 	<string>ออกจากการสนทนา</string>
+	<key>Leave domain</key>
+	<string>ออกจากโดเมน</string>
+	<key>Leave domain?</key>
+	<string>ออกจากโดเมนหรือไม่?</string>
 	<key>Leave empty to keep existing value</key>
 	<string>เว้นว่างไว้เพื่อเก็บค่าที่มีอยู่</string>
 	<key>Leave this form?</key>
 	<string>ออกจากแบบฟอร์มนี้หรือไม่</string>
 	<key>Leave this step behind?</key>
 	<string>ทิ้งขั้นตอนนี้ไว้หรือไม่</string>
+	<key>Leaving immediately releases all your prefixes on this domain. Existing mail already in your inbox stays encrypted locally.</key>
+	<string>การออกจะปลดคำนำหน้าทั้งหมดของคุณบนโดเมนนี้ทันที อีเมลที่ได้รับแล้วจะยังคงเข้ารหัสอยู่ในเครื่องของคุณ</string>
 	<key>Left behind</key>
 	<string>ทิ้งไว้</string>
 	<key>Left out</key>
 	<string>ข้าม</string>
+	<key>Left shared domain</key>
+	<string>ออกจากโดเมนที่แชร์แล้ว</string>
 	<key>Legacy</key>
 	<string>รุ่นเก่า</string>
 	<key>Legacy dMsg encrypted letter</key>
@@ -1816,8 +1844,12 @@
 	<string>รหัสบัญชีสมาชิก</string>
 	<key>Member account or Principal</key>
 	<string>บัญชีสมาชิกหรือ Principal</string>
+	<key>Member dMsg account or @handle</key>
+	<string>บัญชี dMsg หรือ @แฮนเดิลของสมาชิก</string>
 	<key>Member label</key>
 	<string>ป้ายสมาชิก</string>
+	<key>Member prefixes</key>
+	<string>คำนำหน้าของสมาชิก</string>
 	<key>Members</key>
 	<string>สมาชิก</string>
 	<key>Merge individual fields</key>
@@ -2300,6 +2332,8 @@
 	<string>การชำระเงิน</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
+	<key>Pending acceptance</key>
+	<string>รอยืนยัน</string>
 	<key>Pending account recovery</key>
 	<string>การกู้คืนบัญชีที่รอดำเนินการ</string>
 	<key>Pending backups</key>
@@ -2364,6 +2398,14 @@
 	<string>นโยบายการกู้คืนหลังควอนตัม</string>
 	<key>Post-quantum: %lld / %lld devices</key>
 	<string>หลังควอนตัม: %1$lld / %2$lld อุปกรณ์</string>
+	<key>Prefix assigned</key>
+	<string>กำหนดคำนำหน้าแล้ว</string>
+	<key>Prefix revoked</key>
+	<string>เพิกถอนคำนำหน้าแล้ว</string>
+	<key>Prefixes (comma-separated)</key>
+	<string>คำนำหน้า (คั่นด้วยจุลภาค)</string>
+	<key>Prefixes on domains owned by others. Accepting activates encrypted delivery to your inbox.</key>
+	<string>คำนำหน้าบนโดเมนของผู้อื่น การยอมรับจะเปิดใช้งานการรับอีเมลแบบเข้ารหัสเข้าสู่กล่องจดหมายของคุณ</string>
 	<key>Prepare selected snapshot</key>
 	<string>เตรียมสแนปชอตที่เลือก</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2722,6 +2764,8 @@
 	<string>ได้รับรายงานเพื่อตรวจสอบแล้ว</string>
 	<key>Reported account</key>
 	<string>บัญชีที่รายงานแล้ว</string>
+	<key>Reputation paused</key>
+	<string>หยุดชั่วคราวจากชื่อเสียง</string>
 	<key>Request ID</key>
 	<string>ขอรหัส</string>
 	<key>Request a signature</key>
@@ -2926,6 +2970,8 @@
 	<string>เพิกถอนหรือยกเลิก</string>
 	<key>Revoke or cancel this link</key>
 	<string>เพิกถอนหรือยกเลิกลิงก์นี้</string>
+	<key>Revoke prefix?</key>
+	<string>เพิกถอนคำนำหน้าหรือไม่?</string>
 	<key>Revoke the old credential at its provider</key>
 	<string>เพิกถอนข้อมูลประจำตัวเก่าที่ผู้ให้บริการ</string>
 	<key>Revoke the old device</key>
@@ -2950,6 +2996,8 @@
 	<string>การเพิกถอนจะหยุดการดาวน์โหลดครั้งถัดไป สำเนาที่บันทึกไว้จะยังอยู่</string>
 	<key>Revoking stops new downloads through this link. Local files stay; downloads already started and downloaded copies cannot be recalled.</key>
 	<string>การเพิกถอนจะหยุดการดาวน์โหลดใหม่ผ่านลิงก์นี้ ไฟล์ในเครื่องยังคงอยู่ การดาวน์โหลดเริ่มต้นแล้วและไม่สามารถเรียกคืนสำเนาที่ดาวน์โหลดได้</string>
+	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
+	<string>การเพิกถอนจะหยุดส่งอีเมลใหม่สำหรับคำนำหน้านี้ไปยังบัญชีนั้น อีเมลที่ได้รับแล้วจะยังคงอยู่ในกล่องจดหมายของพวกเขา</string>
 	<key>Role</key>
 	<string>บทบาท</string>
 	<key>Rotate conversation keys</key>
@@ -3248,6 +3296,8 @@
 	<string>Share vCard</string>
 	<key>Shared copies leave dMsg's protection and cannot be recalled.</key>
 	<string>สำเนาที่แชร์จะออกจากการคุ้มครองของ dMsg และไม่สามารถเรียกคืนได้</string>
+	<key>Shared domain mailboxes</key>
+	<string>กล่องจดหมายโดเมนที่แชร์</string>
 	<key>Shared items are unavailable. Open the app again after unlocking this device.</key>
 	<string>รายการที่แชร์ไม่พร้อมใช้งาน เปิดแอปอีกครั้งหลังจากปลดล็อกอุปกรณ์นี้</string>
 	<key>Shared items are waiting on this device. Importing encrypts them into the currently selected account.</key>
@@ -3636,6 +3686,8 @@
 	<string>อุปกรณ์นี้อาจรับเนื้อหาส่วนตัวของคุณ คีย์การเข้ารหัสเนื้อหาหลักต้องได้รับการแจกจ่ายซ้ำหลังจากได้รับการอนุมัติ</string>
 	<key>This device replaces</key>
 	<string>อุปกรณ์นี้แทนที่</string>
+	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
+	<string>โดเมนนี้ยังมีบัญชีสมาชิกอื่นอีก %lld บัญชี การยกเลิกการผูกจะเพิกถอนคำนำหน้าที่มอบหมายทั้งหมดทันทีและหยุดรับส่งอีเมลสำหรับทุกคน</string>
 	<key>This file cannot be opened. You can delete it.</key>
 	<string>เปิดไฟล์นี้ไม่ได้ คุณลบได้</string>
 	<key>This file exceeds the size limit for this operation.</key>
@@ -3888,6 +3940,8 @@
 	<string>อัปเกรดการป้องกันด้วยฮาร์ดแวร์</string>
 	<key>Upgrade to %@</key>
 	<string>อัปเกรดเป็น %@</string>
+	<key>Upgrade to Plus or higher to delegate prefixes to other accounts.</key>
+	<string>อัปเกรดเป็น Plus หรือสูงกว่าเพื่อมอบหมายคำนำหน้าให้บัญชีอื่น</string>
 	<key>Uploading</key>
 	<string>กำลังอัพโหลด</string>
 	<key>Uploading encrypted backup</key>
@@ -4102,6 +4156,8 @@
 	<string>จดหรือพิมพ์การ์ดนี้แล้วเก็บไว้แบบออฟไลน์ ซีดลับจะไม่ถูกบันทึกไว้บนอุปกรณ์นี้</string>
 	<key>Yes</key>
 	<string>ใช่</string>
+	<key>You (owner)</key>
+	<string>คุณ (เจ้าของ)</string>
 	<key>You are using the latest version.</key>
 	<string>คุณกำลังใช้งานเวอร์ชันล่าสุดแล้ว</string>
 	<key>You are viewing an immutable historical version.</key>

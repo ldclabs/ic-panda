@@ -143,7 +143,25 @@
     <string name="email_destroy_alias_title" formatted="false">"Destroy alias permanently?"</string>
     <string name="email_dns_instructions" formatted="false">"Add the TXT verification record and MX records at your DNS provider, then verify."</string>
     <string name="email_dns_issue" formatted="false">"DNS issue"</string>
+    <string name="email_domain_assign_member" formatted="false">"Tetapkan prefiks"</string>
+    <string name="email_domain_assign_pending_hint" formatted="false">"Prefiks yang ditetapkan tetap tertunda sampai anggota menerimanya."</string>
+    <string name="email_domain_assign_title" formatted="false">"Tetapkan prefiks domain"</string>
     <string name="email_domain_label" formatted="false">"Domain"</string>
+    <string name="email_domain_member_account_label" formatted="false">"Akun dMsg anggota atau @handle"</string>
+    <string name="email_domain_member_account_placeholder" formatted="false">"@alice atau ID akun"</string>
+    <string name="email_domain_member_assigned" formatted="false">"Prefiks ditetapkan"</string>
+    <string name="email_domain_member_pending" formatted="false">"Menunggu persetujuan"</string>
+    <string name="email_domain_member_prefixes_label" formatted="false">"Prefiks (pisahkan dengan koma)"</string>
+    <string name="email_domain_member_revoked" formatted="false">"Prefiks dicabut"</string>
+    <string name="email_domain_member_upgrade_hint" formatted="false">"Tingkatkan ke Plus atau lebih tinggi untuk mendelegasikan prefiks ke akun lain."</string>
+    <string name="email_domain_members_heading" formatted="false">"Prefiks anggota"</string>
+    <string name="email_domain_members_summary" formatted="true">"%1$d / %2$d akun · %3$d / %4$d prefiks"</string>
+    <string name="email_domain_owner_self" formatted="false">"Anda (pemilik)"</string>
+    <string name="email_domain_reputation_paused" formatted="false">"Dijeda (reputasi)"</string>
+    <string name="email_domain_revoke_body" formatted="false">"Mencabut akan menghentikan pengiriman email mendatang untuk prefiks ini ke akun tersebut. Email yang sudah diterima tetap tersimpan di kotak masuk mereka."</string>
+    <string name="email_domain_revoke_prefix" formatted="false">"Cabut"</string>
+    <string name="email_domain_revoke_prefix_row" formatted="true">"Cabut %1$s"</string>
+    <string name="email_domain_revoke_title" formatted="false">"Cabut prefiks?"</string>
     <string name="email_domain_verified" formatted="false">"Domain DNS verified"</string>
     <string name="email_downgrade_free_notice" formatted="false">"Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses."</string>
     <string name="email_downgrade_paid_notice" formatted="false">"Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending."</string>
@@ -217,6 +235,18 @@
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"Pengirim"</string>
     <string name="email_sent" formatted="false">"Terkirim"</string>
+    <string name="email_shared_domain_accept" formatted="false">"Terima"</string>
+    <string name="email_shared_domain_accepted" formatted="false">"Prefiks domain diterima"</string>
+    <string name="email_shared_domain_decline" formatted="false">"Tolak"</string>
+    <string name="email_shared_domain_declined" formatted="false">"Undangan domain ditolak"</string>
+    <string name="email_shared_domain_leave" formatted="false">"Keluar dari domain"</string>
+    <string name="email_shared_domain_leave_body" formatted="false">"Keluar segera melepaskan semua prefiks Anda di domain ini. Email yang sudah diterima tetap terenkripsi secara lokal."</string>
+    <string name="email_shared_domain_leave_title" formatted="false">"Keluar dari domain?"</string>
+    <string name="email_shared_domain_left" formatted="false">"Keluar dari domain bersama"</string>
+    <string name="email_shared_domain_owner" formatted="false">"Pemilik domain"</string>
+    <string name="email_shared_domain_pending_notice" formatted="true">"Ditetapkan: %1$s. Terima untuk mulai menerima email."</string>
+    <string name="email_shared_domains_hint" formatted="false">"Prefiks pada domain milik orang lain. Menerima akan mengaktifkan pengiriman terenkripsi ke kotak masuk Anda."</string>
+    <string name="email_shared_domains_title" formatted="false">"Kotak surat domain bersama"</string>
     <string name="email_signature" formatted="false">"Tanda tangan"</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"Pengirim SMTP luar (%1$s) tidak cocok dengan pengirim PQMail bertanda tangan (%2$s)."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"Dugaan penerusan tersembunyi: pesan PQMail ini dienkripsi ulang untuk penerima yang tidak tercantum pada header bertanda tangan."</string>
@@ -230,6 +260,7 @@
     <string name="email_trash" formatted="false">"Sampah"</string>
     <string name="email_unbind_domain" formatted="false">"Unbind domain"</string>
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
+    <string name="email_unbind_domain_force_body" formatted="true">"Domain ini masih memiliki %1$d akun anggota lain. Melepas domain segera mencabut semua prefiks delegasi dan menghentikan email untuk semua orang."</string>
     <string name="email_unbind_domain_title" formatted="false">"Unbind domain?"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>

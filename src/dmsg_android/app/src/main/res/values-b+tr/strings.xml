@@ -143,7 +143,25 @@
     <string name="email_destroy_alias_title" formatted="false">"Destroy alias permanently?"</string>
     <string name="email_dns_instructions" formatted="false">"Add the TXT verification record and MX records at your DNS provider, then verify."</string>
     <string name="email_dns_issue" formatted="false">"DNS issue"</string>
+    <string name="email_domain_assign_member" formatted="false">"Ön ek ata"</string>
+    <string name="email_domain_assign_pending_hint" formatted="false">"Atanan ön ekler üye kabul edene kadar beklemede kalır."</string>
+    <string name="email_domain_assign_title" formatted="false">"Alan adı ön eki ata"</string>
     <string name="email_domain_label" formatted="false">"Domain"</string>
+    <string name="email_domain_member_account_label" formatted="false">"Üye dMsg hesabı veya @kullanıcı"</string>
+    <string name="email_domain_member_account_placeholder" formatted="false">"@alice veya hesap kimliği"</string>
+    <string name="email_domain_member_assigned" formatted="false">"Ön ek atandı"</string>
+    <string name="email_domain_member_pending" formatted="false">"Onay bekleniyor"</string>
+    <string name="email_domain_member_prefixes_label" formatted="false">"Ön ekler (virgülle ayrılmış)"</string>
+    <string name="email_domain_member_revoked" formatted="false">"Ön ek geri alındı"</string>
+    <string name="email_domain_member_upgrade_hint" formatted="false">"Diğer hesaplara ön ek yetkisi vermek için Plus veya üzeri plana yükseltin."</string>
+    <string name="email_domain_members_heading" formatted="false">"Üye ön ekleri"</string>
+    <string name="email_domain_members_summary" formatted="true">"%1$d / %2$d hesap · %3$d / %4$d ön ek"</string>
+    <string name="email_domain_owner_self" formatted="false">"Siz (sahip)"</string>
+    <string name="email_domain_reputation_paused" formatted="false">"İtibar nedeniyle duraklatıldı"</string>
+    <string name="email_domain_revoke_body" formatted="false">"Geri alma işlemi bu ön ek için gelecek postaların o hesaba iletilmesini durdurur. Mevcut postalar gelen kutularında kalır."</string>
+    <string name="email_domain_revoke_prefix" formatted="false">"Yetkiyi kaldır"</string>
+    <string name="email_domain_revoke_prefix_row" formatted="true">"Geri al %1$s"</string>
+    <string name="email_domain_revoke_title" formatted="false">"Ön ek geri alınsın mı?"</string>
     <string name="email_domain_verified" formatted="false">"Domain DNS verified"</string>
     <string name="email_downgrade_free_notice" formatted="false">"Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses."</string>
     <string name="email_downgrade_paid_notice" formatted="false">"Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending."</string>
@@ -217,6 +235,18 @@
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"Gönderen"</string>
     <string name="email_sent" formatted="false">"Gönderildi"</string>
+    <string name="email_shared_domain_accept" formatted="false">"Kabul et"</string>
+    <string name="email_shared_domain_accepted" formatted="false">"Alan adı ön eki kabul edildi"</string>
+    <string name="email_shared_domain_decline" formatted="false">"Reddet"</string>
+    <string name="email_shared_domain_declined" formatted="false">"Alan adı daveti reddedildi"</string>
+    <string name="email_shared_domain_leave" formatted="false">"Alan adından ayrıl"</string>
+    <string name="email_shared_domain_leave_body" formatted="false">"Ayrılmak bu alan adındaki tüm ön eklerinizi anında serbest bırakır. Mevcut postalarınız yerel olarak şifreli kalır."</string>
+    <string name="email_shared_domain_leave_title" formatted="false">"Alan adından ayrılınsın mı?"</string>
+    <string name="email_shared_domain_left" formatted="false">"Paylaşılan alan adından ayrılındı"</string>
+    <string name="email_shared_domain_owner" formatted="false">"Alan adı sahibi"</string>
+    <string name="email_shared_domain_pending_notice" formatted="true">"%1$s atandı. Posta almaya başlamak için kabul edin."</string>
+    <string name="email_shared_domains_hint" formatted="false">"Başkalarına ait alan adlarındaki ön ekler. Kabul etmek gelen kutunuza şifreli teslimatı etkinleştirir."</string>
+    <string name="email_shared_domains_title" formatted="false">"Paylaşılan alan adı posta kutuları"</string>
     <string name="email_signature" formatted="false">"İmza"</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"Dış SMTP göndereni (%1$s) imzalı PQMail göndereni (%2$s) ile eşleşmiyor."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"Olası gizli yönlendirme: Bu PQMail iletisi imzalı başlıklarda yer almayan bir alıcı için yeniden şifrelendi."</string>
@@ -230,6 +260,7 @@
     <string name="email_trash" formatted="false">"Çöp kutusu"</string>
     <string name="email_unbind_domain" formatted="false">"Unbind domain"</string>
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
+    <string name="email_unbind_domain_force_body" formatted="true">"Bu alan adında hâlâ %1$d diğer üye hesabı var. Bağlantıyı kaldırmak tüm yetkili ön ekleri anında iptal eder ve herkes için posta yönlendirmesini durdurur."</string>
     <string name="email_unbind_domain_title" formatted="false">"Unbind domain?"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>

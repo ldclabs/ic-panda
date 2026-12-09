@@ -6,6 +6,8 @@
 	<string>%@ / %@</string>
 	<key>%@@dmsg.net</key>
 	<string>%@@dmsg.net</string>
+	<key>%lld / %lld accounts · %lld / %lld prefixes</key>
+	<string>%lld / %lld аккаунтов · %lld / %lld префиксов</string>
 	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
 	<string>У %lld авторизованных устройств ещё нет постквантового ключа. Обновите их перед включением постквантовой блокировки.</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
@@ -20,6 +22,8 @@
 	<string>30 дней</string>
 	<key>7 days</key>
 	<string>7 дней</string>
+	<key>@alice or account ID</key>
+	<string>@alice или ID аккаунта</string>
 	<key>@handle or email</key>
 	<string>@имя или эл. почта</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
@@ -328,6 +332,14 @@
 	<string>Данные актива недоступны. Повторите загрузку перед вводом суммы.</string>
 	<key>Asset identifier</key>
 	<string>Идентификатор актива</string>
+	<key>Assign domain prefix</key>
+	<string>Назначить префикс домена</string>
+	<key>Assign prefix</key>
+	<string>Назначить префикс</string>
+	<key>Assigned %@. Accept to start receiving mail.</key>
+	<string>Назначено: %@. Примите, чтобы получать письма.</string>
+	<key>Assigned prefixes stay pending until the member accepts.</key>
+	<string>Назначенные префиксы ожидают подтверждения участника.</string>
 	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
 	<string>Не менее 6 символов. Храните пароль отдельно. dMsg не сможет его восстановить.</string>
 	<key>At most %lld names at a time.</key>
@@ -996,6 +1008,8 @@
 	<string>Дата</string>
 	<key>Days before removal</key>
 	<string>Срок хранения в днях</string>
+	<key>Decline</key>
+	<string>Отклонить</string>
 	<key>Delegated agent</key>
 	<string>Делегированный агент</string>
 	<key>Delegation</key>
@@ -1128,6 +1142,12 @@
 	<string>Domain</string>
 	<key>Domain DNS verified</key>
 	<string>Domain DNS verified</string>
+	<key>Domain invite declined</key>
+	<string>Приглашение отклонено</string>
+	<key>Domain owner</key>
+	<string>Владелец домена</string>
+	<key>Domain prefix accepted</key>
+	<string>Префикс домена принят</string>
 	<key>Domain unbound</key>
 	<string>Domain unbound</string>
 	<key>Done</key>
@@ -1670,16 +1690,24 @@
 	<string>Оставить</string>
 	<key>Leave conversation</key>
 	<string>Покинуть беседу</string>
+	<key>Leave domain</key>
+	<string>Покинуть домен</string>
+	<key>Leave domain?</key>
+	<string>Покинуть домен?</string>
 	<key>Leave empty to keep existing value</key>
 	<string>Оставьте пустым, чтобы сохранить текущее значение</string>
 	<key>Leave this form?</key>
 	<string>Выйти из формы?</string>
 	<key>Leave this step behind?</key>
 	<string>Пропустить этот шаг?</string>
+	<key>Leaving immediately releases all your prefixes on this domain. Existing mail already in your inbox stays encrypted locally.</key>
+	<string>Выход немедленно освободит все ваши префиксы в этом домене. Уже полученные письма останутся в вашем ящике.</string>
 	<key>Left behind</key>
 	<string>Оставлено</string>
 	<key>Left out</key>
 	<string>Пропущено</string>
+	<key>Left shared domain</key>
+	<string>Вы покинули общий домен</string>
 	<key>Legacy</key>
 	<string>Прежняя версия</string>
 	<key>Legacy dMsg encrypted letter</key>
@@ -1816,8 +1844,12 @@
 	<string>ID аккаунта участника</string>
 	<key>Member account or Principal</key>
 	<string>Аккаунт участника или Principal</string>
+	<key>Member dMsg account or @handle</key>
+	<string>Аккаунт dMsg участника или @handle</string>
 	<key>Member label</key>
 	<string>Метка участника</string>
+	<key>Member prefixes</key>
+	<string>Префиксы участников</string>
 	<key>Members</key>
 	<string>Участники</string>
 	<key>Merge individual fields</key>
@@ -2300,6 +2332,8 @@
 	<string>Платежи</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
+	<key>Pending acceptance</key>
+	<string>Ожидает принятия</string>
 	<key>Pending account recovery</key>
 	<string>Ожидающее восстановление аккаунта</string>
 	<key>Pending backups</key>
@@ -2364,6 +2398,14 @@
 	<string>Постквантовая политика восстановления</string>
 	<key>Post-quantum: %lld / %lld devices</key>
 	<string>Постквантовая защита: %1$lld / %2$lld устройств</string>
+	<key>Prefix assigned</key>
+	<string>Префикс назначен</string>
+	<key>Prefix revoked</key>
+	<string>Префикс отозван</string>
+	<key>Prefixes (comma-separated)</key>
+	<string>Префиксы (через запятую)</string>
+	<key>Prefixes on domains owned by others. Accepting activates encrypted delivery to your inbox.</key>
+	<string>Префиксы на доменах других владельцев. Принятие включает зашифрованную доставку в ваш ящик.</string>
 	<key>Prepare selected snapshot</key>
 	<string>Подготовить выбранный снимок</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2722,6 +2764,8 @@
 	<string>Жалоба получена для рассмотрения</string>
 	<key>Reported account</key>
 	<string>Аккаунт, на который подана жалоба</string>
+	<key>Reputation paused</key>
+	<string>Пауза по репутации</string>
 	<key>Request ID</key>
 	<string>ID запроса</string>
 	<key>Request a signature</key>
@@ -2926,6 +2970,8 @@
 	<string>Отозвать или отменить</string>
 	<key>Revoke or cancel this link</key>
 	<string>Отозвать или отменить эту ссылку</string>
+	<key>Revoke prefix?</key>
+	<string>Отозвать префикс?</string>
 	<key>Revoke the old credential at its provider</key>
 	<string>Отозвать старые учётные данные у поставщика</string>
 	<key>Revoke the old device</key>
@@ -2950,6 +2996,8 @@
 	<string>Отзыв ссылки запрещает дальнейшие загрузки. Сохранённые копии остаются.</string>
 	<key>Revoking stops new downloads through this link. Local files stay; downloads already started and downloaded copies cannot be recalled.</key>
 	<string>Отзыв запрещает новые загрузки по этой ссылке. Локальные файлы сохраняются; начатые загрузки и скачанные копии отозвать нельзя.</string>
+	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
+	<string>Отзыв остановит доставку новых писем для этого префикса. Уже полученные письма останутся у участника.</string>
 	<key>Role</key>
 	<string>Роль</string>
 	<key>Rotate conversation keys</key>
@@ -3248,6 +3296,8 @@
 	<string>Share vCard</string>
 	<key>Shared copies leave dMsg's protection and cannot be recalled.</key>
 	<string>Переданные копии выходят из-под защиты dMsg и не могут быть отозваны.</string>
+	<key>Shared domain mailboxes</key>
+	<string>Общие доменные ящики</string>
 	<key>Shared items are unavailable. Open the app again after unlocking this device.</key>
 	<string>Общие элементы недоступны. Разблокируйте устройство и откройте приложение снова.</string>
 	<key>Shared items are waiting on this device. Importing encrypts them into the currently selected account.</key>
@@ -3636,6 +3686,8 @@
 	<string>Это устройство может получить ваши личные данные. После одобрения необходимо заново распределить корневой ключ содержимого.</string>
 	<key>This device replaces</key>
 	<string>Это устройство заменяет</string>
+	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
+	<string>К этому домену всё ещё привязаны другие аккаунты (%lld). Отвязка немедленно отзовёт все делегированные префиксы и остановит почту для всех.</string>
 	<key>This file cannot be opened. You can delete it.</key>
 	<string>Этот файл не открывается. Его можно удалить.</string>
 	<key>This file exceeds the size limit for this operation.</key>
@@ -3888,6 +3940,8 @@
 	<string>Обновить аппаратную защиту</string>
 	<key>Upgrade to %@</key>
 	<string>Перейти на %@</string>
+	<key>Upgrade to Plus or higher to delegate prefixes to other accounts.</key>
+	<string>Перейдите на Plus или выше, чтобы делегировать префиксы другим аккаунтам.</string>
 	<key>Uploading</key>
 	<string>Загрузка</string>
 	<key>Uploading encrypted backup</key>
@@ -4102,6 +4156,8 @@
 	<string>Запишите или распечатайте эту карту и храните её офлайн. Секретное семя никогда не сохраняется на этом устройстве.</string>
 	<key>Yes</key>
 	<string>Да</string>
+	<key>You (owner)</key>
+	<string>Вы (владелец)</string>
 	<key>You are using the latest version.</key>
 	<string>У вас установлена последняя версия.</string>
 	<key>You are viewing an immutable historical version.</key>

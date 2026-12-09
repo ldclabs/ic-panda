@@ -5,7 +5,8 @@ use super::*;
 use dmsg_client::email::{
     ComposeEmailInput, decide_screener, email_key_publication, email_settings, empty_sent,
     empty_trash, ensure_and_publish_email_key, get_email, manage_email_alias, manage_email_domain,
-    mark_email, outbound_status, screener_status, send_email, sync_emails, update_email_settings,
+    manage_email_domain_member, mark_email, outbound_status, screener_status, send_email,
+    sync_emails, update_email_settings,
 };
 
 /// Account-local UI state. Only attachment references belong in the serialized draft.
@@ -307,9 +308,49 @@ impl MobileEngine {
         senders: Option<Vec<String>>,
     ) -> Result<ObjectSnapshot> {
         self.held_object(move |h| {
-            Box::pin(
-                async move { manage_email_domain(h, &action, &domain, catch_all, senders).await },
-            )
+            Box::pin(async move {
+                manage_email_domain(h, &action, &domain, catch_all, senders, None).await
+            })
+        })
+        .await
+    }
+
+    /// Force-unbind a BYOD custom domain that currently has delegated member prefixes.
+    pub async fn email_domain_unbind(&self, domain: String, force: bool) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move {
+                manage_email_domain(h, "unbind", &domain, None, None, Some(force)).await
+            })
+        })
+        .await
+    }
+
+    /// Assign/revoke/refresh BYOD domain member prefixes (owner) or accept/decline/leave (member).
+    pub async fn email_domain_member_manage(
+        &self,
+        action: String,
+        domain: String,
+        member_account: Option<String>,
+        prefixes: Option<Vec<String>>,
+        catch_all: Option<bool>,
+        catch_all_target: Option<String>,
+    ) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move {
+                let target = catch_all_target
+                    .as_deref()
+                    .map(|s| if s.trim().is_empty() { None } else { Some(s) });
+                manage_email_domain_member(
+                    h,
+                    &action,
+                    &domain,
+                    member_account.as_deref(),
+                    prefixes,
+                    catch_all,
+                    target,
+                )
+                .await
+            })
         })
         .await
     }

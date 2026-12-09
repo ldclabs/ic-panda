@@ -6,6 +6,8 @@
 	<string>%@ / %@</string>
 	<key>%@@dmsg.net</key>
 	<string>%@@dmsg.net</string>
+	<key>%lld / %lld accounts · %lld / %lld prefixes</key>
+	<string>%lld / %lld حساب · %lld / %lld بادئة</string>
 	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
 	<string>لم تسجّل %lld أجهزة مفوّضة مفتاحًا ما بعد كمّي بعد. حدّثها قبل تفعيل القفل ما بعد الكمّي.</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
@@ -20,6 +22,8 @@
 	<string>30 يومًا</string>
 	<key>7 days</key>
 	<string>7 أيام</string>
+	<key>@alice or account ID</key>
+	<string>@alice أو معرف الحساب</string>
 	<key>@handle or email</key>
 	<string>اسم مستخدم يبدأ بـ @ أو بريد إلكتروني</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
@@ -328,6 +332,14 @@
 	<string>تفاصيل الأصل غير متاحة. أعد المحاولة قبل إدخال المبلغ.</string>
 	<key>Asset identifier</key>
 	<string>معرّف الأصل</string>
+	<key>Assign domain prefix</key>
+	<string>تعيين بادئة نطاق</string>
+	<key>Assign prefix</key>
+	<string>تعيين بادئة</string>
+	<key>Assigned %@. Accept to start receiving mail.</key>
+	<string>تم تعيين %@. اقبل لبدء استقبال البريد.</string>
+	<key>Assigned prefixes stay pending until the member accepts.</key>
+	<string>تظل البادئات المعينة معلقة حتى يقبلها العضو.</string>
 	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
 	<string>ستة أحرف على الأقل. احفظ كلمة المرور منفصلة، فلا يستطيع dMsg استعادتها.</string>
 	<key>At most %lld names at a time.</key>
@@ -996,6 +1008,8 @@
 	<string>تاريخ</string>
 	<key>Days before removal</key>
 	<string>أيام الاحتفاظ</string>
+	<key>Decline</key>
+	<string>رفض</string>
 	<key>Delegated agent</key>
 	<string>وكيل مفوّض</string>
 	<key>Delegation</key>
@@ -1128,6 +1142,12 @@
 	<string>Domain</string>
 	<key>Domain DNS verified</key>
 	<string>تم التحقق من DNS للنطاق</string>
+	<key>Domain invite declined</key>
+	<string>تم رفض دعوة النطاق</string>
+	<key>Domain owner</key>
+	<string>مالك النطاق</string>
+	<key>Domain prefix accepted</key>
+	<string>تم قبول بادئة النطاق</string>
 	<key>Domain unbound</key>
 	<string>تم إلغاء ربط النطاق</string>
 	<key>Done</key>
@@ -1670,16 +1690,24 @@
 	<string>تركها</string>
 	<key>Leave conversation</key>
 	<string>مغادرة المحادثة</string>
+	<key>Leave domain</key>
+	<string>مغادرة النطاق</string>
+	<key>Leave domain?</key>
+	<string>مغادرة النطاق؟</string>
 	<key>Leave empty to keep existing value</key>
 	<string>اتركه فارغًا للاحتفاظ بالقيمة الحالية</string>
 	<key>Leave this form?</key>
 	<string>مغادرة هذا النموذج؟</string>
 	<key>Leave this step behind?</key>
 	<string>ترك هذه الخطوة؟</string>
+	<key>Leaving immediately releases all your prefixes on this domain. Existing mail already in your inbox stays encrypted locally.</key>
+	<string>تؤدي المغادرة فوراً إلى تحرير جميع بادئاتك على هذا النطاق. تبقى الرسائل الموجودة مشفرة محلياً في صندوقك.</string>
 	<key>Left behind</key>
 	<string>متروكة</string>
 	<key>Left out</key>
 	<string>لم تُنقل</string>
+	<key>Left shared domain</key>
+	<string>تمت مغادرة النطاق المشترك</string>
 	<key>Legacy</key>
 	<string>الإصدار القديم</string>
 	<key>Legacy dMsg encrypted letter</key>
@@ -1816,8 +1844,12 @@
 	<string>معرّف حساب العضو</string>
 	<key>Member account or Principal</key>
 	<string>حساب العضو أو Principal</string>
+	<key>Member dMsg account or @handle</key>
+	<string>حساب dMsg للعضو أو @المعرف</string>
 	<key>Member label</key>
 	<string>تسمية العضو</string>
+	<key>Member prefixes</key>
+	<string>بادئات الأعضاء</string>
 	<key>Members</key>
 	<string>الأعضاء</string>
 	<key>Merge individual fields</key>
@@ -2300,6 +2332,8 @@
 	<string>المدفوعات</string>
 	<key>Pending DNS</key>
 	<string>بانتظار التحقق من DNS</string>
+	<key>Pending acceptance</key>
+	<string>بانتظار القبول</string>
 	<key>Pending account recovery</key>
 	<string>استرداد الحساب المعلّق</string>
 	<key>Pending backups</key>
@@ -2364,6 +2398,14 @@
 	<string>سياسة الاسترداد ما بعد الكمّي</string>
 	<key>Post-quantum: %lld / %lld devices</key>
 	<string>ما بعد الكمّي: %1$lld / %2$lld أجهزة</string>
+	<key>Prefix assigned</key>
+	<string>تم تعيين البادئة</string>
+	<key>Prefix revoked</key>
+	<string>تم سحب البادئة</string>
+	<key>Prefixes (comma-separated)</key>
+	<string>البادئات (مفصولة بفواصل)</string>
+	<key>Prefixes on domains owned by others. Accepting activates encrypted delivery to your inbox.</key>
+	<string>بادئات على نطاقات يملكها آخرون. يؤدي القبول إلى تفعيل التسليم المشفر إلى صندوق الوارد الخاص بك.</string>
 	<key>Prepare selected snapshot</key>
 	<string>إعداد اللقطة المحددة</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2722,6 +2764,8 @@
 	<string>تم استلام البلاغ للمراجعة</string>
 	<key>Reported account</key>
 	<string>الحساب المُبلّغ عنه</string>
+	<key>Reputation paused</key>
+	<string>متوقف بسبب السمعة</string>
 	<key>Request ID</key>
 	<string>معرّف الطلب</string>
 	<key>Request a signature</key>
@@ -2926,6 +2970,8 @@
 	<string>إبطال أو إلغاء</string>
 	<key>Revoke or cancel this link</key>
 	<string>إبطال هذا الرابط أو إلغاؤه</string>
+	<key>Revoke prefix?</key>
+	<string>سحب البادئة؟</string>
 	<key>Revoke the old credential at its provider</key>
 	<string>إبطال بيانات الاعتماد القديمة لدى مزودها</string>
 	<key>Revoke the old device</key>
@@ -2950,6 +2996,8 @@
 	<string>يمنع الإلغاء التنزيلات اللاحقة. تبقى النسخ المحفوظة.</string>
 	<key>Revoking stops new downloads through this link. Local files stay; downloads already started and downloaded copies cannot be recalled.</key>
 	<string>يمنع الإلغاء بدء تنزيلات جديدة عبر هذا الرابط. تبقى الملفات المحلية، ولا يمكن استرجاع التنزيلات التي بدأت أو النسخ التي نُزّلت.</string>
+	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
+	<string>يؤدي السحب إلى إيقاف توجيه الرسائل المستقبلية لهذه البادئة إلى ذلك الحساب. تبقى الرسائل الموجودة في صندوقه لديه.</string>
 	<key>Role</key>
 	<string>الدور</string>
 	<key>Rotate conversation keys</key>
@@ -3248,6 +3296,8 @@
 	<string>مشاركة vCard</string>
 	<key>Shared copies leave dMsg's protection and cannot be recalled.</key>
 	<string>تخرج النسخ المشتركة من نطاق حماية dMsg ولا يمكن سحبها.</string>
+	<key>Shared domain mailboxes</key>
+	<string>صناديق النطاقات المشتركة</string>
 	<key>Shared items are unavailable. Open the app again after unlocking this device.</key>
 	<string>العناصر المشتركة غير متاحة. افتح التطبيق مجددًا بعد فتح قفل الجهاز.</string>
 	<key>Shared items are waiting on this device. Importing encrypts them into the currently selected account.</key>
@@ -3636,6 +3686,8 @@
 	<string>قد يحصل هذا الجهاز على محتواك الخاص. يجب إعادة توزيع مفتاح جذر المحتوى بعد الموافقة.</string>
 	<key>This device replaces</key>
 	<string>يحلّ هذا الجهاز محل</string>
+	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
+	<string>لا يزال هذا النطاق يحتوي على %lld من حسابات الأعضاء الأخرى. يؤدي فك الربط فوراً إلى إلغاء جميع البادئات المفوضة وإيقاف توجيه البريد للجميع.</string>
 	<key>This file cannot be opened. You can delete it.</key>
 	<string>لا يمكن فتح هذا الملف. يمكنك حذفه.</string>
 	<key>This file exceeds the size limit for this operation.</key>
@@ -3888,6 +3940,8 @@
 	<string>ترقية حماية العتاد</string>
 	<key>Upgrade to %@</key>
 	<string>الترقية إلى %@</string>
+	<key>Upgrade to Plus or higher to delegate prefixes to other accounts.</key>
+	<string>قم بالترقية إلى خطة Plus أو أعلى لتفويض بادئات إلى حسابات أخرى.</string>
 	<key>Uploading</key>
 	<string>جارٍ الرفع</string>
 	<key>Uploading encrypted backup</key>
@@ -4102,6 +4156,8 @@
 	<string>اكتب هذه البطاقة أو اطبعها واحفظها دون اتصال. لا يُحفظ البذر السري أبدًا على هذا الجهاز.</string>
 	<key>Yes</key>
 	<string>نعم</string>
+	<key>You (owner)</key>
+	<string>أنت (المالك)</string>
 	<key>You are using the latest version.</key>
 	<string>أنت تستخدم أحدث إصدار.</string>
 	<key>You are viewing an immutable historical version.</key>

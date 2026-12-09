@@ -143,7 +143,25 @@
     <string name="email_destroy_alias_title" formatted="false">"Destroy alias permanently?"</string>
     <string name="email_dns_instructions" formatted="false">"Add the TXT verification record and MX records at your DNS provider, then verify."</string>
     <string name="email_dns_issue" formatted="false">"DNS issue"</string>
+    <string name="email_domain_assign_member" formatted="false">"Asignar prefijo"</string>
+    <string name="email_domain_assign_pending_hint" formatted="false">"Los prefijos asignados permanecen pendientes hasta que el miembro los acepte."</string>
+    <string name="email_domain_assign_title" formatted="false">"Asignar prefijo de dominio"</string>
     <string name="email_domain_label" formatted="false">"Domain"</string>
+    <string name="email_domain_member_account_label" formatted="false">"Cuenta dMsg o @usuario del miembro"</string>
+    <string name="email_domain_member_account_placeholder" formatted="false">"@alice o ID de cuenta"</string>
+    <string name="email_domain_member_assigned" formatted="false">"Prefijo asignado"</string>
+    <string name="email_domain_member_pending" formatted="false">"Pendiente de aceptación"</string>
+    <string name="email_domain_member_prefixes_label" formatted="false">"Prefijos (separados por comas)"</string>
+    <string name="email_domain_member_revoked" formatted="false">"Prefijo revocado"</string>
+    <string name="email_domain_member_upgrade_hint" formatted="false">"Actualiza a Plus o superior para delegar prefijos a otras cuentas."</string>
+    <string name="email_domain_members_heading" formatted="false">"Prefijos de miembros"</string>
+    <string name="email_domain_members_summary" formatted="true">"%1$d / %2$d cuentas · %3$d / %4$d prefijos"</string>
+    <string name="email_domain_owner_self" formatted="false">"Tú (propietario)"</string>
+    <string name="email_domain_reputation_paused" formatted="false">"Pausado por reputación"</string>
+    <string name="email_domain_revoke_body" formatted="false">"Al revocar se detiene la entrega de nuevos correos para este prefijo. Los correos ya recibidos permanecen en su bandeja."</string>
+    <string name="email_domain_revoke_prefix" formatted="false">"Revocar"</string>
+    <string name="email_domain_revoke_prefix_row" formatted="true">"Revocar %1$s"</string>
+    <string name="email_domain_revoke_title" formatted="false">"¿Revocar prefijo?"</string>
     <string name="email_domain_verified" formatted="false">"Domain DNS verified"</string>
     <string name="email_downgrade_free_notice" formatted="false">"Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses."</string>
     <string name="email_downgrade_paid_notice" formatted="false">"Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending."</string>
@@ -217,6 +235,18 @@
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"Remitente"</string>
     <string name="email_sent" formatted="false">"Enviado"</string>
+    <string name="email_shared_domain_accept" formatted="false">"Aceptar"</string>
+    <string name="email_shared_domain_accepted" formatted="false">"Prefijo de dominio aceptado"</string>
+    <string name="email_shared_domain_decline" formatted="false">"Rechazar"</string>
+    <string name="email_shared_domain_declined" formatted="false">"Invitación rechazada"</string>
+    <string name="email_shared_domain_leave" formatted="false">"Salir del dominio"</string>
+    <string name="email_shared_domain_leave_body" formatted="false">"Al salir se liberan de inmediato todos tus prefijos en este dominio. Los correos ya recibidos siguen cifrados en tu bandeja."</string>
+    <string name="email_shared_domain_leave_title" formatted="false">"¿Salir del dominio?"</string>
+    <string name="email_shared_domain_left" formatted="false">"Saliste del dominio compartido"</string>
+    <string name="email_shared_domain_owner" formatted="false">"Propietario del dominio"</string>
+    <string name="email_shared_domain_pending_notice" formatted="true">"Asignado: %1$s. Acepta para recibir correo."</string>
+    <string name="email_shared_domains_hint" formatted="false">"Prefijos en dominios propiedad de otros. Aceptar activa la entrega cifrada en tu bandeja."</string>
+    <string name="email_shared_domains_title" formatted="false">"Buzones de dominios compartidos"</string>
     <string name="email_signature" formatted="false">"Firma"</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"El remitente SMTP externo (%1$s) no coincide con el remitente firmado de PQMail (%2$s)."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"Posible reenvío encubierto: este mensaje PQMail fue recifrado para un destinatario ausente en las cabeceras firmadas."</string>
@@ -230,6 +260,7 @@
     <string name="email_trash" formatted="false">"Papelera"</string>
     <string name="email_unbind_domain" formatted="false">"Unbind domain"</string>
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
+    <string name="email_unbind_domain_force_body" formatted="true">"Este dominio aún tiene %1$d otra(s) cuenta(s) miembro(s). Desvincular revoca de inmediato todos los prefijos delegados y detiene el correo para todos."</string>
     <string name="email_unbind_domain_title" formatted="false">"Unbind domain?"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>

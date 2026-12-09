@@ -342,6 +342,7 @@ export const WINDOW_METHODS = new Set([
   'email/settings_update',
   'email/alias',
   'email/domain',
+  'email/domain_member',
   'email/outbound_status',
   'search/global',
   'payer/balance',

@@ -143,7 +143,25 @@
     <string name="email_destroy_alias_title" formatted="false">"Destroy alias permanently?"</string>
     <string name="email_dns_instructions" formatted="false">"Add the TXT verification record and MX records at your DNS provider, then verify."</string>
     <string name="email_dns_issue" formatted="false">"DNS issue"</string>
+    <string name="email_domain_assign_member" formatted="false">"กำหนดคำนำหน้า"</string>
+    <string name="email_domain_assign_pending_hint" formatted="false">"คำนำหน้าที่กำหนดจะรอการยืนยันจนกว่าสมาชิกจะยอมรับ"</string>
+    <string name="email_domain_assign_title" formatted="false">"กำหนดคำนำหน้าโดเมน"</string>
     <string name="email_domain_label" formatted="false">"Domain"</string>
+    <string name="email_domain_member_account_label" formatted="false">"บัญชี dMsg หรือ @แฮนเดิลของสมาชิก"</string>
+    <string name="email_domain_member_account_placeholder" formatted="false">"@alice หรือรหัสบัญชี"</string>
+    <string name="email_domain_member_assigned" formatted="false">"กำหนดคำนำหน้าแล้ว"</string>
+    <string name="email_domain_member_pending" formatted="false">"รอยืนยัน"</string>
+    <string name="email_domain_member_prefixes_label" formatted="false">"คำนำหน้า (คั่นด้วยจุลภาค)"</string>
+    <string name="email_domain_member_revoked" formatted="false">"เพิกถอนคำนำหน้าแล้ว"</string>
+    <string name="email_domain_member_upgrade_hint" formatted="false">"อัปเกรดเป็น Plus หรือสูงกว่าเพื่อมอบหมายคำนำหน้าให้บัญชีอื่น"</string>
+    <string name="email_domain_members_heading" formatted="false">"คำนำหน้าของสมาชิก"</string>
+    <string name="email_domain_members_summary" formatted="true">"%1$d / %2$d บัญชี · %3$d / %4$d คำนำหน้า"</string>
+    <string name="email_domain_owner_self" formatted="false">"คุณ (เจ้าของ)"</string>
+    <string name="email_domain_reputation_paused" formatted="false">"หยุดชั่วคราวจากชื่อเสียง"</string>
+    <string name="email_domain_revoke_body" formatted="false">"การเพิกถอนจะหยุดส่งอีเมลใหม่สำหรับคำนำหน้านี้ไปยังบัญชีนั้น อีเมลที่ได้รับแล้วจะยังคงอยู่ในกล่องจดหมายของพวกเขา"</string>
+    <string name="email_domain_revoke_prefix" formatted="false">"เพิกถอน"</string>
+    <string name="email_domain_revoke_prefix_row" formatted="true">"เพิกถอน %1$s"</string>
+    <string name="email_domain_revoke_title" formatted="false">"เพิกถอนคำนำหน้าหรือไม่?"</string>
     <string name="email_domain_verified" formatted="false">"Domain DNS verified"</string>
     <string name="email_downgrade_free_notice" formatted="false">"Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses."</string>
     <string name="email_downgrade_paid_notice" formatted="false">"Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending."</string>
@@ -217,6 +235,18 @@
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"ผู้ส่ง"</string>
     <string name="email_sent" formatted="false">"ส่งแล้ว"</string>
+    <string name="email_shared_domain_accept" formatted="false">"ยอมรับ"</string>
+    <string name="email_shared_domain_accepted" formatted="false">"ยอมรับคำนำหน้าโดเมนแล้ว"</string>
+    <string name="email_shared_domain_decline" formatted="false">"ปฏิเสธ"</string>
+    <string name="email_shared_domain_declined" formatted="false">"ปฏิเสธคำเชิญโดเมนแล้ว"</string>
+    <string name="email_shared_domain_leave" formatted="false">"ออกจากโดเมน"</string>
+    <string name="email_shared_domain_leave_body" formatted="false">"การออกจะปลดคำนำหน้าทั้งหมดของคุณบนโดเมนนี้ทันที อีเมลที่ได้รับแล้วจะยังคงเข้ารหัสอยู่ในเครื่องของคุณ"</string>
+    <string name="email_shared_domain_leave_title" formatted="false">"ออกจากโดเมนหรือไม่?"</string>
+    <string name="email_shared_domain_left" formatted="false">"ออกจากโดเมนที่แชร์แล้ว"</string>
+    <string name="email_shared_domain_owner" formatted="false">"เจ้าของโดเมน"</string>
+    <string name="email_shared_domain_pending_notice" formatted="true">"ได้รับมอบหมาย %1$s ยอมรับเพื่อเริ่มรับอีเมล"</string>
+    <string name="email_shared_domains_hint" formatted="false">"คำนำหน้าบนโดเมนของผู้อื่น การยอมรับจะเปิดใช้งานการรับอีเมลแบบเข้ารหัสเข้าสู่กล่องจดหมายของคุณ"</string>
+    <string name="email_shared_domains_title" formatted="false">"กล่องจดหมายโดเมนที่แชร์"</string>
     <string name="email_signature" formatted="false">"ลายเซ็น"</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"ผู้ส่ง SMTP ภายนอก (%1$s) ไม่ตรงกับผู้ส่ง PQMail ที่ลงลายมือชื่อ (%2$s)"</string>
     <string name="email_spoof_resealed_forward" formatted="false">"อาจมีการส่งต่ออย่างลับ: ข้อความ PQMail นี้ถูกเข้ารหัสใหม่ให้ผู้รับที่ไม่อยู่ในส่วนหัวที่ลงลายมือชื่อ"</string>
@@ -230,6 +260,7 @@
     <string name="email_trash" formatted="false">"ถังขยะ"</string>
     <string name="email_unbind_domain" formatted="false">"Unbind domain"</string>
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
+    <string name="email_unbind_domain_force_body" formatted="true">"โดเมนนี้ยังมีบัญชีสมาชิกอื่นอีก %1$d บัญชี การยกเลิกการผูกจะเพิกถอนคำนำหน้าที่มอบหมายทั้งหมดทันทีและหยุดรับส่งอีเมลสำหรับทุกคน"</string>
     <string name="email_unbind_domain_title" formatted="false">"Unbind domain?"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>

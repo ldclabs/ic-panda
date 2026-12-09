@@ -8,13 +8,39 @@ struct EmailAliasItemData: Decodable, Equatable, Identifiable, Sendable {
     var id: String { aliasNorm }
 }
 
+struct EmailDomainMemberData: Decodable, Equatable, Identifiable, Sendable {
+    let localPart: String
+    let memberAccount: String
+    let status: String
+    var id: String { "\(localPart):\(memberAccount)" }
+}
+
+struct EmailDomainBindingPrefixData: Decodable, Equatable, Identifiable, Sendable {
+    let localPart: String
+    let status: String
+    var id: String { localPart }
+}
+
+struct EmailDomainBindingData: Decodable, Equatable, Identifiable, Sendable {
+    let domainNorm: String
+    let ownerAccount: String
+    let domainStatus: String
+    let reputationSuspended: Bool?
+    let outboundEnabled: Bool
+    let prefixes: [EmailDomainBindingPrefixData]
+    var id: String { domainNorm }
+}
+
 struct EmailDomainItemData: Decodable, Equatable, Identifiable, Sendable {
     let domainNorm: String
     let verifyToken: String?
     let dnsRecords: DomainDnsRecordsData?
     let status: String
+    let reputationSuspended: Bool?
     let catchAll: Bool
     let senders: [String]
+    let members: [EmailDomainMemberData]?
+    let manifestVersion: Int?
     let outboundEnabled: Bool
     var id: String { domainNorm }
 }
@@ -34,10 +60,13 @@ struct EmailSettingsData: Decodable, Equatable, Sendable {
     let aliasAnnualCap: Int
     let aliasAnnualUsed: Int
     let domainLimit: Int
+    let domainMemberLimit: Int?
+    let domainPrefixLimit: Int?
     let excessAliases: Int
     let excessDomains: Int
     let aliases: [EmailAliasItemData]
     let domains: [EmailDomainItemData]
+    let domainBindings: [EmailDomainBindingData]?
 }
 
 struct DomainVerifyRecordData: Decodable, Equatable, Sendable {
@@ -72,15 +101,61 @@ struct EmailSettingsView: View {
     @State private var resumeDomain: ClaimedDomainResponseData?
     @State private var rotate = false
     @State private var showAddAlias = false
+    private struct AssignDomainTarget: Identifiable {
+        let domain: String
+        var id: String { domain }
+    }
+
+    private struct RevokePrefixTarget: Identifiable {
+        let domain: String
+        let localPart: String
+        var id: String { "\(localPart)@\(domain)" }
+    }
+
     @State private var showOutboundPicker = false
     @State private var unbindTarget: String?
+    @State private var assignTarget: AssignDomainTarget?
+    @State private var revokeTarget: RevokePrefixTarget?
+    @State private var leaveDomainTarget: String?
     @State private var destroyAliasTarget: String?
 
+    private var myAccount: String {
+        model.session?.account ?? ""
+    }
     private var liveAliases: [EmailAliasItemData] {
         (settings?.aliases ?? []).filter { $0.status != "tombstoned" }
     }
     private var domains: [EmailDomainItemData] {
         settings?.domains ?? []
+    }
+    private var domainBindings: [EmailDomainBindingData] {
+        settings?.domainBindings ?? []
+    }
+    private var domainMemberLimit: Int {
+        settings?.domainMemberLimit ?? 1
+    }
+    private var domainPrefixLimit: Int {
+        settings?.domainPrefixLimit ?? 10
+    }
+
+    private func memberRows(for domain: EmailDomainItemData) -> [EmailDomainMemberData] {
+        if let members = domain.members, !members.isEmpty { return members }
+        return domain.senders.map { EmailDomainMemberData(localPart: $0, memberAccount: myAccount, status: "active") }
+    }
+
+    private func otherMemberCount(for domain: EmailDomainItemData) -> Int {
+        Set(memberRows(for: domain).map(\.memberAccount).filter { !$0.isEmpty && $0 != myAccount }).count
+    }
+
+    private func distinctAccountCount(for domain: EmailDomainItemData) -> Int {
+        var accounts = Set(memberRows(for: domain).map(\.memberAccount).filter { !$0.isEmpty })
+        if !myAccount.isEmpty { accounts.insert(myAccount) }
+        return max(1, accounts.count)
+    }
+
+    private var unbindOtherMemberCount: Int {
+        guard let target = unbindTarget, let item = domains.first(where: { $0.domainNorm == target }) else { return 0 }
+        return otherMemberCount(for: item)
     }
 
     var body: some View {
@@ -128,24 +203,85 @@ struct EmailSettingsView: View {
                 Section {
                     LabeledContent("Quota", value: "\(domains.count) / \(settings.domainLimit)")
                     ForEach(domains) { domain in
+                        let rows = memberRows(for: domain)
+                        let ownerRows = rows.filter { $0.memberAccount == myAccount }
+                        let accountCount = distinctAccountCount(for: domain)
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
                                 Text(verbatim: domain.domainNorm)
                                     .font(.body.monospaced())
                                     .environment(\.layoutDirection, .leftToRight)
                                 Spacer()
-                                Text(domainStatusLabel(domain.status))
+                                Text(domain.reputationSuspended == true ? LocalizedStringKey("Reputation paused") : domainStatusLabel(domain.status))
                                     .font(.caption2.weight(.medium))
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
                                     .background(Theme.fill, in: Capsule())
-                                    .foregroundStyle(domain.status == "active_full" ? Theme.forest : .secondary)
+                                    .foregroundStyle(domain.reputationSuspended == true ? .red : (domain.status == "active_full" ? Theme.forest : .secondary))
                             }
                             Toggle("Catch-all (*@domain)", isOn: Binding(
                                 get: { domain.catchAll },
                                 set: { next in Task { await updateDomainCatchAll(domain.domainNorm, catchAll: next) } }
                             ))
                             .disabled(busy)
+                            if domain.status != "pending_verify" || !rows.isEmpty {
+                                Divider()
+                                HStack {
+                                    Text("Member prefixes")
+                                        .font(.footnote.weight(.medium))
+                                    Spacer()
+                                    Text("\(accountCount) / \(domainMemberLimit) accounts · \(rows.count) / \(domainPrefixLimit) prefixes")
+                                        .font(.footnote)
+                                        .foregroundStyle(.secondary)
+                                }
+                                if domainMemberLimit <= 1 {
+                                    Text("Upgrade to Plus or higher to delegate prefixes to other accounts.")
+                                        .font(.footnote)
+                                        .foregroundStyle(.secondary)
+                                }
+                                ForEach(rows) { row in
+                                    let isSelf = row.memberAccount == myAccount
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        HStack {
+                                            Text(verbatim: "\(row.localPart)@\(domain.domainNorm)")
+                                                .font(.footnote.monospaced())
+                                                .environment(\.layoutDirection, .leftToRight)
+                                            Spacer()
+                                            Text(row.status == "active" ? LocalizedStringKey("Active") : LocalizedStringKey("Pending acceptance"))
+                                                .font(.caption2.weight(.medium))
+                                                .padding(.horizontal, 6)
+                                                .padding(.vertical, 2)
+                                                .background(Theme.fill, in: Capsule())
+                                                .foregroundStyle(row.status == "active" ? Theme.forest : .secondary)
+                                        }
+                                        HStack(spacing: 12) {
+                                            if isSelf {
+                                                Text("You (owner)")
+                                                    .font(.footnote)
+                                                    .foregroundStyle(.secondary)
+                                            } else {
+                                                Text(verbatim: row.memberAccount)
+                                                    .font(.footnote.monospaced())
+                                                    .foregroundStyle(.secondary)
+                                                    .lineLimit(1)
+                                                    .truncationMode(.middle)
+                                                    .environment(\.layoutDirection, .leftToRight)
+                                            }
+                                            Spacer()
+                                            CopyButton("Copy", value: "\(row.localPart)@\(domain.domainNorm)")
+                                            if !isSelf || ownerRows.count > 1 {
+                                                Button("Revoke", role: .destructive) {
+                                                    revokeTarget = RevokePrefixTarget(domain: domain.domainNorm, localPart: row.localPart)
+                                                }
+                                                .font(.footnote)
+                                                .buttonStyle(.borderless)
+                                                .disabled(busy)
+                                            }
+                                        }
+                                    }
+                                    .padding(.vertical, 2)
+                                }
+                            }
                             HStack(spacing: 12) {
                                 if domain.status != "active_full" {
                                     Button("Verify DNS") {
@@ -158,6 +294,11 @@ struct EmailSettingsView: View {
                                     .buttonStyle(.borderless)
                                     .disabled(busy)
                                 }
+                                Button("Assign prefix") {
+                                    assignTarget = AssignDomainTarget(domain: domain.domainNorm)
+                                }
+                                .buttonStyle(.borderless)
+                                .disabled(busy || domain.status == "pending_verify" || domainMemberLimit <= 1)
                                 Button("Unbind domain", role: .destructive) {
                                     unbindTarget = domain.domainNorm
                                 }
@@ -176,6 +317,83 @@ struct EmailSettingsView: View {
                     Text("Custom Domains (BYOD)")
                 } footer: {
                     Text("Bind your own domain for encrypted inbound reception and DKIM-signed outbound mail.")
+                }
+
+                if !domainBindings.isEmpty {
+                    Section {
+                        ForEach(domainBindings) { binding in
+                            let pendingPrefixes = binding.prefixes.filter { $0.status == "pending_accept" }
+                            let activePrefixes = binding.prefixes.filter { $0.status == "active" }
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack {
+                                    Text(verbatim: binding.domainNorm)
+                                        .font(.body.monospaced())
+                                        .environment(\.layoutDirection, .leftToRight)
+                                    Spacer()
+                                    Text(binding.reputationSuspended == true
+                                         ? LocalizedStringKey("Reputation paused")
+                                         : (binding.outboundEnabled ? LocalizedStringKey("Active") : LocalizedStringKey("Inbound only")))
+                                        .font(.caption2.weight(.medium))
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 2)
+                                        .background(Theme.fill, in: Capsule())
+                                        .foregroundStyle(binding.reputationSuspended == true ? .red : (binding.outboundEnabled ? Theme.forest : .secondary))
+                                }
+                                HStack {
+                                    Text("Domain owner")
+                                        .font(.footnote)
+                                        .foregroundStyle(.secondary)
+                                    Spacer()
+                                    Text(verbatim: binding.ownerAccount)
+                                        .font(.footnote.monospaced())
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                        .truncationMode(.middle)
+                                        .environment(\.layoutDirection, .leftToRight)
+                                }
+                                if !pendingPrefixes.isEmpty {
+                                    let list = pendingPrefixes.map { "\($0.localPart)@\(binding.domainNorm)" }.joined(separator: ", ")
+                                    Text("Assigned \(list). Accept to start receiving mail.")
+                                        .font(.footnote)
+                                        .foregroundStyle(.secondary)
+                                    HStack(spacing: 12) {
+                                        Button("Accept") {
+                                            Task { await respondSharedDomain(binding.domainNorm, action: "accept") }
+                                        }
+                                        .buttonStyle(.borderedProminent)
+                                        .disabled(busy)
+                                        Button("Decline", role: .destructive) {
+                                            Task { await respondSharedDomain(binding.domainNorm, action: "decline") }
+                                        }
+                                        .buttonStyle(.bordered)
+                                        .disabled(busy)
+                                    }
+                                    .font(.footnote)
+                                }
+                                ForEach(activePrefixes) { prefix in
+                                    HStack {
+                                        Text(verbatim: "\(prefix.localPart)@\(binding.domainNorm)")
+                                            .font(.footnote.monospaced())
+                                            .environment(\.layoutDirection, .leftToRight)
+                                        Spacer()
+                                        CopyButton("Copy", value: "\(prefix.localPart)@\(binding.domainNorm)")
+                                    }
+                                }
+                                if !activePrefixes.isEmpty {
+                                    Button("Leave domain", role: .destructive) {
+                                        leaveDomainTarget = binding.domainNorm
+                                    }
+                                    .font(.footnote)
+                                    .buttonStyle(.borderless)
+                                    .disabled(busy)
+                                }
+                            }
+                        }
+                    } header: {
+                        Text("Shared domain mailboxes")
+                    } footer: {
+                        Text("Prefixes on domains owned by others. Accepting activates encrypted delivery to your inbox.")
+                    }
                 }
 
                 Section {
@@ -288,15 +506,44 @@ struct EmailSettingsView: View {
                 }
             }
         }
+        .sheet(item: $assignTarget) { target in
+            NavigationStack {
+                AssignDomainMemberSheet(domain: target.domain) { await refresh() }
+            }
+        }
         .confirmationDialog("Unbind domain?", isPresented: Binding(
             get: { unbindTarget != nil },
             set: { if !$0 { unbindTarget = nil } }
         ), titleVisibility: .visible) {
             Button("Unbind domain", role: .destructive) {
-                if let target = unbindTarget { Task { await unbindDomain(target) } }
+                if let target = unbindTarget { Task { await unbindDomain(target, force: unbindOtherMemberCount > 0) } }
             }
         } message: {
-            Text("Unbinding stops routing mail for this domain to your dMsg inbox.")
+            if unbindOtherMemberCount > 0 {
+                Text("This domain still has \(unbindOtherMemberCount) other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.")
+            } else {
+                Text("Unbinding stops routing mail for this domain to your dMsg inbox.")
+            }
+        }
+        .confirmationDialog("Revoke prefix?", isPresented: Binding(
+            get: { revokeTarget != nil },
+            set: { if !$0 { revokeTarget = nil } }
+        ), titleVisibility: .visible) {
+            Button("Revoke", role: .destructive) {
+                if let target = revokeTarget { Task { await revokePrefix(target) } }
+            }
+        } message: {
+            Text("Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.")
+        }
+        .confirmationDialog("Leave domain?", isPresented: Binding(
+            get: { leaveDomainTarget != nil },
+            set: { if !$0 { leaveDomainTarget = nil } }
+        ), titleVisibility: .visible) {
+            Button("Leave domain", role: .destructive) {
+                if let target = leaveDomainTarget { Task { await respondSharedDomain(target, action: "leave") } }
+            }
+        } message: {
+            Text("Leaving immediately releases all your prefixes on this domain. Existing mail already in your inbox stays encrypted locally.")
         }
         .confirmationDialog("Destroy alias permanently?", isPresented: Binding(
             get: { destroyAliasTarget != nil },
@@ -358,14 +605,58 @@ struct EmailSettingsView: View {
         }
     }
 
-    private func unbindDomain(_ domain: String) async {
+    private func unbindDomain(_ domain: String, force: Bool) async {
         guard let engine = model.mailContactsEngine, !busy else { return }
         busy = true
         defer { busy = false; unbindTarget = nil }
         do {
-            _ = try await engine.emailDomainManage(action: "unbind", domain: domain, catchAll: nil, senders: nil)
+            _ = try await engine.emailDomainUnbind(domain: domain, force: force)
             model.domainSetupRecords[domain] = nil
             model.notice = String(localized: "Domain unbound")
+            await refresh()
+        } catch {
+            model.report(error)
+        }
+    }
+
+    private func revokePrefix(_ target: RevokePrefixTarget) async {
+        guard let engine = model.mailContactsEngine, !busy else { return }
+        busy = true
+        defer { busy = false; revokeTarget = nil }
+        do {
+            _ = try await engine.emailDomainMemberManage(
+                action: "revoke",
+                domain: target.domain,
+                memberAccount: nil,
+                prefixes: [target.localPart],
+                catchAll: nil,
+                catchAllTarget: nil
+            )
+            model.notice = String(localized: "Prefix revoked")
+            await refresh()
+        } catch {
+            model.report(error)
+        }
+    }
+
+    private func respondSharedDomain(_ domain: String, action: String) async {
+        guard let engine = model.mailContactsEngine, !busy else { return }
+        busy = true
+        defer { busy = false; leaveDomainTarget = nil }
+        do {
+            _ = try await engine.emailDomainMemberManage(
+                action: action,
+                domain: domain,
+                memberAccount: nil,
+                prefixes: nil,
+                catchAll: nil,
+                catchAllTarget: nil
+            )
+            switch action {
+            case "accept": model.notice = String(localized: "Domain prefix accepted")
+            case "decline": model.notice = String(localized: "Domain invite declined")
+            default: model.notice = String(localized: "Left shared domain")
+            }
             await refresh()
         } catch {
             model.report(error)
@@ -742,6 +1033,91 @@ private struct SelectOutboundAddressesSheet: View {
             dismiss()
         } catch {
             model.report(error)
+        }
+    }
+}
+
+private struct AssignDomainMemberSheet: View {
+    let domain: String
+    let onDone: () async -> Void
+    @Environment(SessionModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var memberAccount = ""
+    @State private var prefixesText = ""
+    @State private var busy = false
+    @State private var failure: String?
+
+    var body: some View {
+        Form {
+            if let failure {
+                Section { NoticeBar(text: failure) }
+            }
+            Section {
+                Text(verbatim: "@\(domain)")
+                    .font(.footnote.monospaced())
+                    .foregroundStyle(.secondary)
+                    .environment(\.layoutDirection, .leftToRight)
+                TextField("@alice or account ID", text: $memberAccount)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .environment(\.layoutDirection, .leftToRight)
+                TextField("Prefixes (comma-separated)", text: $prefixesText)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .environment(\.layoutDirection, .leftToRight)
+            } header: {
+                Text("Member dMsg account or @handle")
+            } footer: {
+                Text("Assigned prefixes stay pending until the member accepts.")
+            }
+            Section {
+                SettingsAction("Assign prefix", prominent: true, working: busy) {
+                    Task { await assign() }
+                }
+                .disabled(
+                    busy
+                    || memberAccount.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    || prefixesText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                )
+            }
+        }
+        .privateScreen()
+        .disabled(busy)
+        .interactiveDismissDisabled(busy)
+        .navigationTitle("Assign domain prefix")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel") { dismiss() }.disabled(busy)
+            }
+        }
+    }
+
+    private func assign() async {
+        guard let engine = model.mailContactsEngine, !busy else { return }
+        let prefixes = prefixesText
+            .split(whereSeparator: { $0 == "," || $0 == ";" || $0 == " " })
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+            .filter { !$0.isEmpty }
+        guard !prefixes.isEmpty else { return }
+        busy = true
+        failure = nil
+        defer { busy = false }
+        do {
+            let trimmed = memberAccount.trimmingCharacters(in: .whitespacesAndNewlines)
+            _ = try await engine.emailDomainMemberManage(
+                action: "assign",
+                domain: domain,
+                memberAccount: trimmed,
+                prefixes: prefixes,
+                catchAll: nil,
+                catchAllTarget: nil
+            )
+            model.notice = String(localized: "Prefix assigned")
+            await onDone()
+            dismiss()
+        } catch {
+            failure = error.localizedDescription
         }
     }
 }

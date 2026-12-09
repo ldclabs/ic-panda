@@ -6,6 +6,8 @@
 	<string>%@ / %@</string>
 	<key>%@@dmsg.net</key>
 	<string>%@@dmsg.net</string>
+	<key>%lld / %lld accounts · %lld / %lld prefixes</key>
+	<string>%lld / %lld account · %lld / %lld prefix</string>
 	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
 	<string>%lld awtorisadong device ang hindi pa nakapagrehistro ng post-quantum key. I-update muna ang mga ito bago i-on ang post-quantum lock.</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
@@ -20,6 +22,8 @@
 	<string>30 araw</string>
 	<key>7 days</key>
 	<string>7 araw</string>
+	<key>@alice or account ID</key>
+	<string>@alice o account ID</string>
 	<key>@handle or email</key>
 	<string>@pangalan o email</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
@@ -328,6 +332,14 @@
 	<string>Hindi available ang detalye ng asset. Subukan muli bago maglagay ng halaga.</string>
 	<key>Asset identifier</key>
 	<string>Tagatukoy ng asset</string>
+	<key>Assign domain prefix</key>
+	<string>Magtalaga ng domain prefix</string>
+	<key>Assign prefix</key>
+	<string>Magtalaga ng prefix</string>
+	<key>Assigned %@. Accept to start receiving mail.</key>
+	<string>Itinalaga: %@. Tanggapin upang tumanggap ng mail.</string>
+	<key>Assigned prefixes stay pending until the member accepts.</key>
+	<string>Mananatiling nakabinbin ang mga itinalagang prefix hanggang tanggapin ng miyembro.</string>
 	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
 	<string>Hindi bababa sa 6 na character. Itago nang hiwalay ang password. Hindi ito mababawi ng dMsg.</string>
 	<key>At most %lld names at a time.</key>
@@ -996,6 +1008,8 @@
 	<string>Petsa</string>
 	<key>Days before removal</key>
 	<string>Mga araw ng pagpapanatili</string>
+	<key>Decline</key>
+	<string>Tanggihan</string>
 	<key>Delegated agent</key>
 	<string>Delegated na agent</string>
 	<key>Delegation</key>
@@ -1128,6 +1142,12 @@
 	<string>Domain</string>
 	<key>Domain DNS verified</key>
 	<string>Domain DNS verified</string>
+	<key>Domain invite declined</key>
+	<string>Tinanggihan ang imbitasyon sa domain</string>
+	<key>Domain owner</key>
+	<string>May-ari ng domain</string>
+	<key>Domain prefix accepted</key>
+	<string>Tinanggap ang domain prefix</string>
 	<key>Domain unbound</key>
 	<string>Domain unbound</string>
 	<key>Done</key>
@@ -1670,16 +1690,24 @@
 	<string>Iwan</string>
 	<key>Leave conversation</key>
 	<string>Umalis sa usapan</string>
+	<key>Leave domain</key>
+	<string>Umalis sa domain</string>
+	<key>Leave domain?</key>
+	<string>Umalis sa domain?</string>
 	<key>Leave empty to keep existing value</key>
 	<string>Iwanang walang laman upang mapanatili ang kasalukuyang halaga</string>
 	<key>Leave this form?</key>
 	<string>Umalis sa form na ito?</string>
 	<key>Leave this step behind?</key>
 	<string>Iwan ang hakbang na ito?</string>
+	<key>Leaving immediately releases all your prefixes on this domain. Existing mail already in your inbox stays encrypted locally.</key>
+	<string>Agad na ilalabas ng pag-alis ang lahat ng iyong prefix sa domain na ito. Mananatiling naka-encrypt nang lokal ang mga natanggap mo nang mail.</string>
 	<key>Left behind</key>
 	<string>Iniwan</string>
 	<key>Left out</key>
 	<string>Hindi isinama</string>
+	<key>Left shared domain</key>
+	<string>Umalis sa shared domain</string>
 	<key>Legacy</key>
 	<string>Legacy</string>
 	<key>Legacy dMsg encrypted letter</key>
@@ -1816,8 +1844,12 @@
 	<string>ID ng account ng miyembro</string>
 	<key>Member account or Principal</key>
 	<string>Account ng miyembro o Principal</string>
+	<key>Member dMsg account or @handle</key>
+	<string>dMsg account o @handle ng miyembro</string>
 	<key>Member label</key>
 	<string>Label ng miyembro</string>
+	<key>Member prefixes</key>
+	<string>Mga prefix ng miyembro</string>
 	<key>Members</key>
 	<string>Mga miyembro</string>
 	<key>Merge individual fields</key>
@@ -2300,6 +2332,8 @@
 	<string>Mga pagbabayad</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
+	<key>Pending acceptance</key>
+	<string>Naghihintay ng pagtanggap</string>
 	<key>Pending account recovery</key>
 	<string>Nakabinbing pagbawi ng account</string>
 	<key>Pending backups</key>
@@ -2364,6 +2398,14 @@
 	<string>Patakaran sa post-quantum recovery</string>
 	<key>Post-quantum: %lld / %lld devices</key>
 	<string>Post-quantum: %1$lld / %2$lld na device</string>
+	<key>Prefix assigned</key>
+	<string>Naitalaga ang prefix</string>
+	<key>Prefix revoked</key>
+	<string>Binawi ang prefix</string>
+	<key>Prefixes (comma-separated)</key>
+	<string>Mga prefix (pinaghihiwalay ng kuwit)</string>
+	<key>Prefixes on domains owned by others. Accepting activates encrypted delivery to your inbox.</key>
+	<string>Mga prefix sa mga domain na pagmamay-ari ng iba. Pinapagana ng pagtanggap ang naka-encrypt na paghahatid sa iyong inbox.</string>
 	<key>Prepare selected snapshot</key>
 	<string>Ihanda ang napiling snapshot</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2722,6 +2764,8 @@
 	<string>Natanggap ang ulat para sa pagsusuri</string>
 	<key>Reported account</key>
 	<string>Iniulat na account</string>
+	<key>Reputation paused</key>
+	<string>Naka-pause (reputasyon)</string>
 	<key>Request ID</key>
 	<string>Humiling ng ID</string>
 	<key>Request a signature</key>
@@ -2926,6 +2970,8 @@
 	<string>Bawiin o kanselahin</string>
 	<key>Revoke or cancel this link</key>
 	<string>Bawiin o kanselahin ang link na ito</string>
+	<key>Revoke prefix?</key>
+	<string>Bawiin ang prefix?</string>
 	<key>Revoke the old credential at its provider</key>
 	<string>Bawiin ang lumang kredensyal sa provider nito</string>
 	<key>Revoke the old device</key>
@@ -2950,6 +2996,8 @@
 	<string>Pipigilan ng pagbawi ang mga susunod na pag-download. Mananatili ang mga naka-save na kopya.</string>
 	<key>Revoking stops new downloads through this link. Local files stay; downloads already started and downloaded copies cannot be recalled.</key>
 	<string>Ang pagbawi ay humihinto ng mga bagong pag-download sa pamamagitan ng link na ito. Mananatili ang mga lokal na file; hindi na mababawi ang mga pag-download na nasimulan na at ang mga na-download na kopya.</string>
+	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
+	<string>Ititigil ng pagbawi ang pagruruta ng mga bagong mail para sa prefix na ito sa account na iyon. Mananatili sa kanila ang mga natanggap nang mail.</string>
 	<key>Role</key>
 	<string>Tungkulin</string>
 	<key>Rotate conversation keys</key>
@@ -3248,6 +3296,8 @@
 	<string>Share vCard</string>
 	<key>Shared copies leave dMsg's protection and cannot be recalled.</key>
 	<string>Umaalis sa proteksyon ng dMsg ang mga ibinahaging kopya at hindi na mababawi.</string>
+	<key>Shared domain mailboxes</key>
+	<string>Mga shared domain mailbox</string>
 	<key>Shared items are unavailable. Open the app again after unlocking this device.</key>
 	<string>Hindi available ang mga nakabahaging item. Buksan muli ang app pagkatapos i-unlock ang device na ito.</string>
 	<key>Shared items are waiting on this device. Importing encrypts them into the currently selected account.</key>
@@ -3636,6 +3686,8 @@
 	<string>Maaaring matanggap ng device na ito ang iyong pribadong nilalaman. Dapat na muling ipamahagi ang master content-encryption key pagkatapos ng pag-apruba.</string>
 	<key>This device replaces</key>
 	<string>Pinapalitan ng device na ito ang</string>
+	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
+	<string>Mayroon pa ring %lld ibang miyembrong account ang domain na ito. Agad na babawiin ng pag-unbind ang lahat ng itinalagang prefix at ititigil ang mail para sa lahat.</string>
 	<key>This file cannot be opened. You can delete it.</key>
 	<string>Hindi mabubuksan ang file na ito. Puwede mo itong burahin.</string>
 	<key>This file exceeds the size limit for this operation.</key>
@@ -3888,6 +3940,8 @@
 	<string>I-upgrade ang hardware protection</string>
 	<key>Upgrade to %@</key>
 	<string>Mag-upgrade sa %@</string>
+	<key>Upgrade to Plus or higher to delegate prefixes to other accounts.</key>
+	<string>Mag-upgrade sa Plus o mas mataas para magtalaga ng mga prefix sa ibang account.</string>
 	<key>Uploading</key>
 	<string>Nag-a-upload</string>
 	<key>Uploading encrypted backup</key>
@@ -4102,6 +4156,8 @@
 	<string>Isulat o i-print ang card na ito at itago nang offline. Hindi kailanman ise-save ang lihim na seed sa device na ito.</string>
 	<key>Yes</key>
 	<string>Oo</string>
+	<key>You (owner)</key>
+	<string>Ikaw (may-ari)</string>
 	<key>You are using the latest version.</key>
 	<string>Ginagamit mo ang pinakabagong bersyon.</string>
 	<key>You are viewing an immutable historical version.</key>
