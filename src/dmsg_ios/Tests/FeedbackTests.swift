@@ -31,4 +31,27 @@ import XCTest
             emailSendFailure(MobileError.Failure(code: "FORBIDDEN"))
         )
     }
+
+    func testFeedbackContextIncludesBuildAndRefreshesOnlyDrafts() {
+        XCTAssertEqual(
+            feedbackContext(version: "2.1.0", build: "49", osVersion: "Version 18.4"),
+            "dMsg iOS 2.1.0 (49) · Version 18.4"
+        )
+        XCTAssertEqual(
+            feedbackContext(version: "2.1.0", build: "", osVersion: "Version 18.4"),
+            "dMsg iOS 2.1.0 · Version 18.4"
+        )
+        let current = "dMsg iOS 2.1.0 (50) · Version 18.4"
+        let draft = FeedbackRecord(
+            id: "draft-1", revision: 1, recipient: FeedbackWorkspace.recipient,
+            text: "Saved draft", context: "dMsg iOS 2.0.0 (44) · Version 18.3",
+            screenshots: [], state: "draft", error: nil, editable: true
+        )
+        XCTAssertEqual(resolvedFeedbackContext(nil, currentContext: current), current)
+        XCTAssertEqual(resolvedFeedbackContext(draft, currentContext: current), current)
+        for state in ["pending", "sent", "expired"] {
+            var submitted = draft; submitted.state = state; submitted.editable = false
+            XCTAssertEqual(resolvedFeedbackContext(submitted, currentContext: current), draft.context)
+        }
+    }
 }

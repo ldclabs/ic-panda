@@ -40,6 +40,16 @@ struct FeedbackRecord: Codable, Sendable {
     var editable: Bool
 }
 
+func feedbackContext(version: String, build: String, osVersion: String) -> String {
+    let app = build.isEmpty ? version : "\(version) (\(build))"
+    return "dMsg iOS \(app) · \(osVersion)"
+}
+
+func resolvedFeedbackContext(_ record: FeedbackRecord?, currentContext: String) -> String {
+    guard let record else { return currentContext }
+    return record.state == "draft" && !currentContext.isEmpty ? currentContext : record.context
+}
+
 /// One encrypted, device-local report. Navigation never owns its writes or sends.
 @MainActor @Observable
 final class FeedbackWorkspace {
@@ -83,7 +93,10 @@ final class FeedbackWorkspace {
 
     private func accept(_ next: FeedbackRecord?) {
         record = next
-        if let next { id = next.id; text = next.text; context = next.context; screenshots = next.screenshots }
+        if let next {
+            id = next.id; text = next.text; screenshots = next.screenshots
+            context = resolvedFeedbackContext(next, currentContext: currentContext)
+        }
     }
 
     func load(_ model: SessionModel) async {
@@ -97,7 +110,8 @@ final class FeedbackWorkspace {
                 if dirty { loaded = true; return }
             }
             let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-            context = "dMsg iOS \(version) · \(ProcessInfo.processInfo.operatingSystemVersionString)"
+            let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+            context = feedbackContext(version: version, build: build, osVersion: ProcessInfo.processInfo.operatingSystemVersionString)
             currentContext = context
             if !model.uiTesting {
                 guard let engine = model.engine else { return }
@@ -167,6 +181,9 @@ final class FeedbackWorkspace {
         busy = true; failure = nil
         sending = Task {
             defer { if stamp == generation { busy = false; sending = nil } }
+            if record?.state == "draft", record?.context != context {
+                edits &+= 1; dirty = true
+            }
             await flush(model)
             guard stamp == generation, epoch == model.epoch, !Task.isCancelled, !dirty, let original = record else { return }
             do {

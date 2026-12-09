@@ -17,6 +17,28 @@ fun parseFeedback(value: JsonElement): FeedbackReport? {
         row.rows("screenshots").map { FeedbackImage(it.required("file"), it.required("version"), it.required("name"), it.requiredUnsigned("size"), it.required("mime"), it.text("url"), it.unsigned("expires_at")) },
         row.required("state"), row.text("error"), row.requiredFlag("editable"))
 }
+internal fun feedbackContext(
+    versionName: String = BuildConfig.VERSION_NAME,
+    versionCode: Int = BuildConfig.VERSION_CODE,
+    hasFcm: Boolean = BuildConfig.HAS_FCM,
+    androidRelease: String = android.os.Build.VERSION.RELEASE,
+): String {
+    val version = if (versionCode > 0) "$versionName ($versionCode)" else versionName
+    val channel = if (hasFcm) "gms" else "none"
+    return "dMsg $version · $channel · Android $androidRelease"
+}
+
+internal fun feedbackDraftInput(
+    value: FeedbackReport?,
+    currentContext: String,
+    newId: () -> String = ::requestId,
+): FeedbackDraftInput = if (value == null) {
+    FeedbackDraftInput(newId(), 0u, "", currentContext, emptyList())
+} else {
+    val context = if (value.state == "draft") currentContext else value.context
+    FeedbackDraftInput(value.id, value.revision, value.text, context, value.screenshots.map { it.file })
+}
+
 class FeedbackCoordinator(private val client: ClientController) {
     val report = ReadStore<FeedbackReport?> { it == null }
     private val mutable = MutableStateFlow<FeedbackDraftInput?>(null)
@@ -28,8 +50,7 @@ class FeedbackCoordinator(private val client: ClientController) {
         client.perform({ parseFeedback(it.feedback().decode()) }, key = "feedback:read", replace = true,
             onError = { report.fail(request, it) }) { value ->
             if (!report.accept(request, value)) return@perform
-            if (!dirty) mutable.value = if (value == null) FeedbackDraftInput(requestId(), 0u, "", "dMsg ${BuildConfig.VERSION_NAME} · Android ${android.os.Build.VERSION.RELEASE}", emptyList())
-            else FeedbackDraftInput(value.id, value.revision, value.text, value.context, value.screenshots.map { it.file })
+            if (!dirty) mutable.value = feedbackDraftInput(value, feedbackContext())
         }
     }
     fun update(value: FeedbackDraftInput) {

@@ -29,7 +29,7 @@ data class ProfilePublication(val published: Boolean, val pending: Boolean, val 
 fun parsePublicProfile(value: JsonElement): PublicProfile {
     val row = value.objectValue()
     val at = row.requiredUnsigned("updated_at"); check(at <= Long.MAX_VALUE.toULong()) { "INTEGRITY_FAILED" }
-    return PublicProfile(row.text("name"), row.text("description"), row.text("avatar_url"), row.rows("links").map { ProfileLink(it.required("name"), it.required("url"), it.text("rel") ?: "related") }, at.toLong())
+    return PublicProfile(row.text("name"), row.text("description"), row.text("avatar_url"), row.optionalRows("links").map { ProfileLink(it.required("name"), it.required("url"), it.text("rel") ?: "related") }, at.toLong())
 }
 fun parseProfileSnapshot(value: JsonElement): PublicProfile? {
     val row = value.objectValue(); val state = row.required("state")

@@ -2405,6 +2405,213 @@ mod tests {
         server.await.unwrap();
     }
 
+    #[tokio::test]
+    async fn ensure_published_for_reply_syncs_and_publishes_missing_email_key() {
+        use axum::{
+            Router,
+            body::Bytes,
+            http::{Method, StatusCode, Uri},
+            response::IntoResponse,
+            routing::any,
+        };
+        use std::sync::{Arc, Mutex};
+
+        #[derive(Default)]
+        struct State {
+            plan: serde_json::Value,
+            descriptor: Option<serde_json::Value>,
+            publishes: usize,
+            requests: usize,
+        }
+
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let me = c.account().unwrap().id.to_string();
+        let base = c.base().unwrap();
+        let device = c.device_id().unwrap();
+        let security = crate::testing::account_state(&c).security;
+        let state = Arc::new(Mutex::new(State::default()));
+        let shared = state.clone();
+        let me_for_srv = me.clone();
+        let base_for_srv = base.clone();
+        let sec_for_srv = security.clone();
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let origin = format!("http://{}", listener.local_addr().unwrap());
+        let app = Router::new().fallback(any(move |method: Method, uri: Uri, body: Bytes| {
+            let mut s = shared.lock().unwrap();
+            s.requests += 1;
+            let path = uri.path();
+            let mut status = StatusCode::OK;
+            let data = if method == Method::GET && path == format!("/public/inboxes/{me_for_srv}/email-key") {
+                match &s.descriptor {
+                    Some(desc) => desc.clone(),
+                    None => {
+                        status = StatusCode::NOT_FOUND;
+                        serde_json::Value::Null
+                    }
+                }
+            } else if method == Method::POST && path == format!("{base_for_srv}/exports") {
+                json!({
+                    "account": me_for_srv, "scope": "cloud_snapshot", "through": 0,
+                    "counts": [], "content_sync": 1, "export_id": "aa".repeat(32),
+                    "expires_at": now_ms() + 60_000,
+                })
+            } else if method == Method::GET && path.starts_with(&format!("{base_for_srv}/exports/")) {
+                json!({"entries": [], "next_cursor": 0, "inventory_end": true})
+            } else if method == Method::POST && path.ends_with("/close") {
+                json!({"closed": true})
+            } else if method == Method::GET && path.contains("/uploads/") {
+                status = StatusCode::NOT_FOUND;
+                serde_json::Value::Null
+            } else if method == Method::POST && path == format!("{base_for_srv}/uploads") {
+                let wrapper: serde_json::Value = decode(&body, MAX_RECORD).unwrap();
+                s.plan = crate::cloud::verify_command::<serde_json::Value>(
+                    wrapper["cose_sign1"].as_str().unwrap(),
+                    &sec_for_srv.snapshot.issuer,
+                    &sec_for_srv.devices,
+                    "dmsg/upload/reserve/v1",
+                )
+                .unwrap();
+                json!({})
+            } else if method == Method::PUT && path.contains("/uploads/") {
+                json!({})
+            } else if method == Method::POST && path.ends_with("/uploads/finalize") {
+                json!({
+                    "upload_id": s.plan["upload_id"],
+                    "object_id": s.plan["object_id"],
+                    "version_id": s.plan["version_id"],
+                    "digest": s.plan["manifest_digest"],
+                })
+            } else if method == Method::GET && path.starts_with(&format!("{base_for_srv}/operations/")) {
+                json!({"found": false})
+            } else if method == Method::POST && path == format!("{base_for_srv}/vault") {
+                let wrapper: serde_json::Value = decode(&body, MAX_RECORD).unwrap();
+                let payload = crate::cloud::verify_command::<serde_json::Value>(
+                    wrapper["cose_sign1"].as_str().unwrap(),
+                    &sec_for_srv.snapshot.issuer,
+                    &sec_for_srv.devices,
+                    "dmsg/vault/revision/v1",
+                )
+                .unwrap();
+                let rev = payload["revision_id"].as_str().unwrap();
+                json!({"revision_id": rev, "head": rev, "conflict": false, "tombstone": false, "cursor": 0})
+            } else if method == Method::GET && path == format!("{base_for_srv}/content/changes") {
+                json!({"content_sync": 1, "account": me_for_srv, "entries": [], "through": 0, "next_cursor": 0, "end": true})
+            } else if method == Method::POST && path == format!("/v1/inboxes/{me_for_srv}/email-key") {
+                let wrapper: serde_json::Value = decode(&body, MAX_RECORD).unwrap();
+                let payload = crate::cloud::verify_command::<serde_json::Value>(
+                    wrapper["cose_sign1"].as_str().unwrap(),
+                    &sec_for_srv.snapshot.issuer,
+                    &sec_for_srv.devices,
+                    "dmsg/email/key/v1",
+                )
+                .unwrap();
+                let cose_bytes = unb64(payload["cose_sign"].as_str().unwrap()).unwrap();
+                let pq_key = decode_optional_pq_sig_pub(payload["pq_sig_pub"].as_str()).unwrap();
+                let verified = dmsg_protocol::email::verify_email_key_descriptor(
+                    &cose_bytes,
+                    &sec_for_srv.snapshot,
+                    &sec_for_srv.devices,
+                    sec_for_srv.pq.as_ref(),
+                    Some(&sec_for_srv.pq_commitments),
+                    pq_key.as_deref(),
+                )
+                .unwrap();
+                assert_eq!(verified.payload.email_key_gen, 1);
+                s.publishes += 1;
+                s.descriptor = Some(json!({
+                    "cose_sign": payload["cose_sign"],
+                    "email_key_gen": verified.payload.email_key_gen,
+                    "bound_root_generation": verified.payload.bound_root_generation,
+                    "post_quantum_signed": verified.post_quantum_signed,
+                    "signer_device_id": hex::encode(*device),
+                }));
+                json!({"published": true})
+            } else if method == Method::GET && path == format!("/v1/inboxes/{me_for_srv}/projection") {
+                json!({"applied_contact_updated_at": 0})
+            } else {
+                panic!("unexpected request {method} {path}");
+            };
+            let reply = if status.is_success() {
+                json!({"ok": true, "data": data})
+            } else {
+                json!({"ok": false, "error": {"code": "NOT_FOUND", "message": "missing"}})
+            };
+            async move { (status, axum::Json(reply)).into_response() }
+        }));
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        crate::testing::relay_to(&mut c, &origin);
+        let mut live_security = security.clone();
+        live_security.certified_at = now_ms();
+        c.published = Some(live_security.certified_at);
+        c.security = Some(live_security);
+        c.homes = Some(vec![crate::testing::account().home]);
+
+        // 1. Cold start: email key is missing remotely -> sync creates, uploads, and publishes it.
+        {
+            let hold = c.hold();
+            let unlocked_hold = crate::hold::Unlocked::new(&hold).await.unwrap();
+            maintenance::ensure_published_for_reply(&unlocked_hold)
+                .await
+                .unwrap();
+        }
+        assert_eq!(state.lock().unwrap().publishes, 1);
+        assert!(state.lock().unwrap().descriptor.is_some());
+        let (row, _) = c.current(&email_key_object(&me)).unwrap();
+        assert_eq!(row.state, crate::store::SYNCED);
+
+        // 2. Subsequent call when descriptor is already published remotely does not republish.
+        let calls_before = state.lock().unwrap().requests;
+        {
+            let hold = c.hold();
+            let unlocked_hold = crate::hold::Unlocked::new(&hold).await.unwrap();
+            maintenance::ensure_published_for_reply(&unlocked_hold)
+                .await
+                .unwrap();
+        }
+        assert_eq!(state.lock().unwrap().publishes, 1);
+        assert!(state.lock().unwrap().requests <= calls_before + 1);
+
+        // 3. Once the local stamp is recorded, subsequent calls make zero HTTP requests.
+        c.workspace
+            .store
+            .set_meta("email-key-security-v2", &(1u64, 1u64, 1u64))
+            .unwrap();
+        let calls_checked = state.lock().unwrap().requests;
+        {
+            let hold = c.hold();
+            let unlocked_hold = crate::hold::Unlocked::new(&hold).await.unwrap();
+            maintenance::ensure_published_for_reply(&unlocked_hold)
+                .await
+                .unwrap();
+        }
+        assert_eq!(state.lock().unwrap().requests, calls_checked);
+
+        // 4. Non-root-administrator devices skip without network calls even without a local stamp.
+        c.workspace
+            .store
+            .delete_meta("email-key-security-v2")
+            .unwrap();
+        let mut viewer_sec = crate::testing::account_state(&c).security;
+        viewer_sec.certified_at = now_ms();
+        viewer_sec.devices.get_mut(&device).unwrap().input.role =
+            dmsg_types::user::ControllerRole::Member;
+        c.published = Some(viewer_sec.certified_at);
+        c.security = Some(viewer_sec);
+        let calls_member = state.lock().unwrap().requests;
+        {
+            let hold = c.hold();
+            let unlocked_hold = crate::hold::Unlocked::new(&hold).await.unwrap();
+            maintenance::ensure_published_for_reply(&unlocked_hold)
+                .await
+                .unwrap();
+        }
+        assert_eq!(state.lock().unwrap().requests, calls_member);
+
+        server.abort();
+    }
+
     #[test]
     fn smtp_inbound_v2_vector() {
         use crate::crypto::tests::Replay;

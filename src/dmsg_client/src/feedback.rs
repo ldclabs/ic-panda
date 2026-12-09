@@ -385,6 +385,9 @@ pub async fn send<H: Hold>(h: &H, id: &str, revision: u64) -> Result<Feedback> {
         })
         .await;
     result?;
+    if saved.is_ok() {
+        let _ = crate::email::maintenance::ensure_published_for_reply(&h).await;
+    }
     saved
 }
 

@@ -36,6 +36,12 @@ fun JsonElement.rows(key: String? = null): List<JsonObject> = when (this) {
     else -> error("INTEGRITY_FAILED")
 }
 
+fun JsonObject.optionalRows(key: String): List<JsonObject> = when (val value = this[key]) {
+    null, JsonNull -> emptyList()
+    is JsonArray -> value.map { it.objectValue() }
+    else -> error("INTEGRITY_FAILED")
+}
+
 fun JsonElement.arrayRows(): List<JsonObject> = (this as? JsonArray)?.map { it.objectValue() } ?: error("INTEGRITY_FAILED")
 fun JsonObject.strings(key: String): List<String> = (this[key] as? JsonArray)?.map {
     val value = it as? JsonPrimitive ?: error("INTEGRITY_FAILED")

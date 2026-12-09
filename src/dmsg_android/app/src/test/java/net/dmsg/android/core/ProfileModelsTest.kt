@@ -17,6 +17,12 @@ class ProfileModelsTest {
     @Test fun profileAndPublicationKeepExactVersionsAndUnknownDataFails() {
         val value = parsePublicProfile(Json.parseToJsonElement("""{"name":null,"description":null,"avatar_url":null,"links":[],"updated_at":9007199254740993}"""))
         assertEquals(9007199254740993L, value.updatedAt)
+        val unpublished = parsePublicProfile(Json.parseToJsonElement("""{"id":"https://dmsg.net/id/abc","type":"person","protocol":"agent-delegation/1.0","controllers":[],"updated_at":0}"""))
+        assertNull(unpublished.name); assertNull(unpublished.about); assertNull(unpublished.avatar)
+        assertTrue(unpublished.links.isEmpty()); assertEquals(0L, unpublished.updatedAt)
+        val nullLinks = parsePublicProfile(Json.parseToJsonElement("""{"name":"Ada","links":null,"updated_at":5}"""))
+        assertEquals("Ada", nullLinks.name); assertTrue(nullLinks.links.isEmpty())
+        assertEquals("INTEGRITY_FAILED", runCatching { parsePublicProfile(Json.parseToJsonElement("""{"links":"bad","updated_at":1}""")) }.exceptionOrNull()?.message)
         val pending = parseProfilePublication(Json.parseToJsonElement("""{"published":false,"pending":true,"updated_at":9007199254740993}"""))
         assertTrue(pending.pending); assertFalse(pending.published)
         assertTrue(runCatching { parseProfilePublication(Json.parseToJsonElement("""{"pending":false}""")) }.isFailure)
