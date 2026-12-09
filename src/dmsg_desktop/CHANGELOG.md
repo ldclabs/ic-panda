@@ -6,6 +6,35 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
+## [2.1.1] - 2026-12-09
+
+- Smooth daemon handoff during updates and restarts: `dmsg start` now waits for
+  stopping or lock-holding daemons and follows handoffs instead of returning a
+  stopping instance or spawning a colliding child. The desktop app clears stale
+  disconnect errors on intentional update shutdowns, shows update-restart
+  progress while the platform updater runs, defers the connection-failure
+  overlay while an active startup retry is in flight and checks live connection
+  state before showing recovery.
+- Sync native post-quantum email automatically when notification hints connect,
+  the network returns or a notification refresh sees pending mail so unread
+  counts stay current without opening Email first. Schedule normal content sync
+  after sending a problem report so eligible devices publish their post-quantum
+  email key descriptor for support replies.
+- Harden PQMail/1 envelope, manifest, MIME header/part, per-key decryption and
+  cumulative attachment-size bounds while preserving encrypted classification
+  independently of MIME parse limits. Seal independent blob keys, stream IDs,
+  ciphertexts and `Content-ID`s for isolated Bcc copies, require Merkle proofs
+  by default on blob chunks, validate `https://` blob locators and bearer
+  tokens, enforce RFC 9052 COSE `crit` rules, preserve verified recipient pins,
+  surface surreptitious-forwarding errors reliably across multi-key decryption
+  and retry accepted directory bundle refreshes against current client state.
+- Support stateless passkey v2 challenges (`issue_challenge` with automatic v1
+  fallback for older issuers), accept governance-configured delegation
+  lifetimes up to 30 days and preserve renewal quota errors instead of masking
+  them as revoked sessions. Derive production recovery keys offline from the
+  pinned mainnet vetKD root key and verify IC subnet-certified recovery root
+  keys in staging and local environments.
+
 ## [2.1.0] - 2026-12-07
 
 - Add the post-quantum end-to-end encrypted Email workspace (`dmsg-email/1`)
@@ -1253,6 +1282,7 @@ The fixes below are also part of the `1.6.1-beta.1` source tag.
 
 The first release of the dMsg client.
 
+[2.1.1]: https://github.com/ldclabs/ic-panda/compare/2.1.0...2.1.1
 [2.1.0]: https://github.com/ldclabs/ic-panda/compare/2.0.0...2.1.0
 [2.1.0-beta.3]: https://github.com/ldclabs/ic-panda/compare/2.1.0-beta.2...2.1.0-beta.3
 [2.1.0-beta.2]: https://github.com/ldclabs/ic-panda/compare/2.1.0-beta.1...2.1.0-beta.2

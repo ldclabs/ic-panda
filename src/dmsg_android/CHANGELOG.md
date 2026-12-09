@@ -2,6 +2,50 @@
 
 The app version and build number are set in [app/build.gradle.kts](app/build.gradle.kts).
 
+## 2.1.1
+
+### Build 20 — 2026-12-09
+
+- Keep unread email counts and badges current without opening Email first by
+  syncing native post-quantum email on foreground/unlock, push hints,
+  maintenance polls and mail mutations, while coalescing concurrent
+  notification refreshes and automatically upgrading outdated or soon-expiring
+  push receivers to `dmsg-notifications/2`. Reconcile delivered FCM
+  notifications against completed feed reads by per-group cutoff timestamps so
+  read, muted, snoozed or disabled remote notifications and stale launcher
+  badge dots clear cleanly while active unread groups remain intact.
+- Harden push notification tap routing: wait until the app is active, unlocked
+  and not starting or concealed, drain pending routes on foreground resume,
+  retry transient `LOCKED` or cancelled navigation against a fresh session
+  snapshot and refresh notifications and remote email on short foreground
+  bounces. Tapping a general email notification now always syncs the remote
+  mailbox from any folder or screen, and foreground FCM suppression no longer
+  fires while the app is still starting or concealed.
+- Show a compact spinning sync indicator (or a static icon when paused or
+  manual) alongside a tabular pending count on the Account synchronization row
+  while keeping the full status in TalkBack descriptions.
+- Treat missing or null `links` in Public Profile snapshots as an empty list
+  instead of failing with `INTEGRITY_FAILED`, unblocking profile editing on new
+  accounts and accounts without links. Include the build number (`versionCode`)
+  and distribution channel (`gms`/`none`) in problem report context (refreshing
+  unsent drafts to the running app version while preserving submitted reports)
+  and trigger normal content sync after feedback delivery so eligible devices
+  publish their post-quantum email key for support replies.
+- Harden PQMail/1 envelope, manifest, MIME header/part, per-key decryption and
+  cumulative attachment-size bounds while preserving encrypted classification
+  independently of MIME parse limits. Seal independent blob keys, stream IDs,
+  ciphertexts and `Content-ID`s for isolated Bcc copies, require Merkle proofs
+  by default on blob chunks, validate `https://` blob locators and bearer
+  tokens, enforce RFC 9052 COSE `crit` rules, preserve verified recipient pins,
+  surface surreptitious-forwarding errors reliably across multi-key decryption
+  and retry accepted directory bundle refreshes against current client state.
+- Support stateless passkey v2 challenges (`issue_challenge` with automatic v1
+  fallback for older issuers), accept governance-configured delegation
+  lifetimes up to 30 days and preserve renewal quota errors instead of masking
+  them as revoked sessions. Derive production recovery keys offline from the
+  pinned mainnet vetKD root key and verify IC subnet-certified recovery root
+  keys in staging and local environments.
+
 ## 2.1.0
 
 ### Build 19 — 2026-12-07
