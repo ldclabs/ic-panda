@@ -51,6 +51,8 @@ class DMsgApplication : Application() {
     /** A remote receiver can signal an existing foreground owner, never start it. */
     fun receiveNoticeHint(): Boolean {
         if (mainWindows == 0 || !mainClient.isInitialized()) return false
+        val current = client.state.value
+        if (!client.isAppForeground || current.starting || current.concealed) return false
         mainHandler.post { if (mainWindows > 0 && mainClient.isInitialized()) client.notices.refresh(receive = true) }
         return true
     }

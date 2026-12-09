@@ -364,9 +364,47 @@ impl MobileEngine {
                 if !all.remove.is_empty() {
                     runtime.save(&path)?;
                 }
+                let mut installations = Vec::new();
+                let mut add_installation = |id: String| {
+                    if dmsg_client::channel_log::is_hash(&id) && !installations.contains(&id) {
+                        installations.push(id);
+                    }
+                };
+                add_installation(runtime.installation.clone());
+                for receiver in c.notification_receivers()? {
+                    add_installation(receiver.installation);
+                }
+                let mut active_remote = [false; 4];
+                let category_slot = |category: notice::Category| match category {
+                    notice::Category::Security => 0,
+                    notice::Category::Action => 1,
+                    notice::Category::Message => 2,
+                    notice::Category::Service => 3,
+                };
                 for local in c.notification_accounts()? {
                     let batch = c.with_notification_store(&account(&local.account)?, |s| {
-                        notice::next(s, &mut runtime, &context, |r| r.save(&path))
+                        let batch = notice::next(s, &mut runtime, &context, |r| r.save(&path))?;
+                        if !installations.is_empty() {
+                            let settings = notice::settings(s)?;
+                            for item in s.notification_items()? {
+                                if item.target.local_only() {
+                                    continue;
+                                }
+                                let category = item.category();
+                                if notice::remote_active(&item, &settings, &runtime, now) {
+                                    active_remote[category_slot(category)] = true;
+                                } else {
+                                    for installation in &installations {
+                                        all.remove.push(notice::group_id(
+                                            installation,
+                                            category,
+                                            &item.group,
+                                        ));
+                                    }
+                                }
+                            }
+                        }
+                        Ok(batch)
                     })?;
                     all.plans.extend(batch.plans);
                     all.remove.extend(batch.remove);
@@ -374,6 +412,24 @@ impl MobileEngine {
                         all.next_due = Some(all.next_due.map_or(at, |old| old.min(at)));
                     }
                 }
+                for (slot, category) in [
+                    (0, notice::Category::Security),
+                    (1, notice::Category::Action),
+                    (2, notice::Category::Message),
+                    (3, notice::Category::Service),
+                ] {
+                    if !active_remote[slot] {
+                        for installation in &installations {
+                            all.remove.push(notice::group_id(
+                                installation,
+                                category,
+                                "summary",
+                            ));
+                        }
+                    }
+                }
+                all.remove.sort();
+                all.remove.dedup();
                 Ok(all)
             })
         })

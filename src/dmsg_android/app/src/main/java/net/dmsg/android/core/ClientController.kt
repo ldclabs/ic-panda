@@ -67,7 +67,13 @@ class ClientController internal constructor(private val application: Application
         return navigationIntent
     }
     fun requestNotice(route: NoticeRoute) { beginNavigationIntent(); automaticUnlock.suppress(); pendingNotice = route; preferences(); routePendingNotice() }
-    fun routePendingNotice() { if (state.value.session?.accountKind == "local") return; if (!state.value.starting && !state.value.concealed) pendingNotice?.let(noticeNavigation::resolve) ?: noticeNavigation.continueIfReady() }
+    fun routePendingNotice() {
+        val current = state.value
+        if (current.session?.accountKind == "local") return
+        if (appForeground && afterLock == null && !current.starting && !current.concealed && current.session != null) {
+            pendingNotice?.let(noticeNavigation::resolve) ?: noticeNavigation.continueIfReady()
+        }
+    }
     internal fun finishNoticeRoute() { pendingNotice = null; preferences() }
     internal fun persistNavigation() = preferences()
     fun requestWorkspace(link: WorkspaceLink) { beginNavigationIntent(); pendingWorkspace = link; preferences(); routePendingWorkspace() }
@@ -105,7 +111,7 @@ class ClientController internal constructor(private val application: Application
         engineProvider = { engine },
         persist = ::preferences,
     )
-    val noticeNavigation = NoticeNavigation(this)
+    val noticeNavigation = NoticeNavigation(this, scope)
     val notices = NoticePresenter(this, application, scope)
     val profile = ProfileCoordinator(this) { files }
     private val accountNamesValue = MutableStateFlow<Map<String, String>>(emptyMap())
@@ -137,7 +143,7 @@ class ClientController internal constructor(private val application: Application
     private var operationSequence = 0L
     private var externalLoginReturn = false
     private var externalUntil = 0L
-    private var appForeground = true
+    @Volatile private var appForeground = true
     private var starting = false
     private var pendingLogin = false
     private var bindingLogin = false
@@ -344,6 +350,7 @@ class ClientController internal constructor(private val application: Application
             else {
                 afterLock = null
                 showError("DRAFT_SAVE_FAILED")
+                routePendingNotice()
             }
         }
         scope.launch(Dispatchers.IO) { cleanupFiles?.invoke() }
@@ -428,6 +435,7 @@ class ClientController internal constructor(private val application: Application
     }
 
     fun foreground() {
+        val wasForeground = appForeground
         appForeground = true
         externalUntil = 0
         backgroundLock?.cancel()
@@ -448,6 +456,10 @@ class ClientController internal constructor(private val application: Application
                         externalLoginReturn = false
                         mutable.update { it.copy(concealed = false) }
                         startForegroundWork()
+                        if (wasForeground && state.value.session?.accountKind != "local") {
+                            notices.refresh(receive = true)
+                            if (state.value.unlocked) email.syncRemote()
+                        }
                         deviceTransfers.foreground()
                         continueAfterLock()
                         tryAutomaticUnlock()
@@ -455,6 +467,15 @@ class ClientController internal constructor(private val application: Application
                 }
             } catch (error: Throwable) { if (at == epoch && appForeground) mutable.update { it.copy(concealed = false, error = errorCode(error)) } }
         }
+    }
+
+    internal suspend fun syncSessionIfStale() {
+        val root = engine ?: return
+        if (!appForeground || controlBusy || state.value.concealed) return
+        if (sessions.snapshot?.generation == root.controlGeneration()) return
+        val at = epoch
+        val snapshot = runCatching { withContext(Dispatchers.IO) { readSession(root) } }.getOrNull() ?: return
+        if (at == epoch && appForeground && !state.value.concealed) adopt(snapshot)
     }
 
     private data class EditorSession(val session: SessionSnapshot, val pending: EditorDrafts? = null, val draftError: String? = null)
@@ -537,6 +558,7 @@ class ClientController internal constructor(private val application: Application
             return
         }
         notices.start(); push.start(); purchases.start()
+        routePendingNotice()
         if (!state.value.unlocked) return
         synchronization.setAutomatic(syncPreferences[state.value.session?.account] ?: true)
         synchronization.start(); fileWork.start(); systemExports.start()
@@ -577,7 +599,12 @@ class ClientController internal constructor(private val application: Application
         if (!appForeground && !transition) return
         val root = engine ?: return
         if (operations.running(key) && !replace) return
-        val handle = try { sessions.handle() } catch (error: Throwable) { showError(errorCode(error)); return }
+        val handle = try { sessions.handle() } catch (error: Throwable) {
+            val code = errorCode(error)
+            onError(code)
+            if (!quiet) showError(code)
+            return
+        }
         if (userInitiated) activity()
         val generation = sessions.snapshot?.generation
         if (transition) {

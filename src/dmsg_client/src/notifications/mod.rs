@@ -11,7 +11,7 @@ mod runtime;
 mod tests;
 
 use crate::{codec::digest, store::Store};
-pub use delivery::{Batch, next, result};
+pub use delivery::{Batch, group_id, next, remote_active, result};
 use dmsg_types::{Error, Result, ensure};
 pub use runtime::{Badge, GlobalSettings, QuietHours, Runtime};
 use serde::{Deserialize, Serialize};

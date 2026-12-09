@@ -27,11 +27,30 @@ impl Batch {
     }
 }
 
-fn group_id(account: &str, category: Category, group: &str) -> String {
+/// Stable notification group identifier shared by local and remote presenters.
+pub fn group_id(scope: &str, category: Category, group: &str) -> String {
     hex::encode(*digest(
         "dmsg/notification/group/v1",
-        &(account, category, group),
+        &(scope, category, group),
     ))
+}
+
+/// Whether a remote-owned item still justifies keeping an active OS notification.
+pub fn remote_active(item: &Item, settings: &Settings, runtime: &Runtime, now: u64) -> bool {
+    let category = item.category();
+    !item.target.local_only()
+        && !matches!(item.target, Target::Inbox(_))
+        && runtime.settings.enabled
+        && settings.enabled
+        && settings
+            .categories
+            .get(&category)
+            .is_some_and(|p| p.enabled)
+        && item.open
+        && !(category == Category::Message && item.unread == Some(0) && !item.unverified)
+        && !item.is_muted(now)
+        && item.snoozed_until.is_none()
+        && !item.expired(now)
 }
 
 fn route_target(item: &Item) -> Target {

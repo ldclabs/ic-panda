@@ -654,3 +654,58 @@ fn notifications_health_waits_fifteen_minutes_for_transient_network_errors() {
         0
     );
 }
+
+#[test]
+fn notifications_remote_active_tracks_open_unread_muted_snoozed_and_disabled() {
+    let now = 1_000_000;
+    let mut runtime = Runtime::default();
+    runtime.settings.enabled = true;
+    let mut pref = Settings {
+        enabled: true,
+        ..Default::default()
+    };
+    let mut email = Item::new(
+        "040g2081040g2081040g".into(),
+        Target::Email(None),
+        2,
+        now,
+    );
+    email.unread = Some(1);
+    assert!(remote_active(&email, &pref, &runtime, now));
+
+    // Read email clears remote notification.
+    let mut read = email.clone();
+    read.open = false;
+    read.unread = Some(0);
+    assert!(!remote_active(&read, &pref, &runtime, now));
+
+    // Verified zero unread also clears even if open flag lags.
+    let mut zero = email.clone();
+    zero.unread = Some(0);
+    assert!(!remote_active(&zero, &pref, &runtime, now));
+
+    // Unverified zero unread retains until verified.
+    let mut unverified = zero.clone();
+    unverified.unverified = true;
+    assert!(remote_active(&unverified, &pref, &runtime, now));
+
+    // Muted, snoozed, local-only, and disabled category all clear.
+    let mut muted = email.clone();
+    muted.muted = true;
+    assert!(!remote_active(&muted, &pref, &runtime, now));
+
+    let mut snoozed = email.clone();
+    snoozed.snoozed_until = Some(now + 60_000);
+    assert!(!remote_active(&snoozed, &pref, &runtime, now));
+
+    let local = Item::new(
+        "040g2081040g2081040g".into(),
+        Target::Task("sync_failed:1".into()),
+        1,
+        now,
+    );
+    assert!(!remote_active(&local, &pref, &runtime, now));
+
+    pref.categories.get_mut(&Category::Message).unwrap().enabled = false;
+    assert!(!remote_active(&email, &pref, &runtime, now));
+}

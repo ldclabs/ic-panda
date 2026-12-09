@@ -46,7 +46,7 @@ import kotlinx.coroutines.launch
     val joiningAccount by client.joiningAccount.collectAsStateWithLifecycle()
     val local = state.session?.accountKind == "local"
     val destinations = if (local) workspaceDestinations.filter { it.id != "messages" } else workspaceDestinations
-    LaunchedEffect(state.unlocked, state.concealed, state.session?.account) { client.routePendingChannel(); client.routePendingConnect(); client.routePendingWorkspace(); client.routePendingNotice() }
+    LaunchedEffect(state.starting, state.unlocked, state.concealed, state.epoch, state.session?.account) { client.routePendingChannel(); client.routePendingConnect(); client.routePendingWorkspace(); client.routePendingNotice() }
     val context = LocalContext.current
     val channelListing by client.messages.channels.state.collectAsStateWithLifecycle()
     val mailComposition by client.email.editors.composition.collectAsStateWithLifecycle()

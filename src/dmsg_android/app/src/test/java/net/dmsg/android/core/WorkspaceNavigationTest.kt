@@ -61,4 +61,19 @@ class WorkspaceNavigationTest {
         restored.forget("a"); restored.activate("a")
         assertEquals(WorkspaceNavigation.ScrollPosition(), restored.scrollPosition("vault:list"))
     }
+
+    @Test fun emailMessageScopeStoresMailboxFolderInFieldForInboxDetection() {
+        val nav = WorkspaceNavigation(); nav.activate("a")
+        nav.messageScope("email")
+        assertTrue(nav.state.value.current.isEmailInboxList())
+        nav.messageScope("email", "inbox")
+        assertTrue(nav.state.value.current.isEmailInboxList())
+        nav.select("mail-1")
+        assertFalse(nav.state.value.current.isEmailInboxList())
+        nav.messageScope("email", "screener")
+        assertFalse(nav.state.value.current.isEmailInboxList())
+        assertEquals("screener", nav.state.value.current.field)
+        nav.messageScope("messages")
+        assertFalse(nav.state.value.current.isEmailInboxList())
+    }
 }

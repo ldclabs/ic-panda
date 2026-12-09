@@ -322,6 +322,107 @@ async fn notification_preferences_flags_v1_upgrade_and_refresh_reports_email_pen
 }
 
 #[tokio::test]
+async fn notification_next_removes_resolved_remote_groups_and_keeps_unread_ones() {
+    use dmsg_client::notifications as notice;
+    let (engine, _dir, _) = fixture("http://127.0.0.1:9").await;
+    let selected = testing::account().id;
+    let installation = "11".repeat(32);
+    let now = dmsg_client::now_ms();
+    let email = notice::Item::new(selected.to_string(), notice::Target::Email(None), 2, now);
+    let email_remote_id = notice::group_id(&installation, notice::Category::Message, &email.group);
+    let message_summary_id = notice::group_id(&installation, notice::Category::Message, "summary");
+    let install_copy = installation.clone();
+    engine
+        .host
+        .run(move |c| {
+            Box::pin(async move {
+                let path = c.notification_runtime_path();
+                let mut runtime = notice::Runtime::load(&path, now)?;
+                runtime.installation = install_copy;
+                runtime.settings.enabled = true;
+                runtime.save(&path)?;
+                c.with_notification_store(&selected, |s| {
+                    notice::configure(
+                        s,
+                        0,
+                        notice::Settings {
+                            enabled: true,
+                            ..Default::default()
+                        },
+                    )?;
+                    let mut unread = notice::Item::new(
+                        selected.to_string(),
+                        notice::Target::Email(None),
+                        2,
+                        now,
+                    );
+                    unread.unread = Some(2);
+                    notice::upsert(s, unread)
+                })
+            })
+        })
+        .await
+        .unwrap();
+
+    // Unread email keeps its remote notification active even while browsing Email.
+    let while_unread: serde_json::Value = serde_json::from_str(
+        &engine
+            .notification_next(NotificationPresentationContext {
+                allowed: true,
+                foreground: true,
+                quiet_until: None,
+                active_target_json: Some(r#"{"kind":"email","id":null}"#.into()),
+            })
+            .await
+            .unwrap()
+            .json,
+    )
+    .unwrap();
+    let remove_before = while_unread["remove"].as_array().unwrap();
+    assert!(!remove_before.iter().any(|v| v == &email_remote_id));
+    assert!(!remove_before.iter().any(|v| v == &message_summary_id));
+
+    // Once the email is read, both the per-mailbox remote ID and category summary are removed.
+    engine
+        .host
+        .run(move |c| {
+            Box::pin(async move {
+                c.with_notification_store(&selected, |s| {
+                    let mut read = notice::Item::new(
+                        selected.to_string(),
+                        notice::Target::Email(None),
+                        2,
+                        now + 1,
+                    );
+                    read.open = false;
+                    read.unread = Some(0);
+                    notice::upsert(s, read)
+                })
+            })
+        })
+        .await
+        .unwrap();
+    let after_read: serde_json::Value = serde_json::from_str(
+        &engine
+            .notification_next(NotificationPresentationContext {
+                allowed: true,
+                foreground: true,
+                quiet_until: None,
+                active_target_json: None,
+            })
+            .await
+            .unwrap()
+            .json,
+    )
+    .unwrap();
+    let remove_after = after_read["remove"].as_array().unwrap();
+    assert!(remove_after.iter().any(|v| v == &email_remote_id));
+    assert!(remove_after.iter().any(|v| v == &message_summary_id));
+
+    engine.shutdown().await.unwrap();
+}
+
+#[tokio::test]
 async fn due_network_warning_is_in_the_first_mobile_delivery_batch() {
     use dmsg_client::notifications as notice;
     let (engine, _dir, _) = fixture("http://127.0.0.1:9").await;

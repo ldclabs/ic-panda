@@ -1,5 +1,9 @@
 package net.dmsg.android.core
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.*
 
 /** A notification is an opaque lookup key, never a user-supplied account/action. */
@@ -19,29 +23,51 @@ fun parseNoticeDestination(value: JsonElement): NoticeDestination = value.object
 }
 
 /** Resolving or choosing an account never acknowledges observation or approval. */
-class NoticeNavigation(private val client: ClientController) {
+class NoticeNavigation(private val client: ClientController, private val scope: CoroutineScope) {
     val destination = ReadStore<NoticeDestination>()
     private var requestRoute: NoticeRoute? = null
     private var owner: SessionStamp? = null
     private var intention = 0L
     private var local: NoticeDestination? = null
     private var routed: Pair<Long, SessionStamp>? = null
+    private var retryJob: Job? = null
     fun open(item: ReminderItem) {
         client.beginNavigationIntent()
+        retryJob?.cancel(); retryJob = null
         requestRoute = null; intention = client.navigationIntent; owner = client.currentStamp(); routed = null
         local = NoticeDestination(item.account, item.target, false)
         destination.accept(destination.begin(false), local!!)
         client.persistNavigation()
         continueIfReady()
     }
-    fun resolve(route: NoticeRoute, force: Boolean = false) {
+    fun resolve(route: NoticeRoute, force: Boolean = false) = resolveAttempt(route, force = force, attempt = 0)
+    private fun resolveAttempt(route: NoticeRoute, force: Boolean, attempt: Int) {
         val stamp = client.currentStamp() ?: return
         val intent = client.navigationIntent
-        if (!force && requestRoute == route && owner == stamp && intention == intent && destination.state.value !is ReadState.Idle) { continueIfReady(); return }
+        if (attempt == 0 && !force && requestRoute == route && owner == stamp && intention == intent && destination.state.value !is ReadState.Idle) {
+            continueIfReady(); return
+        }
+        retryJob?.cancel(); retryJob = null
         requestRoute = route; owner = stamp; intention = intent; routed = null
         val request = destination.begin(false)
-        client.perform({ parseNoticeDestination(it.notificationResolve(route.value).decode()) }, key = "notices:resolve", replace = true, quiet = true, onError = {
-            if (intention == intent && client.navigationIntent == intent) destination.fail(request, it)
+        client.perform({ parseNoticeDestination(it.notificationResolve(route.value).decode()) }, key = "notices:resolve", replace = true, quiet = true, onError = { code ->
+            if (intention != intent || client.navigationIntent != intent) return@perform
+            if (code in setOf("LOCKED", "CANCELLED")) {
+                if (client.state.value.concealed || !client.isAppForeground) {
+                    destination.reset(); requestRoute = null; return@perform
+                }
+                if (attempt < 2) {
+                    retryJob = scope.launch {
+                        if (code == "LOCKED") delay(100)
+                        client.syncSessionIfStale()
+                        if (intention == intent && client.navigationIntent == intent && requestRoute == route && !client.state.value.concealed && client.isAppForeground) {
+                            resolveAttempt(route, force = true, attempt = attempt + 1)
+                        }
+                    }
+                    return@perform
+                }
+            }
+            destination.fail(request, code)
         }) {
             if (intention == intent && client.navigationIntent == intent) { destination.accept(request, it); continueIfReady() }
         }
@@ -70,6 +96,7 @@ class NoticeNavigation(private val client: ClientController) {
         intention = if (client.navigationIntent == 0L) 1L else client.navigationIntent
     }
     fun clear(discard: Boolean = false) {
+        retryJob?.cancel(); retryJob = null
         client.cancelOperation("notices:resolve"); destination.reset(); requestRoute = null; owner = null; routed = null
         if (discard) local = null
     }

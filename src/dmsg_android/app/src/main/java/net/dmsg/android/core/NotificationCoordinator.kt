@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 private val ZERO_HASH = "0".repeat(64)
 private fun isHex64(text: String?) = text != null && text.length == 64 && text.all { it in '0'..'9' || it in 'a'..'f' }
+internal fun Route.isEmailInboxList(): Boolean = page == "email" && id == null && (field.isNullOrEmpty() || field == "inbox")
 
 class NotificationCoordinator(private val client: ClientController) {
     val preferences = ReadStore<NoticePreferences>()
@@ -44,15 +45,14 @@ class NotificationCoordinator(private val client: ClientController) {
                 target.id?.let { client.navigation.select("legacy:" + it) }
             }
             "email" -> {
-                val wasInbox = client.navigation.state.value.current.let {
-                    it.page == "email" && (it.folder.isEmpty() || it.folder == "inbox")
-                }
+                val wasInbox = client.navigation.state.value.current.isEmailInboxList()
                 client.navigation.messageScope("email", "inbox")
                 val inbox = client.navigation.state.value.current
                 val intent = client.navigationIntent
                 val emailId = target.id
                 if (emailId == null) {
                     if (wasInbox) client.email.browse("inbox", syncRemote = true)
+                    else client.email.syncRemote()
                 } else {
                     client.perform({ core ->
                         try {
