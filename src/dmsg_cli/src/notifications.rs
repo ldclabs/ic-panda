@@ -295,7 +295,8 @@ pub(crate) async fn receive_run(d: Arc<Daemon>) {
                 if is_unlocked {
                     let email_after = h
                         .with(|c| {
-                            if c.session_state().unlocked_account() == Some(context.account.as_str())
+                            if c.session_state().unlocked_account()
+                                == Some(context.account.as_str())
                             {
                                 c.notification_email_feed_pending()
                             } else {

@@ -72,7 +72,7 @@ class NoticePresenter(private val client: ClientController, private val context:
             val needsRegistration = registrationRequired && !lastRegistrationRequired
             lastRegistrationRequired = registrationRequired
             if (needsRegistration && client.state.value.unlocked) client.push.reconcile()
-            system.remove(batch.remove)
+            system.remove(batch.remove, batch.remoteRemoveBefore)
             if (presentedValue.value?.systemId in batch.remove) { dismissTimer?.cancel(); dismissTimer = null; presentedValue.value = null }
             for (plan in batch.plans) {
                 val allowed = plan.deliveryId in eligible && previewPermits(plan)
@@ -96,7 +96,7 @@ class NoticePresenter(private val client: ClientController, private val context:
     suspend fun deliverBackgroundLocal(core: net.dmsg.core.MobileEngine) {
         val preferences = parseNoticePreferences(core.notificationPreferences(null).decode())
         val batch = parseNoticeBatch(core.notificationNext(NotificationPresentationContext(system.allowed(), false, preferences.global.quiet?.until(Instant.now()), null)).decode())
-        system.remove(batch.remove)
+        system.remove(batch.remove, batch.remoteRemoveBefore)
         val now = Instant.now()
         for (plan in batch.plans) {
             if (plan.inApp) {

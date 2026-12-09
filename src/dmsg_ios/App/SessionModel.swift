@@ -202,7 +202,7 @@ final class SessionModel {
     private var authenticationGeneration: UInt64 = 0
     private var lifecycleGeneration: UInt64 = 0
     private var pushRouteGeneration: UInt64 = 0
-    private var resolvingPushRoute: String?
+    private var resolvingPushRoute: (route: String, epoch: UInt64)?
     private var backgroundFinish: (operation: OperationToken, task: UIBackgroundTaskIdentifier)?
     private var cursorReports: [String: Task<Void, Never>] = [:]
     private var pendingCursorChannels: Set<String> = []
@@ -770,13 +770,13 @@ final class SessionModel {
             return true
         case .email(let id):
             guard id == nil || emailVerified else { return false }
-            let alreadyInbox = selectedTab == .messages && route.messagesMode == .email && route.emailFolder == .inbox && route.message == nil
+            let wasBrowsingEmail = route.messagesMode == .email
             reminderEntry = nil
             selectedTab = .messages
             route.messagesMode = .email
             route.emailFolder = .inbox
             route.message = id.map { "email:" + $0 }
-            if id == nil && alreadyInbox { inboxHints &+= 1 }
+            if id == nil && wasBrowsingEmail { inboxHints &+= 1 }
             return true
         case .summary(.message):
             reminderEntry = nil
@@ -858,71 +858,46 @@ final class SessionModel {
     }
 
     func openPushRoute(_ route: String) async {
-        if localAccount { DMsgAppDelegate.pendingRoute = route; return }
+        DMsgAppDelegate.pendingRoute = route
+        guard !localAccount else { return }
         automaticUnlock.suppress()
-        guard !concealed, session != nil, engine != nil else {
-            DMsgAppDelegate.pendingRoute = route
-            return
-        }
-        guard resolvingPushRoute != route else {
-            if DMsgAppDelegate.pendingRoute == route { DMsgAppDelegate.pendingRoute = nil }
-            return
-        }
+        guard !concealed, session != nil, engine != nil else { return }
+        let current = epoch
+        if let resolvingPushRoute, resolvingPushRoute.route == route, resolvingPushRoute.epoch == current { return }
         pushRouteGeneration &+= 1
         let attemptID = pushRouteGeneration
-        resolvingPushRoute = route
+        resolvingPushRoute = (route, current)
         defer { if pushRouteGeneration == attemptID { resolvingPushRoute = nil } }
-        let current = epoch
+        func currentRequest() -> Bool {
+            pushRouteGeneration == attemptID && DMsgAppDelegate.pendingRoute == route &&
+                current == epoch && !concealed && !localAccount && !Task.isCancelled
+        }
         if let files { try? push.load(files) }
-        if DMsgAppDelegate.pendingRoute == route { DMsgAppDelegate.pendingRoute = nil }
         for attempt in 0..<3 {
-            guard let activeEngine = engine else {
-                if DMsgAppDelegate.pendingRoute == nil { DMsgAppDelegate.pendingRoute = route }
-                return
-            }
+            guard currentRequest(), let activeEngine = engine else { return }
             do {
                 let snapshot = try await activeEngine.notificationResolve(route: route)
-                guard pushRouteGeneration == attemptID, current == epoch, !Task.isCancelled else { return }
-                if concealed || localAccount {
-                    if DMsgAppDelegate.pendingRoute == nil { DMsgAppDelegate.pendingRoute = route }
-                    return
-                }
+                guard currentRequest() else { return }
                 let destination: ReminderRoute = try decode(snapshot)
                 if destination.ended || !openWorkspaceReminder(account: destination.account, target: destination.target) {
                     reminderEntry = ReminderEntry(account: destination.account, target: destination.target, ended: destination.ended)
                 }
+                DMsgAppDelegate.pendingRoute = nil
                 return
             } catch {
-                guard pushRouteGeneration == attemptID, current == epoch, !Task.isCancelled else { return }
-                let locked = (error as? MobileError).map {
-                    if case .Failure(let code) = $0 { return code == "LOCKED" }
-                    return false
-                } ?? false
-                if locked || error is CancellationError {
-                    if concealed || localAccount {
-                        if DMsgAppDelegate.pendingRoute == nil { DMsgAppDelegate.pendingRoute = route }
-                        return
-                    }
-                    if attempt < 2 {
-                        if locked { try? await Task.sleep(for: .milliseconds(100)) }
-                        if let currentEngine = engine,
-                           let state = try? await currentEngine.sessionState(),
-                           pushRouteGeneration == attemptID, current == epoch, !Task.isCancelled,
-                           !concealed, !localAccount {
-                            try? adopt(state)
-                        }
-                        guard pushRouteGeneration == attemptID, current == epoch, !Task.isCancelled else { return }
-                        if concealed || localAccount {
-                            if DMsgAppDelegate.pendingRoute == nil { DMsgAppDelegate.pendingRoute = route }
-                            return
-                        }
-                        continue
-                    }
+                guard currentRequest() else { return }
+                let code: String?
+                if case MobileError.Failure(let reason) = error { code = reason } else { code = nil }
+                if attempt < 2 && (code == "LOCKED" || code == "CANCELLED" || error is CancellationError) {
+                    if code == "LOCKED" { try? await Task.sleep(for: .milliseconds(100)) }
+                    guard currentRequest() else { return }
+                    if let state = try? await activeEngine.sessionState(), currentRequest() { try? adopt(state) }
+                    continue
                 }
+                DMsgAppDelegate.pendingRoute = nil
                 // Legacy routes identify only an original account; they never select
                 // another pending request or silently switch the active workspace.
-                if let failure = error as? MobileError, case .Failure(let code) = failure,
-                   ["NOT_FOUND", "FORBIDDEN", "AUTH_REQUIRED", "DEVICE_NOT_APPROVED", "INVALID_INPUT"].contains(code) {
+                if let code, ["NOT_FOUND", "FORBIDDEN", "AUTH_REQUIRED", "DEVICE_NOT_APPROVED", "INVALID_INPUT"].contains(code) {
                     reminderEntry = ReminderEntry(account: push.account(for: route), ended: true)
                 } else if reminderEntry?.retryRoute != route {
                     reminderEntry = ReminderEntry(account: push.account(for: route), retryRoute: route)
@@ -1269,8 +1244,9 @@ final class SessionModel {
     private func refreshHintedInbox(email: Bool = false, legacy: Bool = false, receive: Bool = true) async {
         guard let engine, unlocked, !concealed else { return }
         let current = epoch
-        if legacy || !email {
-            _ = try? await engine.inbox(refresh: true)
+        if legacy, (try? await engine.inbox(refresh: true)) != nil, current == epoch {
+            // Legacy letters also appear in the email list, independently of native email changes.
+            emailRevision &+= 1
         }
         if email {
             struct EmailSyncReport: Decodable { let changed: Bool? }

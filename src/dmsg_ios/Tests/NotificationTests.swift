@@ -317,6 +317,10 @@ final class NotificationTests: XCTestCase {
         let hintsBefore = model.inboxHints
         await model.openPushRoute(route)
         XCTAssertEqual(model.inboxHints, hintsBefore + 1)
+        model.route.emailFolder = .archive
+        await model.openPushRoute(route)
+        XCTAssertEqual(model.route.emailFolder, .inbox)
+        XCTAssertEqual(model.inboxHints, hintsBefore + 2)
     }
 
     @MainActor
@@ -368,6 +372,29 @@ final class NotificationTests: XCTestCase {
         await model.openPushRoute(route)
         XCTAssertEqual(DMsgAppDelegate.pendingRoute, route)
         XCTAssertNil(model.reminderEntry)
+
+        // The background transition also invalidates the epoch while a lookup is awaiting the core.
+        let lockedState = snapshot(generation: 2, state: "locked")
+        let backgroundDuringResolve = await StubPushEngine.make { _, attempt in
+            if attempt == 1 {
+                await MainActor.run {
+                    model.installFixtures(lockedState, items: [])
+                    model.background()
+                }
+                throw MobileError.Failure(code: "LOCKED")
+            }
+            return ObjectSnapshot(generation: 2, json: #"{"account":"\#(account)","target":{"kind":"email","id":null},"ended":false}"#)
+        }
+        DMsgAppDelegate.pendingRoute = nil
+        model.installFixtures(lockedState, items: [], engine: backgroundDuringResolve)
+        model.lifecycle = .active
+        await model.openPushRoute(route)
+        XCTAssertEqual(DMsgAppDelegate.pendingRoute, route)
+        model.installFixtures(gen2, items: [], engine: backgroundDuringResolve)
+        model.lifecycle = .active
+        await model.openPendingPushRoute()
+        XCTAssertNil(DMsgAppDelegate.pendingRoute)
+        XCTAssertEqual(model.selectedTab, .messages)
 
         // Real network error exposes retryRoute and keeps the same ReminderEntry identity on repeated failure.
         DMsgAppDelegate.pendingRoute = nil

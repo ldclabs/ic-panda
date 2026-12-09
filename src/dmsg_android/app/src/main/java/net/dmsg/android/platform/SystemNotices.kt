@@ -66,7 +66,16 @@ class SystemNotices(private val context: Context) {
         catch (_: RuntimeException) { Result.FAILED }
     }
     fun removeRegistration(registration: String) { manager.activeNotifications.filter { it.notification.extras.getString("dmsg.registration") == registration }.forEach { manager.cancel(it.tag, it.id) } }
-    fun remove(ids: List<String>) { ids.filter(::validNoticeHash).forEach { manager.cancel(it, 0) } }
+    fun remove(ids: List<String>, remoteBefore: Map<String, ULong> = emptyMap()) {
+        ids.filter(::validNoticeHash).forEach { manager.cancel(it, 0) }
+        if (remoteBefore.isEmpty()) return
+        for (notice in manager.activeNotifications) {
+            val cutoff = remoteBefore[notice.tag] ?: continue
+            if (notice.postTime.toULong() < cutoff && notice.notification.extras.containsKey("dmsg.registration")) {
+                manager.cancel(notice.tag, notice.id)
+            }
+        }
+    }
     fun test(): Result {
         installChannels()
         if (!allowed() || channelBlocked("service")) return Result.SUPPRESSED

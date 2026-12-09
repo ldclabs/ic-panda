@@ -89,6 +89,16 @@ final class NativeNotifications {
             let center = UNUserNotificationCenter.current()
             center.removePendingNotificationRequests(withIdentifiers: batch.remove)
             center.removeDeliveredNotifications(withIdentifiers: batch.remove)
+            if let cutoffs = batch.remoteRemoveBefore, !cutoffs.isEmpty {
+                let delivered = await center.deliveredNotifications()
+                guard model.epoch == epoch, !Task.isCancelled else { return }
+                let resolved = delivered.filter { notice in
+                    guard notice.request.trigger is UNPushNotificationTrigger,
+                          let cutoff = cutoffs[notice.request.content.threadIdentifier] else { return false }
+                    return notice.date.timeIntervalSince1970 * 1000 < Double(cutoff)
+                }
+                center.removeDeliveredNotifications(withIdentifiers: resolved.map { $0.request.identifier })
+            }
             for plan in batch.plans {
                 guard model.epoch == epoch, !Task.isCancelled else { return }
                 let current: NoticePreferences = try model.decode(try await engine.notificationPreferences(selected: plan.account))

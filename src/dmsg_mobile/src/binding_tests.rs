@@ -331,14 +331,15 @@ async fn notification_next_removes_resolved_remote_groups_and_keeps_unread_ones(
     let email = notice::Item::new(selected.to_string(), notice::Target::Email(None), 2, now);
     let email_remote_id = notice::group_id(&installation, notice::Category::Message, &email.group);
     let message_summary_id = notice::group_id(&installation, notice::Category::Message, "summary");
-    let install_copy = installation.clone();
+    let wallet_group = "33".repeat(32);
+    let wallet_remote_id = notice::group_id(&installation, notice::Category::Action, &wallet_group);
+    let device = engine.session_state().await.unwrap().device_id.unwrap();
     engine
         .host
         .run(move |c| {
             Box::pin(async move {
                 let path = c.notification_runtime_path();
                 let mut runtime = notice::Runtime::load(&path, now)?;
-                runtime.installation = install_copy;
                 runtime.settings.enabled = true;
                 runtime.save(&path)?;
                 c.with_notification_store(&selected, |s| {
@@ -350,6 +351,31 @@ async fn notification_next_removes_resolved_remote_groups_and_keeps_unread_ones(
                             ..Default::default()
                         },
                     )?;
+                    let receiver = notice::remote::ReceiveContext {
+                        protocol_version: notice::VERSION,
+                        account: selected.to_string(),
+                        device,
+                        installation,
+                        registration: "22".repeat(32),
+                        revision: 1,
+                        expires_at: now + 86_400_000,
+                    };
+                    s.set_meta("notification:receive", &receiver)?;
+                    s.set_meta("notification:feed-checked", &(receiver.registration, now))?;
+                    for (proposal, open) in [("1", false), ("2", true)] {
+                        let mut item = notice::Item::new(
+                            selected.to_string(),
+                            notice::Target::Wallet {
+                                wallet: "aaaaa-aa".into(),
+                                proposal: proposal.into(),
+                            },
+                            1,
+                            now,
+                        );
+                        item.group = wallet_group.clone();
+                        item.open = open;
+                        notice::upsert(s, item)?;
+                    }
                     let mut unread = notice::Item::new(
                         selected.to_string(),
                         notice::Target::Email(None),
@@ -378,9 +404,10 @@ async fn notification_next_removes_resolved_remote_groups_and_keeps_unread_ones(
             .json,
     )
     .unwrap();
-    let remove_before = while_unread["remove"].as_array().unwrap();
-    assert!(!remove_before.iter().any(|v| v == &email_remote_id));
-    assert!(!remove_before.iter().any(|v| v == &message_summary_id));
+    let remove_before = while_unread["remote_remove_before"].as_object().unwrap();
+    assert!(!remove_before.contains_key(&wallet_remote_id));
+    assert!(!remove_before.contains_key(&email_remote_id));
+    assert!(!remove_before.contains_key(&message_summary_id));
 
     // Once the email is read, both the per-mailbox remote ID and category summary are removed.
     engine
@@ -415,9 +442,8 @@ async fn notification_next_removes_resolved_remote_groups_and_keeps_unread_ones(
             .json,
     )
     .unwrap();
-    let remove_after = after_read["remove"].as_array().unwrap();
-    assert!(remove_after.iter().any(|v| v == &email_remote_id));
-    assert!(remove_after.iter().any(|v| v == &message_summary_id));
+    assert_eq!(after_read["remote_remove_before"][&email_remote_id], now);
+    assert_eq!(after_read["remote_remove_before"][&message_summary_id], now);
 
     engine.shutdown().await.unwrap();
 }

@@ -1345,6 +1345,7 @@ impl Daemon {
         value["session"] = session.into();
         value["version"] = env!("CARGO_PKG_VERSION").into();
         value["instance"] = self.instance.clone().into();
+        value["stopping"] = self.stopping().into();
         value["port"] = self.port.into();
         value["sync_initialized"] = initialized.into();
         value["syncing"] = (progress.is_some() && self.syncing.load(Ordering::Relaxed)).into();

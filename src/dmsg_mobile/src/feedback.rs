@@ -54,14 +54,17 @@ impl MobileEngine {
         operation: Arc<OperationToken>,
     ) -> Result<ObjectSnapshot> {
         let turn = self.read_turns.lane("feedback");
-        operation
+        let saved = operation
             .run(self.held_object(move |h| {
                 Box::pin(async move {
                     let _turn = turn.lock().await;
                     dmsg_client::feedback::send(h, &id, revision).await
                 })
             }))
-            .await
+            .await?;
+        // Let the existing driver honor manual sync, network constraints and retry delays.
+        self.request_content_sync();
+        Ok(saved)
     }
 
     pub async fn edit_feedback(&self, id: String) -> Result<ObjectSnapshot> {

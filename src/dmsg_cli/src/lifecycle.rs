@@ -115,6 +115,7 @@ async fn settle_existing(
     let deadline = Instant::now() + wait;
     loop {
         match running_remote(home, owner_token).await {
+            Ok(Some((_, status))) if status["stopping"] == true => {}
             Ok(Some((remote, status))) => {
                 let older = status["version"]
                     .as_str()
@@ -122,9 +123,14 @@ async fn settle_existing(
                 if !older {
                     return Ok(Some(status));
                 }
-                match drain_with_remote(home, remote, false, Duration::ZERO).await {
-                    Ok(()) => return Ok(None),
-                    Err(error) if error.code == "BUSY" => return Ok(Some(status)),
+                // Poll discovery again after the stop request. Another starter may
+                // acquire the released lock and publish the replacement before we do.
+                match remote.call("daemon/stop", json!({"if_idle": true})).await {
+                    Ok(reply) if reply["stopped"] == false => return Ok(Some(status)),
+                    Ok(reply) if reply["stopped"] == true => {}
+                    Ok(_) => return Err(unavailable("the daemon did not confirm its stop status")),
+                    Err(error)
+                        if matches!(error.code.as_str(), "DAEMON_STOPPED" | "UNAVAILABLE") => {}
                     Err(error) => return Err(error),
                 }
             }
@@ -133,26 +139,16 @@ async fn settle_existing(
                     home.unpublish();
                     return Ok(None);
                 }
-                Err(dmsg_types::Error::Locked) => {
-                    if Instant::now() >= deadline {
-                        return Err(unavailable("the previous daemon did not exit"));
-                    }
-                    tokio::time::sleep(Duration::from_millis(100)).await;
-                }
+                Err(dmsg_types::Error::Locked) => {}
                 Err(error) => return Err(unavailable(error)),
             },
-            Err(error)
-                if error.code == "UNAVAILABLE"
-                    && owner_token.is_some()
-                    && Instant::now() < deadline =>
-            {
-                // `owner_token` was already read, so this `UNAVAILABLE` came from
-                // `/daemon/status` mid-shutdown (e.g. connection reset or 503), not
-                // from credential storage. Wait for the daemon to finish exiting or answer.
-                tokio::time::sleep(Duration::from_millis(100)).await;
-            }
+            Err(error) if error.code == "UNAVAILABLE" && owner_token.is_some() => {}
             Err(error) => return Err(error),
         }
+        if Instant::now() >= deadline {
+            return Err(unavailable("the previous daemon did not settle"));
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
     }
 }
 
@@ -192,8 +188,8 @@ pub async fn start(home: &Home, exe: &Path) -> Result<Value, Failure> {
     let deadline = Instant::now() + START_TIMEOUT;
     loop {
         match running_remote(home, &mut owner_token).await {
-            Ok(Some((_, status))) => return Ok(status),
-            Ok(None) => {}
+            Ok(Some((_, status))) if status["stopping"] != true => return Ok(status),
+            Ok(_) => {}
             Err(error)
                 if error.code == "UNAVAILABLE"
                     && owner_token.is_some()
@@ -262,13 +258,22 @@ async fn drain_with_remote(
 ) -> Result<(), Failure> {
     let deadline = Instant::now() + wait;
     let mut told = false;
+    let mut deciding_since = None;
     loop {
         let reply = match remote
             .call("daemon/stop", json!({"if_idle": !interrupt}))
             .await
         {
             Ok(reply) => reply,
-            Err(error) if daemon_is_stopping(&error) => break,
+            Err(error) if error.code == "DAEMON_STOPPED" => break,
+            Err(error) if daemon_is_stopping(&error) => {
+                // Another conditional stop may still decide to stay up because it is busy.
+                if deciding_since.get_or_insert_with(Instant::now).elapsed() >= EXIT_TIMEOUT {
+                    return Err(unavailable("the daemon did not finish stopping"));
+                }
+                tokio::time::sleep(Duration::from_millis(100)).await;
+                continue;
+            }
             Err(error)
                 if error.code == "UNAVAILABLE"
                     && (home.discovery().is_none()
@@ -281,6 +286,7 @@ async fn drain_with_remote(
             }
             Err(error) => return Err(error),
         };
+        deciding_since = None;
         if reply["stopped"] == true {
             break;
         }
@@ -443,10 +449,7 @@ mod tests {
         );
     }
 
-    async fn mock_daemon(
-        status: Value,
-        stop_reply: Value,
-    ) -> (u16, tokio::task::JoinHandle<()>) {
+    async fn mock_daemon(status: Value, stop_reply: Value) -> (u16, tokio::task::JoinHandle<()>) {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
         let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
@@ -523,6 +526,44 @@ mod tests {
         releaser.await.unwrap();
         assert!(settled.is_none());
         assert!(home.discovery().is_none());
+    }
+
+    #[tokio::test]
+    async fn settle_existing_follows_discovery_to_a_replacement_of_the_same_version() {
+        let dir = TempDir::new();
+        let home = file_home(&dir);
+        std::fs::write(home.dir.join("owner.token"), "token\n").unwrap();
+        let _held = home.lock().unwrap();
+        let (old_port, old_server) = mock_daemon(
+            json!({"version": VERSION, "stopping": true, "instance": "old"}),
+            Value::Null,
+        )
+        .await;
+        let (new_port, new_server) =
+            mock_daemon(json!({"version": VERSION, "instance": "new"}), Value::Null).await;
+        home.publish(&crate::home::Discovery {
+            port: old_port,
+            pid: 0,
+            instance: "old".into(),
+        })
+        .unwrap();
+        let replace = async {
+            tokio::time::sleep(Duration::from_millis(150)).await;
+            home.publish(&crate::home::Discovery {
+                port: new_port,
+                pid: 0,
+                instance: "new".into(),
+            })
+            .unwrap();
+        };
+        let mut token = None;
+        let (status, ()) = tokio::join!(
+            settle_existing(&home, &mut token, Duration::from_secs(2)),
+            replace
+        );
+        assert_eq!(status.unwrap().unwrap()["instance"], "new");
+        old_server.abort();
+        new_server.abort();
     }
 
     #[tokio::test]

@@ -11,6 +11,7 @@ use crate::{
 use dmsg_types::{AccountId, Error, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::io::Write;
 use zeroize::Zeroizing;
 
@@ -725,7 +726,8 @@ pub async fn refresh(h: &impl Hold, context: &ReceiveContext) -> Result<bool> {
     {
         return Ok(false);
     }
-    ensure(context.expires_at > now_ms(), Error::AuthRequired)?;
+    let started = now_ms();
+    ensure(context.expires_at > started, Error::AuthRequired)?;
     let page = receive(h, context, &format!("feed?after={cursor}&limit=100"), None).await?;
     if page["gap"] == true {
         ensure(cursor > 0, Error::IntegrityFailed)?;
@@ -861,6 +863,10 @@ pub async fn refresh(h: &impl Hold, context: &ReceiveContext) -> Result<bool> {
                     }
                 }
                 if page["complete"] == true {
+                    s.set_meta(
+                        "notification:feed-checked",
+                        &(&context.registration, started),
+                    )?;
                     if let Some(generation) = snapshot {
                         // Only items previously supplied by this feed may be
                         // ended by a complete rebuild. Newer local evidence wins.
@@ -893,6 +899,43 @@ pub async fn refresh(h: &impl Hold, context: &ReceiveContext) -> Result<bool> {
     })
     .await?;
     Ok(page["complete"] == false)
+}
+
+/// A delivered push may be removed only if its group is inactive and its delivery
+/// predates the last complete feed check for every receiver sharing that group.
+pub fn remote_removals(c: &Client, runtime: &Runtime, now: u64) -> Result<BTreeMap<String, u64>> {
+    let mut groups = BTreeMap::<String, u64>::new();
+    for receiver in c.notification_receivers()? {
+        c.with_notification_store(&account_id(&receiver.account)?, |s| {
+            let checked = s
+                .meta::<(String, u64)>("notification:feed-checked")?
+                .filter(|(id, _)| *id == receiver.registration)
+                .map_or(0, |(_, time)| time);
+            let settings = settings(s)?;
+            let mut group = |category, key: &str, cutoff| {
+                let id = super::group_id(&receiver.installation, category, key);
+                let time = groups.entry(id).or_insert(cutoff);
+                *time = (*time).min(cutoff);
+            };
+            for &category in settings.categories.keys() {
+                group(category, "summary", checked);
+            }
+            for item in s.notification_items()? {
+                if item.target.local_only() {
+                    continue;
+                }
+                let category = item.category();
+                let active = super::remote_active(&item, &settings, runtime, now);
+                group(category, &item.group, if active { 0 } else { checked });
+                if active {
+                    group(category, "summary", 0);
+                }
+            }
+            Ok(())
+        })?;
+    }
+    groups.retain(|_, time| *time > 0);
+    Ok(groups)
 }
 
 /// Revoke with the restricted receiver even after sign-out discarded signing keys.
@@ -1216,7 +1259,8 @@ mod tests {
     }
 
     #[test]
-    fn notifications_registration_required_flags_outdated_v1_and_expiring_leases_only_when_enabled() {
+    fn notifications_registration_required_flags_outdated_v1_and_expiring_leases_only_when_enabled()
+    {
         let dir = crate::testing::TempDir::new();
         let c = crate::testing::unlocked(&dir.0, false, None);
         let account = c.account().unwrap().id;
@@ -1228,22 +1272,37 @@ mod tests {
         c.save_notification_credential(&old).unwrap();
 
         // Not flagged until remote_v2 is advertised, and never while disabled.
-        assert!(!c.notification_registration_required(&account, true, now).unwrap());
+        assert!(
+            !c.notification_registration_required(&account, true, now)
+                .unwrap()
+        );
         c.workspace
             .store
             .set_meta("notification:remote_v2", &true)
             .unwrap();
-        assert!(!c.notification_registration_required(&account, false, now).unwrap());
-        assert!(c.notification_registration_required(&account, true, now).unwrap());
+        assert!(
+            !c.notification_registration_required(&account, false, now)
+                .unwrap()
+        );
+        assert!(
+            c.notification_registration_required(&account, true, now)
+                .unwrap()
+        );
 
         // Fresh v2 lease clears the upgrade flag; <24h remaining re-flags it.
         old.context.protocol_version = super::super::VERSION;
         c.save_notification_credential(&old).unwrap();
-        assert!(!c.notification_registration_required(&account, true, now).unwrap());
+        assert!(
+            !c.notification_registration_required(&account, true, now)
+                .unwrap()
+        );
 
         old.context.expires_at = now + 3_600_000;
         c.save_notification_credential(&old).unwrap();
-        assert!(c.notification_registration_required(&account, true, now).unwrap());
+        assert!(
+            c.notification_registration_required(&account, true, now)
+                .unwrap()
+        );
     }
 
     #[test]

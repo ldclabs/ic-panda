@@ -2406,7 +2406,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn ensure_published_for_reply_syncs_and_publishes_missing_email_key() {
+    async fn content_sync_publishes_missing_reply_key_after_upload() {
         use axum::{
             Router,
             body::Bytes,
@@ -2548,67 +2548,26 @@ mod tests {
         c.security = Some(live_security);
         c.homes = Some(vec![crate::testing::account().home]);
 
-        // 1. Cold start: email key is missing remotely -> sync creates, uploads, and publishes it.
-        {
-            let hold = c.hold();
-            let unlocked_hold = crate::hold::Unlocked::new(&hold).await.unwrap();
-            maintenance::ensure_published_for_reply(&unlocked_hold)
-                .await
-                .unwrap();
-        }
+        crate::sync::sync(&c.hold()).await.unwrap();
         assert_eq!(state.lock().unwrap().publishes, 1);
         assert!(state.lock().unwrap().descriptor.is_some());
         let (row, _) = c.current(&email_key_object(&me)).unwrap();
         assert_eq!(row.state, crate::store::SYNCED);
 
-        // 2. Subsequent call when descriptor is already published remotely does not republish.
-        let calls_before = state.lock().unwrap().requests;
-        {
-            let hold = c.hold();
-            let unlocked_hold = crate::hold::Unlocked::new(&hold).await.unwrap();
-            maintenance::ensure_published_for_reply(&unlocked_hold)
-                .await
-                .unwrap();
-        }
-        assert_eq!(state.lock().unwrap().publishes, 1);
-        assert!(state.lock().unwrap().requests <= calls_before + 1);
-
-        // 3. Once the local stamp is recorded, subsequent calls make zero HTTP requests.
-        c.workspace
-            .store
-            .set_meta("email-key-security-v2", &(1u64, 1u64, 1u64))
-            .unwrap();
-        let calls_checked = state.lock().unwrap().requests;
-        {
-            let hold = c.hold();
-            let unlocked_hold = crate::hold::Unlocked::new(&hold).await.unwrap();
-            maintenance::ensure_published_for_reply(&unlocked_hold)
-                .await
-                .unwrap();
-        }
-        assert_eq!(state.lock().unwrap().requests, calls_checked);
-
-        // 4. Non-root-administrator devices skip without network calls even without a local stamp.
+        assert!(maintenance::prepare(&c.hold()).await.unwrap().is_none());
         c.workspace
             .store
             .delete_meta("email-key-security-v2")
             .unwrap();
-        let mut viewer_sec = crate::testing::account_state(&c).security;
-        viewer_sec.certified_at = now_ms();
-        viewer_sec.devices.get_mut(&device).unwrap().input.role =
+        let mut viewer = security;
+        viewer.certified_at = now_ms();
+        viewer.devices.get_mut(&device).unwrap().input.role =
             dmsg_types::user::ControllerRole::Member;
-        c.published = Some(viewer_sec.certified_at);
-        c.security = Some(viewer_sec);
-        let calls_member = state.lock().unwrap().requests;
-        {
-            let hold = c.hold();
-            let unlocked_hold = crate::hold::Unlocked::new(&hold).await.unwrap();
-            maintenance::ensure_published_for_reply(&unlocked_hold)
-                .await
-                .unwrap();
-        }
-        assert_eq!(state.lock().unwrap().requests, calls_member);
-
+        c.published = Some(viewer.certified_at);
+        c.security = Some(viewer);
+        let before = state.lock().unwrap().requests;
+        assert!(maintenance::prepare(&c.hold()).await.unwrap().is_none());
+        assert_eq!(state.lock().unwrap().requests, before);
         server.abort();
     }
 

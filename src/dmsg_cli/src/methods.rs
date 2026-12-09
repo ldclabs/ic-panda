@@ -195,9 +195,14 @@ impl Daemon {
                     })
                     .await
                 }
-                "feedback/send" => Ok(to_json(
-                    &dmsg_client::feedback::send(&h, &id()?, number(params, "revision")?).await?,
-                )),
+                "feedback/send" => {
+                    let saved =
+                        dmsg_client::feedback::send(&h, &id()?, number(params, "revision")?)
+                            .await?;
+                    // The normal sync pass publishes the reply key after its vault record is synced.
+                    self.request_content_sync();
+                    Ok(to_json(&saved))
+                }
                 "feedback/edit" => h.with(|c| Ok(to_json(&c.edit_feedback(&id()?)?))).await,
                 "feedback/clear" => {
                     h.with(|c| {

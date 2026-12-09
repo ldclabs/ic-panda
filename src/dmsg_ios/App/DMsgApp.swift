@@ -46,7 +46,10 @@ struct DMsgApp: App {
                     }
                 }
                 .onChange(of: model.contentRevision) { _, _ in Task { await model.notifications.refresh(model) } }
-                .onChange(of: model.epoch) { _, _ in model.notifications.clearVisibility() }
+                .onChange(of: model.epoch) { _, _ in
+                    model.notifications.clearVisibility()
+                    Task { await model.openPendingPushRoute() }
+                }
                 .task(id: model.session != nil && !model.localAccount) {
                     if model.session != nil, !model.localAccount { await model.purchases.listen(model) }
                 }

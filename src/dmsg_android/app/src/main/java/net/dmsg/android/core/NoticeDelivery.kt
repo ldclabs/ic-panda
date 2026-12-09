@@ -6,7 +6,7 @@ data class NoticeCoverage(val id: String, val version: ULong, val stage: UInt)
 data class NoticeDelivery(val systemId: String, val deliveryId: String, val account: String, val category: String, val target: NoticeTarget, val covered: List<NoticeCoverage>, val count: ULong?, val sound: Boolean, val inApp: Boolean, val update: Boolean) {
     val generic get() = category != "security" && count == null
 }
-data class NoticeBatch(val plans: List<NoticeDelivery>, val remove: List<String>, val nextDue: ULong?)
+data class NoticeBatch(val plans: List<NoticeDelivery>, val remove: List<String>, val nextDue: ULong?, val remoteRemoveBefore: Map<String, ULong> = emptyMap())
 internal fun validNoticeHash(value: String) = value.length == 64 && value.all { it in 'a'..'f' || it in '0'..'9' }
 fun parseNoticeDelivery(value: JsonElement): NoticeDelivery = value.objectValue().let { row ->
     val category = row.required("category").also { check(it in noticeCategories) { "INTEGRITY_FAILED" } }
@@ -21,5 +21,10 @@ fun parseNoticeBatch(value: JsonElement): NoticeBatch = value.objectValue().let 
     val plans = row.rows("plans").map(::parseNoticeDelivery)
     val remove = row.strings("remove")
     check(plans.size <= 1000 && remove.size <= 1000 && remove.all(::validNoticeHash)) { "INTEGRITY_FAILED" }
-    NoticeBatch(plans, remove, row.unsigned("next_due"))
+    val cutoffs = row["remote_remove_before"]?.objectValue()
+    val remote = cutoffs?.keys?.associateWith { id ->
+        check(validNoticeHash(id)) { "INTEGRITY_FAILED" }
+        cutoffs.requiredUnsigned(id)
+    }.orEmpty()
+    NoticeBatch(plans, remove, row.unsigned("next_due"), remote)
 }

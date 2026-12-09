@@ -156,7 +156,12 @@ struct ReminderPlan: Decodable, Identifiable {
     var id: String { deliveryId }
     var body: String { NoticeCopy.text(category != .security && count == nil ? "noticeUpdatesBody" : category.bodyKey) }
 }
-struct ReminderBatch: Decodable { let plans: [ReminderPlan]; let remove: [String]; let nextDue: UInt64? }
+struct ReminderBatch: Decodable {
+    let plans: [ReminderPlan]
+    let remove: [String]
+    let remoteRemoveBefore: [String: UInt64]?
+    let nextDue: UInt64?
+}
 struct ReminderRoute: Decodable { let account: String; let target: ReminderTarget; let ended: Bool }
 struct ReminderEntry: Identifiable { let id = UUID(); var account: String?; var target: ReminderTarget?; var ended = false; var retryRoute: String? }
 

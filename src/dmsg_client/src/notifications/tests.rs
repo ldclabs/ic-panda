@@ -664,12 +664,7 @@ fn notifications_remote_active_tracks_open_unread_muted_snoozed_and_disabled() {
         enabled: true,
         ..Default::default()
     };
-    let mut email = Item::new(
-        "040g2081040g2081040g".into(),
-        Target::Email(None),
-        2,
-        now,
-    );
+    let mut email = Item::new("040g2081040g2081040g".into(), Target::Email(None), 2, now);
     email.unread = Some(1);
     assert!(remote_active(&email, &pref, &runtime, now));
 
@@ -697,6 +692,7 @@ fn notifications_remote_active_tracks_open_unread_muted_snoozed_and_disabled() {
     let mut snoozed = email.clone();
     snoozed.snoozed_until = Some(now + 60_000);
     assert!(!remote_active(&snoozed, &pref, &runtime, now));
+    assert!(remote_active(&snoozed, &pref, &runtime, now + 60_000));
 
     let local = Item::new(
         "040g2081040g2081040g".into(),

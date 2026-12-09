@@ -1892,6 +1892,18 @@ smoke: try {
     await approval.getByTestId('daemon-connecting').waitFor()
     assert.equal(await approval.getByTestId('approval-origin').evaluate(el => !!el.closest('[inert]')), true)
     assert.equal(await failed.count(), 0)
+    // Start a slow retry after the 7-second poll and before the 10-second failure deadline.
+    await new Promise(resolve => setTimeout(resolve, 8200))
+    const releaseRetry = hold('app/initialize')
+    unavailable = false
+    await main.evaluate(() => { void window.dmsg.reconnect() })
+    await waitFor(() => held.get('app/initialize'))
+    await new Promise(resolve => setTimeout(resolve, 2300))
+    assert.equal(await failed.count(), 0, 'an active retry still shows progress at the failure deadline')
+    await releaseRetry()
+    await cover.waitFor({ state: 'detached' })
+    unavailable = true
+    for (const socket of sockets) socket.terminate()
     await failed.waitFor()
     await formMatrix(app, main, shots, 'connection-failure', '[data-testid="daemon-failed"]')
     await approval.getByTestId('daemon-failed').waitFor()

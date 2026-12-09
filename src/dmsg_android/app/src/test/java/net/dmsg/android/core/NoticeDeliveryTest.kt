@@ -14,6 +14,13 @@ class NoticeDeliveryTest {
         assertEquals(ULong.MAX_VALUE, counted.count); assertEquals(9007199254740993uL, counted.covered.single().version)
         assertFalse(counted.generic)
     }
+    @Test fun remoteCleanupUsesFeedTimesAndKeepsLocalRemovalsSeparate() {
+        val json = """{"plans":[],"remove":[],"remote_remove_before":{"$id":1710000000123},"next_due":null}"""
+        val batch = parseNoticeBatch(Json.parseToJsonElement(json))
+        assertEquals(mapOf(id to 1710000000123uL), batch.remoteRemoveBefore)
+        assertTrue(batch.remove.isEmpty())
+        assertThrows(IllegalStateException::class.java) { parseNoticeBatch(Json.parseToJsonElement(json.replace(id, "invalid"))) }
+    }
     @Test fun categoryMismatchAndAmbiguousCoverageCannotBecomeASystemNotification() {
         assertThrows(IllegalStateException::class.java) { parseNoticeDelivery(Json.parseToJsonElement(plan("security", "channel"))) }
         assertThrows(IllegalStateException::class.java) { parseNoticeDelivery(Json.parseToJsonElement(plan().replace("9007199254740993", "01"))) }

@@ -49,7 +49,7 @@ pub fn remote_active(item: &Item, settings: &Settings, runtime: &Runtime, now: u
         && item.open
         && !(category == Category::Message && item.unread == Some(0) && !item.unverified)
         && !item.is_muted(now)
-        && item.snoozed_until.is_none()
+        && item.snoozed_until.is_none_or(|until| until <= now)
         && !item.expired(now)
 }
 

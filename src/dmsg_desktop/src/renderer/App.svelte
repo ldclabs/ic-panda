@@ -145,11 +145,13 @@
     if (!hasConnectionError) return
     // Start at the first error, even after a slow launch. Allow the daemon's
     // initial automatic retries (1, 2 and 4 seconds) before offering recovery.
-    const timer = setTimeout(() => {
-      failureElapsed = true
-      void refresh()
+    let active = true
+    const timer = setTimeout(async () => {
+      // A retry can start between state broadcasts. Decide from the current attempt.
+      await refresh()
+      if (active) failureElapsed = true
     }, 10_000)
-    return () => clearTimeout(timer)
+    return () => { active = false; clearTimeout(timer) }
   })
 
   $effect(() => {
