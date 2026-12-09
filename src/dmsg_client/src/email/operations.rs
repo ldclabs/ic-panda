@@ -159,7 +159,7 @@ pub async fn publish_email_key<H: Hold>(
     Ok(published)
 }
 
-/// Publish a `PQMailKeyBundle` for every v1 `@dmsg.net` handle to the directory and record
+/// Publish directory bundles for v1 handles and active BYOD prefixes, and record
 /// when to publish again: `prepare_pqmail_key_bundle` reissues a bundle once a quarter of its
 /// validity remains, and a handle registered later is picked up within that quarter.
 ///
@@ -169,13 +169,13 @@ pub async fn publish_email_key<H: Hold>(
 pub(super) async fn publish_pqmail_bundles<H: Hold>(h: &Unlocked<'_, H>) -> Result<()> {
     let quarter = PQMAIL_DEFAULT_BUNDLE_TTL_SECS / 4;
     let mut renew_at = (now_ms() / 1000) as i64 + quarter;
-    let mut saw_handle = false;
+    let mut saw_address = false;
     let mut published_locally = false;
     for handle in crate::handle::mine(h).await? {
         if handle["version"] != 1 {
             continue;
         }
-        saw_handle = true;
+        saw_address = true;
         let local = handle["name"].as_str().ok_or(Error::IntegrityFailed)?;
         let address = format!("{local}@dmsg.net");
         let (bundle, won_publish) =
@@ -183,26 +183,20 @@ pub(super) async fn publish_pqmail_bundles<H: Hold>(h: &Unlocked<'_, H>) -> Resu
         published_locally |= won_publish;
         renew_at = renew_at.min(bundle.expires_at - quarter);
     }
-    let byod_prefixes = h
-        .with(|c| {
-            Ok(c.workspace
-                .store
-                .meta::<Vec<(String, String)>>(maintenance::BYOD_PQMAIL_PREFIXES_META)?
-                .unwrap_or_default())
-        })
-        .await
-        .unwrap_or_default();
+    let (_, byod_prefixes) = load_email_settings(h).await?;
     for (domain, local) in byod_prefixes {
         let address = format!("{local}@{domain}");
-        if let Ok((bundle, won_publish)) =
-            publish_one_pqmail_bundle(h, &domain, &local, &address).await
-        {
-            saw_handle = true;
-            published_locally |= won_publish;
-            renew_at = renew_at.min(bundle.expires_at - quarter);
+        match publish_one_pqmail_bundle(h, &domain, &local, &address).await {
+            Ok((bundle, won_publish)) => {
+                saw_address = true;
+                published_locally |= won_publish;
+                renew_at = renew_at.min(bundle.expires_at - quarter);
+            }
+            Err(Error::Forbidden | Error::NotFound) => continue,
+            Err(err) => return Err(err),
         }
     }
-    if saw_handle && !published_locally {
+    if saw_address && !published_locally {
         // Another administrator device already holds the active published bundle; stay on the
         // synced 1/8 standby cadence instead of racing at the same 1/4 renewal time.
         h.with(|c| {
@@ -3163,36 +3157,15 @@ pub async fn screener_status<H: Hold>(h: &H) -> Result<Json> {
         .await
 }
 
-/// Fetch external SMTP policy, privacy aliases, BYOD custom domains, and downgrade state.
-fn cache_domain_hints_from_settings(
-    account: &str,
-    settings: &Json,
-) -> (bool, Vec<(String, String)>) {
-    let mut has_delegated = false;
+fn active_byod_prefixes(account: &str, settings: &Json) -> Vec<(String, String)> {
     let mut active_prefixes = BTreeSet::new();
     if let Some(domains) = settings["domains"].as_array() {
         for d in domains {
             let domain = d["domain_norm"].as_str().unwrap_or("");
             let status = d["status"].as_str().unwrap_or("");
             let is_active = status == "active_full" || status == "active_inbound_only";
-            if d["catch_all"].as_bool().unwrap_or(false)
-                && let Some(target) = d["catch_all_target"].as_str()
-                && target != account
-            {
-                has_delegated = true;
-            }
-            if let Some(target) = d["postmaster_target"].as_str()
-                && target != account
-            {
-                has_delegated = true;
-            }
             if let Some(members) = d["members"].as_array() {
                 for m in members {
-                    if let Some(member) = m["member_account"].as_str()
-                        && member != account
-                    {
-                        has_delegated = true;
-                    }
                     if is_active
                         && m["member_account"].as_str() == Some(account)
                         && m["status"].as_str() == Some("active")
@@ -3228,28 +3201,37 @@ fn cache_domain_hints_from_settings(
             }
         }
     }
-    (has_delegated, active_prefixes.into_iter().collect())
+    active_prefixes.into_iter().collect()
 }
 
 /// Fetch email external receive policy, aliases, custom domains, and shared domain bindings.
 pub async fn email_settings<H: Hold>(h: &H) -> Result<Json> {
     let h = Unlocked::new(h).await?;
+    Ok(load_email_settings(&h).await?.0)
+}
+
+async fn load_email_settings<H: Hold>(
+    h: &Unlocked<'_, H>,
+) -> Result<(Json, Vec<(String, String)>)> {
     let settings = h
         .get(&format!("/v1/inboxes/{}/email-settings", h.account))
         .await?;
-    let account = h.account.to_string();
-    let (has_delegated, active_prefixes) = cache_domain_hints_from_settings(&account, &settings);
-    let _ = h
-        .with(|c| {
-            c.workspace
-                .store
-                .set_meta(maintenance::DOMAIN_DELEGATION_KNOWN_META, &has_delegated)?;
-            c.workspace
-                .store
-                .set_meta(maintenance::BYOD_PQMAIL_PREFIXES_META, &active_prefixes)
-        })
-        .await;
-    Ok(settings)
+    let prefixes = active_byod_prefixes(&h.account.to_string(), &settings);
+    h.with(|c| {
+        let store = &c.workspace.store;
+        let previous = store
+            .meta::<Vec<(String, String)>>(maintenance::BYOD_PQMAIL_PREFIXES_META)?
+            .unwrap_or_default();
+        if prefixes != previous {
+            if prefixes.iter().any(|prefix| !previous.contains(prefix)) {
+                store.set_meta(maintenance::PQMAIL_RENEW_META, &0i64)?;
+            }
+            store.set_meta(maintenance::BYOD_PQMAIL_PREFIXES_META, &prefixes)?;
+        }
+        Ok(())
+    })
+    .await?;
+    Ok((settings, prefixes))
 }
 
 /// Update external receive policy or self-select outbound aliases/domains during downgrade (`dmsg/email/settings/v1`).
@@ -3328,6 +3310,12 @@ pub async fn manage_email_domain<H: Hold>(
     if let Some(list) = senders {
         payload["senders"] = Json::from(list);
     }
+    if action == "update" {
+        let settings = email_settings(&h).await?;
+        let domain = domain.trim().trim_end_matches('.').to_ascii_lowercase();
+        let entry = owned_domain(&settings, &domain)?;
+        add_domain_manifest(&h, entry, &mut payload, false).await?;
+    }
     if let Some(f) = force {
         payload["force"] = Json::Bool(f);
     }
@@ -3373,6 +3361,95 @@ fn routes_from_domain_json(domain_obj: &Json, owner_account: &str) -> BTreeMap<S
     routes
 }
 
+fn owned_domain<'a>(settings: &'a Json, domain: &str) -> Result<&'a Json> {
+    settings["domains"]
+        .as_array()
+        .and_then(|domains| domains.iter().find(|d| d["domain_norm"] == domain))
+        .ok_or(Error::NotFound)
+}
+
+/// Build the exact route snapshot that the registry will commit with this owner command.
+async fn add_domain_manifest<H: Hold>(
+    h: &Unlocked<'_, H>,
+    entry: &Json,
+    payload: &mut Json,
+    force: bool,
+) -> Result<()> {
+    let owner = h.account.to_string();
+    let mut routes = routes_from_domain_json(entry, &owner);
+    let mut catch_target = payload
+        .get("catch_all_target")
+        .unwrap_or(&entry["catch_all_target"])
+        .as_str();
+    let mut postmaster = entry["postmaster_target"].as_str();
+    let catch_all = payload["catch_all"]
+        .as_bool()
+        .or(entry["catch_all"].as_bool())
+        .unwrap_or(true);
+    let was_delegated = routes.values().any(|target| target != &owner);
+    if let Some(senders) = payload["senders"].as_array() {
+        routes.retain(|_, account| account != &owner);
+        for local in senders {
+            let local = local
+                .as_str()
+                .ok_or(Error::IntegrityFailed)?
+                .trim()
+                .to_ascii_lowercase();
+            routes.insert(local, owner.clone());
+        }
+    }
+    if let Some(prefixes) = payload["prefixes"].as_array() {
+        for prefix in prefixes {
+            let prefix = prefix.as_str().ok_or(Error::IntegrityFailed)?;
+            if let Some(member) = payload["member_account"].as_str() {
+                routes.insert(prefix.to_owned(), member.to_owned());
+            } else if let Some(removed) = routes.remove(prefix)
+                && removed != owner
+                && !routes.values().any(|account| account == &removed)
+            {
+                if catch_target == Some(&removed) {
+                    catch_target = None;
+                }
+                if postmaster == Some(&removed) {
+                    postmaster = None;
+                }
+            }
+        }
+    }
+    let delegated = routes.values().any(|target| target != &owner)
+        || (catch_all && catch_target.is_some_and(|t| t != owner))
+        || postmaster.is_some_and(|t| t != owner);
+    if !force && !was_delegated && !delegated {
+        return Ok(());
+    }
+    let domain = entry["domain_norm"]
+        .as_str()
+        .ok_or(Error::IntegrityFailed)?;
+    let token = entry["verify_token"]
+        .as_str()
+        .ok_or(Error::IntegrityFailed)?;
+    let version = entry["manifest_version"]
+        .as_u64()
+        .unwrap_or(0)
+        .checked_add(1)
+        .ok_or(Error::VersionConflict)?;
+    let (_, (cose, pq)) = h
+        .signed(|c| {
+            c.sign_domain_routing_manifest(
+                domain,
+                token,
+                version,
+                routes.clone(),
+                catch_all.then(|| catch_target.unwrap_or(&owner).to_owned()),
+                postmaster.map(str::to_owned),
+            )
+        })
+        .await?;
+    payload["manifest_cose"] = Json::String(cose);
+    payload["manifest_pq_pub"] = Json::String(pq.ok_or(Error::RekeyRequired)?);
+    Ok(())
+}
+
 /// Manage multi-account BYOD prefix delegation (`dmsg/email/domain-member/v1`).
 ///
 /// For owner actions (`assign`, `revoke`, `update_manifest`), automatically builds and
@@ -3396,8 +3473,7 @@ pub async fn manage_email_domain_member<H: Hold>(
     )?;
     let norm_domain = domain.trim().to_lowercase();
     let norm_domain = norm_domain.strip_suffix('.').unwrap_or(&norm_domain);
-    let h_raw = h;
-    let h = Unlocked::new(h_raw).await?;
+    let h = Unlocked::new(h).await?;
 
     if matches!(action, "accept" | "decline" | "leave") {
         let mut payload = json!({
@@ -3410,49 +3486,32 @@ pub async fn manage_email_domain_member<H: Hold>(
                 .map(|s| s.trim().to_lowercase())
                 .filter(|s| !s.is_empty())
                 .collect();
-            if !cleaned.is_empty() {
-                payload["prefixes"] = Json::from(cleaned);
-            }
+            ensure_valid(!cleaned.is_empty(), "prefixes")?;
+            payload["prefixes"] = Json::from(cleaned);
         }
-        return post_signed_command(
+        let result = post_signed_command(
             &h,
             &format!("/v1/inboxes/{}/email-domain-members", h.account),
             CMD_EMAIL_DOMAIN_MEMBER,
             &payload,
         )
-        .await;
+        .await?;
+        if action == "accept" {
+            h.with(|c| {
+                c.workspace
+                    .store
+                    .set_meta(maintenance::PQMAIL_RENEW_META, &0i64)
+            })
+            .await?;
+        }
+        return Ok(result);
     }
 
     // Owner actions: load authoritative domain state, apply delta, sign updated DomainRoutingManifest.
     let settings = h
         .get(&format!("/v1/inboxes/{}/email-settings", h.account))
         .await?;
-    let owner_account = h.account.to_string();
-    let domain_obj = settings["domains"]
-        .as_array()
-        .and_then(|arr| {
-            arr.iter()
-                .find(|d| d["domain_norm"].as_str() == Some(norm_domain))
-        })
-        .ok_or(Error::NotFound)?;
-    let verify_token = domain_obj["verify_token"]
-        .as_str()
-        .ok_or(Error::IntegrityFailed)?;
-    let current_ver = domain_obj["manifest_version"].as_u64().unwrap_or(0);
-    let current_catch_all = domain_obj["catch_all"].as_bool().unwrap_or(true);
-    let next_catch_all = catch_all.unwrap_or(current_catch_all);
-    let next_catch_all_target: Option<String> = match catch_all_target {
-        Some(Some(raw)) => Some(resolve_member_account(h_raw, raw).await?),
-        Some(None) => None,
-        None => domain_obj["catch_all_target"]
-            .as_str()
-            .map(ToOwned::to_owned),
-    };
-    let next_postmaster_target: Option<String> = domain_obj["postmaster_target"]
-        .as_str()
-        .map(ToOwned::to_owned);
-
-    let mut routes = routes_from_domain_json(domain_obj, &owner_account);
+    let domain_obj = owned_domain(&settings, norm_domain)?;
     let mut payload = json!({
         "action": action,
         "domain": norm_domain,
@@ -3461,9 +3520,9 @@ pub async fn manage_email_domain_member<H: Hold>(
     if let Some(ca) = catch_all {
         payload["catch_all"] = Json::Bool(ca);
     }
-    if catch_all_target.is_some() {
-        payload["catch_all_target"] = match next_catch_all_target {
-            Some(ref t) => Json::String(t.clone()),
+    if let Some(target) = catch_all_target {
+        payload["catch_all_target"] = match target {
+            Some(raw) => Json::String(resolve_member_account(&h, raw).await?),
             None => Json::Null,
         };
     }
@@ -3471,7 +3530,7 @@ pub async fn manage_email_domain_member<H: Hold>(
     match action {
         "assign" => {
             let resolved_member = resolve_member_account(
-                h_raw,
+                &h,
                 member_account.ok_or_else(|| Error::InvalidInput("member_account".into()))?,
             )
             .await?;
@@ -3484,7 +3543,6 @@ pub async fn manage_email_domain_member<H: Hold>(
             ensure_valid(!list.is_empty(), "prefixes")?;
             for p in &list {
                 ensure_valid(dmsg_protocol::email::is_valid_domain_prefix(p), "prefixes")?;
-                routes.insert(p.clone(), resolved_member.clone());
             }
             payload["member_account"] = Json::String(resolved_member);
             payload["prefixes"] = Json::from(list);
@@ -3497,168 +3555,42 @@ pub async fn manage_email_domain_member<H: Hold>(
                 .filter(|s| !s.is_empty())
                 .collect();
             ensure_valid(!list.is_empty(), "prefixes")?;
-            for p in &list {
-                routes.remove(p);
-            }
             payload["prefixes"] = Json::from(list);
         }
         _ => {}
     }
 
-    let has_delegated = routes.values().any(|a| a != &owner_account)
-        || (next_catch_all
-            && next_catch_all_target
-                .as_deref()
-                .is_some_and(|t| t != owner_account))
-        || next_postmaster_target
-            .as_deref()
-            .is_some_and(|t| t != owner_account);
+    add_domain_manifest(&h, domain_obj, &mut payload, action == "update_manifest").await?;
 
-    if has_delegated || action == "update_manifest" {
-        let manifest_catch_all = if next_catch_all {
-            Some(
-                next_catch_all_target
-                    .clone()
-                    .unwrap_or_else(|| owner_account.clone()),
-            )
-        } else {
-            None
-        };
-        let manifest_version = current_ver.saturating_add(1);
-        let dom_owned = norm_domain.to_owned();
-        let tok_owned = verify_token.to_owned();
-        let (_, (manifest_cose, manifest_pq_pub)) = h
-            .signed(|c| {
-                c.sign_domain_routing_manifest(
-                    &dom_owned,
-                    &tok_owned,
-                    manifest_version,
-                    routes.clone(),
-                    manifest_catch_all.clone(),
-                    next_postmaster_target.clone(),
-                )
-            })
-            .await?;
-        let pq_pub = manifest_pq_pub.ok_or(Error::RekeyRequired)?;
-        payload["manifest_cose"] = Json::String(manifest_cose);
-        payload["manifest_pq_pub"] = Json::String(pq_pub);
-    }
-
-    let result = post_signed_command(
+    post_signed_command(
         &h,
         &format!("/v1/inboxes/{}/email-domain-members", h.account),
         CMD_EMAIL_DOMAIN_MEMBER,
         &payload,
     )
-    .await?;
-    let _ = h
-        .with(|c| {
-            c.workspace
-                .store
-                .set_meta(maintenance::DOMAIN_DELEGATION_KNOWN_META, &has_delegated)
-        })
-        .await;
-    Ok(result)
+    .await
 }
 
 /// Re-sign `DomainRoutingManifest` for every owned domain with delegated routes after admin
 /// root rotation / device recovery.
 pub(super) async fn refresh_owned_domain_manifests<H: Hold>(h: &Unlocked<'_, H>) -> Result<()> {
-    let settings = h
-        .get(&format!("/v1/inboxes/{}/email-settings", h.account))
-        .await?;
-    let owner_account = h.account.to_string();
-    let (has_delegated, active_prefixes) =
-        cache_domain_hints_from_settings(&owner_account, &settings);
-    let _ = h
-        .with(|c| {
-            c.workspace
-                .store
-                .set_meta(maintenance::DOMAIN_DELEGATION_KNOWN_META, &has_delegated)?;
-            c.workspace
-                .store
-                .set_meta(maintenance::BYOD_PQMAIL_PREFIXES_META, &active_prefixes)
-        })
-        .await;
-    if !has_delegated {
-        return Ok(());
-    }
-    let Some(domains) = settings["domains"].as_array() else {
-        return Ok(());
-    };
-    for domain_obj in domains {
-        let Some(norm_domain) = domain_obj["domain_norm"].as_str() else {
-            continue;
-        };
-        let Some(verify_token) = domain_obj["verify_token"].as_str() else {
-            continue;
-        };
-        let routes = routes_from_domain_json(domain_obj, &owner_account);
-        let catch_all = domain_obj["catch_all"].as_bool().unwrap_or(true);
-        let catch_all_target = domain_obj["catch_all_target"]
-            .as_str()
-            .map(ToOwned::to_owned);
-        let postmaster_target = domain_obj["postmaster_target"]
-            .as_str()
-            .map(ToOwned::to_owned);
-        let delegated = routes.values().any(|a| a != &owner_account)
-            || (catch_all
-                && catch_all_target
-                    .as_deref()
-                    .is_some_and(|t| t != owner_account))
-            || postmaster_target
-                .as_deref()
-                .is_some_and(|t| t != owner_account);
-        if !delegated {
+    let settings = email_settings(h).await?;
+    let domains = settings["domains"]
+        .as_array()
+        .ok_or(Error::IntegrityFailed)?;
+    for entry in domains {
+        let mut payload = json!({"action":"update_manifest", "domain":entry["domain_norm"]});
+        add_domain_manifest(h, entry, &mut payload, false).await?;
+        if payload.get("manifest_cose").is_none() {
             continue;
         }
-        let manifest_version = domain_obj["manifest_version"]
-            .as_u64()
-            .unwrap_or(0)
-            .saturating_add(1);
-        let manifest_catch_all = if catch_all {
-            Some(
-                catch_all_target
-                    .clone()
-                    .unwrap_or_else(|| owner_account.clone()),
-            )
-        } else {
-            None
-        };
-        let dom_owned = norm_domain.to_owned();
-        let tok_owned = verify_token.to_owned();
-        let Ok((_, (manifest_cose, Some(manifest_pq_pub)))) = h
-            .signed(|c| {
-                c.sign_domain_routing_manifest(
-                    &dom_owned,
-                    &tok_owned,
-                    manifest_version,
-                    routes.clone(),
-                    manifest_catch_all.clone(),
-                    postmaster_target.clone(),
-                )
-            })
-            .await
-        else {
-            continue;
-        };
-        let payload = json!({
-            "action": "update_manifest",
-            "domain": norm_domain,
-            "manifest_cose": manifest_cose,
-            "manifest_pq_pub": manifest_pq_pub,
-        });
-        match post_signed_command(
+        post_signed_command(
             h,
             &format!("/v1/inboxes/{}/email-domain-members", h.account),
             CMD_EMAIL_DOMAIN_MEMBER,
             &payload,
         )
-        .await
-        {
-            Ok(_) | Err(Error::VersionConflict) => {}
-            Err(err) => return Err(err),
-        }
+        .await?;
     }
     Ok(())
 }
@@ -3893,6 +3825,85 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn recovered_administrator_retries_manifest_refresh_independently_of_email_key() {
+        use crate::pqc::{MLDSA65_SUITE, XWING_SUITE, pq_sig_key_digest};
+        use crate::testing::{TempDir, account_state, scripted_relay, unlocked};
+        use dmsg_types::user::DevicePqCommitment;
+
+        let dir = TempDir::new();
+        let mut c = unlocked(&dir.0, false, None);
+        let owner = c.account().unwrap().id.to_string();
+        let member = "dbrt466u97gecq800000";
+        let settings_path = format!("/v1/inboxes/{owner}/email-settings");
+        let members_path = format!("/v1/inboxes/{owner}/email-domain-members");
+        let settings = Some(json!({"ok":true, "data":{"domains":[{
+            "domain_norm":"acme.example", "verify_token":"tok-1", "status":"active_full",
+            "catch_all": false, "manifest_version": 7,
+            "members":[{"local_part":"sales","member_account":member,"status":"active"}]
+        }]}}));
+        let server = scripted_relay(
+            &mut c,
+            vec![
+                ("get", settings_path.clone(), settings.clone()),
+                (
+                    "post",
+                    members_path.clone(),
+                    Some(json!({"ok":false,"error":{"code":"VERSION_CONFLICT","message":"Retry"}})),
+                ),
+                ("get", settings_path, settings),
+                ("post", members_path, Some(json!({"ok":true,"data":{}}))),
+            ],
+        )
+        .await;
+        let mut security = account_state(&c).security;
+        let device = c.device_id().unwrap();
+        let pq_pub = mldsa65_public(c.keys().unwrap().pq_signing.as_deref().unwrap());
+        security.pq_commitments.insert(
+            device,
+            DevicePqCommitment {
+                kem_suite: XWING_SUITE.into(),
+                kem_digest: Hash::new([0; 32]),
+                sig_suite: Some(MLDSA65_SUITE.into()),
+                sig_digest: Some(pq_sig_key_digest(MLDSA65_SUITE, &pq_pub)),
+            },
+        );
+        security.certified_at = now_ms();
+        c.published = Some(security.certified_at);
+        c.security = Some(security.clone());
+        assert_eq!(
+            maintenance::refresh_domain_manifests(&c.hold()).await,
+            Err(Error::VersionConflict)
+        );
+        maintenance::refresh_domain_manifests(&c.hold())
+            .await
+            .unwrap();
+        maintenance::refresh_domain_manifests(&c.hold())
+            .await
+            .unwrap();
+
+        let bodies = server.await.unwrap();
+        let wrapper: Json = decode(&bodies[3], MAX_RECORD).unwrap();
+        let command: Json = crate::cloud::verify_command(
+            wrapper["cose_sign1"].as_str().unwrap(),
+            &security.snapshot.issuer,
+            &security.devices,
+            CMD_EMAIL_DOMAIN_MEMBER,
+        )
+        .unwrap();
+        let manifest = dmsg_protocol::email::verify_domain_routing_manifest(
+            &unb64(command["manifest_cose"].as_str().unwrap()).unwrap(),
+            &security.snapshot,
+            &security.devices,
+            Some(&security.pq_commitments),
+            Some(&pq_pub),
+        )
+        .unwrap();
+        assert!(manifest.post_quantum_signed);
+        assert_eq!(manifest.payload.manifest_version, 8);
+        assert_eq!(manifest.payload.routes["sales"], member);
+    }
+
+    #[tokio::test]
     async fn domain_member_assign_signs_manifest_and_member_accept_skips_manifest() {
         use crate::testing::{TempDir, scripted_relay, unlocked};
         let dir = TempDir::new();
@@ -3969,13 +3980,19 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(assigned["manifest_version"], 1);
-        assert_eq!(
-            c.workspace
-                .store
-                .meta::<bool>(maintenance::DOMAIN_DELEGATION_KNOWN_META)
-                .unwrap(),
-            Some(true)
-        );
+        assert!(matches!(
+            manage_email_domain_member(
+                &c.hold(),
+                "leave",
+                "partner.example",
+                None,
+                Some(vec![" ".into()]),
+                None,
+                None
+            )
+            .await,
+            Err(Error::InvalidInput(_))
+        ));
 
         let accepted = manage_email_domain_member(
             &c.hold(),

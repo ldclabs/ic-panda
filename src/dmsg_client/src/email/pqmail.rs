@@ -49,7 +49,7 @@ use pqmail_core::{
     stream::{MIN_CHUNK_SIZE, open_blob, seal_blob},
 };
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use zeroize::Zeroizing;
 
 /// Inline attachment ceiling before using chunked AEAD encrypted blobs (`64 KiB`).
@@ -472,6 +472,11 @@ impl Client {
         now_secs: i64,
         standby: bool,
     ) -> Result<bool> {
+        let byod = self
+            .workspace
+            .store
+            .meta::<BTreeSet<(String, String)>>(super::maintenance::BYOD_PQMAIL_PREFIXES_META)?
+            .unwrap_or_default();
         let mut published = false;
         for row in self.workspace.store.head_objects(PQMAIL_SELF_BUNDLE_KIND)? {
             let Ok(rec) = crate::content::record(&row) else {
@@ -486,10 +491,9 @@ impl Client {
             let Ok(bundle) = decode::<SelfBundleRecord>(&plain, MAX_RECORD) else {
                 continue;
             };
-            // The directory serves handles only, never aliases.
             if let Ok(id) = parse_wire_mailto(&bundle.address)
-                && id.domain == "dmsg.net"
-                && !id.local.contains(['-', '.'])
+                && ((id.domain == "dmsg.net" && !id.local.contains(['-', '.']))
+                    || byod.contains(&(id.domain, id.local)))
             {
                 if !bundle.directory_confirmed {
                     return Ok(true);
@@ -2339,6 +2343,25 @@ mod tests {
         assert!(
             alice
                 .synced_directory_bundles_due(now + 7 * 3600 + 60, true)
+                .unwrap()
+        );
+
+        alice
+            .workspace
+            .store
+            .set_meta(
+                super::super::maintenance::BYOD_PQMAIL_PREFIXES_META,
+                &[("acme.example", "sales")],
+            )
+            .unwrap();
+        let byod = alice
+            .prepare_pqmail_key_bundle("sales@acme.example", 3600, None, &[])
+            .unwrap();
+        alice.commit_prepared_pqmail_bundle(&byod).unwrap();
+        assert!(!alice.synced_directory_bundles_due(now, true).unwrap());
+        assert!(
+            alice
+                .synced_directory_bundles_due(now + 3300, true)
                 .unwrap()
         );
     }

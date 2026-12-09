@@ -14,9 +14,7 @@ const GRACE_WINDOW_MS: u64 = 24 * 60 * 60 * 1000;
 /// Unix seconds at which this device publishes the `PQMail/1` directory bundles again; set
 /// whenever it publishes them.
 pub(super) const PQMAIL_RENEW_META: &str = "pqmail-directory-renew-at";
-/// Local hint that this account owns at least one BYOD domain with delegated member routes,
-/// so `finish()` re-signs `DomainRoutingManifest` after `CommitRoot` / admin device rotation.
-pub(super) const DOMAIN_DELEGATION_KNOWN_META: &str = "email-domain-delegated-v1";
+const DOMAIN_MANIFEST_CHECKED_META: &str = "email-domain-manifest-security-v1";
 /// Local cache of active BYOD `(domain, local_part)` pairs eligible for `PQMail/1` directory publishing.
 pub(super) const BYOD_PQMAIL_PREFIXES_META: &str = "email-byod-pqmail-prefixes-v1";
 
@@ -237,24 +235,46 @@ pub(crate) async fn finish<H: Hold>(raw_h: &H, refresh: EmailKeyRefresh) -> Resu
                     .store
                     .set_meta(EMAIL_KEY_CHECKED_META, &refresh.stamp)
             })
-            .await?;
-            let has_delegated = h
-                .with(|c| {
-                    Ok(c.workspace
-                        .store
-                        .meta::<bool>(DOMAIN_DELEGATION_KNOWN_META)?
-                        .unwrap_or(false))
-                })
-                .await
-                .unwrap_or(false);
-            if has_delegated {
-                let _ = operations::refresh_owned_domain_manifests(&h).await;
-            }
-            Ok(())
+            .await
         }
         Err(Error::VersionConflict) => Ok(()),
         Err(err) => Err(err),
     }
+}
+
+/// Check owned domains once per certified security change, including on a recovered device.
+pub(crate) async fn refresh_domain_manifests<H: Hold>(raw_h: &H) -> Result<()> {
+    let h = Unlocked::new(raw_h).await?;
+    let stamp = h
+        .with(|c| {
+            let security = c.fresh()?;
+            let snapshot = &security.snapshot;
+            let device = c.device_id()?;
+            let stamp = (snapshot.security_epoch, snapshot.content_root_generation);
+            let eligible = snapshot.vault_write_state == VaultWriteState::Ready
+                && c.roots()?.generation == snapshot.content_root_generation
+                && is_root_administrator(&security, &device)
+                && security
+                    .pq_commitments
+                    .get(&device)
+                    .and_then(|k| k.sig_digest)
+                    .is_some();
+            Ok(
+                (eligible && c.workspace.store.meta(DOMAIN_MANIFEST_CHECKED_META)? != Some(stamp))
+                    .then_some(stamp),
+            )
+        })
+        .await?;
+    if let Some(stamp) = stamp {
+        operations::refresh_owned_domain_manifests(&h).await?;
+        h.with(|c| {
+            c.workspace
+                .store
+                .set_meta(DOMAIN_MANIFEST_CHECKED_META, &stamp)
+        })
+        .await?;
+    }
+    Ok(())
 }
 
 /// Called after sync. Directory bundles expire, so the root administrator device that last
