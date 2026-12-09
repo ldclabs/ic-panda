@@ -544,7 +544,7 @@ class ClientController internal constructor(private val application: Application
         if (messages.channels.state.value is ReadState.Idle) messages.browse()
         if (safety.blocked.state.value is ReadState.Idle) safety.loadBlocks()
         email.editors.load()
-        if (email.emails.state.value is ReadState.Idle) email.browse()
+        if (email.emails.state.value is ReadState.Idle) email.browse(syncRemote = true)
         incoming.checkPending()
         routePendingWorkspace()
     }

@@ -278,4 +278,299 @@ final class NotificationTests: XCTestCase {
         let unverified = try decode(#"{"id":"u","account":"a","target":{"kind":"channel","id":"\#(String(repeating: "a", count: 64))"},"version":"3","open":true,"unread":1,"unverified":true,"first_at":1,"updated_at":1,"stage":0}"#, as: ReminderItem.self)
         XCTAssertTrue(unverified.isUnverified)
     }
+
+    @MainActor
+    func testBackgroundPushTapDefersUntilActiveAndRoutesEmail() async throws {
+        let previous = DMsgAppDelegate.pendingRoute
+        defer { DMsgAppDelegate.pendingRoute = previous }
+        DMsgAppDelegate.pendingRoute = nil
+        let account = "040g2081040g2081040g"
+        let route = String(repeating: "a", count: 128)
+        let engine = await StubPushEngine.make { _, _ in
+            ObjectSnapshot(generation: 1, json: #"{"account":"\#(account)","target":{"kind":"email","id":null},"ended":false}"#)
+        }
+        let model = SessionModel()
+        model.installFixtures(SessionSnapshot(generation: 1, sequence: 1, state: "unlocked", account: account,
+            deviceId: "fixture-device", pendingSync: 0, conflicts: 0, approvalsWaiting: 0, fastUnlock: true,
+            loginExpiresAtMs: nil, loginRenewable: false, passkeyAvailable: false, setupPending: false, lastSyncAtMs: nil, syncError: nil),
+            items: [], engine: engine)
+        model.lifecycle = .background
+
+        await model.openPushRoute(route)
+        let callsWhileBackground = await engine.callCount()
+        XCTAssertEqual(callsWhileBackground, 0, "Must not resolve push routes while engine is paused in background")
+        XCTAssertEqual(DMsgAppDelegate.pendingRoute, route)
+        XCTAssertNil(model.reminderEntry)
+
+        model.lifecycle = .active
+        await model.openPendingPushRoute()
+        let callsAfterResume = await engine.callCount()
+        XCTAssertEqual(callsAfterResume, 1)
+        XCTAssertNil(DMsgAppDelegate.pendingRoute)
+        XCTAssertNil(model.reminderEntry)
+        XCTAssertEqual(model.selectedTab, .messages)
+        XCTAssertEqual(model.route.messagesMode, .email)
+        XCTAssertEqual(model.route.emailFolder, .inbox)
+        XCTAssertNil(model.route.message)
+
+        // Tapping another mailbox summary alert while already viewing the Inbox triggers a refresh hint.
+        let hintsBefore = model.inboxHints
+        await model.openPushRoute(route)
+        XCTAssertEqual(model.inboxHints, hintsBefore + 1)
+    }
+
+    @MainActor
+    func testPushRouteRetriesTransientLockedAndGenerationChangesAndClassifiesRealErrors() async throws {
+        let previous = DMsgAppDelegate.pendingRoute
+        defer { DMsgAppDelegate.pendingRoute = previous }
+        DMsgAppDelegate.pendingRoute = nil
+        let account = "040g2081040g2081040g"
+        let emailID = String(repeating: "e", count: 64)
+        let route = String(repeating: "b", count: 128)
+        let model = SessionModel()
+
+        func snapshot(generation: UInt64, state: String = "unlocked") -> SessionSnapshot {
+            SessionSnapshot(generation: generation, sequence: generation, state: state, account: account,
+                deviceId: "fixture-device", pendingSync: 0, conflicts: 0, approvalsWaiting: 0, fastUnlock: true,
+                loginExpiresAtMs: nil, loginRenewable: false, passkeyAvailable: false, setupPending: false, lastSyncAtMs: nil, syncError: nil)
+        }
+
+        // Transient LOCKED then generation bump (simulating unlock mid-request) still resolves cleanly.
+        let gen2 = snapshot(generation: 2)
+        let recovering = await StubPushEngine.make { _, attempt in
+            switch attempt {
+            case 1:
+                throw MobileError.Failure(code: "LOCKED")
+            case 2:
+                await MainActor.run { model.installFixtures(gen2, items: [], engine: model.engine) }
+                return ObjectSnapshot(generation: 1, json: #"{"account":"\#(account)","target":{"kind":"email","id":"\#(emailID)"},"ended":false}"#)
+            default:
+                return ObjectSnapshot(generation: 2, json: #"{"account":"\#(account)","target":{"kind":"email","id":"\#(emailID)"},"ended":false}"#)
+            }
+        }
+        model.installFixtures(snapshot(generation: 1), items: [], engine: recovering)
+        model.lifecycle = .active
+        await model.openPushRoute(route)
+        let recoveryAttempts = await recovering.callCount()
+        XCTAssertEqual(recoveryAttempts, 3)
+        XCTAssertNil(model.reminderEntry?.retryRoute)
+        XCTAssertEqual(model.reminderEntry?.ended, false)
+        XCTAssertEqual(model.reminderEntry?.target, .email(emailID))
+
+        // LOCKED after returning to .inactive re-queues without displaying the error view.
+        model.reminderEntry = nil
+        let concealedDuringResolve = await StubPushEngine.make { _, _ in
+            await MainActor.run { model.lifecycle = .inactive }
+            throw MobileError.Failure(code: "LOCKED")
+        }
+        model.installFixtures(snapshot(generation: 2), items: [], engine: concealedDuringResolve)
+        model.lifecycle = .active
+        await model.openPushRoute(route)
+        XCTAssertEqual(DMsgAppDelegate.pendingRoute, route)
+        XCTAssertNil(model.reminderEntry)
+
+        // Real network error exposes retryRoute and keeps the same ReminderEntry identity on repeated failure.
+        DMsgAppDelegate.pendingRoute = nil
+        let offline = await StubPushEngine.make { _, _ in throw MobileError.Failure(code: "NETWORK_UNAVAILABLE") }
+        model.installFixtures(snapshot(generation: 2), items: [], engine: offline)
+        model.lifecycle = .active
+        await model.openPushRoute(route)
+        let firstEntryID = try XCTUnwrap(model.reminderEntry?.id)
+        XCTAssertEqual(model.reminderEntry?.retryRoute, route)
+        await model.openPushRoute(route)
+        XCTAssertEqual(model.reminderEntry?.id, firstEntryID)
+
+        // Terminal NOT_FOUND marks the reminder ended rather than showing a retryable network error.
+        let missing = await StubPushEngine.make { _, _ in throw MobileError.Failure(code: "NOT_FOUND") }
+        model.installFixtures(snapshot(generation: 2), items: [], engine: missing)
+        await model.openPushRoute(route)
+        XCTAssertEqual(model.reminderEntry?.ended, true)
+        XCTAssertNil(model.reminderEntry?.retryRoute)
+    }
+
+    @MainActor
+    func testSuspendedRealEngineDoesNotProduceRetryRouteOnBackgroundNotificationTap() async throws {
+        let previous = DMsgAppDelegate.pendingRoute
+        defer { DMsgAppDelegate.pendingRoute = previous }
+        DMsgAppDelegate.pendingRoute = nil
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let engine = try await MobileEngine.open(directory: directory.appending(path: "account").path,
+            staging: directory.appending(path: "imports").path, platform: CoreBridgeTests.NoHardware())
+
+        let initial = try await engine.sessionState()
+        let model = SessionModel()
+        model.installFixtures(initial, items: [], engine: engine)
+        model.lifecycle = .active
+
+        // Backgrounding suspends the real Rust host (host.paused = true).
+        model.background()
+        let localRoute = "local:" + String(repeating: "c", count: 64)
+        await model.openPushRoute(localRoute)
+        XCTAssertEqual(DMsgAppDelegate.pendingRoute, localRoute)
+        XCTAssertNil(model.reminderEntry, "Paused engine must not surface a fake connection failure")
+
+        // Resuming restores the host. Even if self.engine still holds the pre-suspend handle,
+        // openPendingPushRoute re-adopts the current generation and resolves cleanly to ended.
+        let token = engine.controlGeneration()
+        let resumed = try await engine.resume(expectedGeneration: token)
+        model.lifecycle = .active
+        await model.openPendingPushRoute()
+        XCTAssertNil(DMsgAppDelegate.pendingRoute)
+        XCTAssertNil(model.reminderEntry?.retryRoute)
+        XCTAssertEqual(model.reminderEntry?.ended, true)
+        XCTAssertEqual(model.session?.generation, resumed.generation)
+
+        // Calling with the already-scoped handle resolves immediately as well.
+        model.reminderEntry = nil
+        let scoped = try engine.scoped(generation: resumed.generation)
+        model.installFixtures(resumed, items: [], engine: scoped)
+        await model.openPushRoute(localRoute)
+        XCTAssertNil(model.reminderEntry?.retryRoute)
+        XCTAssertEqual(model.reminderEntry?.ended, true)
+        try await engine.shutdown()
+    }
+
+    @MainActor
+    func testNotificationRefreshWithPendingEmailUpdatesMessagesAndAppBadgeWithoutOpeningEmail() async throws {
+        let account = "040g2081040g2081040g"
+        let engine = await StubEmailSyncEngine.make(account: account)
+        let model = SessionModel()
+        model.installFixtures(SessionSnapshot(generation: 1, sequence: 1, state: "unlocked", account: account,
+            deviceId: "fixture-device", pendingSync: 0, conflicts: 0, approvalsWaiting: 0, fastUnlock: true,
+            loginExpiresAtMs: nil, loginRenewable: false, passkeyAvailable: false, setupPending: false, lastSyncAtMs: nil, syncError: nil),
+            items: [], engine: engine)
+        model.selectedTab = .vault
+        model.lifecycle = .active
+        XCTAssertEqual(model.unreadMessagesCount, 0)
+
+        await model.notifications.refresh(model, receive: true)
+        for _ in 0..<50 {
+            if model.unreadMessagesCount == 2 && model.notifications.status?.badge == 2 { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertEqual(model.selectedTab, .vault, "Badges must update without navigating into Email")
+        XCTAssertEqual(model.emailCounts?.inboxUnread, 2)
+        XCTAssertEqual(model.unreadMessagesCount, 2)
+        XCTAssertEqual(model.notifications.status?.badge, 2)
+        let syncCount = await engine.syncCalls()
+        XCTAssertEqual(syncCount, 1)
+
+        // Concurrent receive:true calls while notificationRefresh is in flight must be coalesced, not dropped.
+        await engine.holdNextRefresh(true)
+        let first = Task { await model.notifications.refresh(model, receive: true) }
+        for _ in 0..<50 {
+            if await engine.isRefreshHeld() { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        await model.notifications.refresh(model, receive: true)
+        await engine.releaseHeldRefresh()
+        await first.value
+        for _ in 0..<50 {
+            if await engine.refreshCalls() >= 3 { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        let totalRefreshes = await engine.refreshCalls()
+        XCTAssertEqual(totalRefreshes, 3)
+    }
+}
+
+private final class StubEmailSyncEngine: MobileEngine, @unchecked Sendable {
+    private actor State {
+        var account = ""
+        var synced = false
+        var syncCount = 0
+        var refreshCount = 0
+        var holdNext = false
+        var heldContinuation: CheckedContinuation<Void, Never>?
+        func configure(account: String) { self.account = account }
+        func setHold(_ value: Bool) { holdNext = value }
+        func isHeld() -> Bool { heldContinuation != nil }
+        func release() { let c = heldContinuation; heldContinuation = nil; c?.resume() }
+        func beginRefresh() async -> Bool {
+            refreshCount += 1
+            if holdNext {
+                holdNext = false
+                await withCheckedContinuation { heldContinuation = $0 }
+            }
+            return !synced
+        }
+        func markSynced() -> Bool { syncCount += 1; let changed = !synced; synced = true; return changed }
+        func unread() -> Int { synced ? 2 : 0 }
+        func counts() -> (Int, Int) { (syncCount, refreshCount) }
+    }
+    private let state = State()
+
+    static func make(account: String) async -> StubEmailSyncEngine {
+        let engine = StubEmailSyncEngine(noHandle: .init())
+        await engine.state.configure(account: account)
+        return engine
+    }
+
+    func syncCalls() async -> Int { await state.counts().0 }
+    func refreshCalls() async -> Int { await state.counts().1 }
+    func holdNextRefresh(_ value: Bool) async { await state.setHold(value) }
+    func isRefreshHeld() async -> Bool { await state.isHeld() }
+    func releaseHeldRefresh() async { await state.release() }
+
+    override func notificationRefresh() async throws -> ObjectSnapshot {
+        let pending = await state.beginRefresh()
+        return ObjectSnapshot(generation: 1, json: #"{"changed":true,"email_pending":\#(pending ? "true" : "false")}"#)
+    }
+
+    override func notificationPreferences(selected: String?) async throws -> ObjectSnapshot {
+        let account = await state.account
+        let json = #"{"global":{"revision":1,"enabled":true,"paused_until":null,"quiet_hours":null,"security_exception":false,"badge":"all"},"account":{"revision":1,"enabled":true,"categories":{"security":{"enabled":true,"sound":true},"action":{"enabled":true,"sound":false},"message":{"enabled":true,"sound":false},"service":{"enabled":true,"sound":false}},"agent_mail":{},"remote_revision":1},"account_id":"\#(account)","remote_supported":true,"global_pending_sync":false,"global_conflict":false,"account_conflict":false,"registration_required":false}"#
+        return ObjectSnapshot(generation: 1, json: json)
+    }
+
+    override func notificationStatus() async throws -> ObjectSnapshot {
+        let account = await state.account
+        let unread = await state.unread()
+        let json = #"{"counts":{"actionable":0,"unread":\#(unread),"unverified":false},"accounts":[{"account":"\#(account)","enabled":true,"counts":{"actionable":0,"unread":\#(unread),"unverified":false}}],"badge":\#(unread),"enabled":true}"#
+        return ObjectSnapshot(generation: 1, json: json)
+    }
+
+    override func notificationNext(context: NotificationPresentationContext) async throws -> ObjectSnapshot {
+        ObjectSnapshot(generation: 1, json: #"{"plans":[],"remove":[],"next_due":null}"#)
+    }
+
+    override func emailsSync() async throws -> ObjectSnapshot {
+        let changed = await state.markSynced()
+        return ObjectSnapshot(generation: 1, json: #"{"synced_incoming":\#(changed ? 2 : 0),"synced_sent":0,"cursor":2,"changed":\#(changed ? "true" : "false")}"#)
+    }
+
+    override func emailCounts() async throws -> ObjectSnapshot {
+        let unread = await state.unread()
+        return ObjectSnapshot(generation: 1, json: #"{"inbox":\#(unread),"inbox_unread":\#(unread),"screener":0,"sent":0,"archive":0,"trash":0}"#)
+    }
+}
+
+private final class StubPushEngine: MobileEngine, @unchecked Sendable {
+    private actor State {
+        var count = 0
+        var handler: (@Sendable (String, Int) async throws -> ObjectSnapshot)?
+        func configure(_ handler: @escaping @Sendable (String, Int) async throws -> ObjectSnapshot) { self.handler = handler }
+        func next() -> (Int, (@Sendable (String, Int) async throws -> ObjectSnapshot)?) { count += 1; return (count, handler) }
+    }
+    private let state = State()
+
+    static func make(_ handler: @escaping @Sendable (String, Int) async throws -> ObjectSnapshot) async -> StubPushEngine {
+        let engine = StubPushEngine(noHandle: .init())
+        await engine.state.configure(handler)
+        return engine
+    }
+
+    func callCount() async -> Int { await state.count }
+
+    override func notificationResolve(route: String) async throws -> ObjectSnapshot {
+        let (attempt, handler) = await state.next()
+        guard let handler else { throw MobileError.Failure(code: "UNAVAILABLE") }
+        return try await handler(route, attempt)
+    }
+
+    override func sessionState() async throws -> SessionSnapshot {
+        throw MobileError.Failure(code: "UNAVAILABLE")
+    }
 }

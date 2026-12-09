@@ -549,6 +549,7 @@ class EmailCoordinator(private val client: ClientController) {
         private set
     internal var lastQuery = ""
         private set
+    private var syncAgain = false
     internal val editors = MailEditorStore(client)
     internal val claimedDomains = mutableMapOf<String, ClaimedDomainResponse>()
 
@@ -563,16 +564,28 @@ class EmailCoordinator(private val client: ClientController) {
         }, key = "email:browse", replace = true, quiet = true, onError = { emails.fail(request, it) }) { (list, counts) ->
             if (emails.accept(request, list)) countsValue.value = counts
         }
-        if (syncRemote) client.perform({ it.emailsSync().decode().objectValue().flag("changed") }, key = "email:sync", quiet = true,
-            onError = { syncError.value = it }) { changed ->
-            syncError.value = null
-            if (changed) {
-                browse()
-                client.notices.refresh()
-            }
-        }
+        if (syncRemote) syncRemote()
         if (folder == "screener") client.perform({ parseScreenerStatus(it.emailScreenerStatus().decode()) },
             key = "email:pool", replace = true, quiet = true) { screenerValue.value = it }
+    }
+
+    /** Synchronizes native PQ email without flashing the current view; coalesces concurrent triggers. */
+    fun syncRemote() {
+        if (client.isWorking("email:sync")) { syncAgain = true; return }
+        client.perform({ it.emailsSync().decode().objectValue().flag("changed") }, key = "email:sync", quiet = true,
+            onError = {
+                syncError.value = it
+                syncAgain = false
+            }) { changed ->
+            syncError.value = null
+            val retry = syncAgain
+            syncAgain = false
+            if (changed) {
+                browse(lastFolder, lastQuery, syncRemote = false)
+                client.notices.refresh()
+            }
+            if (retry) syncRemote()
+        }
     }
 
     internal val syncError = MutableStateFlow<String?>(null)
@@ -659,6 +672,7 @@ class EmailCoordinator(private val client: ClientController) {
             core.emailMark(emailId, folder, read, starred)
         }, key = "email:mark:$emailId") {
             browse(lastFolder, lastQuery, syncRemote = false)
+            client.notices.refresh()
             detail.value()?.takeIf { it.summary.emailId == emailId }?.let { current ->
                 val summary = current.summary
                 val target = if (folder == "inbox" && summary.outgoing) "sent" else folder
@@ -676,6 +690,7 @@ class EmailCoordinator(private val client: ClientController) {
             if (detail.value()?.summary?.emailId == emailId) detail.reset()
             if (allowSender || decision == "block") client.contacts.browse()
             browse(lastFolder, lastQuery, syncRemote = true)
+            client.notices.refresh()
             onDone()
         }
     }
@@ -686,6 +701,7 @@ class EmailCoordinator(private val client: ClientController) {
         }, key = "email:empty-trash") {
             detail.reset()
             browse(lastFolder, lastQuery, syncRemote = false)
+            client.notices.refresh()
             onDone()
         }
     }
@@ -776,6 +792,7 @@ class EmailCoordinator(private val client: ClientController) {
         if (retainDrafts) editors.suspendReads() else editors.clear()
         claimedDomains.clear()
         syncError.value = null
+        syncAgain = false
         lastFolder = "inbox"
         lastQuery = ""
         emails.reset()

@@ -249,6 +249,79 @@ async fn action_center_lists_only_actionable_items_and_snooze_checks_version() {
 }
 
 #[tokio::test]
+async fn notification_preferences_flags_v1_upgrade_and_refresh_reports_email_pending() {
+    use dmsg_client::notifications as notice;
+    let (engine, _dir, _) = fixture("http://127.0.0.1:9").await;
+    let selected = testing::account().id;
+    let now = dmsg_client::now_ms();
+    let device = engine.session_state().await.unwrap().device_id.unwrap();
+    engine
+        .host
+        .run(move |c| {
+            Box::pin(async move {
+                let path = c.notification_runtime_path();
+                let mut runtime = notice::Runtime::load(&path, now)?;
+                runtime.settings.enabled = true;
+                runtime.save(&path)?;
+                c.with_notification_store(&selected, |s| {
+                    notice::configure(
+                        s,
+                        0,
+                        notice::Settings {
+                            enabled: true,
+                            ..Default::default()
+                        },
+                    )?;
+                    s.set_meta("notification:remote_v2", &true)?;
+                    s.set_meta(
+                        "notification:receive",
+                        &notice::remote::ReceiveContext {
+                            protocol_version: 0,
+                            account: selected.to_string(),
+                            device,
+                            installation: "11".repeat(32),
+                            registration: "22".repeat(32),
+                            revision: 1,
+                            expires_at: now + 3 * 86_400_000,
+                        },
+                    )?;
+                    let mut email = notice::Item::new(
+                        selected.to_string(),
+                        notice::Target::Email(None),
+                        4,
+                        now,
+                    );
+                    email.sync_seq = 4;
+                    email.unread = Some(2);
+                    notice::upsert(s, email)?;
+                    s.set_meta(
+                        "notification:email-feed",
+                        &serde_json::json!({"seq": 4u64, "pending": true}),
+                    )
+                })
+            })
+        })
+        .await
+        .unwrap();
+
+    let preferences: serde_json::Value = serde_json::from_str(
+        &engine
+            .notification_preferences(Some(selected.to_string()))
+            .await
+            .unwrap()
+            .json,
+    )
+    .unwrap();
+    assert_eq!(preferences["registration_required"], true);
+
+    let refreshed: serde_json::Value =
+        serde_json::from_str(&engine.notification_refresh().await.unwrap().json).unwrap();
+    assert_eq!(refreshed["email_pending"], true);
+
+    engine.shutdown().await.unwrap();
+}
+
+#[tokio::test]
 async fn due_network_warning_is_in_the_first_mobile_delivery_batch() {
     use dmsg_client::notifications as notice;
     let (engine, _dir, _) = fixture("http://127.0.0.1:9").await;

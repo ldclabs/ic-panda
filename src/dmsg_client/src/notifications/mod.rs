@@ -703,6 +703,16 @@ impl crate::Client {
         Ok(())
     }
 
+    /// Remote email feed sequence awaiting local mailbox synchronization, if any.
+    pub fn notification_email_feed_pending(&self) -> Result<Option<u64>> {
+        Ok(self
+            .workspace
+            .store
+            .meta::<EmailFeed>(EMAIL_FEED)?
+            .filter(|feed| feed.pending)
+            .map(|feed| feed.seq))
+    }
+
     /// Capture the feed revision and local unread count before a mailbox write or sync.
     pub(crate) fn pending_email_update(&self) -> Result<Option<(u64, u64)>> {
         match self.workspace.store.meta::<EmailFeed>(EMAIL_FEED)? {

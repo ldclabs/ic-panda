@@ -285,17 +285,38 @@ struct MessagesView: View {
                             }
                         }
                     }
-                    if searchFailed { SettingsLoadStatus(loading: false, failed: true) { searchRetry += 1 } }
-                    if searchingChannels { ProgressView("Searching…") }
-                    else if !searchFailed && channels.isEmpty && richGroups.isEmpty { ContentUnavailableView.search(text: query) }
-                } else { ProgressView("Searching…") }
+                    if searchFailed {
+                        SettingsLoadStatus(loading: false, failed: true) { searchRetry += 1 }
+                            .listRowBackground(Color.clear).listRowSeparator(.hidden)
+                    }
+                    if searchingChannels {
+                        ProgressView("Searching…").frame(maxWidth: .infinity)
+                            .listRowBackground(Color.clear).listRowSeparator(.hidden)
+                    } else if !searchFailed && channels.isEmpty && richGroups.isEmpty {
+                        ContentUnavailableView.search(text: query)
+                            .frame(maxWidth: .infinity)
+                            .listRowBackground(Color.clear).listRowSeparator(.hidden).listSectionSeparator(.hidden)
+                    }
+                } else {
+                    ProgressView("Searching…").frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear).listRowSeparator(.hidden)
+                }
             }
         } else if channels.isEmpty {
             if model.contentSync?.initialized == true {
                 ContentUnavailableView("No conversations yet", image: AppGlyph.channels.assetName, description: Text("Start a conversation to exchange messages and files with members."))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 24)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
+                    .listRowBackground(Color.clear).listRowSeparator(.hidden).listSectionSeparator(.hidden)
                 Button("New conversation") { creating = true }
+                    .listRowBackground(Color.clear).listRowSeparator(.hidden)
             } else {
                 ContentUnavailableView(ContentSyncStatusView.title(model.contentSync), systemImage: "arrow.triangle.2.circlepath")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 24)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
+                    .listRowBackground(Color.clear).listRowSeparator(.hidden).listSectionSeparator(.hidden)
             }
         }
     }
@@ -408,12 +429,17 @@ struct MessagesView: View {
             LabeledContent("Screener pool", value: "\(used) / \(max) · \(pool.usedCount)/\(pool.maxCount)")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+                .listRowSeparator(shown.isEmpty ? .hidden : .automatic)
         }
         if emailSyncFailed {
             SettingsLoadStatus(loading: false, failed: true) { Task { await synchronizeMail() } }
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
         }
         if current && emailFailed {
             SettingsLoadStatus(loading: false, failed: true) { Task { await loadEmails(syncRemote: false) } }
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
         } else if !current || loadingEmails && shown.isEmpty {
             PlaceholderRows(identifier: "email.loading")
         } else if shown.isEmpty {
@@ -428,6 +454,12 @@ struct MessagesView: View {
                     Button("Compose") { model.mailEditor.open(EmailComposition(), model: model) }.buttonStyle(.borderedProminent)
                 }
             }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 24)
+            .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listSectionSeparator(.hidden)
         } else {
             ForEach(shown) { item in
                 NavigationLink(value: "email:\(item.emailId)") {
@@ -469,6 +501,7 @@ struct MessagesView: View {
             guard model.epoch == epoch, !model.concealed else { return }
             if folder != nil, model.route.message == "email:" + item.id { model.route.message = nil }
             await loadEmails(syncRemote: false)
+            await model.notifications.refresh(model)
         } catch {
             if model.epoch == epoch, !model.concealed { model.report(error) }
         }
@@ -489,6 +522,7 @@ struct MessagesView: View {
             emailSyncFailed = true
         }
         await loadEmails(syncRemote: false)
+        await model.notifications.refresh(model)
     }
 
     private func loadEmails(syncRemote: Bool) async {
@@ -530,6 +564,7 @@ struct MessagesView: View {
             _ = try await engine.emailEmptyTrash(beforeMs: nil)
             model.notice = String(localized: "Trash emptied")
             await loadEmails(syncRemote: false)
+            await model.notifications.refresh(model)
         } catch {
             model.report(error)
         }

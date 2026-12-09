@@ -18,6 +18,7 @@ final class NativeNotifications {
     private var wake: Task<Void, Never>?
     private var retry = false
     private var receiveAgain = false
+    private var receivePending = false
     private var receiving = false
     /// Coarse route override for pushed detail screens; suppresses alerts without advancing `notified`.
     private var activeTargets: [(UUID, ReminderTarget)] = []
@@ -40,12 +41,24 @@ final class NativeNotifications {
         if working { retry = true; receiveAgain = receiveAgain || receive; return }
         working = true
         let epoch = model.epoch
-        if receive && !receiving {
-            receiving = true
-            Task {
-                _ = try? await engine.notificationRefresh()
-                receiving = false
-                await refresh(model, receive: model.epoch != epoch)
+        if receive {
+            if receiving {
+                receivePending = true
+            } else {
+                receiving = true
+                let generation = model.session?.generation
+                Task {
+                    let snapshot = try? await engine.notificationRefresh()
+                    struct RefreshReport: Decodable { let emailPending: Bool? }
+                    let report: RefreshReport? = snapshot.flatMap { try? model.decode($0) }
+                    receiving = false
+                    let again = receivePending || model.epoch != epoch || model.session?.generation != generation
+                    receivePending = false
+                    if report?.emailPending == true, model.epoch == epoch {
+                        model.requestEmailSync()
+                    }
+                    await refresh(model, receive: again)
+                }
             }
         }
         defer {
@@ -57,7 +70,12 @@ final class NativeNotifications {
             let nextPreferences: NoticePreferences = try model.decode(try await engine.notificationPreferences(selected: model.session?.account))
             let nextStatus: ReminderStatus = try model.decode(try await engine.notificationStatus())
             guard model.epoch == epoch, !Task.isCancelled else { return }
+            let previousRegistrationRequired = preferences?.registrationRequired == true
             preferences = nextPreferences; status = nextStatus
+            if !previousRegistrationRequired, nextPreferences.registrationRequired == true,
+               model.cloudAccount, model.unlocked, !model.concealed {
+                Task { await model.push.refresh(model) }
+            }
             let allowed = [.authorized, .provisional, .ephemeral].contains(permission)
             let foreground = UIApplication.shared.applicationState == .active && !model.concealed
             let currentTarget = foreground && model.unlocked ? (activeTargets.last?.1 ?? model.activeNotificationTarget) : nil

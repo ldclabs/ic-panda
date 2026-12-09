@@ -70,14 +70,38 @@ struct AccountView: View {
                 NavigationLink { AccountsView() } label: { Label("Switch account", glyph: .account) }.accessibilityIdentifier("account.switch")
             } header: { Text("Account") }
             Section("Sync and storage") {
+                let pendingSync = model.session?.pendingSync ?? 0
+                let syncing = model.synchronizing || model.contentSync?.running == true
+                let syncPaused = ContentSyncPolicy.needsAttention(model.contentSync)
+                let syncSpinning = syncing || (pendingSync > 0 && model.automaticSyncEnabled && !syncPaused)
                 NavigationLink { SyncSettingsView() } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Label("Account synchronization", glyph: .sync)
-                        if let count = model.session?.pendingSync, count > 0 {
-                            LabeledContent("Waiting to sync", value: count.formatted()).font(.footnote).foregroundStyle(.secondary)
+                    Label {
+                        HStack(spacing: 6) {
+                            Text("Account synchronization")
+                            if syncSpinning || pendingSync > 0 {
+                                Spacer(minLength: 8)
+                                if syncSpinning {
+                                    ProgressView().controlSize(.small).accessibilityHidden(true)
+                                } else {
+                                    Image(systemName: "arrow.triangle.2.circlepath")
+                                        .font(.footnote).foregroundStyle(.secondary)
+                                        .accessibilityHidden(true)
+                                }
+                                if pendingSync > 0 {
+                                    Text(pendingSync.formatted())
+                                        .font(.footnote).monospacedDigit().foregroundStyle(.secondary)
+                                        .countMotion(pendingSync)
+                                        .fixedSize(horizontal: true, vertical: false)
+                                        .accessibilityHidden(true)
+                                }
+                            }
                         }
-                    }
-                }.accessibilityIdentifier("account.sync-settings")
+                        .motion(Motion.fade, reduced: Motion.fade, value: syncSpinning)
+                        .motion(Motion.settle, reduced: Motion.fade, value: pendingSync > 0)
+                    } icon: { AppGlyph.sync.image }
+                }
+                .accessibilityValue(syncAccessibilityValue(syncing: syncing, pending: pendingSync))
+                .accessibilityIdentifier("account.sync-settings")
                 NavigationLink { SubscriptionView() } label: { Label("Plan and usage", glyph: .plan) }.accessibilityIdentifier("account.plan")
                 NavigationLink { SystemIntegrationsView() } label: { Label("System integrations", systemImage: "square.stack.3d.up") }
             }
@@ -190,6 +214,13 @@ struct AccountView: View {
                 Image(systemName: "chevron.forward").font(.caption2).accessibilityHidden(true)
             }.font(.footnote).foregroundStyle(Theme.forest)
         }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func syncAccessibilityValue(syncing: Bool, pending: UInt64) -> String {
+        if syncing && pending > 0 { return String(localized: "Syncing…") + ", " + pending.formatted() }
+        if syncing { return String(localized: "Syncing…") }
+        if pending > 0 { return String(localized: "Waiting to sync") + ", " + pending.formatted() }
+        return ""
     }
 
     private func loadPlan(force: Bool = false) async {

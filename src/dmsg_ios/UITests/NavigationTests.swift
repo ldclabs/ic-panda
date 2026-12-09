@@ -825,6 +825,10 @@ final class AccountNavigationTests: NavigationTestCase {
         header.name = "Account public profile"; header.lifetime = .keepAlways; add(header)
         let syncSettings = app.buttons["account.sync-settings"]
         for _ in 0..<5 where !syncSettings.isHittable { app.swipeUp() }
+        XCTAssertEqual(syncSettings.label, "Account synchronization")
+        XCTAssertEqual(syncSettings.value as? String, "Syncing…, 2")
+        let syncRow = XCTAttachment(screenshot: app.screenshot())
+        syncRow.name = "Account sync row"; syncRow.lifetime = .keepAlways; add(syncRow)
         syncSettings.tap()
         let sync = app.buttons["account.sync"]
         for _ in 0..<4 where !sync.isHittable { app.swipeUp() }
@@ -833,6 +837,31 @@ final class AccountNavigationTests: NavigationTestCase {
         XCTAssertFalse(sync.isEnabled)
         let progress = XCTAttachment(screenshot: app.screenshot())
         progress.name = "Manual sync progress"; progress.lifetime = .keepAlways; add(progress)
+        app.terminate()
+
+        let paused = XCUIApplication()
+        paused.launchArguments = ["--ui-testing", "--ui-sync-paused", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        paused.launch()
+        tab(paused, symbol: "Glyph-account", title: "账户").tap()
+        let pausedRow = paused.buttons["account.sync-settings"]
+        for _ in 0..<5 where !pausedRow.isHittable { paused.swipeUp() }
+        XCTAssertEqual(pausedRow.label, "账号同步")
+        XCTAssertEqual(pausedRow.value as? String, "等待同步, 2")
+        let pausedShot = XCTAttachment(screenshot: paused.screenshot())
+        pausedShot.name = "Account sync row paused zh"; pausedShot.lifetime = .keepAlways; add(pausedShot)
+        paused.terminate()
+
+        let large = XCUIApplication()
+        large.launchArguments = ["--ui-testing", "--ui-syncing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                                 "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        large.launch()
+        tab(large, symbol: "Glyph-account", title: "Account").tap()
+        let largeRow = large.buttons["account.sync-settings"]
+        for _ in 0..<7 where !largeRow.isHittable { large.swipeUp() }
+        XCTAssertTrue(largeRow.isHittable)
+        XCTAssertEqual(largeRow.label, "Account synchronization")
+        let largeShot = XCTAttachment(screenshot: large.screenshot())
+        largeShot.name = "Account sync row en ax"; largeShot.lifetime = .keepAlways; add(largeShot)
     }
 
     /// Unlocking and approval never share a screen: a returning account unlocks, a new device waits.

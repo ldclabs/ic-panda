@@ -441,3 +441,72 @@ async fn notifications_email_control_hint_wakes_unlocked_sync_without_locked_ale
     assert_eq!(status["counts"]["unread"], 0);
     assert_eq!(status["counts"]["unverified"], false);
 }
+
+#[tokio::test]
+async fn notifications_receive_feed_email_entry_wakes_unlocked_email_sync() {
+    use dmsg_client::notifications as notice;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let dir = testing::TempDir::new();
+    let mut c = testing::unlocked(&dir.path("workspace"), false, None);
+    let account = c.session_state().account.unwrap();
+    let device = hex::encode(*c.device_id().unwrap());
+    let context = notice::remote::ReceiveContext {
+        protocol_version: notice::VERSION,
+        account: account.clone(),
+        device,
+        installation: "11".repeat(32),
+        registration: "22".repeat(32),
+        revision: 1,
+        expires_at: now_ms() + 3 * 86_400_000,
+    };
+    let receiver = "33".repeat(32);
+    let account_id: dmsg_types::AccountId = account.parse().unwrap();
+    c.with_notification_store(&account_id, |store| {
+        let mut pref = notice::settings(store)?;
+        pref.enabled = true;
+        notice::configure(store, pref.revision, pref)?;
+        store.set_meta("notification:receive", &context)?;
+        store.set_meta(
+            "notification:credential",
+            &json!({"context": context, "receiver": receiver}),
+        )
+    })
+    .unwrap();
+
+    let server = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    testing::relay_to(&mut c, &format!("http://{}", server.local_addr().unwrap()));
+    let mut mail = notice::Item::new(account.clone(), notice::Target::Email(None), 3, now_ms());
+    mail.sync_seq = 5;
+    mail.unread = Some(2);
+    let task = tokio::spawn(async move {
+        let (mut socket, _) = server.accept().await.unwrap();
+        let mut buf = [0u8; 8192];
+        assert!(socket.read(&mut buf).await.unwrap() > 0);
+        let body = json!({
+            "ok": true,
+            "data": {"entries": [mail], "next_cursor": "1", "complete": true, "gap": false}
+        })
+        .to_string();
+        socket
+            .write_all(
+                format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                )
+                .as_bytes(),
+            )
+            .await
+            .unwrap();
+    });
+
+    let d = std::sync::Arc::new(daemon(&dir, c));
+    let email_wake = d.notifications.email.notified();
+    tokio::pin!(email_wake);
+    email_wake.as_mut().enable();
+    let receive_task = tokio::spawn(crate::notifications::receive_run(d.clone()));
+    tokio::time::timeout(std::time::Duration::from_secs(2), email_wake)
+        .await
+        .expect("email feed entry in receive_run should wake email sync");
+    task.await.unwrap();
+    receive_task.abort();
+}

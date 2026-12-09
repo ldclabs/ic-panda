@@ -159,6 +159,16 @@ class AccountNavigationFlowTest {
         compose.runOnIdle { assertEquals("approvals", client.navigation.state.value.current.page) }
         back()
 
+        val syncRow = row(R.string.text_account_synchronization_77ccb72)
+        if ((client.state.value.session?.pendingSync ?: 0uL) > 0uL) {
+            syncRow.assert(SemanticsMatcher("sync state description") {
+                val stateDesc = it.config.getOrElse(SemanticsProperties.StateDescription) { "" }
+                stateDesc.contains(str(R.string.text_waiting_to_sync_865c0a0)) || stateDesc.contains(str(R.string.text_synchronizing_21e4747))
+            })
+        }
+        compose.onNodeWithText(str(R.string.text_waiting_to_sync_865c0a0)).assertDoesNotExist()
+        capture("account-sync-section")
+
         row(R.string.text_system_integrations_9ea81ce).performClick()
         compose.onNodeWithText(str(R.string.text_password_autofill_872af78)).assertIsDisplayed()
         row(R.string.text_files_app_copies_96ebae6).performClick()

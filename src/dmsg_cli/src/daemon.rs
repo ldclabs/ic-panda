@@ -1282,6 +1282,8 @@ impl Daemon {
         let _ = dmsg_client::sync::retry_early(&client, dmsg_client::sync::RetryCause::Network);
         drop(client);
         self.request_content_sync();
+        self.notifications.inbox.notify_one();
+        self.notifications.receive.notify_one();
     }
 
     pub(crate) fn mcp(&self) -> &crate::mcp_events::McpEvents {

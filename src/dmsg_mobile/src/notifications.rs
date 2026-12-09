@@ -47,7 +47,8 @@ impl MobileEngine {
     ) -> Result<ObjectSnapshot> {
         self.object(move |c| {
             Box::pin(async move {
-                let runtime = notice::Runtime::load(&c.notification_runtime_path(), now_ms())?;
+                let now = now_ms();
+                let runtime = notice::Runtime::load(&c.notification_runtime_path(), now)?;
                 let selected = selected
                     .or(c.session_state().account)
                     .map(|a| account(&a))
@@ -66,14 +67,11 @@ impl MobileEngine {
                     .map(|a| c.notification_settings_conflict(a))
                     .transpose()?
                     .unwrap_or(false);
+                let enabled =
+                    runtime.settings.enabled && settings.as_ref().is_some_and(|s| s.enabled);
                 let registration_required = selected
                     .as_ref()
-                    .map(|a| {
-                        c.with_notification_store(a, |s| {
-                            Ok(s.meta::<bool>("notification:registration_required")?
-                                .unwrap_or(false))
-                        })
-                    })
+                    .map(|a| c.notification_registration_required(a, enabled, now))
                     .transpose()?
                     .unwrap_or(false);
                 Ok(json!({
@@ -300,10 +298,18 @@ impl MobileEngine {
                         }
                     }
                 }
-                if session.unlocked_account().is_some() {
+                let email_pending = if session.unlocked_account().is_some() {
                     let _ = h.with(|c| c.notification_health(now_ms())).await;
-                }
-                Ok(json!({"changed":changed}))
+                    h.with(|c| {
+                        Ok(c.session_state().unlocked_account().is_some()
+                            && c.notification_email_feed_pending()?.is_some())
+                    })
+                    .await
+                    .unwrap_or(false)
+                } else {
+                    false
+                };
+                Ok(json!({"changed": changed, "email_pending": email_pending}))
             })
         })
         .await

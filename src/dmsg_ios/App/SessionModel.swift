@@ -90,6 +90,9 @@ final class SessionModel {
     var domainSetupRecords: [String: ClaimedDomainResponseData] = [:]
     let mailEditor = MailEditorStore()
     var emailRevision = 0
+    private var syncingEmail = false
+    private var syncEmailAgain = false
+    private var syncEmailEpoch: UInt64 = 0
     let letters = LetterWorkspace()
     let feedback = FeedbackWorkspace()
     let vaultEditing = VaultEditing()
@@ -198,6 +201,8 @@ final class SessionModel {
     private var closing: Task<Void, Never>?
     private var authenticationGeneration: UInt64 = 0
     private var lifecycleGeneration: UInt64 = 0
+    private var pushRouteGeneration: UInt64 = 0
+    private var resolvingPushRoute: String?
     private var backgroundFinish: (operation: OperationToken, task: UIBackgroundTaskIdentifier)?
     private var cursorReports: [String: Task<Void, Never>] = [:]
     private var pendingCursorChannels: Set<String> = []
@@ -405,7 +410,7 @@ final class SessionModel {
             self.files = files; self.security = security; self.engine = engine
             try adopt(try await engine.sessionState())
             uncoverIfActive()
-            if let route = DMsgAppDelegate.pendingRoute { await openPushRoute(route) }
+            await openPendingPushRoute()
             await unlockAutomaticallyIfNeeded()
         } catch {
             if openingEpoch == epoch {
@@ -487,12 +492,14 @@ final class SessionModel {
             guard current == epoch else { return false }
             blockedAccounts = Set(accounts)
             await loadChannels()
+            await loadEmailCounts()
             await notifications.refresh(self)
             let synced: [String] = try decode(try await engine.syncBlockedAccounts())
             guard current == epoch else { return false }
             if Set(synced) != blockedAccounts {
                 blockedAccounts = Set(synced)
                 await loadChannels()
+                await loadEmailCounts()
                 await notifications.refresh(self)
             }
             return true
@@ -687,6 +694,44 @@ final class SessionModel {
         emailCounts = counts
     }
 
+    /// Synchronizes native PQ email in the background so message/email badges
+    /// update before the user visits Email. Coalesces concurrent requests.
+    func requestEmailSync(refreshNotifications: Bool = true) {
+        guard cloudAccount, unlocked, !concealed, !uiTesting, engine != nil else { return }
+        if syncingEmail { syncEmailAgain = true; syncEmailEpoch = epoch; return }
+        syncingEmail = true
+        let current = epoch
+        Task { await runEmailSync(epoch: current, refreshNotifications: refreshNotifications) }
+    }
+
+    private func runEmailSync(epoch current: UInt64, refreshNotifications: Bool) async {
+        defer {
+            syncingEmail = false
+            if syncEmailAgain {
+                let target = syncEmailEpoch
+                syncEmailAgain = false
+                if epoch == target { requestEmailSync(refreshNotifications: refreshNotifications) }
+            }
+        }
+        guard current == epoch, cloudAccount, unlocked, !concealed, let engine else { return }
+        struct EmailSyncReport: Decodable { let changed: Bool? }
+        let changed: Bool
+        do {
+            let report: EmailSyncReport = try decode(try await engine.emailsSync())
+            changed = report.changed == true
+        } catch {
+            return
+        }
+        guard current == epoch, !Task.isCancelled else { return }
+        if changed { emailRevision &+= 1 }
+        let previousUnread = emailCounts?.inboxUnread
+        await loadEmailCounts()
+        guard current == epoch, !Task.isCancelled else { return }
+        if refreshNotifications && (changed || emailCounts?.inboxUnread != previousUnread) {
+            await notifications.refresh(self)
+        }
+    }
+
     /// Coarse route target used solely to suppress duplicate foreground alerts without advancing `notified`.
     var activeNotificationTarget: ReminderTarget? {
         guard unlocked, !localAccount, reminderEntry == nil else { return nil }
@@ -725,11 +770,13 @@ final class SessionModel {
             return true
         case .email(let id):
             guard id == nil || emailVerified else { return false }
+            let alreadyInbox = selectedTab == .messages && route.messagesMode == .email && route.emailFolder == .inbox && route.message == nil
             reminderEntry = nil
             selectedTab = .messages
             route.messagesMode = .email
             route.emailFolder = .inbox
             route.message = id.map { "email:" + $0 }
+            if id == nil && alreadyInbox { inboxHints &+= 1 }
             return true
         case .summary(.message):
             reminderEntry = nil
@@ -805,28 +852,82 @@ final class SessionModel {
         })
     }
 
+    func openPendingPushRoute() async {
+        guard let route = DMsgAppDelegate.pendingRoute else { return }
+        await openPushRoute(route)
+    }
+
     func openPushRoute(_ route: String) async {
         if localAccount { DMsgAppDelegate.pendingRoute = route; return }
         automaticUnlock.suppress()
-        guard let files, let engine else { DMsgAppDelegate.pendingRoute = route; return }
+        guard !concealed, session != nil, engine != nil else {
+            DMsgAppDelegate.pendingRoute = route
+            return
+        }
+        guard resolvingPushRoute != route else {
+            if DMsgAppDelegate.pendingRoute == route { DMsgAppDelegate.pendingRoute = nil }
+            return
+        }
+        pushRouteGeneration &+= 1
+        let attemptID = pushRouteGeneration
+        resolvingPushRoute = route
+        defer { if pushRouteGeneration == attemptID { resolvingPushRoute = nil } }
         let current = epoch
-        try? push.load(files)
-        DMsgAppDelegate.pendingRoute = nil
-        do {
-            let destination: ReminderRoute = try decode(try await engine.notificationResolve(route: route))
-            guard current == epoch else { return }
-            if destination.ended || !openWorkspaceReminder(account: destination.account, target: destination.target) {
-                reminderEntry = ReminderEntry(account: destination.account, target: destination.target, ended: destination.ended)
+        if let files { try? push.load(files) }
+        if DMsgAppDelegate.pendingRoute == route { DMsgAppDelegate.pendingRoute = nil }
+        for attempt in 0..<3 {
+            guard let activeEngine = engine else {
+                if DMsgAppDelegate.pendingRoute == nil { DMsgAppDelegate.pendingRoute = route }
+                return
             }
-        } catch {
-            guard current == epoch else { return }
-            // Legacy routes identify only an original account; they never select
-            // another pending request or silently switch the active workspace.
-            if let failure = error as? MobileError, case .Failure(let code) = failure,
-               ["NOT_FOUND", "FORBIDDEN", "AUTH_REQUIRED", "DEVICE_NOT_APPROVED", "INVALID_INPUT"].contains(code) {
-                reminderEntry = ReminderEntry(account: push.account(for: route), ended: true)
-            } else {
-                reminderEntry = ReminderEntry(account: push.account(for: route), retryRoute: route)
+            do {
+                let snapshot = try await activeEngine.notificationResolve(route: route)
+                guard pushRouteGeneration == attemptID, current == epoch, !Task.isCancelled else { return }
+                if concealed || localAccount {
+                    if DMsgAppDelegate.pendingRoute == nil { DMsgAppDelegate.pendingRoute = route }
+                    return
+                }
+                let destination: ReminderRoute = try decode(snapshot)
+                if destination.ended || !openWorkspaceReminder(account: destination.account, target: destination.target) {
+                    reminderEntry = ReminderEntry(account: destination.account, target: destination.target, ended: destination.ended)
+                }
+                return
+            } catch {
+                guard pushRouteGeneration == attemptID, current == epoch, !Task.isCancelled else { return }
+                let locked = (error as? MobileError).map {
+                    if case .Failure(let code) = $0 { return code == "LOCKED" }
+                    return false
+                } ?? false
+                if locked || error is CancellationError {
+                    if concealed || localAccount {
+                        if DMsgAppDelegate.pendingRoute == nil { DMsgAppDelegate.pendingRoute = route }
+                        return
+                    }
+                    if attempt < 2 {
+                        if locked { try? await Task.sleep(for: .milliseconds(100)) }
+                        if let currentEngine = engine,
+                           let state = try? await currentEngine.sessionState(),
+                           pushRouteGeneration == attemptID, current == epoch, !Task.isCancelled,
+                           !concealed, !localAccount {
+                            try? adopt(state)
+                        }
+                        guard pushRouteGeneration == attemptID, current == epoch, !Task.isCancelled else { return }
+                        if concealed || localAccount {
+                            if DMsgAppDelegate.pendingRoute == nil { DMsgAppDelegate.pendingRoute = route }
+                            return
+                        }
+                        continue
+                    }
+                }
+                // Legacy routes identify only an original account; they never select
+                // another pending request or silently switch the active workspace.
+                if let failure = error as? MobileError, case .Failure(let code) = failure,
+                   ["NOT_FOUND", "FORBIDDEN", "AUTH_REQUIRED", "DEVICE_NOT_APPROVED", "INVALID_INPUT"].contains(code) {
+                    reminderEntry = ReminderEntry(account: push.account(for: route), ended: true)
+                } else if reminderEntry?.retryRoute != route {
+                    reminderEntry = ReminderEntry(account: push.account(for: route), retryRoute: route)
+                }
+                return
             }
         }
     }
@@ -1118,8 +1219,7 @@ final class SessionModel {
         await networkReturned(redial: false)
         await checkChannels()
         if let activeChannel { channelHints[activeChannel, default: 0] &+= 1 }
-        inboxHints &+= 1
-        await refreshHintedInbox()
+        await refreshHintedInbox(email: true, legacy: true)
     }
 
     private func receiveHint(kind: String, resource: String?, news: Bool) {
@@ -1155,9 +1255,9 @@ final class SessionModel {
             }
         case "inbox":
             inboxHints &+= 1
-            Task { await refreshHintedInbox() }
+            Task { await refreshHintedInbox(email: false, legacy: true) }
         case "email":
-            Task { await refreshHintedInbox(email: true, receive: news) }
+            Task { await refreshHintedInbox(email: true, legacy: false, receive: news) }
         case "notification":
             Task { await notifications.refresh(self, receive: true) }
         case "connect":
@@ -1166,15 +1266,18 @@ final class SessionModel {
         }
     }
 
-    private func refreshHintedInbox(email: Bool = false, receive: Bool = true) async {
+    private func refreshHintedInbox(email: Bool = false, legacy: Bool = false, receive: Bool = true) async {
         guard let engine, unlocked, !concealed else { return }
         let current = epoch
-        if email {
-            if (try? await engine.emailsSync()) != nil, current == epoch {
-                emailRevision &+= 1
-            }
-        } else {
+        if legacy || !email {
             _ = try? await engine.inbox(refresh: true)
+        }
+        if email {
+            struct EmailSyncReport: Decodable { let changed: Bool? }
+            if let snapshot = try? await engine.emailsSync(), current == epoch {
+                let report: EmailSyncReport? = try? decode(snapshot)
+                if report?.changed != false { emailRevision &+= 1 }
+            }
         }
         guard current == epoch, !Task.isCancelled else { return }
         await loadEmailCounts()
@@ -1275,9 +1378,11 @@ final class SessionModel {
         await loadBlockedAccounts()
         if blockedAccounts != beforeBlocks {
             await loadChannels()
+            await loadEmailCounts()
             await notifications.refresh(self)
         }
         await loadApprovals()
+        requestEmailSync()
     }
 
     func loadChannels() async {
@@ -1432,7 +1537,7 @@ final class SessionModel {
         lifecycle = .resuming
         lifecycleGeneration &+= 1
         let activation = lifecycleGeneration
-        if reuse { uncoverIfActive(); return }
+        if reuse { uncoverIfActive(); await openPendingPushRoute(); return }
         #if DEBUG
         // Model the serialized session read waiting behind a long approval.
         if uiTesting, fixtureApprovalInFlight, backgroundAt == nil {
@@ -1466,6 +1571,7 @@ final class SessionModel {
         }
         guard activation == lifecycleGeneration, UIApplication.shared.applicationState == .active, !Task.isCancelled else { return }
         uncoverIfActive()
+        await openPendingPushRoute()
         if unlocked {
             await updateSyncStatus()
             await networkReturned()
@@ -1479,6 +1585,7 @@ final class SessionModel {
                 for draft in pending { draftSaved(channel: draft.channel, text: draft.text) }
             } catch { report(error) }
             await refresh()
+            requestEmailSync()
             await deviceTransfer.foreground(self)
         } else {
             await unlockAutomaticallyIfNeeded()
@@ -1614,7 +1721,7 @@ final class SessionModel {
                 return await login(passkeyOperation: .login, credentialID: credential)
             }
             signingIntoAnotherAccount = false; uncoverIfActive()
-            if unlocked { await refresh() }
+            if unlocked { await refresh(); requestEmailSync() }
             return true
         } catch {
             guard current == authenticationGeneration else { return false }
@@ -1669,7 +1776,7 @@ final class SessionModel {
             if session?.fastUnlock == true { state = try await engine.unlockFast() }
             else { state = try await engine.refreshAccount() }
             guard current == epoch else { return }
-            try adopt(state); await refresh()
+            try adopt(state); await refresh(); requestEmailSync()
         } catch { if current == epoch { await updateSession(); report(error) } }
     }
 

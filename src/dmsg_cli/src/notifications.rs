@@ -267,6 +267,15 @@ pub(crate) async fn receive_run(d: Arc<Daemon>) {
             let Some(_turn) = d.try_turn(&format!("notifications:{}", context.account)) else {
                 continue;
             };
+            let is_unlocked = session.unlocked_account() == Some(context.account.as_str());
+            let email_before = if is_unlocked {
+                h.with(|c| c.notification_email_feed_pending())
+                    .await
+                    .ok()
+                    .flatten()
+            } else {
+                None
+            };
             let result = core::remote::refresh(&h, &context).await;
             d.note_result("notifications/receive", &result);
             if result.is_ok()
@@ -282,7 +291,24 @@ pub(crate) async fn receive_run(d: Arc<Daemon>) {
             if result == Ok(true) {
                 d.notifications.receive.notify_one();
             }
-            if result.is_ok() {
+            if let Ok(more) = result {
+                if is_unlocked {
+                    let email_after = h
+                        .with(|c| {
+                            if c.session_state().unlocked_account() == Some(context.account.as_str())
+                            {
+                                c.notification_email_feed_pending()
+                            } else {
+                                Ok(None)
+                            }
+                        })
+                        .await
+                        .ok()
+                        .flatten();
+                    if email_after.is_some() && (!more || email_after != email_before) {
+                        d.notifications.email.notify_one();
+                    }
+                }
                 d.notifications.wake.notify_one();
             }
         }

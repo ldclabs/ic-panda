@@ -22,13 +22,30 @@ class NoticePresenter(private val client: ClientController, private val context:
     private var running = false
     private var again = false
     private var receiving = false
+    private var receiveAgain = false
+    private var lastRegistrationRequired = false
     private var active = false
     fun start() { if (active) return; active = true; refresh(receive = true) }
     fun refresh(receive: Boolean = false) {
         if (!active || client.state.value.starting || client.state.value.concealed) return
-        if (receive && !receiving) {
-            receiving = true
-            client.perform({ it.notificationRefresh() }, key = "notices:receive", quiet = true, onError = { receiving = false; refresh() }) { receiving = false; refresh() }
+        if (receive) {
+            if (receiving) {
+                receiveAgain = true
+            } else {
+                receiving = true
+                client.perform({ it.notificationRefresh().decode().objectValue().flag("email_pending") }, key = "notices:receive", quiet = true, onError = {
+                    receiving = false
+                    val more = receiveAgain
+                    receiveAgain = false
+                    refresh(receive = more)
+                }) { emailPending ->
+                    receiving = false
+                    val more = receiveAgain
+                    receiveAgain = false
+                    if (emailPending && client.state.value.unlocked) client.email.syncRemote()
+                    refresh(receive = more)
+                }
+            }
         }
         if (running) { again = true; return }
         val stamp = client.currentStamp() ?: return
@@ -46,12 +63,15 @@ class NoticePresenter(private val client: ClientController, private val context:
                 if (current.global.enabled && current.account?.enabled == true && current.account.categories[plan.category]?.enabled == true && current.global.pausedUntil?.let { it > now.toEpochMilli().toULong() } != true && !quiet)
                     eligible += plan.deliveryId
             }
-            batch to eligible
+            Triple(batch, eligible, preferences.registrationRequired)
         }, key = "notices:presentation", quiet = true, onError = {
             running = false
             if (active) schedule(30_000)
-        }) { (batch, eligible) ->
+        }) { (batch, eligible, registrationRequired) ->
             running = false
+            val needsRegistration = registrationRequired && !lastRegistrationRequired
+            lastRegistrationRequired = registrationRequired
+            if (needsRegistration && client.state.value.unlocked) client.push.reconcile()
             system.remove(batch.remove)
             if (presentedValue.value?.systemId in batch.remove) { dismissTimer?.cancel(); dismissTimer = null; presentedValue.value = null }
             for (plan in batch.plans) {
@@ -116,5 +136,5 @@ class NoticePresenter(private val client: ClientController, private val context:
     private fun schedule(waitMs: Long) { wake?.cancel(); wake = scope.launch { delay(waitMs); if (active) refresh(receive = true) } }
     fun open() { dismissTimer?.cancel(); dismissTimer = null; presentedValue.value?.let { client.requestNotice(checkNotNull(NoticeRoute.parse("local:" + it.systemId))) }; presentedValue.value = null }
     fun dismiss() { dismissTimer?.cancel(); dismissTimer = null; presentedValue.value = null }
-    fun stop() { client.cancelOperation("notices:presentation"); client.cancelOperation("notices:receive"); active = false; running = false; receiving = false; again = false; wake?.cancel(); wake = null; dismissTimer?.cancel(); dismissTimer = null; presentedValue.value = null; testValue.value = null }
+    fun stop() { client.cancelOperation("notices:presentation"); client.cancelOperation("notices:receive"); active = false; running = false; receiving = false; receiveAgain = false; lastRegistrationRequired = false; again = false; wake?.cancel(); wake = null; dismissTimer?.cancel(); dismissTimer = null; presentedValue.value = null; testValue.value = null }
 }

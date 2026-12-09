@@ -29,17 +29,17 @@ struct DMsgApp: App {
                 }
                 .onReceive(NotificationCenter.default.publisher(for: .dmsgPushToken)) { _ in Task { if model.cloudAccount { await model.push.refresh(model) } } }
                 .onReceive(NotificationCenter.default.publisher(for: .dmsgPushRegistrationFailed)) { _ in model.push.registrationFailed() }
-                .onReceive(NotificationCenter.default.publisher(for: .dmsgPushOpen)) { notification in
-                    if let route = notification.object as? String { Task { await model.openPushRoute(route) } }
+                .onReceive(NotificationCenter.default.publisher(for: .dmsgPushOpen)) { _ in
+                    Task { await model.openPendingPushRoute() }
                 }
                 .onChange(of: model.localAccount) { _, local in
-                    if !local, let route = DMsgAppDelegate.pendingRoute { Task { await model.openPushRoute(route) } }
+                    if !local { Task { await model.openPendingPushRoute() } }
                 }
                 .onReceive(NotificationCenter.default.publisher(for: .dmsgPushReceived)) { _ in
                     Task { await model.notifications.refresh(model, receive: true) }
                 }
-                .task(id: "notifications:\(scenePhase == .active):\(model.session != nil):\(model.session?.generation ?? 0)") {
-                    guard !model.localAccount, model.session != nil, scenePhase == .active else { return }
+                .task(id: "notifications:\(scenePhase == .active):\(model.concealed):\(model.session != nil):\(model.session?.generation ?? 0)") {
+                    guard !model.localAccount, !model.concealed, model.session != nil, scenePhase == .active else { return }
                     while !Task.isCancelled {
                         await model.notifications.refresh(model, receive: true)
                         do { try await Task.sleep(for: .seconds(model.pollSeconds(60))) } catch { break }
@@ -84,8 +84,8 @@ struct DMsgApp: App {
                     guard model.cloudAccount, scenePhase == .active, model.unlocked else { return }
                     await model.fileTransfers.watch(model)
                 }
-                .task(id: "maintenance:\(scenePhase == .active):\(model.session?.generation ?? 0)") {
-                    guard scenePhase == .active, model.unlocked else { return }
+                .task(id: "maintenance:\(scenePhase == .active):\(model.concealed):\(model.session?.generation ?? 0)") {
+                    guard scenePhase == .active, !model.concealed, model.unlocked else { return }
                     while !Task.isCancelled {
                         await model.maintenancePass()
                         do { try await Task.sleep(for: .seconds(model.pollSeconds(60))) } catch { break }

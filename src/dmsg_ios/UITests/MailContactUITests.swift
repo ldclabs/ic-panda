@@ -366,6 +366,29 @@ final class MailContactUITests: XCTestCase {
         app.buttons["Allow once"].tap()
         XCTAssertTrue(app.buttons["email.folder"].waitForExistence(timeout: 5))
         XCTAssertTrue(screened.waitForNonExistence(timeout: 5))
+        capture(app, "10-screener-empty-en")
+    }
+
+    func testEmptyMailboxFoldersRenderAcrossLooks() {
+        let looks: [(lang: String, archive: String, empty: String, extra: [String], tag: String)] = [
+            ("zh-Hans", "归档", "暂无邮件", [], "empty-mail-zh-light"),
+            ("zh-Hans", "归档", "暂无邮件", ["--ui-dark"], "empty-mail-zh-dark"),
+            ("ar", "أرشفة", "لا توجد رسائل هنا", [], "empty-mail-ar-light"),
+            ("en", "Archive", "No emails here", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"], "empty-mail-en-ax"),
+        ]
+        for look in looks {
+            let app = launch(look.lang, extra: look.extra)
+            let folder = app.buttons["email.folder"]
+            XCTAssertTrue(folder.waitForExistence(timeout: 8), look.tag)
+            folder.tap()
+            let target = app.buttons[look.archive].firstMatch
+            XCTAssertTrue(target.waitForExistence(timeout: 5), look.tag)
+            target.tap()
+            let emptyLabel = app.staticTexts[look.empty].firstMatch
+            XCTAssertTrue(emptyLabel.waitForExistence(timeout: 5), look.tag)
+            capture(app, look.tag)
+            app.terminate()
+        }
     }
 
     func testAddressIsSavedWithoutAnExtraAddAndComposesMail() {

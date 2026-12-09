@@ -107,6 +107,59 @@ class KitGalleryTest {
         }
     }
 
+    @Test fun accountSyncRowRendersStatesAcrossLooks() {
+        data class SyncLook(val name: String, val dark: Boolean, val rtl: Boolean, val fontScale: Float, val section: String, val label: String)
+        val variants = listOf(
+            SyncLook("sync-en-light", false, false, 1f, "Sync and storage", "Account synchronization"),
+            SyncLook("sync-en-dark", true, false, 1f, "Sync and storage", "Account synchronization"),
+            SyncLook("sync-zh-light", false, false, 1f, "同步与存储", "账号同步"),
+            SyncLook("sync-zh-dark", true, false, 1f, "同步与存储", "账号同步"),
+            SyncLook("sync-ar-rtl", false, true, 1f, "المزامنة والتخزين", "مزامنة الحساب"),
+            SyncLook("sync-en-200", false, false, 2f, "Sync and storage", "Account synchronization"),
+        )
+        var current by mutableStateOf(variants.first())
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density.density, current.fontScale),
+                LocalLayoutDirection provides if (current.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+            ) {
+                DMsgTheme(current.dark) {
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.page) {
+                        Column(Modifier.padding(pagePadding())) {
+                            SectionTitle(current.section)
+                            Section(iconColor = MaterialTheme.colorScheme.secondaryContainer) {
+                                ListRow(current.label, glyph = R.drawable.glyph_sync, trailing = { AccountSyncTrailing(spinning = true, pending = 2uL) }) {}
+                                ListRow(current.label, glyph = R.drawable.glyph_sync, trailing = { AccountSyncTrailing(spinning = true, pending = 0uL) }) {}
+                                ListRow(current.label, glyph = R.drawable.glyph_sync, trailing = { AccountSyncTrailing(spinning = false, pending = 2uL) }) {}
+                                ListRow(current.label, glyph = R.drawable.glyph_sync, trailing = { AccountSyncTrailing(spinning = false, pending = 0uL) }) {}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val output = File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "kit-gallery")
+        output.mkdirs()
+        for (variant in variants) {
+            compose.runOnUiThread { current = variant }
+            compose.mainClock.advanceTimeBy(450)
+            val minimum = with(compose.density) { 48.dp.toPx() } - 1f
+            compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().forEach { node ->
+                val bounds = node.touchBoundsInRoot
+                assertTrue("${variant.name}: touch target $bounds", bounds.width >= minimum && bounds.height >= minimum)
+            }
+            val image = compose.onRoot().captureToImage().asAndroidBitmap()
+            File(output, "${variant.name}.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            image.recycle()
+        }
+        val shell = InstrumentationRegistry.getInstrumentation().uiAutomation
+        for (command in listOf("mkdir -p /sdcard/Download/dmsg-kit-gallery", "cp -r ${output.absolutePath}/. /sdcard/Download/dmsg-kit-gallery/")) {
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(shell.executeShellCommand(command)).use { it.readBytes() }
+        }
+    }
+
     @Composable private fun SettingsPage(rtl: Boolean) {
         var toggled by remember { mutableStateOf(true) }
         var checked by remember { mutableStateOf(false) }

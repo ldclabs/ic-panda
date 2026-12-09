@@ -316,6 +316,34 @@ impl Client {
         })
     }
 
+    /// Whether this account's notification receiver needs device-authenticated
+    /// registration or renewal (explicit failure, v1->v2 upgrade, or <24h left).
+    pub fn notification_registration_required(
+        &self,
+        account: &AccountId,
+        enabled: bool,
+        now: u64,
+    ) -> Result<bool> {
+        self.with_notification_store(account, |s| {
+            if s.meta::<bool>("notification:registration_required")?
+                .unwrap_or(false)
+            {
+                return Ok(true);
+            }
+            if !enabled
+                || !s.meta::<bool>("notification:remote_v2")?.unwrap_or(false)
+                || s.meta::<bool>("notification:revoke_pending")?
+                    .unwrap_or(false)
+            {
+                return Ok(false);
+            }
+            Ok(s.meta::<ReceiveContext>(RECEIVE)?.is_some_and(|ctx| {
+                ctx.protocol_version < super::VERSION
+                    || ctx.expires_at <= now.saturating_add(86_400_000)
+            }))
+        })
+    }
+
     /// Whether the current local account draft conflicts with a remote revision.
     pub fn notification_settings_conflict(&self, account: &AccountId) -> Result<bool> {
         self.with_notification_store(account, |s| {
@@ -1185,6 +1213,37 @@ mod tests {
             Some(renewed)
         );
         server.await.unwrap();
+    }
+
+    #[test]
+    fn notifications_registration_required_flags_outdated_v1_and_expiring_leases_only_when_enabled() {
+        let dir = crate::testing::TempDir::new();
+        let c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id;
+        let now = now_ms();
+
+        let mut old = credential(&c);
+        old.context.protocol_version = 0;
+        old.context.expires_at = now + 3 * 86_400_000;
+        c.save_notification_credential(&old).unwrap();
+
+        // Not flagged until remote_v2 is advertised, and never while disabled.
+        assert!(!c.notification_registration_required(&account, true, now).unwrap());
+        c.workspace
+            .store
+            .set_meta("notification:remote_v2", &true)
+            .unwrap();
+        assert!(!c.notification_registration_required(&account, false, now).unwrap());
+        assert!(c.notification_registration_required(&account, true, now).unwrap());
+
+        // Fresh v2 lease clears the upgrade flag; <24h remaining re-flags it.
+        old.context.protocol_version = super::super::VERSION;
+        c.save_notification_credential(&old).unwrap();
+        assert!(!c.notification_registration_required(&account, true, now).unwrap());
+
+        old.context.expires_at = now + 3_600_000;
+        c.save_notification_credential(&old).unwrap();
+        assert!(c.notification_registration_required(&account, true, now).unwrap());
     }
 
     #[test]

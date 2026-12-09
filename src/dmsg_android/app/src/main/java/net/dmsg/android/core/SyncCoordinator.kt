@@ -14,8 +14,9 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
     private var owner: SessionStamp? = null
     private var sync: Job? = null
     private var hints: Job? = null
-    var automatic = true
-        private set
+    private val automaticMutable = MutableStateFlow(true)
+    val automaticEnabled = automaticMutable.asStateFlow()
+    val automatic: Boolean get() = automaticMutable.value
     private val constraint = MutableStateFlow(false)
     val constrained = constraint.asStateFlow()
 
@@ -51,6 +52,7 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
                             if (connected) {
                                 client.safety.syncBlocks()
                                 client.letters.refresh()
+                                client.email.syncRemote()
                             }
                         } }
                         override fun hint(kind: String, resource: String?, news: Boolean) {
@@ -69,8 +71,8 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
     }
 
     fun setAutomatic(enabled: Boolean) {
-        if (automatic == enabled) return
-        automatic = enabled; stop(clear = false); start()
+        if (automaticMutable.value == enabled) return
+        automaticMutable.value = enabled; stop(clear = false); start()
     }
     fun setConstrained(value: Boolean) {
         if (constraint.value == value) return

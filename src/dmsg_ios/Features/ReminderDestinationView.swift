@@ -26,7 +26,7 @@ struct ReminderDestinationView: View {
     @State private var loadedEpoch: UInt64?
     @State private var accessed = false
     private var matchingAccount: Bool { destination.account == model.session?.account }
-    private var scope: String { "\(model.epoch):\(model.unlocked):\(model.session?.account ?? "")" }
+    private var scope: String { "\(model.epoch):\(model.unlocked):\(model.concealed):\(model.session?.account ?? "")" }
 
     var body: some View {
         Group {
@@ -63,7 +63,7 @@ struct ReminderDestinationView: View {
                 state(title: unavailable.title, detail: unavailable.detail, symbol: "clock") { }
             } else if failed && !ready {
                 state(title: String(localized: "Unable to open reminder"), detail: String(localized: "Connection unavailable. Your saved content stays on this device."), symbol: "wifi.slash") {
-                    Button("Retry") { Task { await load() } }.buttonStyle(.borderedProminent).tint(Theme.forestFill)
+                    Button("Retry") { Task { await load(force: true) } }.buttonStyle(.borderedProminent).tint(Theme.forestFill)
                         .controlSize(.large).accessibilityIdentifier("reminders.retry")
                 }
             } else if ready && loadedEpoch == model.epoch {
@@ -138,7 +138,9 @@ struct ReminderDestinationView: View {
         await model.fastUnlock()
     }
 
-    private func load() async {
+    private func load(force: Bool = false) async {
+        if !force && ready && loadedEpoch == model.epoch && matchingAccount && model.unlocked { return }
+        guard !model.concealed else { return }
         ready = false; failed = false; unavailable = nil
         channel = nil; letter = nil; approval = nil; item = nil; loadedEpoch = nil
         guard !destination.ended, destination.retryRoute == nil, matchingAccount, model.unlocked else { return }
@@ -221,9 +223,12 @@ struct ReminderDestinationView: View {
             ready = true
         } catch {
             guard epoch == model.epoch, !Task.isCancelled else { return }
-            if let core = error as? MobileError, case .Failure(let code) = core, let reason = ReminderUnavailable(code: code) {
-                unavailable = reason
-            } else { failed = true }
+            if let core = error as? MobileError, case .Failure(let code) = core {
+                if code == "LOCKED" && model.concealed { return }
+                if let reason = ReminderUnavailable(code: code) { unavailable = reason; return }
+            }
+            if error is CancellationError { return }
+            failed = true
         }
     }
 }

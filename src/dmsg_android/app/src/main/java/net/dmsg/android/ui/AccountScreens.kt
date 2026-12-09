@@ -5,6 +5,9 @@ import net.dmsg.android.R
 import net.dmsg.android.platform.str
 import net.dmsg.android.platform.localizedNumber
 import net.dmsg.android.platform.approvalTitle
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -22,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -35,6 +39,9 @@ import net.dmsg.core.*
 @Composable fun AccountScreen(client: ClientController, state: UiState, go: (String) -> Unit, openLogin: (String) -> Unit) {
     var signingOut by remember { mutableStateOf(false) }
     val updateState by client.appUpdates.state.collectAsStateWithLifecycle()
+    val syncStatus by client.synchronization.status.collectAsStateWithLifecycle()
+    val automaticSync by client.synchronization.automaticEnabled.collectAsStateWithLifecycle()
+    val syncConstrained by client.synchronization.constrained.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(workspaceScrollState(client.navigation, "account:index")).padding(pagePadding())) {
         AccountIdentityHeader(client, openLogin)
         SectionTitle(str(R.string.text_identity_and_security_b4f1b0c))
@@ -50,7 +57,21 @@ import net.dmsg.core.*
         }
         SectionTitle(str(R.string.text_sync_and_storage_6513532))
         Section(iconColor = MaterialTheme.colorScheme.secondaryContainer) {
-            ListRow(str(R.string.text_account_synchronization_77ccb72), glyph = R.drawable.glyph_sync) { go("sync") }
+            val pendingSync = state.session?.pendingSync ?: 0uL
+            val syncing = state.working("sync:manual") || syncStatus?.running == true
+            val syncSpinning = syncing || (pendingSync > 0uL && automaticSync && !syncConstrained && syncStatus?.error == null)
+            val syncState = when {
+                syncing && pendingSync > 0uL -> str(R.string.text_synchronizing_21e4747) + ", " + localizedNumber(pendingSync)
+                syncing -> str(R.string.text_synchronizing_21e4747)
+                pendingSync > 0uL -> str(R.string.text_waiting_to_sync_865c0a0) + ", " + localizedNumber(pendingSync)
+                else -> null
+            }
+            ListRow(
+                str(R.string.text_account_synchronization_77ccb72),
+                modifier = Modifier.semantics { if (syncState != null) stateDescription = syncState },
+                glyph = R.drawable.glyph_sync,
+                trailing = { AccountSyncTrailing(syncSpinning, pendingSync) },
+            ) { go("sync") }
             ListRow(str(R.string.text_plan_and_usage_acf1a9a), glyph = R.drawable.glyph_plan) { go("membership") }
             ListRow(str(R.string.text_system_integrations_9ea81ce), icon = Icons.Outlined.Layers) { go("system-integrations") }
         }
@@ -84,6 +105,40 @@ import net.dmsg.core.*
         text = { Text(str(R.string.text_encrypted_content_stays_on_this_device_saved_login_and_quick_unlo_40bc13b)) },
         confirmButton = { TextButton(onClick = { signingOut = false; client.logout() }) { Text(str(R.string.text_sign_out_7bfa045), color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(onClick = { signingOut = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+}
+
+/** Compact trailing sync indicator for the Account screen row; keeps status off a second line. */
+@Composable internal fun AccountSyncTrailing(spinning: Boolean, pending: ULong) {
+    val active = spinning || pending > 0uL
+    val shown = retained(if (active) spinning to pending else null)
+    AnimatedVisibility(active, enter = fadeIn(Motion.effects()), exit = fadeOut(Motion.effectsFast())) {
+        shown?.let { (isSpinning, count) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (isSpinning) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp).clearAndSetSemantics {},
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Icon(
+                        Icons.Outlined.Sync,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (count > 0uL) {
+                    Text(
+                        localizedNumber(count),
+                        style = MaterialTheme.typography.bodyMedium.tabular(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.clearAndSetSemantics {},
+                    )
+                }
+            }
+        }
+    }
 }
 
 /** The app theme as one segmented control: following the system, light or dark. */

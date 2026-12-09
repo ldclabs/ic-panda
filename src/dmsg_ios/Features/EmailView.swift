@@ -1103,6 +1103,7 @@ private struct EmailDetailView: View {
                 guard epoch == model.epoch, !model.concealed, !Task.isCancelled else { return }
                 detail?.summary.read = true
                 await onChanged()
+                await model.notifications.refresh(model)
             }
             if !Task.isCancelled && !model.concealed && !loaded.summary.legacy && ["inbox", "sent", "archive"].contains(loaded.summary.folder) {
                 await loadThread()
@@ -1125,6 +1126,7 @@ private struct EmailDetailView: View {
                 if model.route.message == "email:" + anchor { model.route.message = nil }
             } else { await load() }
             await onChanged()
+            await model.notifications.refresh(model)
         } catch {
             model.report(error)
         }
@@ -1140,6 +1142,7 @@ private struct EmailDetailView: View {
             if allowSender || decision == "block" { model.noteContactsChanged() }
             model.notice = String(localized: "Saved")
             await onChanged()
+            await model.notifications.refresh(model)
         } catch {
             model.report(error)
         }
