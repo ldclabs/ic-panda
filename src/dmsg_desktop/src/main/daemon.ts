@@ -83,6 +83,8 @@ export class Daemon extends EventEmitter {
 
   get connected() { return this.connection.kind === 'ready' }
 
+  get connecting() { return this.connection.kind === 'connecting' || this.connection.kind === 'initializing' }
+
   private get socket(): WebSocket | null {
     const state = this.connection
     return state.kind === 'ready' ? state.socket
@@ -327,7 +329,10 @@ export class Daemon extends EventEmitter {
 
   close() {
     const was = this.connected
+    const hadError = this.lastError !== undefined
     this.stopConnection()
-    if (was) this.emit('state')
+    this.lastError = undefined
+    this.delay = 1000
+    if (was || hadError) this.emit('state')
   }
 }

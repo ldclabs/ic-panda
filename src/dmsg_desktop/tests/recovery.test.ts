@@ -103,6 +103,45 @@ test('closing an initializing connection cannot revive it or close its replaceme
   assert.equal(resyncs, 1)
 })
 
+test('close clears stale disconnect errors and connecting tracks active startup attempts', async (t) => {
+  const server = new WebSocketServer({ port: 0, host: '127.0.0.1' })
+  await new Promise<void>(resolve => server.on('listening', resolve))
+  let releaseRuntime!: () => void
+  let states = 0
+  server.on('connection', socket => socket.on('message', raw => {
+    socket.send(JSON.stringify({ id: JSON.parse(String(raw)).id, result: {} }))
+  }))
+  const daemon = new Daemon({
+    home: '', binary: 'unprepared',
+    fixed: { url: `http://127.0.0.1:${(server.address() as { port: number }).port}`, token: 'test' },
+    resolveRuntime: async () => {
+      await new Promise<void>(resolve => { releaseRuntime = resolve })
+      return { binary: 'verified', version: '1.6.1' }
+    }
+  })
+  t.after(() => { daemon.close(); for (const socket of server.clients) socket.terminate(); server.close() })
+  daemon.on('state', () => states++)
+  const opening = daemon.connect()
+  await until(() => !!releaseRuntime)
+  assert.equal(daemon.connected, false)
+  assert.equal(daemon.connecting, true)
+  releaseRuntime()
+  await opening
+  assert.equal(daemon.connected, true)
+  assert.equal(daemon.connecting, false)
+
+  // Simulate the daemon closing its socket right before `applyUpdate` calls `daemon.close()`.
+  for (const socket of server.clients) socket.terminate()
+  await until(() => daemon.lastError === 'connection closed')
+  assert.equal(daemon.connected, false)
+  assert.equal(daemon.connecting, false)
+  const beforeClose = states
+  daemon.close()
+  assert.equal(daemon.lastError, undefined)
+  assert.equal(daemon.connecting, false)
+  assert.equal(states, beforeClose + 1)
+})
+
 test('only reviewed reads recover; account changes discard an old retry result', async () => {
   for (const method of ['feedback/get', 'secrets/mounts/list', 'wallet/rpc']) assert.equal(isRead(method), true, method)
   for (const method of ['feedback/save', 'feedback/send', 'secrets/mounts/start', 'wallet/rpc_set']) assert.equal(isRead(method), false, method)

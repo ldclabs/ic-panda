@@ -29,7 +29,7 @@ import {
   type IpcMainInvokeEvent
 } from 'electron'
 import { createHash } from 'node:crypto'
-import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
@@ -53,6 +53,7 @@ import type { NoticeActive } from '../shared/contract'
 import { textFor } from './text'
 import { boundsOnScreen, isViewRoute, readDesktopState, type DesktopState } from './desktop-state'
 import { trayVariant } from './tray-state'
+import { waitForDaemonExit } from './update'
 import { Updates } from './updater'
 import { handleBrokenOutput } from './stdio'
 import { Shortcuts } from './shortcuts'
@@ -89,6 +90,7 @@ let approval: BrowserWindow | null = null
 let tray: Tray | null = null
 let trayImages: Record<ReturnType<typeof trayVariant>, Electron.NativeImage> | null = null
 let quitting = false
+let installingUpdate = false
 let waiting = 0
 let noticeEpoch = 0
 let noticeHistoryLoaded = false
@@ -1020,7 +1022,13 @@ handle('dmsg:set-appearance', 'main', async (_event, next: string) => {
   await writeFile(appearanceFile(), next)
   applyAppearance(next)
 })
-handle('dmsg:connection', 'any', () => ({ connected: daemon.connected, error: daemon.lastError, recovery: daemon.recovery.state }))
+handle('dmsg:connection', 'any', () => ({
+  connected: daemon.connected,
+  connecting: daemon.connecting,
+  updating: installingUpdate,
+  error: installingUpdate ? undefined : daemon.lastError,
+  recovery: daemon.recovery.state
+}))
 handle('dmsg:reconnect', 'any', () => (daemon.connected ? undefined : daemon.connect()))
 handle('dmsg:restart-locked-service', 'any', async (_event, session: string) => {
   if (typeof session !== 'string' || !session) throw new DaemonError('INVALID_INPUT', 'Missing locked session')
@@ -1389,11 +1397,15 @@ function applyUpdate() {
     // A copied secret leaves first, so the installing quit is never held.
     async () => {
       quitting = true
+      installingUpdate = true
       daemon.close()
-      await forgetCopied()
+      broadcast('dmsg:event', { type: 'connection/changed' })
+      await Promise.all([forgetCopied(), waitForDaemonExit(() => existsSync(join(home, 'daemon.json')))])
     },
     async () => {
       quitting = false
+      installingUpdate = false
+      broadcast('dmsg:event', { type: 'connection/changed' })
       await daemon.connect()
     },
     text

@@ -581,6 +581,8 @@ pub async fn run(home: Home, port: u16) -> Result<()> {
                 _ = terminated() => {}
                 _ = stopping.stop.notified() => {}
             }
+            stopping.stopping.store(true, Ordering::SeqCst);
+            stopping.mcp.arrived.notify_waiters();
             // The system unmounts while the share still answers.
             stopping.nearby.cancel_all().await;
             stopping.stop_secret_mounts().await;

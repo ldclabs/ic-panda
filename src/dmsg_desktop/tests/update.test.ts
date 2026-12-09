@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { textFor } from '../src/main/text.ts'
-import { describe, stopForUpdate } from '../src/main/update.ts'
+import { describe, stopForUpdate, waitForDaemonExit } from '../src/main/update.ts'
 
 test('an update waits for work in flight, then defers without interrupting when declined', async () => {
   let clock = 0
@@ -76,4 +76,28 @@ test('RPC failures and malformed replies never authorize installation', async ()
     if (++calls === 1) return { stopped: false, in_flight: { root_rotation: true } }
     throw new Error('EXECUTION_UNKNOWN')
   }, async () => true, 0), /EXECUTION_UNKNOWN/)
+})
+
+test('waitForDaemonExit settles as soon as the daemon exits and bounds slow exits', async () => {
+  let clock = 0
+  let polls = 0
+  const exited = await waitForDaemonExit(
+    () => ++polls < 3,
+    5_000,
+    async (ms) => void (clock += ms),
+    () => clock
+  )
+  assert.equal(exited, true)
+  assert.equal(polls, 3)
+  assert.equal(clock, 200)
+
+  let slowClock = 0
+  const timedOut = await waitForDaemonExit(
+    () => true,
+    300,
+    async (ms) => void (slowClock += ms),
+    () => slowClock
+  )
+  assert.equal(timedOut, false)
+  assert.equal(slowClock, 300)
 })

@@ -14,6 +14,10 @@ export interface DaemonEvent {
 /** Where the desktop's connection to its daemon stands. */
 export interface Connection {
   connected: boolean
+  /** True while a connection or daemon startup attempt is actively running. */
+  connecting?: boolean
+  /** True while the app intentionally stopped its daemon to install an update and restart. */
+  updating?: boolean
   /** Why the last try failed, as `dmsg` said it; a window folds this under its details. */
   error?: string
   recovery?: 'idle' | 'recovering' | 'offline'

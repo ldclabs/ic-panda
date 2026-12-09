@@ -49,3 +49,23 @@ export async function stopForUpdate(
     }
   }
 }
+
+/**
+ * Wait briefly for a stopping daemon to remove its discovery file before the
+ * platform updater replaces the bundle and relaunches the app. Never blocks
+ * installation indefinitely; the new app's `dmsg start` still waits for the
+ * home lock if shutdown takes longer.
+ */
+export async function waitForDaemonExit(
+  running: () => boolean,
+  waitMs = 5_000,
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+  now: () => number = Date.now
+): Promise<boolean> {
+  const deadline = now() + waitMs
+  while (running()) {
+    if (now() >= deadline) return false
+    await sleep(100)
+  }
+  return true
+}

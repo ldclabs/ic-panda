@@ -25,9 +25,35 @@ use std::time::{Duration, Instant};
 /// How long `dmsg start` waits for the daemon to listen. Allows time for a
 /// macOS Keychain permission dialog after a signing-team change.
 const START_TIMEOUT: Duration = Duration::from_secs(120);
+/// How long lifecycle transitions wait for an exiting or starting daemon to settle the home lock.
+const EXIT_TIMEOUT: Duration = Duration::from_secs(30);
 
 fn unavailable(error: impl std::fmt::Display) -> Failure {
     Failure::new("UNAVAILABLE", error.to_string())
+}
+
+fn daemon_is_stopping(error: &Failure) -> bool {
+    error.code == "DAEMON_STOPPED"
+        || (error.code == "UNAVAILABLE" && error.message.contains("the daemon is stopping"))
+}
+
+/// Wait until the daemon releases the home's lock and remove any stale discovery file.
+async fn wait_for_exit(home: &Home, wait: Duration) -> Result<(), Failure> {
+    let deadline = Instant::now() + wait;
+    loop {
+        match home.lock() {
+            Ok(_lock) => {
+                home.unpublish();
+                return Ok(());
+            }
+            Err(dmsg_types::Error::Locked) => {}
+            Err(error) => return Err(unavailable(error)),
+        }
+        if Instant::now() >= deadline {
+            return Err(unavailable("the daemon did not exit"));
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
 }
 
 /// Read the home's owner credential at most once and cache it for this command.
@@ -75,32 +101,74 @@ async fn running_remote(
     }
 }
 
+/// Resolve any running or transitioning daemon before spawning a new one:
+/// a current or newer daemon is returned; an older idle or already-stopping
+/// daemon is drained until the lock clears; an older busy daemon is left
+/// running; and a daemon holding the lock without answering `/daemon/status`
+/// yet (mid-exit or mid-start) is waited on instead of spawning a colliding
+/// child process.
+async fn settle_existing(
+    home: &Home,
+    owner_token: &mut Option<String>,
+    wait: Duration,
+) -> Result<Option<Value>, Failure> {
+    let deadline = Instant::now() + wait;
+    loop {
+        match running_remote(home, owner_token).await {
+            Ok(Some((remote, status))) => {
+                let older = status["version"]
+                    .as_str()
+                    .is_some_and(|version| release::newer(VERSION, version));
+                if !older {
+                    return Ok(Some(status));
+                }
+                match drain_with_remote(home, remote, false, Duration::ZERO).await {
+                    Ok(()) => return Ok(None),
+                    Err(error) if error.code == "BUSY" => return Ok(Some(status)),
+                    Err(error) => return Err(error),
+                }
+            }
+            Ok(None) => match home.lock() {
+                Ok(_lock) => {
+                    home.unpublish();
+                    return Ok(None);
+                }
+                Err(dmsg_types::Error::Locked) => {
+                    if Instant::now() >= deadline {
+                        return Err(unavailable("the previous daemon did not exit"));
+                    }
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                }
+                Err(error) => return Err(unavailable(error)),
+            },
+            Err(error)
+                if error.code == "UNAVAILABLE"
+                    && owner_token.is_some()
+                    && Instant::now() < deadline =>
+            {
+                // `owner_token` was already read, so this `UNAVAILABLE` came from
+                // `/daemon/status` mid-shutdown (e.g. connection reset or 503), not
+                // from credential storage. Wait for the daemon to finish exiting or answer.
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
+            Err(error) => return Err(error),
+        }
+    }
+}
+
 /// Start the daemon in the background unless one runs; returns its status.
 /// A running daemon older than this binary, such as one left running while
 /// its binary was upgraded, gives way once nothing is in flight; a busy one
 /// keeps running until a later start.
 pub async fn start(home: &Home, exe: &Path) -> Result<Value, Failure> {
-    let mut owner_token = None;
-    if let Some((remote, status)) = running_remote(home, &mut owner_token).await? {
-        let older = status["version"]
-            .as_str()
-            .is_some_and(|version| release::newer(VERSION, version));
-        if !older
-            || drain_with_remote(home, remote, false, Duration::ZERO)
-                .await
-                .is_err()
-        {
-            return Ok(status);
-        }
-    }
-    // Report a bad configuration before starting the child.
+    // Report a bad configuration before touching the home lock or spawning.
     home.settings()
         .map_err(|e| Failure::new("INVALID_INPUT", e.to_string()))?;
-    let dir = std::path::absolute(&home.dir).map_err(unavailable)?;
-    // Prepare the owner's private home before opening the child's log.
-    if let Ok(_lock) = home.lock() {
-        home.unpublish();
+    let mut owner_token = None;
+    if let Some(status) = settle_existing(home, &mut owner_token, EXIT_TIMEOUT).await? {
+        return Ok(status);
     }
+    let dir = std::path::absolute(&home.dir).map_err(unavailable)?;
     let logs = crate::logs::dir(&dir);
     std::fs::create_dir_all(&logs).map_err(unavailable)?;
     let log_path = logs.join("stderr.log");
@@ -123,10 +191,22 @@ pub async fn start(home: &Home, exe: &Path) -> Result<Value, Failure> {
     let mut child = command.spawn().map_err(unavailable)?;
     let deadline = Instant::now() + START_TIMEOUT;
     loop {
-        if let Some((_, status)) = running_remote(home, &mut owner_token).await? {
-            return Ok(status);
+        match running_remote(home, &mut owner_token).await {
+            Ok(Some((_, status))) => return Ok(status),
+            Ok(None) => {}
+            Err(error)
+                if error.code == "UNAVAILABLE"
+                    && owner_token.is_some()
+                    && Instant::now() < deadline => {}
+            Err(error) => return Err(error),
         }
         if child.try_wait().map_err(unavailable)?.is_some() {
+            // Another process may have won the home lock right before our child did.
+            if matches!(home.lock(), Err(dmsg_types::Error::Locked))
+                && let Some(status) = settle_existing(home, &mut owner_token, EXIT_TIMEOUT).await?
+            {
+                return Ok(status);
+            }
             let text = std::fs::read_to_string(&log_path).unwrap_or_default();
             let last = text.lines().last().unwrap_or("no diagnostics");
             return Err(unavailable(format!("the daemon exited: {last}")));
@@ -137,7 +217,7 @@ pub async fn start(home: &Home, exe: &Path) -> Result<Value, Failure> {
                 log_path.display()
             )));
         }
-        tokio::time::sleep(Duration::from_millis(200)).await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
     }
 }
 
@@ -183,9 +263,24 @@ async fn drain_with_remote(
     let deadline = Instant::now() + wait;
     let mut told = false;
     loop {
-        let reply = remote
+        let reply = match remote
             .call("daemon/stop", json!({"if_idle": !interrupt}))
-            .await?;
+            .await
+        {
+            Ok(reply) => reply,
+            Err(error) if daemon_is_stopping(&error) => break,
+            Err(error)
+                if error.code == "UNAVAILABLE"
+                    && (home.discovery().is_none()
+                        || remote
+                            .status()
+                            .await
+                            .is_err_and(|e| e.code == "DAEMON_STOPPED")) =>
+            {
+                break;
+            }
+            Err(error) => return Err(error),
+        };
         if reply["stopped"] == true {
             break;
         }
@@ -204,15 +299,7 @@ async fn drain_with_remote(
         }
         tokio::time::sleep(Duration::from_secs(2)).await;
     }
-    // Gone once it released the home's lock.
-    let deadline = Instant::now() + Duration::from_secs(30);
-    while home.lock().is_err() {
-        if Instant::now() > deadline {
-            return Err(unavailable("the daemon did not exit"));
-        }
-        tokio::time::sleep(Duration::from_millis(200)).await;
-    }
-    Ok(())
+    wait_for_exit(home, EXIT_TIMEOUT).await
 }
 
 /// `dmsg restart`.
@@ -354,5 +441,162 @@ mod tests {
             cached_owner_token(&home, &mut cache).unwrap(),
             "secret-owner-token"
         );
+    }
+
+    async fn mock_daemon(
+        status: Value,
+        stop_reply: Value,
+    ) -> (u16, tokio::task::JoinHandle<()>) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+            .await
+            .unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let task = tokio::spawn(async move {
+            loop {
+                let Ok((mut stream, _)) = listener.accept().await else {
+                    break;
+                };
+                let mut request = Vec::new();
+                let mut buf = [0u8; 4096];
+                while let Ok(n) = stream.read(&mut buf).await {
+                    if n == 0 {
+                        break;
+                    }
+                    request.extend_from_slice(&buf[..n]);
+                    let text = String::from_utf8_lossy(&request);
+                    let Some(end) = text.find("\r\n\r\n") else {
+                        continue;
+                    };
+                    let length = text[..end]
+                        .to_ascii_lowercase()
+                        .lines()
+                        .find_map(|l| l.strip_prefix("content-length:"))
+                        .map_or(0, |v| v.trim().parse::<usize>().unwrap_or(0));
+                    if request.len() >= end + 4 + length {
+                        break;
+                    }
+                }
+                let head = String::from_utf8_lossy(&request);
+                let body = if head.starts_with("GET /daemon/status") {
+                    status.to_string()
+                } else {
+                    stop_reply.to_string()
+                };
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = stream.write_all(response.as_bytes()).await;
+            }
+        });
+        (port, task)
+    }
+
+    #[tokio::test]
+    async fn settle_existing_waits_for_an_already_stopping_older_daemon() {
+        let dir = TempDir::new();
+        let home = file_home(&dir);
+        std::fs::write(home.dir.join("owner.token"), "token\n").unwrap();
+        let held = home.lock().unwrap();
+        let (port, task) = mock_daemon(
+            json!({"version": "0.0.1"}),
+            json!({"jsonrpc": "2.0", "id": 1, "error": {"code": -32000, "message": "the daemon is stopping", "data": {"code": "UNAVAILABLE"}}}),
+        )
+        .await;
+        home.publish(&crate::home::Discovery {
+            port,
+            pid: 0,
+            instance: "old".into(),
+        })
+        .unwrap();
+
+        let releaser = tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(150)).await;
+            task.abort();
+            drop(held);
+        });
+        let settled = settle_existing(&home, &mut None, Duration::from_secs(5))
+            .await
+            .unwrap();
+        releaser.await.unwrap();
+        assert!(settled.is_none());
+        assert!(home.discovery().is_none());
+    }
+
+    #[tokio::test]
+    async fn settle_existing_waits_for_lock_without_discovery_and_mid_shutdown_eof() {
+        let dir = TempDir::new();
+        let home = file_home(&dir);
+        std::fs::write(home.dir.join("owner.token"), "token\n").unwrap();
+
+        // Case 1: old daemon removed daemon.json but has not exited and released its lock yet.
+        let held = home.lock().unwrap();
+        let releaser = tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(150)).await;
+            drop(held);
+        });
+        assert!(
+            settle_existing(&home, &mut None, Duration::from_secs(5))
+                .await
+                .unwrap()
+                .is_none()
+        );
+        releaser.await.unwrap();
+
+        // Case 2: old daemon drops the /daemon/status socket mid-shutdown before releasing its lock.
+        let held = home.lock().unwrap();
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+            .await
+            .unwrap();
+        let port = listener.local_addr().unwrap().port();
+        home.publish(&crate::home::Discovery {
+            port,
+            pid: 0,
+            instance: "dying".into(),
+        })
+        .unwrap();
+        let server = tokio::spawn(async move {
+            if let Ok((stream, _)) = listener.accept().await {
+                drop(stream);
+            }
+            tokio::time::sleep(Duration::from_millis(150)).await;
+            drop(held);
+        });
+        assert!(
+            settle_existing(&home, &mut None, Duration::from_secs(5))
+                .await
+                .unwrap()
+                .is_none()
+        );
+        server.await.unwrap();
+        assert!(home.discovery().is_none());
+    }
+
+    #[tokio::test]
+    async fn settle_existing_keeps_a_genuinely_busy_older_daemon() {
+        let dir = TempDir::new();
+        let home = file_home(&dir);
+        std::fs::write(home.dir.join("owner.token"), "token\n").unwrap();
+        let _held = home.lock().unwrap();
+        let (port, task) = mock_daemon(
+            json!({"version": "0.0.1"}),
+            json!({"jsonrpc": "2.0", "id": 1, "result": {"stopped": false, "in_flight": {"root_rotation": true}}}),
+        )
+        .await;
+        home.publish(&crate::home::Discovery {
+            port,
+            pid: 0,
+            instance: "busy".into(),
+        })
+        .unwrap();
+
+        let status = settle_existing(&home, &mut None, Duration::from_secs(5))
+            .await
+            .unwrap()
+            .expect("busy older daemon stays running");
+        assert_eq!(status["version"], "0.0.1");
+        task.abort();
     }
 }

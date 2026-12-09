@@ -32,17 +32,20 @@
   type ViewSession = { key: string; status: any }
   type Connection =
     | { kind: 'verifying'; view: ViewSession | null; error?: string }
-    | { kind: 'disconnected'; view: ViewSession | null; error?: string }
+    | { kind: 'disconnected'; view: ViewSession | null; error?: string; connecting?: boolean; updating?: boolean }
     | { kind: 'verified'; view: ViewSession }
   let connection = $state<Connection>({ kind: 'verifying', view: null })
   const status = $derived(connection.view?.status ?? null)
   const viewSession = $derived(connection.view?.key ?? null)
   const verifiedConnection = $derived(connection.kind === 'verified')
-  const connectionError = $derived(connection.kind === 'verified' ? undefined : connection.error)
+  const updating = $derived(connection.kind === 'disconnected' && !!connection.updating)
+  const connecting = $derived(connection.kind === 'disconnected' && !!connection.connecting)
+  const connectionError = $derived(connection.kind === 'verified' || updating ? undefined : connection.error)
   let reconnecting = $state(false)
   /** The status last read: the shell keeps showing it while the next is read, where the views are gone at once. */
   let lastStatus = $state<any>(null)
   let showProgress = $state(false)
+  let failureElapsed = $state(false)
   let showFailure = $state(false)
   /** How many accounts this device holds, read while logged out: none means a first run. */
   let accounts = $state<number | null>(null)
@@ -50,9 +53,9 @@
   const blocked = $derived(!verifiedConnection)
   // Cover a cold start and any retained forms immediately. A session change
   // already removed its contents, so a fast verification needs no overlay.
-  const covered = $derived(blocked && (!lastStatus || viewSession !== null || showProgress))
+  const covered = $derived(blocked && (!lastStatus || viewSession !== null || showProgress || updating))
   const hasConnectionError = $derived(!!connectionError)
-  const failed = $derived(showFailure && hasConnectionError)
+  const failed = $derived(showFailure && hasConnectionError && !updating)
 
   let stateRevision = 0
 
@@ -61,7 +64,16 @@
     try {
       const remote = await window.dmsg.connection()
       if (revision !== stateRevision) return
-      if (!remote.connected) { connection = { kind: 'disconnected', view: connection.view, error: remote.error }; return }
+      if (!remote.connected) {
+        connection = {
+          kind: 'disconnected',
+          view: connection.view,
+          error: remote.updating ? undefined : remote.error,
+          connecting: !!remote.connecting,
+          updating: !!remote.updating
+        }
+        return
+      }
       if (connection.kind === 'disconnected') connection = { kind: 'verifying', view: connection.view }
       const next: any = await call('daemon/status')
       if (revision !== stateRevision) return
@@ -81,6 +93,18 @@
       connection = { kind: 'verified', view: { key, status: next } }
     } catch (error) {
       if (revision !== stateRevision) return
+      const remote = await window.dmsg.connection().catch(() => null)
+      if (revision !== stateRevision) return
+      if (remote && !remote.connected) {
+        connection = {
+          kind: 'disconnected',
+          view: connection.view,
+          error: remote.updating ? undefined : remote.error,
+          connecting: !!remote.connecting,
+          updating: !!remote.updating
+        }
+        return
+      }
       connection = { kind: 'verifying', view: connection.view, error: error instanceof Error ? error.message : String(error) }
     }
   })
@@ -111,17 +135,34 @@
   $effect(() => {
     showProgress = false
     if (!blocked) return
+    if (updating) { showProgress = true; return }
     const timer = setTimeout(() => (showProgress = true), 400)
     return () => clearTimeout(timer)
   })
 
   $effect(() => {
-    showFailure = false
+    failureElapsed = false
     if (!hasConnectionError) return
     // Start at the first error, even after a slow launch. Allow the daemon's
     // initial automatic retries (1, 2 and 4 seconds) before offering recovery.
-    const timer = setTimeout(() => (showFailure = true), 10_000)
+    const timer = setTimeout(() => {
+      failureElapsed = true
+      void refresh()
+    }, 10_000)
     return () => clearTimeout(timer)
+  })
+
+  $effect(() => {
+    if (!hasConnectionError) { showFailure = false; return }
+    // Keep startup progress visible while a retry (such as `dmsg start`
+    // draining an older daemon or checking a newly signed binary) is still running.
+    if (failureElapsed && !connecting) showFailure = true
+  })
+
+  $effect(() => {
+    if (!failureElapsed || !connecting || showFailure) return
+    const timer = setInterval(() => void refresh(), 1000)
+    return () => clearInterval(timer)
   })
 
   async function reconnect() {
@@ -217,7 +258,7 @@
           <Brand class="h-8 w-7" />
           <span class="text-title-2 leading-none font-extrabold tracking-[-0.04em]">{t('productName')}</span>
         </div>
-        <Progress label={lastStatus ? t('daemonDisconnected') : t('desktopStarting')} />
+        <Progress label={updating ? t('restartToUpdate') : lastStatus ? t('daemonDisconnected') : t('desktopStarting')} />
       </div>
     {/if}
   </div>
