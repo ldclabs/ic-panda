@@ -612,6 +612,8 @@
 	<string>承認する前に、両方の端末に同じコードが表示されていることを確認してください。</string>
 	<key>Check the name and destination folder, then try again.</key>
 	<string>名前と保存先フォルダを確認して、もう一度お試しください。</string>
+	<key>Check the recipients, sender, and message details, then try again.</key>
+	<string>宛先、差出人、メッセージの内容を確認してからもう一度お試しください。</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>アクセスがまだ必要かどうかを判断する前に、このデバイスのアクティビティを確認してください。</string>
 	<key>Checking for updates…</key>
@@ -1278,6 +1280,8 @@
 	<string>有効なアカウントIDを入力してください。</string>
 	<key>Enter a valid date.</key>
 	<string>有効な日付を入力してください。</string>
+	<key>Enter a valid email address, @handle, or account ID.</key>
+	<string>有効なメールアドレス、@handle、またはアカウント ID を入力してください。</string>
 	<key>Enter a valid email address.</key>
 	<string>有効なメールアドレスを入力してください。</string>
 	<key>Enter a valid website address.</key>
@@ -2640,6 +2644,8 @@
 	<string>受信者のアドレス</string>
 	<key>Recipient has not published a dMsg Email key yet.</key>
 	<string>受信者はまだ dMsg メール鍵を公開していません。</string>
+	<key>Recipient not found. Check the @handle or account ID and try again.</key>
+	<string>宛先が見つかりません。@handle またはアカウント ID を確認してもう一度お試しください。</string>
 	<key>Recipients</key>
 	<string>受信者</string>
 	<key>Reconcile original execution</key>
@@ -3194,6 +3200,8 @@
 	<string>資産を選択</string>
 	<key>Select an email</key>
 	<string>Select an email</string>
+	<key>Select an outbound email address in Sender, or set up a handle, alias, or custom domain in Email settings.</key>
+	<string>差出人で送信用メールアドレスを選択するか、メール設定でハンドル・エイリアス・カスタムドメインを設定してください。</string>
 	<key>Select attachments to import</key>
 	<string>インポートする添付ファイルを選択してください</string>
 	<key>Select attachments to share</key>
@@ -3262,6 +3270,8 @@
 	<string>送信</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>送信または受信の設定が変わりました。この手紙を再試行してください。再び失敗する場合は、あなたと受信者の両方が dMsg のロックを解除して同期した後、もう一度お試しください。</string>
+	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
+	<string>外部メールアドレスへの送信には有料プランが必要です。@handle またはアカウント ID を使って dMsg ユーザーへメールを送ることは引き続き可能です。</string>
 	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
 	<string>送信が拒否されました。宛先の本人確認と送信権限を確認してください。</string>
 	<key>Sent</key>

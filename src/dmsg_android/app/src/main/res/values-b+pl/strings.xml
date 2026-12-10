@@ -340,15 +340,20 @@
     <string name="mail_key_not_published" formatted="false">"Nie opublikowano"</string>
     <string name="mail_key_title" formatted="false">"Klucz szyfrowania poczty"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Nie można potwierdzić publikacji"</string>
+    <string name="mail_outbound_plan_required" formatted="false">"Wysyłanie na zewnętrzne adresy e-mail wymaga płatnego planu. Nadal możesz wysyłać wiadomości do użytkowników dMsg przez @handle lub identyfikator konta."</string>
     <string name="mail_policy_stale" formatted="false">"Ustawienia wysyłania lub odbierania się zmieniły. Ponów wysłanie tego listu. Jeśli nadal się nie uda, Ty i odbiorca powinniście odblokować dMsg i zsynchronizować dane przed kolejną próbą."</string>
     <string name="mail_pq_tls" formatted="false">"Wymagaj postkwantowego TLS"</string>
     <string name="mail_recipient_hint" formatted="false">"@nazwa lub e-mail"</string>
+    <string name="mail_recipient_invalid" formatted="false">"Wpisz prawidłowy adres e-mail, @handle lub identyfikator konta."</string>
     <string name="mail_recipient_key_missing" formatted="false">"Odbiorca nie opublikował jeszcze klucza e-mail dMsg."</string>
     <string name="mail_recipient_key_stale" formatted="false">"Ustawienia odbierania u odbiorcy wymagają aktualizacji. Poproś odbiorcę o odblokowanie dMsg i synchronizację, a następnie ponów wysłanie tego listu."</string>
+    <string name="mail_recipient_not_found" formatted="false">"Nie znaleziono odbiorcy. Sprawdź @handle lub identyfikator konta i spróbuj ponownie."</string>
     <string name="mail_recipients" formatted="false">"Odbiorcy"</string>
     <string name="mail_saved" formatted="false">"Zapisano"</string>
+    <string name="mail_send_invalid_input" formatted="false">"Sprawdź odbiorców, nadawcę i szczegóły wiadomości, a następnie spróbuj ponownie."</string>
     <string name="mail_send_refused" formatted="false">"Odmowa wysyłki. Sprawdź tożsamość odbiorców i swoje uprawnienia do wysyłania."</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"Nie udało się wczytać pozostałych adresów nadawcy."</string>
+    <string name="mail_sender_required" formatted="false">"Wybierz adres wychodzący w polu Nadawca lub skonfiguruj handle, alias albo własną domenę w ustawieniach poczty."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
     <string name="mail_skipped" formatted="false">"Pominięte"</string>
     <string name="mail_smtp" formatted="false">"Przychodzący SMTP"</string>

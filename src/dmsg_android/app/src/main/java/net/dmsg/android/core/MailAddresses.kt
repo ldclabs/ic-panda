@@ -106,6 +106,19 @@ private val handlePattern = Regex("[a-zA-Z0-9][a-zA-Z0-9_]{0,18}")
 
 internal fun validMailRecipient(value: String): Boolean = when {
     value.startsWith('@') -> handlePattern.matches(value.drop(1))
-    '@' in value -> validMailbox(value)
-    else -> validAccount(value.lowercase()) || handlePattern.matches(value)
+    '@' in value -> {
+        if (!validMailbox(value)) {
+            false
+        } else {
+            val lower = value.lowercase()
+            if (lower.endsWith("@dmsg.net")) {
+                val base = lower.removeSuffix("@dmsg.net").substringBefore('+')
+                if ('-' !in base && '.' !in base) validAccount(base) || handlePattern.matches(base)
+                else true
+            } else {
+                true
+            }
+        }
+    }
+    else -> validAccount(value.lowercase())
 }

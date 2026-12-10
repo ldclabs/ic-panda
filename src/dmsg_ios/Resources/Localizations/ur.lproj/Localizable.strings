@@ -612,6 +612,8 @@
 	<string>منظوری سے پہلے دیکھیں کہ دونوں آلات پر ایک ہی کوڈ دکھائی دے رہا ہے۔</string>
 	<key>Check the name and destination folder, then try again.</key>
 	<string>نام اور منزل کے فولڈر کو چیک کر کے دوبارہ کوشش کریں۔</string>
+	<key>Check the recipients, sender, and message details, then try again.</key>
+	<string>وصول کنندگان، مرسل، اور پیغام کی تفصیلات چیک کریں، پھر دوبارہ کوشش کریں۔</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>یہ فیصلہ کرنے سے پہلے کہ رسائی کی ضرورت ہے یا نہیں اس آلہ کی سرگرمی چیک کریں۔</string>
 	<key>Checking for updates…</key>
@@ -1278,6 +1280,8 @@
 	<string>درست اکاؤنٹ ID درج کریں۔</string>
 	<key>Enter a valid date.</key>
 	<string>ایک درست تاریخ درج کریں۔</string>
+	<key>Enter a valid email address, @handle, or account ID.</key>
+	<string>درست ای میل پتہ، @handle، یا اکاؤنٹ آئی ڈی درج کریں۔</string>
 	<key>Enter a valid email address.</key>
 	<string>درست ای میل پتہ درج کریں۔</string>
 	<key>Enter a valid website address.</key>
@@ -2640,6 +2644,8 @@
 	<string>وصول کنندہ کا پتہ</string>
 	<key>Recipient has not published a dMsg Email key yet.</key>
 	<string>وصول کنندہ نے ابھی تک dMsg ای میل کلید شائع نہیں کی ہے۔</string>
+	<key>Recipient not found. Check the @handle or account ID and try again.</key>
+	<string>وصول کنندہ نہیں ملا۔ @handle یا اکاؤنٹ آئی ڈی چیک کریں اور دوبارہ کوشش کریں۔</string>
 	<key>Recipients</key>
 	<string>وصول کنندگان</string>
 	<key>Reconcile original execution</key>
@@ -3194,6 +3200,8 @@
 	<string>اثاثہ منتخب کریں</string>
 	<key>Select an email</key>
 	<string>Select an email</string>
+	<key>Select an outbound email address in Sender, or set up a handle, alias, or custom domain in Email settings.</key>
+	<string>مرسل میں کوئی آؤٹ باؤنڈ ای میل پتہ منتخب کریں، یا ای میل سیٹنگز میں ہینڈل، عرفی نام، یا کسٹم ڈومین سیٹ اپ کریں۔</string>
 	<key>Select attachments to import</key>
 	<string>درآمد کرنے کے لیے منسلکات کو منتخب کریں</string>
 	<key>Select attachments to share</key>
@@ -3262,6 +3270,8 @@
 	<string>ارسال</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>بھیجنے یا وصول کرنے کی ترتیبات بدل گئی ہیں۔ یہ خط دوبارہ بھیجیں۔ اگر پھر بھی ناکام ہو تو آپ اور وصول کنندہ دونوں dMsg کا لاک کھول کر سنک کریں، پھر دوبارہ کوشش کریں۔</string>
+	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
+	<string>بیرونی ای میل پتوں پر بھیجنے کے لیے پیڈ پلان درکار ہے۔ آپ اب بھی @handle یا اکاؤنٹ آئی ڈی کے ذریعے dMsg صارفین کو ای میل بھیج سکتے ہیں۔</string>
 	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
 	<string>ارسال کی درخواست مسترد ہوگئی۔ وصول کنندگان کی شناخت اور ارسال کی اجازتیں جانچیں۔</string>
 	<key>Sent</key>

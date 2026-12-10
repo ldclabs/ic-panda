@@ -340,15 +340,20 @@
     <string name="mail_key_not_published" formatted="false">"게시되지 않음"</string>
     <string name="mail_key_title" formatted="false">"이메일 암호화 키"</string>
     <string name="mail_key_unconfirmed" formatted="false">"게시 상태를 확인할 수 없음"</string>
+    <string name="mail_outbound_plan_required" formatted="false">"외부 이메일 주소로 보내려면 유료 플랜이 필요합니다. @handle 또는 계정 ID로 dMsg 사용자에게 이메일을 보내는 것은 계속 이용할 수 있습니다."</string>
     <string name="mail_policy_stale" formatted="false">"발신 또는 수신 설정이 변경되었습니다. 이 편지를 다시 보내세요. 계속 실패하면 본인과 받는 사람 모두 dMsg 잠금을 해제하고 동기화한 후 다시 시도하세요."</string>
     <string name="mail_pq_tls" formatted="false">"양자 내성 TLS 필수"</string>
     <string name="mail_recipient_hint" formatted="false">"@사용자 이름 또는 이메일"</string>
+    <string name="mail_recipient_invalid" formatted="false">"유효한 이메일 주소, @handle 또는 계정 ID를 입력하세요."</string>
     <string name="mail_recipient_key_missing" formatted="false">"받는 사람이 아직 dMsg 이메일 키를 게시하지 않았습니다."</string>
     <string name="mail_recipient_key_stale" formatted="false">"받는 사람의 수신 설정을 업데이트해야 합니다. 상대방에게 dMsg 잠금을 해제하고 동기화해 달라고 요청한 후 이 편지를 다시 보내세요."</string>
+    <string name="mail_recipient_not_found" formatted="false">"받는 사람을 찾을 수 없습니다. @handle 또는 계정 ID를 확인한 후 다시 시도하세요."</string>
     <string name="mail_recipients" formatted="false">"수신자"</string>
     <string name="mail_saved" formatted="false">"저장됨"</string>
+    <string name="mail_send_invalid_input" formatted="false">"받는 사람, 보내는 사람 및 메시지 세부 정보를 확인한 후 다시 시도하세요."</string>
     <string name="mail_send_refused" formatted="false">"전송이 거부되었습니다. 수신자 신원과 전송 권한을 확인하세요."</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"다른 발신 주소를 불러올 수 없습니다."</string>
+    <string name="mail_sender_required" formatted="false">"보내는 사람에서 발신 이메일 주소를 선택하거나, 이메일 설정에서 핸들, 별칭 또는 사용자 지정 도메인을 설정하세요."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
     <string name="mail_skipped" formatted="false">"건너뜀"</string>
     <string name="mail_smtp" formatted="false">"수신 SMTP"</string>

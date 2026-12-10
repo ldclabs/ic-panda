@@ -340,15 +340,20 @@
     <string name="mail_key_not_published" formatted="false">"प्रकाशित नहीं हुई"</string>
     <string name="mail_key_title" formatted="false">"ईमेल एन्क्रिप्शन कुंजी"</string>
     <string name="mail_key_unconfirmed" formatted="false">"प्रकाशन की पुष्टि नहीं हो सकी"</string>
+    <string name="mail_outbound_plan_required" formatted="false">"बाहरी ईमेल पतों पर भेजने के लिए सशुल्क प्लान आवश्यक है। आप अभी भी @handle या खाता ID से dMsg उपयोगकर्ताओं को ईमेल कर सकते हैं।"</string>
     <string name="mail_policy_stale" formatted="false">"पत्र भेजने या पाने की सेटिंग बदल गई है। इस पत्र को दोबारा भेजें। अगर फिर भी विफल हो, तो आप और प्राप्तकर्ता दोनों dMsg अनलॉक करके सिंक करें और फिर कोशिश करें।"</string>
     <string name="mail_pq_tls" formatted="false">"पोस्ट-क्वांटम TLS आवश्यक"</string>
     <string name="mail_recipient_hint" formatted="false">"@नाम या ईमेल"</string>
+    <string name="mail_recipient_invalid" formatted="false">"कोई मान्य ईमेल पता, @handle या खाता ID दर्ज करें।"</string>
     <string name="mail_recipient_key_missing" formatted="false">"प्राप्तकर्ता ने अभी तक dMsg ईमेल कुंजी प्रकाशित नहीं की है।"</string>
     <string name="mail_recipient_key_stale" formatted="false">"प्राप्तकर्ता की पत्र पाने की सेटिंग अपडेट करनी है। उनसे dMsg अनलॉक करके सिंक करने को कहें, फिर इस पत्र को दोबारा भेजें।"</string>
+    <string name="mail_recipient_not_found" formatted="false">"प्राप्तकर्ता नहीं मिला। @handle या खाता ID जांचें और पुनः प्रयास करें।"</string>
     <string name="mail_recipients" formatted="false">"प्राप्तकर्ता"</string>
     <string name="mail_saved" formatted="false">"सहेजा गया"</string>
+    <string name="mail_send_invalid_input" formatted="false">"प्राप्तकर्ताओं, प्रेषक और संदेश विवरण की जांच करें, फिर पुनः प्रयास करें।"</string>
     <string name="mail_send_refused" formatted="false">"भेजने से इनकार किया गया। प्राप्तकर्ताओं की पहचान और भेजने की अपनी अनुमतियाँ जाँचें।"</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"प्रेषक के अन्य पते लोड नहीं हो सके।"</string>
+    <string name="mail_sender_required" formatted="false">"प्रेषक में एक आउटबाउंड ईमेल पता चुनें, या ईमेल सेटिंग्स में हैंडल, उपनाम या कस्टम डोमेन सेट अप करें।"</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
     <string name="mail_skipped" formatted="false">"छोड़े गए"</string>
     <string name="mail_smtp" formatted="false">"इनकमिंग SMTP"</string>

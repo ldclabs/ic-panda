@@ -25,9 +25,15 @@ class EmailModelsTest {
         assertTrue(externalMailRecipient("studio-71+tag@dmsg.net", ""))
         assertTrue(externalMailRecipient("leila@dmsg.net", "studio-71@dmsg.net"))
         assertFalse(validMailRecipient("not@@example.test"))
+        assertFalse(validMailRecipient("alice"))
+        assertFalse(validMailRecipient("@_bad"))
+        assertFalse(validMailRecipient("bad!@dmsg.net"))
         assertFalse(validMailbox("x@-example.test"))
         assertTrue(validMailRecipient("name+tag@example.test"))
         assertTrue(validMailRecipient("@studio_1"))
+        assertTrue(validMailRecipient("040g2081040g2081040g"))
+        assertTrue(validMailRecipient("ada+work@dmsg.net"))
+        assertTrue(validMailRecipient("studio-71+tag@dmsg.net"))
     }
 
     @Test fun exportedAttachmentsRequireBothTheDeclaredSizeAndDigest() {

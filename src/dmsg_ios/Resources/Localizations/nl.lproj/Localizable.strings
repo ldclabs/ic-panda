@@ -612,6 +612,8 @@
 	<string>Controleer vóór goedkeuring of beide apparaten dezelfde code tonen.</string>
 	<key>Check the name and destination folder, then try again.</key>
 	<string>Controleer de naam en doelmap en probeer het opnieuw.</string>
+	<key>Check the recipients, sender, and message details, then try again.</key>
+	<string>Controleer de ontvangers, afzender en berichtgegevens en probeer het opnieuw.</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>Controleer de activiteit van dit apparaat voordat je beslist of er nog steeds toegang nodig is.</string>
 	<key>Checking for updates…</key>
@@ -1278,6 +1280,8 @@
 	<string>Voer een geldige account-ID in.</string>
 	<key>Enter a valid date.</key>
 	<string>Voer een geldige datum in.</string>
+	<key>Enter a valid email address, @handle, or account ID.</key>
+	<string>Voer een geldig e-mailadres, @handle of account-ID in.</string>
 	<key>Enter a valid email address.</key>
 	<string>Voer een geldig e-mailadres in.</string>
 	<key>Enter a valid website address.</key>
@@ -2640,6 +2644,8 @@
 	<string>Adres van ontvanger</string>
 	<key>Recipient has not published a dMsg Email key yet.</key>
 	<string>De ontvanger heeft nog geen dMsg-e-mailsleutel gepubliceerd.</string>
+	<key>Recipient not found. Check the @handle or account ID and try again.</key>
+	<string>Ontvanger niet gevonden. Controleer de @handle of het account-ID en probeer het opnieuw.</string>
 	<key>Recipients</key>
 	<string>Ontvangers</string>
 	<key>Reconcile original execution</key>
@@ -3194,6 +3200,8 @@
 	<string>Activum selecteren</string>
 	<key>Select an email</key>
 	<string>Select an email</string>
+	<key>Select an outbound email address in Sender, or set up a handle, alias, or custom domain in Email settings.</key>
+	<string>Selecteer een uitgaand e-mailadres bij Afzender, of stel een handle, alias of aangepast domein in via de e-mailinstellingen.</string>
 	<key>Select attachments to import</key>
 	<string>Selecteer bijlagen om te importeren</string>
 	<key>Select attachments to share</key>
@@ -3262,6 +3270,8 @@
 	<string>Versturen</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>De verzend- of ontvangstinstellingen zijn gewijzigd. Probeer deze brief opnieuw. Als het blijft mislukken, moeten jij en de ontvanger dMsg ontgrendelen en synchroniseren voordat je het opnieuw probeert.</string>
+	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
+	<string>Verzenden naar externe e-mailadressen vereist een betaald abonnement. Je kunt nog steeds dMsg-gebruikers mailen via @handle of account-ID.</string>
 	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
 	<string>Verzenden geweigerd. Controleer de identiteit van de ontvangers en je verzendrechten.</string>
 	<key>Sent</key>

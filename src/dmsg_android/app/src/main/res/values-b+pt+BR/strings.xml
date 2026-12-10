@@ -340,15 +340,20 @@
     <string name="mail_key_not_published" formatted="false">"Não publicada"</string>
     <string name="mail_key_title" formatted="false">"Chave de criptografia de e-mail"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Não foi possível confirmar a publicação"</string>
+    <string name="mail_outbound_plan_required" formatted="false">"Enviar para endereços de e-mail externos exige um plano pago. Você ainda pode enviar e-mails para usuários do dMsg usando @handle ou ID de conta."</string>
     <string name="mail_policy_stale" formatted="false">"As configurações de envio ou recebimento mudaram. Tente enviar esta carta novamente. Se ainda falhar, você e o destinatário devem desbloquear o dMsg e sincronizar antes de tentar de novo."</string>
     <string name="mail_pq_tls" formatted="false">"Exigir TLS pós-quântico"</string>
     <string name="mail_recipient_hint" formatted="false">"@usuário ou e-mail"</string>
+    <string name="mail_recipient_invalid" formatted="false">"Digite um endereço de e-mail válido, @handle ou ID de conta."</string>
     <string name="mail_recipient_key_missing" formatted="false">"O destinatário ainda não publicou uma chave de e-mail dMsg."</string>
     <string name="mail_recipient_key_stale" formatted="false">"As configurações de recebimento do destinatário precisam ser atualizadas. Peça que desbloqueie o dMsg e sincronize; depois, tente enviar esta carta novamente."</string>
+    <string name="mail_recipient_not_found" formatted="false">"Destinatário não encontrado. Verifique o @handle ou o ID da conta e tente novamente."</string>
     <string name="mail_recipients" formatted="false">"Destinatários"</string>
     <string name="mail_saved" formatted="false">"Salvo"</string>
+    <string name="mail_send_invalid_input" formatted="false">"Verifique os destinatários, o remetente e os detalhes da mensagem e tente novamente."</string>
     <string name="mail_send_refused" formatted="false">"Envio recusado. Confira a identidade dos destinatários e suas permissões de envio."</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"Não foi possível carregar os outros endereços de remetente."</string>
+    <string name="mail_sender_required" formatted="false">"Selecione um endereço de e-mail de saída em Remetente ou configure um handle, alias ou domínio personalizado nas configurações de E-mail."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
     <string name="mail_skipped" formatted="false">"Ignorados"</string>
     <string name="mail_smtp" formatted="false">"SMTP de entrada"</string>

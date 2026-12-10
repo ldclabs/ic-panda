@@ -340,15 +340,20 @@
     <string name="mail_key_not_published" formatted="false">"Belum diterbitkan"</string>
     <string name="mail_key_title" formatted="false">"Kunci enkripsi email"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Publikasi belum dapat dikonfirmasi"</string>
+    <string name="mail_outbound_plan_required" formatted="false">"Mengirim ke alamat email eksternal memerlukan paket berbayar. Anda tetap dapat mengirim email ke pengguna dMsg melalui @handle atau ID akun."</string>
     <string name="mail_policy_stale" formatted="false">"Pengaturan pengiriman atau penerimaan telah berubah. Coba kirim surat ini lagi. Jika masih gagal, Anda dan penerima perlu membuka kunci dMsg dan menyinkronkan sebelum mencoba lagi."</string>
     <string name="mail_pq_tls" formatted="false">"Wajibkan TLS pascakuantum"</string>
     <string name="mail_recipient_hint" formatted="false">"@nama atau email"</string>
+    <string name="mail_recipient_invalid" formatted="false">"Masukkan alamat email yang valid, @handle, atau ID akun."</string>
     <string name="mail_recipient_key_missing" formatted="false">"Penerima belum memublikasikan kunci Email dMsg."</string>
     <string name="mail_recipient_key_stale" formatted="false">"Pengaturan penerimaan penerima perlu diperbarui. Minta mereka membuka kunci dMsg dan menyinkronkan, lalu coba kirim surat ini lagi."</string>
+    <string name="mail_recipient_not_found" formatted="false">"Penerima tidak ditemukan. Periksa @handle atau ID akun lalu coba lagi."</string>
     <string name="mail_recipients" formatted="false">"Penerima"</string>
     <string name="mail_saved" formatted="false">"Disimpan"</string>
+    <string name="mail_send_invalid_input" formatted="false">"Periksa penerima, pengirim, dan detail pesan, lalu coba lagi."</string>
     <string name="mail_send_refused" formatted="false">"Pengiriman ditolak. Periksa identitas penerima dan izin pengiriman Anda."</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"Alamat pengirim lainnya tidak dapat dimuat."</string>
+    <string name="mail_sender_required" formatted="false">"Pilih alamat email keluar di Pengirim, atau atur handle, alias, atau domain khusus di pengaturan Email."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
     <string name="mail_skipped" formatted="false">"Dilewati"</string>
     <string name="mail_smtp" formatted="false">"SMTP masuk"</string>

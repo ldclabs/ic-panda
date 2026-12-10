@@ -340,15 +340,20 @@
     <string name="mail_key_not_published" formatted="false">"প্রকাশিত হয়নি"</string>
     <string name="mail_key_title" formatted="false">"ইমেল এনক্রিপশন কী"</string>
     <string name="mail_key_unconfirmed" formatted="false">"প্রকাশের অবস্থা নিশ্চিত করা যায়নি"</string>
+    <string name="mail_outbound_plan_required" formatted="false">"বাহ্যিক ইমেইল ঠিকানায় পাঠাতে পেইড প্ল্যান প্রয়োজন। আপনি এখনও @handle বা অ্যাকাউন্ট আইডি দিয়ে dMsg ব্যবহারকারীদের ইমেইল করতে পারবেন।"</string>
     <string name="mail_policy_stale" formatted="false">"পাঠানো বা গ্রহণের সেটিংস বদলেছে। এই চিঠিটি আবার পাঠান। তবুও ব্যর্থ হলে আপনি ও প্রাপক দুজনেই dMsg আনলক করে সিঙ্ক করুন, তারপর আবার চেষ্টা করুন।"</string>
     <string name="mail_pq_tls" formatted="false">"পোস্ট-কোয়ান্টাম TLS আবশ্যক"</string>
     <string name="mail_recipient_hint" formatted="false">"@নাম বা ইমেল"</string>
+    <string name="mail_recipient_invalid" formatted="false">"একটি বৈধ ইমেইল ঠিকানা, @handle বা অ্যাকাউন্ট আইডি লিখুন।"</string>
     <string name="mail_recipient_key_missing" formatted="false">"প্রাপক এখনো কোনো dMsg ইমেইল কী প্রকাশ করেননি।"</string>
     <string name="mail_recipient_key_stale" formatted="false">"প্রাপকের চিঠি পাওয়ার সেটিংস আপডেট করা দরকার। তাঁকে dMsg আনলক করে সিঙ্ক করতে বলুন, তারপর এই চিঠিটি আবার পাঠান।"</string>
+    <string name="mail_recipient_not_found" formatted="false">"প্রাপক পাওয়া যায়নি। @handle বা অ্যাকাউন্ট আইডি যাচাই করে আবার চেষ্টা করুন।"</string>
     <string name="mail_recipients" formatted="false">"প্রাপক"</string>
     <string name="mail_saved" formatted="false">"সংরক্ষিত"</string>
+    <string name="mail_send_invalid_input" formatted="false">"প্রাপক, প্রেরক এবং বার্তার বিবরণ যাচাই করে আবার চেষ্টা করুন।"</string>
     <string name="mail_send_refused" formatted="false">"পাঠানোর অনুরোধ প্রত্যাখ্যাত হয়েছে। প্রাপকদের পরিচয় ও পাঠানোর অনুমতি যাচাই করুন।"</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"অন্য প্রেরক ঠিকানাগুলি লোড করা যায়নি।"</string>
+    <string name="mail_sender_required" formatted="false">"প্রেরক-এ একটি আউটবাউন্ড ইমেইল ঠিকানা নির্বাচন করুন, অথবা ইমেইল সেটিংসে হ্যান্ডেল, উপনাম বা কাস্টম ডোমেইন সেট আপ করুন।"</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
     <string name="mail_skipped" formatted="false">"বাদ দেওয়া হয়েছে"</string>
     <string name="mail_smtp" formatted="false">"আগত SMTP"</string>

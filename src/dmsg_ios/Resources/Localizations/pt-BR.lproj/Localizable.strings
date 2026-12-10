@@ -612,6 +612,8 @@
 	<string>Antes de aprovar, confira se os dois dispositivos mostram o mesmo código.</string>
 	<key>Check the name and destination folder, then try again.</key>
 	<string>Confira o nome e a pasta de destino e tente novamente.</string>
+	<key>Check the recipients, sender, and message details, then try again.</key>
+	<string>Verifique os destinatários, o remetente e os detalhes da mensagem e tente novamente.</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>Verifique a atividade deste dispositivo antes de decidir se o acesso ainda é necessário.</string>
 	<key>Checking for updates…</key>
@@ -1278,6 +1280,8 @@
 	<string>Insira um ID de conta válido.</string>
 	<key>Enter a valid date.</key>
 	<string>Insira uma data válida.</string>
+	<key>Enter a valid email address, @handle, or account ID.</key>
+	<string>Digite um endereço de e-mail válido, @handle ou ID de conta.</string>
 	<key>Enter a valid email address.</key>
 	<string>Insira um endereço de e-mail válido.</string>
 	<key>Enter a valid website address.</key>
@@ -2640,6 +2644,8 @@
 	<string>Endereço do destinatário</string>
 	<key>Recipient has not published a dMsg Email key yet.</key>
 	<string>O destinatário ainda não publicou uma chave de e-mail dMsg.</string>
+	<key>Recipient not found. Check the @handle or account ID and try again.</key>
+	<string>Destinatário não encontrado. Verifique o @handle ou o ID da conta e tente novamente.</string>
 	<key>Recipients</key>
 	<string>Destinatários</string>
 	<key>Reconcile original execution</key>
@@ -3194,6 +3200,8 @@
 	<string>Selecionar ativo</string>
 	<key>Select an email</key>
 	<string>Select an email</string>
+	<key>Select an outbound email address in Sender, or set up a handle, alias, or custom domain in Email settings.</key>
+	<string>Selecione um endereço de e-mail de saída em Remetente ou configure um handle, alias ou domínio personalizado nas configurações de E-mail.</string>
 	<key>Select attachments to import</key>
 	<string>Selecione anexos para importar</string>
 	<key>Select attachments to share</key>
@@ -3262,6 +3270,8 @@
 	<string>Enviando</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>As configurações de envio ou recebimento mudaram. Tente enviar esta carta novamente. Se ainda falhar, você e o destinatário devem desbloquear o dMsg e sincronizar antes de tentar de novo.</string>
+	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
+	<string>Enviar para endereços de e-mail externos exige um plano pago. Você ainda pode enviar e-mails para usuários do dMsg usando @handle ou ID de conta.</string>
 	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
 	<string>Envio recusado. Confira a identidade dos destinatários e suas permissões de envio.</string>
 	<key>Sent</key>

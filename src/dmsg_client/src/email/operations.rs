@@ -393,6 +393,29 @@ fn flag_resealed_forward(summary: &mut EmailMessageSummary) {
     }
 }
 
+/// Pick the first v1 handle owned by the account as its default `@dmsg.net` sender address.
+fn first_v1_handle_address(handles: &[Json]) -> Option<String> {
+    handles.iter().find_map(|record| {
+        (record["version"] == 1)
+            .then(|| record["name"].as_str())
+            .flatten()
+            .map(|name| format!("{name}@dmsg.net"))
+    })
+}
+
+/// Distinguish Free-plan external outbound restriction from a missing paid-plan sender address.
+async fn missing_outbound_sender_error<H: Hold>(h: &Unlocked<'_, H>) -> Error {
+    if email_settings(h)
+        .await
+        .ok()
+        .and_then(|s| s["outbound_allowed"].as_bool())
+        == Some(false)
+    {
+        return dmsg_types::invalid("EMAIL_OUTBOUND_PLAN_REQUIRED");
+    }
+    dmsg_types::invalid("EMAIL_SENDER_REQUIRED")
+}
+
 fn uses_markdown(input: &ComposeEmailInput) -> Result<bool> {
     match input.body_format.as_deref() {
         None | Some("") | Some("plain") => Ok(false),
@@ -706,7 +729,8 @@ async fn send_email_inner<H: Hold>(
                 if use_pqmail {
                     continue;
                 }
-                let norm = crate::contacts::normalize_external_email(trimmed)?;
+                let norm = crate::contacts::normalize_external_email(trimmed)
+                    .map_err(|_| dmsg_types::invalid("EMAIL_RECIPIENT_INVALID"))?;
                 match bucket {
                     0 => external_to.push(norm),
                     1 => external_cc.push(norm),
@@ -720,9 +744,7 @@ async fn send_email_inner<H: Hold>(
             } else {
                 let handle = extract_dmsg_handle_candidate(trimmed)
                     .or_else(|| pins.contains_key(lower.as_str()).then_some(lower))
-                    .ok_or_else(|| {
-                        Error::InvalidInput(format!("unresolved recipient: {trimmed}"))
-                    })?;
+                    .ok_or_else(|| dmsg_types::invalid("EMAIL_RECIPIENT_INVALID"))?;
                 let pinned = pins
                     .get(handle.as_str())
                     .filter(|_| !input.confirm_safety_warnings);
@@ -732,7 +754,7 @@ async fn send_email_inner<H: Hold>(
                 )?;
                 let owner = crate::handle::resolve(&h, &handle)
                     .await?
-                    .ok_or(Error::NotFound)?
+                    .ok_or_else(|| dmsg_types::invalid("EMAIL_RECIPIENT_NOT_FOUND"))?
                     .owner_account;
                 ensure(
                     pinned.is_none_or(|owners| owners.contains(owner.to_string().as_str())),
@@ -770,16 +792,10 @@ async fn send_email_inner<H: Hold>(
     let from_address = match (explicit_from, has_external) {
         (Some(address), _) => Some(address),
         (None, true) => Some(
-            crate::handle::mine(&h)
-                .await?
-                .iter()
-                .find_map(|record| {
-                    (record["version"] == 1)
-                        .then(|| record["name"].as_str())
-                        .flatten()
-                        .map(|name| format!("{name}@dmsg.net"))
-                })
-                .ok_or_else(|| Error::InvalidInput("select an outbound email address".into()))?,
+            match first_v1_handle_address(&crate::handle::mine(&h).await?) {
+                Some(address) => address,
+                None => return Err(missing_outbound_sender_error(&h).await),
+            },
         ),
         (None, false) => None,
     };
@@ -843,7 +859,9 @@ async fn send_email_inner<H: Hold>(
         verified_recipients.reserve(resolved_accounts.len());
         let relay = h.with(|c| Ok(c.relay())).await?;
         for (_, acc) in &resolved_accounts {
-            let peer_sec = peer_sec_map.get(acc).ok_or(Error::NotFound)?;
+            let peer_sec = peer_sec_map
+                .get(acc)
+                .ok_or_else(|| dmsg_types::invalid("EMAIL_RECIPIENT_NOT_FOUND"))?;
             let desc_json = public_email_key(&relay, acc)
                 .await?
                 .ok_or_else(|| dmsg_types::invalid("EMAIL_RECIPIENT_KEY_MISSING"))?;
@@ -4542,5 +4560,67 @@ mod tests {
             Some(0)
         );
         drop(server);
+    }
+
+    #[tokio::test]
+    async fn unresolved_recipients_return_typed_email_recipient_invalid_code() {
+        use crate::testing::{TempDir, unlocked};
+        let dir = TempDir::new();
+        let mut c = unlocked(&dir.0, false, None);
+        let input = serde_json::from_value(json!({
+            "to": ["not-an-address"],
+            "subject": "Hi",
+            "text": "Hello"
+        }))
+        .unwrap();
+        let err = send_email(&c.hold(), input).await.unwrap_err();
+        assert_eq!(crate::error_code(&err), "EMAIL_RECIPIENT_INVALID");
+    }
+
+    #[tokio::test]
+    async fn missing_outbound_sender_distinguishes_free_plan_from_unselected_sender() {
+        use crate::testing::{TempDir, scripted_relay, unlocked};
+        let dir = TempDir::new();
+        let mut c = unlocked(&dir.0, false, None);
+        let me = c.account().unwrap().id.to_string();
+        let settings_path = format!("/v1/inboxes/{me}/email-settings");
+        let server = scripted_relay(
+            &mut c,
+            vec![
+                (
+                    "get",
+                    settings_path.clone(),
+                    Some(json!({"ok": true, "data": {"outbound_allowed": false}})),
+                ),
+                (
+                    "get",
+                    settings_path.clone(),
+                    Some(json!({"ok": true, "data": {"outbound_allowed": true}})),
+                ),
+                (
+                    "get",
+                    settings_path,
+                    Some(json!({"ok": false, "error": {"code": "UNAVAILABLE"}})),
+                ),
+            ],
+        )
+        .await;
+        let hold = c.hold();
+        let unlocked_hold = Unlocked::new(&hold).await.unwrap();
+
+        let free_err = missing_outbound_sender_error(&unlocked_hold).await;
+        assert_eq!(crate::error_code(&free_err), "EMAIL_OUTBOUND_PLAN_REQUIRED");
+
+        let paid_err = missing_outbound_sender_error(&unlocked_hold).await;
+        assert_eq!(crate::error_code(&paid_err), "EMAIL_SENDER_REQUIRED");
+
+        let fallback_err = missing_outbound_sender_error(&unlocked_hold).await;
+        assert_eq!(crate::error_code(&fallback_err), "EMAIL_SENDER_REQUIRED");
+
+        assert_eq!(
+            crate::error_code(&dmsg_types::invalid("EMAIL_RECIPIENT_NOT_FOUND")),
+            "EMAIL_RECIPIENT_NOT_FOUND"
+        );
+        server.await.unwrap();
     }
 }

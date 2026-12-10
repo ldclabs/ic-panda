@@ -612,6 +612,8 @@
 	<string>تأكد من تطابق الرمزين على الجهازين قبل الموافقة.</string>
 	<key>Check the name and destination folder, then try again.</key>
 	<string>تحقق من الاسم ومجلد الوجهة ثم أعد المحاولة.</string>
+	<key>Check the recipients, sender, and message details, then try again.</key>
+	<string>تحقق من المستلمين والمرسل وتفاصيل الرسالة، ثم أعد المحاولة.</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>راجع نشاط هذا الجهاز قبل تحديد ما إذا كان الوصول لا يزال ضروريًا.</string>
 	<key>Checking for updates…</key>
@@ -1278,6 +1280,8 @@
 	<string>أدخل معرّف حساب صالحًا.</string>
 	<key>Enter a valid date.</key>
 	<string>أدخل تاريخًا صالحًا.</string>
+	<key>Enter a valid email address, @handle, or account ID.</key>
+	<string>أدخل عنوان بريد إلكتروني صالحًا أو @handle أو معرّف حساب.</string>
 	<key>Enter a valid email address.</key>
 	<string>أدخل عنوان بريد إلكتروني صالحًا.</string>
 	<key>Enter a valid website address.</key>
@@ -2640,6 +2644,8 @@
 	<string>عنوان المستلم</string>
 	<key>Recipient has not published a dMsg Email key yet.</key>
 	<string>لم ينشر المستلم مفتاح بريد dMsg بعد.</string>
+	<key>Recipient not found. Check the @handle or account ID and try again.</key>
+	<string>لم يتم العثور على المستلم. تحقق من @handle أو معرّف الحساب ثم أعد المحاولة.</string>
 	<key>Recipients</key>
 	<string>المستلمون</string>
 	<key>Reconcile original execution</key>
@@ -3194,6 +3200,8 @@
 	<string>اختيار أصل</string>
 	<key>Select an email</key>
 	<string>اختر رسالة</string>
+	<key>Select an outbound email address in Sender, or set up a handle, alias, or custom domain in Email settings.</key>
+	<string>اختر عنوان بريد إلكتروني صادرًا في «المرسل»، أو أعدّ handle أو اسمًا مستعارًا أو نطاقًا مخصصًا في إعدادات البريد الإلكتروني.</string>
 	<key>Select attachments to import</key>
 	<string>اختر المرفقات للاستيراد</string>
 	<key>Select attachments to share</key>
@@ -3262,6 +3270,8 @@
 	<string>إرسال</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>تغيّرت إعدادات الإرسال أو الاستلام. أعد محاولة إرسال هذه الرسالة. إذا استمر الفشل، فعليك أنت والمستلم فتح قفل dMsg والمزامنة قبل المحاولة مجددًا.</string>
+	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
+	<string>يتطلب الإرسال إلى عناوين البريد الإلكتروني الخارجية خطة مدفوعة. لا يزال بإمكانك مراسلة مستخدمي dMsg عبر @handle أو معرّف الحساب.</string>
 	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
 	<string>رُفض الإرسال. راجع هوية المستلمين وأذونات الإرسال.</string>
 	<key>Sent</key>

@@ -1288,6 +1288,7 @@ struct EmailComposeSheet: View {
     @FocusState private var focusedField: RecipientField?
     @State private var workspace: UInt64?
     @State private var fromChoices: [String] = []
+    @State private var outboundAllowed: Bool?
     @State private var choicesFailed = false
     @State private var showCcBcc = false
     @State private var previewingBody = false
@@ -1333,13 +1334,13 @@ struct EmailComposeSheet: View {
     private var allRecipients: [String] { toList + ccList + bccList }
     private var externalCount: Int { allRecipients.filter(draft.external).count }
     private var invalidAddress: Bool {
-        allRecipients.contains { value in
-            if value.hasPrefix("@") { return value.count == 1 || value.dropFirst().contains("@") }
-            return value.contains("@") && !validContactEmail(value)
-        }
+        allRecipients.contains { !validEmailRecipient($0) }
     }
     private var incompatibleAlias: Bool {
         EmailDraft.privacyAlias(draft.fromAddress) && allRecipients.contains { !draft.external($0) }
+    }
+    private var externalBlockedByPlan: Bool {
+        outboundAllowed == false && externalCount > 0
     }
     private var availableFrom: Bool { draft.fromAddress.isEmpty || fromChoices.contains(draft.fromAddress) }
     private var markdownSource: String? {
@@ -1365,7 +1366,7 @@ struct EmailComposeSheet: View {
         )
     }
     private var canSend: Bool {
-        workspace != nil && !markdownFailed && !sending && !draft.uncertain && availableFrom && !incompatibleAlias && !invalidAddress
+        workspace != nil && !markdownFailed && !sending && !draft.uncertain && availableFrom && !incompatibleAlias && !invalidAddress && !externalBlockedByPlan
             && !toList.isEmpty
             && allRecipients.count <= 20
             && attachmentPlan.oversized.isEmpty
@@ -1463,10 +1464,11 @@ struct EmailComposeSheet: View {
             ))
         }
         .onChange(of: "\(draft.toText)\u{0}\(draft.ccText)\u{0}\(draft.bccText)\u{0}\(draft.fromAddress)") { _, _ in
+            deliveryPlanId = nil
+            failure = nil
             if !conflictedPqmailRecipients.isEmpty {
                 conflictedPqmailRecipients = []
                 confirmingConflictForget = false
-                failure = nil
             }
         }
         .task(id: "\(previewingBody):\(markdownSource ?? "\u{1}")") {
@@ -1604,9 +1606,12 @@ struct EmailComposeSheet: View {
                 Text("A single email supports at most 20 recipients.")
                     .foregroundStyle(.red)
             } else if invalidAddress {
-                Text("Enter a valid email address.").foregroundStyle(.red)
+                Text("Enter a valid email address, @handle, or account ID.").foregroundStyle(.red)
             } else if incompatibleAlias {
                 Text("Use an email address for each recipient when sending from a privacy alias.")
+            } else if externalBlockedByPlan {
+                Text("Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.")
+                    .foregroundStyle(.red)
             } else if externalCount > 0 {
                 Text("External recipients receive this message by email (SMTP).")
             } else if !allRecipients.isEmpty {
@@ -1765,6 +1770,7 @@ struct EmailComposeSheet: View {
         do {
             let settings: EmailSettingsData = try await model.decodeInBackground(try await engine.emailSettingsGet())
             guard !Task.isCancelled, workspace == model.viewGeneration else { return }
+            outboundAllowed = settings.outboundAllowed
             for a in settings.aliases where a.status == "active" && a.outboundEnabled {
                 list.append("\(a.aliasNorm)@dmsg.net")
             }
@@ -1784,6 +1790,7 @@ struct EmailComposeSheet: View {
             }
         } catch {
             guard !Task.isCancelled, workspace == model.viewGeneration else { return }
+            outboundAllowed = nil
             choicesFailed = true
         }
         fromChoices = list
@@ -1891,10 +1898,40 @@ struct EmailComposeSheet: View {
             if case MobileError.Failure(let code) = error, ["EXECUTION_UNKNOWN", "RESULT_EXPIRED", "PENDING"].contains(code) {
                 draft.uncertain = true
             } else {
+                if case MobileError.Failure("EMAIL_SENDER_REQUIRED") = error, !fromChoices.isEmpty {
+                    showCcBcc = true
+                }
                 failure = emailSendFailure(error)
             }
         }
     }
+}
+
+func validEmailHandle(_ value: String) -> Bool {
+    let bytes = value.utf8
+    guard !bytes.isEmpty, bytes.count <= 19, let first = bytes.first, first != 95 else { return false }
+    return bytes.allSatisfy {
+        (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) || $0 == 95
+    }
+}
+
+func validEmailRecipient(_ value: String) -> Bool {
+    if value.hasPrefix("@") {
+        return validEmailHandle(String(value.dropFirst()))
+    }
+    if value.contains("@") {
+        guard validContactEmail(value) else { return false }
+        let lower = value.lowercased()
+        if lower.hasSuffix("@dmsg.net") {
+            let local = lower.dropLast("@dmsg.net".count)
+            let base = String(local.prefix { $0 != "+" })
+            if !base.contains("-") && !base.contains(".") {
+                return validMessageAccount(base) || validEmailHandle(base)
+            }
+        }
+        return true
+    }
+    return validMessageAccount(value.lowercased())
 }
 
 @MainActor
@@ -1909,6 +1946,16 @@ func emailSendFailure(_ error: Error) -> String {
             return String(localized: "Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.")
         case "EMAIL_RECIPIENT_KEY_MISSING":
             return String(localized: "Recipient has not published a dMsg Email key yet.")
+        case "EMAIL_OUTBOUND_PLAN_REQUIRED":
+            return String(localized: "Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.")
+        case "EMAIL_SENDER_REQUIRED":
+            return String(localized: "Select an outbound email address in Sender, or set up a handle, alias, or custom domain in Email settings.")
+        case "EMAIL_RECIPIENT_INVALID":
+            return String(localized: "Enter a valid email address, @handle, or account ID.")
+        case "EMAIL_RECIPIENT_NOT_FOUND":
+            return String(localized: "Recipient not found. Check the @handle or account ID and try again.")
+        case "INVALID_INPUT":
+            return String(localized: "Check the recipients, sender, and message details, then try again.")
         case "QUOTA_EXCEEDED":
             return String(localized: "This message is too long.")
         default: break

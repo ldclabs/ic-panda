@@ -612,6 +612,8 @@
 	<string>मंज़ूरी देने से पहले जाँचें कि दोनों डिवाइस पर एक ही कोड दिख रहा है।</string>
 	<key>Check the name and destination folder, then try again.</key>
 	<string>नाम और गंतव्य फ़ोल्डर जाँचें, फिर दोबारा कोशिश करें।</string>
+	<key>Check the recipients, sender, and message details, then try again.</key>
+	<string>प्राप्तकर्ताओं, प्रेषक और संदेश विवरण की जांच करें, फिर पुनः प्रयास करें।</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>यह तय करने से पहले कि क्या एक्सेस की अभी भी आवश्यकता है, इस डिवाइस की गतिविधि की जाँच करें।</string>
 	<key>Checking for updates…</key>
@@ -1278,6 +1280,8 @@
 	<string>मान्य खाता ID दर्ज करें।</string>
 	<key>Enter a valid date.</key>
 	<string>एक वैध तिथि दर्ज करें.</string>
+	<key>Enter a valid email address, @handle, or account ID.</key>
+	<string>कोई मान्य ईमेल पता, @handle या खाता ID दर्ज करें।</string>
 	<key>Enter a valid email address.</key>
 	<string>मान्य ईमेल पता दर्ज करें।</string>
 	<key>Enter a valid website address.</key>
@@ -2640,6 +2644,8 @@
 	<string>प्राप्तकर्ता का पता</string>
 	<key>Recipient has not published a dMsg Email key yet.</key>
 	<string>प्राप्तकर्ता ने अभी तक dMsg ईमेल कुंजी प्रकाशित नहीं की है।</string>
+	<key>Recipient not found. Check the @handle or account ID and try again.</key>
+	<string>प्राप्तकर्ता नहीं मिला। @handle या खाता ID जांचें और पुनः प्रयास करें।</string>
 	<key>Recipients</key>
 	<string>प्राप्तकर्ता</string>
 	<key>Reconcile original execution</key>
@@ -3194,6 +3200,8 @@
 	<string>संपत्ति चुनें</string>
 	<key>Select an email</key>
 	<string>Select an email</string>
+	<key>Select an outbound email address in Sender, or set up a handle, alias, or custom domain in Email settings.</key>
+	<string>प्रेषक में एक आउटबाउंड ईमेल पता चुनें, या ईमेल सेटिंग्स में हैंडल, उपनाम या कस्टम डोमेन सेट अप करें।</string>
 	<key>Select attachments to import</key>
 	<string>आयात करने के लिए अनुलग्नक चुनें</string>
 	<key>Select attachments to share</key>
@@ -3262,6 +3270,8 @@
 	<string>भेजना</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>पत्र भेजने या पाने की सेटिंग बदल गई है। इस पत्र को दोबारा भेजें। अगर फिर भी विफल हो, तो आप और प्राप्तकर्ता दोनों dMsg अनलॉक करके सिंक करें और फिर कोशिश करें।</string>
+	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
+	<string>बाहरी ईमेल पतों पर भेजने के लिए सशुल्क प्लान आवश्यक है। आप अभी भी @handle या खाता ID से dMsg उपयोगकर्ताओं को ईमेल कर सकते हैं।</string>
 	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
 	<string>भेजने से इनकार किया गया। प्राप्तकर्ताओं की पहचान और भेजने की अपनी अनुमतियाँ जाँचें।</string>
 	<key>Sent</key>

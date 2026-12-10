@@ -340,15 +340,20 @@
     <string name="mail_key_not_published" formatted="false">"Non pubblicata"</string>
     <string name="mail_key_title" formatted="false">"Chiave di cifratura email"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Impossibile confermare la pubblicazione"</string>
+    <string name="mail_outbound_plan_required" formatted="false">"L’invio a indirizzi email esterni richiede un piano a pagamento. Puoi comunque inviare email agli utenti dMsg tramite @handle o ID account."</string>
     <string name="mail_policy_stale" formatted="false">"Le impostazioni di invio o ricezione sono cambiate. Riprova a inviare questa lettera. Se non riesci ancora, tu e il destinatario dovete sbloccare dMsg e sincronizzare prima di riprovare."</string>
     <string name="mail_pq_tls" formatted="false">"Richiedi TLS post-quantistico"</string>
     <string name="mail_recipient_hint" formatted="false">"@utente o e-mail"</string>
+    <string name="mail_recipient_invalid" formatted="false">"Inserisci un indirizzo email valido, un @handle o un ID account."</string>
     <string name="mail_recipient_key_missing" formatted="false">"Il destinatario non ha ancora pubblicato una chiave email dMsg."</string>
     <string name="mail_recipient_key_stale" formatted="false">"Le impostazioni di ricezione del destinatario vanno aggiornate. Chiedigli di sbloccare dMsg e sincronizzare, poi riprova a inviare questa lettera."</string>
+    <string name="mail_recipient_not_found" formatted="false">"Destinatario non trovato. Controlla il @handle o l’ID account e riprova."</string>
     <string name="mail_recipients" formatted="false">"Destinatari"</string>
     <string name="mail_saved" formatted="false">"Salvato"</string>
+    <string name="mail_send_invalid_input" formatted="false">"Controlla i destinatari, il mittente e i dettagli del messaggio, poi riprova."</string>
     <string name="mail_send_refused" formatted="false">"Invio rifiutato. Verifica le identità dei destinatari e i permessi di invio."</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"Impossibile caricare gli altri indirizzi mittente."</string>
+    <string name="mail_sender_required" formatted="false">"Seleziona un indirizzo email in uscita in Mittente oppure configura un handle, un alias o un dominio personalizzato nelle impostazioni Email."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
     <string name="mail_skipped" formatted="false">"Ignorati"</string>
     <string name="mail_smtp" formatted="false">"SMTP in entrata"</string>

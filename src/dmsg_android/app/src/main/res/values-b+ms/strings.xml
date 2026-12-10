@@ -340,15 +340,20 @@
     <string name="mail_key_not_published" formatted="false">"Belum diterbitkan"</string>
     <string name="mail_key_title" formatted="false">"Kunci penyulitan e-mel"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Penerbitan tidak dapat disahkan"</string>
+    <string name="mail_outbound_plan_required" formatted="false">"Menghantar ke alamat e-mel luaran memerlukan pelan berbayar. Anda masih boleh menghantar e-mel kepada pengguna dMsg melalui @handle atau ID akaun."</string>
     <string name="mail_policy_stale" formatted="false">"Tetapan penghantaran atau penerimaan telah berubah. Cuba hantar surat ini semula. Jika masih gagal, anda dan penerima perlu membuka kunci dMsg dan menyegerakkan sebelum mencuba lagi."</string>
     <string name="mail_pq_tls" formatted="false">"Wajibkan TLS pascakuantum"</string>
     <string name="mail_recipient_hint" formatted="false">"@nama atau e-mel"</string>
+    <string name="mail_recipient_invalid" formatted="false">"Masukkan alamat e-mel yang sah, @handle, atau ID akaun."</string>
     <string name="mail_recipient_key_missing" formatted="false">"Penerima belum menerbitkan kunci E-mel dMsg lagi."</string>
     <string name="mail_recipient_key_stale" formatted="false">"Tetapan penerimaan penerima perlu dikemas kini. Minta mereka membuka kunci dMsg dan menyegerakkan, kemudian cuba hantar surat ini semula."</string>
+    <string name="mail_recipient_not_found" formatted="false">"Penerima tidak ditemui. Semak @handle atau ID akaun dan cuba lagi."</string>
     <string name="mail_recipients" formatted="false">"Penerima"</string>
     <string name="mail_saved" formatted="false">"Disimpan"</string>
+    <string name="mail_send_invalid_input" formatted="false">"Semak penerima, penghantar dan butiran mesej, kemudian cuba lagi."</string>
     <string name="mail_send_refused" formatted="false">"Penghantaran ditolak. Semak identiti penerima dan kebenaran penghantaran anda."</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"Alamat pengirim lain tidak dapat dimuatkan."</string>
+    <string name="mail_sender_required" formatted="false">"Pilih alamat e-mel keluar dalam Penghantar, atau sediakan handle, alias, atau domain tersuai dalam tetapan E-mel."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
     <string name="mail_skipped" formatted="false">"Dilangkau"</string>
     <string name="mail_smtp" formatted="false">"SMTP masuk"</string>

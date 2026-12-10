@@ -612,6 +612,8 @@
 	<string>ตรวจสอบว่ารหัสบนอุปกรณ์ทั้งสองตรงกันก่อนอนุมัติ</string>
 	<key>Check the name and destination folder, then try again.</key>
 	<string>ตรวจสอบชื่อและโฟลเดอร์ปลายทาง แล้วลองอีกครั้ง</string>
+	<key>Check the recipients, sender, and message details, then try again.</key>
+	<string>ตรวจสอบผู้รับ ผู้ส่ง และรายละเอียดข้อความแล้วลองอีกครั้ง</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>ตรวจสอบกิจกรรมของอุปกรณ์นี้ก่อนที่จะตัดสินใจว่ายังจำเป็นต้องเข้าถึงหรือไม่</string>
 	<key>Checking for updates…</key>
@@ -1278,6 +1280,8 @@
 	<string>กรอก ID บัญชีที่ถูกต้อง</string>
 	<key>Enter a valid date.</key>
 	<string>ป้อนวันที่ที่ถูกต้อง</string>
+	<key>Enter a valid email address, @handle, or account ID.</key>
+	<string>กรอกที่อยู่อีเมลที่ถูกต้อง @handle หรือรหัสบัญชี</string>
 	<key>Enter a valid email address.</key>
 	<string>ป้อนที่อยู่อีเมลที่ถูกต้อง</string>
 	<key>Enter a valid website address.</key>
@@ -2640,6 +2644,8 @@
 	<string>ที่อยู่ผู้รับ</string>
 	<key>Recipient has not published a dMsg Email key yet.</key>
 	<string>ผู้รับยังไม่ได้เผยแพร่คีย์อีเมล dMsg</string>
+	<key>Recipient not found. Check the @handle or account ID and try again.</key>
+	<string>ไม่พบผู้รับ กรุณาตรวจสอบ @handle หรือรหัสบัญชีแล้วลองอีกครั้ง</string>
 	<key>Recipients</key>
 	<string>ผู้รับ</string>
 	<key>Reconcile original execution</key>
@@ -3194,6 +3200,8 @@
 	<string>เลือกสินทรัพย์</string>
 	<key>Select an email</key>
 	<string>Select an email</string>
+	<key>Select an outbound email address in Sender, or set up a handle, alias, or custom domain in Email settings.</key>
+	<string>เลือกที่อยู่อีเมลสำหรับส่งออกในช่องผู้ส่ง หรือตั้งค่าแฮนเดิล นามแฝง หรือโดเมนที่กำหนดเองในการตั้งค่าอีเมล</string>
 	<key>Select attachments to import</key>
 	<string>เลือกไฟล์แนบที่จะนำเข้า</string>
 	<key>Select attachments to share</key>
@@ -3262,6 +3270,8 @@
 	<string>กำลังส่ง</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>การตั้งค่าการส่งหรือรับมีการเปลี่ยนแปลง ลองส่งจดหมายฉบับนี้อีกครั้ง หากยังไม่สำเร็จ ทั้งคุณและผู้รับควรปลดล็อก dMsg และซิงค์ก่อนลองอีกครั้ง</string>
+	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
+	<string>การส่งไปยังอีเมลภายนอกต้องใช้แพ็กเกจแบบชำระเงิน คุณยังสามารถส่งอีเมลถึงผู้ใช้ dMsg ด้วย @handle หรือรหัสบัญชีได้</string>
 	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
 	<string>การส่งถูกปฏิเสธ โปรดตรวจสอบตัวตนของผู้รับและสิทธิ์การส่ง</string>
 	<key>Sent</key>

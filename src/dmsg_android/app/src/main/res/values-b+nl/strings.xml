@@ -340,15 +340,20 @@
     <string name="mail_key_not_published" formatted="false">"Niet gepubliceerd"</string>
     <string name="mail_key_title" formatted="false">"Versleutelingssleutel voor e-mail"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Publicatie kan niet worden bevestigd"</string>
+    <string name="mail_outbound_plan_required" formatted="false">"Verzenden naar externe e-mailadressen vereist een betaald abonnement. Je kunt nog steeds dMsg-gebruikers mailen via @handle of account-ID."</string>
     <string name="mail_policy_stale" formatted="false">"De verzend- of ontvangstinstellingen zijn gewijzigd. Probeer deze brief opnieuw. Als het blijft mislukken, moeten jij en de ontvanger dMsg ontgrendelen en synchroniseren voordat je het opnieuw probeert."</string>
     <string name="mail_pq_tls" formatted="false">"Postkwantum-TLS vereisen"</string>
     <string name="mail_recipient_hint" formatted="false">"@gebruikersnaam of e-mailadres"</string>
+    <string name="mail_recipient_invalid" formatted="false">"Voer een geldig e-mailadres, @handle of account-ID in."</string>
     <string name="mail_recipient_key_missing" formatted="false">"De ontvanger heeft nog geen dMsg-e-mailsleutel gepubliceerd."</string>
     <string name="mail_recipient_key_stale" formatted="false">"De ontvangstinstellingen van de ontvanger moeten worden bijgewerkt. Vraag de ontvanger om dMsg te ontgrendelen en te synchroniseren en probeer deze brief daarna opnieuw."</string>
+    <string name="mail_recipient_not_found" formatted="false">"Ontvanger niet gevonden. Controleer de @handle of het account-ID en probeer het opnieuw."</string>
     <string name="mail_recipients" formatted="false">"Ontvangers"</string>
     <string name="mail_saved" formatted="false">"Opgeslagen"</string>
+    <string name="mail_send_invalid_input" formatted="false">"Controleer de ontvangers, afzender en berichtgegevens en probeer het opnieuw."</string>
     <string name="mail_send_refused" formatted="false">"Verzenden geweigerd. Controleer de identiteit van de ontvangers en je verzendrechten."</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"De andere afzenderadressen konden niet worden geladen."</string>
+    <string name="mail_sender_required" formatted="false">"Selecteer een uitgaand e-mailadres bij Afzender, of stel een handle, alias of aangepast domein in via de e-mailinstellingen."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
     <string name="mail_skipped" formatted="false">"Overgeslagen"</string>
     <string name="mail_smtp" formatted="false">"Inkomende SMTP"</string>

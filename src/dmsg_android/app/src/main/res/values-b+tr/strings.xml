@@ -340,15 +340,20 @@
     <string name="mail_key_not_published" formatted="false">"Yayımlanmadı"</string>
     <string name="mail_key_title" formatted="false">"E-posta şifreleme anahtarı"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Yayım durumu doğrulanamadı"</string>
+    <string name="mail_outbound_plan_required" formatted="false">"Harici e-posta adreslerine gönderim yapmak için ücretli bir plan gerekir. @handle veya hesap kimliği ile dMsg kullanıcılarına e-posta göndermeye devam edebilirsiniz."</string>
     <string name="mail_policy_stale" formatted="false">"Gönderme veya alma ayarları değişti. Bu mektubu yeniden deneyin. Yine başarısız olursa siz ve alıcı, tekrar denemeden önce dMsg kilidini açıp eşitlemelisiniz."</string>
     <string name="mail_pq_tls" formatted="false">"Kuantum sonrası TLS gerektir"</string>
     <string name="mail_recipient_hint" formatted="false">"@kullanıcı adı veya e-posta"</string>
+    <string name="mail_recipient_invalid" formatted="false">"Geçerli bir e-posta adresi, @handle veya hesap kimliği girin."</string>
     <string name="mail_recipient_key_missing" formatted="false">"Alıcı henüz bir dMsg E-posta anahtarı yayımlamadı."</string>
     <string name="mail_recipient_key_stale" formatted="false">"Alıcının alım ayarlarının güncellenmesi gerekiyor. Alıcıdan dMsg kilidini açıp eşitlemesini isteyin, ardından bu mektubu yeniden deneyin."</string>
+    <string name="mail_recipient_not_found" formatted="false">"Alıcı bulunamadı. @handle veya hesap kimliğini kontrol edip tekrar deneyin."</string>
     <string name="mail_recipients" formatted="false">"Alıcılar"</string>
     <string name="mail_saved" formatted="false">"Kaydedildi"</string>
+    <string name="mail_send_invalid_input" formatted="false">"Alıcıları, göndereni ve mesaj ayrıntılarını kontrol edip tekrar deneyin."</string>
     <string name="mail_send_refused" formatted="false">"Gönderim reddedildi. Alıcı kimliklerini ve gönderme izinlerinizi kontrol edin."</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"Diğer gönderen adresleri yüklenemedi."</string>
+    <string name="mail_sender_required" formatted="false">"Gönderen alanında bir giden e-posta adresi seçin veya E-posta ayarlarında bir kullanıcı adı, takma ad ya da özel alan adı yapılandırın."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
     <string name="mail_skipped" formatted="false">"Atlananlar"</string>
     <string name="mail_smtp" formatted="false">"Gelen SMTP"</string>

@@ -612,6 +612,8 @@
 	<string>批准前，请核对两台设备显示的核对码是否一致。</string>
 	<key>Check the name and destination folder, then try again.</key>
 	<string>请检查名称和目标文件夹后重试。</string>
+	<key>Check the recipients, sender, and message details, then try again.</key>
+	<string>请检查收件人、发件人和邮件内容后重试。</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>先检查此设备的活动记录，再决定是否仍需保留访问权。</string>
 	<key>Checking for updates…</key>
@@ -1278,6 +1280,8 @@
 	<string>请输入有效的账号 ID。</string>
 	<key>Enter a valid date.</key>
 	<string>请输入有效日期。</string>
+	<key>Enter a valid email address, @handle, or account ID.</key>
+	<string>请输入有效的邮箱地址、@handle 或账户 ID。</string>
 	<key>Enter a valid email address.</key>
 	<string>请输入有效的邮箱地址。</string>
 	<key>Enter a valid website address.</key>
@@ -2640,6 +2644,8 @@
 	<string>收款地址</string>
 	<key>Recipient has not published a dMsg Email key yet.</key>
 	<string>对方尚未发布 dMsg 邮箱公钥。</string>
+	<key>Recipient not found. Check the @handle or account ID and try again.</key>
+	<string>未找到该收件人。请检查 @handle 或账户 ID 后重试。</string>
 	<key>Recipients</key>
 	<string>收件人</string>
 	<key>Reconcile original execution</key>
@@ -3194,6 +3200,8 @@
 	<string>选择资产</string>
 	<key>Select an email</key>
 	<string>选择一封邮件</string>
+	<key>Select an outbound email address in Sender, or set up a handle, alias, or custom domain in Email settings.</key>
+	<string>请在发件人中选择外发邮箱地址，或在邮箱设置中配置 handle、隐私别名或自定义域名。</string>
 	<key>Select attachments to import</key>
 	<string>选择要导入的附件</string>
 	<key>Select attachments to share</key>
@@ -3262,6 +3270,8 @@
 	<string>发送</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>收发设置刚刚发生变化。请重试这封信；如果仍失败，请你和对方都解锁 dMsg 并完成同步后再试。</string>
+	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
+	<string>向外部邮箱发信需要付费会员方案。你仍可通过 @handle 或账户 ID 向 dMsg 用户发送加密邮件。</string>
 	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
 	<string>发送被拒绝。请核对收件人身份和你的发件权限。</string>
 	<key>Sent</key>

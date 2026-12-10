@@ -340,15 +340,20 @@
     <string name="mail_key_not_published" formatted="false">"Nicht veröffentlicht"</string>
     <string name="mail_key_title" formatted="false">"E-Mail-Verschlüsselungsschlüssel"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Veröffentlichung nicht bestätigt"</string>
+    <string name="mail_outbound_plan_required" formatted="false">"Das Senden an externe E-Mail-Adressen erfordert einen kostenpflichtigen Tarif. Du kannst dMsg-Nutzern weiterhin per @handle oder Konto-ID schreiben."</string>
     <string name="mail_policy_stale" formatted="false">"Die Sende- oder Empfangseinstellungen haben sich geändert. Versuche erneut, diesen Brief zu senden. Falls es weiterhin fehlschlägt, sollten du und der Empfänger dMsg entsperren und vor dem nächsten Versuch synchronisieren."</string>
     <string name="mail_pq_tls" formatted="false">"Post-Quanten-TLS erforderlich"</string>
     <string name="mail_recipient_hint" formatted="false">"@Kennung oder E-Mail"</string>
+    <string name="mail_recipient_invalid" formatted="false">"Gib eine gültige E-Mail-Adresse, ein @handle oder eine Konto-ID ein."</string>
     <string name="mail_recipient_key_missing" formatted="false">"Der Empfänger hat noch keinen dMsg-E-Mail-Schlüssel veröffentlicht."</string>
     <string name="mail_recipient_key_stale" formatted="false">"Die Empfangseinstellungen des Empfängers müssen aktualisiert werden. Bitte ihn, dMsg zu entsperren und zu synchronisieren. Sende diesen Brief danach erneut."</string>
+    <string name="mail_recipient_not_found" formatted="false">"Empfänger nicht gefunden. Prüfe das @handle oder die Konto-ID und versuche es erneut."</string>
     <string name="mail_recipients" formatted="false">"Empfänger"</string>
     <string name="mail_saved" formatted="false">"Gespeichert"</string>
+    <string name="mail_send_invalid_input" formatted="false">"Prüfe Empfänger, Absender und Nachrichtendetails und versuche es erneut."</string>
     <string name="mail_send_refused" formatted="false">"Versand abgelehnt. Prüfe die Identität der Empfänger und deine Sendeberechtigungen."</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"Weitere Absenderadressen konnten nicht geladen werden."</string>
+    <string name="mail_sender_required" formatted="false">"Wähle unter Absender eine ausgehende E-Mail-Adresse aus oder richte in den E-Mail-Einstellungen ein Handle, einen Alias oder eine eigene Domain ein."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
     <string name="mail_skipped" formatted="false">"Übersprungen"</string>
     <string name="mail_smtp" formatted="false">"Eingehendes SMTP"</string>

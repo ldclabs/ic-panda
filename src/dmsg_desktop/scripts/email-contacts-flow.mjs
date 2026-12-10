@@ -609,6 +609,9 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await close()
   await id('email-compose-btn').click()
   assert.equal(await id('email-compose-body').inputValue(), '')
+  await id('email-compose-to').fill('mira')
+  await id('email-invalid-recipient').waitFor()
+  assert.equal(await id('email-compose-send').isDisabled(), true)
   await id('email-compose-to').fill('@mira')
   await id('email-recipient-preview').waitFor()
   await id('email-compose-to').fill('design-studio@dmsg.net')
@@ -648,6 +651,12 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   methods['email/plan_send'] = plan
   await id('email-compose-error').waitFor()
   assert.equal(await id('email-compose-body').inputValue(), 'Please keep this draft')
+  methods['email/send'] = () => { throw {code:'EMAIL_SENDER_REQUIRED', message:'EMAIL_SENDER_REQUIRED'} }
+  await id('email-compose-send').click()
+  await id('email-compose-error').getByText(/Select an outbound email address/).waitFor()
+  methods['email/send'] = () => { throw {code:'EMAIL_OUTBOUND_PLAN_REQUIRED', message:'EMAIL_OUTBOUND_PLAN_REQUIRED'} }
+  await id('email-compose-send').click()
+  await id('email-compose-error').getByText(/requires a paid plan/).waitFor()
   methods['email/send'] = () => ({undelivered: [{recipient:'mira@studio.example'}]})
   await id('email-compose-send').click()
   await id('email-partly-delivered-toast').getByRole('button').click()

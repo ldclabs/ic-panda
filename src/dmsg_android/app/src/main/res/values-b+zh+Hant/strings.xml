@@ -340,15 +340,20 @@
     <string name="mail_key_not_published" formatted="false">"尚未發布"</string>
     <string name="mail_key_title" formatted="false">"信箱加密金鑰"</string>
     <string name="mail_key_unconfirmed" formatted="false">"暫時無法確認發布狀態"</string>
+    <string name="mail_outbound_plan_required" formatted="false">"向外部電子郵件地址發信需要付費方案。你仍可透過 @handle 或帳戶 ID 向 dMsg 用戶傳送加密郵件。"</string>
     <string name="mail_policy_stale" formatted="false">"收發設定剛剛發生變化。請重試這封信；如果仍失敗，請你和對方都解鎖 dMsg 並完成同步後再試。"</string>
     <string name="mail_pq_tls" formatted="false">"要求後量子 TLS"</string>
     <string name="mail_recipient_hint" formatted="false">"@使用者名稱或電郵地址"</string>
+    <string name="mail_recipient_invalid" formatted="false">"請輸入有效的電子郵件地址、@handle 或帳戶 ID。"</string>
     <string name="mail_recipient_key_missing" formatted="false">"對方尚未發布 dMsg 郵箱公鑰。"</string>
     <string name="mail_recipient_key_stale" formatted="false">"對方的收信設定需要更新。請對方解鎖 dMsg 並完成同步，再重試這封信。"</string>
+    <string name="mail_recipient_not_found" formatted="false">"找不到該收件人。請檢查 @handle 或帳戶 ID 後重試。"</string>
     <string name="mail_recipients" formatted="false">"收件人"</string>
     <string name="mail_saved" formatted="false">"已儲存"</string>
+    <string name="mail_send_invalid_input" formatted="false">"請檢查收件人、寄件人和郵件內容後重試。"</string>
     <string name="mail_send_refused" formatted="false">"寄件遭拒。請核對收件人身分和你的寄件權限。"</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"暫時無法載入其他寄件地址。"</string>
+    <string name="mail_sender_required" formatted="false">"請在寄件人中選擇外寄電子郵件地址，或在郵件設定中配置 handle、隱私別名或自訂網域。"</string>
     <string name="mail_sent_ok" formatted="false">"邮件已发送"</string>
     <string name="mail_skipped" formatted="false">"已略過"</string>
     <string name="mail_smtp" formatted="false">"內送 SMTP"</string>

@@ -340,15 +340,20 @@
     <string name="mail_key_not_published" formatted="false">"ابھی شائع نہیں ہوئی"</string>
     <string name="mail_key_title" formatted="false">"ای میل کی خفیہ کاری کی کلید"</string>
     <string name="mail_key_unconfirmed" formatted="false">"اشاعت کی تصدیق نہیں ہو سکی"</string>
+    <string name="mail_outbound_plan_required" formatted="false">"بیرونی ای میل پتوں پر بھیجنے کے لیے پیڈ پلان درکار ہے۔ آپ اب بھی @handle یا اکاؤنٹ آئی ڈی کے ذریعے dMsg صارفین کو ای میل بھیج سکتے ہیں۔"</string>
     <string name="mail_policy_stale" formatted="false">"بھیجنے یا وصول کرنے کی ترتیبات بدل گئی ہیں۔ یہ خط دوبارہ بھیجیں۔ اگر پھر بھی ناکام ہو تو آپ اور وصول کنندہ دونوں dMsg کا لاک کھول کر سنک کریں، پھر دوبارہ کوشش کریں۔"</string>
     <string name="mail_pq_tls" formatted="false">"پوسٹ کوانٹم TLS لازمی"</string>
     <string name="mail_recipient_hint" formatted="false">"@نام یا ای میل"</string>
+    <string name="mail_recipient_invalid" formatted="false">"درست ای میل پتہ، @handle، یا اکاؤنٹ آئی ڈی درج کریں۔"</string>
     <string name="mail_recipient_key_missing" formatted="false">"وصول کنندہ نے ابھی تک dMsg ای میل کلید شائع نہیں کی ہے۔"</string>
     <string name="mail_recipient_key_stale" formatted="false">"وصول کنندہ کی وصولی کی ترتیبات اپ ڈیٹ ہونی چاہئیں۔ ان سے dMsg کا لاک کھول کر سنک کرنے کو کہیں، پھر یہ خط دوبارہ بھیجیں۔"</string>
+    <string name="mail_recipient_not_found" formatted="false">"وصول کنندہ نہیں ملا۔ @handle یا اکاؤنٹ آئی ڈی چیک کریں اور دوبارہ کوشش کریں۔"</string>
     <string name="mail_recipients" formatted="false">"وصول کنندگان"</string>
     <string name="mail_saved" formatted="false">"محفوظ کیا گیا"</string>
+    <string name="mail_send_invalid_input" formatted="false">"وصول کنندگان، مرسل، اور پیغام کی تفصیلات چیک کریں، پھر دوبارہ کوشش کریں۔"</string>
     <string name="mail_send_refused" formatted="false">"ارسال کی درخواست مسترد ہوگئی۔ وصول کنندگان کی شناخت اور ارسال کی اجازتیں جانچیں۔"</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"بھیجنے والے کے دیگر پتے لوڈ نہیں ہو سکے۔"</string>
+    <string name="mail_sender_required" formatted="false">"مرسل میں کوئی آؤٹ باؤنڈ ای میل پتہ منتخب کریں، یا ای میل سیٹنگز میں ہینڈل، عرفی نام، یا کسٹم ڈومین سیٹ اپ کریں۔"</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
     <string name="mail_skipped" formatted="false">"چھوڑے گئے"</string>
     <string name="mail_smtp" formatted="false">"موصولہ SMTP"</string>

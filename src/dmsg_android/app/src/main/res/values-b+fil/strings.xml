@@ -340,15 +340,20 @@
     <string name="mail_key_not_published" formatted="false">"Hindi pa nailalathala"</string>
     <string name="mail_key_title" formatted="false">"Susi sa pag-encrypt ng email"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Hindi makumpirma ang paglalathala"</string>
+    <string name="mail_outbound_plan_required" formatted="false">"Kailangan ng bayad na plan upang magpadala sa mga panlabas na email address. Maaari ka pa ring mag-email sa mga user ng dMsg gamit ang @handle o account ID."</string>
     <string name="mail_policy_stale" formatted="false">"Nagbago ang mga setting sa pagpapadala o pagtanggap. Subukang muli ang liham na ito. Kung mabigo pa rin, ikaw at ang tatanggap ay kailangang mag-unlock ng dMsg at mag-sync bago muling subukan."</string>
     <string name="mail_pq_tls" formatted="false">"Kailangan ang post-quantum TLS"</string>
     <string name="mail_recipient_hint" formatted="false">"@pangalan o email"</string>
+    <string name="mail_recipient_invalid" formatted="false">"Maglagay ng wastong email address, @handle, o account ID."</string>
     <string name="mail_recipient_key_missing" formatted="false">"Hindi pa naglalathala ang tatanggap ng dMsg Email key."</string>
     <string name="mail_recipient_key_stale" formatted="false">"Kailangang i-update ang mga setting sa pagtanggap ng tatanggap. Hilingin sa kanilang i-unlock ang dMsg at mag-sync, saka subukang muli ang liham na ito."</string>
+    <string name="mail_recipient_not_found" formatted="false">"Hindi mahanap ang tatanggap. Suriin ang @handle o account ID at subukang muli."</string>
     <string name="mail_recipients" formatted="false">"Mga tatanggap"</string>
     <string name="mail_saved" formatted="false">"Nai-save"</string>
+    <string name="mail_send_invalid_input" formatted="false">"Suriin ang mga tatanggap, nagpadala, at detalye ng mensahe, pagkatapos ay subukang muli."</string>
     <string name="mail_send_refused" formatted="false">"Tinanggihan ang pagpapadala. Suriin ang pagkakakilanlan ng mga tatanggap at ang iyong pahintulot sa pagpapadala."</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"Hindi ma-load ang iba pang address ng nagpadala."</string>
+    <string name="mail_sender_required" formatted="false">"Pumili ng papalabas na email address sa Nagpadala, o mag-set up ng handle, alias, o custom domain sa mga setting ng Email."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
     <string name="mail_skipped" formatted="false">"Nilaktawan"</string>
     <string name="mail_smtp" formatted="false">"Papasok na SMTP"</string>

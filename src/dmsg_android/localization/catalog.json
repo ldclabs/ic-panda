@@ -11653,5 +11653,25 @@
   "email_body_too_long": {
     "en": "This message is too long.",
     "ios": "This message is too long."
+  },
+  "mail_recipient_invalid": {
+    "en": "Enter a valid email address, @handle, or account ID.",
+    "ios": "Enter a valid email address, @handle, or account ID."
+  },
+  "mail_outbound_plan_required": {
+    "en": "Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.",
+    "ios": "Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID."
+  },
+  "mail_sender_required": {
+    "en": "Select an outbound email address in Sender, or set up a handle, alias, or custom domain in Email settings.",
+    "ios": "Select an outbound email address in Sender, or set up a handle, alias, or custom domain in Email settings."
+  },
+  "mail_recipient_not_found": {
+    "en": "Recipient not found. Check the @handle or account ID and try again.",
+    "ios": "Recipient not found. Check the @handle or account ID and try again."
+  },
+  "mail_send_invalid_input": {
+    "en": "Check the recipients, sender, and message details, then try again.",
+    "ios": "Check the recipients, sender, and message details, then try again."
   }
 }

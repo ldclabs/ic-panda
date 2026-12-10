@@ -612,6 +612,8 @@
 	<string>অনুমোদনের আগে দুই ডিভাইসে দেখানো কোড মিলিয়ে নিন।</string>
 	<key>Check the name and destination folder, then try again.</key>
 	<string>নাম ও গন্তব্য ফোল্ডার পরীক্ষা করে আবার চেষ্টা করুন।</string>
+	<key>Check the recipients, sender, and message details, then try again.</key>
+	<string>প্রাপক, প্রেরক এবং বার্তার বিবরণ যাচাই করে আবার চেষ্টা করুন।</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>অ্যাক্সেস এখনও প্রয়োজন কিনা তা সিদ্ধান্ত নেওয়ার আগে এই ডিভাইসের কার্যকলাপ পরীক্ষা করুন৷</string>
 	<key>Checking for updates…</key>
@@ -1278,6 +1280,8 @@
 	<string>সঠিক অ্যাকাউন্ট ID লিখুন।</string>
 	<key>Enter a valid date.</key>
 	<string>একটি বৈধ তারিখ লিখুন।</string>
+	<key>Enter a valid email address, @handle, or account ID.</key>
+	<string>একটি বৈধ ইমেইল ঠিকানা, @handle বা অ্যাকাউন্ট আইডি লিখুন।</string>
 	<key>Enter a valid email address.</key>
 	<string>একটি সঠিক ইমেইল ঠিকানা লিখুন।</string>
 	<key>Enter a valid website address.</key>
@@ -2640,6 +2644,8 @@
 	<string>প্রাপকের ঠিকানা</string>
 	<key>Recipient has not published a dMsg Email key yet.</key>
 	<string>প্রাপক এখনো কোনো dMsg ইমেইল কী প্রকাশ করেননি।</string>
+	<key>Recipient not found. Check the @handle or account ID and try again.</key>
+	<string>প্রাপক পাওয়া যায়নি। @handle বা অ্যাকাউন্ট আইডি যাচাই করে আবার চেষ্টা করুন।</string>
 	<key>Recipients</key>
 	<string>প্রাপক</string>
 	<key>Reconcile original execution</key>
@@ -3194,6 +3200,8 @@
 	<string>সম্পদ নির্বাচন করুন</string>
 	<key>Select an email</key>
 	<string>Select an email</string>
+	<key>Select an outbound email address in Sender, or set up a handle, alias, or custom domain in Email settings.</key>
+	<string>প্রেরক-এ একটি আউটবাউন্ড ইমেইল ঠিকানা নির্বাচন করুন, অথবা ইমেইল সেটিংসে হ্যান্ডেল, উপনাম বা কাস্টম ডোমেইন সেট আপ করুন।</string>
 	<key>Select attachments to import</key>
 	<string>আমদানি করতে সংযুক্তি নির্বাচন করুন</string>
 	<key>Select attachments to share</key>
@@ -3262,6 +3270,8 @@
 	<string>প্রেরণ</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>পাঠানো বা গ্রহণের সেটিংস বদলেছে। এই চিঠিটি আবার পাঠান। তবুও ব্যর্থ হলে আপনি ও প্রাপক দুজনেই dMsg আনলক করে সিঙ্ক করুন, তারপর আবার চেষ্টা করুন।</string>
+	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
+	<string>বাহ্যিক ইমেইল ঠিকানায় পাঠাতে পেইড প্ল্যান প্রয়োজন। আপনি এখনও @handle বা অ্যাকাউন্ট আইডি দিয়ে dMsg ব্যবহারকারীদের ইমেইল করতে পারবেন।</string>
 	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
 	<string>পাঠানোর অনুরোধ প্রত্যাখ্যাত হয়েছে। প্রাপকদের পরিচয় ও পাঠানোর অনুমতি যাচাই করুন।</string>
 	<key>Sent</key>

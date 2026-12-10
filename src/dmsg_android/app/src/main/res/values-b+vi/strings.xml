@@ -340,15 +340,20 @@
     <string name="mail_key_not_published" formatted="false">"Chưa công bố"</string>
     <string name="mail_key_title" formatted="false">"Khóa mã hóa email"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Chưa thể xác nhận việc công bố"</string>
+    <string name="mail_outbound_plan_required" formatted="false">"Gửi tới địa chỉ email bên ngoài yêu cầu gói trả phí. Bạn vẫn có thể gửi email cho người dùng dMsg bằng @handle hoặc ID tài khoản."</string>
     <string name="mail_policy_stale" formatted="false">"Cài đặt gửi hoặc nhận đã thay đổi. Hãy thử gửi lại thư này. Nếu vẫn thất bại, bạn và người nhận cần mở khóa dMsg và đồng bộ trước khi thử lại."</string>
     <string name="mail_pq_tls" formatted="false">"Yêu cầu TLS hậu lượng tử"</string>
     <string name="mail_recipient_hint" formatted="false">"@tên hoặc email"</string>
+    <string name="mail_recipient_invalid" formatted="false">"Nhập địa chỉ email hợp lệ, @handle hoặc ID tài khoản."</string>
     <string name="mail_recipient_key_missing" formatted="false">"Người nhận chưa công bố khóa Email dMsg."</string>
     <string name="mail_recipient_key_stale" formatted="false">"Cài đặt nhận thư của người nhận cần được cập nhật. Hãy nhờ họ mở khóa dMsg và đồng bộ, rồi thử gửi lại thư này."</string>
+    <string name="mail_recipient_not_found" formatted="false">"Không tìm thấy người nhận. Hãy kiểm tra @handle hoặc ID tài khoản rồi thử lại."</string>
     <string name="mail_recipients" formatted="false">"Người nhận"</string>
     <string name="mail_saved" formatted="false">"Đã lưu"</string>
+    <string name="mail_send_invalid_input" formatted="false">"Hãy kiểm tra người nhận, người gửi và nội dung thư rồi thử lại."</string>
     <string name="mail_send_refused" formatted="false">"Gửi thư bị từ chối. Kiểm tra danh tính người nhận và quyền gửi của bạn."</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"Không thể tải các địa chỉ người gửi khác."</string>
+    <string name="mail_sender_required" formatted="false">"Chọn địa chỉ email gửi đi trong mục Người gửi, hoặc thiết lập handle, bí danh hay tên miền tùy chỉnh trong cài đặt Email."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
     <string name="mail_skipped" formatted="false">"Đã bỏ qua"</string>
     <string name="mail_smtp" formatted="false">"SMTP đến"</string>

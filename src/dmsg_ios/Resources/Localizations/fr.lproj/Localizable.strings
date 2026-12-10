@@ -612,6 +612,8 @@
 	<string>Vérifiez que les deux appareils affichent le même code avant d’approuver.</string>
 	<key>Check the name and destination folder, then try again.</key>
 	<string>Vérifiez le nom et le dossier de destination, puis réessayez.</string>
+	<key>Check the recipients, sender, and message details, then try again.</key>
+	<string>Vérifiez les destinataires, l’expéditeur et les détails du message, puis réessayez.</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>Vérifiez l’activité de cet appareil avant de décider si l’accès reste nécessaire.</string>
 	<key>Checking for updates…</key>
@@ -1278,6 +1280,8 @@
 	<string>Saisissez un ID de compte valide.</string>
 	<key>Enter a valid date.</key>
 	<string>Saisissez une date valide.</string>
+	<key>Enter a valid email address, @handle, or account ID.</key>
+	<string>Saisissez une adresse e-mail valide, un @handle ou un identifiant de compte.</string>
 	<key>Enter a valid email address.</key>
 	<string>Saisissez une adresse e-mail valide.</string>
 	<key>Enter a valid website address.</key>
@@ -2640,6 +2644,8 @@
 	<string>Adresse du destinataire</string>
 	<key>Recipient has not published a dMsg Email key yet.</key>
 	<string>Le destinataire n’a pas encore publié de clé de messagerie dMsg.</string>
+	<key>Recipient not found. Check the @handle or account ID and try again.</key>
+	<string>Destinataire introuvable. Vérifiez le @handle ou l’identifiant de compte et réessayez.</string>
 	<key>Recipients</key>
 	<string>Destinataires</string>
 	<key>Reconcile original execution</key>
@@ -3194,6 +3200,8 @@
 	<string>Choisir un actif</string>
 	<key>Select an email</key>
 	<string>Select an email</string>
+	<key>Select an outbound email address in Sender, or set up a handle, alias, or custom domain in Email settings.</key>
+	<string>Sélectionnez une adresse d’envoi dans Expéditeur, ou configurez un handle, un alias ou un domaine personnalisé dans les paramètres E-mail.</string>
 	<key>Select attachments to import</key>
 	<string>Pièces jointes à importer</string>
 	<key>Select attachments to share</key>
@@ -3262,6 +3270,8 @@
 	<string>Envoi</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>Les paramètres d’envoi ou de réception ont changé. Réessayez cette lettre. Si l’envoi échoue encore, le destinataire et vous devez déverrouiller dMsg et synchroniser avant de réessayer.</string>
+	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
+	<string>L’envoi vers des adresses e-mail externes nécessite un forfait payant. Vous pouvez toujours écrire aux utilisateurs dMsg par @handle ou identifiant de compte.</string>
 	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
 	<string>Envoi refusé. Vérifiez l’identité des destinataires et vos droits d’envoi.</string>
 	<key>Sent</key>

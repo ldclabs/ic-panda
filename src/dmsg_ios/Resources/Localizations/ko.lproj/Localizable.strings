@@ -612,6 +612,8 @@
 	<string>승인하기 전에 두 기기에 표시된 코드가 같은지 확인하세요.</string>
 	<key>Check the name and destination folder, then try again.</key>
 	<string>이름과 대상 폴더를 확인한 후 다시 시도하세요.</string>
+	<key>Check the recipients, sender, and message details, then try again.</key>
+	<string>받는 사람, 보내는 사람 및 메시지 세부 정보를 확인한 후 다시 시도하세요.</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>여전히 액세스가 필요한지 결정하기 전에 이 장치의 활동을 확인하세요.</string>
 	<key>Checking for updates…</key>
@@ -1278,6 +1280,8 @@
 	<string>올바른 계정 ID를 입력하세요.</string>
 	<key>Enter a valid date.</key>
 	<string>유효한 날짜를 입력하세요.</string>
+	<key>Enter a valid email address, @handle, or account ID.</key>
+	<string>유효한 이메일 주소, @handle 또는 계정 ID를 입력하세요.</string>
 	<key>Enter a valid email address.</key>
 	<string>유효한 이메일 주소를 입력하세요.</string>
 	<key>Enter a valid website address.</key>
@@ -2640,6 +2644,8 @@
 	<string>수취인 주소</string>
 	<key>Recipient has not published a dMsg Email key yet.</key>
 	<string>받는 사람이 아직 dMsg 이메일 키를 게시하지 않았습니다.</string>
+	<key>Recipient not found. Check the @handle or account ID and try again.</key>
+	<string>받는 사람을 찾을 수 없습니다. @handle 또는 계정 ID를 확인한 후 다시 시도하세요.</string>
 	<key>Recipients</key>
 	<string>수신자</string>
 	<key>Reconcile original execution</key>
@@ -3194,6 +3200,8 @@
 	<string>자산 선택</string>
 	<key>Select an email</key>
 	<string>Select an email</string>
+	<key>Select an outbound email address in Sender, or set up a handle, alias, or custom domain in Email settings.</key>
+	<string>보내는 사람에서 발신 이메일 주소를 선택하거나, 이메일 설정에서 핸들, 별칭 또는 사용자 지정 도메인을 설정하세요.</string>
 	<key>Select attachments to import</key>
 	<string>가져올 첨부파일 선택</string>
 	<key>Select attachments to share</key>
@@ -3262,6 +3270,8 @@
 	<string>보내는 중</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>발신 또는 수신 설정이 변경되었습니다. 이 편지를 다시 보내세요. 계속 실패하면 본인과 받는 사람 모두 dMsg 잠금을 해제하고 동기화한 후 다시 시도하세요.</string>
+	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
+	<string>외부 이메일 주소로 보내려면 유료 플랜이 필요합니다. @handle 또는 계정 ID로 dMsg 사용자에게 이메일을 보내는 것은 계속 이용할 수 있습니다.</string>
 	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
 	<string>전송이 거부되었습니다. 수신자 신원과 전송 권한을 확인하세요.</string>
 	<key>Sent</key>

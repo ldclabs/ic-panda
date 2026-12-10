@@ -612,6 +612,8 @@
 	<string>Pastikan kedua-dua peranti memaparkan kod yang sama sebelum meluluskan.</string>
 	<key>Check the name and destination folder, then try again.</key>
 	<string>Semak nama dan folder destinasi, kemudian cuba lagi.</string>
+	<key>Check the recipients, sender, and message details, then try again.</key>
+	<string>Semak penerima, penghantar dan butiran mesej, kemudian cuba lagi.</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>Semak aktiviti peranti ini sebelum memutuskan sama ada akses masih diperlukan.</string>
 	<key>Checking for updates…</key>
@@ -1278,6 +1280,8 @@
 	<string>Masukkan ID akaun yang sah.</string>
 	<key>Enter a valid date.</key>
 	<string>Masukkan tarikh yang sah.</string>
+	<key>Enter a valid email address, @handle, or account ID.</key>
+	<string>Masukkan alamat e-mel yang sah, @handle, atau ID akaun.</string>
 	<key>Enter a valid email address.</key>
 	<string>Masukkan alamat e-mel yang sah.</string>
 	<key>Enter a valid website address.</key>
@@ -2640,6 +2644,8 @@
 	<string>Alamat penerima</string>
 	<key>Recipient has not published a dMsg Email key yet.</key>
 	<string>Penerima belum menerbitkan kunci E-mel dMsg lagi.</string>
+	<key>Recipient not found. Check the @handle or account ID and try again.</key>
+	<string>Penerima tidak ditemui. Semak @handle atau ID akaun dan cuba lagi.</string>
 	<key>Recipients</key>
 	<string>Penerima</string>
 	<key>Reconcile original execution</key>
@@ -3194,6 +3200,8 @@
 	<string>Pilih aset</string>
 	<key>Select an email</key>
 	<string>Select an email</string>
+	<key>Select an outbound email address in Sender, or set up a handle, alias, or custom domain in Email settings.</key>
+	<string>Pilih alamat e-mel keluar dalam Penghantar, atau sediakan handle, alias, atau domain tersuai dalam tetapan E-mel.</string>
 	<key>Select attachments to import</key>
 	<string>Pilih lampiran untuk diimport</string>
 	<key>Select attachments to share</key>
@@ -3262,6 +3270,8 @@
 	<string>Menghantar</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>Tetapan penghantaran atau penerimaan telah berubah. Cuba hantar surat ini semula. Jika masih gagal, anda dan penerima perlu membuka kunci dMsg dan menyegerakkan sebelum mencuba lagi.</string>
+	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
+	<string>Menghantar ke alamat e-mel luaran memerlukan pelan berbayar. Anda masih boleh menghantar e-mel kepada pengguna dMsg melalui @handle atau ID akaun.</string>
 	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
 	<string>Penghantaran ditolak. Semak identiti penerima dan kebenaran penghantaran anda.</string>
 	<key>Sent</key>

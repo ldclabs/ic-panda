@@ -612,6 +612,8 @@
 	<string>Bago aprubahan, tiyaking magkapareho ang code sa dalawang device.</string>
 	<key>Check the name and destination folder, then try again.</key>
 	<string>Suriin ang pangalan at destinasyong folder, saka subukang muli.</string>
+	<key>Check the recipients, sender, and message details, then try again.</key>
+	<string>Suriin ang mga tatanggap, nagpadala, at detalye ng mensahe, pagkatapos ay subukang muli.</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>Suriin ang aktibidad ng device na ito bago magpasya kung kailangan pa rin ng access.</string>
 	<key>Checking for updates…</key>
@@ -1278,6 +1280,8 @@
 	<string>Maglagay ng wastong account ID.</string>
 	<key>Enter a valid date.</key>
 	<string>Maglagay ng wastong petsa.</string>
+	<key>Enter a valid email address, @handle, or account ID.</key>
+	<string>Maglagay ng wastong email address, @handle, o account ID.</string>
 	<key>Enter a valid email address.</key>
 	<string>Maglagay ng wastong email address.</string>
 	<key>Enter a valid website address.</key>
@@ -2640,6 +2644,8 @@
 	<string>Address ng tatanggap</string>
 	<key>Recipient has not published a dMsg Email key yet.</key>
 	<string>Hindi pa naglalathala ang tatanggap ng dMsg Email key.</string>
+	<key>Recipient not found. Check the @handle or account ID and try again.</key>
+	<string>Hindi mahanap ang tatanggap. Suriin ang @handle o account ID at subukang muli.</string>
 	<key>Recipients</key>
 	<string>Mga tatanggap</string>
 	<key>Reconcile original execution</key>
@@ -3194,6 +3200,8 @@
 	<string>Pumili ng asset</string>
 	<key>Select an email</key>
 	<string>Select an email</string>
+	<key>Select an outbound email address in Sender, or set up a handle, alias, or custom domain in Email settings.</key>
+	<string>Pumili ng papalabas na email address sa Nagpadala, o mag-set up ng handle, alias, o custom domain sa mga setting ng Email.</string>
 	<key>Select attachments to import</key>
 	<string>Pumili ng mga attachment na ii-import</string>
 	<key>Select attachments to share</key>
@@ -3262,6 +3270,8 @@
 	<string>Nagpapadala</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>Nagbago ang mga setting sa pagpapadala o pagtanggap. Subukang muli ang liham na ito. Kung mabigo pa rin, ikaw at ang tatanggap ay kailangang mag-unlock ng dMsg at mag-sync bago muling subukan.</string>
+	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
+	<string>Kailangan ng bayad na plan upang magpadala sa mga panlabas na email address. Maaari ka pa ring mag-email sa mga user ng dMsg gamit ang @handle o account ID.</string>
 	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
 	<string>Tinanggihan ang pagpapadala. Suriin ang pagkakakilanlan ng mga tatanggap at ang iyong pahintulot sa pagpapadala.</string>
 	<key>Sent</key>

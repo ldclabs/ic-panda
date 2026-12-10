@@ -25,7 +25,7 @@
     type ComposeAttachmentItem
   } from './attachments'
   import { applyMarkdownFormat, emailHtmlDocument, type FormatAction } from './format'
-  import { appendMailRecipient, dmsgMailRecipient, splitMailRecipients } from './recipients'
+  import { appendMailRecipient, dmsgMailRecipient, isValidMailRecipient, splitMailRecipients } from './recipients'
 
   let {
     open = $bindable(false),
@@ -126,6 +126,7 @@
   const bccList = $derived(splitMailRecipients(bccText))
   const allRecipients = $derived([...toList, ...ccList, ...bccList])
   const tooManyRecipients = $derived(allRecipients.length > 20)
+  const invalidAddress = $derived(allRecipients.some((r) => !isValidMailRecipient(r)))
   const hasDraft = $derived(!!(body || bodyFormat !== 'plain' || attachments.length || ccText || bccText || toText !== initialTo || subject !== initialSubject || fromIdentity !== initialFrom))
   const usingPrivacyAlias = $derived(fromIdentity.startsWith('alias:'))
   const externalCount = $derived(allRecipients.filter(recipient => {
@@ -134,6 +135,7 @@
     return usingPrivacyAlias || host !== 'dmsg.net' || /[-.]/.test(local.split('+')[0])
   }).length)
   const incompatibleAlias = $derived(usingPrivacyAlias && externalCount < allRecipients.length)
+  const externalBlockedByPlan = $derived(settings?.outbound_allowed === false && externalCount > 0)
   const attachmentPlan = $derived.by(() => {
     const baseBytes = new TextEncoder().encode(subject + body).length
     const markdownBytes = bodyFormat === 'markdown'
@@ -218,7 +220,7 @@
   const canSend = $derived(
     !busy &&
       !previewError &&
-      !attaching && !uncertain && !incompatibleAlias && availableFrom &&
+      !attaching && !uncertain && !invalidAddress && !incompatibleAlias && !externalBlockedByPlan && availableFrom &&
       toList.length > 0 &&
       !tooManyRecipients &&
       attachmentPlan.oversized.length === 0 &&
@@ -537,9 +539,19 @@
                 ? t('letterPolicyStale')
                 : code(e) === 'EMAIL_RECIPIENT_KEY_MISSING'
                   ? t('emailRecipientKeyMissing')
-                  : code(e) === 'QUOTA_EXCEEDED'
-                    ? t('emailBodyTooLong')
-                    : errorText(e)
+                  : code(e) === 'EMAIL_OUTBOUND_PLAN_REQUIRED'
+                    ? t('emailOutboundPlanRequired')
+                    : code(e) === 'EMAIL_SENDER_REQUIRED'
+                      ? t('emailSenderRequired')
+                      : code(e) === 'EMAIL_RECIPIENT_INVALID'
+                        ? t('emailRecipientInvalid')
+                        : code(e) === 'EMAIL_RECIPIENT_NOT_FOUND'
+                          ? t('emailRecipientNotFound')
+                          : code(e) === 'INVALID_INPUT'
+                            ? t('emailSendInvalidInput')
+                            : code(e) === 'QUOTA_EXCEEDED'
+                              ? t('emailBodyTooLong')
+                              : errorText(e)
       }
     } finally {
       if (at === generation) busy = false
@@ -641,9 +653,13 @@
 
     {#if tooManyRecipients}
       <Notice tone="danger">{t('emailMaxRecipientsNotice')}</Notice>
+    {:else if invalidAddress}
+      <Notice tone="danger" testid="email-invalid-recipient">{t('emailRecipientInvalid')}</Notice>
     {:else if allRecipients.length > 0}
       {#if incompatibleAlias}
         <Notice tone="warn">{t('emailAliasNeedsAddress')}</Notice>
+      {:else if externalBlockedByPlan}
+        <Notice tone="warn" testid="email-outbound-plan-notice">{t('emailOutboundPlanRequired')}</Notice>
       {:else}
         <div class="flex items-center gap-2 text-callout text-muted" data-testid="email-recipient-preview">
           <Icon name={externalCount ? 'info' : 'lock'} class="size-3.5 shrink-0" />

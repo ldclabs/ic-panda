@@ -207,9 +207,50 @@ final class EmailAndContactsModelsTests: XCTestCase {
 
     @MainActor
     func testEmailSendFailureUsesLocalizedMessagesWithoutRawCodes() {
-        for code in ["FORBIDDEN", "REKEY_REQUIRED", "POLICY_STALE", "EMAIL_RECIPIENT_KEY_MISSING"] {
+        for code in [
+            "FORBIDDEN",
+            "REKEY_REQUIRED",
+            "POLICY_STALE",
+            "EMAIL_RECIPIENT_KEY_MISSING",
+            "EMAIL_OUTBOUND_PLAN_REQUIRED",
+            "EMAIL_SENDER_REQUIRED",
+            "EMAIL_RECIPIENT_INVALID",
+            "EMAIL_RECIPIENT_NOT_FOUND",
+            "INVALID_INPUT",
+            "QUOTA_EXCEEDED",
+        ] {
             let text = emailSendFailure(MobileError.Failure(code: code))
             XCTAssertFalse(text.contains(code), text)
+        }
+    }
+
+    func testValidEmailRecipientMatchesCoreAddressRules() {
+        for valid in [
+            "@ada",
+            "@studio_1",
+            "040g2081040g2081040g",
+            "040G2081040G2081040G",
+            "ada@dmsg.net",
+            "ada+work@dmsg.net",
+            "040g2081040g2081040g@dmsg.net",
+            "studio-7c+work@dmsg.net",
+            "ada+studio@design.example",
+        ] {
+            XCTAssertTrue(validEmailRecipient(valid), valid)
+        }
+        for invalid in [
+            "",
+            "alice",
+            "hello world",
+            "@",
+            "@_bad",
+            "@bad-handle",
+            "@12345678901234567890",
+            "bad!@dmsg.net",
+            "not@@example.test",
+            "ada@localhost",
+        ] {
+            XCTAssertFalse(validEmailRecipient(invalid), invalid)
         }
     }
 

@@ -4,6 +4,7 @@ import {
   appendMailRecipient,
   dmsgMailRecipient,
   isAccountId,
+  isValidMailRecipient,
   preferredMailRecipient,
   preferredMailRecipients,
   replyAllCcRecipients,
@@ -73,4 +74,35 @@ test('reader and reply helpers map account IDs to contact @handles and deduplica
     ),
     ['@Alice', 'bob@example.com']
   )
+})
+
+test('isValidMailRecipient accepts valid email addresses, @handles, and account IDs only', () => {
+  for (const valid of [
+    '@ICPandaDAO',
+    '@studio_1',
+    'dbckt3mu97gecq800000',
+    '040G2081040G2001040G',
+    'ada@dmsg.net',
+    'ada+work@dmsg.net',
+    'dbckt3mu97gecq800000@dmsg.net',
+    'studio-7c+work@dmsg.net',
+    'bob+team@example.com'
+  ]) {
+    assert.equal(isValidMailRecipient(valid), true, valid)
+  }
+  for (const invalid of [
+    '',
+    'alice',
+    'hello world',
+    '@',
+    '@_bad',
+    '@bad-handle',
+    '@12345678901234567890',
+    'bad!@dmsg.net',
+    'not@@example.com',
+    'ada@localhost',
+    'a@-bad.example'
+  ]) {
+    assert.equal(isValidMailRecipient(invalid), false, invalid)
+  }
 })

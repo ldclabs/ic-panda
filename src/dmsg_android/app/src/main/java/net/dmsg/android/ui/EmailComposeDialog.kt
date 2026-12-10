@@ -121,6 +121,7 @@ internal fun EmailComposeDialog(
     val invalid = allRecipients.any { !validMailRecipient(it) }
     val externalCount = allRecipients.count { externalMailRecipient(it, draft.from) }
     val incompatibleAlias = privacyAlias(draft.from) && externalCount < allRecipients.size
+    val externalBlockedByPlan = settingsState.valueOrNull()?.outboundAllowed == false && externalCount > 0
     val availableFrom = draft.from.isBlank() || draft.from in fromChoices
     val needsHtml = draft.bodyFormat == "markdown" && (previewing || draft.attachments.isNotEmpty())
     val markdownSource = draft.body.takeIf { needsHtml }
@@ -161,7 +162,7 @@ internal fun EmailComposeDialog(
             hasExternal = externalCount > 0,
         )
     }
-    val canSend = currentResult?.isFailure != true && !sending && !draft.uncertain && !invalid && !incompatibleAlias && availableFrom &&
+    val canSend = currentResult?.isFailure != true && !sending && !draft.uncertain && !invalid && !incompatibleAlias && !externalBlockedByPlan && availableFrom &&
         toList.isNotEmpty() &&
         allRecipients.size <= 20 &&
         attachmentPlan.oversized.isEmpty() &&
@@ -351,8 +352,12 @@ internal fun EmailComposeDialog(
             }
             if (allRecipients.size > 20) {
                 Notice(text = str(R.string.email_max_recipients), warning = true)
-            } else if (invalid || incompatibleAlias) {
-                Text(str(if (invalid) R.string.text_enter_a_valid_email_address_a1e2014 else R.string.mail_alias_recipients), color = MaterialTheme.colorScheme.error)
+            } else if (invalid) {
+                Text(str(R.string.mail_recipient_invalid), color = MaterialTheme.colorScheme.error)
+            } else if (incompatibleAlias) {
+                Text(str(R.string.mail_alias_recipients), color = MaterialTheme.colorScheme.error)
+            } else if (externalBlockedByPlan) {
+                Notice(text = str(R.string.mail_outbound_plan_required), warning = true)
             } else if (externalCount > 0) {
                 Text(str(R.string.mail_external_delivery), style = MaterialTheme.typography.bodyMedium)
             } else if (allRecipients.isNotEmpty()) {
@@ -655,6 +660,11 @@ internal fun emailSendError(code: String): String = when (code) {
     "REKEY_REQUIRED" -> str(R.string.mail_recipient_key_stale)
     "POLICY_STALE" -> str(R.string.mail_policy_stale)
     "EMAIL_RECIPIENT_KEY_MISSING" -> str(R.string.mail_recipient_key_missing)
+    "EMAIL_OUTBOUND_PLAN_REQUIRED" -> str(R.string.mail_outbound_plan_required)
+    "EMAIL_SENDER_REQUIRED" -> str(R.string.mail_sender_required)
+    "EMAIL_RECIPIENT_INVALID" -> str(R.string.mail_recipient_invalid)
+    "EMAIL_RECIPIENT_NOT_FOUND" -> str(R.string.mail_recipient_not_found)
+    "INVALID_INPUT" -> str(R.string.mail_send_invalid_input)
     "QUOTA_EXCEEDED" -> str(R.string.email_body_too_long)
     else -> errorText(code)
 }

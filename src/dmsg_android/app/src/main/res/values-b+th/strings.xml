@@ -340,15 +340,20 @@
     <string name="mail_key_not_published" formatted="false">"ยังไม่ได้เผยแพร่"</string>
     <string name="mail_key_title" formatted="false">"กุญแจเข้ารหัสอีเมล"</string>
     <string name="mail_key_unconfirmed" formatted="false">"ยืนยันสถานะการเผยแพร่ไม่ได้"</string>
+    <string name="mail_outbound_plan_required" formatted="false">"การส่งไปยังอีเมลภายนอกต้องใช้แพ็กเกจแบบชำระเงิน คุณยังสามารถส่งอีเมลถึงผู้ใช้ dMsg ด้วย @handle หรือรหัสบัญชีได้"</string>
     <string name="mail_policy_stale" formatted="false">"การตั้งค่าการส่งหรือรับมีการเปลี่ยนแปลง ลองส่งจดหมายฉบับนี้อีกครั้ง หากยังไม่สำเร็จ ทั้งคุณและผู้รับควรปลดล็อก dMsg และซิงค์ก่อนลองอีกครั้ง"</string>
     <string name="mail_pq_tls" formatted="false">"ต้องใช้ TLS แบบหลังควอนตัม"</string>
     <string name="mail_recipient_hint" formatted="false">"@ชื่อผู้ใช้หรืออีเมล"</string>
+    <string name="mail_recipient_invalid" formatted="false">"กรอกที่อยู่อีเมลที่ถูกต้อง @handle หรือรหัสบัญชี"</string>
     <string name="mail_recipient_key_missing" formatted="false">"ผู้รับยังไม่ได้เผยแพร่คีย์อีเมล dMsg"</string>
     <string name="mail_recipient_key_stale" formatted="false">"ต้องอัปเดตการตั้งค่ารับจดหมายของผู้รับ ขอให้ผู้รับปลดล็อก dMsg และซิงค์ จากนั้นลองส่งจดหมายฉบับนี้อีกครั้ง"</string>
+    <string name="mail_recipient_not_found" formatted="false">"ไม่พบผู้รับ กรุณาตรวจสอบ @handle หรือรหัสบัญชีแล้วลองอีกครั้ง"</string>
     <string name="mail_recipients" formatted="false">"ผู้รับ"</string>
     <string name="mail_saved" formatted="false">"บันทึกแล้ว"</string>
+    <string name="mail_send_invalid_input" formatted="false">"ตรวจสอบผู้รับ ผู้ส่ง และรายละเอียดข้อความแล้วลองอีกครั้ง"</string>
     <string name="mail_send_refused" formatted="false">"การส่งถูกปฏิเสธ โปรดตรวจสอบตัวตนของผู้รับและสิทธิ์การส่ง"</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"ไม่สามารถโหลดที่อยู่ผู้ส่งอื่นได้"</string>
+    <string name="mail_sender_required" formatted="false">"เลือกที่อยู่อีเมลสำหรับส่งออกในช่องผู้ส่ง หรือตั้งค่าแฮนเดิล นามแฝง หรือโดเมนที่กำหนดเองในการตั้งค่าอีเมล"</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
     <string name="mail_skipped" formatted="false">"ข้ามแล้ว"</string>
     <string name="mail_smtp" formatted="false">"SMTP ขาเข้า"</string>

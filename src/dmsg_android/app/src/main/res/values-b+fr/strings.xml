@@ -340,15 +340,20 @@
     <string name="mail_key_not_published" formatted="false">"Non publiée"</string>
     <string name="mail_key_title" formatted="false">"Clé de chiffrement des e-mails"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Publication impossible à confirmer"</string>
+    <string name="mail_outbound_plan_required" formatted="false">"L’envoi vers des adresses e-mail externes nécessite un forfait payant. Vous pouvez toujours écrire aux utilisateurs dMsg par @handle ou identifiant de compte."</string>
     <string name="mail_policy_stale" formatted="false">"Les paramètres d’envoi ou de réception ont changé. Réessayez cette lettre. Si l’envoi échoue encore, le destinataire et vous devez déverrouiller dMsg et synchroniser avant de réessayer."</string>
     <string name="mail_pq_tls" formatted="false">"Exiger TLS post-quantique"</string>
     <string name="mail_recipient_hint" formatted="false">"@identifiant ou adresse e-mail"</string>
+    <string name="mail_recipient_invalid" formatted="false">"Saisissez une adresse e-mail valide, un @handle ou un identifiant de compte."</string>
     <string name="mail_recipient_key_missing" formatted="false">"Le destinataire n’a pas encore publié de clé de messagerie dMsg."</string>
     <string name="mail_recipient_key_stale" formatted="false">"Les paramètres de réception du destinataire doivent être mis à jour. Demandez-lui de déverrouiller dMsg et de synchroniser, puis réessayez cette lettre."</string>
+    <string name="mail_recipient_not_found" formatted="false">"Destinataire introuvable. Vérifiez le @handle ou l’identifiant de compte et réessayez."</string>
     <string name="mail_recipients" formatted="false">"Destinataires"</string>
     <string name="mail_saved" formatted="false">"Enregistré"</string>
+    <string name="mail_send_invalid_input" formatted="false">"Vérifiez les destinataires, l’expéditeur et les détails du message, puis réessayez."</string>
     <string name="mail_send_refused" formatted="false">"Envoi refusé. Vérifiez l’identité des destinataires et vos droits d’envoi."</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"Impossible de charger les autres adresses d’expédition."</string>
+    <string name="mail_sender_required" formatted="false">"Sélectionnez une adresse d’envoi dans Expéditeur, ou configurez un handle, un alias ou un domaine personnalisé dans les paramètres E-mail."</string>
     <string name="mail_sent_ok" formatted="false">"Message envoyé"</string>
     <string name="mail_skipped" formatted="false">"Ignorés"</string>
     <string name="mail_smtp" formatted="false">"SMTP entrant"</string>
