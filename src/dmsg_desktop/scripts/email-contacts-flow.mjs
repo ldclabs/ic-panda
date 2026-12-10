@@ -976,8 +976,19 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
       await id('email-row-menu').getByRole('menuitem', { name: 'Mark read', exact: true }).click()
       await waitFor(() => latest('email/mark')?.email_id === 'batch-a' && latest('email/mark')?.read === true)
 
+      // Context-menu reply falls back to the row summary when email/get is temporarily unavailable offline.
+      const batchGet = methods['email/get']
+      methods['email/get'] = fail
+      await id('email-row-batch-b').click({ button: 'right' })
+      await id('email-row-menu').getByRole('menuitem', { name: 'Reply', exact: true }).click()
+      await id('email-compose-dialog').waitFor()
+      assert.equal(await id('email-compose-subject').inputValue(), 'Re: Release checklist')
+      await close()
+      methods['email/get'] = batchGet
+
       // Keyboard focus may leave the only checked row. Act on the checked message.
       await id('email-select-toggle').click()
+      await id('email-batch-pane').getByRole('button', { name: 'Done', exact: true }).waitFor()
       await id('email-check-batch-a').click()
       await id('email-batch-pane').getByText('1 selected', { exact: true }).waitFor()
       await id('email-row-batch-b').press('s')

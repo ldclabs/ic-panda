@@ -701,17 +701,19 @@ struct MessagesView: View {
         }
     }
 
-    private func reportBatchOutcome(_ report: EmailBatchReportData, singleMessage: String? = nil) {
+    private func reportBatchOutcome(_ report: EmailBatchReportData, sameScope: Bool, singleMessage: String? = nil) {
         let ok = report.succeeded.count
         let skipped = report.skipped.count
         let failed = report.failed.count
         if failed > 0 {
-            emailSelection = Set(report.failed.map(\.emailId))
-            selectingEmails = true
+            if sameScope {
+                emailSelection = Set(report.failed.map(\.emailId))
+                selectingEmails = true
+            }
             model.notice = String(format: NSLocalizedString("%lld updated · %lld failed", comment: ""), ok, failed)
             return
         }
-        clearEmailSelection()
+        if sameScope { clearEmailSelection() }
         if skipped > 0 {
             model.notice = String(format: NSLocalizedString("%lld updated · %lld skipped (unsupported)", comment: ""), ok, skipped)
             return
@@ -744,9 +746,8 @@ struct MessagesView: View {
             case "inbox": String(localized: "Restored")
             default: nil
             }
-            if scope.folder == emailFolder, scope.query == trimmedQuery, emailListKey.visible, selectingEmails {
-                reportBatchOutcome(report, singleMessage: singleMsg)
-            }
+            let sameScope = scope.folder == emailFolder && scope.query == trimmedQuery && emailListKey.visible && selectingEmails
+            reportBatchOutcome(report, sameScope: sameScope, singleMessage: singleMsg)
             await loadEmails(syncRemote: false)
             await model.notifications.refresh(model)
         } catch {
@@ -769,9 +770,8 @@ struct MessagesView: View {
                report.succeeded.contains(String(current.dropFirst("email:".count))) {
                 model.route.message = nil
             }
-            if scope.folder == emailFolder, scope.query == trimmedQuery, emailListKey.visible, selectingEmails {
-                reportBatchOutcome(report)
-            }
+            let sameScope = scope.folder == emailFolder && scope.query == trimmedQuery && emailListKey.visible && selectingEmails
+            reportBatchOutcome(report, sameScope: sameScope)
             await loadEmails(syncRemote: false)
             await model.notifications.refresh(model)
         } catch {
@@ -832,7 +832,7 @@ struct MessagesView: View {
             guard key == emailListKey, request == emailRead, !Task.isCancelled else { return }
             model.people.request(items.compactMap(\.correspondentAccount), model: model)
             emails = items
-            emailSelection.formIntersection(items.map(\.id))
+            emailSelection.formIntersection(items.filter(\.selectable).map(\.id))
             loadedEmailKey = key
             emailFailed = false
             let counts: EmailCountsData = try model.decode(try await engine.emailCounts())

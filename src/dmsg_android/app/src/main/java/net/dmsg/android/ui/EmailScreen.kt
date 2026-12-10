@@ -116,9 +116,15 @@ fun EmailScreen(
     }
     val shortWindow = LocalWindowInfo.current.containerDpSize.height < 480.dp
 
+    val liveFolder by rememberUpdatedState(folder)
+    val liveQuery by rememberUpdatedState(query)
+    val liveSearchAll by rememberUpdatedState(searchAll)
+    val liveEpoch by rememberUpdatedState(state.epoch)
+    val liveSelecting by rememberUpdatedState(selecting)
+
     LaunchedEffect(items) {
         if (selection.isNotEmpty()) {
-            val present = items.mapTo(mutableSetOf()) { it.emailId }
+            val present = selectableItems.mapTo(mutableSetOf()) { it.emailId }
             val pruned = selection.filterTo(mutableSetOf()) { it in present }
             if (pruned.size != selection.size) selection = pruned
         }
@@ -160,6 +166,7 @@ fun EmailScreen(
 
     fun reportBatchResult(
         report: EmailBatchReport,
+        sameScope: Boolean,
         singleLabel: String? = null,
         undoLabel: String? = null,
         onUndo: (() -> Unit)? = null,
@@ -168,12 +175,14 @@ fun EmailScreen(
         val skipped = report.skipped.size
         val failed = report.failed.size
         if (failed > 0) {
-            selection = report.failed.mapTo(mutableSetOf()) { it.emailId }
-            selectMode = true
+            if (sameScope) {
+                selection = report.failed.mapTo(mutableSetOf()) { it.emailId }
+                selectMode = true
+            }
             client.noticeText(str(R.string.email_batch_partial, ok, failed))
             return
         }
-        clearSelection()
+        if (sameScope) clearSelection()
         if (skipped > 0) {
             client.noticeText(str(R.string.email_batch_skipped, ok, skipped))
             return
@@ -184,6 +193,7 @@ fun EmailScreen(
     }
 
     fun moveSingleWithUndo(item: EmailSummary, targetFolder: String) {
+        val scopeEpoch = state.epoch
         val restoreTo = undoFolder
         val singleLabel = when (targetFolder) {
             "trash" -> str(R.string.file_moved_to_trash)
@@ -193,11 +203,13 @@ fun EmailScreen(
         val undoWord = str(R.string.email_undo)
         val restoredWord = str(R.string.file_restored)
         client.email.mark(item.emailId, folder = targetFolder) {
+            if (liveEpoch != scopeEpoch) return@mark
             leaveIfCurrent(listOf(item.emailId))
             if (restoreTo != null) {
                 client.noticeText(singleLabel, actionLabel = undoWord) {
+                    if (client.state.value.epoch != scopeEpoch) return@noticeText
                     client.email.mark(item.emailId, folder = restoreTo) {
-                        client.noticeText(restoredWord)
+                        if (client.state.value.epoch == scopeEpoch) client.noticeText(restoredWord)
                     }
                 }
             }
@@ -207,6 +219,10 @@ fun EmailScreen(
     fun runBatchMark(targetFolder: String? = null, targetRead: Boolean? = null, targetStarred: Boolean? = null) {
         val ids = selectedItems.map { it.emailId }
         if (ids.isEmpty() || batchBusy) return
+        val scopeFolder = folder
+        val scopeQuery = query
+        val scopeSearchAll = searchAll
+        val scopeEpoch = state.epoch
         val restoreTo = undoFolder
         val changedReadIds = if (targetRead != null) {
             selectedItems.filter { it.canMarkRead && it.read != targetRead }.map { it.emailId }
@@ -220,25 +236,31 @@ fun EmailScreen(
         val undoWord = str(R.string.email_undo)
         val restoredWord = str(R.string.file_restored)
         client.email.markBatch(ids, folder = targetFolder, read = targetRead, starred = targetStarred) { report ->
+            if (liveEpoch != scopeEpoch) return@markBatch
             if (targetFolder != null) leaveIfCurrent(report.succeeded)
+            val sameScope = liveFolder == scopeFolder && liveQuery == scopeQuery && liveSearchAll == scopeSearchAll && liveSelecting
             val undoIds = if (targetRead != null) changedReadIds.filter { it in report.succeeded } else report.succeeded
             val canUndo = undoIds.isNotEmpty() && ((targetFolder != null && restoreTo != null) || targetRead != null)
             reportBatchResult(
                 report = report,
+                sameScope = sameScope,
                 singleLabel = singleLabel,
                 undoLabel = if (canUndo) undoWord else null,
                 onUndo = if (canUndo) {
                     {
-                        client.email.markBatch(
-                            emailIds = undoIds,
-                            folder = if (targetFolder != null) restoreTo else null,
-                            read = targetRead?.not(),
-                        ) { undoReport ->
-                            if (undoReport.failed.isNotEmpty()) {
-                                client.noticeText(str(R.string.email_batch_partial, undoReport.succeeded.size, undoReport.failed.size))
-                            } else if (undoReport.skipped.isNotEmpty()) {
-                                client.noticeText(str(R.string.email_batch_skipped, undoReport.succeeded.size, undoReport.skipped.size))
-                            } else client.noticeText(restoredWord)
+                        if (client.state.value.epoch == scopeEpoch) {
+                            client.email.markBatch(
+                                emailIds = undoIds,
+                                folder = if (targetFolder != null) restoreTo else null,
+                                read = targetRead?.not(),
+                            ) { undoReport ->
+                                if (client.state.value.epoch != scopeEpoch) return@markBatch
+                                if (undoReport.failed.isNotEmpty()) {
+                                    client.noticeText(str(R.string.email_batch_partial, undoReport.succeeded.size, undoReport.failed.size))
+                                } else if (undoReport.skipped.isNotEmpty()) {
+                                    client.noticeText(str(R.string.email_batch_skipped, undoReport.succeeded.size, undoReport.skipped.size))
+                                } else client.noticeText(restoredWord)
+                            }
                         }
                     }
                 } else null,
@@ -249,9 +271,15 @@ fun EmailScreen(
     fun runBatchScreener(decision: String) {
         val ids = selectedItems.map { it.emailId }
         if (ids.isEmpty() || batchBusy) return
+        val scopeFolder = folder
+        val scopeQuery = query
+        val scopeSearchAll = searchAll
+        val scopeEpoch = state.epoch
         client.email.decideScreenerBatch(ids, decision = decision, allowSender = false) { report ->
+            if (liveEpoch != scopeEpoch) return@decideScreenerBatch
             leaveIfCurrent(report.succeeded)
-            reportBatchResult(report)
+            val sameScope = liveFolder == scopeFolder && liveQuery == scopeQuery && liveSearchAll == scopeSearchAll && liveSelecting
+            reportBatchResult(report, sameScope = sameScope)
         }
     }
 

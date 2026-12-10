@@ -140,6 +140,8 @@
 
   let alive = true
   let detailSeq = 0
+  let replySeq = 0
+  let sessionSeq = 0
   let contactHandles = $state<Record<string, string>>({})
   let handleSeq = 0
 
@@ -314,7 +316,7 @@
       hasMore = hits ? rows.length > limit : false
       items = hits ? rows.slice(0, limit) : rows
       if (chosen.size > 0) {
-        const present = new Set(items.map(row => row.email_id))
+        const present = new Set(items.filter(isSelectable).map(row => row.email_id))
         const kept = [...chosen].filter(id => present.has(id))
         if (kept.length !== chosen.size) chosen = new Set(kept)
       }
@@ -509,30 +511,48 @@
     })
   }
 
-  async function replyToRow(id: string) {
+  function sessionStamp(): string {
+    return `${status?.session ?? ''}:${status?.account ?? ''}:${sessionSeq}`
+  }
+
+  async function replyToRow(entry: any) {
+    const id = entry?.email_id
+    if (!id) return
     if (detail?.summary.email_id === id) return replyCurrent()
+    const seq = ++replySeq
+    const stamp = sessionStamp()
+    const current = () => alive && unlocked && !composeOpen && seq === replySeq && sessionStamp() === stamp
     try {
       const message = await call<any>('email/get', { email_id: id, allow_remote_images: false })
-      if (alive && unlocked && !composeOpen && message?.summary.email_id === id) {
+      if (current() && message?.summary?.email_id === id) {
         replySummary(message.summary, message.message_id)
       }
     } catch (e) {
-      if (alive) toast(() => errorText(e))
+      if (!current()) return
+      if (e instanceof CallError && (e.code === 'UNAVAILABLE' || e.code === 'OFFLINE')) {
+        replySummary(entry)
+      } else {
+        toast(() => errorText(e))
+      }
     }
   }
 
-  async function undoBatch(ids: string[], patch: { folder?: string; read?: boolean; starred?: boolean }) {
-    if (!alive || !unlocked || !ids.length || anyWorking) return
+  async function undoBatch(
+    ids: string[],
+    patch: { folder?: string; read?: boolean; starred?: boolean },
+    stamp: string
+  ) {
+    if (!alive || !unlocked || !ids.length || anyWorking || sessionStamp() !== stamp) return
     batchBusy = true
     try {
       const report = await call<EmailBatchReport>('email/mark_batch', { email_ids: ids, ...patch })
-      if (!alive) return
+      if (!alive || sessionStamp() !== stamp) return
       await Promise.all([reloadLocal(), refreshCounts()])
       if (readingId && ids.includes(readingId)) await loadDetail(readingId, allowRemoteImages)
       if (report.failed.length || report.skipped.length) notifyBatchOutcome(report)
       else toast(() => t('restored'))
     } catch (e) {
-      if (alive) toast(() => errorText(e))
+      if (alive && sessionStamp() === stamp) toast(() => errorText(e))
     } finally {
       if (alive) batchBusy = false
     }
@@ -561,9 +581,10 @@
     const undoIds = opts?.undoIds ?? report.succeeded
     const label = succeeded === 1 && opts?.singleLabel ? opts.singleLabel : t('emailBatchUpdated', { n: succeeded })
     if (opts?.undoPatch && undoIds.length > 0) {
+      const stamp = sessionStamp()
       toast(() => label, {
         ms: 6500,
-        action: { label: t('undo'), run: () => { void undoBatch(undoIds, opts.undoPatch!) } }
+        action: { label: t('undo'), run: () => { void undoBatch(undoIds, opts.undoPatch!, stamp) } }
       })
     } else {
       toast(() => label)
@@ -598,9 +619,10 @@
       if (readingId === id && !movingOut) await loadDetail(id, allowRemoteImages)
       if (opts?.showUndo && movingOut && previousFolder) {
         const label = patch.folder === 'trash' ? t('movedToTrash') : patch.folder === 'archive' ? t('archived') : t('restored')
+        const stamp = sessionStamp()
         toast(() => label, {
           ms: 6500,
-          action: { label: t('undo'), run: () => { void undoBatch([id], { folder: previousFolder }) } }
+          action: { label: t('undo'), run: () => { void undoBatch([id], { folder: previousFolder }, stamp) } }
         })
       }
     } catch (e) {
@@ -959,6 +981,16 @@
     const theme = getComputedStyle(document.documentElement)
     return `<!doctype html><html dir="${document.documentElement.dir}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><style>body{margin:0;font:1rem/1.55 system-ui;overflow-wrap:anywhere}body{color:${theme.getPropertyValue('--ink')};background:${theme.getPropertyValue('--paper')}}a{color:${theme.getPropertyValue('--forest')}}img{max-width:100%;height:auto}</style></head><body>${sanitizedHtml}</body></html>`
   }
+
+  $effect(() => {
+    void unlocked
+    void status?.account
+    void status?.session
+    untrack(() => {
+      sessionSeq++
+      replySeq++
+    })
+  })
 
   $effect(() => {
     if (!unlocked) return
@@ -1404,7 +1436,7 @@
                 <span class="flex items-center gap-2"><Icon name={restore ? 'unarchive' : 'archive'} class="text-faint" />{filingLabelFor(entry)}</span>
               </ContextMenu.Item>
             {/if}
-            <ContextMenu.Item class={menuItemClass} onSelect={() => replyToRow(entry.email_id)}>
+            <ContextMenu.Item class={menuItemClass} onSelect={() => replyToRow(entry)}>
               <span class="flex items-center gap-2"><Icon name="reply" class="text-faint" />{t('reply')}</span>
             </ContextMenu.Item>
             {#if canTrash(entry)}
@@ -1630,37 +1662,41 @@
             <Icon name="select" class="size-10 text-forest" />
             <p class="text-title-3 font-semibold text-ink tabular-nums">{t('nSelected', { n: selection.count })}</p>
             <div class="flex flex-wrap justify-center gap-2">
-              {#if folder === 'screener'}
-                <button type="button" class={buttonClass('primary', 'sm')} disabled={anyWorking || !selection.canScreenerAllow} onclick={() => runBatchScreener(ids, 'allow')}>
-                  <Icon name="check" />{t('emailScreenerAllowOnce')}
-                </button>
-                <button type="button" class={buttonClass('danger', 'sm')} disabled={anyWorking || !selection.canScreenerDelete} onclick={() => (confirmBatchDelete = true)}>
-                  <Icon name="trash" />{t('remove')}
-                </button>
+              {#if selection.count > 0}
+                {#if folder === 'screener'}
+                  <button type="button" class={buttonClass('primary', 'sm')} disabled={anyWorking || !selection.canScreenerAllow} onclick={() => runBatchScreener(ids, 'allow')}>
+                    <Icon name="check" />{t('emailScreenerAllowOnce')}
+                  </button>
+                  <button type="button" class={buttonClass('danger', 'sm')} disabled={anyWorking || !selection.canScreenerDelete} onclick={() => (confirmBatchDelete = true)}>
+                    <Icon name="trash" />{t('remove')}
+                  </button>
+                {:else}
+                  {#if selection.canRead || selection.canUnread}
+                    <button type="button" class={buttonClass('secondary', 'sm')} disabled={anyWorking} onclick={() => runBatchMark(ids, { read: selection.preferMarkRead })}>
+                      <Icon name="mail" />{selection.preferMarkRead ? t('markRead') : t('emailMarkUnread')}
+                    </button>
+                  {/if}
+                  {#if selection.canArchive || selection.canRestore}
+                    {@const restoreBatch = selection.canRestore && !selection.canArchive}
+                    <button type="button" class={buttonClass('secondary', 'sm')} disabled={anyWorking} onclick={() => runBatchMark(ids, { folder: restoreBatch ? 'inbox' : 'archive' })}>
+                      <Icon name={restoreBatch ? 'unarchive' : 'archive'} />{restoreBatch ? t('emailMoveToInbox') : t('archive')}
+                    </button>
+                  {/if}
+                  {#if selection.canStar}
+                    <button type="button" class={buttonClass('secondary', 'sm')} disabled={anyWorking} onclick={() => runBatchMark(ids, { starred: selection.preferStar })}>
+                      <Icon name={selection.preferStar ? 'star' : 'starred'} />{selection.preferStar ? t('star') : t('unstar')}
+                    </button>
+                  {/if}
+                  {#if selection.canTrash}
+                    <button type="button" class={buttonClass('danger', 'sm')} disabled={anyWorking} onclick={() => runBatchMark(ids, { folder: 'trash' })}>
+                      <Icon name="trash" />{t('moveToTrash')}
+                    </button>
+                  {/if}
+                {/if}
+                <button type="button" class={buttonClass('ghost', 'sm')} disabled={anyWorking} onclick={clearSelection}>{t('clearSelection')}</button>
               {:else}
-                {#if selection.canRead || selection.canUnread}
-                  <button type="button" class={buttonClass('secondary', 'sm')} disabled={anyWorking} onclick={() => runBatchMark(ids, { read: selection.preferMarkRead })}>
-                    <Icon name="mail" />{selection.preferMarkRead ? t('markRead') : t('emailMarkUnread')}
-                  </button>
-                {/if}
-                {#if selection.canArchive || selection.canRestore}
-                  {@const restoreBatch = selection.canRestore && !selection.canArchive}
-                  <button type="button" class={buttonClass('secondary', 'sm')} disabled={anyWorking} onclick={() => runBatchMark(ids, { folder: restoreBatch ? 'inbox' : 'archive' })}>
-                    <Icon name={restoreBatch ? 'unarchive' : 'archive'} />{restoreBatch ? t('emailMoveToInbox') : t('archive')}
-                  </button>
-                {/if}
-                {#if selection.canStar}
-                  <button type="button" class={buttonClass('secondary', 'sm')} disabled={anyWorking} onclick={() => runBatchMark(ids, { starred: selection.preferStar })}>
-                    <Icon name={selection.preferStar ? 'star' : 'starred'} />{selection.preferStar ? t('star') : t('unstar')}
-                  </button>
-                {/if}
-                {#if selection.canTrash}
-                  <button type="button" class={buttonClass('danger', 'sm')} disabled={anyWorking} onclick={() => runBatchMark(ids, { folder: 'trash' })}>
-                    <Icon name="trash" />{t('moveToTrash')}
-                  </button>
-                {/if}
+                <button type="button" class={buttonClass('ghost', 'sm')} disabled={anyWorking} onclick={clearSelection}>{t('done')}</button>
               {/if}
-              <button type="button" class={buttonClass('ghost', 'sm')} disabled={anyWorking} onclick={clearSelection}>{t('clearSelection')}</button>
             </div>
           </div>
         {:else}
