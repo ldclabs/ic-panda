@@ -79,6 +79,11 @@
       <p class="mt-4 text-body leading-relaxed text-ink-2">{login.action === 'reset_sessions' ? t('passkeyResetHint') : login.action === 'logout_all' ? t('logoutAllLoginsHint') : login.provider === 'passkey' ? t('passkeyWaitBody') : login.bind ? t('loginBindBody') : t('loginWaitBody')}</p>
       {#if login.action === 'reset_sessions'}<p class="mt-2 text-callout leading-relaxed text-muted">{t('logoutAllLoginsHint')}</p>{/if}
       {#if until}<p class="mt-1.5 text-callout text-muted">{t('loginValidUntil', { time: until })}</p>{/if}
+      {#if login.provider === 'ii' && login.origin === 'https://dmsg.net'}
+        <div class="mt-3 border-t border-line pt-3">
+          <button class={buttonClass('ghost', 'sm', 'h-auto min-h-8 whitespace-normal py-1.5 text-start')} onclick={() => startLogin(login.bind, 'https://panda.fans', 'ii')} data-testid="login-switch-panda">{t(login.bind ? 'bindPandaFans' : 'loginPandaFans')}</button>
+        </div>
+      {/if}
     {:else if login.phase === 'checking'}
       <p class="mt-4 text-body leading-relaxed text-ink-2">{t('loginCheckingBody')}</p>
     {/if}
