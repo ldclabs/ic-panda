@@ -492,10 +492,14 @@
 	<string>يحظر الحظر البريد والفرز ودعوات القنوات عبر جميع الأجهزة، ويزيل إلغاء الحظر كل مصادر الحظر السحابية.</string>
 	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
 	<string>يمنع الاسترداد الكلاسيكي على السلسلة وأي رجوع مستقبلي إلى جذر كلاسيكي. إيقافه لاحقًا يتطلب موافقة عالية الخطورة.</string>
+	<key>Bold</key>
+	<string>غامق</string>
 	<key>Broadcast original signed transaction</key>
 	<string>بث المعاملة الأصلية الموقّعة</string>
 	<key>Browser request</key>
 	<string>طلب المتصفح</string>
+	<key>Bulleted list</key>
+	<string>قائمة نقطية</string>
 	<key>Bypass Screener</key>
 	<string>تجاوز الفرز</string>
 	<key>Cached data</key>
@@ -706,6 +710,8 @@
 	<string>التخزين السحابي</string>
 	<key>Cloud storage or the file size limit is exceeded. Review your plan and backup size.</key>
 	<string>تم تجاوز سعة التخزين السحابي أو حد حجم الملف. راجع خطتك وحجم النسخة الاحتياطية.</string>
+	<key>Code</key>
+	<string>كود</string>
 	<key>Codes match — continue</key>
 	<string>الرمزان متطابقان — متابعة</string>
 	<key>Collect files</key>
@@ -1478,6 +1484,8 @@
 	<string>أمان العتاد</string>
 	<key>Have you reviewed the missing outcome?</key>
 	<string>هل راجعت النتيجة غير المتاحة؟</string>
+	<key>Heading</key>
+	<string>عنوان</string>
 	<key>Hidden fields differ: </key>
 	<string>تختلف الحقول المخفية: </string>
 	<key>Hidden message</key>
@@ -1632,6 +1640,8 @@
 	<string>دعوة إلى محادثة</string>
 	<key>Issued credentials</key>
 	<string>بيانات الاعتماد الصادرة</string>
+	<key>Italic</key>
+	<string>مائل</string>
 	<key>Item attachments</key>
 	<string>مرفقات العنصر</string>
 	<key>Item information</key>
@@ -1742,6 +1752,8 @@
 	<string>مرخّص لـ</string>
 	<key>Limits are for the base plan. Storage packs are additional. Monthly execution units are prorated and do not reset when changing plans.</key>
 	<string>الحدود تخص الخطة الأساسية. تُضاف باقات التخزين بشكل منفصل. تُحسب وحدات التنفيذ الشهرية بالتناسب مع المدة ولا تُعاد إلى الصفر عند تغيير الخطة.</string>
+	<key>Link</key>
+	<string>رابط</string>
 	<key>Link closed</key>
 	<string>مغلق</string>
 	<key>Link limits</key>
@@ -2128,6 +2140,8 @@
 	<string>لم يصل شيء بعد.</string>
 	<key>Nothing needs your attention</key>
 	<string>لا يوجد ما يحتاج إلى انتباهك</string>
+	<key>Nothing to preview yet.</key>
+	<string>لا يوجد شيء للمعاينة بعد.</string>
 	<key>Notification connection needs attention</key>
 	<string>اتصال الإشعارات يحتاج إلى إصلاح</string>
 	<key>Notification connection restored</key>
@@ -2154,6 +2168,8 @@
 	<string>إشعار هذا الحساب على هذا الجهاز</string>
 	<key>Number</key>
 	<string>الرقم</string>
+	<key>Numbered list</key>
+	<string>قائمة مرقمة</string>
 	<key>OK</key>
 	<string>حسنًا</string>
 	<key>Observed on this device</key>
@@ -2566,6 +2582,8 @@
 	<string>فتح سريع بمصادقة النظام</string>
 	<key>Quota</key>
 	<string>Quota</string>
+	<key>Quote</key>
+	<string>اقتباس</string>
 	<key>Random</key>
 	<string>عشوائية</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
@@ -3010,6 +3028,8 @@
 	<string>يمنع الإلغاء بدء تنزيلات جديدة عبر هذا الرابط. تبقى الملفات المحلية، ولا يمكن استرجاع التنزيلات التي بدأت أو النسخ التي نُزّلت.</string>
 	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
 	<string>يؤدي السحب إلى إيقاف توجيه الرسائل المستقبلية لهذه البادئة إلى ذلك الحساب. تبقى الرسائل الموجودة في صندوقه لديه.</string>
+	<key>Rich text</key>
+	<string>نص منسق</string>
 	<key>Role</key>
 	<string>الدور</string>
 	<key>Rotate conversation keys</key>
@@ -3460,6 +3480,8 @@
 	<string>تتطلب مشتريات التخزين اشتراكًا نشطًا في App Store.</string>
 	<key>Strict post-quantum active</key>
 	<string>الحماية ما بعد الكمّية الصارمة مفعّلة</string>
+	<key>Strikethrough</key>
+	<string>يتوسطه خط</string>
 	<key>Structured machine data (PQMail-AI/1)</key>
 	<string>بيانات آلية مهيكلة (PQMail-AI/1)</string>
 	<key>Subject</key>

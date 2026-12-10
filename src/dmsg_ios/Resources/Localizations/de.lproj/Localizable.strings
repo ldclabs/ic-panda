@@ -492,10 +492,14 @@
 	<string>Das Blockieren sperrt E-Mails, Screener und Kanaleinladungen geräteübergreifend. Entsperren löscht alle Cloud-Sperrquellen.</string>
 	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
 	<string>Blockiert die klassische On-Chain-Wiederherstellung und künftige klassische Stamm-Downgrades. Das Deaktivieren erfordert eine Hochrisiko-Freigabe.</string>
+	<key>Bold</key>
+	<string>Fett</string>
 	<key>Broadcast original signed transaction</key>
 	<string>Übertragen Sie die ursprünglich unterzeichnete Transaktion</string>
 	<key>Browser request</key>
 	<string>Browseranfrage</string>
+	<key>Bulleted list</key>
+	<string>Aufzählung</string>
 	<key>Bypass Screener</key>
 	<string>Screener umgehen</string>
 	<key>Cached data</key>
@@ -706,6 +710,8 @@
 	<string>Cloud-Speicher</string>
 	<key>Cloud storage or the file size limit is exceeded. Review your plan and backup size.</key>
 	<string>Cloud-Speicher oder Dateigrößenlimit überschritten. Prüfe deinen Tarif und die Sicherungsgröße.</string>
+	<key>Code</key>
+	<string>Code</string>
 	<key>Codes match — continue</key>
 	<string>Codes stimmen überein — weiter</string>
 	<key>Collect files</key>
@@ -1478,6 +1484,8 @@
 	<string>Hardware-Sicherheit</string>
 	<key>Have you reviewed the missing outcome?</key>
 	<string>Haben Sie das fehlende Ergebnis überprüft?</string>
+	<key>Heading</key>
+	<string>Überschrift</string>
 	<key>Hidden fields differ: </key>
 	<string>Verborgene Felder unterscheiden sich: </string>
 	<key>Hidden message</key>
@@ -1632,6 +1640,8 @@
 	<string>Zu einer Unterhaltung einladen</string>
 	<key>Issued credentials</key>
 	<string>Ausgestellte Anmeldeinformationen</string>
+	<key>Italic</key>
+	<string>Kursiv</string>
 	<key>Item attachments</key>
 	<string>Artikelanhänge</string>
 	<key>Item information</key>
@@ -1742,6 +1752,8 @@
 	<string>Lizenziert für</string>
 	<key>Limits are for the base plan. Storage packs are additional. Monthly execution units are prorated and do not reset when changing plans.</key>
 	<string>Die Limits gelten für den Basistarif. Speicherpakete kommen hinzu. Monatliche Ausführungseinheiten werden anteilig berechnet und beim Tarifwechsel nicht zurückgesetzt.</string>
+	<key>Link</key>
+	<string>Link</string>
 	<key>Link closed</key>
 	<string>Geschlossen</string>
 	<key>Link limits</key>
@@ -2128,6 +2140,8 @@
 	<string>Noch nichts eingegangen.</string>
 	<key>Nothing needs your attention</key>
 	<string>Es gibt nichts zu erledigen</string>
+	<key>Nothing to preview yet.</key>
+	<string>Noch keine Vorschau verfügbar.</string>
 	<key>Notification connection needs attention</key>
 	<string>Mitteilungsverbindung muss wiederhergestellt werden</string>
 	<key>Notification connection restored</key>
@@ -2154,6 +2168,8 @@
 	<string>Benachrichtigen Sie dieses Konto auf diesem Gerät</string>
 	<key>Number</key>
 	<string>Nummer</string>
+	<key>Numbered list</key>
+	<string>Nummerierte Liste</string>
 	<key>OK</key>
 	<string>Okay</string>
 	<key>Observed on this device</key>
@@ -2566,6 +2582,8 @@
 	<string>Schnelles Entsperren mit Systemauthentifizierung</string>
 	<key>Quota</key>
 	<string>Quota</string>
+	<key>Quote</key>
+	<string>Zitat</string>
 	<key>Random</key>
 	<string>Zufällig</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
@@ -3010,6 +3028,8 @@
 	<string>Durch den Widerruf werden neue Downloads über diesen Link gestoppt. Lokale Dateien bleiben bestehen; Bereits gestartete Downloads und heruntergeladene Kopien können nicht zurückgerufen werden.</string>
 	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
 	<string>Durch das Entziehen werden künftige E-Mails für dieses Präfix nicht mehr zugestellt. Bereits empfangene E-Mails bleiben im Postfach des Mitglieds.</string>
+	<key>Rich text</key>
+	<string>Formatierter Text</string>
 	<key>Role</key>
 	<string>Rolle</string>
 	<key>Rotate conversation keys</key>
@@ -3460,6 +3480,8 @@
 	<string>Für Speicherkäufe ist ein aktives App Store-Abonnement erforderlich.</string>
 	<key>Strict post-quantum active</key>
 	<string>Strikter Post-Quanten-Schutz aktiv</string>
+	<key>Strikethrough</key>
+	<string>Durchgestrichen</string>
 	<key>Structured machine data (PQMail-AI/1)</key>
 	<string>Strukturierte Maschinendaten (PQMail-AI/1)</string>
 	<key>Subject</key>

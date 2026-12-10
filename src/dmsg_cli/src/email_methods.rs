@@ -9,21 +9,22 @@ use crate::params::{number, optional, parse, text, to_json};
 use dmsg_client::email::{
     ComposeEmailInput, decide_screener, decide_screener_batch, email_settings, empty_sent,
     empty_trash, ensure_and_publish_email_key, get_email, manage_email_alias, manage_email_domain,
-    manage_email_domain_member, mark_email, mark_emails_batch, outbound_status, screener_status,
-    send_email, sync_emails, update_email_settings,
+    manage_email_domain_member, mark_email, mark_emails_batch, outbound_status,
+    render_email_markdown, screener_status, send_email, sync_emails, update_email_settings,
 };
 use dmsg_client::hold::{Hold, Unlocked};
 use dmsg_types::{Error, Result};
 use serde_json::Value;
 
 /// The RPC methods this module serves.
-pub(crate) const METHODS: [&str; 24] = [
+pub(crate) const METHODS: [&str; 25] = [
     "email/list",
     "email/counts",
     "email/get",
     "email/thread",
     "email/search",
     "email/sync",
+    "email/render_markdown",
     "email/plan_send",
     "email/send",
     "email/mark",
@@ -133,6 +134,10 @@ impl Daemon {
                 .await
             }
             "email/sync" => sync_emails(&hold).await,
+            "email/render_markdown" => {
+                let body = optional(params, "text", text)?.unwrap_or_default();
+                Ok(serde_json::json!({ "html": render_email_markdown(&body) }))
+            }
             "email/plan_send" => {
                 let input: ComposeEmailInput = parse(params, "input")?;
                 Ok(to_json(

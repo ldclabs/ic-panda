@@ -345,7 +345,8 @@ All cached email summaries (`email-item:<id>`), bodies (`email-body:<id>`), and 
 ### 7.3 Pure-Rust HTML allowlist sanitization and anti-spoofing
 
 - **Pure-Rust RFC 5322 / MIME engine (`src/dmsg_client/src/email/mime.rs`)**: Uses `mail-parser` to parse inbound MIME messages and attachments (stripping path separators and control characters from filenames and capping at 180 chars) and `mail-builder` to emit outbound MIME while keeping `Bcc` strictly out of message headers.
-- **Zero-C allowlist HTML sanitizer (`sanitize_email_html`)**:
+- **Zero-C allowlist HTML sanitizer (`sanitize_email_html`) and semantic rich-text rendering (`render_email_markdown`)**:
+  - Composition defaults to plain text and supports opt-in per-message semantic Markdown rich text (`ComposeEmailInput.body_format = "markdown"`); the pure-Rust core converts Markdown via `render_email_markdown` into HTML strictly inside the sanitizer allowlist (no `<style>`, no inline styles, no raw HTML injection, no unrequested remote images) while preserving the plain-text source for `multipart/alternative`, `dmsg-email/1`, and `PQMail/1`;
   - Drops `<script>`, `<style>`, `<iframe>`, `<object>`, `<embed>`, `<noscript>`, `<svg>`, `<math>`, `<template>`, and `<head>` along with all inner content;
   - Permits only a strict formatting tag allowlist and minimal structural attributes (`colspan`, `rowspan`, `title`), stripping all `on*` event handlers, `style`, and `javascript:`/`vbscript:`/`data:` URIs;
   - Forces `rel="noopener noreferrer" target="_blank"` on links and `loading="lazy" referrerpolicy="no-referrer"` on allowed images;

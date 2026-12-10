@@ -179,6 +179,15 @@
     <string name="email_external_open" formatted="false">"Open to Inbox"</string>
     <string name="email_external_policy" formatted="false">"External receive policy"</string>
     <string name="email_external_screener" formatted="false">"Screener (Recommended)"</string>
+    <string name="email_format_bold" formatted="false">"Жирный"</string>
+    <string name="email_format_bullet_list" formatted="false">"Маркированный список"</string>
+    <string name="email_format_code" formatted="false">"Код"</string>
+    <string name="email_format_heading" formatted="false">"Заголовок"</string>
+    <string name="email_format_italic" formatted="false">"Курсив"</string>
+    <string name="email_format_link" formatted="false">"Ссылка"</string>
+    <string name="email_format_numbered_list" formatted="false">"Нумерованный список"</string>
+    <string name="email_format_quote" formatted="false">"Цитата"</string>
+    <string name="email_format_strike" formatted="false">"Зачёркнутый"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>
     <string name="email_legacy_letter" formatted="false">"Legacy letter"</string>
@@ -212,6 +221,8 @@
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"Забыть ключ шифрования?"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"Ключ шифрования удалён"</string>
     <string name="email_pqmail_key_conflict" formatted="true">"Ключ шифрования для %1$s неожиданно изменился. Отправка заблокирована для защиты от подмены. Проверьте смену ключа по другому каналу, прежде чем забыть сохранённый ключ."</string>
+    <string name="email_preview_empty" formatted="false">"Пока нечего показывать в предпросмотре."</string>
+    <string name="email_preview_mode" formatted="false">"Просмотр"</string>
     <string name="email_previous" formatted="false">"Предыдущее письмо"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>
@@ -220,6 +231,7 @@
     <string name="email_remote_images_blocked" formatted="false">"Remote images are blocked to protect your IP and privacy."</string>
     <string name="email_remove_star" formatted="false">"Remove star"</string>
     <string name="email_reply_all" formatted="false">"Ответить всем"</string>
+    <string name="email_rich_text" formatted="false">"Форматированный текст"</string>
     <string name="email_rotate_key" formatted="false">"Rotate email key"</string>
     <string name="email_screener" formatted="false">"Screener"</string>
     <string name="email_screener_allow_add" formatted="false">"Allow and add contact"</string>
@@ -272,6 +284,7 @@
     <string name="email_undo" formatted="false">"Отменить"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
+    <string name="email_write_mode" formatted="false">"Изменить"</string>
     <string name="empty_folder" formatted="false">"В этой папке нет файлов"</string>
     <string name="feedback_email_hint" formatted="false">"Отправьте конфиденциальное зашифрованное письмо в поддержку dMsg. Перед отправкой проверьте описание, снимки экрана и сведения о приложении. Поддержка сможет ответить напрямую, только если это разрешено вашими настройками контактов."</string>
     <string name="feedback_quota_exceeded" formatted="false">"Сейчас не удалось отправить отзыв. Поддержка принимает не более одного нерассмотренного письма за 24 часа, либо квота облачного хранилища заполнена. Подождите и повторите попытку позже."</string>

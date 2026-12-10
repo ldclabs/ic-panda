@@ -339,6 +339,7 @@ data class EmailComposeInput(
     val bcc: List<String> = emptyList(),
     val subject: String = "",
     val text: String = "",
+    val bodyFormat: String? = null,
     val libraryAttachments: List<EmailLibraryAttachment> = emptyList(),
     val cloudAttachmentExpiresInMs: ULong? = null,
     val inReplyTo: String? = null,
@@ -356,6 +357,7 @@ fun encodeEmailComposeInput(input: EmailComposeInput): String = buildJsonObject 
     putJsonArray("bcc") { input.bcc.forEach { add(it) } }
     put("subject", input.subject)
     put("text", input.text)
+    input.bodyFormat?.takeIf { it.isNotBlank() }?.let { put("body_format", it) }
     if (input.libraryAttachments.isNotEmpty()) {
         putJsonArray("library_attachments") {
             input.libraryAttachments.forEach { att ->

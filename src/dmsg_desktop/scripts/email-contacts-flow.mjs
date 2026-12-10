@@ -154,6 +154,21 @@ export function emailContactsFixture(methods, peer) {
     },
     'email/search': ({ folder, query }) => messages.filter(m => m.summary.folder === folder && m.summary.subject.toLowerCase().includes(query.toLowerCase())),
     'email/sync': () => ({}), 'email/settings_get': () => settings,
+    'email/render_markdown': ({ text = '' }) => {
+      const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      const lines = String(text).split('\n').map((line) => {
+        const inline = (s) => esc(s)
+          .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+          .replace(/\*(.+?)\*/g, '<em>$1</em>')
+          .replace(/~~(.+?)~~/g, '<del>$1</del>')
+          .replace(/`([^`]+)`/g, '<code>$1</code>')
+        if (line.startsWith('## ')) return `<h2>${inline(line.slice(3))}</h2>`
+        if (line.startsWith('> ')) return `<blockquote><p>${inline(line.slice(2))}</p></blockquote>`
+        if (line.startsWith('- ')) return `<ul><li>${inline(line.slice(2))}</li></ul>`
+        return line.trim() ? `<p>${inline(line)}</p>` : ''
+      })
+      return { html: lines.filter(Boolean).join('') }
+    },
     'email/plan_send': () => ({delivery_plan_id:'fixture', plaintext_smtp:[], expired_pqmail:[], conflicted_pqmail:[], requires_plaintext_confirmation:false}),
     'email/send': () => ({}),
     'email/screener_status': () => ({ used_count: 1, max_count: 100, used_bytes: 76540, max_bytes: 20 * 1048576 }),
@@ -629,6 +644,7 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await waitFor(() => callCount('email/send') === beforeConsent + 1)
   assert.equal(latest('email/send').input.delivery_plan_id, 'confirmed-plan')
   assert.equal(latest('email/send').input.confirm_plaintext_recipients, true)
+  assert.equal(latest('email/send').input.body_format, 'plain')
   methods['email/plan_send'] = plan
   await id('email-compose-error').waitFor()
   assert.equal(await id('email-compose-body').inputValue(), 'Please keep this draft')
@@ -655,6 +671,35 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await id('email-reply-btn').click()
   assert.equal(await id('email-compose-body').inputValue(), 'Reply draft for the sent message')
   await close()
+
+  // Semantic Markdown rich-text authoring, live preview, and markdown send payload.
+  await id('email-compose-btn').click()
+  await id('email-compose-to').fill('@mira')
+  await id('email-compose-subject').fill('Release notes')
+  await id('email-compose-body').fill('## Summary\n\nShip v2.2 with notes.\n\n> Verified on all platforms.')
+  await id('email-compose-format-toggle').click()
+  await id('email-format-toolbar').waitFor()
+  await id('email-compose-body').evaluate((el) => {
+    const idx = el.value.indexOf('v2.2')
+    el.focus()
+    el.setSelectionRange(idx, idx + 4)
+  })
+  await id('email-format-bold').click()
+  assert.ok((await id('email-compose-body').inputValue()).includes('**v2.2**'))
+  await screenshot('20b-compose-richtext-write')
+  await id('email-compose-mode').locator('[data-value="preview"]').click()
+  await id('email-compose-preview-frame').waitFor()
+  await waitFor(async () => {
+    const srcdoc = await id('email-compose-preview-frame').getAttribute('srcdoc')
+    return Boolean(srcdoc && srcdoc.includes('<strong>v2.2</strong>') && srcdoc.includes('<h2>Summary</h2>'))
+  })
+  await matrix('compose-richtext', '[data-testid="email-compose-dialog"]')
+  const beforeRichSend = callCount('email/send')
+  await id('email-compose-send').click()
+  await id('email-compose-dialog').waitFor({state:'detached'})
+  await waitFor(() => callCount('email/send') === beforeRichSend + 1)
+  assert.equal(latest('email/send').input.body_format, 'markdown')
+  assert.ok(latest('email/send').input.text.includes('**v2.2**'))
   await id('email-folder-screener').click()
   await id('email-row-screen').click()
   await id('email-screener-block').click()

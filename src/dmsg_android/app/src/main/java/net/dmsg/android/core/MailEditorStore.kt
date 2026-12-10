@@ -107,7 +107,7 @@ private fun decodeComposition(o: JsonObject): MailComposition {
 
 private fun encodeDraft(d: MailDraft) = buildJsonObject {
     put("fromAddress", d.from); put("toText", d.to); put("ccText", d.cc); put("bccText", d.bcc)
-    put("subject", d.subject); put("bodyText", d.body); put("cloudExpiryDays", d.expiryDays)
+    put("subject", d.subject); put("bodyText", d.body); put("bodyFormat", d.bodyFormat); put("cloudExpiryDays", d.expiryDays)
     put("uncertain", d.uncertain); put("checkedSent", d.checkedSent)
     putJsonArray("attachments") { d.attachments.forEach { a -> add(buildJsonObject {
         put("file", a.file); put("version", a.version); put("name", a.name); put("size", JsonPrimitive(a.size.toString().toBigInteger()))
@@ -116,5 +116,6 @@ private fun encodeDraft(d: MailDraft) = buildJsonObject {
 
 private fun decodeDraft(o: JsonObject) = MailDraft(from = o.required("fromAddress"), to = o.required("toText"),
     cc = o.required("ccText"), bcc = o.required("bccText"), subject = o.required("subject"), body = o.required("bodyText"),
+    bodyFormat = normalizeMailBodyFormat(o.text("bodyFormat")),
     expiryDays = o.requiredUnsigned("cloudExpiryDays").toInt(), uncertain = o.requiredFlag("uncertain"), checkedSent = o.flag("checkedSent", false),
     attachments = o.rows("attachments").map { EmailLibraryAttachment(it.required("file"), it.required("version"), it.required("name"), it.requiredUnsigned("size")) })

@@ -492,10 +492,14 @@
 	<string>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</string>
 	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
 	<string>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</string>
+	<key>Bold</key>
+	<string>Bold</string>
 	<key>Broadcast original signed transaction</key>
 	<string>Broadcast original signed transaction</string>
 	<key>Browser request</key>
 	<string>Browser request</string>
+	<key>Bulleted list</key>
+	<string>Bulleted list</string>
 	<key>Bypass Screener</key>
 	<string>Bypass Screener</string>
 	<key>Cached data</key>
@@ -706,6 +710,8 @@
 	<string>Cloud storage</string>
 	<key>Cloud storage or the file size limit is exceeded. Review your plan and backup size.</key>
 	<string>Cloud storage or the file size limit is exceeded. Review your plan and backup size.</string>
+	<key>Code</key>
+	<string>Code</string>
 	<key>Codes match — continue</key>
 	<string>Codes match — continue</string>
 	<key>Collect files</key>
@@ -1478,6 +1484,8 @@
 	<string>Hardware security</string>
 	<key>Have you reviewed the missing outcome?</key>
 	<string>Have you reviewed the missing outcome?</string>
+	<key>Heading</key>
+	<string>Heading</string>
 	<key>Hidden fields differ: </key>
 	<string>Hidden fields differ: </string>
 	<key>Hidden message</key>
@@ -1632,6 +1640,8 @@
 	<string>Invite to a conversation</string>
 	<key>Issued credentials</key>
 	<string>Issued credentials</string>
+	<key>Italic</key>
+	<string>Italic</string>
 	<key>Item attachments</key>
 	<string>Item attachments</string>
 	<key>Item information</key>
@@ -1742,6 +1752,8 @@
 	<string>Licensed To</string>
 	<key>Limits are for the base plan. Storage packs are additional. Monthly execution units are prorated and do not reset when changing plans.</key>
 	<string>Limits are for the base plan. Storage packs are additional. Monthly execution units are prorated and do not reset when changing plans.</string>
+	<key>Link</key>
+	<string>Link</string>
 	<key>Link closed</key>
 	<string>Link closed</string>
 	<key>Link limits</key>
@@ -2128,6 +2140,8 @@
 	<string>Nothing has arrived yet.</string>
 	<key>Nothing needs your attention</key>
 	<string>Nothing needs your attention</string>
+	<key>Nothing to preview yet.</key>
+	<string>Nothing to preview yet.</string>
 	<key>Notification connection needs attention</key>
 	<string>Notification connection needs attention</string>
 	<key>Notification connection restored</key>
@@ -2154,6 +2168,8 @@
 	<string>Notify this account on this device</string>
 	<key>Number</key>
 	<string>Number</string>
+	<key>Numbered list</key>
+	<string>Numbered list</string>
 	<key>OK</key>
 	<string>OK</string>
 	<key>Observed on this device</key>
@@ -2566,6 +2582,8 @@
 	<string>Quick unlock with system authentication</string>
 	<key>Quota</key>
 	<string>Quota</string>
+	<key>Quote</key>
+	<string>Quote</string>
 	<key>Random</key>
 	<string>Random</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
@@ -3010,6 +3028,8 @@
 	<string>Revoking stops new downloads through this link. Local files stay; downloads already started and downloaded copies cannot be recalled.</string>
 	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
 	<string>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</string>
+	<key>Rich text</key>
+	<string>Rich text</string>
 	<key>Role</key>
 	<string>Role</string>
 	<key>Rotate conversation keys</key>
@@ -3460,6 +3480,8 @@
 	<string>Storage purchases require an active App Store subscription.</string>
 	<key>Strict post-quantum active</key>
 	<string>Strict post-quantum active</string>
+	<key>Strikethrough</key>
+	<string>Strikethrough</string>
 	<key>Structured machine data (PQMail-AI/1)</key>
 	<string>Structured machine data (PQMail-AI/1)</string>
 	<key>Subject</key>

@@ -397,4 +397,51 @@ final class EmailAndContactsModelsTests: XCTestCase {
         XCTAssertEqual(report.skipped, [EmailBatchSkipData(emailId: "legacy:aa", reason: "unsupported_action")])
         XCTAssertEqual(report.failed, [EmailBatchFailureData(emailId: "e2", code: "UNAVAILABLE", message: "temporary")])
     }
+
+    func testMarkdownFormattingDraftCompatibilityAndPayloadEncoding() throws {
+        let bold = applyEmailMarkdown("hello world", startUTF16: 6, endUTF16: 11, action: .bold)
+        XCTAssertEqual(bold.text, "hello **world**")
+        XCTAssertEqual(bold.startUTF16, 8)
+        XCTAssertEqual(bold.endUTF16, 13)
+
+        let unbold = applyEmailMarkdown(bold.text, startUTF16: bold.startUTF16, endUTF16: bold.endUTF16, action: .bold)
+        XCTAssertEqual(unbold.text, "hello world")
+
+        let list = applyEmailMarkdown("one\ntwo", startUTF16: 0, endUTF16: 7, action: .numberedList)
+        XCTAssertEqual(list.text, "1. one\n2. two")
+        XCTAssertEqual(applyEmailMarkdown(list.text, startUTF16: 0, endUTF16: list.text.utf16.count, action: .numberedList).text, "one\ntwo")
+
+        let link = applyEmailMarkdown("docs", startUTF16: 0, endUTF16: 4, action: .link)
+        XCTAssertEqual(link.text, "[docs](https://)")
+
+        // Older checkpoints without bodyFormat still decode cleanly as plain text.
+        let legacyDraftJSON = """
+        {"fromAddress":"","toText":"@alice","ccText":"","bccText":"","subject":"Hi","bodyText":"Hello","attachments":[],"cloudExpiryDays":7,"uncertain":false}
+        """
+        let decodedDraft = try JSONDecoder().decode(EmailDraft.self, from: Data(legacyDraftJSON.utf8))
+        XCTAssertEqual(decodedDraft.bodyFormat, "plain")
+
+        let encoded = try encodeEmailCompose(
+            EmailComposePayload(
+                fromAddress: nil,
+                to: ["@alice"],
+                cc: [],
+                bcc: [],
+                subject: "Update",
+                text: "**Ready**",
+                bodyFormat: "markdown",
+                libraryAttachments: [],
+                cloudAttachmentExpiresInMs: nil,
+                inReplyTo: nil,
+                threadId: nil,
+                confirmSafetyWarnings: false
+            )
+        )
+        XCTAssertTrue(encoded.contains("\"body_format\":\"markdown\""))
+
+        let html = renderEmailMarkdown(markdown: "## Summary\n\nShip **v2.2**.\n\n<script>alert(1)</script>")
+        XCTAssertTrue(html.contains("<h2>Summary</h2>"))
+        XCTAssertTrue(html.contains("<strong>v2.2</strong>"))
+        XCTAssertFalse(html.contains("<script>"))
+    }
 }

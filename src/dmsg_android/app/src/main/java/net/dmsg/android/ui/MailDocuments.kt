@@ -11,6 +11,7 @@ import android.webkit.WebViewClient
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -19,6 +20,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.fromHtml
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.text.style.TextOverflow
@@ -89,19 +97,68 @@ internal fun mailWebUrl(raw: String): String? = runCatching { URI(raw) }.getOrNu
     }
 }
 
+@Composable internal fun InlineMailHtml(
+    html: String,
+    fallbackText: String,
+    client: ClientController,
+    modifier: Modifier = Modifier,
+) {
+    val open = mailBrowser(client)
+    val linkColor = MaterialTheme.colorScheme.primary
+    val rendered = remember(html, linkColor) {
+        runCatching {
+            AnnotatedString.fromHtml(
+                htmlString = html,
+                linkStyles = TextLinkStyles(
+                    style = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline),
+                ),
+                linkInteractionListener = { link ->
+                    (link as? LinkAnnotation.Url)?.url?.let(open)
+                },
+            )
+        }.getOrNull()
+    }
+    val style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content)
+    SelectionContainer {
+        if (rendered != null && rendered.text.isNotBlank()) {
+            Text(rendered, modifier = modifier.testTag("mail-inline-html"), style = style)
+        } else if (fallbackText.isNotBlank()) {
+            Text(fallbackText, modifier = modifier, style = style)
+        }
+    }
+}
+
 @Composable private fun MailHtml(html: String, remote: Boolean, client: ClientController) {
     val open = mailBrowser(client)
-    val text = MaterialTheme.colorScheme.onSurface.toArgb() and 0xFFFFFF
-    val link = MaterialTheme.colorScheme.primary.toArgb() and 0xFFFFFF
+    val colors = MaterialTheme.colorScheme
+    val text = colors.onSurface.toArgb() and 0xFFFFFF
+    val muted = colors.onSurfaceVariant.toArgb() and 0xFFFFFF
+    val link = colors.primary.toArgb() and 0xFFFFFF
+    val surface2 = colors.surfaceVariant.toArgb() and 0xFFFFFF
+    val line = colors.outlineVariant.toArgb() and 0xFFFFFF
     val zoom = (LocalDensity.current.fontScale * 100).toInt()
     // Only the core-sanitized document enters the view. Network images require per-message consent.
-    val document = remember(html, remote, text, link) {
+    val document = remember(html, remote, text, muted, link, surface2, line) {
         val images = if (remote) "https: data:" else "data:"
         """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
             <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src $images; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
             <meta name="referrer" content="no-referrer"><style>
-            body {margin:0;font:1rem/1.5 sans-serif;overflow-wrap:anywhere;color:#${"%06x".format(text)}}
-            a {color:#${"%06x".format(link)}} img,table {max-width:100%} pre {white-space:pre-wrap}
+            body {margin:0;font:1rem/1.55 sans-serif;overflow-wrap:anywhere;color:#${"%06x".format(text)}}
+            h1,h2,h3,h4,h5,h6 {margin:1em 0 0.45em;line-height:1.3;font-weight:600}
+            h1 {font-size:1.35em} h2 {font-size:1.18em} h3 {font-size:1.05em}
+            p,ul,ol,blockquote,pre,table {margin:0.6em 0}
+            body>:first-child {margin-top:0} body>:last-child {margin-bottom:0}
+            a {color:#${"%06x".format(link)}}
+            ul,ol {padding-inline-start:1.45em}
+            blockquote {border-inline-start:3px solid #${"%06x".format(line)};padding-inline-start:0.85em;margin-inline-start:0;color:#${"%06x".format(muted)}}
+            code {font-family:monospace;font-size:0.88em;background:#${"%06x".format(surface2)};padding:0.12em 0.35em;border-radius:4px}
+            pre {background:#${"%06x".format(surface2)};border:1px solid #${"%06x".format(line)};border-radius:8px;padding:0.75em 0.9em;overflow-x:auto;white-space:pre-wrap}
+            pre code {background:transparent;padding:0;border-radius:0}
+            hr {border:0;border-top:1px solid #${"%06x".format(line)};margin:1em 0}
+            table {border-collapse:collapse;width:100%;max-width:100%;font-size:0.92em}
+            th,td {border:1px solid #${"%06x".format(line)};padding:0.4em 0.65em;text-align:start;vertical-align:top}
+            th {background:#${"%06x".format(surface2)};font-weight:600}
+            img {max-width:100%;height:auto}
             </style></head><body dir="auto">$html</body></html>"""
     }
     key(document, zoom) {

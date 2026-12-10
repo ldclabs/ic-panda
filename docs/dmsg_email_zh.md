@@ -345,7 +345,8 @@ dMsg 联系人采用“**端到端加密主真相源 + 最小运行投影**”�
 ### 7.3 纯 Rust HTML 白名单净化与防钓鱼检测
 
 - **纯 Rust RFC 5322 / MIME 处理（`src/dmsg_client/src/email/mime.rs`）**：使用 `mail-parser` 解析外部 MIME 邮件与附件（对附件名剥离路径分隔符与控制字符并限长 180 字符），使用 `mail-builder` 构造外发 MIME（保证 `Bcc` 绝不泄露到 MIME 头）。
-- **零 C 依赖 HTML 严格白名单净化（`sanitize_email_html`）**：
+- **零 C 依赖 HTML 严格白名单净化（`sanitize_email_html`）与语义富文本渲染（`render_email_markdown`）**：
+  - 写作端默认纯文本，可按封显式切换语义 Markdown 富文本（`ComposeEmailInput.body_format = "markdown"`）；纯 Rust 核心通过 `render_email_markdown` 将 Markdown 转换为严格落入上述 HTML 白名单的语义 HTML（无 `<style>`、无内联样式、无原始 HTML 注入、无自动远端图片），同时保留纯文本原文以生成 `multipart/alternative` 与 `dmsg-email/1` / `PQMail/1` 双体；
   - 彻底丢弃 `<script>`、`<style>`、`<iframe>`、`<object>`、`<embed>`、`<noscript>`、`<svg>`、`<math>`、`<template>`、`<head>` 及其内部内容；
   - 仅保留安全结构与排版标签及极少结构属性（`colspan`、`rowspan`、`title`），剥离所有 `on*` 事件属性、`style` 及 `javascript:`/`vbscript:`/`data:` URI；
   - 所有超链接强制附加 `rel="noopener noreferrer" target="_blank"`；所有允许渲染的图片强制附加 `loading="lazy" referrerpolicy="no-referrer"`；

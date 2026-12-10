@@ -492,10 +492,14 @@
 	<string>연락처를 차단하면 모든 기기에서 메일, 스크리너, 채널 초대가 차단됩니다. 차단 해제 시 모든 클라우드 차단 소스가 지워집니다.</string>
 	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
 	<string>기존 온체인 복구와 향후 클래식 루트 다운그레이드를 차단합니다. 나중에 해제하려면 고위험 승인이 필요합니다.</string>
+	<key>Bold</key>
+	<string>굵게</string>
 	<key>Broadcast original signed transaction</key>
 	<string>원본 서명된 거래 브로드캐스트</string>
 	<key>Browser request</key>
 	<string>브라우저 요청</string>
+	<key>Bulleted list</key>
+	<string>글머리 기호 목록</string>
 	<key>Bypass Screener</key>
 	<string>스크리너 건너뛰기</string>
 	<key>Cached data</key>
@@ -706,6 +710,8 @@
 	<string>클라우드 스토리지</string>
 	<key>Cloud storage or the file size limit is exceeded. Review your plan and backup size.</key>
 	<string>클라우드 저장 공간 또는 파일 크기 한도를 초과했습니다. 요금제와 백업 크기를 확인하세요.</string>
+	<key>Code</key>
+	<string>코드</string>
 	<key>Codes match — continue</key>
 	<string>코드 일치 — 계속</string>
 	<key>Collect files</key>
@@ -1478,6 +1484,8 @@
 	<string>하드웨어 보안</string>
 	<key>Have you reviewed the missing outcome?</key>
 	<string>누락된 결과를 검토하셨나요?</string>
+	<key>Heading</key>
+	<string>제목</string>
 	<key>Hidden fields differ: </key>
 	<string>숨겨진 필드는 다릅니다. </string>
 	<key>Hidden message</key>
@@ -1632,6 +1640,8 @@
 	<string>대화에 초대</string>
 	<key>Issued credentials</key>
 	<string>발급된 자격 증명</string>
+	<key>Italic</key>
+	<string>기울임꼴</string>
 	<key>Item attachments</key>
 	<string>아이템 첨부</string>
 	<key>Item information</key>
@@ -1742,6 +1752,8 @@
 	<string>라이센스가 부여된 대상</string>
 	<key>Limits are for the base plan. Storage packs are additional. Monthly execution units are prorated and do not reset when changing plans.</key>
 	<string>한도는 기본 요금제 기준입니다. 저장 공간 팩은 용량을 추가합니다. 월간 실행 할당량은 이용 기간에 비례하여 계산되며 요금제를 변경해도 초기화되지 않습니다.</string>
+	<key>Link</key>
+	<string>링크</string>
 	<key>Link closed</key>
 	<string>닫힘</string>
 	<key>Link limits</key>
@@ -2128,6 +2140,8 @@
 	<string>아직 도착한 파일이 없습니다.</string>
 	<key>Nothing needs your attention</key>
 	<string>처리할 사항이 없습니다</string>
+	<key>Nothing to preview yet.</key>
+	<string>미리볼 내용이 아직 없습니다.</string>
 	<key>Notification connection needs attention</key>
 	<string>알림 연결을 복구해야 합니다</string>
 	<key>Notification connection restored</key>
@@ -2154,6 +2168,8 @@
 	<string>이 기기에서 이 계정에 알림</string>
 	<key>Number</key>
 	<string>번호</string>
+	<key>Numbered list</key>
+	<string>번호 매기기 목록</string>
 	<key>OK</key>
 	<string>알았어</string>
 	<key>Observed on this device</key>
@@ -2566,6 +2582,8 @@
 	<string>시스템 인증을 통한 빠른 잠금 해제</string>
 	<key>Quota</key>
 	<string>Quota</string>
+	<key>Quote</key>
+	<string>인용</string>
 	<key>Random</key>
 	<string>무작위</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
@@ -3010,6 +3028,8 @@
 	<string>취소하면 이 링크를 통한 새 다운로드가 중지됩니다. 로컬 파일은 유지됩니다. 다운로드가 이미 시작되었으며 다운로드한 복사본은 회수할 수 없습니다.</string>
 	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
 	<string>회수하면 이 접두사의 향후 메일이 해당 계정으로 전달되지 않습니다. 이미 받은 메일은 그대로 남습니다.</string>
+	<key>Rich text</key>
+	<string>서식 있는 텍스트</string>
 	<key>Role</key>
 	<string>역할</string>
 	<key>Rotate conversation keys</key>
@@ -3460,6 +3480,8 @@
 	<string>스토리지를 구매하려면 활성 App Store 구독이 필요합니다.</string>
 	<key>Strict post-quantum active</key>
 	<string>엄격한 양자 내성 보호 활성</string>
+	<key>Strikethrough</key>
+	<string>취소선</string>
 	<key>Structured machine data (PQMail-AI/1)</key>
 	<string>구조화된 머신 데이터 (PQMail-AI/1)</string>
 	<key>Subject</key>

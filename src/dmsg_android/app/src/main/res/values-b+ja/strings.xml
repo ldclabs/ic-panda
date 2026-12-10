@@ -179,6 +179,15 @@
     <string name="email_external_open" formatted="false">"Open to Inbox"</string>
     <string name="email_external_policy" formatted="false">"External receive policy"</string>
     <string name="email_external_screener" formatted="false">"Screener (Recommended)"</string>
+    <string name="email_format_bold" formatted="false">"太字"</string>
+    <string name="email_format_bullet_list" formatted="false">"箇条書き"</string>
+    <string name="email_format_code" formatted="false">"コード"</string>
+    <string name="email_format_heading" formatted="false">"見出し"</string>
+    <string name="email_format_italic" formatted="false">"斜体"</string>
+    <string name="email_format_link" formatted="false">"リンク"</string>
+    <string name="email_format_numbered_list" formatted="false">"番号付きリスト"</string>
+    <string name="email_format_quote" formatted="false">"引用"</string>
+    <string name="email_format_strike" formatted="false">"取り消し線"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>
     <string name="email_legacy_letter" formatted="false">"Legacy letter"</string>
@@ -212,6 +221,8 @@
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"暗号化キーを削除しますか？"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"暗号化キーを削除しました"</string>
     <string name="email_pqmail_key_conflict" formatted="true">"%1$s の暗号化キーが予期せず変更されました。改ざん防止のため送信をブロックしました。保存済みキーを削除する前に、別の手段で変更を確認してください。"</string>
+    <string name="email_preview_empty" formatted="false">"プレビューする内容がありません。"</string>
+    <string name="email_preview_mode" formatted="false">"プレビュー"</string>
     <string name="email_previous" formatted="false">"前のメール"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>
@@ -220,6 +231,7 @@
     <string name="email_remote_images_blocked" formatted="false">"Remote images are blocked to protect your IP and privacy."</string>
     <string name="email_remove_star" formatted="false">"Remove star"</string>
     <string name="email_reply_all" formatted="false">"全員に返信"</string>
+    <string name="email_rich_text" formatted="false">"リッチテキスト"</string>
     <string name="email_rotate_key" formatted="false">"Rotate email key"</string>
     <string name="email_screener" formatted="false">"Screener"</string>
     <string name="email_screener_allow_add" formatted="false">"Allow and add contact"</string>
@@ -272,6 +284,7 @@
     <string name="email_undo" formatted="false">"元に戻す"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
+    <string name="email_write_mode" formatted="false">"編集"</string>
     <string name="empty_folder" formatted="false">"このフォルダにファイルはありません"</string>
     <string name="feedback_email_hint" formatted="false">"dMsg サポートへ暗号化されたプライベートメールを送信します。送信前に説明、スクリーンショット、アプリ情報を確認してください。連絡設定で許可されている場合のみ、サポートから直接返信できます。"</string>
     <string name="feedback_quota_exceeded" formatted="false">"現在フィードバックを送信できません。サポートは確認が完了するまで 24 時間につき未処理メールを最大 1 件受け付けます。またはクラウドストレージ容量が上限に達しています。しばらくしてから再試行してください。"</string>

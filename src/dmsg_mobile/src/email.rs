@@ -390,3 +390,9 @@ impl MobileEngine {
         .await
     }
 }
+
+/// Render semantic Markdown into allowlisted email HTML for live compose preview.
+#[uniffi::export]
+pub fn render_email_markdown(markdown: String) -> String {
+    dmsg_client::email::render_email_markdown(&markdown)
+}

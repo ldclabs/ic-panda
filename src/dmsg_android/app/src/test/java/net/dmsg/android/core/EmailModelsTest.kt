@@ -333,4 +333,37 @@ class EmailModelsTest {
         assertEquals(listOf(EmailBatchSkip("legacy:aa", "unsupported_action")), report.skipped)
         assertEquals(listOf(EmailBatchFailure("e2", "UNAVAILABLE", "temporary")), report.failed)
     }
+
+    @Test
+    fun markdownFormattingAndComposeBodyFormatEncodeCleanly() {
+        val bold = applyMailMarkdown("hello world", 6, 11, MailFormatAction.BOLD)
+        assertEquals("hello **world**", bold.value)
+        assertEquals(8, bold.selectionStart)
+        assertEquals(13, bold.selectionEnd)
+
+        val unbold = applyMailMarkdown(bold.value, bold.selectionStart, bold.selectionEnd, MailFormatAction.BOLD)
+        assertEquals("hello world", unbold.value)
+
+        val list = applyMailMarkdown("one\ntwo", 0, 7, MailFormatAction.NUMBERED_LIST)
+        assertEquals("1. one\n2. two", list.value)
+        assertEquals("one\ntwo", applyMailMarkdown(list.value, 0, list.value.length, MailFormatAction.NUMBERED_LIST).value)
+
+        val link = applyMailMarkdown("docs", 0, 4, MailFormatAction.LINK)
+        assertEquals("[docs](https://)", link.value)
+        assertEquals("https://", link.value.substring(link.selectionStart, link.selectionEnd))
+
+        assertEquals("plain", normalizeMailBodyFormat(null))
+        assertEquals("plain", normalizeMailBodyFormat("rtf"))
+        assertEquals("markdown", normalizeMailBodyFormat("markdown"))
+
+        val encoded = encodeEmailComposeInput(
+            EmailComposeInput(
+                to = listOf("@alice"),
+                subject = "Update",
+                text = "**Ready**",
+                bodyFormat = "markdown",
+            ),
+        )
+        assertTrue(encoded.contains("\"body_format\":\"markdown\""))
+    }
 }

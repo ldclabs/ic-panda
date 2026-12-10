@@ -179,6 +179,15 @@
     <string name="email_external_open" formatted="false">"Open to Inbox"</string>
     <string name="email_external_policy" formatted="false">"External receive policy"</string>
     <string name="email_external_screener" formatted="false">"Screener (Recommended)"</string>
+    <string name="email_format_bold" formatted="false">"بولڈ"</string>
+    <string name="email_format_bullet_list" formatted="false">"بلٹ فہرست"</string>
+    <string name="email_format_code" formatted="false">"کوڈ"</string>
+    <string name="email_format_heading" formatted="false">"سرخی"</string>
+    <string name="email_format_italic" formatted="false">"ترچھا"</string>
+    <string name="email_format_link" formatted="false">"لنک"</string>
+    <string name="email_format_numbered_list" formatted="false">"نمبر والی فہرست"</string>
+    <string name="email_format_quote" formatted="false">"اقتباس"</string>
+    <string name="email_format_strike" formatted="false">"درمیان سے کٹا ہوا"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>
     <string name="email_legacy_letter" formatted="false">"Legacy letter"</string>
@@ -212,6 +221,8 @@
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"انکرپشن کلید بھلائیں؟"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"انکرپشن کلید حذف کر دی گئی"</string>
     <string name="email_pqmail_key_conflict" formatted="true">"%1$s کی انکرپشن کلید غیر متوقع طور پر تبدیل ہو گئی ہے۔ چھیڑ چھاڑ سے بچاؤ کے لیے بھیجنا روک دیا گیا ہے۔ محفوظ شدہ کلید بھلانے سے پہلے کسی دوسرے ذریعے سے تبدیلی کی تصدیق کریں۔"</string>
+    <string name="email_preview_empty" formatted="false">"ابھی پیش منظر کے لیے کچھ نہیں ہے۔"</string>
+    <string name="email_preview_mode" formatted="false">"پیش نظارہ"</string>
     <string name="email_previous" formatted="false">"پچھلی ای میل"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>
@@ -220,6 +231,7 @@
     <string name="email_remote_images_blocked" formatted="false">"Remote images are blocked to protect your IP and privacy."</string>
     <string name="email_remove_star" formatted="false">"Remove star"</string>
     <string name="email_reply_all" formatted="false">"سب کو جواب دیں"</string>
+    <string name="email_rich_text" formatted="false">"فارمیٹ شدہ متن"</string>
     <string name="email_rotate_key" formatted="false">"Rotate email key"</string>
     <string name="email_screener" formatted="false">"Screener"</string>
     <string name="email_screener_allow_add" formatted="false">"Allow and add contact"</string>
@@ -272,6 +284,7 @@
     <string name="email_undo" formatted="false">"کالعدم کریں"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
+    <string name="email_write_mode" formatted="false">"ترمیم"</string>
     <string name="empty_folder" formatted="false">"اس فولڈر میں کوئی فائل نہیں"</string>
     <string name="feedback_email_hint" formatted="false">"dMsg معاونت کو نجی، خفیہ کردہ ای میل بھیجیں۔ بھیجنے سے پہلے تفصیل، اسکرین شاٹس اور ایپ کی معلومات دیکھ لیں۔ معاونت صرف اسی صورت میں براہِ راست جواب دے سکتی ہے جب آپ کی رابطہ ترتیبات اس کی اجازت دیں۔"</string>
     <string name="feedback_quota_exceeded" formatted="false">"ابھی تاثرات نہیں بھیجے جا سکے۔ جائزے تک معاونت ہر 24 گھنٹے میں زیادہ سے زیادہ ایک زیرِ التواء ای میل قبول کرتی ہے، یا کلاؤڈ اسٹوریج کوٹہ بھر چکا ہے۔ انتظار کریں اور بعد میں دوبارہ کوشش کریں۔"</string>

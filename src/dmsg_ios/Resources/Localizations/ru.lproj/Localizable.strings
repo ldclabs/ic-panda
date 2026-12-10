@@ -492,10 +492,14 @@
 	<string>Блокировка закрывает почту, фильтр и приглашения в каналы на всех устройствах. Разблокировка очищает все облачные источники блокировки.</string>
 	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
 	<string>Блокирует классическое восстановление в сети и откат корня к классическому шифрованию. Отключение требует одобрения высокого риска.</string>
+	<key>Bold</key>
+	<string>Жирный</string>
 	<key>Broadcast original signed transaction</key>
 	<string>Отправить исходную подписанную транзакцию</string>
 	<key>Browser request</key>
 	<string>Запрос браузера</string>
+	<key>Bulleted list</key>
+	<string>Маркированный список</string>
 	<key>Bypass Screener</key>
 	<string>Миновать фильтр</string>
 	<key>Cached data</key>
@@ -706,6 +710,8 @@
 	<string>Облачное хранилище</string>
 	<key>Cloud storage or the file size limit is exceeded. Review your plan and backup size.</key>
 	<string>Превышен лимит облачного хранилища или размера файла. Проверьте тариф и размер копии.</string>
+	<key>Code</key>
+	<string>Код</string>
 	<key>Codes match — continue</key>
 	<string>Коды совпадают — продолжить</string>
 	<key>Collect files</key>
@@ -1478,6 +1484,8 @@
 	<string>Аппаратная безопасность</string>
 	<key>Have you reviewed the missing outcome?</key>
 	<string>Вы проверили отсутствующий результат?</string>
+	<key>Heading</key>
+	<string>Заголовок</string>
 	<key>Hidden fields differ: </key>
 	<string>Скрытые поля различаются: </string>
 	<key>Hidden message</key>
@@ -1632,6 +1640,8 @@
 	<string>Пригласить в беседу</string>
 	<key>Issued credentials</key>
 	<string>Выданные полномочия</string>
+	<key>Italic</key>
+	<string>Курсив</string>
 	<key>Item attachments</key>
 	<string>Вложения записи</string>
 	<key>Item information</key>
@@ -1742,6 +1752,8 @@
 	<string>Владелец лицензии</string>
 	<key>Limits are for the base plan. Storage packs are additional. Monthly execution units are prorated and do not reset when changing plans.</key>
 	<string>Лимиты относятся к базовому плану. Пакеты хранилища добавляются отдельно. Месячная квота выполнения рассчитывается пропорционально сроку и не сбрасывается при смене плана.</string>
+	<key>Link</key>
+	<string>Ссылка</string>
 	<key>Link closed</key>
 	<string>Закрыта</string>
 	<key>Link limits</key>
@@ -2128,6 +2140,8 @@
 	<string>Пока ничего не пришло.</string>
 	<key>Nothing needs your attention</key>
 	<string>Нет дел, требующих внимания</string>
+	<key>Nothing to preview yet.</key>
+	<string>Пока нечего показывать в предпросмотре.</string>
 	<key>Notification connection needs attention</key>
 	<string>Нужно восстановить подключение уведомлений</string>
 	<key>Notification connection restored</key>
@@ -2154,6 +2168,8 @@
 	<string>Уведомлять об этом аккаунте на устройстве</string>
 	<key>Number</key>
 	<string>Номер</string>
+	<key>Numbered list</key>
+	<string>Нумерованный список</string>
 	<key>OK</key>
 	<string>ОК</string>
 	<key>Observed on this device</key>
@@ -2566,6 +2582,8 @@
 	<string>Быстрое разблокирование системной проверкой</string>
 	<key>Quota</key>
 	<string>Quota</string>
+	<key>Quote</key>
+	<string>Цитата</string>
 	<key>Random</key>
 	<string>Случайный</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
@@ -3010,6 +3028,8 @@
 	<string>Отзыв запрещает новые загрузки по этой ссылке. Локальные файлы сохраняются; начатые загрузки и скачанные копии отозвать нельзя.</string>
 	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
 	<string>Отзыв остановит доставку новых писем для этого префикса. Уже полученные письма останутся у участника.</string>
+	<key>Rich text</key>
+	<string>Форматированный текст</string>
 	<key>Role</key>
 	<string>Роль</string>
 	<key>Rotate conversation keys</key>
@@ -3460,6 +3480,8 @@
 	<string>Для покупки хранилища нужна активная подписка App Store.</string>
 	<key>Strict post-quantum active</key>
 	<string>Строгий постквантовый режим активен</string>
+	<key>Strikethrough</key>
+	<string>Зачёркнутый</string>
 	<key>Structured machine data (PQMail-AI/1)</key>
 	<string>Структурированные машинные данные (PQMail-AI/1)</string>
 	<key>Subject</key>

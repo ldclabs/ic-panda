@@ -492,10 +492,14 @@
 	<string>封鎖後將在所有裝置上同時拒收郵件、篩信匣投遞與頻道邀請；解除封鎖會清空所有雲端封鎖來源。</string>
 	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
 	<string>開啟後將拒絕經典鏈上恢復與未來的經典換根；後續解除需要高風險審批。</string>
+	<key>Bold</key>
+	<string>粗體</string>
 	<key>Broadcast original signed transaction</key>
 	<string>廣播原已簽名交易</string>
 	<key>Browser request</key>
 	<string>瀏覽器請求</string>
+	<key>Bulleted list</key>
+	<string>項目符號清單</string>
 	<key>Bypass Screener</key>
 	<string>免入篩信匣</string>
 	<key>Cached data</key>
@@ -706,6 +710,8 @@
 	<string>雲端空間</string>
 	<key>Cloud storage or the file size limit is exceeded. Review your plan and backup size.</key>
 	<string>雲端空間或檔案大小超出限制，請檢查方案和備份大小。</string>
+	<key>Code</key>
+	<string>程式碼</string>
 	<key>Codes match — continue</key>
 	<string>核對碼一致，繼續傳送</string>
 	<key>Collect files</key>
@@ -1478,6 +1484,8 @@
 	<string>硬體安全</string>
 	<key>Have you reviewed the missing outcome?</key>
 	<string>你已核查缺失的執行結果嗎？</string>
+	<key>Heading</key>
+	<string>標題</string>
 	<key>Hidden fields differ: </key>
 	<string>這些隱藏欄位存在差異：</string>
 	<key>Hidden message</key>
@@ -1632,6 +1640,8 @@
 	<string>邀請進入對話</string>
 	<key>Issued credentials</key>
 	<string>已簽發憑證</string>
+	<key>Italic</key>
+	<string>斜體</string>
 	<key>Item attachments</key>
 	<string>條目附件</string>
 	<key>Item information</key>
@@ -1742,6 +1752,8 @@
 	<string>授權給</string>
 	<key>Limits are for the base plan. Storage packs are additional. Monthly execution units are prorated and do not reset when changing plans.</key>
 	<string>以上為基本方案額度，儲存套件另行增加容量。每月執行額度按有效期間比例計算，變更方案不會重設已用額度。</string>
+	<key>Link</key>
+	<string>連結</string>
 	<key>Link closed</key>
 	<string>已關閉</string>
 	<key>Link limits</key>
@@ -2128,6 +2140,8 @@
 	<string>還沒有收到檔案。</string>
 	<key>Nothing needs your attention</key>
 	<string>目前沒有需要處理的事項</string>
+	<key>Nothing to preview yet.</key>
+	<string>尚無可預覽內容。</string>
 	<key>Notification connection needs attention</key>
 	<string>通知連線需要恢復</string>
 	<key>Notification connection restored</key>
@@ -2154,6 +2168,8 @@
 	<string>在此裝置上通知該帳號</string>
 	<key>Number</key>
 	<string>號碼</string>
+	<key>Numbered list</key>
+	<string>編號清單</string>
 	<key>OK</key>
 	<string>好</string>
 	<key>Observed on this device</key>
@@ -2566,6 +2582,8 @@
 	<string>使用系統驗證快速解鎖</string>
 	<key>Quota</key>
 	<string>配额</string>
+	<key>Quote</key>
+	<string>引用</string>
 	<key>Random</key>
 	<string>随机生成</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
@@ -3010,6 +3028,8 @@
 	<string>撤銷後無法再通過此連結開始下載。本機檔案不受影響，已開始的下載及已下載的副本無法收回。</string>
 	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
 	<string>收回後該前綴的新郵件將不再投遞至對方信箱；對方信箱中已收到的歷史加密郵件不受影響。</string>
+	<key>Rich text</key>
+	<string>富文本</string>
 	<key>Role</key>
 	<string>角色</string>
 	<key>Rotate conversation keys</key>
@@ -3460,6 +3480,8 @@
 	<string>購買儲存包需要有效的 App Store 訂閱。</string>
 	<key>Strict post-quantum active</key>
 	<string>嚴格抗量子已生效</string>
+	<key>Strikethrough</key>
+	<string>刪除線</string>
 	<key>Structured machine data (PQMail-AI/1)</key>
 	<string>結構化機器資料（PQMail-AI/1）</string>
 	<key>Subject</key>

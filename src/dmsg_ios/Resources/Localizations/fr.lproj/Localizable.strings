@@ -492,10 +492,14 @@
 	<string>Bloquer un contact bloque les e-mails, le filtre et les invitations de canal sur tous les appareils. Le déblocage efface toutes les sources cloud.</string>
 	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
 	<string>Bloque la récupération classique sur la chaîne et tout retour à une racine classique. La désactivation exige une approbation à haut risque.</string>
+	<key>Bold</key>
+	<string>Gras</string>
 	<key>Broadcast original signed transaction</key>
 	<string>Diffuser la transaction signée d’origine</string>
 	<key>Browser request</key>
 	<string>Demande du navigateur</string>
+	<key>Bulleted list</key>
+	<string>Liste à puces</string>
 	<key>Bypass Screener</key>
 	<string>Ignorer le filtre</string>
 	<key>Cached data</key>
@@ -706,6 +710,8 @@
 	<string>Stockage cloud</string>
 	<key>Cloud storage or the file size limit is exceeded. Review your plan and backup size.</key>
 	<string>La limite de stockage cloud ou de taille est dépassée. Vérifiez votre offre et la taille de la sauvegarde.</string>
+	<key>Code</key>
+	<string>Code</string>
 	<key>Codes match — continue</key>
 	<string>Codes identiques — continuer</string>
 	<key>Collect files</key>
@@ -1478,6 +1484,8 @@
 	<string>Sécurité matérielle</string>
 	<key>Have you reviewed the missing outcome?</key>
 	<string>Avez-vous vérifié le résultat manquant ?</string>
+	<key>Heading</key>
+	<string>Titre</string>
 	<key>Hidden fields differ: </key>
 	<string>Les champs masqués diffèrent : </string>
 	<key>Hidden message</key>
@@ -1632,6 +1640,8 @@
 	<string>Inviter à une conversation</string>
 	<key>Issued credentials</key>
 	<string>Justificatifs délivrés</string>
+	<key>Italic</key>
+	<string>Italique</string>
 	<key>Item attachments</key>
 	<string>Pièces jointes de l’élément</string>
 	<key>Item information</key>
@@ -1742,6 +1752,8 @@
 	<string>Licence accordée à</string>
 	<key>Limits are for the base plan. Storage packs are additional. Monthly execution units are prorated and do not reset when changing plans.</key>
 	<string>Ces limites concernent l’offre de base. Les packs de stockage s’y ajoutent. Le quota mensuel d’exécution est calculé au prorata et ne se réinitialise pas lors d’un changement d’offre.</string>
+	<key>Link</key>
+	<string>Lien</string>
 	<key>Link closed</key>
 	<string>Fermé</string>
 	<key>Link limits</key>
@@ -2128,6 +2140,8 @@
 	<string>Rien n’est encore arrivé.</string>
 	<key>Nothing needs your attention</key>
 	<string>Rien ne nécessite votre attention</string>
+	<key>Nothing to preview yet.</key>
+	<string>Rien à prévisualiser pour le moment.</string>
 	<key>Notification connection needs attention</key>
 	<string>La connexion aux notifications doit être rétablie</string>
 	<key>Notification connection restored</key>
@@ -2154,6 +2168,8 @@
 	<string>Notifier ce compte sur cet appareil</string>
 	<key>Number</key>
 	<string>Numéro</string>
+	<key>Numbered list</key>
+	<string>Liste numérotée</string>
 	<key>OK</key>
 	<string>OK</string>
 	<key>Observed on this device</key>
@@ -2566,6 +2582,8 @@
 	<string>Déverrouillage rapide avec authentification système</string>
 	<key>Quota</key>
 	<string>Quota</string>
+	<key>Quote</key>
+	<string>Citation</string>
 	<key>Random</key>
 	<string>Aléatoire</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
@@ -3010,6 +3028,8 @@
 	<string>La révocation empêche de nouveaux téléchargements via ce lien. Les fichiers locaux sont conservés ; les téléchargements commencés et les copies téléchargées ne peuvent pas être rappelés.</string>
 	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
 	<string>La révocation arrête l’acheminement des futurs e-mails pour ce préfixe. Les messages déjà reçus restent dans sa boîte.</string>
+	<key>Rich text</key>
+	<string>Texte enrichi</string>
 	<key>Role</key>
 	<string>Rôle</string>
 	<key>Rotate conversation keys</key>
@@ -3460,6 +3480,8 @@
 	<string>L’achat de stockage exige un abonnement App Store actif.</string>
 	<key>Strict post-quantum active</key>
 	<string>Mode post-quantique strict actif</string>
+	<key>Strikethrough</key>
+	<string>Barré</string>
 	<key>Structured machine data (PQMail-AI/1)</key>
 	<string>Données machine structurées (PQMail-AI/1)</string>
 	<key>Subject</key>

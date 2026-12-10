@@ -492,10 +492,14 @@
 	<string>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</string>
 	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
 	<string>Hinaharang ang klasikong on-chain recovery at mga pag-downgrade sa klasikong root. Kailangan ng high-risk approval upang i-off ito sa hinaharap.</string>
+	<key>Bold</key>
+	<string>Bold</string>
 	<key>Broadcast original signed transaction</key>
 	<string>I-broadcast ang orihinal na nilagdaang transaksyon</string>
 	<key>Browser request</key>
 	<string>Kahilingan sa browser</string>
+	<key>Bulleted list</key>
+	<string>May bullet na listahan</string>
 	<key>Bypass Screener</key>
 	<string>Bypass Screener</string>
 	<key>Cached data</key>
@@ -706,6 +710,8 @@
 	<string>Imbakan ng ulap</string>
 	<key>Cloud storage or the file size limit is exceeded. Review your plan and backup size.</key>
 	<string>Lumampas sa limitasyon ng cloud storage o laki ng file. Suriin ang iyong plan at laki ng backup.</string>
+	<key>Code</key>
+	<string>Code</string>
 	<key>Codes match — continue</key>
 	<string>Magkatugma ang code — magpatuloy</string>
 	<key>Collect files</key>
@@ -1478,6 +1484,8 @@
 	<string>Seguridad ng hardware</string>
 	<key>Have you reviewed the missing outcome?</key>
 	<string>Nasuri mo na ba ang nawawalang kinalabasan?</string>
+	<key>Heading</key>
+	<string>Heading</string>
 	<key>Hidden fields differ: </key>
 	<string>Naiiba ang mga nakatagong field: </string>
 	<key>Hidden message</key>
@@ -1632,6 +1640,8 @@
 	<string>Imbitahan sa pag-uusap</string>
 	<key>Issued credentials</key>
 	<string>Nagbigay ng mga kredensyal</string>
+	<key>Italic</key>
+	<string>Italic</string>
 	<key>Item attachments</key>
 	<string>Mga attachment ng item</string>
 	<key>Item information</key>
@@ -1742,6 +1752,8 @@
 	<string>Lisensyado Sa</string>
 	<key>Limits are for the base plan. Storage packs are additional. Monthly execution units are prorated and do not reset when changing plans.</key>
 	<string>Para sa pangunahing plano ang mga limitasyon. Dagdag ang mga storage pack. Proporsyonal sa aktibong panahon ang buwanang execution units at hindi ito nire-reset kapag nagpalit ng plano.</string>
+	<key>Link</key>
+	<string>Link</string>
 	<key>Link closed</key>
 	<string>Sarado</string>
 	<key>Link limits</key>
@@ -2128,6 +2140,8 @@
 	<string>Wala pang dumating.</string>
 	<key>Nothing needs your attention</key>
 	<string>Walang kailangang asikasuhin</string>
+	<key>Nothing to preview yet.</key>
+	<string>Wala pang mai-preview.</string>
 	<key>Notification connection needs attention</key>
 	<string>Kailangang ibalik ang koneksyon ng mga notification</string>
 	<key>Notification connection restored</key>
@@ -2154,6 +2168,8 @@
 	<string>I-notify ang account na ito sa device na ito</string>
 	<key>Number</key>
 	<string>Numero</string>
+	<key>Numbered list</key>
+	<string>May numerong listahan</string>
 	<key>OK</key>
 	<string>OK</string>
 	<key>Observed on this device</key>
@@ -2566,6 +2582,8 @@
 	<string>Mabilis na pag-unlock gamit ang pagpapatunay ng system</string>
 	<key>Quota</key>
 	<string>Quota</string>
+	<key>Quote</key>
+	<string>Sipi</string>
 	<key>Random</key>
 	<string>Random</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
@@ -3010,6 +3028,8 @@
 	<string>Ang pagbawi ay humihinto ng mga bagong pag-download sa pamamagitan ng link na ito. Mananatili ang mga lokal na file; hindi na mababawi ang mga pag-download na nasimulan na at ang mga na-download na kopya.</string>
 	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
 	<string>Ititigil ng pagbawi ang pagruruta ng mga bagong mail para sa prefix na ito sa account na iyon. Mananatili sa kanila ang mga natanggap nang mail.</string>
+	<key>Rich text</key>
+	<string>Rich text</string>
 	<key>Role</key>
 	<string>Tungkulin</string>
 	<key>Rotate conversation keys</key>
@@ -3460,6 +3480,8 @@
 	<string>Ang mga pagbili ng storage ay nangangailangan ng aktibong App Store na subscription.</string>
 	<key>Strict post-quantum active</key>
 	<string>Aktibo ang mahigpit na post-quantum</string>
+	<key>Strikethrough</key>
+	<string>Strikethrough</string>
 	<key>Structured machine data (PQMail-AI/1)</key>
 	<string>Nakabalangkas na data ng makina (PQMail-AI/1)</string>
 	<key>Subject</key>

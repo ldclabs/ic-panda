@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { applyMarkdownFormat, emailHtmlDocument } from '../src/renderer/views/email/format.ts'
+
+test('applyMarkdownFormat wraps and toggles inline markers', () => {
+  const wrapped = applyMarkdownFormat('hello world', 6, 11, 'bold')
+  assert.equal(wrapped.value, 'hello **world**')
+  assert.equal(wrapped.selectionStart, 8)
+  assert.equal(wrapped.selectionEnd, 13)
+
+  const unwrapped = applyMarkdownFormat(wrapped.value, wrapped.selectionStart, wrapped.selectionEnd, 'bold')
+  assert.equal(unwrapped.value, 'hello world')
+  assert.equal(unwrapped.selectionStart, 6)
+  assert.equal(unwrapped.selectionEnd, 11)
+
+  const emptyItalic = applyMarkdownFormat('hi ', 3, 3, 'italic')
+  assert.equal(emptyItalic.value, 'hi **')
+  assert.equal(emptyItalic.selectionStart, 4)
+  assert.equal(emptyItalic.selectionEnd, 4)
+
+  const strike = applyMarkdownFormat('old', 0, 3, 'strike')
+  assert.equal(strike.value, '~~old~~')
+})
+
+test('applyMarkdownFormat handles code, links, and multi-line lists/quotes/headings', () => {
+  const inlineCode = applyMarkdownFormat('run cargo', 4, 9, 'code')
+  assert.equal(inlineCode.value, 'run `cargo`')
+
+  const blockCode = applyMarkdownFormat('a\nb', 0, 3, 'code')
+  assert.equal(blockCode.value, '```\na\nb\n```')
+
+  const linkWord = applyMarkdownFormat('see docs', 4, 8, 'link')
+  assert.equal(linkWord.value, 'see [docs](https://)')
+  assert.equal(linkWord.value.slice(linkWord.selectionStart, linkWord.selectionEnd), 'https://')
+
+  const linkUrl = applyMarkdownFormat('https://dmsg.net', 0, 16, 'link')
+  assert.equal(linkUrl.value, '[](https://dmsg.net)')
+  assert.equal(linkUrl.selectionStart, 1)
+
+  const list = applyMarkdownFormat('one\ntwo', 0, 7, 'ol')
+  assert.equal(list.value, '1. one\n2. two')
+  const unlist = applyMarkdownFormat(list.value, 0, list.value.length, 'ol')
+  assert.equal(unlist.value, 'one\ntwo')
+
+  const heading = applyMarkdownFormat('Title', 0, 5, 'heading')
+  assert.equal(heading.value, '## Title')
+  const quote = applyMarkdownFormat('note', 2, 2, 'quote')
+  assert.equal(quote.value, '> note')
+})
+
+test('emailHtmlDocument builds strict CSP and logical RTL semantic styles', () => {
+  const doc = emailHtmlDocument('<blockquote><p>Hi</p></blockquote>', {
+    allowRemoteImages: false,
+    dir: 'rtl',
+    ink: '#111',
+    muted: '#555',
+    paper: '#fff',
+    surface2: '#f3f6f1',
+    line: '#dae3d9',
+    forest: '#156046'
+  })
+  assert.ok(doc.includes('dir="rtl"'))
+  assert.ok(doc.includes("default-src 'none'; style-src 'unsafe-inline';"))
+  assert.ok(doc.includes('border-inline-start:3px solid #dae3d9'))
+  assert.ok(doc.includes('<blockquote><p>Hi</p></blockquote>'))
+})

@@ -492,10 +492,14 @@
 	<string>ブロックすると全デバイスでメール・スクリーナー・チャンネル招待が遮断されます。解除するとすべてのクラウドブロック元がクリアされます。</string>
 	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
 	<string>従来のオンチェーン復旧やクラシックルートへのダウングレードを拒否します。後から解除するには高リスク承認が必要です。</string>
+	<key>Bold</key>
+	<string>太字</string>
 	<key>Broadcast original signed transaction</key>
 	<string>オリジナルの署名済みトランザクションをブロードキャストする</string>
 	<key>Browser request</key>
 	<string>ブラウザリクエスト</string>
+	<key>Bulleted list</key>
+	<string>箇条書き</string>
 	<key>Bypass Screener</key>
 	<string>スクリーナーをスキップ</string>
 	<key>Cached data</key>
@@ -706,6 +710,8 @@
 	<string>クラウドストレージ</string>
 	<key>Cloud storage or the file size limit is exceeded. Review your plan and backup size.</key>
 	<string>クラウド容量またはファイルサイズの上限を超えています。プランとバックアップのサイズを確認してください。</string>
+	<key>Code</key>
+	<string>コード</string>
 	<key>Codes match — continue</key>
 	<string>コードが一致 — 続行</string>
 	<key>Collect files</key>
@@ -1478,6 +1484,8 @@
 	<string>ハードウェアセキュリティ</string>
 	<key>Have you reviewed the missing outcome?</key>
 	<string>不足している結果を確認しましたか?</string>
+	<key>Heading</key>
+	<string>見出し</string>
 	<key>Hidden fields differ: </key>
 	<string>非表示フィールドは次のように異なります。 </string>
 	<key>Hidden message</key>
@@ -1632,6 +1640,8 @@
 	<string>会話に招待</string>
 	<key>Issued credentials</key>
 	<string>発行された認証情報</string>
+	<key>Italic</key>
+	<string>斜体</string>
 	<key>Item attachments</key>
 	<string>アイテムの添付ファイル</string>
 	<key>Item information</key>
@@ -1742,6 +1752,8 @@
 	<string>ライセンス供与先</string>
 	<key>Limits are for the base plan. Storage packs are additional. Monthly execution units are prorated and do not reset when changing plans.</key>
 	<string>上限は基本プランのものです。ストレージパックは容量を追加します。月間実行枠は有効期間に応じて按分され、プランを変更しても使用済み枠はリセットされません。</string>
+	<key>Link</key>
+	<string>リンク</string>
 	<key>Link closed</key>
 	<string>終了</string>
 	<key>Link limits</key>
@@ -2128,6 +2140,8 @@
 	<string>まだ何も届いていません。</string>
 	<key>Nothing needs your attention</key>
 	<string>対応が必要な項目はありません</string>
+	<key>Nothing to preview yet.</key>
+	<string>プレビューする内容がありません。</string>
 	<key>Notification connection needs attention</key>
 	<string>通知の接続を復旧する必要があります</string>
 	<key>Notification connection restored</key>
@@ -2154,6 +2168,8 @@
 	<string>このデバイス上のこのアカウントに通知する</string>
 	<key>Number</key>
 	<string>番号</string>
+	<key>Numbered list</key>
+	<string>番号付きリスト</string>
 	<key>OK</key>
 	<string>OK</string>
 	<key>Observed on this device</key>
@@ -2566,6 +2582,8 @@
 	<string>システム認証によるクイックロック解除</string>
 	<key>Quota</key>
 	<string>Quota</string>
+	<key>Quote</key>
+	<string>引用</string>
 	<key>Random</key>
 	<string>ランダム</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
@@ -3010,6 +3028,8 @@
 	<string>取り消すと、このリンクからの新しいダウンロードが停止されます。ローカルファイルはそのまま残ります。ダウンロードはすでに開始されており、ダウンロードしたコピーを取り消すことはできません。</string>
 	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
 	<string>取り消すと、このプレフィックス宛ての新規メールはそのアカウントへ配信されなくなります。既存の受信メールは残ります。</string>
+	<key>Rich text</key>
+	<string>リッチテキスト</string>
 	<key>Role</key>
 	<string>役割</string>
 	<key>Rotate conversation keys</key>
@@ -3460,6 +3480,8 @@
 	<string>ストレージを購入するには、有効な App Store サブスクリプションが必要です。</string>
 	<key>Strict post-quantum active</key>
 	<string>厳格な耐量子保護が有効</string>
+	<key>Strikethrough</key>
+	<string>取り消し線</string>
 	<key>Structured machine data (PQMail-AI/1)</key>
 	<string>構造化マシンデータ（PQMail-AI/1）</string>
 	<key>Subject</key>

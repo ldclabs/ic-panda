@@ -179,6 +179,15 @@
     <string name="email_external_open" formatted="false">"Open to Inbox"</string>
     <string name="email_external_policy" formatted="false">"External receive policy"</string>
     <string name="email_external_screener" formatted="false">"Screener (Recommended)"</string>
+    <string name="email_format_bold" formatted="false">"Negrita"</string>
+    <string name="email_format_bullet_list" formatted="false">"Lista con viñetas"</string>
+    <string name="email_format_code" formatted="false">"Código"</string>
+    <string name="email_format_heading" formatted="false">"Encabezado"</string>
+    <string name="email_format_italic" formatted="false">"Cursiva"</string>
+    <string name="email_format_link" formatted="false">"Enlace"</string>
+    <string name="email_format_numbered_list" formatted="false">"Lista numerada"</string>
+    <string name="email_format_quote" formatted="false">"Cita"</string>
+    <string name="email_format_strike" formatted="false">"Tachado"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>
     <string name="email_legacy_letter" formatted="false">"Legacy letter"</string>
@@ -212,6 +221,8 @@
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"¿Olvidar clave de cifrado?"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"Clave de cifrado eliminada"</string>
     <string name="email_pqmail_key_conflict" formatted="true">"La clave de cifrado de %1$s cambió inesperadamente. El envío está bloqueado para proteger contra manipulación. Verifica el cambio por otro medio antes de olvidar la clave guardada."</string>
+    <string name="email_preview_empty" formatted="false">"Aún no hay nada para previsualizar."</string>
+    <string name="email_preview_mode" formatted="false">"Vista previa"</string>
     <string name="email_previous" formatted="false">"Correo anterior"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>
@@ -220,6 +231,7 @@
     <string name="email_remote_images_blocked" formatted="false">"Remote images are blocked to protect your IP and privacy."</string>
     <string name="email_remove_star" formatted="false">"Remove star"</string>
     <string name="email_reply_all" formatted="false">"Responder a todos"</string>
+    <string name="email_rich_text" formatted="false">"Texto enriquecido"</string>
     <string name="email_rotate_key" formatted="false">"Rotate email key"</string>
     <string name="email_screener" formatted="false">"Screener"</string>
     <string name="email_screener_allow_add" formatted="false">"Allow and add contact"</string>
@@ -272,6 +284,7 @@
     <string name="email_undo" formatted="false">"Deshacer"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
+    <string name="email_write_mode" formatted="false">"Editar"</string>
     <string name="empty_folder" formatted="false">"No hay archivos en esta carpeta"</string>
     <string name="feedback_email_hint" formatted="false">"Envía un correo privado y cifrado al soporte de dMsg. Revisa la descripción, las capturas y la información de la aplicación antes de enviarlo. El soporte solo puede responder directamente si tu configuración de contacto lo permite."</string>
     <string name="feedback_quota_exceeded" formatted="false">"No se pudieron enviar los comentarios ahora. El soporte acepta como máximo un correo pendiente cada 24 horas hasta revisarlo, o la cuota de almacenamiento en la nube está llena. Espera e inténtalo más tarde."</string>

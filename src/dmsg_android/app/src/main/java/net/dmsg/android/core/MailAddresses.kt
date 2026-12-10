@@ -95,6 +95,7 @@ internal data class MailDraft(
     val bcc: String = "",
     val subject: String = "",
     val body: String = "",
+    val bodyFormat: String = "plain",
     val attachments: List<EmailLibraryAttachment> = emptyList(),
     val expiryDays: Int = 7,
     val uncertain: Boolean = false,

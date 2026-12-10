@@ -568,4 +568,35 @@ final class MailContactUITests: XCTestCase {
             app.terminate()
         }
     }
+
+    func testRichTextComposeFormattingAndPreview() {
+        for (language, extra, tag) in [
+            ("en", [String](), "en-light"),
+            ("zh-Hans", ["--ui-dark"], "zh-dark"),
+            ("ar", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"], "ar-ax")
+        ] {
+            let app = launch(language, extra: extra)
+            app.buttons["email.compose"].tap()
+            let formatToggle = app.buttons["email.compose.format"]
+            XCTAssertTrue(formatToggle.waitForExistence(timeout: 5), app.debugDescription)
+            formatToggle.tap()
+            let modeControl = app.segmentedControls["email.compose.mode"]
+            XCTAssertTrue(modeControl.waitForExistence(timeout: 5), app.debugDescription)
+            let boldBtn = app.buttons["email.compose.format.bold"]
+            XCTAssertTrue(boldBtn.waitForExistence(timeout: 5), app.debugDescription)
+            let body = app.textViews["email.compose.body"].firstMatch
+            XCTAssertTrue(body.waitForExistence(timeout: 5))
+            body.tap()
+            body.typeText("## Summary\n\nShip **v2.2** with notes.\n\n> Verified on iOS.\n\n")
+            boldBtn.tap()
+            XCTAssertTrue((body.value as? String)?.contains("**") == true)
+            capture(app, "18-richtext-write-\(tag)")
+            modeControl.buttons.element(boundBy: 1).tap()
+            let preview = app.descendants(matching: .any)["email.compose.preview"].firstMatch
+            XCTAssertTrue(preview.waitForExistence(timeout: 5), app.debugDescription)
+            XCTAssertTrue(app.webViews.firstMatch.staticTexts["Summary"].waitForExistence(timeout: 8), app.debugDescription)
+            capture(app, "18-richtext-preview-\(tag)")
+            app.terminate()
+        }
+    }
 }

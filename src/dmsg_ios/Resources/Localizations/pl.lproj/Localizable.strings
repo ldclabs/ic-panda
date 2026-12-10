@@ -492,10 +492,14 @@
 	<string>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</string>
 	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
 	<string>Blokuje klasyczne odzyskiwanie on-chain oraz przyszłe obniżenia korzenia do klasycznego szyfrowania. Wyłączenie wymaga zatwierdzenia wysokiego ryzyka.</string>
+	<key>Bold</key>
+	<string>Pogrubienie</string>
 	<key>Broadcast original signed transaction</key>
 	<string>Transmisja oryginalnej podpisanej transakcji</string>
 	<key>Browser request</key>
 	<string>Żądanie przeglądarki</string>
+	<key>Bulleted list</key>
+	<string>Lista punktowana</string>
 	<key>Bypass Screener</key>
 	<string>Bypass Screener</string>
 	<key>Cached data</key>
@@ -706,6 +710,8 @@
 	<string>Przechowywanie w chmurze</string>
 	<key>Cloud storage or the file size limit is exceeded. Review your plan and backup size.</key>
 	<string>Przekroczono limit miejsca w chmurze lub rozmiaru pliku. Sprawdź plan i rozmiar kopii.</string>
+	<key>Code</key>
+	<string>Kod</string>
 	<key>Codes match — continue</key>
 	<string>Kody się zgadzają — kontynuuj</string>
 	<key>Collect files</key>
@@ -1478,6 +1484,8 @@
 	<string>Bezpieczeństwo sprzętu</string>
 	<key>Have you reviewed the missing outcome?</key>
 	<string>Czy sprawdziłeś brakujący wynik?</string>
+	<key>Heading</key>
+	<string>Nagłówek</string>
 	<key>Hidden fields differ: </key>
 	<string>Ukryte pola różnią się: </string>
 	<key>Hidden message</key>
@@ -1632,6 +1640,8 @@
 	<string>Zaproś do rozmowy</string>
 	<key>Issued credentials</key>
 	<string>Wydane referencje</string>
+	<key>Italic</key>
+	<string>Kursywa</string>
 	<key>Item attachments</key>
 	<string>Załączniki do przedmiotów</string>
 	<key>Item information</key>
@@ -1742,6 +1752,8 @@
 	<string>Licencjonowane dla</string>
 	<key>Limits are for the base plan. Storage packs are additional. Monthly execution units are prorated and do not reset when changing plans.</key>
 	<string>Limity dotyczą planu podstawowego. Pakiety przestrzeni zwiększają pojemność. Miesięczne jednostki wykonania są naliczane proporcjonalnie i nie resetują się po zmianie planu.</string>
+	<key>Link</key>
+	<string>Link</string>
 	<key>Link closed</key>
 	<string>Zamknięte</string>
 	<key>Link limits</key>
@@ -2128,6 +2140,8 @@
 	<string>Jeszcze nic nie dotarło.</string>
 	<key>Nothing needs your attention</key>
 	<string>Nie ma spraw wymagających uwagi</string>
+	<key>Nothing to preview yet.</key>
+	<string>Brak treści do podglądu.</string>
 	<key>Notification connection needs attention</key>
 	<string>Połączenie powiadomień wymaga przywrócenia</string>
 	<key>Notification connection restored</key>
@@ -2154,6 +2168,8 @@
 	<string>Powiadom to konto na tym urządzeniu</string>
 	<key>Number</key>
 	<string>Numer</string>
+	<key>Numbered list</key>
+	<string>Lista numerowana</string>
 	<key>OK</key>
 	<string>OK</string>
 	<key>Observed on this device</key>
@@ -2566,6 +2582,8 @@
 	<string>Szybkie odblokowanie dzięki uwierzytelnieniu systemu</string>
 	<key>Quota</key>
 	<string>Quota</string>
+	<key>Quote</key>
+	<string>Cytat</string>
 	<key>Random</key>
 	<string>Losowe</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
@@ -3010,6 +3028,8 @@
 	<string>Unieważnienie zatrzymuje pobieranie nowych plików za pośrednictwem tego łącza. Pliki lokalne pozostają; pobieranie już rozpoczęte i pobranych kopii nie można przywołać.</string>
 	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
 	<string>Cofnięcie zatrzyma dostarczanie przyszłych wiadomości dla tego prefiksu na to konto. Dotychczasowe wiadomości pozostaną w jego skrzynce.</string>
+	<key>Rich text</key>
+	<string>Tekst sformatowany</string>
 	<key>Role</key>
 	<string>Rola</string>
 	<key>Rotate conversation keys</key>
@@ -3460,6 +3480,8 @@
 	<string>Zakupy pamięci masowej wymagają aktywnej subskrypcji App Store.</string>
 	<key>Strict post-quantum active</key>
 	<string>Ścisła ochrona postkwantowa aktywna</string>
+	<key>Strikethrough</key>
+	<string>Przekreślenie</string>
 	<key>Structured machine data (PQMail-AI/1)</key>
 	<string>Dane maszynowe strukturalne (PQMail-AI/1)</string>
 	<key>Subject</key>

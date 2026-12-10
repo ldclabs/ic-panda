@@ -399,6 +399,7 @@ struct EmailComposePayload: Encodable, Sendable {
     let bcc: [String]
     let subject: String
     let text: String
+    var bodyFormat: String? = nil
     let libraryAttachments: [EmailComposeLibraryAttachmentPayload]
     let cloudAttachmentExpiresInMs: UInt64?
     let inReplyTo: String?
@@ -1192,6 +1193,7 @@ struct EmailDraft: Equatable, Codable {
     var bccText = ""
     var subject = ""
     var bodyText = ""
+    var bodyFormat = "plain"
     var attachments: [EmailComposeLibraryAttachment] = []
     var cloudExpiryDays = 7
     var uncertain = false
@@ -1247,6 +1249,22 @@ struct EmailDraft: Equatable, Codable {
     }
 }
 
+extension EmailDraft {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        fromAddress = try c.decodeIfPresent(String.self, forKey: .fromAddress) ?? ""
+        toText = try c.decodeIfPresent(String.self, forKey: .toText) ?? ""
+        ccText = try c.decodeIfPresent(String.self, forKey: .ccText) ?? ""
+        bccText = try c.decodeIfPresent(String.self, forKey: .bccText) ?? ""
+        subject = try c.decodeIfPresent(String.self, forKey: .subject) ?? ""
+        bodyText = try c.decodeIfPresent(String.self, forKey: .bodyText) ?? ""
+        bodyFormat = normalizeEmailBodyFormat(try c.decodeIfPresent(String.self, forKey: .bodyFormat))
+        attachments = try c.decodeIfPresent([EmailComposeLibraryAttachment].self, forKey: .attachments) ?? []
+        cloudExpiryDays = try c.decodeIfPresent(Int.self, forKey: .cloudExpiryDays) ?? 7
+        uncertain = try c.decodeIfPresent(Bool.self, forKey: .uncertain) ?? false
+    }
+}
+
 struct EmailComposition: Identifiable, Equatable, Codable {
     var initialTo = ""
     var contactAccountId: String? = nil
@@ -1266,11 +1284,14 @@ struct EmailComposeSheet: View {
 
     @Environment(SessionModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.openURL) private var openURL
     @FocusState private var focusedField: RecipientField?
     @State private var workspace: UInt64?
     @State private var fromChoices: [String] = []
     @State private var choicesFailed = false
     @State private var showCcBcc = false
+    @State private var previewingBody = false
+    @State private var bodySelection: TextSelection?
     @State private var discarding = false
     @State private var pickingAttachment = false
     @State private var pickingTarget: RecipientField?
@@ -1320,9 +1341,11 @@ struct EmailComposeSheet: View {
     }
     private var availableFrom: Bool { draft.fromAddress.isEmpty || fromChoices.contains(draft.fromAddress) }
     private var attachmentPlan: EmailAttachmentPlan {
-        classifyEmailComposeAttachments(
+        let bodyBytes = draft.bodyText.utf8.count
+        let estimatedHtmlBytes = draft.bodyFormat == "markdown" ? bodyBytes : 0
+        return classifyEmailComposeAttachments(
             draft.attachments,
-            basePayloadBytes: draft.subject.utf8.count + draft.bodyText.utf8.count,
+            basePayloadBytes: draft.subject.utf8.count + bodyBytes + estimatedHtmlBytes,
             hasExternal: externalCount > 0
         )
     }
@@ -1351,7 +1374,20 @@ struct EmailComposeSheet: View {
                 Button("Cancel", systemImage: "xmark") { if dirty { discarding = true } else { model.mailEditor.close(model) } }
                     .labelStyle(.iconOnly).disabled(sending)
             }
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    let next = draft.bodyFormat == "markdown" ? "plain" : "markdown"
+                    draft.bodyFormat = next
+                    if next != "markdown" { previewingBody = false }
+                } label: {
+                    Image(systemName: "textformat")
+                        .foregroundStyle(draft.bodyFormat == "markdown" ? Theme.forest : .primary)
+                }
+                .accessibilityLabel("Rich text")
+                .accessibilityAddTraits(draft.bodyFormat == "markdown" ? .isSelected : [])
+                .disabled(sending)
+                .accessibilityIdentifier("email.compose.format")
+
                 Button("Attach file", systemImage: "paperclip") { pickingAttachment = true }
                     .labelStyle(.iconOnly).disabled(sending).accessibilityIdentifier("email.compose.attach")
             }
@@ -1417,6 +1453,9 @@ struct EmailComposeSheet: View {
                 confirmingConflictForget = false
                 failure = nil
             }
+        }
+        .onChange(of: draft.bodyFormat) { _, next in
+            if next != "markdown" { previewingBody = false }
         }
         .onAppear {
             guard workspace == nil else { return }
@@ -1541,11 +1580,66 @@ struct EmailComposeSheet: View {
         }
         .listRowInsets(EdgeInsets(top: 0, leading: 18, bottom: 0, trailing: 18))
         Section {
-            TextEditor(text: fields.bodyText)
-                .scrollContentBackground(.hidden)
-                .frame(minHeight: 220, alignment: .topLeading)
-                .accessibilityLabel("Message").accessibilityIdentifier("email.compose.body")
+            if draft.bodyFormat == "markdown" {
+                Picker("Rich text", selection: $previewingBody) {
+                    Text("Edit").tag(false)
+                    Text("Preview").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .accessibilityIdentifier("email.compose.mode")
                 .listRowSeparator(.hidden)
+
+                if !previewingBody {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 4) {
+                            ForEach(EmailFormatAction.allCases) { action in
+                                Button {
+                                    let (updated, nextSel) = applyEmailMarkdown(
+                                        draft.bodyText,
+                                        selection: bodySelection,
+                                        action: action
+                                    )
+                                    draft.bodyText = updated
+                                    bodySelection = nextSel
+                                } label: {
+                                    Image(systemName: action.systemImage)
+                                        .frame(minWidth: 36, minHeight: 36)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.borderless)
+                                .accessibilityLabel(action.labelKey)
+                                .accessibilityIdentifier(action.accessibilityId)
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("email.compose.formatToolbar")
+                    .listRowSeparator(.hidden)
+                }
+            }
+            if draft.bodyFormat == "markdown" && previewingBody {
+                if draft.bodyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text("Nothing to preview yet.")
+                        .foregroundStyle(.secondary)
+                        .frame(minHeight: 220, alignment: .topLeading)
+                        .accessibilityIdentifier("email.compose.preview")
+                        .listRowSeparator(.hidden)
+                } else {
+                    MailHTMLView(
+                        html: renderEmailMarkdown(markdown: draft.bodyText),
+                        allowRemoteImages: false
+                    ) { url in openURL(url) }
+                        .frame(maxWidth: .infinity, minHeight: 260, idealHeight: 280)
+                        .accessibilityIdentifier("email.compose.preview")
+                        .listRowSeparator(.hidden)
+                }
+            } else {
+                TextEditor(text: fields.bodyText, selection: $bodySelection)
+                    .scrollContentBackground(.hidden)
+                    .frame(minHeight: 220, alignment: .topLeading)
+                    .accessibilityLabel("Message").accessibilityIdentifier("email.compose.body")
+                    .listRowSeparator(.hidden)
+            }
         }
         if !draft.attachments.isEmpty {
             Section {
@@ -1690,6 +1784,7 @@ struct EmailComposeSheet: View {
             bcc: bccList,
             subject: draft.subject.trimmingCharacters(in: .whitespacesAndNewlines),
             text: draft.bodyText,
+            bodyFormat: draft.bodyFormat,
             libraryAttachments: draft.attachments.map {
                 EmailComposeLibraryAttachmentPayload(file: $0.file, version: $0.version)
             },

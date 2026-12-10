@@ -179,6 +179,15 @@
     <string name="email_external_open" formatted="false">"Open to Inbox"</string>
     <string name="email_external_policy" formatted="false">"External receive policy"</string>
     <string name="email_external_screener" formatted="false">"Screener (Recommended)"</string>
+    <string name="email_format_bold" formatted="false">"Kalın"</string>
+    <string name="email_format_bullet_list" formatted="false">"Madde işaretli liste"</string>
+    <string name="email_format_code" formatted="false">"Kod"</string>
+    <string name="email_format_heading" formatted="false">"Başlık"</string>
+    <string name="email_format_italic" formatted="false">"İtalik"</string>
+    <string name="email_format_link" formatted="false">"Bağlantı"</string>
+    <string name="email_format_numbered_list" formatted="false">"Numaralı liste"</string>
+    <string name="email_format_quote" formatted="false">"Alıntı"</string>
+    <string name="email_format_strike" formatted="false">"Üstü çizili"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>
     <string name="email_legacy_letter" formatted="false">"Legacy letter"</string>
@@ -212,6 +221,8 @@
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"Şifreleme anahtarı unutulsun mu?"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"Şifreleme anahtarı kaldırıldı"</string>
     <string name="email_pqmail_key_conflict" formatted="true">"%1$s için şifreleme anahtarı beklenmedik biçimde değişti. Müdahaleye karşı gönderim engellendi. Kayıtlı anahtarı unutmadan önce değişikliği başka bir kanaldan doğrulayın."</string>
+    <string name="email_preview_empty" formatted="false">"Henüz önizlenecek bir içerik yok."</string>
+    <string name="email_preview_mode" formatted="false">"Önizleme"</string>
     <string name="email_previous" formatted="false">"Önceki e-posta"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>
@@ -220,6 +231,7 @@
     <string name="email_remote_images_blocked" formatted="false">"Remote images are blocked to protect your IP and privacy."</string>
     <string name="email_remove_star" formatted="false">"Remove star"</string>
     <string name="email_reply_all" formatted="false">"Tümünü yanıtla"</string>
+    <string name="email_rich_text" formatted="false">"Zengin metin"</string>
     <string name="email_rotate_key" formatted="false">"Rotate email key"</string>
     <string name="email_screener" formatted="false">"Screener"</string>
     <string name="email_screener_allow_add" formatted="false">"Allow and add contact"</string>
@@ -272,6 +284,7 @@
     <string name="email_undo" formatted="false">"Geri al"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
+    <string name="email_write_mode" formatted="false">"Düzenle"</string>
     <string name="empty_folder" formatted="false">"Bu klasörde dosya yok"</string>
     <string name="feedback_email_hint" formatted="false">"dMsg desteğine özel ve şifreli bir e-posta gönderin. Göndermeden önce açıklamayı, ekran görüntülerini ve uygulama bilgilerini inceleyin. Destek ekibi yalnızca kişi ayarlarınız izin veriyorsa doğrudan yanıt verebilir."</string>
     <string name="feedback_quota_exceeded" formatted="false">"Şu anda geri bildirim gönderilemedi. Destek ekibi incelenene kadar her 24 saatte en fazla bir bekleyen e-posta kabul eder veya bulut depolama kotası dolmuştur. Bekleyip daha sonra tekrar deneyin."</string>

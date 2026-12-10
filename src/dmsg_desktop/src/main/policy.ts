@@ -329,6 +329,7 @@ export const WINDOW_METHODS = new Set([
   'email/thread',
   'email/search',
   'email/sync',
+  'email/render_markdown',
   'email/plan_send',
   'email/send',
   'email/mark',

@@ -492,10 +492,14 @@
 	<string>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</string>
 	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
 	<string>Blokkeert klassiek on-chain herstel en toekomstige klassieke root-downgrades. Later uitschakelen vereist goedkeuring met hoog risico.</string>
+	<key>Bold</key>
+	<string>Vet</string>
 	<key>Broadcast original signed transaction</key>
 	<string>Oorspronkelijke ondertekende transactie uitzenden</string>
 	<key>Browser request</key>
 	<string>Browserverzoek</string>
+	<key>Bulleted list</key>
+	<string>Opsommingslijst</string>
 	<key>Bypass Screener</key>
 	<string>Bypass Screener</string>
 	<key>Cached data</key>
@@ -706,6 +710,8 @@
 	<string>Cloudopslag</string>
 	<key>Cloud storage or the file size limit is exceeded. Review your plan and backup size.</key>
 	<string>De limiet voor cloudopslag of bestandsgrootte is overschreden. Controleer je abonnement en de back-upgrootte.</string>
+	<key>Code</key>
+	<string>Code</string>
 	<key>Codes match — continue</key>
 	<string>Codes komen overeen — doorgaan</string>
 	<key>Collect files</key>
@@ -1478,6 +1484,8 @@
 	<string>Hardware-beveiliging</string>
 	<key>Have you reviewed the missing outcome?</key>
 	<string>Heeft je de ontbrekende uitkomst beoordeeld?</string>
+	<key>Heading</key>
+	<string>Kop</string>
 	<key>Hidden fields differ: </key>
 	<string>Verborgen velden verschillen: </string>
 	<key>Hidden message</key>
@@ -1632,6 +1640,8 @@
 	<string>Uitnodigen voor een gesprek</string>
 	<key>Issued credentials</key>
 	<string>Uitgegeven legitimatiegegevens</string>
+	<key>Italic</key>
+	<string>Cursief</string>
 	<key>Item attachments</key>
 	<string>Artikelbijlagen</string>
 	<key>Item information</key>
@@ -1742,6 +1752,8 @@
 	<string>Gelicentieerd aan</string>
 	<key>Limits are for the base plan. Storage packs are additional. Monthly execution units are prorated and do not reset when changing plans.</key>
 	<string>De limieten gelden voor het basisabonnement. Opslagpakketten voegen capaciteit toe. Maandelijkse uitvoeringseenheden worden naar rato berekend en worden niet gereset bij een abonnementswijziging.</string>
+	<key>Link</key>
+	<string>Link</string>
 	<key>Link closed</key>
 	<string>Gesloten</string>
 	<key>Link limits</key>
@@ -2128,6 +2140,8 @@
 	<string>Er is nog niets binnengekomen.</string>
 	<key>Nothing needs your attention</key>
 	<string>Er is niets dat je aandacht nodig heeft</string>
+	<key>Nothing to preview yet.</key>
+	<string>Nog niets om weer te geven.</string>
 	<key>Notification connection needs attention</key>
 	<string>De meldingsverbinding moet worden hersteld</string>
 	<key>Notification connection restored</key>
@@ -2154,6 +2168,8 @@
 	<string>Breng dit account op dit apparaat op de hoogte</string>
 	<key>Number</key>
 	<string>Nummer</string>
+	<key>Numbered list</key>
+	<string>Genummerde lijst</string>
 	<key>OK</key>
 	<string>Oké</string>
 	<key>Observed on this device</key>
@@ -2566,6 +2582,8 @@
 	<string>Snel ontgrendelen met systeemauthenticatie</string>
 	<key>Quota</key>
 	<string>Quota</string>
+	<key>Quote</key>
+	<string>Citaat</string>
 	<key>Random</key>
 	<string>Willekeurig</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
@@ -3010,6 +3028,8 @@
 	<string>Intrekken stopt nieuwe downloads via deze link. Lokale bestanden blijven; downloads die al zijn gestart en gedownloade kopieën kunnen niet worden teruggehaald.</string>
 	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
 	<string>Intrekken stopt de bezorging van toekomstige e-mail voor dit prefix naar dat account. Eerder ontvangen e-mail blijft in hun inbox.</string>
+	<key>Rich text</key>
+	<string>Opgemaakte tekst</string>
 	<key>Role</key>
 	<string>Rol</string>
 	<key>Rotate conversation keys</key>
@@ -3460,6 +3480,8 @@
 	<string>Voor opslagaankopen is een actief App Store-abonnement vereist.</string>
 	<key>Strict post-quantum active</key>
 	<string>Strikte post-kwantumbescherming actief</string>
+	<key>Strikethrough</key>
+	<string>Doorhalen</string>
 	<key>Structured machine data (PQMail-AI/1)</key>
 	<string>Gestructureerde machinegegevens (PQMail-AI/1)</string>
 	<key>Subject</key>

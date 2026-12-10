@@ -1025,12 +1025,14 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                         detail.text.ifBlank { html?.let { androidx.core.text.HtmlCompat.fromHtml(it,
                             androidx.core.text.HtmlCompat.FROM_HTML_MODE_COMPACT).toString().trim() }.orEmpty() }
                     }
-                    if (readable.isNotBlank()) SelectionContainer {
-                        Text(readable, style = MaterialTheme.typography.bodyLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content))
-                    }
                     if (html != null) {
+                        InlineMailHtml(html, readable, client, Modifier.fillMaxWidth())
                         TextButton(onClick = { showHtml = true }) { Text(str(R.string.mail_formatted)) }
                         if (showHtml) MailHtmlReader(subject.orEmpty(), html, allowRemoteImages || detail.contactImagesAllowed, client) { showHtml = false }
+                    } else if (readable.isNotBlank()) {
+                        SelectionContainer {
+                            Text(readable, style = MaterialTheme.typography.bodyLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content))
+                        }
                     }
                 }
             }

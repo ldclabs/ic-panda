@@ -492,10 +492,14 @@
 	<string>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</string>
 	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
 	<string>کلاسک آن چین بحالی اور مستقبل کے کلاسیکی روٹ ڈاؤن گریڈ کو روکتا ہے۔ بعد میں بند کرنے کے لیے زیادہ خطرے والی منظوری درکار ہوگی۔</string>
+	<key>Bold</key>
+	<string>بولڈ</string>
 	<key>Broadcast original signed transaction</key>
 	<string>اصل دستخط شدہ لین دین کو نشر کریں</string>
 	<key>Browser request</key>
 	<string>براؤزر کی درخواست</string>
+	<key>Bulleted list</key>
+	<string>بلٹ فہرست</string>
 	<key>Bypass Screener</key>
 	<string>Bypass Screener</string>
 	<key>Cached data</key>
@@ -706,6 +710,8 @@
 	<string>کلاؤڈ اسٹوریج</string>
 	<key>Cloud storage or the file size limit is exceeded. Review your plan and backup size.</key>
 	<string>کلاؤڈ اسٹوریج یا فائل کے سائز کی حد تجاوز ہو گئی ہے۔ اپنا پلان اور بیک اپ کا سائز دیکھیں۔</string>
+	<key>Code</key>
+	<string>کوڈ</string>
 	<key>Codes match — continue</key>
 	<string>کوڈز مطابقت رکھتے ہیں — جاری رکھیں</string>
 	<key>Collect files</key>
@@ -1478,6 +1484,8 @@
 	<string>ہارڈ ویئر سیکیورٹی</string>
 	<key>Have you reviewed the missing outcome?</key>
 	<string>کیا آپ نے گمشدہ نتائج کا جائزہ لیا ہے؟</string>
+	<key>Heading</key>
+	<string>سرخی</string>
 	<key>Hidden fields differ: </key>
 	<string>پوشیدہ فیلڈز مختلف ہیں: </string>
 	<key>Hidden message</key>
@@ -1632,6 +1640,8 @@
 	<string>گفتگو میں مدعو کریں</string>
 	<key>Issued credentials</key>
 	<string>جاری کردہ اسناد</string>
+	<key>Italic</key>
+	<string>ترچھا</string>
 	<key>Item attachments</key>
 	<string>آئٹم منسلکات</string>
 	<key>Item information</key>
@@ -1742,6 +1752,8 @@
 	<string>کو لائسنس یافتہ</string>
 	<key>Limits are for the base plan. Storage packs are additional. Monthly execution units are prorated and do not reset when changing plans.</key>
 	<string>حدود بنیادی پلان کے لیے ہیں۔ اسٹوریج پیک اضافی گنجائش دیتے ہیں۔ ماہانہ عمل درآمد کی اکائیاں فعال مدت کے تناسب سے ملتی ہیں اور پلان بدلنے پر ری سیٹ نہیں ہوتیں۔</string>
+	<key>Link</key>
+	<string>لنک</string>
 	<key>Link closed</key>
 	<string>بند</string>
 	<key>Link limits</key>
@@ -2128,6 +2140,8 @@
 	<string>ابھی کچھ نہیں آیا۔</string>
 	<key>Nothing needs your attention</key>
 	<string>فی الحال کسی کارروائی کی ضرورت نہیں</string>
+	<key>Nothing to preview yet.</key>
+	<string>ابھی پیش منظر کے لیے کچھ نہیں ہے۔</string>
 	<key>Notification connection needs attention</key>
 	<string>اطلاعات کا رابطہ بحال کرنے کی ضرورت ہے</string>
 	<key>Notification connection restored</key>
@@ -2154,6 +2168,8 @@
 	<string>اس ڈیوائس پر اس اکاؤنٹ کو مطلع کریں</string>
 	<key>Number</key>
 	<string>نمبر</string>
+	<key>Numbered list</key>
+	<string>نمبر والی فہرست</string>
 	<key>OK</key>
 	<string>ٹھیک ہے</string>
 	<key>Observed on this device</key>
@@ -2566,6 +2582,8 @@
 	<string>سسٹم کی توثیق کے ساتھ فوری انلاک</string>
 	<key>Quota</key>
 	<string>Quota</string>
+	<key>Quote</key>
+	<string>اقتباس</string>
 	<key>Random</key>
 	<string>بے ترتیب</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
@@ -3010,6 +3028,8 @@
 	<string>منسوخ کرنے سے اس لنک کے ذریعے نئے ڈاؤن لوڈز رک جاتے ہیں۔ مقامی فائلیں رہتی ہیں؛ ڈاؤن لوڈز پہلے ہی شروع ہو چکے ہیں اور ڈاؤن لوڈ کی گئی کاپیاں واپس نہیں بلائی جا سکتیں۔</string>
 	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
 	<string>منسوخ کرنے سے اس سابقے کی آئندہ ای میلز اس اکاؤنٹ پر نہیں جائیں گی۔ پہلے سے موصول ای میلز ان کے ان باکس میں رہیں گی۔</string>
+	<key>Rich text</key>
+	<string>فارمیٹ شدہ متن</string>
 	<key>Role</key>
 	<string>کردار</string>
 	<key>Rotate conversation keys</key>
@@ -3460,6 +3480,8 @@
 	<string>اسٹوریج کی خریداری کے لیے ایک فعال App Store سبسکرپشن درکار ہے۔</string>
 	<key>Strict post-quantum active</key>
 	<string>سخت پوسٹ کوانٹم تحفظ فعال ہے</string>
+	<key>Strikethrough</key>
+	<string>درمیان سے کٹا ہوا</string>
 	<key>Structured machine data (PQMail-AI/1)</key>
 	<string>ساختہ مشینی ڈیٹا (PQMail-AI/1)</string>
 	<key>Subject</key>

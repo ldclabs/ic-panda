@@ -492,10 +492,14 @@
 	<string>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</string>
 	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
 	<string>Memblokir pemulihan on-chain klasik dan penurunan versi root klasik di masa mendatang. Mematikannya memerlukan persetujuan berisiko tinggi.</string>
+	<key>Bold</key>
+	<string>Tebal</string>
 	<key>Broadcast original signed transaction</key>
 	<string>Siarkan transaksi asli yang ditandatangani</string>
 	<key>Browser request</key>
 	<string>Permintaan peramban</string>
+	<key>Bulleted list</key>
+	<string>Daftar berpoin</string>
 	<key>Bypass Screener</key>
 	<string>Bypass Screener</string>
 	<key>Cached data</key>
@@ -706,6 +710,8 @@
 	<string>Penyimpanan awan</string>
 	<key>Cloud storage or the file size limit is exceeded. Review your plan and backup size.</key>
 	<string>Batas penyimpanan cloud atau ukuran file terlampaui. Periksa paket dan ukuran cadangan Anda.</string>
+	<key>Code</key>
+	<string>Kode</string>
 	<key>Codes match — continue</key>
 	<string>Kode cocok — lanjutkan</string>
 	<key>Collect files</key>
@@ -1478,6 +1484,8 @@
 	<string>Keamanan perangkat keras</string>
 	<key>Have you reviewed the missing outcome?</key>
 	<string>Sudahkah Anda meninjau hasil yang hilang?</string>
+	<key>Heading</key>
+	<string>Judul</string>
 	<key>Hidden fields differ: </key>
 	<string>Bidang tersembunyi berbeda: </string>
 	<key>Hidden message</key>
@@ -1632,6 +1640,8 @@
 	<string>Undang ke percakapan</string>
 	<key>Issued credentials</key>
 	<string>Kredensial yang diterbitkan</string>
+	<key>Italic</key>
+	<string>Miring</string>
 	<key>Item attachments</key>
 	<string>Lampiran barang</string>
 	<key>Item information</key>
@@ -1742,6 +1752,8 @@
 	<string>Berlisensi Untuk</string>
 	<key>Limits are for the base plan. Storage packs are additional. Monthly execution units are prorated and do not reset when changing plans.</key>
 	<string>Batas ini berlaku untuk paket dasar. Paket penyimpanan menambah kapasitas. Unit eksekusi bulanan dihitung secara prorata dan tidak direset saat mengganti paket.</string>
+	<key>Link</key>
+	<string>Tautan</string>
 	<key>Link closed</key>
 	<string>Ditutup</string>
 	<key>Link limits</key>
@@ -2128,6 +2140,8 @@
 	<string>Belum ada yang masuk.</string>
 	<key>Nothing needs your attention</key>
 	<string>Tidak ada yang perlu ditangani</string>
+	<key>Nothing to preview yet.</key>
+	<string>Belum ada yang dapat dipratinjau.</string>
 	<key>Notification connection needs attention</key>
 	<string>Koneksi notifikasi perlu dipulihkan</string>
 	<key>Notification connection restored</key>
@@ -2154,6 +2168,8 @@
 	<string>Beritahu akun ini di perangkat ini</string>
 	<key>Number</key>
 	<string>Nomor</string>
+	<key>Numbered list</key>
+	<string>Daftar bernomor</string>
 	<key>OK</key>
 	<string>Oke</string>
 	<key>Observed on this device</key>
@@ -2566,6 +2582,8 @@
 	<string>Buka kunci cepat dengan otentikasi sistem</string>
 	<key>Quota</key>
 	<string>Quota</string>
+	<key>Quote</key>
+	<string>Kutipan</string>
 	<key>Random</key>
 	<string>Acak</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
@@ -3010,6 +3028,8 @@
 	<string>Mencabut menghentikan unduhan baru melalui tautan ini. File lokal tetap ada; pengunduhan sudah dimulai dan salinan yang diunduh tidak dapat ditarik kembali.</string>
 	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
 	<string>Mencabut akan menghentikan pengiriman email mendatang untuk prefiks ini ke akun tersebut. Email yang sudah diterima tetap tersimpan di kotak masuk mereka.</string>
+	<key>Rich text</key>
+	<string>Teks kaya</string>
 	<key>Role</key>
 	<string>Peran</string>
 	<key>Rotate conversation keys</key>
@@ -3460,6 +3480,8 @@
 	<string>Pembelian penyimpanan memerlukan langganan App Store aktif.</string>
 	<key>Strict post-quantum active</key>
 	<string>Mode pascakuantum ketat aktif</string>
+	<key>Strikethrough</key>
+	<string>Coret</string>
 	<key>Structured machine data (PQMail-AI/1)</key>
 	<string>Data mesin terstruktur (PQMail-AI/1)</string>
 	<key>Subject</key>

@@ -11597,5 +11597,57 @@
   "email_batch_delete_confirm_title": {
     "en": "Delete %1$d screened emails?",
     "zh-Hans": "删除已选的 %1$d 封筛查邮件？"
+  },
+  "email_rich_text": {
+    "en": "Rich text",
+    "ios": "Rich text"
+  },
+  "email_write_mode": {
+    "en": "Edit",
+    "ios": "Edit"
+  },
+  "email_preview_mode": {
+    "en": "Preview",
+    "ios": "Preview"
+  },
+  "email_preview_empty": {
+    "en": "Nothing to preview yet.",
+    "ios": "Nothing to preview yet."
+  },
+  "email_format_bold": {
+    "en": "Bold",
+    "ios": "Bold"
+  },
+  "email_format_italic": {
+    "en": "Italic",
+    "ios": "Italic"
+  },
+  "email_format_strike": {
+    "en": "Strikethrough",
+    "ios": "Strikethrough"
+  },
+  "email_format_heading": {
+    "en": "Heading",
+    "ios": "Heading"
+  },
+  "email_format_bullet_list": {
+    "en": "Bulleted list",
+    "ios": "Bulleted list"
+  },
+  "email_format_numbered_list": {
+    "en": "Numbered list",
+    "ios": "Numbered list"
+  },
+  "email_format_quote": {
+    "en": "Quote",
+    "ios": "Quote"
+  },
+  "email_format_code": {
+    "en": "Code",
+    "ios": "Code"
+  },
+  "email_format_link": {
+    "en": "Link",
+    "ios": "Link"
   }
 }

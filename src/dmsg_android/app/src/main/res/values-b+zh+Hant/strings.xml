@@ -179,6 +179,15 @@
     <string name="email_external_open" formatted="false">"直接進入收件匣"</string>
     <string name="email_external_policy" formatted="false">"外部收信策略"</string>
     <string name="email_external_screener" formatted="false">"筛选区（推荐）"</string>
+    <string name="email_format_bold" formatted="false">"粗體"</string>
+    <string name="email_format_bullet_list" formatted="false">"項目符號清單"</string>
+    <string name="email_format_code" formatted="false">"程式碼"</string>
+    <string name="email_format_heading" formatted="false">"標題"</string>
+    <string name="email_format_italic" formatted="false">"斜體"</string>
+    <string name="email_format_link" formatted="false">"連結"</string>
+    <string name="email_format_numbered_list" formatted="false">"編號清單"</string>
+    <string name="email_format_quote" formatted="false">"引用"</string>
+    <string name="email_format_strike" formatted="false">"刪除線"</string>
     <string name="email_inbound_only" formatted="false">"仅收信"</string>
     <string name="email_key_hint" formatted="false">"您的後量子信箱金鑰（X-Wing + ML-DSA-65）獨立於工作階段金鑰輪換，歷史加密郵件始終保持可讀。"</string>
     <string name="email_legacy_letter" formatted="false">"旧版信件"</string>
@@ -212,6 +221,8 @@
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"忘記此聯絡人的加密公鑰？"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"已移除加密公鑰"</string>
     <string name="email_pqmail_key_conflict" formatted="true">"%1$s 的加密公鑰發生異常變更。為防範竄改已封鎖傳送；請先透過其他管道核實變更，再決定是否忘記已儲存公鑰。"</string>
+    <string name="email_preview_empty" formatted="false">"尚無可預覽內容。"</string>
+    <string name="email_preview_mode" formatted="false">"預覽"</string>
     <string name="email_previous" formatted="false">"上一封郵件"</string>
     <string name="email_privacy_aliases" formatted="false">"隱私別名"</string>
     <string name="email_publish_key" formatted="false">"发布邮箱密钥"</string>
@@ -220,6 +231,7 @@
     <string name="email_remote_images_blocked" formatted="false">"已拦截远程图片以保护你的 IP 与隐私。"</string>
     <string name="email_remove_star" formatted="false">"取消标星"</string>
     <string name="email_reply_all" formatted="false">"全部回覆"</string>
+    <string name="email_rich_text" formatted="false">"富文本"</string>
     <string name="email_rotate_key" formatted="false">"轮换邮箱密钥"</string>
     <string name="email_screener" formatted="false">"篩選區"</string>
     <string name="email_screener_allow_add" formatted="false">"放行并加入联系人"</string>
@@ -272,6 +284,7 @@
     <string name="email_undo" formatted="false">"復原"</string>
     <string name="email_unknown_sender" formatted="false">"未知发件人"</string>
     <string name="email_verify_dns" formatted="false">"驗證 DNS"</string>
+    <string name="email_write_mode" formatted="false">"編輯"</string>
     <string name="empty_folder" formatted="false">"此資料夾中沒有檔案"</string>
     <string name="feedback_email_hint" formatted="false">"向 dMsg 支援傳送私人加密郵件。傳送前請核對描述、截圖和應用程式資訊。僅當你的聯絡設定允許時，支援團隊才能直接回覆。"</string>
     <string name="feedback_quota_exceeded" formatted="false">"暫時無法傳送回饋。在支援團隊處理前，每 24 小時最多接收一封待審核回饋郵件，或目前雲端儲存空間配額已滿。請稍後再試。"</string>

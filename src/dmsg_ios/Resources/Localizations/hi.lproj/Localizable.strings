@@ -492,10 +492,14 @@
 	<string>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</string>
 	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
 	<string>क्लासिक ऑन-चेन रिकवरी और भविष्य के क्लासिकल रूट डाउनग्रेड को रोकता है। इसे बाद में बंद करने के लिए उच्च-जोखिम स्वीकृति आवश्यक है।</string>
+	<key>Bold</key>
+	<string>बोल्ड</string>
 	<key>Broadcast original signed transaction</key>
 	<string>मूल हस्ताक्षरित लेनदेन प्रसारित करें</string>
 	<key>Browser request</key>
 	<string>ब्राउज़र अनुरोध</string>
+	<key>Bulleted list</key>
+	<string>बुलेट सूची</string>
 	<key>Bypass Screener</key>
 	<string>Bypass Screener</string>
 	<key>Cached data</key>
@@ -706,6 +710,8 @@
 	<string>क्लाउड स्टोरेज</string>
 	<key>Cloud storage or the file size limit is exceeded. Review your plan and backup size.</key>
 	<string>क्लाउड स्टोरेज या फ़ाइल आकार की सीमा पार हो गई है। अपना प्लान और बैकअप आकार जाँचें।</string>
+	<key>Code</key>
+	<string>कोड</string>
 	<key>Codes match — continue</key>
 	<string>कोड मेल खाते हैं — जारी रखें</string>
 	<key>Collect files</key>
@@ -1478,6 +1484,8 @@
 	<string>हार्डवेयर सुरक्षा</string>
 	<key>Have you reviewed the missing outcome?</key>
 	<string>क्या आपने लुप्त परिणाम की समीक्षा की है?</string>
+	<key>Heading</key>
+	<string>शीर्षक</string>
 	<key>Hidden fields differ: </key>
 	<string>छिपे हुए फ़ील्ड भिन्न हैं: </string>
 	<key>Hidden message</key>
@@ -1632,6 +1640,8 @@
 	<string>बातचीत में आमंत्रित करें</string>
 	<key>Issued credentials</key>
 	<string>प्रमाण पत्र जारी किये</string>
+	<key>Italic</key>
+	<string>इटैलिक</string>
 	<key>Item attachments</key>
 	<string>आइटम अनुलग्नक</string>
 	<key>Item information</key>
@@ -1742,6 +1752,8 @@
 	<string>को लाइसेंस दिया गया</string>
 	<key>Limits are for the base plan. Storage packs are additional. Monthly execution units are prorated and do not reset when changing plans.</key>
 	<string>सीमाएँ बेस प्लान के लिए हैं। स्टोरेज पैक से अतिरिक्त क्षमता मिलती है। मासिक निष्पादन इकाइयाँ सक्रिय अवधि के अनुपात में मिलती हैं और प्लान बदलने पर रीसेट नहीं होतीं।</string>
+	<key>Link</key>
+	<string>लिंक</string>
 	<key>Link closed</key>
 	<string>बंद</string>
 	<key>Link limits</key>
@@ -2128,6 +2140,8 @@
 	<string>अभी कुछ नहीं आया।</string>
 	<key>Nothing needs your attention</key>
 	<string>अभी कुछ करने की आवश्यकता नहीं है</string>
+	<key>Nothing to preview yet.</key>
+	<string>प्रीव्यू करने के लिए अभी कुछ नहीं है।</string>
 	<key>Notification connection needs attention</key>
 	<string>सूचना कनेक्शन बहाल करना आवश्यक है</string>
 	<key>Notification connection restored</key>
@@ -2154,6 +2168,8 @@
 	<string>इस उपकरण पर इस खाते को सूचित करें</string>
 	<key>Number</key>
 	<string>संख्या</string>
+	<key>Numbered list</key>
+	<string>क्रमांकित सूची</string>
 	<key>OK</key>
 	<string>ठीक है</string>
 	<key>Observed on this device</key>
@@ -2566,6 +2582,8 @@
 	<string>सिस्टम प्रमाणीकरण के साथ त्वरित अनलॉक</string>
 	<key>Quota</key>
 	<string>Quota</string>
+	<key>Quote</key>
+	<string>उद्धरण</string>
 	<key>Random</key>
 	<string>यादृच्छिक</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
@@ -3010,6 +3028,8 @@
 	<string>निरस्त करने से इस लिंक के माध्यम से नए डाउनलोड रुक जाते हैं। स्थानीय फ़ाइलें रहती हैं; डाउनलोड पहले ही प्रारंभ हो चुके हैं और डाउनलोड की गई प्रतियाँ वापस नहीं ली जा सकतीं।</string>
 	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
 	<string>वापस लेने पर इस उपसर्ग के भविष्य के ईमेल उस खाते में नहीं जाएंगे। पहले से प्राप्त मेल उनके इनबॉक्स में रहेंगे।</string>
+	<key>Rich text</key>
+	<string>रिच टेक्स्ट</string>
 	<key>Role</key>
 	<string>भूमिका</string>
 	<key>Rotate conversation keys</key>
@@ -3460,6 +3480,8 @@
 	<string>भंडारण खरीदारी के लिए सक्रिय App Store सदस्यता की आवश्यकता होती है।</string>
 	<key>Strict post-quantum active</key>
 	<string>सख्त पोस्ट-क्वांटम सुरक्षा सक्रिय</string>
+	<key>Strikethrough</key>
+	<string>स्ट्राइकथ्रू</string>
 	<key>Structured machine data (PQMail-AI/1)</key>
 	<string>संरचित मशीन डेटा (PQMail-AI/1)</string>
 	<key>Subject</key>

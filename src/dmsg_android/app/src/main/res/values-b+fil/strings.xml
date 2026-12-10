@@ -179,6 +179,15 @@
     <string name="email_external_open" formatted="false">"Open to Inbox"</string>
     <string name="email_external_policy" formatted="false">"External receive policy"</string>
     <string name="email_external_screener" formatted="false">"Screener (Recommended)"</string>
+    <string name="email_format_bold" formatted="false">"Bold"</string>
+    <string name="email_format_bullet_list" formatted="false">"May bullet na listahan"</string>
+    <string name="email_format_code" formatted="false">"Code"</string>
+    <string name="email_format_heading" formatted="false">"Heading"</string>
+    <string name="email_format_italic" formatted="false">"Italic"</string>
+    <string name="email_format_link" formatted="false">"Link"</string>
+    <string name="email_format_numbered_list" formatted="false">"May numerong listahan"</string>
+    <string name="email_format_quote" formatted="false">"Sipi"</string>
+    <string name="email_format_strike" formatted="false">"Strikethrough"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>
     <string name="email_legacy_letter" formatted="false">"Legacy letter"</string>
@@ -212,6 +221,8 @@
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"Kalimutan ang encryption key?"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"Tinanggal ang encryption key"</string>
     <string name="email_pqmail_key_conflict" formatted="true">"Hindi inaasahang nagbago ang encryption key para sa %1$s. Hinarang ang pagpapadala bilang proteksyon laban sa pakikialam. Beripikahin muna ang pagbabago sa ibang paraan bago kalimutan ang naka-save na key."</string>
+    <string name="email_preview_empty" formatted="false">"Wala pang mai-preview."</string>
+    <string name="email_preview_mode" formatted="false">"Silipin"</string>
     <string name="email_previous" formatted="false">"Nakaraang email"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>
@@ -220,6 +231,7 @@
     <string name="email_remote_images_blocked" formatted="false">"Remote images are blocked to protect your IP and privacy."</string>
     <string name="email_remove_star" formatted="false">"Remove star"</string>
     <string name="email_reply_all" formatted="false">"Tumugon sa lahat"</string>
+    <string name="email_rich_text" formatted="false">"Rich text"</string>
     <string name="email_rotate_key" formatted="false">"Rotate email key"</string>
     <string name="email_screener" formatted="false">"Screener"</string>
     <string name="email_screener_allow_add" formatted="false">"Allow and add contact"</string>
@@ -272,6 +284,7 @@
     <string name="email_undo" formatted="false">"I-undo"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
+    <string name="email_write_mode" formatted="false">"I-edit"</string>
     <string name="empty_folder" formatted="false">"Walang file sa folder na ito"</string>
     <string name="feedback_email_hint" formatted="false">"Magpadala ng pribado at naka-encrypt na email sa suporta ng dMsg. Suriin ang paglalarawan, mga screenshot at impormasyon ng app bago ipadala. Direktang makakasagot lang ang suporta kung pinapayagan ito ng iyong mga setting ng contact."</string>
     <string name="feedback_quota_exceeded" formatted="false">"Hindi maipadala ang feedback ngayon. Tumatanggap ang suporta ng hanggang isang nakabinbing email bawat 24 na oras hanggang masuri, o puno na ang quota ng cloud storage. Maghintay at subukan ulit mamaya."</string>

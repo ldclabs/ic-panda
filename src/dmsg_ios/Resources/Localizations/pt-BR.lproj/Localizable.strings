@@ -492,10 +492,14 @@
 	<string>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</string>
 	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
 	<string>Bloqueia a recuperação clássica na cadeia e futuros rebaixamentos de raiz clássica. Desativar depois exige aprovação de alto risco.</string>
+	<key>Bold</key>
+	<string>Negrito</string>
 	<key>Broadcast original signed transaction</key>
 	<string>Transmitir transação assinada original</string>
 	<key>Browser request</key>
 	<string>Solicitação do navegador</string>
+	<key>Bulleted list</key>
+	<string>Lista com marcadores</string>
 	<key>Bypass Screener</key>
 	<string>Bypass Screener</string>
 	<key>Cached data</key>
@@ -706,6 +710,8 @@
 	<string>Armazenamento em nuvem</string>
 	<key>Cloud storage or the file size limit is exceeded. Review your plan and backup size.</key>
 	<string>O limite de armazenamento na nuvem ou de tamanho do arquivo foi excedido. Confira seu plano e o tamanho do backup.</string>
+	<key>Code</key>
+	<string>Código</string>
 	<key>Codes match — continue</key>
 	<string>Códigos coincidem — continuar</string>
 	<key>Collect files</key>
@@ -1478,6 +1484,8 @@
 	<string>Segurança de hardware</string>
 	<key>Have you reviewed the missing outcome?</key>
 	<string>Você revisou o resultado ausente?</string>
+	<key>Heading</key>
+	<string>Título</string>
 	<key>Hidden fields differ: </key>
 	<string>Os campos ocultos diferem: </string>
 	<key>Hidden message</key>
@@ -1632,6 +1640,8 @@
 	<string>Convidar para conversa</string>
 	<key>Issued credentials</key>
 	<string>Credenciais emitidas</string>
+	<key>Italic</key>
+	<string>Itálico</string>
 	<key>Item attachments</key>
 	<string>Anexos de itens</string>
 	<key>Item information</key>
@@ -1742,6 +1752,8 @@
 	<string>Licenciado para</string>
 	<key>Limits are for the base plan. Storage packs are additional. Monthly execution units are prorated and do not reset when changing plans.</key>
 	<string>Os limites são do plano base. Pacotes de armazenamento adicionam capacidade. As unidades mensais de execução são proporcionais ao período ativo e não são redefinidas ao alterar o plano.</string>
+	<key>Link</key>
+	<string>Link</string>
 	<key>Link closed</key>
 	<string>Encerrado</string>
 	<key>Link limits</key>
@@ -2128,6 +2140,8 @@
 	<string>Nada chegou ainda.</string>
 	<key>Nothing needs your attention</key>
 	<string>Não há nada pendente</string>
+	<key>Nothing to preview yet.</key>
+	<string>Nada para pré-visualizar ainda.</string>
 	<key>Notification connection needs attention</key>
 	<string>A conexão de notificações precisa ser restaurada</string>
 	<key>Notification connection restored</key>
@@ -2154,6 +2168,8 @@
 	<string>Notificar esta conta neste dispositivo</string>
 	<key>Number</key>
 	<string>Número</string>
+	<key>Numbered list</key>
+	<string>Lista numerada</string>
 	<key>OK</key>
 	<string>OK</string>
 	<key>Observed on this device</key>
@@ -2566,6 +2582,8 @@
 	<string>Desbloqueio rápido com autenticação do sistema</string>
 	<key>Quota</key>
 	<string>Quota</string>
+	<key>Quote</key>
+	<string>Citação</string>
 	<key>Random</key>
 	<string>Aleatório</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
@@ -3010,6 +3028,8 @@
 	<string>A revogação interrompe novos downloads por meio deste link. Os arquivos locais permanecem; os downloads já iniciados e as cópias baixadas não podem ser recuperadas.</string>
 	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
 	<string>Revogar interrompe o roteamento de futuros e-mails deste prefixo para essa conta. E-mails já recebidos permanecem na caixa dela.</string>
+	<key>Rich text</key>
+	<string>Texto formatado</string>
 	<key>Role</key>
 	<string>Função</string>
 	<key>Rotate conversation keys</key>
@@ -3460,6 +3480,8 @@
 	<string>As compras de armazenamento exigem uma assinatura App Store ativa.</string>
 	<key>Strict post-quantum active</key>
 	<string>Modo pós-quântico estrito ativo</string>
+	<key>Strikethrough</key>
+	<string>Tachado</string>
 	<key>Structured machine data (PQMail-AI/1)</key>
 	<string>Dados estruturados de máquina (PQMail-AI/1)</string>
 	<key>Subject</key>

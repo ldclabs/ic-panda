@@ -19,7 +19,7 @@ mod thread;
 
 pub use mime::{
     EmailSpoofWarning, ParsedMimeAttachment, ParsedMimeEmail, SanitizedHtml, detect_spoof_warnings,
-    parse_from_header, parse_mime_email, sanitize_email_html,
+    parse_from_header, parse_mime_email, render_email_markdown, sanitize_email_html,
 };
 pub use operations::{
     EmailBatchFailure, EmailBatchReport, EmailBatchSkip, MAX_EMAIL_BATCH_ITEMS, decide_screener,
@@ -548,6 +548,9 @@ pub struct ComposeEmailInput {
     pub subject: String,
     /// Plain-text body.
     pub text: String,
+    /// Optional body authoring format (`"plain"` default, or `"markdown"` to generate allowlisted semantic HTML).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub body_format: Option<String>,
     /// Optional HTML body.
     #[serde(default)]
     pub html: Option<String>,
@@ -3631,5 +3634,60 @@ mod tests {
         assert!(!updated.summary.read);
 
         server.abort();
+    }
+
+    #[test]
+    fn resolve_compose_input_renders_markdown_only_when_opted_in() {
+        let base = |body_format: Option<&str>, html: Option<&str>| -> ComposeEmailInput {
+            serde_json::from_value(json!({
+                "to": ["bob@example.com"],
+                "subject": "Quarterly Update",
+                "text": "## Summary\n\nShip **v2.2** with [notes](https://dmsg.net/docs?a=1&b=2).\n\n<script>alert(1)</script>",
+                "body_format": body_format,
+                "html": html,
+            }))
+            .unwrap()
+        };
+
+        // Default / plain leaves html untouched so Markdown punctuation is never unexpectedly altered.
+        let plain_default = operations::resolve_compose_input(&base(None, None)).unwrap();
+        assert!(plain_default.html.is_none());
+        let plain_explicit = operations::resolve_compose_input(&base(Some("plain"), None)).unwrap();
+        assert!(plain_explicit.html.is_none());
+
+        // Markdown opt-in renders allowlisted semantic HTML while keeping plain text intact.
+        let md = operations::resolve_compose_input(&base(Some("markdown"), None)).unwrap();
+        let html = md.html.as_deref().expect("markdown generates html");
+        assert!(html.contains("<h2>Summary</h2>"));
+        assert!(html.contains("<strong>v2.2</strong>"));
+        assert!(html.contains("href=\"https://dmsg.net/docs?a=1&amp;b=2\""));
+        assert!(!html.contains("<script>"));
+        assert_eq!(sanitize_email_html(html, false).html, html);
+
+        // Outbound SMTP request receives both plain text and rendered HTML parts.
+        let outbound = mime::outbound_request(
+            &md,
+            "alice@dmsg.net",
+            false,
+            &["bob@example.com".into()],
+            &[],
+            &[],
+            None,
+        )
+        .unwrap();
+        assert_eq!(outbound["text"], md.text);
+        assert_eq!(outbound["html"], html);
+
+        // Explicit HTML override is preserved verbatim.
+        let explicit =
+            operations::resolve_compose_input(&base(Some("markdown"), Some("<p>Custom</p>")))
+                .unwrap();
+        assert_eq!(explicit.html.as_deref(), Some("<p>Custom</p>"));
+
+        // Unknown body_format fails validation.
+        assert!(matches!(
+            operations::resolve_compose_input(&base(Some("rtf"), None)),
+            Err(Error::InvalidInput(msg)) if msg == "body_format"
+        ));
     }
 }

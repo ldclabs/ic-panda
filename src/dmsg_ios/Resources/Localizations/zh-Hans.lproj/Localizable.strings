@@ -492,10 +492,14 @@
 	<string>屏蔽后将在所有设备上同时拒收邮件、筛信箱投递与频道邀请；解除屏蔽会原子清空所有云端屏蔽来源。</string>
 	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
 	<string>开启后将拒绝经典链上恢复与未来的经典换根；后续解除需要高风险审批。</string>
+	<key>Bold</key>
+	<string>加粗</string>
 	<key>Broadcast original signed transaction</key>
 	<string>广播原已签名交易</string>
 	<key>Browser request</key>
 	<string>浏览器请求</string>
+	<key>Bulleted list</key>
+	<string>无序列表</string>
 	<key>Bypass Screener</key>
 	<string>免入筛信箱</string>
 	<key>Cached data</key>
@@ -706,6 +710,8 @@
 	<string>云端空间</string>
 	<key>Cloud storage or the file size limit is exceeded. Review your plan and backup size.</key>
 	<string>云端空间或文件大小超出限制，请检查套餐和备份大小。</string>
+	<key>Code</key>
+	<string>代码</string>
 	<key>Codes match — continue</key>
 	<string>核对码一致，继续发送</string>
 	<key>Collect files</key>
@@ -1478,6 +1484,8 @@
 	<string>硬件安全</string>
 	<key>Have you reviewed the missing outcome?</key>
 	<string>你已核查缺失的执行结果吗？</string>
+	<key>Heading</key>
+	<string>标题</string>
 	<key>Hidden fields differ: </key>
 	<string>这些隐藏字段存在差异：</string>
 	<key>Hidden message</key>
@@ -1632,6 +1640,8 @@
 	<string>邀请进入会话</string>
 	<key>Issued credentials</key>
 	<string>已签发凭证</string>
+	<key>Italic</key>
+	<string>斜体</string>
 	<key>Item attachments</key>
 	<string>条目附件</string>
 	<key>Item information</key>
@@ -1742,6 +1752,8 @@
 	<string>授权给</string>
 	<key>Limits are for the base plan. Storage packs are additional. Monthly execution units are prorated and do not reset when changing plans.</key>
 	<string>以上为基础套餐额度，存储包另行增加容量。每月执行额度按有效时长折算，更改套餐不会重置已用额度。</string>
+	<key>Link</key>
+	<string>链接</string>
 	<key>Link closed</key>
 	<string>已关闭</string>
 	<key>Link limits</key>
@@ -2128,6 +2140,8 @@
 	<string>还没有收到文件。</string>
 	<key>Nothing needs your attention</key>
 	<string>暂时没有需要处理的事项</string>
+	<key>Nothing to preview yet.</key>
+	<string>暂无可预览内容。</string>
 	<key>Notification connection needs attention</key>
 	<string>通知连接需要恢复</string>
 	<key>Notification connection restored</key>
@@ -2154,6 +2168,8 @@
 	<string>在此设备上通知该账号</string>
 	<key>Number</key>
 	<string>号码</string>
+	<key>Numbered list</key>
+	<string>有序列表</string>
 	<key>OK</key>
 	<string>好</string>
 	<key>Observed on this device</key>
@@ -2566,6 +2582,8 @@
 	<string>使用系统验证快速解锁</string>
 	<key>Quota</key>
 	<string>配额</string>
+	<key>Quote</key>
+	<string>引用</string>
 	<key>Random</key>
 	<string>随机生成</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
@@ -3010,6 +3028,8 @@
 	<string>撤销后无法再通过此链接开始下载。本机文件不受影响，已开始的下载及已下载的副本无法收回。</string>
 	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
 	<string>收回后该前缀的新邮件将不再投递到对方邮箱；对方邮箱中已收到的历史加密邮件不受影响。</string>
+	<key>Rich text</key>
+	<string>富文本</string>
 	<key>Role</key>
 	<string>角色</string>
 	<key>Rotate conversation keys</key>
@@ -3460,6 +3480,8 @@
 	<string>购买存储包需要有效的 App Store 订阅。</string>
 	<key>Strict post-quantum active</key>
 	<string>严格抗量子已生效</string>
+	<key>Strikethrough</key>
+	<string>删除线</string>
 	<key>Structured machine data (PQMail-AI/1)</key>
 	<string>结构化机器数据（PQMail-AI/1）</string>
 	<key>Subject</key>

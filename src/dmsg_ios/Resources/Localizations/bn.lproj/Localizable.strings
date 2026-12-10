@@ -492,10 +492,14 @@
 	<string>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</string>
 	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
 	<string>ক্লাসিক অন-চেইন পুনরুদ্ধার এবং ভবিষ্যতের ক্লাসিক্যাল রুট ডাউনগ্রেড আটকে দেয়। পরে বন্ধ করতে উচ্চ-ঝুঁকির অনুমোদন প্রয়োজন।</string>
+	<key>Bold</key>
+	<string>বোল্ড</string>
 	<key>Broadcast original signed transaction</key>
 	<string>মূল স্বাক্ষরিত লেনদেন সম্প্রচার করুন</string>
 	<key>Browser request</key>
 	<string>ব্রাউজার অনুরোধ</string>
+	<key>Bulleted list</key>
+	<string>বুলেট তালিকা</string>
 	<key>Bypass Screener</key>
 	<string>Bypass Screener</string>
 	<key>Cached data</key>
@@ -706,6 +710,8 @@
 	<string>ক্লাউড স্টোরেজ</string>
 	<key>Cloud storage or the file size limit is exceeded. Review your plan and backup size.</key>
 	<string>ক্লাউড স্টোরেজ বা ফাইলের আকারের সীমা ছাড়িয়ে গেছে। আপনার প্ল্যান ও ব্যাকআপের আকার দেখুন।</string>
+	<key>Code</key>
+	<string>কোড</string>
 	<key>Codes match — continue</key>
 	<string>কোড মিলেছে — চালিয়ে যান</string>
 	<key>Collect files</key>
@@ -1478,6 +1484,8 @@
 	<string>হার্ডওয়্যার নিরাপত্তা</string>
 	<key>Have you reviewed the missing outcome?</key>
 	<string>আপনি কি অনুপস্থিত ফলাফল পর্যালোচনা করেছেন?</string>
+	<key>Heading</key>
+	<string>শিরোনাম</string>
 	<key>Hidden fields differ: </key>
 	<string>লুকানো ক্ষেত্রগুলি আলাদা: </string>
 	<key>Hidden message</key>
@@ -1632,6 +1640,8 @@
 	<string>কথোপকথনে আমন্ত্রণ জানান</string>
 	<key>Issued credentials</key>
 	<string>ইস্যুকৃত শংসাপত্র</string>
+	<key>Italic</key>
+	<string>ইটালিক</string>
 	<key>Item attachments</key>
 	<string>আইটেম সংযুক্তি</string>
 	<key>Item information</key>
@@ -1742,6 +1752,8 @@
 	<string>লাইসেন্সপ্রাপ্ত</string>
 	<key>Limits are for the base plan. Storage packs are additional. Monthly execution units are prorated and do not reset when changing plans.</key>
 	<string>সীমাগুলি মূল প্ল্যানের জন্য। স্টোরেজ প্যাক অতিরিক্ত ধারণক্ষমতা যোগ করে। মাসিক কার্যনির্বাহ ইউনিট সক্রিয় সময়ের অনুপাতে গণনা করা হয় এবং প্ল্যান বদলালে রিসেট হয় না।</string>
+	<key>Link</key>
+	<string>লিঙ্ক</string>
 	<key>Link closed</key>
 	<string>বন্ধ</string>
 	<key>Link limits</key>
@@ -2128,6 +2140,8 @@
 	<string>এখনও কিছু আসেনি।</string>
 	<key>Nothing needs your attention</key>
 	<string>এখন কোনো কাজ বাকি নেই</string>
+	<key>Nothing to preview yet.</key>
+	<string>এখনও প্রিভিউ করার কিছু নেই।</string>
 	<key>Notification connection needs attention</key>
 	<string>বিজ্ঞপ্তির সংযোগ পুনরুদ্ধার করতে হবে</string>
 	<key>Notification connection restored</key>
@@ -2154,6 +2168,8 @@
 	<string>এই ডিভাইসে এই অ্যাকাউন্টটি অবহিত করুন৷</string>
 	<key>Number</key>
 	<string>সংখ্যা</string>
+	<key>Numbered list</key>
+	<string>সংখ্যার তালিকা</string>
 	<key>OK</key>
 	<string>ঠিক আছে</string>
 	<key>Observed on this device</key>
@@ -2566,6 +2582,8 @@
 	<string>সিস্টেম প্রমাণীকরণের সাথে দ্রুত আনলক</string>
 	<key>Quota</key>
 	<string>Quota</string>
+	<key>Quote</key>
+	<string>উদ্ধৃতি</string>
 	<key>Random</key>
 	<string>এলোমেলো</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
@@ -3010,6 +3028,8 @@
 	<string>প্রত্যাহার করা এই লিঙ্কের মাধ্যমে নতুন ডাউনলোড বন্ধ করে। স্থানীয় ফাইল থাকে; ডাউনলোডগুলি ইতিমধ্যেই শুরু হয়েছে এবং ডাউনলোড করা অনুলিপিগুলি প্রত্যাহার করা যাবে না৷</string>
 	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
 	<string>প্রত্যাহার করলে এই প্রিফিক্সের ভবিষ্যৎ মেইল ওই অ্যাকাউন্টে যাবে না। ইতিমধ্যে প্রাপ্ত মেইল তাদের ইনবক্সেই থাকবে।</string>
+	<key>Rich text</key>
+	<string>রিচ টেক্সট</string>
 	<key>Role</key>
 	<string>ভূমিকা</string>
 	<key>Rotate conversation keys</key>
@@ -3460,6 +3480,8 @@
 	<string>সঞ্চয়স্থান ক্রয়ের জন্য একটি সক্রিয় App Store সদস্যতা প্রয়োজন।</string>
 	<key>Strict post-quantum active</key>
 	<string>কঠোর পোস্ট-কোয়ান্টাম সুরক্ষা সক্রিয়</string>
+	<key>Strikethrough</key>
+	<string>স্ট্রাইকথ্রু</string>
 	<key>Structured machine data (PQMail-AI/1)</key>
 	<string>কাঠামোবদ্ধ মেশিন ডেটা (PQMail-AI/1)</string>
 	<key>Subject</key>

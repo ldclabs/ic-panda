@@ -2,9 +2,11 @@ package net.dmsg.android.ui
 
 import android.icu.text.ListFormatter
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.input.KeyboardType
@@ -71,6 +73,8 @@ internal fun EmailComposeDialog(
     var deciding by remember { mutableStateOf(false) }
     fun close() { if (draft != initial) deciding = true else onDismiss() }
     var showCcBcc by remember { mutableStateOf(draft.cc.isNotBlank() || draft.bcc.isNotBlank()) }
+    var previewing by remember(draftKey) { mutableStateOf(false) }
+    LaunchedEffect(draft.bodyFormat) { if (draft.bodyFormat != "markdown") previewing = false }
     var pickingFiles by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var refused by remember { mutableStateOf(false) }
@@ -115,10 +119,12 @@ internal fun EmailComposeDialog(
     val externalCount = allRecipients.count { externalMailRecipient(it, draft.from) }
     val incompatibleAlias = privacyAlias(draft.from) && externalCount < allRecipients.size
     val availableFrom = draft.from.isBlank() || draft.from in fromChoices
-    val attachmentPlan = remember(draft.attachments, draft.subject, draft.body, externalCount) {
+    val attachmentPlan = remember(draft.attachments, draft.subject, draft.body, draft.bodyFormat, externalCount) {
+        val bodyBytes = draft.body.toByteArray().size
+        val estimatedHtmlBytes = if (draft.bodyFormat == "markdown") bodyBytes else 0
         classifyEmailAttachments(
             items = draft.attachments,
-            basePayloadBytes = draft.subject.toByteArray().size + draft.body.toByteArray().size,
+            basePayloadBytes = draft.subject.toByteArray().size + bodyBytes + estimatedHtmlBytes,
             hasExternal = externalCount > 0,
         )
     }
@@ -130,13 +136,28 @@ internal fun EmailComposeDialog(
 
     fun composeInput(confirmPlaintext: Boolean, resetExpiredPqmail: Boolean = false) = EmailComposeInput(
             fromAddress = draft.from.ifEmpty { null }, to = toList, cc = ccList, bcc = bccList,
-            subject = draft.subject.trim(), text = draft.body, libraryAttachments = draft.attachments,
+            subject = draft.subject.trim(), text = draft.body, bodyFormat = draft.bodyFormat,
+            libraryAttachments = draft.attachments,
             cloudAttachmentExpiresInMs = if (attachmentPlan.cloudCount > 0) draft.expiryDays.toULong() * 86_400_000uL else null,
             inReplyTo = composition.inReplyTo, threadId = composition.threadId,
             confirmPlaintextRecipients = confirmPlaintext,
             resetExpiredPqmailPins = resetExpiredPqmail,
             deliveryPlanId = deliveryPlanId,
         )
+
+    fun applyFormat(action: MailFormatAction) {
+        if (sending) return
+        val sel = client.email.editors.selection("body")
+        val next = applyMailMarkdown(
+            draft.body,
+            sel?.first ?: draft.body.length,
+            sel?.second ?: draft.body.length,
+            action,
+        )
+        client.email.editors.select("body", next.selectionStart, next.selectionEnd)
+        edit(draft.copy(body = next.value, bodyFormat = "markdown"))
+        error = null
+    }
 
     fun dispatchSend(confirmPlaintext: Boolean, resetExpiredPqmail: Boolean = false) {
         if (!canSend) return
@@ -203,6 +224,17 @@ internal fun EmailComposeDialog(
     EditorForm(str(if (composition.inReplyTo == null) R.string.email_new_email else R.string.text_reply_b4c9334),
         str(R.string.text_send_06acd73), canSend, sending, ::close, ::send,
         actionModifier = Modifier.testTag("mail-send"), actionIcon = Icons.AutoMirrored.Outlined.Send, tools = {
+            IconToggleButton(
+                checked = draft.bodyFormat == "markdown",
+                enabled = !sending,
+                onCheckedChange = { enabled ->
+                    edit(draft.copy(bodyFormat = if (enabled) "markdown" else "plain"))
+                    if (!enabled) previewing = false
+                },
+                modifier = Modifier.testTag("mail-format-toggle"),
+            ) {
+                Icon(Icons.Outlined.TextFormat, str(R.string.email_rich_text))
+            }
             IconButton(enabled = !sending, onClick = { pickingFiles = true }) {
                 Icon(Icons.Outlined.AttachFile, str(R.string.text_attach_from_files_d9fc92f))
             }
@@ -302,10 +334,72 @@ internal fun EmailComposeDialog(
                 edit(draft.copy(subject = it)); error = null
             }
             HorizontalDivider()
-            ComposeMailField(client.email.editors, "body", initialFocus, draft.body, str(R.string.text_message_373be16), Modifier.fillMaxWidth()
-                .testTag("mail-body").heightIn(min = 200.dp).padding(vertical = 16.dp), !sending,
-                placeholder = true, multiline = true) {
-                edit(draft.copy(body = it)); error = null
+            if (draft.bodyFormat == "markdown") {
+                Box(Modifier.fillMaxWidth().padding(top = 12.dp).testTag("mail-format-mode")) {
+                    SegmentedChoice(
+                        labels = listOf(str(R.string.email_write_mode), str(R.string.email_preview_mode)),
+                        selected = if (previewing) 1 else 0,
+                        enabled = !sending,
+                    ) { previewing = it == 1 }
+                }
+                if (!previewing) {
+                    val toolbarScroll = rememberScrollState()
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(toolbarScroll).padding(top = 4.dp)
+                            .testTag("mail-format-toolbar"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconButton(enabled = !sending, onClick = { applyFormat(MailFormatAction.BOLD) }, modifier = Modifier.testTag("mail-format-bold")) {
+                            Icon(Icons.Outlined.FormatBold, str(R.string.email_format_bold))
+                        }
+                        IconButton(enabled = !sending, onClick = { applyFormat(MailFormatAction.ITALIC) }, modifier = Modifier.testTag("mail-format-italic")) {
+                            Icon(Icons.Outlined.FormatItalic, str(R.string.email_format_italic))
+                        }
+                        IconButton(enabled = !sending, onClick = { applyFormat(MailFormatAction.STRIKE) }, modifier = Modifier.testTag("mail-format-strike")) {
+                            Icon(Icons.Outlined.StrikethroughS, str(R.string.email_format_strike))
+                        }
+                        IconButton(enabled = !sending, onClick = { applyFormat(MailFormatAction.HEADING) }, modifier = Modifier.testTag("mail-format-heading")) {
+                            Icon(Icons.Outlined.Title, str(R.string.email_format_heading))
+                        }
+                        IconButton(enabled = !sending, onClick = { applyFormat(MailFormatAction.BULLET_LIST) }, modifier = Modifier.testTag("mail-format-ul")) {
+                            Icon(Icons.AutoMirrored.Outlined.FormatListBulleted, str(R.string.email_format_bullet_list))
+                        }
+                        IconButton(enabled = !sending, onClick = { applyFormat(MailFormatAction.NUMBERED_LIST) }, modifier = Modifier.testTag("mail-format-ol")) {
+                            Icon(Icons.Outlined.FormatListNumbered, str(R.string.email_format_numbered_list))
+                        }
+                        IconButton(enabled = !sending, onClick = { applyFormat(MailFormatAction.QUOTE) }, modifier = Modifier.testTag("mail-format-quote")) {
+                            Icon(Icons.Outlined.FormatQuote, str(R.string.email_format_quote))
+                        }
+                        IconButton(enabled = !sending, onClick = { applyFormat(MailFormatAction.CODE) }, modifier = Modifier.testTag("mail-format-code")) {
+                            Icon(Icons.Outlined.Code, str(R.string.email_format_code))
+                        }
+                        IconButton(enabled = !sending, onClick = { applyFormat(MailFormatAction.LINK) }, modifier = Modifier.testTag("mail-format-link")) {
+                            Icon(Icons.Outlined.Link, str(R.string.email_format_link))
+                        }
+                    }
+                }
+            }
+            if (draft.bodyFormat == "markdown" && previewing) {
+                val previewHtml = remember(draft.body) {
+                    if (draft.body.isBlank()) "" else net.dmsg.core.renderEmailMarkdown(draft.body)
+                }
+                Box(Modifier.fillMaxWidth().heightIn(min = 200.dp).padding(vertical = 16.dp).testTag("mail-compose-preview")) {
+                    if (previewHtml.isBlank()) {
+                        Text(
+                            str(R.string.email_preview_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        InlineMailHtml(previewHtml, draft.body, client, Modifier.fillMaxWidth())
+                    }
+                }
+            } else {
+                ComposeMailField(client.email.editors, "body", initialFocus, draft.body, str(R.string.text_message_373be16), Modifier.fillMaxWidth()
+                    .testTag("mail-body").heightIn(min = 200.dp).padding(vertical = 16.dp), !sending,
+                    placeholder = true, multiline = true) {
+                    edit(draft.copy(body = it)); error = null
+                }
             }
             draft.attachments.forEachIndexed { idx, att ->
                 val isCloud = idx < attachmentPlan.modes.size && attachmentPlan.modes[idx] == EmailAttachmentMode.CLOUD
@@ -556,7 +650,17 @@ private fun ComposeMailField(editors: MailEditorStore, field: String, initialFoc
         mutableStateOf(TextFieldValue(value, TextRange((caret?.first ?: value.length).coerceIn(0, value.length),
             (caret?.second ?: value.length).coerceIn(0, value.length))))
     }
-    val current = if (editor.text == value) editor else TextFieldValue(value, TextRange(value.length))
+    val current = if (editor.text == value) editor else {
+        val caret = editors.selection(field)
+        TextFieldValue(
+            value,
+            TextRange(
+                (caret?.first ?: value.length).coerceIn(0, value.length),
+                (caret?.second ?: value.length).coerceIn(0, value.length),
+            ),
+        )
+    }
+    LaunchedEffect(value) { if (editor.text != value) editor = current }
     LaunchedEffect(Unit) { if (initialFocus == field) focus.requestFocus() }
     BasicTextField(value = current, onValueChange = { next ->
         editor = next

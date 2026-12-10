@@ -99,6 +99,8 @@ test('windows never decide or grant, and never send human', () => {
   assert.equal(isRead('email/mark_batch'), false)
   assert.equal(WINDOW_METHODS.has('email/screener_decide_batch'), true)
   assert.equal(isRead('email/screener_decide_batch'), false)
+  assert.equal(WINDOW_METHODS.has('email/render_markdown'), true)
+  assert.equal(isRead('email/render_markdown'), true)
   assert.deepEqual(windowParams('account/pq_recovery_policy', { source: 'cli', pq_lock: true }), { source: 'gui', pq_lock: true })
   for (const method of [
     'inbox/pay',

@@ -492,10 +492,14 @@
 	<string>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</string>
 	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
 	<string>บล็อกการกู้คืนบนเชนแบบคลาสสิกและการลดรุ่นรากแบบคลาสสิกในอนาคต การปิดภายหลังต้องได้รับการอนุมัติความเสี่ยงสูง</string>
+	<key>Bold</key>
+	<string>ตัวหนา</string>
 	<key>Broadcast original signed transaction</key>
 	<string>ออกอากาศธุรกรรมที่ลงนามต้นฉบับ</string>
 	<key>Browser request</key>
 	<string>คำขอเบราว์เซอร์</string>
+	<key>Bulleted list</key>
+	<string>รายการแบบจุด</string>
 	<key>Bypass Screener</key>
 	<string>Bypass Screener</string>
 	<key>Cached data</key>
@@ -706,6 +710,8 @@
 	<string>ที่เก็บข้อมูลบนคลาวด์</string>
 	<key>Cloud storage or the file size limit is exceeded. Review your plan and backup size.</key>
 	<string>เกินขีดจำกัดพื้นที่คลาวด์หรือขนาดไฟล์ โปรดตรวจสอบแพ็กเกจและขนาดข้อมูลสำรอง</string>
+	<key>Code</key>
+	<string>โค้ด</string>
 	<key>Codes match — continue</key>
 	<string>รหัสตรงกัน — ดำเนินการต่อ</string>
 	<key>Collect files</key>
@@ -1478,6 +1484,8 @@
 	<string>ความปลอดภัยของฮาร์ดแวร์</string>
 	<key>Have you reviewed the missing outcome?</key>
 	<string>คุณได้ตรวจสอบผลลัพธ์ที่หายไปแล้วหรือยัง?</string>
+	<key>Heading</key>
+	<string>หัวข้อ</string>
 	<key>Hidden fields differ: </key>
 	<string>ช่องที่ซ่อนจะแตกต่างออกไป: </string>
 	<key>Hidden message</key>
@@ -1632,6 +1640,8 @@
 	<string>เชิญเข้าร่วมการสนทนา</string>
 	<key>Issued credentials</key>
 	<string>ออกหนังสือรับรองแล้ว</string>
+	<key>Italic</key>
+	<string>ตัวเอียง</string>
 	<key>Item attachments</key>
 	<string>สิ่งที่แนบมารายการ</string>
 	<key>Item information</key>
@@ -1742,6 +1752,8 @@
 	<string>ได้รับอนุญาตให้</string>
 	<key>Limits are for the base plan. Storage packs are additional. Monthly execution units are prorated and do not reset when changing plans.</key>
 	<string>ขีดจำกัดนี้เป็นของแพ็กเกจพื้นฐาน แพ็กเกจพื้นที่จัดเก็บจะเพิ่มความจุ หน่วยการดำเนินการรายเดือนคำนวณตามสัดส่วนระยะเวลาใช้งานและไม่รีเซ็ตเมื่อเปลี่ยนแพ็กเกจ</string>
+	<key>Link</key>
+	<string>ลิงก์</string>
 	<key>Link closed</key>
 	<string>ปิดแล้ว</string>
 	<key>Link limits</key>
@@ -2128,6 +2140,8 @@
 	<string>ยังไม่มีไฟล์เข้ามา</string>
 	<key>Nothing needs your attention</key>
 	<string>ไม่มีรายการที่ต้องจัดการ</string>
+	<key>Nothing to preview yet.</key>
+	<string>ยังไม่มีเนื้อหาสำหรับดูตัวอย่าง</string>
 	<key>Notification connection needs attention</key>
 	<string>ต้องกู้คืนการเชื่อมต่อการแจ้งเตือน</string>
 	<key>Notification connection restored</key>
@@ -2154,6 +2168,8 @@
 	<string>แจ้งบัญชีนี้บนอุปกรณ์นี้</string>
 	<key>Number</key>
 	<string>หมายเลข</string>
+	<key>Numbered list</key>
+	<string>รายการแบบตัวเลข</string>
 	<key>OK</key>
 	<string>ตกลง</string>
 	<key>Observed on this device</key>
@@ -2566,6 +2582,8 @@
 	<string>ปลดล็อคอย่างรวดเร็วด้วยการรับรองความถูกต้องของระบบ</string>
 	<key>Quota</key>
 	<string>Quota</string>
+	<key>Quote</key>
+	<string>อ้างอิง</string>
 	<key>Random</key>
 	<string>สุ่ม</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
@@ -3010,6 +3028,8 @@
 	<string>การเพิกถอนจะหยุดการดาวน์โหลดใหม่ผ่านลิงก์นี้ ไฟล์ในเครื่องยังคงอยู่ การดาวน์โหลดเริ่มต้นแล้วและไม่สามารถเรียกคืนสำเนาที่ดาวน์โหลดได้</string>
 	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
 	<string>การเพิกถอนจะหยุดส่งอีเมลใหม่สำหรับคำนำหน้านี้ไปยังบัญชีนั้น อีเมลที่ได้รับแล้วจะยังคงอยู่ในกล่องจดหมายของพวกเขา</string>
+	<key>Rich text</key>
+	<string>ข้อความจัดรูปแบบ</string>
 	<key>Role</key>
 	<string>บทบาท</string>
 	<key>Rotate conversation keys</key>
@@ -3460,6 +3480,8 @@
 	<string>การซื้อพื้นที่เก็บข้อมูลจำเป็นต้องมีการสมัครสมาชิก App Store ที่ใช้งานได้</string>
 	<key>Strict post-quantum active</key>
 	<string>เปิดใช้การป้องกันหลังควอนตัมแบบเข้มงวดแล้ว</string>
+	<key>Strikethrough</key>
+	<string>ขีดฆ่า</string>
 	<key>Structured machine data (PQMail-AI/1)</key>
 	<string>ข้อมูลเครื่องแบบมีโครงสร้าง (PQMail-AI/1)</string>
 	<key>Subject</key>

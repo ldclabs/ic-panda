@@ -620,8 +620,233 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
 }
 
 fn is_safe_link_url(url: &str) -> bool {
-    let lower = url.trim().to_ascii_lowercase();
+    let trimmed = url.trim();
+    if trimmed.is_empty() || trimmed.chars().any(char::is_control) {
+        return false;
+    }
+    let lower = trimmed.to_ascii_lowercase();
     lower.starts_with("https://") || lower.starts_with("http://") || lower.starts_with("mailto:")
+}
+
+/// Render Markdown into strict allowlisted semantic HTML suitable for `EmailPayload.html`,
+/// `PQMail/1`, and SMTP `multipart/alternative`.
+///
+/// Raw HTML embedded in the Markdown source is escaped as literal text, links are restricted
+/// to `https://`, `http://`, and `mailto:`, and Markdown images emit only their alt text so
+/// composed mail never embeds unrequested remote tracking pixels. Single newlines inside a
+/// paragraph render as `<br>` to match standard email composition.
+pub fn render_email_markdown(markdown: &str) -> String {
+    use pulldown_cmark::{Event, HeadingLevel, Options, Parser, Tag, TagEnd};
+
+    const MAX_EVENTS: usize = 50_000;
+    const MAX_OUTPUT_BYTES: usize = 2 * 1024 * 1024;
+
+    if markdown.trim().is_empty() {
+        return String::new();
+    }
+
+    let options =
+        Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS;
+    let parser = Parser::new_ext(markdown, options);
+
+    let mut out = String::with_capacity(markdown.len().min(64 * 1024).saturating_mul(2));
+    let mut open_tags: Vec<&'static str> = Vec::new();
+    let mut link_stack: Vec<bool> = Vec::new();
+    let mut table_head_depth = 0usize;
+    let mut table_body_stack: Vec<bool> = Vec::new();
+    let mut events = 0usize;
+
+    let push_open = |out: &mut String, open_tags: &mut Vec<&'static str>, tag: &'static str| {
+        out.push('<');
+        out.push_str(tag);
+        out.push('>');
+        open_tags.push(tag);
+    };
+
+    let pop_close =
+        |out: &mut String, open_tags: &mut Vec<&'static str>, expected: &'static str| {
+            if let Some(pos) = open_tags.iter().rposition(|t| *t == expected) {
+                while open_tags.len() > pos {
+                    if let Some(tag) = open_tags.pop() {
+                        out.push_str("</");
+                        out.push_str(tag);
+                        out.push('>');
+                    }
+                }
+            }
+        };
+
+    for event in parser {
+        events += 1;
+        if events > MAX_EVENTS || out.len() >= MAX_OUTPUT_BYTES {
+            break;
+        }
+        match event {
+            Event::Start(tag) => match tag {
+                Tag::Paragraph => push_open(&mut out, &mut open_tags, "p"),
+                Tag::Heading { level, .. } => {
+                    let name = match level {
+                        HeadingLevel::H1 => "h1",
+                        HeadingLevel::H2 => "h2",
+                        HeadingLevel::H3 => "h3",
+                        HeadingLevel::H4 => "h4",
+                        HeadingLevel::H5 => "h5",
+                        HeadingLevel::H6 => "h6",
+                    };
+                    push_open(&mut out, &mut open_tags, name);
+                }
+                Tag::BlockQuote(_) => push_open(&mut out, &mut open_tags, "blockquote"),
+                Tag::CodeBlock(_) => {
+                    push_open(&mut out, &mut open_tags, "pre");
+                    push_open(&mut out, &mut open_tags, "code");
+                }
+                Tag::List(None) => push_open(&mut out, &mut open_tags, "ul"),
+                Tag::List(Some(_)) => push_open(&mut out, &mut open_tags, "ol"),
+                Tag::Item => push_open(&mut out, &mut open_tags, "li"),
+                Tag::Emphasis => push_open(&mut out, &mut open_tags, "em"),
+                Tag::Strong => push_open(&mut out, &mut open_tags, "strong"),
+                Tag::Strikethrough => push_open(&mut out, &mut open_tags, "del"),
+                Tag::Table(_) => {
+                    push_open(&mut out, &mut open_tags, "table");
+                    table_body_stack.push(false);
+                }
+                Tag::TableHead => {
+                    table_head_depth += 1;
+                    push_open(&mut out, &mut open_tags, "thead");
+                    push_open(&mut out, &mut open_tags, "tr");
+                }
+                Tag::TableRow => {
+                    if let Some(in_body) = table_body_stack.last_mut()
+                        && !*in_body
+                    {
+                        *in_body = true;
+                        push_open(&mut out, &mut open_tags, "tbody");
+                    }
+                    push_open(&mut out, &mut open_tags, "tr");
+                }
+                Tag::TableCell => {
+                    push_open(
+                        &mut out,
+                        &mut open_tags,
+                        if table_head_depth > 0 { "th" } else { "td" },
+                    );
+                }
+                Tag::Link { dest_url, .. } => {
+                    let url = dest_url.trim();
+                    if is_safe_link_url(url) {
+                        out.push_str("<a href=\"");
+                        out.push_str(&escape_html(url));
+                        out.push_str("\" rel=\"noopener noreferrer\" target=\"_blank\">");
+                        open_tags.push("a");
+                        link_stack.push(true);
+                    } else {
+                        link_stack.push(false);
+                    }
+                }
+                Tag::Image { .. }
+                | Tag::HtmlBlock
+                | Tag::MetadataBlock(_)
+                | Tag::FootnoteDefinition(_)
+                | Tag::DefinitionList
+                | Tag::DefinitionListTitle
+                | Tag::DefinitionListDefinition
+                | Tag::Superscript
+                | Tag::Subscript => {}
+            },
+            Event::End(tag) => match tag {
+                TagEnd::Paragraph => pop_close(&mut out, &mut open_tags, "p"),
+                TagEnd::Heading(level) => {
+                    let name = match level {
+                        HeadingLevel::H1 => "h1",
+                        HeadingLevel::H2 => "h2",
+                        HeadingLevel::H3 => "h3",
+                        HeadingLevel::H4 => "h4",
+                        HeadingLevel::H5 => "h5",
+                        HeadingLevel::H6 => "h6",
+                    };
+                    pop_close(&mut out, &mut open_tags, name);
+                }
+                TagEnd::BlockQuote(_) => pop_close(&mut out, &mut open_tags, "blockquote"),
+                TagEnd::CodeBlock => {
+                    pop_close(&mut out, &mut open_tags, "code");
+                    pop_close(&mut out, &mut open_tags, "pre");
+                }
+                TagEnd::List(false) => pop_close(&mut out, &mut open_tags, "ul"),
+                TagEnd::List(true) => pop_close(&mut out, &mut open_tags, "ol"),
+                TagEnd::Item => pop_close(&mut out, &mut open_tags, "li"),
+                TagEnd::Emphasis => pop_close(&mut out, &mut open_tags, "em"),
+                TagEnd::Strong => pop_close(&mut out, &mut open_tags, "strong"),
+                TagEnd::Strikethrough => pop_close(&mut out, &mut open_tags, "del"),
+                TagEnd::TableHead => {
+                    pop_close(&mut out, &mut open_tags, "tr");
+                    pop_close(&mut out, &mut open_tags, "thead");
+                    table_head_depth = table_head_depth.saturating_sub(1);
+                }
+                TagEnd::TableRow => pop_close(&mut out, &mut open_tags, "tr"),
+                TagEnd::TableCell => {
+                    pop_close(
+                        &mut out,
+                        &mut open_tags,
+                        if table_head_depth > 0 { "th" } else { "td" },
+                    );
+                }
+                TagEnd::Table => {
+                    if table_body_stack.pop().unwrap_or(false) {
+                        pop_close(&mut out, &mut open_tags, "tbody");
+                    }
+                    pop_close(&mut out, &mut open_tags, "table");
+                }
+                TagEnd::Link => {
+                    if link_stack.pop().unwrap_or(false) {
+                        pop_close(&mut out, &mut open_tags, "a");
+                    }
+                }
+                TagEnd::Image
+                | TagEnd::HtmlBlock
+                | TagEnd::MetadataBlock(_)
+                | TagEnd::FootnoteDefinition
+                | TagEnd::DefinitionList
+                | TagEnd::DefinitionListTitle
+                | TagEnd::DefinitionListDefinition
+                | TagEnd::Superscript
+                | TagEnd::Subscript => {}
+            },
+            Event::Text(text) => out.push_str(&escape_html(&text)),
+            Event::Code(code) => {
+                out.push_str("<code>");
+                out.push_str(&escape_html(&code));
+                out.push_str("</code>");
+            }
+            Event::Html(raw) | Event::InlineHtml(raw) => out.push_str(&escape_html(&raw)),
+            Event::SoftBreak | Event::HardBreak => out.push_str("<br>"),
+            Event::Rule => out.push_str("<hr>"),
+            Event::TaskListMarker(checked) => {
+                out.push_str(if checked { "☑ " } else { "☐ " });
+            }
+            Event::FootnoteReference(label) => out.push_str(&escape_html(&label)),
+            Event::InlineMath(math) | Event::DisplayMath(math) => {
+                out.push_str("<code>");
+                out.push_str(&escape_html(&math));
+                out.push_str("</code>");
+            }
+        }
+    }
+
+    while let Some(tag) = open_tags.pop() {
+        out.push_str("</");
+        out.push_str(tag);
+        out.push('>');
+    }
+    out
+}
+
+fn decode_basic_html_entities(s: &str) -> String {
+    s.replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&#x27;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&amp;", "&")
 }
 
 fn escape_html(s: &str) -> String {
@@ -684,7 +909,7 @@ fn parse_html_attrs(input: &str) -> Vec<(String, String)> {
                 value = chars[val_start..i].iter().collect();
             }
         }
-        out.push((name, value));
+        out.push((name, decode_basic_html_entities(&value)));
     }
     out
 }
@@ -851,5 +1076,33 @@ mod tests {
                 .iter()
                 .any(|w| matches!(w, EmailSpoofWarning::DmarcFailed { .. }))
         );
+    }
+
+    #[test]
+    fn render_email_markdown_emits_allowlisted_semantic_html_and_escapes_raw_html() {
+        let md = "# Weekly update\n\n**Bold**, *italic*, ~~old~~, `code`.\nLine two.\n\n- [x] Shipped\n- [ ] Follow up\n\n> Quoted line\n\n| Col | Val |\n| --- | --- |\n| A | [dMsg](https://dmsg.net/?a=1&b=2) |\n\n[bad](javascript:alert(1)) ![px](https://evil.example/px.png)\n<script>alert(1)</script>";
+        let html = render_email_markdown(md);
+        assert!(html.contains("<h1>Weekly update</h1>"));
+        assert!(html.contains("<strong>Bold</strong>"));
+        assert!(html.contains("<em>italic</em>"));
+        assert!(html.contains("<del>old</del>"));
+        assert!(html.contains("<code>code</code>"));
+        assert!(html.contains("<br>Line two."));
+        assert!(html.contains("<ul><li>☑ Shipped</li><li>☐ Follow up</li></ul>"));
+        assert!(html.contains("<blockquote><p>Quoted line</p></blockquote>"));
+        assert!(html.contains("<table><thead><tr><th>Col</th><th>Val</th></tr></thead><tbody><tr><td>A</td><td><a href=\"https://dmsg.net/?a=1&amp;b=2\" rel=\"noopener noreferrer\" target=\"_blank\">dMsg</a></td></tr></tbody></table>"));
+        assert!(!html.contains("javascript:"));
+        assert!(html.contains("bad"));
+        assert!(!html.contains("<img"));
+        assert!(html.contains("px"));
+        assert!(!html.contains("<script>"));
+        assert!(html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"));
+
+        // Sanitizer must be strictly idempotent on rendered Markdown HTML (including `&amp;` query URLs).
+        let san = sanitize_email_html(&html, false);
+        assert_eq!(san.blocked_remote_images, 0);
+        assert_eq!(san.html, html);
+
+        assert_eq!(render_email_markdown("   \n\t "), "");
     }
 }

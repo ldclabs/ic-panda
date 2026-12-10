@@ -179,6 +179,15 @@
     <string name="email_external_open" formatted="false">"Open to Inbox"</string>
     <string name="email_external_policy" formatted="false">"External receive policy"</string>
     <string name="email_external_screener" formatted="false">"Screener (Recommended)"</string>
+    <string name="email_format_bold" formatted="false">"বোল্ড"</string>
+    <string name="email_format_bullet_list" formatted="false">"বুলেট তালিকা"</string>
+    <string name="email_format_code" formatted="false">"কোড"</string>
+    <string name="email_format_heading" formatted="false">"শিরোনাম"</string>
+    <string name="email_format_italic" formatted="false">"ইটালিক"</string>
+    <string name="email_format_link" formatted="false">"লিঙ্ক"</string>
+    <string name="email_format_numbered_list" formatted="false">"সংখ্যার তালিকা"</string>
+    <string name="email_format_quote" formatted="false">"উদ্ধৃতি"</string>
+    <string name="email_format_strike" formatted="false">"স্ট্রাইকথ্রু"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>
     <string name="email_legacy_letter" formatted="false">"Legacy letter"</string>
@@ -212,6 +221,8 @@
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"এনক্রিপশন কী ভুলে যাবেন?"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"এনক্রিপশন কী মুছে ফেলা হয়েছে"</string>
     <string name="email_pqmail_key_conflict" formatted="true">"%1$s-এর এনক্রিপশন কী অপ্রত্যাশিতভাবে পরিবর্তিত হয়েছে। জালিয়াতি থেকে সুরক্ষার জন্য পাঠানো বন্ধ করা হয়েছে। সংরক্ষিত কী ভুলে যাওয়ার আগে অন্য কোনো মাধ্যমে পরিবর্তনটি যাচাই করুন।"</string>
+    <string name="email_preview_empty" formatted="false">"এখনও প্রিভিউ করার কিছু নেই।"</string>
+    <string name="email_preview_mode" formatted="false">"পূর্বরূপ"</string>
     <string name="email_previous" formatted="false">"আগের ইমেল"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>
@@ -220,6 +231,7 @@
     <string name="email_remote_images_blocked" formatted="false">"Remote images are blocked to protect your IP and privacy."</string>
     <string name="email_remove_star" formatted="false">"Remove star"</string>
     <string name="email_reply_all" formatted="false">"সবাইকে উত্তর দিন"</string>
+    <string name="email_rich_text" formatted="false">"রিচ টেক্সট"</string>
     <string name="email_rotate_key" formatted="false">"Rotate email key"</string>
     <string name="email_screener" formatted="false">"Screener"</string>
     <string name="email_screener_allow_add" formatted="false">"Allow and add contact"</string>
@@ -272,6 +284,7 @@
     <string name="email_undo" formatted="false">"পূর্বাবস্থায় ফেরান"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
+    <string name="email_write_mode" formatted="false">"সম্পাদনা"</string>
     <string name="empty_folder" formatted="false">"এই ফোল্ডারে কোনো ফাইল নেই"</string>
     <string name="feedback_email_hint" formatted="false">"dMsg সহায়তায় একটি ব্যক্তিগত, এনক্রিপ্ট করা ইমেল পাঠান। পাঠানোর আগে বিবরণ, স্ক্রিনশট ও অ্যাপের তথ্য যাচাই করুন। আপনার যোগাযোগের সেটিংস অনুমতি দিলেই কেবল সহায়তা দল সরাসরি উত্তর দিতে পারবে।"</string>
     <string name="feedback_quota_exceeded" formatted="false">"এই মুহূর্তে প্রতিক্রিয়া পাঠানো যায়নি। পর্যালোচনা না হওয়া পর্যন্ত সহায়তা দল প্রতি ২৪ ঘণ্টায় সর্বাধিক একটি অমীমাংসিত ইমেল গ্রহণ করে, অথবা ক্লাউড স্টোরেজ কোটা পূর্ণ। কিছুক্ষণ পর আবার চেষ্টা করুন।"</string>

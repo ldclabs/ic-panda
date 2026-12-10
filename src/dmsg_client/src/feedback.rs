@@ -302,6 +302,7 @@ fn compose_email(
         bcc: Vec::new(),
         subject: email_subject(value),
         text: email_body(value),
+        body_format: None,
         html: None,
         in_reply_to: None,
         thread_id: None,

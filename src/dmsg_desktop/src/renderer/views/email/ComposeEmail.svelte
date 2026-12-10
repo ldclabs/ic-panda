@@ -1,17 +1,21 @@
 <script lang="ts">
-  import { onDestroy, untrack } from 'svelte'
+  import { onDestroy, tick, untrack } from 'svelte'
+  import { MediaQuery } from 'svelte/reactivity'
   import Confirm from '../../components/Confirm.svelte'
   import ContactPicker from '../../components/ContactPicker.svelte'
   import Dialog from '../../components/Dialog.svelte'
+  import type { Glyph } from '../../components/glyphs'
   import Icon from '../../components/Icon.svelte'
   import Notice from '../../components/page/Notice.svelte'
   import Pill from '../../components/page/Pill.svelte'
+  import Segmented from '../../components/Segmented.svelte'
   import Select, { type Option } from '../../components/Select.svelte'
   import TextArea from '../../components/TextArea.svelte'
   import TextField from '../../components/TextField.svelte'
+  import Tooltip from '../../components/Tooltip.svelte'
   import { toast } from '../../components/toast.svelte'
   import { buttonClass, iconButtonClass } from '../../components/ui'
-  import { locale, t } from '../../i18n/index.svelte'
+  import { locale, t, type Label } from '../../i18n/index.svelte'
   import { bridge, call, code, errorText } from '../../rpc'
   import { rememberedPlain, rememberPlain } from '../../view-memory'
   import {
@@ -20,6 +24,7 @@
     formatAttachmentBytes,
     type ComposeAttachmentItem
   } from './attachments'
+  import { applyMarkdownFormat, emailHtmlDocument, type FormatAction } from './format'
   import { appendMailRecipient, dmsgMailRecipient, splitMailRecipients } from './recipients'
 
   let {
@@ -74,6 +79,7 @@
     bccText: string
     subject: string
     body: string
+    bodyFormat?: 'plain' | 'markdown'
     fromIdentity: string
     attachments: ComposeAttachmentItem[]
     cloudExpiryDays: string
@@ -87,6 +93,13 @@
   let showCcBcc = $state(!!(saved?.ccText || initialCc || saved?.bccText))
   let subject = $state(saved?.subject ?? initialSubject)
   let body = $state(saved?.body ?? '')
+  let bodyFormat = $state<'plain' | 'markdown'>(saved?.bodyFormat === 'markdown' ? 'markdown' : 'plain')
+  let previewMode = $state<'write' | 'preview'>('write')
+  let previewHtml = $state('')
+  let previewLoading = $state(false)
+  let previewError = $state('')
+  let previewSeq = 0
+  const dark = new MediaQuery('(prefers-color-scheme: dark)')
   let attachments = $state<ComposeAttachmentItem[]>(saved?.attachments ?? [])
   let cloudExpiryDays = $state(saved?.cloudExpiryDays ?? '7')
   let attaching = $state(false)
@@ -111,7 +124,7 @@
   const bccList = $derived(splitMailRecipients(bccText))
   const allRecipients = $derived([...toList, ...ccList, ...bccList])
   const tooManyRecipients = $derived(allRecipients.length > 20)
-  const hasDraft = $derived(!!(body || attachments.length || ccText || bccText || toText !== initialTo || subject !== initialSubject || fromIdentity !== initialFrom))
+  const hasDraft = $derived(!!(body || bodyFormat !== 'plain' || attachments.length || ccText || bccText || toText !== initialTo || subject !== initialSubject || fromIdentity !== initialFrom))
   const usingPrivacyAlias = $derived(fromIdentity.startsWith('alias:'))
   const externalCount = $derived(allRecipients.filter(recipient => {
     const [local, host] = recipient.toLowerCase().split('@')
@@ -120,8 +133,27 @@
   }).length)
   const incompatibleAlias = $derived(usingPrivacyAlias && externalCount < allRecipients.length)
   const attachmentPlan = $derived(
-    classifyComposeAttachments(attachments, new TextEncoder().encode(subject + body).length, externalCount > 0)
+    classifyComposeAttachments(
+      attachments,
+      new TextEncoder().encode(subject + body).length + (bodyFormat === 'markdown' ? new TextEncoder().encode(previewHtml || body).length : 0),
+      externalCount > 0
+    )
   )
+  const formatActions: { action: FormatAction; icon: Glyph; label: Label; testid: string }[] = [
+    { action: 'bold', icon: 'bold', label: 'emailFormatBold', testid: 'email-format-bold' },
+    { action: 'italic', icon: 'italic', label: 'emailFormatItalic', testid: 'email-format-italic' },
+    { action: 'strike', icon: 'strike', label: 'emailFormatStrike', testid: 'email-format-strike' },
+    { action: 'heading', icon: 'heading', label: 'emailFormatHeading', testid: 'email-format-heading' },
+    { action: 'ul', icon: 'list-ul', label: 'emailFormatBulletList', testid: 'email-format-ul' },
+    { action: 'ol', icon: 'list-ol', label: 'emailFormatNumberedList', testid: 'email-format-ol' },
+    { action: 'quote', icon: 'quote', label: 'emailFormatQuote', testid: 'email-format-quote' },
+    { action: 'code', icon: 'code', label: 'emailFormatCode', testid: 'email-format-code' },
+    { action: 'link', icon: 'link', label: 'emailFormatLink', testid: 'email-format-link' }
+  ]
+  const modeOptions = $derived([
+    { value: 'write', label: t('emailWriteMode') },
+    { value: 'preview', label: t('emailPreviewMode') }
+  ])
   const cloudExpiryOptions = $derived<Option[]>([
     { value: '1', label: t('days1') },
     { value: '7', label: t('days7') },
@@ -195,20 +227,23 @@
   $effect(() => {
     if (!open) {
       generation += 1
+      previewSeq += 1
       attaching = false
       error = ''
+      previewLoading = false
+      previewError = ''
       conflictedRecipients = []
       conflictForgetConfirmOpen = false
     }
   })
 
   $effect(() => {
-    const draft = { toText, ccText, bccText, subject, body, fromIdentity, attachments: $state.snapshot(attachments), cloudExpiryDays, uncertain }
+    const draft = { toText, ccText, bccText, subject, body, bodyFormat, fromIdentity, attachments: $state.snapshot(attachments), cloudExpiryDays, uncertain }
     rememberPlain(draftKey, draft)
   })
 
   $effect(() => {
-    void [toText, ccText, bccText, subject, body, fromIdentity]
+    void [toText, ccText, bccText, subject, body, bodyFormat, fromIdentity]
     deliveryPlanId = undefined
     error = ''
     plaintextConfirmOpen = false
@@ -219,9 +254,85 @@
     conflictForgetConfirmOpen = false
   })
 
+  $effect(() => {
+    if (bodyFormat !== 'markdown') {
+      previewSeq += 1
+      previewMode = 'write'
+      previewHtml = ''
+      previewLoading = false
+      previewError = ''
+      return
+    }
+    if (!open || previewMode !== 'preview') return
+    const text = body
+    if (!text.trim()) {
+      previewSeq += 1
+      previewHtml = ''
+      previewLoading = false
+      previewError = ''
+      return
+    }
+    const seq = ++previewSeq
+    previewLoading = true
+    previewError = ''
+    void call<{ html?: string }>('email/render_markdown', { text })
+      .then((res) => {
+        if (seq !== previewSeq) return
+        previewHtml = res?.html ?? ''
+      })
+      .catch((e) => {
+        if (seq !== previewSeq) return
+        previewError = errorText(e)
+      })
+      .finally(() => {
+        if (seq === previewSeq) previewLoading = false
+      })
+  })
+
   onDestroy(() => {
     generation += 1
+    previewSeq += 1
   })
+
+  function previewSrcdoc(html: string): string {
+    void dark.current
+    void locale()
+    const theme = getComputedStyle(document.documentElement)
+    return emailHtmlDocument(html, {
+      allowRemoteImages: false,
+      dir: document.documentElement.dir,
+      ink: theme.getPropertyValue('--ink'),
+      muted: theme.getPropertyValue('--muted'),
+      paper: theme.getPropertyValue('--paper'),
+      surface2: theme.getPropertyValue('--surface-2'),
+      line: theme.getPropertyValue('--line'),
+      forest: theme.getPropertyValue('--forest')
+    })
+  }
+
+  function toggleRichText() {
+    if (busy) return
+    bodyFormat = bodyFormat === 'markdown' ? 'plain' : 'markdown'
+    if (bodyFormat === 'plain') previewMode = 'write'
+  }
+
+  async function applyFormat(action: FormatAction) {
+    if (busy) return
+    if (bodyFormat !== 'markdown') bodyFormat = 'markdown'
+    if (previewMode !== 'write') {
+      previewMode = 'write'
+      await tick()
+    }
+    const el = document.getElementById('email-compose-body') as HTMLTextAreaElement | null
+    const start = el?.selectionStart ?? body.length
+    const end = el?.selectionEnd ?? body.length
+    const next = applyMarkdownFormat(body, start, end, action)
+    body = next.value
+    await tick()
+    const target = document.getElementById('email-compose-body') as HTMLTextAreaElement | null
+    target?.focus()
+    target?.setSelectionRange(next.selectionStart, next.selectionEnd)
+  }
 
   function openPicker(target: 'to' | 'cc' | 'bcc') {
     pickerTarget = target
@@ -321,6 +432,7 @@
       bcc: bccList,
       subject: subject.trim(),
       text: body,
+      body_format: bodyFormat,
       library_attachments: attachments.map((a) => ({ file: a.file, version: a.version })),
       cloud_attachment_expires_in_ms:
         attachmentPlan.cloudCount > 0 ? Number(cloudExpiryDays) * 86_400_000 : undefined,
@@ -379,6 +491,9 @@
       bccText = ''
       subject = initialSubject
       body = ''
+      bodyFormat = 'plain'
+      previewMode = 'write'
+      previewHtml = ''
       attachments = []
       cloudExpiryDays = '7'
       fromIdentity = initialFrom
@@ -409,6 +524,20 @@
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && canSend) {
       e.preventDefault()
       void send()
+      return
+    }
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.target as HTMLElement | null)?.id === 'email-compose-body') {
+      const key = e.key.toLowerCase()
+      if (key === 'b') {
+        e.preventDefault()
+        void applyFormat('bold')
+      } else if (key === 'i') {
+        e.preventDefault()
+        void applyFormat('italic')
+      } else if (key === 'k') {
+        e.preventDefault()
+        void applyFormat('link')
+      }
     }
   }
 </script>
@@ -497,15 +626,84 @@
       {/if}
     {/if}
 
-    <TextArea
-      id="email-compose-body"
-      bind:value={body}
-      label={t('emailBodyLabel')}
-      class="editor-writing"
-      rows={9}
-      disabled={busy}
-      data-testid="email-compose-body"
-    />
+    <div class="grid gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1">
+          <button
+            type="button"
+            class={buttonClass(bodyFormat === 'markdown' ? 'subtle' : 'ghost', 'xs')}
+            disabled={busy}
+            aria-pressed={bodyFormat === 'markdown'}
+            onclick={toggleRichText}
+            data-testid="email-compose-format-toggle"
+          >
+            <Icon name="text-format" />
+            {t('emailRichText')}
+          </button>
+          {#if bodyFormat === 'markdown'}
+            <span class="mx-0.5 h-4 w-px bg-line" aria-hidden="true"></span>
+            <div class="flex flex-wrap items-center gap-0.5" role="toolbar" aria-label={t('emailRichText')} data-testid="email-format-toolbar">
+              {#each formatActions as item (item.action)}
+                <Tooltip content={t(item.label)}>
+                  {#snippet children(props)}
+                    <button
+                      {...props}
+                      type="button"
+                      class={iconButtonClass('ghost', 'md', 'size-7')}
+                      disabled={busy || previewMode === 'preview'}
+                      aria-label={t(item.label)}
+                      onclick={() => void applyFormat(item.action)}
+                      data-testid={item.testid}
+                    >
+                      <Icon name={item.icon} class="size-4" />
+                    </button>
+                  {/snippet}
+                </Tooltip>
+              {/each}
+            </div>
+          {/if}
+        </div>
+        {#if bodyFormat === 'markdown'}
+          <Segmented
+            bind:value={previewMode}
+            options={modeOptions}
+            label={t('emailRichText')}
+            disabled={busy}
+            testid="email-compose-mode"
+          />
+        {/if}
+      </div>
+
+      {#if bodyFormat === 'markdown' && previewMode === 'preview'}
+        <div class="grid min-h-52 content-start gap-2 rounded-xl border border-line bg-paper p-3" data-testid="email-compose-preview">
+          {#if previewError}
+            <Notice tone="danger">{previewError}</Notice>
+          {:else if !body.trim()}
+            <p class="text-callout text-muted">{t('emailPreviewEmpty')}</p>
+          {:else if previewLoading && !previewHtml}
+            <p class="text-callout text-muted">{t('loading')}</p>
+          {:else}
+            <iframe
+              title={t('emailPreviewMode')}
+              sandbox=""
+              srcdoc={previewSrcdoc(previewHtml)}
+              class="min-h-48 w-full border-0"
+              data-testid="email-compose-preview-frame"
+            ></iframe>
+          {/if}
+        </div>
+      {:else}
+        <TextArea
+          id="email-compose-body"
+          bind:value={body}
+          label={t('emailBodyLabel')}
+          class="editor-writing"
+          rows={9}
+          disabled={busy}
+          data-testid="email-compose-body"
+        />
+      {/if}
+    </div>
 
     {#if attachments.length > 0}
       <div class="grid gap-2" data-testid="email-compose-attachments">

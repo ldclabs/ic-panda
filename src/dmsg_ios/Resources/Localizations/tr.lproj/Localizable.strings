@@ -492,10 +492,14 @@
 	<string>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</string>
 	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
 	<string>Klasik zincir üstü kurtarmayı ve gelecekteki klasik kök düşürmelerini engeller. Sonradan kapatmak yüksek riskli onay gerektirir.</string>
+	<key>Bold</key>
+	<string>Kalın</string>
 	<key>Broadcast original signed transaction</key>
 	<string>Orijinal imzalı işlemi yayınla</string>
 	<key>Browser request</key>
 	<string>Tarayıcı isteği</string>
+	<key>Bulleted list</key>
+	<string>Madde işaretli liste</string>
 	<key>Bypass Screener</key>
 	<string>Bypass Screener</string>
 	<key>Cached data</key>
@@ -706,6 +710,8 @@
 	<string>Bulut depolama</string>
 	<key>Cloud storage or the file size limit is exceeded. Review your plan and backup size.</key>
 	<string>Bulut depolama veya dosya boyutu sınırı aşıldı. Planınızı ve yedek boyutunu kontrol edin.</string>
+	<key>Code</key>
+	<string>Kod</string>
 	<key>Codes match — continue</key>
 	<string>Kodlar eşleşiyor — devam et</string>
 	<key>Collect files</key>
@@ -1478,6 +1484,8 @@
 	<string>Donanım güvenliği</string>
 	<key>Have you reviewed the missing outcome?</key>
 	<string>Eksik sonucu incelediniz mi?</string>
+	<key>Heading</key>
+	<string>Başlık</string>
 	<key>Hidden fields differ: </key>
 	<string>Gizli alanlar farklılık gösterir: </string>
 	<key>Hidden message</key>
@@ -1632,6 +1640,8 @@
 	<string>Sohbete davet et</string>
 	<key>Issued credentials</key>
 	<string>Verilen kimlik bilgileri</string>
+	<key>Italic</key>
+	<string>İtalik</string>
 	<key>Item attachments</key>
 	<string>Öğe ekleri</string>
 	<key>Item information</key>
@@ -1742,6 +1752,8 @@
 	<string>Lisanslı</string>
 	<key>Limits are for the base plan. Storage packs are additional. Monthly execution units are prorated and do not reset when changing plans.</key>
 	<string>Sınırlar temel plan içindir. Depolama paketleri ek kapasite sağlar. Aylık yürütme birimleri etkin süreye göre hesaplanır ve plan değiştirildiğinde sıfırlanmaz.</string>
+	<key>Link</key>
+	<string>Bağlantı</string>
 	<key>Link closed</key>
 	<string>Kapalı</string>
 	<key>Link limits</key>
@@ -2128,6 +2140,8 @@
 	<string>Henüz bir şey gelmedi.</string>
 	<key>Nothing needs your attention</key>
 	<string>İlgilenmeniz gereken bir şey yok</string>
+	<key>Nothing to preview yet.</key>
+	<string>Henüz önizlenecek bir içerik yok.</string>
 	<key>Notification connection needs attention</key>
 	<string>Bildirim bağlantısının düzeltilmesi gerekiyor</string>
 	<key>Notification connection restored</key>
@@ -2154,6 +2168,8 @@
 	<string>Bu cihazdaki bu hesabı bilgilendir</string>
 	<key>Number</key>
 	<string>Sayı</string>
+	<key>Numbered list</key>
+	<string>Numaralı liste</string>
 	<key>OK</key>
 	<string>Tamam</string>
 	<key>Observed on this device</key>
@@ -2566,6 +2582,8 @@
 	<string>Sistem kimlik doğrulamasıyla hızlı kilit açma</string>
 	<key>Quota</key>
 	<string>Quota</string>
+	<key>Quote</key>
+	<string>Alıntı</string>
 	<key>Random</key>
 	<string>Rastgele</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
@@ -3010,6 +3028,8 @@
 	<string>İptal etme, bu bağlantı üzerinden yapılan yeni indirmeleri durdurur. Yerel dosyalar kalır; indirmeler zaten başlatılmış ve indirilen kopyalar geri çağrılamaz.</string>
 	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
 	<string>Geri alma işlemi bu ön ek için gelecek postaların o hesaba iletilmesini durdurur. Mevcut postalar gelen kutularında kalır.</string>
+	<key>Rich text</key>
+	<string>Zengin metin</string>
 	<key>Role</key>
 	<string>Rol</string>
 	<key>Rotate conversation keys</key>
@@ -3460,6 +3480,8 @@
 	<string>Depolama alanı satın alımları etkin bir App Store aboneliği gerektirir.</string>
 	<key>Strict post-quantum active</key>
 	<string>Katı kuantum sonrası koruma etkin</string>
+	<key>Strikethrough</key>
+	<string>Üstü çizili</string>
 	<key>Structured machine data (PQMail-AI/1)</key>
 	<string>Yapılandırılmış makine verisi (PQMail-AI/1)</string>
 	<key>Subject</key>

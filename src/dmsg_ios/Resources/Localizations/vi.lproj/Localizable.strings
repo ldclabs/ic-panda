@@ -492,10 +492,14 @@
 	<string>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</string>
 	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
 	<string>Chặn khôi phục trên chuỗi cổ điển và hạ cấp gốc cổ điển trong tương lai. Tắt sau này cần phê duyệt rủi ro cao.</string>
+	<key>Bold</key>
+	<string>In đậm</string>
 	<key>Broadcast original signed transaction</key>
 	<string>Phát sóng giao dịch đã ký ban đầu</string>
 	<key>Browser request</key>
 	<string>Yêu cầu trình duyệt</string>
+	<key>Bulleted list</key>
+	<string>Danh sách dấu đầu dòng</string>
 	<key>Bypass Screener</key>
 	<string>Bypass Screener</string>
 	<key>Cached data</key>
@@ -706,6 +710,8 @@
 	<string>Lưu trữ đám mây</string>
 	<key>Cloud storage or the file size limit is exceeded. Review your plan and backup size.</key>
 	<string>Đã vượt giới hạn lưu trữ đám mây hoặc kích thước tệp. Hãy kiểm tra gói và kích thước bản sao lưu.</string>
+	<key>Code</key>
+	<string>Mã</string>
 	<key>Codes match — continue</key>
 	<string>Mã khớp — tiếp tục</string>
 	<key>Collect files</key>
@@ -1478,6 +1484,8 @@
 	<string>Bảo mật phần cứng</string>
 	<key>Have you reviewed the missing outcome?</key>
 	<string>Bạn đã xem lại kết quả còn thiếu chưa?</string>
+	<key>Heading</key>
+	<string>Tiêu đề</string>
 	<key>Hidden fields differ: </key>
 	<string>Các trường ẩn khác nhau: </string>
 	<key>Hidden message</key>
@@ -1632,6 +1640,8 @@
 	<string>Mời vào cuộc trò chuyện</string>
 	<key>Issued credentials</key>
 	<string>Thông tin xác thực đã được cấp</string>
+	<key>Italic</key>
+	<string>In nghiêng</string>
 	<key>Item attachments</key>
 	<string>Tệp đính kèm mục</string>
 	<key>Item information</key>
@@ -1742,6 +1752,8 @@
 	<string>Được cấp phép</string>
 	<key>Limits are for the base plan. Storage packs are additional. Monthly execution units are prorated and do not reset when changing plans.</key>
 	<string>Hạn mức áp dụng cho gói cơ bản. Gói dung lượng bổ sung thêm sức chứa. Đơn vị thực thi hằng tháng được tính theo thời gian sử dụng và không đặt lại khi đổi gói.</string>
+	<key>Link</key>
+	<string>Liên kết</string>
 	<key>Link closed</key>
 	<string>Đã đóng</string>
 	<key>Link limits</key>
@@ -2128,6 +2140,8 @@
 	<string>Chưa có gì được gửi đến.</string>
 	<key>Nothing needs your attention</key>
 	<string>Không có việc cần xử lý</string>
+	<key>Nothing to preview yet.</key>
+	<string>Chưa có nội dung để xem trước.</string>
 	<key>Notification connection needs attention</key>
 	<string>Cần khôi phục kết nối thông báo</string>
 	<key>Notification connection restored</key>
@@ -2154,6 +2168,8 @@
 	<string>Thông báo tài khoản này trên thiết bị này</string>
 	<key>Number</key>
 	<string>Số</string>
+	<key>Numbered list</key>
+	<string>Danh sách đánh số</string>
 	<key>OK</key>
 	<string>OK</string>
 	<key>Observed on this device</key>
@@ -2566,6 +2582,8 @@
 	<string>Mở khóa nhanh bằng xác thực hệ thống</string>
 	<key>Quota</key>
 	<string>Quota</string>
+	<key>Quote</key>
+	<string>Trích dẫn</string>
 	<key>Random</key>
 	<string>Ngẫu nhiên</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
@@ -3010,6 +3028,8 @@
 	<string>Việc thu hồi sẽ dừng tải xuống mới thông qua liên kết này. Các tập tin cục bộ vẫn còn; quá trình tải xuống đã bắt đầu và các bản sao đã tải xuống không thể thu hồi được.</string>
 	<key>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</key>
 	<string>Thu hồi sẽ dừng chuyển thư mới của tiền tố này đến tài khoản đó. Thư đã nhận vẫn ở lại trong hộp thư của họ.</string>
+	<key>Rich text</key>
+	<string>Văn bản định dạng</string>
 	<key>Role</key>
 	<string>Vai trò</string>
 	<key>Rotate conversation keys</key>
@@ -3460,6 +3480,8 @@
 	<string>Việc mua dung lượng yêu cầu đăng ký App Store đang hoạt động.</string>
 	<key>Strict post-quantum active</key>
 	<string>Bảo vệ hậu lượng tử nghiêm ngặt đang bật</string>
+	<key>Strikethrough</key>
+	<string>Gạch ngang</string>
 	<key>Structured machine data (PQMail-AI/1)</key>
 	<string>Dữ liệu máy có cấu trúc (PQMail-AI/1)</string>
 	<key>Subject</key>

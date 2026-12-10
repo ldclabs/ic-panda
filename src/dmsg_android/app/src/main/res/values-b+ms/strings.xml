@@ -179,6 +179,15 @@
     <string name="email_external_open" formatted="false">"Open to Inbox"</string>
     <string name="email_external_policy" formatted="false">"External receive policy"</string>
     <string name="email_external_screener" formatted="false">"Screener (Recommended)"</string>
+    <string name="email_format_bold" formatted="false">"Tebal"</string>
+    <string name="email_format_bullet_list" formatted="false">"Senarai berbulet"</string>
+    <string name="email_format_code" formatted="false">"Kod"</string>
+    <string name="email_format_heading" formatted="false">"Tajuk"</string>
+    <string name="email_format_italic" formatted="false">"Condong"</string>
+    <string name="email_format_link" formatted="false">"Pautan"</string>
+    <string name="email_format_numbered_list" formatted="false">"Senarai bernombor"</string>
+    <string name="email_format_quote" formatted="false">"Petikan"</string>
+    <string name="email_format_strike" formatted="false">"Garis batal"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>
     <string name="email_legacy_letter" formatted="false">"Legacy letter"</string>
@@ -212,6 +221,8 @@
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"Lupakan kunci penyulitan?"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"Kunci penyulitan dipadam"</string>
     <string name="email_pqmail_key_conflict" formatted="true">"Kunci penyulitan untuk %1$s berubah secara tidak dijangka. Penghantaran disekat bagi melindungi daripada pemalsuan. Sahkan perubahan melalui saluran lain sebelum melupakan kunci tersimpan."</string>
+    <string name="email_preview_empty" formatted="false">"Tiada apa-apa untuk dipratonton lagi."</string>
+    <string name="email_preview_mode" formatted="false">"Pratonton"</string>
     <string name="email_previous" formatted="false">"E-mel sebelumnya"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>
@@ -220,6 +231,7 @@
     <string name="email_remote_images_blocked" formatted="false">"Remote images are blocked to protect your IP and privacy."</string>
     <string name="email_remove_star" formatted="false">"Remove star"</string>
     <string name="email_reply_all" formatted="false">"Balas semua"</string>
+    <string name="email_rich_text" formatted="false">"Teks kaya"</string>
     <string name="email_rotate_key" formatted="false">"Rotate email key"</string>
     <string name="email_screener" formatted="false">"Screener"</string>
     <string name="email_screener_allow_add" formatted="false">"Allow and add contact"</string>
@@ -272,6 +284,7 @@
     <string name="email_undo" formatted="false">"Buat asal"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
+    <string name="email_write_mode" formatted="false">"Edit"</string>
     <string name="empty_folder" formatted="false">"Tiada fail dalam folder ini"</string>
     <string name="feedback_email_hint" formatted="false">"Hantar e-mel peribadi yang disulitkan kepada sokongan dMsg. Semak huraian, tangkapan skrin dan maklumat aplikasi sebelum menghantar. Sokongan hanya boleh membalas secara terus jika tetapan kenalan anda membenarkannya."</string>
     <string name="feedback_quota_exceeded" formatted="false">"Tidak dapat menghantar maklum balas buat masa ini. Sokongan menerima paling banyak satu e-mel belum selesai setiap 24 jam sehingga disemak, atau kuota storan awan telah penuh. Tunggu dan cuba lagi nanti."</string>

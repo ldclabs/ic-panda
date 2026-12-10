@@ -10,6 +10,7 @@
   import LinkedText from '../components/LinkedText.svelte'
   import { followLink } from '../components/link-confirm.svelte'
   import { webDestination, emailHtmlContent } from './email/links'
+  import { emailHtmlDocument } from './email/format'
   import HighlightText from '../components/HighlightText.svelte'
   import type { HighlightSpan } from '../components/highlight'
   import Icon from '../components/Icon.svelte'
@@ -975,11 +976,17 @@
   function sandboxSrcdoc(sanitizedHtml: string): string {
     void dark.current
     void locale()
-    const csp = allowRemoteImages || detail?.contact_images_allowed === true
-      ? "default-src 'none'; img-src https: http:; style-src 'unsafe-inline';"
-      : "default-src 'none'; style-src 'unsafe-inline';"
     const theme = getComputedStyle(document.documentElement)
-    return `<!doctype html><html dir="${document.documentElement.dir}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><style>body{margin:0;font:1rem/1.55 system-ui;overflow-wrap:anywhere}body{color:${theme.getPropertyValue('--ink')};background:${theme.getPropertyValue('--paper')}}a{color:${theme.getPropertyValue('--forest')}}img{max-width:100%;height:auto}</style></head><body>${sanitizedHtml}</body></html>`
+    return emailHtmlDocument(sanitizedHtml, {
+      allowRemoteImages: allowRemoteImages || detail?.contact_images_allowed === true,
+      dir: document.documentElement.dir,
+      ink: theme.getPropertyValue('--ink'),
+      muted: theme.getPropertyValue('--muted'),
+      paper: theme.getPropertyValue('--paper'),
+      surface2: theme.getPropertyValue('--surface-2'),
+      line: theme.getPropertyValue('--line'),
+      forest: theme.getPropertyValue('--forest')
+    })
   }
 
   $effect(() => {

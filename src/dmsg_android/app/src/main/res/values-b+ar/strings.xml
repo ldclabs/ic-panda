@@ -179,6 +179,15 @@
     <string name="email_external_open" formatted="false">"السماح بالوصول إلى الوارد"</string>
     <string name="email_external_policy" formatted="false">"سياسة استقبال البريد الخارجي"</string>
     <string name="email_external_screener" formatted="false">"تصفية (موصى بها)"</string>
+    <string name="email_format_bold" formatted="false">"غامق"</string>
+    <string name="email_format_bullet_list" formatted="false">"قائمة نقطية"</string>
+    <string name="email_format_code" formatted="false">"كود"</string>
+    <string name="email_format_heading" formatted="false">"عنوان"</string>
+    <string name="email_format_italic" formatted="false">"مائل"</string>
+    <string name="email_format_link" formatted="false">"رابط"</string>
+    <string name="email_format_numbered_list" formatted="false">"قائمة مرقمة"</string>
+    <string name="email_format_quote" formatted="false">"اقتباس"</string>
+    <string name="email_format_strike" formatted="false">"يتوسطه خط"</string>
     <string name="email_inbound_only" formatted="false">"للاستلام فقط"</string>
     <string name="email_key_hint" formatted="false">"مفتاح البريد المقاوم للحوسبة الكمّية (X-Wing + ML-DSA-65) مستقل عن تحديث مفاتيح الجلسة، لذا يمكنك مواصلة قراءة البريد المشفّر السابق."</string>
     <string name="email_legacy_letter" formatted="false">"خطاب قديم"</string>
@@ -212,6 +221,8 @@
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"نسيان مفتاح التشفير؟"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"تمت إزالة مفتاح التشفير"</string>
     <string name="email_pqmail_key_conflict" formatted="true">"تغيّر مفتاح التشفير لـ %1$s بشكل غير متوقع. تم حظر الإرسال للحماية من التلاعب. تحقّق من التغيير عبر قناة أخرى قبل نسيان المفتاح المحفوظ."</string>
+    <string name="email_preview_empty" formatted="false">"لا يوجد شيء للمعاينة بعد."</string>
+    <string name="email_preview_mode" formatted="false">"معاينة"</string>
     <string name="email_previous" formatted="false">"الرسالة السابقة"</string>
     <string name="email_privacy_aliases" formatted="false">"الأسماء المستعارة"</string>
     <string name="email_publish_key" formatted="false">"نشر مفتاح البريد"</string>
@@ -220,6 +231,7 @@
     <string name="email_remote_images_blocked" formatted="false">"حُظرت الصور الخارجية لحماية عنوان IP وخصوصيتك."</string>
     <string name="email_remove_star" formatted="false">"إزالة النجمة"</string>
     <string name="email_reply_all" formatted="false">"رد على الكل"</string>
+    <string name="email_rich_text" formatted="false">"نص منسق"</string>
     <string name="email_rotate_key" formatted="false">"تدوير مفتاح البريد"</string>
     <string name="email_screener" formatted="false">"الفرز"</string>
     <string name="email_screener_allow_add" formatted="false">"السماح وإضافة لجهات الاتصال"</string>
@@ -272,6 +284,7 @@
     <string name="email_undo" formatted="false">"تراجع"</string>
     <string name="email_unknown_sender" formatted="false">"مرسل غير معروف"</string>
     <string name="email_verify_dns" formatted="false">"التحقق من DNS"</string>
+    <string name="email_write_mode" formatted="false">"تعديل"</string>
     <string name="empty_folder" formatted="false">"لا توجد ملفات في هذا المجلد"</string>
     <string name="feedback_email_hint" formatted="false">"أرسل بريدًا إلكترونيًا خاصًا ومشفّرًا إلى دعم dMsg. راجع الوصف ولقطات الشاشة ومعلومات التطبيق قبل الإرسال. يمكن للدعم الرد مباشرة فقط إذا كانت إعدادات الاتصال لديك تسمح بذلك."</string>
     <string name="feedback_quota_exceeded" formatted="false">"تعذر إرسال الملاحظات الآن. يقبل الدعم بريدًا معلقًا واحدًا كحد أقصى كل 24 ساعة حتى تتم مراجعته، أو أن حصة التخزين السحابي ممتلئة. يُرجى الانتظار وإعادة المحاولة لاحقًا."</string>
