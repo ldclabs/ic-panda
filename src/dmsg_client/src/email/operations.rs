@@ -222,7 +222,8 @@ pub(super) async fn publish_pqmail_bundles<H: Hold>(h: &Unlocked<'_, H>) -> Resu
         published_locally |= won_publish;
         renew_at = renew_at.min(bundle.expires_at - quarter);
     }
-    let (_, byod_prefixes) = load_email_settings(h).await?;
+    let (_, byod_prefixes) = load_email_settings(h, false).await?;
+    let mut retry_missing_byod = false;
     for (domain, local) in byod_prefixes {
         let address = format!("{local}@{domain}");
         match publish_one_pqmail_bundle(h, &domain, &local, &address).await {
@@ -231,11 +232,14 @@ pub(super) async fn publish_pqmail_bundles<H: Hold>(h: &Unlocked<'_, H>) -> Resu
                 published_locally |= won_publish;
                 renew_at = renew_at.min(bundle.expires_at - quarter);
             }
-            Err(Error::Forbidden | Error::NotFound) => continue,
+            Err(Error::Forbidden | Error::NotFound) => {
+                retry_missing_byod = true;
+                renew_at = renew_at.min((now_ms() / 1000) as i64 + 300);
+            }
             Err(err) => return Err(err),
         }
     }
-    if saw_address && !published_locally {
+    if saw_address && !published_locally && !retry_missing_byod {
         // Another administrator device already holds the active published bundle; stay on the
         // synced 1/8 standby cadence instead of racing at the same 1/4 renewal time.
         h.with(|c| {
@@ -3586,16 +3590,21 @@ fn active_byod_prefixes(account: &str, settings: &Json) -> Vec<(String, String)>
 /// Fetch email external receive policy, aliases, custom domains, and shared domain bindings.
 pub async fn email_settings<H: Hold>(h: &H) -> Result<Json> {
     let h = Unlocked::new(h).await?;
-    Ok(load_email_settings(&h).await?.0)
+    Ok(load_email_settings(&h, false).await?.0)
 }
 
 async fn load_email_settings<H: Hold>(
     h: &Unlocked<'_, H>,
+    refresh: bool,
 ) -> Result<(Json, Vec<(String, String)>)> {
-    let settings = h
-        .get(&format!("/v1/inboxes/{}/email-settings", h.account))
-        .await?;
+    let path = if refresh {
+        format!("/v1/inboxes/{}/email-settings?refresh=1", h.account)
+    } else {
+        format!("/v1/inboxes/{}/email-settings", h.account)
+    };
+    let settings = h.get(&path).await?;
     let prefixes = active_byod_prefixes(&h.account.to_string(), &settings);
+    let synced_at = (now_ms() / 1000) as i64;
     h.with(|c| {
         let store = &c.workspace.store;
         let previous = store
@@ -3607,6 +3616,7 @@ async fn load_email_settings<H: Hold>(
             }
             store.set_meta(maintenance::BYOD_PQMAIL_PREFIXES_META, &prefixes)?;
         }
+        store.set_meta(maintenance::BYOD_PQMAIL_SYNCED_AT_META, &synced_at)?;
         Ok(())
     })
     .await?;
@@ -3686,11 +3696,12 @@ pub async fn manage_email_domain<H: Hold>(
     if let Some(ca) = catch_all {
         payload["catch_all"] = Json::Bool(ca);
     }
+    let has_senders = senders.is_some();
     if let Some(list) = senders {
         payload["senders"] = Json::from(list);
     }
     if action == "update" {
-        let settings = email_settings(&h).await?;
+        let (settings, _) = load_email_settings(&h, true).await?;
         let domain = domain.trim().trim_end_matches('.').to_ascii_lowercase();
         let entry = owned_domain(&settings, &domain)?;
         add_domain_manifest(&h, entry, &mut payload, false).await?;
@@ -3698,13 +3709,22 @@ pub async fn manage_email_domain<H: Hold>(
     if let Some(f) = force {
         payload["force"] = Json::Bool(f);
     }
-    post_signed_command(
+    let result = post_signed_command(
         &h,
         &format!("/v1/inboxes/{}/email-domains", h.account),
         CMD_EMAIL_DOMAIN,
         &payload,
     )
-    .await
+    .await?;
+    if action == "verify" || (action == "update" && has_senders) {
+        h.with(|c| {
+            c.workspace
+                .store
+                .set_meta(maintenance::PQMAIL_RENEW_META, &0i64)
+        })
+        .await?;
+    }
+    Ok(result)
 }
 
 async fn resolve_member_account<H: Hold>(h: &H, raw: &str) -> Result<String> {
@@ -3887,9 +3907,7 @@ pub async fn manage_email_domain_member<H: Hold>(
     }
 
     // Owner actions: load authoritative domain state, apply delta, sign updated DomainRoutingManifest.
-    let settings = h
-        .get(&format!("/v1/inboxes/{}/email-settings", h.account))
-        .await?;
+    let (settings, _) = load_email_settings(&h, true).await?;
     let domain_obj = owned_domain(&settings, norm_domain)?;
     let mut payload = json!({
         "action": action,
@@ -3941,19 +3959,28 @@ pub async fn manage_email_domain_member<H: Hold>(
 
     add_domain_manifest(&h, domain_obj, &mut payload, action == "update_manifest").await?;
 
-    post_signed_command(
+    let result = post_signed_command(
         &h,
         &format!("/v1/inboxes/{}/email-domain-members", h.account),
         CMD_EMAIL_DOMAIN_MEMBER,
         &payload,
     )
-    .await
+    .await?;
+    if action == "assign" && payload["member_account"].as_str() == Some(&h.account.to_string()) {
+        h.with(|c| {
+            c.workspace
+                .store
+                .set_meta(maintenance::PQMAIL_RENEW_META, &0i64)
+        })
+        .await?;
+    }
+    Ok(result)
 }
 
 /// Re-sign `DomainRoutingManifest` for every owned domain with delegated routes after admin
 /// root rotation / device recovery.
 pub(super) async fn refresh_owned_domain_manifests<H: Hold>(h: &Unlocked<'_, H>) -> Result<()> {
-    let settings = email_settings(h).await?;
+    let (settings, _) = load_email_settings(h, true).await?;
     let domains = settings["domains"]
         .as_array()
         .ok_or(Error::IntegrityFailed)?;
@@ -4213,7 +4240,7 @@ mod tests {
         let mut c = unlocked(&dir.0, false, None);
         let owner = c.account().unwrap().id.to_string();
         let member = "dbrt466u97gecq800000";
-        let settings_path = format!("/v1/inboxes/{owner}/email-settings");
+        let settings_path = format!("/v1/inboxes/{owner}/email-settings?refresh=1");
         let members_path = format!("/v1/inboxes/{owner}/email-domain-members");
         let settings = Some(json!({"ok":true, "data":{"domains":[{
             "domain_norm":"acme.example", "verify_token":"tok-1", "status":"active_full",
@@ -4289,7 +4316,7 @@ mod tests {
         let mut c = unlocked(&dir.0, false, None);
         let owner = c.account().unwrap().id.to_string();
         let member = "dbrt466u97gecq800000";
-        let settings_path = format!("/v1/inboxes/{owner}/email-settings");
+        let settings_path = format!("/v1/inboxes/{owner}/email-settings?refresh=1");
         let members_path = format!("/v1/inboxes/{owner}/email-domain-members");
 
         let server = scripted_relay(
@@ -4385,6 +4412,111 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(accepted["domain_norm"], "partner.example");
+        assert_eq!(
+            c.workspace
+                .store
+                .meta::<i64>(maintenance::PQMAIL_RENEW_META)
+                .unwrap(),
+            Some(0)
+        );
+        drop(server);
+    }
+
+    #[tokio::test]
+    async fn owner_domain_sender_changes_schedule_immediate_pqmail_publish() {
+        use crate::testing::{TempDir, scripted_relay, unlocked};
+        let dir = TempDir::new();
+        let mut c = unlocked(&dir.0, false, None);
+        let owner = c.account().unwrap().id.to_string();
+        let settings_path = format!("/v1/inboxes/{owner}/email-settings?refresh=1");
+        let domains_path = format!("/v1/inboxes/{owner}/email-domains");
+        let members_path = format!("/v1/inboxes/{owner}/email-domain-members");
+        let future = (now_ms() / 1000) as i64 + 86_400;
+        let domain_settings = Some(json!({
+            "ok": true,
+            "data": {
+                "domains": [{
+                    "domain_norm": "acme.example",
+                    "verify_token": "tok-1",
+                    "status": "active_full",
+                    "catch_all": true,
+                    "senders": ["ceo"],
+                    "members": [{
+                        "domain_norm": "acme.example",
+                        "local_part": "ceo",
+                        "member_account": owner,
+                        "status": "active",
+                        "created_at": 1,
+                        "updated_at": 1
+                    }],
+                    "manifest_version": 0
+                }],
+                "domain_bindings": []
+            }
+        }));
+        let server = scripted_relay(
+            &mut c,
+            vec![
+                ("get", settings_path.clone(), domain_settings.clone()),
+                (
+                    "post",
+                    domains_path.clone(),
+                    Some(json!({ "ok": true, "data": { "domain_norm": "acme.example" } })),
+                ),
+                ("get", settings_path, domain_settings),
+                (
+                    "post",
+                    members_path,
+                    Some(json!({ "ok": true, "data": { "domain_norm": "acme.example" } })),
+                ),
+            ],
+        )
+        .await;
+
+        c.workspace
+            .store
+            .set_meta(maintenance::PQMAIL_RENEW_META, &future)
+            .unwrap();
+        manage_email_domain(
+            &c.hold(),
+            "update",
+            "acme.example",
+            None,
+            Some(vec!["ceo".into(), "billing".into()]),
+            None,
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            c.workspace
+                .store
+                .meta::<i64>(maintenance::PQMAIL_RENEW_META)
+                .unwrap(),
+            Some(0)
+        );
+
+        c.workspace
+            .store
+            .set_meta(maintenance::PQMAIL_RENEW_META, &future)
+            .unwrap();
+        manage_email_domain_member(
+            &c.hold(),
+            "assign",
+            "acme.example",
+            Some(&owner),
+            Some(vec!["ops".into()]),
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            c.workspace
+                .store
+                .meta::<i64>(maintenance::PQMAIL_RENEW_META)
+                .unwrap(),
+            Some(0)
+        );
         drop(server);
     }
 }

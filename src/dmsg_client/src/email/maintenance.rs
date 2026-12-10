@@ -17,6 +17,8 @@ pub(super) const PQMAIL_RENEW_META: &str = "pqmail-directory-renew-at";
 const DOMAIN_MANIFEST_CHECKED_META: &str = "email-domain-manifest-security-v1";
 /// Local cache of active BYOD `(domain, local_part)` pairs eligible for `PQMail/1` directory publishing.
 pub(super) const BYOD_PQMAIL_PREFIXES_META: &str = "email-byod-pqmail-prefixes-v1";
+/// Unix seconds when `BYOD_PQMAIL_PREFIXES_META` was last refreshed from `/email-settings`.
+pub(super) const BYOD_PQMAIL_SYNCED_AT_META: &str = "email-byod-pqmail-synced-at-v1";
 
 /// Pending `EmailKeyDescriptor` publish deferred until content sync confirms `EMAIL_KEY_KIND` is `SYNCED`.
 #[derive(Clone, Debug)]

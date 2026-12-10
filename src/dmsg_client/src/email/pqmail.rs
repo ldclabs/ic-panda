@@ -477,7 +477,13 @@ impl Client {
             .store
             .meta::<BTreeSet<(String, String)>>(super::maintenance::BYOD_PQMAIL_PREFIXES_META)?
             .unwrap_or_default();
+        let byod_synced_at = self
+            .workspace
+            .store
+            .meta::<i64>(super::maintenance::BYOD_PQMAIL_SYNCED_AT_META)?
+            .unwrap_or(0);
         let mut published = false;
+        let mut seen_byod = BTreeSet::new();
         for row in self.workspace.store.head_objects(PQMAIL_SELF_BUNDLE_KIND)? {
             let Ok(rec) = crate::content::record(&row) else {
                 continue;
@@ -491,21 +497,27 @@ impl Client {
             let Ok(bundle) = decode::<SelfBundleRecord>(&plain, MAX_RECORD) else {
                 continue;
             };
-            if let Ok(id) = parse_wire_mailto(&bundle.address)
-                && ((id.domain == "dmsg.net" && !id.local.contains(['-', '.']))
-                    || byod.contains(&(id.domain, id.local)))
-            {
-                if !bundle.directory_confirmed {
-                    return Ok(true);
-                }
-                published = true;
-                let ttl = bundle.expires_at.saturating_sub(bundle.issued_at);
-                if standby && bundle.expires_at.saturating_sub(now_secs) <= ttl / 8 {
-                    return Ok(true);
+            if let Ok(id) = parse_wire_mailto(&bundle.address) {
+                let is_handle = id.domain == "dmsg.net" && !id.local.contains(['-', '.']);
+                let is_byod = id.domain != "dmsg.net"
+                    && (byod.contains(&(id.domain.clone(), id.local.clone()))
+                        || (bundle.directory_confirmed && bundle.issued_at > byod_synced_at));
+                if is_handle || is_byod {
+                    if !bundle.directory_confirmed {
+                        return Ok(true);
+                    }
+                    published = true;
+                    if is_byod {
+                        seen_byod.insert((id.domain, id.local));
+                    }
+                    let ttl = bundle.expires_at.saturating_sub(bundle.issued_at);
+                    if standby && bundle.expires_at.saturating_sub(now_secs) <= ttl / 8 {
+                        return Ok(true);
+                    }
                 }
             }
         }
-        Ok(standby && !published)
+        Ok(standby && (!published || byod.iter().any(|prefix| !seen_byod.contains(prefix))))
     }
 
     /// Derive all synced X-Wing `EncryptionPrivateKey`s (current + retired) for
@@ -2354,6 +2366,8 @@ mod tests {
                 &[("acme.example", "sales")],
             )
             .unwrap();
+        // A known active BYOD prefix with no synced bundle yet is due on standby even when a handle is published.
+        assert!(alice.synced_directory_bundles_due(now, true).unwrap());
         let byod = alice
             .prepare_pqmail_key_bundle("sales@acme.example", 3600, None, &[])
             .unwrap();
@@ -2361,6 +2375,44 @@ mod tests {
         assert!(!alice.synced_directory_bundles_due(now, true).unwrap());
         assert!(
             alice
+                .synced_directory_bundles_due(now + 3300, true)
+                .unwrap()
+        );
+
+        // A standby device that never refreshed BYOD metadata after another device published a BYOD bundle
+        // still takes over near expiry, and stops once a newer refresh confirms the prefix was removed.
+        alice
+            .workspace
+            .store
+            .set_meta::<Vec<(String, String)>>(
+                super::super::maintenance::BYOD_PQMAIL_PREFIXES_META,
+                &Vec::new(),
+            )
+            .unwrap();
+        alice
+            .workspace
+            .store
+            .set_meta(
+                super::super::maintenance::BYOD_PQMAIL_SYNCED_AT_META,
+                &(now - 60),
+            )
+            .unwrap();
+        assert!(!alice.synced_directory_bundles_due(now, true).unwrap());
+        assert!(
+            alice
+                .synced_directory_bundles_due(now + 3300, true)
+                .unwrap()
+        );
+        alice
+            .workspace
+            .store
+            .set_meta(
+                super::super::maintenance::BYOD_PQMAIL_SYNCED_AT_META,
+                &(now + 60),
+            )
+            .unwrap();
+        assert!(
+            !alice
                 .synced_directory_bundles_due(now + 3300, true)
                 .unwrap()
         );
