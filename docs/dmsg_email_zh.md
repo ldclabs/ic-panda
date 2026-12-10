@@ -111,7 +111,7 @@ flowchart TB
 | `external_tls_pq` | 外部 SMTP 入站（混合后量子 TLS 传输 + X-Wing 静态加密） | 明确标记为非端到端加密，并如实展示入站 TLS 与 DMARC 状态 |
 | `external_tls` | 外部 SMTP 收发（标准 TLS 传输 + 入站 X-Wing 静态加密） | 若群发同时包含端到端加密与普通明文 SMTP 收件人，客户端自动分组并要求发件人显式确认明文组（`pq_effective = false`） |
 | `external_plain` | 外部 SMTP 明文入站（未启用 TLS + 入站 X-Wing 静态加密） | 明确提示明文传输风险 |
-| `legacy_letter` | 历史私信只读投影 | 兼容旧版私信迁移展示，不冒充新版后量子邮件 |
+| `legacy_letter` | 历史私信投影 | 兼容旧版私信迁移展示，不冒充新版后量子邮件 |
 | `pgp_e2ee` | 外部 OpenPGP 端到端加密（按需保留的 M2 兼容层） | 与 `PQMail/1` 并存，为后续按需启用 OpenPGP RFC 9580/9980/9788 互通保留安全等级枚举 |
 
 ## 3. 后量子密码学协议（`dmsg-email/1` 与 `PQMail/1`）
@@ -334,7 +334,7 @@ dMsg 联系人采用“**端到端加密主真相源 + 最小运行投影**”�
 1. **首台设备写回对称头索引（`EmailHeaderIndex`）**：首台解锁并解密来信的设备将主题、摘要、收发件人与安全等级封装为 `EmailHeaderIndex`，用当前内容根 `VRK_g` 加密（域 `"dmsg/email-header-index/1"`）写回云端索引流。其余设备按游标增量拉取对称解密即可快速渲染完整列表，无需重复执行 X-Wing 解封；同步时可直接解密内联正文，也可预取不超过 256 KiB 的上传正文。更大的上传正文在打开时下载解密。
 2. **多设备与离线恢复可读的已发送（`SentMeta`）**：发件完成后，客户端将包含自用 `MEK`、完整 `bcc[]`、安全等级、`pq_effective`、不超过 16 KiB 的 `inline_ciphertext` 或 `upload_id` 及外部 `Message-ID` 的 `SentMeta` 用 `VRK_g` 加密（域 `"dmsg/email-sent-meta/1"`）上传，并配 LDK 加密重试任务（`email-sent-job:<id>`），保证多设备与 `PQ Recovery Kit` 全量恢复后仍能打开全部已发正文、附件与私有 Bcc。
 3. **给自己发信的隔离存储**：发往本账户的邮件在本地缓存中自动分离为 `<email_id>`（收件副本）与 `sent:<email_id>`（已发送副本），防止标记已读或移入文件夹时相互冲突。
-4. **旧版私信平滑投影**：本机既有的 `inbox-letter:*` 与 `inbox-job:outgoing:*` 记录自动以 `legacy_letter` 只读投影到收件箱、归档与已发送；旧版发件记录未保存正文时显式标记 `legacy_body_unrecoverable = true`，不静默丢失或伪造内容。
+4. **旧版私信**以 `legacy_letter` 显示。收件（`inbox-letter:*`）可以标记已读或未读，也可以在收件箱与归档之间移动。归档保留现有联系策略。已发送记录（`inbox-job:outgoing:*`）保持只读，原正文未保存时标记 `legacy_body_unrecoverable = true`。
 
 收件与已发送列表可因响应字节预算提前结束一页。若 `has_more` 为真或条数达到请求上限，以 `next_cursor` 继续请求。返回 `has_more: true` 的页面必须推进游标。
 

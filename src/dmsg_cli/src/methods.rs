@@ -462,8 +462,6 @@ impl Daemon {
             }
             "inbox/mark" => {
                 let order = text(params, "order")?;
-                h.with(|c| Ok(c.session_state())).await?;
-                let _turn = self.turn(&format!("inbox-mark:{order}")).await;
                 let archived = params["archived"].as_bool().unwrap_or(false);
                 return inbox::mark_contact(
                     &h,

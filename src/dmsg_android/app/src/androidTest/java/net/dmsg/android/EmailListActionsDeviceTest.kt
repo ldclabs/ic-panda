@@ -28,6 +28,7 @@ import kotlinx.coroutines.withContext
 import net.dmsg.android.core.ClientController
 import net.dmsg.android.core.EmailSummary
 import net.dmsg.android.core.UiState
+import net.dmsg.android.platform.AppLanguage
 import net.dmsg.android.ui.DMsgTheme
 import net.dmsg.android.ui.EmailScreen
 import net.dmsg.android.ui.page
@@ -97,6 +98,16 @@ class EmailListActionsDeviceTest {
     @Test fun swipeActionsAndBatchSelectionWorkAcrossThemesLocalesRtlAndLargeFont() {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as DMsgApplication
         val client = ClientController(app)
+        // EmailScreen also resolves labels through AppLanguage outside CompositionLocals.
+        val appResources = AppLanguage.context().resources
+        val originalConfig = Configuration(appResources.configuration)
+        @Suppress("DEPRECATION")
+        fun useResourceConfig(config: Configuration) {
+            appResources.updateConfiguration(config, appResources.displayMetrics)
+        }
+        fun useLanguage(tag: String) {
+            useResourceConfig(Configuration(originalConfig).apply { setLocales(LocaleList.forLanguageTags(tag)) })
+        }
         var darkMode by mutableStateOf(false)
         var localeTag by mutableStateOf("en")
         var layoutDir by mutableStateOf(LayoutDirection.Ltr)
@@ -104,6 +115,7 @@ class EmailListActionsDeviceTest {
         var epoch by mutableStateOf(1L)
 
         try {
+            useLanguage("en")
             compose.setContent {
                 val base = LocalContext.current
                 val locale = Locale.forLanguageTag(localeTag)
@@ -187,6 +199,7 @@ class EmailListActionsDeviceTest {
 
             // 2. Dark mode + Simplified Chinese (zh-Hans).
             darkMode = true
+            useLanguage("zh-Hans")
             localeTag = "zh-Hans"
             epoch += 1L
             loadFixture()
@@ -197,11 +210,13 @@ class EmailListActionsDeviceTest {
             saveShot("05-swipe-zh-dark")
             compose.onNodeWithTag("email-avatar-regular-2").performClick()
             compose.waitForIdle()
+            compose.onNodeWithContentDescription("全选").assertIsDisplayed()
             compose.onNodeWithTag("email-batch-select-all").performClick()
             compose.waitForIdle()
             saveShot("06-batch-zh-dark")
 
             // 3. Arabic RTL (dark mode).
+            useLanguage("ar")
             localeTag = "ar"
             layoutDir = LayoutDirection.Rtl
             epoch += 1L
@@ -216,12 +231,14 @@ class EmailListActionsDeviceTest {
             saveShot("07-swipe-ar-rtl-dark")
             compose.onNodeWithTag("email-avatar-regular-2").performClick()
             compose.waitForIdle()
+            compose.onNodeWithContentDescription("تحديد الكل").assertIsDisplayed()
             compose.onNodeWithTag("email-batch-select-all").performClick()
             compose.waitForIdle()
             saveShot("08-batch-ar-rtl-dark")
 
             // 4. 200% font scale (light mode, EN) — verifies icon-only swipe adaptation and batch bar readability.
             darkMode = false
+            useLanguage("en")
             localeTag = "en"
             layoutDir = LayoutDirection.Ltr
             fontScale = 2.0f
@@ -236,8 +253,10 @@ class EmailListActionsDeviceTest {
             compose.waitForIdle()
             compose.onNodeWithTag("email-batch-select-all").performClick()
             compose.waitForIdle()
+            compose.onNodeWithText("3").assertIsDisplayed()
             saveShot("10-batch-200-light")
         } finally {
+            useResourceConfig(originalConfig)
             runBlocking { withContext(Dispatchers.Main.immediate) { client.shutdown() } }
         }
     }

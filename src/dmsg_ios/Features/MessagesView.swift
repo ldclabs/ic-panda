@@ -55,7 +55,7 @@ struct MessagesView: View {
     private var selectableEmails: [EmailSummaryData] { visibleEmails.filter(\.selectable) }
     private var chosenEmails: [EmailSummaryData] { visibleEmails.filter { emailSelection.contains($0.id) } }
     private var allSelectableEmailsChosen: Bool {
-        !selectableEmails.isEmpty && selectableEmails.allSatisfy { emailSelection.contains($0.id) }
+        !selectableEmails.isEmpty && emailSelection.count == min(200, selectableEmails.count)
     }
     private var anyChosenUnread: Bool { chosenEmails.contains { $0.canMarkRead && !$0.read } }
     private var anyChosenRead: Bool { chosenEmails.contains { $0.canMarkRead && $0.read } }
@@ -108,11 +108,7 @@ struct MessagesView: View {
                 }
                 .scopeBar { if !barInList && !searchingAll { bars } }
                 .safeAreaInset(edge: .bottom) { if mode == .email && selectingEmails && !searchingAll { emailSelectionBar } }
-                .privateScreen(.plain).navigationTitle(
-                    mode == .email && selectingEmails
-                        ? Text(verbatim: selectionTitle)
-                        : Text(mode == .email ? emailFolder.title : "Messages")
-                )
+                .privateScreen(.plain).navigationTitle(Text(mode == .email ? emailFolder.title : "Messages"))
                 .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: mode == .conversations ? "Search messages" : "Search email")
                 .searchScopes($searchScope) {
                     Text("Current").tag(WorkspaceSearchScope.current)
@@ -128,13 +124,6 @@ struct MessagesView: View {
                             .disabled(selectableEmails.isEmpty || batchWorking)
                             .accessibilityIdentifier("email.selection.all")
                         }
-                        ToolbarItem(placement: .principal) {
-                            Text(verbatim: selectionTitle)
-                                .font(.headline)
-                                .monospacedDigit()
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                        }
                         ToolbarItem(placement: .primaryAction) {
                             Button("Done") { clearEmailSelection() }
                                 .disabled(batchWorking)
@@ -147,12 +136,14 @@ struct MessagesView: View {
                             else {
                                 Button("Compose", systemImage: "square.and.pencil") { model.mailEditor.open(EmailComposition(), model: model) }
                                     .accessibilityIdentifier("email.compose")
-                                Button("Select emails", systemImage: "checkmark.circle") {
-                                    selectingEmails = true
-                                    emailSelection = []
+                                if !searchingAll {
+                                    Button("Select emails", systemImage: "checkmark.circle") {
+                                        selectingEmails = true
+                                        emailSelection = []
+                                    }
+                                    .disabled(selectableEmails.isEmpty)
+                                    .accessibilityIdentifier("email.select")
                                 }
-                                .disabled(selectableEmails.isEmpty)
-                                .accessibilityIdentifier("email.select")
                             }
                             if mode == .email {
                                 NavigationLink { EmailSettingsView() } label: { Label("Email and domains", systemImage: "gearshape") }.accessibilityIdentifier("email.settings.link")
@@ -179,7 +170,7 @@ struct MessagesView: View {
                     if mode == .email { Task { await loadEmails(syncRemote: true) } }
                 }
         } detail: { id in
-            if mode == .email && selectingEmails && emailSelection.count > 1 {
+            if mode == .email && selectingEmails {
                 ContentUnavailableView(selectionTitle, systemImage: "checkmark.circle")
             } else if mode == .email, let id, id.hasPrefix("email:") {
                 let emailId = String(id.dropFirst("email:".count))
@@ -197,7 +188,7 @@ struct MessagesView: View {
         .onChange(of: emailFolder) { _, _ in clearEmailSelection() }
         .onChange(of: model.epoch) { _, _ in clearEmailSelection() }
         .onChange(of: model.concealed) { _, hidden in if hidden { clearEmailSelection() } }
-        .onChange(of: visibleEmails.map(\.id)) { _, ids in emailSelection.formIntersection(ids) }
+        .onChange(of: searchingAll) { _, _ in clearEmailSelection() }
         .task(id: model.route.letterDraft) {
             guard let id = model.route.letterDraft else { return }
             await model.letters.load(model)
@@ -611,6 +602,11 @@ struct MessagesView: View {
     private var emailSelectionBar: some View {
         VStack(spacing: 0) {
             Divider()
+            Text(verbatim: selectionTitle)
+                .font(.subheadline.weight(.medium))
+                .monospacedDigit()
+                .padding(.top, 4)
+                .accessibilityIdentifier("email.selection.count")
             HStack(spacing: 16) {
                 if emailFolder == .screener {
                     Button {
@@ -685,8 +681,8 @@ struct MessagesView: View {
                 }
             }
             .padding(.horizontal, 20)
-            .background(Theme.paper)
         }
+        .background(Theme.paper)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("email.batch.bar")
     }
@@ -732,27 +728,29 @@ struct MessagesView: View {
         guard let engine = model.mailContactsEngine, !ids.isEmpty, !batchWorking else { return }
         batchWorking = true
         defer { batchWorking = false }
-        let epoch = model.epoch
+        let scope = emailListKey
         do {
             let snap = try await engine.emailMarkBatch(emailIds: ids, folder: folder, read: read, starred: starred)
             let report: EmailBatchReportData = try model.decode(snap)
-            guard model.epoch == epoch, !model.concealed else { return }
+            guard scope.epoch == model.epoch, !model.concealed else { return }
             if folder != nil, let current = model.route.message,
                current.hasPrefix("email:"),
                report.succeeded.contains(String(current.dropFirst("email:".count))) {
                 model.route.message = nil
             }
-            await loadEmails(syncRemote: false)
-            await model.notifications.refresh(model)
             let singleMsg: String? = switch folder {
             case "archive": String(localized: "Archived")
             case "trash": String(localized: "Moved to Trash")
             case "inbox": String(localized: "Restored")
             default: nil
             }
-            reportBatchOutcome(report, singleMessage: singleMsg)
+            if scope.folder == emailFolder, scope.query == trimmedQuery, emailListKey.visible, selectingEmails {
+                reportBatchOutcome(report, singleMessage: singleMsg)
+            }
+            await loadEmails(syncRemote: false)
+            await model.notifications.refresh(model)
         } catch {
-            if model.epoch == epoch, !model.concealed { model.report(error) }
+            if model.epoch == scope.epoch, !model.concealed { model.report(error) }
         }
     }
 
@@ -761,21 +759,23 @@ struct MessagesView: View {
         guard let engine = model.mailContactsEngine, !ids.isEmpty, !batchWorking else { return }
         batchWorking = true
         defer { batchWorking = false }
-        let epoch = model.epoch
+        let scope = emailListKey
         do {
             let snap = try await engine.emailScreenerDecideBatch(emailIds: ids, decision: decision, allowSender: false)
             let report: EmailBatchReportData = try model.decode(snap)
-            guard model.epoch == epoch, !model.concealed else { return }
+            guard scope.epoch == model.epoch, !model.concealed else { return }
             if let current = model.route.message,
                current.hasPrefix("email:"),
                report.succeeded.contains(String(current.dropFirst("email:".count))) {
                 model.route.message = nil
             }
+            if scope.folder == emailFolder, scope.query == trimmedQuery, emailListKey.visible, selectingEmails {
+                reportBatchOutcome(report)
+            }
             await loadEmails(syncRemote: false)
             await model.notifications.refresh(model)
-            reportBatchOutcome(report)
         } catch {
-            if model.epoch == epoch, !model.concealed { model.report(error) }
+            if model.epoch == scope.epoch, !model.concealed { model.report(error) }
         }
     }
 
@@ -832,6 +832,7 @@ struct MessagesView: View {
             guard key == emailListKey, request == emailRead, !Task.isCancelled else { return }
             model.people.request(items.compactMap(\.correspondentAccount), model: model)
             emails = items
+            emailSelection.formIntersection(items.map(\.id))
             loadedEmailKey = key
             emailFailed = false
             let counts: EmailCountsData = try model.decode(try await engine.emailCounts())

@@ -976,6 +976,15 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
       await id('email-row-menu').getByRole('menuitem', { name: 'Mark read', exact: true }).click()
       await waitFor(() => latest('email/mark')?.email_id === 'batch-a' && latest('email/mark')?.read === true)
 
+      // Keyboard focus may leave the only checked row. Act on the checked message.
+      await id('email-select-toggle').click()
+      await id('email-check-batch-a').click()
+      await id('email-batch-pane').getByText('1 selected', { exact: true }).waitFor()
+      await id('email-row-batch-b').press('s')
+      await waitFor(() => latest('email/mark_batch')?.starred === true)
+      assert.deepEqual(latest('email/mark_batch').email_ids, ['batch-a'])
+      await id('email-batch-bar').waitFor({ state: 'detached' })
+
       // 4. Multi-select mode, batch pane & responsive/theme/RTL screenshot matrix, plus mixed legacy skip.
       await id('email-select-toggle').click()
       await id('email-batch-bar').waitFor()

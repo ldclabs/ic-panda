@@ -111,7 +111,7 @@ Every email summary and detail view carries an explicit `EmailSecurityTier` (`sr
 | `external_tls_pq` | External SMTP inbound (hybrid PQ TLS transport + X-Wing at-rest encryption) | Explicitly labeled non-E2EE while surfacing inbound TLS and DMARC status |
 | `external_tls` | External SMTP send/receive (standard TLS transport + X-Wing at-rest encryption) | If a single message mixes E2EE and external plaintext SMTP recipients, clients split delivery and require explicit confirmation for the plaintext group (`pq_effective = false`) |
 | `external_plain` | External SMTP cleartext inbound (no TLS + X-Wing at-rest encryption) | Explicitly flags unencrypted SMTP transport |
-| `legacy_letter` | Read-only historical private letter projection | Preserves migrated pre-email private letters without claiming modern PQ email guarantees |
+| `legacy_letter` | Historical private letter projection | Preserves migrated pre-email private letters without claiming modern PQ email guarantees |
 | `pgp_e2ee` | External OpenPGP E2EE (preserved M2 compatibility tier) | Reserved for on-demand OpenPGP RFC 9580/9980/9788 interoperability alongside `PQMail/1` |
 
 ## 3. Post-quantum cryptographic protocols (`dmsg-email/1` and `PQMail/1`)
@@ -334,7 +334,7 @@ Deleted incoming and Sent copies are emitted as permanent tombstones in their re
 1. **Symmetric header index writeback (`EmailHeaderIndex`)**: The first unlocked device to decrypt an incoming message builds an `EmailHeaderIndex` (subject, snippet, sender/recipient summary, security tier) and writes it back encrypted under `VRK_g` (domain `"dmsg/email-header-index/1"`). Sibling devices incrementally sync lists symmetrically without repeating X-Wing decapsulation; inline ciphertext is available during sync. Sync can also fetch uploaded bodies up to 256 KiB. Larger uploads are fetched on open.
 2. **Recoverable Sent folder (`SentMeta`)**: After sending, the client encrypts `SentMeta`—holding the sender's `MEK`, private `bcc[]`, `security_tier`, `pq_effective`, optional `inline_ciphertext` (up to 16 KiB) or `upload_id`, and external `Message-ID`—under `VRK_g` (domain `"dmsg/email-sent-meta/1"`), backed by LDK-sealed retry jobs (`email-sent-job:<id>`). Both sibling devices and offline `PQ Recovery Kit` recoveries restore complete Sent bodies, attachments, and private Bcc lists.
 3. **Self-sent cache isolation**: Messages sent to one's own account maintain distinct local cache keys (`<email_id>` for the received copy and `sent:<email_id>` for the Sent copy) so folder moves and read flags never collide.
-4. **Read-only legacy private letters**: Local historical `inbox-letter:*` and `inbox-job:outgoing:*` entries project transparently into Inbox, Archive, and Sent as `legacy_letter` items; legacy outgoing entries that did not retain plaintext bodies explicitly set `legacy_body_unrecoverable = true`.
+4. **Legacy private letters** appear as `legacy_letter` items. Received letters (`inbox-letter:*`) can be marked read or unread and moved between Inbox and Archive. Archiving keeps the existing contact policy. Sent letters (`inbox-job:outgoing:*`) remain read-only and carry `legacy_body_unrecoverable = true` when the original body was not retained.
 
 Inbox and Sent list responses can end a page early to fit a byte budget. Continue from `next_cursor` when `has_more` is true or the page contains the requested number of entries. A page with `has_more: true` must advance the cursor.
 

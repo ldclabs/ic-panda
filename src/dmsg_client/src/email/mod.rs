@@ -1290,7 +1290,7 @@ impl Client {
         Ok(counts)
     }
 
-    /// Project legacy `inbox-letter:*` and `inbox-job:outgoing:*` records as read-only historical emails.
+    /// Project received legacy letters and read-only outgoing jobs as historical emails.
     /// Outgoing legacy letters with empty `text` are explicitly marked `legacy_body_unrecoverable = true`.
     pub(crate) fn projected_legacy_letters(&self) -> Result<Vec<EmailMessageSummary>> {
         let mut out = Vec::new();
@@ -3548,6 +3548,15 @@ mod tests {
             assert!(legacy_calls.iter().all(|p| p["reopen_contact"] == false));
         }
 
+        // The pending feed agrees with the count before the batch changes it.
+        hold.with(|c| {
+            c.workspace.store.set_meta(
+                "notification:email-feed",
+                &json!({"seq": 8, "pending": true}),
+            )
+        })
+        .await
+        .unwrap();
         // 4. Batch trash on a mixed selection succeeds on regular_ok, fails on regular_fail, and skips legacy/screener.
         let batch = mark_emails_batch(
             &hold,
@@ -3565,6 +3574,7 @@ mod tests {
         )
         .await
         .unwrap();
+        assert_eq!(hold.with(|c| c.pending_email_update()).await.unwrap(), None);
         assert_eq!(batch.requested, 5);
         assert_eq!(batch.succeeded, vec![regular_ok.clone()]);
         assert_eq!(batch.failed.len(), 1);
@@ -3605,6 +3615,20 @@ mod tests {
         assert_eq!(screener_batch.succeeded, vec![screener_id.clone()]);
         assert_eq!(screener_batch.skipped.len(), 1);
         assert_eq!(screener_batch.skipped[0].email_id, legacy_id);
+
+        // Archive and mark-unread can run together (e.g. reader and list actions).
+        let (archive, unread) = tokio::join!(
+            mark_email(&hold, &legacy_id, Some("archive"), None, None),
+            mark_email(&hold, &legacy_id, None, Some(false), None)
+        );
+        archive.unwrap();
+        unread.unwrap();
+        let updated = hold
+            .with(|c| c.email_get_local(&legacy_id, false))
+            .await
+            .unwrap();
+        assert_eq!(updated.summary.folder, "archive");
+        assert!(!updated.summary.read);
 
         server.abort();
     }

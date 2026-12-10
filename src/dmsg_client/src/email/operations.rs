@@ -2106,13 +2106,13 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
     }
     let should_sync_legacy = h
         .with(|c| {
-            let has_cursor = c.workspace.store.meta::<u64>("inbox-cursor")?.unwrap_or(0) > 0;
-            let has_letters = !c.workspace.store.sealed_keys("inbox-letter:")?.is_empty();
-            Ok(has_cursor || has_letters)
+            let store = &c.workspace.store;
+            Ok(store.meta::<u64>("inbox-cursor")?.unwrap_or(0) > 0
+                || !store.sealed_after("inbox-letter:", "", 1)?.is_empty())
         })
         .await
         .unwrap_or(false);
-    if should_sync_legacy && let Ok(report) = crate::inbox::sync_all(raw_h).await {
+    if should_sync_legacy && let Ok(report) = crate::inbox::sync_all(&h).await {
         changed |= !report.changed.is_empty();
     }
     Ok(
@@ -3067,11 +3067,12 @@ pub async fn decide_screener<H: Hold>(
     decision: &str,
     allow_sender: Option<bool>,
 ) -> Result<Json> {
-    decide_screener_inner(h, email_id, decision, allow_sender, true).await
+    let h = Unlocked::new(h).await?;
+    decide_screener_inner(&h, email_id, decision, allow_sender, true).await
 }
 
 async fn decide_screener_inner<H: Hold>(
-    h: &H,
+    h: &Unlocked<'_, H>,
     email_id: &str,
     decision: &str,
     allow_sender: Option<bool>,
@@ -3079,7 +3080,6 @@ async fn decide_screener_inner<H: Hold>(
 ) -> Result<Json> {
     validate_email_id(email_id)?;
     ensure_valid(matches!(decision, "allow" | "block" | "delete"), "decision")?;
-    let h = Unlocked::new(h).await?;
     let mut payload = json!({
         "email_id": email_id,
         "decision": decision,
@@ -3088,7 +3088,7 @@ async fn decide_screener_inner<H: Hold>(
         payload["allow_sender"] = Json::Bool(flag);
     }
     let res = post_signed_command(
-        &h,
+        h,
         &format!("/v1/inboxes/{}/emails/screener", h.account),
         CMD_EMAIL_SCREENER,
         &payload,
@@ -3097,7 +3097,11 @@ async fn decide_screener_inner<H: Hold>(
 
     h.with(|c| {
         c.workspace.store.atomic(|_| {
-            let before = c.pending_email_update()?;
+            let before = if project_notice {
+                c.pending_email_update()?
+            } else {
+                None
+            };
             if decision == "allow" {
                 if let Some(mut item) = c.load_cached_email(email_id)? {
                     item.summary.folder = "inbox".into();
@@ -3128,11 +3132,12 @@ pub async fn mark_email<H: Hold>(
     read: Option<bool>,
     starred: Option<bool>,
 ) -> Result<Json> {
-    mark_email_inner(h, email_id, folder, read, starred, true).await
+    let h = Unlocked::new(h).await?;
+    mark_email_inner(&h, email_id, folder, read, starred, true).await
 }
 
 async fn mark_email_inner<H: Hold>(
-    h: &H,
+    h: &Unlocked<'_, H>,
     email_id: &str,
     folder: Option<&str>,
     read: Option<bool>,
@@ -3145,8 +3150,8 @@ async fn mark_email_inner<H: Hold>(
         if let Some(f) = folder {
             ensure_valid(matches!(f, "inbox" | "archive"), "folder")?;
         }
-        let unlocked = Unlocked::new(h).await?;
-        let (current_read, current_archived) = unlocked
+        let _turn = crate::inbox::mark_turn(h, order_id).await?;
+        let (current_read, current_archived) = h
             .with(|c| {
                 let key = format!("inbox-letter:{order_id}");
                 let letter = c
@@ -3164,7 +3169,7 @@ async fn mark_email_inner<H: Hold>(
             _ => current_archived,
         };
         if next_read != current_read || next_archived != current_archived {
-            crate::inbox::mark_contact(h, order_id, next_read, next_archived, false).await?;
+            crate::inbox::mark_contact_bound(h, order_id, next_read, next_archived, false).await?;
         }
         return Ok(json!({
             "email_id": email_id,
@@ -3179,7 +3184,6 @@ async fn mark_email_inner<H: Hold>(
     if let Some(f) = folder {
         ensure_valid(matches!(f, "inbox" | "archive" | "trash"), "folder")?;
     }
-    let h = Unlocked::new(h).await?;
     let is_sent = h
         .with(|c| {
             Ok(c.load_cached_email(email_id)?
@@ -3201,7 +3205,7 @@ async fn mark_email_inner<H: Hold>(
         payload["starred"] = Json::Bool(s);
     }
     let res = post_signed_command(
-        &h,
+        h,
         &format!("/v1/inboxes/{}/emails/mark", h.account),
         CMD_EMAIL_MARK,
         &payload,
@@ -3210,7 +3214,11 @@ async fn mark_email_inner<H: Hold>(
 
     h.with(|c| {
         c.workspace.store.atomic(|_| {
-            let before = c.pending_email_update()?;
+            let before = if project_notice {
+                c.pending_email_update()?
+            } else {
+                None
+            };
             if let Some(mut item) = c.load_cached_email(email_id)? {
                 if let Some(f) = folder {
                     // The relay returns a Sent copy moved to `inbox` to Sent.
@@ -3378,62 +3386,12 @@ pub async fn mark_emails_batch<H: Hold>(
         })
         .await?;
 
-    let mut report = EmailBatchReport {
-        requested: unique.len(),
-        succeeded: Vec::new(),
-        skipped: Vec::new(),
-        failed: Vec::new(),
-    };
-    let mut queued = Vec::new();
-    for (id, plan) in plans {
-        match plan {
-            BatchPlan::NoopSuccess => report.succeeded.push(id),
-            BatchPlan::Skip(reason) => report.skipped.push(EmailBatchSkip {
-                email_id: id,
-                reason: reason.into(),
-            }),
-            BatchPlan::Run => queued.push(id),
-        }
-    }
-
-    let mut mutated = false;
-    if !queued.is_empty() {
-        let outcomes = stream::iter(queued.into_iter().map(|id| async move {
-            let res = mark_email_inner(h, &id, folder, read, starred, false).await;
-            (id, res)
-        }))
-        .buffered(EMAIL_BATCH_CONCURRENCY)
-        .collect::<Vec<_>>()
-        .await;
-
-        for (id, res) in outcomes {
-            match res {
-                Ok(_) => {
-                    mutated = true;
-                    report.succeeded.push(id);
-                }
-                Err(error) => report.failed.push(EmailBatchFailure {
-                    email_id: id,
-                    code: batch_error_code(&error).into(),
-                    message: error.to_string(),
-                }),
-            }
-        }
-    }
-
-    if mutated {
-        unlocked
-            .with(|c| {
-                c.workspace.store.atomic(|_| {
-                    let before = c.pending_email_update()?;
-                    c.project_email_notification(now_ms(), None, before)?;
-                    Ok(())
-                })
-            })
-            .await?;
-    }
-
-    Ok(report)
+    let bound = &unlocked;
+    run_email_batch(bound, plans, |id| async move {
+        let result = mark_email_inner(bound, &id, folder, read, starred, false).await;
+        (id, result)
+    })
+    .await
 }
 
 /// Apply an `allow` or `delete` Screener decision across a batch of Screener emails.
@@ -3473,8 +3431,21 @@ pub async fn decide_screener_batch<H: Hold>(
         })
         .await?;
 
+    let bound = &unlocked;
+    run_email_batch(bound, plans, |id| async move {
+        let result = decide_screener_inner(bound, &id, decision, allow_sender, false).await;
+        (id, result)
+    })
+    .await
+}
+
+async fn run_email_batch<H: Hold, F: std::future::Future<Output = (String, Result<Json>)>>(
+    unlocked: &Unlocked<'_, H>,
+    plans: Vec<(String, BatchPlan)>,
+    apply: impl Fn(String) -> F,
+) -> Result<EmailBatchReport> {
     let mut report = EmailBatchReport {
-        requested: unique.len(),
+        requested: plans.len(),
         succeeded: Vec::new(),
         skipped: Vec::new(),
         failed: Vec::new(),
@@ -3491,28 +3462,27 @@ pub async fn decide_screener_batch<H: Hold>(
         }
     }
 
+    if queued.is_empty() {
+        return Ok(report);
+    }
+    let before = unlocked.with(|c| c.pending_email_update()).await?;
     let mut mutated = false;
-    if !queued.is_empty() {
-        let outcomes = stream::iter(queued.into_iter().map(|id| async move {
-            let res = decide_screener_inner(h, &id, decision, allow_sender, false).await;
-            (id, res)
-        }))
+    let outcomes = stream::iter(queued.into_iter().map(apply))
         .buffered(EMAIL_BATCH_CONCURRENCY)
         .collect::<Vec<_>>()
         .await;
 
-        for (id, res) in outcomes {
-            match res {
-                Ok(_) => {
-                    mutated = true;
-                    report.succeeded.push(id);
-                }
-                Err(error) => report.failed.push(EmailBatchFailure {
-                    email_id: id,
-                    code: batch_error_code(&error).into(),
-                    message: error.to_string(),
-                }),
+    for (id, res) in outcomes {
+        match res {
+            Ok(_) => {
+                mutated = true;
+                report.succeeded.push(id);
             }
+            Err(error) => report.failed.push(EmailBatchFailure {
+                email_id: id,
+                code: batch_error_code(&error).into(),
+                message: error.to_string(),
+            }),
         }
     }
 
@@ -3520,7 +3490,6 @@ pub async fn decide_screener_batch<H: Hold>(
         unlocked
             .with(|c| {
                 c.workspace.store.atomic(|_| {
-                    let before = c.pending_email_update()?;
                     c.project_email_notification(now_ms(), None, before)?;
                     Ok(())
                 })

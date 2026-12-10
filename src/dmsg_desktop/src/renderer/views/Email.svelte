@@ -123,7 +123,6 @@
   let selectMode = $state(false)
   let chosen = $state(new Set<string>())
   let selectionAnchor = $state<string | null>(null)
-  let selectionCursor = $state<string | null>(null)
   let confirmBatchDelete = $state(false)
   let error = $state.raw<unknown>(null)
   let composeOpen = $state(false)
@@ -195,9 +194,8 @@
   const focusRow = $derived(items.some(row => row.email_id === selectedId) ? selectedId : items[0]?.email_id)
   const selecting = $derived(selectMode || chosen.size > 0)
   const selectableItems = $derived(items.filter(isSelectable))
-  const allSelectableChosen = $derived(selectableItems.length > 0 && selectableItems.every(row => chosen.has(row.email_id)))
+  const allSelectableChosen = $derived(selectableItems.length > 0 && chosen.size === Math.min(MAX_EMAIL_BATCH, selectableItems.length))
   const selection = $derived(summarizeSelection(items, chosen))
-  const multiSelected = $derived(selection.count > 1)
   const anyWorking = $derived(busy || batchBusy)
 
   const screenerPercent = $derived(
@@ -459,7 +457,6 @@
     selectMode = false
     chosen = new Set()
     selectionAnchor = null
-    selectionCursor = null
   }
 
   function toggleSelectMode() {
@@ -481,7 +478,6 @@
     else if (next.size < MAX_EMAIL_BATCH) next.add(id)
     chosen = next
     selectionAnchor = id
-    selectionCursor = id
     if (next.size > 0) selectMode = true
   }
 
@@ -489,7 +485,6 @@
     if (allSelectableChosen) {
       chosen = new Set()
       selectionAnchor = null
-      selectionCursor = null
     } else {
       setChosen(selectableItems.map(row => row.email_id))
       selectMode = true
@@ -514,15 +509,28 @@
     })
   }
 
+  async function replyToRow(id: string) {
+    if (detail?.summary.email_id === id) return replyCurrent()
+    try {
+      const message = await call<any>('email/get', { email_id: id, allow_remote_images: false })
+      if (alive && unlocked && !composeOpen && message?.summary.email_id === id) {
+        replySummary(message.summary, message.message_id)
+      }
+    } catch (e) {
+      if (alive) toast(() => errorText(e))
+    }
+  }
+
   async function undoBatch(ids: string[], patch: { folder?: string; read?: boolean; starred?: boolean }) {
-    if (!ids.length || anyWorking) return
+    if (!alive || !unlocked || !ids.length || anyWorking) return
     batchBusy = true
     try {
-      await call<EmailBatchReport>('email/mark_batch', { email_ids: ids, ...patch })
+      const report = await call<EmailBatchReport>('email/mark_batch', { email_ids: ids, ...patch })
       if (!alive) return
       await Promise.all([reloadLocal(), refreshCounts()])
       if (readingId && ids.includes(readingId)) await loadDetail(readingId, allowRemoteImages)
-      toast(() => t('restored'))
+      if (report.failed.length || report.skipped.length) notifyBatchOutcome(report)
+      else toast(() => t('restored'))
     } catch (e) {
       if (alive) toast(() => errorText(e))
     } finally {
@@ -570,7 +578,7 @@
     const id = item?.email_id
     if (!id || anyWorking) return
     if (patch.read !== undefined) explicitRead = null
-    const previousFolder = undoFolderFor(folder)
+    const previousFolder = undoFolderFor(item.folder)
     const movingOut = patch.folder !== undefined && patch.folder !== item.folder
     const nextFocus = movingOut ? nextSelectionAfterRemoval(items, new Set([id]), selectedId) : selectedId
     busy = true
@@ -611,6 +619,7 @@
     if (!ids.length || anyWorking) return
     const previousFolder = undoFolderFor(folder)
     const movingOut = patch.folder !== undefined
+    const box = folder, term = query
     const targetSet = new Set(ids)
     const snapshotItems = items.filter(row => targetSet.has(row.email_id))
     const changedReadIds = patch.read !== undefined
@@ -621,6 +630,11 @@
     try {
       const report = await call<EmailBatchReport>('email/mark_batch', { email_ids: ids, ...patch })
       if (!alive) return
+      if (box !== folder || term !== query) {
+        await Promise.all([reloadLocal(), refreshCounts()])
+        notifyBatchOutcome(report)
+        return
+      }
       const succeededSet = new Set(report.succeeded)
       if (movingOut && selectedId && succeededSet.has(selectedId)) {
         resetThread()
@@ -665,6 +679,7 @@
 
   async function runBatchScreener(ids: string[], action: 'allow' | 'delete') {
     if (!ids.length || anyWorking) return
+    const box = folder, term = query
     const targetSet = new Set(ids)
     const nextFocus = nextSelectionAfterRemoval(items, targetSet, selectedId)
     batchBusy = true
@@ -675,6 +690,11 @@
         allow_sender: false
       })
       if (!alive) return
+      if (box !== folder || term !== query) {
+        await Promise.all([reloadLocal(), refreshCounts()])
+        notifyBatchOutcome(report)
+        return
+      }
       const succeededSet = new Set(report.succeeded)
       if (selectedId && succeededSet.has(selectedId)) {
         resetThread()
@@ -695,6 +715,7 @@
         singleLabel: t(action === 'allow' ? 'emailScreenerAllowed' : 'emailScreenerDeleted')
       })
     } catch (e) {
+      if (action === 'delete') throw e
       if (alive) toast(() => errorText(e))
     } finally {
       if (alive) batchBusy = false
@@ -719,7 +740,6 @@
       if (rangeIds.length > 0) {
         setChosen(modKey ? new Set([...chosen, ...rangeIds]) : rangeIds)
         selectionAnchor = anchor
-        selectionCursor = item.email_id
         selectMode = true
       }
       return
@@ -734,7 +754,6 @@
       else if (base.size < MAX_EMAIL_BATCH) base.add(item.email_id)
       chosen = base
       selectionAnchor = item.email_id
-      selectionCursor = item.email_id
       selectMode = base.size > 0
       return
     }
@@ -743,7 +762,6 @@
       return
     }
     selectionAnchor = item.email_id
-    selectionCursor = item.email_id
     selectEmail(item.email_id)
   }
 
@@ -765,13 +783,11 @@
     if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && event.shiftKey) {
       event.preventDefault()
       const step = event.key === 'ArrowDown' ? 1 : -1
-      const from = selectionCursor ?? item.email_id
-      const idx = items.findIndex(row => row.email_id === from)
+      const idx = items.findIndex(row => row.email_id === item.email_id)
       const next = items[Math.max(0, Math.min(items.length - 1, idx + step))]
       if (!next) return
       const anchor = selectionAnchor ?? item.email_id
       selectionAnchor = anchor
-      selectionCursor = next.email_id
       const rangeIds = selectionRange(items, anchor, next.email_id)
       if (rangeIds.length > 0) {
         setChosen(rangeIds)
@@ -781,32 +797,34 @@
       return
     }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
+      if (!selecting) selectionAnchor = null
       focusListRow(event)
       return
     }
-    const targetIds = selecting && chosen.size > 0 ? [...chosen] : [item.email_id]
+    const targetIds = selecting ? [...chosen] : [item.email_id]
     const targetSummary = summarizeSelection(items, new Set(targetIds))
-    if (!held && !event.altKey && event.key.toLowerCase() === 'e' && !event.shiftKey) {
+    const apply = (patch: { folder?: string; read?: boolean; starred?: boolean }) => {
+      if (selecting) void runBatchMark(targetIds, patch)
+      else void markItem(item, patch, { showUndo: patch.folder !== undefined })
+    }
+    const plain = !event.metaKey && !event.ctrlKey && !event.altKey
+    if (plain && event.key.toLowerCase() === 'e' && !event.shiftKey) {
       if (targetSummary.canArchive || targetSummary.canRestore) {
         event.preventDefault()
         const nextFolder = targetSummary.canArchive ? 'archive' : 'inbox'
-        if (targetIds.length === 1) void markItem(item, { folder: nextFolder }, { showUndo: true })
-        else void runBatchMark(targetIds, { folder: nextFolder })
+        apply({ folder: nextFolder })
       }
     } else if ((event.key === 'Delete' || (event.key === 'Backspace' && held)) && targetSummary.canTrash) {
       event.preventDefault()
-      if (targetIds.length === 1) void markItem(item, { folder: 'trash' }, { showUndo: true })
-      else void runBatchMark(targetIds, { folder: 'trash' })
-    } else if (!held && !event.altKey && event.shiftKey && event.key.toLowerCase() === 'u' && (targetSummary.canRead || targetSummary.canUnread)) {
+      apply({ folder: 'trash' })
+    } else if (plain && event.shiftKey && event.key.toLowerCase() === 'u' && (targetSummary.canRead || targetSummary.canUnread)) {
       event.preventDefault()
       const nextRead = targetSummary.preferMarkRead
-      if (targetIds.length === 1) void markItem(item, { read: nextRead })
-      else void runBatchMark(targetIds, { read: nextRead })
-    } else if (!held && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 's' && targetSummary.canStar) {
+      apply({ read: nextRead })
+    } else if (plain && !event.shiftKey && event.key.toLowerCase() === 's' && targetSummary.canStar) {
       event.preventDefault()
       const nextStar = targetSummary.preferStar
-      if (targetIds.length === 1) void markItem(item, { starred: nextStar })
-      else void runBatchMark(targetIds, { starred: nextStar })
+      apply({ starred: nextStar })
     }
   }
 
@@ -841,17 +859,7 @@
 
   function replyCurrent() {
     if (!detail?.summary) return
-    const s = detail.summary
-    const outgoing = s.source === 'sent' || s.folder === 'sent'
-    const target = outgoing ? (s.to ?? []).join(', ') : s.sender_account || s.mail_from || s.from || ''
-    const subj = s.subject?.toLowerCase().startsWith('re:') ? s.subject : `Re: ${s.subject || ''}`.trim()
-    startCompose({
-      to: preferredMailRecipients(target, contactHandles),
-      from: outgoing ? s.from : s.rcpt_to,
-      subject: subj,
-      inReplyTo: detail.message_id || s.email_id,
-      threadId: s.thread_id || s.email_id
-    })
+    replySummary(detail.summary, detail.message_id)
   }
 
   function openReplyAll() {
@@ -898,7 +906,7 @@
     if (event.key.toLowerCase() === 'n') {
       event.preventDefault()
       startCompose()
-    } else if (event.key.toLowerCase() === 'r' && detail && !multiSelected && (!compact || reading)) {
+    } else if (event.key.toLowerCase() === 'r' && detail && !selecting && (!compact || reading)) {
       event.preventDefault()
       replyCurrent()
     }
@@ -1396,7 +1404,7 @@
                 <span class="flex items-center gap-2"><Icon name={restore ? 'unarchive' : 'archive'} class="text-faint" />{filingLabelFor(entry)}</span>
               </ContextMenu.Item>
             {/if}
-            <ContextMenu.Item class={menuItemClass} onSelect={() => replySummary(entry)}>
+            <ContextMenu.Item class={menuItemClass} onSelect={() => replyToRow(entry.email_id)}>
               <span class="flex items-center gap-2"><Icon name="reply" class="text-faint" />{t('reply')}</span>
             </ContextMenu.Item>
             {#if canTrash(entry)}
@@ -1421,7 +1429,7 @@
             </li>
           {:else}
             {#each items as item (item.email_id)}
-              {@const isSelected = !multiSelected && selectedId === item.email_id}
+              {@const isSelected = !selecting && selectedId === item.email_id}
               {@const isChosen = chosen.has(item.email_id)}
               {@const selectable = isSelectable(item)}
               {@const restore = isRestoreFolder(item)}
@@ -1616,7 +1624,7 @@
       <!-- Detail Reading Pane -->
       <section bind:this={readingPane} tabindex="-1" aria-label={t('emailTitle')} class={cn('min-w-0 flex-1 flex-col overflow-y-auto bg-paper px-5 py-4 outline-none', compact && (!reading || selecting) ? 'hidden' : 'flex')} data-testid="email-detail-pane">
 
-        {#if multiSelected}
+        {#if selecting}
           {@const ids = selection.items.map(row => row.email_id)}
           <div class="m-auto grid max-w-md justify-items-center gap-4 text-center" data-testid="email-batch-pane">
             <Icon name="select" class="size-10 text-forest" />

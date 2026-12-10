@@ -133,9 +133,38 @@ pub async fn mark_contact<H: Hold>(
 ) -> Result<Json> {
     ensure_valid(crate::channel_log::is_hash(order), "order")?;
     let h = Unlocked::new(h).await?;
+    let _turn = mark_turn(&h, order).await?;
+    mark_contact_bound(&h, order, read, archived, reopen_contact).await
+}
+
+pub(crate) async fn mark_turn<H: Hold>(
+    h: &Unlocked<'_, H>,
+    order: &str,
+) -> Result<tokio::sync::OwnedMutexGuard<()>> {
+    let lock = h
+        .with(|c| {
+            c.legacy_mark_turns
+                .retain(|_, lock| std::sync::Arc::strong_count(lock) > 1);
+            Ok(c.legacy_mark_turns
+                .entry(order.to_owned())
+                .or_default()
+                .clone())
+        })
+        .await?;
+    Ok(lock.lock_owned().await)
+}
+
+// The caller holds the legacy mark turn from the flag lookup through acknowledgement.
+pub(crate) async fn mark_contact_bound<H: Hold>(
+    h: &Unlocked<'_, H>,
+    order: &str,
+    read: bool,
+    archived: bool,
+    reopen_contact: bool,
+) -> Result<Json> {
     let me = h.account;
     let result = post(
-        &h,
+        h,
         &format!("mark:{order}:{read}:{archived}:{reopen_contact}"),
         &format!("/v1/inboxes/{me}/mark"),
         "dmsg/inbox/mark/v1",

@@ -505,6 +505,11 @@ final class MailContactUITests: XCTestCase {
         let readerVisible = app.buttons["email.reply"].waitForExistence(timeout: 8)
         capture(app, "14-ipad-reader")
         XCTAssertTrue(readerVisible, app.debugDescription)
+        app.buttons["email.select"].tap()
+        app.buttons["email.select.row.mail-in"].tap()
+        XCTAssertEqual(app.staticTexts["email.selection.count"].label, "1 selected")
+        XCTAssertFalse(app.buttons["email.reply"].exists)
+        app.buttons["email.selection.done"].tap()
         openContacts(app)
         let person = app.descendants(matching: .any)["contacts.row.ada"].firstMatch
         XCTAssertTrue(person.waitForExistence(timeout: 8))
@@ -547,6 +552,9 @@ final class MailContactUITests: XCTestCase {
             XCTAssertTrue(selectAll.waitForExistence(timeout: 5))
             selectAll.tap()
             XCTAssertTrue(app.buttons["email.batch.archive"].waitForExistence(timeout: 5))
+            let count = app.staticTexts["email.selection.count"]
+            XCTAssertTrue(count.isHittable)
+            if language == "en" { XCTAssertEqual(count.label, "3 selected") }
             capture(app, "17-batch-\(tag)")
             if language == "en" {
                 app.buttons["email.batch.archive"].tap()

@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
@@ -78,8 +79,8 @@ fun EmailScreen(
     var menuOpen by remember { mutableStateOf(false) }
     var batchMoreOpen by remember { mutableStateOf(false) }
     var searchAll by remember { mutableStateOf(false) }
-    var selectMode by remember(folder, query, state.epoch) { mutableStateOf(false) }
-    var selection by remember(folder, query, state.epoch) { mutableStateOf<Set<String>>(emptySet()) }
+    var selectMode by remember(folder, query, searchAll, state.epoch) { mutableStateOf(false) }
+    var selection by remember(folder, query, searchAll, state.epoch) { mutableStateOf<Set<String>>(emptySet()) }
     var revealedId by remember(folder, query, state.epoch) { mutableStateOf<String?>(null) }
     val selecting = selectMode || selection.isNotEmpty()
     val batchBusy = state.working("email:batch")
@@ -99,7 +100,7 @@ fun EmailScreen(
     val items = emailsState.valueOrNull().orEmpty()
     val selectableItems = remember(items) { items.filter { it.selectable } }
     val selectedItems = remember(items, selection) { items.filter { it.emailId in selection } }
-    val allSelectableChosen = selectableItems.isNotEmpty() && selectableItems.all { it.emailId in selection }
+    val allSelectableChosen = selectableItems.isNotEmpty() && selection.size == minOf(200, selectableItems.size)
     val anyUnread = selectedItems.any { it.canMarkRead && !it.read }
     val anyRead = selectedItems.any { it.canMarkRead && it.read }
     val canBatchArchive = selectedItems.any { it.canArchive && it.folder !in setOf("archive", "trash") }
@@ -232,7 +233,13 @@ fun EmailScreen(
                             emailIds = undoIds,
                             folder = if (targetFolder != null) restoreTo else null,
                             read = targetRead?.not(),
-                        ) { client.noticeText(restoredWord) }
+                        ) { undoReport ->
+                            if (undoReport.failed.isNotEmpty()) {
+                                client.noticeText(str(R.string.email_batch_partial, undoReport.succeeded.size, undoReport.failed.size))
+                            } else if (undoReport.skipped.isNotEmpty()) {
+                                client.noticeText(str(R.string.email_batch_skipped, undoReport.succeeded.size, undoReport.skipped.size))
+                            } else client.noticeText(restoredWord)
+                        }
                     }
                 } else null,
             )
@@ -263,7 +270,7 @@ fun EmailScreen(
                     DropdownMenuItem(
                         text = { Text(str(if (selecting) R.string.text_done_selecting_7faa60b else R.string.email_select_mode)) },
                         leadingIcon = { Icon(Icons.Outlined.Checklist, null) },
-                        enabled = selecting || selectableItems.isNotEmpty(),
+                        enabled = !searchAll && (selecting || selectableItems.isNotEmpty()),
                         onClick = {
                             menuOpen = false
                             if (selecting) clearSelection() else selectMode = true
@@ -312,12 +319,14 @@ fun EmailScreen(
                             Icon(Icons.Outlined.Close, str(R.string.text_done_selecting_7faa60b))
                         }
                         Spacer(Modifier.width(4.dp))
+                        val count = localizedNumber(selection.size)
+                        val countLabel = str(R.string.text_selected_26244a5) + count
                         Text(
-                            text = str(R.string.text_selected_26244a5) + localizedNumber(selection.size),
+                            text = if (LocalDensity.current.fontScale >= 1.5f) count else countLabel,
                             style = MaterialTheme.typography.titleSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).semantics { contentDescription = countLabel },
                         )
                         IconButton(
                             enabled = !batchBusy && selectableItems.isNotEmpty(),
@@ -329,7 +338,7 @@ fun EmailScreen(
                         ) {
                             Icon(
                                 if (allSelectableChosen) Icons.Outlined.Deselect else Icons.Outlined.SelectAll,
-                                str(R.string.email_select_all),
+                                str(if (allSelectableChosen) R.string.text_clear_selection_66ecd44 else R.string.email_select_all),
                             )
                         }
                         if (selection.isNotEmpty()) {

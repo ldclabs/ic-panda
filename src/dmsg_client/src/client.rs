@@ -634,6 +634,8 @@ pub struct Client {
     pub(crate) search_cache: crate::search::SearchCache,
     /// Serialize mailbox cursor updates across foreground, hint and post-purge syncs.
     pub(crate) email_sync: Arc<tokio::sync::Mutex<()>>,
+    /// The legacy mark command writes both flags, including on a partial email edit.
+    pub(crate) legacy_mark_turns: BTreeMap<String, Arc<tokio::sync::Mutex<()>>>,
     pub(crate) read_only_previews: bool,
     pub(crate) thumbnail_budget: crate::library::import::ThumbnailBudget,
     /// When the library's maintenance last ran.
@@ -1057,6 +1059,7 @@ impl Client {
             library: None,
             search_cache: crate::search::SearchCache::default(),
             email_sync: Default::default(),
+            legacy_mark_turns: Default::default(),
             thumbnail_budget: Default::default(),
             read_only_previews: false,
             library_maintained_at: None,

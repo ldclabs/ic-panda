@@ -12,6 +12,7 @@
 pub(crate) mod maintenance;
 mod operations;
 pub use operations::{configure, mark, mark_contact, order, send};
+pub(crate) use operations::{mark_contact_bound, mark_turn};
 
 use crate::client::Client;
 use crate::cloud::{Evidence, sign_command};
