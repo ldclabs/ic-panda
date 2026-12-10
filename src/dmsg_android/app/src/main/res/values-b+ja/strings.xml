@@ -130,6 +130,7 @@
     <string name="email_bcc" formatted="false">"Bcc"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"このメールは Bcc で受信しました。全員に返信するとスレッド内の全員にあなたのアドレスが開示されます。"</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"Bcc メッセージで全員に返信しますか？"</string>
+    <string name="email_body_too_long" formatted="false">"内容が長すぎます。"</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
     <string name="email_cc" formatted="false">"Cc"</string>
     <string name="email_choose_outbound" formatted="false">"Choose outbound addresses"</string>

@@ -130,6 +130,7 @@
     <string name="email_bcc" formatted="false">"密送"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"您是以密送（Bcc）副本收到此邮件的。全部回复将向线程中的其他所有收件人暴露您的地址。"</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"确认全部回复密送邮件？"</string>
+    <string name="email_body_too_long" formatted="false">"内容过长。"</string>
     <string name="email_catch_all" formatted="false">"全局捕获 (*@域名)"</string>
     <string name="email_cc" formatted="false">"抄送"</string>
     <string name="email_choose_outbound" formatted="false">"选择保留发件的地址"</string>

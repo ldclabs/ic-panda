@@ -3267,6 +3267,7 @@ export default {
     "emailWriteMode": "เขียน",
     "emailPreviewMode": "ตัวอย่าง",
     "emailPreviewEmpty": "ยังไม่มีเนื้อหาสำหรับดูตัวอย่าง",
+    "emailBodyTooLong": "เนื้อหายาวเกินไป",
     "emailFormatBold": "ตัวหนา",
     "emailFormatItalic": "ตัวเอียง",
     "emailFormatStrike": "ขีดฆ่า",

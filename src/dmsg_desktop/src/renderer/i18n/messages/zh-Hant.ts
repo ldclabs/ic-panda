@@ -3267,6 +3267,7 @@ export default {
     "emailWriteMode": "編輯",
     "emailPreviewMode": "預覽",
     "emailPreviewEmpty": "尚無可預覽內容。",
+    "emailBodyTooLong": "內容過長。",
     "emailFormatBold": "粗體",
     "emailFormatItalic": "斜體",
     "emailFormatStrike": "刪除線",

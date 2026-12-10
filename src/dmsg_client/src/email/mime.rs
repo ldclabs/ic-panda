@@ -836,20 +836,41 @@ pub fn render_email_markdown(markdown: &str) -> dmsg_types::Result<String> {
                 | TagEnd::Superscript
                 | TagEnd::Subscript => {}
             },
-            Event::Text(text) => out.push_str(&escape_html(&text)),
+            Event::Text(text) => {
+                if out.len().saturating_add(text.len()) > MAX_OUTPUT_BYTES {
+                    return Err(dmsg_types::Error::QuotaExceeded);
+                }
+                out.push_str(&escape_html(&text));
+            }
             Event::Code(code) => {
+                if out.len().saturating_add(code.len()).saturating_add(13) > MAX_OUTPUT_BYTES {
+                    return Err(dmsg_types::Error::QuotaExceeded);
+                }
                 out.push_str("<code>");
                 out.push_str(&escape_html(&code));
                 out.push_str("</code>");
             }
-            Event::Html(raw) | Event::InlineHtml(raw) => out.push_str(&escape_html(&raw)),
+            Event::Html(raw) | Event::InlineHtml(raw) => {
+                if out.len().saturating_add(raw.len()) > MAX_OUTPUT_BYTES {
+                    return Err(dmsg_types::Error::QuotaExceeded);
+                }
+                out.push_str(&escape_html(&raw));
+            }
             Event::SoftBreak | Event::HardBreak => out.push_str("<br>"),
             Event::Rule => out.push_str("<hr>"),
             Event::TaskListMarker(checked) => {
                 out.push_str(if checked { "☑ " } else { "☐ " });
             }
-            Event::FootnoteReference(label) => out.push_str(&escape_html(&label)),
+            Event::FootnoteReference(label) => {
+                if out.len().saturating_add(label.len()) > MAX_OUTPUT_BYTES {
+                    return Err(dmsg_types::Error::QuotaExceeded);
+                }
+                out.push_str(&escape_html(&label));
+            }
             Event::InlineMath(math) | Event::DisplayMath(math) => {
+                if out.len().saturating_add(math.len()).saturating_add(13) > MAX_OUTPUT_BYTES {
+                    return Err(dmsg_types::Error::QuotaExceeded);
+                }
                 out.push_str("<code>");
                 out.push_str(&escape_html(&math));
                 out.push_str("</code>");

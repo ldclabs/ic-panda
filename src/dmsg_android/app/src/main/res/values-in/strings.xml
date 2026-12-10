@@ -130,6 +130,7 @@
     <string name="email_bcc" formatted="false">"Bcc"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"Anda menerima pesan ini sebagai salinan tersembunyi (Bcc). Membalas semua akan memperlihatkan alamat Anda ke seluruh peserta."</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"Balas semua pada pesan Bcc?"</string>
+    <string name="email_body_too_long" formatted="false">"Konten terlalu panjang."</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
     <string name="email_cc" formatted="false">"Cc"</string>
     <string name="email_choose_outbound" formatted="false">"Choose outbound addresses"</string>

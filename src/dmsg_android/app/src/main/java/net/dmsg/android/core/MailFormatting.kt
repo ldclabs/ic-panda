@@ -27,12 +27,36 @@ private val orderedPrefix = Regex("""^\d+\.\s+""")
 private val quotePrefix = Regex("""^>\s?""")
 private val bareHttpUrl = Regex("""^https?://\S+$""", RegexOption.IGNORE_CASE)
 
+private fun countTrailing(text: String, endExclusive: Int, ch: Char): Int {
+    var i = endExclusive - 1
+    var count = 0
+    while (i >= 0 && text[i] == ch) {
+        count++
+        i--
+    }
+    return count
+}
+
+private fun countLeading(text: String, startIndex: Int, ch: Char): Int {
+    var i = startIndex
+    var count = 0
+    while (i < text.length && text[i] == ch) {
+        count++
+        i++
+    }
+    return count
+}
+
 private fun wrapInline(text: String, start: Int, end: Int, marker: String): FormattedMailText {
     val m = marker.length
     val selected = text.substring(start, end)
     if (selected.isNotEmpty()) {
-        val boldOnly = marker == "*" && text.startsWith("**", start - 2) && !text.startsWith("***", start - 3)
-        if (!boldOnly && text.startsWith(marker, start - m) && text.startsWith(marker, end)) {
+        val canUnwrap = if (marker == "*") {
+            countTrailing(text, start, '*') % 2 == 1 && countLeading(text, end, '*') % 2 == 1
+        } else {
+            text.startsWith(marker, start - m) && text.startsWith(marker, end)
+        }
+        if (canUnwrap) {
             return FormattedMailText(
                 value = text.substring(0, start - m) + selected + text.substring(end + m),
                 selectionStart = start - m,

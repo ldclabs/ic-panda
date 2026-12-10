@@ -3267,6 +3267,7 @@ export default {
     "emailWriteMode": "Edycja",
     "emailPreviewMode": "Podgląd",
     "emailPreviewEmpty": "Brak treści do podglądu.",
+    "emailBodyTooLong": "Treść jest zbyt długa.",
     "emailFormatBold": "Pogrubienie",
     "emailFormatItalic": "Kursywa",
     "emailFormatStrike": "Przekreślenie",

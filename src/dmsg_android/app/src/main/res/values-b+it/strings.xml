@@ -130,6 +130,7 @@
     <string name="email_bcc" formatted="false">"Bcc"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"Hai ricevuto questo messaggio in copia nascosta (Ccn). Rispondere a tutti rivelerà il tuo indirizzo a tutti nella conversazione."</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"Rispondere a tutti a un messaggio Ccn?"</string>
+    <string name="email_body_too_long" formatted="false">"Il contenuto è troppo lungo."</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
     <string name="email_cc" formatted="false">"Cc"</string>
     <string name="email_choose_outbound" formatted="false">"Choose outbound addresses"</string>

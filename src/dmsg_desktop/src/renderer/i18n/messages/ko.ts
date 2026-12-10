@@ -3267,6 +3267,7 @@ export default {
     "emailWriteMode": "작성",
     "emailPreviewMode": "미리보기",
     "emailPreviewEmpty": "미리볼 내용이 아직 없습니다.",
+    "emailBodyTooLong": "내용이 너무 깁니다.",
     "emailFormatBold": "굵게",
     "emailFormatItalic": "기울임꼴",
     "emailFormatStrike": "취소선",

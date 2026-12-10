@@ -78,6 +78,18 @@ private func utf16Offset(of index: String.Index, in text: String) -> Int {
     text.utf16.distance(from: text.utf16.startIndex, to: index)
 }
 
+private func countTrailing(_ text: Substring, matching ch: Character) -> Int {
+    var count = 0
+    for c in text.reversed() where c == ch { count += 1 }
+    return count
+}
+
+private func countLeading(_ text: Substring, matching ch: Character) -> Int {
+    var count = 0
+    for c in text where c == ch { count += 1 }
+    return count
+}
+
 private func wrapInline(
     _ text: String,
     start: String.Index,
@@ -92,9 +104,12 @@ private func wrapInline(
     if !selected.isEmpty {
         let before = text[..<start]
         let after = text[end...]
-        // A single star cannot be removed from a bold-only delimiter.
-        let boldOnly = marker == "*" && before.hasSuffix("**") && !before.hasSuffix("***")
-        if !boldOnly, before.hasSuffix(marker), after.hasPrefix(marker) {
+        let canUnwrap: Bool = if marker == "*" {
+            countTrailing(before, matching: "*") % 2 == 1 && countLeading(after, matching: "*") % 2 == 1
+        } else {
+            before.hasSuffix(marker) && after.hasPrefix(marker)
+        }
+        if canUnwrap {
             let updated = String(before.dropLast(marker.count)) + selected + String(after.dropFirst(marker.count))
             return EmailFormattedText(
                 text: updated,
@@ -273,18 +288,35 @@ struct EmailBodyEditor: UIViewRepresentable {
         let view = UITextView()
         view.font = .preferredFont(forTextStyle: .body)
         view.adjustsFontForContentSizeCategory = true
+        view.textColor = .label
         view.backgroundColor = .clear
+        view.isScrollEnabled = false
+        view.textContainerInset = UIEdgeInsets(top: 8, left: 0, bottom: 8, right: 0)
+        view.textContainer.lineFragmentPadding = 0
+        view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         view.accessibilityLabel = String(localized: "Message")
         view.accessibilityIdentifier = "email.compose.body"
         view.delegate = context.coordinator
         return view
     }
 
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
+        let width = proposal.width ?? uiView.bounds.width
+        guard width > 0 else { return CGSize(width: 1, height: 220) }
+        let measured = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+        return CGSize(width: width, height: max(220, ceil(measured.height)))
+    }
+
     func updateUIView(_ view: UITextView, context: Context) {
         let coordinator = context.coordinator
         coordinator.editor = self
-        view.isEditable = context.environment.isEnabled
-        guard view.text != text else { return }
+        let enabled = context.environment.isEnabled
+        if view.isEditable != enabled {
+            coordinator.updating = true
+            view.isEditable = enabled
+            coordinator.updating = false
+        }
+        guard view.markedTextRange == nil, view.text != text else { return }
         coordinator.updating = true
         defer { coordinator.updating = false }
         let length = text.utf16.count
@@ -292,6 +324,7 @@ struct EmailBodyEditor: UIViewRepresentable {
         let range = NSRange(location: start, length: min(selection?.length ?? 0, length - start))
         view.text = text
         view.selectedRange = range
+        view.invalidateIntrinsicContentSize()
     }
 
     final class Coordinator: NSObject, UITextViewDelegate {
@@ -301,13 +334,16 @@ struct EmailBodyEditor: UIViewRepresentable {
         init(_ editor: EmailBodyEditor) { self.editor = editor }
 
         func textViewDidChange(_ view: UITextView) {
-            guard !updating else { return }
+            guard !updating, view.markedTextRange == nil else { return }
             editor.text = view.text
             editor.selection = view.selectedRange
+            view.invalidateIntrinsicContentSize()
         }
 
         func textViewDidChangeSelection(_ view: UITextView) {
-            if !updating { editor.selection = view.selectedRange }
+            guard !updating, view.markedTextRange == nil else { return }
+            let next = view.selectedRange
+            if editor.selection != next { editor.selection = next }
         }
     }
 }

@@ -130,6 +130,7 @@
     <string name="email_bcc" formatted="false">"Bcc"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"이 메시지는 숨은 참조(Bcc)로 수신했습니다. 전체 답장을 보내면 스레드의 모든 사람에게 내 주소가 공개됩니다."</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"숨은 참조(Bcc) 메일에 전체 답장할까요?"</string>
+    <string name="email_body_too_long" formatted="false">"내용이 너무 깁니다."</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
     <string name="email_cc" formatted="false">"Cc"</string>
     <string name="email_choose_outbound" formatted="false">"Choose outbound addresses"</string>

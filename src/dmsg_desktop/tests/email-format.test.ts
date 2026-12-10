@@ -10,6 +10,9 @@ test('applyMarkdownFormat wraps and toggles inline markers', () => {
 
   const both = applyMarkdownFormat(wrapped.value, wrapped.selectionStart, wrapped.selectionEnd, 'italic')
   assert.equal(both.value, 'hello ***world***')
+  assert.equal(applyMarkdownFormat(both.value, both.selectionStart, both.selectionEnd, 'italic').value, 'hello **world**')
+  assert.equal(applyMarkdownFormat('***word**', 3, 7, 'italic').value, '****word***')
+  assert.equal(applyMarkdownFormat('****word****', 4, 8, 'italic').value, '*****word*****')
   const unwrapped = applyMarkdownFormat(wrapped.value, wrapped.selectionStart, wrapped.selectionEnd, 'bold')
   assert.equal(unwrapped.value, 'hello world')
   assert.equal(unwrapped.selectionStart, 6)

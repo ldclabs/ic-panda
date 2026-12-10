@@ -130,6 +130,7 @@
     <string name="email_bcc" formatted="false">"Bcc"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"Recibiste este mensaje como copia oculta (CCO). Responder a todos revelará tu dirección a todos los participantes."</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"¿Responder a todos en un mensaje CCO?"</string>
+    <string name="email_body_too_long" formatted="false">"El contenido es demasiado largo."</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
     <string name="email_cc" formatted="false">"Cc"</string>
     <string name="email_choose_outbound" formatted="false">"Choose outbound addresses"</string>

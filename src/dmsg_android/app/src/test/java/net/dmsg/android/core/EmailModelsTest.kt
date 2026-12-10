@@ -343,6 +343,9 @@ class EmailModelsTest {
 
         val both = applyMailMarkdown(bold.value, bold.selectionStart, bold.selectionEnd, MailFormatAction.ITALIC)
         assertEquals("hello ***world***", both.value)
+        assertEquals("hello **world**", applyMailMarkdown(both.value, both.selectionStart, both.selectionEnd, MailFormatAction.ITALIC).value)
+        assertEquals("****word***", applyMailMarkdown("***word**", 3, 7, MailFormatAction.ITALIC).value)
+        assertEquals("*****word*****", applyMailMarkdown("****word****", 4, 8, MailFormatAction.ITALIC).value)
         val unbold = applyMailMarkdown(bold.value, bold.selectionStart, bold.selectionEnd, MailFormatAction.BOLD)
         assertEquals("hello world", unbold.value)
 

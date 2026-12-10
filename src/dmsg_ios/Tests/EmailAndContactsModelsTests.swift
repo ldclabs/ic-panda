@@ -406,6 +406,9 @@ final class EmailAndContactsModelsTests: XCTestCase {
 
         let both = applyEmailMarkdown(bold.text, startUTF16: bold.startUTF16, endUTF16: bold.endUTF16, action: .italic)
         XCTAssertEqual(both.text, "hello ***world***")
+        XCTAssertEqual(applyEmailMarkdown(both.text, startUTF16: both.startUTF16, endUTF16: both.endUTF16, action: .italic).text, "hello **world**")
+        XCTAssertEqual(applyEmailMarkdown("***word**", startUTF16: 3, endUTF16: 7, action: .italic).text, "****word***")
+        XCTAssertEqual(applyEmailMarkdown("****word****", startUTF16: 4, endUTF16: 8, action: .italic).text, "*****word*****")
         let unbold = applyEmailMarkdown(bold.text, startUTF16: bold.startUTF16, endUTF16: bold.endUTF16, action: .bold)
         XCTAssertEqual(unbold.text, "hello world")
 

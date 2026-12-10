@@ -3267,6 +3267,7 @@ export default {
     "emailWriteMode": "Scrivi",
     "emailPreviewMode": "Anteprima",
     "emailPreviewEmpty": "Niente da visualizzare in anteprima.",
+    "emailBodyTooLong": "Il contenuto è troppo lungo.",
     "emailFormatBold": "Grassetto",
     "emailFormatItalic": "Corsivo",
     "emailFormatStrike": "Barrato",

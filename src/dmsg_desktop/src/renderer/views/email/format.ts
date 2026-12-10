@@ -21,14 +21,29 @@ function clamp(n: number, max: number): number {
   return Math.max(0, Math.min(max, Number.isFinite(n) ? n : 0))
 }
 
+function countTrailing(text: string, ch: string): number {
+  let count = 0
+  for (let i = text.length - 1; i >= 0 && text[i] === ch; i--) count++
+  return count
+}
+
+function countLeading(text: string, ch: string): number {
+  let count = 0
+  for (let i = 0; i < text.length && text[i] === ch; i++) count++
+  return count
+}
+
 function wrapInline(text: string, start: number, end: number, marker: string): FormatResult {
   const m = marker.length
   const selected = text.slice(start, end)
   if (selected.length > 0) {
     const before = text.slice(0, start)
     const after = text.slice(end)
-    const boldOnly = marker === '*' && before.endsWith('**') && !before.endsWith('***')
-    if (!boldOnly && before.endsWith(marker) && after.startsWith(marker)) {
+    const canUnwrap =
+      marker === '*'
+        ? countTrailing(before, '*') % 2 === 1 && countLeading(after, '*') % 2 === 1
+        : before.endsWith(marker) && after.startsWith(marker)
+    if (canUnwrap) {
       return {
         value: text.slice(0, start - m) + selected + text.slice(end + m),
         selectionStart: start - m,

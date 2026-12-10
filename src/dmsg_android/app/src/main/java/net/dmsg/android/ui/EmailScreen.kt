@@ -1026,7 +1026,14 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                             androidx.core.text.HtmlCompat.FROM_HTML_MODE_COMPACT).toString().trim() }.orEmpty() }
                     }
                     if (html != null) {
-                        InlineMailHtml(html, readable, client, Modifier.fillMaxWidth())
+                        InlineMailHtml(
+                            html = html,
+                            fallbackText = readable,
+                            client = client,
+                            modifier = Modifier.fillMaxWidth(),
+                            allowRemoteImages = allowRemoteImages || detail.contactImagesAllowed,
+                            embeddedWebView = !showHtml,
+                        )
                         TextButton(onClick = { showHtml = true }) { Text(str(R.string.mail_formatted)) }
                         if (showHtml) MailHtmlReader(subject.orEmpty(), html, allowRemoteImages || detail.contactImagesAllowed, client) { showHtml = false }
                     } else if (readable.isNotBlank()) {

@@ -130,6 +130,7 @@
     <string name="email_bcc" formatted="false">"نسخة مخفية"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"تلقيت هذه الرسالة كنسخة مخفية (Bcc). الرد على جميع المستلمين سيكشف عنوانك للجميع في المحادثة."</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"الرد على الكل لرسالة نسخة مخفية؟"</string>
+    <string name="email_body_too_long" formatted="false">"المحتوى طويل جدًا."</string>
     <string name="email_catch_all" formatted="false">"استلام جميع عناوين النطاق"</string>
     <string name="email_cc" formatted="false">"نسخة"</string>
     <string name="email_choose_outbound" formatted="false">"اختيار عناوين الإرسال"</string>

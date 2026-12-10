@@ -3277,6 +3277,7 @@ export default {
     "emailWriteMode": "Редактор",
     "emailPreviewMode": "Предпросмотр",
     "emailPreviewEmpty": "Пока нечего показывать в предпросмотре.",
+    "emailBodyTooLong": "Слишком длинный текст.",
     "emailFormatBold": "Жирный",
     "emailFormatItalic": "Курсив",
     "emailFormatStrike": "Зачёркнутый",

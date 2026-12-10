@@ -99,6 +99,8 @@
   let previewLoading = $state(false)
   let previewError = $state('')
   let renderedSource = $state<string | null>(null)
+  let renderedHtmlBytes = $state(0)
+  let previewRetry = $state(0)
   const dark = new MediaQuery('(prefers-color-scheme: dark)')
   let attachments = $state<ComposeAttachmentItem[]>(saved?.attachments ?? [])
   let cloudExpiryDays = $state(saved?.cloudExpiryDays ?? '7')
@@ -132,13 +134,15 @@
     return usingPrivacyAlias || host !== 'dmsg.net' || /[-.]/.test(local.split('+')[0])
   }).length)
   const incompatibleAlias = $derived(usingPrivacyAlias && externalCount < allRecipients.length)
-  const attachmentPlan = $derived(
-    classifyComposeAttachments(
-      attachments,
-      new TextEncoder().encode(subject + body).length + (bodyFormat === 'markdown' ? new TextEncoder().encode(previewHtml).length : 0),
-      externalCount > 0
-    )
-  )
+  const attachmentPlan = $derived.by(() => {
+    const baseBytes = new TextEncoder().encode(subject + body).length
+    const markdownBytes = bodyFormat === 'markdown'
+      ? (renderedSource === body
+        ? new TextEncoder().encode(previewHtml).length
+        : renderedHtmlBytes || new TextEncoder().encode(body).length)
+      : 0
+    return classifyComposeAttachments(attachments, baseBytes + markdownBytes, externalCount > 0)
+  })
   const formatActions: { action: FormatAction; icon: Glyph; label: Label; testid: string }[] = [
     { action: 'bold', icon: 'bold', label: 'emailFormatBold', testid: 'email-format-bold' },
     { action: 'italic', icon: 'italic', label: 'emailFormatItalic', testid: 'email-format-italic' },
@@ -213,7 +217,7 @@
   const availableFrom = $derived(fromOptions.some(option => option.value === fromIdentity))
   const canSend = $derived(
     !busy &&
-      (bodyFormat !== 'markdown' || !attachments.length || renderedSource === body) &&
+      !previewError &&
       !attaching && !uncertain && !incompatibleAlias && availableFrom &&
       toList.length > 0 &&
       !tooManyRecipients &&
@@ -254,8 +258,16 @@
     conflictForgetConfirmOpen = false
   })
 
+  function markdownFailureText(e: unknown): string {
+    return code(e) === 'QUOTA_EXCEEDED' ? t('emailBodyTooLong') : errorText(e)
+  }
+
   $effect(() => {
-    if (bodyFormat !== 'markdown') previewMode = 'write'
+    void previewRetry
+    if (bodyFormat !== 'markdown') {
+      previewMode = 'write'
+      renderedHtmlBytes = 0
+    }
     const needsHtml = open && bodyFormat === 'markdown' && (previewMode === 'preview' || attachments.length > 0)
     const text = body
     renderedSource = null
@@ -265,6 +277,7 @@
     if (!needsHtml) return
     if (!text.trim()) {
       renderedSource = text
+      renderedHtmlBytes = 0
       return
     }
 
@@ -276,9 +289,10 @@
         if (active) {
           previewHtml = res.html
           renderedSource = text
+          renderedHtmlBytes = new TextEncoder().encode(res.html).length
         }
       } catch (e) {
-        if (active) previewError = errorText(e)
+        if (active) previewError = markdownFailureText(e)
       } finally {
         if (active) previewLoading = false
       }
@@ -438,6 +452,21 @@
       reset_expired_pqmail_pins: resetExpiredPqmail
     }
     try {
+      if (bodyFormat === 'markdown' && attachments.length > 0 && renderedSource !== body && body.trim()) {
+        const res = await call<{ html: string }>('email/render_markdown', { text: body })
+        if (at !== generation) return
+        const htmlBytes = new TextEncoder().encode(res.html).length
+        previewHtml = res.html
+        renderedSource = body
+        renderedHtmlBytes = htmlBytes
+        const exactPlan = classifyComposeAttachments(
+          attachments,
+          new TextEncoder().encode(subject + body).length + htmlBytes,
+          externalCount > 0
+        )
+        payload.cloud_attachment_expires_in_ms =
+          exactPlan.cloudCount > 0 ? Number(cloudExpiryDays) * 86_400_000 : undefined
+      }
       if (!confirmPlaintext && !resetExpiredPqmail) {
         expiredKeysForgotten = false
         const plan = await call<{
@@ -488,6 +517,8 @@
       bodyFormat = 'plain'
       previewMode = 'write'
       previewHtml = ''
+      renderedSource = null
+      renderedHtmlBytes = 0
       attachments = []
       cloudExpiryDays = '7'
       fromIdentity = initialFrom
@@ -506,7 +537,9 @@
                 ? t('letterPolicyStale')
                 : code(e) === 'EMAIL_RECIPIENT_KEY_MISSING'
                   ? t('emailRecipientKeyMissing')
-                  : errorText(e)
+                  : code(e) === 'QUOTA_EXCEEDED'
+                    ? t('emailBodyTooLong')
+                    : errorText(e)
       }
     } finally {
       if (at === generation) busy = false
@@ -669,24 +702,37 @@
       </div>
 
       {#if previewError}
-        <Notice id="email-compose-preview-error" tone="danger">{previewError}</Notice>
+        <Notice id="email-compose-preview-error" tone="danger" testid="email-compose-preview-error">
+          {previewError}
+          {#snippet action()}
+            <button
+              type="button"
+              class={buttonClass('subtle', 'sm')}
+              disabled={busy}
+              onclick={() => (previewRetry += 1)}
+              data-testid="email-compose-preview-retry"
+            >{t('retry')}</button>
+          {/snippet}
+        </Notice>
       {/if}
       {#if bodyFormat === 'markdown' && previewMode === 'preview'}
-        <div class="grid min-h-52 content-start gap-2 rounded-xl border border-line bg-paper p-3" data-testid="email-compose-preview">
-          {#if !body.trim()}
-            <p class="text-callout text-muted">{t('emailPreviewEmpty')}</p>
-          {:else if previewLoading}
-            <p class="text-callout text-muted">{t('loading')}</p>
-          {:else if renderedSource === body}
-            <iframe
-              title={t('emailPreviewMode')}
-              sandbox=""
-              srcdoc={previewSrcdoc(previewHtml)}
-              class="min-h-48 w-full border-0"
-              data-testid="email-compose-preview-frame"
-            ></iframe>
-          {/if}
-        </div>
+        {#if !previewError}
+          <div class="grid min-h-52 content-start gap-2 rounded-xl border border-line bg-paper p-3" data-testid="email-compose-preview">
+            {#if !body.trim()}
+              <p class="text-callout text-muted">{t('emailPreviewEmpty')}</p>
+            {:else if previewLoading}
+              <p class="text-callout text-muted">{t('loading')}</p>
+            {:else if renderedSource === body}
+              <iframe
+                title={t('emailPreviewMode')}
+                sandbox=""
+                srcdoc={previewSrcdoc(previewHtml)}
+                class="min-h-48 w-full border-0"
+                data-testid="email-compose-preview-frame"
+              ></iframe>
+            {/if}
+          </div>
+        {/if}
       {:else}
         <TextArea
           id="email-compose-body"

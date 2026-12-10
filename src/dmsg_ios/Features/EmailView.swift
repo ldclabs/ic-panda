@@ -1293,6 +1293,7 @@ struct EmailComposeSheet: View {
     @State private var previewingBody = false
     @State private var bodySelection: NSRange?
     @State private var renderedBody: (source: String, result: Result<String, Error>)?
+    @State private var lastHtmlBytes = 0
     @State private var discarding = false
     @State private var pickingAttachment = false
     @State private var pickingTarget: RecipientField?
@@ -1348,9 +1349,15 @@ struct EmailComposeSheet: View {
         guard let renderedBody, renderedBody.source == markdownSource else { return nil }
         return renderedBody.result
     }
+    private var markdownFailed: Bool {
+        if case .failure = markdownResult { return true }
+        return false
+    }
     private var attachmentPlan: EmailAttachmentPlan {
         let bodyBytes = draft.bodyText.utf8.count
-        let htmlBytes = (try? markdownResult?.get())?.utf8.count ?? 0
+        let htmlBytes = draft.bodyFormat == "markdown"
+            ? ((try? markdownResult?.get())?.utf8.count ?? (lastHtmlBytes > 0 ? lastHtmlBytes : bodyBytes))
+            : 0
         return classifyEmailComposeAttachments(
             draft.attachments,
             basePayloadBytes: draft.subject.utf8.count + bodyBytes + htmlBytes,
@@ -1358,7 +1365,7 @@ struct EmailComposeSheet: View {
         )
     }
     private var canSend: Bool {
-        workspace != nil && (markdownSource == nil || (try? markdownResult?.get()) != nil) && !sending && !draft.uncertain && availableFrom && !incompatibleAlias && !invalidAddress
+        workspace != nil && !markdownFailed && !sending && !draft.uncertain && availableFrom && !incompatibleAlias && !invalidAddress
             && !toList.isEmpty
             && allRecipients.count <= 20
             && attachmentPlan.oversized.isEmpty
@@ -1462,10 +1469,26 @@ struct EmailComposeSheet: View {
                 failure = nil
             }
         }
-        .task(id: markdownSource) {
-            guard let source = markdownSource else { renderedBody = nil; return }
+        .task(id: "\(previewingBody):\(markdownSource ?? "\u{1}")") {
+            guard let source = markdownSource else {
+                renderedBody = nil
+                if draft.bodyFormat != "markdown" { lastHtmlBytes = 0 }
+                return
+            }
+            if source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                renderedBody = (source, .success(""))
+                lastHtmlBytes = 0
+                return
+            }
+            if !previewingBody {
+                try? await Task.sleep(for: .milliseconds(150))
+                guard !Task.isCancelled else { return }
+            }
             let result = await Task.detached { Result { try renderEmailMarkdown(markdown: source) } }.value
-            if !Task.isCancelled { renderedBody = (source, result) }
+            if !Task.isCancelled {
+                renderedBody = (source, result)
+                if case .success(let html) = result { lastHtmlBytes = html.utf8.count }
+            }
         }
         .onChange(of: draft.bodyFormat) { _, next in
             if next != "markdown" { previewingBody = false }
@@ -1634,22 +1657,24 @@ struct EmailComposeSheet: View {
                 NoticeBar(text: emailSendFailure(error))
             }
             if draft.bodyFormat == "markdown" && previewingBody {
-                if draft.bodyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Text("Nothing to preview yet.")
-                        .foregroundStyle(.secondary)
-                        .frame(minHeight: 220, alignment: .topLeading)
-                        .accessibilityIdentifier("email.compose.preview")
-                        .listRowSeparator(.hidden)
-                } else if case .success(let html) = markdownResult {
-                    MailHTMLView(
-                        html: html,
-                        allowRemoteImages: false
-                    ) { url in openURL(url) }
-                        .frame(maxWidth: .infinity, minHeight: 260, idealHeight: 280)
-                        .accessibilityIdentifier("email.compose.preview")
-                        .listRowSeparator(.hidden)
-                } else if markdownResult == nil {
-                    ProgressView()
+                if !markdownFailed {
+                    if draft.bodyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Text("Nothing to preview yet.")
+                            .foregroundStyle(.secondary)
+                            .frame(minHeight: 220, alignment: .topLeading)
+                            .accessibilityIdentifier("email.compose.preview")
+                            .listRowSeparator(.hidden)
+                    } else if case .success(let html) = markdownResult {
+                        MailHTMLView(
+                            html: html,
+                            allowRemoteImages: false
+                        ) { url in openURL(url) }
+                            .frame(maxWidth: .infinity, minHeight: 260, idealHeight: 280)
+                            .accessibilityIdentifier("email.compose.preview")
+                            .listRowSeparator(.hidden)
+                    } else if markdownResult == nil {
+                        ProgressView()
+                    }
                 }
             } else {
                 EmailBodyEditor(text: fields.bodyText, selection: $bodySelection)
@@ -1884,6 +1909,8 @@ func emailSendFailure(_ error: Error) -> String {
             return String(localized: "Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.")
         case "EMAIL_RECIPIENT_KEY_MISSING":
             return String(localized: "Recipient has not published a dMsg Email key yet.")
+        case "QUOTA_EXCEEDED":
+            return String(localized: "This message is too long.")
         default: break
         }
     }

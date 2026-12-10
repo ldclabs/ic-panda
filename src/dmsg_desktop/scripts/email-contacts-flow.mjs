@@ -703,6 +703,17 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await releasePreview()
   await id('email-compose-preview-frame').waitFor()
   assert.ok((await id('email-compose-preview-frame').getAttribute('srcdoc')).includes('<h2>Revised</h2>'))
+  const renderMarkdown = methods['email/render_markdown']
+  methods['email/render_markdown'] = () => { throw { code: 'QUOTA_EXCEEDED', message: 'too large' } }
+  await id('email-compose-mode').locator('[data-value="write"]').click()
+  await id('email-compose-mode').locator('[data-value="preview"]').click()
+  await id('email-compose-preview-error').getByText('This message is too long.').waitFor()
+  assert.equal(await id('email-compose-preview').count(), 0)
+  assert.equal(await id('email-compose-send').isDisabled(), true)
+  methods['email/render_markdown'] = renderMarkdown
+  await id('email-compose-preview-retry').click()
+  await id('email-compose-preview-frame').waitFor()
+  assert.equal(await id('email-compose-send').isDisabled(), false)
   await matrix('compose-richtext', '[data-testid="email-compose-dialog"]')
   const beforeRichSend = callCount('email/send')
   await id('email-compose-send').click()

@@ -130,6 +130,7 @@
     <string name="email_bcc" formatted="false">"Bcc"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"Natanggap mo ito bilang nakatagong kopyang Bcc. Ang pagtugon sa lahat ay magbubunyag ng iyong address sa lahat sa thread."</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"Tumugon sa lahat sa mensaheng Bcc?"</string>
+    <string name="email_body_too_long" formatted="false">"Masyadong mahaba ang nilalaman."</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
     <string name="email_cc" formatted="false">"Cc"</string>
     <string name="email_choose_outbound" formatted="false">"Choose outbound addresses"</string>

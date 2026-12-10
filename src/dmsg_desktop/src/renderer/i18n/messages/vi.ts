@@ -3267,6 +3267,7 @@ export default {
     "emailWriteMode": "Soạn",
     "emailPreviewMode": "Xem trước",
     "emailPreviewEmpty": "Chưa có nội dung để xem trước.",
+    "emailBodyTooLong": "Nội dung quá dài.",
     "emailFormatBold": "In đậm",
     "emailFormatItalic": "In nghiêng",
     "emailFormatStrike": "Gạch ngang",

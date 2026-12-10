@@ -130,6 +130,7 @@
     <string name="email_bcc" formatted="false">"Bcc"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"آپ کو یہ پیغام خفیہ Bcc کاپی کے طور پر ملا ہے۔ سب کو جواب دینے سے آپ کا پتہ سب کو نظر آ جائے گا۔"</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"Bcc پیغام پر سب کو جواب دیں؟"</string>
+    <string name="email_body_too_long" formatted="false">"مواد بہت طویل ہے۔"</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
     <string name="email_cc" formatted="false">"Cc"</string>
     <string name="email_choose_outbound" formatted="false">"Choose outbound addresses"</string>

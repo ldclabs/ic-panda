@@ -3277,6 +3277,7 @@ export default {
     "emailWriteMode": "Escribir",
     "emailPreviewMode": "Vista previa",
     "emailPreviewEmpty": "Aún no hay nada para previsualizar.",
+    "emailBodyTooLong": "El contenido es demasiado largo.",
     "emailFormatBold": "Negrita",
     "emailFormatItalic": "Cursiva",
     "emailFormatStrike": "Tachado",

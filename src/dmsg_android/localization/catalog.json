@@ -11649,5 +11649,9 @@
   "email_format_link": {
     "en": "Link",
     "ios": "Link"
+  },
+  "email_body_too_long": {
+    "en": "This message is too long.",
+    "ios": "This message is too long."
   }
 }

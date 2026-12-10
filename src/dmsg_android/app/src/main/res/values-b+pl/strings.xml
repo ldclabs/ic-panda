@@ -130,6 +130,7 @@
     <string name="email_bcc" formatted="false">"Bcc"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"Otrzymałeś tę wiadomość jako ukrytą kopię (UDW/Bcc). Odpowiedź wszystkim ujawni Twój adres wszystkim uczestnikom wątku."</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"Odpowiedzieć wszystkim na wiadomość UDW?"</string>
+    <string name="email_body_too_long" formatted="false">"Treść jest zbyt długa."</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
     <string name="email_cc" formatted="false">"Cc"</string>
     <string name="email_choose_outbound" formatted="false">"Choose outbound addresses"</string>

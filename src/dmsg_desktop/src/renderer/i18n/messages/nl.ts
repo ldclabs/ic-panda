@@ -3267,6 +3267,7 @@ export default {
     "emailWriteMode": "Schrijven",
     "emailPreviewMode": "Voorbeeld",
     "emailPreviewEmpty": "Nog niets om weer te geven.",
+    "emailBodyTooLong": "De inhoud is te lang.",
     "emailFormatBold": "Vet",
     "emailFormatItalic": "Cursief",
     "emailFormatStrike": "Doorhalen",

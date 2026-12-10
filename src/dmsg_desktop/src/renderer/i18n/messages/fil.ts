@@ -3267,6 +3267,7 @@ export default {
     "emailWriteMode": "Sumulat",
     "emailPreviewMode": "I-preview",
     "emailPreviewEmpty": "Wala pang mai-preview.",
+    "emailBodyTooLong": "Masyadong mahaba ang nilalaman.",
     "emailFormatBold": "Bold",
     "emailFormatItalic": "Italic",
     "emailFormatStrike": "Strikethrough",

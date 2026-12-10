@@ -2,6 +2,7 @@ package net.dmsg.android.ui
 
 import android.content.Intent
 import android.net.Uri
+import android.view.MotionEvent
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
@@ -103,10 +104,19 @@ internal fun mailWebUrl(raw: String): String? = runCatching { URI(raw) }.getOrNu
     fallbackText: String,
     client: ClientController,
     modifier: Modifier = Modifier,
+    allowRemoteImages: Boolean = false,
+    embeddedWebView: Boolean = true,
 ) {
     // Android text spans cannot represent table cells, preformatted whitespace or list numbers.
-    if (remember(html) { "<table" in html || "<pre" in html || "<ol" in html }) {
-        MailHtml(html, false, client, modifier.height(260.dp))
+    if (embeddedWebView && remember(html) { "<table" in html || "<pre" in html || "<ol" in html }) {
+        MailHtml(
+            html = html,
+            remote = allowRemoteImages,
+            client = client,
+            modifier = modifier.height(260.dp),
+            tag = "mail-inline-formatted-body",
+            nestedScroll = true,
+        )
         return
     }
     val open = mailBrowser(client)
@@ -134,7 +144,14 @@ internal fun mailWebUrl(raw: String): String? = runCatching { URI(raw) }.getOrNu
     }
 }
 
-@Composable internal fun MailHtml(html: String, remote: Boolean, client: ClientController, modifier: Modifier = Modifier.fillMaxSize()) {
+@Composable internal fun MailHtml(
+    html: String,
+    remote: Boolean,
+    client: ClientController,
+    modifier: Modifier = Modifier.fillMaxSize(),
+    tag: String = "mail-formatted-body",
+    nestedScroll: Boolean = false,
+) {
     val open = mailBrowser(client)
     val colors = MaterialTheme.colorScheme
     val text = colors.onSurface.toArgb() and 0xFFFFFF
@@ -143,8 +160,11 @@ internal fun mailWebUrl(raw: String): String? = runCatching { URI(raw) }.getOrNu
     val surface2 = colors.surfaceVariant.toArgb() and 0xFFFFFF
     val line = colors.outlineVariant.toArgb() and 0xFFFFFF
     val zoom = (LocalDensity.current.fontScale * 100).toInt()
+    val listIndent = remember(zoom) {
+        String.format(java.util.Locale.US, "%.2fem", (1.6 + 0.65 * (zoom / 100.0)).coerceIn(1.6, 3.2))
+    }
     // Only the core-sanitized document enters the view. Network images require per-message consent.
-    val document = remember(html, remote, text, muted, link, surface2, line, zoom) {
+    val document = remember(html, remote, text, muted, link, surface2, line, listIndent) {
         val images = if (remote) "https: data:" else "data:"
         """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
             <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src $images; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
@@ -155,7 +175,7 @@ internal fun mailWebUrl(raw: String): String? = runCatching { URI(raw) }.getOrNu
             p,ul,ol,blockquote,pre,table {margin:0.6em 0}
             body>:first-child {margin-top:0} body>:last-child {margin-bottom:0}
             a {color:#${"%06x".format(link)}}
-            ul,ol {padding-inline-start:${2.25 * zoom / 100}em}
+            ul,ol {padding-inline-start:$listIndent}
             blockquote {border-inline-start:3px solid #${"%06x".format(line)};padding-inline-start:0.85em;margin-inline-start:0;color:#${"%06x".format(muted)}}
             code {font-family:monospace;font-size:0.88em;background:#${"%06x".format(surface2)};padding:0.12em 0.35em;border-radius:4px}
             pre {background:#${"%06x".format(surface2)};border:1px solid #${"%06x".format(line)};border-radius:8px;padding:0.75em 0.9em;overflow-x:auto;white-space:pre-wrap}
@@ -167,11 +187,25 @@ internal fun mailWebUrl(raw: String): String? = runCatching { URI(raw) }.getOrNu
             img {max-width:100%;height:auto}
             </style></head><body dir="auto">$html</body></html>"""
     }
-    key(document, zoom) {
-        AndroidView(modifier = modifier.testTag("mail-formatted-body"), factory = { context ->
+    key(document, zoom, tag, nestedScroll) {
+        AndroidView(modifier = modifier.testTag(tag), factory = { context ->
             WebView(context).apply {
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+                if (nestedScroll) {
+                    setOnTouchListener { view, event ->
+                        when (event.actionMasked) {
+                            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+                                val scrollable = view.canScrollVertically(-1) || view.canScrollVertically(1)
+                                view.parent?.requestDisallowInterceptTouchEvent(scrollable)
+                            }
+                            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                                view.parent?.requestDisallowInterceptTouchEvent(false)
+                            }
+                        }
+                        false
+                    }
+                }
                 settings.apply {
                     javaScriptEnabled = false
                     allowFileAccess = false

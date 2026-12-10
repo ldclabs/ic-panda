@@ -3267,6 +3267,7 @@ export default {
     "emailWriteMode": "Yaz",
     "emailPreviewMode": "Önizleme",
     "emailPreviewEmpty": "Henüz önizlenecek bir içerik yok.",
+    "emailBodyTooLong": "İçerik çok uzun.",
     "emailFormatBold": "Kalın",
     "emailFormatItalic": "İtalik",
     "emailFormatStrike": "Üstü çizili",

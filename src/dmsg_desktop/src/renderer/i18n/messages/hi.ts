@@ -3267,6 +3267,7 @@ export default {
     "emailWriteMode": "लिखें",
     "emailPreviewMode": "प्रीव्यू",
     "emailPreviewEmpty": "प्रीव्यू करने के लिए अभी कुछ नहीं है।",
+    "emailBodyTooLong": "सामग्री बहुत लंबी है।",
     "emailFormatBold": "बोल्ड",
     "emailFormatItalic": "इटैलिक",
     "emailFormatStrike": "स्ट्राइकथ्रू",

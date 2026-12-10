@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import net.dmsg.android.R
 import net.dmsg.android.core.*
@@ -123,26 +124,44 @@ internal fun EmailComposeDialog(
     val availableFrom = draft.from.isBlank() || draft.from in fromChoices
     val needsHtml = draft.bodyFormat == "markdown" && (previewing || draft.attachments.isNotEmpty())
     val markdownSource = draft.body.takeIf { needsHtml }
-    val rendered = key(markdownSource) {
-        produceState<Result<String>?>(null) {
-            if (markdownSource != null) {
-                value = withContext(Dispatchers.Default) {
-                    runCatching { net.dmsg.core.renderEmailMarkdown(markdownSource) }
-                }
-            }
-        }.value
+    var renderedSource by remember(draftKey) { mutableStateOf<String?>(null) }
+    var renderedResult by remember(draftKey) { mutableStateOf<Result<String>?>(null) }
+    var lastHtmlBytes by remember(draftKey) { mutableIntStateOf(0) }
+    LaunchedEffect(markdownSource, previewing) {
+        if (markdownSource == null) {
+            renderedSource = null
+            renderedResult = null
+            if (draft.bodyFormat != "markdown") lastHtmlBytes = 0
+            return@LaunchedEffect
+        }
+        if (markdownSource.isBlank()) {
+            renderedSource = markdownSource
+            renderedResult = Result.success("")
+            lastHtmlBytes = 0
+            return@LaunchedEffect
+        }
+        if (!previewing) delay(150)
+        val result = withContext(Dispatchers.Default) {
+            runCatching { net.dmsg.core.renderEmailMarkdown(markdownSource) }
+        }
+        renderedSource = markdownSource
+        renderedResult = result
+        result.getOrNull()?.let { lastHtmlBytes = it.toByteArray().size }
     }
-    val previewHtml = rendered?.getOrNull()
-    val attachmentPlan = remember(draft.attachments, draft.subject, draft.body, previewHtml, externalCount) {
+    val currentResult = renderedResult?.takeIf { renderedSource == markdownSource }
+    val previewHtml = currentResult?.getOrNull()
+    val attachmentPlan = remember(draft.attachments, draft.subject, draft.body, draft.bodyFormat, previewHtml, lastHtmlBytes, externalCount) {
         val bodyBytes = draft.body.toByteArray().size
-        val htmlBytes = previewHtml?.toByteArray()?.size ?: 0
+        val htmlBytes = if (draft.bodyFormat == "markdown") {
+            previewHtml?.toByteArray()?.size ?: lastHtmlBytes.takeIf { it > 0 } ?: bodyBytes
+        } else 0
         classifyEmailAttachments(
             items = draft.attachments,
             basePayloadBytes = draft.subject.toByteArray().size + bodyBytes + htmlBytes,
             hasExternal = externalCount > 0,
         )
     }
-    val canSend = (!needsHtml || previewHtml != null) && !sending && !draft.uncertain && !invalid && !incompatibleAlias && availableFrom &&
+    val canSend = currentResult?.isFailure != true && !sending && !draft.uncertain && !invalid && !incompatibleAlias && availableFrom &&
         toList.isNotEmpty() &&
         allRecipients.size <= 20 &&
         attachmentPlan.oversized.isEmpty() &&
@@ -393,19 +412,29 @@ internal fun EmailComposeDialog(
                     }
                 }
             }
-            rendered?.exceptionOrNull()?.let { Text(emailSendError(client.errorCode(it)), color = MaterialTheme.colorScheme.error) }
+            currentResult?.exceptionOrNull()?.let {
+                Notice(emailSendError(client.errorCode(it)), warning = true)
+            }
             if (draft.bodyFormat == "markdown" && previewing) {
-                Box(Modifier.fillMaxWidth().heightIn(min = 200.dp).padding(vertical = 16.dp).testTag("mail-compose-preview")) {
-                    if (rendered == null) {
-                        CircularProgressIndicator()
-                    } else if (previewHtml != null && previewHtml.isBlank()) {
-                        Text(
-                            str(R.string.email_preview_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    } else if (previewHtml != null) {
-                        MailHtml(previewHtml, false, client, Modifier.fillMaxWidth().height(260.dp))
+                if (currentResult?.isFailure != true) {
+                    Box(Modifier.fillMaxWidth().heightIn(min = 200.dp).padding(vertical = 16.dp).testTag("mail-compose-preview")) {
+                        if (currentResult == null) {
+                            CircularProgressIndicator()
+                        } else if (previewHtml != null && previewHtml.isBlank()) {
+                            Text(
+                                str(R.string.email_preview_empty),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else if (previewHtml != null) {
+                            MailHtml(
+                                html = previewHtml,
+                                remote = false,
+                                client = client,
+                                modifier = Modifier.fillMaxWidth().height(260.dp),
+                                nestedScroll = true,
+                            )
+                        }
                     }
                 }
             } else {
@@ -626,6 +655,7 @@ internal fun emailSendError(code: String): String = when (code) {
     "REKEY_REQUIRED" -> str(R.string.mail_recipient_key_stale)
     "POLICY_STALE" -> str(R.string.mail_policy_stale)
     "EMAIL_RECIPIENT_KEY_MISSING" -> str(R.string.mail_recipient_key_missing)
+    "QUOTA_EXCEEDED" -> str(R.string.email_body_too_long)
     else -> errorText(code)
 }
 

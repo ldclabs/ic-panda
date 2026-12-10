@@ -130,6 +130,7 @@
     <string name="email_bcc" formatted="false">"Cci"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"Vous avez reçu ce message en copie cachée (Cci). Répondre à tous révélera votre adresse à tous les participants."</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"Répondre à tous à un message en Cci ?"</string>
+    <string name="email_body_too_long" formatted="false">"Le contenu est trop long."</string>
     <string name="email_catch_all" formatted="false">"Recevoir toutes les adresses du domaine"</string>
     <string name="email_cc" formatted="false">"Cc"</string>
     <string name="email_choose_outbound" formatted="false">"Choisir les adresses d’envoi"</string>

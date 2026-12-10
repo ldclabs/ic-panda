@@ -3281,6 +3281,7 @@ const messages = {
     "emailWriteMode": "Write",
     "emailPreviewMode": "Preview",
     "emailPreviewEmpty": "Nothing to preview yet.",
+    "emailBodyTooLong": "This message is too long.",
     "emailFormatBold": "Bold",
     "emailFormatItalic": "Italic",
     "emailFormatStrike": "Strikethrough",

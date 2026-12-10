@@ -3267,6 +3267,7 @@ export default {
     "emailWriteMode": "Tulis",
     "emailPreviewMode": "Pratonton",
     "emailPreviewEmpty": "Tiada apa-apa untuk dipratonton lagi.",
+    "emailBodyTooLong": "Kandungan terlalu panjang.",
     "emailFormatBold": "Tebal",
     "emailFormatItalic": "Condong",
     "emailFormatStrike": "Garis batal",

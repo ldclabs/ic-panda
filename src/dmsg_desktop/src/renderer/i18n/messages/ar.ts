@@ -3277,6 +3277,7 @@ export default {
     "emailWriteMode": "كتابة",
     "emailPreviewMode": "معاينة",
     "emailPreviewEmpty": "لا يوجد شيء للمعاينة بعد.",
+    "emailBodyTooLong": "المحتوى طويل جدًا.",
     "emailFormatBold": "غامق",
     "emailFormatItalic": "مائل",
     "emailFormatStrike": "يتوسطه خط",

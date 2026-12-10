@@ -130,6 +130,7 @@
     <string name="email_bcc" formatted="false">"Bcc"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"Bạn nhận được thư này dưới dạng bản sao ẩn (Bcc). Trả lời tất cả sẽ tiết lộ địa chỉ của bạn cho mọi người trong chuỗi thư."</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"Trả lời tất cả cho thư Bcc?"</string>
+    <string name="email_body_too_long" formatted="false">"Nội dung quá dài."</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
     <string name="email_cc" formatted="false">"Cc"</string>
     <string name="email_choose_outbound" formatted="false">"Choose outbound addresses"</string>
