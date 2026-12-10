@@ -6,6 +6,48 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
+## [2.2.0] - 2026-12-10
+
+- Support multi-account custom-domain (BYOD) prefix delegation backed by
+  hybrid-signed `DomainRoutingManifest` records (`COSE_Sign`,
+  `dmsg/email-domain-manifest/1`). Domain owners can assign, manage and revoke
+  member prefixes with seat/prefix quota visibility, ContactPicker selection and
+  force-unbind warnings; invited accounts can accept, decline or leave shared
+  domain mailboxes and send from delegated addresses in Compose. Refresh
+  authoritative owner domain views before signing, re-sign manifests
+  automatically after root or device key updates, keep delegated routes and
+  BYOD PQMail/1 directory keys publishing and renewing across primary and
+  standby devices with short retry backoff, and expose the `email/domain_member`
+  daemon RPC.
+- Add opt-in semantic Markdown rich-text email compose and preview (`plain` or
+  `markdown` body format) via a pure-Rust allowlisted renderer
+  (`email/render_markdown`) so native `dmsg-email/1`, PQMail/1, Sent copies and
+  SMTP `multipart/alternative` messages share identical sanitized HTML while
+  preserving plain-text bodies verbatim and keeping encrypted cloud links in
+  both alternatives. Include a lightweight formatting toolbar with symmetric
+  `*` italic toggling, Write/Preview switching with error Retry, draft
+  persistence, semantic reader CSS, debounced HTML byte-size estimates alongside
+  attachments (with exact send-time verification and responsive Send /
+  `Cmd+Enter`), localized `QUOTA_EXCEEDED` notices and 23-language translations.
+- Add legacy received letter management, quick actions and batch mailbox
+  operations (`email/mark_batch` and `email/screener_decide_batch`, up to 200
+  items with idempotent no-op skips and per-item failure reporting). Legacy
+  letters now clear unread state on open and can be marked read/unread or
+  archived while keeping inbox unread counts and notifications consistent. Add
+  row hover/focus quick actions, right-click context menus with offline reply
+  fallback, keyboard shortcuts (`E`, `Delete`/`Cmd+Backspace`, `Shift+U`, `S`,
+  `Cmd/Ctrl+A`, `Shift+Arrow`, `Esc`), session-scoped Undo toasts, and
+  multi-select batch bars/panes with Screener delete confirmation, failed-item
+  retention and strict session/account scope guards.
+- Emit typed email send error codes (`EMAIL_OUTBOUND_PLAN_REQUIRED`,
+  `EMAIL_SENDER_REQUIRED`, `EMAIL_RECIPIENT_INVALID`,
+  `EMAIL_RECIPIENT_NOT_FOUND`) instead of opaque `INVALID_INPUT` / `NOT_FOUND`,
+  distinguishing Free-account outbound limits from missing sender selection.
+  Validate recipients upfront in Compose, block external recipients before
+  sending when outbound email requires a paid plan (while keeping native
+  `@handle` and account ID mail available) and map all send error codes to
+  localized notices across all 23 languages.
+
 ## [2.1.1] - 2026-12-09
 
 - Smooth daemon handoff during updates and restarts: `dmsg start` now waits for
@@ -1282,6 +1324,7 @@ The fixes below are also part of the `1.6.1-beta.1` source tag.
 
 The first release of the dMsg client.
 
+[2.2.0]: https://github.com/ldclabs/ic-panda/compare/2.1.1...2.2.0
 [2.1.1]: https://github.com/ldclabs/ic-panda/compare/2.1.0...2.1.1
 [2.1.0]: https://github.com/ldclabs/ic-panda/compare/2.0.0...2.1.0
 [2.1.0-beta.3]: https://github.com/ldclabs/ic-panda/compare/2.1.0-beta.2...2.1.0-beta.3

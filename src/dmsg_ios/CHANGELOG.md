@@ -5,6 +5,45 @@ independently of the desktop and CLI release. TestFlight build numbers are
 tracked separately. Build and device-test evidence is recorded in
 [`VALIDATION.md`](VALIDATION.md).
 
+## 2.2.0
+
+### Build 51 — 2026-12-10
+
+- Support multi-account custom-domain (BYOD) prefix delegation backed by
+  hybrid-signed `DomainRoutingManifest` records (`COSE_Sign`,
+  `dmsg/email-domain-manifest/1`). Domain owners can assign, manage and revoke
+  member prefixes with force-unbind confirmation; invited accounts can accept,
+  decline or leave shared domain mailboxes and compose from delegated addresses.
+  Refresh authoritative owner domain views before signing, re-sign manifests
+  after root or device key updates and keep delegated routes and BYOD PQMail/1
+  directory keys publishing and renewing across primary and standby devices
+  with short retry backoff.
+- Add opt-in semantic Markdown rich-text email compose and preview (`plain` or
+  `markdown` body format) using a pure-Rust allowlisted renderer so native
+  `dmsg-email/1`, PQMail/1, Sent copies and SMTP `multipart/alternative`
+  messages share identical sanitized HTML while preserving plain-text bodies
+  verbatim and keeping encrypted cloud links in both alternatives. Add a
+  formatting toolbar with symmetric `*` italic toggling, Write/Preview
+  switching, draft persistence, semantic reader styling, an auto-expanding
+  IME-safe `EmailBodyEditor` with guarded selection callbacks, debounced HTML
+  byte-size estimates alongside attachments and 23-language translations.
+- Add legacy received letter read/archive support (clearing unread state on
+  open and updating reader toolbar and swipe actions without trash/star) plus
+  multi-select batch operations with a Select entry, row context menu,
+  select-all/done toolbar with selection count, bottom batch bar, iPad
+  multi-select placeholder and Screener batch delete confirmation. Keep
+  displaying batch outcome notices across folder switches or selection exit
+  while scoping selection mutations to the original folder and selectable items.
+- Emit typed email send error codes (`EMAIL_OUTBOUND_PLAN_REQUIRED`,
+  `EMAIL_SENDER_REQUIRED`, `EMAIL_RECIPIENT_INVALID`,
+  `EMAIL_RECIPIENT_NOT_FOUND`) instead of raw `INVALID_INPUT` / `NOT_FOUND`,
+  distinguishing Free-account outbound limits from missing sender selection.
+  Validate recipients upfront in Compose, disable Send with an inline notice
+  when external recipients require a paid plan (while keeping native `@handle`
+  and account ID mail available), auto-expand the Sender row on
+  `EMAIL_SENDER_REQUIRED` when outbound choices exist and map all send errors
+  to localized notices across all 23 languages.
+
 ## 2.1.1
 
 ### Build 50 — 2026-12-09
