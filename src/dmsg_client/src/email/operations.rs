@@ -393,25 +393,26 @@ fn flag_resealed_forward(summary: &mut EmailMessageSummary) {
     }
 }
 
-/// Normalize `body_format` and render semantic Markdown into allowlisted HTML
-/// when `body_format` is `"markdown"` and no explicit HTML override was provided.
-pub(crate) fn resolve_compose_input(input: &ComposeEmailInput) -> Result<ComposeEmailInput> {
-    let mut resolved = input.clone();
-    match resolved.body_format.as_deref() {
-        None | Some("") | Some("plain") => Ok(resolved),
-        Some("markdown") => {
-            if resolved
-                .html
-                .as_deref()
-                .is_none_or(|html| html.trim().is_empty())
-                && !resolved.text.trim().is_empty()
-            {
-                resolved.html = Some(mime::render_email_markdown(&resolved.text));
-            }
-            Ok(resolved)
-        }
+fn uses_markdown(input: &ComposeEmailInput) -> Result<bool> {
+    match input.body_format.as_deref() {
+        None | Some("") | Some("plain") => Ok(false),
+        Some("markdown") => Ok(true),
         Some(_) => Err(dmsg_types::invalid("body_format")),
     }
+}
+
+/// Render once before sending, keeping attachments in the original allocation.
+pub(super) fn resolve_compose_input(mut input: ComposeEmailInput) -> Result<ComposeEmailInput> {
+    if uses_markdown(&input)?
+        && input
+            .html
+            .as_deref()
+            .is_none_or(|html| html.trim().is_empty())
+        && !input.text.trim().is_empty()
+    {
+        input.html = Some(mime::render_email_markdown(&input.text)?);
+    }
+    Ok(input)
 }
 
 /// Discover first-contact SMTP keys (and refresh expired pins) through the authenticated
@@ -425,8 +426,7 @@ pub async fn plan_email_send<H: Hold>(
     raw_h: &H,
     input: &ComposeEmailInput,
 ) -> Result<RecipientDeliveryPlan> {
-    let input = resolve_compose_input(input)?;
-    let input = &input;
+    uses_markdown(input)?;
     let h = Unlocked::new(raw_h).await?;
     if !pqmail::pqmail_allowed(input) {
         return h.with(|c| c.plan_recipient_groups(input)).await;
@@ -632,7 +632,7 @@ async fn send_email_inner<H: Hold>(
     input: ComposeEmailInput,
     fixed: Option<FixedInternalDelivery<'_>>,
 ) -> Result<Json> {
-    let input = resolve_compose_input(&input)?;
+    let input = resolve_compose_input(input)?;
     let h = Unlocked::new(raw_h).await?;
     let recipient_count = input
         .to

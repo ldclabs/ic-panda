@@ -69,7 +69,9 @@ struct EmailFormattedText: Equatable {
 private func clampUTF16(_ offset: Int, in text: String) -> String.Index {
     let clamped = max(0, min(offset, text.utf16.count))
     let utf16Index = text.utf16.index(text.utf16.startIndex, offsetBy: clamped)
-    return String.Index(utf16Index, within: text) ?? text.endIndex
+    if let index = String.Index(utf16Index, within: text) { return index }
+    let range = (text as NSString).rangeOfComposedCharacterSequence(at: clamped)
+    return String.Index(utf16Offset: range.location, in: text)
 }
 
 private func utf16Offset(of index: String.Index, in text: String) -> Int {
@@ -88,18 +90,17 @@ private func wrapInline(
     let markerUTF16 = marker.utf16.count
 
     if !selected.isEmpty {
-        if startOff >= markerUTF16,
-           endOff + markerUTF16 <= text.utf16.count {
-            let beforeStart = clampUTF16(startOff - markerUTF16, in: text)
-            let afterEnd = clampUTF16(endOff + markerUTF16, in: text)
-            if text[beforeStart..<start] == marker && text[end..<afterEnd] == marker {
-                let updated = String(text[..<beforeStart]) + selected + String(text[afterEnd...])
-                return EmailFormattedText(
-                    text: updated,
-                    startUTF16: startOff - markerUTF16,
-                    endUTF16: endOff - markerUTF16
-                )
-            }
+        let before = text[..<start]
+        let after = text[end...]
+        // A single star cannot be removed from a bold-only delimiter.
+        let boldOnly = marker == "*" && before.hasSuffix("**") && !before.hasSuffix("***")
+        if !boldOnly, before.hasSuffix(marker), after.hasPrefix(marker) {
+            let updated = String(before.dropLast(marker.count)) + selected + String(after.dropFirst(marker.count))
+            return EmailFormattedText(
+                text: updated,
+                startUTF16: startOff - markerUTF16,
+                endUTF16: endOff - markerUTF16
+            )
         }
         let updated = String(text[..<start]) + marker + selected + marker + String(text[end...])
         return EmailFormattedText(
@@ -125,7 +126,8 @@ private func toggleLinePrefix(
     prefix: (Int) -> String
 ) -> EmailFormattedText {
     let lineStart = text[..<start].lastIndex(of: "\n").map { text.index(after: $0) } ?? text.startIndex
-    let lineEnd = text[end...].firstIndex(of: "\n") ?? text.endIndex
+    let lastSelected = start < end ? text.index(before: end) : end
+    let lineEnd = text[lastSelected...].firstIndex(of: "\n") ?? text.endIndex
     let block = String(text[lineStart..<lineEnd])
     let lines = block.components(separatedBy: "\n")
     let nonEmpty = lines.filter { !$0.isEmpty }
@@ -141,8 +143,9 @@ private func toggleLinePrefix(
 
     let lineStartOff = utf16Offset(of: lineStart, in: text)
     let updated = String(text[..<lineStart]) + updatedBlock + String(text[lineEnd...])
-    if start == end && block.isEmpty {
-        let caret = lineStartOff + updatedBlock.utf16.count
+    if start == end {
+        let relative = utf16Offset(of: start, in: text) - lineStartOff
+        let caret = lineStartOff + max(0, relative + updatedBlock.utf16.count - block.utf16.count)
         return EmailFormattedText(text: updated, startUTF16: caret, endUTF16: caret)
     }
     return EmailFormattedText(
@@ -259,36 +262,52 @@ func applyEmailMarkdown(
     }
 }
 
-func applyEmailMarkdown(
-    _ text: String,
-    selection: TextSelection?,
-    action: EmailFormatAction
-) -> (String, TextSelection) {
-    let (startUTF16, endUTF16): (Int, Int) = {
-        guard let indices = selection?.indices else {
-            let end = text.utf16.count
-            return (end, end)
-        }
-        switch indices {
-        case .selection(let range):
-            return (utf16Offset(of: range.lowerBound, in: text), utf16Offset(of: range.upperBound, in: text))
-        case .multiSelection(let rangeSet):
-            if let range = rangeSet.ranges.first {
-                return (utf16Offset(of: range.lowerBound, in: text), utf16Offset(of: range.upperBound, in: text))
-            }
-            let end = text.utf16.count
-            return (end, end)
-        @unknown default:
-            let end = text.utf16.count
-            return (end, end)
-        }
-    }()
+/// Keep the selection in the native editor's UTF-16 coordinate space as the draft changes.
+struct EmailBodyEditor: UIViewRepresentable {
+    @Binding var text: String
+    @Binding var selection: NSRange?
 
-    let result = applyEmailMarkdown(text, startUTF16: startUTF16, endUTF16: endUTF16, action: action)
-    let startIdx = clampUTF16(result.startUTF16, in: result.text)
-    let endIdx = clampUTF16(result.endUTF16, in: result.text)
-    let nextSelection = startIdx == endIdx
-        ? TextSelection(insertionPoint: startIdx)
-        : TextSelection(range: startIdx..<endIdx)
-    return (result.text, nextSelection)
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UITextView {
+        let view = UITextView()
+        view.font = .preferredFont(forTextStyle: .body)
+        view.adjustsFontForContentSizeCategory = true
+        view.backgroundColor = .clear
+        view.accessibilityLabel = String(localized: "Message")
+        view.accessibilityIdentifier = "email.compose.body"
+        view.delegate = context.coordinator
+        return view
+    }
+
+    func updateUIView(_ view: UITextView, context: Context) {
+        let coordinator = context.coordinator
+        coordinator.editor = self
+        view.isEditable = context.environment.isEnabled
+        guard view.text != text else { return }
+        coordinator.updating = true
+        defer { coordinator.updating = false }
+        let length = text.utf16.count
+        let start = min(selection?.location ?? length, length)
+        let range = NSRange(location: start, length: min(selection?.length ?? 0, length - start))
+        view.text = text
+        view.selectedRange = range
+    }
+
+    final class Coordinator: NSObject, UITextViewDelegate {
+        var editor: EmailBodyEditor
+        var updating = false
+
+        init(_ editor: EmailBodyEditor) { self.editor = editor }
+
+        func textViewDidChange(_ view: UITextView) {
+            guard !updating else { return }
+            editor.text = view.text
+            editor.selection = view.selectedRange
+        }
+
+        func textViewDidChangeSelection(_ view: UITextView) {
+            if !updating { editor.selection = view.selectedRange }
+        }
+    }
 }

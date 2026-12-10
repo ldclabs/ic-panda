@@ -3650,13 +3650,13 @@ mod tests {
         };
 
         // Default / plain leaves html untouched so Markdown punctuation is never unexpectedly altered.
-        let plain_default = operations::resolve_compose_input(&base(None, None)).unwrap();
+        let plain_default = operations::resolve_compose_input(base(None, None)).unwrap();
         assert!(plain_default.html.is_none());
-        let plain_explicit = operations::resolve_compose_input(&base(Some("plain"), None)).unwrap();
+        let plain_explicit = operations::resolve_compose_input(base(Some("plain"), None)).unwrap();
         assert!(plain_explicit.html.is_none());
 
         // Markdown opt-in renders allowlisted semantic HTML while keeping plain text intact.
-        let md = operations::resolve_compose_input(&base(Some("markdown"), None)).unwrap();
+        let md = operations::resolve_compose_input(base(Some("markdown"), None)).unwrap();
         let html = md.html.as_deref().expect("markdown generates html");
         assert!(html.contains("<h2>Summary</h2>"));
         assert!(html.contains("<strong>v2.2</strong>"));
@@ -3680,13 +3680,13 @@ mod tests {
 
         // Explicit HTML override is preserved verbatim.
         let explicit =
-            operations::resolve_compose_input(&base(Some("markdown"), Some("<p>Custom</p>")))
+            operations::resolve_compose_input(base(Some("markdown"), Some("<p>Custom</p>")))
                 .unwrap();
         assert_eq!(explicit.html.as_deref(), Some("<p>Custom</p>"));
 
         // Unknown body_format fails validation.
         assert!(matches!(
-            operations::resolve_compose_input(&base(Some("rtf"), None)),
+            operations::resolve_compose_input(base(Some("rtf"), None)),
             Err(Error::InvalidInput(msg)) if msg == "body_format"
         ));
     }

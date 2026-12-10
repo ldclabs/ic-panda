@@ -98,7 +98,7 @@
   let previewHtml = $state('')
   let previewLoading = $state(false)
   let previewError = $state('')
-  let previewSeq = 0
+  let renderedSource = $state<string | null>(null)
   const dark = new MediaQuery('(prefers-color-scheme: dark)')
   let attachments = $state<ComposeAttachmentItem[]>(saved?.attachments ?? [])
   let cloudExpiryDays = $state(saved?.cloudExpiryDays ?? '7')
@@ -135,7 +135,7 @@
   const attachmentPlan = $derived(
     classifyComposeAttachments(
       attachments,
-      new TextEncoder().encode(subject + body).length + (bodyFormat === 'markdown' ? new TextEncoder().encode(previewHtml || body).length : 0),
+      new TextEncoder().encode(subject + body).length + (bodyFormat === 'markdown' ? new TextEncoder().encode(previewHtml).length : 0),
       externalCount > 0
     )
   )
@@ -213,6 +213,7 @@
   const availableFrom = $derived(fromOptions.some(option => option.value === fromIdentity))
   const canSend = $derived(
     !busy &&
+      (bodyFormat !== 'markdown' || !attachments.length || renderedSource === body) &&
       !attaching && !uncertain && !incompatibleAlias && availableFrom &&
       toList.length > 0 &&
       !tooManyRecipients &&
@@ -227,7 +228,6 @@
   $effect(() => {
     if (!open) {
       generation += 1
-      previewSeq += 1
       attaching = false
       error = ''
       previewLoading = false
@@ -255,44 +255,38 @@
   })
 
   $effect(() => {
-    if (bodyFormat !== 'markdown') {
-      previewSeq += 1
-      previewMode = 'write'
-      previewHtml = ''
-      previewLoading = false
-      previewError = ''
-      return
-    }
-    if (!open || previewMode !== 'preview') return
+    if (bodyFormat !== 'markdown') previewMode = 'write'
+    const needsHtml = open && bodyFormat === 'markdown' && (previewMode === 'preview' || attachments.length > 0)
     const text = body
+    renderedSource = null
+    previewHtml = ''
+    previewLoading = false
+    previewError = ''
+    if (!needsHtml) return
     if (!text.trim()) {
-      previewSeq += 1
-      previewHtml = ''
-      previewLoading = false
-      previewError = ''
+      renderedSource = text
       return
     }
-    const seq = ++previewSeq
+
+    let active = true
     previewLoading = true
-    previewError = ''
-    void call<{ html?: string }>('email/render_markdown', { text })
-      .then((res) => {
-        if (seq !== previewSeq) return
-        previewHtml = res?.html ?? ''
-      })
-      .catch((e) => {
-        if (seq !== previewSeq) return
-        previewError = errorText(e)
-      })
-      .finally(() => {
-        if (seq === previewSeq) previewLoading = false
-      })
+    const timer = setTimeout(async () => {
+      try {
+        const res = await call<{ html: string }>('email/render_markdown', { text })
+        if (active) {
+          previewHtml = res.html
+          renderedSource = text
+        }
+      } catch (e) {
+        if (active) previewError = errorText(e)
+      } finally {
+        if (active) previewLoading = false
+      }
+    }, previewMode === 'preview' ? 0 : 150)
+    return () => { active = false; clearTimeout(timer) }
   })
 
-  onDestroy(() => {
-    generation += 1
-    previewSeq += 1
-  })
+  onDestroy(() => { generation += 1 })
 
   function previewSrcdoc(html: string): string {
     void dark.current
@@ -674,15 +668,16 @@
         {/if}
       </div>
 
+      {#if previewError}
+        <Notice id="email-compose-preview-error" tone="danger">{previewError}</Notice>
+      {/if}
       {#if bodyFormat === 'markdown' && previewMode === 'preview'}
         <div class="grid min-h-52 content-start gap-2 rounded-xl border border-line bg-paper p-3" data-testid="email-compose-preview">
-          {#if previewError}
-            <Notice tone="danger">{previewError}</Notice>
-          {:else if !body.trim()}
+          {#if !body.trim()}
             <p class="text-callout text-muted">{t('emailPreviewEmpty')}</p>
-          {:else if previewLoading && !previewHtml}
+          {:else if previewLoading}
             <p class="text-callout text-muted">{t('loading')}</p>
-          {:else}
+          {:else if renderedSource === body}
             <iframe
               title={t('emailPreviewMode')}
               sandbox=""
@@ -695,6 +690,7 @@
       {:else}
         <TextArea
           id="email-compose-body"
+          aria-describedby={previewError ? 'email-compose-preview-error' : undefined}
           bind:value={body}
           label={t('emailBodyLabel')}
           class="editor-writing"

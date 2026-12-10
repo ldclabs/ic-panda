@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
@@ -103,6 +104,11 @@ internal fun mailWebUrl(raw: String): String? = runCatching { URI(raw) }.getOrNu
     client: ClientController,
     modifier: Modifier = Modifier,
 ) {
+    // Android text spans cannot represent table cells, preformatted whitespace or list numbers.
+    if (remember(html) { "<table" in html || "<pre" in html || "<ol" in html }) {
+        MailHtml(html, false, client, modifier.height(260.dp))
+        return
+    }
     val open = mailBrowser(client)
     val linkColor = MaterialTheme.colorScheme.primary
     val rendered = remember(html, linkColor) {
@@ -128,7 +134,7 @@ internal fun mailWebUrl(raw: String): String? = runCatching { URI(raw) }.getOrNu
     }
 }
 
-@Composable private fun MailHtml(html: String, remote: Boolean, client: ClientController) {
+@Composable internal fun MailHtml(html: String, remote: Boolean, client: ClientController, modifier: Modifier = Modifier.fillMaxSize()) {
     val open = mailBrowser(client)
     val colors = MaterialTheme.colorScheme
     val text = colors.onSurface.toArgb() and 0xFFFFFF
@@ -138,7 +144,7 @@ internal fun mailWebUrl(raw: String): String? = runCatching { URI(raw) }.getOrNu
     val line = colors.outlineVariant.toArgb() and 0xFFFFFF
     val zoom = (LocalDensity.current.fontScale * 100).toInt()
     // Only the core-sanitized document enters the view. Network images require per-message consent.
-    val document = remember(html, remote, text, muted, link, surface2, line) {
+    val document = remember(html, remote, text, muted, link, surface2, line, zoom) {
         val images = if (remote) "https: data:" else "data:"
         """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
             <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src $images; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
@@ -149,7 +155,7 @@ internal fun mailWebUrl(raw: String): String? = runCatching { URI(raw) }.getOrNu
             p,ul,ol,blockquote,pre,table {margin:0.6em 0}
             body>:first-child {margin-top:0} body>:last-child {margin-bottom:0}
             a {color:#${"%06x".format(link)}}
-            ul,ol {padding-inline-start:1.45em}
+            ul,ol {padding-inline-start:${2.25 * zoom / 100}em}
             blockquote {border-inline-start:3px solid #${"%06x".format(line)};padding-inline-start:0.85em;margin-inline-start:0;color:#${"%06x".format(muted)}}
             code {font-family:monospace;font-size:0.88em;background:#${"%06x".format(surface2)};padding:0.12em 0.35em;border-radius:4px}
             pre {background:#${"%06x".format(surface2)};border:1px solid #${"%06x".format(line)};border-radius:8px;padding:0.75em 0.9em;overflow-x:auto;white-space:pre-wrap}
@@ -162,7 +168,7 @@ internal fun mailWebUrl(raw: String): String? = runCatching { URI(raw) }.getOrNu
             </style></head><body dir="auto">$html</body></html>"""
     }
     key(document, zoom) {
-        AndroidView(modifier = Modifier.fillMaxSize().testTag("mail-formatted-body"), factory = { context ->
+        AndroidView(modifier = modifier.testTag("mail-formatted-body"), factory = { context ->
             WebView(context).apply {
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS

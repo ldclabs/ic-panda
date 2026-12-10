@@ -587,11 +587,13 @@ final class MailContactUITests: XCTestCase {
             let body = app.textViews["email.compose.body"].firstMatch
             XCTAssertTrue(body.waitForExistence(timeout: 5))
             body.tap()
-            body.typeText("## Summary\n\nShip **v2.2** with notes.\n\n> Verified on iOS.\n\n")
+            body.typeText("## Summary\n\nShip v2.2: ")
             boldBtn.tap()
-            XCTAssertTrue((body.value as? String)?.contains("**") == true)
+            body.typeText("ready")
+            XCTAssertEqual(body.value as? String, "## Summary\n\nShip v2.2: **ready**")
             capture(app, "18-richtext-write-\(tag)")
-            modeControl.buttons.element(boundBy: 1).tap()
+            let previewLabel = ["ar": "معاينة", "zh-Hans": "预览"][language] ?? "Preview"
+            modeControl.buttons[previewLabel].tap()
             let preview = app.descendants(matching: .any)["email.compose.preview"].firstMatch
             XCTAssertTrue(preview.waitForExistence(timeout: 5), app.debugDescription)
             XCTAssertTrue(app.webViews.firstMatch.staticTexts["Summary"].waitForExistence(timeout: 8), app.debugDescription)

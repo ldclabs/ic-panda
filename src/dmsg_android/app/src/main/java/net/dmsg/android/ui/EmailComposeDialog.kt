@@ -32,6 +32,8 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import net.dmsg.android.R
 import net.dmsg.android.core.*
 import net.dmsg.android.platform.AppLanguage
@@ -119,16 +121,28 @@ internal fun EmailComposeDialog(
     val externalCount = allRecipients.count { externalMailRecipient(it, draft.from) }
     val incompatibleAlias = privacyAlias(draft.from) && externalCount < allRecipients.size
     val availableFrom = draft.from.isBlank() || draft.from in fromChoices
-    val attachmentPlan = remember(draft.attachments, draft.subject, draft.body, draft.bodyFormat, externalCount) {
+    val needsHtml = draft.bodyFormat == "markdown" && (previewing || draft.attachments.isNotEmpty())
+    val markdownSource = draft.body.takeIf { needsHtml }
+    val rendered = key(markdownSource) {
+        produceState<Result<String>?>(null) {
+            if (markdownSource != null) {
+                value = withContext(Dispatchers.Default) {
+                    runCatching { net.dmsg.core.renderEmailMarkdown(markdownSource) }
+                }
+            }
+        }.value
+    }
+    val previewHtml = rendered?.getOrNull()
+    val attachmentPlan = remember(draft.attachments, draft.subject, draft.body, previewHtml, externalCount) {
         val bodyBytes = draft.body.toByteArray().size
-        val estimatedHtmlBytes = if (draft.bodyFormat == "markdown") bodyBytes else 0
+        val htmlBytes = previewHtml?.toByteArray()?.size ?: 0
         classifyEmailAttachments(
             items = draft.attachments,
-            basePayloadBytes = draft.subject.toByteArray().size + bodyBytes + estimatedHtmlBytes,
+            basePayloadBytes = draft.subject.toByteArray().size + bodyBytes + htmlBytes,
             hasExternal = externalCount > 0,
         )
     }
-    val canSend = !sending && !draft.uncertain && !invalid && !incompatibleAlias && availableFrom &&
+    val canSend = (!needsHtml || previewHtml != null) && !sending && !draft.uncertain && !invalid && !incompatibleAlias && availableFrom &&
         toList.isNotEmpty() &&
         allRecipients.size <= 20 &&
         attachmentPlan.oversized.isEmpty() &&
@@ -379,19 +393,19 @@ internal fun EmailComposeDialog(
                     }
                 }
             }
+            rendered?.exceptionOrNull()?.let { Text(emailSendError(client.errorCode(it)), color = MaterialTheme.colorScheme.error) }
             if (draft.bodyFormat == "markdown" && previewing) {
-                val previewHtml = remember(draft.body) {
-                    if (draft.body.isBlank()) "" else net.dmsg.core.renderEmailMarkdown(draft.body)
-                }
                 Box(Modifier.fillMaxWidth().heightIn(min = 200.dp).padding(vertical = 16.dp).testTag("mail-compose-preview")) {
-                    if (previewHtml.isBlank()) {
+                    if (rendered == null) {
+                        CircularProgressIndicator()
+                    } else if (previewHtml != null && previewHtml.isBlank()) {
                         Text(
                             str(R.string.email_preview_empty),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    } else {
-                        InlineMailHtml(previewHtml, draft.body, client, Modifier.fillMaxWidth())
+                    } else if (previewHtml != null) {
+                        MailHtml(previewHtml, false, client, Modifier.fillMaxWidth().height(260.dp))
                     }
                 }
             } else {

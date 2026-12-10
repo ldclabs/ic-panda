@@ -4,20 +4,11 @@
 use base64::{Engine, engine::general_purpose::STANDARD as BASE64_STD};
 use serde::{Deserialize, Serialize};
 
-/// Build an SMTP relay request. Bcc belongs only to the delivery envelope, including
-/// when a native attachment requires submitting the complete RFC 5322 message.
-pub(super) fn outbound_request(
+/// Include cloud links in both alternatives that an external mail reader can display.
+pub(super) fn external_bodies(
     input: &super::ComposeEmailInput,
-    from: &str,
-    privacy_alias: bool,
-    to: &[String],
-    cc: &[String],
-    bcc: &[String],
-    pqmail_key_header: Option<&str>,
-) -> dmsg_types::Result<serde_json::Value> {
-    use dmsg_types::{Error, ensure_valid};
-    use mail_builder::{MessageBuilder, headers::address::Address};
-    use serde_json::json;
+) -> dmsg_types::Result<(String, Option<String>)> {
+    use dmsg_types::ensure_valid;
 
     let mut text = input.text.clone();
     let mut html = input.html.clone().filter(|v| !v.trim().is_empty());
@@ -34,6 +25,25 @@ pub(super) fn outbound_request(
             ));
         }
     }
+    Ok((text, html))
+}
+
+/// Build an SMTP relay request. Bcc belongs only to the delivery envelope, including
+/// when a native attachment requires submitting the complete RFC 5322 message.
+pub(super) fn outbound_request(
+    input: &super::ComposeEmailInput,
+    from: &str,
+    privacy_alias: bool,
+    to: &[String],
+    cc: &[String],
+    bcc: &[String],
+    pqmail_key_header: Option<&str>,
+) -> dmsg_types::Result<serde_json::Value> {
+    use dmsg_types::{Error, ensure_valid};
+    use mail_builder::{MessageBuilder, headers::address::Address};
+    use serde_json::json;
+
+    let (text, html) = external_bodies(input)?;
     let display = input
         .from_display_name
         .as_deref()
@@ -593,11 +603,13 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
             continue;
         }
 
-        // Standard allowed tag: emit only safe structural attributes (`colspan`, `rowspan`, `title`).
+        // Preserve numeric table spans, ordered list starts and escaped titles.
         out.push('<');
         out.push_str(&tag_name);
         for (k, v) in attrs {
-            if matches!(k.as_str(), "colspan" | "rowspan") && v.chars().all(|c| c.is_ascii_digit())
+            if (matches!(k.as_str(), "colspan" | "rowspan") || (tag_name == "ol" && k == "start"))
+                && !v.is_empty()
+                && v.chars().all(|c| c.is_ascii_digit())
             {
                 out.push(' ');
                 out.push_str(&k);
@@ -635,14 +647,16 @@ fn is_safe_link_url(url: &str) -> bool {
 /// to `https://`, `http://`, and `mailto:`, and Markdown images emit only their alt text so
 /// composed mail never embeds unrequested remote tracking pixels. Single newlines inside a
 /// paragraph render as `<br>` to match standard email composition.
-pub fn render_email_markdown(markdown: &str) -> String {
+///
+/// Returns `QuotaExceeded` if the full document exceeds the rendering budget.
+pub fn render_email_markdown(markdown: &str) -> dmsg_types::Result<String> {
     use pulldown_cmark::{Event, HeadingLevel, Options, Parser, Tag, TagEnd};
 
     const MAX_EVENTS: usize = 50_000;
     const MAX_OUTPUT_BYTES: usize = 2 * 1024 * 1024;
 
     if markdown.trim().is_empty() {
-        return String::new();
+        return Ok(String::new());
     }
 
     let options =
@@ -654,7 +668,6 @@ pub fn render_email_markdown(markdown: &str) -> String {
     let mut link_stack: Vec<bool> = Vec::new();
     let mut table_head_depth = 0usize;
     let mut table_body_stack: Vec<bool> = Vec::new();
-    let mut events = 0usize;
 
     let push_open = |out: &mut String, open_tags: &mut Vec<&'static str>, tag: &'static str| {
         out.push('<');
@@ -676,10 +689,9 @@ pub fn render_email_markdown(markdown: &str) -> String {
             }
         };
 
-    for event in parser {
-        events += 1;
-        if events > MAX_EVENTS || out.len() >= MAX_OUTPUT_BYTES {
-            break;
+    for (index, event) in parser.enumerate() {
+        if index >= MAX_EVENTS {
+            return Err(dmsg_types::Error::QuotaExceeded);
         }
         match event {
             Event::Start(tag) => match tag {
@@ -701,7 +713,11 @@ pub fn render_email_markdown(markdown: &str) -> String {
                     push_open(&mut out, &mut open_tags, "code");
                 }
                 Tag::List(None) => push_open(&mut out, &mut open_tags, "ul"),
-                Tag::List(Some(_)) => push_open(&mut out, &mut open_tags, "ol"),
+                Tag::List(Some(1)) => push_open(&mut out, &mut open_tags, "ol"),
+                Tag::List(Some(start)) => {
+                    out.push_str(&format!("<ol start=\"{start}\">"));
+                    open_tags.push("ol");
+                }
                 Tag::Item => push_open(&mut out, &mut open_tags, "li"),
                 Tag::Emphasis => push_open(&mut out, &mut open_tags, "em"),
                 Tag::Strong => push_open(&mut out, &mut open_tags, "strong"),
@@ -731,7 +747,16 @@ pub fn render_email_markdown(markdown: &str) -> String {
                         if table_head_depth > 0 { "th" } else { "td" },
                     );
                 }
-                Tag::Link { dest_url, .. } => {
+                Tag::Link {
+                    dest_url,
+                    link_type,
+                    ..
+                } => {
+                    let dest_url = if link_type == pulldown_cmark::LinkType::Email {
+                        format!("mailto:{dest_url}").into()
+                    } else {
+                        dest_url
+                    };
                     let url = dest_url.trim();
                     if is_safe_link_url(url) {
                         out.push_str("<a href=\"");
@@ -830,14 +855,11 @@ pub fn render_email_markdown(markdown: &str) -> String {
                 out.push_str("</code>");
             }
         }
+        if out.len() > MAX_OUTPUT_BYTES {
+            return Err(dmsg_types::Error::QuotaExceeded);
+        }
     }
-
-    while let Some(tag) = open_tags.pop() {
-        out.push_str("</");
-        out.push_str(tag);
-        out.push('>');
-    }
-    out
+    Ok(out)
 }
 
 fn decode_basic_html_entities(s: &str) -> String {
@@ -1081,7 +1103,7 @@ mod tests {
     #[test]
     fn render_email_markdown_emits_allowlisted_semantic_html_and_escapes_raw_html() {
         let md = "# Weekly update\n\n**Bold**, *italic*, ~~old~~, `code`.\nLine two.\n\n- [x] Shipped\n- [ ] Follow up\n\n> Quoted line\n\n| Col | Val |\n| --- | --- |\n| A | [dMsg](https://dmsg.net/?a=1&b=2) |\n\n[bad](javascript:alert(1)) ![px](https://evil.example/px.png)\n<script>alert(1)</script>";
-        let html = render_email_markdown(md);
+        let html = render_email_markdown(md).unwrap();
         assert!(html.contains("<h1>Weekly update</h1>"));
         assert!(html.contains("<strong>Bold</strong>"));
         assert!(html.contains("<em>italic</em>"));
@@ -1103,6 +1125,24 @@ mod tests {
         assert_eq!(san.blocked_remote_images, 0);
         assert_eq!(san.html, html);
 
-        assert_eq!(render_email_markdown("   \n\t "), "");
+        assert_eq!(render_email_markdown("   \n\t ").unwrap(), "");
+    }
+
+    #[test]
+    fn markdown_render_reports_limits_instead_of_delivering_a_partial_body() {
+        for source in ["*a* ".repeat(13_000), "a".repeat(2 * 1024 * 1024)] {
+            assert_eq!(
+                render_email_markdown(&source),
+                Err(dmsg_types::Error::QuotaExceeded)
+            );
+        }
+    }
+
+    #[test]
+    fn markdown_preserves_numbered_list_start_and_email_autolinks() {
+        let html = render_email_markdown("3. Contact <hello@example.org>").unwrap();
+        assert!(html.contains("<ol start=\"3\">"));
+        assert!(html.contains("href=\"mailto:hello@example.org\""));
+        assert_eq!(sanitize_email_html(&html, false).html, html);
     }
 }

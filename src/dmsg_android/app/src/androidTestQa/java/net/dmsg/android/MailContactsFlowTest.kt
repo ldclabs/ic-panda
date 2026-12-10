@@ -59,6 +59,32 @@ class MailContactsFlowTest {
         android.os.ParcelFileDescriptor.AutoCloseInputStream(ins.uiAutomation.executeShellCommand("cp ${file.absolutePath} $gallery/$name.png")).use { it.readBytes() }
     }
 
+    private fun checkFormattedView(needle: String, shot: String) {
+        fun findReader(view: android.view.View): android.webkit.WebView? = when (view) {
+            is android.webkit.WebView -> view
+            is android.view.ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { findReader(view.getChildAt(it)) }
+            else -> null
+        }
+        fun reader() = android.view.inspector.WindowInspector.getGlobalWindowViews().firstNotNullOfOrNull(::findReader)
+        compose.waitUntil(10_000) { compose.runOnUiThread { reader()?.progress == 100 } }
+        val painted = java.util.concurrent.atomic.AtomicBoolean()
+        compose.runOnUiThread {
+            reader()!!.postVisualStateCallback(1, object : android.webkit.WebView.VisualStateCallback() {
+                override fun onComplete(requestId: Long) { painted.set(true) }
+            })
+        }
+        compose.waitUntil(10_000) { painted.get() }
+        capture(shot)
+        val matches = java.util.concurrent.atomic.AtomicInteger()
+        compose.runOnUiThread {
+            val web = checkNotNull(reader())
+            web.setFindListener { _, count, complete -> if (complete) matches.set(count) }
+            web.findAllAsync(needle)
+        }
+        compose.waitUntil(10_000) { matches.get() > 0 }
+        compose.runOnUiThread { reader()?.clearMatches() }
+    }
+
     @After fun restoreAppearance() {
         val language = priorLanguage ?: return
         compose.activityRule.scenario.onActivity {
@@ -120,29 +146,7 @@ class MailContactsFlowTest {
         compose.onNodeWithTag("mail-recipients-toggle").performScrollTo().performClick()
         compose.onNodeWithText(str(R.string.mail_formatted)).performScrollTo().performClick()
         compose.onNodeWithTag("mail-formatted-body").assertIsDisplayed()
-        fun findReader(view: android.view.View): android.webkit.WebView? = when (view) {
-            is android.webkit.WebView -> view
-            is android.view.ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { findReader(view.getChildAt(it)) }
-            else -> null
-        }
-        fun reader() = android.view.inspector.WindowInspector.getGlobalWindowViews().firstNotNullOfOrNull(::findReader)
-        compose.waitUntil(10_000) { compose.runOnUiThread { reader()?.progress == 100 } }
-        val painted = java.util.concurrent.atomic.AtomicBoolean()
-        compose.runOnUiThread {
-            reader()!!.postVisualStateCallback(1, object : android.webkit.WebView.VisualStateCallback() {
-                override fun onComplete(requestId: Long) { painted.set(true) }
-            })
-        }
-        compose.waitUntil(10_000) { painted.get() }
-        capture("02c-formatted")
-        val matches = java.util.concurrent.atomic.AtomicInteger()
-        compose.runOnUiThread {
-            val web = checkNotNull(reader())
-            web.setFindListener { _, count, complete -> if (complete) matches.set(count) }
-            web.findAllAsync("revised schedule")
-        }
-        compose.waitUntil(10_000) { matches.get() > 0 }
-        compose.runOnUiThread { reader()?.clearMatches() }
+        checkFormattedView("revised schedule", "02c-formatted")
         compose.onNodeWithTag("mail-formatted-close").performClick()
         compose.onNodeWithContentDescription(str(R.string.text_reply_b4c9334)).performClick()
         compose.onNodeWithTag("mail-to").assert(hasText("leila@example.test"))
@@ -488,6 +492,22 @@ class MailContactsFlowTest {
         compose.runOnIdle { client.email.keyPublication.fail(client.email.keyPublication.begin(false), "OFFLINE") }
         compose.onNodeWithText(str(R.string.mail_key_unconfirmed)).performScrollTo().assertIsDisplayed()
         capture("alias-limit-key-offline")
+    }
+
+    @Test fun richTextPreviewKeepsNumberedListsAndCodeBlocks() {
+        prepare()
+        route("email")
+        compose.runOnIdle {
+            client.email.editors.open(MailComposition(to = "@reader", body = "3. Review\n4. Send\n\n```\nx = 1\ny = 2\n```"))
+        }
+        compose.onNodeWithTag("mail-format-toggle").performClick()
+        compose.onNodeWithText(str(R.string.email_preview_mode)).performScrollTo().performClick()
+        val preview = compose.onNodeWithTag("mail-formatted-body")
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("mail-formatted-body").fetchSemanticsNodes().isNotEmpty() }
+        preview.performScrollTo().assertIsDisplayed()
+        checkFormattedView("y = 2", "richtext-preview")
+        compose.onNodeWithText(str(R.string.email_write_mode)).performScrollTo().performClick()
+        compose.onNodeWithTag("mail-body").assertTextContains("3. Review", substring = true)
     }
 
     @Test fun composeSurvivesSwitchingAppsAndUnlocking() {

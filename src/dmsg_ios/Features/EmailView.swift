@@ -1252,16 +1252,16 @@ struct EmailDraft: Equatable, Codable {
 extension EmailDraft {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        fromAddress = try c.decodeIfPresent(String.self, forKey: .fromAddress) ?? ""
-        toText = try c.decodeIfPresent(String.self, forKey: .toText) ?? ""
-        ccText = try c.decodeIfPresent(String.self, forKey: .ccText) ?? ""
-        bccText = try c.decodeIfPresent(String.self, forKey: .bccText) ?? ""
-        subject = try c.decodeIfPresent(String.self, forKey: .subject) ?? ""
-        bodyText = try c.decodeIfPresent(String.self, forKey: .bodyText) ?? ""
+        fromAddress = try c.decode(String.self, forKey: .fromAddress)
+        toText = try c.decode(String.self, forKey: .toText)
+        ccText = try c.decode(String.self, forKey: .ccText)
+        bccText = try c.decode(String.self, forKey: .bccText)
+        subject = try c.decode(String.self, forKey: .subject)
+        bodyText = try c.decode(String.self, forKey: .bodyText)
         bodyFormat = normalizeEmailBodyFormat(try c.decodeIfPresent(String.self, forKey: .bodyFormat))
-        attachments = try c.decodeIfPresent([EmailComposeLibraryAttachment].self, forKey: .attachments) ?? []
-        cloudExpiryDays = try c.decodeIfPresent(Int.self, forKey: .cloudExpiryDays) ?? 7
-        uncertain = try c.decodeIfPresent(Bool.self, forKey: .uncertain) ?? false
+        attachments = try c.decode([EmailComposeLibraryAttachment].self, forKey: .attachments)
+        cloudExpiryDays = try c.decode(Int.self, forKey: .cloudExpiryDays)
+        uncertain = try c.decode(Bool.self, forKey: .uncertain)
     }
 }
 
@@ -1291,7 +1291,8 @@ struct EmailComposeSheet: View {
     @State private var choicesFailed = false
     @State private var showCcBcc = false
     @State private var previewingBody = false
-    @State private var bodySelection: TextSelection?
+    @State private var bodySelection: NSRange?
+    @State private var renderedBody: (source: String, result: Result<String, Error>)?
     @State private var discarding = false
     @State private var pickingAttachment = false
     @State private var pickingTarget: RecipientField?
@@ -1340,17 +1341,24 @@ struct EmailComposeSheet: View {
         EmailDraft.privacyAlias(draft.fromAddress) && allRecipients.contains { !draft.external($0) }
     }
     private var availableFrom: Bool { draft.fromAddress.isEmpty || fromChoices.contains(draft.fromAddress) }
+    private var markdownSource: String? {
+        draft.bodyFormat == "markdown" && (previewingBody || !draft.attachments.isEmpty) ? draft.bodyText : nil
+    }
+    private var markdownResult: Result<String, Error>? {
+        guard let renderedBody, renderedBody.source == markdownSource else { return nil }
+        return renderedBody.result
+    }
     private var attachmentPlan: EmailAttachmentPlan {
         let bodyBytes = draft.bodyText.utf8.count
-        let estimatedHtmlBytes = draft.bodyFormat == "markdown" ? bodyBytes : 0
+        let htmlBytes = (try? markdownResult?.get())?.utf8.count ?? 0
         return classifyEmailComposeAttachments(
             draft.attachments,
-            basePayloadBytes: draft.subject.utf8.count + bodyBytes + estimatedHtmlBytes,
+            basePayloadBytes: draft.subject.utf8.count + bodyBytes + htmlBytes,
             hasExternal: externalCount > 0
         )
     }
     private var canSend: Bool {
-        workspace != nil && !sending && !draft.uncertain && availableFrom && !incompatibleAlias && !invalidAddress
+        workspace != nil && (markdownSource == nil || (try? markdownResult?.get()) != nil) && !sending && !draft.uncertain && availableFrom && !incompatibleAlias && !invalidAddress
             && !toList.isEmpty
             && allRecipients.count <= 20
             && attachmentPlan.oversized.isEmpty
@@ -1453,6 +1461,11 @@ struct EmailComposeSheet: View {
                 confirmingConflictForget = false
                 failure = nil
             }
+        }
+        .task(id: markdownSource) {
+            guard let source = markdownSource else { renderedBody = nil; return }
+            let result = await Task.detached { Result { try renderEmailMarkdown(markdown: source) } }.value
+            if !Task.isCancelled { renderedBody = (source, result) }
         }
         .onChange(of: draft.bodyFormat) { _, next in
             if next != "markdown" { previewingBody = false }
@@ -1595,13 +1608,13 @@ struct EmailComposeSheet: View {
                         HStack(spacing: 4) {
                             ForEach(EmailFormatAction.allCases) { action in
                                 Button {
-                                    let (updated, nextSel) = applyEmailMarkdown(
-                                        draft.bodyText,
-                                        selection: bodySelection,
-                                        action: action
-                                    )
-                                    draft.bodyText = updated
-                                    bodySelection = nextSel
+                                    let body = draft.bodyText
+                                    let range = bodySelection ?? NSRange(location: body.utf16.count, length: 0)
+                                    let updated = applyEmailMarkdown(body, startUTF16: range.location,
+                                                                    endUTF16: NSMaxRange(range), action: action)
+                                    draft.bodyText = updated.text
+                                    bodySelection = NSRange(location: updated.startUTF16,
+                                                            length: updated.endUTF16 - updated.startUTF16)
                                 } label: {
                                     Image(systemName: action.systemImage)
                                         .frame(minWidth: 36, minHeight: 36)
@@ -1617,6 +1630,9 @@ struct EmailComposeSheet: View {
                     .listRowSeparator(.hidden)
                 }
             }
+            if case .failure(let error) = markdownResult {
+                NoticeBar(text: emailSendFailure(error))
+            }
             if draft.bodyFormat == "markdown" && previewingBody {
                 if draft.bodyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Text("Nothing to preview yet.")
@@ -1624,20 +1640,20 @@ struct EmailComposeSheet: View {
                         .frame(minHeight: 220, alignment: .topLeading)
                         .accessibilityIdentifier("email.compose.preview")
                         .listRowSeparator(.hidden)
-                } else {
+                } else if case .success(let html) = markdownResult {
                     MailHTMLView(
-                        html: renderEmailMarkdown(markdown: draft.bodyText),
+                        html: html,
                         allowRemoteImages: false
                     ) { url in openURL(url) }
                         .frame(maxWidth: .infinity, minHeight: 260, idealHeight: 280)
                         .accessibilityIdentifier("email.compose.preview")
                         .listRowSeparator(.hidden)
+                } else if markdownResult == nil {
+                    ProgressView()
                 }
             } else {
-                TextEditor(text: fields.bodyText, selection: $bodySelection)
-                    .scrollContentBackground(.hidden)
+                EmailBodyEditor(text: fields.bodyText, selection: $bodySelection)
                     .frame(minHeight: 220, alignment: .topLeading)
-                    .accessibilityLabel("Message").accessibilityIdentifier("email.compose.body")
                     .listRowSeparator(.hidden)
             }
         }

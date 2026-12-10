@@ -404,8 +404,17 @@ final class EmailAndContactsModelsTests: XCTestCase {
         XCTAssertEqual(bold.startUTF16, 8)
         XCTAssertEqual(bold.endUTF16, 13)
 
+        let both = applyEmailMarkdown(bold.text, startUTF16: bold.startUTF16, endUTF16: bold.endUTF16, action: .italic)
+        XCTAssertEqual(both.text, "hello ***world***")
         let unbold = applyEmailMarkdown(bold.text, startUTF16: bold.startUTF16, endUTF16: bold.endUTF16, action: .bold)
         XCTAssertEqual(unbold.text, "hello world")
+
+        let unicode = applyEmailMarkdown("🙂hi!", startUTF16: 2, endUTF16: 4, action: .italic)
+        XCTAssertEqual(unicode.text, "🙂*hi*!")
+        XCTAssertEqual(applyEmailMarkdown("one\ntwo", startUTF16: 0, endUTF16: 4, action: .quote).text, "> one\ntwo")
+        let caret = applyEmailMarkdown("one", startUTF16: 1, endUTF16: 1, action: .quote)
+        XCTAssertEqual(caret.startUTF16, 3)
+        XCTAssertEqual(caret.endUTF16, 3)
 
         let list = applyEmailMarkdown("one\ntwo", startUTF16: 0, endUTF16: 7, action: .numberedList)
         XCTAssertEqual(list.text, "1. one\n2. two")
@@ -420,6 +429,8 @@ final class EmailAndContactsModelsTests: XCTestCase {
         """
         let decodedDraft = try JSONDecoder().decode(EmailDraft.self, from: Data(legacyDraftJSON.utf8))
         XCTAssertEqual(decodedDraft.bodyFormat, "plain")
+        let incomplete = legacyDraftJSON.replacingOccurrences(of: ",\"uncertain\":false", with: "")
+        XCTAssertThrowsError(try JSONDecoder().decode(EmailDraft.self, from: Data(incomplete.utf8)))
 
         let encoded = try encodeEmailCompose(
             EmailComposePayload(
@@ -439,7 +450,7 @@ final class EmailAndContactsModelsTests: XCTestCase {
         )
         XCTAssertTrue(encoded.contains("\"body_format\":\"markdown\""))
 
-        let html = renderEmailMarkdown(markdown: "## Summary\n\nShip **v2.2**.\n\n<script>alert(1)</script>")
+        let html = try renderEmailMarkdown(markdown: "## Summary\n\nShip **v2.2**.\n\n<script>alert(1)</script>")
         XCTAssertTrue(html.contains("<h2>Summary</h2>"))
         XCTAssertTrue(html.contains("<strong>v2.2</strong>"))
         XCTAssertFalse(html.contains("<script>"))

@@ -348,7 +348,7 @@ dMsg 联系人采用“**端到端加密主真相源 + 最小运行投影**”�
 - **零 C 依赖 HTML 严格白名单净化（`sanitize_email_html`）与语义富文本渲染（`render_email_markdown`）**：
   - 写作端默认纯文本，可按封显式切换语义 Markdown 富文本（`ComposeEmailInput.body_format = "markdown"`）；纯 Rust 核心通过 `render_email_markdown` 将 Markdown 转换为严格落入上述 HTML 白名单的语义 HTML（无 `<style>`、无内联样式、无原始 HTML 注入、无自动远端图片），同时保留纯文本原文以生成 `multipart/alternative` 与 `dmsg-email/1` / `PQMail/1` 双体；
   - 彻底丢弃 `<script>`、`<style>`、`<iframe>`、`<object>`、`<embed>`、`<noscript>`、`<svg>`、`<math>`、`<template>`、`<head>` 及其内部内容；
-  - 仅保留安全结构与排版标签及极少结构属性（`colspan`、`rowspan`、`title`），剥离所有 `on*` 事件属性、`style` 及 `javascript:`/`vbscript:`/`data:` URI；
+  - 仅保留安全结构与排版标签及极少结构属性（`colspan`、`rowspan`、`ol` 的数字 `start` 属性、`title`），剥离所有 `on*` 事件属性、`style` 及 `javascript:`/`vbscript:`/`data:` URI；
   - 所有超链接强制附加 `rel="noopener noreferrer" target="_blank"`；所有允许渲染的图片强制附加 `loading="lazy" referrerpolicy="no-referrer"`；
   - 默认拦截一切远程 `http://`/`https://` 图片并统计 `blocked_remote_images`，由界面提示用户按需单次加载，防止外部追踪像素泄露阅读时间与真实 IP。
 - **头部伪造与 PQMail 完整性预警（`detect_spoof_warnings` 与 `open_pqmail_mime_message`）**：自动检测国际化域名 Punycode 仿冒（`PunycodeDomain`，`xn--`）、显示名内嵌与真实地址不一致的邮箱（`DisplayNameMismatch`）、`DMARC` 校验失败（`DmarcFailed`）、外层 SMTP `From` 与已签名 `PQMailManifest.from` 不一致（`OuterFromMismatch`），以及被中间收件人重加密转发的隐蔽转发迹象（`ResealedForwardDetected`）。

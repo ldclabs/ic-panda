@@ -31,11 +31,8 @@ private fun wrapInline(text: String, start: Int, end: Int, marker: String): Form
     val m = marker.length
     val selected = text.substring(start, end)
     if (selected.isNotEmpty()) {
-        if (start >= m &&
-            end + m <= text.length &&
-            text.substring(start - m, start) == marker &&
-            text.substring(end, end + m) == marker
-        ) {
+        val boldOnly = marker == "*" && text.startsWith("**", start - 2) && !text.startsWith("***", start - 3)
+        if (!boldOnly && text.startsWith(marker, start - m) && text.startsWith(marker, end)) {
             return FormattedMailText(
                 value = text.substring(0, start - m) + selected + text.substring(end + m),
                 selectionStart = start - m,
@@ -63,7 +60,7 @@ private fun toggleLinePrefix(
     prefixFor: (Int) -> String,
 ): FormattedMailText {
     val lineStart = if (start == 0) 0 else text.lastIndexOf('\n', start - 1) + 1
-    val nextBreak = text.indexOf('\n', end)
+    val nextBreak = text.indexOf('\n', if (end > start) end - 1 else end)
     val lineEnd = if (nextBreak == -1) text.length else nextBreak
     val block = text.substring(lineStart, lineEnd)
     val lines = block.split('\n')
@@ -80,8 +77,8 @@ private fun toggleLinePrefix(
     }
 
     val value = text.substring(0, lineStart) + updated + text.substring(lineEnd)
-    if (start == end && block.isEmpty()) {
-        val caret = lineStart + updated.length
+    if (start == end) {
+        val caret = (start + updated.length - block.length).coerceAtLeast(lineStart)
         return FormattedMailText(value, caret, caret)
     }
     return FormattedMailText(value, lineStart, lineStart + updated.length)

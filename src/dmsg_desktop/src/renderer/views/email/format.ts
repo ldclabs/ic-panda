@@ -25,7 +25,10 @@ function wrapInline(text: string, start: number, end: number, marker: string): F
   const m = marker.length
   const selected = text.slice(start, end)
   if (selected.length > 0) {
-    if (start >= m && text.slice(start - m, start) === marker && text.slice(end, end + m) === marker) {
+    const before = text.slice(0, start)
+    const after = text.slice(end)
+    const boldOnly = marker === '*' && before.endsWith('**') && !before.endsWith('***')
+    if (!boldOnly && before.endsWith(marker) && after.startsWith(marker)) {
       return {
         value: text.slice(0, start - m) + selected + text.slice(end + m),
         selectionStart: start - m,
@@ -52,8 +55,8 @@ function toggleLinePrefix(
   match: RegExp,
   prefixFor: (index: number) => string
 ): FormatResult {
-  const lineStart = text.lastIndexOf('\n', Math.max(0, start - 1)) + 1
-  const nextBreak = text.indexOf('\n', end)
+  const lineStart = start === 0 ? 0 : text.lastIndexOf('\n', start - 1) + 1
+  const nextBreak = text.indexOf('\n', end > start ? end - 1 : end)
   const lineEnd = nextBreak === -1 ? text.length : nextBreak
   const block = text.slice(lineStart, lineEnd)
   const lines = block.split('\n')
@@ -70,8 +73,8 @@ function toggleLinePrefix(
     .join('\n')
 
   const value = text.slice(0, lineStart) + updated + text.slice(lineEnd)
-  if (start === end && block.length === 0) {
-    const caret = lineStart + updated.length
+  if (start === end) {
+    const caret = Math.max(lineStart, start + updated.length - block.length)
     return { value, selectionStart: caret, selectionEnd: caret }
   }
   return {

@@ -1149,16 +1149,7 @@ impl Client {
         targets: &[Vec<(String, AkpPublicKey)>; 3],
         key_header: Option<&str>,
     ) -> Result<Vec<SealedPqmailCopy>> {
-        let mut text = input.text.clone();
-        for link in &input.cloud_attachments {
-            let url =
-                url::Url::parse(&link.share_url).map_err(|_| dmsg_types::invalid("share_url"))?;
-            ensure(
-                matches!(url.scheme(), "http" | "https"),
-                dmsg_types::invalid("share_url"),
-            )?;
-            text.push_str(&format!("\n\n{}\n{}", link.filename, url));
-        }
+        let (text, html) = super::mime::external_bodies(input)?;
         let files = input
             .attachments
             .iter()
@@ -1208,7 +1199,7 @@ impl Client {
             &targets[2],
             &input.subject,
             &text,
-            input.html.as_deref(),
+            html.as_deref(),
             &attachments,
             &structured,
             key_header,
@@ -1916,8 +1907,11 @@ mod tests {
         assert_eq!(err, dmsg_types::invalid("confirm_plaintext_recipients"));
 
         let input = serde_json::from_value(json!({"to":["bob@example.net"],"subject":"sealed",
-            "text":"private","from_display_name":"Doe, Alice (Sales"}))
+            "text":"private","body_format":"markdown","from_display_name":"Doe, Alice (Sales",
+            "cloud_attachments":[{"filename":"A & B","content_type":"text/plain","size":4,
+                "sha256":"00".repeat(32),"share_url":"https://share.example/report#key","expires_at":0}]}))
         .unwrap();
+        let input = super::super::operations::resolve_compose_input(input).unwrap();
         let copies = alice
             .pqmail_outbound_copies(
                 &input,
@@ -1933,7 +1927,14 @@ mod tests {
             .open_inbound_pqmail(copies[0].raw_eml.as_bytes(), &received, false)
             .unwrap()
             .unwrap();
-        assert_eq!(opened.text, "private");
+        assert_eq!(
+            opened.text,
+            "private\n\nA & B\nhttps://share.example/report#key"
+        );
+        let html = opened.html.as_deref().unwrap();
+        assert!(html.contains("<p>private</p>"));
+        assert!(html.contains("href=\"https://share.example/report#key\""));
+        assert!(html.contains("A &amp; B"));
         assert_eq!(opened.security_tier, EmailSecurityTier::PqmailE2eeTofu);
         assert_eq!(opened.from, "Doe, Alice (Sales <Alice@example.org>");
 

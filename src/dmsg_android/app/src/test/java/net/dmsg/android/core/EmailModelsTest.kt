@@ -341,8 +341,14 @@ class EmailModelsTest {
         assertEquals(8, bold.selectionStart)
         assertEquals(13, bold.selectionEnd)
 
+        val both = applyMailMarkdown(bold.value, bold.selectionStart, bold.selectionEnd, MailFormatAction.ITALIC)
+        assertEquals("hello ***world***", both.value)
         val unbold = applyMailMarkdown(bold.value, bold.selectionStart, bold.selectionEnd, MailFormatAction.BOLD)
         assertEquals("hello world", unbold.value)
+
+        val caret = applyMailMarkdown("one", 1, 1, MailFormatAction.QUOTE)
+        assertEquals(FormattedMailText("> one", 3, 3), caret)
+        assertEquals("> one\ntwo", applyMailMarkdown("one\ntwo", 0, 4, MailFormatAction.QUOTE).value)
 
         val list = applyMailMarkdown("one\ntwo", 0, 7, MailFormatAction.NUMBERED_LIST)
         assertEquals("1. one\n2. two", list.value)

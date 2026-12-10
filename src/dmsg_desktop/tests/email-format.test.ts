@@ -8,6 +8,8 @@ test('applyMarkdownFormat wraps and toggles inline markers', () => {
   assert.equal(wrapped.selectionStart, 8)
   assert.equal(wrapped.selectionEnd, 13)
 
+  const both = applyMarkdownFormat(wrapped.value, wrapped.selectionStart, wrapped.selectionEnd, 'italic')
+  assert.equal(both.value, 'hello ***world***')
   const unwrapped = applyMarkdownFormat(wrapped.value, wrapped.selectionStart, wrapped.selectionEnd, 'bold')
   assert.equal(unwrapped.value, 'hello world')
   assert.equal(unwrapped.selectionStart, 6)
@@ -46,6 +48,14 @@ test('applyMarkdownFormat handles code, links, and multi-line lists/quotes/headi
   assert.equal(heading.value, '## Title')
   const quote = applyMarkdownFormat('note', 2, 2, 'quote')
   assert.equal(quote.value, '> note')
+})
+
+test('line formatting keeps the caret and excludes a following unselected line', () => {
+  assert.deepEqual(applyMarkdownFormat('one', 1, 1, 'quote'), {
+    value: '> one', selectionStart: 3, selectionEnd: 3
+  })
+  assert.equal(applyMarkdownFormat('one\ntwo', 0, 4, 'quote').value, '> one\ntwo')
+  assert.equal(applyMarkdownFormat('\ntwo', 0, 0, 'quote').value, '> \ntwo')
 })
 
 test('emailHtmlDocument builds strict CSP and logical RTL semantic styles', () => {

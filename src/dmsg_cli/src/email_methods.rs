@@ -136,7 +136,7 @@ impl Daemon {
             "email/sync" => sync_emails(&hold).await,
             "email/render_markdown" => {
                 let body = optional(params, "text", text)?.unwrap_or_default();
-                Ok(serde_json::json!({ "html": render_email_markdown(&body) }))
+                Ok(serde_json::json!({ "html": render_email_markdown(&body)? }))
             }
             "email/plan_send" => {
                 let input: ComposeEmailInput = parse(params, "input")?;

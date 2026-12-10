@@ -230,6 +230,7 @@ test('entitlement updates are never queued as ordinary read recovery', () => {
   assert.equal(isRead('plan/status', { mode: 'local' }), true)
   const recovery = new ReadRecovery(async () => assert.fail('must not replay an update'), () => {}, () => {}, 1)
   recovery.add('plan/status', { refresh: true }, recovery.generation)
+  recovery.add('email/render_markdown', { text: 'private draft' }, recovery.generation)
   recovery.add('recovery/verify_pq_kit', { card_text: 'private readback' }, recovery.generation)
   assert.equal(recovery.state, 'idle')
   recovery.reset()
