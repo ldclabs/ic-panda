@@ -3347,7 +3347,14 @@ export default {
     "emailSharedDomainLeaveConfirm": "Sair libera imediatamente todos os seus prefixos neste domínio. E-mails já recebidos permanecem criptografados localmente.",
     "emailSharedDomainAcceptedToast": "Prefixo de domínio aceito",
     "emailSharedDomainDeclinedToast": "Convite de domínio recusado",
-    "emailSharedDomainLeftToast": "Você saiu do domínio compartilhado"
+    "emailSharedDomainLeftToast": "Você saiu do domínio compartilhado",
+    "emailMarkUnread": "Marcar como não lida",
+    "emailSelectMode": "Selecionar e-mails",
+    "emailBatchUpdated": "{n} atualizados",
+    "emailBatchSkipped": "{n} atualizados · {skipped} ignorados (não compatíveis)",
+    "emailBatchPartial": "{n} atualizados · {failed} falharam",
+    "emailBatchDeleteConfirmTitle": "Excluir {n} e-mails da triagem?",
+    "emailBatchDeleteConfirmBody": "Estes e-mails da triagem serão excluídos permanentemente."
   },
   "approvalStates": {
     "awaiting_user": "Esperando",

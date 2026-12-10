@@ -1246,5 +1246,10 @@
   "contacts_vcard_exported": "Copied vCard 4.0 to clipboard.",
   "contacts_vcard_import": "Import vCard",
   "contacts_vcard_import_label": "Paste vCard 3.0 / 4.0 (.vcf) content",
-  "mail_sender_addresses_unavailable": "بھیجنے والے کے دیگر پتے لوڈ نہیں ہو سکے۔"
+  "mail_sender_addresses_unavailable": "بھیجنے والے کے دیگر پتے لوڈ نہیں ہو سکے۔",
+  "email_undo": "کالعدم کریں",
+  "email_batch_updated": "%1$d اپ ڈیٹ ہوئیں",
+  "email_batch_skipped": "%1$d اپ ڈیٹ ہوئیں · %2$d نظرانداز ہوئیں (غیر معاون)",
+  "email_batch_partial": "%1$d اپ ڈیٹ ہوئیں · %2$d ناکام",
+  "email_batch_delete_confirm_title": "%1$d چھانی گئی ای میلز حذف کریں؟"
 }

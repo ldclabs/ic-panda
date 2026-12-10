@@ -3347,7 +3347,14 @@ export default {
     "emailSharedDomainLeaveConfirm": "退出するとこのドメイン上の自分のプレフィックスが直ちに解放されます。すでに受信したメールはローカルに残ります。",
     "emailSharedDomainAcceptedToast": "ドメインプレフィックスを承認しました",
     "emailSharedDomainDeclinedToast": "ドメイン招待を辞退しました",
-    "emailSharedDomainLeftToast": "共有ドメインから退出しました"
+    "emailSharedDomainLeftToast": "共有ドメインから退出しました",
+    "emailMarkUnread": "未読にする",
+    "emailSelectMode": "メールを選択",
+    "emailBatchUpdated": "{n} 件を更新しました",
+    "emailBatchSkipped": "{n} 件を更新・{skipped} 件をスキップ（非対応）",
+    "emailBatchPartial": "{n} 件を更新・{failed} 件が失敗",
+    "emailBatchDeleteConfirmTitle": "選別中のメール {n} 件を削除しますか？",
+    "emailBatchDeleteConfirmBody": "選択した選別中メールは完全に削除されます。"
   },
   "approvalStates": {
     "awaiting_user": "承認待ち",

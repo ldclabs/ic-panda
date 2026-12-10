@@ -14,6 +14,14 @@
 	<string>取り消された、またはアカウントにもう存在しない %lld 台のデバイスが、まだこのウォレットにバインドされています。</string>
 	<key>%lld files · %@</key>
 	<string>%lld 件のファイル · %@</string>
+	<key>%lld selected</key>
+	<string>%lld 件選択中</string>
+	<key>%lld updated</key>
+	<string>%lld 件を更新しました</string>
+	<key>%lld updated · %lld failed</key>
+	<string>%lld 件を更新・%lld 件が失敗</string>
+	<key>%lld updated · %lld skipped (unsupported)</key>
+	<string>%lld 件を更新・%lld 件をスキップ（非対応）</string>
 	<key>1 day</key>
 	<string>1日</string>
 	<key>1 hour</key>
@@ -1018,6 +1026,8 @@
 	<string>代表団</string>
 	<key>Delete</key>
 	<string>削除</string>
+	<key>Delete %lld screened emails?</key>
+	<string>選別中のメール %lld 件を削除しますか？</string>
 	<key>Delete account</key>
 	<string>アカウントを削除する</string>
 	<key>Delete cloud backup</key>
@@ -1060,6 +1070,8 @@
 	<string>このデバイスの依存関係</string>
 	<key>Describe the issue</key>
 	<string>問題の説明</string>
+	<key>Deselect all</key>
+	<string>選択を解除</string>
 	<key>Desktop file mapping</key>
 	<string>デスクトップファイルマッピング</string>
 	<key>Desktop file mapping needs review</key>
@@ -3146,6 +3158,8 @@
 	<string>プランを見る</string>
 	<key>See who controls the rules</key>
 	<string>誰がルールを管理しているかを見る</string>
+	<key>Select</key>
+	<string>選択</string>
 	<key>Select a conversation</key>
 	<string>会話を選択してください</string>
 	<key>Select a file</key>
@@ -3164,6 +3178,8 @@
 	<string>インポートする添付ファイルを選択してください</string>
 	<key>Select attachments to share</key>
 	<string>共有する添付ファイルを選択してください</string>
+	<key>Select emails</key>
+	<string>メールを選択</string>
 	<key>Select fields to import</key>
 	<string>インポートするフィールドを選択してください</string>
 	<key>Select fields to share</key>
@@ -3640,6 +3656,8 @@
 	<string>次の外部宛先には PQMail 鍵がないため、E2EE なしの通常 SMTP で送信されます：%@</string>
 	<key>These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough.</key>
 	<string>これらのネイティブアドレスの L1 には引き続き古いデバイスが必要です。各出力が十分に古くなれば、メンバーは L2 経由で移せます。</string>
+	<key>These screened emails will be permanently deleted.</key>
+	<string>選択した選別中メールは完全に削除されます。</string>
 	<key>This Apple subscription belongs to another dMsg account. Switch accounts to manage it. Restoring purchases does not transfer it.</key>
 	<string>この Apple サブスクリプションは別の dMsg アカウントに属しています。管理するにはアカウントを切り替えてください。購入の復元では移行されません。</string>
 	<key>This account no longer has access to the item.</key>

@@ -14,6 +14,14 @@
 	<string>%lld perangkat yang dicabut atau tidak lagi ada di akun Anda masih terikat ke dompet ini.</string>
 	<key>%lld files · %@</key>
 	<string>%lld file · %@</string>
+	<key>%lld selected</key>
+	<string>%lld dipilih</string>
+	<key>%lld updated</key>
+	<string>%lld diperbarui</string>
+	<key>%lld updated · %lld failed</key>
+	<string>%lld diperbarui · %lld gagal</string>
+	<key>%lld updated · %lld skipped (unsupported)</key>
+	<string>%lld diperbarui · %lld dilewati (tidak didukung)</string>
 	<key>1 day</key>
 	<string>1 hari</string>
 	<key>1 hour</key>
@@ -1018,6 +1026,8 @@
 	<string>Delegasi</string>
 	<key>Delete</key>
 	<string>Hapus</string>
+	<key>Delete %lld screened emails?</key>
+	<string>Hapus %lld email saringan?</string>
 	<key>Delete account</key>
 	<string>Hapus akun</string>
 	<key>Delete cloud backup</key>
@@ -1060,6 +1070,8 @@
 	<string>Ketergantungan pada perangkat ini</string>
 	<key>Describe the issue</key>
 	<string>Jelaskan masalahnya</string>
+	<key>Deselect all</key>
+	<string>Batalkan semua pilihan</string>
 	<key>Desktop file mapping</key>
 	<string>Pemetaan file desktop</string>
 	<key>Desktop file mapping needs review</key>
@@ -3146,6 +3158,8 @@
 	<string>Lihat paket</string>
 	<key>See who controls the rules</key>
 	<string>Lihat siapa yang mengendalikan aturan</string>
+	<key>Select</key>
+	<string>Pilih</string>
 	<key>Select a conversation</key>
 	<string>Pilih percakapan</string>
 	<key>Select a file</key>
@@ -3164,6 +3178,8 @@
 	<string>Pilih lampiran yang akan diimpor</string>
 	<key>Select attachments to share</key>
 	<string>Pilih lampiran untuk dibagikan</string>
+	<key>Select emails</key>
+	<string>Pilih email</string>
 	<key>Select fields to import</key>
 	<string>Pilih bidang yang akan diimpor</string>
 	<key>Select fields to share</key>
@@ -3640,6 +3656,8 @@
 	<string>Penerima eksternal berikut tidak memiliki kunci PQMail dan akan menerima pesan ini lewat SMTP standar tanpa E2EE: %@</string>
 	<key>These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough.</key>
 	<string>Alamat native ini tetap memerlukan perangkat lama untuk L1. Anggota masih dapat menyapunya melalui L2 setelah setiap output cukup lama.</string>
+	<key>These screened emails will be permanently deleted.</key>
+	<string>Email saringan ini akan dihapus secara permanen.</string>
 	<key>This Apple subscription belongs to another dMsg account. Switch accounts to manage it. Restoring purchases does not transfer it.</key>
 	<string>Langganan Apple ini milik akun dMsg lain. Ganti akun untuk mengelolanya. Memulihkan pembelian tidak memindahkan langganan.</string>
 	<key>This account no longer has access to the item.</key>

@@ -7,6 +7,10 @@ struct MessagesView: View {
     @State private var creating = false
     @State private var choosingEmailFolder = false
     @State private var markingEmails: Set<String> = []
+    @State private var selectingEmails = false
+    @State private var emailSelection: Set<String> = []
+    @State private var batchWorking = false
+    @State private var confirmingBatchDelete = false
     private var emailFolder: EmailFolderKind { model.route.emailFolder }
     @State private var emails: [EmailSummaryData] = []
     @State private var emailScreener: ScreenerStatusData?
@@ -48,6 +52,21 @@ struct MessagesView: View {
         }
         return loadedEmailKey == emailListKey && !emailFailed ? emails : []
     }
+    private var selectableEmails: [EmailSummaryData] { visibleEmails.filter(\.selectable) }
+    private var chosenEmails: [EmailSummaryData] { visibleEmails.filter { emailSelection.contains($0.id) } }
+    private var allSelectableEmailsChosen: Bool {
+        !selectableEmails.isEmpty && selectableEmails.allSatisfy { emailSelection.contains($0.id) }
+    }
+    private var anyChosenUnread: Bool { chosenEmails.contains { $0.canMarkRead && !$0.read } }
+    private var anyChosenRead: Bool { chosenEmails.contains { $0.canMarkRead && $0.read } }
+    private var canBatchArchive: Bool { chosenEmails.contains { $0.canArchive && !["archive", "trash"].contains($0.folder) } }
+    private var canBatchRestore: Bool { chosenEmails.contains { $0.canArchive && ["archive", "trash"].contains($0.folder) } }
+    private var canBatchTrash: Bool { chosenEmails.contains(where: \.canTrash) }
+    private var canBatchStar: Bool { chosenEmails.contains(where: \.canStar) }
+    private var preferBatchStar: Bool { chosenEmails.contains { $0.canStar && !$0.starred } }
+    private var selectionTitle: String {
+        String(format: NSLocalizedString("%lld selected", comment: ""), emailSelection.count)
+    }
     private var channels: [ChannelItem] {
         let term = searchKey.query
         if term.isEmpty { return model.channels }
@@ -88,21 +107,58 @@ struct MessagesView: View {
                     else { await model.synchronize() }
                 }
                 .scopeBar { if !barInList && !searchingAll { bars } }
-                .privateScreen(.plain).navigationTitle(Text(mode == .email ? emailFolder.title : "Messages"))
+                .safeAreaInset(edge: .bottom) { if mode == .email && selectingEmails && !searchingAll { emailSelectionBar } }
+                .privateScreen(.plain).navigationTitle(
+                    mode == .email && selectingEmails
+                        ? Text(verbatim: selectionTitle)
+                        : Text(mode == .email ? emailFolder.title : "Messages")
+                )
                 .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: mode == .conversations ? "Search messages" : "Search email")
                 .searchScopes($searchScope) {
                     Text("Current").tag(WorkspaceSearchScope.current)
                     Text("All").tag(WorkspaceSearchScope.all)
                 }
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) { ActivityButton() }
-                    ToolbarItemGroup(placement: .primaryAction) {
-                        if mode == .conversations { Button("New conversation", systemImage: "plus") { creating = true } }
-                        else { Button("Compose", systemImage: "square.and.pencil") { model.mailEditor.open(EmailComposition(), model: model) }.accessibilityIdentifier("email.compose") }
-                        if mode == .email {
-                            NavigationLink { EmailSettingsView() } label: { Label("Email and domains", systemImage: "gearshape") }.accessibilityIdentifier("email.settings.link")
-                        } else {
-                            NavigationLink { MessageSettingsView() } label: { Label("Message settings", systemImage: "ellipsis.circle") }.accessibilityIdentifier("messages.settings")
+                    if mode == .email && selectingEmails {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button(allSelectableEmailsChosen ? "Deselect all" : "Select all") {
+                                if allSelectableEmailsChosen { emailSelection = [] }
+                                else { emailSelection = Set(selectableEmails.prefix(200).map(\.id)) }
+                            }
+                            .disabled(selectableEmails.isEmpty || batchWorking)
+                            .accessibilityIdentifier("email.selection.all")
+                        }
+                        ToolbarItem(placement: .principal) {
+                            Text(verbatim: selectionTitle)
+                                .font(.headline)
+                                .monospacedDigit()
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                        ToolbarItem(placement: .primaryAction) {
+                            Button("Done") { clearEmailSelection() }
+                                .disabled(batchWorking)
+                                .accessibilityIdentifier("email.selection.done")
+                        }
+                    } else {
+                        ToolbarItem(placement: .topBarLeading) { ActivityButton() }
+                        ToolbarItemGroup(placement: .primaryAction) {
+                            if mode == .conversations { Button("New conversation", systemImage: "plus") { creating = true } }
+                            else {
+                                Button("Compose", systemImage: "square.and.pencil") { model.mailEditor.open(EmailComposition(), model: model) }
+                                    .accessibilityIdentifier("email.compose")
+                                Button("Select emails", systemImage: "checkmark.circle") {
+                                    selectingEmails = true
+                                    emailSelection = []
+                                }
+                                .disabled(selectableEmails.isEmpty)
+                                .accessibilityIdentifier("email.select")
+                            }
+                            if mode == .email {
+                                NavigationLink { EmailSettingsView() } label: { Label("Email and domains", systemImage: "gearshape") }.accessibilityIdentifier("email.settings.link")
+                            } else {
+                                NavigationLink { MessageSettingsView() } label: { Label("Message settings", systemImage: "ellipsis.circle") }.accessibilityIdentifier("messages.settings")
+                            }
                         }
                     }
                 }
@@ -123,7 +179,9 @@ struct MessagesView: View {
                     if mode == .email { Task { await loadEmails(syncRemote: true) } }
                 }
         } detail: { id in
-            if mode == .email, let id, id.hasPrefix("email:") {
+            if mode == .email && selectingEmails && emailSelection.count > 1 {
+                ContentUnavailableView(selectionTitle, systemImage: "checkmark.circle")
+            } else if mode == .email, let id, id.hasPrefix("email:") {
                 let emailId = String(id.dropFirst("email:".count))
                 EmailThreadView(anchor: emailId, mailbox: visibleEmails) { await loadEmails(syncRemote: false) }.id(emailId)
             } else if mode == .conversations, let id, let target = ChannelSearchTarget(route: id), let channel = model.channels.first(where: { $0.id == target.channel }) {
@@ -135,7 +193,11 @@ struct MessagesView: View {
         }
         .task(id: emailListKey) { await loadEmails(syncRemote: false) }
         .onChange(of: model.route.message) { _, value in if value != nil { model.activity() } }
-        .onChange(of: mode) { _, _ in query = ""; searchScope = .current; hasFileOnly = false }
+        .onChange(of: mode) { _, _ in query = ""; searchScope = .current; hasFileOnly = false; clearEmailSelection() }
+        .onChange(of: emailFolder) { _, _ in clearEmailSelection() }
+        .onChange(of: model.epoch) { _, _ in clearEmailSelection() }
+        .onChange(of: model.concealed) { _, hidden in if hidden { clearEmailSelection() } }
+        .onChange(of: visibleEmails.map(\.id)) { _, ids in emailSelection.formIntersection(ids) }
         .task(id: model.route.letterDraft) {
             guard let id = model.route.letterDraft else { return }
             await model.letters.load(model)
@@ -146,6 +208,7 @@ struct MessagesView: View {
             }
         }
         .onChange(of: query) { _, value in
+            clearEmailSelection()
             if value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { searchScope = .current; hasFileOnly = false }
         }
         .sheet(isPresented: $creating) { NavigationStack { ConversationSetupView { model.route.message = $0 } } }
@@ -153,6 +216,15 @@ struct MessagesView: View {
             Button("Empty Trash", role: .destructive) { Task { await emptyEmailTrash() } }
         } message: {
             Text("Permanently delete all messages in this account’s Trash?")
+        }
+        .confirmationDialog(
+            String(format: NSLocalizedString("Delete %lld screened emails?", comment: ""), emailSelection.count),
+            isPresented: $confirmingBatchDelete,
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) { Task { await runBatchScreener("delete") } }
+        } message: {
+            Text("These screened emails will be permanently deleted.")
         }
     }
 
@@ -462,33 +534,248 @@ struct MessagesView: View {
             .listSectionSeparator(.hidden)
         } else {
             ForEach(shown) { item in
-                NavigationLink(value: "email:\(item.emailId)") {
-                    EmailRowView(item: item)
-                }
-                .tag("email:" + item.emailId)
-                .compactObjectRow()
-                .accessibilityIdentifier("email.row.\(item.emailId)")
-                .swipeActions(edge: .leading) {
-                    if !item.legacy && item.folder != "screener" {
-                        Button(LocalizedStringKey(item.read ? "Mark as unread" : "Mark as read"),
-                               systemImage: item.read ? "envelope.badge" : "envelope.open") {
-                            Task { await markEmail(item, read: !item.read) }
-                        }.tint(Theme.forest)
+                Group {
+                    if selectingEmails {
+                        Button { toggleEmailSelection(item) } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: emailSelection.contains(item.id) ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(item.selectable ? Theme.forest : Color.secondary)
+                                    .accessibilityHidden(true)
+                                EmailRowView(item: item)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!item.selectable || batchWorking)
+                        .accessibilityAddTraits(emailSelection.contains(item.id) ? .isSelected : [])
+                        .accessibilityIdentifier("email.select.row.\(item.emailId)")
+                    } else {
+                        NavigationLink(value: "email:\(item.emailId)") {
+                            EmailRowView(item: item)
+                        }
+                        .tag("email:" + item.emailId)
+                        .accessibilityIdentifier("email.row.\(item.emailId)")
+                        .swipeActions(edge: .leading) {
+                            if item.canMarkRead {
+                                Button(LocalizedStringKey(item.read ? "Mark as unread" : "Mark as read"),
+                                       systemImage: item.read ? "envelope.badge" : "envelope.open") {
+                                    Task { await markEmail(item, read: !item.read) }
+                                }.tint(Theme.forest)
+                            }
+                        }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            if item.canTrash {
+                                Button("Delete", systemImage: "trash", role: .destructive) { Task { await markEmail(item, folder: "trash") } }
+                            }
+                            if item.canArchive {
+                                let restore = ["archive", "trash"].contains(item.folder)
+                                let filingLabel: LocalizedStringKey = restore ? (item.outgoing ? "Restore" : "Move to Inbox") : "Archive"
+                                Button(filingLabel, systemImage: restore ? "tray" : "archivebox") {
+                                    Task { await markEmail(item, folder: restore ? "inbox" : "archive") }
+                                }.tint(Theme.forest)
+                            }
+                        }
+                        .contextMenu {
+                            if item.selectable {
+                                Button("Select", systemImage: "checkmark.circle") {
+                                    selectingEmails = true
+                                    emailSelection = [item.id]
+                                }
+                            }
+                            if item.canMarkRead {
+                                Button(LocalizedStringKey(item.read ? "Mark as unread" : "Mark as read"),
+                                       systemImage: item.read ? "envelope.badge" : "envelope.open") {
+                                    Task { await markEmail(item, read: !item.read) }
+                                }
+                            }
+                            if item.canArchive {
+                                let restore = ["archive", "trash"].contains(item.folder)
+                                let filingLabel: LocalizedStringKey = restore ? (item.outgoing ? "Restore" : "Move to Inbox") : "Archive"
+                                Button(filingLabel, systemImage: restore ? "tray" : "archivebox") {
+                                    Task { await markEmail(item, folder: restore ? "inbox" : "archive") }
+                                }
+                            }
+                            if item.canTrash {
+                                Button("Delete", systemImage: "trash", role: .destructive) {
+                                    Task { await markEmail(item, folder: "trash") }
+                                }
+                            }
+                        }
                     }
                 }
-                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    if !item.legacy && item.folder != "screener" {
-                        if item.folder != "trash" {
-                            Button("Delete", systemImage: "trash", role: .destructive) { Task { await markEmail(item, folder: "trash") } }
+                .compactObjectRow()
+            }
+        }
+    }
+
+    private var emailSelectionBar: some View {
+        VStack(spacing: 0) {
+            Divider()
+            HStack(spacing: 16) {
+                if emailFolder == .screener {
+                    Button {
+                        Task { await runBatchScreener("allow") }
+                    } label: {
+                        Label("Allow once", systemImage: "tray.and.arrow.down")
+                    }
+                    .disabled(emailSelection.isEmpty || batchWorking)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("email.batch.screener.allow")
+                    Spacer()
+                    Button(role: .destructive) {
+                        confirmingBatchDelete = true
+                    } label: {
+                        Label("Delete", systemImage: "trash")
+                    }
+                    .disabled(emailSelection.isEmpty || batchWorking)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("email.batch.screener.delete")
+                } else {
+                    Button {
+                        Task { await runBatchMark(read: anyChosenUnread) }
+                    } label: {
+                        Image(systemName: anyChosenUnread ? "envelope.open" : "envelope.badge")
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityLabel(anyChosenUnread ? Text("Mark as read") : Text("Mark as unread"))
+                    .disabled((!anyChosenUnread && !anyChosenRead) || batchWorking)
+                    .accessibilityIdentifier("email.batch.read")
+
+                    Spacer()
+
+                    let restoreBatch = canBatchRestore && !canBatchArchive
+                    Button {
+                        Task { await runBatchMark(folder: restoreBatch ? "inbox" : "archive") }
+                    } label: {
+                        Image(systemName: restoreBatch ? "tray" : "archivebox")
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityLabel(restoreBatch ? Text("Move to Inbox") : Text("Archive"))
+                    .disabled((!canBatchArchive && !canBatchRestore) || batchWorking)
+                    .accessibilityIdentifier("email.batch.archive")
+
+                    if emailFolder != .trash {
+                        Spacer()
+                        Button(role: .destructive) {
+                            Task { await runBatchMark(folder: "trash") }
+                        } label: {
+                            Image(systemName: "trash")
+                                .frame(minWidth: 44, minHeight: 44)
                         }
-                        let restore = ["archive", "trash"].contains(item.folder)
-                        let filingLabel: LocalizedStringKey = restore ? (item.outgoing ? "Restore" : "Move to Inbox") : "Archive"
-                        Button(filingLabel, systemImage: restore ? "tray" : "archivebox") {
-                            Task { await markEmail(item, folder: restore ? "inbox" : "archive") }
-                        }.tint(Theme.forest)
+                        .accessibilityLabel(Text("Delete"))
+                        .disabled(!canBatchTrash || batchWorking)
+                        .accessibilityIdentifier("email.batch.trash")
+                    }
+
+                    if canBatchStar {
+                        Spacer()
+                        Menu {
+                            Button(LocalizedStringKey(preferBatchStar ? "Star" : "Remove star"),
+                                   systemImage: preferBatchStar ? "star" : "star.slash") {
+                                Task { await runBatchMark(starred: preferBatchStar) }
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis.circle")
+                                .frame(minWidth: 44, minHeight: 44)
+                        }
+                        .accessibilityLabel(Text("Actions"))
+                        .disabled(batchWorking)
+                        .accessibilityIdentifier("email.batch.more")
                     }
                 }
             }
+            .padding(.horizontal, 20)
+            .background(Theme.paper)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("email.batch.bar")
+    }
+
+    private func clearEmailSelection() {
+        selectingEmails = false
+        emailSelection = []
+    }
+
+    private func toggleEmailSelection(_ item: EmailSummaryData) {
+        guard item.selectable, !batchWorking else { return }
+        if !emailSelection.insert(item.id).inserted {
+            emailSelection.remove(item.id)
+        } else if emailSelection.count > 200 {
+            emailSelection.remove(item.id)
+        }
+    }
+
+    private func reportBatchOutcome(_ report: EmailBatchReportData, singleMessage: String? = nil) {
+        let ok = report.succeeded.count
+        let skipped = report.skipped.count
+        let failed = report.failed.count
+        if failed > 0 {
+            emailSelection = Set(report.failed.map(\.emailId))
+            selectingEmails = true
+            model.notice = String(format: NSLocalizedString("%lld updated · %lld failed", comment: ""), ok, failed)
+            return
+        }
+        clearEmailSelection()
+        if skipped > 0 {
+            model.notice = String(format: NSLocalizedString("%lld updated · %lld skipped (unsupported)", comment: ""), ok, skipped)
+            return
+        }
+        if ok == 1, let singleMessage {
+            model.notice = singleMessage
+        } else if ok > 0 {
+            model.notice = String(format: NSLocalizedString("%lld updated", comment: ""), ok)
+        }
+    }
+
+    private func runBatchMark(folder: String? = nil, read: Bool? = nil, starred: Bool? = nil) async {
+        let ids = chosenEmails.map(\.id)
+        guard let engine = model.mailContactsEngine, !ids.isEmpty, !batchWorking else { return }
+        batchWorking = true
+        defer { batchWorking = false }
+        let epoch = model.epoch
+        do {
+            let snap = try await engine.emailMarkBatch(emailIds: ids, folder: folder, read: read, starred: starred)
+            let report: EmailBatchReportData = try model.decode(snap)
+            guard model.epoch == epoch, !model.concealed else { return }
+            if folder != nil, let current = model.route.message,
+               current.hasPrefix("email:"),
+               report.succeeded.contains(String(current.dropFirst("email:".count))) {
+                model.route.message = nil
+            }
+            await loadEmails(syncRemote: false)
+            await model.notifications.refresh(model)
+            let singleMsg: String? = switch folder {
+            case "archive": String(localized: "Archived")
+            case "trash": String(localized: "Moved to Trash")
+            case "inbox": String(localized: "Restored")
+            default: nil
+            }
+            reportBatchOutcome(report, singleMessage: singleMsg)
+        } catch {
+            if model.epoch == epoch, !model.concealed { model.report(error) }
+        }
+    }
+
+    private func runBatchScreener(_ decision: String) async {
+        let ids = chosenEmails.map(\.id)
+        guard let engine = model.mailContactsEngine, !ids.isEmpty, !batchWorking else { return }
+        batchWorking = true
+        defer { batchWorking = false }
+        let epoch = model.epoch
+        do {
+            let snap = try await engine.emailScreenerDecideBatch(emailIds: ids, decision: decision, allowSender: false)
+            let report: EmailBatchReportData = try model.decode(snap)
+            guard model.epoch == epoch, !model.concealed else { return }
+            if let current = model.route.message,
+               current.hasPrefix("email:"),
+               report.succeeded.contains(String(current.dropFirst("email:".count))) {
+                model.route.message = nil
+            }
+            await loadEmails(syncRemote: false)
+            await model.notifications.refresh(model)
+            reportBatchOutcome(report)
+        } catch {
+            if model.epoch == epoch, !model.concealed { model.report(error) }
         }
     }
 

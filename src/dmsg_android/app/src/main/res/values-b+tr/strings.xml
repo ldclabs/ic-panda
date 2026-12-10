@@ -122,6 +122,11 @@
     <string name="email_annual_creations" formatted="false">"Annual creations"</string>
     <string name="email_archive" formatted="false">"Arşiv"</string>
     <string name="email_attachment_limit_hint" formatted="false">"Attachments up to 25 MiB inline; larger files use encrypted cloud links."</string>
+    <string name="email_batch_delete_confirm_body" formatted="false">"Bu süzgeç e-postaları kalıcı olarak silinecek."</string>
+    <string name="email_batch_delete_confirm_title" formatted="true">"Süzgeçteki %1$d e-posta silinsin mi?"</string>
+    <string name="email_batch_partial" formatted="true">"%1$d güncellendi · %2$d başarısız"</string>
+    <string name="email_batch_skipped" formatted="true">"%1$d güncellendi · %2$d atlandı (desteklenmiyor)"</string>
+    <string name="email_batch_updated" formatted="true">"%1$d güncellendi"</string>
     <string name="email_bcc" formatted="false">"Bcc"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"Bu iletiyi gizli kopya (Bcc) olarak aldınız. Tümünü yanıtlamak adresinizi dizideki herkese gösterir."</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"Gizli kopya (Bcc) iletisinde tümü yanıtlansın mı?"</string>
@@ -232,6 +237,8 @@
     <string name="email_security_pq" formatted="false">"End-to-end encrypted · Post-Quantum"</string>
     <string name="email_security_pqmail_tofu" formatted="false">"Kuantum sonrası E2EE (TOFU) · PQMail/1"</string>
     <string name="email_security_pqmail_verified" formatted="false">"Doğrulanmış kuantum sonrası E2EE · PQMail/1"</string>
+    <string name="email_select_all" formatted="false">"Tümünü seç"</string>
+    <string name="email_select_mode" formatted="false">"E-postaları seç"</string>
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"Gönderen"</string>
     <string name="email_sent" formatted="false">"Gönderildi"</string>
@@ -262,6 +269,7 @@
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
     <string name="email_unbind_domain_force_body" formatted="true">"Bu alan adında hâlâ %1$d diğer üye hesabı var. Bağlantıyı kaldırmak tüm yetkili ön ekleri anında iptal eder ve herkes için posta yönlendirmesini durdurur."</string>
     <string name="email_unbind_domain_title" formatted="false">"Unbind domain?"</string>
+    <string name="email_undo" formatted="false">"Geri al"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
     <string name="empty_folder" formatted="false">"Bu klasörde dosya yok"</string>

@@ -7,17 +7,17 @@
 use crate::daemon::Daemon;
 use crate::params::{number, optional, parse, text, to_json};
 use dmsg_client::email::{
-    ComposeEmailInput, decide_screener, email_settings, empty_sent, empty_trash,
-    ensure_and_publish_email_key, get_email, manage_email_alias, manage_email_domain,
-    manage_email_domain_member, mark_email, outbound_status, screener_status, send_email,
-    sync_emails, update_email_settings,
+    ComposeEmailInput, decide_screener, decide_screener_batch, email_settings, empty_sent,
+    empty_trash, ensure_and_publish_email_key, get_email, manage_email_alias, manage_email_domain,
+    manage_email_domain_member, mark_email, mark_emails_batch, outbound_status, screener_status,
+    send_email, sync_emails, update_email_settings,
 };
 use dmsg_client::hold::{Hold, Unlocked};
 use dmsg_types::{Error, Result};
 use serde_json::Value;
 
 /// The RPC methods this module serves.
-pub(crate) const METHODS: [&str; 22] = [
+pub(crate) const METHODS: [&str; 24] = [
     "email/list",
     "email/counts",
     "email/get",
@@ -27,7 +27,9 @@ pub(crate) const METHODS: [&str; 22] = [
     "email/plan_send",
     "email/send",
     "email/mark",
+    "email/mark_batch",
     "email/screener_decide",
+    "email/screener_decide_batch",
     "email/screener_status",
     "email/empty_trash",
     "email/empty_sent",
@@ -48,7 +50,9 @@ pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
         "email/sync"
         | "email/send"
         | "email/mark"
+        | "email/mark_batch"
         | "email/screener_decide"
+        | "email/screener_decide_batch"
         | "email/empty_trash"
         | "email/empty_sent"
         | "email/pqmail_forget_pin" => &["email/changed"],
@@ -146,11 +150,30 @@ impl Daemon {
                 let starred = params["starred"].as_bool();
                 mark_email(&hold, &email_id, folder.as_deref(), read, starred).await
             }
+            "email/mark_batch" => {
+                let email_ids = optional_string_vec(params, "email_ids")?
+                    .ok_or_else(|| Error::InvalidInput("email_ids is required".into()))?;
+                let folder = optional(params, "folder", text)?;
+                let read = params["read"].as_bool();
+                let starred = params["starred"].as_bool();
+                Ok(to_json(
+                    &mark_emails_batch(&hold, &email_ids, folder.as_deref(), read, starred).await?,
+                ))
+            }
             "email/screener_decide" => {
                 let email_id = text(params, "email_id")?;
                 let decision = text(params, "decision")?;
                 let allow_sender = params["allow_sender"].as_bool();
                 decide_screener(&hold, &email_id, &decision, allow_sender).await
+            }
+            "email/screener_decide_batch" => {
+                let email_ids = optional_string_vec(params, "email_ids")?
+                    .ok_or_else(|| Error::InvalidInput("email_ids is required".into()))?;
+                let decision = text(params, "decision")?;
+                let allow_sender = params["allow_sender"].as_bool();
+                Ok(to_json(
+                    &decide_screener_batch(&hold, &email_ids, &decision, allow_sender).await?,
+                ))
             }
             "email/screener_status" => screener_status(&hold).await,
             "email/empty_trash" => {

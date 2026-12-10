@@ -3357,7 +3357,14 @@ export default {
     "emailSharedDomainLeaveConfirm": "Quitter libère immédiatement tous vos préfixes sur ce domaine. Vos messages déjà reçus restent chiffrés localement.",
     "emailSharedDomainAcceptedToast": "Préfixe de domaine accepté",
     "emailSharedDomainDeclinedToast": "Invitation refusée",
-    "emailSharedDomainLeftToast": "Domaine partagé quitté"
+    "emailSharedDomainLeftToast": "Domaine partagé quitté",
+    "emailMarkUnread": "Marquer comme non lu",
+    "emailSelectMode": "Sélectionner des e-mails",
+    "emailBatchUpdated": "{n} mis à jour",
+    "emailBatchSkipped": "{n} mis à jour · {skipped} ignoré(s) (non pris en charge)",
+    "emailBatchPartial": "{n} mis à jour · {failed} en échec",
+    "emailBatchDeleteConfirmTitle": "Supprimer {n} e-mails filtrés ?",
+    "emailBatchDeleteConfirmBody": "Ces e-mails filtrés seront supprimés définitivement."
 },
   approvalStates: {
     awaiting_user: 'En attente',

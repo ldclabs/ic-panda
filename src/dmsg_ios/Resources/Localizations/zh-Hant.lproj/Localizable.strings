@@ -14,6 +14,14 @@
 	<string>有 %lld 台已撤銷或已不在你帳號中的裝置仍綁定在此錢包上。</string>
 	<key>%lld files · %@</key>
 	<string>%lld 個檔案 · %@</string>
+	<key>%lld selected</key>
+	<string>已選 %lld 封</string>
+	<key>%lld updated</key>
+	<string>已更新 %lld 封</string>
+	<key>%lld updated · %lld failed</key>
+	<string>已更新 %lld 封，%lld 封失敗</string>
+	<key>%lld updated · %lld skipped (unsupported)</key>
+	<string>已更新 %lld 封，略過 %lld 封不支援的郵件</string>
 	<key>1 day</key>
 	<string>1 天</string>
 	<key>1 hour</key>
@@ -1018,6 +1026,8 @@
 	<string>委託</string>
 	<key>Delete</key>
 	<string>刪除</string>
+	<key>Delete %lld screened emails?</key>
+	<string>刪除已選的 %lld 封篩查郵件？</string>
 	<key>Delete account</key>
 	<string>刪除帳號</string>
 	<key>Delete cloud backup</key>
@@ -1060,6 +1070,8 @@
 	<string>此裝置上的依賴</string>
 	<key>Describe the issue</key>
 	<string>描述問題</string>
+	<key>Deselect all</key>
+	<string>取消全選</string>
 	<key>Desktop file mapping</key>
 	<string>桌面檔案對映</string>
 	<key>Desktop file mapping needs review</key>
@@ -3146,6 +3158,8 @@
 	<string>查看方案</string>
 	<key>See who controls the rules</key>
 	<string>查看規則由誰控制</string>
+	<key>Select</key>
+	<string>選擇</string>
 	<key>Select a conversation</key>
 	<string>選擇一個對話</string>
 	<key>Select a file</key>
@@ -3164,6 +3178,8 @@
 	<string>選擇要匯入的附件</string>
 	<key>Select attachments to share</key>
 	<string>選擇要分享的附件</string>
+	<key>Select emails</key>
+	<string>批次選擇</string>
 	<key>Select fields to import</key>
 	<string>選擇要匯入的欄位</string>
 	<key>Select fields to share</key>
@@ -3640,6 +3656,8 @@
 	<string>以下外部收件人未找到 PQMail 公鑰，將透過一般 SMTP 傳送（無端對端加密）：%@</string>
 	<key>These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough.</key>
 	<string>這些原生地址的 L1 仍需要舊裝置簽署。等每筆輸出夠久之後，成員仍可經 L2 掃回。</string>
+	<key>These screened emails will be permanently deleted.</key>
+	<string>這些篩查郵件將被永久刪除，無法還原。</string>
 	<key>This Apple subscription belongs to another dMsg account. Switch accounts to manage it. Restoring purchases does not transfer it.</key>
 	<string>此 Apple 訂閱屬於另一個 dMsg 帳號，請切換到該帳號管理。回復購買不會轉移訂閱。</string>
 	<key>This account no longer has access to the item.</key>

@@ -3347,7 +3347,14 @@ export default {
     "emailSharedDomainLeaveConfirm": "การออกจะปลดคำนำหน้าทั้งหมดของคุณบนโดเมนนี้ทันที อีเมลที่ได้รับแล้วจะยังคงเข้ารหัสอยู่ในเครื่องของคุณ",
     "emailSharedDomainAcceptedToast": "ยอมรับคำนำหน้าโดเมนแล้ว",
     "emailSharedDomainDeclinedToast": "ปฏิเสธคำเชิญโดเมนแล้ว",
-    "emailSharedDomainLeftToast": "ออกจากโดเมนที่แชร์แล้ว"
+    "emailSharedDomainLeftToast": "ออกจากโดเมนที่แชร์แล้ว",
+    "emailMarkUnread": "ทำเครื่องหมายว่ายังไม่ได้อ่าน",
+    "emailSelectMode": "เลือกอีเมล",
+    "emailBatchUpdated": "อัปเดตแล้ว {n} ฉบับ",
+    "emailBatchSkipped": "อัปเดตแล้ว {n} · ข้าม {skipped} (ไม่รองรับ)",
+    "emailBatchPartial": "อัปเดตแล้ว {n} · ล้มเหลว {failed}",
+    "emailBatchDeleteConfirmTitle": "ลบอีเมลคัดกรอง {n} ฉบับหรือไม่?",
+    "emailBatchDeleteConfirmBody": "อีเมลคัดกรองเหล่านี้จะถูกลบอย่างถาวร"
   },
   "approvalStates": {
     "awaiting_user": "กำลังรอ",

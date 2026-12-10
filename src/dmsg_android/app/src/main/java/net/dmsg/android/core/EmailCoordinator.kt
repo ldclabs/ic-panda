@@ -56,7 +56,14 @@ data class EmailSummary(
     val isBccCopy: Boolean = false,
 ) {
     val outgoing: Boolean get() = source == "sent" || folder == "sent"
-    val legacy: Boolean get() = securityTier == "legacy_letter" || emailId.startsWith("legacy:")
+    val legacyReceived: Boolean get() = emailId.startsWith("legacy:")
+    val legacySent: Boolean get() = emailId.startsWith("legacy-sent:")
+    val legacy: Boolean get() = securityTier == "legacy_letter" || legacyReceived || legacySent
+    val canMarkRead: Boolean get() = folder != "screener" && !legacySent
+    val canArchive: Boolean get() = folder != "screener" && !legacySent
+    val canTrash: Boolean get() = folder != "screener" && !legacyReceived && !legacySent && folder != "trash"
+    val canStar: Boolean get() = folder != "screener" && !legacyReceived && !legacySent
+    val selectable: Boolean get() = folder == "screener" || canMarkRead || canArchive || canTrash
     val authorMailbox: String? get() = from.trim().let { raw ->
         val address = if (raw.endsWith('>')) raw.removeSuffix(">").substringAfterLast('<').trim() else raw
         address.takeIf(::validMailbox)
@@ -95,6 +102,47 @@ data class EmailCounts(
     val archive: Int = 0,
     val trash: Int = 0,
 )
+
+data class EmailBatchSkip(
+    val emailId: String,
+    val reason: String,
+)
+
+data class EmailBatchFailure(
+    val emailId: String,
+    val code: String,
+    val message: String,
+)
+
+data class EmailBatchReport(
+    val requested: Int = 0,
+    val succeeded: List<String> = emptyList(),
+    val skipped: List<EmailBatchSkip> = emptyList(),
+    val failed: List<EmailBatchFailure> = emptyList(),
+)
+
+fun parseEmailBatchReport(value: JsonElement): EmailBatchReport {
+    val row = value.objectValue()
+    val succeeded = (row["succeeded"] as? JsonArray)
+        ?.mapNotNull { (it as? JsonPrimitive)?.content }
+        .orEmpty()
+    val skipped = (row["skipped"] as? JsonArray).orEmpty().mapNotNull { entry ->
+        val obj = entry as? JsonObject ?: return@mapNotNull null
+        val id = obj.text("email_id") ?: return@mapNotNull null
+        EmailBatchSkip(id, obj.text("reason") ?: "unsupported_action")
+    }
+    val failed = (row["failed"] as? JsonArray).orEmpty().mapNotNull { entry ->
+        val obj = entry as? JsonObject ?: return@mapNotNull null
+        val id = obj.text("email_id") ?: return@mapNotNull null
+        EmailBatchFailure(id, obj.text("code") ?: "ERROR", obj.text("message").orEmpty())
+    }
+    return EmailBatchReport(
+        requested = (row.unsigned("requested") ?: 0uL).toInt(),
+        succeeded = succeeded,
+        skipped = skipped,
+        failed = failed,
+    )
+}
 
 data class EmailAttachment(
     val filename: String,
@@ -666,7 +714,7 @@ class EmailCoordinator(private val client: ClientController) {
         client.perform({ core ->
             parseEmailDetail(core.emailGetForReader(emailId, allowRemoteImages).decode())
         }, key = "email:detail", replace = true, quiet = true, onError = { detail.fail(request, it) }) { loaded ->
-            if (detail.accept(request, loaded) && markRead && !loaded.summary.read && !loaded.summary.legacy && loaded.summary.folder == "inbox") {
+            if (detail.accept(request, loaded) && markRead && !loaded.summary.read && loaded.summary.canMarkRead && loaded.summary.folder == "inbox") {
                 mark(emailId, read = true)
             }
         }
@@ -746,6 +794,35 @@ class EmailCoordinator(private val client: ClientController) {
         }
     }
 
+    fun markBatch(
+        emailIds: List<String>,
+        folder: String? = null,
+        read: Boolean? = null,
+        starred: Boolean? = null,
+        onDone: (EmailBatchReport) -> Unit = {},
+    ) {
+        if (emailIds.isEmpty()) return
+        client.perform({ core ->
+            parseEmailBatchReport(core.emailMarkBatch(emailIds, folder, read, starred).decode())
+        }, key = "email:batch") { report ->
+            val succeeded = report.succeeded.toSet()
+            detail.value()?.takeIf { it.summary.emailId in succeeded }?.let { current ->
+                if (folder != null) {
+                    detail.reset()
+                } else {
+                    val summary = current.summary
+                    detail.accept(detail.begin(), current.copy(summary = summary.copy(
+                        read = read ?: summary.read,
+                        starred = starred ?: summary.starred,
+                    )))
+                }
+            }
+            browse(lastFolder, lastQuery, syncRemote = false)
+            client.notices.refresh()
+            onDone(report)
+        }
+    }
+
     fun decideScreener(emailId: String, decision: String, allowSender: Boolean = false, onDone: () -> Unit = {}) {
         client.perform({ core ->
             core.emailScreenerDecide(emailId, decision, allowSender)
@@ -755,6 +832,25 @@ class EmailCoordinator(private val client: ClientController) {
             browse(lastFolder, lastQuery, syncRemote = true)
             client.notices.refresh()
             onDone()
+        }
+    }
+
+    fun decideScreenerBatch(
+        emailIds: List<String>,
+        decision: String,
+        allowSender: Boolean = false,
+        onDone: (EmailBatchReport) -> Unit = {},
+    ) {
+        if (emailIds.isEmpty()) return
+        client.perform({ core ->
+            parseEmailBatchReport(core.emailScreenerDecideBatch(emailIds, decision, allowSender).decode())
+        }, key = "email:batch") { report ->
+            val succeeded = report.succeeded.toSet()
+            if (detail.value()?.summary?.emailId in succeeded) detail.reset()
+            if (allowSender) client.contacts.browse()
+            browse(lastFolder, lastQuery, syncRemote = true)
+            client.notices.refresh()
+            onDone(report)
         }
     }
 

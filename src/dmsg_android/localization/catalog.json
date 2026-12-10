@@ -11565,5 +11565,37 @@
     "tr": "%1$s atandı. Posta almaya başlamak için kabul edin.",
     "ur": "%1$s تفویض کیا گیا۔ میل موصول کرنے کے لیے قبول کریں۔",
     "vi": "Đã cấp %1$s. Chấp nhận để bắt đầu nhận thư."
+  },
+  "email_select_mode": {
+    "en": "Select emails",
+    "ios": "Select emails"
+  },
+  "email_select_all": {
+    "en": "Select all",
+    "ios": "Select all"
+  },
+  "email_batch_delete_confirm_body": {
+    "en": "These screened emails will be permanently deleted.",
+    "ios": "These screened emails will be permanently deleted."
+  },
+  "email_undo": {
+    "en": "Undo",
+    "zh-Hans": "撤销"
+  },
+  "email_batch_updated": {
+    "en": "%1$d updated",
+    "zh-Hans": "已更新 %1$d 封"
+  },
+  "email_batch_skipped": {
+    "en": "%1$d updated · %2$d skipped (unsupported)",
+    "zh-Hans": "已更新 %1$d 封，跳过 %2$d 封不支持的邮件"
+  },
+  "email_batch_partial": {
+    "en": "%1$d updated · %2$d failed",
+    "zh-Hans": "已更新 %1$d 封，%2$d 封失败"
+  },
+  "email_batch_delete_confirm_title": {
+    "en": "Delete %1$d screened emails?",
+    "zh-Hans": "删除已选的 %1$d 封筛查邮件？"
   }
 }

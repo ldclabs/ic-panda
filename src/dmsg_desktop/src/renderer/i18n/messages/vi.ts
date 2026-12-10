@@ -3347,7 +3347,14 @@ export default {
     "emailSharedDomainLeaveConfirm": "Rời đi sẽ giải phóng ngay tất cả tiền tố của bạn trên tên miền này. Thư đã nhận vẫn được mã hóa cục bộ trong hộp thư của bạn.",
     "emailSharedDomainAcceptedToast": "Đã chấp nhận tiền tố tên miền",
     "emailSharedDomainDeclinedToast": "Đã từ chối lời mời tên miền",
-    "emailSharedDomainLeftToast": "Đã rời tên miền dùng chung"
+    "emailSharedDomainLeftToast": "Đã rời tên miền dùng chung",
+    "emailMarkUnread": "Đánh dấu chưa đọc",
+    "emailSelectMode": "Chọn email",
+    "emailBatchUpdated": "Đã cập nhật {n}",
+    "emailBatchSkipped": "Đã cập nhật {n} · bỏ qua {skipped} (không hỗ trợ)",
+    "emailBatchPartial": "Đã cập nhật {n} · {failed} thất bại",
+    "emailBatchDeleteConfirmTitle": "Xóa {n} email đang sàng lọc?",
+    "emailBatchDeleteConfirmBody": "Các email đang sàng lọc này sẽ bị xóa vĩnh viễn."
   },
   "approvalStates": {
     "awaiting_user": "Đang chờ",

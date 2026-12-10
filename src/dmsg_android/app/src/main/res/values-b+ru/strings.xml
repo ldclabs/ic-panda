@@ -122,6 +122,11 @@
     <string name="email_annual_creations" formatted="false">"Annual creations"</string>
     <string name="email_archive" formatted="false">"Архивировать"</string>
     <string name="email_attachment_limit_hint" formatted="false">"Attachments up to 25 MiB inline; larger files use encrypted cloud links."</string>
+    <string name="email_batch_delete_confirm_body" formatted="false">"Эти письма из фильтра будут удалены навсегда."</string>
+    <string name="email_batch_delete_confirm_title" formatted="true">"Удалить %1$d писем из фильтра?"</string>
+    <string name="email_batch_partial" formatted="true">"Обновлено: %1$d · ошибок: %2$d"</string>
+    <string name="email_batch_skipped" formatted="true">"Обновлено: %1$d · пропущено: %2$d (не поддерживается)"</string>
+    <string name="email_batch_updated" formatted="true">"Обновлено: %1$d"</string>
     <string name="email_bcc" formatted="false">"Bcc"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"Вы получили это письмо в скрытой копии (Bcc). Ответ всем раскроет ваш адрес всем участникам переписки."</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"Ответить всем на скрытую копию (Bcc)?"</string>
@@ -232,6 +237,8 @@
     <string name="email_security_pq" formatted="false">"End-to-end encrypted · Post-Quantum"</string>
     <string name="email_security_pqmail_tofu" formatted="false">"Постквантовое E2EE (TOFU) · PQMail/1"</string>
     <string name="email_security_pqmail_verified" formatted="false">"Подтверждённое постквантовое E2EE · PQMail/1"</string>
+    <string name="email_select_all" formatted="false">"Выбрать все"</string>
+    <string name="email_select_mode" formatted="false">"Выбрать письма"</string>
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"Отправитель"</string>
     <string name="email_sent" formatted="false">"Отправлено"</string>
@@ -262,6 +269,7 @@
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
     <string name="email_unbind_domain_force_body" formatted="true">"К этому домену всё ещё привязаны другие аккаунты (%1$d). Отвязка немедленно отзовёт все делегированные префиксы и остановит почту для всех."</string>
     <string name="email_unbind_domain_title" formatted="false">"Unbind domain?"</string>
+    <string name="email_undo" formatted="false">"Отменить"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
     <string name="empty_folder" formatted="false">"В этой папке нет файлов"</string>

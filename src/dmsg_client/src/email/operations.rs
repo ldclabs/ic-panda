@@ -14,8 +14,47 @@ use dmsg_protocol::email::{
     MAX_EMAIL_INLINE_BYTES, MAX_EMAIL_RECIPIENTS, email_dedup_key, verify_email_key_descriptor,
     verify_email_sig,
 };
+use futures_util::stream::{self, StreamExt};
 use pqmail_core::discovery::DnsPqmailPolicy;
 use serde_json::{Value as Json, json};
+
+/// Maximum number of emails accepted by a single batch email operation.
+pub const MAX_EMAIL_BATCH_ITEMS: usize = 200;
+
+const EMAIL_BATCH_CONCURRENCY: usize = 4;
+
+/// Item skipped during a batch email operation because it does not support the requested action.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct EmailBatchSkip {
+    /// Local email ID that was skipped.
+    pub email_id: String,
+    /// Machine-readable reason (`unsupported_action`, `not_found`, `invalid_id`, `screener_requires_decision`, `not_in_screener`).
+    pub reason: String,
+}
+
+/// Item that failed during a batch email operation.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct EmailBatchFailure {
+    /// Local email ID that failed.
+    pub email_id: String,
+    /// Short error code derived from `dmsg_types::Error`.
+    pub code: String,
+    /// Diagnostic error message.
+    pub message: String,
+}
+
+/// Summary returned by [`mark_emails_batch`] and [`decide_screener_batch`].
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct EmailBatchReport {
+    /// Number of unique email IDs processed.
+    pub requested: usize,
+    /// Email IDs updated (or already in the requested target state).
+    pub succeeded: Vec<String>,
+    /// Email IDs skipped because they do not support the action.
+    pub skipped: Vec<EmailBatchSkip>,
+    /// Email IDs whose relay or local update failed.
+    pub failed: Vec<EmailBatchFailure>,
+}
 
 const CMD_EMAIL_KEY: &str = "dmsg/email/key/v1";
 const CMD_EMAIL_DELIVER: &str = "dmsg/email/deliver/v1";
@@ -2065,6 +2104,17 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
             }
         }
     }
+    let should_sync_legacy = h
+        .with(|c| {
+            let has_cursor = c.workspace.store.meta::<u64>("inbox-cursor")?.unwrap_or(0) > 0;
+            let has_letters = !c.workspace.store.sealed_keys("inbox-letter:")?.is_empty();
+            Ok(has_cursor || has_letters)
+        })
+        .await
+        .unwrap_or(false);
+    if should_sync_legacy && let Ok(report) = crate::inbox::sync_all(raw_h).await {
+        changed |= !report.changed.is_empty();
+    }
     Ok(
         json!({"synced_incoming": incoming, "synced_sent": sent, "cursor": inbox_cursor, "changed": changed}),
     )
@@ -3017,6 +3067,16 @@ pub async fn decide_screener<H: Hold>(
     decision: &str,
     allow_sender: Option<bool>,
 ) -> Result<Json> {
+    decide_screener_inner(h, email_id, decision, allow_sender, true).await
+}
+
+async fn decide_screener_inner<H: Hold>(
+    h: &H,
+    email_id: &str,
+    decision: &str,
+    allow_sender: Option<bool>,
+    project_notice: bool,
+) -> Result<Json> {
     validate_email_id(email_id)?;
     ensure_valid(matches!(decision, "allow" | "block" | "delete"), "decision")?;
     let h = Unlocked::new(h).await?;
@@ -3047,7 +3107,9 @@ pub async fn decide_screener<H: Hold>(
             } else {
                 c.delete_cached_email(email_id)?;
             }
-            c.project_email_notification(now_ms(), None, before)?;
+            if project_notice {
+                c.project_email_notification(now_ms(), None, before)?;
+            }
             Ok(())
         })
     })
@@ -3056,6 +3118,9 @@ pub async fn decide_screener<H: Hold>(
 }
 
 /// Update folder (`inbox`/`archive`/`trash`), `read`, or `starred` state on an email (`dmsg/email/mark/v1`).
+///
+/// Legacy received letters (`legacy:<order_id>`) are bridged to `dmsg/inbox/mark/v1` with
+/// `reopen_contact = false` for `read` and `inbox`/`archive` folder transitions.
 pub async fn mark_email<H: Hold>(
     h: &H,
     email_id: &str,
@@ -3063,6 +3128,52 @@ pub async fn mark_email<H: Hold>(
     read: Option<bool>,
     starred: Option<bool>,
 ) -> Result<Json> {
+    mark_email_inner(h, email_id, folder, read, starred, true).await
+}
+
+async fn mark_email_inner<H: Hold>(
+    h: &H,
+    email_id: &str,
+    folder: Option<&str>,
+    read: Option<bool>,
+    starred: Option<bool>,
+    project_notice: bool,
+) -> Result<Json> {
+    if let Some(order_id) = email_id.strip_prefix("legacy:") {
+        ensure_valid(crate::channel_log::is_hash(order_id), "email_id")?;
+        ensure_valid(starred.is_none(), "starred")?;
+        if let Some(f) = folder {
+            ensure_valid(matches!(f, "inbox" | "archive"), "folder")?;
+        }
+        let unlocked = Unlocked::new(h).await?;
+        let (current_read, current_archived) = unlocked
+            .with(|c| {
+                let key = format!("inbox-letter:{order_id}");
+                let letter = c
+                    .workspace
+                    .private::<crate::inbox::Letter>(c.keys()?, &key)?
+                    .ok_or(Error::NotFound)?;
+                ensure(letter.state == "visible", Error::VersionConflict)?;
+                Ok((letter.read, letter.archived))
+            })
+            .await?;
+        let next_read = read.unwrap_or(current_read);
+        let next_archived = match folder {
+            Some("archive") => true,
+            Some("inbox") => false,
+            _ => current_archived,
+        };
+        if next_read != current_read || next_archived != current_archived {
+            crate::inbox::mark_contact(h, order_id, next_read, next_archived, false).await?;
+        }
+        return Ok(json!({
+            "email_id": email_id,
+            "folder": if next_archived { "archive" } else { "inbox" },
+            "read": next_read,
+            "starred": false,
+        }));
+    }
+
     let wire_id = wire_email_id(email_id);
     validate_email_id(wire_id)?;
     if let Some(f) = folder {
@@ -3113,12 +3224,311 @@ pub async fn mark_email<H: Hold>(
                 }
                 c.save_cached_email(&item)?;
             }
-            c.project_email_notification(now_ms(), None, before)?;
+            if project_notice {
+                c.project_email_notification(now_ms(), None, before)?;
+            }
             Ok(())
         })
     })
     .await?;
     Ok(res)
+}
+
+fn batch_error_code(error: &Error) -> &'static str {
+    match error {
+        Error::Locked => "LOCKED",
+        Error::Forbidden => "FORBIDDEN",
+        Error::NotFound => "NOT_FOUND",
+        Error::VersionConflict => "VERSION_CONFLICT",
+        Error::QuotaExceeded => "QUOTA_EXCEEDED",
+        Error::InvalidInput(_) => "INVALID_INPUT",
+        Error::Unavailable(_) => "UNAVAILABLE",
+        Error::ExecutionUnknown => "EXECUTION_UNKNOWN",
+        Error::IntegrityFailed => "INTEGRITY_FAILED",
+        Error::AuthRequired => "AUTH_REQUIRED",
+        Error::DeviceNotApproved => "DEVICE_NOT_APPROVED",
+        Error::PolicyStale => "POLICY_STALE",
+        Error::Expired => "EXPIRED",
+        _ => "ERROR",
+    }
+}
+
+fn dedup_email_ids(email_ids: &[String]) -> Vec<String> {
+    let mut seen = BTreeSet::new();
+    let mut unique = Vec::with_capacity(email_ids.len());
+    for raw in email_ids {
+        let trimmed = raw.trim();
+        if !trimmed.is_empty() && seen.insert(trimmed.to_string()) {
+            unique.push(trimmed.to_string());
+        }
+    }
+    unique
+}
+
+enum BatchPlan {
+    NoopSuccess,
+    Skip(&'static str),
+    Run,
+}
+
+/// Apply folder, read, or starred updates across a batch of emails with bounded concurrency.
+///
+/// Unsupported items in mixed selections (for example, `legacy:` letters moved to `trash` or
+/// `legacy-sent:` records) are reported in `skipped`; individual failures are collected in
+/// `failed` without aborting remaining items.
+pub async fn mark_emails_batch<H: Hold>(
+    h: &H,
+    email_ids: &[String],
+    folder: Option<&str>,
+    read: Option<bool>,
+    starred: Option<bool>,
+) -> Result<EmailBatchReport> {
+    ensure_valid(
+        folder.is_some() || read.is_some() || starred.is_some(),
+        "patch",
+    )?;
+    if let Some(f) = folder {
+        ensure_valid(matches!(f, "inbox" | "archive" | "trash"), "folder")?;
+    }
+    let unique = dedup_email_ids(email_ids);
+    ensure_valid(
+        !unique.is_empty() && unique.len() <= MAX_EMAIL_BATCH_ITEMS,
+        "email_ids",
+    )?;
+
+    let unlocked = Unlocked::new(h).await?;
+    let plans = unlocked
+        .with(|c| {
+            let keys = c.keys()?;
+            let mut out = Vec::with_capacity(unique.len());
+            for id in &unique {
+                if id.starts_with("legacy-sent:") {
+                    out.push((id.clone(), BatchPlan::Skip("unsupported_action")));
+                    continue;
+                }
+                if let Some(order_id) = id.strip_prefix("legacy:") {
+                    if !crate::channel_log::is_hash(order_id) {
+                        out.push((id.clone(), BatchPlan::Skip("invalid_id")));
+                        continue;
+                    }
+                    if starred.is_some() || folder == Some("trash") {
+                        out.push((id.clone(), BatchPlan::Skip("unsupported_action")));
+                        continue;
+                    }
+                    let key = format!("inbox-letter:{order_id}");
+                    let Some(letter) = c.workspace.private::<crate::inbox::Letter>(keys, &key)?
+                    else {
+                        out.push((id.clone(), BatchPlan::Skip("not_found")));
+                        continue;
+                    };
+                    if letter.state != "visible" {
+                        out.push((id.clone(), BatchPlan::Skip("unsupported_action")));
+                        continue;
+                    }
+                    let next_read = read.unwrap_or(letter.read);
+                    let next_archived = match folder {
+                        Some("archive") => true,
+                        Some("inbox") => false,
+                        _ => letter.archived,
+                    };
+                    if next_read == letter.read && next_archived == letter.archived {
+                        out.push((id.clone(), BatchPlan::NoopSuccess));
+                    } else {
+                        out.push((id.clone(), BatchPlan::Run));
+                    }
+                    continue;
+                }
+
+                let wire_id = wire_email_id(id);
+                if validate_email_id(wire_id).is_err() {
+                    out.push((id.clone(), BatchPlan::Skip("invalid_id")));
+                    continue;
+                }
+                match c.load_cached_email(id)? {
+                    Some(item) => {
+                        if item.summary.folder == "screener" {
+                            out.push((id.clone(), BatchPlan::Skip("screener_requires_decision")));
+                            continue;
+                        }
+                        let target_folder = folder.map(|f| {
+                            if item.summary.source == "sent" && f == "inbox" {
+                                "sent"
+                            } else {
+                                f
+                            }
+                        });
+                        let unchanged = target_folder.is_none_or(|f| item.summary.folder == f)
+                            && read.is_none_or(|r| item.summary.read == r)
+                            && starred.is_none_or(|s| item.summary.starred == s);
+                        if unchanged {
+                            out.push((id.clone(), BatchPlan::NoopSuccess));
+                        } else {
+                            out.push((id.clone(), BatchPlan::Run));
+                        }
+                    }
+                    None if id.starts_with("sent:") => {
+                        out.push((id.clone(), BatchPlan::Skip("not_found")));
+                    }
+                    None => {
+                        out.push((id.clone(), BatchPlan::Run));
+                    }
+                }
+            }
+            Ok(out)
+        })
+        .await?;
+
+    let mut report = EmailBatchReport {
+        requested: unique.len(),
+        succeeded: Vec::new(),
+        skipped: Vec::new(),
+        failed: Vec::new(),
+    };
+    let mut queued = Vec::new();
+    for (id, plan) in plans {
+        match plan {
+            BatchPlan::NoopSuccess => report.succeeded.push(id),
+            BatchPlan::Skip(reason) => report.skipped.push(EmailBatchSkip {
+                email_id: id,
+                reason: reason.into(),
+            }),
+            BatchPlan::Run => queued.push(id),
+        }
+    }
+
+    let mut mutated = false;
+    if !queued.is_empty() {
+        let outcomes = stream::iter(queued.into_iter().map(|id| async move {
+            let res = mark_email_inner(h, &id, folder, read, starred, false).await;
+            (id, res)
+        }))
+        .buffered(EMAIL_BATCH_CONCURRENCY)
+        .collect::<Vec<_>>()
+        .await;
+
+        for (id, res) in outcomes {
+            match res {
+                Ok(_) => {
+                    mutated = true;
+                    report.succeeded.push(id);
+                }
+                Err(error) => report.failed.push(EmailBatchFailure {
+                    email_id: id,
+                    code: batch_error_code(&error).into(),
+                    message: error.to_string(),
+                }),
+            }
+        }
+    }
+
+    if mutated {
+        unlocked
+            .with(|c| {
+                c.workspace.store.atomic(|_| {
+                    let before = c.pending_email_update()?;
+                    c.project_email_notification(now_ms(), None, before)?;
+                    Ok(())
+                })
+            })
+            .await?;
+    }
+
+    Ok(report)
+}
+
+/// Apply an `allow` or `delete` Screener decision across a batch of Screener emails.
+///
+/// Global blocking (`block`) is intentionally excluded from batch actions to prevent accidental
+/// mass-blocking of legitimate senders.
+pub async fn decide_screener_batch<H: Hold>(
+    h: &H,
+    email_ids: &[String],
+    decision: &str,
+    allow_sender: Option<bool>,
+) -> Result<EmailBatchReport> {
+    ensure_valid(matches!(decision, "allow" | "delete"), "decision")?;
+    let unique = dedup_email_ids(email_ids);
+    ensure_valid(
+        !unique.is_empty() && unique.len() <= MAX_EMAIL_BATCH_ITEMS,
+        "email_ids",
+    )?;
+
+    let unlocked = Unlocked::new(h).await?;
+    let plans = unlocked
+        .with(|c| {
+            let mut out = Vec::with_capacity(unique.len());
+            for id in &unique {
+                if validate_email_id(id).is_err() {
+                    out.push((id.clone(), BatchPlan::Skip("not_in_screener")));
+                    continue;
+                }
+                match c.load_cached_email(id)? {
+                    Some(item) if item.summary.folder == "screener" => {
+                        out.push((id.clone(), BatchPlan::Run));
+                    }
+                    _ => out.push((id.clone(), BatchPlan::Skip("not_in_screener"))),
+                }
+            }
+            Ok(out)
+        })
+        .await?;
+
+    let mut report = EmailBatchReport {
+        requested: unique.len(),
+        succeeded: Vec::new(),
+        skipped: Vec::new(),
+        failed: Vec::new(),
+    };
+    let mut queued = Vec::new();
+    for (id, plan) in plans {
+        match plan {
+            BatchPlan::NoopSuccess => report.succeeded.push(id),
+            BatchPlan::Skip(reason) => report.skipped.push(EmailBatchSkip {
+                email_id: id,
+                reason: reason.into(),
+            }),
+            BatchPlan::Run => queued.push(id),
+        }
+    }
+
+    let mut mutated = false;
+    if !queued.is_empty() {
+        let outcomes = stream::iter(queued.into_iter().map(|id| async move {
+            let res = decide_screener_inner(h, &id, decision, allow_sender, false).await;
+            (id, res)
+        }))
+        .buffered(EMAIL_BATCH_CONCURRENCY)
+        .collect::<Vec<_>>()
+        .await;
+
+        for (id, res) in outcomes {
+            match res {
+                Ok(_) => {
+                    mutated = true;
+                    report.succeeded.push(id);
+                }
+                Err(error) => report.failed.push(EmailBatchFailure {
+                    email_id: id,
+                    code: batch_error_code(&error).into(),
+                    message: error.to_string(),
+                }),
+            }
+        }
+    }
+
+    if mutated {
+        unlocked
+            .with(|c| {
+                c.workspace.store.atomic(|_| {
+                    let before = c.pending_email_update()?;
+                    c.project_email_notification(now_ms(), None, before)?;
+                    Ok(())
+                })
+            })
+            .await?;
+    }
+
+    Ok(report)
 }
 
 /// Permanently purge trashed emails (`dmsg/email/empty-trash/v1`).

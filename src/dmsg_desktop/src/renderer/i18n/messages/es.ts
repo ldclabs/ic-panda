@@ -3357,7 +3357,14 @@ export default {
     "emailSharedDomainLeaveConfirm": "Al salir se liberan de inmediato todos tus prefijos en este dominio. Los correos ya recibidos siguen cifrados en tu bandeja.",
     "emailSharedDomainAcceptedToast": "Prefijo de dominio aceptado",
     "emailSharedDomainDeclinedToast": "Invitación rechazada",
-    "emailSharedDomainLeftToast": "Saliste del dominio compartido"
+    "emailSharedDomainLeftToast": "Saliste del dominio compartido",
+    "emailMarkUnread": "Marcar como no leído",
+    "emailSelectMode": "Seleccionar correos",
+    "emailBatchUpdated": "{n} actualizados",
+    "emailBatchSkipped": "{n} actualizados · {skipped} omitidos (no admitidos)",
+    "emailBatchPartial": "{n} actualizados · {failed} con error",
+    "emailBatchDeleteConfirmTitle": "¿Eliminar {n} correos en revisión?",
+    "emailBatchDeleteConfirmBody": "Estos correos en revisión se eliminarán de forma permanente."
 },
   approvalStates: {
     awaiting_user: 'En espera',

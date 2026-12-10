@@ -3347,7 +3347,14 @@ export default {
     "emailSharedDomainLeaveConfirm": "Agad na ilalabas ng pag-alis ang lahat ng iyong prefix sa domain na ito. Mananatiling naka-encrypt nang lokal ang mga natanggap mo nang mail.",
     "emailSharedDomainAcceptedToast": "Tinanggap ang domain prefix",
     "emailSharedDomainDeclinedToast": "Tinanggihan ang imbitasyon sa domain",
-    "emailSharedDomainLeftToast": "Umalis sa shared domain"
+    "emailSharedDomainLeftToast": "Umalis sa shared domain",
+    "emailMarkUnread": "Markahang hindi pa nabasa",
+    "emailSelectMode": "Pumili ng mga email",
+    "emailBatchUpdated": "{n} na-update",
+    "emailBatchSkipped": "{n} na-update · {skipped} nilaktawan (hindi suportado)",
+    "emailBatchPartial": "{n} na-update · {failed} nabigo",
+    "emailBatchDeleteConfirmTitle": "Burahin ang {n} na-screen na email?",
+    "emailBatchDeleteConfirmBody": "Permanenteng mabubura ang mga na-screen na email na ito."
   },
   "approvalStates": {
     "awaiting_user": "Naghihintay",

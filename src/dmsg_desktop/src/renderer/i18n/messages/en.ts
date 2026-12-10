@@ -3361,7 +3361,14 @@ const messages = {
     "emailSharedDomainLeaveConfirm": "Leaving immediately releases all your prefixes on this domain. Existing mail already in your inbox stays encrypted locally.",
     "emailSharedDomainAcceptedToast": "Domain prefix accepted",
     "emailSharedDomainDeclinedToast": "Domain invite declined",
-    "emailSharedDomainLeftToast": "Left shared domain"
+    "emailSharedDomainLeftToast": "Left shared domain",
+    "emailMarkUnread": "Mark unread",
+    "emailSelectMode": "Select emails",
+    "emailBatchUpdated": "{n} updated",
+    "emailBatchSkipped": "{n} updated · {skipped} skipped (unsupported)",
+    "emailBatchPartial": "{n} updated · {failed} failed",
+    "emailBatchDeleteConfirmTitle": "Delete {n} screened emails?",
+    "emailBatchDeleteConfirmBody": "These screened emails will be permanently deleted."
 }
 
 /** Approval states, as the approvals list and the approval window show them. */

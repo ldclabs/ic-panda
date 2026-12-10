@@ -22,10 +22,11 @@ pub use mime::{
     parse_from_header, parse_mime_email, sanitize_email_html,
 };
 pub use operations::{
-    decide_screener, email_key_publication, email_settings, empty_sent, empty_trash,
+    EmailBatchFailure, EmailBatchReport, EmailBatchSkip, MAX_EMAIL_BATCH_ITEMS, decide_screener,
+    decide_screener_batch, email_key_publication, email_settings, empty_sent, empty_trash,
     ensure_and_publish_email_key, get_email, manage_email_alias, manage_email_domain,
-    manage_email_domain_member, mark_email, outbound_status, plan_email_send, publish_email_key,
-    screener_status, send_email, sync_emails, update_email_settings,
+    manage_email_domain_member, mark_email, mark_emails_batch, outbound_status, plan_email_send,
+    publish_email_key, screener_status, send_email, sync_emails, update_email_settings,
 };
 pub use pqmail::{
     ExportedPqmailKeyBundle, OpenedPqmailMessage, PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
@@ -3275,5 +3276,336 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+    }
+
+    #[tokio::test]
+    async fn mark_email_bridges_legacy_letters_and_batch_reports_mixed_outcomes() {
+        use serde_json::Value as Json;
+        use std::sync::{Arc, Mutex};
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let me = c.account().unwrap().id.to_string();
+        let legacy_order = "ab".repeat(32);
+        let legacy_id = format!("legacy:{legacy_order}");
+        let legacy_sent_id = format!("legacy-sent:{}", "cd".repeat(32));
+        let regular_ok = "11".repeat(32);
+        let regular_fail = "22".repeat(32);
+        let screener_id = "33".repeat(32);
+
+        let keys = c.keys().unwrap();
+        c.workspace
+            .put_private(
+                keys,
+                &format!("inbox-letter:{legacy_order}"),
+                &crate::inbox::Letter {
+                    order_id: legacy_order.clone(),
+                    sender: "dbejn3uu97gecq800000".into(),
+                    state: "visible".into(),
+                    text: "legacy unread feedback".into(),
+                    created_at: 1_700_000_000_100,
+                    read: false,
+                    archived: false,
+                    signed: None,
+                    abort_reason: None,
+                },
+            )
+            .unwrap();
+        c.workspace
+            .put_private(
+                keys,
+                &format!("inbox-job:outgoing:{}", "cd".repeat(32)),
+                &json!({"recipient": "dbejn3uu97gecq800000", "text": "sent legacy", "sent_at": 1_700_000_000_050u64}),
+            )
+            .unwrap();
+        let make_cached = |id: &str, folder: &str, read: bool| CachedEmailItem {
+            summary: EmailMessageSummary {
+                email_id: id.into(),
+                folder: folder.into(),
+                source: "dmsg_internal".into(),
+                from: "alice".into(),
+                sender_account: Some("dbejn3uu97gecq800000".into()),
+                mail_from: None,
+                rcpt_to: Some(me.clone()),
+                to: vec![me.clone()],
+                subject: format!("Subject {id}"),
+                snippet: "hello".into(),
+                date_ms: 1_700_000_000_200,
+                stored_at: 1_700_000_000_200,
+                read,
+                starred: false,
+                has_attachments: false,
+                bytes: 64,
+                security_tier: EmailSecurityTier::DmsgE2eePq,
+                pq_effective: true,
+                signature_verified: true,
+                post_quantum_signed: true,
+                dmarc_pass: None,
+                expires_at: None,
+                thread_id: None,
+                legacy_body_unrecoverable: false,
+                spoof_warnings: Vec::new(),
+                wire_format: Some("dmsg-email/1".into()),
+                is_bcc_copy: false,
+            },
+            upload_id: None,
+            email_key_gen: None,
+            wrapped_mek: None,
+            mek_b64: None,
+            inline_ciphertext: None,
+            auth_results: None,
+            evidence: None,
+            cc: Vec::new(),
+            bcc: Vec::new(),
+            in_reply_to: None,
+            message_id: None,
+            references: Vec::new(),
+            body_cached: true,
+        };
+        c.save_cached_email(&make_cached(&regular_ok, "inbox", false))
+            .unwrap();
+        c.save_cached_email(&make_cached(&regular_fail, "inbox", false))
+            .unwrap();
+        c.save_cached_email(&make_cached(&screener_id, "screener", false))
+            .unwrap();
+        assert_eq!(c.email_counts().unwrap().inbox_unread, 3);
+        assert_eq!(c.status().unwrap().inbox_unread, 3);
+
+        let recorded = Arc::new(Mutex::new(Vec::<(String, Json)>::new()));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        crate::testing::relay_to(&mut c, &format!("http://{addr}"));
+        crate::testing::warm(&mut c);
+
+        let recorded_srv = recorded.clone();
+        let fail_id = regular_fail.clone();
+        let server = tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let recorded_srv = recorded_srv.clone();
+                let fail_id = fail_id.clone();
+                tokio::spawn(async move {
+                    let mut buf = Vec::new();
+                    let mut tmp = [0u8; 4096];
+                    let header_end = loop {
+                        let n = socket.read(&mut tmp).await.unwrap_or(0);
+                        if n == 0 {
+                            return;
+                        }
+                        buf.extend_from_slice(&tmp[..n]);
+                        if let Some(pos) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                            break pos + 4;
+                        }
+                    };
+                    let head = String::from_utf8_lossy(&buf[..header_end]).to_string();
+                    let content_len = head
+                        .lines()
+                        .find_map(|line| {
+                            let (k, v) = line.split_once(':')?;
+                            k.eq_ignore_ascii_case("content-length")
+                                .then(|| v.trim().parse::<usize>().ok())?
+                        })
+                        .unwrap_or(0);
+                    while buf.len() < header_end + content_len {
+                        let n = socket.read(&mut tmp).await.unwrap_or(0);
+                        if n == 0 {
+                            break;
+                        }
+                        buf.extend_from_slice(&tmp[..n]);
+                    }
+                    let path = head
+                        .lines()
+                        .next()
+                        .unwrap_or("")
+                        .split_whitespace()
+                        .nth(1)
+                        .unwrap_or("")
+                        .to_string();
+                    let body_json: Json = decode(&buf[header_end..], 262_144)
+                        .or_else(|_| {
+                            serde_json::from_slice(&buf[header_end..])
+                                .map_err(|_| Error::IntegrityFailed)
+                        })
+                        .unwrap_or(Json::Null);
+                    let payload = if let Some(cose) = body_json["cose_sign1"].as_str() {
+                        let bytes = unb64(cose).unwrap();
+                        let cbor2::Value::Array(items) =
+                            crate::codec::decode_value(&bytes[1..], 262_144).unwrap()
+                        else {
+                            panic!("expected COSE_Sign1 array");
+                        };
+                        let cbor2::Value::Bytes(raw) = &items[2] else {
+                            panic!("expected COSE_Sign1 payload bytes");
+                        };
+                        let cmd: Json = decode(raw, 262_144).unwrap();
+                        cmd["payload"].clone()
+                    } else {
+                        body_json["payload"].clone()
+                    };
+                    recorded_srv
+                        .lock()
+                        .unwrap()
+                        .push((path.clone(), payload.clone()));
+
+                    let (status, resp_body) = if path.ends_with("/mark")
+                        && !path.contains("/emails/")
+                    {
+                        (
+                            "200 OK",
+                            json!({
+                                "ok": true,
+                                "data": {
+                                    "order_id": payload["order_id"],
+                                    "read": payload["read"],
+                                    "archived": payload["archived"],
+                                }
+                            })
+                            .to_string(),
+                        )
+                    } else if path.ends_with("/emails/mark") {
+                        if payload["email_id"].as_str() == Some(fail_id.as_str()) {
+                            (
+                                "503 Service Unavailable",
+                                json!({"ok": false, "error": {"code": "UNAVAILABLE", "message": "temporary"}})
+                                    .to_string(),
+                            )
+                        } else {
+                            (
+                                "200 OK",
+                                json!({
+                                    "ok": true,
+                                    "data": {
+                                        "email_id": payload["email_id"],
+                                        "folder": payload.get("folder").cloned().unwrap_or(json!("inbox")),
+                                        "read": payload.get("read").cloned().unwrap_or(json!(true)),
+                                        "starred": payload.get("starred").cloned().unwrap_or(json!(false)),
+                                    }
+                                })
+                                .to_string(),
+                            )
+                        }
+                    } else if path.ends_with("/emails/screener") {
+                        (
+                            "200 OK",
+                            json!({"ok": true, "data": {"email_id": payload["email_id"], "decision": payload["decision"]}})
+                                .to_string(),
+                        )
+                    } else {
+                        ("404 Not Found", json!({"ok": false}).to_string())
+                    };
+                    let resp = format!(
+                        "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{resp_body}",
+                        resp_body.len()
+                    );
+                    let _ = socket.write_all(resp.as_bytes()).await;
+                });
+            }
+        });
+
+        use crate::hold::Hold;
+        let hold = c.hold();
+
+        // 1. Unsupported mutations on legacy received letters are rejected cleanly.
+        assert!(matches!(
+            mark_email(&hold, &legacy_id, Some("trash"), None, None).await,
+            Err(Error::InvalidInput(_))
+        ));
+        assert!(matches!(
+            mark_email(&hold, &legacy_id, None, None, Some(true)).await,
+            Err(Error::InvalidInput(_))
+        ));
+
+        // 2. Marking a legacy letter read updates both local unread badge and relay with reopen_contact=false.
+        let read_res = mark_email(&hold, &legacy_id, None, Some(true), None)
+            .await
+            .unwrap();
+        assert_eq!(read_res["read"], true);
+        assert_eq!(read_res["folder"], "inbox");
+        assert_eq!(
+            hold.with(|c| c.email_counts()).await.unwrap().inbox_unread,
+            2
+        );
+        assert_eq!(hold.with(|c| c.status()).await.unwrap().inbox_unread, 2);
+
+        // 3. Archiving and unarchiving a legacy letter moves it between inbox and archive without reopening contact.
+        let arch_res = mark_email(&hold, &legacy_id, Some("archive"), None, None)
+            .await
+            .unwrap();
+        assert_eq!(arch_res["folder"], "archive");
+        assert_eq!(hold.with(|c| c.email_counts()).await.unwrap().archive, 1);
+        let unarch_res = mark_email(&hold, &legacy_id, Some("inbox"), None, None)
+            .await
+            .unwrap();
+        assert_eq!(unarch_res["folder"], "inbox");
+        {
+            let calls = recorded.lock().unwrap();
+            let legacy_calls: Vec<&Json> = calls
+                .iter()
+                .filter(|(p, _)| p.ends_with("/mark") && !p.contains("/emails/"))
+                .map(|(_, payload)| payload)
+                .collect();
+            assert_eq!(legacy_calls.len(), 3);
+            assert!(legacy_calls.iter().all(|p| p["reopen_contact"] == false));
+        }
+
+        // 4. Batch trash on a mixed selection succeeds on regular_ok, fails on regular_fail, and skips legacy/screener.
+        let batch = mark_emails_batch(
+            &hold,
+            &[
+                regular_ok.clone(),
+                regular_fail.clone(),
+                legacy_id.clone(),
+                legacy_sent_id.clone(),
+                screener_id.clone(),
+                regular_ok.clone(), // duplicate
+            ],
+            Some("trash"),
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        assert_eq!(batch.requested, 5);
+        assert_eq!(batch.succeeded, vec![regular_ok.clone()]);
+        assert_eq!(batch.failed.len(), 1);
+        assert_eq!(batch.failed[0].email_id, regular_fail);
+        assert_eq!(batch.skipped.len(), 3);
+        assert!(
+            batch
+                .skipped
+                .iter()
+                .any(|s| s.email_id == legacy_id && s.reason == "unsupported_action")
+        );
+        assert!(
+            batch
+                .skipped
+                .iter()
+                .any(|s| s.email_id == legacy_sent_id && s.reason == "unsupported_action")
+        );
+        assert!(
+            batch
+                .skipped
+                .iter()
+                .any(|s| s.email_id == screener_id && s.reason == "screener_requires_decision")
+        );
+
+        // 5. Batch screener refuses block and processes only screener items.
+        assert!(matches!(
+            decide_screener_batch(&hold, std::slice::from_ref(&screener_id), "block", None).await,
+            Err(Error::InvalidInput(_))
+        ));
+        let screener_batch = decide_screener_batch(
+            &hold,
+            &[screener_id.clone(), legacy_id.clone()],
+            "allow",
+            Some(false),
+        )
+        .await
+        .unwrap();
+        assert_eq!(screener_batch.succeeded, vec![screener_id.clone()]);
+        assert_eq!(screener_batch.skipped.len(), 1);
+        assert_eq!(screener_batch.skipped[0].email_id, legacy_id);
+
+        server.abort();
     }
 }

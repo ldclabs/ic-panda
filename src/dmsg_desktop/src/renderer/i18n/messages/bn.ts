@@ -3347,7 +3347,14 @@ export default {
     "emailSharedDomainLeaveConfirm": "ছেড়ে দিলে এই ডোমেইনে আপনার সব প্রিফিক্স অবিলম্বে মুক্ত হবে। আগে পাওয়া মেইল স্থানীয়ভাবে এনক্রিপ্টেড থাকবে।",
     "emailSharedDomainAcceptedToast": "ডোমেইন প্রিফিক্স গৃহীত হয়েছে",
     "emailSharedDomainDeclinedToast": "ডোমেইন আমন্ত্রণ প্রত্যাখ্যাত হয়েছে",
-    "emailSharedDomainLeftToast": "শেয়ার্ড ডোমেইন ছেড়ে দিয়েছেন"
+    "emailSharedDomainLeftToast": "শেয়ার্ড ডোমেইন ছেড়ে দিয়েছেন",
+    "emailMarkUnread": "অপঠিত হিসেবে চিহ্নিত করুন",
+    "emailSelectMode": "ইমেল নির্বাচন করুন",
+    "emailBatchUpdated": "{n}টি আপডেট হয়েছে",
+    "emailBatchSkipped": "{n}টি আপডেট হয়েছে · {skipped}টি এড়িয়ে যাওয়া হয়েছে (অসমর্থিত)",
+    "emailBatchPartial": "{n}টি আপডেট হয়েছে · {failed}টি ব্যর্থ হয়েছে",
+    "emailBatchDeleteConfirmTitle": "{n}টি বাছাইকৃত ইমেল মুছে ফেলবেন?",
+    "emailBatchDeleteConfirmBody": "এই বাছাইকৃত ইমেলগুলো স্থায়ীভাবে মুছে ফেলা হবে।"
   },
   "approvalStates": {
     "awaiting_user": "অপেক্ষা করছে",

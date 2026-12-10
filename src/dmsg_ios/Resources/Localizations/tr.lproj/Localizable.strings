@@ -14,6 +14,14 @@
 	<string>İptal edilmiş ya da artık hesabınızda olmayan %lld cihaz hâlâ bu cüzdana bağlı.</string>
 	<key>%lld files · %@</key>
 	<string>%lld dosya · %@</string>
+	<key>%lld selected</key>
+	<string>%lld seçildi</string>
+	<key>%lld updated</key>
+	<string>%lld güncellendi</string>
+	<key>%lld updated · %lld failed</key>
+	<string>%lld güncellendi · %lld başarısız</string>
+	<key>%lld updated · %lld skipped (unsupported)</key>
+	<string>%lld güncellendi · %lld atlandı (desteklenmiyor)</string>
 	<key>1 day</key>
 	<string>1 gün</string>
 	<key>1 hour</key>
@@ -1018,6 +1026,8 @@
 	<string>Heyetler</string>
 	<key>Delete</key>
 	<string>Sil</string>
+	<key>Delete %lld screened emails?</key>
+	<string>Süzgeçteki %lld e-posta silinsin mi?</string>
 	<key>Delete account</key>
 	<string>Hesabı sil</string>
 	<key>Delete cloud backup</key>
@@ -1060,6 +1070,8 @@
 	<string>Bu cihazdaki bağımlılıklar</string>
 	<key>Describe the issue</key>
 	<string>Sorunu açıklayın</string>
+	<key>Deselect all</key>
+	<string>Seçimi kaldır</string>
 	<key>Desktop file mapping</key>
 	<string>Masaüstü dosya eşleme</string>
 	<key>Desktop file mapping needs review</key>
@@ -3146,6 +3158,8 @@
 	<string>Planları gör</string>
 	<key>See who controls the rules</key>
 	<string>Kuralları kimin denetlediğine bakın</string>
+	<key>Select</key>
+	<string>Seç</string>
 	<key>Select a conversation</key>
 	<string>Bir görüşme seçin</string>
 	<key>Select a file</key>
@@ -3164,6 +3178,8 @@
 	<string>İçe aktarılacak ekleri seçin</string>
 	<key>Select attachments to share</key>
 	<string>Paylaşılacak ekleri seçin</string>
+	<key>Select emails</key>
+	<string>E-postaları seç</string>
 	<key>Select fields to import</key>
 	<string>İçe aktarılacak alanları seçin</string>
 	<key>Select fields to share</key>
@@ -3640,6 +3656,8 @@
 	<string>Bu dış alıcıların PQMail anahtarı yok ve iletiyi uçtan uca şifreleme olmadan standart SMTP ile alacaklar: %@</string>
 	<key>These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough.</key>
 	<string>Bu yerel adreslerin L1’i için eski cihaz gerekmeye devam eder. Her çıktı yeterince eskiyince üyeler bunları L2 üzerinden yine de aktarabilir.</string>
+	<key>These screened emails will be permanently deleted.</key>
+	<string>Bu süzgeç e-postaları kalıcı olarak silinecek.</string>
 	<key>This Apple subscription belongs to another dMsg account. Switch accounts to manage it. Restoring purchases does not transfer it.</key>
 	<string>Bu Apple aboneliği başka bir dMsg hesabına ait. Yönetmek için hesap değiştirin. Satın alımları geri yüklemek aboneliği aktarmaz.</string>
 	<key>This account no longer has access to the item.</key>

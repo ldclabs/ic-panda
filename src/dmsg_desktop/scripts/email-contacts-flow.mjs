@@ -158,6 +158,30 @@ export function emailContactsFixture(methods, peer) {
     'email/send': () => ({}),
     'email/screener_status': () => ({ used_count: 1, max_count: 100, used_bytes: 76540, max_bytes: 20 * 1048576 }),
     'email/mark': ({ email_id, ...patch }) => Object.assign(messages.find(m => m.summary.email_id === email_id).summary, patch),
+    'email/mark_batch': ({ email_ids, ...patch }) => {
+      const succeeded = [], skipped = []
+      for (const email_id of email_ids ?? []) {
+        const entry = messages.find(m => m.summary.email_id === email_id)
+        if (!entry || entry.summary.folder === 'screener' || email_id.startsWith('legacy-sent:') || (email_id.startsWith('legacy:') && (patch.folder === 'trash' || patch.starred !== undefined))) {
+          skipped.push({ email_id, reason: 'unsupported_action' })
+          continue
+        }
+        Object.assign(entry.summary, patch)
+        succeeded.push(email_id)
+      }
+      return { requested: (email_ids ?? []).length, succeeded, skipped, failed: [] }
+    },
+    'email/screener_decide_batch': ({ email_ids, decision }) => {
+      const succeeded = [], skipped = []
+      for (const email_id of email_ids ?? []) {
+        const idx = messages.findIndex(m => m.summary.email_id === email_id && m.summary.folder === 'screener')
+        if (idx < 0) { skipped.push({ email_id, reason: 'not_in_screener' }); continue }
+        if (decision === 'allow') messages[idx].summary.folder = 'inbox'
+        else messages.splice(idx, 1)
+        succeeded.push(email_id)
+      }
+      return { requested: (email_ids ?? []).length, succeeded, skipped, failed: [] }
+    },
     'contacts/search': ({ query, filter }) => contacts.filter(({record:r}) =>
       (filter !== 'blocked' || r.blocked) && (filter !== 'dmsg' || r.dmsg) &&
       (!filter?.group || r.groups.includes(filter.group)) &&
@@ -821,5 +845,176 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await id('email-compose-btn').click()
   assert.equal(await id('email-compose-body').inputValue(), '')
   await close()
+
+  // Verify legacy letter unread/archive fix, row hover quick actions, context menu, shortcuts, and batch actions.
+  {
+    const legacyId = 'legacy:' + '11'.repeat(32)
+    const nowMs = Date.now()
+    const batchItems = [
+      {
+        summary: {
+          email_id: legacyId, folder: 'inbox', source: 'legacy_letter', security_tier: 'legacy_letter',
+          sender_account: contactAccount, from: 'JK', to: [], subject: '', snippet: 'Legacy private letter from JK',
+          read: false, starred: false, date_ms: nowMs - 60_000
+        },
+        text: 'Legacy private letter from JK', cc: [], bcc: [], attachments: [], cloud_attachments: []
+      },
+      {
+        summary: {
+          email_id: 'batch-a', folder: 'inbox', source: 'dmsg_internal', security_tier: 'dmsg_e2ee_pq',
+          signature_verified: true, post_quantum_signed: true,
+          sender_account: contactAccount, from: 'Mira Chen', to: ['team@example.org'],
+          subject: 'Weekly sync notes', snippet: 'Updated schedule for Friday review.',
+          read: true, starred: false, date_ms: nowMs - 120_000
+        },
+        text: 'Updated schedule for Friday review.', cc: [], bcc: [], attachments: [], cloud_attachments: []
+      },
+      {
+        summary: {
+          email_id: 'batch-b', folder: 'inbox', source: 'dmsg_internal', security_tier: 'dmsg_e2ee_pq',
+          signature_verified: true, post_quantum_signed: true,
+          sender_account: contactAccount, from: 'Robin Patel', to: ['team@example.org'],
+          subject: 'Release checklist', snippet: 'All three clients are ready for QA.',
+          read: false, starred: false, date_ms: nowMs - 180_000
+        },
+        text: 'All three clients are ready for QA.', cc: [], bcc: [], attachments: [], cloud_attachments: []
+      },
+      {
+        summary: {
+          email_id: 'screen-1', folder: 'screener', source: 'smtp_inbound', security_tier: 'external_tls',
+          from: 'press@example.org', to: ['me@dmsg.net'],
+          subject: 'Newsletter issue 1', snippet: 'Monthly dispatch from the studio.',
+          read: false, starred: false, date_ms: nowMs - 240_000
+        },
+        text: 'Monthly dispatch from the studio.', cc: [], bcc: [], attachments: [], cloud_attachments: []
+      },
+      {
+        summary: {
+          email_id: 'screen-2', folder: 'screener', source: 'smtp_inbound', security_tier: 'external_tls',
+          from: 'events@example.org', to: ['me@dmsg.net'],
+          subject: 'Newsletter issue 2', snippet: 'Autumn gallery schedule.',
+          read: false, starred: false, date_ms: nowMs - 300_000
+        },
+        text: 'Autumn gallery schedule.', cc: [], bcc: [], attachments: [], cloud_attachments: []
+      }
+    ]
+    const prevList = methods['email/list']
+    const prevGet = methods['email/get']
+    const prevCounts = methods['email/counts']
+    const prevMark = methods['email/mark']
+    const prevMarkBatch = methods['email/mark_batch']
+    const prevScreenerBatch = methods['email/screener_decide_batch']
+    methods['email/list'] = ({ folder }) => batchItems.map(m => m.summary).filter(s => s.folder === folder)
+    methods['email/get'] = ({ email_id }) => batchItems.find(m => m.summary.email_id === email_id) ?? null
+    methods['email/counts'] = () => ({
+      ...Object.fromEntries(['inbox', 'screener', 'sent', 'archive', 'trash'].map(f => [f, batchItems.filter(m => m.summary.folder === f).length])),
+      inbox_unread: batchItems.filter(m => m.summary.folder === 'inbox' && !m.summary.read).length
+    })
+    methods['email/mark'] = ({ email_id, ...patch }) => {
+      const entry = batchItems.find(m => m.summary.email_id === email_id)
+      if (!entry) throw { code: 'NOT_FOUND', message: 'missing' }
+      Object.assign(entry.summary, patch)
+      return entry.summary
+    }
+    methods['email/mark_batch'] = ({ email_ids, ...patch }) => {
+      const succeeded = [], skipped = []
+      for (const email_id of email_ids ?? []) {
+        const entry = batchItems.find(m => m.summary.email_id === email_id)
+        if (!entry || entry.summary.folder === 'screener' || (email_id.startsWith('legacy:') && (patch.folder === 'trash' || patch.starred !== undefined))) {
+          skipped.push({ email_id, reason: 'unsupported_action' })
+          continue
+        }
+        Object.assign(entry.summary, patch)
+        succeeded.push(email_id)
+      }
+      return { requested: (email_ids ?? []).length, succeeded, skipped, failed: [] }
+    }
+    methods['email/screener_decide_batch'] = ({ email_ids, decision }) => {
+      const succeeded = [], skipped = []
+      for (const email_id of email_ids ?? []) {
+        const idx = batchItems.findIndex(m => m.summary.email_id === email_id && m.summary.folder === 'screener')
+        if (idx < 0) { skipped.push({ email_id, reason: 'not_in_screener' }); continue }
+        if (decision === 'allow') batchItems[idx].summary.folder = 'inbox'
+        else batchItems.splice(idx, 1)
+        succeeded.push(email_id)
+      }
+      return { requested: (email_ids ?? []).length, succeeded, skipped, failed: [] }
+    }
+    try {
+      await size(1180, 760)
+      await go('/contacts')
+      await go('/inbox')
+      await id(`email-row-${legacyId}`).waitFor()
+
+      // 1. Opening an unread legacy letter in Inbox clears unread state and exposes Archive (no Star/Trash).
+      await id(`email-row-${legacyId}`).click()
+      await waitFor(() => latest('email/mark')?.email_id === legacyId && latest('email/mark')?.read === true)
+      assert.equal(await id('email-message-actions').getByRole('button', { name: 'Archive', exact: true }).count(), 1)
+      assert.equal(await id('email-message-actions').getByRole('button', { name: 'Toggle star' }).count(), 0)
+      assert.equal(await id('email-message-actions').getByRole('button', { name: 'Move to Trash' }).count(), 0)
+
+      // 2. Hover quick actions on legacy letter: Archive works + Undo toast restores it; no Trash button.
+      await id(`email-row-${legacyId}`).hover()
+      await id(`email-quick-${legacyId}`).waitFor({ state: 'visible' })
+      assert.equal(await id(`email-quick-trash-${legacyId}`).count(), 0)
+      await id(`email-quick-archive-${legacyId}`).click()
+      await id(`email-row-${legacyId}`).waitFor({ state: 'detached' })
+      const undoToast = main.locator('[role="status"]').getByRole('button', { name: 'Undo', exact: true }).last()
+      await undoToast.waitFor()
+      await undoToast.click()
+      await id(`email-row-${legacyId}`).waitFor()
+
+      // 3. Hover quick actions + right-click context menu on a regular row.
+      await id('email-row-batch-a').hover()
+      await id('email-quick-batch-a').waitFor({ state: 'visible' })
+      await screenshot('23-hover-quick-actions')
+      await id('email-quick-read-batch-a').click()
+      await waitFor(() => latest('email/mark')?.email_id === 'batch-a' && latest('email/mark')?.read === false)
+      await id('email-row-batch-a').click({ button: 'right' })
+      await id('email-row-menu').waitFor()
+      await screenshot('24-context-menu')
+      await id('email-row-menu').getByRole('menuitem', { name: 'Mark read', exact: true }).click()
+      await waitFor(() => latest('email/mark')?.email_id === 'batch-a' && latest('email/mark')?.read === true)
+
+      // 4. Multi-select mode, batch pane & responsive/theme/RTL screenshot matrix, plus mixed legacy skip.
+      await id('email-select-toggle').click()
+      await id('email-batch-bar').waitFor()
+      await id('email-select-all').click()
+      await id('email-batch-pane').waitFor()
+      await main.evaluate(() => document.querySelectorAll('[role="status"][aria-live="polite"] button[aria-label]').forEach(button => button.click()))
+      await formMatrix(app, main, out, 'email-batch', '[data-testid="email-view"]', [
+        ['en', 'light', 1180, 760],
+        ['en', 'dark', 1180, 760],
+        ['zh', 'light', 1180, 760],
+        ['ar', 'dark', 1180, 760],
+        ['en', 'light', 760, 540]
+      ])
+      await size(1180, 760)
+      await id('email-batch-trash').click()
+      await waitFor(() => latest('email/mark_batch')?.folder === 'trash')
+      await id('email-row-batch-a').waitFor({ state: 'detached' })
+      await id('email-row-batch-b').waitFor({ state: 'detached' })
+      await id(`email-row-${legacyId}`).waitFor()
+      await main.locator('[role="status"]').getByText(/skipped/i).waitFor()
+
+      // 5. Screener batch delete requires confirmation dialog and calls email/screener_decide_batch.
+      await id('email-folder-screener').click()
+      await id('email-row-screen-1').waitFor()
+      await id('email-select-toggle').click()
+      await id('email-select-all').click()
+      await id('email-batch-screener-delete').click()
+      await id('email-batch-delete-confirm').waitFor()
+      await id('email-batch-delete-confirm-confirm').click()
+      await waitFor(() => latest('email/screener_decide_batch')?.decision === 'delete')
+      await id('email-list-pane').getByText('No emails here').waitFor()
+    } finally {
+      methods['email/list'] = prevList
+      methods['email/get'] = prevGet
+      methods['email/counts'] = prevCounts
+      methods['email/mark'] = prevMark
+      methods['email/mark_batch'] = prevMarkBatch
+      methods['email/screener_decide_batch'] = prevScreenerBatch
+    }
+  }
   async function screenshot(name) { await main.screenshot({path:join(out, name + '.png'), animations:'disabled'}) }
 }

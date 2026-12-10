@@ -3347,7 +3347,14 @@ export default {
     "emailSharedDomainLeaveConfirm": "退出後你將立即釋放此網域下的所有前綴，未來來信不再投遞給你；已收到的歷史郵件會保留在本機信箱中。",
     "emailSharedDomainAcceptedToast": "已接受網域信箱前綴",
     "emailSharedDomainDeclinedToast": "已拒絕網域邀請",
-    "emailSharedDomainLeftToast": "已退出共享網域"
+    "emailSharedDomainLeftToast": "已退出共享網域",
+    "emailMarkUnread": "標為未讀",
+    "emailSelectMode": "批次選擇",
+    "emailBatchUpdated": "已更新 {n} 封",
+    "emailBatchSkipped": "已更新 {n} 封，略過 {skipped} 封不支援的郵件",
+    "emailBatchPartial": "已更新 {n} 封，{failed} 封失敗",
+    "emailBatchDeleteConfirmTitle": "刪除已選的 {n} 封篩查郵件？",
+    "emailBatchDeleteConfirmBody": "這些篩查郵件將被永久刪除，無法還原。"
   },
   "approvalStates": {
     "awaiting_user": "待確認",

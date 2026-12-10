@@ -1246,5 +1246,10 @@
   "contacts_vcard_exported": "Copied vCard 4.0 to clipboard.",
   "contacts_vcard_import": "Import vCard",
   "contacts_vcard_import_label": "Paste vCard 3.0 / 4.0 (.vcf) content",
-  "mail_sender_addresses_unavailable": "Impossibile caricare gli altri indirizzi mittente."
+  "mail_sender_addresses_unavailable": "Impossibile caricare gli altri indirizzi mittente.",
+  "email_undo": "Annulla",
+  "email_batch_updated": "%1$d aggiornate",
+  "email_batch_skipped": "%1$d aggiornate · %2$d ignorate (non supportate)",
+  "email_batch_partial": "%1$d aggiornate · %2$d non riuscite",
+  "email_batch_delete_confirm_title": "Eliminare %1$d e-mail filtrate?"
 }

@@ -3357,7 +3357,14 @@ export default {
     "emailSharedDomainLeaveConfirm": "تؤدي المغادرة فوراً إلى تحرير جميع بادئاتك على هذا النطاق. تبقى الرسائل الموجودة مشفرة محلياً في صندوقك.",
     "emailSharedDomainAcceptedToast": "تم قبول بادئة النطاق",
     "emailSharedDomainDeclinedToast": "تم رفض دعوة النطاق",
-    "emailSharedDomainLeftToast": "تمت مغادرة النطاق المشترك"
+    "emailSharedDomainLeftToast": "تمت مغادرة النطاق المشترك",
+    "emailMarkUnread": "تحديد كغير مقروء",
+    "emailSelectMode": "تحديد الرسائل",
+    "emailBatchUpdated": "تم تحديث {n}",
+    "emailBatchSkipped": "تم تحديث {n} · تم تخطي {skipped} (غير مدعومة)",
+    "emailBatchPartial": "تم تحديث {n} · فشل {failed}",
+    "emailBatchDeleteConfirmTitle": "حذف {n} من رسائل الفرز؟",
+    "emailBatchDeleteConfirmBody": "سيتم حذف رسائل الفرز هذه نهائياً."
 },
   approvalStates: {
     awaiting_user: 'بانتظار التأكيد',

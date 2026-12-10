@@ -122,6 +122,11 @@
     <string name="email_annual_creations" formatted="false">"العناوين المُنشأة هذا العام"</string>
     <string name="email_archive" formatted="false">"أرشفة"</string>
     <string name="email_attachment_limit_hint" formatted="false">"Attachments up to 25 MiB inline; larger files use encrypted cloud links."</string>
+    <string name="email_batch_delete_confirm_body" formatted="false">"سيتم حذف رسائل الفرز هذه نهائياً."</string>
+    <string name="email_batch_delete_confirm_title" formatted="true">"حذف %1$d من رسائل الفرز؟"</string>
+    <string name="email_batch_partial" formatted="true">"تم تحديث %1$d · فشل %2$d"</string>
+    <string name="email_batch_skipped" formatted="true">"تم تحديث %1$d · تم تخطي %2$d (غير مدعومة)"</string>
+    <string name="email_batch_updated" formatted="true">"تم تحديث %1$d"</string>
     <string name="email_bcc" formatted="false">"نسخة مخفية"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"تلقيت هذه الرسالة كنسخة مخفية (Bcc). الرد على جميع المستلمين سيكشف عنوانك للجميع في المحادثة."</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"الرد على الكل لرسالة نسخة مخفية؟"</string>
@@ -232,6 +237,8 @@
     <string name="email_security_pq" formatted="false">"تشفير طرف إلى طرف · مقاوم للكم"</string>
     <string name="email_security_pqmail_tofu" formatted="false">"تشفير طرف لطرف ما بعد كمي (ثقة أولى) · PQMail/1"</string>
     <string name="email_security_pqmail_verified" formatted="false">"تشفير طرف لطرف ما بعد كمي موثق · PQMail/1"</string>
+    <string name="email_select_all" formatted="false">"تحديد الكل"</string>
+    <string name="email_select_mode" formatted="false">"تحديد الرسائل"</string>
     <string name="email_select_prompt" formatted="false">"اختر رسالة"</string>
     <string name="email_sender" formatted="false">"المرسل"</string>
     <string name="email_sent" formatted="false">"تم الإرسال"</string>
@@ -262,6 +269,7 @@
     <string name="email_unbind_domain_body" formatted="false">"ستتوقف إحالة بريد هذا النطاق إلى صندوق الوارد في dMsg."</string>
     <string name="email_unbind_domain_force_body" formatted="true">"لا يزال هذا النطاق يحتوي على %1$d من حسابات الأعضاء الأخرى. يؤدي فك الربط فوراً إلى إلغاء جميع البادئات المفوضة وإيقاف توجيه البريد للجميع."</string>
     <string name="email_unbind_domain_title" formatted="false">"هل تريد إلغاء ربط النطاق؟"</string>
+    <string name="email_undo" formatted="false">"تراجع"</string>
     <string name="email_unknown_sender" formatted="false">"مرسل غير معروف"</string>
     <string name="email_verify_dns" formatted="false">"التحقق من DNS"</string>
     <string name="empty_folder" formatted="false">"لا توجد ملفات في هذا المجلد"</string>

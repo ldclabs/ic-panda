@@ -122,6 +122,11 @@
     <string name="email_annual_creations" formatted="false">"Annual creations"</string>
     <string name="email_archive" formatted="false">"Archive"</string>
     <string name="email_attachment_limit_hint" formatted="false">"Attachments up to 25 MiB inline; larger files use encrypted cloud links."</string>
+    <string name="email_batch_delete_confirm_body" formatted="false">"These screened emails will be permanently deleted."</string>
+    <string name="email_batch_delete_confirm_title" formatted="true">"Delete %1$d screened emails?"</string>
+    <string name="email_batch_partial" formatted="true">"%1$d updated · %2$d failed"</string>
+    <string name="email_batch_skipped" formatted="true">"%1$d updated · %2$d skipped (unsupported)"</string>
+    <string name="email_batch_updated" formatted="true">"%1$d updated"</string>
     <string name="email_bcc" formatted="false">"Bcc"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"You received this message as a hidden Bcc copy. Replying to all recipients will reveal your address to everyone on the thread."</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"Reply all to a Bcc message?"</string>
@@ -232,6 +237,8 @@
     <string name="email_security_pq" formatted="false">"End-to-end encrypted · Post-Quantum"</string>
     <string name="email_security_pqmail_tofu" formatted="false">"Post-quantum E2EE (TOFU) · PQMail/1"</string>
     <string name="email_security_pqmail_verified" formatted="false">"Verified post-quantum E2EE · PQMail/1"</string>
+    <string name="email_select_all" formatted="false">"Select all"</string>
+    <string name="email_select_mode" formatted="false">"Select emails"</string>
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"Sender"</string>
     <string name="email_sent" formatted="false">"Sent"</string>
@@ -262,6 +269,7 @@
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
     <string name="email_unbind_domain_force_body" formatted="true">"This domain still has %1$d other member account(s). Unbinding immediately revokes all delegated prefixes and stops routing mail for everyone."</string>
     <string name="email_unbind_domain_title" formatted="false">"Unbind domain?"</string>
+    <string name="email_undo" formatted="false">"Undo"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
     <string name="empty_folder" formatted="false">"No files in this folder"</string>

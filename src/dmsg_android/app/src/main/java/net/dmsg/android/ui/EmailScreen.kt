@@ -1,5 +1,6 @@
 package net.dmsg.android.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
@@ -19,11 +20,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -67,8 +74,16 @@ fun EmailScreen(
         }
     }
     var confirmEmptyTrash by remember { mutableStateOf(false) }
+    var confirmBatchDelete by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
+    var batchMoreOpen by remember { mutableStateOf(false) }
     var searchAll by remember { mutableStateOf(false) }
+    var selectMode by remember(folder, query, state.epoch) { mutableStateOf(false) }
+    var selection by remember(folder, query, state.epoch) { mutableStateOf<Set<String>>(emptySet()) }
+    var revealedId by remember(folder, query, state.epoch) { mutableStateOf<String?>(null) }
+    val selecting = selectMode || selection.isNotEmpty()
+    val batchBusy = state.working("email:batch")
+    val haptics = LocalHapticFeedback.current
     val global by client.search.global.state.collectAsStateWithLifecycle()
     LaunchedEffect(query, searchAll) { if (searchAll) client.search.searchAll(query) }
     val listState = key(folder, query) { rememberLazyListState() }
@@ -82,7 +97,156 @@ fun EmailScreen(
     }
 
     val items = emailsState.valueOrNull().orEmpty()
+    val selectableItems = remember(items) { items.filter { it.selectable } }
+    val selectedItems = remember(items, selection) { items.filter { it.emailId in selection } }
+    val allSelectableChosen = selectableItems.isNotEmpty() && selectableItems.all { it.emailId in selection }
+    val anyUnread = selectedItems.any { it.canMarkRead && !it.read }
+    val anyRead = selectedItems.any { it.canMarkRead && it.read }
+    val canBatchArchive = selectedItems.any { it.canArchive && it.folder !in setOf("archive", "trash") }
+    val canBatchRestore = selectedItems.any { it.canArchive && it.folder in setOf("archive", "trash") }
+    val canBatchTrash = selectedItems.any { it.canTrash }
+    val canBatchStar = selectedItems.any { it.canStar }
+    val preferBatchStar = selectedItems.any { it.canStar && !it.starred }
+    val undoFolder = when (folder) {
+        EmailFolderTab.INBOX, EmailFolderTab.SENT -> "inbox"
+        EmailFolderTab.ARCHIVE -> "archive"
+        EmailFolderTab.TRASH -> "trash"
+        EmailFolderTab.SCREENER -> null
+    }
     val shortWindow = LocalWindowInfo.current.containerDpSize.height < 480.dp
+
+    LaunchedEffect(items) {
+        if (selection.isNotEmpty()) {
+            val present = items.mapTo(mutableSetOf()) { it.emailId }
+            val pruned = selection.filterTo(mutableSetOf()) { it in present }
+            if (pruned.size != selection.size) selection = pruned
+        }
+    }
+    LaunchedEffect(listState.isScrollInProgress, selecting) {
+        if (listState.isScrollInProgress || selecting) revealedId = null
+    }
+    BackHandler(enabled = selecting) {
+        selection = emptySet()
+        selectMode = false
+    }
+
+    fun clearSelection() {
+        selection = emptySet()
+        selectMode = false
+    }
+
+    fun toggleSelect(item: EmailSummary) {
+        if (!item.selectable || batchBusy) return
+        val next = selection.toMutableSet()
+        val added = if (item.emailId in next) {
+            next.remove(item.emailId)
+            false
+        } else if (next.size < 200) {
+            next.add(item.emailId)
+            true
+        } else {
+            false
+        }
+        selection = next
+        if (next.isNotEmpty()) selectMode = true
+        haptics.performHapticFeedback(if (added) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+    }
+
+    fun leaveIfCurrent(ids: Collection<String>) {
+        val current = client.navigation.state.value.current
+        if (current.page == "email" && current.id in ids) client.navigation.back()
+    }
+
+    fun reportBatchResult(
+        report: EmailBatchReport,
+        singleLabel: String? = null,
+        undoLabel: String? = null,
+        onUndo: (() -> Unit)? = null,
+    ) {
+        val ok = report.succeeded.size
+        val skipped = report.skipped.size
+        val failed = report.failed.size
+        if (failed > 0) {
+            selection = report.failed.mapTo(mutableSetOf()) { it.emailId }
+            selectMode = true
+            client.noticeText(str(R.string.email_batch_partial, ok, failed))
+            return
+        }
+        clearSelection()
+        if (skipped > 0) {
+            client.noticeText(str(R.string.email_batch_skipped, ok, skipped))
+            return
+        }
+        if (ok == 0) return
+        val msg = if (ok == 1 && singleLabel != null) singleLabel else str(R.string.email_batch_updated, ok)
+        client.noticeText(msg, actionLabel = undoLabel, action = onUndo)
+    }
+
+    fun moveSingleWithUndo(item: EmailSummary, targetFolder: String) {
+        val restoreTo = undoFolder
+        val singleLabel = when (targetFolder) {
+            "trash" -> str(R.string.file_moved_to_trash)
+            "archive" -> str(R.string.text_archived_fafdfe8)
+            else -> str(R.string.file_restored)
+        }
+        val undoWord = str(R.string.email_undo)
+        val restoredWord = str(R.string.file_restored)
+        client.email.mark(item.emailId, folder = targetFolder) {
+            leaveIfCurrent(listOf(item.emailId))
+            if (restoreTo != null) {
+                client.noticeText(singleLabel, actionLabel = undoWord) {
+                    client.email.mark(item.emailId, folder = restoreTo) {
+                        client.noticeText(restoredWord)
+                    }
+                }
+            }
+        }
+    }
+
+    fun runBatchMark(targetFolder: String? = null, targetRead: Boolean? = null, targetStarred: Boolean? = null) {
+        val ids = selectedItems.map { it.emailId }
+        if (ids.isEmpty() || batchBusy) return
+        val restoreTo = undoFolder
+        val changedReadIds = if (targetRead != null) {
+            selectedItems.filter { it.canMarkRead && it.read != targetRead }.map { it.emailId }
+        } else emptyList()
+        val singleLabel = when (targetFolder) {
+            "trash" -> str(R.string.file_moved_to_trash)
+            "archive" -> str(R.string.text_archived_fafdfe8)
+            "inbox" -> str(R.string.file_restored)
+            else -> null
+        }
+        val undoWord = str(R.string.email_undo)
+        val restoredWord = str(R.string.file_restored)
+        client.email.markBatch(ids, folder = targetFolder, read = targetRead, starred = targetStarred) { report ->
+            if (targetFolder != null) leaveIfCurrent(report.succeeded)
+            val undoIds = if (targetRead != null) changedReadIds.filter { it in report.succeeded } else report.succeeded
+            val canUndo = undoIds.isNotEmpty() && ((targetFolder != null && restoreTo != null) || targetRead != null)
+            reportBatchResult(
+                report = report,
+                singleLabel = singleLabel,
+                undoLabel = if (canUndo) undoWord else null,
+                onUndo = if (canUndo) {
+                    {
+                        client.email.markBatch(
+                            emailIds = undoIds,
+                            folder = if (targetFolder != null) restoreTo else null,
+                            read = targetRead?.not(),
+                        ) { client.noticeText(restoredWord) }
+                    }
+                } else null,
+            )
+        }
+    }
+
+    fun runBatchScreener(decision: String) {
+        val ids = selectedItems.map { it.emailId }
+        if (ids.isEmpty() || batchBusy) return
+        client.email.decideScreenerBatch(ids, decision = decision, allowSender = false) { report ->
+            leaveIfCurrent(report.succeeded)
+            reportBatchResult(report)
+        }
+    }
 
     WorkspaceBrowser(
         title = str(R.string.email_title),
@@ -90,12 +254,21 @@ fun EmailScreen(
         change = { query = it },
         prompt = str(R.string.email_search) + " · " + str(folder.label),
         actions = {
-            if (shortWindow && selectedId == null) IconButton(onClick = { client.email.editors.open(MailComposition()) }) { Icon(Icons.Outlined.Edit, str(R.string.email_compose)) }
+            if (shortWindow && selectedId == null && !selecting) IconButton(onClick = { client.email.editors.open(MailComposition()) }) { Icon(Icons.Outlined.Edit, str(R.string.email_compose)) }
             Box {
                 IconButton(onClick = { menuOpen = true }) {
                     Icon(Icons.Outlined.MoreVert, str(R.string.more))
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(str(if (selecting) R.string.text_done_selecting_7faa60b else R.string.email_select_mode)) },
+                        leadingIcon = { Icon(Icons.Outlined.Checklist, null) },
+                        enabled = selecting || selectableItems.isNotEmpty(),
+                        onClick = {
+                            menuOpen = false
+                            if (selecting) clearSelection() else selectMode = true
+                        },
+                    )
                     DropdownMenuItem(text = { Text(str(R.string.text_refresh_cba212b)) }, leadingIcon = { Icon(Icons.Outlined.Refresh, null) },
                         onClick = { menuOpen = false; client.email.browse(folder.key, query, syncRemote = true) })
                     DropdownMenuItem(
@@ -111,7 +284,7 @@ fun EmailScreen(
         },
     ) { searching ->
         LaunchedEffect(searching) { if (!searching) searchAll = false }
-        if (!searching && !shortWindow && selectedId == null) {
+        if (!searching && !shortWindow && selectedId == null && !selecting) {
             ScreenFab {
                 val atTop by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
                 ExtendedFloatingActionButton(
@@ -122,12 +295,123 @@ fun EmailScreen(
                 )
             }
         }
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().testTag("email-list"),
-            state = listState,
-            contentPadding = pagePadding(top = 0.dp, bottom = FabClearance),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        Column(Modifier.fillMaxSize()) {
+            if (selecting && !(searching && searchAll)) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth().testTag("email-batch-bar"),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp)
+                            .padding(horizontal = pageMargin(), vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconButton(enabled = !batchBusy, onClick = ::clearSelection, modifier = Modifier.testTag("email-batch-close")) {
+                            Icon(Icons.Outlined.Close, str(R.string.text_done_selecting_7faa60b))
+                        }
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = str(R.string.text_selected_26244a5) + localizedNumber(selection.size),
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(
+                            enabled = !batchBusy && selectableItems.isNotEmpty(),
+                            onClick = {
+                                selection = if (allSelectableChosen) emptySet()
+                                else selectableItems.take(200).mapTo(mutableSetOf()) { it.emailId }
+                            },
+                            modifier = Modifier.testTag("email-batch-select-all"),
+                        ) {
+                            Icon(
+                                if (allSelectableChosen) Icons.Outlined.Deselect else Icons.Outlined.SelectAll,
+                                str(R.string.email_select_all),
+                            )
+                        }
+                        if (selection.isNotEmpty()) {
+                            if (folder == EmailFolderTab.SCREENER) {
+                                IconButton(
+                                    enabled = !batchBusy,
+                                    onClick = { runBatchScreener("allow") },
+                                    modifier = Modifier.testTag("email-batch-screener-allow"),
+                                ) {
+                                    Icon(Icons.Outlined.Check, str(R.string.email_screener_allow_once))
+                                }
+                                IconButton(
+                                    enabled = !batchBusy,
+                                    onClick = { confirmBatchDelete = true },
+                                    modifier = Modifier.testTag("email-batch-screener-delete"),
+                                ) {
+                                    Icon(Icons.Outlined.Delete, str(R.string.contacts_delete), tint = MaterialTheme.colorScheme.error)
+                                }
+                            } else {
+                                if (anyUnread || anyRead) {
+                                    IconButton(
+                                        enabled = !batchBusy,
+                                        onClick = { runBatchMark(targetRead = anyUnread) },
+                                        modifier = Modifier.testTag("email-batch-read"),
+                                    ) {
+                                        Icon(
+                                            if (anyUnread) Icons.Outlined.MarkEmailRead else Icons.Outlined.MarkEmailUnread,
+                                            str(if (anyUnread) R.string.text_mark_as_read_008b048 else R.string.text_mark_unread_b10bd76),
+                                        )
+                                    }
+                                }
+                                if (canBatchArchive || canBatchRestore) {
+                                    val restoreBatch = canBatchRestore && !canBatchArchive
+                                    IconButton(
+                                        enabled = !batchBusy,
+                                        onClick = { runBatchMark(targetFolder = if (restoreBatch) "inbox" else "archive") },
+                                        modifier = Modifier.testTag("email-batch-archive"),
+                                    ) {
+                                        Icon(
+                                            if (restoreBatch) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
+                                            str(if (restoreBatch) R.string.email_move_to_inbox else R.string.email_archive),
+                                        )
+                                    }
+                                }
+                                if (folder != EmailFolderTab.TRASH) {
+                                    IconButton(
+                                        enabled = !batchBusy && canBatchTrash,
+                                        onClick = { runBatchMark(targetFolder = "trash") },
+                                        modifier = Modifier.testTag("email-batch-trash"),
+                                    ) {
+                                        Icon(Icons.Outlined.Delete, str(R.string.text_move_to_trash_c4056f9))
+                                    }
+                                }
+                                if (canBatchStar) {
+                                    Box {
+                                        IconButton(enabled = !batchBusy, onClick = { batchMoreOpen = true }) {
+                                            Icon(Icons.Outlined.MoreVert, str(R.string.more))
+                                        }
+                                        DropdownMenu(expanded = batchMoreOpen, onDismissRequest = { batchMoreOpen = false }) {
+                                            DropdownMenuItem(
+                                                text = { Text(str(if (preferBatchStar) R.string.email_star else R.string.email_remove_star)) },
+                                                leadingIcon = { Icon(Icons.Outlined.StarOutline, null) },
+                                                onClick = {
+                                                    batchMoreOpen = false
+                                                    runBatchMark(targetStarred = preferBatchStar)
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (batchBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
+            }
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth().testTag("email-list"),
+                state = listState,
+                contentPadding = pagePadding(top = 0.dp, bottom = FabClearance),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
             browseScopesItem(searching) {
                 if (searching) BrowseScopes {
                     BrowseChoice(str(folder.label), !searchAll) { searchAll = false }
@@ -188,21 +472,125 @@ fun EmailScreen(
                     val subject = item.displaySubject(str(R.string.email_legacy_letter), str(R.string.email_no_subject))
                     val snippet = if (item.legacyBodyUnrecoverable) str(R.string.email_legacy_unrecoverable_short) else item.snippet
                     val active = selectedId == item.emailId
+                    val isChosen = item.emailId in selection
                     val readLabel = str(if (item.read) R.string.text_read_e0ed4e0 else R.string.mail_unread)
-                    var actionsOpen by remember(item.emailId) { mutableStateOf(false) }
-                    val allowActions = !item.legacy && item.folder != "screener"
+                    val restore = item.folder == "archive" || item.folder == "trash"
                     val largeText = LocalDensity.current.fontScale >= 1.5f
-                    Box(Modifier.animateItem()) {
+                    val rowBg = if (isChosen || (!selecting && active)) {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.page
+                    }
+                    val startAction = if (item.canMarkRead) {
+                        SwipeRowAction(
+                            label = str(if (item.read) R.string.text_mark_unread_b10bd76 else R.string.text_mark_as_read_008b048),
+                            icon = if (item.read) Icons.Outlined.MarkEmailUnread else Icons.Outlined.MarkEmailRead,
+                            testTag = "email-swipe-read-${item.emailId}",
+                            onClick = { client.email.mark(item.emailId, read = !item.read) },
+                        )
+                    } else null
+                    val endActions = buildList {
+                        if (item.canArchive) {
+                            add(
+                                SwipeRowAction(
+                                    label = str(filingLabel(item, restore)),
+                                    icon = if (restore) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
+                                    testTag = "email-swipe-archive-${item.emailId}",
+                                    onClick = { moveSingleWithUndo(item, if (restore) "inbox" else "archive") },
+                                ),
+                            )
+                        }
+                        if (item.canTrash) {
+                            add(
+                                SwipeRowAction(
+                                    label = str(R.string.contacts_delete),
+                                    icon = Icons.Outlined.Delete,
+                                    destructive = true,
+                                    testTag = "email-swipe-trash-${item.emailId}",
+                                    onClick = { moveSingleWithUndo(item, "trash") },
+                                ),
+                            )
+                        }
+                    }
+
+                    SwipeActionRow(
+                        key = item.emailId,
+                        enabled = !selecting && !batchBusy && (startAction != null || endActions.isNotEmpty()),
+                        revealed = revealedId == item.emailId,
+                        onRevealedChange = { isOpen ->
+                            if (isOpen) revealedId = item.emailId
+                            else if (revealedId == item.emailId) revealedId = null
+                        },
+                        startAction = startAction,
+                        endActions = endActions,
+                        foregroundColor = rowBg,
+                        modifier = Modifier.animateItem(),
+                    ) {
                         BrowseRow(
                             title = sender,
                             modifier = Modifier
-                                .then(if (active) Modifier.background(MaterialTheme.colorScheme.secondaryContainer) else Modifier)
-                                .semantics { if (selectedId != null) selected = active; stateDescription = readLabel }
-                                .combinedClickable(onClick = { select(item.emailId) },
-                                    onLongClickLabel = str(R.string.more),
-                                    onLongClick = if (allowActions) ({ actionsOpen = true }) else null).testTag("email-row-${item.emailId}"),
+                                .semantics {
+                                    if (selecting) toggleableState = ToggleableState(isChosen)
+                                    else if (selectedId != null) selected = active
+                                    stateDescription = readLabel
+                                }
+                                .combinedClickable(
+                                    role = if (selecting) Role.Checkbox else Role.Button,
+                                    onClick = {
+                                        if (selecting) {
+                                            toggleSelect(item)
+                                        } else if (revealedId != null) {
+                                            revealedId = null
+                                        } else {
+                                            select(item.emailId)
+                                        }
+                                    },
+                                    onLongClickLabel = str(R.string.email_select_mode),
+                                    onLongClick = if (item.selectable && !batchBusy) ({
+                                        revealedId = null
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        if (!isChosen) toggleSelect(item) else selectMode = true
+                                    }) else null,
+                                )
+                                .testTag("email-row-${item.emailId}"),
                             emphasized = !item.read,
-                            leading = { Avatar(sender, item.senderAccount ?: item.from.ifEmpty { item.emailId }) },
+                            leading = {
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(CircleShape)
+                                        .then(
+                                            if (item.selectable && !batchBusy) {
+                                                Modifier.clickable(
+                                                    role = Role.Checkbox,
+                                                    onClickLabel = str(R.string.email_select_mode),
+                                                ) {
+                                                    revealedId = null
+                                                    toggleSelect(item)
+                                                }
+                                            } else Modifier
+                                        )
+                                        .testTag("email-avatar-${item.emailId}"),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (isChosen) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .background(MaterialTheme.colorScheme.primary, CircleShape),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(
+                                                Icons.Outlined.Check,
+                                                str(R.string.text_selected_fea261f),
+                                                tint = MaterialTheme.colorScheme.onPrimary,
+                                            )
+                                        }
+                                    } else {
+                                        Avatar(sender, item.senderAccount ?: item.from.ifEmpty { item.emailId })
+                                    }
+                                }
+                            },
                             supporting = {
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
@@ -246,20 +634,32 @@ fun EmailScreen(
                                 }
                             },
                         )
-                        if (actionsOpen) DropdownMenu(expanded = true, onDismissRequest = { actionsOpen = false }) {
-                            DropdownMenuItem(text = { Text(str(if (item.read) R.string.text_mark_unread_b10bd76 else R.string.text_mark_as_read_008b048)) },
-                                onClick = { actionsOpen = false; client.email.mark(item.emailId, read = !item.read) })
-                            val restore = item.folder == "archive" || item.folder == "trash"
-                            DropdownMenuItem(text = { Text(str(filingLabel(item, restore))) },
-                                onClick = { actionsOpen = false; client.email.mark(item.emailId, folder = if (restore) "inbox" else "archive") {
-                                    val current = client.navigation.state.value.current
-                                    if (current.page == "email" && current.id == item.emailId) client.navigation.back()
-                                } })
-                        }
                     }
                 }
             }
+            }
         }
+    }
+
+    if (confirmBatchDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmBatchDelete = false },
+            title = { Text(str(R.string.email_batch_delete_confirm_title, selection.size)) },
+            text = { Text(str(R.string.email_batch_delete_confirm_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmBatchDelete = false
+                    runBatchScreener("delete")
+                }) {
+                    Text(str(R.string.contacts_delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmBatchDelete = false }) {
+                    Text(str(R.string.text_cancel_998b9c4))
+                }
+            },
+        )
     }
 
     if (confirmEmptyTrash) {
@@ -721,15 +1121,22 @@ private fun EmailReaderActions(client: ClientController, detail: EmailDetail?, b
     reply: (EmailDetail) -> Unit, replyAll: (EmailDetail) -> Unit, leaveMessage: () -> Unit) {
     val summary = detail?.summary
     val canReply = summary != null && summary.folder != "screener" && summary.replyTo.isNotBlank()
+    val hasMore = summary != null && (
+        (canReply && (detail.cc.isNotEmpty() || summary.to.size > 1 || summary.isBccCopy)) ||
+        summary.canStar ||
+        summary.canMarkRead
+    )
     Row(Modifier.fillMaxWidth().padding(horizontal = pageMargin(), vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        if (summary != null && (!summary.legacy || canReply)) {
+        if (summary != null && (summary.canTrash || summary.canArchive || canReply || hasMore)) {
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Row {
-                    if (!summary.legacy && summary.folder != "screener") {
-                        if (summary.folder != "trash") IconButton(enabled = !busy, onClick = {
+                    if (summary.canTrash) {
+                        IconButton(enabled = !busy, onClick = {
                             client.email.mark(summary.emailId, folder = "trash", onDone = leaveMessage)
                         }) { Icon(Icons.Outlined.Delete, str(R.string.text_move_to_trash_c4056f9)) }
+                    }
+                    if (summary.canArchive) {
                         val restore = summary.folder == "archive" || summary.folder == "trash"
                         IconButton(enabled = !busy, onClick = {
                             client.email.mark(summary.emailId, folder = if (restore) "inbox" else "archive", onDone = leaveMessage)
@@ -738,7 +1145,7 @@ private fun EmailReaderActions(client: ClientController, detail: EmailDetail?, b
                     if (canReply) IconButton(enabled = !busy, onClick = { reply(detail) }) {
                         Icon(Icons.AutoMirrored.Outlined.Reply, str(R.string.text_reply_b4c9334))
                     }
-                    if (!summary.legacy) Box {
+                    if (hasMore) Box {
                         var open by remember { mutableStateOf(false) }
                         IconButton(enabled = !busy, onClick = { open = true }) { Icon(Icons.Outlined.MoreVert, str(R.string.more)) }
                         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -746,13 +1153,17 @@ private fun EmailReaderActions(client: ClientController, detail: EmailDetail?, b
                                 DropdownMenuItem(text = { Text(str(R.string.email_reply_all)) },
                                     onClick = { open = false; replyAll(detail) })
                             }
-                            DropdownMenuItem(text = { Text(str(if (summary.starred) R.string.email_remove_star else R.string.email_star)) },
-                                onClick = { open = false; client.email.mark(summary.emailId, starred = !summary.starred) })
-                            DropdownMenuItem(text = { Text(str(if (summary.read) R.string.text_mark_unread_b10bd76 else R.string.text_mark_as_read_008b048)) },
-                                onClick = {
-                                    open = false
-                                    client.email.mark(summary.emailId, read = !summary.read) { if (summary.read) leaveMessage() }
-                                })
+                            if (summary.canStar) {
+                                DropdownMenuItem(text = { Text(str(if (summary.starred) R.string.email_remove_star else R.string.email_star)) },
+                                    onClick = { open = false; client.email.mark(summary.emailId, starred = !summary.starred) })
+                            }
+                            if (summary.canMarkRead) {
+                                DropdownMenuItem(text = { Text(str(if (summary.read) R.string.text_mark_unread_b10bd76 else R.string.text_mark_as_read_008b048)) },
+                                    onClick = {
+                                        open = false
+                                        client.email.mark(summary.emailId, read = !summary.read) { if (summary.read) leaveMessage() }
+                                    })
+                            }
                         }
                     }
                 }

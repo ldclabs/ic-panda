@@ -1249,5 +1249,10 @@
   "contacts_vcard_exported": "Copied vCard 4.0 to clipboard.",
   "contacts_vcard_import": "Import vCard",
   "contacts_vcard_import_label": "Paste vCard 3.0 / 4.0 (.vcf) content",
-  "mail_sender_addresses_unavailable": "Weitere Absenderadressen konnten nicht geladen werden."
+  "mail_sender_addresses_unavailable": "Weitere Absenderadressen konnten nicht geladen werden.",
+  "email_undo": "Rückgängig",
+  "email_batch_updated": "%1$d aktualisiert",
+  "email_batch_skipped": "%1$d aktualisiert · %2$d übersprungen (nicht unterstützt)",
+  "email_batch_partial": "%1$d aktualisiert · %2$d fehlgeschlagen",
+  "email_batch_delete_confirm_title": "%1$d gefilterte E-Mails löschen?"
 }

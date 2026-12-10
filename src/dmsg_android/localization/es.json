@@ -1246,5 +1246,10 @@
   "contacts_vcard_exported": "Copied vCard 4.0 to clipboard.",
   "contacts_vcard_import": "Import vCard",
   "contacts_vcard_import_label": "Paste vCard 3.0 / 4.0 (.vcf) content",
-  "mail_sender_addresses_unavailable": "No se han podido cargar las demás direcciones de envío."
+  "mail_sender_addresses_unavailable": "No se han podido cargar las demás direcciones de envío.",
+  "email_undo": "Deshacer",
+  "email_batch_updated": "%1$d actualizados",
+  "email_batch_skipped": "%1$d actualizados · %2$d omitidos (no admitidos)",
+  "email_batch_partial": "%1$d actualizados · %2$d con error",
+  "email_batch_delete_confirm_title": "¿Eliminar %1$d correos en revisión?"
 }

@@ -14,6 +14,14 @@
 	<string>อุปกรณ์ %lld เครื่องที่ถูกเพิกถอนหรือไม่อยู่ในบัญชีของคุณแล้วยังผูกอยู่กับกระเป๋าเงินนี้</string>
 	<key>%lld files · %@</key>
 	<string>%lld ไฟล์ · %@</string>
+	<key>%lld selected</key>
+	<string>เลือกแล้ว %lld ฉบับ</string>
+	<key>%lld updated</key>
+	<string>อัปเดตแล้ว %lld ฉบับ</string>
+	<key>%lld updated · %lld failed</key>
+	<string>อัปเดตแล้ว %lld · ล้มเหลว %lld</string>
+	<key>%lld updated · %lld skipped (unsupported)</key>
+	<string>อัปเดตแล้ว %lld · ข้าม %lld (ไม่รองรับ)</string>
 	<key>1 day</key>
 	<string>1 วัน</string>
 	<key>1 hour</key>
@@ -1018,6 +1026,8 @@
 	<string>การมอบหมาย</string>
 	<key>Delete</key>
 	<string>ลบ</string>
+	<key>Delete %lld screened emails?</key>
+	<string>ลบอีเมลคัดกรอง %lld ฉบับหรือไม่?</string>
 	<key>Delete account</key>
 	<string>ลบบัญชี</string>
 	<key>Delete cloud backup</key>
@@ -1060,6 +1070,8 @@
 	<string>การพึ่งพาอุปกรณ์นี้</string>
 	<key>Describe the issue</key>
 	<string>อธิบายปัญหา</string>
+	<key>Deselect all</key>
+	<string>ยกเลิกการเลือกทั้งหมด</string>
 	<key>Desktop file mapping</key>
 	<string>การแมปไฟล์บนเดสก์ท็อป</string>
 	<key>Desktop file mapping needs review</key>
@@ -3146,6 +3158,8 @@
 	<string>ดูแผน</string>
 	<key>See who controls the rules</key>
 	<string>ดูว่าใครควบคุมกฎ</string>
+	<key>Select</key>
+	<string>เลือก</string>
 	<key>Select a conversation</key>
 	<string>เลือกการสนทนา</string>
 	<key>Select a file</key>
@@ -3164,6 +3178,8 @@
 	<string>เลือกไฟล์แนบที่จะนำเข้า</string>
 	<key>Select attachments to share</key>
 	<string>เลือกไฟล์แนบที่จะแชร์</string>
+	<key>Select emails</key>
+	<string>เลือกอีเมล</string>
 	<key>Select fields to import</key>
 	<string>เลือกฟิลด์ที่จะนำเข้า</string>
 	<key>Select fields to share</key>
@@ -3640,6 +3656,8 @@
 	<string>ผู้รับภายนอกต่อไปนี้ไม่มีคีย์ PQMail และจะได้รับข้อความผ่าน SMTP ปกติโดยไม่มี E2EE: %@</string>
 	<key>These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough.</key>
 	<string>ที่อยู่ native เหล่านี้ยังต้องใช้อุปกรณ์เก่าสำหรับ L1 สมาชิกยังคงกวาดผ่าน L2 ได้เมื่อแต่ละเอาต์พุตมีอายุนานพอ</string>
+	<key>These screened emails will be permanently deleted.</key>
+	<string>อีเมลคัดกรองเหล่านี้จะถูกลบอย่างถาวร</string>
 	<key>This Apple subscription belongs to another dMsg account. Switch accounts to manage it. Restoring purchases does not transfer it.</key>
 	<string>การสมัครสมาชิก Apple นี้เป็นของบัญชี dMsg อื่น โปรดสลับบัญชีเพื่อจัดการ การกู้คืนรายการซื้อจะไม่โอนการสมัครสมาชิก</string>
 	<key>This account no longer has access to the item.</key>

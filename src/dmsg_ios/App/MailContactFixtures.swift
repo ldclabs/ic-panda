@@ -32,11 +32,16 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
         }
 
         var inbox = "inbox"
+        var inbox2 = "inbox"
+        var legacyFolder = "inbox"
+        var legacyRead = false
         var screened = "screener"
         var savedContact: String?
         func saveContact(_ json: String) { savedContact = json }
         func mark(_ id: String, _ folder: String?, _ value: Bool?) {
             if id == "mail-in" { if let value { read = value }; if let folder { inbox = folder } }
+            if id == "mail-in-2", let folder { inbox2 = folder }
+            if id == "legacy:1111" { if let value { legacyRead = value }; if let folder { legacyFolder = folder } }
             if id == "mail-screen", let folder { screened = folder }
         }
     }
@@ -72,6 +77,25 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
                  "security_tier": id.hasPrefix("legacy") ? "legacy_letter" : "external_tls",
                  "legacy_body_unrecoverable": id.hasPrefix("legacy")]
             }
+        if ProcessInfo.processInfo.arguments.contains("--ui-mail-batch") {
+            let (inbox2, legacyFolder, legacyRead) = await (mailbox.inbox2, mailbox.legacyFolder, mailbox.legacyRead)
+            rows.append([
+                "email_id": "mail-in-2", "folder": inbox2, "source": "dmsg_internal",
+                "from": "Robin Patel", "sender_account": recipient,
+                "to": ["studio-7c@dmsg.net"], "subject": "Release checklist",
+                "snippet": "All three clients are ready for QA.", "date_ms": 1796255000000,
+                "read": false, "has_attachments": false, "security_tier": "dmsg_e2ee_pq",
+                "signature_verified": true, "post_quantum_signed": true, "legacy_body_unrecoverable": false
+            ])
+            rows.append([
+                "email_id": "legacy:1111", "folder": legacyFolder, "source": "legacy_letter",
+                "from": "JK", "sender_account": recipient,
+                "to": [], "subject": "",
+                "snippet": "Legacy private letter from JK", "date_ms": 1796254000000,
+                "read": legacyRead, "has_attachments": false, "security_tier": "legacy_letter",
+                "signature_verified": false, "post_quantum_signed": false, "legacy_body_unrecoverable": false
+            ])
+        }
         if ProcessInfo.processInfo.arguments.contains("--ui-mail-thread"), let sent = rows.first(where: { $0["email_id"] as? String == "mail-out" }) {
             for (index, text) in ["Can we review on Friday?", "Friday works for me.", "I attached the first draft.",
                                   "Thanks, I have the notes.", "The agenda is ready.", "See you at the review."].enumerated() {
@@ -127,9 +151,28 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
         await mailbox.mark(emailId, folder, read)
         return try snapshot([:])
     }
+    override func emailMarkBatch(emailIds: [String], folder: String?, read: Bool?, starred: Bool?) async throws -> ObjectSnapshot {
+        var succeeded: [String] = []
+        var skipped: [[String: String]] = []
+        for id in emailIds {
+            if id.hasPrefix("legacy-sent:") || (id.hasPrefix("legacy:") && (folder == "trash" || starred != nil)) {
+                skipped.append(["email_id": id, "reason": "unsupported_action"])
+                continue
+            }
+            await mailbox.mark(id, folder, read)
+            succeeded.append(id)
+        }
+        return try snapshot(["requested": emailIds.count, "succeeded": succeeded, "skipped": skipped, "failed": []])
+    }
     override func emailScreenerDecide(emailId: String, decision: String, allowSender: Bool?) async throws -> ObjectSnapshot {
         await mailbox.mark(emailId, decision == "allow" ? "inbox" : "removed", nil)
         return try snapshot([:])
+    }
+    override func emailScreenerDecideBatch(emailIds: [String], decision: String, allowSender: Bool?) async throws -> ObjectSnapshot {
+        for id in emailIds {
+            await mailbox.mark(id, decision == "allow" ? "inbox" : "removed", nil)
+        }
+        return try snapshot(["requested": emailIds.count, "succeeded": emailIds, "skipped": [], "failed": []])
     }
     override func emailEmptyTrash(beforeMs: UInt64?) async throws -> ObjectSnapshot { try snapshot([:]) }
     override func emailPlanSendJson(inputJson: String) async throws -> ObjectSnapshot {

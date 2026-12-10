@@ -1246,5 +1246,10 @@
   "contacts_vcard_exported": "Copied vCard 4.0 to clipboard.",
   "contacts_vcard_import": "Import vCard",
   "contacts_vcard_import_label": "Paste vCard 3.0 / 4.0 (.vcf) content",
-  "mail_sender_addresses_unavailable": "Alamat pengirim lainnya tidak dapat dimuat."
+  "mail_sender_addresses_unavailable": "Alamat pengirim lainnya tidak dapat dimuat.",
+  "email_undo": "Urungkan",
+  "email_batch_updated": "%1$d diperbarui",
+  "email_batch_skipped": "%1$d diperbarui · %2$d dilewati (tidak didukung)",
+  "email_batch_partial": "%1$d diperbarui · %2$d gagal",
+  "email_batch_delete_confirm_title": "Hapus %1$d email saringan?"
 }

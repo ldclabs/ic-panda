@@ -14,6 +14,14 @@
 	<string>%lld منسوخ شدہ یا آپ کے اکاؤنٹ سے ہٹائے گئے آلات اب بھی اس والٹ سے منسلک ہیں۔</string>
 	<key>%lld files · %@</key>
 	<string>%lld فائلیں · %@</string>
+	<key>%lld selected</key>
+	<string>%lld منتخب</string>
+	<key>%lld updated</key>
+	<string>%lld اپ ڈیٹ ہوئیں</string>
+	<key>%lld updated · %lld failed</key>
+	<string>%lld اپ ڈیٹ ہوئیں · %lld ناکام</string>
+	<key>%lld updated · %lld skipped (unsupported)</key>
+	<string>%lld اپ ڈیٹ ہوئیں · %lld نظرانداز ہوئیں (غیر معاون)</string>
 	<key>1 day</key>
 	<string>1 دن</string>
 	<key>1 hour</key>
@@ -1018,6 +1026,8 @@
 	<string>وفود</string>
 	<key>Delete</key>
 	<string>حذف کریں</string>
+	<key>Delete %lld screened emails?</key>
+	<string>%lld چھانی گئی ای میلز حذف کریں؟</string>
 	<key>Delete account</key>
 	<string>اکاؤنٹ حذف کریں</string>
 	<key>Delete cloud backup</key>
@@ -1060,6 +1070,8 @@
 	<string>اس ڈیوائس پر انحصار</string>
 	<key>Describe the issue</key>
 	<string>مسئلہ بیان کریں</string>
+	<key>Deselect all</key>
+	<string>سب کا انتخاب ختم کریں</string>
 	<key>Desktop file mapping</key>
 	<string>ڈیسک ٹاپ فائل میپنگ</string>
 	<key>Desktop file mapping needs review</key>
@@ -3146,6 +3158,8 @@
 	<string>پلان دیکھیں</string>
 	<key>See who controls the rules</key>
 	<string>دیکھیں قواعد پر کس کا اختیار ہے</string>
+	<key>Select</key>
+	<string>منتخب کریں</string>
 	<key>Select a conversation</key>
 	<string>ایک گفتگو کا انتخاب کریں</string>
 	<key>Select a file</key>
@@ -3164,6 +3178,8 @@
 	<string>درآمد کرنے کے لیے منسلکات کو منتخب کریں</string>
 	<key>Select attachments to share</key>
 	<string>اشتراک کرنے کے لیے منسلکات کو منتخب کریں</string>
+	<key>Select emails</key>
+	<string>ای میلز منتخب کریں</string>
 	<key>Select fields to import</key>
 	<string>درآمد کرنے کے لیے فیلڈز منتخب کریں</string>
 	<key>Select fields to share</key>
@@ -3640,6 +3656,8 @@
 	<string>ان بیرونی وصول کنندگان کے پاس PQMail کلید نہیں ہے اور وہ اینڈ ٹو اینڈ انکرپشن کے بغیر عام SMTP پر پیغام پائیں گے: %@</string>
 	<key>These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough.</key>
 	<string>ان مقامی پتوں کے L1 کے لیے پرانا آلہ بدستور درکار رہے گا۔ ہر آؤٹ پٹ کافی پرانا ہو جانے پر ارکان انہیں L2 کے ذریعے منتقل کر سکتے ہیں۔</string>
+	<key>These screened emails will be permanently deleted.</key>
+	<string>یہ چھانی گئی ای میلز مستقل طور پر حذف ہو جائیں گی۔</string>
 	<key>This Apple subscription belongs to another dMsg account. Switch accounts to manage it. Restoring purchases does not transfer it.</key>
 	<string>یہ Apple سبسکرپشن کسی دوسرے dMsg اکاؤنٹ کی ہے۔ اس کا انتظام کرنے کے لیے اکاؤنٹ تبدیل کریں۔ خریداری بحال کرنے سے سبسکرپشن منتقل نہیں ہوتی۔</string>
 	<key>This account no longer has access to the item.</key>

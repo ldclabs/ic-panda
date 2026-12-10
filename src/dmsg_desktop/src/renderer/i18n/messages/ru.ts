@@ -3357,7 +3357,14 @@ export default {
     "emailSharedDomainLeaveConfirm": "Выход немедленно освободит все ваши префиксы в этом домене. Уже полученные письма останутся в вашем ящике.",
     "emailSharedDomainAcceptedToast": "Префикс домена принят",
     "emailSharedDomainDeclinedToast": "Приглашение отклонено",
-    "emailSharedDomainLeftToast": "Вы покинули общий домен"
+    "emailSharedDomainLeftToast": "Вы покинули общий домен",
+    "emailMarkUnread": "Отметить как непрочитанное",
+    "emailSelectMode": "Выбрать письма",
+    "emailBatchUpdated": "Обновлено: {n}",
+    "emailBatchSkipped": "Обновлено: {n} · пропущено: {skipped} (не поддерживается)",
+    "emailBatchPartial": "Обновлено: {n} · ошибок: {failed}",
+    "emailBatchDeleteConfirmTitle": "Удалить {n} писем из фильтра?",
+    "emailBatchDeleteConfirmBody": "Эти письма из фильтра будут удалены навсегда."
 },
   approvalStates: {
     awaiting_user: 'Ожидает',

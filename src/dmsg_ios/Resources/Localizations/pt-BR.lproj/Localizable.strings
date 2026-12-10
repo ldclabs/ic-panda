@@ -14,6 +14,14 @@
 	<string>%lld dispositivos revogados ou que não estão mais na sua conta continuam vinculados a esta carteira.</string>
 	<key>%lld files · %@</key>
 	<string>%lld arquivos · %@</string>
+	<key>%lld selected</key>
+	<string>%lld selecionados</string>
+	<key>%lld updated</key>
+	<string>%lld atualizados</string>
+	<key>%lld updated · %lld failed</key>
+	<string>%lld atualizados · %lld falharam</string>
+	<key>%lld updated · %lld skipped (unsupported)</key>
+	<string>%lld atualizados · %lld ignorados (não compatíveis)</string>
 	<key>1 day</key>
 	<string>1 dia</string>
 	<key>1 hour</key>
@@ -1018,6 +1026,8 @@
 	<string>Delegações</string>
 	<key>Delete</key>
 	<string>Excluir</string>
+	<key>Delete %lld screened emails?</key>
+	<string>Excluir %lld e-mails da triagem?</string>
 	<key>Delete account</key>
 	<string>Excluir conta</string>
 	<key>Delete cloud backup</key>
@@ -1060,6 +1070,8 @@
 	<string>Dependências deste dispositivo</string>
 	<key>Describe the issue</key>
 	<string>Descreva o problema</string>
+	<key>Deselect all</key>
+	<string>Desmarcar tudo</string>
 	<key>Desktop file mapping</key>
 	<string>Mapeamento de arquivos da área de trabalho</string>
 	<key>Desktop file mapping needs review</key>
@@ -3146,6 +3158,8 @@
 	<string>Ver planos</string>
 	<key>See who controls the rules</key>
 	<string>Veja quem controla as regras</string>
+	<key>Select</key>
+	<string>Selecionar</string>
 	<key>Select a conversation</key>
 	<string>Selecione uma conversa</string>
 	<key>Select a file</key>
@@ -3164,6 +3178,8 @@
 	<string>Selecione anexos para importar</string>
 	<key>Select attachments to share</key>
 	<string>Selecione anexos para compartilhar</string>
+	<key>Select emails</key>
+	<string>Selecionar e-mails</string>
 	<key>Select fields to import</key>
 	<string>Selecione os campos para importar</string>
 	<key>Select fields to share</key>
@@ -3640,6 +3656,8 @@
 	<string>Estes destinatários externos não têm chave PQMail e receberão a mensagem via SMTP padrão sem criptografia de ponta a ponta: %@</string>
 	<key>These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough.</key>
 	<string>Estes endereços nativos continuam precisando do dispositivo antigo para L1. Os membros ainda podem varrê-los por L2 quando cada saída for antiga o bastante.</string>
+	<key>These screened emails will be permanently deleted.</key>
+	<string>Estes e-mails da triagem serão excluídos permanentemente.</string>
 	<key>This Apple subscription belongs to another dMsg account. Switch accounts to manage it. Restoring purchases does not transfer it.</key>
 	<string>Esta assinatura da Apple pertence a outra conta dMsg. Troque de conta para gerenciá-la. Restaurar compras não transfere a assinatura.</string>
 	<key>This account no longer has access to the item.</key>

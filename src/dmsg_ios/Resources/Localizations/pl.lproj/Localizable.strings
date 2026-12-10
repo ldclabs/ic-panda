@@ -14,6 +14,14 @@
 	<string>Urządzenia unieważnione lub nieobecne już na Twoim koncie wciąż powiązane z tym portfelem: %lld.</string>
 	<key>%lld files · %@</key>
 	<string>Pliki: %lld · %@</string>
+	<key>%lld selected</key>
+	<string>Wybrano: %lld</string>
+	<key>%lld updated</key>
+	<string>Zaktualizowano: %lld</string>
+	<key>%lld updated · %lld failed</key>
+	<string>Zaktualizowano: %lld · niepowodzenia: %lld</string>
+	<key>%lld updated · %lld skipped (unsupported)</key>
+	<string>Zaktualizowano: %lld · pominięto: %lld (nieobsługiwane)</string>
 	<key>1 day</key>
 	<string>1 dzień</string>
 	<key>1 hour</key>
@@ -1018,6 +1026,8 @@
 	<string>Delegacje</string>
 	<key>Delete</key>
 	<string>Usuń</string>
+	<key>Delete %lld screened emails?</key>
+	<string>Usunąć %lld przefiltrowanych wiadomości?</string>
 	<key>Delete account</key>
 	<string>Usuń konto</string>
 	<key>Delete cloud backup</key>
@@ -1060,6 +1070,8 @@
 	<string>Zależności od tego urządzenia</string>
 	<key>Describe the issue</key>
 	<string>Opisz problem</string>
+	<key>Deselect all</key>
+	<string>Odznacz wszystko</string>
 	<key>Desktop file mapping</key>
 	<string>Mapowanie plików pulpitu</string>
 	<key>Desktop file mapping needs review</key>
@@ -3146,6 +3158,8 @@
 	<string>Zobacz plany</string>
 	<key>See who controls the rules</key>
 	<string>Zobacz, kto kontroluje zasady</string>
+	<key>Select</key>
+	<string>Wybierz</string>
 	<key>Select a conversation</key>
 	<string>Wybierz rozmowę</string>
 	<key>Select a file</key>
@@ -3164,6 +3178,8 @@
 	<string>Wybierz załączniki do zaimportowania</string>
 	<key>Select attachments to share</key>
 	<string>Wybierz załączniki do udostępnienia</string>
+	<key>Select emails</key>
+	<string>Wybierz wiadomości</string>
 	<key>Select fields to import</key>
 	<string>Wybierz pola do zaimportowania</string>
 	<key>Select fields to share</key>
@@ -3640,6 +3656,8 @@
 	<string>Ci zewnętrzni odbiorcy nie mają klucza PQMail i otrzymają wiadomość zwykłym SMTP bez E2EE: %@</string>
 	<key>These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough.</key>
 	<string>Te natywne adresy nadal będą wymagać starego urządzenia dla L1. Członkowie mogą je przenieść przez L2, gdy każde wyjście będzie wystarczająco stare.</string>
+	<key>These screened emails will be permanently deleted.</key>
+	<string>Te przefiltrowane wiadomości zostaną trwale usunięte.</string>
 	<key>This Apple subscription belongs to another dMsg account. Switch accounts to manage it. Restoring purchases does not transfer it.</key>
 	<string>Ta subskrypcja Apple należy do innego konta dMsg. Zmień konto, aby nią zarządzać. Przywrócenie zakupów nie przenosi subskrypcji.</string>
 	<key>This account no longer has access to the item.</key>

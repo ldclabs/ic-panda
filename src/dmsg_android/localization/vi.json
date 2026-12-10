@@ -1246,5 +1246,10 @@
   "contacts_vcard_exported": "Copied vCard 4.0 to clipboard.",
   "contacts_vcard_import": "Import vCard",
   "contacts_vcard_import_label": "Paste vCard 3.0 / 4.0 (.vcf) content",
-  "mail_sender_addresses_unavailable": "Không thể tải các địa chỉ người gửi khác."
+  "mail_sender_addresses_unavailable": "Không thể tải các địa chỉ người gửi khác.",
+  "email_undo": "Hoàn tác",
+  "email_batch_updated": "Đã cập nhật %1$d",
+  "email_batch_skipped": "Đã cập nhật %1$d · bỏ qua %2$d (không hỗ trợ)",
+  "email_batch_partial": "Đã cập nhật %1$d · %2$d thất bại",
+  "email_batch_delete_confirm_title": "Xóa %1$d email đang sàng lọc?"
 }

@@ -216,8 +216,11 @@ class ClientController internal constructor(private val application: Application
     internal fun isWorking(key: String) = operations.running(key)
     fun notice(code: String) { mutable.update { it.copy(notice = code) } }
     /** A notice already written for people, such as one naming recipients. */
-    fun noticeText(text: String) { mutable.update { it.copy(noticeText = text) } }
-    fun clearNotice() { mutable.update { it.copy(error = null, notice = null, noticeText = null) } }
+    fun noticeText(text: String, actionLabel: String? = null, action: (() -> Unit)? = null) {
+        val noticeAction = if (actionLabel != null && action != null) NoticeAction(actionLabel, action) else null
+        mutable.update { it.copy(noticeText = text, noticeAction = noticeAction) }
+    }
+    fun clearNotice() { mutable.update { it.copy(error = null, notice = null, noticeText = null, noticeAction = null) } }
     fun showError(code: String) { mutable.update { it.copy(error = code) } }
 
     fun start() {

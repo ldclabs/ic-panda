@@ -1246,5 +1246,10 @@
   "contacts_vcard_exported": "Copied vCard 4.0 to clipboard.",
   "contacts_vcard_import": "Import vCard",
   "contacts_vcard_import_label": "Paste vCard 3.0 / 4.0 (.vcf) content",
-  "mail_sender_addresses_unavailable": "ไม่สามารถโหลดที่อยู่ผู้ส่งอื่นได้"
+  "mail_sender_addresses_unavailable": "ไม่สามารถโหลดที่อยู่ผู้ส่งอื่นได้",
+  "email_undo": "เลิกทำ",
+  "email_batch_updated": "อัปเดตแล้ว %1$d ฉบับ",
+  "email_batch_skipped": "อัปเดตแล้ว %1$d · ข้าม %2$d (ไม่รองรับ)",
+  "email_batch_partial": "อัปเดตแล้ว %1$d · ล้มเหลว %2$d",
+  "email_batch_delete_confirm_title": "ลบอีเมลคัดกรอง %1$d ฉบับหรือไม่?"
 }

@@ -1246,5 +1246,10 @@
   "contacts_vcard_exported": "Copied vCard 4.0 to clipboard.",
   "contacts_vcard_import": "Import vCard",
   "contacts_vcard_import_label": "Paste vCard 3.0 / 4.0 (.vcf) content",
-  "mail_sender_addresses_unavailable": "Не удалось загрузить другие адреса отправителя."
+  "mail_sender_addresses_unavailable": "Не удалось загрузить другие адреса отправителя.",
+  "email_undo": "Отменить",
+  "email_batch_updated": "Обновлено: %1$d",
+  "email_batch_skipped": "Обновлено: %1$d · пропущено: %2$d (не поддерживается)",
+  "email_batch_partial": "Обновлено: %1$d · ошибок: %2$d",
+  "email_batch_delete_confirm_title": "Удалить %1$d писем из фильтра?"
 }

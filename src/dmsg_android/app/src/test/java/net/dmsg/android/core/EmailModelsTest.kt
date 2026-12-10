@@ -300,4 +300,37 @@ class EmailModelsTest {
         assertTrue(encoded.contains("\"delivery_plan_id\":\"preview-token\""))
         assertTrue(encoded.contains("\"reset_expired_pqmail_pins\":true"))
     }
+
+    @Test
+    fun emailCapabilitiesAndBatchReportHandleLegacyAndMixedResults() {
+        val regular = EmailSummary("11".repeat(32), folder = "inbox", read = false)
+        val legacyReceived = EmailSummary("legacy:${"ab".repeat(32)}", folder = "inbox", securityTier = "legacy_letter", read = false)
+        val legacySent = EmailSummary("legacy-sent:${"cd".repeat(32)}", folder = "sent", securityTier = "legacy_letter", read = true)
+        val screener = EmailSummary("22".repeat(32), folder = "screener", read = false)
+
+        assertTrue(regular.canMarkRead && regular.canArchive && regular.canTrash && regular.canStar && regular.selectable)
+        assertTrue(legacyReceived.canMarkRead && legacyReceived.canArchive && legacyReceived.selectable)
+        assertFalse(legacyReceived.canTrash)
+        assertFalse(legacyReceived.canStar)
+        assertFalse(legacySent.canMarkRead || legacySent.canArchive || legacySent.canTrash || legacySent.canStar || legacySent.selectable)
+        assertFalse(screener.canMarkRead || screener.canArchive || screener.canTrash || screener.canStar)
+        assertTrue(screener.selectable)
+
+        val report = parseEmailBatchReport(
+            Json.parseToJsonElement(
+                """
+                {
+                  "requested": 3,
+                  "succeeded": ["e1"],
+                  "skipped": [{"email_id": "legacy:aa", "reason": "unsupported_action"}],
+                  "failed": [{"email_id": "e2", "code": "UNAVAILABLE", "message": "temporary"}]
+                }
+                """.trimIndent(),
+            ),
+        )
+        assertEquals(3, report.requested)
+        assertEquals(listOf("e1"), report.succeeded)
+        assertEquals(listOf(EmailBatchSkip("legacy:aa", "unsupported_action")), report.skipped)
+        assertEquals(listOf(EmailBatchFailure("e2", "UNAVAILABLE", "temporary")), report.failed)
+    }
 }

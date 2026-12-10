@@ -1247,5 +1247,10 @@
   "contacts_vcard_exported": "已複製 vCard 4.0 到剪貼簿。",
   "contacts_vcard_import": "匯入 vCard",
   "contacts_vcard_import_label": "貼上 vCard 3.0 / 4.0 (.vcf) 內容",
-  "mail_sender_addresses_unavailable": "暫時無法載入其他寄件地址。"
+  "mail_sender_addresses_unavailable": "暫時無法載入其他寄件地址。",
+  "email_undo": "復原",
+  "email_batch_updated": "已更新 %1$d 封",
+  "email_batch_skipped": "已更新 %1$d 封，略過 %2$d 封不支援的郵件",
+  "email_batch_partial": "已更新 %1$d 封，%2$d 封失敗",
+  "email_batch_delete_confirm_title": "刪除已選的 %1$d 封篩查郵件？"
 }

@@ -14,6 +14,14 @@
 	<string>বাতিল করা বা আর আপনার অ্যাকাউন্টে না থাকা %lldটি ডিভাইস এখনো এই ওয়ালেটে বাঁধা।</string>
 	<key>%lld files · %@</key>
 	<string>%lldটি ফাইল · %@</string>
+	<key>%lld selected</key>
+	<string>%lldটি নির্বাচিত</string>
+	<key>%lld updated</key>
+	<string>%lldটি আপডেট হয়েছে</string>
+	<key>%lld updated · %lld failed</key>
+	<string>%lldটি আপডেট হয়েছে · %lldটি ব্যর্থ হয়েছে</string>
+	<key>%lld updated · %lld skipped (unsupported)</key>
+	<string>%lldটি আপডেট হয়েছে · %lldটি এড়িয়ে যাওয়া হয়েছে (অসমর্থিত)</string>
 	<key>1 day</key>
 	<string>1 দিন</string>
 	<key>1 hour</key>
@@ -1018,6 +1026,8 @@
 	<string>প্রতিনিধি দল</string>
 	<key>Delete</key>
 	<string>মুছুন</string>
+	<key>Delete %lld screened emails?</key>
+	<string>%lldটি বাছাইকৃত ইমেল মুছে ফেলবেন?</string>
 	<key>Delete account</key>
 	<string>অ্যাকাউন্ট মুছুন</string>
 	<key>Delete cloud backup</key>
@@ -1060,6 +1070,8 @@
 	<string>এই ডিভাইসের উপর নির্ভরতা</string>
 	<key>Describe the issue</key>
 	<string>সমস্যাটি বর্ণনা করুন</string>
+	<key>Deselect all</key>
+	<string>সব নির্বাচন বাতিল করুন</string>
 	<key>Desktop file mapping</key>
 	<string>ডেস্কটপ ফাইল ম্যাপিং</string>
 	<key>Desktop file mapping needs review</key>
@@ -3146,6 +3158,8 @@
 	<string>প্ল্যান দেখুন</string>
 	<key>See who controls the rules</key>
 	<string>নিয়ম কে নিয়ন্ত্রণ করে দেখুন</string>
+	<key>Select</key>
+	<string>নির্বাচন করুন</string>
 	<key>Select a conversation</key>
 	<string>একটি কথোপকথন নির্বাচন করুন</string>
 	<key>Select a file</key>
@@ -3164,6 +3178,8 @@
 	<string>আমদানি করতে সংযুক্তি নির্বাচন করুন</string>
 	<key>Select attachments to share</key>
 	<string>শেয়ার করার জন্য সংযুক্তি নির্বাচন করুন</string>
+	<key>Select emails</key>
+	<string>ইমেল নির্বাচন করুন</string>
 	<key>Select fields to import</key>
 	<string>আমদানি করতে ক্ষেত্র নির্বাচন করুন</string>
 	<key>Select fields to share</key>
@@ -3640,6 +3656,8 @@
 	<string>এই বাহ্যিক প্রাপকদের PQMail কী নেই এবং তারা এন্ড-টু-এন্ড এনক্রিপশন ছাড়াই সাধারণ SMTP-তে বার্তাটি পাবেন: %@</string>
 	<key>These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough.</key>
 	<string>এই নেটিভ ঠিকানাগুলোর L1-এর জন্য পুরনো ডিভাইস দরকার থাকবে। প্রতিটি আউটপুট যথেষ্ট পুরনো হলে সদস্যরা এগুলো L2 দিয়ে সরাতে পারবে।</string>
+	<key>These screened emails will be permanently deleted.</key>
+	<string>এই বাছাইকৃত ইমেলগুলো স্থায়ীভাবে মুছে ফেলা হবে।</string>
 	<key>This Apple subscription belongs to another dMsg account. Switch accounts to manage it. Restoring purchases does not transfer it.</key>
 	<string>এই Apple সাবস্ক্রিপশনটি অন্য একটি dMsg অ্যাকাউন্টের। এটি পরিচালনা করতে অ্যাকাউন্ট বদলান। কেনাকাটা পুনরুদ্ধার করলে সাবস্ক্রিপশন স্থানান্তরিত হয় না।</string>
 	<key>This account no longer has access to the item.</key>

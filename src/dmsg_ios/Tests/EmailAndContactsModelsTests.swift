@@ -356,4 +356,45 @@ final class EmailAndContactsModelsTests: XCTestCase {
         XCTAssertEqual(EmailSecurityDescriptor.forTier("pqmail_e2ee_verified").systemImage, "checkmark.shield.fill")
         XCTAssertEqual(EmailSecurityDescriptor.forTier("pqmail_e2ee_tofu").systemImage, "key.shield")
     }
+
+    func testEmailCapabilitiesAndBatchReportDecodeCleanly() throws {
+        let regularJSON = """
+        {"email_id":"1111111111111111111111111111111111111111111111111111111111111111","folder":"inbox","source":"dmsg_internal","read":false}
+        """
+        let legacyReceivedJSON = """
+        {"email_id":"legacy:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","folder":"inbox","source":"legacy_letter","security_tier":"legacy_letter","read":false}
+        """
+        let legacySentJSON = """
+        {"email_id":"legacy-sent:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","folder":"sent","source":"legacy_letter","security_tier":"legacy_letter","read":true}
+        """
+        let screenerJSON = """
+        {"email_id":"2222222222222222222222222222222222222222222222222222222222222222","folder":"screener","source":"smtp_inbound","read":false}
+        """
+        let regular = try decoder.decode(EmailSummaryData.self, from: Data(regularJSON.utf8))
+        let legacyReceived = try decoder.decode(EmailSummaryData.self, from: Data(legacyReceivedJSON.utf8))
+        let legacySent = try decoder.decode(EmailSummaryData.self, from: Data(legacySentJSON.utf8))
+        let screener = try decoder.decode(EmailSummaryData.self, from: Data(screenerJSON.utf8))
+
+        XCTAssertTrue(regular.canMarkRead && regular.canArchive && regular.canTrash && regular.canStar && regular.selectable)
+        XCTAssertTrue(legacyReceived.canMarkRead && legacyReceived.canArchive && legacyReceived.selectable)
+        XCTAssertFalse(legacyReceived.canTrash)
+        XCTAssertFalse(legacyReceived.canStar)
+        XCTAssertFalse(legacySent.canMarkRead || legacySent.canArchive || legacySent.canTrash || legacySent.canStar || legacySent.selectable)
+        XCTAssertFalse(screener.canMarkRead || screener.canArchive || screener.canTrash || screener.canStar)
+        XCTAssertTrue(screener.selectable)
+
+        let reportJSON = """
+        {
+          "requested": 3,
+          "succeeded": ["e1"],
+          "skipped": [{"email_id": "legacy:aa", "reason": "unsupported_action"}],
+          "failed": [{"email_id": "e2", "code": "UNAVAILABLE", "message": "temporary"}]
+        }
+        """
+        let report = try decoder.decode(EmailBatchReportData.self, from: Data(reportJSON.utf8))
+        XCTAssertEqual(report.requested, 3)
+        XCTAssertEqual(report.succeeded, ["e1"])
+        XCTAssertEqual(report.skipped, [EmailBatchSkipData(emailId: "legacy:aa", reason: "unsupported_action")])
+        XCTAssertEqual(report.failed, [EmailBatchFailureData(emailId: "e2", code: "UNAVAILABLE", message: "temporary")])
+    }
 }

@@ -14,6 +14,14 @@
 	<string>%lld widerrufene oder nicht mehr in Ihrem Konto vorhandene Geräte sind noch an dieses Wallet gebunden.</string>
 	<key>%lld files · %@</key>
 	<string>%lld Dateien · %@</string>
+	<key>%lld selected</key>
+	<string>%lld ausgewählt</string>
+	<key>%lld updated</key>
+	<string>%lld aktualisiert</string>
+	<key>%lld updated · %lld failed</key>
+	<string>%lld aktualisiert · %lld fehlgeschlagen</string>
+	<key>%lld updated · %lld skipped (unsupported)</key>
+	<string>%lld aktualisiert · %lld übersprungen (nicht unterstützt)</string>
 	<key>1 day</key>
 	<string>1 Tag</string>
 	<key>1 hour</key>
@@ -1018,6 +1026,8 @@
 	<string>Delegationen</string>
 	<key>Delete</key>
 	<string>Löschen</string>
+	<key>Delete %lld screened emails?</key>
+	<string>%lld gefilterte E-Mails löschen?</string>
 	<key>Delete account</key>
 	<string>Konto löschen</string>
 	<key>Delete cloud backup</key>
@@ -1060,6 +1070,8 @@
 	<string>Abhängigkeiten von diesem Gerät</string>
 	<key>Describe the issue</key>
 	<string>Beschreiben Sie das Problem</string>
+	<key>Deselect all</key>
+	<string>Auswahl aufheben</string>
 	<key>Desktop file mapping</key>
 	<string>Desktop-Dateizuordnung</string>
 	<key>Desktop file mapping needs review</key>
@@ -3146,6 +3158,8 @@
 	<string>Pläne ansehen</string>
 	<key>See who controls the rules</key>
 	<string>Sehen, wer die Regeln kontrolliert</string>
+	<key>Select</key>
+	<string>Auswählen</string>
 	<key>Select a conversation</key>
 	<string>Wählen Sie eine Konversation aus</string>
 	<key>Select a file</key>
@@ -3164,6 +3178,8 @@
 	<string>Wählen Sie Anhänge zum Importieren aus</string>
 	<key>Select attachments to share</key>
 	<string>Wählen Sie Anhänge zum Teilen aus</string>
+	<key>Select emails</key>
+	<string>E-Mails auswählen</string>
 	<key>Select fields to import</key>
 	<string>Wählen Sie die zu importierenden Felder aus</string>
 	<key>Select fields to share</key>
@@ -3640,6 +3656,8 @@
 	<string>Diese externen Empfänger haben keinen PQMail-Schlüssel und erhalten die Nachricht ohne Ende-zu-Ende-Verschlüsselung per SMTP: %@</string>
 	<key>These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough.</key>
 	<string>Diese nativen Adressen benötigen für L1 weiterhin das alte Gerät. Mitglieder können sie über L2 abziehen, sobald jeder Ausgang (Output) alt genug ist.</string>
+	<key>These screened emails will be permanently deleted.</key>
+	<string>Diese gefilterten E-Mails werden dauerhaft gelöscht.</string>
 	<key>This Apple subscription belongs to another dMsg account. Switch accounts to manage it. Restoring purchases does not transfer it.</key>
 	<string>Dieses Apple-Abonnement gehört zu einem anderen dMsg-Konto. Wechseln Sie das Konto, um es zu verwalten. Das Wiederherstellen von Käufen überträgt es nicht.</string>
 	<key>This account no longer has access to the item.</key>

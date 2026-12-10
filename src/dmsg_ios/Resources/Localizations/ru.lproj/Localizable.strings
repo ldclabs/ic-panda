@@ -14,6 +14,14 @@
 	<string>Устройств, отозванных или уже отсутствующих в вашем аккаунте, но всё ещё привязанных к этому кошельку: %lld.</string>
 	<key>%lld files · %@</key>
 	<string>Файлов: %lld · %@</string>
+	<key>%lld selected</key>
+	<string>Выбрано: %lld</string>
+	<key>%lld updated</key>
+	<string>Обновлено: %lld</string>
+	<key>%lld updated · %lld failed</key>
+	<string>Обновлено: %lld · ошибок: %lld</string>
+	<key>%lld updated · %lld skipped (unsupported)</key>
+	<string>Обновлено: %lld · пропущено: %lld (не поддерживается)</string>
 	<key>1 day</key>
 	<string>1 день</string>
 	<key>1 hour</key>
@@ -1018,6 +1026,8 @@
 	<string>Делегирования</string>
 	<key>Delete</key>
 	<string>Удалить</string>
+	<key>Delete %lld screened emails?</key>
+	<string>Удалить %lld писем из фильтра?</string>
 	<key>Delete account</key>
 	<string>Удалить аккаунт</string>
 	<key>Delete cloud backup</key>
@@ -1060,6 +1070,8 @@
 	<string>Зависимости на этом устройстве</string>
 	<key>Describe the issue</key>
 	<string>Опишите проблему</string>
+	<key>Deselect all</key>
+	<string>Снять выделение</string>
 	<key>Desktop file mapping</key>
 	<string>Сопоставление файлов на компьютере</string>
 	<key>Desktop file mapping needs review</key>
@@ -3146,6 +3158,8 @@
 	<string>Посмотреть тарифы</string>
 	<key>See who controls the rules</key>
 	<string>Кто управляет правилами</string>
+	<key>Select</key>
+	<string>Выбрать</string>
 	<key>Select a conversation</key>
 	<string>Выбрать разговор</string>
 	<key>Select a file</key>
@@ -3164,6 +3178,8 @@
 	<string>Вложения для импорта</string>
 	<key>Select attachments to share</key>
 	<string>Вложения для передачи</string>
+	<key>Select emails</key>
+	<string>Выбрать письма</string>
 	<key>Select fields to import</key>
 	<string>Поля для импорта</string>
 	<key>Select fields to share</key>
@@ -3640,6 +3656,8 @@
 	<string>У этих внешних получателей нет ключа PQMail — они получат письмо по обычному SMTP без сквозного шифрования: %@</string>
 	<key>These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough.</key>
 	<string>Для L1 этих нативных адресов по-прежнему нужно старое устройство. Участники смогут перевести средства через L2, когда каждый выход станет достаточно старым.</string>
+	<key>These screened emails will be permanently deleted.</key>
+	<string>Эти письма из фильтра будут удалены навсегда.</string>
 	<key>This Apple subscription belongs to another dMsg account. Switch accounts to manage it. Restoring purchases does not transfer it.</key>
 	<string>Эта подписка Apple принадлежит другому аккаунту dMsg. Переключите аккаунт для управления ею. Восстановление покупок не переносит подписку.</string>
 	<key>This account no longer has access to the item.</key>

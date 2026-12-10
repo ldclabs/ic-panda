@@ -3,10 +3,11 @@
 
 use super::*;
 use dmsg_client::email::{
-    ComposeEmailInput, decide_screener, email_key_publication, email_settings, empty_sent,
-    empty_trash, ensure_and_publish_email_key, get_email, manage_email_alias, manage_email_domain,
-    manage_email_domain_member, mark_email, outbound_status, screener_status, send_email,
-    sync_emails, update_email_settings,
+    ComposeEmailInput, decide_screener, decide_screener_batch, email_key_publication,
+    email_settings, empty_sent, empty_trash, ensure_and_publish_email_key, get_email,
+    manage_email_alias, manage_email_domain, manage_email_domain_member, mark_email,
+    mark_emails_batch, outbound_status, screener_status, send_email, sync_emails,
+    update_email_settings,
 };
 
 /// Account-local UI state. Only attachment references belong in the serialized draft.
@@ -198,6 +199,24 @@ impl MobileEngine {
         .await
     }
 
+    /// Update folder (`inbox`/`archive`/`trash`), `read`, or `starred` state across a batch of emails.
+    pub async fn email_mark_batch(
+        &self,
+        email_ids: Vec<String>,
+        folder: Option<String>,
+        read: Option<bool>,
+        starred: Option<bool>,
+    ) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move {
+                let report =
+                    mark_emails_batch(h, &email_ids, folder.as_deref(), read, starred).await?;
+                serde_json::to_value(report).map_err(|_| dmsg_types::Error::IntegrityFailed)
+            })
+        })
+        .await
+    }
+
     /// Decide on an email in the Screener isolation pool (`allow`, `block`, or `delete`).
     pub async fn email_screener_decide(
         &self,
@@ -207,6 +226,22 @@ impl MobileEngine {
     ) -> Result<ObjectSnapshot> {
         self.held_object(move |h| {
             Box::pin(async move { decide_screener(h, &email_id, &decision, allow_sender).await })
+        })
+        .await
+    }
+
+    /// Apply an `allow` or `delete` decision across a batch of Screener emails.
+    pub async fn email_screener_decide_batch(
+        &self,
+        email_ids: Vec<String>,
+        decision: String,
+        allow_sender: Option<bool>,
+    ) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move {
+                let report = decide_screener_batch(h, &email_ids, &decision, allow_sender).await?;
+                serde_json::to_value(report).map_err(|_| dmsg_types::Error::IntegrityFailed)
+            })
         })
         .await
     }

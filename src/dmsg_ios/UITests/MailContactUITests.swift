@@ -530,4 +530,34 @@ final class MailContactUITests: XCTestCase {
         XCTAssertTrue(app.otherElements["Browse View (Picker)"].waitForExistence(timeout: 8))
         capture(app, "16-vcard-files")
     }
+
+    func testLegacyLetterAndBatchSelectionActions() {
+        for (language, extra, tag) in [
+            ("en", ["--ui-mail-batch"], "en-light"),
+            ("zh-Hans", ["--ui-mail-batch", "--ui-dark"], "zh-dark"),
+            ("ar", ["--ui-mail-batch", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"], "ar-ax")
+        ] {
+            let app = launch(language, extra: extra)
+            let legacyRow = app.buttons["email.row.legacy:1111"]
+            XCTAssertTrue(legacyRow.waitForExistence(timeout: 8), app.debugDescription)
+            let selectBtn = app.buttons["email.select"]
+            XCTAssertTrue(selectBtn.waitForExistence(timeout: 5))
+            selectBtn.tap()
+            let selectAll = app.buttons["email.selection.all"]
+            XCTAssertTrue(selectAll.waitForExistence(timeout: 5))
+            selectAll.tap()
+            XCTAssertTrue(app.buttons["email.batch.archive"].waitForExistence(timeout: 5))
+            capture(app, "17-batch-\(tag)")
+            if language == "en" {
+                app.buttons["email.batch.archive"].tap()
+                XCTAssertTrue(legacyRow.waitForNonExistence(timeout: 6))
+                app.buttons["email.folder"].tap()
+                app.buttons["Archive"].firstMatch.tap()
+                XCTAssertTrue(legacyRow.waitForExistence(timeout: 6))
+            } else {
+                app.buttons["email.selection.done"].tap()
+            }
+            app.terminate()
+        }
+    }
 }

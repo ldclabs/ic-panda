@@ -122,6 +122,11 @@
     <string name="email_annual_creations" formatted="false">"Annual creations"</string>
     <string name="email_archive" formatted="false">"เก็บถาวร"</string>
     <string name="email_attachment_limit_hint" formatted="false">"Attachments up to 25 MiB inline; larger files use encrypted cloud links."</string>
+    <string name="email_batch_delete_confirm_body" formatted="false">"อีเมลคัดกรองเหล่านี้จะถูกลบอย่างถาวร"</string>
+    <string name="email_batch_delete_confirm_title" formatted="true">"ลบอีเมลคัดกรอง %1$d ฉบับหรือไม่?"</string>
+    <string name="email_batch_partial" formatted="true">"อัปเดตแล้ว %1$d · ล้มเหลว %2$d"</string>
+    <string name="email_batch_skipped" formatted="true">"อัปเดตแล้ว %1$d · ข้าม %2$d (ไม่รองรับ)"</string>
+    <string name="email_batch_updated" formatted="true">"อัปเดตแล้ว %1$d ฉบับ"</string>
     <string name="email_bcc" formatted="false">"Bcc"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"คุณได้รับข้อความนี้แบบสำเนาลับ (Bcc) การตอบกลับทั้งหมดจะเปิดเผยที่อยู่ของคุณแก่ทุกคนในเธรด"</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"ตอบกลับทั้งหมดในข้อความ Bcc หรือไม่?"</string>
@@ -232,6 +237,8 @@
     <string name="email_security_pq" formatted="false">"End-to-end encrypted · Post-Quantum"</string>
     <string name="email_security_pqmail_tofu" formatted="false">"การเข้ารหัสหลังควอนตัม (TOFU) · PQMail/1"</string>
     <string name="email_security_pqmail_verified" formatted="false">"การเข้ารหัสหลังควอนตัมที่ยืนยันแล้ว · PQMail/1"</string>
+    <string name="email_select_all" formatted="false">"เลือกทั้งหมด"</string>
+    <string name="email_select_mode" formatted="false">"เลือกอีเมล"</string>
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"ผู้ส่ง"</string>
     <string name="email_sent" formatted="false">"ส่งแล้ว"</string>
@@ -262,6 +269,7 @@
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
     <string name="email_unbind_domain_force_body" formatted="true">"โดเมนนี้ยังมีบัญชีสมาชิกอื่นอีก %1$d บัญชี การยกเลิกการผูกจะเพิกถอนคำนำหน้าที่มอบหมายทั้งหมดทันทีและหยุดรับส่งอีเมลสำหรับทุกคน"</string>
     <string name="email_unbind_domain_title" formatted="false">"Unbind domain?"</string>
+    <string name="email_undo" formatted="false">"เลิกทำ"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
     <string name="empty_folder" formatted="false">"ไม่มีไฟล์ในโฟลเดอร์นี้"</string>

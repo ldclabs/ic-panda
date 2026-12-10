@@ -14,6 +14,14 @@
 	<string>%lld device na binawi o wala na sa account mo ang nakatali pa rin sa wallet na ito.</string>
 	<key>%lld files · %@</key>
 	<string>%lld file · %@</string>
+	<key>%lld selected</key>
+	<string>%lld napili</string>
+	<key>%lld updated</key>
+	<string>%lld na-update</string>
+	<key>%lld updated · %lld failed</key>
+	<string>%lld na-update · %lld nabigo</string>
+	<key>%lld updated · %lld skipped (unsupported)</key>
+	<string>%lld na-update · %lld nilaktawan (hindi suportado)</string>
 	<key>1 day</key>
 	<string>1 araw</string>
 	<key>1 hour</key>
@@ -1018,6 +1026,8 @@
 	<string>Mga delegasyon</string>
 	<key>Delete</key>
 	<string>Tanggalin</string>
+	<key>Delete %lld screened emails?</key>
+	<string>Burahin ang %lld na-screen na email?</string>
 	<key>Delete account</key>
 	<string>Tanggalin ang account</string>
 	<key>Delete cloud backup</key>
@@ -1060,6 +1070,8 @@
 	<string>Dependencies sa device na ito</string>
 	<key>Describe the issue</key>
 	<string>Ilarawan ang isyu</string>
+	<key>Deselect all</key>
+	<string>Alisin lahat ng pinili</string>
 	<key>Desktop file mapping</key>
 	<string>Pagma-map ng file sa desktop</string>
 	<key>Desktop file mapping needs review</key>
@@ -3146,6 +3158,8 @@
 	<string>Tingnan ang mga plan</string>
 	<key>See who controls the rules</key>
 	<string>Tingnan kung sino ang kumokontrol sa mga patakaran</string>
+	<key>Select</key>
+	<string>Piliin</string>
 	<key>Select a conversation</key>
 	<string>Pumili ng pag-uusap</string>
 	<key>Select a file</key>
@@ -3164,6 +3178,8 @@
 	<string>Pumili ng mga attachment na ii-import</string>
 	<key>Select attachments to share</key>
 	<string>Pumili ng mga attachment na ibabahagi</string>
+	<key>Select emails</key>
+	<string>Pumili ng mga email</string>
 	<key>Select fields to import</key>
 	<string>Pumili ng mga field na ii-import</string>
 	<key>Select fields to share</key>
@@ -3640,6 +3656,8 @@
 	<string>Walang PQMail key ang mga panlabas na tatanggap na ito at matatanggap nila ang mensahe sa karaniwang SMTP nang walang E2EE: %@</string>
 	<key>These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough.</key>
 	<string>Patuloy na kakailanganin ng mga native address na ito ang lumang device para sa L1. Maaari pa rin itong i-sweep ng mga miyembro sa L2 kapag sapat na ang tanda ng bawat output.</string>
+	<key>These screened emails will be permanently deleted.</key>
+	<string>Permanenteng mabubura ang mga na-screen na email na ito.</string>
 	<key>This Apple subscription belongs to another dMsg account. Switch accounts to manage it. Restoring purchases does not transfer it.</key>
 	<string>Ang Apple subscription na ito ay para sa ibang dMsg account. Lumipat ng account para pamahalaan ito. Hindi inililipat ng pag-restore ng mga pagbili ang subscription.</string>
 	<key>This account no longer has access to the item.</key>

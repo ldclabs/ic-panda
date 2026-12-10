@@ -122,6 +122,11 @@
     <string name="email_annual_creations" formatted="false">"Annual creations"</string>
     <string name="email_archive" formatted="false">"아카이브"</string>
     <string name="email_attachment_limit_hint" formatted="false">"Attachments up to 25 MiB inline; larger files use encrypted cloud links."</string>
+    <string name="email_batch_delete_confirm_body" formatted="false">"이 선별 이메일은 영구적으로 삭제됩니다."</string>
+    <string name="email_batch_delete_confirm_title" formatted="true">"선별 이메일 %1$d건을 삭제할까요?"</string>
+    <string name="email_batch_partial" formatted="true">"%1$d건 업데이트됨 · %2$d건 실패"</string>
+    <string name="email_batch_skipped" formatted="true">"%1$d건 업데이트됨 · %2$d건 건너뜀(지원 안 됨)"</string>
+    <string name="email_batch_updated" formatted="true">"%1$d건 업데이트됨"</string>
     <string name="email_bcc" formatted="false">"Bcc"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"이 메시지는 숨은 참조(Bcc)로 수신했습니다. 전체 답장을 보내면 스레드의 모든 사람에게 내 주소가 공개됩니다."</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"숨은 참조(Bcc) 메일에 전체 답장할까요?"</string>
@@ -232,6 +237,8 @@
     <string name="email_security_pq" formatted="false">"End-to-end encrypted · Post-Quantum"</string>
     <string name="email_security_pqmail_tofu" formatted="false">"양자내성 E2EE (TOFU) · PQMail/1"</string>
     <string name="email_security_pqmail_verified" formatted="false">"검증된 양자내성 E2EE · PQMail/1"</string>
+    <string name="email_select_all" formatted="false">"모두 선택"</string>
+    <string name="email_select_mode" formatted="false">"이메일 선택"</string>
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"보낸 사람"</string>
     <string name="email_sent" formatted="false">"보냄"</string>
@@ -262,6 +269,7 @@
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
     <string name="email_unbind_domain_force_body" formatted="true">"이 도메인에 아직 다른 구성원 계정 %1$d개가 연결되어 있습니다. 연결 해제 시 모든 위임이 즉시 취소되고 모두의 메일 라우팅이 중단됩니다."</string>
     <string name="email_unbind_domain_title" formatted="false">"Unbind domain?"</string>
+    <string name="email_undo" formatted="false">"실행 취소"</string>
     <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
     <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
     <string name="empty_folder" formatted="false">"이 폴더에 파일 없음"</string>

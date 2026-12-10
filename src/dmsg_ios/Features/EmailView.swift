@@ -130,7 +130,14 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
         guard let recipient = to.first, validMessageAccount(recipient) else { return nil }
         return recipient
     }
-    var legacy: Bool { securityTier == "legacy_letter" || emailId.hasPrefix("legacy:") }
+    var legacyReceived: Bool { emailId.hasPrefix("legacy:") }
+    var legacySent: Bool { emailId.hasPrefix("legacy-sent:") || (securityTier == "legacy_letter" && !legacyReceived) }
+    var legacy: Bool { securityTier == "legacy_letter" || legacyReceived || legacySent }
+    var canMarkRead: Bool { folder != "screener" && !legacySent }
+    var canArchive: Bool { folder != "screener" && !legacySent }
+    var canTrash: Bool { folder != "screener" && !legacyReceived && !legacySent && folder != "trash" }
+    var canStar: Bool { folder != "screener" && !legacyReceived && !legacySent }
+    var selectable: Bool { folder == "screener" || canMarkRead || canArchive || canTrash }
     // The SMTP envelope may name a bounce mailbox. Prefer the visible author for a reply.
     var authorMailbox: String? {
         let raw = from.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -176,6 +183,24 @@ struct EmailCountsData: Decodable, Equatable, Sendable {
     let sent: Int
     let archive: Int
     let trash: Int
+}
+
+struct EmailBatchSkipData: Decodable, Equatable, Sendable {
+    let emailId: String
+    let reason: String
+}
+
+struct EmailBatchFailureData: Decodable, Equatable, Sendable {
+    let emailId: String
+    let code: String
+    let message: String
+}
+
+struct EmailBatchReportData: Decodable, Equatable, Sendable {
+    let requested: Int
+    let succeeded: [String]
+    let skipped: [EmailBatchSkipData]
+    let failed: [EmailBatchFailureData]
 }
 
 struct EmailAttachmentData: Decodable, Equatable, Identifiable, Sendable {
@@ -854,18 +879,23 @@ private struct EmailDetailView: View {
                 Button("Next email", systemImage: "chevron.down") { openAdjacent(next) }
                     .disabled(next == nil || busy).accessibilityIdentifier("email.next")
             }
-            if let summary = detail?.summary, !summary.legacy, summary.folder != "screener" {
+            if let summary = detail?.summary, summary.folder != "screener" {
+                let canReply = !summary.replyTo.isEmpty
+                let canReplyAll = canReply && ((detail?.cc.isEmpty == false) || summary.to.count > 1 || summary.isBccCopy)
+                let hasMoreActions = canReplyAll || summary.canStar || summary.canMarkRead
                 ToolbarItemGroup(placement: .bottomBar) {
-                    if summary.folder != "trash" {
+                    if summary.canTrash {
                         Button("Delete", systemImage: "trash") { Task { await mark(folder: "trash", read: nil, starred: nil) } }
                             .disabled(busy)
                     }
-                    let restore = ["trash", "archive"].contains(summary.folder)
-                    let filingLabel: LocalizedStringKey = restore ? (summary.outgoing ? "Restore" : "Move to Inbox") : "Archive"
-                    Button(filingLabel, systemImage: restore ? "tray" : "archivebox") {
-                        Task { await mark(folder: restore ? "inbox" : "archive", read: nil, starred: nil) }
-                    }.disabled(busy)
-                    if !summary.replyTo.isEmpty {
+                    if summary.canArchive {
+                        let restore = ["trash", "archive"].contains(summary.folder)
+                        let filingLabel: LocalizedStringKey = restore ? (summary.outgoing ? "Restore" : "Move to Inbox") : "Archive"
+                        Button(filingLabel, systemImage: restore ? "tray" : "archivebox") {
+                            Task { await mark(folder: restore ? "inbox" : "archive", read: nil, starred: nil) }
+                        }.disabled(busy)
+                    }
+                    if canReply {
                         Button("Reply", systemImage: "arrowshape.turn.up.left") {
                             let subject = summary.subject.lowercased().hasPrefix("re:") ? summary.subject : "Re: \(summary.subject)"
                             let initialTo = EmailDraft.preferredRecipients(summary.replyTo, handles: contactRecipients)
@@ -875,24 +905,30 @@ private struct EmailDetailView: View {
                         }
                             .disabled(busy).accessibilityIdentifier("email.reply")
                     }
-                    Menu("Actions", systemImage: "ellipsis.circle") {
-                        if !summary.replyTo.isEmpty && ((detail?.cc.isEmpty == false) || summary.to.count > 1 || summary.isBccCopy) {
-                            Button("Reply all", systemImage: "arrowshape.turn.up.left.2") {
-                                if summary.isBccCopy {
-                                    confirmingBccReplyAll = true
-                                } else {
-                                    openReplyAll(detail)
+                    if hasMoreActions {
+                        Menu("Actions", systemImage: "ellipsis.circle") {
+                            if canReplyAll {
+                                Button("Reply all", systemImage: "arrowshape.turn.up.left.2") {
+                                    if summary.isBccCopy {
+                                        confirmingBccReplyAll = true
+                                    } else {
+                                        openReplyAll(detail)
+                                    }
+                                }
+                            }
+                            if summary.canStar {
+                                Button(LocalizedStringKey(summary.starred ? "Remove star" : "Star"), systemImage: summary.starred ? "star.slash" : "star") {
+                                    Task { await mark(folder: nil, read: nil, starred: !summary.starred) }
+                                }
+                            }
+                            if summary.canMarkRead {
+                                Button(LocalizedStringKey(summary.read ? "Mark as unread" : "Mark as read"), systemImage: "envelope.open") {
+                                    Task { await mark(folder: nil, read: !summary.read, starred: nil) }
                                 }
                             }
                         }
-                        Button(LocalizedStringKey(summary.starred ? "Remove star" : "Star"), systemImage: summary.starred ? "star.slash" : "star") {
-                            Task { await mark(folder: nil, read: nil, starred: !summary.starred) }
-                        }
-                        Button(LocalizedStringKey(summary.read ? "Mark as unread" : "Mark as read"), systemImage: "envelope.open") {
-                            Task { await mark(folder: nil, read: !summary.read, starred: nil) }
-                        }
+                        .disabled(busy)
                     }
-                    .disabled(busy)
                     Spacer()
                     Button("Compose", systemImage: "square.and.pencil") {
                         model.mailEditor.open(EmailComposition(), model: model)
@@ -1097,7 +1133,7 @@ private struct EmailDetailView: View {
             }
             guard epoch == model.epoch, !model.concealed, !Task.isCancelled else { return }
             contactRecipients = resolved
-            if !automaticallyMarked && !loaded.summary.read && !loaded.summary.legacy && loaded.summary.folder == "inbox" {
+            if !automaticallyMarked && !loaded.summary.read && loaded.summary.canMarkRead && loaded.summary.folder == "inbox" {
                 automaticallyMarked = true
                 _ = try await engine.emailMark(emailId: emailId, folder: nil, read: true, starred: nil)
                 guard epoch == model.epoch, !model.concealed, !Task.isCancelled else { return }

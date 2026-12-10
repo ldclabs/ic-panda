@@ -3347,7 +3347,14 @@ export default {
     "emailSharedDomainLeaveConfirm": "Keluar melepaskan semua awalan anda pada domain ini serta-merta. Mel sedia ada kekal tersulit secara setempat.",
     "emailSharedDomainAcceptedToast": "Awalan domain diterima",
     "emailSharedDomainDeclinedToast": "Jemputan domain ditolak",
-    "emailSharedDomainLeftToast": "Keluar dari domain kongsi"
+    "emailSharedDomainLeftToast": "Keluar dari domain kongsi",
+    "emailMarkUnread": "Tanda belum dibaca",
+    "emailSelectMode": "Pilih e-mel",
+    "emailBatchUpdated": "{n} dikemas kini",
+    "emailBatchSkipped": "{n} dikemas kini · {skipped} dilangkau (tidak disokong)",
+    "emailBatchPartial": "{n} dikemas kini · {failed} gagal",
+    "emailBatchDeleteConfirmTitle": "Padam {n} e-mel saringan?",
+    "emailBatchDeleteConfirmBody": "E-mel saringan ini akan dipadamkan secara kekal."
   },
   "approvalStates": {
     "awaiting_user": "Menunggu",

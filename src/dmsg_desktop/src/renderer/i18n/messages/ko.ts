@@ -3347,7 +3347,14 @@ export default {
     "emailSharedDomainLeaveConfirm": "나가면 이 도메인의 모든 내 접두사가 즉시 해제됩니다. 이미 받은 메일은 로컬에 암호화되어 유지됩니다.",
     "emailSharedDomainAcceptedToast": "도메인 접두사를 수락했습니다",
     "emailSharedDomainDeclinedToast": "도메인 초대를 거절했습니다",
-    "emailSharedDomainLeftToast": "공유 도메인에서 나갔습니다"
+    "emailSharedDomainLeftToast": "공유 도메인에서 나갔습니다",
+    "emailMarkUnread": "읽지 않음으로 표시",
+    "emailSelectMode": "이메일 선택",
+    "emailBatchUpdated": "{n}건 업데이트됨",
+    "emailBatchSkipped": "{n}건 업데이트됨 · {skipped}건 건너뜀(지원 안 됨)",
+    "emailBatchPartial": "{n}건 업데이트됨 · {failed}건 실패",
+    "emailBatchDeleteConfirmTitle": "선별 이메일 {n}건을 삭제할까요?",
+    "emailBatchDeleteConfirmBody": "이 선별 이메일은 영구적으로 삭제됩니다."
   },
   "approvalStates": {
     "awaiting_user": "대기 중",

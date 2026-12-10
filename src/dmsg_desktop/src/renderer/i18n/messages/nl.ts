@@ -3347,7 +3347,14 @@ export default {
     "emailSharedDomainLeaveConfirm": "Verlaten geeft direct al je prefixen op dit domein vrij. Eerder ontvangen e-mail blijft lokaal versleuteld.",
     "emailSharedDomainAcceptedToast": "Domeinprefix geaccepteerd",
     "emailSharedDomainDeclinedToast": "Domeinuitnodiging geweigerd",
-    "emailSharedDomainLeftToast": "Gedeeld domein verlaten"
+    "emailSharedDomainLeftToast": "Gedeeld domein verlaten",
+    "emailMarkUnread": "Als ongelezen markeren",
+    "emailSelectMode": "E-mails selecteren",
+    "emailBatchUpdated": "{n} bijgewerkt",
+    "emailBatchSkipped": "{n} bijgewerkt · {skipped} overgeslagen (niet ondersteund)",
+    "emailBatchPartial": "{n} bijgewerkt · {failed} mislukt",
+    "emailBatchDeleteConfirmTitle": "{n} gefilterde e-mails verwijderen?",
+    "emailBatchDeleteConfirmBody": "Deze gefilterde e-mails worden definitief verwijderd."
   },
   "approvalStates": {
     "awaiting_user": "Wachtend",

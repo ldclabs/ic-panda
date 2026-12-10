@@ -3347,7 +3347,14 @@ export default {
     "emailSharedDomainLeaveConfirm": "Beim Verlassen werden alle deine Präfixe auf dieser Domain sofort freigegeben. Bereits empfangene E-Mails bleiben lokal verschlüsselt.",
     "emailSharedDomainAcceptedToast": "Domain-Präfix angenommen",
     "emailSharedDomainDeclinedToast": "Domain-Einladung abgelehnt",
-    "emailSharedDomainLeftToast": "Geteilte Domain verlassen"
+    "emailSharedDomainLeftToast": "Geteilte Domain verlassen",
+    "emailMarkUnread": "Als ungelesen markieren",
+    "emailSelectMode": "E-Mails auswählen",
+    "emailBatchUpdated": "{n} aktualisiert",
+    "emailBatchSkipped": "{n} aktualisiert · {skipped} übersprungen (nicht unterstützt)",
+    "emailBatchPartial": "{n} aktualisiert · {failed} fehlgeschlagen",
+    "emailBatchDeleteConfirmTitle": "{n} gefilterte E-Mails löschen?",
+    "emailBatchDeleteConfirmBody": "Diese gefilterten E-Mails werden dauerhaft gelöscht."
   },
   "approvalStates": {
     "awaiting_user": "Wartend",

@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { ContextMenu } from 'bits-ui'
   import { onDestroy, onMount, tick, untrack } from 'svelte'
   import Avatar from '../components/Avatar.svelte'
+  import Checkbox from '../components/Checkbox.svelte'
   import Collapsible from '../components/Collapsible.svelte'
   import Confirm from '../components/Confirm.svelte'
   import { MediaQuery } from 'svelte/reactivity'
@@ -18,14 +20,33 @@
   import TabBar from '../components/page/TabBar.svelte'
   import PaneHandle from '../components/PaneHandle.svelte'
   import Select from '../components/Select.svelte'
+  import TargetMenu from '../components/TargetMenu.svelte'
   import TextField from '../components/TextField.svelte'
+  import Tooltip from '../components/Tooltip.svelte'
   import { toast } from '../components/toast.svelte'
-  import { buttonClass, cn, iconButtonClass, modalOpen } from '../components/ui'
+  import { buttonClass, cn, iconButtonClass, menuItemClass, modalOpen } from '../components/ui'
   import { locale, t, type Label } from '../i18n/index.svelte'
   import { ago, bridge, call, CallError, errorText, onChange, single, when } from '../rpc'
   import { remember, remembered } from '../view-memory'
   import { nameOf } from './channels/names.svelte'
   import ComposeEmail from './email/ComposeEmail.svelte'
+  import {
+    canArchive,
+    canAutoMarkRead,
+    canMarkRead,
+    canStar,
+    canTrash,
+    isRestoreFolder,
+    isScreener,
+    isSelectable,
+    MAX_EMAIL_BATCH,
+    nextSelectionAfterRemoval,
+    selectionRange,
+    summarizeSelection,
+    undoFolderFor,
+    type EmailBatchReport,
+    type EmailFolder
+  } from './email/actions'
   import {
     dmsgMailRecipient,
     isAccountId,
@@ -34,7 +55,7 @@
     replyAllCcRecipients
   } from './email/recipients'
 
-  type Folder = 'inbox' | 'screener' | 'sent' | 'archive' | 'trash'
+  type Folder = EmailFolder
 
   let {
     status,
@@ -98,6 +119,12 @@
   let loading = $state(false)
   let syncing = $state(false)
   let busy = $state(false)
+  let batchBusy = $state(false)
+  let selectMode = $state(false)
+  let chosen = $state(new Set<string>())
+  let selectionAnchor = $state<string | null>(null)
+  let selectionCursor = $state<string | null>(null)
+  let confirmBatchDelete = $state(false)
   let error = $state.raw<unknown>(null)
   let composeOpen = $state(false)
   let composeTo = $state('')
@@ -166,6 +193,12 @@
   })))
 
   const focusRow = $derived(items.some(row => row.email_id === selectedId) ? selectedId : items[0]?.email_id)
+  const selecting = $derived(selectMode || chosen.size > 0)
+  const selectableItems = $derived(items.filter(isSelectable))
+  const allSelectableChosen = $derived(selectableItems.length > 0 && selectableItems.every(row => chosen.has(row.email_id)))
+  const selection = $derived(summarizeSelection(items, chosen))
+  const multiSelected = $derived(selection.count > 1)
+  const anyWorking = $derived(busy || batchBusy)
 
   const screenerPercent = $derived(
     screenerPool && screenerPool.max_bytes > 0
@@ -282,6 +315,11 @@
       subjectSpans = new Map(hits?.map(hit => [hit.summary.email_id, hit.subject_spans ?? []]))
       hasMore = hits ? rows.length > limit : false
       items = hits ? rows.slice(0, limit) : rows
+      if (chosen.size > 0) {
+        const present = new Set(items.map(row => row.email_id))
+        const kept = [...chosen].filter(id => present.has(id))
+        if (kept.length !== chosen.size) chosen = new Set(kept)
+      }
       const currentRow = rows.find(row => row.email_id === detail?.summary.email_id)
       if (currentRow && detail) detail = { ...detail, summary: currentRow }
       if (!openingLink && !rows.some(row => row.email_id === selectedId)) {
@@ -382,7 +420,7 @@
       if (selectedId && !id.startsWith('legacy') && ['inbox', 'sent', 'archive'].includes(res.summary.folder)) {
         void loadThread(selectedId)
       }
-      if (explicitRead === id && document.hasFocus() && !document.querySelector('[aria-modal="true"]') && !res.summary.read && !id.startsWith('legacy') && res.summary.folder === 'inbox') {
+      if (explicitRead === id && document.hasFocus() && !document.querySelector('[aria-modal="true"]') && canAutoMarkRead(res.summary)) {
         explicitRead = null
         void call('email/mark', { email_id: id, read: true })
           .then(() => {
@@ -417,20 +455,359 @@
     } finally { busy = false }
   }
 
-  async function markCurrent(patch: { folder?: string; starred?: boolean; read?: boolean }) {
-    const id = detail?.summary.email_id
-    if (!id || busy) return
+  function clearSelection() {
+    selectMode = false
+    chosen = new Set()
+    selectionAnchor = null
+    selectionCursor = null
+  }
+
+  function toggleSelectMode() {
+    if (selecting) clearSelection()
+    else selectMode = true
+  }
+
+  function setChosen(ids: Iterable<string>) {
+    const allowed = new Set(selectableItems.map(row => row.email_id))
+    const next = [...ids].filter(id => allowed.has(id)).slice(0, MAX_EMAIL_BATCH)
+    chosen = new Set(next)
+  }
+
+  function toggleChoose(id: string) {
+    const row = items.find(item => item.email_id === id)
+    if (!row || !isSelectable(row)) return
+    const next = new Set(chosen)
+    if (next.has(id)) next.delete(id)
+    else if (next.size < MAX_EMAIL_BATCH) next.add(id)
+    chosen = next
+    selectionAnchor = id
+    selectionCursor = id
+    if (next.size > 0) selectMode = true
+  }
+
+  function toggleSelectAll() {
+    if (allSelectableChosen) {
+      chosen = new Set()
+      selectionAnchor = null
+      selectionCursor = null
+    } else {
+      setChosen(selectableItems.map(row => row.email_id))
+      selectMode = true
+    }
+  }
+
+  function filingLabelFor(item: any): string {
+    const restore = isRestoreFolder(item)
+    return restore ? t(item.source === 'sent' ? 'restore' : 'emailMoveToInbox') : t('archive')
+  }
+
+  function replySummary(summary: any, messageId?: string) {
+    const outgoing = summary.source === 'sent' || summary.folder === 'sent'
+    const target = outgoing ? (summary.to ?? []).join(', ') : summary.sender_account || summary.mail_from || summary.from || ''
+    const subj = summary.subject?.toLowerCase().startsWith('re:') ? summary.subject : `Re: ${summary.subject || ''}`.trim()
+    startCompose({
+      to: preferredMailRecipients(target, contactHandles),
+      from: outgoing ? summary.from : summary.rcpt_to,
+      subject: subj,
+      inReplyTo: messageId || summary.email_id,
+      threadId: summary.thread_id || summary.email_id
+    })
+  }
+
+  async function undoBatch(ids: string[], patch: { folder?: string; read?: boolean; starred?: boolean }) {
+    if (!ids.length || anyWorking) return
+    batchBusy = true
+    try {
+      await call<EmailBatchReport>('email/mark_batch', { email_ids: ids, ...patch })
+      if (!alive) return
+      await Promise.all([reloadLocal(), refreshCounts()])
+      if (readingId && ids.includes(readingId)) await loadDetail(readingId, allowRemoteImages)
+      toast(() => t('restored'))
+    } catch (e) {
+      if (alive) toast(() => errorText(e))
+    } finally {
+      if (alive) batchBusy = false
+    }
+  }
+
+  function notifyBatchOutcome(
+    report: EmailBatchReport,
+    opts?: {
+      singleLabel?: string
+      undoPatch?: { folder?: string; read?: boolean; starred?: boolean }
+      undoIds?: string[]
+    }
+  ) {
+    const succeeded = report.succeeded.length
+    const skipped = report.skipped.length
+    const failed = report.failed.length
+    if (failed > 0) {
+      toast(() => t('emailBatchPartial', { n: succeeded, failed }))
+      return
+    }
+    if (skipped > 0) {
+      toast(() => t('emailBatchSkipped', { n: succeeded, skipped }))
+      return
+    }
+    if (succeeded === 0) return
+    const undoIds = opts?.undoIds ?? report.succeeded
+    const label = succeeded === 1 && opts?.singleLabel ? opts.singleLabel : t('emailBatchUpdated', { n: succeeded })
+    if (opts?.undoPatch && undoIds.length > 0) {
+      toast(() => label, {
+        ms: 6500,
+        action: { label: t('undo'), run: () => { void undoBatch(undoIds, opts.undoPatch!) } }
+      })
+    } else {
+      toast(() => label)
+    }
+  }
+
+  async function markItem(
+    item: any,
+    patch: { folder?: string; starred?: boolean; read?: boolean },
+    opts?: { showUndo?: boolean }
+  ) {
+    const id = item?.email_id
+    if (!id || anyWorking) return
     if (patch.read !== undefined) explicitRead = null
+    const previousFolder = undoFolderFor(folder)
+    const movingOut = patch.folder !== undefined && patch.folder !== item.folder
+    const nextFocus = movingOut ? nextSelectionAfterRemoval(items, new Set([id]), selectedId) : selectedId
     busy = true
     try {
       await call('email/mark', { email_id: id, ...patch })
       if (!alive) return
+      if (movingOut && selectedId === id) {
+        resetThread()
+        selectedId = nextFocus
+        if (!nextFocus) {
+          detail = null
+          reading = false
+        }
+      }
       await Promise.all([reloadLocal(), refreshCounts()])
       if (selectedId && member === id && selectedId !== id) await loadThread(selectedId)
-      if (readingId === id) await loadDetail(id, allowRemoteImages)
+      if (readingId === id && !movingOut) await loadDetail(id, allowRemoteImages)
+      if (opts?.showUndo && movingOut && previousFolder) {
+        const label = patch.folder === 'trash' ? t('movedToTrash') : patch.folder === 'archive' ? t('archived') : t('restored')
+        toast(() => label, {
+          ms: 6500,
+          action: { label: t('undo'), run: () => { void undoBatch([id], { folder: previousFolder }) } }
+        })
+      }
     } catch (e) {
       if (alive) toast(() => errorText(e))
-    } finally { busy = false }
+    } finally {
+      if (alive) busy = false
+    }
+  }
+
+  async function markCurrent(patch: { folder?: string; starred?: boolean; read?: boolean }) {
+    if (!detail?.summary) return
+    await markItem(detail.summary, patch, { showUndo: patch.folder !== undefined })
+  }
+
+  async function runBatchMark(ids: string[], patch: { folder?: string; read?: boolean; starred?: boolean }) {
+    if (!ids.length || anyWorking) return
+    const previousFolder = undoFolderFor(folder)
+    const movingOut = patch.folder !== undefined
+    const targetSet = new Set(ids)
+    const snapshotItems = items.filter(row => targetSet.has(row.email_id))
+    const changedReadIds = patch.read !== undefined
+      ? snapshotItems.filter(row => canMarkRead(row) && row.read !== patch.read).map(row => row.email_id)
+      : []
+    const nextFocus = movingOut ? nextSelectionAfterRemoval(items, targetSet, selectedId) : selectedId
+    batchBusy = true
+    try {
+      const report = await call<EmailBatchReport>('email/mark_batch', { email_ids: ids, ...patch })
+      if (!alive) return
+      const succeededSet = new Set(report.succeeded)
+      if (movingOut && selectedId && succeededSet.has(selectedId)) {
+        resetThread()
+        selectedId = nextFocus
+        if (!nextFocus) {
+          detail = null
+          reading = false
+        }
+      }
+      if (report.failed.length > 0) {
+        chosen = new Set(report.failed.map(f => f.email_id))
+        selectMode = true
+      } else {
+        clearSelection()
+      }
+      await Promise.all([reloadLocal(), refreshCounts()])
+      if (readingId && succeededSet.has(readingId) && !movingOut) {
+        await loadDetail(readingId, allowRemoteImages)
+      }
+      const undoPatch = movingOut && previousFolder
+        ? { folder: previousFolder }
+        : patch.read !== undefined
+          ? { read: !patch.read }
+          : undefined
+      const undoIds = patch.read !== undefined
+        ? changedReadIds.filter(id => succeededSet.has(id))
+        : report.succeeded
+      const singleLabel = patch.folder === 'trash'
+        ? t('movedToTrash')
+        : patch.folder === 'archive'
+          ? t('archived')
+          : patch.folder === 'inbox'
+            ? t('restored')
+            : undefined
+      notifyBatchOutcome(report, { singleLabel, undoPatch, undoIds })
+    } catch (e) {
+      if (alive) toast(() => errorText(e))
+    } finally {
+      if (alive) batchBusy = false
+    }
+  }
+
+  async function runBatchScreener(ids: string[], action: 'allow' | 'delete') {
+    if (!ids.length || anyWorking) return
+    const targetSet = new Set(ids)
+    const nextFocus = nextSelectionAfterRemoval(items, targetSet, selectedId)
+    batchBusy = true
+    try {
+      const report = await call<EmailBatchReport>('email/screener_decide_batch', {
+        email_ids: ids,
+        decision: action,
+        allow_sender: false
+      })
+      if (!alive) return
+      const succeededSet = new Set(report.succeeded)
+      if (selectedId && succeededSet.has(selectedId)) {
+        resetThread()
+        selectedId = nextFocus
+        if (!nextFocus) {
+          detail = null
+          reading = false
+        }
+      }
+      if (report.failed.length > 0) {
+        chosen = new Set(report.failed.map(f => f.email_id))
+        selectMode = true
+      } else {
+        clearSelection()
+      }
+      await Promise.all([reloadLocal(), refreshCounts()])
+      notifyBatchOutcome(report, {
+        singleLabel: t(action === 'allow' ? 'emailScreenerAllowed' : 'emailScreenerDeleted')
+      })
+    } catch (e) {
+      if (alive) toast(() => errorText(e))
+    } finally {
+      if (alive) batchBusy = false
+    }
+  }
+
+  function rowAt(element: Element) {
+    const id = element.closest('[data-id]')?.getAttribute('data-id')
+    const entry = id ? items.find(row => row.email_id === id) : null
+    if (!entry) return null
+    if (chosen.size > 0 && !chosen.has(entry.email_id)) {
+      clearSelection()
+    }
+    return entry
+  }
+
+  function onRowClick(item: any, event: MouseEvent) {
+    const modKey = mod === '⌘' ? event.metaKey : event.ctrlKey
+    if (event.shiftKey && isSelectable(item)) {
+      const anchor = selectionAnchor ?? selectedId ?? item.email_id
+      const rangeIds = selectionRange(items, anchor, item.email_id)
+      if (rangeIds.length > 0) {
+        setChosen(modKey ? new Set([...chosen, ...rangeIds]) : rangeIds)
+        selectionAnchor = anchor
+        selectionCursor = item.email_id
+        selectMode = true
+      }
+      return
+    }
+    if (modKey && isSelectable(item)) {
+      const base = new Set(chosen)
+      if (base.size === 0 && selectedId && selectedId !== item.email_id) {
+        const current = items.find(row => row.email_id === selectedId)
+        if (current && isSelectable(current)) base.add(current.email_id)
+      }
+      if (base.has(item.email_id)) base.delete(item.email_id)
+      else if (base.size < MAX_EMAIL_BATCH) base.add(item.email_id)
+      chosen = base
+      selectionAnchor = item.email_id
+      selectionCursor = item.email_id
+      selectMode = base.size > 0
+      return
+    }
+    if (selecting) {
+      if (isSelectable(item)) toggleChoose(item.email_id)
+      return
+    }
+    selectionAnchor = item.email_id
+    selectionCursor = item.email_id
+    selectEmail(item.email_id)
+  }
+
+  function onRowKey(item: any, event: KeyboardEvent) {
+    if (event.isComposing || event.defaultPrevented || modalOpen()) return
+    const held = mod === '⌘' ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
+    if (event.key === 'Escape' && selecting) {
+      event.preventDefault()
+      event.stopPropagation()
+      clearSelection()
+      return
+    }
+    if (held && event.key.toLowerCase() === 'a') {
+      event.preventDefault()
+      setChosen(selectableItems.map(row => row.email_id))
+      selectMode = true
+      return
+    }
+    if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && event.shiftKey) {
+      event.preventDefault()
+      const step = event.key === 'ArrowDown' ? 1 : -1
+      const from = selectionCursor ?? item.email_id
+      const idx = items.findIndex(row => row.email_id === from)
+      const next = items[Math.max(0, Math.min(items.length - 1, idx + step))]
+      if (!next) return
+      const anchor = selectionAnchor ?? item.email_id
+      selectionAnchor = anchor
+      selectionCursor = next.email_id
+      const rangeIds = selectionRange(items, anchor, next.email_id)
+      if (rangeIds.length > 0) {
+        setChosen(rangeIds)
+        selectMode = true
+      }
+      void tick().then(() => document.getElementById(`mail-row-${next.email_id}`)?.focus())
+      return
+    }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
+      focusListRow(event)
+      return
+    }
+    const targetIds = selecting && chosen.size > 0 ? [...chosen] : [item.email_id]
+    const targetSummary = summarizeSelection(items, new Set(targetIds))
+    if (!held && !event.altKey && event.key.toLowerCase() === 'e' && !event.shiftKey) {
+      if (targetSummary.canArchive || targetSummary.canRestore) {
+        event.preventDefault()
+        const nextFolder = targetSummary.canArchive ? 'archive' : 'inbox'
+        if (targetIds.length === 1) void markItem(item, { folder: nextFolder }, { showUndo: true })
+        else void runBatchMark(targetIds, { folder: nextFolder })
+      }
+    } else if ((event.key === 'Delete' || (event.key === 'Backspace' && held)) && targetSummary.canTrash) {
+      event.preventDefault()
+      if (targetIds.length === 1) void markItem(item, { folder: 'trash' }, { showUndo: true })
+      else void runBatchMark(targetIds, { folder: 'trash' })
+    } else if (!held && !event.altKey && event.shiftKey && event.key.toLowerCase() === 'u' && (targetSummary.canRead || targetSummary.canUnread)) {
+      event.preventDefault()
+      const nextRead = targetSummary.preferMarkRead
+      if (targetIds.length === 1) void markItem(item, { read: nextRead })
+      else void runBatchMark(targetIds, { read: nextRead })
+    } else if (!held && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 's' && targetSummary.canStar) {
+      event.preventDefault()
+      const nextStar = targetSummary.preferStar
+      if (targetIds.length === 1) void markItem(item, { starred: nextStar })
+      else void runBatchMark(targetIds, { starred: nextStar })
+    }
   }
 
   async function saveAttachment(id: string, index: number, digest: string) {
@@ -512,11 +889,16 @@
 
   function mailShortcut(event: KeyboardEvent) {
     if (!unlocked || event.defaultPrevented || event.isComposing || event.repeat || modalOpen()) return
+    if (event.key === 'Escape' && selecting) {
+      event.preventDefault()
+      clearSelection()
+      return
+    }
     if (!(mod === '⌘' ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) || event.shiftKey || event.altKey) return
     if (event.key.toLowerCase() === 'n') {
       event.preventDefault()
       startCompose()
-    } else if (event.key.toLowerCase() === 'r' && detail && (!compact || reading)) {
+    } else if (event.key.toLowerCase() === 'r' && detail && !multiSelected && (!compact || reading)) {
       event.preventDefault()
       replyCurrent()
     }
@@ -524,6 +906,7 @@
 
   function selectFolder(next: Folder) {
     if (folder === next && !query && !openingLink && !reading) return
+    clearSelection()
     resetThread()
     const sameFolder = folder === next
     openingLink = ''
@@ -579,6 +962,7 @@
       items = []
       if (query !== previousSearch) {
         previousSearch = query
+        clearSelection()
         resetThread()
         openingLink = ''
         detail = null
@@ -646,7 +1030,7 @@
 {:else}
   <div class="flex h-full min-h-0 flex-col bg-paper" bind:clientWidth={width} data-testid="email-view">
     <header class="flex min-h-11 shrink-0 items-center gap-2 border-b border-line bg-paper px-3">
-      {#if compact && reading}
+      {#if compact && reading && !selecting}
         <button class={buttonClass('subtle', 'sm', 'min-w-0 shrink')} onclick={backToList} data-testid="email-back"><Icon name="back" class="rtl:rotate-180" /><span class="truncate">{t(folderLabels[folder])}</span></button>
       {:else}
         <div class="relative min-w-0 flex-1" bind:clientWidth={folderSpace}>
@@ -664,7 +1048,7 @@
         </div>
       {/if}
       <div class="ms-auto flex shrink-0 items-center gap-1.5">
-        {#if detail && (!compact || reading)}
+        {#if detail && !selecting && (!compact || reading)}
           {@const s = detail.summary}
           <div class="flex items-center gap-0.5 border-e border-line pe-2" role="group" aria-label={t('moreActions')} data-testid="email-message-actions">
             <button type="button" class={iconButtonClass()} aria-label={t('reply')} title={`${t('reply')} · ${mod}R`} onclick={replyCurrent} data-testid="email-reply-btn">
@@ -675,33 +1059,35 @@
                 {t('emailReplyAll')}
               </button>
             {/if}
-            {#if !s.email_id.startsWith('legacy')}
+            {#if canStar(s)}
               <button
                 type="button"
                 class={iconButtonClass()}
-                disabled={busy}
-                aria-label={t('emailStar')} title={t('emailStar')} aria-pressed={s.starred}
+                disabled={anyWorking}
+                aria-label={t('emailStar')} title={s.starred ? t('unstar') : t('star')} aria-pressed={s.starred}
                 onclick={() => markCurrent({ starred: !s.starred })}
               >
                 <Icon name={s.starred ? 'starred' : 'star'} class={s.starred ? 'text-gem' : ''} />
               </button>
-              {#if s.folder !== 'screener'}
-                {@const restore = s.folder === 'archive' || s.folder === 'trash'}
-                {@const moveLabel = restore ? t(s.source === 'sent' ? 'restore' : 'emailMoveToInbox') : t('archive')}
-                <button type="button" class={iconButtonClass(s.read ? 'ghost' : 'subtle')} disabled={busy}
-                  aria-pressed={!s.read} aria-label={t('unread')} title={s.read ? t('unread') : t('markRead')}
-                  onclick={() => markCurrent({ read: !s.read })}><Icon name="mail" /></button>
-                <button type="button" class={iconButtonClass()} disabled={busy} title={moveLabel} aria-label={moveLabel}
-                  onclick={() => markCurrent({ folder: restore ? 'inbox' : 'archive' })}>
-                  <Icon name={restore ? 'unarchive' : 'archive'} />
-                </button>
-                {#if s.folder !== 'trash'}
-                  <button type="button" class={iconButtonClass()} disabled={busy}
-                    title={t('emailFolderTrash')} aria-label={t('emailFolderTrash')} onclick={() => markCurrent({ folder: 'trash' })}>
-                    <Icon name="trash" />
-                  </button>
-                {/if}
-              {/if}
+            {/if}
+            {#if canMarkRead(s)}
+              <button type="button" class={iconButtonClass(s.read ? 'ghost' : 'subtle')} disabled={anyWorking}
+                aria-pressed={!s.read} aria-label={t('unread')} title={s.read ? t('emailMarkUnread') : t('markRead')}
+                onclick={() => markCurrent({ read: !s.read })} data-testid="email-read-btn"><Icon name="mail" /></button>
+            {/if}
+            {#if canArchive(s)}
+              {@const restore = isRestoreFolder(s)}
+              {@const moveLabel = filingLabelFor(s)}
+              <button type="button" class={iconButtonClass()} disabled={anyWorking} title={moveLabel} aria-label={moveLabel}
+                onclick={() => markCurrent({ folder: restore ? 'inbox' : 'archive' })} data-testid="email-archive-btn">
+                <Icon name={restore ? 'unarchive' : 'archive'} />
+              </button>
+            {/if}
+            {#if canTrash(s)}
+              <button type="button" class={iconButtonClass()} disabled={anyWorking}
+                title={t('moveToTrash')} aria-label={t('moveToTrash')} onclick={() => markCurrent({ folder: 'trash' })} data-testid="email-trash-btn">
+                <Icon name="trash" />
+              </button>
             {/if}
           </div>
         {/if}
@@ -761,10 +1147,137 @@
 
     <div class="flex min-h-0 flex-1">
       <!-- Message List Pane -->
-      <aside class={cn('min-w-0 flex-col bg-paper-dim', compact ? (reading ? 'hidden' : 'flex flex-1') : 'flex w-[min(var(--pane,300px),42%)] shrink-0 border-e border-line')} data-testid="email-list-pane">
+      <aside class={cn('min-w-0 flex-col bg-paper-dim', compact ? (reading && !selecting ? 'hidden' : 'flex flex-1') : 'flex w-[min(var(--pane,300px),42%)] shrink-0 border-e border-line')} data-testid="email-list-pane">
         <div class="flex items-center gap-1.5 border-b border-line px-3 py-2">
           <TextField id="email-search" type="search" class="min-w-0 flex-1" bind:value={query} placeholder={t('emailSearchPlaceholder')} label={t('emailSearchPlaceholder')} hideLabel data-testid="email-search-input" />
+          <Tooltip content={selecting ? t('done') : t('emailSelectMode')}>
+            {#snippet children(props)}
+              <button
+                {...props}
+                type="button"
+                class={iconButtonClass(selecting ? 'subtle' : 'ghost', 'md')}
+                disabled={!selecting && selectableItems.length === 0}
+                aria-pressed={selecting}
+                aria-label={selecting ? t('done') : t('emailSelectMode')}
+                onclick={toggleSelectMode}
+                data-testid="email-select-toggle"
+              >
+                <Icon name="select" />
+              </button>
+            {/snippet}
+          </Tooltip>
         </div>
+        {#if selecting}
+          <div class="grid gap-1.5 border-b border-line bg-surface-2 px-3 py-2 text-callout" data-testid="email-batch-bar">
+            <div class="flex items-center gap-2">
+              <Checkbox
+                checked={allSelectableChosen}
+                disabled={selectableItems.length === 0 || anyWorking}
+                label={t('selectAll')}
+                onCheckedChange={toggleSelectAll}
+                testid="email-select-all"
+              >
+                <span class="font-medium text-ink tabular-nums">{t('nSelected', { n: selection.count })}</span>
+              </Checkbox>
+              <span class="min-w-0 flex-1"></span>
+              <button type="button" class={buttonClass('ghost', 'xs')} disabled={anyWorking} onclick={clearSelection} data-testid="email-batch-done">{t('done')}</button>
+            </div>
+            {#if selection.count > 0}
+              {@const ids = selection.items.map(row => row.email_id)}
+              <div class="flex flex-wrap items-center gap-1" role="group" aria-label={t('moreActions')}>
+                {#if folder === 'screener'}
+                  <button
+                    type="button"
+                    class={buttonClass('subtle', 'xs')}
+                    disabled={anyWorking || !selection.canScreenerAllow}
+                    onclick={() => runBatchScreener(ids, 'allow')}
+                    data-testid="email-batch-screener-allow"
+                  >
+                    <Icon name="check" />
+                    {t('emailScreenerAllowOnce')}
+                  </button>
+                  <button
+                    type="button"
+                    class={buttonClass('danger', 'xs')}
+                    disabled={anyWorking || !selection.canScreenerDelete}
+                    onclick={() => (confirmBatchDelete = true)}
+                    data-testid="email-batch-screener-delete"
+                  >
+                    <Icon name="trash" />
+                    {t('remove')}
+                  </button>
+                {:else}
+                  {@const readTitle = selection.preferMarkRead ? t('markRead') : t('emailMarkUnread')}
+                  <Tooltip content={readTitle}>
+                    {#snippet children(props)}
+                      <button
+                        {...props}
+                        type="button"
+                        class={iconButtonClass('secondary', 'md')}
+                        disabled={anyWorking || (!selection.canRead && !selection.canUnread)}
+                        aria-label={readTitle}
+                        onclick={() => runBatchMark(ids, { read: selection.preferMarkRead })}
+                        data-testid="email-batch-read"
+                      >
+                        <Icon name="mail" />
+                      </button>
+                    {/snippet}
+                  </Tooltip>
+                  {@const restoreBatch = selection.canRestore && !selection.canArchive}
+                  {@const filingBatchLabel = restoreBatch ? t(folder === 'trash' && selection.items.every(r => r.source === 'sent') ? 'restore' : 'emailMoveToInbox') : t('archive')}
+                  <Tooltip content={filingBatchLabel}>
+                    {#snippet children(props)}
+                      <button
+                        {...props}
+                        type="button"
+                        class={iconButtonClass('secondary', 'md')}
+                        disabled={anyWorking || (!selection.canArchive && !selection.canRestore)}
+                        aria-label={filingBatchLabel}
+                        onclick={() => runBatchMark(ids, { folder: restoreBatch ? 'inbox' : 'archive' })}
+                        data-testid="email-batch-archive"
+                      >
+                        <Icon name={restoreBatch ? 'unarchive' : 'archive'} />
+                      </button>
+                    {/snippet}
+                  </Tooltip>
+                  {@const starTitle = selection.preferStar ? t('star') : t('unstar')}
+                  <Tooltip content={starTitle}>
+                    {#snippet children(props)}
+                      <button
+                        {...props}
+                        type="button"
+                        class={iconButtonClass('secondary', 'md')}
+                        disabled={anyWorking || !selection.canStar}
+                        aria-label={starTitle}
+                        onclick={() => runBatchMark(ids, { starred: selection.preferStar })}
+                        data-testid="email-batch-star"
+                      >
+                        <Icon name={selection.preferStar ? 'star' : 'starred'} class={!selection.preferStar && selection.canStar ? 'text-gem' : ''} />
+                      </button>
+                    {/snippet}
+                  </Tooltip>
+                  {#if folder !== 'trash'}
+                    <Tooltip content={t('moveToTrash')}>
+                      {#snippet children(props)}
+                        <button
+                          {...props}
+                          type="button"
+                          class={iconButtonClass('secondary', 'md', 'text-danger')}
+                          disabled={anyWorking || !selection.canTrash}
+                          aria-label={t('moveToTrash')}
+                          onclick={() => runBatchMark(ids, { folder: 'trash' })}
+                          data-testid="email-batch-trash"
+                        >
+                          <Icon name="trash" />
+                        </button>
+                      {/snippet}
+                    </Tooltip>
+                  {/if}
+                {/if}
+              </div>
+            {/if}
+          </div>
+        {/if}
         {#if folder === 'screener' && screenerPool}
           <div class="border-b border-line bg-surface-2/60 px-3 py-2 text-caption text-muted" data-testid="email-screener-bar">
             <div class="flex items-center justify-between gap-2">
@@ -808,86 +1321,341 @@
           </div>
         {/if}
 
-        <div data-list class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-1">
+        {#snippet emailRowMenu(entry: any)}
+          {#if chosen.size > 1 && chosen.has(entry.email_id)}
+            {@const ids = selection.items.map(row => row.email_id)}
+            {#if folder === 'screener'}
+              <ContextMenu.Item class={menuItemClass} disabled={anyWorking || !selection.canScreenerAllow} onSelect={() => runBatchScreener(ids, 'allow')}>
+                <span class="flex items-center gap-2"><Icon name="check" class="text-faint" />{t('emailScreenerAllowOnce')}</span>
+              </ContextMenu.Item>
+              <ContextMenu.Separator class="my-1 h-px bg-line" />
+              <ContextMenu.Item class={cn(menuItemClass, 'text-danger')} disabled={anyWorking || !selection.canScreenerDelete} onSelect={() => (confirmBatchDelete = true)}>
+                <span class="flex items-center gap-2"><Icon name="trash" />{t('remove')}</span>
+              </ContextMenu.Item>
+            {:else}
+              {#if selection.canRead}
+                <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => runBatchMark(ids, { read: true })}>
+                  <span class="flex items-center gap-2"><Icon name="mail" class="text-faint" />{t('markRead')}</span>
+                </ContextMenu.Item>
+              {/if}
+              {#if selection.canUnread}
+                <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => runBatchMark(ids, { read: false })}>
+                  <span class="flex items-center gap-2"><Icon name="mail" class="text-faint" />{t('emailMarkUnread')}</span>
+                </ContextMenu.Item>
+              {/if}
+              {#if selection.canStar}
+                <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => runBatchMark(ids, { starred: selection.preferStar })}>
+                  <span class="flex items-center gap-2"><Icon name={selection.preferStar ? 'star' : 'starred'} class="text-faint" />{selection.preferStar ? t('star') : t('unstar')}</span>
+                </ContextMenu.Item>
+              {/if}
+              {#if selection.canArchive}
+                <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => runBatchMark(ids, { folder: 'archive' })}>
+                  <span class="flex items-center gap-2"><Icon name="archive" class="text-faint" />{t('archive')}</span>
+                </ContextMenu.Item>
+              {/if}
+              {#if selection.canRestore}
+                <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => runBatchMark(ids, { folder: 'inbox' })}>
+                  <span class="flex items-center gap-2"><Icon name="unarchive" class="text-faint" />{t('emailMoveToInbox')}</span>
+                </ContextMenu.Item>
+              {/if}
+              {#if selection.canTrash}
+                <ContextMenu.Separator class="my-1 h-px bg-line" />
+                <ContextMenu.Item class={cn(menuItemClass, 'text-danger')} disabled={anyWorking} onSelect={() => runBatchMark(ids, { folder: 'trash' })}>
+                  <span class="flex items-center gap-2"><Icon name="trash" />{t('moveToTrash')}</span>
+                </ContextMenu.Item>
+              {/if}
+            {/if}
+          {:else if isScreener(entry)}
+            <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => decideScreener('allow', false, entry.email_id)}>
+              <span class="flex items-center gap-2"><Icon name="check" class="text-faint" />{t('emailScreenerAllowOnce')}</span>
+            </ContextMenu.Item>
+            <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => decideScreener('allow', true, entry.email_id)}>
+              <span class="flex items-center gap-2"><Icon name="check" class="text-faint" />{t('emailScreenerAllowAdd')}</span>
+            </ContextMenu.Item>
+            <ContextMenu.Separator class="my-1 h-px bg-line" />
+            <ContextMenu.Item class={cn(menuItemClass, 'text-danger')} disabled={anyWorking} onSelect={() => (decision = { id: entry.email_id, sender: displaySender(entry), action: 'block' })}>
+              <span class="flex items-center gap-2"><Icon name="warning" />{t('emailScreenerBlock')}</span>
+            </ContextMenu.Item>
+            <ContextMenu.Item class={cn(menuItemClass, 'text-danger')} disabled={anyWorking} onSelect={() => (decision = { id: entry.email_id, sender: displaySender(entry), action: 'delete' })}>
+              <span class="flex items-center gap-2"><Icon name="trash" />{t('remove')}</span>
+            </ContextMenu.Item>
+          {:else}
+            {#if canMarkRead(entry)}
+              <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => markItem(entry, { read: !entry.read })}>
+                <span class="flex items-center gap-2"><Icon name="mail" class="text-faint" />{entry.read ? t('emailMarkUnread') : t('markRead')}</span>
+              </ContextMenu.Item>
+            {/if}
+            {#if canStar(entry)}
+              <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => markItem(entry, { starred: !entry.starred })}>
+                <span class="flex items-center gap-2"><Icon name={entry.starred ? 'starred' : 'star'} class="text-faint" />{entry.starred ? t('unstar') : t('star')}</span>
+              </ContextMenu.Item>
+            {/if}
+            {#if canArchive(entry)}
+              {@const restore = isRestoreFolder(entry)}
+              <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => markItem(entry, { folder: restore ? 'inbox' : 'archive' }, { showUndo: true })}>
+                <span class="flex items-center gap-2"><Icon name={restore ? 'unarchive' : 'archive'} class="text-faint" />{filingLabelFor(entry)}</span>
+              </ContextMenu.Item>
+            {/if}
+            <ContextMenu.Item class={menuItemClass} onSelect={() => replySummary(entry)}>
+              <span class="flex items-center gap-2"><Icon name="reply" class="text-faint" />{t('reply')}</span>
+            </ContextMenu.Item>
+            {#if canTrash(entry)}
+              <ContextMenu.Separator class="my-1 h-px bg-line" />
+              <ContextMenu.Item class={cn(menuItemClass, 'text-danger')} disabled={anyWorking} onSelect={() => markItem(entry, { folder: 'trash' }, { showUndo: true })}>
+                <span class="flex items-center gap-2"><Icon name="trash" />{t('moveToTrash')}</span>
+              </ContextMenu.Item>
+            {/if}
+          {/if}
+        {/snippet}
+
+        <TargetMenu find={rowAt} testid="email-row-menu">
+          {#snippet menu(entry)}{@render emailRowMenu(entry)}{/snippet}
+        <ul data-list class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-1" aria-label={t('emailTitle')} data-testid="email-list">
           {#if loading && items.length === 0}
-            <p class="p-4 text-callout text-muted">{t('loading')}</p>
+            <li class="p-4 text-callout text-muted">{t('loading')}</li>
           {:else if !error && query.trim() && !items.length}
-            <Empty icon="search" title={t('noResults')}>{#snippet actions()}<button class={buttonClass('secondary','sm')} onclick={() => { query = ''; document.getElementById('email-search')?.focus() }}>{t('clearSearch')}</button>{/snippet}</Empty>
+            <li><Empty icon="search" title={t('noResults')}>{#snippet actions()}<button class={buttonClass('secondary','sm')} onclick={() => { query = ''; document.getElementById('email-search')?.focus() }}>{t('clearSearch')}</button>{/snippet}</Empty></li>
           {:else if !error && items.length === 0}
-            <div class="p-6">
+            <li class="p-6">
               <Empty icon="mail" title={t('emailEmptyFolder')} description={folder === 'inbox' ? t('emailEmptyFolderBody') : undefined} />
-            </div>
+            </li>
           {:else}
             {#each items as item (item.email_id)}
-              {@const isSelected = selectedId === item.email_id}
+              {@const isSelected = !multiSelected && selectedId === item.email_id}
+              {@const isChosen = chosen.has(item.email_id)}
+              {@const selectable = isSelectable(item)}
+              {@const restore = isRestoreFolder(item)}
+              {@const hasQuick = isScreener(item) || canMarkRead(item) || canArchive(item) || canTrash(item)}
               {@const spans = subjectSpans.get(item.email_id) ?? []}
-              <button
-                type="button"
-                class={cn(
-                  'relative grid w-full min-w-0 grid-cols-[minmax(0,1fr)] gap-0.5 rounded-lg py-2.5 ps-5 pe-2.5 text-start transition-colors',
-                  isSelected ? 'bg-select' : 'hover:bg-wash'
-                )}
-                data-row onkeydown={focusListRow} tabindex={focusRow === item.email_id ? 0 : -1}
-                id={`mail-row-${item.email_id}`} aria-current={isSelected ? 'true' : undefined}
-                onclick={() => selectEmail(item.email_id)}
-                data-testid={`email-row-${item.email_id}`}
-              >
-                <div class="flex items-center gap-2">
-                  <span class={cn('min-w-0 flex-1 truncate text-body', !item.read ? 'font-bold text-ink' : 'font-semibold text-ink')}>
-                    {displaySender(item)}
-                  </span>
-                  {#if !item.read}
-                    <span class="absolute start-2 size-1.5 rounded-full bg-forest" aria-label={t('unread')}></span>
+              <li class="group relative" data-id={item.email_id}>
+                <div
+                  class={cn(
+                    'flex w-full min-w-0 items-start rounded-lg transition-colors',
+                    isSelected || isChosen ? 'bg-select' : 'hover:bg-wash'
+                  )}
+                  data-chosen={isChosen || (!selecting && isSelected) ? 'true' : undefined}
+                >
+                  {#if selecting}
+                    <div class="flex shrink-0 items-center ps-2.5 pt-3">
+                      <Checkbox
+                        checked={isChosen}
+                        disabled={!selectable || anyWorking}
+                        label={displaySender(item)}
+                        onCheckedChange={() => toggleChoose(item.email_id)}
+                        testid={`email-check-${item.email_id}`}
+                      />
+                    </div>
                   {/if}
-                  <span class="shrink-0 text-caption tabular-nums text-faint">{ago(item.date_ms)}</span>
+                  <button
+                    type="button"
+                    class={cn(
+                      'relative grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-0.5 rounded-lg py-2.5 pe-2.5 text-start outline-none focus-visible:ring-3 focus-visible:ring-focus/35',
+                      selecting ? 'ps-2' : 'ps-5'
+                    )}
+                    data-row
+                    data-id={item.email_id}
+                    aria-current={!selecting && isSelected ? 'true' : undefined}
+                    onkeydown={(event) => onRowKey(item, event)}
+                    tabindex={focusRow === item.email_id ? 0 : -1}
+                    id={`mail-row-${item.email_id}`}
+                    onclick={(event) => onRowClick(item, event)}
+                    data-testid={`email-row-${item.email_id}`}
+                  >
+                    <div class="flex items-center gap-2">
+                      <span class={cn('min-w-0 flex-1 truncate text-body', !item.read ? 'font-bold text-ink' : 'font-semibold text-ink')}>
+                        {displaySender(item)}
+                      </span>
+                      {#if !item.read && !selecting}
+                        <span class="absolute start-2 size-1.5 rounded-full bg-forest" aria-label={t('unread')}></span>
+                      {/if}
+                      <span class="shrink-0 text-caption tabular-nums text-faint">{ago(item.date_ms)}</span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                      <span class={cn('min-w-0 flex-1 truncate text-callout', !item.read ? 'font-medium text-ink' : 'text-ink-2')}>
+                        {#if spans.length > 0}
+                          <HighlightText text={item.subject || t('emailNoSubject')} {spans} />
+                        {:else}
+                          {item.subject || (item.security_tier === 'legacy_letter' ? t('emailSecurityLegacy') : t('emailNoSubject'))}
+                        {/if}
+                      </span>
+                      {#if item.security_tier === 'legacy_letter'}
+                        <Pill tone="neutral">{t('emailLegacyBadge')}</Pill>
+                      {/if}
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                      <span class="min-w-0 flex-1 line-clamp-2 text-callout leading-snug text-muted [line-clamp:2]">
+                        {item.legacy_body_unrecoverable ? t('emailLegacyUnrecoverableShort') : item.snippet}
+                      </span>
+                      {#if item.has_attachments}
+                        <Icon name="attach" class="size-3 shrink-0 text-faint" />
+                      {/if}
+                      {#if item.starred}
+                        <Icon name="starred" class="size-3 shrink-0 text-gem" />
+                      {/if}
+                      {#if item.security_tier === 'external_plain'}
+                        <Pill tone="warn">{t('emailSecurityPlain')}</Pill>
+                      {:else if item.security_tier === 'pqmail_e2ee_tofu'}
+                        <Icon name="key" class="size-3 shrink-0 text-warn" />
+                      {:else if item.security_tier === 'external_tls' || item.security_tier === 'external_tls_pq' || item.security_tier === 'dmsg_e2ee_classic'}
+                        <Icon
+                          name={item.security_tier === 'dmsg_e2ee_classic' ? 'warning' : 'website'}
+                          class={cn('size-3 shrink-0', item.security_tier === 'dmsg_e2ee_classic' ? 'text-warn' : 'text-faint')}
+                        />
+                      {/if}
+                    </div>
+                  </button>
                 </div>
 
-                <div class="flex items-center gap-1.5">
-                  <span class={cn('min-w-0 flex-1 truncate text-callout', !item.read ? 'font-medium text-ink' : 'text-ink-2')}>
-                    {#if spans.length > 0}
-                      <HighlightText text={item.subject || t('emailNoSubject')} {spans} />
+                {#if !selecting && hasQuick}
+                  <div
+                    role="group"
+                    aria-label={t('moreActions')}
+                    class="pointer-events-none absolute top-1.5 end-1.5 hidden items-center gap-0.5 rounded-lg border border-line bg-surface/95 p-0.5 text-ink-2 shadow-pop group-hover:pointer-events-auto group-hover:flex group-focus-within:pointer-events-auto group-focus-within:flex"
+                    data-testid={`email-quick-${item.email_id}`}
+                  >
+                    {#if isScreener(item)}
+                      <Tooltip content={t('emailScreenerAllowOnce')}>
+                        {#snippet children(props)}
+                          <button
+                            {...props}
+                            type="button"
+                            class={iconButtonClass('ghost', 'md', 'size-7')}
+                            disabled={anyWorking}
+                            aria-label={t('emailScreenerAllowOnce')}
+                            onclick={(event) => { event.stopPropagation(); void decideScreener('allow', false, item.email_id) }}
+                            data-testid={`email-quick-allow-${item.email_id}`}
+                          >
+                            <Icon name="check" />
+                          </button>
+                        {/snippet}
+                      </Tooltip>
+                      <Tooltip content={t('remove')}>
+                        {#snippet children(props)}
+                          <button
+                            {...props}
+                            type="button"
+                            class={iconButtonClass('ghost', 'md', 'size-7 text-danger')}
+                            disabled={anyWorking}
+                            aria-label={t('remove')}
+                            onclick={(event) => { event.stopPropagation(); decision = { id: item.email_id, sender: displaySender(item), action: 'delete' } }}
+                            data-testid={`email-quick-delete-${item.email_id}`}
+                          >
+                            <Icon name="trash" />
+                          </button>
+                        {/snippet}
+                      </Tooltip>
                     {:else}
-                      {item.subject || (item.security_tier === 'legacy_letter' ? t('emailSecurityLegacy') : t('emailNoSubject'))}
+                      {#if canMarkRead(item)}
+                        {@const readLabel = item.read ? t('emailMarkUnread') : t('markRead')}
+                        <Tooltip content={readLabel}>
+                          {#snippet children(props)}
+                            <button
+                              {...props}
+                              type="button"
+                              class={iconButtonClass(item.read ? 'ghost' : 'subtle', 'md', 'size-7')}
+                              disabled={anyWorking}
+                              aria-label={readLabel}
+                              onclick={(event) => { event.stopPropagation(); void markItem(item, { read: !item.read }) }}
+                              data-testid={`email-quick-read-${item.email_id}`}
+                            >
+                              <Icon name="mail" />
+                            </button>
+                          {/snippet}
+                        </Tooltip>
+                      {/if}
+                      {#if canArchive(item)}
+                        {@const moveLabel = filingLabelFor(item)}
+                        <Tooltip content={moveLabel}>
+                          {#snippet children(props)}
+                            <button
+                              {...props}
+                              type="button"
+                              class={iconButtonClass('ghost', 'md', 'size-7')}
+                              disabled={anyWorking}
+                              aria-label={moveLabel}
+                              onclick={(event) => { event.stopPropagation(); void markItem(item, { folder: restore ? 'inbox' : 'archive' }, { showUndo: true }) }}
+                              data-testid={`email-quick-archive-${item.email_id}`}
+                            >
+                              <Icon name={restore ? 'unarchive' : 'archive'} />
+                            </button>
+                          {/snippet}
+                        </Tooltip>
+                      {/if}
+                      {#if canTrash(item)}
+                        <Tooltip content={t('moveToTrash')}>
+                          {#snippet children(props)}
+                            <button
+                              {...props}
+                              type="button"
+                              class={iconButtonClass('ghost', 'md', 'size-7 text-danger')}
+                              disabled={anyWorking}
+                              aria-label={t('moveToTrash')}
+                              onclick={(event) => { event.stopPropagation(); void markItem(item, { folder: 'trash' }, { showUndo: true }) }}
+                              data-testid={`email-quick-trash-${item.email_id}`}
+                            >
+                              <Icon name="trash" />
+                            </button>
+                          {/snippet}
+                        </Tooltip>
+                      {/if}
                     {/if}
-                  </span>
-                  {#if item.security_tier === 'legacy_letter'}
-                    <Pill tone="neutral">{t('emailLegacyBadge')}</Pill>
-                  {/if}
-                </div>
-
-                <div class="flex items-center gap-1.5">
-                  <span class="min-w-0 flex-1 line-clamp-2 text-callout leading-snug text-muted [line-clamp:2]">
-                    {item.legacy_body_unrecoverable ? t('emailLegacyUnrecoverableShort') : item.snippet}
-                  </span>
-                  {#if item.has_attachments}
-                    <Icon name="attach" class="size-3 shrink-0 text-faint" />
-                  {/if}
-                  {#if item.starred}
-                    <Icon name="starred" class="size-3 shrink-0 text-gem" />
-                  {/if}
-                  {#if item.security_tier === 'external_plain'}
-                    <Pill tone="warn">{t('emailSecurityPlain')}</Pill>
-                  {:else if item.security_tier === 'pqmail_e2ee_tofu'}
-                    <Icon name="key" class="size-3 shrink-0 text-warn" />
-                  {:else if item.security_tier === 'external_tls' || item.security_tier === 'external_tls_pq' || item.security_tier === 'dmsg_e2ee_classic'}
-                    <Icon
-                      name={item.security_tier === 'dmsg_e2ee_classic' ? 'warning' : 'website'}
-                      class={cn('size-3 shrink-0', item.security_tier === 'dmsg_e2ee_classic' ? 'text-warn' : 'text-faint')}
-                    />
-                  {/if}
-                </div>
-              </button>
+                  </div>
+                {/if}
+              </li>
             {/each}
-            {#if hasMore}<button class={buttonClass('subtle','sm','m-2')} disabled={loading} onclick={() => { pageSize += 100; void reloadLocal() }}>{t('more')}</button>{/if}
+            {#if hasMore}<li><button class={buttonClass('subtle','sm','m-2')} disabled={loading} onclick={() => { pageSize += 100; void reloadLocal() }}>{t('more')}</button></li>{/if}
           {/if}
-        </div>
+        </ul>
+        </TargetMenu>
       </aside>
 
       {#if !compact}<PaneHandle name="email-list" />{/if}
 
       <!-- Detail Reading Pane -->
-      <section bind:this={readingPane} tabindex="-1" aria-label={t('emailTitle')} class={cn('min-w-0 flex-1 flex-col overflow-y-auto bg-paper px-5 py-4 outline-none', compact && !reading ? 'hidden' : 'flex')} data-testid="email-detail-pane">
+      <section bind:this={readingPane} tabindex="-1" aria-label={t('emailTitle')} class={cn('min-w-0 flex-1 flex-col overflow-y-auto bg-paper px-5 py-4 outline-none', compact && (!reading || selecting) ? 'hidden' : 'flex')} data-testid="email-detail-pane">
 
+        {#if multiSelected}
+          {@const ids = selection.items.map(row => row.email_id)}
+          <div class="m-auto grid max-w-md justify-items-center gap-4 text-center" data-testid="email-batch-pane">
+            <Icon name="select" class="size-10 text-forest" />
+            <p class="text-title-3 font-semibold text-ink tabular-nums">{t('nSelected', { n: selection.count })}</p>
+            <div class="flex flex-wrap justify-center gap-2">
+              {#if folder === 'screener'}
+                <button type="button" class={buttonClass('primary', 'sm')} disabled={anyWorking || !selection.canScreenerAllow} onclick={() => runBatchScreener(ids, 'allow')}>
+                  <Icon name="check" />{t('emailScreenerAllowOnce')}
+                </button>
+                <button type="button" class={buttonClass('danger', 'sm')} disabled={anyWorking || !selection.canScreenerDelete} onclick={() => (confirmBatchDelete = true)}>
+                  <Icon name="trash" />{t('remove')}
+                </button>
+              {:else}
+                {#if selection.canRead || selection.canUnread}
+                  <button type="button" class={buttonClass('secondary', 'sm')} disabled={anyWorking} onclick={() => runBatchMark(ids, { read: selection.preferMarkRead })}>
+                    <Icon name="mail" />{selection.preferMarkRead ? t('markRead') : t('emailMarkUnread')}
+                  </button>
+                {/if}
+                {#if selection.canArchive || selection.canRestore}
+                  {@const restoreBatch = selection.canRestore && !selection.canArchive}
+                  <button type="button" class={buttonClass('secondary', 'sm')} disabled={anyWorking} onclick={() => runBatchMark(ids, { folder: restoreBatch ? 'inbox' : 'archive' })}>
+                    <Icon name={restoreBatch ? 'unarchive' : 'archive'} />{restoreBatch ? t('emailMoveToInbox') : t('archive')}
+                  </button>
+                {/if}
+                {#if selection.canStar}
+                  <button type="button" class={buttonClass('secondary', 'sm')} disabled={anyWorking} onclick={() => runBatchMark(ids, { starred: selection.preferStar })}>
+                    <Icon name={selection.preferStar ? 'star' : 'starred'} />{selection.preferStar ? t('star') : t('unstar')}
+                  </button>
+                {/if}
+                {#if selection.canTrash}
+                  <button type="button" class={buttonClass('danger', 'sm')} disabled={anyWorking} onclick={() => runBatchMark(ids, { folder: 'trash' })}>
+                    <Icon name="trash" />{t('moveToTrash')}
+                  </button>
+                {/if}
+              {/if}
+              <button type="button" class={buttonClass('ghost', 'sm')} disabled={anyWorking} onclick={clearSelection}>{t('clearSelection')}</button>
+            </div>
+          </div>
+        {:else}
         {#key selectedId}
           {#if threadRows.length > 1}
             <Collapsible class="mx-auto mb-3 w-full max-w-3xl border-b border-line pb-2" testid="email-thread">
@@ -1193,6 +1961,7 @@
           </article>
           {/key}
         {/if}
+        {/if}
       </section>
     </div>
   </div>
@@ -1243,6 +2012,17 @@
     confirm={t('emailEmptyTrash')}
     tone="danger"
     onConfirm={doEmptyTrash}
+    onReview={reloadLocal}
+  />
+  <Confirm
+    focusCancel
+    testid="email-batch-delete-confirm"
+    bind:open={confirmBatchDelete}
+    title={t('emailBatchDeleteConfirmTitle', { n: selection.count })}
+    description={t('emailBatchDeleteConfirmBody')}
+    confirm={t('remove')}
+    tone="danger"
+    onConfirm={() => runBatchScreener(selection.items.map(row => row.email_id), 'delete')}
     onReview={reloadLocal}
   />
   <Confirm

@@ -3357,7 +3357,14 @@ export default {
     "emailSharedDomainLeaveConfirm": "退出后你将立即释放该域名下的全部前缀，未来来信不再投递给你；已收到的历史邮件保留在你的邮箱中。",
     "emailSharedDomainAcceptedToast": "已接受域名邮箱前缀",
     "emailSharedDomainDeclinedToast": "已拒绝域名邀请",
-    "emailSharedDomainLeftToast": "已退出共享域名"
+    "emailSharedDomainLeftToast": "已退出共享域名",
+    "emailMarkUnread": "标为未读",
+    "emailSelectMode": "批量选择",
+    "emailBatchUpdated": "已更新 {n} 封",
+    "emailBatchSkipped": "已更新 {n} 封，跳过 {skipped} 封不支持的邮件",
+    "emailBatchPartial": "已更新 {n} 封，{failed} 封失败",
+    "emailBatchDeleteConfirmTitle": "删除已选的 {n} 封筛查邮件？",
+    "emailBatchDeleteConfirmBody": "这些筛查邮件将被永久删除，无法恢复。"
 },
   approvalStates: {
     awaiting_user: '待确认',

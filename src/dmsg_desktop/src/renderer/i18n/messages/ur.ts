@@ -3347,7 +3347,14 @@ export default {
     "emailSharedDomainLeaveConfirm": "چھوڑنے سے اس ڈومین پر آپ کے تمام سابقے فوراً آزاد ہو جائیں گے۔ پہلے سے موصول ای میلز مقامی طور پر خفیہ رہیں گی۔",
     "emailSharedDomainAcceptedToast": "ڈومین سابقہ قبول کر لیا گیا",
     "emailSharedDomainDeclinedToast": "ڈومین دعوت مسترد کر دی گئی",
-    "emailSharedDomainLeftToast": "مشترکہ ڈومین چھوڑ دیا گیا"
+    "emailSharedDomainLeftToast": "مشترکہ ڈومین چھوڑ دیا گیا",
+    "emailMarkUnread": "ان پڑھا نشان زد کریں",
+    "emailSelectMode": "ای میلز منتخب کریں",
+    "emailBatchUpdated": "{n} اپ ڈیٹ ہوئیں",
+    "emailBatchSkipped": "{n} اپ ڈیٹ ہوئیں · {skipped} نظرانداز ہوئیں (غیر معاون)",
+    "emailBatchPartial": "{n} اپ ڈیٹ ہوئیں · {failed} ناکام",
+    "emailBatchDeleteConfirmTitle": "{n} چھانی گئی ای میلز حذف کریں؟",
+    "emailBatchDeleteConfirmBody": "یہ چھانی گئی ای میلز مستقل طور پر حذف ہو جائیں گی۔"
   },
   "approvalStates": {
     "awaiting_user": "انتظار کر رہا ہے",

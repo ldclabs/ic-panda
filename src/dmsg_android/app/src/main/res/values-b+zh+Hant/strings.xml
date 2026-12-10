@@ -122,6 +122,11 @@
     <string name="email_annual_creations" formatted="false">"年度创建限额"</string>
     <string name="email_archive" formatted="false">"歸檔"</string>
     <string name="email_attachment_limit_hint" formatted="false">"25 MiB 以內直接附帶；25–100 MiB 超大檔案自動轉為加密雲端連結。"</string>
+    <string name="email_batch_delete_confirm_body" formatted="false">"這些篩查郵件將被永久刪除，無法還原。"</string>
+    <string name="email_batch_delete_confirm_title" formatted="true">"刪除已選的 %1$d 封篩查郵件？"</string>
+    <string name="email_batch_partial" formatted="true">"已更新 %1$d 封，%2$d 封失敗"</string>
+    <string name="email_batch_skipped" formatted="true">"已更新 %1$d 封，略過 %2$d 封不支援的郵件"</string>
+    <string name="email_batch_updated" formatted="true">"已更新 %1$d 封"</string>
     <string name="email_bcc" formatted="false">"密送"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"您是以密件副本（Bcc）收到此郵件。全部回覆會向對話中的其他所有收件人揭露您的地址。"</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"確認全部回覆密件副本郵件？"</string>
@@ -232,6 +237,8 @@
     <string name="email_security_pq" formatted="false">"端到端加密 · 后量子保护"</string>
     <string name="email_security_pqmail_tofu" formatted="false">"後量子端對端加密（首次信任）· PQMail/1"</string>
     <string name="email_security_pqmail_verified" formatted="false">"已驗證後量子端對端加密 · PQMail/1"</string>
+    <string name="email_select_all" formatted="false">"全選"</string>
+    <string name="email_select_mode" formatted="false">"批次選擇"</string>
     <string name="email_select_prompt" formatted="false">"选择一封邮件"</string>
     <string name="email_sender" formatted="false">"發件人"</string>
     <string name="email_sent" formatted="false">"已傳送"</string>
@@ -262,6 +269,7 @@
     <string name="email_unbind_domain_body" formatted="false">"解綁後，寄往該網域的郵件將不再路由至您的 dMsg 收件匣。"</string>
     <string name="email_unbind_domain_force_body" formatted="true">"此網域仍有 %1$d 個其他成員帳號。解除綁定將立即撤銷所有成員委派並停止所有人的收寄信。"</string>
     <string name="email_unbind_domain_title" formatted="false">"解绑域名？"</string>
+    <string name="email_undo" formatted="false">"復原"</string>
     <string name="email_unknown_sender" formatted="false">"未知发件人"</string>
     <string name="email_verify_dns" formatted="false">"驗證 DNS"</string>
     <string name="empty_folder" formatted="false">"此資料夾中沒有檔案"</string>

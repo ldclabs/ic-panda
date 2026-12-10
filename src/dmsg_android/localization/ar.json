@@ -1251,5 +1251,10 @@
   "email_screener_hint": "لا تُحتسب الرسائل قيد الفرز ضمن مساحة تخزينك، وتُحذف بعد 14 يومًا.",
   "email_screener_pool": "مساحة الفرز",
   "email_screener_title": "رسالة أولى من مرسل خارجي",
-  "mail_sender_addresses_unavailable": "تعذّر تحميل عناوين الإرسال الأخرى."
+  "mail_sender_addresses_unavailable": "تعذّر تحميل عناوين الإرسال الأخرى.",
+  "email_undo": "تراجع",
+  "email_batch_updated": "تم تحديث %1$d",
+  "email_batch_skipped": "تم تحديث %1$d · تم تخطي %2$d (غير مدعومة)",
+  "email_batch_partial": "تم تحديث %1$d · فشل %2$d",
+  "email_batch_delete_confirm_title": "حذف %1$d من رسائل الفرز؟"
 }

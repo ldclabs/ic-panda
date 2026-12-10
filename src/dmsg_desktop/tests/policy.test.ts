@@ -95,6 +95,10 @@ test('windows never decide or grant, and never send human', () => {
   assert.equal(isRead('session/migrate_device_bound'), false)
   assert.equal(WINDOW_METHODS.has('email/domain_member'), true)
   assert.equal(isRead('email/domain_member'), false)
+  assert.equal(WINDOW_METHODS.has('email/mark_batch'), true)
+  assert.equal(isRead('email/mark_batch'), false)
+  assert.equal(WINDOW_METHODS.has('email/screener_decide_batch'), true)
+  assert.equal(isRead('email/screener_decide_batch'), false)
   assert.deepEqual(windowParams('account/pq_recovery_policy', { source: 'cli', pq_lock: true }), { source: 'gui', pq_lock: true })
   for (const method of [
     'inbox/pay',

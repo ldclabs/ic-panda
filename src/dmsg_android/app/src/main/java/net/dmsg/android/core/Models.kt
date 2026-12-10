@@ -20,6 +20,8 @@ data class Letter(val id: String, val sender: String, val text: String, val read
 data class Approval(val id: String, val digest: String, val kind: String, val state: String, val source: String, val risk: String, val expiresAt: ULong, val supported: Boolean)
 enum class AccessPage { WELCOME, SIGN_IN_ANOTHER, JOIN_ACCOUNT, PAIRING, RECOVERY, HANDOVER }
 
+data class NoticeAction(val label: String, val run: () -> Unit)
+
 data class UiState(
     val starting: Boolean = true,
     val bindingRetry: Boolean = false,
@@ -31,6 +33,7 @@ data class UiState(
     val error: String? = null,
     val notice: String? = null,
     val noticeText: String? = null,
+    val noticeAction: NoticeAction? = null,
     val dark: Boolean? = null,
     val dynamicColor: Boolean = false,
     val immediateLock: Boolean = false,

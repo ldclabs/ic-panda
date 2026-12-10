@@ -3347,7 +3347,14 @@ export default {
     "emailSharedDomainLeaveConfirm": "Keluar segera melepaskan semua prefiks Anda di domain ini. Email yang sudah diterima tetap terenkripsi secara lokal.",
     "emailSharedDomainAcceptedToast": "Prefiks domain diterima",
     "emailSharedDomainDeclinedToast": "Undangan domain ditolak",
-    "emailSharedDomainLeftToast": "Keluar dari domain bersama"
+    "emailSharedDomainLeftToast": "Keluar dari domain bersama",
+    "emailMarkUnread": "Tandai belum dibaca",
+    "emailSelectMode": "Pilih email",
+    "emailBatchUpdated": "{n} diperbarui",
+    "emailBatchSkipped": "{n} diperbarui · {skipped} dilewati (tidak didukung)",
+    "emailBatchPartial": "{n} diperbarui · {failed} gagal",
+    "emailBatchDeleteConfirmTitle": "Hapus {n} email saringan?",
+    "emailBatchDeleteConfirmBody": "Email saringan ini akan dihapus secara permanen."
   },
   "approvalStates": {
     "awaiting_user": "Menunggu",

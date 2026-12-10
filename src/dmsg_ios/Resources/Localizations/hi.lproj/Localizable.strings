@@ -14,6 +14,14 @@
 	<string>%lld रद्द किए गए या अब आपके खाते में न रहे उपकरण अभी भी इस वॉलेट से बँधे हैं।</string>
 	<key>%lld files · %@</key>
 	<string>%lld फ़ाइलें · %@</string>
+	<key>%lld selected</key>
+	<string>%lld चयनित</string>
+	<key>%lld updated</key>
+	<string>%lld अपडेट हुए</string>
+	<key>%lld updated · %lld failed</key>
+	<string>%lld अपडेट हुए · %lld विफल</string>
+	<key>%lld updated · %lld skipped (unsupported)</key>
+	<string>%lld अपडेट हुए · %lld छोड़े गए (असमर्थित)</string>
 	<key>1 day</key>
 	<string>1 दिन</string>
 	<key>1 hour</key>
@@ -1018,6 +1026,8 @@
 	<string>प्रतिनिधिमंडल</string>
 	<key>Delete</key>
 	<string>हटाएँ</string>
+	<key>Delete %lld screened emails?</key>
+	<string>%lld स्क्रीन किए गए ईमेल हटाएँ?</string>
 	<key>Delete account</key>
 	<string>खाता हटाएँ</string>
 	<key>Delete cloud backup</key>
@@ -1060,6 +1070,8 @@
 	<string>इस डिवाइस पर निर्भरता</string>
 	<key>Describe the issue</key>
 	<string>मुद्दे का वर्णन करें</string>
+	<key>Deselect all</key>
+	<string>चयन हटाएँ</string>
 	<key>Desktop file mapping</key>
 	<string>डेस्कटॉप फ़ाइल मैपिंग</string>
 	<key>Desktop file mapping needs review</key>
@@ -3146,6 +3158,8 @@
 	<string>प्लान देखें</string>
 	<key>See who controls the rules</key>
 	<string>देखें कि नियमों पर किसका नियंत्रण है</string>
+	<key>Select</key>
+	<string>चुनें</string>
 	<key>Select a conversation</key>
 	<string>एक वार्तालाप चुनें</string>
 	<key>Select a file</key>
@@ -3164,6 +3178,8 @@
 	<string>आयात करने के लिए अनुलग्नक चुनें</string>
 	<key>Select attachments to share</key>
 	<string>साझा करने के लिए अनुलग्नक चुनें</string>
+	<key>Select emails</key>
+	<string>ईमेल चुनें</string>
 	<key>Select fields to import</key>
 	<string>आयात करने के लिए फ़ील्ड चुनें</string>
 	<key>Select fields to share</key>
@@ -3640,6 +3656,8 @@
 	<string>इन बाहरी प्राप्तकर्ताओं के पास PQMail कुंजी नहीं है और वे बिना एंड-टू-एंड एन्क्रिप्शन के सामान्य SMTP पर संदेश पाएंगे: %@</string>
 	<key>These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough.</key>
 	<string>इन नेटिव पतों के L1 के लिए पुराना उपकरण आगे भी चाहिए होगा। हर आउटपुट पर्याप्त पुराना होने पर सदस्य इन्हें L2 से अब भी ले जा सकते हैं।</string>
+	<key>These screened emails will be permanently deleted.</key>
+	<string>ये स्क्रीन किए गए ईमेल स्थायी रूप से हटा दिए जाएँगे।</string>
 	<key>This Apple subscription belongs to another dMsg account. Switch accounts to manage it. Restoring purchases does not transfer it.</key>
 	<string>यह Apple सदस्यता किसी अन्य dMsg खाते की है। इसे प्रबंधित करने के लिए खाता बदलें। खरीदारी बहाल करने से सदस्यता स्थानांतरित नहीं होती।</string>
 	<key>This account no longer has access to the item.</key>

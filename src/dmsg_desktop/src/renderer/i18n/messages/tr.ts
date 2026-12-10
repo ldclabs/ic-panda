@@ -3347,7 +3347,14 @@ export default {
     "emailSharedDomainLeaveConfirm": "Ayrılmak bu alan adındaki tüm ön eklerinizi anında serbest bırakır. Mevcut postalarınız yerel olarak şifreli kalır.",
     "emailSharedDomainAcceptedToast": "Alan adı ön eki kabul edildi",
     "emailSharedDomainDeclinedToast": "Alan adı daveti reddedildi",
-    "emailSharedDomainLeftToast": "Paylaşılan alan adından ayrılındı"
+    "emailSharedDomainLeftToast": "Paylaşılan alan adından ayrılındı",
+    "emailMarkUnread": "Okunmadı olarak işaretle",
+    "emailSelectMode": "E-postaları seç",
+    "emailBatchUpdated": "{n} güncellendi",
+    "emailBatchSkipped": "{n} güncellendi · {skipped} atlandı (desteklenmiyor)",
+    "emailBatchPartial": "{n} güncellendi · {failed} başarısız",
+    "emailBatchDeleteConfirmTitle": "Süzgeçteki {n} e-posta silinsin mi?",
+    "emailBatchDeleteConfirmBody": "Bu süzgeç e-postaları kalıcı olarak silinecek."
   },
   "approvalStates": {
     "awaiting_user": "Bekliyor",

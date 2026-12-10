@@ -1246,5 +1246,10 @@
   "contacts_vcard_exported": "Copied vCard 4.0 to clipboard.",
   "contacts_vcard_import": "Import vCard",
   "contacts_vcard_import_label": "Paste vCard 3.0 / 4.0 (.vcf) content",
-  "mail_sender_addresses_unavailable": "Impossible de charger les autres adresses d’expédition."
+  "mail_sender_addresses_unavailable": "Impossible de charger les autres adresses d’expédition.",
+  "email_undo": "Annuler",
+  "email_batch_updated": "%1$d mis à jour",
+  "email_batch_skipped": "%1$d mis à jour · %2$d ignoré(s) (non pris en charge)",
+  "email_batch_partial": "%1$d mis à jour · %2$d en échec",
+  "email_batch_delete_confirm_title": "Supprimer %1$d e-mails filtrés ?"
 }

@@ -3347,7 +3347,14 @@ export default {
     "emailSharedDomainLeaveConfirm": "Lasciare libera immediatamente tutti i tuoi prefissi su questo dominio. Le email già ricevute restano cifrate in locale.",
     "emailSharedDomainAcceptedToast": "Prefisso di dominio accettato",
     "emailSharedDomainDeclinedToast": "Invito al dominio rifiutato",
-    "emailSharedDomainLeftToast": "Dominio condiviso lasciato"
+    "emailSharedDomainLeftToast": "Dominio condiviso lasciato",
+    "emailMarkUnread": "Segna come non letto",
+    "emailSelectMode": "Seleziona e-mail",
+    "emailBatchUpdated": "{n} aggiornate",
+    "emailBatchSkipped": "{n} aggiornate · {skipped} ignorate (non supportate)",
+    "emailBatchPartial": "{n} aggiornate · {failed} non riuscite",
+    "emailBatchDeleteConfirmTitle": "Eliminare {n} e-mail filtrate?",
+    "emailBatchDeleteConfirmBody": "Queste e-mail filtrate verranno eliminate definitivamente."
   },
   "approvalStates": {
     "awaiting_user": "In attesa",

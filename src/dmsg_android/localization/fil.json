@@ -1246,5 +1246,10 @@
   "contacts_vcard_exported": "Copied vCard 4.0 to clipboard.",
   "contacts_vcard_import": "Import vCard",
   "contacts_vcard_import_label": "Paste vCard 3.0 / 4.0 (.vcf) content",
-  "mail_sender_addresses_unavailable": "Hindi ma-load ang iba pang address ng nagpadala."
+  "mail_sender_addresses_unavailable": "Hindi ma-load ang iba pang address ng nagpadala.",
+  "email_undo": "I-undo",
+  "email_batch_updated": "%1$d na-update",
+  "email_batch_skipped": "%1$d na-update · %2$d nilaktawan (hindi suportado)",
+  "email_batch_partial": "%1$d na-update · %2$d nabigo",
+  "email_batch_delete_confirm_title": "Burahin ang %1$d na-screen na email?"
 }

@@ -3347,7 +3347,14 @@ export default {
     "emailSharedDomainLeaveConfirm": "Opuszczenie natychmiast zwalnia wszystkie Twoje prefiksy w tej domenie. Odebrane wcześniej wiadomości pozostaną lokalnie zaszyfrowane.",
     "emailSharedDomainAcceptedToast": "Zaakceptowano prefiks domeny",
     "emailSharedDomainDeclinedToast": "Odrzucono zaproszenie do domeny",
-    "emailSharedDomainLeftToast": "Opuszczono współdzieloną domenę"
+    "emailSharedDomainLeftToast": "Opuszczono współdzieloną domenę",
+    "emailMarkUnread": "Oznacz jako nieprzeczytane",
+    "emailSelectMode": "Wybierz wiadomości",
+    "emailBatchUpdated": "Zaktualizowano: {n}",
+    "emailBatchSkipped": "Zaktualizowano: {n} · pominięto: {skipped} (nieobsługiwane)",
+    "emailBatchPartial": "Zaktualizowano: {n} · niepowodzenia: {failed}",
+    "emailBatchDeleteConfirmTitle": "Usunąć {n} przefiltrowanych wiadomości?",
+    "emailBatchDeleteConfirmBody": "Te przefiltrowane wiadomości zostaną trwale usunięte."
   },
   "approvalStates": {
     "awaiting_user": "Oczekiwanie",
