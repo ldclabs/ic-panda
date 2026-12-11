@@ -55,7 +55,6 @@ miniz_oxide = { opt-level = 2 }
 ml-dsa = { opt-level = 2 }
 ml-kem = { opt-level = 2 }
 module-lattice = { opt-level = 2 }
-num-bigint-dig = { opt-level = 2 }
 p256 = { opt-level = 2 }
 poly1305 = { opt-level = 2 }
 polyval = { opt-level = 2 }
@@ -171,12 +170,12 @@ sha1 = "0.11"
 sha2 = "0.11"
 sha3 = "0.12"
 shake = "0.1"
-signature = "2"
+signature = "3"
 solana-address = "2"
 solana-hash = "4"
 solana-instruction = "4"
 solana-message = "5"
-ssh-key = { version = "0.6.7", default-features = false }
+ssh-key = { version = "0.7.0", default-features = false }
 ripemd = { version = "0.2", default-features = false }
 k256 = { version = "0.14" }
 p256 = { version = "0.14", default-features = false }
@@ -229,7 +228,7 @@ qrcode = { version = "0.15", default-features = false }
 rpassword = "7"
 rqrr = { version = "0.11", default-features = false }
 # The native clients use libsqlite3-sys. Keep statement caching without the browser Wasm VFS.
-rusqlite = { version = "0.43", default-features = false, features = ["cache"] }
+rusqlite = { version = "0.44", default-features = false, features = ["cache"] }
 scopeguard = "1.2"
 thiserror = "2"
 toml = "1"

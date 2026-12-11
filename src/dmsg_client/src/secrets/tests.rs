@@ -1155,6 +1155,28 @@ fn ssh_protocol_verifies_host_session_and_refuses_forwarding_arbitrary_data() {
     for n in 0..auth.len() {
         assert!(ssh::purpose(&auth[..n], &public, Some(&bound)).is_err());
     }
+    let mut rng = ssh_key::rand_core::UnwrapErr(getrandom::SysRng);
+    for curve in [
+        ssh_key::EcdsaCurve::NistP256,
+        ssh_key::EcdsaCurve::NistP384,
+        ssh_key::EcdsaCurve::NistP521,
+    ] {
+        let host = ssh_key::PrivateKey::from(
+            ssh_key::private::EcdsaKeypair::random(&mut rng, curve).unwrap(),
+        );
+        let host_public = host.public_key().to_bytes().unwrap();
+        let host_signature: ssh_key::Signature = host.try_sign(&session).unwrap();
+        let mut frame = Vec::new();
+        ssh::put(&mut frame, b"session-bind@openssh.com");
+        ssh::put(&mut frame, &host_public);
+        ssh::put(&mut frame, &session);
+        ssh::put(&mut frame, &host_signature.to_vec());
+        frame.push(0);
+        assert!(ssh::session_bind(&frame).is_ok());
+        let last = frame.len() - 2;
+        frame[last] ^= 1;
+        assert!(ssh::session_bind(&frame).is_err());
+    }
 }
 
 #[test]
