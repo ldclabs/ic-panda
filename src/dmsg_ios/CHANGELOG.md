@@ -7,6 +7,17 @@ tracked separately. Build and device-test evidence is recorded in
 
 ## 2.2.1
 
+### Build 53 — 2026-12-12
+
+- Archive already-read emails directly on leading (right) swipe (or move back
+  to Inbox / restore from Archive or Trash) while keeping leading swipe on
+  unread emails as Mark as read; Mark as unread remains available from the
+  context menu and batch action bar.
+- Label vault one-time code fields as `TOTP / 2FA` in every language across
+  all 23 locales.
+- Update shared Rust core dependencies (`ssh-key` 0.7 with explicit ECDSA
+  P-256/P-384/P-521 verification features and `rusqlite` 0.44).
+
 ### Build 52 — 2026-12-11
 
 - Add shared `ZoomableQRCodeView` with full-screen tap-to-enlarge across all

@@ -4,6 +4,19 @@ The app version and build number are set in [app/build.gradle.kts](app/build.gra
 
 ## 2.2.1
 
+### Build 24 — 2026-12-12
+
+- Fix Google Play Billing 9.1.0 subscription callbacks and restore queries
+  failing with `INTEGRITY_FAILED` when `obfuscatedProfileId`,
+  `obfuscatedAccountId` or order IDs are absent by normalizing empty string
+  identifiers to `null` before purchase validation.
+- Preserve explicit Google Play, validation and account error codes from
+  `PurchasesUpdatedListener` instead of masking them as
+  `PAYMENT_STORAGE_UNAVAILABLE`, clear launch context immediately on callback,
+  avoid overwriting saved purchases if a follow-up restore fails, route all
+  explicit listener errors through `PlayPurchaseCoordinator.failed`, and
+  forward `force`/`recoverUnknown` when refresh falls back to load.
+
 ### Build 23 — 2026-12-11
 
 - Enable Google Play paid annual subscriptions (`Plus`, `Pro`, `Max`) with
@@ -15,7 +28,14 @@ The app version and build number are set in [app/build.gradle.kts](app/build.gra
   Play subscriptions directly and open the subscriptions center when the
   current product is unknown, and update the
   pre-purchase renewal disclosure across all 23 locales.
-- Label vault one-time code fields as `TOTP / 2FA` in every language.
+- Archive already-read emails directly on leading (right) swipe (or move back
+  to Inbox / restore from Archive or Trash) while keeping leading swipe on
+  unread emails as Mark as read and keeping Mark as unread in the batch bar;
+  deduplicate TalkBack custom actions by label when Archive appears on both
+  swipe edges.
+- Label vault one-time code fields as `TOTP / 2FA` in every language, and
+  update shared Rust core dependencies (`ssh-key` 0.7 with explicit ECDSA
+  P-256/P-384/P-521 verification features and `rusqlite` 0.44).
 
 ### Build 22 — 2026-12-11
 
