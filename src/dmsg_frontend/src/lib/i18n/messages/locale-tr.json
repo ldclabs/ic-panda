@@ -1080,7 +1080,7 @@
   "vaultTypeDate": "Tarih",
   "vaultTypeHidden": "Gizli",
   "vaultTypeMonth": "Ay",
-  "vaultTypeOtp": "Tek kullanımlık şifre",
+  "vaultTypeOtp": "TOTP / 2FA",
   "vaultTypeText": "Metin",
   "vaultTypeUrl": "Web adresi",
   "verifyAccountBundle": "Paketteki hesap",

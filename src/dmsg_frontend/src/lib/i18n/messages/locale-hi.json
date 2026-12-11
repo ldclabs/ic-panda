@@ -1080,7 +1080,7 @@
   "vaultTypeDate": "दिनांक",
   "vaultTypeHidden": "छिपा हुआ",
   "vaultTypeMonth": "महीना",
-  "vaultTypeOtp": "वन-टाइम पासवर्ड",
+  "vaultTypeOtp": "TOTP / 2FA",
   "vaultTypeText": "पाठ",
   "vaultTypeUrl": "वेब पता",
   "verifyAccountBundle": "बंडल में खाता",

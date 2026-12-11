@@ -1080,7 +1080,7 @@
   "vaultTypeDate": "Tarikh",
   "vaultTypeHidden": "Tersembunyi",
   "vaultTypeMonth": "Bulan",
-  "vaultTypeOtp": "Kata laluan sekali sahaja",
+  "vaultTypeOtp": "TOTP / 2FA",
   "vaultTypeText": "Teks",
   "vaultTypeUrl": "Alamat web",
   "verifyAccountBundle": "Akaun dalam berkas",

@@ -2200,8 +2200,6 @@
 	<string>Kapag naaprubahan, sasali ang bagong device na may tungkulin ng device na ito at lilipat dito ang content root; pagkatapos ay tatapusin na lang ng device na ito ang pagpapasa.</string>
 	<key>One name per line makes a separate link for each. Only you see the names.</key>
 	<string>Isang pangalan bawat linya ay gagawa ng hiwalay na link para sa bawat isa. Ikaw lang ang nakakakita ng mga pangalan.</string>
-	<key>One-time code</key>
-	<string>Isang beses na code</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>Mga device lang na nag-on ng pagtuklas sa malapit ang lilitaw dito. Maaari mong i-scan ang QR code ng tatanggap.</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -3542,6 +3540,8 @@
 	<string>Mga pagsasama ng system</string>
 	<key>System permission</key>
 	<string>Pahintulot ng system</string>
+	<key>TOTP / 2FA</key>
+	<string>TOTP / 2FA</string>
 	<key>Tags</key>
 	<string>Mga tag</string>
 	<key>Tags, separated by commas</key>

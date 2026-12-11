@@ -5130,9 +5130,9 @@
     "zh-Hans": "每行一个名字，最多 50 个。每人使用独立链接，名字只有你可见。"
   },
   "text_one_time_code_c7b1bc6": {
-    "en": "One-time code",
-    "zh-Hans": "一次性验证码",
-    "ios": "One-time code"
+    "en": "TOTP / 2FA",
+    "zh-Hans": "TOTP / 2FA",
+    "ios": "TOTP / 2FA"
   },
   "text_one_time_purchase_4140825": {
     "en": " · one-time purchase",

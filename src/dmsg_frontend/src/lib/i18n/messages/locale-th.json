@@ -1080,7 +1080,7 @@
   "vaultTypeDate": "วันที่",
   "vaultTypeHidden": "ซ่อนเร้น",
   "vaultTypeMonth": "เดือน",
-  "vaultTypeOtp": "รหัสผ่านครั้งเดียว",
+  "vaultTypeOtp": "TOTP / 2FA",
   "vaultTypeText": "ข้อความ",
   "vaultTypeUrl": "ที่อยู่เว็บ",
   "verifyAccountBundle": "บัญชีในชุดรวม",

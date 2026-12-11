@@ -1778,7 +1778,7 @@ const messages = {
   fieldTypePhone: 'Phone',
   fieldTypeDate: 'Date',
   fieldTypeMonth: 'Month',
-  fieldTypeOtp: 'One-time password',
+  fieldTypeOtp: 'TOTP / 2FA',
   fieldPassword: 'Password',
   fieldWebsite: 'Website',
   fieldCredential: 'Credential',

@@ -1080,7 +1080,7 @@ const en = {
   vaultTypeDate: "Date",
   vaultTypeHidden: "Hidden",
   vaultTypeMonth: "Month",
-  vaultTypeOtp: "One-time password",
+  vaultTypeOtp: "TOTP / 2FA",
   vaultTypeText: "Text",
   vaultTypeUrl: "Web address",
   verifyAccountBundle: "Account in bundle",

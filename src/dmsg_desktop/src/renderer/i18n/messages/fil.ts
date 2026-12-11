@@ -1766,7 +1766,7 @@ export default {
     "fieldTypePhone": "Telepono",
     "fieldTypeDate": "Petsa",
     "fieldTypeMonth": "Buwan",
-    "fieldTypeOtp": "Isang beses na password",
+    "fieldTypeOtp": "TOTP / 2FA",
     "fieldPassword": "Password",
     "fieldWebsite": "Website",
     "fieldCredential": "Kredensyal",

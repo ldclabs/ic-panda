@@ -2200,8 +2200,6 @@
 	<string>批准後，新裝置以本裝置的角色加入，內容根隨之轉到新裝置；此後本裝置只能完成交接。</string>
 	<key>One name per line makes a separate link for each. Only you see the names.</key>
 	<string>每行一個名字，每人一條獨立連結。名字只有你能看到。</string>
-	<key>One-time code</key>
-	<string>一次性驗證碼</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>只有開啟了「允許附近裝置發現」的接收端才會出現在這裡。你也可以直接掃描對方的 QR 碼。</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -3542,6 +3540,8 @@
 	<string>系統整合</string>
 	<key>System permission</key>
 	<string>系統權限</string>
+	<key>TOTP / 2FA</key>
+	<string>TOTP / 2FA</string>
 	<key>Tags</key>
 	<string>標籤</string>
 	<key>Tags, separated by commas</key>

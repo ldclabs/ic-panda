@@ -2200,8 +2200,6 @@
 	<string>بعد الموافقة ينضم الجهاز الجديد بدور هذا الجهاز وينتقل إليه جذر المحتوى؛ ولا يستطيع هذا الجهاز بعدها إلا إتمام التسليم.</string>
 	<key>One name per line makes a separate link for each. Only you see the names.</key>
 	<string>كل اسم في سطر ينشئ رابطًا منفصلًا له. الأسماء تظهر لك وحدك.</string>
-	<key>One-time code</key>
-	<string>رمز لمرة واحدة</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>تظهر هنا فقط الأجهزة التي فعّلت الاكتشاف القريب. يمكنك دائماً مسح رمز QR الخاص بالمستلم بدلاً من ذلك.</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -3542,6 +3540,8 @@
 	<string>تكامل النظام</string>
 	<key>System permission</key>
 	<string>إذن النظام</string>
+	<key>TOTP / 2FA</key>
+	<string>TOTP / 2FA</string>
 	<key>Tags</key>
 	<string>الوسوم</string>
 	<key>Tags, separated by commas</key>

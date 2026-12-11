@@ -1080,7 +1080,7 @@
   "vaultTypeDate": "Data",
   "vaultTypeHidden": "Nascosto",
   "vaultTypeMonth": "Mese",
-  "vaultTypeOtp": "Password una tantum",
+  "vaultTypeOtp": "TOTP / 2FA",
   "vaultTypeText": "Testo",
   "vaultTypeUrl": "Indirizzo web",
   "verifyAccountBundle": "Conto in bundle",

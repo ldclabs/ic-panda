@@ -2200,8 +2200,6 @@
 	<string>Sau khi phê duyệt, thiết bị mới tham gia với vai trò của thiết bị này và gốc nội dung chuyển sang nó; sau đó thiết bị này chỉ hoàn tất việc bàn giao.</string>
 	<key>One name per line makes a separate link for each. Only you see the names.</key>
 	<string>Mỗi dòng một tên sẽ tạo một liên kết riêng cho từng người. Chỉ bạn thấy các tên.</string>
-	<key>One-time code</key>
-	<string>Mã một lần</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>Chỉ thiết bị đã bật tìm thấy ở gần mới hiện tại đây. Bạn luôn có thể quét mã QR của thiết bị nhận.</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -3542,6 +3540,8 @@
 	<string>Tích hợp hệ thống</string>
 	<key>System permission</key>
 	<string>Quyền hệ thống</string>
+	<key>TOTP / 2FA</key>
+	<string>TOTP / 2FA</string>
 	<key>Tags</key>
 	<string>Thẻ</string>
 	<key>Tags, separated by commas</key>

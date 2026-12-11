@@ -2200,8 +2200,6 @@
 	<string>Al aprobar, el dispositivo nuevo se une con el rol de este y la raíz de contenido pasa a él; después este dispositivo solo puede terminar el traspaso.</string>
 	<key>One name per line makes a separate link for each. Only you see the names.</key>
 	<string>Un nombre por línea crea un enlace distinto para cada uno. Solo tú ves los nombres.</string>
-	<key>One-time code</key>
-	<string>Código de un solo uso</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>Solo aparecen los dispositivos con detección cercana activada. Siempre puedes escanear el código QR del receptor.</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -3542,6 +3540,8 @@
 	<string>Integraciones del sistema</string>
 	<key>System permission</key>
 	<string>Permiso del sistema</string>
+	<key>TOTP / 2FA</key>
+	<string>TOTP / 2FA</string>
 	<key>Tags</key>
 	<string>Etiquetas</string>
 	<key>Tags, separated by commas</key>

@@ -2200,8 +2200,6 @@
 	<string>Onaylandığında yeni cihaz bu cihazın rolüyle katılır ve içerik kökü ona geçer; bu cihaz bundan sonra yalnızca devri tamamlayabilir.</string>
 	<key>One name per line makes a separate link for each. Only you see the names.</key>
 	<string>Satır başına bir ad, her kişi için ayrı bir bağlantı oluşturur. Adları yalnızca siz görürsünüz.</string>
-	<key>One-time code</key>
-	<string>Tek kullanımlık kod</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>Yalnızca yakında keşfedilmeyi açan cihazlar burada görünür. Bunun yerine alıcının QR kodunu tarayabilirsiniz.</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -3542,6 +3540,8 @@
 	<string>Sistem entegrasyonları</string>
 	<key>System permission</key>
 	<string>Sistem izni</string>
+	<key>TOTP / 2FA</key>
+	<string>TOTP / 2FA</string>
 	<key>Tags</key>
 	<string>Etiketler</string>
 	<key>Tags, separated by commas</key>

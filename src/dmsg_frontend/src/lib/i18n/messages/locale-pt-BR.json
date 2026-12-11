@@ -1080,7 +1080,7 @@
   "vaultTypeDate": "Data",
   "vaultTypeHidden": "Oculto",
   "vaultTypeMonth": "Mês",
-  "vaultTypeOtp": "Senha única",
+  "vaultTypeOtp": "TOTP / 2FA",
   "vaultTypeText": "Texto",
   "vaultTypeUrl": "Endereço da web",
   "verifyAccountBundle": "Conta em pacote",

@@ -2200,8 +2200,6 @@
 	<string>После одобрения новое устройство присоединяется с ролью этого, и корень контента переходит к нему; после этого это устройство может только завершить передачу.</string>
 	<key>One name per line makes a separate link for each. Only you see the names.</key>
 	<string>По одному имени в строке — для каждого своя ссылка. Имена видите только вы.</string>
-	<key>One-time code</key>
-	<string>Одноразовый код</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>Здесь отображаются только устройства с включённым обнаружением. Вы всегда можете отсканировать QR-код получателя.</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -3542,6 +3540,8 @@
 	<string>Системные интеграции</string>
 	<key>System permission</key>
 	<string>Системное разрешение</string>
+	<key>TOTP / 2FA</key>
+	<string>TOTP / 2FA</string>
 	<key>Tags</key>
 	<string>Теги</string>
 	<key>Tags, separated by commas</key>

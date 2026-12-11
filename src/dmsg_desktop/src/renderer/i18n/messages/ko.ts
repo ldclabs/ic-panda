@@ -1766,7 +1766,7 @@ export default {
     "fieldTypePhone": "전화",
     "fieldTypeDate": "날짜",
     "fieldTypeMonth": "월",
-    "fieldTypeOtp": "일회용 비밀번호",
+    "fieldTypeOtp": "TOTP / 2FA",
     "fieldPassword": "비밀번호",
     "fieldWebsite": "웹사이트",
     "fieldCredential": "자격 증명",

@@ -1766,7 +1766,7 @@ export default {
     "fieldTypePhone": "Telefono",
     "fieldTypeDate": "Data",
     "fieldTypeMonth": "Mese",
-    "fieldTypeOtp": "Password una tantum",
+    "fieldTypeOtp": "TOTP / 2FA",
     "fieldPassword": "Parola d'ordine",
     "fieldWebsite": "Sito web",
     "fieldCredential": "Credenziale",

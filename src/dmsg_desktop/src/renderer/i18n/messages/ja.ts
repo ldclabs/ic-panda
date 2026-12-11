@@ -1766,7 +1766,7 @@ export default {
     "fieldTypePhone": "電話",
     "fieldTypeDate": "日付",
     "fieldTypeMonth": "月",
-    "fieldTypeOtp": "ワンタイムパスワード",
+    "fieldTypeOtp": "TOTP / 2FA",
     "fieldPassword": "パスワード",
     "fieldWebsite": "ウェブサイト",
     "fieldCredential": "資格情報",

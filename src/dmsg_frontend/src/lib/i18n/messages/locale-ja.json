@@ -1080,7 +1080,7 @@
   "vaultTypeDate": "日付",
   "vaultTypeHidden": "隠された",
   "vaultTypeMonth": "月",
-  "vaultTypeOtp": "ワンタイムパスワード",
+  "vaultTypeOtp": "TOTP / 2FA",
   "vaultTypeText": "テキスト",
   "vaultTypeUrl": "ウェブアドレス",
   "verifyAccountBundle": "バンドル内のアカウント",

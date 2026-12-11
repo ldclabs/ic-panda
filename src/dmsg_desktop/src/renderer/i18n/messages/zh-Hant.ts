@@ -1766,7 +1766,7 @@ export default {
     "fieldTypePhone": "電話",
     "fieldTypeDate": "日期",
     "fieldTypeMonth": "年月",
-    "fieldTypeOtp": "一次性驗證碼",
+    "fieldTypeOtp": "TOTP / 2FA",
     "fieldPassword": "密碼",
     "fieldWebsite": "網站",
     "fieldCredential": "憑據",

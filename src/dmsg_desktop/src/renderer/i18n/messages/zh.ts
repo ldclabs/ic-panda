@@ -1775,7 +1775,7 @@ export default {
     fieldTypePhone: '电话',
     fieldTypeDate: '日期',
     fieldTypeMonth: '年月',
-    fieldTypeOtp: '一次性验证码',
+    fieldTypeOtp: 'TOTP / 2FA',
     fieldPassword: '密码',
     fieldWebsite: '网站',
     fieldCredential: '凭据',

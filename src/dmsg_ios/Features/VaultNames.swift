@@ -21,7 +21,7 @@ func vaultFieldName(_ id: String) -> String {
 
 
 func vaultFieldTitle(_ field: VaultField) -> String {
-    field.label.isEmpty ? (field.kind == "otp" ? String(localized: "One-time code") : vaultFieldName(field.id)) : field.label
+    field.label.isEmpty ? (field.kind == "otp" ? String(localized: "TOTP / 2FA") : vaultFieldName(field.id)) : field.label
 }
 
 func vaultFieldIsLTR(_ field: VaultField, value: String) -> Bool {
@@ -49,7 +49,7 @@ func vaultFieldKindTitle(_ kind: String) -> String {
     case "phone": String(localized: "Phone")
     case "date": String(localized: "Date")
     case "month": String(localized: "Month")
-    case "otp": String(localized: "One-time code")
+    case "otp": String(localized: "TOTP / 2FA")
     default: String(localized: "Text")
     }
 }

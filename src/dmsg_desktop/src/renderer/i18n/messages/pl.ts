@@ -1766,7 +1766,7 @@ export default {
     "fieldTypePhone": "Telefon",
     "fieldTypeDate": "Data",
     "fieldTypeMonth": "Miesiąc",
-    "fieldTypeOtp": "Hasło jednorazowe",
+    "fieldTypeOtp": "TOTP / 2FA",
     "fieldPassword": "Hasło",
     "fieldWebsite": "Witryna",
     "fieldCredential": "Poświadczenie",

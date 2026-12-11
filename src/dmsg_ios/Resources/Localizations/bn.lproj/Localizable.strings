@@ -2200,8 +2200,6 @@
 	<string>অনুমোদনের পর নতুন ডিভাইস এই ডিভাইসের ভূমিকা নিয়ে যুক্ত হয় এবং কনটেন্ট রুট তার কাছে যায়; এরপর এই ডিভাইস কেবল হস্তান্তর শেষ করতে পারে।</string>
 	<key>One name per line makes a separate link for each. Only you see the names.</key>
 	<string>প্রতি লাইনে একটি নাম দিলে প্রত্যেকের জন্য আলাদা লিঙ্ক হবে। নামগুলো শুধু আপনি দেখবেন।</string>
-	<key>One-time code</key>
-	<string>এককালীন কোড</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>শুধুমাত্র যে ডিভাইসগুলো নিকটবর্তী আবিষ্কার চালু করেছে সেগুলো এখানে দেখাবে। আপনি সবসময় প্রাপকের QR কোড স্ক্যান করতে পারেন।</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -3542,6 +3540,8 @@
 	<string>সিস্টেম ইন্টিগ্রেশন</string>
 	<key>System permission</key>
 	<string>সিস্টেমের অনুমতি</string>
+	<key>TOTP / 2FA</key>
+	<string>TOTP / 2FA</string>
 	<key>Tags</key>
 	<string>ট্যাগ</string>
 	<key>Tags, separated by commas</key>

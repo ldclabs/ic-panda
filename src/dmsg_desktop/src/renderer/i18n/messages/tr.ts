@@ -1766,7 +1766,7 @@ export default {
     "fieldTypePhone": "Telefon",
     "fieldTypeDate": "Tarih",
     "fieldTypeMonth": "Ay",
-    "fieldTypeOtp": "Tek kullanımlık şifre",
+    "fieldTypeOtp": "TOTP / 2FA",
     "fieldPassword": "Şifre",
     "fieldWebsite": "Web sitesi",
     "fieldCredential": "Kimlik bilgisi",

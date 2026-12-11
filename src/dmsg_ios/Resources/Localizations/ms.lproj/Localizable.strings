@@ -2200,8 +2200,6 @@
 	<string>Setelah diluluskan, peranti baharu menyertai dengan peranan peranti ini dan akar kandungan berpindah kepadanya; peranti ini kemudian hanya menyelesaikan penyerahan.</string>
 	<key>One name per line makes a separate link for each. Only you see the names.</key>
 	<string>Satu nama setiap baris membuat pautan berasingan untuk setiap orang. Hanya anda melihat nama.</string>
-	<key>One-time code</key>
-	<string>Kod sekali sahaja</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>Hanya peranti yang mengaktifkan penemuan berdekatan muncul di sini. Anda sentiasa boleh mengimbas kod QR penerima.</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -3542,6 +3540,8 @@
 	<string>Penyepaduan sistem</string>
 	<key>System permission</key>
 	<string>Kebenaran sistem</string>
+	<key>TOTP / 2FA</key>
+	<string>TOTP / 2FA</string>
 	<key>Tags</key>
 	<string>Tag</string>
 	<key>Tags, separated by commas</key>

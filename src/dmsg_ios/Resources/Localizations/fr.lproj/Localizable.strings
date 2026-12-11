@@ -2200,8 +2200,6 @@
 	<string>Une fois approuvé, le nouvel appareil rejoint le compte avec le rôle de cet appareil et la racine de contenu passe sur lui ; cet appareil ne peut ensuite que terminer la passation.</string>
 	<key>One name per line makes a separate link for each. Only you see the names.</key>
 	<string>Un nom par ligne crée un lien distinct pour chacun. Vous seul voyez les noms.</string>
-	<key>One-time code</key>
-	<string>Code à usage unique</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>Seuls les appareils ayant activé la découverte apparaissent ici. Vous pouvez toujours scanner le code QR du destinataire.</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -3542,6 +3540,8 @@
 	<string>Intégrations système</string>
 	<key>System permission</key>
 	<string>Autorisation système</string>
+	<key>TOTP / 2FA</key>
+	<string>TOTP / 2FA</string>
 	<key>Tags</key>
 	<string>Étiquettes</string>
 	<key>Tags, separated by commas</key>

@@ -1581,7 +1581,7 @@
     <string name="text_on_this_device_4541a6f" formatted="false">"本機"</string>
     <string name="text_on_this_device_6032118" formatted="false">"本機"</string>
     <string name="text_one_name_per_line_up_to_50_each_gets_an_independent_link_only_you_74cfa46" formatted="false">"每行一個名字，最多 50 個。每人使用獨立連結，名字只有你可見。"</string>
-    <string name="text_one_time_code_c7b1bc6" formatted="false">"一次性驗證碼"</string>
+    <string name="text_one_time_code_c7b1bc6" formatted="false">"TOTP / 2FA"</string>
     <string name="text_one_time_purchase_4140825" formatted="false">" · 一次性購買"</string>
     <string name="text_one_version_is_a_deletion_choose_the_complete_version_to_retain_955b569" formatted="false">"其中一個版本是刪除標記，請選擇完整保留的版本。"</string>
     <string name="text_online_sign_in_has_expired_local_content_remains_available_b845b15" formatted="false">"線上登入已到期，本機內容仍可使用。"</string>

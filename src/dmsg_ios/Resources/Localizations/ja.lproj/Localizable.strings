@@ -2200,8 +2200,6 @@
 	<string>承認すると、新しいデバイスがこのデバイスの役割で参加し、コンテンツルートもそちらへ移ります。以後このデバイスは引き継ぎを完了させることしかできません。</string>
 	<key>One name per line makes a separate link for each. Only you see the names.</key>
 	<string>1 行に 1 名で、それぞれ別のリンクを作成します。名前はあなたにだけ表示されます。</string>
-	<key>One-time code</key>
-	<string>ワンタイムコード</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>近くのデバイスからの検出を有効にした端末のみ表示されます。受信側のQRコードをスキャンして接続することもできます。</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -3542,6 +3540,8 @@
 	<string>システム統合</string>
 	<key>System permission</key>
 	<string>システム権限</string>
+	<key>TOTP / 2FA</key>
+	<string>TOTP / 2FA</string>
 	<key>Tags</key>
 	<string>タグ</string>
 	<key>Tags, separated by commas</key>

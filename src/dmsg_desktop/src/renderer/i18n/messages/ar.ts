@@ -1774,7 +1774,7 @@ export default {
     fieldTypePhone: 'هاتف',
     fieldTypeDate: 'تاريخ',
     fieldTypeMonth: 'شهر',
-    fieldTypeOtp: 'كلمة مرور لمرة واحدة',
+    fieldTypeOtp: 'TOTP / 2FA',
     fieldPassword: 'كلمة المرور',
     fieldWebsite: 'الموقع',
     fieldCredential: 'بيانات الاعتماد',

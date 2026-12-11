@@ -1766,7 +1766,7 @@ export default {
     "fieldTypePhone": "Telefoon",
     "fieldTypeDate": "Datum",
     "fieldTypeMonth": "Maand",
-    "fieldTypeOtp": "Eenmalig wachtwoord",
+    "fieldTypeOtp": "TOTP / 2FA",
     "fieldPassword": "Wachtwoord",
     "fieldWebsite": "Website",
     "fieldCredential": "Referentie",

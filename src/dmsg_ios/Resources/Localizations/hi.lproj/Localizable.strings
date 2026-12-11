@@ -2200,8 +2200,6 @@
 	<string>अनुमोदन के बाद नया उपकरण इस उपकरण की भूमिका के साथ जुड़ता है और सामग्री रूट उसे मिल जाता है; इसके बाद यह उपकरण केवल सौंपने का काम पूरा कर सकता है।</string>
 	<key>One name per line makes a separate link for each. Only you see the names.</key>
 	<string>हर पंक्ति में एक नाम से हर व्यक्ति के लिए अलग लिंक बनता है। नाम सिर्फ़ आप देखते हैं।</string>
-	<key>One-time code</key>
-	<string>एक बार का कोड</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>केवल वे डिवाइस यहाँ दिखते हैं जिन्होंने निकटवर्ती खोज चालू की है। आप हमेशा रिसीवर का QR कोड स्कैन कर सकते हैं।</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -3542,6 +3540,8 @@
 	<string>सिस्टम एकीकरण</string>
 	<key>System permission</key>
 	<string>सिस्टम अनुमति</string>
+	<key>TOTP / 2FA</key>
+	<string>TOTP / 2FA</string>
 	<key>Tags</key>
 	<string>टैग</string>
 	<key>Tags, separated by commas</key>

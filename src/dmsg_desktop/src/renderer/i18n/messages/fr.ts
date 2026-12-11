@@ -1774,7 +1774,7 @@ export default {
     fieldTypePhone: 'Téléphone',
     fieldTypeDate: 'Date',
     fieldTypeMonth: 'Mois',
-    fieldTypeOtp: 'Mot de passe à usage unique',
+    fieldTypeOtp: 'TOTP / 2FA',
     fieldPassword: 'Mot de passe',
     fieldWebsite: 'Site web',
     fieldCredential: 'Identifiant',

@@ -1766,7 +1766,7 @@ export default {
     "fieldTypePhone": "ফোন",
     "fieldTypeDate": "তারিখ",
     "fieldTypeMonth": "মাস",
-    "fieldTypeOtp": "এককালীন পাসওয়ার্ড",
+    "fieldTypeOtp": "TOTP / 2FA",
     "fieldPassword": "পাসওয়ার্ড",
     "fieldWebsite": "ওয়েবসাইট",
     "fieldCredential": "শংসাপত্র",

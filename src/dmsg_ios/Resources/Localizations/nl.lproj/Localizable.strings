@@ -2200,8 +2200,6 @@
 	<string>Na goedkeuring sluit het nieuwe apparaat aan met de rol van dit apparaat en gaat de inhoudsroot naar het nieuwe; dit apparaat kan daarna alleen de overdracht afronden.</string>
 	<key>One name per line makes a separate link for each. Only you see the names.</key>
 	<string>Eén naam per regel maakt voor ieder een aparte link. Alleen jij ziet de namen.</string>
-	<key>One-time code</key>
-	<string>Eenmalige code</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>Alleen apparaten met ontdekking aan verschijnen hier. Je kunt altijd de QR-code van de ontvanger scannen.</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -3542,6 +3540,8 @@
 	<string>Systeemintegraties</string>
 	<key>System permission</key>
 	<string>Systeemtoestemming</string>
+	<key>TOTP / 2FA</key>
+	<string>TOTP / 2FA</string>
 	<key>Tags</key>
 	<string>Labels</string>
 	<key>Tags, separated by commas</key>

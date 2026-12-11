@@ -1581,7 +1581,7 @@
     <string name="text_on_this_device_4541a6f" formatted="false">"على هذا الجهاز"</string>
     <string name="text_on_this_device_6032118" formatted="false">"على هذا الجهاز"</string>
     <string name="text_one_name_per_line_up_to_50_each_gets_an_independent_link_only_you_74cfa46" formatted="false">"اسم واحد في كل سطر، حتى 50 اسمًا. يحصل كل اسم على رابط مستقل. لا يرى الأسماء إلا أنت."</string>
-    <string name="text_one_time_code_c7b1bc6" formatted="false">"رمز لمرة واحدة"</string>
+    <string name="text_one_time_code_c7b1bc6" formatted="false">"TOTP / 2FA"</string>
     <string name="text_one_time_purchase_4140825" formatted="false">" · شراء لمرة واحدة"</string>
     <string name="text_one_version_is_a_deletion_choose_the_complete_version_to_retain_955b569" formatted="false">"أحد الإصدارين يمثل حذفًا. اختر الإصدار الكامل الذي تريد الاحتفاظ به."</string>
     <string name="text_online_sign_in_has_expired_local_content_remains_available_b845b15" formatted="false">"انتهت صلاحية تسجيل الدخول عبر الإنترنت. يبقى المحتوى المحلي متاحًا."</string>

@@ -1766,7 +1766,7 @@ export default {
     "fieldTypePhone": "Telefon",
     "fieldTypeDate": "Tarikh",
     "fieldTypeMonth": "Bulan",
-    "fieldTypeOtp": "Kata laluan sekali sahaja",
+    "fieldTypeOtp": "TOTP / 2FA",
     "fieldPassword": "Kata laluan",
     "fieldWebsite": "Laman web",
     "fieldCredential": "Tauliah",

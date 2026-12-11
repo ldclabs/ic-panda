@@ -2200,8 +2200,6 @@
 	<string>เมื่ออนุมัติแล้ว อุปกรณ์ใหม่จะเข้าร่วมด้วยบทบาทของอุปกรณ์นี้และรากเนื้อหาจะย้ายไปยังอุปกรณ์นั้น จากนั้นอุปกรณ์นี้จะทำได้เพียงส่งมอบงานให้เสร็จ</string>
 	<key>One name per line makes a separate link for each. Only you see the names.</key>
 	<string>หนึ่งชื่อต่อบรรทัดจะสร้างลิงก์แยกสำหรับแต่ละคน มีเพียงคุณที่เห็นชื่อ</string>
-	<key>One-time code</key>
-	<string>รหัสครั้งเดียว</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>เฉพาะอุปกรณ์ที่เปิดการค้นพบใกล้เคียงเท่านั้นที่จะแสดงที่นี่ คุณสามารถสแกนคิวอาร์โค้ดของผู้รับได้เสมอ</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -3542,6 +3540,8 @@
 	<string>บูรณาการระบบ</string>
 	<key>System permission</key>
 	<string>สิทธิ์ของระบบ</string>
+	<key>TOTP / 2FA</key>
+	<string>TOTP / 2FA</string>
 	<key>Tags</key>
 	<string>แท็ก</string>
 	<key>Tags, separated by commas</key>

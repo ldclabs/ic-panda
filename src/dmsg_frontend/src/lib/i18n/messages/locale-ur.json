@@ -1080,7 +1080,7 @@
   "vaultTypeDate": "تاریخ",
   "vaultTypeHidden": "پوشیدہ",
   "vaultTypeMonth": "مہینہ",
-  "vaultTypeOtp": "ایک وقتی پاس ورڈ",
+  "vaultTypeOtp": "TOTP / 2FA",
   "vaultTypeText": "متن",
   "vaultTypeUrl": "ویب ایڈریس",
   "verifyAccountBundle": "بنڈل میں اکاؤنٹ",

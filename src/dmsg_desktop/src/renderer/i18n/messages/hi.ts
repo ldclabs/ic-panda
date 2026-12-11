@@ -1766,7 +1766,7 @@ export default {
     "fieldTypePhone": "फ़ोन",
     "fieldTypeDate": "दिनांक",
     "fieldTypeMonth": "महीना",
-    "fieldTypeOtp": "वन-टाइम पासवर्ड",
+    "fieldTypeOtp": "TOTP / 2FA",
     "fieldPassword": "पासवर्ड",
     "fieldWebsite": "वेबसाइट",
     "fieldCredential": "साख",

@@ -1080,7 +1080,7 @@
   "vaultTypeDate": "日期",
   "vaultTypeHidden": "隱藏",
   "vaultTypeMonth": "年月",
-  "vaultTypeOtp": "一次性驗證碼",
+  "vaultTypeOtp": "TOTP / 2FA",
   "vaultTypeText": "文本",
   "vaultTypeUrl": "網址",
   "verifyAccountBundle": "證據包中的帳戶",

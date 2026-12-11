@@ -2200,8 +2200,6 @@
 	<string>منظوری کے بعد نیا آلہ اس آلے کے کردار کے ساتھ شامل ہوتا ہے اور مواد کی جڑ اس کے پاس چلی جاتی ہے؛ اس کے بعد یہ آلہ صرف حوالگی مکمل کر سکتا ہے۔</string>
 	<key>One name per line makes a separate link for each. Only you see the names.</key>
 	<string>ہر سطر میں ایک نام سے ہر شخص کے لیے الگ لنک بنتا ہے۔ نام صرف آپ دیکھتے ہیں۔</string>
-	<key>One-time code</key>
-	<string>ایک بار کا کوڈ</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>یہاں صرف وہی آلات نظر آتے ہیں جنہوں نے قریبی دریافت فعال کی ہے۔ آپ ہمیشہ وصول کنندہ کا QR کوڈ اسکین کر سکتے ہیں۔</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -3542,6 +3540,8 @@
 	<string>سسٹم انضمام</string>
 	<key>System permission</key>
 	<string>سسٹم کی اجازت</string>
+	<key>TOTP / 2FA</key>
+	<string>TOTP / 2FA</string>
 	<key>Tags</key>
 	<string>ٹیگز</string>
 	<key>Tags, separated by commas</key>

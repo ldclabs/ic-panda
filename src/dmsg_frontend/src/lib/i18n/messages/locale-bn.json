@@ -1080,7 +1080,7 @@
   "vaultTypeDate": "তারিখ",
   "vaultTypeHidden": "লুকানো",
   "vaultTypeMonth": "মাস",
-  "vaultTypeOtp": "এককালীন পাসওয়ার্ড",
+  "vaultTypeOtp": "TOTP / 2FA",
   "vaultTypeText": "পাঠ্য",
   "vaultTypeUrl": "ওয়েব ঠিকানা",
   "verifyAccountBundle": "বান্ডিলে অ্যাকাউন্ট",

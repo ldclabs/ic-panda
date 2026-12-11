@@ -1080,7 +1080,7 @@
   "vaultTypeDate": "날짜",
   "vaultTypeHidden": "숨겨진",
   "vaultTypeMonth": "월",
-  "vaultTypeOtp": "일회용 비밀번호",
+  "vaultTypeOtp": "TOTP / 2FA",
   "vaultTypeText": "텍스트",
   "vaultTypeUrl": "웹 주소",
   "verifyAccountBundle": "번들에 포함된 계정",

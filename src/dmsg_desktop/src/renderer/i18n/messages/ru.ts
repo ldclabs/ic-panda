@@ -1774,7 +1774,7 @@ export default {
     fieldTypePhone: 'Телефон',
     fieldTypeDate: 'Дата',
     fieldTypeMonth: 'Месяц',
-    fieldTypeOtp: 'Одноразовый пароль',
+    fieldTypeOtp: 'TOTP / 2FA',
     fieldPassword: 'Пароль',
     fieldWebsite: 'Сайт',
     fieldCredential: 'Учётные данные',

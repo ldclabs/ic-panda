@@ -1080,7 +1080,7 @@
   "vaultTypeDate": "Ngày",
   "vaultTypeHidden": "Ẩn",
   "vaultTypeMonth": "Tháng",
-  "vaultTypeOtp": "Mật khẩu một lần",
+  "vaultTypeOtp": "TOTP / 2FA",
   "vaultTypeText": "Văn bản",
   "vaultTypeUrl": "Địa chỉ web",
   "verifyAccountBundle": "Tài khoản theo gói",

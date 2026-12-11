@@ -1080,7 +1080,7 @@
   "vaultTypeDate": "تاريخ",
   "vaultTypeHidden": "مخفي",
   "vaultTypeMonth": "شهر",
-  "vaultTypeOtp": "كلمة مرور لمرة واحدة",
+  "vaultTypeOtp": "TOTP / 2FA",
   "vaultTypeText": "نص",
   "vaultTypeUrl": "عنوان ويب",
   "verifyAccountBundle": "الحساب الوارد في الحزمة",

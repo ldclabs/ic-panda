@@ -1766,7 +1766,7 @@ export default {
     "fieldTypePhone": "Điện thoại",
     "fieldTypeDate": "Ngày",
     "fieldTypeMonth": "Tháng",
-    "fieldTypeOtp": "Mật khẩu một lần",
+    "fieldTypeOtp": "TOTP / 2FA",
     "fieldPassword": "Mật khẩu",
     "fieldWebsite": "Trang web",
     "fieldCredential": "Thông tin xác thực",

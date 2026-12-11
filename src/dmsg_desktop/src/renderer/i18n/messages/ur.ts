@@ -1766,7 +1766,7 @@ export default {
     "fieldTypePhone": "فون",
     "fieldTypeDate": "تاریخ",
     "fieldTypeMonth": "مہینہ",
-    "fieldTypeOtp": "ایک وقتی پاس ورڈ",
+    "fieldTypeOtp": "TOTP / 2FA",
     "fieldPassword": "پاس ورڈ",
     "fieldWebsite": "ویب سائٹ",
     "fieldCredential": "اسناد",

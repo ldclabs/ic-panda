@@ -2200,8 +2200,6 @@
 	<string>승인하면 새 장치가 이 장치의 역할로 가입하고 콘텐츠 루트도 새 장치로 옮겨집니다. 이후 이 장치는 인계를 마치는 일만 할 수 있습니다.</string>
 	<key>One name per line makes a separate link for each. Only you see the names.</key>
 	<string>한 줄에 이름 하나씩 입력하면 사람마다 별도의 링크가 만들어집니다. 이름은 나만 볼 수 있습니다.</string>
-	<key>One-time code</key>
-	<string>일회용 코드</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>주변 기기 검색을 켠 기기만 표시됩니다. 언제든 수신 기기의 QR 코드를 스캔할 수도 있습니다.</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -3542,6 +3540,8 @@
 	<string>시스템 통합</string>
 	<key>System permission</key>
 	<string>시스템 권한</string>
+	<key>TOTP / 2FA</key>
+	<string>TOTP / 2FA</string>
 	<key>Tags</key>
 	<string>태그</string>
 	<key>Tags, separated by commas</key>

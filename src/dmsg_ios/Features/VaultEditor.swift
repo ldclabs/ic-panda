@@ -162,7 +162,7 @@ struct VaultEditor: View {
                         Menu {
                             addField("Text", kind: "text"); addField("Hidden value", kind: "concealed")
                             addField("Website", kind: "url"); addField("Email", kind: "email"); addField("Phone", kind: "phone")
-                            addField("Date", kind: "date"); addField("Month", kind: "month"); addField("One-time code", kind: "otp")
+                            addField("Date", kind: "date"); addField("Month", kind: "month"); addField("TOTP / 2FA", kind: "otp")
                         } label: {
                             Label("Add field", systemImage: "plus")
                                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
