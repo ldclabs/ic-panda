@@ -42,19 +42,26 @@ class PlayPurchaseUiTest {
     private val offer = PlayOffer(PlaySelection("example.plus","annual",null,PlayKind.SUBSCRIPTION,"Plus",null,true),"Sample annual subscription","Sample price for UI validation only.",listOf(PlayPricePhase("€12.00","P1Y",0,true)),System.currentTimeMillis())
     private fun capture(name: String, tag: String? = null) {
         compose.waitForIdle()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
         val node = if (tag != null) compose.onNodeWithTag(tag) else compose.onRoot()
         val bitmap = node.captureToImage().asAndroidBitmap()
+        val file = File(File(instrumentation.targetContext.getExternalFilesDir(null), "play-qa").apply { mkdirs() }, "$name.png")
         try {
-            val directory = File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "play-qa").apply { mkdirs() }
-            File(directory, "$name.png").outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
-            // The app directory is removed when the connected test uninstalls the app; keep a pullable copy.
-            runCatching {
-                val shared = File("/sdcard/Download/dmsg-play-qa").apply { mkdirs() }
-                File(shared, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            }
+            file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
         } finally {
             bitmap.recycle()
         }
+        // The app directory is removed when the connected test uninstalls the app. Copy as the shell user,
+        // like the other QA screenshots, so later runs can overwrite the pullable copy.
+        shell(instrumentation, "mkdir -p /sdcard/Download/dmsg-play-qa")
+        shell(instrumentation, "cp " + file.absolutePath + " /sdcard/Download/dmsg-play-qa/$name.png")
+    }
+    private fun shell(instrumentation: android.app.Instrumentation, command: String) {
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
+    }
+    /** The review sheet is a separate dialog window; wait for it instead of relying on disabled system animations. */
+    private fun awaitReviewSheet() {
+        compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("play-review").assertIsDisplayed() }.isSuccess }
     }
     @Test fun reviewShowsActualOfferPhasesAndCannotDoubleStartWhilePreparing() {
         var view by mutableStateOf(PurchaseView(beneficiary="040g2081040g2081040g",offers=listOf(offer),canBuy=true))
@@ -64,8 +71,9 @@ class PlayPurchaseUiTest {
             PlayPurchaseContent(view,null,true,{view=view.copy(selected=it)},{},{},{view=view.copy(selected=null)}, {purchases++;view=view.copy(phase=PurchasePhase.PREPARING)}, {},{})
         } } } }
         compose.onNodeWithTag("play-offer-${offer.selection.id}").performScrollTo().performClick()
+        awaitReviewSheet()
         compose.onNodeWithText("040g2081040g2081040g").assertExists()
-        compose.onNodeWithText("Each year").assertIsDisplayed()
+        compose.onNodeWithText("Each year").performScrollTo().assertIsDisplayed()
         compose.runOnIdle { view = view.copy(beneficiary = null) }
         compose.onNodeWithTag("play-buy").assertIsNotEnabled()
         compose.runOnIdle { view = view.copy(beneficiary = "040g2081040g2081040g", cancelled = true) }
@@ -89,6 +97,7 @@ class PlayPurchaseUiTest {
             Text("UI fixture · no payment")
             PlayPurchaseContent(view,null,true,{},{},{},{view=view.copy(selected=null)},{attempts++},{},{})
         } } } }
+        awaitReviewSheet()
         compose.onNodeWithTag("play-buy").performScrollTo().assertIsNotEnabled()
         capture("qa-play-pending", "play-review")
         compose.onNodeWithText("Close").performScrollTo().performClick()
@@ -106,6 +115,11 @@ class PlayPurchaseUiTest {
         assertEquals(center, playManagementUri(pkg, emptyList(), now).toString())
         assertEquals(center, playManagementUri(pkg, listOf(receipt.copy(delivered = false)), now).toString())
         assertEquals(center, playManagementUri(pkg, listOf(receipt), now + 1uL).toString())
+        for (state in listOf("OnHold", "Paused")) {
+            assertEquals("$center?sku=example.pro&package=$pkg", playManagementUri(pkg, listOf(receipt.copy(state = state, expires = now - 1uL)), now).toString())
+        }
+        assertEquals(center, playManagementUri(pkg, listOf(receipt.copy(state = "Expired")), now).toString())
+        assertEquals(center, playManagementUri(pkg, listOf(receipt, receipt.copy(tokenHash = "22".repeat(32), state = "OnHold")), now).toString())
     }
 
     @Test fun currentPlanAndExternalPlanCardsDisableInvalidSelection() {

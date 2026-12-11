@@ -223,9 +223,13 @@ class PlayPurchaseCoordinator(private val client: ClientController, private val 
 
 internal fun playManagementUri(packageName: String, receipts: List<PlayReceipt>, now: ULong): Uri {
     val url = Uri.Builder().scheme("https").authority("play.google.com").path("/store/account/subscriptions")
+    // Paused and on-hold terms usually have passed their expiry; link them directly so payment can be fixed.
     val subscription = receipts.singleOrNull {
-        it.kind == PlayKind.SUBSCRIPTION && it.delivered && (it.expires ?: 0uL) > now &&
-            it.state in setOf("Active", "Grace", "Canceled")
+        it.kind == PlayKind.SUBSCRIPTION && it.delivered && when (it.state) {
+            "Active", "Grace", "Canceled" -> (it.expires ?: 0uL) > now
+            "OnHold", "Paused" -> true
+            else -> false
+        }
     }
     if (subscription != null) {
         url.appendQueryParameter("sku", subscription.product)
