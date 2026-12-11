@@ -1818,6 +1818,11 @@ html[dir='rtl'] .home .sb-conduit {
   margin-top: 0;
   margin-bottom: 28px;
 }
+/* The kicker is a paragraph inside .sub-head; keep the size of every kicker. */
+.home .dev-band-head .kicker {
+  margin-bottom: 16px;
+  font-size: 12px;
+}
 .home .dev-band-h2 {
   margin-bottom: 14px;
   font-size: clamp(25px, 2.8vw, 36px);
@@ -1961,7 +1966,10 @@ html:is([lang='ar'], [lang='ur'], [lang='bn'], [lang='th'])
     max-width: 132px;
     margin: 0 auto;
   }
-  .home .ev-gate-core .ev-route {
+  /* Stacked nodes have no routes, so no packets travel along them either. */
+  .home
+    .ev-gate-core
+    :is(.ev-route, .ev-pkt-halo, .ev-pkt-dot, .ev-pkt-diamond) {
     opacity: 0;
   }
 }

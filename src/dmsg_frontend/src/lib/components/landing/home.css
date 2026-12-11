@@ -2490,35 +2490,6 @@ html[dir='rtl'] .home .switch-row input:checked + .switch::after {
 .home .release h2 {
   font-size: clamp(38px, 4.4vw, 60px);
 }
-.home .platforms {
-  list-style: none;
-  margin: 30px 0;
-  padding: 0;
-  border-top: 1px solid var(--line-2);
-}
-.home .platforms li {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--line);
-}
-.home .platforms strong {
-  display: block;
-  font-size: 15px;
-  font-weight: 600;
-}
-.home .platforms small {
-  font-size: 13px;
-  color: var(--muted);
-}
-.home .release-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 24px;
-  margin-bottom: 14px;
-}
 
 .home .release .small {
   margin: 0;

@@ -33,9 +33,11 @@
         {/snippet}
       </Demo>
 
+      <!-- HeroArt captions itself as an interactive example. -->
       <Demo
         id="gatehouse"
         title={$t('devBandHeroArtTitle')}
+        label=""
         loadFigure={() => import('./HeroArt.svelte')}
       >
         <p class="demo-intro">{$t('heroTeammateAgent')}</p>

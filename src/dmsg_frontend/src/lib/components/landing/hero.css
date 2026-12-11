@@ -51,14 +51,6 @@
   width: 20px;
   height: 20px;
 }
-.home .hero-note + .hero-note {
-  margin-top: 6px;
-}
-.home .hero-note {
-  margin: 16px 0 0;
-  font-size: 13px;
-}
-
 /* The copy rises once on load, line by line; the figure follows. */
 @keyframes hero-rise {
   from {
@@ -91,8 +83,11 @@
 .home .hero-actions {
   animation-delay: 0.42s;
 }
-.home .hero-note {
-  animation-delay: 0.5s;
+.home .hero-all-platforms {
+  animation-delay: 0.48s;
+}
+.home .hero-trust-pills {
+  animation-delay: 0.54s;
 }
 .home .hero-art {
   animation: hero-in 1.1s var(--ease) 0.25s both;

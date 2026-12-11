@@ -17,6 +17,14 @@
   type Preset = 'wifi' | 'contract' | 'custom'
   type ViewMode = 'decrypted' | 'server' | 'tamper'
   type DocLine = { kind: 'h' | 'li' | 'p'; text: string }
+  /** One seal and everything its three views show. */
+  type Sealed = {
+    preset: Preset
+    bundle: SealedSandboxBundle
+    result: OpenedSandboxResult
+    tamperedKey: string
+    tamperRejected: boolean
+  }
 
   const SAMPLE_NETWORK = 'Studio-5G'
   const SAMPLE_ROOM_NOTE = 'Friday-Design-Room'
@@ -36,24 +44,21 @@
   let mounted = $state(false)
   let sealingPulse = $state(false)
 
-  let bundle = $state.raw<SealedSandboxBundle | null>(null)
-  let openedState = $state.raw<{
-    preset: Preset
-    result: OpenedSandboxResult
-  } | null>(null)
+  // Switching views only reads the latest seal, so it never races one in flight.
+  let sealed = $state.raw<Sealed | null>(null)
   let scrambledFrag = $state(FALLBACK_FRAG)
   let scrambledHex = $state('')
-  let tamperedKey = $state('')
-  let tamperRejected = $state(false)
 
   let runToken = 0
   let scrambleFrame = 0
   let pulseTimer: ReturnType<typeof setTimeout> | undefined
 
   const customText = $derived(customEdited ?? $t('sandboxCustomDefault'))
-  const opened = $derived(
-    openedState && openedState.preset === preset ? openedState.result : null
-  )
+  const bundle = $derived(sealed?.bundle ?? null)
+  const opened = $derived(sealed?.preset === preset ? sealed.result : null)
+  // Without WebCrypto the tamper view still shows what a wrong key does.
+  const tamperedKey = $derived(sealed?.tamperedKey ?? '#tampered-key…')
+  const tamperRejected = $derived(sealed?.tamperRejected ?? true)
 
   function parseDocLines(raw: string): DocLine[] {
     return raw
@@ -121,119 +126,71 @@
     }, 620)
   }
 
-  async function runSeal(
-    currentPreset: Preset,
-    noteText: string,
-    mode: ViewMode
-  ) {
+  function seal(currentPreset: Preset, noteText: string) {
+    if (currentPreset === 'wifi')
+      return sealSandboxSnapshot({
+        type: 'note',
+        title: $t('sandboxWifiTitle'),
+        fields: [
+          {
+            id: 'f0_network',
+            type: 'text',
+            label: $t('vaultFieldNetwork'),
+            section: '',
+            value: SAMPLE_NETWORK
+          },
+          {
+            id: 'f1_password',
+            type: 'concealed',
+            label: $t('commonPassword'),
+            section: '',
+            value: SAMPLE_ROOM_NOTE
+          }
+        ],
+        notes: $t('sandboxWifiNotes')
+      })
+    if (currentPreset === 'contract')
+      return sealSandboxDocument(
+        $t('sandboxContractName'),
+        $t('sandboxContractBody')
+      )
+    return sealSandboxDocument($t('sandboxCustomName'), noteText)
+  }
+
+  async function runSeal(currentPreset: Preset, noteText: string) {
     const token = ++runToken
     try {
-      let nextBundle: SealedSandboxBundle
-      if (currentPreset === 'wifi') {
-        nextBundle = await sealSandboxSnapshot({
-          type: 'note',
-          title: $t('sandboxWifiTitle'),
-          fields: [
-            {
-              id: 'f0_network',
-              type: 'text',
-              label: $t('vaultFieldNetwork'),
-              section: '',
-              value: SAMPLE_NETWORK
-            },
-            {
-              id: 'f1_password',
-              type: 'concealed',
-              label: $t('commonPassword'),
-              section: '',
-              value: SAMPLE_ROOM_NOTE
-            }
-          ],
-          notes: $t('sandboxWifiNotes')
-        })
-      } else if (currentPreset === 'contract') {
-        nextBundle = await sealSandboxDocument(
-          $t('sandboxContractName'),
-          $t('sandboxContractBody')
-        )
-      } else {
-        nextBundle = await sealSandboxDocument(
-          $t('sandboxCustomName'),
-          noteText
-        )
-      }
-      if (token !== runToken) return
-      bundle = nextBundle
-      fireConduitPulse()
-      animateScramble(
-        `${nextBundle.fragment.slice(0, 16)}…`,
-        nextBundle.cipherHexPreview
+      const next = await seal(currentPreset, noteText)
+      const result = await openSandboxShare(next)
+      const bad = tamperSandboxFragment(next.fragment)
+      const rejected = await openSandboxShare(next, bad).then(
+        () => false,
+        () => true
       )
-
-      if (mode === 'tamper') {
-        const bad = tamperSandboxFragment(nextBundle.fragment)
-        tamperedKey = `${bad.slice(0, 12)}…`
-        try {
-          await openSandboxShare(nextBundle, bad)
-          if (token === runToken) tamperRejected = false
-        } catch {
-          if (token === runToken) {
-            tamperRejected = true
-            openedState = null
-          }
-        }
-      } else {
-        tamperRejected = false
-        const result = await openSandboxShare(nextBundle)
-        if (token === runToken) openedState = { preset: currentPreset, result }
+      if (token !== runToken) return
+      sealed = {
+        preset: currentPreset,
+        bundle: next,
+        result,
+        tamperedKey: `${bad.slice(0, 12)}…`,
+        tamperRejected: rejected
       }
+      fireConduitPulse()
+      animateScramble(`${next.fragment.slice(0, 16)}…`, next.cipherHexPreview)
     } catch {
       // Non-WebCrypto test realms keep deterministic fallback view active.
     }
   }
 
-  async function selectView(next: ViewMode) {
+  function selectView(next: ViewMode) {
     viewMode = next
     fireConduitPulse()
-    if (!bundle) {
-      if (next === 'tamper') {
-        tamperedKey = '#tampered-key…'
-        tamperRejected = true
-      }
-      return
-    }
-    const token = ++runToken
-    const activePreset = preset
-    if (next === 'tamper') {
-      const bad = tamperSandboxFragment(bundle.fragment)
-      tamperedKey = `${bad.slice(0, 12)}…`
-      try {
-        await openSandboxShare(bundle, bad)
-        if (token === runToken) tamperRejected = false
-      } catch {
-        if (token === runToken) {
-          tamperRejected = true
-          openedState = null
-        }
-      }
-    } else {
-      tamperRejected = false
-      try {
-        const result = await openSandboxShare(bundle)
-        if (token === runToken) openedState = { preset: activePreset, result }
-      } catch {
-        // Ignore in restricted realms.
-      }
-    }
   }
 
   function pickPreset(next: Preset) {
     preset = next
     revealed = false
-    if (viewMode === 'tamper') {
-      viewMode = 'decrypted'
-      tamperRejected = false
-    }
+    if (viewMode === 'tamper') viewMode = 'decrypted'
   }
 
   $effect(() => {
@@ -242,9 +199,7 @@
     const note = customText
     if (!mounted || !activeLocale) return
     const delay = activePreset === 'custom' ? 90 : 0
-    const timer = setTimeout(() => {
-      void runSeal(activePreset, note, viewMode)
-    }, delay)
+    const timer = setTimeout(() => void runSeal(activePreset, note), delay)
     return () => clearTimeout(timer)
   })
 
@@ -388,7 +343,7 @@
         <button
           type="button"
           class="button secondary sb-reseal"
-          onclick={() => void runSeal(preset, customText, viewMode)}
+          onclick={() => void runSeal(preset, customText)}
         >
           <Glyph name="refresh" size={16} />
           <span>{$t('sandboxResealBtn')}</span>
@@ -401,11 +356,7 @@
       </div>
     </div>
 
-    <div
-      class="sb-conduit"
-      class:pulsing={sealingPulse}
-      aria-hidden="true"
-    >
+    <div class="sb-conduit" class:pulsing={sealingPulse} aria-hidden="true">
       <span class="sb-conduit-line"></span>
       <span class="sb-conduit-seal">
         <Glyph name="lock" size={18} />
@@ -429,9 +380,7 @@
               <span>{bundle ? bundle.shortUrl : FALLBACK_URL}</span><b
                 class="sb-frag"
                 class:tampered={viewMode === 'tamper'}
-                >{viewMode === 'tamper' && tamperedKey
-                  ? tamperedKey
-                  : scrambledFrag}</b
+                >{viewMode === 'tamper' ? tamperedKey : scrambledFrag}</b
               >
             </code>
           </div>
@@ -447,7 +396,7 @@
               type="button"
               class="chip-btn"
               aria-pressed={viewMode === 'decrypted'}
-              onclick={() => void selectView('decrypted')}
+              onclick={() => selectView('decrypted')}
             >
               <Glyph name="check" size={14} />
               <span>{$t('sandboxViewDecrypted')}</span>
@@ -456,7 +405,7 @@
               type="button"
               class="chip-btn"
               aria-pressed={viewMode === 'server'}
-              onclick={() => void selectView('server')}
+              onclick={() => selectView('server')}
             >
               <Glyph name="cloud" size={14} />
               <span>{$t('sandboxViewServer')}</span>
@@ -466,7 +415,7 @@
               class="chip-btn"
               class:armed={viewMode === 'tamper'}
               aria-pressed={viewMode === 'tamper'}
-              onclick={() => void selectView('tamper')}
+              onclick={() => selectView('tamper')}
             >
               <Glyph name="forbid" size={14} />
               <span>{$t('sandboxViewTamper')}</span>
@@ -514,7 +463,10 @@
                   <p class="sb-sample-note">{$t('commonProcessing')}</p>
                 {/if}
               {:else if opened?.secretPackage}
-                <div class="sb-opened-card" data-testid="sandbox-decrypted-view">
+                <div
+                  class="sb-opened-card"
+                  data-testid="sandbox-decrypted-view"
+                >
                   <p class="sb-verified">
                     <Glyph name="check" size={15} />
                     <span>{$t('sandboxVerifiedBadge')}</span>
@@ -557,7 +509,10 @@
                   {/if}
                 </div>
               {:else if preset === 'wifi'}
-                <div class="sb-opened-card" data-testid="sandbox-decrypted-view">
+                <div
+                  class="sb-opened-card"
+                  data-testid="sandbox-decrypted-view"
+                >
                   <p class="sb-verified">
                     <Glyph name="check" size={15} />
                     <span>{$t('sandboxVerifiedBadge')}</span>
@@ -588,7 +543,10 @@
                   <p class="sb-sample-note">{$t('sandboxWifiNotes')}</p>
                 </div>
               {:else}
-                <div class="sb-opened-card" data-testid="sandbox-decrypted-view">
+                <div
+                  class="sb-opened-card"
+                  data-testid="sandbox-decrypted-view"
+                >
                   <p class="sb-verified">
                     <Glyph name="check" size={15} />
                     <span>{$t('sandboxVerifiedBadge')}</span>

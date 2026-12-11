@@ -484,9 +484,6 @@
 .home .release .sec-head {
   margin-bottom: 0;
 }
-.home .release .release-actions {
-  margin-bottom: 18px;
-}
 .home .install {
   margin-top: 66px;
 }
@@ -822,9 +819,6 @@ html[dir='rtl'] .home .story-progress {
 
 /* ——— Blocks of the 2026-11 page: sub-headings, proof cards and the notes
    that sit beside a demo ——— */
-.home .section.slim {
-  padding: 28px 0;
-}
 .home .section-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1079,30 +1073,8 @@ html[dir='rtl'] .home .story-progress {
   line-height: 1.7;
   color: var(--muted);
 }
-.home .collab-band {
-  margin-top: 56px;
-  padding-top: 48px;
-  border-top: 1px solid var(--line-2);
-}
-.home .collab-band .sub-head {
-  margin-top: 0;
-}
 .home .walkthrough-group {
   margin-top: 48px;
-}
-.home .walkthrough-heading {
-  margin: 0 0 14px;
-  font: 600 12px/1.5 var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-html:is([lang='zh'], [lang='zh-Hant'], [lang='ar'], [lang='ur'])
-  .home
-  .walkthrough-heading {
-  font-family: inherit;
-  letter-spacing: 0;
-  text-transform: none;
 }
 @media (max-width: 900px) {
   .home .mail-facts {
@@ -1117,9 +1089,5 @@ html:is([lang='zh'], [lang='zh-Hant'], [lang='ar'], [lang='ur'])
   .home .mail-tabs button {
     padding: 12px 16px;
     font-size: 13px;
-  }
-  .home .collab-band {
-    margin-top: 40px;
-    padding-top: 36px;
   }
 }
