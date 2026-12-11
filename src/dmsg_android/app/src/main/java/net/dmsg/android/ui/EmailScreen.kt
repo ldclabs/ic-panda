@@ -518,14 +518,6 @@ fun EmailScreen(
                     } else {
                         MaterialTheme.colorScheme.page
                     }
-                    val startAction = if (item.canMarkRead) {
-                        SwipeRowAction(
-                            label = str(if (item.read) R.string.text_mark_unread_b10bd76 else R.string.text_mark_as_read_008b048),
-                            icon = if (item.read) Icons.Outlined.MarkEmailUnread else Icons.Outlined.MarkEmailRead,
-                            testTag = "email-swipe-read-${item.emailId}",
-                            onClick = { client.email.mark(item.emailId, read = !item.read) },
-                        )
-                    } else null
                     val archiveAction = if (item.canArchive) {
                         SwipeRowAction(
                             label = str(filingLabel(item, restore)),
@@ -534,6 +526,20 @@ fun EmailScreen(
                             onClick = { moveSingleWithUndo(item, if (restore) "inbox" else "archive") },
                         )
                     } else null
+                    // Unread messages mark as read on leading swipe; already-read messages archive
+                    // (or restore) directly, matching Gmail instead of toggling back to unread.
+                    val startAction = when {
+                        item.canMarkRead && !item.read -> SwipeRowAction(
+                            label = str(R.string.text_mark_as_read_008b048),
+                            icon = Icons.Outlined.MarkEmailRead,
+                            testTag = "email-swipe-read-${item.emailId}",
+                            onClick = { client.email.mark(item.emailId, read = true) },
+                        )
+                        archiveAction != null -> archiveAction.copy(
+                            testTag = "email-swipe-start-archive-${item.emailId}",
+                        )
+                        else -> null
+                    }
                     val trashAction = if (item.canTrash) {
                         SwipeRowAction(
                             label = str(R.string.contacts_delete),

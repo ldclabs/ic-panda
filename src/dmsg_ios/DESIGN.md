@@ -72,8 +72,9 @@ The diagnosis behind it is the 2026-11-23 UI quality review.
   search. Contacts opens from Account and from matching global search results. The email
   composer offers its own contact picker.
 - The mailbox picker names the active folder below search. The folder sheet shows Inbox unread
-  and Screener counts. Swipe a regular message to mark it read or unread, archive it,
-  return it to Inbox, or move it to Trash. The reader places the expandable address
+  and Screener counts. Swipe an unread message right to mark it read; swipe a read
+  message right or any message left to archive or return it to Inbox, or reveal Delete
+  on trailing swipe. The reader places the expandable address
   header above the subject and body. Up and down open adjacent messages in list order.
   Filing, reply and more actions share one bottom toolbar group, with Compose at the trailing edge.
   The reader shows the expanded message's subject above chronological, expandable sender previews.

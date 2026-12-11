@@ -168,7 +168,7 @@ internal fun SwipeActionRow(
     val allActions = buildList {
         startAction?.let(::add)
         addAll(endActions)
-    }
+    }.distinctBy { it.label }
 
     val startArmed = armedSide == 1
     val endArmed = armedSide == -1

@@ -188,12 +188,19 @@ class EmailListActionsDeviceTest {
             compose.onNodeWithTag("email-swipe-trash-legacy:1111").assertDoesNotExist()
             saveShot("02-swipe-legacy-light")
 
-            // Right swipe reveal (partial, below full-swipe threshold) shows Mark Unread button.
+            // Right swipe reveal on read message (regular-1) offers Archive; on unread message (regular-2) offers Mark as read.
             compose.onNodeWithTag("email-row-regular-1").performTouchInput {
                 swipeRight(startX = left + width * 0.15f, endX = left + width * 0.36f, durationMillis = 450)
             }
             compose.waitForIdle()
-            compose.onNodeWithTag("email-swipe-read-regular-1").assertIsDisplayed()
+            compose.onNodeWithTag("email-swipe-start-archive-regular-1").assertIsDisplayed()
+            saveShot("03-swipe-start-read-archive-light")
+
+            compose.onNodeWithTag("email-row-regular-2").performTouchInput {
+                swipeRight(startX = left + width * 0.15f, endX = left + width * 0.36f, durationMillis = 450)
+            }
+            compose.waitForIdle()
+            compose.onNodeWithTag("email-swipe-read-regular-2").assertIsDisplayed()
             saveShot("03-swipe-start-light")
 
             // Avatar tap enters multi-select mode and pins contextual batch bar.

@@ -548,10 +548,15 @@ struct MessagesView: View {
                         .tag("email:" + item.emailId)
                         .accessibilityIdentifier("email.row.\(item.emailId)")
                         .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                            if item.canMarkRead {
-                                Button(LocalizedStringKey(item.read ? "Mark as unread" : "Mark as read"),
-                                       systemImage: item.read ? "envelope.badge" : "envelope.open") {
-                                    Task { await markEmail(item, read: !item.read) }
+                            if item.canMarkRead && !item.read {
+                                Button("Mark as read", systemImage: "envelope.open") {
+                                    Task { await markEmail(item, read: true) }
+                                }.tint(Theme.forestFill)
+                            } else if item.canArchive {
+                                let restore = ["archive", "trash"].contains(item.folder)
+                                let filingLabel: LocalizedStringKey = restore ? (item.outgoing ? "Restore" : "Move to Inbox") : "Archive"
+                                Button(filingLabel, systemImage: restore ? "tray" : "archivebox") {
+                                    Task { await markEmail(item, folder: restore ? "inbox" : "archive") }
                                 }.tint(Theme.forestFill)
                             }
                         }
