@@ -117,6 +117,16 @@
   display: flex;
   align-items: center;
   gap: inherit;
+  position: static;
+  inset: auto;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
 }
 .home .site-header nav a::after {
   content: '';
@@ -180,10 +190,6 @@
 /* Sized so the headline and all of Fig. 1 fit a 16-inch MacBook's first
    screen (a 1728 × 960 viewport under the header). */
 
-.home .button .glyph {
-  width: 20px;
-  height: 20px;
-}
 .home .button.primary .glyph {
   transition: transform 0.25s var(--ease);
 }
@@ -393,7 +399,7 @@ html[dir='rtl'] .home .button.primary:hover .glyph-arrow-right {
   gap: 5px;
   padding: 3px 9px;
   border-radius: 99px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 550;
   color: var(--forest);
   background: var(--pale);
@@ -448,7 +454,7 @@ html[dir='rtl'] .home .button.primary:hover .glyph-arrow-right {
   min-width: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  font: 600 10.5px/18px var(--mono);
+  font: 600 12px/18px var(--mono);
   text-align: center;
   color: #fff;
   background: var(--amber);
@@ -534,7 +540,7 @@ html[dir='rtl'] .home .button.primary:hover .glyph-arrow-right {
   text-overflow: ellipsis;
 }
 .home .vi-text small {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 .home .vault-detail {
@@ -555,7 +561,7 @@ html[dir='rtl'] .home .button.primary:hover .glyph-arrow-right {
   display: flex;
   gap: 6px;
   margin: 0 0 10px;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .home .vd-meta span {
   padding: 1px 7px;
@@ -596,7 +602,7 @@ html[dir='rtl'] .home .button.primary:hover .glyph-arrow-right {
 .home .vd-note {
   min-height: 18px;
   margin: 8px 0 0;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .home .vd-body {
   margin: 0;
@@ -611,7 +617,7 @@ html[dir='rtl'] .home .button.primary:hover .glyph-arrow-right {
   align-items: center;
   gap: 6px;
   margin: 10px 0 0;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--forest);
 }
 .home .vd-sync.pending {
@@ -627,7 +633,7 @@ html[dir='rtl'] .home .button.primary:hover .glyph-arrow-right {
   padding: 0 12px;
   border-top: 1px solid var(--line);
   background: #f8faf6;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .home .win-status span {
   display: inline-flex;
@@ -643,7 +649,7 @@ html[dir='rtl'] .home .button.primary:hover .glyph-arrow-right {
   color: var(--amber);
 }
 .home .win-status code {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .home .win-locked {
@@ -699,7 +705,7 @@ html[dir='rtl'] .home .button.primary:hover .glyph-arrow-right {
 }
 .home .as-head code,
 .home .aw-source {
-  font: 11px/1.6 var(--mono);
+  font: 12px/1.6 var(--mono);
   padding: 1px 7px;
   border-radius: 4px;
   background: var(--paper-2);
@@ -841,7 +847,7 @@ html[dir='rtl'] .home .button.primary:hover .glyph-arrow-right {
   border-radius: 7px;
   background: #13281f;
   color: #a9c4b6;
-  font: 11.5px/1.5 var(--mono);
+  font: 12px/1.5 var(--mono);
 }
 .home .term-chips button:hover:not(:disabled) {
   color: #fff;
@@ -1035,7 +1041,7 @@ html[dir='rtl'] .home .button.primary:hover .glyph-arrow-right {
   padding: 1px 7px;
   border-radius: 4px;
   background: var(--paper-2);
-  font: 11px/1.6 var(--mono);
+  font: 12px/1.6 var(--mono);
   color: var(--muted);
 }
 .home .fl-head small {
@@ -1104,7 +1110,7 @@ html[dir='rtl'] .home .button.primary:hover .glyph-arrow-right {
   color: var(--ink);
 }
 .home .fl-text small {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -1114,7 +1120,7 @@ html[dir='rtl'] .home .button.primary:hover .glyph-arrow-right {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 550;
   white-space: nowrap;
   color: var(--muted);
@@ -1310,7 +1316,7 @@ html[dir='rtl'] .home .fl-bar {
 }
 .home .wl-small {
   margin: 6px 0 0;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 .home .wl-policy {
@@ -1356,7 +1362,7 @@ html[dir='rtl'] .home .fl-bar {
 }
 .home .wl-members small,
 .home .wl-voter small {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 .home .wl-orb {
@@ -1428,7 +1434,7 @@ html[dir='rtl'] .home .fl-bar {
   padding: 2px 9px;
   border-radius: 99px;
   background: var(--paper-2);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -1502,7 +1508,7 @@ html[dir='rtl'] .home .fl-bar {
   min-width: 0;
   padding-top: 7px;
   border-top: 3px solid var(--line);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
   hyphens: auto;
   transition:
@@ -1534,12 +1540,12 @@ html[dir='rtl'] .home .fl-bar {
   gap: 8px;
   min-width: 0;
   margin: 6px 0 0;
-  font: 11.5px/1.5 var(--mono);
+  font: 12px/1.5 var(--mono);
   color: var(--muted);
 }
 .home .wl-tx code {
   min-width: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--forest);
 }
 .home .wl-actions {
@@ -1576,7 +1582,7 @@ html[dir='rtl'] .home .fl-bar {
   flex-shrink: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
-  font: 600 11px var(--mono);
+  font: 600 12px var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #7fd1a7;
@@ -1663,7 +1669,7 @@ html[dir='rtl'] .home .fl-bar {
   font: 600 15px var(--mono);
 }
 .home .lab-agent code {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .home .lab-label {
@@ -1671,7 +1677,7 @@ html[dir='rtl'] .home .fl-bar {
   align-items: center;
   gap: 6px;
   margin: 18px 0 6px;
-  font: 600 11px var(--mono);
+  font: 600 12px var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -1780,7 +1786,7 @@ html[dir='rtl'] .home .switch-row input:checked + .switch::after {
 .home .who {
   flex-shrink: 0;
   padding-top: 2px;
-  font: 600 11px/1.5 var(--mono);
+  font: 600 12px/1.5 var(--mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--forest);
@@ -1842,7 +1848,7 @@ html[dir='rtl'] .home .switch-row input:checked + .switch::after {
 .home .call-in,
 .home .call-out {
   display: block;
-  font-size: 11.5px;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 .home .call-in {
@@ -1904,7 +1910,7 @@ html[dir='rtl'] .home .switch-row input:checked + .switch::after {
   gap: 2px 8px;
   padding: 8px 0;
   border-bottom: 1px dashed var(--line);
-  font: 11px/1.45 var(--mono);
+  font: 12px/1.45 var(--mono);
   animation: slide-in 0.35s var(--ease);
 }
 .home .lab-audit time {
@@ -1922,7 +1928,7 @@ html[dir='rtl'] .home .switch-row input:checked + .switch::after {
 }
 .home .lab-audit li code {
   grid-column: 1 / -1;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .home .lab-audit li.a-empty {
@@ -1984,7 +1990,7 @@ html[dir='rtl'] .home .switch-row input:checked + .switch::after {
 }
 .home .seq-head code {
   max-width: 100%;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -2094,7 +2100,7 @@ html[dir='rtl'] .home .switch-row input:checked + .switch::after {
 }
 .home .msg-label b {
   margin-inline-end: 3px;
-  font: 600 10.5px var(--mono);
+  font: 600 12px var(--mono);
   color: var(--forest);
 }
 .home .msg-label code {
@@ -2102,7 +2108,7 @@ html[dir='rtl'] .home .switch-row input:checked + .switch::after {
   padding: 0 5px;
   border-radius: 3px;
   background: var(--paper-2);
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -2208,7 +2214,7 @@ html[dir='rtl'] .home .switch-row input:checked + .switch::after {
 .home .aw-rows dd small {
   display: block;
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--amber);
 }
 .home .aw-rows code {
@@ -2369,11 +2375,11 @@ html[dir='rtl'] .home .switch-row input:checked + .switch::after {
   padding: 3px 9px;
   border-radius: 6px;
   background: #15302a;
-  font-size: 11.5px;
+  font-size: 12px;
   color: #8fa89b;
 }
 .home .meta code {
-  font-size: 11.5px;
+  font-size: 12px;
   color: #e6efe9;
 }
 .home .meta .size {
@@ -3051,7 +3057,7 @@ html:is([lang='ar'], [lang='ur'], [lang='bn'], [lang='th'])
     display: none;
   }
   .home .msg-label {
-    font-size: 11px;
+    font-size: 12px;
     padding: 0 2px;
   }
   .home .msg-label code {

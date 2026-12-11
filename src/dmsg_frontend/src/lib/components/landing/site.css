@@ -65,6 +65,9 @@ html:has(.dmsg-site) {
   margin: 0 0 20px;
   color: var(--muted);
 }
+.dmsg-site small {
+  font-size: 12.5px;
+}
 .dmsg-site a {
   color: inherit;
   text-decoration: none;
@@ -114,7 +117,11 @@ html:has(.dmsg-site) {
 }
 .dmsg-site .glyph {
   display: inline-block;
+  vertical-align: middle;
   flex-shrink: 0;
+}
+.dmsg-site .glyph-apple {
+  transform: translateY(-0.08em);
 }
 /* Arrows point along the reading direction. */
 html[dir='rtl'] .dmsg-site :is(.glyph-arrow-right, .glyph-arrow-up-right) {
@@ -159,6 +166,18 @@ html[dir='rtl'] .dmsg-site :is(.glyph-arrow-right, .glyph-arrow-up-right) {
   line-height: 1.4;
   min-height: 48px;
   text-align: center;
+  text-box: trim-both cap alphabetic;
+}
+.dmsg-site .button > span {
+  text-box: trim-both cap alphabetic;
+}
+.dmsg-site .button .glyph {
+  display: block;
+}
+html:is([lang='ar'], [lang='ur'], [lang='th'], [lang='hi'], [lang='bn'])
+  .dmsg-site
+  :is(.button, .button > span) {
+  text-box: normal;
 }
 .dmsg-site .button.primary {
   background: var(--action);
@@ -390,7 +409,7 @@ html[dir='rtl'] .dmsg-site :is(.glyph-arrow-right, .glyph-arrow-up-right) {
     gap: 16px;
   }
   .dmsg-site .eyebrow {
-    font-size: 11px;
+    font-size: 12px;
   }
   .dmsg-site .section {
     padding: 56px 0;

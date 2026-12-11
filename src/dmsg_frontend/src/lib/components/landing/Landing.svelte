@@ -13,12 +13,17 @@
   import { locale, localeDir, t, type MessageKey } from '$lib/i18n'
   import AgentPlayground from './AgentPlayground.svelte'
   import Brand from './Brand.svelte'
+  import CipherLanes from './CipherLanes.svelte'
   import Demo from './Demo.svelte'
-  import DesktopTour from './DesktopTour.svelte'
+  import DeveloperBand from './DeveloperBand.svelte'
   import FileLibrary from './FileLibrary.svelte'
   import Glyph from './Glyph.svelte'
-  import HeroArt from './HeroArt.svelte'
+  import HeroEveryday from './HeroEveryday.svelte'
   import Membership from './Membership.svelte'
+  import RoleStrip from './RoleStrip.svelte'
+  import ShareSandbox from './ShareSandbox.svelte'
+  import SmartDownloadCTA from './SmartDownloadCTA.svelte'
+  import WorkspaceSwitcher from './WorkspaceSwitcher.svelte'
   import type { GlyphName } from './glyphs'
   import { MARK } from './hero-art.js'
   import { reveal } from './motion'
@@ -27,6 +32,7 @@
   import './collaboration.css'
   import './hero.css'
   import './tour.css'
+  import './everyday.css'
 
   type Method = 'brew' | 'sh' | 'ps'
   type MailMode = 'native' | 'external'
@@ -52,45 +58,96 @@
       ]
     }
   }
-  const PLATFORMS: { glyph: GlyphName; name: string; key: MessageKey }[] = [
+  const APP_DOWNLOADS: {
+    glyph: GlyphName
+    name: string
+    desc: MessageKey
+    href: string
+    btnGlyph: GlyphName
+    cta: MessageKey
+  }[] = [
     {
       glyph: 'apple',
       name: 'iOS · iPadOS',
-      key: 'landingAvailableApp'
+      desc: 'landingAvailableApp',
+      href: APP_STORE,
+      btnGlyph: 'apple',
+      cta: 'downloadAppStore'
     },
     {
       glyph: 'google-play',
       name: 'Android',
-      key: 'landingAvailableGoogle'
+      desc: 'landingAvailableGoogle',
+      href: GOOGLE_PLAY,
+      btnGlyph: 'google-play',
+      cta: 'downloadGooglePlay'
     },
     {
       glyph: 'apple',
       name: 'macOS',
-      key: 'landingAppleSilicon'
+      desc: 'landingAppleSilicon',
+      href: MAC_APP,
+      btnGlyph: 'download',
+      cta: 'downloadMac'
     },
     {
       glyph: 'windows',
       name: 'Windows',
-      key: 'landingX64Desktop'
-    },
-    {
-      glyph: 'terminal',
-      name: 'Linux',
-      key: 'landingCommandLine'
+      desc: 'landingX64Desktop',
+      href: WINDOWS_APP,
+      btnGlyph: 'download',
+      cta: 'landingDownloadWindows'
     }
   ]
-  const DOWNLOADS: { href: string; glyph: GlyphName; key: MessageKey }[] = [
-    { href: APP_STORE, glyph: 'apple', key: 'downloadAppStore' },
-    { href: GOOGLE_PLAY, glyph: 'google-play', key: 'downloadGooglePlay' },
-    { href: MAC_APP, glyph: 'download', key: 'downloadMac' },
-    { href: WINDOWS_APP, glyph: 'download', key: 'landingDownloadWindows' }
-  ]
+  const LINUX_PLATFORM = 'Linux'
   const DOCS = '/_/docs'
-  // The public record of ICPanda DAO's SNS: proposals, votes and the
-  // canisters it controls.
   const GOVERNANCE =
     'https://dashboard.internetcomputer.org/sns/d7wvo-iiaaa-aaaaq-aacsq-cai'
   const RECOVERY = 'faq-recovery'
+  const SCREENER_COUNT = '2'
+  const INBOX_SAMPLES: {
+    from: string
+    address: string
+    subject: MessageKey
+    badge: MessageKey
+    detail: MessageKey
+    external?: boolean
+    attachment?: string
+    time: string
+    unread: boolean
+  }[] = [
+    {
+      from: 'Ada',
+      address: 'ada@dmsg.net',
+      subject: 'tourAuditNotes',
+      badge: 'tourPostQuantum',
+      detail: 'landingVerified',
+      attachment: 'release-assets.zip · 42 MB',
+      time: '09:12',
+      unread: true
+    },
+    {
+      from: 'Mei',
+      address: 'mei@partner.example',
+      subject: 'tourDraftCommunity',
+      badge: 'landingOpenPqmail1',
+      detail: 'landingExchangeCross',
+      time: '08:30',
+      unread: false
+    },
+    {
+      from: 'Billing',
+      address: 'billing@example.com',
+      subject: 'tourMonthly',
+      badge: 'tourExternalTls',
+      detail: 'landingMailWithout',
+      external: true,
+      time: '07:45',
+      unread: false
+    }
+  ]
+  let selectedMailIdx = $state(0)
+  const activeMail = $derived(INBOX_SAMPLES[selectedMailIdx])
 
   let menuOpen = $state(false)
   let compactNav = $state(false)
@@ -114,35 +171,20 @@
   let recoveryOpen = $state(false)
 
   const navigation = [
+    { id: 'collaboration', label: 'navShare' },
     { id: 'space', label: 'landingWorkspace' },
-    { id: 'mail', label: 'landingMailSharing' },
-    { id: 'agents', label: 'landingAiPermissions' },
+    { id: 'mail', label: 'commonEmail' },
+    { id: 'agents', label: 'navAiGuard' },
     { id: 'trust', label: 'landingPostQuantumTrust' },
     { id: 'membership', label: 'commonPricing' }
   ] as const
-  // Four 2.0 pillars in page order.
-  const benefits = [
-    {
-      id: 'space',
-      glyph: 'lock',
-      label: 'pillarVaultFiles'
-    },
-    {
-      id: 'mail',
-      glyph: 'mail',
-      label: 'pillarEncryptedEmail'
-    },
-    {
-      id: 'collaboration',
-      glyph: 'link',
-      label: 'landingNoSignup'
-    },
-    {
-      id: 'agents',
-      glyph: 'robot',
-      label: 'pillarScopedAi'
-    }
-  ] as const
+
+  const HERO_TRUST: MessageKey[] = [
+    'heroTrustFree',
+    'heroTrustNoToken',
+    'heroTrustSolo'
+  ]
+
   const EVERYDAY: {
     glyph?: GlyphName
     keys?: string[]
@@ -165,6 +207,7 @@
       text: 'landingMobilePassword'
     }
   ]
+
   const MAIL_MODES: Record<
     MailMode,
     {
@@ -179,18 +222,15 @@
       rows: [
         {
           term: 'landingPublicKey',
-          detail:
-            'landingVerified'
+          detail: 'landingVerified'
         },
         {
           term: 'landingEncryptionSignature',
-          detail:
-            'landingHybridX'
+          detail: 'landingHybridX'
         },
         {
           term: 'landingDevice',
-          detail:
-            'landingRevokingLost'
+          detail: 'landingRevokingLost'
         }
       ]
     },
@@ -200,22 +240,20 @@
       rows: [
         {
           term: 'landingOpenPqmail1',
-          detail:
-            'landingExchangeCross'
+          detail: 'landingExchangeCross'
         },
         {
           term: 'landingAddresses',
-          detail:
-            'landingReceiveSend'
+          detail: 'landingReceiveSend'
         },
         {
           term: 'landingPlainSmtp',
-          detail:
-            'landingMailWithout'
+          detail: 'landingMailWithout'
         }
       ]
     }
   }
+
   const UPLOAD: { title: MessageKey; text: MessageKey }[] = [
     {
       title: 'landingCreateUpload',
@@ -230,6 +268,7 @@
       text: 'landingAuthorized'
     }
   ]
+
   const BOUNDARIES: { title: MessageKey; text: MessageKey }[] = [
     {
       title: 'landingEncryption',
@@ -248,101 +287,49 @@
       text: 'landingRevokingDevice'
     }
   ]
+
   let section = $state('')
   const questions = $derived<{ id?: string; q: string; a: string[] }[]>([
     {
       q: $t('landingIUse'),
-      a: [
-        $t(
-          'landingYesUse'
-        )
-      ]
-    },
-    {
-      q: $t('landingSyncsAcross'),
-      a: [
-        $t(
-          'landingEncryptedVault'
-        )
-      ]
-    },
-    {
-      q: $t(
-        'landingDmsgEmail'
-      ),
-      a: [
-        $t(
-          'landingConventional'
-        )
-      ]
+      a: [$t('landingYesUse')]
     },
     {
       q: $t('landingDoRecipients'),
-      a: [
-        $t(
-          'landingNoRecipients'
-        )
-      ]
+      a: [$t('landingNoRecipients')]
     },
     {
-      q: $t(
-        'landingDoesPost'
-      ),
-      a: [
-        $t(
-          'landingHybridXWing'
-        )
-      ]
+      q: $t('landingSyncsAcross'),
+      a: [$t('landingEncryptedVault')]
     },
     {
-      q: $t(
-        'landingConnectedAi'
-      ),
-      a: [
-        $t(
-          'landingAiClient'
-        )
-      ]
+      q: $t('landingDmsgEmail'),
+      a: [$t('landingConventional')]
+    },
+    {
+      q: $t('landingConnectedAi'),
+      a: [$t('landingAiClient')]
     },
     {
       id: RECOVERY,
       q: $t('landingHappensI'),
-      a: [
-        $t(
-          'landingPrepareWhile'
-        ),
-        $t(
-          'landingChainRecoveryEnabled'
-        )
-      ]
+      a: [$t('landingPrepareWhile'), $t('landingChainRecoveryEnabled')]
     },
     {
-      q: $t(
-        'landingHappensIRevoke'
-      ),
-      a: [
-        $t(
-          'landingRevoking'
-        )
-      ]
+      q: $t('landingDoesPost'),
+      a: [$t('landingHybridXWing')]
     },
     {
-      q: $t(
-        'landingWhyDoes'
-      ),
-      a: [
-        $t(
-          'landingDmsgUses'
-        )
-      ]
+      q: $t('landingHappensIRevoke'),
+      a: [$t('landingRevoking')]
+    },
+    {
+      q: $t('landingWhyDoes'),
+      a: [$t('landingDmsgUses')]
     },
     {
       q: $t('landingDoPlans'),
-      a: [
-        $t(
-          'landingReviewLive'
-        )
-      ]
+      a: [$t('landingReviewLive')]
     }
   ])
 
@@ -439,24 +426,23 @@
     clearTimeout(copyTimer)
   })
 
-  // The header marks the section in the middle of the screen. Only the
-  // sections are observed: an anchor inside one, such as #collaboration, is
-  // marked by its section.
   onMount(() => {
     const detected = installFor(
       navigator.userAgent,
       navigator.maxTouchPoints
     ).href
-    if (DOWNLOADS.some((item) => item.href === detected)) {
+    if (APP_DOWNLOADS.some((item) => item.href === detected)) {
       preferredDownload = detected
     }
     const compact = matchMedia('(max-width: 1280px)')
     const updateNav = () => {
-      closeMenu()
-      compactNav = compact.matches
+      const next = compact.matches
+      if (next !== compactNav) closeMenu()
+      compactNav = next
     }
     updateNav()
     compact.addEventListener('change', updateNav)
+    addEventListener('resize', updateNav)
     const headerObserver = scrollSentinel
       ? new IntersectionObserver(([entry]) => {
           scrolled = !entry?.isIntersecting
@@ -475,7 +461,6 @@
       const target = document.getElementById(id)
       if (target) observer.observe(target)
     }
-    // A link to the recovery answer opens it.
     const showRecovery = () => {
       if (location.hash === `#${RECOVERY}`) recoveryOpen = true
     }
@@ -483,6 +468,7 @@
     addEventListener('hashchange', showRecovery)
     return () => {
       compact.removeEventListener('change', updateNav)
+      removeEventListener('resize', updateNav)
       headerObserver?.disconnect()
       observer.disconnect()
       removeEventListener('hashchange', showRecovery)
@@ -493,11 +479,16 @@
 <svelte:head><meta name="color-scheme" content="light" /></svelte:head>
 
 {#snippet headerDownload()}
-  <a class="button primary header-action" href="#release">{$t('commonDownload')}</a>
+  <a class="button primary header-action" href="#release"
+    >{$t('commonDownload')}</a
+  >
 {/snippet}
 
 <div class="dmsg-site home">
-  <div class="scroll-sentinel" bind:this={scrollSentinel} aria-hidden="true"
+  <div
+    class="scroll-sentinel"
+    bind:this={scrollSentinel}
+    aria-hidden="true"
   ></div>
   <a class="skip" href="#main">{$t('commonSkipContent')}</a>
   <header class="site-header" class:scrolled>
@@ -551,485 +542,423 @@
       <div class="wrap">
         <div class="hero-grid">
           <div class="hero-copy">
-            <p class="kicker hero-kicker"
-              >{$t(
-                'landingPrivate'
-              )}</p
-            >
-            <h1 id="hero-title"
-              ><span>{$t('heroKeepPrivate')}</span><span
-                >{$t('heroChooseAccess')}</span
-              ></h1
-            >
-            <p class="hero-lead"
-              >{$t(
-                'landingOnePost'
-              )}</p
-            >
+            <p class="kicker hero-kicker">{$t('heroKickerEveryday')}</p>
+            <h1 id="hero-title">
+              <span>{$t('heroHeadline1')}</span><span
+                >{$t('heroHeadline2')}</span
+              >
+            </h1>
+            <p class="hero-lead">{$t('heroSubtitleEveryday')}</p>
             <div class="hero-actions">
-              <a class="button primary" href="#release"
-                >{$t('downloadDmsg')}<Glyph name="arrow-right" /></a
-              >
-              <a class="button secondary" href="#space"
-                >{$t('landingSeeWorks')}</a
-              >
+              <SmartDownloadCTA />
+              <a class="button secondary" href="#collaboration">
+                <Glyph name="play" size={17} />
+                <span>{$t('ctaTryBrowserShare')}</span>
+              </a>
             </div>
-            <p class="hero-note"
-              >{$t(
-                'landingIphoneIpad'
-              )}</p
-            >
-            <p class="hero-note"
-              >{$t(
-                'landingStartFree'
-              )}</p
-            >
+            <p class="hero-all-platforms">
+              <a class="smart-cta-all" href="#release">
+                <span>{$t('ctaAllPlatforms')}</span>
+                <Glyph name="arrow-right" size={15} />
+              </a>
+            </p>
+            <ul class="hero-trust-pills">
+              {#each HERO_TRUST as pill}
+                <li>
+                  <Glyph name="check" size={16} />
+                  <span>{$t(pill)}</span>
+                </li>
+              {/each}
+            </ul>
           </div>
-          <HeroArt />
+          <HeroEveryday />
         </div>
-        <div class="value-strip">
-          {#each benefits as item}
-            <a href="#{item.id}"
-              ><Glyph name={item.glyph} size={20} /><strong
-                >{$t(item.label)}</strong
-              ><Glyph name="arrow-right" size={16} /></a
-            >
-          {/each}
-        </div>
+        <RoleStrip />
       </div>
     </section>
 
     <section
-      class="section band desktop"
+      class="section band"
+      id="collaboration"
+      aria-labelledby="sandbox-title"
+      tabindex="-1"
+    >
+      <div class="wrap">
+        <header class="sec-head" use:reveal>
+          <p class="kicker"><b>01</b>{$t('sandboxKicker')}</p>
+          <h2 id="sandbox-title">
+            {$t('sandboxTitle1')}<br /><span class="soft"
+              >{$t('sandboxTitle2')}</span
+            >
+          </h2>
+          <p class="sec-lead">{$t('sandboxLead')}</p>
+        </header>
+
+        <div use:reveal>
+          <ShareSandbox />
+        </div>
+
+        <div class="notes">
+          <article use:reveal style:--i={0}>
+            <Glyph name="link" size={24} />
+            <h3>{$t('landingExpiringFile')}</h3>
+            <p>{$t('landingSetValidity')}</p>
+          </article>
+          <article use:reveal style:--i={1}>
+            <Glyph name="cloud-down" size={24} />
+            <h3>{$t('landingCollectClient')}</h3>
+            <p>{$t('landingCreateWrite')}</p>
+            <span class="plan-badge">{$t('landingFileRequests')}</span>
+          </article>
+          <article use:reveal style:--i={2}>
+            <Glyph name="chat" size={24} />
+            <h3>{$t('landingInviteEncrypted')}</h3>
+            <p>{$t('landingCollaborate')}</p>
+          </article>
+        </div>
+
+        <Demo id="upload-flow" title={$t('landingInspectClient')} label="">
+          <p class="demo-intro">
+            <strong>{$t('landingCollecting')}</strong>
+          </p>
+          <ol class="upload-cards">
+            {#each UPLOAD as card, i}
+              <li>
+                <b>{i + 1}</b>
+                <h4>{$t(card.title)}</h4>
+                <p>{$t(card.text)}</p>
+              </li>
+            {/each}
+          </ol>
+          <p class="demo-intro">{$t('landingWriteCapability')}</p>
+          <div class="section-actions">
+            <span class="plan-badge">{$t('landingIncludedPlus')}</span>
+            <a class="button secondary" href="#membership"
+              >{$t('landingViewPlans')}</a
+            >
+            <a class="text-link" href="{DOCS}/cloud.md" data-sveltekit-reload>
+              {$t('landingReadEncryption')}<Glyph name="arrow-up-right" />
+            </a>
+          </div>
+        </Demo>
+      </div>
+    </section>
+
+    <section
+      class="section desktop"
       id="space"
       aria-labelledby="space-title"
       tabindex="-1"
     >
       <div class="wrap">
         <header class="sec-head" use:reveal>
-          <p class="kicker"><b>01</b>{$t('landingPrivateWorkspace')}</p>
-          <h2 id="space-title"
-            >{$t('landingEncryptedBefore')}<br /><span
-              class="soft">{$t('landingSyncedDevices')}</span
-            ></h2
-          >
-          <p class="sec-lead"
-            >{$t(
-              'landingManagePasswords'
-            )}</p
-          >
+          <p class="kicker"><b>02</b>{$t('landingPrivateWorkspace')}</p>
+          <h2 id="space-title">
+            {$t('workspaceTitle1')}<br /><span class="soft"
+              >{$t('workspaceTitle2')}</span
+            >
+          </h2>
+          <p class="sec-lead">{$t('workspaceLeadEveryday')}</p>
         </header>
-        <div class="notes">
-          <article use:reveal style:--i={0}
-            ><Glyph name="vault" size={24} /><h3
-              >{$t('landingVaultLocal')}</h3
-            ><p
-              >{$t(
-                'landingVaultRecords'
-              )}</p
-            ></article
-          >
-          <article use:reveal style:--i={1}
-            ><Glyph name="shield" size={24} /><h3
-              >{$t('landingDeviceDevice')}</h3
-            ><p
-              >{$t(
-                'landingApproveNew'
-              )}</p
-            ></article
-          >
-          <article use:reveal style:--i={2}
-            ><Glyph name="lock" size={24} /><h3
-              >{$t('landingHardwareLock')}</h3
-            ><p
-              >{$t(
-                'landingUnlockFast'
-              )}</p
-            ></article
-          >
-        </div>
-        <!-- Keeps links to the former desktop section working. -->
-        <div
-          class="sub-head story-anchor"
-          id="desktop"
-          tabindex="-1"
-          use:reveal
-        >
+
+        <div class="sub-head story-anchor" id="desktop" tabindex="-1" use:reveal>
           <h3>{$t('landingInsideDmsg')}</h3>
-          <p
-            >{$t(
-              'landingSwitchBetween'
-            )}</p
-          >
+          <p>{$t('landingSwitchBetween')}</p>
         </div>
-        <div use:reveal><DesktopTour /></div>
+
+        <div use:reveal>
+          <WorkspaceSwitcher />
+        </div>
+
+        <div class="notes">
+          <article use:reveal style:--i={0}>
+            <Glyph name="vault" size={24} />
+            <h3>{$t('landingVaultLocal')}</h3>
+            <p>{$t('landingVaultRecords')}</p>
+          </article>
+          <article use:reveal style:--i={1}>
+            <Glyph name="shield" size={24} />
+            <h3>{$t('landingDeviceDevice')}</h3>
+            <p>{$t('landingApproveNew')}</p>
+          </article>
+          <article use:reveal style:--i={2}>
+            <Glyph name="lock" size={24} />
+            <h3>{$t('landingHardwareLock')}</h3>
+            <p>{$t('landingUnlockFast')}</p>
+          </article>
+        </div>
+
         <ul class="everyday">
           {#each EVERYDAY as item, i}
-            <li use:reveal style:--i={i}
-              >{#if item.keys}<span class="keys" dir="ltr"
-                  >{#each item.keys as key}<kbd>{key}</kbd>{/each}</span
-                >{:else if item.glyph}<Glyph
-                  name={item.glyph}
-                  size={22}
-                />{/if}<h3>{$t(item.title)}</h3><p>{$t(item.text)}</p></li
-            >
+            <li use:reveal style:--i={i}>
+              {#if item.keys}
+                <span class="keys" dir="ltr">
+                  {#each item.keys as key}<kbd>{key}</kbd>{/each}
+                </span>
+              {:else if item.glyph}
+                <Glyph name={item.glyph} size={22} />
+              {/if}
+              <h3>{$t(item.title)}</h3>
+              <p>{$t(item.text)}</p>
+            </li>
           {/each}
         </ul>
+
         <Demo
           id="files"
-          title={$t(
-            'landingTryLocal'
-          )}
+          title={$t('landingTryLocal')}
           label={$t('landingInteractiveExample')}
         >
-          <p class="demo-intro"
-            >{$t(
-              'landingBackUp'
-            )}</p
-          >
+          <p class="demo-intro">{$t('landingBackUp')}</p>
           <FileLibrary />
         </Demo>
       </div>
     </section>
 
     <section
-      class="section"
+      class="section band"
       id="mail"
       aria-labelledby="mail-title"
       tabindex="-1"
     >
       <div class="wrap">
         <header class="sec-head" use:reveal>
-          <p class="kicker"
-            ><b>02</b>{$t('landingPostQuantumEmail')}</p
-          >
-          <h2 id="mail-title"
-            >{$t('landingPostQuantumEncryptedEmail')}<br /><span class="soft"
-              >{$t('landingNoManual')}</span
-            ></h2
-          >
-          <p class="sec-lead"
-            >{$t(
-              'landingSendEnd'
-            )}</p
-          >
+          <p class="kicker"><b>03</b>{$t('pillarEncryptedEmail')}</p>
+          <h2 id="mail-title">
+            {$t('mailTitleEveryday1')}<br /><span class="soft"
+              >{$t('mailTitleEveryday2')}</span
+            >
+          </h2>
+          <p class="sec-lead">{$t('mailLeadEveryday')}</p>
         </header>
-        <div class="notes">
-          <article use:reveal style:--i={0}
-            ><Glyph name="badge" size={24} /><h3
-              >{$t('landingCertifiedKeys')}</h3
-            ><p
-              >{$t(
-                'landingRecipientsX'
-              )}</p
-            ></article
-          >
-          <article use:reveal style:--i={1}
-            ><Glyph name="mail" size={24} /><h3
-              >{$t('landing25Mib')}</h3
-            ><p
-              >{$t(
-                'landingRecipientOwns'
-              )}</p
-            ></article
-          >
-          <article use:reveal style:--i={2}
-            ><Glyph name="members" size={24} /><h3
-              >{$t('landingEncrypted')}</h3
-            ><p
-              >{$t(
-                'landingContactsVcard'
-              )}</p
-            ></article
-          >
-        </div>
 
-        <div class="mail-compare" use:reveal>
-          <div
-            class="mail-tabs"
-            role="tablist"
-            aria-label={$t('landingCompareEmail')}
-          >
-            <button
-              bind:this={mailTabNative}
-              type="button"
-              role="tab"
-              id="mail-tab-native"
-              aria-controls="mail-panel-native"
-              aria-selected={mailMode === 'native'}
-              tabindex={mailMode === 'native' ? 0 : -1}
-              onclick={() => selectMailMode('native')}
-              onkeydown={onMailTabKeydown}
-              ><Glyph name="lock" size={16} />{$t(
-                MAIL_MODES.native.label
-              )}</button
-            >
-            <button
-              bind:this={mailTabExternal}
-              type="button"
-              role="tab"
-              id="mail-tab-external"
-              aria-controls="mail-panel-external"
-              aria-selected={mailMode === 'external'}
-              tabindex={mailMode === 'external' ? 0 : -1}
-              onclick={() => selectMailMode('external')}
-              onkeydown={onMailTabKeydown}
-              ><Glyph name="globe" size={16} />{$t(
-                MAIL_MODES.external.label
-              )}</button
-            >
-          </div>
-          {#each ['native', 'external'] as mode (mode)}
-            {@const item = MAIL_MODES[mode as MailMode]}
-            <div
-              role="tabpanel"
-              id="mail-panel-{mode}"
-              aria-labelledby="mail-tab-{mode}"
-              hidden={mailMode !== mode}
-              tabindex={mailMode === mode ? 0 : undefined}
-            >
-              <div class="mail-compare-body">
-                <p class="mail-mode-badge" class:ext={mode === 'external'}
-                  ><Glyph
-                    name={mode === 'external' ? 'globe' : 'shield'}
-                    size={15}
-                  />{$t(item.badge)}</p
+        <figure class="inbox-fig" use:reveal>
+          <div class="inbox-honesty crop-frame">
+            <header class="inbox-honesty-head">
+              <div class="inbox-win-title">
+                <span class="lights" aria-hidden="true"
+                  ><i></i><i></i><i></i></span
                 >
-                <dl class="mail-facts">
-                  {#each item.rows as row}
-                    <div><dt>{$t(row.term)}</dt><dd>{$t(row.detail)}</dd></div>
-                  {/each}
-                </dl>
+                <h3>{$t('mailInboxPreviewTitle')}</h3>
               </div>
-            </div>
-          {/each}
-        </div>
-
-        <div class="section-actions">
-          <a class="text-link" href="{DOCS}/email.md" data-sveltekit-reload
-            >{$t('landingReadPost')}<Glyph
-              name="arrow-up-right"
-            /></a
-          >
-          <a class="text-link" href="{DOCS}/pqmail.md" data-sveltekit-reload
-            >{$t('landingReadPqmail')}<Glyph
-              name="arrow-up-right"
-            /></a
-          >
-        </div>
-
-        <div class="collab-band story-anchor" id="collaboration" tabindex="-1">
-          <div class="sub-head" use:reveal>
-            <h3
-              >{$t(
-                'landingPeopleOutside'
-              )}</h3
-            >
-            <p
-              >{$t(
-                'landingReceiveClient'
-              )}</p
-            >
-          </div>
-          <div class="notes">
-            <article use:reveal style:--i={0}
-              ><Glyph name="cloud-down" size={24} /><h3
-                >{$t('landingCollectClient')}</h3
-              ><p
-                >{$t(
-                  'landingCreateWrite'
-                )}</p
-              ><span class="plan-badge"
-                >{$t('landingFileRequests')}</span
-              ></article
-            >
-            <article use:reveal style:--i={1}
-              ><Glyph name="link" size={24} /><h3
-                >{$t('landingExpiringFile')}</h3
-              ><p
-                >{$t(
-                  'landingSetValidity'
-                )}</p
-              ></article
-            >
-            <article use:reveal style:--i={2}
-              ><Glyph name="chat" size={24} /><h3
-                >{$t('landingInviteEncrypted')}</h3
-              ><p
-                >{$t(
-                  'landingCollaborate'
-                )}</p
-              ></article
-            >
-          </div>
-          <div class="section-actions">
-            <a class="button secondary" href="#membership"
-              >{$t('landingSeePlans')}</a
-            >
-            <a class="text-link" href="{DOCS}/cloud.md" data-sveltekit-reload
-              >{$t('landingReadEncryption')}<Glyph
-                name="arrow-up-right"
-              /></a
-            >
-          </div>
-          <Demo
-            id="upload-flow"
-            title={$t('landingInspectClient')}
-            label=""
-          >
-            <p class="demo-intro"
-              ><strong
-                >{$t(
-                  'landingCollecting'
-                )}</strong
-              ></p
-            >
-            <ol class="upload-cards">
-              {#each UPLOAD as card, i}
-                <li
-                  ><b>{i + 1}</b><h4>{$t(card.title)}</h4><p>{$t(card.text)}</p
-                  ></li
-                >
+              <span class="tp-chip">
+                <Glyph name="shield" size={13} />
+                <span>{$t('tourScreener', { count: SCREENER_COUNT })}</span>
+              </span>
+            </header>
+            <ul class="inbox-rows">
+              {#each INBOX_SAMPLES as mail, idx}
+                <li class:unread={mail.unread}>
+                  <button
+                    type="button"
+                    class="inbox-row-btn"
+                    aria-pressed={selectedMailIdx === idx}
+                    onclick={() => (selectedMailIdx = idx)}
+                  >
+                    <span class="tp-av">{mail.from[0]}</span>
+                    <span class="tp-mail-body">
+                      <span class="tp-mail-row">
+                        <b>{mail.from}</b>
+                        <code dir="ltr">{mail.address}</code>
+                      </span>
+                      <small>{$t(mail.subject)}</small>
+                      <span class="tp-mail-badges">
+                        <span class="tp-chip" class:ext={mail.external}>
+                          <Glyph
+                            name={mail.external ? 'globe' : 'lock'}
+                            size={12}
+                          />
+                          <span>{$t(mail.badge)}</span>
+                        </span>
+                        {#if mail.attachment}
+                          <span class="tp-chip ext">
+                            <Glyph name="link" size={12} />
+                            <bdi>{mail.attachment}</bdi>
+                          </span>
+                        {/if}
+                      </span>
+                    </span>
+                    <time dir="ltr">{mail.time}</time>
+                  </button>
+                </li>
               {/each}
-            </ol>
-            <p class="demo-intro"
-              >{$t(
-                'landingWriteCapability'
-              )}</p
-            >
-            <div class="section-actions">
-              <span class="plan-badge"
-                >{$t('landingIncludedPlus')}</span
+            </ul>
+            {#if activeMail}
+              <div
+                class="inbox-inspector"
+                class:ext={activeMail.external}
+                aria-live="polite"
               >
-              <a class="button secondary" href="#membership"
-                >{$t('landingViewPlans')}</a
-              >
-            </div>
-          </Demo>
+                <Glyph
+                  name={activeMail.external ? 'globe' : 'shield'}
+                  size={18}
+                />
+                <p>{$t(activeMail.detail)}</p>
+              </div>
+            {/if}
+          </div>
+          <figcaption class="mt-caption">
+            <small>{$t('commonInteractive')}</small>
+          </figcaption>
+        </figure>
+
+        <div class="notes">
+          <article use:reveal style:--i={0}>
+            <Glyph name="badge" size={24} />
+            <h3>{$t('landingCertifiedKeys')}</h3>
+            <p>{$t('landingRecipientsX')}</p>
+          </article>
+          <article use:reveal style:--i={1}>
+            <Glyph name="mail" size={24} />
+            <h3>{$t('landing25Mib')}</h3>
+            <p>{$t('landingRecipientOwns')}</p>
+          </article>
+          <article use:reveal style:--i={2}>
+            <Glyph name="members" size={24} />
+            <h3>{$t('landingEncrypted')}</h3>
+            <p>{$t('landingContactsVcard')}</p>
+          </article>
         </div>
+
+        <details class="deep-dive">
+          <summary>
+            <Glyph name="mail" size={18} />
+            <span>{$t('mailSpecSummary')}</span>
+            <Glyph name="arrow-right" size={18} />
+          </summary>
+          <div class="deep-body">
+            <div class="mail-compare">
+              <div
+                class="mail-tabs"
+                role="tablist"
+                aria-label={$t('landingCompareEmail')}
+              >
+                <button
+                  bind:this={mailTabNative}
+                  type="button"
+                  role="tab"
+                  id="mail-tab-native"
+                  aria-controls="mail-panel-native"
+                  aria-selected={mailMode === 'native'}
+                  tabindex={mailMode === 'native' ? 0 : -1}
+                  onclick={() => selectMailMode('native')}
+                  onkeydown={onMailTabKeydown}
+                >
+                  <Glyph name="lock" size={16} />{$t(MAIL_MODES.native.label)}
+                </button>
+                <button
+                  bind:this={mailTabExternal}
+                  type="button"
+                  role="tab"
+                  id="mail-tab-external"
+                  aria-controls="mail-panel-external"
+                  aria-selected={mailMode === 'external'}
+                  tabindex={mailMode === 'external' ? 0 : -1}
+                  onclick={() => selectMailMode('external')}
+                  onkeydown={onMailTabKeydown}
+                >
+                  <Glyph name="globe" size={16} />{$t(
+                    MAIL_MODES.external.label
+                  )}
+                </button>
+              </div>
+              {#each ['native', 'external'] as mode (mode)}
+                {@const item = MAIL_MODES[mode as MailMode]}
+                <div
+                  role="tabpanel"
+                  id="mail-panel-{mode}"
+                  aria-labelledby="mail-tab-{mode}"
+                  hidden={mailMode !== mode}
+                  tabindex={mailMode === mode ? 0 : undefined}
+                >
+                  <div class="mail-compare-body">
+                    <p class="mail-mode-badge" class:ext={mode === 'external'}>
+                      <Glyph
+                        name={mode === 'external' ? 'globe' : 'shield'}
+                        size={15}
+                      />{$t(item.badge)}
+                    </p>
+                    <dl class="mail-facts">
+                      {#each item.rows as row}
+                        <div>
+                          <dt>{$t(row.term)}</dt>
+                          <dd>{$t(row.detail)}</dd>
+                        </div>
+                      {/each}
+                    </dl>
+                  </div>
+                </div>
+              {/each}
+            </div>
+            <div class="section-actions">
+              <a class="text-link" href="{DOCS}/email.md" data-sveltekit-reload>
+                {$t('landingReadPost')}<Glyph name="arrow-up-right" />
+              </a>
+              <a
+                class="text-link"
+                href="{DOCS}/pqmail.md"
+                data-sveltekit-reload
+              >
+                {$t('landingReadPqmail')}<Glyph name="arrow-up-right" />
+              </a>
+            </div>
+          </div>
+        </details>
       </div>
     </section>
 
     <section
-      class="section band"
+      class="section"
       id="agents"
       aria-labelledby="agents-title"
       tabindex="-1"
     >
       <div class="wrap">
         <header class="sec-head" use:reveal>
-          <p class="kicker"><b>03</b>{$t('landingAiPermissionsLocal')}</p>
-          <h2 id="agents-title"
-            >{$t('landingConnectAi')}<br /><span class="soft"
-              >{$t('landingKeepSecrets')}</span
-            ></h2
-          >
-          <p class="sec-lead"
-            >{$t(
-              'landingGiveCompatible'
-            )}</p
-          >
+          <p class="kicker"><b>04</b>{$t('landingAiPermissionsLocal')}</p>
+          <h2 id="agents-title">
+            {$t('aiTitleEveryday1')}<br /><span class="soft"
+              >{$t('aiTitleEveryday2')}</span
+            >
+          </h2>
+          <p class="sec-lead">{$t('landingGiveCompatible')}</p>
         </header>
         <div class="notes">
-          <article use:reveal style:--i={0}
-            ><Glyph name="fingerprint" size={24} /><h3
-              >{$t('landingVerifiableAgent')}</h3
-            ><p
-              >{$t(
-                'landingAgentActs'
-              )}</p
-            ></article
-          >
-          <article use:reveal style:--i={1}
-            ><Glyph name="shield" size={24} /><h3
-              >{$t('landingMaskedSecrets')}</h3
-            ><p
-              >{$t(
-                'landingMcpVault'
-              )}</p
-            ></article
-          >
-          <article use:reveal style:--i={2}
-            ><Glyph name="pen" size={24} /><h3
-              >{$t('landingDeliberate')}</h3
-            ><p
-              >{$t(
-                'landingAgentsDraft'
-              )}</p
-            ></article
-          >
+          <article use:reveal style:--i={0}>
+            <Glyph name="shield" size={24} />
+            <h3>{$t('landingMaskedSecrets')}</h3>
+            <p>{$t('landingMcpVault')}</p>
+          </article>
+          <article use:reveal style:--i={1}>
+            <Glyph name="pen" size={24} />
+            <h3>{$t('landingDeliberate')}</h3>
+            <p>{$t('landingAgentsDraft')}</p>
+          </article>
+          <article use:reveal style:--i={2}>
+            <Glyph name="fingerprint" size={24} />
+            <h3>{$t('landingVerifiableAgent')}</h3>
+            <p>{$t('landingAgentActs')}</p>
+          </article>
         </div>
-        <Demo
-          id="permissions"
-          open
-          title={$t('landingToggleMcp')}
-        >
-          <p class="demo-intro"
-            >{$t(
-              'landingEnableRevoke'
-            )}</p
-          >
+        <Demo id="permissions" open title={$t('landingToggleMcp')}>
+          <p class="demo-intro">{$t('landingEnableRevoke')}</p>
           <AgentPlayground />
         </Demo>
-        <p class="side-note"
-          ><Glyph name="eye" size={18} />{$t(
-            'landingPlaintext'
-          )}</p
-        >
+        <p class="side-note">
+          <Glyph name="eye" size={18} />{$t('landingPlaintext')}
+        </p>
         <div class="section-actions">
-          <a class="text-link" href="{DOCS}/agents.md" data-sveltekit-reload
-            >{$t('landingReadMcp')}<Glyph
-              name="arrow-up-right"
-            /></a
-          >
+          <a class="text-link" href="{DOCS}/agents.md" data-sveltekit-reload>
+            {$t('landingReadMcp')}<Glyph name="arrow-up-right" />
+          </a>
           <a
             class="text-link"
             href="https://github.com/ldclabs/agent-protocols"
             target="_blank"
             rel="noopener noreferrer"
-            >{$t('landingExploreAgent')}<Glyph
-              name="arrow-up-right"
-            /></a
           >
-        </div>
-
-        <div class="walkthrough-group" use:reveal>
-          <p class="walkthrough-heading"
-            >{$t('landingDeveloper')}</p
-          >
-          <Demo
-            id="story"
-            title={$t('landingWalkThroughFive')}
-            loadFigure={() => import('./CollaborationStory.svelte')}
-          >
-            <p class="demo-intro"
-              >{$t(
-                'landingWalkThrough'
-              )}</p
-            >
-          </Demo>
-          <Demo
-            id="network"
-            title={$t('landingCompareAgent')}
-            loadFigure={() => import('./AgentNetwork.svelte')}
-          >
-            <p class="demo-intro"
-              >{$t(
-                'landingAutonomous'
-              )}</p
-            >
-          </Demo>
-          <Demo
-            id="terminal"
-            title={$t('landingTryDesktop')}
-            loadFigure={() => import('./DeviceDuo.svelte')}
-          >
-            <p class="demo-intro"
-              >{$t(
-                'landingScriptWorkflows'
-              )}</p
-            >
-          </Demo>
+            {$t('landingExploreAgent')}<Glyph name="arrow-up-right" />
+          </a>
         </div>
       </div>
     </section>
@@ -1042,188 +971,121 @@
     >
       <div class="wrap">
         <header class="sec-head" use:reveal>
-          <p class="kicker"
-            ><b>04</b>{$t('landingPostQuantumCryptography')}</p
-          >
-          <h2 id="trust-title"
-            >{$t('landingPostQuantumEncrypted')}<br /><span class="soft"
+          <p class="kicker"><b>05</b>{$t('landingPostQuantumCryptography')}</p>
+          <h2 id="trust-title">
+            {$t('landingPostQuantumEncrypted')}<br /><span class="soft"
               >{$t('landingPublicChain')}</span
-            ></h2
-          >
-          <p class="sec-lead"
-            >{$t(
-              'landingDeviceEncrypts'
-            )}</p
-          >
+            >
+          </h2>
+          <p class="sec-lead">{$t('landingDeviceEncrypts')}</p>
         </header>
+
+        <Demo id="privacy" open title={$t('landingInspectDevice')}>
+          <CipherLanes />
+        </Demo>
+
         <div class="proof-grid">
-          <article use:reveal style:--i={0}
-            ><h3
-              ><Glyph name="lock" size={22} /><span
-                >{$t(
-                  'landingHybridPost'
-                )}</span
-              ></h3
-            ><p
-              >{$t(
-                'landingVaultRoots'
-              )}</p
-            ><a
+          <article use:reveal style:--i={0}>
+            <h3>
+              <Glyph name="lock" size={22} /><span
+                >{$t('landingHybridPost')}</span
+              >
+            </h3>
+            <p>{$t('landingVaultRoots')}</p>
+            <a
               class="text-link"
               href="{DOCS}/encryption.md"
               data-sveltekit-reload
-              >{$t('landingReadEncryptionDesign')}<Glyph
-                name="arrow-up-right"
-              /></a
-            ></article
-          >
-          <article use:reveal style:--i={1}
-            ><h3
-              ><Glyph name="laptop" size={22} /><span
+            >
+              {$t('landingReadEncryptionDesign')}<Glyph name="arrow-up-right" />
+            </a>
+          </article>
+          <article use:reveal style:--i={1}>
+            <h3>
+              <Glyph name="laptop" size={22} /><span
                 >{$t('landingIcpCertified')}</span
-              ></h3
-            ><p
-              >{$t(
-                'landingClientsVerify'
-              )}</p
-            ><a class="text-link" href="{DOCS}/email.md" data-sveltekit-reload
-              >{$t('landingReadEmail')}<Glyph
-                name="arrow-up-right"
-              /></a
-            ></article
-          >
-          <article use:reveal style:--i={2}
-            ><h3
-              ><Glyph name="members" size={22} /><span
+              >
+            </h3>
+            <p>{$t('landingClientsVerify')}</p>
+            <a class="text-link" href="{DOCS}/email.md" data-sveltekit-reload>
+              {$t('landingReadEmail')}<Glyph name="arrow-up-right" />
+            </a>
+          </article>
+          <article use:reveal style:--i={2}>
+            <h3>
+              <Glyph name="members" size={22} /><span
                 >{$t('landingCanister')}</span
-              ></h3
-            ><p
-              >{$t(
-                'landingDmsgMainnet'
-              )}</p
-            ><a
+              >
+            </h3>
+            <p>{$t('landingDmsgMainnet')}</p>
+            <a
               class="text-link"
               href={GOVERNANCE}
               target="_blank"
               rel="noopener noreferrer"
-              >{$t('landingVerify')}<Glyph
-                name="arrow-up-right"
-              /></a
-            ></article
-          >
-          <article use:reveal style:--i={3}
-            ><h3
-              ><Glyph name="badge" size={22} /><span
+            >
+              {$t('landingVerify')}<Glyph name="arrow-up-right" />
+            </a>
+          </article>
+          <article use:reveal style:--i={3}>
+            <h3>
+              <Glyph name="badge" size={22} /><span
                 >{$t('landingHybridCose')}</span
-              ></h3
-            ><p
-              >{$t(
-                'landingFormal'
-              )}</p
-            ><a class="text-link" href="/_/verify"
-              >{$t('landingOpenLocal')}<Glyph
-                name="arrow-right"
-              /></a
-            ></article
-          >
+              >
+            </h3>
+            <p>{$t('landingFormal')}</p>
+            <a class="text-link" href="/_/verify">
+              {$t('landingOpenLocal')}<Glyph name="arrow-right" />
+            </a>
+          </article>
         </div>
+
         <div class="boundary-grid four" use:reveal>
           {#each BOUNDARIES as item}
-            <div><h3>{$t(item.title)}</h3><p>{$t(item.text)}</p></div>
+            <div>
+              <h3>{$t(item.title)}</h3>
+              <p>{$t(item.text)}</p>
+            </div>
           {/each}
         </div>
-        <Demo
-          id="privacy"
-          title={$t(
-            'landingInspectDevice'
-          )}
-          loadFigure={() => import('./CipherLanes.svelte')}
-        />
+
         <div class="trust-grid">
-          <article use:reveal style:--i={0}
-            ><h3
-              ><Glyph name="github" size={22} /><span
+          <article use:reveal style:--i={0}>
+            <h3>
+              <Glyph name="github" size={22} /><span
                 >{$t('landingOpenSource')}</span
-              ></h3
-            ><p
-              >{$t(
-                'landingAuditRust'
-              )}</p
-            ><a
+              >
+            </h3>
+            <p>{$t('landingAuditRust')}</p>
+            <a
               class="text-link"
               href={REPO}
               target="_blank"
               rel="noopener noreferrer"
-              >{$t('landingInspect')}<Glyph
-                name="arrow-up-right"
-              /></a
-            ></article
-          >
-          <article use:reveal style:--i={1}
-            ><h3
-              ><Glyph name="refresh" size={22} /><span
-                >{$t(
-                  'landingPrepareRecovery'
-                )}</span
-              ></h3
-            ><p
-              >{$t(
-                'landingChainRecovery'
-              )}</p
-            ><a
+            >
+              {$t('landingInspect')}<Glyph name="arrow-up-right" />
+            </a>
+          </article>
+          <article use:reveal style:--i={1}>
+            <h3>
+              <Glyph name="refresh" size={22} /><span
+                >{$t('landingPrepareRecovery')}</span
+              >
+            </h3>
+            <p>{$t('landingChainRecovery')}</p>
+            <a
               class="text-link"
               href="#{RECOVERY}"
               onclick={() => (recoveryOpen = true)}
-              >{$t('landingReadAccount')}<Glyph
-                name="arrow-right"
-              /></a
-            ></article
-          >
+            >
+              {$t('landingReadAccount')}<Glyph name="arrow-right" />
+            </a>
+          </article>
         </div>
       </div>
     </section>
 
-    <!-- Signing and shared funds continue the trust section on a light
-         ground, where their sample windows read as the app does. -->
-    <section class="section slim" aria-label={$t('landingPostQuantumTrust')}>
-      <div class="wrap">
-        <Demo
-          id="connect"
-          title={$t(
-            'landingApproveWebsite'
-          )}
-          label={$t('landingInteractive')}
-          loadFigure={() => import('./ConnectFlow.svelte')}
-        >
-          <p class="demo-intro"
-            >{$t(
-              'landingWebApplications'
-            )}</p
-          >
-          {#snippet afterFigure()}<p class="small"
-              >{$t(
-                'landingBridgePage'
-              )}</p
-            >{/snippet}
-        </Demo>
-        <Demo
-          id="wallets"
-          title={$t(
-            'landingCoordinate'
-          )}
-          loadFigure={() => import('./TeamWallet.svelte')}
-          label={$t(
-            'landingWallet'
-          )}
-        >
-          <p class="demo-intro"
-            >{$t(
-              'landingConfigure'
-            )}</p
-          >
-        </Demo>
-      </div>
-    </section>
+    <DeveloperBand />
 
     <Membership />
 
@@ -1233,86 +1095,106 @@
       aria-labelledby="release-title"
       tabindex="-1"
     >
-      <div class="wrap release-grid">
-        <div class="sec-head" use:reveal>
-          <p class="kicker"><b>06</b>{$t('landingDownloadInstall')}</p>
-          <h2 id="release-title"
-            >{$t('landingInstallDmsg')}<br /><span class="soft"
+      <div class="wrap">
+        <header class="sec-head" use:reveal>
+          <p class="kicker"><b>07</b>{$t('landingDownloadInstall')}</p>
+          <h2 id="release-title">
+            {$t('landingInstallDmsg')}<br /><span class="soft"
               >{$t('landingOnYour')}</span
-            ></h2
-          >
-          <p class="sec-lead"
-            >{$t(
-              'landingCreatePost'
-            )}</p
-          >
-          <ul class="platforms">
-            {#each PLATFORMS as platform}<li
-                ><Glyph name={platform.glyph} size={22} /><span
-                  ><strong>{platform.name}</strong><small
-                    >{$t(platform.key)}</small
-                  ></span
-                ></li
-              >{/each}
+            >
+          </h2>
+          <p class="sec-lead">{$t('landingCreatePost')}</p>
+        </header>
+
+        <div class="release-grid">
+          <ul class="release-apps" use:reveal>
+            {#each APP_DOWNLOADS as item}
+              {@const isPreferred = item.href === preferredDownload}
+              <li class:preferred={isPreferred}>
+                <div class="release-app-info">
+                  <span class="release-app-icon">
+                    <Glyph name={item.glyph} size={20} />
+                  </span>
+                  <span>
+                    <strong>{item.name}</strong>
+                    <small>{$t(item.desc)}</small>
+                  </span>
+                </div>
+                <a
+                  class={isPreferred ? 'button primary' : 'button secondary'}
+                  href={item.href}
+                >
+                  <Glyph name={item.btnGlyph} size={18} />
+                  <span>{$t(item.cta)}</span>
+                </a>
+              </li>
+            {/each}
           </ul>
-          <div class="release-actions"
-            >{#each DOWNLOADS as item}<a
-                class={item.href === preferredDownload
-                  ? 'button primary'
-                  : 'button secondary'}
-                href={item.href}
-                ><Glyph name={item.glyph} />{$t(item.key)}</a
-              >{/each}</div
-          >
-          <a
-            class="text-link"
-            href={RELEASE}
-            target="_blank"
-            rel="noopener noreferrer"
-            >{$t('landingReleasesCli')}<Glyph
-              name="arrow-up-right"
-            /></a
-          >
-        </div>
-        <div class="install" use:reveal>
-          <p class="install-heading">{$t('landingInstallCommand')}</p>
-          <div class="install-bar"
-            ><div
-              class="install-tabs"
-              role="group"
-              aria-label={$t('landingInstallMethod')}
-            >
-              {#each METHODS as id}<button
-                  type="button"
-                  aria-pressed={install === id}
-                  onclick={() => (install = id)}>{INSTALL[id].label}</button
-                >{/each}
-            </div></div
-          >
-          <div class="install-body">
-            {#each INSTALL[install].lines as line}<div class="install-line"
-                ><code dir="ltr"><span class="tp">$</span>{line}</code><button
-                  type="button"
-                  class="cc-copy"
-                  onclick={() => copy(line)}
-                  aria-label={$t('landingCopyCommand')}
-                  ><Glyph
-                    name={copied === line ? 'check' : 'copy'}
-                    size={16}
-                  /></button
-                ></div
-              >{/each}
-            <p class="install-note"
-              ><Glyph name="check" size={14} />{$t(
-                'landingCommandInstalls'
-              )}</p
-            >
-            <p
-              class="install-status"
-              class:visible={copyState === 'failed'}
-              class:sr-only={copyState !== 'failed'}
-              role="status">{copyStatus}</p
-            >
+
+          <div class="release-cli" use:reveal>
+            <div class="install">
+              <p class="install-heading">{$t('landingInstallCommand')}</p>
+              <div class="install-bar">
+                <div
+                  class="install-tabs"
+                  role="group"
+                  aria-label={$t('landingInstallMethod')}
+                >
+                  {#each METHODS as id}
+                    <button
+                      type="button"
+                      aria-pressed={install === id}
+                      onclick={() => (install = id)}>{INSTALL[id].label}</button
+                    >
+                  {/each}
+                </div>
+              </div>
+              <div class="install-body">
+                {#each INSTALL[install].lines as line}
+                  <div class="install-line">
+                    <code dir="ltr"><span class="tp">$</span>{line}</code>
+                    <button
+                      type="button"
+                      class="cc-copy"
+                      onclick={() => copy(line)}
+                      aria-label={$t('landingCopyCommand')}
+                    >
+                      <Glyph
+                        name={copied === line ? 'check' : 'copy'}
+                        size={16}
+                      />
+                    </button>
+                  </div>
+                {/each}
+                <p class="install-note">
+                  <Glyph name="check" size={14} />{$t('landingCommandInstalls')}
+                </p>
+                <p
+                  class="install-status"
+                  class:visible={copyState === 'failed'}
+                  class:sr-only={copyState !== 'failed'}
+                  role="status">{copyStatus}</p
+                >
+              </div>
+            </div>
+
+            <div class="release-cli-foot">
+              <div class="release-linux">
+                <Glyph name="terminal" size={18} />
+                <span>
+                  <strong>{LINUX_PLATFORM}</strong>
+                  <small>{$t('landingCommandLine')}</small>
+                </span>
+              </div>
+              <a
+                class="text-link"
+                href={RELEASE}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {$t('landingReleasesCli')}<Glyph name="arrow-up-right" />
+              </a>
+            </div>
           </div>
         </div>
       </div>
@@ -1325,93 +1207,92 @@
       tabindex="-1"
     >
       <div class="wrap two-col">
-        <header class="sec-head" use:reveal
-          ><p class="kicker"><b>07</b>{$t('landingFaq')}</p><h2 id="faq-title"
-            >{$t('landingTechnical')}</h2
-          ></header
-        >
+        <header class="sec-head" use:reveal>
+          <p class="kicker"><b>08</b>{$t('landingFaq')}</p>
+          <h2 id="faq-title">{$t('landingTechnical')}</h2>
+        </header>
         <div class="faq" use:reveal>
-          {#each questions as item}<details
+          {#each questions as item}
+            <details
               id={item.id}
               open={item.id ? recoveryOpen : undefined}
               ontoggle={(event) => {
                 if (item.id) recoveryOpen = event.currentTarget.open
               }}
-              ><summary>{item.q}<span aria-hidden="true"></span></summary
-              >{#each item.a as paragraph}<p>{paragraph}</p>{/each}</details
-            >{/each}
-          <div class="legacy-group"
-            ><h3>{$t('landingMigratingLegacy')}</h3><p
-              >{$t(
-                'landingOpenSettings'
-              )}</p
-            ><a class="text-link" href="/legacy" data-sveltekit-reload
-              >{$t('landingOpenRead')}<Glyph
-                name="arrow-up-right"
-              /></a
-            ></div
-          >
+            >
+              <summary>{item.q}<span aria-hidden="true"></span></summary>
+              {#each item.a as paragraph}<p>{paragraph}</p>{/each}
+            </details>
+          {/each}
+          <div class="legacy-group">
+            <h3>{$t('landingMigratingLegacy')}</h3>
+            <p>{$t('landingOpenSettings')}</p>
+            <a class="text-link" href="/legacy" data-sveltekit-reload>
+              {$t('landingOpenRead')}<Glyph name="arrow-up-right" />
+            </a>
+          </div>
         </div>
       </div>
     </section>
 
     <section class="closing" aria-labelledby="closing-title">
-      <div class="wrap" use:reveal
-        ><svg class="closing-mark" viewBox="0 0 42 48" aria-hidden="true"
-          ><mask
+      <div class="wrap" use:reveal>
+        <svg class="closing-mark" viewBox="0 0 42 48" aria-hidden="true">
+          <mask
             id="closing-cut"
             maskUnits="userSpaceOnUse"
             x="0"
             y="0"
             width="42"
             height="48"
-            ><rect width="42" height="48" fill="#fff" /><path
+          >
+            <rect width="42" height="48" fill="#fff" />
+            <path
               d={MARK.gem}
               stroke="#000"
               stroke-width="5"
               stroke-linejoin="round"
-            /></mask
-          ><g mask="url(#closing-cut)"
-            ><path d={MARK.post} /><path d={MARK.dome} /></g
-          ><path class="closing-gem" d={MARK.gem} /></svg
-        ><p class="kicker">{$t('landingPostQuantum')}</p
-        ><h2 id="closing-title"
-          >{$t('landingKeepWorkspace')}<br />{$t(
-            'landingGrantAccess'
-          )}</h2
-        ><p
-          >{$t(
-            'landingStartFreeVault'
-          )}</p
-        ><a class="button primary" href="#release"
-          >{$t('downloadDmsg')}<Glyph name="arrow-right" /></a
-        ></div
-      >
+            />
+          </mask>
+          <g mask="url(#closing-cut)">
+            <path d={MARK.post} /><path d={MARK.dome} />
+          </g>
+          <path class="closing-gem" d={MARK.gem} />
+        </svg>
+        <p class="kicker">{$t('landingPostQuantum')}</p>
+        <h2 id="closing-title">
+          {$t('landingKeepWorkspace')}<br />{$t('landingGrantAccess')}
+        </h2>
+        <p>{$t('landingStartFreeVault')}</p>
+        <SmartDownloadCTA />
+      </div>
     </section>
   </main>
-  <footer class="site-footer"
-    ><div class="wrap footer-row"
-      ><span
-        ><a href="https://panda.fans" target="_blank" rel="noopener noreferrer"
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <span>
+        <a href="https://panda.fans" target="_blank" rel="noopener noreferrer"
           >{$t('landingProductIcpanda')}</a
         >
-        {$t('landingChainRules')}</span
-      ><div class="footer-links"
-        ><a
+        {$t('landingChainRules')}
+      </span>
+      <div class="footer-links">
+        <a
           href={$locale.startsWith('zh') ? '/_/about.zh.html' : '/_/about.html'}
           data-sveltekit-reload>{$t('commonDocumentation')}</a
-        ><a href="/_/redeem">{$t('commonRedeemCode')}</a><a href="/_/privacy"
-          >{$t('commonPrivacyPolicy')}</a
-        ><a href="/_/terms">{$t('commonTermsService')}</a><a
-          href="/_/delete-account">{$t('commonDeleteAccount')}</a
-        ><a href="/_/support">{$t('commonSupport')}</a><a
-          href={GOVERNANCE}
-          target="_blank"
-          rel="noopener noreferrer">{$t('landingGovernance')}</a
-        ><a href={REPO} target="_blank" rel="noopener noreferrer">GitHub</a><a
-          href="#top">{$t('landingBackTop')}</a
-        ></div
-      ></div
-    ></footer
-  >
+        >
+        <a href="/_/redeem">{$t('commonRedeemCode')}</a>
+        <a href="/_/privacy">{$t('commonPrivacyPolicy')}</a>
+        <a href="/_/terms">{$t('commonTermsService')}</a>
+        <a href="/_/delete-account">{$t('commonDeleteAccount')}</a>
+        <a href="/_/support">{$t('commonSupport')}</a>
+        <a href={GOVERNANCE} target="_blank" rel="noopener noreferrer"
+          >{$t('landingGovernance')}</a
+        >
+        <a href={REPO} target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="#top">{$t('landingBackTop')}</a>
+      </div>
+    </div>
+  </footer>
 </div>

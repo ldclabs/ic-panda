@@ -37,9 +37,9 @@
 }
 .home .tour-group {
   margin: 10px 8px 3px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  color: #637769;
+  color: var(--muted);
 }
 .home .tour-group:first-child {
   margin-top: 0;
@@ -69,7 +69,7 @@
   color: var(--muted);
 }
 .home .tour-nav kbd {
-  font: 10.5px var(--mono);
+  font: 12px var(--mono);
   color: #7d8f84;
   opacity: 0;
   transition: opacity 0.2s;
@@ -144,8 +144,8 @@ html[dir='rtl'] .home .tour-progress {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
-  color: #637769;
+  font-size: 12px;
+  color: var(--muted);
 }
 .home .tour-rail button {
   display: grid;
@@ -195,14 +195,14 @@ html[dir='rtl'] .home .tour-progress {
   border: 1px solid var(--line);
   border-radius: 8px;
   font-size: 12px;
-  color: #637769;
+  color: var(--muted);
 }
 .home .tour-search kbd {
   padding: 1px 5px;
   border: 1px solid var(--line);
   border-radius: 4px;
   background: var(--paper-2);
-  font: 10.5px var(--mono);
+  font: 12px var(--mono);
 }
 .home .tour-pane {
   position: relative;
@@ -256,7 +256,7 @@ html[dir='rtl'] .home .tour-progress {
   margin-inline-start: auto;
   padding: 0 6px;
   border-radius: 9px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 18px;
   color: #fff;
   background: var(--forest);
@@ -269,8 +269,8 @@ html[dir='rtl'] .home .tour-progress {
   font-weight: 550;
 }
 .home .tp-list small {
-  font-size: 11.5px;
-  color: #637769;
+  font-size: 12px;
+  color: var(--muted);
 }
 .home :is(.tp-thread, .tp-item) {
   display: grid;
@@ -302,7 +302,7 @@ html[dir='rtl'] .home .tour-progress {
   gap: 5px;
   padding: 2px 8px;
   border-radius: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
   color: var(--forest);
@@ -344,9 +344,9 @@ html[dir='rtl'] .home .tour-progress {
   color: var(--ink);
 }
 .home .tour-view time {
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
-  color: #637769;
+  color: var(--muted);
 }
 .home .tp-msg p:not(.tp-who) {
   font-size: 13px;
@@ -357,7 +357,7 @@ html[dir='rtl'] .home .tour-progress {
   padding: 0 5px;
   border: 1px solid #a8c8b3;
   border-radius: 4px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--forest);
 }
 .home .tp-file {
@@ -394,8 +394,8 @@ html[dir='rtl'] .home .tour-progress {
   white-space: nowrap;
 }
 .home .tp-size {
-  font: 11.5px var(--mono);
-  color: #637769;
+  font: 12px var(--mono);
+  color: var(--muted);
 }
 .home .tp-state {
   display: inline-flex;
@@ -443,7 +443,7 @@ html[dir='rtl'] .home .tour-progress {
   font-size: 13px;
 }
 .home .tp-item dt {
-  color: #637769;
+  color: var(--muted);
 }
 .home .tp-item dd {
   display: flex;
@@ -510,8 +510,8 @@ html[dir='rtl'] .home .tour-progress {
   gap: 4px 8px;
 }
 .home .tp-mail-row code {
-  font: 11px var(--mono);
-  color: #637769;
+  font: 12px var(--mono);
+  color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -566,8 +566,8 @@ html[dir='rtl'] .home .tour-progress {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 11.5px var(--mono);
-  color: #637769;
+  font: 12px var(--mono);
+  color: var(--muted);
 }
 .home .tp-requests .waiting {
   border-radius: 8px;
@@ -607,7 +607,7 @@ html[dir='rtl'] .home .tour-progress {
   padding: 2px 6px;
   border: 1px solid var(--line);
   border-radius: 5px;
-  font: 11px var(--mono);
+  font: 12px var(--mono);
   color: var(--ink);
   background: var(--paper-2);
   overflow-wrap: anywhere;
@@ -617,7 +617,7 @@ html[dir='rtl'] .home .tour-progress {
   padding: 10px 12px;
   list-style: none;
   border-radius: 10px;
-  font: 11.5px/1.75 var(--mono);
+  font: 12px/1.75 var(--mono);
   color: #c6d5ca;
   background: var(--night);
 }
@@ -654,8 +654,8 @@ html[dir='rtl'] .home .tour-progress {
   border-radius: 10px;
 }
 .home .tp-balances small {
-  font: 11px var(--mono);
-  color: #637769;
+  font: 12px var(--mono);
+  color: var(--muted);
 }
 .home .tp-balances b {
   font-size: 18px;

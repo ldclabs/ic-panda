@@ -563,7 +563,7 @@ html:is([lang='zh'], [lang='ur'], [lang='bn'], [lang='th']) .home .sec-head h2 {
   .home .story-steps button {
     flex-direction: column;
     gap: 5px;
-    font-size: 11px;
+    font-size: 12px;
     padding: 12px 4px;
     text-align: center;
     line-height: 1.5;
@@ -643,7 +643,7 @@ html:is([lang='zh'], [lang='ur'], [lang='bn'], [lang='th']) .home .sec-head h2 {
     padding: 56px 0;
   }
   .home .closing .kicker {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

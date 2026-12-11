@@ -66,11 +66,6 @@ html[dir='rtl']
 
 html[dir='rtl']
   .dmsg-site
-  :is(
-    img[src$='/arrow-right.svg'],
-    img[src$='/arrow-up-right.svg'],
-    .glyph-arrow-right,
-    .glyph-arrow-up-right
-  ) {
+  :is(img[src$='/arrow-right.svg'], img[src$='/arrow-up-right.svg']) {
   transform: scaleX(-1);
 }

@@ -187,28 +187,96 @@
   }
 
   :global(.locale-picker-menu) {
+    --scrollbar-thumb: #607566;
+    --scrollbar-track: transparent;
     z-index: 10002;
-    min-width: 144px;
+    min-width: 156px;
     max-height: min(60vh, 420px);
     overflow-y: auto;
-    padding: 4px;
-    border: 1px solid #c5cedb;
-    border-radius: 8px;
+    overscroll-behavior: contain;
+    container-type: scroll-state;
+    padding: 6px;
+    border: 1px solid #c8d5ca;
+    border-radius: 10px;
     background: #fff;
-    color: #13181e;
+    color: #10251f;
     font-family: var(--locale-font, Inter, Archivo, ui-sans-serif, sans-serif);
-    box-shadow: 0 8px 32px rgb(9 11 15 / 16%);
+    box-shadow: 0 12px 32px -8px rgb(16 37 31 / 18%);
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
     animation: locale-picker-enter 140ms cubic-bezier(0.2, 0.6, 0.2, 1);
+  }
+  :global(.locale-picker-menu::before),
+  :global(.locale-picker-menu::after) {
+    content: '';
+    display: block;
+    position: sticky;
+    block-size: 12px;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  :global(.locale-picker-menu::before) {
+    inset-block-start: -6px;
+    margin-block-end: -12px;
+    background: radial-gradient(
+      farthest-side at 50% 0,
+      rgb(16 37 31 / 12%),
+      transparent
+    );
+  }
+  :global(.locale-picker-menu::after) {
+    inset-block-end: -6px;
+    margin-block-start: -12px;
+    background: radial-gradient(
+      farthest-side at 50% 100%,
+      rgb(16 37 31 / 12%),
+      transparent
+    );
+  }
+  @container scroll-state(scrollable: block-start) {
+    :global(.locale-picker-menu::before) {
+      opacity: 1;
+    }
+  }
+  @container scroll-state(scrollable: block-end) {
+    :global(.locale-picker-menu::after) {
+      opacity: 1;
+    }
+  }
+  @media (prefers-contrast: more) {
+    :global(.locale-picker-menu) {
+      --scrollbar-thumb: #000000;
+      --scrollbar-track: #ffffff;
+    }
+  }
+  @supports not (scrollbar-color: auto) {
+    :global(.locale-picker-menu) {
+      scrollbar-width: auto;
+    }
+    :global(.locale-picker-menu::-webkit-scrollbar) {
+      width: 8px;
+    }
+    :global(.locale-picker-menu::-webkit-scrollbar-track) {
+      background: var(--scrollbar-track);
+    }
+    :global(.locale-picker-menu::-webkit-scrollbar-thumb) {
+      background: var(--scrollbar-thumb);
+      border: 2px solid transparent;
+      border-radius: 999px;
+      background-clip: content-box;
+    }
   }
   :global(.locale-picker-item) {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 20px;
-    padding: 6px 10px;
-    border-radius: 2px;
+    padding: 7px 10px;
+    border-radius: 6px;
     outline: none;
-    color: #4c5460;
+    color: #4e6257;
     font-size: 14px;
     line-height: 20px;
     white-space: nowrap;
@@ -217,11 +285,12 @@
     transition: background-color 150ms;
   }
   :global(.locale-picker-item[data-state='checked']) {
-    color: #13181e;
-    font-weight: 500;
+    color: #10251f;
+    font-weight: 550;
   }
   :global(.locale-picker-item[data-highlighted]) {
-    background: #e7ecf3;
+    background: #eef3ec;
+    color: #10251f;
   }
   :global(.locale-picker-item[data-disabled]) {
     cursor: progress;
@@ -231,7 +300,7 @@
     width: 14px;
     height: 14px;
     flex-shrink: 0;
-    color: oklch(0.5 0.1 155);
+    color: #145c45;
   }
 
   .locale-picker-error {

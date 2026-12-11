@@ -1,6 +1,7 @@
 <script lang="ts">
   import { locale, t, type MessageKey } from '$lib/i18n'
   import Glyph from './Glyph.svelte'
+  import SmartDownloadCTA from './SmartDownloadCTA.svelte'
   import { reveal } from './motion'
   import membership from './membership.json'
 
@@ -91,66 +92,67 @@
 >
   <div class="wrap">
     <header class="sec-head" use:reveal>
-      <p class="kicker"><b>05</b>{$t('planPlansQuotas')}</p>
-      <h2 id="membership-title"
-        >{$t('planStartFree')}<br /><span class="soft"
+      <p class="kicker"><b>06</b>{$t('planPlansQuotas')}</p>
+      <h2 id="membership-title">
+        {$t('planStartFree')}<br /><span class="soft"
           >{$t('planScaleStorage')}</span
-        ></h2
-      >
-      <p class="sec-lead"
-        >{$t(
-          'planUsesSame'
-        )}</p
-      >
+        >
+      </h2>
+      <p class="sec-lead">{$t('planUsesSame')}</p>
     </header>
 
     <div class="plans" use:reveal>
       {#each plans as plan}
         <article class="plan" aria-labelledby={`membership-${plan.name}`}>
           <header class="plan-heading">
+            <div class="plan-pill-slot">
+              {#if plan.name === 'Free'}
+                <span class="plan-pill">{$t('planFreeBadge')}</span>
+              {:else if plan.name === 'Plus'}
+                <span class="plan-pill plus">{$t('planPlusBadge')}</span>
+              {/if}
+            </div>
             <h3 id={`membership-${plan.name}`}><bdi>{plan.name}</bdi></h3>
-            <p class="audience">{$t(planAudience[plan.name] ?? 'planAudienceFree')}</p>
-            <p class="price"
-              ><bdi>{price.format(plan.usd)}</bdi><span>{$t('planUsdYear')}</span
-              ></p
-            >
+            <p class="audience">
+              {$t(planAudience[plan.name] ?? 'planAudienceFree')}
+            </p>
+            <p class="price">
+              <bdi>{price.format(plan.usd)}</bdi><span
+                >{$t('planUsdYear')}</span
+              >
+            </p>
           </header>
           <dl>
-            <div class="storage"
-              ><dt>{$t('planEncryptedCloud')}</dt><dd
-                ><bdi>{number.format(plan.storage)} {plan.unit}</bdi></dd
-              ></div
-            >
-            <div
-              ><dt>{$t('planActiveDevices')}</dt><dd
-                >{number.format(plan.devices)}</dd
-              ></div
-            >
-            <div class="backup-limit"
-              ><dt>{$t('planCloudBackup')}</dt><dd
-                ><bdi>{number.format(plan.backupFileMiB)} MiB</bdi></dd
-              ></div
-            >
+            <div class="storage">
+              <dt>{$t('planEncryptedCloud')}</dt>
+              <dd><bdi>{number.format(plan.storage)} {plan.unit}</bdi></dd>
+            </div>
+            <div>
+              <dt>{$t('planActiveDevices')}</dt>
+              <dd>{number.format(plan.devices)}</dd>
+            </div>
+            <div class="backup-limit">
+              <dt>{$t('planCloudBackup')}</dt>
+              <dd><bdi>{number.format(plan.backupFileMiB)} MiB</bdi></dd>
+            </div>
           </dl>
-          <p class="plan-feature"
-            >{#if plan.fileRequests}<Glyph name="check" size={16} />{$t(
-                'planFileRequests',
-                { count: number.format(plan.emailAliases) }
-              )}{:else}<Glyph name="check" size={16} />{$t(
-                'planNativePq'
-              )}{/if}</p
-          >
+          <p class="plan-feature">
+            {#if plan.fileRequests}
+              <Glyph name="check" size={16} />{$t('planFileRequests', {
+                count: number.format(plan.emailAliases)
+              })}
+            {:else}
+              <Glyph name="check" size={16} />{$t('planNativePq')}
+            {/if}
+          </p>
         </article>
       {/each}
     </div>
 
     <details class="compare">
-      <summary
-        >{$t('planComparePlan')}<Glyph
-          name="arrow-right"
-          size={18}
-        /></summary
-      >
+      <summary>
+        {$t('planComparePlan')}<Glyph name="arrow-right" size={18} />
+      </summary>
       <!-- Focusable so the keyboard can scroll the table where it is wider than the screen. -->
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <div
@@ -161,94 +163,56 @@
       >
         <table>
           <thead>
-            <tr
-              ><td></td>{#each plans as plan}<th scope="col"
-                  ><bdi>{plan.name}</bdi></th
-                >{/each}</tr
-            >
+            <tr>
+              <td></td>
+              {#each plans as plan}
+                <th scope="col"><bdi>{plan.name}</bdi></th>
+              {/each}
+            </tr>
           </thead>
           <tbody>
             {#each rows as row}
-              <tr
-                ><th scope="row">{$t(row.label)}</th>{#each plans as plan}<td
-                    ><bdi>{row.value(plan)}</bdi></td
-                  >{/each}</tr
-              >
+              <tr>
+                <th scope="row">{$t(row.label)}</th>
+                {#each plans as plan}
+                  <td><bdi>{row.value(plan)}</bdi></td>
+                {/each}
+              </tr>
             {/each}
           </tbody>
         </table>
       </div>
       <div class="plan-notes">
-        <p
-          >{$t(
-            'planNativeDmsg'
-          )}</p
-        >
-        <p
-          >{$t(
-            'planFree1'
-          )}</p
-        >
-        <p
-          >{$t(
-            'planChannelLimits'
-          )}</p
-        >
-        <p
-          >{$t(
-            'planHostedAgentId'
-          )}</p
-        >
-        <p
-          >{$t(
-            'planMultisigWalletActivation'
-          )}</p
-        >
-        <p
-          >{$t(
-            'planCloudBackupFile'
-          )}</p
-        >
+        <p>{$t('planNativeDmsg')}</p>
+        <p>{$t('planFree1')}</p>
+        <p>{$t('planChannelLimits')}</p>
+        <p>{$t('planHostedAgentId')}</p>
+        <p>{$t('planMultisigWalletActivation')}</p>
+        <p>{$t('planCloudBackupFile')}</p>
       </div>
     </details>
 
     <div class="membership-details" use:reveal>
       <div class="included">
         <Glyph name="lock" size={22} />
-        <div
-          ><h3>{$t('planSecurityIncluded')}</h3><p
-            >{$t(
-              'planIncludesPost'
-            )}</p
-          ></div
-        >
+        <div>
+          <h3>{$t('planSecurityIncluded')}</h3>
+          <p>{$t('planIncludesPost')}</p>
+        </div>
       </div>
       <div class="subscribe">
         <h3>{$t('planManagePlans')}</h3>
-        <p
-          >{$t(
-            'planConfirmLive'
-          )}</p
-        >
+        <p>{$t('planConfirmLive')}</p>
         <div class="subscribe-actions">
-          <a class="button primary" href="#release"
-            >{$t('downloadDmsg')}<Glyph name="arrow-right" /></a
-          >
-          <a class="text-link" href="/_/redeem"
-            >{$t('planRedeemMembership')}<Glyph name="arrow-right" /></a
-          >
+          <SmartDownloadCTA />
+          <a class="text-link" href="/_/redeem">
+            {$t('planRedeemMembership')}<Glyph name="arrow-right" />
+          </a>
         </div>
       </div>
     </div>
     <div class="plan-notes">
-      <p
-        >{$t(
-          'planPricesChecked',
-          {
-            date: checkedAt
-          }
-        )}</p
-      >
+      <p>{$t('planPricesChecked', { date: checkedAt })}</p>
     </div>
   </div>
 </section>
@@ -261,7 +225,7 @@
   }
   .plan {
     display: grid;
-    grid-row: span 5;
+    grid-row: span 8;
     grid-template-rows: subgrid;
     min-width: 0;
     padding: 32px 24px;
@@ -277,7 +241,16 @@
   }
   .plan-heading {
     display: grid;
-    grid-template-rows: auto minmax(48px, auto) auto;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+  }
+  .plan-pill-slot {
+    display: flex;
+    align-items: flex-end;
+    margin-bottom: 10px;
+  }
+  .plan-pill-slot:empty {
+    margin-bottom: 0;
   }
   .plan h3 {
     margin: 0 0 8px;
@@ -489,6 +462,8 @@
       grid-template-columns: minmax(0, 1fr);
     }
     .plan:nth-child(n) {
+      grid-row: auto;
+      grid-template-rows: auto;
       padding: 28px 0;
       border-inline-start: 0;
     }
@@ -496,6 +471,14 @@
       border-top: 1px solid var(--line-2);
     }
     .plan-heading {
+      grid-row: auto;
+      grid-template-rows: auto;
+    }
+    .plan-pill-slot:empty {
+      display: none;
+    }
+    dl {
+      grid-row: auto;
       grid-template-rows: auto;
     }
     .plan-feature:empty {
