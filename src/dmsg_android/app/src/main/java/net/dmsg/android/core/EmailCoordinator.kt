@@ -781,9 +781,32 @@ class EmailCoordinator(private val client: ClientController) {
     }
 
     fun mark(emailId: String, folder: String? = null, read: Boolean? = null, starred: Boolean? = null, onDone: () -> Unit = {}) {
+        if (client.state.value.session != null) {
+            emails.value()?.let { current ->
+                val idx = current.indexOfFirst { it.emailId == emailId }
+                if (idx >= 0) {
+                    val item = current[idx]
+                    val target = if (folder == "inbox" && item.outgoing) "sent" else folder
+                    val updated = if (target != null && lastFolder != "all" && target != lastFolder) {
+                        current.filterNot { it.emailId == emailId }
+                    } else {
+                        current.toMutableList().apply {
+                            set(idx, item.copy(
+                                folder = target ?: item.folder,
+                                read = read ?: item.read,
+                                starred = starred ?: item.starred,
+                            ))
+                        }
+                    }
+                    emails.accept(emails.begin(keep = true), updated)
+                }
+            }
+        }
         client.perform({ core ->
             core.emailMark(emailId, folder, read, starred)
-        }, key = "email:mark:$emailId") {
+        }, key = "email:mark:$emailId", onError = {
+            browse(lastFolder, lastQuery, syncRemote = false)
+        }) {
             browse(lastFolder, lastQuery, syncRemote = false)
             client.notices.refresh()
             detail.value()?.takeIf { it.summary.emailId == emailId }?.let { current ->

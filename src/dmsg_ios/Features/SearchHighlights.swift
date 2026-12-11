@@ -208,7 +208,7 @@ struct GlobalSearchResultsContent: View {
                         }
                     }
                     if !model.localAccount && !result.channels.isEmpty {
-                        Section("Conversations") {
+                        Section("Channels") {
                             ForEach(result.channels) { hit in
                                 Button {
                                     model.openGlobalChannelHit(hit.id)

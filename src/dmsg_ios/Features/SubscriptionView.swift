@@ -99,7 +99,7 @@ struct SubscriptionView: View {
                         .accessibilityIdentifier("plan.effective")
                     if !plan.needsRefresh() {
                         LabeledContent("Storage limit", value: fileLimit(plan.limits.storageBytes))
-                        LabeledContent("Conversation limit", value: plan.limits.activeChannels.formatted())
+                        LabeledContent("Channel limit", value: plan.limits.activeChannels.formatted())
                         LabeledContent("Monthly execution limit", value: plan.limits.monthlyExecutionUnits.formatted())
                         if plan.source == "Expired" { Text("Your paid membership has ended. You are now on Free.").foregroundStyle(.secondary).accessibilityIdentifier("plan.expired") }
                     }
@@ -135,7 +135,7 @@ struct SubscriptionView: View {
                     LabeledContent("Reserved for uploads", value: fileLimit(cloud.reserved))
                     if let remaining = cloud.remaining { LabeledContent("Remaining", value: fileLimit(remaining)) }
                     if let used = cloud.activeChannels, let limit = cloud.channelLimit {
-                        LabeledContent("Active conversations", value: "\(used.formatted()) / \(limit.formatted())")
+                        LabeledContent("Active channels", value: "\(used.formatted()) / \(limit.formatted())")
                     }
                 }
                 if let execution = usage?.execution {
@@ -511,7 +511,7 @@ private struct UsageSummary: View {
             }
             HStack(alignment: .top, spacing: 16) {
                 if let used = usage.cloud?.activeChannels, let limit = usage.cloud?.channelLimit, limit > 0 {
-                    meter("Active conversations", used: used, limit: limit)
+                    meter("Active channels", used: used, limit: limit)
                 }
                 if let execution = usage.execution, execution.allowed > 0 {
                     meter("Monthly execution units", used: execution.charged, limit: execution.allowed)

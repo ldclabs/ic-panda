@@ -417,7 +417,7 @@
     <string name="nearby_verification_code" formatted="false">"تصدیقی کوڈ"</string>
     <string name="nearby_waiting_accept" formatted="false">"وصول کنندہ کی منظوری کا انتظار ہے…"</string>
     <string name="nearby_waiting_sender" formatted="false">"بھیجنے والے کا انتظار ہے…"</string>
-    <string name="no_conversations_yet" formatted="false">"ابھی تک کوئی بات چیت نہیں ہے"</string>
+    <string name="no_conversations_yet" formatted="false">"ابھی تک کوئی چینل نہیں"</string>
     <string name="no_matches" formatted="false">"کوئی مماثل نتیجہ نہیں"</string>
     <string name="offline_account" formatted="false">"مقامی اکاؤنٹ"</string>
     <string name="operation_failed_code" formatted="true">"یہ عمل مکمل نہیں ہو سکا۔ کوڈ: %1$s"</string>
@@ -529,7 +529,7 @@
     <string name="search_member_label" formatted="false">"ممبر"</string>
     <string name="search_newer_messages" formatted="false">"نئے پیغامات لوڈ کریں"</string>
     <string name="search_next_match" formatted="false">"اگلا نتیجہ"</string>
-    <string name="search_open_in_conversation" formatted="false">"گفتگو میں کھولیں"</string>
+    <string name="search_open_in_conversation" formatted="false">"چینل میں کھولیں"</string>
     <string name="search_prev_match" formatted="false">"پچھلا نتیجہ"</string>
     <string name="search_query_limit" formatted="false">"تلاش کے لیے زیادہ سے زیادہ 200 حروف لکھیں۔"</string>
     <string name="search_scope_all" formatted="false">"سب"</string>
@@ -564,7 +564,7 @@
     <string name="text_a_bound_login_can_recover_uploaded_content_after_the_waiting_peri_491ba41" formatted="false">"منسلک لاگ ان شناخت انتظار کی مدت کے بعد اپ لوڈ کردہ مواد بازیاب کر سکتی ہے۔ چوری شدہ شناخت بھی ایسا کر سکتی ہے، اگر مجاز آلہ بروقت منسوخ نہ کرے۔"</string>
     <string name="text_a_change_is_scheduled_for_the_next_term_current_benefits_remain_u_3f898e4" formatted="false">"اگلی مدت کے لیے تبدیلی طے ہے۔ تب تک موجودہ فوائد برقرار رہیں گے۔"</string>
     <string name="text_a_chosen_image_stays_local_until_you_publish_published_images_are_d7df855" formatted="false">"منتخب تصویر شائع کرنے تک مقامی رہتی ہے۔ شائع شدہ تصاویر عوامی ہوتی ہیں؛ حوالہ ہٹانے سے دوسروں کی نقول واپس نہیں لی جا سکتیں۔"</string>
-    <string name="text_a_conversation_for_two_accounts_7ba9e18" formatted="false">"دو اکاؤنٹس کے درمیان گفتگو۔"</string>
+    <string name="text_a_conversation_for_two_accounts_7ba9e18" formatted="false">"دو اکاؤنٹس کے لیے ایک چینل۔"</string>
     <string name="text_a_copy_was_saved_to_the_location_you_chose_3141816" formatted="false">"منتخب جگہ پر ایک نقل محفوظ ہو گئی۔"</string>
     <string name="text_a_deletion_marker_will_sync_to_your_other_devices_version_history_18e2556" formatted="false">"حذف کرنے کا نشان دوسرے آلات سے ہم وقت ہو گا۔ نسخوں کی تاریخ برقرار رہے گی۔"</string>
     <string name="text_a_download_session_is_a_retrieval_allowance_not_a_count_of_file_r_2ef4376" formatted="false">"ڈاؤن لوڈ سیشن حصول کی حد ہے، فائل پڑھنے کی گنتی نہیں۔ میعاد ختم ہونے یا اجازت واپس لینے سے محفوظ نقول نہیں مٹتیں۔"</string>
@@ -602,7 +602,7 @@
     <string name="text_action_91069d1" formatted="false">"کارروائیاں"</string>
     <string name="text_actions_for_342986f" formatted="false">"اس کے لیے اعمال: "</string>
     <string name="text_active_45e5d33" formatted="false">"فعال"</string>
-    <string name="text_active_conversations_edbf7fc" formatted="false">"فعال گفتگو"</string>
+    <string name="text_active_conversations_edbf7fc" formatted="false">"فعال چینلز"</string>
     <string name="text_active_copies_0be2cd6" formatted="false">"فعال نقول"</string>
     <string name="text_active_devices_2bf39f3" formatted="false">"فعال آلات"</string>
     <string name="text_active_file_request_links_67f03f4" formatted="false">"فائل کی درخواست کے فعال لنکس"</string>
@@ -635,7 +635,7 @@
     <string name="text_administrative_approvals_9bcbce8" formatted="false">"انتظامی منظوریاں"</string>
     <string name="text_administrator_f8e6ab3" formatted="false">"ایڈمنسٹریٹر"</string>
     <string name="text_advanced" formatted="false">"اعلی درجے کی"</string>
-    <string name="text_after_creation_invite_an_account_to_start_the_conversation_b389453" formatted="false">"بنانے کے بعد گفتگو شروع کرنے کے لیے اکاؤنٹ کو دعوت دیں۔"</string>
+    <string name="text_after_creation_invite_an_account_to_start_the_conversation_b389453" formatted="false">"بنانے کے بعد، چینل شروع کرنے کے لیے ایک اکاؤنٹ مدعو کریں۔"</string>
     <string name="text_agent_delegation_968a5a8" formatted="false">"ایجنٹ کو اختیار سونپنا"</string>
     <string name="text_agent_id_badfded" formatted="false">"ایجنٹ کی شناخت"</string>
     <string name="text_agents_dcfd6ed" formatted="false">"ایجنٹس"</string>
@@ -709,9 +709,9 @@
     <string name="text_approved_by_808eaa3" formatted="false">"کی طرف سے منظور شدہ: "</string>
     <string name="text_approver_43b6413" formatted="false">"منظور کرنے والا"</string>
     <string name="text_archive_0f0188e" formatted="false">"محفوظ شدہ دستاویزات"</string>
-    <string name="text_archive_conversation_c2331b7" formatted="false">"آرکائیو گفتگو"</string>
+    <string name="text_archive_conversation_c2331b7" formatted="false">"چینل محفوظ کریں"</string>
     <string name="text_archive_old_address_cf85f39" formatted="false">"پرانا پتہ محفوظ کریں"</string>
-    <string name="text_archive_this_conversation_5b3cbfa" formatted="false">"یہ گفتگو محفوظ شدہ گفتگو میں منتقل کریں؟"</string>
+    <string name="text_archive_this_conversation_5b3cbfa" formatted="false">"کیا اس چینل کو محفوظ کریں؟"</string>
     <string name="text_archived_fafdfe8" formatted="false">"محفوظ شدہ"</string>
     <string name="text_archiving_does_not_allow_another_letter_receiving_a_letter_grants_245790e" formatted="false">"آرکائیو کرنے سے اگلے خط کی اجازت نہیں ملتی۔ خط ملنے سے محفوظ ذخیرے یا دستخطی کلیدوں تک رسائی نہیں ملتی۔"</string>
     <string name="text_arrives_0071d70" formatted="false">"پہنچے گا"</string>
@@ -843,7 +843,7 @@
     <string name="text_checklist_completed_38e6d28" formatted="false">"چیک لسٹ مکمل ہو گئی"</string>
     <string name="text_checklist_completed_from_your_statements_upstream_status_must_be_8c2081d" formatted="false">"فہرست آپ کے بیانات کے مطابق مکمل ہے۔ فراہم کنندہ کی حالت اسی سے جانچنا ضروری ہے۔"</string>
     <string name="text_choose_9c29923" formatted="false">"منتخب کریں"</string>
-    <string name="text_choose_a_conversation_f1e5111" formatted="false">"گفتگو منتخب کریں"</string>
+    <string name="text_choose_a_conversation_f1e5111" formatted="false">"ایک چینل منتخب کریں"</string>
     <string name="text_choose_a_destination_f70f6ae" formatted="false">"منزل منتخب کریں"</string>
     <string name="text_choose_a_file_2916860" formatted="false">"ایک فائل منتخب کریں"</string>
     <string name="text_choose_a_file_3703fda" formatted="false">"فائلیں منتخب کریں"</string>
@@ -867,7 +867,7 @@
     <string name="text_choose_up_to_10_immutable_file_copies_100_mib_each_and_200_mib_to_b0b24f1" formatted="false">"زیادہ سے زیادہ 10 غیر متغیر فائل نقول چنیں، ہر ایک 100 MiB اور کل 200 MiB۔ نقول 24 گھنٹے بعد ختم ہوتی ہیں اور بعد کے بدلاؤ نہیں اپناتیں۔ دوسرے ایپس پڑھے ہوئے نام اور بائٹس رکھ سکتے ہیں؛ dMsg انہیں واپس نہیں لے سکتا۔"</string>
     <string name="text_choose_up_to_10_local_files_each_no_larger_than_100_mib_for_messa_462e2bd" formatted="false">"پیغامات کے لیے زیادہ سے زیادہ 10 مقامی فائلیں چنیں، ہر ایک 100 MiB سے بڑی نہ ہو۔"</string>
     <string name="text_choose_up_to_50_logins_each_use_requires_independent_system_authe_473915d" formatted="false">"زیادہ سے زیادہ 50 لاگ ان چنیں۔ ہر استعمال پر الگ سسٹم توثیق چاہیے۔ dMsg کھلا اور غیر مقفل ہونے پر منتخب اشیا تبدیلیاں اپناتی ہیں؛ نقول 24 گھنٹے بعد ختم ہوتی ہیں۔ نیچے کی تبدیلیاں نقول تازہ کرنے پر لاگو ہوتی ہیں۔"</string>
-    <string name="text_choose_who_may_send_you_free_letters_existing_blocks_invitations_b203311" formatted="false">"چنیں کون آپ کو مفت خطوط بھیج سکتا ہے۔ موجودہ بلاک، دعوتیں اور ان باکس کی گنجائش برقرار رہتی ہے۔ گفتگو کی رکنیت نہیں بدلتی۔"</string>
+    <string name="text_choose_who_may_send_you_free_letters_existing_blocks_invitations_b203311" formatted="false">"منتخب کریں کہ آپ کو کون مفت خطوط بھیج سکتا ہے۔ موجودہ بلاکس، دعوت نامے اور ان باکس کی گنجائش برقرار رہتی ہے۔ اس سے کسی چینل کی رکنیت تبدیل نہیں ہوتی۔"</string>
     <string name="text_clear_a390bf3" formatted="false">"صاف کریں"</string>
     <string name="text_clear_cached_data_70df391" formatted="false">"کیش صاف کریں"</string>
     <string name="text_clear_cf745bc" formatted="false">"صاف کریں"</string>
@@ -946,18 +946,18 @@
     <string name="text_controller_name_e2bf892" formatted="false">"Controller نام"</string>
     <string name="text_controllers_3e82974" formatted="false">"Controllers"</string>
     <string name="text_controllers_and_delegations_8ce7d82" formatted="false">"Controllers اور وفود"</string>
-    <string name="text_conversation_654b88b" formatted="false">"بات چیت"</string>
-    <string name="text_conversation_limit_cdef0ca" formatted="false">"گفتگو کی حد"</string>
-    <string name="text_conversation_name_428c56e" formatted="false">"گفتگو کا نام"</string>
-    <string name="text_conversation_settings_f07a685" formatted="false">"بات چیت کی ترتیبات"</string>
-    <string name="text_conversations_23a085e" formatted="false">"بات چیت"</string>
+    <string name="text_conversation_654b88b" formatted="false">"چینل"</string>
+    <string name="text_conversation_limit_cdef0ca" formatted="false">"چینل کی حد"</string>
+    <string name="text_conversation_name_428c56e" formatted="false">"چینل کا نام"</string>
+    <string name="text_conversation_settings_f07a685" formatted="false">"چینل کی ترتیبات"</string>
+    <string name="text_conversations_23a085e" formatted="false">"چینلز"</string>
     <string name="text_coordinate_with_other_devices_c33e88f" formatted="false">"دوسرے آلات سے ہم آہنگی کریں"</string>
     <string name="text_copied_workspace_device_authorization_required_b552490" formatted="false">"نقل شدہ کام کا ماحول · آلے کی منظوری درکار"</string>
     <string name="text_copies_already_read_or_saved_cannot_be_recalled_0717a55" formatted="false">"پڑھی یا محفوظ نقول واپس نہیں لی جا سکتیں۔"</string>
     <string name="text_copies_expired_f75331e" formatted="false">"نقول کی میعاد ختم"</string>
     <string name="text_copy_account_id_7bcff24" formatted="false">"اکاؤنٹ ID کاپی کریں"</string>
     <string name="text_copy_account_id_faa481e" formatted="false">"اکاؤنٹ ID کاپی کریں"</string>
-    <string name="text_copy_conversation_id_0defedf" formatted="false">"گفتگو کی ID نقل کریں"</string>
+    <string name="text_copy_conversation_id_0defedf" formatted="false">"چینل ID کاپی کریں"</string>
     <string name="text_copy_d6e9651" formatted="false">"کاپی کریں"</string>
     <string name="text_copy_device_id_70ef1a5" formatted="false">"آلے کی ID کاپی کریں"</string>
     <string name="text_copy_device_request_7bde6dd" formatted="false">"آلے کی درخواست نقل کریں"</string>
@@ -984,7 +984,7 @@
     <string name="text_create_an_agent_identity_4207389" formatted="false">"ایجنٹ کی شناخت بنائیں"</string>
     <string name="text_create_an_independent_copy_of_this_exact_selection_a20b10b" formatted="false">"ٹھیک اسی انتخاب کی الگ نقل بنائیں۔"</string>
     <string name="text_create_binding_request_598bc7a" formatted="false">"پابند درخواست بنائیں"</string>
-    <string name="text_create_conversation_e2ac99b" formatted="false">"گفتگو بنائیں"</string>
+    <string name="text_create_conversation_e2ac99b" formatted="false">"چینل بنائیں"</string>
     <string name="text_create_device_key_root_5699bc2" formatted="false">"آلے کی کلیدوں کی روٹ بنائیں"</string>
     <string name="text_create_hardware_cosigner_9914eec" formatted="false">"ہارڈ ویئر کاسائنر بنائیں"</string>
     <string name="text_create_invitation_bb66682" formatted="false">"دعوت نامہ بنائیں"</string>
@@ -1077,7 +1077,7 @@
     <string name="text_device_request_qr_code_34cd075" formatted="false">"آلے کی درخواست کا QR کوڈ"</string>
     <string name="text_device_wallet_keys_76c4225" formatted="false">"آلے کی بٹوے والی کلیدیں"</string>
     <string name="text_devices_bebe058" formatted="false">"آلات"</string>
-    <string name="text_direct_conversation_0217cd3" formatted="false">"براہ راست گفتگو"</string>
+    <string name="text_direct_conversation_0217cd3" formatted="false">"براہ راست چینل"</string>
     <string name="text_disabled_2caae82" formatted="false">"غیر فعال"</string>
     <string name="text_discard_475cd3e" formatted="false">"رد کر دیں"</string>
     <string name="text_discard_changes_9c7370b" formatted="false">"تبدیلیاں ترک کریں"</string>
@@ -1144,7 +1144,7 @@
     <string name="text_encrypted_backup_upload_5b29d9b" formatted="false">"رمز شدہ بیک اپ اپ لوڈ"</string>
     <string name="text_encrypted_cloud_copies_9caa6c8" formatted="false">"رمز شدہ کلاؤڈ نقول"</string>
     <string name="text_encrypted_content_stays_on_this_device_saved_login_and_quick_unlo_40bc13b" formatted="false">"رمز شدہ مواد اس آلے پر رہتا ہے۔ محفوظ لاگ ان اور فوری تالا کھولنا ہٹ جاتے ہیں۔"</string>
-    <string name="text_encrypted_conversation_9f9e912" formatted="false">"رمز شدہ گفتگو"</string>
+    <string name="text_encrypted_conversation_9f9e912" formatted="false">"انکرپٹڈ چینل"</string>
     <string name="text_encrypted_draft_on_this_device_52e89e4" formatted="false">"اس آلے کا رمز شدہ مسودہ"</string>
     <string name="text_encrypted_file_2ff58b2" formatted="false">"رمز شدہ فائل"</string>
     <string name="text_encrypted_request_acd01c8" formatted="false">"رمز شدہ درخواست"</string>
@@ -1221,7 +1221,7 @@
     <string name="text_from_6fe638c" formatted="false">"سے · "</string>
     <string name="text_from_block_d9a486e" formatted="false">"اس بلاک سے "</string>
     <string name="text_from_c08793d" formatted="false">"سے"</string>
-    <string name="text_from_your_conversations_and_letters_on_this_device_211a5ed" formatted="false">"اس آلے کی گفتگو اور خطوط سے۔"</string>
+    <string name="text_from_your_conversations_and_letters_on_this_device_211a5ed" formatted="false">"اس ڈیوائس پر موجود آپ کے چینلز اور خطوط سے۔"</string>
     <string name="text_frozen_427478b" formatted="false">"منجمد"</string>
     <string name="text_future_messages_wait_for_new_keys_this_does_not_erase_content_alr_4e7c4a7" formatted="false">"آئندہ پیغامات نئی کلیدوں کا انتظار کرتے ہیں۔ اس سے پہلے پہنچایا گیا مواد نہیں مٹتا۔"</string>
     <string name="text_generate_again_c8b3202" formatted="false">"دوبارہ بنائیں"</string>
@@ -1232,7 +1232,7 @@
     <string name="text_grant_delegation_ab521bf" formatted="false">"وفد کو اختیار دیں"</string>
     <string name="text_grant_id_1fc1a04" formatted="false">"رسائی کی ID"</string>
     <string name="text_granted_older_history_c0fd324" formatted="false">"دی گئی پرانی تاریخ کی رسائی · "</string>
-    <string name="text_group_conversation_9d71b3b" formatted="false">"گروہی گفتگو"</string>
+    <string name="text_group_conversation_9d71b3b" formatted="false">"تعاون کا چینل"</string>
     <string name="text_handled_on_another_device_2bce528" formatted="false">"کسی اور ڈیوائس پر ہینڈل کیا گیا"</string>
     <string name="text_handover_completed_keep_an_approval_key_and_cosigner_on_another_t_f404cb0" formatted="false">"حوالگی مکمل ہوئی۔ دوسرے قابل اعتماد آلے پر بھی منظوری کی کلید اور شریک دستخط کنندہ رکھیں۔"</string>
     <string name="text_handover_id_ef2f040" formatted="false">"حوالگی کی ID"</string>
@@ -1245,14 +1245,14 @@
     <string name="text_hardware_security_04e42f4" formatted="false">"ہارڈ ویئر سیکیورٹی"</string>
     <string name="text_hardware_verification_is_unavailable_no_operation_was_approved_7078547" formatted="false">"ہارڈویئر تصدیق دستیاب نہیں۔ کوئی عمل منظور نہیں ہوا۔"</string>
     <string name="text_have_you_checked_the_missing_outcome_311ca9c" formatted="false">"کیا غائب نتیجہ جانچ لیا؟"</string>
-    <string name="text_hidden_conversations_46b7307" formatted="false">"چھپی گفتگو"</string>
+    <string name="text_hidden_conversations_46b7307" formatted="false">"پوشیدہ چینلز"</string>
     <string name="text_hidden_value_b28dd5f" formatted="false">"پوشیدہ قدر"</string>
     <string name="text_hidden_values_differ_f604201" formatted="false">"پوشیدہ قدریں مختلف ہیں"</string>
     <string name="text_hidden_values_stay_concealed_open_an_individual_version_to_reveal_e418210" formatted="false">"پوشیدہ قدریں چھپی رہتی ہیں۔ فیلڈ دکھانے کے لیے ایک نسخہ کھولیں۔"</string>
     <string name="text_hide_d2e660d" formatted="false">"چھپائیں"</string>
     <string name="text_hide_draft_a649c8a" formatted="false">"مسودہ چھپائیں"</string>
-    <string name="text_hide_from_conversation_list_f37326b" formatted="false">"گفتگو کی فہرست سے چھپائیں"</string>
-    <string name="text_hiding_keeps_your_membership_and_history_find_it_again_in_hidden_8871afa" formatted="false">"چھپانے سے رکنیت اور تاریخ رہتی ہیں۔ چھپی گفتگو میں دوبارہ ملے گی۔"</string>
+    <string name="text_hide_from_conversation_list_f37326b" formatted="false">"چینل فہرست سے چھپائیں"</string>
+    <string name="text_hiding_keeps_your_membership_and_history_find_it_again_in_hidden_8871afa" formatted="false">"چھپانے سے آپ کی رکنیت اور سرگزشت محفوظ رہتی ہے۔ اسے پوشیدہ چینلز میں دوبارہ تلاش کریں۔"</string>
     <string name="text_historical_version_119b50c" formatted="false">"تاریخی ورژن"</string>
     <string name="text_home_screen_entries_7e5f087" formatted="false">"ہوم اسکرین کے راستے"</string>
     <string name="text_https_url_c761858" formatted="false">"HTTPS URL"</string>
@@ -1316,7 +1316,7 @@
     <string name="text_invite_an_account_96d0472" formatted="false">"اکاؤنٹ کو دعوت دیں"</string>
     <string name="text_invite_another_account_67d5fa8" formatted="false">"دوسرے اکاؤنٹ کو دعوت دیں"</string>
     <string name="text_invite_member_70798d4" formatted="false">"ممبر کو مدعو کریں"</string>
-    <string name="text_invite_to_a_conversation_e66d6f9" formatted="false">"گفتگو میں مدعو کریں"</string>
+    <string name="text_invite_to_a_conversation_e66d6f9" formatted="false">"چینل میں مدعو کریں"</string>
     <string name="text_issued_credentials_0417e9e" formatted="false">"جاری کردہ اسناد"</string>
     <string name="text_it_stays_in_this_unlocked_session_until_saved_or_locked_24805d7" formatted="false">"محفوظ یا مقفل کرنے تک اسی کھلے سیشن میں رہتا ہے۔"</string>
     <string name="text_it_will_be_trusted_to_identify_websites_for_your_selected_passwor_1858444" formatted="false">"منتخب پاس ورڈز کی ویب سائٹس پہچاننے کے لیے اس پر اعتماد کیا جائے گا۔"</string>
@@ -1329,7 +1329,7 @@
     <string name="text_join_5f4ca2d" formatted="false">"شمولیت"</string>
     <string name="text_join_an_existing_account_cc7175b" formatted="false">"موجودہ اکاؤنٹ میں شامل ہوں"</string>
     <string name="text_join_an_existing_wallet_88a36c6" formatted="false">"موجودہ پرس میں شامل ہوں"</string>
-    <string name="text_join_conversation_2b8512c" formatted="false">"گفتگو میں شامل ہوں"</string>
+    <string name="text_join_conversation_2b8512c" formatted="false">"چینل میں شامل ہوں"</string>
     <string name="text_join_with_an_invitation_d50f262" formatted="false">"دعوت سے شامل ہوں"</string>
     <string name="text_joined_at_key_epoch_0f80f11" formatted="false">"شمولیت کا کلیدی دور "</string>
     <string name="text_keep_an_authorized_device_you_can_unlock_recovering_a_login_alone_11b8c07" formatted="false">"ایسا مجاز آلہ رکھیں جس کا تالا کھول سکیں۔ یہ پالیسی بند ہو تو صرف لاگ ان بازیابی رمز شدہ مواد واپس نہیں لائے گی۔"</string>
@@ -1369,11 +1369,11 @@
     <string name="text_last_verified_name_921b2a4" formatted="false">"آخری تصدیق شدہ نام"</string>
     <string name="text_last_verified_unread_count_9ef32ef" formatted="false">"آخری تصدیق شدہ بغیر پڑھے کی تعداد: "</string>
     <string name="text_launcher_badges_38c041f" formatted="false">"لانچر کے بیج"</string>
-    <string name="text_leave_conversation_fc5eb24" formatted="false">"گفتگو چھوڑ دیں"</string>
+    <string name="text_leave_conversation_fc5eb24" formatted="false">"چینل چھوڑیں"</string>
     <string name="text_leave_empty_to_keep_existing_value_d1cba32" formatted="false">"موجودہ قدر کو برقرار رکھنے کے لیے خالی چھوڑ دیں"</string>
     <string name="text_leave_file_library_behind_d01a572" formatted="false">"فائل لائبریری پرانے آلے پر چھوڑیں"</string>
     <string name="text_leave_native_addresses_behind_691ba11" formatted="false">"مقامی چین کے پتے پرانے آلے پر چھوڑیں"</string>
-    <string name="text_leave_this_conversation_bf635a4" formatted="false">"یہ گفتگو چھوڑیں؟"</string>
+    <string name="text_leave_this_conversation_bf635a4" formatted="false">"کیا اس چینل کو چھوڑ دیں؟"</string>
     <string name="text_leave_this_step_behind_82f82d9" formatted="false">"یہ مرحلہ پیچھے چھوڑ دیں؟"</string>
     <string name="text_left_behind_cbb9cc3" formatted="false">"پیچھے چھوڑا گیا"</string>
     <string name="text_left_behind_da0536b" formatted="false">"پیچھے چھوڑا گیا"</string>
@@ -1381,7 +1381,7 @@
     <string name="text_length_889fe99" formatted="false">"لمبائی: "</string>
     <string name="text_letters_cfbff5c" formatted="false">"خطوط"</string>
     <string name="text_light_f3bfabb" formatted="false">"ہلکا"</string>
-    <string name="text_limits_are_for_the_base_plan_storage_packs_are_additional_changin_41b82a1" formatted="false">"حدود بنیادی منصوبے کی ہیں۔ ذخیرے کے پیک اضافی ہیں۔ منصوبہ بدلنے سے ماہانہ عمل درآمد کا استعمال صفر نہیں ہوتا۔ فائل روابط اور گفتگو کے منسلکات کی سائز حدود الگ ہیں۔"</string>
+    <string name="text_limits_are_for_the_base_plan_storage_packs_are_additional_changin_41b82a1" formatted="false">"حدود بنیادی پلان کے لیے ہیں۔ اسٹوریج پیک اضافی ہیں۔ پلان تبدیل کرنے سے ماہانہ استعمال ری سیٹ نہیں ہوتا۔ فائل لنکس اور چینل منسلکات کی الگ الگ سائز حدود ہیں۔"</string>
     <string name="text_link_allowance_has_not_been_read_yet_63631ad" formatted="false">"ربط کا کوٹا ابھی نہیں پڑھا گیا۔"</string>
     <string name="text_link_closed_89076c4" formatted="false">"بند"</string>
     <string name="text_link_limits_653a1af" formatted="false">"لنک کی حدود"</string>
@@ -1437,7 +1437,7 @@
     <string name="text_members_approve_the_replacement_the_wallet_s_policy_delay_still_a_8af0742" formatted="false">"ارکان تبدیلی منظور کرتے ہیں؛ بٹوے کی پالیسی کی تاخیر پھر بھی لاگو ہے۔ پرانے دستخط دوبارہ لینے ہوں گے۔"</string>
     <string name="text_members_with_access_to_this_channel_epoch_including_later_history_a29d046" formatted="false">"اس چینل کے دور تک رسائی والے ارکان، بعد میں تاریخ کی اجازت پانے والوں سمیت، الگ نقول رکھ سکتے ہیں۔ چینل سنیپ شاٹ میں ربط کی میعاد، حصول کی حد یا نقل کی واپسی نہیں ہوتی۔"</string>
     <string name="text_membership_and_subscription_source_58d228f" formatted="false">"رکنیت اور سبسکرپشن کا ماخذ"</string>
-    <string name="text_membership_change_recorded_sending_is_paused_until_the_new_conver_ce3b7ac" formatted="false">"رکنیت کی تبدیلی درج ہوئی۔ نئی گفتگو کی کلیدیں فعال ہونے تک بھیجنا رکا ہے۔"</string>
+    <string name="text_membership_change_recorded_sending_is_paused_until_the_new_conver_ce3b7ac" formatted="false">"رکنیت کی تبدیلی درج ہو گئی ہے۔ نئی چینل کلیدیں فعال ہونے تک ارسال رکا ہوا ہے۔"</string>
     <string name="text_membership_ff9b3ff" formatted="false">"منصوبہ"</string>
     <string name="text_membership_status_is_unavailable_d38f278" formatted="false">"رکنیت کی حالت دستیاب نہیں"</string>
     <string name="text_merge_individual_fields_5404741" formatted="false">"خانوں کو الگ الگ ضم کریں"</string>
@@ -1486,7 +1486,7 @@
     <string name="text_new_address_d88a217" formatted="false">"نیا پتہ"</string>
     <string name="text_new_collection_link_c94a6dc" formatted="false">"نیا فائل جمع کرنے کا ربط"</string>
     <string name="text_new_controller_4d1faa5" formatted="false">"نیا Controller"</string>
-    <string name="text_new_conversation_8687862" formatted="false">"نئی گفتگو"</string>
+    <string name="text_new_conversation_8687862" formatted="false">"نیا چینل"</string>
     <string name="text_new_device_id_9d9457b" formatted="false">"نئے آلے کی ID"</string>
     <string name="text_new_feedback_c97ee75" formatted="false">"نئی رپورٹ"</string>
     <string name="text_new_file_reads_stop_copies_already_kept_by_other_apps_cannot_be_r_c1ca3c2" formatted="false">"فائلوں کا نیا مطالعہ رک جاتا ہے۔ دوسرے ایپس کی رکھی نقول واپس نہیں لی جا سکتیں۔"</string>
@@ -1519,7 +1519,7 @@
     <string name="text_no_fields_selected_6b0570a" formatted="false">"کوئی فیلڈ منتخب نہیں"</string>
     <string name="text_no_findings_from_this_device_s_checks_c1564e4" formatted="false">"اس ڈیوائس کے چیک سے کوئی پتہ نہیں چلا۔"</string>
     <string name="text_no_handovers_on_this_device_a165d2c" formatted="false">"اس آلے پر حوالگی نہیں"</string>
-    <string name="text_no_hidden_conversations_1471673" formatted="false">"چھپی گفتگو نہیں"</string>
+    <string name="text_no_hidden_conversations_1471673" formatted="false">"کوئی پوشیدہ چینل نہیں"</string>
     <string name="text_no_item_attachments_343bf1e" formatted="false">"کوئی آئٹم منسلکات نہیں"</string>
     <string name="text_no_known_accounts_yet_paste_the_full_id_instead_454f324" formatted="false">"ابھی معلوم اکاؤنٹس نہیں۔ مکمل ID پیسٹ کریں۔"</string>
     <string name="text_no_letters_here_edd0b41" formatted="false">"یہاں کوئی خط نہیں"</string>
@@ -1596,7 +1596,7 @@
     <string name="text_only_this_exact_finding_and_revision_is_hidden_on_this_device_fut_e8c95f1" formatted="false">"صرف ٹھیک یہی دریافت اور ترمیم اس آلے پر چھپتی ہے۔ آئندہ تبدیلیاں پھر بھی جائزے کے قابل ہیں۔"</string>
     <string name="text_only_this_undecided_request_will_be_cancelled_completed_deliverie_0d19134" formatted="false">"صرف یہ غیر فیصلہ شدہ درخواست منسوخ ہو گی۔ مکمل ترسیل واپس نہیں ہوتی۔"</string>
     <string name="text_open_approvals_639b4b5" formatted="false">"منظوریوں کو کھولیں"</string>
-    <string name="text_open_conversation_e4fc2cf" formatted="false">"گفتگو کھولیں"</string>
+    <string name="text_open_conversation_e4fc2cf" formatted="false">"چینل کھولیں"</string>
     <string name="text_open_dmsg_account_system_integrations_to_authorize_file_access_fo_20a1082" formatted="false">"پانچ منٹ کی فائل رسائی کے لیے dMsg → اکاؤنٹ → سسٹم انضمام کھولیں۔"</string>
     <string name="text_open_dmsg_copies_206a0b9" formatted="false">"dMsg نقول کھولیں"</string>
     <string name="text_open_for_c0595c0" formatted="false">"کھلا رہے گا"</string>
@@ -2236,7 +2236,7 @@
     <string name="text_the_original_profile_is_saved_or_awaiting_confirmation_directory_fb8bd6f" formatted="false">"اصل پروفائل محفوظ یا تصدیق کا منتظر ہے۔ ڈائریکٹری میں اشاعت ابھی مکمل نہیں۔"</string>
     <string name="text_the_original_selection_is_fixed_continue_that_request_to_learn_it_480f539" formatted="false">"اصل انتخاب مقرر ہے۔ نتیجہ جاننے کے لیے وہی درخواست جاری رکھیں۔"</string>
     <string name="text_the_outcome_is_uncertain_check_this_original_snapshot_before_retr_83e738c" formatted="false">"نتیجہ غیر یقینی ہے۔ دوبارہ کوشش سے پہلے اصل سنیپ شاٹ دیکھیں۔"</string>
-    <string name="text_the_owner_closed_this_conversation_history_remains_readable_this_bdb050e" formatted="false">"مالک نے گفتگو بند کر دی۔ تاریخ پڑھی جا سکتی ہے؛ یہ پروٹوکول آرکائیو گفتگو دوبارہ نہیں کھولتا۔"</string>
+    <string name="text_the_owner_closed_this_conversation_history_remains_readable_this_bdb050e" formatted="false">"مالک نے اس چینل کو بند کر دیا ہے۔ سرگزشت قابلِ مطالعہ رہے گی؛ یہ پروٹوکول محفوظ شدہ چینل کو دوبارہ نہیں کھولتا۔"</string>
     <string name="text_the_passkey_is_saved_continue_this_same_attempt_without_creating_5c00d64" formatted="false">"پاس کی محفوظ ہے۔ دوسری سند بنائے بغیر یہی کوشش جاری رکھیں۔"</string>
     <string name="text_the_received_cloud_copy_will_be_deleted_a_copy_already_saved_in_y_0a229b8" formatted="false">"موصولہ کلاؤڈ نقل حذف ہو گی۔ لائبریری میں محفوظ نقل رہے گی۔"</string>
     <string name="text_the_recipient_will_receive_private_links_to_the_selected_screensh_4d5142e" formatted="false">"وصول کنندہ کو منتخب اسکرین شاٹس کے نجی روابط ملیں گے۔ دیکھیں کہ ان میں راز نہ ہوں۔"</string>
@@ -2280,7 +2280,7 @@
     <string name="text_this_changes_local_unlock_protection_it_does_not_change_recovery_869ba15" formatted="false">"یہ مقامی تالا کھولنے کی حفاظت بدلتا ہے۔ بازیابی یا دوسرے آلات نہیں بدلتے۔ سسٹم توثیق چاہیے ہو سکتی ہے۔"</string>
     <string name="text_this_changes_the_local_library_cloud_backups_are_unchanged_2cc3422" formatted="false">"یہ مقامی لائبریری بدلتا ہے۔ کلاؤڈ بیک اپ نہیں بدلتے۔"</string>
     <string name="text_this_clears_encrypted_display_copies_that_can_be_refreshed_vault_7af3f03" formatted="false">"یہ دوبارہ تازہ کی جا سکنے والی رمز شدہ نمائشی نقول صاف کرتا ہے۔ محفوظ ذخیرے کی اشیا، پیغامات، لائبریری فائلیں اور غیر ہم وقت تبدیلیاں رہتی ہیں۔"</string>
-    <string name="text_this_closes_the_conversation_for_all_members_existing_history_sta_7f4f973" formatted="false">"یہ تمام ارکان کے لیے گفتگو بند کرتا ہے۔ موجودہ تاریخ پڑھی جا سکتی ہے۔ یہ عمل واپس نہیں ہوتا۔"</string>
+    <string name="text_this_closes_the_conversation_for_all_members_existing_history_sta_7f4f973" formatted="false">"اس سے تمام اراکین کے لیے چینل بند ہو جائے گا۔ موجودہ سرگزشت قابلِ مطالعہ رہے گی۔ یہ عمل واپس نہیں لیا جا سکتا۔"</string>
     <string name="text_this_cloud_copy_is_downloaded_temporarily_to_create_the_share_it_41b5d50" formatted="false">"اشتراک بنانے کے لیے یہ کلاؤڈ نقل عارضی طور پر ڈاؤن لوڈ ہوتی ہے۔ مقامی لائبریری میں شامل نہیں ہوتی۔"</string>
     <string name="text_this_controller_can_delegate_any_supported_scope_to_any_audience_ba44588" formatted="false">"یہ کنٹرولر کسی بھی معاون دائرے کو کسی بھی اختیار کے وصول کنندہ کے حوالے کر سکتا ہے۔ اس اختیار کا محتاط جائزہ لیں۔"</string>
     <string name="text_this_creates_a_pending_approval_scanning_or_reviewing_does_not_au_dc3cd70" formatted="false">"یہ زیر التوا منظوری بناتا ہے۔ اسکین یا جائزہ آلے کو مجاز نہیں بناتا۔"</string>
@@ -2359,7 +2359,7 @@
     <string name="text_transfer_between_devices_fc09783" formatted="false">"آلات کے درمیان منتقلی"</string>
     <string name="text_transfer_ed3786e" formatted="false">"منتقل کریں"</string>
     <string name="text_transfer_interrupted_58769ff" formatted="false">"منتقلی میں خلل"</string>
-    <string name="text_transfer_or_archive_owned_conversations_first_eb26d5f" formatted="false">"پہلے ملکیتی گفتگو کو منتقل یا محفوظ کریں"</string>
+    <string name="text_transfer_or_archive_owned_conversations_first_eb26d5f" formatted="false">"پہلے اپنے ملکیتی چینلز منتقل یا محفوظ کریں"</string>
     <string name="text_transfer_stopped_1a0018f" formatted="false">"منتقلی روک دی گئی"</string>
     <string name="text_transfer_the_file_library_or_import_a_saved_copy_956f68a" formatted="false">"فائل لائبریری منتقل کریں یا محفوظ نقل درآمد کریں۔"</string>
     <string name="text_transfer_verified_and_complete_ee91d34" formatted="false">"منتقلی تصدیق شدہ اور مکمل"</string>
@@ -2409,9 +2409,9 @@
     <string name="text_until_186ebd7" formatted="false">"تک · "</string>
     <string name="text_until_tomorrow_4bfab87" formatted="false">"کل تک"</string>
     <string name="text_until_tomorrow_ff2f949" formatted="false">"کل تک"</string>
-    <string name="text_unverified_conversation_70b8a57" formatted="false">"غیر تصدیق شدہ گفتگو"</string>
-    <string name="text_update_conversation_keys_54d96eb" formatted="false">"گفتگو کی کلیدیں تازہ کریں؟"</string>
-    <string name="text_update_conversation_keys_66bc367" formatted="false">"گفتگو کی کلیدیں اپ ڈیٹ کریں"</string>
+    <string name="text_unverified_conversation_70b8a57" formatted="false">"غیر تصدیق شدہ چینل"</string>
+    <string name="text_update_conversation_keys_54d96eb" formatted="false">"کیا چینل کی کلیدیں اپ ڈیٹ کریں؟"</string>
+    <string name="text_update_conversation_keys_66bc367" formatted="false">"چینل کی کلیدیں اپ ڈیٹ کریں"</string>
     <string name="text_update_copies_47cb43d" formatted="false">"نقول تازہ کریں"</string>
     <string name="text_update_member_a6345ca" formatted="false">"رکن تازہ کریں"</string>
     <string name="text_update_this_device_s_wallet_keys_c4057fe" formatted="false">"اس آلے کی بٹوے والی کلیدیں تازہ کریں؟"</string>
@@ -2518,7 +2518,7 @@
     <string name="text_you_already_have_this_plan_manage_renewal_in_google_play_19b2cff" formatted="false">"یہ منصوبہ آپ کے پاس پہلے ہے۔ Google Play میں تجدید سنبھالیں۔"</string>
     <string name="text_you_are_viewing_an_immutable_historical_version_0b9544a" formatted="false">"آپ ایک ناقابل تغیر تاریخی ورژن دیکھ رہے ہیں۔"</string>
     <string name="text_you_cannot_publish_in_the_current_channel_state_a56d35a" formatted="false">"چینل کی موجودہ حالت میں شائع نہیں کر سکتے۔"</string>
-    <string name="text_you_left_this_conversation_the_cached_membership_is_historical_sh_252342d" formatted="false">"آپ یہ گفتگو چھوڑ چکے ہیں۔ کیش شدہ رکنیت تاریخی ہے؛ دوبارہ دکھانا دوبارہ شامل ہونا نہیں۔"</string>
+    <string name="text_you_left_this_conversation_the_cached_membership_is_historical_sh_252342d" formatted="false">"آپ نے یہ چینل چھوڑ دیا ہے۔ محفوظ شدہ رکنیت محض تاریخی ہے؛ اسے دوبارہ دکھانے سے آپ دوبارہ شامل نہیں ہوں گے۔"</string>
     <string name="text_you_may_need_a_connection_to_refresh_them_next_time_3141771" formatted="false">"اگلی بار تازہ کرنے کے لیے اتصال چاہیے ہو سکتا ہے۔"</string>
     <string name="text_you_perform_provider_changes_yourself_dmsg_records_your_statement_4b02727" formatted="false">"فراہم کنندہ پر تبدیلیاں آپ خود کرتے ہیں۔ dMsg بیانات درج کرتا ہے اور مقامی ترامیم و انحصار کے فنگرپرنٹ جانچتا ہے۔"</string>
     <string name="text_your_account_ae9d708" formatted="false">"آپ کا اکاؤنٹ"</string>

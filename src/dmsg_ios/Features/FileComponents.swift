@@ -214,7 +214,7 @@ struct FileLibraryHelpView: View {
                 }
                 LabeledContent("Import file", value: "1000 MiB")
                     .accessibilityIdentifier("files.importLimit")
-                if !model.localAccount { LabeledContent("Conversation attachments", value: "100 MiB") }
+                if !model.localAccount { LabeledContent("Channel attachments", value: "100 MiB") }
             }
             if !model.localAccount {
                 Section("Cloud backups") {

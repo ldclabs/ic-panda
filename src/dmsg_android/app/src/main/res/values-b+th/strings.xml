@@ -417,7 +417,7 @@
     <string name="nearby_verification_code" formatted="false">"รหัสยืนยัน"</string>
     <string name="nearby_waiting_accept" formatted="false">"รอให้ผู้รับยอมรับ…"</string>
     <string name="nearby_waiting_sender" formatted="false">"กำลังรอผู้ส่ง…"</string>
-    <string name="no_conversations_yet" formatted="false">"ยังไม่มีการสนทนา"</string>
+    <string name="no_conversations_yet" formatted="false">"ยังไม่มีช่อง"</string>
     <string name="no_matches" formatted="false">"ไม่พบผลลัพธ์ที่ตรงกัน"</string>
     <string name="offline_account" formatted="false">"บัญชีในเครื่อง"</string>
     <string name="operation_failed_code" formatted="true">"ไม่สามารถดำเนินการนี้ให้เสร็จได้ รหัส: %1$s"</string>
@@ -529,7 +529,7 @@
     <string name="search_member_label" formatted="false">"สมาชิก"</string>
     <string name="search_newer_messages" formatted="false">"โหลดข้อความที่ใหม่กว่า"</string>
     <string name="search_next_match" formatted="false">"รายการที่ตรงกันถัดไป"</string>
-    <string name="search_open_in_conversation" formatted="false">"เปิดในบทสนทนา"</string>
+    <string name="search_open_in_conversation" formatted="false">"เปิดในช่อง"</string>
     <string name="search_prev_match" formatted="false">"รายการที่ตรงกันก่อนหน้า"</string>
     <string name="search_query_limit" formatted="false">"ใช้คำค้นหาไม่เกิน 200 ตัวอักษร"</string>
     <string name="search_scope_all" formatted="false">"ทั้งหมด"</string>
@@ -564,7 +564,7 @@
     <string name="text_a_bound_login_can_recover_uploaded_content_after_the_waiting_peri_491ba41" formatted="false">"ตัวตนเข้าสู่ระบบที่ผูกไว้สามารถกู้คืนเนื้อหาที่อัปโหลดหลังพ้นระยะรอ ตัวตนที่ถูกขโมยก็ทำได้เช่นกัน หากอุปกรณ์ที่ได้รับอนุญาตไม่ยกเลิกทันเวลา"</string>
     <string name="text_a_change_is_scheduled_for_the_next_term_current_benefits_remain_u_3f898e4" formatted="false">"กำหนดการเปลี่ยนแปลงไว้สำหรับรอบถัดไป สิทธิประโยชน์ปัจจุบันยังคงอยู่จนถึงตอนนั้น"</string>
     <string name="text_a_chosen_image_stays_local_until_you_publish_published_images_are_d7df855" formatted="false">"รูปที่เลือกจะอยู่ในอุปกรณ์จนกว่าจะเผยแพร่ รูปที่เผยแพร่เป็นข้อมูลสาธารณะ การลบข้อมูลอ้างอิงไม่สามารถเรียกคืนสำเนาของผู้อื่นได้"</string>
-    <string name="text_a_conversation_for_two_accounts_7ba9e18" formatted="false">"การสนทนาระหว่างสองบัญชี"</string>
+    <string name="text_a_conversation_for_two_accounts_7ba9e18" formatted="false">"ช่องสำหรับสองบัญชี"</string>
     <string name="text_a_copy_was_saved_to_the_location_you_chose_3141816" formatted="false">"บันทึกสำเนาไปยังตำแหน่งที่เลือกแล้ว"</string>
     <string name="text_a_deletion_marker_will_sync_to_your_other_devices_version_history_18e2556" formatted="false">"เครื่องหมายการลบจะซิงค์ไปยังอุปกรณ์อื่น ประวัติเวอร์ชันยังคงอยู่"</string>
     <string name="text_a_download_session_is_a_retrieval_allowance_not_a_count_of_file_r_2ef4376" formatted="false">"เซสชันดาวน์โหลดคือโควตาการรับไฟล์ ไม่ใช่จำนวนครั้งที่อ่านไฟล์ การหมดอายุหรือเพิกถอนไม่สามารถลบสำเนาที่บันทึกแล้วได้"</string>
@@ -602,7 +602,7 @@
     <string name="text_action_91069d1" formatted="false">"การดำเนินการ"</string>
     <string name="text_actions_for_342986f" formatted="false">"การทำงานสำหรับ "</string>
     <string name="text_active_45e5d33" formatted="false">"ใช้งานอยู่"</string>
-    <string name="text_active_conversations_edbf7fc" formatted="false">"การสนทนาที่ใช้งานอยู่"</string>
+    <string name="text_active_conversations_edbf7fc" formatted="false">"ช่องที่ใช้งานอยู่"</string>
     <string name="text_active_copies_0be2cd6" formatted="false">"สำเนาที่ใช้งานอยู่"</string>
     <string name="text_active_devices_2bf39f3" formatted="false">"อุปกรณ์ที่ใช้งาน"</string>
     <string name="text_active_file_request_links_67f03f4" formatted="false">"ลิงก์ขอรับไฟล์ที่ใช้งานอยู่"</string>
@@ -635,7 +635,7 @@
     <string name="text_administrative_approvals_9bcbce8" formatted="false">"การอนุมัติด้านการดูแล"</string>
     <string name="text_administrator_f8e6ab3" formatted="false">"ผู้ดูแลระบบ"</string>
     <string name="text_advanced" formatted="false">"ขั้นสูง"</string>
-    <string name="text_after_creation_invite_an_account_to_start_the_conversation_b389453" formatted="false">"หลังสร้างแล้ว ให้เชิญบัญชีเพื่อเริ่มการสนทนา"</string>
+    <string name="text_after_creation_invite_an_account_to_start_the_conversation_b389453" formatted="false">"หลังจากสร้างแล้ว ให้เชิญบัญชีหนึ่งเพื่อเริ่มใช้งานช่อง"</string>
     <string name="text_agent_delegation_968a5a8" formatted="false">"การมอบอำนาจให้เอเจนต์"</string>
     <string name="text_agent_id_badfded" formatted="false">"รหัสเอเจนต์"</string>
     <string name="text_agents_dcfd6ed" formatted="false">"เอเจนต์"</string>
@@ -709,9 +709,9 @@
     <string name="text_approved_by_808eaa3" formatted="false">"ได้รับการอนุมัติโดย: "</string>
     <string name="text_approver_43b6413" formatted="false">"ผู้อนุมัติ"</string>
     <string name="text_archive_0f0188e" formatted="false">"เก็บถาวร"</string>
-    <string name="text_archive_conversation_c2331b7" formatted="false">"เก็บการสนทนา"</string>
+    <string name="text_archive_conversation_c2331b7" formatted="false">"เก็บช่องเข้าคลัง"</string>
     <string name="text_archive_old_address_cf85f39" formatted="false">"เก็บถาวรที่อยู่เก่า"</string>
-    <string name="text_archive_this_conversation_5b3cbfa" formatted="false">"เก็บการสนทนานี้ถาวรหรือไม่?"</string>
+    <string name="text_archive_this_conversation_5b3cbfa" formatted="false">"เก็บช่องนี้เข้าคลังหรือไม่?"</string>
     <string name="text_archived_fafdfe8" formatted="false">"เก็บถาวรแล้ว"</string>
     <string name="text_archiving_does_not_allow_another_letter_receiving_a_letter_grants_245790e" formatted="false">"การเก็บถาวรไม่อนุญาตจดหมายฉบับถัดไป การรับจดหมายไม่ให้สิทธิ์เข้าถึงคลังนิรภัยหรือคีย์ลงนาม"</string>
     <string name="text_arrives_0071d70" formatted="false">"ได้รับ"</string>
@@ -843,7 +843,7 @@
     <string name="text_checklist_completed_38e6d28" formatted="false">"รายการตรวจสอบเสร็จสมบูรณ์"</string>
     <string name="text_checklist_completed_from_your_statements_upstream_status_must_be_8c2081d" formatted="false">"รายการตรวจสอบเสร็จตามคำยืนยันของคุณ ต้องตรวจสอบสถานะกับผู้ให้บริการโดยตรง"</string>
     <string name="text_choose_9c29923" formatted="false">"เลือก"</string>
-    <string name="text_choose_a_conversation_f1e5111" formatted="false">"เลือกการสนทนา"</string>
+    <string name="text_choose_a_conversation_f1e5111" formatted="false">"เลือกช่อง"</string>
     <string name="text_choose_a_destination_f70f6ae" formatted="false">"เลือกปลายทาง"</string>
     <string name="text_choose_a_file_2916860" formatted="false">"เลือกไฟล์"</string>
     <string name="text_choose_a_file_3703fda" formatted="false">"เลือกไฟล์"</string>
@@ -867,7 +867,7 @@
     <string name="text_choose_up_to_10_immutable_file_copies_100_mib_each_and_200_mib_to_b0b24f1" formatted="false">"เลือกสำเนาไฟล์ที่ไม่เปลี่ยนแปลงได้สูงสุด 10 รายการ รายการละ 100 MiB และรวม 200 MiB สำเนาหมดอายุหลัง 24 ชั่วโมงและไม่ตามการแก้ไขภายหลัง แอปอื่นอาจเก็บชื่อและไบต์ที่อ่านแล้ว dMsg เรียกคืนไม่ได้"</string>
     <string name="text_choose_up_to_10_local_files_each_no_larger_than_100_mib_for_messa_462e2bd" formatted="false">"เลือกไฟล์ในอุปกรณ์สูงสุด 10 ไฟล์ แต่ละไฟล์ไม่เกิน 100 MiB สำหรับข้อความ"</string>
     <string name="text_choose_up_to_50_logins_each_use_requires_independent_system_authe_473915d" formatted="false">"เลือกข้อมูลเข้าสู่ระบบได้สูงสุด 50 รายการ แต่ละครั้งต้องยืนยันตัวตนกับระบบแยกกัน รายการที่เลือกตามการเปลี่ยนแปลงขณะ dMsg เปิดและปลดล็อก สำเนาหมดอายุหลัง 24 ชั่วโมง การเปลี่ยนแปลงด้านล่างจะใช้เมื่ออัปเดตสำเนา"</string>
-    <string name="text_choose_who_may_send_you_free_letters_existing_blocks_invitations_b203311" formatted="false">"เลือกผู้ที่สามารถส่งจดหมายฟรีถึงคุณ การบล็อก คำเชิญ และความจุกล่องจดหมายที่มีอยู่จะคงเดิม การตั้งค่านี้ไม่เปลี่ยนสมาชิกการสนทนา"</string>
+    <string name="text_choose_who_may_send_you_free_letters_existing_blocks_invitations_b203311" formatted="false">"เลือกผู้ที่สามารถส่งจดหมายฟรีถึงคุณได้ การบล็อก คำเชิญ และความจุกล่องขาเข้าที่มีอยู่จะยังคงไว้ และไม่เปลี่ยนแปลงการเป็นสมาชิกช่อง"</string>
     <string name="text_clear_a390bf3" formatted="false">"ล้าง"</string>
     <string name="text_clear_cached_data_70df391" formatted="false">"ล้างแคช"</string>
     <string name="text_clear_cf745bc" formatted="false">"ล้าง"</string>
@@ -946,18 +946,18 @@
     <string name="text_controller_name_e2bf892" formatted="false">"ชื่อ Controller"</string>
     <string name="text_controllers_3e82974" formatted="false">"Controllers"</string>
     <string name="text_controllers_and_delegations_8ce7d82" formatted="false">"Controllers และการมอบหมาย"</string>
-    <string name="text_conversation_654b88b" formatted="false">"การสนทนา"</string>
-    <string name="text_conversation_limit_cdef0ca" formatted="false">"ขีดจำกัดการสนทนา"</string>
-    <string name="text_conversation_name_428c56e" formatted="false">"ชื่อการสนทนา"</string>
-    <string name="text_conversation_settings_f07a685" formatted="false">"การตั้งค่าการสนทนา"</string>
-    <string name="text_conversations_23a085e" formatted="false">"การสนทนา"</string>
+    <string name="text_conversation_654b88b" formatted="false">"ช่อง"</string>
+    <string name="text_conversation_limit_cdef0ca" formatted="false">"ขีดจำกัดช่อง"</string>
+    <string name="text_conversation_name_428c56e" formatted="false">"ชื่อช่อง"</string>
+    <string name="text_conversation_settings_f07a685" formatted="false">"การตั้งค่าช่อง"</string>
+    <string name="text_conversations_23a085e" formatted="false">"ช่อง"</string>
     <string name="text_coordinate_with_other_devices_c33e88f" formatted="false">"ประสานงานกับอุปกรณ์อื่น"</string>
     <string name="text_copied_workspace_device_authorization_required_b552490" formatted="false">"พื้นที่ทำงานที่คัดลอกมา · ต้องอนุญาตอุปกรณ์"</string>
     <string name="text_copies_already_read_or_saved_cannot_be_recalled_0717a55" formatted="false">"ไม่สามารถเรียกคืนสำเนาที่อ่านหรือบันทึกไปแล้วได้"</string>
     <string name="text_copies_expired_f75331e" formatted="false">"สำเนาหมดอายุแล้ว"</string>
     <string name="text_copy_account_id_7bcff24" formatted="false">"คัดลอก ID บัญชี"</string>
     <string name="text_copy_account_id_faa481e" formatted="false">"คัดลอก ID บัญชี"</string>
-    <string name="text_copy_conversation_id_0defedf" formatted="false">"คัดลอกรหัสการสนทนา"</string>
+    <string name="text_copy_conversation_id_0defedf" formatted="false">"คัดลอกรหัสช่อง"</string>
     <string name="text_copy_d6e9651" formatted="false">"คัดลอก"</string>
     <string name="text_copy_device_id_70ef1a5" formatted="false">"คัดลอก ID อุปกรณ์"</string>
     <string name="text_copy_device_request_7bde6dd" formatted="false">"คัดลอกคำขออุปกรณ์"</string>
@@ -984,7 +984,7 @@
     <string name="text_create_an_agent_identity_4207389" formatted="false">"สร้างตัวตนของเอเจนต์"</string>
     <string name="text_create_an_independent_copy_of_this_exact_selection_a20b10b" formatted="false">"สร้างสำเนาอิสระของรายการที่เลือกนี้โดยตรง"</string>
     <string name="text_create_binding_request_598bc7a" formatted="false">"สร้างคำขอผูกมัด"</string>
-    <string name="text_create_conversation_e2ac99b" formatted="false">"สร้างการสนทนา"</string>
+    <string name="text_create_conversation_e2ac99b" formatted="false">"สร้างช่อง"</string>
     <string name="text_create_device_key_root_5699bc2" formatted="false">"สร้างรากคีย์อุปกรณ์"</string>
     <string name="text_create_hardware_cosigner_9914eec" formatted="false">"สร้าง cosigner ฮาร์ดแวร์"</string>
     <string name="text_create_invitation_bb66682" formatted="false">"สร้างคำเชิญ"</string>
@@ -1077,7 +1077,7 @@
     <string name="text_device_request_qr_code_34cd075" formatted="false">"คิวอาร์โค้ดคำขออุปกรณ์"</string>
     <string name="text_device_wallet_keys_76c4225" formatted="false">"คีย์กระเป๋าเงินของอุปกรณ์"</string>
     <string name="text_devices_bebe058" formatted="false">"อุปกรณ์"</string>
-    <string name="text_direct_conversation_0217cd3" formatted="false">"การสนทนาโดยตรง"</string>
+    <string name="text_direct_conversation_0217cd3" formatted="false">"ช่องส่วนตัว"</string>
     <string name="text_disabled_2caae82" formatted="false">"ปิดใช้งาน"</string>
     <string name="text_discard_475cd3e" formatted="false">"ทิ้ง"</string>
     <string name="text_discard_changes_9c7370b" formatted="false">"ละทิ้งการเปลี่ยนแปลง"</string>
@@ -1144,7 +1144,7 @@
     <string name="text_encrypted_backup_upload_5b29d9b" formatted="false">"อัปโหลดข้อมูลสำรองที่เข้ารหัส"</string>
     <string name="text_encrypted_cloud_copies_9caa6c8" formatted="false">"สำเนาบนคลาวด์ที่เข้ารหัส"</string>
     <string name="text_encrypted_content_stays_on_this_device_saved_login_and_quick_unlo_40bc13b" formatted="false">"เนื้อหาที่เข้ารหัสจะอยู่ในอุปกรณ์นี้ต่อไป การลงชื่อเข้าใช้ที่บันทึกไว้และการปลดล็อกด่วนจะถูกลบ"</string>
-    <string name="text_encrypted_conversation_9f9e912" formatted="false">"การสนทนาที่เข้ารหัส"</string>
+    <string name="text_encrypted_conversation_9f9e912" formatted="false">"ช่องที่เข้ารหัส"</string>
     <string name="text_encrypted_draft_on_this_device_52e89e4" formatted="false">"ร่างที่เข้ารหัสบนอุปกรณ์นี้"</string>
     <string name="text_encrypted_file_2ff58b2" formatted="false">"ไฟล์ที่เข้ารหัส"</string>
     <string name="text_encrypted_request_acd01c8" formatted="false">"คำขอที่เข้ารหัส"</string>
@@ -1221,7 +1221,7 @@
     <string name="text_from_6fe638c" formatted="false">"ตั้งแต่ · "</string>
     <string name="text_from_block_d9a486e" formatted="false">"จากบล็อก "</string>
     <string name="text_from_c08793d" formatted="false">"ตั้งแต่"</string>
-    <string name="text_from_your_conversations_and_letters_on_this_device_211a5ed" formatted="false">"จากการสนทนาและจดหมายบนอุปกรณ์นี้"</string>
+    <string name="text_from_your_conversations_and_letters_on_this_device_211a5ed" formatted="false">"จากช่องและจดหมายของคุณบนอุปกรณ์นี้"</string>
     <string name="text_frozen_427478b" formatted="false">"ระงับอยู่"</string>
     <string name="text_future_messages_wait_for_new_keys_this_does_not_erase_content_alr_4e7c4a7" formatted="false">"ข้อความในอนาคตจะรอคีย์ใหม่ การดำเนินการนี้ไม่ลบเนื้อหาที่ส่งถึงแล้ว"</string>
     <string name="text_generate_again_c8b3202" formatted="false">"สร้างอีกครั้ง"</string>
@@ -1232,7 +1232,7 @@
     <string name="text_grant_delegation_ab521bf" formatted="false">"อนุมัติการมอบหมาย"</string>
     <string name="text_grant_id_1fc1a04" formatted="false">"รหัสสิทธิ์"</string>
     <string name="text_granted_older_history_c0fd324" formatted="false">"ประวัติเก่าที่ให้สิทธิ์แล้ว · "</string>
-    <string name="text_group_conversation_9d71b3b" formatted="false">"การสนทนากลุ่ม"</string>
+    <string name="text_group_conversation_9d71b3b" formatted="false">"ช่องทำงานร่วมกัน"</string>
     <string name="text_handled_on_another_device_2bce528" formatted="false">"จัดการบนอุปกรณ์อื่น"</string>
     <string name="text_handover_completed_keep_an_approval_key_and_cosigner_on_another_t_f404cb0" formatted="false">"ส่งต่อเสร็จแล้ว ควรเก็บคีย์อนุมัติและผู้ร่วมลงนามไว้บนอุปกรณ์ที่เชื่อถือได้อีกเครื่องด้วย"</string>
     <string name="text_handover_id_ef2f040" formatted="false">"รหัสการส่งต่อ"</string>
@@ -1245,14 +1245,14 @@
     <string name="text_hardware_security_04e42f4" formatted="false">"ความปลอดภัยของฮาร์ดแวร์"</string>
     <string name="text_hardware_verification_is_unavailable_no_operation_was_approved_7078547" formatted="false">"การตรวจสอบด้วยฮาร์ดแวร์ไม่พร้อมใช้งาน ไม่มีการอนุมัติการดำเนินการใด"</string>
     <string name="text_have_you_checked_the_missing_outcome_311ca9c" formatted="false">"คุณตรวจสอบผลลัพธ์ที่ขาดหายแล้วหรือไม่?"</string>
-    <string name="text_hidden_conversations_46b7307" formatted="false">"การสนทนาที่ซ่อน"</string>
+    <string name="text_hidden_conversations_46b7307" formatted="false">"ช่องที่ซ่อนไว้"</string>
     <string name="text_hidden_value_b28dd5f" formatted="false">"คุณค่าที่ซ่อนอยู่"</string>
     <string name="text_hidden_values_differ_f604201" formatted="false">"ค่าที่ซ่อนแตกต่างกัน"</string>
     <string name="text_hidden_values_stay_concealed_open_an_individual_version_to_reveal_e418210" formatted="false">"ค่าที่ซ่อนจะยังถูกปกปิด เปิดแต่ละเวอร์ชันเพื่อแสดงช่องข้อมูล"</string>
     <string name="text_hide_d2e660d" formatted="false">"ซ่อน"</string>
     <string name="text_hide_draft_a649c8a" formatted="false">"ซ่อนร่าง"</string>
-    <string name="text_hide_from_conversation_list_f37326b" formatted="false">"ซ่อนจากรายการสนทนา"</string>
-    <string name="text_hiding_keeps_your_membership_and_history_find_it_again_in_hidden_8871afa" formatted="false">"การซ่อนจะคงสถานะสมาชิกและประวัติไว้ ค้นหาได้อีกครั้งในรายการสนทนาที่ซ่อน"</string>
+    <string name="text_hide_from_conversation_list_f37326b" formatted="false">"ซ่อนจากรายการช่อง"</string>
+    <string name="text_hiding_keeps_your_membership_and_history_find_it_again_in_hidden_8871afa" formatted="false">"การซ่อนจะยังคงการเป็นสมาชิกและประวัติของคุณไว้ สามารถค้นหาได้อีกครั้งในช่องที่ซ่อนไว้"</string>
     <string name="text_historical_version_119b50c" formatted="false">"เวอร์ชันประวัติศาสตร์"</string>
     <string name="text_home_screen_entries_7e5f087" formatted="false">"รายการบนหน้าจอหลัก"</string>
     <string name="text_https_url_c761858" formatted="false">"URL HTTPS"</string>
@@ -1316,7 +1316,7 @@
     <string name="text_invite_an_account_96d0472" formatted="false">"เชิญบัญชี"</string>
     <string name="text_invite_another_account_67d5fa8" formatted="false">"เชิญบัญชีอื่น"</string>
     <string name="text_invite_member_70798d4" formatted="false">"เชิญสมาชิก"</string>
-    <string name="text_invite_to_a_conversation_e66d6f9" formatted="false">"เชิญเข้าร่วมการสนทนา"</string>
+    <string name="text_invite_to_a_conversation_e66d6f9" formatted="false">"เชิญเข้าร่วมช่อง"</string>
     <string name="text_issued_credentials_0417e9e" formatted="false">"ออกหนังสือรับรองแล้ว"</string>
     <string name="text_it_stays_in_this_unlocked_session_until_saved_or_locked_24805d7" formatted="false">"ข้อมูลจะอยู่ในเซสชันที่ปลดล็อกนี้จนกว่าจะบันทึกหรือล็อก"</string>
     <string name="text_it_will_be_trusted_to_identify_websites_for_your_selected_passwor_1858444" formatted="false">"ระบบจะเชื่อถือแอปนี้ในการระบุเว็บไซต์สำหรับรหัสผ่านที่คุณเลือก"</string>
@@ -1329,7 +1329,7 @@
     <string name="text_join_5f4ca2d" formatted="false">"เข้าร่วม"</string>
     <string name="text_join_an_existing_account_cc7175b" formatted="false">"เข้าร่วมบัญชีที่มีอยู่"</string>
     <string name="text_join_an_existing_wallet_88a36c6" formatted="false">"เข้าร่วมกระเป๋าเงินที่มีอยู่"</string>
-    <string name="text_join_conversation_2b8512c" formatted="false">"เข้าร่วมการสนทนา"</string>
+    <string name="text_join_conversation_2b8512c" formatted="false">"เข้าร่วมช่อง"</string>
     <string name="text_join_with_an_invitation_d50f262" formatted="false">"เข้าร่วมด้วยคำเชิญ"</string>
     <string name="text_joined_at_key_epoch_0f80f11" formatted="false">"เข้าร่วมเมื่อยุคคีย์ "</string>
     <string name="text_keep_an_authorized_device_you_can_unlock_recovering_a_login_alone_11b8c07" formatted="false">"เก็บอุปกรณ์ที่ได้รับอนุญาตและปลดล็อกได้ไว้ หากปิดนโยบายนี้ การกู้คืนเพียงการลงชื่อเข้าใช้จะไม่กู้คืนเนื้อหาที่เข้ารหัส"</string>
@@ -1369,11 +1369,11 @@
     <string name="text_last_verified_name_921b2a4" formatted="false">"ชื่อที่ยืนยันล่าสุด"</string>
     <string name="text_last_verified_unread_count_9ef32ef" formatted="false">"จำนวนที่ยังไม่อ่านที่ยืนยันล่าสุด: "</string>
     <string name="text_launcher_badges_38c041f" formatted="false">"ป้ายบนไอคอนแอป"</string>
-    <string name="text_leave_conversation_fc5eb24" formatted="false">"ออกจากการสนทนา"</string>
+    <string name="text_leave_conversation_fc5eb24" formatted="false">"ออกจากช่อง"</string>
     <string name="text_leave_empty_to_keep_existing_value_d1cba32" formatted="false">"เว้นว่างไว้เพื่อเก็บค่าที่มีอยู่"</string>
     <string name="text_leave_file_library_behind_d01a572" formatted="false">"ไม่ย้ายคลังไฟล์"</string>
     <string name="text_leave_native_addresses_behind_691ba11" formatted="false">"ไม่ย้ายที่อยู่เนทีฟ"</string>
-    <string name="text_leave_this_conversation_bf635a4" formatted="false">"ออกจากการสนทนานี้หรือไม่?"</string>
+    <string name="text_leave_this_conversation_bf635a4" formatted="false">"ออกจากช่องนี้หรือไม่?"</string>
     <string name="text_leave_this_step_behind_82f82d9" formatted="false">"ทิ้งขั้นตอนนี้ไว้หรือไม่"</string>
     <string name="text_left_behind_cbb9cc3" formatted="false">"ทิ้งไว้"</string>
     <string name="text_left_behind_da0536b" formatted="false">"ทิ้งไว้"</string>
@@ -1381,7 +1381,7 @@
     <string name="text_length_889fe99" formatted="false">"ความยาว: "</string>
     <string name="text_letters_cfbff5c" formatted="false">"จดหมาย"</string>
     <string name="text_light_f3bfabb" formatted="false">"สว่าง"</string>
-    <string name="text_limits_are_for_the_base_plan_storage_packs_are_additional_changin_41b82a1" formatted="false">"ขีดจำกัดใช้กับแพ็กเกจหลัก แพ็กพื้นที่จัดเก็บเป็นส่วนเพิ่ม การเปลี่ยนแพ็กเกจไม่รีเซ็ตการใช้สิทธิ์ดำเนินการรายเดือน ลิงก์ไฟล์และไฟล์แนบการสนทนามีขีดจำกัดขนาดแยกกัน"</string>
+    <string name="text_limits_are_for_the_base_plan_storage_packs_are_additional_changin_41b82a1" formatted="false">"ขีดจำกัดนี้สำหรับแพ็กเกจพื้นฐาน แพ็กเกจพื้นที่จัดเก็บจะบวกเพิ่มแยกต่างหาก การเปลี่ยนแพ็กเกจไม่รีเซ็ตยอดการใช้งานรายเดือน ลิงก์ไฟล์และไฟล์แนบในช่องมีขีดจำกัดขนาดแยกกัน"</string>
     <string name="text_link_allowance_has_not_been_read_yet_63631ad" formatted="false">"ยังไม่ได้อ่านโควตาลิงก์"</string>
     <string name="text_link_closed_89076c4" formatted="false">"ปิดแล้ว"</string>
     <string name="text_link_limits_653a1af" formatted="false">"ขีดจำกัดของลิงก์"</string>
@@ -1437,7 +1437,7 @@
     <string name="text_members_approve_the_replacement_the_wallet_s_policy_delay_still_a_8af0742" formatted="false">"สมาชิกอนุมัติการเปลี่ยน โดยยังใช้ระยะหน่วงตามนโยบายกระเป๋าเงิน ต้องรวบรวมลายเซ็นเดิมใหม่"</string>
     <string name="text_members_with_access_to_this_channel_epoch_including_later_history_a29d046" formatted="false">"สมาชิกที่เข้าถึงยุคคีย์ของช่องนี้ รวมถึงผู้ที่ได้รับสิทธิ์ประวัติภายหลัง สามารถเก็บสำเนาอิสระไว้ได้ สแนปชอตในช่องไม่มีวันหมดอายุลิงก์ ขีดจำกัดการเรียกดู หรือการเรียกคืน"</string>
     <string name="text_membership_and_subscription_source_58d228f" formatted="false">"สมาชิกและแหล่งการสมัครสมาชิก"</string>
-    <string name="text_membership_change_recorded_sending_is_paused_until_the_new_conver_ce3b7ac" formatted="false">"บันทึกการเปลี่ยนสมาชิกแล้ว หยุดส่งชั่วคราวจนกว่าคีย์การสนทนาใหม่จะพร้อมใช้"</string>
+    <string name="text_membership_change_recorded_sending_is_paused_until_the_new_conver_ce3b7ac" formatted="false">"บันทึกการเปลี่ยนแปลงสมาชิกแล้ว การส่งจะหยุดชั่วคราวจนกว่าคีย์ช่องใหม่จะพร้อมใช้งาน"</string>
     <string name="text_membership_ff9b3ff" formatted="false">"แผน"</string>
     <string name="text_membership_status_is_unavailable_d38f278" formatted="false">"ไม่สามารถตรวจสอบสถานะสมาชิกได้"</string>
     <string name="text_merge_individual_fields_5404741" formatted="false">"รวมช่องข้อมูลทีละช่อง"</string>
@@ -1486,7 +1486,7 @@
     <string name="text_new_address_d88a217" formatted="false">"ที่อยู่ใหม่"</string>
     <string name="text_new_collection_link_c94a6dc" formatted="false">"ลิงก์รวบรวมไฟล์ใหม่"</string>
     <string name="text_new_controller_4d1faa5" formatted="false">"ใหม่ Controller"</string>
-    <string name="text_new_conversation_8687862" formatted="false">"บทสนทนาใหม่"</string>
+    <string name="text_new_conversation_8687862" formatted="false">"สร้างช่องใหม่"</string>
     <string name="text_new_device_id_9d9457b" formatted="false">"รหัสอุปกรณ์ใหม่"</string>
     <string name="text_new_feedback_c97ee75" formatted="false">"รายงานใหม่"</string>
     <string name="text_new_file_reads_stop_copies_already_kept_by_other_apps_cannot_be_r_c1ca3c2" formatted="false">"หยุดการอ่านไฟล์ใหม่ ไม่สามารถเรียกคืนสำเนาที่แอปอื่นเก็บไว้แล้วได้"</string>
@@ -1519,7 +1519,7 @@
     <string name="text_no_fields_selected_6b0570a" formatted="false">"ยังไม่ได้เลือกช่องข้อมูล"</string>
     <string name="text_no_findings_from_this_device_s_checks_c1564e4" formatted="false">"ไม่พบผลจากการตรวจสอบอุปกรณ์นี้"</string>
     <string name="text_no_handovers_on_this_device_a165d2c" formatted="false">"ไม่มีการส่งต่อบนอุปกรณ์นี้"</string>
-    <string name="text_no_hidden_conversations_1471673" formatted="false">"ไม่มีการสนทนาที่ซ่อน"</string>
+    <string name="text_no_hidden_conversations_1471673" formatted="false">"ไม่มีช่องที่ซ่อนไว้"</string>
     <string name="text_no_item_attachments_343bf1e" formatted="false">"ไม่มีการแนบรายการ"</string>
     <string name="text_no_known_accounts_yet_paste_the_full_id_instead_454f324" formatted="false">"ยังไม่มีบัญชีที่รู้จัก โปรดวางรหัสเต็มแทน"</string>
     <string name="text_no_letters_here_edd0b41" formatted="false">"ไม่มีจดหมายที่นี่"</string>
@@ -1596,7 +1596,7 @@
     <string name="text_only_this_exact_finding_and_revision_is_hidden_on_this_device_fut_e8c95f1" formatted="false">"ซ่อนเฉพาะผลตรวจและรุ่นนี้บนอุปกรณ์นี้ การเปลี่ยนแปลงในอนาคตยังตรวจทานได้"</string>
     <string name="text_only_this_undecided_request_will_be_cancelled_completed_deliverie_0d19134" formatted="false">"จะยกเลิกเฉพาะคำขอนี้ที่ยังไม่ได้ตัดสินใจ การส่งมอบที่เสร็จแล้วจะไม่ถูกย้อนกลับ"</string>
     <string name="text_open_approvals_639b4b5" formatted="false">"เปิดการอนุมัติ"</string>
-    <string name="text_open_conversation_e4fc2cf" formatted="false">"เปิดการสนทนา"</string>
+    <string name="text_open_conversation_e4fc2cf" formatted="false">"เปิดช่อง"</string>
     <string name="text_open_dmsg_account_system_integrations_to_authorize_file_access_fo_20a1082" formatted="false">"เปิด dMsg → บัญชี → การเชื่อมต่อระบบ เพื่ออนุญาตให้เข้าถึงไฟล์เป็นเวลาห้านาที"</string>
     <string name="text_open_dmsg_copies_206a0b9" formatted="false">"เปิดสำเนา dMsg"</string>
     <string name="text_open_for_c0595c0" formatted="false">"เปิดเป็นเวลา"</string>
@@ -2236,7 +2236,7 @@
     <string name="text_the_original_profile_is_saved_or_awaiting_confirmation_directory_fb8bd6f" formatted="false">"โปรไฟล์เดิมบันทึกแล้วหรือกำลังรอยืนยัน การเผยแพร่ไดเรกทอรียังไม่เสร็จ"</string>
     <string name="text_the_original_selection_is_fixed_continue_that_request_to_learn_it_480f539" formatted="false">"รายการที่เลือกเดิมถูกกำหนดไว้แล้ว ดำเนินคำขอนั้นต่อเพื่อทราบผล"</string>
     <string name="text_the_outcome_is_uncertain_check_this_original_snapshot_before_retr_83e738c" formatted="false">"ผลลัพธ์ยังไม่แน่นอน ตรวจสอบสแนปชอตเดิมนี้ก่อนลองอีกครั้ง"</string>
-    <string name="text_the_owner_closed_this_conversation_history_remains_readable_this_bdb050e" formatted="false">"เจ้าของปิดการสนทนานี้แล้ว ยังอ่านประวัติได้ โปรโตคอลนี้ไม่เปิดการสนทนาที่เก็บถาวรแล้วอีกครั้ง"</string>
+    <string name="text_the_owner_closed_this_conversation_history_remains_readable_this_bdb050e" formatted="false">"เจ้าของได้ปิดช่องนี้แล้ว ประวัติยังคงอ่านได้ โปรโตคอลนี้ไม่เปิดช่องที่เก็บเข้าคลังแล้วขึ้นมาใหม่"</string>
     <string name="text_the_passkey_is_saved_continue_this_same_attempt_without_creating_5c00d64" formatted="false">"บันทึกพาสคีย์แล้ว ดำเนินการเดิมนี้ต่อโดยไม่สร้างข้อมูลรับรองใหม่"</string>
     <string name="text_the_received_cloud_copy_will_be_deleted_a_copy_already_saved_in_y_0a229b8" formatted="false">"สำเนาบนคลาวด์ที่ได้รับจะถูกลบ สำเนาที่บันทึกในคลังของคุณแล้วจะคงอยู่"</string>
     <string name="text_the_recipient_will_receive_private_links_to_the_selected_screensh_4d5142e" formatted="false">"ผู้รับจะได้รับลิงก์ส่วนตัวไปยังภาพหน้าจอที่เลือก ตรวจสอบว่าไม่มีข้อมูลลับ"</string>
@@ -2280,7 +2280,7 @@
     <string name="text_this_changes_local_unlock_protection_it_does_not_change_recovery_869ba15" formatted="false">"เปลี่ยนการป้องกันการปลดล็อกในอุปกรณ์ โดยไม่เปลี่ยนการกู้คืนหรืออุปกรณ์อื่น อาจต้องยืนยันตัวตนของระบบ"</string>
     <string name="text_this_changes_the_local_library_cloud_backups_are_unchanged_2cc3422" formatted="false">"เปลี่ยนคลังในอุปกรณ์ ข้อมูลสำรองบนคลาวด์จะคงเดิม"</string>
     <string name="text_this_clears_encrypted_display_copies_that_can_be_refreshed_vault_7af3f03" formatted="false">"ล้างสำเนาเข้ารหัสสำหรับแสดงผลที่รีเฟรชใหม่ได้ รายการคลังนิรภัย ข้อความ ไฟล์ในคลัง และการเปลี่ยนแปลงที่ยังไม่ซิงก์จะคงอยู่"</string>
-    <string name="text_this_closes_the_conversation_for_all_members_existing_history_sta_7f4f973" formatted="false">"ปิดการสนทนาสำหรับสมาชิกทุกคน ยังอ่านประวัติที่มีอยู่ได้ การกระทำนี้ไม่สามารถย้อนกลับได้"</string>
+    <string name="text_this_closes_the_conversation_for_all_members_existing_history_sta_7f4f973" formatted="false">"การดำเนินการนี้จะปิดช่องสำหรับสมาชิกทุกคน ประวัติที่มีอยู่จะยังคงอ่านได้ การดำเนินการนี้ไม่สามารถยกเลิกได้"</string>
     <string name="text_this_cloud_copy_is_downloaded_temporarily_to_create_the_share_it_41b5d50" formatted="false">"สำเนาบนคลาวด์นี้จะดาวน์โหลดชั่วคราวเพื่อสร้างรายการแชร์ โดยไม่เพิ่มลงในคลังของคุณในอุปกรณ์"</string>
     <string name="text_this_controller_can_delegate_any_supported_scope_to_any_audience_ba44588" formatted="false">"ตัวควบคุมนี้สามารถมอบสิทธิ์ขอบเขตใดก็ได้ที่รองรับให้ผู้รับใดก็ได้ โปรดตรวจทานอำนาจนี้อย่างรอบคอบ"</string>
     <string name="text_this_creates_a_pending_approval_scanning_or_reviewing_does_not_au_dc3cd70" formatted="false">"สร้างการอนุมัติที่รอดำเนินการ การสแกนหรือตรวจทานไม่ได้อนุญาตอุปกรณ์"</string>
@@ -2359,7 +2359,7 @@
     <string name="text_transfer_between_devices_fc09783" formatted="false">"ถ่ายโอนระหว่างอุปกรณ์"</string>
     <string name="text_transfer_ed3786e" formatted="false">"ถ่ายโอน"</string>
     <string name="text_transfer_interrupted_58769ff" formatted="false">"การถ่ายโอนถูกขัดจังหวะ"</string>
-    <string name="text_transfer_or_archive_owned_conversations_first_eb26d5f" formatted="false">"โอนหรือเก็บถาวรการสนทนาที่เป็นเจ้าของก่อน"</string>
+    <string name="text_transfer_or_archive_owned_conversations_first_eb26d5f" formatted="false">"โอนย้ายหรือเก็บช่องที่คุณเป็นเจ้าของเข้าคลังก่อน"</string>
     <string name="text_transfer_stopped_1a0018f" formatted="false">"หยุดการถ่ายโอนแล้ว"</string>
     <string name="text_transfer_the_file_library_or_import_a_saved_copy_956f68a" formatted="false">"ถ่ายโอนคลังไฟล์หรือนำเข้าสำเนาที่บันทึกไว้"</string>
     <string name="text_transfer_verified_and_complete_ee91d34" formatted="false">"ตรวจสอบและถ่ายโอนเสร็จแล้ว"</string>
@@ -2409,9 +2409,9 @@
     <string name="text_until_186ebd7" formatted="false">"จนถึง · "</string>
     <string name="text_until_tomorrow_4bfab87" formatted="false">"จนถึงพรุ่งนี้"</string>
     <string name="text_until_tomorrow_ff2f949" formatted="false">"จนถึงพรุ่งนี้"</string>
-    <string name="text_unverified_conversation_70b8a57" formatted="false">"การสนทนาที่ยังไม่ตรวจสอบ"</string>
-    <string name="text_update_conversation_keys_54d96eb" formatted="false">"อัปเดตคีย์การสนทนาหรือไม่?"</string>
-    <string name="text_update_conversation_keys_66bc367" formatted="false">"อัปเดตคีย์การสนทนา"</string>
+    <string name="text_unverified_conversation_70b8a57" formatted="false">"ช่องที่ยังไม่ได้ยืนยัน"</string>
+    <string name="text_update_conversation_keys_54d96eb" formatted="false">"อัปเดตคีย์ของช่องหรือไม่?"</string>
+    <string name="text_update_conversation_keys_66bc367" formatted="false">"อัปเดตคีย์ของช่อง"</string>
     <string name="text_update_copies_47cb43d" formatted="false">"อัปเดตสำเนา"</string>
     <string name="text_update_member_a6345ca" formatted="false">"อัปเดตสมาชิก"</string>
     <string name="text_update_this_device_s_wallet_keys_c4057fe" formatted="false">"อัปเดตคีย์กระเป๋าเงินของอุปกรณ์นี้หรือไม่?"</string>
@@ -2518,7 +2518,7 @@
     <string name="text_you_already_have_this_plan_manage_renewal_in_google_play_19b2cff" formatted="false">"คุณมีแพ็กเกจนี้แล้ว จัดการการต่ออายุใน Google Play"</string>
     <string name="text_you_are_viewing_an_immutable_historical_version_0b9544a" formatted="false">"คุณกำลังดูเวอร์ชันทางประวัติศาสตร์ที่ไม่เปลี่ยนรูป"</string>
     <string name="text_you_cannot_publish_in_the_current_channel_state_a56d35a" formatted="false">"คุณไม่สามารถเผยแพร่ในสถานะปัจจุบันของช่องได้"</string>
-    <string name="text_you_left_this_conversation_the_cached_membership_is_historical_sh_252342d" formatted="false">"คุณออกจากการสนทนานี้แล้ว สถานะสมาชิกที่แคชไว้เป็นข้อมูลย้อนหลัง การแสดงอีกครั้งไม่ใช่การเข้าร่วมใหม่"</string>
+    <string name="text_you_left_this_conversation_the_cached_membership_is_historical_sh_252342d" formatted="false">"คุณออกจากช่องนี้แล้ว ข้อมูลสมาชิกที่แคชไว้เป็นเพียงประวัติ การแสดงช่องอีกครั้งไม่ได้เป็นการเข้าร่วมใหม่"</string>
     <string name="text_you_may_need_a_connection_to_refresh_them_next_time_3141771" formatted="false">"ครั้งหน้าอาจต้องเชื่อมต่อเพื่อรีเฟรชข้อมูล"</string>
     <string name="text_you_perform_provider_changes_yourself_dmsg_records_your_statement_4b02727" formatted="false">"คุณดำเนินการเปลี่ยนแปลงกับผู้ให้บริการด้วยตนเอง dMsg บันทึกสิ่งที่คุณระบุและตรวจสอบรุ่นในอุปกรณ์กับลายนิ้วมือของสิ่งที่เกี่ยวข้อง"</string>
     <string name="text_your_account_ae9d708" formatted="false">"บัญชีของคุณ"</string>

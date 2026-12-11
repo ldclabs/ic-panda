@@ -4,8 +4,13 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.LocaleList
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.MarkEmailRead
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
@@ -31,7 +37,11 @@ import net.dmsg.android.core.UiState
 import net.dmsg.android.platform.AppLanguage
 import net.dmsg.android.ui.DMsgTheme
 import net.dmsg.android.ui.EmailScreen
+import net.dmsg.android.ui.kit.BrowseRow
+import net.dmsg.android.ui.kit.SwipeActionRow
+import net.dmsg.android.ui.kit.SwipeRowAction
 import net.dmsg.android.ui.page
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
@@ -163,7 +173,7 @@ class EmailListActionsDeviceTest {
             compose.onNodeWithTag("email-row-legacy:1111").assertIsDisplayed()
 
             compose.onNodeWithTag("email-row-regular-1").performTouchInput {
-                swipeLeft(startX = right * 0.85f, endX = right * 0.25f, durationMillis = 300)
+                swipeLeft(startX = right * 0.85f, endX = right * 0.45f, durationMillis = 350)
             }
             compose.waitForIdle()
             compose.onNodeWithTag("email-swipe-archive-regular-1").assertIsDisplayed()
@@ -171,7 +181,7 @@ class EmailListActionsDeviceTest {
             saveShot("01-swipe-end-light")
 
             compose.onNodeWithTag("email-row-legacy:1111").performTouchInput {
-                swipeLeft(startX = right * 0.85f, endX = right * 0.35f, durationMillis = 300)
+                swipeLeft(startX = right * 0.85f, endX = right * 0.52f, durationMillis = 350)
             }
             compose.waitForIdle()
             compose.onNodeWithTag("email-swipe-archive-legacy:1111").assertIsDisplayed()
@@ -204,7 +214,7 @@ class EmailListActionsDeviceTest {
             epoch += 1L
             loadFixture()
             compose.onNodeWithTag("email-row-regular-1").performTouchInput {
-                swipeLeft(startX = right * 0.85f, endX = right * 0.25f, durationMillis = 300)
+                swipeLeft(startX = right * 0.85f, endX = right * 0.45f, durationMillis = 350)
             }
             compose.waitForIdle()
             saveShot("05-swipe-zh-dark")
@@ -223,7 +233,7 @@ class EmailListActionsDeviceTest {
             loadFixture()
             // In RTL, end actions (Archive + Trash) are on the left edge, revealed by swiping right!
             compose.onNodeWithTag("email-row-regular-1").performTouchInput {
-                swipeRight(startX = left + width * 0.15f, endX = left + width * 0.75f, durationMillis = 300)
+                swipeRight(startX = left + width * 0.15f, endX = left + width * 0.55f, durationMillis = 350)
             }
             compose.waitForIdle()
             compose.onNodeWithTag("email-swipe-archive-regular-1").assertIsDisplayed()
@@ -245,7 +255,7 @@ class EmailListActionsDeviceTest {
             epoch += 1L
             loadFixture()
             compose.onNodeWithTag("email-row-regular-1").performTouchInput {
-                swipeLeft(startX = right * 0.85f, endX = right * 0.25f, durationMillis = 300)
+                swipeLeft(startX = right * 0.85f, endX = right * 0.45f, durationMillis = 350)
             }
             compose.waitForIdle()
             saveShot("09-swipe-200-light")
@@ -259,5 +269,72 @@ class EmailListActionsDeviceTest {
             useResourceConfig(originalConfig)
             runBlocking { withContext(Dispatchers.Main.immediate) { client.shutdown() } }
         }
+    }
+
+    @Test fun fullSwipeTriggersReadAndArchiveWithoutSecondTap() {
+        var readCount = 0
+        var archiveCount = 0
+        var trashCount = 0
+        var revealed by mutableStateOf(false)
+        compose.setContent {
+            DMsgTheme(isDark = false) {
+                Surface(color = MaterialTheme.colorScheme.page, modifier = Modifier.fillMaxSize()) {
+                    val archiveAction = SwipeRowAction(
+                        label = "Archive",
+                        icon = Icons.Outlined.Archive,
+                        testTag = "test-swipe-archive",
+                        onClick = { archiveCount += 1 },
+                    )
+                    val trashAction = SwipeRowAction(
+                        label = "Delete",
+                        icon = Icons.Outlined.Delete,
+                        destructive = true,
+                        testTag = "test-swipe-trash",
+                        onClick = { trashCount += 1 },
+                    )
+                    SwipeActionRow(
+                        key = "row-1",
+                        enabled = true,
+                        revealed = revealed,
+                        onRevealedChange = { revealed = it },
+                        startAction = SwipeRowAction(
+                            label = "Mark as read",
+                            icon = Icons.Outlined.MarkEmailRead,
+                            testTag = "test-swipe-read",
+                            onClick = { readCount += 1 },
+                        ),
+                        endActions = listOf(trashAction, archiveAction),
+                        endFullAction = archiveAction,
+                    ) {
+                        BrowseRow(
+                            title = "support@google.com",
+                            modifier = Modifier.testTag("test-swipe-row"),
+                            leading = { Text("S") },
+                            supporting = { Text("Single-line subject preview", maxLines = 1) },
+                        )
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        // Right full-swipe triggers Mark as read immediately.
+        compose.onNodeWithTag("test-swipe-row").performTouchInput {
+            swipeRight(startX = left + width * 0.08f, endX = left + width * 0.85f, durationMillis = 260)
+        }
+        compose.waitUntil(5_000) { readCount == 1 }
+        compose.waitForIdle()
+        assertEquals(1, readCount)
+        assertEquals(0, archiveCount)
+        assertEquals(0, trashCount)
+
+        // Left full-swipe triggers Archive immediately and never triggers Delete.
+        compose.onNodeWithTag("test-swipe-row").performTouchInput {
+            swipeLeft(startX = right * 0.92f, endX = right * 0.08f, durationMillis = 260)
+        }
+        compose.waitUntil(5_000) { archiveCount == 1 }
+        compose.waitForIdle()
+        assertEquals(1, readCount)
+        assertEquals(1, archiveCount)
+        assertEquals(0, trashCount)
     }
 }

@@ -64,7 +64,7 @@ enum MembershipBenefit: String, CaseIterable, Identifiable {
         case .agentIds: String(localized: "Hosted Agent IDs")
         case .backup: String(localized: "Cloud backup file limit")
         case .requests: String(localized: "Active file request links")
-        case .channels: String(localized: "Conversation limit")
+        case .channels: String(localized: "Channel limit")
         case .executions: String(localized: "Monthly execution limit")
         case .wallets: String(localized: "Multisig wallet slots")
         }

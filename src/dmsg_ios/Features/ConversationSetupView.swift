@@ -50,7 +50,7 @@ struct ConversationSetupView: View {
             if let created { ChannelInvitationView(channel: created, account: invitee) }
             else {
                 Form {
-                    Picker("Conversation", selection: $joining) { Text("Create").tag(false); Text("Join").tag(true) }.pickerStyle(.segmented)
+                    Picker("Channel", selection: $joining) { Text("Create").tag(false); Text("Join").tag(true) }.pickerStyle(.segmented)
                     if joining {
                         SettingsField("Paste invitation") { TextField("Paste invitation", text: $invitation, axis: .vertical).lineLimit(3...8).textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityIdentifier("channel.invitation.input") }
                         if invitation.isEmpty {
@@ -64,19 +64,19 @@ struct ConversationSetupView: View {
                             }
                         }
                         if let summary {
-                            LabeledContent("Conversation name", value: summary.name)
+                            LabeledContent("Channel name", value: summary.name)
                             MessageIdentity(account: summary.account, showID: true)
                             LabeledContent("Expires") { Text(Date(timeIntervalSince1970: Double(summary.expiresAt) / 1000), format: .dateTime) }
                             if summary.account != model.session?.account { NoticeBar(text: String(localized: "Switch to the invited account before joining.")) }
-                            Text("The invitation is verified when you choose Join conversation.").font(.footnote).foregroundStyle(.secondary)
+                            Text("The invitation is verified when you choose Join channel.").font(.footnote).foregroundStyle(.secondary)
                         } else if !invitation.isEmpty { Text("The invitation is invalid.").foregroundStyle(.red) }
-                    } else { SettingsField("Conversation name", counter: "\(channelName.count) / 100") { TextField("Conversation name", text: $name) } }
+                    } else { SettingsField("Channel name", counter: "\(channelName.count) / 100") { TextField("Channel name", text: $name) } }
                     if let failure { NoticeBar(text: failure) }
                     if working { ProgressView() }
-                    SettingsAction(LocalizedStringKey(joining ? "Join conversation" : "Create conversation"), prominent: true) { Task { await complete() } }.disabled(!valid || working)
+                    SettingsAction(LocalizedStringKey(joining ? "Join channel" : "Create channel"), prominent: true) { Task { await complete() } }.disabled(!valid || working)
                 }.disabled(working)
             }
-        }.privateScreen().navigationTitle("New conversation")
+        }.privateScreen().navigationTitle("New channel")
             .toolbar { if created == nil { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { if name.isEmpty && invitation.isEmpty { dismiss() } else { leaving = true } }.disabled(working) } } }
             .interactiveDismissDisabled(working || !name.isEmpty || !invitation.isEmpty)
             .confirmationDialog("Leave this form?", isPresented: $leaving) { Button("Keep draft and leave") { dismiss() } }
@@ -181,8 +181,8 @@ struct InviteLetterSenderView: View {
             ForEach(model.channels.filter(\.canInvite), id: \.id) { channel in
                 NavigationLink(channel.name) { ChannelInvitationView(channel: channel.id, account: account) }
             }
-            NavigationLink("New conversation") { ConversationSetupView(invitee: account) }
-        }.privateScreen().navigationTitle("Invite to a conversation")
+            NavigationLink("New channel") { ConversationSetupView(invitee: account) }
+        }.privateScreen().navigationTitle("Invite to a channel")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } }
     }
 }

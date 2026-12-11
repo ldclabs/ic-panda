@@ -68,7 +68,7 @@ The diagnosis behind it is the 2026-11-23 UI quality review.
 
 ## Screens
 
-- Messages keeps Conversations, Email and the active mailbox folder picker in one row under
+- Messages keeps Channels, Email and the active mailbox folder picker in one row under
   search. Contacts opens from Account and from matching global search results. The email
   composer offers its own contact picker.
 - The mailbox picker names the active folder below search. The folder sheet shows Inbox unread

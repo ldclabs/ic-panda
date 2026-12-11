@@ -225,11 +225,11 @@ targets and saves screenshots under the app's external files (`kit-gallery/`).
   its own compact bar for them.
 - **The activity bell** sits on workspace roots and the scopes beside them
   (Email, Cloud backups), never on sub-pages.
-- Email and Cloud backups use the scope chips to switch back to Conversations
+- Email and Cloud backups use the scope chips to switch back to Channels
   and On this device. Their toolbars omit the Back arrow in this context.
   Opening Cloud backups from Account synchronization shows the Back arrow.
 - **One floating action.** A page declares its primary action with `ScreenFab`:
-  New item in the vault, New conversation in messages, Compose in
+  New item in the vault, New channel in messages, Compose in
   Email, Import files in files.
   The extended FAB collapses to its icon once the list scrolls. It hides its
   text from accessibility, so the icon carries the same label.
@@ -315,7 +315,7 @@ The small motion follows the desktop's seven verbs
 
 ## Messages
 
-- **Navigation.** The mailbox folder chip shares the Conversations and Email row and opens a Material bottom sheet.
+- **Navigation.** The mailbox folder chip shares the Channels and Email row and opens a Material bottom sheet.
   Contacts opens from Account, with direct access to matching people from global
   search and recipient selection in the email composer. The composer uses compact
   message headers, an expandable Cc/Bcc row and toolbar actions for attaching and
@@ -330,13 +330,13 @@ The small motion follows the desktop's seven verbs
   Up and down in the reader's top bar follow the current mailbox list, including its search filter.
   The fixed bottom bar groups Trash, Archive or Restore, Reply and More and keeps Compose separate.
   Reply and filing actions apply to the expanded message.
-- **Lists.** Conversations and emails lead with an `Avatar`. Unread rows set
+- **Lists.** Channels and emails lead with an `Avatar`. Unread rows set
   the title in bold, the preview in the body colour, the time in primary and a
   count badge. Times read as a clock today, a weekday this week and a short
   date before; a missing time shows nothing. A draft reads quieter, in
   italics after "Draft:".
-- **Conversation bar.** Avatar, name and "Encrypted conversation", with Search
-  and ⋮ (conversation settings). There is no manual refresh. A sync error shows
+- **Channel bar.** Avatar, name and "Encrypted channel", with Search
+  and ⋮ (channel settings). There is no manual refresh. A sync error shows
   once, as a banner under the bar that can be closed.
 - **Bubbles.** Consecutive messages from one sender on one day form a group:
   2 dp apart, the sender named once, and the corners next to the neighbours

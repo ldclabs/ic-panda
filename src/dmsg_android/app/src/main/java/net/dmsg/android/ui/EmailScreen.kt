@@ -526,29 +526,26 @@ fun EmailScreen(
                             onClick = { client.email.mark(item.emailId, read = !item.read) },
                         )
                     } else null
-                    val endActions = buildList {
-                        if (item.canArchive) {
-                            add(
-                                SwipeRowAction(
-                                    label = str(filingLabel(item, restore)),
-                                    icon = if (restore) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
-                                    testTag = "email-swipe-archive-${item.emailId}",
-                                    onClick = { moveSingleWithUndo(item, if (restore) "inbox" else "archive") },
-                                ),
-                            )
-                        }
-                        if (item.canTrash) {
-                            add(
-                                SwipeRowAction(
-                                    label = str(R.string.contacts_delete),
-                                    icon = Icons.Outlined.Delete,
-                                    destructive = true,
-                                    testTag = "email-swipe-trash-${item.emailId}",
-                                    onClick = { moveSingleWithUndo(item, "trash") },
-                                ),
-                            )
-                        }
-                    }
+                    val archiveAction = if (item.canArchive) {
+                        SwipeRowAction(
+                            label = str(filingLabel(item, restore)),
+                            icon = if (restore) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
+                            testTag = "email-swipe-archive-${item.emailId}",
+                            onClick = { moveSingleWithUndo(item, if (restore) "inbox" else "archive") },
+                        )
+                    } else null
+                    val trashAction = if (item.canTrash) {
+                        SwipeRowAction(
+                            label = str(R.string.contacts_delete),
+                            icon = Icons.Outlined.Delete,
+                            destructive = true,
+                            testTag = "email-swipe-trash-${item.emailId}",
+                            onClick = { moveSingleWithUndo(item, "trash") },
+                        )
+                    } else null
+                    // Put the non-destructive filing action on the outer edge so a deep swipe
+                    // expands it cleanly without risking accidental full-swipe deletion.
+                    val endActions = listOfNotNull(trashAction, archiveAction)
 
                     SwipeActionRow(
                         key = item.emailId,
@@ -560,6 +557,7 @@ fun EmailScreen(
                         },
                         startAction = startAction,
                         endActions = endActions,
+                        endFullAction = archiveAction,
                         foregroundColor = rowBg,
                         modifier = Modifier.animateItem(),
                     ) {

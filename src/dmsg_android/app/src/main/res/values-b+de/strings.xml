@@ -417,7 +417,7 @@
     <string name="nearby_verification_code" formatted="false">"Bestätigungscode"</string>
     <string name="nearby_waiting_accept" formatted="false">"Warten auf Annahme durch den Empfänger…"</string>
     <string name="nearby_waiting_sender" formatted="false">"Warten auf den Sender…"</string>
-    <string name="no_conversations_yet" formatted="false">"Noch keine Gespräche"</string>
+    <string name="no_conversations_yet" formatted="false">"Noch keine Kanäle"</string>
     <string name="no_matches" formatted="false">"Keine passenden Ergebnisse"</string>
     <string name="offline_account" formatted="false">"Lokales Konto"</string>
     <string name="operation_failed_code" formatted="true">"Dieser Vorgang konnte nicht abgeschlossen werden. Code: %1$s"</string>
@@ -529,7 +529,7 @@
     <string name="search_member_label" formatted="false">"Mitglied"</string>
     <string name="search_newer_messages" formatted="false">"Neuere Nachrichten laden"</string>
     <string name="search_next_match" formatted="false">"Nächster Treffer"</string>
-    <string name="search_open_in_conversation" formatted="false">"In Unterhaltung öffnen"</string>
+    <string name="search_open_in_conversation" formatted="false">"Im Kanal öffnen"</string>
     <string name="search_prev_match" formatted="false">"Vorheriger Treffer"</string>
     <string name="search_query_limit" formatted="false">"Verwende höchstens 200 Zeichen für die Suche."</string>
     <string name="search_scope_all" formatted="false">"Alle"</string>
@@ -564,7 +564,7 @@
     <string name="text_a_bound_login_can_recover_uploaded_content_after_the_waiting_peri_491ba41" formatted="false">"Eine verknüpfte Anmeldung kann hochgeladene Inhalte nach der Wartezeit wiederherstellen. Mit einer gestohlenen Anmeldung ist dies ebenfalls möglich, sofern ein autorisiertes Gerät nicht rechtzeitig abbricht."</string>
     <string name="text_a_change_is_scheduled_for_the_next_term_current_benefits_remain_u_3f898e4" formatted="false">"Die Änderung ist für die nächste Laufzeit vorgesehen. Deine bisherigen Leistungen gelten bis dahin weiter."</string>
     <string name="text_a_chosen_image_stays_local_until_you_publish_published_images_are_d7df855" formatted="false">"Ein ausgewähltes Bild bleibt bis zur Veröffentlichung auf diesem Gerät. Veröffentlichte Bilder sind öffentlich; das Entfernen eines Verweises kann bereits gespeicherte Kopien anderer Personen nicht zurückholen."</string>
-    <string name="text_a_conversation_for_two_accounts_7ba9e18" formatted="false">"Eine Unterhaltung zwischen zwei Konten."</string>
+    <string name="text_a_conversation_for_two_accounts_7ba9e18" formatted="false">"Ein Kanal für zwei Konten."</string>
     <string name="text_a_copy_was_saved_to_the_location_you_chose_3141816" formatted="false">"Eine Kopie wurde am gewählten Ort gespeichert."</string>
     <string name="text_a_deletion_marker_will_sync_to_your_other_devices_version_history_18e2556" formatted="false">"Die Löschmarkierung wird mit deinen anderen Geräten synchronisiert. Der Versionsverlauf bleibt erhalten."</string>
     <string name="text_a_download_session_is_a_retrieval_allowance_not_a_count_of_file_r_2ef4376" formatted="false">"Eine Downloadsitzung ist eine Berechtigung zum Abrufen und zählt nicht, wie oft eine Datei gelesen wird. Ablauf und Widerruf können gespeicherte Kopien nicht löschen."</string>
@@ -602,7 +602,7 @@
     <string name="text_action_91069d1" formatted="false">"Aktionen"</string>
     <string name="text_actions_for_342986f" formatted="false">"Aktionen für "</string>
     <string name="text_active_45e5d33" formatted="false">"Aktiv"</string>
-    <string name="text_active_conversations_edbf7fc" formatted="false">"Aktive Gespräche"</string>
+    <string name="text_active_conversations_edbf7fc" formatted="false">"Aktive Kanäle"</string>
     <string name="text_active_copies_0be2cd6" formatted="false">"Gültige Kopien"</string>
     <string name="text_active_devices_2bf39f3" formatted="false">"Aktive Geräte"</string>
     <string name="text_active_file_request_links_67f03f4" formatted="false">"Aktive Links für Dateianfragen"</string>
@@ -635,7 +635,7 @@
     <string name="text_administrative_approvals_9bcbce8" formatted="false">"Administrative Genehmigungen"</string>
     <string name="text_administrator_f8e6ab3" formatted="false">"Administrator"</string>
     <string name="text_advanced" formatted="false">"Fortgeschritten"</string>
-    <string name="text_after_creation_invite_an_account_to_start_the_conversation_b389453" formatted="false">"Lade nach dem Erstellen ein Konto ein, um die Unterhaltung zu beginnen."</string>
+    <string name="text_after_creation_invite_an_account_to_start_the_conversation_b389453" formatted="false">"Lade nach dem Erstellen ein Konto ein, um den Kanal zu starten."</string>
     <string name="text_agent_delegation_968a5a8" formatted="false">"Agent-Delegierung"</string>
     <string name="text_agent_id_badfded" formatted="false">"Agenten-ID"</string>
     <string name="text_agents_dcfd6ed" formatted="false">"Agenten"</string>
@@ -709,9 +709,9 @@
     <string name="text_approved_by_808eaa3" formatted="false">"Genehmigt von: "</string>
     <string name="text_approver_43b6413" formatted="false">"Genehmiger"</string>
     <string name="text_archive_0f0188e" formatted="false">"Archiv"</string>
-    <string name="text_archive_conversation_c2331b7" formatted="false">"Archivgespräch"</string>
+    <string name="text_archive_conversation_c2331b7" formatted="false">"Kanal archivieren"</string>
     <string name="text_archive_old_address_cf85f39" formatted="false">"Alte Adresse archivieren"</string>
-    <string name="text_archive_this_conversation_5b3cbfa" formatted="false">"Diese Unterhaltung archivieren?"</string>
+    <string name="text_archive_this_conversation_5b3cbfa" formatted="false">"Diesen Kanal archivieren?"</string>
     <string name="text_archived_fafdfe8" formatted="false">"Archiviert"</string>
     <string name="text_archiving_does_not_allow_another_letter_receiving_a_letter_grants_245790e" formatted="false">"Das Archivieren erlaubt keinen weiteren Brief. Der Empfang eines Briefes gewährt keinen Zugriff auf deinen Tresor oder deine Signaturschlüssel."</string>
     <string name="text_arrives_0071d70" formatted="false">"Kommt an"</string>
@@ -843,7 +843,7 @@
     <string name="text_checklist_completed_38e6d28" formatted="false">"Checkliste abgeschlossen"</string>
     <string name="text_checklist_completed_from_your_statements_upstream_status_must_be_8c2081d" formatted="false">"Die Checkliste wurde anhand deiner Angaben abgeschlossen. Den tatsächlichen Status musst du beim Anbieter prüfen."</string>
     <string name="text_choose_9c29923" formatted="false">"Auswählen"</string>
-    <string name="text_choose_a_conversation_f1e5111" formatted="false">"Unterhaltung auswählen"</string>
+    <string name="text_choose_a_conversation_f1e5111" formatted="false">"Kanal auswählen"</string>
     <string name="text_choose_a_destination_f70f6ae" formatted="false">"Ziel auswählen"</string>
     <string name="text_choose_a_file_2916860" formatted="false">"Wählen Sie eine Datei aus"</string>
     <string name="text_choose_a_file_3703fda" formatted="false">"Dateien auswählen"</string>
@@ -867,7 +867,7 @@
     <string name="text_choose_up_to_10_immutable_file_copies_100_mib_each_and_200_mib_to_b0b24f1" formatted="false">"Wähle bis zu 10 unveränderliche Dateikopien mit jeweils höchstens 100 MiB und insgesamt 200 MiB. Die Kopien laufen nach 24 Stunden ab und übernehmen keine späteren Änderungen. Andere Apps können gelesene Namen und Inhalte behalten; dMsg kann diese nicht zurückholen."</string>
     <string name="text_choose_up_to_10_local_files_each_no_larger_than_100_mib_for_messa_462e2bd" formatted="false">"Wähle bis zu 10 lokale Dateien für Nachrichten aus, jede höchstens 100 MiB groß."</string>
     <string name="text_choose_up_to_50_logins_each_use_requires_independent_system_authe_473915d" formatted="false">"Wähle bis zu 50 Anmeldungen aus. Jede Verwendung erfordert eine separate Systemauthentifizierung. Ausgewählte Einträge übernehmen Änderungen, solange dMsg geöffnet und entsperrt ist; Kopien laufen nach 24 Stunden ab. Änderungen unten werden beim Aktualisieren der Kopien wirksam."</string>
-    <string name="text_choose_who_may_send_you_free_letters_existing_blocks_invitations_b203311" formatted="false">"Wähle, wer dir kostenlose Briefe senden darf. Bestehende Blockierungen, Einladungen und die Postfachkapazität bleiben erhalten. Mitgliedschaften in Unterhaltungen werden dadurch nicht geändert."</string>
+    <string name="text_choose_who_may_send_you_free_letters_existing_blocks_invitations_b203311" formatted="false">"Wähle aus, wer dir kostenlose Briefe senden darf. Bestehende Sperren, Einladungen und Posteingangskapazitäten bleiben erhalten. Kanalmitgliedschaften ändern sich nicht."</string>
     <string name="text_clear_a390bf3" formatted="false">"Leeren"</string>
     <string name="text_clear_cached_data_70df391" formatted="false">"Cache leeren"</string>
     <string name="text_clear_cf745bc" formatted="false">"Leeren"</string>
@@ -946,18 +946,18 @@
     <string name="text_controller_name_e2bf892" formatted="false">"Controllername"</string>
     <string name="text_controllers_3e82974" formatted="false">"Controller"</string>
     <string name="text_controllers_and_delegations_8ce7d82" formatted="false">"Controller und Delegationen"</string>
-    <string name="text_conversation_654b88b" formatted="false">"Gespräch"</string>
-    <string name="text_conversation_limit_cdef0ca" formatted="false">"Unterhaltungslimit"</string>
-    <string name="text_conversation_name_428c56e" formatted="false">"Gesprächsname"</string>
-    <string name="text_conversation_settings_f07a685" formatted="false">"Konversationseinstellungen"</string>
-    <string name="text_conversations_23a085e" formatted="false">"Gespräch"</string>
+    <string name="text_conversation_654b88b" formatted="false">"Kanal"</string>
+    <string name="text_conversation_limit_cdef0ca" formatted="false">"Kanallimit"</string>
+    <string name="text_conversation_name_428c56e" formatted="false">"Kanalname"</string>
+    <string name="text_conversation_settings_f07a685" formatted="false">"Kanaleinstellungen"</string>
+    <string name="text_conversations_23a085e" formatted="false">"Kanäle"</string>
     <string name="text_coordinate_with_other_devices_c33e88f" formatted="false">"Mit anderen Geräten abstimmen"</string>
     <string name="text_copied_workspace_device_authorization_required_b552490" formatted="false">"Kopierter Arbeitsbereich · Geräteautorisierung erforderlich"</string>
     <string name="text_copies_already_read_or_saved_cannot_be_recalled_0717a55" formatted="false">"Bereits gelesene oder gespeicherte Kopien können nicht zurückgerufen werden."</string>
     <string name="text_copies_expired_f75331e" formatted="false">"Kopien abgelaufen"</string>
     <string name="text_copy_account_id_7bcff24" formatted="false">"Konto-ID kopieren"</string>
     <string name="text_copy_account_id_faa481e" formatted="false">"Konto-ID kopieren"</string>
-    <string name="text_copy_conversation_id_0defedf" formatted="false">"Unterhaltungs-ID kopieren"</string>
+    <string name="text_copy_conversation_id_0defedf" formatted="false">"Kanal-ID kopieren"</string>
     <string name="text_copy_d6e9651" formatted="false">"Kopieren"</string>
     <string name="text_copy_device_id_70ef1a5" formatted="false">"Geräte-ID kopieren"</string>
     <string name="text_copy_device_request_7bde6dd" formatted="false">"Geräteanfrage kopieren"</string>
@@ -984,7 +984,7 @@
     <string name="text_create_an_agent_identity_4207389" formatted="false">"Erstellen Sie eine Agentenidentität"</string>
     <string name="text_create_an_independent_copy_of_this_exact_selection_a20b10b" formatted="false">"Erstelle eine unabhängige Kopie genau dieser Auswahl."</string>
     <string name="text_create_binding_request_598bc7a" formatted="false">"Verbindliche Anfrage erstellen"</string>
-    <string name="text_create_conversation_e2ac99b" formatted="false">"Konversation schaffen"</string>
+    <string name="text_create_conversation_e2ac99b" formatted="false">"Kanal erstellen"</string>
     <string name="text_create_device_key_root_5699bc2" formatted="false">"Geräteschlüsselwurzel erstellen"</string>
     <string name="text_create_hardware_cosigner_9914eec" formatted="false">"Erstellen Sie einen Hardware-Mitunterzeichner"</string>
     <string name="text_create_invitation_bb66682" formatted="false">"Einladung erstellen"</string>
@@ -1077,7 +1077,7 @@
     <string name="text_device_request_qr_code_34cd075" formatted="false">"QR-Code der Geräteanfrage"</string>
     <string name="text_device_wallet_keys_76c4225" formatted="false">"Wallet-Schlüssel auf dem Gerät"</string>
     <string name="text_devices_bebe058" formatted="false">"Geräte"</string>
-    <string name="text_direct_conversation_0217cd3" formatted="false">"Direkte Unterhaltung"</string>
+    <string name="text_direct_conversation_0217cd3" formatted="false">"Direktkanal"</string>
     <string name="text_disabled_2caae82" formatted="false">"Deaktiviert"</string>
     <string name="text_discard_475cd3e" formatted="false">"Verwerfen"</string>
     <string name="text_discard_changes_9c7370b" formatted="false">"Änderungen verwerfen"</string>
@@ -1144,7 +1144,7 @@
     <string name="text_encrypted_backup_upload_5b29d9b" formatted="false">"Upload einer verschlüsselten Sicherung"</string>
     <string name="text_encrypted_cloud_copies_9caa6c8" formatted="false">"Verschlüsselte Cloud-Kopien"</string>
     <string name="text_encrypted_content_stays_on_this_device_saved_login_and_quick_unlo_40bc13b" formatted="false">"Verschlüsselte Inhalte bleiben auf diesem Gerät. Die gespeicherte Anmeldung und das schnelle Entsperren werden entfernt."</string>
-    <string name="text_encrypted_conversation_9f9e912" formatted="false">"Verschlüsselte Unterhaltung"</string>
+    <string name="text_encrypted_conversation_9f9e912" formatted="false">"Verschlüsselter Kanal"</string>
     <string name="text_encrypted_draft_on_this_device_52e89e4" formatted="false">"Verschlüsselter Entwurf auf diesem Gerät"</string>
     <string name="text_encrypted_file_2ff58b2" formatted="false">"Verschlüsselte Datei"</string>
     <string name="text_encrypted_request_acd01c8" formatted="false">"Verschlüsselte Anfrage"</string>
@@ -1221,7 +1221,7 @@
     <string name="text_from_6fe638c" formatted="false">"Von · "</string>
     <string name="text_from_block_d9a486e" formatted="false">"Ab Block "</string>
     <string name="text_from_c08793d" formatted="false">"Von"</string>
-    <string name="text_from_your_conversations_and_letters_on_this_device_211a5ed" formatted="false">"Aus deinen Unterhaltungen und Briefen auf diesem Gerät."</string>
+    <string name="text_from_your_conversations_and_letters_on_this_device_211a5ed" formatted="false">"Aus deinen Kanälen und Briefen auf diesem Gerät."</string>
     <string name="text_frozen_427478b" formatted="false">"Eingefroren"</string>
     <string name="text_future_messages_wait_for_new_keys_this_does_not_erase_content_alr_4e7c4a7" formatted="false">"Künftige Nachrichten warten auf neue Schlüssel. Bereits zugestellte Inhalte werden dadurch nicht gelöscht."</string>
     <string name="text_generate_again_c8b3202" formatted="false">"Erneut erzeugen"</string>
@@ -1232,7 +1232,7 @@
     <string name="text_grant_delegation_ab521bf" formatted="false">"Grant-Delegation"</string>
     <string name="text_grant_id_1fc1a04" formatted="false">"Berechtigungs-ID"</string>
     <string name="text_granted_older_history_c0fd324" formatted="false">"Freigegebener älterer Verlauf · "</string>
-    <string name="text_group_conversation_9d71b3b" formatted="false">"Gruppenunterhaltung"</string>
+    <string name="text_group_conversation_9d71b3b" formatted="false">"Kollaborationskanal"</string>
     <string name="text_handled_on_another_device_2bce528" formatted="false">"Auf einem anderen Gerät verarbeitet"</string>
     <string name="text_handover_completed_keep_an_approval_key_and_cosigner_on_another_t_f404cb0" formatted="false">"Übergabe abgeschlossen. Bewahre auch auf einem anderen vertrauenswürdigen Gerät einen Genehmigungsschlüssel und einen Mitsignierer auf."</string>
     <string name="text_handover_id_ef2f040" formatted="false">"Übergabe-ID"</string>
@@ -1245,14 +1245,14 @@
     <string name="text_hardware_security_04e42f4" formatted="false">"Hardware-Sicherheit"</string>
     <string name="text_hardware_verification_is_unavailable_no_operation_was_approved_7078547" formatted="false">"Hardwareprüfung ist nicht verfügbar. Es wurde kein Vorgang genehmigt."</string>
     <string name="text_have_you_checked_the_missing_outcome_311ca9c" formatted="false">"Hast du das ausstehende Ergebnis geprüft?"</string>
-    <string name="text_hidden_conversations_46b7307" formatted="false">"Ausgeblendete Unterhaltungen"</string>
+    <string name="text_hidden_conversations_46b7307" formatted="false">"Ausgeblendete Kanäle"</string>
     <string name="text_hidden_value_b28dd5f" formatted="false">"Versteckter Wert"</string>
     <string name="text_hidden_values_differ_f604201" formatted="false">"Verborgene Werte unterscheiden sich"</string>
     <string name="text_hidden_values_stay_concealed_open_an_individual_version_to_reveal_e418210" formatted="false">"Verborgene Werte bleiben verdeckt. Öffne eine einzelne Version, um ein Feld anzuzeigen."</string>
     <string name="text_hide_d2e660d" formatted="false">"Verstecken"</string>
     <string name="text_hide_draft_a649c8a" formatted="false">"Entwurf ausblenden"</string>
-    <string name="text_hide_from_conversation_list_f37326b" formatted="false">"In der Unterhaltungsliste ausblenden"</string>
-    <string name="text_hiding_keeps_your_membership_and_history_find_it_again_in_hidden_8871afa" formatted="false">"Beim Ausblenden bleiben Mitgliedschaft und Verlauf erhalten. Du findest die Unterhaltung unter „Ausgeblendete Unterhaltungen“ wieder."</string>
+    <string name="text_hide_from_conversation_list_f37326b" formatted="false">"Aus Kanalliste ausblenden"</string>
+    <string name="text_hiding_keeps_your_membership_and_history_find_it_again_in_hidden_8871afa" formatted="false">"Beim Ausblenden bleiben Mitgliedschaft und Verlauf erhalten. Du findest den Kanal unter Ausgeblendete Kanäle wieder."</string>
     <string name="text_historical_version_119b50c" formatted="false">"Historische Version"</string>
     <string name="text_home_screen_entries_7e5f087" formatted="false">"Startbildschirm-Einträge"</string>
     <string name="text_https_url_c761858" formatted="false">"HTTPS-URL"</string>
@@ -1316,7 +1316,7 @@
     <string name="text_invite_an_account_96d0472" formatted="false">"Konto einladen"</string>
     <string name="text_invite_another_account_67d5fa8" formatted="false">"Weiteres Konto einladen"</string>
     <string name="text_invite_member_70798d4" formatted="false">"Mitglied einladen"</string>
-    <string name="text_invite_to_a_conversation_e66d6f9" formatted="false">"Zu einer Unterhaltung einladen"</string>
+    <string name="text_invite_to_a_conversation_e66d6f9" formatted="false">"In einen Kanal einladen"</string>
     <string name="text_issued_credentials_0417e9e" formatted="false">"Ausgestellte Anmeldeinformationen"</string>
     <string name="text_it_stays_in_this_unlocked_session_until_saved_or_locked_24805d7" formatted="false">"Bleibt in dieser entsperrten Sitzung, bis gespeichert oder gesperrt wird."</string>
     <string name="text_it_will_be_trusted_to_identify_websites_for_your_selected_passwor_1858444" formatted="false">"Diesem Browser wird erlaubt, Websites für deine ausgewählten Passwörter zu identifizieren."</string>
@@ -1329,7 +1329,7 @@
     <string name="text_join_5f4ca2d" formatted="false">"Machen Sie mit"</string>
     <string name="text_join_an_existing_account_cc7175b" formatted="false">"Treten Sie einem bestehenden Konto bei"</string>
     <string name="text_join_an_existing_wallet_88a36c6" formatted="false">"Treten Sie einer bestehenden Wallet bei"</string>
-    <string name="text_join_conversation_2b8512c" formatted="false">"Beteiligen Sie sich am Gespräch"</string>
+    <string name="text_join_conversation_2b8512c" formatted="false">"Kanal beitreten"</string>
     <string name="text_join_with_an_invitation_d50f262" formatted="false">"Mit Einladung beitreten"</string>
     <string name="text_joined_at_key_epoch_0f80f11" formatted="false">"Beigetreten ab Schlüsselepoche "</string>
     <string name="text_keep_an_authorized_device_you_can_unlock_recovering_a_login_alone_11b8c07" formatted="false">"Behalte ein autorisiertes Gerät, das du entsperren kannst. Wenn diese Richtlinie deaktiviert ist, stellt die Wiederherstellung einer Anmeldung allein keine verschlüsselten Inhalte wieder her."</string>
@@ -1369,11 +1369,11 @@
     <string name="text_last_verified_name_921b2a4" formatted="false">"Zuletzt überprüfter Name"</string>
     <string name="text_last_verified_unread_count_9ef32ef" formatted="false">"Zuletzt überprüfte Anzahl ungelesener Einträge: "</string>
     <string name="text_launcher_badges_38c041f" formatted="false">"Launcher-Badges"</string>
-    <string name="text_leave_conversation_fc5eb24" formatted="false">"Verlassen Sie das Gespräch"</string>
+    <string name="text_leave_conversation_fc5eb24" formatted="false">"Kanal verlassen"</string>
     <string name="text_leave_empty_to_keep_existing_value_d1cba32" formatted="false">"Leer lassen, um den vorhandenen Wert beizubehalten"</string>
     <string name="text_leave_file_library_behind_d01a572" formatted="false">"Dateibibliothek zurücklassen"</string>
     <string name="text_leave_native_addresses_behind_691ba11" formatted="false">"Native Adressen zurücklassen"</string>
-    <string name="text_leave_this_conversation_bf635a4" formatted="false">"Diese Unterhaltung verlassen?"</string>
+    <string name="text_leave_this_conversation_bf635a4" formatted="false">"Diesen Kanal verlassen?"</string>
     <string name="text_leave_this_step_behind_82f82d9" formatted="false">"Diesen Schritt zurücklassen?"</string>
     <string name="text_left_behind_cbb9cc3" formatted="false">"Zurückgelassen"</string>
     <string name="text_left_behind_da0536b" formatted="false">"Zurückgelassen"</string>
@@ -1381,7 +1381,7 @@
     <string name="text_length_889fe99" formatted="false">"Länge: "</string>
     <string name="text_letters_cfbff5c" formatted="false">"Briefe"</string>
     <string name="text_light_f3bfabb" formatted="false">"Hell"</string>
-    <string name="text_limits_are_for_the_base_plan_storage_packs_are_additional_changin_41b82a1" formatted="false">"Die Grenzen gelten für den Basistarif. Speicherpakete kommen hinzu. Ein Tarifwechsel setzt die monatliche Ausführungsnutzung nicht zurück. Dateilinks und Unterhaltungsanhänge haben eigene Größenlimits."</string>
+    <string name="text_limits_are_for_the_base_plan_storage_packs_are_additional_changin_41b82a1" formatted="false">"Die Limits gelten für den Basistarif. Speicherpakete kommen hinzu. Ein Tarifwechsel setzt die monatliche Ausführungsnutzung nicht zurück. Dateilinks und Kanalanhänge haben getrennte Größenlimits."</string>
     <string name="text_link_allowance_has_not_been_read_yet_63631ad" formatted="false">"Das Linkkontingent wurde noch nicht abgerufen."</string>
     <string name="text_link_closed_89076c4" formatted="false">"Geschlossen"</string>
     <string name="text_link_limits_653a1af" formatted="false">"Linklimits"</string>
@@ -1437,7 +1437,7 @@
     <string name="text_members_approve_the_replacement_the_wallet_s_policy_delay_still_a_8af0742" formatted="false">"Die Mitglieder genehmigen den Wechsel; die Wartezeit der Wallet-Richtlinie gilt weiterhin. Bisherige Signaturen müssen erneut eingeholt werden."</string>
     <string name="text_members_with_access_to_this_channel_epoch_including_later_history_a29d046" formatted="false">"Mitglieder mit Zugriff auf diese Schlüsselepoche, einschließlich später erteilter Verlaufsfreigaben, können unabhängige Kopien behalten. Kanal-Momentaufnahmen haben keine Linkablaufzeit, Abrufgrenze oder Rückrufmöglichkeit."</string>
     <string name="text_membership_and_subscription_source_58d228f" formatted="false">"Mitgliedschaft und Abonnementquelle"</string>
-    <string name="text_membership_change_recorded_sending_is_paused_until_the_new_conver_ce3b7ac" formatted="false">"Mitgliedschaftsänderung gespeichert. Das Senden pausiert, bis die neuen Unterhaltungsschlüssel aktiv sind."</string>
+    <string name="text_membership_change_recorded_sending_is_paused_until_the_new_conver_ce3b7ac" formatted="false">"Mitgliedschaftsänderung gespeichert. Das Senden ist pausiert, bis die neuen Kanalschlüssel aktiv sind."</string>
     <string name="text_membership_ff9b3ff" formatted="false">"Plan"</string>
     <string name="text_membership_status_is_unavailable_d38f278" formatted="false">"Mitgliedschaftsstatus nicht verfügbar"</string>
     <string name="text_merge_individual_fields_5404741" formatted="false">"Einzelne Felder zusammenführen"</string>
@@ -1486,7 +1486,7 @@
     <string name="text_new_address_d88a217" formatted="false">"Neue Adresse"</string>
     <string name="text_new_collection_link_c94a6dc" formatted="false">"Neuer Link zum Empfangen von Dateien"</string>
     <string name="text_new_controller_4d1faa5" formatted="false">"Neuer Controller"</string>
-    <string name="text_new_conversation_8687862" formatted="false">"Neues Gespräch"</string>
+    <string name="text_new_conversation_8687862" formatted="false">"Neuer Kanal"</string>
     <string name="text_new_device_id_9d9457b" formatted="false">"Neue Geräte-ID"</string>
     <string name="text_new_feedback_c97ee75" formatted="false">"Neue Meldung"</string>
     <string name="text_new_file_reads_stop_copies_already_kept_by_other_apps_cannot_be_r_c1ca3c2" formatted="false">"Neue Dateizugriffe werden gestoppt. Kopien, die andere Apps bereits behalten haben, können nicht zurückgerufen werden."</string>
@@ -1519,7 +1519,7 @@
     <string name="text_no_fields_selected_6b0570a" formatted="false">"Keine Felder ausgewählt"</string>
     <string name="text_no_findings_from_this_device_s_checks_c1564e4" formatted="false">"Keine Erkenntnisse aus den Überprüfungen dieses Geräts."</string>
     <string name="text_no_handovers_on_this_device_a165d2c" formatted="false">"Keine Übergaben auf diesem Gerät"</string>
-    <string name="text_no_hidden_conversations_1471673" formatted="false">"Keine ausgeblendeten Unterhaltungen"</string>
+    <string name="text_no_hidden_conversations_1471673" formatted="false">"Keine ausgeblendeten Kanäle"</string>
     <string name="text_no_item_attachments_343bf1e" formatted="false">"Keine Artikelanhänge"</string>
     <string name="text_no_known_accounts_yet_paste_the_full_id_instead_454f324" formatted="false">"Noch keine bekannten Konten. Füge die vollständige ID ein."</string>
     <string name="text_no_letters_here_edd0b41" formatted="false">"Hier sind keine Briefe"</string>
@@ -1596,7 +1596,7 @@
     <string name="text_only_this_exact_finding_and_revision_is_hidden_on_this_device_fut_e8c95f1" formatted="false">"Nur genau dieser Befund mit dieser Revision wird auf diesem Gerät ausgeblendet. Künftige Änderungen können weiterhin geprüft werden."</string>
     <string name="text_only_this_undecided_request_will_be_cancelled_completed_deliverie_0d19134" formatted="false">"Nur diese noch nicht entschiedene Anfrage wird abgebrochen. Abgeschlossene Zustellungen werden nicht rückgängig gemacht."</string>
     <string name="text_open_approvals_639b4b5" formatted="false">"Offene Genehmigungen"</string>
-    <string name="text_open_conversation_e4fc2cf" formatted="false">"Unterhaltung öffnen"</string>
+    <string name="text_open_conversation_e4fc2cf" formatted="false">"Kanal öffnen"</string>
     <string name="text_open_dmsg_account_system_integrations_to_authorize_file_access_fo_20a1082" formatted="false">"Öffne „dMsg → Konto → Systemintegrationen“, um den Dateizugriff für fünf Minuten zu autorisieren."</string>
     <string name="text_open_dmsg_copies_206a0b9" formatted="false">"dMsg-Kopien öffnen"</string>
     <string name="text_open_for_c0595c0" formatted="false">"Offen für"</string>
@@ -2236,7 +2236,7 @@
     <string name="text_the_original_profile_is_saved_or_awaiting_confirmation_directory_fb8bd6f" formatted="false">"Das ursprüngliche Profil ist gespeichert oder wartet auf Bestätigung. Die Veröffentlichung im Verzeichnis ist noch nicht abgeschlossen."</string>
     <string name="text_the_original_selection_is_fixed_continue_that_request_to_learn_it_480f539" formatted="false">"Die ursprüngliche Auswahl steht fest. Setze diese Anfrage fort, um ihr Ergebnis zu erfahren."</string>
     <string name="text_the_outcome_is_uncertain_check_this_original_snapshot_before_retr_83e738c" formatted="false">"Das Ergebnis ist ungewiss. Prüfe vor einem erneuten Versuch diese ursprüngliche Momentaufnahme."</string>
-    <string name="text_the_owner_closed_this_conversation_history_remains_readable_this_bdb050e" formatted="false">"Der Eigentümer hat diese Unterhaltung geschlossen. Der Verlauf bleibt lesbar; dieses Protokoll öffnet archivierte Unterhaltungen nicht erneut."</string>
+    <string name="text_the_owner_closed_this_conversation_history_remains_readable_this_bdb050e" formatted="false">"Der Eigentümer hat diesen Kanal geschlossen. Der Verlauf bleibt lesbar; dieses Protokoll öffnet archivierte Kanäle nicht wieder."</string>
     <string name="text_the_passkey_is_saved_continue_this_same_attempt_without_creating_5c00d64" formatted="false">"Der Passkey ist gespeichert. Setze denselben Versuch fort, ohne einen weiteren Anmeldenachweis zu erstellen."</string>
     <string name="text_the_received_cloud_copy_will_be_deleted_a_copy_already_saved_in_y_0a229b8" formatted="false">"Die empfangene Cloud-Kopie wird gelöscht. Eine bereits in deiner Bibliothek gespeicherte Kopie bleibt erhalten."</string>
     <string name="text_the_recipient_will_receive_private_links_to_the_selected_screensh_4d5142e" formatted="false">"Der Empfänger erhält private Links zu den ausgewählten Screenshots. Prüfe, dass sie keine Geheimnisse enthalten."</string>
@@ -2280,7 +2280,7 @@
     <string name="text_this_changes_local_unlock_protection_it_does_not_change_recovery_869ba15" formatted="false">"Dies ändert den lokalen Entsperrschutz, nicht die Wiederherstellung oder andere Geräte. Eine Systemauthentifizierung kann erforderlich sein."</string>
     <string name="text_this_changes_the_local_library_cloud_backups_are_unchanged_2cc3422" formatted="false">"Dies ändert die lokale Bibliothek. Cloud-Sicherungen bleiben unverändert."</string>
     <string name="text_this_clears_encrypted_display_copies_that_can_be_refreshed_vault_7af3f03" formatted="false">"Dies löscht verschlüsselte Anzeigekopien, die erneut abgerufen werden können. Tresoreinträge, Nachrichten, Bibliotheksdateien und nicht synchronisierte Änderungen bleiben erhalten."</string>
-    <string name="text_this_closes_the_conversation_for_all_members_existing_history_sta_7f4f973" formatted="false">"Dies schließt die Unterhaltung für alle Mitglieder. Der bestehende Verlauf bleibt lesbar. Die Aktion kann nicht rückgängig gemacht werden."</string>
+    <string name="text_this_closes_the_conversation_for_all_members_existing_history_sta_7f4f973" formatted="false">"Dadurch wird der Kanal für alle Mitglieder geschlossen. Der vorhandene Verlauf bleibt lesbar. Dies kann nicht rückgängig gemacht werden."</string>
     <string name="text_this_cloud_copy_is_downloaded_temporarily_to_create_the_share_it_41b5d50" formatted="false">"Diese Cloud-Kopie wird vorübergehend heruntergeladen, um die Freigabe zu erstellen. Sie wird nicht deiner lokalen Bibliothek hinzugefügt."</string>
     <string name="text_this_controller_can_delegate_any_supported_scope_to_any_audience_ba44588" formatted="false">"Dieser Controller kann jeden unterstützten Berechtigungsbereich an jede Zielgruppe delegieren. Prüfe diese weitreichende Berechtigung sorgfältig."</string>
     <string name="text_this_creates_a_pending_approval_scanning_or_reviewing_does_not_au_dc3cd70" formatted="false">"Dies erstellt eine ausstehende Genehmigungsanfrage. Das Scannen oder Prüfen autorisiert das Gerät nicht."</string>
@@ -2359,7 +2359,7 @@
     <string name="text_transfer_between_devices_fc09783" formatted="false">"Übertragung zwischen Geräten"</string>
     <string name="text_transfer_ed3786e" formatted="false">"Übertragen"</string>
     <string name="text_transfer_interrupted_58769ff" formatted="false">"Übertragung unterbrochen"</string>
-    <string name="text_transfer_or_archive_owned_conversations_first_eb26d5f" formatted="false">"Übertragen oder archivieren Sie zuerst die eigenen Konversationen"</string>
+    <string name="text_transfer_or_archive_owned_conversations_first_eb26d5f" formatted="false">"Eigene Kanäle zuerst übertragen oder archivieren"</string>
     <string name="text_transfer_stopped_1a0018f" formatted="false">"Übertragung gestoppt"</string>
     <string name="text_transfer_the_file_library_or_import_a_saved_copy_956f68a" formatted="false">"Übertrage die Dateibibliothek oder importiere eine gespeicherte Kopie."</string>
     <string name="text_transfer_verified_and_complete_ee91d34" formatted="false">"Übertragung überprüft und abgeschlossen"</string>
@@ -2409,9 +2409,9 @@
     <string name="text_until_186ebd7" formatted="false">"Bis · "</string>
     <string name="text_until_tomorrow_4bfab87" formatted="false">"Bis morgen"</string>
     <string name="text_until_tomorrow_ff2f949" formatted="false">"Bis morgen"</string>
-    <string name="text_unverified_conversation_70b8a57" formatted="false">"Nicht überprüfte Unterhaltung"</string>
-    <string name="text_update_conversation_keys_54d96eb" formatted="false">"Unterhaltungsschlüssel erneuern?"</string>
-    <string name="text_update_conversation_keys_66bc367" formatted="false">"Unterhaltungsschlüssel aktualisieren"</string>
+    <string name="text_unverified_conversation_70b8a57" formatted="false">"Ungeprüfter Kanal"</string>
+    <string name="text_update_conversation_keys_54d96eb" formatted="false">"Kanalschlüssel aktualisieren?"</string>
+    <string name="text_update_conversation_keys_66bc367" formatted="false">"Kanalschlüssel aktualisieren"</string>
     <string name="text_update_copies_47cb43d" formatted="false">"Kopien aktualisieren"</string>
     <string name="text_update_member_a6345ca" formatted="false">"Mitglied aktualisieren"</string>
     <string name="text_update_this_device_s_wallet_keys_c4057fe" formatted="false">"Wallet-Schlüssel dieses Geräts aktualisieren?"</string>
@@ -2518,7 +2518,7 @@
     <string name="text_you_already_have_this_plan_manage_renewal_in_google_play_19b2cff" formatted="false">"Du hast diesen Tarif bereits. Verwalte die Verlängerung in Google Play."</string>
     <string name="text_you_are_viewing_an_immutable_historical_version_0b9544a" formatted="false">"Sie sehen eine unveränderliche historische Version."</string>
     <string name="text_you_cannot_publish_in_the_current_channel_state_a56d35a" formatted="false">"Im aktuellen Kanalstatus kannst du nichts veröffentlichen."</string>
-    <string name="text_you_left_this_conversation_the_cached_membership_is_historical_sh_252342d" formatted="false">"Du hast diese Unterhaltung verlassen. Die zwischengespeicherte Mitgliedschaft ist historisch; erneutes Anzeigen bedeutet keinen erneuten Beitritt."</string>
+    <string name="text_you_left_this_conversation_the_cached_membership_is_historical_sh_252342d" formatted="false">"Du hast diesen Kanal verlassen. Die zwischengespeicherte Mitgliedschaft ist historisch; erneutes Einblenden tritt nicht wieder bei."</string>
     <string name="text_you_may_need_a_connection_to_refresh_them_next_time_3141771" formatted="false">"Zum nächsten Aktualisieren ist möglicherweise eine Verbindung erforderlich."</string>
     <string name="text_you_perform_provider_changes_yourself_dmsg_records_your_statement_4b02727" formatted="false">"Änderungen beim Anbieter führst du selbst aus. dMsg hält deine Angaben fest und prüft lokale Revisionen sowie die Fingerabdrücke der Abhängigkeiten."</string>
     <string name="text_your_account_ae9d708" formatted="false">"Dein Konto"</string>

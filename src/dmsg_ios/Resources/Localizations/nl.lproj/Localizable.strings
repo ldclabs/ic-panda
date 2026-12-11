@@ -114,8 +114,8 @@
 	<string>Actief</string>
 	<key>Active aliases</key>
 	<string>Active aliases</string>
-	<key>Active conversations</key>
-	<string>Actieve gesprekken</string>
+	<key>Active channels</key>
+	<string>Actieve kanalen</string>
 	<key>Active devices</key>
 	<string>Actieve apparaten</string>
 	<key>Active file request links</key>
@@ -280,8 +280,8 @@
 	<string>App-verificatie is niet beschikbaar op dit apparaat. Je opgeslagen inhoud blijft beschikbaar.</string>
 	<key>Apply these receiving rules?</key>
 	<string>Deze ontvangstregels toepassen?</string>
-	<key>Apply this conversation change?</key>
-	<string>Deze gesprekswijziging toepassen?</string>
+	<key>Apply this channel change?</key>
+	<string>Deze kanaalwijziging toepassen?</string>
 	<key>Applying your purchase…</key>
 	<string>Je aankoop activeren…</string>
 	<key>Approval imports only your selected fields and attachments as new independent items. Files remain local and inherit the destination folder's access grants.</key>
@@ -320,8 +320,8 @@
 	<string>Goedkeuren voegt het nieuwe apparaat toe en geeft het de inhoudsroot.</string>
 	<key>Archive</key>
 	<string>Archief</string>
-	<key>Archive conversation</key>
-	<string>Gesprek archiveren</string>
+	<key>Archive channel</key>
+	<string>Kanaal archiveren</string>
 	<key>Archive old address</key>
 	<string>Oud adres archiveren</string>
 	<key>Archive the old address</key>
@@ -574,12 +574,20 @@
 	<string>Kanaal</string>
 	<key>Channel ID</key>
 	<string>Kanaal-ID</string>
+	<key>Channel attachments</key>
+	<string>Kanaalbijlagen</string>
 	<key>Channel copies have no expiry, retrieval limit or recall. Recipients can keep independent copies.</key>
 	<string>Kanaalkopieën hebben geen vervaldatum, terughaallimiet of terugroepactie. Ontvangers kunnen onafhankelijke kopieën bewaren.</string>
 	<key>Channel invitation QR code</key>
 	<string>QR-code voor kanaaluitnodiging</string>
+	<key>Channel limit</key>
+	<string>Kanaallimiet</string>
 	<key>Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.</key>
 	<string>De limieten gelden voor kanalen die je maakt of financiert. Gewone apparaathandtekeningen gebruiken de maandlimiet niet.</string>
+	<key>Channel name</key>
+	<string>Kanaalnaam</string>
+	<key>Channel settings</key>
+	<string>Kanaalinstellingen</string>
 	<key>Channel snapshot</key>
 	<string>Kanaalmomentopname</string>
 	<key>Channels</key>
@@ -834,18 +842,6 @@
 	<string>Controllers</string>
 	<key>Controllers and delegations</key>
 	<string>Controllers en delegaties</string>
-	<key>Conversation</key>
-	<string>Gesprek</string>
-	<key>Conversation attachments</key>
-	<string>Gespreksbijlagen</string>
-	<key>Conversation limit</key>
-	<string>Gesprekslimiet</string>
-	<key>Conversation name</key>
-	<string>Naam van gesprek</string>
-	<key>Conversation settings</key>
-	<string>Gespreksinstellingen</string>
-	<key>Conversations</key>
-	<string>Gesprek</string>
 	<key>Copied</key>
 	<string>Gekopieerd</string>
 	<key>Copied for 30 seconds</key>
@@ -936,8 +932,8 @@
 	<string>Maak een agentidentiteit</string>
 	<key>Create binding request</key>
 	<string>Bindend verzoek maken</string>
-	<key>Create conversation</key>
-	<string>Creëer een gesprek</string>
+	<key>Create channel</key>
+	<string>Kanaal maken</string>
 	<key>Create hardware cosigner</key>
 	<string>Hardware-medeondertekenaar maken</string>
 	<key>Create invitation</key>
@@ -1642,8 +1638,8 @@
 	<string>Uitnodiging gemaakt</string>
 	<key>Invite member</key>
 	<string>Nodig lid uit</string>
-	<key>Invite to a conversation</key>
-	<string>Uitnodigen voor een gesprek</string>
+	<key>Invite to a channel</key>
+	<string>Uitnodigen voor een kanaal</string>
 	<key>Issued credentials</key>
 	<string>Uitgegeven legitimatiegegevens</string>
 	<key>Italic</key>
@@ -1664,8 +1660,8 @@
 	<string>Sluit je aan bij een bestaand account</string>
 	<key>Join an existing wallet</key>
 	<string>Sluit je aan bij een bestaande portemonnee</string>
-	<key>Join conversation</key>
-	<string>Neem deel aan het gesprek</string>
+	<key>Join channel</key>
+	<string>Deelnemen aan kanaal</string>
 	<key>Keep an authorized device you can unlock to move to a new device. If all authorized devices are lost, recovering your login will not recover cloud content.</key>
 	<string>Bewaar een bevoegd apparaat dat je kunt ontgrendelen om van apparaat te wisselen. Als ze allemaal verloren gaan, herstelt opnieuw toegang krijgen geen cloudinhoud.</string>
 	<key>Keep current version</key>
@@ -1716,8 +1712,8 @@
 	<string>Nieuwste berichten</string>
 	<key>Leave behind</key>
 	<string>Achterlaten</string>
-	<key>Leave conversation</key>
-	<string>Verlaat het gesprek</string>
+	<key>Leave channel</key>
+	<string>Kanaal verlaten</string>
 	<key>Leave domain</key>
 	<string>Domein verlaten</string>
 	<key>Leave domain?</key>
@@ -1976,12 +1972,12 @@
 	<string>New Email</string>
 	<key>New address</key>
 	<string>Nieuw adres</string>
+	<key>New channel</key>
+	<string>Nieuw kanaal</string>
 	<key>New contact</key>
 	<string>New contact</string>
 	<key>New controller</key>
 	<string>Nieuwe Controller</string>
-	<key>New conversation</key>
-	<string>Nieuw gesprek</string>
 	<key>New feedback</key>
 	<string>Nieuwe melding</string>
 	<key>New field type</key>
@@ -2028,6 +2024,8 @@
 	<string>Geen achtergrondoverdracht</string>
 	<key>No blocked accounts</key>
 	<string>Geen geblokkeerde accounts</string>
+	<key>No channels yet</key>
+	<string>Nog geen kanalen</string>
 	<key>No charge</key>
 	<string>Gratis</string>
 	<key>No cloud backup is available for this version.</key>
@@ -2038,8 +2036,6 @@
 	<string>Geen verbonden browsers</string>
 	<key>No contacts</key>
 	<string>No contacts</string>
-	<key>No conversations yet</key>
-	<string>Nog geen gesprekken</string>
 	<key>No credentials</key>
 	<string>Geen inloggegevens</string>
 	<key>No dependencies recorded on this device.</key>
@@ -2258,8 +2254,8 @@
 	<string>Externe link openen?</string>
 	<key>Open for</key>
 	<string>Open gedurende</string>
-	<key>Open in conversation</key>
-	<string>Openen in gesprek</string>
+	<key>Open in channel</key>
+	<string>Openen in kanaal</string>
 	<key>Open invitation in browser</key>
 	<string>Uitnodiging openen in browser</string>
 	<key>Open local file</key>
@@ -2566,8 +2562,8 @@
 	<string>Gepubliceerd</string>
 	<key>Publisher</key>
 	<string>Uitgever</string>
-	<key>Publishing is paused while conversation keys are updated.</key>
-	<string>Publiceren is gepauzeerd terwijl de gespreksleutels worden bijgewerkt.</string>
+	<key>Publishing is paused while channel keys are updated.</key>
+	<string>Publiceren is gepauzeerd terwijl kanaalsleutels worden bijgewerkt.</string>
 	<key>Purchased</key>
 	<string>Gekocht</string>
 	<key>Purchases are not currently available.</key>
@@ -3040,8 +3036,6 @@
 	<string>Opgemaakte tekst</string>
 	<key>Role</key>
 	<string>Rol</string>
-	<key>Rotate conversation keys</key>
-	<string>Gesprekssleutels roteren</string>
 	<key>Rotate email key</key>
 	<string>Rotate email key</string>
 	<key>Rotation checklists</key>
@@ -3148,8 +3142,6 @@
 	<string>Cloudback-ups doorzoeken</string>
 	<key>Search contacts</key>
 	<string>Search contacts</string>
-	<key>Search conversations</key>
-	<string>Gesprekken zoeken</string>
 	<key>Search email</key>
 	<string>Search email</string>
 	<key>Search everything</key>
@@ -3188,8 +3180,8 @@
 	<string>Bekijk wie de regels beheert</string>
 	<key>Select</key>
 	<string>Selecteren</string>
-	<key>Select a conversation</key>
-	<string>Selecteer een gesprek</string>
+	<key>Select a channel</key>
+	<string>Selecteer een kanaal</string>
 	<key>Select a file</key>
 	<string>Selecteer een bestand</string>
 	<key>Select a letter</key>
@@ -3450,10 +3442,10 @@
 	<string>Ster</string>
 	<key>Starred</key>
 	<string>Met ster</string>
+	<key>Start a channel to exchange messages and files with members.</key>
+	<string>Start een kanaal om berichten en bestanden uit te wisselen met leden.</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Start een checklist vanaf de referentiepagina van een veld.</string>
-	<key>Start a conversation to exchange messages and files with members.</key>
-	<string>Begin een gesprek om berichten en bestanden uit te wisselen met de deelnemers.</string>
 	<key>Start a rotation checklist</key>
 	<string>Start een rotatiechecklist</string>
 	<key>Start a rotation checklist?</key>
@@ -3524,8 +3516,8 @@
 	<string>Symbolen</string>
 	<key>Sync and storage</key>
 	<string>Synchronisatie en opslag</string>
-	<key>Sync checks account content and cloud backups. Open conversations or the inbox to receive messages; restore files separately.</key>
-	<string>Synchronisatie controleert accountinhoud en cloudback-ups. Open gesprekken of het postvak om berichten te ontvangen; herstel bestanden apart.</string>
+	<key>Sync checks account content and cloud backups. Open channels or the inbox to receive messages; restore files separately.</key>
+	<string>Synchronisatie controleert accountinhoud en cloudback-ups. Open kanalen of de inbox om berichten te ontvangen; herstel bestanden afzonderlijk.</string>
 	<key>Sync conflicts</key>
 	<string>Synchronisatieconflicten</string>
 	<key>Sync is waiting for the server.</key>
@@ -3534,8 +3526,8 @@
 	<string>Synchroniseer nu</string>
 	<key>Sync paused</key>
 	<string>Synchronisatie gepauzeerd</string>
-	<key>Sync this conversation before sending.</key>
-	<string>Synchroniseer dit gesprek voordat je verstuurt.</string>
+	<key>Sync this channel before sending.</key>
+	<string>Synchroniseer dit kanaal voordat je verzendt.</string>
 	<key>Sync your post-quantum vault, encrypted email and contacts across devices you authorize. Local files stay on this device until you back them up or share a copy.</key>
 	<string>Synchroniseer je post-kwantumkluis, versleutelde e-mail en contacten op apparaten die je autoriseert. Lokale bestanden blijven op dit apparaat totdat je een back-up maakt of een kopie deelt.</string>
 	<key>Synced</key>
@@ -3606,8 +3598,8 @@
 	<string>De uitnodiging is gebonden aan dit account. Het delen van de link geeft geen toegang tot een ander account.</string>
 	<key>The invitation is invalid.</key>
 	<string>De uitnodiging is ongeldig.</string>
-	<key>The invitation is verified when you choose Join conversation.</key>
-	<string>De uitnodiging wordt gecontroleerd wanneer je kiest om aan het gesprek deel te nemen.</string>
+	<key>The invitation is verified when you choose Join channel.</key>
+	<string>De uitnodiging wordt gecontroleerd wanneer je Deelnemen aan kanaal kiest.</string>
 	<key>The last verified observation is kept. Current status could not be confirmed.</key>
 	<string>De laatste geverifieerde waarneming wordt bewaard. De huidige status kan niet worden bevestigd.</string>
 	<key>The link is ready. It contains the key to this file, so send it over a private channel.</key>
@@ -3710,10 +3702,10 @@
 	<string>Dit verandert de lokale ontgrendelingsbeveiliging. Systeemverificatie kan vereist zijn. Er wordt geen accountherstel of ander apparaat gewijzigd.</string>
 	<key>This changes which account actions require a hardware signature. Disabling protection permits those actions without that hardware proof.</key>
 	<string>Dit verandert welke accountacties een hardwarehandtekening vereisen. Als je de bescherming uitschakelt, zijn deze acties mogelijk zonder dat hardwarebewijs.</string>
+	<key>This channel is archived.</key>
+	<string>Dit kanaal is gearchiveerd.</string>
 	<key>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</key>
 	<string>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</string>
-	<key>This conversation is archived.</key>
-	<string>Het kanaal is gearchiveerd; geen nieuwe berichten.</string>
 	<key>This creates a pending request. It does not authorize the device.</key>
 	<string>Hierdoor wordt een aanvraag in behandeling gemaakt. Het autoriseert het apparaat niet.</string>
 	<key>This creates a proposal. It does not transfer funds until the wallet's approval and execution requirements are met. Amounts are exact base-unit integers.</key>
@@ -3858,8 +3850,8 @@
 	<string>Overdracht voltooid</string>
 	<key>Transfer needs attention</key>
 	<string>Overdracht vereist aandacht</string>
-	<key>Transfer or archive owned conversations first</key>
-	<string>Draag eerst eigen gesprekken over of archiveer ze</string>
+	<key>Transfer or archive owned channels first</key>
+	<string>Draag eigen kanalen eerst over of archiveer ze</string>
 	<key>Transfer paused</key>
 	<string>Overdracht gepauzeerd</string>
 	<key>Transfer proposal</key>
@@ -3978,8 +3970,8 @@
 	<string>Kopieën in Bestanden-app bijwerken</string>
 	<key>Update available</key>
 	<string>Update beschikbaar</string>
-	<key>Update conversation keys</key>
-	<string>Gesprekssleutels bijwerken</string>
+	<key>Update channel keys</key>
+	<string>Kanaalsleutels bijwerken</string>
 	<key>Update pinned identity</key>
 	<string>Update pinned identity</string>
 	<key>Update required</key>
@@ -4176,8 +4168,6 @@
 	<string>Welkom terug.</string>
 	<key>What are you asking for?</key>
 	<string>Waar vraag je om?</string>
-	<key>While dMsg is open and unlocked, your vault syncs automatically. Messages refresh when you open their conversation or inbox. File backups still require a separate confirmation. You can turn this off at any time.</key>
-	<string>Als dMsg open en ontgrendeld is, synchroniseert de kluis automatisch. Berichten worden vernieuwd wanneer je het gesprek of de inbox opent. Back-ups van bestanden vereisen nog steeds aparte bevestiging. Je kunt automatische synchronisatie altijd uitschakelen.</string>
 	<key>Who is it for? (optional)</key>
 	<string>Voor wie? (optioneel)</string>
 	<key>Who may contact you</key>
@@ -4220,8 +4210,8 @@
 	<string>Eerdere herinneringen vind je onder Recent.</string>
 	<key>You can start on this device without signing in.</key>
 	<string>Je kunt op dit apparaat beginnen zonder in te loggen.</string>
-	<key>You have read-only access to this conversation.</key>
-	<string>Je hebt alleen leestoegang tot dit gesprek.</string>
+	<key>You have read-only access to this channel.</key>
+	<string>Je hebt alleen leestoegang tot dit kanaal.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>
 	<string>Wijzigingen bij de provider voer je zelf uit. dMsg legt je verklaringen vast en controleert lokale revisies; het kan aanmaken, testen of intrekken bij de provider niet verifiëren.</string>
 	<key>You received this message as a hidden Bcc copy. Replying to all recipients will reveal your address to everyone on the thread.</key>

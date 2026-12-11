@@ -417,7 +417,7 @@
     <string name="nearby_verification_code" formatted="false">"Verificatiecode"</string>
     <string name="nearby_waiting_accept" formatted="false">"Wachten tot ontvanger accepteert…"</string>
     <string name="nearby_waiting_sender" formatted="false">"Wachten op afzender…"</string>
-    <string name="no_conversations_yet" formatted="false">"Nog geen gesprekken"</string>
+    <string name="no_conversations_yet" formatted="false">"Nog geen kanalen"</string>
     <string name="no_matches" formatted="false">"Geen overeenkomende resultaten"</string>
     <string name="offline_account" formatted="false">"Lokaal account"</string>
     <string name="operation_failed_code" formatted="true">"Deze bewerking kon niet worden voltooid. Code: %1$s"</string>
@@ -529,7 +529,7 @@
     <string name="search_member_label" formatted="false">"Lid"</string>
     <string name="search_newer_messages" formatted="false">"Nieuwere berichten laden"</string>
     <string name="search_next_match" formatted="false">"Volgende overeenkomst"</string>
-    <string name="search_open_in_conversation" formatted="false">"Openen in gesprek"</string>
+    <string name="search_open_in_conversation" formatted="false">"Openen in kanaal"</string>
     <string name="search_prev_match" formatted="false">"Vorige overeenkomst"</string>
     <string name="search_query_limit" formatted="false">"Gebruik maximaal 200 tekens voor je zoekopdracht."</string>
     <string name="search_scope_all" formatted="false">"Alles"</string>
@@ -564,7 +564,7 @@
     <string name="text_a_bound_login_can_recover_uploaded_content_after_the_waiting_peri_491ba41" formatted="false">"Een gekoppelde aanmeldidentiteit kan geüploade inhoud na de wachttijd herstellen. Een gestolen identiteit kan hetzelfde doen, tenzij een gemachtigd apparaat dit op tijd annuleert."</string>
     <string name="text_a_change_is_scheduled_for_the_next_term_current_benefits_remain_u_3f898e4" formatted="false">"Er staat een wijziging gepland voor de volgende periode. De huidige voordelen blijven tot die tijd geldig."</string>
     <string name="text_a_chosen_image_stays_local_until_you_publish_published_images_are_d7df855" formatted="false">"Een gekozen afbeelding blijft lokaal totdat je deze publiceert. Gepubliceerde afbeeldingen zijn openbaar; een verwijzing verwijderen haalt kopieën van anderen niet terug."</string>
-    <string name="text_a_conversation_for_two_accounts_7ba9e18" formatted="false">"Een gesprek tussen twee accounts."</string>
+    <string name="text_a_conversation_for_two_accounts_7ba9e18" formatted="false">"Een kanaal voor twee accounts."</string>
     <string name="text_a_copy_was_saved_to_the_location_you_chose_3141816" formatted="false">"Er is een kopie opgeslagen op de gekozen locatie."</string>
     <string name="text_a_deletion_marker_will_sync_to_your_other_devices_version_history_18e2556" formatted="false">"Een verwijderingsmarkering wordt gesynchroniseerd met je andere apparaten. De versiegeschiedenis blijft bewaard."</string>
     <string name="text_a_download_session_is_a_retrieval_allowance_not_a_count_of_file_r_2ef4376" formatted="false">"Een downloadsessie is een ophaalquotum, geen telling van hoe vaak het bestand wordt gelezen. Verlopen of intrekken kan opgeslagen kopieën niet wissen."</string>
@@ -602,7 +602,7 @@
     <string name="text_action_91069d1" formatted="false">"Acties"</string>
     <string name="text_actions_for_342986f" formatted="false">"Acties voor "</string>
     <string name="text_active_45e5d33" formatted="false">"Actief"</string>
-    <string name="text_active_conversations_edbf7fc" formatted="false">"Actieve gesprekken"</string>
+    <string name="text_active_conversations_edbf7fc" formatted="false">"Actieve kanalen"</string>
     <string name="text_active_copies_0be2cd6" formatted="false">"Actieve kopieën"</string>
     <string name="text_active_devices_2bf39f3" formatted="false">"Actieve apparaten"</string>
     <string name="text_active_file_request_links_67f03f4" formatted="false">"Actieve links voor bestandsverzoeken"</string>
@@ -635,7 +635,7 @@
     <string name="text_administrative_approvals_9bcbce8" formatted="false">"Beheerdersgoedkeuringen"</string>
     <string name="text_administrator_f8e6ab3" formatted="false">"Beheerder"</string>
     <string name="text_advanced" formatted="false">"Geavanceerd"</string>
-    <string name="text_after_creation_invite_an_account_to_start_the_conversation_b389453" formatted="false">"Nodig na het aanmaken een account uit om het gesprek te beginnen."</string>
+    <string name="text_after_creation_invite_an_account_to_start_the_conversation_b389453" formatted="false">"Nodig na het maken een account uit om het kanaal te starten."</string>
     <string name="text_agent_delegation_968a5a8" formatted="false">"Agentdelegatie"</string>
     <string name="text_agent_id_badfded" formatted="false">"Agent-ID"</string>
     <string name="text_agents_dcfd6ed" formatted="false">"Agents"</string>
@@ -709,9 +709,9 @@
     <string name="text_approved_by_808eaa3" formatted="false">"Goedgekeurd door: "</string>
     <string name="text_approver_43b6413" formatted="false">"Goedkeurder"</string>
     <string name="text_archive_0f0188e" formatted="false">"Archief"</string>
-    <string name="text_archive_conversation_c2331b7" formatted="false">"Gesprek archiveren"</string>
+    <string name="text_archive_conversation_c2331b7" formatted="false">"Kanaal archiveren"</string>
     <string name="text_archive_old_address_cf85f39" formatted="false">"Oud adres archiveren"</string>
-    <string name="text_archive_this_conversation_5b3cbfa" formatted="false">"Dit gesprek archiveren?"</string>
+    <string name="text_archive_this_conversation_5b3cbfa" formatted="false">"Dit kanaal archiveren?"</string>
     <string name="text_archived_fafdfe8" formatted="false">"Gearchiveerd"</string>
     <string name="text_archiving_does_not_allow_another_letter_receiving_a_letter_grants_245790e" formatted="false">"Archiveren staat geen volgende brief toe. Een brief ontvangen geeft geen toegang tot je kluis of ondertekeningssleutels."</string>
     <string name="text_arrives_0071d70" formatted="false">"Komt aan"</string>
@@ -843,7 +843,7 @@
     <string name="text_checklist_completed_38e6d28" formatted="false">"Controlelijst voltooid"</string>
     <string name="text_checklist_completed_from_your_statements_upstream_status_must_be_8c2081d" formatted="false">"De checklist is ingevuld op basis van je verklaringen. De status bij de aanbieder moet bij de aanbieder worden gecontroleerd."</string>
     <string name="text_choose_9c29923" formatted="false">"Kiezen"</string>
-    <string name="text_choose_a_conversation_f1e5111" formatted="false">"Een gesprek kiezen"</string>
+    <string name="text_choose_a_conversation_f1e5111" formatted="false">"Kies een kanaal"</string>
     <string name="text_choose_a_destination_f70f6ae" formatted="false">"Een bestemming kiezen"</string>
     <string name="text_choose_a_file_2916860" formatted="false">"Selecteer een bestand"</string>
     <string name="text_choose_a_file_3703fda" formatted="false">"Bestanden selecteren"</string>
@@ -867,7 +867,7 @@
     <string name="text_choose_up_to_10_immutable_file_copies_100_mib_each_and_200_mib_to_b0b24f1" formatted="false">"Kies maximaal 10 onveranderlijke bestandskopieën, elk 100 MiB en samen 200 MiB. Kopieën verlopen na 24 uur en volgen latere wijzigingen niet. Andere apps kunnen namen en gelezen bytes bewaren; dMsg kan deze niet terughalen."</string>
     <string name="text_choose_up_to_10_local_files_each_no_larger_than_100_mib_for_messa_462e2bd" formatted="false">"Kies maximaal 10 lokale bestanden, elk maximaal 100 MiB voor berichten."</string>
     <string name="text_choose_up_to_50_logins_each_use_requires_independent_system_authe_473915d" formatted="false">"Kies maximaal 50 aanmeldingen. Elk gebruik vereist onafhankelijke systeemauthenticatie. Geselecteerde items volgen wijzigingen terwijl dMsg open en ontgrendeld is; kopieën verlopen na 24 uur. Onderstaande wijzigingen gelden wanneer je de kopieën bijwerkt."</string>
-    <string name="text_choose_who_may_send_you_free_letters_existing_blocks_invitations_b203311" formatted="false">"Kies wie je gratis brieven mag sturen. Bestaande blokkeringen, uitnodigingen en inboxcapaciteit blijven behouden. Het lidmaatschap van gesprekken verandert niet."</string>
+    <string name="text_choose_who_may_send_you_free_letters_existing_blocks_invitations_b203311" formatted="false">"Kies wie je gratis brieven mag sturen. Bestaande blokkeringen, uitnodigingen en inboxcapaciteit blijven behouden. Dit verandert geen kanaallidmaatschap."</string>
     <string name="text_clear_a390bf3" formatted="false">"Wissen"</string>
     <string name="text_clear_cached_data_70df391" formatted="false">"Cache wissen"</string>
     <string name="text_clear_cf745bc" formatted="false">"Wissen"</string>
@@ -946,18 +946,18 @@
     <string name="text_controller_name_e2bf892" formatted="false">"Controller-naam"</string>
     <string name="text_controllers_3e82974" formatted="false">"Controllers"</string>
     <string name="text_controllers_and_delegations_8ce7d82" formatted="false">"Controllers en delegaties"</string>
-    <string name="text_conversation_654b88b" formatted="false">"Gesprek"</string>
-    <string name="text_conversation_limit_cdef0ca" formatted="false">"Gesprekslimiet"</string>
-    <string name="text_conversation_name_428c56e" formatted="false">"Naam van gesprek"</string>
-    <string name="text_conversation_settings_f07a685" formatted="false">"Gespreksinstellingen"</string>
-    <string name="text_conversations_23a085e" formatted="false">"Gesprek"</string>
+    <string name="text_conversation_654b88b" formatted="false">"Kanaal"</string>
+    <string name="text_conversation_limit_cdef0ca" formatted="false">"Kanaallimiet"</string>
+    <string name="text_conversation_name_428c56e" formatted="false">"Kanaalnaam"</string>
+    <string name="text_conversation_settings_f07a685" formatted="false">"Kanaalinstellingen"</string>
+    <string name="text_conversations_23a085e" formatted="false">"Kanalen"</string>
     <string name="text_coordinate_with_other_devices_c33e88f" formatted="false">"Afstemmen met andere apparaten"</string>
     <string name="text_copied_workspace_device_authorization_required_b552490" formatted="false">"Gekopieerde werkruimte · apparaatmachtiging vereist"</string>
     <string name="text_copies_already_read_or_saved_cannot_be_recalled_0717a55" formatted="false">"Al gelezen of opgeslagen kopieën kunnen niet worden teruggehaald."</string>
     <string name="text_copies_expired_f75331e" formatted="false">"Kopieën verlopen"</string>
     <string name="text_copy_account_id_7bcff24" formatted="false">"Account-ID kopiëren"</string>
     <string name="text_copy_account_id_faa481e" formatted="false">"Account-ID kopiëren"</string>
-    <string name="text_copy_conversation_id_0defedf" formatted="false">"Gespreks-ID kopiëren"</string>
+    <string name="text_copy_conversation_id_0defedf" formatted="false">"Kanaal-ID kopiëren"</string>
     <string name="text_copy_d6e9651" formatted="false">"Kopiëren"</string>
     <string name="text_copy_device_id_70ef1a5" formatted="false">"Apparaat-ID kopiëren"</string>
     <string name="text_copy_device_request_7bde6dd" formatted="false">"Apparaatverzoek kopiëren"</string>
@@ -984,7 +984,7 @@
     <string name="text_create_an_agent_identity_4207389" formatted="false">"Maak een agentidentiteit"</string>
     <string name="text_create_an_independent_copy_of_this_exact_selection_a20b10b" formatted="false">"Maak een onafhankelijke kopie van precies deze selectie."</string>
     <string name="text_create_binding_request_598bc7a" formatted="false">"Bindend verzoek maken"</string>
-    <string name="text_create_conversation_e2ac99b" formatted="false">"Creëer een gesprek"</string>
+    <string name="text_create_conversation_e2ac99b" formatted="false">"Kanaal maken"</string>
     <string name="text_create_device_key_root_5699bc2" formatted="false">"Apparaatsleutelwortel maken"</string>
     <string name="text_create_hardware_cosigner_9914eec" formatted="false">"Hardware-medeondertekenaar maken"</string>
     <string name="text_create_invitation_bb66682" formatted="false">"Uitnodiging maken"</string>
@@ -1077,7 +1077,7 @@
     <string name="text_device_request_qr_code_34cd075" formatted="false">"QR-code van apparaatverzoek"</string>
     <string name="text_device_wallet_keys_76c4225" formatted="false">"Walletsleutels op apparaat"</string>
     <string name="text_devices_bebe058" formatted="false">"Apparaten"</string>
-    <string name="text_direct_conversation_0217cd3" formatted="false">"Direct gesprek"</string>
+    <string name="text_direct_conversation_0217cd3" formatted="false">"Direct kanaal"</string>
     <string name="text_disabled_2caae82" formatted="false">"Uitgeschakeld"</string>
     <string name="text_discard_475cd3e" formatted="false">"Gooi weg"</string>
     <string name="text_discard_changes_9c7370b" formatted="false">"Wijzigingen verwerpen"</string>
@@ -1144,7 +1144,7 @@
     <string name="text_encrypted_backup_upload_5b29d9b" formatted="false">"Versleutelde back-up uploaden"</string>
     <string name="text_encrypted_cloud_copies_9caa6c8" formatted="false">"Versleutelde cloudkopieën"</string>
     <string name="text_encrypted_content_stays_on_this_device_saved_login_and_quick_unlo_40bc13b" formatted="false">"Versleutelde inhoud blijft op dit apparaat. De opgeslagen aanmelding en snel ontgrendelen worden verwijderd."</string>
-    <string name="text_encrypted_conversation_9f9e912" formatted="false">"Versleuteld gesprek"</string>
+    <string name="text_encrypted_conversation_9f9e912" formatted="false">"Versleuteld kanaal"</string>
     <string name="text_encrypted_draft_on_this_device_52e89e4" formatted="false">"Versleuteld concept op dit apparaat"</string>
     <string name="text_encrypted_file_2ff58b2" formatted="false">"Versleuteld bestand"</string>
     <string name="text_encrypted_request_acd01c8" formatted="false">"Versleuteld verzoek"</string>
@@ -1221,7 +1221,7 @@
     <string name="text_from_6fe638c" formatted="false">"Van · "</string>
     <string name="text_from_block_d9a486e" formatted="false">"Vanaf blok "</string>
     <string name="text_from_c08793d" formatted="false">"Van"</string>
-    <string name="text_from_your_conversations_and_letters_on_this_device_211a5ed" formatted="false">"Uit je gesprekken en brieven op dit apparaat."</string>
+    <string name="text_from_your_conversations_and_letters_on_this_device_211a5ed" formatted="false">"Uit je kanalen en brieven op dit apparaat."</string>
     <string name="text_frozen_427478b" formatted="false">"Bevroren"</string>
     <string name="text_future_messages_wait_for_new_keys_this_does_not_erase_content_alr_4e7c4a7" formatted="false">"Toekomstige berichten wachten op nieuwe sleutels. Dit wist al afgeleverde inhoud niet."</string>
     <string name="text_generate_again_c8b3202" formatted="false">"Opnieuw genereren"</string>
@@ -1232,7 +1232,7 @@
     <string name="text_grant_delegation_ab521bf" formatted="false">"Delegatie autoriseren"</string>
     <string name="text_grant_id_1fc1a04" formatted="false">"Toegangsverlenings-ID"</string>
     <string name="text_granted_older_history_c0fd324" formatted="false">"Oudere geschiedenis toegestaan · "</string>
-    <string name="text_group_conversation_9d71b3b" formatted="false">"Groepsgesprek"</string>
+    <string name="text_group_conversation_9d71b3b" formatted="false">"Samenwerkingskanaal"</string>
     <string name="text_handled_on_another_device_2bce528" formatted="false">"Afgewerkt op een ander apparaat"</string>
     <string name="text_handover_completed_keep_an_approval_key_and_cosigner_on_another_t_f404cb0" formatted="false">"Overdracht voltooid. Bewaar ook een goedkeuringssleutel en medeondertekenaar op een ander vertrouwd apparaat."</string>
     <string name="text_handover_id_ef2f040" formatted="false">"Overdrachts-ID"</string>
@@ -1245,14 +1245,14 @@
     <string name="text_hardware_security_04e42f4" formatted="false">"Hardware-beveiliging"</string>
     <string name="text_hardware_verification_is_unavailable_no_operation_was_approved_7078547" formatted="false">"Hardwareverificatie is niet beschikbaar. Er is geen bewerking goedgekeurd."</string>
     <string name="text_have_you_checked_the_missing_outcome_311ca9c" formatted="false">"Heb je de ontbrekende uitkomst gecontroleerd?"</string>
-    <string name="text_hidden_conversations_46b7307" formatted="false">"Verborgen gesprekken"</string>
+    <string name="text_hidden_conversations_46b7307" formatted="false">"Verborgen kanalen"</string>
     <string name="text_hidden_value_b28dd5f" formatted="false">"Verborgen waarde"</string>
     <string name="text_hidden_values_differ_f604201" formatted="false">"Verborgen waarden verschillen"</string>
     <string name="text_hidden_values_stay_concealed_open_an_individual_version_to_reveal_e418210" formatted="false">"Verborgen waarden blijven verborgen. Open één versie om een veld te tonen."</string>
     <string name="text_hide_d2e660d" formatted="false">"Verbergen"</string>
     <string name="text_hide_draft_a649c8a" formatted="false">"Concept verbergen"</string>
-    <string name="text_hide_from_conversation_list_f37326b" formatted="false">"Verbergen uit gesprekslijst"</string>
-    <string name="text_hiding_keeps_your_membership_and_history_find_it_again_in_hidden_8871afa" formatted="false">"Verbergen behoudt je lidmaatschap en geschiedenis. Je vindt het terug bij Verborgen gesprekken."</string>
+    <string name="text_hide_from_conversation_list_f37326b" formatted="false">"Verbergen uit kanaallijst"</string>
+    <string name="text_hiding_keeps_your_membership_and_history_find_it_again_in_hidden_8871afa" formatted="false">"Verbergen behoudt je lidmaatschap en geschiedenis. Vind het kanaal terug in Verborgen kanalen."</string>
     <string name="text_historical_version_119b50c" formatted="false">"Historische versie"</string>
     <string name="text_home_screen_entries_7e5f087" formatted="false">"Startschermitems"</string>
     <string name="text_https_url_c761858" formatted="false">"HTTPS-URL"</string>
@@ -1316,7 +1316,7 @@
     <string name="text_invite_an_account_96d0472" formatted="false">"Een account uitnodigen"</string>
     <string name="text_invite_another_account_67d5fa8" formatted="false">"Een ander account uitnodigen"</string>
     <string name="text_invite_member_70798d4" formatted="false">"Nodig lid uit"</string>
-    <string name="text_invite_to_a_conversation_e66d6f9" formatted="false">"Uitnodigen voor een gesprek"</string>
+    <string name="text_invite_to_a_conversation_e66d6f9" formatted="false">"Uitnodigen voor een kanaal"</string>
     <string name="text_issued_credentials_0417e9e" formatted="false">"Uitgegeven legitimatiegegevens"</string>
     <string name="text_it_stays_in_this_unlocked_session_until_saved_or_locked_24805d7" formatted="false">"Blijft in deze ontgrendelde sessie totdat je opslaat of vergrendelt."</string>
     <string name="text_it_will_be_trusted_to_identify_websites_for_your_selected_passwor_1858444" formatted="false">"Wordt vertrouwd om websites voor je geselecteerde wachtwoorden te identificeren."</string>
@@ -1329,7 +1329,7 @@
     <string name="text_join_5f4ca2d" formatted="false">"Doe mee"</string>
     <string name="text_join_an_existing_account_cc7175b" formatted="false">"Sluit je aan bij een bestaand account"</string>
     <string name="text_join_an_existing_wallet_88a36c6" formatted="false">"Sluit je aan bij een bestaande portemonnee"</string>
-    <string name="text_join_conversation_2b8512c" formatted="false">"Neem deel aan het gesprek"</string>
+    <string name="text_join_conversation_2b8512c" formatted="false">"Deelnemen aan kanaal"</string>
     <string name="text_join_with_an_invitation_d50f262" formatted="false">"Deelnemen met een uitnodiging"</string>
     <string name="text_joined_at_key_epoch_0f80f11" formatted="false">"Toegetreden bij sleutelepoch "</string>
     <string name="text_keep_an_authorized_device_you_can_unlock_recovering_a_login_alone_11b8c07" formatted="false">"Houd een gemachtigd apparaat dat je kunt ontgrendelen. Alleen je aanmelding herstellen herstelt de versleutelde inhoud niet als dit beleid uitstaat."</string>
@@ -1369,11 +1369,11 @@
     <string name="text_last_verified_name_921b2a4" formatted="false">"Laatst geverifieerde naam"</string>
     <string name="text_last_verified_unread_count_9ef32ef" formatted="false">"Laatst geverifieerd aantal ongelezen: "</string>
     <string name="text_launcher_badges_38c041f" formatted="false">"Launcherbadges"</string>
-    <string name="text_leave_conversation_fc5eb24" formatted="false">"Verlaat het gesprek"</string>
+    <string name="text_leave_conversation_fc5eb24" formatted="false">"Kanaal verlaten"</string>
     <string name="text_leave_empty_to_keep_existing_value_d1cba32" formatted="false">"Laat leeg om de bestaande waarde te behouden"</string>
     <string name="text_leave_file_library_behind_d01a572" formatted="false">"Bestandsbibliotheek achterlaten"</string>
     <string name="text_leave_native_addresses_behind_691ba11" formatted="false">"Native adressen achterlaten"</string>
-    <string name="text_leave_this_conversation_bf635a4" formatted="false">"Dit gesprek verlaten?"</string>
+    <string name="text_leave_this_conversation_bf635a4" formatted="false">"Dit kanaal verlaten?"</string>
     <string name="text_leave_this_step_behind_82f82d9" formatted="false">"Deze stap achterlaten?"</string>
     <string name="text_left_behind_cbb9cc3" formatted="false">"Achtergelaten"</string>
     <string name="text_left_behind_da0536b" formatted="false">"Achtergelaten"</string>
@@ -1381,7 +1381,7 @@
     <string name="text_length_889fe99" formatted="false">"Lengte: "</string>
     <string name="text_letters_cfbff5c" formatted="false">"Brieven"</string>
     <string name="text_light_f3bfabb" formatted="false">"Licht"</string>
-    <string name="text_limits_are_for_the_base_plan_storage_packs_are_additional_changin_41b82a1" formatted="false">"De limieten gelden voor het basisplan. Opslagpakketten komen daar bovenop. Van plan wisselen zet het maandelijkse uitvoeringsgebruik niet terug. Bestandslinks en gespreksbijlagen hebben afzonderlijke groottelimieten."</string>
+    <string name="text_limits_are_for_the_base_plan_storage_packs_are_additional_changin_41b82a1" formatted="false">"Limieten gelden voor het basisabonnement. Opslagpakketten zijn aanvullend. Van abonnement wisselen reset het maandelijkse uitvoeringsgebruik niet. Bestandslinks en kanaalbijlagen hebben aparte groottelimieten."</string>
     <string name="text_link_allowance_has_not_been_read_yet_63631ad" formatted="false">"Het linkquotum is nog niet gelezen."</string>
     <string name="text_link_closed_89076c4" formatted="false">"Gesloten"</string>
     <string name="text_link_limits_653a1af" formatted="false">"Linklimieten"</string>
@@ -1437,7 +1437,7 @@
     <string name="text_members_approve_the_replacement_the_wallet_s_policy_delay_still_a_8af0742" formatted="false">"Leden keuren de vervanging goed; de beleidswachttijd van de wallet blijft gelden. Oude handtekeningen moeten opnieuw worden verzameld."</string>
     <string name="text_members_with_access_to_this_channel_epoch_including_later_history_a29d046" formatted="false">"Leden met toegang tot dit kanaalepoch, inclusief latere geschiedenisverleningen, kunnen onafhankelijke kopieën bewaren. Kanaalmomentopnamen hebben geen linkverval, ophaallimiet of terughaalmogelijkheid."</string>
     <string name="text_membership_and_subscription_source_58d228f" formatted="false">"Lidmaatschap en abonnementsbron"</string>
-    <string name="text_membership_change_recorded_sending_is_paused_until_the_new_conver_ce3b7ac" formatted="false">"Lidmaatschapswijziging vastgelegd. Verzenden is gepauzeerd totdat de nieuwe gesprekssleutels actief zijn."</string>
+    <string name="text_membership_change_recorded_sending_is_paused_until_the_new_conver_ce3b7ac" formatted="false">"Lidmaatschapswijziging vastgelegd. Verzenden is gepauzeerd totdat de nieuwe kanaalsleutels actief zijn."</string>
     <string name="text_membership_ff9b3ff" formatted="false">"Abonnement"</string>
     <string name="text_membership_status_is_unavailable_d38f278" formatted="false">"Lidmaatschapsstatus niet beschikbaar"</string>
     <string name="text_merge_individual_fields_5404741" formatted="false">"Afzonderlijke velden samenvoegen"</string>
@@ -1486,7 +1486,7 @@
     <string name="text_new_address_d88a217" formatted="false">"Nieuw adres"</string>
     <string name="text_new_collection_link_c94a6dc" formatted="false">"Nieuwe verzamellink"</string>
     <string name="text_new_controller_4d1faa5" formatted="false">"Nieuwe Controller"</string>
-    <string name="text_new_conversation_8687862" formatted="false">"Nieuw gesprek"</string>
+    <string name="text_new_conversation_8687862" formatted="false">"Nieuw kanaal"</string>
     <string name="text_new_device_id_9d9457b" formatted="false">"ID van nieuw apparaat"</string>
     <string name="text_new_feedback_c97ee75" formatted="false">"Nieuwe melding"</string>
     <string name="text_new_file_reads_stop_copies_already_kept_by_other_apps_cannot_be_r_c1ca3c2" formatted="false">"Nieuwe bestandslezingen stoppen. Kopieën die andere apps al bewaren, kunnen niet worden teruggehaald."</string>
@@ -1519,7 +1519,7 @@
     <string name="text_no_fields_selected_6b0570a" formatted="false">"Geen velden geselecteerd"</string>
     <string name="text_no_findings_from_this_device_s_checks_c1564e4" formatted="false">"Geen bevindingen uit de controles van dit apparaat."</string>
     <string name="text_no_handovers_on_this_device_a165d2c" formatted="false">"Geen overdrachten op dit apparaat"</string>
-    <string name="text_no_hidden_conversations_1471673" formatted="false">"Geen verborgen gesprekken"</string>
+    <string name="text_no_hidden_conversations_1471673" formatted="false">"Geen verborgen kanalen"</string>
     <string name="text_no_item_attachments_343bf1e" formatted="false">"Geen itembijlagen"</string>
     <string name="text_no_known_accounts_yet_paste_the_full_id_instead_454f324" formatted="false">"Nog geen bekende accounts. Plak de volledige ID."</string>
     <string name="text_no_letters_here_edd0b41" formatted="false">"Geen brieven hier"</string>
@@ -1596,7 +1596,7 @@
     <string name="text_only_this_exact_finding_and_revision_is_hidden_on_this_device_fut_e8c95f1" formatted="false">"Alleen precies deze bevinding en revisie worden op dit apparaat verborgen. Toekomstige wijzigingen kunnen nog worden beoordeeld."</string>
     <string name="text_only_this_undecided_request_will_be_cancelled_completed_deliverie_0d19134" formatted="false">"Alleen dit nog onbesliste verzoek wordt geannuleerd. Voltooide leveringen worden niet ongedaan gemaakt."</string>
     <string name="text_open_approvals_639b4b5" formatted="false">"Goedkeuringen openen"</string>
-    <string name="text_open_conversation_e4fc2cf" formatted="false">"Gesprek openen"</string>
+    <string name="text_open_conversation_e4fc2cf" formatted="false">"Kanaal openen"</string>
     <string name="text_open_dmsg_account_system_integrations_to_authorize_file_access_fo_20a1082" formatted="false">"Open dMsg → Account → Systeemintegraties om bestandstoegang voor vijf minuten te machtigen."</string>
     <string name="text_open_dmsg_copies_206a0b9" formatted="false">"dMsg-kopieën openen"</string>
     <string name="text_open_for_c0595c0" formatted="false">"Open gedurende"</string>
@@ -2236,7 +2236,7 @@
     <string name="text_the_original_profile_is_saved_or_awaiting_confirmation_directory_fb8bd6f" formatted="false">"Het oorspronkelijke profiel is opgeslagen of wacht op bevestiging. Directorypublicatie is nog niet voltooid."</string>
     <string name="text_the_original_selection_is_fixed_continue_that_request_to_learn_it_480f539" formatted="false">"De oorspronkelijke selectie staat vast. Zet dat verzoek voort om het resultaat te achterhalen."</string>
     <string name="text_the_outcome_is_uncertain_check_this_original_snapshot_before_retr_83e738c" formatted="false">"De uitkomst is onzeker. Controleer deze oorspronkelijke momentopname voordat je opnieuw probeert."</string>
-    <string name="text_the_owner_closed_this_conversation_history_remains_readable_this_bdb050e" formatted="false">"De eigenaar heeft dit gesprek gesloten. Geschiedenis blijft leesbaar; dit protocol heropent geen gearchiveerd gesprek."</string>
+    <string name="text_the_owner_closed_this_conversation_history_remains_readable_this_bdb050e" formatted="false">"De eigenaar heeft dit kanaal gesloten. De geschiedenis blijft leesbaar; dit protocol heropent geen gearchiveerd kanaal."</string>
     <string name="text_the_passkey_is_saved_continue_this_same_attempt_without_creating_5c00d64" formatted="false">"De passkey is opgeslagen. Zet dezelfde poging voort zonder een nieuwe inlogreferentie te maken."</string>
     <string name="text_the_received_cloud_copy_will_be_deleted_a_copy_already_saved_in_y_0a229b8" formatted="false">"De ontvangen cloudkopie wordt verwijderd. Een kopie die al in je bibliotheek is opgeslagen blijft behouden."</string>
     <string name="text_the_recipient_will_receive_private_links_to_the_selected_screensh_4d5142e" formatted="false">"De ontvanger krijgt privélinks naar de geselecteerde schermafbeeldingen. Controleer of ze geen geheimen bevatten."</string>
@@ -2280,7 +2280,7 @@
     <string name="text_this_changes_local_unlock_protection_it_does_not_change_recovery_869ba15" formatted="false">"Dit verandert de beveiliging van lokale ontgrendeling. Het verandert herstel of andere apparaten niet. Systeemauthenticatie kan vereist zijn."</string>
     <string name="text_this_changes_the_local_library_cloud_backups_are_unchanged_2cc3422" formatted="false">"Dit verandert de lokale bibliotheek. Cloudback-ups blijven ongewijzigd."</string>
     <string name="text_this_clears_encrypted_display_copies_that_can_be_refreshed_vault_7af3f03" formatted="false">"Dit wist versleutelde weergavekopieën die opnieuw kunnen worden opgehaald. Kluisitems, berichten, bibliotheekbestanden en niet-gesynchroniseerde wijzigingen blijven behouden."</string>
-    <string name="text_this_closes_the_conversation_for_all_members_existing_history_sta_7f4f973" formatted="false">"Dit sluit het gesprek voor alle leden. Bestaande geschiedenis blijft leesbaar. Deze actie kan niet ongedaan worden gemaakt."</string>
+    <string name="text_this_closes_the_conversation_for_all_members_existing_history_sta_7f4f973" formatted="false">"Hiermee wordt het kanaal voor alle leden gesloten. Bestaande geschiedenis blijft leesbaar. Deze actie kan niet ongedaan worden gemaakt."</string>
     <string name="text_this_cloud_copy_is_downloaded_temporarily_to_create_the_share_it_41b5d50" formatted="false">"Deze cloudkopie wordt tijdelijk gedownload om te delen. Deze wordt niet aan je lokale bibliotheek toegevoegd."</string>
     <string name="text_this_controller_can_delegate_any_supported_scope_to_any_audience_ba44588" formatted="false">"Deze controller kan elke ondersteunde scope aan elke doelgroep delegeren. Beoordeel deze bevoegdheid zorgvuldig."</string>
     <string name="text_this_creates_a_pending_approval_scanning_or_reviewing_does_not_au_dc3cd70" formatted="false">"Dit maakt een openstaande goedkeuring. Scannen of beoordelen machtigt het apparaat niet."</string>
@@ -2359,7 +2359,7 @@
     <string name="text_transfer_between_devices_fc09783" formatted="false">"Overdracht tussen apparaten"</string>
     <string name="text_transfer_ed3786e" formatted="false">"Overdragen"</string>
     <string name="text_transfer_interrupted_58769ff" formatted="false">"Overdracht onderbroken"</string>
-    <string name="text_transfer_or_archive_owned_conversations_first_eb26d5f" formatted="false">"Draag eerst eigen gesprekken over of archiveer ze"</string>
+    <string name="text_transfer_or_archive_owned_conversations_first_eb26d5f" formatted="false">"Draag eigen kanalen eerst over of archiveer ze"</string>
     <string name="text_transfer_stopped_1a0018f" formatted="false">"Overdracht gestopt"</string>
     <string name="text_transfer_the_file_library_or_import_a_saved_copy_956f68a" formatted="false">"Draag de bestandsbibliotheek over of importeer een opgeslagen kopie."</string>
     <string name="text_transfer_verified_and_complete_ee91d34" formatted="false">"Overdracht geverifieerd en voltooid"</string>
@@ -2409,9 +2409,9 @@
     <string name="text_until_186ebd7" formatted="false">"Tot · "</string>
     <string name="text_until_tomorrow_4bfab87" formatted="false">"Tot morgen"</string>
     <string name="text_until_tomorrow_ff2f949" formatted="false">"Tot morgen"</string>
-    <string name="text_unverified_conversation_70b8a57" formatted="false">"Ongeverifieerd gesprek"</string>
-    <string name="text_update_conversation_keys_54d96eb" formatted="false">"Gesprekssleutels bijwerken?"</string>
-    <string name="text_update_conversation_keys_66bc367" formatted="false">"Gesprekssleutels bijwerken"</string>
+    <string name="text_unverified_conversation_70b8a57" formatted="false">"Niet-geverifieerd kanaal"</string>
+    <string name="text_update_conversation_keys_54d96eb" formatted="false">"Kanaalsleutels bijwerken?"</string>
+    <string name="text_update_conversation_keys_66bc367" formatted="false">"Kanaalsleutels bijwerken"</string>
     <string name="text_update_copies_47cb43d" formatted="false">"Kopieën bijwerken"</string>
     <string name="text_update_member_a6345ca" formatted="false">"Lid bijwerken"</string>
     <string name="text_update_this_device_s_wallet_keys_c4057fe" formatted="false">"Walletsleutels van dit apparaat bijwerken?"</string>
@@ -2518,7 +2518,7 @@
     <string name="text_you_already_have_this_plan_manage_renewal_in_google_play_19b2cff" formatted="false">"Je hebt dit plan al. Beheer verlenging in Google Play."</string>
     <string name="text_you_are_viewing_an_immutable_historical_version_0b9544a" formatted="false">"Je bekijkt een onveranderlijke historische versie."</string>
     <string name="text_you_cannot_publish_in_the_current_channel_state_a56d35a" formatted="false">"Je kunt niet publiceren in de huidige kanaalstatus."</string>
-    <string name="text_you_left_this_conversation_the_cached_membership_is_historical_sh_252342d" formatted="false">"Je hebt dit gesprek verlaten. Het lidmaatschap in de cache is historisch; het opnieuw tonen laat je niet opnieuw deelnemen."</string>
+    <string name="text_you_left_this_conversation_the_cached_membership_is_historical_sh_252342d" formatted="false">"Je hebt dit kanaal verlaten. Het gecachete lidmaatschap is historisch; opnieuw weergeven maakt je niet opnieuw lid."</string>
     <string name="text_you_may_need_a_connection_to_refresh_them_next_time_3141771" formatted="false">"Mogelijk heb je de volgende keer een verbinding nodig om ze te vernieuwen."</string>
     <string name="text_you_perform_provider_changes_yourself_dmsg_records_your_statement_4b02727" formatted="false">"Je voert wijzigingen bij de aanbieder zelf uit. dMsg registreert je verklaringen en controleert lokale revisies en afhankelijkheidsvingerafdrukken."</string>
     <string name="text_your_account_ae9d708" formatted="false">"Je account"</string>

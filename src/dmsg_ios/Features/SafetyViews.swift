@@ -180,7 +180,7 @@ struct AccountDeletionView: View {
                 if preview.details.pendingSync > 0 { NoticeBar(text: String(localized: "This device has changes that have not synced. Save anything you need before deleting the account.")) }
                 if preview.details.pendingAccountOperation { NoticeBar(text: String(localized: "Resolve the pending account operation before deleting this account.")) }
                 if !preview.details.ownedChannels.isEmpty {
-                    Section("Transfer or archive owned conversations first") {
+                    Section("Transfer or archive owned channels first") {
                         ForEach(preview.details.ownedChannels) { channel in NavigationLink(channel.name) { ChannelSettingsView(channel: channel.id) } }
                     }
                 }

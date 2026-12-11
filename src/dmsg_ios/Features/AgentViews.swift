@@ -121,7 +121,7 @@ struct AgentDetailView: View {
                             .environment(\.layoutDirection, .leftToRight).accessibilityIdentifier("agent.permission.target")
                     }
                     if pattern.contains("<channel>") && !model.channels.isEmpty {
-                        Menu("Conversations") { ForEach(model.channels, id: \.id) { c in Button(c.name) { target = c.id } } }
+                        Menu("Channels") { ForEach(model.channels, id: \.id) { c in Button(c.name) { target = c.id } } }
                     } else if pattern.contains("<tag>") && !model.vaultCounts.tags.isEmpty {
                         Menu("Tags") { ForEach(model.vaultCounts.tags, id: \.self) { tag in Button(tag) { target = tag } } }
                     } else if pattern.contains("<folder>") {
@@ -433,7 +433,7 @@ enum AgentPermissionName {
         case "account": group = String(localized: "Account information")
         case "vault", "secret": group = String(localized: "Vault")
         case "files": group = String(localized: "Files")
-        case "channel": group = String(localized: "Conversations")
+        case "channel": group = String(localized: "Channels")
         case "inbox": group = String(localized: "Inbox")
         case "profile": group = String(localized: "Public profile")
         case "attest" where code == "attest.request": return String(localized: "Request a signature")

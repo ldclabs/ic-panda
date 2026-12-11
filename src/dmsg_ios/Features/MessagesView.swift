@@ -4,6 +4,7 @@ import SwiftUI
 struct MessagesView: View {
     @Environment(SessionModel.self) private var model
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var creating = false
     @State private var choosingEmailFolder = false
     @State private var markingEmails: Set<String> = []
@@ -132,7 +133,7 @@ struct MessagesView: View {
                     } else {
                         ToolbarItem(placement: .topBarLeading) { ActivityButton() }
                         ToolbarItemGroup(placement: .primaryAction) {
-                            if mode == .conversations { Button("New conversation", systemImage: "plus") { creating = true } }
+                            if mode == .conversations { Button("New channel", systemImage: "plus") { creating = true } }
                             else {
                                 Button("Compose", systemImage: "square.and.pencil") { model.mailEditor.open(EmailComposition(), model: model) }
                                     .accessibilityIdentifier("email.compose")
@@ -180,7 +181,7 @@ struct MessagesView: View {
             } else if mode == .conversations, let channel = model.channels.first(where: { $0.id == id }) { ConversationView(channel: channel).id(channel.id) }
             else if id != nil && mode == .conversations && model.channels.isEmpty { ProgressView("Loading…") }
             else if mode == .email { ContentUnavailableView("Select an email", systemImage: "envelope") }
-            else { ContentUnavailableView("Select a conversation", image: AppGlyph.channels.assetName) }
+            else { ContentUnavailableView("Select a channel", image: AppGlyph.channels.assetName) }
         }
         .task(id: emailListKey) { await loadEmails(syncRemote: false) }
         .onChange(of: model.route.message) { _, value in if value != nil { model.activity() } }
@@ -224,7 +225,7 @@ struct MessagesView: View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 BrowseScopes(title: "Messages", selection: $model.route.messagesMode, options: [
-                    .init(value: .conversations, title: "Conversations", icon: AppGlyph.channels.image, identifier: "messages.mode.conversations", badge: model.unreadConversations),
+                    .init(value: .conversations, title: "Channels", icon: AppGlyph.channels.image, identifier: "messages.mode.conversations", badge: model.unreadConversations),
                     .init(value: .email, title: "Email", icon: AppGlyph.mail.image, identifier: "messages.mode.email", badge: model.emailCounts?.inboxUnread ?? 0),
                 ])
                 if mode == .email { emailFolderMenu.padding(.trailing, 16) }
@@ -367,12 +368,12 @@ struct MessagesView: View {
             }
         } else if channels.isEmpty {
             if model.contentSync?.initialized == true {
-                ContentUnavailableView("No conversations yet", image: AppGlyph.channels.assetName, description: Text("Start a conversation to exchange messages and files with members."))
+                ContentUnavailableView("No channels yet", image: AppGlyph.channels.assetName, description: Text("Start a channel to exchange messages and files with members."))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 24)
                     .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
                     .listRowBackground(Color.clear).listRowSeparator(.hidden).listSectionSeparator(.hidden)
-                Button("New conversation") { creating = true }
+                Button("New channel") { creating = true }
                     .listRowBackground(Color.clear).listRowSeparator(.hidden)
             } else {
                 ContentUnavailableView(ContentSyncStatusView.title(model.contentSync), systemImage: "arrow.triangle.2.circlepath")
@@ -546,24 +547,26 @@ struct MessagesView: View {
                         }
                         .tag("email:" + item.emailId)
                         .accessibilityIdentifier("email.row.\(item.emailId)")
-                        .swipeActions(edge: .leading) {
+                        .swipeActions(edge: .leading, allowsFullSwipe: true) {
                             if item.canMarkRead {
                                 Button(LocalizedStringKey(item.read ? "Mark as unread" : "Mark as read"),
                                        systemImage: item.read ? "envelope.badge" : "envelope.open") {
                                     Task { await markEmail(item, read: !item.read) }
-                                }.tint(Theme.forest)
+                                }.tint(Theme.forestFill)
                             }
                         }
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            if item.canTrash {
-                                Button("Delete", systemImage: "trash", role: .destructive) { Task { await markEmail(item, folder: "trash") } }
-                            }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: item.canArchive) {
                             if item.canArchive {
                                 let restore = ["archive", "trash"].contains(item.folder)
                                 let filingLabel: LocalizedStringKey = restore ? (item.outgoing ? "Restore" : "Move to Inbox") : "Archive"
                                 Button(filingLabel, systemImage: restore ? "tray" : "archivebox") {
                                     Task { await markEmail(item, folder: restore ? "inbox" : "archive") }
-                                }.tint(Theme.forest)
+                                }.tint(Theme.forestFill)
+                            }
+                            if item.canTrash {
+                                Button("Delete", systemImage: "trash", role: .destructive) {
+                                    Task { await markEmail(item, folder: "trash") }
+                                }.tint(Theme.badgeRed)
                             }
                         }
                         .contextMenu {
@@ -783,6 +786,17 @@ struct MessagesView: View {
         guard let engine = model.mailContactsEngine, markingEmails.insert(item.id).inserted else { return }
         defer { markingEmails.remove(item.id) }
         let epoch = model.epoch
+        let targetFolder = (folder == "inbox" && item.outgoing) ? "sent" : folder
+        if let targetFolder, targetFolder != emailFolder.rawValue {
+            withAnimation(reduceMotion ? nil : Motion.move) {
+                emails.removeAll { $0.id == item.id }
+            }
+            if model.route.message == "email:" + item.id { model.route.message = nil }
+        } else if let read, let idx = emails.firstIndex(where: { $0.id == item.id }) {
+            withAnimation(reduceMotion ? nil : Motion.fade) {
+                emails[idx].read = read
+            }
+        }
         do {
             _ = try await engine.emailMark(emailId: item.id, folder: folder, read: read, starred: nil)
             guard model.epoch == epoch, !model.concealed else { return }
@@ -790,7 +804,10 @@ struct MessagesView: View {
             await loadEmails(syncRemote: false)
             await model.notifications.refresh(model)
         } catch {
-            if model.epoch == epoch, !model.concealed { model.report(error) }
+            if model.epoch == epoch, !model.concealed {
+                await loadEmails(syncRemote: false)
+                model.report(error)
+            }
         }
     }
 

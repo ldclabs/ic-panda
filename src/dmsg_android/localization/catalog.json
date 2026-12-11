@@ -320,9 +320,8 @@
     "ios": "Sending"
   },
   "no_conversations_yet": {
-    "en": "No conversations yet",
-    "zh-Hans": "暂无会话",
-    "ios": "No conversations yet"
+    "en": "No channels yet",
+    "ios": "No channels yet"
   },
   "no_matches": {
     "en": "No matching results",
@@ -606,8 +605,8 @@
     "zh-Hans": "选择的图片在发布前只保存在本机。发布后图片对外公开，移除引用无法收回他人已有副本。"
   },
   "text_a_conversation_for_two_accounts_7ba9e18": {
-    "en": "A conversation for two accounts.",
-    "zh-Hans": "两个账号之间的会话。"
+    "en": "A channel for two accounts.",
+    "zh-Hans": "两个账号之间的频道。"
   },
   "text_a_copy_was_saved_to_the_location_you_chose_3141816": {
     "en": "A copy was saved to the location you chose.",
@@ -783,9 +782,8 @@
     "ios": "Active"
   },
   "text_active_conversations_edbf7fc": {
-    "en": "Active conversations",
-    "zh-Hans": "活跃会话",
-    "ios": "Active conversations"
+    "en": "Active channels",
+    "ios": "Active channels"
   },
   "text_active_copies_0be2cd6": {
     "en": "Active copies",
@@ -936,8 +934,8 @@
     "ios": "Advanced"
   },
   "text_after_creation_invite_an_account_to_start_the_conversation_b389453": {
-    "en": "After creation, invite an account to start the conversation.",
-    "zh-Hans": "创建后邀请一个账号，即可开始会话。"
+    "en": "After creation, invite an account to start the channel.",
+    "zh-Hans": "创建后邀请一个账号，即可开始频道。"
   },
   "text_agent_delegation_968a5a8": {
     "en": "Agent delegation",
@@ -1274,9 +1272,8 @@
     "ios": "Archive"
   },
   "text_archive_conversation_c2331b7": {
-    "en": "Archive conversation",
-    "zh-Hans": "归档会话",
-    "ios": "Archive conversation"
+    "en": "Archive channel",
+    "ios": "Archive channel"
   },
   "text_archive_old_address_cf85f39": {
     "en": "Archive old address",
@@ -1284,8 +1281,8 @@
     "ios": "Archive old address"
   },
   "text_archive_this_conversation_5b3cbfa": {
-    "en": "Archive this conversation?",
-    "zh-Hans": "归档此会话？"
+    "en": "Archive this channel?",
+    "zh-Hans": "归档此频道？"
   },
   "text_archived_fafdfe8": {
     "en": "Archived",
@@ -1855,8 +1852,8 @@
     "zh-Hans": "选择"
   },
   "text_choose_a_conversation_f1e5111": {
-    "en": "Choose a conversation",
-    "zh-Hans": "选择一个会话"
+    "en": "Choose a channel",
+    "zh-Hans": "选择一个频道"
   },
   "text_choose_a_destination_f70f6ae": {
     "en": "Choose a destination",
@@ -1958,8 +1955,8 @@
     "zh-Hans": "最多选择 50 个登录条目。每次使用都需独立系统认证。dMsg 打开并解锁时，副本会跟随已选条目的修改；24 小时后到期。下面的选择在更新副本后生效。"
   },
   "text_choose_who_may_send_you_free_letters_existing_blocks_invitations_b203311": {
-    "en": "Choose who may send you free letters. Existing blocks, invitations and inbox capacity are preserved. This changes no conversation membership.",
-    "zh-Hans": "选择谁可以向你发送免费信件。已有屏蔽、邀请和收件容量会保留，不会改变会话成员身份。"
+    "en": "Choose who may send you free letters. Existing blocks, invitations and inbox capacity are preserved. This changes no channel membership.",
+    "zh-Hans": "选择谁可以向你发送免费信件。已有屏蔽、邀请和收件容量会保留，不会改变频道成员身份。"
   },
   "text_clear_a390bf3": {
     "en": "Clear",
@@ -2308,29 +2305,24 @@
     "ios": "Controllers and delegations"
   },
   "text_conversation_654b88b": {
-    "en": "Conversation",
-    "zh-Hans": "会话",
-    "ios": "Conversation"
+    "en": "Channel",
+    "ios": "Channel"
   },
   "text_conversation_limit_cdef0ca": {
-    "en": "Conversation limit",
-    "zh-Hans": "会话额度",
-    "ios": "Conversation limit"
+    "en": "Channel limit",
+    "ios": "Channel limit"
   },
   "text_conversation_name_428c56e": {
-    "en": "Conversation name",
-    "zh-Hans": "会话名称",
-    "ios": "Conversation name"
+    "en": "Channel name",
+    "ios": "Channel name"
   },
   "text_conversation_settings_f07a685": {
-    "en": "Conversation settings",
-    "zh-Hans": "会话设置",
-    "ios": "Conversation settings"
+    "en": "Channel settings",
+    "ios": "Channel settings"
   },
   "text_conversations_23a085e": {
-    "en": "Conversations",
-    "zh-Hans": "会话",
-    "ios": "Conversations"
+    "en": "Channels",
+    "ios": "Channels"
   },
   "text_coordinate_with_other_devices_c33e88f": {
     "en": "Coordinate with other devices",
@@ -2359,8 +2351,8 @@
     "ios": "Copy account ID"
   },
   "text_copy_conversation_id_0defedf": {
-    "en": "Copy conversation ID",
-    "zh-Hans": "复制会话 ID"
+    "en": "Copy channel ID",
+    "zh-Hans": "复制频道 ID"
   },
   "text_copy_d6e9651": {
     "en": "Copy",
@@ -2480,9 +2472,8 @@
     "ios": "Create binding request"
   },
   "text_create_conversation_e2ac99b": {
-    "en": "Create conversation",
-    "zh-Hans": "创建会话",
-    "ios": "Create conversation"
+    "en": "Create channel",
+    "ios": "Create channel"
   },
   "text_create_device_key_root_5699bc2": {
     "en": "Create device key root",
@@ -2907,8 +2898,8 @@
     "ios": "Devices"
   },
   "text_direct_conversation_0217cd3": {
-    "en": "Direct conversation",
-    "zh-Hans": "双人会话"
+    "en": "Direct channel",
+    "zh-Hans": "双人频道"
   },
   "text_disabled_2caae82": {
     "en": "Disabled",
@@ -3206,8 +3197,8 @@
     "zh-Hans": "加密内容保留在本机，保存的登录和快捷解锁会被移除。"
   },
   "text_encrypted_conversation_9f9e912": {
-    "en": "Encrypted conversation",
-    "zh-Hans": "加密会话"
+    "en": "Encrypted channel",
+    "zh-Hans": "加密频道"
   },
   "text_encrypted_draft_on_this_device_52e89e4": {
     "en": "Encrypted draft on this device",
@@ -3554,8 +3545,8 @@
     "ios": "dmsg.noticeFrom"
   },
   "text_from_your_conversations_and_letters_on_this_device_211a5ed": {
-    "en": "From your conversations and letters on this device.",
-    "zh-Hans": "来自本机已有会话和信件。"
+    "en": "From your channels and letters on this device.",
+    "zh-Hans": "来自本机已有频道和信件。"
   },
   "text_frozen_427478b": {
     "en": "Frozen",
@@ -3601,7 +3592,7 @@
     "zh-Hans": "已授予更早历史 · "
   },
   "text_group_conversation_9d71b3b": {
-    "en": "Group conversation",
+    "en": "Collaboration channel",
     "zh-Hans": "协作频道"
   },
   "text_handled_on_another_device_2bce528": {
@@ -3657,8 +3648,8 @@
     "zh-Hans": "已核对无法获取的结果？"
   },
   "text_hidden_conversations_46b7307": {
-    "en": "Hidden conversations",
-    "zh-Hans": "隐藏会话"
+    "en": "Hidden channels",
+    "zh-Hans": "隐藏频道"
   },
   "text_hidden_value_b28dd5f": {
     "en": "Hidden value",
@@ -3683,12 +3674,12 @@
     "zh-Hans": "隐藏草稿"
   },
   "text_hide_from_conversation_list_f37326b": {
-    "en": "Hide from conversation list",
-    "zh-Hans": "从会话列表隐藏"
+    "en": "Hide from channel list",
+    "zh-Hans": "从频道列表隐藏"
   },
   "text_hiding_keeps_your_membership_and_history_find_it_again_in_hidden_8871afa": {
-    "en": "Hiding keeps your membership and history. Find it again in Hidden conversations.",
-    "zh-Hans": "隐藏会保留成员身份和历史，可从“隐藏会话”恢复显示。"
+    "en": "Hiding keeps your membership and history. Find it again in Hidden channels.",
+    "zh-Hans": "隐藏会保留成员身份和历史，可从“隐藏频道”恢复显示。"
   },
   "text_historical_version_119b50c": {
     "en": "Historical version",
@@ -3970,9 +3961,8 @@
     "ios": "Invite member"
   },
   "text_invite_to_a_conversation_e66d6f9": {
-    "en": "Invite to a conversation",
-    "zh-Hans": "邀请加入会话",
-    "ios": "Invite to a conversation"
+    "en": "Invite to a channel",
+    "ios": "Invite to a channel"
   },
   "text_issued_credentials_0417e9e": {
     "en": "Issued credentials",
@@ -4029,9 +4019,8 @@
     "ios": "Join an existing wallet"
   },
   "text_join_conversation_2b8512c": {
-    "en": "Join conversation",
-    "zh-Hans": "加入会话",
-    "ios": "Join conversation"
+    "en": "Join channel",
+    "ios": "Join channel"
   },
   "text_join_with_an_invitation_d50f262": {
     "en": "Join with an invitation",
@@ -4202,9 +4191,8 @@
     "zh-Hans": "桌面角标"
   },
   "text_leave_conversation_fc5eb24": {
-    "en": "Leave conversation",
-    "zh-Hans": "离开会话",
-    "ios": "Leave conversation"
+    "en": "Leave channel",
+    "ios": "Leave channel"
   },
   "text_leave_empty_to_keep_existing_value_d1cba32": {
     "en": "Leave empty to keep existing value",
@@ -4220,8 +4208,8 @@
     "zh-Hans": "暂留原生地址"
   },
   "text_leave_this_conversation_bf635a4": {
-    "en": "Leave this conversation?",
-    "zh-Hans": "离开此会话？"
+    "en": "Leave this channel?",
+    "zh-Hans": "退出此频道？"
   },
   "text_leave_this_step_behind_82f82d9": {
     "en": "Leave this step behind?",
@@ -4259,8 +4247,8 @@
     "zh-Hans": "浅色"
   },
   "text_limits_are_for_the_base_plan_storage_packs_are_additional_changin_41b82a1": {
-    "en": "Limits are for the base plan. Storage packs are additional. Changing plans does not reset monthly execution usage. File links and conversation attachments have separate size limits.",
-    "zh-Hans": "以上为基础套餐权益，存储包另行叠加。变更套餐不重置本月执行用量。文件链接和会话附件有独立大小限制。"
+    "en": "Limits are for the base plan. Storage packs are additional. Changing plans does not reset monthly execution usage. File links and channel attachments have separate size limits.",
+    "zh-Hans": "以上为基础套餐权益，存储包另行叠加。变更套餐不重置本月执行用量。文件链接和频道附件有独立大小限制。"
   },
   "text_link_allowance_has_not_been_read_yet_63631ad": {
     "en": "Link allowance has not been read yet.",
@@ -4507,8 +4495,8 @@
     "zh-Hans": "会员及订阅来源"
   },
   "text_membership_change_recorded_sending_is_paused_until_the_new_conver_ce3b7ac": {
-    "en": "Membership change recorded. Sending is paused until the new conversation keys are active.",
-    "zh-Hans": "已记录成员变更，新的会话密钥启用前暂停发送。"
+    "en": "Membership change recorded. Sending is paused until the new channel keys are active.",
+    "zh-Hans": "已记录成员变更，新的频道密钥启用前暂停发送。"
   },
   "text_membership_ff9b3ff": {
     "en": "Membership",
@@ -4727,9 +4715,8 @@
     "ios": "New controller"
   },
   "text_new_conversation_8687862": {
-    "en": "New conversation",
-    "zh-Hans": "新会话",
-    "ios": "New conversation"
+    "en": "New channel",
+    "ios": "New channel"
   },
   "text_new_device_id_9d9457b": {
     "en": "New device ID",
@@ -4875,8 +4862,8 @@
     "zh-Hans": "本机没有设备替换任务"
   },
   "text_no_hidden_conversations_1471673": {
-    "en": "No hidden conversations",
-    "zh-Hans": "没有隐藏的会话"
+    "en": "No hidden channels",
+    "zh-Hans": "没有隐藏的频道"
   },
   "text_no_item_attachments_343bf1e": {
     "en": "No item attachments",
@@ -5207,8 +5194,8 @@
     "ios": "Open approvals"
   },
   "text_open_conversation_e4fc2cf": {
-    "en": "Open conversation",
-    "zh-Hans": "打开会话"
+    "en": "Open channel",
+    "zh-Hans": "打开频道"
   },
   "text_open_dmsg_account_system_integrations_to_authorize_file_access_fo_20a1082": {
     "en": "Open dMsg → Account → System integrations to authorize file access for five minutes.",
@@ -8053,8 +8040,8 @@
     "zh-Hans": "结果尚未确认，请先对账这份原快照。"
   },
   "text_the_owner_closed_this_conversation_history_remains_readable_this_bdb050e": {
-    "en": "The owner closed this conversation. History remains readable; this protocol does not reopen an archived conversation.",
-    "zh-Hans": "所有者已关闭会话。历史仍可阅读，当前协议不支持重新开启已归档会话。"
+    "en": "The owner closed this channel. History remains readable; this protocol does not reopen an archived channel.",
+    "zh-Hans": "所有者已关闭此频道。历史仍可阅读，当前协议不支持重新开启已归档频道。"
   },
   "text_the_passkey_is_saved_continue_this_same_attempt_without_creating_5c00d64": {
     "en": "The passkey is saved. Continue this same attempt without creating another credential.",
@@ -8229,8 +8216,8 @@
     "zh-Hans": "这会清除可以重新读取的加密展示副本，保留保险库条目、消息、库内文件和未同步更改。"
   },
   "text_this_closes_the_conversation_for_all_members_existing_history_sta_7f4f973": {
-    "en": "This closes the conversation for all members. Existing history stays readable. This action cannot be undone.",
-    "zh-Hans": "会话将对所有成员关闭，已有历史仍可阅读。此操作无法撤销。"
+    "en": "This closes the channel for all members. Existing history stays readable. This action cannot be undone.",
+    "zh-Hans": "此操作将对所有成员关闭频道，已有历史仍可阅读，且无法撤销。"
   },
   "text_this_cloud_copy_is_downloaded_temporarily_to_create_the_share_it_41b5d50": {
     "en": "This cloud copy is downloaded temporarily to create the share. It is not added to your local library.",
@@ -8557,9 +8544,8 @@
     "zh-Hans": "传输已中断"
   },
   "text_transfer_or_archive_owned_conversations_first_eb26d5f": {
-    "en": "Transfer or archive owned conversations first",
-    "zh-Hans": "先转移或归档拥有的会话",
-    "ios": "Transfer or archive owned conversations first"
+    "en": "Transfer or archive owned channels first",
+    "ios": "Transfer or archive owned channels first"
   },
   "text_transfer_stopped_1a0018f": {
     "en": "Transfer stopped",
@@ -8781,17 +8767,16 @@
     "zh-Hans": "暂停至明天"
   },
   "text_unverified_conversation_70b8a57": {
-    "en": "Unverified conversation",
-    "zh-Hans": "尚未核验的会话"
+    "en": "Unverified channel",
+    "zh-Hans": "尚未核验的频道"
   },
   "text_update_conversation_keys_54d96eb": {
-    "en": "Update conversation keys?",
-    "zh-Hans": "更新会话密钥？"
+    "en": "Update channel keys?",
+    "zh-Hans": "更新频道密钥？"
   },
   "text_update_conversation_keys_66bc367": {
-    "en": "Update conversation keys",
-    "zh-Hans": "更新会话密钥",
-    "ios": "Update conversation keys"
+    "en": "Update channel keys",
+    "ios": "Update channel keys"
   },
   "text_update_copies_47cb43d": {
     "en": "Update copies",
@@ -9266,8 +9251,8 @@
     "zh-Hans": "当前频道状态或权限不允许发布。"
   },
   "text_you_left_this_conversation_the_cached_membership_is_historical_sh_252342d": {
-    "en": "You left this conversation. The cached membership is historical; showing it again does not rejoin.",
-    "zh-Hans": "你已离开此会话。缓存的成员记录属于历史，恢复显示不会重新加入。"
+    "en": "You left this channel. The cached membership is historical; showing it again does not rejoin.",
+    "zh-Hans": "你已退出此频道。缓存的成员记录属于历史，恢复显示不会重新加入。"
   },
   "text_you_may_need_a_connection_to_refresh_them_next_time_3141771": {
     "en": "You may need a connection to refresh them next time.",
@@ -9662,9 +9647,8 @@
     "ios": "Search everything"
   },
   "search_open_in_conversation": {
-    "en": "Open in conversation",
-    "zh-Hans": "在会话中查看",
-    "ios": "Open in conversation"
+    "en": "Open in channel",
+    "ios": "Open in channel"
   },
   "preview_filter": {
     "en": "Filter files",

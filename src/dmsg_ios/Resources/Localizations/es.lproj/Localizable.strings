@@ -114,8 +114,8 @@
 	<string>Activo</string>
 	<key>Active aliases</key>
 	<string>Active aliases</string>
-	<key>Active conversations</key>
-	<string>Conversaciones activas</string>
+	<key>Active channels</key>
+	<string>Canales activos</string>
 	<key>Active devices</key>
 	<string>Dispositivos activos</string>
 	<key>Active file request links</key>
@@ -280,8 +280,8 @@
 	<string>La verificación de la app no está disponible en este dispositivo. Tu contenido guardado sigue accesible.</string>
 	<key>Apply these receiving rules?</key>
 	<string>¿Aplicar estas reglas de recepción?</string>
-	<key>Apply this conversation change?</key>
-	<string>¿Aplicar este cambio a la conversación?</string>
+	<key>Apply this channel change?</key>
+	<string>¿Aplicar este cambio del canal?</string>
 	<key>Applying your purchase…</key>
 	<string>Activando tu compra…</string>
 	<key>Approval imports only your selected fields and attachments as new independent items. Files remain local and inherit the destination folder's access grants.</key>
@@ -320,8 +320,8 @@
 	<string>Al aprobar se incorpora el dispositivo nuevo y la raíz de contenido pasa a él.</string>
 	<key>Archive</key>
 	<string>Archivar</string>
-	<key>Archive conversation</key>
-	<string>Archivar conversación</string>
+	<key>Archive channel</key>
+	<string>Archivar canal</string>
 	<key>Archive old address</key>
 	<string>Archivar la dirección anterior</string>
 	<key>Archive the old address</key>
@@ -574,12 +574,20 @@
 	<string>Canal</string>
 	<key>Channel ID</key>
 	<string>ID del canal</string>
+	<key>Channel attachments</key>
+	<string>Adjuntos de canales</string>
 	<key>Channel copies have no expiry, retrieval limit or recall. Recipients can keep independent copies.</key>
 	<string>Las copias del canal no caducan, no limitan las recuperaciones y no se pueden retirar. Los destinatarios pueden conservar copias independientes.</string>
 	<key>Channel invitation QR code</key>
 	<string>Código QR de invitación al canal</string>
+	<key>Channel limit</key>
+	<string>Límite de canales</string>
 	<key>Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.</key>
 	<string>Los límites se aplican a los canales que creas o patrocinas. Las firmas habituales de los dispositivos no consumen el cupo mensual.</string>
+	<key>Channel name</key>
+	<string>Nombre del canal</string>
+	<key>Channel settings</key>
+	<string>Ajustes del canal</string>
 	<key>Channel snapshot</key>
 	<string>Instantánea del canal</string>
 	<key>Channels</key>
@@ -834,18 +842,6 @@
 	<string>Controladores</string>
 	<key>Controllers and delegations</key>
 	<string>Controladores y delegaciones</string>
-	<key>Conversation</key>
-	<string>Conversación</string>
-	<key>Conversation attachments</key>
-	<string>Archivos adjuntos de conversaciones</string>
-	<key>Conversation limit</key>
-	<string>Límite de conversaciones</string>
-	<key>Conversation name</key>
-	<string>Nombre de la conversación</string>
-	<key>Conversation settings</key>
-	<string>Ajustes de conversación</string>
-	<key>Conversations</key>
-	<string>Conversación</string>
 	<key>Copied</key>
 	<string>Copiado</string>
 	<key>Copied for 30 seconds</key>
@@ -936,8 +932,8 @@
 	<string>Crear identidad de agente</string>
 	<key>Create binding request</key>
 	<string>Crear solicitud de vinculación</string>
-	<key>Create conversation</key>
-	<string>Crear conversación</string>
+	<key>Create channel</key>
+	<string>Crear canal</string>
 	<key>Create hardware cosigner</key>
 	<string>Crear cofirmante de hardware</string>
 	<key>Create invitation</key>
@@ -1642,8 +1638,8 @@
 	<string>Invitación creada</string>
 	<key>Invite member</key>
 	<string>Invitar miembro</string>
-	<key>Invite to a conversation</key>
-	<string>Invitar a una conversación</string>
+	<key>Invite to a channel</key>
+	<string>Invitar a un canal</string>
 	<key>Issued credentials</key>
 	<string>Credenciales emitidas</string>
 	<key>Italic</key>
@@ -1664,8 +1660,8 @@
 	<string>Unirse a una cuenta existente</string>
 	<key>Join an existing wallet</key>
 	<string>Unirse a una cartera existente</string>
-	<key>Join conversation</key>
-	<string>Unirse a la conversación</string>
+	<key>Join channel</key>
+	<string>Unirse al canal</string>
 	<key>Keep an authorized device you can unlock to move to a new device. If all authorized devices are lost, recovering your login will not recover cloud content.</key>
 	<string>Conserva un dispositivo autorizado que puedas desbloquear para cambiar de dispositivo. Si los pierdes todos, recuperar el acceso no recuperará el contenido en la nube.</string>
 	<key>Keep current version</key>
@@ -1716,8 +1712,8 @@
 	<string>Últimos mensajes</string>
 	<key>Leave behind</key>
 	<string>Dejar atrás</string>
-	<key>Leave conversation</key>
-	<string>Salir de la conversación</string>
+	<key>Leave channel</key>
+	<string>Salir del canal</string>
 	<key>Leave domain</key>
 	<string>Salir del dominio</string>
 	<key>Leave domain?</key>
@@ -1976,12 +1972,12 @@
 	<string>New Email</string>
 	<key>New address</key>
 	<string>Dirección nueva</string>
+	<key>New channel</key>
+	<string>Nuevo canal</string>
 	<key>New contact</key>
 	<string>Nuevo contacto</string>
 	<key>New controller</key>
 	<string>Nuevo controlador</string>
-	<key>New conversation</key>
-	<string>Nueva conversación</string>
 	<key>New feedback</key>
 	<string>Nuevo informe</string>
 	<key>New field type</key>
@@ -2028,6 +2024,8 @@
 	<string>No hay transferencias en segundo plano</string>
 	<key>No blocked accounts</key>
 	<string>No hay cuentas bloqueadas</string>
+	<key>No channels yet</key>
+	<string>Aún no hay canales</string>
 	<key>No charge</key>
 	<string>Gratis</string>
 	<key>No cloud backup is available for this version.</key>
@@ -2038,8 +2036,6 @@
 	<string>No hay navegadores conectados</string>
 	<key>No contacts</key>
 	<string>Sin contactos</string>
-	<key>No conversations yet</key>
-	<string>Aún no hay conversaciones</string>
 	<key>No credentials</key>
 	<string>No hay credenciales</string>
 	<key>No dependencies recorded on this device.</key>
@@ -2258,8 +2254,8 @@
 	<string>¿Abrir enlace externo?</string>
 	<key>Open for</key>
 	<string>Abierto durante</string>
-	<key>Open in conversation</key>
-	<string>Abrir en la conversación</string>
+	<key>Open in channel</key>
+	<string>Abrir en el canal</string>
 	<key>Open invitation in browser</key>
 	<string>Abrir invitación en el navegador</string>
 	<key>Open local file</key>
@@ -2566,8 +2562,8 @@
 	<string>Publicado</string>
 	<key>Publisher</key>
 	<string>Editor</string>
-	<key>Publishing is paused while conversation keys are updated.</key>
-	<string>La publicación está pausada mientras se actualizan las claves de la conversación.</string>
+	<key>Publishing is paused while channel keys are updated.</key>
+	<string>La publicación está en pausa mientras se actualizan las claves del canal.</string>
 	<key>Purchased</key>
 	<string>Fecha de compra</string>
 	<key>Purchases are not currently available.</key>
@@ -3040,8 +3036,6 @@
 	<string>Texto enriquecido</string>
 	<key>Role</key>
 	<string>Rol</string>
-	<key>Rotate conversation keys</key>
-	<string>Renovar claves de conversación</string>
 	<key>Rotate email key</key>
 	<string>Rotate email key</string>
 	<key>Rotation checklists</key>
@@ -3148,8 +3142,6 @@
 	<string>Buscar copias en la nube</string>
 	<key>Search contacts</key>
 	<string>Buscar contactos</string>
-	<key>Search conversations</key>
-	<string>Buscar conversaciones</string>
 	<key>Search email</key>
 	<string>Search email</string>
 	<key>Search everything</key>
@@ -3188,8 +3180,8 @@
 	<string>Ver quién controla las reglas</string>
 	<key>Select</key>
 	<string>Seleccionar</string>
-	<key>Select a conversation</key>
-	<string>Seleccionar una conversación</string>
+	<key>Select a channel</key>
+	<string>Selecciona un canal</string>
 	<key>Select a file</key>
 	<string>Seleccionar archivo</string>
 	<key>Select a letter</key>
@@ -3450,10 +3442,10 @@
 	<string>Destacar</string>
 	<key>Starred</key>
 	<string>Destacado</string>
+	<key>Start a channel to exchange messages and files with members.</key>
+	<string>Crea un canal para intercambiar mensajes y archivos con los miembros.</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Inicia una lista desde la página de referencia de un campo.</string>
-	<key>Start a conversation to exchange messages and files with members.</key>
-	<string>Inicia una conversación para intercambiar mensajes y archivos con sus miembros.</string>
 	<key>Start a rotation checklist</key>
 	<string>Iniciar una lista de rotación</string>
 	<key>Start a rotation checklist?</key>
@@ -3524,8 +3516,8 @@
 	<string>Símbolos</string>
 	<key>Sync and storage</key>
 	<string>Sincronización y almacenamiento</string>
-	<key>Sync checks account content and cloud backups. Open conversations or the inbox to receive messages; restore files separately.</key>
-	<string>La sincronización comprueba el contenido de la cuenta y las copias en la nube. Abre las conversaciones o la bandeja de entrada para recibir mensajes; restaura los archivos por separado.</string>
+	<key>Sync checks account content and cloud backups. Open channels or the inbox to receive messages; restore files separately.</key>
+	<string>La sincronización comprueba el contenido de la cuenta y las copias de seguridad en la nube. Abre los canales o la bandeja de entrada para recibir mensajes; restaura los archivos por separado.</string>
 	<key>Sync conflicts</key>
 	<string>Conflictos de sincronización</string>
 	<key>Sync is waiting for the server.</key>
@@ -3534,8 +3526,8 @@
 	<string>Sincronizar ahora</string>
 	<key>Sync paused</key>
 	<string>Sincronización en pausa</string>
-	<key>Sync this conversation before sending.</key>
-	<string>Sincroniza esta conversación antes de enviar.</string>
+	<key>Sync this channel before sending.</key>
+	<string>Sincroniza este canal antes de enviar.</string>
 	<key>Sync your post-quantum vault, encrypted email and contacts across devices you authorize. Local files stay on this device until you back them up or share a copy.</key>
 	<string>Sincroniza tu bóveda poscuántica, tu correo cifrado y tus contactos entre los dispositivos que autorices. Los archivos locales permanecen en este dispositivo hasta que los respaldes o compartas una copia.</string>
 	<key>Synced</key>
@@ -3606,8 +3598,8 @@
 	<string>La invitación está vinculada a esta cuenta. Compartir el enlace no concede acceso a otra cuenta.</string>
 	<key>The invitation is invalid.</key>
 	<string>La invitación no es válida.</string>
-	<key>The invitation is verified when you choose Join conversation.</key>
-	<string>La invitación se verifica al elegir Unirse a la conversación.</string>
+	<key>The invitation is verified when you choose Join channel.</key>
+	<string>La invitación se verifica al elegir Unirse al canal.</string>
 	<key>The last verified observation is kept. Current status could not be confirmed.</key>
 	<string>Se conserva la última observación verificada. No se ha podido confirmar el estado actual.</string>
 	<key>The link is ready. It contains the key to this file, so send it over a private channel.</key>
@@ -3710,10 +3702,10 @@
 	<string>Esto cambia la protección del desbloqueo local y puede requerir autenticación del sistema. No modifica la recuperación de la cuenta ni otros dispositivos.</string>
 	<key>This changes which account actions require a hardware signature. Disabling protection permits those actions without that hardware proof.</key>
 	<string>Esto cambia qué acciones de la cuenta requieren una firma de hardware. Desactivar la protección permite esas acciones sin dicha prueba.</string>
+	<key>This channel is archived.</key>
+	<string>Este canal está archivado.</string>
 	<key>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</key>
 	<string>Este contacto restableció sus claves raíz. Verifica su identidad fuera de banda antes de confiar en las nuevas claves.</string>
-	<key>This conversation is archived.</key>
-	<string>El canal está archivado; no hay mensajes nuevos.</string>
 	<key>This creates a pending request. It does not authorize the device.</key>
 	<string>Esto crea una solicitud pendiente. No autoriza el dispositivo.</string>
 	<key>This creates a proposal. It does not transfer funds until the wallet's approval and execution requirements are met. Amounts are exact base-unit integers.</key>
@@ -3858,8 +3850,8 @@
 	<string>Transferencia completada</string>
 	<key>Transfer needs attention</key>
 	<string>La transferencia requiere atención</string>
-	<key>Transfer or archive owned conversations first</key>
-	<string>Transfiere o archiva primero tus conversaciones</string>
+	<key>Transfer or archive owned channels first</key>
+	<string>Transfiere o archiva primero los canales propios</string>
 	<key>Transfer paused</key>
 	<string>Transferencia en pausa</string>
 	<key>Transfer proposal</key>
@@ -3978,8 +3970,8 @@
 	<string>Actualizar copias de la app Archivos</string>
 	<key>Update available</key>
 	<string>Actualización disponible</string>
-	<key>Update conversation keys</key>
-	<string>Actualizar claves de la conversación</string>
+	<key>Update channel keys</key>
+	<string>Actualizar claves del canal</string>
 	<key>Update pinned identity</key>
 	<string>Actualizar identidad fijada</string>
 	<key>Update required</key>
@@ -4176,8 +4168,6 @@
 	<string>Bienvenido de nuevo.</string>
 	<key>What are you asking for?</key>
 	<string>¿Qué estás pidiendo?</string>
-	<key>While dMsg is open and unlocked, your vault syncs automatically. Messages refresh when you open their conversation or inbox. File backups still require a separate confirmation. You can turn this off at any time.</key>
-	<string>Mientras dMsg esté abierto y desbloqueado, la bóveda se sincroniza automáticamente. Los mensajes se actualizan al abrir la conversación o la bandeja de entrada. Las copias de archivos requieren confirmación aparte. Puedes desactivar la sincronización automática en cualquier momento.</string>
 	<key>Who is it for? (optional)</key>
 	<string>¿Para quién es? (opcional)</string>
 	<key>Who may contact you</key>
@@ -4220,8 +4210,8 @@
 	<string>Puedes encontrar los recordatorios anteriores en Recientes.</string>
 	<key>You can start on this device without signing in.</key>
 	<string>Puedes empezar en este dispositivo sin iniciar sesión.</string>
-	<key>You have read-only access to this conversation.</key>
-	<string>Solo tienes acceso de lectura a esta conversación.</string>
+	<key>You have read-only access to this channel.</key>
+	<string>Solo tienes acceso de lectura en este canal.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>
 	<string>Tú realizas los cambios en el proveedor. dMsg registra tus declaraciones y comprueba las revisiones locales; no puede verificar la creación, prueba o revocación en el proveedor.</string>
 	<key>You received this message as a hidden Bcc copy. Replying to all recipients will reveal your address to everyone on the thread.</key>

@@ -13,7 +13,7 @@ struct SyncSettingsView: View {
                     Task { await model.synchronize(); local = await LocalOnly.load(model) }
                 }.disabled(model.busy || model.syncCoolingDown).accessibilityIdentifier("account.sync")
             } footer: {
-                Text("Sync checks account content and cloud backups. Open conversations or the inbox to receive messages; restore files separately.")
+                Text("Sync checks account content and cloud backups. Open channels or the inbox to receive messages; restore files separately.")
             }
             LocalOnlySection(value: local, always: true)
             Section("Cloud backups") {

@@ -1,13 +1,13 @@
 package net.dmsg.android.ui.kit
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
-import androidx.compose.foundation.gestures.AnchoredDraggableState
-import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.anchoredDraggable
-import androidx.compose.foundation.gestures.animateTo
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
@@ -16,8 +16,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -33,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import net.dmsg.android.ui.Motion
 import net.dmsg.android.ui.page
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 internal data class SwipeRowAction(
@@ -43,12 +46,11 @@ internal data class SwipeRowAction(
     val onClick: () -> Unit,
 )
 
-private enum class SwipeAnchor { Settled, Start, StartFull, End }
-
 /**
- * Horizontal swipe-to-reveal action container for list rows.
- * Swiping toward the end reveals [startAction] (and triggers directly on a deep swipe);
- * swiping toward the start settles open on [endActions] without accidental full-swipe deletion.
+ * Horizontal swipe-to-reveal and full-swipe action container for list rows.
+ * Swiping toward the end reveals [startAction] and triggers it directly once past the
+ * full-swipe threshold; swiping toward the start reveals [endActions] and triggers
+ * [endFullAction] (non-destructive) directly once past the full-swipe threshold.
  */
 @Composable
 internal fun SwipeActionRow(
@@ -58,6 +60,7 @@ internal fun SwipeActionRow(
     onRevealedChange: (Boolean) -> Unit,
     startAction: SwipeRowAction? = null,
     endActions: List<SwipeRowAction> = emptyList(),
+    endFullAction: SwipeRowAction? = null,
     foregroundColor: Color = MaterialTheme.colorScheme.page,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
@@ -69,68 +72,174 @@ internal fun SwipeActionRow(
     val largeText = density.fontScale >= 1.5f
     val hasStart = startAction != null
     val hasEnd = endActions.isNotEmpty()
+    val resolvedEndFull = endFullAction?.takeUnless { it.destructive }
+    val hasEndFull = hasEnd && resolvedEndFull != null
     val swipeEnabled = enabled && (hasStart || hasEnd)
 
+    var rowWidthPx by remember { mutableFloatStateOf(0f) }
     val startWidthPx = with(density) { 84.dp.toPx() }
-    val startFullPx = with(density) { 216.dp.toPx() }
     val endWidthPx = with(density) { (76.dp * endActions.size + 12.dp).toPx() }
+    val startTriggerMinPx = with(density) { 156.dp.toPx() }
+    val endTriggerMarginPx = with(density) { 56.dp.toPx() }
+    val extraPullPx = with(density) { 64.dp.toPx() }
+    val overPullPx = with(density) { 24.dp.toPx() }
+    val flingVelocityPx = with(density) { 720.dp.toPx() }
 
-    val anchors = remember(hasStart, hasEnd, startWidthPx, startFullPx, endWidthPx) {
-        DraggableAnchors {
-            SwipeAnchor.Settled at 0f
-            if (hasStart) {
-                SwipeAnchor.Start at startWidthPx
-                SwipeAnchor.StartFull at startFullPx
-            }
-            if (hasEnd) {
-                SwipeAnchor.End at -endWidthPx
-            }
-        }
+    val startTriggerPx = maxOf(startTriggerMinPx, rowWidthPx * 0.48f)
+    val endTriggerPx = maxOf(endWidthPx + endTriggerMarginPx, rowWidthPx * 0.52f)
+    val maxStartPx = if (hasStart) maxOf(startTriggerPx + extraPullPx, rowWidthPx * 0.70f) else 0f
+    val maxEndPx = when {
+        !hasEnd -> 0f
+        hasEndFull -> maxOf(endTriggerPx + extraPullPx, rowWidthPx * 0.74f)
+        else -> endWidthPx + overPullPx
     }
 
-    val dragState = remember(key) { AnchoredDraggableState(initialValue = SwipeAnchor.Settled) }
-    SideEffect { dragState.updateAnchors(anchors) }
+    val offsetAnim = remember(key) { Animatable(0f) }
+    var settledOpen by remember(key) { mutableStateOf(false) }
 
     val latestStart by rememberUpdatedState(startAction)
+    val latestEndFull by rememberUpdatedState(resolvedEndFull)
     val latestOnRevealed by rememberUpdatedState(onRevealedChange)
-
-    LaunchedEffect(dragState.currentValue) {
-        latestOnRevealed(dragState.currentValue != SwipeAnchor.Settled)
-    }
-
-    LaunchedEffect(dragState.settledValue) {
-        if (dragState.settledValue == SwipeAnchor.StartFull) {
-            val action = latestStart
-            if (action != null) {
-                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                action.onClick()
-            }
-            dragState.animateTo(SwipeAnchor.Settled)
-        }
-    }
+    val latestHasStart by rememberUpdatedState(hasStart)
+    val latestHasEnd by rememberUpdatedState(hasEnd)
+    val latestHasEndFull by rememberUpdatedState(hasEndFull)
+    val latestStartWidth by rememberUpdatedState(startWidthPx)
+    val latestEndWidth by rememberUpdatedState(endWidthPx)
+    val latestStartTrigger by rememberUpdatedState(startTriggerPx)
+    val latestEndTrigger by rememberUpdatedState(endTriggerPx)
+    val latestMaxStart by rememberUpdatedState(maxStartPx)
+    val latestMaxEnd by rememberUpdatedState(maxEndPx)
 
     LaunchedEffect(revealed, swipeEnabled) {
-        if ((!revealed || !swipeEnabled) && dragState.currentValue != SwipeAnchor.Settled) {
-            dragState.animateTo(SwipeAnchor.Settled)
+        if ((!revealed || !swipeEnabled) && (settledOpen || abs(offsetAnim.value) > 0.5f)) {
+            settledOpen = false
+            offsetAnim.animateTo(0f, animationSpec = Motion.spatial())
         }
     }
 
-    val flingBehavior = AnchoredDraggableDefaults.flingBehavior(
-        state = dragState,
-        positionalThreshold = { distance -> distance * 0.42f },
-        animationSpec = Motion.spatial(),
-    )
+    val draggableState = rememberDraggableState { delta ->
+        val current = offsetAnim.value
+        val candidate = current + delta
+        val next = when {
+            candidate > 0f && !latestHasStart -> 0f
+            candidate < 0f && !latestHasEnd -> 0f
+            candidate > 0f -> {
+                if (candidate <= latestMaxStart) candidate else latestMaxStart
+            }
+            candidate < 0f -> {
+                if (!latestHasEndFull && candidate < -latestEndWidth) {
+                    val excess = -candidate - latestEndWidth
+                    -(latestEndWidth + (excess * 0.25f).coerceAtMost(overPullPx))
+                } else {
+                    candidate.coerceAtLeast(-latestMaxEnd)
+                }
+            }
+            else -> 0f
+        }
+        scope.launch { offsetAnim.snapTo(next) }
+    }
+
+    // Read offsetAnim.value only inside derivedStateOf / offset / graphicsLayer so
+    // horizontal dragging never recomposes row content.
+    val swipeDirection by remember {
+        derivedStateOf {
+            val x = offsetAnim.value
+            when {
+                abs(x) <= 1f -> 0
+                x > 0f -> 1
+                else -> -1
+            }
+        }
+    }
+    val armedSide by remember(hasStart, hasEndFull, startTriggerPx, endTriggerPx) {
+        derivedStateOf {
+            val x = offsetAnim.value
+            when {
+                hasStart && x >= startTriggerPx -> 1
+                hasEndFull && x <= -endTriggerPx -> -1
+                else -> 0
+            }
+        }
+    }
+    LaunchedEffect(armedSide) {
+        if (armedSide != 0) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    }
 
     val allActions = buildList {
         startAction?.let(::add)
         addAll(endActions)
     }
-    val offsetPx = dragState.offset.takeIf { !it.isNaN() } ?: 0f
+
+    val startArmed = armedSide == 1
+    val endArmed = armedSide == -1
+    val startBg by animateColorAsState(
+        targetValue = if (startArmed) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.page,
+        animationSpec = Motion.effects(),
+        label = "swipe-start-bg",
+    )
+    val endBg by animateColorAsState(
+        targetValue = if (endArmed) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.page,
+        animationSpec = Motion.effects(),
+        label = "swipe-end-bg",
+    )
 
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .onSizeChanged { rowWidthPx = it.width.toFloat() }
             .clip(MaterialTheme.shapes.small)
+            .draggable(
+                state = draggableState,
+                orientation = Orientation.Horizontal,
+                enabled = swipeEnabled,
+                reverseDirection = layoutDirection == LayoutDirection.Rtl,
+                onDragStopped = { velocity ->
+                    val x = offsetAnim.value
+                    val fullStart = latestHasStart && (
+                        x >= latestStartTrigger ||
+                            (x > latestStartWidth * 0.85f && velocity >= flingVelocityPx)
+                        )
+                    val fullEnd = latestHasEndFull && (
+                        x <= -latestEndTrigger ||
+                            (x < -latestEndWidth * 0.85f && velocity <= -flingVelocityPx)
+                        )
+                    scope.launch {
+                        when {
+                            fullStart -> {
+                                settledOpen = false
+                                latestOnRevealed(false)
+                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                latestStart?.onClick()
+                                offsetAnim.animateTo(0f, animationSpec = Motion.spatial())
+                            }
+                            fullEnd -> {
+                                settledOpen = false
+                                latestOnRevealed(false)
+                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                latestEndFull?.onClick()
+                                offsetAnim.animateTo(0f, animationSpec = Motion.spatial())
+                            }
+                            latestHasStart && x > 0f && velocity >= -flingVelocityPx * 0.35f &&
+                                (x >= latestStartWidth * 0.45f || velocity > flingVelocityPx * 0.5f) -> {
+                                settledOpen = true
+                                latestOnRevealed(true)
+                                offsetAnim.animateTo(latestStartWidth, animationSpec = Motion.spatial())
+                            }
+                            latestHasEnd && x < 0f && velocity <= flingVelocityPx * 0.35f &&
+                                (x <= -latestEndWidth * 0.45f || velocity < -flingVelocityPx * 0.5f) -> {
+                                settledOpen = true
+                                latestOnRevealed(true)
+                                offsetAnim.animateTo(-latestEndWidth, animationSpec = Motion.spatial())
+                            }
+                            else -> {
+                                settledOpen = false
+                                latestOnRevealed(false)
+                                offsetAnim.animateTo(0f, animationSpec = Motion.spatial())
+                            }
+                        }
+                    }
+                },
+            )
             .semantics {
                 if (swipeEnabled && allActions.isNotEmpty()) {
                     customActions = allActions.map { action ->
@@ -142,33 +251,50 @@ internal fun SwipeActionRow(
                 }
             },
     ) {
-        if (offsetPx > 1f && startAction != null) {
+        if (swipeDirection > 0 && startAction != null) {
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .background(MaterialTheme.colorScheme.page)
+                    .background(startBg)
                     .padding(horizontal = 4.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                SwipeActionButton(startAction, largeText) {
+                SwipeActionButton(
+                    action = startAction,
+                    iconOnly = largeText,
+                    armed = startArmed,
+                    revealFraction = { (offsetAnim.value / startWidthPx).coerceIn(0f, 1f) },
+                ) {
                     haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                    scope.launch { dragState.animateTo(SwipeAnchor.Settled) }
+                    settledOpen = false
+                    latestOnRevealed(false)
+                    scope.launch { offsetAnim.animateTo(0f, animationSpec = Motion.spatial()) }
                     startAction.onClick()
                 }
             }
-        } else if (offsetPx < -1f && endActions.isNotEmpty()) {
+        } else if (swipeDirection < 0 && endActions.isNotEmpty()) {
             Row(
                 modifier = Modifier
                     .matchParentSize()
-                    .background(MaterialTheme.colorScheme.page)
+                    .background(endBg)
                     .padding(horizontal = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 endActions.forEach { action ->
-                    SwipeActionButton(action, largeText) {
+                    val isPrimary = resolvedEndFull != null && action === resolvedEndFull
+                    val dimmed = endArmed && !isPrimary
+                    SwipeActionButton(
+                        action = action,
+                        iconOnly = largeText,
+                        armed = endArmed && isPrimary,
+                        dimmed = dimmed,
+                        revealFraction = { (-offsetAnim.value / endWidthPx).coerceIn(0f, 1f) },
+                    ) {
                         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                        scope.launch { dragState.animateTo(SwipeAnchor.Settled) }
+                        settledOpen = false
+                        latestOnRevealed(false)
+                        scope.launch { offsetAnim.animateTo(0f, animationSpec = Motion.spatial()) }
                         action.onClick()
                     }
                 }
@@ -178,15 +304,10 @@ internal fun SwipeActionRow(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .offset { IntOffset(x = offsetPx.roundToInt(), y = 0) }
-                .anchoredDraggable(
-                    state = dragState,
-                    orientation = Orientation.Horizontal,
-                    enabled = swipeEnabled,
-                    reverseDirection = layoutDirection == LayoutDirection.Rtl,
-                    flingBehavior = flingBehavior,
-                )
+                .heightIn(min = if (largeText) 56.dp else 64.dp)
+                .offset { IntOffset(x = offsetAnim.value.roundToInt(), y = 0) }
                 .background(foregroundColor, MaterialTheme.shapes.small),
+            contentAlignment = Alignment.CenterStart,
         ) {
             content()
         }
@@ -197,34 +318,54 @@ internal fun SwipeActionRow(
 private fun SwipeActionButton(
     action: SwipeRowAction,
     iconOnly: Boolean,
+    armed: Boolean = false,
+    dimmed: Boolean = false,
+    revealFraction: () -> Float = { 1f },
     onTrigger: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val container = if (action.destructive) colors.error else colors.primary
     val content = if (action.destructive) colors.onError else colors.onPrimary
+    val armedScale by animateFloatAsState(
+        targetValue = if (armed) 1.1f else 1f,
+        animationSpec = Motion.spatialFast(),
+        label = "swipe-action-scale",
+    )
+    val dimAlpha by animateFloatAsState(
+        targetValue = if (dimmed) 0f else 1f,
+        animationSpec = Motion.effectsFast(),
+        label = "swipe-action-dim",
+    )
     Column(
         modifier = Modifier
             .widthIn(min = 68.dp, max = 76.dp)
-            .heightIn(min = 56.dp)
+            .fillMaxHeight()
+            .graphicsLayer {
+                val p = revealFraction()
+                val scale = (0.86f + 0.14f * p) * armedScale
+                scaleX = scale
+                scaleY = scale
+                alpha = (0.35f + 0.65f * p) * dimAlpha
+            }
             .clip(MaterialTheme.shapes.small)
-            .clickable(role = Role.Button, onClick = onTrigger)
+            .clickable(enabled = !dimmed, role = Role.Button, onClick = onTrigger)
             .then(action.testTag?.let { Modifier.testTag(it) } ?: Modifier)
-            .padding(horizontal = 2.dp, vertical = 4.dp),
+            .padding(horizontal = 2.dp, vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Surface(
-            modifier = Modifier.width(56.dp).height(34.dp),
+            modifier = Modifier.width(52.dp).height(30.dp),
             shape = CircleShape,
             color = container,
             contentColor = content,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(action.icon, if (iconOnly) action.label else null, Modifier.size(20.dp))
+                Icon(action.icon, if (iconOnly) action.label else null, Modifier.size(18.dp))
             }
         }
         if (!iconOnly) {
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(3.dp))
             Text(
                 text = action.label,
                 style = MaterialTheme.typography.labelSmall,

@@ -32,8 +32,8 @@ struct ChannelSettingsView: View {
     var body: some View {
         Form {
             SettingsLoadStatus(loading: loading, failed: failed) { Task { await load() } }
-            Section("Conversation") {
-                SettingsField("Conversation name", counter: "\(channelName.count) / 100") { TextField("Conversation name", text: $name) }
+            Section("Channel") {
+                SettingsField("Channel name", counter: "\(channelName.count) / 100") { TextField("Channel name", text: $name) }
                 Toggle("Mute notifications", isOn: Binding(get: { muted }, set: { value in muted = value; Task { await setMuted(value) } }))
                 Menu(NoticeCopy.text("noticeLater")) {
                     Button(NoticeCopy.text("noticePause15")) { Task { await mute(until: NotificationTime.now + 900_000) } }
@@ -83,12 +83,12 @@ struct ChannelSettingsView: View {
                 }
             }
             if details?.ledger?.status != "archived" && (["owner", "admin"].contains(myRole) || details?.ledger?.members[model.session?.account ?? ""]?.canRotate == true) {
-                Button("Update conversation keys") { selectedAction = Change(action: "rekey", account: nil, role: nil) }
+                Button("Update channel keys") { selectedAction = Change(action: "rekey", account: nil, role: nil) }
             }
             if myRole == "owner" && details?.ledger?.status != "archived" {
-                Button("Archive conversation", role: .destructive) { selectedAction = Change(action: "archive", account: nil, role: nil) }
+                Button("Archive channel", role: .destructive) { selectedAction = Change(action: "archive", account: nil, role: nil) }
             } else if myRole != nil && details?.ledger?.status != "archived" {
-                Button("Leave conversation", role: .destructive) { selectedAction = Change(action: "leave", account: nil, role: nil) }
+                Button("Leave channel", role: .destructive) { selectedAction = Change(action: "leave", account: nil, role: nil) }
             }
             if let pendingChange { Button("Retry original change") { Task { await change(pendingChange) } } }
             ForEach(pending) { item in
@@ -97,7 +97,7 @@ struct ChannelSettingsView: View {
                     catch { model.report(error) }
                 } }
             }
-        }.disabled(working).privateScreen().navigationTitle("Conversation settings").confirmLeavingDraft(dirty)
+        }.disabled(working).privateScreen().navigationTitle("Channel settings").confirmLeavingDraft(dirty)
             .task { scope = model.viewGeneration; await load(); if let draft = model.formDraft("channel:" + channel, as: String.self) { name = draft } }
             .refreshable { await load() }
             .onAppear { visible = true }
@@ -112,10 +112,10 @@ struct ChannelSettingsView: View {
         switch selectedAction?.action {
         case "remove": String(localized: "Remove member")
         case "role": String(localized: "Change role")
-        case "rekey": String(localized: "Update conversation keys")
-        case "archive": String(localized: "Archive conversation")
-        case "leave": String(localized: "Leave conversation")
-        default: String(localized: "Apply this conversation change?")
+        case "rekey": String(localized: "Update channel keys")
+        case "archive": String(localized: "Archive channel")
+        case "leave": String(localized: "Leave channel")
+        default: String(localized: "Apply this channel change?")
         }
     }
     private func load() async {

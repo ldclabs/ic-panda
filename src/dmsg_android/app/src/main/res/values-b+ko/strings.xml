@@ -417,7 +417,7 @@
     <string name="nearby_verification_code" formatted="false">"확인 코드"</string>
     <string name="nearby_waiting_accept" formatted="false">"수신자의 수락을 기다리는 중…"</string>
     <string name="nearby_waiting_sender" formatted="false">"발신자 대기 중…"</string>
-    <string name="no_conversations_yet" formatted="false">"아직 대화가 없습니다."</string>
+    <string name="no_conversations_yet" formatted="false">"아직 채널이 없습니다"</string>
     <string name="no_matches" formatted="false">"일치하는 결과 없음"</string>
     <string name="offline_account" formatted="false">"로컬 계정"</string>
     <string name="operation_failed_code" formatted="true">"이 작업을 완료하지 못했습니다. 코드: %1$s"</string>
@@ -529,7 +529,7 @@
     <string name="search_member_label" formatted="false">"회원"</string>
     <string name="search_newer_messages" formatted="false">"최신 메시지 더 보기"</string>
     <string name="search_next_match" formatted="false">"다음 일치"</string>
-    <string name="search_open_in_conversation" formatted="false">"대화에서 열기"</string>
+    <string name="search_open_in_conversation" formatted="false">"채널에서 열기"</string>
     <string name="search_prev_match" formatted="false">"이전 일치"</string>
     <string name="search_query_limit" formatted="false">"검색어는 200자 이내로 입력하세요."</string>
     <string name="search_scope_all" formatted="false">"모두"</string>
@@ -564,7 +564,7 @@
     <string name="text_a_bound_login_can_recover_uploaded_content_after_the_waiting_peri_491ba41" formatted="false">"연결된 로그인 ID로 대기 기간 후 업로드된 콘텐츠를 복구할 수 있습니다. 승인된 기기가 제때 취소하지 않으면 도난당한 로그인 ID로도 가능합니다."</string>
     <string name="text_a_change_is_scheduled_for_the_next_term_current_benefits_remain_u_3f898e4" formatted="false">"다음 기간에 변경이 예정되어 있습니다. 그때까지 현재 혜택이 유지됩니다."</string>
     <string name="text_a_chosen_image_stays_local_until_you_publish_published_images_are_d7df855" formatted="false">"선택한 이미지는 게시하기 전까지 로컬에만 있습니다. 게시된 이미지는 공개됩니다. 참조를 제거해도 다른 사람이 보관한 사본은 회수할 수 없습니다."</string>
-    <string name="text_a_conversation_for_two_accounts_7ba9e18" formatted="false">"두 계정 간의 대화입니다."</string>
+    <string name="text_a_conversation_for_two_accounts_7ba9e18" formatted="false">"두 계정 간의 채널입니다."</string>
     <string name="text_a_copy_was_saved_to_the_location_you_chose_3141816" formatted="false">"선택한 위치에 사본을 저장했습니다."</string>
     <string name="text_a_deletion_marker_will_sync_to_your_other_devices_version_history_18e2556" formatted="false">"삭제 표시가 다른 기기에 동기화됩니다. 버전 기록은 유지됩니다."</string>
     <string name="text_a_download_session_is_a_retrieval_allowance_not_a_count_of_file_r_2ef4376" formatted="false">"다운로드 세션은 파일을 가져올 수 있는 한도이며 파일 읽기 횟수가 아닙니다. 만료하거나 취소해도 저장된 사본은 지울 수 없습니다."</string>
@@ -602,7 +602,7 @@
     <string name="text_action_91069d1" formatted="false">"작업"</string>
     <string name="text_actions_for_342986f" formatted="false">"다음 항목의 동작: "</string>
     <string name="text_active_45e5d33" formatted="false">"활성"</string>
-    <string name="text_active_conversations_edbf7fc" formatted="false">"활성 대화"</string>
+    <string name="text_active_conversations_edbf7fc" formatted="false">"활성 채널"</string>
     <string name="text_active_copies_0be2cd6" formatted="false">"활성 사본"</string>
     <string name="text_active_devices_2bf39f3" formatted="false">"활성 기기"</string>
     <string name="text_active_file_request_links_67f03f4" formatted="false">"활성 파일 요청 링크"</string>
@@ -635,7 +635,7 @@
     <string name="text_administrative_approvals_9bcbce8" formatted="false">"관리 승인"</string>
     <string name="text_administrator_f8e6ab3" formatted="false">"관리자"</string>
     <string name="text_advanced" formatted="false">"고급"</string>
-    <string name="text_after_creation_invite_an_account_to_start_the_conversation_b389453" formatted="false">"생성 후 계정을 초대해 대화를 시작하세요."</string>
+    <string name="text_after_creation_invite_an_account_to_start_the_conversation_b389453" formatted="false">"생성 후 계정을 초대하면 채널을 시작할 수 있습니다."</string>
     <string name="text_agent_delegation_968a5a8" formatted="false">"에이전트 위임"</string>
     <string name="text_agent_id_badfded" formatted="false">"에이전트 ID"</string>
     <string name="text_agents_dcfd6ed" formatted="false">"에이전트"</string>
@@ -709,9 +709,9 @@
     <string name="text_approved_by_808eaa3" formatted="false">"승인자: "</string>
     <string name="text_approver_43b6413" formatted="false">"승인자"</string>
     <string name="text_archive_0f0188e" formatted="false">"아카이브"</string>
-    <string name="text_archive_conversation_c2331b7" formatted="false">"대화 보관"</string>
+    <string name="text_archive_conversation_c2331b7" formatted="false">"채널 보관"</string>
     <string name="text_archive_old_address_cf85f39" formatted="false">"이전 주소 보관"</string>
-    <string name="text_archive_this_conversation_5b3cbfa" formatted="false">"이 대화를 보관할까요?"</string>
+    <string name="text_archive_this_conversation_5b3cbfa" formatted="false">"이 채널을 보관할까요?"</string>
     <string name="text_archived_fafdfe8" formatted="false">"보관됨"</string>
     <string name="text_archiving_does_not_allow_another_letter_receiving_a_letter_grants_245790e" formatted="false">"보관해도 추가 편지는 허용되지 않습니다. 편지를 받아도 금고이나 서명 키에 접근할 수 없습니다."</string>
     <string name="text_arrives_0071d70" formatted="false">"받는 금액"</string>
@@ -843,7 +843,7 @@
     <string name="text_checklist_completed_38e6d28" formatted="false">"체크리스트 완료"</string>
     <string name="text_checklist_completed_from_your_statements_upstream_status_must_be_8c2081d" formatted="false">"체크리스트는 사용자의 진술을 바탕으로 완료되었습니다. 제공업체의 상태는 해당 업체에서 확인해야 합니다."</string>
     <string name="text_choose_9c29923" formatted="false">"선택"</string>
-    <string name="text_choose_a_conversation_f1e5111" formatted="false">"대화 선택"</string>
+    <string name="text_choose_a_conversation_f1e5111" formatted="false">"채널 선택"</string>
     <string name="text_choose_a_destination_f70f6ae" formatted="false">"대상 선택"</string>
     <string name="text_choose_a_file_2916860" formatted="false">"파일 선택"</string>
     <string name="text_choose_a_file_3703fda" formatted="false">"파일 선택"</string>
@@ -867,7 +867,7 @@
     <string name="text_choose_up_to_10_immutable_file_copies_100_mib_each_and_200_mib_to_b0b24f1" formatted="false">"변경되지 않는 파일 사본을 최대 10개 선택하세요. 각각 100 MiB, 합계 200 MiB까지입니다. 사본은 24시간 후 만료되며 이후 편집을 반영하지 않습니다. 다른 앱이 읽은 이름과 바이트는 보관할 수 있으며 dMsg가 회수할 수 없습니다."</string>
     <string name="text_choose_up_to_10_local_files_each_no_larger_than_100_mib_for_messa_462e2bd" formatted="false">"메시지에는 각각 100 MiB 이하인 로컬 파일을 최대 10개 선택할 수 있습니다."</string>
     <string name="text_choose_up_to_50_logins_each_use_requires_independent_system_authe_473915d" formatted="false">"로그인 정보를 최대 50개 선택하세요. 사용할 때마다 별도의 시스템 인증이 필요합니다. 선택한 항목은 dMsg가 열리고 잠금 해제된 동안 변경을 반영하며, 사본은 24시간 후 만료됩니다. 아래 변경 사항은 사본을 업데이트할 때 적용됩니다."</string>
-    <string name="text_choose_who_may_send_you_free_letters_existing_blocks_invitations_b203311" formatted="false">"무료 편지를 보낼 수 있는 사람을 선택하세요. 기존 차단, 초대 및 받은 편지함 용량은 유지됩니다. 대화 멤버십은 바뀌지 않습니다."</string>
+    <string name="text_choose_who_may_send_you_free_letters_existing_blocks_invitations_b203311" formatted="false">"무료 편지를 보낼 수 있는 대상을 선택하세요. 기존 차단, 초대, 받은편지함 용량은 유지됩니다. 채널 멤버십은 변경되지 않습니다."</string>
     <string name="text_clear_a390bf3" formatted="false">"지우기"</string>
     <string name="text_clear_cached_data_70df391" formatted="false">"캐시 지우기"</string>
     <string name="text_clear_cf745bc" formatted="false">"지우기"</string>
@@ -946,18 +946,18 @@
     <string name="text_controller_name_e2bf892" formatted="false">"컨트롤러 이름"</string>
     <string name="text_controllers_3e82974" formatted="false">"컨트롤러"</string>
     <string name="text_controllers_and_delegations_8ce7d82" formatted="false">"컨트롤러 및 위임"</string>
-    <string name="text_conversation_654b88b" formatted="false">"대화"</string>
-    <string name="text_conversation_limit_cdef0ca" formatted="false">"대화 수 한도"</string>
-    <string name="text_conversation_name_428c56e" formatted="false">"대화 이름"</string>
-    <string name="text_conversation_settings_f07a685" formatted="false">"대화 설정"</string>
-    <string name="text_conversations_23a085e" formatted="false">"대화"</string>
+    <string name="text_conversation_654b88b" formatted="false">"채널"</string>
+    <string name="text_conversation_limit_cdef0ca" formatted="false">"채널 한도"</string>
+    <string name="text_conversation_name_428c56e" formatted="false">"채널 이름"</string>
+    <string name="text_conversation_settings_f07a685" formatted="false">"채널 설정"</string>
+    <string name="text_conversations_23a085e" formatted="false">"채널"</string>
     <string name="text_coordinate_with_other_devices_c33e88f" formatted="false">"다른 기기와 조정"</string>
     <string name="text_copied_workspace_device_authorization_required_b552490" formatted="false">"복사된 작업 공간 · 기기 승인 필요"</string>
     <string name="text_copies_already_read_or_saved_cannot_be_recalled_0717a55" formatted="false">"이미 읽거나 저장한 사본은 회수할 수 없습니다."</string>
     <string name="text_copies_expired_f75331e" formatted="false">"사본 만료됨"</string>
     <string name="text_copy_account_id_7bcff24" formatted="false">"계정 ID 복사"</string>
     <string name="text_copy_account_id_faa481e" formatted="false">"계정 ID 복사"</string>
-    <string name="text_copy_conversation_id_0defedf" formatted="false">"대화 ID 복사"</string>
+    <string name="text_copy_conversation_id_0defedf" formatted="false">"채널 ID 복사"</string>
     <string name="text_copy_d6e9651" formatted="false">"복사"</string>
     <string name="text_copy_device_id_70ef1a5" formatted="false">"기기 ID 복사"</string>
     <string name="text_copy_device_request_7bde6dd" formatted="false">"기기 요청 복사"</string>
@@ -984,7 +984,7 @@
     <string name="text_create_an_agent_identity_4207389" formatted="false">"에이전트 ID 만들기"</string>
     <string name="text_create_an_independent_copy_of_this_exact_selection_a20b10b" formatted="false">"정확히 이 선택의 독립 사본을 만듭니다."</string>
     <string name="text_create_binding_request_598bc7a" formatted="false">"바인딩 요청 만들기"</string>
-    <string name="text_create_conversation_e2ac99b" formatted="false">"대화 만들기"</string>
+    <string name="text_create_conversation_e2ac99b" formatted="false">"채널 만들기"</string>
     <string name="text_create_device_key_root_5699bc2" formatted="false">"기기 키 루트 만들기"</string>
     <string name="text_create_hardware_cosigner_9914eec" formatted="false">"하드웨어 공동 서명자 만들기"</string>
     <string name="text_create_invitation_bb66682" formatted="false">"초대장 만들기"</string>
@@ -1077,7 +1077,7 @@
     <string name="text_device_request_qr_code_34cd075" formatted="false">"기기 요청 QR 코드"</string>
     <string name="text_device_wallet_keys_76c4225" formatted="false">"기기의 지갑 키"</string>
     <string name="text_devices_bebe058" formatted="false">"장치"</string>
-    <string name="text_direct_conversation_0217cd3" formatted="false">"일대일 대화"</string>
+    <string name="text_direct_conversation_0217cd3" formatted="false">"1:1 채널"</string>
     <string name="text_disabled_2caae82" formatted="false">"비활성화됨"</string>
     <string name="text_discard_475cd3e" formatted="false">"폐기"</string>
     <string name="text_discard_changes_9c7370b" formatted="false">"변경 사항 버리기"</string>
@@ -1144,7 +1144,7 @@
     <string name="text_encrypted_backup_upload_5b29d9b" formatted="false">"암호화된 백업 업로드"</string>
     <string name="text_encrypted_cloud_copies_9caa6c8" formatted="false">"암호화된 클라우드 사본"</string>
     <string name="text_encrypted_content_stays_on_this_device_saved_login_and_quick_unlo_40bc13b" formatted="false">"암호화된 콘텐츠는 이 기기에 남습니다. 저장된 로그인과 빠른 잠금 해제는 제거됩니다."</string>
-    <string name="text_encrypted_conversation_9f9e912" formatted="false">"암호화된 대화"</string>
+    <string name="text_encrypted_conversation_9f9e912" formatted="false">"암호화 채널"</string>
     <string name="text_encrypted_draft_on_this_device_52e89e4" formatted="false">"이 기기의 암호화된 초안"</string>
     <string name="text_encrypted_file_2ff58b2" formatted="false">"암호화된 파일"</string>
     <string name="text_encrypted_request_acd01c8" formatted="false">"암호화된 요청"</string>
@@ -1221,7 +1221,7 @@
     <string name="text_from_6fe638c" formatted="false">"시작 · "</string>
     <string name="text_from_block_d9a486e" formatted="false">"시작 블록 "</string>
     <string name="text_from_c08793d" formatted="false">"시작"</string>
-    <string name="text_from_your_conversations_and_letters_on_this_device_211a5ed" formatted="false">"이 기기의 대화와 편지에서 찾습니다."</string>
+    <string name="text_from_your_conversations_and_letters_on_this_device_211a5ed" formatted="false">"이 기기에 저장된 채널과 편지에서 가져왔습니다."</string>
     <string name="text_frozen_427478b" formatted="false">"동결됨"</string>
     <string name="text_future_messages_wait_for_new_keys_this_does_not_erase_content_alr_4e7c4a7" formatted="false">"이후 메시지는 새 키를 기다립니다. 이미 전달된 콘텐츠를 지우지는 않습니다."</string>
     <string name="text_generate_again_c8b3202" formatted="false">"다시 생성"</string>
@@ -1232,7 +1232,7 @@
     <string name="text_grant_delegation_ab521bf" formatted="false">"위임 위임"</string>
     <string name="text_grant_id_1fc1a04" formatted="false">"접근 권한 ID"</string>
     <string name="text_granted_older_history_c0fd324" formatted="false">"허용된 이전 기록 · "</string>
-    <string name="text_group_conversation_9d71b3b" formatted="false">"그룹 대화"</string>
+    <string name="text_group_conversation_9d71b3b" formatted="false">"협업 채널"</string>
     <string name="text_handled_on_another_device_2bce528" formatted="false">"다른 기기에서 처리됨"</string>
     <string name="text_handover_completed_keep_an_approval_key_and_cosigner_on_another_t_f404cb0" formatted="false">"인계가 완료되었습니다. 다른 신뢰할 수 있는 기기에도 승인 키와 공동 서명자를 유지하세요."</string>
     <string name="text_handover_id_ef2f040" formatted="false">"인계 ID"</string>
@@ -1245,14 +1245,14 @@
     <string name="text_hardware_security_04e42f4" formatted="false">"하드웨어 보안"</string>
     <string name="text_hardware_verification_is_unavailable_no_operation_was_approved_7078547" formatted="false">"하드웨어 확인을 사용할 수 없습니다. 어떤 작업도 승인되지 않았습니다."</string>
     <string name="text_have_you_checked_the_missing_outcome_311ca9c" formatted="false">"누락된 결과를 확인했나요?"</string>
-    <string name="text_hidden_conversations_46b7307" formatted="false">"숨긴 대화"</string>
+    <string name="text_hidden_conversations_46b7307" formatted="false">"숨긴 채널"</string>
     <string name="text_hidden_value_b28dd5f" formatted="false">"숨겨진 가치"</string>
     <string name="text_hidden_values_differ_f604201" formatted="false">"숨겨진 값이 다름"</string>
     <string name="text_hidden_values_stay_concealed_open_an_individual_version_to_reveal_e418210" formatted="false">"숨겨진 값은 계속 가려집니다. 필드를 보려면 개별 버전을 여세요."</string>
     <string name="text_hide_d2e660d" formatted="false">"숨기기"</string>
     <string name="text_hide_draft_a649c8a" formatted="false">"초안 숨기기"</string>
-    <string name="text_hide_from_conversation_list_f37326b" formatted="false">"대화 목록에서 숨기기"</string>
-    <string name="text_hiding_keeps_your_membership_and_history_find_it_again_in_hidden_8871afa" formatted="false">"숨겨도 멤버십과 기록은 유지됩니다. 숨긴 대화에서 다시 찾을 수 있습니다."</string>
+    <string name="text_hide_from_conversation_list_f37326b" formatted="false">"채널 목록에서 숨기기"</string>
+    <string name="text_hiding_keeps_your_membership_and_history_find_it_again_in_hidden_8871afa" formatted="false">"숨겨도 멤버십과 기록은 유지됩니다. 숨긴 채널에서 다시 찾을 수 있습니다."</string>
     <string name="text_historical_version_119b50c" formatted="false">"역사적인 버전"</string>
     <string name="text_home_screen_entries_7e5f087" formatted="false">"홈 화면 항목"</string>
     <string name="text_https_url_c761858" formatted="false">"HTTPS URL"</string>
@@ -1316,7 +1316,7 @@
     <string name="text_invite_an_account_96d0472" formatted="false">"계정 초대"</string>
     <string name="text_invite_another_account_67d5fa8" formatted="false">"다른 계정 초대"</string>
     <string name="text_invite_member_70798d4" formatted="false">"회원 초대"</string>
-    <string name="text_invite_to_a_conversation_e66d6f9" formatted="false">"대화에 초대"</string>
+    <string name="text_invite_to_a_conversation_e66d6f9" formatted="false">"채널에 초대"</string>
     <string name="text_issued_credentials_0417e9e" formatted="false">"발급된 자격 증명"</string>
     <string name="text_it_stays_in_this_unlocked_session_until_saved_or_locked_24805d7" formatted="false">"저장하거나 잠글 때까지 잠금이 해제된 이 세션에 남습니다."</string>
     <string name="text_it_will_be_trusted_to_identify_websites_for_your_selected_passwor_1858444" formatted="false">"선택한 비밀번호의 웹사이트를 식별하도록 신뢰하게 됩니다."</string>
@@ -1329,7 +1329,7 @@
     <string name="text_join_5f4ca2d" formatted="false">"가입"</string>
     <string name="text_join_an_existing_account_cc7175b" formatted="false">"기존 계정에 가입"</string>
     <string name="text_join_an_existing_wallet_88a36c6" formatted="false">"기존 지갑에 가입하기"</string>
-    <string name="text_join_conversation_2b8512c" formatted="false">"대화에 참여"</string>
+    <string name="text_join_conversation_2b8512c" formatted="false">"채널 참여"</string>
     <string name="text_join_with_an_invitation_d50f262" formatted="false">"초대로 참여"</string>
     <string name="text_joined_at_key_epoch_0f80f11" formatted="false">"참여한 키 에포크 "</string>
     <string name="text_keep_an_authorized_device_you_can_unlock_recovering_a_login_alone_11b8c07" formatted="false">"잠금을 해제할 수 있는 승인된 기기를 유지하세요. 이 정책이 꺼져 있으면 로그인 복구만으로 암호화 콘텐츠를 복구할 수 없습니다."</string>
@@ -1369,11 +1369,11 @@
     <string name="text_last_verified_name_921b2a4" formatted="false">"마지막으로 확인된 이름"</string>
     <string name="text_last_verified_unread_count_9ef32ef" formatted="false">"마지막으로 확인된 읽지 않은 개수: "</string>
     <string name="text_launcher_badges_38c041f" formatted="false">"런처 배지"</string>
-    <string name="text_leave_conversation_fc5eb24" formatted="false">"대화 나가기"</string>
+    <string name="text_leave_conversation_fc5eb24" formatted="false">"채널 나가기"</string>
     <string name="text_leave_empty_to_keep_existing_value_d1cba32" formatted="false">"기존 값을 유지하려면 비워 두세요."</string>
     <string name="text_leave_file_library_behind_d01a572" formatted="false">"파일 라이브러리 남겨두기"</string>
     <string name="text_leave_native_addresses_behind_691ba11" formatted="false">"네이티브 주소 남겨두기"</string>
-    <string name="text_leave_this_conversation_bf635a4" formatted="false">"이 대화에서 나갈까요?"</string>
+    <string name="text_leave_this_conversation_bf635a4" formatted="false">"이 채널에서 나갈까요?"</string>
     <string name="text_leave_this_step_behind_82f82d9" formatted="false">"이 단계를 건너뛸까요?"</string>
     <string name="text_left_behind_cbb9cc3" formatted="false">"남겨 둠"</string>
     <string name="text_left_behind_da0536b" formatted="false">"남겨 둠"</string>
@@ -1381,7 +1381,7 @@
     <string name="text_length_889fe99" formatted="false">"길이: "</string>
     <string name="text_letters_cfbff5c" formatted="false">"편지"</string>
     <string name="text_light_f3bfabb" formatted="false">"밝게"</string>
-    <string name="text_limits_are_for_the_base_plan_storage_packs_are_additional_changin_41b82a1" formatted="false">"한도는 기본 요금제에 해당합니다. 저장 공간 팩은 추가됩니다. 요금제를 변경해도 월간 실행 사용량은 초기화되지 않습니다. 파일 링크와 대화 첨부파일의 크기 제한은 별도입니다."</string>
+    <string name="text_limits_are_for_the_base_plan_storage_packs_are_additional_changin_41b82a1" formatted="false">"한도는 기본 플랜 기준이며 스토리지 팩은 별도로 추가됩니다. 플랜을 변경해도 월간 실행 사용량은 초기화되지 않습니다. 파일 링크와 채널 첨부 파일은 별도의 크기 제한이 적용됩니다."</string>
     <string name="text_link_allowance_has_not_been_read_yet_63631ad" formatted="false">"링크 한도를 아직 읽지 않았습니다."</string>
     <string name="text_link_closed_89076c4" formatted="false">"닫힘"</string>
     <string name="text_link_limits_653a1af" formatted="false">"링크 제한"</string>
@@ -1437,7 +1437,7 @@
     <string name="text_members_approve_the_replacement_the_wallet_s_policy_delay_still_a_8af0742" formatted="false">"멤버가 교체를 승인하며 지갑 정책의 지연은 계속 적용됩니다. 이전 서명은 다시 수집해야 합니다."</string>
     <string name="text_members_with_access_to_this_channel_epoch_including_later_history_a29d046" formatted="false">"나중에 기록 접근을 허용받은 멤버를 포함해 이 채널 에포크에 접근할 수 있는 멤버는 독립 사본을 보관할 수 있습니다. 채널 스냅샷에는 링크 만료, 가져오기 횟수 제한 또는 사본 회수가 없습니다."</string>
     <string name="text_membership_and_subscription_source_58d228f" formatted="false">"멤버십 및 구독 출처"</string>
-    <string name="text_membership_change_recorded_sending_is_paused_until_the_new_conver_ce3b7ac" formatted="false">"멤버십 변경이 기록되었습니다. 새 대화 키가 활성화될 때까지 전송이 중지됩니다."</string>
+    <string name="text_membership_change_recorded_sending_is_paused_until_the_new_conver_ce3b7ac" formatted="false">"멤버 변경이 기록되었습니다. 새 채널 키가 활성화될 때까지 전송이 일시 중지됩니다."</string>
     <string name="text_membership_ff9b3ff" formatted="false">"플랜"</string>
     <string name="text_membership_status_is_unavailable_d38f278" formatted="false">"멤버십 상태를 알 수 없음"</string>
     <string name="text_merge_individual_fields_5404741" formatted="false">"필드별 병합"</string>
@@ -1486,7 +1486,7 @@
     <string name="text_new_address_d88a217" formatted="false">"새 주소"</string>
     <string name="text_new_collection_link_c94a6dc" formatted="false">"새 파일 수집 링크"</string>
     <string name="text_new_controller_4d1faa5" formatted="false">"새로운 컨트롤러"</string>
-    <string name="text_new_conversation_8687862" formatted="false">"새로운 대화"</string>
+    <string name="text_new_conversation_8687862" formatted="false">"새 채널"</string>
     <string name="text_new_device_id_9d9457b" formatted="false">"새 기기 ID"</string>
     <string name="text_new_feedback_c97ee75" formatted="false">"새 신고"</string>
     <string name="text_new_file_reads_stop_copies_already_kept_by_other_apps_cannot_be_r_c1ca3c2" formatted="false">"새 파일 읽기가 중단됩니다. 다른 앱이 이미 보관한 사본은 회수할 수 없습니다."</string>
@@ -1519,7 +1519,7 @@
     <string name="text_no_fields_selected_6b0570a" formatted="false">"선택한 필드 없음"</string>
     <string name="text_no_findings_from_this_device_s_checks_c1564e4" formatted="false">"이 기기를 검사한 결과가 없습니다."</string>
     <string name="text_no_handovers_on_this_device_a165d2c" formatted="false">"이 기기에 인계 기록 없음"</string>
-    <string name="text_no_hidden_conversations_1471673" formatted="false">"숨긴 대화 없음"</string>
+    <string name="text_no_hidden_conversations_1471673" formatted="false">"숨긴 채널이 없습니다"</string>
     <string name="text_no_item_attachments_343bf1e" formatted="false">"항목 첨부 없음"</string>
     <string name="text_no_known_accounts_yet_paste_the_full_id_instead_454f324" formatted="false">"알려진 계정이 아직 없습니다. 전체 ID를 붙여넣으세요."</string>
     <string name="text_no_letters_here_edd0b41" formatted="false">"편지 없음"</string>
@@ -1596,7 +1596,7 @@
     <string name="text_only_this_exact_finding_and_revision_is_hidden_on_this_device_fut_e8c95f1" formatted="false">"정확히 이 결과와 리비전만 이 기기에서 숨겨집니다. 향후 변경은 계속 검토 대상이 됩니다."</string>
     <string name="text_only_this_undecided_request_will_be_cancelled_completed_deliverie_0d19134" formatted="false">"아직 결정되지 않은 이 요청만 취소됩니다. 완료된 전달은 되돌리지 않습니다."</string>
     <string name="text_open_approvals_639b4b5" formatted="false">"공개 승인"</string>
-    <string name="text_open_conversation_e4fc2cf" formatted="false">"대화 열기"</string>
+    <string name="text_open_conversation_e4fc2cf" formatted="false">"채널 열기"</string>
     <string name="text_open_dmsg_account_system_integrations_to_authorize_file_access_fo_20a1082" formatted="false">"dMsg → 계정 → 시스템 통합에서 5분 동안 파일 접근을 승인하세요."</string>
     <string name="text_open_dmsg_copies_206a0b9" formatted="false">"dMsg 사본 열기"</string>
     <string name="text_open_for_c0595c0" formatted="false">"열림 기간"</string>
@@ -2236,7 +2236,7 @@
     <string name="text_the_original_profile_is_saved_or_awaiting_confirmation_directory_fb8bd6f" formatted="false">"원래 프로필은 저장되었거나 확인 대기 중입니다. 디렉터리 게시는 아직 끝나지 않았습니다."</string>
     <string name="text_the_original_selection_is_fixed_continue_that_request_to_learn_it_480f539" formatted="false">"원래 선택은 고정되어 있습니다. 해당 요청을 계속해 결과를 확인하세요."</string>
     <string name="text_the_outcome_is_uncertain_check_this_original_snapshot_before_retr_83e738c" formatted="false">"결과가 불확실합니다. 다시 시도하기 전에 원래 스냅샷을 확인하세요."</string>
-    <string name="text_the_owner_closed_this_conversation_history_remains_readable_this_bdb050e" formatted="false">"소유자가 대화를 닫았습니다. 기록은 계속 읽을 수 있습니다. 이 프로토콜은 보관된 대화를 다시 열지 않습니다."</string>
+    <string name="text_the_owner_closed_this_conversation_history_remains_readable_this_bdb050e" formatted="false">"소유자가 이 채널을 닫았습니다. 기록은 계속 읽을 수 있으며, 이 프로토콜은 보관된 채널을 다시 열지 않습니다."</string>
     <string name="text_the_passkey_is_saved_continue_this_same_attempt_without_creating_5c00d64" formatted="false">"패스키가 저장되었습니다. 다른 인증 정보를 만들지 않고 같은 시도를 계속하세요."</string>
     <string name="text_the_received_cloud_copy_will_be_deleted_a_copy_already_saved_in_y_0a229b8" formatted="false">"받은 클라우드 사본을 삭제합니다. 라이브러리에 이미 저장한 사본은 유지됩니다."</string>
     <string name="text_the_recipient_will_receive_private_links_to_the_selected_screensh_4d5142e" formatted="false">"수신자는 선택한 스크린샷의 비공개 링크를 받습니다. 비밀이 포함되지 않았는지 확인하세요."</string>
@@ -2280,7 +2280,7 @@
     <string name="text_this_changes_local_unlock_protection_it_does_not_change_recovery_869ba15" formatted="false">"로컬 잠금 해제 보호를 변경합니다. 복구나 다른 기기는 바꾸지 않습니다. 시스템 인증이 필요할 수 있습니다."</string>
     <string name="text_this_changes_the_local_library_cloud_backups_are_unchanged_2cc3422" formatted="false">"로컬 라이브러리를 변경합니다. 클라우드 백업은 그대로입니다."</string>
     <string name="text_this_clears_encrypted_display_copies_that_can_be_refreshed_vault_7af3f03" formatted="false">"새로고침할 수 있는 암호화 표시 사본을 지웁니다. 금고 항목, 메시지, 라이브러리 파일 및 동기화되지 않은 변경 사항은 유지됩니다."</string>
-    <string name="text_this_closes_the_conversation_for_all_members_existing_history_sta_7f4f973" formatted="false">"모든 멤버의 대화를 닫습니다. 기존 기록은 계속 읽을 수 있습니다. 이 작업은 되돌릴 수 없습니다."</string>
+    <string name="text_this_closes_the_conversation_for_all_members_existing_history_sta_7f4f973" formatted="false">"모든 멤버에게 이 채널이 닫힙니다. 기존 기록은 계속 읽을 수 있으며 이 작업은 되돌릴 수 없습니다."</string>
     <string name="text_this_cloud_copy_is_downloaded_temporarily_to_create_the_share_it_41b5d50" formatted="false">"공유를 만들기 위해 클라우드 사본을 임시 다운로드합니다. 로컬 라이브러리에는 추가하지 않습니다."</string>
     <string name="text_this_controller_can_delegate_any_supported_scope_to_any_audience_ba44588" formatted="false">"이 컨트롤러는 지원되는 모든 범위를 모든 권한 수신 대상에게 위임할 수 있습니다. 이 권한을 신중하게 검토하세요."</string>
     <string name="text_this_creates_a_pending_approval_scanning_or_reviewing_does_not_au_dc3cd70" formatted="false">"대기 중인 승인을 만듭니다. 스캔하거나 검토하는 것만으로 기기가 승인되지는 않습니다."</string>
@@ -2359,7 +2359,7 @@
     <string name="text_transfer_between_devices_fc09783" formatted="false">"장치 간 전송"</string>
     <string name="text_transfer_ed3786e" formatted="false">"전송"</string>
     <string name="text_transfer_interrupted_58769ff" formatted="false">"전송 중단됨"</string>
-    <string name="text_transfer_or_archive_owned_conversations_first_eb26d5f" formatted="false">"소유한 대화를 먼저 전송하거나 보관처리하세요."</string>
+    <string name="text_transfer_or_archive_owned_conversations_first_eb26d5f" formatted="false">"소유한 채널을 먼저 이전하거나 보관하세요"</string>
     <string name="text_transfer_stopped_1a0018f" formatted="false">"전송 중지됨"</string>
     <string name="text_transfer_the_file_library_or_import_a_saved_copy_956f68a" formatted="false">"파일 라이브러리를 전송하거나 저장된 사본을 가져오세요."</string>
     <string name="text_transfer_verified_and_complete_ee91d34" formatted="false">"전송 확인 및 완료"</string>
@@ -2409,9 +2409,9 @@
     <string name="text_until_186ebd7" formatted="false">"종료 · "</string>
     <string name="text_until_tomorrow_4bfab87" formatted="false">"내일까지"</string>
     <string name="text_until_tomorrow_ff2f949" formatted="false">"내일까지"</string>
-    <string name="text_unverified_conversation_70b8a57" formatted="false">"확인되지 않은 대화"</string>
-    <string name="text_update_conversation_keys_54d96eb" formatted="false">"대화 키를 업데이트할까요?"</string>
-    <string name="text_update_conversation_keys_66bc367" formatted="false">"대화 키 업데이트"</string>
+    <string name="text_unverified_conversation_70b8a57" formatted="false">"확인되지 않은 채널"</string>
+    <string name="text_update_conversation_keys_54d96eb" formatted="false">"채널 키를 업데이트할까요?"</string>
+    <string name="text_update_conversation_keys_66bc367" formatted="false">"채널 키 업데이트"</string>
     <string name="text_update_copies_47cb43d" formatted="false">"사본 업데이트"</string>
     <string name="text_update_member_a6345ca" formatted="false">"멤버 업데이트"</string>
     <string name="text_update_this_device_s_wallet_keys_c4057fe" formatted="false">"이 기기의 지갑 키를 업데이트할까요?"</string>
@@ -2518,7 +2518,7 @@
     <string name="text_you_already_have_this_plan_manage_renewal_in_google_play_19b2cff" formatted="false">"이미 이 요금제를 사용 중입니다. Google Play에서 갱신을 관리하세요."</string>
     <string name="text_you_are_viewing_an_immutable_historical_version_0b9544a" formatted="false">"귀하는 변경할 수 없는 이전 버전을 보고 계십니다."</string>
     <string name="text_you_cannot_publish_in_the_current_channel_state_a56d35a" formatted="false">"현재 채널 상태에서는 게시할 수 없습니다."</string>
-    <string name="text_you_left_this_conversation_the_cached_membership_is_historical_sh_252342d" formatted="false">"이 대화에서 나갔습니다. 캐시된 멤버십은 과거 기록이며, 다시 표시해도 재참여하지 않습니다."</string>
+    <string name="text_you_left_this_conversation_the_cached_membership_is_historical_sh_252342d" formatted="false">"이 채널에서 나갔습니다. 캐시된 멤버십은 과거 기록이며 다시 표시해도 재참여되지 않습니다."</string>
     <string name="text_you_may_need_a_connection_to_refresh_them_next_time_3141771" formatted="false">"다음에 새로고침하려면 연결이 필요할 수 있습니다."</string>
     <string name="text_you_perform_provider_changes_yourself_dmsg_records_your_statement_4b02727" formatted="false">"제공업체의 변경은 직접 수행해야 합니다. dMsg는 사용자의 진술을 기록하고 로컬 리비전과 의존 관계의 지문을 확인합니다."</string>
     <string name="text_your_account_ae9d708" formatted="false">"내 계정"</string>

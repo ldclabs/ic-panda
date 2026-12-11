@@ -114,8 +114,8 @@
 	<string>활성</string>
 	<key>Active aliases</key>
 	<string>Active aliases</string>
-	<key>Active conversations</key>
-	<string>활성 대화</string>
+	<key>Active channels</key>
+	<string>활성 채널</string>
 	<key>Active devices</key>
 	<string>활성 기기</string>
 	<key>Active file request links</key>
@@ -280,8 +280,8 @@
 	<string>이 기기에서는 앱 인증을 사용할 수 없습니다. 저장된 콘텐츠는 계속 사용할 수 있습니다.</string>
 	<key>Apply these receiving rules?</key>
 	<string>이 수신 규칙을 적용하시겠습니까?</string>
-	<key>Apply this conversation change?</key>
-	<string>이 대화 변경사항을 적용하시겠습니까?</string>
+	<key>Apply this channel change?</key>
+	<string>이 채널 변경 사항을 적용할까요?</string>
 	<key>Applying your purchase…</key>
 	<string>구매 내역 적용 중…</string>
 	<key>Approval imports only your selected fields and attachments as new independent items. Files remain local and inherit the destination folder's access grants.</key>
@@ -320,8 +320,8 @@
 	<string>승인하면 새 장치가 가입하고 콘텐츠 루트가 새 장치로 옮겨집니다.</string>
 	<key>Archive</key>
 	<string>아카이브</string>
-	<key>Archive conversation</key>
-	<string>대화 보관</string>
+	<key>Archive channel</key>
+	<string>채널 보관</string>
 	<key>Archive old address</key>
 	<string>이전 주소 보관</string>
 	<key>Archive the old address</key>
@@ -574,12 +574,20 @@
 	<string>채널</string>
 	<key>Channel ID</key>
 	<string>채널 ID</string>
+	<key>Channel attachments</key>
+	<string>채널 첨부 파일</string>
 	<key>Channel copies have no expiry, retrieval limit or recall. Recipients can keep independent copies.</key>
 	<string>채널 복사본에는 만료, 검색 제한 또는 회수가 없습니다. 수신자는 독립적인 사본을 보관할 수 있습니다.</string>
 	<key>Channel invitation QR code</key>
 	<string>채널 초대 QR 코드</string>
+	<key>Channel limit</key>
+	<string>채널 한도</string>
 	<key>Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.</key>
 	<string>채널 한도는 직접 만들거나 비용을 부담하는 채널에 적용됩니다. 일반 기기 서명은 월간 한도를 사용하지 않습니다.</string>
+	<key>Channel name</key>
+	<string>채널 이름</string>
+	<key>Channel settings</key>
+	<string>채널 설정</string>
 	<key>Channel snapshot</key>
 	<string>채널 스냅샷</string>
 	<key>Channels</key>
@@ -834,18 +842,6 @@
 	<string>컨트롤러</string>
 	<key>Controllers and delegations</key>
 	<string>컨트롤러 및 위임</string>
-	<key>Conversation</key>
-	<string>대화</string>
-	<key>Conversation attachments</key>
-	<string>대화 첨부 파일</string>
-	<key>Conversation limit</key>
-	<string>대화 수 한도</string>
-	<key>Conversation name</key>
-	<string>대화 이름</string>
-	<key>Conversation settings</key>
-	<string>대화 설정</string>
-	<key>Conversations</key>
-	<string>대화</string>
 	<key>Copied</key>
 	<string>복사됨</string>
 	<key>Copied for 30 seconds</key>
@@ -936,8 +932,8 @@
 	<string>에이전트 ID 만들기</string>
 	<key>Create binding request</key>
 	<string>바인딩 요청 만들기</string>
-	<key>Create conversation</key>
-	<string>대화 만들기</string>
+	<key>Create channel</key>
+	<string>채널 만들기</string>
 	<key>Create hardware cosigner</key>
 	<string>하드웨어 공동 서명자 만들기</string>
 	<key>Create invitation</key>
@@ -1642,8 +1638,8 @@
 	<string>초대 생성됨</string>
 	<key>Invite member</key>
 	<string>회원 초대</string>
-	<key>Invite to a conversation</key>
-	<string>대화에 초대</string>
+	<key>Invite to a channel</key>
+	<string>채널에 초대</string>
 	<key>Issued credentials</key>
 	<string>발급된 자격 증명</string>
 	<key>Italic</key>
@@ -1664,8 +1660,8 @@
 	<string>기존 계정에 가입</string>
 	<key>Join an existing wallet</key>
 	<string>기존 지갑에 가입하기</string>
-	<key>Join conversation</key>
-	<string>대화에 참여</string>
+	<key>Join channel</key>
+	<string>채널 참여</string>
 	<key>Keep an authorized device you can unlock to move to a new device. If all authorized devices are lost, recovering your login will not recover cloud content.</key>
 	<string>기기를 바꾸려면 잠금 해제할 수 있는 승인된 기기를 보관하세요. 승인된 기기를 모두 잃으면 로그인을 되찾아도 클라우드 내용을 복구할 수 없습니다.</string>
 	<key>Keep current version</key>
@@ -1716,8 +1712,8 @@
 	<string>최신 메시지</string>
 	<key>Leave behind</key>
 	<string>남겨 두기</string>
-	<key>Leave conversation</key>
-	<string>대화 나가기</string>
+	<key>Leave channel</key>
+	<string>채널 나가기</string>
 	<key>Leave domain</key>
 	<string>도메인 나가기</string>
 	<key>Leave domain?</key>
@@ -1976,12 +1972,12 @@
 	<string>New Email</string>
 	<key>New address</key>
 	<string>새 주소</string>
+	<key>New channel</key>
+	<string>새 채널</string>
 	<key>New contact</key>
 	<string>새 연락처</string>
 	<key>New controller</key>
 	<string>새로운 컨트롤러</string>
-	<key>New conversation</key>
-	<string>새로운 대화</string>
 	<key>New feedback</key>
 	<string>새 신고</string>
 	<key>New field type</key>
@@ -2028,6 +2024,8 @@
 	<string>백그라운드 전송 없음</string>
 	<key>No blocked accounts</key>
 	<string>차단된 계정 없음</string>
+	<key>No channels yet</key>
+	<string>아직 채널이 없습니다</string>
 	<key>No charge</key>
 	<string>무료</string>
 	<key>No cloud backup is available for this version.</key>
@@ -2038,8 +2036,6 @@
 	<string>연결된 브라우저 없음</string>
 	<key>No contacts</key>
 	<string>연락처 없음</string>
-	<key>No conversations yet</key>
-	<string>아직 대화가 없습니다.</string>
 	<key>No credentials</key>
 	<string>자격 증명 없음</string>
 	<key>No dependencies recorded on this device.</key>
@@ -2258,8 +2254,8 @@
 	<string>외부 링크를 여시겠습니까?</string>
 	<key>Open for</key>
 	<string>열림 기간</string>
-	<key>Open in conversation</key>
-	<string>대화에서 열기</string>
+	<key>Open in channel</key>
+	<string>채널에서 열기</string>
 	<key>Open invitation in browser</key>
 	<string>브라우저에서 초대 열기</string>
 	<key>Open local file</key>
@@ -2566,8 +2562,8 @@
 	<string>게시됨</string>
 	<key>Publisher</key>
 	<string>출판사</string>
-	<key>Publishing is paused while conversation keys are updated.</key>
-	<string>대화 키를 업데이트하는 동안 게시가 일시 중지됩니다.</string>
+	<key>Publishing is paused while channel keys are updated.</key>
+	<string>채널 키를 업데이트하는 동안 게시가 일시 중지됩니다.</string>
 	<key>Purchased</key>
 	<string>구매함</string>
 	<key>Purchases are not currently available.</key>
@@ -3040,8 +3036,6 @@
 	<string>서식 있는 텍스트</string>
 	<key>Role</key>
 	<string>역할</string>
-	<key>Rotate conversation keys</key>
-	<string>대화 키 회전</string>
 	<key>Rotate email key</key>
 	<string>Rotate email key</string>
 	<key>Rotation checklists</key>
@@ -3148,8 +3142,6 @@
 	<string>클라우드 백업 검색</string>
 	<key>Search contacts</key>
 	<string>연락처 검색</string>
-	<key>Search conversations</key>
-	<string>대화 검색</string>
 	<key>Search email</key>
 	<string>Search email</string>
 	<key>Search everything</key>
@@ -3188,8 +3180,8 @@
 	<string>누가 규칙을 관리하는지 보기</string>
 	<key>Select</key>
 	<string>선택</string>
-	<key>Select a conversation</key>
-	<string>대화를 선택하세요</string>
+	<key>Select a channel</key>
+	<string>채널 선택</string>
 	<key>Select a file</key>
 	<string>파일 선택</string>
 	<key>Select a letter</key>
@@ -3450,10 +3442,10 @@
 	<string>별</string>
 	<key>Starred</key>
 	<string>별표 표시됨</string>
+	<key>Start a channel to exchange messages and files with members.</key>
+	<string>채널을 시작해 멤버들과 메시지와 파일을 주고받으세요.</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>해당 필드의 참조 페이지에서 체크리스트를 시작하세요.</string>
-	<key>Start a conversation to exchange messages and files with members.</key>
-	<string>대화를 시작하여 구성원들과 메시지와 파일을 주고받으세요.</string>
 	<key>Start a rotation checklist</key>
 	<string>순환 체크리스트 시작</string>
 	<key>Start a rotation checklist?</key>
@@ -3524,8 +3516,8 @@
 	<string>기호</string>
 	<key>Sync and storage</key>
 	<string>동기화 및 저장 공간</string>
-	<key>Sync checks account content and cloud backups. Open conversations or the inbox to receive messages; restore files separately.</key>
-	<string>동기화는 계정 콘텐츠와 클라우드 백업을 확인합니다. 메시지를 받으려면 대화나 받은 편지함을 열고, 파일은 별도로 복원하세요.</string>
+	<key>Sync checks account content and cloud backups. Open channels or the inbox to receive messages; restore files separately.</key>
+	<string>동기화는 계정 콘텐츠와 클라우드 백업을 확인합니다. 메시지를 받으려면 채널이나 받은편지함을 여세요. 파일은 별도로 복원합니다.</string>
 	<key>Sync conflicts</key>
 	<string>동기화 충돌</string>
 	<key>Sync is waiting for the server.</key>
@@ -3534,8 +3526,8 @@
 	<string>지금 동기화</string>
 	<key>Sync paused</key>
 	<string>동기화 일시 중지됨</string>
-	<key>Sync this conversation before sending.</key>
-	<string>보내기 전에 이 대화를 동기화하세요.</string>
+	<key>Sync this channel before sending.</key>
+	<string>보내기 전에 이 채널을 동기화하세요.</string>
 	<key>Sync your post-quantum vault, encrypted email and contacts across devices you authorize. Local files stay on this device until you back them up or share a copy.</key>
 	<string>양자내성 보관함, 암호화 이메일, 연락처는 승인한 기기 간에만 동기화됩니다. 로컬 파일은 백업하거나 복사본을 공유하기 전까지 이 기기에 유지됩니다.</string>
 	<key>Synced</key>
@@ -3606,8 +3598,8 @@
 	<string>초대가 이 계정에 바인딩되어 있습니다. 링크를 공유해도 다른 계정에 대한 액세스 권한이 부여되지는 않습니다.</string>
 	<key>The invitation is invalid.</key>
 	<string>유효하지 않은 초대입니다.</string>
-	<key>The invitation is verified when you choose Join conversation.</key>
-	<string>대화 참여를 선택하면 초대를 검증합니다.</string>
+	<key>The invitation is verified when you choose Join channel.</key>
+	<string>채널 참여를 선택하면 초대가 확인됩니다.</string>
 	<key>The last verified observation is kept. Current status could not be confirmed.</key>
 	<string>마지막으로 확인된 관찰이 유지됩니다. 현재 상태를 확인할 수 없습니다.</string>
 	<key>The link is ready. It contains the key to this file, so send it over a private channel.</key>
@@ -3710,10 +3702,10 @@
 	<string>그러면 로컬 잠금 해제 보호가 변경됩니다. 시스템 인증이 필요할 수 있습니다. 계정 복구나 기타 장치가 변경되지 않습니다.</string>
 	<key>This changes which account actions require a hardware signature. Disabling protection permits those actions without that hardware proof.</key>
 	<string>이로 인해 하드웨어 서명이 필요한 계정 작업이 변경됩니다. 보호를 비활성화하면 하드웨어 증명 없이도 해당 작업이 허용됩니다.</string>
+	<key>This channel is archived.</key>
+	<string>이 채널은 보관되었습니다.</string>
 	<key>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</key>
 	<string>이 연락처가 콘텐츠 루트 키를 재설정했습니다. 새 키를 신뢰하기 전에 별도 경로로 확인하세요.</string>
-	<key>This conversation is archived.</key>
-	<string>채널이 보관되었습니다. 새 메시지가 없습니다.</string>
 	<key>This creates a pending request. It does not authorize the device.</key>
 	<string>보류 중인 요청이 생성됩니다. 장치를 인증하지 않습니다.</string>
 	<key>This creates a proposal. It does not transfer funds until the wallet's approval and execution requirements are met. Amounts are exact base-unit integers.</key>
@@ -3858,8 +3850,8 @@
 	<string>전송 완료</string>
 	<key>Transfer needs attention</key>
 	<string>전송 확인 필요</string>
-	<key>Transfer or archive owned conversations first</key>
-	<string>소유한 대화를 먼저 전송하거나 보관처리하세요.</string>
+	<key>Transfer or archive owned channels first</key>
+	<string>소유한 채널을 먼저 이전하거나 보관하세요</string>
 	<key>Transfer paused</key>
 	<string>전송 일시 정지됨</string>
 	<key>Transfer proposal</key>
@@ -3978,8 +3970,8 @@
 	<string>파일 앱 사본 업데이트</string>
 	<key>Update available</key>
 	<string>업데이트 가능</string>
-	<key>Update conversation keys</key>
-	<string>대화 키 업데이트</string>
+	<key>Update channel keys</key>
+	<string>채널 키 업데이트</string>
 	<key>Update pinned identity</key>
 	<string>고정된 신원 업데이트</string>
 	<key>Update required</key>
@@ -4176,8 +4168,6 @@
 	<string>돌아온 것을 환영합니다.</string>
 	<key>What are you asking for?</key>
 	<string>무엇을 요청하나요?</string>
-	<key>While dMsg is open and unlocked, your vault syncs automatically. Messages refresh when you open their conversation or inbox. File backups still require a separate confirmation. You can turn this off at any time.</key>
-	<string>dMsg가 열려 있고 잠금 해제되어 있으면 보관함이 자동으로 동기화됩니다. 대화나 받은 편지함을 열면 메시지가 업데이트됩니다. 파일 백업에는 별도의 확인이 필요합니다. 자동 동기화는 언제든지 끌 수 있습니다.</string>
 	<key>Who is it for? (optional)</key>
 	<string>누구에게 보내나요?(선택)</string>
 	<key>Who may contact you</key>
@@ -4220,8 +4210,8 @@
 	<string>이전 알림은 최근 알림에서 확인할 수 있습니다.</string>
 	<key>You can start on this device without signing in.</key>
 	<string>로그인하지 않고 이 기기에서 시작할 수 있습니다.</string>
-	<key>You have read-only access to this conversation.</key>
-	<string>이 대화에서는 읽기 권한만 있습니다.</string>
+	<key>You have read-only access to this channel.</key>
+	<string>이 채널에 대해 읽기 전용 권한만 있습니다.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>
 	<string>공급자 변경은 사용자가 직접 수행합니다. dMsg는 귀하의 진술을 기록하고 로컬 개정을 확인합니다. 업스트림 생성, 테스트 또는 취소를 확인할 수 없습니다.</string>
 	<key>You received this message as a hidden Bcc copy. Replying to all recipients will reveal your address to everyone on the thread.</key>

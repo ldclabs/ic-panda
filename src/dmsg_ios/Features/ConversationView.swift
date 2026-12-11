@@ -239,13 +239,13 @@ struct ConversationView: View {
                             Text(currentChannel.name).font(.headline).lineLimit(1)
                         }
                     }
-                        .buttonStyle(.plain).accessibilityHint("Conversation settings").accessibilityIdentifier("conversation.title")
+                        .buttonStyle(.plain).accessibilityHint("Channel settings").accessibilityIdentifier("conversation.title")
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Menu("Actions", systemImage: "ellipsis.circle") {
                         Button("Search messages", systemImage: "magnifyingglass") { openSearch() }
                         if currentChannel.canInvite { Button("Invite member", systemImage: "person.badge.plus") { inviting = true } }
-                        Button("Conversation settings", systemImage: "gearshape") { showingSettings = true }
+                        Button("Channel settings", systemImage: "gearshape") { showingSettings = true }
                     }.accessibilityIdentifier("conversation.more")
                 }
             }
@@ -506,10 +506,10 @@ struct ConversationView: View {
 
     private func channelRestriction(_ status: String) -> String {
         switch status {
-        case "archived": String(localized: "This conversation is archived.")
-        case "rotation_required": String(localized: "Publishing is paused while conversation keys are updated.")
-        case "active": String(localized: "You have read-only access to this conversation.")
-        default: String(localized: "Sync this conversation before sending.")
+        case "archived": String(localized: "This channel is archived.")
+        case "rotation_required": String(localized: "Publishing is paused while channel keys are updated.")
+        case "active": String(localized: "You have read-only access to this channel.")
+        default: String(localized: "Sync this channel before sending.")
         }
     }
 
