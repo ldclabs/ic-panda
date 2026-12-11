@@ -2,6 +2,24 @@
 
 The app version and build number are set in [app/build.gradle.kts](app/build.gradle.kts).
 
+## 2.2.1
+
+### Build 22 — 2026-12-11
+
+- Upgrade QR code display across the app with crisp nearest-neighbor scaling,
+  white quiet zones and a full-screen tap-to-enlarge viewer covering system
+  bars, add scannable QR codes and recovery-card labeling for PQ Recovery Kits,
+  and localize QR labels across all 23 locales.
+- Optimize email swipe actions: set a 64dp minimum row height and refine pill
+  spacing to prevent vertical label truncation on compact rows, move horizontal
+  drag handling to the stationary outer container with deferred offset/layer
+  reads for smooth 60/120fps motion, and add full-swipe Archive (trailing edge,
+  non-destructive) and full-swipe Mark read/unread (leading edge) with tactile
+  threshold detents and optimistic list updates.
+- Standardize "Channels" / "Channel" terminology (and proper plural forms)
+  across views and all 23 locales to align Android, Desktop and iOS and fix
+  singular-for-plural mistranslations.
+
 ## 2.2.0
 
 ### Build 21 — 2026-12-10

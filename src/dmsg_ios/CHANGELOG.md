@@ -5,6 +5,23 @@ independently of the desktop and CLI release. TestFlight build numbers are
 tracked separately. Build and device-test evidence is recorded in
 [`VALIDATION.md`](VALIDATION.md).
 
+## 2.2.1
+
+### Build 52 — 2026-12-11
+
+- Add shared `ZoomableQRCodeView` with full-screen tap-to-enlarge across all
+  QR views, add scannable QR codes to channel invitations and PQ Recovery Kits
+  (rendering each recovery QR once per generated card), and localize QR labels
+  across all 23 locales.
+- Refine email swipe actions in Messages: tint destructive Delete actions with
+  `Theme.badgeRed` (preventing inherited green app tint) and Archive/Read with
+  `Theme.forestFill`, place Archive first on trailing swipe with full-swipe
+  Archive when supported alongside full-swipe Mark read/unread on leading swipe,
+  and apply optimistic animated list updates with reload-on-error rollback.
+- Standardize "Channels" / "Channel" terminology (and proper plural forms)
+  across views and all 23 locales to align iOS, Desktop and Android and fix
+  singular-for-plural mistranslations.
+
 ## 2.2.0
 
 ### Build 51 — 2026-12-10

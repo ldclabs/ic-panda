@@ -6,6 +6,28 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
+## [2.2.1] - 2026-12-11
+
+- Surface app update status directly in the bottom-left sidebar (`GateRail`) in
+  both expanded and collapsed layouts (available, downloading, and
+  restart-to-update), with applying feedback while restarting and retryable
+  toast errors so users no longer need to inspect the tray menu.
+- Add a secondary switch action inside the Internet Identity browser wait step
+  for legacy `panda.fans` sign-in and binding flows across all locales while
+  keeping Welcome and Passkey screens focused on `dmsg.net` and Passkey sign-in.
+- Stabilize channel post-quantum protection status and upgrade QR codes: move
+  the PQ status pill into the channel header subtitle row, recheck live device
+  evidence while visible, serialize checks across epoch changes and avoid
+  duplicate `channel/pq_status` fetches when jumping from search results. Add
+  busy feedback, duplicate-click/channel-switch guards, IME-safe Enter handling
+  and scannable `dmsg://channel/join` QR codes (via the new read-only `qr/png`
+  local daemon RPC) to channel invitations, and add a shared crisp zoomable
+  `QrImage` modal with white quiet zones across Recovery, Onboarding, Device
+  Authorization, Security, Nearby Share, Wallet and Channels.
+- Standardize "Channels" / "Channel" terminology (and proper plural forms)
+  across views and all 23 locales to align Desktop, iOS and Android and fix
+  singular-for-plural mistranslations.
+
 ## [2.2.0] - 2026-12-10
 
 - Support multi-account custom-domain (BYOD) prefix delegation backed by
@@ -1324,6 +1346,7 @@ The fixes below are also part of the `1.6.1-beta.1` source tag.
 
 The first release of the dMsg client.
 
+[2.2.1]: https://github.com/ldclabs/ic-panda/compare/2.2.0...2.2.1
 [2.2.0]: https://github.com/ldclabs/ic-panda/compare/2.1.1...2.2.0
 [2.1.1]: https://github.com/ldclabs/ic-panda/compare/2.1.0...2.1.1
 [2.1.0]: https://github.com/ldclabs/ic-panda/compare/2.0.0...2.1.0
