@@ -417,6 +417,7 @@
         drafts[id] ??= next.draft ?? ''
         marked = 0
         void loadReceipts(id)
+        if (next.ledger?.members?.[me ?? '']) void refreshChannel(id)
       }
       messages = win.items
       more = win.has_before
@@ -430,7 +431,6 @@
       outbox = box
       messageDeliveries.loaded(id, win.items.map((m: any) => m.seq), sendRevision)
       for (const item of box) if (messageDeliveries.adopt(id, item)) retry(item)
-      if (switching && next.ledger?.members?.[me ?? '']) void refreshChannel(id)
       return
     }
     // Edits and withdrawals update their original rows; reread the opening

@@ -38,15 +38,24 @@ class RecoveryQrTest {
                 compose.waitUntil(10_000) { compose.onAllNodes(trigger).fetchSemanticsNodes().isNotEmpty() }
                 compose.onNode(trigger).performScrollTo().performClick()
                 compose.onNode(hasText(title) and hasAnyAncestor(isDialog())).assertIsDisplayed()
-                instrumentation.uiAutomation.waitForIdle(500, 5_000)
-                val shot = instrumentation.uiAutomation.takeScreenshot()
-                val name = if (night) "dark" else "light"
-                File(app.cacheDir, "recovery-qr-$name.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                shot.recycle()
+                captureFixture(if (night) "dark" else "light")
                 compose.onNodeWithContentDescription(str(R.string.text_close_6cf4a77)).performClick()
             }
         } finally {
             runBlocking { withContext(Dispatchers.Main.immediate) { client.shutdown() } }
         }
+    }
+
+    private fun captureFixture(name: String) {
+        if (InstrumentationRegistry.getArguments().getString("captureRecoveryQrUi") != "true") return
+        compose.waitForIdle()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.uiAutomation.waitForIdle(500, 5_000)
+        val shot = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+        try {
+            File(instrumentation.targetContext.cacheDir, "recovery-qr-$name.png").outputStream().use {
+                assertTrue(shot.compress(Bitmap.CompressFormat.PNG, 100, it))
+            }
+        } finally { shot.recycle() }
     }
 }
