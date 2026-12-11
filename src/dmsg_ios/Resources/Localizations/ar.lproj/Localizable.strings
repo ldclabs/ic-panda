@@ -576,6 +576,8 @@
 	<string>معرّف القناة</string>
 	<key>Channel copies have no expiry, retrieval limit or recall. Recipients can keep independent copies.</key>
 	<string>نسخ القناة بلا انتهاء صلاحية أو حد للاسترجاع، ولا يمكن سحبها. يستطيع المستلمون الاحتفاظ بنسخ مستقلة.</string>
+	<key>Channel invitation QR code</key>
+	<string>رمز QR لدعوة القناة</string>
 	<key>Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.</key>
 	<string>تسري الحدود على القنوات التي تنشئها أو ترعاها. لا تستهلك توقيعات الأجهزة العادية الحصة الشهرية.</string>
 	<key>Channel snapshot</key>
@@ -3554,6 +3556,8 @@
 	<string>وسوم مفصولة بفواصل</string>
 	<key>Take photo or video</key>
 	<string>التقاط صورة أو فيديو</string>
+	<key>Tap to enlarge QR code</key>
+	<string>اضغط لتكبير رمز QR</string>
 	<key>Team, Family</key>
 	<string>فريق، عائلة</string>
 	<key>Technical details</key>

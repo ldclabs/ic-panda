@@ -436,6 +436,7 @@ import net.dmsg.core.PasskeyOperation
                 ) { Text(str(R.string.pq_recovery_kit_generate)) }
                 form.generatedCardText?.let { cardText ->
                     Notice(str(R.string.pq_recovery_kit_hint), warning = true)
+                    QrCode(cardText)
                     CodeRow(str(R.string.pq_recovery_kit), cardText) { client.clipboard.copy(cardText) }
                     OutlinedTextField(
                         value = form.verifyInput,

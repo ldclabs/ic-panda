@@ -2621,4 +2621,5 @@
         <item quantity="one">"%1$s মিনিট"</item>
         <item quantity="other">"%1$s মিনিট"</item>
     </plurals>
+    <string name="qr_tap_to_enlarge" formatted="false">"QR কোড বড় করতে ট্যাপ করুন"</string>
 </resources>

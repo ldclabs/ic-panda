@@ -576,6 +576,8 @@
 	<string>频道 ID</string>
 	<key>Channel copies have no expiry, retrieval limit or recall. Recipients can keep independent copies.</key>
 	<string>频道副本没有到期时间、取回次数限制，也无法收回。接收者可以保留独立副本。</string>
+	<key>Channel invitation QR code</key>
+	<string>频道邀请二维码</string>
 	<key>Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.</key>
 	<string>频道额度用于你创建或赞助的频道；普通设备签名不消耗每月正式签名额度。</string>
 	<key>Channel snapshot</key>
@@ -3554,6 +3556,8 @@
 	<string>标签，以逗号分隔</string>
 	<key>Take photo or video</key>
 	<string>拍照或录像</string>
+	<key>Tap to enlarge QR code</key>
+	<string>轻点放大二维码</string>
 	<key>Team, Family</key>
 	<string>团队, 家人</string>
 	<key>Technical details</key>

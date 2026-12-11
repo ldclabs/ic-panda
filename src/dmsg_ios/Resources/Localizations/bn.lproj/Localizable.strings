@@ -576,6 +576,8 @@
 	<string>চ্যানেল আইডি</string>
 	<key>Channel copies have no expiry, retrieval limit or recall. Recipients can keep independent copies.</key>
 	<string>চ্যানেল কপির কোন মেয়াদ শেষ, পুনরুদ্ধারের সীমা বা প্রত্যাহার নেই। প্রাপকরা স্বাধীন কপি রাখতে পারেন।</string>
+	<key>Channel invitation QR code</key>
+	<string>চ্যানেল আমন্ত্রণ QR কোড</string>
 	<key>Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.</key>
 	<string>চ্যানেলের সীমা আপনার তৈরি বা অর্থায়ন করা চ্যানেলের জন্য প্রযোজ্য। সাধারণ ডিভাইস স্বাক্ষর মাসিক কোটা ব্যবহার করে না।</string>
 	<key>Channel snapshot</key>
@@ -3554,6 +3556,8 @@
 	<string>ট্যাগ, কমা দ্বারা পৃথক</string>
 	<key>Take photo or video</key>
 	<string>ছবি বা ভিডিও তুলুন</string>
+	<key>Tap to enlarge QR code</key>
+	<string>QR কোড বড় করতে ট্যাপ করুন</string>
 	<key>Team, Family</key>
 	<string>Team, Family</string>
 	<key>Technical details</key>

@@ -2615,4 +2615,5 @@
     <plurals name="minutes">
         <item quantity="other">"%1$s phút"</item>
     </plurals>
+    <string name="qr_tap_to_enlarge" formatted="false">"Chạm để phóng to mã QR"</string>
 </resources>

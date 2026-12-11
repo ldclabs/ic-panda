@@ -576,6 +576,8 @@
 	<string>채널 ID</string>
 	<key>Channel copies have no expiry, retrieval limit or recall. Recipients can keep independent copies.</key>
 	<string>채널 복사본에는 만료, 검색 제한 또는 회수가 없습니다. 수신자는 독립적인 사본을 보관할 수 있습니다.</string>
+	<key>Channel invitation QR code</key>
+	<string>채널 초대 QR 코드</string>
 	<key>Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.</key>
 	<string>채널 한도는 직접 만들거나 비용을 부담하는 채널에 적용됩니다. 일반 기기 서명은 월간 한도를 사용하지 않습니다.</string>
 	<key>Channel snapshot</key>
@@ -3554,6 +3556,8 @@
 	<string>쉼표로 구분된 태그</string>
 	<key>Take photo or video</key>
 	<string>사진 또는 비디오 촬영</string>
+	<key>Tap to enlarge QR code</key>
+	<string>탭하여 QR 코드 확대</string>
 	<key>Team, Family</key>
 	<string>팀, 가족</string>
 	<key>Technical details</key>

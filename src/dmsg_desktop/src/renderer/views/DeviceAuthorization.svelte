@@ -7,6 +7,7 @@
   import Icon from '../components/Icon.svelte'
   import SecretInput from '../components/SecretInput.svelte'
   import QrCamera from '../components/QrCamera.svelte'
+  import QrImage from '../components/QrImage.svelte'
   import Fact from '../components/page/Fact.svelte'
   import Pill from '../components/page/Pill.svelte'
   import Id from '../components/page/Id.svelte'
@@ -243,7 +244,13 @@
     {:else if invitation && !candidate && invitation.expires_at > now}
       <div class="grid justify-items-center gap-2" data-testid="device-invitation">
         {#if account}<Fact label={t('account')}><Id id={account} full wrap /></Fact>{/if}
-        <img src={invitation.qr} alt={t('authorizeDevice')} width="224" height="224" class="size-[min(224px,calc(100vh-340px))] min-h-40 min-w-40 max-w-full rounded-lg bg-white p-2 [image-rendering:pixelated]" data-testid="device-invitation-qr" />
+        <QrImage
+          src={invitation.qr}
+          alt={t('authorizeDevice')}
+          size={224}
+          imgClass="size-[min(224px,calc(100vh-340px))] min-h-40 min-w-40"
+          testid="device-invitation-qr"
+        />
         <p class="text-center text-body text-muted" role="status">{t('pairInvitationWaiting')}</p>
         <p class="text-callout text-muted">{t('expires')}: {when(invitation.expires_at)}</p>
         <CopyButton class={buttonClass('subtle', 'xs')} value={() => invitation!.token} testid="device-invitation-copy" label={t('copy')} />
@@ -275,7 +282,7 @@
           <Notice>{t('done')}</Notice>
         {:else if candidate.route === 'handoff'}
           {#if !enrollment}
-            {#if candidate.qr}<img src={candidate.qr} alt={t('requestToken')} width="200" height="200" class="max-w-full justify-self-center rounded-lg bg-white p-2 [image-rendering:pixelated]" />{/if}
+            {#if candidate.qr}<QrImage src={candidate.qr} alt={t('requestToken')} size={200} class="justify-self-center" />{/if}
             {#if candidate.approvers?.length}
               <Fact label={t('devices')}>{#each candidate.approvers as id (id)}<Id {id} full wrap />{/each}</Fact>
             {:else}<Notice>{t('pairNoApprover')}</Notice>{/if}
@@ -289,7 +296,7 @@
           {#if enrollment}
             <Fact label={t('thisDevice')}><Id id={enrollment.device_id} full wrap /></Fact>
             <Fact label={t('approvalKey')}><Id id={enrollment.key_id} full wrap /></Fact>
-            {#if enrollment.qr}<img src={enrollment.qr} alt={t('keyRequest')} width="200" height="200" class="max-w-full justify-self-center rounded-lg bg-white p-2" />{/if}
+            {#if enrollment.qr}<QrImage src={enrollment.qr} alt={t('keyRequest')} size={200} class="justify-self-center" />{/if}
             <CopyButton class={buttonClass('secondary', 'sm', 'justify-self-start')} value={() => enrollment!.token} label={`${t('copy')} · ${t('keyRequest')}`} />
             {#if candidate.kind === 'device_pair'}<Notice testid="device-pair-refresh-after-enrollment">{t('pairAfterRegistration')}</Notice>{/if}
           {:else if candidate.can_enroll}

@@ -6,6 +6,7 @@
   import Checkbox from '../components/Checkbox.svelte'
   import CopyButton from '../components/CopyButton.svelte'
   import Dialog from '../components/Dialog.svelte'
+  import QrImage from '../components/QrImage.svelte'
   import DisplayNotice from '../components/DisplayNotice.svelte'
   import Radio from '../components/Radio.svelte'
   import SecretInput from '../components/SecretInput.svelte'
@@ -320,7 +321,7 @@
         {#if generatedKit}
           <Notice tone="warn">{t('pqRecoveryKitHint')}</Notice>
           {#if generatedKit.qr}
-            <img src={generatedKit.qr} alt={t('pqRecoveryKit')} width="184" height="184" class="max-w-full justify-self-center rounded-lg bg-white p-2 [image-rendering:pixelated]" data-testid="pq-kit-qr" />
+            <QrImage src={generatedKit.qr} alt={t('pqRecoveryKit')} size={184} class="justify-self-center" testid="pq-kit-qr" />
           {/if}
           <TextArea label={t('pqRecoveryKit')} readonly rows={3} value={generatedKit.card_text} mono data-testid="pq-kit-card" />
           <CopyButton class={buttonClass('secondary', 'sm', 'justify-self-start')} value={() => generatedKit!.card_text} testid="pq-kit-copy" label={t('copy')} />

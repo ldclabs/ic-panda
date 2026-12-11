@@ -5,6 +5,7 @@
   import DisplayNotice from '../components/DisplayNotice.svelte'
   import Icon from '../components/Icon.svelte'
   import Dialog from '../components/Dialog.svelte'
+  import QrImage from '../components/QrImage.svelte'
   import Confirm from '../components/Confirm.svelte'
   import Page from '../components/page/Page.svelte'
   import Locked from '../components/page/Locked.svelte'
@@ -1243,7 +1244,7 @@
                 }))} />
             </Field><p class="text-muted text-body">{w('networkHint')}</p>
           {:else}<p class="font-medium text-body">{receive.chain === 'Icp' ? 'Internet Computer' : receive.chain} {receive.network}</p>{/if}
-          {#if receive.qr}<img src={receive.qr} alt={w('receive')} class="size-48" />{/if}
+          {#if receive.qr}<QrImage src={receive.qr} alt={w('receive')} size={192} imgClass="size-48" testid="wallet-receive-qr" />{/if}
           <p class="font-mono text-body break-all select-all" dir="ltr">{receive.text}</p>
           <CopyButton class={buttonClass('primary', 'sm')} value={() => receive.text} label={t('copy')} />{#if receive.owner}<dl class="grid w-full gap-2 text-callout break-all"
               ><dt>Owner</dt><dd class="font-mono">{receive.owner}</dd><dt>Subaccount</dt><dd class="font-mono">{receive.subaccount}</dd><dt

@@ -93,7 +93,7 @@ const APP_PROTOCOL: &str = "dmsg-app/1";
 const MAX_REQUEST: usize = 16 * 1024 * 1024;
 
 /// The JSON-RPC methods of `/app/v1` and `/ws/app/v1`.
-const METHODS: [&str; 79] = [
+const METHODS: [&str; 80] = [
     "session/status",
     "session/login",
     "session/login_result",
@@ -119,6 +119,7 @@ const METHODS: [&str; 79] = [
     "device/pair_request",
     "device/pair_inspect",
     "device/pair_scan",
+    "qr/png",
     "device/pair_invite",
     "device/join_invitation",
     "device/saved_invitation",
@@ -399,6 +400,7 @@ fn local_method(method: &str) -> bool {
             "app/initialize"
                 | "app/activity"
                 | "app/network"
+                | "qr/png"
                 | "events/poll"
                 | "daemon/status"
                 | "daemon/stop"
@@ -1986,6 +1988,13 @@ impl Daemon {
                 preview["token"] = json!(token);
                 Ok(preview)
             }
+            "qr/png" => {
+                let payload = text(params, "text")?;
+                let qr = tokio::task::spawn_blocking(move || dmsg_client::qr::png_data(&payload))
+                    .await
+                    .map_err(|e| Error::Unavailable(e.to_string()))??;
+                Ok(json!({ "qr": qr }))
+            }
             "device/pair_inspect" => self.device_request_preview(&text(params, "token")?).await,
             "device/join_invitation" => {
                 let h = self.hold();
@@ -3288,6 +3297,7 @@ mod tests {
             "files/preferences",
             "channel/list",
             "channel/pq_status",
+            "qr/png",
             "secrets/ref",
             "secrets/policies/list",
             "secrets/uses/get",

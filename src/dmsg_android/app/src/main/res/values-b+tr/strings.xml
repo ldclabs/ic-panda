@@ -2621,4 +2621,5 @@
         <item quantity="other">"%1$s dakika"</item>
         <item quantity="one">"%1$s dakika"</item>
     </plurals>
+    <string name="qr_tap_to_enlarge" formatted="false">"QR kodu büyütmek için dokunun"</string>
 </resources>

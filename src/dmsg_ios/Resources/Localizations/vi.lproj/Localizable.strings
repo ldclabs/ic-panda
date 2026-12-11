@@ -576,6 +576,8 @@
 	<string>Mã kênh</string>
 	<key>Channel copies have no expiry, retrieval limit or recall. Recipients can keep independent copies.</key>
 	<string>Bản sao kênh không có thời hạn sử dụng, giới hạn truy xuất hoặc thu hồi. Người nhận có thể giữ các bản sao độc lập.</string>
+	<key>Channel invitation QR code</key>
+	<string>Mã QR lời mời kênh</string>
 	<key>Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.</key>
 	<string>Giới hạn áp dụng cho các kênh bạn tạo hoặc tài trợ. Chữ ký thiết bị thông thường không dùng hạn mức hằng tháng.</string>
 	<key>Channel snapshot</key>
@@ -3554,6 +3556,8 @@
 	<string>Thẻ, cách nhau bằng dấu phẩy</string>
 	<key>Take photo or video</key>
 	<string>Chụp ảnh hoặc quay video</string>
+	<key>Tap to enlarge QR code</key>
+	<string>Chạm để phóng to mã QR</string>
 	<key>Team, Family</key>
 	<string>Team, Family</string>
 	<key>Technical details</key>

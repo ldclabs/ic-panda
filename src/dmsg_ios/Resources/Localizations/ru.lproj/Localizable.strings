@@ -576,6 +576,8 @@
 	<string>ID канала</string>
 	<key>Channel copies have no expiry, retrieval limit or recall. Recipients can keep independent copies.</key>
 	<string>У копий в канале нет срока действия, лимита получения или возможности изъятия. Получатели могут сохранять независимые копии.</string>
+	<key>Channel invitation QR code</key>
+	<string>QR-код приглашения в канал</string>
 	<key>Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.</key>
 	<string>Лимиты относятся к каналам, которые вы создаёте или финансируете. Обычные подписи устройств не расходуют месячный лимит.</string>
 	<key>Channel snapshot</key>
@@ -3554,6 +3556,8 @@
 	<string>Метки через запятую</string>
 	<key>Take photo or video</key>
 	<string>Снять фото или видео</string>
+	<key>Tap to enlarge QR code</key>
+	<string>Нажмите, чтобы увеличить QR-код</string>
 	<key>Team, Family</key>
 	<string>Команда, Семья</string>
 	<key>Technical details</key>

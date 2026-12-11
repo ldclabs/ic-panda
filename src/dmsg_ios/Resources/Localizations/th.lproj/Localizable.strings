@@ -576,6 +576,8 @@
 	<string>รหัสช่อง</string>
 	<key>Channel copies have no expiry, retrieval limit or recall. Recipients can keep independent copies.</key>
 	<string>สำเนาของช่องไม่มีวันหมดอายุ ขีดจำกัดในการเรียกคืน หรือการเรียกคืน ผู้รับสามารถเก็บสำเนาได้โดยอิสระ</string>
+	<key>Channel invitation QR code</key>
+	<string>คิวอาร์โค้ดคำเชิญแชนเนล</string>
 	<key>Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.</key>
 	<string>ขีดจำกัดใช้กับช่องที่คุณสร้างหรือสนับสนุน ลายเซ็นอุปกรณ์ทั่วไปไม่ใช้โควตารายเดือน</string>
 	<key>Channel snapshot</key>
@@ -3554,6 +3556,8 @@
 	<string>แท็ก คั่นด้วยเครื่องหมายจุลภาค</string>
 	<key>Take photo or video</key>
 	<string>ถ่ายรูปหรือวิดีโอ</string>
+	<key>Tap to enlarge QR code</key>
+	<string>แตะเพื่อขยายคิวอาร์โค้ด</string>
 	<key>Team, Family</key>
 	<string>Team, Family</string>
 	<key>Technical details</key>

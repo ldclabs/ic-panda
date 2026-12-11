@@ -2615,4 +2615,5 @@
     <plurals name="minutes">
         <item quantity="other">"%1$s分"</item>
     </plurals>
+    <string name="qr_tap_to_enlarge" formatted="false">"タップして QR コードを拡大"</string>
 </resources>

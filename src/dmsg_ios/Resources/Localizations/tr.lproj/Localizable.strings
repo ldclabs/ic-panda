@@ -576,6 +576,8 @@
 	<string>Kanal kimliği</string>
 	<key>Channel copies have no expiry, retrieval limit or recall. Recipients can keep independent copies.</key>
 	<string>Kanal kopyalarının geçerlilik süresi, geri alma sınırı veya geri çağırma sınırı yoktur. Alıcılar bağımsız kopyaları saklayabilir.</string>
+	<key>Channel invitation QR code</key>
+	<string>Kanal daveti QR kodu</string>
 	<key>Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.</key>
 	<string>Sınırlar, oluşturduğunuz veya finanse ettiğiniz kanallar için geçerlidir. Normal cihaz imzaları aylık kotayı tüketmez.</string>
 	<key>Channel snapshot</key>
@@ -3554,6 +3556,8 @@
 	<string>Virgülle ayrılmış etiketler</string>
 	<key>Take photo or video</key>
 	<string>Fotoğraf veya video çek</string>
+	<key>Tap to enlarge QR code</key>
+	<string>QR kodu büyütmek için dokunun</string>
 	<key>Team, Family</key>
 	<string>Team, Family</string>
 	<key>Technical details</key>

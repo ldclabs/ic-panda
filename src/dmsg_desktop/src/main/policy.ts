@@ -115,6 +115,7 @@ export const WINDOW_METHODS = new Set([
   'device/pair_request',
   'device/pair_inspect',
   'device/pair_scan',
+  'qr/png',
   'device/pair_invite',
   'device/join_invitation',
   'device/saved_invitation',

@@ -576,6 +576,8 @@
 	<string>Channel ID</string>
 	<key>Channel copies have no expiry, retrieval limit or recall. Recipients can keep independent copies.</key>
 	<string>Ang mga kopya ng channel ay walang expiry, retrieval limit o recall. Ang mga tatanggap ay maaaring magtago ng mga independiyenteng kopya.</string>
+	<key>Channel invitation QR code</key>
+	<string>QR code ng imbitasyon sa channel</string>
 	<key>Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.</key>
 	<string>Ang limitasyon ay para sa mga channel na ginawa o sinuportahan mo. Hindi gumagamit ng buwanang quota ang karaniwang lagda ng device.</string>
 	<key>Channel snapshot</key>
@@ -3554,6 +3556,8 @@
 	<string>Mga tag, na pinaghihiwalay ng mga kuwit</string>
 	<key>Take photo or video</key>
 	<string>Kumuha ng larawan o video</string>
+	<key>Tap to enlarge QR code</key>
+	<string>I-tap para palakihin ang QR code</string>
 	<key>Team, Family</key>
 	<string>Team, Family</string>
 	<key>Technical details</key>

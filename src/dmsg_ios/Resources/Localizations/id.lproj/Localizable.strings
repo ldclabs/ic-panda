@@ -576,6 +576,8 @@
 	<string>ID Saluran</string>
 	<key>Channel copies have no expiry, retrieval limit or recall. Recipients can keep independent copies.</key>
 	<string>Salinan saluran tidak memiliki masa berlaku, batas pengambilan, atau penarikan kembali. Penerima dapat menyimpan salinan independen.</string>
+	<key>Channel invitation QR code</key>
+	<string>Kode QR undangan saluran</string>
 	<key>Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.</key>
 	<string>Batas kanal berlaku untuk kanal yang Anda buat atau sponsori. Tanda tangan perangkat biasa tidak memakai kuota bulanan.</string>
 	<key>Channel snapshot</key>
@@ -3554,6 +3556,8 @@
 	<string>Tag, dipisahkan dengan koma</string>
 	<key>Take photo or video</key>
 	<string>Ambil foto atau video</string>
+	<key>Tap to enlarge QR code</key>
+	<string>Ketuk untuk memperbesar kode QR</string>
 	<key>Team, Family</key>
 	<string>Team, Family</string>
 	<key>Technical details</key>

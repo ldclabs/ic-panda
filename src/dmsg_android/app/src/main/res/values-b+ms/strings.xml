@@ -2615,4 +2615,5 @@
     <plurals name="minutes">
         <item quantity="other">"%1$s minit"</item>
     </plurals>
+    <string name="qr_tap_to_enlarge" formatted="false">"Ketik untuk besarkan kod QR"</string>
 </resources>

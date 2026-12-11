@@ -448,8 +448,7 @@ struct SuccessionRequestView: View {
             if let made {
                 Section {
                     if let image {
-                        Image(uiImage: image).interpolation(.none).resizable().scaledToFit().frame(maxWidth: 240).frame(maxWidth: .infinity)
-                            .accessibilityLabel("Device replacement request QR code")
+                        ZoomableQRCodeView(image: image, label: String(localized: "Device replacement request QR code"))
                     }
                     Text("On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.")
                         .font(.footnote).foregroundStyle(.secondary)

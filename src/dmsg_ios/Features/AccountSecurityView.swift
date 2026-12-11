@@ -246,6 +246,9 @@ struct AccountSecurityView: View {
                 SettingsAction("Generate paper card") { Task { await generatePqKit() } }.disabled(busy || submitted)
                 if let kit = generatedKit {
                     NoticeBar(text: String(localized: "Write down or print this card and store it offline. The secret seed is never saved on this device."))
+                    if let qr = QRCode.image(kit.cardText) {
+                        ZoomableQRCodeView(image: qr, label: String(localized: "PQ Recovery Kit (paper card)"), maxWidth: 220)
+                    }
                     FingerprintRow(title: "PQ Recovery Kit (paper card)", value: kit.cardText)
                     CopyButton("Copy", value: kit.cardText, centered: true)
                     SettingsField("Confirm paper card") {

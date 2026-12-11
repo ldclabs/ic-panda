@@ -13,7 +13,7 @@ struct LoginBindingRequestView: View {
             Button("Create binding request") { Task { await create() } }.disabled(!validMessageAccount(account))
             if let issued, issued.account == account {
                 if let principal = model.session?.principal { FingerprintRow(title: "Login identity", value: principal) }
-                if let qr = QRCode.image(issued.token) { Image(uiImage: qr).interpolation(.none).resizable().scaledToFit().frame(maxWidth: 240).accessibilityLabel("Share binding request") }
+                if let qr = QRCode.image(issued.token) { ZoomableQRCodeView(image: qr, label: String(localized: "Share binding request")) }
                 ShareLink(item: issued.token) { Label("Share binding request", systemImage: "square.and.arrow.up") }
                 CopyButton("Copy binding request", value: issued.token)
                 Button("Accept approved binding") { Task { await accept(issued.account) } }

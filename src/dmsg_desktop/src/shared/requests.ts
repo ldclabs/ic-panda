@@ -9,7 +9,7 @@ export const READ_METHODS = new Set([
   'account/show', 'account/security', 'recovery/status', 'recovery/verify_pq_kit', 'device/moved_list',
   'device/successions', 'device/succession_review', 'transfer/status', 'nearby/status',
   'device/pair_inspect', 'device/pair_invite_status', 'device/saved_invitation',
-  'device/pair_scan',
+  'device/pair_scan', 'qr/png',
   'vault/templates', 'vault/list', 'vault/browse', 'vault/show', 'vault/tags', 'vault/history', 'vault/conflicts', 'vault/health', 'vault/reveal', 'vault/otp',
   'files/list', 'files/tree', 'files/show', 'files/search', 'files/search_listing', 'files/tags', 'files/preview', 'files/open_list',
   'files/usage', 'files/local_only', 'files/backup_status', 'files/download_status', 'files/cloud_list', 'files/cloud_status', 'files/cloud_usage',

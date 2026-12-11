@@ -576,6 +576,8 @@
 	<string>Channel ID</string>
 	<key>Channel copies have no expiry, retrieval limit or recall. Recipients can keep independent copies.</key>
 	<string>Channel copies have no expiry, retrieval limit or recall. Recipients can keep independent copies.</string>
+	<key>Channel invitation QR code</key>
+	<string>Channel invitation QR code</string>
 	<key>Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.</key>
 	<string>Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.</string>
 	<key>Channel snapshot</key>
@@ -3554,6 +3556,8 @@
 	<string>Tags, separated by commas</string>
 	<key>Take photo or video</key>
 	<string>Take photo or video</string>
+	<key>Tap to enlarge QR code</key>
+	<string>Tap to enlarge QR code</string>
 	<key>Team, Family</key>
 	<string>Team, Family</string>
 	<key>Technical details</key>

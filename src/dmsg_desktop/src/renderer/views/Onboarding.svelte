@@ -8,6 +8,7 @@
   import { accountJoinRequested, deviceRequestQr } from '../shell/session'
   import Checkbox from '../components/Checkbox.svelte'
   import Dialog from '../components/Dialog.svelte'
+  import QrImage from '../components/QrImage.svelte'
   import Icon from '../components/Icon.svelte'
   import SecretInput from '../components/SecretInput.svelte'
   import Id from '../components/page/Id.svelte'
@@ -154,7 +155,7 @@
           <button class={buttonClass('secondary')} disabled={busy || !account.trim()} onclick={bindRequest}>{t(token ? 'refresh' : 'bindRequest')}</button>
         </div>
         {#if token}
-          {#if bindingQr}<img src={bindingQr} alt={t('bindRequest')} width="224" height="224" class="max-w-full rounded-lg bg-white p-2 [image-rendering:pixelated]" data-testid="binding-qr" />{/if}
+          {#if bindingQr}<QrImage src={bindingQr} alt={t('bindRequest')} size={224} class="justify-self-start" testid="binding-qr" />{/if}
           <p>{t('principalShown')} <Id id={status.principal} full wrap /></p>
           <CopyButton class={buttonClass('secondary', 'sm', 'justify-self-start')} value={() => token} label={`${t('copy')} · ${t('requestToken')}`} />
           <Collapsible>
@@ -182,7 +183,7 @@
         <Notice>
           <p>{t('pairHint')}</p>
           {#if pairing.qr}
-            <img src={pairing.qr} alt={t('pairRequest')} width="224" height="224" class="mt-2 rounded-lg bg-white p-2" data-testid="pair-qr" />
+            <QrImage src={pairing.qr} alt={t('pairRequest')} size={224} class="mt-2" testid="pair-qr" />
           {/if}
           <p class="mt-1.5 font-mono text-code break-all select-all" data-testid="pair-token">{pairing.token}</p>
           <p class="mt-1.5">{t('device')}: <b class="font-mono text-code">{pairing.device_id}</b></p>
@@ -198,7 +199,7 @@
             <Notice testid="succession-request-made">
               <p>{t('successionRequestShown')}</p>
               {#if succession.qr}
-                <img src={succession.qr} alt={t('requestToken')} width="224" height="224" class="mt-2 rounded-lg bg-white p-2" data-testid="succession-qr" />
+                <QrImage src={succession.qr} alt={t('requestToken')} size={224} class="mt-2" testid="succession-qr" />
               {/if}
               <p class="mt-1.5">{t('device')}: <b class="font-mono text-code">{succession.device_id}</b></p>
               <p class="mt-1.5 flex flex-wrap gap-1">

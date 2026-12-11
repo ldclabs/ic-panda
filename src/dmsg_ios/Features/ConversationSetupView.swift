@@ -136,9 +136,12 @@ struct ChannelInvitationView: View {
             if working { ProgressView() }
             SettingsAction("Share invitation", systemImage: "square.and.arrow.up", prominent: true) { Task { await share() } }
                 .disabled(!validMessageAccount(account) || working).accessibilityIdentifier("channel.invitation.share")
-            if invitation != nil {
+            if let invitation {
                 Label("Invitation created", systemImage: "checkmark.circle").font(.footnote).foregroundStyle(.secondary)
                     .accessibilityIdentifier("channel.invitation.ready")
+                if let qr = QRCode.image(invitation) {
+                    ZoomableQRCodeView(image: qr, label: String(localized: "Channel invitation QR code"), maxWidth: 220)
+                }
             }
         }.privateScreen().navigationTitle("Invite member")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } }

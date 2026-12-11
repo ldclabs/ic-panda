@@ -1121,6 +1121,7 @@ const methods = {
   'channel/list': () => [channel, ...legacyDrafts],
   'channel/show': (p) => legacyDrafts.find((d) => d.id === p.id) ?? channel,
   'channel/pq_status': () => ({ effective: true, total_recipients: 2, pq_recipients: 2 }),
+  'qr/png': () => ({ qr: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=' }),
   'channel/sync': () => ({ through: channel.message_cursor, received: 0 }),
   'channel/queue': p => ({ message_id: p.message_id }),
   'channel/delete_legacy_draft': (p) => {

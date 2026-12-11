@@ -2615,4 +2615,5 @@
     <plurals name="minutes">
         <item quantity="other">"%1$s分钟"</item>
     </plurals>
+    <string name="qr_tap_to_enlarge" formatted="false">"轻点放大二维码"</string>
 </resources>

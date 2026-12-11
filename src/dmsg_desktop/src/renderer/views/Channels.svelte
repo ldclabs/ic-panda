@@ -21,6 +21,7 @@
   import { messagePreview, type HighlightSpan } from '../components/highlight'
   import Icon from '../components/Icon.svelte'
   import Locked from '../components/page/Locked.svelte'
+  import Pill from '../components/page/Pill.svelte'
   import Field from '../components/page/Field.svelte'
   import PaneHandle from '../components/PaneHandle.svelte'
   import TargetMenu from '../components/TargetMenu.svelte'
@@ -158,6 +159,30 @@
   const me = $derived<string | undefined>(status?.account)
   const ledger = $derived(channel?.ledger)
   const can = $derived(powers(ledger, me))
+  type ChannelPqStatus = { effective: boolean; total_recipients: number; pq_recipients: number }
+  let pqState = $state<{ channelId: string; value: ChannelPqStatus } | null>(null)
+  const currentPq = $derived(pqState && pqState.channelId === channel?.id ? pqState.value : null)
+  const pqKey = $derived(
+    channel?.id && ledger
+      ? `${channel.id}:${ledger.epoch}:${ledger.status}:${Object.keys(ledger.members ?? {}).length}`
+      : ''
+  )
+  let pqRequest = 0
+  $effect(() => {
+    const key = pqKey
+    const channelId = key ? key.slice(0, key.indexOf(':')) : ''
+    if (!channelId) {
+      pqState = null
+      return
+    }
+    if (untrack(() => pqState)?.channelId !== channelId) pqState = null
+    const req = ++pqRequest
+    void call<ChannelPqStatus>('channel/pq_status', { id: channelId })
+      .then((value) => {
+        if (alive && req === pqRequest) pqState = { channelId, value }
+      })
+      .catch(() => {})
+  })
   const trimmedListQuery = $derived(query.trim())
   const activeChannelHits = $derived(listSearchHits && listSearchHits.key === trimmedListQuery ? listSearchHits.map : null)
   const activeCrossMessages = $derived(crossMessageGroups && crossMessageGroups.key === trimmedListQuery ? crossMessageGroups.groups : [])
@@ -856,10 +881,17 @@
 
   /** An invitation by account ID or name, after a new epoch when what was written stays from the invited account. */
   async function invite(target: string, role: string, fresh: boolean): Promise<any | null> {
+    const channelId = channel?.id
+    if (!channelId) return null
     try {
       const account = await accountOf(target)
-      if (fresh) await rekey()
-      return await call('channel/invite', { id: channel.id, account, role })
+      if (!alive || channel?.id !== channelId) return null
+      if (fresh) {
+        const view: any = await call('channel/rekey', { id: channelId })
+        toast(() => t('rekeyed', { epoch: view.ledger?.epoch }))
+        if (!alive || channel?.id !== channelId) return null
+      }
+      return await call('channel/invite', { id: channelId, account, role })
     } catch (e) {
       fail(e)
       return null
@@ -1210,11 +1242,19 @@
               {#if channel.muted}<Icon name="eye-off" class="size-3.5 shrink-0 text-faint" />{/if}
             </div>
             {#if ledger}
-              <p class="truncate text-callout text-muted">
-                {t(kindLabel[ledger.type] ?? 'collaboration')} · {t('memberCount', { n: Object.keys(ledger.members).length })}{me && ledger.members[me]
-                  ? ` · ${t(roleLabel[ledger.members[me].role] ?? 'roleMember')}`
-                  : ''}{channel.billing?.billing_account && channel.billing.billing_account !== ledger.owner ? ` · ${t('paidBy', { name: label(channel.billing.billing_account) })}` : ''}
-              </p>
+              <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <p class="min-w-0 truncate text-callout text-muted">
+                  {t(kindLabel[ledger.type] ?? 'collaboration')} · {t('memberCount', { n: Object.keys(ledger.members).length })}{me && ledger.members[me]
+                    ? ` · ${t(roleLabel[ledger.members[me].role] ?? 'roleMember')}`
+                    : ''}{channel.billing?.billing_account && channel.billing.billing_account !== ledger.owner ? ` · ${t('paidBy', { name: label(channel.billing.billing_account) })}` : ''}
+                </p>
+                {#if currentPq}
+                  <Pill tone={currentPq.effective ? 'ok' : 'neutral'} testid="channel-pq-status">
+                    <Icon name="lock" />
+                    {currentPq.effective ? t('channelPqProtected') : t('channelPqPartial', { pq: currentPq.pq_recipients, total: currentPq.total_recipients })}
+                  </Pill>
+                {/if}
+              </div>
             {/if}
           </div>
           <Tooltip content={t('searchMessages')}>

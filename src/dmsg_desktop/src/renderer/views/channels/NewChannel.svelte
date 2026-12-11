@@ -6,6 +6,7 @@
   import Dialog from '../../components/Dialog.svelte'
   import type { Glyph } from '../../components/glyphs'
   import Icon from '../../components/Icon.svelte'
+  import QrImage from '../../components/QrImage.svelte'
   import Id from '../../components/page/Id.svelte'
   import { buttonClass } from '../../components/ui'
   import { t } from '../../i18n/index.svelte'
@@ -44,7 +45,7 @@
   let busy = $state(false)
   let failure = $state.raw<unknown>(null)
   const error = $derived(failure ? errorText(failure) : '')
-  type DirectInvite = { kind: 'created'; channel: string; account: string } | { kind: 'invited'; link: string }
+  type DirectInvite = { kind: 'created'; channel: string; account: string } | { kind: 'invited'; link: string; qr: string | null }
   let direct = $state.raw<DirectInvite | null>(null)
   let generation = 0
   onDestroy(() => { generation++ })
@@ -110,8 +111,12 @@
       }
       const packet = await call('channel/invite', { id: direct.channel, account: direct.account })
       if (current()) {
+        const link = invitationLink(packet)
         onDirectInvited?.(direct.channel, direct.account)
-        direct = { kind: 'invited', link: invitationLink(packet) }
+        direct = { kind: 'invited', link, qr: null }
+        void call<{ qr?: string }>('qr/png', { text: link })
+          .then((res) => { if (current() && direct?.kind === 'invited' && direct.link === link) direct = { kind: 'invited', link, qr: res?.qr ?? null } })
+          .catch(() => {})
       }
     } catch (e) {
       if (current()) failure = e
@@ -127,8 +132,11 @@
 <Dialog bind:open title={tab === 'create' ? t('newChannel') : t('joinChannel')} icon="channels" testid="channel-new-dialog">
   {#if direct?.kind === 'invited'}
     {@const link = direct.link}
-    <div class="grid gap-2" data-testid="channel-invitation-box">
+    <div class="grid gap-3" data-testid="channel-invitation-box">
       <p class="text-callout text-ink-2">{t('directInvited')}</p>
+      {#if direct.qr}
+        <QrImage src={direct.qr} alt={t('channelInvitationQr')} size={200} class="justify-self-center" testid="channel-invitation-qr" />
+      {/if}
       <TextField readonly value={link} label={t('invitation')} hideLabel mono class="text-caption" data-testid="channel-invitation-link" />
       <CopyButton class={buttonClass('secondary', 'sm', 'justify-self-start')} value={() => link} icon="link" label={t('copyLink')} />
     </div>
@@ -176,10 +184,12 @@
       <button
         class={buttonClass('primary')}
         disabled={busy || (!direct && (tab === 'create' ? (kind === 'direct' ? !target.trim() : !name.trim()) : !invitation.trim()))}
+        aria-busy={busy}
         onclick={submit}
         data-testid="channel-create"
       >
-        {direct ? t(error ? 'retry' : 'invite') : t(tab === 'create' ? 'create' : 'join')}
+        {#if busy}<Icon name="pending" class="motion-safe:animate-spin" />{/if}
+        {direct ? t(busy ? 'inviting' : error ? 'retry' : 'invite') : t(tab === 'create' ? 'create' : 'join')}
       </button>
     {/if}
   {/snippet}

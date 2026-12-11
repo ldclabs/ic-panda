@@ -10,6 +10,7 @@
   import Checkbox from '../components/Checkbox.svelte'
   import Collapsible from '../components/Collapsible.svelte'
   import Dialog from '../components/Dialog.svelte'
+  import QrImage from '../components/QrImage.svelte'
   import Icon from '../components/Icon.svelte'
   import DeviceAuthorization from './DeviceAuthorization.svelte'
   import SecretInput from '../components/SecretInput.svelte'
@@ -375,7 +376,7 @@
     {:else if made && editor === 'key-request'}
       <TextField label={`${t('device')} · ${t('thisDevice')}`} readonly value={made.device_id} mono />
       {#if made.key_id}<Fact label={t('approvalKey')}><Id id={made.key_id} full wrap /></Fact>{/if}
-      {#if made.qr}<img src={made.qr} alt={t('keyRequest')} width="200" height="200" class="max-w-full justify-self-center rounded-lg bg-white p-2" />{/if}
+      {#if made.qr}<QrImage src={made.qr} alt={t('keyRequest')} size={200} class="justify-self-center" testid="approval-key-qr" />{/if}
       <TextArea label={t('requestToken')} readonly rows={3} value={made.token} mono data-testid="approval-key-token" />
       <CopyButton class={buttonClass('secondary', 'sm', 'justify-self-start')} value={() => made.token} testid="approval-key-copy" label={t('copy')} />
     {:else}

@@ -576,6 +576,8 @@
 	<string>Kanal-ID</string>
 	<key>Channel copies have no expiry, retrieval limit or recall. Recipients can keep independent copies.</key>
 	<string>Kanalkopien haben kein Ablaufdatum, keine Abrufbeschränkung oder keinen Rückruf. Empfänger können unabhängige Kopien behalten.</string>
+	<key>Channel invitation QR code</key>
+	<string>QR-Code für Kanaleinladung</string>
 	<key>Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.</key>
 	<string>Die Limits gelten für Kanäle, die du erstellst oder finanzierst. Gewöhnliche Gerätesignaturen verbrauchen kein Monatskontingent.</string>
 	<key>Channel snapshot</key>
@@ -3554,6 +3556,8 @@
 	<string>Tags, durch Kommas getrennt</string>
 	<key>Take photo or video</key>
 	<string>Foto oder Video aufnehmen</string>
+	<key>Tap to enlarge QR code</key>
+	<string>Zum Vergrößern des QR-Codes tippen</string>
 	<key>Team, Family</key>
 	<string>Team, Familie</string>
 	<key>Technical details</key>

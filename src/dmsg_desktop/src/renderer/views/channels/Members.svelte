@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy, untrack } from 'svelte'
   import { DropdownMenu } from 'bits-ui'
   import { localeDir } from '../../../shared/locales'
   import ParticipantAvatar from './ParticipantAvatar.svelte'
@@ -8,12 +9,13 @@
   import { copyText } from '../../components/clipboard'
   import Dialog from '../../components/Dialog.svelte'
   import Icon from '../../components/Icon.svelte'
-  import Pill from '../../components/page/Pill.svelte'
+  import QrImage from '../../components/QrImage.svelte'
   import Segmented from '../../components/Segmented.svelte'
   import Tooltip from '../../components/Tooltip.svelte'
   import { iconButtonClass, buttonClass, cn, menuContentClass, menuItemClass } from '../../components/ui'
   import { locale, t } from '../../i18n/index.svelte'
-  import { call, when } from '../../rpc'
+  import { call, errorText, when } from '../../rpc'
+  import { toast } from '../../components/toast.svelte'
   import { shortId } from '../../shell/session'
   import { invitationLink, mayRotate, ordered, roleLabel, roles } from './channels'
   import { label } from './names.svelte'
@@ -54,28 +56,36 @@
     onClose: () => void
   } = $props()
 
+  let alive = true
+  onDestroy(() => { alive = false })
   let target = $state('')
   let pickerOpen = $state(false)
   let role = $state('member')
   let rekey = $state(false)
-  let invitation = $state<any>(null)
+  let inviting = $state(false)
+  let invitation = $state.raw<any>(null)
+  let invitationQr = $state<string | null>(null)
+  let qrDialog = $state<{ link: string; qr: string | null; loading: boolean } | null>(null)
   let removing = $state<any>(null)
-  let pqStatus = $state<{ effective: boolean; total_recipients: number; pq_recipients: number } | null>(null)
+  let inviteGeneration = 0
+  let qrGeneration = 0
+  let lastChannelId = $state<string | undefined>(undefined)
 
   const members = $derived(ordered(ledger))
+  const inviteBusy = $derived(busy || inviting)
 
   $effect(() => {
-    const channelId = channel?.id
-    void ledger?.epoch
-    void ledger?.status
-    void members.length
-    pqStatus = null
-    if (!channelId) return
-    let active = true
-    void call<{ effective: boolean; total_recipients: number; pq_recipients: number }>('channel/pq_status', { id: channelId })
-      .then((res) => { if (active) pqStatus = res })
-      .catch(() => {})
-    return () => { active = false }
+    const id = channel?.id
+    if (id === untrack(() => lastChannelId)) return
+    lastChannelId = id
+    inviteGeneration++
+    qrGeneration++
+    inviting = false
+    invitation = null
+    invitationQr = null
+    qrDialog = null
+    target = ''
+    rekey = false
   })
   /** Open invitations: those this device made carry their packet. */
   const open = $derived(
@@ -84,12 +94,51 @@
       .map(([id, i]: [string, any]) => ({ id, ...i, packet: channel.invites?.[id] ?? null }))
   )
 
+  async function loadInvitationQr(packet: any, run: number) {
+    const link = invitationLink(packet)
+    try {
+      const res = await call<{ qr?: string }>('qr/png', { text: link })
+      if (alive && run === inviteGeneration) {
+        invitationQr = res?.qr ?? null
+      }
+    } catch {
+      // Text link and copy actions remain available if QR rendering fails.
+    }
+  }
+
+  async function openPacketQr(packet: any) {
+    const link = invitationLink(packet)
+    const run = ++qrGeneration
+    qrDialog = { link, qr: null, loading: true }
+    try {
+      const res = await call<{ qr?: string }>('qr/png', { text: link })
+      if (alive && run === qrGeneration && qrDialog) {
+        qrDialog = { link, qr: res?.qr ?? null, loading: false }
+      }
+    } catch (e) {
+      if (alive && run === qrGeneration) {
+        qrDialog = null
+        toast(() => errorText(e))
+      }
+    }
+  }
+
   async function invite() {
-    const made = await onInvite(target.trim(), role, rekey && ledger.status === 'active')
-    if (made) {
-      invitation = made
-      target = ''
-      rekey = false
+    if (inviteBusy || !target.trim()) return
+    const run = ++inviteGeneration
+    inviting = true
+    try {
+      const made = await onInvite(target.trim(), role, rekey && ledger.status === 'active')
+      if (!alive || run !== inviteGeneration) return
+      if (made) {
+        invitation = made
+        invitationQr = null
+        target = ''
+        rekey = false
+        void loadInvitationQr(made, run)
+      }
+    } finally {
+      if (alive && run === inviteGeneration) inviting = false
     }
   }
 
@@ -98,11 +147,14 @@
 </script>
 
 {#snippet handOver(packet: any)}
-  <div class="grid gap-1.5 rounded-xl border border-line bg-surface p-2.5" data-testid="channel-invitation-box">
+  <div class="grid gap-2 rounded-xl border border-line bg-surface p-2.5" data-testid="channel-invitation-box">
     <p class="text-caption text-muted">{t('invitationHint')}</p>
+    {#if invitationQr}
+      <QrImage src={invitationQr} alt={t('channelInvitationQr')} size={152} class="justify-self-center" testid="channel-invitation-qr" />
+    {/if}
     <input readonly value={invitationLink(packet)} class="font-mono text-code" data-testid="channel-invitation-link" />
     <textarea readonly class="hidden" data-testid="channel-invitation">{JSON.stringify(packet)}</textarea>
-    <div class="flex gap-1.5">
+    <div class="flex flex-wrap gap-1.5">
       <CopyButton class={buttonClass('secondary', 'sm')} value={() => invitationLink(packet)} testid="invitation-copy-link" icon="link" label={t('copyLink')} />
       <CopyButton class={buttonClass('ghost', 'sm')} value={() => JSON.stringify(packet)} label={t('copyJson')} />
     </div>
@@ -116,13 +168,6 @@
     <span class="inline-flex shrink-0 items-center gap-1 text-caption text-faint" data-testid="channel-epoch"><Icon name="epoch" class="size-3" />{t('epochN', { n: ledger.epoch })}</span>
     <button class={iconButtonClass('ghost', 'lg')} aria-label={t('close')} onclick={onClose}><Icon name="close" /></button>
   </header>
-  {#if pqStatus}
-    <div class="border-b border-line px-3 py-2" data-testid="channel-pq-status">
-      <Pill tone={pqStatus.effective ? 'ok' : 'neutral'}>
-        {pqStatus.effective ? t('channelPqProtected') : t('channelPqPartial', { pq: pqStatus.pq_recipients, total: pqStatus.total_recipients })}
-      </Pill>
-    </div>
-  {/if}
   <ul class="min-h-0 flex-1 overflow-y-auto p-2">
     {#each members as member (member.account)}
       {@const editable = member.account !== me && member.role !== 'owner' && (owner || removable(member) || (manages && member.joined_epoch > 1))}
@@ -217,35 +262,57 @@
             <p class="truncate text-callout"><bdi>{label(item.account, false)}</bdi></p>
             <p class="text-caption text-faint">{t(roleLabel[item.role] ?? 'roleMember')} · {t('expires')} {when(item.expires_at)}</p>
           </div>
-          {#if item.packet}
-            <Tooltip content={t('copyLink')}>
-              {#snippet children(props)}
-                <CopyButton {...props} class={iconButtonClass('ghost', 'md')} aria-label={t('copyLink')} value={() => invitationLink(item.packet)} icon="link" />
-              {/snippet}
-            </Tooltip>
-          {/if}
-          {#if manages}
-            <Tooltip content={t('withdrawInvitation')}>
-              {#snippet children(props)}
-                <button
-                  {...props}
-                  class={iconButtonClass('ghost', 'md')}
-                  aria-label={t('withdrawInvitation')}
-                  disabled={busy}
-                  onclick={() => onControl({ type: 'revoke_invite', invitation_id: item.id })}
-                  data-testid="invitation-revoke"><Icon name="close" /></button
-                >
-              {/snippet}
-            </Tooltip>
-          {/if}
+          <div class="flex shrink-0 items-center">
+            {#if item.packet}
+              <Tooltip content={t('showQr')}>
+                {#snippet children(props)}
+                  <button
+                    {...props}
+                    type="button"
+                    class={iconButtonClass('ghost', 'md')}
+                    aria-label={t('showQr')}
+                    onclick={() => void openPacketQr(item.packet)}
+                    data-testid="invitation-show-qr"
+                  ><Icon name="pair" /></button>
+                {/snippet}
+              </Tooltip>
+              <Tooltip content={t('copyLink')}>
+                {#snippet children(props)}
+                  <CopyButton {...props} class={iconButtonClass('ghost', 'md')} aria-label={t('copyLink')} value={() => invitationLink(item.packet)} icon="link" />
+                {/snippet}
+              </Tooltip>
+            {/if}
+            {#if manages}
+              <Tooltip content={t('withdrawInvitation')}>
+                {#snippet children(props)}
+                  <button
+                    {...props}
+                    class={iconButtonClass('ghost', 'md')}
+                    aria-label={t('withdrawInvitation')}
+                    disabled={busy}
+                    onclick={() => onControl({ type: 'revoke_invite', invitation_id: item.id })}
+                    data-testid="invitation-revoke"><Icon name="close" /></button
+                  >
+                {/snippet}
+              </Tooltip>
+            {/if}
+          </div>
         </li>
       {/each}
     {/if}
   </ul>
   {#if manages && ledger.status !== 'archived'}
-    <div class="grid gap-2 border-t border-line p-3">
+    <div class="grid max-h-[70%] shrink-0 gap-2 overflow-y-auto border-t border-line p-3">
       <div class="flex gap-1.5">
-        <input bind:value={target} placeholder={t('accountOrName')} class="min-w-0 font-mono text-code placeholder:font-sans" spellcheck="false" data-testid="invite-account" />
+        <input
+          bind:value={target}
+          disabled={inviteBusy}
+          placeholder={t('accountOrName')}
+          class="min-w-0 font-mono text-code placeholder:font-sans"
+          spellcheck="false"
+          onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void invite() } }}
+          data-testid="invite-account"
+        />
         <Tooltip content={t('contactsPickerLabel')}>
           {#snippet children(props)}
             <button
@@ -253,7 +320,7 @@
               type="button"
               class={iconButtonClass('secondary', 'md')}
               aria-label={t('contactsPickerLabel')}
-              disabled={busy}
+              disabled={inviteBusy}
               onclick={() => (pickerOpen = true)}
               data-testid="invite-contact-picker"
             >
@@ -261,10 +328,14 @@
             </button>
           {/snippet}
         </Tooltip>
-        <button class={buttonClass('secondary')} disabled={busy || !target.trim()} onclick={invite} data-testid="invite-submit">{t('invite')}</button>
+        <button type="button" class={buttonClass('secondary')} disabled={inviteBusy || !target.trim()} aria-busy={inviting} onclick={invite} data-testid="invite-submit">
+          {#if inviting}<Icon name="pending" class="motion-safe:animate-spin" />{/if}
+          {t(inviting ? 'inviting' : 'invite')}
+        </button>
       </div>
       <Segmented
         bind:value={role}
+        disabled={inviteBusy}
         options={[
           { value: 'member', label: t('roleMember') },
           { value: 'publisher', label: t('rolePublisher') }
@@ -274,7 +345,7 @@
       />
       {#if ledger.status === 'active'}
         <p class="text-caption text-faint" data-testid="invite-reads">{t('inviteReads', { epoch: rekey ? ledger.epoch + 1 : ledger.epoch })}</p>
-        {#if rotates}<Checkbox bind:checked={rekey} class="text-callout" testid="invite-rekey">{t('inviteRekey')}</Checkbox>{/if}
+        {#if rotates}<Checkbox bind:checked={rekey} disabled={inviteBusy} class="text-callout" testid="invite-rekey">{t('inviteRekey')}</Checkbox>{/if}
       {:else}
         <p class="text-caption text-faint" data-testid="invite-reads">{t('inviteNext')}</p>
       {/if}
@@ -282,6 +353,37 @@
     </div>
   {/if}
 </div>
+
+{#if qrDialog}
+  <Dialog
+    bind:open={() => !!qrDialog, (open) => { if (!open) { qrGeneration++; qrDialog = null } }}
+    title={t('channelInvitationQr')}
+    description={t('invitationHint')}
+    icon="pair"
+    wide
+    testid="qr-zoom-dialog"
+  >
+    <div class="grid justify-items-center gap-3 py-1">
+      {#if qrDialog.loading}
+        <p class="py-12 text-callout text-muted" role="status">{t('loading')}</p>
+      {:else if qrDialog.qr}
+        <div class="rounded-2xl border border-line bg-white p-4 shadow-control">
+          <img
+            src={qrDialog.qr}
+            alt={t('channelInvitationQr')}
+            class="block aspect-square size-[min(520px,calc(100vw-120px),calc(100vh-260px))] max-w-full [image-rendering:pixelated]"
+            data-testid="qr-zoom-image"
+          />
+        </div>
+      {/if}
+      <CopyButton class={buttonClass('secondary', 'sm')} value={() => qrDialog?.link ?? ''} icon="link" label={t('copyLink')} />
+    </div>
+    {#snippet footer()}
+      <span class="flex-1"></span>
+      <button type="button" class={buttonClass('secondary', 'sm')} onclick={() => { qrGeneration++; qrDialog = null }}>{t('close')}</button>
+    {/snippet}
+  </Dialog>
+{/if}
 
 {#if removing}
   <Dialog

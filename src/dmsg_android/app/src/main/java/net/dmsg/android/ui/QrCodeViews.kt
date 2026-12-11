@@ -19,6 +19,7 @@ import androidx.camera.view.CameraController
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -26,9 +27,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -48,8 +53,10 @@ import net.dmsg.core.scanQrLuma
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable fun QrCode(text: String) {
     var bitmap by remember(text) { mutableStateOf<ImageBitmap?>(null) }
+    var zoomed by remember(text) { mutableStateOf(false) }
     LaunchedEffect(text) {
         bitmap = withContext(Dispatchers.Default) {
             runCatching {
@@ -60,10 +67,68 @@ import java.util.concurrent.atomic.AtomicBoolean
             }.getOrNull()
         }
     }
-    bitmap?.let {
+    bitmap?.let { image ->
+        val description = str(R.string.text_device_request_qr_code_34cd075)
+        val enlargeLabel = str(R.string.qr_tap_to_enlarge)
         DetailCard {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Image(it, str(R.string.text_device_request_qr_code_34cd075), Modifier.fillMaxWidth().heightIn(max = 260.dp).padding(8.dp))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button, onClickLabel = enlargeLabel) { zoomed = true },
+                contentAlignment = Alignment.Center,
+            ) {
+                Surface(shape = MaterialTheme.shapes.small, color = Color.White) {
+                    Image(
+                        bitmap = image,
+                        contentDescription = description,
+                        modifier = Modifier
+                            .sizeIn(maxWidth = 260.dp, maxHeight = 260.dp)
+                            .fillMaxWidth()
+                            .aspectRatio(1f)
+                            .padding(8.dp),
+                        contentScale = ContentScale.Fit,
+                        filterQuality = FilterQuality.None,
+                    )
+                }
+            }
+        }
+        if (zoomed) {
+            Dialog(
+                onDismissRequest = { zoomed = false },
+                properties = DialogProperties(usePlatformDefaultWidth = false),
+            ) {
+                SyncSystemBars()
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.page) {
+                    Column(Modifier.fillMaxSize()) {
+                        TopAppBar(
+                            title = { Text(description, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            navigationIcon = {
+                                IconButton(onClick = { zoomed = false }) {
+                                    Icon(Icons.Outlined.Close, str(R.string.text_close_6cf4a77))
+                                }
+                            },
+                            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.page),
+                        )
+                        BoxWithConstraints(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .padding(horizontal = pageMargin(), vertical = 16.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            val side = minOf(maxWidth, maxHeight)
+                            Surface(shape = MaterialTheme.shapes.medium, color = Color.White) {
+                                Image(
+                                    bitmap = image,
+                                    contentDescription = description,
+                                    modifier = Modifier.size(side).padding(16.dp),
+                                    contentScale = ContentScale.Fit,
+                                    filterQuality = FilterQuality.None,
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     } ?: Notice(str(R.string.text_the_text_is_available_to_copy_while_the_qr_code_is_prepared_large_bc7825e))

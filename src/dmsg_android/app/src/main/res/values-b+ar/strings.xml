@@ -2645,4 +2645,5 @@
         <item quantity="many">"%1$s دقيقة"</item>
         <item quantity="other">"%1$s دقيقة"</item>
     </plurals>
+    <string name="qr_tap_to_enlarge" formatted="false">"اضغط لتكبير رمز QR"</string>
 </resources>

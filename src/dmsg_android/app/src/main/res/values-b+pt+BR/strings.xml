@@ -2627,4 +2627,5 @@
         <item quantity="other">"%1$s minutos"</item>
         <item quantity="many">"%1$s minutos"</item>
     </plurals>
+    <string name="qr_tap_to_enlarge" formatted="false">"Toque para ampliar o código QR"</string>
 </resources>

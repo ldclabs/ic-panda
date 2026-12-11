@@ -6,6 +6,7 @@
   import Icon from '../components/Icon.svelte'
   import Progress from '../components/Progress.svelte'
   import QrCamera from '../components/QrCamera.svelte'
+  import QrImage from '../components/QrImage.svelte'
   import Switch from '../components/Switch.svelte'
   import TextField from '../components/TextField.svelte'
   import Fact from '../components/page/Fact.svelte'
@@ -557,13 +558,12 @@
         {#if receiveView.state === 'waiting'}
           <div class="grid justify-items-center gap-3 rounded-xl border border-line bg-surface-2 p-4">
             {#if receiveView.qr}
-              <img
+              <QrImage
                 src={receiveView.qr}
                 alt={t('nearbyOfferQrAlt')}
-                width="224"
-                height="224"
-                class="size-[min(224px,calc(100vh-360px))] min-h-40 min-w-40 max-w-full rounded-lg bg-white p-2 [image-rendering:pixelated]"
-                data-testid="nearby-receive-qr"
+                size={224}
+                imgClass="size-[min(224px,calc(100vh-360px))] min-h-40 min-w-40"
+                testid="nearby-receive-qr"
               />
             {/if}
             <div class="flex w-full min-w-0 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5">

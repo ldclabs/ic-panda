@@ -576,6 +576,8 @@
 	<string>チャンネルID</string>
 	<key>Channel copies have no expiry, retrieval limit or recall. Recipients can keep independent copies.</key>
 	<string>チャネルのコピーには、有効期限、取得制限、またはリコールはありません。受信者は独立したコピーを保持できます。</string>
+	<key>Channel invitation QR code</key>
+	<string>チャンネル招待 QR コード</string>
 	<key>Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.</key>
 	<string>チャンネルの上限は、自分が作成または費用を負担するものが対象です。通常のデバイス署名は月間枠を消費しません。</string>
 	<key>Channel snapshot</key>
@@ -3554,6 +3556,8 @@
 	<string>カンマで区切られたタグ</string>
 	<key>Take photo or video</key>
 	<string>写真や動画を撮る</string>
+	<key>Tap to enlarge QR code</key>
+	<string>タップして QR コードを拡大</string>
 	<key>Team, Family</key>
 	<string>チーム, 家族</string>
 	<key>Technical details</key>

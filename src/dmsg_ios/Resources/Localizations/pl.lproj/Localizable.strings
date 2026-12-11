@@ -576,6 +576,8 @@
 	<string>Identyfikator kanału</string>
 	<key>Channel copies have no expiry, retrieval limit or recall. Recipients can keep independent copies.</key>
 	<string>Kopie kanałów nie mają terminu ważności, limitu pobierania ani możliwości wycofania. Odbiorcy mogą zachować niezależne kopie.</string>
+	<key>Channel invitation QR code</key>
+	<string>Kod QR zaproszenia do kanału</string>
 	<key>Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.</key>
 	<string>Limity dotyczą kanałów, które tworzysz lub finansujesz. Zwykłe podpisy urządzeń nie zużywają miesięcznej puli.</string>
 	<key>Channel snapshot</key>
@@ -3554,6 +3556,8 @@
 	<string>Tagi oddzielone przecinkami</string>
 	<key>Take photo or video</key>
 	<string>Zrób zdjęcie lub nagraj film</string>
+	<key>Tap to enlarge QR code</key>
+	<string>Stuknij, aby powiększyć kod QR</string>
 	<key>Team, Family</key>
 	<string>Team, Family</string>
 	<key>Technical details</key>

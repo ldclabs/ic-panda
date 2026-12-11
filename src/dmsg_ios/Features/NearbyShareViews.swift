@@ -89,14 +89,8 @@ struct NearbyReceiveSheet: View {
     @ViewBuilder private func waitingSections(_ receive: NearbyShareModel.ReceiveStatus) -> some View {
         Section {
             if let image = QRCode.image(receive.offer) {
-                Image(uiImage: image)
-                    .interpolation(.none)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: 220)
-                    .frame(maxWidth: .infinity)
+                ZoomableQRCodeView(image: image, label: String(localized: "Nearby receive QR code"), maxWidth: 220)
                     .padding(.vertical, 6)
-                    .accessibilityLabel("Nearby receive QR code")
             }
             CopyButton("Copy connection code", value: receive.offer, centered: true)
             LabeledContent("Connection") {

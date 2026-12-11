@@ -38,7 +38,7 @@ struct PairView: View {
                     Label("Open an existing account", systemImage: "person.crop.circle")
                 }.accessibilityIdentifier("pair.desktop")
                 if let token {
-                    if let image = qrImage { Image(uiImage: image).interpolation(.none).resizable().scaledToFit().frame(maxWidth: 240).frame(maxWidth: .infinity).accessibilityLabel("Device pairing request QR code") }
+                    if let image = qrImage { ZoomableQRCodeView(image: image, label: String(localized: "Device pairing request QR code")) }
                     FingerprintRow(title: "Device ID", value: groupedFingerprint(model.session?.deviceId ?? ""))
                     LabeledContent("Expires") { Text(expires, style: .relative) }
                     ShareLink(item: token) { SettingsActionLabel("Share pairing request", systemImage: "square.and.arrow.up") }
@@ -124,8 +124,7 @@ struct DeviceRequestCode: View {
     var keyId: String?
     var body: some View {
         if let image = QRCode.image(token) {
-            Image(uiImage: image).interpolation(.none).resizable().scaledToFit().frame(maxWidth: 240)
-                .frame(maxWidth: .infinity).accessibilityLabel("Device pairing request QR code")
+            ZoomableQRCodeView(image: image, label: String(localized: "Device pairing request QR code"))
         }
         if let deviceId { FingerprintRow(title: "Device ID", value: groupedFingerprint(deviceId)) }
         if let keyId { FingerprintRow(title: "Key fingerprint", value: groupedFingerprint(keyId)) }
@@ -258,6 +257,73 @@ enum QRCode {
     }
 }
 
+/// A crisp white-bordered QR code that expands to full-screen width when tapped,
+/// keeping dense post-quantum payloads scannable in both light and dark modes.
+struct ZoomableQRCodeView: View {
+    let image: UIImage
+    let label: String
+    var maxWidth: CGFloat = 240
+    @State private var zoomed = false
+
+    init(image: UIImage, label: String, maxWidth: CGFloat = 240) {
+        self.image = image
+        self.label = label
+        self.maxWidth = maxWidth
+    }
+
+    init?(text: String, label: String, maxWidth: CGFloat = 240) {
+        guard let rendered = QRCode.image(text) else { return nil }
+        self.image = rendered
+        self.label = label
+        self.maxWidth = maxWidth
+    }
+
+    var body: some View {
+        Button { zoomed = true } label: {
+            Image(uiImage: image)
+                .interpolation(.none)
+                .resizable()
+                .scaledToFit()
+                .padding(12)
+                .background(Color.white, in: RoundedRectangle(cornerRadius: Theme.radius))
+                .frame(maxWidth: maxWidth)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityHint(Text("Tap to enlarge QR code"))
+        .accessibilityIdentifier("qr.zoom.trigger")
+        .fullScreenCover(isPresented: $zoomed) {
+            NavigationStack {
+                GeometryReader { proxy in
+                    let side = max(0, min(proxy.size.width, proxy.size.height) - 32)
+                    ZStack {
+                        Theme.paper.ignoresSafeArea()
+                        Image(uiImage: image)
+                            .interpolation(.none)
+                            .resizable()
+                            .scaledToFit()
+                            .padding(16)
+                            .frame(width: side, height: side)
+                            .background(Color.white, in: RoundedRectangle(cornerRadius: Theme.radius))
+                            .accessibilityLabel(label)
+                            .accessibilityIdentifier("qr.zoom.image")
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .navigationTitle(label)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Close") { zoomed = false }
+                            .accessibilityIdentifier("qr.zoom.close")
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// The inviting device keeps both approvals in the same presentation.
 struct AccountInvitationHostView: View {
     private struct Invite: Decodable {
@@ -309,7 +375,7 @@ struct AccountInvitationHostView: View {
             } else if completedLogin { Text("Waiting for device approval") }
             else if let token = invite?.token {
                 if let account = model.session?.account { FingerprintRow(title: "Account ID", value: account) }
-                if let qr = QRCode.image(token) { Image(uiImage: qr).interpolation(.none).resizable().scaledToFit().frame(maxWidth: 280).accessibilityLabel("Authorize another device") }
+                if let qr = QRCode.image(token) { ZoomableQRCodeView(image: qr, label: String(localized: "Authorize another device"), maxWidth: 280) }
                 ShareLink(item: token) { Label("Share request", systemImage: "square.and.arrow.up") }
                 Text("On the new device, choose Open an existing account and scan this code.")
             } else if failure == nil { ProgressView() }

@@ -10,9 +10,12 @@ import { WebSocketServer } from 'ws'
 
 const account = '040g2081040g2081040g', peer = '0123456789abcdefghi0', id = '33'.repeat(32), token = 'channel-ui-fixture'
 const calls = [], sockets = new Set()
-let seq = 0, releaseSend, releaseSearch
+let seq = 0, releaseSend, releaseSearch, releaseInvite
 const status = () => ({ state: 'unlocked', session: 'fixture', account, device_id: '55'.repeat(32), approvals_waiting: 0, pending_sync: 0, background_online: false, fast_unlock: false, idle_lock_ms: 900000 })
-const channel = { id, name: '频道消息 · Conversation', genesis: '44'.repeat(32), ledger: { channel_id: id, type: 'collaboration', owner: account, epoch: 1, status: 'active', members: Object.fromEntries([account, peer].map((account, index) => [account, { account, role: index ? 'member' : 'owner', joined_epoch: 1, can_rotate: !index, history: [] }])) }, message_cursor: 2, readable_epochs: [1] }
+const invitee = '040g2083040g2083040g'
+const invitationId = '66'.repeat(32)
+const makePacket = (target) => ({ format: 'dmsg-channel-invitation/1', channel: id, genesis: '44'.repeat(32), head: '77'.repeat(32), invitation: invitationId, account: target, name: '频道消息 · Conversation', expires_at: Date.now() + 86_400_000 })
+const channel = { id, name: '频道消息 · Conversation', genesis: '44'.repeat(32), ledger: { channel_id: id, type: 'collaboration', owner: account, epoch: 1, status: 'active', members: Object.fromEntries([account, peer].map((account, index) => [account, { account, role: index ? 'member' : 'owner', joined_epoch: 1, can_rotate: !index, history: [] }])), invitations: {} }, invites: {}, message_cursor: 2, readable_epochs: [1] }
 const row = (seq, account, text) => ({ seq, account, text, message_id: String(seq).padStart(64, '0'), digest: 'dd'.repeat(32), epoch: 1, created_at: Date.now(), stored_at: Date.now(), file: null })
 const messages = [row(1, peer, '收到 👋 你好，欢迎加入频道。'), row(2, account, '测试消息 · My message')]
 const previewAuthor = '040g2082040g2082040g'
@@ -25,7 +28,16 @@ const methods = {
   'session/status': status, 'daemon/status': status, 'session/accounts': () => [],
   'profile/display': () => ({ name: 'Me', avatar: null }), 'profile/show': () => null,
   'approval/list': () => [], 'legacy/channels': () => ({ channels: [], errors: [] }), 'legacy/list': () => [], 'legacy/pairs': () => [],
-  'channel/list': () => [channel], 'channel/show': () => channel,
+  'channel/list': () => [channel], 'channel/show': () => ({ ...channel, ledger: { ...channel.ledger } }),
+  'channel/pq_status': () => ({ effective: false, total_recipients: 5, pq_recipients: 3 }),
+  'channel/invite': async p => {
+    await new Promise(resolve => { releaseInvite = resolve })
+    const packet = makePacket(p.account)
+    channel.ledger.invitations[invitationId] = { account: p.account, role: p.role ?? 'member', epoch: channel.ledger.epoch, expires_at: packet.expires_at }
+    channel.invites[invitationId] = packet
+    return packet
+  },
+  'qr/png': () => ({ qr: png }),
   'channel/message_page': () => ({ items: messages, has_more: false, next_before: null }),
   'channel/messages': p => messages.filter(m => m.seq > (p.after ?? 0)),
   'channel/search_rich': async p => {
@@ -67,6 +79,49 @@ try {
   const main = await app.firstWindow(); main.setDefaultTimeout(15000)
   const failures = []; main.on('pageerror', error => failures.push(`${main.url()} ${error.stack}`))
   await main.getByTestId('channel-item').first().click()
+  const pqBadge = main.getByTestId('channel-pq-status')
+  await pqBadge.getByText('Post-quantum: 3 / 5 devices').waitFor()
+  await main.getByTestId('channel-members-toggle').click()
+  await main.getByTestId('channel-members').waitFor()
+  assert.equal(await main.getByTestId('channel-members').getByTestId('channel-pq-status').count(), 0, 'PQ badge lives in the channel header rather than the members drawer')
+  const pqCallsBefore = calls.filter(call => call.method === 'channel/pq_status').length
+  emit('channel/changed')
+  emit('sync/changed')
+  await main.waitForTimeout(200)
+  assert.equal(await pqBadge.count(), 1, 'same-channel refreshes keep PQ badge mounted without flickering')
+  assert.equal(calls.filter(call => call.method === 'channel/pq_status').length, pqCallsBefore, 'same-channel sync/message refreshes do not refetch PQ status')
+
+  // Inviting shows clear busy feedback, prevents duplicate clicks, renders a QR code, and enlarges on click.
+  const inviteInput = main.getByTestId('invite-account')
+  const inviteSubmit = main.getByTestId('invite-submit')
+  await inviteInput.fill(invitee)
+  await inviteSubmit.click()
+  await main.waitForSelector('[data-testid="invite-submit"][aria-busy="true"]')
+  assert.equal(await inviteSubmit.isDisabled(), true, 'invite button disables while request is in flight')
+  assert.equal(await inviteInput.isDisabled(), true, 'invite input disables while request is in flight')
+  for (let i = 0; !releaseInvite && i < 100; i++) await new Promise(resolve => setTimeout(resolve, 20))
+  assert.ok(releaseInvite, 'invite reached daemon once')
+  assert.equal(calls.filter(call => call.method === 'channel/invite').length, 1)
+  await main.screenshot({ path: join(shots, 'invite-busy-light.png') })
+  releaseInvite()
+  emit('channel/changed')
+  await main.getByTestId('channel-invitation-box').waitFor()
+  await main.getByTestId('channel-invitation-qr').waitFor()
+  const thumbBox = await main.getByTestId('channel-invitation-qr').boundingBox()
+  await main.screenshot({ path: join(shots, 'invite-qr-light.png') })
+  await main.getByTestId('channel-invitation-qr').click()
+  await main.getByTestId('qr-zoom-dialog').waitFor()
+  const zoomBox = await main.getByTestId('qr-zoom-image').boundingBox()
+  assert.ok(zoomBox.width > thumbBox.width * 1.5, `zoomed QR (${zoomBox.width}px) is substantially larger than thumbnail (${thumbBox.width}px)`)
+  await main.screenshot({ path: join(shots, 'invite-qr-zoom-light.png'), animations: 'disabled' })
+  await main.keyboard.press('Escape')
+  await main.getByTestId('qr-zoom-dialog').waitFor({ state: 'detached' })
+  await main.getByTestId('invitation-show-qr').first().click()
+  await main.getByTestId('qr-zoom-dialog').waitFor()
+  await main.getByTestId('qr-zoom-image').waitFor()
+  await main.keyboard.press('Escape')
+  await main.getByTestId('qr-zoom-dialog').waitFor({ state: 'detached' })
+  await main.getByTestId('channel-members-toggle').click()
   await main.getByTestId('channel-search-toggle').click()
   const search = main.getByTestId('channel-search-query')
   await search.fill('hold')
