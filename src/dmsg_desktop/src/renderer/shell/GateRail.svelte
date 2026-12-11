@@ -1,33 +1,81 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onDestroy, onMount } from 'svelte'
+  import type { AppUpdates } from '../../shared/contract'
   import Progress from '../components/Progress.svelte'
   import Icon from '../components/Icon.svelte'
   import Tooltip from '../components/Tooltip.svelte'
+  import { toast } from '../components/toast.svelte'
   import { iconButtonClass, buttonClass, cn } from '../components/ui'
   import { sessionLabel, t } from '../i18n/index.svelte'
-  import { bridge, onChange, size, when } from '../rpc'
+  import { bridge, errorText, onChange, size, when } from '../rpc'
   import { syncShown, syncState } from '../sync-state'
   import { lock, nextStep, sync, unlocking } from './session'
 
   /**
    * The gate rail at the foot of the sidebar: the step that opens the device
    * when it is not unlocked, what has not reached the relay yet, background
-   * online while it is on (PRD §6–§7 ask for both to stay in view) and the
-   * Lock button while it is unlocked. A lost daemon covers the whole window.
+   * online while it is on (PRD §6–§7 ask for both to stay in view), in-flight
+   * or downloaded app updates, and the Lock button while it is unlocked. A
+   * lost daemon covers the whole window.
    */
   let { status, collapsed = false, mod }: { status: any; collapsed?: boolean; mod: string } = $props()
 
+  let alive = true
+  onDestroy(() => { alive = false })
   let requested = $state(false)
   let now = $state(Date.now())
-  /** A downloaded update waits for a restart, here in view rather than only in About. */
-  let updateReady = $state(false)
-  const readUpdate = () => bridge(() => window.dmsg.updates()).then((info) => (updateReady = info.state?.kind === 'ready'), () => {})
+  /** Active app update progress or ready restart, kept in view rather than only in the tray or About. */
+  let updateInfo = $state<AppUpdates | null>(null)
+  let applyingUpdate = $state(false)
+  let updateSeq = 0
+  const readUpdate = () => {
+    const seq = ++updateSeq
+    void bridge(() => window.dmsg.updates()).then(
+      (info) => { if (alive && seq === updateSeq) updateInfo = info },
+      () => {}
+    )
+  }
   onMount(() => {
     const timer = setInterval(() => { now = Date.now() }, 1000)
-    void readUpdate()
+    readUpdate()
     const off = onChange(['updates/changed'], readUpdate)
     return () => { clearInterval(timer); off() }
   })
+  const update = $derived(updateInfo?.state ?? null)
+  const updateBusy = $derived(applyingUpdate || !!updateInfo?.applying)
+  const updateShown = $derived(
+    update && (update.kind === 'downloading' || update.kind === 'ready' || update.kind === 'available')
+      ? update
+      : null
+  )
+  const updateLabel = $derived(
+    !updateShown ? ''
+      : updateShown.kind === 'ready' ? t('restartToUpdate')
+      : updateShown.kind === 'downloading' ? t('updateDownloading', { version: updateShown.version })
+      : t('updateAvailable', { version: updateShown.version })
+  )
+  const updateHint = $derived(
+    !updateShown ? ''
+      : updateShown.kind === 'ready' ? `${t('restartToUpdate')} · ${t('updateReady', { version: updateShown.version })}`
+      : updateLabel
+  )
+
+  async function onUpdateClick() {
+    if (!updateShown) return
+    if (updateShown.kind !== 'ready') {
+      location.hash = '/settings/about'
+      return
+    }
+    if (updateBusy) return
+    applyingUpdate = true
+    try {
+      await bridge(() => window.dmsg.applyUpdate())
+    } catch (e) {
+      if (alive) toast(() => errorText(e))
+    } finally {
+      if (alive) applyingUpdate = false
+    }
+  }
   let syncingSince = $state<number | undefined>()
   $effect(() => {
     if (!status?.syncing) syncingSince = undefined
@@ -89,10 +137,22 @@
         {/snippet}
       </Tooltip>
     {/if}
-    {#if updateReady}
-      <Tooltip content={t('restartToUpdate')} side="right">
+    {#if updateShown}
+      <Tooltip content={updateHint} side="right">
         {#snippet children(props)}
-          <button {...props} class={iconButtonClass('ghost', 'md', 'text-forest')} aria-label={t('restartToUpdate')} onclick={() => void window.dmsg.applyUpdate()} data-testid="gate-update"><Icon name="download" /></button>
+          <button
+            {...props}
+            class={iconButtonClass('ghost', 'md', 'relative text-forest')}
+            aria-label={updateHint}
+            disabled={updateShown.kind === 'ready' && updateBusy}
+            aria-busy={updateShown.kind === 'downloading' || (updateShown.kind === 'ready' && updateBusy)}
+            onclick={onUpdateClick}
+            data-testid="gate-update"
+            data-state={updateShown.kind}
+          >
+            <Icon name={updateShown.kind === 'downloading' || updateBusy ? 'pending' : 'download'} class={updateShown.kind === 'downloading' || updateBusy ? 'motion-safe:animate-spin' : ''} />
+            {#if updateShown.kind === 'ready' && !updateBusy}<span class="absolute top-1.5 end-1.5 size-1.5 rounded-full bg-forest"></span>{/if}
+          </button>
         {/snippet}
       </Tooltip>
     {/if}
@@ -160,10 +220,37 @@
         <span>{t('backgroundOnline')} · {t('on')}{status?.resident ? ` · ${t('deviceKeyResident')}` : ''}</span>
       </div>
     {/if}
-    {#if updateReady}
-      <button class={buttonClass('ghost', 'xs', '-my-0.5 h-auto min-h-6 justify-start gap-2 px-0 text-start text-forest')} onclick={() => void window.dmsg.applyUpdate()} data-testid="gate-update">
-        <Icon name="download" class="shrink-0" /><span class="min-w-0 flex-1 truncate">{t('restartToUpdate')}</span>
-      </button>
+    {#if updateShown}
+      <Tooltip content={updateHint}>
+        {#snippet children(props)}
+          {#if updateShown.kind === 'ready'}
+            <button
+              {...props}
+              class={buttonClass('secondary', 'xs', 'h-auto min-h-7 w-full min-w-0 justify-start gap-2 whitespace-normal py-1 text-start text-forest')}
+              disabled={updateBusy}
+              aria-busy={updateBusy}
+              onclick={onUpdateClick}
+              data-testid="gate-update"
+              data-state="ready"
+            >
+              <Icon name={updateBusy ? 'pending' : 'download'} class={cn('shrink-0', updateBusy && 'motion-safe:animate-spin')} />
+              <span class="min-w-0 flex-1">{updateLabel}</span>
+            </button>
+          {:else}
+            <button
+              {...props}
+              class={buttonClass('ghost', 'xs', '-my-0.5 h-auto min-h-6 justify-start gap-2 px-0 text-start whitespace-normal text-forest')}
+              aria-busy={updateShown.kind === 'downloading'}
+              onclick={onUpdateClick}
+              data-testid="gate-update"
+              data-state={updateShown.kind}
+            >
+              <Icon name={updateShown.kind === 'downloading' ? 'pending' : 'download'} class={cn('shrink-0', updateShown.kind === 'downloading' && 'motion-safe:animate-spin')} />
+              <span role="status" class={cn('min-w-0 flex-1', updateShown.kind === 'downloading' && 'shimmer')}>{updateLabel}</span>
+            </button>
+          {/if}
+        {/snippet}
+      </Tooltip>
     {/if}
     {#if unlocked}
       <button class={buttonClass('ghost', 'xs', '-my-0.5 h-auto min-h-6 justify-start gap-2 px-0 text-start')} onclick={lock} data-testid="gate-lock">
