@@ -23,29 +23,27 @@ import net.dmsg.android.core.*
 
 private val purchaseWorking = setOf(PurchasePhase.LOADING, PurchasePhase.PREPARING, PurchasePhase.CONFIRMING, PurchasePhase.VERIFYING)
 
-@Composable fun PlayPurchasePanel(client: ClientController) {
+@Composable fun PlayPurchasePanel(client: ClientController, verifiedPlan: MembershipPlan?, hasPlayTerm: Boolean) {
     val view by client.purchases.state.collectAsStateWithLifecycle()
-    val plan by client.membership.plan.state.collectAsStateWithLifecycle()
     val catalog by client.membership.catalog.state.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
     LaunchedEffect(client) { client.purchases.start() }
     DisposableEffect(client) { onDispose { client.purchases.cancelPreparation() } }
-    PlayPurchaseContent(view, plan.valueOrNull(), activity != null,
+    PlayPurchaseContent(view, verifiedPlan, activity != null,
         onSelect = client.purchases::select, onRetry = client.purchases::load,
         onRestore = client.purchases::restore, onClose = client.purchases::dismiss,
         onBuy = { activity?.let(client.purchases::buy) }, onManage = { activity?.let(client.purchases::manage) },
         onRefreshMembership = { client.membership.load(true) },
-        catalog = catalog.valueOrNull())
+        catalog = catalog.valueOrNull(), hasPlayTerm = hasPlayTerm)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable internal fun PlayPurchaseContent(view: PurchaseView, plan: MembershipPlan?, hasActivity: Boolean,
     onSelect: (PlayOffer) -> Unit, onRetry: () -> Unit, onRestore: () -> Unit, onClose: () -> Unit,
     onBuy: () -> Unit, onManage: () -> Unit, onRefreshMembership: () -> Unit,
-    catalog: MembershipCatalog? = null) {
+    catalog: MembershipCatalog? = null, hasPlayTerm: Boolean = plan?.term?.method == "GooglePlay") {
     var historyLimit by rememberSaveable { mutableIntStateOf(20) }
-    val now = System.currentTimeMillis().toULong()
-    val externalPlan = isExternalActivePlan(plan, now)
+    val externalPlan = isExternalActivePlan(plan)
     val benefits = catalog?.plans?.associateBy { it.tier }.orEmpty()
     val history = view.receipts.filter { it.pending || it.confirmationPending || it.state in setOf("Grace", "OnHold", "Paused", "Canceled", "Refunded") || it.nextProduct != null || it.error != null }
     Column(Modifier.fillMaxWidth().testTag("play-purchases"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -59,11 +57,16 @@ private val purchaseWorking = setOf(PurchasePhase.LOADING, PurchasePhase.PREPARI
             }
             if (view.unavailable > 0) Text(str(R.string.text_some_products_could_not_be_loaded_retry_to_check_their_current_av_cd30584), style = MaterialTheme.typography.bodySmall)
             view.offers.forEach { offer ->
-                val currentOffer = isCurrentGooglePlayOffer(plan, offer, now)
+                val currentOffer = isCurrentGooglePlayOffer(plan, offer)
                 val blockedByExternal = externalPlan && offer.selection.kind == PlayKind.SUBSCRIPTION
                 val selectable = !currentOffer && !blockedByExternal && view.phase !in setOf(PurchasePhase.PREPARING, PurchasePhase.CONFIRMING)
                 val benefit = offer.selection.plan?.let(benefits::get)
-                OutlinedCard(onClick = { onSelect(offer) }, enabled = selectable, modifier = Modifier.fillMaxWidth().testTag("play-offer-${offer.selection.id}")) {
+                OutlinedCard(
+                    onClick = { onSelect(offer) },
+                    enabled = selectable,
+                    colors = CardDefaults.outlinedCardColors(disabledContentColor = MaterialTheme.colorScheme.onSurface),
+                    modifier = Modifier.fillMaxWidth().testTag("play-offer-${offer.selection.id}"),
+                ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(offerTitle(offer), style = MaterialTheme.typography.titleMedium)
@@ -87,7 +90,7 @@ private val purchaseWorking = setOf(PurchasePhase.LOADING, PurchasePhase.PREPARI
                 TextButton(onClick = onRestore, enabled = view.phase !in purchaseWorking, modifier = Modifier.testTag("play-restore")) { Text(str(R.string.text_restore_purchases_396c523)) }
             }
         }
-        if (plan?.term?.method == "GooglePlay" || view.receipts.any { it.kind == PlayKind.SUBSCRIPTION }) {
+        if (hasPlayTerm || view.receipts.any { it.kind == PlayKind.SUBSCRIPTION }) {
             TextButton(onClick = { onManage() }, modifier = Modifier.testTag("play-manage"), enabled = hasActivity) { Text(str(R.string.text_manage_in_google_play_1469550)) }
             Text(str(R.string.text_change_renewal_payment_method_or_cancellation_in_the_google_accou_6ab74d5), style = MaterialTheme.typography.bodySmall)
         }
@@ -119,9 +122,9 @@ private val purchaseWorking = setOf(PurchasePhase.LOADING, PurchasePhase.PREPARI
                     plan?.term?.endsAt?.let { LabelValue(str(R.string.text_storage_term_ends_9ba72a5), displayTime(it)) }
                 }
                 PurchaseProgress(view)
-                val currentOffer = isCurrentGooglePlayOffer(plan, offer, now)
+                val currentOffer = isCurrentGooglePlayOffer(plan, offer)
                 val blockedByExternal = externalPlan && offer.selection.kind == PlayKind.SUBSCRIPTION
-                val storageReady = offer.selection.kind != PlayKind.STORAGE || offer.selection.storageBytes != null && plan?.let { !it.needsRefresh(now) && it.term?.method == "GooglePlay" } == true
+                val storageReady = offer.selection.kind != PlayKind.STORAGE || offer.selection.storageBytes != null && plan?.term?.method == "GooglePlay"
                 Button(onClick = { onBuy() }, enabled = hasActivity && view.beneficiary != null && view.canBuy && view.pending == 0 && view.phase !in purchaseWorking && storageReady && !currentOffer && !blockedByExternal, modifier = Modifier.fillMaxWidth().testTag("play-buy")) { Text(str(R.string.text_continue_with_google_play_c7da724)) }
                 if (!storageReady) TextButton(onClick = { onRefreshMembership() }) { Text(str(R.string.text_refresh_membership_5fe7c8a)) }
                 if (view.pending > 0 || view.phase == PurchasePhase.FAILED || view.phase == PurchasePhase.DELIVERED) TextButton(onClick = onRestore, enabled = view.phase !in purchaseWorking, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.text_check_the_original_purchase_0283791)) }

@@ -34,13 +34,12 @@ import net.dmsg.android.platform.numericExpression
     val plan by client.membership.plan.state.collectAsStateWithLifecycle()
     val now = membershipTime()
     LaunchedEffect(Unit) { if (plan is ReadState.Idle) client.membership.loadPlan() }
-    val current = plan.valueOrNull()
-    val known = plan is ReadState.Ready && current?.needsRefresh(now) == false
+    val current = plan.verifiedPlan(now)
     FilledTonalButton(onClick = { client.navigation.push(Route("membership")) },
         contentPadding = PaddingValues(horizontal = 14.dp), modifier = Modifier.testTag("membership-badge")) {
-        Icon(if (known) Icons.Outlined.Verified else Icons.Outlined.Info, null, Modifier.size(18.dp))
+        Icon(if (current != null) Icons.Outlined.Verified else Icons.Outlined.Info, null, Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
-        Text(if (known) current.tier else str(R.string.text_membership_ff9b3ff))
+        Text(current?.tier ?: str(R.string.text_membership_ff9b3ff))
     }
 }
 
@@ -63,7 +62,8 @@ import net.dmsg.android.platform.numericExpression
         }
     }
     val current = plan.valueOrNull()
-    val tier = current?.takeIf { plan is ReadState.Ready && !it.needsRefresh(now) }?.tier
+    val verifiedPlan = plan.verifiedPlan(now)
+    val tier = verifiedPlan?.tier
     val list = workspaceListState(client.navigation, if (comparison) "membership:compare" else "membership:overview")
     LazyColumn(Modifier.fillMaxSize().testTag("membership-list"), state = list, contentPadding = pagePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (comparison) {
@@ -166,7 +166,7 @@ import net.dmsg.android.platform.numericExpression
             if (state.session?.accountKind != "local") {
                 item { PromoRedeemCard(client, state.working("membership:promo")) }
             }
-            item { DetailCard { PlayPurchasePanel(client) } }
+            item { DetailCard { PlayPurchasePanel(client, verifiedPlan, hasPlayTerm = current?.term?.method == "GooglePlay") } }
             item {
                 Section {
                     ListRow(str(R.string.text_privacy_policy_d216307), icon = Icons.Outlined.Policy) { client.navigation.push(Route("privacy")) }

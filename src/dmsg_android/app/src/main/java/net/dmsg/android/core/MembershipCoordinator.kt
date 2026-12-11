@@ -11,6 +11,10 @@ data class MembershipTerm(val endsAt: ULong, val method: String, val environment
 data class MembershipPlan(val tier: String, val source: String, val eligibility: String?, val lease: ULong?, val limits: PlanLimits, val term: MembershipTerm?) {
     fun needsRefresh(now: ULong) = source !in setOf("Active", "Free", "Expired") || eligibility == "Unverifiable" || lease?.let { it <= now } == true
 }
+
+internal fun ReadState<MembershipPlan>.verifiedPlan(now: ULong): MembershipPlan? =
+    (this as? ReadState.Ready)?.value?.takeUnless { it.needsRefresh(now) }
+
 data class PlanBenefit(val tier: String, val limits: PlanLimits, val backupFile: ULong, val requests: ULong, val wallets: ULong?)
 data class MembershipCatalog(val plans: List<PlanBenefit>, val walletError: String?)
 data class MembershipCloudUsage(val committed: ULong, val reserved: ULong, val limit: ULong?, val channels: ULong?, val channelLimit: ULong?) {

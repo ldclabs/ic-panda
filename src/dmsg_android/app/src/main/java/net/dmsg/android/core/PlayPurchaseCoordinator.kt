@@ -215,21 +215,33 @@ class PlayPurchaseCoordinator(private val client: ClientController, private val 
     }
     fun manage(activity: Activity) {
         client.beginExternalInteraction()
-        val pkg = catalogue?.packageName ?: application.packageName.takeIf { it == "net.dmsg.android" }
-        val url = Uri.Builder().scheme("https").authority("play.google.com").path("/store/account/subscriptions").apply { pkg?.let { appendQueryParameter("package", it) } }.build()
-        runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW,url)) }.onFailure { failed("GOOGLE_UNAVAILABLE") }
+        val url = playManagementUri(application.packageName, state.value.receipts, System.currentTimeMillis().toULong())
+        runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, url)) }.onFailure { failed("GOOGLE_UNAVAILABLE") }
     }
     companion object { private const val SYNC = "play:sync"; private const val CHECKOUT = "play:checkout" }
 }
 
-internal fun isExternalActivePlan(plan: MembershipPlan?, now: ULong = System.currentTimeMillis().toULong()): Boolean {
-    if (plan == null || plan.needsRefresh(now) || plan.source != "Active") return false
+internal fun playManagementUri(packageName: String, receipts: List<PlayReceipt>, now: ULong): Uri {
+    val url = Uri.Builder().scheme("https").authority("play.google.com").path("/store/account/subscriptions")
+    val subscription = receipts.singleOrNull {
+        it.kind == PlayKind.SUBSCRIPTION && it.delivered && (it.expires ?: 0uL) > now &&
+            it.state in setOf("Active", "Grace", "Canceled")
+    }
+    if (subscription != null) {
+        url.appendQueryParameter("sku", subscription.product)
+        url.appendQueryParameter("package", packageName)
+    }
+    return url.build()
+}
+
+internal fun isExternalActivePlan(plan: MembershipPlan?): Boolean {
+    if (plan?.source != "Active") return false
     val term = plan.term ?: return false
     return term.method !in setOf("GooglePlay", "Promo", "Compensation") && term.environment !in setOf("Sandbox", "Test")
 }
 
-internal fun isCurrentGooglePlayOffer(plan: MembershipPlan?, offer: PlayOffer, now: ULong = System.currentTimeMillis().toULong()): Boolean {
-    if (plan == null || plan.needsRefresh(now) || plan.source != "Active") return false
+internal fun isCurrentGooglePlayOffer(plan: MembershipPlan?, offer: PlayOffer): Boolean {
+    if (plan?.source != "Active") return false
     return offer.selection.kind == PlayKind.SUBSCRIPTION && plan.term?.method == "GooglePlay" && offer.selection.plan == plan.tier
 }
 

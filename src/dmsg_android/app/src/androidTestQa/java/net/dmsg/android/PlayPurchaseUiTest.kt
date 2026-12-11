@@ -96,6 +96,18 @@ class PlayPurchaseUiTest {
         compose.onNodeWithText("A change is scheduled for the next term. Current benefits remain until then.").performScrollTo().assertIsDisplayed()
         compose.runOnIdle { assertEquals(0,attempts) }
     }
+    @Test fun managementLinkFallsBackToSubscriptionsCenterWhenProductIsUnknown() {
+        val center = "https://play.google.com/store/account/subscriptions"
+        val pkg = "net.dmsg.android"
+        val now = 100uL
+        val receipt = PlayReceipt("11".repeat(32), "example.pro", PlayKind.SUBSCRIPTION, "Production",
+            "Active", now + 1uL, true, false, false, null, null)
+        assertEquals("$center?sku=example.pro&package=$pkg", playManagementUri(pkg, listOf(receipt), now).toString())
+        assertEquals(center, playManagementUri(pkg, emptyList(), now).toString())
+        assertEquals(center, playManagementUri(pkg, listOf(receipt.copy(delivered = false)), now).toString())
+        assertEquals(center, playManagementUri(pkg, listOf(receipt), now + 1uL).toString())
+    }
+
     @Test fun currentPlanAndExternalPlanCardsDisableInvalidSelection() {
         val appResources = AppLanguage.context().resources
         val originalConfig = Configuration(appResources.configuration)
@@ -120,7 +132,7 @@ class PlayPurchaseUiTest {
         ), null)
         val playPlus = MembershipPlan("Plus", "Active", "Eligible", now + 3_600_000uL, limits, MembershipTerm(now + 86_400_000uL, "GooglePlay", "Production", "11".repeat(32)))
         val externalPlus = playPlus.copy(term = MembershipTerm(now + 86_400_000uL, "AppStore", "Production", "22".repeat(32)))
-        var plan by mutableStateOf<MembershipPlan?>(playPlus)
+        var plan by mutableStateOf<ReadState<MembershipPlan>>(ReadState.Ready(playPlus))
         var dark by mutableStateOf(false)
         var localeTag by mutableStateOf("en")
         var rtl by mutableStateOf(false)
@@ -148,7 +160,8 @@ class PlayPurchaseUiTest {
                     DMsgTheme(dark) {
                         Surface(color = MaterialTheme.colorScheme.page, modifier = Modifier.fillMaxSize()) {
                             Column(Modifier.safeDrawingPadding().padding(16.dp).verticalScroll(rememberScrollState())) {
-                                DetailCard { PlayPurchaseContent(view, plan, true, {}, {}, {}, {}, {}, {}, {}, catalog = catalog) }
+                                DetailCard { PlayPurchaseContent(view, plan.verifiedPlan(now), true, {}, {}, {}, {}, {}, {}, {},
+                                    catalog = catalog, hasPlayTerm = plan.valueOrNull()?.term?.method == "GooglePlay") }
                             }
                         }
                     }
@@ -160,14 +173,22 @@ class PlayPurchaseUiTest {
             compose.runOnIdle { dark = true }
             capture("qa-play-current-dark")
             compose.runOnIdle { dark = false; useLanguage("zh-Hans"); localeTag = "zh-Hans" }
+            compose.onNodeWithText("当前套餐").assertIsDisplayed()
             capture("qa-play-current-zh")
             compose.runOnIdle { useLanguage("ar"); localeTag = "ar"; rtl = true; fontScale = 2f }
+            compose.onNodeWithText("الخطة الحالية").assertIsDisplayed()
             capture("qa-play-current-ar-200")
-            compose.runOnIdle { useLanguage("en"); localeTag = "en"; rtl = false; fontScale = 1f; plan = externalPlus }
+            compose.runOnIdle { useLanguage("en"); localeTag = "en"; rtl = false; fontScale = 1f; plan = ReadState.Ready(externalPlus) }
             compose.onNodeWithTag("play-external-plan").assertIsDisplayed()
             compose.onNodeWithTag("play-offer-${offer.selection.id}").assertIsNotEnabled()
             compose.onNodeWithTag("play-offer-${proOffer.selection.id}").assertIsNotEnabled()
             capture("qa-play-external-light")
+            compose.runOnIdle { plan = ReadState.Stale(externalPlus, "MEMBERSHIP_STALE") }
+            compose.onNodeWithTag("play-external-plan").assertDoesNotExist()
+            compose.onNodeWithTag("play-offer-${offer.selection.id}").assertIsEnabled()
+            compose.runOnIdle { plan = ReadState.Stale(playPlus, "MEMBERSHIP_STALE") }
+            compose.onNodeWithTag("play-offer-${offer.selection.id}").assertIsEnabled()
+            compose.onNodeWithTag("play-manage").performScrollTo().assertIsEnabled()
         } finally {
             Locale.setDefault(originalDefaultLocale)
             useResourceConfig(originalConfig)
