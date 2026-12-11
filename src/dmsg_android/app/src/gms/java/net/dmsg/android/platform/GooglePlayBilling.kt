@@ -30,6 +30,8 @@ class GooglePlayBilling(private val context: Context, private val store: PlayPur
         BillingClient.newBuilder(context.applicationContext).setListener { result, purchases ->
             val originalOwner = launchOwner
             val originalSelection = launchSelection
+            launchOwner = null
+            launchSelection = null
             scope.launch {
                 try {
                     if (result.responseCode == BillingClient.BillingResponseCode.OK && purchases != null) {
@@ -37,16 +39,22 @@ class GooglePlayBilling(private val context: Context, private val store: PlayPur
                         val converted = purchases.flatMap { p ->
                             val product = p.products.singleOrNull() ?: error("PLAY_UNSUPPORTED_PURCHASE")
                             val kind = known[product] ?: originalSelection?.takeIf { it.product == product }?.kind
-                            if (kind == null) emptyList() else { knownCount++; convert(p, kind) }
+                            if (kind == null) emptyList() else { knownCount++; convertPlayPurchase(context.packageName, p, kind) }
                         }.sortedBy { it.pending }.distinctBy { it.id }
-                        withContext(Dispatchers.IO) { converted.forEach { store.enqueue(it, originalOwner) } }
-                        owned = owned.filterNot { old -> converted.any { it.id == old.id } } + converted
-                        publish(false, if (converted.any { it.pending }) "pending" else "received", originalOwner?.binding ?: converted.singleOrNull()?.binding)
-                        if (knownCount != purchases.size) restore()
+                        if (converted.isNotEmpty()) {
+                            withContext(Dispatchers.IO) { converted.forEach { store.enqueue(it, originalOwner) } }
+                            owned = owned.filterNot { old -> converted.any { it.id == old.id } } + converted
+                            publish(false, if (converted.any { it.pending }) "pending" else "received", originalOwner?.binding ?: converted.singleOrNull()?.binding)
+                            if (knownCount != purchases.size) runCatching { restore() }
+                        } else if (knownCount != purchases.size) {
+                            val restored = restore()
+                            publish(false, if (restored.any { it.pending }) "pending" else "received", originalOwner?.binding ?: restored.singleOrNull()?.binding)
+                        } else {
+                            publish(false, "received", originalOwner?.binding)
+                        }
                     } else publish(false, billingEvent(result.responseCode), originalOwner?.binding)
                 } catch (cancelled: CancellationException) { throw cancelled }
-                catch (_: Throwable) { publish(false, "PAYMENT_STORAGE_UNAVAILABLE", originalOwner?.binding) }
-                finally { launchOwner = null; launchSelection = null }
+                catch (error: Throwable) { publish(false, playListenerError(error), originalOwner?.binding) }
             }
         }.enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build()).enableAutoServiceReconnection().build()
     }
@@ -126,14 +134,6 @@ class GooglePlayBilling(private val context: Context, private val store: PlayPur
         if (token.isBlank() || phases.any { it.price.length !in 1..128 || it.period.length > 32 } || details.name.length > 2000 || details.description.length > 4000) return null
         return NativeOffer(details, token, PlayOffer(selection, details.name, details.description, phases, System.currentTimeMillis()))
     }
-    private fun convert(purchase: Purchase, kind: PlayKind): List<PlayPurchase> {
-        check(purchase.packageName == context.packageName && purchase.products.size == 1 && purchase.quantity == 1 && purchase.purchaseState in setOf(Purchase.PurchaseState.PURCHASED, Purchase.PurchaseState.PENDING)) { "PLAY_UNSUPPORTED_PURCHASE" }
-        val current = PlayPurchase(purchase.purchaseToken, purchase.products.single(), kind, purchase.accountIdentifiers?.obfuscatedAccountId, purchase.accountIdentifiers?.obfuscatedProfileId, purchase.purchaseState == Purchase.PurchaseState.PENDING, purchase.purchaseTime, purchase.orderId).also(PlayPurchase::validate)
-        val pending = purchase.pendingPurchaseUpdate ?: return listOf(current)
-        check(kind == PlayKind.SUBSCRIPTION && pending.products.size == 1 && pending.purchaseToken != current.token) { "PLAY_UNSUPPORTED_PURCHASE" }
-        val update = PlayPurchase(pending.purchaseToken, pending.products.single(), kind, current.binding, current.profile, true, current.purchasedAt, null).also(PlayPurchase::validate)
-        return listOf(current, update)
-    }
     override suspend fun restore(force: Boolean): List<PlayPurchase> = withContext(Dispatchers.Main.immediate) {
         ready()
         val purchases = mutableListOf<PlayPurchase>()
@@ -144,7 +144,7 @@ class GooglePlayBilling(private val context: Context, private val store: PlayPur
                     if (result.responseCode == BillingClient.BillingResponseCode.OK) continuation.resume(values) else continuation.resumeWithException(IllegalStateException(billingEvent(result.responseCode)))
                 } }
             } }
-            val converted = values.flatMap { convert(it, kind) }.sortedBy { it.pending }.distinctBy { it.id }
+            val converted = values.flatMap { convertPlayPurchase(context.packageName, it, kind) }.sortedBy { it.pending }.distinctBy { it.id }
             withContext(Dispatchers.IO) { converted.forEach { store.enqueue(it, force = force) } }
             purchases.addAll(converted)
         }
@@ -175,3 +175,37 @@ class GooglePlayBilling(private val context: Context, private val store: PlayPur
     }
     private fun PlayKind.sdk() = if (this == PlayKind.SUBSCRIPTION) BillingClient.ProductType.SUBS else BillingClient.ProductType.INAPP
 }
+
+/** Play Billing's Purchase.getAccountIdentifiers() uses JSONObject.optString(), returning ""
+ * instead of null for absent identifiers (including obfuscatedProfileId on every subscription). */
+internal fun convertPlayPurchase(packageName: String, purchase: Purchase, kind: PlayKind): List<PlayPurchase> {
+    check(purchase.packageName == packageName && purchase.products.size == 1 && purchase.quantity == 1 && purchase.purchaseState in setOf(Purchase.PurchaseState.PURCHASED, Purchase.PurchaseState.PENDING)) { "PLAY_UNSUPPORTED_PURCHASE" }
+    val identifiers = purchase.accountIdentifiers
+    val current = PlayPurchase(
+        purchase.purchaseToken,
+        purchase.products.single(),
+        kind,
+        identifiers?.obfuscatedAccountId?.ifEmpty { null },
+        identifiers?.obfuscatedProfileId?.ifEmpty { null },
+        purchase.purchaseState == Purchase.PurchaseState.PENDING,
+        purchase.purchaseTime,
+        purchase.orderId?.ifEmpty { null },
+    ).also(PlayPurchase::validate)
+    val pending = purchase.pendingPurchaseUpdate ?: return listOf(current)
+    check(kind == PlayKind.SUBSCRIPTION && pending.products.size == 1 && pending.purchaseToken != current.token) { "PLAY_UNSUPPORTED_PURCHASE" }
+    val update = PlayPurchase(pending.purchaseToken, pending.products.single(), kind, current.binding, current.profile, true, current.purchasedAt, null).also(PlayPurchase::validate)
+    return listOf(current, update)
+}
+
+internal fun playListenerError(error: Throwable): String =
+    (error as? IllegalStateException)?.message?.takeIf {
+        it in setOf(
+            "PAYMENT_STORAGE_UNAVAILABLE",
+            "PLAY_UNSUPPORTED_PURCHASE",
+            "PLAY_SERVICE_UNAVAILABLE",
+            "PLAY_PRODUCT_UNAVAILABLE",
+            "GOOGLE_UNAVAILABLE",
+            "ACCOUNT_MISMATCH",
+            "INTEGRITY_FAILED",
+        )
+    } ?: "PAYMENT_STORAGE_UNAVAILABLE"

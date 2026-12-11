@@ -48,7 +48,9 @@ class PlayPurchaseCoordinator(private val client: ClientController, private val 
                         refresh()
                     }
                     "PLAY_ALREADY_OWNED" -> refresh(queryStore = true)
-                    "PAYMENT_STORAGE_UNAVAILABLE", "PLAY_SERVICE_UNAVAILABLE", "PLAY_PRODUCT_UNAVAILABLE" -> mutable.value = mutable.value.copy(phase = PurchasePhase.FAILED, error = status.event, canBuy = false)
+                    "PAYMENT_STORAGE_UNAVAILABLE", "PLAY_SERVICE_UNAVAILABLE", "PLAY_PRODUCT_UNAVAILABLE",
+                    "PLAY_UNSUPPORTED_PURCHASE", "ACCOUNT_MISMATCH", "INTEGRITY_FAILED", "GOOGLE_UNAVAILABLE" ->
+                        failed(status.event)
                 }
             }
         }
@@ -60,7 +62,8 @@ class PlayPurchaseCoordinator(private val client: ClientController, private val 
         catalogue = null; again = false; reviewRevision++; mutable.value = PurchaseView()
     }
     fun clear() = stop()
-    fun load() {
+    fun load() = load(force = false, recoverUnknown = false)
+    private fun load(force: Boolean, recoverUnknown: Boolean) {
         if (!eligible) return
         if (!platform.available || !billing.available) { mutable.value = PurchaseView(PurchasePhase.UNAVAILABLE); return }
         if (client.isWorking(SYNC) || client.isWorking(CHECKOUT)) { again = true; return }
@@ -72,8 +75,8 @@ class PlayPurchaseCoordinator(private val client: ClientController, private val 
             checkConfiguration(core, catalogue)
             store.bind(catalogue.account)
             val products = billing.products(catalogue.products)
-            billing.restore()
-            Loaded(catalogue, products, reconcile(core, catalogue.account, false, false))
+            billing.restore(force)
+            Loaded(catalogue, products, reconcile(core, catalogue.account, force, recoverUnknown))
         }, key = SYNC, quiet = true, onError = ::failed) { result ->
             catalogue = result.catalogue
             val selected = mutable.value.selected?.let { old -> result.products.offers.find { it.selection.id == old.selection.id } }
@@ -85,7 +88,7 @@ class PlayPurchaseCoordinator(private val client: ClientController, private val 
     fun restore() = refresh(force = true, recoverUnknown = true, queryStore = true)
     fun refresh(force: Boolean = false, recoverUnknown: Boolean = false, queryStore: Boolean = false) {
         if (!eligible) return
-        val original = catalogue ?: return load()
+        val original = catalogue ?: return load(force, recoverUnknown)
         if (client.isWorking(SYNC) || client.isWorking(CHECKOUT)) { again = true; return }
         mutable.value = mutable.value.copy(phase = PurchasePhase.VERIFYING, error = null, canBuy = false)
         client.perform({ core ->
