@@ -34,6 +34,7 @@
     <string name="backup_total_size" formatted="false">"कुल आकार"</string>
     <string name="browse_filters" formatted="false">"वॉल्ट फ़िल्टर"</string>
     <string name="browse_passwords" formatted="false">"पासवर्ड"</string>
+    <string name="channel_invitation_qr" formatted="false">"चैनल आमंत्रण QR कोड"</string>
     <string name="channel_pq_partial" formatted="true">"पोस्ट-क्वांटम: %1$d / %2$d डिवाइस"</string>
     <string name="channel_pq_protected" formatted="false">"पोस्ट-क्वांटम सुरक्षित"</string>
     <string name="choose_permission" formatted="false">"अनुमति चुनें"</string>
@@ -511,6 +512,7 @@
     <string name="promo_redeem_action" formatted="false">"रिडीम करें"</string>
     <string name="promo_redeem_hint" formatted="false">"इस खाते पर सदस्यता लाभ देखने और सक्रिय करने के लिए प्रचार कोड दर्ज करें।"</string>
     <string name="promo_redeem_title" formatted="false">"कोड रिडीम करें"</string>
+    <string name="qr_tap_to_enlarge" formatted="false">"QR कोड बड़ा करने के लिए टैप करें"</string>
     <string name="receive_closed" formatted="false">"पत्र पाना बंद होने पर कोई भी नया पत्र नहीं भेज सकता।"</string>
     <string name="receive_free" formatted="false">"जिन लोगों को आपने ब्लॉक नहीं किया है वे मुफ़्त में लिख सकते हैं।"</string>
     <string name="receive_selected" formatted="false">"केवल चुने हुए खाते या मान्य आमंत्रण वाले लोग लिख सकते हैं।"</string>
@@ -2621,5 +2623,4 @@
         <item quantity="other">"%1$s मिनट"</item>
         <item quantity="one">"%1$s मिनट"</item>
     </plurals>
-    <string name="qr_tap_to_enlarge" formatted="false">"QR कोड बड़ा करने के लिए टैप करें"</string>
 </resources>

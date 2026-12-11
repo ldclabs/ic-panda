@@ -34,6 +34,7 @@
     <string name="backup_total_size" formatted="false">"Tamanho total"</string>
     <string name="browse_filters" formatted="false">"Filtros do cofre"</string>
     <string name="browse_passwords" formatted="false">"Senhas"</string>
+    <string name="channel_invitation_qr" formatted="false">"Código QR de convite do canal"</string>
     <string name="channel_pq_partial" formatted="true">"Pós-quântico: %1$d / %2$d dispositivos"</string>
     <string name="channel_pq_protected" formatted="false">"Protegido pós-quântico"</string>
     <string name="choose_permission" formatted="false">"Escolher uma permissão"</string>
@@ -511,6 +512,7 @@
     <string name="promo_redeem_action" formatted="false">"Resgatar"</string>
     <string name="promo_redeem_hint" formatted="false">"Digite um código promocional para visualizar e ativar benefícios de assinatura nesta conta."</string>
     <string name="promo_redeem_title" formatted="false">"Resgatar código"</string>
+    <string name="qr_tap_to_enlarge" formatted="false">"Toque para ampliar o código QR"</string>
     <string name="receive_closed" formatted="false">"Ninguém pode enviar novas cartas enquanto o recebimento estiver fechado."</string>
     <string name="receive_free" formatted="false">"Qualquer pessoa que você não bloqueou pode escrever de graça."</string>
     <string name="receive_selected" formatted="false">"Só contas selecionadas ou pessoas com um convite válido podem escrever."</string>
@@ -2627,5 +2629,4 @@
         <item quantity="other">"%1$s minutos"</item>
         <item quantity="many">"%1$s minutos"</item>
     </plurals>
-    <string name="qr_tap_to_enlarge" formatted="false">"Toque para ampliar o código QR"</string>
 </resources>

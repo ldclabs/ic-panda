@@ -34,6 +34,7 @@
     <string name="backup_total_size" formatted="false">"کل سائز"</string>
     <string name="browse_filters" formatted="false">"والٹ فلٹرز"</string>
     <string name="browse_passwords" formatted="false">"پاس ورڈز"</string>
+    <string name="channel_invitation_qr" formatted="false">"چینل کی دعوت کا QR کوڈ"</string>
     <string name="channel_pq_partial" formatted="true">"پوسٹ کوانٹم: %1$d / %2$d آلات"</string>
     <string name="channel_pq_protected" formatted="false">"پوسٹ کوانٹم محفوظ"</string>
     <string name="choose_permission" formatted="false">"ایک اجازت منتخب کریں"</string>
@@ -511,6 +512,7 @@
     <string name="promo_redeem_action" formatted="false">"استعمال کریں"</string>
     <string name="promo_redeem_hint" formatted="false">"اس اکاؤنٹ پر رکنیت کے فوائد کا پیش منظر دیکھنے اور انہیں فعال کرنے کے لیے پروموشنل کوڈ درج کریں۔"</string>
     <string name="promo_redeem_title" formatted="false">"کوڈ استعمال کریں"</string>
+    <string name="qr_tap_to_enlarge" formatted="false">"QR کوڈ بڑا کرنے کے لیے ٹیپ کریں"</string>
     <string name="receive_closed" formatted="false">"وصولی بند ہو تو کوئی نیا خط نہیں بھیج سکتا۔"</string>
     <string name="receive_free" formatted="false">"جنہیں آپ نے بلاک نہیں کیا وہ سب مفت لکھ سکتے ہیں۔"</string>
     <string name="receive_selected" formatted="false">"صرف منتخب اکاؤنٹس یا درست دعوت نامہ رکھنے والے لوگ لکھ سکتے ہیں۔"</string>
@@ -2621,5 +2623,4 @@
         <item quantity="other">"%1$s منٹ"</item>
         <item quantity="one">"%1$s منٹ"</item>
     </plurals>
-    <string name="qr_tap_to_enlarge" formatted="false">"QR کوڈ بڑا کرنے کے لیے ٹیپ کریں"</string>
 </resources>

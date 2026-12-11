@@ -34,6 +34,7 @@
     <string name="backup_total_size" formatted="false">"Ukuran total"</string>
     <string name="browse_filters" formatted="false">"Filter brankas"</string>
     <string name="browse_passwords" formatted="false">"Kata sandi"</string>
+    <string name="channel_invitation_qr" formatted="false">"Kode QR undangan saluran"</string>
     <string name="channel_pq_partial" formatted="true">"Pascakuantum: %1$d / %2$d perangkat"</string>
     <string name="channel_pq_protected" formatted="false">"Dilindungi pascakuantum"</string>
     <string name="choose_permission" formatted="false">"Pilih izin"</string>
@@ -511,6 +512,7 @@
     <string name="promo_redeem_action" formatted="false">"Tukarkan"</string>
     <string name="promo_redeem_hint" formatted="false">"Masukkan kode promo untuk melihat pratinjau dan mengaktifkan manfaat keanggotaan pada akun ini."</string>
     <string name="promo_redeem_title" formatted="false">"Tukarkan kode"</string>
+    <string name="qr_tap_to_enlarge" formatted="false">"Ketuk untuk memperbesar kode QR"</string>
     <string name="receive_closed" formatted="false">"Tidak ada yang dapat mengirim surat baru saat penerimaan ditutup."</string>
     <string name="receive_free" formatted="false">"Siapa pun yang tidak Anda blokir dapat menulis secara gratis."</string>
     <string name="receive_selected" formatted="false">"Hanya akun terpilih atau orang dengan undangan yang valid yang dapat menulis."</string>
@@ -2615,5 +2617,4 @@
     <plurals name="minutes">
         <item quantity="other">"%1$s menit"</item>
     </plurals>
-    <string name="qr_tap_to_enlarge" formatted="false">"Ketuk untuk memperbesar kode QR"</string>
 </resources>

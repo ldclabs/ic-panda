@@ -34,6 +34,7 @@
     <string name="backup_total_size" formatted="false">"Общий объём"</string>
     <string name="browse_filters" formatted="false">"Фильтры хранилища"</string>
     <string name="browse_passwords" formatted="false">"Пароли"</string>
+    <string name="channel_invitation_qr" formatted="false">"QR-код приглашения в канал"</string>
     <string name="channel_pq_partial" formatted="true">"Постквантовая защита: %1$d / %2$d устройств"</string>
     <string name="channel_pq_protected" formatted="false">"Постквантовая защита активна"</string>
     <string name="choose_permission" formatted="false">"Выбрать разрешение"</string>
@@ -511,6 +512,7 @@
     <string name="promo_redeem_action" formatted="false">"Активировать"</string>
     <string name="promo_redeem_hint" formatted="false">"Введите промокод, чтобы проверить и активировать преимущества подписки для этого аккаунта."</string>
     <string name="promo_redeem_title" formatted="false">"Активировать код"</string>
+    <string name="qr_tap_to_enlarge" formatted="false">"Нажмите, чтобы увеличить QR-код"</string>
     <string name="receive_closed" formatted="false">"Пока приём закрыт, никто не может присылать вам новые письма."</string>
     <string name="receive_free" formatted="false">"Все, кого вы не заблокировали, могут писать вам бесплатно."</string>
     <string name="receive_selected" formatted="false">"Вам могут писать только выбранные аккаунты и люди с действующим приглашением."</string>
@@ -2633,5 +2635,4 @@
         <item quantity="many">"%1$s минут"</item>
         <item quantity="other">"%1$s минуты"</item>
     </plurals>
-    <string name="qr_tap_to_enlarge" formatted="false">"Нажмите, чтобы увеличить QR-код"</string>
 </resources>

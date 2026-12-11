@@ -34,6 +34,7 @@
     <string name="backup_total_size" formatted="false">"Total size"</string>
     <string name="browse_filters" formatted="false">"Filters"</string>
     <string name="browse_passwords" formatted="false">"Passwords"</string>
+    <string name="channel_invitation_qr" formatted="false">"Channel invitation QR code"</string>
     <string name="channel_pq_partial" formatted="true">"Post-quantum: %1$d / %2$d devices"</string>
     <string name="channel_pq_protected" formatted="false">"Post-quantum protected"</string>
     <string name="choose_permission" formatted="false">"Choose a permission"</string>
@@ -511,6 +512,7 @@
     <string name="promo_redeem_action" formatted="false">"Redeem"</string>
     <string name="promo_redeem_hint" formatted="false">"Enter a promotional code to preview and activate membership benefits on this account."</string>
     <string name="promo_redeem_title" formatted="false">"Redeem code"</string>
+    <string name="qr_tap_to_enlarge" formatted="false">"Tap to enlarge QR code"</string>
     <string name="receive_closed" formatted="false">"No one can send a new letter while receiving is closed."</string>
     <string name="receive_free" formatted="false">"Anyone you haven’t blocked can write for free."</string>
     <string name="receive_selected" formatted="false">"Only selected accounts or people with a valid invitation can write."</string>
@@ -2621,5 +2623,4 @@
         <item quantity="one">"%1$s minute"</item>
         <item quantity="other">"%1$s minutes"</item>
     </plurals>
-    <string name="qr_tap_to_enlarge" formatted="false">"Tap to enlarge QR code"</string>
 </resources>

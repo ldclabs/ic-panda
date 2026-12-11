@@ -385,7 +385,7 @@ import net.dmsg.android.core.*
                 ChannelInvitation.parse(link)?.let {
                     LabelValue(str(R.string.text_expires_1efbbe3).trimEnd(' ', '·', ':'), displayTime(it.expiresAt))
                 }
-                QrCode(link)
+                QrCode(link, str(R.string.channel_invitation_qr))
                 Button(
                     onClick = { client.beginExternalInteraction(); context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, link) }, null)) },
                     modifier = Modifier.fillMaxWidth(),

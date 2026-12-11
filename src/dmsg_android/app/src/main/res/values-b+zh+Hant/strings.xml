@@ -34,6 +34,7 @@
     <string name="backup_total_size" formatted="false">"總大小"</string>
     <string name="browse_filters" formatted="false">"保險庫篩選"</string>
     <string name="browse_passwords" formatted="false">"密碼"</string>
+    <string name="channel_invitation_qr" formatted="false">"頻道邀請二維碼"</string>
     <string name="channel_pq_partial" formatted="true">"後量子：%1$d / %2$d 台裝置"</string>
     <string name="channel_pq_protected" formatted="false">"後量子保護已生效"</string>
     <string name="choose_permission" formatted="false">"選擇一項權限"</string>
@@ -511,6 +512,7 @@
     <string name="promo_redeem_action" formatted="false">"立即兌換"</string>
     <string name="promo_redeem_hint" formatted="false">"輸入促銷兌換碼，即可預覽並於此帳號啟用對應會員權益。"</string>
     <string name="promo_redeem_title" formatted="false">"兌換碼"</string>
+    <string name="qr_tap_to_enlarge" formatted="false">"輕點放大二維碼"</string>
     <string name="receive_closed" formatted="false">"關閉收信後，任何人都無法寄來新信。"</string>
     <string name="receive_free" formatted="false">"所有未被你封鎖的人都可以免費來信。"</string>
     <string name="receive_selected" formatted="false">"只有選定的帳號或持有效邀請的人可以來信。"</string>
@@ -2615,5 +2617,4 @@
     <plurals name="minutes">
         <item quantity="other">"%1$s分鐘"</item>
     </plurals>
-    <string name="qr_tap_to_enlarge" formatted="false">"輕點放大二維碼"</string>
 </resources>

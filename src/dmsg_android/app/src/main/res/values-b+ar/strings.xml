@@ -34,6 +34,7 @@
     <string name="backup_total_size" formatted="false">"الحجم الإجمالي"</string>
     <string name="browse_filters" formatted="false">"عوامل تصفية الخزنة"</string>
     <string name="browse_passwords" formatted="false">"كلمات المرور"</string>
+    <string name="channel_invitation_qr" formatted="false">"رمز QR لدعوة القناة"</string>
     <string name="channel_pq_partial" formatted="true">"ما بعد الكمّي: %1$d / %2$d أجهزة"</string>
     <string name="channel_pq_protected" formatted="false">"محمي ما بعد الكمّي"</string>
     <string name="choose_permission" formatted="false">"اختيار إذن"</string>
@@ -511,6 +512,7 @@
     <string name="promo_redeem_action" formatted="false">"استرداد"</string>
     <string name="promo_redeem_hint" formatted="false">"أدخل رمزًا ترويجيًا لمعاينة مزايا العضوية وتفعيلها على هذا الحساب."</string>
     <string name="promo_redeem_title" formatted="false">"استرداد الرمز"</string>
+    <string name="qr_tap_to_enlarge" formatted="false">"اضغط لتكبير رمز QR"</string>
     <string name="receive_closed" formatted="false">"لا يمكن لأحد إرسال رسائل جديدة إليك ما دام الاستقبال مغلقًا."</string>
     <string name="receive_free" formatted="false">"يمكن لأي شخص لم تحظره مراسلتك مجانًا."</string>
     <string name="receive_selected" formatted="false">"يمكن للحسابات المحددة أو لمن لديهم دعوة صالحة فقط مراسلتك."</string>
@@ -2645,5 +2647,4 @@
         <item quantity="many">"%1$s دقيقة"</item>
         <item quantity="other">"%1$s دقيقة"</item>
     </plurals>
-    <string name="qr_tap_to_enlarge" formatted="false">"اضغط لتكبير رمز QR"</string>
 </resources>

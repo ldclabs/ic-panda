@@ -34,6 +34,7 @@
     <string name="backup_total_size" formatted="false">"合計サイズ"</string>
     <string name="browse_filters" formatted="false">"ボールトフィルター"</string>
     <string name="browse_passwords" formatted="false">"パスワード"</string>
+    <string name="channel_invitation_qr" formatted="false">"チャンネル招待 QR コード"</string>
     <string name="channel_pq_partial" formatted="true">"耐量子: %1$d / %2$d 台のデバイス"</string>
     <string name="channel_pq_protected" formatted="false">"耐量子保護済み"</string>
     <string name="choose_permission" formatted="false">"権限を選択"</string>
@@ -511,6 +512,7 @@
     <string name="promo_redeem_action" formatted="false">"引き換える"</string>
     <string name="promo_redeem_hint" formatted="false">"プロモーションコードを入力して、このアカウントでメンバーシップ特典を確認・有効化します。"</string>
     <string name="promo_redeem_title" formatted="false">"コードを引き換える"</string>
+    <string name="qr_tap_to_enlarge" formatted="false">"タップして QR コードを拡大"</string>
     <string name="receive_closed" formatted="false">"受信を閉じている間は、誰からも新しい手紙を受け取りません。"</string>
     <string name="receive_free" formatted="false">"ブロックしていない人は誰でも無料で手紙を送れます。"</string>
     <string name="receive_selected" formatted="false">"選択したアカウントと、有効な招待を持つ人だけが手紙を送れます。"</string>
@@ -2615,5 +2617,4 @@
     <plurals name="minutes">
         <item quantity="other">"%1$s分"</item>
     </plurals>
-    <string name="qr_tap_to_enlarge" formatted="false">"タップして QR コードを拡大"</string>
 </resources>

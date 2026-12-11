@@ -62,7 +62,7 @@ import net.dmsg.android.ui.kit.*
                 }
             } else when (receive.state) {
                 "waiting" -> {
-                    QrCode(receive.offer)
+                    QrCode(receive.offer, str(R.string.nearby_qr_code))
                     DetailCard {
                         LabelValue(
                             str(R.string.nearby_connection),

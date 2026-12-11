@@ -29,7 +29,7 @@ const methods = {
   'profile/display': () => ({ name: 'Me', avatar: null }), 'profile/show': () => null,
   'approval/list': () => [], 'legacy/channels': () => ({ channels: [], errors: [] }), 'legacy/list': () => [], 'legacy/pairs': () => [],
   'channel/list': () => [channel], 'channel/show': () => ({ ...channel, ledger: { ...channel.ledger } }),
-  'channel/pq_status': () => ({ effective: false, total_recipients: 5, pq_recipients: 3 }),
+  'channel/pq_status': () => ({ effective: true, total_recipients: 3, pq_recipients: 3 }),
   'channel/invite': async p => {
     await new Promise(resolve => { releaseInvite = resolve })
     const packet = makePacket(p.account)
@@ -80,7 +80,7 @@ try {
   const failures = []; main.on('pageerror', error => failures.push(`${main.url()} ${error.stack}`))
   await main.getByTestId('channel-item').first().click()
   const pqBadge = main.getByTestId('channel-pq-status')
-  await pqBadge.getByText('Post-quantum: 3 / 5 devices').waitFor()
+  await pqBadge.getByText('Post-quantum protected').waitFor()
   await main.getByTestId('channel-members-toggle').click()
   await main.getByTestId('channel-members').waitFor()
   assert.equal(await main.getByTestId('channel-members').getByTestId('channel-pq-status').count(), 0, 'PQ badge lives in the channel header rather than the members drawer')
@@ -90,12 +90,38 @@ try {
   await main.waitForTimeout(200)
   assert.equal(await pqBadge.count(), 1, 'same-channel refreshes keep PQ badge mounted without flickering')
   assert.equal(calls.filter(call => call.method === 'channel/pq_status').length, pqCallsBefore, 'same-channel sync/message refreshes do not refetch PQ status')
+  // Device evidence changes independently of the ledger. A failed check must retire the badge and retry.
+  const checkedAt = Date.now()
+  methods['channel/pq_status'] = () => { throw new Error('Offline') }
+  await main.clock.setSystemTime(new Date(checkedAt + 31_000))
+  emit('channel/hint', { id })
+  await pqBadge.waitFor({ state: 'detached' })
+  methods['channel/pq_status'] = () => ({ effective: false, total_recipients: 5, pq_recipients: 3 })
+  await main.clock.setSystemTime(new Date(checkedAt + 62_000))
+  emit('channel/hint', { id })
+  await pqBadge.getByText('Post-quantum: 3 / 5 devices').waitFor()
+  let finishPq
+  methods['channel/pq_status'] = () => new Promise(resolve => { finishPq = resolve })
+  channel.ledger.epoch++
+  emit('channel/changed')
+  await pqBadge.waitFor({ state: 'detached' })
+  for (let i = 0; !finishPq && i < 100; i++) await new Promise(resolve => setTimeout(resolve, 20))
+  assert.ok(finishPq, 'the new epoch starts a protection check')
+  channel.ledger.epoch++
+  emit('channel/changed')
+  await main.getByTestId('channel-epoch').filter({ hasText: 'Epoch 3' }).waitFor()
+  methods['channel/pq_status'] = () => ({ effective: false, total_recipients: 6, pq_recipients: 3 })
+  finishPq({ effective: true, total_recipients: 3, pq_recipients: 3 })
+  await pqBadge.getByText('Post-quantum: 3 / 6 devices').waitFor()
 
   // Inviting shows clear busy feedback, prevents duplicate clicks, renders a QR code, and enlarges on click.
   const inviteInput = main.getByTestId('invite-account')
   const inviteSubmit = main.getByTestId('invite-submit')
   await inviteInput.fill(invitee)
-  await inviteSubmit.click()
+  assert.ok(await inviteInput.evaluate(el => el.dispatchEvent(new KeyboardEvent('keydown', {
+    key: 'Enter', isComposing: true, bubbles: true, cancelable: true
+  }))), 'IME confirmation must be left to the input method')
+  await inviteInput.press('Enter')
   await main.waitForSelector('[data-testid="invite-submit"][aria-busy="true"]')
   assert.equal(await inviteSubmit.isDisabled(), true, 'invite button disables while request is in flight')
   assert.equal(await inviteInput.isDisabled(), true, 'invite input disables while request is in flight')
@@ -107,6 +133,7 @@ try {
   emit('channel/changed')
   await main.getByTestId('channel-invitation-box').waitFor()
   await main.getByTestId('channel-invitation-qr').waitFor()
+  assert.equal(calls.find(call => call.method === 'qr/png').params.text, await main.getByTestId('channel-invitation-link').inputValue())
   const thumbBox = await main.getByTestId('channel-invitation-qr').boundingBox()
   await main.screenshot({ path: join(shots, 'invite-qr-light.png') })
   await main.getByTestId('channel-invitation-qr').click()
@@ -203,7 +230,12 @@ try {
       await input.press('Escape')
       await input.press('Escape')
       await palette.waitFor({ state: 'hidden' })
-      const members = main.getByTestId('channel-members'); if (await members.isVisible()) await members.getByRole('button').first().click()
+      const members = main.getByTestId('channel-members')
+      if (!await members.isVisible()) await main.getByTestId('channel-members-toggle').click()
+      await inviteInput.scrollIntoViewIfNeeded()
+      assert.ok(await members.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'invite form fits the member drawer')
+      await main.screenshot({ path: join(shots, `invite-${locale}-${theme}-narrow.png`) })
+      await members.getByRole('button').first().click()
       await right(own)
       assert.ok(await main.getByTestId('channel-messages').evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'timeline fits the minimum window')
       await main.screenshot({ path: join(shots, `${locale}-${theme}-narrow.png`) })

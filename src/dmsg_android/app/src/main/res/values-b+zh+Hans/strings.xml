@@ -34,6 +34,7 @@
     <string name="backup_total_size" formatted="false">"总大小"</string>
     <string name="browse_filters" formatted="false">"筛选"</string>
     <string name="browse_passwords" formatted="false">"密码"</string>
+    <string name="channel_invitation_qr" formatted="false">"频道邀请二维码"</string>
     <string name="channel_pq_partial" formatted="true">"后量子：%1$d / %2$d 台设备"</string>
     <string name="channel_pq_protected" formatted="false">"后量子保护已生效"</string>
     <string name="choose_permission" formatted="false">"选择一项权限"</string>
@@ -511,6 +512,7 @@
     <string name="promo_redeem_action" formatted="false">"立即兑换"</string>
     <string name="promo_redeem_hint" formatted="false">"输入兑换码，预览并在当前账号激活对应会员权益。"</string>
     <string name="promo_redeem_title" formatted="false">"兑换码"</string>
+    <string name="qr_tap_to_enlarge" formatted="false">"轻点放大二维码"</string>
     <string name="receive_closed" formatted="false">"关闭收信后，任何人都无法发来新信。"</string>
     <string name="receive_free" formatted="false">"所有未被你屏蔽的人都可以免费来信。"</string>
     <string name="receive_selected" formatted="false">"只有选定账号或持有效邀请的人可以来信。"</string>
@@ -2615,5 +2617,4 @@
     <plurals name="minutes">
         <item quantity="other">"%1$s分钟"</item>
     </plurals>
-    <string name="qr_tap_to_enlarge" formatted="false">"轻点放大二维码"</string>
 </resources>

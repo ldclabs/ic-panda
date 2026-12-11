@@ -34,6 +34,7 @@
     <string name="backup_total_size" formatted="false">"총 크기"</string>
     <string name="browse_filters" formatted="false">"볼트 필터"</string>
     <string name="browse_passwords" formatted="false">"비밀번호"</string>
+    <string name="channel_invitation_qr" formatted="false">"채널 초대 QR 코드"</string>
     <string name="channel_pq_partial" formatted="true">"양자 내성: %1$d / %2$d대 기기"</string>
     <string name="channel_pq_protected" formatted="false">"양자 내성 보호됨"</string>
     <string name="choose_permission" formatted="false">"권한 선택"</string>
@@ -511,6 +512,7 @@
     <string name="promo_redeem_action" formatted="false">"사용하기"</string>
     <string name="promo_redeem_hint" formatted="false">"프로모션 코드를 입력해 이 계정의 멤버십 혜택을 미리 보고 활성화하세요."</string>
     <string name="promo_redeem_title" formatted="false">"코드 사용"</string>
+    <string name="qr_tap_to_enlarge" formatted="false">"탭하여 QR 코드 확대"</string>
     <string name="receive_closed" formatted="false">"수신을 닫으면 아무도 새 편지를 보낼 수 없습니다."</string>
     <string name="receive_free" formatted="false">"차단하지 않은 사람은 누구나 무료로 편지를 보낼 수 있습니다."</string>
     <string name="receive_selected" formatted="false">"선택한 계정이나 유효한 초대를 받은 사람만 편지를 보낼 수 있습니다."</string>
@@ -2615,5 +2617,4 @@
     <plurals name="minutes">
         <item quantity="other">"%1$s분"</item>
     </plurals>
-    <string name="qr_tap_to_enlarge" formatted="false">"탭하여 QR 코드 확대"</string>
 </resources>

@@ -18,7 +18,7 @@ struct AccountSecurityView: View {
     @State private var recoveryEnabled = false
     @State private var contentRecovery = "none"
     @State private var pqLock = false
-    @State private var generatedKit: GeneratedPqKit?
+    @State private var generatedKit: (card: GeneratedPqKit, qr: UIImage?)?
     @State private var kitVerifyInput = ""
     @State private var kitVerified = false
     @State private var actionBusy = false
@@ -244,9 +244,9 @@ struct AccountSecurityView: View {
             }.disabled(busy || security == nil || submitted)
             if contentRecovery == "offline_pq_kit" {
                 SettingsAction("Generate paper card") { Task { await generatePqKit() } }.disabled(busy || submitted)
-                if let kit = generatedKit {
+                if let (kit, qr) = generatedKit {
                     NoticeBar(text: String(localized: "Write down or print this card and store it offline. The secret seed is never saved on this device."))
-                    if let qr = QRCode.image(kit.cardText) {
+                    if let qr {
                         ZoomableQRCodeView(image: qr, label: String(localized: "PQ Recovery Kit (paper card)"), maxWidth: 220)
                     }
                     FingerprintRow(title: "PQ Recovery Kit (paper card)", value: kit.cardText)
@@ -329,13 +329,14 @@ struct AccountSecurityView: View {
         do {
             let value = try await engine.generatePqRecoveryKit()
             guard epoch == model.epoch && visible else { return }
-            generatedKit = try model.decode(value)
+            let kit: GeneratedPqKit = try model.decode(value)
+            generatedKit = (kit, QRCode.image(kit.cardText))
             kitVerifyInput = ""; kitVerified = false
         } catch { if epoch == model.epoch && visible { model.report(error) } }
     }
 
     private func verifyPqKit() {
-        guard let engine = model.engine, let kit = generatedKit else { return }
+        guard let engine = model.engine, let kit = generatedKit?.card else { return }
         do {
             kitVerified = try engine.verifyPqRecoveryKit(
                 cardText: kitVerifyInput.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -362,8 +363,8 @@ struct AccountSecurityView: View {
         defer { actionBusy = false }
         do {
             let days = recoveryEnabled ? delay : Int(security.recoveryDelayMs / 86_400_000)
-            let kitId = contentRecovery == "offline_pq_kit" ? (generatedKit?.kitId ?? security.pq?.offlineKitId) : nil
-            let rkPub = contentRecovery == "offline_pq_kit" ? (generatedKit?.rkPub ?? security.pq?.offlineRkPub) : nil
+            let kitId = contentRecovery == "offline_pq_kit" ? (generatedKit?.card.kitId ?? security.pq?.offlineKitId) : nil
+            let rkPub = contentRecovery == "offline_pq_kit" ? (generatedKit?.card.rkPub ?? security.pq?.offlineRkPub) : nil
             let value = try await receipts.request("recovery.policy", model: model) {
                 try await $0.changePqRecoveryPolicy(
                     takeoverEnabled: recoveryEnabled,

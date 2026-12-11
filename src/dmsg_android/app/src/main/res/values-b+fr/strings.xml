@@ -34,6 +34,7 @@
     <string name="backup_total_size" formatted="false">"Taille totale"</string>
     <string name="browse_filters" formatted="false">"Filtres du coffre"</string>
     <string name="browse_passwords" formatted="false">"Mots de passe"</string>
+    <string name="channel_invitation_qr" formatted="false">"Code QR d’invitation au canal"</string>
     <string name="channel_pq_partial" formatted="true">"Post-quantique : %1$d / %2$d appareils"</string>
     <string name="channel_pq_protected" formatted="false">"Protégé post-quantique"</string>
     <string name="choose_permission" formatted="false">"Choisir une autorisation"</string>
@@ -511,6 +512,7 @@
     <string name="promo_redeem_action" formatted="false">"Utiliser"</string>
     <string name="promo_redeem_hint" formatted="false">"Saisissez un code promotionnel pour prévisualiser et activer les avantages d\'abonnement sur ce compte."</string>
     <string name="promo_redeem_title" formatted="false">"Utiliser un code"</string>
+    <string name="qr_tap_to_enlarge" formatted="false">"Touchez pour agrandir le code QR"</string>
     <string name="receive_closed" formatted="false">"Personne ne peut vous écrire tant que la réception est désactivée."</string>
     <string name="receive_free" formatted="false">"Toute personne que vous n’avez pas bloquée peut vous écrire gratuitement."</string>
     <string name="receive_selected" formatted="false">"Seuls les comptes sélectionnés ou les personnes ayant une invitation valide peuvent vous écrire."</string>
@@ -2627,5 +2629,4 @@
         <item quantity="other">"%1$s minutes"</item>
         <item quantity="many">"%1$s minutes"</item>
     </plurals>
-    <string name="qr_tap_to_enlarge" formatted="false">"Touchez pour agrandir le code QR"</string>
 </resources>

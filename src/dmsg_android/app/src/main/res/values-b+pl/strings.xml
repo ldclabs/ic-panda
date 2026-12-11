@@ -34,6 +34,7 @@
     <string name="backup_total_size" formatted="false">"Łączny rozmiar"</string>
     <string name="browse_filters" formatted="false">"Filtry skarbca"</string>
     <string name="browse_passwords" formatted="false">"Hasła"</string>
+    <string name="channel_invitation_qr" formatted="false">"Kod QR zaproszenia do kanału"</string>
     <string name="channel_pq_partial" formatted="true">"Postkwantowo: %1$d / %2$d urządzeń"</string>
     <string name="channel_pq_protected" formatted="false">"Ochrona postkwantowa"</string>
     <string name="choose_permission" formatted="false">"Wybierz uprawnienie"</string>
@@ -511,6 +512,7 @@
     <string name="promo_redeem_action" formatted="false">"Zrealizuj"</string>
     <string name="promo_redeem_hint" formatted="false">"Wpisz kod promocyjny, aby podejrzeć i aktywować korzyści subskrypcji na tym koncie."</string>
     <string name="promo_redeem_title" formatted="false">"Zrealizuj kod"</string>
+    <string name="qr_tap_to_enlarge" formatted="false">"Stuknij, aby powiększyć kod QR"</string>
     <string name="receive_closed" formatted="false">"Gdy odbiór jest wyłączony, nikt nie może wysyłać nowych listów."</string>
     <string name="receive_free" formatted="false">"Każda niezablokowana osoba może pisać bezpłatnie."</string>
     <string name="receive_selected" formatted="false">"Mogą pisać tylko wybrane konta i osoby z ważnym zaproszeniem."</string>
@@ -2633,5 +2635,4 @@
         <item quantity="many">"%1$s minut"</item>
         <item quantity="other">"%1$s minuty"</item>
     </plurals>
-    <string name="qr_tap_to_enlarge" formatted="false">"Stuknij, aby powiększyć kod QR"</string>
 </resources>

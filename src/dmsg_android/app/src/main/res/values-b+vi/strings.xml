@@ -34,6 +34,7 @@
     <string name="backup_total_size" formatted="false">"Tổng dung lượng"</string>
     <string name="browse_filters" formatted="false">"Bộ lọc vault"</string>
     <string name="browse_passwords" formatted="false">"Mật khẩu"</string>
+    <string name="channel_invitation_qr" formatted="false">"Mã QR lời mời kênh"</string>
     <string name="channel_pq_partial" formatted="true">"Hậu lượng tử: %1$d / %2$d thiết bị"</string>
     <string name="channel_pq_protected" formatted="false">"Đã bảo vệ hậu lượng tử"</string>
     <string name="choose_permission" formatted="false">"Chọn quyền"</string>
@@ -511,6 +512,7 @@
     <string name="promo_redeem_action" formatted="false">"Đổi mã"</string>
     <string name="promo_redeem_hint" formatted="false">"Nhập mã khuyến mãi để xem trước và kích hoạt quyền lợi hội viên cho tài khoản này."</string>
     <string name="promo_redeem_title" formatted="false">"Đổi mã"</string>
+    <string name="qr_tap_to_enlarge" formatted="false">"Chạm để phóng to mã QR"</string>
     <string name="receive_closed" formatted="false">"Không ai có thể gửi thư mới khi bạn đóng nhận thư."</string>
     <string name="receive_free" formatted="false">"Bất kỳ ai bạn chưa chặn đều có thể gửi thư miễn phí."</string>
     <string name="receive_selected" formatted="false">"Chỉ tài khoản đã chọn hoặc người có lời mời hợp lệ mới có thể gửi thư."</string>
@@ -2615,5 +2617,4 @@
     <plurals name="minutes">
         <item quantity="other">"%1$s phút"</item>
     </plurals>
-    <string name="qr_tap_to_enlarge" formatted="false">"Chạm để phóng to mã QR"</string>
 </resources>

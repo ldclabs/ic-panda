@@ -47,7 +47,7 @@ import java.security.MessageDigest
             ) { Text(str(R.string.text_create_binding_request_598bc7a)) }
         }
         token?.let { request ->
-            QrCode(request)
+            QrCode(request, str(R.string.text_binding_request_8d16877))
             DetailCard {
                 state.session?.principal?.let { LabelValue(str(R.string.join_identity), it, code = true) }
                 SelectionContainer { Text(request, style = MaterialTheme.typography.bodySmall.code(), maxLines = 5) }

@@ -34,6 +34,7 @@
     <string name="backup_total_size" formatted="false">"ขนาดรวม"</string>
     <string name="browse_filters" formatted="false">"ตัวกรองห้องนิรภัย"</string>
     <string name="browse_passwords" formatted="false">"รหัสผ่าน"</string>
+    <string name="channel_invitation_qr" formatted="false">"คิวอาร์โค้ดคำเชิญแชนเนล"</string>
     <string name="channel_pq_partial" formatted="true">"หลังควอนตัม: %1$d / %2$d อุปกรณ์"</string>
     <string name="channel_pq_protected" formatted="false">"ป้องกันหลังควอนตัมแล้ว"</string>
     <string name="choose_permission" formatted="false">"เลือกสิทธิ์"</string>
@@ -511,6 +512,7 @@
     <string name="promo_redeem_action" formatted="false">"แลกสิทธิ์"</string>
     <string name="promo_redeem_hint" formatted="false">"ป้อนรหัสโปรโมชันเพื่อดูรายละเอียดและเปิดใช้งานสิทธิ์สมาชิกในบัญชีนี้"</string>
     <string name="promo_redeem_title" formatted="false">"แลกรหัส"</string>
+    <string name="qr_tap_to_enlarge" formatted="false">"แตะเพื่อขยายคิวอาร์โค้ด"</string>
     <string name="receive_closed" formatted="false">"เมื่อปิดรับจดหมาย จะไม่มีใครส่งจดหมายใหม่ถึงคุณได้"</string>
     <string name="receive_free" formatted="false">"ทุกคนที่คุณไม่ได้บล็อกส่งจดหมายได้ฟรี"</string>
     <string name="receive_selected" formatted="false">"เฉพาะบัญชีที่เลือกหรือผู้ที่มีคำเชิญที่ใช้ได้เท่านั้นที่ส่งจดหมายได้"</string>
@@ -2615,5 +2617,4 @@
     <plurals name="minutes">
         <item quantity="other">"%1$s นาที"</item>
     </plurals>
-    <string name="qr_tap_to_enlarge" formatted="false">"แตะเพื่อขยายคิวอาร์โค้ด"</string>
 </resources>

@@ -34,6 +34,7 @@
     <string name="backup_total_size" formatted="false">"Gesamtgröße"</string>
     <string name="browse_filters" formatted="false">"Tresorfilter"</string>
     <string name="browse_passwords" formatted="false">"Passwörter"</string>
+    <string name="channel_invitation_qr" formatted="false">"QR-Code für Kanaleinladung"</string>
     <string name="channel_pq_partial" formatted="true">"Post-Quanten: %1$d / %2$d Geräte"</string>
     <string name="channel_pq_protected" formatted="false">"Post-Quanten-geschützt"</string>
     <string name="choose_permission" formatted="false">"Berechtigung auswählen"</string>
@@ -511,6 +512,7 @@
     <string name="promo_redeem_action" formatted="false">"Einlösen"</string>
     <string name="promo_redeem_hint" formatted="false">"Gib einen Aktionscode ein, um Mitgliedschaftsvorteile für dieses Konto anzuzeigen und zu aktivieren."</string>
     <string name="promo_redeem_title" formatted="false">"Code einlösen"</string>
+    <string name="qr_tap_to_enlarge" formatted="false">"Zum Vergrößern des QR-Codes tippen"</string>
     <string name="receive_closed" formatted="false">"Bei geschlossenem Posteingang kann niemand neue Briefe senden."</string>
     <string name="receive_free" formatted="false">"Alle, die du nicht blockiert hast, können dir kostenlos schreiben."</string>
     <string name="receive_selected" formatted="false">"Nur ausgewählte Konten oder Personen mit gültiger Einladung können dir schreiben."</string>
@@ -2621,5 +2623,4 @@
         <item quantity="one">"%1$s Minute"</item>
         <item quantity="other">"%1$s Minuten"</item>
     </plurals>
-    <string name="qr_tap_to_enlarge" formatted="false">"Zum Vergrößern des QR-Codes tippen"</string>
 </resources>

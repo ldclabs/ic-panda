@@ -34,6 +34,7 @@
     <string name="backup_total_size" formatted="false">"Kabuuang laki"</string>
     <string name="browse_filters" formatted="false">"Mga filter ng Vault"</string>
     <string name="browse_passwords" formatted="false">"Mga password"</string>
+    <string name="channel_invitation_qr" formatted="false">"QR code ng imbitasyon sa channel"</string>
     <string name="channel_pq_partial" formatted="true">"Post-quantum: %1$d / %2$d na device"</string>
     <string name="channel_pq_protected" formatted="false">"Protektado ng post-quantum"</string>
     <string name="choose_permission" formatted="false">"Pumili ng pahintulot"</string>
@@ -511,6 +512,7 @@
     <string name="promo_redeem_action" formatted="false">"I-redeem"</string>
     <string name="promo_redeem_hint" formatted="false">"Maglagay ng promotional code upang i-preview at i-activate ang mga benepisyo ng membership sa account na ito."</string>
     <string name="promo_redeem_title" formatted="false">"I-redeem ang code"</string>
+    <string name="qr_tap_to_enlarge" formatted="false">"I-tap para palakihin ang QR code"</string>
     <string name="receive_closed" formatted="false">"Walang makakapagpadala ng bagong liham habang sarado ang pagtanggap."</string>
     <string name="receive_free" formatted="false">"Maaaring sumulat nang libre ang sinumang hindi mo hinarangan."</string>
     <string name="receive_selected" formatted="false">"Ang mga napiling account o taong may wastong imbitasyon lang ang maaaring sumulat."</string>
@@ -2615,5 +2617,4 @@
     <plurals name="minutes">
         <item quantity="other">"%1$s minuto"</item>
     </plurals>
-    <string name="qr_tap_to_enlarge" formatted="false">"I-tap para palakihin ang QR code"</string>
 </resources>

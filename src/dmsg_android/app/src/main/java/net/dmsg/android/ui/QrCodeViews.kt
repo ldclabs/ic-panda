@@ -54,7 +54,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun QrCode(text: String) {
+@Composable fun QrCode(text: String, description: String = str(R.string.text_device_request_qr_code_34cd075)) {
     var bitmap by remember(text) { mutableStateOf<ImageBitmap?>(null) }
     var zoomed by remember(text) { mutableStateOf(false) }
     LaunchedEffect(text) {
@@ -68,7 +68,6 @@ import java.util.concurrent.atomic.AtomicBoolean
         }
     }
     bitmap?.let { image ->
-        val description = str(R.string.text_device_request_qr_code_34cd075)
         val enlargeLabel = str(R.string.qr_tap_to_enlarge)
         DetailCard {
             Box(
@@ -95,13 +94,13 @@ import java.util.concurrent.atomic.AtomicBoolean
         if (zoomed) {
             Dialog(
                 onDismissRequest = { zoomed = false },
-                properties = DialogProperties(usePlatformDefaultWidth = false),
+                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
             ) {
                 SyncSystemBars()
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.page) {
-                    Column(Modifier.fillMaxSize()) {
+                    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                         TopAppBar(
-                            title = { Text(description, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            title = { Text(description, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                             navigationIcon = {
                                 IconButton(onClick = { zoomed = false }) {
                                     Icon(Icons.Outlined.Close, str(R.string.text_close_6cf4a77))

@@ -225,7 +225,7 @@ import net.dmsg.android.core.*
         }
         if (requested !is ReadState.Idle) ReadFeedback(requested, client.handovers::createRequest)
         requested.valueOrNull()?.let { value ->
-            QrCode(value.token)
+            QrCode(value.token, str(R.string.text_replacement_request_64790c0))
             DetailCard {
                 TransferIdentity(str(R.string.text_new_device_id_9d9457b), value.device)
                 LabelValue(str(R.string.text_approval_key_ebe1d40), if (value.approvalKey) str(R.string.text_created_36ba304) else str(R.string.text_unavailable_a19c84a))

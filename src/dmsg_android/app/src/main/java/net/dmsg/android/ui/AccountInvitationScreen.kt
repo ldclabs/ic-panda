@@ -313,7 +313,7 @@ private val transientPollCodes = setOf("UNAVAILABLE", "NETWORK_UNAVAILABLE", "EX
             loginDone -> Notice(str(R.string.join_wait_device))
             invite?.text("token") != null -> {
                 val token = invite!!.required("token")
-                QrCode(token)
+                QrCode(token, str(R.string.text_authorize_another_device_d67d951))
                 DetailCard {
                     state.session?.account?.let { LabelValue(str(R.string.text_account_id_43f0a66), it, code = true) }
                     Text(str(R.string.join_show_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

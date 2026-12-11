@@ -34,6 +34,7 @@
     <string name="backup_total_size" formatted="false">"Totale grootte"</string>
     <string name="browse_filters" formatted="false">"Kluisfilters"</string>
     <string name="browse_passwords" formatted="false">"Wachtwoorden"</string>
+    <string name="channel_invitation_qr" formatted="false">"QR-code voor kanaaluitnodiging"</string>
     <string name="channel_pq_partial" formatted="true">"Post-kwantum: %1$d / %2$d apparaten"</string>
     <string name="channel_pq_protected" formatted="false">"Post-kwantumbeschermd"</string>
     <string name="choose_permission" formatted="false">"Kies een bevoegdheid"</string>
@@ -511,6 +512,7 @@
     <string name="promo_redeem_action" formatted="false">"Inwisselen"</string>
     <string name="promo_redeem_hint" formatted="false">"Voer een promotiecode in om lidmaatschapsvoordelen op dit account te bekijken en te activeren."</string>
     <string name="promo_redeem_title" formatted="false">"Code inwisselen"</string>
+    <string name="qr_tap_to_enlarge" formatted="false">"Tik om de QR-code te vergroten"</string>
     <string name="receive_closed" formatted="false">"Zolang de ontvangst is gesloten, kan niemand nieuwe brieven sturen."</string>
     <string name="receive_free" formatted="false">"Iedereen die je niet hebt geblokkeerd, kan gratis schrijven."</string>
     <string name="receive_selected" formatted="false">"Alleen geselecteerde accounts en mensen met een geldige uitnodiging kunnen schrijven."</string>
@@ -2621,5 +2623,4 @@
         <item quantity="one">"%1$s minuut"</item>
         <item quantity="other">"%1$s minuten"</item>
     </plurals>
-    <string name="qr_tap_to_enlarge" formatted="false">"Tik om de QR-code te vergroten"</string>
 </resources>

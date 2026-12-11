@@ -34,6 +34,7 @@
     <string name="backup_total_size" formatted="false">"Toplam boyut"</string>
     <string name="browse_filters" formatted="false">"Kasa filtreleri"</string>
     <string name="browse_passwords" formatted="false">"Şifreler"</string>
+    <string name="channel_invitation_qr" formatted="false">"Kanal daveti QR kodu"</string>
     <string name="channel_pq_partial" formatted="true">"Kuantum sonrası: %1$d / %2$d cihaz"</string>
     <string name="channel_pq_protected" formatted="false">"Kuantum sonrası korumalı"</string>
     <string name="choose_permission" formatted="false">"İzin seç"</string>
@@ -511,6 +512,7 @@
     <string name="promo_redeem_action" formatted="false">"Kullan"</string>
     <string name="promo_redeem_hint" formatted="false">"Bu hesapta üyelik avantajlarını önizlemek ve etkinleştirmek için bir promosyon kodu girin."</string>
     <string name="promo_redeem_title" formatted="false">"Kod kullan"</string>
+    <string name="qr_tap_to_enlarge" formatted="false">"QR kodu büyütmek için dokunun"</string>
     <string name="receive_closed" formatted="false">"Mektup alımı kapalıyken kimse yeni mektup gönderemez."</string>
     <string name="receive_free" formatted="false">"Engellemediğiniz herkes ücretsiz yazabilir."</string>
     <string name="receive_selected" formatted="false">"Yalnızca seçili hesaplar veya geçerli daveti olan kişiler yazabilir."</string>
@@ -2621,5 +2623,4 @@
         <item quantity="other">"%1$s dakika"</item>
         <item quantity="one">"%1$s dakika"</item>
     </plurals>
-    <string name="qr_tap_to_enlarge" formatted="false">"QR kodu büyütmek için dokunun"</string>
 </resources>

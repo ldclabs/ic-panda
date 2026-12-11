@@ -10178,6 +10178,14 @@
     "zh-Hans": "不启用",
     "ios": "None"
   },
+  "qr_tap_to_enlarge": {
+    "en": "Tap to enlarge QR code",
+    "ios": "Tap to enlarge QR code"
+  },
+  "channel_invitation_qr": {
+    "en": "Channel invitation QR code",
+    "ios": "Channel invitation QR code"
+  },
   "pq_recovery_kit": {
     "en": "PQ Recovery Kit (paper card)",
     "zh-Hans": "后量子纸卡恢复包",

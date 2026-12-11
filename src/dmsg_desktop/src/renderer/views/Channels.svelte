@@ -160,28 +160,24 @@
   const ledger = $derived(channel?.ledger)
   const can = $derived(powers(ledger, me))
   type ChannelPqStatus = { effective: boolean; total_recipients: number; pq_recipients: number }
-  let pqState = $state<{ channelId: string; value: ChannelPqStatus } | null>(null)
-  const currentPq = $derived(pqState && pqState.channelId === channel?.id ? pqState.value : null)
-  const pqKey = $derived(
-    channel?.id && ledger
-      ? `${channel.id}:${ledger.epoch}:${ledger.status}:${Object.keys(ledger.members ?? {}).length}`
-      : ''
-  )
-  let pqRequest = 0
-  $effect(() => {
-    const key = pqKey
-    const channelId = key ? key.slice(0, key.indexOf(':')) : ''
-    if (!channelId) {
-      pqState = null
-      return
+  const pqChannelId = $derived<string | null>(ledger ? channel.id : null)
+  const pqKey = $derived(ledger ? `${pqChannelId}:${ledger.epoch}:${ledger.status}:${Object.keys(ledger.members).join(',')}` : '')
+  let pqState = $state<{ key: string; value: ChannelPqStatus } | null>(null)
+  const currentPq = $derived(pqState?.key === pqKey ? pqState.value : null)
+  let pqCheckedAt = 0
+  const refreshPq = single(async (id: string, key: string) => {
+    if (!alive || key !== pqKey) return
+    pqCheckedAt = Date.now()
+    try {
+      const value = await call<ChannelPqStatus>('channel/pq_status', { id })
+      if (alive && key === pqKey) pqState = { key, value }
+    } catch {
+      if (alive && key === pqKey) pqState = null
     }
-    if (untrack(() => pqState)?.channelId !== channelId) pqState = null
-    const req = ++pqRequest
-    void call<ChannelPqStatus>('channel/pq_status', { id: channelId })
-      .then((value) => {
-        if (alive && req === pqRequest) pqState = { channelId, value }
-      })
-      .catch(() => {})
+  })
+  $effect(() => {
+    pqState = null
+    if (pqChannelId) void refreshPq(pqChannelId, pqKey)
   })
   const trimmedListQuery = $derived(query.trim())
   const activeChannelHits = $derived(listSearchHits && listSearchHits.key === trimmedListQuery ? listSearchHits.map : null)
@@ -358,6 +354,8 @@
 
   const refreshChannel = single(async (id: string | null = selected) => {
     if (!alive || !unlocked || !id || selected !== id || document.visibilityState !== 'visible' || daemonBlocked()) return
+    // Device enrollment and root policy can change without a channel control entry.
+    if (id === pqChannelId && Date.now() - pqCheckedAt >= 30_000) void refreshPq(id, pqKey)
     let failure = ''
     try { await call('channel/sync', { id, recent: true }) }
     catch (e) { failure = closed(e, status) ? 'LOCKED' : errorText(e) }

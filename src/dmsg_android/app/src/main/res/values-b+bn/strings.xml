@@ -34,6 +34,7 @@
     <string name="backup_total_size" formatted="false">"মোট আকার"</string>
     <string name="browse_filters" formatted="false">"ভল্ট ফিল্টার"</string>
     <string name="browse_passwords" formatted="false">"পাসওয়ার্ড"</string>
+    <string name="channel_invitation_qr" formatted="false">"চ্যানেল আমন্ত্রণ QR কোড"</string>
     <string name="channel_pq_partial" formatted="true">"পোস্ট-কোয়ান্টাম: %1$d / %2$d ডিভাইস"</string>
     <string name="channel_pq_protected" formatted="false">"পোস্ট-কোয়ান্টাম সুরক্ষিত"</string>
     <string name="choose_permission" formatted="false">"একটি অনুমতি বেছে নিন"</string>
@@ -511,6 +512,7 @@
     <string name="promo_redeem_action" formatted="false">"রিডিম করুন"</string>
     <string name="promo_redeem_hint" formatted="false">"এই অ্যাকাউন্টে সদস্যপদ সুবিধা প্রিভিউ এবং সক্রিয় করতে একটি প্রোমোশনাল কোড লিখুন।"</string>
     <string name="promo_redeem_title" formatted="false">"কোড রিডিম করুন"</string>
+    <string name="qr_tap_to_enlarge" formatted="false">"QR কোড বড় করতে ট্যাপ করুন"</string>
     <string name="receive_closed" formatted="false">"চিঠি গ্রহণ বন্ধ থাকলে কেউ নতুন চিঠি পাঠাতে পারবেন না।"</string>
     <string name="receive_free" formatted="false">"আপনি যাঁদের অবরুদ্ধ করেননি তাঁরা বিনামূল্যে লিখতে পারেন।"</string>
     <string name="receive_selected" formatted="false">"কেবল নির্বাচিত অ্যাকাউন্ট বা বৈধ আমন্ত্রণধারীরা চিঠি লিখতে পারেন।"</string>
@@ -2621,5 +2623,4 @@
         <item quantity="one">"%1$s মিনিট"</item>
         <item quantity="other">"%1$s মিনিট"</item>
     </plurals>
-    <string name="qr_tap_to_enlarge" formatted="false">"QR কোড বড় করতে ট্যাপ করুন"</string>
 </resources>

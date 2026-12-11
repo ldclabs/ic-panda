@@ -11,6 +11,7 @@
   import Icon from '../../components/Icon.svelte'
   import QrImage from '../../components/QrImage.svelte'
   import Segmented from '../../components/Segmented.svelte'
+  import TextField from '../../components/TextField.svelte'
   import Tooltip from '../../components/Tooltip.svelte'
   import { iconButtonClass, buttonClass, cn, menuContentClass, menuItemClass } from '../../components/ui'
   import { locale, t } from '../../i18n/index.svelte'
@@ -304,13 +305,16 @@
   {#if manages && ledger.status !== 'archived'}
     <div class="grid max-h-[70%] shrink-0 gap-2 overflow-y-auto border-t border-line p-3">
       <div class="flex gap-1.5">
-        <input
+        <TextField
           bind:value={target}
           disabled={inviteBusy}
+          label={t('accountOrName')}
+          hideLabel
           placeholder={t('accountOrName')}
-          class="min-w-0 font-mono text-code placeholder:font-sans"
+          class="min-w-0 flex-1 [&_input::placeholder]:font-sans"
+          mono
           spellcheck="false"
-          onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void invite() } }}
+          onkeydown={(e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); void invite() } }}
           data-testid="invite-account"
         />
         <Tooltip content={t('contactsPickerLabel')}>
