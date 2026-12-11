@@ -4,6 +4,18 @@ The app version and build number are set in [app/build.gradle.kts](app/build.gra
 
 ## 2.2.1
 
+### Build 23 — 2026-12-11
+
+- Enable Google Play paid annual subscriptions (`Plus`, `Pro`, `Max`) with
+  `CHARGE_PRORATED_PRICE` upgrades so immediate tier upgrades keep the current
+  renewal date and stay within the authoritative contract period ceiling.
+- Show certified plan highlights, current-plan state and external-channel
+  guards on Google Play offer cards, add direct Privacy Policy and Terms of
+  Service links on the Plan and usage screen, fall back to `net.dmsg.android`
+  when opening Google Play subscription management offline, and update the
+  pre-purchase renewal disclosure across all 23 locales.
+- Label vault one-time code fields as `TOTP / 2FA` in every language.
+
 ### Build 22 — 2026-12-11
 
 - Upgrade QR code display across the app with crisp nearest-neighbor scaling,

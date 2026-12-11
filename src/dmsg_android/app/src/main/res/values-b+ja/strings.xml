@@ -1813,7 +1813,7 @@
     <string name="text_remove_this_protector_f0ae2bc" formatted="false">"この保護者を削除しますか？"</string>
     <string name="text_rename_dd3a2f7" formatted="false">"名前を変更"</string>
     <string name="text_renewal_canceled_current_benefits_continue_until_the_term_ends_4884ceb" formatted="false">"更新は解約済みです。現在の特典は契約期間の終了まで継続します。"</string>
-    <string name="text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413" formatted="false">"Google Play で解約するまで自動更新されます。アップグレードすると新しい有料期間が始まり、ダウングレードは次の期間から適用されます。確定前に Google Play が最終請求額を表示します。"</string>
+    <string name="text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413" formatted="false">"Google Play で解約するまで自動更新されます。アップグレードは日割り精算で即時適用され、ダウングレードは次の期間から適用されます。dMsg を削除しても更新は解約されません。確定前に Google Play が最終請求額を表示します。"</string>
     <string name="text_repair_the_unavailable_field_reference_on_its_originating_device_6e2f868" formatted="false">"元のデバイスで使用できないフィールド参照を修復します。"</string>
     <string name="text_replace_a_device_fbe5457" formatted="false">"デバイスを置き換える"</string>
     <string name="text_replace_a_lost_device_s_key_1c782e5" formatted="false">"紛失したデバイスの鍵を置き換え"</string>

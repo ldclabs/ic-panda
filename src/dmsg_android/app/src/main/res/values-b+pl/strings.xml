@@ -1813,7 +1813,7 @@
     <string name="text_remove_this_protector_f0ae2bc" formatted="false">"Usunąć tego opiekuna?"</string>
     <string name="text_rename_dd3a2f7" formatted="false">"Zmień nazwę"</string>
     <string name="text_renewal_canceled_current_benefits_continue_until_the_term_ends_4884ceb" formatted="false">"Odnowienie anulowano. Obecne korzyści obowiązują do końca okresu."</string>
-    <string name="text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413" formatted="false">"Odnawia się automatycznie do anulowania w Google Play. Podwyższenie planu rozpoczyna nowy płatny okres; obniżenie zaczyna się w następnym okresie. Google Play pokazuje końcową opłatę przed potwierdzeniem."</string>
+    <string name="text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413" formatted="false">"Odnawia się automatycznie do anulowania w Google Play. Podwyższenie planu obowiązuje od razu z rozliczeniem proporcjonalnym; obniżenie zaczyna się w następnym okresie. Usunięcie dMsg nie anuluje odnawiania. Google Play pokazuje końcową opłatę przed potwierdzeniem."</string>
     <string name="text_repair_the_unavailable_field_reference_on_its_originating_device_6e2f868" formatted="false">"Napraw niedostępne odwołanie do pola na urządzeniu źródłowym."</string>
     <string name="text_replace_a_device_fbe5457" formatted="false">"Zastąp urządzenie"</string>
     <string name="text_replace_a_lost_device_s_key_1c782e5" formatted="false">"Wymień klucz utraconego urządzenia"</string>

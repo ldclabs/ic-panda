@@ -758,7 +758,7 @@
   "text_remove_this_member_33453eb": "এই সদস্য সরাবেন?",
   "text_remove_this_protector_f0ae2bc": "এই রক্ষক সরাবেন?",
   "text_renewal_canceled_current_benefits_continue_until_the_term_ends_4884ceb": "নবায়ন বাতিল। মেয়াদ শেষ পর্যন্ত বর্তমান সুবিধা থাকে।",
-  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "Google Play-এ বাতিল না করা পর্যন্ত স্বয়ংক্রিয় নবায়ন হয়। উন্নত পরিকল্পনা নতুন অর্থপ্রদত্ত মেয়াদ শুরু করে; কম পরিকল্পনা পরের মেয়াদে শুরু হয়। নিশ্চিত করার আগে Google Play চূড়ান্ত খরচ দেখায়।",
+  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "Google Play-এ বাতিল না করা পর্যন্ত স্বয়ংক্রিয় নবায়ন হয়। আপগ্রেড তাৎক্ষণিকভাবে আনুপাতিক বিলসহ কার্যকর হয়; ডাউনগ্রেড পরের মেয়াদে শুরু হয়। dMsg মুছে ফেললে নবায়ন বাতিল হয় না। নিশ্চিত করার আগে Google Play চূড়ান্ত খরচ দেখায়।",
   "text_replace_a_lost_device_s_key_1c782e5": "হারানো ডিভাইসের কী বদলান",
   "text_replace_an_old_device_186797a": "পুরোনো ডিভাইস প্রতিস্থাপন করুন",
   "text_replace_with_273a6fd": "এর দ্বারা প্রতিস্থাপন ",

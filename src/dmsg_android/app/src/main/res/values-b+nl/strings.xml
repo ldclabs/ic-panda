@@ -1813,7 +1813,7 @@
     <string name="text_remove_this_protector_f0ae2bc" formatted="false">"Deze beschermer verwijderen?"</string>
     <string name="text_rename_dd3a2f7" formatted="false">"Naam wijzigen"</string>
     <string name="text_renewal_canceled_current_benefits_continue_until_the_term_ends_4884ceb" formatted="false">"Verlenging geannuleerd. Huidige voordelen blijven tot het einde van de periode geldig."</string>
-    <string name="text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413" formatted="false">"Verlengt automatisch totdat je opzegt in Google Play. Upgrades starten een nieuwe betaalde periode; downgrades beginnen volgende periode. Google Play toont het uiteindelijke bedrag voordat je bevestigt."</string>
+    <string name="text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413" formatted="false">"Verlengt automatisch totdat je opzegt in Google Play. Upgrades gaan direct in met verrekening naar rato; downgrades starten in de volgende periode. Het verwijderen van dMsg zegt de verlenging niet op. Google Play toont het uiteindelijke bedrag voordat je bevestigt."</string>
     <string name="text_repair_the_unavailable_field_reference_on_its_originating_device_6e2f868" formatted="false">"Herstel de niet-beschikbare veldreferentie op het oorspronkelijke apparaat."</string>
     <string name="text_replace_a_device_fbe5457" formatted="false">"Een apparaat vervangen"</string>
     <string name="text_replace_a_lost_device_s_key_1c782e5" formatted="false">"Sleutel van een verloren apparaat vervangen"</string>

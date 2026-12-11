@@ -1813,7 +1813,7 @@
     <string name="text_remove_this_protector_f0ae2bc" formatted="false">"Remover este protetor?"</string>
     <string name="text_rename_dd3a2f7" formatted="false">"Renomear"</string>
     <string name="text_renewal_canceled_current_benefits_continue_until_the_term_ends_4884ceb" formatted="false">"Renovação cancelada. Os benefícios atuais continuam até o fim do período."</string>
-    <string name="text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413" formatted="false">"Renova automaticamente até ser cancelada no Google Play. Upgrades iniciam um novo período pago; downgrades começam no próximo período. O Google Play mostra a cobrança final antes da confirmação."</string>
+    <string name="text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413" formatted="false">"Renova automaticamente até ser cancelada no Google Play. Upgrades entram em vigor imediatamente com cobrança proporcional; downgrades começam no próximo período. Excluir o dMsg não cancela a renovação. O Google Play mostra a cobrança final antes da confirmação."</string>
     <string name="text_repair_the_unavailable_field_reference_on_its_originating_device_6e2f868" formatted="false">"Repare a referência de campo indisponível no dispositivo de origem."</string>
     <string name="text_replace_a_device_fbe5457" formatted="false">"Substituir um dispositivo"</string>
     <string name="text_replace_a_lost_device_s_key_1c782e5" formatted="false">"Substituir chave de um dispositivo perdido"</string>

@@ -44,7 +44,7 @@ import net.dmsg.android.platform.numericExpression
     }
 }
 
-@Composable fun MembershipScreen(client: ClientController, comparison: Boolean = false) {
+@Composable fun MembershipScreen(client: ClientController, comparison: Boolean = false, browser: (String) -> Unit = {}) {
     val membership = client.membership
     val plan by membership.plan.state.collectAsStateWithLifecycle()
     val catalog by membership.catalog.state.collectAsStateWithLifecycle()
@@ -58,6 +58,7 @@ import net.dmsg.android.platform.numericExpression
         } else {
             membership.loadPlan()
             membership.loadUsage()
+            if (catalog is ReadState.Idle) membership.loadCatalog()
             membership.resumePromo()
         }
     }
@@ -166,6 +167,12 @@ import net.dmsg.android.platform.numericExpression
                 item { PromoRedeemCard(client, state.working("membership:promo")) }
             }
             item { DetailCard { PlayPurchasePanel(client) } }
+            item {
+                Section {
+                    ListRow(str(R.string.text_privacy_policy_d216307), icon = Icons.Outlined.Policy) { client.navigation.push(Route("privacy")) }
+                    ListRow(str(R.string.text_terms_of_service_01b68b7), icon = Icons.Outlined.Description) { browser("https://dmsg.net/_/terms") }
+                }
+            }
         }
     }
 }

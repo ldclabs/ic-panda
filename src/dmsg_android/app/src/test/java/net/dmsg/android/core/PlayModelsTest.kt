@@ -36,4 +36,31 @@ class PlayModelsTest {
         assertFalse(upgrade.deferred)
         assertThrows(IllegalStateException::class.java) { playReplacement(plus, playCurrent, listOf(existing)) }
     }
+    @Test fun offerStateDistinguishesCurrentPlayPlanFromExternalAndPromotionalPlans() {
+        val now = 1_800_000_000_000uL
+        val limits = PlanLimits(1_073_741_824uL, 100uL, 100uL, 3uL, 3uL)
+        val plusOffer = PlayOffer(PlaySelection("net.dmsg.android.plus.annual", "annual", null, PlayKind.SUBSCRIPTION, "Plus", null, true), "dMsg Plus", "", listOf(PlayPricePhase("$9.99", "P1Y", 0, true)), now.toLong())
+        val proOffer = PlayOffer(PlaySelection("net.dmsg.android.pro.annual", "annual", null, PlayKind.SUBSCRIPTION, "Pro", null, true), "dMsg Pro", "", listOf(PlayPricePhase("$49.99", "P1Y", 0, true)), now.toLong())
+        val playPlus = MembershipPlan("Plus", "Active", "Eligible", now + 3_600_000uL, limits, MembershipTerm(now + 86_400_000uL, "GooglePlay", "Production", "11".repeat(32)))
+        assertFalse(isExternalActivePlan(playPlus, now))
+        assertTrue(isCurrentGooglePlayOffer(playPlus, plusOffer, now))
+        assertFalse(isCurrentGooglePlayOffer(playPlus, proOffer, now))
+
+        val promoPlus = playPlus.copy(term = MembershipTerm(now + 86_400_000uL, "Promo", null, "22".repeat(32)))
+        assertFalse(isExternalActivePlan(promoPlus, now))
+        assertFalse(isCurrentGooglePlayOffer(promoPlus, plusOffer, now))
+
+        val sandboxAppStore = playPlus.copy(term = MembershipTerm(now + 86_400_000uL, "AppStore", "Sandbox", "33".repeat(32)))
+        assertFalse(isExternalActivePlan(sandboxAppStore, now))
+
+        val formalAppStore = playPlus.copy(term = MembershipTerm(now + 86_400_000uL, "AppStore", "Production", "44".repeat(32)))
+        assertTrue(isExternalActivePlan(formalAppStore, now))
+        assertFalse(isCurrentGooglePlayOffer(formalAppStore, plusOffer, now))
+
+        val expiredAppStore = formalAppStore.copy(source = "Expired")
+        assertFalse(isExternalActivePlan(expiredAppStore, now))
+
+        val staleAppStore = formalAppStore.copy(lease = now - 1uL)
+        assertFalse(isExternalActivePlan(staleAppStore, now))
+    }
 }

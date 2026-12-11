@@ -758,7 +758,7 @@
   "text_remove_this_member_33453eb": "यह सदस्य हटाएँ?",
   "text_remove_this_protector_f0ae2bc": "यह संरक्षक हटाएँ?",
   "text_renewal_canceled_current_benefits_continue_until_the_term_ends_4884ceb": "नवीनीकरण रद्द हुआ। मौजूदा लाभ अवधि खत्म होने तक जारी हैं।",
-  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "Google Play में रद्द करने तक अपने-आप नवीनीकृत होता है। अपग्रेड नई सशुल्क अवधि शुरू करता है; डाउनग्रेड अगली अवधि से लागू होता है। Google Play पुष्टि से पहले अंतिम शुल्क दिखाता है।",
+  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "Google Play में रद्द करने तक अपने-आप नवीनीकृत होता है। अपग्रेड आनुपातिक बिलिंग के साथ तुरंत लागू होता है; डाउनग्रेड अगली अवधि से शुरू होता है। dMsg हटाने से नवीनीकरण रद्द नहीं होता। Google Play पुष्टि से पहले अंतिम शुल्क दिखाता है।",
   "text_replace_a_lost_device_s_key_1c782e5": "खोए डिवाइस की कुंजी बदलें",
   "text_replace_an_old_device_186797a": "पुराना डिवाइस बदलें",
   "text_replace_with_273a6fd": "इससे बदलें ",

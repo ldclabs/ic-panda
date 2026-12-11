@@ -162,7 +162,7 @@ class GooglePlayBilling(private val context: Context, private val store: PlayPur
         if (replacement != null) {
             check(offer.selection.kind == PlayKind.SUBSCRIPTION && replacement.purchase.kind == PlayKind.SUBSCRIPTION && !replacement.purchase.pending && (replacement.purchase.binding == null || replacement.purchase.binding == owner.binding)) { "ACCOUNT_MISMATCH" }
             product.setSubscriptionProductReplacementParams(BillingFlowParams.ProductDetailsParams.SubscriptionProductReplacementParams.newBuilder()
-                .setOldProductId(replacement.purchase.product).setReplacementMode(if (replacement.deferred) BillingFlowParams.ProductDetailsParams.SubscriptionProductReplacementParams.ReplacementMode.DEFERRED else BillingFlowParams.ProductDetailsParams.SubscriptionProductReplacementParams.ReplacementMode.CHARGE_FULL_PRICE).build())
+                .setOldProductId(replacement.purchase.product).setReplacementMode(if (replacement.deferred) BillingFlowParams.ProductDetailsParams.SubscriptionProductReplacementParams.ReplacementMode.DEFERRED else BillingFlowParams.ProductDetailsParams.SubscriptionProductReplacementParams.ReplacementMode.CHARGE_PRORATED_PRICE).build())
         }
         val params = BillingFlowParams.newBuilder().setProductDetailsParamsList(listOf(product.build())).setObfuscatedAccountId(owner.binding)
         baseContract?.let(params::setObfuscatedProfileId)

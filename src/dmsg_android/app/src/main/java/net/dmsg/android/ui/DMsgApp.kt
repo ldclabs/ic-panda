@@ -376,7 +376,7 @@ import kotlinx.coroutines.launch
                                     "wallet-cosigners" -> WalletCosignersScreen(client)
                                     "wallet-keys" -> WalletDeviceKeysScreen(client, selected)
                                     "wallet-native-move" -> WalletNativeMoveScreen(client, selected, (page.sequence ?: 0u).toUInt())
-                                    "membership" -> MembershipScreen(client)
+                                    "membership" -> MembershipScreen(client, browser = browser)
                                     "membership-compare" -> MembershipScreen(client, comparison = true)
                                     "accounts" -> AccountsScreen(client)
                                     "display-cache" -> DisplayCacheScreen(client)

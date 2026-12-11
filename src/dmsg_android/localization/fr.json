@@ -758,7 +758,7 @@
   "text_remove_this_member_33453eb": "Retirer ce membre ?",
   "text_remove_this_protector_f0ae2bc": "Retirer ce protecteur ?",
   "text_renewal_canceled_current_benefits_continue_until_the_term_ends_4884ceb": "Renouvellement annulé. Les avantages actuels continuent jusqu’à la fin de la période.",
-  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "Renouvellement automatique jusqu’à l’annulation dans Google Play. Une montée en gamme démarre une nouvelle période payante ; une baisse prend effet à la période suivante. Google Play affiche le montant final avant votre confirmation.",
+  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "Renouvellement automatique jusqu’à l’annulation dans Google Play. Les montées en gamme prennent effet immédiatement avec facturation au prorata ; les baisses s’appliquent à la période suivante. Supprimer dMsg n’annule pas le renouvellement. Google Play affiche le montant final avant votre confirmation.",
   "text_replace_a_lost_device_s_key_1c782e5": "Remplacer la clé d’un appareil perdu",
   "text_replace_an_old_device_186797a": "Remplacer un ancien appareil",
   "text_replace_with_273a6fd": "Remplacer par ",

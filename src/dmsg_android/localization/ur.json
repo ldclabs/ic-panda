@@ -758,7 +758,7 @@
   "text_remove_this_member_33453eb": "یہ رکن ہٹائیں؟",
   "text_remove_this_protector_f0ae2bc": "یہ محافظ ہٹائیں؟",
   "text_renewal_canceled_current_benefits_continue_until_the_term_ends_4884ceb": "تجدید منسوخ ہو گئی۔ موجودہ فوائد مدت کے اختتام تک جاری ہیں۔",
-  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "Google Play میں منسوخی تک خودکار تجدید ہوتی ہے۔ اپ گریڈ نئی بامعاوضہ مدت شروع کرتا ہے؛ ڈاؤن گریڈ اگلی مدت سے شروع ہوتا ہے۔ تصدیق سے پہلے Google Play حتمی قیمت دکھاتا ہے۔",
+  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "Google Play میں منسوخی تک خودکار تجدید ہوتی ہے۔ اپ گریڈ متناسب بلنگ کے ساتھ فوراً نافذ ہوتا ہے؛ ڈاؤن گریڈ اگلی مدت سے شروع ہوتا ہے۔ dMsg حذف کرنے سے تجدید منسوخ نہیں ہوتی۔ تصدیق سے پہلے Google Play حتمی قیمت دکھاتا ہے۔",
   "text_replace_a_lost_device_s_key_1c782e5": "گمشدہ آلے کی کلید بدلیں",
   "text_replace_an_old_device_186797a": "پرانا آلہ بدلیں",
   "text_replace_with_273a6fd": "اس سے بدلیں ",

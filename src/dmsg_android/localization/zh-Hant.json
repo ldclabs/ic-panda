@@ -759,7 +759,7 @@
   "text_remove_this_member_33453eb": "移除此成員？",
   "text_remove_this_protector_f0ae2bc": "移除此保護鑰匙？",
   "text_renewal_canceled_current_benefits_continue_until_the_term_ends_4884ceb": "已取消續訂，本期權益繼續至期限結束。",
-  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "訂閱將自動續訂，直至在 Google Play 中取消。升級開啟新的付費週期，降級從下一期生效。最終費用會在 Google Play 確認前顯示。",
+  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "訂閱將自動續訂，直至在 Google Play 中取消。升級立即生效並依剩餘時間補差價，降級從下一期生效。刪除 dMsg 不會取消續訂。最終費用會在 Google Play 確認前顯示。",
   "text_replace_a_lost_device_s_key_1c782e5": "替換丟失裝置的鑰匙",
   "text_replace_an_old_device_186797a": "替換舊裝置",
   "text_replace_with_273a6fd": "替換為 ",

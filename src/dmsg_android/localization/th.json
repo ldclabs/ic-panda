@@ -758,7 +758,7 @@
   "text_remove_this_member_33453eb": "นำสมาชิกนี้ออกหรือไม่?",
   "text_remove_this_protector_f0ae2bc": "นำผู้คุ้มครองนี้ออกหรือไม่?",
   "text_renewal_canceled_current_benefits_continue_until_the_term_ends_4884ceb": "ยกเลิกการต่ออายุแล้ว สิทธิประโยชน์ปัจจุบันจะคงอยู่จนสิ้นสุดระยะเวลา",
-  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "ต่ออายุอัตโนมัติจนกว่าจะยกเลิกใน Google Play การอัปเกรดเริ่มระยะเวลาชำระเงินใหม่ การดาวน์เกรดเริ่มในระยะเวลาถัดไป Google Play แสดงยอดเรียกเก็บสุดท้ายก่อนคุณยืนยัน",
+  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "ต่ออายุอัตโนมัติจนกว่าจะยกเลิกใน Google Play การอัปเกรดมีผลทันทีโดยคิดค่าบริการตามสัดส่วน ส่วนการดาวน์เกรดเริ่มในรอบถัดไป การลบ dMsg ไม่ได้ยกเลิกการต่ออายุ Google Play จะแสดงยอดเรียกเก็บสุดท้ายก่อนคุณยืนยัน",
   "text_replace_a_lost_device_s_key_1c782e5": "เปลี่ยนคีย์ของอุปกรณ์ที่สูญหาย",
   "text_replace_an_old_device_186797a": "เปลี่ยนอุปกรณ์เก่า",
   "text_replace_with_273a6fd": "แทนที่ด้วย ",

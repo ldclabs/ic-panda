@@ -758,7 +758,7 @@
   "text_remove_this_member_33453eb": "このメンバーを削除しますか？",
   "text_remove_this_protector_f0ae2bc": "この保護者を削除しますか？",
   "text_renewal_canceled_current_benefits_continue_until_the_term_ends_4884ceb": "更新は解約済みです。現在の特典は契約期間の終了まで継続します。",
-  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "Google Play で解約するまで自動更新されます。アップグレードすると新しい有料期間が始まり、ダウングレードは次の期間から適用されます。確定前に Google Play が最終請求額を表示します。",
+  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "Google Play で解約するまで自動更新されます。アップグレードは日割り精算で即時適用され、ダウングレードは次の期間から適用されます。dMsg を削除しても更新は解約されません。確定前に Google Play が最終請求額を表示します。",
   "text_replace_a_lost_device_s_key_1c782e5": "紛失したデバイスの鍵を置き換え",
   "text_replace_an_old_device_186797a": "古いデバイスを置き換え",
   "text_replace_with_273a6fd": "置き換え先：",

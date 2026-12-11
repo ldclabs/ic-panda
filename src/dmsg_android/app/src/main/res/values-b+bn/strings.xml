@@ -1813,7 +1813,7 @@
     <string name="text_remove_this_protector_f0ae2bc" formatted="false">"এই রক্ষক সরাবেন?"</string>
     <string name="text_rename_dd3a2f7" formatted="false">"নাম পরিবর্তন করুন"</string>
     <string name="text_renewal_canceled_current_benefits_continue_until_the_term_ends_4884ceb" formatted="false">"নবায়ন বাতিল। মেয়াদ শেষ পর্যন্ত বর্তমান সুবিধা থাকে।"</string>
-    <string name="text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413" formatted="false">"Google Play-এ বাতিল না করা পর্যন্ত স্বয়ংক্রিয় নবায়ন হয়। উন্নত পরিকল্পনা নতুন অর্থপ্রদত্ত মেয়াদ শুরু করে; কম পরিকল্পনা পরের মেয়াদে শুরু হয়। নিশ্চিত করার আগে Google Play চূড়ান্ত খরচ দেখায়।"</string>
+    <string name="text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413" formatted="false">"Google Play-এ বাতিল না করা পর্যন্ত স্বয়ংক্রিয় নবায়ন হয়। আপগ্রেড তাৎক্ষণিকভাবে আনুপাতিক বিলসহ কার্যকর হয়; ডাউনগ্রেড পরের মেয়াদে শুরু হয়। dMsg মুছে ফেললে নবায়ন বাতিল হয় না। নিশ্চিত করার আগে Google Play চূড়ান্ত খরচ দেখায়।"</string>
     <string name="text_repair_the_unavailable_field_reference_on_its_originating_device_6e2f868" formatted="false">"এর উদ্ভব ডিভাইসে অনুপলব্ধ ক্ষেত্রের রেফারেন্স মেরামত করুন।"</string>
     <string name="text_replace_a_device_fbe5457" formatted="false">"ডিভাইস প্রতিস্থাপন"</string>
     <string name="text_replace_a_lost_device_s_key_1c782e5" formatted="false">"হারানো ডিভাইসের কী বদলান"</string>

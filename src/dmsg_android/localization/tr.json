@@ -758,7 +758,7 @@
   "text_remove_this_member_33453eb": "Bu üye kaldırılsın mı?",
   "text_remove_this_protector_f0ae2bc": "Bu koruyucu kaldırılsın mı?",
   "text_renewal_canceled_current_benefits_continue_until_the_term_ends_4884ceb": "Yenileme iptal edildi. Mevcut haklar dönem sonuna kadar devam eder.",
-  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "Google Play'de iptal edilene kadar otomatik yenilenir. Yükseltmeler yeni ücretli dönem başlatır; düşürmeler sonraki dönem başlar. Google Play, onaydan önce son ücreti gösterir.",
+  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "Google Play'de iptal edilene kadar otomatik yenilenir. Yükseltmeler orantılı faturalandırma ile hemen geçerli olur; düşürmeler sonraki dönem başlar. dMsg'yi silmek yenilemeyi iptal etmez. Google Play, onaydan önce son ücreti gösterir.",
   "text_replace_a_lost_device_s_key_1c782e5": "Kayıp cihazın anahtarını değiştir",
   "text_replace_an_old_device_186797a": "Eski cihazı değiştir",
   "text_replace_with_273a6fd": "Yerine kullanılacak: ",

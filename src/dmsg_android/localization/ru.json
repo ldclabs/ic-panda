@@ -758,7 +758,7 @@
   "text_remove_this_member_33453eb": "Удалить этого участника?",
   "text_remove_this_protector_f0ae2bc": "Удалить этого защитника?",
   "text_renewal_canceled_current_benefits_continue_until_the_term_ends_4884ceb": "Продление отменено. Текущие преимущества действуют до конца периода.",
-  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "Продлевается автоматически до отмены в Google Play. Повышение плана начинает новый платный период; понижение — со следующего периода. Google Play показывает итоговую сумму до подтверждения.",
+  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "Продлевается автоматически до отмены в Google Play. Повышение плана вступает в силу сразу с перерасчётом стоимости; понижение — со следующего периода. Удаление dMsg не отменяет продление. Google Play показывает итоговую сумму до подтверждения.",
   "text_replace_a_lost_device_s_key_1c782e5": "Заменить ключ потерянного устройства",
   "text_replace_an_old_device_186797a": "Заменить старое устройство",
   "text_replace_with_273a6fd": "Заменить на ",

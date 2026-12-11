@@ -215,10 +215,22 @@ class PlayPurchaseCoordinator(private val client: ClientController, private val 
     }
     fun manage(activity: Activity) {
         client.beginExternalInteraction()
-        val url = Uri.Builder().scheme("https").authority("play.google.com").path("/store/account/subscriptions").apply { catalogue?.packageName?.let { appendQueryParameter("package", it) } }.build()
+        val pkg = catalogue?.packageName ?: application.packageName.takeIf { it == "net.dmsg.android" }
+        val url = Uri.Builder().scheme("https").authority("play.google.com").path("/store/account/subscriptions").apply { pkg?.let { appendQueryParameter("package", it) } }.build()
         runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW,url)) }.onFailure { failed("GOOGLE_UNAVAILABLE") }
     }
     companion object { private const val SYNC = "play:sync"; private const val CHECKOUT = "play:checkout" }
+}
+
+internal fun isExternalActivePlan(plan: MembershipPlan?, now: ULong = System.currentTimeMillis().toULong()): Boolean {
+    if (plan == null || plan.needsRefresh(now) || plan.source != "Active") return false
+    val term = plan.term ?: return false
+    return term.method !in setOf("GooglePlay", "Promo", "Compensation") && term.environment !in setOf("Sandbox", "Test")
+}
+
+internal fun isCurrentGooglePlayOffer(plan: MembershipPlan?, offer: PlayOffer, now: ULong = System.currentTimeMillis().toULong()): Boolean {
+    if (plan == null || plan.needsRefresh(now) || plan.source != "Active") return false
+    return offer.selection.kind == PlayKind.SUBSCRIPTION && plan.term?.method == "GooglePlay" && offer.selection.plan == plan.tier
 }
 
 internal fun playReplacement(

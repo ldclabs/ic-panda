@@ -1813,7 +1813,7 @@
     <string name="text_remove_this_protector_f0ae2bc" formatted="false">"Удалить этого защитника?"</string>
     <string name="text_rename_dd3a2f7" formatted="false">"Переименовать"</string>
     <string name="text_renewal_canceled_current_benefits_continue_until_the_term_ends_4884ceb" formatted="false">"Продление отменено. Текущие преимущества действуют до конца периода."</string>
-    <string name="text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413" formatted="false">"Продлевается автоматически до отмены в Google Play. Повышение плана начинает новый платный период; понижение — со следующего периода. Google Play показывает итоговую сумму до подтверждения."</string>
+    <string name="text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413" formatted="false">"Продлевается автоматически до отмены в Google Play. Повышение плана вступает в силу сразу с перерасчётом стоимости; понижение — со следующего периода. Удаление dMsg не отменяет продление. Google Play показывает итоговую сумму до подтверждения."</string>
     <string name="text_repair_the_unavailable_field_reference_on_its_originating_device_6e2f868" formatted="false">"Исправьте ссылку на недоступное поле на исходном устройстве."</string>
     <string name="text_replace_a_device_fbe5457" formatted="false">"Заменить устройство"</string>
     <string name="text_replace_a_lost_device_s_key_1c782e5" formatted="false">"Заменить ключ потерянного устройства"</string>

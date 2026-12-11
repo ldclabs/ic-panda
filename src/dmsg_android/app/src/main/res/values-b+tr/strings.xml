@@ -1813,7 +1813,7 @@
     <string name="text_remove_this_protector_f0ae2bc" formatted="false">"Bu koruyucu kaldırılsın mı?"</string>
     <string name="text_rename_dd3a2f7" formatted="false">"Yeniden adlandır"</string>
     <string name="text_renewal_canceled_current_benefits_continue_until_the_term_ends_4884ceb" formatted="false">"Yenileme iptal edildi. Mevcut haklar dönem sonuna kadar devam eder."</string>
-    <string name="text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413" formatted="false">"Google Play\'de iptal edilene kadar otomatik yenilenir. Yükseltmeler yeni ücretli dönem başlatır; düşürmeler sonraki dönem başlar. Google Play, onaydan önce son ücreti gösterir."</string>
+    <string name="text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413" formatted="false">"Google Play\'de iptal edilene kadar otomatik yenilenir. Yükseltmeler orantılı faturalandırma ile hemen geçerli olur; düşürmeler sonraki dönem başlar. dMsg\'yi silmek yenilemeyi iptal etmez. Google Play, onaydan önce son ücreti gösterir."</string>
     <string name="text_repair_the_unavailable_field_reference_on_its_originating_device_6e2f868" formatted="false">"Kaynak cihazındaki kullanılamayan alan referansını onarın."</string>
     <string name="text_replace_a_device_fbe5457" formatted="false">"Cihaz değiştir"</string>
     <string name="text_replace_a_lost_device_s_key_1c782e5" formatted="false">"Kayıp cihazın anahtarını değiştir"</string>

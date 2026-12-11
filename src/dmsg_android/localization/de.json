@@ -761,7 +761,7 @@
   "text_remove_this_member_33453eb": "Dieses Mitglied entfernen?",
   "text_remove_this_protector_f0ae2bc": "Diesen Schutzschlüssel entfernen?",
   "text_renewal_canceled_current_benefits_continue_until_the_term_ends_4884ceb": "Verlängerung gekündigt. Deine bisherigen Leistungen gelten bis zum Ende der Laufzeit weiter.",
-  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "Verlängert sich automatisch bis zur Kündigung in Google Play. Upgrades beginnen eine neue kostenpflichtige Laufzeit; Downgrades gelten ab der nächsten Laufzeit. Google Play zeigt den endgültigen Betrag vor deiner Bestätigung an.",
+  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "Verlängert sich automatisch bis zur Kündigung in Google Play. Upgrades gelten sofort mit anteiliger Abrechnung; Downgrades beginnen in der nächsten Laufzeit. Das Löschen von dMsg kündigt die Verlängerung nicht. Google Play zeigt den endgültigen Betrag vor deiner Bestätigung an.",
   "text_replace_a_lost_device_s_key_1c782e5": "Schlüssel eines verlorenen Geräts ersetzen",
   "text_replace_an_old_device_186797a": "Altes Gerät ersetzen",
   "text_replace_with_273a6fd": "Ersetzen durch ",

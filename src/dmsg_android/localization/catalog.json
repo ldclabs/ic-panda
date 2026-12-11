@@ -6174,8 +6174,8 @@
     "zh-Hans": "已取消续订，本期权益继续至期限结束。"
   },
   "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": {
-    "en": "Renews automatically until canceled in Google Play. Upgrades start a new paid term; downgrades start next term. Google Play shows the final charge before you confirm.",
-    "zh-Hans": "订阅将自动续订，直至在 Google Play 中取消。升级开启新的付费周期，降级从下一期生效。最终费用会在 Google Play 确认前显示。"
+    "en": "Renews automatically until canceled in Google Play. Upgrades take effect immediately with prorated billing; downgrades start next term. Deleting dMsg does not cancel renewal. Google Play shows the final charge before you confirm.",
+    "zh-Hans": "订阅将自动续订，直至在 Google Play 中取消。升级立即生效并按剩余时间补差价，降级从下一期生效。删除 dMsg 不会取消续订。最终费用会在 Google Play 确认前显示。"
   },
   "text_repair_the_unavailable_field_reference_on_its_originating_device_6e2f868": {
     "en": "Repair the unavailable field reference on its originating device.",

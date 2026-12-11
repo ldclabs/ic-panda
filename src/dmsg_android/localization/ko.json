@@ -758,7 +758,7 @@
   "text_remove_this_member_33453eb": "이 멤버를 제거할까요?",
   "text_remove_this_protector_f0ae2bc": "이 보호자를 제거할까요?",
   "text_renewal_canceled_current_benefits_continue_until_the_term_ends_4884ceb": "갱신이 취소되었습니다. 현재 혜택은 기간이 끝날 때까지 유지됩니다.",
-  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "Google Play에서 취소할 때까지 자동 갱신됩니다. 업그레이드는 새 유료 기간을 시작하고, 다운그레이드는 다음 기간부터 적용됩니다. Google Play가 확인 전에 최종 청구액을 표시합니다.",
+  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "Google Play에서 취소할 때까지 자동 갱신됩니다. 업그레이드는 비례 정산으로 즉시 적용되며, 다운그레이드는 다음 기간부터 적용됩니다. dMsg를 삭제해도 갱신은 취소되지 않습니다. Google Play가 확인 전에 최종 청구액을 표시합니다.",
   "text_replace_a_lost_device_s_key_1c782e5": "분실한 기기의 키 교체",
   "text_replace_an_old_device_186797a": "이전 기기 교체",
   "text_replace_with_273a6fd": "교체 대상: ",

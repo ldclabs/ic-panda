@@ -758,7 +758,7 @@
   "text_remove_this_member_33453eb": "Rimuovere questo membro?",
   "text_remove_this_protector_f0ae2bc": "Rimuovere questo protettore?",
   "text_renewal_canceled_current_benefits_continue_until_the_term_ends_4884ceb": "Rinnovo annullato. I vantaggi attuali continuano fino alla fine del periodo.",
-  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "Si rinnova automaticamente finché non viene annullato in Google Play. Gli upgrade avviano un nuovo periodo a pagamento; i downgrade iniziano nel periodo successivo. Google Play mostra l'addebito finale prima della conferma.",
+  "text_renews_automatically_until_canceled_in_google_play_upgrades_start_18d0413": "Si rinnova automaticamente finché non viene annullato in Google Play. Gli upgrade hanno effetto immediato con addebito proporzionale; i downgrade iniziano nel periodo successivo. L’eliminazione di dMsg non annulla il rinnovo. Google Play mostra l’addebito finale prima della conferma.",
   "text_replace_a_lost_device_s_key_1c782e5": "Sostituisci la chiave di un dispositivo perso",
   "text_replace_an_old_device_186797a": "Sostituisci un vecchio dispositivo",
   "text_replace_with_273a6fd": "Sostituisci con ",
