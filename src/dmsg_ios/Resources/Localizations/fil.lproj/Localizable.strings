@@ -402,6 +402,10 @@
 	<string>Awtomatikong nagpadala</string>
 	<key>Automatic foreground sync</key>
 	<string>Awtomatikong foreground sync</string>
+	<key>Automatically clear email copies</key>
+	<string>Awtomatikong burahin ang mga kopya ng email</string>
+	<key>Automatically send queued email</key>
+	<string>Awtomatikong ipadala ang mga nakapilang email</string>
 	<key>Available after</key>
 	<string>Available pagkatapos</string>
 	<key>Back</key>
@@ -694,6 +698,10 @@
 	<string>Alisin ang pagpili</string>
 	<key>Clear unconfirmed report?</key>
 	<string>Burahin ang hindi nakumpirmang ulat?</string>
+	<key>Clearable</key>
+	<string>Maaaring burahin</string>
+	<key>Cleared</key>
+	<string>Nabura</string>
 	<key>Close</key>
 	<string>Isara</string>
 	<key>Close invitation</key>
@@ -1674,6 +1682,8 @@
 	<string>Panatilihin ang kasalukuyang halaga</string>
 	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
 	<string>Itago ang mga password, susi, tala, at contact sa iyong post-quantum vault. Makipagpalitan ng naka-encrypt na email na naberipika sa mga ICP key, magbahagi ng file gamit ang link na may expiration, at mangolekta ng file mula sa kahit sino gamit ang browser sa Plus pataas.</string>
+	<key>Keep remote version</key>
+	<string>Panatilihin ang bersyon sa server</string>
 	<key>Keep what matters private.</key>
 	<string>Panatilihing pribado ang mahalaga.</string>
 	<key>Key</key>
@@ -1882,6 +1892,8 @@
 	<string>Pagsamahin ang mga field nang paisa-isa</string>
 	<key>Message</key>
 	<string>Mensahe</string>
+	<key>Message body cleared. Reconnect to download it again.</key>
+	<string>Nabura ang nilalaman ng mensahe. Kumonekta para ma-download itong muli.</string>
 	<key>Message settings</key>
 	<string>Mga setting ng mensahe</string>
 	<key>Message withdrawn</key>
@@ -2344,6 +2356,8 @@
 	<string>I-paste ang kahilingang ipinapakita ng bagong device, tingnan kung ano ang hinihingi nito, saka kumpirmahin ang device ID nito.</string>
 	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
 	<string>Paste vCard 3.0 / 4.0 (.vcf) content</string>
+	<key>Pause</key>
+	<string>I-pause</string>
 	<key>Pause notifications</key>
 	<string>I-pause ang mga notification</string>
 	<key>Pause this agent</key>
@@ -2530,6 +2544,8 @@
 	<string>Ipanukala ang pag-unfreeze</string>
 	<key>Proposer</key>
 	<string>Nagmumungkahi</string>
+	<key>Protected</key>
+	<string>Protektado</string>
 	<key>Protected since root generation %lld</key>
 	<string>Protektado mula sa root generation %lld</string>
 	<key>Protection</key>
@@ -2880,6 +2896,8 @@
 	<string>Subukang muli ang orihinal na pagbabago</string>
 	<key>Retry original letter</key>
 	<string>Subukang muli ang orihinal na liham</string>
+	<key>Retry pending email changes</key>
+	<string>Subukang muli ang mga nakabinbing pagbabago sa email</string>
 	<key>Retry preview</key>
 	<string>Subukang muli ang preview</string>
 	<key>Retry publication</key>

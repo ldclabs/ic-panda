@@ -21,6 +21,9 @@
     <string name="approval_receiver" formatted="false">"Receiver"</string>
     <string name="approval_request_expires" formatted="false">"Mag-e-expire ang kahilingan"</string>
     <string name="approval_valid_until" formatted="false">"May bisa hanggang"</string>
+    <string name="auto_evict_mail" formatted="false">"Awtomatikong burahin ang mga kopya ng email"</string>
+    <string name="auto_replay_mail" formatted="false">"Subukang muli ang mga nakabinbing pagbabago sa email"</string>
+    <string name="auto_send_mail" formatted="false">"Awtomatikong ipadala ang mga nakapilang email"</string>
     <string name="autofill_choose_at_login" formatted="false">"Pumili ng account kapag humingi ng password ang isang app o website."</string>
     <string name="autofill_confirm" formatted="false">"Punan gamit ang account na ito?"</string>
     <string name="autofill_no_items" formatted="false">"Wala pang record"</string>
@@ -34,6 +37,9 @@
     <string name="backup_total_size" formatted="false">"Kabuuang laki"</string>
     <string name="browse_filters" formatted="false">"Mga filter ng Vault"</string>
     <string name="browse_passwords" formatted="false">"Mga password"</string>
+    <string name="cache_clearable" formatted="false">"Maaaring burahin"</string>
+    <string name="cache_cleared" formatted="false">"Nabura"</string>
+    <string name="cache_protected" formatted="false">"Protektado"</string>
     <string name="channel_invitation_qr" formatted="false">"QR code ng imbitasyon sa channel"</string>
     <string name="channel_pq_partial" formatted="true">"Post-quantum: %1$d / %2$d na device"</string>
     <string name="channel_pq_protected" formatted="false">"Protektado ng post-quantum"</string>
@@ -131,6 +137,7 @@
     <string name="email_bcc" formatted="false">"Bcc"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"Natanggap mo ito bilang nakatagong kopyang Bcc. Ang pagtugon sa lahat ay magbubunyag ng iyong address sa lahat sa thread."</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"Tumugon sa lahat sa mensaheng Bcc?"</string>
+    <string name="email_body_evicted" formatted="false">"Nabura ang nilalaman ng mensahe. Kumonekta para ma-download itong muli."</string>
     <string name="email_body_too_long" formatted="false">"Masyadong mahaba ang nilalaman."</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
     <string name="email_cc" formatted="false">"Cc"</string>
@@ -314,6 +321,7 @@
     <string name="join_show_hint" formatted="false">"Sa bagong device, piliing magbukas ng kasalukuyang account at i-scan ang code na ito."</string>
     <string name="join_wait_device" formatted="false">"Hinihintay ang pag-apruba sa device"</string>
     <string name="join_wait_login" formatted="false">"Hinihintay ang pag-apruba sa login"</string>
+    <string name="keep_remote_mail" formatted="false">"Panatilihin ang bersyon sa server"</string>
     <string name="language_search" formatted="false">"Maghanap ng wika"</string>
     <string name="links_created_progress" formatted="true">"Nagawa na ang %1$s sa %2$s"</string>
     <string name="local_password" formatted="false">"Lokal na password"</string>
@@ -342,6 +350,7 @@
     <string name="mail_key_title" formatted="false">"Susi sa pag-encrypt ng email"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Hindi makumpirma ang paglalathala"</string>
     <string name="mail_outbound_plan_required" formatted="false">"Kailangan ng bayad na plan upang magpadala sa mga panlabas na email address. Maaari ka pa ring mag-email sa mga user ng dMsg gamit ang @handle o account ID."</string>
+    <string name="mail_paused" formatted="false">"Naka-pause"</string>
     <string name="mail_policy_stale" formatted="false">"Nagbago ang mga setting sa pagpapadala o pagtanggap. Subukang muli ang liham na ito. Kung mabigo pa rin, ikaw at ang tatanggap ay kailangang mag-unlock ng dMsg at mag-sync bago muling subukan."</string>
     <string name="mail_pq_tls" formatted="false">"Kailangan ang post-quantum TLS"</string>
     <string name="mail_recipient_hint" formatted="false">"@pangalan o email"</string>
@@ -350,12 +359,14 @@
     <string name="mail_recipient_key_stale" formatted="false">"Kailangang i-update ang mga setting sa pagtanggap ng tatanggap. Hilingin sa kanilang i-unlock ang dMsg at mag-sync, saka subukang muli ang liham na ito."</string>
     <string name="mail_recipient_not_found" formatted="false">"Hindi mahanap ang tatanggap. Suriin ang @handle o account ID at subukang muli."</string>
     <string name="mail_recipients" formatted="false">"Mga tatanggap"</string>
+    <string name="mail_resume" formatted="false">"Ituloy"</string>
     <string name="mail_saved" formatted="false">"Nai-save"</string>
     <string name="mail_send_invalid_input" formatted="false">"Suriin ang mga tatanggap, nagpadala, at detalye ng mensahe, pagkatapos ay subukang muli."</string>
     <string name="mail_send_refused" formatted="false">"Tinanggihan ang pagpapadala. Suriin ang pagkakakilanlan ng mga tatanggap at ang iyong pahintulot sa pagpapadala."</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"Hindi ma-load ang iba pang address ng nagpadala."</string>
     <string name="mail_sender_required" formatted="false">"Pumili ng papalabas na email address sa Nagpadala, o mag-set up ng handle, alias, o custom domain sa mga setting ng Email."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_show" formatted="false">"Ipakita"</string>
     <string name="mail_skipped" formatted="false">"Nilaktawan"</string>
     <string name="mail_smtp" formatted="false">"Papasok na SMTP"</string>
     <string name="mail_smtp_pq" formatted="false">"SMTP · PQ TLS"</string>

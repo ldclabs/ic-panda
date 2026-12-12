@@ -3,6 +3,17 @@ import type { Catalog } from './en'
 
 export default {
   "messages": {
+  "cacheClearable": "মোছা যাবে",
+  "cacheProtected": "সুরক্ষিত",
+  "cacheCleared": "মোছা হয়েছে",
+  "autoSendMail": "সারিতে থাকা ইমেল স্বয়ংক্রিয়ভাবে পাঠান",
+  "autoReplayMail": "অপেক্ষমাণ ইমেল পরিবর্তন আবার চেষ্টা করুন",
+  "autoEvictMail": "ইমেলের কপি স্বয়ংক্রিয়ভাবে মুছুন",
+  "keepRemoteMail": "দূরবর্তী সংস্করণ রাখুন",
+  "emailBodyEvicted": "বার্তার মূল অংশ মুছে ফেলা হয়েছে। আবার ডাউনলোড করতে সংযোগ করুন।",
+  "cacheTotal": "মোট",
+  "hidePaused": "লুকান",
+  "mailPaused": "বিরতিতে",
   "sortRelevance": "সেরা মিল",
   "matchedInNotes": "নোটে মিলেছে",
   "matchedMember": "সদস্য: {name}",

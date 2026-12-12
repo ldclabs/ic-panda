@@ -674,8 +674,12 @@
         {#if item.file}<p class="mt-1 inline-flex items-center gap-1.5 text-callout text-muted"><Icon name="attach" class="size-3.5" />{item.file.name}</p>{/if}
         {#if !item.sending && !item.queued}
           <div class="mt-1 flex gap-1.5">
+            {#if item.needs_file_version}
+              <span class="text-caption text-warn">{t('fileMissing')}</span>
+            {:else}
             <button class={buttonClass('subtle', 'xs')} onclick={() => onRetry(item)} data-testid="outgoing-retry">{t(uncertainSend(item) ? 'reconcileNow' : 'retry')}</button>
-            {#if !uncertainSend(item)}<button class={buttonClass('ghost', 'xs')} onclick={() => onDiscard(item)} data-testid="outgoing-discard">{t('discard')}</button>{/if}
+            {/if}
+            {#if item.needs_file_version || !uncertainSend(item)}<button class={buttonClass('ghost', 'xs')} onclick={() => onDiscard(item)} data-testid="outgoing-discard">{t('discard')}</button>{/if}
           </div>
         {/if}
       </div>

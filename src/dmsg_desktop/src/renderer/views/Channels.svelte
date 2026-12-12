@@ -506,7 +506,8 @@
   const writer = random().slice(0, 32)
   let revision = 0
   let editorSession = $state('')
-  const restored = $derived(!!editorSession && editorSession === status?.session)
+  let unopened = $state.raw<Set<string>>(new Set())
+  const restored = $derived(!!editorSession && editorSession === status?.session && !unopened.has(channel?.id))
   const saved = new Map<string, number>()
   const changedAt = new Map<string, number>()
   let draftStatus = $state<Record<string, { saving: boolean; error?: string }>>({})
@@ -520,15 +521,31 @@
     try {
       const rows = await call<any[]>('channel/composers', { session })
       if (!alive || session !== status.session) return
-      for (const { channel: id, draft } of rows) {
-        drafts[id] = draft.text
-        attached[id] = draft.attachments.map((a: any) => ({ id: a.file + '@' + a.version, name: a.name }))
-        if (draft.reply_to) replies[id] = draft.reply_to
-      }
+      unopened = new Set(rows.map(row => row.channel).filter(id => !versions.has(id)))
       editorSession = session
       restoreError = ''
     } catch (e) { if (alive) restoreError = errorText(e) }
   }
+
+  $effect(() => {
+    const id = channel?.id
+    const session = editorSession
+    if (!id || !session || status?.session !== session || !unopened.has(id)) return
+    let current = true
+    void call<any>('channel/composer_get', { session, id }).then(draft => {
+      if (!current || !alive || session !== status.session || versions.has(id)) return
+      if (draft) {
+        drafts[id] = draft.text
+        attached[id] = draft.attachments.map((a: any) => ({ id: a.file + '@' + a.version, name: a.name }))
+        if (draft.reply_to) replies[id] = draft.reply_to
+      }
+      const remaining = new Set(unopened)
+      remaining.delete(id)
+      unopened = remaining
+      restoreError = ''
+    }).catch(e => { if (current && alive) restoreError = errorText(e) })
+    return () => { current = false }
+  })
 
   function composition(id: string) {
     const draft = {
@@ -546,7 +563,7 @@
 
   function saveDraft(id: string, text: string) {
     if (persistent) {
-      if (!restored) return
+      if (status.session !== editorSession || !editorSession || unopened.has(id)) return
       const snapshot = composition(id)
       if (committing.get(id) === snapshot.stamp.revision) return
       const rev = snapshot.stamp.revision
@@ -570,9 +587,11 @@
   }
 
   function flushDraft() {
-    if (!channel) return
-    const id = channel.id
-    if (persistent ? versions.has(id) : (drafts[id] ?? '') !== (channel.draft ?? '')) saveDraft(id, drafts[id] ?? '')
+    if (persistent) {
+      for (const id of versions.keys()) saveDraft(id, drafts[id] ?? '')
+    } else if (channel && (drafts[channel.id] ?? '') !== (channel.draft ?? '')) {
+      saveDraft(channel.id, drafts[channel.id] ?? '')
+    }
   }
 
   // Also flush before replacing the current channel or leaving the view.
@@ -624,7 +643,16 @@
       const snapshot = composition(id)
       committing.set(id, snapshot.stamp.revision)
       try {
-        await call('channel/composer_queue', snapshot)
+        const manual = status.automatic_sync === false
+        const ids = await call<string[]>('channel/composer_queue', snapshot)
+        if (manual) {
+          // Only this explicit submission may leave while automatic delivery is off.
+          void (async () => {
+            for (const message_id of ids) {
+              await call('channel/deliver', { session: snapshot.session, id, message_id })
+            }
+          })().catch(e => { if (alive && status.session === snapshot.session) fail(e) })
+        }
         if (!alive || status.session !== snapshot.session) return
         if (composition(id).stamp.revision === snapshot.stamp.revision) {
           drafts[id] = ''
@@ -657,6 +685,7 @@
 
   /** The same message ID again: one the relay stored meanwhile is not sent twice. */
   function retry(item: Outgoing) {
+    if (item.needs_file_version) return
     if (persistent && (item as Outgoing & { authored?: boolean }).authored) {
       void attempt(() => call('channel/deliver', { session: status.session, id: channel.id, message_id: item.message_id }))
       return

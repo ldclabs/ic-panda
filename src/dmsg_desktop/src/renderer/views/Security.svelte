@@ -24,7 +24,7 @@
   import Section from '../components/page/Section.svelte'
   import { buttonClass } from '../components/ui'
   import { t, type Label } from '../i18n/index.svelte'
-  import { bridge, call, code, errorText, onChange, single } from '../rpc'
+  import { bridge, call, CallError, code, errorText, onChange, single } from '../rpc'
   import { choosePasskeyBinding, startLogin } from '../shell/login.svelte'
   import { hardwarePurposeLabels, purposeLabels } from '../approval'
   import { dailyLimit, policyChanges, sameSelection } from './security'
@@ -66,7 +66,8 @@
   const pending = untrack(() => settingsApprovals<Pending>('security', status))
 
   const blocked = $derived(busy || needsLogin || !security || !!loadError)
-  const canBindDevice = $derived(keys?.device_binding_available ?? keys?.available)
+  const canBindDevice = $derived(keys?.local_known !== false && (keys?.device_binding_available ?? keys?.available))
+  const approvalKnown = $derived(!!keys && keys.remote_known !== false && keys.local_known !== false)
   const own = $derived(keys?.key ?? null)
   const required = $derived((keys?.policy ?? []).length > 0)
   const missing = $derived((keys?.devices ?? []).filter((device: any) => !device.key_id))
@@ -76,10 +77,10 @@
     if (blocked) return false
     switch (editor) {
       case 'policy': return !!policy && !pending.policy
-      case 'hardware': return hardwareChanged && !!own?.here && !own.fingerprints_changed && !keyError && !pending.hardware
+      case 'hardware': return approvalKnown && hardwareChanged && !!own?.here && !own.fingerprints_changed && !keyError && !pending.hardware
       case 'login': return !!request.trim() && !!shown.trim()
-      case 'key': return !!keys?.available && !keyError && !pending.key
-      case 'key-request': return !!keys?.available && !keyError && !made
+      case 'key': return approvalKnown && !!keys?.available && !keyError && !pending.key
+      case 'key-request': return approvalKnown && !!keys?.available && !keyError && !made
       case 'bound': return !!canBindDevice && !keys.device_bound && !keyError
     }
   })
@@ -111,7 +112,7 @@
       if (!alive) return
       if (!keys || sameSelection(extra, keys.policy.filter((p: string) => OPTIONAL.includes(p)))) extra = next.policy.filter((p: string) => OPTIONAL.includes(p))
       keys = next
-      keyError = next.remote_known === false ? t('approvalKeysUnavailable') : ''
+      keyError = ''
     } catch (e) {
       if (alive) keyError = errorText(e)
     }
@@ -289,16 +290,19 @@
   {#if keys}
     <Section title={t('approvalKeys')} description={t('approvalKeysHint')} icon="key" testid="approval-keys">
       {#if keys.remote_known !== false}<div class="mb-2"><Pill tone={required ? 'forest' : 'neutral'}>{required ? t('keysRequired') : t('keysNotRequired')}</Pill></div>{/if}
-      {#if !keys.available}<Notice testid="approval-keys-unavailable">{t('approvalKeysUnavailable')}</Notice>{/if}
+      {#if keys.local_known === false}<Notice tone="warn">{errorText(new CallError(keys.local_error ?? 'UNAVAILABLE'))}</Notice>
+      {:else if !keys.available}<Notice testid="approval-keys-unavailable">{t('approvalKeysUnavailable')}</Notice>{/if}
       <Group>
         <Fact label={t('thisDevice')} testid="approval-key-own">
-          {#if own?.fingerprints_changed}<Pill tone="danger">{t('fingerprintsChanged')}</Pill>
+          {#if !approvalKnown}—
+          {:else if own?.fingerprints_changed}<Pill tone="danger">{t('fingerprintsChanged')}</Pill>
           {:else if own?.here}<Pill tone="ok">{t('keyRegistered')}</Pill>{#if own.biometry_only}<Pill tone="neutral">{t('touchIdOnly')}</Pill>{/if}
           {:else if own}<Pill tone="warn">{t('keyElsewhere')}</Pill>
           {:else}<Pill tone="neutral">{t('keyNotRegistered')}</Pill>{/if}
         </Fact>
-        <Fact label={t('approvalKeysRequiredFor')}>{required ? purposeText(keys.policy) : t('nothingRequired')}</Fact>
+        <Fact label={t('approvalKeysRequiredFor')}>{keys.remote_known === false ? '—' : required ? purposeText(keys.policy) : t('nothingRequired')}</Fact>
       </Group>
+      {#if approvalKnown}
       <div class="mt-3 flex flex-wrap gap-2">
         {#if keys.available && (!required || own?.here && !own.fingerprints_changed)}<button class={buttonClass('secondary', 'sm')} disabled={blocked || !!keyError || !!pending.key} data-testid="security-key-edit" onclick={() => begin('key')}>{own ? t('replaceKey') : t('registerKey')}</button>{/if}
         {#if keys.available && required && (!own?.here || own.fingerprints_changed)}<button class={buttonClass('primary', 'sm')} disabled={blocked || !!keyError} onclick={() => begin('key-request')}>{t('pairEnableApprovals')}</button>{/if}
@@ -316,6 +320,7 @@
           <DeviceAuthorization enrollmentOnly disabled={blocked || !!keyError} />
         </div>
       </Collapsible>
+      {/if}
     </Section>
 
     {#if canBindDevice || keys.device_bound}

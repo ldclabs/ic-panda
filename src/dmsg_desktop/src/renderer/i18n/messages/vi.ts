@@ -3,6 +3,17 @@ import type { Catalog } from './en'
 
 export default {
   "messages": {
+  "cacheClearable": "Có thể xóa",
+  "cacheProtected": "Được bảo vệ",
+  "cacheCleared": "Đã xóa",
+  "autoSendMail": "Tự động gửi email trong hàng đợi",
+  "autoReplayMail": "Thử lại các thay đổi email đang chờ",
+  "autoEvictMail": "Tự động xóa bản sao email",
+  "keepRemoteMail": "Giữ phiên bản trên máy chủ",
+  "emailBodyEvicted": "Nội dung thư đã bị xóa. Kết nối lại để tải xuống.",
+  "cacheTotal": "Tổng cộng",
+  "hidePaused": "Ẩn",
+  "mailPaused": "Tạm dừng",
   "sortRelevance": "Phù hợp nhất",
   "matchedInNotes": "Khớp trong ghi chú",
   "matchedMember": "Thành viên: {name}",

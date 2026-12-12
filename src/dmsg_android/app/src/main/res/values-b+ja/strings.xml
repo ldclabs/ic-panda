@@ -21,6 +21,9 @@
     <string name="approval_receiver" formatted="false">"受信機"</string>
     <string name="approval_request_expires" formatted="false">"依頼の有効期限"</string>
     <string name="approval_valid_until" formatted="false">"まで有効"</string>
+    <string name="auto_evict_mail" formatted="false">"メールのコピーを自動削除"</string>
+    <string name="auto_replay_mail" formatted="false">"保留中のメール変更を再試行"</string>
+    <string name="auto_send_mail" formatted="false">"送信待ちのメールを自動送信"</string>
     <string name="autofill_choose_at_login" formatted="false">"アプリやサイトでパスワードを求められたら、使用するアカウントを選択します。"</string>
     <string name="autofill_confirm" formatted="false">"このアカウントで入力しますか？"</string>
     <string name="autofill_no_items" formatted="false">"まだ記録がありません"</string>
@@ -34,6 +37,9 @@
     <string name="backup_total_size" formatted="false">"合計サイズ"</string>
     <string name="browse_filters" formatted="false">"ボールトフィルター"</string>
     <string name="browse_passwords" formatted="false">"パスワード"</string>
+    <string name="cache_clearable" formatted="false">"削除可能"</string>
+    <string name="cache_cleared" formatted="false">"削除済み"</string>
+    <string name="cache_protected" formatted="false">"保護対象"</string>
     <string name="channel_invitation_qr" formatted="false">"チャンネル招待 QR コード"</string>
     <string name="channel_pq_partial" formatted="true">"耐量子: %1$d / %2$d 台のデバイス"</string>
     <string name="channel_pq_protected" formatted="false">"耐量子保護済み"</string>
@@ -131,6 +137,7 @@
     <string name="email_bcc" formatted="false">"Bcc"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"このメールは Bcc で受信しました。全員に返信するとスレッド内の全員にあなたのアドレスが開示されます。"</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"Bcc メッセージで全員に返信しますか？"</string>
+    <string name="email_body_evicted" formatted="false">"本文は削除されました。再接続してもう一度ダウンロードしてください。"</string>
     <string name="email_body_too_long" formatted="false">"内容が長すぎます。"</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
     <string name="email_cc" formatted="false">"Cc"</string>
@@ -314,6 +321,7 @@
     <string name="join_show_hint" formatted="false">"新しい端末で「既存のアカウントを開く」を選び、このコードをスキャンしてください。"</string>
     <string name="join_wait_device" formatted="false">"端末の承認待ち"</string>
     <string name="join_wait_login" formatted="false">"ログイン方法の承認待ち"</string>
+    <string name="keep_remote_mail" formatted="false">"サーバーの内容を保持"</string>
     <string name="language_search" formatted="false">"言語を検索"</string>
     <string name="links_created_progress" formatted="true">"%2$s 件中 %1$s 件を作成"</string>
     <string name="local_password" formatted="false">"ローカルパスワード"</string>
@@ -342,6 +350,7 @@
     <string name="mail_key_title" formatted="false">"メール暗号化鍵"</string>
     <string name="mail_key_unconfirmed" formatted="false">"公開状態を確認できません"</string>
     <string name="mail_outbound_plan_required" formatted="false">"外部メールアドレスへの送信には有料プランが必要です。@handle またはアカウント ID を使って dMsg ユーザーへメールを送ることは引き続き可能です。"</string>
+    <string name="mail_paused" formatted="false">"一時停止中"</string>
     <string name="mail_policy_stale" formatted="false">"送信または受信の設定が変わりました。この手紙を再試行してください。再び失敗する場合は、あなたと受信者の両方が dMsg のロックを解除して同期した後、もう一度お試しください。"</string>
     <string name="mail_pq_tls" formatted="false">"耐量子 TLS を必須にする"</string>
     <string name="mail_recipient_hint" formatted="false">"@ユーザー名またはメールアドレス"</string>
@@ -350,12 +359,14 @@
     <string name="mail_recipient_key_stale" formatted="false">"受信者の受信設定を更新する必要があります。相手に dMsg のロックを解除して同期してもらい、この手紙を再試行してください。"</string>
     <string name="mail_recipient_not_found" formatted="false">"宛先が見つかりません。@handle またはアカウント ID を確認してもう一度お試しください。"</string>
     <string name="mail_recipients" formatted="false">"受信者"</string>
+    <string name="mail_resume" formatted="false">"再開"</string>
     <string name="mail_saved" formatted="false">"保存されました"</string>
     <string name="mail_send_invalid_input" formatted="false">"宛先、差出人、メッセージの内容を確認してからもう一度お試しください。"</string>
     <string name="mail_send_refused" formatted="false">"送信が拒否されました。宛先の本人確認と送信権限を確認してください。"</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"他の送信元アドレスを読み込めませんでした。"</string>
     <string name="mail_sender_required" formatted="false">"差出人で送信用メールアドレスを選択するか、メール設定でハンドル・エイリアス・カスタムドメインを設定してください。"</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_show" formatted="false">"表示する"</string>
     <string name="mail_skipped" formatted="false">"スキップ"</string>
     <string name="mail_smtp" formatted="false">"受信 SMTP"</string>
     <string name="mail_smtp_pq" formatted="false">"SMTP · PQ TLS"</string>

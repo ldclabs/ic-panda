@@ -51,7 +51,7 @@ fun JsonObject.strings(key: String): List<String> = (this[key] as? JsonArray)?.m
 sealed interface ReadState<out T> {
     data object Idle : ReadState<Nothing>
     data class Loading<T>(val previous: T? = null) : ReadState<T>
-    data class Empty<T>(val value: T) : ReadState<T>
+    data class Empty<T>(val value: T?) : ReadState<T>
     data class Ready<T>(val value: T) : ReadState<T>
     data class Stale<T>(val value: T, val reason: String) : ReadState<T>
     data class Failed<T>(val code: String, val previous: T? = null) : ReadState<T>

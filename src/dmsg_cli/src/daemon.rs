@@ -2096,7 +2096,7 @@ impl Daemon {
             }
             "cache/status" => self.hold().with(|c| c.cache_status()).await,
             "cache/clear" => {
-                self.hold().with(|c| c.cache_clear()).await?;
+                dmsg_client::cache::clear(&self.hold()).await?;
                 self.display.clear();
                 self.snapshots.clear();
                 self.emit("profile/changed", Value::Null);

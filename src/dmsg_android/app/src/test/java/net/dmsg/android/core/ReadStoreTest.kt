@@ -20,6 +20,31 @@ class ReadStoreTest {
         assertFalse(store.accept(current, "stale session"))
     }
 
+    @Test fun trustedAbsenceClearsSavedDataAndColdHardwareIsNotStale() {
+        val store = ReadStore<String>()
+        val old = store.begin()
+        store.accept(old, "old")
+        val current = store.begin()
+        assertTrue(store.absent(current))
+        assertNull(store.value())
+        assertTrue(store.state.value is ReadState.Empty)
+        assertFalse(store.accept(old, "late"))
+        val hardware = store.begin()
+        store.refreshing(hardware, "local", observed = false)
+        store.fail(hardware, "NETWORK_UNAVAILABLE")
+        assertTrue(store.state.value is ReadState.Failed)
+        assertEquals("local", store.value())
+    }
+
+    @Test fun coalescedMailRetryHonorsTheFailureClass() {
+        for (code in listOf("NETWORK_UNAVAILABLE", "UNAVAILABLE", "TIMEOUT", "EXECUTION_UNKNOWN", "RESULT_EXPIRED", "POLICY_STALE")) {
+            assertEquals(5_000L, mailRetryDelay(code, 0))
+            assertEquals(60_000L, mailRetryDelay(code, 4))
+        }
+        assertEquals(60_000L, mailRetryDelay("SYNC_BUSY", 0))
+        assertNull(mailRetryDelay("FORBIDDEN", 0))
+    }
+
     @Test fun pendingMailUsesOnlyDirectRecipientsWithoutCloudPromotion() {
         val input = EmailComposeInput(to = listOf("dbejn3uu97gecq800000"))
         assertTrue(canQueueEmail(input))
@@ -33,7 +58,7 @@ class ReadStoreTest {
     @Test fun displayUsageNeverOffersProtectedMailForRemoval() {
         val data = kotlinx.serialization.json.Json.parseToJsonElement(
             """{"domains":[{"kind":"email-bodies","sealed_bytes":140,"clearable_bytes":40},{"sealed_bytes":3}]}""")
-        assertEquals(DisplayCacheUsage(43uL, 2, 40uL), parseDisplayUsage(data))
+        assertEquals(DisplayCacheUsage(143uL, 2, 140uL, 43uL), parseDisplayUsage(data))
     }
 
     @Test fun loadingFailureIsNotAnEmptyListAndAnOldReplyCannotReplaceANewRead() {

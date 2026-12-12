@@ -29,6 +29,7 @@
   import { focus } from './vault/focus.svelte'
   import Import from './vault/Import.svelte'
   import Backup from './vault/Backup.svelte'
+  import { flushOnLeave } from '../checkpoint-writer'
   import { VaultCheckpoint } from './vault/checkpoint.svelte'
   import Inspector from './vault/Inspector.svelte'
   import NewItem from './vault/NewItem.svelte'
@@ -122,6 +123,15 @@
 
   const unlocked = $derived(status?.state === 'unlocked')
   let checkpoint = $state<VaultCheckpoint>()
+  onMount(() => flushOnLeave(() => checkpoint?.writer))
+
+  async function newItem() {
+    const at = generation
+    try {
+      if (checkpoint && !await checkpoint.open(null)) return
+      if (valid(at)) creating = true
+    } catch (e) { if (valid(at)) toast(() => errorText(e)) }
+  }
   let restoreAttempt = $state(0)
   const sessionKey = $derived(`${status?.account ?? ''}:${status?.state ?? ''}:${status?.session ?? ''}`)
   const trash = $derived(scope === 'trash')
@@ -610,7 +620,7 @@
     }
     if (key === 'n' && unlocked && (!status.draft_checkpoints || checkpoint)) {
       event.preventDefault()
-      finishEditing(() => { if (trash) scope = 'all'; creating = true })
+      finishEditing(() => { if (trash) scope = 'all'; void newItem() })
     } else if (key === 'f' && search && !workflow) {
       event.preventDefault()
       search?.focus()
@@ -813,7 +823,7 @@
           {#if unlocked && !trash}
             <Tooltip content={`${t('add')} · ${mod}N`}>
               {#snippet children(props)}
-                <button {...props} class={iconButtonClass('primary', 'md')} aria-label={t('add')} onclick={() => finishEditing(() => { creating = true })} data-testid="vault-new">
+                <button {...props} class={iconButtonClass('primary', 'md')} aria-label={t('add')} onclick={() => finishEditing(newItem)} data-testid="vault-new">
                   <Icon name="add" />
                 </button>
               {/snippet}
@@ -903,7 +913,7 @@
                 <Empty icon="vault" title={t('emptyVault')} description={status?.account_kind !== 'local' ? t('emptyVaultHint') : undefined} class="py-2">
                   {#snippet actions()}
                     {#if unlocked}
-                      <button class={buttonClass('primary', 'sm')} onclick={() => (creating = true)}>{t('add')}</button>
+                      <button class={buttonClass('primary', 'sm')} onclick={newItem}>{t('add')}</button>
                       <button class={buttonClass('secondary', 'sm')} onclick={() => (backingUp = true)}>{t('vaultBackupImport')}</button>
                       <button class={buttonClass('secondary', 'sm')} onclick={() => (importing = true)}><Icon name="import" />{t('importTitle')}</button>
                     {/if}

@@ -19,9 +19,16 @@ struct MessagesView: View {
         let subject: String
         let state: String
         let canCancel: Bool
+        let canResume: Bool
+        let kind: String?
+        let folder: String?
+        let remoteFolder: String?
+        let emailId: String?
         let error: String?
     }
     @State private var queued: [QueuedEmail] = []
+    @State private var showPaused = false
+    @State private var updatingQueue = false
     @State private var screenerDisplay = DisplayLoad()
     @State private var emailScreener: ScreenerStatusData?
     @State private var loadedEmailKey: EmailListKey?
@@ -489,6 +496,51 @@ struct MessagesView: View {
         } catch { if epoch == model.epoch { model.report(error) } }
     }
 
+    private func queueAction(_ row: QueuedEmail, _ action: String) async {
+        guard !updatingQueue, let engine = model.engine else { return }
+        let epoch = model.epoch
+        updatingQueue = true
+        defer { updatingQueue = false }
+        do {
+            if action == "cancel" { try await engine.emailCancelQueued(id: row.id) }
+            else { try await engine.emailJobAction(id: row.id, action: action) }
+            guard epoch == model.epoch, model.unlocked, !model.concealed else { return }
+            await loadEmails(syncRemote: false)
+            if epoch == model.epoch && (action == "resume" || action == "retry_change") { model.requestEmailSync() }
+        } catch { if epoch == model.epoch { model.report(error) } }
+    }
+
+    private func queuedRow(_ row: QueuedEmail) -> some View {
+        VStack(alignment: .leading) {
+            Text(verbatim: row.subject).font(.body)
+            if row.state == "paused" { Text("Paused").font(.footnote) }
+            if row.error == "VERSION_CONFLICT" { Text("Conflicting version").font(.footnote) }
+            else if row.error == "AUTH_REQUIRED" { HStack { Text("Sign in"); Text("Waiting to sync") }.font(.footnote) }
+            else if let code = row.error {
+                Text(InboxLoading.message(MobileError.Failure(code: code))).font(.footnote)
+            } else if row.state != "paused" { Text("Waiting to sync").font(.footnote) }
+            if row.kind == "mark" {
+                if let id = row.emailId { Text(verbatim: String(id.prefix(12)) + "…").font(.footnote.monospaced()).accessibilityLabel(Text(verbatim: id)) }
+                if let remote = EmailFolderKind(rawValue: row.remoteFolder ?? ""),
+                   let target = EmailFolderKind(rawValue: row.folder ?? "") {
+                    HStack { Text(remote.title); Image(systemName: "arrow.forward"); Text(target.title) }.font(.footnote)
+                }
+                Button("Keep remote version") { Task { await queueAction(row, "keep_remote") } }
+                Button("Retry") { Task { await queueAction(row, "retry_change") } }
+            } else {
+                if row.canResume {
+                    Button("Resume") { Task { await queueAction(row, "resume") } }
+                }
+                if row.state != "paused" {
+                    Button("Pause") { Task { await queueAction(row, "pause") } }
+                }
+                if row.canCancel {
+                    Button("Cancel", role: .destructive) { Task { await queueAction(row, "cancel") } }
+                }
+            }
+        }.buttonStyle(.borderless).disabled(updatingQueue)
+    }
+
     @ViewBuilder private var emailRows: some View {
         let current = loadedEmailKey == emailListKey
         let shown = visibleEmails
@@ -502,24 +554,12 @@ struct MessagesView: View {
             }
             LabeledContent("Waiting to sync", value: pending.formatted())
         }
-        if trimmedQuery.isEmpty && (emailFolder == .sent || emailFolder == .inbox) {
-            ForEach(queued) { row in
-                VStack(alignment: .leading) {
-                    Text(row.subject).font(.body)
-                    if let code = row.error {
-                        Text(InboxLoading.message(MobileError.Failure(code: code))).font(.footnote)
-                    } else { Text("Waiting to sync").font(.footnote) }
-                    if row.canCancel {
-                        Button("Cancel", role: .destructive) {
-                            Task {
-                                do {
-                                    try await model.engine?.emailCancelQueued(id: row.id)
-                                    await loadEmails(syncRemote: false)
-                                } catch { model.report(error) }
-                            }
-                        }.buttonStyle(.borderless)
-                    }
-                }
+        if current && trimmedQuery.isEmpty && (emailFolder == .sent || emailFolder == .inbox) {
+            if queued.contains(where: { $0.state == "paused" }) {
+                Toggle("Paused", isOn: $showPaused)
+            }
+            ForEach(queued.filter { showPaused || $0.state != "paused" }) { row in
+                queuedRow(row)
             }
         }
         if emailFolder == .screener, let pool = emailScreener {

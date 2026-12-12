@@ -3,6 +3,17 @@ import type { Catalog } from './en'
 
 export default {
   "messages": {
+  "cacheClearable": "Maaaring burahin",
+  "cacheProtected": "Protektado",
+  "cacheCleared": "Nabura",
+  "autoSendMail": "Awtomatikong ipadala ang mga nakapilang email",
+  "autoReplayMail": "Subukang muli ang mga nakabinbing pagbabago sa email",
+  "autoEvictMail": "Awtomatikong burahin ang mga kopya ng email",
+  "keepRemoteMail": "Panatilihin ang bersyon sa server",
+  "emailBodyEvicted": "Nabura ang nilalaman ng mensahe. Kumonekta para ma-download itong muli.",
+  "cacheTotal": "Kabuuan",
+  "hidePaused": "Itago",
+  "mailPaused": "Naka-pause",
   "sortRelevance": "Pinakamalapit na tugma",
   "matchedInNotes": "Tumugma sa mga tala",
   "matchedMember": "Miyembro: {name}",

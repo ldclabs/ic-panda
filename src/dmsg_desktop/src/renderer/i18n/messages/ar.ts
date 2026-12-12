@@ -3,6 +3,17 @@ import type { Catalog } from './en'
 
 export default {
   messages: {
+  "cacheClearable": "يمكن مسحه",
+  "cacheProtected": "محمي",
+  "cacheCleared": "تم مسحه",
+  "autoSendMail": "إرسال البريد المعلّق تلقائيًا",
+  "autoReplayMail": "إعادة محاولة تغييرات البريد المعلّقة",
+  "autoEvictMail": "مسح نسخ البريد تلقائيًا",
+  "keepRemoteMail": "الاحتفاظ بالنسخة البعيدة",
+  "emailBodyEvicted": "تم مسح نص الرسالة. اتصل بالإنترنت لتنزيله مجددًا.",
+  "cacheTotal": "الإجمالي",
+  "hidePaused": "إخفاء",
+  "mailPaused": "متوقف مؤقتًا",
   "sortRelevance": "الأكثر مطابقة",
   "matchedInNotes": "تطابق في الملاحظات",
   "matchedMember": "عضو: {name}",

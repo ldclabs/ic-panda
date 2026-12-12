@@ -245,6 +245,11 @@ impl Client {
                 else {
                     continue;
                 };
+                if crate::upload::hex_id(file_id).is_err()
+                    || crate::upload::hex_id(version).is_err()
+                {
+                    continue;
+                }
                 Some(Attachment {
                     file: file_id.into(),
                     version: version.into(),
@@ -278,33 +283,70 @@ impl Client {
     /// # Errors
     /// Refuses a locked workspace or a corrupt record.
     pub fn recoverable_intents(&self, now: u64) -> Result<Vec<Intent>> {
-        let keys = self.keys()?;
         let mut intents = Vec::new();
-        let mut cursor = PREFIX.to_owned();
-        loop {
-            // Advance by the unfiltered page, even when every entry was refused.
-            let page = self
-                .workspace
-                .private_after::<Intent>(keys, PREFIX, &cursor, LIMIT)?;
-            let full = page.len() == LIMIT;
-            if full {
-                let next = page[LIMIT - 1].key();
-                ensure(next > cursor, Error::IntegrityFailed)?;
-                cursor = next;
-            }
-            intents.extend(page.into_iter().filter(|i| {
-                i.created_at.saturating_add(RECOVER_MS) > now
-                    && i.error
-                        .as_deref()
-                        .is_none_or(|code| code == "CANCELLED" || crate::sync::transient(code))
-            }));
-            if !full {
-                break;
-            }
+        let mut cursor = Some(PREFIX.to_owned());
+        while let Some(after) = cursor {
+            let (page, next) = self.recovery_page(now, &after)?;
+            intents.extend(page);
+            cursor = next;
         }
         intents.sort_by(|a, b| a.order().cmp(&b.order()));
         Ok(intents)
     }
+
+    // Never split a channel across two delivery rounds. A channel can hold at most LIMIT
+    // entries. Even a page containing only refusals advances the unfiltered cursor.
+    fn recovery_page(&self, now: u64, after: &str) -> Result<(Vec<Intent>, Option<String>)> {
+        let mut page =
+            self.workspace
+                .private_after::<Intent>(self.keys()?, PREFIX, after, LIMIT)?;
+        let next = if page.len() == LIMIT {
+            let last = page.last().ok_or(Error::IntegrityFailed)?.channel.clone();
+            if page[0].channel != last {
+                page.truncate(page.partition_point(|row| row.channel != last));
+            }
+            let cursor = page.last().ok_or(Error::IntegrityFailed)?.key();
+            ensure(cursor.as_str() > after, Error::IntegrityFailed)?;
+            Some(cursor)
+        } else {
+            None
+        };
+        page.retain(|i| {
+            i.created_at.saturating_add(RECOVER_MS) > now
+                && i.error
+                    .as_deref()
+                    .is_none_or(|code| code == "CANCELLED" || crate::sync::transient(code))
+        });
+        page.sort_by(|a, b| a.order().cmp(&b.order()));
+        Ok((page, next))
+    }
+}
+
+/// Visit bounded runs in per-channel order. Each host takes its ordinary delivery
+/// lock before processing a channel, stopping that run at the first unconfirmed ID.
+pub async fn recover_channels<H: Hold, F, Fut>(h: &H, send: F) -> Result<bool>
+where
+    F: Fn(String, Vec<String>) -> Fut + Send + Sync,
+    Fut: Future<Output = ()> + Send,
+{
+    use futures_util::{StreamExt, stream};
+    let now = crate::now_ms();
+    let mut cursor = Some(PREFIX.to_owned());
+    let mut work = false;
+    while let Some(after) = cursor {
+        let (rows, next) = h.with(|c| c.recovery_page(now, &after)).await?;
+        cursor = next;
+        let mut channels = std::collections::BTreeMap::<String, Vec<String>>::new();
+        for row in rows {
+            channels.entry(row.channel).or_default().push(row.id);
+        }
+        work |= !channels.is_empty();
+        stream::iter(channels)
+            .for_each_concurrent(4, |(id, items)| send(id, items))
+            .await;
+        tokio::task::yield_now().await;
+    }
+    Ok(work)
 }
 
 impl Intent {
@@ -585,6 +627,33 @@ mod tests {
         assert_eq!(recovered.len(), 1);
         assert_eq!(recovered[0].id, pending.id);
         assert_eq!(client.message_intents(&first).unwrap().len(), LIMIT);
+    }
+
+    #[test]
+    fn a_recovery_page_defers_the_entire_last_channel() {
+        let dir = TempDir::new();
+        let mut c = unlocked(&dir.0, false, None);
+        let (first, last) = ("a1".repeat(32), "b2".repeat(32));
+        joined_channel(&mut c, &first);
+        joined_channel(&mut c, &last);
+        let mut row = c.queue_message(&first, "text").unwrap();
+        let now = row.created_at;
+        for n in 1..LIMIT - 1 {
+            row.id = format!("{n:064x}");
+            c.workspace
+                .put_private(c.keys().unwrap(), &row.key(), &row)
+                .unwrap();
+        }
+        for _ in 0..3 {
+            c.queue_message(&last, "more").unwrap();
+        }
+        let (page, after) = c.recovery_page(now, PREFIX).unwrap();
+        assert_eq!(page.len(), LIMIT - 1);
+        assert!(page.iter().all(|i| i.channel == first));
+        let (page, after) = c.recovery_page(now, &after.unwrap()).unwrap();
+        assert!(after.is_none());
+        assert_eq!(page.len(), 3);
+        assert!(page.iter().all(|i| i.channel == last));
     }
 
     #[test]

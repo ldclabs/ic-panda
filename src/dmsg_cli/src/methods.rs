@@ -18,7 +18,11 @@ use dmsg_types::{Error, Result, integration::SettlementMethod};
 use serde_json::{Value, json};
 
 /// The methods this module serves.
-pub(crate) const METHODS: [&str; 103] = [
+pub(crate) const METHODS: [&str; 107] = [
+    "email/automation",
+    "email/job_action",
+    "vault/draft_get",
+    "channel/composer_get",
     "email/queue",
     "email/outbox",
     "email/cancel_queued",
@@ -147,6 +151,7 @@ pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
         | "channel/receipts"
         | "channel/catch_up"
         | "channel/composers"
+        | "channel/composer_get"
         | "channel/composer_save"
         | "channel/draft"
         | "inbox/search"
@@ -156,7 +161,9 @@ pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
         m if m.starts_with("channel/") => &["channel/changed"],
         "inbox/configure" | "inbox/send" | "inbox/mark" => &["inbox/changed"],
         "vault/draft_commit" => &["vault/changed"],
-        "email/queue" | "email/cancel_queued" => &["email/changed"],
+        "email/queue" | "email/cancel_queued" | "email/job_action" | "email/automation" => {
+            &["email/changed"]
+        }
         "feedback/send" => &["email/changed"],
         "plan/checkout" | "plan/advance" | "handle/claim" | "handle/register" => {
             &["approval/changed"]
@@ -174,6 +181,10 @@ impl Daemon {
         if matches!(
             method,
             "email/queue"
+                | "email/automation"
+                | "email/job_action"
+                | "channel/composer_get"
+                | "vault/draft_get"
                 | "email/outbox"
                 | "email/cancel_queued"
                 | "vault/draft_list"
@@ -210,6 +221,19 @@ impl Daemon {
                             Ok(result)
                         }
                         "email/outbox" => c.email_outbox(),
+                        "email/automation" => {
+                            let flags = c.set_mail_automation(&text(params, "feature")?, parse(params, "enabled")?)?;
+                            if self.automatic_sync() { self.notifications.email.notify_one(); }
+                            Ok(to_json(&flags))
+                        }
+                        "email/job_action" => {
+                            let action = text(params, "action")?;
+                            c.mail_job_action(&id()?, &action)?;
+                            if matches!(action.as_str(), "resume" | "retry_change") {
+                                self.notifications.email.notify_one();
+                            }
+                            Ok(Value::Null)
+                        }
                         "email/cancel_queued" => {
                             c.cancel_queued_email(&id()?)?;
                             Ok(Value::Null)
@@ -222,7 +246,10 @@ impl Daemon {
                             )?;
                             Ok(Value::Null)
                         }
-                        "vault/draft_list" => Ok(to_json(&c.vault_drafts()?)),
+                        "vault/draft_list" => Ok(Value::Array(c.vault_drafts()?.into_iter().map(|d| json!({
+                            "id":d.id,"item_id":d.item_id,"revision":d.revision,"active":d.active
+                        })).collect())),
+                        "vault/draft_get" => Ok(to_json(&c.vault_draft(&id()?)?)),
                         "vault/draft_save" => {
                             Ok(c.checkpoint_vault_draft(&parse(params, "draft")?)?.into())
                         }
@@ -238,7 +265,9 @@ impl Daemon {
                             )?
                             .masked(false),
                         )),
-                        "channel/composers" => Ok(Value::Array(c.message_composers()?)),
+                        "channel/composers" => Ok(Value::Array(c.message_composers()?.iter()
+                            .map(|row| json!({"channel":row["channel"]})).collect())),
+                        "channel/composer_get" => Ok(to_json(&c.message_composer(&id()?)?)),
                         "channel/composer_save" => Ok(c
                             .save_stamped_composer(
                                 &id()?,
@@ -252,7 +281,7 @@ impl Daemon {
                                 &parse(params, "draft")?,
                                 &parse(params, "stamp")?,
                             )?;
-                            self.deliveries.notify_one();
+                            if self.automatic_sync() { self.deliveries.notify_one(); }
                             Ok(to_json(&ids))
                         }
                         _ => Err(Error::NotFound),

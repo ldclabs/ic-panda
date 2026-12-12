@@ -402,6 +402,10 @@
 	<string>مرسل آلي</string>
 	<key>Automatic foreground sync</key>
 	<string>مزامنة تلقائية في الواجهة</string>
+	<key>Automatically clear email copies</key>
+	<string>مسح نسخ البريد تلقائيًا</string>
+	<key>Automatically send queued email</key>
+	<string>إرسال البريد المعلّق تلقائيًا</string>
 	<key>Available after</key>
 	<string>متاح بعد</string>
 	<key>Back</key>
@@ -694,6 +698,10 @@
 	<string>إلغاء التحديد</string>
 	<key>Clear unconfirmed report?</key>
 	<string>مسح البلاغ غير المؤكد؟</string>
+	<key>Clearable</key>
+	<string>يمكن مسحه</string>
+	<key>Cleared</key>
+	<string>تم مسحه</string>
 	<key>Close</key>
 	<string>إغلاق</string>
 	<key>Close invitation</key>
@@ -1674,6 +1682,8 @@
 	<string>الاحتفاظ بالقيمة الحالية</string>
 	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
 	<string>احفظ كلمات المرور والمفاتيح والملاحظات وجهات الاتصال في خزنتك المقاومة للكم. تبادل بريداً إلكترونياً مشفراً وموثّقاً بمفاتيح ICP، وشارك الملفات بروابط مؤقتة، واجمع الملفات من أي شخص عبر المتصفح بدءاً من Plus.</string>
+	<key>Keep remote version</key>
+	<string>الاحتفاظ بالنسخة البعيدة</string>
 	<key>Keep what matters private.</key>
 	<string>حافظ على خصوصية ما يهمك.</string>
 	<key>Key</key>
@@ -1882,6 +1892,8 @@
 	<string>دمج الحقول بشكل منفرد</string>
 	<key>Message</key>
 	<string>رسالة</string>
+	<key>Message body cleared. Reconnect to download it again.</key>
+	<string>تم مسح نص الرسالة. اتصل بالإنترنت لتنزيله مجددًا.</string>
 	<key>Message settings</key>
 	<string>إعدادات الرسائل</string>
 	<key>Message withdrawn</key>
@@ -2344,6 +2356,8 @@
 	<string>الصق الطلب الذي يعرضه الجهاز الجديد، وتحقق مما يطلبه، ثم أكّد معرّف جهازه.</string>
 	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
 	<string>الصق محتوى vCard 3.0 / 4.0 (.vcf)</string>
+	<key>Pause</key>
+	<string>إيقاف مؤقت</string>
 	<key>Pause notifications</key>
 	<string>إيقاف الإشعارات مؤقتًا</string>
 	<key>Pause this agent</key>
@@ -2530,6 +2544,8 @@
 	<string>اقتراح إلغاء التجميد</string>
 	<key>Proposer</key>
 	<string>مقدّم اقتراح</string>
+	<key>Protected</key>
+	<string>محمي</string>
 	<key>Protected since root generation %lld</key>
 	<string>محمي منذ الجيل الجذري %lld</string>
 	<key>Protection</key>
@@ -2880,6 +2896,8 @@
 	<string>إعادة محاولة التغيير الأصلي</string>
 	<key>Retry original letter</key>
 	<string>إعادة محاولة الرسالة الأصلية</string>
+	<key>Retry pending email changes</key>
+	<string>إعادة محاولة تغييرات البريد المعلّقة</string>
 	<key>Retry preview</key>
 	<string>إعادة المعاينة</string>
 	<key>Retry publication</key>

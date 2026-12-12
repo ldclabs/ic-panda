@@ -402,6 +402,10 @@
 	<string>Geautomatiseerde afzender</string>
 	<key>Automatic foreground sync</key>
 	<string>Automatische voorgrondsynchronisatie</string>
+	<key>Automatically clear email copies</key>
+	<string>E-mailkopieën automatisch wissen</string>
+	<key>Automatically send queued email</key>
+	<string>E-mails in de wachtrij automatisch verzenden</string>
 	<key>Available after</key>
 	<string>Beschikbaar na</string>
 	<key>Back</key>
@@ -694,6 +698,10 @@
 	<string>Selectie wissen</string>
 	<key>Clear unconfirmed report?</key>
 	<string>Onbevestigde melding wissen?</string>
+	<key>Clearable</key>
+	<string>Wisbaar</string>
+	<key>Cleared</key>
+	<string>Gewist</string>
 	<key>Close</key>
 	<string>Sluiten</string>
 	<key>Close invitation</key>
@@ -1674,6 +1682,8 @@
 	<string>Bestaande waarde behouden</string>
 	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
 	<string>Bewaar wachtwoorden, sleutels, notities en contacten in je post-kwantumkluis. Wissel versleutelde e-mail uit die via ICP-sleutels wordt geverifieerd, deel bestanden via tijdelijke links en verzamel vanaf Plus bestanden van iedereen via de browser.</string>
+	<key>Keep remote version</key>
+	<string>Serverversie behouden</string>
 	<key>Keep what matters private.</key>
 	<string>Houd wat belangrijk is privé.</string>
 	<key>Key</key>
@@ -1882,6 +1892,8 @@
 	<string>Afzonderlijke velden samenvoegen</string>
 	<key>Message</key>
 	<string>Bericht</string>
+	<key>Message body cleared. Reconnect to download it again.</key>
+	<string>Berichtinhoud gewist. Maak opnieuw verbinding om deze te downloaden.</string>
 	<key>Message settings</key>
 	<string>Berichtinstellingen</string>
 	<key>Message withdrawn</key>
@@ -2344,6 +2356,8 @@
 	<string>Plak het verzoek dat het nieuwe apparaat toont, controleer wat het vraagt en bevestig daarna de apparaat-ID.</string>
 	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
 	<string>Paste vCard 3.0 / 4.0 (.vcf) content</string>
+	<key>Pause</key>
+	<string>Pauzeren</string>
 	<key>Pause notifications</key>
 	<string>Meldingen pauzeren</string>
 	<key>Pause this agent</key>
@@ -2530,6 +2544,8 @@
 	<string>Stel voor om de bevriezing op te heffen</string>
 	<key>Proposer</key>
 	<string>Indiener</string>
+	<key>Protected</key>
+	<string>Beschermd</string>
 	<key>Protected since root generation %lld</key>
 	<string>Beschermd sinds hoofdgeneratie %lld</string>
 	<key>Protection</key>
@@ -2880,6 +2896,8 @@
 	<string>Probeer de oorspronkelijke wijziging opnieuw</string>
 	<key>Retry original letter</key>
 	<string>Probeer de originele brief opnieuw</string>
+	<key>Retry pending email changes</key>
+	<string>Openstaande e-mailwijzigingen opnieuw proberen</string>
 	<key>Retry preview</key>
 	<string>Voorbeeld opnieuw proberen</string>
 	<key>Retry publication</key>

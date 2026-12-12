@@ -56,6 +56,22 @@ final class MessageSendingTests: XCTestCase {
         XCTAssertEqual(sender.messages(channel: "channel", stored: []).map(\.sequence), [1, 2])
     }
 
+    func testFailedPredecessorLeavesTheNextIntentUnattempted() async {
+        let sender = MessageSending(), gate = Gate()
+        sender.start(channel: "c", item: item("one"), work: { try await gate.wait() })
+        sender.start(channel: "c", item: item("two"), work: {
+            XCTFail("must wait for the original ID to settle")
+            return self.message("two", 2)
+        })
+        sender.start(channel: "other", item: item("three"), work: { self.message("three", 1) })
+        await waitUntil { gate.continuation != nil && !sender.contains("three") }
+        gate.finish(.failure(MobileError.Failure(code: "NETWORK_UNAVAILABLE")))
+        await waitUntil { !sender.contains("two") }
+        XCTAssertFalse(sender.items(channel: "c", stored: [item("two")]).first { $0.id == "two" }!.attempted)
+        sender.recovered()
+        XCTAssertTrue(sender.items(channel: "c", stored: []).isEmpty)
+    }
+
     func testFailureRetainsOriginalIdAndRetryDoesNotNeedAView() async {
         let sender = MessageSending()
         var completed = 0

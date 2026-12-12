@@ -159,6 +159,27 @@ impl MobileEngine {
             .await
     }
 
+    pub async fn email_job_action(&self, id: String, action: String) -> Result<()> {
+        self.held(move |h| {
+            Box::pin(async move { h.with(|c| c.mail_job_action(&id, &action)).await })
+        })
+        .await
+    }
+
+    pub async fn set_mail_automation(
+        &self,
+        feature: String,
+        enabled: bool,
+    ) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move {
+                h.with(|c| Ok(json!(c.set_mail_automation(&feature, enabled)?)))
+                    .await
+            })
+        })
+        .await
+    }
+
     pub async fn email_cancel_queued(&self, id: String) -> Result<()> {
         self.held(move |h| Box::pin(async move { h.with(|c| c.cancel_queued_email(&id)).await }))
             .await

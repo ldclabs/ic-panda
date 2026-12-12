@@ -225,6 +225,7 @@ import net.dmsg.core.PasskeyOperation
         val banner = when {
             value?.bound == true && value.boundAvailable == false -> str(R.string.text_the_binding_key_is_unavailable_keep_this_workspace_and_review_rec_9f02498) to true
             value?.key?.changed == true -> str(R.string.text_biometric_enrollment_changed_review_replacing_this_key_a3ffff1) to true
+            value?.localKnown == false -> str(R.string.text_unavailable_4ae32d2) to true
             value != null && !value.available -> str(R.string.text_hardware_approval_is_unavailable_on_this_device_be15b10) to false
             else -> str(R.string.text_quick_unlock_opens_local_content_device_binding_restricts_which_d_5f0009f) to false
         }
@@ -233,7 +234,7 @@ import net.dmsg.core.PasskeyOperation
         if (value != null) {
             Section(title = str(R.string.text_this_device_ce825c6)) {
                 InfoRow(str(R.string.text_hardware_security_04e42f4),
-                    if (!value.remoteKnown) str(R.string.text_unavailable_4ae32d2) else if (value.key?.here == true) str(R.string.text_approval_key_registered_here_08e9f7b) else str(R.string.text_no_local_registered_approval_key_2f482d1))
+                    if (!value.remoteKnown || !value.localKnown) str(R.string.text_unavailable_4ae32d2) else if (value.key?.here == true) str(R.string.text_approval_key_registered_here_08e9f7b) else str(R.string.text_no_local_registered_approval_key_2f482d1))
                 value.key?.let { key -> CodeRow(str(R.string.pair_key_fingerprint), key.id) { client.clipboard.copy(key.id) } }
                 SettingToggle(str(R.string.text_biometrics_only_2dc6cc9), form.biometryOnly, { client.account.editHardware(form.copy(biometryOnly = it)) }, enabled = value.biometry, description = str(R.string.text_no_device_pin_fallback_changing_enrolled_biometrics_may_invalidat_196305d), icon = Icons.Outlined.Fingerprint)
             }
@@ -249,12 +250,12 @@ import net.dmsg.core.PasskeyOperation
             }
             ApprovalReceipt(client, "hardware:key")
             enrollment?.let { key -> DeviceRequestCode(client, key.required("token"), key.required("device_id"), key.required("key_id")) }
-            if (value.key != null) Section(iconColor = MaterialTheme.colorScheme.errorContainer) {
+            if (value.localKnown && value.key != null) Section(iconColor = MaterialTheme.colorScheme.errorContainer) {
                 ListRow(str(R.string.text_review_retiring_this_key_88ea641), icon = Icons.Outlined.KeyOff, destructive = true) {
                     client.approvals.request("hardware:key") { it.retireApprovalKey(null) }
                 }
             }
-            Section(
+            if (value.localKnown) Section(
                 title = str(R.string.text_device_bound_workspace_170f7b1),
                 footer = str(R.string.text_keep_another_authorized_device_or_a_recovery_path_before_changing_eef945b),
             ) {
@@ -278,7 +279,7 @@ import net.dmsg.core.PasskeyOperation
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(str(R.string.hardware_upgrade_binding)) }
             }
-            Section(title = str(R.string.text_require_hardware_approval_cdb4c98)) {
+            if (value.remoteKnown) Section(title = str(R.string.text_require_hardware_approval_cdb4c98)) {
                 SettingToggle(str(R.string.text_account_devices_and_identities_84f8f44), form.policy.any { it in controls }, { enabled -> client.account.editHardware(form.copy(policy = if (enabled) form.policy + controls else emptySet())) }, enabled = value.canManage)
                 listOf("payment" to str(R.string.text_payments_01597be), "attestation" to str(R.string.text_attestations_9a07a08)).forEach { (purpose, title) ->
                     SettingToggle(title, purpose in form.policy, { enabled -> client.account.editHardware(form.copy(policy = if (enabled) form.policy + purpose else form.policy - purpose)) }, enabled = value.canManage && form.policy.any { it in controls })

@@ -314,7 +314,7 @@ impl MobileEngine {
     }
 
     pub async fn clear_display_cache(&self) -> Result<()> {
-        self.held(|h| Box::pin(async { h.with(|c| c.cache_clear()).await }))
+        self.held(|h| Box::pin(async { dmsg_client::cache::clear(h).await }))
             .await
     }
 }

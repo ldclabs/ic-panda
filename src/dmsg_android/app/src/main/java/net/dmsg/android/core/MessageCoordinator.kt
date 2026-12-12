@@ -407,21 +407,30 @@ class MessageCoordinator(private val client: ClientController, private val scope
                 load(channel, false, preserveLoaded = true)
                 ids.lastOrNull()?.let(onQueued)
             }
-            ids.forEach { retry(channel, it) }
+            // Keep a compound submission in one turn. A throw leaves the rest unattempted.
+            if (ids.isNotEmpty()) deliver(channel, ids)
         }
     }
     internal fun recover(stamp: SessionStamp) {
         if (!client.accepts(stamp)) return
-        client.perform({ it.recoverableMessages() }, key = "message:recover", quiet = true) { rows ->
-            if (client.accepts(stamp)) rows.forEach { retry(it.channel, it.message.id, true) }
+        client.perform({ core -> client.operation { core.recoverMessages(it) } }, key = "message:recover", quiet = true) { changed ->
+            if (changed && client.accepts(stamp)) {
+                selected?.let { load(it, false, preserveLoaded = true) }
+                invalidateDirectory()
+                browse()
+            }
         }
     }
 
-    fun retry(channel: String, id: String, automatic: Boolean = false) = client.perform({ core -> client.operation { core.sendMessage(channel, id, it) } }, quiet = automatic,
-        key = "message:send:" + id, serial = deliveryTurns.getOrPut(channel) { Mutex() }, onError = { if (selected == channel) load(channel, false, preserveLoaded = true) }) {
+    fun retry(channel: String, id: String) = deliver(channel, listOf(id))
+
+    private fun deliver(channel: String, ids: List<String>) = client.perform({ core ->
+        for (id in ids) client.operation { core.sendMessage(channel, id, it) }
+    }, key = "message:send:" + ids.first(), serial = deliveryTurns.getOrPut(channel) { Mutex() }, onError = { if (selected == channel) load(channel, false, preserveLoaded = true) }) {
             if (selected == channel) load(channel, false, preserveLoaded = true)
             invalidateDirectory(); browse()
         }
+
     internal fun restore(account: String, input: MessageDraft) {
         if (ledger.text(account, input.channel) != null) return
         val reply = input.replySequence?.let { sequence -> input.replyDigest?.let { ComposerReply(sequence, it) } }

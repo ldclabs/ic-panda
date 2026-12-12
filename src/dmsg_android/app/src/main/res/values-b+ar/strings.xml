@@ -21,6 +21,9 @@
     <string name="approval_receiver" formatted="false">"الجهة المستلمة"</string>
     <string name="approval_request_expires" formatted="false">"انتهاء صلاحية الطلب"</string>
     <string name="approval_valid_until" formatted="false">"صالحة حتى"</string>
+    <string name="auto_evict_mail" formatted="false">"مسح نسخ البريد تلقائيًا"</string>
+    <string name="auto_replay_mail" formatted="false">"إعادة محاولة تغييرات البريد المعلّقة"</string>
+    <string name="auto_send_mail" formatted="false">"إرسال البريد المعلّق تلقائيًا"</string>
     <string name="autofill_choose_at_login" formatted="false">"اختر حسابًا عندما يطلب تطبيق أو موقع كلمة مرور."</string>
     <string name="autofill_confirm" formatted="false">"هل تريد تعبئة بيانات هذا الحساب؟"</string>
     <string name="autofill_no_items" formatted="false">"لا سجلات بعد"</string>
@@ -34,6 +37,9 @@
     <string name="backup_total_size" formatted="false">"الحجم الإجمالي"</string>
     <string name="browse_filters" formatted="false">"عوامل تصفية الخزنة"</string>
     <string name="browse_passwords" formatted="false">"كلمات المرور"</string>
+    <string name="cache_clearable" formatted="false">"يمكن مسحه"</string>
+    <string name="cache_cleared" formatted="false">"تم مسحه"</string>
+    <string name="cache_protected" formatted="false">"محمي"</string>
     <string name="channel_invitation_qr" formatted="false">"رمز QR لدعوة القناة"</string>
     <string name="channel_pq_partial" formatted="true">"ما بعد الكمّي: %1$d / %2$d أجهزة"</string>
     <string name="channel_pq_protected" formatted="false">"محمي ما بعد الكمّي"</string>
@@ -131,6 +137,7 @@
     <string name="email_bcc" formatted="false">"نسخة مخفية"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"تلقيت هذه الرسالة كنسخة مخفية (Bcc). الرد على جميع المستلمين سيكشف عنوانك للجميع في المحادثة."</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"الرد على الكل لرسالة نسخة مخفية؟"</string>
+    <string name="email_body_evicted" formatted="false">"تم مسح نص الرسالة. اتصل بالإنترنت لتنزيله مجددًا."</string>
     <string name="email_body_too_long" formatted="false">"المحتوى طويل جدًا."</string>
     <string name="email_catch_all" formatted="false">"استلام جميع عناوين النطاق"</string>
     <string name="email_cc" formatted="false">"نسخة"</string>
@@ -314,6 +321,7 @@
     <string name="join_show_hint" formatted="false">"اختر فتح حساب موجود على الجهاز الجديد، ثم امسح هذا الرمز."</string>
     <string name="join_wait_device" formatted="false">"بانتظار الموافقة على الجهاز"</string>
     <string name="join_wait_login" formatted="false">"بانتظار الموافقة على تسجيل الدخول"</string>
+    <string name="keep_remote_mail" formatted="false">"الاحتفاظ بالنسخة البعيدة"</string>
     <string name="language_search" formatted="false">"البحث عن لغة"</string>
     <string name="links_created_progress" formatted="true">"تم إنشاء %1$s من %2$s"</string>
     <string name="local_password" formatted="false">"كلمة المرور المحلية"</string>
@@ -342,6 +350,7 @@
     <string name="mail_key_title" formatted="false">"مفتاح تشفير البريد"</string>
     <string name="mail_key_unconfirmed" formatted="false">"تعذّر تأكيد النشر"</string>
     <string name="mail_outbound_plan_required" formatted="false">"يتطلب الإرسال إلى عناوين البريد الإلكتروني الخارجية خطة مدفوعة. لا يزال بإمكانك مراسلة مستخدمي dMsg عبر @handle أو معرّف الحساب."</string>
+    <string name="mail_paused" formatted="false">"متوقف مؤقتًا"</string>
     <string name="mail_policy_stale" formatted="false">"تغيّرت إعدادات الإرسال أو الاستلام. أعد محاولة إرسال هذه الرسالة. إذا استمر الفشل، فعليك أنت والمستلم فتح قفل dMsg والمزامنة قبل المحاولة مجددًا."</string>
     <string name="mail_pq_tls" formatted="false">"اشتراط TLS المقاوم للحوسبة الكمّية"</string>
     <string name="mail_recipient_hint" formatted="false">"اسم مستخدم يبدأ بـ @ أو بريد إلكتروني"</string>
@@ -350,12 +359,14 @@
     <string name="mail_recipient_key_stale" formatted="false">"تحتاج إعدادات الاستلام لدى المستلم إلى تحديث. اطلب منه فتح قفل dMsg والمزامنة، ثم أعد محاولة إرسال هذه الرسالة."</string>
     <string name="mail_recipient_not_found" formatted="false">"لم يتم العثور على المستلم. تحقق من @handle أو معرّف الحساب ثم أعد المحاولة."</string>
     <string name="mail_recipients" formatted="false">"المستلمون"</string>
+    <string name="mail_resume" formatted="false">"استئناف"</string>
     <string name="mail_saved" formatted="false">"تم الحفظ"</string>
     <string name="mail_send_invalid_input" formatted="false">"تحقق من المستلمين والمرسل وتفاصيل الرسالة، ثم أعد المحاولة."</string>
     <string name="mail_send_refused" formatted="false">"رُفض الإرسال. راجع هوية المستلمين وأذونات الإرسال."</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"تعذّر تحميل عناوين الإرسال الأخرى."</string>
     <string name="mail_sender_required" formatted="false">"اختر عنوان بريد إلكتروني صادرًا في «المرسل»، أو أعدّ handle أو اسمًا مستعارًا أو نطاقًا مخصصًا في إعدادات البريد الإلكتروني."</string>
     <string name="mail_sent_ok" formatted="false">"تم إرسال الرسالة"</string>
+    <string name="mail_show" formatted="false">"إظهار"</string>
     <string name="mail_skipped" formatted="false">"تم تخطيها"</string>
     <string name="mail_smtp" formatted="false">"SMTP الوارد"</string>
     <string name="mail_smtp_pq" formatted="false">"SMTP · TLS مقاوم للحوسبة الكمّية"</string>

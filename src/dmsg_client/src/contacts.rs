@@ -570,7 +570,6 @@ pub struct ContactProjectionJob {
 
 impl ContactProjectionJob {
     fn satisfied_by(&self, state: &ContactProjectionState) -> bool {
-        let mut explicit = false;
         for (group, field) in [
             ("block_accounts", "block"),
             ("block_accounts", "unblock_all_sources"),
@@ -582,7 +581,6 @@ impl ContactProjectionJob {
         ] {
             for v in self.payload[group][field].as_array().into_iter().flatten() {
                 let Some(key) = v.as_str() else { return false };
-                explicit = true;
                 let unified = state
                     .blocked_accounts
                     .get(key)
@@ -604,10 +602,8 @@ impl ContactProjectionJob {
                 }
             }
         }
-        if explicit {
-            return true;
-        }
-        // A newer timestamp alone does not confirm the card's contribution.
+        // A move can remove the old address and add a new one in the same edit.
+        // Seeing only the removal (or a newer clock) never confirms the replacement.
         let desired = &self.payload["reconcile"];
         let contains = |field: &str, remote: &[String]| {
             desired[field]
@@ -1112,18 +1108,21 @@ impl Client {
             .map(|existing_id| self.contact_get(existing_id))
             .transpose()?;
         let active = self.contacts_list(false)?;
-        let (entry, ops) = self.store_contact(existing.as_ref(), parent, input, &active, now)?;
-        if !entry.conflict {
-            self.enqueue_reconcile_projection_job(now, &ops)?;
-        }
-        self.search_cache.invalidate_contacts();
-        Ok(entry)
+        self.workspace.store.atomic(|_| {
+            let (entry, ops) =
+                self.store_contact(existing.as_ref(), parent, input, &active, now)?;
+            if !entry.conflict {
+                self.enqueue_reconcile_projection_job(now, &ops)?;
+            }
+            self.search_cache.invalidate_contacts();
+            Ok(entry)
+        })
     }
 
     /// Validate and write one contact revision, checking duplicates and the contact limit
     /// against `active`; returns the entry and the projection ops its change implies.
     fn store_contact(
-        &mut self,
+        &self,
         existing: Option<&ContactEntry>,
         parent: Option<&str>,
         input: ContactInput,
@@ -1253,27 +1252,29 @@ impl Client {
         let mut rec = existing.record.clone();
         rec.updated_at = now;
         let payload = rec.encode_v1();
-        let (obj, conflict) = self.write(
-            CONTACT_KIND,
-            existing.id.clone(),
-            Some(parent_rev),
-            true,
-            &payload,
-            None,
-        )?;
-        let prev = (!existing.deleted).then_some(&existing.record);
-        if !conflict {
-            let ops = self.contact_change(prev, None)?;
-            self.enqueue_reconcile_projection_job(now, &ops)?;
-        }
-        self.search_cache.invalidate_contacts();
-        Ok(ContactEntry {
-            id: obj.id,
-            revision: obj.revision,
-            state: self.new_object_state().into(),
-            conflict,
-            deleted: true,
-            record: rec,
+        self.workspace.store.atomic(|_| {
+            let (obj, conflict) = self.write(
+                CONTACT_KIND,
+                existing.id.clone(),
+                Some(parent_rev),
+                true,
+                &payload,
+                None,
+            )?;
+            let prev = (!existing.deleted).then_some(&existing.record);
+            if !conflict {
+                let ops = self.contact_change(prev, None)?;
+                self.enqueue_reconcile_projection_job(now, &ops)?;
+            }
+            self.search_cache.invalidate_contacts();
+            Ok(ContactEntry {
+                id: obj.id,
+                revision: obj.revision,
+                state: self.new_object_state().into(),
+                conflict,
+                deleted: true,
+                record: rec,
+            })
         })
     }
 
@@ -1424,6 +1425,19 @@ impl Client {
         }
         jobs.sort_by_key(|j| (j.contact_updated_at, j.created_at));
         Ok(jobs)
+    }
+
+    /// A failed rule write has its own deadline even if the content pass succeeded.
+    pub fn contact_projection_due(&self, now: u64) -> Result<bool> {
+        let retry = self
+            .workspace
+            .private::<(String, u64)>(self.keys()?, PROJECTION_RETRY)?;
+        Ok(retry.is_some_and(|(_, until)| until > 0 && until <= now)
+            && !self
+                .workspace
+                .store
+                .sealed_after(PROJECTION_JOB_PREFIX, "", 1)?
+                .is_empty())
     }
 
     /// Local rule state and the last independent projection failure. Never includes request payloads.
@@ -2099,168 +2113,172 @@ impl Client {
         let mut ops = ProjectionOps::default();
         let mut written = false;
 
-        for card in cards {
-            let fn_name = card.fn_name.or(card.structured_name);
-            let nickname = card.nickname.unwrap_or_default();
-            if card.dmsg_account.is_none()
-                && card.emails.is_empty()
-                && nickname.is_empty()
-                && fn_name.is_none()
-            {
-                result.skipped += 1;
-                continue;
-            }
-
-            let existing_idx = active.iter().position(|e| {
-                if let Some(ref acct) = card.dmsg_account
-                    && e.record
-                        .dmsg
-                        .as_ref()
-                        .is_some_and(|d| d.account_id == *acct)
+        self.workspace.store.atomic(|_| {
+            for card in cards {
+                let fn_name = card.fn_name.or(card.structured_name);
+                let nickname = card.nickname.unwrap_or_default();
+                if card.dmsg_account.is_none()
+                    && card.emails.is_empty()
+                    && nickname.is_empty()
+                    && fn_name.is_none()
                 {
-                    return true;
-                }
-                !card.emails.is_empty()
-                    && e.record
-                        .external_emails
-                        .iter()
-                        .any(|ex| card.emails.contains(&ex.address))
-            });
-
-            if let Some(idx) = existing_idx {
-                let existing = active[idx].clone();
-                let mut rec = existing.record.clone();
-                if rec.nickname.trim().is_empty() && !nickname.is_empty() {
-                    rec.nickname = nickname;
-                }
-                if rec.display_name.is_none() {
-                    rec.display_name = fn_name;
-                }
-                for g in card.groups {
-                    if rec.groups.len() < MAX_CONTACT_GROUPS && !rec.groups.contains(&g) {
-                        rec.groups.push(g);
-                    }
-                }
-                if rec.notes.is_none() {
-                    rec.notes = card.notes.map(truncate_notes);
-                }
-                if rec.dmsg.is_none()
-                    && let Some(acct) = card.dmsg_account
-                {
-                    rec.dmsg = Some(DmsgContactLink {
-                        account_id: acct,
-                        pinned_handle: card.dmsg_handle,
-                        display_handle: None,
-                        known_reset_generation: None,
-                        inbox_allow: true,
-                        verified_at: None,
-                    });
-                }
-                for addr in card.emails {
-                    if rec.external_emails.len() < MAX_EXTERNAL_EMAILS
-                        && !rec.external_emails.iter().any(|e| e.address == addr)
-                    {
-                        rec.external_emails.push(ExternalEmailEntry {
-                            address: addr,
-                            trust_screener: false,
-                            auto_load_images: false,
-                            pgp: None,
-                        });
-                    }
-                }
-                for f in card.fields {
-                    if rec.fields.len() < MAX_CONTACT_FIELDS
-                        && !rec
-                            .fields
-                            .iter()
-                            .any(|x| x.kind == f.kind && x.value == f.value)
-                    {
-                        rec.fields.push(f);
-                    }
-                }
-                let input = ContactInput {
-                    nickname: rec.nickname,
-                    display_name: rec.display_name,
-                    groups: rec.groups,
-                    notes: rec.notes,
-                    dmsg: rec.dmsg,
-                    external_emails: rec.external_emails,
-                    fields: rec.fields,
-                    blocked: rec.blocked,
-                };
-                match self.store_contact(
-                    Some(&existing),
-                    Some(&existing.revision),
-                    input,
-                    &active,
-                    now,
-                ) {
-                    Ok((updated, change)) => {
-                        active[idx] = updated;
-                        ops.extend(change);
-                        written = true;
-                        result.updated += 1;
-                    }
-                    Err(_) => result.skipped += 1,
-                }
-            } else {
-                if active.len() >= MAX_CONTACTS {
                     result.skipped += 1;
                     continue;
                 }
-                let mut groups = card.groups;
-                groups.truncate(MAX_CONTACT_GROUPS);
-                let notes = card.notes.map(truncate_notes);
-                let external_emails = card
-                    .emails
-                    .into_iter()
-                    .take(MAX_EXTERNAL_EMAILS)
-                    .map(|address| ExternalEmailEntry {
-                        address,
-                        trust_screener: false,
-                        auto_load_images: false,
-                        pgp: None,
-                    })
-                    .collect();
-                let mut fields = card.fields;
-                fields.truncate(MAX_CONTACT_FIELDS);
-                let input = ContactInput {
-                    nickname: if nickname.is_empty() {
-                        fn_name.clone().unwrap_or_default()
-                    } else {
-                        nickname
-                    },
-                    display_name: fn_name,
-                    groups,
-                    notes,
-                    dmsg: card.dmsg_account.map(|account_id| DmsgContactLink {
-                        account_id,
-                        pinned_handle: card.dmsg_handle,
-                        display_handle: None,
-                        known_reset_generation: None,
-                        inbox_allow: true,
-                        verified_at: None,
-                    }),
-                    external_emails,
-                    fields,
-                    blocked: false,
-                };
-                match self.store_contact(None, None, input, &active, now) {
-                    Ok((created, change)) => {
-                        active.push(created);
-                        ops.extend(change);
-                        written = true;
-                        result.imported += 1;
+
+                let existing_idx = active.iter().position(|e| {
+                    if let Some(ref acct) = card.dmsg_account
+                        && e.record
+                            .dmsg
+                            .as_ref()
+                            .is_some_and(|d| d.account_id == *acct)
+                    {
+                        return true;
                     }
-                    Err(_) => result.skipped += 1,
+                    !card.emails.is_empty()
+                        && e.record
+                            .external_emails
+                            .iter()
+                            .any(|ex| card.emails.contains(&ex.address))
+                });
+
+                if let Some(idx) = existing_idx {
+                    let existing = active[idx].clone();
+                    let mut rec = existing.record.clone();
+                    if rec.nickname.trim().is_empty() && !nickname.is_empty() {
+                        rec.nickname = nickname;
+                    }
+                    if rec.display_name.is_none() {
+                        rec.display_name = fn_name;
+                    }
+                    for g in card.groups {
+                        if rec.groups.len() < MAX_CONTACT_GROUPS && !rec.groups.contains(&g) {
+                            rec.groups.push(g);
+                        }
+                    }
+                    if rec.notes.is_none() {
+                        rec.notes = card.notes.map(truncate_notes);
+                    }
+                    if rec.dmsg.is_none()
+                        && let Some(acct) = card.dmsg_account
+                    {
+                        rec.dmsg = Some(DmsgContactLink {
+                            account_id: acct,
+                            pinned_handle: card.dmsg_handle,
+                            display_handle: None,
+                            known_reset_generation: None,
+                            inbox_allow: true,
+                            verified_at: None,
+                        });
+                    }
+                    for addr in card.emails {
+                        if rec.external_emails.len() < MAX_EXTERNAL_EMAILS
+                            && !rec.external_emails.iter().any(|e| e.address == addr)
+                        {
+                            rec.external_emails.push(ExternalEmailEntry {
+                                address: addr,
+                                trust_screener: false,
+                                auto_load_images: false,
+                                pgp: None,
+                            });
+                        }
+                    }
+                    for f in card.fields {
+                        if rec.fields.len() < MAX_CONTACT_FIELDS
+                            && !rec
+                                .fields
+                                .iter()
+                                .any(|x| x.kind == f.kind && x.value == f.value)
+                        {
+                            rec.fields.push(f);
+                        }
+                    }
+                    let input = ContactInput {
+                        nickname: rec.nickname,
+                        display_name: rec.display_name,
+                        groups: rec.groups,
+                        notes: rec.notes,
+                        dmsg: rec.dmsg,
+                        external_emails: rec.external_emails,
+                        fields: rec.fields,
+                        blocked: rec.blocked,
+                    };
+                    match self.store_contact(
+                        Some(&existing),
+                        Some(&existing.revision),
+                        input,
+                        &active,
+                        now,
+                    ) {
+                        Ok((updated, change)) => {
+                            active[idx] = updated;
+                            ops.extend(change);
+                            written = true;
+                            result.updated += 1;
+                        }
+                        Err(Error::InvalidInput(_)) => result.skipped += 1,
+                        Err(error) => return Err(error),
+                    }
+                } else {
+                    if active.len() >= MAX_CONTACTS {
+                        result.skipped += 1;
+                        continue;
+                    }
+                    let mut groups = card.groups;
+                    groups.truncate(MAX_CONTACT_GROUPS);
+                    let notes = card.notes.map(truncate_notes);
+                    let external_emails = card
+                        .emails
+                        .into_iter()
+                        .take(MAX_EXTERNAL_EMAILS)
+                        .map(|address| ExternalEmailEntry {
+                            address,
+                            trust_screener: false,
+                            auto_load_images: false,
+                            pgp: None,
+                        })
+                        .collect();
+                    let mut fields = card.fields;
+                    fields.truncate(MAX_CONTACT_FIELDS);
+                    let input = ContactInput {
+                        nickname: if nickname.is_empty() {
+                            fn_name.clone().unwrap_or_default()
+                        } else {
+                            nickname
+                        },
+                        display_name: fn_name,
+                        groups,
+                        notes,
+                        dmsg: card.dmsg_account.map(|account_id| DmsgContactLink {
+                            account_id,
+                            pinned_handle: card.dmsg_handle,
+                            display_handle: None,
+                            known_reset_generation: None,
+                            inbox_allow: true,
+                            verified_at: None,
+                        }),
+                        external_emails,
+                        fields,
+                        blocked: false,
+                    };
+                    match self.store_contact(None, None, input, &active, now) {
+                        Ok((created, change)) => {
+                            active.push(created);
+                            ops.extend(change);
+                            written = true;
+                            result.imported += 1;
+                        }
+                        Err(Error::InvalidInput(_)) => result.skipped += 1,
+                        Err(error) => return Err(error),
+                    }
                 }
             }
-        }
-        if written {
-            self.enqueue_reconcile_projection_job(now, &ops)?;
-            self.search_cache.invalidate_contacts();
-        }
-        Ok(result)
+            if written {
+                self.enqueue_reconcile_projection_job(now, &ops)?;
+                self.search_cache.invalidate_contacts();
+            }
+            Ok(result)
+        })
     }
 }
 
@@ -2350,7 +2368,9 @@ pub async fn sync_contact_projections<H: Hold>(h: &H) -> Result<ContactProjectio
                 .private::<(String, u64)>(c.keys()?, PROJECTION_RETRY)
         })
         .await?;
-    if let Some((_, until)) = retry {
+    if let Some((code, until)) = retry
+        && code == "SYNC_BUSY"
+    {
         let delay = until.saturating_sub(crate::now_ms());
         if delay > 0 {
             return Err(Error::Unavailable(format!("busy: {delay}")));
@@ -2360,14 +2380,18 @@ pub async fn sync_contact_projections<H: Hold>(h: &H) -> Result<ContactProjectio
     bound
         .with(|c| {
             if let Err(error) = &result {
-                let delay = crate::transport::retry_after(error).unwrap_or_default();
+                let code = crate::error_code(error);
+                let delay = crate::transport::retry_after(error).unwrap_or_else(|| {
+                    if crate::sync::transient(&code) || code == "VERSION_CONFLICT" {
+                        15_000
+                    } else {
+                        300_000
+                    }
+                });
                 c.workspace.put_private(
                     c.keys()?,
                     PROJECTION_RETRY,
-                    &(
-                        crate::error_code(error),
-                        crate::now_ms().saturating_add(delay),
-                    ),
+                    &(code, crate::now_ms().saturating_add(delay.max(1_000))),
                 )
             } else {
                 c.workspace.delete_private(PROJECTION_RETRY)
@@ -2391,15 +2415,50 @@ async fn reconcile_jobs<H: Hold>(bound: &Unlocked<'_, H>) -> Result<ContactProje
     let mut remote: ContactProjectionState =
         serde_json::from_value(bound.get(&path).await?).map_err(|_| Error::IntegrityFailed)?;
     for mut job in jobs {
-        if remote.last_op_id.as_ref() != Some(&job.op_id) {
-            // A job queued offline cannot know about other devices' standalone rules.
-            // Keep them when applying the contact heads and this job's explicit removals.
-            job.payload["reconcile"] = bound
+        if remote.last_op_id.as_ref() != Some(&job.op_id) && !job.satisfied_by(&remote) {
+            // Persist the exact rebased request before the POST. The local timestamp stays
+            // the queue order even when a different device has advanced the wire clock.
+            job = bound
                 .with(|c| {
+                    let keys = c.keys()?;
+                    let old_key = format!("{PROJECTION_JOB_PREFIX}{}", job.op_id);
+                    ensure(
+                        c.workspace
+                            .private::<ContactProjectionJob>(keys, &old_key)?
+                            .as_ref()
+                            == Some(&job),
+                        Error::VersionConflict,
+                    )?;
                     let local = c.cached_contact_projection()?;
                     remote.standalone_blocked_accounts = local.standalone_blocked_accounts;
                     remote.standalone_blocked_external = local.standalone_blocked_external;
-                    Ok(c.contact_projection_over(&remote)?.reconcile())
+                    let desired = c.contact_projection_over(&remote)?.reconcile();
+                    let previous = job.payload["contact_updated_at"]
+                        .as_u64()
+                        .ok_or(Error::IntegrityFailed)?;
+                    if previous <= remote.applied_contact_updated_at
+                        || job.payload["reconcile"] != desired
+                    {
+                        let at = previous.max(
+                            remote
+                                .applied_contact_updated_at
+                                .checked_add(1)
+                                .ok_or(Error::VersionConflict)?,
+                        );
+                        job.op_id = hex::encode(random_id());
+                        job.payload["op_id"] = json!(job.op_id);
+                        job.payload["contact_updated_at"] = json!(at);
+                        job.payload["reconcile"] = desired;
+                        c.workspace.store.atomic(|_| {
+                            c.workspace.put_private(
+                                keys,
+                                &format!("{PROJECTION_JOB_PREFIX}{}", job.op_id),
+                                &job,
+                            )?;
+                            c.workspace.delete_private(&old_key)
+                        })?;
+                    }
+                    Ok(job)
                 })
                 .await?;
             let req_id = crate::upload::hex_id(&job.op_id)?;
@@ -2857,6 +2916,11 @@ mod tests {
             .find(|job| job.payload["allow_accounts"]["remove"].is_array())
             .expect("the move queues explicit removals");
         assert_eq!(job.payload["allow_accounts"]["remove"], json!([flagged]));
+        let removed_only = ContactProjectionState {
+            applied_contact_updated_at: job.contact_updated_at + 1,
+            ..Default::default()
+        };
+        assert!(!job.satisfied_by(&removed_only));
         assert_eq!(
             job.payload["block_accounts"]["clear_unified"],
             json!([flagged])
@@ -2924,12 +2988,28 @@ mod tests {
             sync_contact_projections(&c.hold()).await,
             Err(Error::VersionConflict)
         ));
-        assert_eq!(c.pending_contact_projection_jobs().unwrap(), vec![job]);
+        let rebased = c.pending_contact_projection_jobs().unwrap().remove(0);
+        assert_ne!(rebased.op_id, job.op_id);
+        assert_eq!(
+            rebased.payload["contact_updated_at"],
+            job.contact_updated_at + 2
+        );
+        assert!(!c.contact_projection_due(crate::now_ms()).unwrap());
+        assert!(c.contact_projection_due(u64::MAX).unwrap());
         assert_eq!(
             c.contact_projection_status().unwrap()["last_error"],
             "VERSION_CONFLICT"
         );
         server.await.unwrap();
+        let path = format!("/v1/inboxes/{}/projection", c.account().unwrap().id);
+        let server = crate::testing::scripted_relay(&mut c, vec![
+            ("GET", path.clone(), Some(json!({"ok":true,"data":{"blocked_external":["other.test"],"applied_contact_updated_at":job.contact_updated_at+1}}))),
+            ("POST", path, Some(json!({"ok":true,"data":{"blocked_external":["one.test","other.test"],"last_op_id":rebased.op_id,"applied_contact_updated_at":job.contact_updated_at+2}})))
+        ]).await;
+        sync_contact_projections(&c.hold()).await.unwrap();
+        server.await.unwrap();
+        assert!(c.pending_contact_projection_jobs().unwrap().is_empty());
+        assert!(!c.contact_projection_due(u64::MAX).unwrap());
     }
 
     #[tokio::test]

@@ -3,6 +3,17 @@ import type { Catalog } from './en'
 
 export default {
   "messages": {
+  "cacheClearable": "Wisbaar",
+  "cacheProtected": "Beschermd",
+  "cacheCleared": "Gewist",
+  "autoSendMail": "E-mails in de wachtrij automatisch verzenden",
+  "autoReplayMail": "Openstaande e-mailwijzigingen opnieuw proberen",
+  "autoEvictMail": "E-mailkopieën automatisch wissen",
+  "keepRemoteMail": "Serverversie behouden",
+  "emailBodyEvicted": "Berichtinhoud gewist. Maak opnieuw verbinding om deze te downloaden.",
+  "cacheTotal": "Totaal",
+  "hidePaused": "Verbergen",
+  "mailPaused": "Gepauzeerd",
   "sortRelevance": "Beste overeenkomst",
   "matchedInNotes": "Gevonden in notities",
   "matchedMember": "Lid: {name}",

@@ -66,6 +66,7 @@ fun EmailScreen(
     val emailsState by client.email.emails.state.collectAsStateWithLifecycle()
     val counts by client.email.counts.collectAsStateWithLifecycle()
     val queued by client.email.outbox.collectAsStateWithLifecycle()
+    var showPaused by remember(state.epoch) { mutableStateOf(false) }
     val screenerPool by client.email.screenerStatus.collectAsStateWithLifecycle()
     val channelsState by client.messages.channels.state.collectAsStateWithLifecycle()
     var folder by remember { mutableStateOf(EmailFolderTab.entries.first { it.key == client.email.lastFolder }) }
@@ -471,16 +472,11 @@ fun EmailScreen(
                 }
             }
             if (!searching && folder.key in setOf("inbox", "sent")) {
-                items(queued, key = { "queued:" + it.id }) { row ->
-                    ListItem(
-                        headlineContent = { Text(row.subject, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                        supportingContent = { Text(row.error?.let { emailSendError(it) } ?: str(R.string.text_pending_3f118eb)) },
-                        trailingContent = {
-                            if (row.canCancel) {
-                                TextButton(onClick = { client.email.cancelQueued(row.id) }) { Text(str(R.string.text_cancel_998b9c4)) }
-                            }
-                        },
-                    )
+                if (queued.any { it.state == "paused" }) item(key = "paused-mail") {
+                    SettingToggle(str(R.string.mail_paused), showPaused, { showPaused = it })
+                }
+                items(queued.filter { it.state != "paused" || showPaused }, key = { "queued:" + it.id }) { row ->
+                    QueuedMailRow(client, state, row)
                 }
             }
             if (searching && searchAll) {
@@ -743,6 +739,36 @@ fun EmailScreen(
             },
         )
     }
+}
+
+@Composable
+private fun QueuedMailRow(client: ClientController, state: UiState, row: net.dmsg.android.core.QueuedEmail) {
+    val enabled = !state.working("email:job:" + row.id) && !state.working("email:cancel:" + row.id)
+    fun action(name: String) = client.email.jobAction(row.id, name)
+    ListItem(
+        headlineContent = { Text(row.subject, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        supportingContent = {
+            Column {
+                if (row.state == "paused") Text(str(R.string.mail_paused))
+                if (row.error == "VERSION_CONFLICT") Text(str(R.string.text_conflicting_version_ffce550))
+                else if (row.error == "AUTH_REQUIRED") Text(str(R.string.approval_login) + " · " + str(R.string.text_waiting_to_sync_865c0a0))
+                else if (row.error != null) Text(emailSendError(row.error))
+                else if (row.state != "paused") Text(str(R.string.text_pending_3f118eb))
+                if (row.mark) {
+                    row.emailId?.let { SelectionContainer { Text(it.take(12) + "…", style = MaterialTheme.typography.bodySmall.code()) } }
+                    val remote = EmailFolderTab.entries.find { it.key == row.remoteFolder }
+                    val target = EmailFolderTab.entries.find { it.key == row.folder }
+                    if (remote != null && target != null) Text(str(remote.label) + " → " + str(target.label))
+                    TextButton(onClick = { action("keep_remote") }, enabled = enabled) { Text(str(R.string.keep_remote_mail)) }
+                    TextButton(onClick = { action("retry_change") }, enabled = enabled) { Text(str(R.string.text_retry_563171c)) }
+                } else {
+                    if (row.canResume) TextButton(onClick = { action("resume") }, enabled = enabled) { Text(str(R.string.mail_resume)) }
+                    if (row.state != "paused") TextButton(onClick = { action("pause") }, enabled = enabled) { Text(str(R.string.text_pause_c65f066)) }
+                    if (row.canCancel) TextButton(onClick = { client.email.cancelQueued(row.id) }, enabled = enabled) { Text(str(R.string.text_cancel_998b9c4)) }
+                }
+            }
+        },
+    )
 }
 
 private fun filingLabel(item: EmailSummary, restore: Boolean): Int = when {

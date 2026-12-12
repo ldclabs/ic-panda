@@ -52,6 +52,9 @@ pub struct EmailBatchReport {
     pub requested: usize,
     /// Email IDs updated (or already in the requested target state).
     pub succeeded: Vec<String>,
+    /// Subset of local successes still waiting for a remote acknowledgement.
+    #[serde(default)]
+    pub pending: Vec<String>,
     /// Email IDs skipped because they do not support the action.
     pub skipped: Vec<EmailBatchSkip>,
     /// Email IDs whose relay or local update failed.
@@ -1842,10 +1845,9 @@ async fn post_sent_meta<H: Hold>(
         if remaining.is_empty() {
             let id = c.local_sent_id(email_id)?;
             c.workspace.store.atomic(|_| {
-                c.confirm_body_source(&id, wire["upload_id"].as_str())?;
-                c.workspace.delete_private(&key)
+                c.workspace.delete_private(&key)?;
+                c.confirm_body_source(&id, wire["upload_id"].as_str())
             })?;
-            let _ = c.limit_email_bodies(None);
             Ok(())
         } else {
             wire["pending_receipts"] = json!(remaining);
@@ -2057,7 +2059,7 @@ pub async fn sync_mailbox<H: Hold>(raw_h: &H, allow_writes: bool) -> Result<Json
     let h = Unlocked::new(raw_h).await?;
     let turn = h.with(|c| Ok(c.email_sync.clone())).await?;
     let _turn = turn.lock().await;
-    let cache_generation = h.with(|c| Ok(c.display_generation)).await?;
+    let cache_generation = h.with(|c| Ok(c.email_body_generation())).await?;
     let trust = h.trust().await.ok();
     // Retry Sent copies the relay has not stored yet.
     let pending: Vec<Json> = h
@@ -2211,15 +2213,23 @@ pub async fn sync_mailbox<H: Hold>(raw_h: &H, allow_writes: bool) -> Result<Json
         }
     }
     let before = h.with(|c| c.email_patch_counts()).await?;
-    let pending_marks = if allow_writes {
+    let flags = h.with(|c| c.mail_automation()).await?;
+    let pending_marks = if allow_writes && flags.replay {
         let pending = mutations::replay(&h).await?;
         changed |= pending != before.0;
-        changed |= Box::pin(outbox::drain(&h)).await?;
         pending
     } else {
         before.0
     };
-    h.with(|c| c.limit_email_bodies(None)).await?;
+    drop(_turn);
+    // Another refresh or a user edit can proceed while a delivery is awaiting the network.
+    if allow_writes && flags.send {
+        let delivery = h.with(|c| Ok(c.email_delivery.clone())).await?;
+        if let Ok(_pass) = delivery.try_lock() {
+            changed |= Box::pin(outbox::drain(&h)).await?;
+        }
+    }
+    bodies::trim(&h, false, None).await?;
     let should_sync_legacy = h
         .with(|c| {
             let store = &c.workspace.store;
@@ -2758,17 +2768,21 @@ async fn apply_incoming_page<H: Hold>(
                     in_reply_to,
                     message_id,
                     references,
-                    body_cached: body_opt.is_some() && c.display_generation == cache_generation,
+                    body_cached: body_opt.is_some()
+                        && c.email_body_generation() == cache_generation
+                        && !c.body_evicted(email_id)?,
                 };
                 c.workspace.store.atomic(|store| {
                     if item.body_cached
                         && let Some(body) = &body_opt
                     {
                         c.save_cached_email_body(email_id, body)?;
-                        c.confirm_body_source(email_id, item.upload_id.as_deref())?;
                     }
                     c.observe_email_flags(&mut item)?;
                     c.save_cached_email(&item)?;
+                    if item.body_cached {
+                        c.confirm_body_source(email_id, item.upload_id.as_deref())?;
+                    }
                     if new_mail && item.summary.is_inbox_unread(&me, &c.blocked_account_set()?) {
                         // Keep the arrival with its cached row if a later row fails and the page is retried.
                         store.set_meta(EMAIL_PENDING_ARRIVAL, &(row_cursor, email_id))?;
@@ -2912,7 +2926,7 @@ pub async fn get_email<H: Hold>(
     allow_remote_images: bool,
 ) -> Result<EmailMessageDetail> {
     let h = Unlocked::new(raw_h).await?;
-    let generation = h.with(|c| Ok(c.email_body_generation())).await?;
+    let generation = h.with(|c| c.body_stamp(email_id)).await?;
     let maybe_need_fetch = h
         .with(|c| {
             if email_id.starts_with("legacy:") || email_id.starts_with("legacy-sent:") {
@@ -2942,7 +2956,18 @@ pub async fn get_email<H: Hold>(
             _ => None,
         };
         let chunks = match (&inline, cached.upload_id.as_deref()) {
-            (None, Some(upload_id)) => download_email_chunks(&h, upload_id).await?,
+            (None, Some(upload_id)) => match download_email_chunks(&h, upload_id).await {
+                Err(error)
+                    if generation.1.is_some()
+                        && matches!(
+                            crate::error_code(&error).as_str(),
+                            "UNAVAILABLE" | "NETWORK_UNAVAILABLE" | "TIMEOUT"
+                        ) =>
+                {
+                    return Err(Error::InvalidInput("EMAIL_BODY_EVICTED".into()));
+                }
+                result => result?,
+            },
             (None, None) => return Err(Error::IntegrityFailed),
             (Some(_), _) => Vec::new(),
         };
@@ -3019,7 +3044,7 @@ pub async fn get_email<H: Hold>(
         let header_wb = h
             .with(|c| {
                 ensure(
-                    generation == c.email_body_generation(),
+                    generation == c.body_stamp(email_id)?,
                     Error::VersionConflict,
                 )?;
                 // A mark, move or deletion may have completed during the download.
@@ -3174,10 +3199,9 @@ pub async fn get_email<H: Hold>(
                 cached.body_cached = true;
                 c.workspace.store.atomic(|_| {
                     c.save_cached_email_body(email_id, &body)?;
-                    c.confirm_body_source(email_id, cached.upload_id.as_deref())?;
-                    c.save_cached_email(&cached)
+                    c.save_cached_email(&cached)?;
+                    c.confirm_body_source(email_id, cached.upload_id.as_deref())
                 })?;
-                let _ = c.limit_email_bodies(Some(email_id));
                 if cached.summary.source == "sent" {
                     return Ok(None);
                 }
@@ -3186,6 +3210,7 @@ pub async fn get_email<H: Hold>(
             })
             .await?;
 
+        let _ = bodies::trim(&h, false, Some(email_id)).await;
         if let Some((rg, ct)) = header_wb {
             let _ = post_signed_command(
                 &h,
@@ -3278,7 +3303,7 @@ pub async fn mark_email<H: Hold>(
     starred: Option<bool>,
 ) -> Result<Json> {
     let h = Unlocked::new(h).await?;
-    mark_email_inner(&h, email_id, folder, read, starred, true).await
+    mark_email_inner(&h, email_id, folder, read, starred).await
 }
 
 async fn mark_email_inner<H: Hold>(
@@ -3287,7 +3312,6 @@ async fn mark_email_inner<H: Hold>(
     folder: Option<&str>,
     read: Option<bool>,
     starred: Option<bool>,
-    project_notice: bool,
 ) -> Result<Json> {
     if let Some(order_id) = email_id.strip_prefix("legacy:") {
         ensure_valid(crate::channel_log::is_hash(order_id), "email_id")?;
@@ -3336,7 +3360,13 @@ async fn mark_email_inner<H: Hold>(
         let turn = h.with(|c| Ok(c.email_sync.clone())).await?;
         let _guard = turn.lock().await;
         return match mutations::submit(h, patch).await {
-            Err(e) if project_notice && crate::sync::transient(&crate::error_code(&e)) => {
+            Err(e)
+                if crate::sync::transient(&crate::error_code(&e))
+                    || matches!(
+                        crate::error_code(&e).as_str(),
+                        "AUTH_REQUIRED" | "SYNC_BUSY" | "TIMEOUT"
+                    ) =>
+            {
                 Ok(json!({"email_id":email_id,"pending":true}))
             }
             result => result,
@@ -3509,7 +3539,7 @@ pub async fn mark_emails_batch<H: Hold>(
 
     let bound = &unlocked;
     run_email_batch(bound, plans, |id| async move {
-        let result = mark_email_inner(bound, &id, folder, read, starred, false).await;
+        let result = mark_email_inner(bound, &id, folder, read, starred).await;
         (id, result)
     })
     .await
@@ -3568,6 +3598,7 @@ async fn run_email_batch<H: Hold, F: std::future::Future<Output = (String, Resul
     let mut report = EmailBatchReport {
         requested: plans.len(),
         succeeded: Vec::new(),
+        pending: Vec::new(),
         skipped: Vec::new(),
         failed: Vec::new(),
     };
@@ -3595,7 +3626,10 @@ async fn run_email_batch<H: Hold, F: std::future::Future<Output = (String, Resul
 
     for (id, res) in outcomes {
         match res {
-            Ok(_) => {
+            Ok(value) => {
+                if value["pending"] == true {
+                    report.pending.push(id.clone());
+                }
                 mutated = true;
                 report.succeeded.push(id);
             }

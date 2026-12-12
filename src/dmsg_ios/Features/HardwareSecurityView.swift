@@ -18,6 +18,7 @@ struct HardwareSecurityStatus: Decodable {
     }
     struct Unprotected: Decodable { let backgroundOnline: Bool; let residentAgents: UInt64 }
     var remoteKnown: Bool? = nil
+    var localKnown: Bool? = nil
     let available: Bool
     let canManagePolicy: Bool
     let deviceBound: Bool
@@ -58,12 +59,12 @@ struct HardwareSecurityView: View {
             DisplayLoadStatus(state: display) { Task { await load() } }
             if let status {
                 Section {
-                    LabeledContent("Hardware approval key", value: status.remoteKnown == false ? String(localized: "Unavailable") : status.key?.here == true ? String(localized: "Registered on this device") : String(localized: "Not registered"))
+                    LabeledContent("Hardware approval key", value: status.remoteKnown == false || status.localKnown == false ? String(localized: "Unavailable") : status.key?.here == true ? String(localized: "Registered on this device") : String(localized: "Not registered"))
                     if let key = status.key {
                         FingerprintRow(title: "Key fingerprint", value: key.keyId)
                         if key.fingerprintsChanged == true { NoticeBar(text: String(localized: "Enrolled biometrics changed. Register a replacement key before relying on this key.")) }
                     }
-                    if !status.available { NoticeBar(text: String(localized: "Secure Enclave is unavailable on this device.")) }
+                    if status.localKnown != false && !status.available { NoticeBar(text: String(localized: "Secure Enclave is unavailable on this device.")) }
                     Toggle("Biometrics only", isOn: $biometryOnly).disabled(!status.biometry || busy)
                     if !status.policy.contains("account_control") || status.key?.here == true && status.key?.fingerprintsChanged != true {
                         SettingsAction(LocalizedStringKey(status.key?.here == true ? "Review replacement key" : "Review key registration")) { Task { await register() } }
@@ -80,7 +81,7 @@ struct HardwareSecurityView: View {
                         Text("Quick unlock opens this workspace. Device binding limits which device can unlock it. Hardware approval protects sensitive account actions.")
                         Text("Biometrics-only keys cannot use the device passcode and may stop working when enrolled biometrics change.")
                     }
-                }.disabled(status.remoteKnown == false)
+                }.disabled(status.remoteKnown == false || status.localKnown == false)
                 if let enrollmentRequest {
                     Section {
                         DeviceRequestCode(token: enrollmentRequest.token, deviceId: enrollmentRequest.deviceId, keyId: enrollmentRequest.keyId)
@@ -89,62 +90,68 @@ struct HardwareSecurityView: View {
                         Text("Share this request with an authorized administrator. It does not register or approve the key by itself.")
                     }
                 }
-                Section {
-                    Toggle("Require this device to unlock", isOn: Binding(get: { status.deviceBound }, set: { bindingChange = $0 })).disabled(busy || !status.available)
-                    LocalOnlyWarning(value: local)
-                    if status.deviceBound {
-                        LabeledContent("Unlock policy", value: status.boundBiometryOnly == true ? String(localized: "Biometrics only") : String(localized: "System authentication"))
-                        if let tier = status.boundTier ?? status.hardwareTier {
+                if status.localKnown == false {
+                    LabeledContent("Device-bound workspace", value: String(localized: "Unavailable"))
+                } else {
+                    Section {
+                        Toggle("Require this device to unlock", isOn: Binding(get: { status.deviceBound }, set: { bindingChange = $0 })).disabled(busy || !status.available)
+                        LocalOnlyWarning(value: local)
+                        if status.deviceBound {
+                            LabeledContent("Unlock policy", value: status.boundBiometryOnly == true ? String(localized: "Biometrics only") : String(localized: "System authentication"))
+                            if let tier = status.boundTier ?? status.hardwareTier {
+                                LabeledContent("Protection tier") {
+                                    Text(tier).font(.footnote.monospaced()).foregroundStyle(.secondary).environment(\.layoutDirection, .leftToRight)
+                                }
+                            }
+                            if status.bindingUpgradeAvailable == true, let tier = status.hardwareTier {
+                                NoticeBar(text: String(localized: "A stronger local hardware tier (\(tier)) is available. Upgrade this device binding without unbinding."))
+                                SettingsAction("Upgrade hardware protection") { Task { await upgradeBinding() } }.disabled(busy)
+                            }
+                            if status.boundKeyAvailable == false {
+                                NoticeBar(text: String(localized: "The local binding key is unavailable. Keep this workspace and review your recovery options before locking it."))
+                            }
+                        } else if let tier = status.hardwareTier {
                             LabeledContent("Protection tier") {
                                 Text(tier).font(.footnote.monospaced()).foregroundStyle(.secondary).environment(\.layoutDirection, .leftToRight)
                             }
                         }
-                        if status.bindingUpgradeAvailable == true, let tier = status.hardwareTier {
-                            NoticeBar(text: String(localized: "A stronger local hardware tier (\(tier)) is available. Upgrade this device binding without unbinding."))
-                            SettingsAction("Upgrade hardware protection") { Task { await upgradeBinding() } }.disabled(busy)
+                        if status.unprotected.backgroundOnline || status.unprotected.residentAgents > 0 {
+                            NoticeBar(text: String(localized: "Background signing and resident agent capabilities are separate from this workspace lock."))
                         }
-                        if status.boundKeyAvailable == false {
-                            NoticeBar(text: String(localized: "The local binding key is unavailable. Keep this workspace and review your recovery options before locking it."))
-                        }
-                    } else if let tier = status.hardwareTier {
-                        LabeledContent("Protection tier") {
-                            Text(tier).font(.footnote.monospaced()).foregroundStyle(.secondary).environment(\.layoutDirection, .leftToRight)
-                        }
+                    } header: { Text("Device-bound workspace") } footer: {
+                        Text("Binding protects this local workspace even after a new login. Keep another authorized device or a recovery path before changing it.")
                     }
-                    if status.unprotected.backgroundOnline || status.unprotected.residentAgents > 0 {
-                        NoticeBar(text: String(localized: "Background signing and resident agent capabilities are separate from this workspace lock."))
-                    }
-                } header: { Text("Device-bound workspace") } footer: {
-                    Text("Binding protects this local workspace even after a new login. Keep another authorized device or a recovery path before changing it.")
                 }
-                Section {
-                    let submitted = receipts["hardware.policy"] != nil
-                    Toggle("Account, devices and identities", isOn: Binding(
-                        get: { !policy.isDisjoint(with: controlPurposes) },
-                        set: { if $0 { policy.formUnion(controlPurposes) } else { policy.removeAll() } })).disabled(submitted)
-                    purposeToggle("Payments", purpose: "payment").disabled(submitted || policy.isDisjoint(with: controlPurposes))
-                    purposeToggle("Attestations", purpose: "attestation").disabled(submitted || policy.isDisjoint(with: controlPurposes))
-                    SettingsAction("Review hardware policy changes") { Task { await changePolicy() } }
-                        .disabled(busy || submitted || policy == Set(status.policy))
-                    ApprovalReceiptRow(receipts: receipts, key: "hardware.policy") { request = $0 }
-                } header: { Text("Require hardware approval") } footer: {
-                    Text("Account, device and identity protection changes together. A required approval cannot fall back to an ordinary confirmation dialog.")
-                }.disabled(busy || !status.canManagePolicy)
-                Section("Other devices") {
-                    ForEach(status.devices) { device in
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(LocalizedStringKey(device.thisDevice ? "This iPhone" : "Authorized device")).font(.headline)
-                            FingerprintRow(title: "Device ID", value: device.deviceId)
-                            if let key = device.keyId {
-                                FingerprintRow(title: "Key fingerprint", value: key)
-                                if !device.thisDevice {
-                                    Button("Review retiring this approval key", role: .destructive) { Task { await retire(device.deviceId) } }
-                                        .disabled(busy || !status.canManagePolicy || receipts["hardware.key.\(device.deviceId)"] != nil)
-                                    ApprovalReceiptRow(receipts: receipts, key: "hardware.key.\(device.deviceId)") { request = $0 }
-                                }
-                            } else { Text("No registered approval key").font(.footnote).foregroundStyle(.secondary) }
-                        }.buttonStyle(.borderless).padding(.vertical, 4)
-                    }
+                if status.remoteKnown != false {
+                    Section {
+                        let submitted = receipts["hardware.policy"] != nil
+                        Toggle("Account, devices and identities", isOn: Binding(
+                            get: { !policy.isDisjoint(with: controlPurposes) },
+                            set: { if $0 { policy.formUnion(controlPurposes) } else { policy.removeAll() } })).disabled(submitted)
+                        purposeToggle("Payments", purpose: "payment").disabled(submitted || policy.isDisjoint(with: controlPurposes))
+                        purposeToggle("Attestations", purpose: "attestation").disabled(submitted || policy.isDisjoint(with: controlPurposes))
+                        SettingsAction("Review hardware policy changes") { Task { await changePolicy() } }
+                            .disabled(busy || submitted || policy == Set(status.policy))
+                        ApprovalReceiptRow(receipts: receipts, key: "hardware.policy") { request = $0 }
+                    } header: { Text("Require hardware approval") } footer: {
+                        Text("Account, device and identity protection changes together. A required approval cannot fall back to an ordinary confirmation dialog.")
+                    }.disabled(busy || !status.canManagePolicy || status.localKnown == false)
+                    Section("Other devices") {
+                        ForEach(status.devices) { device in
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(LocalizedStringKey(device.thisDevice ? "This iPhone" : "Authorized device")).font(.headline)
+                                FingerprintRow(title: "Device ID", value: device.deviceId)
+                                if let key = device.keyId {
+                                    FingerprintRow(title: "Key fingerprint", value: key)
+                                    if !device.thisDevice {
+                                        Button("Review retiring this approval key", role: .destructive) { Task { await retire(device.deviceId) } }
+                                            .disabled(busy || !status.canManagePolicy || receipts["hardware.key.\(device.deviceId)"] != nil)
+                                        ApprovalReceiptRow(receipts: receipts, key: "hardware.key.\(device.deviceId)") { request = $0 }
+                                    }
+                                } else { Text("No registered approval key").font(.footnote).foregroundStyle(.secondary) }
+                            }.buttonStyle(.borderless).padding(.vertical, 4)
+                        }
+                    }.disabled(status.localKnown == false)
                 }
                 Section("Review an enrollment request") {
                     NavigationLink("Scan device request") { PairApprovalView(enrollmentOnly: true) }
@@ -152,7 +159,7 @@ struct HardwareSecurityView: View {
             } else if loading { ProgressView() }
             else { SettingsAction("Retry loading hardware security") { Task { await load() } } }
         }.disabled(busy).privateScreen().onAppear { visible = true }.onDisappear { visible = false }.navigationTitle("Hardware security").navigationBarTitleDisplayMode(.inline).confirmLeavingDraft(dirty)
-            .task { scope = model.viewGeneration; await load() }
+            .task { scope = model.viewGeneration; await load(force: false) }
             .onDisappear { if dirty { model.keepFormDraft("hardware", value: Draft(policy: policy, biometry: biometryOnly), generation: scope) } }.refreshable { await load() }
             .approvalDestination($request, receipts: receipts, model: model)
             .confirmationDialog(LocalizedStringKey(bindingChange == true ? "Bind this workspace to this iPhone?" : "Remove device binding?"),
@@ -167,11 +174,11 @@ struct HardwareSecurityView: View {
         Toggle(title, isOn: Binding(get: { policy.contains(purpose) }, set: { if $0 { policy.insert(purpose) } else { policy.remove(purpose) } }))
     }
 
-    private func load() async {
+    private func load(force: Bool = true) async {
         let editing = dirty, previousPolicy = policy, previousBiometry = biometryOnly
         loading = true; defer { loading = false }
         let epoch = model.epoch
-        await display.load(model, kind: "hardware-security", force: display.failed || display.loaded) { (next: HardwareSecurityStatus) in
+        await display.load(model, kind: "hardware-security", force: force) { (next: HardwareSecurityStatus) in
             guard epoch == model.epoch && visible else { return }
             let unchanged = !dirty && (status != nil || !editing && policy == previousPolicy && biometryOnly == previousBiometry)
             status = next

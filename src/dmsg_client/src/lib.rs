@@ -121,6 +121,7 @@ pub fn error_code(error: &Error) -> String {
             code.as_str(),
             "RESPONSE_TOO_LARGE"
                 | "REQUEST_TOO_LARGE"
+                | "EMAIL_BODY_EVICTED"
                 | "EMAIL_RECIPIENT_KEY_MISSING"
                 | "EMAIL_RECIPIENT_INVALID"
                 | "EMAIL_RECIPIENT_NOT_FOUND"

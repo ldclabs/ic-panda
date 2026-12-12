@@ -402,6 +402,10 @@
 	<string>ผู้ส่งอัตโนมัติ</string>
 	<key>Automatic foreground sync</key>
 	<string>การซิงค์เบื้องหน้าอัตโนมัติ</string>
+	<key>Automatically clear email copies</key>
+	<string>ล้างสำเนาอีเมลโดยอัตโนมัติ</string>
+	<key>Automatically send queued email</key>
+	<string>ส่งอีเมลในคิวโดยอัตโนมัติ</string>
 	<key>Available after</key>
 	<string>จำหน่ายหลัง</string>
 	<key>Back</key>
@@ -694,6 +698,10 @@
 	<string>ล้างการเลือก</string>
 	<key>Clear unconfirmed report?</key>
 	<string>ล้างรายงานที่ยังไม่ยืนยันหรือไม่</string>
+	<key>Clearable</key>
+	<string>ล้างได้</string>
+	<key>Cleared</key>
+	<string>ล้างแล้ว</string>
 	<key>Close</key>
 	<string>ปิด</string>
 	<key>Close invitation</key>
@@ -1674,6 +1682,8 @@
 	<string>เก็บค่าเดิม</string>
 	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
 	<string>เก็บรหัสผ่าน คีย์ บันทึก และรายชื่อติดต่อไว้ในห้องนิรภัยหลังยุคควอนตัมของคุณ แลกเปลี่ยนอีเมลเข้ารหัสที่ตรวจสอบด้วยคีย์ ICP แชร์ไฟล์ด้วยลิงก์ที่มีวันหมดอายุ และรับไฟล์จากใครก็ได้ผ่านเบราว์เซอร์ตั้งแต่แพ็กเกจ Plus ขึ้นไป</string>
+	<key>Keep remote version</key>
+	<string>เก็บเวอร์ชันบนเซิร์ฟเวอร์</string>
 	<key>Keep what matters private.</key>
 	<string>เก็บสิ่งสำคัญไว้เป็นส่วนตัว</string>
 	<key>Key</key>
@@ -1882,6 +1892,8 @@
 	<string>รวมช่องข้อมูลทีละช่อง</string>
 	<key>Message</key>
 	<string>ข้อความ</string>
+	<key>Message body cleared. Reconnect to download it again.</key>
+	<string>ล้างเนื้อหาข้อความแล้ว เชื่อมต่ออีกครั้งเพื่อดาวน์โหลดใหม่</string>
 	<key>Message settings</key>
 	<string>การตั้งค่าข้อความ</string>
 	<key>Message withdrawn</key>
@@ -2344,6 +2356,8 @@
 	<string>วางคำขอที่อุปกรณ์ใหม่แสดง ตรวจสอบสิ่งที่ขอ แล้วยืนยัน ID อุปกรณ์ของอุปกรณ์นั้น</string>
 	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
 	<string>Paste vCard 3.0 / 4.0 (.vcf) content</string>
+	<key>Pause</key>
+	<string>หยุดชั่วคราว</string>
 	<key>Pause notifications</key>
 	<string>หยุดการแจ้งเตือนชั่วคราว</string>
 	<key>Pause this agent</key>
@@ -2530,6 +2544,8 @@
 	<string>เสนอให้เลิกแช่แข็ง</string>
 	<key>Proposer</key>
 	<string>ผู้เสนอ</string>
+	<key>Protected</key>
+	<string>ได้รับการป้องกัน</string>
 	<key>Protected since root generation %lld</key>
 	<string>ได้รับการป้องกันตั้งแต่รุ่นรากที่ %lld</string>
 	<key>Protection</key>
@@ -2880,6 +2896,8 @@
 	<string>ลองการเปลี่ยนแปลงเดิมอีกครั้ง</string>
 	<key>Retry original letter</key>
 	<string>ลองจดหมายต้นฉบับอีกครั้ง</string>
+	<key>Retry pending email changes</key>
+	<string>ลองใช้การเปลี่ยนแปลงอีเมลที่รอดำเนินการอีกครั้ง</string>
 	<key>Retry preview</key>
 	<string>ลองแสดงตัวอย่างอีกครั้ง</string>
 	<key>Retry publication</key>

@@ -4,6 +4,7 @@ export interface Outgoing {
   file?: { name: string; size: number; source?: string }
   sending?: boolean
   queued?: boolean
+  needs_file_version?: boolean
   error?: string
   created_at?: number
 }

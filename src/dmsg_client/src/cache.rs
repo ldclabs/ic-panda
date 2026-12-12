@@ -12,6 +12,18 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::Sha256;
 
+/// Owner clear. Fence all downloads first and yield the Client between body evictions.
+pub async fn clear<H: crate::hold::Hold>(host: &H) -> Result<()> {
+    use crate::hold::{Hold, Unlocked};
+    let h = Unlocked::new(host).await?;
+    h.with(|c| {
+        c.begin_body_clear();
+        c.clear_other_displays()
+    })
+    .await?;
+    crate::email::bodies::trim(&h, true, None).await
+}
+
 /// Explicit display domains; no caller-provided method or record prefix.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Kind {
@@ -412,7 +424,7 @@ impl Client {
         domains.push(self.email_body_status()?);
         let (records, bytes) = self.workspace.store.sealed_usage("lib-cloud")?;
         domains.push(json!({"kind":"cloud-files","records":records,"sealed_bytes":bytes}));
-        Ok(json!({"domains":domains}))
+        Ok(json!({"domains":domains,"automation":self.mail_automation()?}))
     }
 
     /// Preserve historical display data but force the next visible read to refresh.
@@ -445,8 +457,12 @@ impl Client {
     /// business records and unsent work are deliberately outside this list.
     pub fn cache_clear(&mut self) -> Result<()> {
         self.display_session()?;
-        self.display_generation = self.display_generation.wrapping_add(1);
         self.clear_email_bodies()?;
+        self.clear_other_displays()
+    }
+
+    fn clear_other_displays(&mut self) -> Result<()> {
+        self.display_generation = self.display_generation.wrapping_add(1);
         // Chunks can also belong to uploads or imported history. Only delete
         // those held exclusively by reconstructible attachment records.
         let chunks = self.disposable_attachment_chunks()?;

@@ -481,9 +481,9 @@ struct EmailSettingsView: View {
             await readKey()
             await settings
         }
-        .task(id: "key:\(model.epoch):\(model.concealed)") { await readKey() }
+        .task(id: "key:\(model.epoch):\(model.concealed)") { await readKey(force: false) }
         .task(id: "\(model.epoch):\(model.concealed)") {
-            await refresh()
+            await refresh(force: false)
         }
         .sheet(isPresented: $showAddDomain) {
             NavigationStack {
@@ -568,17 +568,20 @@ struct EmailSettingsView: View {
         }
     }
 
-    private func refresh() async {
+    private func refresh(force: Bool = true) async {
         guard let engine = model.mailContactsEngine, !model.concealed else { return }
         let epoch = model.epoch
         loading = true
         failed = false
         defer { if epoch == model.epoch { loading = false } }
         if model.engine != nil && !model.uiTesting {
-            await settingsDisplay.load(model, kind: "email-settings", force: settingsDisplay.loaded || settingsDisplay.failed) { (value: EmailSettingsData) in
+            await settingsDisplay.load(model, kind: "email-settings", force: force) { (value: EmailSettingsData) in
                 settings = value
             }
-            if epoch == model.epoch { failed = settingsDisplay.failed }
+            if epoch == model.epoch && !Task.isCancelled {
+                failed = settingsDisplay.failed
+                if settingsDisplay.loaded && !settingsDisplay.present { settings = nil }
+            }
             return
         }
         do {
@@ -720,7 +723,7 @@ struct EmailSettingsView: View {
         } catch { model.report(error) }
     }
 
-    private func readKey() async {
+    private func readKey(force: Bool = true) async {
         guard !model.concealed else { return }
         guard let engine = model.mailContactsEngine else { publication = nil; readingKey = false; return }
         let epoch = model.epoch
@@ -728,10 +731,13 @@ struct EmailSettingsView: View {
         let request = keyRead
         readingKey = true
         if model.engine != nil && !model.uiTesting {
-            await publicationDisplay.load(model, kind: "email-publication", force: publicationDisplay.loaded || publicationDisplay.failed) { (value: EmailKeyPublication) in
+            await publicationDisplay.load(model, kind: "email-publication", force: force) { (value: EmailKeyPublication) in
                 if keyRead == request { publication = value }
             }
-            if keyRead == request { readingKey = false }
+            if keyRead == request && epoch == model.epoch {
+                if publicationDisplay.loaded && !publicationDisplay.present { publication = nil }
+                readingKey = false
+            }
             return
         }
         let observed: EmailKeyPublication?

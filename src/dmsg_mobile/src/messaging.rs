@@ -41,6 +41,38 @@ impl MobileEngine {
             .map_err(Into::into)
     }
 
+    /// A single cancellable recovery pass shared by both hosts. Use the same channel
+    /// lane as foreground delivery and stop a batch at its first unconfirmed send.
+    pub async fn recover_messages(&self, operation: Arc<OperationToken>) -> Result<bool> {
+        let turns = self.read_turns.clone();
+        operation
+            .run(self.held(move |raw| {
+                Box::pin(async move {
+                    let h = dmsg_client::hold::Unlocked::new(raw).await?;
+                    let pass = turns.lane("message-recovery");
+                    let Ok(_pass) = pass.try_lock() else {
+                        return Ok(false);
+                    };
+                    let h = &h;
+                    let turns = &turns;
+                    dmsg_client::outbox::recover_channels(h, |channel, ids| async move {
+                        let lane = turns.lane(&format!("message-send:{channel}"));
+                        let _turn = lane.lock().await;
+                        let Ok(_permit) = turns.deliveries.acquire().await else {
+                            return;
+                        };
+                        for id in ids {
+                            if dmsg_client::outbox::send(h, &channel, &id).await.is_err() {
+                                break;
+                            }
+                        }
+                    })
+                    .await
+                })
+            }))
+            .await
+    }
+
     pub async fn saved_attachment(&self, channel: String, sequence: u64) -> Result<ObjectSnapshot> {
         self.object(move |c| {
             Box::pin(async move { c.channel_saved_attachment(&channel, sequence) })

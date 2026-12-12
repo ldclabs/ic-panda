@@ -206,15 +206,28 @@ import net.dmsg.android.core.*
         Section(footer = str(R.string.text_this_clears_encrypted_display_copies_that_can_be_refreshed_vault_7af3f03)) {
             ListRow(str(R.string.text_cached_data_on_this_device_0b0207b), icon = Icons.Outlined.Storage,
                 value = usage.valueOrNull()?.let { fileSize(it.bytes) } ?: "—")
+            usage.valueOrNull()?.let { sizes ->
+                ListRow(str(R.string.cache_clearable), value = fileSize(sizes.clearable))
+                ListRow(str(R.string.cache_protected), value = fileSize(sizes.bytes - sizes.clearable))
+                sizes.cleared?.let { ListRow(str(R.string.cache_cleared), value = fileSize(it)) }
+            }
             usage.valueOrNull()?.mailBytes?.takeIf { it > 0uL }?.let { bytes ->
                 ListRow(str(R.string.email_title), icon = Icons.Outlined.Storage, value = fileSize(bytes))
             }
         }
         OutlinedButton(
             onClick = { confirming = true },
-            enabled = usage is ReadState.Ready && (usage.valueOrNull()?.bytes ?: 0u) > 0u && !state.working("account:clear-cache"),
+            enabled = usage is ReadState.Ready && (usage.valueOrNull()?.clearable ?: 0u) > 0u && !state.working("account:clear-cache"),
             modifier = Modifier.fillMaxWidth(),
         ) { Text(str(R.string.text_clear_cached_data_70df391)) }
+        if (state.session?.accountKind == "cloud") usage.valueOrNull()?.automation?.let { flags ->
+            val ready = usage is ReadState.Ready && !state.working("account:mail-automation") && !state.working("account:clear-cache")
+            Section(title = str(R.string.email_title)) {
+                SettingToggle(str(R.string.auto_send_mail), flags.send, { client.accountWorkspace.automation("send", it) }, enabled = ready)
+                SettingToggle(str(R.string.auto_replay_mail), flags.replay, { client.accountWorkspace.automation("replay", it) }, enabled = ready)
+                SettingToggle(str(R.string.auto_evict_mail), flags.evict, { client.accountWorkspace.automation("evict", it) }, enabled = ready)
+            }
+        }
     }
     if (confirming) AlertDialog(onDismissRequest = { confirming = false }, title = { Text(str(R.string.text_clear_display_copies_a1c040d)) }, text = { Text(str(R.string.text_you_may_need_a_connection_to_refresh_them_next_time_3141771)) }, confirmButton = { TextButton(onClick = { confirming = false; client.accountWorkspace.clearCache() }) { Text(str(R.string.text_clear_cf745bc)) } }, dismissButton = { TextButton(onClick = { confirming = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
 }

@@ -1,6 +1,9 @@
 package net.dmsg.android.core
 
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import net.dmsg.core.MobileEngine
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.*
 import net.dmsg.core.EmailEditorCheckpoint
@@ -14,6 +17,20 @@ internal class MailEditorStore(private val client: ClientController) {
     var focused: String? = null
     fun selection(field: String) = selections[field]
     fun select(field: String, start: Int, end: Int) { selections[field] = start to end }
+
+    // Capture one writer per unlocked editor. An overlapping Send joins the latest save.
+    internal class Writer {
+        private val turn = Mutex()
+        private var persisted = 0uL
+        suspend fun save(core: MobileEngine, checkpoint: EmailEditorCheckpoint) = turn.withLock {
+            if (persisted < checkpoint.revision) {
+                core.saveEmailEditorCheckpoint(checkpoint)
+                persisted = checkpoint.revision
+            }
+        }
+    }
+    var writer = Writer()
+        private set
 
     private var revision = 0uL
     private var saved = 0uL
@@ -69,12 +86,18 @@ internal class MailEditorStore(private val client: ClientController) {
     private fun changed() {
         revision++
         val checkpoint = pending() ?: return
-        client.perform({ it.saveEmailEditorCheckpoint(checkpoint) }, key = "email:editor:save", replace = true, quiet = true,
+        val writes = writer
+        client.perform({ writes.save(it, checkpoint) }, key = "email:editor:save", replace = true, quiet = true,
             onError = client::showError) { saved = maxOf(saved, checkpoint.revision) }
     }
 
-    fun revisionFor(key: String): ULong? = revision.takeIf {
-        loaded && active.value?.key == key && drafts.containsKey(key)
+    fun prepareSubmission(key: String, draft: MailDraft): ULong? {
+        if (!loaded || active.value?.key != key) return null
+        if (drafts[key] != draft) {
+            drafts[key] = draft
+            revision++
+        }
+        return revision
     }
 
     fun consumed(key: String, submitted: ULong) {
@@ -101,6 +124,7 @@ internal class MailEditorStore(private val client: ClientController) {
 
     fun clear() {
         active.value = null; drafts.clear(); requested = null; focused = null; selections.clear()
+        writer = Writer()
         revision = 0u; saved = 0u; loaded = false; loading = false; loadFailed = false
     }
 }

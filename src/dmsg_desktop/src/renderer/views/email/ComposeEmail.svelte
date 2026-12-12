@@ -42,6 +42,7 @@
     mod,
     settings = null,
     checkpoint,
+    allowQueue = false,
     onSent,
     onReview,
     openContacts,
@@ -58,6 +59,7 @@
     mod: string
     settings?: any
     checkpoint?: MailCheckpoint
+    allowQueue?: boolean
     onSent?: () => void
     onReview: () => void
     openContacts: () => void
@@ -547,7 +549,7 @@
           return
         }
       }
-      const queue = !!checkpoint && fromIdentity === 'primary' && allRecipients.length === 1 &&
+      const queue = allowQueue && !!checkpoint && fromIdentity === 'primary' && allRecipients.length === 1 &&
         isAccountId(toList[0]?.replace(/@dmsg\.net$/i, '') ?? '') && !payload.cloud_attachment_expires_in_ms && !resetExpiredPqmail
       checkpoint?.change(draftKey, context, { ...snapshot(), uncertain: !queue }, true)
       await checkpoint?.flush()

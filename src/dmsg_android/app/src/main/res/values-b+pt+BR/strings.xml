@@ -21,6 +21,9 @@
     <string name="approval_receiver" formatted="false">"Receptor"</string>
     <string name="approval_request_expires" formatted="false">"Validade do pedido"</string>
     <string name="approval_valid_until" formatted="false">"Válido até"</string>
+    <string name="auto_evict_mail" formatted="false">"Limpar cópias de e-mails automaticamente"</string>
+    <string name="auto_replay_mail" formatted="false">"Tentar novamente as alterações pendentes de e-mail"</string>
+    <string name="auto_send_mail" formatted="false">"Enviar e-mails da fila automaticamente"</string>
     <string name="autofill_choose_at_login" formatted="false">"Escolha uma conta quando um app ou site solicitar uma senha."</string>
     <string name="autofill_confirm" formatted="false">"Preencher com esta conta?"</string>
     <string name="autofill_no_items" formatted="false">"Ainda não há registros"</string>
@@ -34,6 +37,9 @@
     <string name="backup_total_size" formatted="false">"Tamanho total"</string>
     <string name="browse_filters" formatted="false">"Filtros do cofre"</string>
     <string name="browse_passwords" formatted="false">"Senhas"</string>
+    <string name="cache_clearable" formatted="false">"Pode ser limpo"</string>
+    <string name="cache_cleared" formatted="false">"Limpo"</string>
+    <string name="cache_protected" formatted="false">"Protegido"</string>
     <string name="channel_invitation_qr" formatted="false">"Código QR de convite do canal"</string>
     <string name="channel_pq_partial" formatted="true">"Pós-quântico: %1$d / %2$d dispositivos"</string>
     <string name="channel_pq_protected" formatted="false">"Protegido pós-quântico"</string>
@@ -131,6 +137,7 @@
     <string name="email_bcc" formatted="false">"Bcc"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"Você recebeu esta mensagem como cópia oculta (Cco). Responder a todos revelará seu endereço a todos na conversa."</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"Responder a todos em uma mensagem Cco?"</string>
+    <string name="email_body_evicted" formatted="false">"Corpo da mensagem removido. Reconecte-se para baixá-lo novamente."</string>
     <string name="email_body_too_long" formatted="false">"O conteúdo é muito longo."</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
     <string name="email_cc" formatted="false">"Cc"</string>
@@ -314,6 +321,7 @@
     <string name="join_show_hint" formatted="false">"No novo dispositivo, escolha Abrir uma conta existente e leia este código."</string>
     <string name="join_wait_device" formatted="false">"Aguardando aprovação do dispositivo"</string>
     <string name="join_wait_login" formatted="false">"Aguardando aprovação do login"</string>
+    <string name="keep_remote_mail" formatted="false">"Manter versão remota"</string>
     <string name="language_search" formatted="false">"Buscar um idioma"</string>
     <string name="links_created_progress" formatted="true">"%1$s de %2$s criados"</string>
     <string name="local_password" formatted="false">"Senha local"</string>
@@ -342,6 +350,7 @@
     <string name="mail_key_title" formatted="false">"Chave de criptografia de e-mail"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Não foi possível confirmar a publicação"</string>
     <string name="mail_outbound_plan_required" formatted="false">"Enviar para endereços de e-mail externos exige um plano pago. Você ainda pode enviar e-mails para usuários do dMsg usando @handle ou ID de conta."</string>
+    <string name="mail_paused" formatted="false">"Pausado"</string>
     <string name="mail_policy_stale" formatted="false">"As configurações de envio ou recebimento mudaram. Tente enviar esta carta novamente. Se ainda falhar, você e o destinatário devem desbloquear o dMsg e sincronizar antes de tentar de novo."</string>
     <string name="mail_pq_tls" formatted="false">"Exigir TLS pós-quântico"</string>
     <string name="mail_recipient_hint" formatted="false">"@usuário ou e-mail"</string>
@@ -350,12 +359,14 @@
     <string name="mail_recipient_key_stale" formatted="false">"As configurações de recebimento do destinatário precisam ser atualizadas. Peça que desbloqueie o dMsg e sincronize; depois, tente enviar esta carta novamente."</string>
     <string name="mail_recipient_not_found" formatted="false">"Destinatário não encontrado. Verifique o @handle ou o ID da conta e tente novamente."</string>
     <string name="mail_recipients" formatted="false">"Destinatários"</string>
+    <string name="mail_resume" formatted="false">"Retomar"</string>
     <string name="mail_saved" formatted="false">"Salvo"</string>
     <string name="mail_send_invalid_input" formatted="false">"Verifique os destinatários, o remetente e os detalhes da mensagem e tente novamente."</string>
     <string name="mail_send_refused" formatted="false">"Envio recusado. Confira a identidade dos destinatários e suas permissões de envio."</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"Não foi possível carregar os outros endereços de remetente."</string>
     <string name="mail_sender_required" formatted="false">"Selecione um endereço de e-mail de saída em Remetente ou configure um handle, alias ou domínio personalizado nas configurações de E-mail."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_show" formatted="false">"Mostrar"</string>
     <string name="mail_skipped" formatted="false">"Ignorados"</string>
     <string name="mail_smtp" formatted="false">"SMTP de entrada"</string>
     <string name="mail_smtp_pq" formatted="false">"SMTP · PQ TLS"</string>

@@ -176,7 +176,14 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
     }
 }
 
+struct MailAutomation: Decodable, Equatable, Sendable {
+    let send: Bool
+    let replay: Bool
+    let evict: Bool
+}
+
 struct EmailCountsData: Decodable, Equatable, Sendable {
+    var automation: MailAutomation? = nil
     var pendingMarks: Int? = nil
     var conflictingMarks: Int? = nil
     let inbox: Int
@@ -1149,7 +1156,12 @@ private struct EmailDetailView: View {
             }
         } catch {
             if epoch == model.epoch, !model.concealed, !Task.isCancelled {
-                if detail == nil { failed = true } else { allowRemoteImages = false; model.report(error) }
+                if detail == nil {
+                    failed = true
+                    if case MobileError.Failure(let code) = error, code == "EMAIL_BODY_EVICTED" {
+                        model.notice = InboxLoading.message(error)
+                    }
+                } else { allowRemoteImages = false; model.report(error) }
             }
         }
     }
@@ -1885,7 +1897,7 @@ struct EmailComposeSheet: View {
                     return
                 }
             }
-            if !model.uiTesting, model.engine != nil, draft.fromAddress.isEmpty, toList.count == 1,
+            if !model.uiTesting, model.engine != nil, model.emailCounts?.automation?.send == true, draft.fromAddress.isEmpty, toList.count == 1,
                ccList.isEmpty, bccList.isEmpty, !resetExpired, payload.cloudAttachmentExpiresInMs == nil,
                toList[0].lowercased().range(of: "^[0-9a-v]{19}[0g](@dmsg[.]net)?$", options: .regularExpression) != nil {
                 model.mailEditor.edit(draft, id: draftKey, model: model)

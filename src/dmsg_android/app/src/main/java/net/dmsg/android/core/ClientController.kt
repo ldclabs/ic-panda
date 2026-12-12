@@ -118,7 +118,7 @@ class ClientController internal constructor(private val application: Application
     val accountNames = accountNamesValue.asStateFlow()
     val letters = LetterCoordinator(this)
     val contacts = ContactsCoordinator(this)
-    val email = EmailCoordinator(this)
+    val email = EmailCoordinator(this, scope)
     internal val mailDocuments = MailDocuments(this, application.contentResolver)
     val safety = SafetyCoordinator(this)
     val feedback = FeedbackCoordinator(this)

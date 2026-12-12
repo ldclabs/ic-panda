@@ -8,7 +8,9 @@
 //! - Encrypts `EmailHeaderIndex` and `SentMeta` under `VRK_g` for fast multi-device sync and
 //!   PQ Recovery Kit recovery, while projecting legacy private letters seamlessly.
 
-mod bodies;
+mod automation;
+pub(crate) mod bodies;
+pub use automation::MailAutomation;
 mod cache;
 #[cfg(test)]
 mod delivery_tests;
@@ -409,6 +411,9 @@ pub struct EmailMessageDetail {
 /// Unread & folder counts for the email sidebar / tab badges.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EmailFolderCounts {
+    /// Per-workspace deployment settings, including the owner opt-in for automatic sending.
+    #[serde(default)]
+    pub automation: MailAutomation,
     /// Changes awaiting confirmation (including conflicts).
     #[serde(default)]
     pub pending_marks: usize,
@@ -1212,6 +1217,7 @@ impl Client {
             if let Some(body) = self.load_cached_email_body(email_id)? {
                 self.save_cached_email_body(&sent, &body)?;
             }
+            self.move_body_index(email_id, &sent)?;
             item.summary.email_id = sent.clone();
             self.save_cached_email(&item)?;
             self.delete_cached_email(email_id)
@@ -1302,7 +1308,10 @@ impl Client {
     /// Return folder and unread counts across all local and migrated emails.
     /// Excludes self-authored and blocked-account entries from `inbox_unread`.
     pub fn email_counts(&self) -> Result<EmailFolderCounts> {
-        let mut counts = EmailFolderCounts::default();
+        let mut counts = EmailFolderCounts {
+            automation: self.mail_automation()?,
+            ..Default::default()
+        };
         (counts.pending_marks, counts.conflicting_marks) = self.email_patch_counts()?;
         let me = self.account()?.id.to_string();
         let blocked = self.blocked_account_set()?;
@@ -1497,7 +1506,7 @@ impl Client {
 
         let cached = self.load_cached_email(email_id)?.ok_or(Error::NotFound)?;
         if !cached.body_cached && self.body_evicted(email_id)? {
-            return Err(Error::RecoveryIncomplete);
+            return Err(dmsg_types::invalid("EMAIL_BODY_EVICTED"));
         }
         if cached.body_cached {
             let _ = self.touch_email_body(email_id, now_ms());
@@ -1803,6 +1812,9 @@ mod tests {
         assert!(c.queue_email(input("outside@example.org"), "a", 1).is_err());
         assert!(c.queue_email(input(&to), "a", 2).is_err());
         assert_eq!(c.email_editor_checkpoint().unwrap().unwrap().1, editor);
+        assert!(!c.mail_automation().unwrap().send);
+        assert!(!c.mail_automation().unwrap().evict);
+        c.set_mail_automation("send", true).unwrap();
         let receipt = c.queue_email(input(&to), "a", 1).unwrap();
         assert_eq!(c.queue_email(input(&to), "a", 1).unwrap(), receipt);
         assert_eq!(
@@ -1815,6 +1827,13 @@ mod tests {
         assert_eq!(state["drafts"], serde_json::json!({"b":{}}));
         assert!(state["active"].is_null());
         assert_eq!(c.email_outbox().unwrap().as_array().unwrap().len(), 1);
+        let id = receipt["id"].as_str().unwrap();
+        c.mail_job_action(id, "pause").unwrap();
+        assert_eq!(c.email_outbox().unwrap()[0]["state"], "paused");
+        c.mail_job_action(id, "resume").unwrap();
+        c.set_mail_automation("send", false).unwrap();
+        assert!(c.mail_automation().unwrap().replay);
+        assert!(!c.mail_automation().unwrap().send);
         c.cancel_queued_email(receipt["id"].as_str().unwrap())
             .unwrap();
         assert_eq!(c.email_outbox().unwrap(), serde_json::json!([]));
@@ -2019,6 +2038,8 @@ mod tests {
         item.wrapped_mek = None;
         item.inline_ciphertext = Some(b64(&ciphertext));
         c.save_cached_email(&item).unwrap();
+        c.confirm_body_source(&email_id, None).unwrap();
+        assert_eq!(c.email_body_status().unwrap()["clearable_records"], 1);
         let generation = c.email_body_generation();
         c.clear_email_bodies().unwrap();
         assert_ne!(generation, c.email_body_generation());
@@ -2030,6 +2051,24 @@ mod tests {
         assert_eq!(restored.text, payload.text);
         assert!(!c.body_evicted(&email_id).unwrap());
         assert!(c.load_cached_email_body(&email_id).unwrap().is_some());
+
+        let unrelated = c.body_stamp("other").unwrap();
+        let stamp = c.body_stamp(&email_id).unwrap();
+        c.set_mail_automation("evict", true).unwrap();
+        let row = c.email_body_status().unwrap();
+        assert_eq!(row["clearable_records"], 1);
+        let hold = c.hold();
+        let unlocked = crate::hold::Unlocked::new(&hold).await.unwrap();
+        bodies::trim(&unlocked, true, None).await.unwrap();
+        assert_eq!(c.body_stamp("other").unwrap(), unrelated);
+        assert_ne!(c.body_stamp(&email_id).unwrap(), stamp);
+        c.received_email_cache(&email_id).unwrap();
+        let sent_id = format!("sent:{email_id}");
+        assert!(c.body_evicted(&sent_id).unwrap() && !c.body_evicted(&email_id).unwrap());
+        assert_eq!(
+            crate::error_code(&c.email_get_local(&sent_id, false).unwrap_err()),
+            "EMAIL_BODY_EVICTED"
+        );
 
         // 6. Legacy outgoing letter with empty text projects as legacy_body_unrecoverable = true.
         let keys = c.keys().unwrap();
@@ -3535,6 +3574,12 @@ mod tests {
         let pending_id = "44".repeat(32);
         let mut remote = make_cached(&pending_id, "inbox", true);
         c.save_cached_email(&remote).unwrap();
+        c.queue_email_patch(&pending_id, None, None, Some(true))
+            .unwrap();
+        c.queue_email_patch(&pending_id, None, None, Some(false))
+            .unwrap();
+        assert_eq!(c.email_patch_counts().unwrap(), (0, 0));
+        c.save_cached_email(&remote).unwrap();
         c.queue_email_patch(&pending_id, Some("archive"), None, Some(true))
             .unwrap();
         c.queue_email_patch(&pending_id, None, Some(false), None)
@@ -3547,6 +3592,19 @@ mod tests {
         c.observe_email_flags(&mut again).unwrap();
         assert_eq!(again.summary.folder, "trash");
         assert_eq!(c.email_patch_counts().unwrap(), (1, 1));
+        c.save_cached_email(&again).unwrap();
+        let issue = c.email_patch_issues().unwrap().remove(0);
+        c.resolve_mark(issue["id"].as_str().unwrap(), false)
+            .unwrap();
+        assert_eq!(c.email_patch_counts().unwrap(), (1, 0));
+        assert_eq!(
+            c.load_cached_email(&pending_id)
+                .unwrap()
+                .unwrap()
+                .summary
+                .folder,
+            "trash"
+        );
         c.apply_email_deletion(&pending_id, false).unwrap();
         assert_eq!(c.email_patch_counts().unwrap(), (0, 0));
         assert!(c.load_cached_email(&pending_id).unwrap().is_none());
@@ -3744,7 +3802,7 @@ mod tests {
         })
         .await
         .unwrap();
-        // 4. Batch trash on a mixed selection succeeds on regular_ok, fails on regular_fail, and skips legacy/screener.
+        // 4. A locally accepted offline change is distinct from a rejection or unsupported action.
         let batch = mark_emails_batch(
             &hold,
             &[
@@ -3763,9 +3821,12 @@ mod tests {
         .unwrap();
         assert_eq!(hold.with(|c| c.pending_email_update()).await.unwrap(), None);
         assert_eq!(batch.requested, 5);
-        assert_eq!(batch.succeeded, vec![regular_ok.clone()]);
-        assert_eq!(batch.failed.len(), 1);
-        assert_eq!(batch.failed[0].email_id, regular_fail);
+        assert_eq!(
+            batch.succeeded,
+            vec![regular_ok.clone(), regular_fail.clone()]
+        );
+        assert_eq!(batch.pending, vec![regular_fail.clone()]);
+        assert!(batch.failed.is_empty());
         assert_eq!(batch.skipped.len(), 3);
         assert!(
             batch

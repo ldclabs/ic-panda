@@ -7,8 +7,8 @@ import Observation
 @MainActor @Observable
 final class MessageSending {
     private var generation: UInt64 = 0
-    private var jobs: [String: Task<Void, Never>] = [:]
-    private var tails: [String: (id: String, task: Task<Void, Never>)] = [:]
+    private var jobs: [String: Task<Bool, Never>] = [:]
+    private var tails: [String: (id: String, task: Task<Bool, Never>)] = [:]
     private var pending: [String: [OutgoingMessage]] = [:]
     private var confirmed: [String: [(id: String, message: MessageItem)]] = [:]
     private(set) var active: Set<String> = []
@@ -46,9 +46,9 @@ final class MessageSending {
         guard jobs[item.id] == nil else { return }
         let current = generation, previous = tails[channel]?.task
         replace(channel: channel, item: item, attempted: item.attempted, error: nil)
-        let task = Task(priority: .userInitiated) { [weak self] in
-            await previous?.value
-            guard let self, self.generation == current, !Task.isCancelled else { return }
+        let task = Task<Bool, Never>(priority: .userInitiated) { [weak self] in
+            let proceed = await previous?.value ?? true
+            guard let self, self.generation == current, !Task.isCancelled else { return false }
             defer {
                 if self.generation == current {
                     self.active.remove(item.id)
@@ -56,12 +56,18 @@ final class MessageSending {
                     if self.tails[channel]?.id == item.id { self.tails.removeValue(forKey: channel) }
                 }
             }
+            // It is still in the encrypted outbox. Never skip over an uncertain predecessor.
+            guard proceed else {
+                self.pending[channel]?.removeAll { $0.id == item.id }
+                self.revision &+= 1
+                return false
+            }
             self.active.insert(item.id)
             self.replace(channel: channel, item: item, attempted: true, error: nil)
             var failure: Error?
             do {
                 let message = try await work()
-                guard self.generation == current, !Task.isCancelled else { return }
+                guard self.generation == current, !Task.isCancelled else { return false }
                 self.lastConfirmation = (channel, .now)
                 var results = self.confirmed[channel] ?? []
                 results.removeAll { $0.id == item.id || $0.message.sequence == message.sequence }
@@ -70,7 +76,7 @@ final class MessageSending {
                 self.revision &+= 1
                 self.pending[channel]?.removeAll { $0.id == item.id }
             } catch {
-                guard self.generation == current, !Task.isCancelled else { return }
+                guard self.generation == current, !Task.isCancelled else { return false }
                 failure = error
                 let code: String
                 if let failure = error as? MobileError, case .Failure(let value) = failure { code = value }
@@ -79,9 +85,18 @@ final class MessageSending {
                 self.replace(channel: channel, item: item, attempted: true, error: code)
             }
             finished(failure)
+            return failure == nil
         }
         jobs[item.id] = task
         tails[channel] = (item.id, task)
+    }
+
+    func recovered() {
+        // Recovery updates the durable queue directly. Leave active sends under their own tasks.
+        for channel in Array(pending.keys) {
+            pending[channel]?.removeAll { jobs[$0.id] == nil }
+        }
+        revision &+= 1
     }
 
     func reset() {

@@ -5,6 +5,17 @@ import { notificationText } from '../../../shared/notification-text.ts'
  * from the parameters `t` gets.
  */
 const messages = {
+  "cacheClearable": "Clearable",
+  "cacheProtected": "Protected",
+  "cacheCleared": "Cleared",
+  "autoSendMail": "Automatically send queued email",
+  "autoReplayMail": "Retry pending email changes",
+  "autoEvictMail": "Automatically clear email copies",
+  "keepRemoteMail": "Keep remote version",
+  "emailBodyEvicted": "Message body cleared. Reconnect to download it again.",
+  "cacheTotal": "Total",
+  "hidePaused": "Hide",
+  "mailPaused": "Paused",
   "sortRelevance": "Best match",
   "matchedInNotes": "Matched in notes",
   "matchedMember": "Member: {name}",

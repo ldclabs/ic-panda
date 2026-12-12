@@ -446,6 +446,7 @@ function status() {
   return {
     session: `smoke:${sessionEpoch}`,
     draft_checkpoints: process.env.DMSG_DESKTOP_SMOKE === 'offline-drafts',
+    automatic_sync: process.env.DMSG_DESKTOP_SMOKE !== 'offline-drafts',
     state: session,
     setup_pending: setupPending,
     account: session === 'logged_out' ? null : account,
@@ -1937,8 +1938,27 @@ smoke: try {
     // The channel list is already mounted. Announce a new session after installing the fixtures.
     let editor = null, vault = null, composer = null
     let submitted = 0
+    const deliveries = []
+    let flags = { send: false, replay: true, evict: false }
+    let clearable = 4096
+    let jobs = [
+      { id: 'mark:in:1', email_id: 'ad'.repeat(32), kind: 'mark', subject: 'Move · 本机归档', state: 'conflict', folder: 'archive', remote_folder: 'trash', error: 'VERSION_CONFLICT' },
+      { id: 'ef'.repeat(32), subject: 'Review delivery', state: 'action_required', error: 'AUTH_REQUIRED', can_resume: true }
+    ]
     Object.assign(methods, {
-      'channel/composers': p => { check(p); return composer ? [{ channel: composer.id, draft: composer.draft }] : [] },
+      'cache/status': () => ({ automation: flags, domains: [{ kind: 'email-bodies', sealed_bytes: 8192 + clearable, clearable_bytes: clearable }] }),
+      'cache/clear': () => { clearable = 0 },
+      'email/automation': p => { check(p); flags = { ...flags, [p.feature]: p.enabled }; return flags },
+      'email/job_action': p => {
+        check(p)
+        const job = jobs.find(j => j.id === p.id)
+        assert.ok(job)
+        if (p.action === 'keep_remote') jobs = jobs.filter(j => j !== job)
+        else job.state = p.action === 'pause' ? 'paused' : 'retry_wait'
+      },
+      'channel/deliver': p => { check(p); deliveries.push(p.message_id) },
+      'channel/composers': p => { check(p); return composer ? [{ channel: composer.id }] : [] },
+      'channel/composer_get': p => { check(p); assert.equal(p.id, composer.id); return composer.draft },
       'channel/composer_save': p => { check(p); composer = p; return true },
       'channel/composer_queue': p => {
         check(p)
@@ -1946,16 +1966,37 @@ smoke: try {
         assert.deepEqual(p.draft, composer.draft)
         composer = null
         submitted++
-        return ['aa'.repeat(32)]
+        return ['aa'.repeat(32), 'bb'.repeat(32)]
       },
       'email/editor_checkpoint_get': p => { check(p); return editor },
       'email/editor_checkpoint_save': p => { check(p); editor = [p.revision, p.state] },
-      'email/outbox': p => { check(p); return [] },
-      'vault/draft_list': p => { check(p); return vault ? [vault] : [] },
+      'email/outbox': p => { check(p); return jobs },
+      'vault/draft_list': p => { check(p); return vault ? [{ id: vault.id, item_id: vault.item_id, active: vault.active, revision: vault.revision }] : [] },
+      'vault/draft_get': p => { check(p); assert.equal(p.id, vault.id); return vault },
       'vault/draft_save': p => { check(p); vault = p.draft; return true },
       'vault/draft_discard': p => { check(p); assert.equal(p.id, vault.id); vault = null },
     })
+    await go('/settings/files')
+    await id('mail-auto-send').waitFor()
+    await formMatrix(app, main, shots, 'mail-cache', '[data-testid="mail-auto-evict"]')
+    await id('mail-auto-send').press('Space')
+    await waitFor(() => flags.send)
+    assert.deepEqual(flags, { send: true, replay: true, evict: false })
+    await id('mail-auto-replay').click()
+    await waitFor(() => !flags.replay)
+    await id('mail-auto-evict').click()
+    await waitFor(() => flags.evict)
+    await id('cache-clear').click()
+    await waitFor(async () => await id('cache-clear').isDisabled() && clearable === 0)
     await go('/inbox')
+    await id('mail-keep-remote').waitFor()
+    await formMatrix(app, main, shots, 'mail-queue', '[data-testid="mail-queue"]')
+    await id('mail-keep-remote').click()
+    await id('mail-keep-remote').waitFor({ state: 'hidden' })
+    await id('mail-pause').click()
+    await id('mail-show-paused').click()
+    await id('mail-resume').click()
+    await waitFor(() => jobs[0].state === 'retry_wait')
     await id('email-compose-btn').click()
     await id('email-compose-body').fill('Encrypted draft · 离线草稿')
     await waitFor(() => editor?.[1].includes('离线草稿'))
@@ -1968,7 +2009,8 @@ smoke: try {
     await id('channel-text').fill('Keep one stable intent')
     await waitFor(() => composer?.draft.text === 'Keep one stable intent')
     await main.keyboard.press('Enter')
-    await waitFor(() => submitted === 1)
+    await waitFor(() => submitted === 1 && deliveries.length === 2)
+    assert.deepEqual(deliveries, ['aa'.repeat(32), 'bb'.repeat(32)])
     await go('/vault')
     await id('vault-title').waitFor()
     assert.equal(await id('vault-title').inputValue(), 'Local item')

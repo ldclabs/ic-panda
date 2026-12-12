@@ -601,7 +601,7 @@ fn notifications_snooze_recovery_phases_and_retry_bounds() {
 #[test]
 fn notifications_health_waits_fifteen_minutes_for_transient_network_errors() {
     let dir = crate::testing::TempDir::new();
-    let mut client = crate::testing::unlocked(&dir.0, false, None);
+    let client = crate::testing::unlocked(&dir.0, false, None);
     assert_eq!(client.notification_health(1_000).unwrap(), None);
 
     // Seed a pending local record and transient failure.

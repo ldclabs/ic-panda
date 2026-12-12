@@ -21,6 +21,9 @@
     <string name="approval_receiver" formatted="false">"Người nhận"</string>
     <string name="approval_request_expires" formatted="false">"Yêu cầu hết hạn"</string>
     <string name="approval_valid_until" formatted="false">"Có hiệu lực cho đến khi"</string>
+    <string name="auto_evict_mail" formatted="false">"Tự động xóa bản sao email"</string>
+    <string name="auto_replay_mail" formatted="false">"Thử lại các thay đổi email đang chờ"</string>
+    <string name="auto_send_mail" formatted="false">"Tự động gửi email trong hàng đợi"</string>
     <string name="autofill_choose_at_login" formatted="false">"Chọn tài khoản khi ứng dụng hoặc trang web yêu cầu mật khẩu."</string>
     <string name="autofill_confirm" formatted="false">"Điền bằng tài khoản này?"</string>
     <string name="autofill_no_items" formatted="false">"Chưa có hồ sơ nào"</string>
@@ -34,6 +37,9 @@
     <string name="backup_total_size" formatted="false">"Tổng dung lượng"</string>
     <string name="browse_filters" formatted="false">"Bộ lọc vault"</string>
     <string name="browse_passwords" formatted="false">"Mật khẩu"</string>
+    <string name="cache_clearable" formatted="false">"Có thể xóa"</string>
+    <string name="cache_cleared" formatted="false">"Đã xóa"</string>
+    <string name="cache_protected" formatted="false">"Được bảo vệ"</string>
     <string name="channel_invitation_qr" formatted="false">"Mã QR lời mời kênh"</string>
     <string name="channel_pq_partial" formatted="true">"Hậu lượng tử: %1$d / %2$d thiết bị"</string>
     <string name="channel_pq_protected" formatted="false">"Đã bảo vệ hậu lượng tử"</string>
@@ -131,6 +137,7 @@
     <string name="email_bcc" formatted="false">"Bcc"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"Bạn nhận được thư này dưới dạng bản sao ẩn (Bcc). Trả lời tất cả sẽ tiết lộ địa chỉ của bạn cho mọi người trong chuỗi thư."</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"Trả lời tất cả cho thư Bcc?"</string>
+    <string name="email_body_evicted" formatted="false">"Nội dung thư đã bị xóa. Kết nối lại để tải xuống."</string>
     <string name="email_body_too_long" formatted="false">"Nội dung quá dài."</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
     <string name="email_cc" formatted="false">"Cc"</string>
@@ -314,6 +321,7 @@
     <string name="join_show_hint" formatted="false">"Trên thiết bị mới, chọn Mở tài khoản hiện có rồi quét mã này."</string>
     <string name="join_wait_device" formatted="false">"Đang chờ duyệt thiết bị"</string>
     <string name="join_wait_login" formatted="false">"Đang chờ duyệt cách đăng nhập"</string>
+    <string name="keep_remote_mail" formatted="false">"Giữ phiên bản trên máy chủ"</string>
     <string name="language_search" formatted="false">"Tìm ngôn ngữ"</string>
     <string name="links_created_progress" formatted="true">"Đã tạo %1$s trên %2$s"</string>
     <string name="local_password" formatted="false">"Mật khẩu cục bộ"</string>
@@ -342,6 +350,7 @@
     <string name="mail_key_title" formatted="false">"Khóa mã hóa email"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Chưa thể xác nhận việc công bố"</string>
     <string name="mail_outbound_plan_required" formatted="false">"Gửi tới địa chỉ email bên ngoài yêu cầu gói trả phí. Bạn vẫn có thể gửi email cho người dùng dMsg bằng @handle hoặc ID tài khoản."</string>
+    <string name="mail_paused" formatted="false">"Tạm dừng"</string>
     <string name="mail_policy_stale" formatted="false">"Cài đặt gửi hoặc nhận đã thay đổi. Hãy thử gửi lại thư này. Nếu vẫn thất bại, bạn và người nhận cần mở khóa dMsg và đồng bộ trước khi thử lại."</string>
     <string name="mail_pq_tls" formatted="false">"Yêu cầu TLS hậu lượng tử"</string>
     <string name="mail_recipient_hint" formatted="false">"@tên hoặc email"</string>
@@ -350,12 +359,14 @@
     <string name="mail_recipient_key_stale" formatted="false">"Cài đặt nhận thư của người nhận cần được cập nhật. Hãy nhờ họ mở khóa dMsg và đồng bộ, rồi thử gửi lại thư này."</string>
     <string name="mail_recipient_not_found" formatted="false">"Không tìm thấy người nhận. Hãy kiểm tra @handle hoặc ID tài khoản rồi thử lại."</string>
     <string name="mail_recipients" formatted="false">"Người nhận"</string>
+    <string name="mail_resume" formatted="false">"Tiếp tục"</string>
     <string name="mail_saved" formatted="false">"Đã lưu"</string>
     <string name="mail_send_invalid_input" formatted="false">"Hãy kiểm tra người nhận, người gửi và nội dung thư rồi thử lại."</string>
     <string name="mail_send_refused" formatted="false">"Gửi thư bị từ chối. Kiểm tra danh tính người nhận và quyền gửi của bạn."</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"Không thể tải các địa chỉ người gửi khác."</string>
     <string name="mail_sender_required" formatted="false">"Chọn địa chỉ email gửi đi trong mục Người gửi, hoặc thiết lập handle, bí danh hay tên miền tùy chỉnh trong cài đặt Email."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_show" formatted="false">"Hiển thị"</string>
     <string name="mail_skipped" formatted="false">"Đã bỏ qua"</string>
     <string name="mail_smtp" formatted="false">"SMTP đến"</string>
     <string name="mail_smtp_pq" formatted="false">"SMTP · PQ TLS"</string>

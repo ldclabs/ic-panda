@@ -402,6 +402,10 @@
 	<string>Người gửi tự động</string>
 	<key>Automatic foreground sync</key>
 	<string>Đồng bộ hóa tiền cảnh tự động</string>
+	<key>Automatically clear email copies</key>
+	<string>Tự động xóa bản sao email</string>
+	<key>Automatically send queued email</key>
+	<string>Tự động gửi email trong hàng đợi</string>
 	<key>Available after</key>
 	<string>Có sẵn sau</string>
 	<key>Back</key>
@@ -694,6 +698,10 @@
 	<string>Bỏ chọn</string>
 	<key>Clear unconfirmed report?</key>
 	<string>Xóa báo cáo chưa được xác nhận?</string>
+	<key>Clearable</key>
+	<string>Có thể xóa</string>
+	<key>Cleared</key>
+	<string>Đã xóa</string>
 	<key>Close</key>
 	<string>Đóng</string>
 	<key>Close invitation</key>
@@ -1674,6 +1682,8 @@
 	<string>Giữ giá trị hiện có</string>
 	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
 	<string>Lưu giữ mật khẩu, khóa, ghi chú và danh bạ trong kho hậu lượng tử của bạn. Trao đổi email mã hóa được xác minh bằng khóa ICP, chia sẻ tệp qua liên kết có thời hạn và thu thập tệp từ bất kỳ ai qua trình duyệt từ gói Plus trở lên.</string>
+	<key>Keep remote version</key>
+	<string>Giữ phiên bản trên máy chủ</string>
 	<key>Keep what matters private.</key>
 	<string>Giữ riêng tư những gì quan trọng.</string>
 	<key>Key</key>
@@ -1882,6 +1892,8 @@
 	<string>Hợp nhất từng trường</string>
 	<key>Message</key>
 	<string>Tin nhắn</string>
+	<key>Message body cleared. Reconnect to download it again.</key>
+	<string>Nội dung thư đã bị xóa. Kết nối lại để tải xuống.</string>
 	<key>Message settings</key>
 	<string>Cài đặt tin nhắn</string>
 	<key>Message withdrawn</key>
@@ -2344,6 +2356,8 @@
 	<string>Dán yêu cầu mà thiết bị mới hiển thị, kiểm tra những gì nó yêu cầu, rồi xác nhận ID thiết bị của nó.</string>
 	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
 	<string>Paste vCard 3.0 / 4.0 (.vcf) content</string>
+	<key>Pause</key>
+	<string>Tạm dừng</string>
 	<key>Pause notifications</key>
 	<string>Tạm dừng thông báo</string>
 	<key>Pause this agent</key>
@@ -2530,6 +2544,8 @@
 	<string>Đề xuất giải tỏa</string>
 	<key>Proposer</key>
 	<string>Người đề xuất</string>
+	<key>Protected</key>
+	<string>Được bảo vệ</string>
 	<key>Protected since root generation %lld</key>
 	<string>Được bảo vệ từ thế hệ gốc %lld</string>
 	<key>Protection</key>
@@ -2880,6 +2896,8 @@
 	<string>Thử lại thay đổi ban đầu</string>
 	<key>Retry original letter</key>
 	<string>Thử lại lá thư gốc</string>
+	<key>Retry pending email changes</key>
+	<string>Thử lại các thay đổi email đang chờ</string>
 	<key>Retry preview</key>
 	<string>Thử xem trước lại</string>
 	<key>Retry publication</key>

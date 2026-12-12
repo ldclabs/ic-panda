@@ -3,6 +3,17 @@ import type { Catalog } from './en'
 
 export default {
   "messages": {
+  "cacheClearable": "Dapat dihapus",
+  "cacheProtected": "Dilindungi",
+  "cacheCleared": "Dihapus",
+  "autoSendMail": "Kirim email dalam antrean secara otomatis",
+  "autoReplayMail": "Coba lagi perubahan email yang tertunda",
+  "autoEvictMail": "Hapus salinan email secara otomatis",
+  "keepRemoteMail": "Pertahankan versi server",
+  "emailBodyEvicted": "Isi pesan dihapus. Sambungkan kembali untuk mengunduhnya lagi.",
+  "cacheTotal": "Jumlah",
+  "hidePaused": "Sembunyikan",
+  "mailPaused": "Dijeda",
   "sortRelevance": "Paling cocok",
   "matchedInNotes": "Cocok di catatan",
   "matchedMember": "Anggota: {name}",

@@ -402,6 +402,10 @@
 	<string>Automatisierter Absender</string>
 	<key>Automatic foreground sync</key>
 	<string>Automatische Vordergrundsynchronisierung</string>
+	<key>Automatically clear email copies</key>
+	<string>E-Mail-Kopien automatisch löschen</string>
+	<key>Automatically send queued email</key>
+	<string>E-Mails in der Warteschlange automatisch senden</string>
 	<key>Available after</key>
 	<string>Verfügbar nach</string>
 	<key>Back</key>
@@ -694,6 +698,10 @@
 	<string>Löschen Sie die Auswahl</string>
 	<key>Clear unconfirmed report?</key>
 	<string>Unbestätigte Meldung löschen?</string>
+	<key>Clearable</key>
+	<string>Löschbar</string>
+	<key>Cleared</key>
+	<string>Gelöscht</string>
 	<key>Close</key>
 	<string>Schließen</string>
 	<key>Close invitation</key>
@@ -1674,6 +1682,8 @@
 	<string>Vorhandenen Wert behalten</string>
 	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
 	<string>Bewahren Sie Passwörter, Schlüssel, Notizen und Kontakte in Ihrem Post-Quanten-Tresor auf. Senden und empfangen Sie mit ICP-Schlüsseln geprüfte verschlüsselte E-Mails, teilen Sie Dateien per befristetem Link und sammeln Sie ab Plus Dateien per Browser-Upload von beliebigen Personen ein.</string>
+	<key>Keep remote version</key>
+	<string>Serverversion behalten</string>
 	<key>Keep what matters private.</key>
 	<string>Wichtiges bleibt privat.</string>
 	<key>Key</key>
@@ -1882,6 +1892,8 @@
 	<string>Einzelne Felder zusammenführen</string>
 	<key>Message</key>
 	<string>Nachricht</string>
+	<key>Message body cleared. Reconnect to download it again.</key>
+	<string>Nachrichtentext gelöscht. Zum erneuten Laden wieder verbinden.</string>
 	<key>Message settings</key>
 	<string>Nachrichteneinstellungen</string>
 	<key>Message withdrawn</key>
@@ -2344,6 +2356,8 @@
 	<string>Fügen Sie die Anfrage ein, die das neue Gerät anzeigt, prüfen Sie, was sie verlangt, und bestätigen Sie dann seine Geräte-ID.</string>
 	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
 	<string>Paste vCard 3.0 / 4.0 (.vcf) content</string>
+	<key>Pause</key>
+	<string>Pausieren</string>
 	<key>Pause notifications</key>
 	<string>Mitteilungen pausieren</string>
 	<key>Pause this agent</key>
@@ -2530,6 +2544,8 @@
 	<string>Schlagen Sie das Auftauen vor</string>
 	<key>Proposer</key>
 	<string>Antragsteller</string>
+	<key>Protected</key>
+	<string>Geschützt</string>
 	<key>Protected since root generation %lld</key>
 	<string>Geschützt seit Stammgeneration %lld</string>
 	<key>Protection</key>
@@ -2880,6 +2896,8 @@
 	<string>Ursprüngliche Änderung wiederholen</string>
 	<key>Retry original letter</key>
 	<string>Ursprünglichen Brief wiederholen</string>
+	<key>Retry pending email changes</key>
+	<string>Ausstehende E-Mail-Änderungen erneut versuchen</string>
 	<key>Retry preview</key>
 	<string>Vorschau erneut versuchen</string>
 	<key>Retry publication</key>

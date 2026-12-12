@@ -402,6 +402,10 @@
 	<string>自动化发送</string>
 	<key>Automatic foreground sync</key>
 	<string>前台自动同步</string>
+	<key>Automatically clear email copies</key>
+	<string>自动清理邮件副本</string>
+	<key>Automatically send queued email</key>
+	<string>自动发送排队中的邮件</string>
 	<key>Available after</key>
 	<string>可用时间</string>
 	<key>Back</key>
@@ -694,6 +698,10 @@
 	<string>取消选择</string>
 	<key>Clear unconfirmed report?</key>
 	<string>清除未确认的反馈？</string>
+	<key>Clearable</key>
+	<string>预计可清理</string>
+	<key>Cleared</key>
+	<string>已清理</string>
 	<key>Close</key>
 	<string>关闭</string>
 	<key>Close invitation</key>
@@ -1674,6 +1682,8 @@
 	<string>保留现有内容</string>
 	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
 	<string>在后量子加密保险库中保管密码、密钥、笔记与通讯录，收发经 ICP 公钥认证的加密邮件，通过限时链接分享文件；Plus 及以上还可创建收集链接，对方通过浏览器即可上传。</string>
+	<key>Keep remote version</key>
+	<string>保留远端版本</string>
 	<key>Keep what matters private.</key>
 	<string>重要资料，端到端加密。</string>
 	<key>Key</key>
@@ -1882,6 +1892,8 @@
 	<string>逐字段合并</string>
 	<key>Message</key>
 	<string>消息</string>
+	<key>Message body cleared. Reconnect to download it again.</key>
+	<string>正文已清理，联网后可重新下载。</string>
 	<key>Message settings</key>
 	<string>消息设置</string>
 	<key>Message withdrawn</key>
@@ -2344,6 +2356,8 @@
 	<string>粘贴新设备显示的请求，核对其内容，再确认它的设备 ID。</string>
 	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
 	<string>粘贴 vCard 3.0 / 4.0 (.vcf) 内容</string>
+	<key>Pause</key>
+	<string>暂停</string>
 	<key>Pause notifications</key>
 	<string>暂停通知</string>
 	<key>Pause this agent</key>
@@ -2530,6 +2544,8 @@
 	<string>提议解冻</string>
 	<key>Proposer</key>
 	<string>提案者</string>
+	<key>Protected</key>
+	<string>受保护</string>
 	<key>Protected since root generation %lld</key>
 	<string>自内容根第 %lld 代起生效</string>
 	<key>Protection</key>
@@ -2880,6 +2896,8 @@
 	<string>重试原更改</string>
 	<key>Retry original letter</key>
 	<string>重试原来信</string>
+	<key>Retry pending email changes</key>
+	<string>重试待同步的邮件更改</string>
 	<key>Retry preview</key>
 	<string>重新预览</string>
 	<key>Retry publication</key>

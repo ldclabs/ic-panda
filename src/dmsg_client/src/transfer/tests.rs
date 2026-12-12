@@ -762,12 +762,18 @@ fn every_record_prefix_is_classified() {
                 let Some(value) = value.strip_suffix("\";") else {
                     continue;
                 };
-                if value.ends_with(':')
-                    && value.len() > 1
-                    && value[..value.len() - 1]
-                        .bytes()
-                        .all(|b| b.is_ascii_lowercase() || b == b'-')
-                {
+                let Some(unqualified) = value.strip_suffix(':') else {
+                    continue;
+                };
+                let name = match unqualified.split_once(":v") {
+                    Some((name, version))
+                        if !version.is_empty() && version.bytes().all(|b| b.is_ascii_digit()) =>
+                    {
+                        name
+                    }
+                    _ => unqualified,
+                };
+                if !name.is_empty() && name.bytes().all(|b| b.is_ascii_lowercase() || b == b'-') {
                     found.insert(value.to_string());
                 }
             }
@@ -775,6 +781,7 @@ fn every_record_prefix_is_classified() {
     }
     let listed: BTreeSet<String> = PREFIXES.iter().map(|(p, _)| p.to_string()).collect();
     assert_eq!(found, listed);
+    assert!(LOCAL_MAIL_RECORDS.contains(&"contact-projection-retry"));
     assert_eq!(
         classify("lib-version:a:b"),
         Class::Transfer(Category::Library)

@@ -138,6 +138,14 @@
 
   /** The form keeps the version it started from: a version synced in meanwhile makes the save a conflict, not an overwrite. */
   async function startEdit() {
+    const id = entry.id
+    if (busy) return
+    busy = true
+    try {
+      if (checkpoint && !await checkpoint.open(id)) return
+    } catch (e) { if (alive) toast(() => errorText(e)); return }
+    finally { busy = false }
+    if (!alive || entry.id !== id) return
     base = entry.revision
     editError = ''
     history = false

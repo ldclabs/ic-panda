@@ -89,6 +89,12 @@ impl Client {
             .transpose()
     }
 
+    /// Read one channel's full composer after an owner selects it.
+    pub fn message_composer(&self, channel: &str) -> Result<Option<ComposerDraft>> {
+        crate::upload::hex_id(channel)?;
+        Ok(self.composer_checkpoint(channel)?.and_then(|row| row.draft))
+    }
+
     /// Complete local drafts, including attachment/reply selections after restart.
     /// # Errors
     /// Refuses locked workspaces and unreadable snapshots.

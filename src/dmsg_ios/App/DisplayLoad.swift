@@ -11,6 +11,7 @@ final class DisplayLoad {
     private(set) var observed: Date?
     private(set) var stale = false
     private(set) var loaded = false
+    private(set) var present = false
     private var request = UUID()
     private var resource = ""
 
@@ -30,6 +31,7 @@ final class DisplayLoad {
             resource = nextResource
             observed = nil
             loaded = false
+            present = false
             stale = false
         }
         request = token
@@ -41,8 +43,9 @@ final class DisplayLoad {
             guard current() else { return false }
             observed = next.observedAtMs.flatMap { $0 == 0 ? nil : Date(timeIntervalSince1970: Double($0) / 1000) }
             stale = next.stale
-            loaded = next.state == "present" || next.state == "absent"
-            if let data = next.data { apply(data) }
+            present = next.state == "present" && next.data != nil
+            loaded = present || next.state == "absent"
+            if present, let data = next.data { apply(data) }
             return next.stale
         }
         defer { if token == request { refreshing = false } }
@@ -57,7 +60,7 @@ final class DisplayLoad {
             if case MobileError.Failure(let code) = error, code == "LOCKED" || code == "CANCELLED" { return }
             failed = true
             failureText = InboxLoading.message(error)
-            if loaded, observed != nil, case MobileError.Failure(let code) = error, code == "NETWORK_UNAVAILABLE" {
+            if present, observed != nil, case MobileError.Failure(let code) = error, code == "NETWORK_UNAVAILABLE" {
                 failureText = String(localized: "Showing saved content. The latest sync did not finish.")
             }
             if case MobileError.Failure(let code) = error, code == "INTEGRITY_FAILED" {
@@ -77,7 +80,7 @@ struct DisplayLoadStatus: View {
         // Saved values stay on screen without comment while they refresh; their
         // age matters only once a refresh failed.
         if state.refreshing && !state.loaded { ProgressView("Syncing…").controlSize(.small) }
-        if state.stale, state.failed, let observed = state.observed {
+        if state.present, state.stale, state.failed, let observed = state.observed {
             HStack { Text("Saved on this device"); Text(observed, style: .relative) }
                 .font(.footnote).foregroundStyle(.secondary)
         }

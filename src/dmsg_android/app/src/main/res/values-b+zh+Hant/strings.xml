@@ -21,6 +21,9 @@
     <string name="approval_receiver" formatted="false">"接收方"</string>
     <string name="approval_request_expires" formatted="false">"請求到期時間"</string>
     <string name="approval_valid_until" formatted="false">"有效期至"</string>
+    <string name="auto_evict_mail" formatted="false">"自動清理郵件副本"</string>
+    <string name="auto_replay_mail" formatted="false">"重試待同步的郵件變更"</string>
+    <string name="auto_send_mail" formatted="false">"自動傳送佇列中的郵件"</string>
     <string name="autofill_choose_at_login" formatted="false">"當 App 或網站要求密碼時，選擇要填入的帳號。"</string>
     <string name="autofill_confirm" formatted="false">"填入這個帳號？"</string>
     <string name="autofill_no_items" formatted="false">"暫無記錄"</string>
@@ -34,6 +37,9 @@
     <string name="backup_total_size" formatted="false">"總大小"</string>
     <string name="browse_filters" formatted="false">"保險庫篩選"</string>
     <string name="browse_passwords" formatted="false">"密碼"</string>
+    <string name="cache_clearable" formatted="false">"預計可清理"</string>
+    <string name="cache_cleared" formatted="false">"已清理"</string>
+    <string name="cache_protected" formatted="false">"受保護"</string>
     <string name="channel_invitation_qr" formatted="false">"頻道邀請二維碼"</string>
     <string name="channel_pq_partial" formatted="true">"後量子：%1$d / %2$d 台裝置"</string>
     <string name="channel_pq_protected" formatted="false">"後量子保護已生效"</string>
@@ -131,6 +137,7 @@
     <string name="email_bcc" formatted="false">"密送"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"您是以密件副本（Bcc）收到此郵件。全部回覆會向對話中的其他所有收件人揭露您的地址。"</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"確認全部回覆密件副本郵件？"</string>
+    <string name="email_body_evicted" formatted="false">"內文已清理，連線後可重新下載。"</string>
     <string name="email_body_too_long" formatted="false">"內容過長。"</string>
     <string name="email_catch_all" formatted="false">"全局捕获 (*@域名)"</string>
     <string name="email_cc" formatted="false">"抄送"</string>
@@ -314,6 +321,7 @@
     <string name="join_show_hint" formatted="false">"在新裝置上選擇「開啟現有帳號」，掃描此碼。"</string>
     <string name="join_wait_device" formatted="false">"等待核准裝置加入"</string>
     <string name="join_wait_login" formatted="false">"等待核准登入方式"</string>
+    <string name="keep_remote_mail" formatted="false">"保留遠端版本"</string>
     <string name="language_search" formatted="false">"查詢語言"</string>
     <string name="links_created_progress" formatted="true">"已建立 %1$s / %2$s"</string>
     <string name="local_password" formatted="false">"本機解鎖密碼"</string>
@@ -342,6 +350,7 @@
     <string name="mail_key_title" formatted="false">"信箱加密金鑰"</string>
     <string name="mail_key_unconfirmed" formatted="false">"暫時無法確認發布狀態"</string>
     <string name="mail_outbound_plan_required" formatted="false">"向外部電子郵件地址發信需要付費方案。你仍可透過 @handle 或帳戶 ID 向 dMsg 用戶傳送加密郵件。"</string>
+    <string name="mail_paused" formatted="false">"已暫停"</string>
     <string name="mail_policy_stale" formatted="false">"收發設定剛剛發生變化。請重試這封信；如果仍失敗，請你和對方都解鎖 dMsg 並完成同步後再試。"</string>
     <string name="mail_pq_tls" formatted="false">"要求後量子 TLS"</string>
     <string name="mail_recipient_hint" formatted="false">"@使用者名稱或電郵地址"</string>
@@ -350,12 +359,14 @@
     <string name="mail_recipient_key_stale" formatted="false">"對方的收信設定需要更新。請對方解鎖 dMsg 並完成同步，再重試這封信。"</string>
     <string name="mail_recipient_not_found" formatted="false">"找不到該收件人。請檢查 @handle 或帳戶 ID 後重試。"</string>
     <string name="mail_recipients" formatted="false">"收件人"</string>
+    <string name="mail_resume" formatted="false">"繼續"</string>
     <string name="mail_saved" formatted="false">"已儲存"</string>
     <string name="mail_send_invalid_input" formatted="false">"請檢查收件人、寄件人和郵件內容後重試。"</string>
     <string name="mail_send_refused" formatted="false">"寄件遭拒。請核對收件人身分和你的寄件權限。"</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"暫時無法載入其他寄件地址。"</string>
     <string name="mail_sender_required" formatted="false">"請在寄件人中選擇外寄電子郵件地址，或在郵件設定中配置 handle、隱私別名或自訂網域。"</string>
     <string name="mail_sent_ok" formatted="false">"邮件已发送"</string>
+    <string name="mail_show" formatted="false">"顯示"</string>
     <string name="mail_skipped" formatted="false">"已略過"</string>
     <string name="mail_smtp" formatted="false">"內送 SMTP"</string>
     <string name="mail_smtp_pq" formatted="false">"SMTP · 後量子 TLS"</string>

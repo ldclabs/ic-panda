@@ -13,7 +13,10 @@ struct Job {
     id: String,
     input: ComposeEmailInput,
     created_at: u64,
-    accounts: BTreeMap<String, (String, u64)>,
+    // None means we have never observed a reset generation for this address.
+    accounts: BTreeMap<String, (String, Option<u64>)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    paused_from: Option<String>,
     state: String,
     error: Option<String>,
     retry_at: u64,
@@ -40,6 +43,15 @@ struct Prepared {
     batches: Vec<Batch>,
 }
 
+impl Batch {
+    fn check_window(&self, prepared_at: u64, now: u64) -> Result<()> {
+        ensure(
+            !self.attempted || within_dedup_replay_window(prepared_at, now),
+            Error::Expired,
+        )
+    }
+}
+
 impl Job {
     fn save(&self, c: &Client) -> Result<()> {
         c.workspace
@@ -53,10 +65,39 @@ impl Job {
             .ok_or(Error::NotFound)
     }
 
+    fn failed(&mut self, error: &Error, code: String, now: u64) {
+        let unknown = self.submitted;
+        let retry = crate::sync::transient(&code)
+            || (unknown && *error == Error::ExecutionUnknown)
+            || matches!(code.as_str(), "SYNC_BUSY" | "TIMEOUT")
+            || (unknown && *error == Error::NotFound);
+        self.state = if code == "AUTH_REQUIRED" {
+            "waiting_login"
+        } else if !retry {
+            "action_required"
+        } else if unknown {
+            "outcome_unknown"
+        } else {
+            "retry_wait"
+        }
+        .into();
+        self.error = Some(code);
+        self.attempts = self.attempts.saturating_add(1);
+        let delay = crate::transport::retry_after(error)
+            .unwrap_or_else(|| (5_000u64 << self.attempts.min(6)).min(300_000));
+        self.retry_at = if self.state == "waiting_login" {
+            0
+        } else {
+            now.saturating_add(delay)
+        };
+    }
+
     fn summary(&self) -> Json {
         json!({"id":self.id,"subject":self.input.subject,"to":self.input.to,
-            "created_at":self.created_at,"state":self.state,"error":self.error,"retry_at":self.retry_at,
-            "can_cancel":!self.submitted && matches!(self.state.as_str(), "queued" | "retry_wait" | "action_required")})
+            "created_at":self.created_at,"state":self.state,"paused_from":self.paused_from,"error":self.error,"retry_at":self.retry_at,
+            "can_resume":self.paused_from.as_deref().is_some_and(|s| !matches!(s,"rejected"|"partial_success"))
+                || matches!(self.state.as_str(),"action_required"|"retry_wait"|"waiting_login"|"outcome_unknown"),
+            "can_cancel":!self.submitted && matches!(self.state.as_str(), "queued" | "retry_wait" | "action_required" | "waiting_login" | "prepared")})
     }
 }
 
@@ -91,6 +132,7 @@ impl Client {
             ensure(digest == old, Error::IdempotencyConflict)?;
             return Ok(json!({"id":id,"queued":true}));
         }
+        ensure(self.mail_automation()?.send, Error::Forbidden)?;
         let (current, state) = self
             .email_editor_checkpoint()?
             .ok_or(Error::VersionConflict)?;
@@ -179,8 +221,7 @@ impl Client {
                 .iter()
                 .filter_map(|e| e.record.dmsg.as_ref())
                 .find(|d| d.account_id == account)
-                .and_then(|d| d.known_reset_generation)
-                .unwrap_or_default();
+                .and_then(|d| d.known_reset_generation);
             accounts.insert(raw.clone(), (account, generation));
         }
         let id = random_hex();
@@ -188,6 +229,7 @@ impl Client {
             id: id.clone(),
             input,
             accounts,
+            paused_from: None,
             created_at: now_ms(),
             state: "queued".into(),
             retry_at: 0,
@@ -215,7 +257,44 @@ impl Client {
             rows.push(job.summary());
         }
         rows.sort_by_key(|r| r["created_at"].as_u64());
+        rows.extend(self.email_patch_issues()?);
         Ok(Json::Array(rows))
+    }
+
+    /// Stop retries without deleting receipts or implying that an attempted delivery was cancelled.
+    pub fn mail_job_action(&self, id: &str, action: &str) -> Result<()> {
+        if id.starts_with("mark:") {
+            ensure_valid(
+                matches!(action, "keep_remote" | "retry_change"),
+                "mark action",
+            )?;
+            return self.resolve_mark(id, action == "retry_change");
+        }
+        let mut job = Job::load(self, id)?;
+        match action {
+            "pause" if job.state != "paused" => {
+                job.paused_from = Some(std::mem::replace(&mut job.state, "paused".into()));
+            }
+            "resume" => {
+                let state = job.paused_from.take().unwrap_or_else(|| job.state.clone());
+                ensure(
+                    !matches!(state.as_str(), "partial_success" | "rejected"),
+                    Error::Forbidden,
+                )?;
+                // Do not bypass a relay cooldown. Attempted batches keep their exact envelope.
+                if job.error.as_deref() != Some("SYNC_BUSY") {
+                    job.retry_at = 0;
+                }
+                job.state = if job.submitted {
+                    "outcome_unknown"
+                } else {
+                    "retry_wait"
+                }
+                .into();
+            }
+            _ => return Err(dmsg_types::invalid("mail job action")),
+        }
+        job.save(self)
     }
 
     /// Cancellation is only possible before any submission may have reached a relay.
@@ -225,7 +304,7 @@ impl Client {
         ensure(
             matches!(
                 job.state.as_str(),
-                "queued" | "retry_wait" | "action_required"
+                "queued" | "retry_wait" | "action_required" | "waiting_login" | "prepared"
             ),
             Error::Forbidden,
         )?;
@@ -255,6 +334,10 @@ pub(super) fn prepare(
     external: Vec<(Vec<String>, Json)>,
 ) -> Result<Json> {
     let mut job = Job::load(c, id)?;
+    ensure(
+        job.state != "paused" && c.mail_automation()?.send,
+        Error::Forbidden,
+    )?;
     let mut batches = Vec::new();
     if let Some(mut payload) = internal {
         let recipients = payload["recipients"].take();
@@ -330,7 +413,7 @@ async fn verify_targets<H: Hold>(h: &Unlocked<'_, H>, job: &Job) -> Result<()> {
             .ok_or(Error::Forbidden)?;
         let reset = security.pq.and_then(|s| s.content_root_reset_generation);
         ensure(
-            reset.unwrap_or_default() == *generation,
+            generation.is_none_or(|expected| reset.unwrap_or_default() == expected),
             Error::RekeyRequired,
         )?;
         let safety = h
@@ -356,7 +439,11 @@ async fn deliver<H: Hold>(h: &Unlocked<'_, H>, job: &Job) -> Result<()> {
     } else {
         // A job that might already have reached the relay must never be encrypted afresh.
         ensure(
-            !job.submitted && matches!(job.state.as_str(), "queued" | "retry_wait"),
+            !job.submitted
+                && matches!(
+                    job.state.as_str(),
+                    "queued" | "retry_wait" | "waiting_login"
+                ),
             Error::IntegrityFailed,
         )?;
         verify_targets(h, job).await?;
@@ -382,10 +469,7 @@ async fn deliver<H: Hold>(h: &Unlocked<'_, H>, job: &Job) -> Result<()> {
             }
             prepared.batches[i].accepted = true;
         } else {
-            ensure(
-                within_dedup_replay_window(prepared.sent.meta.date_ms, now_ms()),
-                Error::Expired,
-            )?;
+            batch.check_window(prepared.sent.meta.date_ms, now_ms())?;
             verify_targets(h, job).await?;
             if !batch.external {
                 let row = &batch.payload["recipients"][0];
@@ -405,9 +489,15 @@ async fn deliver<H: Hold>(h: &Unlocked<'_, H>, job: &Job) -> Result<()> {
                     Error::RekeyRequired,
                 )?;
             }
+            // Security and identity checks can wait on several remote reads.
+            batch.check_window(prepared.sent.meta.date_ms, now_ms())?;
             prepared.batches[i].attempted = true;
             h.with(|c| {
                 let mut current = Job::load(c, id)?;
+                ensure(
+                    current.state != "paused" && c.mail_automation()?.send,
+                    Error::Forbidden,
+                )?;
                 current.state = "submitting".into();
                 current.submitted = true;
                 c.workspace.store.atomic(|_| {
@@ -448,7 +538,9 @@ async fn deliver<H: Hold>(h: &Unlocked<'_, H>, job: &Job) -> Result<()> {
                     let err =
                         crate::cloud::relay_error(row["code"].as_str().unwrap_or_default(), "");
                     let code = crate::error_code(&err);
-                    if crate::sync::transient(&code) {
+                    if crate::sync::transient(&code)
+                        || matches!(code.as_str(), "AUTH_REQUIRED" | "SYNC_BUSY" | "TIMEOUT")
+                    {
                         return Err(err);
                     }
                     b.rejected = Some(code);
@@ -473,7 +565,12 @@ async fn deliver<H: Hold>(h: &Unlocked<'_, H>, job: &Job) -> Result<()> {
                     c.workspace.delete_private(&k)?;
                 } else {
                     let mut current = Job::load(c, id)?;
-                    current.state = if any { "partial_success" } else { "rejected" }.into();
+                    let verdict = if any { "partial_success" } else { "rejected" }.to_string();
+                    if current.state == "paused" {
+                        current.paused_from = Some(verdict);
+                    } else {
+                        current.state = verdict;
+                    }
                     current.error = prepared.batches.iter().find_map(|b| b.rejected.clone());
                     current.save(c)?;
                 }
@@ -491,6 +588,9 @@ pub(super) async fn drain<H: Hold>(h: &Unlocked<'_, H>) -> Result<bool> {
     let names = h.with(|c| c.workspace.store.sealed_keys(JOB)).await?;
     let mut changed = false;
     for name in names {
+        if !h.with(|c| Ok(c.mail_automation()?.send)).await? {
+            break;
+        }
         let id = &name[JOB.len()..];
         let Some(job) = h
             .with(|c| c.workspace.private::<Job>(c.keys()?, &name))
@@ -500,7 +600,12 @@ pub(super) async fn drain<H: Hold>(h: &Unlocked<'_, H>) -> Result<bool> {
         };
         if !matches!(
             job.state.as_str(),
-            "queued" | "prepared" | "retry_wait" | "submitting" | "outcome_unknown"
+            "queued"
+                | "prepared"
+                | "retry_wait"
+                | "submitting"
+                | "outcome_unknown"
+                | "waiting_login"
         ) || job.retry_at > now_ms()
         {
             continue;
@@ -513,28 +618,70 @@ pub(super) async fn drain<H: Hold>(h: &Unlocked<'_, H>) -> Result<bool> {
                 };
                 ensure(current.id == id, Error::IntegrityFailed)?;
                 let code = crate::error_code(&error);
-                let unknown = matches!(current.state.as_str(), "submitting" | "outcome_unknown");
-                let retry = crate::sync::transient(&code)
-                    || (unknown && error == Error::ExecutionUnknown)
-                    || code == "SYNC_BUSY"
-                    || (unknown && error == Error::NotFound);
-                current.state = if !retry {
-                    "action_required"
-                } else if unknown {
-                    "outcome_unknown"
-                } else {
-                    "retry_wait"
+                if current.state == "paused" || !c.mail_automation()?.send {
+                    return Ok(());
                 }
-                .into();
-                current.error = Some(code);
-                current.attempts = current.attempts.saturating_add(1);
-                let delay = crate::transport::retry_after(&error)
-                    .unwrap_or_else(|| (5_000u64 << current.attempts.min(6)).min(300_000));
-                current.retry_at = now_ms().saturating_add(delay);
+                current.failed(&error, code, now_ms());
                 current.save(c)
             })
             .await?;
+            if matches!(
+                crate::error_code(&error).as_str(),
+                "NETWORK_UNAVAILABLE" | "UNAVAILABLE" | "AUTH_REQUIRED" | "SYNC_BUSY" | "TIMEOUT"
+            ) {
+                break;
+            }
         }
     }
     Ok(changed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn first_attempt_and_login_recovery_do_not_reset_replay_safety() {
+        let mut batch = Batch {
+            recipients: Vec::new(),
+            external: false,
+            payload: Json::Null,
+            request_id: Hash::new([1; 32]),
+            attempted: false,
+            accepted: false,
+            rejected: None,
+        };
+        let expired = dmsg_protocol::email::EMAIL_DEDUP_WINDOW_MS + 1;
+        assert!(batch.check_window(1, expired).is_ok());
+        batch.attempted = true;
+        assert_eq!(batch.check_window(1, expired), Err(Error::Expired));
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let to = c.account().unwrap().id.to_string();
+        c.set_mail_automation("send", true).unwrap();
+        c.save_email_editor_checkpoint(1, r#"{"version":1,"active":"a","drafts":{"a":{}}}"#)
+            .unwrap();
+        let input =
+            serde_json::from_value(json!({"to":[to],"subject":"pending","text":"test"})).unwrap();
+        let receipt = c.queue_email(input, "a", 1).unwrap();
+        let id = receipt["id"].as_str().unwrap();
+        let mut job = Job::load(&c, id).unwrap();
+        assert_eq!(job.accounts[&to].1, None);
+        for submitted in [false, true] {
+            job.submitted = submitted;
+            job.failed(
+                &Error::AuthRequired,
+                crate::error_code(&Error::AuthRequired),
+                1,
+            );
+            assert_eq!(job.state, "waiting_login");
+            assert_eq!(job.retry_at, 0);
+            assert_eq!(job.summary()["can_cancel"], !submitted);
+            job.save(&c).unwrap();
+            c.mail_job_action(id, "pause").unwrap();
+            c.mail_job_action(id, "resume").unwrap();
+            assert_eq!(Job::load(&c, id).unwrap().submitted, submitted);
+        }
+        assert_eq!(c.cancel_queued_email(id), Err(Error::ExecutionUnknown));
+    }
 }

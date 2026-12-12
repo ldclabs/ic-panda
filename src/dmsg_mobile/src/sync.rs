@@ -379,7 +379,8 @@ impl MobileEngine {
                                     last: last.as_ref(),
                                     interval: APP_SYNC_MS,
                                     hinted: signal.hinted.load(Ordering::Relaxed),
-                                    requested,
+                                    requested: requested
+                                        || (automatic && c.contact_projection_due(now)?),
                                     running: status.running,
                                 }))
                             })

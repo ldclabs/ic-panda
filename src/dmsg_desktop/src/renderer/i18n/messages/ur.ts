@@ -3,6 +3,17 @@ import type { Catalog } from './en'
 
 export default {
   "messages": {
+  "cacheClearable": "صاف کیا جا سکتا ہے",
+  "cacheProtected": "محفوظ",
+  "cacheCleared": "صاف کیا گیا",
+  "autoSendMail": "قطار میں موجود ای میل خودکار طور پر بھیجیں",
+  "autoReplayMail": "زیر التوا ای میل تبدیلیوں کی دوبارہ کوشش کریں",
+  "autoEvictMail": "ای میل کی نقول خودکار طور پر صاف کریں",
+  "keepRemoteMail": "سرور والا ورژن رکھیں",
+  "emailBodyEvicted": "پیغام کا متن صاف کر دیا گیا ہے۔ دوبارہ ڈاؤن لوڈ کرنے کے لیے رابطہ بحال کریں۔",
+  "cacheTotal": "کل",
+  "hidePaused": "چھپائیں",
+  "mailPaused": "رکا ہوا",
   "sortRelevance": "بہترین مطابقت",
   "matchedInNotes": "نوٹس میں ملا",
   "matchedMember": "رکن: {name}",

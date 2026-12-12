@@ -118,16 +118,44 @@ async fn inbox_wakeup_during_a_failed_email_read_runs_again() {
             let mut socket = BufReader::new(socket);
             let mut path = String::new();
             socket.read_line(&mut path).await.unwrap();
-            if path.contains("/emails?after=0") {
+            let body = if path.contains("/emails?after=0") {
                 attempts += 1;
-                if attempts == 2 {
-                    break;
+                if attempts == 1 {
+                    // Both wake sources arrive during a failed read. Repeats may coalesce.
+                    d.network_returned().await;
+                    d.network_returned().await;
+                    let account = testing::account().id.to_string();
+                    let hint = dmsg_client::hint_channel::Hint {
+                        account: account.clone(),
+                        kind: "email".into(),
+                        resource: None,
+                        event: Some("control".into()),
+                        cursor: None,
+                    };
+                    crate::hints::handle(&d, &account, &hint).await;
+                    crate::hints::handle(&d, &account, &hint).await;
+                    json!({"ok":false,"error":{"code":"FORBIDDEN","message":"first attempt"}})
+                } else {
+                    assert_eq!(attempts, 2, "must not read the old cursor again");
+                    json!({"ok":true,"data":{"entries":[{"cursor":1,"value":{
+                        "email_id":format!("{:064x}", 1),"source":"dmsg_internal","folder":"inbox",
+                        "sender_account":"dbejn3uu97gecq800000","read":false,"stored_at":1
+                    }}],"next_cursor":1}})
                 }
-                // The current pass still owns its turn while reconnection is signalled.
-                d.network_returned().await;
-                d.network_returned().await;
+            } else if path.contains("/emails?after=1&") {
+                // The next consumer sees the committed cursor and the same local mailbox.
+                let client = d.client().lock().await;
+                let rows = client.emails_list(Some("inbox")).unwrap();
+                assert_eq!(rows.len(), 1);
+                assert_eq!(rows[0].email_id, format!("{:064x}", 1));
+                assert_eq!(client.email_counts().unwrap().inbox_unread, 1);
+                break;
+            } else if path.contains("/emails-index?") || path.contains("/emails-sent?") {
+                json!({"ok":true,"data":{"entries":[],"next_cursor":0}})
+            } else {
+                json!({"ok":false,"error":{"code":"FORBIDDEN","message":"fixture"}})
             }
-            let body = r#"{"ok":false,"error":{"code":"FORBIDDEN","message":"fixture"}}"#;
+            .to_string();
             socket
                 .write_all(
                     format!(

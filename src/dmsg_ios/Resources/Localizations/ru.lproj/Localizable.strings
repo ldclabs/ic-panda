@@ -402,6 +402,10 @@
 	<string>Автоматический отправитель</string>
 	<key>Automatic foreground sync</key>
 	<string>Автосинхронизация в открытом приложении</string>
+	<key>Automatically clear email copies</key>
+	<string>Автоматически удалять копии писем</string>
+	<key>Automatically send queued email</key>
+	<string>Автоматически отправлять письма из очереди</string>
 	<key>Available after</key>
 	<string>Доступен после</string>
 	<key>Back</key>
@@ -694,6 +698,10 @@
 	<string>Снять выделение</string>
 	<key>Clear unconfirmed report?</key>
 	<string>Очистить неподтверждённый отзыв?</string>
+	<key>Clearable</key>
+	<string>Можно очистить</string>
+	<key>Cleared</key>
+	<string>Очищено</string>
 	<key>Close</key>
 	<string>Закрыть</string>
 	<key>Close invitation</key>
@@ -1674,6 +1682,8 @@
 	<string>Сохранить прежнее значение</string>
 	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
 	<string>Храните пароли, ключи, заметки и контакты в постквантовом хранилище. Обменивайтесь зашифрованной почтой с проверкой ключей на ICP, делитесь файлами по временным ссылкам и принимайте файлы от любых отправителей через браузер с тарифа Plus.</string>
+	<key>Keep remote version</key>
+	<string>Оставить версию с сервера</string>
 	<key>Keep what matters private.</key>
 	<string>Важное — в приватности.</string>
 	<key>Key</key>
@@ -1882,6 +1892,8 @@
 	<string>Объединить отдельные поля</string>
 	<key>Message</key>
 	<string>Сообщение</string>
+	<key>Message body cleared. Reconnect to download it again.</key>
+	<string>Текст письма удалён. Подключитесь к сети, чтобы скачать его снова.</string>
 	<key>Message settings</key>
 	<string>Настройки сообщений</string>
 	<key>Message withdrawn</key>
@@ -2344,6 +2356,8 @@
 	<string>Вставьте запрос, который показывает новое устройство, проверьте, о чём он просит, затем подтвердите его идентификатор.</string>
 	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
 	<string>Paste vCard 3.0 / 4.0 (.vcf) content</string>
+	<key>Pause</key>
+	<string>Приостановить</string>
 	<key>Pause notifications</key>
 	<string>Приостановить уведомления</string>
 	<key>Pause this agent</key>
@@ -2530,6 +2544,8 @@
 	<string>Предложить разморозку</string>
 	<key>Proposer</key>
 	<string>Инициатор</string>
+	<key>Protected</key>
+	<string>Защищено</string>
 	<key>Protected since root generation %lld</key>
 	<string>Защита с поколения корня %lld</string>
 	<key>Protection</key>
@@ -2880,6 +2896,8 @@
 	<string>Повторить исходное изменение</string>
 	<key>Retry original letter</key>
 	<string>Повторить исходное письмо</string>
+	<key>Retry pending email changes</key>
+	<string>Повторять отложенные изменения в почте</string>
 	<key>Retry preview</key>
 	<string>Повторить просмотр</string>
 	<key>Retry publication</key>

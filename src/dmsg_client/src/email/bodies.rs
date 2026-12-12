@@ -4,6 +4,7 @@ use super::*;
 use serde_json::{Value, json};
 use std::sync::atomic::Ordering;
 
+const ELIGIBLE: &str = "email-body-eligible:";
 const TOUCH: &str = "email-body-access:";
 const VERIFIED: &str = "email-body-verified:";
 const EVICTED: &str = "email-body-evicted:";
@@ -14,7 +15,7 @@ const MAX_COUNT: usize = if MOBILE { 1024 } else { 2048 };
 struct Inventory {
     count: usize,
     bytes: u64,
-    available: Vec<(u64, String, u64)>,
+    available: Vec<(String, u64)>,
 }
 
 impl Client {
@@ -23,10 +24,35 @@ impl Client {
     }
 
     pub(super) fn remove_body_index(&self, id: &str) -> Result<()> {
-        for prefix in [TOUCH, EVICTED, VERIFIED] {
+        for prefix in [TOUCH, EVICTED, VERIFIED, ELIGIBLE] {
             self.workspace.delete_private(&format!("{prefix}{id}"))?;
         }
         Ok(())
+    }
+
+    // Moving a self-sent copy changes its LDK context. Re-seal all its side records.
+    pub(super) fn move_body_index(&self, old: &str, new: &str) -> Result<()> {
+        let keys = self.keys()?;
+        for prefix in [TOUCH, EVICTED, VERIFIED, ELIGIBLE] {
+            let dst = format!("{prefix}{new}");
+            if let Some(value) = self
+                .workspace
+                .private::<Value>(keys, &format!("{prefix}{old}"))?
+            {
+                self.workspace.put_private(keys, &dst, &value)?;
+            } else {
+                self.workspace.delete_private(&dst)?;
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn body_stamp(&self, id: &str) -> Result<(u64, Option<String>)> {
+        // A new LDK frame is a fresh, per-copy token even after repeated evictions.
+        Ok((
+            self.email_body_generation(),
+            self.workspace.store.sealed(&format!("{EVICTED}{id}"))?,
+        ))
     }
 
     pub(super) fn body_evicted(&self, id: &str) -> Result<bool> {
@@ -46,6 +72,13 @@ impl Client {
         if let Some(upload) = upload {
             self.workspace
                 .put_private(self.keys()?, &format!("{VERIFIED}{id}"), &upload)?;
+        }
+        if let Some(item) = self.load_cached_email(id)? {
+            let now = now_ms();
+            if self.can_rebuild_body(&item, now).unwrap_or(false) {
+                self.workspace
+                    .put_private(self.keys()?, &format!("{ELIGIBLE}{id}"), &now)?;
+            }
         }
         Ok(())
     }
@@ -131,6 +164,8 @@ impl Client {
         Ok(s.stored_at <= now.saturating_add(300_000))
     }
 
+    // The sealed eligibility marker is created at verified body/receipt write time.
+    // Inventory reads only key names and ciphertext sizes. Unindexed old copies are protected.
     fn body_inventory(&self) -> Result<Inventory> {
         let mut sizes = BTreeMap::<String, (u64, bool)>::new();
         for prefix in [EMAIL_BODY_PREFIX, PQMAIL_BODY_PREFIX] {
@@ -140,39 +175,25 @@ impl Client {
                 row.1 |= prefix == EMAIL_BODY_PREFIX;
             }
         }
-        let mut inventory = Inventory {
-            count: sizes.len(),
-            bytes: 0,
-            available: vec![],
-        };
-        let now = now_ms();
-        for (id, (size, base)) in sizes {
-            inventory.bytes += size;
-            if !base {
-                continue;
+        let count = sizes.len();
+        let bytes = sizes.values().map(|v| v.0).sum();
+        let mut available = Vec::new();
+        for name in self.workspace.store.sealed_keys(ELIGIBLE)? {
+            let id = &name[ELIGIBLE.len()..];
+            if let Some(&(size, true)) = sizes.get(id) {
+                available.push((id.to_owned(), size));
             }
-            let Ok(Some(item)) = self.load_cached_email(&id) else {
-                continue;
-            };
-            if item.summary.email_id != id || !self.can_rebuild_body(&item, now).unwrap_or(false) {
-                continue;
-            }
-            let at = self
-                .workspace
-                .private::<u64>(self.keys()?, &format!("{TOUCH}{id}"))?
-                .unwrap_or(item.summary.stored_at);
-            inventory.available.push((at, id, size));
         }
-        Ok(inventory)
+        Ok(Inventory {
+            count,
+            bytes,
+            available,
+        })
     }
 
     pub(crate) fn email_body_status(&self) -> Result<Value> {
         let inventory = self.body_inventory()?;
-        let clearable = inventory
-            .available
-            .iter()
-            .map(|(_, _, size)| *size)
-            .sum::<u64>();
+        let clearable = inventory.clearable_bytes();
         Ok(
             json!({"kind":"email-bodies", "records":inventory.count, "sealed_bytes":inventory.bytes,
             "clearable_bytes":clearable, "protected_bytes":inventory.bytes-clearable,
@@ -180,51 +201,156 @@ impl Client {
         )
     }
 
-    pub(crate) fn clear_email_bodies(&self) -> Result<()> {
-        self.body_generation.fetch_add(1, Ordering::Relaxed);
-        self.trim_email_bodies(0, 0, None)
+    fn candidate(&self, id: &str, size: u64) -> Result<Candidate> {
+        let keys = self.keys()?;
+        let marker = self
+            .workspace
+            .private::<u64>(keys, &format!("{ELIGIBLE}{id}"))?
+            .ok_or(Error::NotFound)?;
+        let access = self
+            .workspace
+            .private::<u64>(keys, &format!("{TOUCH}{id}"))?
+            .unwrap_or(marker);
+        Ok((access, id.to_owned(), size, marker))
     }
 
-    pub(super) fn limit_email_bodies(&self, keep: Option<&str>) -> Result<()> {
-        let store = &self.workspace.store;
-        let (count, bytes) = store.sealed_usage(EMAIL_BODY_PREFIX)?;
-        if count <= MAX_COUNT as u64
-            && bytes + store.sealed_usage(PQMAIL_BODY_PREFIX)?.1 <= MAX_BYTES
-        {
-            return Ok(());
+    fn evict_body(&self, row: &Candidate) -> Result<bool> {
+        let (_, id, size, _) = row;
+        // Recheck the source, recency and authorization after each yield.
+        if self.candidate(id, *size).as_ref().ok() != Some(row) {
+            return Ok(false);
         }
-        self.trim_email_bodies(MAX_COUNT, MAX_BYTES, keep)
+        let Some(mut item) = self.load_cached_email(id)? else {
+            return Ok(false);
+        };
+        if item.summary.email_id != *id || !self.can_rebuild_body(&item, now_ms()).unwrap_or(false)
+        {
+            self.workspace.delete_private(&format!("{ELIGIBLE}{id}"))?;
+            return Ok(false);
+        }
+        item.body_cached = false;
+        self.workspace.store.atomic(|store| {
+            for prefix in [
+                EMAIL_BODY_PREFIX,
+                PQMAIL_BODY_PREFIX,
+                TOUCH,
+                VERIFIED,
+                ELIGIBLE,
+            ] {
+                store.delete_sealed(&format!("{prefix}{id}"))?;
+            }
+            self.workspace
+                .put_private(self.keys()?, &format!("{EVICTED}{id}"), &true)?;
+            self.save_cached_email(&item)
+        })?;
+        Ok(true)
     }
 
-    fn trim_email_bodies(
-        &self,
-        max_count: usize,
-        max_bytes: u64,
-        keep: Option<&str>,
-    ) -> Result<()> {
-        let mut inventory = self.body_inventory()?;
-        inventory.available.sort_unstable();
-        for (_, id, size) in inventory.available {
-            if inventory.count <= max_count && inventory.bytes <= max_bytes {
-                break;
+    pub(crate) fn begin_body_clear(&self) {
+        self.body_generation.fetch_add(1, Ordering::Relaxed);
+    }
+
+    // Synchronous single-owner callers. Hosts use the yielding path below.
+    pub(crate) fn clear_email_bodies(&self) -> Result<()> {
+        self.begin_body_clear();
+        for (id, size) in self.body_inventory()?.available {
+            if let Ok(row) = self.candidate(&id, size) {
+                self.evict_body(&row)?;
             }
-            if keep == Some(id.as_str()) {
-                continue;
-            }
-            let mut item = self.load_cached_email(&id)?.ok_or(Error::NotFound)?;
-            item.body_cached = false;
-            self.workspace.store.atomic(|store| {
-                for prefix in [EMAIL_BODY_PREFIX, PQMAIL_BODY_PREFIX, TOUCH, VERIFIED] {
-                    store.delete_sealed(&format!("{prefix}{id}"))?;
-                }
-                self.workspace
-                    .put_private(self.keys()?, &format!("{EVICTED}{id}"), &true)?;
-                self.save_cached_email(&item)
-            })?;
-            self.body_generation.fetch_add(1, Ordering::Relaxed);
-            inventory.count -= 1;
-            inventory.bytes -= size;
         }
         Ok(())
+    }
+}
+
+type Candidate = (u64, String, u64, u64);
+
+impl Inventory {
+    fn clearable_bytes(&self) -> u64 {
+        self.available.iter().map(|(_, size)| *size).sum()
+    }
+
+    fn over_budget(&self) -> bool {
+        self.available.len() > MAX_COUNT || self.clearable_bytes() > MAX_BYTES
+    }
+}
+
+pub(crate) async fn trim<H: crate::hold::Hold>(
+    h: &crate::hold::Unlocked<'_, H>,
+    manual: bool,
+    keep: Option<&str>,
+) -> Result<()> {
+    use crate::hold::Hold;
+    let Some((generation, inventory)) = h
+        .with(|c| {
+            if !manual && !c.mail_automation()?.evict {
+                return Ok(None);
+            }
+            let inventory = c.body_inventory()?;
+            Ok((manual || inventory.over_budget())
+                .then_some((c.email_body_generation(), inventory)))
+        })
+        .await?
+    else {
+        return Ok(());
+    };
+    let mut bytes = inventory.clearable_bytes();
+    let mut count = inventory.available.len();
+    let mut rows = Vec::with_capacity(count);
+    for chunk in inventory.available.chunks(32) {
+        h.with(|c| {
+            for (id, size) in chunk {
+                if keep != Some(id.as_str())
+                    && let Ok(row) = c.candidate(id, *size)
+                {
+                    rows.push(row);
+                }
+            }
+            Ok(())
+        })
+        .await?;
+        tokio::task::yield_now().await;
+    }
+    rows.sort_unstable();
+    for row in rows {
+        if !manual && count <= MAX_COUNT && bytes <= MAX_BYTES {
+            break;
+        }
+        let deleted = h
+            .with(|c| {
+                if c.email_body_generation() != generation
+                    || (!manual && !c.mail_automation()?.evict)
+                {
+                    return Ok(None);
+                }
+                c.evict_body(&row).map(Some)
+            })
+            .await?;
+        match deleted {
+            None => break,
+            Some(true) => {
+                count -= 1;
+                bytes = bytes.saturating_sub(row.2);
+            }
+            Some(false) => {}
+        }
+        tokio::task::yield_now().await;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn protected_copies_do_not_displace_clearable_mail() {
+        let mut inventory = Inventory {
+            count: MAX_COUNT + 3,
+            bytes: MAX_BYTES + 400,
+            available: vec![("a".into(), 400)],
+        };
+        assert!(!inventory.over_budget());
+        inventory.available.push(("b".into(), MAX_BYTES));
+        assert!(inventory.over_budget());
     }
 }

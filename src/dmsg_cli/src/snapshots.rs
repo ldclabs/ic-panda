@@ -61,6 +61,15 @@ pub(crate) fn invalidates(method: &str) -> &'static [Kind] {
         ];
     }
     match method {
+        "email/settings_update" | "email/alias" | "email/domain" | "email/domain_member" => {
+            &[Kind::EmailSettings, Kind::Outbound, Kind::EmailPublication]
+        }
+        "email/publish_key" => &[Kind::EmailPublication, Kind::EmailSettings],
+        "email/screener_decide" | "email/screener_decide_batch" => &[Kind::Screener],
+        "device/key_register"
+        | "device/key_retire"
+        | "device/key_approve"
+        | "device/key_request" => &[Kind::HardwareSecurity, Kind::Summary],
         "profile/publish" | "profile/retry" => &[Kind::Profile, Kind::ProfileEditor],
         "approval/respond" | "approval/reconcile" => &[
             Kind::Profile,
@@ -84,6 +93,25 @@ pub(crate) fn invalidates(method: &str) -> &'static [Kind] {
         "files/storage_action" => &[Kind::Storage, Kind::Usage],
         _ => &[],
     }
+}
+
+#[test]
+fn owner_writes_invalidate_the_views_that_display_them() {
+    for (method, kind) in [
+        ("email/settings_update", Kind::EmailSettings),
+        ("email/alias", Kind::EmailSettings),
+        ("email/domain", Kind::EmailSettings),
+        ("email/domain_member", Kind::EmailSettings),
+        ("email/publish_key", Kind::EmailPublication),
+        ("email/screener_decide", Kind::Screener),
+        ("email/screener_decide_batch", Kind::Screener),
+        ("device/key_register", Kind::HardwareSecurity),
+        ("device/key_retire", Kind::HardwareSecurity),
+        ("device/key_approve", Kind::HardwareSecurity),
+    ] {
+        assert!(invalidates(method).contains(&kind), "{method}");
+    }
+    assert!(invalidates("email/counts").is_empty());
 }
 
 fn resource(method: &str, params: &Value) -> Result<Resource> {

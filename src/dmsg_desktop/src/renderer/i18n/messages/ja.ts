@@ -3,6 +3,17 @@ import type { Catalog } from './en'
 
 export default {
   "messages": {
+  "cacheClearable": "削除可能",
+  "cacheProtected": "保護対象",
+  "cacheCleared": "削除済み",
+  "autoSendMail": "送信待ちのメールを自動送信",
+  "autoReplayMail": "保留中のメール変更を再試行",
+  "autoEvictMail": "メールのコピーを自動削除",
+  "keepRemoteMail": "サーバーの内容を保持",
+  "emailBodyEvicted": "本文は削除されました。再接続してもう一度ダウンロードしてください。",
+  "cacheTotal": "合計",
+  "hidePaused": "隠す",
+  "mailPaused": "一時停止中",
   "sortRelevance": "関連度順",
   "matchedInNotes": "メモに一致",
   "matchedMember": "メンバー：{name}",

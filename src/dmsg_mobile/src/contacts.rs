@@ -265,14 +265,8 @@ impl MobileEngine {
         self.held_object(move |h| {
             Box::pin(async move {
                 let _turn = turn.lock().await;
-                let projection = sync_contact_projections(h).await?;
-                let pending = h
-                    .with(|c| Ok(c.pending_contact_projection_jobs()?.len()))
-                    .await?;
-                Ok(json!({
-                    "projection": projection,
-                    "pending_jobs": pending
-                }))
+                sync_contact_projections(h).await?;
+                h.with(|c| c.contact_projection_status()).await
             })
         })
         .await

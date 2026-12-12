@@ -32,6 +32,7 @@
   import { nameOf } from './channels/names.svelte'
   import { display, watchDisplays, type Mode } from '../display.svelte'
   import { watchContent } from '../content-refresh'
+  import { flushOnLeave } from '../checkpoint-writer'
   import { MailCheckpoint } from './email/checkpoint.svelte'
   import DisplayNotice from '../components/DisplayNotice.svelte'
   import ComposeEmail from './email/ComposeEmail.svelte'
@@ -76,7 +77,7 @@
 
   let folder = $state<Folder>((remembered('email.folder') as Folder) ?? 'inbox')
   let items = $state<any[]>([])
-  let counts = $state({ pending_marks: 0, conflicting_marks: 0, inbox: 0, inbox_unread: 0, screener: 0, sent: 0, archive: 0, trash: 0 })
+  let counts = $state({ automation: undefined as { send: boolean } | undefined, pending_marks: 0, conflicting_marks: 0, inbox: 0, inbox_unread: 0, screener: 0, sent: 0, archive: 0, trash: 0 })
   let screenerPool = $state<any>(null)
   let settings = $state<any>(null)
   let selectedId = $state<string | null>(remembered('email.selected') ?? null)
@@ -132,8 +133,11 @@
   let error = $state.raw<unknown>(null)
   let composeOpen = $state(false)
   let checkpoint = $state<MailCheckpoint>()
+  onMount(() => flushOnLeave(() => checkpoint?.writer))
   let checkpointError = $state('')
   let queued = $state<any[]>([])
+  let showPaused = $state(false)
+  let queueBusy = $state(false)
   let queueRequest = 0
 
   async function loadQueue() {
@@ -155,6 +159,21 @@
       checkpointError = ''
       if (!composeOpen && context) startCompose(context)
     } catch (e) { if (alive) checkpointError = errorText(e) }
+  }
+
+  async function jobAction(id: string, action: string) {
+    const session = status.session
+    if (queueBusy) return
+    queueBusy = true
+    try {
+      await call('email/job_action', { session, id, action })
+      if (!alive || session !== status.session) return
+      void loadQueue()
+      void reloadLocal()
+      void refreshCounts()
+      if (action === 'resume' || action === 'retry_change') void syncRemote()
+    } catch (e) { if (alive && session === status.session) syncError = e }
+    finally { queueBusy = false }
   }
 
   async function cancelQueued(id: string) {
@@ -1229,13 +1248,38 @@
       </Notice>
     {/if}
     {#if queued.length && !query && (folder === 'inbox' || folder === 'sent')}
-    <div class="max-h-40 shrink-0 overflow-y-auto">
-    {#each queued as row (row.id)}
+    <div class="max-h-40 shrink-0 overflow-y-auto" data-testid="mail-queue">
+    {#if queued.some(row => row.state === 'paused')}
+      <button class={buttonClass('subtle','xs')} data-testid="mail-show-paused" aria-expanded={showPaused} onclick={() => showPaused = !showPaused}>{t(showPaused ? 'hidePaused' : 'show')} · {t('mailPaused')}</button>
+    {/if}
+    {#each queued.filter(row => showPaused || row.state !== 'paused') as row (row.id)}
       <Notice tone={row.error ? 'warn' : 'info'}>
-        {row.error ? errorText(new CallError(row.error)) : t('mailQueued')} · {row.subject}
+        {#if row.state === 'paused'}{t('mailPaused')} · {/if}
+        {#if row.error === 'VERSION_CONFLICT'}{t('conflict')}
+        {:else if row.error === 'AUTH_REQUIRED'}{t('authLogin')} · {t('mailQueued')}
+        {:else if row.error}{errorText(new CallError(row.error))}
+        {:else if row.state !== 'paused'}{t('mailQueued')}{/if}
+        · <bdi>{row.subject}</bdi>
+        {#if row.kind === 'mark'}
+          <bdi class="select-text font-mono" title={row.email_id}>{row.email_id.slice(0, 10)}…</bdi>
+          {#if row.folder && row.remote_folder}
+            {t(folderLabels[row.remote_folder as Folder])} <span class="inline-block rtl:-scale-x-100">→</span> {t(folderLabels[row.folder as Folder])}
+          {/if}
+        {/if}
         {#snippet action()}
-          {#if row.can_cancel}
-            <button class={buttonClass('subtle','xs')} onclick={() => cancelQueued(row.id)}>{t('cancel')}</button>
+          {#if row.kind === 'mark'}
+            <button class={buttonClass('subtle','xs')} disabled={queueBusy} data-testid="mail-keep-remote" onclick={() => jobAction(row.id, 'keep_remote')}>{t('keepRemoteMail')}</button>
+            <button class={buttonClass('subtle','xs')} disabled={queueBusy} onclick={() => jobAction(row.id, 'retry_change')}>{t('retry')}</button>
+          {:else}
+            {#if row.can_resume}
+              <button class={buttonClass('subtle','xs')} disabled={queueBusy} data-testid="mail-resume" onclick={() => jobAction(row.id, 'resume')}>{t('resume')}</button>
+            {/if}
+            {#if row.state !== 'paused'}
+              <button class={buttonClass('subtle','xs')} disabled={queueBusy} data-testid="mail-pause" onclick={() => jobAction(row.id, 'pause')}>{t('pause')}</button>
+            {/if}
+            {#if row.can_cancel}
+              <button class={buttonClass('subtle','xs')} disabled={queueBusy} onclick={() => cancelQueued(row.id)}>{t('cancel')}</button>
+            {/if}
           {/if}
         {/snippet}
       </Notice>
@@ -2089,6 +2133,7 @@
   {#key composeInReplyTo || composeAccount || composeTo || composeCc || 'compose'}
   <ComposeEmail
     {checkpoint}
+    allowQueue={counts.automation?.send === true}
     bind:open={composeOpen}
     to={composeTo}
     account={composeAccount}

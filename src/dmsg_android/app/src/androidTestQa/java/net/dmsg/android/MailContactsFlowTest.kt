@@ -125,6 +125,23 @@ class MailContactsFlowTest {
     // Only remote mail snapshots are supplied by the test. Navigation, contact storage and views are real.
     @Test fun gallery() {
         prepare()
+        compose.runOnIdle {
+            client.navigation.open("account")
+            client.navigation.push(Route("display-cache"))
+        }
+        compose.waitUntil(15_000) { client.accountWorkspace.cache.state.value is ReadState.Ready }
+        val flags = client.accountWorkspace.cache.value()?.automation
+        assertEquals(MailAutomation(send = false, replay = true, evict = false), flags)
+        compose.onNodeWithText(str(R.string.cache_protected)).assertExists()
+        capture("00-cache")
+        val replay = compose.onNodeWithText(str(R.string.auto_replay_mail))
+        replay.performScrollTo().assertIsOn().performClick()
+        compose.waitUntil(10_000) { client.accountWorkspace.cache.value()?.automation?.replay == false }
+        assertEquals(flags?.copy(replay = false), client.accountWorkspace.cache.value()?.automation)
+        compose.onNodeWithText(str(R.string.auto_evict_mail)).performScrollTo().assertIsOff()
+        capture("00-mail-switches")
+        replay.performScrollTo().assertIsOff().performClick()
+        compose.waitUntil(10_000) { client.accountWorkspace.cache.value()?.automation == flags }
         route("email")
         compose.waitUntil(15_000) { client.email.emails.state.value !is ReadState.Loading }
         compose.runOnIdle { presentMailbox(summary) }

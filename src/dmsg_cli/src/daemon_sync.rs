@@ -71,7 +71,10 @@ pub(super) async fn run(daemon: Arc<Daemon>) {
                 last: last.as_ref(),
                 interval: daemon.settings.sync_interval_ms,
                 hinted: daemon.hints_connected(),
-                requested: daemon.sync_requested.swap(false, Ordering::Relaxed),
+                requested: daemon.sync_requested.swap(false, Ordering::Relaxed)
+                    || (daemon.automatic_sync()
+                        && session.state == "unlocked"
+                        && client.contact_projection_due(now).unwrap_or(false)),
                 running: daemon.syncing.load(Ordering::Relaxed),
             });
             let automatic = last.as_ref().is_none_or(|s| now >= s.automatic_at());

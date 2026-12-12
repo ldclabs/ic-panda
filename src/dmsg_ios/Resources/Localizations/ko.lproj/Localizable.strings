@@ -402,6 +402,10 @@
 	<string>자동 발신자</string>
 	<key>Automatic foreground sync</key>
 	<string>자동 포그라운드 동기화</string>
+	<key>Automatically clear email copies</key>
+	<string>메일 사본 자동 삭제</string>
+	<key>Automatically send queued email</key>
+	<string>대기 중인 메일 자동 전송</string>
 	<key>Available after</key>
 	<string>이후 사용 가능</string>
 	<key>Back</key>
@@ -694,6 +698,10 @@
 	<string>선택 취소</string>
 	<key>Clear unconfirmed report?</key>
 	<string>확인되지 않은 의견을 지울까요?</string>
+	<key>Clearable</key>
+	<string>삭제 가능</string>
+	<key>Cleared</key>
+	<string>삭제됨</string>
 	<key>Close</key>
 	<string>닫기</string>
 	<key>Close invitation</key>
@@ -1674,6 +1682,8 @@
 	<string>기존 값 유지</string>
 	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
 	<string>비밀번호, 키, 메모, 연락처를 양자내성 보관함에 안전하게 보관하세요. ICP 키로 검증된 암호화 이메일을 주고받고, 만료 링크로 파일을 공유하며, Plus 이상에서는 누구나 브라우저로 파일을 보낼 수 있는 수집 링크도 만들 수 있습니다.</string>
+	<key>Keep remote version</key>
+	<string>서버 버전 유지</string>
 	<key>Keep what matters private.</key>
 	<string>소중한 것은 비공개로.</string>
 	<key>Key</key>
@@ -1882,6 +1892,8 @@
 	<string>필드별 병합</string>
 	<key>Message</key>
 	<string>메시지</string>
+	<key>Message body cleared. Reconnect to download it again.</key>
+	<string>메시지 본문이 삭제되었습니다. 다시 연결하여 다운로드하세요.</string>
 	<key>Message settings</key>
 	<string>메시지 설정</string>
 	<key>Message withdrawn</key>
@@ -2344,6 +2356,8 @@
 	<string>새 장치에 표시된 요청을 붙여 넣고 내용을 확인한 다음 장치 ID를 확인하세요.</string>
 	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
 	<string>Paste vCard 3.0 / 4.0 (.vcf) content</string>
+	<key>Pause</key>
+	<string>일시 정지</string>
 	<key>Pause notifications</key>
 	<string>알림 일시 중지</string>
 	<key>Pause this agent</key>
@@ -2530,6 +2544,8 @@
 	<string>동결 해제 제안</string>
 	<key>Proposer</key>
 	<string>제안자</string>
+	<key>Protected</key>
+	<string>보호됨</string>
 	<key>Protected since root generation %lld</key>
 	<string>루트 세대 %lld부터 보호됨</string>
 	<key>Protection</key>
@@ -2880,6 +2896,8 @@
 	<string>원래 변경사항 다시 시도</string>
 	<key>Retry original letter</key>
 	<string>원본 편지 다시 시도</string>
+	<key>Retry pending email changes</key>
+	<string>보류 중인 메일 변경 사항 재시도</string>
 	<key>Retry preview</key>
 	<string>미리보기 재시도</string>
 	<key>Retry publication</key>

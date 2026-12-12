@@ -21,6 +21,9 @@
     <string name="approval_receiver" formatted="false">"接收方"</string>
     <string name="approval_request_expires" formatted="false">"请求过期时间"</string>
     <string name="approval_valid_until" formatted="false">"有效期至"</string>
+    <string name="auto_evict_mail" formatted="false">"自动清理邮件副本"</string>
+    <string name="auto_replay_mail" formatted="false">"重试待同步的邮件更改"</string>
+    <string name="auto_send_mail" formatted="false">"自动发送排队中的邮件"</string>
     <string name="autofill_choose_at_login" formatted="false">"在 App 或网站需要密码时，选择要填入的账号。"</string>
     <string name="autofill_confirm" formatted="false">"填入这个账号？"</string>
     <string name="autofill_no_items" formatted="false">"暂无项目"</string>
@@ -34,6 +37,9 @@
     <string name="backup_total_size" formatted="false">"总大小"</string>
     <string name="browse_filters" formatted="false">"筛选"</string>
     <string name="browse_passwords" formatted="false">"密码"</string>
+    <string name="cache_clearable" formatted="false">"预计可清理"</string>
+    <string name="cache_cleared" formatted="false">"已清理"</string>
+    <string name="cache_protected" formatted="false">"受保护"</string>
     <string name="channel_invitation_qr" formatted="false">"频道邀请二维码"</string>
     <string name="channel_pq_partial" formatted="true">"后量子：%1$d / %2$d 台设备"</string>
     <string name="channel_pq_protected" formatted="false">"后量子保护已生效"</string>
@@ -131,6 +137,7 @@
     <string name="email_bcc" formatted="false">"密送"</string>
     <string name="email_bcc_reply_all_confirm_body" formatted="false">"您是以密送（Bcc）副本收到此邮件的。全部回复将向线程中的其他所有收件人暴露您的地址。"</string>
     <string name="email_bcc_reply_all_confirm_title" formatted="false">"确认全部回复密送邮件？"</string>
+    <string name="email_body_evicted" formatted="false">"正文已清理，联网后可重新下载。"</string>
     <string name="email_body_too_long" formatted="false">"内容过长。"</string>
     <string name="email_catch_all" formatted="false">"全局捕获 (*@域名)"</string>
     <string name="email_cc" formatted="false">"抄送"</string>
@@ -314,6 +321,7 @@
     <string name="join_show_hint" formatted="false">"在新设备上选择「打开已有账号」，扫描此码。"</string>
     <string name="join_wait_device" formatted="false">"等待批准设备加入"</string>
     <string name="join_wait_login" formatted="false">"等待批准登录方式"</string>
+    <string name="keep_remote_mail" formatted="false">"保留远端版本"</string>
     <string name="language_search" formatted="false">"查找语言"</string>
     <string name="links_created_progress" formatted="true">"已创建 %1$s / %2$s"</string>
     <string name="local_password" formatted="false">"本地解锁口令"</string>
@@ -342,6 +350,7 @@
     <string name="mail_key_title" formatted="false">"邮箱加密密钥"</string>
     <string name="mail_key_unconfirmed" formatted="false">"暂时无法确认发布状态"</string>
     <string name="mail_outbound_plan_required" formatted="false">"向外部邮箱发信需要付费会员方案。你仍可通过 @handle 或账户 ID 向 dMsg 用户发送加密邮件。"</string>
+    <string name="mail_paused" formatted="false">"已暂停"</string>
     <string name="mail_policy_stale" formatted="false">"收发设置刚刚发生变化。请重试这封信；如果仍失败，请你和对方都解锁 dMsg 并完成同步后再试。"</string>
     <string name="mail_pq_tls" formatted="false">"要求后量子 TLS"</string>
     <string name="mail_recipient_hint" formatted="false">"@用户名或邮箱地址"</string>
@@ -350,12 +359,14 @@
     <string name="mail_recipient_key_stale" formatted="false">"对方的收信设置需要更新。请对方解锁 dMsg 并完成同步，再重试这封信。"</string>
     <string name="mail_recipient_not_found" formatted="false">"未找到该收件人。请检查 @handle 或账户 ID 后重试。"</string>
     <string name="mail_recipients" formatted="false">"收件人"</string>
+    <string name="mail_resume" formatted="false">"继续"</string>
     <string name="mail_saved" formatted="false">"已保存"</string>
     <string name="mail_send_invalid_input" formatted="false">"请检查收件人、发件人和邮件内容后重试。"</string>
     <string name="mail_send_refused" formatted="false">"发送被拒绝。请核对收件人身份和你的发件权限。"</string>
     <string name="mail_sender_addresses_unavailable" formatted="false">"暂时无法加载其他发件地址。"</string>
     <string name="mail_sender_required" formatted="false">"请在发件人中选择外发邮箱地址，或在邮箱设置中配置 handle、隐私别名或自定义域名。"</string>
     <string name="mail_sent_ok" formatted="false">"邮件已发送"</string>
+    <string name="mail_show" formatted="false">"显示"</string>
     <string name="mail_skipped" formatted="false">"已跳过"</string>
     <string name="mail_smtp" formatted="false">"入站 SMTP"</string>
     <string name="mail_smtp_pq" formatted="false">"SMTP · 后量子 TLS"</string>

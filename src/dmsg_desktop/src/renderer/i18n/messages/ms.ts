@@ -3,6 +3,17 @@ import type { Catalog } from './en'
 
 export default {
   "messages": {
+  "cacheClearable": "Boleh dikosongkan",
+  "cacheProtected": "Dilindungi",
+  "cacheCleared": "Dikosongkan",
+  "autoSendMail": "Hantar e-mel dalam baris gilir secara automatik",
+  "autoReplayMail": "Cuba semula perubahan e-mel tertunda",
+  "autoEvictMail": "Padam salinan e-mel secara automatik",
+  "keepRemoteMail": "Kekalkan versi pelayan",
+  "emailBodyEvicted": "Kandungan mesej dipadam. Sambung semula untuk memuat turunnya lagi.",
+  "cacheTotal": "Jumlah",
+  "hidePaused": "Sembunyikan",
+  "mailPaused": "Dijeda",
   "sortRelevance": "Paling sepadan",
   "matchedInNotes": "Sepadan dalam nota",
   "matchedMember": "Ahli: {name}",

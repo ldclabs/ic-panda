@@ -1049,7 +1049,12 @@ final class SessionModel {
             unlockRetryDue = false
             if automaticSyncEnabled {
                 _ = try? await engine.retrySyncEarly(network: false)
-                await recoverMessages()
+                let current = epoch
+                Task {
+                    if current == epoch && unlocked && !concealed && automaticSyncEnabled {
+                        await recoverMessages()
+                    }
+                }
             }
         }
         let automatic = automaticSyncEnabled
@@ -1296,10 +1301,11 @@ final class SessionModel {
     private func recoverMessages() async {
         guard let engine else { return }
         let current = epoch
-        guard let waiting = try? await engine.recoverableMessages(), current == epoch, unlocked, !concealed, !Task.isCancelled else { return }
-        for row in waiting where !messageSending.contains(row.message.id) {
-            deliverMessage(channel: row.channel, item: row.message)
-        }
+        let changed = try? await coreOperation { try await engine.recoverMessages(operation: $0) }
+        guard changed == true, current == epoch, unlocked, !concealed, !Task.isCancelled else { return }
+        messageSending.recovered()
+        contentRevision &+= 1
+        await loadChannels()
     }
 
     func updateSyncStatus() async {
@@ -1476,9 +1482,7 @@ final class SessionModel {
             do { for draft in vaultDrafts { _ = try await engine.checkpointVaultDraft(draft: draft) } }
             catch { self?.reportBackground(error) }
             if syncing {
-                for row in (try? await engine.recoverableMessages()) ?? [] {
-                    _ = try? await engine.sendMessage(channel: row.channel, messageId: row.message.id, operation: operation)
-                }
+                _ = try? await engine.recoverMessages(operation: operation)
                 _ = try? await engine.flushContent(operation: operation)
             }
             // The read position goes last; the next read reports it if time runs out.

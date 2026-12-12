@@ -402,6 +402,10 @@
 	<string>自動送信</string>
 	<key>Automatic foreground sync</key>
 	<string>自動フォアグラウンド同期</string>
+	<key>Automatically clear email copies</key>
+	<string>メールのコピーを自動削除</string>
+	<key>Automatically send queued email</key>
+	<string>送信待ちのメールを自動送信</string>
 	<key>Available after</key>
 	<string>以降利用可能</string>
 	<key>Back</key>
@@ -694,6 +698,10 @@
 	<string>選択をクリアします</string>
 	<key>Clear unconfirmed report?</key>
 	<string>未確認のフィードバックを消去しますか？</string>
+	<key>Clearable</key>
+	<string>削除可能</string>
+	<key>Cleared</key>
+	<string>削除済み</string>
 	<key>Close</key>
 	<string>閉じる</string>
 	<key>Close invitation</key>
@@ -1674,6 +1682,8 @@
 	<string>既存の値を保持</string>
 	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
 	<string>パスワード、鍵、メモ、連絡先を耐量子保管庫で管理します。ICP 鍵で検証された暗号化メールを送受信し、有効期限付きリンクでファイルを共有でき、Plus 以上では誰からでもブラウザ経由でファイルを受け取れます。</string>
+	<key>Keep remote version</key>
+	<string>サーバーの内容を保持</string>
 	<key>Keep what matters private.</key>
 	<string>大切なものは、プライベートに。</string>
 	<key>Key</key>
@@ -1882,6 +1892,8 @@
 	<string>フィールドごとに統合</string>
 	<key>Message</key>
 	<string>メッセージ</string>
+	<key>Message body cleared. Reconnect to download it again.</key>
+	<string>本文は削除されました。再接続してもう一度ダウンロードしてください。</string>
 	<key>Message settings</key>
 	<string>メッセージ設定</string>
 	<key>Message withdrawn</key>
@@ -2344,6 +2356,8 @@
 	<string>新しいデバイスに表示された依頼を貼り付けて内容を確認し、そのデバイス ID を確かめます。</string>
 	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
 	<string>Paste vCard 3.0 / 4.0 (.vcf) content</string>
+	<key>Pause</key>
+	<string>一時停止</string>
 	<key>Pause notifications</key>
 	<string>通知を一時停止</string>
 	<key>Pause this agent</key>
@@ -2530,6 +2544,8 @@
 	<string>解凍を提案する</string>
 	<key>Proposer</key>
 	<string>提案者</string>
+	<key>Protected</key>
+	<string>保護対象</string>
 	<key>Protected since root generation %lld</key>
 	<string>ルート世代 %lld から保護中</string>
 	<key>Protection</key>
@@ -2880,6 +2896,8 @@
 	<string>元の変更を再試行します</string>
 	<key>Retry original letter</key>
 	<string>元の手紙を再送</string>
+	<key>Retry pending email changes</key>
+	<string>保留中のメール変更を再試行</string>
 	<key>Retry preview</key>
 	<string>プレビューを再試行する</string>
 	<key>Retry publication</key>

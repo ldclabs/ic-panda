@@ -3,6 +3,17 @@ import type { Catalog } from './en'
 
 export default {
   "messages": {
+  "cacheClearable": "預計可清理",
+  "cacheProtected": "受保護",
+  "cacheCleared": "已清理",
+  "autoSendMail": "自動傳送佇列中的郵件",
+  "autoReplayMail": "重試待同步的郵件變更",
+  "autoEvictMail": "自動清理郵件副本",
+  "keepRemoteMail": "保留遠端版本",
+  "emailBodyEvicted": "內文已清理，連線後可重新下載。",
+  "cacheTotal": "合計",
+  "hidePaused": "隱藏",
+  "mailPaused": "已暫停",
   "sortRelevance": "最佳符合",
   "matchedInNotes": "符合備註",
   "matchedMember": "成員：{name}",

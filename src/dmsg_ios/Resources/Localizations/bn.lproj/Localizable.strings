@@ -402,6 +402,10 @@
 	<string>স্বয়ংক্রিয় প্রেরক</string>
 	<key>Automatic foreground sync</key>
 	<string>স্বয়ংক্রিয় ফোরগ্রাউন্ড সিঙ্ক</string>
+	<key>Automatically clear email copies</key>
+	<string>ইমেলের কপি স্বয়ংক্রিয়ভাবে মুছুন</string>
+	<key>Automatically send queued email</key>
+	<string>সারিতে থাকা ইমেল স্বয়ংক্রিয়ভাবে পাঠান</string>
 	<key>Available after</key>
 	<string>পরে পাওয়া যায়</string>
 	<key>Back</key>
@@ -694,6 +698,10 @@
 	<string>নির্বাচন সরান</string>
 	<key>Clear unconfirmed report?</key>
 	<string>অনিশ্চিত রিপোর্ট মুছবেন?</string>
+	<key>Clearable</key>
+	<string>মোছা যাবে</string>
+	<key>Cleared</key>
+	<string>মোছা হয়েছে</string>
 	<key>Close</key>
 	<string>বন্ধ করুন</string>
 	<key>Close invitation</key>
@@ -1674,6 +1682,8 @@
 	<string>বিদ্যমান মান রাখুন</string>
 	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
 	<string>আপনার পোস্ট-কোয়ান্টাম ভল্টে পাসওয়ার্ড, কী, নোট ও পরিচিতি রাখুন। ICP কী দিয়ে যাচাইকৃত এনক্রিপ্টেড ইমেইল আদান-প্রদান করুন, মেয়াদযুক্ত লিংকে ফাইল শেয়ার করুন এবং Plus বা তার ওপরের প্ল্যানে যে কারও কাছ থেকে ব্রাউজারের মাধ্যমে ফাইল সংগ্রহ করুন।</string>
+	<key>Keep remote version</key>
+	<string>দূরবর্তী সংস্করণ রাখুন</string>
 	<key>Keep what matters private.</key>
 	<string>যা গুরুত্বপূর্ণ, তা ব্যক্তিগত রাখুন।</string>
 	<key>Key</key>
@@ -1882,6 +1892,8 @@
 	<string>প্রতিটি ফিল্ড আলাদা করে মার্জ করুন</string>
 	<key>Message</key>
 	<string>বার্তা</string>
+	<key>Message body cleared. Reconnect to download it again.</key>
+	<string>বার্তার মূল অংশ মুছে ফেলা হয়েছে। আবার ডাউনলোড করতে সংযোগ করুন।</string>
 	<key>Message settings</key>
 	<string>বার্তা সেটিংস</string>
 	<key>Message withdrawn</key>
@@ -2344,6 +2356,8 @@
 	<string>নতুন ডিভাইসে দেখানো অনুরোধটি পেস্ট করুন, সেটি কী চায় দেখুন, তারপর তার ডিভাইস ID নিশ্চিত করুন।</string>
 	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
 	<string>Paste vCard 3.0 / 4.0 (.vcf) content</string>
+	<key>Pause</key>
+	<string>বিরতি</string>
 	<key>Pause notifications</key>
 	<string>বিজ্ঞপ্তি বিরতি দিন</string>
 	<key>Pause this agent</key>
@@ -2530,6 +2544,8 @@
 	<string>আনফ্রিজিং প্রস্তাব</string>
 	<key>Proposer</key>
 	<string>প্রস্তাবক</string>
+	<key>Protected</key>
+	<string>সুরক্ষিত</string>
 	<key>Protected since root generation %lld</key>
 	<string>রুট প্রজন্ম %lld থেকে সুরক্ষিত</string>
 	<key>Protection</key>
@@ -2880,6 +2896,8 @@
 	<string>মূল পরিবর্তন পুনরায় চেষ্টা করুন</string>
 	<key>Retry original letter</key>
 	<string>মূল চিঠি আবার চেষ্টা করুন</string>
+	<key>Retry pending email changes</key>
+	<string>অপেক্ষমাণ ইমেল পরিবর্তন আবার চেষ্টা করুন</string>
 	<key>Retry preview</key>
 	<string>পূর্বরূপ পুনরায় চেষ্টা করুন</string>
 	<key>Retry publication</key>

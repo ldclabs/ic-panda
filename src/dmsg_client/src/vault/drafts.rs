@@ -66,6 +66,18 @@ impl Client {
             .private(self.keys()?, &format!("{PREFIX}{id}"))
     }
 
+    /// Open the selected form without sending the other drafts to the renderer.
+    pub fn vault_draft(&self, id: &str) -> Result<Option<Draft>> {
+        let active: Option<String> = self.workspace.private(self.keys()?, ACTIVE)?;
+        Ok(self
+            .vault_checkpoint(id)?
+            .and_then(|checkpoint| checkpoint.draft)
+            .map(|mut row| {
+                row.active = active.as_deref() == Some(id);
+                row
+            }))
+    }
+
     /// Read unfinished forms only in their unlocked account workspace.
     /// # Errors
     /// Returns lock, storage or integrity errors without inventing empty drafts.

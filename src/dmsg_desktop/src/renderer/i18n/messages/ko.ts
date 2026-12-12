@@ -3,6 +3,17 @@ import type { Catalog } from './en'
 
 export default {
   "messages": {
+  "cacheClearable": "삭제 가능",
+  "cacheProtected": "보호됨",
+  "cacheCleared": "삭제됨",
+  "autoSendMail": "대기 중인 메일 자동 전송",
+  "autoReplayMail": "보류 중인 메일 변경 사항 재시도",
+  "autoEvictMail": "메일 사본 자동 삭제",
+  "keepRemoteMail": "서버 버전 유지",
+  "emailBodyEvicted": "메시지 본문이 삭제되었습니다. 다시 연결하여 다운로드하세요.",
+  "cacheTotal": "합계",
+  "hidePaused": "숨기기",
+  "mailPaused": "일시 중지됨",
   "sortRelevance": "관련순",
   "matchedInNotes": "메모에서 일치",
   "matchedMember": "멤버: {name}",

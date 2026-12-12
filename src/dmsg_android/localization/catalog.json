@@ -11665,5 +11665,49 @@
   "mail_send_invalid_input": {
     "en": "Check the recipients, sender, and message details, then try again.",
     "ios": "Check the recipients, sender, and message details, then try again."
+  },
+  "cache_clearable": {
+    "en": "Clearable",
+    "ios": "Clearable"
+  },
+  "cache_protected": {
+    "en": "Protected",
+    "ios": "Protected"
+  },
+  "cache_cleared": {
+    "en": "Cleared",
+    "ios": "Cleared"
+  },
+  "auto_send_mail": {
+    "en": "Automatically send queued email",
+    "ios": "Automatically send queued email"
+  },
+  "auto_replay_mail": {
+    "en": "Retry pending email changes",
+    "ios": "Retry pending email changes"
+  },
+  "auto_evict_mail": {
+    "en": "Automatically clear email copies",
+    "ios": "Automatically clear email copies"
+  },
+  "keep_remote_mail": {
+    "en": "Keep remote version",
+    "ios": "Keep remote version"
+  },
+  "email_body_evicted": {
+    "en": "Message body cleared. Reconnect to download it again.",
+    "ios": "Message body cleared. Reconnect to download it again."
+  },
+  "mail_resume": {
+    "en": "Resume",
+    "ios": "Resume"
+  },
+  "mail_show": {
+    "en": "Show",
+    "ios": "Show"
+  },
+  "mail_paused": {
+    "en": "Paused",
+    "ios": "Paused"
   }
 }

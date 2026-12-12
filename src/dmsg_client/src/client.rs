@@ -635,6 +635,7 @@ pub struct Client {
     /// Serialize mailbox cursor updates across foreground, hint and post-purge syncs.
     pub(crate) body_generation: std::sync::atomic::AtomicU64,
     pub(crate) email_sync: Arc<tokio::sync::Mutex<()>>,
+    pub(crate) email_delivery: Arc<tokio::sync::Mutex<()>>,
     pub(crate) projection_sync: Arc<tokio::sync::Mutex<()>>,
     /// The legacy mark command writes both flags, including on a partial email edit.
     pub(crate) legacy_mark_turns: BTreeMap<String, Arc<tokio::sync::Mutex<()>>>,
@@ -1062,6 +1063,7 @@ impl Client {
             search_cache: crate::search::SearchCache::default(),
             body_generation: Default::default(),
             email_sync: Default::default(),
+            email_delivery: Default::default(),
             projection_sync: Default::default(),
             legacy_mark_turns: Default::default(),
             thumbnail_budget: Default::default(),

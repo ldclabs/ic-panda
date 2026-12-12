@@ -422,7 +422,7 @@ impl Client {
     /// Returns `Error::Locked` while locked and `Error::QuotaExceeded` for
     /// an oversized payload.
     pub(crate) fn write(
-        &mut self,
+        &self,
         kind: &str,
         id: String,
         parent: Option<String>,

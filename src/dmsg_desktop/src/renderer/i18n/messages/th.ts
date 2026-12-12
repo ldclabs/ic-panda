@@ -3,6 +3,17 @@ import type { Catalog } from './en'
 
 export default {
   "messages": {
+  "cacheClearable": "ล้างได้",
+  "cacheProtected": "ได้รับการป้องกัน",
+  "cacheCleared": "ล้างแล้ว",
+  "autoSendMail": "ส่งอีเมลในคิวโดยอัตโนมัติ",
+  "autoReplayMail": "ลองใช้การเปลี่ยนแปลงอีเมลที่รอดำเนินการอีกครั้ง",
+  "autoEvictMail": "ล้างสำเนาอีเมลโดยอัตโนมัติ",
+  "keepRemoteMail": "เก็บเวอร์ชันบนเซิร์ฟเวอร์",
+  "emailBodyEvicted": "ล้างเนื้อหาข้อความแล้ว เชื่อมต่ออีกครั้งเพื่อดาวน์โหลดใหม่",
+  "cacheTotal": "รวม",
+  "hidePaused": "ซ่อน",
+  "mailPaused": "หยุดชั่วคราว",
   "sortRelevance": "ตรงที่สุด",
   "matchedInNotes": "ตรงกับบันทึก",
   "matchedMember": "สมาชิก: {name}",

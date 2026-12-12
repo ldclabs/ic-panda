@@ -402,6 +402,10 @@
 	<string>Pengirim otomatis</string>
 	<key>Automatic foreground sync</key>
 	<string>Sinkronisasi latar depan otomatis</string>
+	<key>Automatically clear email copies</key>
+	<string>Hapus salinan email secara otomatis</string>
+	<key>Automatically send queued email</key>
+	<string>Kirim email dalam antrean secara otomatis</string>
 	<key>Available after</key>
 	<string>Tersedia setelahnya</string>
 	<key>Back</key>
@@ -694,6 +698,10 @@
 	<string>Hapus pilihan</string>
 	<key>Clear unconfirmed report?</key>
 	<string>Hapus laporan yang belum dikonfirmasi?</string>
+	<key>Clearable</key>
+	<string>Dapat dihapus</string>
+	<key>Cleared</key>
+	<string>Dihapus</string>
 	<key>Close</key>
 	<string>Tutup</string>
 	<key>Close invitation</key>
@@ -1674,6 +1682,8 @@
 	<string>Pertahankan nilai yang ada</string>
 	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
 	<string>Simpan kata sandi, kunci, catatan, dan kontak di brankas pasca-kuantum Anda. Bertukar email terenkripsi yang diverifikasi dengan kunci ICP, bagikan file lewat tautan berbatas waktu, dan kumpulkan file dari siapa saja lewat browser di paket Plus ke atas.</string>
+	<key>Keep remote version</key>
+	<string>Pertahankan versi server</string>
 	<key>Keep what matters private.</key>
 	<string>Jaga hal penting tetap pribadi.</string>
 	<key>Key</key>
@@ -1882,6 +1892,8 @@
 	<string>Gabungkan kolom satu per satu</string>
 	<key>Message</key>
 	<string>Pesan</string>
+	<key>Message body cleared. Reconnect to download it again.</key>
+	<string>Isi pesan dihapus. Sambungkan kembali untuk mengunduhnya lagi.</string>
 	<key>Message settings</key>
 	<string>Pengaturan pesan</string>
 	<key>Message withdrawn</key>
@@ -2344,6 +2356,8 @@
 	<string>Tempel permintaan yang ditampilkan perangkat baru, periksa apa yang dimintanya, lalu konfirmasi ID perangkatnya.</string>
 	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
 	<string>Paste vCard 3.0 / 4.0 (.vcf) content</string>
+	<key>Pause</key>
+	<string>Jeda</string>
 	<key>Pause notifications</key>
 	<string>Jeda notifikasi</string>
 	<key>Pause this agent</key>
@@ -2530,6 +2544,8 @@
 	<string>Usulkan pencairan</string>
 	<key>Proposer</key>
 	<string>Pengusul</string>
+	<key>Protected</key>
+	<string>Dilindungi</string>
 	<key>Protected since root generation %lld</key>
 	<string>Dilindungi sejak generasi root %lld</string>
 	<key>Protection</key>
@@ -2880,6 +2896,8 @@
 	<string>Coba lagi perubahan awal</string>
 	<key>Retry original letter</key>
 	<string>Coba lagi surat aslinya</string>
+	<key>Retry pending email changes</key>
+	<string>Coba lagi perubahan email yang tertunda</string>
 	<key>Retry preview</key>
 	<string>Coba lagi pratinjau</string>
 	<key>Retry publication</key>

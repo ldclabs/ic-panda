@@ -6,6 +6,7 @@ import net.dmsg.android.platform.AppLanguage
 import net.dmsg.android.platform.str
 
 fun errorText(code: String): String = when (code) {
+    "EMAIL_BODY_EVICTED" -> str(R.string.email_body_evicted)
     "OPERATION_FAILED" -> str(R.string.operation_failed_retry)
     "INVALID_INPUT", "INVALID_AGENT_LABEL" -> str(R.string.text_check_the_input_or_paste_the_complete_request_then_try_again_75d51aa)
     "PENDING", "TRANSFER_PENDING" -> str(R.string.text_an_earlier_task_still_needs_attention_check_its_status_before_sta_6778343)

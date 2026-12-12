@@ -294,7 +294,7 @@
           <Legacy {status} {go} />
         {:else if part === 'files'}
           <FilesSettings />
-          {#if unlocked}<CacheSettings />{/if}
+          {#if unlocked}{#key status.session}<CacheSettings {status} />{/key}{/if}
         {:else if part === 'notifications'}
           <NotificationSettings {status} />
         {:else if part === 'shortcuts'}

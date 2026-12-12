@@ -402,6 +402,10 @@
 	<string>स्वचालित प्रेषक</string>
 	<key>Automatic foreground sync</key>
 	<string>स्वचालित अग्रभूमि समन्वयन</string>
+	<key>Automatically clear email copies</key>
+	<string>ईमेल की प्रतियाँ अपने आप हटाएँ</string>
+	<key>Automatically send queued email</key>
+	<string>कतार में मौजूद ईमेल अपने आप भेजें</string>
 	<key>Available after</key>
 	<string>के बाद उपलब्ध है</string>
 	<key>Back</key>
@@ -694,6 +698,10 @@
 	<string>चयन साफ़ करें</string>
 	<key>Clear unconfirmed report?</key>
 	<string>अपुष्ट रिपोर्ट हटाएँ?</string>
+	<key>Clearable</key>
+	<string>हटाने योग्य</string>
+	<key>Cleared</key>
+	<string>हटाया गया</string>
 	<key>Close</key>
 	<string>बंद करें</string>
 	<key>Close invitation</key>
@@ -1674,6 +1682,8 @@
 	<string>मौजूदा मान रखें</string>
 	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
 	<string>अपने पोस्ट-क्वांटम वॉल्ट में पासवर्ड, कुंजियाँ, नोट्स और संपर्क सुरक्षित रखें। ICP कुंजियों से सत्यापित एन्क्रिप्टेड ईमेल का आदान-प्रदान करें, समय-सीमा वाले लिंक से फ़ाइलें साझा करें और Plus या उससे ऊपर के प्लान में किसी से भी ब्राउज़र के ज़रिए फ़ाइलें प्राप्त करें।</string>
+	<key>Keep remote version</key>
+	<string>सर्वर वाला संस्करण रखें</string>
 	<key>Keep what matters private.</key>
 	<string>ज़रूरी चीज़ें निजी रखें।</string>
 	<key>Key</key>
@@ -1882,6 +1892,8 @@
 	<string>अलग-अलग फ़ील्ड मिलाएँ</string>
 	<key>Message</key>
 	<string>संदेश</string>
+	<key>Message body cleared. Reconnect to download it again.</key>
+	<string>संदेश का मुख्य भाग हटा दिया गया है। दोबारा डाउनलोड करने के लिए कनेक्ट करें।</string>
 	<key>Message settings</key>
 	<string>संदेश सेटिंग</string>
 	<key>Message withdrawn</key>
@@ -2344,6 +2356,8 @@
 	<string>नए उपकरण पर दिखा अनुरोध चिपकाएँ, जाँचें कि वह क्या माँगता है, फिर उसकी उपकरण ID की पुष्टि करें।</string>
 	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
 	<string>Paste vCard 3.0 / 4.0 (.vcf) content</string>
+	<key>Pause</key>
+	<string>रोकें</string>
 	<key>Pause notifications</key>
 	<string>सूचनाएं रोकें</string>
 	<key>Pause this agent</key>
@@ -2530,6 +2544,8 @@
 	<string>अनफ़्रीज़िंग का प्रस्ताव रखें</string>
 	<key>Proposer</key>
 	<string>प्रस्तावक</string>
+	<key>Protected</key>
+	<string>सुरक्षित</string>
 	<key>Protected since root generation %lld</key>
 	<string>रूट पीढ़ी %lld से सुरक्षित</string>
 	<key>Protection</key>
@@ -2880,6 +2896,8 @@
 	<string>मूल परिवर्तन पुनः प्रयास करें</string>
 	<key>Retry original letter</key>
 	<string>मूल पत्र पुनः प्रयास करें</string>
+	<key>Retry pending email changes</key>
+	<string>लंबित ईमेल बदलावों के लिए फिर कोशिश करें</string>
 	<key>Retry preview</key>
 	<string>पूर्वावलोकन पुनः प्रयास करें</string>
 	<key>Retry publication</key>

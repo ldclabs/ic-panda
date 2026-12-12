@@ -3,6 +3,17 @@ import type { Catalog } from './en'
 
 export default {
   "messages": {
+  "cacheClearable": "Temizlenebilir",
+  "cacheProtected": "Korunan",
+  "cacheCleared": "Temizlendi",
+  "autoSendMail": "Kuyruktaki e-postaları otomatik gönder",
+  "autoReplayMail": "Bekleyen e-posta değişikliklerini yeniden dene",
+  "autoEvictMail": "E-posta kopyalarını otomatik temizle",
+  "keepRemoteMail": "Sunucu sürümünü koru",
+  "emailBodyEvicted": "İleti gövdesi temizlendi. Tekrar indirmek için yeniden bağlanın.",
+  "cacheTotal": "Toplam",
+  "hidePaused": "Gizle",
+  "mailPaused": "Duraklatıldı",
   "sortRelevance": "En iyi eşleşme",
   "matchedInNotes": "Notlarda eşleşti",
   "matchedMember": "Üye: {name}",

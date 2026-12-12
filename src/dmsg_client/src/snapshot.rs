@@ -42,9 +42,35 @@ pub fn observation(
     if kind != Kind::HardwareSecurity {
         return Ok(saved);
     }
+    let observed_at_ms = saved.as_ref().map_or(0, |s| s.observed_at_ms);
+    let remote = saved.map(|s| s.data);
+    let data = match c.hardware_view(remote.clone()) {
+        Ok(view) => view,
+        Err(error @ Error::Unavailable(_)) => {
+            // A temporarily inaccessible local key store says nothing about the
+            // server's last verified policy. Preserve integrity and lock errors.
+            let known = remote.is_some();
+            let mut view = remote.unwrap_or_else(|| json!({"key":null, "policy":[], "devices":[]}));
+            view["remote_known"] = known.into();
+            view["local_known"] = false.into();
+            view["local_error"] = crate::error_code(&error).into();
+            view["can_manage_policy"] = false.into();
+            view["available"] = false.into();
+            view["device_binding_available"] = false.into();
+            view["device_bound"] = false.into();
+            view["biometry"] = false.into();
+            view["waiting"] = json!([]);
+            view["unprotected"] = json!({"resident_agents":0,"background_online":false});
+            if !view["key"].is_null() {
+                view["key"]["here"] = false.into();
+            }
+            view
+        }
+        Err(error) => return Err(error),
+    };
     Ok(Some(crate::cache::Snapshot {
-        observed_at_ms: saved.as_ref().map_or(0, |s| s.observed_at_ms),
-        data: c.hardware_view(saved.map(|s| s.data))?,
+        observed_at_ms,
+        data,
     }))
 }
 

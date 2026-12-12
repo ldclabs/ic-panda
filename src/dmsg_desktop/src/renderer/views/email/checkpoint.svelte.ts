@@ -1,3 +1,4 @@
+import { CheckpointWriter } from '../../checkpoint-writer'
 import { call, errorText } from '../../rpc'
 
 export interface Context {
@@ -19,15 +20,23 @@ export class MailCheckpoint {
   revision = 0
   saving = $state(false)
   error = $state('')
-  private written = 0
-  private pending?: Promise<void>
+  readonly writer = new CheckpointWriter(async () => {
+    const revision = this.revision
+    this.error = ''
+    try {
+      await call('email/editor_checkpoint_save', { session: this.session, revision, state: JSON.stringify(this.state) })
+    } catch (e) {
+      this.error = errorText(e)
+      throw e
+    } finally { if (revision === this.revision) this.saving = false }
+  })
 
   constructor(session: string) { this.session = session }
 
   async restore() {
     const row = await call<[number, string] | null>('email/editor_checkpoint_get', { session: this.session })
     if (row) {
-      this.revision = this.written = row[0]
+      this.revision = row[0]
       const decoded = JSON.parse(row[1])
       if (decoded.version !== 1 || !decoded.drafts) throw new Error('Unsupported draft')
       this.state = decoded
@@ -42,26 +51,12 @@ export class MailCheckpoint {
     if (active) state.active = key
     else if (state.active === key) delete state.active
     this.revision++
-    void this.flush().catch(() => {})
-  }
-
-  flush(): Promise<void> {
-    if (this.pending) return this.pending.then(() => this.written < this.revision ? this.flush() : undefined)
-    if (this.written === this.revision) return Promise.resolve()
     this.saving = true
-    this.error = ''
-    this.pending = this.write().catch(e => { this.error = errorText(e); throw e })
-      .finally(() => { this.pending = undefined; this.saving = false })
-    return this.pending
+    this.writer.schedule()
+    if (!active) this.writer.background()
   }
 
-  private async write() {
-    while (this.written < this.revision) {
-      const revision = this.revision
-      await call('email/editor_checkpoint_save', { session: this.session, revision, state: JSON.stringify(this.state) })
-      this.written = revision
-    }
-  }
+  flush() { return this.writer.flush() }
 
   async finish(key: string, queued?: unknown) {
     await this.flush()
@@ -71,7 +66,9 @@ export class MailCheckpoint {
     delete this.state.drafts[key]
     if (this.state.active === key) delete this.state.active
     this.revision++
-    if (queued) this.written = this.revision
-    else await this.flush()
+    if (!queued) {
+      this.writer.schedule()
+      await this.flush()
+    }
   }
 }

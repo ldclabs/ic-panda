@@ -918,7 +918,7 @@ final class AccountNavigationTests: NavigationTestCase {
     func testCacheExplanationAndControlsInEnglishChineseFrenchAndArabic() {
         for (language, locale, account, dark) in [("en", "en_US", "Account", false), ("zh-Hans", "zh_CN", "账户", true), ("fr", "fr_FR", "Compte", false), ("ar", "ar_SA", "الحساب", true)] {
             let app = XCUIApplication()
-            app.launchArguments = ["--ui-testing", "-AppleLanguages", "(\(language))", "-AppleLocale", locale] + (dark ? ["--ui-dark"] : [])
+            app.launchArguments = ["--ui-testing", "--ui-cache-preview", "-AppleLanguages", "(\(language))", "-AppleLocale", locale] + (dark ? ["--ui-dark"] : [])
             app.launch()
             tab(app, symbol: "Glyph-account", title: account).tap()
             let advanced = app.buttons["account.advanced"]
@@ -932,6 +932,11 @@ final class AccountNavigationTests: NavigationTestCase {
             let clear = app.buttons["cache.clear"]
             XCTAssertTrue(clear.isHittable)
             XCTAssertFalse(clear.isEnabled, "a presentation fixture without a core cannot clear a real workspace")
+            for id in ["cache.send", "cache.replay", "cache.evict"] {
+                let control = app.switches[id]
+                XCTAssertTrue(control.waitForExistence(timeout: 5))
+                XCTAssertFalse(control.isEnabled)
+            }
             capture(app, name: "Encrypted cache explanation · \(language) · \(dark ? "dark" : "light")")
             app.terminate()
         }

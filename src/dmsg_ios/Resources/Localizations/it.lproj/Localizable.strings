@@ -402,6 +402,10 @@
 	<string>Mittente automatizzato</string>
 	<key>Automatic foreground sync</key>
 	<string>Sincronizzazione automatica in primo piano</string>
+	<key>Automatically clear email copies</key>
+	<string>Elimina automaticamente le copie delle email</string>
+	<key>Automatically send queued email</key>
+	<string>Invia automaticamente le email in coda</string>
 	<key>Available after</key>
 	<string>Disponibile dopo</string>
 	<key>Back</key>
@@ -694,6 +698,10 @@
 	<string>Cancella la selezione</string>
 	<key>Clear unconfirmed report?</key>
 	<string>Cancellare la segnalazione non confermata?</string>
+	<key>Clearable</key>
+	<string>Eliminabile</string>
+	<key>Cleared</key>
+	<string>Eliminato</string>
 	<key>Close</key>
 	<string>Chiudi</string>
 	<key>Close invitation</key>
@@ -1674,6 +1682,8 @@
 	<string>Mantieni il valore esistente</string>
 	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
 	<string>Conserva password, chiavi, note e contatti nella cassaforte post-quantistica. Scambia e-mail cifrate verificate con chiavi ICP, condividi file tramite link a scadenza e raccogli file caricati da chiunque via browser da Plus in su.</string>
+	<key>Keep remote version</key>
+	<string>Mantieni la versione remota</string>
 	<key>Keep what matters private.</key>
 	<string>Mantieni privato ciò che conta.</string>
 	<key>Key</key>
@@ -1882,6 +1892,8 @@
 	<string>Unisci i singoli campi</string>
 	<key>Message</key>
 	<string>Messaggio</string>
+	<key>Message body cleared. Reconnect to download it again.</key>
+	<string>Corpo del messaggio eliminato. Riconnettiti per scaricarlo di nuovo.</string>
 	<key>Message settings</key>
 	<string>Impostazioni messaggi</string>
 	<key>Message withdrawn</key>
@@ -2344,6 +2356,8 @@
 	<string>Incolla la richiesta mostrata dal nuovo dispositivo, controlla cosa chiede, poi conferma il suo ID dispositivo.</string>
 	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
 	<string>Paste vCard 3.0 / 4.0 (.vcf) content</string>
+	<key>Pause</key>
+	<string>Pausa</string>
 	<key>Pause notifications</key>
 	<string>Sospendi notifiche</string>
 	<key>Pause this agent</key>
@@ -2530,6 +2544,8 @@
 	<string>Proporre lo scongelamento</string>
 	<key>Proposer</key>
 	<string>Proponente</string>
+	<key>Protected</key>
+	<string>Protetto</string>
 	<key>Protected since root generation %lld</key>
 	<string>Protetto dalla generazione radice %lld</string>
 	<key>Protection</key>
@@ -2880,6 +2896,8 @@
 	<string>Riprovare la modifica originale</string>
 	<key>Retry original letter</key>
 	<string>Riprovare la lettera originale</string>
+	<key>Retry pending email changes</key>
+	<string>Riprova le modifiche email in sospeso</string>
 	<key>Retry preview</key>
 	<string>Riprova l'anteprima</string>
 	<key>Retry publication</key>

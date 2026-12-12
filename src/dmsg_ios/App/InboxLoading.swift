@@ -75,6 +75,8 @@ final class InboxLoading {
     static func message(_ error: Error) -> String {
         if case MobileError.Failure(let code) = error {
             switch code {
+            case "EMAIL_BODY_EVICTED":
+                return String(localized: "Message body cleared. Reconnect to download it again.")
             case "RECOVERY_INCOMPLETE":
                 return String(localized: "The inbox key has not synced to this device. Sync the device that enabled receiving, then retry here.")
             case "INTEGRITY_FAILED":

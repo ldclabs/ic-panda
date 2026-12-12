@@ -201,9 +201,8 @@ internal fun EmailComposeDialog(
         conflictedPqmailRecipients = emptyList()
         confirmForgetConflictKey = false
         val input = composeInput(confirmPlaintext, resetExpiredPqmail)
-        if (net.dmsg.android.core.canQueueEmail(input)) {
-            client.email.editors.edit(draftKey, draft)
-            client.email.queue(draftKey, input, onError = { code ->
+        if (client.email.counts.value.automaticSend && net.dmsg.android.core.canQueueEmail(input)) {
+            client.email.queue(draftKey, draft, input, onError = { code ->
                 sending = false
                 error = emailSendError(code)
             }) {

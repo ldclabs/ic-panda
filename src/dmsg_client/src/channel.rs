@@ -4866,6 +4866,8 @@ impl Client {
                     json!({
                         "message_id": id, "draft": queued.draft,
                         "created_at": queued.created_at, "file": queued.file,
+                        "needs_file_version": queued.file.as_ref().is_some_and(|file|
+                            !file["source"].as_str().is_some_and(|s| s.split_once('@').is_some_and(|(file,version)| is_hash(file) && is_hash(version)))) ,
                     }),
                 );
             }

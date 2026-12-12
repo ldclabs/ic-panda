@@ -3,6 +3,17 @@ import type { Catalog } from './en'
 
 export default {
   messages: {
+  "cacheClearable": "Можно очистить",
+  "cacheProtected": "Защищено",
+  "cacheCleared": "Очищено",
+  "autoSendMail": "Автоматически отправлять письма из очереди",
+  "autoReplayMail": "Повторять отложенные изменения в почте",
+  "autoEvictMail": "Автоматически удалять копии писем",
+  "keepRemoteMail": "Оставить версию с сервера",
+  "emailBodyEvicted": "Текст письма удалён. Подключитесь к сети, чтобы скачать его снова.",
+  "cacheTotal": "Итого",
+  "hidePaused": "Скрыть",
+  "mailPaused": "Приостановлена",
   "sortRelevance": "По релевантности",
   "matchedInNotes": "Совпадение в заметках",
   "matchedMember": "Участник: {name}",

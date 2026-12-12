@@ -402,6 +402,10 @@
 	<string>Automated sender</string>
 	<key>Automatic foreground sync</key>
 	<string>Automatic foreground sync</string>
+	<key>Automatically clear email copies</key>
+	<string>Automatically clear email copies</string>
+	<key>Automatically send queued email</key>
+	<string>Automatically send queued email</string>
 	<key>Available after</key>
 	<string>Available after</string>
 	<key>Back</key>
@@ -694,6 +698,10 @@
 	<string>Clear selection</string>
 	<key>Clear unconfirmed report?</key>
 	<string>Clear unconfirmed report?</string>
+	<key>Clearable</key>
+	<string>Clearable</string>
+	<key>Cleared</key>
+	<string>Cleared</string>
 	<key>Close</key>
 	<string>Close</string>
 	<key>Close invitation</key>
@@ -1674,6 +1682,8 @@
 	<string>Keep existing value</string>
 	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
 	<string>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</string>
+	<key>Keep remote version</key>
+	<string>Keep remote version</string>
 	<key>Keep what matters private.</key>
 	<string>Keep what matters private.</string>
 	<key>Key</key>
@@ -1882,6 +1892,8 @@
 	<string>Merge individual fields</string>
 	<key>Message</key>
 	<string>Message</string>
+	<key>Message body cleared. Reconnect to download it again.</key>
+	<string>Message body cleared. Reconnect to download it again.</string>
 	<key>Message settings</key>
 	<string>Message settings</string>
 	<key>Message withdrawn</key>
@@ -2344,6 +2356,8 @@
 	<string>Paste the request the new device shows, check what it asks for, then confirm its device ID.</string>
 	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
 	<string>Paste vCard 3.0 / 4.0 (.vcf) content</string>
+	<key>Pause</key>
+	<string>Pause</string>
 	<key>Pause notifications</key>
 	<string>Pause notifications</string>
 	<key>Pause this agent</key>
@@ -2530,6 +2544,8 @@
 	<string>Propose unfreezing</string>
 	<key>Proposer</key>
 	<string>Proposer</string>
+	<key>Protected</key>
+	<string>Protected</string>
 	<key>Protected since root generation %lld</key>
 	<string>Protected since root generation %lld</string>
 	<key>Protection</key>
@@ -2880,6 +2896,8 @@
 	<string>Retry original change</string>
 	<key>Retry original letter</key>
 	<string>Retry original letter</string>
+	<key>Retry pending email changes</key>
+	<string>Retry pending email changes</string>
 	<key>Retry preview</key>
 	<string>Retry preview</string>
 	<key>Retry publication</key>
