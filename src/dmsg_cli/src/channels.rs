@@ -50,6 +50,65 @@ struct Seen {
     pending: bool,
 }
 
+/// A single owner recovery scan per wake. A wake during a pass leaves one permit.
+pub(crate) async fn deliveries(daemon: Arc<Daemon>) {
+    use dmsg_client::hold::Unlocked;
+    use futures_util::{StreamExt, stream};
+    loop {
+        tokio::select! {
+            _ = daemon.deliveries.notified() => {},
+            _ = tokio::time::sleep(RETRY), if daemon.automatic_sync() => {},
+        }
+        if daemon.stopping() || daemon.local_mode().await {
+            continue;
+        }
+        let shared = daemon.hold();
+        let Ok(h) = Unlocked::new(&shared).await else {
+            continue;
+        };
+        let Ok(channels) = h.with(|c| c.channel_list()).await else {
+            continue;
+        };
+        for channel in channels {
+            if !channel.left && !channel.deletable_legacy_draft {
+                let result = h
+                    .with(|c| c.adopt_channel_outbox(&channel.id, dmsg_client::now_ms()))
+                    .await;
+                daemon.note_result("channel/adopt", &result);
+            }
+        }
+        let Ok(rows) = h
+            .with(|c| c.recoverable_intents(dmsg_client::now_ms()))
+            .await
+        else {
+            continue;
+        };
+        let mut grouped = BTreeMap::<String, Vec<String>>::new();
+        for row in rows {
+            grouped.entry(row.channel).or_default().push(row.id);
+        }
+        let d = &daemon;
+        let h = &h;
+        stream::iter(grouped)
+            .for_each_concurrent(READERS, |(channel, ids)| async move {
+                let _channel = d.turn(&format!("delivery:{channel}")).await;
+                for id in ids {
+                    if d.stopping() {
+                        break;
+                    }
+                    let _turn = d.message_turn(Some(&id)).await;
+                    let result = dmsg_client::outbox::send(h, &channel, &id).await;
+                    d.note_result("channel/recover", &result);
+                    d.emit("channel/changed", json!({"id":channel}));
+                    if result.is_err() {
+                        break;
+                    }
+                }
+            })
+            .await;
+    }
+}
+
 /// Read the channels the relay hints at and rotate the ones that wait for
 /// it, while the daemon is unlocked.
 pub async fn run(daemon: Arc<Daemon>) {

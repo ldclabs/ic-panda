@@ -132,6 +132,7 @@ internal fun ContactRecord.mailRecipients(projection: ContactProjection?): List<
 data class ContactProjectionEnvelope(
     val projection: ContactProjection,
     val pendingJobs: Int,
+    val lastError: String? = null,
 )
 
 data class ContactSafetyWarning(
@@ -319,7 +320,7 @@ fun parseContactProjectionEnvelope(value: JsonElement): ContactProjectionEnvelop
         standaloneBlockedAccounts = proj["standalone_blocked_accounts"]?.let { proj.strings("standalone_blocked_accounts") }.orEmpty(),
     )
     val pending = root.unsigned("pending_jobs")?.toInt() ?: 0
-    return ContactProjectionEnvelope(projection, pending)
+    return ContactProjectionEnvelope(projection, pending, root.text("last_error"))
 }
 
 fun parseContactSafetyReport(value: JsonElement): ContactSafetyReport {
@@ -358,6 +359,8 @@ class ContactsCoordinator(private val client: ClientController) {
     val projection = projectionValue.asStateFlow()
     private val pendingJobsValue = MutableStateFlow(0)
     val pendingJobs = pendingJobsValue.asStateFlow()
+    private val projectionFailureValue = MutableStateFlow<String?>(null)
+    val projectionFailure = projectionFailureValue.asStateFlow()
     internal var lastQuery = ""
         private set
     internal var lastFilter = "all"
@@ -382,6 +385,7 @@ class ContactsCoordinator(private val client: ClientController) {
             if (hits.accept(request, found)) {
                 projectionValue.value = env.projection
                 pendingJobsValue.value = env.pendingJobs
+                projectionFailureValue.value = env.lastError
                 groupsValue.value = groupList
             }
         }
@@ -488,6 +492,7 @@ class ContactsCoordinator(private val client: ClientController) {
         }, key = "contacts:block-external") { env ->
             projectionValue.value = env.projection
             pendingJobsValue.value = env.pendingJobs
+            projectionFailureValue.value = env.lastError
             browse()
             onDone()
         }
@@ -513,6 +518,7 @@ class ContactsCoordinator(private val client: ClientController) {
         }, key = "contacts:sync-projection") { env ->
             projectionValue.value = env.projection
             pendingJobsValue.value = env.pendingJobs
+            projectionFailureValue.value = env.lastError
             browse()
         }
     }
@@ -530,5 +536,6 @@ class ContactsCoordinator(private val client: ClientController) {
         groupsValue.value = emptyList()
         projectionValue.value = null
         pendingJobsValue.value = 0
+        projectionFailureValue.value = null
     }
 }

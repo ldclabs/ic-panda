@@ -14,6 +14,15 @@ struct MessagesView: View {
     @State private var confirmingBatchDelete = false
     private var emailFolder: EmailFolderKind { model.route.emailFolder }
     @State private var emails: [EmailSummaryData] = []
+    private struct QueuedEmail: Decodable, Identifiable {
+        let id: String
+        let subject: String
+        let state: String
+        let canCancel: Bool
+        let error: String?
+    }
+    @State private var queued: [QueuedEmail] = []
+    @State private var screenerDisplay = DisplayLoad()
     @State private var emailScreener: ScreenerStatusData?
     @State private var loadedEmailKey: EmailListKey?
     @State private var emailRead = 0
@@ -487,6 +496,32 @@ struct MessagesView: View {
             Button("Empty Trash", role: .destructive) { confirmingEmptyTrash = true }
                 .accessibilityIdentifier("email.empty-trash")
         }
+        if let pending = model.emailCounts?.pendingMarks, pending > 0 {
+            if (model.emailCounts?.conflictingMarks ?? 0) > 0 {
+                NoticeBar(text: InboxLoading.message(MobileError.Failure(code: "VERSION_CONFLICT")))
+            }
+            LabeledContent("Waiting to sync", value: pending.formatted())
+        }
+        if trimmedQuery.isEmpty && (emailFolder == .sent || emailFolder == .inbox) {
+            ForEach(queued) { row in
+                VStack(alignment: .leading) {
+                    Text(row.subject).font(.body)
+                    if let code = row.error {
+                        Text(InboxLoading.message(MobileError.Failure(code: code))).font(.footnote)
+                    } else { Text("Waiting to sync").font(.footnote) }
+                    if row.canCancel {
+                        Button("Cancel", role: .destructive) {
+                            Task {
+                                do {
+                                    try await model.engine?.emailCancelQueued(id: row.id)
+                                    await loadEmails(syncRemote: false)
+                                } catch { model.report(error) }
+                            }
+                        }.buttonStyle(.borderless)
+                    }
+                }
+            }
+        }
         if emailFolder == .screener, let pool = emailScreener {
             let used = ByteCountFormatter.string(fromByteCount: Int64(min(pool.usedBytes, UInt64(Int64.max))), countStyle: .binary)
             let max = ByteCountFormatter.string(fromByteCount: Int64(min(pool.maxBytes, UInt64(Int64.max))), countStyle: .binary)
@@ -823,7 +858,7 @@ struct MessagesView: View {
             _ = try await engine.emailsSync()
             guard epoch == model.epoch, mode == .email, !Task.isCancelled else { return }
             emailSyncFailed = false
-            if let status = try? await engine.emailScreenerStatus(), epoch == model.epoch, !Task.isCancelled {
+            if model.uiTesting, let status = try? await engine.emailScreenerStatus(), epoch == model.epoch, !Task.isCancelled {
                 emailScreener = try? model.decode(status)
             }
         } catch {
@@ -858,7 +893,18 @@ struct MessagesView: View {
             loadedEmailKey = key
             emailFailed = false
             let counts: EmailCountsData = try model.decode(try await engine.emailCounts())
-            if key == emailListKey, request == emailRead, !Task.isCancelled { model.emailCounts = counts }
+            guard key == emailListKey, request == emailRead, !Task.isCancelled else { return }
+            model.emailCounts = counts
+            if let core = model.engine, !model.uiTesting {
+                let rows: [QueuedEmail] = try model.decode(try await core.emailOutbox())
+                guard key == emailListKey, request == emailRead, !Task.isCancelled else { return }
+                queued = rows
+                if emailFolder == .screener {
+                    await screenerDisplay.load(model, kind: "email-screener") { (pool: ScreenerStatusData) in
+                        if key == emailListKey && request == emailRead { emailScreener = pool }
+                    }
+                }
+            }
         } catch {
             guard key == emailListKey, request == emailRead, !Task.isCancelled else { return }
             loadedEmailKey = key

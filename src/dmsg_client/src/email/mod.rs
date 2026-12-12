@@ -8,11 +8,13 @@
 //! - Encrypts `EmailHeaderIndex` and `SentMeta` under `VRK_g` for fast multi-device sync and
 //!   PQ Recovery Kit recovery, while projecting legacy private letters seamlessly.
 
+mod bodies;
 mod cache;
 #[cfg(test)]
 mod delivery_tests;
 pub mod maintenance;
 pub mod mime;
+mod mutations;
 pub mod operations;
 pub mod pqmail;
 mod thread;
@@ -26,7 +28,8 @@ pub use operations::{
     decide_screener_batch, email_key_publication, email_settings, empty_sent, empty_trash,
     ensure_and_publish_email_key, get_email, manage_email_alias, manage_email_domain,
     manage_email_domain_member, mark_email, mark_emails_batch, outbound_status, plan_email_send,
-    publish_email_key, screener_status, send_email, sync_emails, update_email_settings,
+    publish_email_key, screener_status, send_email, sync_emails, sync_mailbox,
+    update_email_settings,
 };
 pub use pqmail::{
     ExportedPqmailKeyBundle, OpenedPqmailMessage, PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
@@ -406,6 +409,12 @@ pub struct EmailMessageDetail {
 /// Unread & folder counts for the email sidebar / tab badges.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EmailFolderCounts {
+    /// Changes awaiting confirmation (including conflicts).
+    #[serde(default)]
+    pub pending_marks: usize,
+    /// Moves requiring a new choice after a competing remote edit.
+    #[serde(default)]
+    pub conflicting_marks: usize,
     /// Total messages in `inbox`.
     pub inbox: usize,
     /// Unread messages in `inbox`.
@@ -1212,6 +1221,7 @@ impl Client {
 
     fn apply_email_deletion(&self, email_id: &str, sent: bool) -> Result<()> {
         validate_email_id(email_id)?;
+        self.delete_email_patch(email_id, sent)?;
         let local = if sent {
             self.local_sent_id(email_id)?
         } else {
@@ -1240,12 +1250,32 @@ impl Client {
         let mut seen = BTreeSet::new();
         self.migrate_email_cache()?;
 
-        for key in self.workspace.store.sealed_keys(EMAIL_ITEM_PREFIX)? {
-            if let Ok(Some(cached)) = self.load_cached_email(&key[EMAIL_ITEM_PREFIX.len()..])
-                && seen.insert(cached.summary.email_id.clone())
-                && folder.is_none_or(|f| cached.summary.folder == f)
-            {
-                out.push(cached.summary);
+        self.keys()?;
+        // A list, folder counts and search often run back to back. Decrypt native rows once
+        // per unlocked snapshot. Legacy letters have independent writes and are re-read below.
+        let headers = match self.search_cache.email_headers() {
+            Some(rows) => rows,
+            None => {
+                let keys = self.workspace.store.sealed_keys(EMAIL_ITEM_PREFIX)?;
+                let mut rows = Vec::with_capacity(keys.len());
+                for key in &keys {
+                    if let Ok(Some(cached)) =
+                        self.load_cached_email(&key[EMAIL_ITEM_PREFIX.len()..])
+                    {
+                        rows.push(cached.summary);
+                    }
+                }
+                let rows: std::sync::Arc<[EmailMessageSummary]> = rows.into();
+                // Cap retained summaries at the largest measured mailbox. Larger lists remain readable.
+                if rows.len() == keys.len() && rows.len() <= 20_000 {
+                    self.search_cache.keep_email_headers(rows.clone());
+                }
+                rows
+            }
+        };
+        for summary in headers.iter() {
+            if seen.insert(summary.email_id.clone()) && folder.is_none_or(|f| summary.folder == f) {
+                out.push(summary.clone());
             }
         }
 
@@ -1273,6 +1303,7 @@ impl Client {
     /// Excludes self-authored and blocked-account entries from `inbox_unread`.
     pub fn email_counts(&self) -> Result<EmailFolderCounts> {
         let mut counts = EmailFolderCounts::default();
+        (counts.pending_marks, counts.conflicting_marks) = self.email_patch_counts()?;
         let me = self.account()?.id.to_string();
         let blocked = self.blocked_account_set()?;
         for item in self.emails_list(None)? {
@@ -1465,6 +1496,12 @@ impl Client {
         }
 
         let cached = self.load_cached_email(email_id)?.ok_or(Error::NotFound)?;
+        if !cached.body_cached && self.body_evicted(email_id)? {
+            return Err(Error::RecoveryIncomplete);
+        }
+        if cached.body_cached {
+            let _ = self.touch_email_body(email_id, now_ms());
+        }
         let body = self
             .load_cached_email_body(email_id)?
             .unwrap_or(CachedEmailBody {
@@ -1751,7 +1788,42 @@ mod tests {
     }
 
     #[test]
-    fn email_key_ring_init_rotation_and_payload_roundtrip() {
+    fn email_queue_consumes_one_editor_revision_and_replays_its_receipt() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let to = c.account().unwrap().id.to_string();
+        let input = |target: &str| -> ComposeEmailInput {
+            serde_json::from_value(
+                serde_json::json!({"to":[target],"subject":"queued","text":"test body"}),
+            )
+            .unwrap()
+        };
+        let editor = r#"{"version":1,"active":"a","drafts":{"a":{},"b":{}}}"#;
+        c.save_email_editor_checkpoint(1, editor).unwrap();
+        assert!(c.queue_email(input("outside@example.org"), "a", 1).is_err());
+        assert!(c.queue_email(input(&to), "a", 2).is_err());
+        assert_eq!(c.email_editor_checkpoint().unwrap().unwrap().1, editor);
+        let receipt = c.queue_email(input(&to), "a", 1).unwrap();
+        assert_eq!(c.queue_email(input(&to), "a", 1).unwrap(), receipt);
+        assert_eq!(
+            c.queue_email(input(&to), "b", 1),
+            Err(Error::IdempotencyConflict)
+        );
+        let (revision, state) = c.email_editor_checkpoint().unwrap().unwrap();
+        assert_eq!(revision, 2);
+        let state: serde_json::Value = serde_json::from_str(&state).unwrap();
+        assert_eq!(state["drafts"], serde_json::json!({"b":{}}));
+        assert!(state["active"].is_null());
+        assert_eq!(c.email_outbox().unwrap().as_array().unwrap().len(), 1);
+        c.cancel_queued_email(receipt["id"].as_str().unwrap())
+            .unwrap();
+        assert_eq!(c.email_outbox().unwrap(), serde_json::json!([]));
+        assert_eq!(c.queue_email(input(&to), "a", 1).unwrap(), receipt);
+        assert_eq!(c.email_outbox().unwrap(), serde_json::json!([]));
+    }
+
+    #[tokio::test]
+    async fn email_key_ring_init_rotation_and_payload_roundtrip() {
         let dir = crate::testing::TempDir::new();
         let mut c = crate::testing::unlocked(&dir.0, false, None);
         let me = c.account().unwrap().id.to_string();
@@ -1935,6 +2007,29 @@ mod tests {
                 .unwrap()
                 .contains("tracker.test")
         );
+
+        // A local-only body stays readable after clear, even with a usable key.
+        assert_eq!(c.email_body_status().unwrap()["clearable_records"], 0);
+        c.clear_email_bodies().unwrap();
+        assert!(c.load_cached_email_body(&email_id).unwrap().is_some());
+        let mut item = c.load_cached_email(&email_id).unwrap().unwrap();
+        item.summary.source = "sent".into();
+        item.summary.stored_at = now_ms();
+        item.email_key_gen = None;
+        item.wrapped_mek = None;
+        item.inline_ciphertext = Some(b64(&ciphertext));
+        c.save_cached_email(&item).unwrap();
+        let generation = c.email_body_generation();
+        c.clear_email_bodies().unwrap();
+        assert_ne!(generation, c.email_body_generation());
+        assert!(c.body_evicted(&email_id).unwrap());
+        assert!(c.load_cached_email_body(&email_id).unwrap().is_none());
+        assert!(!c.load_cached_email(&email_id).unwrap().unwrap().body_cached);
+        assert_eq!(c.search_emails("houliangzi", None, 10).unwrap().len(), 1);
+        let restored = get_email(&c.hold(), &email_id, false).await.unwrap();
+        assert_eq!(restored.text, payload.text);
+        assert!(!c.body_evicted(&email_id).unwrap());
+        assert!(c.load_cached_email_body(&email_id).unwrap().is_some());
 
         // 6. Legacy outgoing letter with empty text projects as legacy_body_unrecoverable = true.
         let keys = c.keys().unwrap();
@@ -3281,6 +3376,119 @@ mod tests {
         );
     }
 
+    fn sample_email(me: &str, id: &str, folder: &str, read: bool) -> CachedEmailItem {
+        CachedEmailItem {
+            summary: EmailMessageSummary {
+                email_id: id.into(),
+                folder: folder.into(),
+                source: "dmsg_internal".into(),
+                from: "alice".into(),
+                sender_account: Some("dbejn3uu97gecq800000".into()),
+                mail_from: None,
+                rcpt_to: Some(me.to_owned()),
+                to: vec![me.to_owned()],
+                subject: format!("Subject {id}"),
+                snippet: "hello".into(),
+                date_ms: 1_700_000_000_200,
+                stored_at: 1_700_000_000_200,
+                read,
+                starred: false,
+                has_attachments: false,
+                bytes: 64,
+                security_tier: EmailSecurityTier::DmsgE2eePq,
+                pq_effective: true,
+                signature_verified: true,
+                post_quantum_signed: true,
+                dmarc_pass: None,
+                expires_at: None,
+                thread_id: None,
+                legacy_body_unrecoverable: false,
+                spoof_warnings: Vec::new(),
+                wire_format: Some("dmsg-email/1".into()),
+                is_bcc_copy: false,
+            },
+            upload_id: None,
+            email_key_gen: None,
+            wrapped_mek: None,
+            mek_b64: None,
+            inline_ciphertext: None,
+            auth_results: None,
+            evidence: None,
+            cc: Vec::new(),
+            bcc: Vec::new(),
+            in_reply_to: None,
+            message_id: None,
+            references: Vec::new(),
+            body_cached: true,
+        }
+    }
+
+    #[test]
+    fn header_cache_follows_local_mutations_deletions_and_lock() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let me = c.account().unwrap().id.to_string();
+        let id = "53".repeat(32);
+        let row = sample_email(&me, &id, "inbox", false);
+        c.save_cached_email(&row).unwrap();
+        assert_eq!(c.emails_list(None).unwrap().len(), 1);
+        assert!(c.search_cache.email_headers().is_some());
+        c.queue_email_patch(&id, Some("archive"), None, Some(true))
+            .unwrap();
+        assert!(c.search_cache.email_headers().is_none());
+        assert!(c.emails_list(Some("inbox")).unwrap().is_empty());
+        assert!(c.emails_list(Some("archive")).unwrap()[0].starred);
+        c.apply_email_deletion(&id, false).unwrap();
+        assert!(c.emails_list(None).unwrap().is_empty());
+        c.lock();
+        assert!(c.search_cache.email_headers().is_none());
+        assert!(c.emails_list(None).is_err());
+    }
+
+    #[test]
+    #[ignore = "local profiling with 20,000 synthetic encrypted headers"]
+    fn offline_mailbox_scale() {
+        use std::time::Instant;
+        let dir = crate::testing::TempDir::new();
+        let c = crate::testing::unlocked(&dir.0, false, None);
+        let me = c.account().unwrap().id.to_string();
+        let mut start = 0;
+        for end in [100, 1_000, 20_000] {
+            c.workspace
+                .store
+                .atomic(|_| {
+                    for i in start..end {
+                        let mut item = sample_email(&me, &format!("{i:064x}"), "inbox", true);
+                        item.body_cached = false;
+                        c.save_cached_email(&item)?;
+                    }
+                    Ok(())
+                })
+                .unwrap();
+            start = end;
+            let t = Instant::now();
+            assert_eq!(c.emails_list(Some("inbox")).unwrap().len(), end);
+            let cold = t.elapsed().as_millis();
+            let mut samples = vec![];
+            for _ in 0..10 {
+                let t = Instant::now();
+                let list = c.emails_list(Some("inbox")).unwrap();
+                samples.push(t.elapsed().as_millis());
+                assert_eq!(list.len(), end);
+            }
+            samples.sort_unstable();
+            let t = Instant::now();
+            let hits = c.search_emails("alice", Some("inbox"), 20).unwrap();
+            assert!(!hits.is_empty());
+            eprintln!(
+                "headers={end} cold_ms={cold} n=10 list_p50_ms={} list_p95_ms={} search_ms={}",
+                samples[4],
+                samples[9],
+                t.elapsed().as_millis()
+            );
+        }
+    }
+
     #[tokio::test]
     async fn mark_email_bridges_legacy_letters_and_batch_reports_mixed_outcomes() {
         use serde_json::Value as Json;
@@ -3322,50 +3530,26 @@ mod tests {
                 &json!({"recipient": "dbejn3uu97gecq800000", "text": "sent legacy", "sent_at": 1_700_000_000_050u64}),
             )
             .unwrap();
-        let make_cached = |id: &str, folder: &str, read: bool| CachedEmailItem {
-            summary: EmailMessageSummary {
-                email_id: id.into(),
-                folder: folder.into(),
-                source: "dmsg_internal".into(),
-                from: "alice".into(),
-                sender_account: Some("dbejn3uu97gecq800000".into()),
-                mail_from: None,
-                rcpt_to: Some(me.clone()),
-                to: vec![me.clone()],
-                subject: format!("Subject {id}"),
-                snippet: "hello".into(),
-                date_ms: 1_700_000_000_200,
-                stored_at: 1_700_000_000_200,
-                read,
-                starred: false,
-                has_attachments: false,
-                bytes: 64,
-                security_tier: EmailSecurityTier::DmsgE2eePq,
-                pq_effective: true,
-                signature_verified: true,
-                post_quantum_signed: true,
-                dmarc_pass: None,
-                expires_at: None,
-                thread_id: None,
-                legacy_body_unrecoverable: false,
-                spoof_warnings: Vec::new(),
-                wire_format: Some("dmsg-email/1".into()),
-                is_bcc_copy: false,
-            },
-            upload_id: None,
-            email_key_gen: None,
-            wrapped_mek: None,
-            mek_b64: None,
-            inline_ciphertext: None,
-            auth_results: None,
-            evidence: None,
-            cc: Vec::new(),
-            bcc: Vec::new(),
-            in_reply_to: None,
-            message_id: None,
-            references: Vec::new(),
-            body_cached: true,
-        };
+        let make_cached = |id: &str, folder: &str, read: bool| sample_email(&me, id, folder, read);
+        // A retry must not erase a newer read/star, nor silently override a conflicting move.
+        let pending_id = "44".repeat(32);
+        let mut remote = make_cached(&pending_id, "inbox", true);
+        c.save_cached_email(&remote).unwrap();
+        c.queue_email_patch(&pending_id, Some("archive"), None, Some(true))
+            .unwrap();
+        c.queue_email_patch(&pending_id, None, Some(false), None)
+            .unwrap();
+        remote.summary.folder = "trash".into();
+        c.observe_email_flags(&mut remote).unwrap();
+        assert_eq!(remote.summary.folder, "trash");
+        assert!(!remote.summary.read && remote.summary.starred);
+        let mut again = make_cached(&pending_id, "trash", true);
+        c.observe_email_flags(&mut again).unwrap();
+        assert_eq!(again.summary.folder, "trash");
+        assert_eq!(c.email_patch_counts().unwrap(), (1, 1));
+        c.apply_email_deletion(&pending_id, false).unwrap();
+        assert_eq!(c.email_patch_counts().unwrap(), (0, 0));
+        assert!(c.load_cached_email(&pending_id).unwrap().is_none());
         c.save_cached_email(&make_cached(&regular_ok, "inbox", false))
             .unwrap();
         c.save_cached_email(&make_cached(&regular_fail, "inbox", false))

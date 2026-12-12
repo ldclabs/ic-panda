@@ -3,6 +3,8 @@
   import TextField from '../../components/TextField.svelte'
   import { validDateText, type TextInputType } from '../../components/form-values'
   import { DropdownMenu } from 'bits-ui'
+  import type { VaultCheckpoint } from './checkpoint.svelte'
+  import Notice from '../../components/page/Notice.svelte'
   import { tick, untrack } from 'svelte'
   import { localeDir } from '../../../shared/locales'
   import Icon from '../../components/Icon.svelte'
@@ -39,6 +41,9 @@
    */
   let {
     kind,
+    checkpoint,
+    target = null,
+    base = null,
     initial,
     edit = false,
     busy = false,
@@ -48,6 +53,9 @@
     onCancel
   }: {
     kind: ItemType
+    checkpoint?: VaultCheckpoint
+    target?: string | null
+    base?: string | null
     initial: { title: string; tags: string[]; notes: string; fields: Field[]; files: string[] }
     edit?: boolean
     busy?: boolean
@@ -59,11 +67,15 @@
 
   // The form starts from `initial` once; later changes of it are the view's.
   const start = untrack(() => ({ ...initial, edit }))
-  let title = $state(start.title)
-  let tags = $state<string[]>([...start.tags])
-  let notes = $state(start.notes)
-  let files = $state<string[]>([...start.files])
-  let fields = $state<Draft[]>(start.edit ? toDrafts(start.fields) : start.fields.map((f) => ({ ...f })))
+  const restored = untrack(() => checkpoint?.draft?.item_id === target ? checkpoint.form : null)
+  const values = restored ? JSON.parse(restored.input) : {
+    ...start, tags: [...start.tags], files: [...start.files], fields: start.edit ? toDrafts(start.fields) : start.fields.map(f => ({ ...f }))
+  }
+  let title = $state<string>(values.title)
+  let tags = $state<string[]>(values.tags)
+  let notes = $state<string>(values.notes)
+  let files = $state<string[]>(values.files)
+  let fields = $state<Draft[]>(values.fields)
   let sectionOpen = $state<Set<number>>(new Set(start.fields.flatMap((f, i) => (f.section ? [i] : []))))
   let names = $state<Record<string, string>>({})
   let picking = $state(false)
@@ -75,9 +87,11 @@
   }
 
   const snapshot = (value: unknown) => JSON.stringify(value)
-  const first = snapshot({ title: start.title, tags: start.tags, notes: start.notes, files: start.files, fields: start.edit ? toDrafts(start.fields) : start.fields })
+  const first = restored?.initial ?? snapshot({ title: start.title, tags: start.tags, notes: start.notes, files: start.files, fields: start.edit ? toDrafts(start.fields) : start.fields })
   $effect(() => {
-    dirty = snapshot({ title, tags, notes, files, fields }) !== first
+    const input = snapshot({ title, tags, notes, files, fields })
+    dirty = input !== first
+    untrack(() => checkpoint?.update(kind, input, first, target, base))
   })
 
   // Attached files by name, each asked for once; one no longer in the library says so.
@@ -218,6 +232,13 @@
   {/if}
 {/snippet}
 
+{#if checkpoint?.error}
+  <Notice tone="danger">{checkpoint.error}
+    {#snippet action()}<button class={buttonClass('subtle', 'xs')} onclick={() => checkpoint?.persist()}>{t('retry')}</button>{/snippet}
+  </Notice>
+{:else if checkpoint?.draft}
+  <span role="status" class="text-caption text-muted">{checkpoint.saving ? t('waiting') : t('savedOnDevice')}</span>
+{/if}
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (Shortcuts bubble from the form controls.) -->
 <fieldset class="m-0 grid min-w-0 gap-3 border-0 p-0" disabled={busy} onkeydown={onKey} data-testid="vault-form">
   <label class="grid gap-1 text-callout text-muted">

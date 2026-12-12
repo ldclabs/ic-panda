@@ -29,6 +29,7 @@
   import { focus } from './vault/focus.svelte'
   import Import from './vault/Import.svelte'
   import Backup from './vault/Backup.svelte'
+  import { VaultCheckpoint } from './vault/checkpoint.svelte'
   import Inspector from './vault/Inspector.svelte'
   import NewItem from './vault/NewItem.svelte'
   import Row from './vault/Row.svelte'
@@ -120,7 +121,9 @@
   let list = $state<HTMLElement | null>(null)
 
   const unlocked = $derived(status?.state === 'unlocked')
-  const sessionKey = $derived(`${status?.account ?? ''}:${status?.state ?? ''}`)
+  let checkpoint = $state<VaultCheckpoint>()
+  let restoreAttempt = $state(0)
+  const sessionKey = $derived(`${status?.account ?? ''}:${status?.state ?? ''}:${status?.session ?? ''}`)
   const trash = $derived(scope === 'trash')
   const facets = $derived(count(entries))
   const conflicted = $derived(new Set(conflicts.map((c) => c.copy.id)))
@@ -272,6 +275,7 @@
   // Neither an old read nor a saved selection crosses a lock/account switch.
   $effect(() => {
     void sessionKey
+    void restoreAttempt
     untrack(() => {
       generation += 1
       entries = trashed = conflicts = findings = []
@@ -286,7 +290,24 @@
       trashError = ''
       healthStatus = 'loading'
       error = unlocked ? '' : 'LOCKED'
-      if (unlocked) void reload()
+      checkpoint = undefined
+      if (unlocked && status?.draft_checkpoints) {
+        const at = generation
+        const editor = new VaultCheckpoint(status.session)
+        void editor.restore().then(async draft => {
+          if (!valid(at)) return
+          checkpoint = editor
+          await reload()
+          if (!valid(at) || !draft) return
+          if (draft.item_id) {
+            if (!entries.some(row => row.id === draft.item_id && !isManaged(row.item))) return
+            scope = 'all'
+            query = ''
+            selected = draft.item_id
+            editing = true
+          } else creating = true
+        }).catch(e => { if (valid(at)) { error = errorText(e); loaded = true } })
+      } else if (unlocked) void reload()
     })
   })
 
@@ -416,6 +437,11 @@
       leaving = next
       return
     }
+    if (editing && checkpoint?.draft) {
+      leaving = next
+      void leave()
+      return
+    }
     editing = false
     next()
   }
@@ -429,7 +455,9 @@
     else finishEditing(open)
   }
 
-  function leave() {
+  async function leave() {
+    try { await checkpoint?.discard() }
+    catch (e) { toast(() => errorText(e)); return }
     const next = leaving
     leaving = null
     editing = false
@@ -580,7 +608,7 @@
       }
       return
     }
-    if (key === 'n' && unlocked) {
+    if (key === 'n' && unlocked && (!status.draft_checkpoints || checkpoint)) {
       event.preventDefault()
       finishEditing(() => { if (trash) scope = 'all'; creating = true })
     } else if (key === 'f' && search && !workflow) {
@@ -731,6 +759,12 @@
 <div class="@container relative flex h-full min-h-0" data-testid="vault">
   {#if error === 'LOCKED'}
     <Locked {status} testid="vault-locked" />
+  {:else if status?.draft_checkpoints && !checkpoint}
+    {#if error}
+      <Notice tone="danger">{error}
+        {#snippet action()}<button class={buttonClass('subtle','sm')} onclick={() => restoreAttempt++}>{t('retry')}</button>{/snippet}
+      </Notice>
+    {:else}<span role="status" class="p-4 text-body text-muted">{t('loading')}</span>{/if}
   {:else}
     <aside class="hidden w-[184px] shrink-0 flex-col border-e border-line bg-paper-dim @min-[860px]:flex">
       <Filters {workflows} {scope} {workflow} onScope={pickScope} onWorkflow={() => pickScope('workflow:' + (lastWorkflow && workflows.includes(lastWorkflow) ? lastWorkflow : workflows[0]))} {facets} flagged={flagged.size} onAccess={status?.account_kind === 'local' ? undefined : (tag) => (accessTag = tag)} onNearbyReceive={unlocked ? () => finishEditing(() => { nearby = { mode: 'receive' } }) : undefined} />
@@ -911,6 +945,7 @@
       {:else if current}
         {#key current.id}
           <Inspector
+            {checkpoint}
             entry={current}
             canShare={status?.account_kind !== 'local'}
             conflict={conflicted.has(current.id)}
@@ -939,7 +974,7 @@
   {/if}
 </div>
 
-<NewItem bind:open={creating} {mod} {templates} {templateError} {scope} retryTemplates={loadTemplates} onSaved={saved} />
+<NewItem {checkpoint} bind:open={creating} {mod} {templates} {templateError} {scope} retryTemplates={loadTemplates} onSaved={saved} />
 <Import bind:open={importing} />
 <Backup bind:open={backingUp} account={status?.account ?? ''}/>
 <Conflict bind:open={comparing} {conflicts} start={compareFrom} />

@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { display, watchDisplays, type Mode } from '../display.svelte'
   import { onDestroy, untrack } from 'svelte'
+  import DisplayNotice from '../components/DisplayNotice.svelte'
   import Checkbox from '../components/Checkbox.svelte'
   import Confirm from '../components/Confirm.svelte'
   import ContactPicker from '../components/ContactPicker.svelte'
@@ -115,11 +117,11 @@
     return `${word}-${suffix}`
   }
 
-  const refreshSettings = single(async () => {
+  const refreshSettings = single(async (mode: Mode = 'swr') => {
     if (!unlocked) return
     error = ''
     try {
-      const result = await call<any>('email/settings_get', {})
+      const result = await display('email/settings_get', {}, mode)
       if (alive && unlocked) settings = result
     } catch (e) {
       error = errorText(e)
@@ -471,7 +473,10 @@
   })
 
   $effect(() => {
-    if (unlocked) untrack(() => void refreshSettings())
+    if (unlocked) {
+      untrack(() => void refreshSettings())
+      return watchDisplays(['email-settings'], (mode) => refreshSettings(mode))
+    }
     else claimedRecords.clear()
   })
   onDestroy(() => { alive = false })
@@ -482,9 +487,10 @@
 {:else}
   <div class="grid min-w-0 gap-8" bind:clientWidth={width} data-testid="email-settings-view">
     {#if error}
-      <Notice tone="danger">{error}{#snippet action()}<button class={buttonClass('subtle','sm')} onclick={refreshSettings}>{t('retry')}</button>{/snippet}</Notice>
+      <Notice tone="danger">{error}{#snippet action()}<button class={buttonClass('subtle','sm')} onclick={() => refreshSettings('fresh')}>{t('retry')}</button>{/snippet}</Notice>
     {/if}
 
+    {#if settings}<DisplayNotice methods={['email/settings_get']} />{/if}
     {#if settings && (settings.excess_aliases > 0 || settings.excess_domains > 0)}
       <Notice tone="warn" testid="email-settings-downgrade-notice">
         {settings.outbound_allowed ? t('emailDowngradePaidNotice') : t('emailDowngradeFreeNotice')}

@@ -1695,10 +1695,16 @@ impl MobileEngine {
     ) -> Result<SentMessage> {
         let generation = self.host.generation();
         let turn = self.read_turns.lane(&format!("message-send:{channel}"));
+        let lanes = self.read_turns.clone();
         let message = operation
             .run(self.held(move |h| {
                 Box::pin(async move {
                     let _turn = turn.lock().await;
+                    let _permit = lanes
+                        .deliveries
+                        .acquire()
+                        .await
+                        .map_err(|_| Error::Locked)?;
                     let value = dmsg_client::outbox::send(h, &channel, &message_id).await?;
                     let message: dmsg_client::channel::Message =
                         serde_json::from_value(value["message"].clone())

@@ -162,7 +162,7 @@ pub(crate) async fn inbox_run(d: Arc<Daemon>) {
                     }
                 }
             }
-            let result = dmsg_client::email::sync_emails(&h).await;
+            let result = dmsg_client::email::sync_mailbox(&h, d.automatic_sync()).await;
             d.note_result("notifications/email", &result);
             if result
                 .as_ref()

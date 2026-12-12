@@ -43,6 +43,10 @@ pub(crate) fn supports(method: &str) -> bool {
             | "inbox/policy"
             | "files/storage"
             | "files/cloud_usage"
+            | "device/key"
+            | "email/settings_get"
+            | "email/screener_status"
+            | "email/outbound_status"
     )
 }
 
@@ -64,6 +68,8 @@ pub(crate) fn invalidates(method: &str) -> &'static [Kind] {
             Kind::Wallets,
             Kind::Account,
             Kind::Summary,
+            Kind::HardwareSecurity,
+            Kind::EmailPublication,
             Kind::Recovery,
             Kind::Plan,
             Kind::Handles,
@@ -104,6 +110,10 @@ fn resource(method: &str, params: &Value) -> Result<Resource> {
         "inbox/policy" => Kind::Inbox,
         "files/storage" => Kind::Storage,
         "files/cloud_usage" => Kind::Usage,
+        "device/key" => Kind::HardwareSecurity,
+        "email/settings_get" => Kind::EmailSettings,
+        "email/screener_status" => Kind::Screener,
+        "email/outbound_status" => Kind::Outbound,
         _ => {
             return Err(dmsg_types::invalid(
                 "display mode is not supported by this method",
@@ -135,6 +145,14 @@ pub(crate) struct Snapshots {
 }
 
 impl Snapshots {
+    pub(crate) fn network_returned(&self) {
+        self.queue
+            .lock()
+            .expect("snapshots")
+            .failed
+            .retain(|_, (_, code)| code != "NETWORK_UNAVAILABLE");
+    }
+
     pub(crate) fn clear(&self) {
         *self.queue.lock().expect("snapshots") = Queue::default();
     }
@@ -159,7 +177,7 @@ impl Daemon {
         h.with(|c| {
             c.check_display_session(session)?;
             let now = now_ms();
-            let saved = c.cache_read(r.kind, &r.id)?;
+            let saved = dmsg_client::snapshot::observation(c, r.kind, &r.id)?;
             let stale = saved
                 .as_ref()
                 .is_none_or(|s| display::stale(s.observed_at_ms, r.kind.ttl(), now));

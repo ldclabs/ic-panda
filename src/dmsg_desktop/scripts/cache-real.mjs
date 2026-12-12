@@ -92,6 +92,36 @@ try {
   await page.getByTestId('security-policy-edit').click()
   assert.equal(await field.inputValue(), '5')
   assert.equal(await page.evaluate(() => Object.keys(localStorage).some((key) => /cache|profile|names/.test(key))), false)
+  // The real SQLite workspace and owner RPC must agree on draft consumption across a lock.
+  const rpc = (method, params = {}) => page.evaluate(([name, args]) => window.dmsg.call(name, args), [method, params])
+  const previous = (await rpc('daemon/status')).session
+  const draft = { id: '98'.repeat(32), item_id: null, base_revision: null, active: true, revision: 1,
+    form: JSON.stringify({ version: 1, kind: 'note', input: 'offline-editor-fixture' }) }
+  const state = JSON.stringify({ version: 1, active: 'compose', drafts: { compose: { input: 'synthetic' } } })
+  await rpc('email/editor_checkpoint_save', { session: previous, revision: 1, state })
+  assert.equal(await rpc('vault/draft_save', { session: previous, draft }), true)
+  await rpc('cache/clear')
+  await rpc('session/lock')
+  await assert.rejects(rpc('vault/draft_list', { session: previous }))
+  await rpc('session/unlock', { fast: true })
+  const { session, account } = await rpc('daemon/status')
+  assert.notEqual(previous, session)
+  await assert.rejects(rpc('email/editor_checkpoint_save', { session: previous, revision: 99, state }))
+  assert.deepEqual(await rpc('email/editor_checkpoint_get', { session }), [1, state])
+  assert.equal((await rpc('vault/draft_list', { session }))[0].id, draft.id)
+  const commit = { session, draft, type: 'note', changes: { title: 'Offline note' } }
+  const item = await rpc('vault/draft_commit', commit)
+  assert.equal((await rpc('vault/draft_commit', commit)).id, item.id)
+  assert.equal(await rpc('vault/draft_save', { session, draft }), false)
+  assert.deepEqual(await rpc('vault/draft_list', { session }), [])
+  const enqueue = { session, revision: 1, draft: 'compose', input: { to: [account], subject: 'Local queue', text: 'synthetic' } }
+  const job = await rpc('email/queue', enqueue)
+  assert.deepEqual(await rpc('email/queue', enqueue), job)
+  assert.equal((await rpc('email/outbox', { session })).length, 1)
+  await rpc('email/cancel_queued', { session, id: job.id })
+  assert.deepEqual(await rpc('email/outbox', { session }), [])
+  assert.equal((await rpc('email/editor_checkpoint_get', { session }))[0], 2)
+  console.log('Owner checkpoints, same-account unlock fence, cache clear and idempotent commit passed')
   const sorted = [...times].sort((a,b) => a-b)
   const p95 = sorted[Math.ceil(sorted.length * .95) - 1]
   const warm = times.slice(1).sort((a,b) => a-b)

@@ -206,6 +206,9 @@ import net.dmsg.android.core.*
         Section(footer = str(R.string.text_this_clears_encrypted_display_copies_that_can_be_refreshed_vault_7af3f03)) {
             ListRow(str(R.string.text_cached_data_on_this_device_0b0207b), icon = Icons.Outlined.Storage,
                 value = usage.valueOrNull()?.let { fileSize(it.bytes) } ?: "—")
+            usage.valueOrNull()?.mailBytes?.takeIf { it > 0uL }?.let { bytes ->
+                ListRow(str(R.string.email_title), icon = Icons.Outlined.Storage, value = fileSize(bytes))
+            }
         }
         OutlinedButton(
             onClick = { confirming = true },

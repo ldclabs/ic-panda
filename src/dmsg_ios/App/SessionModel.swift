@@ -1047,7 +1047,10 @@ final class SessionModel {
         }
         if unlockRetryDue {
             unlockRetryDue = false
-            _ = try? await engine.retrySyncEarly(network: false)
+            if automaticSyncEnabled {
+                _ = try? await engine.retrySyncEarly(network: false)
+                await recoverMessages()
+            }
         }
         let automatic = automaticSyncEnabled
         if automatic && !syncIntroduced.contains(account) {
@@ -1277,9 +1280,14 @@ final class SessionModel {
         guard let engine, unlocked, !concealed else { return }
         async let receipts: Void = purchases.networkReturned(self)
         if redial { engine.reconnectHints() }
-        _ = try? await engine.retrySyncEarly(network: true)
-        engine.requestContentSync()
-        await recoverMessages()
+        if automaticSyncEnabled {
+            let current = epoch
+            _ = try? await engine.retrySyncEarly(network: true)
+            guard current == epoch, unlocked, !concealed else { return }
+            engine.requestContentSync()
+            if redial { requestEmailSync() }
+            await recoverMessages()
+        }
         await receipts
     }
 
@@ -1288,7 +1296,7 @@ final class SessionModel {
     private func recoverMessages() async {
         guard let engine else { return }
         let current = epoch
-        guard let waiting = try? await engine.recoverableMessages(), current == epoch else { return }
+        guard let waiting = try? await engine.recoverableMessages(), current == epoch, unlocked, !concealed, !Task.isCancelled else { return }
         for row in waiting where !messageSending.contains(row.message.id) {
             deliverMessage(channel: row.channel, item: row.message)
         }
@@ -1467,10 +1475,10 @@ final class SessionModel {
             }
             do { for draft in vaultDrafts { _ = try await engine.checkpointVaultDraft(draft: draft) } }
             catch { self?.reportBackground(error) }
-            for row in (try? await engine.recoverableMessages()) ?? [] {
-                _ = try? await engine.sendMessage(channel: row.channel, messageId: row.message.id, operation: operation)
-            }
             if syncing {
+                for row in (try? await engine.recoverableMessages()) ?? [] {
+                    _ = try? await engine.sendMessage(channel: row.channel, messageId: row.message.id, operation: operation)
+                }
                 _ = try? await engine.flushContent(operation: operation)
             }
             // The read position goes last; the next read reports it if time runs out.

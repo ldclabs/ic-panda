@@ -196,17 +196,7 @@ impl Daemon {
                 })
                 .await
             }
-            "contacts/projection" => {
-                hold.with(|c| {
-                    let projection = c.cached_contact_projection()?;
-                    let pending = c.pending_contact_projection_jobs()?;
-                    Ok(json!({
-                        "projection": projection,
-                        "pending_jobs": pending.len(),
-                    }))
-                })
-                .await
-            }
+            "contacts/projection" => hold.with(|c| c.contact_projection_status()).await,
             "contacts/sync_projection" => {
                 let projection = sync_contact_projections(&hold).await?;
                 let pending = hold

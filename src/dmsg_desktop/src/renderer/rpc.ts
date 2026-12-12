@@ -49,7 +49,11 @@ export async function bridge<T = any>(work: () => Promise<unknown>): Promise<T> 
  * `$state` arrays and objects are proxies, which the bridge cannot clone.
  */
 export const call = <T = any>(method: string, params?: unknown): Promise<T> =>
-  bridge<T>(() => window.dmsg.call(method, params === undefined ? undefined : JSON.parse(JSON.stringify(params))))
+  bridge<T>(() => {
+    // Editors may submit their latest revision, but locking never waits for them.
+    if (method === 'session/lock') window.dispatchEvent(new Event('dmsg-before-lock'))
+    return window.dmsg.call(method, params === undefined ? undefined : JSON.parse(JSON.stringify(params)))
+  })
 
 export function code(error: unknown): string {
   return error instanceof CallError ? error.code : 'UNAVAILABLE'

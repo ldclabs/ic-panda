@@ -34,10 +34,14 @@ export async function display<T = any>(method: string, params: Record<string, un
 
 /** Cache events reread only local data. Timed refreshes run only while visible. */
 export function watchDisplays(kinds: string[], reload: (mode: Mode) => unknown, interval = 60_000) {
+  const visible = () => document.visibilityState === 'visible' && !daemonBlocked()
+  const refresh = () => { if (visible()) void reload('swr') }
   const off = window.dmsg.onEvent((event) => {
     const kind = (event.data as { kind?: string } | undefined)?.kind
-    if (event.type === 'cache/changed' && (kind === 'all' || (kind && kinds.includes(kind)))) void reload('local')
+    if (event.type === 'network/returned' || event.type === 'resync') refresh()
+    if (visible() && event.type === 'cache/changed' && (kind === 'all' || (kind && kinds.includes(kind)))) void reload('local')
   })
-  const timer = setInterval(() => { if (document.visibilityState === 'visible' && !daemonBlocked()) void reload('swr') }, interval)
-  return () => { off(); clearInterval(timer) }
+  document.addEventListener('visibilitychange', refresh)
+  const timer = setInterval(refresh, interval)
+  return () => { off(); clearInterval(timer); document.removeEventListener('visibilitychange', refresh) }
 }

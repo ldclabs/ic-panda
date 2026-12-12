@@ -445,6 +445,7 @@ let pendingRecovery = null
 function status() {
   return {
     session: `smoke:${sessionEpoch}`,
+    draft_checkpoints: process.env.DMSG_DESKTOP_SMOKE === 'offline-drafts',
     state: session,
     setup_pending: setupPending,
     account: session === 'logged_out' ? null : account,
@@ -1929,6 +1930,58 @@ smoke: try {
   }
   await main.getByTestId('channel-list').waitFor()
   const checkEmailContacts = () => emailContactsFlow({ app, main, methods, calls, hold, waitFor, shots, formMatrix, answer, picks, emit, setSession: value => { session = value } })
+  if (process.env.DMSG_DESKTOP_SMOKE === 'offline-drafts') {
+    const id = name => main.getByTestId(name)
+    const go = route => main.evaluate(route => { location.hash = route }, route)
+    const check = p => assert.equal(p.session, status().session)
+    // The channel list is already mounted. Announce a new session after installing the fixtures.
+    let editor = null, vault = null, composer = null
+    let submitted = 0
+    Object.assign(methods, {
+      'channel/composers': p => { check(p); return composer ? [{ channel: composer.id, draft: composer.draft }] : [] },
+      'channel/composer_save': p => { check(p); composer = p; return true },
+      'channel/composer_queue': p => {
+        check(p)
+        assert.deepEqual(p.stamp, composer.stamp)
+        assert.deepEqual(p.draft, composer.draft)
+        composer = null
+        submitted++
+        return ['aa'.repeat(32)]
+      },
+      'email/editor_checkpoint_get': p => { check(p); return editor },
+      'email/editor_checkpoint_save': p => { check(p); editor = [p.revision, p.state] },
+      'email/outbox': p => { check(p); return [] },
+      'vault/draft_list': p => { check(p); return vault ? [vault] : [] },
+      'vault/draft_save': p => { check(p); vault = p.draft; return true },
+      'vault/draft_discard': p => { check(p); assert.equal(p.id, vault.id); vault = null },
+    })
+    await go('/inbox')
+    await id('email-compose-btn').click()
+    await id('email-compose-body').fill('Encrypted draft · 离线草稿')
+    await waitFor(() => editor?.[1].includes('离线草稿'))
+    await go('/vault')
+    await id('vault-new').click()
+    await id('vault-title').fill('Local item')
+    await waitFor(() => vault?.form.includes('Local item'))
+    await go('/channels')
+    await id('channel-item').first().click()
+    await id('channel-text').fill('Keep one stable intent')
+    await waitFor(() => composer?.draft.text === 'Keep one stable intent')
+    await main.keyboard.press('Enter')
+    await waitFor(() => submitted === 1)
+    await go('/vault')
+    await id('vault-title').waitFor()
+    assert.equal(await id('vault-title').inputValue(), 'Local item')
+    await main.screenshot({ path: join(shots, 'offline-draft-vault.png'), animations: 'disabled' })
+    await go('/inbox')
+    await id('email-compose-body').waitFor()
+    assert.equal(await id('email-compose-body').inputValue(), 'Encrypted draft · 离线草稿')
+    await main.screenshot({ path: join(shots, 'offline-draft-email.png'), animations: 'disabled' })
+    assert.equal(submitted, 1)
+    assert.deepEqual(pageErrors, [])
+    console.log('Desktop encrypted editor protocol and queue submission passed')
+    break smoke
+  }
   if (process.env.DMSG_DESKTOP_SMOKE === 'email-contacts') {
     await checkEmailContacts()
     assert.deepEqual(pageErrors, [])

@@ -30,6 +30,10 @@
   import { ago, bridge, call, CallError, errorText, onChange, single, when } from '../rpc'
   import { remember, remembered } from '../view-memory'
   import { nameOf } from './channels/names.svelte'
+  import { display, watchDisplays, type Mode } from '../display.svelte'
+  import { watchContent } from '../content-refresh'
+  import { MailCheckpoint } from './email/checkpoint.svelte'
+  import DisplayNotice from '../components/DisplayNotice.svelte'
   import ComposeEmail from './email/ComposeEmail.svelte'
   import {
     canArchive,
@@ -72,7 +76,7 @@
 
   let folder = $state<Folder>((remembered('email.folder') as Folder) ?? 'inbox')
   let items = $state<any[]>([])
-  let counts = $state({ inbox: 0, inbox_unread: 0, screener: 0, sent: 0, archive: 0, trash: 0 })
+  let counts = $state({ pending_marks: 0, conflicting_marks: 0, inbox: 0, inbox_unread: 0, screener: 0, sent: 0, archive: 0, trash: 0 })
   let screenerPool = $state<any>(null)
   let settings = $state<any>(null)
   let selectedId = $state<string | null>(remembered('email.selected') ?? null)
@@ -127,6 +131,38 @@
   let confirmBatchDelete = $state(false)
   let error = $state.raw<unknown>(null)
   let composeOpen = $state(false)
+  let checkpoint = $state<MailCheckpoint>()
+  let checkpointError = $state('')
+  let queued = $state<any[]>([])
+  let queueRequest = 0
+
+  async function loadQueue() {
+    if (!status?.draft_checkpoints) return
+    const session = status.session
+    const request = ++queueRequest
+    try {
+      const rows = await call<any[]>('email/outbox', { session })
+      if (alive && session === status.session && request === queueRequest) queued = rows
+    } catch (e) { if (alive) syncError = e }
+  }
+
+  async function restoreEditor() {
+    const store = new MailCheckpoint(status.session)
+    try {
+      const context = await store.restore()
+      if (!alive || store.session !== status.session) return
+      checkpoint = store
+      checkpointError = ''
+      if (!composeOpen && context) startCompose(context)
+    } catch (e) { if (alive) checkpointError = errorText(e) }
+  }
+
+  async function cancelQueued(id: string) {
+    try {
+      await call('email/cancel_queued', { session: status.session, id })
+      await loadQueue()
+    } catch (e) { if (alive) syncError = e }
+  }
   let composeTo = $state('')
   let composeAccount = $state('')
   let composeCc = $state('')
@@ -344,15 +380,15 @@
     } catch { /* The local message list remains available. */ }
   })
 
-  const refreshSettings = single(async () => {
+  const refreshSettings = single(async (mode: Mode = 'swr') => {
     try {
-      const next = await call<any>('email/settings_get')
+      const next = await display('email/settings_get', {}, mode)
       if (alive && unlocked) settings = next
     } catch { /* The composer keeps any explicitly selected identity. */ }
   })
 
-  async function syncRemote() {
-    if (!unlocked || syncing) return
+  const syncRemote = single(async () => {
+    if (!alive || !unlocked) return
     syncing = true
     syncError = null
     try {
@@ -364,7 +400,7 @@
     } finally {
       if (alive) syncing = false
     }
-  }
+  })
 
   async function loadThread(anchor: string) {
     const seq = ++threadSeq
@@ -1049,10 +1085,13 @@
     if (!unlocked) return
     void refreshCounts()
     void refreshSettings()
+    if (status.draft_checkpoints) void restoreEditor()
+    void loadQueue()
     void syncRemote()
-    const pool = () => call<any>('email/screener_status').then(v => { if (alive) screenerPool = v }).catch(() => {})
+    const pool = (mode: Mode = 'swr') => display('email/screener_status', {}, mode).then(v => { if (alive) screenerPool = v }).catch(() => {})
     void pool()
     const offList = onChange(['email/changed', 'inbox/changed'], () => {
+      void loadQueue()
       void reloadLocal()
       void refreshCounts()
       if (selectedId && thread?.anchor === selectedId) void loadThread(selectedId)
@@ -1062,7 +1101,10 @@
     const offContacts = onChange(['contacts/changed'], () => {
       if (detail) void resolveContactHandles(detail)
     })
-    return () => { offList(); offSettings(); offContacts() }
+    const stop = watchContent('email', () => unlocked && status.automatic_sync !== false ? 'email' : null, syncRemote)
+    const stopSettings = watchDisplays(['email-settings'], refreshSettings)
+    const stopPool = watchDisplays(['email-screener'], pool)
+    return () => { offList(); offSettings(); offContacts(); stop(); stopSettings(); stopPool() }
   })
 
   onDestroy(() => {
@@ -1174,6 +1216,32 @@
       </div>
     </header>
 
+    {#if checkpointError}
+      <Notice tone="danger">{checkpointError}
+        {#snippet action()}<button class={buttonClass('subtle','xs')} onclick={restoreEditor}>{t('retry')}</button>{/snippet}
+      </Notice>
+    {/if}
+    {#if folder === 'screener'}<DisplayNotice methods={['email/screener_status']} />{/if}
+    {#if counts.pending_marks > 0}
+      <Notice tone={counts.conflicting_marks ? 'warn' : 'info'}>
+        {counts.conflicting_marks ? errorText(new CallError('VERSION_CONFLICT')) : t('mailQueued')} · {counts.pending_marks}
+        {#snippet action()}<button class={buttonClass('subtle','xs')} disabled={syncing} onclick={syncRemote}>{t('retry')}</button>{/snippet}
+      </Notice>
+    {/if}
+    {#if queued.length && !query && (folder === 'inbox' || folder === 'sent')}
+    <div class="max-h-40 shrink-0 overflow-y-auto">
+    {#each queued as row (row.id)}
+      <Notice tone={row.error ? 'warn' : 'info'}>
+        {row.error ? errorText(new CallError(row.error)) : t('mailQueued')} · {row.subject}
+        {#snippet action()}
+          {#if row.can_cancel}
+            <button class={buttonClass('subtle','xs')} onclick={() => cancelQueued(row.id)}>{t('cancel')}</button>
+          {/if}
+        {/snippet}
+      </Notice>
+    {/each}
+    </div>
+    {/if}
     {#if syncError}
       <Notice tone="warn" testid="email-sync-error">{errorText(syncError)}{#snippet action()}<button class={buttonClass('subtle','xs')} onclick={syncRemote}>{t('retry')}</button>{/snippet}</Notice>
     {/if}
@@ -2017,8 +2085,10 @@
     </div>
   </div>
 
+  {#if !status.draft_checkpoints || checkpoint}
   {#key composeInReplyTo || composeAccount || composeTo || composeCc || 'compose'}
   <ComposeEmail
+    {checkpoint}
     bind:open={composeOpen}
     to={composeTo}
     account={composeAccount}
@@ -2032,9 +2102,10 @@
     onReview={() => { selectFolder('sent'); reading = false; void reloadLocal() }}
     returnFocus={() => { if (returnFromCompose?.isConnected) returnFromCompose.focus() }}
     openContacts={() => go?.('/contacts')}
-    onSent={() => { void reloadLocal(); void refreshCounts(); void syncRemote() }}
+    onSent={() => { void loadQueue(); void reloadLocal(); void refreshCounts(); void syncRemote() }}
   />
   {/key}
+  {/if}
 
   <Confirm
     focusCancel

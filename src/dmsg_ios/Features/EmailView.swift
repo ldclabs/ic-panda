@@ -177,6 +177,8 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
 }
 
 struct EmailCountsData: Decodable, Equatable, Sendable {
+    var pendingMarks: Int? = nil
+    var conflictingMarks: Int? = nil
     let inbox: Int
     let inboxUnread: Int
     let screener: Int
@@ -1289,6 +1291,7 @@ struct EmailComposeSheet: View {
     @State private var workspace: UInt64?
     @State private var fromChoices: [String] = []
     @State private var outboundAllowed: Bool?
+    @State private var choicesDisplay = DisplayLoad()
     @State private var choicesFailed = false
     @State private var showCcBcc = false
     @State private var previewingBody = false
@@ -1764,34 +1767,41 @@ struct EmailComposeSheet: View {
     private func loadFromChoices() async {
         guard let engine = model.mailContactsEngine else { return }
         choicesFailed = false
-        var list: [String] = []
-        let original = initialDraft.fromAddress
-        if original.hasSuffix("@dmsg.net"), !EmailDraft.privacyAlias(original) { list.append(original) }
+        if model.engine != nil && !model.uiTesting {
+            await choicesDisplay.load(model, kind: "email-settings", force: choicesDisplay.failed) { (settings: EmailSettingsData) in
+                applyChoices(settings)
+            }
+            choicesFailed = choicesDisplay.failed
+            return
+        }
         do {
             let settings: EmailSettingsData = try await model.decodeInBackground(try await engine.emailSettingsGet())
             guard !Task.isCancelled, workspace == model.viewGeneration else { return }
-            outboundAllowed = settings.outboundAllowed
-            for a in settings.aliases where a.status == "active" && a.outboundEnabled {
-                list.append("\(a.aliasNorm)@dmsg.net")
+            applyChoices(settings)
+        } catch { choicesFailed = true }
+    }
+
+    private func applyChoices(_ settings: EmailSettingsData) {
+        var list: [String] = []
+        let original = initialDraft.fromAddress
+        if original.hasSuffix("@dmsg.net"), !EmailDraft.privacyAlias(original) { list.append(original) }
+        outboundAllowed = settings.outboundAllowed
+        for a in settings.aliases where a.status == "active" && a.outboundEnabled {
+            list.append("\(a.aliasNorm)@dmsg.net")
+        }
+        var seenDomains: Set<String> = []
+        for d in settings.domains where d.status == "active_full" && d.outboundEnabled && d.reputationSuspended != true {
+            let senders = d.senders.isEmpty ? ["me"] : d.senders
+            for s in senders {
+                let addr = "\(s)@\(d.domainNorm)"
+                if seenDomains.insert(addr).inserted { list.append(addr) }
             }
-            var seenDomains: Set<String> = []
-            for d in settings.domains where d.status == "active_full" && d.outboundEnabled && d.reputationSuspended != true {
-                let senders = d.senders.isEmpty ? ["me"] : d.senders
-                for s in senders {
-                    let addr = "\(s)@\(d.domainNorm)"
-                    if seenDomains.insert(addr).inserted { list.append(addr) }
-                }
+        }
+        for b in settings.domainBindings ?? [] where b.outboundEnabled && b.reputationSuspended != true {
+            for p in b.prefixes where p.status == "active" {
+                let addr = "\(p.localPart)@\(b.domainNorm)"
+                if seenDomains.insert(addr).inserted { list.append(addr) }
             }
-            for b in settings.domainBindings ?? [] where b.outboundEnabled && b.reputationSuspended != true {
-                for p in b.prefixes where p.status == "active" {
-                    let addr = "\(p.localPart)@\(b.domainNorm)"
-                    if seenDomains.insert(addr).inserted { list.append(addr) }
-                }
-            }
-        } catch {
-            guard !Task.isCancelled, workspace == model.viewGeneration else { return }
-            outboundAllowed = nil
-            choicesFailed = true
         }
         fromChoices = list
     }
@@ -1874,6 +1884,17 @@ struct EmailComposeSheet: View {
                     confirmingPlaintext = true
                     return
                 }
+            }
+            if !model.uiTesting, model.engine != nil, draft.fromAddress.isEmpty, toList.count == 1,
+               ccList.isEmpty, bccList.isEmpty, !resetExpired, payload.cloudAttachmentExpiresInMs == nil,
+               toList[0].lowercased().range(of: "^[0-9a-v]{19}[0g](@dmsg[.]net)?$", options: .regularExpression) != nil {
+                model.mailEditor.edit(draft, id: draftKey, model: model)
+                try await model.mailEditor.queue(model, id: draftKey, input: try encodeEmailCompose(payload))
+                guard workspace == model.viewGeneration, !model.concealed else { return }
+                model.notice = String(localized: "Waiting to sync")
+                model.emailRevision &+= 1
+                model.requestEmailSync()
+                return
             }
             draft.uncertain = true
             try await model.mailEditor.flush(model)

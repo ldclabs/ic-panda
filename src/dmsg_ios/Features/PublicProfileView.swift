@@ -29,6 +29,7 @@ struct ProfileDraft: Codable, Equatable {
 struct ProfileDraftRecord: Codable { let value: ProfileDraft; let expectedVersion: Int64? }
 
 struct PublicProfileView: View {
+    @State private var deviceDisplay = DisplayLoad()
     @Environment(SessionModel.self) private var model
     @State private var visible = true
     @State private var display = DisplayLoad()
@@ -168,15 +169,14 @@ struct PublicProfileView: View {
             return
         }
         #endif
-        await display.load(model, kind: "profile-editor", force: force, apply: apply)
         let epoch = model.epoch
-        permissionFailed = false
-        do {
-            if let value = try await model.engine?.devices(), epoch == model.epoch && visible, !Task.isCancelled {
-                let account: DevicesView.AccountDevices = try model.decode(value)
-                canEdit = account.devices.contains { $0.current && $0.managesAccount }
-            }
-        } catch { if epoch == model.epoch && visible, !Task.isCancelled { permissionFailed = true } }
+        await display.load(model, kind: "profile-editor", force: force, apply: apply)
+        guard epoch == model.epoch, visible, !Task.isCancelled else { return }
+        await deviceDisplay.load(model, kind: "account-summary", force: force) { (account: DevicesView.AccountDevices) in
+            canEdit = account.devices.contains { $0.current && $0.managesAccount }
+        }
+        guard epoch == model.epoch, visible, !Task.isCancelled else { return }
+        permissionFailed = deviceDisplay.failed
         if let bytes = draft.avatarBytes { avatarPreview = await AvatarImage.decode(bytes) }
         else if !draft.removingAvatar, let url = draft.avatarURL {
             let bytes = try? await model.engine?.profileAvatar(url: url)

@@ -2156,6 +2156,22 @@ fn prepare_pq_attestation_thumbprint(pq_signing_pub: &[u8]) -> Result<Hash> {
     dmsg_protocol::key_thumbprint(&dmsg_protocol::public_pq_cose_key(&[], pq_signing_pub)?)
 }
 
+fn usage_view(u: &ExecutionUsage) -> Json {
+    json!({"month":u.month_utc,"allowed":u.allowed_units,"charged":u.charged_units,
+        "remaining":u.allowed_units.saturating_sub(u.charged_units),"valid_until_ms":u.valid_until_ms})
+}
+
+/// Local presentation only. Never refresh a lease from a background cache lookup.
+pub fn cached_execution_usage(c: &Client) -> Result<Option<Json>> {
+    let now = now_ms();
+    let month = dmsg_protocol::billing::month_utc(now)?;
+    let account = c.account()?.id;
+    Ok(c.workspace
+        .private::<(u64, ExecutionUsage)>(c.keys()?, USAGE_NOW)?
+        .filter(|(_, u)| u.account_id == account && u.month_utc == month && u.valid_until_ms > now)
+        .map(|(_, u)| usage_view(&u)))
+}
+
 /// This account's formal-execution allowance for the current month,
 /// refreshed from its plan, and the months archived in the workspace, the
 /// user home waited on without the client. The home keeps an account's
@@ -2237,18 +2253,8 @@ pub async fn execution_usage<H: Hold>(h: &H) -> Result<Json> {
             })
             .collect::<Result<Vec<_>>>()?;
         history.sort_by_key(|u| std::cmp::Reverse(u.month_utc));
-        let view = |u: &ExecutionUsage| {
-            json!({
-                "month": u.month_utc,
-                "allowed": u.allowed_units,
-                "charged": u.charged_units,
-                // A refund or downgrade may leave it below what was charged.
-                "remaining": u.allowed_units.saturating_sub(u.charged_units),
-                "valid_until_ms": u.valid_until_ms,
-            })
-        };
-        let mut current = view(&usage);
-        current["history"] = history.iter().map(view).collect();
+        let mut current = usage_view(&usage);
+        current["history"] = history.iter().map(usage_view).collect();
         Ok(current)
     })
     .await

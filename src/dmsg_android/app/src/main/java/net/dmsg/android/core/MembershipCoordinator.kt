@@ -121,22 +121,24 @@ class MembershipCoordinator(private val client: ClientController) {
     val usage = ReadStore<MembershipUsage>()
     private val promoValue = MutableStateFlow(PromoDraft())
     val promo = promoValue.asStateFlow()
-    fun loadPlan(force: Boolean = false) {
-        val request = plan.begin()
-        fun accept(value: CachedMembership) { plan.accept(request, value.value); if (value.stale) plan.fail(request, "MEMBERSHIP_STALE") }
-        fun refresh() {
-            client.perform({ core -> parseMembershipCache(client.operation { core.refreshDisplay("plan", "", force, it) }.decode()) ?: error("INTEGRITY_FAILED") }, key = "membership:plan", replace = true, quiet = true, onError = { plan.fail(request, it) }) { accept(it) }
-        }
-        client.perform({ parseMembershipCache(it.cachedDisplay("plan", "").decode()) }, key = "membership:cached", replace = true, quiet = true, onError = { refresh() }) { cached -> cached?.let(::accept); refresh() }
-    }
-    fun loadCatalog() {
-        val request = catalog.begin()
-        client.perform({ parseMembershipCatalog(it.planCatalog().decode()) }, key = "membership:catalog", replace = true, quiet = true, onError = { catalog.fail(request, it) }) { catalog.accept(request, it) }
-    }
+    fun loadPlan(force: Boolean = false) = client.display("plan", plan, ::parseMembershipPlan, force, key = "membership:plan")
+    fun loadCatalog() = client.display("catalog", catalog, ::parseMembershipCatalog)
     fun loadUsage() {
         val request = usage.begin()
-        // execution_usage restores an existing login before reading the private monthly ledger.
-        client.perform({ parseMembershipUsage(it.accountUsage().decode()) }, key = "membership:usage", replace = true, quiet = true, onError = { usage.fail(request, it) }) { usage.accept(request, it) }
+        fun refresh(cached: MembershipUsage?) {
+            client.perform({ parseMembershipUsage(it.accountUsage().decode()) }, key = "membership:usage", replace = true, quiet = true,
+                onError = { usage.fail(request, it) }) { next ->
+                val failure = next.cloudError ?: next.executionError
+                val merged = next.copy(cloud = next.cloud ?: cached?.cloud, execution = next.execution ?: cached?.execution)
+                if (failure != null && merged.cloud == null && merged.execution == null) usage.fail(request, failure)
+                else if (usage.accept(request, merged) && failure != null) usage.fail(request, failure)
+            }
+        }
+        client.perform({ parseMembershipUsage(it.cachedAccountUsage().decode()) }, key = "membership:usage", replace = true,
+            quiet = true, onError = { refresh(null) }) { cached ->
+            if (cached.cloud != null || cached.execution != null) usage.refreshing(request, cached)
+            refresh(cached)
+        }
     }
     fun editPromoCode(code: String) {
         client.activity()

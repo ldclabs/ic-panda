@@ -3,7 +3,7 @@
 use super::*;
 
 const PQMAIL_ITEM_PREFIX: &str = "pqmail-item:";
-const PQMAIL_BODY_PREFIX: &str = "pqmail-body:";
+pub(super) const PQMAIL_BODY_PREFIX: &str = "pqmail-body:";
 const BODY_LIMIT: usize = 2 * MAX_EMAIL_NATIVE_BYTES + 1024 * 1024;
 
 #[derive(Serialize, Deserialize)]
@@ -198,6 +198,7 @@ impl Client {
             std::mem::take(&mut base.structured_parts),
         );
         self.workspace.store.atomic(|_| {
+            self.remove_body_index(id)?;
             let key = format!("{PQMAIL_BODY_PREFIX}{id}");
             if extra.0.is_some() || !extra.1.is_empty() {
                 self.workspace.put_private(keys, &key, &extra)?;
@@ -232,6 +233,7 @@ impl Client {
     pub(crate) fn delete_cached_email(&self, id: &str) -> Result<()> {
         self.workspace.store.atomic(|store| {
             self.update_email_unread(id, None)?;
+            self.remove_body_index(id)?;
             for prefix in [
                 EMAIL_ITEM_PREFIX,
                 EMAIL_BODY_PREFIX,

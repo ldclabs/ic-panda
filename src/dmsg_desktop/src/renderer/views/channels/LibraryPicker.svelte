@@ -10,7 +10,7 @@
   import { searchLibrary } from '../files/search.svelte'
 
   /** Files of the library to send, found by name; several at once, each in a message of its own. */
-  type Attachment = { id: string; name: string }
+  type Attachment = { id: string; name: string; current?: string }
   let { open = $bindable(false), onPick }: { open?: boolean; onPick: (files: Attachment[]) => void } = $props()
 
   let query = $state('')
@@ -31,8 +31,8 @@
     open = false
   }
 
-  function select({ id, name }: Attachment, checked: boolean) {
-    if (checked) chosen.set(id, { id, name })
+  function select({ id, name, current }: Attachment, checked: boolean) {
+    if (checked) chosen.set(id, { id: current ? id + '@' + current : id, name })
     else chosen.delete(id)
   }
 </script>

@@ -288,6 +288,7 @@ pub(crate) struct Daemon {
     hints: std::sync::Mutex<HintState>,
     hints_changed: Notify,
     hints_redial: Notify,
+    pub(crate) deliveries: Notify,
     wake: Notify,
     sync_requested: AtomicBool,
     sync_resumed: AtomicBool,
@@ -549,6 +550,7 @@ pub async fn run(home: Home, port: u16) -> Result<()> {
     tokio::spawn(crate::recovery_watch::run(daemon.clone()));
     tokio::spawn(crate::notifications::run(daemon.clone()));
     tokio::spawn(crate::notifications::inbox_run(daemon.clone()));
+    tokio::spawn(crate::channels::deliveries(daemon.clone()));
     tokio::spawn(crate::notifications::services_run(daemon.clone()));
     tokio::spawn(crate::notifications::receive_run(daemon.clone()));
     tokio::spawn(crate::mcp_events::run(daemon.clone()));
@@ -863,6 +865,7 @@ impl Daemon {
             hints: std::sync::Mutex::new(HintState::default()),
             hints_changed: Notify::new(),
             hints_redial: Notify::new(),
+            deliveries: Notify::new(),
             wake: Notify::new(),
             sync_requested: AtomicBool::new(false),
             sync_resumed: AtomicBool::new(false),
@@ -944,6 +947,9 @@ impl Daemon {
             self.display.clear();
             self.snapshots.clear();
             self.hints_changed.notify_one();
+            if self.automatic_sync() {
+                self.deliveries.notify_one();
+            }
             self.notifications.inbox.notify_one();
             self.notifications.receive.notify_one();
         }
@@ -1086,9 +1092,13 @@ impl Daemon {
         self.wake();
     }
 
+    pub(crate) fn automatic_sync(&self) -> bool {
+        self.settings.sync_interval_ms > 0
+    }
+
     /// A reconnected hint source wakes automatic account sync, never file backups.
     pub(crate) fn request_content_sync(&self) {
-        if self.settings.sync_interval_ms > 0 {
+        if self.automatic_sync() {
             self.sync_requested.store(true, Ordering::Relaxed);
             self.wake();
         }
@@ -1281,6 +1291,11 @@ impl Daemon {
     /// The connection may be back, after a wake or a network change: the hint
     /// channel redials at once and a waiting sync retry starts now.
     async fn network_returned(&self) {
+        self.snapshots.network_returned();
+        if self.automatic_sync() {
+            self.deliveries.notify_one();
+        }
+        self.emit("network/returned", Value::Null);
         self.hints_redial.notify_waiters();
         let client = self.client.lock().await;
         let _ = dmsg_client::sync::retry_early(&client, dmsg_client::sync::RetryCause::Network);
@@ -1360,6 +1375,8 @@ impl Daemon {
             value["lock_at"] = (self.activity.load(Ordering::Relaxed)
                 + self.idle_lock_ms.load(Ordering::Relaxed))
             .into();
+            value["draft_checkpoints"] = true.into();
+            value["automatic_sync"] = self.automatic_sync().into();
             value["idle_lock_ms"] = self.idle_lock_ms.load(Ordering::Relaxed).into();
         }
         Ok(value)
@@ -2192,7 +2209,9 @@ impl Daemon {
             })),
             "app/activity" => Ok(Value::Null),
             "app/network" => {
-                self.network_returned().await;
+                if !self.local_mode().await {
+                    self.network_returned().await;
+                }
                 Ok(Value::Null)
             }
             "events/poll" => Ok(json!({"seq": self.seq.load(Ordering::Relaxed)})),

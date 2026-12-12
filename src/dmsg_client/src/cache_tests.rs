@@ -2,6 +2,40 @@ use crate::{cache::*, display, hold::Hold, testing};
 use serde_json::json;
 
 #[test]
+fn mail_displays_and_local_hardware_survive_only_their_authorized_scope() {
+    let dir = testing::TempDir::new();
+    let mut c = testing::unlocked(&dir.0, false, None);
+    let cold = crate::snapshot::read(&c, Kind::HardwareSecurity, "").unwrap();
+    assert_eq!(cold["data"]["remote_known"], false);
+    assert_eq!(cold["stale"], true);
+    assert!(cold["data"]["device_bound"].is_boolean());
+    for kind in [
+        Kind::EmailSettings,
+        Kind::Screener,
+        Kind::Outbound,
+        Kind::EmailPublication,
+    ] {
+        assert_eq!(crate::snapshot::kind(kind.name()).unwrap(), kind);
+        let scope = c.cache_scope(kind).unwrap();
+        c.cache_save_checked(&scope, kind, "", &json!({"known": true}), crate::now_ms())
+            .unwrap();
+        c.cache_invalidate(&[kind]).unwrap();
+        assert_eq!(crate::snapshot::read(&c, kind, "").unwrap()["stale"], true);
+        assert!(
+            c.cache_save_checked(&scope, kind, "", &json!({}), crate::now_ms())
+                .is_err()
+        );
+    }
+    c.cache_clear().unwrap();
+    assert_eq!(
+        crate::snapshot::read(&c, Kind::EmailSettings, "").unwrap()["state"],
+        "missing"
+    );
+    c.lock();
+    assert!(crate::snapshot::read(&c, Kind::HardwareSecurity, "").is_err());
+}
+
+#[test]
 fn snapshots_page_large_data_and_reject_missing_or_tampered_pages() {
     let dir = testing::TempDir::new();
     let c = testing::unlocked(&dir.0, false, None);

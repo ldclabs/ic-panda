@@ -34,6 +34,8 @@ struct SearchCacheInner {
     vault: HashMap<String, Arc<CachedVaultDoc>>,
     messages: HashMap<String, ChannelMessageCache>,
     contacts: HashMap<String, Arc<CachedContactDoc>>,
+    // No bodies, keys, evidence or legacy letters. Cleared with the unlocked search state.
+    email_headers: Option<Arc<[EmailMessageSummary]>>,
     emails: Option<Vec<Arc<CachedEmailDoc>>>,
 }
 
@@ -44,6 +46,7 @@ impl SearchCache {
             guard.vault.clear();
             guard.messages.clear();
             guard.contacts.clear();
+            guard.email_headers = None;
             guard.emails = None;
         }
     }
@@ -55,9 +58,20 @@ impl SearchCache {
         }
     }
 
+    pub(crate) fn email_headers(&self) -> Option<Arc<[EmailMessageSummary]>> {
+        self.inner.lock().ok()?.email_headers.clone()
+    }
+
+    pub(crate) fn keep_email_headers(&self, rows: Arc<[EmailMessageSummary]>) {
+        if let Ok(mut guard) = self.inner.lock() {
+            guard.email_headers = Some(rows);
+        }
+    }
+
     /// Drop cached email projections after an email sync, send, mark, or delete.
     pub(crate) fn invalidate_emails(&self) {
         if let Ok(mut guard) = self.inner.lock() {
+            guard.email_headers = None;
             guard.emails = None;
         }
     }

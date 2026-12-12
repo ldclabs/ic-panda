@@ -14,6 +14,7 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
     private var owner: SessionStamp? = null
     private var sync: Job? = null
     private var hints: Job? = null
+    private var unlocked: SessionStamp? = null
     private val automaticMutable = MutableStateFlow(true)
     val automaticEnabled = automaticMutable.asStateFlow()
     val automatic: Boolean get() = automaticMutable.value
@@ -22,14 +23,21 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
 
     fun start() {
         val stamp = client.currentStamp() ?: return
-        if (!client.accepts(stamp)) return
+        if (!client.accepts(stamp) || client.state.value.session?.accountKind == "local") return
         if (owner == stamp && sync?.isActive == true) return
         stop(clear = owner?.account != stamp.account)
         owner = stamp
         val core = client.scopedHandle() ?: return
+        val firstUnlock = unlocked != stamp
+        unlocked = stamp
         sync = scope.launch {
             try {
                 withContext(Dispatchers.IO) {
+                    if (firstUnlock && automatic && !constraint.value) {
+                        try { core.retrySyncEarly(false) }
+                        catch (cancelled: CancellationException) { throw cancelled }
+                        catch (_: Throwable) { /* Still start the scheduler with its original deadline. */ }
+                    }
                     client.operation { operation -> core.runContentSync(automatic && !constraint.value, object : ContentSyncObserver {
                         override fun status(status: ContentSyncStatus) { scope.launch { if (client.accepts(stamp)) mutable.value = status } }
                         override fun passed(changed: Boolean, error: String?) {
@@ -42,6 +50,10 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
             finally { core.destroy() }
         }
         val hintsCore = client.scopedHandle() ?: return
+        if (automatic && !constraint.value) {
+            client.messages.recover(stamp)
+            client.email.syncRemote()
+        }
         hints = scope.launch {
             try {
                 withContext(Dispatchers.IO) {
@@ -52,7 +64,10 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
                             if (connected) {
                                 client.safety.syncBlocks()
                                 client.letters.refresh()
-                                client.email.syncRemote()
+                                if (automatic && !constraint.value) {
+                                    client.email.syncRemote()
+                                    client.messages.recover(stamp)
+                                }
                             }
                         } }
                         override fun hint(kind: String, resource: String?, news: Boolean) {
@@ -81,7 +96,17 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
     fun networkChanged() {
         val stamp = owner ?: return
         if (!client.accepts(stamp)) return
-        client.scopedHandle()?.let { core -> try { core.reconnectHints(); core.requestContentSync() } finally { core.destroy() } }
+        client.perform({ core ->
+            try { if (automatic && !constraint.value) core.retrySyncEarly(true) }
+            finally {
+                core.reconnectHints()
+                core.requestContentSync()
+            }
+        }, key = "sync:network", quiet = true)
+        if (!automatic || constraint.value) return
+        client.messages.recover(stamp)
+        client.email.syncRemote()
+        client.purchases.refresh()
     }
     fun manual() {
         start()

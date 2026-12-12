@@ -140,6 +140,30 @@ impl MobileEngine {
             .await
     }
 
+    pub async fn email_queue(
+        &self,
+        input_json: String,
+        draft: String,
+        revision: u64,
+    ) -> Result<ObjectSnapshot> {
+        let input: ComposeEmailInput =
+            serde_json::from_str(&input_json).map_err(|_| dmsg_types::invalid("email input"))?;
+        self.held_object(move |h| {
+            Box::pin(async move { h.with(|c| c.queue_email(input, &draft, revision)).await })
+        })
+        .await
+    }
+
+    pub async fn email_outbox(&self) -> Result<ObjectSnapshot> {
+        self.held_object(|h| Box::pin(async move { h.with(|c| c.email_outbox()).await }))
+            .await
+    }
+
+    pub async fn email_cancel_queued(&self, id: String) -> Result<()> {
+        self.held(move |h| Box::pin(async move { h.with(|c| c.cancel_queued_email(&id)).await }))
+            .await
+    }
+
     /// Preview recipient security-delivery groups and whether mixed-recipient plaintext
     /// confirmation is required before sending.
     pub async fn email_plan_send_json(&self, input_json: String) -> Result<ObjectSnapshot> {

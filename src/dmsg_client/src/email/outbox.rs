@@ -1,0 +1,540 @@
+//! Sealed queue for explicit owner submissions. The editor receipt survives consumption.
+use super::*;
+
+const JOB: &str = "email-outbox:v1:";
+const PREPARED: &str = "email-prepared:v1:";
+const RECEIPT: &str = "email-queued:v1:";
+const MAX_JOBS: usize = 64;
+const MAX_DRAFT: usize = 1024 * 1024;
+const MAX_PREPARED: usize = 56 * 1024 * 1024;
+
+#[derive(Serialize, Deserialize)]
+struct Job {
+    id: String,
+    input: ComposeEmailInput,
+    created_at: u64,
+    accounts: BTreeMap<String, (String, u64)>,
+    state: String,
+    error: Option<String>,
+    retry_at: u64,
+    attempts: u32,
+    /// Sticky across retries, including when the prepared record is unreadable.
+    #[serde(default)]
+    submitted: bool,
+}
+
+#[derive(Serialize, Deserialize)]
+struct Batch {
+    recipients: Vec<String>,
+    external: bool,
+    payload: Json,
+    request_id: Hash,
+    attempted: bool,
+    accepted: bool,
+    rejected: Option<String>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct Prepared {
+    sent: SentCopy,
+    batches: Vec<Batch>,
+}
+
+impl Job {
+    fn save(&self, c: &Client) -> Result<()> {
+        c.workspace
+            .put_private(c.keys()?, &format!("{JOB}{}", self.id), self)
+    }
+
+    fn load(c: &Client, id: &str) -> Result<Self> {
+        validate_email_id(id)?;
+        c.workspace
+            .private(c.keys()?, &format!("{JOB}{id}"))?
+            .ok_or(Error::NotFound)
+    }
+
+    fn summary(&self) -> Json {
+        json!({"id":self.id,"subject":self.input.subject,"to":self.input.to,
+            "created_at":self.created_at,"state":self.state,"error":self.error,"retry_at":self.retry_at,
+            "can_cancel":!self.submitted && matches!(self.state.as_str(), "queued" | "retry_wait" | "action_required")})
+    }
+}
+
+impl Client {
+    /// Seal an approved composition and consume just that editor revision, atomically.
+    pub fn queue_email(
+        &mut self,
+        mut input: ComposeEmailInput,
+        draft: &str,
+        revision: u64,
+    ) -> Result<Json> {
+        ensure(!self.is_local(), Error::Forbidden)?;
+        ensure_valid(
+            !draft.is_empty() && draft.len() <= 1024 && revision > 0,
+            "editor",
+        )?;
+        // Enable each delivery class only after its reconciliation tests pass.
+        ensure_valid(
+            input.to.len() == 1
+                && input.cc.is_empty()
+                && input.bcc.is_empty()
+                && parse_account_recipient(&input.to[0]).is_some()
+                && input.from_address.as_deref().is_none_or(str::is_empty),
+            "online review required",
+        )?;
+        let receipt = format!("{RECEIPT}{revision}");
+        let digest = sha256(&canonical(&(draft, &input)));
+        if let Some((old, id)) = self
+            .workspace
+            .private::<(Hash, String)>(self.keys()?, &receipt)?
+        {
+            ensure(digest == old, Error::IdempotencyConflict)?;
+            return Ok(json!({"id":id,"queued":true}));
+        }
+        let (current, state) = self
+            .email_editor_checkpoint()?
+            .ok_or(Error::VersionConflict)?;
+        ensure(current == revision, Error::VersionConflict)?;
+        let mut editor: Json = serde_json::from_str(&state).map_err(|_| Error::IntegrityFailed)?;
+        ensure(
+            editor["drafts"]
+                .as_object_mut()
+                .and_then(|m| m.remove(draft))
+                .is_some(),
+            Error::VersionConflict,
+        )?;
+        editor
+            .as_object_mut()
+            .ok_or(Error::IntegrityFailed)?
+            .remove("active");
+        ensure_valid(
+            !input.to.is_empty()
+                && input.to.len() + input.cc.len() + input.bcc.len() <= MAX_EMAIL_RECIPIENTS,
+            "recipients",
+        )?;
+        // Cloud promotion is an independent publication. Keep it on the reviewed online path.
+        ensure_valid(
+            input.attachments.is_empty()
+                && input.cloud_attachments.is_empty()
+                && input.cloud_attachment_expires_in_ms.is_none()
+                && !input.confirm_safety_warnings
+                && !input.reset_expired_pqmail_pins,
+            "online review required",
+        )?;
+        ensure(canonical(&input).len() <= MAX_DRAFT, Error::QuotaExceeded)?;
+        let store = &self.workspace.store;
+        let (count, bytes) = store.sealed_usage(JOB)?;
+        ensure(
+            count < MAX_JOBS as u64 && bytes + store.sealed_usage(PREPARED)?.1 < 128 * 1024 * 1024,
+            Error::QuotaExceeded,
+        )?;
+        for file in &mut input.library_attachments {
+            ensure_valid(file.version.is_some(), "file version")?;
+            let (_, version, manifest) =
+                self.library_manifest(&file.file, file.version.as_deref())?;
+            ensure(version.local, Error::RecoveryIncomplete)?;
+            file.version = Some(manifest.version);
+        }
+        let plan = self.plan_recipient_groups(&input)?;
+        ensure(
+            plan.expired_pqmail.is_empty() && plan.conflicted_pqmail.is_empty(),
+            Error::Forbidden,
+        )?;
+        ensure(
+            !plan.requires_plaintext_confirmation
+                || input.confirm_plaintext_recipients
+                    && input.delivery_plan_id.as_ref() == Some(&plan.delivery_plan_id),
+            Error::Forbidden,
+        )?;
+        ensure(
+            input
+                .delivery_plan_id
+                .as_ref()
+                .is_none_or(|id| id == &plan.delivery_plan_id),
+            Error::VersionConflict,
+        )?;
+        input.delivery_plan_id = Some(plan.delivery_plan_id);
+        let contacts = self.contacts_list(false)?;
+        let mut accounts = BTreeMap::new();
+        for raw in input.to.iter().chain(&input.cc).chain(&input.bcc) {
+            if is_external_email_address(raw) {
+                continue;
+            }
+            let account = if let Some(id) = parse_account_recipient(raw) {
+                id.to_string()
+            } else {
+                let handle = extract_dmsg_handle_candidate(raw)
+                    .ok_or_else(|| dmsg_types::invalid("EMAIL_RECIPIENT_INVALID"))?;
+                let mut owners = contacts
+                    .iter()
+                    .filter_map(|e| e.record.dmsg.as_ref())
+                    .filter(|d| d.pinned_handle.as_ref() == Some(&handle));
+                let id = owners.next().ok_or(Error::Forbidden)?.account_id.clone();
+                ensure(owners.next().is_none(), Error::Forbidden)?;
+                id
+            };
+            let report = self.check_contact_safety(&account, None, None)?;
+            ensure(!report.blocked, Error::Forbidden)?;
+            let generation = contacts
+                .iter()
+                .filter_map(|e| e.record.dmsg.as_ref())
+                .find(|d| d.account_id == account)
+                .and_then(|d| d.known_reset_generation)
+                .unwrap_or_default();
+            accounts.insert(raw.clone(), (account, generation));
+        }
+        let id = random_hex();
+        let job = Job {
+            id: id.clone(),
+            input,
+            accounts,
+            created_at: now_ms(),
+            state: "queued".into(),
+            retry_at: 0,
+            attempts: 0,
+            submitted: false,
+            error: None,
+        };
+        self.workspace.store.atomic(|_| {
+            job.save(self)?;
+            self.save_email_editor_checkpoint(
+                revision.checked_add(1).ok_or(Error::VersionConflict)?,
+                &editor.to_string(),
+            )?;
+            self.workspace
+                .put_private(self.keys()?, &receipt, &(digest, &id))?;
+            Ok(json!({"id":id,"queued":true}))
+        })
+    }
+
+    /// Pending owner messages. Never send bodies or BCC lists in invalidations.
+    pub fn email_outbox(&self) -> Result<Json> {
+        let mut rows = Vec::new();
+        for name in self.workspace.store.sealed_keys(JOB)? {
+            let job = Job::load(self, &name[JOB.len()..])?;
+            rows.push(job.summary());
+        }
+        rows.sort_by_key(|r| r["created_at"].as_u64());
+        Ok(Json::Array(rows))
+    }
+
+    /// Cancellation is only possible before any submission may have reached a relay.
+    pub fn cancel_queued_email(&self, id: &str) -> Result<()> {
+        let job = Job::load(self, id)?;
+        ensure(!job.submitted, Error::ExecutionUnknown)?;
+        ensure(
+            matches!(
+                job.state.as_str(),
+                "queued" | "retry_wait" | "action_required"
+            ),
+            Error::Forbidden,
+        )?;
+        if let Some(p) = self.workspace.private_bounded::<Prepared>(
+            self.keys()?,
+            &format!("{PREPARED}{id}"),
+            MAX_PREPARED,
+        )? {
+            ensure(
+                !p.batches.iter().any(|b| b.attempted),
+                Error::ExecutionUnknown,
+            )?;
+        }
+        self.workspace.store.atomic(|_| {
+            self.workspace.delete_private(&format!("{PREPARED}{id}"))?;
+            self.workspace.delete_private(&format!("{JOB}{id}"))
+        })
+    }
+}
+
+/// Called instead of dispatching from the online composer. All batches exist before the first POST.
+pub(super) fn prepare(
+    c: &Client,
+    id: &str,
+    sent: SentCopy,
+    internal: Option<Json>,
+    external: Vec<(Vec<String>, Json)>,
+) -> Result<Json> {
+    let mut job = Job::load(c, id)?;
+    let mut batches = Vec::new();
+    if let Some(mut payload) = internal {
+        let recipients = payload["recipients"].take();
+        for row in recipients.as_array().ok_or(Error::IntegrityFailed)? {
+            let recipient = row["recipient"].as_str().ok_or(Error::IntegrityFailed)?;
+            ensure(
+                job.accounts
+                    .values()
+                    .any(|(account, _)| account == recipient),
+                Error::Forbidden,
+            )?;
+            payload["recipients"] = json!([row]);
+            batches.push(Batch {
+                recipients: vec![recipient.to_string()],
+                external: false,
+                payload: payload.clone(),
+                request_id: Hash::new(crate::crypto::random_id()),
+                attempted: false,
+                accepted: false,
+                rejected: None,
+            });
+        }
+    }
+    for (recipients, payload) in external {
+        batches.push(Batch {
+            recipients,
+            external: true,
+            payload,
+            request_id: Hash::new(crate::crypto::random_id()),
+            attempted: false,
+            accepted: false,
+            rejected: None,
+        });
+    }
+    ensure(!batches.is_empty(), Error::IntegrityFailed)?;
+    let p = Prepared { sent, batches };
+    ensure(
+        canonical(&p).len() + 1024 < MAX_PREPARED,
+        Error::QuotaExceeded,
+    )?;
+    job.state = "prepared".into();
+    c.workspace.store.atomic(|_| {
+        c.workspace
+            .put_private(c.keys()?, &format!("{PREPARED}{id}"), &p)?;
+        job.save(c)
+    })?;
+    Ok(Json::Null)
+}
+
+async fn verify_targets<H: Hold>(h: &Unlocked<'_, H>, job: &Job) -> Result<()> {
+    let current = plan_email_send(h, &job.input).await?;
+    ensure(
+        job.input.delivery_plan_id.as_ref() == Some(&current.delivery_plan_id)
+            && current.conflicted_pqmail.is_empty()
+            && current.expired_pqmail.is_empty(),
+        Error::VersionConflict,
+    )?;
+    for (raw, (account, generation)) in &job.accounts {
+        let id = account
+            .parse::<AccountId>()
+            .map_err(|_| Error::IntegrityFailed)?;
+        let handle =
+            extract_dmsg_handle_candidate(raw).filter(|_| parse_account_recipient(raw).is_none());
+        if let Some(handle) = handle {
+            let owner = crate::handle::resolve(h, &handle)
+                .await?
+                .ok_or(Error::Forbidden)?;
+            ensure(owner.owner_account == id, Error::Forbidden)?;
+        }
+        let (_, security) = peers_security(h, &[id])
+            .await?
+            .pop()
+            .ok_or(Error::Forbidden)?;
+        let reset = security.pq.and_then(|s| s.content_root_reset_generation);
+        ensure(
+            reset.unwrap_or_default() == *generation,
+            Error::RekeyRequired,
+        )?;
+        let safety = h
+            .with(|c| c.check_contact_safety(account, None, reset))
+            .await?;
+        ensure(
+            !safety.blocked && safety.warnings.is_empty(),
+            Error::Forbidden,
+        )?;
+    }
+    Ok(())
+}
+
+async fn deliver<H: Hold>(h: &Unlocked<'_, H>, job: &Job) -> Result<()> {
+    let id = &job.id;
+    let k = format!("{PREPARED}{id}");
+    let read = |c: &mut Client| {
+        c.workspace
+            .private_bounded::<Prepared>(c.keys()?, &k, MAX_PREPARED)
+    };
+    let mut prepared = if let Some(p) = h.with(read).await? {
+        p
+    } else {
+        // A job that might already have reached the relay must never be encrypted afresh.
+        ensure(
+            !job.submitted && matches!(job.state.as_str(), "queued" | "retry_wait"),
+            Error::IntegrityFailed,
+        )?;
+        verify_targets(h, job).await?;
+        Box::pin(send_email_inner(h, job.input.clone(), None, Some(id))).await?;
+        h.with(read).await?.ok_or(Error::IntegrityFailed)?
+    };
+    for i in 0..prepared.batches.len() {
+        let batch = &prepared.batches[i];
+        if batch.accepted || batch.rejected.is_some() {
+            continue;
+        }
+        if batch.external && batch.attempted {
+            // Even a missing receipt does not prove the SMTP provider did not accept.
+            let receipt = h
+                .get(&format!(
+                    "/v1/inboxes/{}/outbound-receipts/{}",
+                    h.account,
+                    hex::encode(*batch.request_id)
+                ))
+                .await?;
+            if prepared.sent.meta.message_id.is_none() {
+                prepared.sent.meta.message_id = receipt["message_id"].as_str().map(str::to_owned);
+            }
+            prepared.batches[i].accepted = true;
+        } else {
+            ensure(
+                within_dedup_replay_window(prepared.sent.meta.date_ms, now_ms()),
+                Error::Expired,
+            )?;
+            verify_targets(h, job).await?;
+            if !batch.external {
+                let row = &batch.payload["recipients"][0];
+                let target = batch.recipients[0]
+                    .parse::<AccountId>()
+                    .map_err(|_| Error::IntegrityFailed)?;
+                let (_, sec) = peers_security(h, &[target])
+                    .await?
+                    .pop()
+                    .ok_or(Error::Forbidden)?;
+                let descriptor = public_email_key(&h.with(|c| Ok(c.relay())).await?, &target)
+                    .await?
+                    .ok_or(Error::RekeyRequired)?;
+                let verified = verified_public_key(&descriptor, &sec)?;
+                ensure(
+                    row["email_key_gen"] == verified.payload.email_key_gen,
+                    Error::RekeyRequired,
+                )?;
+            }
+            prepared.batches[i].attempted = true;
+            h.with(|c| {
+                let mut current = Job::load(c, id)?;
+                current.state = "submitting".into();
+                current.submitted = true;
+                c.workspace.store.atomic(|_| {
+                    c.workspace.put_private(c.keys()?, &k, &prepared)?;
+                    current.save(c)
+                })
+            })
+            .await?;
+            let b = &mut prepared.batches[i];
+            if b.external {
+                let result = h
+                    .post(
+                        "/v1/emails/send-external",
+                        CMD_EMAIL_SEND_EXTERNAL,
+                        &b.payload,
+                        &b.request_id,
+                    )
+                    .await?;
+                if prepared.sent.meta.message_id.is_none() {
+                    prepared.sent.meta.message_id =
+                        result["message_id"].as_str().map(str::to_owned);
+                }
+                b.accepted = true;
+            } else {
+                let result = h
+                    .post(
+                        "/v1/emails/deliver",
+                        CMD_EMAIL_DELIVER,
+                        &b.payload,
+                        &b.request_id,
+                    )
+                    .await?;
+                let row = &result["results"][0];
+                ensure(row["recipient"] == b.recipients[0], Error::IntegrityFailed)?;
+                if row["ok"] == true && row["email_id"] == *id {
+                    b.accepted = true;
+                } else if row["ok"] == false {
+                    let err =
+                        crate::cloud::relay_error(row["code"].as_str().unwrap_or_default(), "");
+                    let code = crate::error_code(&err);
+                    if crate::sync::transient(&code) {
+                        return Err(err);
+                    }
+                    b.rejected = Some(code);
+                } else {
+                    return Err(Error::ExecutionUnknown);
+                }
+            }
+        }
+        h.with(|c| c.workspace.put_private(c.keys()?, &k, &prepared))
+            .await?;
+    }
+    let any = prepared.batches.iter().any(|b| b.accepted);
+    let all = prepared.batches.iter().all(|b| b.accepted);
+    let sent = h
+        .with(|c| {
+            c.workspace.store.atomic(|_| {
+                let stored = any
+                    .then(|| prepared.sent.store(c, &[], false))
+                    .transpose()?;
+                if all {
+                    c.workspace.delete_private(&format!("{JOB}{id}"))?;
+                    c.workspace.delete_private(&k)?;
+                } else {
+                    let mut current = Job::load(c, id)?;
+                    current.state = if any { "partial_success" } else { "rejected" }.into();
+                    current.error = prepared.batches.iter().find_map(|b| b.rejected.clone());
+                    current.save(c)?;
+                }
+                Ok(stored)
+            })
+        })
+        .await?;
+    if let Some(copy) = sent {
+        let _ = post_sent_meta(h, id, &copy).await;
+    }
+    Ok(())
+}
+
+pub(super) async fn drain<H: Hold>(h: &Unlocked<'_, H>) -> Result<bool> {
+    let names = h.with(|c| c.workspace.store.sealed_keys(JOB)).await?;
+    let mut changed = false;
+    for name in names {
+        let id = &name[JOB.len()..];
+        let Some(job) = h
+            .with(|c| c.workspace.private::<Job>(c.keys()?, &name))
+            .await?
+        else {
+            continue;
+        };
+        if !matches!(
+            job.state.as_str(),
+            "queued" | "prepared" | "retry_wait" | "submitting" | "outcome_unknown"
+        ) || job.retry_at > now_ms()
+        {
+            continue;
+        }
+        changed = true;
+        if let Err(error) = deliver(h, &job).await {
+            h.with(|c| {
+                let Some(mut current) = c.workspace.private::<Job>(c.keys()?, &name)? else {
+                    return Ok(());
+                };
+                ensure(current.id == id, Error::IntegrityFailed)?;
+                let code = crate::error_code(&error);
+                let unknown = matches!(current.state.as_str(), "submitting" | "outcome_unknown");
+                let retry = crate::sync::transient(&code)
+                    || (unknown && error == Error::ExecutionUnknown)
+                    || code == "SYNC_BUSY"
+                    || (unknown && error == Error::NotFound);
+                current.state = if !retry {
+                    "action_required"
+                } else if unknown {
+                    "outcome_unknown"
+                } else {
+                    "retry_wait"
+                }
+                .into();
+                current.error = Some(code);
+                current.attempts = current.attempts.saturating_add(1);
+                let delay = crate::transport::retry_after(&error)
+                    .unwrap_or_else(|| (5_000u64 << current.attempts.min(6)).min(300_000));
+                current.retry_at = now_ms().saturating_add(delay);
+                current.save(c)
+            })
+            .await?;
+        }
+    }
+    Ok(changed)
+}

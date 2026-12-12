@@ -5,6 +5,37 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ReadStoreTest {
+    @Test fun staleRefreshKeepsSavedValuesButNotAuthorization() {
+        val store = ReadStore<String>()
+        val old = store.begin()
+        assertTrue(store.refreshing(old, "cached"))
+        assertEquals("cached", store.value())
+        assertTrue(store.state.value is ReadState.Loading)
+        val current = store.begin()
+        assertFalse(store.refreshing(old, "wrong"))
+        store.fail(current, "NETWORK_UNAVAILABLE")
+        assertEquals("cached", store.value())
+        assertTrue(store.state.value is ReadState.Stale)
+        store.reset()
+        assertFalse(store.accept(current, "stale session"))
+    }
+
+    @Test fun pendingMailUsesOnlyDirectRecipientsWithoutCloudPromotion() {
+        val input = EmailComposeInput(to = listOf("dbejn3uu97gecq800000"))
+        assertTrue(canQueueEmail(input))
+        assertFalse(canQueueEmail(input.copy(to = listOf("@unverified"))))
+        assertFalse(canQueueEmail(input.copy(to = listOf("outside@example.org"))))
+        assertFalse(canQueueEmail(input.copy(bcc = input.to)))
+        assertFalse(canQueueEmail(input.copy(cloudAttachmentExpiresInMs = 1000uL)))
+        assertFalse(canQueueEmail(input.copy(fromAddress = "d@example.org")))
+    }
+
+    @Test fun displayUsageNeverOffersProtectedMailForRemoval() {
+        val data = kotlinx.serialization.json.Json.parseToJsonElement(
+            """{"domains":[{"kind":"email-bodies","sealed_bytes":140,"clearable_bytes":40},{"sealed_bytes":3}]}""")
+        assertEquals(DisplayCacheUsage(43uL, 2, 40uL), parseDisplayUsage(data))
+    }
+
     @Test fun loadingFailureIsNotAnEmptyListAndAnOldReplyCannotReplaceANewRead() {
         val store = ReadStore<List<String>> { it.isEmpty() }
         val first = store.begin()

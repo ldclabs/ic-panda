@@ -53,6 +53,16 @@ pub enum Kind {
     Storage,
     /// Cloud usage and notices.
     Usage,
+    /// Address choices and inbox preferences.
+    EmailSettings,
+    /// Screener capacity.
+    Screener,
+    /// Outbound limits.
+    Outbound,
+    /// Verified remote email key publication summary.
+    EmailPublication,
+    /// Remote policy and public registrations, excluding local hardware state.
+    HardwareSecurity,
 }
 
 /// All reconstructible domains, used by the owner-only inventory.
@@ -76,6 +86,11 @@ pub const KINDS: &[Kind] = &[
     Kind::Inbox,
     Kind::Storage,
     Kind::Usage,
+    Kind::EmailSettings,
+    Kind::Screener,
+    Kind::Outbound,
+    Kind::EmailPublication,
+    Kind::HardwareSecurity,
 ];
 
 impl Kind {
@@ -101,12 +116,18 @@ impl Kind {
             Self::Inbox => "inbox-policy",
             Self::Storage => "storage",
             Self::Usage => "usage",
+            Self::EmailSettings => "email-settings",
+            Self::Screener => "email-screener",
+            Self::Outbound => "email-outbound",
+            Self::EmailPublication => "email-publication",
+            Self::HardwareSecurity => "hardware-security",
         }
     }
 
     /// Display freshness only; security commands always query their own authority.
     pub fn ttl(self) -> u64 {
         match self {
+            Self::EmailSettings | Self::HardwareSecurity => 600_000,
             Self::Catalog | Self::Assets => 3_600_000,
             Self::Asset | Self::Avatar => display::AVATAR_TTL,
             // What only the person changes, usually on this very device.
@@ -220,6 +241,18 @@ impl Client {
                 &self.config.environment,
                 &self.config.root_key,
                 &self.config.ic_host,
+            ))));
+        }
+        if matches!(kind, Kind::HardwareSecurity | Kind::EmailPublication) {
+            return Ok(sha256(&canonical(&(
+                kind.name(),
+                account.home,
+                self.workspace.meta.device_id,
+                &self.config.environment,
+                &self.config.root_key,
+                &self.config.ic_host,
+                self.config.relay_origin(),
+                self.session().ok().map(|s| s.principal),
             ))));
         }
         let caller = matches!(kind, Kind::Account | Kind::Panda | Kind::Recovery)
@@ -376,6 +409,7 @@ impl Client {
             domains.push(json!({"kind":kind,"records":usize::from(saved.is_some()),"sealed_bytes":saved.map_or(0, |s|s.len())}));
         }
         domains.push(self.attachment_cache_status()?);
+        domains.push(self.email_body_status()?);
         let (records, bytes) = self.workspace.store.sealed_usage("lib-cloud")?;
         domains.push(json!({"kind":"cloud-files","records":records,"sealed_bytes":bytes}));
         Ok(json!({"domains":domains}))
@@ -412,6 +446,7 @@ impl Client {
     pub fn cache_clear(&mut self) -> Result<()> {
         self.display_session()?;
         self.display_generation = self.display_generation.wrapping_add(1);
+        self.clear_email_bodies()?;
         // Chunks can also belong to uploads or imported history. Only delete
         // those held exclusively by reconstructible attachment records.
         let chunks = self.disposable_attachment_chunks()?;

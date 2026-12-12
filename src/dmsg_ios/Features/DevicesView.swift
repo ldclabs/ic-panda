@@ -72,6 +72,7 @@ struct DeviceInfo: Decodable, Identifiable {
 }
 
 struct DeviceDetail: View {
+    @State private var display = DisplayLoad()
     let device: DeviceInfo
     var canManage = false
     @Environment(SessionModel.self) private var model
@@ -130,13 +131,11 @@ struct DeviceDetail: View {
     }
 
     private func refresh() async {
-        let epoch = model.epoch
-        do {
-            guard let value = try await model.engine?.devices(), epoch == model.epoch, !Task.isCancelled else { return }
-            let account: DevicesView.AccountDevices = try model.decode(value)
+        await display.load(model, kind: "account-summary") { (account: DevicesView.AccountDevices) in
             current = account.devices.first { $0.id == device.id }
-            permission = account.devices.contains { $0.current && $0.managesAccount }; failed = false
-        } catch { if epoch == model.epoch, !Task.isCancelled { failed = true } }
+            permission = account.devices.contains { $0.current && $0.managesAccount }
+        }
+        failed = display.failed
         await receipts.settle(model)
     }
 

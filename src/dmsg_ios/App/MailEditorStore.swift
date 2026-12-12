@@ -96,6 +96,24 @@ final class MailEditorStore {
         if generation == model.viewGeneration { saved = max(saved, checkpoint.revision) }
     }
 
+    func queue(_ model: SessionModel, id: String, input: String) async throws {
+        let generation = model.viewGeneration
+        let submitted = revision
+        guard let engine = model.engine, state.active?.id == id, state.drafts[id] != nil else {
+            throw MobileError.Failure(code: "VERSION_CONFLICT")
+        }
+        try await flush(model)
+        guard generation == model.viewGeneration, !model.concealed, submitted == revision else {
+            throw MobileError.Failure(code: "CANCELLED")
+        }
+        _ = try await engine.emailQueue(inputJson: input, draft: id, revision: submitted)
+        guard generation == model.viewGeneration, submitted == revision else { return }
+        state.active = nil
+        state.drafts[id] = nil
+        revision += 1
+        saved = revision
+    }
+
     private func changed(_ model: SessionModel) {
         revision += 1
         saveTask?.cancel()

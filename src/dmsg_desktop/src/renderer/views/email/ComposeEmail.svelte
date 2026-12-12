@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, tick, untrack } from 'svelte'
   import { MediaQuery } from 'svelte/reactivity'
+  import DisplayNotice from '../../components/DisplayNotice.svelte'
   import Confirm from '../../components/Confirm.svelte'
   import ContactPicker from '../../components/ContactPicker.svelte'
   import Dialog from '../../components/Dialog.svelte'
@@ -17,6 +18,8 @@
   import { buttonClass, iconButtonClass } from '../../components/ui'
   import { locale, t, type Label } from '../../i18n/index.svelte'
   import { bridge, call, code, errorText } from '../../rpc'
+  import type { MailCheckpoint } from './checkpoint.svelte'
+  import { isAccountId } from './recipients'
   import { rememberedPlain, rememberPlain } from '../../view-memory'
   import {
     classifyComposeAttachments,
@@ -38,6 +41,7 @@
     threadId = '',
     mod,
     settings = null,
+    checkpoint,
     onSent,
     onReview,
     openContacts,
@@ -53,6 +57,7 @@
     threadId?: string
     mod: string
     settings?: any
+    checkpoint?: MailCheckpoint
     onSent?: () => void
     onReview: () => void
     openContacts: () => void
@@ -73,7 +78,7 @@
     }
     return `domain:${address}`
   })
-  const saved = rememberedPlain<{
+  const saved = untrack(() => checkpoint?.state.drafts[draftKey]?.input) ?? rememberedPlain<{
     toText: string
     ccText: string
     bccText: string
@@ -108,6 +113,8 @@
   let uncertain = $state(saved?.uncertain ?? false)
   let pickerOpen = $state(false)
   let pickerTarget = $state<'to' | 'cc' | 'bcc'>('to')
+  let discarding = $state(false)
+  let wasOpen = false
   let plaintextConfirmOpen = $state(false)
   let pendingPlaintextRecipients = $state<string[]>([])
   let deliveryPlanId = $state<string>()
@@ -243,9 +250,19 @@
     }
   })
 
+  function snapshot() {
+    return { toText, ccText, bccText, subject, body, bodyFormat, fromIdentity, attachments: $state.snapshot(attachments), cloudExpiryDays, uncertain }
+  }
+
+  const context = untrack(() => ({ to, account, cc, subject: subjectInit, inReplyTo, threadId, from: replyFrom }))
   $effect(() => {
-    const draft = { toText, ccText, bccText, subject, body, bodyFormat, fromIdentity, attachments: $state.snapshot(attachments), cloudExpiryDays, uncertain }
-    rememberPlain(draftKey, draft)
+    const draft = snapshot()
+    if (!checkpoint) rememberPlain(draftKey, draft)
+    else if (!busy && (open || wasOpen) && (hasDraft || checkpoint.state.drafts[draftKey])) {
+      const active = open
+      untrack(() => checkpoint?.change(draftKey, context, draft, active))
+    }
+    wasOpen = open
   })
 
   $effect(() => {
@@ -428,9 +445,40 @@
     }
   }
 
+  function resetComposer() {
+    toText = initialTo
+    ccText = initialCc
+    bccText = ''
+    subject = initialSubject
+    body = ''
+    bodyFormat = 'plain'
+    previewMode = 'write'
+    previewHtml = ''
+    renderedSource = null
+    renderedHtmlBytes = 0
+    attachments = []
+    cloudExpiryDays = '7'
+    fromIdentity = initialFrom
+    showCcBcc = !!initialCc
+    uncertain = false
+    wasOpen = false
+    open = false
+  }
+
+  async function discard() {
+    if (!checkpoint || busy) return
+    busy = true
+    try {
+      await checkpoint.finish(draftKey)
+      resetComposer()
+      discarding = false
+    } finally { busy = false }
+  }
+
   async function send(confirmPlaintext = false, resetExpiredPqmail = false) {
     if (!canSend) return
     const at = generation
+    let submittingOnline = false
     busy = true
     error = ''
     conflictedRecipients = []
@@ -499,9 +547,18 @@
           return
         }
       }
-      const result = await call<{ undelivered?: { recipient: string; name?: string }[] }>('email/send', {
-        input: payload
-      })
+      const queue = !!checkpoint && fromIdentity === 'primary' && allRecipients.length === 1 &&
+        isAccountId(toList[0]?.replace(/@dmsg\.net$/i, '') ?? '') && !payload.cloud_attachment_expires_in_ms && !resetExpiredPqmail
+      checkpoint?.change(draftKey, context, { ...snapshot(), uncertain: !queue }, true)
+      await checkpoint?.flush()
+      if (at !== generation) return
+      let result: { undelivered?: { recipient: string; name?: string }[] } | undefined
+      if (queue) await checkpoint!.finish(draftKey, payload)
+      else {
+        submittingOnline = true
+        result = await call('email/send', { input: payload })
+        await checkpoint?.finish(draftKey)
+      }
       if (at !== generation) return
       // The mail went out and sits in Sent; name the dMsg recipients who refused it.
       const missed = (result?.undelivered ?? []).map((r) => r.name || r.recipient)
@@ -509,27 +566,14 @@
         const recipients = new Intl.ListFormat(locale(), { type: 'conjunction' }).format(missed)
         toast(() => t('emailPartlyDelivered', { recipients }), { ms: 10000, testid: 'email-partly-delivered-toast' })
       } else {
-        toast(() => t('emailSentToast'), { testid: 'email-sent-toast' })
+        toast(() => t(queue ? 'mailQueued' : 'emailSentToast'), { testid: 'email-sent-toast' })
       }
-      toText = initialTo
-      ccText = ''
-      bccText = ''
-      subject = initialSubject
-      body = ''
-      bodyFormat = 'plain'
-      previewMode = 'write'
-      previewHtml = ''
-      renderedSource = null
-      renderedHtmlBytes = 0
-      attachments = []
-      cloudExpiryDays = '7'
-      fromIdentity = initialFrom
-      showCcBcc = false
-      open = false
+      resetComposer()
       onSent?.()
     } catch (e) {
       if (at === generation && open) {
-        uncertain = ['EXECUTION_UNKNOWN', 'RESULT_EXPIRED', 'PENDING'].includes(code(e))
+        uncertain = ['EXECUTION_UNKNOWN', 'RESULT_EXPIRED', 'PENDING'].includes(code(e)) ||
+          (submittingOnline && code(e) === 'DAEMON_DISCONNECTED')
         error =
           code(e) === 'FORBIDDEN'
             ? t('emailSafetyOrPolicyBlocked')
@@ -587,6 +631,14 @@
 }} title={t('emailComposeTitle')} wide testid="email-compose-dialog">
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="grid gap-3" onkeydown={onKeydown}>
+    <DisplayNotice methods={['email/settings_get']} />
+    {#if checkpoint?.error}
+      <Notice tone="danger">{checkpoint.error}
+        {#snippet action()}<button class={buttonClass('subtle','xs')} onclick={() => checkpoint?.flush().catch(() => {})}>{t('retry')}</button>{/snippet}
+      </Notice>
+    {:else if checkpoint && hasDraft && !busy}
+      <span role="status" class="text-caption text-muted">{checkpoint.saving ? t('waiting') : t('savedOnDevice')}</span>
+    {/if}
     {#if uncertain}
       <Notice tone="warn" testid="email-compose-uncertain">{t('emailSendUnconfirmed')}
         {#snippet action()}<button class={buttonClass('secondary', 'sm')} onclick={() => { uncertain = false; open = false; onReview() }}>{t('confirmCheckStatus')}</button>{/snippet}
@@ -618,7 +670,7 @@
     {#if !availableFrom}<Notice tone="warn">{t('emailChooseSender')}</Notice>{/if}
     <div class="editor-fields divide-y divide-line border-y border-line">
       <div class="flex items-center gap-1">
-        <TextField inline class="flex-1" id="email-compose-to" bind:value={toText} label={t('emailToLabel')}
+        <TextField inline class="flex-1" id="email-compose-to" dir={toText ? 'ltr' : undefined} bind:value={toText} label={t('emailToLabel')}
           placeholder={t('emailToPlaceholder')} disabled={busy} data-testid="email-compose-to" />
         <button type="button" class={iconButtonClass()} disabled={busy} aria-label={t('contactsPickerLabel')} title={t('contactsPickerLabel')}
           onclick={() => openPicker('to')} data-testid="email-pick-to"><Icon name="profile" /></button>
@@ -632,7 +684,7 @@
           {@const isCc = field === 'cc'}
           {@const label = t(isCc ? 'emailCcLabel' : 'emailBccLabel')}
           <div class="flex items-center gap-1">
-            <TextField inline class="flex-1" id={`email-compose-${field}`} {label} disabled={busy}
+            <TextField inline class="flex-1" id={`email-compose-${field}`} dir={(isCc ? ccText : bccText) ? 'ltr' : undefined} {label} disabled={busy}
               bind:value={() => isCc ? ccText : bccText, v => { if (isCc) ccText = v; else bccText = v }}
               data-testid={`email-compose-${field}`} />
             <button type="button" class={iconButtonClass()} disabled={busy} aria-label={t('contactsPickerLabel') + ' · ' + label}
@@ -824,7 +876,9 @@
           <Icon name={attaching ? 'pending' : 'file'} class={attaching ? 'motion-safe:animate-spin' : ''} />
           {t('attachFile')}
         </button>
-        {#if hasDraft}<span class="text-caption text-muted">{t('emailDraftSession')}</span>{/if}
+        {#if hasDraft && checkpoint}
+          <button class={buttonClass('ghost', 'sm')} disabled={busy || attaching} onclick={() => discarding = true}>{t('discard')}</button>
+        {:else if hasDraft}<span class="text-caption text-muted">{t('emailDraftSession')}</span>{/if}
 
       </div>
       <div class="flex items-center gap-2">
@@ -846,6 +900,9 @@
     </div>
   {/snippet}
 </Dialog>
+
+<Confirm focusCancel bind:open={discarding} title={t('unsavedTitle')} description={t('unsavedBody')}
+  confirm={t('discard')} tone="danger" onConfirm={discard} onReview={() => checkpoint?.restore()} />
 
 <ContactPicker bind:open={pickerOpen} mode="all" onPick={handlePicked} />
 

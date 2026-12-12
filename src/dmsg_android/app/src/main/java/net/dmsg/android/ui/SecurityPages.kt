@@ -233,13 +233,13 @@ import net.dmsg.core.PasskeyOperation
         if (value != null) {
             Section(title = str(R.string.text_this_device_ce825c6)) {
                 InfoRow(str(R.string.text_hardware_security_04e42f4),
-                    if (value.key?.here == true) str(R.string.text_approval_key_registered_here_08e9f7b) else str(R.string.text_no_local_registered_approval_key_2f482d1))
+                    if (!value.remoteKnown) str(R.string.text_unavailable_4ae32d2) else if (value.key?.here == true) str(R.string.text_approval_key_registered_here_08e9f7b) else str(R.string.text_no_local_registered_approval_key_2f482d1))
                 value.key?.let { key -> CodeRow(str(R.string.pair_key_fingerprint), key.id) { client.clipboard.copy(key.id) } }
                 SettingToggle(str(R.string.text_biometrics_only_2dc6cc9), form.biometryOnly, { client.account.editHardware(form.copy(biometryOnly = it)) }, enabled = value.biometry, description = str(R.string.text_no_device_pin_fallback_changing_enrolled_biometrics_may_invalidat_196305d), icon = Icons.Outlined.Fingerprint)
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if ("account_control" !in value.policy || value.key?.here == true && value.key.changed != true) {
-                    Button(onClick = { client.approvals.request("hardware:key") { it.registerApprovalKey(form.biometryOnly) } }, enabled = value.available && !session.working("approval:request:hardware:key"), modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = { client.approvals.request("hardware:key") { it.registerApprovalKey(form.biometryOnly) } }, enabled = value.remoteKnown && value.available && !session.working("approval:request:hardware:key"), modifier = Modifier.fillMaxWidth()) {
                         Text(if (value.key?.here == true) str(R.string.text_review_replacement_key_e3e0fd1) else str(R.string.text_review_key_registration_0ac05aa))
                     }
                 }

@@ -410,7 +410,14 @@ class MessageCoordinator(private val client: ClientController, private val scope
             ids.forEach { retry(channel, it) }
         }
     }
-    fun retry(channel: String, id: String) = client.perform({ core -> client.operation { core.sendMessage(channel, id, it) } },
+    internal fun recover(stamp: SessionStamp) {
+        if (!client.accepts(stamp)) return
+        client.perform({ it.recoverableMessages() }, key = "message:recover", quiet = true) { rows ->
+            if (client.accepts(stamp)) rows.forEach { retry(it.channel, it.message.id, true) }
+        }
+    }
+
+    fun retry(channel: String, id: String, automatic: Boolean = false) = client.perform({ core -> client.operation { core.sendMessage(channel, id, it) } }, quiet = automatic,
         key = "message:send:" + id, serial = deliveryTurns.getOrPut(channel) { Mutex() }, onError = { if (selected == channel) load(channel, false, preserveLoaded = true) }) {
             if (selected == channel) load(channel, false, preserveLoaded = true)
             invalidateDirectory(); browse()

@@ -107,11 +107,11 @@
       if (alive) loading = false
     }
     try {
-      const next: any = await call('device/key')
+      const next: any = await display('device/key', {}, mode)
       if (!alive) return
       if (!keys || sameSelection(extra, keys.policy.filter((p: string) => OPTIONAL.includes(p)))) extra = next.policy.filter((p: string) => OPTIONAL.includes(p))
       keys = next
-      keyError = ''
+      keyError = next.remote_known === false ? t('approvalKeysUnavailable') : ''
     } catch (e) {
       if (alive) keyError = errorText(e)
     }
@@ -201,7 +201,7 @@
   onMount(() => {
     void reload()
     const off = onChange(['approval/changed', 'session/changed', 'recovery/changed'], reload)
-    const stop = watchDisplays(['account'], (mode) => reload(mode))
+    const stop = watchDisplays(['account', 'hardware-security'], (mode) => reload(mode))
     return () => { off(); stop() }
   })
 </script>
@@ -217,7 +217,7 @@
   {/if}
 {/snippet}
 
-<DisplayNotice methods={['account/security']} />
+<DisplayNotice methods={['account/security', 'device/key']} />
 {#if loadError}
   <Notice failure={loadError} tone="danger">{loadError}
     {#snippet action()}<button class={buttonClass('subtle', 'xs')} disabled={busy} onclick={() => reload('fresh')}>{t('retry')}</button>{/snippet}
@@ -288,7 +288,7 @@
   {/if}
   {#if keys}
     <Section title={t('approvalKeys')} description={t('approvalKeysHint')} icon="key" testid="approval-keys">
-      <div class="mb-2"><Pill tone={required ? 'forest' : 'neutral'}>{required ? t('keysRequired') : t('keysNotRequired')}</Pill></div>
+      {#if keys.remote_known !== false}<div class="mb-2"><Pill tone={required ? 'forest' : 'neutral'}>{required ? t('keysRequired') : t('keysNotRequired')}</Pill></div>{/if}
       {#if !keys.available}<Notice testid="approval-keys-unavailable">{t('approvalKeysUnavailable')}</Notice>{/if}
       <Group>
         <Fact label={t('thisDevice')} testid="approval-key-own">

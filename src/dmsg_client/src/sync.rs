@@ -693,7 +693,12 @@ impl Client {
 
     /// Pending content's local write watermark for host sync scheduling.
     pub fn local_change(&self) -> Result<u64> {
-        self.workspace.store.local_change()
+        let store = &self.workspace.store;
+        Ok(store.local_change()?.wrapping_add(
+            store
+                .meta::<u64>(crate::contacts::PROJECTION_CHANGE)?
+                .unwrap_or_default(),
+        ))
     }
 
     /// What [`flush`] submits, by job: the presigned revisions whose
@@ -1318,8 +1323,13 @@ async fn sync_once<H: Hold>(
     if let Some(email_refresh) = email_key_refresh {
         let _ = crate::email::maintenance::finish(h, email_refresh).await;
     }
+    if unlocked
+        && !receive_only
+        && let Err(error) = crate::contacts::sync_contact_projections(h).await
+    {
+        crate::diagnostic::Diagnostic::error(&error).emit();
+    }
     if unlocked && !receive_only && !upload_paused {
-        let _ = crate::contacts::sync_contact_projections(h).await;
         let _ = crate::email::maintenance::refresh_domain_manifests(h).await;
         let _ = crate::email::maintenance::renew_pqmail_directory(h).await;
     }

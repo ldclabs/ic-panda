@@ -30,7 +30,7 @@
   import { toast } from '../components/toast.svelte'
   import { buttonClass, cn, iconButtonClass, menuContentClass, menuItemClass } from '../components/ui'
   import { locale, t } from '../i18n/index.svelte'
-  import { bridge, call, errorText, onChange, single } from '../rpc'
+  import { bridge, call, CallError, errorText, onChange, single, when } from '../rpc'
   import { onMount, tick, untrack } from 'svelte'
 
   interface ExternalEmailEntry {
@@ -114,6 +114,7 @@
   let selectedId = $state<string | null>(null)
   let projection = $state<ProjectionState | null>(null)
   let pendingJobs = $state(0)
+  let projectionFailure = $state('')
   let loading = $state(true)
   let syncingProjection = $state(false)
   let error = $state('')
@@ -251,13 +252,15 @@
 
   const refreshRules = single(async () => {
     const [groupResult, ruleResult] = await Promise.allSettled([
-      call<string[]>('contacts/groups'), call<{projection: ProjectionState; pending_jobs: number}>('contacts/projection')
+      call<string[]>('contacts/groups'), call<{projection: ProjectionState; pending_jobs: number; last_error?: string; retry_at?: number}>('contacts/projection')
     ])
     if (!alive || !unlocked) return
     if (groupResult.status === 'fulfilled') groups = groupResult.value
     if (ruleResult.status === 'fulfilled') {
       projection = ruleResult.value.projection
       pendingJobs = ruleResult.value.pending_jobs
+      const { last_error, retry_at } = ruleResult.value
+      projectionFailure = last_error ? errorText(new CallError(last_error)) + (retry_at && retry_at > Date.now() ? ' · ' + when(retry_at) : '') : ''
     }
     const failed = [groupResult, ruleResult].find(result => result.status === 'rejected')
     rulesError = failed?.status === 'rejected' ? errorText(failed.reason) : ''
@@ -681,6 +684,7 @@
         <div class="border-b border-line px-3 py-2">
           <Notice tone="warn" testid="contacts-projection-pending">
             <span>{t('contactsProjectionPending', { count: pendingJobs })}</span>
+            {#if projectionFailure}<p>{projectionFailure}</p>{/if}
             {#snippet action()}
               <button
                 type="button"

@@ -124,10 +124,7 @@ impl MobileEngine {
             Box::pin(async move {
                 h.with(|c| {
                     c.contact_block_external(&rule, blocked)?;
-                    Ok(json!({
-                        "projection": c.cached_contact_projection()?,
-                        "pending_jobs": c.pending_contact_projection_jobs()?.len()
-                    }))
+                    c.contact_projection_status()
                 })
                 .await
             })
@@ -257,15 +254,7 @@ impl MobileEngine {
     /// Inspect cached cloud contact projection and count of pending local retry jobs.
     pub async fn contact_projection_status(&self) -> Result<ObjectSnapshot> {
         self.held_object(|h| {
-            Box::pin(async move {
-                h.with(|c| {
-                    Ok(json!({
-                        "projection": c.cached_contact_projection()?,
-                        "pending_jobs": c.pending_contact_projection_jobs()?.len()
-                    }))
-                })
-                .await
-            })
+            Box::pin(async move { h.with(|c| c.contact_projection_status()).await })
         })
         .await
     }

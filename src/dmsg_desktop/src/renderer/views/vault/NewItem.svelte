@@ -8,6 +8,7 @@
   import { buttonClass } from '../../components/ui'
   import { t } from '../../i18n/index.svelte'
   import { call, errorText } from '../../rpc'
+  import type { VaultCheckpoint } from './checkpoint.svelte'
   import ItemForm from './ItemForm.svelte'
   import { typeIcon, typeLabel, types, type Field, type ItemType, type Scope, type Templates } from './vault'
 
@@ -18,13 +19,14 @@
    */
   let {
     open = $bindable(false),
+    checkpoint,
     mod,
     templates,
     scope,
     templateError,
     retryTemplates,
     onSaved
-  }: { open?: boolean; mod: string; templates: Templates | null; scope: Scope; templateError: string; retryTemplates: () => void; onSaved: (id: string) => void } = $props()
+  }: { checkpoint?: VaultCheckpoint; open?: boolean; mod: string; templates: Templates | null; scope: Scope; templateError: string; retryTemplates: () => void; onSaved: (id: string) => void } = $props()
 
   let type = $state<ItemType>('login')
   let busy = $state(false)
@@ -47,7 +49,7 @@
 
   $effect(() => {
     if (open) {
-      type = untrack(() => types.find(kind => scope === 'type:' + kind) ?? 'login')
+      type = untrack(() => checkpoint?.kind ?? types.find(kind => scope === 'type:' + kind) ?? 'login')
     } else {
       error = ''
       discardTo = null
@@ -65,14 +67,24 @@
 
   async function change(next: ItemType | 'close') {
     if (busy || next === type) return
-    if (!dirty) return apply(next)
+    if (!dirty) {
+      if (checkpoint?.draft) {
+        try { await checkpoint.discard() }
+        catch (e) { error = errorText(e); return }
+      }
+      return apply(next)
+    }
     discardTo = next
     await tick()
     keepButton?.focus()
   }
 
   async function finishDiscard(discard: boolean) {
-    if (discard && discardTo) apply(discardTo)
+    if (discard && discardTo) {
+      try { await checkpoint?.discard() }
+      catch (e) { error = errorText(e); return }
+      apply(discardTo)
+    }
     else discardTo = null
     await tick()
     if (open) form?.focusTitle()
@@ -89,7 +101,8 @@
     busy = true
     error = ''
     try {
-      const entry: any = await call('vault/create', { type, changes: scope === 'starred' ? { ...changes, favorite: true } : changes })
+      const payload = scope === 'starred' ? { ...changes, favorite: true } : changes
+      const entry = checkpoint ? await checkpoint.commit(type, payload) : await call('vault/create', { type, changes: payload })
       if (!alive) return
       dirty = false
       open = false
@@ -120,7 +133,7 @@
     </RadioGroup.Root>
     {#if templates}
       {#key type}
-        <ItemForm bind:this={form} bind:dirty bind:valid kind={type} {initial} {busy} onSubmit={save} />
+        <ItemForm {checkpoint} bind:this={form} bind:dirty bind:valid kind={type} {initial} {busy} onSubmit={save} />
       {/key}
     {:else if templateError}
       <Notice tone="warn"><p>{templateError}</p><button class={buttonClass('subtle', 'xs', 'mt-2')} onclick={retryTemplates}>{t('retry')}</button></Notice>

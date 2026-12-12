@@ -633,7 +633,9 @@ pub struct Client {
     /// Unlocked in-memory search caches (vault summaries and decoded message buckets); cleared on lock.
     pub(crate) search_cache: crate::search::SearchCache,
     /// Serialize mailbox cursor updates across foreground, hint and post-purge syncs.
+    pub(crate) body_generation: std::sync::atomic::AtomicU64,
     pub(crate) email_sync: Arc<tokio::sync::Mutex<()>>,
+    pub(crate) projection_sync: Arc<tokio::sync::Mutex<()>>,
     /// The legacy mark command writes both flags, including on a partial email edit.
     pub(crate) legacy_mark_turns: BTreeMap<String, Arc<tokio::sync::Mutex<()>>>,
     pub(crate) read_only_previews: bool,
@@ -1058,7 +1060,9 @@ impl Client {
             blobs: None,
             library: None,
             search_cache: crate::search::SearchCache::default(),
+            body_generation: Default::default(),
             email_sync: Default::default(),
+            projection_sync: Default::default(),
             legacy_mark_turns: Default::default(),
             thumbnail_budget: Default::default(),
             read_only_previews: false,
@@ -2098,13 +2102,6 @@ impl Client {
             return Err(Error::IntegrityFailed);
         }
         primary.map(Some).ok_or(Error::IntegrityFailed)
-    }
-
-    pub(crate) fn bound_slot_tier(&self) -> Option<&'static str> {
-        let slot = self.bound_slot().ok().flatten()?;
-        self.presence
-            .as_ref()
-            .and_then(|p| p.slot_tier(&slot.handle, &slot.peer))
     }
 
     /// The hardware secret of `slot`, with the person present. Nothing is

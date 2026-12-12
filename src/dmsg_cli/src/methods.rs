@@ -18,7 +18,20 @@ use dmsg_types::{Error, Result, integration::SettlementMethod};
 use serde_json::{Value, json};
 
 /// The methods this module serves.
-pub(crate) const METHODS: [&str; 90] = [
+pub(crate) const METHODS: [&str; 103] = [
+    "email/queue",
+    "email/outbox",
+    "email/cancel_queued",
+    "vault/draft_list",
+    "vault/draft_save",
+    "vault/draft_discard",
+    "vault/draft_commit",
+    "email/editor_checkpoint_get",
+    "email/editor_checkpoint_save",
+    "channel/composers",
+    "channel/composer_save",
+    "channel/composer_queue",
+    "channel/deliver",
     "search/global",
     "feedback/get",
     "feedback/save",
@@ -133,6 +146,8 @@ pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
         | "channel/avatar"
         | "channel/receipts"
         | "channel/catch_up"
+        | "channel/composers"
+        | "channel/composer_save"
         | "channel/draft"
         | "inbox/search"
         | "search/global" => &[],
@@ -140,6 +155,8 @@ pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
         "channel/mark" => &["channel/read"],
         m if m.starts_with("channel/") => &["channel/changed"],
         "inbox/configure" | "inbox/send" | "inbox/mark" => &["inbox/changed"],
+        "vault/draft_commit" => &["vault/changed"],
+        "email/queue" | "email/cancel_queued" => &["email/changed"],
         "feedback/send" => &["email/changed"],
         "plan/checkout" | "plan/advance" | "handle/claim" | "handle/register" => {
             &["approval/changed"]
@@ -154,6 +171,95 @@ impl Daemon {
         let id = || text(params, "id");
         // These wait on the relay and the IC without the client.
         let h = self.hold();
+        if matches!(
+            method,
+            "email/queue"
+                | "email/outbox"
+                | "email/cancel_queued"
+                | "vault/draft_list"
+                | "vault/draft_save"
+                | "vault/draft_discard"
+                | "vault/draft_commit"
+                | "email/editor_checkpoint_get"
+                | "email/editor_checkpoint_save"
+                | "channel/composers"
+                | "channel/composer_save"
+                | "channel/composer_queue"
+                | "channel/deliver"
+        ) {
+            if method == "channel/deliver" {
+                let bound = Unlocked::new(&h).await?;
+                let channel = id()?;
+                let message = text(params, "message_id")?;
+                let _channel = self.turn(&format!("delivery:{channel}")).await;
+                let _turn = self.message_turn(Some(&message)).await;
+                bound.with(|c| self.check_editor_session(c, params)).await?;
+                return dmsg_client::outbox::send(&bound, &channel, &message).await;
+            }
+            return h
+                .with(|c| {
+                    self.check_editor_session(c, params)?;
+                    match method {
+                        "email/queue" => {
+                            let result = c.queue_email(
+                                parse(params, "input")?,
+                                &text(params, "draft")?,
+                                number(params, "revision")?,
+                            )?;
+                            self.notifications.email.notify_one();
+                            Ok(result)
+                        }
+                        "email/outbox" => c.email_outbox(),
+                        "email/cancel_queued" => {
+                            c.cancel_queued_email(&id()?)?;
+                            Ok(Value::Null)
+                        }
+                        "email/editor_checkpoint_get" => Ok(to_json(&c.email_editor_checkpoint()?)),
+                        "email/editor_checkpoint_save" => {
+                            c.save_email_editor_checkpoint(
+                                number(params, "revision")?,
+                                &text(params, "state")?,
+                            )?;
+                            Ok(Value::Null)
+                        }
+                        "vault/draft_list" => Ok(to_json(&c.vault_drafts()?)),
+                        "vault/draft_save" => {
+                            Ok(c.checkpoint_vault_draft(&parse(params, "draft")?)?.into())
+                        }
+                        "vault/draft_discard" => {
+                            c.discard_vault_draft(&id()?)?;
+                            Ok(Value::Null)
+                        }
+                        "vault/draft_commit" => Ok(to_json(
+                            &c.commit_vault_draft(
+                                &parse(params, "draft")?,
+                                &text(params, "type")?,
+                                &parse(params, "changes")?,
+                            )?
+                            .masked(false),
+                        )),
+                        "channel/composers" => Ok(Value::Array(c.message_composers()?)),
+                        "channel/composer_save" => Ok(c
+                            .save_stamped_composer(
+                                &id()?,
+                                &parse(params, "draft")?,
+                                &parse(params, "stamp")?,
+                            )?
+                            .into()),
+                        "channel/composer_queue" => {
+                            let ids = c.queue_stamped_composer(
+                                &id()?,
+                                &parse(params, "draft")?,
+                                &parse(params, "stamp")?,
+                            )?;
+                            self.deliveries.notify_one();
+                            Ok(to_json(&ids))
+                        }
+                        _ => Err(Error::NotFound),
+                    }
+                })
+                .await;
+        }
         if method == "search/global" {
             let scopes: Vec<String> = params
                 .get("scopes")
@@ -324,16 +430,18 @@ impl Daemon {
             }
             "channel/send" => {
                 let message_id = params["message_id"].as_str();
-                let _turn = self.message_turn(message_id).await;
                 let channel = id()?;
+                let _channel = self.turn(&format!("delivery:{channel}")).await;
+                let _turn = self.message_turn(message_id).await;
                 let result = channel::send(&h, &channel, &draft(params)?, message_id).await;
                 self.hint_channel(&channel);
                 return result;
             }
             "channel/send_file" => {
                 let message_id = params["message_id"].as_str();
-                let _turn = self.message_turn(message_id).await;
                 let channel = id()?;
+                let _channel = self.turn(&format!("delivery:{channel}")).await;
+                let _turn = self.message_turn(message_id).await;
                 let result = channel::send_file(
                     &h,
                     &channel,
@@ -579,6 +687,11 @@ impl Daemon {
             _ => {}
         }
         // The client alone, without the network.
+        let _discard = if method == "channel/discard" {
+            self.message_turn(params["message_id"].as_str()).await
+        } else {
+            None
+        };
         let answered = local(&mut *self.client().lock().await, method, params);
         if let Some(answer) = answered {
             return answer;
@@ -666,6 +779,14 @@ impl Daemon {
             _ => Err(Error::NotFound),
         })
         .await
+    }
+
+    pub(crate) fn check_editor_session(&self, c: &Client, params: &Value) -> Result<()> {
+        dmsg_types::ensure(
+            c.session_state().state == "unlocked"
+                && params["session"] == self.session_token(c.session_generation()),
+            Error::Locked,
+        )
     }
 
     /// The turn of the message `message_id` names, so a retry waits for the

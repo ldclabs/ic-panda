@@ -17,6 +17,7 @@ struct HardwareSecurityStatus: Decodable {
         var id: String { deviceId }
     }
     struct Unprotected: Decodable { let backgroundOnline: Bool; let residentAgents: UInt64 }
+    var remoteKnown: Bool? = nil
     let available: Bool
     let canManagePolicy: Bool
     let deviceBound: Bool
@@ -35,6 +36,7 @@ struct HardwareSecurityStatus: Decodable {
 
 struct HardwareSecurityView: View {
     @Environment(SessionModel.self) private var model
+    @State private var display = DisplayLoad()
     @State private var visible = true
     @State private var status: HardwareSecurityStatus?
     @State private var request: ApprovalView?
@@ -53,9 +55,10 @@ struct HardwareSecurityView: View {
 
     var body: some View {
         Form {
+            DisplayLoadStatus(state: display) { Task { await load() } }
             if let status {
                 Section {
-                    LabeledContent("Hardware approval key", value: status.key?.here == true ? String(localized: "Registered on this device") : String(localized: "Not registered"))
+                    LabeledContent("Hardware approval key", value: status.remoteKnown == false ? String(localized: "Unavailable") : status.key?.here == true ? String(localized: "Registered on this device") : String(localized: "Not registered"))
                     if let key = status.key {
                         FingerprintRow(title: "Key fingerprint", value: key.keyId)
                         if key.fingerprintsChanged == true { NoticeBar(text: String(localized: "Enrolled biometrics changed. Register a replacement key before relying on this key.")) }
@@ -77,7 +80,7 @@ struct HardwareSecurityView: View {
                         Text("Quick unlock opens this workspace. Device binding limits which device can unlock it. Hardware approval protects sensitive account actions.")
                         Text("Biometrics-only keys cannot use the device passcode and may stop working when enrolled biometrics change.")
                     }
-                }
+                }.disabled(status.remoteKnown == false)
                 if let enrollmentRequest {
                     Section {
                         DeviceRequestCode(token: enrollmentRequest.token, deviceId: enrollmentRequest.deviceId, keyId: enrollmentRequest.keyId)
@@ -168,16 +171,16 @@ struct HardwareSecurityView: View {
         let editing = dirty, previousPolicy = policy, previousBiometry = biometryOnly
         loading = true; defer { loading = false }
         let epoch = model.epoch
-        do {
-            guard let value = try await model.engine?.hardwareSecurity(), epoch == model.epoch && visible, !Task.isCancelled else { return }
-            let next: HardwareSecurityStatus = try model.decode(value)
+        await display.load(model, kind: "hardware-security", force: display.failed || display.loaded) { (next: HardwareSecurityStatus) in
+            guard epoch == model.epoch && visible else { return }
+            let unchanged = !dirty && (status != nil || !editing && policy == previousPolicy && biometryOnly == previousBiometry)
             status = next
-            if !editing && policy == previousPolicy && biometryOnly == previousBiometry { policy = Set(next.policy); biometryOnly = next.key?.biometryOnly ?? next.boundBiometryOnly ?? false }
+            if unchanged { policy = Set(next.policy); biometryOnly = next.key?.biometryOnly ?? next.boundBiometryOnly ?? false }
             if let draft = model.formDraft("hardware", as: Draft.self) {
                 policy = draft.policy; biometryOnly = draft.biometry
                 model.settingsDrafts.removeValue(forKey: "hardware")
             }
-        } catch { if epoch == model.epoch && visible { model.report(error) } }
+        }
         local = await LocalOnly.load(model)
         await receipts.settle(model)
     }

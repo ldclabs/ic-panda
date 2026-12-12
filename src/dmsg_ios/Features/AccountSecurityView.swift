@@ -10,6 +10,7 @@ struct AccountSecurityView: View {
     @Environment(SessionModel.self) private var model
     @State private var visible = true
     @State private var display = DisplayLoad()
+    @State private var deviceDisplay = DisplayLoad()
     @State private var security: SecurityInfo?
     @State private var request: ApprovalView?
     @State private var receipts = ApprovalReceipts()
@@ -309,18 +310,17 @@ struct AccountSecurityView: View {
                 pqLock = next.pq?.pqLock ?? false
             }
         }
+        guard epoch == model.epoch, visible, !Task.isCancelled else { return }
         if page != .overview, let restored = model.formDraft("security", as: Draft.self) {
             token = restored.token; delay = restored.delay; recoveryEnabled = restored.enabled
             contentRecovery = restored.contentRecovery; pqLock = restored.pqLock
             model.settingsDrafts.removeValue(forKey: "security")
         }
-        permissionFailed = false
-        do {
-            if let value = try await model.engine?.devices(), epoch == model.epoch && visible, !Task.isCancelled {
-                let state: DevicesView.AccountDevices = try model.decode(value)
-                canManage = state.devices.contains { $0.current && $0.managesAccount }
-            }
-        } catch { if epoch == model.epoch && visible, !Task.isCancelled { permissionFailed = true } }
+        await deviceDisplay.load(model, kind: "account-summary", force: force) { (state: DevicesView.AccountDevices) in
+            guard epoch == model.epoch && visible else { return }
+            canManage = state.devices.contains { $0.current && $0.managesAccount }
+        }
+        permissionFailed = deviceDisplay.failed
         await receipts.settle(model)
     }
     private func generatePqKit() async {

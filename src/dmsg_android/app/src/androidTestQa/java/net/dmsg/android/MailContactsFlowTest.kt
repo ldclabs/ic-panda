@@ -131,8 +131,10 @@ class MailContactsFlowTest {
         compose.onNodeWithTag("email-row-" + summary.emailId).assertIsDisplayed()
         capture("01-mailbox")
         compose.onNodeWithTag("email-row-" + summary.emailId).performTouchInput { longClick() }
-        compose.onNodeWithText(str(R.string.text_mark_unread_b10bd76)).assertIsDisplayed()
-        compose.onNodeWithText(str(R.string.email_archive)).assertIsDisplayed()
+        compose.onNodeWithTag("email-batch-read")
+            .assertContentDescriptionEquals(str(R.string.text_mark_unread_b10bd76)).assertIsDisplayed().assertHasClickAction()
+        compose.onNodeWithTag("email-batch-archive")
+            .assertContentDescriptionEquals(str(R.string.email_archive)).assertIsDisplayed().assertHasClickAction()
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
 
         compose.onNodeWithTag("email-row-" + summary.emailId).performClick()

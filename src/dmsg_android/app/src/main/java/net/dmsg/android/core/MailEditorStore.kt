@@ -73,6 +73,20 @@ internal class MailEditorStore(private val client: ClientController) {
             onError = client::showError) { saved = maxOf(saved, checkpoint.revision) }
     }
 
+    fun revisionFor(key: String): ULong? = revision.takeIf {
+        loaded && active.value?.key == key && drafts.containsKey(key)
+    }
+
+    fun consumed(key: String, submitted: ULong) {
+        if (revision != submitted || active.value?.key != key) return
+        drafts.remove(key)
+        active.value = null
+        focused = null
+        selections.clear()
+        revision++
+        saved = revision
+    }
+
     fun pending(): EmailEditorCheckpoint? {
         if (!loaded || saved == revision) return null
         val state = buildJsonObject {

@@ -12,6 +12,29 @@ async function until(check: () => boolean) {
 }
 const unavailable = () => Object.assign(new Error('private URL'), { code: 'NETWORK_UNAVAILABLE' })
 
+test('offline snapshots recover with a fresh read and never replay an editor or send', async (t) => {
+  const server = new WebSocketServer({ port: 0, host: '127.0.0.1' })
+  await new Promise<void>(resolve => server.on('listening', resolve))
+  const modes: string[] = []
+  server.on('connection', socket => socket.on('message', bytes => {
+    const { id, method, params } = JSON.parse(String(bytes))
+    if (method === 'email/settings_get') modes.push(params.mode)
+    const result = { state: 'present', data: {}, error: params?.mode === 'local' ? 'NETWORK_UNAVAILABLE' : null }
+    socket.send(JSON.stringify({ id, result }))
+  }))
+  const daemon = new Daemon({ binary: '', home: '', fixed: { url: `http://127.0.0.1:${(server.address() as { port: number }).port}`, token: 'test' } })
+  t.after(() => { daemon.close(); for (const socket of server.clients) socket.terminate(); server.close() })
+  await daemon.connect()
+  await daemon.call('email/settings_get', { mode: 'local' })
+  await daemon.recovery.retry()
+  assert.deepEqual(modes, ['local', 'fresh'])
+  assert.equal(daemon.recovery.state, 'idle')
+  for (const method of ['email/queue', 'email/editor_checkpoint_save', 'email/cancel_queued', 'channel/composer_queue',
+    'channel/composer_save', 'channel/deliver', 'vault/draft_save', 'vault/draft_commit', 'vault/draft_discard']) {
+    assert.equal(isRead(method), false, method)
+  }
+})
+
 test('cold start retries the shared runtime and validates it before opening a socket', async (t) => {
   const server = new WebSocketServer({ port: 0, host: '127.0.0.1' })
   await new Promise<void>(resolve => server.on('listening', resolve))

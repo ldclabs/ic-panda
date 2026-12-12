@@ -71,6 +71,7 @@ struct SubscriptionView: View {
     @State private var usageLoading = false
     @State private var usageRequest = UUID()
     @State private var display = DisplayLoad()
+    @State private var catalogueDisplay = DisplayLoad()
     @State private var plan: Plan?
     @State private var managing = false
     @State private var loading = false
@@ -459,18 +460,15 @@ struct SubscriptionView: View {
         #if DEBUG
         if model.uiTesting { catalogue = .fixture; catalogueFailed = false; return }
         #endif
-        guard let engine = model.engine, model.unlocked else { return }
-        let epoch = model.epoch, request = UUID(); catalogueRequest = request
-        catalogueLoading = true; catalogueFailed = false
+        guard model.engine != nil, model.unlocked else { return }
+        let request = UUID()
+        catalogueRequest = request
+        catalogueLoading = true
         defer { if catalogueRequest == request { catalogueLoading = false } }
-        do {
-            let next: MembershipCatalogue = try model.decode(try await engine.planCatalog())
-            guard request == catalogueRequest, epoch == model.epoch, !Task.isCancelled else { return }
+        await catalogueDisplay.load(model, kind: "catalog", force: catalogueFailed) { (next: MembershipCatalogue) in
             catalogue = next
-        } catch {
-            guard request == catalogueRequest, epoch == model.epoch, !Task.isCancelled else { return }
-            catalogue = nil; catalogueFailed = true
         }
+        if catalogueRequest == request { catalogueFailed = catalogueDisplay.failed }
     }
 
     private func loadProducts(reconcile: Bool) async {
@@ -486,10 +484,18 @@ struct SubscriptionView: View {
         let epoch = model.epoch, request = UUID(); usageRequest = request
         usageLoading = true; usageFailed = false
         defer { if usageRequest == request { usageLoading = false } }
+        if let cached: Usage = try? model.decode(try await engine.cachedAccountUsage()),
+           usageRequest == request, epoch == model.epoch, !Task.isCancelled {
+            usage = cached
+        }
+        guard usageRequest == request, epoch == model.epoch, !Task.isCancelled else { return }
         do {
             let value: Usage = try model.decode(try await engine.accountUsage())
-            guard usageRequest == request, epoch == model.epoch, !Task.isCancelled else { return }; usage = value
-        } catch { if usageRequest == request, epoch == model.epoch, !Task.isCancelled { usage = nil; usageFailed = true } }
+            guard usageRequest == request, epoch == model.epoch, !Task.isCancelled else { return }
+            usage = Usage(cloud: value.cloud ?? (value.cloudError == nil ? nil : usage?.cloud),
+                          execution: value.execution ?? (value.executionError == nil ? nil : usage?.execution),
+                          cloudError: value.cloudError, executionError: value.executionError)
+        } catch { if usageRequest == request, epoch == model.epoch, !Task.isCancelled { usageFailed = true } }
     }
 
 }

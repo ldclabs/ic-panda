@@ -200,9 +200,22 @@ internal fun EmailComposeDialog(
         refused = false
         conflictedPqmailRecipients = emptyList()
         confirmForgetConflictKey = false
+        val input = composeInput(confirmPlaintext, resetExpiredPqmail)
+        if (net.dmsg.android.core.canQueueEmail(input)) {
+            client.email.editors.edit(draftKey, draft)
+            client.email.queue(draftKey, input, onError = { code ->
+                sending = false
+                error = emailSendError(code)
+            }) {
+                sending = false
+                client.noticeText(str(R.string.text_pending_3f118eb))
+                onDismiss()
+            }
+            return
+        }
         // If a lock or background transition interrupts the result, the draft must first be reconciled with Sent.
         client.email.editors.edit(draftKey, draft.copy(uncertain = true))
-        client.email.send(composeInput(confirmPlaintext, resetExpiredPqmail), onError = { code ->
+        client.email.send(input, onError = { code ->
             sending = false
             if (code in setOf("EXECUTION_UNKNOWN", "RESULT_EXPIRED", "PENDING")) edit(draft.copy(uncertain = true))
             else {

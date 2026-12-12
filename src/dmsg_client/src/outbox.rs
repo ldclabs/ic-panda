@@ -215,21 +215,93 @@ impl Client {
         Ok(intents)
     }
 
+    /// Adopt ordinary owner messages left by the desktop before stamped composers.
+    /// The original submission journal remains authoritative until settlement.
+    pub fn adopt_channel_outbox(&self, channel: &str, now: u64) -> Result<()> {
+        let keys = self.keys()?;
+        let prefix = format!("channel-job:{channel}:queued:");
+        let mut remaining = LIMIT.saturating_sub(self.message_intents(channel)?.len());
+        for name in self.workspace.store.sealed_keys(&prefix)? {
+            if remaining == 0 {
+                break;
+            }
+            let id = &name[prefix.len()..];
+            let key = format!("{PREFIX}{channel}:{id}");
+            if self.workspace.store.sealed(&key)?.is_some() {
+                continue;
+            }
+            let Some(row) = self.workspace.private::<channel::Queued>(keys, &name)? else {
+                continue;
+            };
+            if row.draft.agent.is_some()
+                || row.draft.packet.is_some()
+                || row.created_at.saturating_add(RECOVER_MS) <= now
+            {
+                continue;
+            }
+            let attachment = if let Some(file) = row.file {
+                let Some((file_id, version)) =
+                    file["source"].as_str().and_then(|s| s.split_once('@'))
+                else {
+                    continue;
+                };
+                Some(Attachment {
+                    file: file_id.into(),
+                    version: version.into(),
+                    name: file["name"].as_str().unwrap_or_default().into(),
+                })
+            } else {
+                None
+            };
+            let intent = Intent {
+                channel: channel.into(),
+                id: id.into(),
+                text: row.draft.text,
+                reply_to: row.draft.reply_to,
+                edit_of: row.draft.edit_of,
+                retract: row.draft.retract,
+                attachment,
+                created_at: row.created_at,
+                batch: None,
+                attempted: true,
+                error: None,
+            };
+            self.workspace.put_private(keys, &key, &intent)?;
+            remaining -= 1;
+        }
+        Ok(())
+    }
+
     /// Sends in any channel that never reached a verdict, oldest first, to
     /// submit again under their own IDs. A refusal stays for the person.
     ///
     /// # Errors
     /// Refuses a locked workspace or a corrupt record.
     pub fn recoverable_intents(&self, now: u64) -> Result<Vec<Intent>> {
-        let mut intents: Vec<Intent> =
-            self.workspace
-                .private_after(self.keys()?, PREFIX, PREFIX, LIMIT)?;
-        intents.retain(|i| {
-            i.created_at.saturating_add(RECOVER_MS) > now
-                && i.error
-                    .as_deref()
-                    .is_none_or(|code| code == "CANCELLED" || crate::sync::transient(code))
-        });
+        let keys = self.keys()?;
+        let mut intents = Vec::new();
+        let mut cursor = PREFIX.to_owned();
+        loop {
+            // Advance by the unfiltered page, even when every entry was refused.
+            let page = self
+                .workspace
+                .private_after::<Intent>(keys, PREFIX, &cursor, LIMIT)?;
+            let full = page.len() == LIMIT;
+            if full {
+                let next = page[LIMIT - 1].key();
+                ensure(next > cursor, Error::IntegrityFailed)?;
+                cursor = next;
+            }
+            intents.extend(page.into_iter().filter(|i| {
+                i.created_at.saturating_add(RECOVER_MS) > now
+                    && i.error
+                        .as_deref()
+                        .is_none_or(|code| code == "CANCELLED" || crate::sync::transient(code))
+            }));
+            if !full {
+                break;
+            }
+        }
         intents.sort_by(|a, b| a.order().cmp(&b.order()));
         Ok(intents)
     }
@@ -458,6 +530,61 @@ mod tests {
         assert!(pending[0].attempted);
         client.lock();
         assert_eq!(client.message_intents(&channel), Err(Error::Locked));
+    }
+
+    #[test]
+    fn desktop_adoption_and_discard_keep_a_single_identity() {
+        let dir = TempDir::new();
+        let mut c = unlocked(&dir.0, false, None);
+        let channel = "a1".repeat(32);
+        let id = "12".repeat(32);
+        joined_channel(&mut c, &channel);
+        c.channel_queue(
+            &channel,
+            &id,
+            &channel::Draft {
+                text: "hello".into(),
+                ..Default::default()
+            },
+            None,
+            None,
+        )
+        .unwrap();
+        let now = crate::now_ms();
+        for _ in 0..2 {
+            c.adopt_channel_outbox(&channel, now).unwrap();
+        }
+        assert_eq!(c.channel_outbox(&channel).unwrap().len(), 1);
+        assert_eq!(c.recoverable_intents(now).unwrap()[0].id, id);
+        c.channel_discard(&channel, &id).unwrap();
+        c.adopt_channel_outbox(&channel, now).unwrap();
+        assert!(c.recoverable_intents(now).unwrap().is_empty());
+    }
+
+    #[test]
+    fn recovery_scans_past_a_full_channel_without_eligible_intents() {
+        let dir = TempDir::new();
+        let mut client = unlocked(&dir.0, false, None);
+        let (first, second) = ("a1".repeat(32), "b2".repeat(32));
+        joined_channel(&mut client, &first);
+        joined_channel(&mut client, &second);
+        let now = crate::now_ms();
+        let mut refused = client.queue_message(&first, "refused").unwrap();
+        refused.error = Some("DEVICE_NOT_APPROVED".into());
+        for n in 0..LIMIT {
+            if n != 0 {
+                refused.id = format!("{n:064x}");
+            }
+            client
+                .workspace
+                .put_private(client.keys().unwrap(), &refused.key(), &refused)
+                .unwrap();
+        }
+        let pending = client.queue_message(&second, "pending").unwrap();
+        let recovered = client.recoverable_intents(now).unwrap();
+        assert_eq!(recovered.len(), 1);
+        assert_eq!(recovered[0].id, pending.id);
+        assert_eq!(client.message_intents(&first).unwrap().len(), LIMIT);
     }
 
     #[test]

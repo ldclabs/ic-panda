@@ -5,6 +5,8 @@
 //! locks held across `.await`.
 
 use super::*;
+#[path = "outbox.rs"]
+mod outbox;
 use crate::client::peers_security;
 use crate::cloud::{Cloud, Evidence};
 use crate::files::{CHUNK, Source};
@@ -100,13 +102,28 @@ async fn post_signed_command<H: Hold>(
     action: &str,
     payload: &Json,
 ) -> Result<Json> {
-    h.post(
-        path,
-        action,
-        payload,
-        &Hash::new(crate::crypto::random_id()),
-    )
-    .await
+    use crate::cache::Kind;
+    let result = h
+        .post(
+            path,
+            action,
+            payload,
+            &Hash::new(crate::crypto::random_id()),
+        )
+        .await?;
+    let kinds: &[Kind] = match action {
+        CMD_EMAIL_SETTINGS | CMD_EMAIL_ALIAS | CMD_EMAIL_DOMAIN | CMD_EMAIL_DOMAIN_MEMBER => {
+            &[Kind::EmailSettings, Kind::Outbound, Kind::EmailPublication]
+        }
+        CMD_EMAIL_KEY => &[Kind::EmailPublication],
+        CMD_EMAIL_SCREENER => &[Kind::Screener],
+        _ => &[],
+    };
+    if !kinds.is_empty() {
+        // A failed cache write cannot turn an accepted command into a retry.
+        let _ = h.with(|c| c.cache_invalidate(kinds)).await;
+    }
+    Ok(result)
 }
 
 pub(super) async fn public_email_key(relay: &Cloud, account: &AccountId) -> Result<Option<Json>> {
@@ -619,7 +636,7 @@ impl SentCopy {
 /// deliver internal (`POST /v1/emails/deliver`) and/or external (`POST /v1/emails/send-external`),
 /// and write `VRK_g`-encrypted `SentMeta`.
 pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<Json> {
-    send_email_inner(raw_h, input, None).await
+    send_email_inner(raw_h, input, None, None).await
 }
 
 /// Compose and deliver an internal `dmsg-email/1` message with a fixed `email_id` and
@@ -646,7 +663,7 @@ pub(crate) async fn send_email_fixed<H: Hold>(
     if fixed.previously_submitted {
         return Ok(FixedSendOutcome::ReplayExpired);
     }
-    send_email_inner(&h, input, Some(fixed)).await?;
+    send_email_inner(&h, input, Some(fixed), None).await?;
     Ok(FixedSendOutcome::Sent)
 }
 
@@ -654,6 +671,7 @@ async fn send_email_inner<H: Hold>(
     raw_h: &H,
     input: ComposeEmailInput,
     fixed: Option<FixedInternalDelivery<'_>>,
+    queued: Option<&str>,
 ) -> Result<Json> {
     let input = resolve_compose_input(input)?;
     let h = Unlocked::new(raw_h).await?;
@@ -874,7 +892,7 @@ async fn send_email_inner<H: Hold>(
     // Resolve inline and library attachments, automatically converting 25–100 MiB files (or
     // files overflowing the native email / external control budget) into encrypted ShareDO links.
     let (mut attachments, mut native_library_files, mut cloud_attachments) =
-        resolve_compose_attachments(&h, &input, has_external, false).await?;
+        resolve_compose_attachments(&h, &input, has_external, false, queued.is_some()).await?;
 
     let mut external_requests = Vec::new();
     let mut signed_message_id = None;
@@ -963,7 +981,9 @@ async fn send_email_inner<H: Hold>(
                     break;
                 }
                 Err(Error::InvalidInput(reason))
-                    if reason == "external MIME size" && !attachments.is_empty() =>
+                    if queued.is_none()
+                        && reason == "external MIME size"
+                        && !attachments.is_empty() =>
                 {
                     // Promote the largest remaining attachment once, preserving its original library version.
                     let idx = attachments
@@ -988,7 +1008,7 @@ async fn send_email_inner<H: Hold>(
                             .push(external_input.attachments.remove(idx));
                     }
                     let (_, _, links) =
-                        resolve_compose_attachments(&h, &promoted, true, true).await?;
+                        resolve_compose_attachments(&h, &promoted, true, true, false).await?;
                     cloud_attachments.extend(links);
                 }
                 Err(err) => return Err(err),
@@ -1007,9 +1027,9 @@ async fn send_email_inner<H: Hold>(
         }
     }
 
-    let email_id = fixed
-        .as_ref()
-        .map_or_else(random_hex, |entry| entry.email_id.to_owned());
+    let email_id = queued
+        .or_else(|| fixed.as_ref().map(|entry| entry.email_id))
+        .map_or_else(random_hex, str::to_owned);
     let date_ms = now_ms();
     let sender_label = from_address
         .clone()
@@ -1190,6 +1210,12 @@ async fn send_email_inner<H: Hold>(
             deliver_payload["source_upload_id"] = Json::String(up_id.clone());
         }
 
+        if let Some(id) = queued {
+            let sent = sent_copy(source_upload_id, stored_bytes, signed_message_id);
+            return h
+                .with(|c| outbox::prepare(c, id, sent, Some(deliver_payload), external_requests))
+                .await;
+        }
         if let Some(ref entry) = fixed {
             let pending = PendingInternalEmail {
                 request: deliver_payload,
@@ -1262,6 +1288,12 @@ async fn send_email_inner<H: Hold>(
             stored_bytes = bytes;
         }
 
+        if let Some(id) = queued {
+            let sent = sent_copy(source_upload_id, stored_bytes, signed_message_id);
+            return h
+                .with(|c| outbox::prepare(c, id, sent, None, external_requests))
+                .await;
+        }
         let mut external_results = Vec::with_capacity(external_requests.len());
         let mut external_error = None;
         for (recipients, ext_payload) in external_requests {
@@ -1492,6 +1524,7 @@ async fn resolve_compose_attachments<H: Hold>(
     input: &ComposeEmailInput,
     has_external: bool,
     force_cloud: bool,
+    native_only: bool,
 ) -> Result<(
     Vec<EmailAttachment>,
     Vec<Option<ComposeLibraryAttachmentInput>>,
@@ -1586,6 +1619,15 @@ async fn resolve_compose_attachments<H: Hold>(
             ensure(item.has_backup, Error::RecoveryIncomplete)?;
             modes[raw_items.len() + idx] = AttachmentDeliveryMode::Cloud;
         }
+    }
+
+    if native_only {
+        ensure_valid(
+            modes
+                .iter()
+                .all(|mode| matches!(mode, AttachmentDeliveryMode::Native)),
+            "review cloud attachment online",
+        )?;
     }
 
     let terms = crate::library::link::LinkTerms {
@@ -1798,7 +1840,13 @@ async fn post_sent_meta<H: Hold>(
     h.with(|c| {
         let key = format!("{EMAIL_SENT_JOB_PREFIX}{email_id}");
         if remaining.is_empty() {
-            c.workspace.delete_private(&key)
+            let id = c.local_sent_id(email_id)?;
+            c.workspace.store.atomic(|_| {
+                c.confirm_body_source(&id, wire["upload_id"].as_str())?;
+                c.workspace.delete_private(&key)
+            })?;
+            let _ = c.limit_email_bodies(None);
+            Ok(())
         } else {
             wire["pending_receipts"] = json!(remaining);
             wire["sent_synced"] = json!(true);
@@ -2001,9 +2049,15 @@ async fn email_page<H: Hold>(h: &Unlocked<'_, H>, stream: &str, after: u64) -> R
 
 /// Synchronize all available pages. Each stream resumes from its last completed page.
 pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
+    sync_mailbox(raw_h, true).await
+}
+
+/// Keep incoming mail available while the host has suspended automatic submissions.
+pub async fn sync_mailbox<H: Hold>(raw_h: &H, allow_writes: bool) -> Result<Json> {
     let h = Unlocked::new(raw_h).await?;
     let turn = h.with(|c| Ok(c.email_sync.clone())).await?;
     let _turn = turn.lock().await;
+    let cache_generation = h.with(|c| Ok(c.display_generation)).await?;
     let trust = h.trust().await.ok();
     // Retry Sent copies the relay has not stored yet.
     let pending: Vec<Json> = h
@@ -2062,8 +2116,14 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
                     || catchup
                     || pending_before.is_some()
                 {
-                    incoming +=
-                        apply_incoming_page(&h, trust.as_ref(), page.entries, !catchup).await?;
+                    incoming += apply_incoming_page(
+                        &h,
+                        trust.as_ref(),
+                        page.entries,
+                        !catchup,
+                        cache_generation,
+                    )
+                    .await?;
                     changed |= h
                         .with(|c| {
                             c.workspace.store.atomic(|store| {
@@ -2150,6 +2210,16 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
             }
         }
     }
+    let before = h.with(|c| c.email_patch_counts()).await?;
+    let pending_marks = if allow_writes {
+        let pending = mutations::replay(&h).await?;
+        changed |= pending != before.0;
+        changed |= Box::pin(outbox::drain(&h)).await?;
+        pending
+    } else {
+        before.0
+    };
+    h.with(|c| c.limit_email_bodies(None)).await?;
     let should_sync_legacy = h
         .with(|c| {
             let store = &c.workspace.store;
@@ -2162,7 +2232,7 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
         changed |= !report.changed.is_empty();
     }
     Ok(
-        json!({"synced_incoming": incoming, "synced_sent": sent, "cursor": inbox_cursor, "changed": changed}),
+        json!({"pending_marks": pending_marks,"synced_incoming": incoming, "synced_sent": sent, "cursor": inbox_cursor, "changed": changed}),
     )
 }
 
@@ -2262,6 +2332,7 @@ async fn apply_incoming_page<H: Hold>(
     trust: Option<&crate::evidence::Trust>,
     entries: Vec<Json>,
     infer_arrivals: bool,
+    cache_generation: u64,
 ) -> Result<usize> {
     let mut synced_incoming = 0usize;
     let mut header_writebacks: Vec<(String, u64, String)> = Vec::new();
@@ -2310,18 +2381,29 @@ async fn apply_incoming_page<H: Hold>(
 
         // A mark or Screener move re-emits the row under a new cursor: keep the decrypted
         // copy and take only the state the relay owns.
-        let cached = match h.with(|c| c.received_email_cache(email_id)).await? {
-            Some(mut item) if item.body_cached => {
-                item.summary.folder = folder;
-                item.summary.read = read;
-                item.summary.starred = starred;
-                item.summary.expires_at = expires_at;
-                h.with(|c| c.save_cached_email(&item)).await?;
-                synced_incoming += 1;
-                continue;
-            }
-            other => other,
-        };
+        let (cached, updated) = h
+            .with(|c| {
+                let mut cached = c.received_email_cache(email_id)?;
+                if let Some(item) = &mut cached
+                    && (item.body_cached || c.body_evicted(email_id)?)
+                {
+                    item.summary.folder.clone_from(&folder);
+                    item.summary.read = read;
+                    item.summary.starred = starred;
+                    item.summary.expires_at = expires_at;
+                    c.workspace.store.atomic(|_| {
+                        c.observe_email_flags(item)?;
+                        c.save_cached_email(item)
+                    })?;
+                    return Ok((None, true));
+                }
+                Ok((cached, false))
+            })
+            .await?;
+        if updated {
+            synced_incoming += 1;
+            continue;
+        }
         let new_mail = infer_arrivals && cached.is_none();
 
         // Try to decrypt inline messages immediately; larger R2 messages stay lazy-loaded on open or decrypted if small.
@@ -2656,14 +2738,13 @@ async fn apply_incoming_page<H: Hold>(
                 }
 
                 let mut maybe_wb = None;
-                if let Some(ref body) = body_opt {
-                    c.save_cached_email_body(email_id, body)?;
+                if body_opt.is_some() {
                     let idx = Client::build_header_index(&summary);
                     if let Ok((rg, ct)) = c.seal_vrk_email_record(VRK_EMAIL_INDEX_DOMAIN, &idx) {
                         maybe_wb = Some((email_id.to_string(), rg, ct));
                     }
                 }
-                let item = CachedEmailItem {
+                let mut item = CachedEmailItem {
                     summary,
                     upload_id: upload_id.clone(),
                     email_key_gen: Some(email_key_gen),
@@ -2677,9 +2758,16 @@ async fn apply_incoming_page<H: Hold>(
                     in_reply_to,
                     message_id,
                     references,
-                    body_cached: body_opt.is_some(),
+                    body_cached: body_opt.is_some() && c.display_generation == cache_generation,
                 };
                 c.workspace.store.atomic(|store| {
+                    if item.body_cached
+                        && let Some(body) = &body_opt
+                    {
+                        c.save_cached_email_body(email_id, body)?;
+                        c.confirm_body_source(email_id, item.upload_id.as_deref())?;
+                    }
+                    c.observe_email_flags(&mut item)?;
                     c.save_cached_email(&item)?;
                     if new_mail && item.summary.is_inbox_unread(&me, &c.blocked_account_set()?) {
                         // Keep the arrival with its cached row if a later row fails and the page is retried.
@@ -2718,6 +2806,7 @@ async fn apply_incoming_page<H: Hold>(
 fn apply_header_index(c: &Client, idx: EmailHeaderIndex) -> Result<()> {
     if let Some(mut existing) = c.load_cached_email(&idx.email_id)?
         && !existing.body_cached
+        && !c.body_evicted(&idx.email_id)?
     {
         existing.summary.subject = idx.subject;
         existing.summary.snippet = idx.snippet;
@@ -2748,6 +2837,7 @@ fn apply_sent_meta(c: &Client, entry: &Json, meta: SentMeta) -> Result<bool> {
         if meta.message_id.is_some() {
             item.message_id = meta.message_id;
         }
+        c.observe_email_flags(&mut item)?;
         c.save_cached_email(&item)?;
         return Ok(false);
     }
@@ -2822,6 +2912,7 @@ pub async fn get_email<H: Hold>(
     allow_remote_images: bool,
 ) -> Result<EmailMessageDetail> {
     let h = Unlocked::new(raw_h).await?;
+    let generation = h.with(|c| Ok(c.email_body_generation())).await?;
     let maybe_need_fetch = h
         .with(|c| {
             if email_id.starts_with("legacy:") || email_id.starts_with("legacy-sent:") {
@@ -2927,6 +3018,10 @@ pub async fn get_email<H: Hold>(
         };
         let header_wb = h
             .with(|c| {
+                ensure(
+                    generation == c.email_body_generation(),
+                    Error::VersionConflict,
+                )?;
                 // A mark, move or deletion may have completed during the download.
                 let mut cached = c.load_cached_email(email_id)?.ok_or(Error::NotFound)?;
                 let body = if smtp {
@@ -3077,8 +3172,12 @@ pub async fn get_email<H: Hold>(
                 };
 
                 cached.body_cached = true;
-                c.save_cached_email_body(email_id, &body)?;
-                c.save_cached_email(&cached)?;
+                c.workspace.store.atomic(|_| {
+                    c.save_cached_email_body(email_id, &body)?;
+                    c.confirm_body_source(email_id, cached.upload_id.as_deref())?;
+                    c.save_cached_email(&cached)
+                })?;
+                let _ = c.limit_email_bodies(Some(email_id));
                 if cached.summary.source == "sent" {
                     return Ok(None);
                 }
@@ -3230,62 +3329,38 @@ async fn mark_email_inner<H: Hold>(
     if let Some(f) = folder {
         ensure_valid(matches!(f, "inbox" | "archive" | "trash"), "folder")?;
     }
-    let is_sent = h
-        .with(|c| {
-            Ok(c.load_cached_email(email_id)?
-                .is_some_and(|it| it.summary.source == "sent"))
-        })
+    let patch = h
+        .with(|c| c.queue_email_patch(email_id, folder, read, starred))
         .await?;
-    ensure(!email_id.starts_with("sent:") || is_sent, Error::NotFound)?;
-    let mut payload = json!({ "email_id": wire_id });
-    if is_sent {
-        payload["source"] = "sent".into();
+    if let Some(patch) = patch {
+        let turn = h.with(|c| Ok(c.email_sync.clone())).await?;
+        let _guard = turn.lock().await;
+        return match mutations::submit(h, patch).await {
+            Err(e) if project_notice && crate::sync::transient(&crate::error_code(&e)) => {
+                Ok(json!({"email_id":email_id,"pending":true}))
+            }
+            result => result,
+        };
     }
+    // Preserve the explicit, online-only CLI operation on uncached received IDs.
+    ensure(!email_id.starts_with("sent:"), Error::NotFound)?;
+    let mut payload = json!({"email_id":wire_id});
     if let Some(f) = folder {
-        payload["folder"] = Json::String(f.into());
+        payload["folder"] = f.into();
     }
     if let Some(r) = read {
-        payload["read"] = Json::Bool(r);
+        payload["read"] = r.into();
     }
     if let Some(s) = starred {
-        payload["starred"] = Json::Bool(s);
+        payload["starred"] = s.into();
     }
-    let res = post_signed_command(
+    post_signed_command(
         h,
         &format!("/v1/inboxes/{}/emails/mark", h.account),
         CMD_EMAIL_MARK,
         &payload,
     )
-    .await?;
-
-    h.with(|c| {
-        c.workspace.store.atomic(|_| {
-            let before = if project_notice {
-                c.pending_email_update()?
-            } else {
-                None
-            };
-            if let Some(mut item) = c.load_cached_email(email_id)? {
-                if let Some(f) = folder {
-                    // The relay returns a Sent copy moved to `inbox` to Sent.
-                    item.summary.folder = if is_sent && f == "inbox" { "sent" } else { f }.into();
-                }
-                if let Some(r) = read {
-                    item.summary.read = r;
-                }
-                if let Some(s) = starred {
-                    item.summary.starred = s;
-                }
-                c.save_cached_email(&item)?;
-            }
-            if project_notice {
-                c.project_email_notification(now_ms(), None, before)?;
-            }
-            Ok(())
-        })
-    })
-    .await?;
-    Ok(res)
+    .await
 }
 
 fn batch_error_code(error: &Error) -> &'static str {
@@ -3644,10 +3719,13 @@ async fn load_email_settings<H: Hold>(
     } else {
         format!("/v1/inboxes/{}/email-settings", h.account)
     };
+    let kind = crate::cache::Kind::EmailSettings;
+    let scope = h.with(|c| c.cache_scope(kind)).await?;
     let settings = h.get(&path).await?;
     let prefixes = active_byod_prefixes(&h.account.to_string(), &settings);
-    let synced_at = (now_ms() / 1000) as i64;
     h.with(|c| {
+        ensure(c.cache_scope(kind)? == scope, Error::VersionConflict)?;
+        let synced_at = (now_ms() / 1000) as i64;
         let store = &c.workspace.store;
         let previous = store
             .meta::<Vec<(String, String)>>(maintenance::BYOD_PQMAIL_PREFIXES_META)?

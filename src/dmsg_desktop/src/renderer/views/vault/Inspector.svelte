@@ -15,6 +15,7 @@
   import { ago, bridge, call, errorText, size, when } from '../../rpc'
   import { focus as fileFocus } from '../files/focus.svelte'
   import History from './History.svelte'
+  import type { VaultCheckpoint } from './checkpoint.svelte'
   import ItemForm from './ItemForm.svelte'
   import OtpField from './OtpField.svelte'
   import SecretField from './SecretField.svelte'
@@ -31,6 +32,7 @@
    */
   let {
     entry,
+    checkpoint,
     canShare,
     conflict,
     trash,
@@ -48,6 +50,7 @@
     onDuplicated
   }: {
     entry: any
+    checkpoint?: VaultCheckpoint
     canShare: boolean
     conflict: boolean
     trash: boolean
@@ -148,7 +151,8 @@
     busy = true
     editError = ''
     try {
-      await call('vault/edit', { id: entry.id, base, changes })
+      if (checkpoint) await checkpoint.commit(type, changes, entry.id)
+      else await call('vault/edit', { id: entry.id, base, changes })
       if (!alive) return
       dirty = false
       editing = false
@@ -325,6 +329,9 @@
       <ItemForm
         bind:this={form}
         kind={type}
+        {checkpoint}
+        target={entry.id}
+        base={base || entry.revision}
         initial={{ title: item.title, tags: item.tags, notes: item.notes, fields: item.fields, files: item.files ?? [] }}
         edit
         {busy}

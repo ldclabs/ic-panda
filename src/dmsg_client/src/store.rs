@@ -768,6 +768,19 @@ impl Store {
         rows.collect::<rusqlite::Result<_>>().map_err(storage)
     }
 
+    /// Inventory without reading or allocating the sealed payloads.
+    pub(crate) fn sealed_sizes(&self, prefix: &str) -> Result<Vec<(String, u64)>> {
+        let conn = self.conn();
+        let mut query = conn.prepare("SELECT key, length(CAST(value AS BLOB)) FROM sealed WHERE key >= ?1 AND key < ?2 ORDER BY key").map_err(storage)?;
+        query
+            .query_map(params![prefix, prefix_end(prefix)], |r| {
+                Ok((r.get(0)?, r.get::<_, i64>(1)? as u64))
+            })
+            .map_err(storage)?
+            .collect::<rusqlite::Result<_>>()
+            .map_err(storage)
+    }
+
     /// Exact record count and ciphertext bytes under a prefix, without loading
     /// payloads or truncating a capacity check to its first page.
     pub fn sealed_usage(&self, prefix: &str) -> Result<(u64, u64)> {

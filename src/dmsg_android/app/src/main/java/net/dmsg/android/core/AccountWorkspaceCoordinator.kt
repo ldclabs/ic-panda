@@ -6,13 +6,14 @@ const val LOCAL_ACCOUNT = "00000000000000000000"
 
 data class SavedAccount(val id: String, val device: String, val current: Boolean, val bound: Boolean, val quickUnlock: Boolean, val moved: Boolean, val lastLogin: ULong?)
 data class LocalContent(val versions: ULong, val bytes: ULong, val unbacked: ULong, val unbackedBytes: ULong, val pending: ULong, val lastSync: ULong?)
-data class DisplayCacheUsage(val bytes: ULong, val domains: Int)
+data class DisplayCacheUsage(val bytes: ULong, val domains: Int, val mailBytes: ULong = 0uL)
 fun parseSavedAccounts(value: JsonElement) = value.arrayRows().map { SavedAccount(it.required("account"), it.required("device_id"), it.requiredFlag("current"), it.requiredFlag("bound"), it.requiredFlag("fast_unlock"), it.requiredFlag("moved"), it.unsigned("login_unlocked_at")) }
 fun parseLocalContent(value: JsonElement) = value.objectValue().let { LocalContent(it.requiredUnsigned("versions"), it.requiredUnsigned("bytes"), it.requiredUnsigned("unbacked_versions"), it.requiredUnsigned("unbacked_bytes"), it.requiredUnsigned("pending_sync"), it.unsigned("last_sync_ok_at")) }
 fun parseDisplayUsage(value: JsonElement): DisplayCacheUsage {
     val rows = value.objectValue().rows("domains")
-    val bytes = rows.fold(0uL) { total, row -> val size = row.requiredUnsigned("sealed_bytes"); check(ULong.MAX_VALUE - total >= size) { "INTEGRITY_FAILED" }; total + size }
-    return DisplayCacheUsage(bytes, rows.size)
+    val bytes = rows.fold(0uL) { total, row -> val size = row.unsigned("clearable_bytes") ?: row.requiredUnsigned("sealed_bytes"); check(ULong.MAX_VALUE - total >= size) { "INTEGRITY_FAILED" }; total + size }
+    val mail = rows.firstOrNull { it.text("kind") == "email-bodies" }?.unsigned("clearable_bytes") ?: 0uL
+    return DisplayCacheUsage(bytes, rows.size, mail)
 }
 
 class AccountWorkspaceCoordinator(private val client: ClientController) {

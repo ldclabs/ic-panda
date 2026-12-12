@@ -12,6 +12,7 @@ final class DisplayLoad {
     private(set) var stale = false
     private(set) var loaded = false
     private var request = UUID()
+    private var resource = ""
 
     private struct Snapshot<T: Decodable>: Decodable {
         let state: String
@@ -24,14 +25,23 @@ final class DisplayLoad {
                             apply: @MainActor (T) -> Void) async {
         guard let engine = model.engine, model.unlocked, !model.concealed else { return }
         let token = UUID(), epoch = model.epoch
-        request = token; failed = false
-        func current() -> Bool { token == request && epoch == model.epoch && !Task.isCancelled }
+        let nextResource = "\(epoch):\(kind):\(id)"
+        if resource != nextResource {
+            resource = nextResource
+            observed = nil
+            loaded = false
+            stale = false
+        }
+        request = token
+        failed = false
+        refreshing = true
+        func current() -> Bool { token == request && epoch == model.epoch && model.unlocked && !model.concealed && !Task.isCancelled }
         func accept(_ object: ObjectSnapshot) throws -> Bool {
             let next: Snapshot<T> = try model.decode(object)
             guard current() else { return false }
-            observed = next.observedAtMs.map { Date(timeIntervalSince1970: Double($0) / 1000) }
+            observed = next.observedAtMs.flatMap { $0 == 0 ? nil : Date(timeIntervalSince1970: Double($0) / 1000) }
             stale = next.stale
-            loaded = next.state != "missing"
+            loaded = next.state == "present" || next.state == "absent"
             if let data = next.data { apply(data) }
             return next.stale
         }
@@ -46,7 +56,10 @@ final class DisplayLoad {
             guard current() else { return }
             if case MobileError.Failure(let code) = error, code == "LOCKED" || code == "CANCELLED" { return }
             failed = true
-            failureText = String(localized: "Showing saved content. The latest sync did not finish.")
+            failureText = InboxLoading.message(error)
+            if loaded, observed != nil, case MobileError.Failure(let code) = error, code == "NETWORK_UNAVAILABLE" {
+                failureText = String(localized: "Showing saved content. The latest sync did not finish.")
+            }
             if case MobileError.Failure(let code) = error, code == "INTEGRITY_FAILED" {
                 failureText = String(localized: "A record or device key could not be verified. Your workspace has not been erased.")
             }

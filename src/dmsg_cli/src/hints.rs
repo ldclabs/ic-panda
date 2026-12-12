@@ -177,6 +177,11 @@ async fn connect_account(
         current
     };
     if current {
+        if daemon.automatic_sync() {
+            daemon.deliveries.notify_one();
+        }
+        daemon.snapshots.network_returned();
+        daemon.emit("network/returned", serde_json::Value::Null);
         daemon.hint_channel("*");
         daemon.emit("channel/hint", json!({"id":"*"}));
         daemon.request_content_sync();

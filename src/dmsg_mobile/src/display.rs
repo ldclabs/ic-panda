@@ -7,6 +7,7 @@ pub(crate) struct ReadTurns {
     lanes: Mutex<BTreeMap<String, Arc<tokio::sync::Mutex<()>>>>,
     names: Mutex<NameRetries>,
     avatar_downloads: Semaphore,
+    pub(crate) deliveries: Semaphore,
 }
 
 impl Default for ReadTurns {
@@ -15,6 +16,7 @@ impl Default for ReadTurns {
             lanes: Mutex::default(),
             names: Mutex::default(),
             avatar_downloads: Semaphore::new(4),
+            deliveries: Semaphore::new(4),
         }
     }
 }

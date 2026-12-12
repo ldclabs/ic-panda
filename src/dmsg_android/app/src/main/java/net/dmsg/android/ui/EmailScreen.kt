@@ -65,6 +65,7 @@ fun EmailScreen(
 ) {
     val emailsState by client.email.emails.state.collectAsStateWithLifecycle()
     val counts by client.email.counts.collectAsStateWithLifecycle()
+    val queued by client.email.outbox.collectAsStateWithLifecycle()
     val screenerPool by client.email.screenerStatus.collectAsStateWithLifecycle()
     val channelsState by client.messages.channels.state.collectAsStateWithLifecycle()
     var folder by remember { mutableStateOf(EmailFolderTab.entries.first { it.key == client.email.lastFolder }) }
@@ -461,6 +462,25 @@ fun EmailScreen(
                 }) {
                     BrowseChoice(str(R.string.text_conversations_23a085e), false, badge = unreadConversations, onClick = openMessages)
                     BrowseChoice(str(R.string.email_title), true, badge = counts.inboxUnread) {}
+                }
+            }
+            if (!searching && counts.pendingMarks > 0) {
+                item(key = "pending-marks") {
+                    val title = str(if (counts.conflictingMarks > 0) R.string.text_needs_attention_f50f34d else R.string.text_pending_3f118eb)
+                    Notice(text = title + " · " + localizedNumber(counts.pendingMarks), warning = counts.conflictingMarks > 0)
+                }
+            }
+            if (!searching && folder.key in setOf("inbox", "sent")) {
+                items(queued, key = { "queued:" + it.id }) { row ->
+                    ListItem(
+                        headlineContent = { Text(row.subject, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                        supportingContent = { Text(row.error?.let { emailSendError(it) } ?: str(R.string.text_pending_3f118eb)) },
+                        trailingContent = {
+                            if (row.canCancel) {
+                                TextButton(onClick = { client.email.cancelQueued(row.id) }) { Text(str(R.string.text_cancel_998b9c4)) }
+                            }
+                        },
+                    )
                 }
             }
             if (searching && searchAll) {

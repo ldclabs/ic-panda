@@ -102,6 +102,50 @@ async fn notifications_reconcile_each_unlock_even_when_lock_wakeup_is_coalesced(
 }
 
 #[tokio::test]
+async fn inbox_wakeup_during_a_failed_email_read_runs_again() {
+    use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+    let dir = testing::TempDir::new();
+    let mut c = testing::unlocked(&dir.path("workspace"), false, None);
+    let server = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    testing::relay_to(&mut c, &format!("http://{}", server.local_addr().unwrap()));
+    testing::warm(&mut c);
+    let d = Arc::new(daemon(&dir, c));
+    let task = tokio::spawn(crate::notifications::inbox_run(d.clone()));
+    tokio::time::timeout(Duration::from_secs(8), async {
+        let mut attempts = 0;
+        loop {
+            let (socket, _) = server.accept().await.unwrap();
+            let mut socket = BufReader::new(socket);
+            let mut path = String::new();
+            socket.read_line(&mut path).await.unwrap();
+            if path.contains("/emails?after=0") {
+                attempts += 1;
+                if attempts == 2 {
+                    break;
+                }
+                // The current pass still owns its turn while reconnection is signalled.
+                d.network_returned().await;
+                d.network_returned().await;
+            }
+            let body = r#"{"ok":false,"error":{"code":"FORBIDDEN","message":"fixture"}}"#;
+            socket
+                .write_all(
+                    format!(
+                        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                        body.len()
+                    )
+                    .as_bytes(),
+                )
+                .await
+                .unwrap();
+        }
+    })
+    .await
+    .unwrap();
+    task.abort();
+}
+
+#[tokio::test]
 async fn notifications_headless_queries_do_not_consume_the_native_presentation() {
     let dir = testing::TempDir::new();
     let (d, id) = fixture(&dir);

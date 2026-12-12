@@ -27,7 +27,7 @@ data class PqSecurityStatus(
 data class AccountSecurity(val logins: List<LoginIdentity>, val recoveryDelayMs: ULong, val recoveryEnabled: Boolean, val recoveryUpdating: Boolean, val pq: PqSecurityStatus? = null)
 data class HardwareKey(val id: String, val registeredAt: ULong, val registeredBy: String, val here: Boolean, val biometryOnly: Boolean?, val changed: Boolean?)
 data class HardwareDevice(val id: String, val current: Boolean, val key: String?)
-data class HardwareSecurity(val available: Boolean, val canManage: Boolean, val bound: Boolean, val boundAvailable: Boolean?, val biometry: Boolean, val key: HardwareKey?, val waiting: List<String>, val policy: List<String>, val devices: List<HardwareDevice>, val boundBiometryOnly: Boolean?, val backgroundOnline: Boolean, val residentAgents: ULong, val hardwareTier: String? = null, val boundTier: String? = null, val bindingUpgradeAvailable: Boolean = false)
+data class HardwareSecurity(val available: Boolean, val canManage: Boolean, val bound: Boolean, val boundAvailable: Boolean?, val biometry: Boolean, val key: HardwareKey?, val waiting: List<String>, val policy: List<String>, val devices: List<HardwareDevice>, val boundBiometryOnly: Boolean?, val backgroundOnline: Boolean, val residentAgents: ULong, val hardwareTier: String? = null, val boundTier: String? = null, val bindingUpgradeAvailable: Boolean = false, val remoteKnown: Boolean = true)
 data class RecoveryPending(val id: String, val executeAfter: ULong, val expiresAt: ULong, val current: Boolean, val digest: String? = null)
 data class RecoveryStatus(
     val account: String,
@@ -73,7 +73,7 @@ fun parseSecurity(value: JsonElement): AccountSecurity {
 fun parseHardware(value: JsonElement): HardwareSecurity {
     val row = value.objectValue(); val unprotected = row["unprotected"]!!.objectValue()
     val key = row["key"]?.takeIf { it != JsonNull }?.objectValue()?.let { HardwareKey(it.required("key_id"), it.requiredUnsigned("registered_at"), it.required("registered_by"), it.requiredFlag("here"), it.optionalFlag("biometry_only"), it.optionalFlag("fingerprints_changed")) }
-    return HardwareSecurity(row.requiredFlag("available"), row.requiredFlag("can_manage_policy"), row.requiredFlag("device_bound"), row.optionalFlag("bound_key_available"), row.requiredFlag("biometry"), key, row.strings("waiting"), row.strings("policy"), row.rows("devices").map { HardwareDevice(it.required("device_id"), it.requiredFlag("this_device"), it.text("key_id")) }, row.optionalFlag("bound_biometry_only"), unprotected.requiredFlag("background_online"), unprotected.requiredUnsigned("resident_agents"), row.text("hardware_tier"), row.text("bound_tier"), row.optionalFlag("binding_upgrade_available") ?: false)
+    return HardwareSecurity(row.requiredFlag("available"), row.requiredFlag("can_manage_policy"), row.requiredFlag("device_bound"), row.optionalFlag("bound_key_available"), row.requiredFlag("biometry"), key, row.strings("waiting"), row.strings("policy"), row.rows("devices").map { HardwareDevice(it.required("device_id"), it.requiredFlag("this_device"), it.text("key_id")) }, row.optionalFlag("bound_biometry_only"), unprotected.requiredFlag("background_online"), unprotected.requiredUnsigned("resident_agents"), row.text("hardware_tier"), row.text("bound_tier"), row.optionalFlag("binding_upgrade_available") ?: false, row.optionalFlag("remote_known") ?: true)
 }
 fun parseRecovery(value: JsonElement): RecoveryStatus {
     val row = value.objectValue()
@@ -118,14 +118,9 @@ class AccountCoordinator(private val client: ClientController) {
     private var recoveryDirty = false
     fun editHardware(value: HardwareDraft) { mutableHardware.value = value; hardwareDirty = true }
     fun editRecovery(value: RecoveryDraft) { mutableRecovery.value = value; recoveryDirty = true }
-    fun devices() {
-        val request = devices.begin()
-        client.perform({ parseDevices(it.devices().decode()) }, key = "account:devices", replace = true, quiet = true, onError = { devices.fail(request, it) }) { devices.accept(request, it) }
-    }
+    fun devices() = client.display("account-summary", devices, ::parseDevices, key = "account:devices")
     fun security() {
-        val request = security.begin()
-        client.perform({ parseSecurity(it.security().decode()) }, key = "account:security", replace = true, quiet = true, onError = { security.fail(request, it) }) {
-            security.accept(request, it)
+        client.display("account", security, ::parseSecurity) {
             if (!recoveryDirty) {
                 mutableRecovery.value = RecoveryDraft(
                     enabled = it.recoveryEnabled,
@@ -137,14 +132,10 @@ class AccountCoordinator(private val client: ClientController) {
         }
         devices()
     }
-    fun hardware() {
-        val request = hardware.begin()
-        client.perform({ parseHardware(it.hardwareSecurity().decode()) }, key = "account:hardware", replace = true, quiet = true, onError = { hardware.fail(request, it) }) { hardware.accept(request, it); if (!hardwareDirty) mutableHardware.value = HardwareDraft(it.policy.toSet()) }
+    fun hardware() = client.display("hardware-security", hardware, ::parseHardware) {
+        if (!hardwareDirty) mutableHardware.value = HardwareDraft(it.policy.toSet())
     }
-    fun recovery() {
-        val request = recovery.begin()
-        client.perform({ parseRecovery(it.recoveryStatus().decode()) }, key = "account:recovery", replace = true, quiet = true, onError = { recovery.fail(request, it) }) { recovery.accept(request, it) }
-    }
+    fun recovery() = client.display("recovery", recovery, ::parseRecovery)
     fun clear(retainForms: Boolean = false) {
         devices.reset(); security.reset(); hardware.reset(); recovery.reset()
         if (!retainForms) { mutableHardware.value = HardwareDraft(); mutableRecovery.value = RecoveryDraft(); hardwareDirty = false; recoveryDirty = false }

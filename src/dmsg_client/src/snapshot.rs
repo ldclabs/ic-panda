@@ -19,7 +19,7 @@ pub fn kind(name: &str) -> Result<Kind> {
 
 /// Local snapshot and freshness. No network operation is performed.
 pub fn read(c: &crate::Client, kind: Kind, id: &str) -> Result<Value> {
-    let saved = c.cache_read(kind, id)?;
+    let saved = observation(c, kind, id)?;
     let stale = saved
         .as_ref()
         .is_none_or(|s| display::stale(s.observed_at_ms, kind.ttl(), now_ms()));
@@ -30,6 +30,22 @@ pub fn read(c: &crate::Client, kind: Kind, id: &str) -> Result<Value> {
             json!({"state":"missing","data":null,"observed_at_ms":null,"stale":true,"refreshing":false,"error":null})
         }
     })
+}
+
+/// Merge device-local information at read time, including on a cold offline opening.
+pub fn observation(
+    c: &crate::Client,
+    kind: Kind,
+    id: &str,
+) -> Result<Option<crate::cache::Snapshot>> {
+    let saved = c.cache_read(kind, id)?;
+    if kind != Kind::HardwareSecurity {
+        return Ok(saved);
+    }
+    Ok(Some(crate::cache::Snapshot {
+        observed_at_ms: saved.as_ref().map_or(0, |s| s.observed_at_ms),
+        data: c.hardware_view(saved.map(|s| s.data))?,
+    }))
 }
 
 /// Fetch one observation outside Client ownership, then commit in the same scope.
@@ -84,6 +100,11 @@ pub async fn refresh<H: Hold>(h: &H, kind: Kind, id: &str) -> Result<()> {
         Kind::Inbox => Ok(inbox::policy(h).await?.unwrap_or(Value::Null)),
         #[allow(deprecated)]
         Kind::Storage => Ok(storage::refresh(h).await?),
+        Kind::HardwareSecurity => Ok(crate::approval_key::hardware_projection(h).await?),
+        Kind::EmailSettings => Ok(crate::email::email_settings(h).await?),
+        Kind::Screener => Ok(crate::email::screener_status(h).await?),
+        Kind::Outbound => Ok(crate::email::outbound_status(h).await?),
+        Kind::EmailPublication => Ok(crate::email::email_key_publication(h).await?),
         Kind::Usage => serde_json::to_value(cloud::cloud_usage(h).await?),
         Kind::Asset | Kind::Avatar => return Err(Error::Forbidden),
     }

@@ -44,6 +44,7 @@ fun ContactsScreen(client: ClientController, state: UiState, select: (String) ->
     val groups by client.contacts.groups.collectAsStateWithLifecycle()
     val projection by client.contacts.projection.collectAsStateWithLifecycle()
     val pendingJobs by client.contacts.pendingJobs.collectAsStateWithLifecycle()
+    val projectionFailure by client.contacts.projectionFailure.collectAsStateWithLifecycle()
     var scope by remember { mutableStateOf(ContactScopeTab.entries.first { it.key == client.contacts.lastFilter }) }
     var activeGroup by remember { mutableStateOf(client.contacts.lastGroup) }
     var query by remember { mutableStateOf(client.contacts.lastQuery) }
@@ -156,7 +157,9 @@ fun ContactsScreen(client: ClientController, state: UiState, select: (String) ->
             }
             if (pendingJobs > 0) {
                 item(key = "projection-pending") {
-                    Notice(text = str(R.string.contacts_projection_pending)) {
+                    val state = if (projectionFailure == null) R.string.contacts_projection_pending
+                        else R.string.text_local_rules_are_saved_online_synchronization_needs_attention_fc85a7d
+                    Notice(text = str(state)) {
                         TextButton(onClick = client.contacts::syncProjection) {
                             Text(str(R.string.contacts_retry_sync))
                         }

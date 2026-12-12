@@ -787,51 +787,94 @@ impl Client {
         Ok(request)
     }
 
-    /// This device's key and the account's policy from `info`.
-    fn approval_key_view(&self, info: &AccountInfo) -> Result<Json> {
-        let device_id = self.workspace.meta.device_id;
-        let local = self.local_approval_keys()?;
-        let registered = info.approval_keys.get(&device_id);
-        let own = registered.and_then(|r| local.iter().find(|k| k.key_id == r.key_id));
-        let bound = self.workspace.bound()?;
-        let hardware_tier = self.presence.as_ref().and_then(|p| p.hardware_tier());
-        let bound_tier = self.bound_slot_tier();
-        let binding_upgrade_available =
-            bound && hardware_tier.is_some() && bound_tier.is_some() && hardware_tier != bound_tier;
-        Ok(json!({
-            "available": self.approval_keys.as_ref().is_some_and(|hardware| hardware.available()),
-            "device_binding_available": self.secure().is_some() && self.presence.as_ref().and_then(|p| p.presence()).is_some(),
-            "device_bound": bound,
-            "biometry": self.presence.as_ref().is_some_and(|p| p.supports_biometry_only()),
-            "hardware_tier": hardware_tier,
-            "bound_tier": bound_tier,
-            "binding_upgrade_available": binding_upgrade_available,
-            "key": registered.map(|k| json!({
+    fn approval_projection(&self, info: &AccountInfo) -> Json {
+        let id = self.workspace.meta.device_id;
+        json!({
+            "key": info.approval_keys.get(&id).map(|k| json!({
                 "key_id": hex::encode(*k.key_id),
                 "registered_at": k.registered_at,
                 "registered_by": hex::encode(*k.registered_by),
-                "here": own.is_some(),
-                "biometry_only": own.map(|k| k.biometry_only()),
-                "fingerprints_changed": own.and_then(|k| k.biometry).map(|s| self.biometry_changed(s)),
             })),
-            "waiting": local
-                .iter()
-                .filter(|k| Some(k.key_id) != registered.map(|r| r.key_id))
-                .map(|k| hex::encode(*k.key_id))
-                .collect::<Vec<_>>(),
             "policy": names(&info.hardware_policy),
-            "devices": info
-                .devices
-                .iter()
-                .filter(|(_, d)| d.revoked_at.is_none())
-                .map(|(id, _)| json!({
-                    "device_id": hex::encode(**id),
-                    "this_device": *id == device_id,
-                    "key_id": info.approval_keys.get(id).map(|k| hex::encode(*k.key_id)),
-                }))
-                .collect::<Vec<_>>(),
-        }))
+            "devices": info.devices.iter().filter(|(_, d)| d.revoked_at.is_none())
+                .map(|(device, _)| json!({
+                    "device_id": hex::encode(**device), "this_device": *device == id,
+                    "key_id": info.approval_keys.get(device).map(|k| hex::encode(*k.key_id)),
+                })).collect::<Vec<_>>(),
+            "can_manage_policy": info.devices.get(&id).is_some_and(|device|
+                device.revoked_at.is_none() && device.input.role == ControllerRole::Administrator
+                    && device.input.capabilities.contains(&Capability::RootManage))
+        })
     }
+
+    pub(crate) fn hardware_view(&self, remote: Option<Json>) -> Result<Json> {
+        let known = remote.is_some();
+        let mut view = remote.unwrap_or_else(|| {
+            json!({
+                "policy":[],"devices":[],"can_manage_policy":false,"key":null
+            })
+        });
+        view["remote_known"] = known.into();
+        let local = self.local_approval_keys()?;
+        let own = local
+            .iter()
+            .find(|k| view["key"]["key_id"] == hex::encode(*k.key_id));
+        if !view["key"].is_null() {
+            view["key"]["here"] = own.is_some().into();
+            view["key"]["biometry_only"] = json!(own.map(|k| k.biometry_only()));
+            view["key"]["fingerprints_changed"] = json!(
+                own.and_then(|k| k.biometry)
+                    .map(|s| self.biometry_changed(s))
+            );
+        }
+        view["waiting"] = json!(
+            local
+                .iter()
+                .filter(|k| Some(k.key_id) != own.map(|k| k.key_id))
+                .map(|k| hex::encode(*k.key_id))
+                .collect::<Vec<_>>()
+        );
+        view["available"] = self
+            .approval_keys
+            .as_ref()
+            .is_some_and(|h| h.available())
+            .into();
+        view["device_binding_available"] = (self.secure().is_some()
+            && self.presence.as_ref().and_then(|p| p.presence()).is_some())
+        .into();
+        view["biometry"] = self
+            .presence
+            .as_ref()
+            .is_some_and(|p| p.supports_biometry_only())
+            .into();
+        for (key, value) in self
+            .device_binding_status()?
+            .as_object()
+            .ok_or(Error::IntegrityFailed)?
+        {
+            view[key] = value.clone();
+        }
+        Ok(view)
+    }
+
+    fn approval_key_view(&self, info: &AccountInfo) -> Result<Json> {
+        let mut view = self.hardware_view(Some(self.approval_projection(info)))?;
+        for key in [
+            "can_manage_policy",
+            "bound_biometry_only",
+            "bound_key_available",
+            "unprotected",
+            "remote_known",
+        ] {
+            view.as_object_mut().unwrap().remove(key);
+        }
+        Ok(view)
+    }
+}
+
+pub(crate) async fn hardware_projection<H: Hold>(h: &H) -> Result<Json> {
+    let state = crate::account::refreshed(h).await?;
+    h.with(|c| Ok(c.approval_projection(&state.info))).await
 }
 
 /// Active devices of `info` without a registered key.
@@ -1019,27 +1062,8 @@ pub async fn owner_security_status<H: Hold>(h: &H) -> Result<Json> {
     h.with(|c| c.keys().map(|_| ())).await?;
     let state = crate::account::refreshed(h).await?;
     h.with(|c| {
-        let mut view = c.approval_key_view(&state.info)?;
-        let binding = c.device_binding_status()?;
-        for name in [
-            "bound_biometry_only",
-            "bound_key_available",
-            "bound_tier",
-            "binding_upgrade_available",
-            "unprotected",
-        ] {
-            view[name] = binding[name].clone();
-        }
-        view["can_manage_policy"] = state
-            .info
-            .devices
-            .get(&c.workspace.meta.device_id)
-            .is_some_and(|device| {
-                device.revoked_at.is_none()
-                    && device.input.role == ControllerRole::Administrator
-                    && device.input.capabilities.contains(&Capability::RootManage)
-            })
-            .into();
+        let mut view = c.hardware_view(Some(c.approval_projection(&state.info)))?;
+        view.as_object_mut().unwrap().remove("remote_known");
         Ok(view)
     })
     .await

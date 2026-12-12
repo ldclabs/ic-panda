@@ -509,14 +509,48 @@ impl MobileEngine {
             .await
     }
 
+    /// Read each saved lane without a login, entitlement update or network access.
+    pub async fn cached_account_usage(&self) -> Result<ObjectSnapshot> {
+        self.held_object(|h| {
+            Box::pin(async {
+                h.with(|c| {
+                    let cloud = c
+                        .cache_read(dmsg_client::cache::Kind::Usage, "")?
+                        .map(|s| s.data);
+                    let execution = dmsg_client::attest::cached_execution_usage(c)?;
+                    Ok(json!({"cloud":cloud, "execution":execution,
+                    "cloud_error":cloud.is_none().then_some("CACHE_MISSING"),
+                    "execution_error":execution.is_none().then_some("CACHE_MISSING")}))
+                })
+                .await
+            })
+        })
+        .await
+    }
+
     /// Independent usage reads: a failed lane remains unknown, never zero.
     pub async fn account_usage(&self) -> Result<ObjectSnapshot> {
         self.held_object(|h| {
             Box::pin(async {
+                let kind = dmsg_client::cache::Kind::Usage;
+                let scope = h.with(|c| c.cache_scope(kind)).await?;
                 let (cloud, execution) = tokio::join!(
                     library::cloud::cloud_usage(h),
                     dmsg_client::attest::execution_usage(h)
                 );
+                if let Ok(value) = &cloud {
+                    let _ = h
+                        .with(|c| {
+                            c.cache_save_checked(
+                                &scope,
+                                kind,
+                                "",
+                                &json!(value),
+                                dmsg_client::now_ms(),
+                            )
+                        })
+                        .await;
+                }
                 Ok(json!({
                     "cloud": cloud.as_ref().ok(),
                     "execution": execution.as_ref().ok(),

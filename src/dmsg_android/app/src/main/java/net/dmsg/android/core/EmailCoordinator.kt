@@ -95,6 +95,8 @@ data class EmailSummary(
 }
 
 data class EmailCounts(
+    val pendingMarks: Int = 0,
+    val conflictingMarks: Int = 0,
     val inbox: Int = 0,
     val inboxUnread: Int = 0,
     val screener: Int = 0,
@@ -459,6 +461,8 @@ fun parseUndelivered(value: JsonElement): List<String> =
 fun parseEmailCounts(value: JsonElement): EmailCounts {
     val row = value.objectValue()
     return EmailCounts(
+        pendingMarks = (row.unsigned("pending_marks") ?: 0uL).toInt(),
+        conflictingMarks = (row.unsigned("conflicting_marks") ?: 0uL).toInt(),
         inbox = (row.unsigned("inbox") ?: 0uL).toInt(),
         inboxUnread = (row.unsigned("inbox_unread") ?: 0uL).toInt(),
         screener = (row.unsigned("screener") ?: 0uL).toInt(),
@@ -645,7 +649,43 @@ fun parseClaimedDomain(value: JsonElement): ClaimedDomainResponse {
 
 data class EmailKeyPublication(val status: String, val generation: ULong?, val canPublish: Boolean)
 
+data class QueuedEmail(val id: String, val subject: String, val state: String, val error: String?, val canCancel: Boolean)
+
+fun canQueueEmail(input: EmailComposeInput): Boolean =
+    input.fromAddress.isNullOrBlank() && input.to.size == 1 && input.cc.isEmpty() && input.bcc.isEmpty() &&
+        input.to.single().lowercase().matches(Regex("[0-9a-v]{19}[0g](@dmsg[.]net)?")) &&
+        input.cloudAttachmentExpiresInMs == null && !input.resetExpiredPqmailPins && !input.confirmSafetyWarnings
+
 class EmailCoordinator(private val client: ClientController) {
+    private val markTurn = kotlinx.coroutines.sync.Mutex()
+    private val pending = MutableStateFlow<List<QueuedEmail>>(emptyList())
+    val outbox = pending.asStateFlow()
+
+    private fun readQueue() {
+        client.perform({ core ->
+            core.emailOutbox().decode().arrayRows().map {
+                QueuedEmail(it.required("id"), it.required("subject"), it.required("state"), it.text("error"), it.requiredFlag("can_cancel"))
+            }
+        }, key = "email:outbox", replace = true, quiet = true) { pending.value = it }
+    }
+
+    fun cancelQueued(id: String) {
+        client.perform({ it.emailCancelQueued(id) }, key = "email:cancel:$id") { readQueue() }
+    }
+
+    internal fun queue(key: String, input: EmailComposeInput, onError: (String) -> Unit, onDone: () -> Unit) {
+        val revision = editors.revisionFor(key) ?: return onError("VERSION_CONFLICT")
+        val checkpoint = editors.pending()
+        client.perform({ core ->
+            if (checkpoint != null) core.saveEmailEditorCheckpoint(checkpoint)
+            core.emailQueue(encodeEmailComposeInput(input), key, revision)
+        }, key = "email:send", quiet = true, onError = onError) {
+            editors.consumed(key, revision)
+            browse(lastFolder, lastQuery, syncRemote = true)
+            onDone()
+        }
+    }
+
     val emails = ReadStore<List<EmailSummary>>()
     val detail = ReadStore<EmailDetail>()
     val thread = ReadStore<List<EmailSummary>>()
@@ -655,6 +695,7 @@ class EmailCoordinator(private val client: ClientController) {
     private val countsValue = MutableStateFlow(EmailCounts())
     val counts = countsValue.asStateFlow()
 
+    private val pool = ReadStore<ScreenerStatus>()
     private val screenerValue = MutableStateFlow<ScreenerStatus?>(null)
     val screenerStatus = screenerValue.asStateFlow()
 
@@ -667,6 +708,7 @@ class EmailCoordinator(private val client: ClientController) {
     internal val claimedDomains = mutableMapOf<String, ClaimedDomainResponse>()
 
     fun browse(folder: String = lastFolder, query: String = lastQuery, syncRemote: Boolean = false) {
+        readQueue()
         val request = emails.begin(keep = folder == lastFolder && query == lastQuery)
         lastFolder = folder
         lastQuery = query
@@ -678,8 +720,7 @@ class EmailCoordinator(private val client: ClientController) {
             if (emails.accept(request, list)) countsValue.value = counts
         }
         if (syncRemote) syncRemote()
-        if (folder == "screener") client.perform({ parseScreenerStatus(it.emailScreenerStatus().decode()) },
-            key = "email:pool", replace = true, quiet = true) { screenerValue.value = it }
+        if (folder == "screener") client.display("email-screener", pool, ::parseScreenerStatus) { screenerValue.value = it }
     }
 
     /** Synchronizes native PQ email without flashing the current view; coalesces concurrent triggers. */
@@ -688,7 +729,9 @@ class EmailCoordinator(private val client: ClientController) {
         client.perform({ it.emailsSync().decode().objectValue().flag("changed") }, key = "email:sync", quiet = true,
             onError = {
                 syncError.value = it
+                val retry = syncAgain
                 syncAgain = false
+                if (retry && it in setOf("NETWORK_UNAVAILABLE", "UNAVAILABLE")) syncRemote()
             }) { changed ->
             syncError.value = null
             val retry = syncAgain
@@ -804,7 +847,7 @@ class EmailCoordinator(private val client: ClientController) {
         }
         client.perform({ core ->
             core.emailMark(emailId, folder, read, starred)
-        }, key = "email:mark:$emailId", onError = {
+        }, serial = markTurn, onError = {
             browse(lastFolder, lastQuery, syncRemote = false)
         }) {
             browse(lastFolder, lastQuery, syncRemote = false)
@@ -890,14 +933,7 @@ class EmailCoordinator(private val client: ClientController) {
         }
     }
 
-    fun loadSettings() {
-        val request = settings.begin()
-        client.perform({ core ->
-            parseEmailSettings(core.emailSettingsGet().decode())
-        }, key = "email:settings", replace = true, quiet = true, onError = { settings.fail(request, it) }) { loaded ->
-            settings.accept(request, loaded)
-        }
-    }
+    fun loadSettings() = client.display("email-settings", settings, ::parseEmailSettings)
 
     fun updateSettings(
         externalPolicy: String? = null,
@@ -991,17 +1027,12 @@ class EmailCoordinator(private val client: ClientController) {
         }
     }
 
-    fun readKeyPublication() {
-        val request = keyPublication.begin(keep = false)
-        client.perform({ core ->
-            val row = core.emailKeyPublication().decode().objectValue()
-            val status = row.required("status")
-            check(status in setOf("published", "missing", "needs_update"))
-            EmailKeyPublication(status, row.unsigned("generation"), row.requiredFlag("can_publish"))
-        }, key = "email:key-status", replace = true, quiet = true, onError = { keyPublication.fail(request, it) }) {
-            keyPublication.accept(request, it)
-        }
-    }
+    fun readKeyPublication() = client.display("email-publication", keyPublication, { value ->
+        val row = value.objectValue()
+        val status = row.required("status")
+        check(status in setOf("published", "missing", "needs_update"))
+        EmailKeyPublication(status, row.unsigned("generation"), row.requiredFlag("can_publish"))
+    })
 
     fun publishKey(rotate: Boolean, onDone: () -> Unit = {}) {
         client.perform({ core ->
@@ -1019,10 +1050,12 @@ class EmailCoordinator(private val client: ClientController) {
         syncAgain = false
         lastFolder = "inbox"
         lastQuery = ""
+        pending.value = emptyList()
         emails.reset()
         detail.reset()
         thread.reset()
         settings.reset()
+        pool.reset()
         keyPublication.reset()
         countsValue.value = EmailCounts()
         screenerValue.value = null

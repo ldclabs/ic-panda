@@ -58,7 +58,9 @@ pub const MAX_CONTACT_NOTES: usize = 4096;
 const DISPLAY_HANDLE_FIELD: &str = "dmsg.display_handle";
 
 const PROJECTION_JOB_PREFIX: &str = "contact-projection-job:";
+const PROJECTION_RETRY: &str = "contact-projection-retry";
 const PROJECTION_META_KEY: &str = "contact-projection-meta";
+pub(crate) const PROJECTION_CHANGE: &str = "contact-projection-change";
 const PROJECTION_ACTION: &str = "dmsg/inbox/projection/v1";
 
 /// Source bits maintained by `InboxDO` for every blocked dMsg account.
@@ -564,6 +566,68 @@ pub struct ContactProjectionJob {
     pub payload: Value,
     /// Creation timestamp in Unix milliseconds.
     pub created_at: u64,
+}
+
+impl ContactProjectionJob {
+    fn satisfied_by(&self, state: &ContactProjectionState) -> bool {
+        let mut explicit = false;
+        for (group, field) in [
+            ("block_accounts", "block"),
+            ("block_accounts", "unblock_all_sources"),
+            ("block_accounts", "clear_unified"),
+            ("blocked_external", "add"),
+            ("blocked_external", "remove"),
+            ("allowed_external", "remove"),
+            ("allow_accounts", "remove"),
+        ] {
+            for v in self.payload[group][field].as_array().into_iter().flatten() {
+                let Some(key) = v.as_str() else { return false };
+                explicit = true;
+                let unified = state
+                    .blocked_accounts
+                    .get(key)
+                    .is_some_and(|s| s.unified_contact);
+                let satisfied = match (group, field) {
+                    ("block_accounts", "block") => unified,
+                    ("block_accounts", "clear_unified") => !unified,
+                    ("block_accounts", _) => {
+                        !state.effective_blocked_accounts.iter().any(|a| a == key)
+                    }
+                    ("blocked_external", _) => {
+                        state.blocked_external.iter().any(|r| r == key) == (field == "add")
+                    }
+                    ("allowed_external", _) => !state.allowed_external.iter().any(|r| r == key),
+                    _ => !state.allow_accounts.iter().any(|r| r == key),
+                };
+                if !satisfied {
+                    return false;
+                }
+            }
+        }
+        if explicit {
+            return true;
+        }
+        // A newer timestamp alone does not confirm the card's contribution.
+        let desired = &self.payload["reconcile"];
+        let contains = |field: &str, remote: &[String]| {
+            desired[field]
+                .as_array()
+                .is_some_and(|rows| rows.iter().all(|v| remote.iter().any(|r| v == r)))
+        };
+        state.applied_contact_updated_at >= self.contact_updated_at
+            && contains("allow_accounts", &state.allow_accounts)
+            && contains("allowed_external", &state.allowed_external)
+            && contains("blocked_external", &state.blocked_external)
+            && desired["unified_blocked_accounts"]
+                .as_array()
+                .is_some_and(|rows| {
+                    rows.iter().all(|v| {
+                        v.as_str()
+                            .and_then(|id| state.blocked_accounts.get(id))
+                            .is_some_and(|s| s.unified_contact)
+                    })
+                })
+    }
 }
 
 /// Normalize and validate an external email address (`local@domain.tld`).
@@ -1273,11 +1337,12 @@ impl Client {
             meta.standalone_blocked_accounts.remove(&canonical_id);
             ops.unblock_all.push(canonical_id.clone());
         }
-        self.workspace
-            .put_private(self.keys()?, PROJECTION_META_KEY, &meta)?;
-        self.apply_unified_local_block(&canonical_id, blocked)?;
-        self.enqueue_reconcile_projection_job(now, &ops)?;
-        Ok(())
+        self.workspace.store.atomic(|_| {
+            self.workspace
+                .put_private(self.keys()?, PROJECTION_META_KEY, &meta)?;
+            self.apply_unified_local_block(&canonical_id, blocked)?;
+            self.enqueue_reconcile_projection_job(now, &ops)
+        })
     }
 
     /// Block or unblock an external email address or domain (`user@domain.tld` or `domain.tld`).
@@ -1302,10 +1367,11 @@ impl Client {
             meta.standalone_blocked_external.remove(&norm);
             ops.blocked_external_remove.push(norm);
         }
-        self.workspace
-            .put_private(self.keys()?, PROJECTION_META_KEY, &meta)?;
-        self.enqueue_reconcile_projection_job(now, &ops)?;
-        Ok(())
+        self.workspace.store.atomic(|_| {
+            self.workspace
+                .put_private(self.keys()?, PROJECTION_META_KEY, &meta)?;
+            self.enqueue_reconcile_projection_job(now, &ops)
+        })
     }
 
     /// Record an offline identity verification timestamp on a dMsg contact.
@@ -1358,6 +1424,19 @@ impl Client {
         }
         jobs.sort_by_key(|j| (j.contact_updated_at, j.created_at));
         Ok(jobs)
+    }
+
+    /// Local rule state and the last independent projection failure. Never includes request payloads.
+    pub fn contact_projection_status(&self) -> Result<Value> {
+        let retry = self
+            .workspace
+            .private::<(String, u64)>(self.keys()?, PROJECTION_RETRY)?;
+        Ok(json!({
+            "projection": self.cached_contact_projection()?,
+            "pending_jobs": self.pending_contact_projection_jobs()?.len(),
+            "last_error": retry.as_ref().map(|r| &r.0),
+            "retry_at": retry.map(|r| r.1),
+        }))
     }
 
     /// Compute the desired minimal cloud execution projection from local contacts + standalone rules.
@@ -1455,7 +1534,15 @@ impl Client {
                 .put_private(keys, PROJECTION_META_KEY, &meta)?;
         }
         let desired = self.desired_contact_projection()?;
-        let contact_updated_at = desired.max_updated_at.max(now);
+        let previous = self
+            .workspace
+            .store
+            .meta::<u64>(PROJECTION_CHANGE)?
+            .unwrap_or_default();
+        let contact_updated_at = desired
+            .max_updated_at
+            .max(now)
+            .max(previous.saturating_add(1));
         let op_id = hex::encode(random_id());
         let mut payload = json!({
             "op_id": op_id,
@@ -1469,9 +1556,11 @@ impl Client {
             payload,
             created_at: now,
         };
-        self.workspace
-            .put_private(keys, &format!("{PROJECTION_JOB_PREFIX}{op_id}"), &job)?;
-        Ok(())
+        self.workspace.store.atomic(|store| {
+            self.workspace
+                .put_private(keys, &format!("{PROJECTION_JOB_PREFIX}{op_id}"), &job)?;
+            store.set_meta(PROJECTION_CHANGE, &contact_updated_at)
+        })
     }
 
     pub(crate) fn apply_remote_projection_snapshot(
@@ -2253,6 +2342,42 @@ pub async fn review_contact_identity<H: Hold>(
 /// Returns network, auth, or storage errors; any unsent job stays persisted on disk for retry.
 pub async fn sync_contact_projections<H: Hold>(h: &H) -> Result<ContactProjectionState> {
     let bound = Unlocked::new(h).await?;
+    let turn = bound.with(|c| Ok(c.projection_sync.clone())).await?;
+    let _turn = turn.lock().await;
+    let retry = bound
+        .with(|c| {
+            c.workspace
+                .private::<(String, u64)>(c.keys()?, PROJECTION_RETRY)
+        })
+        .await?;
+    if let Some((_, until)) = retry {
+        let delay = until.saturating_sub(crate::now_ms());
+        if delay > 0 {
+            return Err(Error::Unavailable(format!("busy: {delay}")));
+        }
+    }
+    let result = reconcile_jobs(&bound).await;
+    bound
+        .with(|c| {
+            if let Err(error) = &result {
+                let delay = crate::transport::retry_after(error).unwrap_or_default();
+                c.workspace.put_private(
+                    c.keys()?,
+                    PROJECTION_RETRY,
+                    &(
+                        crate::error_code(error),
+                        crate::now_ms().saturating_add(delay),
+                    ),
+                )
+            } else {
+                c.workspace.delete_private(PROJECTION_RETRY)
+            }
+        })
+        .await?;
+    result
+}
+
+async fn reconcile_jobs<H: Hold>(bound: &Unlocked<'_, H>) -> Result<ContactProjectionState> {
     let (account, jobs) = bound
         .with(|c| {
             Ok((
@@ -2290,6 +2415,11 @@ pub async fn sync_contact_projections<H: Hold>(h: &H) -> Result<ContactProjectio
             };
             remote = serde_json::from_value(response).map_err(|_| Error::IntegrityFailed)?;
         }
+        // A newer device can win without the relay returning a transport error.
+        // Never discard an unconfirmed rule or mistake receipt of a snapshot for an ACK.
+        if remote.last_op_id.as_ref() != Some(&job.op_id) && !job.satisfied_by(&remote) {
+            return Err(Error::VersionConflict);
+        }
         bound
             .with(|c| {
                 c.workspace
@@ -2301,6 +2431,11 @@ pub async fn sync_contact_projections<H: Hold>(h: &H) -> Result<ContactProjectio
     // Apply the fresh snapshot first: the reconcile below must keep the rules it holds.
     let (merged, maybe_reconcile) = bound
         .with(|c| {
+            // A new edit may have been enqueued during a network wait.
+            ensure(
+                c.pending_contact_projection_jobs()?.is_empty(),
+                Error::VersionConflict,
+            )?;
             let applied = remote.applied_contact_updated_at;
             let merged = c.apply_remote_projection_snapshot(remote)?;
             let desired = c.desired_contact_projection()?;
@@ -2330,8 +2465,25 @@ pub async fn sync_contact_projections<H: Hold>(h: &H) -> Result<ContactProjectio
         .await?;
     let remote: ContactProjectionState =
         serde_json::from_value(resp).map_err(|_| Error::IntegrityFailed)?;
+    ensure(
+        remote.last_op_id.as_deref() == Some(&op_id)
+            || ContactProjectionJob {
+                op_id,
+                contact_updated_at: payload["contact_updated_at"].as_u64().unwrap_or_default(),
+                payload,
+                created_at: 0,
+            }
+            .satisfied_by(&remote),
+        Error::VersionConflict,
+    )?;
     bound
-        .with(|c| c.apply_remote_projection_snapshot(remote))
+        .with(|c| {
+            ensure(
+                c.pending_contact_projection_jobs()?.is_empty(),
+                Error::VersionConflict,
+            )?;
+            c.apply_remote_projection_snapshot(remote)
+        })
         .await
 }
 
@@ -2748,6 +2900,36 @@ mod tests {
                 .blocked
         );
         assert_eq!(c.pending_contact_projection_jobs().unwrap().len(), jobs);
+    }
+
+    #[tokio::test]
+    async fn stale_projection_reply_does_not_clear_a_pending_block() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let before = c.local_change().unwrap();
+        c.contact_block_external("one.test", true).unwrap();
+        assert_ne!(before, c.local_change().unwrap());
+        let job = c.pending_contact_projection_jobs().unwrap().remove(0);
+        let path = format!("/v1/inboxes/{}/projection", c.account().unwrap().id);
+        let newer = json!({"ok":true,"data":{"blocked_external":["other.test"],"applied_contact_updated_at":job.contact_updated_at+1}});
+        let server = crate::testing::scripted_relay(
+            &mut c,
+            vec![
+                ("GET", path.clone(), Some(newer.clone())),
+                ("POST", path, Some(newer)),
+            ],
+        )
+        .await;
+        assert!(matches!(
+            sync_contact_projections(&c.hold()).await,
+            Err(Error::VersionConflict)
+        ));
+        assert_eq!(c.pending_contact_projection_jobs().unwrap(), vec![job]);
+        assert_eq!(
+            c.contact_projection_status().unwrap()["last_error"],
+            "VERSION_CONFLICT"
+        );
+        server.await.unwrap();
     }
 
     #[tokio::test]

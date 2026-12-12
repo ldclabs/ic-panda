@@ -284,10 +284,10 @@ struct Outgoing {
 
 /// Authored content, sealed locally before any network preparation succeeds.
 #[derive(Serialize, Deserialize)]
-struct Queued {
-    draft: Draft,
-    created_at: u64,
-    file: Option<Json>,
+pub(crate) struct Queued {
+    pub(crate) draft: Draft,
+    pub(crate) created_at: u64,
+    pub(crate) file: Option<Json>,
 }
 
 /// A channel upload in flight: what the chunk collectors keep for it.
@@ -4901,6 +4901,15 @@ impl Client {
                 });
             }
         }
+        for intent in self.message_intents(channel)? {
+            let entry = items.entry(intent.id.clone()).or_insert_with(|| json!({
+                "message_id": intent.id, "created_at": intent.created_at,
+                "draft": {"text":intent.text, "reply_to":intent.reply_to, "edit_of":intent.edit_of, "retract":intent.retract},
+                "file": intent.attachment.map(|a| json!({"name":a.name, "size":0, "source":format!("{}@{}",a.file,a.version)}))
+            }));
+            entry["error"] = json!(intent.error);
+            entry["authored"] = true.into();
+        }
         let mut items: Vec<Json> = items.into_values().collect();
         items.sort_by_key(|i| i["created_at"].as_u64().unwrap_or(u64::MAX));
         Ok(items)
@@ -4914,10 +4923,12 @@ impl Client {
     pub fn channel_discard(&self, channel: &str, message_id: &str) -> Result<()> {
         base(channel)?;
         ensure_valid(is_hash(message_id), "message_id")?;
-        for key in ["queued", "message", "send", "file"] {
-            self.forget_job(channel, &format!("{key}:{message_id}"))?;
-        }
-        Ok(())
+        self.workspace.store.atomic(|_| {
+            for key in ["queued", "message", "send", "file"] {
+                self.forget_job(channel, &format!("{key}:{message_id}"))?;
+            }
+            self.forget_message_intent(channel, message_id)
+        })
     }
 
     /// The upload that shares `file`, whose chunks are in `blobs`, under

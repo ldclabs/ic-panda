@@ -89,6 +89,8 @@ struct ClaimedDomainResponseData: Decodable, Equatable, Identifiable, Sendable {
 
 struct EmailSettingsView: View {
     @Environment(SessionModel.self) private var model
+    @State private var settingsDisplay = DisplayLoad()
+    @State private var publicationDisplay = DisplayLoad()
     @State private var settings: EmailSettingsData?
     @State private var loading = false
     @State private var failed = false
@@ -572,6 +574,13 @@ struct EmailSettingsView: View {
         loading = true
         failed = false
         defer { if epoch == model.epoch { loading = false } }
+        if model.engine != nil && !model.uiTesting {
+            await settingsDisplay.load(model, kind: "email-settings", force: settingsDisplay.loaded || settingsDisplay.failed) { (value: EmailSettingsData) in
+                settings = value
+            }
+            if epoch == model.epoch { failed = settingsDisplay.failed }
+            return
+        }
         do {
             let loaded: EmailSettingsData = try model.decode(try await engine.emailSettingsGet())
             if epoch == model.epoch, !Task.isCancelled { settings = loaded }
@@ -718,6 +727,13 @@ struct EmailSettingsView: View {
         keyRead += 1
         let request = keyRead
         readingKey = true
+        if model.engine != nil && !model.uiTesting {
+            await publicationDisplay.load(model, kind: "email-publication", force: publicationDisplay.loaded || publicationDisplay.failed) { (value: EmailKeyPublication) in
+                if keyRead == request { publication = value }
+            }
+            if keyRead == request { readingKey = false }
+            return
+        }
         let observed: EmailKeyPublication?
         do { observed = try model.decode(try await engine.emailKeyPublication()) } catch { observed = nil }
         guard epoch == model.epoch, !model.concealed, !Task.isCancelled, keyRead == request else { return }

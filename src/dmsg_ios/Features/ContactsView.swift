@@ -159,6 +159,7 @@ struct ContactProjectionData: Decodable, Equatable, Sendable {
 struct ContactProjectionEnvelope: Decodable, Equatable, Sendable {
     let projection: ContactProjectionData
     let pendingJobs: Int
+    var lastError: String? = nil
 }
 
 struct ContactSafetyWarningData: Codable, Equatable, Identifiable, Sendable {
@@ -235,6 +236,7 @@ struct ContactsView: View {
     @State private var groups: [String] = []
     @State private var projection: ContactProjectionData?
     @State private var pendingJobs = 0
+    @State private var projectionFailure: String?
     @State private var loading = false
     @State private var failed = false
     @State private var syncingProjection = false
@@ -271,6 +273,9 @@ struct ContactsView: View {
             if pendingJobs > 0 {
                 VStack(alignment: .leading, spacing: 8) {
                     NoticeBar(text: String(localized: "Cloud contact rules are waiting to sync."))
+                    if let projectionFailure {
+                        Text(InboxLoading.message(MobileError.Failure(code: projectionFailure))).font(.footnote)
+                    }
                     Button {
                         Task { await syncProjection() }
                     } label: {
@@ -519,6 +524,7 @@ struct ContactsView: View {
             guard key == reloadKey, request == readNumber, !Task.isCancelled else { return }
             projection = env.projection
             pendingJobs = env.pendingJobs
+            projectionFailure = env.lastError
         } catch {
             guard key == reloadKey, request == readNumber, !Task.isCancelled else { return }
             if syncRemote && loadedKey == key { model.report(error) }
@@ -534,6 +540,7 @@ struct ContactsView: View {
             let env: ContactProjectionEnvelope = try model.decode(try await engine.syncContactProjections())
             projection = env.projection
             pendingJobs = env.pendingJobs
+            projectionFailure = env.lastError
             model.notice = String(localized: "Saved")
             model.noteContactsChanged()
         } catch {
@@ -552,6 +559,7 @@ struct ContactsView: View {
             let env: ContactProjectionEnvelope = try model.decode(try await engine.contactBlockExternal(rule: rule, blocked: true))
             projection = env.projection
             pendingJobs = env.pendingJobs
+            projectionFailure = env.lastError
             newBlockedRule = ""
             model.noteContactsChanged()
         } catch {
@@ -565,6 +573,7 @@ struct ContactsView: View {
             let env: ContactProjectionEnvelope = try model.decode(try await engine.contactBlockExternal(rule: rule, blocked: false))
             projection = env.projection
             pendingJobs = env.pendingJobs
+            projectionFailure = env.lastError
             model.noteContactsChanged()
         } catch {
             model.report(error)

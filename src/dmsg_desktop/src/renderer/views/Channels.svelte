@@ -430,7 +430,7 @@
       channel = next
       outbox = box
       messageDeliveries.loaded(id, win.items.map((m: any) => m.seq), sendRevision)
-      for (const item of box) if (messageDeliveries.adopt(id, item)) retry(item)
+      for (const item of box) if (!persistent && messageDeliveries.adopt(id, item)) retry(item)
       return
     }
     // Edits and withdrawals update their original rows; reread the opening
@@ -482,7 +482,7 @@
     channel = next
     outbox = box
     messageDeliveries.loaded(id, list.map((m: any) => m.seq), sendRevision)
-    for (const item of box) if (messageDeliveries.adopt(id, item)) retry(item)
+    for (const item of box) if (!persistent && messageDeliveries.adopt(id, item)) retry(item)
   }
 
   let receiptsAt = 0
@@ -498,11 +498,71 @@
   async function attachments() {
     const all = await call<any[]>('files/search', { query: '' }).catch(() => [])
     files = all.filter((f) => f.status !== 'cloud_only' && f.size <= 100 * 1024 * 1024).slice(0, 8)
+      .map(f => f.current ? { ...f, id: f.id + '@' + f.current } : f)
   }
 
   const read = () => attempt(() => call('channel/sync', { id: channel.id, recent: true }))
 
+  const writer = random().slice(0, 32)
+  let revision = 0
+  let editorSession = $state('')
+  const restored = $derived(!!editorSession && editorSession === status?.session)
+  const saved = new Map<string, number>()
+  const changedAt = new Map<string, number>()
+  let draftStatus = $state<Record<string, { saving: boolean; error?: string }>>({})
+  let restoreError = $state('')
+  const versions = new Map<string, { input: string; revision: number }>()
+  const committing = new Map<string, number>()
+  const persistent = $derived(status?.draft_checkpoints && !!status.session)
+
+  async function restoreComposers() {
+    const session = status.session
+    try {
+      const rows = await call<any[]>('channel/composers', { session })
+      if (!alive || session !== status.session) return
+      for (const { channel: id, draft } of rows) {
+        drafts[id] = draft.text
+        attached[id] = draft.attachments.map((a: any) => ({ id: a.file + '@' + a.version, name: a.name }))
+        if (draft.reply_to) replies[id] = draft.reply_to
+      }
+      editorSession = session
+      restoreError = ''
+    } catch (e) { if (alive) restoreError = errorText(e) }
+  }
+
+  function composition(id: string) {
+    const draft = {
+      text: drafts[id] ?? '',
+      attachments: (attached[id] ?? []).map(({ id, name }) => {
+        const [file, version] = id.split('@')
+        return { file, version, name }
+      }),
+      reply_to: replies[id] ? ref(replies[id]) : null
+    }
+    const input = JSON.stringify(draft)
+    if (versions.get(id)?.input !== input) versions.set(id, { input, revision: ++revision })
+    return { id, session: editorSession, draft, stamp: { writer, revision: versions.get(id)!.revision } }
+  }
+
   function saveDraft(id: string, text: string) {
+    if (persistent) {
+      if (!restored) return
+      const snapshot = composition(id)
+      if (committing.get(id) === snapshot.stamp.revision) return
+      const rev = snapshot.stamp.revision
+      if (saved.get(id) === rev) return
+      changedAt.delete(id)
+      draftStatus[id] = { saving: true }
+      void call<boolean>('channel/composer_save', snapshot).then(ok => {
+        if (!alive || versions.get(id)?.revision !== rev || editorSession !== snapshot.session) return
+        if (!ok) throw new Error('Stale draft')
+        saved.set(id, rev)
+        draftStatus[id] = { saving: false }
+      }).catch(e => {
+        if (alive && versions.get(id)?.revision === rev) draftStatus[id] = { saving: false, error: errorText(e) }
+      })
+      return
+    }
     if (daemonBlocked()) return
     void call('channel/draft', { id, text }).then(() => {
       if (alive && channel?.id === id) channel.draft = text
@@ -510,7 +570,9 @@
   }
 
   function flushDraft() {
-    if (channel && (drafts[channel.id] ?? '') !== (channel.draft ?? '')) saveDraft(channel.id, drafts[channel.id] ?? '')
+    if (!channel) return
+    const id = channel.id
+    if (persistent ? versions.has(id) : (drafts[id] ?? '') !== (channel.draft ?? '')) saveDraft(id, drafts[id] ?? '')
   }
 
   // Also flush before replacing the current channel or leaving the view.
@@ -518,6 +580,17 @@
     const id = channel?.id
     if (!id) return
     const text = drafts[id] ?? ''
+    if (persistent) {
+      if (!restored || (!text && !attached[id]?.length && !replies[id] && !channel.draft && !versions.has(id))) return
+      const { stamp } = composition(id)
+      if (saved.get(id) === stamp.revision) return
+      if (!changedAt.has(id)) changedAt.set(id, Date.now())
+      draftStatus[id] = { saving: true }
+      const timer = setTimeout(() => {
+        if (versions.get(id)?.revision === stamp.revision) saveDraft(id, text)
+      }, Math.min(300, Math.max(0, changedAt.get(id)! + 2000 - Date.now())))
+      return () => clearTimeout(timer)
+    }
     if (text === (channel.draft ?? '')) return
     const timer = setTimeout(() => saveDraft(id, text), 600)
     return () => clearTimeout(timer)
@@ -546,6 +619,30 @@
     const text = drafts[id] ?? ''
     const files = attached[id] ?? []
     if (!text.trim() && !files.length) return
+    if (persistent) {
+      if (!restored || committing.has(id)) return
+      const snapshot = composition(id)
+      committing.set(id, snapshot.stamp.revision)
+      try {
+        await call('channel/composer_queue', snapshot)
+        if (!alive || status.session !== snapshot.session) return
+        if (composition(id).stamp.revision === snapshot.stamp.revision) {
+          drafts[id] = ''
+          attached[id] = []
+          delete replies[id]
+          versions.delete(id)
+          changedAt.delete(id)
+          delete draftStatus[id]
+          if (channel?.id === id) channel.draft = ''
+        }
+        void reload()
+      } catch (e) { if (alive) fail(e) }
+      finally {
+        committing.delete(id)
+        if (alive && versions.has(id) && versions.get(id)?.revision !== snapshot.stamp.revision) saveDraft(id, drafts[id] ?? '')
+      }
+      return
+    }
     const replyTo = replies[id] ? ref(replies[id]) : null
     drafts[id] = ''
     attached[id] = []
@@ -560,6 +657,10 @@
 
   /** The same message ID again: one the relay stored meanwhile is not sent twice. */
   function retry(item: Outgoing) {
+    if (persistent && (item as Outgoing & { authored?: boolean }).authored) {
+      void attempt(() => call('channel/deliver', { session: status.session, id: channel.id, message_id: item.message_id }))
+      return
+    }
     const draft: any = item.draft ?? {}
     const params = { text: draft.text ?? '', reply_to: draft.reply_to ?? null, edit_of: draft.edit_of ?? null, retract: draft.retract ?? null, packet: draft.packet ?? null }
     const file = (item.file as any)?.source ? { id: (item.file as any).source, name: item.file!.name } : undefined
@@ -592,7 +693,7 @@
       const fresh = (added?.files ?? []).map((f: any) => f.file).filter(Boolean)
       // A file added again, as a new version, stays attached once and goes at its latest version.
       const list = attached[id] ?? []
-      attached[id] = [...list, ...fresh.filter((f: any) => !list.some((a) => a.id === f.id)).map((f: any) => ({ id: f.id, name: f.name }))]
+      attached[id] = [...list, ...fresh.filter((f: any) => !list.some((a) => a.id === f.id)).map((f: any) => ({ id: f.current ? f.id + '@' + f.current : f.id, name: f.name }))]
     })
   }
 
@@ -991,6 +1092,9 @@
   })
 
   onMount(() => {
+    if (persistent) void restoreComposers()
+    window.addEventListener('blur', flushDraft)
+    window.addEventListener('dmsg-before-lock', flushDraft)
     void reload()
     void readLegacy()
     const offs = [
@@ -1006,6 +1110,9 @@
       alive = false
       stop()
       offs.forEach((off) => off())
+      window.removeEventListener('blur', flushDraft)
+      window.removeEventListener('dmsg-before-lock', flushDraft)
+      if (persistent) { flushDraft(); return }
       rememberPlain('channels.drafts', $state.snapshot(drafts))
       rememberPlain('channels.attached', $state.snapshot(attached))
       rememberPlain('channels.replies', $state.snapshot(replies))
@@ -1485,6 +1592,14 @@
         {/if}
 
         {#key channel.id}
+        {#if draftStatus[channel.id]?.error}
+          <button class={buttonClass('subtle', 'sm')} onclick={flushDraft}>{draftStatus[channel.id].error} · {t('retry')}</button>
+        {:else if draftStatus[channel.id] && (drafts[channel.id] || attached[channel.id]?.length || replies[channel.id])}
+          <span class="px-4 text-caption text-muted" role="status">{draftStatus[channel.id].saving ? t('waiting') : t('savedOnDevice')}</span>
+        {/if}
+        {#if restoreError}
+          <button class={buttonClass('subtle', 'sm')} onclick={restoreComposers}>{restoreError} · {t('retry')}</button>
+        {/if}
         <Thread
           {channel}
           messages={shownMessages}
@@ -1499,10 +1614,10 @@
           {highlight}
           {highlightSpans}
           {images}
-          writes={unlocked && can.writes}
+          writes={unlocked && can.writes && (!persistent || restored)}
           bind:draft={() => drafts[channel.id] ?? '', (text) => (drafts[channel.id] = text)}
           bind:attachments={() => attached[channel.id] ?? [], (list) => (attached[channel.id] = list)}
-          bind:reply={() => replies[channel.id] ?? null, (message) => (replies[channel.id] = message)}
+          bind:reply={() => messages.find(m => m.seq === replies[channel.id]?.seq && m.digest === replies[channel.id]?.digest) ?? replies[channel.id] ?? null, (message) => (replies[channel.id] = message)}
           bind:editing
           history={reading}
           onLatest={latest}
