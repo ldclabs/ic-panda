@@ -5,7 +5,6 @@
   import DesktopTour from './DesktopTour.svelte'
   import Glyph from './Glyph.svelte'
   import MobileTourPane from './MobileTourPane.svelte'
-  import QuickStartSteps from './QuickStartSteps.svelte'
 
   type FormFactor = 'desktop' | 'mobile'
 
@@ -50,6 +49,4 @@
   {:else}
     <DesktopTour />
   {/if}
-
-  <QuickStartSteps />
 </div>

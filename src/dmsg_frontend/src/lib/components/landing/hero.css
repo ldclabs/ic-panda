@@ -1,13 +1,12 @@
-/* The hero: the headline beside the gatehouse figure, then the value strip. */
+/* The hero: the headline beside the interactive scenes. */
 .home .hero {
-  padding: 28px 0 64px;
+  padding: 48px 0;
 }
 .home .hero-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 40px;
   align-items: center;
-  margin-bottom: 36px;
 }
 .home .hero-copy {
   position: relative;
@@ -37,6 +36,7 @@
   color: var(--forest);
 }
 .home .hero-lead {
+  text-wrap: balance;
   max-width: 470px;
   margin: 25px 0 22px;
   font-size: 16px;
@@ -47,110 +47,6 @@
   flex-wrap: wrap;
   gap: 14px 22px;
 }
-.home .hero-actions .text-link .glyph {
-  width: 20px;
-  height: 20px;
-}
-/* The copy rises once on load, line by line; the figure follows. */
-@keyframes hero-rise {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-}
-@keyframes hero-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.985);
-  }
-}
-.home .hero-copy > *,
-.home .hero h1 > span {
-  animation: hero-rise 0.9s var(--ease) both;
-}
-.home .hero h1 {
-  animation: none;
-}
-.home .hero h1 > span:first-child {
-  animation-delay: 0.1s;
-}
-.home .hero h1 > span + span {
-  animation-delay: 0.2s;
-}
-.home .hero-lead {
-  animation-delay: 0.32s;
-}
-.home .hero-actions {
-  animation-delay: 0.42s;
-}
-.home .hero-all-platforms {
-  animation-delay: 0.48s;
-}
-.home .hero-trust-pills {
-  animation-delay: 0.54s;
-}
-.home .hero-art {
-  animation: hero-in 1.1s var(--ease) 0.25s both;
-}
-
-/* ——— The value strip ——— */
-.home .value-strip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-block: 1px solid var(--line-2);
-  margin-bottom: 34px;
-}
-.home .value-strip a {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-  padding: 20px;
-}
-.home .value-strip a:first-child {
-  padding-inline-start: 0;
-}
-.home .value-strip a + a {
-  border-inline-start: 1px solid var(--line-2);
-}
-/* A rule draws along the top edge of the item under the pointer. */
-.home .value-strip a::before {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  top: -1px;
-  height: 2px;
-  background: var(--forest);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.45s var(--ease);
-}
-html[dir='rtl'] .home .value-strip a::before {
-  transform-origin: right;
-}
-.home .value-strip a:is(:hover, :focus-visible)::before {
-  transform: scaleX(1);
-}
-.home .value-strip a > .glyph:first-child {
-  color: var(--forest);
-}
-.home .value-strip a > .glyph:last-child {
-  margin-inline-start: auto;
-  transition: translate 0.3s var(--ease);
-}
-.home .value-strip a:hover > .glyph:last-child {
-  translate: 4px 0;
-}
-html[dir='rtl'] .home .value-strip a:hover > .glyph:last-child {
-  translate: -4px 0;
-}
-.home .value-strip strong {
-  min-width: 0;
-  font-size: 15px;
-  line-height: 1.4;
-}
-
 /* ——— Fig. the gatehouse ——— */
 .home .hero-art {
   margin: 0;
@@ -520,8 +416,8 @@ html[dir='rtl'] .home .ticket-approve i {
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border: 1px solid #cbd9c8;
   border-radius: 50%;
   color: var(--muted);
@@ -568,20 +464,10 @@ html:is([lang='ar'], [lang='ur']) .home .hero h1 {
     max-width: 760px;
     justify-self: center;
   }
-  .home .value-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .home .value-strip a:nth-child(odd) {
-    padding-inline-start: 0;
-    border-inline-start: 0;
-  }
-  .home .value-strip a:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
-  }
 }
 @media (max-width: 760px) {
   .home .hero {
-    padding: 32px 0 44px;
+    padding: 24px 0;
   }
   .home .hero h1 {
     font-size: clamp(35px, 8.5vw, 56px);
@@ -600,21 +486,7 @@ html:is([lang='ar'], [lang='ur']) .home .hero h1 {
     letter-spacing: 0.02em;
   }
   .home .hero-actions {
-    gap: 12px 18px;
-  }
-  .home .hero-actions .text-link {
-    font-size: 14px;
-  }
-  .home .value-strip {
-    grid-template-columns: minmax(0, 1fr);
-    margin-bottom: 28px;
-  }
-  .home .value-strip a {
-    padding: 12px 0;
-  }
-  .home .value-strip a + a {
-    border-inline-start: 0;
-    border-top: 1px solid var(--line);
+    gap: 10px 14px;
   }
 }
 /* On a phone the approval window comes first and its controls grow to a

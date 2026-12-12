@@ -1,0 +1,88 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushSync, mount, unmount } from 'svelte'
+import { APP_STORE, GOOGLE_PLAY, MAC_APP, WINDOWS_APP } from '$lib/downloads'
+import { setLocale } from '$lib/i18n'
+import Landing from './Landing.svelte'
+
+vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }))
+vi.mock('$app/state', () => ({ page: { state: {} } }))
+
+let target: HTMLDivElement
+let component: ReturnType<typeof mount>
+
+beforeEach(async () => {
+  await setLocale('en', false)
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  )
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('reduced-motion'),
+    addEventListener() {},
+    removeEventListener() {}
+  }))
+  target = document.createElement('div')
+  document.body.append(target)
+})
+
+afterEach(async () => {
+  await unmount(component)
+  target.remove()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+function show(agent: string, touch = 0) {
+  vi.stubGlobal('navigator', { userAgent: agent, maxTouchPoints: touch })
+  component = mount(Landing, { target })
+  flushSync()
+}
+
+describe('Landing', () => {
+  it.each([
+    ['Macintosh', 0, MAC_APP, 'Apple Silicon'],
+    ['Windows', 0, WINDOWS_APP, 'x64'],
+    ['Macintosh', 5, APP_STORE, 'App Store'],
+    ['Android', 5, GOOGLE_PLAY, 'Google Play']
+  ] as const)(
+    'puts the matching package first on %s with %i touch points',
+    (agent, touch, href, label) => {
+      show(agent, touch)
+      const first = target.querySelector('.release-apps li:first-child a')
+      expect(first).toHaveAttribute('href', href)
+      expect(first).toHaveTextContent(label)
+      for (const link of target.querySelectorAll('.smart-cta-btn')) {
+        expect(link).toHaveAttribute('href', href)
+        expect(link).toHaveTextContent(label)
+      }
+    }
+  )
+
+  it('keeps the platform list for Linux and selects the shell installer', () => {
+    show('Linux')
+    expect(target.querySelector('.smart-cta-btn')).toHaveAttribute(
+      'href',
+      '/#release'
+    )
+    expect(target.querySelector('.release-apps .preferred')).toBeNull()
+    expect(
+      target.querySelector('.install-tabs [aria-pressed=true]')
+    ).toHaveTextContent('Linux')
+  })
+
+  it('preserves the visible section through a language change', async () => {
+    show('Macintosh')
+    const scroll = vi.spyOn(window, 'scrollBy').mockImplementation(() => {})
+    const section = target.querySelector('#release')!
+    vi.spyOn(section, 'getBoundingClientRect').mockImplementation(() => {
+      const top = section.textContent.includes('免费下载') ? 590 : 88
+      return new DOMRect(0, top, 375, 1600)
+    })
+    await setLocale('zh', false)
+    await new Promise(requestAnimationFrame)
+    expect(scroll).toHaveBeenCalledWith({ top: 502, behavior: 'instant' })
+  })
+})

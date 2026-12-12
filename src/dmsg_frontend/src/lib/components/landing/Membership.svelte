@@ -2,7 +2,6 @@
   import { locale, t, type MessageKey } from '$lib/i18n'
   import Glyph from './Glyph.svelte'
   import SmartDownloadCTA from './SmartDownloadCTA.svelte'
-  import { reveal } from './motion'
   import membership from './membership.json'
 
   // Storage, channels and monthly signatures follow catalog v3. Prices were checked
@@ -31,49 +30,72 @@
     Pro: 'planAudiencePro',
     Max: 'planAudienceMax'
   }
-  const rows = $derived<{ label: MessageKey; value: (plan: Plan) => string }[]>([
-    {
-      label: 'planEncryptedCloud',
-      value: (plan) => `${number.format(plan.storage)} ${plan.unit}`
-    },
-    {
-      label: 'planCloudBackup',
-      value: (plan) => `${number.format(plan.backupFileMiB)} MiB`
-    },
-    { label: 'planActiveDevices', value: (plan) => number.format(plan.devices) },
-    { label: 'planHostedAgent', value: (plan) => number.format(plan.agentIds) },
-    {
-      label: 'planNativePost',
-      value: () => $t('commonIncluded')
-    },
-    {
-      label: 'planPrivacyEmail',
-      value: (plan) =>
-        plan.emailInboundOnly
-          ? $t('planInboundOnly', { count: number.format(plan.emailAliases) })
-          : number.format(plan.emailAliases)
-    },
-    {
-      label: 'planCustomEmail',
-      value: (plan) =>
-        plan.emailInboundOnly
-          ? $t('planInboundOnly', { count: number.format(plan.customDomains) })
-          : number.format(plan.customDomains)
-    },
-    {
-      label: 'planScreenerIsolation',
-      value: (plan) => `${number.format(plan.screenerPoolMiB)} MiB`
-    },
-    { label: 'planActiveChannels', value: (plan) => number.format(plan.channels) },
-    {
-      label: 'planFormalSignatures',
-      value: (plan) => number.format(plan.signatures)
-    },
-    {
-      label: 'planMultisigWallet',
-      value: (plan) => number.format(plan.wallets)
-    }
-  ])
+  const rows = $derived<{ label: MessageKey; value: (plan: Plan) => string }[]>(
+    [
+      {
+        label: 'planEncryptedCloud',
+        value: (plan) => `${number.format(plan.storage)} ${plan.unit}`
+      },
+      {
+        label: 'planCloudBackup',
+        value: (plan) => `${number.format(plan.backupFileMiB)} MiB`
+      },
+      {
+        label: 'planActiveDevices',
+        value: (plan) => number.format(plan.devices)
+      },
+      {
+        label: 'planHostedAgent',
+        value: (plan) => number.format(plan.agentIds)
+      },
+      {
+        label: 'planNativePost',
+        value: () => $t('commonIncluded')
+      },
+      {
+        label: 'planCreateRequest',
+        value: (plan) =>
+          plan.fileRequests ? $t('commonIncluded') : $t('planUnavailable')
+      },
+      {
+        label: 'planOutbound',
+        value: (plan) =>
+          plan.emailInboundOnly ? $t('planUnavailable') : $t('commonIncluded')
+      },
+      {
+        label: 'planPrivacyEmail',
+        value: (plan) =>
+          plan.emailInboundOnly
+            ? $t('planInboundOnly', { count: number.format(plan.emailAliases) })
+            : number.format(plan.emailAliases)
+      },
+      {
+        label: 'planCustomEmail',
+        value: (plan) =>
+          plan.emailInboundOnly
+            ? $t('planInboundOnly', {
+                count: number.format(plan.customDomains)
+              })
+            : number.format(plan.customDomains)
+      },
+      {
+        label: 'planScreenerIsolation',
+        value: (plan) => `${number.format(plan.screenerPoolMiB)} MiB`
+      },
+      {
+        label: 'planActiveChannels',
+        value: (plan) => number.format(plan.channels)
+      },
+      {
+        label: 'planFormalSignatures',
+        value: (plan) => number.format(plan.signatures)
+      },
+      {
+        label: 'planMultisigWallet',
+        value: (plan) => number.format(plan.wallets)
+      }
+    ]
+  )
   const checkedAt = $derived(
     new Intl.DateTimeFormat($locale, {
       year: 'numeric',
@@ -91,17 +113,13 @@
   tabindex="-1"
 >
   <div class="wrap">
-    <header class="sec-head" use:reveal>
+    <header class="sec-head">
       <p class="kicker"><b>06</b>{$t('planPlansQuotas')}</p>
-      <h2 id="membership-title">
-        {$t('planStartFree')}<br /><span class="soft"
-          >{$t('planScaleStorage')}</span
-        >
-      </h2>
+      <h2 id="membership-title">{$t('planStartFree')}</h2>
       <p class="sec-lead">{$t('planUsesSame')}</p>
     </header>
 
-    <div class="plans" use:reveal>
+    <div class="plans">
       {#each plans as plan}
         <article class="plan" aria-labelledby={`membership-${plan.name}`}>
           <header class="plan-heading">
@@ -117,8 +135,7 @@
               {$t(planAudience[plan.name] ?? 'planAudienceFree')}
             </p>
             <p class="price">
-              <bdi>{price.format(plan.usd)}</bdi><span
-                >{$t('planUsdYear')}</span
+              <bdi>{price.format(plan.usd)}</bdi><span>{$t('planUsdYear')}</span
               >
             </p>
           </header>
@@ -137,12 +154,11 @@
             </div>
           </dl>
           <p class="plan-feature">
-            {#if plan.fileRequests}
-              <Glyph name="check" size={16} />{$t('planFileRequests', {
-                count: number.format(plan.emailAliases)
-              })}
+            <Glyph name="check" size={16} />
+            {#if plan.fileRequests && !plan.emailInboundOnly}
+              {$t('planCreateRequest')} · {$t('planOutbound')}
             {:else}
-              <Glyph name="check" size={16} />{$t('planNativePq')}
+              {$t('planNativePq')}
             {/if}
           </p>
         </article>
@@ -192,7 +208,7 @@
       </div>
     </details>
 
-    <div class="membership-details" use:reveal>
+    <div class="membership-details">
       <div class="included">
         <Glyph name="lock" size={22} />
         <div>

@@ -1,18 +1,32 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import { t } from '$lib/i18n'
   import Demo from './Demo.svelte'
-  import { reveal } from './motion'
+  import Glyph from './Glyph.svelte'
+
+  let group: HTMLDetailsElement
+  onMount(() => {
+    const showTarget = () => {
+      const target = document.getElementById(location.hash.slice(1))
+      if (target && group.contains(target)) group.open = true
+    }
+    showTarget()
+    addEventListener('hashchange', showTarget)
+    return () => removeEventListener('hashchange', showTarget)
+  })
 </script>
 
 <section class="section dev-band" aria-labelledby="dev-band-title">
   <div class="wrap">
-    <header class="sub-head dev-band-head" use:reveal>
-      <p class="kicker">{$t('devBandKicker')}</p>
-      <h2 id="dev-band-title" class="dev-band-h2">{$t('devBandTitle')}</h2>
-      <p>{$t('devBandLead')}</p>
-    </header>
-
-    <div class="walkthrough-group dev-demos" use:reveal>
+    <p class="kicker">{$t('devBandKicker')}</p>
+    <details class="deep-dive dev-demos" bind:this={group}>
+      <summary>
+        <h2 id="dev-band-title" class="dev-band-heading"
+          >{$t('devBandTitle')}</h2
+        >
+        <Glyph name="arrow-right" size={18} />
+      </summary>
+      <p class="demo-intro">{$t('devBandLead')}</p>
       <Demo
         id="terminal"
         title={$t('landingTryDesktop')}
@@ -67,6 +81,6 @@
       >
         <p class="demo-intro">{$t('landingConfigure')}</p>
       </Demo>
-    </div>
+    </details>
   </div>
 </section>

@@ -1,6 +1,6 @@
 # dMsg 端密 — 后量子端到端加密的私密工作台
 
-dMsg 端密是一款面向个人、专业团队与 AI 协作的后量子端到端加密私密工作台：密码、密钥、文件与邮件始终在你授权的设备间后量子端到端加密保存，站内邮件、PQMail/1 互通邮件与免注册文件链接只传递独立的后量子密文副本（普通外部 SMTP 邮件如实标明保护级别）。系统采用混合 X-Wing（ML-KEM-768 + X25519）加密与混合 Ed25519 + ML-DSA-65 签名，公钥与设备权限由运行在 Internet Computer（ICP）主网的容器认证核验（唯一控制者为 ICPanda SNS Root `d7wvo-iiaaa-aaaaq-aacsq-cai`），支持 `@dmsg.net` 与自定义域名互联网邮件、浏览器免注册收发文件，并通过本机 MCP 为 AI 助手提供密码遮蔽与逐次人工审批。
+dMsg 端密是一个后量子加密工作台。你可以在手机和电脑间同步密码与验证码，分享加密文件，收发邮件。收件人用浏览器就能打开文件链接，无需注册。AI 助手能读哪些资料、哪些请求可以执行，由你在设备上决定。
 
 [English](https://dmsg.net/_/about.html) · [最新发布与校验值](https://github.com/ldclabs/ic-panda/releases/latest) · [公开源码](https://github.com/ldclabs/ic-panda) · [智能体阅读索引](https://dmsg.net/llms.txt)
 
@@ -21,13 +21,13 @@ dMsg 端密是一款面向个人、专业团队与 AI 协作的后量子端到�
 
 ### 私密工作台与多端同步
 
-在同一个后量子加密工作台保管密码、一次性验证码（TOTP）、API 令牌、SSH 密钥、私人笔记与本地文件。使用通行密钥（Passkey）或 Internet Identity 登录后，新设备须由已有授权设备扫码或粘贴配对请求、核对设备 ID 后批准——仅凭登录账号无法获得解密权。保险库条目、加密通讯录（支持 vCard 4.0 导入导出）与邮件索引以密文在已授权设备间同步并保留冲突副本，并支持导出独立口令加密的 `.dmsgvault` 便携备份。本地文件默认留在本机，仅在你主动指定时上传加密云备份。依托 Secure Enclave（Apple OS 26+ 支持混合后量子）、Android Keystore 或 TPM 2.0 与 Windows Hello 快速解锁；静置超时自动锁定清除内存明文，隐藏字段须主动点击显示，复制的秘密自动清理剪贴板。
+在同一个后量子加密工作台保管密码、一次性验证码（TOTP）、API 令牌、SSH 密钥、私人笔记与本地文件。使用通行密钥（Passkey）或 Internet Identity 登录后，仅凭登录无法解锁新设备。可用已有授权设备扫码或粘贴配对请求，核对设备 ID 后批准。若设备已全部丢失，能否恢复取决于事先的设置。保险库条目、加密通讯录（支持 vCard 4.0 导入导出）与邮件索引以密文在已授权设备间同步并保留冲突副本，并支持导出独立口令加密的 `.dmsgvault` 便携备份。本地文件默认留在本机，仅在你主动指定时上传加密云备份。依托 Secure Enclave（Apple OS 26+ 支持混合后量子）、Android Keystore 或 TPM 2.0 与 Windows Hello 快速解锁；静置超时自动锁定清除内存明文，隐藏字段须主动点击显示，复制的秘密自动清理剪贴板。
 
 ### 后量子加密邮件与受控收发
 
 - **站内原生后量子邮件（`dmsg-email/1`）：** 客户端直接对照 ICP 子网认证状态核验收件人 X-Wing 公钥，免除手动比对 PGP 指纹并堵住邮件服务商静默换钥的 MITM 风险。每封站内邮件携带设备级 `Ed25519 + ML-DSA-65` 混合双签与 ICP 受理证据，撤销任一丢失设备即自动轮换 `EmailKey`；收件人独立持有加密副本（上限 25 MiB），25–100 MiB 大附件自动转为限时签名加密云附件。
 - **外部邮件（`PQMail/1` 与 SMTP）：** 支持 `@dmsg.net`、永久隐私别名与自定义域名（BYOD）收发外部邮件。对端使用兼容 `PQMail/1` 开放标准的客户端时，可经标准 RFC 1847/2387 MIME 自动实现跨域名后量子端到端加密（X-Wing + 混合双签、孤立密送副本、隐私别名默认关闭可关联 `PQMail-Key` 头、优先经 `pqmail.<domain>` 目录发现并兼容根域回退；公钥过期或冲突绝不静默降级）。Handle 转移后自动永久停用外部 SMTP 与目录公钥（`HandleRecord.version == 1`）防劫持；无 `PQMail/1` 公钥的普通外部邮件走标准 SMTP，陌生来信进入不占主存储配额的 14 天隔离筛查箱，入库前以你的 X-Wing 公钥流式加密，界面按单封最弱一环诚实标明已验证 / TOFU / 普通传输，绝不将普通 SMTP 包装为端到端加密。
-- **免注册收集、限时分享、近场直传与加密频道：** 生成有效期最长 90 天的单向后量子加密上传链接（Plus 及以上），客户浏览器直接加密上传且链接外泄亦不可回读；为文件或选定保险库条目快照设置有效期、领取次数、可选口令与随时撤销；面对面时支持端到端加密近场分享（Nearby Share）；持续协作可使用受邀后量子加密频道，频道成员绝不会获得个人保险库或邮件访问权。
+- **加密链接与频道**。分享文件或保险库快照时，可以设定有效期、领取次数和口令。次数按新下载会话计算。撤销可阻止新领取，无法收回已保存的副本。Plus 及以上套餐可以创建最长 90 天的单向上传链接。接收文件或通过收集链接提交资料的人只需浏览器，无需注册。面对面可以用加密近场分享，长期协作可以邀请对方加入加密频道。
 
 详见[后量子加密邮件技术架构](https://dmsg.net/_/docs/email.md)、[PQMail/1 开放加密邮件规范](https://dmsg.net/_/docs/pqmail.md)、[加密存储与分享协议](https://dmsg.net/_/docs/cloud.md)与[近场分享规范](https://dmsg.net/_/docs/nearby.md)。
 
@@ -57,8 +57,8 @@ dMsg 端密已上架 App Store（需 iOS 18 / iPadOS 18 或更高版本）与 Go
 
 - [在 App Store 下载 dMsg 端密](https://apps.apple.com/app/id6827050680)
 - [在 Google Play 下载 dMsg 端密](https://play.google.com/store/apps/details?id=net.dmsg.android)
-- [下载 Mac 版](https://github.com/ldclabs/ic-panda/releases/latest/download/dMsg-mac-arm64.dmg)
-- [下载 Windows 版](https://github.com/ldclabs/ic-panda/releases/latest/download/dMsg-win-x64.exe)
+- [下载 Mac 版（Apple 芯片）](https://github.com/ldclabs/ic-panda/releases/latest/download/dMsg-mac-arm64.dmg)
+- [下载 Windows x64 版](https://github.com/ldclabs/ic-panda/releases/latest/download/dMsg-win-x64.exe)
 - [查看全部发行包、CLI 与 SHA-256 校验值](https://github.com/ldclabs/ic-panda/releases/latest)
 
 使用 Homebrew 安装：

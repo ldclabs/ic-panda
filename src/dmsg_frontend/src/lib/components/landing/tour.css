@@ -808,20 +808,6 @@ html[dir='rtl'] .home .tour-progress {
   color: var(--ink);
   background: #fff;
 }
-/* The keys press once as the item arrives. */
-.home .everyday li.revealed .keys kbd {
-  animation: key-press 0.45s var(--ease) 0.7s;
-}
-.home .everyday li.revealed .keys kbd + kbd {
-  animation-delay: 0.8s;
-}
-@keyframes key-press {
-  45% {
-    transform: translateY(2px);
-    border-bottom-width: 1px;
-  }
-}
-
 @media (max-width: 1100px) {
   .home .tour-window {
     grid-template-columns: 196px minmax(0, 1fr);

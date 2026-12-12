@@ -5,7 +5,7 @@
   import { glyphs, type GlyphName } from './glyphs'
   import { MARK } from './hero-art.js'
 
-  type Scene = 'vault' | 'share' | 'ai'
+  type Scene = 'share' | 'vault' | 'mail' | 'ai'
   type RequestItem = {
     kind: MessageKey
     via: string
@@ -22,9 +22,10 @@
   }
 
   const SCENES: { id: Scene; glyph: GlyphName; label: MessageKey }[] = [
-    { id: 'vault', glyph: 'vault', label: 'stageTabVault' },
-    { id: 'share', glyph: 'link', label: 'stageTabShare' },
-    { id: 'ai', glyph: 'robot', label: 'stageTabAi' }
+    { id: 'share', glyph: 'link', label: 'navShare' },
+    { id: 'vault', glyph: 'vault', label: 'commonVault' },
+    { id: 'mail', glyph: 'mail', label: 'commonEmail' },
+    { id: 'ai', glyph: 'robot', label: 'navAiGuard' }
   ]
 
   const REQUESTS: RequestItem[] = [
@@ -48,19 +49,16 @@
 
   const SAMPLE_OTP = '482 913'
   const SAMPLE_HIDDEN = '••••••••'
-  const SAMPLE_CIPHER = 'X-Wing · 9f3a…d804 · AES-256-GCM'
   const SAMPLE_CIPHER_SHORT = '0x9f3a…d804'
   const SAMPLE_ALG = 'X-Wing · AES-256'
   const SAMPLE_PHONES = 'iOS · Android'
   const SAMPLE_DESKTOPS = 'Mac · Windows'
   const SAMPLE_MCP_TOOL = 'dmsg_vault_read'
+  const SAMPLE_MAIL = 'ada@dmsg.net'
   const SAMPLE_AGENT = 'Claude · MCP'
   const SAMPLE_AGENT_SUB = 'Agent ID'
   const SAMPLE_DELAY_TAG = '1.2s'
-  const SAMPLE_SHARE_PREFIX = 'dmsg.net/s/8f2a…'
-  const SAMPLE_SHARE_FRAG = '#local-key'
   const SAMPLE_FILE_META = '1.4 MiB · PDF'
-  const SCENE_MS = 7200
   const APPROVE_DELAY = 1200
 
   // Center SVG Gatehouse conduit coordinates (viewBox 220 x 184)
@@ -75,10 +73,9 @@
   let svgEl = $state<SVGSVGElement>()
   let tabButtons: (HTMLButtonElement | undefined)[] = $state([])
 
-  let scene = $state<Scene>('vault')
-  let manual = $state(false)
+  let scene = $state<Scene>('share')
+  let vertical = $state(false)
   let enabled = $state(true)
-  let paused = $state(false)
   let visible = $state(false)
   let foreground = $state(true)
   let reduced = $state(true)
@@ -103,19 +100,35 @@
   )
 
   const currentRequest = $derived(REQUESTS[requestIdx % REQUESTS.length]!)
-  const playing = $derived(enabled && visible && foreground && !reduced)
-  const cycling = $derived(playing && !manual && !paused)
+  const playing = $derived(
+    enabled && visible && foreground && !reduced && !vertical
+  )
+  const usesBothInputs = $derived(scene === 'mail' || scene === 'vault')
 
   const leftNodes = $derived.by<StageNode[]>(() => {
+    if (scene === 'mail') {
+      return [
+        { glyph: 'mail', title: SAMPLE_MAIL, sub: $t('commonEmail') },
+        { glyph: 'key', title: 'ICP', sub: $t('landingPublicKey') }
+      ]
+    }
     if (scene === 'vault') {
       return [
-        { glyph: 'fingerprint', title: SAMPLE_PHONES, sub: $t('roleVaultTitle') },
+        {
+          glyph: 'fingerprint',
+          title: SAMPLE_PHONES,
+          sub: $t('roleVaultTitle')
+        },
         { glyph: 'laptop', title: SAMPLE_DESKTOPS, sub: $t('commonVault') }
       ]
     }
     if (scene === 'share') {
       return [
-        { glyph: 'file', title: $t('stageShareFile'), sub: SAMPLE_FILE_META },
+        {
+          glyph: 'lock',
+          title: $t('heroYourDevice'),
+          sub: $t('connectEncrypted')
+        },
         {
           glyph: 'time',
           title: $t('sandboxLimit24h'),
@@ -141,6 +154,16 @@
   })
 
   const rightNodes = $derived.by<StageNode[]>(() => {
+    if (scene === 'mail') {
+      return [
+        {
+          glyph: 'cloud',
+          title: $t('sandboxViewServer'),
+          sub: $t('cipherCiphertext')
+        },
+        { glyph: 'lock', title: $t('commonInbox'), sub: $t('tourPostQuantum') }
+      ]
+    }
     if (scene === 'vault') {
       return [
         { glyph: 'key', title: SAMPLE_OTP, sub: $t('vaultTypeOtp') },
@@ -156,13 +179,13 @@
       return [
         {
           glyph: 'cloud',
-          title: SAMPLE_CIPHER_SHORT,
+          title: $t('sandboxViewServer'),
           sub: $t('cipherCiphertext'),
           tone: 'dashed'
         },
         {
           glyph: 'globe',
-          title: SAMPLE_SHARE_FRAG,
+          title: $t('sandboxViewDecrypted'),
           sub: $t('shareNoAccount'),
           tone: 'amber'
         }
@@ -197,8 +220,7 @@
     }
   }
 
-  function selectScene(next: Scene, userInitiated = true, focusIdx?: number) {
-    if (userInitiated) manual = true
+  function selectScene(next: Scene, focusIdx?: number) {
     scene = next
     triggerPulse()
     if (next === 'ai' && !outcome) armApproval()
@@ -208,8 +230,8 @@
 
   function onTabKeydown(event: KeyboardEvent, index: number) {
     const rtl = localeDir($locale) === 'rtl'
-    const nextKey = rtl ? 'ArrowLeft' : 'ArrowRight'
-    const prevKey = rtl ? 'ArrowRight' : 'ArrowLeft'
+    const nextKey = vertical ? 'ArrowDown' : rtl ? 'ArrowLeft' : 'ArrowRight'
+    const prevKey = vertical ? 'ArrowUp' : rtl ? 'ArrowRight' : 'ArrowLeft'
     let target = -1
     if (event.key === nextKey) target = (index + 1) % SCENES.length
     else if (event.key === prevKey)
@@ -218,12 +240,11 @@
     else if (event.key === 'End') target = SCENES.length - 1
     if (target >= 0) {
       event.preventDefault()
-      selectScene(SCENES[target]!.id, true, target)
+      selectScene(SCENES[target]!.id, target)
     }
   }
 
   function decide(choice: 'approve' | 'reject') {
-    manual = true
     clearTimeout(readyTimer)
     clearTimeout(nextTimer)
     triggerPulse()
@@ -240,7 +261,6 @@
   }
 
   function toggleAutofill() {
-    manual = true
     autofilled = !autofilled
     triggerPulse()
   }
@@ -270,7 +290,7 @@
 
     const loop = (now: number) => {
       const cycle = ((now - start) % 3200) / 3200
-      if (activeScene === 'vault') {
+      if (activeScene === 'vault' || activeScene === 'mail') {
         if (cycle < 0.45) {
           const p = ease(cycle / 0.45)
           const pt = sample(`${prefix}-lt`, p)
@@ -326,16 +346,14 @@
     return () => cancelAnimationFrame(raf)
   })
 
-  $effect(() => {
-    if (!cycling) return
-    const nextIdx = (SCENES.findIndex((s) => s.id === scene) + 1) % SCENES.length
-    const timer = setTimeout(() => {
-      selectScene(SCENES[nextIdx]!.id, false)
-    }, SCENE_MS)
-    return () => clearTimeout(timer)
-  })
-
   onMount(() => {
+    const narrow =
+      typeof matchMedia === 'function' ? matchMedia('(max-width: 760px)') : null
+    const syncOrientation = () => {
+      vertical = narrow?.matches ?? false
+    }
+    syncOrientation()
+    narrow?.addEventListener('change', syncOrientation)
     const motion =
       typeof matchMedia === 'function'
         ? matchMedia('(prefers-reduced-motion: reduce)')
@@ -362,6 +380,7 @@
         : null
     observer?.observe(root)
     return () => {
+      narrow?.removeEventListener('change', syncOrientation)
       observer?.disconnect()
       motion?.removeEventListener('change', syncMotion)
       document.removeEventListener('visibilitychange', syncVis)
@@ -375,18 +394,13 @@
 <figure
   class="hero-art hero-everyday"
   bind:this={root}
-  aria-label={$t('stageAriaLabel')}
-  onpointerenter={() => (paused = true)}
-  onpointerleave={() => (paused = false)}
-  onfocusin={() => (paused = true)}
-  onfocusout={(event) => {
-    if (!root?.contains(event.relatedTarget as Node | null)) paused = false
-  }}
+  aria-label={$t('stageTabsLabel')}
 >
   <div class="everyday-frame crop-frame">
     <div
       class="everyday-tabs"
       role="tablist"
+      aria-orientation={vertical ? 'vertical' : 'horizontal'}
       aria-label={$t('stageTabsLabel')}
     >
       {#each SCENES as item, idx}
@@ -397,16 +411,11 @@
           id="{id}-tab-{item.id}"
           aria-selected={scene === item.id}
           tabindex={scene === item.id ? 0 : -1}
-          onclick={() => selectScene(item.id, true)}
+          onclick={() => selectScene(item.id)}
           onkeydown={(e) => onTabKeydown(e, idx)}
         >
           <span class="ev-tab-icon"><Glyph name={item.glyph} size={15} /></span>
           <span class="ev-tab-label">{$t(item.label)}</span>
-          {#if scene === item.id && cycling}
-            {#key scene}
-              <i class="everyday-progress" aria-hidden="true"></i>
-            {/key}
-          {/if}
         </button>
       {/each}
     </div>
@@ -459,26 +468,26 @@
             id="{prefix}-lt"
             d={ROUTE_LEFT_TOP}
             class="ev-route"
-            class:active={scene === 'vault' || scene === 'share'}
+            class:active={scene !== 'ai'}
           />
           <path
             id="{prefix}-lb"
             d={ROUTE_LEFT_BOT}
             class="ev-route"
-            class:active={scene === 'vault' || scene === 'ai'}
+            class:active={usesBothInputs || scene === 'ai'}
             class:amber={scene === 'ai' && outcome?.tone !== 'ok'}
           />
           <path
             id="{prefix}-rt"
             d={ROUTE_RIGHT_TOP}
             class="ev-route dashed"
-            class:active={scene === 'vault' || scene === 'share'}
+            class:active={scene !== 'ai'}
           />
           <path
             id="{prefix}-rb"
             d={ROUTE_RIGHT_BOT}
             class="ev-route"
-            class:active={scene === 'vault' || scene === 'share'}
+            class:active={scene !== 'ai'}
             class:amber={scene === 'share'}
           />
 
@@ -516,10 +525,13 @@
           <g
             transform="translate(133 80)"
             class="ev-dome-room"
-            class:lit={scene === 'share'}
+            class:lit={scene === 'share' || scene === 'mail'}
           >
             <rect width="24" height="24" rx="6" />
-            <path transform="translate(4 4) scale(0.66)" d={glyphs.link} />
+            <path
+              transform="translate(4 4) scale(0.66)"
+              d={scene === 'mail' ? glyphs.mail : glyphs.link}
+            />
           </g>
           <g
             transform="translate(124 108)"
@@ -589,7 +601,7 @@
                   <span class="vi-icon"><Glyph name="vault" size={16} /></span>
                   <div>
                     <strong>{$t('duoServerLogin')}</strong>
-                    <small>{$t('stageVaultReady')}</small>
+                    <small>{SAMPLE_PHONES} · {$t('stageVaultReady')}</small>
                   </div>
                 </div>
                 <div class="ev-vault-fields" dir="ltr">
@@ -599,25 +611,20 @@
                   </span>
                   <span class="ev-otp">
                     {SAMPLE_OTP}
-                    <svg
-                      class="tp-otp"
-                      viewBox="0 0 16 16"
-                      aria-hidden="true"
-                    >
+                    <svg class="tp-otp" viewBox="0 0 16 16" aria-hidden="true">
                       <circle cx="8" cy="8" r="6" />
-                      <circle
-                        class="run"
-                        cx="8"
-                        cy="8"
-                        r="6"
-                        pathLength="1"
-                      />
+                      <circle class="run" cx="8" cy="8" r="6" pathLength="1" />
                     </svg>
                   </span>
                 </div>
               </div>
               <div class="ev-hud-bottom">
-                <code class="ev-cipher-pill" dir="ltr">{SAMPLE_CIPHER}</code>
+                <a class="text-link" href="#space"
+                  >{$t('landingWorkspace')}<Glyph
+                    name="arrow-right"
+                    size={16}
+                  /></a
+                >
                 <button
                   type="button"
                   class="button primary ev-action-btn"
@@ -637,6 +644,27 @@
                 </button>
               </div>
             </div>
+          {:else if scene === 'mail'}
+            <div
+              role="tabpanel"
+              id="{id}-panel-mail"
+              aria-labelledby="{id}-tab-mail"
+              class="ev-hud-mail"
+            >
+              <div class="ev-file-pill">
+                <span class="vi-icon"><Glyph name="mail" size={16} /></span>
+                <div>
+                  <strong>{$t('tourAuditNotes')}</strong>
+                  <small dir="ltr">{SAMPLE_MAIL}</small>
+                </div>
+              </div>
+              <p class="ev-verified"
+                ><Glyph name="lock" size={15} />{$t('landingPostQuantumEnd')}</p
+              >
+              <a class="text-link" href="#mail"
+                >{$t('roleMailDesc')}<Glyph name="arrow-right" size={16} /></a
+              >
+            </div>
           {:else if scene === 'share'}
             <div
               role="tabpanel"
@@ -649,27 +677,20 @@
                   <span class="vi-icon"><Glyph name="file" size={16} /></span>
                   <div>
                     <strong>{$t('stageShareFile')}</strong>
-                    <small>{$t('stageShareRule')}</small>
+                    <small
+                      >{$t('sandboxLimit24h')} · {$t(
+                        'sandboxLimitOneOpen'
+                      )}</small
+                    >
                   </div>
                 </div>
                 <code class="ev-meta-tag" dir="ltr">{SAMPLE_FILE_META}</code>
               </div>
-              <div class="ev-url-ribbon" dir="ltr">
-                <Glyph name="lock" size={13} />
-                <span class="ev-url-base">{SAMPLE_SHARE_PREFIX}</span><b
-                  class="ev-url-key">{SAMPLE_SHARE_FRAG}</b
-                >
-              </div>
-              <div class="ev-hud-bottom">
-                <span class="ev-verified">
-                  <Glyph name="check" size={15} />
-                  <span>{$t('stageShareRecipient')}</span>
-                </span>
-                <a class="button secondary ev-try-btn" href="#collaboration">
-                  <span>{$t('stageShareTryLink')}</span>
-                  <Glyph name="arrow-right" size={15} />
-                </a>
-              </div>
+              <a class="text-link ev-verified" href="#collaboration">
+                <Glyph name="check" size={15} />
+                <span>{$t('stageShareRecipient')}</span>
+                <Glyph name="arrow-right" size={16} />
+              </a>
             </div>
           {:else}
             <div
@@ -734,6 +755,12 @@
                   {/if}
                 </div>
               </section>
+              <a class="text-link" href="#agents"
+                >{$t('landingAiPermissionsLocal')}<Glyph
+                  name="arrow-right"
+                  size={16}
+                /></a
+              >
             </div>
           {/if}
         </div>
@@ -745,11 +772,13 @@
     <span class="art-caption">
       <i aria-hidden="true"></i>{$t('commonInteractive')}
     </span>
-    {#if !reduced}
+    {#if !reduced && !vertical}
       <button
         type="button"
         class="art-motion"
-        aria-label={enabled ? $t('heroPauseAnimation') : $t('heroPlayAnimation')}
+        aria-label={enabled
+          ? $t('heroPauseAnimation')
+          : $t('heroPlayAnimation')}
         onclick={() => (enabled = !enabled)}
       >
         <Glyph name={enabled ? 'pause' : 'play'} size={16} />

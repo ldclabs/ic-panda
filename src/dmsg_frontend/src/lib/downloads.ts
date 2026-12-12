@@ -26,6 +26,6 @@ export function installFor(userAgent: string, touchPoints: number): Install {
   if (/Macintosh/.test(userAgent))
     return { href: MAC_APP, label: 'downloadMac' }
   if (/Windows/.test(userAgent))
-    return { href: WINDOWS_APP, label: 'downloadWindows' }
+    return { href: WINDOWS_APP, label: 'landingDownloadWindows' }
   return { href: ALL_DOWNLOADS, label: 'downloadDmsg' }
 }

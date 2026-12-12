@@ -72,6 +72,14 @@ for (const route of [
     row.querySelector('th')?.textContent.trim(),
     ...[...row.querySelectorAll('td')].map((cell) => cell.textContent.trim())
   ])
+  const sandbox = document.querySelector('[data-testid="share-sandbox"]')
+  assert.ok(sandbox?.querySelector('.sb-encrypt'), 'index.html: explicit encryption action')
+  assert.equal(sandbox.querySelector('.sb-verified, .sb-url, [role="alert"]'), null,
+    'index.html: no verification claims before running the example')
+  for (const feature of ['Create file requests', 'Send external email']) {
+    const row = rows.find(([label]) => label === feature)
+    assert.deepEqual(row?.slice(1), ['Not included', 'Included', 'Included', 'Included'], feature)
+  }
   const hostedAgents = rows.find((row) => row[0] === 'Hosted Agent IDs')
   assert.deepEqual(hostedAgents?.slice(1), ['1', '3', '5', '10'], 'index.html: hosted Agent ID limits')
   const storage = rows.find((row) => row[0] === 'Encrypted cloud storage')
@@ -295,9 +303,12 @@ for (const path of ['_/about.html', '_/about.zh.html']) {
   assert.equal(document.querySelectorAll('table tbody tr').length, 4, `${path}: shared membership figures`)
   for (const row of document.querySelectorAll('table tbody tr')) {
     const cells = [...row.querySelectorAll('td')].map((cell) => cell.textContent.trim())
-    assert.equal(cells.length, 12, `${path}: complete plan comparison`)
+    assert.equal(cells.length, 14, `${path}: complete plan comparison`)
+    const paid = cells[0] !== 'Free'
+    const access = path.includes('.zh.') ? (paid ? '包含' : '不包含') : (paid ? 'Included' : 'Not included')
+    assert.deepEqual(cells.slice(6, 8), [access, access], 'File requests and external sending')
     const units = { Free: '10', Plus: '100', Pro: '1000', Max: '10000' }[cells[0]]
-    assert.deepEqual(cells.slice(9, 11), [units, units], `${path}: ${cells[0]} channels and executions`)
+    assert.deepEqual(cells.slice(11, 13), [units, units], `${path}: ${cells[0]} channels and executions`)
     if (cells[0] === 'Free') assert.equal(cells[2], '256 MiB', `${path}: Free storage quota`)
     assert.equal(
       cells[5],
@@ -310,7 +321,7 @@ for (const path of ['_/about.html', '_/about.zh.html']) {
       `${path}: ${cells[0]} backup limit`
     )
     assert.equal(
-      cells[8],
+      cells[10],
       { Free: '20 MiB', Plus: '50 MiB', Pro: '100 MiB', Max: '200 MiB' }[cells[0]],
       `${path}: ${cells[0]} screener pool`
     )

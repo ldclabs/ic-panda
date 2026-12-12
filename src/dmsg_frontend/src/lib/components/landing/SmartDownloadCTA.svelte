@@ -3,47 +3,32 @@
   import {
     APP_STORE,
     GOOGLE_PLAY,
-    installFor,
     MAC_APP,
-    WINDOWS_APP
+    WINDOWS_APP,
+    installFor,
+    type Install
   } from '$lib/downloads'
-  import { t, type MessageKey } from '$lib/i18n'
+  import { t } from '$lib/i18n'
   import Glyph from './Glyph.svelte'
-  import type { GlyphName } from './glyphs'
 
-  let href = $state('#release')
-  let label = $state<MessageKey>('downloadDmsg')
-  let glyph = $state<GlyphName>('arrow-right')
-  let direct = $state(false)
+  let install = $state<Install>({ href: '#release', label: 'downloadDmsg' })
 
   onMount(() => {
-    const detected = installFor(navigator.userAgent, navigator.maxTouchPoints)
-    if (detected.href === APP_STORE) {
-      href = APP_STORE
-      label = 'downloadAppStore'
-      glyph = 'apple'
-      direct = true
-    } else if (detected.href === GOOGLE_PLAY) {
-      href = GOOGLE_PLAY
-      label = 'downloadGooglePlay'
-      glyph = 'google-play'
-      direct = true
-    } else if (detected.href === MAC_APP) {
-      href = MAC_APP
-      label = 'downloadMac'
-      glyph = 'apple'
-      direct = true
-    } else if (detected.href === WINDOWS_APP) {
-      href = WINDOWS_APP
-      label = 'landingDownloadWindows'
-      glyph = 'windows'
-      direct = true
-    }
+    install = installFor(navigator.userAgent, navigator.maxTouchPoints)
   })
 </script>
 
-<a class="button primary smart-cta-btn" {href}>
-  {#if direct}<Glyph name={glyph} size={18} />{/if}
-  <span>{$t(label)}</span>
-  {#if !direct}<Glyph name="arrow-right" size={18} />{/if}
+<a class="button primary smart-cta-btn" href={install.href}>
+  {#if install.href === APP_STORE || install.href === MAC_APP}
+    <Glyph name="apple" size={18} />
+  {:else if install.href === GOOGLE_PLAY}
+    <Glyph name="google-play" size={18} />
+  {:else if install.href === WINDOWS_APP}
+    <Glyph name="windows" size={18} />
+  {/if}
+  <span>{$t(install.label)}</span>
+  {#if install.label === 'downloadDmsg'}<Glyph
+      name="arrow-right"
+      size={18}
+    />{/if}
 </a>

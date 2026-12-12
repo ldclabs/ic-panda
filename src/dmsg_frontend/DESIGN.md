@@ -198,10 +198,10 @@ the selected editorial layout and interaction model when applying it. Its struct
 follows the 1Pay.ing design document; dMsg retains its own palette, typography,
 metaphor, and interaction rules.
 
-The visual reference is the landing page itself
-(`src/lib/components/landing/`), checked as recorded in
-[LANDING_QA.md](LANDING_QA.md). Its figures are simulations that tell the
-product story; they are not evidence that the demonstrated actions ran.
+The reference for the public site is the [landing page](src/lib/components/landing/).
+[LANDING_QA.md](LANDING_QA.md) separates current checks from past releases.
+The hero uses sample data. The browser share example performs local encryption
+and verification, with no upload, recipient or live sharing link.
 
 The tokens above consolidate the reference into reusable roles. Some are
 intentional implementation refinements: stronger focus and control boundaries,
@@ -279,22 +279,16 @@ and diagram labels. Amounts use tabular numerals and retain their relevant
 precision. A short address preview must have a way to inspect and copy the full
 value; matching abbreviations are not proof that two addresses are identical.
 
-The landing hero is a two-line statement, “Private collaboration. / For people
-and agents.”, the second line in Forest Green: desktop `clamp(40px, 4.15vw,
-59px)`, 650 weight, 1.08 line height and tight tracking, sized so the heading
-and the gatehouse figure share the first screen. At 760px and below use
-`clamp(35px, 8.5vw, 56px)` and check the complete heading at 320px. French,
-Spanish, Russian, Arabic and Chinese have their own scales (`hero.css`); this
-exception belongs to short marketing headlines, not dialogs, app navigation, or
-safety explanations.
+Use two short clauses for the hero. The first explains password storage and
+the second, in Forest Green, explains encrypted sharing. A short paragraph
+covers device sync and what the recipient needs. Make the message and both
+actions readable at first paint. Let translated text wrap naturally and check
+the heading down to 320px. Use the size rules in `hero.css` and `everyday.css`.
 
-Landing section headings scale from 38px to 66px as a two-line statement whose
-second line is softer (`#6B8A78` on Paper, Jade-mint on Ink); policy pages keep
-32–46px, and product headings use 18–32px. Body copy uses 16px, with an 18px
-lead and 14px supporting text. Limit long prose to roughly 60–65 characters per
-line. Kickers use the 12px monospace token with 0.08em tracking and a boxed
-section number (“01”); they orient the page rather than carry essential
-information. Small demo labels never carry essential information.
+Section headings use 25–31px on phones and up to 46px on desktop, with
+language-specific adjustments. A softer second line may complete the thought.
+Keep the lead to one or two sentences. Numbered kickers help readers scan
+the page. They should carry no essential instructions.
 
 Chinese uses the system CJK fallback, ordinary tracking, and a separately
 checked headline scale. Do not force English line breaks or negative tracking
@@ -308,58 +302,42 @@ A marketing page uses a centered 1280px maximum wrapper **including** horizontal
 padding: 48px on desktop, 32px on tablet, 24px on mobile. Large screens may use a
 1376px wrapper without increasing prose measure. Use border-box sizing.
 
-Use a 4px spacing base. Favor 8/12px within controls, 16/24px within panels,
-32/48px between groups, and 72/88/120px vertical landing section padding across
-mobile/tablet/desktop (56/72/88px on policy pages). Large editorial two-column sections may use 80px between
-columns. Let grouping and reading order determine spacing rather than adding a
-border to every object.
+Use a 4px spacing base. Give related controls small gaps and separate sections
+with 40px of vertical padding on phones and 76px on desktop. Keep a clear
+reading order when grids collapse.
 
-The landing rhythm is:
+### Landing page order
 
-1. Editorial hero: kicker, headline, explanation and CTA on the left; the
-   gatehouse figure on the right (`HeroArt.svelte`, scene in `hero-art.js`).
-   You (desktop and terminal), Mei (a teammate), `release-assistant` (your
-   agent) and a website reaching through `connect.dmsg.net` ask on the left;
-   their traces rise over the post and drop down the gap. The mark, drawn
-   large and flat on its own grid, holds five rooms in its dome: vault, files,
-   channels, multisig wallets and the agent's Agent ID. The agent network (Agent
-   Mail, Discourse and Knowledge with their hosts) sits on the right; signed
-   messages leave through the gap's lower end on a dashed wire. Under the
-   scene, a log of what passed the gate and the approval window. Then the
-   value strip (the three pillars) and the five-step project story.
-2. 01 The desktop app: the main window with sample data — the sidebar's groups
-   and views in the app's order, the gate rail with a working Lock, and a
-   glance at each view — then six everyday details (command palette, fast
-   unlock, idle lock, light or dark, six languages, the tray) and the desktop
-   and terminal demo.
-3. 02 Private space: vault, files and the lock, with the file library demo.
-4. 03 Collaboration: channels, shared copies, letters and contact rules, and
-   explicit decisions, with the multisig wallet and website demos.
-5. 04 Agent network: the three protocols, three notes, and the agent demo.
-6. 05 Privacy & trust (Ink band): boundaries, the privacy demo, public code,
-   recovery, and the signature verifier.
-7. 06 Membership: a four-tier comparison of annual price, encrypted cloud
-   storage, active devices and channels, formal signatures and multisig wallets.
-   Use aligned columns and rules, stacking on phones; one download action
-   leads to choosing a plan in the app. Keep the public configuration check
-   date, payment options, quota scope and separate wallet activation fee visible.
-8. 07 Start with your own space: platforms, downloads and install commands
-   that follow the latest release; then 08 FAQ, the closing action with the
-   mark, and a restrained footer.
+- **First screen.** State the everyday use and show a platform download,
+  one browser trial action, other platforms and the free-plan terms. The
+  preview starts on a file share. Keep the file, expiry, download limit and
+  recipient requirements visible without a click. Four tabs lead to sharing,
+  vault, mail and AI. Leave the selected tab in place.
+- **01 Share.** A recipient can open a link without an account. Distinguish
+  sending, receiving and requesting files. Make the hands-on example optional.
+- **02 Workspace.** Explain sync, local files, approval and recovery before
+  offering the device tour and file library.
+- **03 Email.** Show which messages are end-to-end encrypted and how ordinary
+  external mail differs. Keep technical comparisons behind the disclosure.
+- **04 AI.** Name the data the assistant can see and the actions requiring
+  approval. Let visitors opt into the permission simulator.
+- **05 Privacy.** Keep metadata, governance, client releases, recovery and
+  limits of revocation readable. Expand the technical demo and proofs on request.
+- **06 Plans.** Show prices, storage and device limits. Compare file requests
+  and external sending separately, using the same plan fields as the public
+  reading guides. Keep the pricing check date and route to current terms.
+- **07 Download.** List the detected application first. Name Apple silicon and
+  Windows x64 before download. Keep the CLI and three starting steps together.
+  The developer and team examples follow in a closed disclosure.
+- **08 FAQ.** Include recovery, the read-only archive and migration guidance.
+  End with a download and public support, policy and governance links.
 
-Do not compress all capabilities into the first fold. The page should establish
-what dMsg does before asking the reader to interpret its infrastructure.
-
-At 1280px, collapse the landing navigation so all six translated links fit.
-At approximately 1180px, the agent and wallet figures move their audit record
-below. At 1000px, collapse two-column headers, stack the hero,
-and stack the file figure's device and cloud panes. Below 900px the desktop
-window and terminal stack, and the tour's sidebar collapses to icons as the
-app's does. At 560px the gatehouse switches to its narrow scene (the agent
-network moves under the gate, so its text stays readable) and the approval
-window comes before the log. At 760px and 440px stack the remaining grids. These
-are content-driven breakpoints, not device detection. Check 320px, 390px,
-tablet widths, and a 1440px desktop; no horizontal overflow may hide controls.
+Collapse the navigation at 1280px. At 1080px and below the share editor and
+result take turns in the same space. At 1000px stack the hero. At 760px hide
+the decorative diagram and switch the tabs to a vertical list. Match keyboard
+navigation and accessibility orientation to the actual layout. Keep the reader
+in the same section when changing languages, including when a URL fragment
+no longer matches their scroll position.
 
 The desktop app's full workspace can use a compact sidebar and wider data areas.
 Its independent approval window must fit its own viewport. The website remains a lightweight
@@ -442,22 +420,11 @@ permission prompts, or promotional urgency belongs in a sensitive flow. A
 success state must follow the corresponding real result. Simulation must be
 clearly identified as simulation.
 
-On the landing page, rich motion is allowed inside working figures, which are
-captioned as simulations: a packet runs a trace into the gap and across the
-dome to a room, the agent's letter leaves down the gap to a host, a request
-stops at the gem while a ring around it drains, typed text turns to
-ciphertext, a terminal types, a sealed envelope rides a sequence diagram, the
-desktop tour steps through its views. Nothing in a figure approves on its
-own: a request waits for the visitor and expires if ignored; as in the
-approval window, Approve fills for 1.2 seconds before it can be pressed and a
-payment is approved only by holding it for a second; buttons never move or
-pulse. The hero's figure runs on a clock that advances only while it plays,
-so pausing, scrolling away or hiding the tab stops it where it is.
-Headlines rise once on load; sections, notes and figures fade up once as
-they enter; a section's kicker rule draws in and its softer second line
-follows. Loops run only while their figure is on screen and the tab is
-visible. Elsewhere, motion stays at hover-level details: the value strip's
-rule, the header marking the section being read.
+Keep the headline and actions visible immediately. Decorative traces may
+move while the illustration is visible. Pause them offscreen, on hidden tabs
+and when the diagram is removed at narrow widths. Never rotate the hero away
+from the selected example. Keep sections readable when scrolling or following links.
+No motion may be required to understand the page.
 
 Honor `prefers-reduced-motion: reduce`: remove smooth scrolling and decorative
 transitions, keep content visible, and preserve the actual current state. The
@@ -488,12 +455,17 @@ its expanded state, closes on selection/Escape, and returns focus predictably.
 
 ### Working Figures
 
-A figure is one framed, working example: crop marks at the corners, a white or
-Ink surface, and a label saying it is an interactive example with sample data
-and that nothing is sent. Text inside figures is HTML, never baked into a
-canvas, except decorative ciphertext and the labels of the hero's vector
-scene, which the social cards share; a canvas or vector scene is
-`aria-hidden` and the figure's label states what it shows.
+Use one framed example at a time. Identify sample data. Keep text and
+controls in HTML, with decorative diagrams hidden from assistive technology.
+
+The share demo starts with a sample contract, a Wi-Fi snapshot or a short
+note. Wait for an explicit action. The server view shows ciphertext from that
+run. The recipient view uses only the successfully opened result. Show
+wrong-key rejection only after checking a changed key against the same bundle.
+Clear old output on edits. Keep the draft on failure and offer a retry.
+The preview never creates a transferable link. Put format and digest details
+behind an optional disclosure. Count new download sessions and explain that
+revocation cannot recall saved copies.
 
 Figures follow the product's real rules and names: the approval sources `gui`,
 `cli`, `agent:` and `connect:`; `dmsg` commands and their outputs; `dmsg mcp`
@@ -540,11 +512,8 @@ The person is the focus; dMsg is a small host identity. Show optional public
 fields, handle, and the current contact rule without implying a verified expert
 or endorsed project. A handle is optional for personal vault use.
 
-Use labeled radio choices for invitation-based, paid, and closed contact. Keep
-the consequence beside the selected option. Paid request confirmation shows
-recipient, asset, amount, recipient proceeds, service/network fees, deadlines,
-and refund terms before approval. **Payment covers eligible delivery, not a
-reply.** Do not treat payment as ongoing contact permission.
+Keep contact rules and the consequences of changing them together. Preserve
+the separation between a public profile, a contact and an authorization.
 
 ### Signature Confirmation and Verification
 
@@ -603,12 +572,12 @@ multi-column footer.
 
 ## Copy & Interaction Integrity
 
-Use task language: **Everything in one window. Every decision in its own.**,
-**Click it or type it.**, **Your files stay home.
-Backups when you say.**, **No seed phrase. No single signer.**, **Let agents
-work. Keep the keys.**, **No extension. Still your call.**, **Everything asks.
-Only you approve.**, and **Trust you can examine.**
-Pair claims with a concrete explanation, not a general safety badge.
+Name the task, the person acting and what happens next. A visitor should
+understand the main offer without operating a demo. Separate mobile autofill
+from device sync. Explain that signing in alone cannot unlock a new device.
+An authorized device can approve it, or a previously configured recovery
+method may be available. Distinguish recipients who need no account from
+senders creating links in the app.
 
 Marketing copy follows the chosen present-tense product voice. That does not
 justify invented technical assurances, test results, or runtime outcomes. A
@@ -644,20 +613,12 @@ protocol-heavy presentation from 1Pay.ing.
 
 ### Component Prompts
 
-> An English dMsg landing page, 1440px wide. Paper canvas with faint grain, Ink
-> text, Inter with monospace kickers and captions. A two-line “Private
-> collaboration. / For people and agents.” headline and CTA sit beside a
-> framed diagram: you, a teammate, an agent and a website ask on the left;
-> their traces rise over the dMsg mark, drawn large, and drop into its gap;
-> the dome holds the vault, files, channels, multisig wallets and the agent's
-> Agent ID; Agent Mail, Discourse and Knowledge wait on the right on a dashed
-> wire. Under it, a log of what passed and an approval window with Reject and
-> Approve. Continue into the desktop app's main window with its sidebar and
-> gate rail, a file library beside what the cloud holds, a multisig wallet
-> proposal with its policy, an agent capability panel with an audit record, a
-> website request sequence ending in an approval window, a dark privacy band,
-> trust evidence, release status, FAQ and a closing CTA. Aligned rules and crop marks, not a card grid. No invented
-> social proof.
+> An English dMsg landing page at 1440px. Paper, Ink and Forest Green.
+> Show a two-clause headline about passwords and encrypted file sharing,
+> a short explanation, download and trial actions, and one framed file
+> example. Make it clear that the recipient opens the link in a browser
+> without signing up. Show the server and recipient views of the same
+> locally encrypted sample below. Follow the landing order above.
 
 > A dMsg signature review window at 390px wide. White surface, 16px corners,
 > clear Inter typography. Show the requesting application and source, identity,
@@ -666,11 +627,8 @@ protocol-heavy presentation from 1Pay.ing.
 > consequence of approval is always visible. Do not make the request look safe
 > merely because its format can be parsed. No decorative gradient or urgency.
 
-> A dMsg public profile with invitation-only, paid-request, and closed contact
-> modes. The person is prominent and the dMsg mark is small. Use native radio
-> choices, a live visitor preview, and a plain explanation that the fee covers
-> delivery rather than a reply. Keep profile and rules within one clean panel;
-> show fees and refund conditions before any payment confirmation.
+> A dMsg public profile with a compact brand and prominent identity.
+> Show contact rules and distinguish public profile data from private access.
 
 ### Incremental Iteration
 

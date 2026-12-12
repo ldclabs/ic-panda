@@ -44,7 +44,7 @@
           <b dir="ltr">{step.num}</b>
           <i class="qs-line" aria-hidden="true"></i>
         </span>
-        <h4>{$t(step.title)}</h4>
+        <h3>{$t(step.title)}</h3>
         <p>{$t(step.desc)}</p>
       </li>
     {/each}

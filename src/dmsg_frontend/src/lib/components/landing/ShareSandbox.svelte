@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onDestroy, tick } from 'svelte'
+  import { ShareError } from '$lib/share/decrypt'
   import { locale, t } from '$lib/i18n'
   import { packageFieldName } from '$lib/share/package'
   import {
@@ -11,54 +12,36 @@
     type SealedSandboxBundle
   } from '$lib/share/sandbox-seal'
   import Glyph from './Glyph.svelte'
-  import SmartDownloadCTA from './SmartDownloadCTA.svelte'
-  import { prefersReducedMotion } from './motion'
 
   type Preset = 'wifi' | 'contract' | 'custom'
   type ViewMode = 'decrypted' | 'server' | 'tamper'
   type DocLine = { kind: 'h' | 'li' | 'p'; text: string }
-  /** One seal and everything its three views show. */
-  type Sealed = {
-    preset: Preset
-    bundle: SealedSandboxBundle
-    result: OpenedSandboxResult
-    tamperedKey: string
-    tamperRejected: boolean
-  }
+  type Run =
+    | { status: 'idle' | 'pending' | 'failed' }
+    | {
+        status: 'ready'
+        bundle: SealedSandboxBundle
+        result: OpenedSandboxResult
+        tamperedKey: string
+      }
 
   const SAMPLE_NETWORK = 'Studio-5G'
   const SAMPLE_ROOM_NOTE = 'Friday-Design-Room'
   const MASKED_DOTS = '••••••••'
-  const FALLBACK_URL = 'dmsg.net/s/demo8f2a…'
-  const FALLBACK_FRAG = '#local-key…'
   const WIRE_TAG = 'COSE_Encrypt0 · AES-256-GCM'
-  const ALPHABET =
-    'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
-  const HEX_ALPHABET = '0123456789abcdef'
 
   const id = $props.id()
   let preset = $state<Preset>('contract')
-  let viewMode = $state<ViewMode>('decrypted')
+  let viewMode = $state<ViewMode>('server')
   let customEdited = $state<string | null>(null)
   let revealed = $state(false)
-  let mounted = $state(false)
-  let sealingPulse = $state(false)
-
-  // Switching views only reads the latest seal, so it never races one in flight.
-  let sealed = $state.raw<Sealed | null>(null)
-  let scrambledFrag = $state(FALLBACK_FRAG)
-  let scrambledHex = $state('')
-
-  let runToken = 0
-  let scrambleFrame = 0
-  let pulseTimer: ReturnType<typeof setTimeout> | undefined
+  let run = $state.raw<Run>({ status: 'idle' })
+  let firstView = $state<HTMLButtonElement>()
+  let editor: HTMLButtonElement
+  let revision = 0
 
   const customText = $derived(customEdited ?? $t('sandboxCustomDefault'))
-  const bundle = $derived(sealed?.bundle ?? null)
-  const opened = $derived(sealed?.preset === preset ? sealed.result : null)
-  // Without WebCrypto the tamper view still shows what a wrong key does.
-  const tamperedKey = $derived(sealed?.tamperedKey ?? '#tampered-key…')
-  const tamperRejected = $derived(sealed?.tamperRejected ?? true)
+  const empty = $derived(preset === 'custom' && !customText.trim())
 
   function parseDocLines(raw: string): DocLine[] {
     return raw
@@ -74,56 +57,27 @@
       })
   }
 
-  const senderContractLines = $derived(parseDocLines($t('sandboxContractBody')))
-  const recipientDocLines = $derived(
-    parseDocLines(
-      opened?.textContent ??
-        (preset === 'contract' ? $t('sandboxContractBody') : customText)
-    )
-  )
-
-  function animateScramble(targetFrag: string, targetHex: string) {
-    if (typeof cancelAnimationFrame !== 'undefined') {
-      cancelAnimationFrame(scrambleFrame)
-    }
-    if (
-      typeof requestAnimationFrame === 'undefined' ||
-      typeof document === 'undefined' ||
-      prefersReducedMotion() ||
-      document.visibilityState === 'hidden'
-    ) {
-      scrambledFrag = targetFrag
-      scrambledHex = targetHex
-      return
-    }
-    const start = performance.now()
-    const step = (now: number) => {
-      const done = Math.min((now - start) / 360, 1)
-      let fOut = '#'
-      for (let i = 1; i < targetFrag.length; i++) {
-        const ch = targetFrag[i]!
-        if (ch === '…' || Math.random() < done) fOut += ch
-        else fOut += ALPHABET[(Math.random() * ALPHABET.length) | 0]
-      }
-      let hOut = ''
-      for (let i = 0; i < targetHex.length; i++) {
-        const ch = targetHex[i]!
-        if (Math.random() < done) hOut += ch
-        else hOut += HEX_ALPHABET[(Math.random() * 16) | 0]
-      }
-      scrambledFrag = fOut
-      scrambledHex = hOut
-      if (done < 1) scrambleFrame = requestAnimationFrame(step)
-    }
-    scrambleFrame = requestAnimationFrame(step)
+  function reset() {
+    revision++
+    run = { status: 'idle' }
+    viewMode = 'server'
+    revealed = false
   }
 
-  function fireConduitPulse() {
-    clearTimeout(pulseTimer)
-    sealingPulse = true
-    pulseTimer = setTimeout(() => {
-      sealingPulse = false
-    }, 620)
+  // Presets are translated. Keep any typed draft but never reuse a seal for new input.
+  $effect.pre(() => {
+    $locale
+    reset()
+  })
+
+  onDestroy(() => {
+    revision++
+  })
+
+  function pickPreset(next: Preset) {
+    if (preset === next) return
+    preset = next
+    reset()
   }
 
   function seal(currentPreset: Preset, noteText: string) {
@@ -157,74 +111,71 @@
     return sealSandboxDocument($t('sandboxCustomName'), noteText)
   }
 
-  async function runSeal(currentPreset: Preset, noteText: string) {
-    const token = ++runToken
+  async function runSeal() {
+    if (empty || run.status === 'pending') return
+    reset()
+    const current = revision
+    run = { status: 'pending' }
     try {
-      const next = await seal(currentPreset, noteText)
-      const result = await openSandboxShare(next)
-      const bad = tamperSandboxFragment(next.fragment)
-      const rejected = await openSandboxShare(next, bad).then(
+      const bundle = await seal(preset, customText)
+      const result = await openSandboxShare(bundle)
+      const bad = tamperSandboxFragment(bundle.fragment)
+      const rejected = await openSandboxShare(bundle, bad).then(
         () => false,
-        () => true
+        (error: unknown) =>
+          error instanceof ShareError &&
+          error.code === 'INTEGRITY_FAILED' &&
+          error.message === 'aead'
       )
-      if (token !== runToken) return
-      sealed = {
-        preset: currentPreset,
-        bundle: next,
+      if (!rejected) throw new Error('Wrong-key check inconclusive')
+      if (current !== revision) return
+      run = {
+        status: 'ready',
+        bundle,
         result,
-        tamperedKey: `${bad.slice(0, 12)}…`,
-        tamperRejected: rejected
+        tamperedKey: bad.slice(0, 12) + '…'
       }
-      fireConduitPulse()
-      animateScramble(`${next.fragment.slice(0, 16)}…`, next.cipherHexPreview)
     } catch {
-      // Non-WebCrypto test realms keep deterministic fallback view active.
+      if (current === revision) run = { status: 'failed' }
+      return
     }
+    await tick()
+    if (current === revision && firstView && !editor.offsetWidth)
+      firstView.focus()
   }
 
-  function selectView(next: ViewMode) {
-    viewMode = next
-    fireConduitPulse()
+  async function edit() {
+    reset()
+    await tick()
+    editor.focus()
   }
-
-  function pickPreset(next: Preset) {
-    preset = next
-    revealed = false
-    if (viewMode === 'tamper') viewMode = 'decrypted'
-  }
-
-  $effect(() => {
-    const activeLocale = $locale
-    const activePreset = preset
-    const note = customText
-    if (!mounted || !activeLocale) return
-    const delay = activePreset === 'custom' ? 90 : 0
-    const timer = setTimeout(() => void runSeal(activePreset, note), delay)
-    return () => clearTimeout(timer)
-  })
-
-  onMount(() => {
-    mounted = true
-    return () => {
-      if (typeof cancelAnimationFrame !== 'undefined') {
-        cancelAnimationFrame(scrambleFrame)
-      }
-      clearTimeout(pulseTimer)
-    }
-  })
 </script>
 
-<div class="share-sandbox crop-frame" data-testid="share-sandbox">
-  <header class="sb-workbench-bar">
-    <span class="sb-protocol-tag" dir="ltr">
-      <i aria-hidden="true"></i>{WIRE_TAG}
-    </span>
-    <span class="sb-local-notice">
-      <Glyph name="shield" size={14} />
-      <span>{$t('commonInteractive')}</span>
-    </span>
-  </header>
+{#snippet documentPreview(text: string)}
+  <div class="sb-doc-render">
+    {#each parseDocLines(text) as item}
+      {#if item.kind === 'h'}
+        <p class="sb-doc-heading">{item.text}</p>
+      {:else if item.kind === 'li'}
+        <p class="sb-doc-bullet"
+          ><i aria-hidden="true"></i><span>{item.text}</span></p
+        >
+      {:else}
+        <p>{item.text}</p>
+      {/if}
+    {/each}
+  </div>
+{/snippet}
 
+<div
+  class="share-sandbox crop-frame"
+  class:has-result={run.status === 'ready'}
+  data-testid="share-sandbox"
+>
+  <div class="sr-only" role="status">
+    {#if run.status === 'pending'}{$t('commonProcessing')}
+    {:else if run.status === 'ready'}{$t('sandboxVerifiedBadge')}{/if}
+  </div>
   <div class="sb-grid">
     <div class="sb-pane sb-sender">
       <header class="sb-pane-head">
@@ -295,19 +246,7 @@
                   <span class="vi-icon"><Glyph name="file" size={16} /></span>
                   <strong dir="ltr">{$t('sandboxContractName')}</strong>
                 </div>
-                <div class="sb-doc-render">
-                  {#each senderContractLines as item}
-                    {#if item.kind === 'h'}
-                      <p class="sb-doc-heading">{item.text}</p>
-                    {:else if item.kind === 'li'}
-                      <p class="sb-doc-bullet">
-                        <i aria-hidden="true"></i><span>{item.text}</span>
-                      </p>
-                    {:else}
-                      <p>{item.text}</p>
-                    {/if}
-                  {/each}
-                </div>
+                {@render documentPreview($t('sandboxContractBody'))}
               </div>
             {:else}
               <div class="sb-custom-wrap">
@@ -320,47 +259,43 @@
                   rows="4"
                   maxlength="280"
                   value={customText}
-                  oninput={(e) => (customEdited = e.currentTarget.value)}
-                ></textarea>
+                  aria-describedby="{id}-notice"
+                  oninput={(e) => {
+                    customEdited = e.currentTarget.value
+                    reset()
+                  }}></textarea>
               </div>
             {/if}
           </div>
         {/key}
       </div>
 
-      <div class="sb-rules">
-        <span class="tp-chip">
-          <Glyph name="time" size={13} />
-          <span>{$t('sandboxLimit24h')}</span>
-        </span>
-        <span class="tp-chip">
-          <Glyph name="eye" size={13} />
-          <span>{$t('sandboxLimitOneOpen')}</span>
-        </span>
-      </div>
-
+      <p class="sb-local-notice" id="{id}-notice">
+        <Glyph name="shield" size={16} />{$t('sandboxLead')}
+      </p>
+      {#if run.status === 'failed'}
+        <p role="alert" class="sb-tamper-alert">{$t('sandboxFailed')}</p>
+      {/if}
       <div class="sb-sender-foot">
         <button
           type="button"
-          class="button secondary sb-reseal"
-          onclick={() => void runSeal(preset, customText)}
+          bind:this={editor}
+          class="button primary sb-encrypt"
+          disabled={empty || run.status === 'pending'}
+          onclick={runSeal}
         >
-          <Glyph name="refresh" size={16} />
-          <span>{$t('sandboxResealBtn')}</span>
+          <Glyph name="lock" size={16} />
+          {#if run.status === 'pending'}{$t('commonProcessing')}
+          {:else if run.status === 'failed'}{$t('commonTryAgain')}
+          {:else}{$t('sandboxEncrypt')}{/if}
         </button>
-        {#if bundle}
-          <small class="sb-size">
-            {$t('sandboxSealedSize', { bytes: bundle.totalCipherBytes })}
-          </small>
-        {/if}
+        {#if empty}<small role="status">{$t('shareFileEmpty')}</small>{/if}
       </div>
     </div>
 
-    <div class="sb-conduit" class:pulsing={sealingPulse} aria-hidden="true">
+    <div class="sb-conduit" aria-hidden="true">
       <span class="sb-conduit-line"></span>
-      <span class="sb-conduit-seal">
-        <Glyph name="lock" size={18} />
-      </span>
+      <span class="sb-conduit-seal"><Glyph name="lock" size={18} /></span>
     </div>
 
     <div class="sb-pane sb-recipient">
@@ -369,223 +304,171 @@
           <span class="sb-step-orb"><Glyph name="globe" size={15} /></span>
           <h3 class="sb-step-heading">{$t('sandboxRecipientHead')}</h3>
         </span>
+        <button type="button" class="button secondary sb-edit" onclick={edit}
+          >{$t('commonEdit')}</button
+        >
       </header>
-
-      <div class="sb-browser-window">
-        <div class="sb-browser-chrome" dir="ltr">
-          <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
-          <div class="sb-omnibox">
-            <Glyph name="lock" size={12} />
-            <code class="sb-url">
-              <span>{bundle ? bundle.shortUrl : FALLBACK_URL}</span><b
-                class="sb-frag"
-                class:tampered={viewMode === 'tamper'}
-                >{viewMode === 'tamper' ? tamperedKey : scrambledFrag}</b
+      {#if run.status === 'ready'}
+        {@const { bundle, result: opened, tamperedKey } = run}
+        <div class="sb-browser-window">
+          <div class="sb-browser-chrome" dir="ltr">
+            <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+            <div class="sb-omnibox">
+              <Glyph name="lock" size={12} />
+              <code class="sb-url"
+                ><span>{bundle.shortUrl}</span><b
+                  class="sb-frag"
+                  class:tampered={viewMode === 'tamper'}
+                  >{viewMode === 'tamper'
+                    ? tamperedKey
+                    : bundle.fragment.slice(0, 16) + '…'}</b
+                ></code
               >
-            </code>
+            </div>
           </div>
-        </div>
-
-        <div class="sb-browser-toolbar">
-          <div
-            class="sb-mode-switch"
-            role="group"
-            aria-label={$t('commonPreview')}
-          >
-            <button
-              type="button"
-              class="chip-btn"
-              aria-pressed={viewMode === 'decrypted'}
-              onclick={() => selectView('decrypted')}
+          <div class="sb-browser-toolbar">
+            <div
+              class="sb-mode-switch"
+              role="group"
+              aria-label={$t('commonPreview')}
             >
-              <Glyph name="check" size={14} />
-              <span>{$t('sandboxViewDecrypted')}</span>
-            </button>
-            <button
-              type="button"
-              class="chip-btn"
-              aria-pressed={viewMode === 'server'}
-              onclick={() => selectView('server')}
-            >
-              <Glyph name="cloud" size={14} />
-              <span>{$t('sandboxViewServer')}</span>
-            </button>
-            <button
-              type="button"
-              class="chip-btn"
-              class:armed={viewMode === 'tamper'}
-              aria-pressed={viewMode === 'tamper'}
-              onclick={() => selectView('tamper')}
-            >
-              <Glyph name="forbid" size={14} />
-              <span>{$t('sandboxViewTamper')}</span>
-            </button>
+              <button
+                bind:this={firstView}
+                type="button"
+                class="chip-btn"
+                aria-pressed={viewMode === 'server'}
+                onclick={() => (viewMode = 'server')}
+              >
+                <Glyph name="cloud" size={15} />{$t('sandboxViewServer')}
+              </button>
+              <button
+                type="button"
+                class="chip-btn"
+                aria-pressed={viewMode === 'decrypted'}
+                onclick={() => (viewMode = 'decrypted')}
+              >
+                <Glyph name="check" size={14} />{$t('sandboxViewDecrypted')}
+              </button>
+              <button
+                type="button"
+                class="chip-btn"
+                class:armed={viewMode === 'tamper'}
+                aria-pressed={viewMode === 'tamper'}
+                onclick={() => (viewMode = 'tamper')}
+              >
+                <Glyph name="forbid" size={14} />{$t('sandboxViewTamper')}
+              </button>
+            </div>
           </div>
-        </div>
-
-        <div class="sb-viewer">
-          {#key `${viewMode}-${preset}`}
-            <div class="sb-viewer-stage ev-enter">
-              {#if viewMode === 'server'}
-                <div class="sb-server-view" data-testid="sandbox-server-view">
-                  <div class="sb-server-chips">
-                    <span dir="ltr">{WIRE_TAG}</span>
-                    {#if bundle}
-                      <span class="sb-server-bytes"
-                        >{$t('cipherBytes', {
-                          bytes: bundle.totalCipherBytes
-                        })}</span
-                      >
-                    {/if}
+          <div class="sb-viewer">
+            {#key viewMode}
+              <div class="ev-enter">
+                {#if viewMode === 'server'}
+                  <div class="sb-server-view" data-testid="sandbox-server-view">
+                    <code class="sb-cipher-dump" dir="ltr"
+                      >{bundle.cipherHexPreview.slice(-48)}…</code
+                    >
+                    <p>{$t('sandboxServerExplain')}</p>
                   </div>
-                  <code class="sb-cipher-dump" dir="ltr">
-                    {bundle
-                      ? `${bundle.descriptor.share_id.slice(0, 20)}… : ${scrambledHex || bundle.cipherHexPreview}…`
-                      : FALLBACK_FRAG}
-                  </code>
-                  <p>{$t('sandboxServerExplain')}</p>
-                </div>
-              {:else if viewMode === 'tamper'}
-                {#if tamperRejected}
+                {:else if viewMode === 'tamper'}
                   <div
                     class="sb-tamper-alert"
                     role="alert"
                     data-testid="sandbox-tamper-alert"
                   >
-                    <span class="sb-alert-icon">
-                      <Glyph name="forbid" size={20} />
-                    </span>
-                    <p>
-                      {$t('sandboxTamperExplain', { fragment: tamperedKey })}
-                    </p>
+                    <span class="sb-alert-icon"
+                      ><Glyph name="forbid" size={20} /></span
+                    >
+                    <p
+                      >{$t('sandboxTamperExplain', {
+                        fragment: tamperedKey
+                      })}</p
+                    >
                   </div>
                 {:else}
-                  <p class="sb-sample-note">{$t('commonProcessing')}</p>
-                {/if}
-              {:else if opened?.secretPackage}
-                <div
-                  class="sb-opened-card"
-                  data-testid="sandbox-decrypted-view"
-                >
-                  <p class="sb-verified">
-                    <Glyph name="check" size={15} />
-                    <span>{$t('sandboxVerifiedBadge')}</span>
-                  </p>
-                  <h4>{opened.secretPackage.item.title}</h4>
-                  <dl class="sb-sample-dl">
-                    {#each opened.secretPackage.item.fields as field}
-                      <div>
-                        <dt>
-                          {packageFieldName(
-                            opened.secretPackage.item.type,
-                            field,
-                            $t
-                          )}
-                        </dt>
-                        <dd dir="ltr">
-                          {#if field.type === 'concealed'}
-                            <code class:revealed
-                              >{revealed ? field.value : MASKED_DOTS}</code
-                            >
-                            <button
-                              type="button"
-                              class="sb-reveal-btn"
-                              aria-pressed={revealed}
-                              onclick={() => (revealed = !revealed)}
-                            >
-                              {revealed ? $t('commonHide') : $t('commonReveal')}
-                            </button>
-                          {:else}
-                            <code>{field.value}</code>
-                          {/if}
-                        </dd>
-                      </div>
-                    {/each}
-                  </dl>
-                  {#if opened.secretPackage.item.notes}
-                    <p class="sb-sample-note">
-                      {opened.secretPackage.item.notes}
+                  <div
+                    class="sb-opened-card"
+                    data-testid="sandbox-decrypted-view"
+                  >
+                    <p class="sb-verified" role="status">
+                      <Glyph name="check" size={15} />{$t(
+                        'sandboxVerifiedBadge'
+                      )}
                     </p>
-                  {/if}
-                </div>
-              {:else if preset === 'wifi'}
-                <div
-                  class="sb-opened-card"
-                  data-testid="sandbox-decrypted-view"
-                >
-                  <p class="sb-verified">
-                    <Glyph name="check" size={15} />
-                    <span>{$t('sandboxVerifiedBadge')}</span>
-                  </p>
-                  <h4>{$t('sandboxWifiTitle')}</h4>
-                  <dl class="sb-sample-dl">
-                    <div>
-                      <dt>{$t('vaultFieldNetwork')}</dt>
-                      <dd dir="ltr"><code>{SAMPLE_NETWORK}</code></dd>
-                    </div>
-                    <div>
-                      <dt>{$t('commonPassword')}</dt>
-                      <dd dir="ltr">
-                        <code class:revealed
-                          >{revealed ? SAMPLE_ROOM_NOTE : MASKED_DOTS}</code
-                        >
-                        <button
-                          type="button"
-                          class="sb-reveal-btn"
-                          aria-pressed={revealed}
-                          onclick={() => (revealed = !revealed)}
-                        >
-                          {revealed ? $t('commonHide') : $t('commonReveal')}
-                        </button>
-                      </dd>
-                    </div>
-                  </dl>
-                  <p class="sb-sample-note">{$t('sandboxWifiNotes')}</p>
-                </div>
-              {:else}
-                <div
-                  class="sb-opened-card"
-                  data-testid="sandbox-decrypted-view"
-                >
-                  <p class="sb-verified">
-                    <Glyph name="check" size={15} />
-                    <span>{$t('sandboxVerifiedBadge')}</span>
-                  </p>
-                  <h4>
-                    <bdi>
-                      {opened
-                        ? opened.file.name
-                        : preset === 'contract'
-                          ? $t('sandboxContractName')
-                          : $t('sandboxCustomName')}
-                    </bdi>
-                  </h4>
-                  <div class="sb-doc-render">
-                    {#each recipientDocLines as item}
-                      {#if item.kind === 'h'}
-                        <p class="sb-doc-heading">{item.text}</p>
-                      {:else if item.kind === 'li'}
-                        <p class="sb-doc-bullet">
-                          <i aria-hidden="true"></i><span>{item.text}</span>
+                    {#if opened.secretPackage}
+                      <h4>{opened.secretPackage.item.title}</h4>
+                      <dl class="sb-sample-dl">
+                        {#each opened.secretPackage.item.fields as field}
+                          <div>
+                            <dt>
+                              {packageFieldName(
+                                opened.secretPackage.item.type,
+                                field,
+                                $t
+                              )}
+                            </dt>
+                            <dd dir="ltr">
+                              {#if field.type === 'concealed'}
+                                <code class:revealed
+                                  >{revealed ? field.value : MASKED_DOTS}</code
+                                >
+                                <button
+                                  type="button"
+                                  class="sb-reveal-btn"
+                                  aria-pressed={revealed}
+                                  onclick={() => (revealed = !revealed)}
+                                >
+                                  {revealed
+                                    ? $t('commonHide')
+                                    : $t('commonReveal')}
+                                </button>
+                              {:else}
+                                <code>{field.value}</code>
+                              {/if}
+                            </dd>
+                          </div>
+                        {/each}
+                      </dl>
+                      {#if opened.secretPackage.item.notes}
+                        <p class="sb-sample-note">
+                          {opened.secretPackage.item.notes}
                         </p>
-                      {:else}
-                        <p>{item.text}</p>
                       {/if}
-                    {/each}
+                    {:else}
+                      <h4><bdi>{opened.file.name}</bdi></h4>
+                      {#if preset === 'contract'}
+                        {@render documentPreview(opened.textContent ?? '')}
+                      {:else}
+                        <p class="sb-note" dir="auto">{opened.textContent}</p>
+                      {/if}
+                    {/if}
                   </div>
-                </div>
-              {/if}
-            </div>
-          {/key}
+                {/if}
+              </div>
+            {/key}
+          </div>
         </div>
-      </div>
-
-      <p class="sb-frag-hint">{$t('sandboxKeyFragmentNote')}</p>
+        <details class="sb-details">
+          <summary>{$t('commonVerification')}</summary>
+          <code dir="ltr">{WIRE_TAG}</code>
+          <p>{$t('sandboxSealedSize', { bytes: bundle.totalCipherBytes })}</p>
+          <p>{$t('sandboxKeyFragmentNote')}</p>
+          <p>{$t('landingRevokingDevice')}</p>
+        </details>
+      {:else}
+        <div class="sb-waiting">
+          <Glyph name="lock" size={32} />
+          <p>{$t('sandboxWaiting')}</p>
+        </div>
+      {/if}
     </div>
   </div>
-
-  <footer class="sb-cta-bar">
-    <p>{$t('sandboxCtaPrompt')}</p>
-    <SmartDownloadCTA />
-  </footer>
+  {#if run.status === 'ready'}
+    <footer class="sb-cta-bar">
+      <p>{$t('sandboxCtaPrompt')}</p>
+      <a href="#release" class="button primary"
+        >{$t('sandboxSendFiles')}<Glyph name="arrow-right" size={16} /></a
+      >
+    </footer>
+  {/if}
 </div>

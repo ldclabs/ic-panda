@@ -1,5 +1,19 @@
 /* The landing page: a technical drawing on paper. Figures are working
    simulations framed with crop marks; captions and labels use monospace. */
+/* Long jumps must finish before hydration changes the page language. */
+html:has(.dmsg-site.home) {
+  scroll-behavior: auto;
+  scrollbar-gutter: stable;
+  scroll-padding-top: 0;
+}
+/* Reserve space for the sticky header on content targets only. A global
+   scroll padding would also move the page when the language menu refocuses
+   its trigger inside the header. */
+.home main,
+.home main > section,
+.home main :focus {
+  scroll-margin-top: 88px;
+}
 .dmsg-site.home {
   --paper: #f7f8f4;
   --paper-2: #f0f4ee;

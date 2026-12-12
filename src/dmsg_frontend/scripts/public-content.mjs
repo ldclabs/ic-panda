@@ -202,8 +202,9 @@ export function rewriteLinks(markdown, sourcePath) {
 
 function membershipTable(membership, zh) {
   const heading = zh
-    ? '| 会员 | USD / 年 | 加密云存储 | 云端备份单文件上限 | 活跃设备 | 托管的智能体 ID | 隐私邮件别名 | 自定义域名（BYOD） | 筛查缓冲池 | 活跃频道 | 正式签名 / 月 | 钱包名额 |'
-    : '| Plan | USD / year | Encrypted cloud storage | Cloud backup file limit | Active devices | Hosted Agent IDs | Privacy email aliases | Custom domains (BYOD) | Screener pool | Active channels | Formal signatures / month | Wallet slots |'
+    ? '| 会员 | USD / 年 | 加密云存储 | 云端备份单文件上限 | 活跃设备 | 托管的智能体 ID | 创建文件收集链接 | 对外主动发信 | 隐私邮件别名 | 自定义域名（BYOD） | 筛查缓冲池 | 活跃频道 | 正式签名 / 月 | 钱包名额 |'
+    : '| Plan | USD / year | Encrypted cloud storage | Cloud backup file limit | Active devices | Hosted Agent IDs | Create file requests | Send external email | Privacy email aliases | Custom domains (BYOD) | Screener pool | Active channels | Formal signatures / month | Wallet slots |'
+  const included = (value) => zh ? (value ? '包含' : '不包含') : (value ? 'Included' : 'Not included')
   const fmtEmail = (count, inboundOnly) =>
     inboundOnly
       ? zh
@@ -211,11 +212,11 @@ function membershipTable(membership, zh) {
         : `${count} (inbound only)`
       : String(count)
   return (
-    `${zh ? '公开价格核对日期' : 'Public pricing checked'}: ${membership.checkedAt}\n\n${heading}\n| --- | ---: | --- | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: |\n` +
+    `${zh ? '公开价格核对日期' : 'Public pricing checked'}: ${membership.checkedAt}\n\n${heading}\n| --- | ---: | --- | --- | ---: | ---: | --- | --- | ---: | ---: | --- | ---: | ---: | ---: |\n` +
     membership.plans
       .map(
         (plan) =>
-          `| ${plan.name} | ${plan.usd} | ${plan.storage} ${plan.unit} | ${plan.backupFileMiB} MiB | ${plan.devices} | ${plan.agentIds} | ${fmtEmail(plan.emailAliases, plan.emailInboundOnly)} | ${fmtEmail(plan.customDomains, plan.emailInboundOnly)} | ${plan.screenerPoolMiB} MiB | ${plan.channels} | ${plan.signatures} | ${plan.wallets} |`
+          `| ${plan.name} | ${plan.usd} | ${plan.storage} ${plan.unit} | ${plan.backupFileMiB} MiB | ${plan.devices} | ${plan.agentIds} | ${included(plan.fileRequests)} | ${included(!plan.emailInboundOnly)} | ${fmtEmail(plan.emailAliases, plan.emailInboundOnly)} | ${fmtEmail(plan.customDomains, plan.emailInboundOnly)} | ${plan.screenerPoolMiB} MiB | ${plan.channels} | ${plan.signatures} | ${plan.wallets} |`
       )
       .join('\n')
   )

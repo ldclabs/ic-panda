@@ -33,9 +33,6 @@
 .home .notes article > .glyph {
   color: var(--forest);
 }
-.home :is(.story-anchor, .deep-dive) {
-  scroll-margin-top: 88px;
-}
 .home .demo-label {
   display: flex;
   align-items: center;
@@ -46,6 +43,7 @@
   margin: 0 0 14px;
 }
 .home .deep-dive {
+  scroll-margin-top: 88px;
   border-block-end: 1px solid var(--line-2);
 }
 .home .deep-dive:first-of-type {
@@ -542,10 +540,15 @@ html:is([lang='zh'], [lang='ur'], [lang='bn'], [lang='th']) .home .sec-head h2 {
 }
 @media (max-width: 760px) {
   .home .section {
-    padding: 52px 0;
+    padding: 40px 0;
+  }
+  .home .sec-head,
+  .home .sec-head .kicker {
+    margin-bottom: 18px;
   }
   .home .sec-head h2 {
-    font-size: 31px;
+    font-size: clamp(25px, 7vw, 31px);
+    margin-bottom: 16px;
   }
   .home .sec-lead {
     font-size: 16px;
@@ -699,40 +702,6 @@ html:is([lang='zh'], [lang='ur'], [lang='bn'], [lang='th']) .home .sec-head h2 {
   min-height: 40px;
 }
 
-/* A living paper illustration of the same gate used by the dMsg brand. */
-
-/* ——— Motion and details ——— */
-/* Sections rise once as they arrive; items in a row follow one another. */
-.home .reveal {
-  opacity: 0;
-  transform: translateY(24px);
-  transition:
-    opacity 0.8s var(--ease),
-    transform 1s var(--ease);
-  transition-delay: calc(var(--i, 0) * 90ms);
-}
-.home .reveal.revealed {
-  opacity: 1;
-  transform: none;
-}
-.home .sec-head.reveal .kicker::after {
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 1s var(--ease) 0.25s;
-}
-html[dir='rtl'] .home .sec-head.reveal .kicker::after {
-  transform-origin: right;
-}
-.home .sec-head.revealed .kicker::after {
-  transform: scaleX(1);
-}
-.home .sec-head.reveal h2 .soft {
-  opacity: 0;
-  transition: opacity 1.1s ease 0.35s;
-}
-.home .sec-head.revealed h2 .soft {
-  opacity: 1;
-}
 /* The header marks the section being read. */
 .home .site-header nav a[aria-current='location'] {
   color: var(--forest);
@@ -745,9 +714,6 @@ html[dir='rtl'] .home .sec-head.reveal .kicker::after {
 }
 .home .deep-dive > summary:hover > .glyph:first-child {
   transform: scale(1.15);
-}
-.home .deep-dive[open] .deep-body {
-  animation: fade-up 0.5s var(--ease) both;
 }
 .home .trust-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -826,26 +792,6 @@ html[dir='rtl'] .home .story-progress {
   gap: 12px 24px;
   margin: 28px 0 8px;
 }
-.home .sub-head {
-  max-width: 760px;
-  margin: 64px 0 20px;
-}
-.home .sub-head h3 {
-  margin-bottom: 12px;
-  font-size: clamp(22px, 2.2vw, 28px);
-  line-height: 1.3;
-  letter-spacing: -0.025em;
-}
-.home .sub-head p {
-  margin: 0;
-  font-size: 16px;
-}
-.home .sub-head .text-link {
-  margin-top: 14px;
-}
-.home .desktop .sub-head {
-  margin-bottom: 28px;
-}
 .home .plan-badge {
   display: inline-block;
   margin-top: 16px;
@@ -915,7 +861,7 @@ html[dir='rtl'] .home .story-progress {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 56px;
-  margin: 36px 0 12px;
+  margin: 0;
 }
 .home .proof-grid article {
   display: flex;
@@ -966,9 +912,6 @@ html[dir='rtl'] .home .story-progress {
   }
 }
 @media (max-width: 760px) {
-  .home .sub-head {
-    margin-top: 48px;
-  }
   .home .proof-grid,
   .home .boundary-grid.four,
   .home .upload-cards {
@@ -1072,9 +1015,6 @@ html[dir='rtl'] .home .story-progress {
   font-size: 14px;
   line-height: 1.7;
   color: var(--muted);
-}
-.home .walkthrough-group {
-  margin-top: 48px;
 }
 @media (max-width: 900px) {
   .home .mail-facts {
