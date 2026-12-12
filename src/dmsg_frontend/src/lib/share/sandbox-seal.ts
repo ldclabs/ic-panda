@@ -75,7 +75,7 @@ async function sealEncrypt0(
   plaintext: Uint8Array,
   aad: Uint8Array,
   iv: Uint8Array
-): Promise<Uint8Array> {
+): Promise<{ sealed: Uint8Array; ciphertext: Uint8Array }> {
   const cryptoKey = await crypto.subtle.importKey(
     'raw',
     key as BufferSource,
@@ -94,7 +94,10 @@ async function sealEncrypt0(
       plaintext as BufferSource
     )
   )
-  return encode([PROTECTED, new Map([[5, iv]]), ciphertext])
+  return {
+    sealed: encode([PROTECTED, new Map([[5, iv]]), ciphertext]),
+    ciphertext
+  }
 }
 
 export function encodeSecretPackage(input: SandboxSnapshotInput): Uint8Array {
@@ -136,12 +139,13 @@ export async function sealSandboxShare(options: {
   const objectId = shareId
   const versionId = bytesHex(randomBytes(32))
 
-  const sealedChunk = await sealEncrypt0(
-    key,
-    plain,
-    chunkAad(objectId, versionId, 0, 1, plain.length),
-    chunkNonce(0)
-  )
+  const { sealed: sealedChunk, ciphertext: chunkCiphertext } =
+    await sealEncrypt0(
+      key,
+      plain,
+      chunkAad(objectId, versionId, 0, 1, plain.length),
+      chunkNonce(0)
+    )
   const chunkDigest = await sha256Hex(sealedChunk)
   const plainDigest = await sha256Hex(plain)
 
@@ -166,12 +170,13 @@ export async function sealSandboxShare(options: {
     }
   }
 
-  const sealedManifest = await sealEncrypt0(
-    key,
-    encode(manifest),
-    manifestAad(shareId, uploadId, objectId, versionId),
-    randomBytes(12)
-  )
+  const { sealed: sealedManifest, ciphertext: manifestCiphertext } =
+    await sealEncrypt0(
+      key,
+      encode(manifest),
+      manifestAad(shareId, uploadId, objectId, versionId),
+      randomBytes(12)
+    )
   const manifestDigest = await sha256Hex(sealedManifest)
   const now = Date.now()
   const descriptor: Descriptor = {
@@ -190,7 +195,16 @@ export async function sealSandboxShare(options: {
     created_at: now
   }
 
-  const combinedPreview = bytesHex(sealedChunk.subarray(0, 48))
+  const preview = new Uint8Array(48)
+  const chunkSlice = chunkCiphertext.subarray(0, 48)
+  preview.set(chunkSlice, 0)
+  if (chunkSlice.length < 48) {
+    preview.set(
+      manifestCiphertext.subarray(0, 48 - chunkSlice.length),
+      chunkSlice.length
+    )
+  }
+  const combinedPreview = bytesHex(preview)
   return {
     descriptor,
     sealedManifest,

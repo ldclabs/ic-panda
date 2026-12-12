@@ -127,7 +127,7 @@
         {
           glyph: 'lock',
           title: $t('heroYourDevice'),
-          sub: $t('connectEncrypted')
+          sub: $t('stageShareLocalEncrypt')
         },
         {
           glyph: 'time',

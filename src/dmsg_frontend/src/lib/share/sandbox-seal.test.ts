@@ -67,5 +67,9 @@ describe('sandbox-seal real COSE_Encrypt0 round-trip', () => {
     ).rejects.toMatchObject({
       code: 'INTEGRITY_FAILED'
     })
+
+    const tiny = await sealSandboxDocument('tiny.md', 'a')
+    expect(tiny.cipherHexPreview).toMatch(/^[0-9a-f]{96}$/)
+    expect(tiny.cipherHexPreview).not.toContain('644d736700000000')
   })
 })

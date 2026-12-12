@@ -37,6 +37,9 @@
   let revealed = $state(false)
   let run = $state.raw<Run>({ status: 'idle' })
   let firstView = $state<HTMLButtonElement>()
+  let customInput = $state<HTMLTextAreaElement>()
+  let presetButtons: Partial<Record<Preset, HTMLButtonElement | undefined>> =
+    $state({})
   let editor: HTMLButtonElement
   let revision = 0
 
@@ -147,7 +150,8 @@
   async function edit() {
     reset()
     await tick()
-    editor.focus()
+    if (preset === 'custom' && customInput) customInput.focus()
+    else (presetButtons[preset] ?? editor).focus()
   }
 </script>
 
@@ -191,6 +195,7 @@
         aria-label={$t('sandboxPresetLabel')}
       >
         <button
+          bind:this={presetButtons.contract}
           type="button"
           class="chip-btn"
           aria-pressed={preset === 'contract'}
@@ -200,6 +205,7 @@
           <span>{$t('sandboxPresetContract')}</span>
         </button>
         <button
+          bind:this={presetButtons.wifi}
           type="button"
           class="chip-btn"
           aria-pressed={preset === 'wifi'}
@@ -209,6 +215,7 @@
           <span>{$t('sandboxPresetWifi')}</span>
         </button>
         <button
+          bind:this={presetButtons.custom}
           type="button"
           class="chip-btn"
           aria-pressed={preset === 'custom'}
@@ -254,6 +261,7 @@
                   {$t('sandboxCustomLabel')}
                 </label>
                 <textarea
+                  bind:this={customInput}
                   id="{id}-custom"
                   class="sb-textarea"
                   rows="4"
@@ -274,7 +282,10 @@
         <Glyph name="shield" size={16} />{$t('sandboxLead')}
       </p>
       {#if run.status === 'failed'}
-        <p role="alert" class="sb-tamper-alert">{$t('sandboxFailed')}</p>
+        <div role="alert" class="sb-tamper-alert">
+          <span class="sb-alert-icon"><Glyph name="forbid" size={18} /></span>
+          <p>{$t('sandboxFailed')}</p>
+        </div>
       {/if}
       <div class="sb-sender-foot">
         <button
@@ -366,7 +377,7 @@
                 {#if viewMode === 'server'}
                   <div class="sb-server-view" data-testid="sandbox-server-view">
                     <code class="sb-cipher-dump" dir="ltr"
-                      >{bundle.cipherHexPreview.slice(-48)}…</code
+                      >{bundle.cipherHexPreview.slice(0, 48)}…</code
                     >
                     <p>{$t('sandboxServerExplain')}</p>
                   </div>
@@ -453,7 +464,7 @@
           <code dir="ltr">{WIRE_TAG}</code>
           <p>{$t('sandboxSealedSize', { bytes: bundle.totalCipherBytes })}</p>
           <p>{$t('sandboxKeyFragmentNote')}</p>
-          <p>{$t('landingRevokingDevice')}</p>
+          <p>{$t('sandboxRevokeLimit')}</p>
         </details>
       {:else}
         <div class="sb-waiting">

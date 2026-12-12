@@ -715,9 +715,6 @@ html:is([lang='zh'], [lang='ur'], [lang='bn'], [lang='th']) .home .sec-head h2 {
 .home .deep-dive > summary:hover > .glyph:first-child {
   transform: scale(1.15);
 }
-.home .trust-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
 /* The closing mark: its key turns a quarter as the visitor reaches for the
    download, the mark's only motion. */
 .home .closing-mark {

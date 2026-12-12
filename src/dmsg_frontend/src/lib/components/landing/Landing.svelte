@@ -635,7 +635,12 @@
           </article>
         </div>
 
-        <Demo id="upload-flow" title={$t('landingInspectClient')} label="">
+        <Demo
+          id="upload-flow"
+          icon="cloud-down"
+          title={$t('landingInspectClient')}
+          label=""
+        >
           <p class="demo-intro">
             <strong>{$t('landingCollecting')}</strong>
           </p>
@@ -1006,7 +1011,8 @@
         />
         <Demo
           id="architecture"
-          title={$t('landingReadEncryptionDesign')}
+          icon="shield"
+          title={$t('landingArchitectureTitle')}
           label=""
         >
           <div class="proof-grid">

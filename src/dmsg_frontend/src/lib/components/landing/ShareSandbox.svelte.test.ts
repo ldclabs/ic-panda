@@ -139,8 +139,21 @@ describe('ShareSandbox', () => {
       'New message'
     )
     click('.sb-edit')
+    await vi.waitFor(() =>
+      expect(target.querySelector('textarea')).toHaveFocus()
+    )
     expectNoResult()
     expect(target.querySelector('textarea')).toHaveValue('New message')
+  })
+
+  it('returns focus to the active preset button when editing a non-custom sample', async () => {
+    click('.sb-presets button', 1)
+    await encrypt()
+    click('.sb-edit')
+    await vi.waitFor(() =>
+      expect(target.querySelectorAll('.sb-presets button')[1]).toHaveFocus()
+    )
+    expectNoResult()
   })
 
   it('ignores late results after switching presets and clears localized results', async () => {

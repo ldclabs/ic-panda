@@ -19,6 +19,13 @@ beforeEach(async () => {
       disconnect() {}
     }
   )
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  )
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query.includes('reduced-motion'),
     addEventListener() {},
@@ -84,5 +91,36 @@ describe('Landing', () => {
     await setLocale('zh', false)
     await new Promise(requestAnimationFrame)
     expect(scroll).toHaveBeenCalledWith({ top: 502, behavior: 'instant' })
+  })
+
+  it('keeps the developer band heading outside summary and expands for deep links', async () => {
+    const scrollIntoView = vi.fn()
+    const origScrollIntoView = HTMLElement.prototype.scrollIntoView
+    HTMLElement.prototype.scrollIntoView = scrollIntoView
+    location.hash = '#terminal'
+    try {
+      show('Macintosh')
+      const heading = target.querySelector('#dev-band-title')!
+      expect(heading.tagName).toBe('H2')
+      expect(heading.closest('summary')).toBeNull()
+      const toggle = heading.querySelector<HTMLButtonElement>('button')!
+      await vi.waitFor(() => {
+        expect(toggle).toHaveAttribute('aria-expanded', 'true')
+        expect(scrollIntoView).toHaveBeenCalled()
+      })
+      expect(target.querySelector('#dev-band-demos')).not.toHaveAttribute(
+        'hidden'
+      )
+      toggle.click()
+      flushSync()
+      expect(toggle).toHaveAttribute('aria-expanded', 'false')
+      expect(target.querySelector('#dev-band-demos')).toHaveAttribute(
+        'hidden',
+        'until-found'
+      )
+    } finally {
+      HTMLElement.prototype.scrollIntoView = origScrollIntoView
+      location.hash = ''
+    }
   })
 })

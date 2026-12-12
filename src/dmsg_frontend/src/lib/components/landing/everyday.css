@@ -224,7 +224,7 @@ html:is([lang='zh'], [lang='zh-Hant']) .home .hero h1 > span {
   line-height: 1.3;
 }
 .home .ev-html-copy :is(strong, small) {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .home .ev-html-copy strong {
   font-size: 12.5px;
@@ -771,13 +771,12 @@ html[dir='rtl'] .home .sb-conduit {
   outline-offset: 2px;
 }
 .home .sb-sender-foot {
-  margin-top: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px 16px;
-  padding-top: 8px;
+  padding-top: 4px;
 }
 .home .sb-encrypt:disabled {
   opacity: 0.6;
@@ -1677,6 +1676,25 @@ html[dir='rtl'] .home .sb-conduit {
   margin: 0;
   font-size: clamp(21px, 2.2vw, 30px);
   line-height: 1.25;
+}
+.home .dev-band-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 16px 2px;
+  text-align: start;
+}
+.home .dev-band-toggle:focus-visible {
+  outline-offset: -3px;
+}
+.home .dev-band-toggle > .glyph {
+  transition: transform 0.3s var(--ease);
+}
+.home .dev-band-toggle[aria-expanded='true'] > .glyph {
+  transform: rotate(90deg);
 }
 .home .dev-band .dev-demos {
   margin: 0;

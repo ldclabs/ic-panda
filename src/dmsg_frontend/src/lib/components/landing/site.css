@@ -41,7 +41,7 @@ html:has(.dmsg-site) {
 .dmsg-site * {
   box-sizing: border-box;
 }
-.dmsg-site [hidden] {
+.dmsg-site [hidden]:not([hidden='until-found']) {
   display: none !important;
 }
 .dmsg-site h1,
