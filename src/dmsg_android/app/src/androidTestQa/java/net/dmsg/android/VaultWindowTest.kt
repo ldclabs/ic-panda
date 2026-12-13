@@ -54,43 +54,56 @@ class VaultWindowTest {
 
     @Test fun itemAndFieldMenusShowAlignedLabelsAcrossLocales() {
         val client = compose.activity.qaClient
+        compose.waitUntil(20_000) { client.state.value.unlocked }
         val previous = AppLanguage.selected()
+        val previousLocale = compose.activity.resources.configuration.locales[0]
         val oldDark = client.state.value.dark
+        val oldDynamicColor = client.state.value.dynamicColor
         try {
-            compose.waitUntil(20_000) { client.state.value.unlocked }
-            compose.activityRule.scenario.onActivity { RecentsPrivacy(it).install() }
-            for ((language, dark) in listOf("zh-Hans" to false, "zh-Hans" to true, "ar" to false)) {
+            compose.runOnIdle { client.dynamicColor(false) }
+            for (language in listOf("zh-Hans", "ar")) {
                 compose.activityRule.scenario.onActivity { AppLanguage.choose(it, language) }
                 compose.waitUntil(15_000) {
-                    compose.activity.resources.configuration.locales[0].language == language.substringBefore('-')
+                    AppLanguage.locale().toLanguageTag() == language &&
+                        compose.activity.resources.configuration.locales[0].toLanguageTag() == language &&
+                        compose.activity.hasWindowFocus()
                 }
-                compose.runOnIdle { client.dynamicColor(false); client.dark(dark); client.vaultDrafts.open(null) }
-                compose.waitUntil(10_000) { client.vaultDrafts.presented.value }
-                compose.onNode(hasText(str(R.string.text_type_6172196)) and hasAnyAncestor(hasTestTag("vault-editor"))).performClick()
-                compose.onNode(hasText(str(R.string.vault_kind_login)) and hasAnyAncestor(isPopup())).assertIsDisplayed()
-                compose.onNode(hasText(str(R.string.text_wallet_secret_58fc026)) and hasAnyAncestor(isPopup())).assertIsDisplayed()
-                capture("item-type-menu-$language", dark)
-                compose.onNode(hasText(str(R.string.vault_kind_login)) and hasAnyAncestor(isPopup())).performClick()
-                compose.onNodeWithText(str(R.string.customize_fields)).performScrollTo().performClick()
-                compose.onNodeWithText(str(R.string.text_add_field_a6fc993)).performScrollTo().performClick()
-                compose.onNode(hasText(str(R.string.text_hidden_value_b28dd5f)) and hasAnyAncestor(isPopup())).assertIsDisplayed()
-                compose.onNode(hasText(str(R.string.text_website_bbb4521)) and hasAnyAncestor(isPopup())).assertIsDisplayed()
-                capture("add-field-menu-$language", dark)
-                compose.onNode(hasText(str(R.string.text_hidden_value_b28dd5f)) and hasAnyAncestor(isPopup())).performClick()
-                compose.onNodeWithContentDescription(str(R.string.text_cancel_998b9c4)).performClick()
-                compose.onNodeWithText(str(R.string.text_discard_changes_9c7370b)).performClick()
-                compose.waitUntil(10_000) { !client.vaultDrafts.presented.value }
+                // Locale changes recreate the Activity and its window.
+                compose.activityRule.scenario.onActivity { RecentsPrivacy(it).install() }
+                checkVaultMenus(language, dark = false)
+                if (language == "zh-Hans") checkVaultMenus(language, dark = true)
             }
         } finally {
             compose.activityRule.scenario.onActivity {
+                it.qaClient.dynamicColor(oldDynamicColor)
                 if (oldDark == null) it.qaClient.systemAppearance() else it.qaClient.dark(oldDark)
                 AppLanguage.choose(it, previous)
             }
-            val expectedLang = previous.ifBlank { "en" }.substringBefore('-')
             compose.waitUntil(10_000) {
-                compose.activity.resources.configuration.locales[0].language == expectedLang
+                AppLanguage.selected() == previous &&
+                    compose.activity.resources.configuration.locales[0] == previousLocale
             }
         }
+    }
+
+    private fun checkVaultMenus(language: String, dark: Boolean) {
+        val client = compose.activity.qaClient
+        compose.runOnIdle { client.dark(dark); client.vaultDrafts.open(null) }
+        compose.waitUntil(10_000) { client.vaultDrafts.presented.value }
+        compose.onNode(hasText(str(R.string.text_type_6172196)) and hasAnyAncestor(hasTestTag("vault-editor"))).performClick()
+        compose.onNode(hasText(str(R.string.vault_kind_login)) and hasAnyAncestor(isPopup())).assertIsDisplayed()
+        compose.onNode(hasText(str(R.string.text_wallet_secret_58fc026)) and hasAnyAncestor(isPopup())).assertIsDisplayed()
+        capture("item-type-menu-$language", dark)
+        compose.onNode(hasText(str(R.string.vault_kind_login)) and hasAnyAncestor(isPopup())).performClick()
+        compose.onNodeWithText(str(R.string.customize_fields)).performScrollTo().performClick()
+        compose.onNodeWithText(str(R.string.text_add_field_a6fc993)).performScrollTo().performClick()
+        compose.onNode(hasText(str(R.string.text_hidden_value_b28dd5f)) and hasAnyAncestor(isPopup())).assertIsDisplayed()
+        compose.onNode(hasText(str(R.string.text_website_bbb4521)) and hasAnyAncestor(isPopup())).assertIsDisplayed()
+        capture("add-field-menu-$language", dark)
+        compose.onNode(hasText(str(R.string.text_hidden_value_b28dd5f)) and hasAnyAncestor(isPopup())).performClick()
+        compose.onNodeWithContentDescription(str(R.string.text_cancel_998b9c4)).performClick()
+        compose.onNodeWithText(str(R.string.text_discard_changes_9c7370b)).performClick()
+        compose.waitUntil(10_000) { !client.vaultDrafts.presented.value }
     }
 
     @Test fun editExistingItemWithPasswordTools() {

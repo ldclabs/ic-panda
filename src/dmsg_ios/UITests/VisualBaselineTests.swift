@@ -122,16 +122,20 @@ final class VisualBaselineTests: XCTestCase {
             for _ in 0..<4 where !typeButton.isHittable { form.swipeUp() }
             XCTAssertTrue(typeButton.waitForExistence(timeout: 5), look.name)
             typeButton.tap()
-            shot(app, look, "vault-item-types")
-            // Dismiss menu by selecting the first item (Login)
             let loginLabel = ["zh-Hans": "登录信息", "ar": "بيانات دخول"][look.language] ?? "Login"
             let loginButton = app.buttons[loginLabel].firstMatch
-            if loginButton.waitForExistence(timeout: 3) { loginButton.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.1)).tap() }
+            XCTAssertTrue(loginButton.waitForExistence(timeout: 5), look.name)
+            shot(app, look, "vault-item-types")
+            loginButton.tap()
             let addField = app.descendants(matching: .any).matching(identifier: "vault.edit.add-field").firstMatch
             for _ in 0..<8 where !addField.exists || !addField.isHittable { form.swipeUp() }
-            XCTAssertTrue(addField.exists, look.name)
+            XCTAssertTrue(addField.isHittable, look.name)
             addField.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-            XCTAssertTrue(app.buttons["vault.edit.add-field.concealed"].waitForExistence(timeout: 5), look.name)
+            let hidden = app.buttons["vault.edit.add-field.concealed"]
+            XCTAssertTrue(hidden.waitForExistence(timeout: 5), look.name)
+            XCTAssertEqual(hidden.label, ["zh-Hans": "隐藏", "ar": "مخفي"][look.language] ?? "Hidden", look.name)
+            XCTAssertEqual(app.buttons["vault.edit.add-field.url"].label,
+                           ["zh-Hans": "网址", "ar": "عنوان ويب"][look.language] ?? "Web address", look.name)
             shot(app, look, "vault-field-types")
             app.terminate()
         }
