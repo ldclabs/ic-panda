@@ -21,6 +21,12 @@ on:
 permissions:
   contents: read
 
+env:
+  # Workspace [profile.release] enables fat LTO for small canister Wasm modules.
+  # Use ThinLTO for the native CLI so hosted Linux ARM and 7 GB macOS runners
+  # stay within RAM (matching scripts/ios/build-core.sh).
+  CARGO_PROFILE_RELEASE_LTO: thin
+
 jobs:
   version:
     runs-on: ubuntu-latest

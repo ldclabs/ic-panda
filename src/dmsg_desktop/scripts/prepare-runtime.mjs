@@ -15,7 +15,11 @@ const executable = process.platform === 'win32' ? 'dmsg.exe' : 'dmsg'
 let source = process.env.DMSG_DESKTOP_RUNTIME
 if (process.env.CI && !source) throw new Error('Set DMSG_DESKTOP_RUNTIME to the release dmsg binary')
 if (!source) {
-  execFileSync('cargo', ['build', '--release', '--locked', '-p', 'dmsg_cli'], { cwd: repository, stdio: 'inherit' })
+  execFileSync('cargo', ['build', '--release', '--locked', '-p', 'dmsg_cli'], {
+    cwd: repository,
+    stdio: 'inherit',
+    env: { ...process.env, CARGO_PROFILE_RELEASE_LTO: process.env.CARGO_PROFILE_RELEASE_LTO || 'thin' },
+  })
   const metadata = execFileSync('cargo', ['metadata', '--locked', '--no-deps', '--format-version', '1'], { cwd: repository, encoding: 'utf8' })
   source = resolve(JSON.parse(metadata).target_directory, 'release', executable)
 }
