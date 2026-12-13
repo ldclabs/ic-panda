@@ -22,7 +22,7 @@ struct VaultTrashView: View {
                 }
             }
             if loading && items.isEmpty { ProgressView() }
-            else if failed { Button("Retry") { Task { await load(reset: items.isEmpty) } } }
+            else if failed { Button("Retry") { Task { await load(reset: items.isEmpty || !more) } } }
             else if items.isEmpty { ContentUnavailableView("Trash is empty", systemImage: "trash") }
             if more { LoadMoreRow(working: loading, trigger: items.count) { await load(reset: false) } }
             if !model.localAccount && !items.isEmpty { Text("Moving to Trash does not free cloud storage.").font(.footnote).foregroundStyle(.secondary) }

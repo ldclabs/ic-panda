@@ -330,7 +330,10 @@ import net.dmsg.core.MessageItem
         if (anchorSequence != null && anchorSequence > 0uL) {
             scrolledAnchor = null
             client.messages.loadAround(channel, anchorSequence)
-        } else if (client.messages.timeline.value()?.let { it.channel == channel && it.hasAfter } != true) {
+        } else if (client.messages.timeline.value()?.let { it.channel == channel && it.hasAfter } == true) {
+            // Keep the anchored window, but catch the channel up as `load` would.
+            client.messages.refresh(channel)
+        } else {
             client.messages.load(channel, preserveLoaded = true)
         }
     }
