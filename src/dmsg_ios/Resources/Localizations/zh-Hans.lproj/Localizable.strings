@@ -980,6 +980,8 @@
 	<string>凭据重复使用</string>
 	<key>Credential rotation</key>
 	<string>凭据轮换</string>
+	<key>Crypto wallet</key>
+	<string>加密钱包</string>
 	<key>Current</key>
 	<string>当前</string>
 	<key>Current account</key>
@@ -1025,6 +1027,8 @@
 	<key>DNS records</key>
 	<string>DNS 记录</string>
 	<key>Database</key>
+	<string>数据库</string>
+	<key>Database name</key>
 	<string>数据库名</string>
 	<key>Date</key>
 	<string>日期</string>
@@ -1496,6 +1500,8 @@
 	<string>你已核查缺失的执行结果吗？</string>
 	<key>Heading</key>
 	<string>标题</string>
+	<key>Hidden</key>
+	<string>隐藏</string>
 	<key>Hidden fields differ: </key>
 	<string>这些隐藏字段存在差异：</string>
 	<key>Hidden message</key>
@@ -1834,6 +1840,8 @@
 	<string>锁定工作区</string>
 	<key>Locking pauses transfers; unlocking resumes them.</key>
 	<string>锁定时暂停传输，解锁后自动继续。</string>
+	<key>Login</key>
+	<string>登录信息</string>
 	<key>Login identities</key>
 	<string>登录身份</string>
 	<key>Login identity</key>
@@ -2336,8 +2344,6 @@
 	<string>密码保护</string>
 	<key>Password, if required</key>
 	<string>密码（如有）</string>
-	<key>Passwords</key>
-	<string>密码</string>
 	<key>Paste binding request</key>
 	<string>粘贴绑定请求</string>
 	<key>Paste dmsg-nearby/1: code</key>
@@ -4174,12 +4180,12 @@
 	<string>钱包管理</string>
 	<key>Wallet details and policy</key>
 	<string>钱包详情与策略</string>
-	<key>Wallet secret</key>
-	<string>钱包秘密</string>
 	<key>Wallets</key>
 	<string>钱包</string>
 	<key>Weak credential</key>
 	<string>凭据强度不足</string>
+	<key>Web address</key>
+	<string>网址</string>
 	<key>Website</key>
 	<string>网站</string>
 	<key>Welcome back.</key>

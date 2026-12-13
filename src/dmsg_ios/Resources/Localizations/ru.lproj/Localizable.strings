@@ -980,6 +980,8 @@
 	<string>Повторное использование учётных данных</string>
 	<key>Credential rotation</key>
 	<string>Ротация учётных данных</string>
+	<key>Crypto wallet</key>
+	<string>Криптокошелёк</string>
 	<key>Current</key>
 	<string>Текущее</string>
 	<key>Current account</key>
@@ -1025,6 +1027,8 @@
 	<key>DNS records</key>
 	<string>DNS records</string>
 	<key>Database</key>
+	<string>База данных</string>
+	<key>Database name</key>
 	<string>База данных</string>
 	<key>Date</key>
 	<string>Дата</string>
@@ -1496,6 +1500,8 @@
 	<string>Вы проверили отсутствующий результат?</string>
 	<key>Heading</key>
 	<string>Заголовок</string>
+	<key>Hidden</key>
+	<string>Скрытое</string>
 	<key>Hidden fields differ: </key>
 	<string>Скрытые поля различаются: </string>
 	<key>Hidden message</key>
@@ -1834,6 +1840,8 @@
 	<string>Заблокировать рабочее пространство</string>
 	<key>Locking pauses transfers; unlocking resumes them.</key>
 	<string>Блокировка приостанавливает передачу, разблокировка возобновляет её.</string>
+	<key>Login</key>
+	<string>Логин</string>
 	<key>Login identities</key>
 	<string>Учётные записи входа</string>
 	<key>Login identity</key>
@@ -2145,7 +2153,7 @@
 	<key>Not verified</key>
 	<string>Not verified</string>
 	<key>Note</key>
-	<string>Примечание</string>
+	<string>Заметка</string>
 	<key>Notes</key>
 	<string>Заметки</string>
 	<key>Nothing above the dust limit can move through this path yet.</key>
@@ -2336,8 +2344,6 @@
 	<string>Защищено паролем</string>
 	<key>Password, if required</key>
 	<string>Пароль, если требуется</string>
-	<key>Passwords</key>
-	<string>Пароли</string>
 	<key>Paste binding request</key>
 	<string>Вставить запрос привязки</string>
 	<key>Paste dmsg-nearby/1: code</key>
@@ -4174,12 +4180,12 @@
 	<string>Управление кошельком</string>
 	<key>Wallet details and policy</key>
 	<string>Сведения и политика кошелька</string>
-	<key>Wallet secret</key>
-	<string>Секрет кошелька</string>
 	<key>Wallets</key>
 	<string>Кошельки</string>
 	<key>Weak credential</key>
 	<string>Слабые учётные данные</string>
+	<key>Web address</key>
+	<string>Веб-адрес</string>
 	<key>Website</key>
 	<string>Сайт</string>
 	<key>Welcome back.</key>

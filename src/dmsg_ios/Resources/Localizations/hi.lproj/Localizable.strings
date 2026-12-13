@@ -980,6 +980,8 @@
 	<string>क्रेडेंशियल का पुन: उपयोग किया गया</string>
 	<key>Credential rotation</key>
 	<string>क्रेडेंशियल रोटेशन</string>
+	<key>Crypto wallet</key>
+	<string>क्रिप्टो वॉलेट</string>
 	<key>Current</key>
 	<string>वर्तमान</string>
 	<key>Current account</key>
@@ -1025,6 +1027,8 @@
 	<key>DNS records</key>
 	<string>DNS records</string>
 	<key>Database</key>
+	<string>डेटाबेस</string>
+	<key>Database name</key>
 	<string>डेटाबेस</string>
 	<key>Date</key>
 	<string>दिनांक</string>
@@ -1496,6 +1500,8 @@
 	<string>क्या आपने लुप्त परिणाम की समीक्षा की है?</string>
 	<key>Heading</key>
 	<string>शीर्षक</string>
+	<key>Hidden</key>
+	<string>छिपा हुआ</string>
 	<key>Hidden fields differ: </key>
 	<string>छिपे हुए फ़ील्ड भिन्न हैं: </string>
 	<key>Hidden message</key>
@@ -1834,6 +1840,8 @@
 	<string>कार्यस्थल को लॉक करें</string>
 	<key>Locking pauses transfers; unlocking resumes them.</key>
 	<string>लॉक करने पर स्थानांतरण रुकते हैं और अनलॉक करने पर फिर शुरू होते हैं।</string>
+	<key>Login</key>
+	<string>लॉगिन</string>
 	<key>Login identities</key>
 	<string>लॉगिन पहचान</string>
 	<key>Login identity</key>
@@ -2336,8 +2344,6 @@
 	<string>पासवर्ड सुरक्षित</string>
 	<key>Password, if required</key>
 	<string>पासवर्ड, यदि आवश्यक हो</string>
-	<key>Passwords</key>
-	<string>पासवर्ड</string>
 	<key>Paste binding request</key>
 	<string>बाइंडिंग अनुरोध चिपकाएँ</string>
 	<key>Paste dmsg-nearby/1: code</key>
@@ -4174,12 +4180,12 @@
 	<string>वॉलेट नियंत्रण</string>
 	<key>Wallet details and policy</key>
 	<string>वॉलेट विवरण और नीति</string>
-	<key>Wallet secret</key>
-	<string>बटुआ रहस्य</string>
 	<key>Wallets</key>
 	<string>बटुए</string>
 	<key>Weak credential</key>
 	<string>कमजोर साख</string>
+	<key>Web address</key>
+	<string>वेब पता</string>
 	<key>Website</key>
 	<string>वेबसाइट</string>
 	<key>Welcome back.</key>

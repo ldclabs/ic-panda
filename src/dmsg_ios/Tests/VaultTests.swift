@@ -169,4 +169,14 @@ final class VaultTests: XCTestCase {
         model.search = "008"
         XCTAssertEqual(model.fixtureVaultPage(offset: 0, limit: 60).items.map(\.title), ["Item 008"])
     }
+
+    func testVaultFieldKindsHaveDistinctSymbolsAndAlignedTitles() {
+        let kinds = ["text", "concealed", "url", "email", "phone", "date", "month", "otp"]
+        XCTAssertEqual(Set(kinds.map(vaultFieldKindSymbol)).count, kinds.count)
+        XCTAssertEqual(vaultFieldKindTitle("concealed"), String(localized: "Hidden"))
+        XCTAssertEqual(vaultFieldKindTitle("url"), String(localized: "Web address"))
+        XCTAssertEqual(vaultFieldKindTitle("otp"), "TOTP / 2FA")
+        XCTAssertEqual(vaultFieldName("database"), String(localized: "Database name"))
+        XCTAssertEqual(Set(vaultKinds().map(AppGlyph.vaultItem)).count, vaultKinds().count)
+    }
 }

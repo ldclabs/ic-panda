@@ -290,7 +290,8 @@ internal fun fieldKindIcon(kind: String): ImageVector = when (kind) {
     "url" -> Icons.Outlined.Link
     "email" -> Icons.Outlined.Email
     "phone" -> Icons.Outlined.Phone
-    "date", "month" -> Icons.Outlined.CalendarToday
+    "date" -> Icons.Outlined.Event
+    "month" -> Icons.Outlined.CalendarMonth
     "otp" -> Icons.Outlined.Timer
     else -> Icons.AutoMirrored.Outlined.ShortText
 }

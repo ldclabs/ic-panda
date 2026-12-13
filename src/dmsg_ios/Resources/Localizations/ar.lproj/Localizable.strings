@@ -980,6 +980,8 @@
 	<string>بيانات اعتماد معاد استخدامها</string>
 	<key>Credential rotation</key>
 	<string>تدوير بيانات الاعتماد</string>
+	<key>Crypto wallet</key>
+	<string>محفظة عملات رقمية</string>
 	<key>Current</key>
 	<string>الحالي</string>
 	<key>Current account</key>
@@ -1025,6 +1027,8 @@
 	<key>DNS records</key>
 	<string>سجلات DNS</string>
 	<key>Database</key>
+	<string>قاعدة بيانات</string>
+	<key>Database name</key>
 	<string>قاعدة البيانات</string>
 	<key>Date</key>
 	<string>تاريخ</string>
@@ -1496,6 +1500,8 @@
 	<string>هل راجعت النتيجة غير المتاحة؟</string>
 	<key>Heading</key>
 	<string>عنوان</string>
+	<key>Hidden</key>
+	<string>مخفي</string>
 	<key>Hidden fields differ: </key>
 	<string>تختلف الحقول المخفية: </string>
 	<key>Hidden message</key>
@@ -1687,7 +1693,7 @@
 	<key>Keep what matters private.</key>
 	<string>حافظ على خصوصية ما يهمك.</string>
 	<key>Key</key>
-	<string>المفتاح</string>
+	<string>مفتاح</string>
 	<key>Key fingerprint</key>
 	<string>بصمة المفتاح</string>
 	<key>Key generation</key>
@@ -1834,6 +1840,8 @@
 	<string>قفل مساحة العمل</string>
 	<key>Locking pauses transfers; unlocking resumes them.</key>
 	<string>يوقف القفل عمليات النقل مؤقتًا، وتُستأنف عند إلغاء القفل.</string>
+	<key>Login</key>
+	<string>بيانات دخول</string>
 	<key>Login identities</key>
 	<string>هويات تسجيل الدخول</string>
 	<key>Login identity</key>
@@ -2336,8 +2344,6 @@
 	<string>محمي بكلمة مرور</string>
 	<key>Password, if required</key>
 	<string>كلمة المرور، إن كانت مطلوبة</string>
-	<key>Passwords</key>
-	<string>كلمات المرور</string>
 	<key>Paste binding request</key>
 	<string>لصق طلب الربط</string>
 	<key>Paste dmsg-nearby/1: code</key>
@@ -4174,12 +4180,12 @@
 	<string>إدارة المحفظة</string>
 	<key>Wallet details and policy</key>
 	<string>تفاصيل المحفظة وسياستها</string>
-	<key>Wallet secret</key>
-	<string>سر المحفظة</string>
 	<key>Wallets</key>
 	<string>المحافظ</string>
 	<key>Weak credential</key>
 	<string>بيانات اعتماد ضعيفة</string>
+	<key>Web address</key>
+	<string>عنوان ويب</string>
 	<key>Website</key>
 	<string>الموقع</string>
 	<key>Welcome back.</key>

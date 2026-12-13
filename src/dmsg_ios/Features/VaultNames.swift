@@ -3,8 +3,8 @@ import SwiftUI
 
 func vaultKindName(_ kind: String) -> LocalizedStringKey {
     switch kind {
-    case "login": "Password"; case "api": "API credential"; case "key": "Key"; case "ssh": "SSH key"
-    case "wallet": "Wallet secret"; case "card": "Payment card"; case "identity": "Identity"
+    case "login": "Login"; case "api": "API credential"; case "key": "Key"; case "ssh": "SSH key"
+    case "wallet": "Crypto wallet"; case "card": "Payment card"; case "identity": "Identity"
     case "server": "Server"; case "database": "Database"; case "license": "Software license"
     default: "Note"
     }
@@ -15,6 +15,7 @@ func vaultFieldName(_ id: String) -> String {
     case "username": String(localized: "Username")
     case "password": String(localized: "Password")
     case "url": String(localized: "Website")
+    case "database": String(localized: "Database name")
     default: String(localized: String.LocalizationValue(id.replacingOccurrences(of: "_", with: " ").capitalized))
     }
 }
@@ -43,13 +44,26 @@ func vaultReadError(_ error: Error) -> String {
 
 func vaultFieldKindTitle(_ kind: String) -> String {
     switch kind {
-    case "concealed": String(localized: "Hidden value")
-    case "url": String(localized: "Website")
+    case "concealed": String(localized: "Hidden")
+    case "url": String(localized: "Web address")
     case "email": String(localized: "Email")
     case "phone": String(localized: "Phone")
     case "date": String(localized: "Date")
     case "month": String(localized: "Month")
     case "otp": String(localized: "TOTP / 2FA")
     default: String(localized: "Text")
+    }
+}
+
+func vaultFieldKindSymbol(_ kind: String) -> String {
+    switch kind {
+    case "concealed": "ellipsis.rectangle"
+    case "url": "link"
+    case "email": "envelope"
+    case "phone": "phone"
+    case "date": "calendar"
+    case "month": "calendar.badge.clock"
+    case "otp": "timer"
+    default: "text.justify.leading"
     }
 }

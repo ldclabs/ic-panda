@@ -36,7 +36,6 @@
     <string name="backup_selected_help" formatted="false">"O backup dos arquivos é feito apenas quando você explicitamente escolhe fazê-lo."</string>
     <string name="backup_total_size" formatted="false">"Tamanho total"</string>
     <string name="browse_filters" formatted="false">"Filtros do cofre"</string>
-    <string name="browse_passwords" formatted="false">"Senhas"</string>
     <string name="cache_clearable" formatted="false">"Pode ser limpo"</string>
     <string name="cache_cleared" formatted="false">"Limpo"</string>
     <string name="cache_protected" formatted="false">"Protegido"</string>
@@ -1257,7 +1256,7 @@
     <string name="text_hardware_verification_is_unavailable_no_operation_was_approved_7078547" formatted="false">"A verificação por hardware está indisponível. Nenhuma operação foi aprovada."</string>
     <string name="text_have_you_checked_the_missing_outcome_311ca9c" formatted="false">"Você verificou o resultado ausente?"</string>
     <string name="text_hidden_conversations_46b7307" formatted="false">"Canais ocultos"</string>
-    <string name="text_hidden_value_b28dd5f" formatted="false">"Valor oculto"</string>
+    <string name="text_hidden_value_b28dd5f" formatted="false">"Oculto"</string>
     <string name="text_hidden_values_differ_f604201" formatted="false">"Os valores ocultos são diferentes"</string>
     <string name="text_hidden_values_stay_concealed_open_an_individual_version_to_reveal_e418210" formatted="false">"Os valores ocultos continuam ocultos. Abra uma versão individual para revelar um campo."</string>
     <string name="text_hide_d2e660d" formatted="false">"Esconder"</string>
@@ -2510,10 +2509,10 @@
     <string name="text_wallet_canister_id_a1a88b6" formatted="false">"Carteira canister ID"</string>
     <string name="text_wallet_controls_8173ebf" formatted="false">"Controles de carteira"</string>
     <string name="text_wallet_proposal_45007ea" formatted="false">"Proposta da carteira"</string>
-    <string name="text_wallet_secret_58fc026" formatted="false">"Segredo da carteira"</string>
+    <string name="text_wallet_secret_58fc026" formatted="false">"Carteira cripto"</string>
     <string name="text_weak_credential_30b45ef" formatted="false">"Credencial fraca"</string>
     <string name="text_website_ad80f52" formatted="false">"Site"</string>
-    <string name="text_website_bbb4521" formatted="false">"Site"</string>
+    <string name="text_website_bbb4521" formatted="false">"Endereço da web"</string>
     <string name="text_website_claimed_by_app_ae298e3" formatted="false">"Site declarado pelo app"</string>
     <string name="text_welcome_back_70da839" formatted="false">"Bem-vindo de volta."</string>
     <string name="text_what_do_you_need_51c5d87" formatted="false">"Do que você precisa?"</string>
@@ -2588,6 +2587,7 @@
     <string name="vault_field_cardholder" formatted="false">"Titular do cartão"</string>
     <string name="vault_field_credential" formatted="false">"Credencial"</string>
     <string name="vault_field_cvv" formatted="false">"Cvv"</string>
+    <string name="vault_field_database" formatted="false">"Banco de dados"</string>
     <string name="vault_field_engine" formatted="false">"Motor"</string>
     <string name="vault_field_expiry" formatted="false">"Expiração"</string>
     <string name="vault_field_fingerprint" formatted="false">"Impressão digital"</string>
@@ -2604,6 +2604,7 @@
     <string name="vault_field_public_key" formatted="false">"Chave Pública"</string>
     <string name="vault_field_purchased" formatted="false">"Comprado"</string>
     <string name="vault_field_username" formatted="false">"Nome de usuário"</string>
+    <string name="vault_kind_login" formatted="false">"Login"</string>
     <string name="vault_loading" formatted="false">"Carregando…"</string>
     <string name="vault_search_files" formatted="false">"Pesquisar arquivos"</string>
     <string name="widget_description" formatted="false">"Abra um espaço de trabalho privado. Nenhum conteúdo de conta é exibido aqui."</string>

@@ -58,7 +58,7 @@ and reminder routes display available local messages before awaiting the network
 
 ## Vault browsing and details
 
-The vault uses a single list with All, Favorites, Passwords, Notes and a complete
+The vault uses a single list with All, Favorites, Login, Note and a complete
 type picker. Favorites have no four-item limit. Search, exact tags, type and
 favorite filters are applied before sorting and pagination; counts describe the
 whole query. Sorting retains only non-hidden summaries while releasing the client

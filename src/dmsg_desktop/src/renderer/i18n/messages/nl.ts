@@ -1083,7 +1083,7 @@ export default {
     "legacySystem": "systeemrecord",
     "legacyDeleted": "(verwijderd in de oude service)",
     "typeNote": "Let op",
-    "typeLogin": "Inloggen",
+    "typeLogin": "Inloggegevens",
     "typeApi": "API-referentie",
     "typeKey": "Sleutel",
     "username": "Gebruikersnaam",

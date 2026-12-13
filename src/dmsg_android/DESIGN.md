@@ -244,7 +244,7 @@ targets and saves screenshots under the app's external files (`kit-gallery/`).
 
 ## Vault
 
-- **List.** Filter chips for All, Favorites, Passwords and Notes, a Type chip
+- **List.** Filter chips for All, Favorites, Login and Note, a Type chip
   that opens the remaining types, and the filter sheet: sort as a radio list,
   tags as chips, Clear filters and Done at the bottom. Rows waiting to sync show
   a small sync icon in the secondary text colour.

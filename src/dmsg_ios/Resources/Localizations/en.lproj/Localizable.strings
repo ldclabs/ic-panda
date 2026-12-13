@@ -980,6 +980,8 @@
 	<string>Credential reused</string>
 	<key>Credential rotation</key>
 	<string>Credential rotation</string>
+	<key>Crypto wallet</key>
+	<string>Crypto wallet</string>
 	<key>Current</key>
 	<string>Current</string>
 	<key>Current account</key>
@@ -1025,6 +1027,8 @@
 	<key>DNS records</key>
 	<string>DNS records</string>
 	<key>Database</key>
+	<string>Database</string>
+	<key>Database name</key>
 	<string>Database</string>
 	<key>Date</key>
 	<string>Date</string>
@@ -1496,6 +1500,8 @@
 	<string>Have you reviewed the missing outcome?</string>
 	<key>Heading</key>
 	<string>Heading</string>
+	<key>Hidden</key>
+	<string>Hidden</string>
 	<key>Hidden fields differ: </key>
 	<string>Hidden fields differ: </string>
 	<key>Hidden message</key>
@@ -1834,6 +1840,8 @@
 	<string>Lock workspace</string>
 	<key>Locking pauses transfers; unlocking resumes them.</key>
 	<string>Locking pauses transfers; unlocking resumes them.</string>
+	<key>Login</key>
+	<string>Login</string>
 	<key>Login identities</key>
 	<string>Login identities</string>
 	<key>Login identity</key>
@@ -2336,8 +2344,6 @@
 	<string>Password protected</string>
 	<key>Password, if required</key>
 	<string>Password, if required</string>
-	<key>Passwords</key>
-	<string>Passwords</string>
 	<key>Paste binding request</key>
 	<string>Paste binding request</string>
 	<key>Paste dmsg-nearby/1: code</key>
@@ -4174,12 +4180,12 @@
 	<string>Wallet controls</string>
 	<key>Wallet details and policy</key>
 	<string>Wallet details and policy</string>
-	<key>Wallet secret</key>
-	<string>Wallet secret</string>
 	<key>Wallets</key>
 	<string>Wallets</string>
 	<key>Weak credential</key>
 	<string>Weak credential</string>
+	<key>Web address</key>
+	<string>Web address</string>
 	<key>Website</key>
 	<string>Website</string>
 	<key>Welcome back.</key>

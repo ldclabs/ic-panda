@@ -10,6 +10,9 @@ import {
   facets,
   fieldChanges,
   fieldName,
+  fieldTypeIcon,
+  fieldTypeLabel,
+  fieldTypes,
   findingsByItem,
   generate,
   healthKey,
@@ -231,4 +234,10 @@ test('security findings are reused across sync ACKs, but not edits, removals or 
   assert.notEqual(healthKey([{ ...first, revision: '2' }, second], now), key)
   assert.notEqual(healthKey([first], now), key)
   assert.notEqual(healthKey([first, second], now + 86_400_000), key)
+})
+
+test('each vault field type has a label and a distinct icon', () => {
+  const icons = new Set(fieldTypes.map((type) => fieldTypeIcon[type]))
+  assert.equal(icons.size, fieldTypes.length)
+  for (const type of fieldTypes) assert.ok(fieldTypeLabel[type])
 })

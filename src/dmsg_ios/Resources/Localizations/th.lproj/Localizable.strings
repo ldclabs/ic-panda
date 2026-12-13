@@ -980,6 +980,8 @@
 	<string>ข้อมูลประจำตัวถูกนำมาใช้ซ้ำ</string>
 	<key>Credential rotation</key>
 	<string>การหมุนเวียนข้อมูลรับรอง</string>
+	<key>Crypto wallet</key>
+	<string>กระเป๋าเงินคริปโต</string>
 	<key>Current</key>
 	<string>ปัจจุบัน</string>
 	<key>Current account</key>
@@ -1025,6 +1027,8 @@
 	<key>DNS records</key>
 	<string>DNS records</string>
 	<key>Database</key>
+	<string>ฐานข้อมูล</string>
+	<key>Database name</key>
 	<string>ฐานข้อมูล</string>
 	<key>Date</key>
 	<string>วันที่</string>
@@ -1496,6 +1500,8 @@
 	<string>คุณได้ตรวจสอบผลลัพธ์ที่หายไปแล้วหรือยัง?</string>
 	<key>Heading</key>
 	<string>หัวข้อ</string>
+	<key>Hidden</key>
+	<string>ซ่อนเร้น</string>
 	<key>Hidden fields differ: </key>
 	<string>ช่องที่ซ่อนจะแตกต่างออกไป: </string>
 	<key>Hidden message</key>
@@ -1834,6 +1840,8 @@
 	<string>ล็อคพื้นที่ทำงาน</string>
 	<key>Locking pauses transfers; unlocking resumes them.</key>
 	<string>การล็อกจะพักการโอน และดำเนินต่อเมื่อปลดล็อก</string>
+	<key>Login</key>
+	<string>ข้อมูลเข้าสู่ระบบ</string>
 	<key>Login identities</key>
 	<string>ข้อมูลระบุตัวตนในการเข้าสู่ระบบ</string>
 	<key>Login identity</key>
@@ -2336,8 +2344,6 @@
 	<string>ป้องกันด้วยรหัสผ่าน</string>
 	<key>Password, if required</key>
 	<string>รหัสผ่าน หากจำเป็น</string>
-	<key>Passwords</key>
-	<string>รหัสผ่าน</string>
 	<key>Paste binding request</key>
 	<string>วางคำขอผูกมัด</string>
 	<key>Paste dmsg-nearby/1: code</key>
@@ -4174,12 +4180,12 @@
 	<string>การควบคุมกระเป๋าเงิน</string>
 	<key>Wallet details and policy</key>
 	<string>รายละเอียดและนโยบายกระเป๋าสตางค์</string>
-	<key>Wallet secret</key>
-	<string>ความลับกระเป๋าเงิน</string>
 	<key>Wallets</key>
 	<string>กระเป๋าสตางค์</string>
 	<key>Weak credential</key>
 	<string>ข้อมูลประจำตัวที่อ่อนแอ</string>
+	<key>Web address</key>
+	<string>ที่อยู่เว็บ</string>
 	<key>Website</key>
 	<string>เว็บไซต์</string>
 	<key>Welcome back.</key>

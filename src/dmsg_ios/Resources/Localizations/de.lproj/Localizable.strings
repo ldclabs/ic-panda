@@ -980,6 +980,8 @@
 	<string>Anmeldedaten wiederverwendet</string>
 	<key>Credential rotation</key>
 	<string>Rotation der Anmeldeinformationen</string>
+	<key>Crypto wallet</key>
+	<string>Krypto-Wallet</string>
 	<key>Current</key>
 	<string>Aktuell</string>
 	<key>Current account</key>
@@ -1025,6 +1027,8 @@
 	<key>DNS records</key>
 	<string>DNS records</string>
 	<key>Database</key>
+	<string>Datenbank</string>
+	<key>Database name</key>
 	<string>Datenbank</string>
 	<key>Date</key>
 	<string>Datum</string>
@@ -1496,6 +1500,8 @@
 	<string>Haben Sie das fehlende Ergebnis überprüft?</string>
 	<key>Heading</key>
 	<string>Überschrift</string>
+	<key>Hidden</key>
+	<string>Versteckt</string>
 	<key>Hidden fields differ: </key>
 	<string>Verborgene Felder unterscheiden sich: </string>
 	<key>Hidden message</key>
@@ -1834,6 +1840,8 @@
 	<string>Arbeitsbereich sperren</string>
 	<key>Locking pauses transfers; unlocking resumes them.</key>
 	<string>Sperren pausiert Übertragungen; Entsperren setzt sie fort.</string>
+	<key>Login</key>
+	<string>Anmeldedaten</string>
 	<key>Login identities</key>
 	<string>Anmeldeidentitäten</string>
 	<key>Login identity</key>
@@ -2336,8 +2344,6 @@
 	<string>Passwortgeschützt</string>
 	<key>Password, if required</key>
 	<string>Passwort, falls erforderlich</string>
-	<key>Passwords</key>
-	<string>Passwörter</string>
 	<key>Paste binding request</key>
 	<string>Bindungsanfrage einfügen</string>
 	<key>Paste dmsg-nearby/1: code</key>
@@ -4174,12 +4180,12 @@
 	<string>Wallet-Kontrollen</string>
 	<key>Wallet details and policy</key>
 	<string>Wallet-Details und -Richtlinien</string>
-	<key>Wallet secret</key>
-	<string>Brieftaschengeheimnis</string>
 	<key>Wallets</key>
 	<string>Geldbörsen</string>
 	<key>Weak credential</key>
 	<string>Schwache Qualifikation</string>
+	<key>Web address</key>
+	<string>Webadresse</string>
 	<key>Website</key>
 	<string>Website</string>
 	<key>Welcome back.</key>

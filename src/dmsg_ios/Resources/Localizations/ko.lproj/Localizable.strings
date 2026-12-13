@@ -980,6 +980,8 @@
 	<string>자격 증명 재사용</string>
 	<key>Credential rotation</key>
 	<string>자격증명 순환</string>
+	<key>Crypto wallet</key>
+	<string>암호화폐 지갑</string>
 	<key>Current</key>
 	<string>현재</string>
 	<key>Current account</key>
@@ -1025,6 +1027,8 @@
 	<key>DNS records</key>
 	<string>DNS records</string>
 	<key>Database</key>
+	<string>데이터베이스</string>
+	<key>Database name</key>
 	<string>데이터베이스</string>
 	<key>Date</key>
 	<string>날짜</string>
@@ -1496,6 +1500,8 @@
 	<string>누락된 결과를 검토하셨나요?</string>
 	<key>Heading</key>
 	<string>제목</string>
+	<key>Hidden</key>
+	<string>숨겨진</string>
 	<key>Hidden fields differ: </key>
 	<string>숨겨진 필드는 다릅니다. </string>
 	<key>Hidden message</key>
@@ -1834,6 +1840,8 @@
 	<string>작업 공간 잠금</string>
 	<key>Locking pauses transfers; unlocking resumes them.</key>
 	<string>잠그면 전송이 일시 중지되고 잠금을 해제하면 재개됩니다.</string>
+	<key>Login</key>
+	<string>로그인</string>
 	<key>Login identities</key>
 	<string>로그인 ID</string>
 	<key>Login identity</key>
@@ -2336,8 +2344,6 @@
 	<string>비밀번호로 보호됨</string>
 	<key>Password, if required</key>
 	<string>필요한 경우 비밀번호</string>
-	<key>Passwords</key>
-	<string>비밀번호</string>
 	<key>Paste binding request</key>
 	<string>붙여넣기 바인딩 요청</string>
 	<key>Paste dmsg-nearby/1: code</key>
@@ -4174,12 +4180,12 @@
 	<string>지갑 관리</string>
 	<key>Wallet details and policy</key>
 	<string>지갑 세부정보 및 정책</string>
-	<key>Wallet secret</key>
-	<string>지갑 비밀</string>
 	<key>Wallets</key>
 	<string>지갑</string>
 	<key>Weak credential</key>
 	<string>약한 자격 증명</string>
+	<key>Web address</key>
+	<string>웹 주소</string>
 	<key>Website</key>
 	<string>웹사이트</string>
 	<key>Welcome back.</key>

@@ -150,7 +150,7 @@ private struct VaultBrowseBar: View {
                     HStack(spacing: 6) {
                         scope("all", title: "All", symbol: "square.grid.2x2")
                         scope("favorites", title: "Favorites", symbol: "star")
-                        scope("login", title: "Passwords", symbol: "key")
+                        scope("login", title: "Login", symbol: "key")
                         scope("note", title: "Note", symbol: "note.text")
                         Menu {
                             ForEach(vaultKinds(), id: \.self) { kind in
@@ -207,7 +207,10 @@ private struct VaultFiltersView: View {
         Form {
             Picker("Type", selection: $model.vaultFilter) {
                 Text("All").tag("all"); Text("Favorites").tag("favorites")
-                ForEach(vaultKinds(), id: \.self) { Text(vaultKindName($0)).tag($0) }
+                Divider()
+                ForEach(vaultKinds(), id: \.self) { kind in
+                    Label(vaultKindName(kind), glyph: .vaultItem(kind)).tag(kind)
+                }
             }
             Picker("Sort", selection: $model.vaultSort) {
                 if !model.search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {

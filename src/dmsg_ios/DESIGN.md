@@ -86,7 +86,7 @@ The diagnosis behind it is the 2026-11-23 UI quality review.
 
 - Vault fields work as in Passwords: tapping the value copies it, a hidden value has its
   own eye button, and the `⋯` menu keeps the rarer actions (website, large type, field
-  reference). The header reads as one line, "Password · Synced".
+  reference). The header reads as one line, "Login · Synced".
 - Inputs carry their label above them; the placeholder appears only when it adds
   something ("Leave empty to keep existing value"). Generating a password is the wand
   button at the end of its field.

@@ -14,7 +14,7 @@ internal fun vaultFieldName(id: String): String = when (id) {
     "cardholder" -> str(R.string.vault_field_cardholder)
     "credential" -> str(R.string.vault_field_credential)
     "cvv" -> str(R.string.vault_field_cvv)
-    "database" -> str(R.string.text_database_7bc9ec0)
+    "database" -> str(R.string.vault_field_database)
     "email" -> str(R.string.text_email_6d5db1e)
     "engine" -> str(R.string.vault_field_engine)
     "expires" -> str(R.string.text_expires_12414d7)

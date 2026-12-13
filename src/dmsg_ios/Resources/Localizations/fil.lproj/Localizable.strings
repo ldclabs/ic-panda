@@ -980,6 +980,8 @@
 	<string>Ginamit muli ang kredensyal</string>
 	<key>Credential rotation</key>
 	<string>Pag-ikot ng kredensyal</string>
+	<key>Crypto wallet</key>
+	<string>Crypto wallet</string>
 	<key>Current</key>
 	<string>Kasalukuyan</string>
 	<key>Current account</key>
@@ -1025,6 +1027,8 @@
 	<key>DNS records</key>
 	<string>DNS records</string>
 	<key>Database</key>
+	<string>Database</string>
+	<key>Database name</key>
 	<string>Database</string>
 	<key>Date</key>
 	<string>Petsa</string>
@@ -1496,6 +1500,8 @@
 	<string>Nasuri mo na ba ang nawawalang kinalabasan?</string>
 	<key>Heading</key>
 	<string>Heading</string>
+	<key>Hidden</key>
+	<string>Nakatago</string>
 	<key>Hidden fields differ: </key>
 	<string>Naiiba ang mga nakatagong field: </string>
 	<key>Hidden message</key>
@@ -1834,6 +1840,8 @@
 	<string>I-lock ang workspace</string>
 	<key>Locking pauses transfers; unlocking resumes them.</key>
 	<string>Humihinto ang paglilipat kapag naka-lock at nagpapatuloy kapag na-unlock.</string>
+	<key>Login</key>
+	<string>Login</string>
 	<key>Login identities</key>
 	<string>Mga pagkakakilanlan sa pag-login</string>
 	<key>Login identity</key>
@@ -2336,8 +2344,6 @@
 	<string>Pinoprotektahan ng password</string>
 	<key>Password, if required</key>
 	<string>Password, kung kinakailangan</string>
-	<key>Passwords</key>
-	<string>Mga password</string>
 	<key>Paste binding request</key>
 	<string>Idikit ang nagbubuklod na kahilingan</string>
 	<key>Paste dmsg-nearby/1: code</key>
@@ -4174,12 +4180,12 @@
 	<string>Mga kontrol sa pitaka</string>
 	<key>Wallet details and policy</key>
 	<string>Mga detalye at patakaran sa wallet</string>
-	<key>Wallet secret</key>
-	<string>Sikreto ng pitaka</string>
 	<key>Wallets</key>
 	<string>Mga pitaka</string>
 	<key>Weak credential</key>
 	<string>Mahina ang kredensyal</string>
+	<key>Web address</key>
+	<string>Web address</string>
 	<key>Website</key>
 	<string>Website</string>
 	<key>Welcome back.</key>

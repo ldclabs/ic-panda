@@ -980,6 +980,8 @@
 	<string>Kimlik bilgileri yeniden kullanıldı</string>
 	<key>Credential rotation</key>
 	<string>Kimlik bilgisi rotasyonu</string>
+	<key>Crypto wallet</key>
+	<string>Kripto cüzdanı</string>
 	<key>Current</key>
 	<string>Mevcut</string>
 	<key>Current account</key>
@@ -1025,6 +1027,8 @@
 	<key>DNS records</key>
 	<string>DNS records</string>
 	<key>Database</key>
+	<string>Veritabanı</string>
+	<key>Database name</key>
 	<string>Veritabanı</string>
 	<key>Date</key>
 	<string>Tarih</string>
@@ -1496,6 +1500,8 @@
 	<string>Eksik sonucu incelediniz mi?</string>
 	<key>Heading</key>
 	<string>Başlık</string>
+	<key>Hidden</key>
+	<string>Gizli</string>
 	<key>Hidden fields differ: </key>
 	<string>Gizli alanlar farklılık gösterir: </string>
 	<key>Hidden message</key>
@@ -1834,6 +1840,8 @@
 	<string>Çalışma alanını kilitle</string>
 	<key>Locking pauses transfers; unlocking resumes them.</key>
 	<string>Kilitleme aktarımları duraklatır; kilit açılınca devam eder.</string>
+	<key>Login</key>
+	<string>Giriş</string>
 	<key>Login identities</key>
 	<string>Giriş kimlikleri</string>
 	<key>Login identity</key>
@@ -2336,8 +2344,6 @@
 	<string>Şifre korumalı</string>
 	<key>Password, if required</key>
 	<string>Gerekirse şifre</string>
-	<key>Passwords</key>
-	<string>Şifreler</string>
 	<key>Paste binding request</key>
 	<string>Bağlama isteğini yapıştır</string>
 	<key>Paste dmsg-nearby/1: code</key>
@@ -4174,12 +4180,12 @@
 	<string>Cüzdan kontrolleri</string>
 	<key>Wallet details and policy</key>
 	<string>Cüzdan ayrıntıları ve politikası</string>
-	<key>Wallet secret</key>
-	<string>Cüzdan sırrı</string>
 	<key>Wallets</key>
 	<string>Cüzdanlar</string>
 	<key>Weak credential</key>
 	<string>Zayıf kimlik bilgisi</string>
+	<key>Web address</key>
+	<string>Web adresi</string>
 	<key>Website</key>
 	<string>Web sitesi</string>
 	<key>Welcome back.</key>

@@ -1083,7 +1083,7 @@ export default {
     "legacySystem": "Systemdatensatz",
     "legacyDeleted": "(im alten Dienst gelöscht)",
     "typeNote": "Hinweis",
-    "typeLogin": "Anmelden",
+    "typeLogin": "Anmeldedaten",
     "typeApi": "API-Anmeldeinformationen",
     "typeKey": "Schlüssel",
     "username": "Benutzername",

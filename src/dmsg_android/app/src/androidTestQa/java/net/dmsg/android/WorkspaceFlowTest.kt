@@ -185,7 +185,7 @@ class WorkspaceFlowTest {
         val entry = compose.onNodeWithTag("browse-search-entry")
         val editor = compose.onNodeWithTag("browse-search-editor")
         compose.onNodeWithText("Favorites").performClick()
-        compose.onNodeWithText("Passwords").performClick()
+        compose.onNode(hasText("Login") and isSelectable()).performClick()
         entry.performClick()
         editor.performTextInput("Studio")
         editor.performImeAction()

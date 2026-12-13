@@ -1083,7 +1083,7 @@ export default {
     "legacySystem": "sistem kaydı",
     "legacyDeleted": "(eski hizmette silindi)",
     "typeNote": "Not",
-    "typeLogin": "Giriş yap",
+    "typeLogin": "Giriş",
     "typeApi": "API kimlik bilgisi",
     "typeKey": "Anahtar",
     "username": "Kullanıcı adı",

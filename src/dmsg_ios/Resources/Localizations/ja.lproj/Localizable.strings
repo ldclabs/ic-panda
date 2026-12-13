@@ -980,6 +980,8 @@
 	<string>認証情報の再利用</string>
 	<key>Credential rotation</key>
 	<string>資格情報のローテーション</string>
+	<key>Crypto wallet</key>
+	<string>暗号ウォレット</string>
 	<key>Current</key>
 	<string>現在</string>
 	<key>Current account</key>
@@ -1025,6 +1027,8 @@
 	<key>DNS records</key>
 	<string>DNS records</string>
 	<key>Database</key>
+	<string>データベース</string>
+	<key>Database name</key>
 	<string>データベース</string>
 	<key>Date</key>
 	<string>日付</string>
@@ -1496,6 +1500,8 @@
 	<string>不足している結果を確認しましたか?</string>
 	<key>Heading</key>
 	<string>見出し</string>
+	<key>Hidden</key>
+	<string>隠された</string>
 	<key>Hidden fields differ: </key>
 	<string>非表示フィールドは次のように異なります。 </string>
 	<key>Hidden message</key>
@@ -1834,6 +1840,8 @@
 	<string>ワークスペースをロックする</string>
 	<key>Locking pauses transfers; unlocking resumes them.</key>
 	<string>ロックすると転送は一時停止し、解除すると再開します。</string>
+	<key>Login</key>
+	<string>ログイン</string>
 	<key>Login identities</key>
 	<string>ログイン ID</string>
 	<key>Login identity</key>
@@ -2336,8 +2344,6 @@
 	<string>パスワードで保護されています</string>
 	<key>Password, if required</key>
 	<string>パスワード (必要な場合)</string>
-	<key>Passwords</key>
-	<string>パスワード</string>
 	<key>Paste binding request</key>
 	<string>バインディングリクエストの貼り付け</string>
 	<key>Paste dmsg-nearby/1: code</key>
@@ -4174,12 +4180,12 @@
 	<string>ウォレットのコントロール</string>
 	<key>Wallet details and policy</key>
 	<string>ウォレットの詳細とポリシー</string>
-	<key>Wallet secret</key>
-	<string>ウォレットの秘密</string>
 	<key>Wallets</key>
 	<string>財布</string>
 	<key>Weak credential</key>
 	<string>弱い認証情報</string>
+	<key>Web address</key>
+	<string>ウェブアドレス</string>
 	<key>Website</key>
 	<string>ウェブサイト</string>
 	<key>Welcome back.</key>

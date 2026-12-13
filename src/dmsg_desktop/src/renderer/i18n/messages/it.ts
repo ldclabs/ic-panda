@@ -1083,7 +1083,7 @@ export default {
     "legacySystem": "registro del sistema",
     "legacyDeleted": "(eliminato nel vecchio servizio)",
     "typeNote": "Nota",
-    "typeLogin": "Accedi",
+    "typeLogin": "Accesso",
     "typeApi": "Credenziale API",
     "typeKey": "Chiave",
     "username": "Nome utente",

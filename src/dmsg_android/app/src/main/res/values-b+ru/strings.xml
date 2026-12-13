@@ -36,7 +36,6 @@
     <string name="backup_selected_help" formatted="false">"Файлы копируются в облако только по вашему явному выбору."</string>
     <string name="backup_total_size" formatted="false">"Общий объём"</string>
     <string name="browse_filters" formatted="false">"Фильтры хранилища"</string>
-    <string name="browse_passwords" formatted="false">"Пароли"</string>
     <string name="cache_clearable" formatted="false">"Можно очистить"</string>
     <string name="cache_cleared" formatted="false">"Очищено"</string>
     <string name="cache_protected" formatted="false">"Защищено"</string>
@@ -1257,7 +1256,7 @@
     <string name="text_hardware_verification_is_unavailable_no_operation_was_approved_7078547" formatted="false">"Аппаратная проверка недоступна. Ни одна операция не одобрена."</string>
     <string name="text_have_you_checked_the_missing_outcome_311ca9c" formatted="false">"Вы проверили отсутствующий результат?"</string>
     <string name="text_hidden_conversations_46b7307" formatted="false">"Скрытые каналы"</string>
-    <string name="text_hidden_value_b28dd5f" formatted="false">"Скрытое значение"</string>
+    <string name="text_hidden_value_b28dd5f" formatted="false">"Скрытое"</string>
     <string name="text_hidden_values_differ_f604201" formatted="false">"Скрытые значения различаются"</string>
     <string name="text_hidden_values_stay_concealed_open_an_individual_version_to_reveal_e418210" formatted="false">"Скрытые значения остаются скрытыми. Откройте отдельную версию, чтобы показать поле."</string>
     <string name="text_hide_d2e660d" formatted="false">"Скрыть"</string>
@@ -1565,8 +1564,8 @@
     <string name="text_not_recorded_f28a3d3" formatted="false">"Не записано"</string>
     <string name="text_not_verified_e9586ea" formatted="false">"Не проверено"</string>
     <string name="text_not_yet_confirmed_b746f78" formatted="false">"Ещё не подтверждено"</string>
-    <string name="text_note_9917199" formatted="false">"Примечание"</string>
-    <string name="text_note_a907cbf" formatted="false">"Примечание"</string>
+    <string name="text_note_9917199" formatted="false">"Заметка"</string>
+    <string name="text_note_a907cbf" formatted="false">"Заметка"</string>
     <string name="text_notes_excluded_cfd2b9b" formatted="false">"Заметки исключены"</string>
     <string name="text_notes_f7df47b" formatted="false">"Заметки"</string>
     <string name="text_notes_included_0a3f128" formatted="false">"Включить заметки"</string>
@@ -2510,10 +2509,10 @@
     <string name="text_wallet_canister_id_a1a88b6" formatted="false">"ID канистера кошелька"</string>
     <string name="text_wallet_controls_8173ebf" formatted="false">"Управление кошельком"</string>
     <string name="text_wallet_proposal_45007ea" formatted="false">"Предложение кошелька"</string>
-    <string name="text_wallet_secret_58fc026" formatted="false">"Секрет кошелька"</string>
+    <string name="text_wallet_secret_58fc026" formatted="false">"Криптокошелёк"</string>
     <string name="text_weak_credential_30b45ef" formatted="false">"Слабые учётные данные"</string>
     <string name="text_website_ad80f52" formatted="false">"Сайт"</string>
-    <string name="text_website_bbb4521" formatted="false">"Сайт"</string>
+    <string name="text_website_bbb4521" formatted="false">"Веб-адрес"</string>
     <string name="text_website_claimed_by_app_ae298e3" formatted="false">"Сайт, заявленный приложением"</string>
     <string name="text_welcome_back_70da839" formatted="false">"С возвращением."</string>
     <string name="text_what_do_you_need_51c5d87" formatted="false">"Что вам нужно?"</string>
@@ -2588,6 +2587,7 @@
     <string name="vault_field_cardholder" formatted="false">"Владелец карты"</string>
     <string name="vault_field_credential" formatted="false">"Учётные данные"</string>
     <string name="vault_field_cvv" formatted="false">"CVV"</string>
+    <string name="vault_field_database" formatted="false">"База данных"</string>
     <string name="vault_field_engine" formatted="false">"Движок"</string>
     <string name="vault_field_expiry" formatted="false">"Срок действия"</string>
     <string name="vault_field_fingerprint" formatted="false">"Отпечаток"</string>
@@ -2604,6 +2604,7 @@
     <string name="vault_field_public_key" formatted="false">"Открытый ключ"</string>
     <string name="vault_field_purchased" formatted="false">"Дата покупки"</string>
     <string name="vault_field_username" formatted="false">"Имя пользователя"</string>
+    <string name="vault_kind_login" formatted="false">"Логин"</string>
     <string name="vault_loading" formatted="false">"Загрузка…"</string>
     <string name="vault_search_files" formatted="false">"Искать файлы"</string>
     <string name="widget_description" formatted="false">"Откройте приватное рабочее пространство. Данные аккаунтов здесь не показываются."</string>

@@ -29,7 +29,7 @@ import net.dmsg.android.core.*
 import net.dmsg.core.vaultKinds
 
 fun vaultKindName(kind: String): String = when (kind) {
-    "login" -> str(R.string.text_password_347d7fc); "api" -> str(R.string.text_api_credential_184807d); "key" -> str(R.string.text_key_4b6b6ae)
+    "login" -> str(R.string.vault_kind_login); "api" -> str(R.string.text_api_credential_184807d); "key" -> str(R.string.text_key_4b6b6ae)
     "ssh" -> str(R.string.text_ssh_key_b104eb4); "wallet" -> str(R.string.text_wallet_secret_58fc026); "card" -> str(R.string.text_payment_card_503ea8d)
     "identity" -> str(R.string.text_identity_1cadaac); "server" -> str(R.string.text_server_9770cd5); "database" -> str(R.string.text_database_7bc9ec0)
     "license" -> str(R.string.text_software_license_12e336e); else -> str(R.string.text_note_9917199)
@@ -153,7 +153,7 @@ fun vaultKindName(kind: String): String = when (kind) {
                                 changeQuery(VaultQuery(text = query.text, sort = query.sort, trash = query.trash))
                             }
                             BrowseChoice(str(R.string.text_favorites_960eb5d), query.favorites, toggle = true) { changeQuery(query.copy(favorites = !query.favorites)) }
-                            BrowseChoice(str(R.string.browse_passwords), query.kind == "login") { changeQuery(query.copy(kind = "login")) }
+                            BrowseChoice(vaultKindName("login"), query.kind == "login") { changeQuery(query.copy(kind = "login")) }
                             BrowseChoice(vaultKindName("note"), query.kind == "note") { changeQuery(query.copy(kind = "note")) }
                             val other = query.kind?.takeUnless { it == "login" || it == "note" }
                             MenuChoice(other?.let(::vaultKindName) ?: str(R.string.text_type_6172196), other != null) { close ->

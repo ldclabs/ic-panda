@@ -980,6 +980,8 @@
 	<string>Thông tin xác thực được sử dụng lại</string>
 	<key>Credential rotation</key>
 	<string>Xoay vòng thông tin xác thực</string>
+	<key>Crypto wallet</key>
+	<string>Ví tiền điện tử</string>
 	<key>Current</key>
 	<string>Hiện tại</string>
 	<key>Current account</key>
@@ -1025,6 +1027,8 @@
 	<key>DNS records</key>
 	<string>DNS records</string>
 	<key>Database</key>
+	<string>Cơ sở dữ liệu</string>
+	<key>Database name</key>
 	<string>Cơ sở dữ liệu</string>
 	<key>Date</key>
 	<string>Ngày</string>
@@ -1496,6 +1500,8 @@
 	<string>Bạn đã xem lại kết quả còn thiếu chưa?</string>
 	<key>Heading</key>
 	<string>Tiêu đề</string>
+	<key>Hidden</key>
+	<string>Ẩn</string>
 	<key>Hidden fields differ: </key>
 	<string>Các trường ẩn khác nhau: </string>
 	<key>Hidden message</key>
@@ -1834,6 +1840,8 @@
 	<string>Khóa không gian làm việc</string>
 	<key>Locking pauses transfers; unlocking resumes them.</key>
 	<string>Khóa sẽ tạm dừng truyền; mở khóa sẽ tiếp tục.</string>
+	<key>Login</key>
+	<string>Đăng nhập</string>
 	<key>Login identities</key>
 	<string>Danh tính đăng nhập</string>
 	<key>Login identity</key>
@@ -2336,8 +2344,6 @@
 	<string>Mật khẩu được bảo vệ</string>
 	<key>Password, if required</key>
 	<string>Mật khẩu, nếu được yêu cầu</string>
-	<key>Passwords</key>
-	<string>Mật khẩu</string>
 	<key>Paste binding request</key>
 	<string>Dán yêu cầu ràng buộc</string>
 	<key>Paste dmsg-nearby/1: code</key>
@@ -4174,12 +4180,12 @@
 	<string>Kiểm soát ví</string>
 	<key>Wallet details and policy</key>
 	<string>Chi tiết và chính sách ví</string>
-	<key>Wallet secret</key>
-	<string>Bí mật ví</string>
 	<key>Wallets</key>
 	<string>Ví</string>
 	<key>Weak credential</key>
 	<string>Thông tin xác thực yếu</string>
+	<key>Web address</key>
+	<string>Địa chỉ web</string>
 	<key>Website</key>
 	<string>Trang web</string>
 	<key>Welcome back.</key>

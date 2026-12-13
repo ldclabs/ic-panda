@@ -36,7 +36,6 @@
     <string name="backup_selected_help" formatted="false">"لا تُنسخ الملفات احتياطيًا إلا عندما تختار ذلك صراحةً."</string>
     <string name="backup_total_size" formatted="false">"الحجم الإجمالي"</string>
     <string name="browse_filters" formatted="false">"عوامل تصفية الخزنة"</string>
-    <string name="browse_passwords" formatted="false">"كلمات المرور"</string>
     <string name="cache_clearable" formatted="false">"يمكن مسحه"</string>
     <string name="cache_cleared" formatted="false">"تم مسحه"</string>
     <string name="cache_protected" formatted="false">"محمي"</string>
@@ -1041,7 +1040,7 @@
     <string name="text_dao_governance_8b8d8f9" formatted="false">"حوكمة DAO"</string>
     <string name="text_dao_proposals_can_upgrade_on_chain_code_app_and_cloud_service_rel_24439eb" formatted="false">"يمكن لمقترحات DAO ترقية الشفرة على السلسلة. تُدار إصدارات التطبيق والخدمة السحابية بشكل منفصل، لذا يظل كلاهما جزءًا مما تثق به."</string>
     <string name="text_dark_0bea023" formatted="false">"داكن"</string>
-    <string name="text_database_7bc9ec0" formatted="false">"قاعدة البيانات"</string>
+    <string name="text_database_7bc9ec0" formatted="false">"قاعدة بيانات"</string>
     <string name="text_date_5da2748" formatted="false">"تاريخ"</string>
     <string name="text_delegation_starts_when_the_service_issues_the_credential_its_stat_1e20149" formatted="false">"يبدأ التفويض عندما تُصدر الخدمة بيانات الاعتماد. يُتحقق من حالته عند قراءته مجددًا."</string>
     <string name="text_delete_5b87532" formatted="false">"حذف"</string>
@@ -1257,7 +1256,7 @@
     <string name="text_hardware_verification_is_unavailable_no_operation_was_approved_7078547" formatted="false">"التحقق العتادي غير متاح. لم تتم الموافقة على أي عملية."</string>
     <string name="text_have_you_checked_the_missing_outcome_311ca9c" formatted="false">"هل تحقّقت من النتيجة المفقودة؟"</string>
     <string name="text_hidden_conversations_46b7307" formatted="false">"القنوات المخفية"</string>
-    <string name="text_hidden_value_b28dd5f" formatted="false">"قيمة مخفية"</string>
+    <string name="text_hidden_value_b28dd5f" formatted="false">"مخفي"</string>
     <string name="text_hidden_values_differ_f604201" formatted="false">"القيم المخفية مختلفة"</string>
     <string name="text_hidden_values_stay_concealed_open_an_individual_version_to_reveal_e418210" formatted="false">"تبقى القيم المخفية مستترة. افتح إصدارًا منفردًا لكشف حقل."</string>
     <string name="text_hide_d2e660d" formatted="false">"إخفاء"</string>
@@ -1360,7 +1359,7 @@
     <string name="text_keep_transfer_6c3b2ef" formatted="false">"الإبقاء على النقل"</string>
     <string name="text_keep_what_matters_private_2a3adeb" formatted="false">"حافظ على خصوصية ما يهمك."</string>
     <string name="text_keep_your_changes_01fdac5" formatted="false">"الاحتفاظ بتغييراتك؟"</string>
-    <string name="text_key_4b6b6ae" formatted="false">"المفتاح"</string>
+    <string name="text_key_4b6b6ae" formatted="false">"مفتاح"</string>
     <string name="text_key_label_666f49a" formatted="false">"تسمية المفتاح"</string>
     <string name="text_keys_on_this_device_4d35fcf" formatted="false">"المفاتيح على هذا الجهاز"</string>
     <string name="text_known_accounts_f4d4ed2" formatted="false">"الحسابات المعروفة"</string>
@@ -2510,10 +2509,10 @@
     <string name="text_wallet_canister_id_a1a88b6" formatted="false">"معرّف حاوية المحفظة"</string>
     <string name="text_wallet_controls_8173ebf" formatted="false">"إدارة المحفظة"</string>
     <string name="text_wallet_proposal_45007ea" formatted="false">"مقترح محفظة"</string>
-    <string name="text_wallet_secret_58fc026" formatted="false">"سر المحفظة"</string>
+    <string name="text_wallet_secret_58fc026" formatted="false">"محفظة عملات رقمية"</string>
     <string name="text_weak_credential_30b45ef" formatted="false">"بيانات اعتماد ضعيفة"</string>
     <string name="text_website_ad80f52" formatted="false">"الموقع"</string>
-    <string name="text_website_bbb4521" formatted="false">"الموقع"</string>
+    <string name="text_website_bbb4521" formatted="false">"عنوان ويب"</string>
     <string name="text_website_claimed_by_app_ae298e3" formatted="false">"الموقع الذي يدّعيه التطبيق"</string>
     <string name="text_welcome_back_70da839" formatted="false">"أهلًا بعودتك."</string>
     <string name="text_what_do_you_need_51c5d87" formatted="false">"ماذا تحتاج؟"</string>
@@ -2588,6 +2587,7 @@
     <string name="vault_field_cardholder" formatted="false">"حامل البطاقة"</string>
     <string name="vault_field_credential" formatted="false">"بيانات الاعتماد"</string>
     <string name="vault_field_cvv" formatted="false">"رمز CVV"</string>
+    <string name="vault_field_database" formatted="false">"قاعدة البيانات"</string>
     <string name="vault_field_engine" formatted="false">"المحرّك"</string>
     <string name="vault_field_expiry" formatted="false">"تاريخ الانتهاء"</string>
     <string name="vault_field_fingerprint" formatted="false">"البصمة"</string>
@@ -2604,6 +2604,7 @@
     <string name="vault_field_public_key" formatted="false">"المفتاح العام"</string>
     <string name="vault_field_purchased" formatted="false">"تاريخ الشراء"</string>
     <string name="vault_field_username" formatted="false">"اسم المستخدم"</string>
+    <string name="vault_kind_login" formatted="false">"بيانات دخول"</string>
     <string name="vault_loading" formatted="false">"جارٍ التحميل…"</string>
     <string name="vault_search_files" formatted="false">"البحث في الملفات"</string>
     <string name="widget_description" formatted="false">"افتح مساحة عمل خاصة. لا يُعرض هنا أي محتوى من الحساب."</string>

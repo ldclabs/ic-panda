@@ -980,6 +980,8 @@
 	<string>শংসাপত্র পুনরায় ব্যবহার করা হয়েছে</string>
 	<key>Credential rotation</key>
 	<string>শংসাপত্র ঘূর্ণন</string>
+	<key>Crypto wallet</key>
+	<string>ক্রিপ্টো ওয়ালেট</string>
 	<key>Current</key>
 	<string>কারেন্ট</string>
 	<key>Current account</key>
@@ -1025,6 +1027,8 @@
 	<key>DNS records</key>
 	<string>DNS records</string>
 	<key>Database</key>
+	<string>ডাটাবেস</string>
+	<key>Database name</key>
 	<string>ডাটাবেস</string>
 	<key>Date</key>
 	<string>তারিখ</string>
@@ -1496,6 +1500,8 @@
 	<string>আপনি কি অনুপস্থিত ফলাফল পর্যালোচনা করেছেন?</string>
 	<key>Heading</key>
 	<string>শিরোনাম</string>
+	<key>Hidden</key>
+	<string>লুকানো</string>
 	<key>Hidden fields differ: </key>
 	<string>লুকানো ক্ষেত্রগুলি আলাদা: </string>
 	<key>Hidden message</key>
@@ -1834,6 +1840,8 @@
 	<string>কর্মক্ষেত্র লক করুন</string>
 	<key>Locking pauses transfers; unlocking resumes them.</key>
 	<string>লক করলে স্থানান্তর বিরতি নেয়, আনলক করলে আবার শুরু হয়।</string>
+	<key>Login</key>
+	<string>লগইন</string>
 	<key>Login identities</key>
 	<string>লগইন পরিচয়</string>
 	<key>Login identity</key>
@@ -2336,8 +2344,6 @@
 	<string>পাসওয়ার্ড সুরক্ষিত</string>
 	<key>Password, if required</key>
 	<string>পাসওয়ার্ড, প্রয়োজন হলে</string>
-	<key>Passwords</key>
-	<string>পাসওয়ার্ড</string>
 	<key>Paste binding request</key>
 	<string>পেস্ট বাঁধাই অনুরোধ</string>
 	<key>Paste dmsg-nearby/1: code</key>
@@ -4174,12 +4180,12 @@
 	<string>ওয়ালেট নিয়ন্ত্রণ</string>
 	<key>Wallet details and policy</key>
 	<string>ওয়ালেটের বিবরণ এবং নীতি</string>
-	<key>Wallet secret</key>
-	<string>মানিব্যাগ গোপন</string>
 	<key>Wallets</key>
 	<string>ওয়ালেট</string>
 	<key>Weak credential</key>
 	<string>দুর্বল শংসাপত্র</string>
+	<key>Web address</key>
+	<string>ওয়েব ঠিকানা</string>
 	<key>Website</key>
 	<string>ওয়েবসাইট</string>
 	<key>Welcome back.</key>

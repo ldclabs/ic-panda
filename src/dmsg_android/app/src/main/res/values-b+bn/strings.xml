@@ -36,7 +36,6 @@
     <string name="backup_selected_help" formatted="false">"ফাইলগুলি শুধুমাত্র তখনই ব্যাক আপ করা হয় যখন আপনি স্পষ্টভাবে এটি করতে চান৷"</string>
     <string name="backup_total_size" formatted="false">"মোট আকার"</string>
     <string name="browse_filters" formatted="false">"ভল্ট ফিল্টার"</string>
-    <string name="browse_passwords" formatted="false">"পাসওয়ার্ড"</string>
     <string name="cache_clearable" formatted="false">"মোছা যাবে"</string>
     <string name="cache_cleared" formatted="false">"মোছা হয়েছে"</string>
     <string name="cache_protected" formatted="false">"সুরক্ষিত"</string>
@@ -1257,7 +1256,7 @@
     <string name="text_hardware_verification_is_unavailable_no_operation_was_approved_7078547" formatted="false">"হার্ডওয়্যার যাচাই করা যাচ্ছে না। কোনো কাজ অনুমোদিত হয়নি।"</string>
     <string name="text_have_you_checked_the_missing_outcome_311ca9c" formatted="false">"হারিয়ে যাওয়া ফল যাচাই করেছেন?"</string>
     <string name="text_hidden_conversations_46b7307" formatted="false">"লুকানো চ্যানেল"</string>
-    <string name="text_hidden_value_b28dd5f" formatted="false">"লুকানো মান"</string>
+    <string name="text_hidden_value_b28dd5f" formatted="false">"লুকানো"</string>
     <string name="text_hidden_values_differ_f604201" formatted="false">"লুকানো মান আলাদা"</string>
     <string name="text_hidden_values_stay_concealed_open_an_individual_version_to_reveal_e418210" formatted="false">"লুকানো মান গোপনই থাকে। ফিল্ড দেখাতে একটি সংস্করণ খুলুন।"</string>
     <string name="text_hide_d2e660d" formatted="false">"লুকান"</string>
@@ -2510,10 +2509,10 @@
     <string name="text_wallet_canister_id_a1a88b6" formatted="false">"ওয়ালেট canister আইডি"</string>
     <string name="text_wallet_controls_8173ebf" formatted="false">"ওয়ালেট নিয়ন্ত্রণ"</string>
     <string name="text_wallet_proposal_45007ea" formatted="false">"ওয়ালেট প্রস্তাব"</string>
-    <string name="text_wallet_secret_58fc026" formatted="false">"মানিব্যাগ গোপন"</string>
+    <string name="text_wallet_secret_58fc026" formatted="false">"ক্রিপ্টো ওয়ালেট"</string>
     <string name="text_weak_credential_30b45ef" formatted="false">"দুর্বল শংসাপত্র"</string>
     <string name="text_website_ad80f52" formatted="false">"ওয়েবসাইট"</string>
-    <string name="text_website_bbb4521" formatted="false">"ওয়েবসাইট"</string>
+    <string name="text_website_bbb4521" formatted="false">"ওয়েব ঠিকানা"</string>
     <string name="text_website_claimed_by_app_ae298e3" formatted="false">"অ্যাপের দাবি করা ওয়েবসাইট"</string>
     <string name="text_welcome_back_70da839" formatted="false">"আবার স্বাগতম।"</string>
     <string name="text_what_do_you_need_51c5d87" formatted="false">"আপনার কী দরকার?"</string>
@@ -2588,6 +2587,7 @@
     <string name="vault_field_cardholder" formatted="false">"কার্ডধারী"</string>
     <string name="vault_field_credential" formatted="false">"শংসাপত্র"</string>
     <string name="vault_field_cvv" formatted="false">"সিভিভি"</string>
+    <string name="vault_field_database" formatted="false">"ডাটাবেস"</string>
     <string name="vault_field_engine" formatted="false">"ইঞ্জিন"</string>
     <string name="vault_field_expiry" formatted="false">"মেয়াদ শেষ"</string>
     <string name="vault_field_fingerprint" formatted="false">"আঙুলের ছাপ"</string>
@@ -2604,6 +2604,7 @@
     <string name="vault_field_public_key" formatted="false">"সর্বজনীন কী"</string>
     <string name="vault_field_purchased" formatted="false">"ক্রয় করা হয়েছে"</string>
     <string name="vault_field_username" formatted="false">"ব্যবহারকারীর নাম"</string>
+    <string name="vault_kind_login" formatted="false">"লগইন"</string>
     <string name="vault_loading" formatted="false">"লোড হচ্ছে…"</string>
     <string name="vault_search_files" formatted="false">"ফাইল অনুসন্ধান করুন"</string>
     <string name="widget_description" formatted="false">"ব্যক্তিগত কর্মক্ষেত্র খুলুন। এখানে অ্যাকাউন্টের বিষয়বস্তু দেখানো হয় না।"</string>

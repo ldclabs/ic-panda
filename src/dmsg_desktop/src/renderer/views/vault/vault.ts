@@ -83,6 +83,17 @@ export const fieldTypeLabel: Record<FieldType, Label> = {
   otp: 'fieldTypeOtp'
 }
 
+export const fieldTypeIcon: Record<FieldType, Glyph> = {
+  text: 'text',
+  concealed: 'password',
+  url: 'link',
+  email: 'mail',
+  phone: 'phone',
+  date: 'calendar-day',
+  month: 'calendar-month',
+  otp: 'otp'
+}
+
 /** The names of the templates' own fields, by ID; a field with a label of its own shows that. */
 export const fieldLabel: Record<string, Label> = {
   username: 'username',

@@ -110,6 +110,33 @@ final class VisualBaselineTests: XCTestCase {
         }
     }
 
+    func testVaultEditorMenus() {
+        for look in looks {
+            let app = launch(look)
+            let add = app.buttons["vault.add"]
+            XCTAssertTrue(add.waitForExistence(timeout: 10), look.name)
+            add.tap()
+            let form = app.collectionViews["vault.edit.form"]
+            XCTAssertTrue(form.waitForExistence(timeout: 5), look.name)
+            let typeButton = app.buttons["vault.edit.type"]
+            for _ in 0..<4 where !typeButton.isHittable { form.swipeUp() }
+            XCTAssertTrue(typeButton.waitForExistence(timeout: 5), look.name)
+            typeButton.tap()
+            shot(app, look, "vault-item-types")
+            // Dismiss menu by selecting the first item (Login)
+            let loginLabel = ["zh-Hans": "登录信息", "ar": "بيانات دخول"][look.language] ?? "Login"
+            let loginButton = app.buttons[loginLabel].firstMatch
+            if loginButton.waitForExistence(timeout: 3) { loginButton.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.1)).tap() }
+            let addField = app.descendants(matching: .any).matching(identifier: "vault.edit.add-field").firstMatch
+            for _ in 0..<8 where !addField.exists || !addField.isHittable { form.swipeUp() }
+            XCTAssertTrue(addField.exists, look.name)
+            addField.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            XCTAssertTrue(app.buttons["vault.edit.add-field.concealed"].waitForExistence(timeout: 5), look.name)
+            shot(app, look, "vault-field-types")
+            app.terminate()
+        }
+    }
+
     private func launch(_ look: Look, _ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = look.arguments + extra

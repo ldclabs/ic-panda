@@ -1085,7 +1085,7 @@ export default {
     "typeNote": "نوٹ",
     "typeLogin": "لاگ ان",
     "typeApi": "API اسناد",
-    "typeKey": "چابی",
+    "typeKey": "کلید",
     "username": "صارف کا نام",
     "secret": "خفیہ معلومات",
     "tags": "ٹیگز",

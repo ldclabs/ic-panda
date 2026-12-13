@@ -980,6 +980,8 @@
 	<string>Bukti kelayakan digunakan semula</string>
 	<key>Credential rotation</key>
 	<string>Putaran kelayakan</string>
+	<key>Crypto wallet</key>
+	<string>Dompet kripto</string>
 	<key>Current</key>
 	<string>Semasa</string>
 	<key>Current account</key>
@@ -1025,6 +1027,8 @@
 	<key>DNS records</key>
 	<string>DNS records</string>
 	<key>Database</key>
+	<string>Pangkalan data</string>
+	<key>Database name</key>
 	<string>Pangkalan data</string>
 	<key>Date</key>
 	<string>Tarikh</string>
@@ -1496,6 +1500,8 @@
 	<string>Adakah anda telah menyemak hasil yang hilang?</string>
 	<key>Heading</key>
 	<string>Tajuk</string>
+	<key>Hidden</key>
+	<string>Tersembunyi</string>
 	<key>Hidden fields differ: </key>
 	<string>Medan tersembunyi berbeza: </string>
 	<key>Hidden message</key>
@@ -1834,6 +1840,8 @@
 	<string>Kunci ruang kerja</string>
 	<key>Locking pauses transfers; unlocking resumes them.</key>
 	<string>Penguncian menjeda pemindahan; buka kunci untuk menyambung.</string>
+	<key>Login</key>
+	<string>Log masuk</string>
 	<key>Login identities</key>
 	<string>Identiti log masuk</string>
 	<key>Login identity</key>
@@ -2336,8 +2344,6 @@
 	<string>Kata laluan dilindungi</string>
 	<key>Password, if required</key>
 	<string>Kata laluan, jika diperlukan</string>
-	<key>Passwords</key>
-	<string>Kata laluan</string>
 	<key>Paste binding request</key>
 	<string>Tampal permintaan mengikat</string>
 	<key>Paste dmsg-nearby/1: code</key>
@@ -4174,12 +4180,12 @@
 	<string>Kawalan dompet</string>
 	<key>Wallet details and policy</key>
 	<string>Butiran dan dasar dompet</string>
-	<key>Wallet secret</key>
-	<string>Rahsia dompet</string>
 	<key>Wallets</key>
 	<string>Dompet</string>
 	<key>Weak credential</key>
 	<string>Tauliah yang lemah</string>
+	<key>Web address</key>
+	<string>Alamat web</string>
 	<key>Website</key>
 	<string>Laman web</string>
 	<key>Welcome back.</key>

@@ -1083,7 +1083,7 @@ export default {
     "legacySystem": "सिस्टम रिकार्ड",
     "legacyDeleted": "(पुरानी सेवा में हटा दिया गया)",
     "typeNote": "नोट",
-    "typeLogin": "लॉग इन करें",
+    "typeLogin": "लॉगिन",
     "typeApi": "API क्रेडेंशियल",
     "typeKey": "कुंजी",
     "username": "उपयोगकर्ता नाम",

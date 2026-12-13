@@ -36,7 +36,6 @@
     <string name="backup_selected_help" formatted="false">"只有你明确选择时，才会备份文件。"</string>
     <string name="backup_total_size" formatted="false">"总大小"</string>
     <string name="browse_filters" formatted="false">"筛选"</string>
-    <string name="browse_passwords" formatted="false">"密码"</string>
     <string name="cache_clearable" formatted="false">"预计可清理"</string>
     <string name="cache_cleared" formatted="false">"已清理"</string>
     <string name="cache_protected" formatted="false">"受保护"</string>
@@ -1257,7 +1256,7 @@
     <string name="text_hardware_verification_is_unavailable_no_operation_was_approved_7078547" formatted="false">"硬件验证暂不可用，操作未获批准。"</string>
     <string name="text_have_you_checked_the_missing_outcome_311ca9c" formatted="false">"已核对无法获取的结果？"</string>
     <string name="text_hidden_conversations_46b7307" formatted="false">"隐藏频道"</string>
-    <string name="text_hidden_value_b28dd5f" formatted="false">"隐藏值"</string>
+    <string name="text_hidden_value_b28dd5f" formatted="false">"隐藏"</string>
     <string name="text_hidden_values_differ_f604201" formatted="false">"隐藏值存在差异"</string>
     <string name="text_hidden_values_stay_concealed_open_an_individual_version_to_reveal_e418210" formatted="false">"隐藏值保持遮蔽，请打开具体版本后按需显示。"</string>
     <string name="text_hide_d2e660d" formatted="false">"隐藏"</string>
@@ -1270,7 +1269,7 @@
     <string name="text_i_completed_this_step_40b1a3e" formatted="false">"我已完成此步骤"</string>
     <string name="text_i_have_secured_wallet_access_and_external_credentials_6899552" formatted="false">"我已妥善保留钱包访问及外部凭证"</string>
     <string name="text_id_of_the_device_to_replace_7d565df" formatted="false">"将替换的设备 ID"</string>
-    <string name="text_identity_1cadaac" formatted="false">"身份"</string>
+    <string name="text_identity_1cadaac" formatted="false">"身份信息"</string>
     <string name="text_identity_and_security_b4f1b0c" formatted="false">"身份与安全"</string>
     <string name="text_if_all_authorized_devices_are_lost_recovering_your_login_does_not_01fe5e2" formatted="false">"如果丢失全部授权设备，仅恢复登录身份不能恢复加密内容。"</string>
     <string name="text_if_you_enable_background_reminders_this_edition_can_use_google_fi_0942ee1" formatted="false">"启用后台提醒后，此版本可使用 Google Firebase Cloud Messaging 与 Play Integrity。Google 会处理应用、设备和投递元数据，并接收请求摘要，不接收 dMsg 内容或账号 ID。我们的服务将安装与令牌关联到你已同意的账号，共用令牌可能关联这些账号的投递。登记未续期会到期。可在 dMsg 中关闭本机提醒，Android 系统设置也会控制通知展示。"</string>
@@ -2510,10 +2509,10 @@
     <string name="text_wallet_canister_id_a1a88b6" formatted="false">"钱包 Canister ID"</string>
     <string name="text_wallet_controls_8173ebf" formatted="false">"钱包控制"</string>
     <string name="text_wallet_proposal_45007ea" formatted="false">"钱包提案"</string>
-    <string name="text_wallet_secret_58fc026" formatted="false">"钱包秘密"</string>
+    <string name="text_wallet_secret_58fc026" formatted="false">"加密钱包"</string>
     <string name="text_weak_credential_30b45ef" formatted="false">"弱凭据"</string>
     <string name="text_website_ad80f52" formatted="false">"官方网站"</string>
-    <string name="text_website_bbb4521" formatted="false">"网站"</string>
+    <string name="text_website_bbb4521" formatted="false">"网址"</string>
     <string name="text_website_claimed_by_app_ae298e3" formatted="false">"应用声明的网站"</string>
     <string name="text_welcome_back_70da839" formatted="false">"欢迎回来。"</string>
     <string name="text_what_do_you_need_51c5d87" formatted="false">"你需要什么文件？"</string>
@@ -2588,6 +2587,7 @@
     <string name="vault_field_cardholder" formatted="false">"持卡人"</string>
     <string name="vault_field_credential" formatted="false">"凭据"</string>
     <string name="vault_field_cvv" formatted="false">"安全码（CVV）"</string>
+    <string name="vault_field_database" formatted="false">"数据库名"</string>
     <string name="vault_field_engine" formatted="false">"数据库引擎"</string>
     <string name="vault_field_expiry" formatted="false">"有效期"</string>
     <string name="vault_field_fingerprint" formatted="false">"指纹"</string>
@@ -2604,6 +2604,7 @@
     <string name="vault_field_public_key" formatted="false">"公钥"</string>
     <string name="vault_field_purchased" formatted="false">"购买日期"</string>
     <string name="vault_field_username" formatted="false">"用户名"</string>
+    <string name="vault_kind_login" formatted="false">"登录信息"</string>
     <string name="vault_loading" formatted="false">"正在读取…"</string>
     <string name="vault_search_files" formatted="false">"搜索文件"</string>
     <string name="widget_description" formatted="false">"打开私密工作区，此处不展示账号内容。"</string>

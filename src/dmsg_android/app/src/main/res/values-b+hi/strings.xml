@@ -36,7 +36,6 @@
     <string name="backup_selected_help" formatted="false">"फ़ाइलों का बैकअप तभी लिया जाता है जब आप स्पष्ट रूप से ऐसा करना चुनते हैं।"</string>
     <string name="backup_total_size" formatted="false">"कुल आकार"</string>
     <string name="browse_filters" formatted="false">"वॉल्ट फ़िल्टर"</string>
-    <string name="browse_passwords" formatted="false">"पासवर्ड"</string>
     <string name="cache_clearable" formatted="false">"हटाने योग्य"</string>
     <string name="cache_cleared" formatted="false">"हटाया गया"</string>
     <string name="cache_protected" formatted="false">"सुरक्षित"</string>
@@ -1257,7 +1256,7 @@
     <string name="text_hardware_verification_is_unavailable_no_operation_was_approved_7078547" formatted="false">"हार्डवेयर सत्यापन उपलब्ध नहीं है। कोई कार्रवाई मंज़ूर नहीं हुई।"</string>
     <string name="text_have_you_checked_the_missing_outcome_311ca9c" formatted="false">"क्या गायब परिणाम जाँच लिया है?"</string>
     <string name="text_hidden_conversations_46b7307" formatted="false">"छिपे हुए चैनल"</string>
-    <string name="text_hidden_value_b28dd5f" formatted="false">"छिपा हुआ मूल्य"</string>
+    <string name="text_hidden_value_b28dd5f" formatted="false">"छिपा हुआ"</string>
     <string name="text_hidden_values_differ_f604201" formatted="false">"छिपे मान अलग हैं"</string>
     <string name="text_hidden_values_stay_concealed_open_an_individual_version_to_reveal_e418210" formatted="false">"छिपे मान छिपे ही रहते हैं। फ़ील्ड दिखाने के लिए कोई एक संस्करण खोलें।"</string>
     <string name="text_hide_d2e660d" formatted="false">"छिपाओ"</string>
@@ -2510,10 +2509,10 @@
     <string name="text_wallet_canister_id_a1a88b6" formatted="false">"वॉलेट canister आईडी"</string>
     <string name="text_wallet_controls_8173ebf" formatted="false">"वॉलेट नियंत्रण"</string>
     <string name="text_wallet_proposal_45007ea" formatted="false">"वॉलेट प्रस्ताव"</string>
-    <string name="text_wallet_secret_58fc026" formatted="false">"बटुआ रहस्य"</string>
+    <string name="text_wallet_secret_58fc026" formatted="false">"क्रिप्टो वॉलेट"</string>
     <string name="text_weak_credential_30b45ef" formatted="false">"कमजोर साख"</string>
     <string name="text_website_ad80f52" formatted="false">"वेबसाइट"</string>
-    <string name="text_website_bbb4521" formatted="false">"वेबसाइट"</string>
+    <string name="text_website_bbb4521" formatted="false">"वेब पता"</string>
     <string name="text_website_claimed_by_app_ae298e3" formatted="false">"ऐप द्वारा बताई वेबसाइट"</string>
     <string name="text_welcome_back_70da839" formatted="false">"पुनः स्वागत है."</string>
     <string name="text_what_do_you_need_51c5d87" formatted="false">"आपको क्या चाहिए?"</string>
@@ -2588,6 +2587,7 @@
     <string name="vault_field_cardholder" formatted="false">"कार्डधारक"</string>
     <string name="vault_field_credential" formatted="false">"साख"</string>
     <string name="vault_field_cvv" formatted="false">"सी.वी.वी"</string>
+    <string name="vault_field_database" formatted="false">"डेटाबेस"</string>
     <string name="vault_field_engine" formatted="false">"इंजन"</string>
     <string name="vault_field_expiry" formatted="false">"समाप्ति"</string>
     <string name="vault_field_fingerprint" formatted="false">"फ़िंगरप्रिंट"</string>
@@ -2604,6 +2604,7 @@
     <string name="vault_field_public_key" formatted="false">"सार्वजनिक कुंजी"</string>
     <string name="vault_field_purchased" formatted="false">"खरीदा गया"</string>
     <string name="vault_field_username" formatted="false">"उपयोगकर्ता नाम"</string>
+    <string name="vault_kind_login" formatted="false">"लॉगिन"</string>
     <string name="vault_loading" formatted="false">"लोड हो रहा है…"</string>
     <string name="vault_search_files" formatted="false">"फ़ाइलें खोजें"</string>
     <string name="widget_description" formatted="false">"निजी कार्यक्षेत्र खोलें। यहाँ खाते की सामग्री नहीं दिखती।"</string>

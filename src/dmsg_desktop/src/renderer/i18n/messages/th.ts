@@ -1083,7 +1083,7 @@ export default {
     "legacySystem": "บันทึกระบบ",
     "legacyDeleted": "(ลบไปแล้วในบริการเก่า)",
     "typeNote": "หมายเหตุ",
-    "typeLogin": "เข้าสู่ระบบ",
+    "typeLogin": "ข้อมูลเข้าสู่ระบบ",
     "typeApi": "หนังสือรับรอง API",
     "typeKey": "คีย์",
     "username": "ชื่อผู้ใช้",

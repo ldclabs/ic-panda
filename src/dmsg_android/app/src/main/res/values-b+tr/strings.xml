@@ -36,7 +36,6 @@
     <string name="backup_selected_help" formatted="false">"Dosyalar yalnızca açıkça bunu yapmayı seçtiğinizde yedeklenir."</string>
     <string name="backup_total_size" formatted="false">"Toplam boyut"</string>
     <string name="browse_filters" formatted="false">"Kasa filtreleri"</string>
-    <string name="browse_passwords" formatted="false">"Şifreler"</string>
     <string name="cache_clearable" formatted="false">"Temizlenebilir"</string>
     <string name="cache_cleared" formatted="false">"Temizlendi"</string>
     <string name="cache_protected" formatted="false">"Korunan"</string>
@@ -1257,7 +1256,7 @@
     <string name="text_hardware_verification_is_unavailable_no_operation_was_approved_7078547" formatted="false">"Donanım doğrulaması kullanılamıyor. Hiçbir işlem onaylanmadı."</string>
     <string name="text_have_you_checked_the_missing_outcome_311ca9c" formatted="false">"Eksik sonucu kontrol ettiniz mi?"</string>
     <string name="text_hidden_conversations_46b7307" formatted="false">"Gizli kanallar"</string>
-    <string name="text_hidden_value_b28dd5f" formatted="false">"Gizli değer"</string>
+    <string name="text_hidden_value_b28dd5f" formatted="false">"Gizli"</string>
     <string name="text_hidden_values_differ_f604201" formatted="false">"Gizli değerler farklı"</string>
     <string name="text_hidden_values_stay_concealed_open_an_individual_version_to_reveal_e418210" formatted="false">"Gizli değerler kapalı kalır. Alanı görmek için tek bir sürümü açın."</string>
     <string name="text_hide_d2e660d" formatted="false">"Gizle"</string>
@@ -2510,10 +2509,10 @@
     <string name="text_wallet_canister_id_a1a88b6" formatted="false">"Cüzdan canister Kimliği"</string>
     <string name="text_wallet_controls_8173ebf" formatted="false">"Cüzdan kontrolleri"</string>
     <string name="text_wallet_proposal_45007ea" formatted="false">"Cüzdan teklifi"</string>
-    <string name="text_wallet_secret_58fc026" formatted="false">"Cüzdan sırrı"</string>
+    <string name="text_wallet_secret_58fc026" formatted="false">"Kripto cüzdanı"</string>
     <string name="text_weak_credential_30b45ef" formatted="false">"Zayıf kimlik bilgisi"</string>
     <string name="text_website_ad80f52" formatted="false">"Web sitesi"</string>
-    <string name="text_website_bbb4521" formatted="false">"Web sitesi"</string>
+    <string name="text_website_bbb4521" formatted="false">"Web adresi"</string>
     <string name="text_website_claimed_by_app_ae298e3" formatted="false">"Uygulamanın belirttiği web sitesi"</string>
     <string name="text_welcome_back_70da839" formatted="false">"Tekrar hoş geldiniz."</string>
     <string name="text_what_do_you_need_51c5d87" formatted="false">"Neye ihtiyacınız var?"</string>
@@ -2588,6 +2587,7 @@
     <string name="vault_field_cardholder" formatted="false">"Kart sahibi"</string>
     <string name="vault_field_credential" formatted="false">"Kimlik bilgisi"</string>
     <string name="vault_field_cvv" formatted="false">"Özgeçmiş"</string>
+    <string name="vault_field_database" formatted="false">"Veritabanı"</string>
     <string name="vault_field_engine" formatted="false">"Motor"</string>
     <string name="vault_field_expiry" formatted="false">"Son kullanma tarihi"</string>
     <string name="vault_field_fingerprint" formatted="false">"Parmak izi"</string>
@@ -2604,6 +2604,7 @@
     <string name="vault_field_public_key" formatted="false">"Genel Anahtar"</string>
     <string name="vault_field_purchased" formatted="false">"Satın alındı"</string>
     <string name="vault_field_username" formatted="false">"Kullanıcı adı"</string>
+    <string name="vault_kind_login" formatted="false">"Giriş"</string>
     <string name="vault_loading" formatted="false">"Yükleniyor…"</string>
     <string name="vault_search_files" formatted="false">"Dosyaları arayın"</string>
     <string name="widget_description" formatted="false">"Özel çalışma alanı açın. Burada hesap içeriği gösterilmez."</string>

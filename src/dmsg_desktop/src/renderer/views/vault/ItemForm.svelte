@@ -21,6 +21,7 @@
     fieldChanges,
     fieldLabel,
     fieldName,
+    fieldTypeIcon,
     fieldTypeLabel,
     fieldTypes,
     generates,
@@ -301,7 +302,9 @@
     <DropdownMenu.Portal>
       <DropdownMenu.Content align="start" sideOffset={4} class={cn(menuContentClass, 'min-w-48')} data-testid="field-add-menu">
         {#each fieldTypes as type (type)}
-          <DropdownMenu.Item class={menuItemClass} onSelect={() => add(type)} data-value={type}>{t(fieldTypeLabel[type])}</DropdownMenu.Item>
+          <DropdownMenu.Item class={menuItemClass} onSelect={() => add(type)} data-value={type}>
+            <span class="flex items-center gap-2"><Icon name={fieldTypeIcon[type]} class="text-faint" />{t(fieldTypeLabel[type])}</span>
+          </DropdownMenu.Item>
         {/each}
       </DropdownMenu.Content>
     </DropdownMenu.Portal>

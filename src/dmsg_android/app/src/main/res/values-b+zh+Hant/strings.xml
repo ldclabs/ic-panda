@@ -36,7 +36,6 @@
     <string name="backup_selected_help" formatted="false">"只有你明確選擇時，才會備份檔案。"</string>
     <string name="backup_total_size" formatted="false">"總大小"</string>
     <string name="browse_filters" formatted="false">"保險庫篩選"</string>
-    <string name="browse_passwords" formatted="false">"密碼"</string>
     <string name="cache_clearable" formatted="false">"預計可清理"</string>
     <string name="cache_cleared" formatted="false">"已清理"</string>
     <string name="cache_protected" formatted="false">"受保護"</string>
@@ -1041,7 +1040,7 @@
     <string name="text_dao_governance_8b8d8f9" formatted="false">"DAO 治理"</string>
     <string name="text_dao_proposals_can_upgrade_on_chain_code_app_and_cloud_service_rel_24439eb" formatted="false">"DAO 提案可以升級鏈上程式碼。應用和雲服務的釋出由獨立流程運營，兩者都屬於信任邊界。"</string>
     <string name="text_dark_0bea023" formatted="false">"深色"</string>
-    <string name="text_database_7bc9ec0" formatted="false">"資料庫名"</string>
+    <string name="text_database_7bc9ec0" formatted="false">"資料庫"</string>
     <string name="text_date_5da2748" formatted="false">"日期"</string>
     <string name="text_delegation_starts_when_the_service_issues_the_credential_its_stat_1e20149" formatted="false">"委託從服務簽發憑證時生效，重新讀取時核查其當前狀態。"</string>
     <string name="text_delete_5b87532" formatted="false">"刪除"</string>
@@ -1257,7 +1256,7 @@
     <string name="text_hardware_verification_is_unavailable_no_operation_was_approved_7078547" formatted="false">"硬體驗證暫不可用，操作未獲批准。"</string>
     <string name="text_have_you_checked_the_missing_outcome_311ca9c" formatted="false">"已核對無法獲取的結果？"</string>
     <string name="text_hidden_conversations_46b7307" formatted="false">"隱藏頻道"</string>
-    <string name="text_hidden_value_b28dd5f" formatted="false">"隱藏值"</string>
+    <string name="text_hidden_value_b28dd5f" formatted="false">"隱藏"</string>
     <string name="text_hidden_values_differ_f604201" formatted="false">"隱藏值存在差異"</string>
     <string name="text_hidden_values_stay_concealed_open_an_individual_version_to_reveal_e418210" formatted="false">"隱藏值保持遮蔽，請開啟具體版本後按需顯示。"</string>
     <string name="text_hide_d2e660d" formatted="false">"隱藏"</string>
@@ -2510,10 +2509,10 @@
     <string name="text_wallet_canister_id_a1a88b6" formatted="false">"錢包 canister ID"</string>
     <string name="text_wallet_controls_8173ebf" formatted="false">"錢包管理"</string>
     <string name="text_wallet_proposal_45007ea" formatted="false">"錢包提案"</string>
-    <string name="text_wallet_secret_58fc026" formatted="false">"錢包秘密"</string>
+    <string name="text_wallet_secret_58fc026" formatted="false">"加密錢包"</string>
     <string name="text_weak_credential_30b45ef" formatted="false">"憑據強度不足"</string>
     <string name="text_website_ad80f52" formatted="false">"網站"</string>
-    <string name="text_website_bbb4521" formatted="false">"網站"</string>
+    <string name="text_website_bbb4521" formatted="false">"網址"</string>
     <string name="text_website_claimed_by_app_ae298e3" formatted="false">"應用宣告的網站"</string>
     <string name="text_welcome_back_70da839" formatted="false">"歡迎回來。"</string>
     <string name="text_what_do_you_need_51c5d87" formatted="false">"你需要什麼檔案？"</string>
@@ -2588,6 +2587,7 @@
     <string name="vault_field_cardholder" formatted="false">"持卡人"</string>
     <string name="vault_field_credential" formatted="false">"憑據"</string>
     <string name="vault_field_cvv" formatted="false">"安全碼（CVV）"</string>
+    <string name="vault_field_database" formatted="false">"資料庫名"</string>
     <string name="vault_field_engine" formatted="false">"資料庫引擎"</string>
     <string name="vault_field_expiry" formatted="false">"有效期"</string>
     <string name="vault_field_fingerprint" formatted="false">"指紋"</string>
@@ -2604,6 +2604,7 @@
     <string name="vault_field_public_key" formatted="false">"公鑰"</string>
     <string name="vault_field_purchased" formatted="false">"購買日期"</string>
     <string name="vault_field_username" formatted="false">"使用者名稱"</string>
+    <string name="vault_kind_login" formatted="false">"登入資訊"</string>
     <string name="vault_loading" formatted="false">"正在讀取…"</string>
     <string name="vault_search_files" formatted="false">"搜尋檔案"</string>
     <string name="widget_description" formatted="false">"開啟私密工作區，此處不展示賬號內容。"</string>

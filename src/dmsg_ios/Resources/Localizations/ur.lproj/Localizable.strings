@@ -980,6 +980,8 @@
 	<string>اسناد کو دوبارہ استعمال کیا گیا</string>
 	<key>Credential rotation</key>
 	<string>سندی گردش</string>
+	<key>Crypto wallet</key>
+	<string>کرپٹو والیٹ</string>
 	<key>Current</key>
 	<string>کرنٹ</string>
 	<key>Current account</key>
@@ -1025,6 +1027,8 @@
 	<key>DNS records</key>
 	<string>DNS records</string>
 	<key>Database</key>
+	<string>ڈیٹا بیس</string>
+	<key>Database name</key>
 	<string>ڈیٹا بیس</string>
 	<key>Date</key>
 	<string>تاریخ</string>
@@ -1496,6 +1500,8 @@
 	<string>کیا آپ نے گمشدہ نتائج کا جائزہ لیا ہے؟</string>
 	<key>Heading</key>
 	<string>سرخی</string>
+	<key>Hidden</key>
+	<string>پوشیدہ</string>
 	<key>Hidden fields differ: </key>
 	<string>پوشیدہ فیلڈز مختلف ہیں: </string>
 	<key>Hidden message</key>
@@ -1834,6 +1840,8 @@
 	<string>کام کی جگہ کو مقفل کریں</string>
 	<key>Locking pauses transfers; unlocking resumes them.</key>
 	<string>لاک کرنے سے منتقلی رکتی ہے، ان لاک کرنے پر بحال ہوتی ہے۔</string>
+	<key>Login</key>
+	<string>لاگ ان</string>
 	<key>Login identities</key>
 	<string>لاگ ان کی شناخت</string>
 	<key>Login identity</key>
@@ -2336,8 +2344,6 @@
 	<string>پاس ورڈ محفوظ ہے</string>
 	<key>Password, if required</key>
 	<string>پاس ورڈ، اگر ضرورت ہو</string>
-	<key>Passwords</key>
-	<string>پاس ورڈز</string>
 	<key>Paste binding request</key>
 	<string>بائنڈنگ کی درخواست چسپاں کریں</string>
 	<key>Paste dmsg-nearby/1: code</key>
@@ -4174,12 +4180,12 @@
 	<string>والیٹ کنٹرولز</string>
 	<key>Wallet details and policy</key>
 	<string>والیٹ کی تفصیلات اور پالیسی</string>
-	<key>Wallet secret</key>
-	<string>بٹوے کا راز</string>
 	<key>Wallets</key>
 	<string>بٹوے</string>
 	<key>Weak credential</key>
 	<string>کمزور سند</string>
+	<key>Web address</key>
+	<string>ویب ایڈریس</string>
 	<key>Website</key>
 	<string>ویب سائٹ</string>
 	<key>Welcome back.</key>

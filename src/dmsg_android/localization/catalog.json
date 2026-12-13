@@ -699,11 +699,6 @@
     "zh-Hans": "筛选",
     "ios": "Filters"
   },
-  "browse_passwords": {
-    "en": "Passwords",
-    "zh-Hans": "密码",
-    "ios": "Passwords"
-  },
   "text_account_4ab56e9": {
     "en": "Account",
     "ios": "Account"
@@ -3652,9 +3647,9 @@
     "zh-Hans": "隐藏频道"
   },
   "text_hidden_value_b28dd5f": {
-    "en": "Hidden value",
-    "zh-Hans": "隐藏值",
-    "ios": "Hidden value"
+    "en": "Hidden",
+    "zh-Hans": "隐藏",
+    "ios": "Hidden"
   },
   "text_hidden_values_differ_f604201": {
     "en": "Hidden values differ",
@@ -3710,7 +3705,7 @@
   },
   "text_identity_1cadaac": {
     "en": "Identity",
-    "zh-Hans": "身份",
+    "zh-Hans": "身份信息",
     "ios": "Identity"
   },
   "text_identity_and_security_b4f1b0c": {
@@ -9162,9 +9157,9 @@
     "zh-Hans": "钱包提案"
   },
   "text_wallet_secret_58fc026": {
-    "en": "Wallet secret",
-    "zh-Hans": "钱包秘密",
-    "ios": "Wallet secret"
+    "en": "Crypto wallet",
+    "zh-Hans": "加密钱包",
+    "ios": "Crypto wallet"
   },
   "text_weak_credential_30b45ef": {
     "en": "Weak credential",
@@ -9177,9 +9172,9 @@
     "ios": "Website"
   },
   "text_website_bbb4521": {
-    "en": "Website",
-    "zh-Hans": "网站",
-    "ios": "Website"
+    "en": "Web address",
+    "zh-Hans": "网址",
+    "ios": "Web address"
   },
   "text_website_claimed_by_app_ae298e3": {
     "en": "Website claimed by app",
@@ -9462,6 +9457,11 @@
     "zh-Hans": "安全码（CVV）",
     "ios": "Cvv"
   },
+  "vault_field_database": {
+    "en": "Database",
+    "zh-Hans": "数据库名",
+    "ios": "Database name"
+  },
   "vault_field_engine": {
     "en": "Engine",
     "zh-Hans": "数据库引擎",
@@ -9541,6 +9541,11 @@
     "en": "Username",
     "zh-Hans": "用户名",
     "ios": "Username"
+  },
+  "vault_kind_login": {
+    "en": "Login",
+    "zh-Hans": "登录信息",
+    "ios": "Login"
   },
   "vault_loading": {
     "en": "Loading…",

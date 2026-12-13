@@ -980,6 +980,8 @@
 	<string>Identifiant réutilisé</string>
 	<key>Credential rotation</key>
 	<string>Rotation des identifiants</string>
+	<key>Crypto wallet</key>
+	<string>Portefeuille crypto</string>
 	<key>Current</key>
 	<string>Actuel</string>
 	<key>Current account</key>
@@ -1025,6 +1027,8 @@
 	<key>DNS records</key>
 	<string>DNS records</string>
 	<key>Database</key>
+	<string>Base de données</string>
+	<key>Database name</key>
 	<string>Base de données</string>
 	<key>Date</key>
 	<string>Date</string>
@@ -1496,6 +1500,8 @@
 	<string>Avez-vous vérifié le résultat manquant ?</string>
 	<key>Heading</key>
 	<string>Titre</string>
+	<key>Hidden</key>
+	<string>Masqué</string>
 	<key>Hidden fields differ: </key>
 	<string>Les champs masqués diffèrent : </string>
 	<key>Hidden message</key>
@@ -1834,6 +1840,8 @@
 	<string>Verrouiller l’espace de travail</string>
 	<key>Locking pauses transfers; unlocking resumes them.</key>
 	<string>Le verrouillage suspend les transferts ; le déverrouillage les reprend.</string>
+	<key>Login</key>
+	<string>Identifiants</string>
 	<key>Login identities</key>
 	<string>Identités de connexion</string>
 	<key>Login identity</key>
@@ -2145,7 +2153,7 @@
 	<key>Not verified</key>
 	<string>Identité non vérifiée</string>
 	<key>Note</key>
-	<string>Remarque</string>
+	<string>Note</string>
 	<key>Notes</key>
 	<string>Notes</string>
 	<key>Nothing above the dust limit can move through this path yet.</key>
@@ -2336,8 +2344,6 @@
 	<string>Protégé par mot de passe</string>
 	<key>Password, if required</key>
 	<string>Mot de passe, si nécessaire</string>
-	<key>Passwords</key>
-	<string>Mots de passe</string>
 	<key>Paste binding request</key>
 	<string>Coller la demande de rattachement</string>
 	<key>Paste dmsg-nearby/1: code</key>
@@ -4174,12 +4180,12 @@
 	<string>Gestion du portefeuille</string>
 	<key>Wallet details and policy</key>
 	<string>Détails et politique du portefeuille</string>
-	<key>Wallet secret</key>
-	<string>Secret de portefeuille</string>
 	<key>Wallets</key>
 	<string>Portefeuilles</string>
 	<key>Weak credential</key>
 	<string>Identifiant faible</string>
+	<key>Web address</key>
+	<string>Adresse web</string>
 	<key>Website</key>
 	<string>Site web</string>
 	<key>Welcome back.</key>

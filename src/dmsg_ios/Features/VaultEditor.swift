@@ -133,7 +133,9 @@ struct VaultEditor: View {
                     }
                     if entry.itemID == nil {
                         Picker("Type", selection: form.kind) {
-                            ForEach(vaultKinds(), id: \.self) { Text(vaultKindName($0)).tag($0) }
+                            ForEach(vaultKinds(), id: \.self) { kind in
+                                Label(vaultKindName(kind), glyph: .vaultItem(kind)).tag(kind)
+                            }
                         }.accessibilityIdentifier("vault.edit.type")
                     }
                     Toggle("Favorite", isOn: form.favorite)
@@ -160,8 +162,8 @@ struct VaultEditor: View {
                     }
                     if !editMode.isEditing {
                         Menu {
-                            addField("Text", kind: "text"); addField("Hidden value", kind: "concealed")
-                            addField("Website", kind: "url"); addField("Email", kind: "email"); addField("Phone", kind: "phone")
+                            addField("Text", kind: "text"); addField("Hidden", kind: "concealed")
+                            addField("Web address", kind: "url"); addField("Email", kind: "email"); addField("Phone", kind: "phone")
                             addField("Date", kind: "date"); addField("Month", kind: "month"); addField("TOTP / 2FA", kind: "otp")
                         } label: {
                             Label("Add field", systemImage: "plus")
@@ -250,7 +252,7 @@ struct VaultEditor: View {
     }
 
     private func addField(_ title: LocalizedStringKey, kind: String) -> some View {
-        Button(title) {
+        Button(title, systemImage: vaultFieldKindSymbol(kind)) {
             customizingFields = true
             let id = "field_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(16).lowercased()
             draft.fields.append(.init(id: id,

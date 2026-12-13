@@ -1083,7 +1083,7 @@ export default {
     "legacySystem": "rekord ng system",
     "legacyDeleted": "(tinanggal sa lumang serbisyo)",
     "typeNote": "Tandaan",
-    "typeLogin": "Mag-login",
+    "typeLogin": "Login",
     "typeApi": "Kredensyal ng API",
     "typeKey": "Susi",
     "username": "User name",

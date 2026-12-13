@@ -980,6 +980,8 @@
 	<string>Kredensial digunakan kembali</string>
 	<key>Credential rotation</key>
 	<string>Rotasi kredensial</string>
+	<key>Crypto wallet</key>
+	<string>Dompet kripto</string>
 	<key>Current</key>
 	<string>Saat ini</string>
 	<key>Current account</key>
@@ -1025,6 +1027,8 @@
 	<key>DNS records</key>
 	<string>DNS records</string>
 	<key>Database</key>
+	<string>Basis data</string>
+	<key>Database name</key>
 	<string>Basis data</string>
 	<key>Date</key>
 	<string>Tanggal</string>
@@ -1496,6 +1500,8 @@
 	<string>Sudahkah Anda meninjau hasil yang hilang?</string>
 	<key>Heading</key>
 	<string>Judul</string>
+	<key>Hidden</key>
+	<string>Tersembunyi</string>
 	<key>Hidden fields differ: </key>
 	<string>Bidang tersembunyi berbeda: </string>
 	<key>Hidden message</key>
@@ -1834,6 +1840,8 @@
 	<string>Kunci ruang kerja</string>
 	<key>Locking pauses transfers; unlocking resumes them.</key>
 	<string>Penguncian menjeda transfer; membuka kunci melanjutkannya.</string>
+	<key>Login</key>
+	<string>Login</string>
 	<key>Login identities</key>
 	<string>Identitas masuk</string>
 	<key>Login identity</key>
@@ -2336,8 +2344,6 @@
 	<string>Dilindungi kata sandi</string>
 	<key>Password, if required</key>
 	<string>Kata sandi, jika diperlukan</string>
-	<key>Passwords</key>
-	<string>Kata sandi</string>
 	<key>Paste binding request</key>
 	<string>Tempel permintaan pengikatan</string>
 	<key>Paste dmsg-nearby/1: code</key>
@@ -3293,7 +3299,7 @@
 	<key>Sent, but not delivered to %@.</key>
 	<string>Terkirim, tetapi tidak sampai ke %@.</string>
 	<key>Server</key>
-	<string>Pelayan</string>
+	<string>Server</string>
 	<key>Service acceptance does not mean the recipient has read your letter.</key>
 	<string>Penerimaan oleh layanan tidak berarti penerima telah membaca surat Anda.</string>
 	<key>Session code</key>
@@ -4174,12 +4180,12 @@
 	<string>Kontrol dompet</string>
 	<key>Wallet details and policy</key>
 	<string>Detail dan kebijakan dompet</string>
-	<key>Wallet secret</key>
-	<string>Rahasia dompet</string>
 	<key>Wallets</key>
 	<string>Dompet</string>
 	<key>Weak credential</key>
 	<string>Kredensial yang lemah</string>
+	<key>Web address</key>
+	<string>Alamat web</string>
 	<key>Website</key>
 	<string>Situs web</string>
 	<key>Welcome back.</key>

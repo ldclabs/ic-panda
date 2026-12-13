@@ -980,6 +980,8 @@
 	<string>Credencial reutilizada</string>
 	<key>Credential rotation</key>
 	<string>Rotação de credenciais</string>
+	<key>Crypto wallet</key>
+	<string>Carteira cripto</string>
 	<key>Current</key>
 	<string>Atual</string>
 	<key>Current account</key>
@@ -1025,6 +1027,8 @@
 	<key>DNS records</key>
 	<string>DNS records</string>
 	<key>Database</key>
+	<string>Banco de dados</string>
+	<key>Database name</key>
 	<string>Banco de dados</string>
 	<key>Date</key>
 	<string>Data</string>
@@ -1496,6 +1500,8 @@
 	<string>Você revisou o resultado ausente?</string>
 	<key>Heading</key>
 	<string>Título</string>
+	<key>Hidden</key>
+	<string>Oculto</string>
 	<key>Hidden fields differ: </key>
 	<string>Os campos ocultos diferem: </string>
 	<key>Hidden message</key>
@@ -1834,6 +1840,8 @@
 	<string>Bloquear espaço de trabalho</string>
 	<key>Locking pauses transfers; unlocking resumes them.</key>
 	<string>Bloquear pausa as transferências; desbloquear retoma.</string>
+	<key>Login</key>
+	<string>Login</string>
 	<key>Login identities</key>
 	<string>Identidades de login</string>
 	<key>Login identity</key>
@@ -2336,8 +2344,6 @@
 	<string>Protegido por senha</string>
 	<key>Password, if required</key>
 	<string>Senha, se necessário</string>
-	<key>Passwords</key>
-	<string>Senhas</string>
 	<key>Paste binding request</key>
 	<string>Colar solicitação de vinculação</string>
 	<key>Paste dmsg-nearby/1: code</key>
@@ -4174,12 +4180,12 @@
 	<string>Controles de carteira</string>
 	<key>Wallet details and policy</key>
 	<string>Detalhes e política da carteira</string>
-	<key>Wallet secret</key>
-	<string>Segredo da carteira</string>
 	<key>Wallets</key>
 	<string>Carteiras</string>
 	<key>Weak credential</key>
 	<string>Credencial fraca</string>
+	<key>Web address</key>
+	<string>Endereço da web</string>
 	<key>Website</key>
 	<string>Site</string>
 	<key>Welcome back.</key>
