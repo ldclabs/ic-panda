@@ -4,6 +4,16 @@ The app version and build number are set in [app/build.gradle.kts](app/build.gra
 
 ## 2.2.2
 
+### Build 26 — 2026-12-13
+
+- Fix vault and list pagination across screens: keep already-loaded vault pages
+  across same-query refreshes, preserve loaded channel history and anchored
+  search windows across background reloads and re-entry (while refreshing the
+  channel on re-entry without replacing the anchored window), show progress and
+  disable bottom pagination buttons while loading, and guard concurrent
+  pagination in `MessageCoordinator`, `NotificationCoordinator` and
+  `SecretToolsCoordinator`.
+
 ### Build 25 — 2026-12-13
 
 - Persist encrypted offline drafts and editor checkpoints across Vault, Channels

@@ -7,6 +7,18 @@ tracked separately. Build and device-test evidence is recorded in
 
 ## 2.2.2
 
+### Build 55 — 2026-12-13
+
+- Fix vault and list pagination across screens: replace `Group` with `ZStack`
+  in `LoadMoreRow` so toggling loading state inside a SwiftUI `List` no longer
+  swaps row identity and cancels `.task(id:)` in a loop, remove duplicate
+  `ProgressView` rows above `LoadMoreRow` in `VaultView` and `VaultTrashView`,
+  deduplicate appended pages and add re-entrancy guards across Vault, Trash,
+  Picker, Reminders, Secret Activity and channel search, reset stale vault
+  pagination state on lock or account switch, drive `ConversationView`'s
+  earlier-message trigger from both message count and cursor, and reset
+  `VaultTrashView` on Retry when no further pages remain.
+
 ### Build 54 — 2026-12-13
 
 - Persist encrypted offline drafts and editor checkpoints across Vault, Channels
