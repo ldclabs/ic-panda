@@ -468,7 +468,8 @@ struct MessagesView: View {
             )
             guard searchKey == key, let index = richGroups.firstIndex(where: { $0.channelId == channel && $0.nextBefore == before }) else { return }
             let filtered = page.hits.filter { !key.blocked.contains($0.message.account) }
-            richGroups[index].hits += filtered
+            let existing = Set(richGroups[index].hits.map(\.sequence))
+            richGroups[index].hits += filtered.filter { !existing.contains($0.sequence) }
             richGroups[index].nextBefore = page.hasMore ? page.nextBefore : nil
         } catch { if searchKey == key && !Task.isCancelled { searchFailed = true } }
     }

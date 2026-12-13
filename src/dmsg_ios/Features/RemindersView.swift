@@ -109,6 +109,7 @@ struct RemindersView: View {
 
     private func load(more: Bool = false) async {
         guard !selected.isEmpty else { items = []; next = nil; return }
+        guard !more || (!loading && next != nil) else { return }
         let current = scope, offset = more ? next ?? 0 : 0
         let token = UUID(); request = token
         if itemScope != selected { items = []; next = nil; itemScope = selected }
@@ -124,8 +125,14 @@ struct RemindersView: View {
             guard let engine = model.engine else { return }
             let page: ReminderPage = try model.decode(try await engine.notificationItems(selected: selected, offset: offset))
             guard scope == current, request == token, !Task.isCancelled else { return }
-            items = more ? items + page.items : page.items; next = page.next
-        } catch { if scope == current && !Task.isCancelled { failed = true } }
+            if more {
+                let existing = Set(items.map(\.id))
+                items += page.items.filter { !existing.contains($0.id) }
+            } else {
+                items = page.items
+            }
+            next = page.next
+        } catch { if scope == current && request == token && !Task.isCancelled { failed = true } }
     }
 }
 

@@ -759,4 +759,17 @@ final class VaultUITests: XCTestCase {
         XCTAssertTrue(calendarAgain.isHittable)
         capture(app, "Empty optional fields remain available in the editor")
     }
+
+    func testVaultLoadsNextPageAsynchronouslyWhenScrollingToEnd() {
+        let app = launch(["--ui-vault-async-load"])
+        XCTAssertTrue(app.buttons["vault.item.fixture-github"].waitForExistence(timeout: 5))
+        let last = app.buttons["vault.item.fixture-rich-9"]
+        let list = app.collectionViews.firstMatch
+        for _ in 0..<25 where !last.exists {
+            if list.exists { list.swipeUp(velocity: .fast) } else { app.swipeUp(velocity: .fast) }
+        }
+        XCTAssertTrue(last.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["vault.more"].exists)
+        capture(app, "Vault second page loaded asynchronously")
+    }
 }

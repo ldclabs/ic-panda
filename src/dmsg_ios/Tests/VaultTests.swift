@@ -1,4 +1,6 @@
 import XCTest
+import SwiftUI
+import UIKit
 @preconcurrency import DMsgCore
 @testable import dMsg
 
@@ -178,5 +180,69 @@ final class VaultTests: XCTestCase {
         XCTAssertEqual(vaultFieldKindTitle("otp"), "TOTP / 2FA")
         XCTAssertEqual(vaultFieldName("database"), String(localized: "Database name"))
         XCTAssertEqual(Set(vaultKinds().map(AppGlyph.vaultItem)).count, vaultKinds().count)
+    }
+
+    func testPickerDeduplicatesItemsThatShiftAcrossPageBoundaries() async throws {
+        let model = SessionModel(); model.loadFixtures()
+        let first = try XCTUnwrap(model.vault.first), next = try XCTUnwrap(model.vault.dropFirst().first)
+        let search = VaultPickerSearch()
+        await search.load { _, offset in
+            XCTAssertEqual(offset, 0); return VaultPage(generation: 1, items: [first], hasMore: true)
+        }
+        await search.load { _, offset in
+            XCTAssertEqual(offset, 1); return VaultPage(generation: 1, items: [first, next], hasMore: false)
+        }
+        XCTAssertEqual(search.items.map(\.id), [first.id, next.id])
+    }
+
+    func testLoadMoreRowInListCompletesAsyncPaginationWithoutCancelling() async throws {
+        let pager = LoadMoreTestPager()
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let host = UIHostingController(rootView: LoadMoreTestHostList(pager: pager))
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 600)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; window.rootViewController = nil }
+
+        let deadline = ContinuousClock.now + .seconds(3)
+        while pager.count < 180 && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        XCTAssertEqual(pager.count, 180)
+        XCTAssertEqual(pager.completed, 2)
+        XCTAssertEqual(pager.cancelled, 0)
+    }
+}
+
+@MainActor @Observable
+private final class LoadMoreTestPager {
+    var working = false
+    var count = 60
+    var cancelled = 0
+    var completed = 0
+
+    func loadNext() async {
+        guard !working, count < 180 else { return }
+        working = true
+        defer { working = false }
+        do { try await Task.sleep(for: .milliseconds(50)) }
+        catch { cancelled += 1; return }
+        guard !Task.isCancelled else { cancelled += 1; return }
+        completed += 1
+        count += 60
+    }
+}
+
+private struct LoadMoreTestHostList: View {
+    let pager: LoadMoreTestPager
+
+    var body: some View {
+        List {
+            Text("Item")
+            if pager.count < 180 {
+                LoadMoreRow(working: pager.working, trigger: pager.count) { await pager.loadNext() }
+            }
+        }
     }
 }

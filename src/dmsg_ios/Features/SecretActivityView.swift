@@ -6,6 +6,8 @@ struct SecretActivityView: View {
     @State private var next: String?
     @State private var loaded = false
     @State private var failed = false
+    @State private var loading = false
+    @State private var request: UUID?
     @State private var working = false
     @State private var cancelling: ApprovalView?
     @State private var reviewing: ApprovalView?
@@ -28,7 +30,7 @@ struct SecretActivityView: View {
             if !loaded { ProgressView() }
             else if entries.isEmpty && failed { Button("Retry loading activity") { Task { await load(reset: true) } } }
             else if entries.isEmpty { ContentUnavailableView("No activity on this device", systemImage: "clock") }
-            if next != nil { LoadMoreRow(title: "Load earlier activity", working: working, trigger: entries.count) { await load(reset: false) } }
+            if next != nil { LoadMoreRow(title: "Load earlier activity", working: loading || working, trigger: entries.count) { await load(reset: false) } }
         }.privateScreen().navigationTitle("Activity on this device").navigationBarTitleDisplayMode(.inline).task { await load(reset: true) }.refreshable { await load(reset: true) }
             .confirmationDialog("Cancel this pending request?", isPresented: Binding(get: { cancelling != nil }, set: { if !$0 { cancelling = nil } })) {
                 Button("Cancel request", role: .destructive) { if let entry = cancelling { Task { await act(entry, reviewed: false) } } }
@@ -42,16 +44,20 @@ struct SecretActivityView: View {
         #if DEBUG
         if model.uiTesting && model.engine == nil { loaded = true; failed = true; return }
         #endif
-        guard let engine = model.engine else { return }; let epoch = model.epoch
+        guard let engine = model.engine else { return }
+        guard reset || (!loading && next != nil) else { return }
+        let epoch = model.epoch, token = UUID()
+        request = token; loading = true
+        defer { if request == token { loading = false } }
         do {
             let snapshot = try await engine.secretActivity(before: reset ? nil : next, limit: 40)
-            guard epoch == model.epoch, !Task.isCancelled else { return }
+            guard epoch == model.epoch, request == token, !Task.isCancelled else { return }
             let page: SecretActivityPage = try model.decode(snapshot)
             if reset { entries = page.items } else {
                 let existing = Set(entries.map(\.id)); entries += page.items.filter { !existing.contains($0.id) }
             }
             next = page.next; loaded = true; failed = false
-        } catch { if epoch == model.epoch { loaded = true; failed = true; model.report(error) } }
+        } catch { if epoch == model.epoch && request == token && !Task.isCancelled { loaded = true; failed = true; model.report(error) } }
     }
     private func act(_ entry: ApprovalView, reviewed: Bool) async {
         cancelling = nil; reviewing = nil

@@ -226,14 +226,16 @@ struct SettingsField<Content: View>: View {
 
 /// Reaching the end of a list loads the next page. The button stays for
 /// VoiceOver and for retrying a page that failed.
-struct LoadMoreRow: View {
+struct LoadMoreRow<Trigger: Equatable>: View {
     var title: LocalizedStringKey = "Load more"
     var working = false
-    let trigger: Int
+    let trigger: Trigger
     let load: @MainActor () async -> Void
 
     var body: some View {
-        Group {
+        // Keep one concrete container so toggling `working` never replaces the
+        // List row identity and cancels the in-flight `.task(id: trigger)`.
+        ZStack {
             if working { ProgressView() }
             else { Button(title) { Task { await load() } } }
         }.frame(maxWidth: .infinity, minHeight: 44)

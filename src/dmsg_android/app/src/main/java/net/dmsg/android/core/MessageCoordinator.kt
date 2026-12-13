@@ -146,6 +146,7 @@ class MessageCoordinator(private val client: ClientController, private val scope
     }
 
     fun moreRichMatches(group: RichChannelGroup, blocked: Set<String>, hasFile: Boolean = directoryFilesOnly.value) {
+        if (richMatches.state.value is ReadState.Loading) return
         val before = group.nextBefore ?: return
         val query = directoryText.value.trim()
         val previous = richMatches.value() ?: return
@@ -171,7 +172,7 @@ class MessageCoordinator(private val client: ClientController, private val scope
         if (term.codePointCount(0, term.length) > 200) return
         val previous = if (more) conversationSearch.value()?.takeIf { it.channelId == channel && it.query == term && it.hasFile == hasFile } else null
         val before = previous?.nextBefore
-        if (more && before == null) return
+        if (more && (before == null || conversationSearch.state.value is ReadState.Loading)) return
         val request = conversationSearch.begin(keep = previous != null)
         client.perform({ core ->
             if (!more) delay(140)
@@ -287,7 +288,8 @@ class MessageCoordinator(private val client: ClientController, private val scope
 
     fun load(channel: String, refresh: Boolean = true, more: Boolean = false, preserveLoaded: Boolean = false) {
         val same = selected == channel
-        if (more && (!same || timeline.state.value is ReadState.Loading || timeline.value()?.hasMore != true)) return
+        val before = timeline.value()?.before
+        if (more && (!same || timeline.state.value is ReadState.Loading || timeline.value()?.hasMore != true || before == null || before <= 1uL)) return
         val previous = if ((more || preserveLoaded) && same) timeline.value() else null
         if (selected != channel) syncError.value = null
         selected = channel
@@ -352,7 +354,10 @@ class MessageCoordinator(private val client: ClientController, private val scope
             invalidateDirectory(); browse(); client.notifications.status(); client.notices.refresh()
         }
     }
-    fun reload() { invalidateDirectory(); browse(); selected?.let { load(it, false) } }
+    fun reload() {
+        invalidateDirectory(); browse()
+        selected?.let { if (timeline.value()?.hasAfter != true) load(it, false, preserveLoaded = true) }
+    }
     fun older() { selected?.let { load(it, false, more = true) } }
     fun markVisible(channel: String, through: ULong) {
         val key = "message:read:$channel"

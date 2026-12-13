@@ -20,4 +20,12 @@ class VaultConflictTest {
         assertEquals("field:site", conflictParts(VaultConflict(copy, current, emptyList())).single().id)
         assertEquals("—", conflictParts(VaultConflict(copy.copy(fields = emptyList()), current, emptyList())).single().other)
     }
+    @Test fun browseWindowPreservesLoadedPagesAcrossSameQueryRefreshAndResetsOnFilterChange() {
+        assertEquals(0u to 100u, vaultBrowseWindow(more = false, changed = false, existingCount = 0))
+        assertEquals(100u to 100u, vaultBrowseWindow(more = true, changed = false, existingCount = 100))
+        assertEquals(200u to 100u, vaultBrowseWindow(more = true, changed = false, existingCount = 200))
+        assertEquals(0u to 200u, vaultBrowseWindow(more = false, changed = false, existingCount = 200))
+        assertEquals(0u to 100u, vaultBrowseWindow(more = false, changed = true, existingCount = 200))
+        assertEquals(0u to 10_000u, vaultBrowseWindow(more = false, changed = false, existingCount = 12_000))
+    }
 }

@@ -23,7 +23,8 @@ final class VaultPickerSearch {
             let page = try await read(query, UInt32(items.count))
             guard phase == request else { return }
             try Task.checkCancellation()
-            items.append(contentsOf: page.items)
+            let existing = Set(items.map(\.id))
+            items.append(contentsOf: page.items.filter { !existing.contains($0.id) })
             phase = .ready(hasMore: page.hasMore)
         } catch {
             guard phase == request else { return }

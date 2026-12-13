@@ -294,7 +294,7 @@ import net.dmsg.core.MessageItem
         (outgoing is ReadState.Ready || outgoing is ReadState.Empty) && blockedAccounts != null && info != null && currentTimeline != null
     LaunchedEffect(queuedId, rows, pending, timelineReady, currentTimeline?.anchor) {
         if (!timelineReady || rows.isEmpty() && pending.isEmpty()) return@LaunchedEffect
-        val firstRow = if (currentTimeline.hasMore) 1 else 0
+        val firstRow = if (currentTimeline.hasMore && (currentTimeline.before ?: 0uL) > 1uL) 1 else 0
         val targetAnchor = currentTimeline.anchor
         if (targetAnchor != null && scrolledAnchor != targetAnchor) {
             val anchorIdx = rows.indexOfFirst { it.sequence == targetAnchor }
@@ -330,8 +330,8 @@ import net.dmsg.core.MessageItem
         if (anchorSequence != null && anchorSequence > 0uL) {
             scrolledAnchor = null
             client.messages.loadAround(channel, anchorSequence)
-        } else {
-            client.messages.load(channel)
+        } else if (client.messages.timeline.value()?.let { it.channel == channel && it.hasAfter } != true) {
+            client.messages.load(channel, preserveLoaded = true)
         }
     }
     val timelineReadable = timeline is ReadState.Ready || timeline is ReadState.Stale
@@ -419,7 +419,15 @@ import net.dmsg.core.MessageItem
         ReadFeedback(blocked, { client.safety.loadBlocks() })
         ReadFeedback(timeline, { client.messages.load(channel) })
         LazyColumn(Modifier.weight(1f), state = scroll, contentPadding = pagePadding()) {
-            if (currentTimeline?.hasMore == true) item { TextButton(onClick = client.messages::older) { Text(str(R.string.text_load_earlier_messages_1e9b531)) } }
+            if (currentTimeline?.hasMore == true && (currentTimeline.before ?: 0uL) > 1uL) item {
+                TextButton(onClick = client.messages::older, enabled = timeline !is ReadState.Loading, modifier = Modifier.fillMaxWidth()) {
+                    if (timeline is ReadState.Loading) {
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(str(R.string.text_load_earlier_messages_1e9b531))
+                }
+            }
             itemsIndexed(rows, key = { _, message -> "message:" + message.id }) { index, message ->
                 val mine = message.account == state.session?.account
                 val isAnchor = currentTimeline?.anchor == message.sequence

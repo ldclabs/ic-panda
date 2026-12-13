@@ -154,6 +154,7 @@ class NotificationCoordinator(private val client: ClientController) {
 
     fun list(more: Boolean = false) {
         val account = client.state.value.session?.account ?: return
+        if (more && reminders.state.value is ReadState.Loading) return
         val page = reminders.value(); val offset = if (more) page?.next ?: return else 0u
         val request = reminders.begin()
         client.perform({ parseReminderPage(it.notificationItems(account, offset).decode()) }, key = "notices:list", replace = true, quiet = true, onError = { reminders.fail(request, it) }) { value ->

@@ -528,7 +528,7 @@ private fun packageFieldTitle(field: PackageField): String = field.label.ifBlank
             ) { Text(vaultKindName(item.kind)) }
         }
         if (read.valueOrNull()?.hasMore == true) item {
-            OutlinedButton(onClick = { picker.browse(more = true) }, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.text_load_more_4e1d9f8)) }
+            OutlinedButton(onClick = { picker.browse(more = true) }, enabled = read !is ReadState.Loading, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.text_load_more_4e1d9f8)) }
         }
     }
 }

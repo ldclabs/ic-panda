@@ -30,7 +30,7 @@ struct VaultView: View {
                             .contextMenu { if item.kind == "login" { copyActions(item) } }
                     }
                 }
-                if model.loadingVault || !model.vaultQueryIsCurrent && !model.vaultFailed {
+                if !model.vaultQueryIsCurrent && !model.vaultFailed || (model.loadingVault && (model.vault.isEmpty || !model.vaultHasMore)) {
                     if model.vaultQueryIsCurrent && !model.vault.isEmpty {
                         ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
                             .accessibilityIdentifier("vault.loading")
@@ -38,7 +38,9 @@ struct VaultView: View {
                 }
                 if model.vaultFailed {
                     NoticeBar(text: String(localized: "The operation could not be completed. Please try again."))
-                    Button("Retry") { Task { await model.loadVault() } }.accessibilityIdentifier("vault.retry")
+                    Button("Retry") {
+                        Task { await model.loadVault(more: model.vaultQueryIsCurrent && !model.vault.isEmpty && model.vaultHasMore) }
+                    }.accessibilityIdentifier("vault.retry")
                 } else if model.vaultLoaded && model.vaultQueryIsCurrent && model.vault.isEmpty && !model.loadingVault { empty }
                 if model.vaultQueryIsCurrent && model.vaultHasMore {
                     LoadMoreRow(working: model.loadingVault, trigger: model.vault.count) { await model.loadVault(more: true) }

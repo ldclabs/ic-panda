@@ -43,4 +43,35 @@ class ChannelModelsTest {
         assertEquals(3uL, status.totalRecipients)
         assertEquals(2uL, status.pqRecipients)
     }
+    @Test fun timelineRefreshPreservesPreviouslyLoadedOlderMessagesAndCursor() {
+        fun message(seq: ULong) = net.dmsg.core.MessageItem(
+            id = "m-$seq", sequence = seq, account = "040g2081040g2081040g", text = "msg $seq",
+            createdAtMs = seq * 1000uL, attachmentName = null, attachmentMime = null, attachmentSize = null,
+            unreadable = false, digest = "d-$seq", replySequence = null, edited = false, retracted = false,
+            attachmentDeleted = false, hidden = false,
+        )
+        val initial = MessageTimeline(
+            channel = "ch",
+            items = (101uL..200uL).map(::message),
+            hasMore = true,
+            before = 101uL,
+        )
+        val withOlder = initial.withPage(
+            net.dmsg.core.MessagePage(generation = 1uL, items = (1uL..100uL).map(::message), hasMore = false, nextBefore = null),
+            older = true,
+        )
+        assertEquals(200, withOlder.items.size)
+        assertFalse(withOlder.hasMore)
+        assertNull(withOlder.before)
+
+        val refreshed = withOlder.withPage(
+            net.dmsg.core.MessagePage(generation = 1uL, items = (102uL..201uL).map(::message), hasMore = true, nextBefore = 102uL),
+            older = false,
+        )
+        assertEquals(201, refreshed.items.size)
+        assertEquals(1uL, refreshed.items.first().sequence)
+        assertEquals(201uL, refreshed.items.last().sequence)
+        assertFalse(refreshed.hasMore)
+        assertNull(refreshed.before)
+    }
 }

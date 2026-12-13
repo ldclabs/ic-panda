@@ -102,8 +102,8 @@ struct ConversationView: View {
                             Label { Text("No messages") } icon: { AppGlyph.channels.image }
                         }.accessibilityIdentifier("conversation.empty")
                     }
-                    if hasEarlier {
-                        LoadMoreRow(title: "Load earlier messages", working: loadingEarlier, trigger: shown.count) { await loadEarlier() }
+                    if hasEarlier, let before = nextBefore, before > 1 {
+                        LoadMoreRow(title: "Load earlier messages", working: loadingEarlier, trigger: "\(messages.count):\(before)") { await loadEarlier() }
                             .accessibilityIdentifier("conversation.earlier")
                     }
                     ForEach(rows) { row in
@@ -412,7 +412,7 @@ struct ConversationView: View {
             return
         }
         let cursor = append ? searchNextBefore : nil
-        if append && cursor == nil { return }
+        if append && (searchLoading || cursor == nil) { return }
         let epoch = model.epoch
         searchLoading = true
         defer { if epoch == model.epoch { searchLoading = false } }
@@ -434,7 +434,12 @@ struct ConversationView: View {
                                                                     text: item.text, createdAt: item.createdAtMs, storedAt: item.createdAtMs,
                                                                     file: file, fileDeleted: item.attachmentDeleted))
             }
-            searchHits = append ? searchHits + hits : hits
+            if append {
+                let existing = Set(searchHits.map(\.sequence))
+                searchHits += hits.filter { !existing.contains($0.sequence) }
+            } else {
+                searchHits = hits
+            }
             searchNextBefore = page.hasMore ? page.nextBefore : nil
             if !append { searchIndex = -1 }
             return
@@ -447,7 +452,12 @@ struct ConversationView: View {
             )
             guard epoch == model.epoch, !Task.isCancelled, searchQuery == term, hasFileOnly == filesOnly else { return }
             let filtered = page.hits.filter { !model.blockedAccounts.contains($0.message.account) }
-            searchHits = append ? searchHits + filtered : filtered
+            if append {
+                let existing = Set(searchHits.map(\.sequence))
+                searchHits += filtered.filter { !existing.contains($0.sequence) }
+            } else {
+                searchHits = filtered
+            }
             searchNextBefore = page.hasMore ? page.nextBefore : nil
             if !append { searchIndex = -1 }
         } catch {

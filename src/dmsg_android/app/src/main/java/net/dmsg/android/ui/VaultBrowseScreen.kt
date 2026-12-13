@@ -215,7 +215,15 @@ fun vaultKindName(kind: String): String = when (kind) {
                         } else if (query.filtered) TextButton(onClick = { changeQuery(VaultQuery(sort = query.sort, trash = query.trash)) }) { Text(str(R.string.text_clear_filters_5ea61be)) }
                     }
                 }
-                if (page?.hasMore == true) item { TextButton(onClick = { client.vault.browse(query, more = true) }, enabled = read !is ReadState.Loading, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.text_load_more_4e1d9f8)) } }
+                if (page?.hasMore == true) item {
+                    TextButton(onClick = { client.vault.browse(query, more = true) }, enabled = read !is ReadState.Loading, modifier = Modifier.fillMaxWidth()) {
+                        if (read is ReadState.Loading) {
+                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text(str(R.string.text_load_more_4e1d9f8))
+                    }
+                }
                 }
             }
         }

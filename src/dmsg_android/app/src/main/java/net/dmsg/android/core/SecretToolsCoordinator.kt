@@ -124,6 +124,7 @@ class SecretToolsCoordinator(private val client: ClientController) {
     }, key = "secret:rotation:record:" + value.rotation.id, onError = { rotation(value.rotation.id) }) { rotation(value.rotation.id); health() }
 
     fun activity(more: Boolean = false) {
+        if (more && activity.state.value is ReadState.Loading) return
         val old = activity.state.value.valueOrNull()
         val before = if (more) old?.next ?: return else null
         val request = activity.begin()

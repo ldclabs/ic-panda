@@ -8,6 +8,7 @@ struct VaultTrashView: View {
     @State private var more = false
     @State private var loading = true
     @State private var failed = false
+    @State private var request: UUID?
     @State private var restoring: String?
     var body: some View {
         List {
@@ -20,8 +21,8 @@ struct VaultTrashView: View {
                             .accessibilityIdentifier("vault.trash.restore.\(item.id)") }
                 }
             }
-            if loading { ProgressView() }
-            else if failed { Button("Retry") { Task { await load(reset: true) } } }
+            if loading && items.isEmpty { ProgressView() }
+            else if failed { Button("Retry") { Task { await load(reset: items.isEmpty) } } }
             else if items.isEmpty { ContentUnavailableView("Trash is empty", systemImage: "trash") }
             if more { LoadMoreRow(working: loading, trigger: items.count) { await load(reset: false) } }
             if !model.localAccount && !items.isEmpty { Text("Moving to Trash does not free cloud storage.").font(.footnote).foregroundStyle(.secondary) }
@@ -40,7 +41,10 @@ struct VaultTrashView: View {
     }
 
     private func load(reset: Bool) async {
-        loading = true; failed = false; defer { loading = false }; let epoch = model.epoch
+        guard reset || (!loading && more) else { return }
+        let epoch = model.epoch, token = UUID()
+        request = token; loading = true; failed = false
+        defer { if request == token { loading = false } }
         do {
             #if DEBUG
             if model.uiTesting { items = model.fixtureVaultItems.filter(\.deleted); more = false; return }
@@ -48,9 +52,14 @@ struct VaultTrashView: View {
             guard let engine = model.engine else { throw MobileError.Failure(code: "UNAVAILABLE") }
             let result = try await engine.browseVault(request: VaultBrowseRequest(query: "", kind: nil, favorites: false, tag: nil,
                 sort: "updated", offset: reset ? 0 : UInt32(items.count), limit: 60, trash: true))
-            guard epoch == model.epoch, !Task.isCancelled else { return }
+            guard epoch == model.epoch, request == token, !Task.isCancelled else { return }
             let page: VaultBrowsePage = try model.decode(result)
-            items = reset ? page.items.map(\.item) : items + page.items.map(\.item); more = page.hasMore
-        } catch { if epoch == model.epoch && !Task.isCancelled { failed = true } }
+            let next = page.items.map(\.item)
+            if reset { items = next } else {
+                let existing = Set(items.map(\.id))
+                items += next.filter { !existing.contains($0.id) }
+            }
+            more = page.hasMore
+        } catch { if epoch == model.epoch && request == token && !Task.isCancelled { failed = true } }
     }
 }

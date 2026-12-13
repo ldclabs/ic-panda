@@ -939,7 +939,7 @@ final class SessionModel {
             stopAutomaticSync(.sessionChanged); contentSync = nil
             passkeySessionLimitCredential = nil
             epoch &+= 1; viewGeneration &+= 1
-            vault = []; blockedAccounts = []; vaultCounts = VaultCounts(); vaultLoaded = false; vaultFailed = false; vaultFilter = "all"; vaultTag = ""; vaultRequest = nil; loadingVault = false; activeChannel = nil; channels = []; drafts = [:]; library = .empty; filesListings = [:]; filesSearch = ""; approvals = []; search = ""
+            vault = []; blockedAccounts = []; vaultCounts = VaultCounts(); vaultLoaded = false; vaultFailed = false; vaultHasMore = false; vaultQuery = ""; vaultCountsQuery = ""; vaultFilter = "all"; vaultTag = ""; vaultRequest = nil; loadingVault = false; activeChannel = nil; channels = []; drafts = [:]; library = .empty; filesListings = [:]; filesSearch = ""; approvals = []; search = ""
             emailCounts = nil
             clearCloudBackups()
         }
@@ -1603,7 +1603,7 @@ final class SessionModel {
         busyOperation = nil
         privacyShield.show()
         epoch &+= 1; viewGeneration &+= 1; drafts = [:]; dirtyDrafts = [:]
-        vault = []; blockedAccounts = []; vaultCounts = VaultCounts(); vaultLoaded = false; vaultFailed = false; vaultFilter = "all"; vaultTag = ""; vaultRequest = nil; loadingVault = false; activeChannel = nil; channels = []; emailCounts = nil; library = .empty; filesListings = [:]; filesSearch = ""; approvals = []; session = nil
+        vault = []; blockedAccounts = []; vaultCounts = VaultCounts(); vaultLoaded = false; vaultFailed = false; vaultHasMore = false; vaultQuery = ""; vaultCountsQuery = ""; vaultFilter = "all"; vaultTag = ""; vaultRequest = nil; loadingVault = false; activeChannel = nil; channels = []; emailCounts = nil; library = .empty; filesListings = [:]; filesSearch = ""; approvals = []; session = nil
         clearCloudBackups()
         if let engine {
             if let checkpoint {
@@ -1653,7 +1653,7 @@ final class SessionModel {
         for task in cursorReports.values { task.cancel() }
         cursorReports.removeAll()
         pendingCursorChannels.removeAll()
-        vault = []; vaultSearchMeta = [:]; blockedAccounts = []; vaultCounts = VaultCounts(); vaultLoaded = false; vaultFailed = false; vaultFilter = "all"; vaultTag = ""; vaultRequest = nil; loadingVault = false; activeChannel = nil; channels = []; emailCounts = nil; library = .empty; filesListings = [:]; filesSearch = ""; filesFavoritesOnly = false; filesTag = ""; fileTags = []; fileSearchMeta = [:]; folderSearchMeta = [:]; approvals = []; search = ""
+        vault = []; vaultSearchMeta = [:]; blockedAccounts = []; vaultCounts = VaultCounts(); vaultLoaded = false; vaultFailed = false; vaultHasMore = false; vaultQuery = ""; vaultCountsQuery = ""; vaultFilter = "all"; vaultTag = ""; vaultRequest = nil; loadingVault = false; activeChannel = nil; channels = []; emailCounts = nil; library = .empty; filesListings = [:]; filesSearch = ""; filesFavoritesOnly = false; filesTag = ""; fileTags = []; fileSearchMeta = [:]; folderSearchMeta = [:]; approvals = []; search = ""
         clearCloudBackups()
         notice = nil; error = nil; passkeySessionLimitCredential = nil
         busyOperation = nil
@@ -1887,7 +1887,7 @@ final class SessionModel {
     }
 
     func loadVault(more: Bool = false) async {
-        guard unlocked, !more || !loadingVault else { return }
+        guard unlocked, !more || (!loadingVault && vaultHasMore && vaultQueryIsCurrent) else { return }
         let current = epoch, key = vaultQueryKey, request = UUID()
         let count = more ? 60 : (key == vaultQuery ? max(60, vault.count) : 60)
         let offset = more ? vault.count : 0
@@ -1898,10 +1898,17 @@ final class SessionModel {
             if uiTesting {
                 if ProcessInfo.processInfo.arguments.contains("--ui-vault-slow-load") {
                     try await Task.sleep(for: .seconds(2))
+                } else if ProcessInfo.processInfo.arguments.contains("--ui-vault-async-load") {
+                    try await Task.sleep(for: .milliseconds(150))
                 }
                 guard current == epoch, request == vaultRequest, key == vaultQueryKey, !Task.isCancelled else { return }
                 let page = fixtureVaultPage(offset: offset, limit: count)
-                vault = more ? vault + page.items : page.items
+                if more {
+                    let existing = Set(vault.map(\.id))
+                    vault += page.items.filter { !existing.contains($0.id) }
+                } else {
+                    vault = page.items
+                }
                 vaultCounts = page.counts; vaultHasMore = page.more
                 vaultCountsQuery = vaultCountsKey
                 vaultLoaded = true; vaultQuery = key
@@ -1916,7 +1923,13 @@ final class SessionModel {
             guard current == epoch, request == vaultRequest, key == vaultQueryKey, !Task.isCancelled else { return }
             let page: VaultBrowsePage = try await decodeInBackground(result)
             guard current == epoch, request == vaultRequest, key == vaultQueryKey, !Task.isCancelled else { return }
-            vault = more ? vault + page.items.map(\.item) : page.items.map(\.item)
+            let next = page.items.map(\.item)
+            if more {
+                let existing = Set(vault.map(\.id))
+                vault += next.filter { !existing.contains($0.id) }
+            } else {
+                vault = next
+            }
             if !more { vaultSearchMeta = [:] }
             for summary in page.items { vaultSearchMeta[summary.id] = summary.searchMeta }
             vaultCounts = VaultCounts(total: page.total, all: page.all, favorites: page.favorites, kinds: page.kinds, tags: page.tags)

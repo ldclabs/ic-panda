@@ -32,6 +32,13 @@ fun parseVaultListing(value: JsonElement): VaultListing {
         kinds.keys.associateWith { kinds.requiredUnsigned(it) }, root.strings("tags"), root.requiredFlag("hasMore"))
 }
 
+internal fun vaultBrowseWindow(more: Boolean, changed: Boolean, existingCount: Int): Pair<UInt, UInt> {
+    val kept = existingCount.coerceAtLeast(0)
+    val offset = if (more && !changed) kept.toUInt() else 0u
+    val limit = if (more || changed) 100u else kept.coerceAtLeast(100).coerceAtMost(10_000).toUInt()
+    return offset to limit
+}
+
 class VaultBrowser(private val client: ClientController, private val requestKey: String, private val loaded: (VaultListing) -> Unit = {}) {
     val listing = ReadStore<VaultListing> { it.items.isEmpty() }
     private val criteria = MutableStateFlow(VaultQuery())
@@ -43,13 +50,14 @@ class VaultBrowser(private val client: ClientController, private val requestKey:
         if (more && (listing.state.value is ReadState.Loading || listing.value()?.hasMore != true)) return
         val changed = next != query
         val typing = next.text.isNotBlank() && next.text != query.text
-        val previous = if (more && !changed) listing.value() else null
+        val existing = if (!changed) listing.value() else null
+        val previous = if (more) existing else null
         criteria.value = next
         val request = listing.begin(keep = !changed)
-        val offset = previous?.items?.size?.toUInt() ?: 0u
+        val (offset, limit) = vaultBrowseWindow(more, changed, existing?.items?.size ?: 0)
         client.perform({ core ->
             if (typing) delay(160)
-            val snapshot = core.browseVault(VaultBrowseRequest(next.text, next.kind, next.favorites, next.tag, next.effectiveSort, offset, 100u, next.trash))
+            val snapshot = core.browseVault(VaultBrowseRequest(next.text, next.kind, next.favorites, next.tag, next.effectiveSort, offset, limit, next.trash))
             check(snapshot.generation == core.controlGeneration()) { "LOCKED" }
             parseVaultListing(snapshot.decode())
         }, key = requestKey, replace = true, quiet = true, onError = { listing.fail(request, it) }) { page ->
