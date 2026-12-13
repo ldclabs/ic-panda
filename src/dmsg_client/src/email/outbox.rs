@@ -15,6 +15,9 @@ struct Job {
     created_at: u64,
     // None means we have never observed a reset generation for this address.
     accounts: BTreeMap<String, (String, Option<u64>)>,
+    // Direct account IDs may still be anchored to a contact's handle.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pinned_handle: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     paused_from: Option<String>,
     state: String,
@@ -119,10 +122,12 @@ impl Client {
             input.to.len() == 1
                 && input.cc.is_empty()
                 && input.bcc.is_empty()
-                && parse_account_recipient(&input.to[0]).is_some()
                 && input.from_address.as_deref().is_none_or(str::is_empty),
             "online review required",
         )?;
+        let account = parse_account_recipient(&input.to[0])
+            .ok_or_else(|| dmsg_types::invalid("online review required"))?
+            .to_string();
         let receipt = format!("{RECEIPT}{revision}");
         let digest = sha256(&canonical(&(draft, &input)));
         if let Some((old, id)) = self
@@ -149,11 +154,6 @@ impl Client {
             .as_object_mut()
             .ok_or(Error::IntegrityFailed)?
             .remove("active");
-        ensure_valid(
-            !input.to.is_empty()
-                && input.to.len() + input.cc.len() + input.bcc.len() <= MAX_EMAIL_RECIPIENTS,
-            "recipients",
-        )?;
         // Cloud promotion is an independent publication. Keep it on the reviewed online path.
         ensure_valid(
             input.attachments.is_empty()
@@ -196,39 +196,21 @@ impl Client {
             Error::VersionConflict,
         )?;
         input.delivery_plan_id = Some(plan.delivery_plan_id);
-        let contacts = self.contacts_list(false)?;
-        let mut accounts = BTreeMap::new();
-        for raw in input.to.iter().chain(&input.cc).chain(&input.bcc) {
-            if is_external_email_address(raw) {
-                continue;
-            }
-            let account = if let Some(id) = parse_account_recipient(raw) {
-                id.to_string()
-            } else {
-                let handle = extract_dmsg_handle_candidate(raw)
-                    .ok_or_else(|| dmsg_types::invalid("EMAIL_RECIPIENT_INVALID"))?;
-                let mut owners = contacts
-                    .iter()
-                    .filter_map(|e| e.record.dmsg.as_ref())
-                    .filter(|d| d.pinned_handle.as_ref() == Some(&handle));
-                let id = owners.next().ok_or(Error::Forbidden)?.account_id.clone();
-                ensure(owners.next().is_none(), Error::Forbidden)?;
-                id
-            };
-            let report = self.check_contact_safety(&account, None, None)?;
-            ensure(!report.blocked, Error::Forbidden)?;
-            let generation = contacts
-                .iter()
-                .filter_map(|e| e.record.dmsg.as_ref())
-                .find(|d| d.account_id == account)
-                .and_then(|d| d.known_reset_generation);
-            accounts.insert(raw.clone(), (account, generation));
-        }
+        let report = self.check_contact_safety(&account, None, None)?;
+        ensure(!report.blocked, Error::Forbidden)?;
+        let contact = self
+            .contact_find_by_account(&account)?
+            .and_then(|e| e.record.dmsg);
+        let generation = contact.as_ref().and_then(|d| d.known_reset_generation);
+        let pinned_handle = contact.and_then(|d| d.pinned_handle);
+        // Retain the existing sealed representation for queued revisions.
+        let accounts = BTreeMap::from([(input.to[0].clone(), (account, generation))]);
         let id = random_hex();
         let job = Job {
             id: id.clone(),
             input,
             accounts,
+            pinned_handle,
             paused_from: None,
             created_at: now_ms(),
             state: "queued".into(),
@@ -387,7 +369,42 @@ pub(super) fn prepare(
     Ok(Json::Null)
 }
 
-async fn verify_targets<H: Hold>(h: &Unlocked<'_, H>, job: &Job) -> Result<()> {
+/// A sealed batch still needs the same contact checks as an online send.
+/// Keep the observed name and owner together across the remaining network reads.
+struct RecipientCheck {
+    account: String,
+    handle: Option<(String, String)>,
+    reset: Option<u64>,
+}
+
+impl RecipientCheck {
+    fn check_local(&self, c: &Client, job: &Job) -> Result<()> {
+        let pin = c
+            .contact_find_by_account(&self.account)?
+            .and_then(|e| e.record.dmsg?.pinned_handle);
+        let observed = self.handle.as_ref().map(|(name, _)| name);
+        ensure(
+            pin.as_ref() == observed
+                && job
+                    .pinned_handle
+                    .as_ref()
+                    .is_none_or(|saved| Some(saved) == observed),
+            Error::VersionConflict,
+        )?;
+        let owner = self.handle.as_ref().map(|(_, owner)| owner.as_str());
+        let report = c.check_contact_safety(&self.account, owner, self.reset)?;
+        ensure(
+            !report.blocked && report.warnings.is_empty(),
+            Error::Forbidden,
+        )
+    }
+}
+
+async fn verify_target<H: Hold>(
+    h: &Unlocked<'_, H>,
+    job: &Job,
+    batch: Option<&Batch>,
+) -> Result<RecipientCheck> {
     let current = plan_email_send(h, &job.input).await?;
     ensure(
         job.input.delivery_plan_id.as_ref() == Some(&current.delivery_plan_id)
@@ -395,36 +412,63 @@ async fn verify_targets<H: Hold>(h: &Unlocked<'_, H>, job: &Job) -> Result<()> {
             && current.expired_pqmail.is_empty(),
         Error::VersionConflict,
     )?;
-    for (raw, (account, generation)) in &job.accounts {
-        let id = account
-            .parse::<AccountId>()
-            .map_err(|_| Error::IntegrityFailed)?;
-        let handle =
-            extract_dmsg_handle_candidate(raw).filter(|_| parse_account_recipient(raw).is_none());
-        if let Some(handle) = handle {
-            let owner = crate::handle::resolve(h, &handle)
-                .await?
-                .ok_or(Error::Forbidden)?;
-            ensure(owner.owner_account == id, Error::Forbidden)?;
-        }
-        let (_, security) = peers_security(h, &[id])
+    let [raw] = job.input.to.as_slice() else {
+        return Err(Error::IntegrityFailed);
+    };
+    let (account, generation) = job.accounts.get(raw).ok_or(Error::IntegrityFailed)?;
+    let id = parse_account_recipient(raw).ok_or(Error::IntegrityFailed)?;
+    ensure(
+        id.to_string() == *account && job.accounts.len() == 1,
+        Error::IntegrityFailed,
+    )?;
+    let pin = h
+        .with(|c| {
+            Ok(c.contact_find_by_account(account)?
+                .and_then(|e| e.record.dmsg?.pinned_handle))
+        })
+        .await?;
+    let handle = if let Some(pin) = pin {
+        let owner = crate::handle::resolve(h, &pin)
             .await?
-            .pop()
-            .ok_or(Error::Forbidden)?;
-        let reset = security.pq.and_then(|s| s.content_root_reset_generation);
+            .ok_or(Error::Forbidden)?
+            .owner_account;
+        Some((pin, owner.to_string()))
+    } else {
+        None
+    };
+    let (peer, security) = peers_security(h, &[id])
+        .await?
+        .pop()
+        .ok_or(Error::Forbidden)?;
+    ensure(peer == id, Error::IntegrityFailed)?;
+    let reset = security
+        .pq
+        .as_ref()
+        .and_then(|s| s.content_root_reset_generation);
+    ensure(
+        generation.is_none_or(|expected| reset.unwrap_or_default() == expected),
+        Error::RekeyRequired,
+    )?;
+    if let Some(batch) = batch.filter(|b| !b.external) {
+        let row = &batch.payload["recipients"][0];
         ensure(
-            generation.is_none_or(|expected| reset.unwrap_or_default() == expected),
+            batch.recipients.as_slice() == [account.as_str()] && row["recipient"] == *account,
+            Error::IntegrityFailed,
+        )?;
+        let descriptor = public_email_key(&h.with(|c| Ok(c.relay())).await?, &id)
+            .await?
+            .ok_or(Error::RekeyRequired)?;
+        let verified = verified_public_key(&descriptor, &security)?;
+        ensure(
+            row["email_key_gen"] == verified.payload.email_key_gen,
             Error::RekeyRequired,
         )?;
-        let safety = h
-            .with(|c| c.check_contact_safety(account, None, reset))
-            .await?;
-        ensure(
-            !safety.blocked && safety.warnings.is_empty(),
-            Error::Forbidden,
-        )?;
     }
-    Ok(())
+    Ok(RecipientCheck {
+        account: account.clone(),
+        handle,
+        reset,
+    })
 }
 
 async fn deliver<H: Hold>(h: &Unlocked<'_, H>, job: &Job) -> Result<()> {
@@ -446,7 +490,8 @@ async fn deliver<H: Hold>(h: &Unlocked<'_, H>, job: &Job) -> Result<()> {
                 ),
             Error::IntegrityFailed,
         )?;
-        verify_targets(h, job).await?;
+        let check = verify_target(h, job, None).await?;
+        h.with(|c| check.check_local(c, job)).await?;
         Box::pin(send_email_inner(h, job.input.clone(), None, Some(id))).await?;
         h.with(read).await?.ok_or(Error::IntegrityFailed)?
     };
@@ -470,25 +515,7 @@ async fn deliver<H: Hold>(h: &Unlocked<'_, H>, job: &Job) -> Result<()> {
             prepared.batches[i].accepted = true;
         } else {
             batch.check_window(prepared.sent.meta.date_ms, now_ms())?;
-            verify_targets(h, job).await?;
-            if !batch.external {
-                let row = &batch.payload["recipients"][0];
-                let target = batch.recipients[0]
-                    .parse::<AccountId>()
-                    .map_err(|_| Error::IntegrityFailed)?;
-                let (_, sec) = peers_security(h, &[target])
-                    .await?
-                    .pop()
-                    .ok_or(Error::Forbidden)?;
-                let descriptor = public_email_key(&h.with(|c| Ok(c.relay())).await?, &target)
-                    .await?
-                    .ok_or(Error::RekeyRequired)?;
-                let verified = verified_public_key(&descriptor, &sec)?;
-                ensure(
-                    row["email_key_gen"] == verified.payload.email_key_gen,
-                    Error::RekeyRequired,
-                )?;
-            }
+            let check = verify_target(h, job, Some(batch)).await?;
             // Security and identity checks can wait on several remote reads.
             batch.check_window(prepared.sent.meta.date_ms, now_ms())?;
             prepared.batches[i].attempted = true;
@@ -498,6 +525,7 @@ async fn deliver<H: Hold>(h: &Unlocked<'_, H>, job: &Job) -> Result<()> {
                     current.state != "paused" && c.mail_automation()?.send,
                     Error::Forbidden,
                 )?;
+                check.check_local(c, &current)?;
                 current.state = "submitting".into();
                 current.submitted = true;
                 c.workspace.store.atomic(|_| {
@@ -639,6 +667,61 @@ pub(super) async fn drain<H: Hold>(h: &Unlocked<'_, H>) -> Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn queued_account_checks_the_pinned_handle_again_before_submission() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let account = "dbckt3mu97gecq800000";
+        let other = "dbrt466u97gecq800000";
+        let contact = |pin: &str| {
+            serde_json::from_value(json!({
+                "dmsg":{"account_id":account, "pinned_handle":pin}
+            }))
+            .unwrap()
+        };
+        let entry = c.contact_upsert(None, None, contact("@Alice")).unwrap();
+        c.set_mail_automation("send", true).unwrap();
+        c.save_email_editor_checkpoint(1, r#"{"version":1,"active":"a","drafts":{"a":{}}}"#)
+            .unwrap();
+        let input = serde_json::from_value(json!({
+            "to":[format!("{account}@dmsg.net")], "subject":"pinned", "text":"draft"
+        }))
+        .unwrap();
+        let receipt = c.queue_email(input, "a", 1).unwrap();
+        let job = Job::load(&c, receipt["id"].as_str().unwrap()).unwrap();
+        assert_eq!(job.pinned_handle.as_deref(), Some("alice"));
+        let observed = |name: &str, owner: &str| RecipientCheck {
+            account: account.into(),
+            handle: Some((name.into(), owner.into())),
+            reset: None,
+        };
+        let checked = observed("alice", account);
+        checked.check_local(&c, &job).unwrap();
+        assert_eq!(
+            observed("alice", other).check_local(&c, &job),
+            Err(Error::Forbidden)
+        );
+
+        // Old envelopes lack the pin. They still have to verify the current contact.
+        let mut legacy = json!(job);
+        legacy.as_object_mut().unwrap().remove("pinned_handle");
+        let legacy: Job = serde_json::from_value(legacy).unwrap();
+        assert_eq!(
+            observed("alice", other).check_local(&c, &legacy),
+            Err(Error::Forbidden)
+        );
+        c.contact_upsert(Some(&entry.id), Some(&entry.revision), contact("@Betty"))
+            .unwrap();
+        // A local edit during resolution invalidates the result. A subsequent pass must
+        // not silently adopt the new name for the original queued operation either.
+        assert_eq!(checked.check_local(&c, &job), Err(Error::VersionConflict));
+        assert_eq!(
+            observed("betty", account).check_local(&c, &job),
+            Err(Error::VersionConflict)
+        );
+        assert!(job.summary()["can_cancel"].as_bool().unwrap());
+    }
 
     #[test]
     fn first_attempt_and_login_recovery_do_not_reset_replay_safety() {
