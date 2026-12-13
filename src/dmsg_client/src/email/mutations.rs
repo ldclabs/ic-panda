@@ -461,7 +461,10 @@ pub(super) async fn replay<H: Hold>(
             {
                 continue;
             }
-            if attempts >= 32 || !h.with(|c| Ok(c.mail_automation()?.replay)).await? {
+            // The setting governs automatic passes. An owner's explicit retry still runs.
+            if attempts >= 32
+                || (selected.is_none() && !h.with(|c| Ok(c.mail_automation()?.replay)).await?)
+            {
                 return Ok(changed);
             }
             attempts += 1;
@@ -563,5 +566,46 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(edit.retry_at, u64::MAX);
+    }
+
+    #[tokio::test]
+    async fn an_explicit_retry_runs_with_automatic_replay_off() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+        let id = "45".repeat(32);
+        let name = key(&id, false);
+        let item = crate::email::tests::sample_email(&account, &id, "inbox", false);
+        c.save_cached_email(&item).unwrap();
+        c.queue_email_patch(&id, None, None, Some(true)).unwrap();
+        c.set_mail_automation("replay", false).unwrap();
+        let mut patch = c
+            .workspace
+            .private::<Patch>(c.keys().unwrap(), &name)
+            .unwrap()
+            .unwrap();
+        patch.failure = Some("NOT_FOUND".into());
+        c.workspace
+            .put_private(c.keys().unwrap(), &name, &patch)
+            .unwrap();
+        let token = c.resolve_mark(&patch.issue_id(), true).unwrap().unwrap();
+        let server = crate::testing::scripted_relay(
+            &mut c,
+            vec![(
+                "POST",
+                format!("/v1/inboxes/{account}/emails/mark"),
+                Some(json!({"ok":true,"data":{"email_id":id}})),
+            )],
+        )
+        .await;
+        {
+            let hold = c.hold();
+            let h = Unlocked::new(&hold).await.unwrap();
+            // An automatic pass leaves the change alone. The owner's selection submits it.
+            assert!(!replay(&h, None).await.unwrap());
+            assert!(replay(&h, Some(&BTreeSet::from([token]))).await.unwrap());
+        }
+        server.await.unwrap();
+        assert_eq!(c.email_patch_counts().unwrap(), (0, 0));
     }
 }

@@ -463,6 +463,17 @@ impl ProjectionOps {
     // The snapshot replaces the lists. Keep the last explicit intent for
     // each rule, including removals that must also affect other block sources.
     fn pending(jobs: &[ContactProjectionJob], desired: &DesiredContactProjection) -> Result<Self> {
+        // A later contact removal must not narrow an earlier unblock of every source.
+        let unblock_all: BTreeSet<&str> = jobs
+            .iter()
+            .flat_map(|job| {
+                job.payload["block_accounts"]["unblock_all_sources"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+            })
+            .filter_map(Value::as_str)
+            .collect();
         let mut ops = Self::default();
         let mut seen = BTreeSet::new();
         for job in jobs.iter().rev() {
@@ -484,7 +495,10 @@ impl ProjectionOps {
                         "block_accounts" if desired.unified_blocked_accounts.contains(&key) => {
                             ops.block.push(key)
                         }
-                        "block_accounts" if field == "unblock_all_sources" => {
+                        "block_accounts"
+                            if field == "unblock_all_sources"
+                                || unblock_all.contains(key.as_str()) =>
+                        {
                             ops.unblock_all.push(key)
                         }
                         "block_accounts" => ops.clear_unified.push(key),
@@ -3015,6 +3029,46 @@ mod tests {
                 .blocked
         );
         assert_eq!(c.pending_contact_projection_jobs().unwrap().len(), jobs);
+    }
+
+    #[test]
+    fn a_later_contact_removal_keeps_an_earlier_unblock_of_every_source() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let account = "dbckt3mu97gecq800000".to_string();
+        let sources = BlockSources {
+            legacy_policy: false,
+            unified_contact: true,
+            mobile_safety: true,
+        };
+        c.apply_remote_projection_snapshot(ContactProjectionState {
+            blocked_accounts: BTreeMap::from([(account.clone(), sources)]),
+            effective_blocked_accounts: vec![account.clone()],
+            ..Default::default()
+        })
+        .unwrap();
+        let input = ContactInput {
+            nickname: "Dana".into(),
+            dmsg: Some(DmsgContactLink {
+                account_id: account.clone(),
+                pinned_handle: None,
+                display_handle: None,
+                known_reset_generation: None,
+                inbox_allow: true,
+                verified_at: None,
+            }),
+            blocked: true,
+            ..Default::default()
+        };
+        let entry = c.contact_upsert(None, None, input).unwrap();
+        // Unblocking clears every source. Deleting the contact offline afterwards must not
+        // narrow the merged request to the contact's own source.
+        let entry = c.contact_set_blocked(&entry.id, false).unwrap();
+        c.contact_delete(&entry.id, Some(&entry.revision)).unwrap();
+        let jobs = c.pending_contact_projection_jobs().unwrap();
+        let ops = ProjectionOps::pending(&jobs, &c.desired_contact_projection().unwrap()).unwrap();
+        assert_eq!(ops.unblock_all, vec![account]);
+        assert!(ops.clear_unified.is_empty() && ops.block.is_empty());
     }
 
     #[tokio::test]

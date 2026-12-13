@@ -1627,12 +1627,16 @@
 
         {#key channel.id}
         {#if draftStatus[channel.id]?.error}
-          <button class={buttonClass('subtle', 'sm')} onclick={flushDraft}>{draftStatus[channel.id].error} · {t('retry')}</button>
+          <Notice tone="danger" class="mx-4" testid="channel-draft-error">{draftStatus[channel.id].error}
+            {#snippet action()}<button class={buttonClass('subtle', 'xs')} onclick={flushDraft}>{t('retry')}</button>{/snippet}
+          </Notice>
         {:else if draftStatus[channel.id] && (drafts[channel.id] || attached[channel.id]?.length || replies[channel.id])}
           <span class="px-4 text-caption text-muted" role="status">{draftStatus[channel.id].saving ? t('waiting') : t('savedOnDevice')}</span>
         {/if}
         {#if restoreError}
-          <button class={buttonClass('subtle', 'sm')} onclick={restoreComposers}>{restoreError} · {t('retry')}</button>
+          <Notice tone="danger" class="mx-4" testid="channel-draft-restore-error">{restoreError}
+            {#snippet action()}<button class={buttonClass('subtle', 'xs')} onclick={restoreComposers}>{t('retry')}</button>{/snippet}
+          </Notice>
         {/if}
         <Thread
           {channel}

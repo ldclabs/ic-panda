@@ -632,8 +632,9 @@ pub struct Client {
     pub(crate) library: Option<Catalog>,
     /// Unlocked in-memory search caches (vault summaries and decoded message buckets); cleared on lock.
     pub(crate) search_cache: crate::search::SearchCache,
-    /// Serialize mailbox cursor updates across foreground, hint and post-purge syncs.
+    /// Advanced by an owner clear of mail bodies; fences downloads begun before it.
     pub(crate) body_generation: std::sync::atomic::AtomicU64,
+    /// Serialize mailbox cursor updates across foreground, hint and post-purge syncs.
     pub(crate) email_sync: Arc<tokio::sync::Mutex<()>>,
     pub(crate) email_delivery: Arc<tokio::sync::Mutex<()>>,
     pub(crate) projection_sync: Arc<tokio::sync::Mutex<()>>,

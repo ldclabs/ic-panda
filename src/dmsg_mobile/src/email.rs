@@ -6,8 +6,8 @@ use dmsg_client::email::{
     ComposeEmailInput, decide_screener, decide_screener_batch, email_key_publication,
     email_settings, empty_sent, empty_trash, ensure_and_publish_email_key, get_email,
     manage_email_alias, manage_email_domain, manage_email_domain_member, mark_email,
-    mark_emails_batch, outbound_status, screener_status, send_email, sync_emails,
-    update_email_settings,
+    mark_emails_batch, operations::run_requested_mail, outbound_status, screener_status,
+    send_email, sync_emails, update_email_settings,
 };
 
 /// Account-local UI state. Only attachment references belong in the serialized draft.
@@ -193,8 +193,14 @@ impl MobileEngine {
     pub async fn email_job_action(&self, id: String, action: String) -> Result<()> {
         self.held(move |h| {
             Box::pin(async move {
-                h.with(|c| c.mail_job_action(&id, &action).map(|_| ()))
-                    .await
+                let token = h.with(|c| c.mail_job_action(&id, &action)).await?;
+                // An explicit mailbox retry runs now, also with automatic replay off.
+                // A failure stays on the change for the owner to see.
+                if let Some(token) = token.filter(|token| token.starts_with("mark:")) {
+                    let selected = std::collections::BTreeSet::from([token]);
+                    let _ = run_requested_mail(h, &selected).await;
+                }
+                Ok(())
             })
         })
         .await

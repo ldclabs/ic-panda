@@ -2063,8 +2063,8 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
     sync_mailbox(raw_h, true).await
 }
 
-/// Run only the operations the owner explicitly submitted with automatic sync off.
-/// Waiting for a lane must not silently drop this one-shot request.
+/// Run only the operations the owner explicitly submitted, also with automatic
+/// sync or replay off. Waiting for a lane must not silently drop this one-shot request.
 pub async fn run_requested_mail<H: Hold>(raw_h: &H, selected: &BTreeSet<String>) -> Result<bool> {
     let h = Unlocked::new(raw_h).await?;
     let mut changed = false;

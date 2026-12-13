@@ -210,8 +210,10 @@ pub(crate) async fn inbox_run(d: Arc<Daemon>) {
             {
                 d.emit("email/changed", Value::Null);
             }
+            // The automatic pass above skips mailbox changes while replay is off.
+            // An owner's explicit request still runs in either sync mode.
             let requested = d.notifications.take_requested_mail(generation);
-            if !automatic && !requested.is_empty() {
+            if !requested.is_empty() {
                 let result = async {
                     let bound = dmsg_client::hold::Unlocked::new(&h).await?;
                     bound
