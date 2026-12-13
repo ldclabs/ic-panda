@@ -17,6 +17,12 @@ on:
     tags:
       - "[0-9]*.[0-9]*.[0-9]*"
   workflow_dispatch:
+    inputs:
+      publish_tag:
+        description: Publish an existing unpublished release tag from main (leave empty for artifact-only run)
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -38,6 +44,8 @@ jobs:
       channel: ${{ steps.version.outputs.channel }}
       prerelease: ${{ steps.version.outputs.prerelease }}
       make_latest: ${{ steps.version.outputs.make_latest }}
+      publish: ${{ steps.version.outputs.publish }}
+      publish_mode: ${{ steps.version.outputs.publish_mode }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -48,7 +56,28 @@ jobs:
         run: bash scripts/ci/verify-release-source.sh
       # One version for the tag, the dmsg binary and the desktop app.
       - id: version
+        env:
+          DMSG_PUBLISH_TAG: ${{ inputs.publish_tag }}
         run: node scripts/dmsg/release-config.cjs
+      - name: Verify existing unpublished tag for recovery publish
+        if: steps.version.outputs.publish_mode == 'existing_tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH_TAG: ${{ steps.version.outputs.version }}
+        run: |
+          git fetch --no-tags origin "refs/tags/$PUBLISH_TAG"
+          tag_commit=$(git rev-parse --verify "FETCH_HEAD^{commit}")
+          if ! git merge-base --is-ancestor "$tag_commit" HEAD; then
+            echo "::error::Tag $PUBLISH_TAG ($tag_commit) is not an ancestor of $GITHUB_SHA."
+            exit 1
+          fi
+          existing=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -r --arg tag "$PUBLISH_TAG" '[.[][] | select(.tag_name == $tag)] | length')
+          if [ "$existing" != "0" ]; then
+            echo "::error::Release $PUBLISH_TAG already exists; refuse to overwrite a published release."
+            exit 1
+          fi
+          echo "Verified existing unpublished tag $PUBLISH_TAG at $tag_commit (ancestor of $GITHUB_SHA)."
 
   binary-linux:
     needs: version
@@ -283,7 +312,7 @@ jobs:
     permissions:
       contents: write
     needs: [version, binary-linux, desktop-macos, desktop-windows]
-    if: github.ref_type == 'tag'
+    if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-latest
     environment: dmsg-release
     steps:
@@ -296,6 +325,18 @@ jobs:
       - name: Verify binary and package checksums
         working-directory: release
         run: sha256sum --check ./*.sha256
+      - name: Refuse to overwrite an existing release
+        if: needs.version.outputs.publish_mode == 'existing_tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.version.outputs.version }}
+        run: |
+          existing=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -r --arg tag "$RELEASE_TAG" '[.[][] | select(.tag_name == $tag)] | length')
+          if [ "$existing" != "0" ]; then
+            echo "::error::Release $RELEASE_TAG (published or draft) already exists; delete any leftover draft or bump the version."
+            exit 1
+          fi
       - name: Require the legacy update bridge before a later stable release
         if: needs.version.outputs.prerelease == 'false' && needs.version.outputs.make_latest == 'false'
         env:
@@ -306,6 +347,7 @@ jobs:
       - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3
         id: upload
         with:
+          tag_name: ${{ needs.version.outputs.version }}
           name: dMsg ${{ needs.version.outputs.version }}
           files: release/*
           fail_on_unmatched_files: true
@@ -326,6 +368,7 @@ jobs:
         env:
           CHECKSUM_DIR: release
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          RELEASE_TAG: ${{ needs.version.outputs.version }}
         run: |
           if [ -z "$HOMEBREW_TAP_TOKEN" ]; then echo "No HOMEBREW_TAP_TOKEN; the tap is not updated."; exit 0; fi
-          scripts/dmsg/publish-homebrew.sh "$GITHUB_REF_NAME"
+          scripts/dmsg/publish-homebrew.sh "$RELEASE_TAG"

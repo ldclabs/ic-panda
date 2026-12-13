@@ -10,7 +10,7 @@ import { execFileSync } from 'node:child_process'
 import { stringify } from 'yaml'
 
 const require = createRequire(import.meta.url)
-const { releaseConfig, publishConfig, assertLegacyLatest } = require('../../../scripts/dmsg/release-config.cjs')
+const { releaseConfig, publishConfig, assertLegacyLatest, resolvePublishIntent } = require('../../../scripts/dmsg/release-config.cjs')
 const { verifyRelease } = require('../scripts/verify-release.cjs')
 
 test('release tags, feed channels and publication flags agree without leaking beta into stable', () => {
@@ -27,6 +27,41 @@ test('release tags, feed channels and publication flags agree without leaking be
   for (const tag of ['v3.0.0', 'dmsg-v1.3.0', 'canisters-v3.1.6', '1.3.0-alpha.1', '1.3.0-beta.01', '1.3.0-beta.1/extra', '1.03.0']) {
     assert.throws(() => releaseConfig(tag), /Expected/)
   }
+})
+
+test('publish intent allows tag pushes and explicit main recovery dispatches only', () => {
+  assert.deepEqual(
+    resolvePublishIntent('2.2.2', { eventName: 'push', refType: 'tag', refName: '2.2.2', ref: 'refs/tags/2.2.2' }),
+    { publish: true, publish_mode: 'tag' },
+  )
+  assert.deepEqual(
+    resolvePublishIntent('2.2.2', { eventName: 'workflow_dispatch', refType: 'branch', refName: 'main', ref: 'refs/heads/main', publishTag: '' }),
+    { publish: false, publish_mode: 'none' },
+  )
+  assert.deepEqual(
+    resolvePublishIntent('2.2.2', { eventName: 'workflow_dispatch', refType: 'branch', refName: 'main', ref: 'refs/heads/main', publishTag: ' 2.2.2 ' }),
+    { publish: true, publish_mode: 'existing_tag' },
+  )
+  assert.throws(
+    () => resolvePublishIntent('2.2.2', { eventName: 'push', refType: 'tag', refName: '2.2.3', ref: 'refs/tags/2.2.3' }),
+    /does not name dMsg 2.2.2/,
+  )
+  assert.throws(
+    () => resolvePublishIntent('2.2.2', { eventName: 'push', refType: 'tag', refName: '2.2.2', ref: 'refs/tags/2.2.2', publishTag: '2.2.2' }),
+    /only supported for workflow_dispatch/,
+  )
+  assert.throws(
+    () => resolvePublishIntent('2.2.2', { eventName: 'push', refType: 'branch', refName: 'main', ref: 'refs/heads/main', publishTag: '2.2.2' }),
+    /only supported for workflow_dispatch/,
+  )
+  assert.throws(
+    () => resolvePublishIntent('2.2.2', { eventName: 'workflow_dispatch', refType: 'branch', refName: 'fix', ref: 'refs/heads/fix', publishTag: '2.2.2' }),
+    /only allowed from main/,
+  )
+  assert.throws(
+    () => resolvePublishIntent('2.2.2', { eventName: 'workflow_dispatch', refType: 'branch', refName: 'main', ref: 'refs/heads/main', publishTag: '2.2.3' }),
+    /does not name dMsg 2.2.2/,
+  )
 })
 
 test('Windows packaging requires the pinned store certificate, SHA-256 and updater verification', () => {

@@ -90,6 +90,10 @@ The signing job builds `SecretsFS.appex` on an arm64 runner with the macOS 27 SD
 The desktop job embeds it and verifies the app, daemon, extension, shared App
 Group and notarization ticket in the final ZIP. Run the workflow on a branch to
 obtain signed artifacts for testing. A matching bare Git tag triggers publication.
+To recover an unpublished protected tag without moving or deleting it, dispatch
+the workflow from `main` with `publish_tag` set to that existing tag (the tag
+must already exist as an ancestor of `main`, match the current package version,
+and have no existing GitHub Release).
 
 ### Certum signing on the hosted Windows runner
 

@@ -20,7 +20,30 @@ function publishConfig(version) {
   return { provider: 'generic', url: `https://github.com/ldclabs/ic-panda/releases/download/${version}/`, channel, useMultipleRangeRequest: false }
 }
 
-module.exports = { releaseConfig, publishConfig, assertLegacyLatest }
+function resolvePublishIntent(version, { eventName = '', refType = '', refName = '', ref = '', publishTag = '' } = {}) {
+  releaseConfig(version)
+  const requested = typeof publishTag === 'string' ? publishTag.trim() : ''
+  if (refType === 'tag') {
+    if (refName !== version) throw new Error(`Tag ${refName} does not name dMsg ${version}`)
+    if (requested) throw new Error('publish_tag is only supported for workflow_dispatch')
+    return { publish: true, publish_mode: 'tag' }
+  }
+  if (!requested) {
+    return { publish: false, publish_mode: 'none' }
+  }
+  if (eventName !== 'workflow_dispatch') {
+    throw new Error(`publish_tag is only supported for workflow_dispatch; got ${eventName || '(unset)'}`)
+  }
+  if (ref !== 'refs/heads/main') {
+    throw new Error(`publish_tag is only allowed from main; got ${ref || '(unset)'}`)
+  }
+  if (requested !== version) {
+    throw new Error(`publish_tag ${requested} does not name dMsg ${version}`)
+  }
+  return { publish: true, publish_mode: 'existing_tag' }
+}
+
+module.exports = { releaseConfig, publishConfig, assertLegacyLatest, resolvePublishIntent }
 
 if (require.main === module) {
   const { readFileSync, appendFileSync } = require('node:fs')
@@ -30,10 +53,14 @@ if (require.main === module) {
   const desktop = JSON.parse(readFileSync(resolve(root, 'src/dmsg_desktop/package.json'), 'utf8')).version
   if (cli !== desktop) throw new Error(`dmsg_cli is ${cli}, the desktop is ${desktop}`)
   const config = releaseConfig(cli)
-  if (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== cli) {
-    throw new Error(`Tag ${process.env.GITHUB_REF_NAME} does not name dMsg ${cli}`)
-  }
-  const output = Object.entries(config).map(([key, value]) => `${key}=${value}`).join('\n') + '\n'
+  const intent = resolvePublishIntent(cli, {
+    eventName: process.env.GITHUB_EVENT_NAME,
+    refType: process.env.GITHUB_REF_TYPE,
+    refName: process.env.GITHUB_REF_NAME,
+    ref: process.env.GITHUB_REF,
+    publishTag: process.env.DMSG_PUBLISH_TAG,
+  })
+  const output = Object.entries({ ...config, ...intent }).map(([key, value]) => `${key}=${value}`).join('\n') + '\n'
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, output)
   process.stdout.write(output)
 }
