@@ -36,6 +36,7 @@
   import { pinsOf, readReceipts, setPins } from './channels/preferences'
   import { remember, remembered, rememberedPlain, rememberPlain } from '../view-memory'
   import LibraryPicker from './channels/LibraryPicker.svelte'
+  import { mergeChannelFiles } from './channels/attachments'
   import LegacyHistory from './channels/LegacyHistory.svelte'
   import Members from './channels/Members.svelte'
   import { accountOf, label, visibleName } from './channels/names.svelte'
@@ -713,6 +714,12 @@
     return made.id
   }
 
+  function attachFiles(id: string, files: { id: string; current?: string; name: string }[]) {
+    const next = mergeChannelFiles(attached[id] ?? [], files)
+    if (!next) { toast(() => t('fileMissing')); return }
+    attached[id] = next
+  }
+
   /** New files enter the library through the system dialog, a drop or a paste, then go with the next message; a taken name keeps both. */
   async function addFiles(add: (folder: string) => Promise<unknown>) {
     const id = channel.id
@@ -720,9 +727,7 @@
       const folder = await attachmentFolder()
       const added: any = await bridge(() => add(folder))
       const fresh = (added?.files ?? []).map((f: any) => f.file).filter(Boolean)
-      // A file added again, as a new version, stays attached once and goes at its latest version.
-      const list = attached[id] ?? []
-      attached[id] = [...list, ...fresh.filter((f: any) => !list.some((a) => a.id === f.id)).map((f: any) => ({ id: f.current ? f.id + '@' + f.current : f.id, name: f.name }))]
+      if (alive && channel?.id === id) attachFiles(id, fresh)
     })
   }
 
@@ -1702,7 +1707,7 @@
 <Packet bind:open={settling} />
 <LibraryPicker
   bind:open={picking}
-  onPick={(list) => channel && (attached[channel.id] = [...(attached[channel.id] ?? []), ...list.filter((f) => !(attached[channel.id] ?? []).some((a) => a.id === f.id))])}
+  onPick={(list) => channel && attachFiles(channel.id, list)}
 />
 {#if channel}
   <Transfer bind:open={transfer.open} kind={transfer.kind} {channel} {me} onSent={reload} />

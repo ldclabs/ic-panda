@@ -18,7 +18,10 @@ use dmsg_types::{Error, Result, integration::SettlementMethod};
 use serde_json::{Value, json};
 
 /// The methods this module serves.
-pub(crate) const METHODS: [&str; 107] = [
+pub(crate) const METHODS: [&str; 110] = [
+    "email/can_queue",
+    "email/job_draft",
+    "email/return_draft",
     "email/automation",
     "email/job_action",
     "vault/draft_get",
@@ -161,9 +164,11 @@ pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
         m if m.starts_with("channel/") => &["channel/changed"],
         "inbox/configure" | "inbox/send" | "inbox/mark" => &["inbox/changed"],
         "vault/draft_commit" => &["vault/changed"],
-        "email/queue" | "email/cancel_queued" | "email/job_action" | "email/automation" => {
-            &["email/changed"]
-        }
+        "email/queue"
+        | "email/return_draft"
+        | "email/cancel_queued"
+        | "email/job_action"
+        | "email/automation" => &["email/changed"],
         "feedback/send" => &["email/changed"],
         "plan/checkout" | "plan/advance" | "handle/claim" | "handle/register" => {
             &["approval/changed"]
@@ -181,6 +186,9 @@ impl Daemon {
         if matches!(
             method,
             "email/queue"
+                | "email/can_queue"
+                | "email/job_draft"
+                | "email/return_draft"
                 | "email/automation"
                 | "email/job_action"
                 | "channel/composer_get"
@@ -211,13 +219,21 @@ impl Daemon {
                 .with(|c| {
                     self.check_editor_session(c, params)?;
                     match method {
+                        "email/can_queue" => Ok(c.can_queue_email(&parse(params, "input")?)?.into()),
+                        "email/job_draft" => c.queued_email_draft(&id()?),
+                        "email/return_draft" => {
+                            c.return_email_to_editor(&id()?, number(params, "revision")?, &params["draft"])?;
+                            Ok(Value::Null)
+                        }
                         "email/queue" => {
                             let result = c.queue_email(
                                 parse(params, "input")?,
                                 &text(params, "draft")?,
                                 number(params, "revision")?,
                             )?;
-                            self.notifications.email.notify_one();
+                            if let Some(id) = result["id"].as_str() {
+                                self.notifications.request_mail(c.session_generation(), id);
+                            }
                             Ok(result)
                         }
                         "email/outbox" => c.email_outbox(),
@@ -228,9 +244,8 @@ impl Daemon {
                         }
                         "email/job_action" => {
                             let action = text(params, "action")?;
-                            c.mail_job_action(&id()?, &action)?;
-                            if matches!(action.as_str(), "resume" | "retry_change") {
-                                self.notifications.email.notify_one();
+                            if let Some(token) = c.mail_job_action(&id()?, &action)? {
+                                self.notifications.request_mail(c.session_generation(), &token);
                             }
                             Ok(Value::Null)
                         }

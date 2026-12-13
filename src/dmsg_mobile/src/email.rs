@@ -154,6 +154,37 @@ impl MobileEngine {
         .await
     }
 
+    pub async fn email_can_queue(&self, input_json: String) -> Result<bool> {
+        let input: ComposeEmailInput =
+            serde_json::from_str(&input_json).map_err(|_| dmsg_types::invalid("email input"))?;
+        self.held(move |h| Box::pin(async move { h.with(|c| c.can_queue_email(&input)).await }))
+            .await
+    }
+
+    pub async fn email_job_draft(&self, id: String) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move { h.with(|c| c.queued_email_draft(&id)).await })
+        })
+        .await
+    }
+
+    pub async fn email_return_draft(
+        &self,
+        id: String,
+        revision: u64,
+        draft_json: String,
+    ) -> Result<()> {
+        let draft =
+            serde_json::from_str(&draft_json).map_err(|_| dmsg_types::invalid("email draft"))?;
+        self.held(move |h| {
+            Box::pin(async move {
+                h.with(|c| c.return_email_to_editor(&id, revision, &draft))
+                    .await
+            })
+        })
+        .await
+    }
+
     pub async fn email_outbox(&self) -> Result<ObjectSnapshot> {
         self.held_object(|h| Box::pin(async move { h.with(|c| c.email_outbox()).await }))
             .await
@@ -161,7 +192,10 @@ impl MobileEngine {
 
     pub async fn email_job_action(&self, id: String, action: String) -> Result<()> {
         self.held(move |h| {
-            Box::pin(async move { h.with(|c| c.mail_job_action(&id, &action)).await })
+            Box::pin(async move {
+                h.with(|c| c.mail_job_action(&id, &action).map(|_| ()))
+                    .await
+            })
         })
         .await
     }

@@ -460,6 +460,52 @@ impl ProjectionOps {
             .extend(other.allowed_external_remove);
     }
 
+    // The snapshot replaces the lists. Keep the last explicit intent for
+    // each rule, including removals that must also affect other block sources.
+    fn pending(jobs: &[ContactProjectionJob], desired: &DesiredContactProjection) -> Result<Self> {
+        let mut ops = Self::default();
+        let mut seen = BTreeSet::new();
+        for job in jobs.iter().rev() {
+            for (group, field) in [
+                ("block_accounts", "unblock_all_sources"),
+                ("block_accounts", "clear_unified"),
+                ("block_accounts", "block"),
+                ("blocked_external", "remove"),
+                ("blocked_external", "add"),
+                ("allow_accounts", "remove"),
+                ("allowed_external", "remove"),
+            ] {
+                for row in job.payload[group][field].as_array().into_iter().flatten() {
+                    let key = row.as_str().ok_or(Error::IntegrityFailed)?.to_owned();
+                    if !seen.insert((group, key.clone())) {
+                        continue;
+                    }
+                    match group {
+                        "block_accounts" if desired.unified_blocked_accounts.contains(&key) => {
+                            ops.block.push(key)
+                        }
+                        "block_accounts" if field == "unblock_all_sources" => {
+                            ops.unblock_all.push(key)
+                        }
+                        "block_accounts" => ops.clear_unified.push(key),
+                        "blocked_external" if desired.blocked_external.contains(&key) => {
+                            ops.blocked_external_add.push(key)
+                        }
+                        "blocked_external" => ops.blocked_external_remove.push(key),
+                        "allow_accounts" if !desired.allow_accounts.contains(&key) => {
+                            ops.allow_remove.push(key)
+                        }
+                        "allowed_external" if !desired.allowed_external.contains(&key) => {
+                            ops.allowed_external_remove.push(key)
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        }
+        Ok(ops)
+    }
+
     fn removes(&self) -> bool {
         !(self.unblock_all.is_empty()
             && self.clear_unified.is_empty()
@@ -2402,65 +2448,70 @@ pub async fn sync_contact_projections<H: Hold>(h: &H) -> Result<ContactProjectio
 }
 
 async fn reconcile_jobs<H: Hold>(bound: &Unlocked<'_, H>) -> Result<ContactProjectionState> {
-    let (account, jobs) = bound
-        .with(|c| {
-            Ok((
-                c.account()?.id.to_string(),
-                c.pending_contact_projection_jobs()?,
-            ))
-        })
-        .await?;
-
+    let account = bound.with(|c| Ok(c.account()?.id.to_string())).await?;
     let path = format!("/v1/inboxes/{account}/projection");
     let mut remote: ContactProjectionState =
         serde_json::from_value(bound.get(&path).await?).map_err(|_| Error::IntegrityFailed)?;
-    for mut job in jobs {
-        if remote.last_op_id.as_ref() != Some(&job.op_id) && !job.satisfied_by(&remote) {
-            // Persist the exact rebased request before the POST. The local timestamp stays
-            // the queue order even when a different device has advanced the wire clock.
-            job = bound
-                .with(|c| {
-                    let keys = c.keys()?;
-                    let old_key = format!("{PROJECTION_JOB_PREFIX}{}", job.op_id);
-                    ensure(
-                        c.workspace
-                            .private::<ContactProjectionJob>(keys, &old_key)?
-                            .as_ref()
-                            == Some(&job),
-                        Error::VersionConflict,
+    let pending = bound
+        .with(|c| {
+            let jobs = c.pending_contact_projection_jobs()?;
+            let Some(mut job) = jobs.last().cloned() else {
+                return Ok(None);
+            };
+            if jobs.len() == 1
+                && (remote.last_op_id.as_ref() == Some(&job.op_id) || job.satisfied_by(&remote))
+            {
+                return Ok(Some(job));
+            }
+            let local = c.cached_contact_projection()?;
+            let ops = ProjectionOps::pending(&jobs, &c.contact_projection_over(&local)?)?;
+            let mut merged = remote.clone();
+            merged.standalone_blocked_accounts = local.standalone_blocked_accounts;
+            merged.standalone_blocked_external = local.standalone_blocked_external;
+            ops.apply_removals(&mut merged);
+            let desired = c.contact_projection_over(&merged)?.reconcile();
+            let previous = job.payload["contact_updated_at"]
+                .as_u64()
+                .ok_or(Error::IntegrityFailed)?;
+            let mut payload =
+                json!({"op_id":job.op_id,"contact_updated_at":previous,"reconcile":desired});
+            ops.write(&mut payload);
+            if jobs.len() > 1
+                || previous <= remote.applied_contact_updated_at
+                || payload != job.payload
+            {
+                let at = previous.max(
+                    remote
+                        .applied_contact_updated_at
+                        .checked_add(1)
+                        .ok_or(Error::VersionConflict)?,
+                );
+                job.op_id = hex::encode(random_id());
+                payload["op_id"] = json!(job.op_id);
+                payload["contact_updated_at"] = json!(at);
+                job.payload = payload;
+                // Persist the exact combined request and retire only the jobs it
+                // covers. A concurrent edit during POST stays in the local queue.
+                c.workspace.store.atomic(|_| {
+                    c.workspace.put_private(
+                        c.keys()?,
+                        &format!("{PROJECTION_JOB_PREFIX}{}", job.op_id),
+                        &job,
                     )?;
-                    let local = c.cached_contact_projection()?;
-                    remote.standalone_blocked_accounts = local.standalone_blocked_accounts;
-                    remote.standalone_blocked_external = local.standalone_blocked_external;
-                    let desired = c.contact_projection_over(&remote)?.reconcile();
-                    let previous = job.payload["contact_updated_at"]
-                        .as_u64()
-                        .ok_or(Error::IntegrityFailed)?;
-                    if previous <= remote.applied_contact_updated_at
-                        || job.payload["reconcile"] != desired
-                    {
-                        let at = previous.max(
-                            remote
-                                .applied_contact_updated_at
-                                .checked_add(1)
-                                .ok_or(Error::VersionConflict)?,
-                        );
-                        job.op_id = hex::encode(random_id());
-                        job.payload["op_id"] = json!(job.op_id);
-                        job.payload["contact_updated_at"] = json!(at);
-                        job.payload["reconcile"] = desired;
-                        c.workspace.store.atomic(|_| {
-                            c.workspace.put_private(
-                                keys,
-                                &format!("{PROJECTION_JOB_PREFIX}{}", job.op_id),
-                                &job,
-                            )?;
-                            c.workspace.delete_private(&old_key)
-                        })?;
+                    for previous in jobs {
+                        c.workspace.delete_private(&format!(
+                            "{PROJECTION_JOB_PREFIX}{}",
+                            previous.op_id
+                        ))?;
                     }
-                    Ok(job)
-                })
-                .await?;
+                    Ok(())
+                })?;
+            }
+            Ok(Some(job))
+        })
+        .await?;
+    if let Some(job) = pending {
+        if remote.last_op_id.as_ref() != Some(&job.op_id) && !job.satisfied_by(&remote) {
             let req_id = crate::upload::hex_id(&job.op_id)?;
             let response = match bound
                 .post(&path, PROJECTION_ACTION, &job.payload, &req_id)
@@ -3010,6 +3061,58 @@ mod tests {
         server.await.unwrap();
         assert!(c.pending_contact_projection_jobs().unwrap().is_empty());
         assert!(!c.contact_projection_due(u64::MAX).unwrap());
+    }
+
+    #[tokio::test]
+    async fn reversed_offline_rules_commit_only_the_final_intent_and_keep_other_devices_rules() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        for (name, value) in [
+            ("one.test", true),
+            ("two.test", false),
+            ("one.test", false),
+            ("two.test", true),
+        ] {
+            c.contact_block_external(name, value).unwrap();
+        }
+        let me = c.account().unwrap().id;
+        let path = format!("/v1/inboxes/{me}/projection");
+        let at = c
+            .pending_contact_projection_jobs()
+            .unwrap()
+            .last()
+            .unwrap()
+            .contact_updated_at
+            + 10;
+        let old = json!({"ok":true,"data":{"blocked_external":["one.test","other.test"],"applied_contact_updated_at":at}});
+        let relay = crate::testing::scripted_relay(
+            &mut c,
+            vec![
+                ("GET", path.clone(), Some(old.clone())),
+                ("POST", path.clone(), Some(old)),
+            ],
+        )
+        .await;
+        assert!(matches!(
+            sync_contact_projections(&c.hold()).await,
+            Err(Error::VersionConflict)
+        ));
+        relay.await.unwrap();
+        let jobs = c.pending_contact_projection_jobs().unwrap();
+        assert_eq!(jobs.len(), 1);
+        let request = &jobs[0].payload;
+        assert_eq!(request["blocked_external"]["add"], json!(["two.test"]));
+        assert_eq!(request["blocked_external"]["remove"], json!(["one.test"]));
+        assert_eq!(
+            request["reconcile"]["blocked_external"],
+            json!(["other.test", "two.test"])
+        );
+        let relay = crate::testing::scripted_relay(&mut c, vec![
+            ("GET",path,Some(json!({"ok":true,"data":{"blocked_external":["other.test","two.test"],"applied_contact_updated_at":at+2}})))
+        ]).await;
+        sync_contact_projections(&c.hold()).await.unwrap();
+        relay.await.unwrap();
+        assert!(c.pending_contact_projection_jobs().unwrap().is_empty());
     }
 
     #[tokio::test]

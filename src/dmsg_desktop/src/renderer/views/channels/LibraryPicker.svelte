@@ -32,7 +32,7 @@
   }
 
   function select({ id, name, current }: Attachment, checked: boolean) {
-    if (checked) chosen.set(id, { id: current ? id + '@' + current : id, name })
+    if (checked) chosen.set(id, { id, current, name })
     else chosen.delete(id)
   }
 </script>

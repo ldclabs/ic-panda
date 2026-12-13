@@ -254,6 +254,26 @@ final class EmailAndContactsModelsTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testReturnedMailPreservesTheReplyAndPinnedFileWithoutConsent() throws {
+        let json = """
+        {"to":"040g2081040g2001040g","subject":"","text":"**Review**","body_format":"markdown",
+         "in_reply_to":"original","thread_id":"thread","confirm_safety_warnings":true,
+         "attachments":[{"file":"photo","version":"v1","name":"image.jpg","size":42}]}
+        """
+        let row = try decoder.decode(MailEditorStore.QueuedDraft.self, from: Data(json.utf8))
+        let entry = MailEditorStore.ReturnedDraft(row)
+        XCTAssertEqual(entry.key, "reply:original")
+        XCTAssertEqual(entry.active.threadId, "thread")
+        XCTAssertEqual(entry.value.toText, row.to)
+        XCTAssertEqual(entry.value.bodyText, "**Review**")
+        XCTAssertEqual(entry.value.bodyFormat, "markdown")
+        XCTAssertEqual(entry.value.attachments.first?.version, "v1")
+        XCTAssertFalse(entry.value.uncertain)
+        let stored = String(decoding: try JSONEncoder().encode(entry), as: UTF8.self)
+        XCTAssertFalse(stored.contains("confirm_safety_warnings"))
+    }
+
     func testReplyAndTransportKeepTheOriginalIdentityAcrossFolders() throws {
         let sent = try decoder.decode(EmailSummaryData.self, from: Data(#"{"email_id":"m","source":"sent","folder":"archive","from":"studio-7c@dmsg.net","to":["a@studio.example","b@studio.example"]}"#.utf8))
         XCTAssertTrue(sent.outgoing)

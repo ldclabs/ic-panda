@@ -64,7 +64,8 @@ struct SubscriptionView: View {
         struct Execution: Decodable { let month: UInt32; let allowed: UInt64; let charged: UInt64; let remaining: UInt64 }
         let cloud: Cloud?; let execution: Execution?; let cloudError: String?; let executionError: String?
         var membershipStale: Bool { cloudError == "MEMBERSHIP_STALE" || executionError == "MEMBERSHIP_STALE" }
-        var otherFailure: Bool { [cloudError, executionError].compactMap { $0 }.contains { $0 != "MEMBERSHIP_STALE" } }
+        var otherFailure: Bool { [cloudError, executionError].compactMap { $0 }.contains { $0 != "MEMBERSHIP_STALE" && $0 != "CACHE_MISSING" } }
+        var hasContent: Bool { cloud != nil || execution != nil }
     }
     @State private var usage: Usage?
     @State private var usageFailed = false
@@ -485,7 +486,7 @@ struct SubscriptionView: View {
         usageLoading = true; usageFailed = false
         defer { if usageRequest == request { usageLoading = false } }
         if let cached: Usage = try? model.decode(try await engine.cachedAccountUsage()),
-           usageRequest == request, epoch == model.epoch, !Task.isCancelled {
+           cached.hasContent, usageRequest == request, epoch == model.epoch, !Task.isCancelled {
             usage = cached
         }
         guard usageRequest == request, epoch == model.epoch, !Task.isCancelled else { return }

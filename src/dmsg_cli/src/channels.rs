@@ -85,7 +85,10 @@ pub(crate) async fn deliveries(daemon: Arc<Daemon>) {
                     break;
                 }
                 let _turn = d.message_turn(Some(&id)).await;
-                let result = dmsg_client::outbox::send(h, &channel, &id).await;
+                let result = dmsg_client::outbox::send_pending(h, &channel, &id).await;
+                if matches!(result, Ok(None)) {
+                    continue;
+                }
                 d.note_result("channel/recover", &result);
                 d.emit("channel/changed", json!({"id":channel}));
                 if result.is_err() {

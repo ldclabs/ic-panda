@@ -62,7 +62,10 @@ impl MobileEngine {
                             return;
                         };
                         for id in ids {
-                            if dmsg_client::outbox::send(h, &channel, &id).await.is_err() {
+                            if dmsg_client::outbox::send_pending(h, &channel, &id)
+                                .await
+                                .is_err()
+                            {
                                 break;
                             }
                         }

@@ -307,7 +307,7 @@ fun EmailScreen(
                         },
                     )
                     DropdownMenuItem(text = { Text(str(R.string.text_refresh_cba212b)) }, leadingIcon = { Icon(Icons.Outlined.Refresh, null) },
-                        onClick = { menuOpen = false; client.email.browse(folder.key, query, syncRemote = true) })
+                        onClick = { menuOpen = false; client.email.browse(folder.key, query, syncRemote = true, early = true) })
                     DropdownMenuItem(
                         text = { Text(str(R.string.email_and_domains)) },
                         leadingIcon = { Icon(Icons.Outlined.Tune, null) },
@@ -505,7 +505,7 @@ fun EmailScreen(
                     }
                 }
             }
-            item { ReadFeedback(emailsState) { client.email.browse(folder.key, query, syncRemote = true) } }
+            item { ReadFeedback(emailsState) { client.email.browse(folder.key, query, syncRemote = true, early = true) } }
             syncError?.takeIf { emailsState is ReadState.Ready }?.let { issue ->
                 item { Notice(errorText(issue)) {
                     TextButton(onClick = { client.email.browse(folder.key, query, true) }) { Text(str(R.string.text_try_again_672e778)) }
@@ -762,6 +762,7 @@ private fun QueuedMailRow(client: ClientController, state: UiState, row: net.dms
                     TextButton(onClick = { action("keep_remote") }, enabled = enabled) { Text(str(R.string.keep_remote_mail)) }
                     TextButton(onClick = { action("retry_change") }, enabled = enabled) { Text(str(R.string.text_retry_563171c)) }
                 } else {
+                    if (row.canEdit) TextButton(onClick = { action("edit") }, enabled = enabled) { Text(str(R.string.email_write_mode)) }
                     if (row.canResume) TextButton(onClick = { action("resume") }, enabled = enabled) { Text(str(R.string.mail_resume)) }
                     if (row.state != "paused") TextButton(onClick = { action("pause") }, enabled = enabled) { Text(str(R.string.text_pause_c65f066)) }
                     if (row.canCancel) TextButton(onClick = { client.email.cancelQueued(row.id) }, enabled = enabled) { Text(str(R.string.text_cancel_998b9c4)) }

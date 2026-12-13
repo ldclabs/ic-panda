@@ -65,7 +65,7 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
                                 client.safety.syncBlocks()
                                 client.letters.refresh()
                                 if (automatic && !constraint.value) {
-                                    client.email.syncRemote()
+                                    client.email.syncRemote(early = true)
                                     client.messages.recover(stamp)
                                 }
                             }
@@ -73,7 +73,7 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
                         override fun hint(kind: String, resource: String?, news: Boolean) {
                             scope.launch {
                                 if (!client.accepts(stamp)) return@launch
-                                if (kind == "content" && news) hintsCore.requestContentSync()
+                                if (kind == "content" && news && automatic && !constraint.value) hintsCore.requestContentSync()
                                 client.receivedHint(kind, resource, news)
                             }
                         }
@@ -100,13 +100,13 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
             try { if (automatic && !constraint.value) core.retrySyncEarly(true) }
             finally {
                 core.reconnectHints()
-                core.requestContentSync()
+                if (automatic && !constraint.value) core.requestContentSync()
             }
         }, key = "sync:network", quiet = true)
         if (!automatic || constraint.value) return
         client.messages.recover(stamp)
-        client.email.syncRemote()
-        client.purchases.refresh()
+        client.email.syncRemote(early = true)
+        client.purchases.networkReturned()
     }
     fun manual() {
         start()

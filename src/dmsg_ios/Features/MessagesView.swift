@@ -20,6 +20,7 @@ struct MessagesView: View {
         let state: String
         let canCancel: Bool
         let canResume: Bool
+        let canEdit: Bool?
         let kind: String?
         let folder: String?
         let remoteFolder: String?
@@ -502,7 +503,8 @@ struct MessagesView: View {
         updatingQueue = true
         defer { updatingQueue = false }
         do {
-            if action == "cancel" { try await engine.emailCancelQueued(id: row.id) }
+            if action == "edit" { try await model.mailEditor.returnToDraft(row.id, model: model) }
+            else if action == "cancel" { try await engine.emailCancelQueued(id: row.id) }
             else { try await engine.emailJobAction(id: row.id, action: action) }
             guard epoch == model.epoch, model.unlocked, !model.concealed else { return }
             await loadEmails(syncRemote: false)
@@ -528,6 +530,9 @@ struct MessagesView: View {
                 Button("Keep remote version") { Task { await queueAction(row, "keep_remote") } }
                 Button("Retry") { Task { await queueAction(row, "retry_change") } }
             } else {
+                if row.canEdit == true {
+                    Button("Edit") { Task { await queueAction(row, "edit") } }
+                }
                 if row.canResume {
                     Button("Resume") { Task { await queueAction(row, "resume") } }
                 }

@@ -12,6 +12,22 @@ async function until(check: () => boolean) {
 }
 const unavailable = () => Object.assign(new Error('private URL'), { code: 'NETWORK_UNAVAILABLE' })
 
+test('route changes forget display retries and reject late failures without dropping session reads', async () => {
+  const reads: string[] = []
+  const recovery = new ReadRecovery(async method => { reads.push(method) }, () => {}, () => {})
+  const view = recovery.viewGeneration
+  recovery.add('email/settings_get', { mode: 'fresh' }, 0, view)
+  assert.equal(recovery.state, 'recovering')
+  recovery.add('channel/list', {}, 0)
+  recovery.leaveView(false)
+  recovery.add('profile/display', { mode: 'fresh' }, 0)
+  recovery.leaveView(true)
+  recovery.add('profile/display', { mode: 'fresh' }, 0, view)
+  await recovery.retry()
+  assert.deepEqual(reads, ['channel/list'])
+  assert.equal(recovery.state, 'idle')
+})
+
 test('offline snapshots recover with a fresh read and never replay an editor or send', async (t) => {
   const server = new WebSocketServer({ port: 0, host: '127.0.0.1' })
   await new Promise<void>(resolve => server.on('listening', resolve))

@@ -1,5 +1,5 @@
 import { CheckpointWriter } from '../../checkpoint-writer'
-import { call, errorText } from '../../rpc'
+import { call, CallError, errorText } from '../../rpc'
 
 export interface Context {
   to: string
@@ -57,6 +57,30 @@ export class MailCheckpoint {
   }
 
   flush() { return this.writer.flush() }
+
+  async returnToDraft(id: string): Promise<Context> {
+    await this.flush()
+    const revision = this.revision
+    const session = this.session
+    const row = await call<{
+      to: string; subject: string; text: string; body_format?: string
+      thread_id?: string; in_reply_to?: string
+      attachments: {file: string; version: string; name: string; size: number}[]
+    }>('email/job_draft', { session, id })
+    const context = { to: row.to, account: '', cc: '', subject: '', from: '', inReplyTo: row.in_reply_to ?? '', threadId: row.thread_id ?? '' }
+    const key = context.inReplyTo ? 'email.reply.' + context.inReplyTo : 'email.to.' + context.to
+    if (this.revision !== revision || this.state.active || this.state.drafts[key]) throw new CallError('VERSION_CONFLICT')
+    const value = { context, input: {
+      toText: row.to, subject: row.subject, body: row.text, bodyFormat: row.body_format ?? 'plain',
+      attachments: row.attachments.map(file => ({ ...file, mime: 'application/octet-stream' }))
+    } }
+    await call('email/return_draft', { session, id, revision, draft: { key, value, active: key } })
+    if (this.revision !== revision) throw new CallError('VERSION_CONFLICT')
+    this.state.drafts[key] = value
+    this.state.active = key
+    this.revision++
+    return context
+  }
 
   async finish(key: string, queued?: unknown) {
     await this.flush()

@@ -370,7 +370,7 @@ fun encodeEmailComposeInput(input: EmailComposeInput): String = buildJsonObject 
             input.libraryAttachments.forEach { att ->
                 add(buildJsonObject {
                     put("file", att.file)
-                    put("version", att.version)
+                    att.version.takeIf { it.isNotBlank() }?.let { put("version", it) }
                 })
             }
         }
@@ -657,7 +657,7 @@ data class EmailKeyPublication(val status: String, val generation: ULong?, val c
 
 data class QueuedEmail(
     val id: String, val subject: String, val state: String, val error: String?, val canCancel: Boolean,
-    val canResume: Boolean, val mark: Boolean, val emailId: String?, val folder: String?, val remoteFolder: String?,
+    val canResume: Boolean, val canEdit: Boolean, val mark: Boolean, val emailId: String?, val folder: String?, val remoteFolder: String?,
 )
 
 internal fun mailRetryDelay(code: String, failures: Int): Long? = when (code) {
@@ -667,10 +667,14 @@ internal fun mailRetryDelay(code: String, failures: Int): Long? = when (code) {
     else -> null
 }
 
+internal fun advanceMailRetry(code: String?, early: Boolean): Boolean =
+    early && code != null && code != "SYNC_BUSY" && mailRetryDelay(code, 0) != null
+
 fun canQueueEmail(input: EmailComposeInput): Boolean =
     input.fromAddress.isNullOrBlank() && input.to.size == 1 && input.cc.isEmpty() && input.bcc.isEmpty() &&
         input.to.single().lowercase().matches(Regex("[0-9a-v]{19}[0g](@dmsg[.]net)?")) &&
-        input.cloudAttachmentExpiresInMs == null && !input.resetExpiredPqmailPins && !input.confirmSafetyWarnings
+        input.cloudAttachmentExpiresInMs == null && !input.resetExpiredPqmailPins && !input.confirmSafetyWarnings &&
+        !input.confirmPlaintextRecipients && input.libraryAttachments.all { it.version.isNotBlank() }
 
 class EmailCoordinator(private val client: ClientController, private val scope: CoroutineScope) {
     private val markTurn = kotlinx.coroutines.sync.Mutex()
@@ -681,19 +685,30 @@ class EmailCoordinator(private val client: ClientController, private val scope: 
         client.perform({ core ->
             core.emailOutbox().decode().arrayRows().map {
                 QueuedEmail(it.required("id"), it.required("subject"), it.required("state"), it.text("error"), it.requiredFlag("can_cancel"),
-                    it.requiredFlag("can_resume"), it.text("kind") == "mark", it.text("email_id"), it.text("folder"), it.text("remote_folder"))
+                    it.requiredFlag("can_resume"), it.flag("can_edit"), it.text("kind") == "mark", it.text("email_id"), it.text("folder"), it.text("remote_folder"))
             }
         }, key = "email:outbox", replace = true, quiet = true) { pending.value = it }
     }
 
     fun jobAction(id: String, action: String) {
+        if (action == "edit") {
+            editors.returnToDraft(id) { browse() }
+            return
+        }
         client.perform({ it.emailJobAction(id, action) }, key = "email:job:$id") {
-            browse(syncRemote = action == "resume" || action == "retry_change")
+            browse()
+            if (action == "resume" || action == "retry_change") syncRemote(early = true)
         }
     }
 
     fun cancelQueued(id: String) {
         client.perform({ it.emailCancelQueued(id) }, key = "email:cancel:$id") { readQueue() }
+    }
+
+    internal fun checkQueue(input: EmailComposeInput, onError: (String) -> Unit, proceed: (Boolean) -> Unit) {
+        if (!counts.value.automaticSend || !canQueueEmail(input)) return proceed(false)
+        client.perform({ it.emailCanQueue(encodeEmailComposeInput(input)) },
+            key = "email:preflight", quiet = true, onError = onError, apply = proceed)
     }
 
     internal fun queue(key: String, draft: MailDraft, input: EmailComposeInput, onError: (String) -> Unit, onDone: () -> Unit) {
@@ -705,7 +720,8 @@ class EmailCoordinator(private val client: ClientController, private val scope: 
             core.emailQueue(encodeEmailComposeInput(input), key, revision)
         }, key = "email:send", quiet = true, onError = onError) {
             editors.consumed(key, revision)
-            browse(lastFolder, lastQuery, syncRemote = true)
+            browse()
+            syncRemote(early = true)
             onDone()
         }
     }
@@ -728,12 +744,13 @@ class EmailCoordinator(private val client: ClientController, private val scope: 
     internal var lastQuery = ""
         private set
     private var syncAgain = false
+    private var earlyAgain = false
     private var retryJob: Job? = null
     private var failures = 0
     internal val editors = MailEditorStore(client)
     internal val claimedDomains = mutableMapOf<String, ClaimedDomainResponse>()
 
-    fun browse(folder: String = lastFolder, query: String = lastQuery, syncRemote: Boolean = false) {
+    fun browse(folder: String = lastFolder, query: String = lastQuery, syncRemote: Boolean = false, early: Boolean = false) {
         readQueue()
         val request = emails.begin(keep = folder == lastFolder && query == lastQuery)
         lastFolder = folder
@@ -745,22 +762,34 @@ class EmailCoordinator(private val client: ClientController, private val scope: 
         }, key = "email:browse", replace = true, quiet = true, onError = { emails.fail(request, it) }) { (list, counts) ->
             if (emails.accept(request, list)) countsValue.value = counts
         }
-        if (syncRemote) syncRemote()
+        if (syncRemote) syncRemote(early)
         if (folder == "screener") client.display("email-screener", pool, ::parseScreenerStatus) { screenerValue.value = it }
     }
 
     /** Synchronizes native PQ email without flashing the current view; coalesces concurrent triggers. */
-    fun syncRemote() {
-        if (retryJob != null || client.isWorking("email:sync")) { syncAgain = true; return }
+    fun syncRemote(early: Boolean = false) {
+        if (retryJob != null) {
+            if (!advanceMailRetry(syncError.value, early)) { syncAgain = true; return }
+            retryJob?.cancel()
+            retryJob = null
+            syncAgain = false
+        }
+        if (client.isWorking("email:sync")) {
+            syncAgain = true
+            earlyAgain = earlyAgain || early
+            return
+        }
         client.perform({ it.emailsSync().decode().objectValue().flag("changed") }, key = "email:sync", quiet = true,
             onError = {
                 syncError.value = it
+                val advance = advanceMailRetry(it, earlyAgain)
+                earlyAgain = false
                 val wait = mailRetryDelay(it, failures)
                 val stamp = client.currentStamp()
                 if (wait != null && stamp != null) {
                     failures = (failures + 1).coerceAtMost(3)
                     retryJob = scope.launch {
-                        delay(wait)
+                        if (advance) kotlinx.coroutines.yield() else delay(wait)
                         retryJob = null
                         val requested = syncAgain
                         syncAgain = false
@@ -772,6 +801,7 @@ class EmailCoordinator(private val client: ClientController, private val scope: 
                 }
             }) { changed ->
             syncError.value = null
+            earlyAgain = false
             failures = 0
             val retry = syncAgain
             syncAgain = false
@@ -1091,6 +1121,7 @@ class EmailCoordinator(private val client: ClientController, private val scope: 
         claimedDomains.clear()
         syncError.value = null
         syncAgain = false
+        earlyAgain = false
         lastFolder = "inbox"
         lastQuery = ""
         pending.value = emptyList()

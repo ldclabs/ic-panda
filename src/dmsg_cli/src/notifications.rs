@@ -11,6 +11,7 @@ use dmsg_client::{
 use dmsg_types::{AccountId, Error, Result, ensure};
 use serde_json::{Value, json};
 use std::{
+    collections::BTreeSet,
     sync::{
         Arc, Mutex,
         atomic::{AtomicU64, Ordering},
@@ -40,11 +41,49 @@ pub(crate) struct Notifications {
     pub(crate) wake: Notify,
     pub(crate) inbox: Notify,
     pub(crate) email: Notify,
+    requested_mail: Mutex<(u64, BTreeSet<String>)>,
     pub(crate) receive: Notify,
     scheduled: Notify,
     deadline: AtomicU64,
     context: Mutex<Option<(u64, Context)>>,
     locale: Mutex<Option<String>>,
+}
+
+impl Notifications {
+    pub(crate) fn request_mail(&self, generation: u64, id: &str) {
+        // Queued under the client lock. A late pass from the preceding
+        // session must neither run nor consume the new owner's requests.
+        let mut requests = self.requested_mail.lock().unwrap();
+        if requests.0 != generation {
+            *requests = (generation, BTreeSet::new());
+        }
+        requests.1.insert(id.to_owned());
+        self.email.notify_one();
+    }
+
+    fn take_requested_mail(&self, generation: u64) -> BTreeSet<String> {
+        let mut requests = self.requested_mail.lock().unwrap();
+        if requests.0 == generation {
+            std::mem::take(&mut requests.1)
+        } else {
+            BTreeSet::new()
+        }
+    }
+}
+
+#[test]
+fn explicit_mail_requests_are_coalesced_and_bound_to_the_current_session() {
+    let n = Notifications::default();
+    n.request_mail(1, "old");
+    n.request_mail(2, "current");
+    n.request_mail(2, "current");
+    n.request_mail(2, "mark:in:1");
+    assert!(n.take_requested_mail(1).is_empty());
+    assert_eq!(
+        n.take_requested_mail(2),
+        BTreeSet::from(["current".to_string(), "mark:in:1".to_string()])
+    );
+    assert!(n.take_requested_mail(2).is_empty());
 }
 
 /// Never consumes a plan. A headless daemon only keeps state and emits invalidations.
@@ -162,7 +201,23 @@ pub(crate) async fn inbox_run(d: Arc<Daemon>) {
                     }
                 }
             }
-            let result = dmsg_client::email::sync_mailbox(&h, d.automatic_sync()).await;
+            let automatic = d.automatic_sync();
+            let requested = d.notifications.take_requested_mail(generation);
+            if !automatic && !requested.is_empty() {
+                let result = async {
+                    let bound = dmsg_client::hold::Unlocked::new(&h).await?;
+                    bound
+                        .with(|c| ensure(c.session_generation() == generation, Error::Locked))
+                        .await?;
+                    dmsg_client::email::operations::run_requested_mail(&bound, &requested).await
+                }
+                .await;
+                d.note_result("notifications/requested_mail", &result);
+                if matches!(result, Ok(true)) {
+                    d.emit("email/changed", Value::Null);
+                }
+            }
+            let result = dmsg_client::email::sync_mailbox(&h, automatic).await;
             d.note_result("notifications/email", &result);
             if result
                 .as_ref()

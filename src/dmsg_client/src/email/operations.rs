@@ -868,7 +868,12 @@ async fn send_email_inner<H: Hold>(
                 .and_then(|s| s.pq.as_ref())
                 .and_then(|p| p.content_root_reset_generation);
             let report = h
-                .with(|c| c.check_contact_safety(&id, owner, reset))
+                .with(|c| {
+                    if let Some(job_id) = queued {
+                        outbox::check_before_upload(c, job_id, &id, pin, reset)?;
+                    }
+                    c.check_contact_safety(&id, owner, reset)
+                })
                 .await?;
             ensure(
                 !report.blocked && (input.confirm_safety_warnings || report.warnings.is_empty()),
@@ -1522,6 +1527,15 @@ fn sanitize_temp_filename(name: &str) -> String {
     }
 }
 
+fn compose_base_size(input: &ComposeEmailInput) -> usize {
+    input
+        .subject
+        .len()
+        .saturating_add(input.text.len())
+        .saturating_add(input.html.as_deref().map_or(0, str::len))
+        .saturating_add(input.cloud_attachments.len().saturating_mul(256))
+}
+
 async fn resolve_compose_attachments<H: Hold>(
     h: &Unlocked<'_, H>,
     input: &ComposeEmailInput,
@@ -1603,12 +1617,7 @@ async fn resolve_compose_attachments<H: Hold>(
     for item in &library_items {
         sizes.push(item.size);
     }
-    let base_payload_bytes = input
-        .subject
-        .len()
-        .saturating_add(input.text.len())
-        .saturating_add(input.html.as_deref().map_or(0, str::len))
-        .saturating_add(input.cloud_attachments.len().saturating_mul(256));
+    let base_payload_bytes = compose_base_size(input);
     let mut modes = plan_attachment_modes(&sizes, base_payload_bytes, has_external)?;
 
     if force_cloud {
@@ -2054,6 +2063,24 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
     sync_mailbox(raw_h, true).await
 }
 
+/// Run only the operations the owner explicitly submitted with automatic sync off.
+/// Waiting for a lane must not silently drop this one-shot request.
+pub async fn run_requested_mail<H: Hold>(raw_h: &H, selected: &BTreeSet<String>) -> Result<bool> {
+    let h = Unlocked::new(raw_h).await?;
+    let mut changed = false;
+    if selected.iter().any(|id| id.starts_with("mark:")) {
+        let turn = h.with(|c| Ok(c.email_sync.clone())).await?;
+        let _turn = turn.lock().await;
+        changed |= mutations::replay(&h, Some(selected)).await?;
+    }
+    if selected.iter().any(|id| !id.starts_with("mark:")) {
+        let turn = h.with(|c| Ok(c.email_delivery.clone())).await?;
+        let _turn = turn.lock().await;
+        changed |= Box::pin(outbox::drain(&h, Some(selected))).await?;
+    }
+    Ok(changed)
+}
+
 /// Keep incoming mail available while the host has suspended automatic submissions.
 pub async fn sync_mailbox<H: Hold>(raw_h: &H, allow_writes: bool) -> Result<Json> {
     let h = Unlocked::new(raw_h).await?;
@@ -2212,21 +2239,17 @@ pub async fn sync_mailbox<H: Hold>(raw_h: &H, allow_writes: bool) -> Result<Json
             }
         }
     }
-    let before = h.with(|c| c.email_patch_counts()).await?;
     let flags = h.with(|c| c.mail_automation()).await?;
-    let pending_marks = if allow_writes && flags.replay {
-        let pending = mutations::replay(&h).await?;
-        changed |= pending != before.0;
-        pending
-    } else {
-        before.0
-    };
+    if allow_writes && flags.replay {
+        changed |= mutations::replay(&h, None).await?;
+    }
+    let pending_marks = h.with(|c| Ok(c.email_patch_counts()?.0)).await?;
     drop(_turn);
     // Another refresh or a user edit can proceed while a delivery is awaiting the network.
     if allow_writes && flags.send {
         let delivery = h.with(|c| Ok(c.email_delivery.clone())).await?;
         if let Ok(_pass) = delivery.try_lock() {
-            changed |= Box::pin(outbox::drain(&h)).await?;
+            changed |= Box::pin(outbox::drain(&h, None)).await?;
         }
     }
     bodies::trim(&h, false, None).await?;
@@ -2919,6 +2942,33 @@ fn sent_cache_item(
     })
 }
 
+pub(super) fn restore_verification(
+    summary: &mut EmailMessageSummary,
+    verified: bool,
+    pq_signed: bool,
+    recipient_pq: bool,
+) -> Result<()> {
+    let pq = verified && pq_signed && recipient_pq;
+    // Never bless the newly decrypted bytes using a previous verdict. Reproduce
+    // the original trust level or leave both the header and eviction marker intact.
+    ensure(
+        (!summary.signature_verified || verified)
+            && (!summary.post_quantum_signed || pq_signed)
+            && (!(summary.pq_effective || summary.security_tier == EmailSecurityTier::DmsgE2eePq)
+                || pq),
+        Error::IntegrityFailed,
+    )?;
+    summary.signature_verified = verified;
+    summary.post_quantum_signed = pq_signed;
+    summary.pq_effective = pq;
+    summary.security_tier = if pq {
+        EmailSecurityTier::DmsgE2eePq
+    } else {
+        EmailSecurityTier::DmsgE2eeClassic
+    };
+    Ok(())
+}
+
 /// Read an email detail, lazily fetching and decrypting R2 chunks on demand when not yet cached locally.
 pub async fn get_email<H: Hold>(
     raw_h: &H,
@@ -2926,21 +2976,23 @@ pub async fn get_email<H: Hold>(
     allow_remote_images: bool,
 ) -> Result<EmailMessageDetail> {
     let h = Unlocked::new(raw_h).await?;
-    let generation = h.with(|c| c.body_stamp(email_id)).await?;
     let maybe_need_fetch = h
         .with(|c| {
             if email_id.starts_with("legacy:") || email_id.starts_with("legacy-sent:") {
                 return Ok(None);
             }
             // The same encrypted copy may be stored inline or as an upload.
-            Ok(c.load_cached_email(email_id)?.filter(|cached| {
+            let Some(cached) = c.load_cached_email(email_id)?.filter(|cached| {
                 !cached.body_cached
                     && (cached.upload_id.is_some() || cached.inline_ciphertext.is_some())
-            }))
+            }) else {
+                return Ok(None);
+            };
+            Ok(Some((cached, c.body_stamp(email_id)?)))
         })
         .await?;
 
-    if let Some(cached) = maybe_need_fetch {
+    if let Some((cached, generation)) = maybe_need_fetch {
         let smtp = cached.summary.source == "smtp_inbound";
         if smtp {
             validate_email_id(email_id)?;
@@ -3037,18 +3089,32 @@ pub async fn get_email<H: Hold>(
             }
         }
         let trust = if cached.summary.source == "dmsg_internal" {
-            h.trust().await.ok()
+            // An already verified header must survive a cold/offline trust store.
+            match h.trust().await {
+                Ok(trust) => Some(trust),
+                Err(e) if cached.summary.signature_verified => return Err(e),
+                Err(_) => None,
+            }
         } else {
             None
         };
         let header_wb = h
             .with(|c| {
+                let current = c.body_stamp(email_id)?;
+                ensure(generation.0 == current.0, Error::VersionConflict)?;
+                // Another reader may have restored this same copy while we waited.
+                let latest = c.load_cached_email(email_id)?.ok_or(Error::NotFound)?;
                 ensure(
-                    generation == c.body_stamp(email_id)?,
+                    latest.summary.source == cached.summary.source
+                        && latest.upload_id == cached.upload_id
+                        && latest.inline_ciphertext == cached.inline_ciphertext,
                     Error::VersionConflict,
                 )?;
-                // A mark, move or deletion may have completed during the download.
-                let mut cached = c.load_cached_email(email_id)?.ok_or(Error::NotFound)?;
+                if latest.body_cached && current.1.is_none() {
+                    return Ok(None);
+                }
+                ensure(generation == current, Error::VersionConflict)?;
+                let mut cached = latest;
                 let body = if smtp {
                     let (raw_mime, local, _) = smtp_content.ok_or(Error::IntegrityFailed)?;
                     let meta = cached.auth_results.as_ref().ok_or(Error::IntegrityFailed)?;
@@ -3162,14 +3228,7 @@ pub async fn get_email<H: Hold>(
                             now_ms(),
                             &payload,
                         );
-                        summary.signature_verified = verified;
-                        summary.post_quantum_signed = pq_signed;
-                        summary.pq_effective = verified && pq_signed && recipient_pq;
-                        summary.security_tier = if summary.pq_effective {
-                            EmailSecurityTier::DmsgE2eePq
-                        } else {
-                            EmailSecurityTier::DmsgE2eeClassic
-                        };
+                        restore_verification(summary, verified, pq_signed, recipient_pq)?;
                         summary.from = match summary.sender_account.as_deref() {
                             Some(sender) => internal_sender_label(c, sender),
                             None => payload.from.clone(),

@@ -201,33 +201,43 @@ internal fun EmailComposeDialog(
         conflictedPqmailRecipients = emptyList()
         confirmForgetConflictKey = false
         val input = composeInput(confirmPlaintext, resetExpiredPqmail)
-        if (client.email.counts.value.automaticSend && net.dmsg.android.core.canQueueEmail(input)) {
-            client.email.queue(draftKey, draft, input, onError = { code ->
+        val editing = draft
+        client.email.checkQueue(input, onError = { code ->
+            sending = false
+            error = emailSendError(code)
+        }) { queued ->
+            if (client.email.editors.composition.value?.key != draftKey || draft != editing) {
                 sending = false
-                error = emailSendError(code)
-            }) {
+                return@checkQueue
+            }
+            if (queued) {
+                client.email.queue(draftKey, draft, input, onError = { code ->
+                    sending = false
+                    error = emailSendError(code)
+                }) {
+                    sending = false
+                    client.noticeText(str(R.string.text_pending_3f118eb))
+                    onDismiss()
+                }
+                return@checkQueue
+            }
+            // If a lock or background transition interrupts the result, the draft must first be reconciled with Sent.
+            client.email.editors.edit(draftKey, draft.copy(uncertain = true))
+            client.email.send(input, onError = { code ->
                 sending = false
-                client.noticeText(str(R.string.text_pending_3f118eb))
+                if (code in setOf("EXECUTION_UNKNOWN", "RESULT_EXPIRED", "PENDING")) edit(draft.copy(uncertain = true))
+                else {
+                    edit(draft)
+                    refused = code == "FORBIDDEN"
+                    error = emailSendError(code)
+                }
+            }) { undelivered ->
+                sending = false
+                client.email.editors.edit(draftKey, null)
+                client.noticeText(if (undelivered.isEmpty()) str(R.string.mail_sent_ok) else
+                    str(R.string.email_partly_delivered, ListFormatter.getInstance(AppLanguage.locale()).format(undelivered)))
                 onDismiss()
             }
-            return
-        }
-        // If a lock or background transition interrupts the result, the draft must first be reconciled with Sent.
-        client.email.editors.edit(draftKey, draft.copy(uncertain = true))
-        client.email.send(input, onError = { code ->
-            sending = false
-            if (code in setOf("EXECUTION_UNKNOWN", "RESULT_EXPIRED", "PENDING")) edit(draft.copy(uncertain = true))
-            else {
-                edit(draft)
-                refused = code == "FORBIDDEN"
-                error = emailSendError(code)
-            }
-        }) { undelivered ->
-            sending = false
-            client.email.editors.edit(draftKey, null)
-            client.noticeText(if (undelivered.isEmpty()) str(R.string.mail_sent_ok) else
-                str(R.string.email_partly_delivered, ListFormatter.getInstance(AppLanguage.locale()).format(undelivered)))
-            onDismiss()
         }
     }
 

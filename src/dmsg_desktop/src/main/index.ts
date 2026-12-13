@@ -310,6 +310,7 @@ function showMain(route?: string) {
   window.on('resize', rememberBounds)
   window.on('move', rememberBounds)
   const rememberRoute = (_event: Electron.Event, url: string) => {
+    daemon.recovery.leaveView()
     const shown = new URL(url).hash.slice(1).replace(/^\/plan\?tab=(?:membership|names|payments)$/, '/plan')
     if (isViewRoute(shown)) keepDesktop({ route: shown })
   }
@@ -326,7 +327,12 @@ function showMain(route?: string) {
     hideAfterFullScreen = false
     if (!quitting) window.hide()
   })
-  const notifyHidden = () => window.webContents.send('dmsg:event', { type: 'window/hidden' })
+  const notifyHidden = () => {
+    daemon.recovery.leaveView(false)
+    window.webContents.send('dmsg:event', { type: 'window/hidden' })
+  }
+  window.on('show', () => daemon.recovery.leaveView(true))
+  window.on('restore', () => daemon.recovery.leaveView(true))
   window.on('hide', notifyHidden)
   window.on('minimize', notifyHidden)
   window.on('close', (event) => {

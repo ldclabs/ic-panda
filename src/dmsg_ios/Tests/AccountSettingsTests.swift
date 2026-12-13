@@ -234,6 +234,10 @@ final class AccountSettingsTests: XCTestCase {
         let decoder = JSONDecoder(); decoder.keyDecodingStrategy = .convertFromSnakeCase
         let result = try decoder.decode(SubscriptionView.Usage.self, from: Data(#"{"cloud":null,"execution":null,"cloud_error":"UNAVAILABLE","execution_error":"AUTH_REQUIRED"}"#.utf8))
         XCTAssertNil(result.cloud); XCTAssertNil(result.execution)
+        let cold = SubscriptionView.Usage(cloud: nil, execution: nil, cloudError: "CACHE_MISSING", executionError: "CACHE_MISSING")
+        XCTAssertFalse(cold.hasContent)
+        XCTAssertFalse(cold.otherFailure)
+        XCTAssertTrue(result.otherFailure)
         let full = SubscriptionView.Usage.Cloud(committed: 100, reserved: 50, storageLimit: 120, activeChannels: nil, channelLimit: nil)
         XCTAssertEqual(full.remaining, 0)
     }

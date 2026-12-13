@@ -100,6 +100,40 @@ internal class MailEditorStore(private val client: ClientController) {
         return revision
     }
 
+    fun returnToDraft(id: String, done: () -> Unit) {
+        if (!loaded || active.value != null) return client.showError("VERSION_CONFLICT")
+        val expected = revision
+        val checkpoint = pending()
+        val writes = writer
+        client.perform({ core ->
+            if (checkpoint != null) writes.save(core, checkpoint)
+            val row = core.emailJobDraft(id).decode().objectValue()
+            val to = row.required("to")
+            val reply = row.text("in_reply_to")
+            val composer = MailComposition(to = to, key = reply?.let { "reply:" + it } ?: "to:" + to,
+                inReplyTo = reply, threadId = row.text("thread_id"))
+            val draft = MailDraft(to = to, subject = row.required("subject"), body = row.required("text"),
+                bodyFormat = normalizeMailBodyFormat(row.text("body_format")), attachments = row.rows("attachments").map {
+                    EmailLibraryAttachment(it.required("file"), it.required("version"), it.required("name"), it.requiredUnsigned("size"))
+                })
+            val entry = buildJsonObject {
+                put("key", composer.key)
+                put("active", encodeComposition(composer))
+                put("value", encodeDraft(draft))
+            }
+            core.emailReturnDraft(id, expected, entry.toString())
+            composer to draft
+        }, key = "email:job:$id") { (composer, draft) ->
+            if (revision == expected && active.value == null) {
+                drafts[composer.key] = draft
+                revision++
+                saved = revision
+                active.value = composer
+            }
+            done()
+        }
+    }
+
     fun consumed(key: String, submitted: ULong) {
         if (revision != submitted || active.value?.key != key) return
         drafts.remove(key)

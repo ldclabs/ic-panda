@@ -43,11 +43,18 @@ class ReadStoreTest {
         }
         assertEquals(60_000L, mailRetryDelay("SYNC_BUSY", 0))
         assertNull(mailRetryDelay("FORBIDDEN", 0))
+        assertTrue(advanceMailRetry("NETWORK_UNAVAILABLE", true))
+        assertTrue(advanceMailRetry("TIMEOUT", true))
+        assertFalse(advanceMailRetry("NETWORK_UNAVAILABLE", false))
+        assertFalse(advanceMailRetry("SYNC_BUSY", true))
     }
 
     @Test fun pendingMailUsesOnlyDirectRecipientsWithoutCloudPromotion() {
         val input = EmailComposeInput(to = listOf("dbejn3uu97gecq800000"))
         assertTrue(canQueueEmail(input))
+        assertFalse(canQueueEmail(input.copy(confirmPlaintextRecipients = true)))
+        assertFalse(canQueueEmail(input.copy(confirmSafetyWarnings = true)))
+        assertFalse(canQueueEmail(input.copy(libraryAttachments = listOf(EmailLibraryAttachment("f", "", "missing", 1uL)))))
         assertFalse(canQueueEmail(input.copy(to = listOf("@unverified"))))
         assertFalse(canQueueEmail(input.copy(to = listOf("outside@example.org"))))
         assertFalse(canQueueEmail(input.copy(bcc = input.to)))

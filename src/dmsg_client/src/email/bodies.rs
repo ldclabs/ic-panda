@@ -63,8 +63,24 @@ impl Client {
     }
 
     pub(super) fn touch_email_body(&self, id: &str, now: u64) -> Result<()> {
-        self.workspace
-            .put_private(self.keys()?, &format!("{TOUCH}{id}"), &now)
+        let keys = self.keys()?;
+        if self
+            .workspace
+            .store
+            .sealed(&format!("{ELIGIBLE}{id}"))?
+            .is_none()
+        {
+            return Ok(());
+        }
+        let key = format!("{TOUCH}{id}");
+        if self
+            .workspace
+            .private::<u64>(keys, &key)?
+            .is_some_and(|last| last <= now && now - last < 60_000)
+        {
+            return Ok(());
+        }
+        self.workspace.put_private(keys, &key, &now)
     }
 
     // Only a verified download or a confirmed Sent archive can establish an upload reference.

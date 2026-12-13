@@ -370,19 +370,30 @@ impl Intent {
 /// # Errors
 /// Preserves the intent and stable failure on an unconfirmed result.
 pub async fn send<H: Hold>(h: &H, channel: &str, id: &str) -> Result<serde_json::Value> {
-    let mut intent = h
+    send_pending(h, channel, id).await?.ok_or(Error::NotFound)
+}
+
+/// Skip an ID that left the local queue before the channel turn. A missing
+/// attachment or a relay NotFound still stops delivery of later intents.
+pub async fn send_pending<H: Hold>(
+    h: &H,
+    channel: &str,
+    id: &str,
+) -> Result<Option<serde_json::Value>> {
+    let Some(mut intent) = h
         .with(|c| {
-            let intent = c
-                .message_intents(channel)?
-                .into_iter()
-                .find(|i| i.id == id)
-                .ok_or(Error::NotFound)?;
-            Ok(intent)
+            let Some(mut intent) = c.message_intents(channel)?.into_iter().find(|i| i.id == id)
+            else {
+                return Ok(None);
+            };
+            intent.attempted = true;
+            c.workspace.put_private(c.keys()?, &intent.key(), &intent)?;
+            Ok(Some(intent))
         })
-        .await?;
-    intent.attempted = true;
-    h.with(|c| c.workspace.put_private(c.keys()?, &intent.key(), &intent))
-        .await?;
+        .await?
+    else {
+        return Ok(None);
+    };
     let draft = channel::Draft {
         text: intent.text.clone(),
         reply_to: intent.reply_to.clone(),
@@ -428,7 +439,7 @@ pub async fn send<H: Hold>(h: &H, channel: &str, id: &str) -> Result<serde_json:
                 .await;
         }
     }
-    result
+    result.map(Some)
 }
 
 #[cfg(test)]
@@ -627,6 +638,20 @@ mod tests {
         assert_eq!(recovered.len(), 1);
         assert_eq!(recovered[0].id, pending.id);
         assert_eq!(client.message_intents(&first).unwrap().len(), LIMIT);
+    }
+
+    #[tokio::test]
+    async fn a_deleted_local_intent_does_not_stop_recovery_or_reappear() {
+        let dir = TempDir::new();
+        let mut c = unlocked(&dir.0, false, None);
+        let channel = "ab".repeat(32);
+        joined_channel(&mut c, &channel);
+        let id = c.queue_message(&channel, "first").unwrap().id;
+        c.queue_message(&channel, "next").unwrap();
+        c.forget_message_intent(&channel, &id).unwrap();
+        assert_eq!(send_pending(&c.hold(), &channel, &id).await.unwrap(), None);
+        assert_eq!(send(&c.hold(), &channel, &id).await, Err(Error::NotFound));
+        assert_eq!(c.message_intents(&channel).unwrap().len(), 1);
     }
 
     #[test]

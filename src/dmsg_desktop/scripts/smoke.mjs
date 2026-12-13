@@ -1937,13 +1937,14 @@ smoke: try {
     const check = p => assert.equal(p.session, status().session)
     // The channel list is already mounted. Announce a new session after installing the fixtures.
     let editor = null, vault = null, composer = null
+    let sentOnline = 0, eligibilityChecks = 0, cleanupFailed = false, syncs = 0
     let submitted = 0
     const deliveries = []
     let flags = { send: false, replay: true, evict: false }
     let clearable = 4096
     let jobs = [
       { id: 'mark:in:1', email_id: 'ad'.repeat(32), kind: 'mark', subject: 'Move · 本机归档', state: 'conflict', folder: 'archive', remote_folder: 'trash', error: 'VERSION_CONFLICT' },
-      { id: 'ef'.repeat(32), subject: 'Review delivery', state: 'action_required', error: 'AUTH_REQUIRED', can_resume: true }
+      { id: 'ef'.repeat(32), subject: 'Review delivery', state: 'action_required', error: 'AUTH_REQUIRED', can_resume: true, can_edit: true }
     ]
     Object.assign(methods, {
       'cache/status': () => ({ automation: flags, domains: [{ kind: 'email-bodies', sealed_bytes: 8192 + clearable, clearable_bytes: clearable }] }),
@@ -1969,7 +1970,30 @@ smoke: try {
         return ['aa'.repeat(32), 'bb'.repeat(32)]
       },
       'email/editor_checkpoint_get': p => { check(p); return editor },
-      'email/editor_checkpoint_save': p => { check(p); editor = [p.revision, p.state] },
+      'email/editor_checkpoint_save': p => {
+        check(p)
+        if (sentOnline && !cleanupFailed && !JSON.parse(p.state).active) {
+          cleanupFailed = true
+          throw { code: 'VERSION_CONFLICT', message: 'fixture' }
+        }
+        editor = [p.revision, p.state]
+      },
+      'email/job_draft': p => {
+        check(p)
+        assert.equal(p.id, jobs[0].id)
+        return { to: peer, subject: 'Review delivery', text: 'Return this text', body_format: 'plain', attachments: [] }
+      },
+      'email/return_draft': p => {
+        check(p)
+        assert.equal(p.revision, 0)
+        editor = [1, JSON.stringify({ version: 1, active: p.draft.active, drafts: { [p.draft.key]: p.draft.value } })]
+        jobs = []
+      },
+      'email/counts': () => ({ automation: flags, inbox: 0, inbox_unread: 0, sent: 0, screener: 0, archive: 0, trash: 0 }),
+      'email/plan_send': () => ({ delivery_plan_id: 'test', requires_plaintext_confirmation: false }),
+      'email/sync': () => { syncs++; return {} },
+      'email/can_queue': p => { check(p); eligibilityChecks++; return false },
+      'email/send': p => { assert.equal(p.input.text, 'Return this text'); sentOnline++; return {} },
       'email/outbox': p => { check(p); return jobs },
       'vault/draft_list': p => { check(p); return vault ? [{ id: vault.id, item_id: vault.item_id, active: vault.active, revision: vault.revision }] : [] },
       'vault/draft_get': p => { check(p); assert.equal(p.id, vault.id); return vault },
@@ -1997,6 +2021,17 @@ smoke: try {
     await id('mail-show-paused').click()
     await id('mail-resume').click()
     await waitFor(() => jobs[0].state === 'retry_wait')
+    await id('mail-edit').click()
+    await id('email-compose-body').waitFor()
+    assert.equal(await id('email-compose-body').inputValue(), 'Return this text')
+    assert.equal(await id('email-compose-to').inputValue(), peer)
+    await id('email-compose-send').click()
+    await waitFor(() => cleanupFailed)
+    await id('email-compose-send').waitFor({ state: 'hidden' })
+    assert.equal(sentOnline, 1)
+    assert.equal(eligibilityChecks, 1)
+    assert.equal(syncs, 0, 'mount and explicit job actions must respect automatic sync off')
+    assert.equal(JSON.parse(editor[1]).drafts['email.to.' + peer].input.uncertain, true)
     await id('email-compose-btn').click()
     await id('email-compose-body').fill('Encrypted draft · 离线草稿')
     await waitFor(() => editor?.[1].includes('离线草稿'))

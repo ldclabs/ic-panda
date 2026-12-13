@@ -26,6 +26,8 @@ pub(super) struct Patch {
     #[serde(default)]
     retry_at: u64,
     #[serde(default)]
+    server_cooldown: bool,
+    #[serde(default)]
     failure: Option<String>,
 }
 
@@ -38,6 +40,13 @@ fn key(id: &str, sent: bool) -> String {
 }
 
 impl Patch {
+    fn retry_edit(&mut self) {
+        self.failure = None;
+        if !self.server_cooldown {
+            self.retry_at = 0;
+        }
+    }
+
     fn empty(&self) -> bool {
         self.folder.is_none() && self.read.is_none() && self.starred.is_none()
     }
@@ -128,7 +137,7 @@ impl Client {
     }
 
     /// Resolve only the operation that was shown, never a later edit of the same copy.
-    pub(super) fn resolve_mark(&self, token: &str, retry: bool) -> Result<()> {
+    pub(super) fn resolve_mark(&self, token: &str, retry: bool) -> Result<Option<String>> {
         let keys = self.keys()?;
         for name in self.workspace.store.sealed_keys(PREFIX)? {
             let Some(mut p) = self.workspace.private::<Patch>(keys, &name)? else {
@@ -175,7 +184,7 @@ impl Client {
                     p.read = None;
                     p.starred = None;
                 }
-                p.failure = None;
+                p.retry_edit();
                 p.operation = Hash::new(crate::crypto::random_id());
                 p.apply(&mut item);
                 if p.empty() {
@@ -184,8 +193,8 @@ impl Client {
                     self.workspace.put_private(keys, &name, &p)?;
                 }
                 self.save_cached_email(&item)?;
-                self.project_email_notification(now_ms(), None, before)
-                    .map(|_| ())
+                self.project_email_notification(now_ms(), None, before)?;
+                Ok((retry && !p.empty()).then(|| p.issue_id()))
             });
         }
         Err(Error::VersionConflict)
@@ -208,9 +217,10 @@ impl Client {
         let previous = p.clone();
         p.base_read = Some(s.read);
         p.base_starred = Some(s.starred);
-        p.attempted = Some(false);
+        // A cursor page can predate an unacknowledged request. Until that
+        // operation settles, undo must send the inverse, even if it matches the page.
         if p.failure.as_deref() == Some("NOT_FOUND") {
-            p.failure = None;
+            p.retry_edit();
         }
         if p.folder.as_ref() == Some(&s.folder) {
             p.folder = None;
@@ -276,9 +286,10 @@ impl Client {
                     starred: None,
                     conflict: false,
                     retry_at: 0,
+                    server_cooldown: false,
                     failure: None,
                 });
-            p.failure = None;
+            p.retry_edit();
             let unsubmitted = p.attempted == Some(false);
             if p.read.is_none() {
                 p.base_read = Some(item.summary.read);
@@ -381,6 +392,7 @@ pub(super) async fn submit<H: Hold>(h: &Unlocked<'_, H>, mut p: Patch) -> Result
                     // Sent archive, a new observation or an explicit owner resolution.
                     next.failure =
                         (permanent || (missing && !awaiting_archive)).then_some(code.clone());
+                    next.server_cooldown = code == "SYNC_BUSY" || wait.is_some();
                     next.retry_at = now_ms().saturating_add(wait.unwrap_or(if missing {
                         30_000
                     } else {
@@ -411,6 +423,8 @@ pub(super) async fn submit<H: Hold>(h: &Unlocked<'_, H>, mut p: Patch) -> Result
                 p.read = None;
                 p.starred = None;
                 p.attempted = Some(false);
+                p.retry_at = 0;
+                p.server_cooldown = false;
                 c.workspace.put_private(c.keys()?, &key, &p)?;
             } else {
                 c.workspace.delete_private(&key)?;
@@ -422,7 +436,11 @@ pub(super) async fn submit<H: Hold>(h: &Unlocked<'_, H>, mut p: Patch) -> Result
     Ok(result)
 }
 
-pub(super) async fn replay<H: Hold>(h: &Unlocked<'_, H>) -> Result<usize> {
+pub(super) async fn replay<H: Hold>(
+    h: &Unlocked<'_, H>,
+    selected: Option<&BTreeSet<String>>,
+) -> Result<bool> {
+    let mut changed = false;
     let mut after = String::new();
     let mut attempts = 0;
     let at = now_ms();
@@ -436,17 +454,34 @@ pub(super) async fn replay<H: Hold>(h: &Unlocked<'_, H>) -> Result<usize> {
         let full = page.len() == 32;
         for p in page {
             after = key(&p.id, p.sent);
-            if p.failure.is_some()
+            if selected.is_some_and(|ids| !ids.contains(&p.issue_id()))
+                || p.failure.is_some()
                 || p.retry_at > at
                 || (p.conflict && p.read.is_none() && p.starred.is_none())
             {
                 continue;
             }
             if attempts >= 32 || !h.with(|c| Ok(c.mail_automation()?.replay)).await? {
-                return h.with(|c| Ok(c.email_patch_counts()?.0)).await;
+                return Ok(changed);
             }
             attempts += 1;
-            if let Err(e) = submit(h, p).await
+            let prior = p.clone();
+            let result = submit(h, p).await;
+            // Failures and partial acknowledgements can change what the user
+            // needs to review without changing the length of the queue.
+            changed |= h
+                .with(|c| {
+                    let current = c.workspace.private::<Patch>(c.keys()?, &after)?;
+                    Ok(current.is_none_or(|row| {
+                        row.failure != prior.failure
+                            || row.conflict != prior.conflict
+                            || row.operation != prior.operation
+                            || row.read != prior.read
+                            || row.starred != prior.starred
+                    }))
+                })
+                .await?;
+            if let Err(e) = result
                 && matches!(
                     crate::error_code(&e).as_str(),
                     "NETWORK_UNAVAILABLE"
@@ -456,11 +491,77 @@ pub(super) async fn replay<H: Hold>(h: &Unlocked<'_, H>) -> Result<usize> {
                         | "TIMEOUT"
                 )
             {
-                return h.with(|c| Ok(c.email_patch_counts()?.0)).await;
+                return Ok(changed);
             }
         }
         if !full {
-            return h.with(|c| Ok(c.email_patch_counts()?.0)).await;
+            return Ok(changed);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn replay_failure_is_visible_and_undo_of_an_unknown_write_is_not_elided() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+        let id = "43".repeat(32);
+        let name = key(&id, false);
+        let item = crate::email::tests::sample_email(&account, &id, "inbox", false);
+        c.save_cached_email(&item).unwrap();
+        c.queue_email_patch(&id, None, None, Some(true)).unwrap();
+        let server = crate::testing::scripted_relay(
+            &mut c,
+            vec![(
+                "POST",
+                format!("/v1/inboxes/{account}/emails/mark"),
+                Some(json!({"ok":false,"error":{"code":"NOT_FOUND","message":"gone"}})),
+            )],
+        )
+        .await;
+        {
+            let hold = c.hold();
+            let h = Unlocked::new(&hold).await.unwrap();
+            assert!(replay(&h, None).await.unwrap());
+            assert!(!replay(&h, None).await.unwrap());
+        }
+        server.await.unwrap();
+        assert_eq!(c.email_patch_counts().unwrap(), (1, 1));
+        let issue = c.email_patch_issues().unwrap().remove(0);
+        c.resolve_mark(issue["id"].as_str().unwrap(), true).unwrap();
+        let mut patch = c
+            .workspace
+            .private::<Patch>(c.keys().unwrap(), &name)
+            .unwrap()
+            .unwrap();
+        assert_eq!(patch.retry_at, 0);
+        patch.attempted = Some(true);
+        patch.retry_at = u64::MAX;
+        c.workspace
+            .put_private(c.keys().unwrap(), &name, &patch)
+            .unwrap();
+        let mut old = item;
+        c.observe_email_flags(&mut old).unwrap();
+        c.save_cached_email(&old).unwrap();
+        let mut undo = c
+            .queue_email_patch(&id, None, None, Some(false))
+            .unwrap()
+            .unwrap();
+        assert_eq!(undo.starred, Some(false));
+        assert_eq!(undo.retry_at, 0);
+        undo.server_cooldown = true;
+        undo.retry_at = u64::MAX;
+        c.workspace
+            .put_private(c.keys().unwrap(), &name, &undo)
+            .unwrap();
+        let edit = c
+            .queue_email_patch(&id, None, Some(true), None)
+            .unwrap()
+            .unwrap();
+        assert_eq!(edit.retry_at, u64::MAX);
     }
 }

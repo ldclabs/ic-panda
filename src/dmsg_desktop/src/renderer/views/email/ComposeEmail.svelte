@@ -403,7 +403,7 @@
         .filter(Boolean)
         .map((f: any) => ({
           file: String(f.id),
-          version: String(f.current),
+          version: String(f.current ?? ''),
           name: String(f.name),
           size: Number(f.size ?? 0),
           mime: String(f.mime || 'application/octet-stream')
@@ -481,6 +481,7 @@
     if (!canSend) return
     const at = generation
     let submittingOnline = false
+    let acceptedOnline = false
     busy = true
     error = ''
     conflictedRecipients = []
@@ -493,7 +494,7 @@
       subject: subject.trim(),
       text: body,
       body_format: bodyFormat,
-      library_attachments: attachments.map((a) => ({ file: a.file, version: a.version })),
+      library_attachments: attachments.map((a) => ({ file: a.file, version: a.version || undefined })),
       cloud_attachment_expires_in_ms:
         attachmentPlan.cloudCount > 0 ? Number(cloudExpiryDays) * 86_400_000 : undefined,
       in_reply_to: inReplyTo || undefined,
@@ -550,7 +551,10 @@
         }
       }
       const queue = allowQueue && !!checkpoint && fromIdentity === 'primary' && allRecipients.length === 1 &&
-        isAccountId(toList[0]?.replace(/@dmsg\.net$/i, '') ?? '') && !payload.cloud_attachment_expires_in_ms && !resetExpiredPqmail
+        isAccountId(toList[0]?.replace(/@dmsg\.net$/i, '') ?? '') && !payload.cloud_attachment_expires_in_ms && !resetExpiredPqmail &&
+        !confirmPlaintext && !payload.confirm_safety_warnings && attachments.every(a => !!a.version) &&
+        await call<boolean>('email/can_queue', { session: checkpoint.session, input: payload })
+      if (at !== generation) return
       checkpoint?.change(draftKey, context, { ...snapshot(), uncertain: !queue }, true)
       await checkpoint?.flush()
       if (at !== generation) return
@@ -559,7 +563,13 @@
       else {
         submittingOnline = true
         result = await call('email/send', { input: payload })
-        await checkpoint?.finish(draftKey)
+        acceptedOnline = true
+        // Delivery is final. Failure to retire the local uncertain checkpoint
+        // must not put the submitted text back behind an enabled Send button.
+        try { await checkpoint?.finish(draftKey) }
+        catch (e) {
+          if (at === generation) toast(() => t('emailSentToast') + ' · ' + errorText(e), { ms: 10000, testid: 'email-sent-checkpoint-error' })
+        }
       }
       if (at !== generation) return
       // The mail went out and sits in Sent; name the dMsg recipients who refused it.
@@ -574,7 +584,7 @@
       onSent?.()
     } catch (e) {
       if (at === generation && open) {
-        uncertain = ['EXECUTION_UNKNOWN', 'RESULT_EXPIRED', 'PENDING'].includes(code(e)) ||
+        uncertain = acceptedOnline || ['EXECUTION_UNKNOWN', 'RESULT_EXPIRED', 'PENDING'].includes(code(e)) ||
           (submittingOnline && code(e) === 'DAEMON_DISCONNECTED')
         error =
           code(e) === 'FORBIDDEN'

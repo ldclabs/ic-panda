@@ -252,16 +252,17 @@ export class Daemon extends EventEmitter {
     const existing = this.inFlight.get(key)
     if (existing) return existing
     const generation = this.recovery.generation
+    const view = this.recovery.viewGeneration
     const work = this.requestOnce(method, params).then((result) => {
       // An SWR read can succeed locally while reporting a failed background read.
       const mode = (params as { mode?: string })?.mode
       if (this.connected && (mode === 'local' || mode === 'swr')
         && (result as { error?: string })?.error === 'NETWORK_UNAVAILABLE') {
-        this.recovery.add(method, { ...params as object, mode: 'fresh' }, generation)
+        this.recovery.add(method, { ...params as object, mode: 'fresh' }, generation, view)
       }
       return result
     }).catch((error: DaemonError) => {
-      if (this.connected && error.code === 'NETWORK_UNAVAILABLE') this.recovery.add(method, params, generation)
+      if (this.connected && error.code === 'NETWORK_UNAVAILABLE') this.recovery.add(method, params, generation, view)
       throw error
     }).finally(() => {
       if (this.inFlight.get(key) === work) this.inFlight.delete(key)

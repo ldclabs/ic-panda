@@ -1856,7 +1856,7 @@ struct EmailComposeSheet: View {
             text: draft.bodyText,
             bodyFormat: draft.bodyFormat,
             libraryAttachments: draft.attachments.map {
-                EmailComposeLibraryAttachmentPayload(file: $0.file, version: $0.version)
+                EmailComposeLibraryAttachmentPayload(file: $0.file, version: $0.version.isEmpty ? nil : $0.version)
             },
             cloudAttachmentExpiresInMs: attachmentPlan.cloudCount > 0
                 ? UInt64(draft.cloudExpiryDays) * 86_400_000
@@ -1897,9 +1897,12 @@ struct EmailComposeSheet: View {
                     return
                 }
             }
-            if !model.uiTesting, model.engine != nil, model.emailCounts?.automation?.send == true, draft.fromAddress.isEmpty, toList.count == 1,
+            if !model.uiTesting, let core = model.engine, model.emailCounts?.automation?.send == true,
+               !confirmPlaintext, !payload.confirmSafetyWarnings, draft.fromAddress.isEmpty, toList.count == 1,
                ccList.isEmpty, bccList.isEmpty, !resetExpired, payload.cloudAttachmentExpiresInMs == nil,
-               toList[0].lowercased().range(of: "^[0-9a-v]{19}[0g](@dmsg[.]net)?$", options: .regularExpression) != nil {
+               draft.attachments.allSatisfy({ !$0.version.isEmpty }),
+               try await core.emailCanQueue(inputJson: encodeEmailCompose(payload)) {
+                guard workspace == model.viewGeneration, epoch == model.epoch, !model.concealed else { return }
                 model.mailEditor.edit(draft, id: draftKey, model: model)
                 try await model.mailEditor.queue(model, id: draftKey, input: try encodeEmailCompose(payload))
                 guard workspace == model.viewGeneration, !model.concealed else { return }
@@ -1908,6 +1911,7 @@ struct EmailComposeSheet: View {
                 model.requestEmailSync()
                 return
             }
+            guard workspace == model.viewGeneration, epoch == model.epoch, !model.concealed else { return }
             draft.uncertain = true
             try await model.mailEditor.flush(model)
             guard workspace == model.viewGeneration else { return }

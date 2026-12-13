@@ -138,6 +138,7 @@
   let queued = $state<any[]>([])
   let showPaused = $state(false)
   let queueBusy = $state(false)
+  let returnedDraft = $state(0)
   let queueRequest = 0
 
   async function loadQueue() {
@@ -166,12 +167,19 @@
     if (queueBusy) return
     queueBusy = true
     try {
-      await call('email/job_action', { session, id, action })
+      if (action === 'edit' && checkpoint) {
+        const context = await checkpoint.returnToDraft(id)
+        if (!alive || session !== status.session) return
+        returnedDraft++
+        startCompose(context)
+      } else {
+        await call('email/job_action', { session, id, action })
+      }
       if (!alive || session !== status.session) return
       void loadQueue()
       void reloadLocal()
       void refreshCounts()
-      if (action === 'resume' || action === 'retry_change') void syncRemote()
+      if (status.automatic_sync !== false && (action === 'resume' || action === 'retry_change')) void syncRemote()
     } catch (e) { if (alive && session === status.session) syncError = e }
     finally { queueBusy = false }
   }
@@ -1106,7 +1114,7 @@
     void refreshSettings()
     if (status.draft_checkpoints) void restoreEditor()
     void loadQueue()
-    void syncRemote()
+    if (status.automatic_sync !== false) void syncRemote()
     const pool = (mode: Mode = 'swr') => display('email/screener_status', {}, mode).then(v => { if (alive) screenerPool = v }).catch(() => {})
     void pool()
     const offList = onChange(['email/changed', 'inbox/changed'], () => {
@@ -1271,6 +1279,9 @@
             <button class={buttonClass('subtle','xs')} disabled={queueBusy} data-testid="mail-keep-remote" onclick={() => jobAction(row.id, 'keep_remote')}>{t('keepRemoteMail')}</button>
             <button class={buttonClass('subtle','xs')} disabled={queueBusy} onclick={() => jobAction(row.id, 'retry_change')}>{t('retry')}</button>
           {:else}
+            {#if row.can_edit}
+              <button class={buttonClass('subtle','xs')} disabled={queueBusy || !checkpoint} data-testid="mail-edit" onclick={() => jobAction(row.id, 'edit')}>{t('edit')}</button>
+            {/if}
             {#if row.can_resume}
               <button class={buttonClass('subtle','xs')} disabled={queueBusy} data-testid="mail-resume" onclick={() => jobAction(row.id, 'resume')}>{t('resume')}</button>
             {/if}
@@ -2130,7 +2141,7 @@
   </div>
 
   {#if !status.draft_checkpoints || checkpoint}
-  {#key composeInReplyTo || composeAccount || composeTo || composeCc || 'compose'}
+  {#key returnedDraft + ':' + (composeInReplyTo || composeAccount || composeTo || composeCc || 'compose')}
   <ComposeEmail
     {checkpoint}
     allowQueue={counts.automation?.send === true}
@@ -2147,7 +2158,7 @@
     onReview={() => { selectFolder('sent'); reading = false; void reloadLocal() }}
     returnFocus={() => { if (returnFromCompose?.isConnected) returnFromCompose.focus() }}
     openContacts={() => go?.('/contacts')}
-    onSent={() => { void loadQueue(); void reloadLocal(); void refreshCounts(); void syncRemote() }}
+    onSent={() => { void loadQueue(); void reloadLocal(); void refreshCounts(); if (status.automatic_sync !== false) void syncRemote() }}
   />
   {/key}
   {/if}

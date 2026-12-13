@@ -11,6 +11,30 @@ final class MailEditorStore {
         var drafts: [String: EmailDraft] = [:]
     }
 
+    struct QueuedDraft: Decodable {
+        let to: String
+        let subject: String
+        let text: String
+        let bodyFormat: String?
+        let attachments: [EmailComposeLibraryAttachment]
+        let inReplyTo: String?
+        let threadId: String?
+    }
+
+    struct ReturnedDraft: Encodable {
+        let key: String
+        let active: EmailComposition
+        let value: EmailDraft
+
+        init(_ row: QueuedDraft) {
+            active = EmailComposition(initialTo: row.to, replyDraftID: row.inReplyTo,
+                                      inReplyTo: row.inReplyTo, threadId: row.threadId)
+            key = active.id
+            value = EmailDraft(toText: row.to, subject: row.subject, bodyText: row.text,
+                               bodyFormat: normalizeEmailBodyFormat(row.bodyFormat), attachments: row.attachments)
+        }
+    }
+
     private var state = State()
     private(set) var loaded = false
     private var revision: UInt64 = 0
@@ -112,6 +136,22 @@ final class MailEditorStore {
         state.drafts[id] = nil
         revision += 1
         saved = revision
+    }
+
+    func returnToDraft(_ id: String, model: SessionModel) async throws {
+        guard let core = model.engine, loaded, state.active == nil else { throw MobileError.Failure(code: "VERSION_CONFLICT") }
+        let generation = model.viewGeneration, expected = revision
+        try await flush(model)
+        let row: QueuedDraft = try model.decode(try await core.emailJobDraft(id: id))
+        guard generation == model.viewGeneration, !model.concealed, expected == revision else { return }
+        let entry = ReturnedDraft(row)
+        let encoded = String(decoding: try JSONEncoder().encode(entry), as: UTF8.self)
+        try await core.emailReturnDraft(id: id, revision: expected, draftJson: encoded)
+        guard generation == model.viewGeneration, expected == revision else { return }
+        state.drafts[entry.key] = entry.value
+        revision += 1
+        saved = revision
+        state.active = entry.active
     }
 
     private func changed(_ model: SessionModel) {

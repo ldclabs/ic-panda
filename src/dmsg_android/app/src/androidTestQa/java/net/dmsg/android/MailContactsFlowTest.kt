@@ -286,6 +286,41 @@ class MailContactsFlowTest {
         compose.onNodeWithTag("mail-subject").assert(hasText("Re: Original subject"))
     }
 
+    @Test fun pausedUnsubmittedMessageCanReturnToTheEncryptedEditor() {
+        prepare()
+        route("email")
+        val address = "dbckt3mu97gecq800000"
+        val composer = MailComposition(to = address)
+        val draft = MailDraft(to = address, subject = "Return to editor", body = "Unsubmitted fixture")
+        val input = EmailComposeInput(to = listOf(address), subject = draft.subject, text = draft.body)
+        compose.runOnIdle { client.accountWorkspace.automation("send", true) }
+        compose.waitUntil(15_000) { client.email.counts.value.automaticSend }
+        compose.runOnIdle { client.email.editors.open(composer) }
+        compose.waitUntil(10_000) { client.email.editors.composition.value == composer }
+        compose.runOnIdle {
+            client.email.checkQueue(input, { fail(it) }) { eligible ->
+                assertTrue(eligible)
+                client.email.queue(composer.key, draft, input, { fail(it) }) {}
+            }
+        }
+        compose.waitUntil(15_000) { client.email.outbox.value.size == 1 }
+        val job = client.email.outbox.value.single()
+        compose.runOnIdle { client.email.jobAction(job.id, "pause") }
+        compose.waitUntil(10_000) { client.email.outbox.value.singleOrNull()?.state == "paused" }
+        val paused = client.email.outbox.value.single()
+        assertTrue(paused.canCancel && paused.canEdit)
+        compose.onNodeWithText(str(R.string.mail_paused)).performScrollTo().performClick()
+        val edit = compose.onNodeWithText(str(R.string.email_write_mode))
+        edit.assertHasClickAction().performScrollTo().assertIsDisplayed()
+        capture("queue-paused")
+        edit.performClick()
+        compose.waitUntil(10_000) { client.email.editors.composition.value == composer && client.email.outbox.value.isEmpty() }
+        compose.onNodeWithTag("mail-to").assertTextContains(address)
+        compose.onNodeWithTag("mail-subject").assertTextContains(draft.subject)
+        compose.onNodeWithTag("mail-body").assertTextContains(draft.body)
+        capture("queue-returned")
+    }
+
     @Test fun quickComposeKeepsTheContactAccountDraftKey() {
         prepare()
         route("contacts")

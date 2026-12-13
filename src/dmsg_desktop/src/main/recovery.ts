@@ -7,6 +7,8 @@ export type RecoveryState = 'idle' | 'recovering' | 'offline'
 export class ReadRecovery {
   state: RecoveryState = 'idle'
   generation = 0
+  viewGeneration = 0
+  private visible = true
   private failed = new Map<string, { method: string; params: unknown }>()
   private timer: ReturnType<typeof setTimeout> | undefined
   private running = false
@@ -24,7 +26,28 @@ export class ReadRecovery {
     delay = 5000,
   ) { this.read = read; this.changed = changed; this.recovered = recovered; this.delay = delay }
 
-  add(method: string, params: unknown, generation: number) {
+  // Drop display retries when their route/window goes away. Session reads
+  // without a display mode are independent of the current screen.
+  leaveView(visible = this.visible) {
+    this.visible = visible
+    this.viewGeneration++
+    for (const [key, request] of this.failed) {
+      if (this.displayRead(request.params)) this.failed.delete(key)
+    }
+    if (!this.failed.size) {
+      clearTimeout(this.timer)
+      this.timer = undefined
+      this.rounds = 0
+      this.set('idle')
+    }
+  }
+
+  private displayRead(params: unknown) {
+    return ['local', 'swr', 'fresh'].includes((params as { mode?: string } | null)?.mode ?? '')
+  }
+
+  add(method: string, params: unknown, generation: number, view = this.viewGeneration) {
+    if (this.displayRead(params) && (!this.visible || view !== this.viewGeneration)) return
     // These reads carry private user input. Only the active editor may retry them.
     if (generation !== this.generation || method === 'recovery/verify_pq_kit' || method === 'email/render_markdown' || !isRead(method, params)) return
     this.failed.set(requestKey(method, params), { method, params })
@@ -62,13 +85,16 @@ export class ReadRecovery {
       // Sequential reads keep an outage from causing a retry burst.
       for (const [key, request] of [...this.failed]) {
         if (generation !== this.generation) break
+        if (this.failed.get(key) !== request) continue
         try {
           await this.read(request.method, request.params)
           if (generation !== this.generation) break
+          if (this.failed.get(key) !== request) continue
           this.failed.delete(key)
           recovered = true
         } catch (error) {
           if (generation !== this.generation) break
+          if (this.failed.get(key) !== request) continue
           if ((error as { code?: string }).code !== 'NETWORK_UNAVAILABLE') {
             this.failed.delete(key)
             recovered = true // Reload to show the authoritative refusal.

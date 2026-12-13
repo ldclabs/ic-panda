@@ -85,6 +85,21 @@ class PlayPurchaseCoordinator(private val client: ClientController, private val 
             accept(result.reconciliation)
         }
     }
+    /** A network change may resume an existing receipt, never start a product lookup. */
+    fun networkReturned() {
+        val owner = catalogue?.account ?: return
+        if (!eligible || owner.account != client.state.value.session?.account ||
+            client.isWorking(SYNC) || client.isWorking(CHECKOUT)) return
+        val outstanding = mutable.value.pending > 0
+        client.perform({ core ->
+            if (outstanding || store.pending(owner).isNotEmpty()) reconcile(core, owner, false, false) else null
+        }, key = SYNC, quiet = true, onError = ::failed) { result ->
+            if (eligible && catalogue?.account == owner) {
+                if (result != null) accept(result) else deferred()
+            }
+        }
+    }
+
     fun restore() = refresh(force = true, recoverUnknown = true, queryStore = true)
     fun refresh(force: Boolean = false, recoverUnknown: Boolean = false, queryStore: Boolean = false) {
         if (!eligible) return

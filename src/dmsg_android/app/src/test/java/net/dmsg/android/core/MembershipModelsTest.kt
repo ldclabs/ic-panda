@@ -12,7 +12,12 @@ class MembershipModelsTest {
         assertTrue(value.copy(eligibility = "Unverifiable").needsRefresh(1u))
         assertTrue(value.copy(source = "Unknown").needsRefresh(1u))
         assertTrue(runCatching { parseMembershipPlan(Json.parseToJsonElement("""{"plan":"Free","source":"Free"}""")) }.isFailure)
-        assertNull(parseMembershipCache(Json.parseToJsonElement("""{"state":"missing","data":null,"observed_at_ms":null,"stale":true}""")))
+        val display = ReadStore<MembershipPlan>()
+        display.fail(display.begin(), "CACHE_MISSING")
+        assertNull(display.state.value.verifiedPlan(1u))
+        display.accept(display.begin(), value)
+        assertEquals(value, display.state.value.verifiedPlan(999u))
+        assertNull(display.state.value.verifiedPlan(1000u))
     }
     @Test fun usageCanFailIndependentlyAndCountsCannotWrapOrRound() {
         val value = parseMembershipUsage(Json.parseToJsonElement("""{"cloud":{"committed":18446744073709551614,"reserved":5,"storage_limit":18446744073709551615,"active_channels":null,"channel_limit":null},"execution":null,"cloud_error":null,"execution_error":"AUTH_REQUIRED"}"""))

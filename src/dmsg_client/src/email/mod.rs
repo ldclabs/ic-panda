@@ -3415,7 +3415,7 @@ mod tests {
         );
     }
 
-    fn sample_email(me: &str, id: &str, folder: &str, read: bool) -> CachedEmailItem {
+    pub(super) fn sample_email(me: &str, id: &str, folder: &str, read: bool) -> CachedEmailItem {
         CachedEmailItem {
             summary: EmailMessageSummary {
                 email_id: id.into(),
@@ -3460,6 +3460,25 @@ mod tests {
             references: Vec::new(),
             body_cached: true,
         }
+    }
+
+    #[test]
+    fn restoring_a_verified_body_cannot_lower_its_security_tier() {
+        let mut summary = sample_email("test", "id", "inbox", false).summary;
+        let expected = summary.clone();
+        for (verified, signed, recipient) in [
+            (false, false, true),
+            (true, false, true),
+            (true, true, false),
+        ] {
+            assert_eq!(
+                operations::restore_verification(&mut summary, verified, signed, recipient),
+                Err(Error::IntegrityFailed)
+            );
+            assert_eq!(summary, expected);
+        }
+        operations::restore_verification(&mut summary, true, true, true).unwrap();
+        assert_eq!(summary, expected);
     }
 
     #[test]
