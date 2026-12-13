@@ -202,6 +202,14 @@ pub(crate) async fn inbox_run(d: Arc<Daemon>) {
                 }
             }
             let automatic = d.automatic_sync();
+            let result = dmsg_client::email::sync_mailbox(&h, automatic).await;
+            d.note_result("notifications/email", &result);
+            if result
+                .as_ref()
+                .is_ok_and(|report| report["changed"] == true)
+            {
+                d.emit("email/changed", Value::Null);
+            }
             let requested = d.notifications.take_requested_mail(generation);
             if !automatic && !requested.is_empty() {
                 let result = async {
@@ -216,14 +224,6 @@ pub(crate) async fn inbox_run(d: Arc<Daemon>) {
                 if matches!(result, Ok(true)) {
                     d.emit("email/changed", Value::Null);
                 }
-            }
-            let result = dmsg_client::email::sync_mailbox(&h, automatic).await;
-            d.note_result("notifications/email", &result);
-            if result
-                .as_ref()
-                .is_ok_and(|report| report["changed"] == true)
-            {
-                d.emit("email/changed", Value::Null);
             }
         }
         // A visible Inbox view refreshes on this hint.

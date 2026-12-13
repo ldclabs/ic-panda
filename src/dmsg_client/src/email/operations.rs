@@ -3092,6 +3092,16 @@ pub async fn get_email<H: Hold>(
             // An already verified header must survive a cold/offline trust store.
             match h.trust().await {
                 Ok(trust) => Some(trust),
+                Err(error)
+                    if cached.summary.signature_verified
+                        && generation.1.is_some()
+                        && matches!(
+                            crate::error_code(&error).as_str(),
+                            "UNAVAILABLE" | "NETWORK_UNAVAILABLE" | "TIMEOUT"
+                        ) =>
+                {
+                    return Err(Error::InvalidInput("EMAIL_BODY_EVICTED".into()));
+                }
                 Err(e) if cached.summary.signature_verified => return Err(e),
                 Err(_) => None,
             }

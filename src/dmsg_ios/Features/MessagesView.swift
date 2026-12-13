@@ -536,7 +536,7 @@ struct MessagesView: View {
                 if row.canResume {
                     Button("Resume") { Task { await queueAction(row, "resume") } }
                 }
-                if row.state != "paused" {
+                if row.state != "paused" && row.state != "rejected" && row.state != "partial_success" {
                     Button("Pause") { Task { await queueAction(row, "pause") } }
                 }
                 if row.canCancel {

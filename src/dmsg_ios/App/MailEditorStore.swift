@@ -126,6 +126,7 @@ final class MailEditorStore {
         guard let engine = model.engine, state.active?.id == id, state.drafts[id] != nil else {
             throw MobileError.Failure(code: "VERSION_CONFLICT")
         }
+        saveTask?.cancel()
         try await flush(model)
         guard generation == model.viewGeneration, !model.concealed, submitted == revision else {
             throw MobileError.Failure(code: "CANCELLED")
@@ -141,6 +142,7 @@ final class MailEditorStore {
     func returnToDraft(_ id: String, model: SessionModel) async throws {
         guard let core = model.engine, loaded, state.active == nil else { throw MobileError.Failure(code: "VERSION_CONFLICT") }
         let generation = model.viewGeneration, expected = revision
+        saveTask?.cancel()
         try await flush(model)
         let row: QueuedDraft = try model.decode(try await core.emailJobDraft(id: id))
         guard generation == model.viewGeneration, !model.concealed, expected == revision else { return }

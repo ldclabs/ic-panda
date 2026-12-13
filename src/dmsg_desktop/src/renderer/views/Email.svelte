@@ -1285,7 +1285,7 @@
             {#if row.can_resume}
               <button class={buttonClass('subtle','xs')} disabled={queueBusy} data-testid="mail-resume" onclick={() => jobAction(row.id, 'resume')}>{t('resume')}</button>
             {/if}
-            {#if row.state !== 'paused'}
+            {#if row.state !== 'paused' && row.state !== 'rejected' && row.state !== 'partial_success'}
               <button class={buttonClass('subtle','xs')} disabled={queueBusy} data-testid="mail-pause" onclick={() => jobAction(row.id, 'pause')}>{t('pause')}</button>
             {/if}
             {#if row.can_cancel}

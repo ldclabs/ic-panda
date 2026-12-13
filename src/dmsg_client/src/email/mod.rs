@@ -3481,6 +3481,63 @@ mod tests {
         assert_eq!(summary, expected);
     }
 
+    #[tokio::test]
+    async fn evicted_verified_internal_email_offline_preserves_header_and_reports_evicted() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let me = c.account().unwrap().id.to_string();
+        let (_, pub1) = c.ensure_email_key_ring(false).unwrap();
+        let id = "54".repeat(32);
+        let payload = EmailPayload {
+            v: 1,
+            email_id: id.clone(),
+            from: me.clone(),
+            to: vec![me.clone()],
+            cc: Vec::new(),
+            subject: format!("Subject {id}"),
+            text: "body".into(),
+            html: None,
+            date_ms: 1_700_000_000_200,
+            in_reply_to: None,
+            thread_id: None,
+            structured_parts: Vec::new(),
+            attachments: Vec::new(),
+            cloud_attachments: Vec::new(),
+            email_sig: None,
+            pq_sig_pub: None,
+        };
+        let (mek, ciphertext) = c.encrypt_email_payload(&payload).unwrap();
+        let wrapped = Client::wrap_email_mek(&pub1, &me, &id, 1, &mek).unwrap();
+        let mut row = sample_email(&me, &id, "inbox", false);
+        row.email_key_gen = Some(1);
+        row.wrapped_mek = Some(wrapped);
+        row.inline_ciphertext = Some(b64(&ciphertext));
+        row.evidence = Some(json!({"sig": "ev"}));
+        c.save_cached_email(&row).unwrap();
+        c.save_cached_email_body(
+            &id,
+            &CachedEmailBody {
+                text: "body".into(),
+                html: None,
+                attachments: Vec::new(),
+                cloud_attachments: Vec::new(),
+                ai_attribution: None,
+                structured_parts: Vec::new(),
+            },
+        )
+        .unwrap();
+        c.confirm_body_source(&id, None).unwrap();
+        c.clear_email_bodies().unwrap();
+        assert!(c.body_evicted(&id).unwrap());
+
+        let err = get_email(&c.hold(), &id, false).await.unwrap_err();
+        assert_eq!(crate::error_code(&err), "EMAIL_BODY_EVICTED");
+        let kept = c.load_cached_email(&id).unwrap().unwrap();
+        assert!(kept.summary.signature_verified);
+        assert_eq!(kept.summary.security_tier, EmailSecurityTier::DmsgE2eePq);
+        assert!(c.body_evicted(&id).unwrap());
+    }
+
     #[test]
     fn header_cache_follows_local_mutations_deletions_and_lock() {
         let dir = crate::testing::TempDir::new();
