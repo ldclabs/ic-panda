@@ -67,8 +67,8 @@ android {
         applicationId = "net.dmsg.android"
         minSdk = 31
         targetSdk = 36
-        versionCode = 24
-        versionName = "2.2.1"
+        versionCode = 25
+        versionName = "2.2.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GOOGLE_CONFIG", quoted(""))
         ndk { abiFilters += requestedAbis }

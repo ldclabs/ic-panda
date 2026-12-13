@@ -6,6 +6,38 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
+## [2.2.2] - 2026-12-13
+
+- Persist encrypted offline drafts and session-bound editor checkpoints across
+  Vault items, Channel messages and Email compose so work in progress survives
+  restarts and offline periods, with serialized draft saves and explicit notices
+  when channel draft save or restore fails.
+- Queue and recover offline mail sends, mailbox flag/folder changes, bounded
+  channel deliveries (scanned across all pages and resumed in order) and
+  contact rule projections (rebased against the relay while preserving merged
+  unblocks across all block sources). Deliver eligible queued single-account
+  mail using the unlocked device key without requiring an active Internet
+  Identity login, recheck pinned handles against certified owners and local
+  edits before submission, preserve delivery identities and verification
+  evidence across pauses, retries and login expiry, isolate folder conflicts
+  (`Keep remote version`), let users pause, resume, hide, cancel or return
+  queued drafts to the editor, and run explicit retries even when automatic
+  replay is disabled.
+- Make offline mail automation and display cache cleanup independently
+  controllable in Cache settings (`Automatically send queued email`,
+  `Retry pending email changes` and `Automatically clear email copies`), show
+  Total / Clearable / Protected cache totals, protect irreplaceable verified
+  mail bodies with fenced eviction (returning `EMAIL_BODY_EVICTED` when opening
+  an evicted copy offline), refresh account, hardware and mail views from
+  scoped display snapshots and expose the new draft, checkpoint, outbox,
+  automation and channel-delivery daemon RPCs.
+- Align all 11 vault item type labels and 8 vault field type labels across
+  Desktop, iOS and Android in all 23 locales (`Hidden`, `Web address`, `Login`,
+  `Crypto wallet`, distinct `Database` item type vs. `Database name` field, and
+  corrected locale nouns), and add Remix icons with distinct Date vs. Month
+  glyphs and RTL-mirrored text alignment to every vault item-type and
+  field-type menu.
+
 ## [2.2.1] - 2026-12-11
 
 - Surface app update status directly in the bottom-left sidebar (`GateRail`) in
@@ -1346,6 +1378,7 @@ The fixes below are also part of the `1.6.1-beta.1` source tag.
 
 The first release of the dMsg client.
 
+[2.2.2]: https://github.com/ldclabs/ic-panda/compare/2.2.1...2.2.2
 [2.2.1]: https://github.com/ldclabs/ic-panda/compare/2.2.0...2.2.1
 [2.2.0]: https://github.com/ldclabs/ic-panda/compare/2.1.1...2.2.0
 [2.1.1]: https://github.com/ldclabs/ic-panda/compare/2.1.0...2.1.1

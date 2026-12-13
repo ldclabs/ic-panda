@@ -5,6 +5,36 @@ independently of the desktop and CLI release. TestFlight build numbers are
 tracked separately. Build and device-test evidence is recorded in
 [`VALIDATION.md`](VALIDATION.md).
 
+## 2.2.2
+
+### Build 54 — 2026-12-13
+
+- Persist encrypted offline drafts and editor checkpoints across Vault, Channels
+  and Email compose (cancelling pending draft autosaves cleanly before
+  flushing), and recover queued mail sends, mailbox flag/folder edits, bounded
+  channel deliveries and rebased contact rule projections (keeping merged
+  unblocks across all block sources). Deliver eligible queued single-account
+  mail using the unlocked device key without requiring an active Internet
+  Identity login, recheck pinned handles against certified owners and local
+  edits before submission, preserve delivery identities and verification
+  evidence across retries and pauses, isolate folder conflicts
+  (`Keep remote version`), let users pause, resume, hide, cancel or return
+  queued drafts to the editor, and run explicit retries immediately even when
+  automatic replay is disabled.
+- Add independent controls in Display Cache and Email settings for queued email
+  sending (`Automatically send queued email`), pending mailbox change replay
+  (`Retry pending email changes`) and automatic email cache eviction
+  (`Automatically clear email copies`), show Clearable vs. Protected cache
+  totals, protect irreplaceable verified mail bodies during cleanup (surfacing
+  `EMAIL_BODY_EVICTED` when opening an evicted copy offline) and refresh
+  account, hardware, subscription and mail views from scoped display snapshots.
+- Align all 11 vault item type labels and 8 vault field type labels across iOS,
+  Desktop and Android in all 23 locales (`Hidden`, `Web address`, `Login`,
+  `Crypto wallet` including the browse filter chip, distinct `Database` item
+  type vs. `Database name` field, and corrected locale nouns), and show
+  `AppGlyph` item icons and iOS 18+ SF Symbols with distinct Date vs. Month
+  glyphs in every vault item-type and field-type menu.
+
 ## 2.2.1
 
 ### Build 53 — 2026-12-12
