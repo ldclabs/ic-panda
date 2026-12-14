@@ -111,6 +111,16 @@ export function stripeRenewal(sub?: { status: string; cancel_at_period_end: bool
   return sub.status === 'trialing' ? 'stripeScheduledNotice' : 'stripeRenewsAt'
 }
 
+export function stripeRenewalTime(sub?: { status: string; trial_end_ms?: number | null; expires_at_ms?: number | null } | null): number | null | undefined {
+  if (!sub) return null
+  return sub.status === 'trialing' ? (sub.trial_end_ms ?? sub.expires_at_ms) : sub.expires_at_ms
+}
+
+/** New Stripe checkouts require Stripe enabled and at least one enabled annual plan when enumerated. */
+export function stripeCheckoutAvailable(stripe?: { enabled?: boolean; annual_plans?: string[] } | null): boolean {
+  return stripe?.enabled === true && (!Array.isArray(stripe.annual_plans) || stripe.annual_plans.length > 0)
+}
+
 export function sameOffer(opened: any, current: any): boolean {
   return !!current && current.sku === opened.sku && current.action === opened.action &&
     current.stripe_mode === opened.stripe_mode && JSON.stringify(current.methods) === JSON.stringify(opened.methods)

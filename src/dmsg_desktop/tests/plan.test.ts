@@ -10,7 +10,9 @@ import {
   daysLeft,
   effectiveOffer,
   sameOffer,
+  stripeCheckoutAvailable,
   stripeRenewal,
+  stripeRenewalTime,
   isTab,
   methodLabels,
   membershipState,
@@ -268,4 +270,11 @@ test('Stripe billing history never presents canceled or suspended payments as re
   }
   assert.equal(stripeRenewal({status: 'active', cancel_at_period_end: false}), 'stripeRenewsAt')
   assert.equal(stripeRenewal({status: 'trialing', cancel_at_period_end: true}), 'stripeCancelsAt')
+  assert.equal(stripeRenewalTime({status: 'trialing', trial_end_ms: 1000, expires_at_ms: 2000}), 1000)
+  assert.equal(stripeRenewalTime({status: 'trialing', trial_end_ms: null, expires_at_ms: 2000}), 2000)
+  assert.equal(stripeRenewalTime({status: 'active', trial_end_ms: 1000, expires_at_ms: 2000}), 2000)
+  assert.equal(stripeCheckoutAvailable({enabled: true, annual_plans: ['Plus']}), true)
+  assert.equal(stripeCheckoutAvailable({enabled: true, annual_plans: []}), false)
+  assert.equal(stripeCheckoutAvailable({enabled: true}), true)
+  assert.equal(stripeCheckoutAvailable({enabled: false, annual_plans: ['Plus']}), false)
 })

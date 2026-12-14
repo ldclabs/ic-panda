@@ -19,7 +19,7 @@
   import { startLogin } from '../../shell/login.svelte'
   import Promotions from './Promotions.svelte'
   import Checkout from './Checkout.svelte'
-  import { canIssueGuestPass, daysLeft, effectiveOffer, eligibilityLabels, membershipState, methodLabels, offerLabels, refundOutcome, sameOffer, sourceLabels, stripeRenewal, waitLabels } from './plan'
+  import { canIssueGuestPass, daysLeft, effectiveOffer, eligibilityLabels, membershipState, methodLabels, offerLabels, refundOutcome, sameOffer, sourceLabels, stripeCheckoutAvailable, stripeRenewal, stripeRenewalTime, waitLabels } from './plan'
 
   /**
    * The membership: the plan in force and its term, what it allows and what
@@ -71,6 +71,7 @@
   const canManageMembership = $derived(!!plan && !pending && !errors.plan)
   const canChoose = $derived(canManageMembership && !!catalog && !stale.catalog && !errors.catalog)
   const stripeEnabled = $derived(stripe?.enabled === true)
+  const stripeCheckoutOpen = $derived(stripeCheckoutAvailable(stripe))
   const stripeSub = $derived(stripe?.subscription ?? null)
   const renewalLabel = $derived(stripeRenewal(stripeSub))
   const stripeScheduled = $derived(stripeSub?.status === 'trialing')
@@ -362,7 +363,7 @@
         {/each}
         {#if stripeScheduled && renewalLabel}
           <Fact label={t('renewal')} testid="plan-stripe-scheduled">
-            {t(renewalLabel, { plan: stripeSub.plan, time: when(stripeSub.trial_end_ms ?? stripeSub.expires_at_ms) })}
+            {t(renewalLabel, { plan: stripeSub.plan, time: when(stripeRenewalTime(stripeSub)) })}
           </Fact>
         {:else if plan.next}
           <Fact label={t('renewal')} testid="plan-next">{plan.next.plan} · {when(plan.next.starts_at_ms)} – {when(plan.next.expires_at_ms)}</Fact>
@@ -446,7 +447,7 @@
   {#if errors.catalog}<Notice failure={errors.catalog} tone="danger">{errors.catalog}</Notice>{/if}
   {#if catalog?.wallet_quotas_error}<Notice tone="warn" failure={catalog.wallet_quotas_error} testid="wallet-quotas-error">{t('walletQuotasUnavailable')}</Notice>{/if}
   {#if paid.length}
-    <Section title={t('plans')} description={stripeEnabled ? t('plansStripeHint') : t('plansHint')} icon="coins" testid="plan-cards">
+    <Section title={t('plans')} description={stripeCheckoutOpen ? t('plansStripeHint') : t('plansHint')} icon="coins" testid="plan-cards">
       <p class="mb-3 text-callout leading-relaxed text-muted">{t('plansValue')}</p>
       <div class="grid gap-2 lg:grid-cols-3">
         {#each paid as p (p.plan_id)}
