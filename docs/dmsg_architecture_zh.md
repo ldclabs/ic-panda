@@ -84,7 +84,7 @@ flowchart TB
 ### 4.5 名称与会员
 
 - 名称操作消费账户 home 中的精确授权；新注册通过 PANDA 账本收费，旧名按冻结权属认领。
-- `dmsg_commerce` 处理现金结账、Apple / Google Play 事实和授权发放方的固定时长赠予，发布认证权益。
+- `dmsg_commerce` 处理现金结账、Apple / Google Play / Stripe 事实和授权发放方的固定时长赠予，发布认证权益。
 - `membership` 验证 PANDA SNS 资格和神经元占用，再向产品提交决定；资格租约最多三天，普通内容操作复用租约。
 
 详见[商业合同](protocol/commerce_zh.md)。

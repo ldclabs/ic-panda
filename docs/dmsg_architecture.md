@@ -84,7 +84,7 @@ The cloud stores encrypted content. Ordinary files can use short-lived S3 GET UR
 ### 4.5 Names and membership
 
 - Name operations consume exact authorization from the account home. New registrations charge through the PANDA ledger; legacy names use frozen ownership evidence.
-- `dmsg_commerce` handles cash checkout, Apple / Google Play facts and fixed-duration grants from authorized issuers, then publishes certified entitlements.
+- `dmsg_commerce` handles cash checkout, Apple / Google Play / Stripe facts and fixed-duration grants from authorized issuers, then publishes certified entitlements.
 - `membership` verifies PANDA SNS eligibility and neuron commitments before submitting product decisions. Eligibility leases last at most three days. Ordinary content operations use the lease.
 
 See [commerce](protocol/commerce.md).

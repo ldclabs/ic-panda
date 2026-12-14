@@ -19,7 +19,7 @@
   import { startLogin } from '../../shell/login.svelte'
   import Promotions from './Promotions.svelte'
   import Checkout from './Checkout.svelte'
-  import { canIssueGuestPass, daysLeft, effectiveOffer, eligibilityLabels, membershipState, methodLabels, offerLabels, refundOutcome, sameOffer, sourceLabels, stripeCheckoutAvailable, stripeRenewal, stripeRenewalTime, waitLabels } from './plan'
+  import { canIssueGuestPass, daysLeft, effectiveOffer, eligibilityLabels, membershipState, methodLabels, offerLabels, refundOutcome, sameOffer, sourceLabels, stripeCheckoutAvailable, stripeRenewal, stripeRenewalTime, stripeSwitchPending, waitLabels } from './plan'
 
   /**
    * The membership: the plan in force and its term, what it allows and what
@@ -74,12 +74,16 @@
   const stripeCheckoutOpen = $derived(stripeCheckoutAvailable(stripe))
   const stripeSub = $derived(stripe?.subscription ?? null)
   const renewalLabel = $derived(stripeRenewal(stripeSub))
-  const stripeScheduled = $derived(stripeSub?.status === 'trialing')
+  const stripeScheduled = $derived(stripeSwitchPending(stripeSub))
   const stripePastDue = $derived(stripeSub?.status === 'past_due')
   const stripeManaged = $derived(membership.active && !pending && current?.method === 'Stripe' && current?.store_environment !== 'Test')
+  // A canceled switch keeps its trial until the term ends: it leaves Cash and PANDA open, but not a second Stripe checkout.
   const offers = $derived(
     new Map<string, any>(
-      (plan?.offers ?? []).map((o: any) => [o.plan, effectiveOffer(o, stripeEnabled, stripeScheduled, stripe?.annual_plans)])
+      (plan?.offers ?? []).map((o: any) => [
+        o.plan,
+        effectiveOffer(o, stripeEnabled && stripeSub?.status !== 'trialing', stripeScheduled, stripe?.annual_plans)
+      ])
     )
   )
   const buyingAvailable = $derived(canChoose && (!buying || (buying.kind === 'storage' ? plan.storage_available

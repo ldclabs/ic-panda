@@ -104,6 +104,11 @@ export function effectiveOffer(offer: any, stripeEnabled: boolean, stripeSchedul
   return { ...offer, methods }
 }
 
+/** A scheduled switch to Stripe that will still start; one canceled in Stripe runs out with the current term. */
+export function stripeSwitchPending(sub?: { status: string; cancel_at_period_end?: boolean } | null): boolean {
+  return sub?.status === 'trialing' && !sub.cancel_at_period_end
+}
+
 /** A past subscription can remain in billing history after automatic renewal stops. */
 export function stripeRenewal(sub?: { status: string; cancel_at_period_end: boolean } | null): Label | null {
   if (!sub || !['active', 'trialing'].includes(sub.status)) return null

@@ -13,6 +13,7 @@ import {
   stripeCheckoutAvailable,
   stripeRenewal,
   stripeRenewalTime,
+  stripeSwitchPending,
   isTab,
   methodLabels,
   membershipState,
@@ -220,6 +221,13 @@ test('effectiveOffer prioritizes Stripe when enabled and degrades cleanly when d
   assert.equal(sameOffer(free, { ...free, stripe_mode: 'scheduled' }), false)
   assert.equal(sameOffer(free, { ...free }), true)
   assert.equal(effectiveOffer(free, true, true).reason, 'STRIPE_SCHEDULED')
+  // A canceled switch still trials until the term ends; Cash and PANDA renewals stay open.
+  assert.equal(stripeSwitchPending({ status: 'trialing', cancel_at_period_end: false }), true)
+  assert.equal(stripeSwitchPending({ status: 'trialing', cancel_at_period_end: true }), false)
+  assert.equal(stripeSwitchPending({ status: 'active', cancel_at_period_end: false }), false)
+  assert.equal(stripeSwitchPending(null), false)
+  const renew = { plan: 'Plus', action: 'renew', methods: ['Stripe', 'Cash', 'Panda'], stripe_mode: 'scheduled' }
+  assert.deepEqual(effectiveOffer(renew, false, false), { ...renew, methods: ['Cash', 'Panda'] })
 
   const stripeOnly = {
     plan: 'Pro',

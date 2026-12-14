@@ -164,7 +164,7 @@ Production 配置可通过 `accept_sandbox = opt true` 接受 Sandbox 年度套�
 
 治理通过 `set_stripe_config` 登记验证方、环境与价格映射。验证方用 `apply_stripe_transaction` 或每批最多 64 条的 `apply_stripe_transactions_batch` 提交已核实的订阅状态，按环境和订阅摘要查询 `get_stripe_receipt`。客户标识与原始订阅号不上链。展示条款 v3 使用 `stripe`，旧版 v1/v2 遇到该来源返回 `UnsupportedProtocol`。只有配置已启用的价格、未暂停准入且基础套餐无预留时，符合条件的账户才会获得 Stripe 新购选项。
 
-正式 Stripe 订阅与其他正式商店订阅和未开始的续期互斥。立即切换会同步结束原现金或 PANDA 的资源合同及产品账本区间，原 PANDA 承诺仍按原期限执行。欠费宽限自首次欠费起最多 14 天，期间发放的租约也受该截止时间约束。退款或争议撤销权益后，恢复时不补发中断期间的额度。实现与本地回归见 [stripe.rs](src/stripe.rs)。
+正式 Stripe 订阅与其他正式商店订阅，以及不早于其起点开始的现金或 PANDA 续期互斥。立即切换会同步结束原现金或 PANDA 的资源合同及产品账本区间，原 PANDA 承诺仍按原期限执行。欠费宽限自首次欠费起最多 14 天，期间发放的租约也受该截止时间约束。退款或争议撤销权益后，恢复时不补发中断期间的额度。实现与本地回归见 [stripe.rs](src/stripe.rs)。
 
 ### 资源权益与执行额度
 

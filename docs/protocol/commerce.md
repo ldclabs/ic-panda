@@ -321,7 +321,7 @@ continues to use protected safety budgets, independent of paid execution units.
 
 ## Store and promotional sources
 
-Apple and Google Play use their own verifiers, transaction facts and recovery rules; see the [Apple](mobile_zh.md) and [Google Play](google_play_zh.md) contracts. They are not represented as cash orders or PANDA claims.
+Apple, Google Play and Stripe use their own verifiers, transaction facts and recovery rules; see the [Apple](mobile_zh.md) and [Google Play](google_play_zh.md) contracts and the [commerce README](../../src/dmsg_commerce/README.md#stripe-订阅) for Stripe. They are not represented as cash orders or PANDA claims.
 
 Public grant types are in [promo.rs](../../src/dmsg_types/src/promo.rs). Only verifiers admitted by governed `PromoConfig` may call `apply_promo_grant`. A `PromoGrant` fixes its beneficiary, Plus/Pro/Max tier, 30- or 365-day interval and unique `grant_id`. Identical retries return the receipt; different terms conflict. Receipts distinguish `Applied`, `Rejected` and `Revoked`; a code preview cannot grant membership.
 

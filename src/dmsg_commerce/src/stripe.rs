@@ -576,8 +576,9 @@ fn apply(
                             && *subscription_hash == t.subscription_hash)
                     }
                     ContractSource::Cash { .. } | ContractSource::Sns { .. } => {
-                        // Reject overlapping unstarted future renewals; user cancels them first.
-                        c.starts_at_ms > t.starts_at_ms
+                        // Reject overlapping renewals that start with or after this segment,
+                        // including one queued from a scheduled switch; user cancels them first.
+                        c.starts_at_ms >= t.starts_at_ms
                     }
                     ContractSource::Promo { .. } | ContractSource::Compensation => false,
                 }
@@ -589,7 +590,7 @@ fn apply(
             if matches!(
                 old.source,
                 ContractSource::Cash { .. } | ContractSource::Sns { .. }
-            ) && old.starts_at_ms <= t.starts_at_ms
+            ) && old.starts_at_ms < t.starts_at_ms
                 && model::end(old) > t.starts_at_ms
             {
                 old.terminated_at_ms =
@@ -1241,6 +1242,41 @@ mod tests {
         assert_eq!(
             apply_one(commerce(), t_future, NOW, false),
             Err(Error::Forbidden)
+        );
+
+        // A renewal queued from where a scheduled switch starts is refused, not cut short.
+        let b6 = sub(6);
+        let mut s6 = model::Subject::new(b6.clone());
+        s6.contracts.push(MembershipContract {
+            term_starts_at_ms: NOW,
+            resource_pauses: vec![],
+            contract_id: Hash::new([41; 32]),
+            plan: model::plan(&cat, &PlanId::Plus).unwrap(),
+            source: ContractSource::Cash {
+                order_id: Hash::new([42; 32]),
+            },
+            starts_at_ms: NOW,
+            expires_at_ms: NOW + 365 * DAY,
+            terminated_at_ms: None,
+            eligibility: Eligibility::Eligible,
+            observed_at_ms: NOW,
+            qualified_until_ms: NOW + 365 * DAY,
+        });
+        store::save_unpub(&s6);
+        let t_queued = tx(
+            6,
+            "sub_vs_queued_cash",
+            "price_pro_yr",
+            StripeState::Active,
+            1,
+        );
+        assert_eq!(
+            apply_one(commerce(), t_queued, NOW, false),
+            Err(Error::Forbidden)
+        );
+        assert_eq!(
+            store::load(&b6).unwrap().contracts[0].terminated_at_ms,
+            None
         );
     }
 

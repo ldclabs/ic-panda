@@ -101,7 +101,7 @@ dMsg 自用账户也使用这些服务，基础套餐和存储资源是已接受
 
 ## 商店与赠予来源
 
-Apple 和 Google Play 使用各自的验证者、交易事实与恢复规则，见 [Apple 合同](mobile_zh.md)与 [Google Play 合同](google_play_zh.md)，不伪装成现金订单或 PANDA 申请。
+Apple、Google Play 和 Stripe 使用各自的验证者、交易事实与恢复规则，见 [Apple 合同](mobile_zh.md)、[Google Play 合同](google_play_zh.md)与 [commerce README 的 Stripe 一节](../../src/dmsg_commerce/README.md#stripe-订阅)，不伪装成现金订单或 PANDA 申请。
 
 赠予的公开类型见 [promo.rs](../../src/dmsg_types/src/promo.rs)。治理配置 `PromoConfig` 的验证者才能提交 `apply_promo_grant`；`PromoGrant` 固定受益人、Plus/Pro/Max 档位、30 或 365 天区间及唯一 `grant_id`。同 ID 同条款返回原回执，异条款冲突。回执区分 `Applied`、`Rejected`、`Revoked`；客户端不能靠兑换码预览自行开通会员。
 
