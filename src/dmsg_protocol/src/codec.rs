@@ -1,7 +1,7 @@
 use candid::Principal;
 use dmsg_types::*;
 use ed25519_dalek::{Signature, VerifyingKey};
-use serde::{Serialize, de::DeserializeOwned};
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 /// Reject anonymous and management-canister Principals.
@@ -82,15 +82,15 @@ pub fn bounded_digest<T: Serialize>(domain: &str, value: &T, max_bytes: usize) -
 
 /// Decode a protocol record and require byte-for-byte canonical re-encoding.
 ///
-/// The target type must preserve the public wire representation. This generic
-/// record decoder is not the COSE artifact verifier; use [`crate::verify_artifact`] for
-/// signed documents, which preserves incoming protected-header bytes.
+/// The target type may borrow from `bytes` and must preserve the wire representation.
+/// For signed documents use [`crate::verify_artifact`], which preserves incoming
+/// protected-header bytes.
 ///
 /// # Errors
 /// Returns `Error::QuotaExceeded` above `dmsg_types::MAX_PAYLOAD` (65,536 bytes).
 /// Decoding, re-encoding, or byte-equality failures return `Error::IntegrityFailed`.
 /// Business authorization and field semantics are not checked.
-pub fn decode_canonical<T: DeserializeOwned + Serialize>(bytes: &[u8]) -> Result<T> {
+pub fn decode_canonical<'de, T: Deserialize<'de> + Serialize>(bytes: &'de [u8]) -> Result<T> {
     ensure(bytes.len() <= MAX_PAYLOAD, Error::QuotaExceeded)?;
     let value: T = cbor2::from_slice(bytes).map_err(|_| Error::IntegrityFailed)?;
     let mut encoded = Vec::with_capacity(bytes.len());

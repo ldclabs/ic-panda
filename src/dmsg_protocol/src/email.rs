@@ -634,19 +634,10 @@ pub fn build_cose_sign_tag98(
         None
     };
 
-    let empty_map = Value::Map(Vec::new());
     let mut slots = Vec::with_capacity(if pq_slot.is_some() { 2 } else { 1 });
-    slots.push((
-        Bytes::new(&ed_protected),
-        &empty_map,
-        Bytes::new(&ed_sig[..]),
-    ));
+    slots.push(CoseSlotWire(&ed_protected, Value::Map(vec![]), &ed_sig));
     if let Some((pq_protected, pq_sig)) = &pq_slot {
-        slots.push((
-            Bytes::new(pq_protected),
-            &empty_map,
-            Bytes::new(pq_sig.as_slice()),
-        ));
+        slots.push(CoseSlotWire(pq_protected, Value::Map(vec![]), pq_sig));
     }
 
     let pq_len = pq_slot
@@ -657,12 +648,7 @@ pub fn build_cose_sign_tag98(
     );
     tagged.extend_from_slice(&[0xd8, 0x62]);
     canonical_into(
-        &(
-            Bytes::new(&outer_protected),
-            &empty_map,
-            Bytes::new(payload),
-            &slots,
-        ),
+        &CoseTag98Wire(&outer_protected, Value::Map(vec![]), payload, slots),
         &mut tagged,
     );
     Ok(tagged)
@@ -682,14 +668,14 @@ struct ParsedCoseTag98<'a> {
     slots: Vec<ParsedCoseSlot<'a>>,
 }
 
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 struct CoseSlotWire<'a>(
     #[serde(borrow, with = "serde_bytes")] &'a [u8],
     Value,
     #[serde(borrow, with = "serde_bytes")] &'a [u8],
 );
 
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 struct CoseTag98Wire<'a>(
     #[serde(borrow, with = "serde_bytes")] &'a [u8],
     Value,
@@ -750,8 +736,10 @@ fn parse_cose_sign_tag98<'a>(
             && encoded[1] == 0x62,
         Error::UnsupportedProtocol,
     )?;
+    // Typed CBOR decoding skips wrapper tags. Check the exact envelope while
+    // keeping the protected headers and payload as the original byte strings.
     let CoseTag98Wire(outer_protected, unprotected, payload, sig_slots) =
-        cbor2::from_slice(&encoded[2..]).map_err(|_| Error::IntegrityFailed)?;
+        decode_canonical(&encoded[2..])?;
     let Value::Map(unprotected) = unprotected else {
         return Err(Error::IntegrityFailed);
     };
@@ -1532,16 +1520,24 @@ mod tests {
             (1, 1),
             Some(&pq_pub),
         );
-        let verified = verify_email_sig(
-            &hybrid_sig,
-            &sec,
-            &devices,
-            Some(&pq_commitments),
-            Some(&pq_pub),
-        )
-        .unwrap();
+        let verify = |bytes: &[u8]| {
+            verify_email_sig(bytes, &sec, &devices, Some(&pq_commitments), Some(&pq_pub))
+        };
+        let verified = verify(&hybrid_sig).unwrap();
         assert!(verified.post_quantum_signed);
         assert_eq!(verified.claims, claims);
+
+        // An extra tag on the COSE array or its protected bstr changes the
+        // envelope without changing either signature's input.
+        for offset in [2, 3] {
+            let mut tagged = hybrid_sig.clone();
+            tagged.insert(offset, 0xc0);
+            assert_eq!(verify(&tagged), Err(Error::IntegrityFailed));
+        }
+        let mut trailing = hybrid_sig.clone();
+        trailing.push(0xf6);
+        assert_eq!(verify(&trailing), Err(Error::IntegrityFailed));
+
         let uncommitted = verify_email_sig(
             &hybrid_sig,
             &sec,
@@ -1567,16 +1563,7 @@ mod tests {
 
         // Anti-stripping: classical-only email_sig rejected when sig_digest exists.
         let classic_sig = sign_email_sig(&issuer, &claims, &ed_key, None).unwrap();
-        assert_eq!(
-            verify_email_sig(
-                &classic_sig,
-                &sec,
-                &devices,
-                Some(&pq_commitments),
-                Some(&pq_pub),
-            ),
-            Err(Error::IntegrityFailed)
-        );
+        assert_eq!(verify(&classic_sig), Err(Error::IntegrityFailed));
     }
 
     #[test]
