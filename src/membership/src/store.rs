@@ -1732,7 +1732,7 @@ fn certified_claim_bytes(id: Hash, caller: Principal) -> DmsgResult<Vec<u8>> {
         // Preserve the exact historical view, including older status and field layouts.
         #[derive(serde::Deserialize)]
         struct Record {
-            view: cbor2::Value,
+            view: cbor2::RawValue,
         }
         let record: Record = cbor2::from_slice(&raw.0).expect("legacy certified view");
         return Ok(canonical(&record.view));

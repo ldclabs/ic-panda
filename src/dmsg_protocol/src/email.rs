@@ -5,8 +5,8 @@
 pub mod inbound;
 
 use crate::{
-    canonical, decode_canonical, digest, pq_sig_key_digest, validate_xwing_public_key, verify,
-    verify_mldsa65,
+    canonical, canonical_into, decode_canonical, digest, pq_sig_key_digest,
+    validate_xwing_public_key, verify, verify_mldsa65,
 };
 use cbor2::Value;
 use dmsg_types::{user::*, *};
@@ -546,19 +546,23 @@ pub fn decode_email_sig_claims(bytes: &[u8]) -> Result<EmailSigClaims> {
     })
 }
 
-fn cbor_sig_structure(
+fn cbor_sig_structure_into(
     outer_protected: &[u8],
     signer_protected: &[u8],
     aad: &[u8],
     payload: &[u8],
-) -> Vec<u8> {
-    canonical(&(
-        "Signature",
-        Bytes::new(outer_protected),
-        Bytes::new(signer_protected),
-        Bytes::new(aad),
-        Bytes::new(payload),
-    ))
+    out: &mut Vec<u8>,
+) {
+    canonical_into(
+        &(
+            "Signature",
+            Bytes::new(outer_protected),
+            Bytes::new(signer_protected),
+            Bytes::new(aad),
+            Bytes::new(payload),
+        ),
+        out,
+    );
 }
 
 /// Build a canonical CBOR Tag 98 `COSE_Sign` envelope with Ed25519 (-19) and optional ML-DSA-65 (-49).
@@ -594,60 +598,104 @@ pub fn build_cose_sign_tag98(
         (Value::from(1), Value::from(-19i64)),
         (Value::from(4), Value::Bytes(device_id.as_slice().to_vec())),
     ]));
-    let ed_tbs = cbor_sig_structure(&outer_protected, &ed_protected, aad.as_bytes(), payload);
-    let ed_sig = ed25519_signing_key.sign(&ed_tbs).to_bytes().to_vec();
+    let mut tbs = Vec::with_capacity(
+        24 + outer_protected.len() + ed_protected.len() + aad.len() + payload.len(),
+    );
+    cbor_sig_structure_into(
+        &outer_protected,
+        &ed_protected,
+        aad.as_bytes(),
+        payload,
+        &mut tbs,
+    );
+    let ed_sig = ed25519_signing_key.sign(&tbs).to_bytes();
 
-    let mut slots = vec![Value::Array(vec![
-        Value::Bytes(ed_protected),
-        Value::Map(vec![]),
-        Value::Bytes(ed_sig),
-    ])];
-
-    if let Some(seed) = mldsa65_seed {
+    let pq_slot = if let Some(seed) = mldsa65_seed {
         let pq_protected = canonical(&Value::Map(vec![
             (Value::from(1), Value::from(-49i64)),
             (Value::from(4), Value::Bytes(device_id.as_slice().to_vec())),
         ]));
-        let pq_tbs = cbor_sig_structure(&outer_protected, &pq_protected, aad.as_bytes(), payload);
+        tbs.clear();
+        cbor_sig_structure_into(
+            &outer_protected,
+            &pq_protected,
+            aad.as_bytes(),
+            payload,
+            &mut tbs,
+        );
         let pq_signer =
             cose2::ml_dsa::MlDsaSigner::from_seed(cose2::iana::AlgorithmML_DSA_65, seed, None)
                 .map_err(|_| Error::IntegrityFailed)?;
         let pq_sig = pq_signer
-            .sign_deterministic(&pq_tbs)
+            .sign_deterministic(&tbs)
             .map_err(|_| Error::IntegrityFailed)?;
-        slots.push(Value::Array(vec![
-            Value::Bytes(pq_protected),
-            Value::Map(vec![]),
-            Value::Bytes(pq_sig),
-        ]));
+        Some((pq_protected, pq_sig))
+    } else {
+        None
+    };
+
+    let empty_map = Value::Map(Vec::new());
+    let mut slots = Vec::with_capacity(if pq_slot.is_some() { 2 } else { 1 });
+    slots.push((
+        Bytes::new(&ed_protected),
+        &empty_map,
+        Bytes::new(&ed_sig[..]),
+    ));
+    if let Some((pq_protected, pq_sig)) = &pq_slot {
+        slots.push((
+            Bytes::new(pq_protected),
+            &empty_map,
+            Bytes::new(pq_sig.as_slice()),
+        ));
     }
 
-    let body = canonical(&Value::Array(vec![
-        Value::Bytes(outer_protected),
-        Value::Map(vec![]),
-        Value::Bytes(payload.to_vec()),
-        Value::Array(slots),
-    ]));
-    let mut tagged = Vec::with_capacity(2 + body.len());
-    tagged.push(0xd8);
-    tagged.push(0x62);
-    tagged.extend_from_slice(&body);
+    let pq_len = pq_slot
+        .as_ref()
+        .map_or(0, |(prot, sig)| prot.len() + sig.len() + 16);
+    let mut tagged = Vec::with_capacity(
+        2 + outer_protected.len() + payload.len() + ed_protected.len() + ed_sig.len() + pq_len + 32,
+    );
+    tagged.extend_from_slice(&[0xd8, 0x62]);
+    canonical_into(
+        &(
+            Bytes::new(&outer_protected),
+            &empty_map,
+            Bytes::new(payload),
+            &slots,
+        ),
+        &mut tagged,
+    );
     Ok(tagged)
 }
 
-struct ParsedCoseSlot {
-    protected_bytes: Vec<u8>,
+struct ParsedCoseSlot<'a> {
+    protected_bytes: &'a [u8],
     alg: i64,
     kid: Hash,
-    signature: Vec<u8>,
+    signature: &'a [u8],
 }
 
-struct ParsedCoseTag98 {
-    outer_protected: Vec<u8>,
+struct ParsedCoseTag98<'a> {
+    outer_protected: &'a [u8],
     issuer: String,
-    payload: Vec<u8>,
-    slots: Vec<ParsedCoseSlot>,
+    payload: &'a [u8],
+    slots: Vec<ParsedCoseSlot<'a>>,
 }
+
+#[derive(Deserialize)]
+struct CoseSlotWire<'a>(
+    #[serde(borrow, with = "serde_bytes")] &'a [u8],
+    Value,
+    #[serde(borrow, with = "serde_bytes")] &'a [u8],
+);
+
+#[derive(Deserialize)]
+struct CoseTag98Wire<'a>(
+    #[serde(borrow, with = "serde_bytes")] &'a [u8],
+    Value,
+    #[serde(borrow, with = "serde_bytes")] &'a [u8],
+    #[serde(borrow)] Vec<CoseSlotWire<'a>>,
+);
 
 fn cbor_int(val: &Value) -> Result<i64> {
     match val {
@@ -656,21 +704,12 @@ fn cbor_int(val: &Value) -> Result<i64> {
     }
 }
 
-fn parse_cose_slot(slot: &Value) -> Result<ParsedCoseSlot> {
-    let Value::Array(items) = slot else {
-        return Err(Error::IntegrityFailed);
-    };
-    ensure(items.len() == 3, Error::IntegrityFailed)?;
-    let Value::Bytes(protected_bytes) = &items[0] else {
-        return Err(Error::IntegrityFailed);
-    };
-    let Value::Map(unprotected) = &items[1] else {
+fn parse_cose_slot<'a>(slot: CoseSlotWire<'a>) -> Result<ParsedCoseSlot<'a>> {
+    let CoseSlotWire(protected_bytes, unprotected, signature) = slot;
+    let Value::Map(unprotected) = unprotected else {
         return Err(Error::IntegrityFailed);
     };
     ensure(unprotected.is_empty(), Error::UnsupportedProtocol)?;
-    let Value::Bytes(signature) = &items[2] else {
-        return Err(Error::IntegrityFailed);
-    };
 
     let headers: Value = cbor2::from_slice(protected_bytes).map_err(|_| Error::IntegrityFailed)?;
     let Value::Map(entries) = headers else {
@@ -693,14 +732,17 @@ fn parse_cose_slot(slot: &Value) -> Result<ParsedCoseSlot> {
         }
     }
     Ok(ParsedCoseSlot {
-        protected_bytes: protected_bytes.clone(),
+        protected_bytes,
         alg: alg.ok_or(Error::UnsupportedProtocol)?,
         kid: kid.ok_or(Error::IntegrityFailed)?,
-        signature: signature.clone(),
+        signature,
     })
 }
 
-fn parse_cose_sign_tag98(encoded: &[u8], expected_profile: &str) -> Result<ParsedCoseTag98> {
+fn parse_cose_sign_tag98<'a>(
+    encoded: &'a [u8],
+    expected_profile: &str,
+) -> Result<ParsedCoseTag98<'a>> {
     ensure(
         encoded.len() >= 4
             && encoded.len() <= MAX_EMAIL_COSE_BYTES
@@ -708,24 +750,12 @@ fn parse_cose_sign_tag98(encoded: &[u8], expected_profile: &str) -> Result<Parse
             && encoded[1] == 0x62,
         Error::UnsupportedProtocol,
     )?;
-    let outer_val: Value = cbor2::from_slice(&encoded[2..]).map_err(|_| Error::IntegrityFailed)?;
-    let Value::Array(fields) = outer_val else {
-        return Err(Error::IntegrityFailed);
-    };
-    ensure(fields.len() == 4, Error::IntegrityFailed)?;
-    let Value::Bytes(outer_protected) = &fields[0] else {
-        return Err(Error::IntegrityFailed);
-    };
-    let Value::Map(unprotected) = &fields[1] else {
+    let CoseTag98Wire(outer_protected, unprotected, payload, sig_slots) =
+        cbor2::from_slice(&encoded[2..]).map_err(|_| Error::IntegrityFailed)?;
+    let Value::Map(unprotected) = unprotected else {
         return Err(Error::IntegrityFailed);
     };
     ensure(unprotected.is_empty(), Error::UnsupportedProtocol)?;
-    let Value::Bytes(payload) = &fields[2] else {
-        return Err(Error::IntegrityFailed);
-    };
-    let Value::Array(sig_slots) = &fields[3] else {
-        return Err(Error::IntegrityFailed);
-    };
     ensure(
         sig_slots.len() == 1 || sig_slots.len() == 2,
         Error::IntegrityFailed,
@@ -791,14 +821,14 @@ fn parse_cose_sign_tag98(encoded: &[u8], expected_profile: &str) -> Result<Parse
     )?;
     let issuer = issuer.ok_or(Error::UnsupportedProtocol)?;
     let slots = sig_slots
-        .iter()
+        .into_iter()
         .map(parse_cose_slot)
         .collect::<Result<Vec<_>>>()?;
 
     Ok(ParsedCoseTag98 {
-        outer_protected: outer_protected.clone(),
+        outer_protected,
         issuer,
-        payload: payload.clone(),
+        payload,
         slots,
     })
 }
@@ -854,7 +884,7 @@ pub fn verify_email_key_descriptor(
     let parsed = parse_cose_sign_tag98(cose_bytes, EMAIL_KEY_DESCRIPTOR_PROFILE)?;
     ensure(parsed.issuer == security.issuer, Error::AuthRequired)?;
 
-    let descriptor = decode_email_key_descriptor_payload(&parsed.payload)?;
+    let descriptor = decode_email_key_descriptor_payload(parsed.payload)?;
     ensure(
         descriptor.account_id == security.account_id.to_string(),
         Error::AuthRequired,
@@ -882,13 +912,20 @@ pub fn verify_email_key_descriptor(
         Error::Forbidden,
     )?;
 
-    let ed_tbs = cbor_sig_structure(
-        &parsed.outer_protected,
-        &classical.protected_bytes,
-        EMAIL_KEY_DESCRIPTOR_AAD.as_bytes(),
-        &parsed.payload,
+    let mut tbs = Vec::with_capacity(
+        24 + parsed.outer_protected.len()
+            + classical.protected_bytes.len()
+            + EMAIL_KEY_DESCRIPTOR_AAD.len()
+            + parsed.payload.len(),
     );
-    verify(&device.input.signing_pub, &ed_tbs, &classical.signature)?;
+    cbor_sig_structure_into(
+        parsed.outer_protected,
+        classical.protected_bytes,
+        EMAIL_KEY_DESCRIPTOR_AAD.as_bytes(),
+        parsed.payload,
+        &mut tbs,
+    );
+    verify(&device.input.signing_pub, &tbs, classical.signature)?;
 
     let commitment = pq_commitments.and_then(|map| map.get(&device_id));
     let requires_pq_sig = commitment.and_then(|c| c.sig_digest).is_some();
@@ -918,13 +955,15 @@ pub fn verify_email_key_descriptor(
                 && pq_slot.signature.len() == MLDSA65_SIGNATURE_LEN,
             Error::IntegrityFailed,
         )?;
-        let pq_tbs = cbor_sig_structure(
-            &parsed.outer_protected,
-            &pq_slot.protected_bytes,
+        tbs.clear();
+        cbor_sig_structure_into(
+            parsed.outer_protected,
+            pq_slot.protected_bytes,
             EMAIL_KEY_DESCRIPTOR_AAD.as_bytes(),
-            &parsed.payload,
+            parsed.payload,
+            &mut tbs,
         );
-        verify_mldsa65(pub_bytes, &pq_tbs, &pq_slot.signature)?;
+        verify_mldsa65(pub_bytes, &tbs, pq_slot.signature)?;
         post_quantum_signed = requires_pq_sig;
     }
 
@@ -994,7 +1033,7 @@ pub fn verify_domain_routing_manifest(
     let parsed = parse_cose_sign_tag98(cose_bytes, EMAIL_DOMAIN_MANIFEST_PROFILE)?;
     ensure(parsed.issuer == security.issuer, Error::AuthRequired)?;
 
-    let manifest = decode_domain_routing_manifest_payload(&parsed.payload)?;
+    let manifest = decode_domain_routing_manifest_payload(parsed.payload)?;
     ensure(
         manifest.owner_account == security.account_id.to_string(),
         Error::AuthRequired,
@@ -1017,13 +1056,20 @@ pub fn verify_domain_routing_manifest(
         Error::Forbidden,
     )?;
 
-    let ed_tbs = cbor_sig_structure(
-        &parsed.outer_protected,
-        &classical.protected_bytes,
-        EMAIL_DOMAIN_MANIFEST_AAD.as_bytes(),
-        &parsed.payload,
+    let mut tbs = Vec::with_capacity(
+        24 + parsed.outer_protected.len()
+            + classical.protected_bytes.len()
+            + EMAIL_DOMAIN_MANIFEST_AAD.len()
+            + parsed.payload.len(),
     );
-    verify(&device.input.signing_pub, &ed_tbs, &classical.signature)?;
+    cbor_sig_structure_into(
+        parsed.outer_protected,
+        classical.protected_bytes,
+        EMAIL_DOMAIN_MANIFEST_AAD.as_bytes(),
+        parsed.payload,
+        &mut tbs,
+    );
+    verify(&device.input.signing_pub, &tbs, classical.signature)?;
 
     let commitment = pq_commitments.and_then(|map| map.get(&device_id));
     let requires_pq_sig = commitment.and_then(|c| c.sig_digest).is_some();
@@ -1053,13 +1099,15 @@ pub fn verify_domain_routing_manifest(
                 && pq_slot.signature.len() == MLDSA65_SIGNATURE_LEN,
             Error::IntegrityFailed,
         )?;
-        let pq_tbs = cbor_sig_structure(
-            &parsed.outer_protected,
-            &pq_slot.protected_bytes,
+        tbs.clear();
+        cbor_sig_structure_into(
+            parsed.outer_protected,
+            pq_slot.protected_bytes,
             EMAIL_DOMAIN_MANIFEST_AAD.as_bytes(),
-            &parsed.payload,
+            parsed.payload,
+            &mut tbs,
         );
-        verify_mldsa65(pub_bytes, &pq_tbs, &pq_slot.signature)?;
+        verify_mldsa65(pub_bytes, &tbs, pq_slot.signature)?;
         post_quantum_signed = requires_pq_sig;
     }
 
@@ -1113,7 +1161,7 @@ pub fn verify_email_sig(
     let parsed = parse_cose_sign_tag98(cose_bytes, EMAIL_SIG_PROFILE)?;
     ensure(parsed.issuer == security.issuer, Error::AuthRequired)?;
 
-    let claims = decode_email_sig_claims(&parsed.payload)?;
+    let claims = decode_email_sig_claims(parsed.payload)?;
     ensure(
         claims.sender_account == security.account_id.to_string(),
         Error::IntegrityFailed,
@@ -1134,13 +1182,20 @@ pub fn verify_email_sig(
         })
         .ok_or(Error::AuthRequired)?;
 
-    let ed_tbs = cbor_sig_structure(
-        &parsed.outer_protected,
-        &classical.protected_bytes,
-        EMAIL_SIG_AAD.as_bytes(),
-        &parsed.payload,
+    let mut tbs = Vec::with_capacity(
+        24 + parsed.outer_protected.len()
+            + classical.protected_bytes.len()
+            + EMAIL_SIG_AAD.len()
+            + parsed.payload.len(),
     );
-    verify(&device.input.signing_pub, &ed_tbs, &classical.signature)?;
+    cbor_sig_structure_into(
+        parsed.outer_protected,
+        classical.protected_bytes,
+        EMAIL_SIG_AAD.as_bytes(),
+        parsed.payload,
+        &mut tbs,
+    );
+    verify(&device.input.signing_pub, &tbs, classical.signature)?;
 
     let commitment = pq_commitments.and_then(|map| map.get(&device_id));
     let requires_pq_sig = commitment.and_then(|c| c.sig_digest).is_some();
@@ -1170,13 +1225,15 @@ pub fn verify_email_sig(
                 && pq_slot.signature.len() == MLDSA65_SIGNATURE_LEN,
             Error::IntegrityFailed,
         )?;
-        let pq_tbs = cbor_sig_structure(
-            &parsed.outer_protected,
-            &pq_slot.protected_bytes,
+        tbs.clear();
+        cbor_sig_structure_into(
+            parsed.outer_protected,
+            pq_slot.protected_bytes,
             EMAIL_SIG_AAD.as_bytes(),
-            &parsed.payload,
+            parsed.payload,
+            &mut tbs,
         );
-        verify_mldsa65(pub_bytes, &pq_tbs, &pq_slot.signature)?;
+        verify_mldsa65(pub_bytes, &tbs, pq_slot.signature)?;
         post_quantum_signed = requires_pq_sig;
     }
 

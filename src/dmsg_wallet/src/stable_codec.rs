@@ -2,7 +2,7 @@
 //! for the field names every member and address would otherwise repeat.
 use crate::store::{EvmPending, STABLE_SCHEMA, Settings, SolLast, Spend, Wallet};
 use candid::Principal;
-use cbor2::{Cbor, Value};
+use cbor2::{Cbor, RawValue};
 use dmsg_runtime::stable_types::{is_zero, wallet::*};
 use dmsg_runtime::storage::StableCodec;
 use dmsg_types::{wallet::*, *};
@@ -41,14 +41,13 @@ enum WalletMemberRepr {
 
 impl<'de> Deserialize<'de> for WalletMemberRepr {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
-        // Decode each layout with the CBOR deserializer: serde's untagged
+        // Capture raw CBOR once and decode each layout directly: serde's untagged
         // buffering loses the binary representation expected by Principal.
-        let value = Value::deserialize(deserializer)?;
-        let bytes = cbor2::to_vec(&value).map_err(de::Error::custom)?;
-        if let Ok(member) = cbor2::from_slice::<MemberRepr>(&bytes) {
+        let raw = RawValue::deserialize(deserializer)?;
+        if let Ok(member) = raw.deserialized::<MemberRepr>() {
             return Ok(Self::Current(member));
         }
-        cbor2::from_slice(&bytes)
+        raw.deserialized()
             .map(Self::Legacy)
             .map_err(de::Error::custom)
     }

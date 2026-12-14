@@ -1,6 +1,6 @@
 use super::wire::{self, MAX_RECORD, Reader, Writer};
 use crate::{
-    codec::canonical,
+    codec::{canonical, canonical_into},
     files::{CHUNK, MAX_FILE},
     library::catalog,
     upload::hex_id,
@@ -149,16 +149,18 @@ impl Body {
             )?;
             records.push(bytes);
         }
-        let mut start = vec![0x83];
-        start.extend(canonical(&self.meta));
-        start.extend(wire::prefix(4, records.len() as u64));
+        let mut start = Vec::with_capacity(256);
+        start.push(0x83);
+        canonical_into(&self.meta, &mut start);
+        start.extend_from_slice(wire::prefix(4, records.len() as u64).as_slice());
         let file_count = wire::prefix(4, self.files.len() as u64);
-        let mut headers = Vec::new();
-        let mut size = metadata + start.len() + file_count.len();
+        let mut headers = Vec::with_capacity(self.files.len());
+        let mut size = metadata + start.len() + file_count.as_slice().len();
         for f in &self.files {
-            let mut header = vec![0x82];
-            header.extend(canonical(f));
-            header.extend(wire::prefix(2, f.size));
+            let mut header = Vec::with_capacity(128);
+            header.push(0x82);
+            canonical_into(f, &mut header);
+            header.extend_from_slice(wire::prefix(2, f.size).as_slice());
             metadata += header.len();
             size += header.len() + f.size as usize;
             headers.push(header);
@@ -171,7 +173,7 @@ impl Body {
             check()?;
             writer.push(&record)?;
         }
-        writer.push(&file_count)?;
+        writer.push(file_count.as_slice())?;
         for (i, (f, header)) in self.files.iter().zip(headers).enumerate() {
             writer.push(&header)?;
             let mut digest = Sha256::new();

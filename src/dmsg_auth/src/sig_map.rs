@@ -201,7 +201,7 @@ impl SignatureMap {
         // Reserve headroom for CBOR headers and the Merkle witness tree to avoid resizing once.
         let mut out = Vec::with_capacity(SELF_DESCRIBED_CBOR.len() + certificate.len() + 512);
         out.extend_from_slice(&SELF_DESCRIBED_CBOR);
-        cbor2::to_writer(&sig, &mut out).expect("canister signature CBOR encoding");
+        cbor2::to_vec_into(&sig, &mut out).expect("canister signature CBOR encoding");
         Some(out)
     }
 

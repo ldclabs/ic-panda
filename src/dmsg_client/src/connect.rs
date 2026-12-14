@@ -22,7 +22,7 @@ use crate::approval::{self, Action, State};
 use crate::attest::{Subject, statement_view};
 use crate::client::Client;
 use crate::cloud::{Prepared, sig_structure, verify_signed_command};
-use crate::codec::{b64, canonical, decode, sha256, unb64};
+use crate::codec::{b64, canonical, canonical_into, decode, sha256, unb64};
 use crate::crypto::{
     HpkeEnvelope, Key, aes_gcm_open, aes_gcm_seal, hpke_open_info, hpke_seal_auth, p256_verify,
     random_id, random_key, sign,
@@ -213,13 +213,18 @@ pub async fn fetch_mailbox<H: Hold>(h: &H) -> Result<u64> {
 pub fn es256_sign1(secret: &Key, kid: &Hash, typ: &str, payload: &[u8]) -> Result<Vec<u8>> {
     let protected = es256_header(kid, typ);
     let signature = crate::crypto::p256_sign(secret, &sig_structure(&protected, payload))?;
-    let mut encoded = vec![0xd2];
-    encoded.extend(canonical(&(
-        serde_bytes::Bytes::new(&protected),
-        Value::Map(vec![]),
-        serde_bytes::Bytes::new(payload),
-        serde_bytes::Bytes::new(&signature),
-    )));
+    let mut encoded =
+        Vec::with_capacity(1 + protected.len() + payload.len() + signature.len() + 16);
+    encoded.push(0xd2);
+    canonical_into(
+        &(
+            serde_bytes::Bytes::new(&protected),
+            Value::Map(vec![]),
+            serde_bytes::Bytes::new(payload),
+            serde_bytes::Bytes::new(&signature),
+        ),
+        &mut encoded,
+    );
     Ok(encoded)
 }
 
@@ -493,13 +498,17 @@ pub fn seal_response_v2(
         Bytes::new(&payload),
     ));
     let signature = sign(signing_seed, &to_be_signed);
-    let mut cose = vec![0xd2];
-    cose.extend(canonical(&(
-        Bytes::new(&protected),
-        Value::Map(vec![]),
-        Bytes::new(&payload),
-        Bytes::new(&signature),
-    )));
+    let mut cose = Vec::with_capacity(1 + protected.len() + payload.len() + signature.len() + 16);
+    cose.push(0xd2);
+    canonical_into(
+        &(
+            Bytes::new(&protected),
+            Value::Map(vec![]),
+            Bytes::new(&payload),
+            Bytes::new(&signature),
+        ),
+        &mut cose,
+    );
     let mut nonce = [0u8; 12];
     getrandom::fill(&mut nonce).expect("operating system random source");
     let key = response_key_v2(

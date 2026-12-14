@@ -674,22 +674,22 @@ pub fn certified_catalog() -> Option<Vec<u8>> {
         return Some(bytes);
     }
     CATALOG_CACHE.with_borrow(|cache| {
-        cache
-            .iter()
-            .rev()
-            .find_map(|c| {
-                let bytes = dmsg_protocol::canonical(c);
-                (leaf_hash(&bytes) == hash).then(|| {
-                    CERTIFIED_CATALOG.with_borrow_mut(|cached| {
-                        *cached = Some(CertifiedCatalog {
-                            version: c.version,
-                            bytes: bytes.clone(),
-                            hash,
-                        });
+        let mut buf = Vec::new();
+        for c in cache.iter().rev() {
+            buf.clear();
+            dmsg_protocol::canonical_into(c, &mut buf);
+            if leaf_hash(&buf) == hash {
+                CERTIFIED_CATALOG.with_borrow_mut(|cached| {
+                    *cached = Some(CertifiedCatalog {
+                        version: c.version,
+                        bytes: buf.clone(),
+                        hash,
                     });
-                    bytes
-                })
-            })
+                });
+                return Some(buf);
+            }
+        }
+        None
     })
 }
 

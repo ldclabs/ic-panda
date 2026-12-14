@@ -1,5 +1,5 @@
 use candid::{CandidType, Principal};
-use cbor2::to_writer;
+use cbor2::to_vec_into;
 use ic_auth_types::{Delegation, SignInResponse, SignedDelegation};
 use ic_auth_verifier::{Algorithm, user_public_key_from_der, verify_basic_sig};
 use ic_canister_sig_creation::{CanisterSigPublicKey, delegation_signature_msg};
@@ -203,7 +203,7 @@ fn sign_in(name: String, pubkey: ByteBuf, sig: ByteBuf) -> Result<SignInResponse
     delegations.record_sign_in(&caller, now_ms)?;
 
     let mut msg = Vec::with_capacity(name.len() + caller.as_slice().len() + 16);
-    to_writer(&(&name, &caller), &mut msg)
+    to_vec_into(&(&name, &caller), &mut msg)
         .map_err(|err| format!("failed to encode challenge: {err}"))?;
     verify_challenge(pubkey.as_slice(), &msg, sig.as_slice())?;
 

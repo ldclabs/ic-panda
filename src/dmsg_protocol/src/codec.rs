@@ -36,6 +36,15 @@ pub fn canonical<T: Serialize>(value: &T) -> Vec<u8> {
     cbor2::to_canonical_vec(value).expect("serializable protocol value")
 }
 
+/// Append RFC 8949 core deterministic CBOR of a trusted protocol value directly
+/// to `out`, avoiding intermediate allocations and copies.
+///
+/// # Panics
+/// Panics if the value's `Serialize` implementation fails, like [`canonical`].
+pub fn canonical_into<T: Serialize>(value: &T, out: &mut Vec<u8>) {
+    cbor2::to_canonical_vec_into(value, out).expect("serializable protocol value");
+}
+
 /// Compute `SHA256(CBOR([1, domain, value]))` with deterministic encoding.
 ///
 /// Use the exact domain and value shape required by the operation. The leading
@@ -56,9 +65,17 @@ pub fn digest<T: Serialize>(domain: &str, value: &T) -> Hash {
 pub fn bounded_digest<T: Serialize>(domain: &str, value: &T, max_bytes: usize) -> Result<Hash> {
     let encoded = canonical(value);
     ensure(encoded.len() <= max_bytes, Error::QuotaExceeded)?;
+    let mut header = [0u8; 9];
+    let mut writer = &mut header[..];
+    cbor2::core::Encoder::from(&mut writer)
+        .push(cbor2::core::Header::Text(Some(domain.len())))
+        .expect("CBOR text header fits in 9 bytes");
+    let remaining = writer.len();
+    let header_len = header.len() - remaining;
     let mut hasher = Sha256::new();
     hasher.update([0x83, 0x01]);
-    hasher.update(canonical(&domain));
+    hasher.update(&header[..header_len]);
+    hasher.update(domain.as_bytes());
     hasher.update(&encoded);
     Ok(Hash::new(hasher.finalize().into()))
 }
@@ -76,7 +93,8 @@ pub fn bounded_digest<T: Serialize>(domain: &str, value: &T, max_bytes: usize) -
 pub fn decode_canonical<T: DeserializeOwned + Serialize>(bytes: &[u8]) -> Result<T> {
     ensure(bytes.len() <= MAX_PAYLOAD, Error::QuotaExceeded)?;
     let value: T = cbor2::from_slice(bytes).map_err(|_| Error::IntegrityFailed)?;
-    let encoded = cbor2::to_canonical_vec(&value).map_err(|_| Error::IntegrityFailed)?;
+    let mut encoded = Vec::with_capacity(bytes.len());
+    cbor2::to_canonical_vec_into(&value, &mut encoded).map_err(|_| Error::IntegrityFailed)?;
     ensure(encoded == bytes, Error::IntegrityFailed)?;
     Ok(value)
 }

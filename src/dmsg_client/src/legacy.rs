@@ -9,7 +9,7 @@
 //! times stay claims of the old service. A scoped archive (shared history)
 //! keeps one channel's content and its two channel keys, nothing else.
 
-use crate::codec::{b64, canonical, hex_sha256, principal};
+use crate::codec::{b64, canonical, canonical_into, hex_sha256, principal};
 use crate::crypto::{HpkeEnvelope, Key, aes_gcm_open, hpke_open_info, hpke_public, random_id};
 use candid::Principal;
 use cbor2::Value;
@@ -467,6 +467,8 @@ pub fn open_transfer(bytes: &[u8], offer: &Offer, seed: &Key, opened_at: u64) ->
     };
     let mut plain = Zeroizing::new(Vec::with_capacity(value.size as usize));
     let mut previous = String::new();
+    let mut context = Vec::new();
+    let mut frame_cbor = Vec::new();
     for (index, frame) in value.frames.iter().enumerate() {
         let index = index as u64;
         ensure(
@@ -477,7 +479,8 @@ pub fn open_transfer(bytes: &[u8], offer: &Offer, seed: &Key, opened_at: u64) ->
                 && frame.ciphertext.len() <= TRANSFER_CHUNK + 16,
             Error::IntegrityFailed,
         )?;
-        let context = canonical(&(&header, index, &previous));
+        context.clear();
+        canonical_into(&(&header, index, &previous), &mut context);
         let block = hpke_open_info(
             seed,
             &HpkeEnvelope {
@@ -491,7 +494,9 @@ pub fn open_transfer(bytes: &[u8], offer: &Offer, seed: &Key, opened_at: u64) ->
             Error::IntegrityFailed,
         )?;
         plain.extend_from_slice(&block);
-        previous = hex_sha256(&canonical(frame));
+        frame_cbor.clear();
+        canonical_into(frame, &mut frame_cbor);
+        previous = hex_sha256(&frame_cbor);
     }
     Ok(Opened {
         plain,

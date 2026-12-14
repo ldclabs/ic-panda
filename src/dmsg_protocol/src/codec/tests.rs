@@ -200,3 +200,17 @@ fn bounded_digest_matches_digest_and_enforces_limit() {
         );
     }
 }
+
+#[test]
+fn canonical_into_appends_and_reuses_buffer() {
+    let first = ("z", 42u64);
+    let second = std::collections::BTreeMap::from([("zz", 1u8), ("a", 2u8)]);
+    let mut buf = vec![0xd2];
+    canonical_into(&first, &mut buf);
+    assert_eq!(buf[0], 0xd2);
+    assert_eq!(&buf[1..], canonical(&first).as_slice());
+
+    buf.clear();
+    canonical_into(&second, &mut buf);
+    assert_eq!(buf, canonical(&second));
+}

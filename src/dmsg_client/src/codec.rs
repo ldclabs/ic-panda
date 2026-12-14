@@ -11,7 +11,7 @@ use cbor2::Value;
 use dmsg_types::{Error, Result, ensure, ensure_valid};
 use serde::{Serialize, de::DeserializeOwned};
 
-pub use dmsg_protocol::{canonical, digest, sha256};
+pub use dmsg_protocol::{canonical, canonical_into, digest, sha256};
 
 /// Default size bound of one decoded record.
 pub const MAX_RECORD: usize = 262_144;
@@ -111,12 +111,14 @@ pub fn decode<T: DeserializeOwned + Serialize>(bytes: &[u8], max: usize) -> Resu
     scanner.item(0)?;
     ensure(scanner.offset == bytes.len(), Error::IntegrityFailed)?;
     let value: T = cbor2::from_slice(bytes).map_err(|_| Error::IntegrityFailed)?;
-    let encoded = cbor2::to_canonical_vec(&value).map_err(|_| Error::IntegrityFailed)?;
+    let mut encoded = Vec::with_capacity(bytes.len());
+    cbor2::to_canonical_vec_into(&value, &mut encoded).map_err(|_| Error::IntegrityFailed)?;
     if encoded != bytes {
         // The item itself is canonical, and what `T` holds adds to it only
         // the fields it left out.
         let item: Value = cbor2::from_slice(bytes).map_err(|_| Error::IntegrityFailed)?;
-        let canonical = cbor2::to_canonical_vec(&item).map_err(|_| Error::IntegrityFailed)?;
+        let mut canonical = Vec::with_capacity(bytes.len());
+        cbor2::to_canonical_vec_into(&item, &mut canonical).map_err(|_| Error::IntegrityFailed)?;
         ensure(canonical == bytes, Error::IntegrityFailed)?;
         let kept: Value = cbor2::from_slice(&encoded).map_err(|_| Error::IntegrityFailed)?;
         ensure(holds(&kept, &item), Error::IntegrityFailed)?;

@@ -8,7 +8,7 @@
 //! can be submitted, and its outcome read, without the device key until its
 //! deadline.
 
-use crate::codec::{b64, canonical, decode, decode_value, sha256, unb64};
+use crate::codec::{b64, canonical, canonical_into, decode, decode_value, sha256, unb64};
 use crate::crypto::{Key, sign};
 use cbor2::Value;
 use dmsg_protocol::verify;
@@ -184,13 +184,18 @@ fn sign_profile<T: Serialize>(signer: &Signer<'_>, typ: &str, body: &T) -> Strin
     let protected = protected_header(signer.device_id.as_slice(), signer.issuer, typ);
     let payload = canonical(body);
     let signature = sign(signer.seed, &sig_structure(&protected, &payload));
-    let mut encoded = vec![0xd2];
-    encoded.extend(canonical(&(
-        Bytes::new(&protected),
-        Value::Map(vec![]),
-        Bytes::new(&payload),
-        Bytes::new(&signature),
-    )));
+    let mut encoded =
+        Vec::with_capacity(1 + protected.len() + payload.len() + signature.len() + 16);
+    encoded.push(0xd2);
+    canonical_into(
+        &(
+            Bytes::new(&protected),
+            Value::Map(vec![]),
+            Bytes::new(&payload),
+            Bytes::new(&signature),
+        ),
+        &mut encoded,
+    );
     b64(&encoded)
 }
 

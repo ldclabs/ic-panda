@@ -1,5 +1,5 @@
 //! The bounded, deterministic CBOR envelope shared by all backup hosts.
-use crate::codec::{canonical, decode};
+use crate::codec::{canonical, canonical_into, decode};
 use crate::crypto::{Key, random_key};
 use crate::files::{CHUNK, nonce};
 use cose2::{Encrypt0Message, aes_gcm::AesGcmEncryptor, iana::AlgorithmA256GCM};
@@ -48,10 +48,10 @@ fn cipher(key: &Key) -> AesGcmEncryptor {
     AesGcmEncryptor::new(AlgorithmA256GCM, key, None).expect("32-byte AES key")
 }
 
-fn seal(cipher: &AesGcmEncryptor, iv: &[u8], bytes: Vec<u8>, aad: Vec<u8>) -> Result<Vec<u8>> {
+fn seal(cipher: &AesGcmEncryptor, iv: &[u8], bytes: Vec<u8>, aad: &[u8]) -> Result<Vec<u8>> {
     let mut message = Encrypt0Message::new(Some(bytes));
     message.unprotected.set_iv(iv);
-    let encrypted = message.encrypt(cipher, Some(&aad));
+    let encrypted = message.encrypt(cipher, Some(aad));
     message.payload.zeroize();
     encrypted.map_err(|_| Error::IntegrityFailed)?;
     message
@@ -63,7 +63,7 @@ fn open(
     cipher: &AesGcmEncryptor,
     bytes: &[u8],
     iv: Option<&[u8]>,
-    aad: Vec<u8>,
+    aad: &[u8],
 ) -> Result<Zeroizing<Vec<u8>>> {
     ensure(bytes.starts_with(COSE_PREFIX), Error::IntegrityFailed)?;
     let mut message = Encrypt0Message::from_slice(bytes).map_err(|_| Error::IntegrityFailed)?;
@@ -80,7 +80,7 @@ fn open(
         .map_err(|_| Error::IntegrityFailed)?;
     ensure(iv.is_none() || iv == actual, Error::IntegrityFailed)?;
     message
-        .decrypt(cipher, Some(&aad))
+        .decrypt(cipher, Some(aad))
         .map_err(|_| Error::IntegrityFailed)?;
     Ok(Zeroizing::new(
         message.payload.take().ok_or(Error::IntegrityFailed)?,
@@ -94,14 +94,27 @@ pub(super) fn file_io(error: io::Error) -> Error {
     }
 }
 
-/// A shortest, definite CBOR length prefix.
-pub(super) fn prefix(major: u8, value: u64) -> Vec<u8> {
-    let mut bytes = canonical(&value);
-    bytes[0] |= major << 5;
-    bytes
+pub(super) struct Prefix {
+    bytes: [u8; 9],
+    len: usize,
 }
 
-fn head(input: &mut impl Read) -> Result<(u8, u64, Vec<u8>)> {
+impl Prefix {
+    pub(super) fn as_slice(&self) -> &[u8] {
+        &self.bytes[..self.len]
+    }
+}
+
+/// A shortest, definite CBOR length prefix.
+pub(super) fn prefix(major: u8, value: u64) -> Prefix {
+    let mut bytes = [0u8; 9];
+    let written = cbor2::to_slice(&value, &mut bytes).expect("u64 CBOR fits in 9 bytes");
+    written[0] |= major << 5;
+    let len = written.len();
+    Prefix { bytes, len }
+}
+
+fn head(input: &mut impl Read) -> Result<(u8, u64, Prefix)> {
     let mut first = [0];
     input.read_exact(&mut first).map_err(file_io)?;
     let major = first[0] >> 5;
@@ -117,7 +130,7 @@ fn head(input: &mut impl Read) -> Result<(u8, u64, Vec<u8>)> {
         _ => return Err(Error::IntegrityFailed),
     };
     let encoded = prefix(major, value);
-    ensure(encoded[0] == first[0], Error::IntegrityFailed)?;
+    ensure(encoded.as_slice()[0] == first[0], Error::IntegrityFailed)?;
     Ok((major, value, encoded))
 }
 
@@ -144,7 +157,7 @@ pub(super) fn record<T: DeserializeOwned + Serialize>(
     fn take(input: &mut impl Read, out: &mut Vec<u8>, depth: usize, max: usize) -> Result<()> {
         ensure(depth <= 24 && out.len() < max, Error::QuotaExceeded)?;
         let (kind, n, initial) = head(input)?;
-        out.extend(initial);
+        out.extend_from_slice(initial.as_slice());
         ensure(out.len() <= max, Error::QuotaExceeded)?;
         match kind {
             0 | 1 | 7 => {}
@@ -180,6 +193,7 @@ pub(super) struct Writer<W> {
     index: u64,
     written: u64,
     buf: Zeroizing<Vec<u8>>,
+    aad: Vec<u8>,
 }
 
 impl<W: Write> Writer<W> {
@@ -206,11 +220,13 @@ impl<W: Write> Writer<W> {
         ensure((1..=MAX_ARCHIVE).contains(&size), Error::QuotaExceeded)?;
         let h: Header = (FORMAT.into(), 1, salt.into(), size as u64);
         let wrap = cipher(&*derive(password, &salt)?);
-        let key_box = seal(&wrap, iv, key.to_vec(), canonical(&(WRAP, &h)))?;
+        let mut aad = Vec::with_capacity(96);
+        canonical_into(&(WRAP, &h), &mut aad);
+        let key_box = seal(&wrap, iv, key.to_vec(), &aad)?;
         out.write_all(&[0x83])
             .and_then(|_| out.write_all(&canonical(&h)))
             .and_then(|_| out.write_all(&canonical(&Bytes::new(&key_box))))
-            .and_then(|_| out.write_all(&prefix(4, size.div_ceil(CHUNK) as u64)))
+            .and_then(|_| out.write_all(prefix(4, size.div_ceil(CHUNK) as u64).as_slice()))
             .map_err(file_io)?;
         Ok(Self {
             out,
@@ -219,18 +235,21 @@ impl<W: Write> Writer<W> {
             index: 0,
             written: 0,
             buf: Zeroizing::new(Vec::with_capacity(CHUNK)),
+            aad,
         })
     }
 
     fn flush_block(&mut self) -> Result<()> {
+        self.aad.clear();
+        canonical_into(&(BLOCK, &self.h, self.index), &mut self.aad);
         let block = seal(
             &self.cipher,
             &nonce(self.index),
             std::mem::take(&mut *self.buf),
-            canonical(&(BLOCK, &self.h, self.index)),
+            &self.aad,
         )?;
         self.out
-            .write_all(&prefix(2, block.len() as u64))
+            .write_all(prefix(2, block.len() as u64).as_slice())
             .and_then(|_| self.out.write_all(&block))
             .map_err(file_io)?;
         self.index += 1;
@@ -279,6 +298,7 @@ pub(super) struct Reader<R> {
     cipher: AesGcmEncryptor,
     h: Header,
     buf: Zeroizing<Vec<u8>>,
+    aad: Vec<u8>,
     offset: usize,
     index: u64,
 }
@@ -303,7 +323,9 @@ impl<R: Read> Reader<R> {
             Error::IntegrityFailed,
         )?;
         let wrap = cipher(&*derive(password, h.2.as_ref())?);
-        let key = open(&wrap, &wrapped, None, canonical(&(WRAP, &h)))?;
+        let mut aad = Vec::with_capacity(96);
+        canonical_into(&(WRAP, &h), &mut aad);
+        let key = open(&wrap, &wrapped, None, &aad)?;
         let cipher = cipher(
             key.as_slice()
                 .try_into()
@@ -314,6 +336,7 @@ impl<R: Read> Reader<R> {
             cipher,
             h,
             buf: Zeroizing::new(Vec::new()),
+            aad,
             offset: 0,
             index: 0,
         })
@@ -321,12 +344,9 @@ impl<R: Read> Reader<R> {
 
     fn next_block(&mut self) -> Result<()> {
         let sealed = bytes(&mut self.input, CHUNK + 64)?;
-        let block = open(
-            &self.cipher,
-            &sealed,
-            Some(&nonce(self.index)),
-            canonical(&(BLOCK, &self.h, self.index)),
-        )?;
+        self.aad.clear();
+        canonical_into(&(BLOCK, &self.h, self.index), &mut self.aad);
+        let block = open(&self.cipher, &sealed, Some(&nonce(self.index)), &self.aad)?;
         let remaining = self.h.3 - self.index * CHUNK as u64;
         ensure(
             block.len() as u64 == remaining.min(CHUNK as u64),

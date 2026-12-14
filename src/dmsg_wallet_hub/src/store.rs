@@ -2,7 +2,7 @@
 //! wallet records, the member index and wallet modules.
 use candid::Principal;
 use cbor2::Cbor;
-use dmsg_protocol::canonical;
+use dmsg_protocol::canonical_into;
 use dmsg_runtime::{
     stable_types::{is_zero, wallet::WalletSpecRepr},
     storage::{CompactStored, StableCodec, Stored},
@@ -340,12 +340,20 @@ pub(crate) fn wallets_after(after: Option<Principal>, limit: usize) -> Vec<Walle
 }
 
 fn member_prefix(m: &MemberId) -> Vec<u8> {
-    let bytes = canonical(m);
-    [vec![bytes.len() as u8], bytes].concat()
+    let mut out = Vec::with_capacity(48);
+    out.push(0);
+    canonical_into(m, &mut out);
+    out[0] = (out.len() - 1) as u8;
+    out
 }
 
 fn index_key(m: &MemberId, wallet: Principal) -> Vec<u8> {
-    [member_prefix(m), wallet.as_slice().to_vec()].concat()
+    let mut out = Vec::with_capacity(48 + wallet.as_slice().len());
+    out.push(0);
+    canonical_into(m, &mut out);
+    out[0] = (out.len() - 1) as u8;
+    out.extend_from_slice(wallet.as_slice());
+    out
 }
 
 /// Save a wallet record; only members it adds or drops touch the index.

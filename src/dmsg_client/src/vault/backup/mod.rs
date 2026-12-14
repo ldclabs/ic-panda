@@ -562,7 +562,7 @@ pub async fn export<H: Hold>(h: &H, id: &str, approval: &str) -> Result<Value> {
                 Ok(entry)
             })
             .await?;
-        metadata += Zeroizing::new(crate::codec::canonical(&entry)).len();
+        metadata += cbor2::serialized_size(&entry).expect("serializable backup entry") as usize;
         ensure(metadata <= 16 << 20, Error::QuotaExceeded)?;
         entries.push(entry);
         guard.items.fetch_add(1, Ordering::Release);

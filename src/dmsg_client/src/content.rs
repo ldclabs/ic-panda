@@ -15,7 +15,7 @@
 //! `dmsg-backup/1` record around the file manifest.
 
 use crate::client::Client;
-use crate::codec::{canonical, decode, decode_value, sha256};
+use crate::codec::{canonical, decode, sha256};
 use crate::crypto::{Key, open, open_bytes, random_key, seal, seal_bytes};
 use crate::files::FileManifest;
 use crate::library::backup::{BACKUP, BACKUP_FORMAT, BackupManifest};
@@ -249,7 +249,27 @@ struct Manifest {
     chunks: Vec<crate::upload::ChunkRef>,
     /// By `kind`: a `file` upload's file manifest, a `backup` upload's
     /// `dmsg-backup/1` record, nothing for the others.
-    content: Option<cbor2::Value>,
+    content: Option<cbor2::RawValue>,
+}
+
+#[derive(Serialize)]
+#[serde(untagged)]
+enum ManifestContentPayload<'a> {
+    File(&'a FileManifest),
+    Backup(&'a BackupManifest),
+}
+
+#[derive(Serialize)]
+struct ManifestWrite<'a> {
+    format: &'static str,
+    account_id: &'a str,
+    upload_id: &'a str,
+    object_id: &'a str,
+    version_id: &'a str,
+    kind: &'a str,
+    root_generation: u64,
+    chunks: &'a [crate::upload::ChunkRef],
+    content: Option<ManifestContentPayload<'a>>,
 }
 
 /// What an upload manifest carries besides its plan, to seal.
@@ -305,22 +325,19 @@ pub fn seal_manifest(
     plan: &mut UploadPlan,
     content: ManifestContent<'_>,
 ) -> Vec<u8> {
-    let value = |bytes: Vec<u8>| {
-        decode_value(&bytes, manifest_limit(plan)).expect("canonical CBOR decodes")
-    };
-    let manifest = Manifest {
-        format: "dmsg-cloud-manifest/1".into(),
-        account_id: account.into(),
-        upload_id: plan.upload_id.clone(),
-        object_id: plan.object_id.clone(),
-        version_id: plan.version_id.clone(),
-        kind: plan.kind.clone(),
+    let manifest = ManifestWrite {
+        format: "dmsg-cloud-manifest/1",
+        account_id: account,
+        upload_id: &plan.upload_id,
+        object_id: &plan.object_id,
+        version_id: &plan.version_id,
+        kind: &plan.kind,
         root_generation: plan.root_generation,
-        chunks: plan.chunks.clone(),
+        chunks: &plan.chunks,
         content: match content {
             ManifestContent::None => None,
-            ManifestContent::File(file) => Some(value(canonical(file))),
-            ManifestContent::Backup(backup) => Some(value(canonical(backup))),
+            ManifestContent::File(file) => Some(ManifestContentPayload::File(file)),
+            ManifestContent::Backup(backup) => Some(ManifestContentPayload::Backup(backup)),
         },
     };
     let bytes = seal_bytes(
@@ -359,7 +376,7 @@ pub fn open_manifest(root: &Key, account: &str, plan: &UploadPlan, bytes: &[u8])
     )?;
     match (plan.kind.as_str(), manifest.content) {
         ("file", Some(content)) => {
-            let file: FileManifest = decode(&canonical(&content), MAX_MANIFEST)?;
+            let file: FileManifest = decode(content.as_bytes(), MAX_MANIFEST)?;
             ensure(
                 file.id == plan.object_id && file.version == plan.version_id,
                 Error::IntegrityFailed,
@@ -367,7 +384,7 @@ pub fn open_manifest(root: &Key, account: &str, plan: &UploadPlan, bytes: &[u8])
             Ok(Opened::File(file))
         }
         (BACKUP, Some(content)) => {
-            let backup: BackupManifest = decode(&canonical(&content), MAX_BACKUP_MANIFEST)?;
+            let backup: BackupManifest = decode(content.as_bytes(), MAX_BACKUP_MANIFEST)?;
             ensure(backup.format == BACKUP_FORMAT, Error::IntegrityFailed)?;
             Ok(Opened::Backup(backup))
         }
