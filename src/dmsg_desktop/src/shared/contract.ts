@@ -166,6 +166,10 @@ export interface DesktopBridge {
   login(origin: string, bind?: boolean, options?: { provider?: 'ii' | 'passkey'; action?: 'login' | 'register' | 'logout_all' | 'reset_sessions'; credentialId?: string }): Promise<{ url: string; expires_at: number; provider?: 'ii' | 'passkey' }>
   /** Open a started login's page again, such as after its browser tab was closed. */
   openLogin(url: string): Promise<void>
+  /** Create a Stripe Hosted Checkout session and open it in the system browser. */
+  stripeCheckout(params: { plan: string; interval?: string; mode?: 'immediate' | 'scheduled'; request_id?: string }): Promise<{ url: string; session_id: string; expires_at_ms: number; scheduled_start_ms?: number | null; opened: boolean }>
+  /** Create a Stripe Customer Portal session and open it in the system browser. */
+  stripePortal(flow?: 'manage' | 'upgrade' | 'payment_method' | 'cancel'): Promise<{ url: string; opened: boolean }>
   /** The `dmsg` binary and home an MCP client runs `dmsg mcp` with. */
   runtime(): Promise<{ binary: string; home: string }>
   /**

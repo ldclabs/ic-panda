@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { isRead } from '../src/shared/requests.ts'
 import { test } from 'node:test'
 import { WALLET_CREATION_PAUSED } from '../src/shared/wallet-availability.ts'
-import { APPROVAL_MAIN_ROUTES, DESKTOP_TOOLS, externalAllowed, legacyAllowed, parseLink, windowParams, WINDOW_METHODS } from '../src/main/policy.ts'
+import { APPROVAL_MAIN_ROUTES, DESKTOP_TOOLS, externalAllowed, legacyAllowed, parseLink, stripeCheckoutAllowed, stripePortalAllowed, windowParams, WINDOW_METHODS } from '../src/main/policy.ts'
 
 test('windows never decide or grant, and never send human', () => {
   for (const method of [
@@ -183,6 +183,28 @@ test('redeem links carry only a prefilled code', () => {
   assert.deepEqual(parseLink('dmsg://redeem#PH-PLUS'), { route: 'redeem', code: 'PH-PLUS' })
   for (const url of ['dmsg://redeem?code=PH-PLUS', 'dmsg://redeem/confirm#PH-PLUS', 'dmsg://user@redeem#PH-PLUS', 'dmsg://redeem#PH%2FPLUS']) {
     assert.equal(parseLink(url), null)
+  }
+})
+
+test('billing links only navigate and Stripe external URLs are strictly allowlisted', () => {
+  assert.deepEqual(parseLink('dmsg://billing/success'), { route: 'billing', outcome: 'success' })
+  assert.deepEqual(parseLink('dmsg://billing/cancel'), { route: 'billing', outcome: 'cancel' })
+  assert.deepEqual(parseLink('dmsg://billing/return'), { route: 'billing', outcome: 'return' })
+  for (const bad of ['dmsg://billing/other', 'dmsg://billing/success?session_id=cs_1', 'dmsg://billing/success#x', 'dmsg://u@billing/success']) {
+    assert.equal(parseLink(bad), null, bad)
+  }
+  assert.equal(WINDOW_METHODS.has('plan/stripe_status'), true)
+  assert.equal(WINDOW_METHODS.has('plan/stripe_sync'), true)
+  assert.equal(WINDOW_METHODS.has('plan/stripe_checkout'), false)
+  assert.equal(WINDOW_METHODS.has('plan/stripe_portal'), false)
+
+  assert.equal(stripeCheckoutAllowed('https://checkout.stripe.com/c/pay/cs_test_123'), true)
+  for (const bad of ['http://checkout.stripe.com/c/pay/cs_1', 'https://billing.stripe.com/p/session/1', 'https://checkout.stripe.com.evil.test/x', 'https://u:p@checkout.stripe.com/x']) {
+    assert.equal(stripeCheckoutAllowed(bad), false, bad)
+  }
+  assert.equal(stripePortalAllowed('https://billing.stripe.com/p/session/bps_123'), true)
+  for (const bad of ['http://billing.stripe.com/p/session/1', 'https://checkout.stripe.com/c/pay/1', 'https://billing.stripe.com.evil.test/x']) {
+    assert.equal(stripePortalAllowed(bad), false, bad)
   }
 })
 

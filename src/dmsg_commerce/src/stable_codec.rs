@@ -25,6 +25,7 @@ use dmsg_types::{
     integration::*,
     integration_billing::*,
     membership::*,
+    stripe::{StripeEnvironment, StripeInterval, StripeState},
 };
 use serde::{
     Deserialize, Deserializer, Serialize, Serializer,
@@ -248,6 +249,59 @@ pub(crate) fn play_env_from_u8(v: u8) -> PlayEnvironment {
     }
 }
 
+pub(crate) fn stripe_env_to_u8(e: &StripeEnvironment) -> u8 {
+    match e {
+        StripeEnvironment::Live => 0,
+        StripeEnvironment::Test => 1,
+    }
+}
+
+pub(crate) fn stripe_env_from_u8(v: u8) -> StripeEnvironment {
+    match v {
+        0 => StripeEnvironment::Live,
+        1 => StripeEnvironment::Test,
+        _ => panic!("{BAD_SCHEMA}: stripe_env {v}"),
+    }
+}
+
+pub(crate) fn stripe_interval_to_u8(i: &StripeInterval) -> u8 {
+    match i {
+        StripeInterval::Year => 0,
+        StripeInterval::Month => 1,
+    }
+}
+
+pub(crate) fn stripe_interval_from_u8(v: u8) -> StripeInterval {
+    match v {
+        0 => StripeInterval::Year,
+        1 => StripeInterval::Month,
+        _ => panic!("{BAD_SCHEMA}: stripe_interval {v}"),
+    }
+}
+
+pub(crate) fn stripe_state_to_u8(s: &StripeState) -> u8 {
+    match s {
+        StripeState::Active => 0,
+        StripeState::PastDue => 1,
+        StripeState::Unpaid => 2,
+        StripeState::Paused => 3,
+        StripeState::Canceled => 4,
+        StripeState::Revoked => 5,
+    }
+}
+
+pub(crate) fn stripe_state_from_u8(v: u8) -> StripeState {
+    match v {
+        0 => StripeState::Active,
+        1 => StripeState::PastDue,
+        2 => StripeState::Unpaid,
+        3 => StripeState::Paused,
+        4 => StripeState::Canceled,
+        5 => StripeState::Revoked,
+        _ => panic!("{BAD_SCHEMA}: stripe_state {v}"),
+    }
+}
+
 pub(crate) fn play_state_to_u8(s: &PlayState) -> u8 {
     match s {
         PlayState::Pending => 0,
@@ -399,10 +453,7 @@ pub(crate) struct CompactPlayKind {
 impl CompactPlayKind {
     pub(crate) fn encode(kind: &PlayProductKind) -> Self {
         match kind {
-            PlayProductKind::Plan {
-                plan,
-                base_plan_id,
-            } => Self {
+            PlayProductKind::Plan { plan, base_plan_id } => Self {
                 tag: 0,
                 plan: Some(plan_id_to_u8(plan)),
                 product: None,
@@ -602,6 +653,16 @@ impl CompactContractSource {
                 token_hash: None,
                 env: None,
             },
+            ContractSource::Stripe {
+                transaction_id,
+                subscription_hash,
+                environment,
+            } => Self {
+                tag: 6,
+                id: Some(*transaction_id),
+                token_hash: Some(*subscription_hash),
+                env: Some(stripe_env_to_u8(environment)),
+            },
         }
     }
 
@@ -626,6 +687,11 @@ impl CompactContractSource {
                 grant_id: self.id.expect("promo grant_id"),
             },
             5 => ContractSource::Compensation,
+            6 => ContractSource::Stripe {
+                transaction_id: self.id.expect("stripe transaction_id"),
+                subscription_hash: self.token_hash.expect("stripe subscription_hash"),
+                environment: stripe_env_from_u8(self.env.expect("stripe env")),
+            },
             tag => panic!("{BAD_SCHEMA}: contract source {tag}"),
         }
     }
@@ -842,8 +908,8 @@ struct CompactEntitlementView {
 impl CompactEntitlementView {
     fn encode(v: &EntitlementView, s: &Subject) -> Self {
         #[cfg(target_arch = "wasm32")]
-        let home_commerce = (v.home_commerce != ic_cdk::api::canister_self())
-            .then_some(v.home_commerce);
+        let home_commerce =
+            (v.home_commerce != ic_cdk::api::canister_self()).then_some(v.home_commerce);
         #[cfg(not(target_arch = "wasm32"))]
         let home_commerce = Some(v.home_commerce);
 
@@ -856,8 +922,8 @@ impl CompactEntitlementView {
             },
             None => (None, None, v.issued_at_ms),
         };
-        let addons_override = (v.addons != s.addons)
-            .then(|| v.addons.iter().map(CompactAddon::encode).collect());
+        let addons_override =
+            (v.addons != s.addons).then(|| v.addons.iter().map(CompactAddon::encode).collect());
         let expected_limits = default_limits(&v.plan_snapshot, &v.addons);
         let effective_limits = (v.effective_limits != expected_limits).then_some((
             v.effective_limits.storage_bytes,
@@ -865,8 +931,8 @@ impl CompactEntitlementView {
             v.effective_limits.monthly_execution_units,
         ));
         let expected_sources = default_sources(v.active_contract_id, &v.addons);
-        let lease_sources =
-            (v.lease_source_contract_ids != expected_sources).then(|| v.lease_source_contract_ids.clone());
+        let lease_sources = (v.lease_source_contract_ids != expected_sources)
+            .then(|| v.lease_source_contract_ids.clone());
         Self {
             schema: (v.schema != 1).then_some(v.schema),
             home_commerce,
@@ -908,13 +974,14 @@ impl CompactEntitlementView {
         #[cfg(not(target_arch = "wasm32"))]
         let home_commerce = self.home_commerce.expect("home_commerce on host");
 
-        let (active_contract_id, default_obs) = match (self.active_contract_idx, self.active_contract_id) {
-            (Some(idx), _) => {
-                let c = &contracts[usize::from(idx)];
-                (Some(c.contract_id), c.observed_at_ms)
-            }
-            (None, id) => (id, self.issued_at_ms),
-        };
+        let (active_contract_id, default_obs) =
+            match (self.active_contract_idx, self.active_contract_id) {
+                (Some(idx), _) => {
+                    let c = &contracts[usize::from(idx)];
+                    (Some(c.contract_id), c.observed_at_ms)
+                }
+                (None, id) => (id, self.issued_at_ms),
+            };
         let plan_snapshot = self.plan_snapshot.decode();
         let addons = match self.addons_override {
             Some(list) => list.into_iter().map(CompactAddon::decode).collect(),
@@ -1086,8 +1153,11 @@ impl StableCodec for Subject {
             }
             Versioned::Compact(r) => {
                 let beneficiary = r.beneficiary.decode();
-                let contracts: Vec<MembershipContract> =
-                    r.contracts.into_iter().map(CompactContract::decode).collect();
+                let contracts: Vec<MembershipContract> = r
+                    .contracts
+                    .into_iter()
+                    .map(CompactContract::decode)
+                    .collect();
                 let addons: Vec<StorageAddon> =
                     r.addons.into_iter().map(CompactAddon::decode).collect();
                 let view = r.view.map(|v| {
@@ -1849,7 +1919,9 @@ impl CompactReceipt {
                     Some(*committed_until_ms),
                     None,
                 ),
-                ProductOutcome::Rejected { reason } => (1, None, None, None, Some(rejection_to_u8(reason))),
+                ProductOutcome::Rejected { reason } => {
+                    (1, None, None, None, Some(rejection_to_u8(reason)))
+                }
             };
         Self {
             version: (r.version != 2).then_some(r.version),
@@ -2324,7 +2396,8 @@ mod tests {
             last_grant_end_ms: None,
             attribution_grant_id: None,
         };
-        let cbor2::Value::Map(mut fields) = cbor2::from_slice(&cbor2::to_vec(&v8).unwrap()).unwrap()
+        let cbor2::Value::Map(mut fields) =
+            cbor2::from_slice(&cbor2::to_vec(&v8).unwrap()).unwrap()
         else {
             panic!("v8 record")
         };
@@ -2479,7 +2552,11 @@ mod tests {
         order.decision = None;
         let v9_cold_bytes = compact_bytes(&order);
         assert_eq!(compact_from_bytes::<Order>(&v9_cold_bytes), order);
-        assert!(v9_cold_bytes.len() < 750, "cold order {} B", v9_cold_bytes.len());
+        assert!(
+            v9_cold_bytes.len() < 750,
+            "cold order {} B",
+            v9_cold_bytes.len()
+        );
 
         // Transfer compaction.
         let tid = digest("tx", &1u64);
@@ -2536,7 +2613,8 @@ mod tests {
             keys.push(k);
         }
         keys.sort();
-        let mut map = store::MigratingCertMap::new(VectorMemory::default(), VectorMemory::default());
+        let mut map =
+            store::MigratingCertMap::new(VectorMemory::default(), VectorMemory::default());
         map.resume(CertMigration::Legacy, legacy_leaves, legacy_nodes);
         let initial_root = map.root_hash();
         let mode = map.step_migration(20);

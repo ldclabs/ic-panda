@@ -28,6 +28,7 @@
   let ask = $state<{ accept?: string; name?: string } | null>(null)
 
   let redemption = $state<{code: string} | null>(null)
+  let billingReturn = $state<'success' | 'cancel' | 'return' | null>(null)
   const unlocked = $derived(status?.state === 'unlocked')
 
   function showTab(next: string) {
@@ -45,6 +46,12 @@
     if (!unlocked) return
     const code = params.get('redeem')
     if (code) { redemption = {code}; go('/plan'); return }
+    const billing = params.get('billing')
+    if (billing === 'success' || billing === 'cancel' || billing === 'return') {
+      billingReturn = billing
+      go('/plan')
+      return
+    }
     const accept = params.get('accept') ?? undefined
     const name = params.get('names') ?? undefined
     if (accept || name) {
@@ -69,7 +76,7 @@
     {:else}
       {#key status?.account}
         {#if tab === 'membership'}
-          <Membership {status} bind:redemption onReviewPayments={() => showTab('payments')} onWallet={showPayer} />
+          <Membership {status} bind:redemption bind:billingReturn onReviewPayments={() => showTab('payments')} onWallet={showPayer} />
         {:else if tab === 'names'}
           <Names {status} {go} bind:ask />
         {:else}

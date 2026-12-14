@@ -297,13 +297,46 @@ fn an_app_store_term_offers_no_other_renewal_or_switch() {
     let cash = contract(11, PlanId::Plus, NOW - 360 * DAY_MS, NOW + 5 * DAY_MS);
     let renew = offers(&catalog, Some(&cash), None, NOW).unwrap();
     assert!(renew.iter().any(|o| o["action"] == "renew"));
-    let mut apple = cash;
+    let mut apple = cash.clone();
     apple.source_kind = "app_store".into();
     let managed = offers(&catalog, Some(&apple), None, NOW).unwrap();
     assert_eq!(managed.len(), 3);
     assert!(managed.iter().all(|o| o["action"] == "unavailable"
         && o["reason"] == "APP_STORE_MANAGED"
         && o["available_at_ms"].is_null()));
+
+    let mut stripe = cash;
+    stripe.source_kind = "stripe".into();
+    let stripe_managed = offers(&catalog, Some(&stripe), None, NOW).unwrap();
+    assert_eq!(stripe_managed.len(), 3);
+    assert!(stripe_managed.iter().all(|o| o["action"] == "unavailable"
+        && o["reason"] == "STRIPE_MANAGED"
+        && o["available_at_ms"].is_null()));
+
+    // Free account offers Stripe as primary method ahead of Cash and Panda.
+    let free = offers(&catalog, None, None, NOW).unwrap();
+    assert_eq!(free[0]["methods"], json!(["Stripe", "Cash", "Panda"]));
+    assert_eq!(free[0]["stripe_mode"], "immediate");
+
+    // Active Cash Plus with >30d left still offers scheduled Stripe renewal and immediate Stripe/Cash upgrade.
+    let mid_cash = contract(12, PlanId::Plus, NOW - 10 * DAY_MS, NOW + 355 * DAY_MS);
+    let mid = offers(&catalog, Some(&mid_cash), None, NOW).unwrap();
+    assert_eq!(mid[0]["action"], "renew");
+    assert_eq!(mid[0]["methods"], json!(["Stripe"]));
+    assert_eq!(mid[0]["stripe_mode"], "scheduled");
+    assert_eq!(mid[0]["fallback_reason"], "RENEWAL_WINDOW");
+    assert_eq!(mid[1]["action"], "upgrade");
+    assert_eq!(mid[1]["methods"], json!(["Stripe", "Cash"]));
+    assert_eq!(mid[1]["stripe_mode"], "immediate");
+
+    // Active PANDA Plus allows immediate Stripe upgrade and scheduled Stripe switch.
+    let mut mid_panda = mid_cash;
+    mid_panda.source_kind = "sns".into();
+    let panda_offers = offers(&catalog, Some(&mid_panda), None, NOW).unwrap();
+    assert_eq!(panda_offers[1]["action"], "upgrade");
+    assert_eq!(panda_offers[1]["methods"], json!(["Stripe"]));
+    assert_eq!(panda_offers[1]["stripe_mode"], "immediate");
+    assert_eq!(panda_offers[1]["fallback_reason"], "UPGRADE_CASH_ONLY");
 }
 
 /// A funding transfer sends the amount and its fee reserve, and the ledger
@@ -386,6 +419,12 @@ fn sandbox_status_is_visible_but_never_selected_over_a_formal_contract() {
     );
     assert_eq!(
         app_store_purchase_reason(&plan, &external, &StoreEnvironment::Production),
+        Some("external_plan")
+    );
+    let stripe_ext =
+        json!({"source":"Active","current":{"method":"Stripe","store_environment":"Live"}});
+    assert_eq!(
+        app_store_purchase_reason(&plan, &stripe_ext, &StoreEnvironment::Production),
         Some("external_plan")
     );
 }

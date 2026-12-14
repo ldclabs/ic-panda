@@ -376,12 +376,14 @@ fn offer(
             )
         }
         Sku::Plan(id) => {
-            // Store renewals stay with their provider; another base term waits until expiry.
+            // Store and Stripe renewals stay with their provider; another base term waits until expiry.
             ensure(
                 !s.contracts.iter().any(|c| {
                     matches!(
                         c.source,
-                        ContractSource::AppStore { .. } | ContractSource::GooglePlay { .. }
+                        ContractSource::AppStore { .. }
+                            | ContractSource::GooglePlay { .. }
+                            | ContractSource::Stripe { .. }
                     ) && !c.source.is_sandbox()
                         && model::end(c) > at
                 }),

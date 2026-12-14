@@ -151,10 +151,7 @@ fn validate_set_promo_config(config: PromoConfig) -> Validation {
             "Set promotional grants enabled={} with verifiers [{}].{}",
             config.enabled,
             verifiers.join(", "),
-            admin::unchanged(
-                CONFIG.with_borrow(|c| c.get().0 != config),
-                "Already set"
-            ),
+            admin::unchanged(CONFIG.with_borrow(|c| c.get().0 != config), "Already set"),
         )
     }))
 }
@@ -461,6 +458,16 @@ fn display(c: &MembershipContract) -> TermDisplayV3 {
             Some(format!("{environment:?}")),
             Some(*token_hash),
         ),
+        ContractSource::Stripe {
+            transaction_id,
+            subscription_hash,
+            environment,
+        } => (
+            "stripe",
+            Some(*transaction_id),
+            Some(format!("{environment:?}")),
+            Some(*subscription_hash),
+        ),
         ContractSource::Promo { grant_id } => ("promo", Some(*grant_id), None, None),
         ContractSource::Compensation => ("compensation", None, None, None),
     };
@@ -492,8 +499,9 @@ fn display_terms(b: Beneficiary, at: u64) -> Result<TermsDisplayV3> {
         match formal.map(|c| &c.source) {
             Some(ContractSource::AppStore { .. }) => allowed_actions.push("app_store"),
             Some(ContractSource::GooglePlay { .. }) => allowed_actions.push("google_play"),
-            Some(_) => allowed_actions.extend(["cash", "sns"]),
-            None => allowed_actions.extend(["cash", "sns", "app_store", "google_play"]),
+            Some(ContractSource::Stripe { .. }) => allowed_actions.push("stripe"),
+            Some(_) => allowed_actions.extend(["stripe", "cash", "sns"]),
+            None => allowed_actions.extend(["stripe", "cash", "sns", "app_store", "google_play"]),
         }
         if formal.is_some_and(|c| c.terminated_at_ms.is_none()) {
             allowed_actions.push("storage");

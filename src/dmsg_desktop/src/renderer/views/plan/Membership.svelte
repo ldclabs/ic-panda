@@ -15,23 +15,36 @@
   import { toast } from '../../components/toast.svelte'
   import { buttonClass, cn } from '../../components/ui'
   import { locale, t } from '../../i18n/index.svelte'
-  import { call, code, errorText, onChange, single, storageSize, units, when } from '../../rpc'
+  import { bridge, call, code, errorText, onChange, single, storageSize, units, when } from '../../rpc'
   import { startLogin } from '../../shell/login.svelte'
   import Promotions from './Promotions.svelte'
   import Checkout from './Checkout.svelte'
-  import { canIssueGuestPass, daysLeft, eligibilityLabels, membershipState, methodLabels, offerLabels, refundOutcome, sourceLabels, waitLabels } from './plan'
+  import { canIssueGuestPass, daysLeft, effectiveOffer, eligibilityLabels, membershipState, methodLabels, offerLabels, refundOutcome, sourceLabels, waitLabels } from './plan'
 
   /**
    * The membership: the plan in force and its term, what it allows and what
    * is used of it, the relay's notices, the first purchase's refund window,
-   * and what each plan and storage pack offers this account now. Each part
-   * is read on its own, so one that fails leaves the others. Buying opens
-   * the checkout dialog; paying is the approval window's.
+   * Stripe card billing status, and what each plan and storage pack offers
+   * this account now. Each part is read on its own, so one that fails leaves
+   * the others.
    */
-  let { status, redemption = $bindable(null), onReviewPayments, onWallet }: { status: any; redemption?: {code:string} | null; onReviewPayments: () => void; onWallet: (orderId?: string) => void } = $props()
+  let {
+    status,
+    redemption = $bindable(null),
+    billingReturn = $bindable(null),
+    onReviewPayments,
+    onWallet
+  }: {
+    status: any
+    redemption?: { code: string } | null
+    billingReturn?: 'success' | 'cancel' | 'return' | null
+    onReviewPayments: () => void
+    onWallet: (orderId?: string) => void
+  } = $props()
   let plan = $state<any>(null)
   let catalog = $state<any>(null)
   let cloud = $state<any>(null)
+  let stripe = $state<any>(null)
   let execution = $state<any>(null)
   let executionNeedsLogin = $state(false)
   let errors = $state<Record<string, string>>({})
@@ -41,8 +54,12 @@
   let buying = $state<any>(null)
   /** The first purchase's refund, quoted before it is confirmed. */
   let refund = $state<any>(null)
-  /** When this page last opened a payment: approval changes soon after read the plan from the relay again. */
+  /** One-shot notice shown after returning from Stripe Checkout or Portal. */
+  let returnBanner = $state<'success' | 'cancel' | 'return' | null>(null)
+  /** When this page last opened a payment: approval or Stripe return reads the plan anew. */
   let paidAt = 0
+  let stripeOpenedAt = 0
+  let syncTimers: ReturnType<typeof setTimeout>[] = []
   let alive = true
   let refreshPlan = false
 
@@ -53,12 +70,22 @@
   const needsRefresh = $derived(pending || Object.values(stale).some(Boolean))
   const canManageMembership = $derived(!!plan && !pending && !errors.plan)
   const canChoose = $derived(canManageMembership && !!catalog && !stale.catalog && !errors.catalog)
-  const offers = $derived(new Map<string, any>((plan?.offers ?? []).map((o: any) => [o.plan, o])))
+  const stripeEnabled = $derived(stripe?.enabled === true)
+  const stripeSub = $derived(stripe?.subscription ?? null)
+  const stripeScheduled = $derived(stripeSub?.status === 'trialing')
+  const stripePastDue = $derived(stripeSub?.status === 'past_due')
+  const stripeManaged = $derived(membership.active && !pending && current?.method === 'Stripe')
+  const offers = $derived(
+    new Map<string, any>(
+      (plan?.offers ?? []).map((o: any) => [o.plan, effectiveOffer(o, stripeEnabled, stripeScheduled)])
+    )
+  )
   const buyingAvailable = $derived(canChoose && (!buying || (buying.kind === 'storage' ? plan.storage_available
     : offers.get(buying.plan)?.sku === buying.sku && offers.get(buying.plan)?.action === buying.action)))
   const paid = $derived<any[]>((catalog?.plans ?? []).filter((p: any) => p.price_cents > 0))
   const packs = $derived<any[]>(catalog?.storage_products ?? [])
   const walletLimit = $derived(catalog?.plans?.find((p: any) => p.plan_id === plan?.plan)?.limits?.team_wallets)
+  const currentPriceCents = $derived(catalog?.plans?.find((p: any) => p.plan_id === plan?.plan)?.price_cents ?? 0)
   const notice = $derived(cloud?.notice ?? null)
 
   /** One part of the page: its failure shows in its place and leaves the others. */
@@ -93,6 +120,15 @@
     const next = await display('files/cloud_usage', {}, mode)
     if (alive) cloud = next
   }))
+  const readStripe = single(async () => {
+    if (!alive || daemonBlocked()) return
+    try {
+      const next = await call('plan/stripe_status')
+      if (alive) stripe = next
+    } catch {
+      // Relay offline or Stripe unavailable: keep catalog, Cash and PANDA usable.
+    }
+  })
   const readExecution = single(async () => {
     if (!alive) return
     try {
@@ -120,8 +156,68 @@
     // A manual refresh updates rights before retrying their dependent usage.
     // Initial reads remain independent, including when a usage read is slow.
     if (refresh) await planRead
-    await Promise.all([catalogRead, planRead, readCloud(refresh ? 'fresh' : 'swr'), readExecution()])
+    await Promise.all([catalogRead, planRead, readCloud(refresh ? 'fresh' : 'swr'), readStripe(), readExecution()])
   }
+
+  function clearSyncTimers() {
+    for (const timer of syncTimers) clearTimeout(timer)
+    syncTimers = []
+  }
+
+  /** Sync pending Stripe checkout/portal changes and refresh plan & quota with bounded backoff. */
+  async function syncStripeNow(followUp = false) {
+    if (!alive || daemonBlocked()) return
+    const baseline = plan?.notification_revision ?? 0
+    try {
+      await call('plan/stripe_sync')
+    } catch {
+      /* continue with direct entitlement read */
+    }
+    if (!alive) return
+    await load(true)
+    if (!alive) return
+    if (followUp && (plan?.notification_revision ?? 0) === baseline) {
+      clearSyncTimers()
+      for (const delay of [2500, 6000, 14000, 26000]) {
+        syncTimers.push(
+          setTimeout(() => {
+            if (!alive || daemonBlocked()) return
+            void (async () => {
+              try {
+                const res: any = await call('plan/stripe_sync')
+                if (!alive) return
+                await load(true)
+                if (!alive) return
+                if (res?.updated_commerce || (plan?.notification_revision ?? 0) !== baseline) {
+                  clearSyncTimers()
+                }
+              } catch { /* retry on next tick */ }
+            })()
+          }, delay)
+        )
+      }
+    }
+  }
+
+  const openPortal = (flow: 'manage' | 'upgrade' | 'payment_method' | 'cancel' = 'manage') =>
+    attempt(async () => {
+      stripeOpenedAt = Date.now()
+      const res = await bridge(() => window.dmsg.stripePortal(flow))
+      if (!res.opened) {
+        toast(() => t('stripeReopenLink'))
+      }
+    })
+
+  $effect(() => {
+    if (!billingReturn) return
+    const outcome = billingReturn
+    billingReturn = null
+    returnBanner = outcome
+    if (outcome === 'success' || outcome === 'return') {
+      paidAt = Date.now()
+      void syncStripeNow(true)
+    }
+  })
 
   async function attempt(work: () => Promise<unknown>) {
     if (busy) return
@@ -166,6 +262,15 @@
   onMount(() => {
     void load()
     const clock = setInterval(() => { now = Date.now() }, 1000)
+    const onFocus = () => {
+      if (!alive || daemonBlocked()) return
+      if (Date.now() - stripeOpenedAt < 15 * 60_000) {
+        void syncStripeNow(false)
+      }
+    }
+    const onVis = () => { if (document.visibilityState === 'visible') onFocus() }
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onVis)
     const off = onChange(['approval/changed'], () => {
       // A session event remounts this view. Its old payment-follow-up state
       // must never update the account being selected during that transition.
@@ -177,7 +282,15 @@
     const stop = watchDisplays(['plan', 'catalog', 'usage'], (mode) => {
       return Promise.all([readPlan(mode), readCatalog(mode), readCloud(mode)])
     })
-    return () => { alive = false; clearInterval(clock); off(); stop() }
+    return () => {
+      alive = false
+      clearInterval(clock)
+      clearSyncTimers()
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onVis)
+      off()
+      stop()
+    }
   })
 
   const price = (cents: number) => new Intl.NumberFormat(locale(), { style: 'currency', currency: 'USD' }).format(cents / 100)
@@ -229,16 +342,30 @@
         {/if}
       </div>
       <Promotions account={status?.account} bind:redemption guest={canManageMembership && canIssueGuestPass(plan, now)} refresh={() => load(true)} />
-      <button class={buttonClass('secondary', 'sm')} disabled={busy} onclick={() => attempt(() => load(true))} data-testid="plan-refresh"><Icon name="sync-now" />{t('refresh')}</button>
+      {#if stripe?.has_customer && stripeEnabled}
+        <button class={buttonClass(stripeManaged ? 'primary' : 'secondary', 'sm')} disabled={busy} onclick={() => openPortal('manage')} data-testid="plan-stripe-portal">
+          {t(stripeManaged ? 'manageStripe' : 'manageBilling')}
+        </button>
+      {/if}
+      <button class={buttonClass('secondary', 'sm')} disabled={busy} onclick={() => attempt(() => stripeEnabled && stripe?.has_customer ? syncStripeNow(false) : load(true))} data-testid="plan-refresh"><Icon name="sync-now" />{t('refresh')}</button>
     </div>
     {#if errors.plan}<div class="px-6 pb-4"><Notice failure={errors.plan} tone="danger" testid="plan-error">{errors.plan}</Notice></div>{/if}
     {#if plan}
       <Group class="mt-3">
         {#if current}<Fact label={t(pending ? 'recordedTerm' : 'term')} testid="plan-term">{when(current.term_starts_at_ms ?? current.starts_at_ms)} – {when(current.ends_at_ms)}</Fact>{/if}
+        {#if stripeManaged && stripeSub && stripeSub.status === 'active'}
+          <Fact label={t('renewal')} testid="plan-stripe-renewal">
+            {stripeSub.cancel_at_period_end ? t('stripeCancelsAt', { time: when(stripeSub.expires_at_ms) }) : t('stripeRenewsAt', { time: when(stripeSub.expires_at_ms) })}
+          </Fact>
+        {/if}
         {#each plan.addons ?? [] as addon (addon.order)}
           <Fact label={t('storagePack')}>+{storageSize(addon.storage_bytes)} · {t('until', { time: when(addon.expires_at_ms) })}</Fact>
         {/each}
-        {#if plan.next}
+        {#if stripeScheduled && stripeSub}
+          <Fact label={t('renewal')} testid="plan-stripe-scheduled">
+            {t('stripeScheduledNotice', { plan: stripeSub.plan, time: when(stripeSub.trial_end_ms ?? stripeSub.expires_at_ms) })}
+          </Fact>
+        {:else if plan.next}
           <Fact label={t('renewal')} testid="plan-next">{plan.next.plan} · {when(plan.next.starts_at_ms)} – {when(plan.next.expires_at_ms)}</Fact>
         {:else if plan.renew_from_ms}
           <Fact label={t('renewal')}>{t('renewalOpens', { time: when(plan.renew_from_ms) })}</Fact>
@@ -246,6 +373,19 @@
       </Group>
     {/if}
   </section>
+
+  {#if returnBanner}
+    <Notice tone={returnBanner === 'cancel' ? 'info' : 'ok'} icon="info" testid="plan-billing-return">
+      {t(returnBanner === 'success' ? 'billingSuccessNotice' : returnBanner === 'cancel' ? 'billingCancelNotice' : 'billingReturnNotice')}
+      {#snippet action()}<button class={buttonClass('subtle', 'xs')} onclick={() => (returnBanner = null)}>{t('close')}</button>{/snippet}
+    </Notice>
+  {/if}
+  {#if stripePastDue && stripeEnabled}
+    <Notice tone="warn" icon="warning" testid="plan-stripe-past-due">
+      {t('stripePastDueNotice')}
+      {#snippet action()}<button class={buttonClass('primary', 'xs')} disabled={busy} onclick={() => openPortal('payment_method')} data-testid="plan-stripe-update-card">{t('updatePaymentMethod')}</button>{/snippet}
+    </Notice>
+  {/if}
 
   {#if plan?.refund && plan.refund.until_ms > now}
     <Notice tone="info" icon="info" testid="plan-refund">
@@ -307,13 +447,14 @@
   {#if errors.catalog}<Notice failure={errors.catalog} tone="danger">{errors.catalog}</Notice>{/if}
   {#if catalog?.wallet_quotas_error}<Notice tone="warn" failure={catalog.wallet_quotas_error} testid="wallet-quotas-error">{t('walletQuotasUnavailable')}</Notice>{/if}
   {#if paid.length}
-    <Section title={t('plans')} description={t('plansHint')} icon="coins" testid="plan-cards">
+    <Section title={t('plans')} description={stripeEnabled ? t('plansStripeHint') : t('plansHint')} icon="coins" testid="plan-cards">
       <p class="mb-3 text-callout leading-relaxed text-muted">{t('plansValue')}</p>
       <div class="grid gap-2 lg:grid-cols-3">
         {#each paid as p (p.plan_id)}
           {@const offer = offers.get(p.plan_id)}
           {@const value = String(p.plan_id).toLowerCase()}
           {@const mine = membership.active && !pending && plan?.plan === p.plan_id}
+          {@const higherThanCurrent = stripeManaged && p.price_cents > currentPriceCents}
           <div class={cn('grid content-start gap-2 rounded-xl border p-4', mine ? 'border-forest bg-pale' : 'border-line bg-surface')} data-testid={`plan-${value}`}>
             <div class="flex items-center justify-between gap-2">
               <b class="text-title-3 font-semibold">{p.plan_id}</b>
@@ -329,7 +470,14 @@
               <li class="flex items-center gap-1.5" data-testid={`plan-${value}-agents`}><Icon name="agents" class="size-3.5 shrink-0 text-faint" />{t('hostedAgentIds')} · {p.limits.agent_ids ?? '—'}</li>
               <li class="flex items-center gap-1.5" data-testid={`plan-${value}-wallets`}><Icon name="wallet" class="size-3.5 shrink-0 text-faint" />{t('teamWalletSlots', { n: p.limits.team_wallets ?? '—' })}</li>
             </ul>
-            {#if offer && offer.action !== 'unavailable'}
+            {#if stripeManaged && stripeEnabled && stripe?.has_customer}
+              <button
+                class={buttonClass(higherThanCurrent ? 'primary' : 'secondary', 'sm', 'mt-1')}
+                disabled={busy || !canChoose}
+                onclick={() => openPortal(higherThanCurrent ? 'upgrade' : 'manage')}
+                data-testid={`plan-${value}-stripe-${higherThanCurrent ? 'upgrade' : 'manage'}`}
+              >{t(higherThanCurrent ? 'upgradeInStripe' : 'manageStripe')}</button>
+            {:else if offer && offer.action !== 'unavailable'}
               <button
                 class={buttonClass(offer.action === 'subscribe' || offer.action === 'upgrade' ? 'primary' : 'secondary', 'sm', 'mt-1')}
                 disabled={busy || !canChoose} aria-label={`${t(offerLabels[offer.action] ?? 'subscribe')} · ${p.plan_id}`}
@@ -372,7 +520,17 @@
   {/if}
 </Page>
 
-<Checkout bind:offer={buying} available={buyingAvailable} onRefresh={() => load(true)} {onWallet} onOrders={onReviewPayments} onPaid={() => (paidAt = Date.now())} />
+<Checkout
+  bind:offer={buying}
+  available={buyingAvailable}
+  currentTerm={membership.active && !pending && current && ['Cash', 'Panda'].includes(current.method) ? current : null}
+  onRefresh={() => load(true)}
+  {onWallet}
+  onOrders={onReviewPayments}
+  onPaid={() => (paidAt = Date.now())}
+  onStripeOpened={() => { stripeOpenedAt = Date.now(); paidAt = Date.now() }}
+  onStripeCheck={() => syncStripeNow(true)}
+/>
 
 <Confirm
   bind:open={() => refund !== null, (open) => (refund = open ? refund : null)}

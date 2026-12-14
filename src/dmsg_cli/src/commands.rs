@@ -404,6 +404,24 @@ pub enum PlanCommand {
         /// Notice ID.
         id: String,
     },
+    /// Show this account's Stripe billing status.
+    StripeStatus,
+    /// Create a Stripe Hosted Checkout URL for a plan.
+    StripeCheckout {
+        /// Plan tier: plus, pro or max.
+        plan: String,
+        /// Schedule switch at the end of the current Cash/PANDA term.
+        #[arg(long)]
+        scheduled: bool,
+    },
+    /// Create a Stripe Customer Portal URL to manage an existing Stripe subscription.
+    StripePortal {
+        /// Portal flow: manage, upgrade, payment_method or cancel.
+        #[arg(long, default_value = "manage")]
+        flow: String,
+    },
+    /// Reconcile a pending Stripe Checkout or subscription immediately.
+    StripeSync,
 }
 
 #[derive(Subcommand)]
@@ -793,6 +811,17 @@ pub async fn plan(remote: &Remote, json: bool, command: PlanCommand) -> Result<(
         PlanCommand::Discard { id } => ("plan/discard", json!({"id": id})),
         PlanCommand::Panda => ("plan/panda", Value::Null),
         PlanCommand::NoticeAck { id } => ("plan/notice_ack", json!({"id": id})),
+        PlanCommand::StripeStatus => ("plan/stripe_status", Value::Null),
+        PlanCommand::StripeCheckout { plan, scheduled } => (
+            "plan/stripe_checkout",
+            json!({
+                "plan": plan,
+                "interval": "Year",
+                "mode": if scheduled { "scheduled" } else { "immediate" },
+            }),
+        ),
+        PlanCommand::StripePortal { flow } => ("plan/stripe_portal", json!({"flow": flow})),
+        PlanCommand::StripeSync => ("plan/stripe_sync", Value::Null),
     };
     let value = remote.call(method, params).await?;
     print(json, &value, pretty);

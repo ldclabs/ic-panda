@@ -16,6 +16,7 @@ pub mod login;
 pub mod membership;
 pub mod promo;
 pub mod protocol;
+pub mod stripe;
 pub mod user;
 /// `dmsg-wallet/1` multisig wallets and their hub.
 pub mod wallet;

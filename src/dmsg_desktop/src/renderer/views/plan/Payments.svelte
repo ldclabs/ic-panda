@@ -41,6 +41,7 @@
   const refundable = $derived(refundWindow && (refundWindow.until_ms == null || refundWindow.until_ms > now) ? refundWindow.order : null)
   let payer = $state<any>(null)
   let payerReading = $state(false)
+  let stripe = $state<any>(null)
   let errors = $state<Record<string, string>>({})
   let busy = $state(false)
   /** The order to cancel, with the refund's quote for the first purchase. */
@@ -136,11 +137,25 @@
     if (alive) catalog = next
   }))
 
+  const readStripe = single(async () => {
+    if (!alive) return
+    try {
+      const next = await call('plan/stripe_status')
+      if (alive) stripe = next
+    } catch { /* ignore when relay offline */ }
+  })
+
+  const openStripePortal = () =>
+    attempt(async () => {
+      await bridge(() => window.dmsg.stripePortal('manage'))
+    }, 'stripe')
+
   function reload() {
     allOrders = true
     void readCatalog()
     void readStatus()
     void readPayer()
+    void readStripe()
     return refreshOrders()
   }
 
@@ -299,6 +314,26 @@
 {/snippet}
 
 <Page>
+  {#if stripe?.enabled && stripe?.has_customer}
+    <Section title={t('stripePaymentsSection')} description={t('stripePaymentsHint')} icon="coins" testid="plan-stripe-payments">
+      {#snippet actions()}
+        <button class={buttonClass('primary', 'sm')} disabled={busy} onclick={openStripePortal} data-testid="payments-stripe-portal">{t('manageBilling')}</button>
+      {/snippet}
+      {#if actionErrors.stripe}<Notice tone="danger">{actionErrors.stripe}</Notice>{/if}
+      {#if stripe.subscription}
+        <dl>
+          <Fact label={t('plan')}>{stripe.subscription.plan}</Fact>
+          <Fact label={t('renewal')}>
+            {stripe.subscription.status === 'trialing'
+              ? t('stripeScheduledNotice', { plan: stripe.subscription.plan, time: when(stripe.subscription.trial_end_ms ?? stripe.subscription.expires_at_ms) })
+              : stripe.subscription.cancel_at_period_end
+                ? t('stripeCancelsAt', { time: when(stripe.subscription.expires_at_ms) })
+                : t('stripeRenewsAt', { time: when(stripe.subscription.expires_at_ms) })}
+          </Fact>
+        </dl>
+      {/if}
+    </Section>
+  {/if}
   {#if walletFirst}{@render walletPanel()}{/if}
   <Section title={t('orders')} description={t('ordersHint')} icon="audit" flush testid="plan-orders">
     {#snippet actions()}

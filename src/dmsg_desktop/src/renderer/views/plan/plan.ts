@@ -47,15 +47,17 @@ export function canIssueGuestPass(plan: any, now: number): boolean {
   if (!current || !membershipState(plan, now).active) return false
   return plan.eligibility === 'Eligible'
     && !current.terminated_at_ms
-    && ['Cash', 'Panda', 'AppStore', 'GooglePlay'].includes(current.method)
+    && ['Cash', 'Panda', 'AppStore', 'GooglePlay', 'Stripe'].includes(current.method)
     && !['Sandbox', 'Test'].includes(current.store_environment)
 }
 
 /** How a term is paid, for people. */
 export const methodLabels: Record<string, Label> = {
+  Stripe: 'methodStripe',
   Cash: 'methodCash',
   Panda: 'methodPanda',
   AppStore: 'methodAppStore',
+  GooglePlay: 'methodGooglePlay',
   Promo: 'promoGranted',
   Compensation: 'methodCompensation'
 }
@@ -68,13 +70,38 @@ export const offerLabels: Record<string, Label> = {
   upgrade: 'upgrade'
 }
 
-/** Why a plan card offers nothing now; all but a queued renewal or an App Store term say from when (`{time}`). */
+/** Why a plan card offers nothing now; all but a queued renewal or a provider-managed term say from when (`{time}`). */
 export const waitLabels: Record<string, Label> = {
   RENEWAL_QUEUED: 'renewalQueued',
   RENEWAL_WINDOW: 'renewalWindow',
   UPGRADE_CASH_ONLY: 'upgradeCashOnly',
   SWITCH_AT_RENEWAL: 'switchAtRenewal',
-  APP_STORE_MANAGED: 'appStoreManaged'
+  APP_STORE_MANAGED: 'appStoreManaged',
+  GOOGLE_PLAY_MANAGED: 'googlePlayManaged',
+  STRIPE_MANAGED: 'stripeManaged',
+  STRIPE_SCHEDULED: 'stripeScheduled'
+}
+
+/**
+ * Resolve one plan card's offer against whether Stripe billing is enabled on
+ * the relay and whether a scheduled Stripe switch (`trialing`) is already open.
+ */
+export function effectiveOffer(offer: any, stripeEnabled: boolean, stripeScheduled = false): any {
+  if (!offer || offer.action === 'unavailable') return offer
+  if (stripeScheduled) {
+    return { plan: offer.plan, action: 'unavailable', reason: 'STRIPE_SCHEDULED', available_at_ms: null }
+  }
+  const rawMethods: string[] = Array.isArray(offer.methods) ? offer.methods : []
+  const methods = stripeEnabled ? rawMethods : rawMethods.filter((m) => m !== 'Stripe')
+  if (!methods.length) {
+    return {
+      plan: offer.plan,
+      action: 'unavailable',
+      reason: offer.fallback_reason ?? 'UNAVAILABLE',
+      available_at_ms: offer.fallback_at_ms ?? null
+    }
+  }
+  return { ...offer, methods }
 }
 
 export type Tone = 'neutral' | 'forest' | 'gem' | 'warn' | 'danger' | 'ok'

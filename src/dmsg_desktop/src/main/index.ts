@@ -43,7 +43,7 @@ import { Daemon, reasonOf } from './daemon'
 import { DaemonError } from './error'
 import { PreparedOperation } from './prepared-operation'
 import { preferencesWriter } from './preferences'
-import { APPROVAL_MAIN_ROUTES, externalAllowed, legacyAllowed, parseLink, windowParams } from './policy'
+import { APPROVAL_MAIN_ROUTES, externalAllowed, legacyAllowed, parseLink, stripeCheckoutAllowed, stripePortalAllowed, windowParams } from './policy'
 import { resolveRuntime, type Runtime } from './runtime'
 import { Notifications } from './notifications'
 import { isNoticeAccount, isNoticeHash, isNoticeSequence, isNoticeTarget, noticeCategories, noticeRoute, type NoticeCategory, type NoticeBatch, type NoticeItem, type NoticePreferences, type NoticeStatus, type NoticeTarget } from '../shared/notifications'
@@ -399,6 +399,7 @@ async function openLink(url: string) {
   if (!link) return
   if (link.route === 'browsers') return showMain('/settings/browsers')
   if (link.route === 'redeem') return showMain('/plan?redeem=' + encodeURIComponent(link.code))
+  if (link.route === 'billing') return showMain('/plan?billing=' + link.outcome)
   if (link.route === 'join') return showMain(`/channels?join=${link.invitation}`)
   if (link.route === 'wallet') return showMain(`/wallet/${link.wallet}${link.proposal==null?'':`/${link.proposal}`}`)
   if (link.route === 'accept') return showMain(`/plan?accept=${link.token}`)
@@ -513,6 +514,44 @@ handle('dmsg:login', 'main', async (_event, origin: string, bind: boolean, optio
 handle('dmsg:open-login', 'main', async (_event, url: string) => {
   if (!externalAllowed(String(url), pages().login, [])) throw new DaemonError('INVALID_INPUT', 'Not a login page')
   await shell.openExternal(String(url))
+})
+handle('dmsg:stripe-checkout', 'main', async (_event, params: { plan?: unknown; interval?: unknown; mode?: unknown; request_id?: unknown }) => {
+  const plan = typeof params?.plan === 'string' ? params.plan : ''
+  if (!['Plus', 'Pro', 'Max', 'plus', 'pro', 'max'].includes(plan)) throw new DaemonError('INVALID_INPUT', 'Plan')
+  const interval = params?.interval === undefined ? 'Year' : String(params.interval)
+  if (!['Year', 'Month'].includes(interval)) throw new DaemonError('INVALID_INPUT', 'Interval')
+  const mode = params?.mode === undefined ? 'immediate' : String(params.mode)
+  if (!['immediate', 'scheduled'].includes(mode)) throw new DaemonError('INVALID_INPUT', 'Mode')
+  const request_id = typeof params?.request_id === 'string' && /^[0-9a-fA-F]{64}$/.test(params.request_id) ? params.request_id : undefined
+  const started = (await daemon.call('plan/stripe_checkout', { plan, interval, mode, ...(request_id ? { request_id } : {}) })) as {
+    url: string
+    session_id: string
+    expires_at_ms: number
+    scheduled_start_ms?: number | null
+  }
+  if (!stripeCheckoutAllowed(started.url)) throw new DaemonError('INTEGRITY_FAILED', 'Unexpected Stripe checkout URL')
+  let opened = false
+  try {
+    await shell.openExternal(started.url)
+    opened = true
+  } catch {
+    opened = false
+  }
+  return { ...started, opened }
+})
+handle('dmsg:stripe-portal', 'main', async (_event, flow?: unknown) => {
+  const target = flow === undefined ? 'manage' : String(flow)
+  if (!['manage', 'upgrade', 'payment_method', 'cancel'].includes(target)) throw new DaemonError('INVALID_INPUT', 'Portal flow')
+  const started = (await daemon.call('plan/stripe_portal', { flow: target })) as { url: string }
+  if (!stripePortalAllowed(started.url)) throw new DaemonError('INTEGRITY_FAILED', 'Unexpected Stripe portal URL')
+  let opened = false
+  try {
+    await shell.openExternal(started.url)
+    opened = true
+  } catch {
+    opened = false
+  }
+  return { ...started, opened }
 })
 /**
  * Files reach the daemon only by paths the person picked in a system dialog

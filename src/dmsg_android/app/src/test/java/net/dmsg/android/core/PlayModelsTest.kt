@@ -57,6 +57,12 @@ class PlayModelsTest {
         assertTrue(isExternalActivePlan(formalAppStore))
         assertFalse(isCurrentGooglePlayOffer(formalAppStore, plusOffer))
 
+        val testStripe = playPlus.copy(term = MembershipTerm(now + 86_400_000uL, "Stripe", "Test", "55".repeat(32)))
+        assertFalse(isExternalActivePlan(testStripe))
+        val liveStripe = playPlus.copy(term = MembershipTerm(now + 86_400_000uL, "Stripe", "Live", "66".repeat(32)))
+        assertTrue(isExternalActivePlan(liveStripe))
+        assertFalse(isCurrentGooglePlayOffer(liveStripe, plusOffer))
+
         val expiredAppStore = formalAppStore.copy(source = "Expired")
         assertFalse(isExternalActivePlan(expiredAppStore))
 

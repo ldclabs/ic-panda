@@ -206,6 +206,15 @@ pub enum ContractSource {
         /// Google's real/test purchase classification.
         environment: crate::google_play::PlayEnvironment,
     },
+    /// Benefit paid through a separately verified Stripe subscription.
+    Stripe {
+        /// Stable contract segment identity; never a raw Stripe ID.
+        transaction_id: Hash,
+        /// Domain-separated hash of the Stripe subscription identifier.
+        subscription_hash: Hash,
+        /// Stripe live/test classification.
+        environment: crate::stripe::StripeEnvironment,
+    },
     /// Fixed-duration promotional grant issued by commerce.
     Promo {
         /// Idempotent delivery receipt identity.
@@ -241,6 +250,9 @@ impl ContractSource {
                 ..
             } | Self::GooglePlay {
                 environment: crate::google_play::PlayEnvironment::Test,
+                ..
+            } | Self::Stripe {
+                environment: crate::stripe::StripeEnvironment::Test,
                 ..
             }
         )

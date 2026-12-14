@@ -76,6 +76,12 @@ final class DeploymentTests: XCTestCase {
                 current: .init(endsAtMs: 2_000_000, method: "GooglePlay", storeEnvironment: environment))
             XCTAssertEqual(plan.allowsStoreSubscription, environment == "Test")
         }
+        for environment in ["Test", "Live"] {
+            let plan = SubscriptionView.Plan(plan: "Pro", source: "Active", limits: limits,
+                current: .init(endsAtMs: 2_000_000, method: "Stripe", storeEnvironment: environment))
+            XCTAssertEqual(plan.allowsStoreSubscription, environment == "Test")
+            XCTAssertFalse(plan.managesSubscription(environment: "Production", at: Date(timeIntervalSince1970: 1000)))
+        }
     }
 
     func testMembershipConfirmationAndUsageFailureHaveSeparatePresentation() {

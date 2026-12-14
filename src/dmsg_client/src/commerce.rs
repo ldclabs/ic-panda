@@ -905,6 +905,7 @@ fn contract_view(c: &TermDisplayV3) -> Json {
         "sns" => "Panda",
         "app_store" => "AppStore",
         "google_play" => "GooglePlay",
+        "stripe" => "Stripe",
         "promo" => "Promo",
         "compensation" => "Compensation",
         _ => "Other",
@@ -969,16 +970,26 @@ fn offers(
                          sku: String,
                          starts: u64,
                          ends: u64,
-                         methods: &[&str]|
+                         methods: &[&str],
+                         stripe_mode: Option<&str>,
+                         fallback: Option<(&str, Option<u64>)>|
              -> Result<Json> {
-                Ok(json!({
+                let mut item = json!({
                     "plan": plan,
                     "action": action,
                     "sku": sku,
                     "starts_at_ms": starts,
                     "ends_at_ms": ends,
                     "methods": methods,
-                }))
+                });
+                if let Some(mode) = stripe_mode {
+                    item["stripe_mode"] = mode.into();
+                }
+                if let Some((reason, from)) = fallback {
+                    item["fallback_reason"] = reason.into();
+                    item["fallback_at_ms"] = from.into();
+                }
+                Ok(item)
             };
             let wait = |reason: &str, from: Option<u64>| -> Result<Json> {
                 Ok(json!({
@@ -994,46 +1005,82 @@ fn offers(
                     sku,
                     now,
                     billing::next_year(now)?,
-                    &["Cash", "Panda"],
+                    &["Stripe", "Cash", "Panda"],
+                    Some("immediate"),
+                    None,
                 );
             };
-            // Store renewal is managed by its provider; do not start a parallel cash term.
+            // Store and Stripe renewals stay with their provider; do not start a parallel term.
             match c.source_kind.as_str() {
                 "app_store" => return wait("APP_STORE_MANAGED", None),
                 "google_play" => return wait("GOOGLE_PLAY_MANAGED", None),
+                "stripe" => return wait("STRIPE_MANAGED", None),
                 _ => {}
             }
             let same = c.plan_id == plan;
             let higher = price(&c.plan_id).is_some_and(|cents| p.price_cents > cents);
+            let from = c.expires_at_ms.saturating_sub(RENEWAL_WINDOW_MS);
             if higher && c.source_kind == "cash" {
+                let methods: &[&str] = if next.is_some() {
+                    &["Cash"]
+                } else {
+                    &["Stripe", "Cash"]
+                };
                 return offer(
                     "upgrade",
                     format!("upgrade-{sku}"),
                     now,
                     c.expires_at_ms,
-                    &["Cash"],
+                    methods,
+                    (next.is_none()).then_some("immediate"),
+                    None,
                 );
             }
             if next.is_some() {
                 return wait("RENEWAL_QUEUED", None);
             }
-            let from = c.expires_at_ms.saturating_sub(RENEWAL_WINDOW_MS);
-            if now < from {
-                let reason = match (same, higher) {
-                    (true, _) => "RENEWAL_WINDOW",
-                    // Only a cash term is upgraded midway.
-                    (false, true) => "UPGRADE_CASH_ONLY",
-                    (false, false) => "SWITCH_AT_RENEWAL",
-                };
-                return wait(reason, Some(from));
+            if higher && c.source_kind == "sns" {
+                return offer(
+                    "upgrade",
+                    sku,
+                    now,
+                    billing::next_year(now)?,
+                    &["Stripe"],
+                    Some("immediate"),
+                    Some(("UPGRADE_CASH_ONLY", Some(from))),
+                );
             }
+            let can_schedule = c.expires_at_ms >= now.saturating_add(48 * 3_600_000);
+            let stripe_mode = if can_schedule {
+                "scheduled"
+            } else {
+                "immediate"
+            };
             let action = if same { "renew" } else { "switch" };
+            if now < from {
+                let fallback_reason = if same {
+                    "RENEWAL_WINDOW"
+                } else {
+                    "SWITCH_AT_RENEWAL"
+                };
+                return offer(
+                    action,
+                    sku,
+                    c.expires_at_ms,
+                    billing::next_year(c.expires_at_ms)?,
+                    &["Stripe"],
+                    Some(stripe_mode),
+                    Some((fallback_reason, Some(from))),
+                );
+            }
             offer(
                 action,
                 sku,
                 c.expires_at_ms,
                 billing::next_year(c.expires_at_ms)?,
-                &["Cash", "Panda"],
+                &["Stripe", "Cash", "Panda"],
+                Some(stripe_mode),
+                None,
             )
         })
         .collect()
@@ -1155,12 +1202,21 @@ pub async fn plan_status<H: Hold>(h: &H, refresh: bool) -> Result<Json> {
     for card in &mut cards {
         if let Some(methods) = card["methods"].as_array_mut() {
             methods.retain(|m| {
-                matches!(m.as_str(), Some("Cash") if allows("cash"))
+                matches!(m.as_str(), Some("Stripe") if allows("stripe"))
+                    || matches!(m.as_str(), Some("Cash") if allows("cash"))
                     || matches!(m.as_str(), Some("Panda") if allows("sns"))
             });
             if methods.is_empty() {
+                let fallback_reason = card["fallback_reason"]
+                    .as_str()
+                    .unwrap_or("UNAVAILABLE")
+                    .to_owned();
+                let fallback_at = card["fallback_at_ms"].clone();
                 card["action"] = "unavailable".into();
-                card["reason"] = "UNAVAILABLE".into();
+                card["reason"] = fallback_reason.into();
+                if !fallback_at.is_null() {
+                    card["available_at_ms"] = fallback_at;
+                }
             }
         }
     }
@@ -1341,6 +1397,164 @@ pub async fn promo<H: Hold>(
                 return c.signed_get(&path);
             }
             c.signed_post(&path, domain, &payload, request_id)
+        })
+        .await?;
+    h.with(|c| {
+        ensure(
+            c.base()? == base && c.session_generation() == generation,
+            Error::PolicyStale,
+        )
+    })
+    .await?;
+    Ok(reply)
+}
+
+/// Read this account's Stripe billing availability and subscription status from the relay.
+///
+/// # Errors
+/// Returns `Error::Locked` while locked or relay errors on transport failure.
+pub async fn stripe_status<H: Hold>(h: &H) -> Result<Json> {
+    let (base, generation) = h
+        .with(|c| {
+            c.keys()?;
+            Ok((c.base()?, c.session_generation()))
+        })
+        .await?;
+    let path = format!("{base}/stripe/status");
+    let reply = h
+        .send(|c| {
+            ensure(
+                c.base()? == base && c.session_generation() == generation,
+                Error::PolicyStale,
+            )?;
+            c.signed_get(&path)
+        })
+        .await?;
+    h.with(|c| {
+        ensure(
+            c.base()? == base && c.session_generation() == generation,
+            Error::PolicyStale,
+        )
+    })
+    .await?;
+    Ok(reply)
+}
+
+/// Create a Stripe Hosted Checkout Session for `plan` (`Plus`, `Pro`, `Max`).
+/// Requires `FormalApprove` on the device; returns the Stripe checkout URL and session metadata.
+///
+/// # Errors
+/// Returns `Error::InvalidInput` for malformed parameters, `Error::Forbidden` without
+/// `FormalApprove`, or relay errors when checkout cannot open.
+pub async fn stripe_checkout<H: Hold>(
+    h: &H,
+    plan: &str,
+    interval: &str,
+    mode: &str,
+    request_id: &Hash,
+) -> Result<Json> {
+    let plan = match plan.to_ascii_lowercase().as_str() {
+        "plus" => "Plus",
+        "pro" => "Pro",
+        "max" => "Max",
+        _ => return Err(Error::InvalidInput("plan".into())),
+    };
+    let interval = match interval.to_ascii_lowercase().as_str() {
+        "year" | "annual" => "Year",
+        "month" | "monthly" => "Month",
+        _ => return Err(Error::InvalidInput("interval".into())),
+    };
+    let mode = match mode.to_ascii_lowercase().as_str() {
+        "immediate" => "immediate",
+        "scheduled" => "scheduled",
+        _ => return Err(Error::InvalidInput("mode".into())),
+    };
+    let (base, generation) = h
+        .with(|c| {
+            c.keys()?;
+            Ok((c.base()?, c.session_generation()))
+        })
+        .await?;
+    let path = format!("{base}/stripe/checkout");
+    let payload = json!({ "plan": plan, "interval": interval, "mode": mode });
+    let reply = h
+        .send(|c| {
+            ensure(
+                c.base()? == base && c.session_generation() == generation,
+                Error::PolicyStale,
+            )?;
+            c.signed_post(&path, "dmsg/stripe/checkout/v1", &payload, request_id)
+        })
+        .await?;
+    h.with(|c| {
+        ensure(
+            c.base()? == base && c.session_generation() == generation,
+            Error::PolicyStale,
+        )
+    })
+    .await?;
+    Ok(reply)
+}
+
+/// Open a Stripe Customer Portal session for managing an existing Stripe customer or subscription.
+///
+/// # Errors
+/// Returns `Error::InvalidInput` for an unknown flow or relay errors when no customer exists.
+pub async fn stripe_portal<H: Hold>(h: &H, flow: &str, request_id: &Hash) -> Result<Json> {
+    let flow = match flow.to_ascii_lowercase().as_str() {
+        "" | "manage" => "manage",
+        "upgrade" => "upgrade",
+        "payment_method" => "payment_method",
+        "cancel" => "cancel",
+        _ => return Err(Error::InvalidInput("flow".into())),
+    };
+    let (base, generation) = h
+        .with(|c| {
+            c.keys()?;
+            Ok((c.base()?, c.session_generation()))
+        })
+        .await?;
+    let path = format!("{base}/stripe/portal");
+    let payload = json!({ "flow": flow });
+    let reply = h
+        .send(|c| {
+            ensure(
+                c.base()? == base && c.session_generation() == generation,
+                Error::PolicyStale,
+            )?;
+            c.signed_post(&path, "dmsg/stripe/portal/v1", &payload, request_id)
+        })
+        .await?;
+    h.with(|c| {
+        ensure(
+            c.base()? == base && c.session_generation() == generation,
+            Error::PolicyStale,
+        )
+    })
+    .await?;
+    Ok(reply)
+}
+
+/// Ask the relay to reconcile any pending Stripe Checkout session or subscription and refresh quota.
+///
+/// # Errors
+/// Relay failures.
+pub async fn stripe_sync<H: Hold>(h: &H, request_id: &Hash) -> Result<Json> {
+    let (base, generation) = h
+        .with(|c| {
+            c.keys()?;
+            Ok((c.base()?, c.session_generation()))
+        })
+        .await?;
+    let path = format!("{base}/stripe/sync");
+    let payload = json!({});
+    let reply = h
+        .send(|c| {
+            ensure(
+                c.base()? == base && c.session_generation() == generation,
+                Error::PolicyStale,
+            )?;
+            c.signed_post(&path, "dmsg/stripe/sync/v1", &payload, request_id)
         })
         .await?;
     h.with(|c| {
@@ -2141,7 +2355,7 @@ mod google_play_purchase_tests {
             google_play_purchase_reason(&storage, &free, &PlayEnvironment::Production),
             Some("subscription_required")
         );
-        for method in ["AppStore", "Cash", "SNS"] {
+        for method in ["AppStore", "Cash", "SNS", "Stripe"] {
             assert_eq!(
                 google_play_purchase_reason(
                     &plan,

@@ -37,6 +37,9 @@ pub mod app_store;
 pub mod google_play;
 #[cfg(feature = "full")]
 mod signing;
+/// Stripe subscription and contract segment identities.
+#[cfg(feature = "full")]
+pub mod stripe;
 #[cfg(feature = "full")]
 pub use signing::*;
 

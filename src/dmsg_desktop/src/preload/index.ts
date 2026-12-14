@@ -36,6 +36,8 @@ const api: DesktopBridge = {
   grant: (invite, pairing) => unwrap(ipcRenderer.invoke('dmsg:grant', invite, pairing)),
   login: (origin, bind, options) => unwrap(ipcRenderer.invoke('dmsg:login', origin, bind === true, options)),
   openLogin: (url) => unwrap(ipcRenderer.invoke('dmsg:open-login', url)),
+  stripeCheckout: (params) => unwrap(ipcRenderer.invoke('dmsg:stripe-checkout', params)),
+  stripePortal: (flow) => unwrap(ipcRenderer.invoke('dmsg:stripe-portal', flow)),
   runtime: () => unwrap(ipcRenderer.invoke('dmsg:runtime')),
   filesAdd: (folder, dropped, directory, attach) => {
     if (dropped === undefined) return unwrap(ipcRenderer.invoke('dmsg:files-add', folder, null, directory === true, attach === true))

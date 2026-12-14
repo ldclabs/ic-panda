@@ -1163,15 +1163,16 @@ type Result_19 = variant { Ok : TermsDisplayV3; Err : TermsErrorV3 };
 type Result_2 = variant { Ok : vec Result_1; Err : Error };
 type Result_20 = variant { Ok : opt ProductReceipt; Err : Error };
 type Result_21 = variant { Ok : opt PromoReceipt; Err : Error };
-type Result_22 = variant { Ok : BillingOffer; Err : Error };
-type Result_23 = variant { Ok : CashTransferProgress; Err : Error };
-type Result_24 = variant { Ok : SettlementAsset; Err : Error };
-type Result_25 = variant { Ok : CheckoutQuote; Err : Error };
-type Result_26 = variant {
+type Result_22 = variant { Ok : opt StripeReceipt; Err : Error };
+type Result_23 = variant { Ok : BillingOffer; Err : Error };
+type Result_24 = variant { Ok : CashTransferProgress; Err : Error };
+type Result_25 = variant { Ok : SettlementAsset; Err : Error };
+type Result_26 = variant { Ok : CheckoutQuote; Err : Error };
+type Result_27 = variant {
   Ok : record { AppRegistration; opt ProductRegistration };
   Err : Error;
 };
-type Result_27 = variant { Ok : text; Err : text };
+type Result_28 = variant { Ok : text; Err : text };
 type Result_3 = variant { Ok : ProductReceipt; Err : Error };
 type Result_4 = variant { Ok : PromoReceipt; Err : Error };
 type Result_5 = variant { Ok : CashCancellationReceipt; Err : Error };
@@ -1381,6 +1382,121 @@ type StoreTransaction = record {
   // Apple has replaced this transaction with an upgrade; it cannot grant new rights.
   is_upgraded : opt bool;
 };
+// Independent Stripe admission policy; App Store and Google Play verifiers are
+// never implicitly admitted.
+type StripeConfig = record {
+  // Authorized Stripe verification service principals.
+  verifiers : vec principal;
+  // Primary Stripe environment (`Live` in production).
+  environment : StripeEnvironment;
+  // Governed Stripe Price mappings.
+  products : vec StripeProduct;
+  // Explicit opt-in for isolated test-mode subscriptions on a live instance.
+  accept_test : bool;
+};
+// Stripe Live and Test modes are isolated independently of business staging.
+type StripeEnvironment = variant {
+  // A real Stripe live-mode subscription.
+  Live;
+  // A Stripe test-mode subscription.
+  Test;
+};
+// Recurring billing cadence configured on the Stripe Price.
+type StripeInterval = variant {
+  // Annual recurring subscription.
+  Year;
+  // Monthly recurring subscription (reserved for future phases).
+  Month;
+};
+// One governed Stripe Price mapping. Price IDs never infer a dMsg tier by name.
+type StripeProduct = record {
+  // Entitlement controlled by governance.
+  kind : StripeProductKind;
+  // Disabling new purchases retains verification of existing subscriptions.
+  enabled : bool;
+  // Exact Stripe Price identifier (e.g. `price_...`).
+  price_id : text;
+};
+// Entitlement granted by a governed Stripe Price mapping.
+type StripeProductKind = variant {
+  // Reserved for future one-time storage add-ons bound to a base contract.
+  Storage : record {
+    // Governed dMsg storage product identifier.
+    product : blob;
+  };
+  // Auto-renewing base membership tier.
+  Plan : record {
+    // Recurring billing interval of the mapped Stripe Price.
+    interval : StripeInterval;
+    // Governed dMsg plan tier.
+    plan : PlanId;
+  };
+};
+// Authority-side reconciliation receipt, readable only by configured verifiers.
+type StripeReceipt = record {
+  // Last authoritative Stripe API check timestamp.
+  checked_at_ms : nat64;
+  // Stable contract/transaction identity for this segment.
+  transaction_id : blob;
+  // Original immutable recipient.
+  beneficiary : Beneficiary;
+  // Current observed Stripe state.
+  state : StripeState;
+  // Whether this receipt has delivered an entitlement.
+  delivered : bool;
+  // Last accepted verifier observation revision.
+  revision : nat64;
+  // Current billing period expiry.
+  expires_at_ms : nat64;
+};
+// Current Stripe subscription state observed from the Stripe API.
+// Scheduled cancellation (`cancel_at_period_end`) remains `Active` until the
+// paid period ends.
+type StripeState = variant {
+  // Subscription is paused; rights suspended.
+  Paused;
+  // Subscription is paid and active.
+  Active;
+  // Renewal payment failed; Stripe Smart Retries are running within grace.
+  PastDue;
+  // Retries exhausted and subscription is unpaid; rights suspended.
+  Unpaid;
+  // Current period was fully refunded or placed under chargeback dispute.
+  Revoked;
+  // Subscription ended or was canceled immediately.
+  Canceled;
+};
+// Verified Stripe subscription observation submitted by a governed verifier.
+// Raw Stripe subscription and customer identifiers remain off-chain.
+type StripeTransaction = record {
+  // Timestamp when the verifier read live state from the Stripe API.
+  checked_at_ms : nat64;
+  // Exact entitlement beneficiary bound when the subscription was created.
+  beneficiary : Beneficiary;
+  // Reserved for future storage add-ons bound to a base contract.
+  base_contract_id : opt blob;
+  // Inclusive start of this contract segment (equals `term_starts_at_ms` for
+  // new periods, or the upgrade timestamp for mid-period upgrades).
+  starts_at_ms : nat64;
+  // Billing period anchor (`items.data[0].current_period_start * 1000`).
+  term_starts_at_ms : nat64;
+  // Start of the `PastDue` window, used for the hard grace ceiling.
+  past_due_since_ms : opt nat64;
+  // Current verified subscription state.
+  state : StripeState;
+  // Domain-separated hash of `(environment, stripe_subscription_id)`.
+  subscription_hash : blob;
+  // Stripe Live or Test environment.
+  environment : StripeEnvironment;
+  // Exact Stripe Price ID observed on `subscription.items.data[0].price.id`.
+  price_id : text;
+  // Monotonic durable observation revision assigned per subscription.
+  revision : nat64;
+  // Immediate cancellation, full refund or dispute timestamp when applicable.
+  revoked_at_ms : opt nat64;
+  // Exclusive end of this billing period (`items.data[0].current_period_end * 1000`).
+  expires_at_ms : nat64;
+};
 // Open identifiers allow older readers to display future sources.
 type TermDisplayV3 = record {
   // Google Play subscription reference, never a purchase token.
@@ -1444,6 +1560,10 @@ service : (CommerceInit) -> {
   // is a durable rejection, so the settlement service can refund without waiting.
   apply_product_decision : (ProductDecision) -> (Result_3);
   apply_promo_grant : (PromoGrant) -> (Result_4);
+  apply_stripe_transaction : (StripeTransaction) -> (Result_1);
+  // Apply up to 64 verified Stripe observations in one update message, publishing
+  // the certified root once at the end when at least one leaf changes.
+  apply_stripe_transactions_batch : (vec StripeTransaction) -> (Result_2);
   cancel_cash_contract : (blob, blob, blob) -> (Result_5);
   cancel_checkout : (blob) -> (Result_6);
   check_checkout_funding : (blob, CashBlock) -> (Result_6);
@@ -1488,31 +1608,33 @@ service : (CommerceInit) -> {
   get_product_decision : (blob) -> (Result_20);
   get_promo_config : () -> (PromoConfig) query;
   get_promo_receipt : (blob) -> (Result_21);
+  get_stripe_config : () -> (opt StripeConfig) query;
+  get_stripe_receipt : (StripeEnvironment, blob) -> (Result_22) query;
   // Public, authenticated discovery. A paused configuration remains discoverable.
   integration_configuration_certificate : (text, opt text) -> (Result_13) query;
   list_catalogs : (opt nat64) -> (vec Catalog) query;
   open_checkout : (OpenCheckout) -> (Result_14);
-  prepare_account_subscription : (text, Beneficiary, text, blob) -> (Result_22);
+  prepare_account_subscription : (text, Beneficiary, text, blob) -> (Result_23);
   // Read-only preview variant of `prepare_account_subscription`. The returned offer is
   // still re-verified in consensus inside `open_checkout`.
   prepare_account_subscription_query : (text, Beneficiary, text, blob) -> (
-      Result_22,
+      Result_23,
     ) query;
-  process_checkout_transfer : (blob) -> (Result_23);
+  process_checkout_transfer : (blob) -> (Result_24);
   promo_stats : () -> (vec PromoCount) query;
   // Publish a reference price observed now; the price authority calls this routinely.
-  publish_settlement_price : (principal, nat, nat64) -> (Result_24);
-  quote_checkout : (BillingOffer, principal, Account) -> (Result_25);
+  publish_settlement_price : (principal, nat, nat64) -> (Result_25);
+  quote_checkout : (BillingOffer, principal, Account) -> (Result_26);
   // Read-only checkout quote preview for products whose `quote_authority` is this canister.
   // Clients still verify terms locally and `open_checkout` re-verifies in consensus.
   quote_checkout_query : (BillingOffer, principal, Account) -> (
-      Result_25,
+      Result_26,
     ) query;
   // Replicated response used by the pinned user home during exact approval.
-  read_integration_configuration : (text, opt text) -> (Result_26);
+  read_integration_configuration : (text, opt text) -> (Result_27);
   // Safe progress can be advanced without revealing the payer or private bill.
   reconcile_checkout : (blob) -> (Result_6);
-  reconcile_checkout_transfer : (blob, CashBlock) -> (Result_23);
+  reconcile_checkout_transfer : (blob, CashBlock) -> (Result_24);
   refresh_catalog : () -> (Catalog);
   refresh_entitlement : (Beneficiary) -> (Result_1);
   // Register or replace an app at the next config version. Every listed product
@@ -1539,27 +1661,29 @@ service : (CommerceInit) -> {
   set_google_play_config : (GooglePlayConfig) -> (Result);
   set_promo_config : (PromoConfig) -> (Result);
   set_settlement_price_authority : (principal) -> (Result);
+  set_stripe_config : (StripeConfig) -> (Result);
   settlement_assets : () -> (vec SettlementAssetView) query;
   // Bounded maintenance; funds, original-source refunds and idempotency survive archival.
   sweep_checkout_history : () -> (CheckoutHistorySweep);
-  validate_admin_add_user_home : (principal) -> (Result_27) query;
-  validate_admin_set_limits : (CommerceLimits) -> (Result_27) query;
-  validate_clear_settlement_price_authority : () -> (Result_27) query;
+  validate_admin_add_user_home : (principal) -> (Result_28) query;
+  validate_admin_set_limits : (CommerceLimits) -> (Result_28) query;
+  validate_clear_settlement_price_authority : () -> (Result_28) query;
   validate_publish_settlement_price : (principal, nat, nat64) -> (
-      Result_27,
+      Result_28,
     ) query;
-  validate_register_integration_app : (AppRegistration) -> (Result_27) query;
+  validate_register_integration_app : (AppRegistration) -> (Result_28) query;
   validate_register_integration_product : (ProductRegistration) -> (
-      Result_27,
+      Result_28,
     ) query;
-  validate_register_settlement_asset : (SettlementAsset) -> (Result_27) query;
-  validate_schedule_policy : (Catalog) -> (Result_27) query;
-  validate_set_admission_pause : (bool) -> (Result_27) query;
-  validate_set_app_store_config : (AppStoreConfig) -> (Result_27) query;
-  validate_set_google_play_config : (GooglePlayConfig) -> (Result_27) query;
-  validate_set_promo_config : (PromoConfig) -> (Result_27) query;
-  validate_set_settlement_price_authority : (principal) -> (Result_27) query;
-  validate_verify_settlement_asset : (principal, opt nat) -> (Result_27) query;
+  validate_register_settlement_asset : (SettlementAsset) -> (Result_28) query;
+  validate_schedule_policy : (Catalog) -> (Result_28) query;
+  validate_set_admission_pause : (bool) -> (Result_28) query;
+  validate_set_app_store_config : (AppStoreConfig) -> (Result_28) query;
+  validate_set_google_play_config : (GooglePlayConfig) -> (Result_28) query;
+  validate_set_promo_config : (PromoConfig) -> (Result_28) query;
+  validate_set_settlement_price_authority : (principal) -> (Result_28) query;
+  validate_set_stripe_config : (StripeConfig) -> (Result_28) query;
+  validate_verify_settlement_asset : (principal, opt nat) -> (Result_28) query;
   verify_billing_offer : (BillingOffer) -> (Result);
   // Check the ledger's live decimals, fee, standards and, outside Local, one
   // real transfer block before quotes may use it.

@@ -454,6 +454,8 @@ export const WINDOW_METHODS = new Set([
   'plan/refund_quote',
   'plan/panda',
   'plan/notice_ack',
+  'plan/stripe_status',
+  'plan/stripe_sync',
   'payer/status',
   'handle/price',
   'handle/mine',
@@ -615,6 +617,7 @@ const XID = /^[0-9a-v]{19}[0g]$/
 /** A `dmsg://` link as navigation: where to go, never what to do. */
 export type Link =
   | { route: 'redeem'; code: string }
+  | { route: 'billing'; outcome: 'success' | 'cancel' | 'return' }
   | { route: 'browsers'; account: string | null }
   | { route: 'request'; account: string; request: string }
   | { route: 'join'; invitation: string }
@@ -631,6 +634,10 @@ export function parseLink(url: string): Link | null {
   if (parsed.protocol === 'dmsg:' && parsed.host === 'redeem' && !parsed.username && !parsed.password && !parsed.search && !parsed.pathname) {
     const code = parsed.hash.slice(1)
     return /^[A-Za-z0-9-]{4,64}$/.test(code) ? { route: 'redeem', code } : null
+  }
+  if (parsed.protocol === 'dmsg:' && parsed.host === 'billing' && !parsed.username && !parsed.password && !parsed.search && !parsed.hash) {
+    const outcome = parsed.pathname.replace(/^\/+/, '')
+    return outcome === 'success' || outcome === 'cancel' || outcome === 'return' ? { route: 'billing', outcome } : null
   }
   if(parsed.protocol==='dmsg:'&&parsed.host==='wallet'&&!parsed.search&&!parsed.hash){
     const parts=parsed.pathname.split('/').filter(Boolean)
@@ -686,6 +693,26 @@ export function externalAllowed(url: string, login: string[], pairing: string[])
   }
   const page = `${parsed.origin}${parsed.pathname}`
   return login.includes(page) || pairing.some((p) => page === `${p}/v1/pair`)
+}
+
+/** Hosted Stripe Checkout URLs opened in the system browser (PCI SAQ-A boundary). */
+export function stripeCheckoutAllowed(url: string): boolean {
+  try {
+    const parsed = new URL(url)
+    return parsed.protocol === 'https:' && !parsed.username && !parsed.password && parsed.hostname === 'checkout.stripe.com'
+  } catch {
+    return false
+  }
+}
+
+/** Hosted Stripe Customer Portal URLs opened in the system browser. */
+export function stripePortalAllowed(url: string): boolean {
+  try {
+    const parsed = new URL(url)
+    return parsed.protocol === 'https:' && !parsed.username && !parsed.password && parsed.hostname === 'billing.stripe.com'
+  } catch {
+    return false
+  }
 }
 
 /** Exact destinations an approval window may open in the main window. */

@@ -78,6 +78,10 @@ pub const APP_STORE_LEASE_MS: u64 = DAY;
 /// this fallback lease.
 pub const GOOGLE_PLAY_LEASE_MS: u64 = DAY;
 
+/// Longest resource lease for Stripe subscriptions. Webhooks deliver renewals,
+/// upgrades, refunds and disputes directly; periodic checks refresh this fallback lease.
+pub const STRIPE_LEASE_MS: u64 = DAY;
+
 /// Longest resource lease for promotional and compensation grants. Revocation happens
 /// directly on this canister and recertifies the subject immediately, so a 7-day lease
 /// avoids daily refresh updates while bounding stale offline caches.
@@ -232,7 +236,9 @@ pub fn prune(s: &mut Subject, at: u64) -> Result<()> {
         // could still be replayed or legitimately restored after a refund reversal.
         let retain_store = matches!(
             c.source,
-            ContractSource::AppStore { .. } | ContractSource::GooglePlay { .. }
+            ContractSource::AppStore { .. }
+                | ContractSource::GooglePlay { .. }
+                | ContractSource::Stripe { .. }
         ) && c.expires_at_ms > month_start;
         if end <= month_start && !retain_store {
             let last = if c.source.is_sandbox() {
@@ -350,6 +356,8 @@ pub fn project(
         APP_STORE_LEASE_MS
     } else if matches!(source, Some(ContractSource::GooglePlay { .. })) {
         GOOGLE_PLAY_LEASE_MS
+    } else if matches!(source, Some(ContractSource::Stripe { .. })) {
+        STRIPE_LEASE_MS
     } else if matches!(source, Some(ContractSource::Sns { .. })) {
         PANDA_LEASE_MS
     } else if source.is_some_and(ContractSource::is_grant) {
@@ -381,6 +389,7 @@ pub fn project(
                     ContractSource::Sns { .. }
                         | ContractSource::AppStore { .. }
                         | ContractSource::GooglePlay { .. }
+                        | ContractSource::Stripe { .. }
                 )
                 && at >= c.qualified_until_ms)
         {

@@ -8,6 +8,7 @@ import {
   covers,
   DAY,
   daysLeft,
+  effectiveOffer,
   isTab,
   methodLabels,
   membershipState,
@@ -196,8 +197,45 @@ test('quote reuse respects both acceptance and funding deadlines and approval st
 
 test('an App Store term is named and waits for Apple without a date', () => {
   assert.equal(en.messages[methodLabels.AppStore], 'App Store')
+  assert.equal(en.messages[methodLabels.Stripe], 'Card (Stripe)')
+  assert.equal(en.messages[methodLabels.GooglePlay], 'Google Play')
   assert.ok(en.messages[waitLabels.APP_STORE_MANAGED])
+  assert.ok(en.messages[waitLabels.STRIPE_MANAGED])
+  assert.ok(en.messages[waitLabels.GOOGLE_PLAY_MANAGED])
   assert.doesNotMatch(en.messages[waitLabels.APP_STORE_MANAGED], /\{time\}/)
+  assert.doesNotMatch(en.messages[waitLabels.STRIPE_MANAGED], /\{time\}/)
+})
+
+test('effectiveOffer prioritizes Stripe when enabled and degrades cleanly when disabled or scheduled', () => {
+  const free = { plan: 'Pro', action: 'subscribe', methods: ['Stripe', 'Cash', 'Panda'], stripe_mode: 'immediate' }
+  assert.deepEqual(effectiveOffer(free, true, false).methods, ['Stripe', 'Cash', 'Panda'])
+  assert.deepEqual(effectiveOffer(free, false, false).methods, ['Cash', 'Panda'])
+  assert.equal(effectiveOffer(free, true, true).reason, 'STRIPE_SCHEDULED')
+
+  const stripeOnly = {
+    plan: 'Pro',
+    action: 'upgrade',
+    methods: ['Stripe'],
+    stripe_mode: 'immediate',
+    fallback_reason: 'UPGRADE_CASH_ONLY',
+    fallback_at_ms: now + DAY
+  }
+  assert.equal(effectiveOffer(stripeOnly, true, false).action, 'upgrade')
+  assert.deepEqual(effectiveOffer(stripeOnly, false, false), {
+    plan: 'Pro',
+    action: 'unavailable',
+    reason: 'UPGRADE_CASH_ONLY',
+    available_at_ms: now + DAY
+  })
+
+  const liveStripe = {
+    source: 'Active',
+    eligibility: 'Eligible',
+    lease_until_ms: now + DAY,
+    current: { method: 'Stripe', terminated_at_ms: null, store_environment: 'Live' }
+  }
+  assert.equal(canIssueGuestPass(liveStripe, now), true)
+  assert.equal(canIssueGuestPass({ ...liveStripe, current: { ...liveStripe.current, store_environment: 'Test' } }, now), false)
 })
 
 test('guest passes require an active, eligible, non-sandbox formal contract', () => {

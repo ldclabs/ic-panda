@@ -52,7 +52,9 @@ impl TryFrom<ContractSource> for ContractSourceV1 {
                 environment,
             },
             ContractSource::Compensation => Self::Compensation,
-            ContractSource::GooglePlay { .. } | ContractSource::Promo { .. } => {
+            ContractSource::GooglePlay { .. }
+            | ContractSource::Stripe { .. }
+            | ContractSource::Promo { .. } => {
                 return Err(Error::UnsupportedProtocol);
             }
         })
@@ -83,7 +85,9 @@ impl TryFrom<ContractSource> for ContractSourceV2 {
                 environment,
             },
             ContractSource::Compensation => Self::Compensation,
-            ContractSource::Promo { .. } => return Err(Error::UnsupportedProtocol),
+            ContractSource::Stripe { .. } | ContractSource::Promo { .. } => {
+                return Err(Error::UnsupportedProtocol);
+            }
         })
     }
 }

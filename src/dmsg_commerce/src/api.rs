@@ -118,6 +118,7 @@ fn inspect_message() {
         | "register_integration_product"
         | "set_app_store_config"
         | "set_google_play_config"
+        | "set_stripe_config"
         | "set_promo_config" => args.len() <= MAX_ADMIN_ARG && is_admin(),
         "publish_settlement_price" => {
             args.len() <= 512
@@ -134,6 +135,10 @@ fn inspect_message() {
         }
         "apply_google_play_transactions_batch" => {
             args.len() <= 192 * 1024 && crate::google_play::is_verifier(caller)
+        }
+        "apply_stripe_transaction" => args.len() <= 8 * 1024 && crate::stripe::is_verifier(caller),
+        "apply_stripe_transactions_batch" => {
+            args.len() <= 192 * 1024 && crate::stripe::is_verifier(caller)
         }
         "apply_promo_grant" | "check_guest_pass_issuer" => {
             args.len() <= 4 * 1024 && crate::promo::is_authorized(caller, false)

@@ -18,7 +18,7 @@ use dmsg_types::{Error, Result, integration::SettlementMethod};
 use serde_json::{Value, json};
 
 /// The methods this module serves.
-pub(crate) const METHODS: [&str; 110] = [
+pub(crate) const METHODS: [&str; 114] = [
     "email/can_queue",
     "email/job_draft",
     "email/return_draft",
@@ -124,6 +124,10 @@ pub(crate) const METHODS: [&str; 110] = [
     "plan/panda",
     "plan/notice_ack",
     "plan/discard",
+    "plan/stripe_status",
+    "plan/stripe_checkout",
+    "plan/stripe_portal",
+    "plan/stripe_sync",
     "handle/resolve",
     "handle/price",
     "handle/mine",
@@ -704,6 +708,35 @@ impl Daemon {
             "plan/refund_quote" => return commerce::plan_refund_quote(&h, &id()?).await,
             "plan/panda" => return commerce::plan_panda(&h).await,
             "plan/notice_ack" => return commerce::notice_ack(&h, &id()?).await,
+            "plan/stripe_status" => return commerce::stripe_status(&h).await,
+            "plan/stripe_checkout" => {
+                let request = if params["request_id"].is_null() {
+                    dmsg_types::Hash::new(dmsg_client::crypto::random_id())
+                } else {
+                    crate::params::hash(params, "request_id")?
+                };
+                let plan = text(params, "plan")?;
+                let interval = params["interval"].as_str().unwrap_or("Year");
+                let mode = params["mode"].as_str().unwrap_or("immediate");
+                return commerce::stripe_checkout(&h, &plan, interval, mode, &request).await;
+            }
+            "plan/stripe_portal" => {
+                let request = if params["request_id"].is_null() {
+                    dmsg_types::Hash::new(dmsg_client::crypto::random_id())
+                } else {
+                    crate::params::hash(params, "request_id")?
+                };
+                let flow = params["flow"].as_str().unwrap_or("manage");
+                return commerce::stripe_portal(&h, flow, &request).await;
+            }
+            "plan/stripe_sync" => {
+                let request = if params["request_id"].is_null() {
+                    dmsg_types::Hash::new(dmsg_client::crypto::random_id())
+                } else {
+                    crate::params::hash(params, "request_id")?
+                };
+                return commerce::stripe_sync(&h, &request).await;
+            }
             "payer/balance" => {
                 let ledger = candid::Principal::from_text(text(params, "ledger")?)
                     .map_err(|_| Error::InvalidInput("ledger".into()))?;
