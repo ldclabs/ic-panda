@@ -16,7 +16,7 @@
   import { ago, bridge, call, code, errorText, onChange, single, storageSize, units, when } from '../../rpc'
   import Operations from '../Operations.svelte'
   import { reviewApproval } from './approval'
-  import { deadlineOf, quoteDeadline, quoteExpired, moving, orderActions, orderState, refundOutcome, skuOf, type OrderAction } from './plan'
+  import { deadlineOf, quoteDeadline, quoteExpired, moving, orderActions, orderState, refundOutcome, skuOf, stripeRenewal, type OrderAction } from './plan'
 
   /**
    * Payments: the orders this device opened, newest first, each with what
@@ -42,6 +42,7 @@
   let payer = $state<any>(null)
   let payerReading = $state(false)
   let stripe = $state<any>(null)
+  const renewalLabel = $derived(stripeRenewal(stripe?.subscription))
   let errors = $state<Record<string, string>>({})
   let busy = $state(false)
   /** The order to cancel, with the refund's quote for the first purchase. */
@@ -320,15 +321,11 @@
         <button class={buttonClass('primary', 'sm')} disabled={busy} onclick={openStripePortal} data-testid="payments-stripe-portal">{t('manageBilling')}</button>
       {/snippet}
       {#if actionErrors.stripe}<Notice tone="danger">{actionErrors.stripe}</Notice>{/if}
-      {#if stripe.subscription}
+      {#if renewalLabel}
         <dl>
           <Fact label={t('plan')}>{stripe.subscription.plan}</Fact>
           <Fact label={t('renewal')}>
-            {stripe.subscription.status === 'trialing'
-              ? t('stripeScheduledNotice', { plan: stripe.subscription.plan, time: when(stripe.subscription.trial_end_ms ?? stripe.subscription.expires_at_ms) })
-              : stripe.subscription.cancel_at_period_end
-                ? t('stripeCancelsAt', { time: when(stripe.subscription.expires_at_ms) })
-                : t('stripeRenewsAt', { time: when(stripe.subscription.expires_at_ms) })}
+            {t(renewalLabel, { plan: stripe.subscription.plan, time: when(stripe.subscription.expires_at_ms) })}
           </Fact>
         </dl>
       {/if}

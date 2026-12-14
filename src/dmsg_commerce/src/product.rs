@@ -98,6 +98,20 @@ fn base_key(b: &Beneficiary) -> Hash {
     digest("dmsg/product/base/v2", b)
 }
 
+/// End the superseded product interval too. The original receipt and any
+/// PANDA commitment at membership keep their original terms.
+pub(crate) fn end_switched_term(b: &Beneficiary, id: Hash) {
+    let key = base_key(b);
+    BOOKS.with_borrow_mut(|books| {
+        if let Some(mut book) = books.load(key.as_slice())
+            && let Some(old) = book.contracts.iter_mut().find(|c| c.contract_id == id)
+        {
+            old.status = SubscriptionStatus::Terminated;
+            books.put(key.as_slice(), &book);
+        }
+    });
+}
+
 pub(crate) fn base_reserved(b: &Beneficiary, at: u64) -> bool {
     BOOKS.with_borrow(|t| {
         t.load(base_key(b).as_slice())
@@ -988,6 +1002,25 @@ pub(crate) fn observe(s: &mut Subject, view: &PandaClaimLease, at: u64) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn switched_cash_term_no_longer_blocks_future_checkout() {
+        use crate::checkout_model::fixture;
+        let decision = fixture::cash_decision();
+        let at = decision.offer.starts_at_ms;
+        let cash = contract(&decision, fixture::cash_source(&decision), 10, at).unwrap();
+        let owner = &decision.offer.beneficiary;
+        let mut book = ProductBook::new(owner.clone(), cash.business_revision);
+        let id = cash.contract_id;
+        book.contracts.push(cash);
+        let key = base_key(owner);
+        BOOKS.with_borrow_mut(|t| t.put(key.as_slice(), &book));
+        let current =
+            || BOOKS.with_borrow(|t| t.load(key.as_slice()).unwrap().current(at).cloned());
+        assert!(current().is_some());
+        end_switched_term(owner, id);
+        assert!(current().is_none());
+    }
 
     #[test]
     fn archive_only_removes_release_markers_for_its_exact_offer() {

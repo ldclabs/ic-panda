@@ -2066,8 +2066,6 @@ export default {
     stripeCancelsAt: 'Berakhir pada {time} · tidak ada tagihan lagi',
     stripeRenewsAt: 'Diperpanjang otomatis pada {time}',
     stripeScheduledNotice: 'Peralihan terjadwal ke {plan} melalui Stripe · tagihan pertama pada {time}.',
-    billingSuccessNotice: 'Pembayaran diterima. Memeriksa keanggotaan terbarumu…',
-    billingCancelNotice: 'Checkout dibatalkan. Tidak ada biaya yang ditagih.',
     billingReturnNotice: 'Kembali dari Stripe. Menyegarkan status langganan…',
     stripePaymentsSection: 'Penagihan kartu (Stripe)',
     stripePaymentsHint: 'Kelola langganan kartu, faktur, kuitansi, dan perpanjangan di portal penagihan Stripe.',

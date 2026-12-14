@@ -2076,8 +2076,6 @@ export default {
     stripeCancelsAt: '将于 {time} 到期后取消 · 不再扣费',
     stripeRenewsAt: '将于 {time} 自动续订',
     stripeScheduledNotice: '已预约通过 Stripe 切换至 {plan} · 首笔扣款日期：{time}。',
-    billingSuccessNotice: '已收到付款，正在同步最新会员状态…',
-    billingCancelNotice: '已取消结账，未产生任何扣款。',
     billingReturnNotice: '已从 Stripe 返回，正在刷新订阅状态…',
     stripePaymentsSection: '银行卡账单（Stripe）',
     stripePaymentsHint: '在 Stripe 托管账单门户中管理银行卡订阅、收据、发票与续订设置。',

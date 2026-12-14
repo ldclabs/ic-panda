@@ -337,6 +337,14 @@ fn an_app_store_term_offers_no_other_renewal_or_switch() {
     assert_eq!(panda_offers[1]["methods"], json!(["Stripe"]));
     assert_eq!(panda_offers[1]["stripe_mode"], "immediate");
     assert_eq!(panda_offers[1]["fallback_reason"], "UPGRADE_CASH_ONLY");
+
+    let mut expiring = contract(13, PlanId::Plus, NOW - 360 * DAY_MS, NOW + 5 * DAY_MS);
+    expiring.source_kind = "sns".into();
+    let renewal = offers(&catalog, Some(&expiring), None, NOW).unwrap();
+    assert_eq!(renewal[1]["methods"], json!(["Stripe", "Cash", "Panda"]));
+    assert_eq!(renewal[1]["action"], "switch");
+    assert_eq!(renewal[1]["stripe_mode"], "immediate");
+    assert_eq!(renewal[1]["starts_at_ms"], expiring.expires_at_ms);
 }
 
 /// A funding transfer sends the amount and its fee reserve, and the ledger

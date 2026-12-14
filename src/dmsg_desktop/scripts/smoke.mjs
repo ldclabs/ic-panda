@@ -2301,6 +2301,67 @@ smoke: try {
     console.log('Attachment limits passed: recent files, library picker, 100 MiB boundary, cloud-only exclusion, keyboard and locale/theme/width matrix')
     break smoke
   }
+  if (process.env.DMSG_DESKTOP_SMOKE === 'stripe') {
+    membership = 'cash'
+    termEnds = Date.now() + 7 * DAY
+    const link = 'https://checkout.stripe.com/c/pay/cs_test'
+    const originalPlan = methods['plan/status']
+    methods['plan/status'] = () => {
+      const plan = originalPlan()
+      for (const offer of plan.offers) {
+        offer.methods.unshift('Stripe')
+        offer.stripe_mode = offer.action === 'renew' ? 'scheduled' : 'immediate'
+      }
+      return plan
+    }
+    methods['plan/stripe_status'] = () => ({
+      enabled: true, has_customer: true, annual_plans: ['Plus', 'Pro'],
+      subscription: { status: 'canceled', plan: 'Plus', expires_at_ms: termEnds }
+    })
+    methods['plan/stripe_checkout'] = () => ({ url: link, session_id: 'cs_test', expires_at_ms: Date.now() + 60_000 })
+    methods['plan/stripe_sync'] = () => ({ synced: true, updated_commerce: false })
+    await main.evaluate(() => location.hash = '/plan')
+    await main.getByTestId('plan-stripe-portal').waitFor()
+    const press = async id => {
+      await main.getByTestId(id).focus()
+      await main.keyboard.press('Enter')
+    }
+    await press('plan-plus-renew')
+    await main.getByTestId('checkout-stripe-scheduled').waitFor()
+    await formMatrix(app, main, shots, 'stripe-scheduled', '[data-testid="checkout"]')
+    await main.keyboard.press('Escape')
+    await main.getByTestId('checkout').waitFor({state: 'hidden'})
+    let assetReads = 0
+    methods['plan/assets'] = () => { assetReads++; return [] }
+    await press('plan-max-upgrade')
+    await main.getByTestId('checkout-assets-error').waitFor()
+    assert.equal(await main.getByTestId('checkout-stripe').count(), 0)
+    await main.keyboard.press('Escape')
+    await main.getByTestId('checkout').waitFor({state: 'hidden'})
+    assert.equal(assetReads, 1)
+    await press('plan-pro-upgrade')
+    await main.getByTestId('checkout-stripe-immediate-switch').waitFor()
+    assert.equal(await main.getByTestId('checkout-pay').isDisabled(), true)
+    await formMatrix(app, main, shots, 'stripe-switch', '[data-testid="checkout"]')
+    await main.getByTestId('checkout-stripe-confirm-switch').focus()
+    await main.keyboard.press('Space')
+    await press('checkout-pay')
+    await main.getByTestId('checkout-stripe-waiting').waitFor()
+    assert.equal(latest('plan/stripe_checkout').params.mode, 'immediate')
+    assert.equal(await app.evaluate(() => globalThis.__opened.at(-1)), link)
+    await app.evaluate(({ app }) => app.emit('open-url', { preventDefault() {} }, 'dmsg://billing/success'))
+    await main.getByTestId('plan-billing-return').waitFor()
+    await waitFor(() => latest('plan/stripe_sync'))
+    assert.doesNotMatch(await main.getByTestId('plan-billing-return').innerText(), /payment received/i)
+    await press('plan-tab-payments')
+    const billing = main.getByTestId('plan-stripe-payments')
+    await billing.waitFor()
+    assert.doesNotMatch(await billing.innerText(), /renews automatically/i)
+    await formMatrix(app, main, shots, 'stripe-payments', '[data-testid="plan-stripe-payments"]')
+    assert.deepEqual(pageErrors, [])
+    console.log('Stripe checkout, keyboard confirmation, billing return and payment history passed')
+    break smoke
+  }
   if (process.env.DMSG_DESKTOP_SMOKE === 'membership-status') {
     membership = 'appstore'
     let membershipNotice = null

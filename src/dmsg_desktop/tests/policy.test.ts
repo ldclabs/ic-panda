@@ -199,6 +199,8 @@ test('billing links only navigate and Stripe external URLs are strictly allowlis
   assert.equal(WINDOW_METHODS.has('plan/stripe_portal'), false)
 
   assert.equal(stripeCheckoutAllowed('https://checkout.stripe.com/c/pay/cs_test_123'), true)
+  assert.equal(stripeCheckoutAllowed('https://checkout.stripe.com:8443/c/pay/cs_1'), false)
+  assert.equal(stripePortalAllowed('https://billing.stripe.com:8443/p/session/1'), false)
   for (const bad of ['http://checkout.stripe.com/c/pay/cs_1', 'https://billing.stripe.com/p/session/1', 'https://checkout.stripe.com.evil.test/x', 'https://u:p@checkout.stripe.com/x']) {
     assert.equal(stripeCheckoutAllowed(bad), false, bad)
   }

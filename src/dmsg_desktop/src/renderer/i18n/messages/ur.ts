@@ -2066,8 +2066,6 @@ export default {
     stripeCancelsAt: '{time} کو منسوخ ہو جائے گا · مزید کوئی چارج نہیں',
     stripeRenewsAt: '{time} کو خودکار تجدید',
     stripeScheduledNotice: 'Stripe کے ذریعے {plan} میں طے شدہ منتقلی · پہلی ادائیگی {time}۔',
-    billingSuccessNotice: 'ادائیگی موصول ہو گئی۔ آپ کی تازہ رکنیت کی جانچ ہو رہی ہے…',
-    billingCancelNotice: 'چیک آؤٹ منسوخ ہو گیا۔ کوئی رقم وصول نہیں کی گئی۔',
     billingReturnNotice: 'Stripe سے واپسی ہو گئی۔ سبسکرپشن کی حیثیت تازہ کی جا رہی ہے…',
     stripePaymentsSection: 'کارڈ بلنگ (Stripe)',
     stripePaymentsHint: 'Stripe بلنگ پورٹل میں کارڈ سبسکرپشنز، انوائسز، رسیدیں اور تجدید منظم کریں۔',

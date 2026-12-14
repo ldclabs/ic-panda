@@ -2066,8 +2066,6 @@ export default {
     stripeCancelsAt: 'Hủy vào {time} · không phát sinh thêm phí',
     stripeRenewsAt: 'Tự động gia hạn vào {time}',
     stripeScheduledNotice: 'Đã đặt lịch chuyển sang {plan} qua Stripe · lần trừ đầu tiên vào {time}.',
-    billingSuccessNotice: 'Đã nhận thanh toán. Đang kiểm tra gói hội viên mới…',
-    billingCancelNotice: 'Đã hủy thanh toán. Không có khoản phí nào bị trừ.',
     billingReturnNotice: 'Đã quay lại từ Stripe. Đang làm mới trạng thái gói…',
     stripePaymentsSection: 'Thanh toán thẻ (Stripe)',
     stripePaymentsHint: 'Quản lý gói đăng ký thẻ, hóa đơn, biên lai và gia hạn trong cổng thanh toán Stripe.',

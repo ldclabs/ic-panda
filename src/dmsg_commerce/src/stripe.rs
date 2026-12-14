@@ -398,6 +398,16 @@ fn get_stripe_config() -> Option<StripeConfig> {
     CONFIG.with_borrow(|c| c.get().0.clone())
 }
 
+pub(crate) fn checkout_enabled() -> bool {
+    !store::config(|c| c.paused)
+        && CONFIG.with_borrow(|c| {
+            c.get()
+                .0
+                .as_ref()
+                .is_some_and(|cfg| cfg.products.iter().any(|p| p.enabled))
+        })
+}
+
 fn fingerprint(transaction: &StripeTransaction) -> Hash {
     let mut facts = transaction.clone();
     facts.revision = 0;
@@ -417,6 +427,20 @@ fn eligible_state(t: &StripeTransaction) -> bool {
         | StripeState::Canceled
         | StripeState::Revoked => false,
     }
+}
+
+fn qualified_until(t: &StripeTransaction) -> u64 {
+    let until = t
+        .expires_at_ms
+        .min(t.checked_at_ms.saturating_add(model::STRIPE_LEASE_MS));
+    if t.state == StripeState::PastDue {
+        return until.min(
+            t.past_due_since_ms
+                .unwrap_or(0)
+                .saturating_add(PAST_DUE_GRACE_MS),
+        );
+    }
+    until
 }
 
 fn validate_transaction(
@@ -527,7 +551,7 @@ fn apply(
     let StripeProductKind::Plan { plan, .. } = kind else {
         return Err(Error::UnsupportedProtocol);
     };
-    let active = eligible_state(t) && receipt.replaced_at.is_none() && t.expires_at_ms > at;
+    let active = eligible_state(t) && receipt.replaced_at.is_none() && qualified_until(t) > at;
     let hard_stopped = matches!(t.state, StripeState::Canceled | StripeState::Revoked);
 
     if active && t.environment == StripeEnvironment::Live {
@@ -605,9 +629,7 @@ fn apply(
             let existing = &mut s.contracts[idx];
             existing.expires_at_ms = t.expires_at_ms;
             existing.observed_at_ms = t.checked_at_ms;
-            existing.qualified_until_ms = t
-                .expires_at_ms
-                .min(t.checked_at_ms.saturating_add(model::STRIPE_LEASE_MS));
+            existing.qualified_until_ms = qualified_until(t);
             if let Some(cut) = receipt.replaced_at {
                 existing.terminated_at_ms =
                     Some(existing.terminated_at_ms.unwrap_or(u64::MAX).min(cut));
@@ -662,9 +684,7 @@ fn apply(
                 terminated_at_ms: None,
                 eligibility: Eligibility::Eligible,
                 observed_at_ms: t.checked_at_ms,
-                qualified_until_ms: t
-                    .expires_at_ms
-                    .min(t.checked_at_ms.saturating_add(model::STRIPE_LEASE_MS)),
+                qualified_until_ms: qualified_until(t),
             },
             at,
         )?;
@@ -728,6 +748,15 @@ fn apply_one(
         Error::Forbidden,
     )?;
     let catalog = store::catalog(at);
+    let switched = subject
+        .active(transaction.starts_at_ms)
+        .filter(|c| {
+            matches!(
+                c.source,
+                ContractSource::Cash { .. } | ContractSource::Sns { .. }
+            )
+        })
+        .map(|c| c.contract_id);
     let (receipt, mut replaced) = apply(
         &mut subject,
         &transaction,
@@ -750,6 +779,13 @@ fn apply_one(
             .ok_or(Error::QuotaExceeded)?;
     }
     let view = model::project(home, &mut subject, &catalog, at, store::next_catalog_at(at))?;
+    if let Some(old) = switched
+        && transaction.environment == StripeEnvironment::Live
+        && receipt.delivered
+        && prior.as_ref().is_none_or(|r| !r.delivered)
+    {
+        crate::product::end_switched_term(&subject.beneficiary, old);
+    }
     replaced.sort_unstable();
     replaced.dedup();
     for old_id in replaced {
@@ -1013,6 +1049,38 @@ mod tests {
             revision: rev,
             checked_at_ms: NOW,
         }
+    }
+
+    #[test]
+    fn checkout_requires_an_enabled_price() {
+        setup();
+        assert!(checkout_enabled());
+        let mut config = get_stripe_config().unwrap();
+        for price in &mut config.products {
+            price.enabled = false;
+        }
+        CONFIG.with_borrow_mut(|c| c.set(Stored(Some(config))));
+        assert!(!checkout_enabled());
+        CONFIG.with_borrow_mut(|c| c.set(Stored(None)));
+        assert!(!checkout_enabled());
+    }
+
+    #[test]
+    fn past_due_refresh_cannot_extend_the_grace_deadline() {
+        setup();
+        let mut t = tx(8, "sub_grace", "price_plus_yr", StripeState::Active, 1);
+        apply_one(commerce(), t.clone(), NOW, false).unwrap();
+        let deadline = NOW + PAST_DUE_GRACE_MS;
+        t.state = StripeState::PastDue;
+        t.past_due_since_ms = Some(NOW);
+        t.checked_at_ms = deadline - HOUR;
+        t.revision += 1;
+        let (view, _) = apply_one(commerce(), t.clone(), t.checked_at_ms, false).unwrap();
+        assert_eq!(view.valid_until_ms, deadline);
+        t.checked_at_ms = deadline;
+        t.revision += 1;
+        let (view, _) = apply_one(commerce(), t, deadline, false).unwrap();
+        assert_eq!(view.source_status, SourceStatus::Suspended);
     }
 
     #[test]

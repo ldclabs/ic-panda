@@ -2066,8 +2066,6 @@ export default {
     stripeCancelsAt: '{time} に終了 · 今後の請求なし',
     stripeRenewsAt: '{time} に自動更新',
     stripeScheduledNotice: 'Stripe での {plan} への移行予約済み · 初回課金日：{time}。',
-    billingSuccessNotice: 'お支払いを受け付けました。最新のメンバーシップを確認しています…',
-    billingCancelNotice: '決済はキャンセルされました。課金は行われていません。',
     billingReturnNotice: 'Stripe から戻りました。サブスクリプション状態を更新しています…',
     stripePaymentsSection: 'カード請求（Stripe）',
     stripePaymentsHint: 'カードサブスクリプション、請求書、領収書、更新設定は Stripe 請求ポータルで管理できます。',

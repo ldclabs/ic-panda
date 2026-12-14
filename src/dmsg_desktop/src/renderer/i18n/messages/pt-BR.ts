@@ -2066,8 +2066,6 @@ export default {
     stripeCancelsAt: 'Cancela em {time} · sem novas cobranças',
     stripeRenewsAt: 'Renova automaticamente em {time}',
     stripeScheduledNotice: 'Mudança agendada para {plan} via Stripe · primeira cobrança em {time}.',
-    billingSuccessNotice: 'Pagamento recebido. Verificando sua assinatura atualizada…',
-    billingCancelNotice: 'Checkout cancelado. Nenhuma cobrança foi feita.',
     billingReturnNotice: 'Retornou do Stripe. Atualizando status da assinatura…',
     stripePaymentsSection: 'Cobrança no cartão (Stripe)',
     stripePaymentsHint: 'Gerencie assinaturas no cartão, faturas, recibos e renovações no portal do Stripe.',

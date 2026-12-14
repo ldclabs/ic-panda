@@ -34,7 +34,7 @@ pub fn transaction_id(transaction: &StripeTransaction) -> Hash {
 mod tests {
     use super::*;
     use candid::Principal;
-    use dmsg_types::{AccountId, billing::PlanId};
+    use dmsg_types::AccountId;
 
     #[test]
     fn stripe_ids_separate_environment_subscription_price_and_segment_start() {
@@ -78,6 +78,16 @@ mod tests {
         test_tx.environment = StripeEnvironment::Test;
         assert_ne!(id, transaction_id(&test_tx));
 
-        let _ = PlanId::Plus;
+        let mut sample = base;
+        sample.subscription_hash = subscription_hash(&StripeEnvironment::Live, "sub_123");
+        sample.price_id = "price_plus".into();
+        assert_eq!(
+            hex::encode(*sample.subscription_hash),
+            "3a6d13badcbd7cbbbafef298ebefe49e204b183eabbe23ec11b3184ad933e27b"
+        );
+        assert_eq!(
+            hex::encode(*transaction_id(&sample)),
+            "82ca226204f3c710fb66e878bca5b2fe88ed2b6dfeb1b14472e2461275aef1a0"
+        );
     }
 }

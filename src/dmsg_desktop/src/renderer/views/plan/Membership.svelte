@@ -19,7 +19,7 @@
   import { startLogin } from '../../shell/login.svelte'
   import Promotions from './Promotions.svelte'
   import Checkout from './Checkout.svelte'
-  import { canIssueGuestPass, daysLeft, effectiveOffer, eligibilityLabels, membershipState, methodLabels, offerLabels, refundOutcome, sourceLabels, waitLabels } from './plan'
+  import { canIssueGuestPass, daysLeft, effectiveOffer, eligibilityLabels, membershipState, methodLabels, offerLabels, refundOutcome, sameOffer, sourceLabels, stripeRenewal, waitLabels } from './plan'
 
   /**
    * The membership: the plan in force and its term, what it allows and what
@@ -55,7 +55,7 @@
   /** The first purchase's refund, quoted before it is confirmed. */
   let refund = $state<any>(null)
   /** One-shot notice shown after returning from Stripe Checkout or Portal. */
-  let returnBanner = $state<'success' | 'cancel' | 'return' | null>(null)
+  let returnBanner = $state(false)
   /** When this page last opened a payment: approval or Stripe return reads the plan anew. */
   let paidAt = 0
   let stripeOpenedAt = 0
@@ -72,16 +72,17 @@
   const canChoose = $derived(canManageMembership && !!catalog && !stale.catalog && !errors.catalog)
   const stripeEnabled = $derived(stripe?.enabled === true)
   const stripeSub = $derived(stripe?.subscription ?? null)
+  const renewalLabel = $derived(stripeRenewal(stripeSub))
   const stripeScheduled = $derived(stripeSub?.status === 'trialing')
   const stripePastDue = $derived(stripeSub?.status === 'past_due')
-  const stripeManaged = $derived(membership.active && !pending && current?.method === 'Stripe')
+  const stripeManaged = $derived(membership.active && !pending && current?.method === 'Stripe' && current?.store_environment !== 'Test')
   const offers = $derived(
     new Map<string, any>(
-      (plan?.offers ?? []).map((o: any) => [o.plan, effectiveOffer(o, stripeEnabled, stripeScheduled)])
+      (plan?.offers ?? []).map((o: any) => [o.plan, effectiveOffer(o, stripeEnabled, stripeScheduled, stripe?.annual_plans)])
     )
   )
   const buyingAvailable = $derived(canChoose && (!buying || (buying.kind === 'storage' ? plan.storage_available
-    : offers.get(buying.plan)?.sku === buying.sku && offers.get(buying.plan)?.action === buying.action)))
+    : sameOffer(buying, offers.get(buying.plan)))))
   const paid = $derived<any[]>((catalog?.plans ?? []).filter((p: any) => p.price_cents > 0))
   const packs = $derived<any[]>(catalog?.storage_products ?? [])
   const walletLimit = $derived(catalog?.plans?.find((p: any) => p.plan_id === plan?.plan)?.limits?.team_wallets)
@@ -202,21 +203,19 @@
   const openPortal = (flow: 'manage' | 'upgrade' | 'payment_method' | 'cancel' = 'manage') =>
     attempt(async () => {
       stripeOpenedAt = Date.now()
-      const res = await bridge(() => window.dmsg.stripePortal(flow))
-      if (!res.opened) {
-        toast(() => t('stripeReopenLink'))
-      }
+      await bridge(() => window.dmsg.stripePortal(flow))
     })
 
   $effect(() => {
     if (!billingReturn) return
     const outcome = billingReturn
     billingReturn = null
-    returnBanner = outcome
-    if (outcome === 'success' || outcome === 'return') {
-      paidAt = Date.now()
-      void syncStripeNow(true)
-    }
+    // Anyone can open a billing link. Only a refreshed plan confirms payment.
+    if (stripeOpenedAt) buying = null
+    stripeOpenedAt = 0
+    returnBanner = true
+    paidAt = Date.now()
+    void syncStripeNow(outcome !== 'cancel')
   })
 
   async function attempt(work: () => Promise<unknown>) {
@@ -353,17 +352,17 @@
     {#if plan}
       <Group class="mt-3">
         {#if current}<Fact label={t(pending ? 'recordedTerm' : 'term')} testid="plan-term">{when(current.term_starts_at_ms ?? current.starts_at_ms)} – {when(current.ends_at_ms)}</Fact>{/if}
-        {#if stripeManaged && stripeSub && stripeSub.status === 'active'}
+        {#if stripeManaged && renewalLabel && stripeSub.status === 'active'}
           <Fact label={t('renewal')} testid="plan-stripe-renewal">
-            {stripeSub.cancel_at_period_end ? t('stripeCancelsAt', { time: when(stripeSub.expires_at_ms) }) : t('stripeRenewsAt', { time: when(stripeSub.expires_at_ms) })}
+            {t(renewalLabel, { time: when(stripeSub.expires_at_ms) })}
           </Fact>
         {/if}
         {#each plan.addons ?? [] as addon (addon.order)}
           <Fact label={t('storagePack')}>+{storageSize(addon.storage_bytes)} · {t('until', { time: when(addon.expires_at_ms) })}</Fact>
         {/each}
-        {#if stripeScheduled && stripeSub}
+        {#if stripeScheduled && renewalLabel}
           <Fact label={t('renewal')} testid="plan-stripe-scheduled">
-            {t('stripeScheduledNotice', { plan: stripeSub.plan, time: when(stripeSub.trial_end_ms ?? stripeSub.expires_at_ms) })}
+            {t(renewalLabel, { plan: stripeSub.plan, time: when(stripeSub.trial_end_ms ?? stripeSub.expires_at_ms) })}
           </Fact>
         {:else if plan.next}
           <Fact label={t('renewal')} testid="plan-next">{plan.next.plan} · {when(plan.next.starts_at_ms)} – {when(plan.next.expires_at_ms)}</Fact>
@@ -375,9 +374,9 @@
   </section>
 
   {#if returnBanner}
-    <Notice tone={returnBanner === 'cancel' ? 'info' : 'ok'} icon="info" testid="plan-billing-return">
-      {t(returnBanner === 'success' ? 'billingSuccessNotice' : returnBanner === 'cancel' ? 'billingCancelNotice' : 'billingReturnNotice')}
-      {#snippet action()}<button class={buttonClass('subtle', 'xs')} onclick={() => (returnBanner = null)}>{t('close')}</button>{/snippet}
+    <Notice tone="info" icon="info" testid="plan-billing-return">
+      {t('billingReturnNotice')}
+      {#snippet action()}<button class={buttonClass('subtle', 'xs')} onclick={() => (returnBanner = false)}>{t('close')}</button>{/snippet}
     </Notice>
   {/if}
   {#if stripePastDue && stripeEnabled}
@@ -484,7 +483,9 @@
                 onclick={() => buy(p, offer)}
                 data-testid={`plan-${value}-${offer.action}`}>{t(offerLabels[offer.action] ?? 'subscribe')}</button
               >
-              {#if offer.action === 'upgrade'}
+              {#if offer.methods?.includes('Stripe') && offer.stripe_mode === 'immediate'}
+                <p class="text-caption text-faint">{t('methodStripe')} · {t('termStartsNow')}</p>
+              {:else if offer.action === 'upgrade'}
                 <p class="text-caption text-faint">{t('upgradeProrated')}</p>
               {:else if offer.action !== 'subscribe'}
                 <p class="text-caption text-faint">{t('startsAt', { time: when(offer.starts_at_ms) })}</p>

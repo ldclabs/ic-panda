@@ -2075,8 +2075,6 @@ export default {
     stripeCancelsAt: 'Se termine le {time} · aucun autre débit',
     stripeRenewsAt: 'Renouvellement automatique le {time}',
     stripeScheduledNotice: 'Passage programmé vers {plan} via Stripe · premier débit le {time}.',
-    billingSuccessNotice: 'Paiement reçu. Vérification de votre abonnement mis à jour…',
-    billingCancelNotice: 'Paiement annulé. Aucun montant n’a été débité.',
     billingReturnNotice: 'Retour depuis Stripe. Actualisation de votre abonnement…',
     stripePaymentsSection: 'Facturation par carte (Stripe)',
     stripePaymentsHint: 'Gérez vos abonnements par carte, factures, reçus et renouvellements dans le portail Stripe.',

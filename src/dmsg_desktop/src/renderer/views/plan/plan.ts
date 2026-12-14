@@ -86,13 +86,13 @@ export const waitLabels: Record<string, Label> = {
  * Resolve one plan card's offer against whether Stripe billing is enabled on
  * the relay and whether a scheduled Stripe switch (`trialing`) is already open.
  */
-export function effectiveOffer(offer: any, stripeEnabled: boolean, stripeScheduled = false): any {
+export function effectiveOffer(offer: any, stripeEnabled: boolean, stripeScheduled = false, annualPlans?: string[]): any {
   if (!offer || offer.action === 'unavailable') return offer
   if (stripeScheduled) {
     return { plan: offer.plan, action: 'unavailable', reason: 'STRIPE_SCHEDULED', available_at_ms: null }
   }
   const rawMethods: string[] = Array.isArray(offer.methods) ? offer.methods : []
-  const methods = stripeEnabled ? rawMethods : rawMethods.filter((m) => m !== 'Stripe')
+  const methods = stripeEnabled && (!annualPlans || annualPlans.includes(offer.plan)) ? rawMethods : rawMethods.filter((m) => m !== 'Stripe')
   if (!methods.length) {
     return {
       plan: offer.plan,
@@ -102,6 +102,18 @@ export function effectiveOffer(offer: any, stripeEnabled: boolean, stripeSchedul
     }
   }
   return { ...offer, methods }
+}
+
+/** A past subscription can remain in billing history after automatic renewal stops. */
+export function stripeRenewal(sub?: { status: string; cancel_at_period_end: boolean } | null): Label | null {
+  if (!sub || !['active', 'trialing'].includes(sub.status)) return null
+  if (sub.cancel_at_period_end) return 'stripeCancelsAt'
+  return sub.status === 'trialing' ? 'stripeScheduledNotice' : 'stripeRenewsAt'
+}
+
+export function sameOffer(opened: any, current: any): boolean {
+  return !!current && current.sku === opened.sku && current.action === opened.action &&
+    current.stripe_mode === opened.stripe_mode && JSON.stringify(current.methods) === JSON.stringify(opened.methods)
 }
 
 export type Tone = 'neutral' | 'forest' | 'gem' | 'warn' | 'danger' | 'ok'

@@ -2066,8 +2066,6 @@ export default {
     stripeCancelsAt: 'สิ้นสุดวันที่ {time} · ไม่มีการเรียกเก็บเงินเพิ่ม',
     stripeRenewsAt: 'ต่ออายุอัตโนมัติวันที่ {time}',
     stripeScheduledNotice: 'ตั้งเวลาสลับเป็น {plan} ผ่าน Stripe · เรียกเก็บครั้งแรกวันที่ {time}',
-    billingSuccessNotice: 'ได้รับการชำระเงินแล้ว กำลังตรวจสอบสถานะสมาชิกภาพล่าสุด…',
-    billingCancelNotice: 'ยกเลิกการชำระเงินแล้ว ไม่มีการเรียกเก็บเงิน',
     billingReturnNotice: 'กลับมาจาก Stripe แล้ว กำลังรีเฟรชสถานะการสมัคร…',
     stripePaymentsSection: 'การเรียกเก็บเงินผ่านบัตร (Stripe)',
     stripePaymentsHint: 'จัดการการสมัครสมาชิกผ่านบัตร ใบแจ้งหนี้ ใบเสร็จ และการต่ออายุในพอร์ทัลของ Stripe',

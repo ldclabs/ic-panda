@@ -500,8 +500,16 @@ fn display_terms(b: Beneficiary, at: u64) -> Result<TermsDisplayV3> {
             Some(ContractSource::AppStore { .. }) => allowed_actions.push("app_store"),
             Some(ContractSource::GooglePlay { .. }) => allowed_actions.push("google_play"),
             Some(ContractSource::Stripe { .. }) => allowed_actions.push("stripe"),
-            Some(_) => allowed_actions.extend(["stripe", "cash", "sns"]),
-            None => allowed_actions.extend(["stripe", "cash", "sns", "app_store", "google_play"]),
+            _ => {
+                if crate::stripe::checkout_enabled() && !product::base_reserved(&s.beneficiary, at)
+                {
+                    allowed_actions.push("stripe");
+                }
+                allowed_actions.extend(["cash", "sns"]);
+                if formal.is_none() {
+                    allowed_actions.extend(["app_store", "google_play"]);
+                }
+            }
         }
         if formal.is_some_and(|c| c.terminated_at_ms.is_none()) {
             allowed_actions.push("storage");

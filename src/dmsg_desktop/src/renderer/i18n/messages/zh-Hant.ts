@@ -2066,8 +2066,6 @@ export default {
     stripeCancelsAt: '將於 {time} 到期後取消 · 不再扣款',
     stripeRenewsAt: '將於 {time} 自動續訂',
     stripeScheduledNotice: '已預約透過 Stripe 切換至 {plan} · 首筆扣款日期：{time}。',
-    billingSuccessNotice: '已收到付款，正在同步最新會員狀態…',
-    billingCancelNotice: '已取消結帳，未產生任何扣款。',
     billingReturnNotice: '已從 Stripe 返回，正在重新整理訂閱狀態…',
     stripePaymentsSection: '銀行卡帳單（Stripe）',
     stripePaymentsHint: '在 Stripe 託管帳單入口網站中管理銀行卡訂閱、收據、發票與續訂設定。',

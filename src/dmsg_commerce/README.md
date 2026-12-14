@@ -4,7 +4,7 @@ dMsg 的商业服务 canister，承担三项职责：
 
 1. **集成注册表**：保存治理登记的应用（`AppRegistration`）和产品（`ProductRegistration`），并发布认证配置。`dmsg_user`、`membership` 和客户端都从这里读取。
 2. **通用现金结算**：为任何已登记产品收取 ckUSDC / ckUSDT。每个订单有独立的收款子账户，按账本分别记账，负责入金核验、原路退款和商户收入归集。结算部分不写死 dMsg 的收款方。
-3. **dMsg 账户产品**：作为产品 `dmsg` 的报价权威与适配器，提供年度套餐、现金升级和存储包，接受 `membership` 的 PANDA 全额抵扣决定，以及治理授权验证方提供的 Apple 和 Google Play 交易事实，并把合同投影成认证资源权益，以及 `dmsg_user` 使用的 UTC 月执行额度。
+3. **dMsg 账户产品**：作为产品 `dmsg` 的报价权威与适配器，提供年度套餐、现金升级和存储包，接受 `membership` 的 PANDA 全额抵扣决定，以及治理授权验证方提供的 Apple、Google Play 和 Stripe 交易事实，并把合同投影成认证资源权益，以及 `dmsg_user` 使用的 UTC 月执行额度。
 
 完整接口见 [dmsg_commerce.did](dmsg_commerce.did)。公开合同见 [commerce v2](../../docs/protocol/commerce.md) 与 [integration](../../docs/protocol/integration.md)；类型见 [integration_billing](../dmsg_types/src/integration_billing.rs)、[billing](../dmsg_types/src/billing.rs)；纯规则见 [commerce_v2](../dmsg_protocol/src/commerce_v2.rs) 与 [product_book](../dmsg_protocol/src/product_book.rs)。
 
@@ -160,11 +160,17 @@ Production 配置可通过 `accept_sandbox = opt true` 接受 Sandbox 年度套�
 - 交付在一条消息内写入合同、资源和回执。PANDA 交付前先读取 membership 的认领视图，核对报价、承诺期和资格；交付时还会向 `dmsg_user` 核对账户仍为 Active。只有调用账户或 membership 失败时结果才保持未知，其余交付失败都写入确定的拒绝回执，结算方据此退款。
 - 尚未开始的现金续期可以取消（见上）。PANDA 合同不可取消，在到期前也不能退出。
 
+### Stripe 订阅
+
+治理通过 `set_stripe_config` 登记验证方、环境与价格映射。验证方用 `apply_stripe_transaction` 或每批最多 64 条的 `apply_stripe_transactions_batch` 提交已核实的订阅状态，按环境和订阅摘要查询 `get_stripe_receipt`。客户标识与原始订阅号不上链。展示条款 v3 使用 `stripe`，旧版 v1/v2 遇到该来源返回 `UnsupportedProtocol`。只有配置已启用的价格、未暂停准入且基础套餐无预留时，符合条件的账户才会获得 Stripe 新购选项。
+
+正式 Stripe 订阅与其他正式商店订阅和未开始的续期互斥。立即切换会同步结束原现金或 PANDA 的资源合同及产品账本区间，原 PANDA 承诺仍按原期限执行。欠费宽限自首次欠费起最多 14 天，期间发放的租约也受该截止时间约束。退款或争议撤销权益后，恢复时不补发中断期间的额度。实现与本地回归见 [stripe.rs](src/stripe.rs)。
+
 ### 资源权益与执行额度
 
 - 受益主体（`Beneficiary`，其 authority 必须在 `user_homes` 中）保存当月及以后的合同、存储包、最后一次服务结束时间和最近一次视图。首次购买或获赠时创建主体，数量受 `max_subjects` 限制。
 - 从未购买或获赠的账户没有主体，也没有认证叶：`get_entitlement_batch` 返回不存在证明，配合认证目录即为 Free。`get_execution_entitlement` 对这类账户按目录和 user home 提供的账户创建时间直接计算，不写状态，租约版本为 0；已保存主体的第一次投影是版本 1。
-- `EntitlementView` 是合同的投影：当前基础档（没有有效合同时为 Free）加上有效的存储包。租约长度取决于权益能否被收回：首购现金退款窗口内的租约最长一小时；窗口外的现金、已到期和 Free 租约最长 30 天；App Store 与 Google Play 租约最长 24 小时（配合服务端通知与验证方刷新）；固定时长赠予/补偿租约最长 7 天（由本 canister 直接撤销并即时重认证）；PANDA 资格可能丢失，由 PANDA 支撑的租约不超过 3 天，也不超过 membership 的资格租约。所有租约都在下一个合同或存储包边界、下一个目录生效时间截止。资格不可核验时，视图截止时间等于签发时间，不会退化为可复用的 Free 租约。视图以 `entitlement_key(beneficiary)` 写入认证树；若重投影结果与现有视图语义一致且未推进 `valid_until_ms`（包括持续 `Unverifiable`/`Suspended`），则跳过 `lease_revision` 递增与认证树重写。
+- `EntitlementView` 是合同的投影：当前基础档（没有有效合同时为 Free）加上有效的存储包。租约长度取决于权益能否被收回：首购现金退款窗口内的租约最长一小时；窗口外的现金、已到期和 Free 租约最长 30 天；App Store、Google Play 与 Stripe 租约最长 24 小时（配合服务端通知与验证方刷新）；固定时长赠予/补偿租约最长 7 天（由本 canister 直接撤销并即时重认证）；PANDA 资格可能丢失，由 PANDA 支撑的租约不超过 3 天，也不超过 membership 的资格租约。所有租约都在下一个合同或存储包边界、下一个目录生效时间截止。资格不可核验时，视图截止时间等于签发时间，不会退化为可复用的 Free 租约。视图以 `entitlement_key(beneficiary)` 写入认证树；若重投影结果与现有视图语义一致且未推进 `valid_until_ms`（包括持续 `Unverifiable`/`Suspended`），则跳过 `lease_revision` 递增与认证树重写。
 - `refresh_entitlement` 在视图剩余不足 10 分钟、业务版本变化、目录切换或新增目录排期落入旧租约时重新投影，否则返回原视图。新增排期会截断刷新后的租约；仅目录变化沿用已核验资格，不额外读取 SNS。当前合同来自 PANDA 且需要续租时，先调用 membership 的 `refresh_panda_claim_lease`（滚动升级期间若旧版 membership 尚未提供该方法则自动回退到 `refresh_panda_claim`），它在同一个 10 分钟窗口内重新核验合格的认领：membership 返回 `Pending`、`QuotaExceeded`，或调用本身没有完成（membership 停止、`Unavailable`、`ExecutionUnknown`），都表示没有读取 SNS，原资格截止时间继续有效；目录变化仍会更新资源投影和租约版本，但不会延长资格。只有明确的否定答案把合同标为不可核验。两种情况都在 1 分钟内不再重试。
 - `get_execution_entitlement(beneficiary, month, account_created_at_ms)` 只接受该主体的 user home，返回视图和当月的 `MonthEntitlement`。当月按合同、资格暂停和实际生效的目录保留连续的真实片段，每段记录原费率和合同来源；资格暂停期间按 Free 计算，从账户创建时间开始积分，最后向下取整。单主体最多保留 64 份基础合同（其中沙盒合同最多 48 份，保留至少 16 个正式/赠予槽位）、每份合同首条暂停保底外加全主体最多 256 条额外暂停（单合同上限 128 条）与 256 个目录版本，限定每月最多 1,025 个片段。超过 64 段的月份需要先升级 user home 的额度校验。user home 最多缓存 1 小时，与资源租约长度无关。
 - 新老会员都可享受当前同档套餐更高的资源额度：`effective_limits` 取合同快照与当前目录的逐项较大值，执行额度只比较相同执行权重下的单位；合同价格、期限和 `plan_snapshot` 保持原样。月签名额度按目录实际生效时间分段折算，不追溯改写之前的片段，也不重置已用次数。已有账户刷新权益即可领取新额度，无需重新购买。
@@ -259,6 +265,9 @@ Production 配置可通过 `accept_sandbox = opt true` 接受 Sandbox 年度套�
 | 44、45 | 新版 `CompactCertMap::new_32`：85 B 内部节点与 65 B 叶子 slab（合计 150 B/叶） |
 |     46 | `PRODUCT_HISTORY`（40 B 定长键）：订单引用的不可变版本化 `ProductRegistration` 快照 |
 |     47 | `PRICE_ARCHIVE`（40 B 定长键）：仅在已提交订单引用时写入的 `SettlementAsset` 快照 |
+|     48 | Stripe 验证方、环境与价格映射 |
+|     49 | Stripe 订阅的最新观察与指纹 |
+|     50 | Stripe 合同分段与交付回执 |
 
 heap 保存配置缓存（含每 caller 限流表）、目录与已认证目录缓存、应用/产品/资产与版本快照缓存、调用 guard 和定时器/退避状态。新安装 canister 直接使用 `CompactCertMap::new_32`（`memory(44..=45)`）；从 schema 8 升级时，`post_upgrade` 先在线迁移最多 1,024 条叶子，更大规模由定时器每批 512 条增量双写迁移，核对 `len()` 与 `root_hash()` 完全一致后以 O(1) 清空旧 `memory(28..=29)` 并切换至 `Ready`。
 

@@ -9,6 +9,8 @@ import {
   DAY,
   daysLeft,
   effectiveOffer,
+  sameOffer,
+  stripeRenewal,
   isTab,
   methodLabels,
   membershipState,
@@ -210,6 +212,11 @@ test('effectiveOffer prioritizes Stripe when enabled and degrades cleanly when d
   const free = { plan: 'Pro', action: 'subscribe', methods: ['Stripe', 'Cash', 'Panda'], stripe_mode: 'immediate' }
   assert.deepEqual(effectiveOffer(free, true, false).methods, ['Stripe', 'Cash', 'Panda'])
   assert.deepEqual(effectiveOffer(free, false, false).methods, ['Cash', 'Panda'])
+  const disabled = effectiveOffer(free, true, false, ['Plus'])
+  assert.deepEqual(disabled.methods, ['Cash', 'Panda'])
+  assert.equal(sameOffer(free, disabled), false)
+  assert.equal(sameOffer(free, { ...free, stripe_mode: 'scheduled' }), false)
+  assert.equal(sameOffer(free, { ...free }), true)
   assert.equal(effectiveOffer(free, true, true).reason, 'STRIPE_SCHEDULED')
 
   const stripeOnly = {
@@ -253,4 +260,12 @@ test('guest passes require an active, eligible, non-sandbox formal contract', ()
   assert.equal(canIssueGuestPass({ ...base, source: 'Suspended', eligibility: 'Ineligible', current: { ...base.current, method: 'Panda' } }, now), false)
   assert.equal(canIssueGuestPass({ ...base, current: { ...base.current, terminated_at_ms: now + 1000 } }, now), false)
   assert.equal(canIssueGuestPass({ ...base, lease_until_ms: now }, now), false)
+})
+
+test('Stripe billing history never presents canceled or suspended payments as renewals', () => {
+  for (const status of ['canceled', 'revoked', 'past_due', 'unpaid', 'paused', 'incomplete']) {
+    assert.equal(stripeRenewal({status, cancel_at_period_end: false}), null)
+  }
+  assert.equal(stripeRenewal({status: 'active', cancel_at_period_end: false}), 'stripeRenewsAt')
+  assert.equal(stripeRenewal({status: 'trialing', cancel_at_period_end: true}), 'stripeCancelsAt')
 })

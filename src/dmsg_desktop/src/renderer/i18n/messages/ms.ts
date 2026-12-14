@@ -2066,8 +2066,6 @@ export default {
     stripeCancelsAt: 'Tamat pada {time} · tiada caj lanjut',
     stripeRenewsAt: 'Diperbaharui secara automatik pada {time}',
     stripeScheduledNotice: 'Pertukaran berjadual ke {plan} melalui Stripe · caj pertama pada {time}.',
-    billingSuccessNotice: 'Bayaran diterima. Menyemak keahlian dikemas kini…',
-    billingCancelNotice: 'Pembayaran dibatalkan. Tiada caj dikenakan.',
     billingReturnNotice: 'Kembali dari Stripe. Menyegar semula status langganan…',
     stripePaymentsSection: 'Pengebilan kad (Stripe)',
     stripePaymentsHint: 'Urus langganan kad, invois, resit dan pembaharuan di portal pengebilan Stripe.',

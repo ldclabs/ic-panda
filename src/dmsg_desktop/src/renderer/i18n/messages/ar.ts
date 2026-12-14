@@ -2075,8 +2075,6 @@ export default {
     stripeCancelsAt: 'يُلغى في {time} · دون رسوم إضافية',
     stripeRenewsAt: 'يتجدد تلقائيًا في {time}',
     stripeScheduledNotice: 'تحويل مجدول إلى {plan} عبر Stripe · أول خصم في {time}.',
-    billingSuccessNotice: 'تم استلام الدفع. جارٍ التحقق من عضويتك المحدّثة…',
-    billingCancelNotice: 'تم إلغاء الدفع. لم يُخصم أي مبلغ.',
     billingReturnNotice: 'تمت العودة من Stripe. جارٍ تحديث حالة الاشتراك…',
     stripePaymentsSection: 'فوترة البطاقة (Stripe)',
     stripePaymentsHint: 'أدر اشتراكات البطاقة والفواتير والإيصالات والتجديد عبر بوابة Stripe.',

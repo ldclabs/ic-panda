@@ -699,7 +699,7 @@ export function externalAllowed(url: string, login: string[], pairing: string[])
 export function stripeCheckoutAllowed(url: string): boolean {
   try {
     const parsed = new URL(url)
-    return parsed.protocol === 'https:' && !parsed.username && !parsed.password && parsed.hostname === 'checkout.stripe.com'
+    return parsed.protocol === 'https:' && !parsed.username && !parsed.password && parsed.host === 'checkout.stripe.com'
   } catch {
     return false
   }
@@ -709,7 +709,7 @@ export function stripeCheckoutAllowed(url: string): boolean {
 export function stripePortalAllowed(url: string): boolean {
   try {
     const parsed = new URL(url)
-    return parsed.protocol === 'https:' && !parsed.username && !parsed.password && parsed.hostname === 'billing.stripe.com'
+    return parsed.protocol === 'https:' && !parsed.username && !parsed.password && parsed.host === 'billing.stripe.com'
   } catch {
     return false
   }

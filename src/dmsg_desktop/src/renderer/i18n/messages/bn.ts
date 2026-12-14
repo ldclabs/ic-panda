@@ -2066,8 +2066,6 @@ export default {
     stripeCancelsAt: '{time}-এ বাতিল হবে · আর কোনো চার্জ নেই',
     stripeRenewsAt: '{time}-এ স্বয়ংক্রিয় নবায়ন',
     stripeScheduledNotice: 'Stripe-এ {plan}-এ নির্ধারিত পরিবর্তন · প্রথম চার্জ {time}।',
-    billingSuccessNotice: 'পেমেন্ট গৃহীত হয়েছে। আপনার আপডেট হওয়া সদস্যতা যাচাই করা হচ্ছে…',
-    billingCancelNotice: 'চেকআউট বাতিল হয়েছে। কোনো চার্জ করা হয়নি।',
     billingReturnNotice: 'Stripe থেকে ফিরে এসেছেন। সাবস্ক্রিপশন অবস্থা রিফ্রেশ করা হচ্ছে…',
     stripePaymentsSection: 'কার্ড বিলিং (Stripe)',
     stripePaymentsHint: 'Stripe বিলিং পোর্টালে কার্ড সাবস্ক্রিপশন, ইনভয়েস, রসিদ ও নবায়ন পরিচালনা করুন।',

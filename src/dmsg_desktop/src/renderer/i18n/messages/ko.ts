@@ -2066,8 +2066,6 @@ export default {
     stripeCancelsAt: '{time}에 종료 · 추가 청구 없음',
     stripeRenewsAt: '{time}에 자동 갱신',
     stripeScheduledNotice: 'Stripe를 통한 {plan} 전환 예약됨 · 첫 결제일: {time}.',
-    billingSuccessNotice: '결제가 접수되었습니다. 업데이트된 멤버십을 확인하는 중…',
-    billingCancelNotice: '결제가 취소되었습니다. 요금이 청구되지 않았습니다.',
     billingReturnNotice: 'Stripe에서 돌아왔습니다. 구독 상태를 새로고침하는 중…',
     stripePaymentsSection: '카드 결제 (Stripe)',
     stripePaymentsHint: 'Stripe 결제 포털에서 카드 구독, 인보이스, 영수증 및 갱신 설정을 관리하세요.',

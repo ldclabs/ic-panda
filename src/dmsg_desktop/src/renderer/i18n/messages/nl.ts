@@ -2066,8 +2066,6 @@ export default {
     stripeCancelsAt: 'Eindigt op {time} · geen verdere kosten',
     stripeRenewsAt: 'Verlengt automatisch op {time}',
     stripeScheduledNotice: 'Geplande overstap naar {plan} via Stripe · eerste afschrijving op {time}.',
-    billingSuccessNotice: 'Betaling ontvangen. Bijgewerkt lidmaatschap controleren…',
-    billingCancelNotice: 'Betaling geannuleerd. Er is niets in rekening gebracht.',
     billingReturnNotice: 'Terug van Stripe. Abonnementsstatus vernieuwen…',
     stripePaymentsSection: 'Kaartfacturering (Stripe)',
     stripePaymentsHint: 'Beheer kaartabonnementen, facturen, kwitanties en verlengingen in het Stripe-portaal.',

@@ -2075,8 +2075,6 @@ export default {
     stripeCancelsAt: 'Отменится {time} · без дальнейших списаний',
     stripeRenewsAt: 'Автопродление {time}',
     stripeScheduledNotice: 'Запланирован переход на {plan} через Stripe · первое списание {time}.',
-    billingSuccessNotice: 'Платёж получен. Проверяем обновлённую подписку…',
-    billingCancelNotice: 'Оплата отменена. Списания не было.',
     billingReturnNotice: 'Вы вернулись из Stripe. Обновляем статус подписки…',
     stripePaymentsSection: 'Оплата картой (Stripe)',
     stripePaymentsHint: 'Управляйте подписками по карте, счетами, квитанциями и продлением в портале Stripe.',

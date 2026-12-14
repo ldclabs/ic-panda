@@ -2075,8 +2075,6 @@ export default {
     stripeCancelsAt: 'Se cancela el {time} · sin más cobros',
     stripeRenewsAt: 'Se renueva automáticamente el {time}',
     stripeScheduledNotice: 'Cambio programado a {plan} con Stripe · primer cobro el {time}.',
-    billingSuccessNotice: 'Pago recibido. Comprobando tu membresía actualizada…',
-    billingCancelNotice: 'Pago cancelado. No se realizó ningún cargo.',
     billingReturnNotice: 'Has vuelto de Stripe. Actualizando el estado de tu suscripción…',
     stripePaymentsSection: 'Facturación con tarjeta (Stripe)',
     stripePaymentsHint: 'Gestiona suscripciones con tarjeta, facturas, recibos y renovaciones en el portal de Stripe.',

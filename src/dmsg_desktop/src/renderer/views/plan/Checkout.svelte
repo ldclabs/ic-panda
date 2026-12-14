@@ -107,12 +107,11 @@
       neuron = ''
       error = ''
       quoted = null
-      if (method === 'Cash' && !assets.length) void readAssets()
     })
   })
 
   $effect(() => {
-    if (offer && method === 'Cash' && !assets.length) untrack(() => void readAssets())
+    if (offer && method === 'Cash') untrack(() => { if (!assets.length) void readAssets() })
     if (offer && method === 'Panda') untrack(() => void readPanda())
   })
 
@@ -222,8 +221,8 @@
     } catch (e) {
       if (!current()) return
       if (method === 'Stripe') {
-        // Mint a fresh request_id after a definite refusal so the next click starts cleanly.
-        stripeRequestId = newRequestId()
+        // Retrying an uncertain checkout must reuse Stripe's idempotency key.
+        if (['INVALID_INPUT', 'FORBIDDEN', 'VERSION_CONFLICT'].includes(code(e))) stripeRequestId = newRequestId()
         error = errorText(e)
         return
       }
@@ -244,7 +243,12 @@
 
   async function reopenStripe() {
     if (!stripeSession?.url) return
-    await bridge(() => window.dmsg.openUrl(stripeSession!.url))
+    const opened = stripeSession
+    try {
+      await bridge(() => window.dmsg.openUrl(opened.url))
+    } catch (e) {
+      if (alive && stripeSession === opened) error = errorText(e)
+    }
   }
 
   function finishStripeWaiting() {
@@ -261,10 +265,10 @@
       ? ''
       : offer.kind === 'storage'
         ? t('storagePackTerm', { time: when(offer.until) })
-        : method === 'Stripe' && stripeMode === 'scheduled'
-          ? t('termStartsAt', { time: when(offer.starts_at_ms) })
+        : method === 'Stripe'
+          ? stripeMode === 'scheduled' ? t('termStartsAt', { time: when(offer.starts_at_ms) }) : t('termStartsNow')
           : offer.action === 'upgrade'
-            ? method === 'Stripe' ? t('termStartsNow') : t('upgradeTerm')
+            ? t('upgradeTerm')
             : offer.action === 'subscribe'
               ? t('termStartsNow')
               : t('termStartsAt', { time: when(offer.starts_at_ms) })
@@ -285,8 +289,9 @@
         <div class="grid gap-3" data-testid="checkout-stripe-waiting">
           <Notice tone="info" icon="info">
             <p class="font-medium">{t('stripeWaitingTitle')}</p>
-            <p class="mt-1">{t('stripeWaitingHint')}</p>
+            <p class="mt-1">{stripeSession.scheduled_start_ms ? t('stripeScheduledHint', { time: when(stripeSession.scheduled_start_ms) }) : t('stripeWaitingHint')}</p>
           </Notice>
+          {#if error}<Notice tone="danger">{error}</Notice>{/if}
           <div class="flex flex-wrap items-center gap-2">
             <button class={buttonClass('secondary', 'sm')} onclick={reopenStripe} data-testid="checkout-stripe-reopen">{t('stripeReopenLink')}</button>
             <CopyButton class={buttonClass('subtle', 'sm')} value={() => stripeSession?.url ?? ''} label={t('copy')} />
@@ -396,7 +401,7 @@
   {#snippet footer()}
     {#if stripeSession}
       <button class={buttonClass('secondary')} onclick={() => (offer = null)}>{t('close')}</button>
-      <button class={buttonClass('primary')} onclick={finishStripeWaiting} data-testid="checkout-stripe-check">{t('stripeCheckNow')}</button>
+      <button class={buttonClass('primary')} onclick={finishStripeWaiting} data-testid="checkout-stripe-check">{t(stripeSession.scheduled_start_ms ? 'refresh' : 'stripeCheckNow')}</button>
     {:else}
       <button class={buttonClass('secondary')} disabled={openingApproval} onclick={() => (offer = null)}>{t('cancel')}</button>
       <button class={buttonClass('primary')} disabled={busy || !canPay || (checkOrders && errorKey === selection)} aria-busy={busy} onclick={pay} data-testid="checkout-pay">

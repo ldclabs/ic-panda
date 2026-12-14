@@ -1039,7 +1039,7 @@ fn offers(
             if next.is_some() {
                 return wait("RENEWAL_QUEUED", None);
             }
-            if higher && c.source_kind == "sns" {
+            if higher && c.source_kind == "sns" && now < from {
                 return offer(
                     "upgrade",
                     sku,
@@ -1051,7 +1051,7 @@ fn offers(
                 );
             }
             let can_schedule = c.expires_at_ms >= now.saturating_add(48 * 3_600_000);
-            let stripe_mode = if can_schedule {
+            let stripe_mode = if can_schedule && !higher {
                 "scheduled"
             } else {
                 "immediate"

@@ -6,21 +6,6 @@
   let { kind }: { kind: 'success' | 'cancel' | 'return' } = $props()
 
   const deepLink = $derived(`dmsg://billing/${kind}`)
-  const titleKey = $derived(
-    kind === 'success'
-      ? 'billingSuccessTitle'
-      : kind === 'cancel'
-        ? 'billingCancelTitle'
-        : 'billingReturnTitle'
-  )
-  const leadKey = $derived(
-    kind === 'success'
-      ? 'billingSuccessLead'
-      : kind === 'cancel'
-        ? 'billingCancelLead'
-        : 'billingReturnLead'
-  )
-
   onMount(() => {
     // Drop any provider query parameters (such as session_id) immediately.
     if (window.location.search || window.location.hash) {
@@ -30,15 +15,14 @@
 </script>
 
 <svelte:head>
-  <title>{$t(titleKey)}</title>
+  <title>{$t('billingReturnTitle')}</title>
   <meta name="referrer" content="no-referrer" />
   <meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
 <UtilityPage>
-  <h1>{$t(titleKey)}</h1>
-  <p class="utility-lead">{$t(leadKey)}</p>
-  <p class="utility-note">{$t('billingReturnHint')}</p>
+  <h1>{$t('billingReturnTitle')}</h1>
+  <p class="utility-lead">{$t('billingReturnLead')}</p>
   <div class="actions">
     <a class="button primary" rel="noreferrer" href={deepLink}>{$t('commonOpenDesktop')}</a>
   </div>

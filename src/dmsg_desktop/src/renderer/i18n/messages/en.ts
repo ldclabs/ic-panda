@@ -2079,8 +2079,6 @@ const messages = {
   stripeCancelsAt: 'Cancels on {time} · no further charges',
   stripeRenewsAt: 'Renews automatically on {time}',
   stripeScheduledNotice: 'Scheduled switch to {plan} via Stripe · first charge on {time}.',
-  billingSuccessNotice: 'Payment received. Checking your updated membership…',
-  billingCancelNotice: 'Checkout canceled. No charge was made.',
   billingReturnNotice: 'Returned from Stripe. Refreshing your subscription status…',
   stripePaymentsSection: 'Card billing (Stripe)',
   stripePaymentsHint: 'Manage card subscriptions, invoices, receipts and renewals in Stripe’s hosted billing portal.',

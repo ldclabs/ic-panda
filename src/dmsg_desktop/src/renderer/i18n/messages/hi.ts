@@ -2066,8 +2066,6 @@ export default {
     stripeCancelsAt: '{time} को समाप्त होगा · आगे कोई शुल्क नहीं',
     stripeRenewsAt: '{time} को स्वतः नवीनीकरण',
     stripeScheduledNotice: 'Stripe के माध्यम से {plan} पर शेड्यूल स्विच · पहला शुल्क {time}।',
-    billingSuccessNotice: 'भुगतान प्राप्त हुआ। आपकी अपडेटेड सदस्यता जाँची जा रही है…',
-    billingCancelNotice: 'चेकआउट रद्द किया गया। कोई शुल्क नहीं लगा।',
     billingReturnNotice: 'Stripe से वापस आए। सदस्यता स्थिति रीफ़्रेश हो रही है…',
     stripePaymentsSection: 'कार्ड बिलिंग (Stripe)',
     stripePaymentsHint: 'Stripe के होस्टेड बिलिंग पोर्टल में कार्ड सदस्यता, चालान, रसीदें और नवीनीकरण प्रबंधित करें।',

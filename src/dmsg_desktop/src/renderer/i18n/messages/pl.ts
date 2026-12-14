@@ -2066,8 +2066,6 @@ export default {
     stripeCancelsAt: 'Kończy się {time} · bez dalszych opłat',
     stripeRenewsAt: 'Odnawia się automatycznie {time}',
     stripeScheduledNotice: 'Zaplanowane przejście na {plan} w Stripe · pierwsza płatność {time}.',
-    billingSuccessNotice: 'Płatność otrzymana. Sprawdzanie zaktualizowanego członkostwa…',
-    billingCancelNotice: 'Płatność anulowana. Nie pobrano opłaty.',
     billingReturnNotice: 'Powrót ze Stripe. Odświeżanie statusu subskrypcji…',
     stripePaymentsSection: 'Rozliczenia kartą (Stripe)',
     stripePaymentsHint: 'Zarządzaj subskrypcjami kartą, fakturami, potwierdzeniami i odnowieniami w portalu Stripe.',

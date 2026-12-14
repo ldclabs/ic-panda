@@ -544,14 +544,7 @@ handle('dmsg:stripe-portal', 'main', async (_event, flow?: unknown) => {
   if (!['manage', 'upgrade', 'payment_method', 'cancel'].includes(target)) throw new DaemonError('INVALID_INPUT', 'Portal flow')
   const started = (await daemon.call('plan/stripe_portal', { flow: target })) as { url: string }
   if (!stripePortalAllowed(started.url)) throw new DaemonError('INTEGRITY_FAILED', 'Unexpected Stripe portal URL')
-  let opened = false
-  try {
-    await shell.openExternal(started.url)
-    opened = true
-  } catch {
-    opened = false
-  }
-  return { ...started, opened }
+  await shell.openExternal(started.url)
 })
 /**
  * Files reach the daemon only by paths the person picked in a system dialog

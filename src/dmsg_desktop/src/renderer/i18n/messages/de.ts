@@ -2066,8 +2066,6 @@ export default {
     stripeCancelsAt: 'Endet am {time} · keine weiteren Abbuchungen',
     stripeRenewsAt: 'Verlängert sich automatisch am {time}',
     stripeScheduledNotice: 'Geplanter Wechsel zu {plan} über Stripe · erste Abbuchung am {time}.',
-    billingSuccessNotice: 'Zahlung erhalten. Aktualisierte Mitgliedschaft wird geprüft…',
-    billingCancelNotice: 'Checkout abgebrochen. Es wurde nichts berechnet.',
     billingReturnNotice: 'Von Stripe zurückgekehrt. Abonnementstatus wird aktualisiert…',
     stripePaymentsSection: 'Kartenzahlung (Stripe)',
     stripePaymentsHint: 'Verwalte Kartenabonnements, Rechnungen, Belege und Verlängerungen im Stripe-Abrechnungsportal.',

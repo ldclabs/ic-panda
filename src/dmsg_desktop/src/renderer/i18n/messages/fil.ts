@@ -2066,8 +2066,6 @@ export default {
     stripeCancelsAt: 'Magkakansela sa {time} · wala nang karagdagang singil',
     stripeRenewsAt: 'Awtomatikong magre-renew sa {time}',
     stripeScheduledNotice: 'Nakatakdang paglipat sa {plan} gamit ang Stripe · unang singil sa {time}.',
-    billingSuccessNotice: 'Natanggap ang bayad. Sinusuri ang updated mong membership…',
-    billingCancelNotice: 'Kinansela ang checkout. Walang siningil.',
     billingReturnNotice: 'Nakabalik mula sa Stripe. Nire-refresh ang status ng subscription…',
     stripePaymentsSection: 'Card billing (Stripe)',
     stripePaymentsHint: 'Pamahalaan ang mga card subscription, invoice, resibo at pag-renew sa Stripe billing portal.',

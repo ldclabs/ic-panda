@@ -2066,8 +2066,6 @@ export default {
     stripeCancelsAt: '{time} tarihinde iptal olur · ek ücret yok',
     stripeRenewsAt: '{time} tarihinde otomatik yenilenir',
     stripeScheduledNotice: 'Stripe ile {plan} planına planlı geçiş · ilk ödeme {time}.',
-    billingSuccessNotice: 'Ödeme alındı. Güncel üyeliğiniz kontrol ediliyor…',
-    billingCancelNotice: 'Ödeme iptal edildi. Herhangi bir ücret alınmadı.',
     billingReturnNotice: 'Stripe’tan dönüldü. Abonelik durumu yenileniyor…',
     stripePaymentsSection: 'Kart faturalandırması (Stripe)',
     stripePaymentsHint: 'Kart aboneliklerini, faturaları, makbuzları ve yenilemeleri Stripe portalında yönetin.',

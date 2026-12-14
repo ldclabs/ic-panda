@@ -2066,8 +2066,6 @@ export default {
     stripeCancelsAt: 'Si annulla il {time} · nessun altro addebito',
     stripeRenewsAt: 'Rinnovo automatico il {time}',
     stripeScheduledNotice: 'Passaggio programmato a {plan} via Stripe · primo addebito il {time}.',
-    billingSuccessNotice: 'Pagamento ricevuto. Controllo dello stato dell’abbonamento…',
-    billingCancelNotice: 'Checkout annullato. Nessun addebito effettuato.',
     billingReturnNotice: 'Tornato da Stripe. Aggiornamento dello stato dell’abbonamento…',
     stripePaymentsSection: 'Fatturazione con carta (Stripe)',
     stripePaymentsHint: 'Gestisci abbonamenti con carta, fatture, ricevute e rinnovi nel portale Stripe.',
