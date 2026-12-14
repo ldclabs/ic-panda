@@ -6,6 +6,35 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
+## [2.2.3] - 2026-12-14
+
+- Add Stripe annual card subscriptions (`Plus`, `Pro`, `Max`, USD pricing with
+  Stripe Adaptive Pricing) as the primary desktop payment method alongside
+  stablecoin Cash and PANDA, backed by the `dmsg_commerce` Stripe entitlement
+  adapter (24-hour fallback leases capped at the 14-day past-due grace
+  deadline, superseded Cash/PANDA product-book cleanup, and mutual exclusion
+  against store subscriptions and queued renewals starting at or after the
+  Stripe segment).
+- Open Stripe Hosted Checkout and Customer Billing Portal strictly in the
+  system browser through main-process IPC (`checkout.stripe.com` and
+  `billing.stripe.com` on default HTTPS ports, without exposing portal session
+  URLs to the renderer) and handle `dmsg://billing/{success,cancel,return}`
+  deep-link returns as navigation-only sync triggers with neutral status
+  banners and bounded backoff retries until refreshed membership confirms the
+  change. Add past-due recovery notices, Stripe billing management in
+  Membership and Payments, and 23-locale translations.
+- Support switching active Cash and PANDA memberships to Stripe — scheduled at
+  term end when at least 48 hours remain, or immediate mid-term takeover with
+  explicit checkbox confirmation — while preserving Cash and PANDA renewals
+  inside the renewal window (including when a scheduled Stripe switch is
+  canceled in Stripe), degrading cleanly when Stripe or individual annual plans
+  are disabled, keeping `Test` records isolated from formal offers, and
+  exposing `plan/stripe_status`, `plan/stripe_checkout`, `plan/stripe_portal`
+  and `plan/stripe_sync` across the daemon RPCs and `dmsg` CLI.
+- Use ThinLTO for native `dmsg` CLI release builds and local desktop runtime
+  preparation to stay within hosted runner memory budgets, and allow `main`
+  `workflow_dispatch` recovery publishing for already-pushed unpublished tags.
+
 ## [2.2.2] - 2026-12-13
 
 - Persist encrypted offline drafts and session-bound editor checkpoints across
@@ -1378,6 +1407,7 @@ The fixes below are also part of the `1.6.1-beta.1` source tag.
 
 The first release of the dMsg client.
 
+[2.2.3]: https://github.com/ldclabs/ic-panda/compare/2.2.2...2.2.3
 [2.2.2]: https://github.com/ldclabs/ic-panda/compare/2.2.1...2.2.2
 [2.2.1]: https://github.com/ldclabs/ic-panda/compare/2.2.0...2.2.1
 [2.2.0]: https://github.com/ldclabs/ic-panda/compare/2.1.1...2.2.0

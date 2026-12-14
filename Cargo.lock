@@ -1060,9 +1060,9 @@ dependencies = [
 
 [[package]]
 name = "autocfg"
-version = "1.5.1"
+version = "1.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
+checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "aws-lc-rs"
@@ -1252,9 +1252,9 @@ checksum = "5e764a1d40d510daf35e07be9eb06e75770908c27d411ee6c92109c9840eaaf7"
 
 [[package]]
 name = "bitcoin"
-version = "0.32.102"
+version = "0.32.103"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bb0ce8bd5baaa0d303a19915a6d93afed161f528654e42da2a7a97d05c59499a"
+checksum = "216beab02fbbdfbde7073de64f4bed519d3e8aa77c518630db67b2aea107be95"
 dependencies = [
  "base58ck",
  "bech32",
@@ -1666,9 +1666,9 @@ dependencies = [
 
 [[package]]
 name = "cbor2"
-version = "1.2.3"
+version = "1.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "770c1e61678e76ef9b62b3fba912fa6a33b469638d5217e84620900380ece45f"
+checksum = "b5f80eea168c19f5277952e42237493c95491f71f98e25e870c7e99a67301d36"
 dependencies = [
  "cbor2-derive",
  "serde",
@@ -1676,9 +1676,9 @@ dependencies = [
 
 [[package]]
 name = "cbor2-derive"
-version = "1.2.3"
+version = "1.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eea366cf380fde2a93be60b9287d4c607a7220c9778717ea37007ab24a626610"
+checksum = "4c92b44444c5bfb9da939c0a1b3a748c0f2faf9be36345e76737ea7ce4126001"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -1985,6 +1985,17 @@ name = "cose2"
 version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "54de76808d3762c3e9212dec301bec9edae1fee3b9f1ff824ebd314f33573ccf"
+dependencies = [
+ "cbor2",
+ "serde",
+ "serde_bytes",
+]
+
+[[package]]
+name = "cose2"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0efd207b41ef987ce4ce60775100c7955f73f613cbb976f1fef1dce32b38d9fc"
 dependencies = [
  "aes-gcm 0.11.1",
  "cbor2",
@@ -2540,7 +2551,7 @@ dependencies = [
 
 [[package]]
 name = "dmsg_cli"
-version = "2.2.2"
+version = "2.2.3"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -2592,7 +2603,7 @@ dependencies = [
  "bytes",
  "candid",
  "cbor2",
- "cose2",
+ "cose2 1.0.0",
  "dmsg_protocol",
  "dmsg_types",
  "ed25519-dalek 3.0.0",
@@ -2810,7 +2821,7 @@ dependencies = [
  "bs58",
  "candid",
  "cbor2",
- "cose2",
+ "cose2 1.0.0",
  "dmsg_types",
  "ed25519-dalek 3.0.0",
  "hex",
@@ -2930,7 +2941,7 @@ version = "0.4.10"
 dependencies = [
  "candid",
  "cbor2",
- "cose2",
+ "cose2 1.0.0",
  "dmsg_protocol",
  "ed25519-dalek 3.0.0",
  "hex",
@@ -2950,7 +2961,7 @@ dependencies = [
  "agent-protocols",
  "candid",
  "cbor2",
- "cose2",
+ "cose2 1.0.0",
  "dmsg_protocol",
  "dmsg_runtime",
  "dmsg_types",
@@ -4503,7 +4514,7 @@ dependencies = [
  "base64 0.23.1",
  "candid",
  "cbor2",
- "cose2",
+ "cose2 0.7.0",
  "crc32fast",
  "ed25519-dalek 3.0.0",
  "hex",
@@ -4723,7 +4734,7 @@ dependencies = [
  "aes-gcm 0.11.1",
  "candid",
  "cbor2",
- "cose2",
+ "cose2 0.7.0",
  "ed25519-dalek 3.0.0",
  "hkdf 0.13.0",
  "hmac 0.13.0",
@@ -4739,7 +4750,7 @@ dependencies = [
 
 [[package]]
 name = "ic_delegation_store"
-version = "3.4.0"
+version = "3.4.1"
 dependencies = [
  "candid",
  "cbor2",
@@ -4755,7 +4766,7 @@ dependencies = [
 
 [[package]]
 name = "ic_message_types"
-version = "3.4.0"
+version = "3.4.1"
 dependencies = [
  "candid",
  "ic-oss-types",
@@ -4766,7 +4777,7 @@ dependencies = [
 
 [[package]]
 name = "ic_name_identity"
-version = "3.4.0"
+version = "3.4.1"
 dependencies = [
  "candid",
  "cbor2",
@@ -4786,7 +4797,7 @@ dependencies = [
 
 [[package]]
 name = "ic_panda_luckypool"
-version = "3.4.0"
+version = "3.4.1"
 dependencies = [
  "base64 0.23.1",
  "candid",
@@ -4823,7 +4834,7 @@ dependencies = [
 
 [[package]]
 name = "ic_signin_with"
-version = "3.4.0"
+version = "3.4.1"
 dependencies = [
  "base64 0.23.1",
  "bs58",
@@ -5601,9 +5612,9 @@ dependencies = [
 
 [[package]]
 name = "mail-parser"
-version = "1.0.4"
+version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d8327f86a65209fd5f54006de983f5ee116135a85e6e529442c069adc098ae21"
+checksum = "7cf90f9a98c022f60db5c29f57aad3c844136cfd850dff03ddf4ddc692fea06d"
 dependencies = [
  "encodify",
  "encoding_rs",
