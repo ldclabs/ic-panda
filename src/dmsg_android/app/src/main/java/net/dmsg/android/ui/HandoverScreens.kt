@@ -145,11 +145,10 @@ import net.dmsg.android.core.*
     val state by client.state.collectAsStateWithLifecycle()
     val qr by client.qr.state.collectAsStateWithLifecycle()
     val local by client.accountWorkspace.local.state.collectAsStateWithLifecycle()
-    var now by remember { mutableStateOf(System.currentTimeMillis().toULong()) }
+    val now = rememberDeadlineClock(review.valueOrNull()?.expires)
     val focus = LocalFocusManager.current
     LaunchedEffect(qr.result) { client.qr.consume("handover-review")?.let(client.handovers::editToken) }
     LaunchedEffect(state.epoch) { client.accountWorkspace.local() }
-    LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis().toULong(); delay(1000) } }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(pagePadding()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (needsFresh) Notice(str(R.string.text_complete_the_wallet_approvals_then_generate_a_fresh_replacement_r_d0f4549))

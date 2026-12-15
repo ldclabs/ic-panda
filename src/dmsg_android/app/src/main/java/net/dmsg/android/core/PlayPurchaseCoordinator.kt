@@ -31,8 +31,12 @@ class PlayPurchaseCoordinator(private val client: ClientController, private val 
     private var reviewRevision = 0L
     private val eligible get() = active && client.state.value.unlocked && !client.state.value.concealed
 
-    fun start() {
-        if (active || !client.state.value.unlocked || client.state.value.concealed) return
+    fun start(eager: Boolean = true) {
+        if (!client.state.value.unlocked || client.state.value.concealed) return
+        if (active) {
+            if (eager && mutable.value.phase == PurchasePhase.IDLE) load()
+            return
+        }
         active = true
         if (!platform.available || !billing.available) { mutable.value = PurchaseView(PurchasePhase.UNAVAILABLE); return }
         observing = scope.launch {
@@ -54,7 +58,11 @@ class PlayPurchaseCoordinator(private val client: ClientController, private val 
                 }
             }
         }
-        load()
+        if (eager) load()
+        else scope.launch {
+            val pending = withContext(Dispatchers.IO) { runCatching { store.hasPending() }.getOrDefault(false) }
+            if (pending && eligible && mutable.value.phase == PurchasePhase.IDLE) load()
+        }
     }
     fun stop() {
         active = false; observing?.cancel(); observing = null; wake?.cancel(); wake = null

@@ -64,31 +64,40 @@ import net.dmsg.android.core.*
     var showingResults by remember { mutableStateOf(false) }
     val current = listing.valueOrNull()?.takeIf { it.folder == folder && it.query == preferences.query && it.trash == trash && it.favorites == preferences.favorites && it.tag == preferences.tag }
     val searchingQuery = preferences.query.isNotBlank()
-    val sortedFiles = current?.files.orEmpty().let { values -> when {
-        searchingQuery && preferences.sort == "name" -> values
-        preferences.sort == "updated" -> values.sortedByDescending { it.updatedAt }
-        preferences.sort == "size" -> values.sortedByDescending { it.size }
-        else -> values.sortedBy { it.name.lowercase() }
-    } }
-    val folders = if (preferences.favorites || preferences.tag != null) emptyList() else current?.folders.orEmpty().let { list ->
-        if (searchingQuery && preferences.sort == "name") list else list.sortedBy { it.name.lowercase() }
+    val sortedFiles = remember(current, searchingQuery, preferences.sort) {
+        current?.files.orEmpty().let { values -> when {
+            searchingQuery && preferences.sort == "name" -> values
+            preferences.sort == "updated" -> values.sortedByDescending { it.updatedAt }
+            preferences.sort == "size" -> values.sortedByDescending { it.size }
+            else -> values.sortedBy { it.name.lowercase() }
+        } }
     }
-    val all = folders.map { FileActionTarget(it.id, it.name, true) } + sortedFiles.map { FileActionTarget(it.id, it.name, false) }
-    val visible = all.take(preferences.limit)
+    val folders = remember(current, searchingQuery, preferences.favorites, preferences.tag, preferences.sort) {
+        if (preferences.favorites || preferences.tag != null) emptyList() else current?.folders.orEmpty().let { list ->
+            if (searchingQuery && preferences.sort == "name") list else list.sortedBy { it.name.lowercase() }
+        }
+    }
+    val all = remember(folders, sortedFiles) {
+        folders.map { FileActionTarget(it.id, it.name, true) } + sortedFiles.map { FileActionTarget(it.id, it.name, false) }
+    }
+    val visible = remember(all, preferences.limit) { all.take(preferences.limit) }
     fun selectVisible() {
         visible.filterNot { it.id in selection }.forEach { client.library.choose(it.id) }
     }
-    val filesById = sortedFiles.associateBy { it.id }
-    val matchedFoldersById = folders.associateBy { it.id }
-    val folderMap = tree.valueOrNull().orEmpty().associateBy { it.id }
+    val filesById = remember(sortedFiles) { sortedFiles.associateBy { it.id } }
+    val matchedFoldersById = remember(folders) { folders.associateBy { it.id } }
+    val treeValue = tree.valueOrNull()
+    val folderMap = remember(treeValue) { treeValue.orEmpty().associateBy { it.id } }
     val availableTags = tagsRead.valueOrNull().orEmpty()
-    val crumbs = buildList<LibraryFolder> {
-        var id = folder
-        while (id != "root" && size < 64 && none { it.id == id }) {
-            val next = folderMap[id] ?: break
-            add(next); id = next.parent
-        }
-    }.reversed()
+    val crumbs = remember(folder, folderMap) {
+        buildList<LibraryFolder> {
+            var id = folder
+            while (id != "root" && size < 64 && none { it.id == id }) {
+                val next = folderMap[id] ?: break
+                add(next); id = next.parent
+            }
+        }.reversed()
+    }
     fun start(actionName: String, targets: List<FileActionTarget>) {
         reviewed = targets; action = actionName
     }

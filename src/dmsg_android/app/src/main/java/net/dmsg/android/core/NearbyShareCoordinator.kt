@@ -314,11 +314,11 @@ class NearbyShareCoordinator(
         browsingValue.value = false
     }
 
-    private fun destination(offer: String?, peer: DiscoveredReceiver?): NearbyDestination {
+    private fun destination(offer: String?, peer: DiscoveredReceiver?, knownPeers: List<DiscoveredReceiver>): NearbyDestination {
         val text = offer?.trim()?.takeIf { it.isNotEmpty() }
         val receiver = peer ?: text?.let {
             val parsed = runCatching { Json.parseToJsonElement(nearbyParseOffer(it, null)).objectValue() }.getOrNull() ?: return@let null
-            peersValue.value.firstOrNull { row -> row.advert == parsed.text("advert") && row.pkHint == parsed.text("pk_hint") }
+            knownPeers.firstOrNull { row -> row.advert == parsed.text("advert") && row.pkHint == parsed.text("pk_hint") }
         }
         return NearbyDestination(text, receiver?.routes.orEmpty(), emptyList())
     }
@@ -328,8 +328,9 @@ class NearbyShareCoordinator(
         val stamp = client.currentStamp() ?: return
         val current = ++sequence
         errorValue.value = null
-        val target = destination(offer, peer)
+        val knownPeers = peersValue.value
         client.perform({ core ->
+            val target = destination(offer, peer, knownPeers)
             val staged = files.mapNotNull { it.staged }
             val result = if (staged.isNotEmpty()) {
                 check(staged.size == files.size) { "INVALID_INPUT" }
@@ -353,8 +354,9 @@ class NearbyShareCoordinator(
         val stamp = client.currentStamp() ?: return
         val current = ++sequence
         errorValue.value = null
-        val target = destination(offer, peer)
+        val knownPeers = peersValue.value
         client.perform({ core ->
+            val target = destination(offer, peer, knownPeers)
             parseNearbyStatus(
                 core.nearbySendVault(
                     destination = target,
@@ -441,7 +443,7 @@ class NearbyShareCoordinator(
         client.cancelOperation("nearby:send:start")
         client.cancelOperation("nearby:status")
         engine()?.let { core ->
-            core.nearbySendCancel()
+            scope.launch(Dispatchers.IO) { runCatching { core.nearbySendCancel() } }
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 receiveCommands.withLock { withContext(Dispatchers.IO) { runCatching { core.nearbyReceiveCancel() } } }
             }

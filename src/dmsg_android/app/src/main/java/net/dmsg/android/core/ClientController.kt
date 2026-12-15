@@ -93,8 +93,9 @@ class ClientController internal constructor(private val application: Application
     private var incomingConnect: ConnectLink? = null
     private var incomingConnectPresented: String? = null
     val accountDeletion = AccountDeletionCoordinator(this)
-    val deviceTransfers = DeviceTransferCoordinator(this, scope, DeviceDiscovery(application)) { engine?.transferCancel() }
-    val nearby = NearbyShareCoordinator(this, scope, DeviceDiscovery(application)) { engine }
+    private val discovery = DeviceDiscovery(application)
+    val deviceTransfers = DeviceTransferCoordinator(this, scope, discovery) { engine?.transferCancel() }
+    val nearby = NearbyShareCoordinator(this, scope, discovery) { engine }
     val handovers = HandoverCoordinator(this)
     val agents = AgentCoordinator(this)
     val wallets = WalletCoordinator(this)
@@ -561,7 +562,7 @@ class ClientController internal constructor(private val application: Application
             if (state.value.unlocked) { systemExports.start(); incoming.checkPending(); routePendingWorkspace() }
             return
         }
-        notices.start(); push.start(); purchases.start()
+        notices.start(); push.start(); purchases.start(eager = false)
         routePendingNotice()
         if (!state.value.unlocked) return
         synchronization.setAutomatic(syncPreferences[state.value.session?.account] ?: true)

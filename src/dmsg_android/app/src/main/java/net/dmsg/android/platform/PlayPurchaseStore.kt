@@ -17,6 +17,7 @@ private data class PaymentLedger(val accounts: List<PlayAccount> = emptyList(), 
 class PlayPurchaseStore(private val root: File, private val cipher: PurchaseSealer) {
     private val file get() = File(root, "purchases.sealed")
     init { check(root.mkdirs() || root.isDirectory) }
+    fun hasPending(): Boolean = synchronized(lock) { file.isFile && runCatching { read().pending.isNotEmpty() }.getOrDefault(true) }
     private fun read(): PaymentLedger {
         if (!file.exists()) return PaymentLedger()
         check(file.length() in 28..4L*1024*1024) { "PAYMENT_STORAGE_UNAVAILABLE" }

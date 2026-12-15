@@ -22,6 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import net.dmsg.android.core.*
 import net.dmsg.android.platform.*
 
@@ -171,15 +174,31 @@ import net.dmsg.android.platform.*
 @Composable private fun TrustedBrowsersDialog(close: () -> Unit) {
     val context = LocalContext.current
     val store = remember { TrustedBrowsers(context) }
-    val browsers = remember { AutofillTrust.browserCandidates(context) }
-    var changes by remember { mutableIntStateOf(0) }
+    val ioScope = rememberCoroutineScope()
+    var browsers by remember { mutableStateOf<List<Pair<BrowserTrust, Boolean>>?>(null) }
     var pending by remember { mutableStateOf<BrowserTrust?>(null) }
+    fun reload() {
+        ioScope.launch {
+            browsers = withContext(Dispatchers.IO) {
+                AutofillTrust.browserCandidates(context).map { it to store.trusted(it.packageName, it.fingerprints) }
+            }
+        }
+    }
+    LaunchedEffect(store) { reload() }
     AlertDialog(onDismissRequest = close, title = { Text(str(R.string.text_trusted_browsers_12e7452)) }, text = {
         Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(str(R.string.text_a_trusted_browser_may_request_any_selected_website_login_trust_on_d1fa443), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            key(changes) { browsers.forEach { browser ->
-                SelectionRow(browser.label, store.trusted(browser.packageName, browser.fingerprints), subtitle = browser.packageName) { value -> if (value) pending = browser else { store.set(browser, false); changes++ } }
-            } }
+            val list = browsers
+            if (list == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+            else list.forEach { (browser, trusted) ->
+                SelectionRow(browser.label, trusted, subtitle = browser.packageName) { value ->
+                    if (value) pending = browser
+                    else ioScope.launch {
+                        withContext(Dispatchers.IO) { store.set(browser, false) }
+                        reload()
+                    }
+                }
+            }
         }
     }, confirmButton = { TextButton(onClick = close) { Text(str(R.string.text_done_9ffd599)) } })
     pending?.let { browser ->
@@ -194,7 +213,16 @@ import net.dmsg.android.platform.*
                     Text(str(R.string.text_it_will_be_trusted_to_identify_websites_for_your_selected_passwor_1858444), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
-            confirmButton = { TextButton(onClick = { store.set(browser, true); changes++; pending = null }) { Text(str(R.string.text_trust_browser_f229c49)) } },
+            confirmButton = {
+                TextButton(onClick = {
+                    val chosen = browser
+                    pending = null
+                    ioScope.launch {
+                        withContext(Dispatchers.IO) { store.set(chosen, true) }
+                        reload()
+                    }
+                }) { Text(str(R.string.text_trust_browser_f229c49)) }
+            },
             dismissButton = { TextButton(onClick = { pending = null }) { Text(str(R.string.text_cancel_998b9c4)) } },
         )
     }

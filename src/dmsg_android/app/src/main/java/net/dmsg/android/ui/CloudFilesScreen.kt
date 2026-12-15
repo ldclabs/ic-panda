@@ -37,8 +37,10 @@ import net.dmsg.android.core.*
     val saved = inventory.valueOrNull()
     val current = saved?.items?.find { it.id == selected }
     LaunchedEffect(state.epoch) { client.cloudFiles.browse(false, refreshAfter = true) }
-    val entries = saved?.items.orEmpty().filter { query.isBlank() || it.name.orEmpty().contains(query, true) || it.path.joinToString("/").contains(query, true) }
-        .let { values -> when (sort) { "name" -> values.sortedBy { it.name.orEmpty().lowercase() }; "size" -> values.sortedByDescending { it.size }; else -> values.sortedByDescending { it.committedAt ?: it.createdAt } } }
+    val entries = remember(saved, query, sort) {
+        saved?.items.orEmpty().filter { query.isBlank() || it.name.orEmpty().contains(query, true) || it.path.joinToString("/").contains(query, true) }
+            .let { values -> when (sort) { "name" -> values.sortedBy { it.name.orEmpty().lowercase() }; "size" -> values.sortedByDescending { it.size }; else -> values.sortedByDescending { it.committedAt ?: it.createdAt } } }
+    }
     val refresh: @Composable () -> Unit = {
         IconButton(onClick = { client.cloudFiles.browse() }, enabled = inventory !is ReadState.Loading) {
             Icon(Icons.Outlined.Refresh, str(R.string.text_refresh_backup_list_3104cef))

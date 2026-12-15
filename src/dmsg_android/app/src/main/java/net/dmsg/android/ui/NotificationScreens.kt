@@ -20,6 +20,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import net.dmsg.android.core.*
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -242,23 +244,32 @@ private fun minuteTime(minutes: Int) = (minutes / 60).toString().padStart(2, '0'
     var query by remember { mutableStateOf("") }
     val locale = net.dmsg.android.platform.AppLanguage.locale()
     val current = draft?.global?.quiet?.timezone
-    val zones = remember(locale, current) {
-        val names = android.icu.text.TimeZoneNames.getInstance(locale)
-        val ids = java.util.TimeZone.getAvailableIDs().mapNotNull { android.icu.util.TimeZone.getCanonicalID(it) }
-            .filter { '/' in it || it == "UTC" }.toMutableSet()
-        current?.let(ids::add)
-        val sorter = java.text.Collator.getInstance(locale)
-        ids.map { id ->
-            val name = names.getExemplarLocationName(id) ?: id.substringAfterLast('/').replace('_', ' ')
-            val zone = java.util.TimeZone.getTimeZone(id)
-            Triple(id, name, zone.getDisplayName(false, java.util.TimeZone.LONG, locale))
-        }.sortedWith(compareBy<Triple<String, String, String>> { it.first != current }.thenComparator { a, b -> sorter.compare(a.second, b.second) })
+    var zones by remember(locale, current) { mutableStateOf<List<Triple<String, String, String>>?>(null) }
+    LaunchedEffect(locale, current) {
+        zones = withContext(Dispatchers.Default) {
+            val names = android.icu.text.TimeZoneNames.getInstance(locale)
+            val ids = java.util.TimeZone.getAvailableIDs().mapNotNull { android.icu.util.TimeZone.getCanonicalID(it) }
+                .filter { '/' in it || it == "UTC" }.toMutableSet()
+            current?.let(ids::add)
+            val sorter = java.text.Collator.getInstance(locale)
+            ids.map { id ->
+                val name = names.getExemplarLocationName(id) ?: id.substringAfterLast('/').replace('_', ' ')
+                val zone = java.util.TimeZone.getTimeZone(id)
+                Triple(id, name, zone.getDisplayName(false, java.util.TimeZone.LONG, locale))
+            }.sortedWith(compareBy<Triple<String, String, String>> { it.first != current }.thenComparator { a, b -> sorter.compare(a.second, b.second) })
+        }
+    }
+    val visible = remember(zones, query) {
+        val term = query.trim()
+        val list = zones.orEmpty()
+        if (term.isEmpty()) list
+        else list.filter { (id, city, region) -> id.contains(term, ignoreCase = true) || city.contains(term, ignoreCase = true) || region.contains(term, ignoreCase = true) }
     }
     Column(Modifier.fillMaxSize().padding(horizontal = pageMargin()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         WorkspaceSearchField(query, { query = it }, str(R.string.text_search_time_zones_e44910f), Modifier.padding(top = 8.dp))
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = pageMargin()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val visible = zones.filter { (id, city, region) -> listOf(id, city, region).any { it.contains(query.trim(), ignoreCase = true) } }
-            if (visible.isEmpty()) item { EmptyState(str(R.string.no_matches), icon = Icons.Outlined.Public) }
+            if (zones == null) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            else if (visible.isEmpty()) item { EmptyState(str(R.string.no_matches), icon = Icons.Outlined.Public) }
             items(visible, key = { it.first }) { (id, city, region) ->
                 Section {
                     ListItem(

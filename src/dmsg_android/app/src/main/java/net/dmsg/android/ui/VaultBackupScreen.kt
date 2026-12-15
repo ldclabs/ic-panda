@@ -53,17 +53,19 @@ private fun validBackupPassword(value: String, repeat: String): Boolean {
     var folder by remember(form.id) { mutableStateOf("root") }
     var chooseFolder by remember { mutableStateOf(false) }
     val inventory = form.view["inventory"] as? JsonObject
-    val rows = (inventory?.get("items") as? JsonArray)?.map { it.jsonObject }.orEmpty()
-    val preview = (form.view["items"] as? JsonArray)?.map { it.jsonObject }.orEmpty()
+    val rows = remember(inventory) { (inventory?.get("items") as? JsonArray)?.map { it.jsonObject }.orEmpty() }
+    val preview = remember(form.view) { (form.view["items"] as? JsonArray)?.map { it.jsonObject }.orEmpty() }
     var selection by remember(form.id, inventory) { mutableStateOf(rows.map { it.required("id") }.toSet()) }
     var picks by remember(form.id, preview) { mutableStateOf(preview.filter { it.required("status") == "new" }.map { it.requiredUInt("index") }.toSet()) }
-    val chosen = rows.filter { it.required("id") in selection }
-    val files = chosen.flatMap { it.getValue("files").jsonArray.map { f -> f.jsonPrimitive.content } }.distinct()
+    val chosen = remember(rows, selection) { rows.filter { it.required("id") in selection } }
+    val files = remember(chosen) { chosen.flatMap { it.getValue("files").jsonArray.map { f -> f.jsonPrimitive.content } }.distinct() }
     val fileInfo = inventory?.get("files") as? JsonObject
-    val missing = files.any { (fileInfo?.get(it) as? JsonObject)?.requiredFlag("available") != true }
-    val bytes = files.sumOf { id ->
-        val meta = (fileInfo?.get(id) as? JsonObject)?.get("meta") as? JsonObject
-        meta?.requiredUnsigned("size") ?: 0uL
+    val missing = remember(files, fileInfo) { files.any { (fileInfo?.get(it) as? JsonObject)?.requiredFlag("available") != true } }
+    val bytes = remember(files, fileInfo) {
+        files.sumOf { id ->
+            val meta = (fileInfo?.get(id) as? JsonObject)?.get("meta") as? JsonObject
+            meta?.requiredUnsigned("size") ?: 0uL
+        }
     }
     var processed by remember(form.id, working) { mutableStateOf(0uL) }
     LaunchedEffect(form.id, working) {
@@ -72,7 +74,9 @@ private fun validBackupPassword(value: String, repeat: String): Boolean {
             processed = controller.processedBytes(form.id)
         }
     }
-    val included = preview.filter { it.requiredUInt("index") in picks }.flatMap { it.getValue("files").jsonArray.filterNot { f -> f == JsonNull } }.distinct().size
+    val included = remember(preview, picks) {
+        preview.filter { it.requiredUInt("index") in picks }.flatMap { it.getValue("files").jsonArray.filterNot { f -> f == JsonNull } }.distinct().size
+    }
     LaunchedEffect(form.step) { if (form.step == "waiting") controller.approved() }
     LaunchedEffect(form.failure) { if (form.failure == "INTEGRITY_FAILED") password = "" }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {

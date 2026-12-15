@@ -16,15 +16,20 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import net.dmsg.android.core.*
 import net.dmsg.core.MessageItem
 
 @Composable fun MessageAttachmentRow(client: ClientController, channel: String, message: MessageItem, onPreview: () -> Unit = {}) {
-    val states by client.messageAttachments.states.collectAsStateWithLifecycle()
+    val attachmentKey = remember(channel, message.sequence) { client.messageAttachments.key(channel, message.sequence) }
+    val currentState by remember(client, attachmentKey) {
+        client.messageAttachments.states.map { it[attachmentKey] }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(client.messageAttachments.states.value[attachmentKey])
+    val current = currentState
     val revision by client.messageAttachments.revision.collectAsStateWithLifecycle()
-    val state by client.state.collectAsStateWithLifecycle()
-    val current = states[client.messageAttachments.key(channel, message.sequence)]
-    LaunchedEffect(channel, message.sequence, state.epoch, revision, message.attachmentDeleted) { client.messageAttachments.observe(channel, message) }
+    val epoch by remember(client) { client.state.map { it.epoch }.distinctUntilChanged() }.collectAsStateWithLifecycle(client.state.value.epoch)
+    LaunchedEffect(channel, message.sequence, epoch, revision, message.attachmentDeleted) { client.messageAttachments.observe(channel, message) }
     DisposableEffect(channel, message.sequence) { onDispose { client.messageAttachments.release(channel, message.sequence) } }
     Column(Modifier.widthIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (message.attachmentMime == "application/vnd.dmsg.secret-package") {
@@ -49,9 +54,11 @@ import net.dmsg.core.MessageItem
                     TextButton(onClick = { client.messageAttachments.cancel(channel, message) }) { Text(str(R.string.text_cancel_download_1a40278)) }
                 }
                 current?.file != null -> {
-                    current.thumbnail?.let {
+                    val thumbnail = current.thumbnail
+                    val image = remember(thumbnail) { thumbnail?.asImageBitmap() }
+                    image?.let {
                         Image(
-                            bitmap = it.asImageBitmap(),
+                            bitmap = it,
                             contentDescription = message.attachmentName,
                             modifier = Modifier.fillMaxWidth().heightIn(max = 180.dp).clip(MaterialTheme.shapes.small).clickable(onClick = onPreview),
                             contentScale = ContentScale.Fit,

@@ -89,14 +89,13 @@ import net.dmsg.core.PasskeyOperation
 @Composable fun RecoveryScreen(client: ClientController, expectedDigest: String? = null) {
     val session by client.state.collectAsStateWithLifecycle()
     val recovery by client.account.recovery.state.collectAsStateWithLifecycle()
-    var now by remember { mutableStateOf(System.currentTimeMillis().toULong()) }
     var confirm by remember { mutableStateOf(false) }
     var confirmResetRoot by remember { mutableStateOf(false) }
     var resetRootAcknowledged by remember { mutableStateOf(false) }
     var pqKitCard by remember { mutableStateOf("") }
     val value = recovery.valueOrNull()
+    val now = rememberDeadlineClock(value?.pending?.executeAfter, value?.pending?.expiresAt)
     LaunchedEffect(session.epoch) { client.account.recovery() }
-    LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis().toULong() } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(pagePadding()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ReadFeedback(recovery, client.account::recovery)
         Notice(

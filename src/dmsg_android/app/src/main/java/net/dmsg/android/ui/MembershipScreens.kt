@@ -24,15 +24,9 @@ import net.dmsg.android.platform.localizedNumber
 import net.dmsg.android.platform.str
 import net.dmsg.android.platform.numericExpression
 
-@Composable private fun membershipTime(): ULong {
-    var now by remember { mutableStateOf(System.currentTimeMillis().toULong()) }
-    LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis().toULong(); kotlinx.coroutines.delay(1000) } }
-    return now
-}
-
 @Composable fun MembershipBadge(client: ClientController) {
     val plan by client.membership.plan.state.collectAsStateWithLifecycle()
-    val now = membershipTime()
+    val now = rememberDeadlineClock(plan.valueOrNull()?.lease)
     LaunchedEffect(Unit) { if (plan is ReadState.Idle) client.membership.loadPlan() }
     val current = plan.verifiedPlan(now)
     FilledTonalButton(onClick = { client.navigation.push(Route("membership")) },
@@ -49,7 +43,7 @@ import net.dmsg.android.platform.numericExpression
     val catalog by membership.catalog.state.collectAsStateWithLifecycle()
     val usage by membership.usage.state.collectAsStateWithLifecycle()
     val state by client.state.collectAsStateWithLifecycle()
-    val now = membershipTime()
+    val now = rememberDeadlineClock(plan.valueOrNull()?.lease, usage.valueOrNull()?.execution?.validUntil)
     LaunchedEffect(state.epoch, comparison) {
         if (comparison) {
             if (catalog is ReadState.Idle) membership.loadCatalog()

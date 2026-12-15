@@ -274,8 +274,8 @@ import net.dmsg.android.core.*
     val summary = remember(form.invitation) { ChannelInvitation.parse(form.invitation) }
     var editingInvitation by remember { mutableStateOf(false) }
     val working = state.working("channel:setup")
-    var now by remember { mutableStateOf(System.currentTimeMillis().toULong()) }
-    LaunchedEffect(Unit) { client.channels.loadCreations(); while (true) { kotlinx.coroutines.delay(1000); now = System.currentTimeMillis().toULong() } }
+    val now = rememberDeadlineClock(summary?.takeIf { form.joining }?.expiresAt)
+    LaunchedEffect(Unit) { client.channels.loadCreations() }
     LaunchedEffect(qr.result) { client.qr.consume("channel-join")?.let { client.channels.editSetup(form.copy(joining = true, invitation = it)) } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(pagePadding()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SegmentedChoice(listOf(str(R.string.text_create_7570cfc), str(R.string.text_join_5f4ca2d)), if (form.joining) 1 else 0, enabled = !working) { index ->

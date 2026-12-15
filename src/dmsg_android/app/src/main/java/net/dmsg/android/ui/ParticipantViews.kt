@@ -19,11 +19,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import net.dmsg.android.core.*
 
 @Composable fun ParticipantIdentity(client: ClientController, account: String, showId: Boolean = false) {
-    val people by client.participants.people.collectAsStateWithLifecycle()
-    val person = people[account]
+    val person by remember(client, account) {
+        client.participants.people.map { it[account] }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(client.participants.people.value[account])
     var inspecting by remember(account) { mutableStateOf(false) }
     DisposableEffect(client, account) { client.participants.observe(account); onDispose { client.participants.release(account) } }
     Row(Modifier.clickable { inspecting = true }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

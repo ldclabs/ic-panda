@@ -219,7 +219,9 @@ class ExportAccessActivity : ComponentActivity() {
         busy = true; error = null
         work = lifecycleScope.launch {
             try {
-                val selected = if (opened == null || SystemClock.elapsedRealtime() - authenticatedAt >= PICKER_TIMEOUT_MS || !store.current(previous)) {
+                val stillCurrent = opened != null && SystemClock.elapsedRealtime() - authenticatedAt < PICKER_TIMEOUT_MS &&
+                    withContext(Dispatchers.IO) { store.current(previous) }
+                val selected = if (!stillCurrent) {
                     closePicker()
                     val refreshed = openLogins(value, previous, entry) ?: return@launch
                     if (remember && (service == null || service != acceptedService || (previouslyUsed && refreshed.itemId !in recent))) {
@@ -240,16 +242,17 @@ class ExportAccessActivity : ComponentActivity() {
                     check(valid() && store.current(snapshot.header)) { "CANCELLED" }
                     check(store.credentials(snapshot).contains(selected)) { "EXPORT_EXPIRED" }
                     val bytes = store.plain(snapshot, selected.id)
-                    try {
+                    val built = try {
                         val presentation = RemoteViews(packageName, android.R.layout.simple_list_item_1).apply { setTextViewText(android.R.id.text1, selected.username) }
                         val dataset = Dataset.Builder(presentation).setValue(value.password, AutofillValue.forText(bytes.toString(Charsets.UTF_8)))
                         value.username?.let { dataset.setValue(it, AutofillValue.forText(selected.username)) }
                         dataset.build()
                     } finally { bytes.fill(0) }
+                    check(valid() && store.current(snapshot.header)) { "EXPORT_EXPIRED" }
+                    if (remember) store.remember(checkNotNull(selected.itemId), checkNotNull(service), snapshot)
+                    built
                 }
                 check(valid()) { "CANCELLED" }
-                check(store.current(snapshot.header)) { "EXPORT_EXPIRED" }
-                if (remember) store.remember(checkNotNull(selected.itemId), checkNotNull(service), snapshot)
                 closePicker()
                 setResult(Activity.RESULT_OK, Intent().putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, response)
                     .putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT_EPHEMERAL_DATASET, true))

@@ -50,29 +50,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import kotlin.math.roundToInt
 
-fun displayTime(ms: ULong): String = if (ms > Long.MAX_VALUE.toULong()) str(R.string.text_unknown_d748bba) else
-    runCatching { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.MEDIUM,
-        AppLanguage.locale()).format(java.util.Date(ms.toLong())) }.getOrDefault(str(R.string.text_unknown_d748bba))
+fun displayTime(ms: ULong): String = formatDisplayTime(ms)
 
 /** "Now", "3 minutes ago", "Today at 07:21", "Yesterday at 07:21", or a date and time without seconds. */
-fun relativeTime(ms: ULong, now: Long = System.currentTimeMillis()): String {
-    if (ms == 0uL || ms > Long.MAX_VALUE.toULong()) return str(R.string.text_unknown_d748bba)
-    val locale = AppLanguage.locale()
-    val time = ms.toLong()
-    val elapsed = now - time
-    val relative = RelativeDateTimeFormatter.getInstance(ULocale.forLocale(locale), null, RelativeDateTimeFormatter.Style.LONG,
-        DisplayContext.CAPITALIZATION_FOR_BEGINNING_OF_SENTENCE)
-    if (elapsed in 0 until 60_000) return relative.format(RelativeDateTimeFormatter.Direction.PLAIN, RelativeDateTimeFormatter.AbsoluteUnit.NOW)
-    if (elapsed in 60_000 until 3_600_000) return relative.format((elapsed / 60_000).toDouble(), RelativeDateTimeFormatter.Direction.LAST, RelativeDateTimeFormatter.RelativeUnit.MINUTES)
-    val zone = ZoneId.systemDefault()
-    val days = ChronoUnit.DAYS.between(Instant.ofEpochMilli(time).atZone(zone).toLocalDate(), Instant.ofEpochMilli(now).atZone(zone).toLocalDate())
-    val clock = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, locale).format(java.util.Date(time))
-    return when (days) {
-        0L -> relative.combineDateAndTime(relative.format(RelativeDateTimeFormatter.Direction.THIS, RelativeDateTimeFormatter.AbsoluteUnit.DAY), clock)
-        1L -> relative.combineDateAndTime(relative.format(RelativeDateTimeFormatter.Direction.LAST, RelativeDateTimeFormatter.AbsoluteUnit.DAY), clock)
-        else -> java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT, locale).format(java.util.Date(time))
-    }
-}
+fun relativeTime(ms: ULong, now: Long = System.currentTimeMillis()): String = formatRelativeTime(ms, now)
 
 @Composable fun SecretScreen(client: ClientController, id: String, edit: (VaultItem) -> Unit) {
     val read by client.vault.detail.state.collectAsStateWithLifecycle()
@@ -271,18 +252,11 @@ fun relativeTime(ms: ULong, now: Long = System.currentTimeMillis()): String {
     LaunchedEffect(item.revision, field.id, historical) {
         otp = null; revealed = null; deadline = 0; otpFailed = false
         if (isOtp && !historical && !readOnly) while (!otpFailed) {
-            tick = SystemClock.elapsedRealtime()
-            if (tick >= deadline) { otp = null; readValue { } }
-            delay(1000)
-        }
-    }
-    LaunchedEffect(deadline) {
-        if (deadline > 0) {
-            while (SystemClock.elapsedRealtime() < deadline) {
-                tick = SystemClock.elapsedRealtime()
-                delay(minOf(1000, (deadline - tick).coerceAtLeast(1)))
-            }
-            otp = null; tick = SystemClock.elapsedRealtime()
+            val now = SystemClock.elapsedRealtime()
+            tick = now
+            if (now >= deadline) { otp = null; readValue { } }
+            val step = if (deadline > now) minOf(1000L, (deadline - now).coerceAtLeast(1L)) else 1000L
+            delay(step)
         }
     }
     val code = otp?.takeIf { tick < deadline }

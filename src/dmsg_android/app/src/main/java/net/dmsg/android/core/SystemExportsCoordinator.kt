@@ -21,10 +21,12 @@ class SystemExportsCoordinator(private val client: ClientController, private val
     private val autoFillFailureValue = MutableStateFlow<String?>(null)
     val autoFillFailure = autoFillFailureValue.asStateFlow()
     @Volatile private var generation = 0L
-    private var timer: Job? = null
+    private var startedStamp: SessionStamp? = null
     fun start() {
-        if (timer?.isActive == true) return
-        timer = scope.launch { while (isActive) { refreshCredentials(); delay(60_000) } }
+        val stamp = client.currentStamp() ?: return
+        if (startedStamp == stamp) return
+        startedStamp = stamp
+        refreshCredentials()
     }
     fun load() {
         val request = status.begin()
@@ -139,7 +141,7 @@ class SystemExportsCoordinator(private val client: ClientController, private val
         }
     }
     fun clear() {
-        generation++; timer?.cancel(); timer = null; ExportFileAccess.lock()
+        generation++; startedStamp = null; ExportFileAccess.lock()
         status.reset(); fileChoices.reset(); filesValue.value = emptyList(); failureValue.value = null; autoFillFailureValue.value = null; onlyValue.value = false
     }
 }

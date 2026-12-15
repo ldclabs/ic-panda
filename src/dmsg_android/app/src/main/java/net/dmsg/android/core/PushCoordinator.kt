@@ -25,35 +25,47 @@ class PushCoordinator(private val client: ClientController, context: Context, pr
     private var running = false
     private var again = false
     private var wake: Job? = null
+    private val storeIo = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     fun start() { if (!client.state.value.unlocked || client.state.value.concealed) return; if (!active) { active = true; reconcile() } }
     fun stop() { active = false; wake?.cancel(); wake = null; client.cancelOperation("push:registration"); running = false; again = false }
-    fun enable() { val account = client.state.value.session?.account ?: return; client.activity(); store.consent(account); reconcile(force = true) }
+    fun enable() {
+        val account = client.state.value.session?.account ?: return
+        client.activity()
+        scope.launch {
+            withContext(Dispatchers.IO) { store.consent(account) }
+            reconcile(force = true)
+        }
+    }
     fun changed(preferences: NoticePreferences) {
-        val remove = if (!preferences.global.enabled) store.leases().map { it.registration }
-            else if (preferences.account?.enabled == false) listOfNotNull(preferences.accountId?.let { store.lease(it)?.registration }) else emptyList()
-        store.edit(preferences)
-        remove.forEach(system::removeRegistration)
+        storeIo.launch {
+            val remove = if (!preferences.global.enabled) store.leases().map { it.registration }
+                else if (preferences.account?.enabled == false) listOfNotNull(preferences.accountId?.let { store.lease(it)?.registration }) else emptyList()
+            store.edit(preferences)
+            remove.forEach(system::removeRegistration)
+        }
     }
     fun forget(account: String) {
-        val registration = store.lease(account)?.registration
-        store.forget(account)
-        registration?.let(system::removeRegistration)
+        storeIo.launch {
+            val registration = store.lease(account)?.registration
+            store.forget(account)
+            registration?.let(system::removeRegistration)
+        }
     }
     private data class Registered(val lease: PushDeliveryStore.Lease, val preferences: String, val sequence: Long)
-    private data class Outcome(val status: Status, val registered: Registered? = null)
+    private data class Outcome(val status: Status, val saved: Boolean = true)
     fun reconcile(force: Boolean = false) {
         if (!platform.available) { value.value = Status.UNCONFIGURED; return }
-        if (!store.consented()) { value.value = Status.CONSENT; return }
         if (!system.allowed()) { value.value = Status.PERMISSION; return }
         if (!client.state.value.unlocked || client.state.value.concealed) { value.value = Status.LOCKED; return }
         if (running) { if (force) again = true; return }
         val stamp = client.currentStamp() ?: return
         val account = stamp.account ?: return
         val device = client.state.value.session?.deviceId ?: return
-        if (!store.canRegister(account)) { value.value = Status.INACTIVE; return }
-        val sequence = store.sequence()
         running = true; value.value = Status.WORKING
         client.perform({ core ->
+            if (!store.consented()) return@perform Outcome(Status.CONSENT)
+            if (!store.canRegister(account)) return@perform Outcome(Status.INACTIVE)
+            val sequence = store.sequence()
             val preferences = parseNoticePreferences(core.notificationPreferences(account).decode())
             check(preferences.accountId == account) { "INTEGRITY_FAILED" }
             if (!preferences.global.enabled || preferences.account?.enabled != true) {
@@ -61,6 +73,7 @@ class PushCoordinator(private val client: ClientController, context: Context, pr
                 // needs this unlocked device, and is retried on the next explicit foreground.
                 core.androidUnregisterPush(core.notificationInstallation())
                 core.notificationRefresh()
+                store.forget(account)
                 return@perform Outcome(Status.INACTIVE)
             }
             val config = checkNotNull(platform.configuration)
@@ -93,22 +106,25 @@ class PushCoordinator(private val client: ClientController, context: Context, pr
             check(validNoticeHash(registration) && receiptExpiry > System.currentTimeMillis().toULong() && receiptExpiry <= (System.currentTimeMillis() + 7 * 86_400_000L + 60_000).toULong()) { "INTEGRITY_FAILED" }
             val freshJson = core.notificationPreferences(account).json
             val fresh = parseNoticePreferences(kotlinx.serialization.json.Json.parseToJsonElement(freshJson))
-            if (!fresh.global.enabled || fresh.account?.enabled != true) return@perform Outcome(Status.INACTIVE)
+            if (!fresh.global.enabled || fresh.account?.enabled != true) {
+                store.forget(account)
+                return@perform Outcome(Status.INACTIVE)
+            }
             val lease = PushDeliveryStore.Lease(account, installation, registration, providerRevision, minOf(providerExpiry, receiptExpiry).coerceAtMost(Long.MAX_VALUE.toULong()).toLong(), tokenHash, fresh)
-            Outcome(Status.READY, Registered(lease, freshJson, sequence))
-        }, key = "push:registration", quiet = true, onError = {
+            val saved = store.put(lease, freshJson, sequence)
+            Outcome(Status.READY, saved)
+        }, key = "push:registration", quiet = true, refreshSession = false, onError = {
             running = false; value.value = Status.FAILED
             schedule()
             retryDeferred()
         }) { outcome ->
             running = false
-            val registered = outcome.registered
-            val saved = registered == null || store.put(registered.lease, registered.preferences, registered.sequence)
-            value.value = if (saved) outcome.status else Status.WORKING
-            if (!saved) again = true
-            if (outcome.status == Status.INACTIVE) store.forget(account)
-            client.notifications.load(); client.notices.refresh(receive = true)
-            schedule()
+            value.value = if (outcome.saved) outcome.status else Status.WORKING
+            if (!outcome.saved) again = true
+            if (outcome.status != Status.CONSENT) {
+                client.notifications.load(); client.notices.refresh(receive = true)
+                schedule()
+            }
             retryDeferred()
         }
     }

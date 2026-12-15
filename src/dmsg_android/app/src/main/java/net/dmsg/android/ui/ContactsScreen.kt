@@ -77,11 +77,17 @@ fun ContactsScreen(client: ClientController, state: UiState, select: (String) ->
             }
         }
     }
-    val blockedExternalRules = projection?.blockedExternal.orEmpty().union(projection?.standaloneBlockedExternal.orEmpty())
-        .filter { it.contains(query.trim(), ignoreCase = true) }.sorted()
-    val listedAccounts = rows.mapNotNull { it.entry.record.dmsg?.accountId }.toSet()
-    val otherBlockedAccounts = projection?.effectiveBlockedAccounts.orEmpty()
-        .filter { it !in listedAccounts && it.contains(query.trim(), ignoreCase = true) }
+    val blockedExternalRules = remember(projection, query) {
+        val term = query.trim()
+        projection?.blockedExternal.orEmpty().union(projection?.standaloneBlockedExternal.orEmpty())
+            .filter { it.contains(term, ignoreCase = true) }.sorted()
+    }
+    val otherBlockedAccounts = remember(rows, projection, query) {
+        val term = query.trim()
+        val listedAccounts = rows.mapNotNull { it.entry.record.dmsg?.accountId }.toSet()
+        projection?.effectiveBlockedAccounts.orEmpty()
+            .filter { it !in listedAccounts && it.contains(term, ignoreCase = true) }
+    }
 
     WorkspaceBrowser(
         title = str(R.string.contacts_title),

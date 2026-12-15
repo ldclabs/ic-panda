@@ -243,6 +243,7 @@ import net.dmsg.core.MessageItem
     val currentTimeline = timeline.valueOrNull()?.takeIf { it.channel == channel }
     val blockedAccounts = blocked.valueOrNull()
     val rows = remember(currentTimeline, blockedAccounts) { currentTimeline?.items.orEmpty().filter { blockedAccounts?.contains(it.account) == false } }
+    val rowsBySequence = remember(rows) { rows.associateBy { it.sequence } }
     val sequences = remember(rows) { rows.associate { "message:" + it.id to it.sequence } }
     var firstUnread by remember(channel, anchorSequence) { mutableStateOf<String?>(null) }
     var firstUnreadLocked by remember(channel, anchorSequence) { mutableStateOf(false) }
@@ -456,7 +457,7 @@ import net.dmsg.core.MessageItem
                         shape = bubbleShape(mine, joinsPrevious, joinsNext), color = bubbleColor) {
                         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                             message.replySequence?.let { sequence ->
-                                val original = rows.find { it.sequence == sequence }
+                                val original = rowsBySequence[sequence]
                                 QuoteBar(Modifier.padding(bottom = 6.dp).clickable { client.navigation.push(Route("message-reference", channel = channel, sequence = sequence)) }) {
                                     Text(str(R.string.text_reply_to_4ac60e6) + sequence, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                     Text(original?.takeIf { !it.hidden && !it.unreadable && !it.retracted }?.let { it.text.ifBlank { if (it.attachmentDeleted) "" else it.attachmentName.orEmpty() } }?.takeIf(String::isNotBlank) ?: str(R.string.text_view_original_message_a5b610b),
@@ -634,10 +635,8 @@ import net.dmsg.core.MessageItem
 }
 
 internal fun messageTime(ms: ULong?): String = if (ms == null || ms == 0uL || ms > Long.MAX_VALUE.toULong()) "—" else displayTime(ms)
-internal fun messageClock(ms: ULong): String = if (ms == 0uL || ms > Long.MAX_VALUE.toULong()) "—" else
-    java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, net.dmsg.android.platform.AppLanguage.locale()).format(java.util.Date(ms.toLong()))
-internal fun messageDay(ms: ULong?): String = if (ms == null || ms == 0uL || ms > Long.MAX_VALUE.toULong()) "—" else
-    java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, net.dmsg.android.platform.AppLanguage.locale()).format(java.util.Date(ms.toLong()))
+internal fun messageClock(ms: ULong): String = formatMessageClock(ms)
+internal fun messageDay(ms: ULong?): String = formatMessageDay(ms)
 
 @Composable fun ReferencedMessageScreen(client: ClientController, channel: String, sequence: ULong) {
     val state by client.state.collectAsStateWithLifecycle()
@@ -686,20 +685,7 @@ internal fun messageDay(ms: ULong?): String = if (ms == null || ms == 0uL || ms 
 }
 
 /** Today's clock time, a weekday within the last week, or a short date; empty when there is no time. */
-internal fun listTime(ms: ULong?, now: Long = System.currentTimeMillis()): String {
-    if (ms == null || ms == 0uL || ms > Long.MAX_VALUE.toULong()) return ""
-    val zone = java.time.ZoneId.systemDefault()
-    val date = java.time.Instant.ofEpochMilli(ms.toLong()).atZone(zone).toLocalDate()
-    val today = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-    val days = java.time.temporal.ChronoUnit.DAYS.between(date, today)
-    val skeleton = when {
-        days == 0L -> "jm"
-        days in 1L..6L -> "EEE"
-        date.year == today.year -> "MMMd"
-        else -> "yMMMd"
-    }
-    return android.icu.text.DateFormat.getInstanceForSkeleton(skeleton, net.dmsg.android.platform.AppLanguage.locale()).format(java.util.Date(ms.toLong()))
-}
+internal fun listTime(ms: ULong?, now: Long = System.currentTimeMillis()): String = formatListTime(ms, now)
 
 /** A quoted message: a short accent bar at the start, then the quote. */
 @Composable internal fun QuoteBar(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {

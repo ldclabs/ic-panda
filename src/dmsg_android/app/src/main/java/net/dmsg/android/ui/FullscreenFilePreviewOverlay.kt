@@ -523,8 +523,10 @@ import kotlinx.coroutines.flow.first
     var scale by remember(bitmap) { mutableFloatStateOf(1f) }
     var offset by remember(bitmap) { mutableStateOf(Offset.Zero) }
     var stageSize by remember { mutableStateOf(IntSize.Zero) }
+    val image = remember(bitmap) { bitmap.asImageBitmap() }
+    val zoomed by remember(bitmap) { derivedStateOf { scale > 1.01f } }
 
-    LaunchedEffect(scale) { onZoomChanged(scale > 1.01f) }
+    LaunchedEffect(zoomed) { onZoomChanged(zoomed) }
 
     fun clampOffset(raw: Offset, targetScale: Float): Offset {
         if (targetScale <= 1.01f || stageSize.width == 0 || stageSize.height == 0) return Offset.Zero
@@ -577,7 +579,7 @@ import kotlinx.coroutines.flow.first
         contentAlignment = Alignment.Center,
     ) {
         Image(
-            bitmap = bitmap.asImageBitmap(),
+            bitmap = image,
             contentDescription = contentDescription,
             contentScale = ContentScale.Fit,
             modifier = Modifier

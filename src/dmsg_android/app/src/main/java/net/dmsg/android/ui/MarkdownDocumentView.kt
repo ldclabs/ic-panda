@@ -38,11 +38,13 @@ import net.dmsg.android.ui.kit.Notice
     modifier: Modifier = Modifier,
 ) {
     var pendingUrl by remember { mutableStateOf<String?>(null) }
-    val onLink: (String) -> Unit = { url ->
-        if (url.startsWith("mailto:", ignoreCase = true)) {
-            client.clipboard.copy(url.substringAfter(':'))
-        } else if (url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)) {
-            pendingUrl = url
+    val onLink: (String) -> Unit = remember(client) {
+        { url ->
+            if (url.startsWith("mailto:", ignoreCase = true)) {
+                client.clipboard.copy(url.substringAfter(':'))
+            } else if (url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)) {
+                pendingUrl = url
+            }
         }
     }
     SelectionContainer {
@@ -249,47 +251,51 @@ private fun columnAlignment(alignment: MarkdownTableAlignment?): TextAlign = whe
         style = SpanStyle(color = colors.primary, textDecoration = TextDecoration.Underline),
     )
     val blockedLabel = str(R.string.preview_external_image_blocked)
-    return buildAnnotatedString {
-        fun appendList(nodes: List<MarkdownInline>) {
-            for (node in nodes) {
-                when (node) {
-                    is MarkdownInline.Text -> append(node.text)
-                    is MarkdownInline.Strong -> {
-                        pushStyle(SpanStyle(fontWeight = FontWeight.Bold))
-                        appendList(node.children)
-                        pop()
+    val onSurfaceVariant = colors.onSurfaceVariant
+    val surfaceContainerHighest = colors.surfaceContainerHighest
+    return remember(inlines, codeStyle, linkStyles, blockedLabel, onSurfaceVariant, surfaceContainerHighest, onLink) {
+        buildAnnotatedString {
+            fun appendList(nodes: List<MarkdownInline>) {
+                for (node in nodes) {
+                    when (node) {
+                        is MarkdownInline.Text -> append(node.text)
+                        is MarkdownInline.Strong -> {
+                            pushStyle(SpanStyle(fontWeight = FontWeight.Bold))
+                            appendList(node.children)
+                            pop()
+                        }
+                        is MarkdownInline.Emphasis -> {
+                            pushStyle(SpanStyle(fontStyle = FontStyle.Italic))
+                            appendList(node.children)
+                            pop()
+                        }
+                        is MarkdownInline.Strikethrough -> {
+                            pushStyle(SpanStyle(textDecoration = TextDecoration.LineThrough))
+                            appendList(node.children)
+                            pop()
+                        }
+                        is MarkdownInline.Code -> {
+                            pushStyle(codeStyle)
+                            append(" ${node.code} ")
+                            pop()
+                        }
+                        is MarkdownInline.Link -> {
+                            pushLink(LinkAnnotation.Clickable(tag = "md-link", styles = linkStyles) { onLink(node.url) })
+                            appendList(node.children)
+                            pop()
+                        }
+                        is MarkdownInline.BlockedImage -> {
+                            pushStyle(SpanStyle(color = onSurfaceVariant, background = surfaceContainerHighest))
+                            val label = if (node.alt.isNotBlank()) "[$blockedLabel: ${node.alt}]" else "[$blockedLabel]"
+                            append(label)
+                            pop()
+                        }
+                        MarkdownInline.SoftBreak -> append(" ")
+                        MarkdownInline.HardBreak -> append("\n")
                     }
-                    is MarkdownInline.Emphasis -> {
-                        pushStyle(SpanStyle(fontStyle = FontStyle.Italic))
-                        appendList(node.children)
-                        pop()
-                    }
-                    is MarkdownInline.Strikethrough -> {
-                        pushStyle(SpanStyle(textDecoration = TextDecoration.LineThrough))
-                        appendList(node.children)
-                        pop()
-                    }
-                    is MarkdownInline.Code -> {
-                        pushStyle(codeStyle)
-                        append(" ${node.code} ")
-                        pop()
-                    }
-                    is MarkdownInline.Link -> {
-                        pushLink(LinkAnnotation.Clickable(tag = "md-link", styles = linkStyles) { onLink(node.url) })
-                        appendList(node.children)
-                        pop()
-                    }
-                    is MarkdownInline.BlockedImage -> {
-                        pushStyle(SpanStyle(color = colors.onSurfaceVariant, background = colors.surfaceContainerHighest))
-                        val label = if (node.alt.isNotBlank()) "[$blockedLabel: ${node.alt}]" else "[$blockedLabel]"
-                        append(label)
-                        pop()
-                    }
-                    MarkdownInline.SoftBreak -> append(" ")
-                    MarkdownInline.HardBreak -> append("\n")
                 }
             }
+            appendList(inlines)
         }
-        appendList(inlines)
     }
 }

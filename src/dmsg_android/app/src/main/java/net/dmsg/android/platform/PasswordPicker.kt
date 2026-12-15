@@ -51,16 +51,17 @@ internal fun PasswordPicker(modifier: Modifier, entries: List<ExportCredential>,
     val sorted = remember(entries, recent, host, query) {
         val order = recent.withIndex().associate { it.value to it.index }
         val terms = query.trim().lowercase().split(Regex("\\s+")).filter(String::isNotEmpty)
-        entries.filter { entry ->
+        val filtered = entries.filter { entry ->
             if (terms.isEmpty()) true
             else {
                 val fields = listOf(entry.title, entry.username, entry.origin) + entry.searchKeys
                 terms.all { term -> fields.any { it.contains(term, ignoreCase = true) } }
             }
         }
-            .sortedWith(compareBy<ExportCredential> { order[it.itemId] ?: Int.MAX_VALUE }
-                .thenByDescending { host != null && AutofillTrust.host(it.origin) == host }
-                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }.thenBy { it.username })
+        val hostMatches = if (host == null) emptySet() else filtered.filter { AutofillTrust.host(it.origin) == host }.mapTo(HashSet()) { it.id }
+        filtered.sortedWith(compareBy<ExportCredential> { order[it.itemId] ?: Int.MAX_VALUE }
+            .thenByDescending { it.id in hostMatches }
+            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }.thenBy { it.username })
     }
     Column(modifier) {
         Column(Modifier.fillMaxWidth().padding(horizontal = pageMargin(), vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

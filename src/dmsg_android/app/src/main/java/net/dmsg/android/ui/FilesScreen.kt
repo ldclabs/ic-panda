@@ -209,16 +209,7 @@ import java.io.File
     }) { Text(str(when (confirmation) { "share" -> R.string.share_to_another_app; "evict" -> R.string.text_free_local_space_89b2267; "backup" -> R.string.text_back_up_this_version_f74abb5; else -> R.string.text_move_to_trash_c4056f9 })) } }, dismissButton = { TextButton(onClick = { confirmation = null }) { Text(str(R.string.text_cancel_998b9c4)) } })
 }
 
-internal fun fileSize(value: ULong): String {
-    val units = listOf("B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB")
-    var amount = value.toString().toBigDecimal()
-    var unit = 0
-    val step = 1024.toBigDecimal()
-    while (amount >= step) { amount = amount.divide(step); unit++ }
-    val format = java.text.NumberFormat.getNumberInstance(net.dmsg.android.platform.AppLanguage.locale())
-    format.maximumFractionDigits = 1
-    return numericExpression(format.format(amount) + " " + units[unit])
-}
+internal fun fileSize(value: ULong): String = formatFileSize(value)
 @Composable internal fun fileState(value: LibraryFile): String = when {
     value.trashedAt != null -> str(R.string.text_in_trash_3b5e1bf)
     !value.local && value.backup != null -> str(R.string.text_cloud_only_535ba57)

@@ -63,7 +63,11 @@ class BackgroundFileCoordinator(private val client: ClientController, private va
     private fun schedule(value: CipherJob) {
         try { if (!value.ready) scheduler.schedule(value) }
         catch (_: Exception) {
-            if (store().pause(value.plan.id, value.attempt, "SYSTEM_TRANSFER_UNAVAILABLE")) client.showError("SYSTEM_TRANSFER_UNAVAILABLE")
+            client.perform({ store().pause(value.plan.id, value.attempt, "SYSTEM_TRANSFER_UNAVAILABLE") }, key = "cipher:pause", quiet = true, refreshSession = false) { paused ->
+                if (paused) client.showError("SYSTEM_TRANSFER_UNAVAILABLE")
+                load()
+            }
+            return
         }
         load()
     }

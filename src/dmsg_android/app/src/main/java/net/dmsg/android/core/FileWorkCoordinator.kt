@@ -35,12 +35,27 @@ class FileWorkCoordinator(private val client: ClientController, private val scop
         watch = scope.launch {
             while (isActive && client.accepts(stamp)) {
                 load(advance = !paused && !client.synchronization.constrained.value)
+                val current = jobs.value()
+                val activeJobs = current?.filter { it.stage != "done" }.orEmpty()
                 when {
                     client.synchronization.constrained.value -> delay(15_000)
-                    jobs.value()?.all { it.stage == "done" } == true -> withTimeoutOrNull(15_000) {
+                    current != null && activeJobs.isEmpty() -> {
                         jobs.state.first { state -> state.valueOrNull()?.any { it.stage != "done" } == true }
                     }
-                    else -> delay(1_000)
+                    else -> {
+                        val now = System.currentTimeMillis().coerceAtLeast(0).toULong()
+                        val hasDue = activeJobs.any { it.due(now) }
+                        val waitMs = if (hasDue) 1_000L else {
+                            val nextRetry = activeJobs.mapNotNull { it.retryAt }.filter { it > now }.minOrNull()
+                            if (nextRetry != null) (nextRetry - now).toLong().coerceIn(1_000L, 30_000L) else 5_000L
+                        }
+                        withTimeoutOrNull(waitMs) {
+                            jobs.state.first { state ->
+                                val next = state.valueOrNull()
+                                next != null && next != current
+                            }
+                        }
+                    }
                 }
             }
         }

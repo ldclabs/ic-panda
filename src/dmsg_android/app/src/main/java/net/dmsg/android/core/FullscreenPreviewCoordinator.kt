@@ -212,7 +212,8 @@ class FullscreenPreviewCoordinator(
         val item = current.activeItem ?: return
         val selection = loadSequence
         fun showCopy(file: File, mime: String) {
-            if (selection == loadSequence) open(file, mime) else file.parentFile?.deleteRecursively()
+            if (selection == loadSequence) open(file, mime)
+            else client.perform({ file.parentFile?.deleteRecursively() }, key = "fullscreen:cleanup:${item.id}", quiet = true, refreshSession = false)
         }
         when (item.source) {
             is PreviewSource.Library -> {
@@ -223,20 +224,27 @@ class FullscreenPreviewCoordinator(
                 val files = paths() ?: return
                 val stamp = client.currentStamp() ?: return
                 val owner = stamp.account ?: return
-                val pair: Pair<ByteArray, String> = when (val loaded = current.content) {
-                    is LoadedPreviewContent.Image -> (loaded.originalBytes?.copyOf() ?: return) to loaded.mime
-                    is LoadedPreviewContent.Markdown -> (loaded.originalBytes?.copyOf() ?: loaded.raw.toByteArray(Charsets.UTF_8)) to loaded.mime
-                    is LoadedPreviewContent.Text -> (loaded.originalBytes?.copyOf() ?: loaded.text.toByteArray(Charsets.UTF_8)) to loaded.mime
+                val loaded = current.content
+                val mime = when (loaded) {
+                    is LoadedPreviewContent.Image -> loaded.mime
+                    is LoadedPreviewContent.Markdown -> loaded.mime
+                    is LoadedPreviewContent.Text -> loaded.mime
                     else -> return
                 }
                 client.perform({
-                    try {
-                        files.shareBytes(item.name, pair.first, owner) { client.sessionCurrent(stamp) }
-                    } finally {
-                        pair.first.fill(0)
+                    val bytes = when (loaded) {
+                        is LoadedPreviewContent.Image -> loaded.originalBytes?.copyOf() ?: error("FILE_UNAVAILABLE")
+                        is LoadedPreviewContent.Markdown -> loaded.originalBytes?.copyOf() ?: loaded.raw.toByteArray(Charsets.UTF_8)
+                        is LoadedPreviewContent.Text -> loaded.originalBytes?.copyOf() ?: loaded.text.toByteArray(Charsets.UTF_8)
+                        else -> error("FILE_UNAVAILABLE")
                     }
-                }, key = "fullscreen:share:${item.id}", replace = true) { sharedFile ->
-                    showCopy(sharedFile, pair.second)
+                    try {
+                        files.shareBytes(item.name, bytes, owner) { client.sessionCurrent(stamp) }
+                    } finally {
+                        bytes.fill(0)
+                    }
+                }, key = "fullscreen:share:${item.id}", replace = true, refreshSession = false) { sharedFile ->
+                    showCopy(sharedFile, mime)
                 }
             }
         }

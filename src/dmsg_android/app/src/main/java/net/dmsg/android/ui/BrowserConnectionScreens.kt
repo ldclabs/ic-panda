@@ -35,8 +35,10 @@ import net.dmsg.android.core.*
         if (!trustedBrowserInvitation(invite.url, origin) || invite.expiresAt <= System.currentTimeMillis().toULong()) { client.showError("INVALID_INPUT"); return }
         client.beginExternalInteraction(); browser(invite.url)
     }
+    val activeInvitations = invitations.valueOrNull().orEmpty()
     LaunchedEffect(state.epoch) { client.browserConnections.load() }
-    LaunchedEffect(state.epoch) {
+    LaunchedEffect(state.epoch, activeInvitations.isNotEmpty()) {
+        if (activeInvitations.isEmpty()) return@LaunchedEffect
         while (true) {
             kotlinx.coroutines.delay(5_000); now = System.currentTimeMillis().toULong()
             client.browserConnections.invitations.value().orEmpty().forEach(client.browserConnections::candidates)
