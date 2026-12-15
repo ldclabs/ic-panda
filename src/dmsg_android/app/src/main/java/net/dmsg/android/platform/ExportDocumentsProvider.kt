@@ -67,9 +67,7 @@ class ExportDocumentsProvider : DocumentsProvider() {
                     signal?.throwIfCanceled()
                     val at = offset + written; val index = (at / SystemExportStore.PART).toInt(); val start = (at % SystemExportStore.PART).toInt()
                     val expected = minOf(SystemExportStore.PART.toLong(), file.size - index.toLong() * SystemExportStore.PART).toInt()
-                    val part = ExportFileAccess.part(store, opened, file.id + "." + index, expected)
-                    val count = minOf(size - written, part.size - start)
-                    part.copyInto(data, written, start, start + count); written += count
+                    written += ExportFileAccess.copyPart(store, opened, file.id + "." + index, expected, start, data, written, size - written)
                 }
                 written
             }

@@ -118,7 +118,10 @@ class PlayPurchaseCoordinator(private val client: ClientController, private val 
         if (client.isWorking(SYNC) || client.isWorking(CHECKOUT)) { again = true; return }
         mutable.value = mutable.value.copy(phase = PurchasePhase.VERIFYING, error = null, canBuy = false)
         client.perform({ core ->
-            if (queryStore) billing.restore(force)
+            if (queryStore) {
+                billing.restore(force)
+                if (!billing.status.value.launching) store.setCheckoutPending(false)
+            }
             reconcile(core, original.account, force, recoverUnknown)
         }, key = SYNC, quiet = true, onError = ::failed, apply = ::accept)
     }

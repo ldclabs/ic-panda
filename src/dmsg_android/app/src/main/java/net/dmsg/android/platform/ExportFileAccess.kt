@@ -22,10 +22,10 @@ object ExportFileAccess {
     }
     // Provider callbacks run on one IO handler. Keep one part per grant, even if
     // callers leave many descriptors open. Never hold the grant lock over IO.
-    internal fun part(store: SystemExportStore, opened: OpenExport, name: String, expected: Int): ByteArray {
+    private inline fun <T> withPart(store: SystemExportStore, opened: OpenExport, name: String, expected: Int, block: (ByteArray) -> T): T {
         synchronized(this) {
             check(session?.header === opened.header) { "EXPORT_LOCKED" }
-            cachedPart?.takeIf { it.first == name }?.let { return it.second }
+            cachedPart?.takeIf { it.first == name }?.second?.let { return block(it) }
         }
         val bytes = store.plain(opened, name)
         synchronized(this) {
@@ -35,8 +35,24 @@ object ExportFileAccess {
             }
             clearPart()
             cachedPart = name to bytes
-            return bytes
+            return block(bytes)
         }
+    }
+    internal fun part(store: SystemExportStore, opened: OpenExport, name: String, expected: Int): ByteArray =
+        withPart(store, opened, name, expected) { it }
+    internal fun copyPart(
+        store: SystemExportStore,
+        opened: OpenExport,
+        name: String,
+        expected: Int,
+        srcOffset: Int,
+        dest: ByteArray,
+        destOffset: Int,
+        maxCount: Int,
+    ): Int = withPart(store, opened, name, expected) { bytes ->
+        val count = minOf(maxCount, bytes.size - srcOffset)
+        bytes.copyInto(dest, destOffset, srcOffset, srcOffset + count)
+        count
     }
     fun <T> read(context: Context, store: SystemExportStore, snapshot: String? = null, block: (OpenExport) -> T): T {
         val grant: OpenExport

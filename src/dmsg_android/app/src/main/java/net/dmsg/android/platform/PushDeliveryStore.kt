@@ -13,6 +13,7 @@ class PushDeliveryStore internal constructor(private val file: File) {
     constructor(context: Context) : this(File(context.noBackupFilesDir, "push-delivery-v1.json"))
 
     data class Lease(val account: String, val installation: String, val registration: String, val revision: ULong, val expires: Long, val tokenHash: String, val preferences: NoticePreferences)
+    data class RegistrationPolicy(val sequence: Long, val consented: Boolean, val canRegister: Boolean)
     private fun read(): JSONObject = runCatching {
         require(file.isFile && file.length() <= MAX_BYTES)
         JSONObject(file.readBytes().toString(Charsets.UTF_8)).also {
@@ -29,6 +30,14 @@ class PushDeliveryStore internal constructor(private val file: File) {
     }
     fun sequence(): Long = synchronized(lock) { read().getLong("sequence") }
     fun consented(): Boolean = synchronized(lock) { read().optBoolean("armed") }
+    fun registrationPolicy(account: String): RegistrationPolicy = synchronized(lock) {
+        val s = read()
+        RegistrationPolicy(
+            sequence = s.getLong("sequence"),
+            consented = s.optBoolean("armed"),
+            canRegister = s.optJSONObject("suspended")?.optBoolean(account) != true,
+        )
+    }
     fun blocked(account: String? = null): Boolean = synchronized(lock) {
         val s = read()
         s.optBoolean("blocked", true) || (account != null && s.optJSONObject("pending")?.optBoolean(account) == true)

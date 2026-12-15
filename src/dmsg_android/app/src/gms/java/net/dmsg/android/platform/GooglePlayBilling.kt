@@ -55,17 +55,24 @@ class GooglePlayBilling(private val context: Context, private val store: PlayPur
                                 converted.forEach { item ->
                                     store.enqueue(item, originalOwner?.takeIf { item.product == originalSelection?.product })
                                 }
+                                if (matchesLaunch) store.setCheckoutPending(false)
                             }
                             owned = owned.filterNot { old -> converted.any { it.id == old.id } } + converted
                             publish(if (converted.any { it.pending }) "pending" else "received", originalOwner?.binding ?: converted.singleOrNull()?.binding)
                             if (knownCount != purchases.size) runCatching { restore() }
                         } else if (knownCount != purchases.size) {
                             val restored = restore()
+                            if (matchesLaunch && launchSelection == null) withContext(Dispatchers.IO) { store.setCheckoutPending(false) }
                             publish(if (restored.any { it.pending }) "pending" else "received", originalOwner?.binding ?: restored.singleOrNull()?.binding)
                         } else {
                             publish("received", originalOwner?.binding)
                         }
-                    } else publish(billingEvent(result.responseCode), originalOwner?.binding)
+                    } else {
+                        if (matchesLaunch && result.responseCode == BillingClient.BillingResponseCode.USER_CANCELED) {
+                            withContext(Dispatchers.IO) { runCatching { store.setCheckoutPending(false) } }
+                        }
+                        publish(billingEvent(result.responseCode), originalOwner?.binding)
+                    }
                 } catch (cancelled: CancellationException) { throw cancelled }
                 catch (error: Throwable) { publish(playListenerError(error), originalOwner?.binding) }
             }

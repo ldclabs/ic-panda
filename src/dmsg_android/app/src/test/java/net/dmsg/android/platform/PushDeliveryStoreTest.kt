@@ -1,10 +1,14 @@
 package net.dmsg.android.platform
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import net.dmsg.android.core.*
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 
 class PushDeliveryStoreTest {
@@ -90,5 +94,41 @@ class PushDeliveryStoreTest {
         } finally {
             dir.deleteRecursively()
         }
+    }
+
+    @Test fun registrationPolicyReadsSequenceConsentAndSuspensionAtomically() {
+        val dir = Files.createTempDirectory("dmsg-push-policy-test").toFile()
+        try {
+            val store = PushDeliveryStore(File(dir, "push-delivery-v1.json"))
+            val initial = store.registrationPolicy(account)
+            assertEquals(0L, initial.sequence)
+            assertFalse(initial.consented)
+            assertTrue(initial.canRegister)
+
+            store.consent(account)
+            val consented = store.registrationPolicy(account)
+            assertEquals(initial.sequence + 1L, consented.sequence)
+            assertTrue(consented.consented)
+            assertTrue(consented.canRegister)
+
+            assertTrue(store.forget(account, consented.sequence))
+            val suspended = store.registrationPolicy(account)
+            assertEquals(consented.sequence + 1L, suspended.sequence)
+            assertTrue(suspended.consented)
+            assertFalse(suspended.canRegister)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test fun pushCleanupFailureDoesNotAbortLogoutOrRemovalWhileCancellationPropagates() = runBlocking {
+        val failed = CompletableDeferred<Unit>().apply { completeExceptionally(IOException("disk full")) }
+        awaitPushCleanup(failed)
+
+        val cancelled = CompletableDeferred<Unit>().apply { cancel(CancellationException("stop")) }
+        assertThrows(CancellationException::class.java) {
+            runBlocking { awaitPushCleanup(cancelled) }
+        }
+        Unit
     }
 }

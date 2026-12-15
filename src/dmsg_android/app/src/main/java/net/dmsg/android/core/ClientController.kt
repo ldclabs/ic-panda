@@ -854,10 +854,10 @@ class ClientController internal constructor(private val application: Application
     fun refreshAccount() = perform({ it.refreshAccount() }, transition = true) { refresh("vault") }
     fun logout() {
         val account = state.value.session?.account
-        val removal = account?.let(push::forget)
         lock {
+            val removal = account?.let(push::forget)
             perform({
-                removal?.await()
+                awaitPushCleanup(removal)
                 systemExports.invalidate()
                 account?.let { owner -> backgroundFiles.forget(owner); incoming.forget(owner) }
                 it.logout()
@@ -884,7 +884,7 @@ class ClientController internal constructor(private val application: Application
         operations.cancelAll(); prompts.cancel(); authentication.cancel(); clipboard.clearOwned()
         val cleanupFiles = files?.fenceIO()
         clearPrivate(false)
-        perform({ removal.await(); systemExports.invalidate(); backgroundFiles.forget(account); incoming.forget(account); it.removeLocalAccount(account) }, transition = true) {
+        perform({ awaitPushCleanup(removal); systemExports.invalidate(); backgroundFiles.forget(account); incoming.forget(account); it.removeLocalAccount(account) }, transition = true) {
             accountNamesValue.value -= account
             nearbyDiscoveryAccounts.remove(account)
             syncPreferences.remove(account); navigation.forget(account); preferences()
@@ -958,4 +958,11 @@ class ClientController internal constructor(private val application: Application
         is IllegalStateException, is IllegalArgumentException -> error.message?.takeIf { it in setOf("GOOGLE_UNAVAILABLE", "PLAY_PLAN_CHANGED", "PLAY_PENDING", "PLAY_RECOVERED", "PLAY_CURRENT_PLAN", "PLAY_RESTORE_REQUIRED", "PLAY_SERVICE_UNAVAILABLE", "PLAY_ALREADY_OWNED", "PLAY_PRODUCT_UNAVAILABLE", "PLAY_UNSUPPORTED_PURCHASE", "PAYMENT_STORAGE_UNAVAILABLE", "EXTERNAL_PLAN", "SUBSCRIPTION_REQUIRED", "SUBSCRIPTION_SUSPENDED", "ACCOUNT_MISMATCH", "EXPORT_NOT_CONFIGURED", "EXPORT_EXPIRED", "EXPORT_LOCKED", "EXPORT_KEY_UNAVAILABLE", "AUTOFILL_UNVERIFIED", "DEVICE_CREDENTIAL_NOT_SET", "HARDWARE_UNAVAILABLE", "INTEGRITY_FAILED", "LOCKED", "EXPIRED", "FORBIDDEN", "PASSKEY_ORIGIN_MISMATCH", "FILE_LIMIT", "FILE_UNAVAILABLE", "CANCELLED", "STORAGE_UNAVAILABLE", "INVALID_INPUT", "INVALID_AGENT_LABEL", "WRONG_ACCOUNT", "SOURCE_CHANGED", "DEVICE_LOCKED", "INCOMING_KEY_UNAVAILABLE", "PENDING", "TRANSFER_PENDING", "TRANSFER_EXPIRED", "SYSTEM_TRANSFER_UNAVAILABLE", "MISSING_CIPHERTEXT", "DISCOVERY_UNAVAILABLE", "DISCOVERY_NAME_CONFLICT", "BACKUP_NOT_STARTED", "DISK_FULL") } ?: "OPERATION_FAILED"
         else -> "OPERATION_FAILED"
     }
+}
+
+internal suspend fun awaitPushCleanup(removal: Deferred<*>?) {
+    if (removal == null) return
+    try { removal.await() }
+    catch (cancelled: CancellationException) { throw cancelled }
+    catch (_: Throwable) { /* Local push-store failure must not block logout or removal. */ }
 }

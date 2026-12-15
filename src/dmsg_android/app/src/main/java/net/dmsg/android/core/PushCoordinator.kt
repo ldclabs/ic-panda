@@ -63,9 +63,10 @@ class PushCoordinator(private val client: ClientController, context: Context, pr
         val device = client.state.value.session?.deviceId ?: return
         running = true; value.value = Status.WORKING
         client.perform({ core ->
-            val sequence = withContext(storeIo) { store.sequence() }
-            if (!store.consented()) return@perform Outcome(Status.CONSENT)
-            if (!store.canRegister(account)) return@perform Outcome(Status.INACTIVE)
+            val policy = withContext(storeIo) { store.registrationPolicy(account) }
+            if (!policy.consented) return@perform Outcome(Status.CONSENT)
+            if (!policy.canRegister) return@perform Outcome(Status.INACTIVE)
+            val sequence = policy.sequence
             val preferences = parseNoticePreferences(core.notificationPreferences(account).decode())
             check(preferences.accountId == account) { "INTEGRITY_FAILED" }
             if (!preferences.global.enabled || preferences.account?.enabled != true) {
