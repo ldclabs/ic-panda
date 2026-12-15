@@ -292,9 +292,27 @@ impl Client {
     /// Read a complete encrypted snapshot without accessing the network.
     pub fn cache_read(&self, kind: Kind, id: &str) -> Result<Option<Snapshot>> {
         let key = self.cache_key(kind, id)?;
-        let Some(header) = self.display_record::<Header>(&key)? else {
-            self.cache_delete_key(&key)?;
+        let Some(sealed) = self.workspace.store.sealed(&key)? else {
             return Ok(None);
+        };
+        let keys = self.keys()?;
+        let header: Header = match self
+            .workspace
+            .open_record(keys, &key, &sealed)
+            .and_then(|bytes| crate::codec::decode_local(&bytes, crate::workspace::MAX_PRIVATE))
+        {
+            Ok(header) => header,
+            Err(
+                Error::IntegrityFailed
+                | Error::QuotaExceeded
+                | Error::InvalidInput(_)
+                | Error::UnsupportedProtocol,
+            ) => {
+                crate::diagnostic::Diagnostic::new("client", "corrupt").emit();
+                self.cache_delete_key(&key)?;
+                return Ok(None);
+            }
+            Err(error) => return Err(error),
         };
         if header.pages == 0
             || header.pages as usize > MAX_ENTRY / PAGE
@@ -303,10 +321,8 @@ impl Client {
             self.cache_delete_key(&key)?;
             return Ok(None);
         }
-        let mut bytes = Vec::new();
-        for page in 0..header.pages {
-            let Some(part) =
-                self.display_record::<serde_bytes::ByteBuf>(&format!("{key}:{page}"))?
+        let bytes = if header.pages == 1 {
+            let Some(part) = self.display_record::<serde_bytes::ByteBuf>(&format!("{key}:0"))?
             else {
                 self.cache_delete_key(&key)?;
                 return Ok(None);
@@ -315,8 +331,24 @@ impl Client {
                 self.cache_delete_key(&key)?;
                 return Ok(None);
             }
-            bytes.extend_from_slice(&part);
-        }
+            part.into_vec()
+        } else {
+            let mut bytes = Vec::with_capacity((header.pages as usize).saturating_sub(1) * PAGE);
+            for page in 0..header.pages {
+                let Some(part) =
+                    self.display_record::<serde_bytes::ByteBuf>(&format!("{key}:{page}"))?
+                else {
+                    self.cache_delete_key(&key)?;
+                    return Ok(None);
+                };
+                if part.len() > PAGE {
+                    self.cache_delete_key(&key)?;
+                    return Ok(None);
+                }
+                bytes.extend_from_slice(&part);
+            }
+            bytes
+        };
         if sha256(&bytes) != header.digest {
             self.cache_delete_key(&key)?;
             return Ok(None);
@@ -360,11 +392,9 @@ impl Client {
     }
 
     fn cache_delete_key(&self, key: &str) -> Result<()> {
-        self.workspace.store.delete_sealed(key)?;
-        for page in self.workspace.store.sealed_keys(&format!("{key}:"))? {
-            self.workspace.store.delete_sealed(&page)?;
-        }
-        Ok(())
+        self.workspace
+            .store
+            .delete_sealed_key_and_prefix(key, &format!("{key}:"))
     }
 
     fn cache_budget(&self, kind: Kind, keep: &str) -> Result<()> {
@@ -471,15 +501,7 @@ impl Client {
             self.clear_attachment_records()?;
             self.clear_cloud_inventory()?;
             for kind in KINDS {
-                loop {
-                    let rows = self.workspace.store.sealed_after(&kind.prefix(), "", 256)?;
-                    if rows.is_empty() {
-                        break;
-                    }
-                    for (key, _) in rows {
-                        self.workspace.store.delete_sealed(&key)?;
-                    }
-                }
+                self.workspace.store.delete_sealed_prefix(&kind.prefix())?;
             }
             for key in [display::PROFILE, display::AVATAR, display::NAMES] {
                 self.workspace.store.delete_sealed(key)?;

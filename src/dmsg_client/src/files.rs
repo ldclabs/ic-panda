@@ -8,9 +8,12 @@
 //! library ([`crate::library`]).
 
 use crate::codec::{b64, sha256, unb64};
-use crate::crypto::{Key, open_bytes, random_key, seal_with_nonce};
+use crate::crypto::{
+    Key, aes_cipher, open_bytes_with_cipher, random_key, seal_with_cipher_nonce,
+};
 use crate::store::Store;
 use crate::upload::random_hex;
+use aes_gcm::Aes256Gcm;
 use dmsg_types::{Error, Result, ensure, ensure_valid};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -151,8 +154,20 @@ pub(crate) fn seal_chunk(
     count: u64,
     plaintext: &[u8],
 ) -> (Vec<u8>, String) {
-    let sealed = seal_with_nonce(
-        key,
+    seal_chunk_with_cipher(&aes_cipher(key), id, version, index, count, plaintext)
+}
+
+/// [`seal_chunk`] using a pre-expanded AES-256-GCM cipher.
+pub(crate) fn seal_chunk_with_cipher(
+    cipher: &Aes256Gcm,
+    id: &str,
+    version: &str,
+    index: u64,
+    count: u64,
+    plaintext: &[u8],
+) -> (Vec<u8>, String) {
+    let sealed = seal_with_cipher_nonce(
+        cipher,
         plaintext,
         &chunk_aad(id, version, index, count, plaintext.len() as u64),
         &nonce(index),
@@ -188,11 +203,13 @@ pub(crate) fn store_file(
         key: b64(&Zeroizing::new(random_key())[..]),
     };
     let key = manifest.file_key()?;
+    let cipher = aes_cipher(&key);
     let count = chunk_count(manifest.size);
+    manifest.chunks.reserve(count as usize);
     for (index, plaintext) in bytes.chunks(CHUNK).enumerate() {
         let index = index as u64;
-        let (sealed, digest) = seal_chunk(
-            &key,
+        let (sealed, digest) = seal_chunk_with_cipher(
+            &cipher,
             &manifest.id,
             &manifest.version,
             index,
@@ -237,6 +254,18 @@ pub(crate) fn read_chunk(
         Error::IntegrityFailed,
     )?;
     ensure_valid(index < count, "index")?;
+    let key = manifest.file_key()?;
+    let cipher = aes_cipher(&key);
+    read_chunk_with_cipher(blobs, manifest, &cipher, count, index)
+}
+
+fn read_chunk_with_cipher(
+    blobs: &dyn BlobStore,
+    manifest: &FileManifest,
+    cipher: &Aes256Gcm,
+    count: u64,
+    index: u64,
+) -> Result<Zeroizing<Vec<u8>>> {
     let chunk = &manifest.chunks[index as usize];
     let expected = (manifest.size - index * CHUNK as u64).min(CHUNK as u64);
     ensure(
@@ -247,9 +276,8 @@ pub(crate) fn read_chunk(
     let sealed = blobs
         .chunk(&chunk.digest)?
         .ok_or(Error::RecoveryIncomplete)?;
-    let key = manifest.file_key()?;
-    let plain = open_bytes(
-        &key,
+    let plain = open_bytes_with_cipher(
+        cipher,
         &sealed,
         &chunk_aad(&manifest.id, &manifest.version, index, count, chunk.size),
     )?;
@@ -275,9 +303,21 @@ pub(crate) fn read_chunks(
         manifest.size <= max && manifest.chunks.len() as u64 == count,
         Error::IntegrityFailed,
     )?;
+    let cipher = if count > 0 {
+        let key = manifest.file_key()?;
+        Some(aes_cipher(&key))
+    } else {
+        None
+    };
     let mut overall = Sha256::new();
     for index in 0..count {
-        let plain = read_chunk(blobs, manifest, index)?;
+        let plain = read_chunk_with_cipher(
+            blobs,
+            manifest,
+            cipher.as_ref().expect("non-empty file has cipher"),
+            count,
+            index,
+        )?;
         overall.update(plain.as_slice());
         each(index, &plain)?;
     }

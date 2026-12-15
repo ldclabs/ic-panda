@@ -10,6 +10,7 @@ use candid::Principal;
 use cbor2::Value;
 use dmsg_types::{Error, Result, ensure, ensure_valid};
 use serde::{Serialize, de::DeserializeOwned};
+use zeroize::Zeroizing;
 
 pub use dmsg_protocol::{canonical, canonical_into, digest, sha256};
 
@@ -75,6 +76,22 @@ pub mod base64url {
     }
 }
 
+/// Validate that `bytes` is a single canonical CBOR item within the client
+/// data model and at most `max` bytes, without heap allocation.
+pub(crate) fn validate(bytes: &[u8], max: usize) -> Result<()> {
+    ensure(
+        !bytes.is_empty() && bytes.len() <= max,
+        Error::QuotaExceeded,
+    )?;
+    let mut scanner = Scanner {
+        data: bytes,
+        offset: 0,
+        nodes: 0,
+    };
+    scanner.item(0)?;
+    ensure(scanner.offset == bytes.len(), Error::IntegrityFailed)
+}
+
 /// Decode one canonical CBOR item of at most `max` bytes into a dynamic value.
 ///
 /// Besides canonical form this enforces the client data model: at most 24
@@ -86,7 +103,16 @@ pub mod base64url {
 /// Empty or oversized input returns `Error::QuotaExceeded`; anything outside
 /// the model returns `InvalidInput`, `UnsupportedProtocol` or `IntegrityFailed`.
 pub fn decode_value(bytes: &[u8], max: usize) -> Result<Value> {
-    decode(bytes, max)
+    decode_local(bytes, max)
+}
+
+/// Decode one canonical CBOR item without a re-encoding round-trip.
+///
+/// Safe for locally authenticated records (LDK-sealed) and strict wire types
+/// whose serde representation cannot silently drop fields.
+pub(crate) fn decode_local<T: DeserializeOwned>(bytes: &[u8], max: usize) -> Result<T> {
+    validate(bytes, max)?;
+    cbor2::from_slice(bytes).map_err(|_| Error::IntegrityFailed)
 }
 
 /// Decode one canonical CBOR item of at most `max` bytes into `T`.
@@ -99,27 +125,14 @@ pub fn decode_value(bytes: &[u8], max: usize) -> Result<Value> {
 /// # Errors
 /// As [`decode_value`], and `IntegrityFailed` when `T` cannot hold the item.
 pub fn decode<T: DeserializeOwned + Serialize>(bytes: &[u8], max: usize) -> Result<T> {
-    ensure(
-        !bytes.is_empty() && bytes.len() <= max,
-        Error::QuotaExceeded,
-    )?;
-    let mut scanner = Scanner {
-        data: bytes,
-        offset: 0,
-        nodes: 0,
-    };
-    scanner.item(0)?;
-    ensure(scanner.offset == bytes.len(), Error::IntegrityFailed)?;
+    validate(bytes, max)?;
     let value: T = cbor2::from_slice(bytes).map_err(|_| Error::IntegrityFailed)?;
-    let mut encoded = Vec::with_capacity(bytes.len());
+    let mut encoded = Zeroizing::new(Vec::with_capacity(bytes.len()));
     cbor2::to_canonical_vec_into(&value, &mut encoded).map_err(|_| Error::IntegrityFailed)?;
-    if encoded != bytes {
-        // The item itself is canonical, and what `T` holds adds to it only
-        // the fields it left out.
+    if encoded.as_slice() != bytes {
+        // `validate` already proved `bytes` is canonical; verify that `T` kept
+        // every entry of `bytes` unchanged, adding only omitted default fields.
         let item: Value = cbor2::from_slice(bytes).map_err(|_| Error::IntegrityFailed)?;
-        let mut canonical = Vec::with_capacity(bytes.len());
-        cbor2::to_canonical_vec_into(&item, &mut canonical).map_err(|_| Error::IntegrityFailed)?;
-        ensure(canonical == bytes, Error::IntegrityFailed)?;
         let kept: Value = cbor2::from_slice(&encoded).map_err(|_| Error::IntegrityFailed)?;
         ensure(holds(&kept, &item), Error::IntegrityFailed)?;
     }
@@ -160,11 +173,18 @@ impl Scanner<'_> {
             return Ok((major, info, info.into()));
         }
         let bytes = self.take(1 << (info - 24))?;
-        Ok((
-            major,
-            info,
-            bytes.iter().fold(0, |n, b| (n << 8) | u64::from(*b)),
-        ))
+        let argument = bytes.iter().fold(0, |n, b| (n << 8) | u64::from(*b));
+        if major < 7 {
+            let minimal = match info {
+                24 => argument >= 24,
+                25 => argument > u8::MAX as u64,
+                26 => argument > u16::MAX as u64,
+                27 => argument > u32::MAX as u64,
+                _ => false,
+            };
+            ensure(minimal, Error::IntegrityFailed)?;
+        }
+        Ok((major, info, argument))
     }
 
     fn take(&mut self, size: u64) -> Result<&[u8]> {
@@ -185,7 +205,13 @@ impl Scanner<'_> {
         match major {
             0 => Ok(()),
             1 => ensure_valid(argument < 1 << 63, "cbor integer range"),
-            2 | 3 => self.take(argument).map(|_| ()),
+            2 => self.take(argument).map(|_| ()),
+            3 => {
+                let bytes = self.take(argument)?;
+                std::str::from_utf8(bytes)
+                    .map(|_| ())
+                    .map_err(|_| Error::IntegrityFailed)
+            }
             4 => {
                 ensure(argument <= MAX_ITEMS, Error::QuotaExceeded)?;
                 (0..argument).try_for_each(|_| self.item(depth + 1))

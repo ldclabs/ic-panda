@@ -227,23 +227,34 @@ impl BlobStore for Blobs {
     }
 
     fn put_chunk(&self, digest: &str, bytes: &[u8]) -> Result<()> {
-        ensure(
-            hex::encode(*sha256(bytes)) == digest,
-            Error::IntegrityFailed,
-        )?;
         let path = self.path(digest)?;
         if path.is_file() {
             return Ok(());
         }
+        ensure(
+            hex::encode(*sha256(bytes)) == digest,
+            Error::IntegrityFailed,
+        )?;
         let tmp = self.dir.join(TMP);
-        create_private_dir(&tmp)?;
         let partial = tmp.join(hex::encode(&crate::crypto::random_id()[..16]));
         let written = (|| {
-            let mut file = create_private_file(&partial)?;
+            let mut file = match create_private_file(&partial) {
+                Ok(file) => file,
+                Err(_) => {
+                    create_private_dir(&tmp)?;
+                    create_private_file(&partial)?
+                }
+            };
             file.write_all(bytes).map_err(storage)?;
-            file.sync_all().map_err(storage)?;
-            create_private_dir(path.parent().expect("a shard directory"))?;
-            fs::rename(&partial, &path).map_err(storage)
+            drop(file);
+            match fs::rename(&partial, &path) {
+                Ok(()) => Ok(()),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                    create_private_dir(path.parent().expect("a shard directory"))?;
+                    fs::rename(&partial, &path).map_err(storage)
+                }
+                Err(e) => Err(storage(e)),
+            }
         })();
         if written.is_err() {
             let _ = fs::remove_file(&partial);

@@ -34,6 +34,24 @@ fn rejects_non_canonical_and_out_of_model_cbor() {
     deepest.push(0x01);
     assert!(decode_value(&deepest, MAX_RECORD).is_ok());
     assert_eq!(decode_value(&[0x01], 0).unwrap_err(), Error::QuotaExceeded);
+    // Non-minimal integer/length encodings and invalid UTF-8 fail in Scanner.
+    assert_eq!(
+        validate(&[0x18, 0x01], MAX_RECORD).unwrap_err(),
+        Error::IntegrityFailed
+    );
+    assert_eq!(
+        validate(&[0x58, 0x01, 0xaa], MAX_RECORD).unwrap_err(),
+        Error::IntegrityFailed
+    );
+    assert_eq!(
+        validate(&[0x61, 0xff], MAX_RECORD).unwrap_err(),
+        Error::IntegrityFailed
+    );
+    // Floats remain UnsupportedProtocol rather than misclassified as non-minimal.
+    assert_eq!(
+        validate(&[0xf9, 0x00, 0x00], MAX_RECORD).unwrap_err(),
+        Error::UnsupportedProtocol
+    );
 }
 
 #[test]

@@ -1,4 +1,5 @@
 use super::*;
+use crate::crypto::seal_with_nonce;
 use crate::codec::canonical;
 use crate::content::empty_file;
 use crate::testing::{TempDir, unlocked};

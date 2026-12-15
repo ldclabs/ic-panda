@@ -327,7 +327,7 @@ impl Client {
     pub(crate) fn put_display<T: Serialize>(&self, key: &str, value: &T) -> Result<()> {
         let bytes = zeroize::Zeroizing::new(canonical(value));
         // Check both encoded size and the decoder's item/depth bounds before writing.
-        crate::codec::decode_value(&bytes, MAX_RECORD)?;
+        crate::codec::validate(&bytes, MAX_RECORD)?;
         self.workspace.put_sealed(self.keys()?, key, &bytes)
     }
 

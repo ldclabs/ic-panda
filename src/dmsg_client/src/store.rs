@@ -31,11 +31,14 @@ CREATE TABLE IF NOT EXISTS objects (
 );
 CREATE INDEX IF NOT EXISTS objects_state ON objects (state, created_at);
 CREATE INDEX IF NOT EXISTS objects_item ON objects (item);
+CREATE INDEX IF NOT EXISTS objects_kind ON objects (kind, created_at);
+CREATE INDEX IF NOT EXISTS objects_conflicts ON objects (kind, conflict, resolved) WHERE conflict = 1 AND resolved = 0;
 CREATE TABLE IF NOT EXISTS heads (
   item TEXT PRIMARY KEY,
   revision TEXT NOT NULL,
   kind TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS heads_kind ON heads (kind, item);
 CREATE TABLE IF NOT EXISTS chunks (digest TEXT PRIMARY KEY, bytes BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS jobs (key TEXT PRIMARY KEY, value BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS sync_objects (
@@ -44,6 +47,7 @@ CREATE TABLE IF NOT EXISTS sync_objects (
 CREATE INDEX IF NOT EXISTS sync_objects_version ON sync_objects (object, version);
 CREATE TABLE IF NOT EXISTS sync_inventory (cursor INTEGER PRIMARY KEY, value BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS sync_confirmations (key TEXT PRIMARY KEY, cursor INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS sync_confirmations_cursor ON sync_confirmations (cursor);
 CREATE TABLE IF NOT EXISTS library_jobs (key TEXT PRIMARY KEY, value BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS approvals (
   id TEXT PRIMARY KEY,
@@ -72,6 +76,7 @@ CREATE TABLE IF NOT EXISTS connect_inbox (
   value BLOB NOT NULL,
   done INTEGER NOT NULL DEFAULT 0
 );
+CREATE INDEX IF NOT EXISTS connect_inbox_pending ON connect_inbox (done, seq);
 CREATE TABLE IF NOT EXISTS mcp_events (
   seq INTEGER PRIMARY KEY AUTOINCREMENT,
   endpoint TEXT NOT NULL,
@@ -287,12 +292,19 @@ impl Store {
             .map_err(storage)?;
         conn.pragma_update(None, "journal_mode", "WAL")
             .map_err(storage)?;
-        conn.pragma_update(None, "synchronous", "FULL")
+        conn.pragma_update(None, "synchronous", "NORMAL")
+            .map_err(storage)?;
+        conn.pragma_update(None, "busy_timeout", 5000)
+            .map_err(storage)?;
+        conn.pragma_update(None, "temp_store", "MEMORY")
+            .map_err(storage)?;
+        conn.pragma_update(None, "cache_size", -16000)
             .map_err(storage)?;
         // Zero removed records in current pages. Historical WAL pages still
         // need checkpoint(TRUNCATE) when key wrappings are replaced or removed.
         conn.pragma_update(None, "secure_delete", "ON")
             .map_err(storage)?;
+        conn.set_prepared_statement_cache_capacity(64);
         conn.execute_batch(SCHEMA).map_err(storage)?;
         Ok(Self {
             conn: Mutex::new(conn),
@@ -348,33 +360,35 @@ impl Store {
     }
 
     fn get<T: DeserializeOwned>(&self, table: &str, key: &str) -> Result<Option<T>> {
-        let bytes: Option<Vec<u8>> = self
-            .conn()
-            .query_row(
-                &format!("SELECT value FROM {table} WHERE key = ?1"),
-                [key],
-                |r| r.get(0),
-            )
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare_cached(&format!("SELECT value FROM {table} WHERE key = ?1"))
+            .map_err(storage)?;
+        let bytes: Option<Vec<u8>> = stmt
+            .query_row([key], |r| r.get(0))
             .optional()
             .map_err(storage)?;
         bytes.map(|b| cbor(&b)).transpose()
     }
 
     fn set<T: Serialize>(&self, table: &str, key: &str, value: &T) -> Result<()> {
-        self.conn()
-            .execute(
-                &format!("INSERT OR REPLACE INTO {table} (key, value) VALUES (?1, ?2)"),
-                params![key, crate::codec::canonical(value)],
-            )
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare_cached(&format!(
+                "INSERT OR REPLACE INTO {table} (key, value) VALUES (?1, ?2)"
+            ))
+            .map_err(storage)?;
+        stmt.execute(params![key, crate::codec::canonical(value)])
             .map(|_| ())
             .map_err(storage)
     }
 
     fn delete(&self, table: &str, key: &str) -> Result<()> {
-        self.conn()
-            .execute(&format!("DELETE FROM {table} WHERE key = ?1"), [key])
-            .map(|_| ())
-            .map_err(storage)
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare_cached(&format!("DELETE FROM {table} WHERE key = ?1"))
+            .map_err(storage)?;
+        stmt.execute([key]).map(|_| ()).map_err(storage)
     }
 
     /// A plaintext metadata value.
@@ -744,10 +758,11 @@ impl Store {
     /// # Errors
     /// Returns `Error::Unavailable` when SQLite fails.
     pub fn sealed(&self, key: &str) -> Result<Option<String>> {
-        self.conn()
-            .query_row("SELECT value FROM sealed WHERE key = ?1", [key], |r| {
-                r.get(0)
-            })
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare_cached("SELECT value FROM sealed WHERE key = ?1")
+            .map_err(storage)?;
+        stmt.query_row([key], |r| r.get(0))
             .optional()
             .map_err(storage)
     }
@@ -760,7 +775,7 @@ impl Store {
     pub fn sealed_keys(&self, prefix: &str) -> Result<Vec<String>> {
         let conn = self.conn();
         let mut statement = conn
-            .prepare("SELECT key FROM sealed WHERE key >= ?1 AND key < ?2 ORDER BY key")
+            .prepare_cached("SELECT key FROM sealed WHERE key >= ?1 AND key < ?2 ORDER BY key")
             .map_err(storage)?;
         let rows = statement
             .query_map(params![prefix, prefix_end(prefix)], |r| r.get(0))
@@ -771,7 +786,11 @@ impl Store {
     /// Inventory without reading or allocating the sealed payloads.
     pub(crate) fn sealed_sizes(&self, prefix: &str) -> Result<Vec<(String, u64)>> {
         let conn = self.conn();
-        let mut query = conn.prepare("SELECT key, length(CAST(value AS BLOB)) FROM sealed WHERE key >= ?1 AND key < ?2 ORDER BY key").map_err(storage)?;
+        let mut query = conn
+            .prepare_cached(
+                "SELECT key, length(CAST(value AS BLOB)) FROM sealed WHERE key >= ?1 AND key < ?2 ORDER BY key",
+            )
+            .map_err(storage)?;
         query
             .query_map(params![prefix, prefix_end(prefix)], |r| {
                 Ok((r.get(0)?, r.get::<_, i64>(1)? as u64))
@@ -784,10 +803,16 @@ impl Store {
     /// Exact record count and ciphertext bytes under a prefix, without loading
     /// payloads or truncating a capacity check to its first page.
     pub fn sealed_usage(&self, prefix: &str) -> Result<(u64, u64)> {
-        self.conn().query_row(
-            "SELECT COUNT(*), COALESCE(SUM(length(CAST(value AS BLOB))), 0) FROM sealed WHERE key >= ?1 AND key < ?2",
-            params![prefix, prefix_end(prefix)], |r| Ok((r.get::<_, i64>(0)? as u64, r.get::<_, i64>(1)? as u64)),
-        ).map_err(storage)
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare_cached(
+                "SELECT COUNT(*), COALESCE(SUM(length(CAST(value AS BLOB))), 0) FROM sealed WHERE key >= ?1 AND key < ?2",
+            )
+            .map_err(storage)?;
+        stmt.query_row(params![prefix, prefix_end(prefix)], |r| {
+            Ok((r.get::<_, i64>(0)? as u64, r.get::<_, i64>(1)? as u64))
+        })
+        .map_err(storage)
     }
 
     /// At most `limit` sealed records starting with `prefix` whose keys sort
@@ -803,7 +828,7 @@ impl Store {
     ) -> Result<Vec<(String, String)>> {
         let conn = self.conn();
         let mut statement = conn
-            .prepare(
+            .prepare_cached(
                 "SELECT key, value FROM sealed WHERE key > ?1 AND key >= ?2 AND key < ?3 \
                  ORDER BY key LIMIT ?4",
             )
@@ -830,7 +855,7 @@ impl Store {
     ) -> Result<Vec<(String, String)>> {
         let conn = self.conn();
         let mut statement = conn
-            .prepare(
+            .prepare_cached(
                 "SELECT key, value FROM sealed WHERE key < ?1 AND key >= ?2 AND key < ?3 \
                  ORDER BY key DESC LIMIT ?4",
             )
@@ -849,11 +874,11 @@ impl Store {
     /// # Errors
     /// Returns `Error::Unavailable` when SQLite fails.
     pub fn set_sealed(&self, key: &str, value: &str) -> Result<()> {
-        self.conn()
-            .execute(
-                "INSERT OR REPLACE INTO sealed (key, value) VALUES (?1, ?2)",
-                params![key, value],
-            )
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare_cached("INSERT OR REPLACE INTO sealed (key, value) VALUES (?1, ?2)")
+            .map_err(storage)?;
+        stmt.execute(params![key, value])
             .map(|_| ())
             .map_err(storage)
     }
@@ -863,8 +888,36 @@ impl Store {
     /// # Errors
     /// Returns `Error::Unavailable` when SQLite fails.
     pub fn delete_sealed(&self, key: &str) -> Result<()> {
-        self.conn()
-            .execute("DELETE FROM sealed WHERE key = ?1", [key])
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare_cached("DELETE FROM sealed WHERE key = ?1")
+            .map_err(storage)?;
+        stmt.execute([key]).map(|_| ()).map_err(storage)
+    }
+
+    /// Remove every sealed record whose key starts with `prefix`.
+    ///
+    /// # Errors
+    /// Returns `Error::Unavailable` when SQLite fails.
+    pub fn delete_sealed_prefix(&self, prefix: &str) -> Result<usize> {
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare_cached("DELETE FROM sealed WHERE key >= ?1 AND key < ?2")
+            .map_err(storage)?;
+        stmt.execute(params![prefix, prefix_end(prefix)])
+            .map_err(storage)
+    }
+
+    /// Remove `key` and every sealed record whose key starts with `prefix`.
+    ///
+    /// # Errors
+    /// Returns `Error::Unavailable` when SQLite fails.
+    pub fn delete_sealed_key_and_prefix(&self, key: &str, prefix: &str) -> Result<()> {
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare_cached("DELETE FROM sealed WHERE key = ?1 OR (key >= ?2 AND key < ?3)")
+            .map_err(storage)?;
+        stmt.execute(params![key, prefix, prefix_end(prefix)])
             .map(|_| ())
             .map_err(storage)
     }
@@ -1245,31 +1298,37 @@ impl Store {
     /// # Errors
     /// Returns `Error::Unavailable` when SQLite fails.
     pub fn put_audit(&self, row: &AuditRow, since: u64, keep: u64) -> Result<u64> {
-        let conn = self.conn();
-        conn.execute(
-            "INSERT INTO audit (at, actor, via, action, target, detail, outcome) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-            params![
-                row.at as i64,
-                row.actor,
-                row.via,
-                row.action,
-                row.target,
-                row.detail,
-                row.outcome
-            ],
-        )
-        .map_err(storage)?;
-        let seq = conn.last_insert_rowid() as u64;
-        conn.execute("DELETE FROM audit WHERE at < ?1", [since as i64])
-            .map_err(storage)?;
-        // Sequences grow by one and are never reused, so the newest `keep`
-        // are the ones above this bound.
-        conn.execute(
-            "DELETE FROM audit WHERE seq <= ?1",
-            [seq.saturating_sub(keep) as i64],
-        )
-        .map_err(storage)?;
-        Ok(seq)
+        self.atomic(|store| {
+            let conn = store.conn();
+            let mut insert = conn
+                .prepare_cached(
+                    "INSERT INTO audit (at, actor, via, action, target, detail, outcome) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                )
+                .map_err(storage)?;
+            insert
+                .execute(params![
+                    row.at as i64,
+                    row.actor,
+                    row.via,
+                    row.action,
+                    row.target,
+                    row.detail,
+                    row.outcome
+                ])
+                .map_err(storage)?;
+            let seq = conn.last_insert_rowid() as u64;
+            conn.prepare_cached("DELETE FROM audit WHERE at < ?1")
+                .map_err(storage)?
+                .execute([since as i64])
+                .map_err(storage)?;
+            // Sequences grow by one and are never reused, so the newest `keep`
+            // are the ones above this bound.
+            conn.prepare_cached("DELETE FROM audit WHERE seq <= ?1")
+                .map_err(storage)?
+                .execute([seq.saturating_sub(keep) as i64])
+                .map_err(storage)?;
+            Ok(seq)
+        })
     }
 
     /// Audit entries before `before`, newest first, of `actor` when given.
@@ -1312,36 +1371,37 @@ impl Store {
         if let Some(existing) = self.object(&row.key)? {
             return ensure(existing.frame == row.frame, Error::IdempotencyConflict);
         }
-        self.conn()
-            .execute(
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare_cached(
                 "INSERT INTO objects
                  (key, item, revision, kind, frame, state, conflict, resolved, created_at)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-                params![
-                    row.key,
-                    row.item,
-                    row.revision,
-                    row.kind,
-                    row.frame,
-                    row.state,
-                    row.conflict,
-                    row.resolved,
-                    row.created_at as i64
-                ],
             )
-            .map(|_| ())
-            .map_err(storage)
+            .map_err(storage)?;
+        stmt.execute(params![
+            row.key,
+            row.item,
+            row.revision,
+            row.kind,
+            row.frame,
+            row.state,
+            row.conflict,
+            row.resolved,
+            row.created_at as i64
+        ])
+        .map(|_| ())
+        .map_err(storage)
     }
 
     /// Local write watermark. Immutable object rows make new edits distinguishable
     /// even when the number of pending objects is unchanged.
     pub fn local_change(&self) -> Result<u64> {
-        self.conn()
-            .query_row(
-                "SELECT COALESCE(MAX(rowid), 0) FROM objects WHERE state = ?1",
-                [LOCAL],
-                |r| r.get::<_, i64>(0),
-            )
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare_cached("SELECT COALESCE(MAX(rowid), 0) FROM objects WHERE state = ?1")
+            .map_err(storage)?;
+        stmt.query_row([LOCAL], |r| r.get::<_, i64>(0))
             .map(|n| n as u64)
             .map_err(storage)
     }
@@ -1351,15 +1411,14 @@ impl Store {
     /// # Errors
     /// Returns `Error::Unavailable` when SQLite fails.
     pub fn object(&self, key: &str) -> Result<Option<ObjectRow>> {
-        self.conn()
-            .query_row(
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare_cached(
                 "SELECT key, item, revision, kind, frame, state, conflict, resolved, created_at
                  FROM objects WHERE key = ?1",
-                [key],
-                row,
             )
-            .optional()
-            .map_err(storage)
+            .map_err(storage)?;
+        stmt.query_row([key], row).optional().map_err(storage)
     }
 
     /// Rows are immutable, so `rowid` keeps the write order within one millisecond,
@@ -1367,7 +1426,7 @@ impl Store {
     fn select(&self, filter: &str, value: &str) -> Result<Vec<ObjectRow>> {
         let conn = self.conn();
         let mut statement = conn
-            .prepare(&format!(
+            .prepare_cached(&format!(
                 "SELECT key, item, revision, kind, frame, state, conflict, resolved, created_at
                  FROM objects WHERE {filter} ORDER BY created_at, rowid"
             ))
@@ -1468,11 +1527,13 @@ impl Store {
     /// # Errors
     /// Returns `Error::Unavailable` when SQLite fails.
     pub fn set_head(&self, item: &str, revision: &str, kind: &str) -> Result<()> {
-        self.conn()
-            .execute(
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare_cached(
                 "INSERT OR REPLACE INTO heads (item, revision, kind) VALUES (?1, ?2, ?3)",
-                params![item, revision, kind],
             )
+            .map_err(storage)?;
+        stmt.execute(params![item, revision, kind])
             .map(|_| ())
             .map_err(storage)
     }
@@ -1482,10 +1543,11 @@ impl Store {
     /// # Errors
     /// Returns `Error::Unavailable` when SQLite fails.
     pub fn delete_head(&self, item: &str) -> Result<()> {
-        self.conn()
-            .execute("DELETE FROM heads WHERE item = ?1", [item])
-            .map(|_| ())
-            .map_err(storage)
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare_cached("DELETE FROM heads WHERE item = ?1")
+            .map_err(storage)?;
+        stmt.execute([item]).map(|_| ()).map_err(storage)
     }
 
     /// The current revision of an item.
@@ -1493,10 +1555,11 @@ impl Store {
     /// # Errors
     /// Returns `Error::Unavailable` when SQLite fails.
     pub fn head(&self, item: &str) -> Result<Option<String>> {
-        self.conn()
-            .query_row("SELECT revision FROM heads WHERE item = ?1", [item], |r| {
-                r.get(0)
-            })
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare_cached("SELECT revision FROM heads WHERE item = ?1")
+            .map_err(storage)?;
+        stmt.query_row([item], |r| r.get(0))
             .optional()
             .map_err(storage)
     }
@@ -1508,7 +1571,7 @@ impl Store {
     pub fn heads(&self, kind: &str) -> Result<Vec<(String, String)>> {
         let conn = self.conn();
         let mut statement = conn
-            .prepare("SELECT item, revision FROM heads WHERE kind = ?1 ORDER BY item")
+            .prepare_cached("SELECT item, revision FROM heads WHERE kind = ?1 ORDER BY item")
             .map_err(storage)?;
         let rows = statement
             .query_map([kind], |r| Ok((r.get(0)?, r.get(1)?)))
@@ -1525,7 +1588,7 @@ impl Store {
     pub fn head_meta(&self, kind: &str) -> Result<Vec<HeadMeta>> {
         let conn = self.conn();
         let mut statement = conn
-            .prepare(
+            .prepare_cached(
                 "SELECT o.item, o.revision, o.state, o.conflict
                  FROM heads h LEFT JOIN objects o ON o.key = h.item || ':' || h.revision
                  WHERE h.kind = ?1 ORDER BY h.item",
@@ -1559,7 +1622,7 @@ impl Store {
     pub fn head_object(&self, item: &str, kind: &str) -> Result<Option<ObjectRow>> {
         let conn = self.conn();
         let mut statement = conn
-            .prepare(
+            .prepare_cached(
                 "SELECT o.key, o.item, o.revision, o.kind, o.frame, o.state,
                         o.conflict, o.resolved, o.created_at
                  FROM heads h LEFT JOIN objects o ON o.key = h.item || ':' || h.revision
@@ -1592,7 +1655,7 @@ impl Store {
     pub fn head_objects(&self, kind: &str) -> Result<Vec<ObjectRow>> {
         let conn = self.conn();
         let mut statement = conn
-            .prepare(
+            .prepare_cached(
                 "SELECT o.key, o.item, o.revision, o.kind, o.frame, o.state,
                         o.conflict, o.resolved, o.created_at
                  FROM heads h LEFT JOIN objects o ON o.key = h.item || ':' || h.revision
@@ -1625,7 +1688,7 @@ impl Store {
     ) -> Result<Vec<ObjectRow>> {
         let conn = self.conn();
         let mut statement = conn
-            .prepare(
+            .prepare_cached(
                 "SELECT o.key, o.item, o.revision, o.kind, o.frame, o.state,
                     o.conflict, o.resolved, o.created_at
              FROM heads h LEFT JOIN objects o ON o.key = h.item || ':' || h.revision
@@ -1657,11 +1720,11 @@ impl Store {
             hex::encode(*crate::codec::sha256(bytes)) == digest,
             Error::IntegrityFailed,
         )?;
-        self.conn()
-            .execute(
-                "INSERT OR IGNORE INTO chunks (digest, bytes) VALUES (?1, ?2)",
-                params![digest, bytes],
-            )
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare_cached("INSERT OR IGNORE INTO chunks (digest, bytes) VALUES (?1, ?2)")
+            .map_err(storage)?;
+        stmt.execute(params![digest, bytes])
             .map(|_| ())
             .map_err(storage)
     }
@@ -1671,15 +1734,15 @@ impl Store {
     /// # Errors
     /// Stored bytes that no longer match return `Error::IntegrityFailed`.
     pub fn chunk(&self, digest: &str) -> Result<Option<Vec<u8>>> {
-        let bytes: Option<Vec<u8>> = self
-            .conn()
-            .query_row(
-                "SELECT bytes FROM chunks WHERE digest = ?1",
-                [digest],
-                |r| r.get(0),
-            )
-            .optional()
-            .map_err(storage)?;
+        let bytes: Option<Vec<u8>> = {
+            let conn = self.conn();
+            let mut stmt = conn
+                .prepare_cached("SELECT bytes FROM chunks WHERE digest = ?1")
+                .map_err(storage)?;
+            stmt.query_row([digest], |r| r.get(0))
+                .optional()
+                .map_err(storage)?
+        };
         if let Some(bytes) = &bytes {
             ensure(
                 hex::encode(*crate::codec::sha256(bytes)) == digest,
@@ -1694,22 +1757,22 @@ impl Store {
     /// # Errors
     /// Returns `Error::Unavailable` when SQLite fails.
     pub fn has_chunk(&self, digest: &str) -> Result<bool> {
-        self.conn()
-            .query_row("SELECT 1 FROM chunks WHERE digest = ?1", [digest], |_| {
-                Ok(())
-            })
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare_cached("SELECT 1 FROM chunks WHERE digest = ?1")
+            .map_err(storage)?;
+        stmt.query_row([digest], |_| Ok(()))
             .optional()
             .map(|r| r.is_some())
             .map_err(storage)
     }
 
     pub(crate) fn chunk_size(&self, digest: &str) -> Result<u64> {
-        self.conn()
-            .query_row(
-                "SELECT length(bytes) FROM chunks WHERE digest = ?1",
-                [digest],
-                |r| r.get::<_, i64>(0),
-            )
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare_cached("SELECT length(bytes) FROM chunks WHERE digest = ?1")
+            .map_err(storage)?;
+        stmt.query_row([digest], |r| r.get::<_, i64>(0))
             .optional()
             .map(|size| size.unwrap_or(0) as u64)
             .map_err(storage)
@@ -1721,7 +1784,9 @@ impl Store {
     /// Returns `Error::Unavailable` when SQLite fails.
     pub fn chunk_digests(&self) -> Result<Vec<String>> {
         let conn = self.conn();
-        let mut statement = conn.prepare("SELECT digest FROM chunks").map_err(storage)?;
+        let mut statement = conn
+            .prepare_cached("SELECT digest FROM chunks")
+            .map_err(storage)?;
         let rows = statement.query_map([], |r| r.get(0)).map_err(storage)?;
         rows.collect::<rusqlite::Result<_>>().map_err(storage)
     }
@@ -1732,11 +1797,12 @@ impl Store {
     /// Returns `Error::Unavailable` when SQLite fails.
     pub fn delete_chunks(&self, digests: &[String]) -> Result<()> {
         self.atomic(|store| {
+            let conn = store.conn();
+            let mut stmt = conn
+                .prepare_cached("DELETE FROM chunks WHERE digest = ?1")
+                .map_err(storage)?;
             for digest in digests {
-                store
-                    .conn()
-                    .execute("DELETE FROM chunks WHERE digest = ?1", [digest])
-                    .map_err(storage)?;
+                stmt.execute([digest]).map_err(storage)?;
             }
             Ok(())
         })?;

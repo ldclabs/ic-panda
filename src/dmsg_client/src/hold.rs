@@ -60,17 +60,39 @@ pub trait Hold: Sync {
         &self,
         mut prepare: impl FnMut(&mut Client) -> Result<T> + Send,
     ) -> impl Future<Output = Result<(Cloud, T)>> + Send {
+        enum Step<T> {
+            Warm(crate::client::Warmup),
+            Ready(Cloud, Result<T>),
+        }
         async move {
             let mut stale = false;
             loop {
                 let warm = if stale { Warm::RelayFresh } else { Warm::Relay };
-                if let Some(warmup) = self.with(|c| c.warmup_for(Some(warm), false)).await? {
-                    let warmed = Box::pin(warmup.run()).await?;
-                    self.with(|c| c.warmed(warmed)).await?;
-                }
-                match self.with(|c| Ok((c.relay(), prepare(c)))).await? {
-                    (_, Err(Error::PolicyStale)) if !stale => stale = true,
-                    (relay, prepared) => return Ok((relay, prepared?)),
+                let step = self
+                    .with(|c| {
+                        if let Some(warmup) = c.warmup_for(Some(warm), false)? {
+                            Ok(Step::Warm(warmup))
+                        } else {
+                            Ok(Step::Ready(c.relay(), prepare(c)))
+                        }
+                    })
+                    .await?;
+                match step {
+                    Step::Warm(warmup) => {
+                        let warmed = Box::pin(warmup.run()).await?;
+                        match self
+                            .with(|c| {
+                                c.warmed(warmed)?;
+                                Ok((c.relay(), prepare(c)))
+                            })
+                            .await?
+                        {
+                            (_, Err(Error::PolicyStale)) if !stale => stale = true,
+                            (relay, prepared) => return Ok((relay, prepared?)),
+                        }
+                    }
+                    Step::Ready(_, Err(Error::PolicyStale)) if !stale => stale = true,
+                    Step::Ready(relay, prepared) => return Ok((relay, prepared?)),
                 }
             }
         }

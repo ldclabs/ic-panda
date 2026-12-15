@@ -5,8 +5,9 @@
 //! reordered or moved to the other direction does not open.
 
 use super::{Category, DOMAIN, Entry, SessionId};
-use crate::codec::{canonical, decode};
-use crate::crypto::{aes_gcm_open, aes_gcm_seal};
+use crate::codec::{canonical, decode, decode_local};
+use crate::crypto::{aes_cipher, aes_gcm_open_with_cipher, aes_gcm_seal_with_cipher};
+use aes_gcm::Aes256Gcm;
 use dmsg_types::{AccountId, Ed25519Signature, Error, Hash, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_bytes::{ByteArray, ByteBuf, Bytes};
@@ -56,7 +57,7 @@ pub struct Hello {
 
 /// An encrypted frame's content.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Body {
     /// Part of the manifest, entries in name order; the last part says so.
     Manifest {
@@ -183,10 +184,20 @@ pub(super) fn seal(
     sequence: u64,
     body: &Body,
 ) -> Result<Vec<u8>> {
+    seal_with_cipher(&aes_cipher(key), session, direction, sequence, body)
+}
+
+fn seal_with_cipher(
+    cipher: &Aes256Gcm,
+    session: &SessionId,
+    direction: u8,
+    sequence: u64,
+    body: &Body,
+) -> Result<Vec<u8>> {
     let plain = Zeroizing::new(canonical(body));
     ensure(plain.len() <= MAX_BODY, Error::QuotaExceeded)?;
-    Ok(aes_gcm_seal(
-        key,
+    Ok(aes_gcm_seal_with_cipher(
+        cipher,
         &nonce(direction, sequence),
         &plain,
         &aad(session, direction, sequence),
@@ -201,19 +212,35 @@ pub(super) fn open(
     sequence: u64,
     sealed: &[u8],
 ) -> Result<Body> {
-    let plain = aes_gcm_open(
-        key,
+    open_with_cipher(&aes_cipher(key), session, direction, sequence, sealed)
+}
+
+fn open_with_cipher(
+    cipher: &Aes256Gcm,
+    session: &SessionId,
+    direction: u8,
+    sequence: u64,
+    sealed: &[u8],
+) -> Result<Body> {
+    let plain = aes_gcm_open_with_cipher(
+        cipher,
         &nonce(direction, sequence),
         sealed,
         &aad(session, direction, sequence),
     )?;
+    let body: Body = decode_local(&plain, MAX_BODY)?;
+    // Large binary variants have no optional/defaulted fields, so canonical
+    // scanning plus `deny_unknown_fields` already matches a full round-trip.
+    if matches!(body, Body::Blob { .. } | Body::Record { .. }) {
+        return Ok(body);
+    }
     decode(&plain, MAX_BODY)
 }
 
 /// One side of the encrypted frames.
 pub(super) struct Channel<S> {
     stream: S,
-    key: Zeroizing<[u8; 32]>,
+    cipher: Aes256Gcm,
     session: SessionId,
     direction: u8,
     sent: u64,
@@ -229,7 +256,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Channel<S> {
     ) -> Self {
         Self {
             stream,
-            key,
+            cipher: aes_cipher(&key),
             session,
             direction,
             sent: 0,
@@ -239,7 +266,13 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Channel<S> {
 
     /// Send the next frame.
     pub(super) async fn send(&mut self, body: &Body) -> Result<()> {
-        let sealed = seal(&self.key, &self.session, self.direction, self.sent, body)?;
+        let sealed = seal_with_cipher(
+            &self.cipher,
+            &self.session,
+            self.direction,
+            self.sent,
+            body,
+        )?;
         self.sent += 1;
         write_frame(&mut self.stream, &sealed).await
     }
@@ -252,8 +285,8 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Channel<S> {
         )
         .await
         .map_err(|_| Error::Unavailable("transfer: the other device went silent".into()))??;
-        let body = open(
-            &self.key,
+        let body = open_with_cipher(
+            &self.cipher,
             &self.session,
             1 - self.direction,
             self.received,

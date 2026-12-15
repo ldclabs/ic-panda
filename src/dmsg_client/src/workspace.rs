@@ -23,9 +23,13 @@
 //! unlock (`ldk-fast`), so every unlock needs this device's hardware. It
 //! protects only copies of the workspace made afterwards.
 
-use crate::codec::{MAX_RECORD, canonical, decode};
+use crate::codec::{MAX_RECORD, canonical, decode_local};
 use crate::config::environment_name;
-use crate::crypto::{Key, hpke_public, open, random_key, seal, signing_public};
+use crate::crypto::{
+    Key, aes_cipher, hpke_public, open, open_bounded_with_cipher, open_with_cipher, random_key,
+    seal, seal_with_cipher, signing_public,
+};
+use aes_gcm::Aes256Gcm;
 use crate::pqc::{MLDSA65_PUBLIC_LEN, XWING_PUBLIC_LEN, mldsa65_public, xwing_public};
 use crate::store::Store;
 use candid::Principal;
@@ -135,6 +139,7 @@ pub struct AccountRef {
 /// Unlocked key material; dropping it zeroes every key.
 pub struct Keys {
     pub(crate) ldk: Zeroizing<Key>,
+    pub(crate) ldk_cipher: Aes256Gcm,
     /// Device Ed25519 seed.
     pub signing: Zeroizing<Key>,
     /// Device HPKE seed.
@@ -270,8 +275,10 @@ impl Workspace {
             bound_slot: None,
         };
         let workspace = Self { store, meta };
+        let ldk_cipher = aes_cipher(&ldk);
         let keys = Keys {
             ldk,
+            ldk_cipher,
             signing,
             hpke,
             pq_hpke: Some(pq_hpke),
@@ -691,8 +698,10 @@ impl Workspace {
     }
 
     pub(crate) fn device_keys(&self, ldk: Zeroizing<Key>) -> Result<Keys> {
+        let ldk_cipher = aes_cipher(&ldk);
         let mut keys = Keys {
             ldk,
+            ldk_cipher,
             signing: Zeroizing::new([0; 32]),
             hpke: Zeroizing::new([0; 32]),
             pq_hpke: None,
@@ -701,7 +710,7 @@ impl Workspace {
         let device = self
             .open_sealed(&keys, DEVICE)?
             .ok_or(Error::IntegrityFailed)?;
-        let secrets: DeviceSecrets = decode(&device, MAX_RECORD)?;
+        let secrets: DeviceSecrets = decode_local(&device, MAX_RECORD)?;
         keys.signing = Zeroizing::new(*secrets.signing);
         keys.hpke = Zeroizing::new(*secrets.hpke);
         ensure(
@@ -710,7 +719,7 @@ impl Workspace {
             Error::IntegrityFailed,
         )?;
         if let Some(pq_bytes) = self.open_sealed(&keys, DEVICE_PQ)? {
-            let pq_secrets: DevicePqSecrets = decode(&pq_bytes, MAX_RECORD)?;
+            let pq_secrets: DevicePqSecrets = decode_local(&pq_bytes, MAX_RECORD)?;
             let pq_seed = Zeroizing::new(*pq_secrets.pq_hpke);
             if let Some(expected_pub) = &self.meta.pq_hpke_pub {
                 ensure(
@@ -779,18 +788,21 @@ impl Workspace {
         self.store.set_meta(META, &self.meta)
     }
 
-    fn sealed_context<'a>(&self, key: &'a str) -> (&'static str, String, &'a str) {
-        (
-            "dmsg/local-private/1",
-            hex::encode(*self.meta.device_id),
-            key,
-        )
+    fn sealed_context<'a>(
+        &self,
+        buf: &'a mut [u8; 64],
+        key: &'a str,
+    ) -> (&'static str, &'a str, &'a str) {
+        hex::encode_to_slice(*self.meta.device_id, buf).expect("32-byte device id");
+        let device = std::str::from_utf8(buf).expect("hex is ASCII");
+        ("dmsg/local-private/1", device, key)
     }
 
     /// Seal bytes under the LDK for a record named `key`, which only that
     /// name opens; for tables of their own, such as MCP events.
     pub fn seal_record(&self, keys: &Keys, key: &str, bytes: &[u8]) -> String {
-        seal(&keys.ldk, bytes, &self.sealed_context(key))
+        let mut buf = [0u8; 64];
+        seal_with_cipher(&keys.ldk_cipher, bytes, &self.sealed_context(&mut buf, key))
     }
 
     /// Open a [`Self::seal_record`] result under the same name.
@@ -798,7 +810,12 @@ impl Workspace {
     /// # Errors
     /// A record sealed under another key or name returns `Error::IntegrityFailed`.
     pub fn open_record(&self, keys: &Keys, key: &str, sealed: &str) -> Result<Zeroizing<Vec<u8>>> {
-        open(&keys.ldk, sealed, &self.sealed_context(key))
+        let mut buf = [0u8; 64];
+        open_with_cipher(
+            &keys.ldk_cipher,
+            sealed,
+            &self.sealed_context(&mut buf, key),
+        )
     }
 
     /// Seal bytes under the LDK.
@@ -839,7 +856,7 @@ impl Workspace {
         key: &str,
     ) -> Result<Option<T>> {
         self.open_sealed(keys, key)?
-            .map(|bytes| decode(&bytes, MAX_PRIVATE))
+            .map(|bytes| decode_local(&bytes, MAX_PRIVATE))
             .transpose()
     }
 
@@ -857,14 +874,15 @@ impl Workspace {
                     sealed.len() <= max_bytes.div_ceil(3) * 4,
                     Error::QuotaExceeded,
                 )?;
-                let plain = crate::crypto::open_bounded(
-                    &keys.ldk,
+                let mut buf = [0u8; 64];
+                let plain = open_bounded_with_cipher(
+                    &keys.ldk_cipher,
                     &crate::codec::unb64(&sealed)?,
-                    &self.sealed_context(key),
+                    &self.sealed_context(&mut buf, key),
                     max_bytes,
                     Error::IntegrityFailed,
                 )?;
-                decode(&plain, max_bytes)
+                decode_local(&plain, max_bytes)
             })
             .transpose()
     }
@@ -884,7 +902,7 @@ impl Workspace {
         self.store
             .sealed_after(prefix, after, limit)?
             .into_iter()
-            .map(|(key, sealed)| decode(&self.open_record(keys, &key, &sealed)?, MAX_PRIVATE))
+            .map(|(key, sealed)| decode_local(&self.open_record(keys, &key, &sealed)?, MAX_PRIVATE))
             .collect()
     }
 
@@ -904,7 +922,7 @@ impl Workspace {
             .sealed_before(prefix, before, limit)?
             .into_iter()
             .rev()
-            .map(|(key, sealed)| decode(&self.open_record(keys, &key, &sealed)?, MAX_PRIVATE))
+            .map(|(key, sealed)| decode_local(&self.open_record(keys, &key, &sealed)?, MAX_PRIVATE))
             .collect()
     }
 

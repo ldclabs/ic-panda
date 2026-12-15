@@ -2577,14 +2577,17 @@ pub async fn sync_file_deletions<H: Hold>(h: &H, channel: &str) -> Result<()> {
             })
             .collect::<Result<Vec<_>>>()?;
         h.with(|c| {
-            for (entry, upload) in entries.iter().zip(uploads) {
-                c.workspace.put_private(
-                    c.keys()?,
-                    &format!("channel-deleted:{channel}:{upload}"),
-                    entry,
-                )?;
-            }
-            c.workspace.put_private(c.keys()?, &key, &next)
+            let keys = c.keys()?;
+            c.workspace.store.atomic(|_| {
+                for (entry, upload) in entries.iter().zip(uploads) {
+                    c.workspace.put_private(
+                        keys,
+                        &format!("channel-deleted:{channel}:{upload}"),
+                        entry,
+                    )?;
+                }
+                c.workspace.put_private(keys, &key, &next)
+            })
         })
         .await?;
         if end {

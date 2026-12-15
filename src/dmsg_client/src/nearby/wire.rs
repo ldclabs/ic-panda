@@ -3,8 +3,9 @@
 //! `dmsg-nearby-share/1` and `dmsg-nearby-share/2`.
 
 use super::{FORMAT, FORMAT_V2, MAX_BODY, MAX_HANDSHAKE_FRAME};
-use crate::codec::{canonical, decode, digest};
-use crate::crypto::{aes_gcm_open, aes_gcm_seal};
+use crate::codec::{canonical, decode, decode_local, digest};
+use crate::crypto::{aes_cipher, aes_gcm_open_with_cipher, aes_gcm_seal_with_cipher};
+use aes_gcm::Aes256Gcm;
 use crate::pqc::{
     XWING_ENC_LEN, XWING_PUBLIC_LEN, XWING_SEED_LEN, xwing_decaps, xwing_public,
     xwing_validate_public,
@@ -597,10 +598,20 @@ pub fn seal_frame(
     sequence: u64,
     body: &Body,
 ) -> Result<Vec<u8>> {
+    seal_frame_with_cipher(&aes_cipher(key), sid, direction, sequence, body)
+}
+
+fn seal_frame_with_cipher(
+    cipher: &Aes256Gcm,
+    sid: &[u8; 16],
+    direction: u8,
+    sequence: u64,
+    body: &Body,
+) -> Result<Vec<u8>> {
     let plain = Zeroizing::new(canonical(body));
     ensure(plain.len() <= MAX_BODY, Error::QuotaExceeded)?;
-    Ok(aes_gcm_seal(
-        key,
+    Ok(aes_gcm_seal_with_cipher(
+        cipher,
         &frame_nonce(direction, sequence),
         &plain,
         &frame_aad(sid, direction, sequence),
@@ -615,19 +626,35 @@ pub fn open_frame(
     sequence: u64,
     sealed: &[u8],
 ) -> Result<Body> {
-    let plain = aes_gcm_open(
-        key,
+    open_frame_with_cipher(&aes_cipher(key), sid, direction, sequence, sealed)
+}
+
+fn open_frame_with_cipher(
+    cipher: &Aes256Gcm,
+    sid: &[u8; 16],
+    direction: u8,
+    sequence: u64,
+    sealed: &[u8],
+) -> Result<Body> {
+    let plain = aes_gcm_open_with_cipher(
+        cipher,
         &frame_nonce(direction, sequence),
         sealed,
         &frame_aad(sid, direction, sequence),
     )?;
+    let body: Body = decode_local(&plain, MAX_BODY)?;
+    // `Chunk` carries up to 1 MiB of bytes and has no optional fields, so
+    // canonical scanning plus `deny_unknown_fields` already matches round-trip.
+    if matches!(body, Body::Chunk { .. }) {
+        return Ok(body);
+    }
     decode(&plain, MAX_BODY)
 }
 
 /// Authenticated encrypted frame channel over any [`FrameTransport`].
 pub struct Channel<T> {
     transport: T,
-    key: Zeroizing<[u8; 32]>,
+    cipher: Aes256Gcm,
     sid: [u8; 16],
     direction: u8,
     sent: u64,
@@ -639,7 +666,7 @@ impl<T: FrameTransport> Channel<T> {
     pub fn new(transport: T, secrets: &HandshakeSecrets, direction: u8) -> Self {
         Self {
             transport,
-            key: secrets.key.clone(),
+            cipher: aes_cipher(&secrets.key),
             sid: secrets.sid,
             direction,
             sent: 0,
@@ -649,7 +676,8 @@ impl<T: FrameTransport> Channel<T> {
 
     /// Encrypt and transmit the next frame.
     pub async fn send(&mut self, body: &Body) -> Result<()> {
-        let sealed = seal_frame(&self.key, &self.sid, self.direction, self.sent, body)?;
+        let sealed =
+            seal_frame_with_cipher(&self.cipher, &self.sid, self.direction, self.sent, body)?;
         self.sent += 1;
         self.transport.send_frame(&sealed).await
     }
@@ -659,8 +687,8 @@ impl<T: FrameTransport> Channel<T> {
         let sealed = tokio::time::timeout(timeout, self.transport.recv_frame(MAX_BODY + TAG))
             .await
             .map_err(|_| Error::Unavailable("nearby: peer timed out".into()))??;
-        let body = open_frame(
-            &self.key,
+        let body = open_frame_with_cipher(
+            &self.cipher,
             &self.sid,
             1 - self.direction,
             self.received,

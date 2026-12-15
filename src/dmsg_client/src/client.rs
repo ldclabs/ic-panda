@@ -599,6 +599,8 @@ pub struct Client {
     pub(crate) admission_cache: Option<(Principal, Principal, dmsg_types::user::AdmissionTicket)>,
     /// The deployment's user homes, read once from the handle registry.
     pub(crate) homes: Option<Vec<Principal>>,
+    /// Cached [`crate::evidence::Trust`] sharing verified IC certificates across calls.
+    pub(crate) trust_cache: Option<crate::evidence::Trust>,
     /// Approved attestations running in steps outside the client, by
     /// request ID, with when they started.
     pub(crate) running: BTreeMap<String, u64>,
@@ -1067,6 +1069,7 @@ impl Client {
             email_delivery: Default::default(),
             projection_sync: Default::default(),
             legacy_mark_turns: Default::default(),
+            trust_cache: None,
             thumbnail_budget: Default::default(),
             read_only_previews: false,
             library_maintained_at: None,
@@ -1301,6 +1304,7 @@ impl Client {
         self.binding = None;
         self.bound_logins.clear();
         self.legacy_mark_turns.clear();
+        self.trust_cache = None;
         // Close the database before its directory moves or another opens.
         self.workspace = idle(&self.config.environment)?;
         if self.is_local() {
@@ -2826,6 +2830,7 @@ impl Client {
         self.binding = None;
         self.bound_logins.clear();
         self.legacy_mark_turns.clear();
+        self.trust_cache = None;
         self.authorized = None;
         self.hardware_seen = None;
     }
@@ -3301,7 +3306,7 @@ impl Client {
 
     /// [`Self::trust`] once the user homes and a public agent are here;
     /// `None` before.
-    pub(crate) fn trust_now(&self) -> Result<Option<crate::evidence::Trust>> {
+    pub(crate) fn trust_now(&mut self) -> Result<Option<crate::evidence::Trust>> {
         let account = self.account()?;
         let namespace = account
             .issuer
@@ -3315,11 +3320,17 @@ impl Client {
         let (Some(homes), Some(reader)) = (&self.homes, reader) else {
             return Ok(None);
         };
-        Ok(Some(crate::evidence::Trust::new(
-            homes.clone(),
-            namespace,
-            reader.root_key(),
-        )))
+        let root_key = reader.root_key();
+        if let Some(cached) = &self.trust_cache
+            && cached.homes == *homes
+            && cached.namespace == namespace
+            && cached.root_key == root_key
+        {
+            return Ok(Some(cached.clone()));
+        }
+        let trust = crate::evidence::Trust::new(homes.clone(), namespace, root_key);
+        self.trust_cache = Some(trust.clone());
+        Ok(Some(trust))
     }
 
     /// Another account's certified security from its user home, with the

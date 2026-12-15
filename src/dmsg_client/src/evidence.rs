@@ -16,9 +16,35 @@ use dmsg_types::{
 };
 use serde::{Serialize, de::DeserializeOwned};
 use serde_bytes::ByteBuf;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::str::FromStr;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
+
+/// Maximum cached verified certificates kept per [`Trust`] instance.
+const MAX_VERIFIED: usize = 512;
+
+#[derive(Debug, Default)]
+struct VerifiedCache {
+    map: BTreeMap<[u8; 32], Security>,
+    order: VecDeque<[u8; 32]>,
+}
+
+impl VerifiedCache {
+    fn get(&self, key: &[u8; 32]) -> Option<&Security> {
+        self.map.get(key)
+    }
+
+    fn insert(&mut self, key: [u8; 32], value: Security) {
+        if self.map.insert(key, value).is_none() {
+            self.order.push_back(key);
+            while self.order.len() > MAX_VERIFIED {
+                if let Some(oldest) = self.order.pop_front() {
+                    self.map.remove(&oldest);
+                }
+            }
+        }
+    }
+}
 
 /// How far a certificate may run ahead of this device's clock.
 pub const CLOCK_SKEW_MS: u64 = 10_000;
@@ -26,7 +52,7 @@ pub const CLOCK_SKEW_MS: u64 = 10_000;
 /// What other accounts' evidence is checked against. The evidence it
 /// verifies is remembered while it lives, so one certificate a device
 /// presented with many commands is verified once.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Trust {
     /// The deployment's user homes.
     pub homes: Vec<Principal>,
@@ -34,7 +60,7 @@ pub struct Trust {
     pub namespace: String,
     /// The IC root key, DER.
     pub root_key: Vec<u8>,
-    verified: Mutex<BTreeMap<[u8; 32], Security>>,
+    verified: Arc<Mutex<VerifiedCache>>,
 }
 
 /// A stored command checked against its signer at acceptance time.
@@ -57,7 +83,7 @@ impl Trust {
             homes,
             namespace,
             root_key,
-            verified: Mutex::new(BTreeMap::new()),
+            verified: Arc::new(Mutex::new(VerifiedCache::default())),
         }
     }
 
@@ -101,12 +127,14 @@ impl Trust {
             &evidence.certificate,
             entry,
         )));
-        let mut verified = self.verified.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(security) = verified.get(&key)
-            && security.certified_at < at + 60_000
-            && security.certified_at + 60_000 >= at
         {
-            return Ok(security.clone());
+            let verified = self.verified.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(security) = verified.get(&key)
+                && security.certified_at < at + 60_000
+                && security.certified_at + 60_000 >= at
+            {
+                return Ok(security.clone());
+            }
         }
         let mut batch_entries = vec![CertifiedEntry {
             key: ByteBuf::from(account.as_slice().to_vec()),
@@ -158,7 +186,10 @@ impl Trust {
             security.snapshot.issuer == self.issuer(account),
             Error::IntegrityFailed,
         )?;
-        verified.insert(key, security.clone());
+        self.verified
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(key, security.clone());
         Ok(security)
     }
 

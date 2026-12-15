@@ -78,6 +78,18 @@ fn sealed_ranges_stop_at_their_prefix() {
     assert_eq!(page("a:1", 1), ["a:2"]);
     assert_eq!(page("", 10), ["a:", "a:1", "a:2", "a:3"]);
     assert!(page("a:3", 10).is_empty());
+    assert_eq!(store.delete_sealed_prefix("a:").unwrap(), 4);
+    assert!(store.sealed_keys("a:").unwrap().is_empty());
+    assert_eq!(store.sealed("a;").unwrap().as_deref(), Some("a;"));
+    assert_eq!(store.sealed("ab:1").unwrap().as_deref(), Some("ab:1"));
+    store.set_sealed("k", "root").unwrap();
+    store.set_sealed("k:0", "p0").unwrap();
+    store.set_sealed("k:1", "p1").unwrap();
+    store.set_sealed("k2", "keep").unwrap();
+    store.delete_sealed_key_and_prefix("k", "k:").unwrap();
+    assert!(store.sealed("k").unwrap().is_none());
+    assert!(store.sealed_keys("k:").unwrap().is_empty());
+    assert_eq!(store.sealed("k2").unwrap().as_deref(), Some("keep"));
 }
 
 #[test]
