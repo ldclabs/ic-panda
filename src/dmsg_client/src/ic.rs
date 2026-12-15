@@ -89,7 +89,8 @@ impl Ic {
             .with_verify_query_signatures(true)
             .with_max_response_body_size(MAX_RESPONSE)
             .with_arc_http_middleware(Arc::new(crate::transport::IcTransport(
-                crate::transport::client().map_err(|_| Error::Unavailable("http client".into()))?,
+                crate::transport::shared_client()
+                    .map_err(|_| Error::Unavailable("http client".into()))?,
             )))
             .with_max_polling_time(Duration::from_secs(60))
             .build()

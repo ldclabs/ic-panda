@@ -177,6 +177,7 @@ fn aad(session: &SessionId, direction: u8, sequence: u64) -> Vec<u8> {
 }
 
 /// Seal `body` as the frame `sequence` of `direction`.
+#[cfg(test)]
 pub(super) fn seal(
     key: &[u8; 32],
     session: &SessionId,
@@ -205,6 +206,7 @@ fn seal_with_cipher(
 }
 
 /// Open the frame `sequence` of `direction`.
+#[cfg(test)]
 pub(super) fn open(
     key: &[u8; 32],
     session: &SessionId,

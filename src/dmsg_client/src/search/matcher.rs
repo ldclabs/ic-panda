@@ -120,15 +120,39 @@ impl SylList {
     }
 }
 
+const FLAG_WORD_START: u8 = 1 << 0;
+const FLAG_SEPARATOR: u8 = 1 << 1;
+
 /// One normalized character unit with exact byte offsets in the original text.
 #[derive(Clone, Copy, Debug)]
 struct TextUnit {
-    orig_start: usize,
-    orig_end: usize,
+    orig_start: u32,
+    orig_end: u32,
     folded: char,
-    is_word_start: bool,
-    is_separator: bool,
     pinyin: Option<PinyinMulti>,
+    flags: u8,
+}
+
+impl TextUnit {
+    #[inline]
+    fn orig_start(self) -> usize {
+        self.orig_start as usize
+    }
+
+    #[inline]
+    fn orig_end(self) -> usize {
+        self.orig_end as usize
+    }
+
+    #[inline]
+    fn is_word_start(self) -> bool {
+        self.flags & FLAG_WORD_START != 0
+    }
+
+    #[inline]
+    fn is_separator(self) -> bool {
+        self.flags & FLAG_SEPARATOR != 0
+    }
 }
 
 /// Pre-analyzed text ready for fast repeated matching (used by in-memory indexes).
@@ -136,9 +160,8 @@ struct TextUnit {
 pub struct PreparedText {
     units: Vec<TextUnit>,
     norm: String,
-    norm_spans: Vec<(usize, usize)>,
     compact: String,
-    compact_spans: Vec<(usize, usize)>,
+    compact_units: Vec<u32>,
     mask: u32,
     has_han: bool,
 }
@@ -346,11 +369,79 @@ impl Query {
 impl PreparedText {
     /// Analyze and normalize `text` once for fast repeated queries.
     pub fn new(text: &str) -> Self {
+        if text.is_empty() {
+            return Self {
+                units: Vec::new(),
+                norm: String::new(),
+                compact: String::new(),
+                compact_units: Vec::new(),
+                mask: 0,
+                has_han: false,
+            };
+        }
+        if text.is_ascii() {
+            let len = text.len();
+            let mut units = Vec::with_capacity(len);
+            let mut norm = String::with_capacity(len);
+            let mut compact = String::with_capacity(len);
+            let mut compact_units = Vec::with_capacity(len);
+            let mut mask = 0u32;
+
+            let mut prev_was_sep = true;
+            let mut prev_was_ascii_lower = false;
+            let mut prev_was_digit = false;
+
+            for (i, &b) in text.as_bytes().iter().enumerate() {
+                let orig_is_upper = b.is_ascii_uppercase();
+                let orig_is_lower = b.is_ascii_lowercase();
+                let lower = b.to_ascii_lowercase();
+                let is_alpha = lower.is_ascii_lowercase();
+                let is_digit = lower.is_ascii_digit();
+                let is_sep = !is_alpha && !is_digit;
+                let is_word_start = !is_sep
+                    && (prev_was_sep
+                        || (prev_was_ascii_lower && orig_is_upper)
+                        || (prev_was_digit != is_digit));
+                if is_alpha {
+                    mask |= letter_bit(lower);
+                } else if is_digit {
+                    mask |= 1 << 26;
+                }
+                let unit_idx = units.len() as u32;
+                let folded = char::from(lower);
+                let flags = (u8::from(is_word_start) * FLAG_WORD_START)
+                    | (u8::from(is_sep) * FLAG_SEPARATOR);
+                units.push(TextUnit {
+                    orig_start: i as u32,
+                    orig_end: (i + 1) as u32,
+                    folded,
+                    pinyin: None,
+                    flags,
+                });
+                norm.push(folded);
+                if !is_sep {
+                    compact.push(folded);
+                    compact_units.push(unit_idx);
+                }
+                prev_was_sep = is_sep;
+                prev_was_ascii_lower = orig_is_lower;
+                prev_was_digit = is_digit;
+            }
+
+            return Self {
+                units,
+                norm,
+                compact,
+                compact_units,
+                mask,
+                has_han: false,
+            };
+        }
+
         let mut units = Vec::with_capacity(text.len().min(256));
         let mut norm = String::with_capacity(text.len());
-        let mut norm_spans = Vec::with_capacity(text.len().min(256));
         let mut compact = String::with_capacity(text.len());
-        let mut compact_spans = Vec::with_capacity(text.len().min(256));
+        let mut compact_units = Vec::with_capacity(text.len().min(256));
         let mut mask = 0u32;
         let mut has_han = false;
         let nfkd = DecomposingNormalizerBorrowed::new_nfkd();
@@ -362,8 +453,49 @@ impl PreparedText {
 
         for (orig_start, ch) in text.char_indices() {
             let orig_end = orig_start + ch.len_utf8();
-            let orig_is_ascii_upper = ch.is_ascii_uppercase();
-            let orig_is_ascii_lower = ch.is_ascii_lowercase();
+            if ch.is_ascii() {
+                let b = ch as u8;
+                let orig_is_upper = b.is_ascii_uppercase();
+                let orig_is_lower = b.is_ascii_lowercase();
+                let lower = b.to_ascii_lowercase();
+                let is_alpha = lower.is_ascii_lowercase();
+                let is_digit = lower.is_ascii_digit();
+                let is_sep = !is_alpha && !is_digit;
+                let is_word_start = !is_sep
+                    && (prev_was_sep
+                        || (prev_was_ascii_lower && orig_is_upper)
+                        || prev_was_han
+                        || (prev_was_digit != is_digit));
+                if is_alpha {
+                    mask |= letter_bit(lower);
+                } else if is_digit {
+                    mask |= 1 << 26;
+                }
+                let unit_idx = units.len() as u32;
+                let folded = char::from(lower);
+                let flags = (u8::from(is_word_start) * FLAG_WORD_START)
+                    | (u8::from(is_sep) * FLAG_SEPARATOR);
+                units.push(TextUnit {
+                    orig_start: orig_start as u32,
+                    orig_end: orig_end as u32,
+                    folded,
+                    pinyin: None,
+                    flags,
+                });
+                norm.push(folded);
+                if !is_sep {
+                    compact.push(folded);
+                    compact_units.push(unit_idx);
+                }
+                prev_was_sep = is_sep;
+                prev_was_ascii_lower = orig_is_lower;
+                prev_was_han = false;
+                prev_was_digit = is_digit;
+                continue;
+            }
+
+            let orig_is_ascii_upper = false;
+            let orig_is_ascii_lower = false;
 
             let mut produced_any = false;
             for decomposed in nfkd.normalize_iter(std::iter::once(ch)) {
@@ -398,19 +530,20 @@ impl PreparedText {
                         mask |= 1 << 26;
                     }
 
+                    let unit_idx = units.len() as u32;
+                    let flags = (u8::from(is_word_start) * FLAG_WORD_START)
+                        | (u8::from(is_sep) * FLAG_SEPARATOR);
                     units.push(TextUnit {
-                        orig_start,
-                        orig_end,
+                        orig_start: orig_start as u32,
+                        orig_end: orig_end as u32,
                         folded,
-                        is_word_start,
-                        is_separator: is_sep,
                         pinyin,
+                        flags,
                     });
                     norm.push(folded);
-                    norm_spans.push((orig_start, orig_end));
                     if !is_sep {
                         compact.push(folded);
-                        compact_spans.push((orig_start, orig_end));
+                        compact_units.push(unit_idx);
                     }
 
                     prev_was_sep = is_sep;
@@ -427,9 +560,8 @@ impl PreparedText {
         Self {
             units,
             norm,
-            norm_spans,
             compact,
-            compact_spans,
+            compact_units,
             mask,
             has_han,
         }
@@ -640,7 +772,7 @@ pub fn search_keys(texts: &[&str]) -> Vec<String> {
                     }
                     initials = next_inits;
                 }
-            } else if !unit.is_separator {
+            } else if !unit.is_separator() {
                 for f in &mut fulls {
                     f.push(unit.folded);
                 }
@@ -785,17 +917,17 @@ fn match_literal(prepared: &PreparedText, needle: &str) -> Option<FieldMatch> {
         let byte_pos = search_from + rel;
         char_offset += prepared.norm[search_from..byte_pos].chars().count();
         let end_char = char_offset + needle_chars;
-        if end_char <= prepared.norm_spans.len() {
-            let orig_start = prepared.norm_spans[char_offset].0;
-            let orig_end = prepared.norm_spans[end_char - 1].1;
-            let score = if char_offset == 0 && end_char == prepared.norm_spans.len() {
+        if end_char <= prepared.units.len() {
+            let orig_start = prepared.units[char_offset].orig_start();
+            let orig_end = prepared.units[end_char - 1].orig_end();
+            let score = if char_offset == 0 && end_char == prepared.units.len() {
                 SCORE_EXACT
             } else if char_offset == 0 {
                 SCORE_PREFIX
             } else if prepared
                 .units
                 .get(char_offset)
-                .is_some_and(|u| u.is_word_start)
+                .is_some_and(|u| u.is_word_start())
             {
                 SCORE_WORD_PREFIX
             } else {
@@ -827,11 +959,11 @@ fn match_compact(prepared: &PreparedText, needle: &str) -> Option<FieldMatch> {
     let start_char = prepared.compact[..pos].chars().count();
     let needle_chars = needle.chars().count();
     let end_char = start_char + needle_chars;
-    if end_char > prepared.compact_spans.len() || start_char >= end_char {
+    if end_char > prepared.compact_units.len() || start_char >= end_char {
         return None;
     }
-    let orig_start = prepared.compact_spans[start_char].0;
-    let orig_end = prepared.compact_spans[end_char - 1].1;
+    let orig_start = prepared.units[prepared.compact_units[start_char] as usize].orig_start();
+    let orig_end = prepared.units[prepared.compact_units[end_char - 1] as usize].orig_end();
     let bonus = if start_char == 0 { 20 } else { 0 };
     Some(FieldMatch {
         score: SCORE_COMPACT + bonus,
@@ -845,7 +977,7 @@ fn match_acronym(prepared: &PreparedText, needle: &str) -> Option<FieldMatch> {
         .units
         .iter()
         .enumerate()
-        .filter_map(|(i, u)| (u.is_word_start && u.pinyin.is_none()).then_some(i))
+        .filter_map(|(i, u)| (u.is_word_start() && u.pinyin.is_none()).then_some(i))
         .collect();
     if starts.len() < target.len() {
         return None;
@@ -858,7 +990,12 @@ fn match_acronym(prepared: &PreparedText, needle: &str) -> Option<FieldMatch> {
         {
             let ranges = window
                 .iter()
-                .map(|&idx| (prepared.units[idx].orig_start, prepared.units[idx].orig_end))
+                .map(|&idx| {
+                    (
+                        prepared.units[idx].orig_start(),
+                        prepared.units[idx].orig_end(),
+                    )
+                })
                 .collect();
             let bonus = if window[0] == 0 { 20 } else { 0 };
             return Some(FieldMatch {
@@ -885,18 +1022,18 @@ fn match_pinyin(prepared: &PreparedText, query: &str, fuzzy: bool) -> Option<Fie
     }
     let units = &prepared.units;
     let mut best: Option<(u32, (usize, usize))> = None;
+    let mut memo: HashMap<(u32, u8, u8), Option<PinyinHit>> = HashMap::new();
 
     for start in 0..units.len() {
-        if units[start].is_separator {
+        if units[start].is_separator() {
             continue;
         }
         if !can_start_pinyin_match(units[start], query, fuzzy) {
             continue;
         }
-        let mut memo = HashMap::new();
         if let Some(hit) = dfs_pinyin(units, start, q, 0, 0, fuzzy, &mut memo) {
-            let orig_start = units[start].orig_start;
-            let orig_end = units[hit.end_unit].orig_end;
+            let orig_start = units[start].orig_start();
+            let orig_end = units[hit.end_unit].orig_end();
             let base = if fuzzy {
                 if hit.initial_steps == 0 {
                     SCORE_FUZZY_PINYIN_FULL
@@ -918,7 +1055,7 @@ fn match_pinyin(prepared: &PreparedText, query: &str, fuzzy: bool) -> Option<Fie
             };
             let start_bonus = if start == 0 {
                 30
-            } else if units[start].is_word_start {
+            } else if units[start].is_word_start() {
                 15
             } else {
                 0
@@ -975,7 +1112,7 @@ fn dfs_pinyin(
     q_pos: usize,
     skips: usize,
     fuzzy: bool,
-    memo: &mut HashMap<(usize, usize), Option<PinyinHit>>,
+    memo: &mut HashMap<(u32, u8, u8), Option<PinyinHit>>,
 ) -> Option<PinyinHit> {
     if q_pos == q.len() {
         return None;
@@ -983,20 +1120,21 @@ fn dfs_pinyin(
     if idx >= units.len() {
         return None;
     }
-    if let Some(hit) = memo.get(&(idx, q_pos)) {
+    let key = (idx as u32, q_pos as u8, skips as u8);
+    if let Some(hit) = memo.get(&key) {
         return *hit;
     }
 
     let unit = units[idx];
 
     // Allow skipping up to MAX_SKIP_SEPARATORS punctuation/space separators after matching >= 1 char.
-    if unit.is_separator {
+    if unit.is_separator() {
         let hit = if q_pos > 0 && skips < MAX_SKIP_SEPARATORS {
             dfs_pinyin(units, idx + 1, q, q_pos, skips + 1, fuzzy, memo)
         } else {
             None
         };
-        memo.insert((idx, q_pos), hit);
+        memo.insert(key, hit);
         return hit;
     }
 
@@ -1075,7 +1213,7 @@ fn dfs_pinyin(
         }
     }
 
-    memo.insert((idx, q_pos), best);
+    memo.insert(key, best);
     best
 }
 
@@ -1248,14 +1386,14 @@ fn match_typo(prepared: &PreparedText, needle: &str) -> Option<FieldMatch> {
     let mut i = 0usize;
     while i < prepared.units.len() {
         let unit = &prepared.units[i];
-        if unit.is_separator || unit.pinyin.is_some() || !unit.folded.is_ascii_alphanumeric() {
+        if unit.is_separator() || unit.pinyin.is_some() || !unit.folded.is_ascii_alphanumeric() {
             i += 1;
             continue;
         }
         let start = i;
         let mut word = Vec::with_capacity(32);
         while i < prepared.units.len()
-            && !prepared.units[i].is_separator
+            && !prepared.units[i].is_separator()
             && prepared.units[i].pinyin.is_none()
             && prepared.units[i].folded.is_ascii_alphanumeric()
         {
@@ -1277,8 +1415,8 @@ fn match_typo(prepared: &PreparedText, needle: &str) -> Option<FieldMatch> {
                 return Some(FieldMatch {
                     score: SCORE_TYPO,
                     ranges: vec![(
-                        prepared.units[start].orig_start,
-                        prepared.units[end_unit].orig_end,
+                        prepared.units[start].orig_start(),
+                        prepared.units[end_unit].orig_end(),
                     )],
                 });
             }
@@ -1329,8 +1467,8 @@ fn match_typo(prepared: &PreparedText, needle: &str) -> Option<FieldMatch> {
                         return Some(FieldMatch {
                             score: SCORE_TYPO + bonus,
                             ranges: vec![(
-                                prepared.units[u_start].orig_start,
-                                prepared.units[u_idx].orig_end,
+                                prepared.units[u_start].orig_start(),
+                                prepared.units[u_idx].orig_end(),
                             )],
                         });
                     }
@@ -1422,6 +1560,9 @@ fn syllables_of(pm: PinyinMulti) -> SylList {
 }
 
 fn normalize_string(input: &str) -> String {
+    if input.is_ascii() {
+        return input.to_ascii_lowercase();
+    }
     let nfkd = DecomposingNormalizerBorrowed::new_nfkd();
     let mut out = String::with_capacity(input.len());
     for ch in input.chars() {

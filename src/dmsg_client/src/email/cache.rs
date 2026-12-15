@@ -67,12 +67,22 @@ impl Client {
         let Some(count) = store.meta::<u64>(EMAIL_UNREAD_KEY)? else {
             return Ok(());
         };
+        let existing = self.load_cached_email(id)?;
+        let prev_candidate = existing
+            .as_ref()
+            .is_some_and(|item| item.summary.folder == "inbox" && !item.summary.read);
+        let next_candidate = next.is_some_and(|summary| summary.folder == "inbox" && !summary.read);
+        if !prev_candidate && !next_candidate {
+            return Ok(());
+        }
         let me = self.account()?.id.to_string();
         let blocked = self.blocked_account_set()?;
-        let before = self
-            .load_cached_email(id)?
-            .is_some_and(|item| item.summary.is_inbox_unread(&me, &blocked));
-        let after = next.is_some_and(|summary| summary.is_inbox_unread(&me, &blocked));
+        let before = prev_candidate
+            && existing
+                .as_ref()
+                .is_some_and(|item| item.summary.is_inbox_unread(&me, &blocked));
+        let after =
+            next_candidate && next.is_some_and(|summary| summary.is_inbox_unread(&me, &blocked));
         if before != after {
             let updated = if after {
                 count + 1

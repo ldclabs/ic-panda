@@ -96,6 +96,19 @@ pub(crate) fn client() -> Result<reqwest::Client, reqwest::Error> {
         .inspect_err(|error| Diagnostic::request("client", error).emit())
 }
 
+/// Process-wide HTTP client reusing TLS sessions and HTTP/2 connections across
+/// IC agents created for anonymous, login, payer, wallet, and peer reads.
+pub(crate) fn shared_client() -> Result<reqwest::Client, reqwest::Error> {
+    static SHARED: std::sync::Mutex<Option<reqwest::Client>> = std::sync::Mutex::new(None);
+    let mut guard = SHARED.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(existing) = guard.as_ref() {
+        return Ok(existing.clone());
+    }
+    let built = client()?;
+    *guard = Some(built.clone());
+    Ok(built)
+}
+
 const HTTP2_KEEP_ALIVE_INTERVAL: Duration = Duration::from_secs(3);
 const HTTP2_KEEP_ALIVE_TIMEOUT: Duration = Duration::from_secs(2);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(6);
@@ -126,8 +139,17 @@ pub(crate) async fn send(
     limit: usize,
 ) -> Result<http::Response<Bytes>, Failure> {
     let started = Instant::now();
+    let mut template = Some(request);
     for attempt in 0..policy.attempts {
-        let mut request = request.try_clone().expect("buffered HTTP request");
+        let mut request = if attempt + 1 == policy.attempts {
+            template.take().expect("request available on final attempt")
+        } else {
+            template
+                .as_ref()
+                .expect("request available before final attempt")
+                .try_clone()
+                .expect("buffered HTTP request")
+        };
         *request.timeout_mut() = Some(
             policy
                 .attempt
@@ -172,17 +194,39 @@ async fn exchange(
     limit: usize,
 ) -> Result<http::Response<Bytes>, Failure> {
     let mut response = client.execute(request).await.map_err(Failure::Request)?;
+    if response.content_length().is_some_and(|n| n > limit as u64) {
+        return Err(Failure::TooLarge(response.status()));
+    }
     let mut result = http::Response::new(Bytes::new());
     *result.status_mut() = response.status();
     *result.headers_mut() = response.headers().clone();
-    let mut bytes = Vec::new();
+    let mut first: Option<Bytes> = None;
+    let mut bytes: Option<Vec<u8>> = None;
+    let mut total = 0usize;
     while let Some(chunk) = response.chunk().await.map_err(Failure::Request)? {
-        if chunk.len() > limit.saturating_sub(bytes.len()) {
+        if chunk.len() > limit.saturating_sub(total) {
             return Err(Failure::TooLarge(response.status()));
         }
-        bytes.extend_from_slice(&chunk);
+        total += chunk.len();
+        if let Some(buf) = bytes.as_mut() {
+            buf.extend_from_slice(&chunk);
+        } else if let Some(prev) = first.take() {
+            let cap = response
+                .content_length()
+                .map_or(total, |n| (n as usize).min(limit).min(256 * 1024))
+                .max(total);
+            let mut buf = Vec::with_capacity(cap);
+            buf.extend_from_slice(&prev);
+            buf.extend_from_slice(&chunk);
+            bytes = Some(buf);
+        } else {
+            first = Some(chunk);
+        }
     }
-    *result.body_mut() = Bytes::from(bytes);
+    *result.body_mut() = match bytes {
+        Some(buf) => Bytes::from(buf),
+        None => first.unwrap_or_default(),
+    };
     Ok(result)
 }
 

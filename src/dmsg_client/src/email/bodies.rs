@@ -269,12 +269,15 @@ impl Client {
     // Synchronous single-owner callers. Hosts use the yielding path below.
     pub(crate) fn clear_email_bodies(&self) -> Result<()> {
         self.begin_body_clear();
-        for (id, size) in self.body_inventory()?.available {
-            if let Ok(row) = self.candidate(&id, size) {
-                self.evict_body(&row)?;
+        let available = self.body_inventory()?.available;
+        self.workspace.store.atomic(|_| {
+            for (id, size) in &available {
+                if let Ok(row) = self.candidate(id, *size) {
+                    self.evict_body(&row)?;
+                }
             }
-        }
-        Ok(())
+            Ok(())
+        })
     }
 }
 

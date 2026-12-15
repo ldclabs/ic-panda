@@ -3243,8 +3243,26 @@ impl Client {
 
     /// The synced record of a channel, with every key a conflict copy adds.
     fn keyring(&self, channel: &str) -> Result<(String, Keyring)> {
-        let (row, record) = self.current(channel)?;
-        ensure(row.kind == CHANNEL && !record.tombstone, Error::NotFound)?;
+        let row = self
+            .workspace
+            .store
+            .head_object(channel, CHANNEL)?
+            .ok_or(Error::NotFound)?;
+        let conflicts = self.workspace.store.conflicts(CHANNEL)?;
+        self.keyring_from_row(&row, &conflicts)?
+            .ok_or(Error::NotFound)
+    }
+
+    fn keyring_from_row(
+        &self,
+        row: &crate::store::ObjectRow,
+        conflicts: &[crate::store::ObjectRow],
+    ) -> Result<Option<(String, Keyring)>> {
+        let record = crate::content::record(row)?;
+        if record.tombstone {
+            return Ok(None);
+        }
+        let channel = row.item.as_str();
         let open = |record: &crate::content::EncryptedObject| -> Result<Keyring> {
             let ring: Keyring =
                 decode(&record.open(self.environment(), self.roots()?)?, MAX_RECORD)?;
@@ -3255,11 +3273,11 @@ impl Client {
             Ok(ring)
         };
         let mut ring = open(&record)?;
-        for copy in self.workspace.store.conflicts(CHANNEL)? {
+        for copy in conflicts {
             if copy.item != channel {
                 continue;
             }
-            for (epoch, key) in open(&crate::content::record(&copy)?)?.keys {
+            for (epoch, key) in open(&crate::content::record(copy)?)?.keys {
                 match ring.keys.get(&epoch) {
                     Some(known) => ensure(*known == key, Error::IntegrityFailed)?,
                     None => {
@@ -3268,7 +3286,7 @@ impl Client {
                 }
             }
         }
-        Ok((row.revision, ring))
+        Ok(Some((row.revision.clone(), ring)))
     }
 
     fn save_keyring(&mut self, parent: Option<String>, ring: &Keyring) -> Result<()> {
@@ -4089,10 +4107,13 @@ impl Client {
     /// # Errors
     /// Returns `Error::Locked` while locked.
     pub fn channel_list(&self) -> Result<Vec<ChannelView>> {
-        let mut channels = Vec::new();
-        for (id, _) in self.workspace.store.heads(CHANNEL)? {
-            if !self.current(&id)?.1.tombstone {
-                channels.push(self.channel_view(&id)?);
+        let rows = self.workspace.store.head_objects(CHANNEL)?;
+        let conflicts = self.workspace.store.conflicts(CHANNEL)?;
+        let now = now_ms();
+        let mut channels = Vec::with_capacity(rows.len());
+        for row in &rows {
+            if let Some((_, ring)) = self.keyring_from_row(row, &conflicts)? {
+                channels.push(self.channel_view_with_ring(&row.item, ring, now)?);
             }
         }
         Ok(channels)
@@ -4137,19 +4158,35 @@ impl Client {
     /// Returns `Error::Locked` while locked.
     pub fn channels_unread(&self) -> Result<u64> {
         let me = self.me()?;
-        Ok(self
-            .channel_list()?
-            .iter()
-            .filter(|c| {
-                !c.muted
-                    && !c.hidden
-                    && !c.left
-                    && c.ledger.as_ref().is_none_or(|ledger| {
-                        ledger.status != Status::Archived && ledger.members.contains_key(&me)
-                    })
-            })
-            .map(|c| c.unread)
-            .sum())
+        let rows = self.workspace.store.head_objects(CHANNEL)?;
+        let conflicts = self.workspace.store.conflicts(CHANNEL)?;
+        let now = now_ms();
+        let mut total = 0u64;
+        for row in &rows {
+            let Some((_, ring)) = self.keyring_from_row(row, &conflicts)? else {
+                continue;
+            };
+            if ring.hidden {
+                continue;
+            }
+            let preference = self.channel_notification_preference(&row.item, ring.muted)?;
+            let muted = preference.muted && preference.until.is_none_or(|at| at > now);
+            if muted || preference.hidden {
+                continue;
+            }
+            let local = self.local(&row.item)?;
+            if local.left || local.unread == 0 {
+                continue;
+            }
+            if local
+                .ledger
+                .as_ref()
+                .is_none_or(|ledger| ledger.status != Status::Archived && ledger.members.contains_key(&me))
+            {
+                total += local.unread;
+            }
+        }
+        Ok(total)
     }
 
     /// One channel as this device knows it.
@@ -4158,7 +4195,15 @@ impl Client {
     /// Returns `Error::NotFound` for an unknown channel.
     pub fn channel_view(&self, channel: &str) -> Result<ChannelView> {
         let (_, ring) = self.keyring(channel)?;
-        let now = now_ms();
+        self.channel_view_with_ring(channel, ring, now_ms())
+    }
+
+    fn channel_view_with_ring(
+        &self,
+        channel: &str,
+        ring: Keyring,
+        now: u64,
+    ) -> Result<ChannelView> {
         let preference = self.channel_notification_preference(channel, ring.muted)?;
         let local = self.local(channel)?;
         let deletable_legacy_draft = self.deletable_legacy_draft(channel, &ring, &local)?;

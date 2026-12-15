@@ -604,20 +604,28 @@ pub(crate) async fn sync_vault_cache<H: Hold>(
         })
         .await?;
 
-    // Decrypt only new or changed items, releasing the client lock between batches.
-    for item_id in missing_or_stale {
+    // Decrypt only new or changed items in bounded batches, releasing the client lock between chunks.
+    for batch in missing_or_stale.chunks(64) {
         h.with(|c| {
             session.check(c)?;
-            let Some(row) = c.workspace.store.head_object(&item_id, VAULT)? else {
-                if let Ok(mut guard) = c.search_cache.inner.lock() {
-                    guard.vault.remove(&item_id);
-                }
-                return Ok(());
-            };
-            let entry = c.vault_decode_row(&row)?;
-            let doc = CachedVaultDoc::from_entry(entry, row.state, row.conflict);
+            let mut decoded = Vec::with_capacity(batch.len());
+            let mut removed = Vec::new();
+            for item_id in batch {
+                let Some(row) = c.workspace.store.head_object(item_id, VAULT)? else {
+                    removed.push(item_id.clone());
+                    continue;
+                };
+                let entry = c.vault_decode_row(&row)?;
+                let doc = CachedVaultDoc::from_entry(entry, row.state, row.conflict);
+                decoded.push((item_id.clone(), Arc::new(doc)));
+            }
             if let Ok(mut guard) = c.search_cache.inner.lock() {
-                guard.vault.insert(item_id, Arc::new(doc));
+                for id in removed {
+                    guard.vault.remove(&id);
+                }
+                for (id, doc) in decoded {
+                    guard.vault.insert(id, doc);
+                }
             }
             Ok(())
         })
@@ -787,9 +795,13 @@ impl Client {
                 if page.is_empty() {
                     break;
                 }
-                for (k, _) in &page {
+                for (k, sealed) in page {
                     cursor = k.clone();
-                    if let Ok(Some(bucket)) = self.workspace.private::<MessageBucket>(keys, k)
+                    if let Ok(plain) = self.workspace.open_record(keys, &k, &sealed)
+                        && let Ok(bucket) = crate::codec::decode_local::<MessageBucket>(
+                            &plain,
+                            crate::workspace::MAX_PRIVATE,
+                        )
                         && bucket.version == MSG_BUCKET_VERSION
                     {
                         for (seq, entry) in bucket.entries {
@@ -880,10 +892,13 @@ impl Client {
                     })
                     .collect()
             };
-            // Persist sealed buckets; ignore oversized edge cases gracefully without failing search.
-            for (bkey, bucket) in buckets_to_write {
-                let _ = self.workspace.put_private(keys, &bkey, &bucket);
-            }
+            // Persist sealed buckets in one transaction; ignore oversized edge cases without failing search.
+            let _ = self.workspace.store.atomic(|_| {
+                for (bkey, bucket) in &buckets_to_write {
+                    let _ = self.workspace.put_private(keys, bkey, bucket);
+                }
+                Ok(())
+            });
         }
 
         // Snapshot searchable entries newest-first for matching.

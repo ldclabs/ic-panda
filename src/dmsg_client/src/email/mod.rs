@@ -1249,46 +1249,59 @@ impl Client {
         Ok(())
     }
 
-    /// List all locally cached emails (plus migrated read-only legacy private letters),
-    /// optionally filtered by folder, sorted newest-first.
-    pub fn emails_list(&self, folder: Option<&str>) -> Result<Vec<EmailMessageSummary>> {
-        let mut out = Vec::new();
-        let mut seen = BTreeSet::new();
+    fn native_email_headers(&self) -> Result<std::sync::Arc<[EmailMessageSummary]>> {
         self.migrate_email_cache()?;
-
         self.keys()?;
         // A list, folder counts and search often run back to back. Decrypt native rows once
         // per unlocked snapshot. Legacy letters have independent writes and are re-read below.
-        let headers = match self.search_cache.email_headers() {
-            Some(rows) => rows,
-            None => {
-                let keys = self.workspace.store.sealed_keys(EMAIL_ITEM_PREFIX)?;
-                let mut rows = Vec::with_capacity(keys.len());
-                for key in &keys {
-                    if let Ok(Some(cached)) =
-                        self.load_cached_email(&key[EMAIL_ITEM_PREFIX.len()..])
-                    {
-                        rows.push(cached.summary);
-                    }
-                }
-                let rows: std::sync::Arc<[EmailMessageSummary]> = rows.into();
-                // Cap retained summaries at the largest measured mailbox. Larger lists remain readable.
-                if rows.len() == keys.len() && rows.len() <= 20_000 {
-                    self.search_cache.keep_email_headers(rows.clone());
-                }
-                rows
-            }
-        };
-        for summary in headers.iter() {
-            if seen.insert(summary.email_id.clone()) && folder.is_none_or(|f| summary.folder == f) {
-                out.push(summary.clone());
+        if let Some(rows) = self.search_cache.email_headers() {
+            return Ok(rows);
+        }
+        let keys = self.workspace.store.sealed_keys(EMAIL_ITEM_PREFIX)?;
+        let mut rows = Vec::with_capacity(keys.len());
+        for key in &keys {
+            if let Ok(Some(cached)) = self.load_cached_email(&key[EMAIL_ITEM_PREFIX.len()..]) {
+                rows.push(cached.summary);
             }
         }
+        let rows: std::sync::Arc<[EmailMessageSummary]> = rows.into();
+        // Cap retained summaries at the largest measured mailbox. Larger lists remain readable.
+        if rows.len() == keys.len() && rows.len() <= 20_000 {
+            self.search_cache.keep_email_headers(rows.clone());
+        }
+        Ok(rows)
+    }
 
-        // Smoothly project legacy private letters into Inbox/Archive/Sent (read-only historical letters).
-        for legacy in self.projected_legacy_letters()? {
-            if seen.insert(legacy.email_id.clone()) && folder.is_none_or(|f| legacy.folder == f) {
-                out.push(legacy);
+    /// List all locally cached emails (plus migrated read-only legacy private letters),
+    /// optionally filtered by folder, sorted newest-first.
+    pub fn emails_list(&self, folder: Option<&str>) -> Result<Vec<EmailMessageSummary>> {
+        let headers = self.native_email_headers()?;
+        let legacy = self.projected_legacy_letters()?;
+        let mut out = Vec::with_capacity(headers.len() + legacy.len());
+
+        if legacy.is_empty() {
+            for summary in headers.iter() {
+                if folder.is_none_or(|f| summary.folder == f) {
+                    out.push(summary.clone());
+                }
+            }
+        } else {
+            let mut seen = std::collections::HashSet::with_capacity(headers.len() + legacy.len());
+            for summary in headers.iter() {
+                if seen.insert(summary.email_id.as_str())
+                    && folder.is_none_or(|f| summary.folder == f)
+                {
+                    out.push(summary.clone());
+                }
+            }
+            let mut seen_legacy = std::collections::HashSet::with_capacity(legacy.len());
+            for item in legacy {
+                if !seen.contains(item.email_id.as_str())
+                    && seen_legacy.insert(item.email_id.clone())
+                    && folder.is_none_or(|f| item.folder == f)
+                {
+                    out.push(item);
+                }
             }
         }
 
@@ -1315,19 +1328,36 @@ impl Client {
         (counts.pending_marks, counts.conflicting_marks) = self.email_patch_counts()?;
         let me = self.account()?.id.to_string();
         let blocked = self.blocked_account_set()?;
-        for item in self.emails_list(None)? {
-            match item.folder.as_str() {
-                "inbox" => {
-                    counts.inbox += 1;
-                    if item.is_inbox_unread(&me, &blocked) {
-                        counts.inbox_unread += 1;
-                    }
+        let headers = self.native_email_headers()?;
+        let legacy = self.projected_legacy_letters()?;
+        let mut tally = |item: &EmailMessageSummary| match item.folder.as_str() {
+            "inbox" => {
+                counts.inbox += 1;
+                if item.is_inbox_unread(&me, &blocked) {
+                    counts.inbox_unread += 1;
                 }
-                "screener" => counts.screener += 1,
-                "sent" => counts.sent += 1,
-                "archive" => counts.archive += 1,
-                "trash" => counts.trash += 1,
-                _ => {}
+            }
+            "screener" => counts.screener += 1,
+            "sent" => counts.sent += 1,
+            "archive" => counts.archive += 1,
+            "trash" => counts.trash += 1,
+            _ => {}
+        };
+        if legacy.is_empty() {
+            for item in headers.iter() {
+                tally(item);
+            }
+        } else {
+            let mut seen = std::collections::HashSet::with_capacity(headers.len() + legacy.len());
+            for item in headers.iter() {
+                if seen.insert(item.email_id.as_str()) {
+                    tally(item);
+                }
+            }
+            for item in &legacy {
+                if seen.insert(item.email_id.as_str()) {
+                    tally(item);
+                }
             }
         }
         Ok(counts)
