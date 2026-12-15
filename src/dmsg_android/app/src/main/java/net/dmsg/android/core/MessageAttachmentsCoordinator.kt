@@ -47,7 +47,7 @@ class MessageAttachmentsCoordinator(private val client: ClientController) {
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Throwable) { null } else null
             MessageAttachmentState(file, thumbnail, checked = true, name = message.attachmentName.orEmpty())
-        }, key = "message:file-info:$key", replace = true, quiet = true, onError = {
+        }, key = "message:file-info:$key", replace = true, quiet = true, refreshSession = false, onError = {
             if (owners[key] == owner) mutable.value += key to MessageAttachmentState(error = it)
         }) { if (owners[key] == owner) mutable.value += key to it }
     }

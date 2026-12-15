@@ -47,7 +47,7 @@ class FeedbackCoordinator(private val client: ClientController) {
     private var dirty = false
     fun load() {
         val request = report.begin()
-        client.perform({ parseFeedback(it.feedback().decode()) }, key = "feedback:read", replace = true,
+        client.perform({ parseFeedback(it.feedback().decode()) }, key = "feedback:read", replace = true, refreshSession = false,
             onError = { report.fail(request, it) }) { value ->
             if (!report.accept(request, value)) return@perform
             if (!dirty) mutable.value = feedbackDraftInput(value, feedbackContext())
@@ -61,7 +61,7 @@ class FeedbackCoordinator(private val client: ClientController) {
             val current = parseFeedback(core.feedback().decode())
             check(current == null || current.id == value.id && current.state == "draft") { "VERSION_CONFLICT" }
             parseFeedback(core.saveFeedback(value.copy(revision = current?.revision ?: 0u)).decode())!!
-        }, key = "feedback:save", replace = true, serial = turn) { result ->
+        }, key = "feedback:save", replace = true, serial = turn, refreshSession = false, debounceMs = 350L) { result ->
             if (mutable.value == value) { mutable.value = value.copy(revision = result.revision); dirty = false }
             val request = report.begin(); report.accept(request, result)
         }

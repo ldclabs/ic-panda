@@ -381,7 +381,7 @@ class ContactsCoordinator(private val client: ClientController) {
             val found = parseContactHits(core.contactsSearch(query.trim(), effectiveFilter, group, 200u).decode())
             val groupList = core.contactGroups()
             Triple(env, found, groupList)
-        }, key = "contacts:browse", replace = true, quiet = true, onError = { hits.fail(request, it) }) { (env, found, groupList) ->
+        }, key = "contacts:browse", replace = true, quiet = true, refreshSession = false, onError = { hits.fail(request, it) }) { (env, found, groupList) ->
             if (hits.accept(request, found)) {
                 projectionValue.value = env.projection
                 pendingJobsValue.value = env.pendingJobs
@@ -405,7 +405,7 @@ class ContactsCoordinator(private val client: ClientController) {
                     else !rec.blocked && rec.dmsg?.accountId?.let { !projection.blocksAccount(it) } == true
                 }
             hits to projection
-        }, key = "contacts:picker", replace = true, quiet = true, onError = { pickerHits.fail(request, it) }) { (hits, projection) ->
+        }, key = "contacts:picker", replace = true, quiet = true, refreshSession = false, onError = { pickerHits.fail(request, it) }) { (hits, projection) ->
             if (pickerHits.accept(request, hits)) projectionValue.value = projection
         }
     }
@@ -427,7 +427,7 @@ class ContactsCoordinator(private val client: ClientController) {
                     }
                 }
             }
-        }, key = "contacts:mail-handles", replace = true, quiet = true, onError = { onDone(emptyMap()) }) { onDone(it) }
+        }, key = "contacts:mail-handles", replace = true, quiet = true, refreshSession = false, onError = { onDone(emptyMap()) }) { onDone(it) }
     }
 
     fun loadDetail(id: String) {

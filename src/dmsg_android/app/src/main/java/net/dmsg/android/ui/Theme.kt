@@ -7,7 +7,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
@@ -21,7 +21,7 @@ internal val LocalDarkTheme = staticCompositionLocalOf { false }
 /** Aligns the current window's (Activity or full-screen Dialog) system bar icons with the app theme. */
 @Composable internal fun SyncSystemBars(darkTheme: Boolean = LocalDarkTheme.current) {
     val view = LocalView.current
-    SideEffect {
+    LaunchedEffect(darkTheme, view) {
         val window = (view.parent as? DialogWindowProvider)?.window ?: run {
             var context: Context? = view.context
             while (context is ContextWrapper && context !is Activity) context = context.baseContext

@@ -75,14 +75,14 @@ class ParticipantCoordinator(private val client: ClientController, private val s
     }
     private fun read(selected: List<String>) {
         val key = "participants:" + ++batchSequence
-        client.perform({ core -> parseParticipants(client.operation { core.channelNames(selected, false, it) }.decode()) }, key = key, quiet = true,
+        client.perform({ core -> parseParticipants(client.operation { core.channelNames(selected, false, it) }.decode()) }, key = key, quiet = true, refreshSession = false,
             onError = { attempted.removeAll(selected.toSet()) }) { names ->
             merge(names)
             selected.forEach(::avatar)
             val visibleAccounts = selected.filter { it in visible }
             attempted.removeAll(selected.filterNot { it in visible }.toSet())
             if (visibleAccounts.isEmpty()) return@perform
-            client.perform({ core -> parseParticipants(client.operation { core.channelNames(visibleAccounts, true, it) }.decode()) }, key = "$key:refresh", quiet = true, onError = {
+            client.perform({ core -> parseParticipants(client.operation { core.channelNames(visibleAccounts, true, it) }.decode()) }, key = "$key:refresh", quiet = true, refreshSession = false, onError = {
                 value.value += visibleAccounts.mapNotNull { id -> value.value[id]?.let { p -> id to p.copy(stale = true) } }.toMap()
                 attempted.removeAll(visibleAccounts.filterNot { it in value.value }.toSet())
             }) { fresh ->
@@ -113,9 +113,9 @@ class ParticipantCoordinator(private val client: ClientController, private val s
         client.perform({ core ->
             val bytes = core.channelAvatarForUrl(account, url, false) ?: core.channelAvatarForUrl(account, url, true)
             bytes?.let { BoundedImages.avatarThumbnail(it, 96) }
-        }, key = key, replace = true, quiet = true, onError = { finish(null) }, apply = ::finish)
+        }, key = key, replace = true, quiet = true, refreshSession = false, onError = { finish(null) }, apply = ::finish)
     }
-    fun browse() { val request = accounts.begin(); client.perform({ core -> (core.messagingAccounts().decode() as? JsonArray ?: error("INTEGRITY_FAILED")).map { (it as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf(::validAccount) ?: error("INTEGRITY_FAILED") } }, key = "participants:known", replace = true, quiet = true, onError = { accounts.fail(request, it) }) { accounts.accept(request, it) } }
+    fun browse() { val request = accounts.begin(); client.perform({ core -> (core.messagingAccounts().decode() as? JsonArray ?: error("INTEGRITY_FAILED")).map { (it as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf(::validAccount) ?: error("INTEGRITY_FAILED") } }, key = "participants:known", replace = true, quiet = true, refreshSession = false, onError = { accounts.fail(request, it) }) { accounts.accept(request, it) } }
     fun clear() {
         batch?.cancel(); batch = null
         client.state.value.operations.filter { it.startsWith("participants:") || it.startsWith("participant:avatar:") }

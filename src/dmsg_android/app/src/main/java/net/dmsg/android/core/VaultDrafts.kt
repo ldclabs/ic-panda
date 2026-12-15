@@ -90,8 +90,8 @@ class VaultDrafts(private val client: ClientController) {
     }
 
     private fun write(input: VaultDraftInput) {
-        client.perform({ core -> delay(200); core.checkpointVaultDraft(input) }, key = "vault:draft:" + input.id,
-            replace = true, serial = turn, quiet = true, onError = client::showError) { accepted ->
+        client.perform({ core -> core.checkpointVaultDraft(input) }, key = "vault:draft:" + input.id,
+            replace = true, serial = turn, quiet = true, refreshSession = false, debounceMs = 200L, onError = client::showError) { accepted ->
             if (!accepted) finished(input.id)
             else acknowledge(input)
         }

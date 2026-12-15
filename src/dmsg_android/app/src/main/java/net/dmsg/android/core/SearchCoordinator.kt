@@ -268,7 +268,6 @@ class SearchCoordinator(private val client: ClientController) {
         lastQuery = term
         val request = global.begin(keep = same)
         client.perform({ core ->
-            if (!same) delay(150)
             val failures = mutableMapOf<String, String>()
             suspend fun <T> read(scope: String, fallback: T, fetch: suspend () -> T): T = try { fetch() }
                 catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
@@ -282,7 +281,7 @@ class SearchCoordinator(private val client: ClientController) {
                 val contacts = read("contacts", emptyList()) { parseContactHits(core.contactsSearch(term, "all", null, 12u).decode()) }
                 base.copy(letters = base.letters.filter { it.boxKind == "draft" }, emails = emails, contacts = contacts, failures = failures)
             }
-        }, key = "search:global", replace = true, quiet = true, onError = { global.fail(request, it) }) {
+        }, key = "search:global", replace = true, quiet = true, refreshSession = false, debounceMs = if (same) 0L else 150L, onError = { global.fail(request, it) }) {
             global.accept(request, it)
         }
     }

@@ -74,14 +74,14 @@ class FileLinksCoordinator(private val client: ClientController) {
     fun browse(refresh: Boolean = true, refreshAfter: Boolean = false) {
         val request = links.begin()
         client.perform({ core -> client.operation { core.fileLinks(refresh, it) }.decode().arrayRows().map(::parseFileLink) },
-            key = "links:list:$refresh", replace = true, quiet = true, onError = { links.fail(request, it) }) {
+            key = "links:list:$refresh", replace = true, quiet = true, refreshSession = false, onError = { links.fail(request, it) }) {
             links.accept(request, it); if (refreshAfter) browse(true)
         }
         loadIntents()
     }
     fun loadIntents() {
         val request = intents.begin()
-        client.perform({ it.fileLinkIntents().decode().arrayRows().map(::parseFileLinkIntent) }, key = "links:intents", replace = true, quiet = true,
+        client.perform({ it.fileLinkIntents().decode().arrayRows().map(::parseFileLinkIntent) }, key = "links:intents", replace = true, quiet = true, refreshSession = false,
             onError = { intents.fail(request, it) }) { intents.accept(request, it) }
     }
     private fun keep(value: FileLinkIntent) {

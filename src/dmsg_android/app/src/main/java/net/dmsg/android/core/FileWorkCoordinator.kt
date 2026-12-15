@@ -52,7 +52,7 @@ class FileWorkCoordinator(private val client: ClientController, private val scop
             val upload = async { parseFileJobs(core.backupStatus().decode(), "upload") }
             val download = async { parseFileJobs(core.downloadStatus().decode(), "download") }
             upload.await() + download.await()
-        } }, key = "files:jobs", quiet = true, onError = { jobs.fail(request, it) }) { values ->
+        } }, key = "files:jobs", quiet = true, refreshSession = false, onError = { jobs.fail(request, it) }) { values ->
             jobs.accept(request, values)
             if (advance && !paused && !client.synchronization.constrained.value && !client.isWorking("cipher:prepare")) {
                 val now = System.currentTimeMillis().coerceAtLeast(0).toULong()

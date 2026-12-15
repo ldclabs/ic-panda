@@ -362,7 +362,7 @@ class FullscreenPreviewCoordinator(
                     sha256 = payload.sha256,
                 )
             }
-        }, key = "fullscreen:preview", replace = true, quiet = true, onError = { code ->
+        }, key = "fullscreen:preview", replace = true, quiet = true, refreshSession = false, onError = { code ->
             val live = mutable.value
             if (loadSequence == seq && live?.activeId == targetId) {
                 mutable.value = live.copy(loadedForId = targetId, content = LoadedPreviewContent.Failed(code))
@@ -380,7 +380,7 @@ class FullscreenPreviewCoordinator(
     private fun loadAllChannelAttachments(channel: String) {
         client.perform({ core ->
             parseChannelAttachments(core.channelAttachments(channel).json)
-        }, key = "fullscreen:attachments", replace = true, quiet = true) { records ->
+        }, key = "fullscreen:attachments", replace = true, quiet = true, refreshSession = false) { records ->
             val live = mutable.value ?: return@perform
             if (live.channelId != channel) return@perform
             val items = records.map { FullscreenPreviewItem.fromAttachment(channel, it) }

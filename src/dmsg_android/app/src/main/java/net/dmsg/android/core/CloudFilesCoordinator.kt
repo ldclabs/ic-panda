@@ -133,7 +133,7 @@ class CloudFilesCoordinator(private val client: ClientController) {
     fun listUnbacked() {
         val request = unbacked.begin()
         client.perform({ core -> core.unbackedFileVersions().decode().arrayRows().map(::parseFileDetails) },
-            key = "cloud:unbacked", replace = true, quiet = true, onError = { unbacked.fail(request, it) }) {
+            key = "cloud:unbacked", replace = true, quiet = true, refreshSession = false, onError = { unbacked.fail(request, it) }) {
             unbacked.accept(request, it)
             val keys = it.flatMap { group -> group.versions.map { v -> BackupVersionKey(group.file.id, v.id) } }.toSet()
             batchValue.value = batchValue.value.copy(selected = batchValue.value.selected.intersect(keys))
@@ -142,7 +142,7 @@ class CloudFilesCoordinator(private val client: ClientController) {
     fun capacity() {
         val request = capacity.begin()
         client.perform({ core -> parseBackupCapacity(client.operation { core.fileBackupCapacity(it) }.decode()) },
-            key = "cloud:capacity", replace = true, quiet = true, onError = { capacity.fail(request, it) }) { capacity.accept(request, it) }
+            key = "cloud:capacity", replace = true, quiet = true, refreshSession = false, onError = { capacity.fail(request, it) }) { capacity.accept(request, it) }
     }
     fun delete(backup: CloudBackup, done: () -> Unit) {
         client.perform({ core -> client.operation { core.deleteBackup(backup.id, it) } }, key = "cloud:delete:${backup.id}") {

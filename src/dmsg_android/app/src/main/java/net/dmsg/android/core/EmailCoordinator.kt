@@ -687,7 +687,7 @@ class EmailCoordinator(private val client: ClientController, private val scope: 
                 QueuedEmail(it.required("id"), it.required("subject"), it.required("state"), it.text("error"), it.requiredFlag("can_cancel"),
                     it.requiredFlag("can_resume"), it.flag("can_edit"), it.text("kind") == "mark", it.text("email_id"), it.text("folder"), it.text("remote_folder"))
             }
-        }, key = "email:outbox", replace = true, quiet = true) { pending.value = it }
+        }, key = "email:outbox", replace = true, quiet = true, refreshSession = false) { pending.value = it }
     }
 
     fun jobAction(id: String, action: String) {
@@ -759,7 +759,7 @@ class EmailCoordinator(private val client: ClientController, private val scope: 
             val list = if (query.isBlank()) parseEmailSummaries(core.emailsList(folder).decode())
                 else parseEmailSearchSummaries(core.emailsSearch(query.trim(), folder, 100u).decode())
             list to parseEmailCounts(core.emailCounts().decode())
-        }, key = "email:browse", replace = true, quiet = true, onError = { emails.fail(request, it) }) { (list, counts) ->
+        }, key = "email:browse", replace = true, quiet = true, refreshSession = false, onError = { emails.fail(request, it) }) { (list, counts) ->
             if (emails.accept(request, list)) countsValue.value = counts
         }
         if (syncRemote) syncRemote(early)

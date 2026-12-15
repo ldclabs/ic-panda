@@ -598,16 +598,11 @@ class ClientController internal constructor(private val application: Application
 
     fun <T> perform(work: suspend (MobileEngine) -> T, transition: Boolean = false,
         key: String = if (transition) "session" else "operation:" + ++operationSequence,
-        replace: Boolean = false, serial: Mutex? = null, quiet: Boolean = false, userInitiated: Boolean = transition, onError: (String) -> Unit = {}, apply: (T) -> Unit = {}) {
+        replace: Boolean = false, serial: Mutex? = null, quiet: Boolean = false, userInitiated: Boolean = transition,
+        refreshSession: Boolean = true, debounceMs: Long = 0L, onError: (String) -> Unit = {}, apply: (T) -> Unit = {}) {
         if (!appForeground && !transition) return
         val root = engine ?: return
         if (operations.running(key) && !replace) return
-        val handle = try { sessions.handle() } catch (error: Throwable) {
-            val code = errorCode(error)
-            onError(code)
-            if (!quiet) showError(code)
-            return
-        }
         if (userInitiated) activity()
         val generation = sessions.snapshot?.generation
         if (transition) {
@@ -623,21 +618,35 @@ class ClientController internal constructor(private val application: Application
             if (!quiet) showError(code)
         }
         job = scope.launch(start = CoroutineStart.LAZY) {
-            updateOperations()
-            if (!quiet) mutable.update { it.copy(error = null) }
+            var handle: MobileEngine? = null
+            var announced = false
             try {
+                if (debounceMs > 0L) {
+                    delay(debounceMs)
+                    if (!canDeliver()) return@launch
+                }
+                handle = try { sessions.handle() } catch (error: Throwable) {
+                    report(error)
+                    return@launch
+                }
+                announced = true
+                updateOperations()
+                if (!quiet) mutable.update { it.copy(error = null) }
                 // Claim local ordering on Main before dispatching native work. A later
                 // keystroke cannot overtake the queue operation started by Send.
+                val nativeHandle = handle
                 val result = runCatching {
-                    if (serial == null) withContext(Dispatchers.IO) { work(handle) }
-                    else serial.withLock { withContext(Dispatchers.IO) { work(handle) } }
+                    if (serial == null) withContext(Dispatchers.IO) { work(nativeHandle) }
+                    else serial.withLock { withContext(Dispatchers.IO) { work(nativeHandle) } }
                 }
                 ensureActive()
                 if (!canDeliver()) return@launch
-                val session = runCatching { withContext(Dispatchers.IO) { readSession(root) } }
+                val session = if (refreshSession || transition) {
+                    runCatching { withContext(Dispatchers.IO) { readSession(root) } }
+                } else null
                 ensureActive()
                 if (!canDeliver()) return@launch
-                val snapshot = session.getOrNull()
+                val snapshot = session?.getOrNull()
                 val currentGeneration = root.controlGeneration()
                 if (snapshot != null && snapshot.session.generation != currentGeneration) return@launch
                 snapshot?.let(::adopt)
@@ -645,7 +654,7 @@ class ClientController internal constructor(private val application: Application
 
                 // A completion may start the next step with the same operation key.
                 operations.release(key, job)
-                val failure = result.exceptionOrNull() ?: session.exceptionOrNull()
+                val failure = result.exceptionOrNull() ?: session?.exceptionOrNull()
                 if (failure != null) report(failure)
                 else {
                     if (transition) mutable.update { it.copy(concealed = false) }
@@ -653,12 +662,12 @@ class ClientController internal constructor(private val application: Application
                     catch (error: Exception) { report(error) }
                 }
             } finally {
-                handle.destroy()
+                handle?.destroy()
                 operations.release(key, job)
-                updateOperations()
+                if (announced) updateOperations()
             }
         }
-        if (!operations.claim(key, job, replace)) { handle.destroy(); job.cancel(); return }
+        if (!operations.claim(key, job, replace)) { job.cancel(); return }
         job.start()
     }
 

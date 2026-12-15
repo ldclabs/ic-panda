@@ -56,11 +56,10 @@ class VaultBrowser(private val client: ClientController, private val requestKey:
         val request = listing.begin(keep = !changed)
         val (offset, limit) = vaultBrowseWindow(more, changed, existing?.items?.size ?: 0)
         client.perform({ core ->
-            if (typing) delay(160)
             val snapshot = core.browseVault(VaultBrowseRequest(next.text, next.kind, next.favorites, next.tag, next.effectiveSort, offset, limit, next.trash))
             check(snapshot.generation == core.controlGeneration()) { "LOCKED" }
             parseVaultListing(snapshot.decode())
-        }, key = requestKey, replace = true, quiet = true, onError = { listing.fail(request, it) }) { page ->
+        }, key = requestKey, replace = true, quiet = true, refreshSession = false, debounceMs = if (typing) 160L else 0L, onError = { listing.fail(request, it) }) { page ->
             val joined = if (previous == null) page else page.copy(items = (previous.items + page.items).distinctBy { it.id })
             if (listing.accept(request, joined)) loaded(joined)
         }
@@ -94,7 +93,7 @@ class VaultCoordinator(private val client: ClientController) {
 
     fun loadAttachmentFiles() {
         val request = attachmentFiles.begin()
-        client.perform({ it.searchFiles("", null).decode().arrayRows().map(::parseFile) }, key = "vault:attachment-files", replace = true, quiet = true,
+        client.perform({ it.searchFiles("", null).decode().arrayRows().map(::parseFile) }, key = "vault:attachment-files", replace = true, quiet = true, refreshSession = false,
             onError = { attachmentFiles.fail(request, it) }) { attachmentFiles.accept(request, it) }
     }
 
@@ -106,7 +105,7 @@ class VaultCoordinator(private val client: ClientController) {
             val value = core.vaultItem(id, null)
             check(value.generation == core.controlGeneration()) { "LOCKED" }
             value.item
-        }, key = "vault:detail", replace = true, quiet = true, onError = { detail.fail(request, it) }) { detail.accept(request, it) }
+        }, key = "vault:detail", replace = true, quiet = true, refreshSession = false, onError = { detail.fail(request, it) }) { detail.accept(request, it) }
     }
 
     fun changed() {

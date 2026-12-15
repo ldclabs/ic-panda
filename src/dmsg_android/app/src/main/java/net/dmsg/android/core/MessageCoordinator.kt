@@ -83,7 +83,7 @@ class MessageCoordinator(private val client: ClientController, private val scope
 
     fun browse() {
         val request = channels.begin()
-        client.perform({ it.channels().items to parseMessageComposers(it.messageComposers().decode()) }, key = "message:channels", replace = true,
+        client.perform({ it.channels().items to parseMessageComposers(it.messageComposers().decode()) }, key = "message:channels", replace = true, refreshSession = false,
             onError = { channels.fail(request, it) }) { (values, saved) ->
             channels.accept(request, values)
             mutableComposers.value = values.associate { it.id to MessageComposer(it.draft) } + saved + mutableComposers.value
@@ -130,7 +130,6 @@ class MessageCoordinator(private val client: ClientController, private val scope
         val chReq = channelHits.begin(false)
         val msgReq = richMatches.begin(false)
         client.perform({ core ->
-            delay(150)
             val chList = if (query.isEmpty()) emptyList() else core.searchChannels(query).decode().arrayRows().map(::parseChannelSearchHit)
             val groups = parseRichChannelGroups(core.searchMessagesAll(query, 6u, 30u, hasFile).decode())
                 .filter { it.channelId in allowed }
@@ -139,7 +138,7 @@ class MessageCoordinator(private val client: ClientController, private val scope
                     if (visible.isEmpty()) null else group.copy(hits = visible)
                 }
             chList to groups
-        }, key = "message:directory", replace = true, quiet = true, onError = { channelHits.fail(chReq, it); richMatches.fail(msgReq, it) }) { (chList, groups) ->
+        }, key = "message:directory", replace = true, quiet = true, refreshSession = false, debounceMs = 150L, onError = { channelHits.fail(chReq, it); richMatches.fail(msgReq, it) }) { (chList, groups) ->
             channelHits.accept(chReq, chList)
             richMatches.accept(msgReq, groups)
         }
@@ -155,7 +154,7 @@ class MessageCoordinator(private val client: ClientController, private val scope
             val obj = core.searchChannelMessages(group.channelId, query, before, 20u, hasFile, null).decode().objectValue()
             val hits = obj.rows("hits").map { parseRichMessageHit(it, group.channelId, group.channelName) }.filterNot { it.account in blocked }
             hits to obj.unsigned("next_before")
-        }, key = "message:directory", replace = true, quiet = true, onError = { richMatches.fail(request, it) }) { (hits, nextBefore) ->
+        }, key = "message:directory", replace = true, quiet = true, refreshSession = false, onError = { richMatches.fail(request, it) }) { (hits, nextBefore) ->
             richMatches.accept(request, previous.map {
                 if (it.channelId == group.channelId) it.copy(hits = (it.hits + hits).distinctBy { h -> h.sequence }, nextBefore = nextBefore) else it
             })
@@ -175,13 +174,12 @@ class MessageCoordinator(private val client: ClientController, private val scope
         if (more && (before == null || conversationSearch.state.value is ReadState.Loading)) return
         val request = conversationSearch.begin(keep = previous != null)
         client.perform({ core ->
-            if (!more) delay(140)
             val obj = core.searchChannelMessages(channel, term, before, 40u, hasFile, null).decode().objectValue()
             val chName = channels.value()?.firstOrNull { it.id == channel }?.name.orEmpty()
             val hits = obj.rows("hits").map { parseRichMessageHit(it, channel, chName) }
             val merged = if (previous != null) (previous.hits + hits).distinctBy { it.sequence } else hits
             RichChannelSearchPage(channel, term, hasFile, merged, obj.unsigned("next_before"))
-        }, key = "message:conv-search", replace = true, quiet = true, onError = { conversationSearch.fail(request, it) }) {
+        }, key = "message:conv-search", replace = true, quiet = true, refreshSession = false, debounceMs = if (more) 0L else 140L, onError = { conversationSearch.fail(request, it) }) {
             conversationSearch.accept(request, it)
         }
     }
@@ -197,7 +195,7 @@ class MessageCoordinator(private val client: ClientController, private val scope
         val request = timeline.begin(keep = false)
         client.perform({ core ->
             core.messagesAround(channel, sequence, 30u, 30u)
-        }, key = "message:timeline", replace = true, quiet = true, onError = { timeline.fail(request, it) }) { win ->
+        }, key = "message:timeline", replace = true, quiet = true, refreshSession = false, onError = { timeline.fail(request, it) }) { win ->
             timeline.accept(request, MessageTimeline(
                 channel = channel,
                 items = win.items,
@@ -212,7 +210,7 @@ class MessageCoordinator(private val client: ClientController, private val scope
             if (selected == channel) refresh(channel)
         }
         val outgoing = outbox.begin(keep = false)
-        client.perform({ MessageOutbox(channel, it.outbox(channel).items) }, key = "message:outbox", replace = true, quiet = true,
+        client.perform({ MessageOutbox(channel, it.outbox(channel).items) }, key = "message:outbox", replace = true, quiet = true, refreshSession = false,
             onError = { outbox.fail(outgoing, it) }) { outbox.accept(outgoing, it) }
     }
 
@@ -223,7 +221,7 @@ class MessageCoordinator(private val client: ClientController, private val scope
         val request = timeline.begin(keep = true)
         client.perform({ core ->
             core.messagesAfter(current.channel, after, 100u)
-        }, key = "message:timeline", replace = true, quiet = true, onError = { timeline.fail(request, it) }) { page ->
+        }, key = "message:timeline", replace = true, quiet = true, refreshSession = false, onError = { timeline.fail(request, it) }) { page ->
             val merged = (current.items + page.items).distinctBy { it.id }.sortedBy { it.sequence }
             timeline.accept(request, current.copy(
                 items = merged,
@@ -243,11 +241,13 @@ class MessageCoordinator(private val client: ClientController, private val scope
         val account = client.state.value.session?.account ?: return
         mutableComposers.value += channel to value
         val authored = ledger.edit(account, channel, value)
-        val handle = client.scopedHandle() ?: return
-        val stamp = client.currentStamp() ?: run { handle.destroy(); return }
+        val stamp = client.currentStamp() ?: return
         val turn = turns.getOrPut(channel) { Mutex() }
         writes[channel]?.cancel()
         writes[channel] = scope.launch {
+            delay(250)
+            if (!client.accepts(stamp) || !ledger.current(authored)) return@launch
+            val handle = client.scopedHandle() ?: return@launch
             try {
                 turn.withLock {
                     if (ledger.current(authored)) {
@@ -272,7 +272,7 @@ class MessageCoordinator(private val client: ClientController, private val scope
     fun chooseFolder(folder: String) {
         val request = attachmentChoices.begin(false)
         client.perform({ parseFiles(it.files(folder).json).let { (folders, files) -> FileCoordinator.Listing(folder, "", false, folders, files) } },
-            key = "message:attachment-choices", replace = true, quiet = true, onError = { attachmentChoices.fail(request, it) }) { attachmentChoices.accept(request, it) }
+            key = "message:attachment-choices", replace = true, quiet = true, refreshSession = false, onError = { attachmentChoices.fail(request, it) }) { attachmentChoices.accept(request, it) }
     }
 
     fun locate(channel: String, sequence: ULong) {
@@ -282,7 +282,7 @@ class MessageCoordinator(private val client: ClientController, private val scope
             val cached = core.messages(channel, before, 1u).items.singleOrNull { it.sequence == sequence }
             val message = cached ?: client.operation { core.earlierMessages(channel, before, 1u, it) }.items.singleOrNull { it.sequence == sequence }
             ReferencedMessage(channel, sequence, message)
-        }, key = "message:reference", replace = true, quiet = true, onError = { reference.fail(request, it) }) { reference.accept(request, it) }
+        }, key = "message:reference", replace = true, quiet = true, refreshSession = false, onError = { reference.fail(request, it) }) { reference.accept(request, it) }
     }
     fun leaveReference() { client.cancelOperation("message:reference"); reference.reset() }
 
@@ -297,12 +297,12 @@ class MessageCoordinator(private val client: ClientController, private val scope
         client.perform({ core ->
             if (more && previous?.before != null) client.operation { core.earlierMessages(channel, previous.before, 100u, it) }
             else core.messages(channel, null, 100u)
-        }, key = "message:timeline", replace = true, quiet = true, onError = { timeline.fail(request, it) }) { page ->
+        }, key = "message:timeline", replace = true, quiet = true, refreshSession = false, onError = { timeline.fail(request, it) }) { page ->
             val updated = previous?.withPage(page, older = more) ?: MessageTimeline(channel, page.items, page.hasMore, page.nextBefore)
             timeline.accept(request, updated)
         }
         val outgoing = outbox.begin(keep = same)
-        client.perform({ MessageOutbox(channel, it.outbox(channel).items) }, key = "message:outbox", replace = true, quiet = true,
+        client.perform({ MessageOutbox(channel, it.outbox(channel).items) }, key = "message:outbox", replace = true, quiet = true, refreshSession = false,
             onError = { outbox.fail(outgoing, it) }) { outbox.accept(outgoing, it) }
         if (refresh) refresh(channel)
     }

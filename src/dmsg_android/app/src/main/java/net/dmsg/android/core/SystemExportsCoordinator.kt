@@ -34,13 +34,13 @@ class SystemExportsCoordinator(private val client: ClientController, private val
             val credentials = systemExports(context, ExportPurpose.credentials).header(false)?.takeIf { it.account == SystemExportStore.digest(checkNotNull(stamp.account).toByteArray()) }
             val files = systemExports(context, ExportPurpose.files).header(false)?.takeIf { it.account == SystemExportStore.digest(checkNotNull(stamp.account).toByteArray()) }
             Pair(SystemExportStatus(credentials, files, hardware.requiredFlag("biometry_only"), hardware.requiredFlag("biometry_available")), hardware.requiredFlag("autofill_biometry_only") || hardware.requiredFlag("biometry_only"))
-        }, key = "exports:status", replace = true, quiet = true, onError = { status.fail(request, it) }) {
+        }, key = "exports:status", replace = true, quiet = true, refreshSession = false, onError = { status.fail(request, it) }) {
             status.accept(request, it.first); onlyValue.value = it.second
         }
     }
     fun browseFiles(folder: String = "root") {
         val request = fileChoices.begin(false)
-        client.perform({ parseFiles(it.files(folder).json).let { FileCoordinator.Listing(folder, "", false, it.first, it.second) } }, key = "exports:file-list", replace = true, quiet = true, onError = { fileChoices.fail(request, it) }) { fileChoices.accept(request, it) }
+        client.perform({ parseFiles(it.files(folder).json).let { FileCoordinator.Listing(folder, "", false, it.first, it.second) } }, key = "exports:file-list", replace = true, quiet = true, refreshSession = false, onError = { fileChoices.fail(request, it) }) { fileChoices.accept(request, it) }
     }
     fun toggle(file: LibraryFile) {
         client.activity()
@@ -88,7 +88,7 @@ class SystemExportsCoordinator(private val client: ClientController, private val
             }
             val prepared = store.prepareCredentials(inputs, checkNotNull(stamp.account), row.requiredFlag("biometry_only"), digest, ::valid)
             try { store.publish(prepared, ::valid); prepared.opened.header } finally { store.discard(prepared) }
-        }, key = "exports:refresh", replace = true, quiet = true, onError = { autoFillFailureValue.value = it }) { header ->
+        }, key = "exports:refresh", replace = true, quiet = true, refreshSession = false, onError = { autoFillFailureValue.value = it }) { header ->
             autoFillFailureValue.value = null
             status.value()?.let { status.accept(status.begin(), it.copy(credentials = header)) }
         }

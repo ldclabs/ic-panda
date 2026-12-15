@@ -44,7 +44,7 @@ internal class MailEditorStore(private val client: ClientController) {
     fun load() {
         if (loaded || loading || loadFailed) return
         loading = true
-        client.perform({ it.emailEditorCheckpoint() }, key = "email:editor:load", quiet = true,
+        client.perform({ it.emailEditorCheckpoint() }, key = "email:editor:load", quiet = true, refreshSession = false,
             onError = { loading = false; loadFailed = true; client.showError(it) }) { checkpoint ->
             loading = false
             try {
@@ -80,14 +80,14 @@ internal class MailEditorStore(private val client: ClientController) {
     fun edit(key: String, value: MailDraft?) {
         if (!loaded || drafts[key] == value) return
         if (value == null) drafts.remove(key) else drafts[key] = value
-        changed()
+        changed(debounceMs = 350L)
     }
 
-    private fun changed() {
+    private fun changed(debounceMs: Long = 0L) {
         revision++
         val checkpoint = pending() ?: return
         val writes = writer
-        client.perform({ writes.save(it, checkpoint) }, key = "email:editor:save", replace = true, quiet = true,
+        client.perform({ writes.save(it, checkpoint) }, key = "email:editor:save", replace = true, quiet = true, refreshSession = false, debounceMs = debounceMs,
             onError = client::showError) { saved = maxOf(saved, checkpoint.revision) }
     }
 

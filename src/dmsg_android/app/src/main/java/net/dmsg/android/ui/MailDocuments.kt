@@ -53,11 +53,13 @@ internal val LocalMailPickers = staticCompositionLocalOf<MailPickers> { error("M
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { documents.result(it, importing = true) }
     val vcard = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/vcard")) { documents.result(it, importing = false) }
     val attachment = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { documents.result(it, importing = false) }
-    return MailPickers(
-        { if (documents.begin()) open.launch(arrayOf("text/vcard", "text/x-vcard", "text/directory", "application/octet-stream")) },
-        { if (documents.begin()) vcard.launch("contacts.vcf") },
-        { file -> if (documents.begin(file)) attachment.launch(IncomingShareStore.safeName(file.filename)) },
-    )
+    return remember(documents, open, vcard, attachment) {
+        MailPickers(
+            { if (documents.begin()) open.launch(arrayOf("text/vcard", "text/x-vcard", "text/directory", "application/octet-stream")) },
+            { if (documents.begin()) vcard.launch("contacts.vcf") },
+            { file -> if (documents.begin(file)) attachment.launch(IncomingShareStore.safeName(file.filename)) },
+        )
+    }
 }
 
 @Composable internal fun MailAttachmentRow(file: EmailAttachment) {

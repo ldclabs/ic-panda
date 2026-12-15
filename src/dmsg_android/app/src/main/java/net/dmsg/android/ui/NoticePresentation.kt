@@ -27,6 +27,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import net.dmsg.android.core.ClientController
 import net.dmsg.android.ui.kit.retained
 
@@ -35,18 +37,20 @@ val LocalNoticePermission = staticCompositionLocalOf<() -> Unit> { {} }
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { client.notices.refresh(receive = true) }
     LaunchedEffect(Unit) { client.notices.system.installChannels() }
-    return {
-        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            client.beginExternalInteraction(); launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else client.notices.refresh(receive = true)
+    return remember(client, context, launcher) {
+        {
+            if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                client.beginExternalInteraction(); launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else client.notices.refresh(receive = true)
+        }
     }
 }
 
 @Composable fun NoticeBanner(client: ClientController) {
     val plan by client.notices.presented.collectAsStateWithLifecycle()
-    val state by client.state.collectAsStateWithLifecycle()
+    val hidden by remember(client) { client.state.map { it.concealed || it.starting }.distinctUntilChanged() }.collectAsStateWithLifecycle(true)
     // The card slides down into place and fades out when it goes; covering the screen hides it at once.
-    if (state.concealed || state.starting) return
+    if (hidden) return
     val shown = plan
     val current = retained(shown)
     val drop = with(LocalDensity.current) { 16.dp.roundToPx() }

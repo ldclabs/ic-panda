@@ -64,14 +64,14 @@ class FileRequestsCoordinator(private val client: ClientController) {
     fun browse(refresh: Boolean = true, refreshAfter: Boolean = false) {
         val request = links.begin()
         client.perform({ core -> client.operation { core.fileRequests(refresh, it) }.decode().arrayRows().map(::parseFileRequest) },
-            key = "requests:list:$refresh", replace = true, quiet = true, onError = { links.fail(request, it) }) {
+            key = "requests:list:$refresh", replace = true, quiet = true, refreshSession = false, onError = { links.fail(request, it) }) {
             links.accept(request, it); if (refreshAfter) browse(true)
         }
         loadIntents()
     }
     fun loadIntents() {
         val request = intents.begin()
-        client.perform({ it.fileRequestIntents().decode().arrayRows().map(::parseFileRequestIntent) }, key = "requests:intents", replace = true, quiet = true,
+        client.perform({ it.fileRequestIntents().decode().arrayRows().map(::parseFileRequestIntent) }, key = "requests:intents", replace = true, quiet = true, refreshSession = false,
             onError = { intents.fail(request, it) }) { intents.accept(request, it) }
     }
     fun create() {
@@ -107,7 +107,7 @@ class FileRequestsCoordinator(private val client: ClientController) {
     fun select(id: String) {
         val request = received.begin(selected == id); selected = id
         client.perform({ core -> Received(id, client.operation { core.fileRequestFiles(id, it) }.decode().arrayRows().map(::parseReceivedFile).also { files -> check(files.all { it.request == id }) { "INTEGRITY_FAILED" } }) },
-            key = "requests:files", replace = true, quiet = true, onError = { received.fail(request, it) }) {
+            key = "requests:files", replace = true, quiet = true, refreshSession = false, onError = { received.fail(request, it) }) {
             received.accept(request, it)
             links.value()?.let { values -> links.accept(links.begin(), values.map { if (it.id == id) it.copy(unread = false) else it }) }
         }

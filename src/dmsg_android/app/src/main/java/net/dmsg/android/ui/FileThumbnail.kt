@@ -24,7 +24,7 @@ import net.dmsg.android.platform.BoundedImages
         if (file.mime.startsWith("image/")) client.perform({ core ->
             val value = core.filePreview(file.id, file.version).decode().objectValue()
             value.text("content_base64url")?.takeIf { value.text("kind") == "image" }?.let { BoundedImages.thumbnail(it, 160) }
-        }, key = operation, quiet = true) { bitmap = it }
+        }, key = operation, quiet = true, refreshSession = false) { bitmap = it }
     }
     DisposableEffect(operation) { onDispose { client.cancelOperation(operation); bitmap = null } }
     if (bitmap != null) Image(bitmap!!.asImageBitmap(), null, Modifier.size(36.dp).clip(MaterialTheme.shapes.small), contentScale = ContentScale.Crop)

@@ -38,27 +38,19 @@ import net.dmsg.android.core.*
 import net.dmsg.core.*
 import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun DMsgApp(client: ClientController, browser: (String) -> Unit, openLogin: (String) -> Unit, share: (File, String) -> Unit) {
-    val state by client.state.collectAsStateWithLifecycle()
+    val state by remember(client) {
+        client.state.map { it.copy(operations = emptySet()) }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(client.state.value.copy(operations = emptySet()))
     val joiningAccount by client.joiningAccount.collectAsStateWithLifecycle()
     val local = state.session?.accountKind == "local"
-    val destinations = if (local) workspaceDestinations.filter { it.id != "messages" } else workspaceDestinations
+    val destinations = remember(local) { if (local) workspaceDestinations.filter { it.id != "messages" } else workspaceDestinations }
     LaunchedEffect(state.starting, state.unlocked, state.concealed, state.epoch, state.session?.account) { client.routePendingChannel(); client.routePendingConnect(); client.routePendingWorkspace(); client.routePendingNotice() }
-    val context = LocalContext.current
-    val channelListing by client.messages.channels.state.collectAsStateWithLifecycle()
-    val mailComposition by client.email.editors.composition.collectAsStateWithLifecycle()
-    val emailCounts by client.email.counts.collectAsStateWithLifecycle()
-    val syncStatus by client.synchronization.status.collectAsStateWithLifecycle()
-    val noticeStatus by client.notifications.status.state.collectAsStateWithLifecycle()
-    val updateState by client.appUpdates.state.collectAsStateWithLifecycle()
-    val navBadges = remember(channelListing, emailCounts) {
-        val conversations = unreadConversationCount(channelListing.valueOrNull().orEmpty())
-        val total = (conversations.toLong() + emailCounts.inboxUnread).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-        if (total > 0) mapOf("messages" to total) else emptyMap()
-    }
     LaunchedEffect(state.unlocked, state.concealed, state.epoch) { if (state.unlocked && !local && !state.concealed) while (true) { client.notifications.status(); kotlinx.coroutines.delay(30_000) } }
     LaunchedEffect(state.unlocked, state.concealed, local) {
         if (state.unlocked && !state.concealed && !local) client.appUpdates.checkAutomaticallyIfDue()
@@ -72,8 +64,11 @@ import kotlinx.coroutines.launch
     }
     val selected = navigation.current.id.orEmpty()
     val showEditor by client.vaultDrafts.presented.collectAsStateWithLifecycle()
-    val previewSession by client.fullscreenPreview.session.collectAsStateWithLifecycle()
-    val activePreview = previewSession?.takeIf { state.unlocked && !state.concealed }
+    val previewFlags by remember(client) {
+        client.fullscreenPreview.session.map { (it != null) to (it?.isImagePage == true) }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(false to false)
+    val previewOpen = previewFlags.first
+    val previewLightIcons = state.unlocked && !state.concealed && previewFlags.second
     var discardEditor by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     fun go(next: String) { client.navigation.open(next); client.refresh(next) }
@@ -107,13 +102,13 @@ import kotlinx.coroutines.launch
                 if (outcome == SnackbarResult.ActionPerformed) action?.run?.invoke()
             }
     }
-    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     BackHandler(enabled = showEditor) { closeEditor() }
     val screenChrome = remember { ScreenChrome() }
     val filePickers = rememberFilePickers(client)
+    val mailPickers = rememberMailPickers(client)
     val noticePermission = rememberNoticePermission(client)
-    CompositionLocalProvider(LocalFilePickers provides filePickers, LocalMailPickers provides rememberMailPickers(client), LocalNoticePermission provides noticePermission) {
-    DMsgTheme(state.dark, state.dynamicColor, lightSystemBarIcons = activePreview?.isImagePage == true) {
+    CompositionLocalProvider(LocalFilePickers provides filePickers, LocalMailPickers provides mailPickers, LocalNoticePermission provides noticePermission) {
+    DMsgTheme(state.dark, state.dynamicColor, lightSystemBarIcons = previewLightIcons) {
         Surface(Modifier.fillMaxSize().fileDropTarget(client, !state.concealed && (!state.unlocked || navigation.workspace == Workspace.FILES))) {
             when {
                 state.starting -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Image(painterResource(R.drawable.dmsg_mark), null, Modifier.size(52.dp)) }
@@ -138,7 +133,7 @@ import kotlinx.coroutines.launch
                     }
                 }
                 state.concealed -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Image(painterResource(R.drawable.dmsg_mark), null, Modifier.size(52.dp)) }
-                !state.unlocked -> EntryScreen(client, state, browser, openLogin, snackbar)
+                !state.unlocked -> WithClientState(client) { live -> EntryScreen(client, live, browser, openLogin, snackbar) }
                 else -> BoxWithConstraints {
                     val density = LocalDensity.current
                     val separatedPanesFit = fold?.let { feature -> with(density) {
@@ -153,56 +148,13 @@ import kotlinx.coroutines.launch
                         "cloud-files" -> navigation.stack.getOrNull(navigation.stack.lastIndex - 1)?.page == "files"
                         else -> false
                     }
-                    val navigationBar = !wide && (root || scopeList) && selected.isEmpty() && !imeVisible
+                    val showNavigationBar = !wide && (root || scopeList) && selected.isEmpty()
                     val browseRoutes = setOf("vault", "messages", "contacts", "email", "files", "file-trash", "cloud-files")
                     val backButton: @Composable () -> Unit = {
                         IconButton(onClick = client.navigation::back) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, str(R.string.text_back_5db5cac)) }
                     }
                     val activityButton: @Composable () -> Unit = {
-                        if (!local) Box {
-                            var open by remember { mutableStateOf(false) }
-                            val reminders = noticeStatus.valueOrNull()?.actionableFor(state.session?.account)
-                            val approvals = state.session?.approvalsWaiting
-                            val syncError = syncStatus?.error != null
-                            IconButton(onClick = { open = true }) {
-                                BadgedBox(badge = { DotBadge((reminders ?: 0uL) > 0uL || (approvals ?: 0u) > 0u || syncError) }) {
-                                    Icon(Icons.Outlined.NotificationsNone, str(R.string.text_activity_1d8edfa))
-                                }
-                            }
-                            DropdownMenu(open, { open = false }) {
-                                val actions = listOf(
-                                    Triple("approvals", str(R.string.text_approvals_1b5e94c), (approvals ?: 0u) > 0u),
-                                    Triple("reminders", str(R.string.text_reminders_e43c7b0), (reminders ?: 0uL) > 0uL),
-                                    Triple("sync", str(R.string.text_account_synchronization_77ccb72), syncError),
-                                )
-                                actions.sortedByDescending { it.third }.forEach { (page, label, urgent) ->
-                                    DropdownMenuItem(
-                                        text = { Text(label) },
-                                        leadingIcon = {
-                                            when (page) {
-                                                "approvals" -> Icon(painterResource(R.drawable.glyph_approvals), null)
-                                                "reminders" -> Icon(if (urgent) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsNone, null)
-                                                else -> Icon(painterResource(R.drawable.glyph_sync), null,
-                                                    tint = if (syncError) MaterialTheme.colorScheme.error else LocalContentColor.current)
-                                            }
-                                        },
-                                        trailingIcon = when (page) {
-                                            "approvals" -> approvals?.takeIf { it > 0u }?.let { count -> { Badge { Text(if (count > 99u) "99+" else localizedNumber(count)) } } }
-                                            "reminders" -> reminders?.takeIf { it > 0uL }?.let { count -> { Badge { Text(if (count > 99uL) "99+" else localizedNumber(count)) } } }
-                                            "sync" -> if (syncError) ({ Icon(Icons.Outlined.ErrorOutline, null, tint = MaterialTheme.colorScheme.error) }) else null
-                                            else -> null
-                                        },
-                                        onClick = { open = false; go(page) },
-                                    )
-                                }
-                                HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                                DropdownMenuItem(
-                                    text = { Text(str(R.string.text_activity_on_this_device_288740a)) },
-                                    leadingIcon = { Icon(painterResource(R.drawable.glyph_audit), null) },
-                                    onClick = { open = false; go("secret-activity") },
-                                )
-                            }
-                        }
+                        if (!local) ActivityBellButton(client, state.session?.account, state.session?.approvalsWaiting, ::go)
                     }
                     // Every page brings its own bar, so a transition or a back gesture moves the title with the page.
                     val pageFrame: @Composable (PageKey, @Composable (Boolean) -> Unit) -> Unit = { key, content ->
@@ -232,16 +184,21 @@ import kotlinx.coroutines.launch
                         }
                         Column(Modifier.fillMaxSize().then(pageModifier)) {
                             if (bar) {
-                                val label = pageBar.title ?: when {
-                                    local && page.page == "account" -> str(R.string.offline_account)
-                                    conversation && !wide -> channelListing.valueOrNull()?.find { it.id == id }?.name ?: str(R.string.text_conversation_654b88b)
-                                    // A vault item names itself through ScreenBar.
-                                    page.page == "vault" && id.isNotEmpty() && !wide -> ""
-                                    pageScopeList -> str(destinations.first { it.id == key.workspace.route }.label)
-                                    pageRoot -> str(destinations.first { it.id == page.page }.label)
-                                    else -> title(page.page)
+                                val title: @Composable () -> Unit = {
+                                    if (pageBar.title == null && conversation && !wide) {
+                                        ConversationPageBarTitle(client, id, pageBar.subtitle, pageBar.leading)
+                                    } else {
+                                        val label = pageBar.title ?: when {
+                                            local && page.page == "account" -> str(R.string.offline_account)
+                                            // A vault item names itself through ScreenBar.
+                                            page.page == "vault" && id.isNotEmpty() && !wide -> ""
+                                            pageScopeList -> str(destinations.first { it.id == key.workspace.route }.label)
+                                            pageRoot -> str(destinations.first { it.id == page.page }.label)
+                                            else -> title(page.page)
+                                        }
+                                        PageBarTitle(label, pageBar.subtitle, pageBar.leading)
+                                    }
                                 }
-                                val title: @Composable () -> Unit = { PageBarTitle(label, pageBar.subtitle, pageBar.leading) }
                                 val navigationIcon: @Composable () -> Unit = { back?.invoke() }
                                 val actions: @Composable RowScope.() -> Unit = {
                                     if (!local && page.page == "account") IconButton(onClick = { client.lock() }) { Icon(Icons.Outlined.Lock, str(R.string.text_lock_workspace_78665ed)) }
@@ -272,12 +229,12 @@ import kotlinx.coroutines.launch
                     }
                     FoldSafeWorkspace(fold, wide && (route in setOf("vault", "messages", "contacts", "email", "files") || navigation.workspace == Workspace.ACCOUNT)) {
                     Row(Modifier.fillMaxSize().testTag("workspace-content")) {
-                        if (wide) WorkspaceNavigationRail(destinations, navigation.workspace.route, ::go, navBadges)
+                        if (wide) WorkspaceNavRailWithBadges(client, destinations, navigation.workspace.route, ::go)
                         Scaffold(
                             modifier = Modifier.weight(1f).imePadding(),
                             containerColor = MaterialTheme.colorScheme.page,
                             contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
-                            bottomBar = { if (navigationBar) WorkspaceNavigationBar(destinations, navigation.workspace.route, ::go, navBadges) },
+                            bottomBar = { WorkspaceNavBarWithBadges(client, showNavigationBar, destinations, navigation.workspace.route, ::go) },
                             floatingActionButton = { screenChrome.fab?.invoke() },
                             snackbarHost = { if (!inConversation) SnackbarHost(snackbar) },
                         ) { padding ->
@@ -294,37 +251,39 @@ import kotlinx.coroutines.launch
                                         else VaultScreen(client, ::select)
                                     }
                                     "messages" -> {
-                                        val list: @Composable () -> Unit = { MessagesScreen(client, state, ::select, email = { client.navigation.messageScope("email") }) }
+                                        val list: @Composable () -> Unit = { WithClientState(client) { live -> MessagesScreen(client, live, ::select, email = { client.navigation.messageScope("email") }) } }
                                         val detail: @Composable () -> Unit = {
                                             if (selected.isEmpty()) EmptyState(str(R.string.text_choose_a_conversation_f1e5111), glyph = R.drawable.glyph_channels)
-                                            else ConversationScreen(client, state, selected, page.sequence, threadSearch) { threadSearch = it }
+                                            else WithClientState(client) { live -> ConversationScreen(client, live, selected, page.sequence, threadSearch) { threadSearch = it } }
                                         }
                                         if (wide) WorkspacePanes(fold, list = list, detail = { if (selected.isEmpty()) detail() else DetailPane(detail) })
                                         else if (inConversation) detail() else list()
                                     }
                                     "email" -> {
                                         val list: @Composable () -> Unit = {
-                                            EmailScreen(
-                                                client = client,
-                                                state = state,
-                                                select = ::select,
-                                                openMessages = { client.navigation.messageScope("messages") },
-                                                folderHint = page.field,
-                                                selectedId = selected.takeIf { wide },
-                                                openSettings = { go("email-settings") },
-                                            )
+                                            WithClientState(client) { live ->
+                                                EmailScreen(
+                                                    client = client,
+                                                    state = live,
+                                                    select = ::select,
+                                                    openMessages = { client.navigation.messageScope("messages") },
+                                                    folderHint = page.field,
+                                                    selectedId = selected.takeIf { wide },
+                                                    openSettings = { go("email-settings") },
+                                                )
+                                            }
                                         }
                                         val detail: @Composable () -> Unit = {
                                             if (selected.isEmpty()) EmptyState(str(R.string.email_select_prompt), icon = Icons.Outlined.MailOutline)
-                                            else EmailDetailScreen(client, state, selected, inPane = wide, folderHint = page.field)
+                                            else WithClientState(client) { live -> EmailDetailScreen(client, live, selected, inPane = wide, folderHint = page.field) }
                                         }
                                         if (wide) WorkspacePanes(fold, list = list, detail = { if (selected.isEmpty()) detail() else DetailPane(detail) })
                                         else if (selected.isNotEmpty()) detail() else list()
                                     }
-                                    "email-settings" -> EmailSettingsScreen(client, state)
+                                    "email-settings" -> WithClientState(client) { live -> EmailSettingsScreen(client, live) }
                                     "contacts" -> {
-                                        if (selected.isEmpty()) ContactsScreen(client, state, ::select, null)
-                                        else ContactDetailScreen(client, state, selected)
+                                        if (selected.isEmpty()) WithClientState(client) { live -> ContactsScreen(client, live, ::select, null) }
+                                        else WithClientState(client) { live -> ContactDetailScreen(client, live, selected) }
                                     }
                                     "email-draft" -> LegacyEmailDraftScreen(client, selected)
                                     "invite-letter-sender" -> InviteLetterSenderScreen(client, selected)
@@ -338,16 +297,16 @@ import kotlinx.coroutines.launch
                                     "channel-invite" -> ChannelInviteScreen(client, page.channel.orEmpty())
                                     "channel-hidden" -> HiddenChannelsScreen(client)
                                     "message-reference" -> ReferencedMessageScreen(client, page.channel.orEmpty(), page.sequence ?: 0u)
-                                    "files" -> if (wide) WorkspacePanes(fold, list = { FilesScreen(client, state, page.copy(id = null, revision = null), ::select, share) }, detail = {
-                                        if (selected.isNotEmpty()) FilesScreen(client, state, page, ::select, share) else EmptyState(str(R.string.text_choose_a_file_2916860), glyph = R.drawable.glyph_file)
-                                    }) else FilesScreen(client, state, page, ::select, share)
+                                    "files" -> if (wide) WorkspacePanes(fold, list = { WithClientState(client) { live -> FilesScreen(client, live, page.copy(id = null, revision = null), ::select, share) } }, detail = {
+                                        if (selected.isNotEmpty()) WithClientState(client) { live -> FilesScreen(client, live, page, ::select, share) } else EmptyState(str(R.string.text_choose_a_file_2916860), glyph = R.drawable.glyph_file)
+                                    }) else WithClientState(client) { live -> FilesScreen(client, live, page, ::select, share) }
                                     "incoming-shares" -> IncomingSharesScreen(client, page.id)
                                     "workspace-entries" -> WorkspaceEntriesScreen()
                                     "system-autofill" -> SystemExportsScreen(client, net.dmsg.android.platform.ExportPurpose.credentials)
                                     "system-files" -> SystemExportsScreen(client, net.dmsg.android.platform.ExportPurpose.files)
-                                    "file-trash" -> FilesScreen(client, state, page, ::select, share, trash = true)
-                                    "approvals" -> ApprovalsScreen(client, state, selected, ::select)
-                                    "account" -> if (local) LocalSettings(client, ::go) else AccountScreen(client, state, ::go, openLogin)
+                                    "file-trash" -> WithClientState(client) { live -> FilesScreen(client, live, page, ::select, share, trash = true) }
+                                    "approvals" -> WithClientState(client) { live -> ApprovalsScreen(client, live, selected, ::select) }
+                                    "account" -> if (local) LocalSettings(client, ::go) else WithClientState(client) { live -> AccountScreen(client, live, ::go, openLogin) }
                                     "system-integrations" -> SystemIntegrationsScreen(client)
                                     "advanced" -> AdvancedAccountScreen(client)
                                     "about" -> AboutScreen(client, browser) { client.navigation.push(Route("privacy")) }
@@ -382,7 +341,7 @@ import kotlinx.coroutines.launch
                                     "display-cache" -> DisplayCacheScreen(client)
                                     "account-remove" -> RemoveLocalAccountScreen(client)
                                     "account-delete" -> AccountDeletionScreen(client)
-                                    "security" -> SecurityScreen(client, state)
+                                    "security" -> WithClientState(client) { live -> SecurityScreen(client, live) }
                                     "devices" -> DevicesScreen(client)
                                     "recovery" -> RecoveryScreen(client, page.id)
                                     "recovery-policy" -> RecoveryPolicyScreen(client)
@@ -432,14 +391,14 @@ import kotlinx.coroutines.launch
                                 Box(Modifier.weight(1f).fillMaxWidth()) {
                                     CompositionLocalProvider(LocalScreenChrome provides screenChrome) {
                                         if (!local && wide && navigation.workspace == Workspace.ACCOUNT) WorkspacePanes(fold,
-                                            list = { pageFrame(PageKey(Workspace.ACCOUNT, 1, Route("account"))) { AccountScreen(client, state, ::go, openLogin) } },
+                                            list = { pageFrame(PageKey(Workspace.ACCOUNT, 1, Route("account"))) { WithClientState(client) { live -> AccountScreen(client, live, ::go, openLogin) } } },
                                             detail = {
-                                                AnimatedPage(navigation, !imeVisible && !showEditor && previewSession == null, client.navigation::back, itemPages = false) { key ->
+                                                AnimatedPage(navigation, !showEditor && !previewOpen, client.navigation::back, itemPages = false) { key ->
                                                     if (key.route.page == "account") Box(Modifier.statusBarsPadding()) { EmptyState(str(R.string.text_choose_a_destination_f70f6ae), glyph = R.drawable.glyph_account) }
                                                     else framedPage(key)
                                                 }
                                             })
-                                        else AnimatedPage(navigation, !imeVisible && !showEditor && previewSession == null, client.navigation::back, itemPages = !wide, content = framedPage)
+                                        else AnimatedPage(navigation, !showEditor && !previewOpen, client.navigation::back, itemPages = !wide, content = framedPage)
                                     }
                                     // Work in progress shows over the page instead of reserving a strip on every page.
                                     // The page sits in a Column further out, so name the scope-free overload.
@@ -455,36 +414,162 @@ import kotlinx.coroutines.launch
             NoticeBanner(client)
             NoticeDestinationDialog(client)
             QrScannerHost(client, state.concealed)
-            if (activePreview != null) {
-                FullscreenFilePreviewOverlay(client, activePreview, browser, share, snackbar)
+            if (previewOpen && state.unlocked && !state.concealed) {
+                FullscreenPreviewHost(client, browser, share, snackbar)
             }
             if (showEditor && state.unlocked && !state.concealed) VaultEditor(client, close = ::closeEditor)
             if (discardEditor && state.unlocked && !state.concealed) AlertDialog(onDismissRequest = { discardEditor = false }, title = { Text(str(R.string.text_keep_your_changes_01fdac5)) },
                 confirmButton = { TextButton(onClick = { discardEditor = false; client.vaultDrafts.keep() }) { Text(str(R.string.text_keep_draft_89639c8)) } },
                 dismissButton = { TextButton(onClick = { client.vaultDrafts.discard(); discardEditor = false }) { Text(str(R.string.text_discard_changes_9c7370b)) } })
-            if (state.unlocked && !state.concealed) mailComposition?.let { composition ->
-                key(composition) { EmailComposeDialog(client, composition) }
-            }
-            val updatePrompt = updateState.prompt
-            if (updatePrompt != null && state.unlocked && !state.concealed && !local && !joiningAccount && !showEditor && !discardEditor && activePreview == null) {
-                AlertDialog(
-                    onDismissRequest = client.appUpdates::dismissPrompt,
-                    title = { Text(str(if (updatePrompt.required) R.string.update_required else R.string.update_available)) },
-                    text = { Text(appUpdateMessage(updatePrompt.version, updatePrompt.required)) },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            client.appUpdates.acknowledgeOpenStore()
-                            openAppStore(context, updatePrompt.storeUrl, browser)
-                        }) { Text(str(R.string.update_action)) }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = client.appUpdates::dismissPrompt) { Text(str(R.string.update_later)) }
-                    },
-                )
+            if (state.unlocked && !state.concealed) MailComposeHost(client)
+            if (state.unlocked && !state.concealed && !local && !joiningAccount && !showEditor && !discardEditor && !previewOpen) {
+                AppUpdatePromptHost(client, browser)
             }
         }
     }
     }
+}
+
+@Composable private fun WithClientState(client: ClientController, content: @Composable (UiState) -> Unit) {
+    val state by client.state.collectAsStateWithLifecycle()
+    content(state)
+}
+
+@Composable private fun rememberNavBadges(client: ClientController): Map<String, Int> {
+    val channelListing by client.messages.channels.state.collectAsStateWithLifecycle()
+    val emailCounts by client.email.counts.collectAsStateWithLifecycle()
+    return remember(channelListing, emailCounts) {
+        val conversations = unreadConversationCount(channelListing.valueOrNull().orEmpty())
+        val total = (conversations.toLong() + emailCounts.inboxUnread).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        if (total > 0) mapOf("messages" to total) else emptyMap()
+    }
+}
+
+@Composable private fun WorkspaceNavRailWithBadges(
+    client: ClientController,
+    destinations: List<WorkspaceDestination>,
+    current: String,
+    onSelect: (String) -> Unit,
+) {
+    WorkspaceNavigationRail(destinations, current, onSelect, rememberNavBadges(client))
+}
+
+@Composable private fun WorkspaceNavBarWithBadges(
+    client: ClientController,
+    show: Boolean,
+    destinations: List<WorkspaceDestination>,
+    current: String,
+    onSelect: (String) -> Unit,
+) {
+    if (!show) return
+    val density = LocalDensity.current
+    val ime = WindowInsets.ime
+    val imeVisible by remember(density, ime) { derivedStateOf { ime.getBottom(density) > 0 } }
+    if (!imeVisible) WorkspaceNavigationBar(destinations, current, onSelect, rememberNavBadges(client))
+}
+
+@Composable private fun ConversationPageBarTitle(
+    client: ClientController,
+    channelId: String,
+    subtitle: String?,
+    leading: (@Composable () -> Unit)?,
+) {
+    val name by remember(client, channelId) {
+        client.messages.channels.state.map { it.valueOrNull()?.find { ch -> ch.id == channelId }?.name }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(null)
+    PageBarTitle(name ?: str(R.string.text_conversation_654b88b), subtitle, leading)
+}
+
+@Composable private fun ActivityBellButton(
+    client: ClientController,
+    account: String?,
+    approvals: ULong?,
+    go: (String) -> Unit,
+) {
+    val syncStatus by client.synchronization.status.collectAsStateWithLifecycle()
+    val noticeStatus by client.notifications.status.state.collectAsStateWithLifecycle()
+    Box {
+        var open by remember { mutableStateOf(false) }
+        val reminders = noticeStatus.valueOrNull()?.actionableFor(account)
+        val syncError = syncStatus?.error != null
+        IconButton(onClick = { open = true }) {
+            BadgedBox(badge = { DotBadge((reminders ?: 0uL) > 0uL || (approvals ?: 0uL) > 0uL || syncError) }) {
+                Icon(Icons.Outlined.NotificationsNone, str(R.string.text_activity_1d8edfa))
+            }
+        }
+        DropdownMenu(open, { open = false }) {
+            val actions = listOf(
+                Triple("approvals", str(R.string.text_approvals_1b5e94c), (approvals ?: 0uL) > 0uL),
+                Triple("reminders", str(R.string.text_reminders_e43c7b0), (reminders ?: 0uL) > 0uL),
+                Triple("sync", str(R.string.text_account_synchronization_77ccb72), syncError),
+            )
+            actions.sortedByDescending { it.third }.forEach { (page, label, urgent) ->
+                DropdownMenuItem(
+                    text = { Text(label) },
+                    leadingIcon = {
+                        when (page) {
+                            "approvals" -> Icon(painterResource(R.drawable.glyph_approvals), null)
+                            "reminders" -> Icon(if (urgent) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsNone, null)
+                            else -> Icon(painterResource(R.drawable.glyph_sync), null,
+                                tint = if (syncError) MaterialTheme.colorScheme.error else LocalContentColor.current)
+                        }
+                    },
+                    trailingIcon = when (page) {
+                        "approvals" -> approvals?.takeIf { it > 0uL }?.let { count -> { Badge { Text(if (count > 99uL) "99+" else localizedNumber(count)) } } }
+                        "reminders" -> reminders?.takeIf { it > 0uL }?.let { count -> { Badge { Text(if (count > 99uL) "99+" else localizedNumber(count)) } } }
+                        "sync" -> if (syncError) ({ Icon(Icons.Outlined.ErrorOutline, null, tint = MaterialTheme.colorScheme.error) }) else null
+                        else -> null
+                    },
+                    onClick = { open = false; go(page) },
+                )
+            }
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            DropdownMenuItem(
+                text = { Text(str(R.string.text_activity_on_this_device_288740a)) },
+                leadingIcon = { Icon(painterResource(R.drawable.glyph_audit), null) },
+                onClick = { open = false; go("secret-activity") },
+            )
+        }
+    }
+}
+
+@Composable private fun FullscreenPreviewHost(
+    client: ClientController,
+    browser: (String) -> Unit,
+    share: (File, String) -> Unit,
+    snackbar: SnackbarHostState,
+) {
+    val activePreview by client.fullscreenPreview.session.collectAsStateWithLifecycle()
+    if (activePreview != null) {
+        FullscreenFilePreviewOverlay(client, activePreview!!, browser, share, snackbar)
+    }
+}
+
+@Composable private fun MailComposeHost(client: ClientController) {
+    val mailComposition by client.email.editors.composition.collectAsStateWithLifecycle()
+    mailComposition?.let { composition ->
+        key(composition) { EmailComposeDialog(client, composition) }
+    }
+}
+
+@Composable private fun AppUpdatePromptHost(client: ClientController, browser: (String) -> Unit) {
+    val context = LocalContext.current
+    val updateState by client.appUpdates.state.collectAsStateWithLifecycle()
+    val updatePrompt = updateState.prompt ?: return
+    AlertDialog(
+        onDismissRequest = client.appUpdates::dismissPrompt,
+        title = { Text(str(if (updatePrompt.required) R.string.update_required else R.string.update_available)) },
+        text = { Text(appUpdateMessage(updatePrompt.version, updatePrompt.required)) },
+        confirmButton = {
+            TextButton(onClick = {
+                client.appUpdates.acknowledgeOpenStore()
+                openAppStore(context, updatePrompt.storeUrl, browser)
+            }) { Text(str(R.string.update_action)) }
+        },
+        dismissButton = {
+            TextButton(onClick = client.appUpdates::dismissPrompt) { Text(str(R.string.update_later)) }
+        },
+    )
 }
 
 private data class PageKey(val workspace: Workspace, val depth: Int, val route: Route)
@@ -509,7 +594,10 @@ private data class PageKey(val workspace: Workspace, val depth: Int, val route: 
     val pages = remember { SeekableTransitionState(target) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(target) { pages.animateTo(target) }
-    PredictiveBackHandler(enabled = backEnabled && previous != null) { progress ->
+    val density = LocalDensity.current
+    val ime = WindowInsets.ime
+    val imeVisible by remember(density, ime) { derivedStateOf { ime.getBottom(density) > 0 } }
+    PredictiveBackHandler(enabled = backEnabled && !imeVisible && previous != null) { progress ->
         try {
             progress.collect { event -> if (preview != null) pages.seekTo(event.progress, preview) }
             back()

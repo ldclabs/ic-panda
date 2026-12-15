@@ -103,7 +103,7 @@ class NotificationCoordinator(private val client: ClientController) {
     fun load() {
         val account = client.state.value.session?.account ?: return
         val request = preferences.begin()
-        client.perform({ parseNoticePreferences(it.notificationPreferences(account).decode()) }, key = "notices:preferences", replace = true, quiet = true, onError = { preferences.fail(request, it) }) {
+        client.perform({ parseNoticePreferences(it.notificationPreferences(account).decode()) }, key = "notices:preferences", replace = true, quiet = true, refreshSession = false, onError = { preferences.fail(request, it) }) {
             check(it.accountId == account) { "INTEGRITY_FAILED" }
             preferences.accept(request, it); saved = it
             if (!dirty) draftValue.value = it
@@ -113,7 +113,7 @@ class NotificationCoordinator(private val client: ClientController) {
 
     fun status() {
         val request = status.begin()
-        client.perform({ parseNoticeStatus(it.notificationStatus().decode()) }, key = "notices:status", replace = true, quiet = true, onError = { status.fail(request, it) }) { status.accept(request, it) }
+        client.perform({ parseNoticeStatus(it.notificationStatus().decode()) }, key = "notices:status", replace = true, quiet = true, refreshSession = false, onError = { status.fail(request, it) }) { status.accept(request, it) }
     }
 
     fun edit(global: NoticeGlobal? = null, account: NoticeAccount? = null) {
