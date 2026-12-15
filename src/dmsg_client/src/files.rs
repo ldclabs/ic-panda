@@ -8,9 +8,7 @@
 //! library ([`crate::library`]).
 
 use crate::codec::{b64, sha256, unb64};
-use crate::crypto::{
-    Key, aes_cipher, open_bytes_with_cipher, random_key, seal_with_cipher_nonce,
-};
+use crate::crypto::{Key, aes_cipher, open_bytes_with_cipher, random_key, seal_with_cipher_nonce};
 use crate::store::Store;
 use crate::upload::random_hex;
 use aes_gcm::Aes256Gcm;

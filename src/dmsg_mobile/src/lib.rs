@@ -260,9 +260,7 @@ impl MobileEngine {
         let generation = self.host.generation();
         let json = self
             .host
-            .with(move |c| {
-                serde_json::to_string(&work(c)?).map_err(|_| Error::IntegrityFailed)
-            })
+            .with(move |c| serde_json::to_string(&work(c)?).map_err(|_| Error::IntegrityFailed))
             .await?;
         Ok(ObjectSnapshot { generation, json })
     }

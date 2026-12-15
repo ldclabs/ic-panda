@@ -1,7 +1,7 @@
 use super::*;
-use crate::crypto::seal_with_nonce;
 use crate::codec::canonical;
 use crate::content::empty_file;
+use crate::crypto::seal_with_nonce;
 use crate::testing::{TempDir, unlocked};
 use crate::vectors::{bytes, field, key, load, text, value};
 

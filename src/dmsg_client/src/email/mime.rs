@@ -465,8 +465,22 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
         "ul",
     ];
     const DROP_CONTENT_TAGS: &[&str] = &[
-        "script", "style", "iframe", "object", "embed", "noscript", "svg", "math", "template",
-        "head", "title", "textarea", "xmp", "noembed", "noframes", "plaintext",
+        "script",
+        "style",
+        "iframe",
+        "object",
+        "embed",
+        "noscript",
+        "svg",
+        "math",
+        "template",
+        "head",
+        "title",
+        "textarea",
+        "xmp",
+        "noembed",
+        "noframes",
+        "plaintext",
     ];
     const VOID_TAGS: &[&str] = &["br", "hr", "img"];
     const MAX_TAG_DEPTH: usize = 64;
@@ -514,9 +528,8 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
                 {
                     let tail = &rest[target.len()..];
                     if tail.is_empty()
-                        || tail.starts_with(|c: char| {
-                            c.is_ascii_whitespace() || c == '>' || c == '/'
-                        })
+                        || tail
+                            .starts_with(|c: char| c.is_ascii_whitespace() || c == '>' || c == '/')
                     {
                         if let Some(gt) = raw_html[lt + 1..].find('>') {
                             i = lt + 1 + gt + 1;
@@ -554,9 +567,7 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
             out.push_str("&lt;");
             break;
         };
-        if !(next_byte.is_ascii_alphabetic()
-            || matches!(next_byte, b'/' | b'!' | b'?'))
-        {
+        if !(next_byte.is_ascii_alphabetic() || matches!(next_byte, b'/' | b'!' | b'?')) {
             out.push_str("&lt;");
             i += 1;
             continue;
@@ -584,9 +595,7 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
         let tag_name = parts.next().unwrap_or("").to_ascii_lowercase();
         let attr_str = parts.next().unwrap_or("");
 
-        if !is_closing
-            && let Some(&dropped) = DROP_CONTENT_TAGS.iter().find(|&&t| t == tag_name)
-        {
+        if !is_closing && let Some(&dropped) = DROP_CONTENT_TAGS.iter().find(|&&t| t == tag_name) {
             drop_tag = Some(dropped);
             continue;
         }
@@ -1254,7 +1263,10 @@ mod tests {
     #[test]
     fn sanitizer_hardens_rawtext_slash_tags_literals_spans_and_balance() {
         // String literal containing `<script>` must not swallow subsequent body text.
-        let s1 = sanitize_email_html(r#"<p>a</p><script>var s = "<script>";</script><p>b</p>"#, false);
+        let s1 = sanitize_email_html(
+            r#"<p>a</p><script>var s = "<script>";</script><p>b</p>"#,
+            false,
+        );
         assert_eq!(s1.html, "<p>a</p><p>b</p>");
 
         // HTML5 slash tag delimiter (`<script/x>`) and `<textarea>`/`<title>` must drop contents.

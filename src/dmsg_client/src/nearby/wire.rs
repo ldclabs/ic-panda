@@ -7,11 +7,11 @@ use crate::codec::{canonical, decode, decode_local, digest};
 use crate::crypto::{
     aes_cipher, aes_gcm_open_with_cipher, aes_gcm_seal_with_cipher, frame_aad, frame_nonce,
 };
-use aes_gcm::Aes256Gcm;
 use crate::pqc::{
     XWING_ENC_LEN, XWING_PUBLIC_LEN, XWING_SEED_LEN, xwing_decaps, xwing_public,
     xwing_validate_public,
 };
+use aes_gcm::Aes256Gcm;
 use dmsg_types::{Ed25519Signature, Error, Hash, Result, ensure};
 use hkdf::Hkdf;
 use serde::{Deserialize, Serialize};
@@ -469,7 +469,7 @@ pub struct FileSummary {
 
 /// Encrypted payload frame body (`dmsg-nearby-share/1`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Body {
     /// Post-SAS metadata describing what is offered (never sent before confirmation in browse mode).
     OfferMeta {

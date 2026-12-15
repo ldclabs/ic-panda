@@ -246,6 +246,8 @@ impl BlobStore for Blobs {
                 }
             };
             file.write_all(bytes).map_err(storage)?;
+            // `put_chunk` trusts an existing content address, so it must be durable first.
+            file.sync_all().map_err(storage)?;
             drop(file);
             match fs::rename(&partial, &path) {
                 Ok(()) => Ok(()),

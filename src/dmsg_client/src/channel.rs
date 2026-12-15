@@ -4178,11 +4178,9 @@ impl Client {
             if local.left || local.unread == 0 {
                 continue;
             }
-            if local
-                .ledger
-                .as_ref()
-                .is_none_or(|ledger| ledger.status != Status::Archived && ledger.members.contains_key(&me))
-            {
+            if local.ledger.as_ref().is_none_or(|ledger| {
+                ledger.status != Status::Archived && ledger.members.contains_key(&me)
+            }) {
                 total += local.unread;
             }
         }

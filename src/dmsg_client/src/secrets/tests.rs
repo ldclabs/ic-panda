@@ -1006,6 +1006,7 @@ async fn process_abandoned_claim_and_changed_session_never_deliver_twice() {
     }
 }
 
+#[cfg(feature = "desktop")]
 fn git_sign_bytes(namespace: &[u8]) -> Vec<u8> {
     let mut b = b"SSHSIG".to_vec();
     ssh::put(&mut b, namespace);
@@ -1015,6 +1016,7 @@ fn git_sign_bytes(namespace: &[u8]) -> Vec<u8> {
     b
 }
 
+#[cfg(feature = "desktop")]
 #[tokio::test]
 async fn ssh_sign_requires_binding_current_revision_original_connection_and_one_approval() {
     use signature::Verifier;
@@ -1115,6 +1117,7 @@ async fn ssh_sign_requires_binding_current_revision_original_connection_and_one_
     assert!(c.secret_ssh_identities().unwrap().is_empty());
 }
 
+#[cfg(feature = "desktop")]
 #[test]
 fn ssh_protocol_verifies_host_session_and_refuses_forwarding_arbitrary_data() {
     use signature::{SignatureEncoding, Signer};
@@ -1347,6 +1350,7 @@ fn external_import_receipts_do_not_expose_guessable_source_digests() {
     );
 }
 
+#[cfg(feature = "desktop")]
 #[tokio::test]
 async fn ignored_stale_ssh_binding_is_reevaluated_after_a_new_source_revision() {
     let (_dir, mut c, _, _) = setup();

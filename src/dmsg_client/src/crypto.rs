@@ -476,7 +476,12 @@ pub(crate) fn frame_nonce(direction: u8, sequence: u64) -> [u8; 12] {
 
 /// Canonical AAD binding a session frame to its domain, session ID, direction and sequence.
 pub(crate) fn frame_aad(domain: &str, session: &[u8; 16], direction: u8, sequence: u64) -> Vec<u8> {
-    canonical(&(domain, serde_bytes::Bytes::new(session), direction, sequence))
+    canonical(&(
+        domain,
+        serde_bytes::Bytes::new(session),
+        direction,
+        sequence,
+    ))
 }
 
 /// AES-256-GCM of `plaintext` under a raw key and nonce, with `aad`: the

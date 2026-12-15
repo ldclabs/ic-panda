@@ -259,13 +259,8 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Channel<S> {
 
     /// Send the next frame.
     pub(super) async fn send(&mut self, body: &Body) -> Result<()> {
-        let sealed = seal_with_cipher(
-            &self.cipher,
-            &self.session,
-            self.direction,
-            self.sent,
-            body,
-        )?;
+        let sealed =
+            seal_with_cipher(&self.cipher, &self.session, self.direction, self.sent, body)?;
         self.sent += 1;
         write_frame(&mut self.stream, &sealed).await
     }
