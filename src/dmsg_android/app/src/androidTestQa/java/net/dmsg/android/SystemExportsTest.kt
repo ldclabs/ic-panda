@@ -52,7 +52,16 @@ class SystemExportsTest {
                 val start = ByteArray(31)
                 assertEquals(31, Os.pread(fd.fileDescriptor, start, 0, start.size, 0))
                 assertArrayEquals(content.copyOfRange(0, 31), start)
-                ExportFileAccess.lock()
+                val cached = ExportFileAccess.read(app, store) { opened ->
+                    val id = store.files(opened).single().id
+                    ExportFileAccess.part(store, opened, "$id.0", SystemExportStore.PART)
+                }
+                assertEquals(content[1], cached[1])
+                // Revoke the grant during a read, with the descriptor still open.
+                assertThrows(IllegalStateException::class.java) {
+                    ExportFileAccess.read(app, store) { ExportFileAccess.lock() }
+                }
+                assertTrue(cached.all { it == 0.toByte() })
                 assertTrue(runCatching { app.contentResolver.openFileDescriptor(uri, "r")!!.close() }.isFailure)
                 // Already delivered pages cannot be recalled; request an uncached tail.
                 assertTrue(runCatching { Os.pread(fd.fileDescriptor, ByteArray(7), 0, 7, content.size.toLong() - 7) }.isFailure)

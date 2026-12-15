@@ -46,14 +46,18 @@ class MessageAttachmentsCoordinator(private val client: ClientController) {
                 client.thumbnails.get(thumbKey) ?: client.thumbnails.permit {
                     val preview = core.filePreview(file.id, file.version).decode().objectValue()
                     preview.text("content_base64url")?.takeIf { preview.text("kind") == "image" }?.let { BoundedImages.thumbnail(it) }
-                        ?.also { client.thumbnails.put(thumbKey, it) }
                 }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Throwable) { null } else null
             MessageAttachmentState(file, thumbnail, checked = true, name = message.attachmentName.orEmpty())
         }, key = "message:file-info:$key", replace = true, quiet = true, refreshSession = false, onError = {
             if (owners[key] == owner) mutable.value += key to MessageAttachmentState(error = it)
-        }) { if (owners[key] == owner) mutable.value += key to it }
+        }) { result ->
+            if (owners[key] != owner) return@perform
+            val file = result.file
+            if (file != null && result.thumbnail != null) client.thumbnails.put("msg:thumb:${file.id}:${file.version}", result.thumbnail)
+            mutable.value += key to result
+        }
     }
     fun save(channel: String, message: MessageItem) {
         if (message.unreadable || message.retracted || message.attachmentDeleted || message.attachmentMime == "application/vnd.dmsg.secret-package") return

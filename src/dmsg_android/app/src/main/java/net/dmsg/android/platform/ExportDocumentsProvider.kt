@@ -33,7 +33,8 @@ class ExportDocumentsProvider : DocumentsProvider() {
     }
     override fun queryChildDocuments(parentDocumentId: String, projection: Array<out String>?, sortOrder: String?): Cursor = MatrixCursor(projection ?: DOCUMENT_COLUMNS).apply {
         if (parentDocumentId != "root") throw FileNotFoundException()
-        val result = runCatching { ExportFileAccess.read(app, store) { opened -> store.files(opened).sortedBy { it.name }.forEach { row(this, opened.header, it) } } }
+        val result = runCatching { ExportFileAccess.read(app, store) { opened -> opened.header to store.files(opened).sortedBy { it.name } } }
+        result.onSuccess { (header, files) -> files.forEach { row(this, header, it) } }
         result.exceptionOrNull()?.let { failure ->
             extras = Bundle().apply {
                 if (failure.message in setOf("EXPORT_LOCKED", "EXPORT_EXPIRED", "EXPORT_NOT_CONFIGURED"))
@@ -53,18 +54,10 @@ class ExportDocumentsProvider : DocumentsProvider() {
         val file = ExportFileAccess.read(app, store, snapshot) { opened -> store.files(opened).firstOrNull { it.id == item(documentId) } ?: throw FileNotFoundException() }
         app.getSystemService(StorageManager::class.java).openProxyFileDescriptor(ParcelFileDescriptor.MODE_READ_ONLY, object : ProxyFileDescriptorCallback() {
             private var released = false
-            private var cachedIndex = -1
-            private var cachedPart: ByteArray? = null
-
-            private fun clearCache() {
-                cachedPart?.fill(0)
-                cachedPart = null
-                cachedIndex = -1
-            }
 
             private fun <T> access(block: (OpenExport) -> T): T {
                 try { check(!released); signal?.throwIfCanceled(); return ExportFileAccess.read(app, store, snapshot, block) }
-                catch (_: Exception) { clearCache(); throw ErrnoException("read", OsConstants.EACCES) }
+                catch (_: Exception) { ExportFileAccess.clearPart(); throw ErrnoException("read", OsConstants.EACCES) }
             }
             override fun onGetSize(): Long = access { file.size }
             override fun onRead(offset: Long, size: Int, data: ByteArray): Int = access { opened ->
@@ -73,26 +66,14 @@ class ExportDocumentsProvider : DocumentsProvider() {
                 while (written < size && offset + written < file.size) {
                     signal?.throwIfCanceled()
                     val at = offset + written; val index = (at / SystemExportStore.PART).toInt(); val start = (at % SystemExportStore.PART).toInt()
-                    val part = if (cachedIndex == index && cachedPart != null) {
-                        cachedPart!!
-                    } else {
-                        clearCache()
-                        val fresh = store.plain(opened, file.id + "." + index)
-                        val expected = minOf(SystemExportStore.PART.toLong(), file.size - index.toLong() * SystemExportStore.PART).toInt()
-                        if (fresh.size != expected) {
-                            fresh.fill(0)
-                            error("INTEGRITY_FAILED")
-                        }
-                        cachedIndex = index
-                        cachedPart = fresh
-                        fresh
-                    }
+                    val expected = minOf(SystemExportStore.PART.toLong(), file.size - index.toLong() * SystemExportStore.PART).toInt()
+                    val part = ExportFileAccess.part(store, opened, file.id + "." + index, expected)
                     val count = minOf(size - written, part.size - start)
                     part.copyInto(data, written, start, start + count); written += count
                 }
                 written
             }
-            override fun onRelease() { released = true; clearCache() }
+            override fun onRelease() { released = true; ExportFileAccess.clearPart() }
         }, Handler(io.looper))
     }
     private fun directory(cursor: MatrixCursor) { cursor.newRow().add(Document.COLUMN_DOCUMENT_ID, "root").add(Document.COLUMN_DISPLAY_NAME, str(R.string.text_dmsg_file_copies_588b452)).add(Document.COLUMN_MIME_TYPE, Document.MIME_TYPE_DIR).add(Document.COLUMN_FLAGS, Document.FLAG_SUPPORTS_SETTINGS) }

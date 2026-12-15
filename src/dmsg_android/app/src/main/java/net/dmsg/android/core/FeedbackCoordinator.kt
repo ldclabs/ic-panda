@@ -69,6 +69,8 @@ class FeedbackCoordinator(private val client: ClientController) {
     fun send() {
         val value = mutable.value ?: return
         if (client.isWorking("feedback:discard")) return
+        // Send persists the current input itself. A delayed save must not follow it.
+        client.cancelOperation("feedback:save")
         client.perform({ core ->
             val current = parseFeedback(core.feedback().decode())
             check(current == null || current.id == value.id) { "VERSION_CONFLICT" }
@@ -84,6 +86,7 @@ class FeedbackCoordinator(private val client: ClientController) {
     fun discard() {
         val value = report.value() ?: return
         if (client.isWorking("feedback:send")) return
+        client.cancelOperation("feedback:save")
         client.perform({ it.clearFeedback(value.id, value.revision) }, key = "feedback:discard", serial = turn, onError = { load() }) {
             dirty = false; mutable.value = null; load()
         }

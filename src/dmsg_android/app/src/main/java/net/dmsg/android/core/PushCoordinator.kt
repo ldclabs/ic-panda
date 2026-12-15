@@ -25,33 +25,33 @@ class PushCoordinator(private val client: ClientController, context: Context, pr
     private var running = false
     private var again = false
     private var wake: Job? = null
-    private val storeIo = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // Preserve the order of user edits, consent and logout without blocking Main.
+    private val storeIo = Dispatchers.IO.limitedParallelism(1)
     fun start() { if (!client.state.value.unlocked || client.state.value.concealed) return; if (!active) { active = true; reconcile() } }
     fun stop() { active = false; wake?.cancel(); wake = null; client.cancelOperation("push:registration"); running = false; again = false }
     fun enable() {
         val account = client.state.value.session?.account ?: return
         client.activity()
+        val stamp = client.currentStamp() ?: return
         scope.launch {
-            withContext(Dispatchers.IO) { store.consent(account) }
-            reconcile(force = true)
+            try {
+                withContext(storeIo) { store.consent(account) }
+                if (client.accepts(stamp)) reconcile(force = true)
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { if (client.accepts(stamp)) value.value = Status.FAILED }
         }
     }
-    fun changed(preferences: NoticePreferences) {
-        storeIo.launch {
-            val remove = if (!preferences.global.enabled) store.leases().map { it.registration }
-                else if (preferences.account?.enabled == false) listOfNotNull(preferences.accountId?.let { store.lease(it)?.registration }) else emptyList()
-            store.edit(preferences)
-            remove.forEach(system::removeRegistration)
-        }
+    fun changed(preferences: NoticePreferences) = scope.async(storeIo) {
+        val remove = if (!preferences.global.enabled) store.leases().map { it.registration }
+            else if (preferences.account?.enabled == false) listOfNotNull(preferences.accountId?.let { store.lease(it)?.registration }) else emptyList()
+        store.edit(preferences)
+        remove.forEach(system::removeRegistration)
     }
-    fun forget(account: String) {
-        storeIo.launch {
-            val registration = store.lease(account)?.registration
-            store.forget(account)
-            registration?.let(system::removeRegistration)
-        }
+    fun forget(account: String) = scope.async(storeIo) {
+        val registration = store.lease(account)?.registration
+        store.forget(account)
+        registration?.let(system::removeRegistration)
     }
-    private data class Registered(val lease: PushDeliveryStore.Lease, val preferences: String, val sequence: Long)
     private data class Outcome(val status: Status, val saved: Boolean = true)
     fun reconcile(force: Boolean = false) {
         if (!platform.available) { value.value = Status.UNCONFIGURED; return }
@@ -63,9 +63,9 @@ class PushCoordinator(private val client: ClientController, context: Context, pr
         val device = client.state.value.session?.deviceId ?: return
         running = true; value.value = Status.WORKING
         client.perform({ core ->
+            val sequence = withContext(storeIo) { store.sequence() }
             if (!store.consented()) return@perform Outcome(Status.CONSENT)
             if (!store.canRegister(account)) return@perform Outcome(Status.INACTIVE)
-            val sequence = store.sequence()
             val preferences = parseNoticePreferences(core.notificationPreferences(account).decode())
             check(preferences.accountId == account) { "INTEGRITY_FAILED" }
             if (!preferences.global.enabled || preferences.account?.enabled != true) {
@@ -73,8 +73,7 @@ class PushCoordinator(private val client: ClientController, context: Context, pr
                 // needs this unlocked device, and is retried on the next explicit foreground.
                 core.androidUnregisterPush(core.notificationInstallation())
                 core.notificationRefresh()
-                store.forget(account)
-                return@perform Outcome(Status.INACTIVE)
+                return@perform Outcome(Status.INACTIVE, store.forget(account, sequence))
             }
             val config = checkNotNull(platform.configuration)
             val remote = core.androidConfiguration().decode().objectValue()
@@ -107,8 +106,7 @@ class PushCoordinator(private val client: ClientController, context: Context, pr
             val freshJson = core.notificationPreferences(account).json
             val fresh = parseNoticePreferences(kotlinx.serialization.json.Json.parseToJsonElement(freshJson))
             if (!fresh.global.enabled || fresh.account?.enabled != true) {
-                store.forget(account)
-                return@perform Outcome(Status.INACTIVE)
+                return@perform Outcome(Status.INACTIVE, store.forget(account, sequence))
             }
             val lease = PushDeliveryStore.Lease(account, installation, registration, providerRevision, minOf(providerExpiry, receiptExpiry).coerceAtMost(Long.MAX_VALUE.toULong()).toLong(), tokenHash, fresh)
             val saved = store.put(lease, freshJson, sequence)

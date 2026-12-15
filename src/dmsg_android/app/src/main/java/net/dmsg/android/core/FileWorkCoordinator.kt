@@ -34,13 +34,17 @@ class FileWorkCoordinator(private val client: ClientController, private val scop
         stop(); owner = stamp
         watch = scope.launch {
             while (isActive && client.accepts(stamp)) {
-                load(advance = !paused && !client.synchronization.constrained.value)
+                if (!client.isWorking("files:jobs")) load(advance = !paused && !client.synchronization.constrained.value)
                 val current = jobs.value()
                 val activeJobs = current?.filter { it.stage != "done" }.orEmpty()
                 when {
                     client.synchronization.constrained.value -> delay(15_000)
                     current != null && activeJobs.isEmpty() -> {
-                        jobs.state.first { state -> state.valueOrNull()?.any { it.stage != "done" } == true }
+                        val next = jobs.state.first { state ->
+                            state is ReadState.Stale || state is ReadState.Failed ||
+                                state.valueOrNull()?.any { it.stage != "done" } == true
+                        }
+                        if (next is ReadState.Stale || next is ReadState.Failed) delay(5_000)
                     }
                     else -> {
                         val now = System.currentTimeMillis().coerceAtLeast(0).toULong()
@@ -61,13 +65,15 @@ class FileWorkCoordinator(private val client: ClientController, private val scop
         }
     }
     fun load(advance: Boolean = false) {
-        if (client.isWorking("files:jobs")) return
+        // A queue change can arrive after a read captured an empty journal. It must
+        // supersede that read because the idle watcher no longer polls.
+        if (!advance && client.isWorking("files:jobs")) return
         val request = jobs.begin()
         client.perform({ core -> coroutineScope {
             val upload = async { parseFileJobs(core.backupStatus().decode(), "upload") }
             val download = async { parseFileJobs(core.downloadStatus().decode(), "download") }
             upload.await() + download.await()
-        } }, key = "files:jobs", quiet = true, refreshSession = false, onError = { jobs.fail(request, it) }) { values ->
+        } }, key = "files:jobs", replace = advance, quiet = true, refreshSession = false, onError = { jobs.fail(request, it) }) { values ->
             jobs.accept(request, values)
             if (advance && !paused && !client.synchronization.constrained.value && !client.isWorking("cipher:prepare")) {
                 val now = System.currentTimeMillis().coerceAtLeast(0).toULong()

@@ -27,11 +27,11 @@ class CipherTransferService : JobService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private class Run(val id: String, val attempt: Int) {
         val connections = ConcurrentHashMap.newKeySet<HttpsURLConnection>()
-        @Volatile var expires: ULong = 0uL
+        @Volatile var expires: ULong? = null
         var work: Job? = null
         fun stop() {
             work?.cancel()
-            connections.toList().forEach { socket ->
+            connections.forEach { socket ->
                 if (connections.remove(socket)) runCatching { socket.disconnect() }
             }
         }
@@ -118,7 +118,7 @@ class CipherTransferService : JobService() {
                                                     try { store.receive(id, attempt, part.slot, bytes, sync = flushNow) } finally { bytes.fill(0) }
                                                 } finally { buffer.fill(0); output.close() }
                                             } else {
-                                                runCatching { socket.inputStream?.use { it.readBytes() } }
+                                                runCatching { socket.inputStream?.close() }
                                                 broken = false
                                                 store.complete(id, attempt, part.slot, sync = flushNow)
                                             }
@@ -179,7 +179,9 @@ class CipherTransferService : JobService() {
             }
             return false
         }
-        val expires = run.expires
+        // A constraint may be lost before the IO worker has even read the journal.
+        // The next start rechecks the attempt and expiry before opening a connection.
+        val expires = run.expires ?: return true
         return expires > System.currentTimeMillis().coerceAtLeast(0).toULong()
     }
     override fun onDestroy() { active?.stop(); active = null; scope.cancel(); super.onDestroy() }

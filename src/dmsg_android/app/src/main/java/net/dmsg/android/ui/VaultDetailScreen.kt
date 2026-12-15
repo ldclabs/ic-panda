@@ -214,7 +214,7 @@ fun relativeTime(ms: ULong, now: Long = System.currentTimeMillis()): String = fo
     val isOtp = field.kind == "otp"
     val readOnly = item.reserved || item.deleted
     val resource = "vault:field:" + item.id + ":" + item.revision + ":" + field.id
-    var otpFailed by remember { mutableStateOf(false) }
+    val refreshOtp = isOtp && !historical && !readOnly
     var copiedAt by remember { mutableLongStateOf(0) }
     LaunchedEffect(copiedAt) { if (copiedAt != 0L) { delay(2000); copiedAt = 0L } }
     DisposableEffect(resource) {
@@ -226,11 +226,14 @@ fun relativeTime(ms: ULong, now: Long = System.currentTimeMillis()): String = fo
     val direction = if (leftToRight) TextDirection.Ltr else TextDirection.Content
     fun readValue(action: (SecretValue) -> Unit) {
         val requested = SystemClock.elapsedRealtime()
-        client.perform({ it.revealField(item.id, item.revision, field.id) }, key = resource, replace = true,
-            onError = { if (isOtp) otpFailed = true }) { received ->
+        client.perform({ it.revealField(item.id, item.revision, field.id) }, key = resource, replace = true) { received ->
             val now = SystemClock.elapsedRealtime()
             val left = received.remainingMs?.let { duration -> secretRemaining(duration, requested, now) }
-            if (isOtp && (left == null || left == 0uL)) { otp = null; return@perform }
+            if (isOtp && (left == null || left == 0uL)) {
+                otp = null
+                if (refreshOtp) deadline = now + 1000L
+                return@perform
+            }
             val value = received.copy(remainingMs = left)
             if (isOtp) {
                 otp = value.value; tick = now
@@ -249,25 +252,21 @@ fun relativeTime(ms: ULong, now: Long = System.currentTimeMillis()): String = fo
     fun toggleReveal() {
         if (isOtp && otp != null) { otp = null; deadline = 0 } else if (revealed != null) revealed = null else readValue { if (!isOtp) revealed = it.value }
     }
-    LaunchedEffect(item.revision, field.id, historical) {
-        otp = null; revealed = null; deadline = 0; otpFailed = false
-        if (isOtp && !historical && !readOnly) while (!otpFailed) {
-            val now = SystemClock.elapsedRealtime()
-            tick = now
-            if (now >= deadline) { otp = null; readValue { } }
-            val step = if (deadline > now) minOf(1000L, (deadline - now).coerceAtLeast(1L)) else 1000L
-            delay(step)
-        }
+    LaunchedEffect(resource, historical, readOnly) {
+        otp = null; revealed = null; deadline = 0
+        if (refreshOtp) readValue { }
     }
-    // History does not refresh codes: count a revealed one down and hide it when it expires.
-    LaunchedEffect(deadline) {
-        if (!isOtp || deadline <= 0 || (!historical && !readOnly)) return@LaunchedEffect
+    // A failed copy must not stop expiry. Only live items fetch a replacement.
+    LaunchedEffect(resource, deadline, refreshOtp) {
+        if (!isOtp || deadline <= 0) return@LaunchedEffect
         while (true) {
             val now = SystemClock.elapsedRealtime()
             tick = now
-            if (now >= deadline) { otp = null; break }
+            if (now >= deadline) break
             delay(minOf(1000L, deadline - now))
         }
+        otp = null
+        if (refreshOtp) readValue { }
     }
     val code = otp?.takeIf { tick < deadline }
     val shown = if (isOtp) code != null else revealed != null

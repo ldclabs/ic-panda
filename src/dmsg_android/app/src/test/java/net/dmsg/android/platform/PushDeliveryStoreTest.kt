@@ -34,6 +34,19 @@ class PushDeliveryStoreTest {
 
     private fun eventHex(index: Int): String = "%064x".format(index)
 
+    @Test fun anOldInactiveRegistrationCannotSuspendNewConsent() {
+        val dir = Files.createTempDirectory("dmsg-push-consent-test").toFile()
+        try {
+            val store = PushDeliveryStore(File(dir, "push-delivery-v1.json"))
+            val old = store.sequence()
+            store.consent(account)
+            assertFalse(store.forget(account, old))
+            assertTrue(store.canRegister(account))
+            assertTrue(store.forget(account, store.sequence()))
+            assertFalse(store.canRegister(account))
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun evictsOldestEventWhenSeenCacheReachesLimitInsteadOfSilencingNewEvents() {
         val dir = Files.createTempDirectory("dmsg-push-store-test").toFile()
         try {

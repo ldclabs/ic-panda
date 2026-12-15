@@ -47,7 +47,15 @@ class PushDeliveryStore internal constructor(private val file: File) {
             require(validAccount(it.account) && validNoticeHash(it.installation) && validNoticeHash(it.registration) && validNoticeHash(it.tokenHash) && it.revision > 0uL && it.preferences.accountId == account)
         }
     }.getOrNull()
-    fun forget(account: String) = synchronized(lock) { val s = read(); (s.optJSONObject("suspended") ?: JSONObject().also { s.put("suspended", it) }).put(account, true); s.getJSONObject("leases").remove(account); s.optJSONObject("pending")?.remove(account); write(s) }
+    fun forget(account: String, expectedSequence: Long? = null): Boolean = synchronized(lock) {
+        val s = read()
+        if (expectedSequence != null && s.getLong("sequence") != expectedSequence) return@synchronized false
+        (s.optJSONObject("suspended") ?: JSONObject().also { s.put("suspended", it) }).put(account, true)
+        s.getJSONObject("leases").remove(account)
+        s.optJSONObject("pending")?.remove(account)
+        write(s)
+        true
+    }
     fun put(value: Lease, preferencesJson: String, expectedSequence: Long): Boolean = synchronized(lock) {
         val s = read(); if (s.getLong("sequence") != expectedSequence || s.optJSONObject("suspended")?.optBoolean(value.account) == true) return@synchronized false
         require(value.preferences.accountId == value.account && value.preferences.account?.enabled == true)

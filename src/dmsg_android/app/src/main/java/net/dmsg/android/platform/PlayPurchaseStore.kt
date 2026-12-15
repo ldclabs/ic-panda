@@ -11,13 +11,20 @@ interface PurchaseSealer {
 class PendingPurchase(val purchase: PlayPurchase, val owner: PlayAccount?, val submittedAt: Long = 0, val rejectedFor: Set<String> = emptySet()) {
     override fun toString() = "PendingPurchase(redacted)"
 }
-private data class PaymentLedger(val accounts: List<PlayAccount> = emptyList(), val pending: List<PendingPurchase> = emptyList(), val delivered: Map<String, String> = emptyMap())
+private data class PaymentLedger(val accounts: List<PlayAccount> = emptyList(), val pending: List<PendingPurchase> = emptyList(), val delivered: Map<String, String> = emptyMap(), val checkoutPending: Boolean = false)
 
 /** Separate from account roots. Billing callbacks persist here before updating any UI. */
 class PlayPurchaseStore(private val root: File, private val cipher: PurchaseSealer) {
     private val file get() = File(root, "purchases.sealed")
     init { check(root.mkdirs() || root.isDirectory) }
-    fun hasPending(): Boolean = synchronized(lock) { file.isFile && runCatching { read().pending.isNotEmpty() }.getOrDefault(true) }
+    fun hasPending(): Boolean = synchronized(lock) {
+        file.isFile && runCatching { read().let { it.checkoutPending || it.pending.isNotEmpty() } }.getOrDefault(true)
+    }
+    // Play can finish while the process is gone, before the listener persisted a receipt.
+    fun setCheckoutPending(pending: Boolean) = synchronized(lock) {
+        val old = read()
+        if (old.checkoutPending != pending) save(old.copy(checkoutPending = pending))
+    }
     private fun read(): PaymentLedger {
         if (!file.exists()) return PaymentLedger()
         check(file.length() in 28..4L*1024*1024) { "PAYMENT_STORAGE_UNAVAILABLE" }
@@ -35,11 +42,12 @@ class PlayPurchaseStore(private val root: File, private val cipher: PurchaseSeal
             }
             val delivered = row.rows("delivered").associate { it.required("id") to it.required("binding") }
             check(accounts.size <= 128 && accounts.map { it.binding }.distinct().size == accounts.size && pending.size <= 256 && pending.map { it.purchase.id }.distinct().size == pending.size && delivered.size <= 512 && delivered.all { playHash(it.key) && playHash(it.value) }) { "PAYMENT_STORAGE_UNAVAILABLE" }
-            return PaymentLedger(accounts, pending, delivered)
+            return PaymentLedger(accounts, pending, delivered, row.flag("checkout_pending", false))
         } finally { bytes.fill(0) }
     }
     private fun save(value: PaymentLedger) {
         val bytes = buildJsonObject {
+            put("checkout_pending", value.checkoutPending)
             putJsonArray("accounts") { value.accounts.forEach { add(buildJsonObject { put("home", it.home); put("account", it.account); put("binding", it.binding) }) } }
             putJsonArray("pending") { value.pending.forEach { item -> add(buildJsonObject {
                 val p = item.purchase

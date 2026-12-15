@@ -21,16 +21,19 @@ import net.dmsg.android.platform.BoundedImages
     val cacheKey = remember(file.id, file.version) { "file:thumb:${file.id}:${file.version}" }
     var bitmap by remember(cacheKey) { mutableStateOf<Bitmap?>(client.thumbnails.get(cacheKey)) }
     val image = remember(bitmap) { bitmap?.asImageBitmap() }
-    val operation = remember(cacheKey) { "file:thumbnail:${file.id}:${file.version}" }
+    // Two rows can show the same file during navigation. Each owns its cancellation.
+    val operation = remember(cacheKey) { "file:thumbnail:" + requestId() }
     LaunchedEffect(cacheKey, file.local) {
         if (bitmap != null || !file.mime.startsWith("image/")) return@LaunchedEffect
         client.perform({ core ->
             client.thumbnails.get(cacheKey) ?: client.thumbnails.permit {
                 val value = core.filePreview(file.id, file.version).decode().objectValue()
                 value.text("content_base64url")?.takeIf { value.text("kind") == "image" }?.let { BoundedImages.thumbnail(it, 160) }
-                    ?.also { client.thumbnails.put(cacheKey, it) }
             }
-        }, key = operation, quiet = true, refreshSession = false) { bitmap = it }
+        }, key = operation, quiet = true, refreshSession = false) { loaded ->
+            if (loaded != null) client.thumbnails.put(cacheKey, loaded)
+            bitmap = loaded
+        }
     }
     DisposableEffect(operation) { onDispose { client.cancelOperation(operation) } }
     if (image != null) Image(image, null, Modifier.size(36.dp).clip(MaterialTheme.shapes.small), contentScale = ContentScale.Crop)

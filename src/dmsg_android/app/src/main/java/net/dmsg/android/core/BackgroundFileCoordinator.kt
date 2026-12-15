@@ -45,7 +45,7 @@ class BackgroundFileCoordinator(private val client: ClientController, private va
             val initial = store.start(plan, System.currentTimeMillis().coerceAtLeast(0).toULong())
             stageUpload(core, plan)
             store.retry(initial, System.currentTimeMillis().coerceAtLeast(0).toULong())
-        }, key = "cipher:prepare", onError = { load() }) { value ->
+        }, key = "cipher:prepare", onError = { load(); client.fileWork.load(true) }) { value ->
             schedule(value); client.navigation.push(Route("file-transfers"))
         }
     }

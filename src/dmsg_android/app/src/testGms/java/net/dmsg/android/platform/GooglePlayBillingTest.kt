@@ -37,6 +37,9 @@ class GooglePlayBillingTest {
         val sdkPurchase = Purchase(raw, "sig")
         // Verify the underlying Billing Library behavior that triggered the regression.
         assertEquals("", sdkPurchase.accountIdentifiers?.obfuscatedProfileId)
+        assertTrue(matchesPlayLaunch(sdkPurchase, "net.dmsg.android.plus.annual", owner.binding))
+        assertFalse(matchesPlayLaunch(sdkPurchase, "net.dmsg.android.pro.annual", owner.binding))
+        assertFalse(matchesPlayLaunch(sdkPurchase, "net.dmsg.android.plus.annual", "0".repeat(64)))
 
         val converted = convertPlayPurchase(pkg, sdkPurchase, PlayKind.SUBSCRIPTION)
         assertEquals(1, converted.size)
@@ -69,6 +72,7 @@ class GooglePlayBillingTest {
         }"""
         val sdkPurchase = Purchase(raw, "sig")
         assertEquals("", sdkPurchase.accountIdentifiers?.obfuscatedAccountId)
+        assertTrue(matchesPlayLaunch(sdkPurchase, "net.dmsg.android.plus.annual", owner.binding))
         assertEquals("", sdkPurchase.accountIdentifiers?.obfuscatedProfileId)
 
         val item = convertPlayPurchase(pkg, sdkPurchase, PlayKind.SUBSCRIPTION).single()
@@ -110,7 +114,9 @@ class GooglePlayBillingTest {
                 "purchaseToken":"opaque.next_token"
             }
         }"""
-        val items = convertPlayPurchase(pkg, Purchase(raw, "sig"), PlayKind.SUBSCRIPTION)
+        val sdkPurchase = Purchase(raw, "sig")
+        assertTrue(matchesPlayLaunch(sdkPurchase, "net.dmsg.android.pro.annual", owner.binding))
+        val items = convertPlayPurchase(pkg, sdkPurchase, PlayKind.SUBSCRIPTION)
         assertEquals(2, items.size)
         assertEquals("net.dmsg.android.plus.annual", items[0].product)
         assertFalse(items[0].pending)

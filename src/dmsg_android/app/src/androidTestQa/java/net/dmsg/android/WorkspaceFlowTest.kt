@@ -1280,6 +1280,18 @@ class WorkspaceFlowTest {
         assertEquals("locked", runBlocking { native.sessionState() }.state)
     }
 
+    @Test fun queuedTransferSupersedesAnOutstandingIdleRead() {
+        compose.waitUntil(10_000) { client.fileWork.jobs.value()?.isEmpty() == true }
+        compose.runOnIdle {
+            client.perform<Unit>({ kotlinx.coroutines.awaitCancellation() }, key = "files:jobs", replace = true, quiet = true)
+            assertTrue(client.isWorking("files:jobs"))
+            client.fileWork.queued()
+            assertTrue(client.fileWork.jobs.state.value is ReadState.Loading)
+        }
+        compose.waitUntil(10_000) { !client.isWorking("files:jobs") }
+        assertTrue(client.fileWork.jobs.state.value is ReadState.Empty)
+    }
+
     @Test fun automaticReadsAndTransferPollingDoNotExtendTheIdleUnlockWindow() {
         compose.runOnIdle { client.activity(); uptime += 14 * 60_000L + 30_000 }
         var read = false
@@ -1329,6 +1341,21 @@ class WorkspaceFlowTest {
         val persisted = saved()
         assertEquals("dark", persisted.getString("appearance"))
         assertTrue(persisted.getBoolean("immediate_lock"))
+    }
+
+    @Test fun discardingFeedbackCancelsItsDelayedSave() {
+        compose.runOnIdle { client.feedback.load() }
+        compose.waitUntil(10_000) { client.feedback.draft.value != null }
+        compose.runOnIdle { client.feedback.update(client.feedback.draft.value!!.copy(text = "First draft")) }
+        compose.waitUntil(10_000) { client.feedback.report.value()?.text == "First draft" }
+        val draft = client.feedback.draft.value!!
+        compose.runOnIdle {
+            client.feedback.update(draft.copy(text = "Discard this edit"))
+            client.feedback.discard()
+            assertFalse(client.isWorking("feedback:save"))
+        }
+        compose.waitUntil(10_000) { client.feedback.draft.value?.let { it.id != draft.id } == true }
+        assertNull(runBlocking { net.dmsg.android.core.parseFeedback(native.feedback().decode()) })
     }
 
     @Test fun feedbackCannotSendAReportThatReplacedTheReviewedDraft() {
@@ -1853,6 +1880,35 @@ class WorkspaceFlowTest {
         compose.onNodeWithText("Device request").performTextInput("untrusted QR text")
         compose.onNodeWithText("Review request").assertExists()
         assertTrue(client.approvals.receipts.value.isEmpty())
+    }
+
+    @Test fun liveCodesRefreshAndHistoricalCodesExpireWithoutRefreshing() {
+        val id = client.vault.listing.value()!!.items.first { it.title == "Studio account" }.id
+        val saved = runBlocking {
+            val item = native.vaultItem(id, null).item
+            val otp = FieldEdit("otp", "otp", "QA code", "", "otpauth://totp/Test?secret=GEZDGNBVGY3TQOJQ&period=3")
+            native.saveItem(id, item.revision, VaultEdit(item.title, item.kind, "", false, emptyList(), listOf(otp), emptyList())).item
+        }
+        fun countdown(seconds: String = "") =
+            compose.onAllNodesWithText("Expires in $seconds", substring = true).fetchSemanticsNodes().isNotEmpty()
+        compose.onNodeWithText("Studio account").performClick()
+        compose.waitUntil(10_000) { countdown() }
+        capture("qa-otp-light")
+        compose.runOnIdle { client.dark(true) }
+        capture("qa-otp-dark")
+        compose.waitUntil(10_000) { countdown("1") }
+        compose.waitUntil(5_000) { countdown("3") || countdown("2") }
+        compose.runOnIdle { client.navigation.push(Route("vault-version", id, revision = saved.revision)) }
+        compose.waitUntil(10_000) { client.vaultHistory.historical.value()?.revision == saved.revision }
+        compose.waitForIdle()
+        assertFalse(countdown())
+        // A historical code has no automatic retry. Leave enough of its period
+        // for the native read and for Compose to display it before it expires.
+        compose.waitUntil(5_000) { System.currentTimeMillis() % 3_000L < 500L }
+        compose.onNodeWithTag("vault-field:otp").performClick()
+        compose.waitUntil(5_000) { countdown() }
+        capture("qa-otp-history")
+        compose.waitUntil(5_000) { !countdown() }
     }
 
     @Test fun historicalReadsCannotReplaceTheCurrentDetailOrEditorRevision() {

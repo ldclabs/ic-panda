@@ -43,6 +43,8 @@ class PlayPurchaseCoordinator(private val client: ClientController, private val 
             billing.status.drop(1).collect { status ->
                 if (!eligible) return@collect
                 if (status.ownerBinding != null && status.ownerBinding != catalogue?.account?.binding) {
+                    // A receipt may arrive just after the idle foreground check.
+                    if (catalogue == null && (status.event == "received" || status.event == "pending")) load()
                     if (!status.launching && mutable.value.phase == PurchasePhase.CONFIRMING) refresh()
                     return@collect
                 }
@@ -84,6 +86,7 @@ class PlayPurchaseCoordinator(private val client: ClientController, private val 
             store.bind(catalogue.account)
             val products = billing.products(catalogue.products)
             billing.restore(force)
+            if (!billing.status.value.launching) store.setCheckoutPending(false)
             Loaded(catalogue, products, reconcile(core, catalogue.account, force, recoverUnknown))
         }, key = SYNC, quiet = true, onError = ::failed) { result ->
             catalogue = result.catalogue
@@ -226,7 +229,9 @@ class PlayPurchaseCoordinator(private val client: ClientController, private val 
             val proof = integrity(core.androidPreparationChallenge(details).decode().objectValue())
             val prepared = core.androidPreparePurchase(details, proof, requestId()).decode().objectValue()
             check(prepared.requiredFlag("prepared")) { "INTEGRITY_FAILED" }
-            Checkout(catalogue.account, base, replacement, prepared.requiredUnsigned("expires_at"), reviewedTerm)
+            val expiry = prepared.requiredUnsigned("expires_at")
+            store.setCheckoutPending(true)
+            Checkout(catalogue.account, base, replacement, expiry, reviewedTerm)
         }, key = CHECKOUT, quiet = true, onError = ::failed) { prepared ->
             if (!eligible || review != reviewRevision || mutable.value.selected != offer || client.state.value.session?.account != prepared.owner.account || mutable.value.beneficiary != prepared.owner.account) return@perform
             if (prepared.reviewedTerm != null && client.membership.plan.value()?.term != prepared.reviewedTerm) { failed("PLAY_PLAN_CHANGED"); return@perform }

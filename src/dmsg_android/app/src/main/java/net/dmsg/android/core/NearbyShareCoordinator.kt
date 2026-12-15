@@ -196,6 +196,7 @@ class NearbyShareCoordinator(
     private var advert: DeviceDiscovery.Advertisement? = null
     private var browser: DeviceDiscovery.Advertisement? = null
     private val receiveCommands = Mutex()
+    private val sendCommands = Mutex()
     private var browseSequence = 0L
     private var sequence = 0L
     private var reloadedReceiveId: ULong? = null
@@ -341,7 +342,7 @@ class NearbyShareCoordinator(
                 core.nearbySendFiles(target, files.map { NearbyFileItem(it.id, it.version) }, deviceAlias(), shareIdentity)
             }
             parseNearbyStatus(result.decode())
-        }, key = "nearby:send:start", replace = true, quiet = true, onError = {
+        }, key = "nearby:send:start", replace = true, serial = sendCommands, quiet = true, onError = {
             if (current == sequence) errorValue.value = it
         }) { next ->
             if (current != sequence) return@perform
@@ -365,7 +366,7 @@ class NearbyShareCoordinator(
                     shareIdentity = shareIdentity,
                 ).decode()
             )
-        }, key = "nearby:send:start", replace = true, quiet = true, onError = {
+        }, key = "nearby:send:start", replace = true, serial = sendCommands, quiet = true, onError = {
             if (current == sequence) errorValue.value = it
         }) { next ->
             if (current != sequence) return@perform
@@ -389,7 +390,7 @@ class NearbyShareCoordinator(
         client.cancelOperation("nearby:send:start")
         client.perform({ core ->
             parseNearbyStatus(core.nearbySendCancel().decode())
-        }, key = "nearby:send:cancel", replace = true, quiet = true) { next ->
+        }, key = "nearby:send:cancel", replace = true, serial = sendCommands, quiet = true) { next ->
             statusValue.value = next
             if (next.receive?.active != true) stopWatch()
         }
@@ -443,7 +444,9 @@ class NearbyShareCoordinator(
         client.cancelOperation("nearby:send:start")
         client.cancelOperation("nearby:status")
         engine()?.let { core ->
-            scope.launch(Dispatchers.IO) { runCatching { core.nearbySendCancel() } }
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                sendCommands.withLock { withContext(Dispatchers.IO) { runCatching { core.nearbySendCancel() } } }
+            }
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 receiveCommands.withLock { withContext(Dispatchers.IO) { runCatching { core.nearbyReceiveCancel() } } }
             }

@@ -20,6 +20,24 @@ class PlayPurchaseStoreTest {
     private fun purchase(binding: String? = a.binding) = PlayPurchase("secret-original-purchase-token", "configured.product", PlayKind.SUBSCRIPTION, binding, null, false, 1_800_000_000_000, "GPA.example..0")
     private fun receipt(p: PlayPurchase, delivered: Boolean, confirming: Boolean = false, error: String? = null) = PlayReceipt(p.id,p.product,p.kind,"Production",if(error == null) "Active" else "Verifying",1_900_000_000_000uL,delivered,!delivered,confirming,null,error)
 
+    @Test fun interruptedCheckoutRequiresRestoreEvenBeforeTheFirstReceipt() {
+        val root = Files.createTempDirectory("dmsg-play-test").toFile()
+        try {
+            val store = PlayPurchaseStore(root, cipher)
+            store.bind(a)
+            assertFalse(store.hasPending())
+            store.setCheckoutPending(true)
+            val restarted = PlayPurchaseStore(root, cipher)
+            assertTrue(restarted.hasPending())
+            assertTrue(restarted.pending(a).isEmpty())
+            restarted.enqueue(purchase())
+            restarted.setCheckoutPending(false)
+            assertTrue(store.hasPending())
+            store.reconcile(a, listOf(receipt(purchase(), true)))
+            assertFalse(store.hasPending())
+        } finally { root.deleteRecursively() }
+    }
+
     @Test fun lateOriginalAccountReceiptSurvivesSwitchRestartAndNeverAppearsInOtherAccount() {
         val root=Files.createTempDirectory("dmsg-play-test").toFile()
         try {

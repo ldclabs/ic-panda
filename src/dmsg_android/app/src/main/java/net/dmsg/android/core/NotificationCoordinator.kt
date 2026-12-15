@@ -2,6 +2,7 @@ package net.dmsg.android.core
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Deferred
 
 private val ZERO_HASH = "0".repeat(64)
 private fun isHex64(text: String?) = text != null && text.length == 64 && text.all { it in '0'..'9' || it in 'a'..'f' }
@@ -17,6 +18,7 @@ class NotificationCoordinator(private val client: ClientController) {
     val saveError = errorValue.asStateFlow()
     private var dirty = false
     private var saving = false
+    private var policyWrite: Deferred<Unit>? = null
     private var saved: NoticePreferences? = null
 
     /** Coarse foreground route target; suppresses alerts without advancing `notified` or business read state. */
@@ -121,17 +123,23 @@ class NotificationCoordinator(private val client: ClientController) {
         client.activity()
         draftValue.value = current.copy(global = global ?: current.global, account = account ?: current.account)
         dirty = true
-        client.push.changed(checkNotNull(draftValue.value))
+        policyWrite = client.push.changed(checkNotNull(draftValue.value))
         if (errorValue.value == null) save()
     }
 
-    fun retrySave() { errorValue.value = null; save() }
+    fun retrySave() {
+        errorValue.value = null
+        policyWrite = draftValue.value?.let(client.push::changed)
+        save()
+    }
 
     private fun save() {
         val original = saved ?: return; val submitted = draftValue.value ?: return
         if (!dirty || saving || !submitted.global.valid || original.accountId != client.state.value.session?.account) return
         saving = true
+        val pendingPolicy = policyWrite
         client.perform({ core ->
+            pendingPolicy?.await()
             if (submitted.global != original.global || original.globalConflict) core.notificationSetGlobal(original.global.revision, submitted.global.json())
             if (submitted.account != null && original.account != null && (submitted.account != original.account || original.accountConflict)) core.notificationSetAccount(original.accountId!!, original.account.revision, submitted.account.json())
             parseNoticePreferences(core.notificationPreferences(original.accountId).decode())
@@ -170,6 +178,6 @@ class NotificationCoordinator(private val client: ClientController) {
 
     fun clear(retainDraft: Boolean = false) {
         preferences.reset(); status.reset(); reminders.reset(); saving = false
-        if (!retainDraft) { draftValue.value = null; errorValue.value = null; dirty = false; saved = null }
+        if (!retainDraft) { draftValue.value = null; errorValue.value = null; dirty = false; saved = null; policyWrite = null }
     }
 }

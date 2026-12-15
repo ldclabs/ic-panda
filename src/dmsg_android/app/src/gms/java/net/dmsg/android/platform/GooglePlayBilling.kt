@@ -31,13 +31,10 @@ class GooglePlayBilling(private val context: Context, private val store: PlayPur
             scope.launch {
                 val activeOwner = launchOwner
                 val activeSelection = launchSelection
-                val matchesLaunch = activeSelection != null && (
+                val matchesLaunch = activeSelection != null && activeOwner != null && (
                     result.responseCode != BillingClient.BillingResponseCode.OK ||
                         purchases.isNullOrEmpty() ||
-                        purchases.any { p ->
-                            p.products.singleOrNull() == activeSelection.product ||
-                                p.accountIdentifiers?.obfuscatedAccountId?.takeIf { it.isNotEmpty() } == activeOwner?.binding
-                        }
+                        purchases.any { matchesPlayLaunch(it, activeSelection.product, activeOwner.binding) }
                     )
                 val originalOwner = if (matchesLaunch) activeOwner else null
                 val originalSelection = if (matchesLaunch) activeSelection else null
@@ -45,7 +42,6 @@ class GooglePlayBilling(private val context: Context, private val store: PlayPur
                     launchOwner = null
                     launchSelection = null
                 }
-                val stillLaunching = !matchesLaunch && mutable.value.launching
                 try {
                     if (result.responseCode == BillingClient.BillingResponseCode.OK && purchases != null) {
                         var knownCount = 0
@@ -55,28 +51,33 @@ class GooglePlayBilling(private val context: Context, private val store: PlayPur
                             if (kind == null) emptyList() else { knownCount++; convertPlayPurchase(context.packageName, p, kind) }
                         }.sortedBy { it.pending }.distinctBy { it.id }
                         if (converted.isNotEmpty()) {
-                            withContext(Dispatchers.IO) { converted.forEach { store.enqueue(it, originalOwner) } }
+                            withContext(Dispatchers.IO) {
+                                converted.forEach { item ->
+                                    store.enqueue(item, originalOwner?.takeIf { item.product == originalSelection?.product })
+                                }
+                            }
                             owned = owned.filterNot { old -> converted.any { it.id == old.id } } + converted
-                            publish(stillLaunching, if (converted.any { it.pending }) "pending" else "received", originalOwner?.binding ?: converted.singleOrNull()?.binding)
+                            publish(if (converted.any { it.pending }) "pending" else "received", originalOwner?.binding ?: converted.singleOrNull()?.binding)
                             if (knownCount != purchases.size) runCatching { restore() }
                         } else if (knownCount != purchases.size) {
                             val restored = restore()
-                            publish(stillLaunching, if (restored.any { it.pending }) "pending" else "received", originalOwner?.binding ?: restored.singleOrNull()?.binding)
+                            publish(if (restored.any { it.pending }) "pending" else "received", originalOwner?.binding ?: restored.singleOrNull()?.binding)
                         } else {
-                            publish(stillLaunching, "received", originalOwner?.binding)
+                            publish("received", originalOwner?.binding)
                         }
-                    } else publish(stillLaunching, billingEvent(result.responseCode), originalOwner?.binding)
+                    } else publish(billingEvent(result.responseCode), originalOwner?.binding)
                 } catch (cancelled: CancellationException) { throw cancelled }
-                catch (error: Throwable) { publish(stillLaunching, playListenerError(error), originalOwner?.binding) }
+                catch (error: Throwable) { publish(playListenerError(error), originalOwner?.binding) }
             }
         }.enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build()).enableAutoServiceReconnection().build()
     }
-    private fun publish(launching: Boolean, event: String?, binding: String? = null) {
+    private fun publish(event: String, binding: String? = null) {
         if (binding != null) {
             if (event == "cancelled") cancelledBindings.add(binding)
             if (event == "confirming") cancelledBindings.remove(binding)
         }
-        mutable.value = PlayBillingStatus(mutable.value.revision + 1, launching, event, binding)
+        // Another callback may have finished checkout while we persisted receipts.
+        mutable.value = PlayBillingStatus(mutable.value.revision + 1, launchSelection != null, event, binding)
     }
 
     // Play may return while another account is active. Retain each opaque owner until it resumes.
@@ -162,7 +163,7 @@ class GooglePlayBilling(private val context: Context, private val store: PlayPur
             purchases.addAll(converted)
         }
         owned = purchases.toList()
-        if (!mutable.value.launching) publish(false, "restored")
+        if (launchSelection == null) publish("restored")
         purchases
     }
     override fun currentPurchases(): List<PlayPurchase> = owned
@@ -181,12 +182,23 @@ class GooglePlayBilling(private val context: Context, private val store: PlayPur
         baseContract?.let(params::setObfuscatedProfileId)
         replacement?.let { params.setSubscriptionUpdateParams(BillingFlowParams.SubscriptionUpdateParams.newBuilder().setOldPurchaseToken(it.purchase.token).build()) }
         launchOwner = owner; launchSelection = offer.selection
-        publish(true, "confirming", owner.binding)
-        val result = billing.launchBillingFlow(activity, params.build())
-        if (result.responseCode != BillingClient.BillingResponseCode.OK) { launchOwner = null; launchSelection = null; publish(false, billingEvent(result.responseCode), owner.binding); return billingEvent(result.responseCode) }
+        publish("confirming", owner.binding)
+        val result = try { billing.launchBillingFlow(activity, params.build()) }
+        catch (error: Exception) {
+            launchOwner = null; launchSelection = null
+            publish("PLAY_SERVICE_UNAVAILABLE", owner.binding)
+            throw error
+        }
+        if (result.responseCode != BillingClient.BillingResponseCode.OK) { launchOwner = null; launchSelection = null; publish(billingEvent(result.responseCode), owner.binding); return billingEvent(result.responseCode) }
         return null
     }
     private fun PlayKind.sdk() = if (this == PlayKind.SUBSCRIPTION) BillingClient.ProductType.SUBS else BillingClient.ProductType.INAPP
+}
+
+internal fun matchesPlayLaunch(purchase: Purchase, product: String, binding: String): Boolean {
+    val account = purchase.accountIdentifiers?.obfuscatedAccountId
+    if (!account.isNullOrEmpty() && account != binding) return false
+    return purchase.products.singleOrNull() == product || purchase.pendingPurchaseUpdate?.products?.singleOrNull() == product
 }
 
 /** Play Billing's Purchase.getAccountIdentifiers() uses JSONObject.optString(), returning ""

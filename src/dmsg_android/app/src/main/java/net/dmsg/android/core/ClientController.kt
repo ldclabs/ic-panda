@@ -852,7 +852,18 @@ class ClientController internal constructor(private val application: Application
         }) { refresh("vault") }
     }
     fun refreshAccount() = perform({ it.refreshAccount() }, transition = true) { refresh("vault") }
-    fun logout() { val account = state.value.session?.account; account?.let(push::forget); lock { perform({ systemExports.invalidate(); account?.let { owner -> backgroundFiles.forget(owner); incoming.forget(owner) }; it.logout() }, transition = true) } }
+    fun logout() {
+        val account = state.value.session?.account
+        val removal = account?.let(push::forget)
+        lock {
+            perform({
+                removal?.await()
+                systemExports.invalidate()
+                account?.let { owner -> backgroundFiles.forget(owner); incoming.forget(owner) }
+                it.logout()
+            }, transition = true)
+        }
+    }
     fun switchAccount(account: String, onSwitched: () -> Unit = {}) {
         lock {
             perform({ engine ->
@@ -866,14 +877,14 @@ class ClientController internal constructor(private val application: Application
     }
     fun removeLocalAccount(account: String) {
         if (!state.value.unlocked || state.value.session?.account != account) return
-        push.forget(account)
+        val removal = push.forget(account)
         // Removal verifies the unlocked account itself. Conceal/cancel the UI now,
         // but let that native transition retire its keys and workspace together.
         automaticUnlock.suppress()
         operations.cancelAll(); prompts.cancel(); authentication.cancel(); clipboard.clearOwned()
         val cleanupFiles = files?.fenceIO()
         clearPrivate(false)
-        perform({ systemExports.invalidate(); backgroundFiles.forget(account); incoming.forget(account); it.removeLocalAccount(account) }, transition = true) {
+        perform({ removal.await(); systemExports.invalidate(); backgroundFiles.forget(account); incoming.forget(account); it.removeLocalAccount(account) }, transition = true) {
             accountNamesValue.value -= account
             nearbyDiscoveryAccounts.remove(account)
             syncPreferences.remove(account); navigation.forget(account); preferences()
