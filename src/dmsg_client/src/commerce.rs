@@ -1441,11 +1441,11 @@ pub async fn stripe_status<H: Hold>(h: &H) -> Result<Json> {
 }
 
 /// Create a Stripe Hosted Checkout Session for `plan` (`Plus`, `Pro`, `Max`).
-/// Requires `FormalApprove` on the device; returns the Stripe checkout URL and session metadata.
+/// Requires an active unlocked device with `ContentSign`; returns the Stripe checkout URL and session metadata.
 ///
 /// # Errors
-/// Returns `Error::InvalidInput` for malformed parameters, `Error::Forbidden` without
-/// `FormalApprove`, or relay errors when checkout cannot open.
+/// Returns `Error::InvalidInput` for malformed parameters, `Error::Forbidden` if the device lacks
+/// `ContentSign`, or relay errors when checkout cannot open.
 pub async fn stripe_checkout<H: Hold>(
     h: &H,
     plan: &str,
