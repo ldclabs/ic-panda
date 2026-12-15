@@ -93,10 +93,14 @@ import net.dmsg.android.core.*
                 onClick = { client.vaultHistory.deviceAlias(id, row.device, trimmed) { naming = null } }) { Text(str(R.string.text_save_ec8e6d5)) }
         }, dismissButton = { TextButton(onClick = { naming = null }) { Text(str(R.string.text_cancel_998b9c4)) } })
     }
-    restoring?.let { (revision, head) -> AlertDialog(onDismissRequest = { restoring = null }, title = { Text(str(R.string.text_restore_as_a_new_current_version_4bad49d)) }, text = { Text(str(R.string.text_existing_history_stays_a_changed_current_version_requires_another_3a702a6)) }, confirmButton = { TextButton(enabled = !state.working("vault:restore:" + id), onClick = {
-        restoring = null
-        client.vaultHistory.restore(id, revision, head)
-    }) { Text(str(R.string.text_restore_b04c493)) } }, dismissButton = { TextButton(onClick = { restoring = null }) { Text(str(R.string.text_cancel_998b9c4)) } }) }
+    restoring?.let { (revision, head) -> ConfirmDialog(
+        title = str(R.string.text_restore_as_a_new_current_version_4bad49d),
+        text = str(R.string.text_existing_history_stays_a_changed_current_version_requires_another_3a702a6),
+        confirmLabel = str(R.string.text_restore_b04c493),
+        confirmEnabled = !state.working("vault:restore:" + id),
+        onDismiss = { restoring = null },
+        onConfirm = { restoring = null; client.vaultHistory.restore(id, revision, head) },
+    ) }
 }
 
 private fun historyChange(code: String) = str(when (code) {
@@ -223,8 +227,13 @@ private fun historyChange(code: String) = str(when (code) {
             }
         }
     }
-    if (confirmation != null && conflict != null) AlertDialog(onDismissRequest = { confirmation = null }, title = { Text(str(R.string.text_save_the_reviewed_version_a2ead70)) }, confirmButton = { TextButton(onClick = {
-        if (confirmation == "merge") client.vaultHistory.merge(conflict, picks) { confirmation = null; select("") }
-        else client.vaultHistory.resolve(conflict, confirmation == "current") { confirmation = null; select("") }
-    }) { Text(str(R.string.text_save_ec8e6d5)) } }, dismissButton = { TextButton(onClick = { confirmation = null }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    if (confirmation != null && conflict != null) ConfirmDialog(
+        title = str(R.string.text_save_the_reviewed_version_a2ead70),
+        confirmLabel = str(R.string.text_save_ec8e6d5),
+        onDismiss = { confirmation = null },
+        onConfirm = {
+            if (confirmation == "merge") client.vaultHistory.merge(conflict, picks) { confirmation = null; select("") }
+            else client.vaultHistory.resolve(conflict, confirmation == "current") { confirmation = null; select("") }
+        },
+    )
 }

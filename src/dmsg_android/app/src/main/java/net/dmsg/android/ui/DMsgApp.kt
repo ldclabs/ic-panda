@@ -417,9 +417,14 @@ import kotlinx.coroutines.launch
                 FullscreenPreviewHost(client, browser, share, snackbar)
             }
             if (showEditor && state.unlocked && !state.concealed) VaultEditor(client, close = ::closeEditor)
-            if (discardEditor && state.unlocked && !state.concealed) AlertDialog(onDismissRequest = { discardEditor = false }, title = { Text(str(R.string.text_keep_your_changes_01fdac5)) },
-                confirmButton = { TextButton(onClick = { discardEditor = false; client.vaultDrafts.keep() }) { Text(str(R.string.text_keep_draft_89639c8)) } },
-                dismissButton = { TextButton(onClick = { client.vaultDrafts.discard(); discardEditor = false }) { Text(str(R.string.text_discard_changes_9c7370b)) } })
+            if (discardEditor && state.unlocked && !state.concealed) ConfirmDialog(
+                title = str(R.string.text_keep_your_changes_01fdac5),
+                confirmLabel = str(R.string.text_keep_draft_89639c8),
+                dismissLabel = str(R.string.text_discard_changes_9c7370b),
+                onDismiss = { discardEditor = false },
+                onDismissAction = { client.vaultDrafts.discard(); discardEditor = false },
+                onConfirm = { discardEditor = false; client.vaultDrafts.keep() },
+            )
             if (state.unlocked && !state.concealed) MailComposeHost(client)
             if (state.unlocked && !state.concealed && !local && !joiningAccount && !showEditor && !discardEditor && !previewOpen) {
                 AppUpdatePromptHost(client, browser)
@@ -555,18 +560,15 @@ import kotlinx.coroutines.launch
     val context = LocalContext.current
     val updateState by client.appUpdates.state.collectAsStateWithLifecycle()
     val updatePrompt = updateState.prompt ?: return
-    AlertDialog(
-        onDismissRequest = client.appUpdates::dismissPrompt,
-        title = { Text(str(if (updatePrompt.required) R.string.update_required else R.string.update_available)) },
-        text = { Text(appUpdateMessage(updatePrompt.version, updatePrompt.required)) },
-        confirmButton = {
-            TextButton(onClick = {
-                client.appUpdates.acknowledgeOpenStore()
-                openAppStore(context, updatePrompt.storeUrl, browser)
-            }) { Text(str(R.string.update_action)) }
-        },
-        dismissButton = {
-            TextButton(onClick = client.appUpdates::dismissPrompt) { Text(str(R.string.update_later)) }
+    ConfirmDialog(
+        title = str(if (updatePrompt.required) R.string.update_required else R.string.update_available),
+        text = appUpdateMessage(updatePrompt.version, updatePrompt.required),
+        confirmLabel = str(R.string.update_action),
+        dismissLabel = str(R.string.update_later),
+        onDismiss = client.appUpdates::dismissPrompt,
+        onConfirm = {
+            client.appUpdates.acknowledgeOpenStore()
+            openAppStore(context, updatePrompt.storeUrl, browser)
         },
     )
 }

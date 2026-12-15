@@ -177,9 +177,15 @@ import net.dmsg.android.core.*
             }
         }
     }
-    if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text(str(R.string.text_discard_this_link_draft_2c4e5e6)) }, text = { Text(str(R.string.text_no_publication_has_started_the_source_file_remains_846f4e3)) },
-        confirmButton = { TextButton(onClick = { client.fileLinks.discard(id) { discard = false; client.navigation.back() } }, enabled = !state.working("links:discard:$id")) { Text(str(R.string.text_discard_475cd3e)) } },
-        dismissButton = { TextButton(onClick = { discard = false }) { Text(str(R.string.text_keep_draft_89639c8)) } })
+    if (discard) ConfirmDialog(
+        title = str(R.string.text_discard_this_link_draft_2c4e5e6),
+        text = str(R.string.text_no_publication_has_started_the_source_file_remains_846f4e3),
+        confirmLabel = str(R.string.text_discard_475cd3e),
+        dismissLabel = str(R.string.text_keep_draft_89639c8),
+        confirmEnabled = !state.working("links:discard:$id"),
+        onDismiss = { discard = false },
+        onConfirm = { client.fileLinks.discard(id) { discard = false; client.navigation.back() } },
+    )
 }
 
 @Composable private fun FileLinkDetails(client: ClientController, link: FileLink) {
@@ -217,9 +223,13 @@ import net.dmsg.android.core.*
             }
         }
     }
-    if (revoke) AlertDialog(onDismissRequest = { revoke = false }, title = { Text(str(R.string.text_revoke_this_link_6117c10)) }, text = { Text(str(R.string.text_this_stops_new_download_authorizations_already_downloaded_copies_53695df)) },
-        confirmButton = { TextButton(onClick = { client.fileLinks.revoke(link.id); revoke = false }) { Text(str(R.string.text_revoke_411a6c9)) } },
-        dismissButton = { TextButton(onClick = { revoke = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    if (revoke) ConfirmDialog(
+        title = str(R.string.text_revoke_this_link_6117c10),
+        text = str(R.string.text_this_stops_new_download_authorizations_already_downloaded_copies_53695df),
+        confirmLabel = str(R.string.text_revoke_411a6c9),
+        onDismiss = { revoke = false },
+        onConfirm = { client.fileLinks.revoke(link.id); revoke = false },
+    )
 }
 
 internal fun fileLinkState(state: String) = when (state) {

@@ -274,27 +274,16 @@ private enum class PasskeyIntent { NEW_WORKSPACE, EXISTING_ACCOUNT }
     }
     if (choosingLanguage) LanguagePicker { choosingLanguage = false }
     information?.let { PublicInformationDialog(client, it, { information = null }, browser) }
-    if (choosingAccount) androidx.compose.ui.window.Dialog(onDismissRequest = { choosingAccount = false }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-        SyncSystemBars()
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.page) {
-            Column(Modifier.fillMaxSize()) {
-                TopAppBar(
-                    title = { Text(str(R.string.text_saved_accounts_e314a1f)) },
-                    navigationIcon = {
-                        IconButton(onClick = { choosingAccount = false }) {
-                            Icon(Icons.Outlined.Close, str(R.string.text_close_6cf4a77))
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.page),
-                )
-                Box(Modifier.weight(1f).navigationBarsPadding()) { AccountsScreen(client) { choosingAccount = false } }
-            }
-        }
+    if (choosingAccount) FullScreenDialog(title = str(R.string.text_saved_accounts_e314a1f), onDismiss = { choosingAccount = false }) {
+        Box(Modifier.weight(1f).navigationBarsPadding()) { AccountsScreen(client) { choosingAccount = false } }
     }
-    if (confirmingReset) AlertDialog(onDismissRequest = { confirmingReset = false }, title = { Text(str(R.string.text_make_room_for_this_device_93587ec)) },
-        text = { Text(str(R.string.text_use_this_same_passkey_to_stop_renewal_on_its_other_devices_alread_9578651)) },
-        confirmButton = { TextButton(onClick = { confirmingReset = false; client.resetPasskeySessions() }) { Text(str(R.string.text_continue_fd19155)) } },
-        dismissButton = { TextButton(onClick = { confirmingReset = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    if (confirmingReset) ConfirmDialog(
+        title = str(R.string.text_make_room_for_this_device_93587ec),
+        text = str(R.string.text_use_this_same_passkey_to_stop_renewal_on_its_other_devices_alread_9578651),
+        confirmLabel = str(R.string.text_continue_fd19155),
+        onDismiss = { confirmingReset = false },
+        onConfirm = { confirmingReset = false; client.resetPasskeySessions() },
+    )
     if (demoOpen) AlertDialog(
         onDismissRequest = { if (!state.busy) { demoOpen = false; demoError = null } },
         title = { Text(str(R.string.demo_access_title)) },

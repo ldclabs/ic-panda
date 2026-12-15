@@ -43,6 +43,7 @@ import net.dmsg.android.core.*
 import net.dmsg.android.platform.IncomingShareStore
 import net.dmsg.android.platform.safeWebUrl
 import net.dmsg.android.platform.str
+import net.dmsg.android.ui.kit.FullScreenDialog
 import net.dmsg.android.ui.kit.ListRow
 
 internal class MailPickers(val importCard: () -> Unit, val exportCard: () -> Unit, val saveFile: (EmailAttachment) -> Unit)
@@ -88,18 +89,15 @@ internal fun mailWebUrl(raw: String): String? = safeWebUrl(raw)
         icon = Icons.AutoMirrored.Outlined.OpenInNew, enabled = mailWebUrl(cloud.shareUrl) != null) { open(cloud.shareUrl) }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable internal fun MailHtmlReader(title: String, html: String, remote: Boolean, client: ClientController, close: () -> Unit) {
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        SyncSystemBars()
-        Scaffold(containerColor = MaterialTheme.colorScheme.card, topBar = {
-            TopAppBar(title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(onClick = close, modifier = Modifier.testTag("mail-formatted-close")) {
-                    Icon(Icons.Outlined.Close, str(R.string.text_close_6cf4a77))
-                } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.page))
-        }) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding).padding(pagePadding())) { MailHtml(html, remote, client) }
-        }
+    FullScreenDialog(
+        title = title,
+        onDismiss = close,
+        closeTag = "mail-formatted-close",
+        decorFitsSystemWindows = false,
+        containerColor = MaterialTheme.colorScheme.card,
+    ) {
+        Box(Modifier.weight(1f).fillMaxWidth().padding(pagePadding())) { MailHtml(html, remote, client) }
     }
 }
 

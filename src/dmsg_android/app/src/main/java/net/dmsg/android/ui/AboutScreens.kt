@@ -147,21 +147,14 @@ internal fun appUpdateMessage(version: String, required: Boolean): String = when
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable internal fun PublicInformationDialog(client: ClientController, page: String, close: () -> Unit, browser: (String) -> Unit) {
     var current by remember(page) { mutableStateOf(page) }
     fun back() { if (current == "privacy" && page == "about") current = "about" else close() }
-    Dialog(onDismissRequest = ::back, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        SyncSystemBars()
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.page) {
-            Column(Modifier.fillMaxSize()) {
-                TopAppBar(
-                    title = { Text(if (current == "privacy") str(R.string.text_privacy_policy_d216307) else str(R.string.text_about_dmsg_630408f)) },
-                    navigationIcon = { IconButton(onClick = ::back) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, str(R.string.text_back_5db5cac)) } },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.page),
-                )
-                Box(Modifier.weight(1f).navigationBarsPadding()) { if (current == "privacy") PrivacyScreen(browser) else AboutScreen(client, browser) { current = "privacy" } }
-            }
-        }
+    FullScreenDialog(
+        title = if (current == "privacy") str(R.string.text_privacy_policy_d216307) else str(R.string.text_about_dmsg_630408f),
+        onDismiss = ::back,
+        backIcon = true,
+    ) {
+        Box(Modifier.weight(1f).navigationBarsPadding()) { if (current == "privacy") PrivacyScreen(browser) else AboutScreen(client, browser) { current = "privacy" } }
     }
 }

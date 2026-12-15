@@ -189,9 +189,14 @@ import net.dmsg.android.core.*
     if (choosing) FileFolderDialog(client, str(R.string.text_restore_destination_431edf6), { choosing = false }, initial = destination) {
         destination = it; choosing = false
     }
-    if (deleting && current != null) AlertDialog(onDismissRequest = { deleting = false }, title = { Text(str(R.string.text_delete_this_cloud_copy_79eadc7)) }, text = {
-        Text(if (current.local) str(R.string.text_this_deletes_only_the_selected_cloud_copy_local_copies_remain_on_e5dfe9c) else str(R.string.text_this_device_has_no_local_copy_this_may_be_your_only_recoverable_c_e3959bb))
-    }, confirmButton = { TextButton(onClick = { client.cloudFiles.delete(current) { deleting = false; client.navigation.back() } }, enabled = !state.working("cloud:delete:${current.id}")) { Text(str(R.string.text_delete_cloud_copy_2cefb18)) } }, dismissButton = { TextButton(onClick = { deleting = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    if (deleting && current != null) ConfirmDialog(
+        title = str(R.string.text_delete_this_cloud_copy_79eadc7),
+        text = if (current.local) str(R.string.text_this_deletes_only_the_selected_cloud_copy_local_copies_remain_on_e5dfe9c) else str(R.string.text_this_device_has_no_local_copy_this_may_be_your_only_recoverable_c_e3959bb),
+        confirmLabel = str(R.string.text_delete_cloud_copy_2cefb18),
+        confirmEnabled = !state.working("cloud:delete:${current.id}"),
+        onDismiss = { deleting = false },
+        onConfirm = { client.cloudFiles.delete(current) { deleting = false; client.navigation.back() } },
+    )
 }
 
 @Composable fun UnbackedFilesScreen(client: ClientController) {

@@ -190,8 +190,12 @@ import net.dmsg.android.core.*
             }
         }
     }
-    discard?.let { id -> AlertDialog(onDismissRequest = { discard = null }, title = { Text(str(R.string.text_discard_this_unpublished_draft_ee0769a)) },
-        confirmButton = { TextButton(onClick = { client.fileRequests.discard(id); discard = null }) { Text(str(R.string.text_discard_475cd3e)) } }, dismissButton = { TextButton(onClick = { discard = null }) { Text(str(R.string.text_cancel_998b9c4)) } }) }
+    discard?.let { id -> ConfirmDialog(
+        title = str(R.string.text_discard_this_unpublished_draft_ee0769a),
+        confirmLabel = str(R.string.text_discard_475cd3e),
+        onDismiss = { discard = null },
+        onConfirm = { client.fileRequests.discard(id); discard = null },
+    ) }
 }
 
 @Composable private fun RequestLinkActions(client: ClientController, link: FileRequest) {
@@ -277,8 +281,20 @@ import net.dmsg.android.core.*
             }
         }
     }
-    if (closing) AlertDialog(onDismissRequest = { closing = false }, title = { Text(str(R.string.text_close_this_link_304dbda)) }, text = { Text(str(R.string.text_it_will_stop_accepting_uploads_files_already_received_stay_until_eafd93b)) }, confirmButton = { TextButton(onClick = { client.fileRequests.revoke(id); closing = false }) { Text(str(R.string.text_close_link_2384596)) } }, dismissButton = { TextButton(onClick = { closing = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
-    deleting?.let { file -> AlertDialog(onDismissRequest = { deleting = null }, title = { Text(str(R.string.text_delete_this_cloud_copy_79eadc7)) }, text = { Text(str(R.string.text_the_received_cloud_copy_will_be_deleted_a_copy_already_saved_in_y_0a229b8)) }, confirmButton = { TextButton(onClick = { client.fileRequests.delete(file); deleting = null }) { Text(str(R.string.text_delete_5b87532)) } }, dismissButton = { TextButton(onClick = { deleting = null }) { Text(str(R.string.text_cancel_998b9c4)) } }) }
+    if (closing) ConfirmDialog(
+        title = str(R.string.text_close_this_link_304dbda),
+        text = str(R.string.text_it_will_stop_accepting_uploads_files_already_received_stay_until_eafd93b),
+        confirmLabel = str(R.string.text_close_link_2384596),
+        onDismiss = { closing = false },
+        onConfirm = { client.fileRequests.revoke(id); closing = false },
+    )
+    deleting?.let { file -> ConfirmDialog(
+        title = str(R.string.text_delete_this_cloud_copy_79eadc7),
+        text = str(R.string.text_the_received_cloud_copy_will_be_deleted_a_copy_already_saved_in_y_0a229b8),
+        confirmLabel = str(R.string.text_delete_5b87532),
+        onDismiss = { deleting = null },
+        onConfirm = { client.fileRequests.delete(file); deleting = null },
+    ) }
     choosing?.let { file ->
         FileFolderDialog(client, str(R.string.text_save_into_folder_dd2484b), { choosing = null }, action = str(R.string.text_save_here_ac62376), review = {
             Text(str(R.string.text_choose_a_folder_or_use_received_files_title_name_4a3845e))

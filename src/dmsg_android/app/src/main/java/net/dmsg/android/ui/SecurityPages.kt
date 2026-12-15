@@ -83,7 +83,13 @@ import net.dmsg.core.PasskeyOperation
     if (choose) AlertDialog(onDismissRequest = { choose = false }, title = { Text(str(R.string.text_add_a_passkey_login_4978775)) }, text = { Text(str(R.string.text_use_a_saved_passkey_or_create_a_new_one_then_review_linking_that_0850b83)) },
         confirmButton = { TextButton(onClick = { choose = false; client.passkey(PasskeyOperation.BIND_EXISTING) }) { Text(str(R.string.text_use_saved_passkey_32922fb)) } },
         dismissButton = { TextButton(onClick = { choose = false; client.passkey(PasskeyOperation.BIND) }) { Text(str(R.string.text_create_new_passkey_9a542ac)) } })
-    if (logoutAll) AlertDialog(onDismissRequest = { logoutAll = false }, title = { Text(str(R.string.text_sign_out_all_devices_df1c53c)) }, text = { Text(str(R.string.text_this_passkey_stops_renewing_its_devices_existing_authorizations_c_091e795)) }, confirmButton = { TextButton(onClick = { logoutAll = false; client.passkey(PasskeyOperation.LOGOUT_ALL) }) { Text(str(R.string.text_continue_fd19155)) } }, dismissButton = { TextButton(onClick = { logoutAll = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    if (logoutAll) ConfirmDialog(
+        title = str(R.string.text_sign_out_all_devices_df1c53c),
+        text = str(R.string.text_this_passkey_stops_renewing_its_devices_existing_authorizations_c_091e795),
+        confirmLabel = str(R.string.text_continue_fd19155),
+        onDismiss = { logoutAll = false },
+        onConfirm = { logoutAll = false; client.passkey(PasskeyOperation.LOGOUT_ALL) },
+    )
 }
 
 @Composable fun RecoveryScreen(client: ClientController, expectedDigest: String? = null) {

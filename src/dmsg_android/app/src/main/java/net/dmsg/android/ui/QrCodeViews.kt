@@ -92,40 +92,28 @@ import java.util.concurrent.atomic.AtomicBoolean
             }
         }
         if (zoomed) {
-            Dialog(
-                onDismissRequest = { zoomed = false },
-                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+            FullScreenDialog(
+                title = description,
+                onDismiss = { zoomed = false },
+                titleMaxLines = 2,
+                decorFitsSystemWindows = false,
             ) {
-                SyncSystemBars()
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.page) {
-                    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                        TopAppBar(
-                            title = { Text(description, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                            navigationIcon = {
-                                IconButton(onClick = { zoomed = false }) {
-                                    Icon(Icons.Outlined.Close, str(R.string.text_close_6cf4a77))
-                                }
-                            },
-                            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.page),
+                BoxWithConstraints(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = pageMargin(), vertical = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val side = minOf(maxWidth, maxHeight)
+                    Surface(shape = MaterialTheme.shapes.medium, color = Color.White) {
+                        Image(
+                            bitmap = image,
+                            contentDescription = description,
+                            modifier = Modifier.size(side).padding(16.dp),
+                            contentScale = ContentScale.Fit,
+                            filterQuality = FilterQuality.None,
                         )
-                        BoxWithConstraints(
-                            Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                                .padding(horizontal = pageMargin(), vertical = 16.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            val side = minOf(maxWidth, maxHeight)
-                            Surface(shape = MaterialTheme.shapes.medium, color = Color.White) {
-                                Image(
-                                    bitmap = image,
-                                    contentDescription = description,
-                                    modifier = Modifier.size(side).padding(16.dp),
-                                    contentScale = ContentScale.Fit,
-                                    filterQuality = FilterQuality.None,
-                                )
-                            }
-                        }
                     }
                 }
             }
@@ -172,25 +160,16 @@ import java.util.concurrent.atomic.AtomicBoolean
         lifecycle.lifecycle.addObserver(observer)
         onDispose { lifecycle.lifecycle.removeObserver(observer) }
     }
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        SyncSystemBars()
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.page) {
-            Column(Modifier.fillMaxSize()) {
-                TopAppBar(
-                    title = { Text(str(R.string.text_scan_a_qr_code_bbd1380), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    navigationIcon = {
-                        IconButton(onClick = close) {
-                            Icon(Icons.Outlined.Close, str(R.string.text_close_6cf4a77))
-                        }
-                    },
-                    actions = {
-                        IconButton(onClick = { front = !front }) {
-                            Icon(Icons.Outlined.Cameraswitch, str(R.string.text_switch_camera_01e5df0))
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.page),
-                )
-                Column(Modifier.weight(1f).fillMaxWidth().padding(pagePadding()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    FullScreenDialog(
+        title = str(R.string.text_scan_a_qr_code_bbd1380),
+        onDismiss = close,
+        actions = {
+            IconButton(onClick = { front = !front }) {
+                Icon(Icons.Outlined.Cameraswitch, str(R.string.text_switch_camera_01e5df0))
+            }
+        },
+    ) {
+        Column(Modifier.weight(1f).fillMaxWidth().padding(pagePadding()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (cameraUnavailable) Notice(str(R.string.text_the_camera_could_not_start_choose_an_image_or_paste_the_text_0883aee), true)
                     else Notice(str(R.string.text_scanning_only_reads_the_request_review_the_account_device_and_per_4f5b558))
                     if (allowed) {
@@ -269,7 +248,5 @@ import java.util.concurrent.atomic.AtomicBoolean
                     }
                     TextButton(onClick = close, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.text_use_pasted_text_0909f6d)) }
                 }
-            }
-        }
     }
 }

@@ -234,7 +234,13 @@ internal fun noticeCategoryTitle(category: String) = when (category) {
             }
         }, confirmButton = { TextButton(onClick = { confirmingAccount = false; draft?.account?.let { client.notifications.edit(account = it.copy(enabled = true)) } }) { Text(str(R.string.text_enable_for_this_account_85ff77f)) } }, dismissButton = { TextButton(onClick = { confirmingAccount = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
     }
-    if (confirmingRetry) AlertDialog(onDismissRequest = { confirmingRetry = false }, title = { Text(str(R.string.text_apply_your_reviewed_preferences_4d34d52)) }, text = { Text(str(R.string.text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b)) }, confirmButton = { TextButton(onClick = { confirmingRetry = false; client.notifications.retrySave() }) { Text(str(R.string.text_apply_3d57c12)) } }, dismissButton = { TextButton(onClick = { confirmingRetry = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    if (confirmingRetry) ConfirmDialog(
+        title = str(R.string.text_apply_your_reviewed_preferences_4d34d52),
+        text = str(R.string.text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b),
+        confirmLabel = str(R.string.text_apply_3d57c12),
+        onDismiss = { confirmingRetry = false },
+        onConfirm = { confirmingRetry = false; client.notifications.retrySave() },
+    )
 }
 
 private fun minuteTime(minutes: Int) = (minutes / 60).toString().padStart(2, '0') + ":" + (minutes % 60).toString().padStart(2, '0')
