@@ -259,6 +259,16 @@ fun relativeTime(ms: ULong, now: Long = System.currentTimeMillis()): String = fo
             delay(step)
         }
     }
+    // History does not refresh codes: count a revealed one down and hide it when it expires.
+    LaunchedEffect(deadline) {
+        if (!isOtp || deadline <= 0 || (!historical && !readOnly)) return@LaunchedEffect
+        while (true) {
+            val now = SystemClock.elapsedRealtime()
+            tick = now
+            if (now >= deadline) { otp = null; break }
+            delay(minOf(1000L, deadline - now))
+        }
+    }
     val code = otp?.takeIf { tick < deadline }
     val shown = if (isOtp) code != null else revealed != null
     val value = if (isOtp) code ?: if (historical) "••••••••" else "—" else if (field.concealed) revealed ?: "••••••••" else field.value
