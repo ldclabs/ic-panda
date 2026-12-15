@@ -111,14 +111,7 @@ fn fault<T>(failure: Failure, detail: &'static str) -> Checked<T> {
 /// floats, at most 32 levels, 2,000,000 items and 100,000 entries per
 /// container, no repeated map key and nothing after it.
 fn scan(bytes: &[u8], max: usize) -> Result<()> {
-    ensure(bytes.len() <= max, Error::QuotaExceeded)?;
-    let mut scanner = Scanner {
-        data: bytes,
-        offset: 0,
-        nodes: 0,
-    };
-    scanner.item(0)?;
-    ensure(scanner.offset == bytes.len(), Error::IntegrityFailed)
+    crate::codec::validate_legacy(bytes, max, MAX_DEPTH, MAX_NODES, MAX_ITEMS)
 }
 
 /// Decode a [`scan`]ned item.
@@ -130,70 +123,6 @@ fn unpack(bytes: &[u8], max: usize) -> Result<Value> {
 fn unpack_as<T: for<'de> Deserialize<'de>>(bytes: &[u8], max: usize) -> Result<T> {
     scan(bytes, max)?;
     cbor2::from_slice(bytes).map_err(|_| Error::IntegrityFailed)
-}
-
-struct Scanner<'a> {
-    data: &'a [u8],
-    offset: usize,
-    nodes: usize,
-}
-
-impl Scanner<'_> {
-    fn header(&mut self) -> Result<(u8, u8, u64)> {
-        let first = *self.data.get(self.offset).ok_or(Error::IntegrityFailed)?;
-        self.offset += 1;
-        let (major, info) = (first >> 5, first & 31);
-        ensure(info < 28 && major != 6, Error::UnsupportedProtocol)?;
-        if info < 24 {
-            return Ok((major, info, info.into()));
-        }
-        let bytes = self.take(1 << (info - 24))?;
-        Ok((
-            major,
-            info,
-            bytes.iter().fold(0, |n, b| (n << 8) | u64::from(*b)),
-        ))
-    }
-
-    fn take(&mut self, size: u64) -> Result<&[u8]> {
-        let remaining = self.data.len() - self.offset;
-        ensure(size <= remaining as u64, Error::IntegrityFailed)?;
-        let start = self.offset;
-        self.offset += size as usize;
-        Ok(&self.data[start..self.offset])
-    }
-
-    fn item(&mut self, depth: usize) -> Result<()> {
-        self.nodes += 1;
-        ensure(
-            depth <= MAX_DEPTH && self.nodes <= MAX_NODES,
-            Error::QuotaExceeded,
-        )?;
-        let (major, info, argument) = self.header()?;
-        match major {
-            0 | 1 => Ok(()),
-            2 | 3 => self.take(argument).map(|_| ()),
-            4 => {
-                ensure(argument <= MAX_ITEMS, Error::QuotaExceeded)?;
-                (0..argument).try_for_each(|_| self.item(depth + 1))
-            }
-            5 => {
-                ensure(argument <= MAX_ITEMS, Error::QuotaExceeded)?;
-                let mut keys = BTreeSet::new();
-                for _ in 0..argument {
-                    let start = self.offset;
-                    self.item(depth + 1)?;
-                    ensure(
-                        keys.insert(&self.data[start..self.offset]),
-                        Error::IntegrityFailed,
-                    )?;
-                    self.item(depth + 1)?;
-                }
-                Ok(())
-            }
-            _ => ensure(matches!(info, 20..=22), Error::UnsupportedProtocol),
-        }
-    }
 }
 
 // ---------------------------------------------------------------------------

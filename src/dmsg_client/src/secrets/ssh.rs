@@ -1,13 +1,17 @@
 //! SSH wire validation and device-local key bindings. Private keys never leave core.
 use super::*;
+#[cfg(feature = "desktop")]
 use base64::{Engine, engine::general_purpose::STANDARD_NO_PAD};
+#[cfg(feature = "desktop")]
 use signature::{SignatureEncoding, Signer, Verifier};
 
 const BINDINGS: &str = "secret-ssh-bindings";
 /// Maximum wire frame, excluding its four-byte length.
+#[cfg(feature = "desktop")]
 pub const MAX_FRAME: usize = 256 * 1024;
 
 /// SSH length-prefixed string, with bounded checked slicing.
+#[cfg(feature = "desktop")]
 pub fn take<'a>(data: &mut &'a [u8]) -> Result<&'a [u8]> {
     let size = u32::from_be_bytes(
         data.get(..4)
@@ -22,6 +26,7 @@ pub fn take<'a>(data: &mut &'a [u8]) -> Result<&'a [u8]> {
 }
 
 /// Encode one public wire string.
+#[cfg(feature = "desktop")]
 pub fn put(out: &mut Vec<u8>, bytes: &[u8]) {
     out.extend_from_slice(&(bytes.len() as u32).to_be_bytes());
     out.extend_from_slice(bytes);
@@ -30,12 +35,16 @@ pub fn put(out: &mut Vec<u8>, bytes: &[u8]) {
 /// The verified remote host/session of an unforwarded connection.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SessionBinding {
+    #[cfg(feature = "desktop")]
     host: Vec<u8>,
+    #[cfg(feature = "desktop")]
     session: Vec<u8>,
+    #[cfg(feature = "desktop")]
     fingerprint: String,
 }
 
 /// Verify session-bind@openssh.com. A transport permits this only once per connection.
+#[cfg(feature = "desktop")]
 pub fn session_bind(frame: &[u8]) -> Result<SessionBinding> {
     ensure(frame.len() <= MAX_FRAME, Error::QuotaExceeded)?;
     let mut data = frame;
@@ -95,6 +104,7 @@ pub struct Purpose {
 }
 
 /// Accept only complete SSH publickey authentication or Git SSHSIG messages.
+#[cfg(feature = "desktop")]
 pub fn purpose(bytes: &[u8], public: &[u8], session: Option<&SessionBinding>) -> Result<Purpose> {
     ensure(bytes.len() <= MAX_FRAME, Error::QuotaExceeded)?;
     let mut p = Purpose {
@@ -196,6 +206,7 @@ pub struct Peer {
 pub(crate) struct Connection {
     peer: Peer,
     generation: u64,
+    #[cfg(feature = "desktop")]
     session: Option<SessionBinding>,
 }
 
@@ -218,6 +229,7 @@ pub struct SignPlan {
     pub session_generation: u64,
 }
 
+#[cfg(feature = "desktop")]
 fn private(value: &str) -> Result<ssh_key::PrivateKey> {
     let key = ssh_key::PrivateKey::from_openssh(value).map_err(|_| failure("SSH_KEY_INVALID"))?;
     ensure(!key.is_encrypted(), failure("SSH_KEY_PASSPHRASE_REQUIRED"))?;
@@ -238,6 +250,7 @@ impl Client {
     }
 
     /// Candidate SSH entries: unsupported keys remain visible with a stable reason.
+    #[cfg(feature = "desktop")]
     pub fn secret_ssh_keys(&self) -> Result<Value> {
         let mut rows = Vec::new();
         for mut entry in self.vault_list(&crate::vault::Filter::default())? {
@@ -262,6 +275,7 @@ impl Client {
     }
 
     /// Request activation for explicitly chosen purposes.
+    #[cfg(feature = "desktop")]
     pub fn secret_ssh_binding_request(
         &mut self,
         source: &str,
@@ -344,6 +358,7 @@ impl Client {
     }
 
     /// Register a verified local socket peer; no RPC exposes this method.
+    #[cfg(feature = "desktop")]
     pub fn secret_ssh_open(&mut self, peer: Peer) -> Result<String> {
         self.keys()?;
         ensure(self.ssh_connections.len() < 32, Error::QuotaExceeded)?;
@@ -360,6 +375,7 @@ impl Client {
     }
 
     /// Bind once, rejecting forwarded, duplicate and changed host sessions.
+    #[cfg(feature = "desktop")]
     pub fn secret_ssh_bind(&mut self, id: &str, frame: &[u8]) -> Result<()> {
         self.keys()?;
         if !self
@@ -385,6 +401,7 @@ impl Client {
     }
 
     /// A disconnected socket cannot be revived by a late decision.
+    #[cfg(feature = "desktop")]
     pub fn secret_ssh_close(&mut self, id: &str) {
         self.ssh_connections.remove(id);
         if self.keys.is_some() {
@@ -393,6 +410,7 @@ impl Client {
     }
 
     /// Enumerate explicitly enabled current keys. Locked callers receive an empty list.
+    #[cfg(feature = "desktop")]
     pub fn secret_ssh_identities(&self) -> Result<Vec<(Vec<u8>, String)>> {
         if self.keys.is_none() {
             return Ok(vec![]);
@@ -417,6 +435,7 @@ impl Client {
     }
 
     /// Request one signature; the transport holds bytes until approved or disconnected.
+    #[cfg(feature = "desktop")]
     pub fn secret_ssh_request(
         &mut self,
         connection: &str,
@@ -494,6 +513,7 @@ impl Client {
     }
 
     /// Sign once into the original connected transport; never a public owner/MCP RPC.
+    #[cfg(feature = "desktop")]
     pub fn secret_ssh_sign(&mut self, id: &str, connection: &str, bytes: &[u8]) -> Result<Vec<u8>> {
         let now = now_ms();
         let mut r = self.approval_record(id)?;

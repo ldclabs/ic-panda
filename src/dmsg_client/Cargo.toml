@@ -63,8 +63,8 @@ sha2.workspace = true
 sha3.workspace = true
 shake.workspace = true
 socket2 = "0.6"
-ssh-key = { workspace = true, features = ["std", "ed25519", "rsa", "p256", "p384", "p521"] }
-signature.workspace = true
+ssh-key = { workspace = true, features = ["std", "ed25519", "rsa", "p256", "p384", "p521"], optional = true }
+signature = { workspace = true, optional = true }
 subtle.workspace = true
 url.workspace = true
 zeroize.workspace = true
@@ -78,6 +78,9 @@ tokio-tungstenite = { workspace = true, features = [
 toml09.workspace = true
 
 [features]
+default = ["desktop"]
+# Desktop/CLI-only runtime capabilities (e.g. local SSH agent wire verification/signing).
+desktop = ["dep:ssh-key", "dep:signature"]
 # Offline unlocked clients for the tests of crates built on this one.
 testing = []
 

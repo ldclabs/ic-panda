@@ -465,6 +465,20 @@ fn hpke_open_with(
     .map_err(|_| Error::IntegrityFailed)
 }
 
+/// Directional 12-byte nonce (`direction || 0x000000 || sequence_be`) shared by
+/// ordered encrypted session channels (`transfer` and `nearby`).
+pub(crate) fn frame_nonce(direction: u8, sequence: u64) -> [u8; 12] {
+    let mut nonce = [0u8; 12];
+    nonce[0] = direction;
+    nonce[4..].copy_from_slice(&sequence.to_be_bytes());
+    nonce
+}
+
+/// Canonical AAD binding a session frame to its domain, session ID, direction and sequence.
+pub(crate) fn frame_aad(domain: &str, session: &[u8; 16], direction: u8, sequence: u64) -> Vec<u8> {
+    canonical(&(domain, serde_bytes::Bytes::new(session), direction, sequence))
+}
+
 /// AES-256-GCM of `plaintext` under a raw key and nonce, with `aad`: the
 /// frames of a device transfer, and the bridge page's requests in tests.
 pub fn aes_gcm_seal(key: &Key, nonce: &[u8; 12], plaintext: &[u8], aad: &[u8]) -> Vec<u8> {

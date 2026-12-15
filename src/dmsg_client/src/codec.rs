@@ -10,6 +10,7 @@ use candid::Principal;
 use cbor2::Value;
 use dmsg_types::{Error, Result, ensure, ensure_valid};
 use serde::{Serialize, de::DeserializeOwned};
+use std::collections::BTreeSet;
 use zeroize::Zeroizing;
 
 pub use dmsg_protocol::{canonical, canonical_into, digest, sha256};
@@ -87,6 +88,33 @@ pub(crate) fn validate(bytes: &[u8], max: usize) -> Result<()> {
         data: bytes,
         offset: 0,
         nodes: 0,
+        canonical: true,
+        max_depth: MAX_DEPTH,
+        max_nodes: MAX_NODES,
+        max_items: MAX_ITEMS,
+    };
+    scanner.item(0)?;
+    ensure(scanner.offset == bytes.len(), Error::IntegrityFailed)
+}
+
+/// Validate a bounded legacy CBOR item (definite lengths, no tags or floats,
+/// unique map keys without requiring canonical sorting or minimal integers).
+pub(crate) fn validate_legacy(
+    bytes: &[u8],
+    max: usize,
+    max_depth: usize,
+    max_nodes: usize,
+    max_items: u64,
+) -> Result<()> {
+    ensure(bytes.len() <= max, Error::QuotaExceeded)?;
+    let mut scanner = Scanner {
+        data: bytes,
+        offset: 0,
+        nodes: 0,
+        canonical: false,
+        max_depth,
+        max_nodes,
+        max_items,
     };
     scanner.item(0)?;
     ensure(scanner.offset == bytes.len(), Error::IntegrityFailed)
@@ -160,6 +188,10 @@ struct Scanner<'a> {
     data: &'a [u8],
     offset: usize,
     nodes: usize,
+    canonical: bool,
+    max_depth: usize,
+    max_nodes: usize,
+    max_items: u64,
 }
 
 impl Scanner<'_> {
@@ -168,13 +200,16 @@ impl Scanner<'_> {
         let first = *self.data.get(self.offset).ok_or(Error::IntegrityFailed)?;
         self.offset += 1;
         let (major, info) = (first >> 5, first & 31);
-        ensure(info < 28, Error::UnsupportedProtocol)?;
+        ensure(
+            info < 28 && (self.canonical || major != 6),
+            Error::UnsupportedProtocol,
+        )?;
         if info < 24 {
             return Ok((major, info, info.into()));
         }
         let bytes = self.take(1 << (info - 24))?;
         let argument = bytes.iter().fold(0, |n, b| (n << 8) | u64::from(*b));
-        if major < 7 {
+        if self.canonical && major < 7 {
             let minimal = match info {
                 24 => argument >= 24,
                 25 => argument > u8::MAX as u64,
@@ -197,39 +232,65 @@ impl Scanner<'_> {
 
     fn item(&mut self, depth: usize) -> Result<()> {
         self.nodes += 1;
-        ensure_valid(
-            depth <= MAX_DEPTH && self.nodes <= MAX_NODES,
-            "cbor nesting",
-        )?;
+        if self.canonical {
+            ensure_valid(
+                depth <= self.max_depth && self.nodes <= self.max_nodes,
+                "cbor nesting",
+            )?;
+        } else {
+            ensure(
+                depth <= self.max_depth && self.nodes <= self.max_nodes,
+                Error::QuotaExceeded,
+            )?;
+        }
         let (major, info, argument) = self.header()?;
         match major {
             0 => Ok(()),
-            1 => ensure_valid(argument < 1 << 63, "cbor integer range"),
+            1 if self.canonical => ensure_valid(argument < 1 << 63, "cbor integer range"),
+            1 => Ok(()),
             2 => self.take(argument).map(|_| ()),
             3 => {
+                let canonical = self.canonical;
                 let bytes = self.take(argument)?;
-                std::str::from_utf8(bytes)
-                    .map(|_| ())
-                    .map_err(|_| Error::IntegrityFailed)
+                if canonical {
+                    std::str::from_utf8(bytes)
+                        .map(|_| ())
+                        .map_err(|_| Error::IntegrityFailed)
+                } else {
+                    Ok(())
+                }
             }
             4 => {
-                ensure(argument <= MAX_ITEMS, Error::QuotaExceeded)?;
+                ensure(argument <= self.max_items, Error::QuotaExceeded)?;
                 (0..argument).try_for_each(|_| self.item(depth + 1))
             }
             5 => {
-                ensure(argument <= MAX_ITEMS, Error::QuotaExceeded)?;
-                let mut previous: Option<(usize, usize)> = None;
-                for _ in 0..argument {
-                    let start = self.offset;
-                    self.item(depth + 1)?;
-                    if let Some((a, b)) = previous {
+                ensure(argument <= self.max_items, Error::QuotaExceeded)?;
+                if self.canonical {
+                    let mut previous: Option<(usize, usize)> = None;
+                    for _ in 0..argument {
+                        let start = self.offset;
+                        self.item(depth + 1)?;
+                        if let Some((a, b)) = previous {
+                            ensure(
+                                self.data[a..b] < self.data[start..self.offset],
+                                Error::IntegrityFailed,
+                            )?;
+                        }
+                        previous = Some((start, self.offset));
+                        self.item(depth + 1)?;
+                    }
+                } else {
+                    let mut keys = BTreeSet::new();
+                    for _ in 0..argument {
+                        let start = self.offset;
+                        self.item(depth + 1)?;
                         ensure(
-                            self.data[a..b] < self.data[start..self.offset],
+                            keys.insert(&self.data[start..self.offset]),
                             Error::IntegrityFailed,
                         )?;
+                        self.item(depth + 1)?;
                     }
-                    previous = Some((start, self.offset));
-                    self.item(depth + 1)?;
                 }
                 Ok(())
             }

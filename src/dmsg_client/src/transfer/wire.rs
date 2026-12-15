@@ -6,11 +6,13 @@
 
 use super::{Category, DOMAIN, Entry, SessionId};
 use crate::codec::{canonical, decode, decode_local};
-use crate::crypto::{aes_cipher, aes_gcm_open_with_cipher, aes_gcm_seal_with_cipher};
+use crate::crypto::{
+    aes_cipher, aes_gcm_open_with_cipher, aes_gcm_seal_with_cipher, frame_aad, frame_nonce,
+};
 use aes_gcm::Aes256Gcm;
 use dmsg_types::{AccountId, Ed25519Signature, Error, Hash, Result, ensure};
 use serde::{Deserialize, Serialize};
-use serde_bytes::{ByteArray, ByteBuf, Bytes};
+use serde_bytes::{ByteArray, ByteBuf};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use zeroize::Zeroizing;
 
@@ -165,17 +167,6 @@ pub(super) const SENDER: u8 = 0;
 /// The receiver's direction.
 pub(super) const RECEIVER: u8 = 1;
 
-fn nonce(direction: u8, sequence: u64) -> [u8; 12] {
-    let mut nonce = [0; 12];
-    nonce[0] = direction;
-    nonce[4..].copy_from_slice(&sequence.to_be_bytes());
-    nonce
-}
-
-fn aad(session: &SessionId, direction: u8, sequence: u64) -> Vec<u8> {
-    canonical(&(DOMAIN, Bytes::new(session), direction, sequence))
-}
-
 /// Seal `body` as the frame `sequence` of `direction`.
 #[cfg(test)]
 pub(super) fn seal(
@@ -199,9 +190,9 @@ fn seal_with_cipher(
     ensure(plain.len() <= MAX_BODY, Error::QuotaExceeded)?;
     Ok(aes_gcm_seal_with_cipher(
         cipher,
-        &nonce(direction, sequence),
+        &frame_nonce(direction, sequence),
         &plain,
-        &aad(session, direction, sequence),
+        &frame_aad(DOMAIN, session, direction, sequence),
     ))
 }
 
@@ -226,9 +217,9 @@ fn open_with_cipher(
 ) -> Result<Body> {
     let plain = aes_gcm_open_with_cipher(
         cipher,
-        &nonce(direction, sequence),
+        &frame_nonce(direction, sequence),
         sealed,
-        &aad(session, direction, sequence),
+        &frame_aad(DOMAIN, session, direction, sequence),
     )?;
     let body: Body = decode_local(&plain, MAX_BODY)?;
     // Large binary variants have no optional/defaulted fields, so canonical

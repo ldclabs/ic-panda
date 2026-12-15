@@ -4,7 +4,9 @@
 
 use super::{FORMAT, FORMAT_V2, MAX_BODY, MAX_HANDSHAKE_FRAME};
 use crate::codec::{canonical, decode, decode_local, digest};
-use crate::crypto::{aes_cipher, aes_gcm_open_with_cipher, aes_gcm_seal_with_cipher};
+use crate::crypto::{
+    aes_cipher, aes_gcm_open_with_cipher, aes_gcm_seal_with_cipher, frame_aad, frame_nonce,
+};
 use aes_gcm::Aes256Gcm;
 use crate::pqc::{
     XWING_ENC_LEN, XWING_PUBLIC_LEN, XWING_SEED_LEN, xwing_decaps, xwing_public,
@@ -579,17 +581,6 @@ pub enum Body {
     },
 }
 
-fn frame_nonce(direction: u8, sequence: u64) -> [u8; 12] {
-    let mut nonce = [0u8; 12];
-    nonce[0] = direction;
-    nonce[4..].copy_from_slice(&sequence.to_be_bytes());
-    nonce
-}
-
-fn frame_aad(sid: &[u8; 16], direction: u8, sequence: u64) -> Vec<u8> {
-    canonical(&(FRAME_DOMAIN, Bytes::new(sid), direction, sequence))
-}
-
 /// Seal a frame body for `direction` and `sequence`.
 pub fn seal_frame(
     key: &[u8; 32],
@@ -614,7 +605,7 @@ fn seal_frame_with_cipher(
         cipher,
         &frame_nonce(direction, sequence),
         &plain,
-        &frame_aad(sid, direction, sequence),
+        &frame_aad(FRAME_DOMAIN, sid, direction, sequence),
     ))
 }
 
@@ -640,7 +631,7 @@ fn open_frame_with_cipher(
         cipher,
         &frame_nonce(direction, sequence),
         sealed,
-        &frame_aad(sid, direction, sequence),
+        &frame_aad(FRAME_DOMAIN, sid, direction, sequence),
     )?;
     let body: Body = decode_local(&plain, MAX_BODY)?;
     // `Chunk` carries up to 1 MiB of bytes and has no optional fields, so

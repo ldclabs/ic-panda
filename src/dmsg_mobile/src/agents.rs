@@ -17,7 +17,7 @@ pub fn valid_agent_capability(capability: String) -> bool {
 #[uniffi::export]
 impl MobileEngine {
     pub async fn agents(&self) -> Result<ObjectSnapshot> {
-        self.object(|c| Box::pin(async { c.agent_list() })).await
+        self.object_sync(|c| c.agent_list()).await
     }
 
     pub async fn hosted_agent_quota(&self) -> Result<ObjectSnapshot> {
@@ -33,10 +33,8 @@ impl MobileEngine {
     }
 
     pub async fn pause_agent(&self, label: String, paused: bool) -> Result<ObjectSnapshot> {
-        self.object(move |c| {
-            Box::pin(async move { c.agent_pause(&label, paused).map(|a| a.view()) })
-        })
-        .await
+        self.object_sync(move |c| c.agent_pause(&label, paused).map(|a| a.view()))
+            .await
     }
 
     pub async fn remove_agent(&self, label: String) -> Result<ObjectSnapshot> {
@@ -51,8 +49,7 @@ impl MobileEngine {
     }
 
     pub async fn agent_grants(&self) -> Result<ObjectSnapshot> {
-        self.object(|c| Box::pin(async { c.capability_grants() }))
-            .await
+        self.object_sync(|c| c.capability_grants()).await
     }
 
     pub async fn request_agent_permissions(
@@ -61,14 +58,12 @@ impl MobileEngine {
         capabilities: Vec<String>,
         days: u64,
     ) -> Result<ObjectSnapshot> {
-        self.object(move |c| {
-            Box::pin(async move { c.capability_request(&label, capabilities, Some(days)) })
-        })
-        .await
+        self.object_sync(move |c| c.capability_request(&label, capabilities, Some(days)))
+            .await
     }
 
     pub async fn revoke_agent_permissions(&self, id: String) -> Result<ObjectSnapshot> {
-        self.object(move |c| Box::pin(async move { c.capability_revoke("gui", &id) }))
+        self.object_sync(move |c| c.capability_revoke("gui", &id))
             .await
     }
 

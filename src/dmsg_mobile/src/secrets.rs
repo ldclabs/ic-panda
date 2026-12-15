@@ -271,12 +271,12 @@ impl MobileEngine {
     }
 
     pub async fn secret_shares(&self) -> Result<ObjectSnapshot> {
-        self.object(|c| Box::pin(async { c.secret_shares() })).await
+        self.object_sync(|c| c.secret_shares()).await
     }
 
     /// The UI must set include_link only for an explicit owner reveal/copy/share.
     pub async fn secret_share(&self, id: String, include_link: bool) -> Result<ObjectSnapshot> {
-        self.object(move |c| Box::pin(async move { c.secret_share_get(&id, include_link) }))
+        self.object_sync(move |c| c.secret_share_get(&id, include_link))
             .await
     }
 
@@ -305,37 +305,31 @@ impl MobileEngine {
     }
 
     pub async fn secret_health(&self) -> Result<ObjectSnapshot> {
-        self.object(|c| Box::pin(async { c.secret_health() })).await
+        self.object_sync(|c| c.secret_health()).await
     }
 
     pub async fn secret_health_dismiss(&self, id: String) -> Result<ObjectSnapshot> {
-        self.object(move |c| Box::pin(async move { c.secret_health_dismiss(&id) }))
+        self.object_sync(move |c| c.secret_health_dismiss(&id))
             .await
     }
 
     pub async fn secret_references(&self, reference: String) -> Result<ObjectSnapshot> {
-        self.object(move |c| {
-            Box::pin(async move { c.secret_references(&SecretRef::parse(&reference)?) })
-        })
-        .await
+        self.object_sync(move |c| c.secret_references(&SecretRef::parse(&reference)?))
+            .await
     }
 
     pub async fn secret_rotations(&self) -> Result<ObjectSnapshot> {
-        self.object(|c| {
-            Box::pin(async { Ok(json!({"rotations":c.secret_rotations()?,"device_local":true})) })
-        })
-        .await
+        self.object_sync(|c| Ok(json!({"rotations":c.secret_rotations()?,"device_local":true})))
+            .await
     }
 
     pub async fn secret_rotation_create(&self, reference: String) -> Result<ObjectSnapshot> {
-        self.object(move |c| {
-            Box::pin(async move { c.secret_rotation_create(SecretRef::parse(&reference)?) })
-        })
-        .await
+        self.object_sync(move |c| c.secret_rotation_create(SecretRef::parse(&reference)?))
+            .await
     }
 
     pub async fn secret_rotation_dependencies(&self, id: String) -> Result<ObjectSnapshot> {
-        self.object(move |c| Box::pin(async move { c.secret_rotation_dependencies(&id) }))
+        self.object_sync(move |c| c.secret_rotation_dependencies(&id))
             .await
     }
 
@@ -345,10 +339,8 @@ impl MobileEngine {
         step: String,
         dependencies_digest: Option<String>,
     ) -> Result<ObjectSnapshot> {
-        self.object(move |c| {
-            Box::pin(
-                async move { c.secret_rotation_update(&id, &step, dependencies_digest.as_deref()) },
-            )
+        self.object_sync(move |c| {
+            c.secret_rotation_update(&id, &step, dependencies_digest.as_deref())
         })
         .await
     }
@@ -358,19 +350,17 @@ impl MobileEngine {
         before: Option<String>,
         limit: u32,
     ) -> Result<ObjectSnapshot> {
-        self.object(move |c| {
-            Box::pin(async move { c.secret_activity(before.as_deref(), limit as usize) })
-        })
-        .await
+        self.object_sync(move |c| c.secret_activity(before.as_deref(), limit as usize))
+            .await
     }
 
     pub async fn secret_activity_cancel(&self, id: String) -> Result<ObjectSnapshot> {
-        self.object(move |c| Box::pin(async move { c.secret_activity_cancel(&id) }))
+        self.object_sync(move |c| c.secret_activity_cancel(&id))
             .await
     }
 
     pub async fn secret_activity_reviewed(&self, id: String) -> Result<ObjectSnapshot> {
-        self.object(move |c| Box::pin(async move { c.secret_activity_reviewed(&id) }))
+        self.object_sync(move |c| c.secret_activity_reviewed(&id))
             .await
     }
 }

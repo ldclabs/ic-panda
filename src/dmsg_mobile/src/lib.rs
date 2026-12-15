@@ -252,6 +252,21 @@ impl MobileEngine {
         Ok(ObjectSnapshot { generation, json })
     }
 
+    /// Run a synchronous client step and serialize its snapshot without boxing an async future.
+    async fn object_sync<T: serde::Serialize + Send + 'static>(
+        &self,
+        work: impl FnOnce(&mut Client) -> dmsg_types::Result<T> + Send + 'static,
+    ) -> Result<ObjectSnapshot> {
+        let generation = self.host.generation();
+        let json = self
+            .host
+            .with(move |c| {
+                serde_json::to_string(&work(c)?).map_err(|_| Error::IntegrityFailed)
+            })
+            .await?;
+        Ok(ObjectSnapshot { generation, json })
+    }
+
     /// Fence old UI handles before renewal, including a failed attempt. The
     /// transition's Hold keeps signing and network work outside the client.
     async fn transition_with_login(&self) -> Result<session::Transition> {
