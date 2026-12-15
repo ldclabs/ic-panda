@@ -343,7 +343,7 @@ private fun packageFieldTitle(field: PackageField): String = field.label.ifBlank
                     SelectionContainer { Text(link, style = MaterialTheme.typography.bodySmall.code()) }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         CopyButton(str(R.string.text_copy_link_8e702f5), key = link) { client.clipboard.copy(link) }
-                        TextButton(onClick = { client.beginExternalInteraction(); context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link), null)) }) {
+                        TextButton(onClick = { context.sharePlainText(client, link) }) {
                             Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_share_link_b335ffa))
                         }
                         TextButton(onClick = { client.secretSharing.hideLink(id) }) { Text(str(R.string.text_hide_d2e660d)) }

@@ -305,8 +305,8 @@ class ClientController internal constructor(private val application: Application
         val root = engine ?: return
         if (suppressAutomaticUnlock) automaticUnlock.suppress()
         clipboard.clearOwned()
-        if (after != null) afterLock = after
         if (controlBusy) return
+        if (after != null) afterLock = after
         controlBusy = true
         val cleanupFiles = files?.fenceIO()
         val session = sessions.snapshot
@@ -326,7 +326,7 @@ class ClientController internal constructor(private val application: Application
         bindingReturn = null
         operations.cancelAll()
         messages.suspend()
-        clearPrivate(false)
+        clearPrivate(!appForeground)
         pendingLogin = false; bindingLogin = false
         mutable.update { it.copy(busy = true) }
         scope.launch {

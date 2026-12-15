@@ -160,11 +160,7 @@ import java.security.MessageDigest
             DeviceFingerprint(key)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = {
-                client.beginExternalInteraction()
-                val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, token)
-                context.startActivity(Intent.createChooser(intent, null))
-            }) { Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.pair_share_request)) }
+            TextButton(onClick = { context.sharePlainText(client, token) }) { Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.pair_share_request)) }
             CopyButton(str(R.string.text_copy_request_b707c92), key = token) { client.clipboard.copy(token) }
         }
     }

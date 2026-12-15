@@ -6,9 +6,11 @@ import android.view.MotionEvent
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import java.io.ByteArrayInputStream
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -39,6 +41,7 @@ import java.net.URI
 import net.dmsg.android.R
 import net.dmsg.android.core.*
 import net.dmsg.android.platform.IncomingShareStore
+import net.dmsg.android.platform.safeWebUrl
 import net.dmsg.android.platform.str
 import net.dmsg.android.ui.kit.ListRow
 
@@ -65,8 +68,7 @@ internal val LocalMailPickers = staticCompositionLocalOf<MailPickers> { error("M
     } else ListRow(file.filename, supporting = size, icon = Icons.Outlined.SaveAlt) { pickers.saveFile(file) }
 }
 
-internal fun mailWebUrl(raw: String): String? = runCatching { URI(raw) }.getOrNull()
-    ?.takeIf { it.scheme?.lowercase() in setOf("http", "https") && !it.host.isNullOrBlank() && it.userInfo == null }?.toASCIIString()
+internal fun mailWebUrl(raw: String): String? = safeWebUrl(raw)
 
 @Composable private fun mailBrowser(client: ClientController): (String) -> Unit {
     val context = LocalContext.current
@@ -215,11 +217,22 @@ internal fun mailWebUrl(raw: String): String? = runCatching { URI(raw) }.getOrNu
                     cacheMode = WebSettings.LOAD_NO_CACHE
                     textZoom = zoom
                 }
-                CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
+                val web = this
+                CookieManager.getInstance().apply {
+                    setAcceptCookie(false)
+                    setAcceptThirdPartyCookies(web, false)
+                }
                 webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                         if (request.isForMainFrame && request.hasGesture()) open(request.url.toString())
                         return true
+                    }
+                    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                        val uri = request.url ?: return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
+                        val scheme = uri.scheme?.lowercase()
+                        val allowed = scheme == "about" || scheme == "data" ||
+                            (remote && scheme == "https" && !uri.host.isNullOrBlank() && uri.userInfo == null && request.method.equals("GET", ignoreCase = true))
+                        return if (allowed) null else WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
                     }
                 }
                 loadDataWithBaseURL(null, document, "text/html", "utf-8", null)

@@ -165,7 +165,7 @@ class DeviceDiscovery(context: Context) {
         var listener: NsdManager.DiscoveryListener? = null
 
         fun update(source: NsdServiceInfo, resolved: NsdServiceInfo?) {
-            synchronized(lock) {
+            val snapshot = synchronized(lock) {
                 val id = key(source)
                 if (closed.get() || found[id] !== source) return
                 routes.remove(id)
@@ -177,8 +177,9 @@ class DeviceDiscovery(context: Context) {
                         DiscoveredPeer(resolved.serviceName, alias, hint, host, resolved.port.toUShort(), "lan", supportsPq = false)
                     } }
                 }
-                onPeers(routes.values.flatten())
+                routes.values.flatten()
             }
+            onPeers(snapshot)
         }
 
         fun pumpLegacy() {
@@ -233,12 +234,14 @@ class DeviceDiscovery(context: Context) {
                 override fun onStartDiscoveryFailed(type: String, code: Int) { stop() }
                 override fun onServiceLost(info: NsdServiceInfo) {
                     val id = key(info)
+                    var snapshot: List<DiscoveredPeer>? = null
                     val registered = synchronized(lock) {
                         found.remove(id)
                         pendingLegacy.removeAll { key(it) == id }
-                        if (routes.remove(id) != null && !closed.get()) onPeers(routes.values.flatten())
+                        if (routes.remove(id) != null && !closed.get()) snapshot = routes.values.flatten()
                         callbacks.remove(id)
                     }
+                    snapshot?.let(onPeers)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && registered is NsdManager.ServiceInfoCallback) {
                         runCatching { nsd.unregisterServiceInfoCallback(registered) }
                     }
@@ -260,13 +263,15 @@ class DeviceDiscovery(context: Context) {
                             override fun onServiceLost() = update(info, null)
                             override fun onServiceInfoCallbackUnregistered() = Unit
                         }
+                        var denied = false
                         synchronized(lock) {
                             if (closed.get() || found[id] !== info) return
                             callbacks[id] = cb
                             try { nsd.registerServiceInfoCallback(info, executor, cb) }
-                            catch (_: SecurityException) { onDenied() }
+                            catch (_: SecurityException) { found.remove(id); callbacks.remove(id); denied = true }
                             catch (_: Exception) { found.remove(id); callbacks.remove(id) }
                         }
+                        if (denied) onDenied()
                     } else {
                         synchronized(lock) { pendingLegacy.addLast(info) }
                         pumpLegacy()

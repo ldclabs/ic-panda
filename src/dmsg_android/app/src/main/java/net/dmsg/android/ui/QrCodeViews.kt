@@ -239,7 +239,7 @@ import java.util.concurrent.atomic.AtomicBoolean
                         DetailCard {
                             Text(str(R.string.text_camera_access_is_unavailable_paste_the_code_choose_an_image_or_al_224dd63), style = MaterialTheme.typography.bodyMedium)
                             OutlinedButton(
-                                onClick = { beforePermission(); context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))) },
+                                onClick = { beforePermission(); runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))) } },
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Icon(Icons.Outlined.Settings, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_open_settings_214dbbf))

@@ -73,8 +73,7 @@ import net.dmsg.core.WalletChange
                             Text(str(R.string.text_review_cosigning_on_this_device_43f69ff))
                         } else Text(str(R.string.text_this_device_has_no_matching_cosigner_key_b3c2786), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (signing.collected > 0u) OutlinedButton(onClick = {
-                            client.beginExternalInteraction()
-                            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, signing.packet) }, null))
+                            context.sharePlainText(client, signing.packet)
                         }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_share_signature_packet_5b2b8a4)) }
                         OutlinedTextField(packet, { if (it.length <= 256 * 1024) packet = it }, Modifier.fillMaxWidth().revealFocusedInput(), label = { Text(str(R.string.text_signature_packet_from_another_device_cbbf123)) }, minLines = 2, maxLines = 5)
                         OutlinedButton(onClick = { client.wallets.importPacket(wallet, id, value.plans, packet.trim()) }, enabled = !working && packet.isNotBlank(), modifier = Modifier.fillMaxWidth()) {

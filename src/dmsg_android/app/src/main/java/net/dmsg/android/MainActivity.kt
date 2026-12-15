@@ -18,7 +18,9 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import net.dmsg.android.core.LoginCallback
+import net.dmsg.android.platform.InternalIntents
 import net.dmsg.android.platform.RecentsPrivacy
+import net.dmsg.android.platform.safeWebUrl
 import net.dmsg.android.ui.DMsgApp
 
 class MainActivity : ComponentActivity() {
@@ -54,16 +56,23 @@ class MainActivity : ComponentActivity() {
         ContextCompat.registerReceiver(this, screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
         setContent {
             DMsgApp(client,
-                browser = { url -> CustomTabsIntent.Builder().build().launchUrl(this, Uri.parse(url)) },
+                browser = { url ->
+                    val safe = safeWebUrl(url)
+                    if (safe == null) client.showError("INVALID_LINK")
+                    else runCatching { CustomTabsIntent.Builder().build().launchUrl(this, Uri.parse(safe)) }
+                        .onFailure { client.showError("UNAVAILABLE") }
+                },
                 openLogin = ::openLogin,
                 share = { file, mime ->
                     client.beginExternalInteraction()
-                    val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
-                    startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
-                        type = mime.ifBlank { "application/octet-stream" }
-                        putExtra(Intent.EXTRA_STREAM, uri)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }, null))
+                    runCatching {
+                        val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
+                        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                            type = mime.ifBlank { "application/octet-stream" }
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }, null))
+                    }.onFailure { client.showError("UNAVAILABLE") }
                 })
         }
         holdSplashWhileStarting()
@@ -87,7 +96,9 @@ class MainActivity : ComponentActivity() {
     }
 
     internal fun openLogin(url: String) {
-        val uri = Uri.parse(url)
+        val safe = safeWebUrl(url)?.takeIf { it.startsWith("https://", ignoreCase = true) }
+            ?: throw IllegalStateException("INVALID_LINK")
+        val uri = Uri.parse(safe)
         val browser = CustomTabsClient.getPackageName(this, null)
         if (browser != null && CustomTabsClient.isAuthTabSupported(this, browser)) {
             val tab = AuthTabIntent.Builder().build()
@@ -115,11 +126,18 @@ class MainActivity : ComponentActivity() {
             return
         }
         if (intent.action == net.dmsg.android.platform.SystemNotices.OPEN) {
-            val route = runCatching { if (intent.getIntExtra("version", 0) == 1) net.dmsg.android.core.NoticeRoute.parse(intent.getStringExtra("route")) else null }.getOrNull()
-            if (route != null) client.requestNotice(route) else client.showError("INVALID_LINK")
+            if (InternalIntents.verified(this, intent)) {
+                val route = runCatching { if (intent.getIntExtra("version", 0) == 1) net.dmsg.android.core.NoticeRoute.parse(intent.getStringExtra("route")) else null }.getOrNull()
+                if (route != null) client.requestNotice(route) else client.showError("INVALID_LINK")
+            }
             callback = null; setIntent(Intent(this, MainActivity::class.java)); return
         }
-        if (intent.action == net.dmsg.android.platform.CipherTransferService.OPEN) client.requestWorkspace(net.dmsg.android.core.WorkspaceLink("transfers"))
+        if (intent.action == net.dmsg.android.platform.CipherTransferService.OPEN) {
+            if (InternalIntents.verified(this, intent)) {
+                client.requestWorkspace(net.dmsg.android.core.WorkspaceLink("transfers"))
+            }
+            callback = null; setIntent(Intent(this, MainActivity::class.java)); return
+        }
         callback = intent.dataString?.takeIf { it.length <= 96 * 1024 }
         intent.data = null
         setIntent(Intent(intent).setData(null))

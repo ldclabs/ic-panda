@@ -28,11 +28,24 @@ class GooglePlayBilling(private val context: Context, private val store: PlayPur
     private val cancelledBindings = mutableSetOf<String>()
     private val billing by lazy {
         BillingClient.newBuilder(context.applicationContext).setListener { result, purchases ->
-            val originalOwner = launchOwner
-            val originalSelection = launchSelection
-            launchOwner = null
-            launchSelection = null
             scope.launch {
+                val activeOwner = launchOwner
+                val activeSelection = launchSelection
+                val matchesLaunch = activeSelection != null && (
+                    result.responseCode != BillingClient.BillingResponseCode.OK ||
+                        purchases.isNullOrEmpty() ||
+                        purchases.any { p ->
+                            p.products.singleOrNull() == activeSelection.product ||
+                                p.accountIdentifiers?.obfuscatedAccountId?.takeIf { it.isNotEmpty() } == activeOwner?.binding
+                        }
+                    )
+                val originalOwner = if (matchesLaunch) activeOwner else null
+                val originalSelection = if (matchesLaunch) activeSelection else null
+                if (matchesLaunch) {
+                    launchOwner = null
+                    launchSelection = null
+                }
+                val stillLaunching = !matchesLaunch && mutable.value.launching
                 try {
                     if (result.responseCode == BillingClient.BillingResponseCode.OK && purchases != null) {
                         var knownCount = 0
@@ -44,17 +57,17 @@ class GooglePlayBilling(private val context: Context, private val store: PlayPur
                         if (converted.isNotEmpty()) {
                             withContext(Dispatchers.IO) { converted.forEach { store.enqueue(it, originalOwner) } }
                             owned = owned.filterNot { old -> converted.any { it.id == old.id } } + converted
-                            publish(false, if (converted.any { it.pending }) "pending" else "received", originalOwner?.binding ?: converted.singleOrNull()?.binding)
+                            publish(stillLaunching, if (converted.any { it.pending }) "pending" else "received", originalOwner?.binding ?: converted.singleOrNull()?.binding)
                             if (knownCount != purchases.size) runCatching { restore() }
                         } else if (knownCount != purchases.size) {
                             val restored = restore()
-                            publish(false, if (restored.any { it.pending }) "pending" else "received", originalOwner?.binding ?: restored.singleOrNull()?.binding)
+                            publish(stillLaunching, if (restored.any { it.pending }) "pending" else "received", originalOwner?.binding ?: restored.singleOrNull()?.binding)
                         } else {
-                            publish(false, "received", originalOwner?.binding)
+                            publish(stillLaunching, "received", originalOwner?.binding)
                         }
-                    } else publish(false, billingEvent(result.responseCode), originalOwner?.binding)
+                    } else publish(stillLaunching, billingEvent(result.responseCode), originalOwner?.binding)
                 } catch (cancelled: CancellationException) { throw cancelled }
-                catch (error: Throwable) { publish(false, playListenerError(error), originalOwner?.binding) }
+                catch (error: Throwable) { publish(stillLaunching, playListenerError(error), originalOwner?.binding) }
             }
         }.enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build()).enableAutoServiceReconnection().build()
     }

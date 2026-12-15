@@ -28,11 +28,13 @@ class ExportKeyVault(private val context: Context, private val prompts: Presence
         }
         try {
             val strongBox = preferStrongBox(context.packageManager.hasSystemFeature("android.hardware.strongbox_keystore"), authenticated = true, biometryOnly = header.biometryOnly)
-            val pair = if (strongBox) {
-                try { generate(true) }
-                catch (_: StrongBoxUnavailableException) { generate(false) }
-                catch (_: ProviderException) { generate(false) }
-            } else generate(false)
+            val pair = synchronized(store) {
+                if (strongBox) {
+                    try { generate(true) }
+                    catch (_: StrongBoxUnavailableException) { generate(false) }
+                    catch (_: ProviderException) { generate(false) }
+                } else generate(false)
+            }
             checkedKey(header)
             val key = ByteArray(32).also(SecureRandom()::nextBytes)
             val payload = MessageDigest.getInstance("SHA-256").digest(header.binding()) + key
@@ -41,11 +43,11 @@ class ExportKeyVault(private val context: Context, private val prompts: Presence
                 val wrapped = Cipher.getInstance("RSA/ECB/OAEPPadding").run { init(Cipher.ENCRYPT_MODE, public, oaep); doFinal(payload) }
                 return ExportWrappedKey(key.copyOf(), wrapped)
             } finally { key.fill(0); payload.fill(0) }
-        } catch (error: Throwable) { store.deleteEntry(alias); throw error }
+        } catch (error: Throwable) { synchronized(store) { store.deleteEntry(alias) }; throw error }
     }
     private fun authenticators(header: ExportHeader) = if (header.biometryOnly) KeyProperties.AUTH_BIOMETRIC_STRONG else KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL
     private fun checkedKey(header: ExportHeader): Pair<PrivateKey, KeyInfo> {
-        val key = store.getKey(alias(header), null) as? PrivateKey ?: error("EXPORT_KEY_UNAVAILABLE")
+        val key = synchronized(store) { store.getKey(alias(header), null) as? PrivateKey } ?: error("EXPORT_KEY_UNAVAILABLE")
         val info = KeyFactory.getInstance("RSA", "AndroidKeyStore").getKeySpec(key, KeyInfo::class.java)
         check(isHardwareSecurityLevel(info.securityLevel)) { "HARDWARE_UNAVAILABLE" }
         check(info.isUserAuthenticationRequired && info.userAuthenticationValidityDurationSeconds <= 0 && info.userAuthenticationType == authenticators(header)) { "INTEGRITY_FAILED" }
@@ -72,7 +74,7 @@ class ExportKeyVault(private val context: Context, private val prompts: Presence
             return plain.copyOfRange(32, 64)
         } finally { plain.fill(0) }
     }
-    override fun remove(header: ExportHeader) { store.deleteEntry(alias(header)) }
+    override fun remove(header: ExportHeader) { synchronized(store) { store.deleteEntry(alias(header)) } }
 }
 
 fun systemExports(context: Context, purpose: ExportPurpose, prompts: PresencePrompts? = null) =

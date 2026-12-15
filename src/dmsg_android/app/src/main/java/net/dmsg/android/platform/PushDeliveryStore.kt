@@ -1,7 +1,6 @@
 package net.dmsg.android.platform
 
 import android.content.Context
-import android.util.AtomicFile
 import net.dmsg.android.core.*
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -10,12 +9,13 @@ import java.io.File
 import java.time.Instant
 
 /** Independent, non-secret receiver policy. Never opens a workspace or content root. */
-class PushDeliveryStore(context: Context) {
+class PushDeliveryStore internal constructor(private val file: File) {
+    constructor(context: Context) : this(File(context.noBackupFilesDir, "push-delivery-v1.json"))
+
     data class Lease(val account: String, val installation: String, val registration: String, val revision: ULong, val expires: Long, val tokenHash: String, val preferences: NoticePreferences)
-    private val file = AtomicFile(File(context.noBackupFilesDir, "push-delivery-v1.json"))
     private fun read(): JSONObject = runCatching {
-        require(file.baseFile.length() <= MAX_BYTES)
-        JSONObject(file.openRead().use { it.readBytes().toString(Charsets.UTF_8) }).also {
+        require(file.isFile && file.length() <= MAX_BYTES)
+        JSONObject(file.readBytes().toString(Charsets.UTF_8)).also {
             require(it.getInt("version") == 1 && it.getJSONObject("leases").length() <= 16)
         }
     }.getOrElse { JSONObject().put("version", 1).put("sequence", 0L).put("armed", false).put("blocked", true).put("leases", JSONObject()).put("events", JSONObject()).put("pending", JSONObject()).put("suspended", JSONObject()) }
@@ -24,9 +24,8 @@ class PushDeliveryStore(context: Context) {
         value.put("written", System.currentTimeMillis())
         val bytes = value.toString().toByteArray()
         require(bytes.size <= MAX_BYTES) { "PUSH_STATE_LIMIT" }
-        val stream = file.startWrite()
-        try { stream.write(bytes); file.finishWrite(stream) }
-        catch (error: Throwable) { file.failWrite(stream); throw error }
+        file.parentFile?.mkdirs()
+        PrivateFiles.atomicWrite(file, bytes)
     }
     fun sequence(): Long = synchronized(lock) { read().getLong("sequence") }
     fun consented(): Boolean = synchronized(lock) { read().optBoolean("armed") }
@@ -71,32 +70,43 @@ class PushDeliveryStore(context: Context) {
         }
         write(s)
     }
-    fun permitted(value: RemoteNotice, now: Long = System.currentTimeMillis()): Boolean = synchronized(lock) {
-        val s = read()
-        if (!s.optBoolean("armed") || s.optBoolean("blocked", true) || now < s.optLong("written", now) - 60000 || value.expires <= now) return@synchronized false
+    private fun permittedLease(s: JSONObject, value: RemoteNotice, now: Long): Lease? {
+        if (!s.optBoolean("armed") || s.optBoolean("blocked", true) || now < s.optLong("written", now) - 60000 || value.expires <= now) return null
         val rows = s.getJSONObject("leases")
-        val lease = rows.keys().asSequence().mapNotNull { decodeLease(it, rows.getJSONObject(it)) }.firstOrNull { it.registration == value.registration } ?: return@synchronized false
-        if (s.optJSONObject("pending")?.optBoolean(lease.account) == true) return@synchronized false
-        if (lease.expires <= now || !value.route.value.startsWith(lease.installation)) return@synchronized false
-        val global = runCatching { parseNoticeGlobal(Json.parseToJsonElement(s.getJSONObject("global").toString()).jsonObject) }.getOrNull() ?: return@synchronized false
-        global.enabled && global.pausedUntil?.let { it > now.toULong() } != true &&
+        val lease = rows.keys().asSequence().mapNotNull { decodeLease(it, rows.getJSONObject(it)) }.firstOrNull { it.registration == value.registration } ?: return null
+        if (s.optJSONObject("pending")?.optBoolean(lease.account) == true) return null
+        if (lease.expires <= now || !value.route.value.startsWith(lease.installation)) return null
+        val global = runCatching { parseNoticeGlobal(Json.parseToJsonElement(s.getJSONObject("global").toString()).jsonObject) }.getOrNull() ?: return null
+        val allowed = global.enabled && global.pausedUntil?.let { it > now.toULong() } != true &&
             (global.quiet?.until(Instant.ofEpochMilli(now)) == null || value.category == "security" && global.securityException) &&
             lease.preferences.account?.let { it.enabled && it.categories[value.category]?.enabled == true } == true
+        return if (allowed) lease else null
+    }
+    private fun recordSeen(s: JSONObject, value: RemoteNotice, now: Long): Boolean {
+        val events = s.getJSONObject("events")
+        events.keys().asSequence().toList().filter { events.optLong(it) <= now }.forEach(events::remove)
+        val repeated = events.has(value.event)
+        if (!repeated && events.length() >= MAX_EVENTS) {
+            val overflow = events.length() - MAX_EVENTS + 1
+            events.keys().asSequence().map { it to events.optLong(it) }.sortedBy { it.second }.take(overflow).toList().forEach { (key, _) -> events.remove(key) }
+        }
+        events.put(value.event, value.expires)
+        write(s, policyChange = false)
+        return repeated
+    }
+    fun permitted(value: RemoteNotice, now: Long = System.currentTimeMillis()): Boolean = synchronized(lock) {
+        permittedLease(read(), value, now) != null
     }
     /** Persist before OS submission, so a restarted receiver cannot repeat the sound. */
     fun seen(value: RemoteNotice, now: Long = System.currentTimeMillis()): Boolean = synchronized(lock) {
-        val s = read(); val events = s.getJSONObject("events")
-        events.keys().asSequence().toList().filter { events.optLong(it) <= now }.forEach(events::remove)
-        val repeated = events.has(value.event)
-        if (events.length() >= 1024) return@synchronized true
-        events.put(value.event, value.expires); write(s, policyChange = false); repeated
+        recordSeen(read(), value, now)
     }
-    fun deliver(value: RemoteNotice, post: (Boolean, Boolean) -> Unit): Boolean = synchronized(lock) {
-        if (!permitted(value)) return@synchronized false
-        val lease = leases().firstOrNull { it.registration == value.registration } ?: return@synchronized false
-        val repeated = seen(value)
+    fun deliver(value: RemoteNotice, now: Long = System.currentTimeMillis(), post: (Boolean, Boolean) -> Unit): Boolean = synchronized(lock) {
+        val s = read()
+        val lease = permittedLease(s, value, now) ?: return@synchronized false
+        val repeated = recordSeen(s, value, now)
         post(value.sound && lease.preferences.account?.categories?.get(value.category)?.sound == true, repeated)
         true
     }
-    companion object { private const val MAX_BYTES = 2 * 1024 * 1024; private val lock = Any() }
+    companion object { private const val MAX_BYTES = 2 * 1024 * 1024; private const val MAX_EVENTS = 1024; private val lock = Any() }
 }

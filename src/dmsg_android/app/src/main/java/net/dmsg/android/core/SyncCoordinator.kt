@@ -56,31 +56,35 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
         }
         hints = scope.launch {
             try {
-                withContext(Dispatchers.IO) {
-                    client.operation { operation -> hintsCore.listenHints(object : HintObserver {
-                        override fun connected(connected: Boolean) { scope.launch {
-                            if (!client.accepts(stamp)) return@launch
-                            connection.value = connected
-                            if (connected) {
-                                client.safety.syncBlocks()
-                                client.letters.refresh()
-                                if (automatic && !constraint.value) {
-                                    client.email.syncRemote(early = true)
-                                    client.messages.recover(stamp)
+                coroutineScope {
+                    val hintsScope = this
+                    withContext(Dispatchers.IO) {
+                        client.operation { operation -> hintsCore.listenHints(object : HintObserver {
+                            override fun connected(connected: Boolean) { hintsScope.launch {
+                                if (!client.accepts(stamp)) return@launch
+                                connection.value = connected
+                                if (connected) {
+                                    client.safety.syncBlocks()
+                                    if (automatic && !constraint.value) {
+                                        client.email.syncRemote(early = true)
+                                        client.messages.recover(stamp)
+                                    }
+                                }
+                            } }
+                            override fun hint(kind: String, resource: String?, news: Boolean) {
+                                hintsScope.launch {
+                                    if (!client.accepts(stamp)) return@launch
+                                    if (kind == "content" && news && automatic && !constraint.value) {
+                                        withContext(Dispatchers.IO) { hintsCore.requestContentSync() }
+                                    }
+                                    client.receivedHint(kind, resource, news)
                                 }
                             }
-                        } }
-                        override fun hint(kind: String, resource: String?, news: Boolean) {
-                            scope.launch {
-                                if (!client.accepts(stamp)) return@launch
-                                if (kind == "content" && news && automatic && !constraint.value) hintsCore.requestContentSync()
-                                client.receivedHint(kind, resource, news)
-                            }
-                        }
-                    }, operation) }
+                        }, operation) }
+                    }
                 }
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Throwable) { scope.launch { if (client.accepts(stamp)) connection.value = false } }
+            catch (_: Throwable) { if (client.accepts(stamp)) connection.value = false }
             finally { hintsCore.destroy() }
         }
     }

@@ -1,0 +1,81 @@
+package net.dmsg.android.platform
+
+import kotlinx.serialization.json.Json
+import net.dmsg.android.core.*
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+
+class PushDeliveryStoreTest {
+    private val account = "040g2081040g2081040g"
+    private val installation = "a".repeat(64)
+    private val registration = "b".repeat(64)
+    private val tokenHash = "c".repeat(64)
+    private val systemId = "d".repeat(64)
+
+    private fun notice(eventId: String, now: Long, expires: Long = now + 60_000L): RemoteNotice =
+        checkNotNull(
+            RemoteNotice.parse(
+                mapOf(
+                    "version" to "1",
+                    "route" to installation + "1".repeat(64),
+                    "registration" to registration,
+                    "event_id" to eventId,
+                    "system_id" to systemId,
+                    "category" to "message",
+                    "generic" to "message",
+                    "sound" to "true",
+                    "expires" to expires.toString(),
+                ),
+                now,
+            ),
+        )
+
+    private fun eventHex(index: Int): String = "%064x".format(index)
+
+    @Test fun evictsOldestEventWhenSeenCacheReachesLimitInsteadOfSilencingNewEvents() {
+        val dir = Files.createTempDirectory("dmsg-push-store-test").toFile()
+        try {
+            val store = PushDeliveryStore(File(dir, "push-delivery-v1.json"))
+            val now = System.currentTimeMillis()
+            for (i in 1..1024) {
+                assertFalse("event $i should be fresh", store.seen(notice(eventHex(i), now, now + 60_000L + i), now))
+            }
+            // Existing entry is still detected as repeated.
+            assertTrue(store.seen(notice(eventHex(1024), now, now + 60_000L + 1024), now))
+            // 1025th distinct event evicts the earliest-expiring entry (index 1) and is treated as fresh.
+            assertFalse("1025th distinct event must not be falsely silenced", store.seen(notice(eventHex(1025), now, now + 120_000L), now))
+            assertTrue("1025th event should now be marked repeated", store.seen(notice(eventHex(1025), now, now + 120_000L), now))
+            assertFalse("oldest evicted event (1) is no longer cached", store.seen(notice(eventHex(1), now, now + 130_000L), now))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test fun deliverChecksLeaseAndTracksDeduplicationInSinglePass() {
+        val dir = Files.createTempDirectory("dmsg-push-deliver-test").toFile()
+        try {
+            val store = PushDeliveryStore(File(dir, "push-delivery-v1.json"))
+            store.consent(account)
+            val global = NoticeGlobal(1u, true, null, null, true, "all")
+            val accountPrefs = NoticeAccount(1u, true, noticeCategories.associateWith { NoticeCategory(true, it == "message") }, emptyMap(), 1u)
+            val prefsJson = """{"account_id":"$account","global":${global.json()},"account":${accountPrefs.json()},"remote_supported":true,"global_pending_sync":false,"global_conflict":false,"account_conflict":false,"registration_required":false}"""
+            val prefs = parseNoticePreferences(Json.parseToJsonElement(prefsJson))
+            val now = System.currentTimeMillis()
+            val lease = PushDeliveryStore.Lease(account, installation, registration, 1uL, now + 3_600_000L, tokenHash, prefs)
+            assertTrue(store.put(lease, prefsJson, store.sequence()))
+
+            val event = notice(eventHex(42), now)
+            var delivered: Pair<Boolean, Boolean>? = null
+            assertTrue(store.deliver(event, now) { sound, repeated -> delivered = sound to repeated })
+            assertEquals(true to false, delivered)
+
+            delivered = null
+            assertTrue(store.deliver(event, now) { sound, repeated -> delivered = sound to repeated })
+            assertEquals(true to true, delivered)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+}

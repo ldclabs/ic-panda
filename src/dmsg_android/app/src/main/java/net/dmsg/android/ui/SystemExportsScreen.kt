@@ -52,7 +52,7 @@ import net.dmsg.android.platform.*
                     if (failure == null) header?.let { LabelValue(str(R.string.text_items_802a927), localizedNumber(it.count)) }
                     Text(str(R.string.autofill_choose_at_login), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedButton(
-                        onClick = { client.beginExternalInteraction(); context.startActivity(Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE, Uri.parse("package:" + context.packageName))) },
+                        onClick = { client.beginExternalInteraction(); context.startActivitySafely(client, Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE, Uri.parse("package:" + context.packageName))) },
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth(),
                     ) {

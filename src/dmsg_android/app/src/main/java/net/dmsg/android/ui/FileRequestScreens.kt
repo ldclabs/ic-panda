@@ -197,7 +197,7 @@ import net.dmsg.android.core.*
 @Composable private fun RequestLinkActions(client: ClientController, link: FileRequest) {
     val context = LocalContext.current
     if (link.shareable && link.url != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = { if (link.shareable) { client.beginExternalInteraction(); context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, link.url) }, null)) } }) {
+        TextButton(onClick = { if (link.shareable) context.sharePlainText(client, link.url) }) {
             Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_share_link_b335ffa))
         }
         TryCopyButton(str(R.string.text_copy_link_8e702f5), key = link.url) {

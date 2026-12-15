@@ -20,12 +20,17 @@ sealed interface LoadedPreviewContent {
     data class Loading(val completed: ULong = 0uL, val total: ULong = 0uL) : LoadedPreviewContent
     data class Image(
         val bitmap: Bitmap,
-        override val originalBytes: ByteArray,
+        override val originalBytes: ByteArray?,
         val mime: String,
         val name: String,
         val size: ULong,
         val sha256: String?,
-    ) : LoadedPreviewContent
+    ) : LoadedPreviewContent {
+        override fun equals(other: Any?): Boolean = this === other || (other is Image && bitmap == other.bitmap &&
+            ((originalBytes == null && other.originalBytes == null) || (originalBytes != null && other.originalBytes != null && originalBytes.contentEquals(other.originalBytes))) &&
+            mime == other.mime && name == other.name && size == other.size && sha256 == other.sha256)
+        override fun hashCode(): Int = java.util.Objects.hash(bitmap, originalBytes?.contentHashCode(), mime, name, size, sha256)
+    }
     data class Markdown(
         val document: MarkdownDocument,
         val raw: String,
@@ -34,7 +39,12 @@ sealed interface LoadedPreviewContent {
         val name: String,
         val size: ULong,
         val sha256: String?,
-    ) : LoadedPreviewContent
+    ) : LoadedPreviewContent {
+        override fun equals(other: Any?): Boolean = this === other || (other is Markdown && document == other.document && raw == other.raw &&
+            ((originalBytes == null && other.originalBytes == null) || (originalBytes != null && other.originalBytes != null && originalBytes.contentEquals(other.originalBytes))) &&
+            mime == other.mime && name == other.name && size == other.size && sha256 == other.sha256)
+        override fun hashCode(): Int = java.util.Objects.hash(document, raw, originalBytes?.contentHashCode(), mime, name, size, sha256)
+    }
     data class Text(
         val text: String,
         override val originalBytes: ByteArray?,
@@ -42,7 +52,12 @@ sealed interface LoadedPreviewContent {
         val name: String,
         val size: ULong,
         val sha256: String?,
-    ) : LoadedPreviewContent
+    ) : LoadedPreviewContent {
+        override fun equals(other: Any?): Boolean = this === other || (other is Text && text == other.text &&
+            ((originalBytes == null && other.originalBytes == null) || (originalBytes != null && other.originalBytes != null && originalBytes.contentEquals(other.originalBytes))) &&
+            mime == other.mime && name == other.name && size == other.size && sha256 == other.sha256)
+        override fun hashCode(): Int = java.util.Objects.hash(text, originalBytes?.contentHashCode(), mime, name, size, sha256)
+    }
     data class Fallback(
         val reason: PreviewFallbackReason,
         val mime: String,
@@ -209,7 +224,7 @@ class FullscreenPreviewCoordinator(
                 val stamp = client.currentStamp() ?: return
                 val owner = stamp.account ?: return
                 val pair: Pair<ByteArray, String> = when (val loaded = current.content) {
-                    is LoadedPreviewContent.Image -> loaded.originalBytes.copyOf() to loaded.mime
+                    is LoadedPreviewContent.Image -> (loaded.originalBytes?.copyOf() ?: return) to loaded.mime
                     is LoadedPreviewContent.Markdown -> (loaded.originalBytes?.copyOf() ?: loaded.raw.toByteArray(Charsets.UTF_8)) to loaded.mime
                     is LoadedPreviewContent.Text -> (loaded.originalBytes?.copyOf() ?: loaded.text.toByteArray(Charsets.UTF_8)) to loaded.mime
                     else -> return
@@ -298,9 +313,10 @@ class FullscreenPreviewCoordinator(
                             sha256 = payload.sha256,
                         )
                     } else {
+                        val retained = if (item.source is PreviewSource.Channel) bytes else { bytes.fill(0); null }
                         LoadedPreviewContent.Image(
                             bitmap = bitmap,
-                            originalBytes = bytes,
+                            originalBytes = retained,
                             mime = payload.mime,
                             name = payload.name,
                             size = payload.size,

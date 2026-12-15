@@ -276,14 +276,14 @@ class AndroidSecurity(
             return handle to value
         } catch (error: Throwable) { synchronized(store) { store.deleteEntry(handle.alias) }; throw error }
     }
-    @Synchronized private fun storageKey(create: Boolean): SecretKey {
+    private fun storageKey(create: Boolean): SecretKey = synchronized(store) {
         (store.getKey(storageAlias, null) as? SecretKey)?.let { return it }
         if (!create || !files.credentials.listFiles().isNullOrEmpty()) throw PresencePrompts.failure("INTEGRITY_FAILED")
         val generator = KeyGenerator.getInstance("AES", "AndroidKeyStore")
         generator.init(KeyGenParameterSpec.Builder(storageAlias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setKeySize(256).build())
-        return generator.generateKey()
+        generator.generateKey()
     }
     override fun get(name: String): ByteArray? = guarded("get") {
         val file = record(name)

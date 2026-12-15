@@ -48,9 +48,9 @@ class SystemNotices(private val context: Context) {
         check(validNoticeHash(value.id) && value.category in noticeCategories) { "INVALID_INPUT" }
         installChannels()
         if (!allowed() || channelBlocked(value.category)) return Result.SUPPRESSED
-        val intent = Intent(context, MainActivity::class.java).setAction(OPEN)
+        val intent = InternalIntents.tag(context, Intent(context, MainActivity::class.java).setAction(OPEN)
             .setData(Uri.Builder().scheme("dmsg-notice").authority("open").appendPath(value.route.value).build())
-            .putExtra("version", 1).putExtra("route", value.route.value).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra("version", 1).putExtra("route", value.route.value).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK))
         val pending = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val public = NotificationCompat.Builder(context, channel(value.category)).setSmallIcon(R.drawable.dmsg_notification)
             .setContentTitle("dMsg").setContentText(body(value.category, true)).setVisibility(NotificationCompat.VISIBILITY_PUBLIC).build()

@@ -147,7 +147,7 @@ class CipherTransferService : JobService() {
         private fun notification(context: Context, id: String, attempt: Int, state: CipherJob? = null): Notification {
             val manager = context.getSystemService(NotificationManager::class.java)
             manager.createNotificationChannel(NotificationChannel(CHANNEL, str(R.string.cipher_transfer_title), NotificationManager.IMPORTANCE_LOW).apply { setSound(null, null); lockscreenVisibility = Notification.VISIBILITY_PRIVATE })
-            val open = PendingIntent.getActivity(context, 10, Intent(context, MainActivity::class.java).setAction(OPEN), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val open = PendingIntent.getActivity(context, 10, InternalIntents.tag(context, Intent(context, MainActivity::class.java).setAction(OPEN)), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val stop = pauseIntent(context, id, attempt)
             return NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.dmsg_notification).setContentTitle("dMsg")
                 .setContentText(str(R.string.cipher_transfer_running)).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)

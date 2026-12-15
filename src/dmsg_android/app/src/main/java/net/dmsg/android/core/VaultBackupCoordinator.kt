@@ -182,11 +182,13 @@ class VaultBackupCoordinator(
         mutable.value=BackupForm()
         client.cancelOperation(key)
         client.cancelOperation("external-result:$key:save")
-        val core=native()
-        val files=paths()
-        scope.launch(Dispatchers.IO) {
-            current.input?.let { runCatching { files?.finishImport(it) } }
-            if(current.id.isNotEmpty()) runCatching { core?.vaultBackupCancel(current.id) }
+        if (current.input != null || current.id.isNotEmpty()) {
+            val core = native()
+            val files = paths()
+            scope.launch(Dispatchers.IO) {
+                current.input?.let { runCatching { files?.finishImport(it) } }
+                if (current.id.isNotEmpty()) runCatching { core?.vaultBackupCancel(current.id) }
+            }
         }
     }
 }
