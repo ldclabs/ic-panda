@@ -45,6 +45,22 @@ impl Hold for TestHold {
 const VECTORS: &str = "../../tests/vectors/nearby/nearby-v1.json";
 
 #[test]
+fn nearby_chunks_require_byte_strings() {
+    let (key, sid) = ([7; 32], [1; 16]);
+    let frame = json!({"chunk": {"index": 0, "seq": 0, "bytes": [1, 2]}});
+    let sealed = crate::crypto::aes_gcm_seal(
+        &key,
+        &crate::crypto::frame_nonce(SENDER, 0),
+        &canonical(&frame),
+        &crate::crypto::frame_aad("dmsg/nearby-share/frame/v1", &sid, SENDER, 0),
+    );
+    assert_eq!(
+        open_frame(&key, &sid, SENDER, 0, &sealed),
+        Err(Error::IntegrityFailed)
+    );
+}
+
+#[test]
 fn offer_validation_rejects_public_ips_hostnames_and_wrong_env() {
     let offer = NearbyOffer {
         v: 1,

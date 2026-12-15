@@ -460,6 +460,26 @@ async fn a_listening_session_outlasts_a_connection_that_fails() {
 }
 
 #[test]
+fn transfer_frames_require_byte_strings() {
+    let (key, session) = ([7; 32], [1; 16]);
+    for frame in [
+        json!({"record": {"key": "lib-file:x", "value": [1, 2]}}),
+        json!({"blob": {"digest": vec![0; 32], "bytes": [1, 2]}}),
+    ] {
+        let sealed = crate::crypto::aes_gcm_seal(
+            &key,
+            &crate::crypto::frame_nonce(SENDER, 0),
+            &canonical(&frame),
+            &crate::crypto::frame_aad(DOMAIN, &session, SENDER, 0),
+        );
+        assert_eq!(
+            wire::open(&key, &session, SENDER, 0, &sealed),
+            Err(Error::IntegrityFailed)
+        );
+    }
+}
+
+#[test]
 fn frames_open_only_in_place() {
     let (key, session) = ([7; 32], [1; 16]);
     let body = Body::Want {

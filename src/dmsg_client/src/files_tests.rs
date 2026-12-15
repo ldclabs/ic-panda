@@ -130,6 +130,32 @@ fn reads_exported_files() {
 }
 
 #[test]
+fn duplicate_chunks_still_require_matching_bytes() {
+    let dir = TempDir::new();
+    let blobs = crate::library::blobs::Blobs::new(dir.path("blobs"));
+    let digest = hex::encode(*sha256(b"first"));
+    blobs.put_chunk(&digest, b"first").unwrap();
+    blobs.put_chunk(&digest, b"first").unwrap();
+    assert_eq!(
+        blobs.put_chunk(&digest, b"other"),
+        Err(Error::IntegrityFailed)
+    );
+    assert_eq!(blobs.chunk(&digest).unwrap().unwrap(), b"first");
+}
+
+#[test]
+#[cfg(unix)]
+fn export_accepts_long_destination_names() {
+    let dir = TempDir::new();
+    let store = Store::memory().unwrap();
+    let name = "a".repeat(240);
+    let out = dir.path(&name);
+    let manifest = store_file(&store, &name, "text/plain", b"hello").unwrap();
+    export_manifest(&store, &manifest, MAX_FILE, &out).unwrap();
+    assert_eq!(std::fs::read(out).unwrap(), b"hello");
+}
+
+#[test]
 fn stores_in_memory_files() {
     let dir = TempDir::new();
     let client = unlocked(&dir.0, false, None);

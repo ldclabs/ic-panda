@@ -228,13 +228,13 @@ impl BlobStore for Blobs {
 
     fn put_chunk(&self, digest: &str, bytes: &[u8]) -> Result<()> {
         let path = self.path(digest)?;
-        if path.is_file() {
-            return Ok(());
-        }
         ensure(
             hex::encode(*sha256(bytes)) == digest,
             Error::IntegrityFailed,
         )?;
+        if path.is_file() {
+            return Ok(());
+        }
         let tmp = self.dir.join(TMP);
         let partial = tmp.join(hex::encode(&crate::crypto::random_id()[..16]));
         let written = (|| {

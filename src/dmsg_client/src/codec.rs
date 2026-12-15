@@ -136,8 +136,8 @@ pub fn decode_value(bytes: &[u8], max: usize) -> Result<Value> {
 
 /// Decode one canonical CBOR item without a re-encoding round-trip.
 ///
-/// Safe for locally authenticated records (LDK-sealed) and strict wire types
-/// whose serde representation cannot silently drop fields.
+/// For authenticated local records and dynamic values. Typed wire records
+/// need [`decode`] because serde can accept multiple CBOR representations.
 pub(crate) fn decode_local<T: DeserializeOwned>(bytes: &[u8], max: usize) -> Result<T> {
     validate(bytes, max)?;
     cbor2::from_slice(bytes).map_err(|_| Error::IntegrityFailed)

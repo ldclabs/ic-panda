@@ -357,49 +357,22 @@ pub(crate) fn export_manifest(
     out: &Path,
 ) -> Result<FileManifest> {
     ensure_valid(out.is_absolute() && !out.exists(), "out")?;
-    let name = out
-        .file_name()
-        .and_then(|n| n.to_str())
-        .ok_or_else(|| dmsg_types::invalid("out"))?;
-    let suffix = hex::encode(&crate::crypto::random_id()[..8]);
-    let partial = out.with_file_name(format!(".{name}.{suffix}.dmsg-part"));
-    let written = (|| {
-        let mut options = std::fs::OpenOptions::new();
-        options.write(true).create_new(true);
-        #[cfg(unix)]
-        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-        let mut file = options.open(&partial).map_err(io)?;
-        read_file(blobs, manifest, max, Some(&mut file))?;
-        file.sync_all().map_err(io)?;
-        drop(file);
-        publish_new_file(&partial, out)
-    })();
-    if written.is_err() {
-        let _ = std::fs::remove_file(&partial);
-    }
-    written.map(|_| manifest.public())
-}
-
-/// Move `partial` to `out` without overwriting an existing `out`.
-fn publish_new_file(partial: &Path, out: &Path) -> Result<()> {
-    #[cfg(unix)]
-    match std::fs::hard_link(partial, out) {
-        Ok(()) => {
-            let _ = std::fs::remove_file(partial);
-            return Ok(());
+    let parent = out.parent().ok_or_else(|| dmsg_types::invalid("out"))?;
+    // Keep the temporary name short even when the destination reaches NAME_MAX.
+    let mut file = tempfile::Builder::new()
+        .suffix(".dmsg-part")
+        .tempfile_in(parent)
+        .map_err(io)?;
+    read_file(blobs, manifest, max, Some(&mut file))?;
+    file.as_file().sync_all().map_err(io)?;
+    file.persist_noclobber(out).map_err(|e| {
+        if e.error.kind() == std::io::ErrorKind::AlreadyExists {
+            dmsg_types::invalid("out")
+        } else {
+            io(e.error)
         }
-        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
-            return Err(dmsg_types::invalid("out"));
-        }
-        Err(error)
-            if matches!(
-                error.kind(),
-                std::io::ErrorKind::Unsupported | std::io::ErrorKind::PermissionDenied
-            ) => {}
-        Err(error) => return Err(io(error)),
-    }
-    ensure_valid(!out.exists(), "out")?;
-    std::fs::rename(partial, out).map_err(io)
+    })?;
+    Ok(manifest.public())
 }
 
 #[cfg(test)]

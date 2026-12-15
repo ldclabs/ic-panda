@@ -120,15 +120,17 @@ impl Trust {
         let (Some(entry), None) = (entries.next(), entries.next()) else {
             return Err(Error::IntegrityFailed);
         };
-        // The certificate was checked within 60 seconds of another time;
-        // whole milliseconds may only narrow what that check accepts.
+        // Clones share this cache but can select a different root or issuer.
         let key = *sha256(&canonical(&(
+            serde_bytes::Bytes::new(&self.root_key),
+            &self.namespace,
             &evidence.canister,
             &evidence.certificate,
             entry,
         )));
         {
             let verified = self.verified.lock().unwrap_or_else(|e| e.into_inner());
+            // Whole milliseconds may only narrow the original 60-second window.
             if let Some(security) = verified.get(&key)
                 && security.certified_at < at + 60_000
                 && security.certified_at + 60_000 >= at

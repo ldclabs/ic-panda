@@ -12,6 +12,7 @@ fn a_new_workspace_gives_collected_pages_back() {
             .unwrap()
     };
     assert_eq!(pragma("auto_vacuum"), 2);
+    assert_eq!(pragma("synchronous"), 2, "WAL commits must use FULL");
     let digests: Vec<String> = (0..4u8)
         .map(|i| {
             let bytes = vec![i; 256 * 1024];

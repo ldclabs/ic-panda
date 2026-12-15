@@ -948,14 +948,6 @@ async fn send_email_inner<H: Hold>(
             };
 
         loop {
-            // Avoid expensive PQMail sealing + signing passes when even the raw
-            // base64 floor already exceeds the external MIME limit.
-            let min_mime_bytes = input.text.len()
-                + input.html.as_deref().map_or(0, str::len)
-                + attachments
-                    .iter()
-                    .map(|a| (a.size as usize).div_ceil(3) * 4)
-                    .sum::<usize>();
             let mut external_input = ComposeEmailInput {
                 attachments: attachments
                     .iter()
@@ -971,32 +963,25 @@ async fn send_email_inner<H: Hold>(
                 cloud_attachments: cloud_attachments.clone(),
                 ..input.clone()
             };
-            let prepared = if queued.is_none()
-                && !attachments.is_empty()
-                && min_mime_bytes > EMAIL_EXTERNAL_MIME_LIMIT
-            {
-                Err(dmsg_types::invalid("external MIME size"))
-            } else {
-                h.with(|c| {
-                    let mut requests = Vec::new();
-                    let mut inner_id = None;
-                    if has_pqmail {
-                        let copies = c.pqmail_outbound_copies(&external_input, from_addr, is_privacy_alias, &pqmail_targets, pqmail_key_header.as_deref())?;
-                        inner_id = copies.first().map(|copy| copy.message_id.clone());
-                        for copy in copies {
-                            ensure_valid(copy.raw_eml.len() <= EMAIL_EXTERNAL_MIME_LIMIT, "external MIME size")?;
-                            let mut request = json!({"from_address": from_addr, "to": copy.recipients, "raw_mime_b64": b64(copy.raw_eml.as_bytes())});
-                            if is_privacy_alias { request["allow_alias_pqmail"] = json!(true); }
-                            requests.push((copy.recipients, request));
-                        }
+            let prepared = h.with(|c| {
+                let mut requests = Vec::new();
+                let mut inner_id = None;
+                if has_pqmail {
+                    let copies = c.pqmail_outbound_copies(&external_input, from_addr, is_privacy_alias, &pqmail_targets, pqmail_key_header.as_deref())?;
+                    inner_id = copies.first().map(|copy| copy.message_id.clone());
+                    for copy in copies {
+                        ensure_valid(copy.raw_eml.len() <= EMAIL_EXTERNAL_MIME_LIMIT, "external MIME size")?;
+                        let mut request = json!({"from_address": from_addr, "to": copy.recipients, "raw_mime_b64": b64(copy.raw_eml.as_bytes())});
+                        if is_privacy_alias { request["allow_alias_pqmail"] = json!(true); }
+                        requests.push((copy.recipients, request));
                     }
-                    for (to, cc, bcc) in &batches {
-                        let request = mime::outbound_request(&external_input, from_addr, is_privacy_alias, to, cc, bcc, pqmail_key_header.as_deref())?;
-                        requests.push((to.iter().chain(cc).chain(bcc).cloned().collect(), request));
-                    }
-                    Ok((requests, inner_id))
-                }).await
-            };
+                }
+                for (to, cc, bcc) in &batches {
+                    let request = mime::outbound_request(&external_input, from_addr, is_privacy_alias, to, cc, bcc, pqmail_key_header.as_deref())?;
+                    requests.push((to.iter().chain(cc).chain(bcc).cloned().collect(), request));
+                }
+                Ok((requests, inner_id))
+            }).await;
             match prepared {
                 Ok((requests, inner_id)) => {
                     external_requests = requests;

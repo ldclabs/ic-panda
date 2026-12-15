@@ -292,7 +292,8 @@ impl Store {
             .map_err(storage)?;
         conn.pragma_update(None, "journal_mode", "WAL")
             .map_err(storage)?;
-        conn.pragma_update(None, "synchronous", "NORMAL")
+        // Outbox and approval journals must survive power loss once commit returns.
+        conn.pragma_update(None, "synchronous", "FULL")
             .map_err(storage)?;
         conn.pragma_update(None, "busy_timeout", 5000)
             .map_err(storage)?;

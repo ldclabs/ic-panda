@@ -409,10 +409,10 @@ fn decode_encoded_word(after: &str) -> Option<(String, usize)> {
 
 /// Strictly sanitize untrusted HTML email bodies using an allowlist tag & attribute filter.
 ///
-/// - Drops `<script>`, `<style>`, `<iframe>`, `<object>`, `<embed>`, `<noscript>`, `<svg>`,
+/// - Drops `<script>`, `<style>`, `<iframe>`, `<object>`, `<noscript>`, `<svg>`,
 ///   `<math>`, `<template>`, `<head>`, `<title>`, `<textarea>`, `<xmp>`, `<noembed>`,
 ///   `<noframes>`, `<plaintext>`, and their inner contents; strips non-allowlisted tags such as
-///   `<form>`, `<input>`, `<button>`, `<meta>`, `<link>`, and `<base>`.
+///   `<form>`, `<input>`, `<button>`, `<embed>`, `<meta>`, `<link>`, and `<base>`.
 /// - Strips all `on*` event handlers, `style`, `srcdoc`, and `javascript:`/`vbscript:`/`data:` URLs.
 /// - Balances open/closing tags and caps table spans so untrusted markup cannot break out of
 ///   container elements or freeze layout.
@@ -464,17 +464,12 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
         "u",
         "ul",
     ];
-    const DROP_CONTENT_TAGS: &[&str] = &[
+    const DROP_CONTAINERS: &[&str] = &["object", "svg", "math", "template", "head"];
+    const DROP_RAW_TEXT: &[&str] = &[
         "script",
         "style",
         "iframe",
-        "object",
-        "embed",
         "noscript",
-        "svg",
-        "math",
-        "template",
-        "head",
         "title",
         "textarea",
         "xmp",
@@ -506,14 +501,15 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
 
     let mut out = String::with_capacity(raw_html.len());
     let mut blocked_remote_images = 0usize;
-    let mut drop_tag: Option<&'static str> = None;
+    let mut raw_text: Option<&'static str> = None;
+    let mut container: Option<(&'static str, usize)> = None;
     let mut open_tags: Vec<&'static str> = Vec::new();
 
     let bytes = raw_html.as_bytes();
     let mut i = 0usize;
     while i < bytes.len() {
-        if let Some(target) = drop_tag {
-            // Rawtext / dropped subtree: scan strictly for a matching closing tag without
+        if let Some(target) = raw_text {
+            // Scan strictly for a matching closing tag without
             // honoring HTML comments or nested opening-tag strings inside scripts/styles.
             let Some(rel_lt) = raw_html[i..].find('<') else {
                 break;
@@ -533,7 +529,7 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
                     {
                         if let Some(gt) = raw_html[lt + 1..].find('>') {
                             i = lt + 1 + gt + 1;
-                            drop_tag = None;
+                            raw_text = None;
                             continue;
                         }
                         break;
@@ -549,7 +545,9 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
             while i < bytes.len() && bytes[i] != b'<' {
                 i += 1;
             }
-            out.push_str(&raw_html[start..i]);
+            if container.is_none() {
+                out.push_str(&raw_html[start..i]);
+            }
             continue;
         }
 
@@ -563,20 +561,23 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
             continue;
         }
 
-        let Some(&next_byte) = bytes.get(i + 1) else {
-            out.push_str("&lt;");
-            break;
-        };
-        if !(next_byte.is_ascii_alphabetic() || matches!(next_byte, b'/' | b'!' | b'?')) {
-            out.push_str("&lt;");
+        if !bytes
+            .get(i + 1)
+            .is_some_and(|&b| b.is_ascii_alphabetic() || matches!(b, b'/' | b'!' | b'?'))
+        {
+            if container.is_none() {
+                out.push_str("&lt;");
+            }
             i += 1;
             continue;
         }
 
         let Some(tag_end) = find_tag_end(raw_html, i + 1) else {
-            out.push_str("&lt;");
-            i += 1;
-            continue;
+            // An unfinished tag consumes the tail. Never rescan it for each '<'.
+            if container.is_none() {
+                out.push_str(&raw_html[i..].replace('<', "&lt;"));
+            }
+            break;
         };
         let tag_inner = raw_html[i + 1..tag_end].trim();
         i = tag_end + 1;
@@ -595,8 +596,30 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
         let tag_name = parts.next().unwrap_or("").to_ascii_lowercase();
         let attr_str = parts.next().unwrap_or("");
 
-        if !is_closing && let Some(&dropped) = DROP_CONTENT_TAGS.iter().find(|&&t| t == tag_name) {
-            drop_tag = Some(dropped);
+        if !is_closing && let Some(&tag) = DROP_RAW_TEXT.iter().find(|&&t| t == tag_name) {
+            raw_text = Some(tag);
+            continue;
+        }
+        // A nested container can close before the outer hidden subtree ends.
+        let self_closed = matches!(tag_name.as_str(), "svg" | "math") && tag_inner.ends_with('/');
+        if let Some((tag, depth)) = &mut container {
+            if tag_name == *tag && !self_closed {
+                if is_closing {
+                    *depth -= 1;
+                    if *depth == 0 {
+                        container = None;
+                    }
+                } else {
+                    *depth += 1;
+                }
+            }
+            continue;
+        }
+        if !is_closing
+            && !self_closed
+            && let Some(&tag) = DROP_CONTAINERS.iter().find(|&&t| t == tag_name)
+        {
+            container = Some((tag, 1));
             continue;
         }
 
@@ -1258,6 +1281,25 @@ mod tests {
         assert!(html.contains("<ol start=\"3\">"));
         assert!(html.contains("href=\"mailto:hello@example.org\""));
         assert_eq!(sanitize_email_html(&html, false).html, html);
+    }
+
+    #[test]
+    fn sanitizer_skips_nested_template_contents_and_preserves_the_body() {
+        let html = concat!(
+            "<template><template>first</template><p>second</p></template>",
+            "<object><embed src='part'></object><svg><svg/>hidden</svg>",
+            "<p>body</p>"
+        );
+        assert_eq!(sanitize_email_html(html, false).html, "<p>body</p>");
+    }
+
+    #[test]
+    fn sanitizer_preserves_unfinished_markup_as_text() {
+        let html = "<p>example <a title=\"unfinished <b>text";
+        assert_eq!(
+            sanitize_email_html(html, false).html,
+            "<p>example &lt;a title=\"unfinished &lt;b>text</p>"
+        );
     }
 
     #[test]

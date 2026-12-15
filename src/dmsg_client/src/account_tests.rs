@@ -882,6 +882,21 @@ fn verify_security_and_trust_evidence_with_certified_pq_leaf() {
     assert_eq!(via_evidence.pq.as_ref(), Some(&pq_snap));
     assert_eq!(via_evidence.pq_commitments, commitments);
 
+    // A clone shares the cache, but its deployment settings can change independently.
+    let mut other = trust.clone();
+    other.namespace.push_str("other/");
+    assert_eq!(
+        other.account(&verified.evidence, &account, now, now).err(),
+        Some(Error::IntegrityFailed)
+    );
+    let mut other = trust.clone();
+    other.root_key.clear();
+    assert!(
+        other
+            .account(&verified.evidence, &account, now, now)
+            .is_err()
+    );
+
     // Tampered pq_commitments fails IntegrityFailed.
     let mut bad_evidence = verified.evidence.clone();
     let mut bad_map = commitments.clone();

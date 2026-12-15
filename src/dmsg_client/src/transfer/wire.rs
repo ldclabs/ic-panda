@@ -5,7 +5,7 @@
 //! reordered or moved to the other direction does not open.
 
 use super::{Category, DOMAIN, Entry, SessionId};
-use crate::codec::{canonical, decode, decode_local};
+use crate::codec::{canonical, decode};
 use crate::crypto::{
     aes_cipher, aes_gcm_open_with_cipher, aes_gcm_seal_with_cipher, frame_aad, frame_nonce,
 };
@@ -221,12 +221,6 @@ fn open_with_cipher(
         sealed,
         &frame_aad(DOMAIN, session, direction, sequence),
     )?;
-    let body: Body = decode_local(&plain, MAX_BODY)?;
-    // Large binary variants have no optional/defaulted fields, so canonical
-    // scanning plus `deny_unknown_fields` already matches a full round-trip.
-    if matches!(body, Body::Blob { .. } | Body::Record { .. }) {
-        return Ok(body);
-    }
     decode(&plain, MAX_BODY)
 }
 

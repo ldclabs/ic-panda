@@ -3,7 +3,7 @@
 //! `dmsg-nearby-share/1` and `dmsg-nearby-share/2`.
 
 use super::{FORMAT, FORMAT_V2, MAX_BODY, MAX_HANDSHAKE_FRAME};
-use crate::codec::{canonical, decode, decode_local, digest};
+use crate::codec::{canonical, decode, digest};
 use crate::crypto::{
     aes_cipher, aes_gcm_open_with_cipher, aes_gcm_seal_with_cipher, frame_aad, frame_nonce,
 };
@@ -633,12 +633,6 @@ fn open_frame_with_cipher(
         sealed,
         &frame_aad(FRAME_DOMAIN, sid, direction, sequence),
     )?;
-    let body: Body = decode_local(&plain, MAX_BODY)?;
-    // `Chunk` carries up to 1 MiB of bytes and has no optional fields, so
-    // canonical scanning plus `deny_unknown_fields` already matches round-trip.
-    if matches!(body, Body::Chunk { .. }) {
-        return Ok(body);
-    }
     decode(&plain, MAX_BODY)
 }
 
