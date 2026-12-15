@@ -65,6 +65,17 @@ pub struct Chains {
     settings: WalletSettings,
 }
 
+fn validate_path_segment(value: &str, name: &str) -> Result<()> {
+    dmsg_types::ensure_valid(
+        !value.is_empty()
+            && value.len() <= 128
+            && value
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')),
+        name,
+    )
+}
+
 impl Chains {
     /// A reader over `settings`' endpoints.
     ///
@@ -73,6 +84,8 @@ impl Chains {
     pub fn new(settings: &WalletSettings) -> Result<Self> {
         let http = reqwest::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
+            .retry(reqwest::retry::never())
+            .connect_timeout(std::time::Duration::from_secs(6))
             .timeout(std::time::Duration::from_secs(30))
             .build()
             .map_err(unavailable)?;
@@ -96,6 +109,7 @@ impl Chains {
     /// # Errors
     /// Returns `Error::Unavailable` when the API fails.
     pub async fn btc_utxos(&self, address: &str) -> Result<Vec<EsploraUtxo>> {
+        validate_path_segment(address, "bitcoin address")?;
         let url = format!("{}/address/{address}/utxo", self.settings.bitcoin_api);
         json_body(self.get(&url).await?).await
     }
@@ -133,14 +147,15 @@ impl Chains {
     /// # Errors
     /// Returns `Error::Unavailable` when the API fails.
     pub async fn btc_balance(&self, address: &str) -> Result<i128> {
+        validate_path_segment(address, "bitcoin address")?;
         let url = format!("{}/address/{address}", self.settings.bitcoin_api);
         let v: Value = json_body(self.get(&url).await?).await?;
         let sum = |s: &Value| {
-            s["funded_txo_sum"].as_i64().unwrap_or(0) - s["spent_txo_sum"].as_i64().unwrap_or(0)
+            let funded = s["funded_txo_sum"].as_i64().map(i128::from).unwrap_or(0);
+            let spent = s["spent_txo_sum"].as_i64().map(i128::from).unwrap_or(0);
+            funded.saturating_sub(spent)
         };
-        Ok(i128::from(
-            sum(&v["chain_stats"]) + sum(&v["mempool_stats"]),
-        ))
+        Ok(sum(&v["chain_stats"]).saturating_add(sum(&v["mempool_stats"])))
     }
 
     /// Broadcast a signed Bitcoin transaction; returns its ID.
@@ -167,6 +182,7 @@ impl Chains {
     /// # Errors
     /// Returns `Error::Unavailable` when the API fails.
     pub async fn btc_confirmed(&self, txid: &str) -> Result<bool> {
+        validate_path_segment(txid, "bitcoin txid")?;
         let url = format!("{}/tx/{txid}/status", self.settings.bitcoin_api);
         let v: Value = json_body(self.get(&url).await?).await?;
         Ok(v["confirmed"].as_bool().unwrap_or(false))
@@ -181,6 +197,11 @@ impl Chains {
             .send()
             .await
             .map_err(unavailable)?;
+        let status = r.status();
+        ensure(
+            status.is_success(),
+            Error::Unavailable(format!("{method}: HTTP {status}")),
+        )?;
         let v: Value = json_body(r).await?;
         if let Some(error) = v.get("error").filter(|e| !e.is_null()) {
             return Err(Error::Unavailable(format!("{method}: {error}")));
@@ -233,7 +254,11 @@ impl Chains {
         )?;
         let base = quantity(&block["baseFeePerGas"])?;
         let tip = quantity(&tip)?;
-        Ok((base * 2 + tip, tip))
+        let max_fee = base
+            .checked_mul(2)
+            .and_then(|v| v.checked_add(tip))
+            .ok_or_else(|| unavailable("fee overflow"))?;
+        Ok((max_fee, tip))
     }
 
     /// Gas for a call, with a fifth more as margin.

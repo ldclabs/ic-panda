@@ -7,14 +7,22 @@ use futures_util::{SinkExt, StreamExt};
 use serde::Deserialize;
 use std::time::Duration;
 use tokio::net::TcpStream;
-use tokio::time::{Instant, Interval};
-use tokio_tungstenite::tungstenite::{self, Message, client::IntoClientRequest};
+use tokio::time::{Instant, Interval, MissedTickBehavior};
+use tokio_tungstenite::tungstenite::{
+    self, Message, client::IntoClientRequest, protocol::WebSocketConfig,
+};
 use tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
 
 /// The client heartbeat; the relay answers each `ping` with `pong`.
 const PING: Duration = Duration::from_secs(25);
 /// Silence after which the connection counts as lost.
 const SILENCE: Duration = Duration::from_secs(60);
+/// Handshake timeout for opening a hint WebSocket.
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+/// Write timeout for a single heartbeat ping frame.
+const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
+/// Maximum hint WebSocket message/frame size (hints are small content-free JSON objects).
+const MAX_HINT_MESSAGE_BYTES: usize = 64 * 1024;
 
 /// What moved, never its content.
 #[derive(Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -73,15 +81,25 @@ impl Connection {
                 .parse()
                 .map_err(|_| Diagnostic::new("hints", "invalid_endpoint"))?,
         );
-        let (socket, _) = tokio_tungstenite::connect_async(request)
-            .await
-            .map_err(failure)?;
+        let mut config = WebSocketConfig::default();
+        config.max_message_size = Some(MAX_HINT_MESSAGE_BYTES);
+        config.max_frame_size = Some(MAX_HINT_MESSAGE_BYTES);
+        let (socket, _) = tokio::time::timeout(
+            CONNECT_TIMEOUT,
+            tokio_tungstenite::connect_async_with_config(request, Some(config), false),
+        )
+        .await
+        .map_err(|_| Diagnostic::new("hints", "timeout"))?
+        .map_err(failure)?;
         let (sink, stream) = socket.split();
+        let now = Instant::now();
+        let mut ping = tokio::time::interval_at(now + PING, PING);
+        ping.set_missed_tick_behavior(MissedTickBehavior::Delay);
         Ok(Self {
             sink,
             stream,
-            ping: tokio::time::interval(PING),
-            heard: Instant::now(),
+            ping,
+            heard: now,
         })
     }
 
@@ -96,7 +114,13 @@ impl Connection {
                     if self.heard.elapsed() > SILENCE {
                         return Err(Diagnostic::new("hints", "heartbeat_timeout"));
                     }
-                    self.sink.send(Message::Text("ping".into())).await.map_err(failure)?;
+                    tokio::time::timeout(
+                        WRITE_TIMEOUT,
+                        self.sink.send(Message::Text("ping".into())),
+                    )
+                    .await
+                    .map_err(|_| Diagnostic::new("hints", "heartbeat_timeout"))?
+                    .map_err(failure)?;
                 }
                 message = self.stream.next() => {
                     let Some(message) = message else { return Ok(None) };

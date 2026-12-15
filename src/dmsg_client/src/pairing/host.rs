@@ -4,7 +4,7 @@ use super::Receiver;
 use crate::hold::{Hold, Unlocked};
 use dmsg_types::{Error, Result};
 use serde_json::Value;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 
 /// One invitation per host, fenced across cancellation and replacement.
 #[derive(Default)]
@@ -24,7 +24,7 @@ impl InvitationHost {
     /// Propagates session, protocol and relay errors.
     pub async fn start<H: Hold>(&self, h: &H, with_login: bool) -> Result<Value> {
         let (revision, previous) = {
-            let mut slot = self.slot.lock().unwrap();
+            let mut slot = self.slot.lock().unwrap_or_else(PoisonError::into_inner);
             slot.revision += 1;
             (slot.revision, slot.receiver.take())
         };
@@ -42,7 +42,7 @@ impl InvitationHost {
         let receiver = Arc::new(Receiver::register(&session, with_login).await?);
         let view = receiver.view()?;
         {
-            let mut slot = self.slot.lock().unwrap();
+            let mut slot = self.slot.lock().unwrap_or_else(PoisonError::into_inner);
             if slot.revision == revision {
                 slot.receiver = Some(receiver);
                 return Ok(view);
@@ -59,7 +59,7 @@ impl InvitationHost {
         let receiver = self
             .slot
             .lock()
-            .unwrap()
+            .unwrap_or_else(PoisonError::into_inner)
             .receiver
             .as_ref()
             .filter(|receiver| receiver.id() == id)
@@ -70,7 +70,7 @@ impl InvitationHost {
         if !self
             .slot
             .lock()
-            .unwrap()
+            .unwrap_or_else(PoisonError::into_inner)
             .receiver
             .as_ref()
             .is_some_and(|current| Arc::ptr_eq(current, &receiver))
@@ -85,7 +85,7 @@ impl InvitationHost {
     /// Propagates session, protocol and relay errors.
     pub async fn cancel<H: Hold>(&self, h: &H, id: &str) -> Result<()> {
         let receiver = {
-            let mut slot = self.slot.lock().unwrap();
+            let mut slot = self.slot.lock().unwrap_or_else(PoisonError::into_inner);
             if slot
                 .receiver
                 .as_ref()

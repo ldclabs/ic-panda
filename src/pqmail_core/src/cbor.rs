@@ -10,7 +10,7 @@
 //! - Valid UTF-8 text strings (preserving U+FEFF BOM as ordinary text).
 //! - Bounded nesting depth and zero unconsumed trailing bytes.
 
-use crate::{Error, MAX_CBOR_DEPTH, Result};
+use crate::{Error, MAX_CBOR_DEPTH, MAX_CBOR_NODES, Result};
 
 /// A deterministic CBOR data item.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -163,7 +163,8 @@ pub fn decode_deterministic(bytes: &[u8]) -> Result<CborValue> {
 /// Decode bytes as strict Core Deterministic CBOR with an explicit depth limit.
 pub fn decode_deterministic_with_depth(bytes: &[u8], max_depth: usize) -> Result<CborValue> {
     let mut cursor = 0usize;
-    let value = decode_item(bytes, &mut cursor, 0, max_depth)?;
+    let mut nodes = 0usize;
+    let value = decode_item(bytes, &mut cursor, 0, max_depth, &mut nodes)?;
     if cursor != bytes.len() {
         return Err(Error::Cbor(format!(
             "trailing unconsumed bytes after CBOR root: {} extra bytes",
@@ -314,7 +315,12 @@ fn decode_item(
     cursor: &mut usize,
     depth: usize,
     max_depth: usize,
+    nodes: &mut usize,
 ) -> Result<CborValue> {
+    *nodes += 1;
+    if *nodes > MAX_CBOR_NODES {
+        return Err(Error::Cbor("CBOR max item count exceeded".into()));
+    }
     if depth > max_depth {
         return Err(Error::Cbor("CBOR max depth exceeded".into()));
     }
@@ -360,9 +366,9 @@ fn decode_item(
             if len > bytes.len().saturating_sub(*cursor) {
                 return Err(Error::Cbor("truncated CBOR array".into()));
             }
-            let mut items = Vec::with_capacity(len);
+            let mut items = Vec::with_capacity(len.min(MAX_CBOR_NODES.saturating_sub(*nodes)));
             for _ in 0..len {
-                items.push(decode_item(bytes, cursor, depth + 1, max_depth)?);
+                items.push(decode_item(bytes, cursor, depth + 1, max_depth, nodes)?);
             }
             Ok(CborValue::Array(items))
         }
@@ -371,11 +377,12 @@ fn decode_item(
             if len.saturating_mul(2) > bytes.len().saturating_sub(*cursor) {
                 return Err(Error::Cbor("truncated CBOR map".into()));
             }
-            let mut entries = Vec::with_capacity(len);
+            let mut entries =
+                Vec::with_capacity(len.min(MAX_CBOR_NODES.saturating_sub(*nodes) / 2));
             let mut prev_key_bytes: Option<&[u8]> = None;
             for _ in 0..len {
                 let key_start = *cursor;
-                let key = decode_item(bytes, cursor, depth + 1, max_depth)?;
+                let key = decode_item(bytes, cursor, depth + 1, max_depth, nodes)?;
                 let key_bytes = &bytes[key_start..*cursor];
                 if let Some(prev) = prev_key_bytes
                     && prev >= key_bytes
@@ -385,14 +392,14 @@ fn decode_item(
                     ));
                 }
                 prev_key_bytes = Some(key_bytes);
-                let val = decode_item(bytes, cursor, depth + 1, max_depth)?;
+                let val = decode_item(bytes, cursor, depth + 1, max_depth, nodes)?;
                 entries.push((key, val));
             }
             Ok(CborValue::Map(entries))
         }
         6 => {
             let tag = read_uint_arg(bytes, cursor, ai)?;
-            let inner = decode_item(bytes, cursor, depth + 1, max_depth)?;
+            let inner = decode_item(bytes, cursor, depth + 1, max_depth, nodes)?;
             Ok(CborValue::Tag(tag, Box::new(inner)))
         }
         7 => match ai {
@@ -434,4 +441,20 @@ pub fn validate_extensible_map_keys(
         return Err(Error::Cbor(format!("disallowed map key: {k:?}")));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_cbor_node_amplification_bomb() {
+        // Array header for MAX_CBOR_NODES + 1 single-byte `true` items.
+        let count = (MAX_CBOR_NODES + 1) as u32;
+        let mut bytes = Vec::with_capacity(5 + count as usize);
+        bytes.push(0x9a); // major 4, 4-byte uint length
+        bytes.extend_from_slice(&count.to_be_bytes());
+        bytes.resize(bytes.len() + count as usize, 0xf5);
+        assert!(decode_deterministic(&bytes).is_err());
+    }
 }

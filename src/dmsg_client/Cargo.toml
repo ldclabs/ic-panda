@@ -65,6 +65,7 @@ shake.workspace = true
 socket2 = "0.6"
 ssh-key = { workspace = true, features = ["std", "ed25519", "rsa", "p256", "p384", "p521"] }
 signature.workspace = true
+subtle.workspace = true
 url.workspace = true
 zeroize.workspace = true
 zip.workspace = true

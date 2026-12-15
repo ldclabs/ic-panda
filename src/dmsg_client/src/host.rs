@@ -47,7 +47,7 @@ impl Hosted {
                 let checkpoint = control
                     .checkpoint
                     .as_ref()
-                    .and_then(|slot| slot.lock().unwrap().take());
+                    .and_then(|slot| slot.lock().unwrap_or_else(|e| e.into_inner()).take());
                 if let Some(checkpoint) = checkpoint {
                     checkpoint(client);
                 } else {
@@ -280,7 +280,7 @@ impl Host {
                 && !control
                     .checkpoint
                     .as_ref()
-                    .is_some_and(|slot| slot.lock().unwrap().is_some())
+                    .is_some_and(|slot| slot.lock().unwrap_or_else(|e| e.into_inner()).is_some())
             {
                 control.checkpoint = Some(Arc::new(std::sync::Mutex::new(Some(job))));
             }

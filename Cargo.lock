@@ -2624,6 +2624,7 @@ dependencies = [
  "signature 3.0.0",
  "socket2",
  "ssh-key",
+ "subtle",
  "tempfile",
  "tokio",
  "tokio-tungstenite 0.30.0",
@@ -6429,6 +6430,7 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "signature 2.2.0",
+ "subtle",
  "thiserror 2.0.21",
  "zeroize",
 ]

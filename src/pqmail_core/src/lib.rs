@@ -53,6 +53,9 @@ pub const MAX_CLOCK_SKEW_SECS: i64 = 300;
 /// Maximum CBOR nesting depth accepted by the strict decoder.
 pub const MAX_CBOR_DEPTH: usize = 32;
 
+/// Maximum total CBOR data items accepted in a single strict decode pass.
+pub const MAX_CBOR_NODES: usize = 100_000;
+
 /// Maximum padded manifest plaintext capacity in bytes (`2 MiB`).
 pub const MAX_PADDED_MANIFEST_LEN: usize = 2_097_152;
 

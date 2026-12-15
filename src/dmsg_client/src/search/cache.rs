@@ -18,6 +18,7 @@ use dmsg_types::{Error, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::{Arc, Mutex};
+use zeroize::Zeroize;
 
 const MSG_INDEX_PREFIX: &str = "search-msg:";
 const MSG_BUCKET_SIZE: u64 = 64;
@@ -654,6 +655,15 @@ pub(crate) struct MessageIndexEntry {
     pub(crate) file_name: Option<String>,
     #[serde(default)]
     pub(crate) searchable: bool,
+}
+
+impl Drop for MessageIndexEntry {
+    fn drop(&mut self) {
+        self.text.zeroize();
+        if let Some(name) = &mut self.file_name {
+            name.zeroize();
+        }
+    }
 }
 
 impl MessageIndexEntry {

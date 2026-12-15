@@ -29,7 +29,7 @@ use hpke::{
 use serde::{Deserialize, Serialize};
 use serde_bytes::Bytes;
 use std::fmt;
-use zeroize::{Zeroize, Zeroizing};
+use zeroize::Zeroizing;
 
 /// IANA / HPKE KEM identifier for X-Wing (`MLKEM768-X25519`).
 pub const XWING_KEM_ID: u16 = 0x647a;
@@ -218,6 +218,8 @@ pub fn xwing_public(seed: &Key) -> [u8; XWING_PUBLIC_LEN] {
 /// encapsulation key.
 pub fn xwing_validate_public(public_key: &[u8]) -> Result<()> {
     dmsg_protocol::validate_xwing_public_key(public_key)?;
+    pqmail_core::akp::validate_x25519_public(&public_key[1184..1216])
+        .map_err(|_| Error::IntegrityFailed)?;
     <XWing as Kem>::PublicKey::from_bytes(public_key).map_err(|_| Error::IntegrityFailed)?;
     Ok(())
 }
@@ -247,6 +249,8 @@ pub fn xwing_encaps(public_key: &[u8]) -> Result<([u8; XWING_ENC_LEN], Zeroizing
 /// Returns `Error::IntegrityFailed` if `ct` is not a valid 1,120-byte X-Wing ciphertext.
 pub fn xwing_decaps(seed: &Key, ct: &[u8]) -> Result<Zeroizing<Key>> {
     ensure(ct.len() == XWING_ENC_LEN, Error::IntegrityFailed)?;
+    pqmail_core::akp::validate_x25519_public(&ct[1088..1120])
+        .map_err(|_| Error::IntegrityFailed)?;
     let secret_key =
         <XWing as Kem>::PrivateKey::from_bytes(seed).expect("32-byte X-Wing seed is always valid");
     let encapped =
@@ -372,6 +376,8 @@ pub fn xwing_open_aad(
         envelope.enc.len() == XWING_ENC_LEN && envelope.ciphertext.len() >= 16,
         Error::IntegrityFailed,
     )?;
+    pqmail_core::akp::validate_x25519_public(&envelope.enc[1088..1120])
+        .map_err(|_| Error::IntegrityFailed)?;
     let secret =
         <XWing as Kem>::PrivateKey::from_bytes(seed).expect("32-byte X-Wing seed is always valid");
     let enc = <XWing as Kem>::EncappedKey::from_bytes(&envelope.enc)
@@ -457,16 +463,8 @@ fn decode_crockford_byte(byte: u8) -> Option<u8> {
 }
 
 fn ct_eq(a: &[u8], b: &[u8]) -> bool {
-    if a.len() != b.len() {
-        return false;
-    }
-    let mut diff = 0u8;
-    for (&x, &y) in a.iter().zip(b.iter()) {
-        diff |= x ^ y;
-    }
-    let ok = diff == 0;
-    diff.zeroize();
-    ok
+    use subtle::ConstantTimeEq;
+    a.len() == b.len() && bool::from(a.ct_eq(b))
 }
 
 /// Derive the 1,952-byte FIPS 204 ML-DSA-65 public (verifying) key from a

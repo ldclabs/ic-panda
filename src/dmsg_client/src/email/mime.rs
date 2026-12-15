@@ -409,9 +409,13 @@ fn decode_encoded_word(after: &str) -> Option<(String, usize)> {
 
 /// Strictly sanitize untrusted HTML email bodies using an allowlist tag & attribute filter.
 ///
-/// - Drops `<script>`, `<style>`, `<iframe>`, `<object>`, `<embed>`, `<form>`, `<input>`,
-///   `<button>`, `<meta>`, `<link>`, `<base>`, `<svg>`, `<math>`, and their inner contents.
+/// - Drops `<script>`, `<style>`, `<iframe>`, `<object>`, `<embed>`, `<noscript>`, `<svg>`,
+///   `<math>`, `<template>`, `<head>`, `<title>`, `<textarea>`, `<xmp>`, `<noembed>`,
+///   `<noframes>`, `<plaintext>`, and their inner contents; strips non-allowlisted tags such as
+///   `<form>`, `<input>`, `<button>`, `<meta>`, `<link>`, and `<base>`.
 /// - Strips all `on*` event handlers, `style`, `srcdoc`, and `javascript:`/`vbscript:`/`data:` URLs.
+/// - Balances open/closing tags and caps table spans so untrusted markup cannot break out of
+///   container elements or freeze layout.
 /// - When `allow_remote_images == false` (the default!), blocks remote `http://`/`https://`
 ///   `<img src>` URLs and counts them in `blocked_remote_images` so the UI can show the
 ///   "Remote images blocked · Load once" banner without leaking the reader's IP or read-receipt!
@@ -462,25 +466,77 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
     ];
     const DROP_CONTENT_TAGS: &[&str] = &[
         "script", "style", "iframe", "object", "embed", "noscript", "svg", "math", "template",
-        "head",
+        "head", "title", "textarea", "xmp", "noembed", "noframes", "plaintext",
     ];
     const VOID_TAGS: &[&str] = &["br", "hr", "img"];
+    const MAX_TAG_DEPTH: usize = 64;
+    const MAX_TABLE_SPAN: u16 = 100;
+
+    fn find_tag_end(raw: &str, start: usize) -> Option<usize> {
+        let bytes = raw.as_bytes();
+        let mut i = start;
+        let mut quote: Option<u8> = None;
+        while i < bytes.len() {
+            let b = bytes[i];
+            match quote {
+                Some(q) if b == q => quote = None,
+                Some(_) => {}
+                None if b == b'"' || b == b'\'' => quote = Some(b),
+                None if b == b'>' => return Some(i),
+                None => {}
+            }
+            i += 1;
+        }
+        None
+    }
 
     let mut out = String::with_capacity(raw_html.len());
     let mut blocked_remote_images = 0usize;
-    let mut drop_depth: Option<(String, usize)> = None;
+    let mut drop_tag: Option<&'static str> = None;
+    let mut open_tags: Vec<&'static str> = Vec::new();
 
     let bytes = raw_html.as_bytes();
     let mut i = 0usize;
     while i < bytes.len() {
+        if let Some(target) = drop_tag {
+            // Rawtext / dropped subtree: scan strictly for a matching closing tag without
+            // honoring HTML comments or nested opening-tag strings inside scripts/styles.
+            let Some(rel_lt) = raw_html[i..].find('<') else {
+                break;
+            };
+            let lt = i + rel_lt;
+            let after_lt = &raw_html[lt + 1..];
+            if let Some(rest) = after_lt.strip_prefix('/') {
+                let rest = rest.trim_start_matches(|c: char| c.is_ascii_whitespace());
+                if rest.len() >= target.len()
+                    && rest.is_char_boundary(target.len())
+                    && rest[..target.len()].eq_ignore_ascii_case(target)
+                {
+                    let tail = &rest[target.len()..];
+                    if tail.is_empty()
+                        || tail.starts_with(|c: char| {
+                            c.is_ascii_whitespace() || c == '>' || c == '/'
+                        })
+                    {
+                        if let Some(gt) = raw_html[lt + 1..].find('>') {
+                            i = lt + 1 + gt + 1;
+                            drop_tag = None;
+                            continue;
+                        }
+                        break;
+                    }
+                }
+            }
+            i = lt + 1;
+            continue;
+        }
+
         if bytes[i] != b'<' {
             let start = i;
             while i < bytes.len() && bytes[i] != b'<' {
                 i += 1;
             }
-            if drop_depth.is_none() {
-                out.push_str(&raw_html[start..i]);
-            }
+            out.push_str(&raw_html[start..i]);
             continue;
         }
 
@@ -494,11 +550,25 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
             continue;
         }
 
-        let Some(rel_end) = raw_html[i + 1..].find('>') else {
+        let Some(&next_byte) = bytes.get(i + 1) else {
+            out.push_str("&lt;");
             break;
         };
-        let tag_inner = raw_html[i + 1..i + 1 + rel_end].trim();
-        i += 1 + rel_end + 1;
+        if !(next_byte.is_ascii_alphabetic()
+            || matches!(next_byte, b'/' | b'!' | b'?'))
+        {
+            out.push_str("&lt;");
+            i += 1;
+            continue;
+        }
+
+        let Some(tag_end) = find_tag_end(raw_html, i + 1) else {
+            out.push_str("&lt;");
+            i += 1;
+            continue;
+        };
+        let tag_inner = raw_html[i + 1..tag_end].trim();
+        i = tag_end + 1;
 
         if tag_inner.is_empty() || tag_inner.starts_with('!') || tag_inner.starts_with('?') {
             continue;
@@ -510,45 +580,38 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
         } else {
             tag_inner.trim_end_matches('/').trim()
         };
-        let mut parts = body_part.splitn(2, |c: char| c.is_ascii_whitespace());
+        let mut parts = body_part.splitn(2, |c: char| c.is_ascii_whitespace() || c == '/');
         let tag_name = parts.next().unwrap_or("").to_ascii_lowercase();
         let attr_str = parts.next().unwrap_or("");
 
-        if let Some((ref drop_tag, ref mut depth)) = drop_depth {
-            if tag_name == *drop_tag {
-                if is_closing {
-                    if *depth <= 1 {
-                        drop_depth = None;
-                    } else {
-                        *depth -= 1;
+        if !is_closing
+            && let Some(&dropped) = DROP_CONTENT_TAGS.iter().find(|&&t| t == tag_name)
+        {
+            drop_tag = Some(dropped);
+            continue;
+        }
+
+        let Some(&allowed_tag) = ALLOWED_TAGS.iter().find(|&&t| t == tag_name) else {
+            continue;
+        };
+
+        if is_closing {
+            if !VOID_TAGS.contains(&allowed_tag)
+                && let Some(pos) = open_tags.iter().rposition(|&t| t == allowed_tag)
+            {
+                while open_tags.len() > pos {
+                    if let Some(tag) = open_tags.pop() {
+                        out.push_str("</");
+                        out.push_str(tag);
+                        out.push('>');
                     }
-                } else {
-                    *depth += 1;
                 }
             }
             continue;
         }
 
-        if !is_closing && DROP_CONTENT_TAGS.contains(&tag_name.as_str()) {
-            drop_depth = Some((tag_name, 1));
-            continue;
-        }
-
-        if !ALLOWED_TAGS.contains(&tag_name.as_str()) {
-            continue;
-        }
-
-        if is_closing {
-            if !VOID_TAGS.contains(&tag_name.as_str()) {
-                out.push_str("</");
-                out.push_str(&tag_name);
-                out.push('>');
-            }
-            continue;
-        }
-
         let attrs = parse_html_attrs(attr_str);
-        if tag_name == "img" {
+        if allowed_tag == "img" {
             let src = attrs
                 .iter()
                 .find(|(k, _)| k == "src")
@@ -587,7 +650,11 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
             continue;
         }
 
-        if tag_name == "a" {
+        if !VOID_TAGS.contains(&allowed_tag) && open_tags.len() >= MAX_TAG_DEPTH {
+            continue;
+        }
+
+        if allowed_tag == "a" {
             let href = attrs
                 .iter()
                 .find(|(k, _)| k == "href")
@@ -600,21 +667,29 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
                 out.push_str("\" rel=\"noopener noreferrer\" target=\"_blank\"");
             }
             out.push('>');
+            open_tags.push("a");
             continue;
         }
 
-        // Preserve numeric table spans, ordered list starts and escaped titles.
+        // Preserve bounded numeric table spans, ordered list starts and escaped titles.
         out.push('<');
-        out.push_str(&tag_name);
+        out.push_str(allowed_tag);
         for (k, v) in attrs {
-            if (matches!(k.as_str(), "colspan" | "rowspan") || (tag_name == "ol" && k == "start"))
-                && !v.is_empty()
-                && v.chars().all(|c| c.is_ascii_digit())
+            if matches!(k.as_str(), "colspan" | "rowspan")
+                && let Ok(span) = v.parse::<u16>()
+                && (1..=MAX_TABLE_SPAN).contains(&span)
             {
                 out.push(' ');
                 out.push_str(&k);
                 out.push_str("=\"");
-                out.push_str(&v);
+                out.push_str(&span.to_string());
+                out.push('"');
+            } else if allowed_tag == "ol"
+                && k == "start"
+                && let Ok(start) = v.parse::<u32>()
+            {
+                out.push_str(" start=\"");
+                out.push_str(&start.to_string());
                 out.push('"');
             } else if k == "title" {
                 out.push_str(" title=\"");
@@ -622,6 +697,15 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
                 out.push('"');
             }
         }
+        out.push('>');
+        if !VOID_TAGS.contains(&allowed_tag) {
+            open_tags.push(allowed_tag);
+        }
+    }
+
+    while let Some(tag) = open_tags.pop() {
+        out.push_str("</");
+        out.push_str(tag);
         out.push('>');
     }
 
@@ -1165,5 +1249,43 @@ mod tests {
         assert!(html.contains("<ol start=\"3\">"));
         assert!(html.contains("href=\"mailto:hello@example.org\""));
         assert_eq!(sanitize_email_html(&html, false).html, html);
+    }
+
+    #[test]
+    fn sanitizer_hardens_rawtext_slash_tags_literals_spans_and_balance() {
+        // String literal containing `<script>` must not swallow subsequent body text.
+        let s1 = sanitize_email_html(r#"<p>a</p><script>var s = "<script>";</script><p>b</p>"#, false);
+        assert_eq!(s1.html, "<p>a</p><p>b</p>");
+
+        // HTML5 slash tag delimiter (`<script/x>`) and `<textarea>`/`<title>` must drop contents.
+        let s2 = sanitize_email_html(
+            r#"<script/src=x>alert(1)</script><textarea>hidden</textarea><title>t</title><p>ok</p>"#,
+            false,
+        );
+        assert_eq!(s2.html, "<p>ok</p>");
+
+        // Literal `<` in text must be escaped, not truncate the rest of the email.
+        let s3 = sanitize_email_html("<p>1 < 2 and a <3 b</p>", false);
+        assert_eq!(s3.html, "<p>1 &lt; 2 and a &lt;3 b</p>");
+
+        // Quoted `>` inside attribute must not break tag parsing.
+        let s4 = sanitize_email_html(r#"<p title="a>b">hi</p>"#, false);
+        assert_eq!(s4.html, r#"<p title="a&gt;b">hi</p>"#);
+
+        // Oversized colspan/rowspan are dropped; stray closing tags cannot break out; open tags close.
+        let s5 = sanitize_email_html(
+            r#"</table></div><table><tr><td colspan="999999" rowspan="2">x"#,
+            false,
+        );
+        assert_eq!(s5.html, r#"<table><tr><td rowspan="2">x</td></tr></table>"#);
+
+        // Comments inside `<script>` must not hide `</script>` or leak trailing markup.
+        let s6 = sanitize_email_html(
+            r#"<script><!--</script><img src="https://evil.example/px.png">--><p>tail</p>"#,
+            false,
+        );
+        assert!(!s6.html.contains("evil.example"));
+        assert_eq!(s6.blocked_remote_images, 1);
+        assert!(s6.html.contains("<p>tail</p>"));
     }
 }

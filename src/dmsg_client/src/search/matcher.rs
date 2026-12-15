@@ -7,6 +7,7 @@ use icu_normalizer::DecomposingNormalizerBorrowed;
 use pinyin::{PinyinMulti, ToPinyinMulti};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use zeroize::Zeroize;
 
 /// A contiguous slice of display text marked as matched or unmatched for UI highlighting.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -140,6 +141,13 @@ pub struct PreparedText {
     compact_spans: Vec<(usize, usize)>,
     mask: u32,
     has_han: bool,
+}
+
+impl Drop for PreparedText {
+    fn drop(&mut self) {
+        self.norm.zeroize();
+        self.compact.zeroize();
+    }
 }
 
 /// Score constants ordered by match quality.

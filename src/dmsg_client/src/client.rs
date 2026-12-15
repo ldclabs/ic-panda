@@ -1300,6 +1300,7 @@ impl Client {
         self.chains = None;
         self.binding = None;
         self.bound_logins.clear();
+        self.legacy_mark_turns.clear();
         // Close the database before its directory moves or another opens.
         self.workspace = idle(&self.config.environment)?;
         if self.is_local() {
@@ -2824,6 +2825,7 @@ impl Client {
         self.chains = None;
         self.binding = None;
         self.bound_logins.clear();
+        self.legacy_mark_turns.clear();
         self.authorized = None;
         self.hardware_seen = None;
     }

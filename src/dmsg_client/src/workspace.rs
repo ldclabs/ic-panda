@@ -36,7 +36,7 @@ use dmsg_types::{
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_bytes::{ByteArray, ByteBuf};
 use std::path::Path;
-use zeroize::Zeroizing;
+use zeroize::{Zeroize, Zeroizing};
 
 pub(crate) const META: &str = "workspace";
 const PROVISIONAL: &str = "provisional";
@@ -158,11 +158,27 @@ struct DeviceSecrets {
     hpke: ByteArray<32>,
 }
 
+impl Drop for DeviceSecrets {
+    fn drop(&mut self) {
+        self.signing.as_mut_slice().zeroize();
+        self.hpke.as_mut_slice().zeroize();
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 struct DevicePqSecrets {
     pq_hpke: ByteArray<32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pq_signing: Option<ByteArray<32>>,
+}
+
+impl Drop for DevicePqSecrets {
+    fn drop(&mut self) {
+        self.pq_hpke.as_mut_slice().zeroize();
+        if let Some(sig) = &mut self.pq_signing {
+            sig.as_mut_slice().zeroize();
+        }
+    }
 }
 
 /// A workspace database and its metadata.

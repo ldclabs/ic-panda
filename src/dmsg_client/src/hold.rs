@@ -63,10 +63,8 @@ pub trait Hold: Sync {
         async move {
             let mut stale = false;
             loop {
-                if let Some(warmup) = self
-                    .with(|c| c.warmup_for(Some(Warm::Relay), false))
-                    .await?
-                {
+                let warm = if stale { Warm::RelayFresh } else { Warm::Relay };
+                if let Some(warmup) = self.with(|c| c.warmup_for(Some(warm), false)).await? {
                     let warmed = Box::pin(warmup.run()).await?;
                     self.with(|c| c.warmed(warmed)).await?;
                 }

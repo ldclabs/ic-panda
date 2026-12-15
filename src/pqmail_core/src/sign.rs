@@ -10,7 +10,7 @@ use crate::{
     },
     cbor::{CborValue, decode_deterministic, encode_deterministic},
 };
-use ed25519_dalek::{Signature as EdSignature, Signer as _, Verifier as _};
+use ed25519_dalek::{Signature as EdSignature, Signer as _};
 use ml_dsa::{
     ExpandedSigningKey as MlDsaSk, MlDsa65, MlDsa87, Signature as MlDsaSig, VerifyingKey as MlDsaVk,
 };
@@ -223,7 +223,7 @@ pub fn verify_raw_signature(
                 .try_into()
                 .map_err(|_| Error::Crypto("Ed25519 signature length".into()))?;
             let ed_sig = EdSignature::from_bytes(&ed_sig_arr);
-            let ed_ok = ed_vk.verify(&m_prime, &ed_sig).is_ok();
+            let ed_ok = ed_vk.verify_strict(&m_prime, &ed_sig).is_ok();
 
             if !(pq_ok && ed_ok) {
                 return Err(Error::Crypto(

@@ -171,7 +171,7 @@ pub fn aead_open(
         return Err(Error::Crypto("AEAD ciphertext shorter than 16-byte tag".into()));
     }
     let split = ct_with_tag.len() - 16;
-    let mut buf = ct_with_tag[..split].to_vec();
+    let mut buf = Zeroizing::new(ct_with_tag[..split].to_vec());
     let tag_bytes: [u8; 16] = ct_with_tag[split..]
         .try_into()
         .map_err(|_| Error::Crypto("invalid AEAD tag length".into()))?;
@@ -199,7 +199,7 @@ pub fn aead_open(
                 .map_err(|_| Error::Crypto("ChaCha20-Poly1305 authentication failed".into()))?;
         }
     }
-    Ok(buf)
+    Ok(std::mem::take(&mut *buf))
 }
 
 /// HPKE Base mode single-shot seal (`aad = b""`) sealing the 32-byte `MEK`
@@ -263,7 +263,7 @@ pub fn hpke_open_mek(
             enc.len()
         )));
     }
-    let pt = match private_key {
+    let pt = Zeroizing::new(match private_key {
         EncryptionPrivateKey::XWing(seed) => {
             validate_x25519_public(&enc[1088..1120])?;
             let sk = <XWingRejectNonContrib as Kem>::PrivateKey::from_bytes(seed)
@@ -295,7 +295,7 @@ pub fn hpke_open_mek(
             )
             .map_err(|_| Error::Crypto("ML-KEM-1024 HPKE open failed".into()))?
         }
-    };
+    });
     let mut mek = Zeroizing::new([0u8; 32]);
     if pt.len() != 32 {
         return Err(Error::Crypto("HPKE decrypted MEK is not 32 bytes".into()));
@@ -344,12 +344,6 @@ pub fn unpad_iso7816(padded: &[u8]) -> Result<&[u8]> {
 
 /// Constant-time byte slice equality comparison.
 pub fn ct_eq(a: &[u8], b: &[u8]) -> bool {
-    if a.len() != b.len() {
-        return false;
-    }
-    let mut diff = 0u8;
-    for (&x, &y) in a.iter().zip(b.iter()) {
-        diff |= x ^ y;
-    }
-    diff == 0
+    use subtle::ConstantTimeEq;
+    a.len() == b.len() && bool::from(a.ct_eq(b))
 }

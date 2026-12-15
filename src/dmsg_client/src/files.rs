@@ -323,7 +323,8 @@ pub(crate) fn export_manifest(
         .file_name()
         .and_then(|n| n.to_str())
         .ok_or_else(|| dmsg_types::invalid("out"))?;
-    let partial = out.with_file_name(format!(".{name}.dmsg-part"));
+    let suffix = hex::encode(&crate::crypto::random_id()[..8]);
+    let partial = out.with_file_name(format!(".{name}.{suffix}.dmsg-part"));
     let written = (|| {
         let mut options = std::fs::OpenOptions::new();
         options.write(true).create_new(true);
@@ -332,12 +333,35 @@ pub(crate) fn export_manifest(
         let mut file = options.open(&partial).map_err(io)?;
         read_file(blobs, manifest, max, Some(&mut file))?;
         file.sync_all().map_err(io)?;
-        std::fs::rename(&partial, out).map_err(io)
+        drop(file);
+        publish_new_file(&partial, out)
     })();
     if written.is_err() {
         let _ = std::fs::remove_file(&partial);
     }
     written.map(|_| manifest.public())
+}
+
+/// Move `partial` to `out` without overwriting an existing `out`.
+fn publish_new_file(partial: &Path, out: &Path) -> Result<()> {
+    #[cfg(unix)]
+    match std::fs::hard_link(partial, out) {
+        Ok(()) => {
+            let _ = std::fs::remove_file(partial);
+            return Ok(());
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+            return Err(dmsg_types::invalid("out"));
+        }
+        Err(error)
+            if matches!(
+                error.kind(),
+                std::io::ErrorKind::Unsupported | std::io::ErrorKind::PermissionDenied
+            ) => {}
+        Err(error) => return Err(io(error)),
+    }
+    ensure_valid(!out.exists(), "out")?;
+    std::fs::rename(partial, out).map_err(io)
 }
 
 #[cfg(test)]
