@@ -36,7 +36,16 @@ class DeviceDiscovery(context: Context) {
     private val wifi = context.applicationContext.getSystemService(WifiManager::class.java)
     interface Advertisement { fun close() }
 
-    suspend fun advertise(name: String, port: UShort): Advertisement {
+    suspend fun advertise(name: String, port: UShort): Advertisement =
+        registerService(name, TYPE, port, mapOf("v" to "1"), mapSecurityException = false)
+
+    private suspend fun registerService(
+        name: String,
+        type: String,
+        port: UShort,
+        attributes: Map<String, String>,
+        mapSecurityException: Boolean,
+    ): Advertisement {
         val closed = AtomicBoolean()
         var registered = false
         lateinit var listener: NsdManager.RegistrationListener
@@ -47,17 +56,33 @@ class DeviceDiscovery(context: Context) {
                     listener = object : NsdManager.RegistrationListener {
                         override fun onServiceRegistered(info: NsdServiceInfo) {
                             if (closed.get()) { runCatching { nsd.unregisterService(this) }; return }
-                            if (info.serviceName != name) { if (continuation.isActive) continuation.resumeWithException(IllegalStateException("DISCOVERY_NAME_CONFLICT")); stop() }
-                            else if (continuation.isActive) continuation.resume(Unit)
+                            if (info.serviceName != name) {
+                                if (continuation.isActive) continuation.resumeWithException(IllegalStateException("DISCOVERY_NAME_CONFLICT"))
+                                stop()
+                            } else if (continuation.isActive) continuation.resume(Unit)
                         }
-                        override fun onRegistrationFailed(info: NsdServiceInfo, code: Int) { if (continuation.isActive) continuation.resumeWithException(IllegalStateException("DISCOVERY_UNAVAILABLE")); stop() }
+                        override fun onRegistrationFailed(info: NsdServiceInfo, code: Int) {
+                            if (continuation.isActive) continuation.resumeWithException(IllegalStateException("DISCOVERY_UNAVAILABLE"))
+                            stop()
+                        }
                         override fun onServiceUnregistered(info: NsdServiceInfo) = Unit
                         override fun onUnregistrationFailed(info: NsdServiceInfo, code: Int) = Unit
                     }
                     continuation.invokeOnCancellation { stop() }
-                    val info = NsdServiceInfo().apply { serviceName = name; serviceType = TYPE; setPort(port.toInt()); setAttribute("v", "1") }
+                    val info = NsdServiceInfo().apply {
+                        serviceName = name
+                        serviceType = type
+                        setPort(port.toInt())
+                        attributes.forEach { (k, v) -> setAttribute(k, v) }
+                    }
                     registered = true
                     try { nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, listener) }
+                    catch (denied: SecurityException) {
+                        stop()
+                        if (continuation.isActive) {
+                            continuation.resumeWithException(if (mapSecurityException) IllegalStateException("LOCAL_NETWORK_DENIED", denied) else denied)
+                        }
+                    }
                     catch (error: Exception) { stop(); if (continuation.isActive) continuation.resumeWithException(error) }
                 }
             } ?: error("DISCOVERY_UNAVAILABLE")
@@ -108,47 +133,8 @@ class DeviceDiscovery(context: Context) {
         }
     }
 
-    suspend fun advertiseNearby(name: String, port: UShort, alias: String, pkHint: String): Advertisement {
-        val closed = AtomicBoolean()
-        var registered = false
-        lateinit var listener: NsdManager.RegistrationListener
-        fun stop() { if (closed.compareAndSet(false, true) && registered) runCatching { nsd.unregisterService(listener) } }
-        try {
-            withTimeoutOrNull(15_000) {
-                suspendCancellableCoroutine<Unit> { continuation ->
-                    listener = object : NsdManager.RegistrationListener {
-                        override fun onServiceRegistered(info: NsdServiceInfo) {
-                            if (closed.get()) { runCatching { nsd.unregisterService(this) }; return }
-                            if (info.serviceName != name) {
-                                if (continuation.isActive) continuation.resumeWithException(IllegalStateException("DISCOVERY_NAME_CONFLICT"))
-                                stop()
-                            } else if (continuation.isActive) continuation.resume(Unit)
-                        }
-                        override fun onRegistrationFailed(info: NsdServiceInfo, code: Int) {
-                            if (continuation.isActive) continuation.resumeWithException(IllegalStateException("DISCOVERY_UNAVAILABLE"))
-                            stop()
-                        }
-                        override fun onServiceUnregistered(info: NsdServiceInfo) = Unit
-                        override fun onUnregistrationFailed(info: NsdServiceInfo, code: Int) = Unit
-                    }
-                    continuation.invokeOnCancellation { stop() }
-                    val info = NsdServiceInfo().apply {
-                        serviceName = name
-                        serviceType = NEARBY_TYPE
-                        setPort(port.toInt())
-                        setAttribute("v", "1")
-                        setAttribute("n", alias)
-                        setAttribute("p", pkHint)
-                    }
-                    registered = true
-                    try { nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, listener) }
-                    catch (denied: SecurityException) { stop(); if (continuation.isActive) continuation.resumeWithException(IllegalStateException("LOCAL_NETWORK_DENIED", denied)) }
-                    catch (error: Exception) { stop(); if (continuation.isActive) continuation.resumeWithException(error) }
-                }
-            } ?: error("DISCOVERY_UNAVAILABLE")
-            return object : Advertisement { override fun close() = stop() }
-        } catch (error: Throwable) { stop(); throw error }
-    }
+    suspend fun advertiseNearby(name: String, port: UShort, alias: String, pkHint: String): Advertisement =
+        registerService(name, NEARBY_TYPE, port, mapOf("v" to "1", "n" to alias, "p" to pkHint), mapSecurityException = true)
 
     @Suppress("DEPRECATION")
     fun browseNearby(onPeers: (List<DiscoveredPeer>) -> Unit, onDenied: () -> Unit): Advertisement {

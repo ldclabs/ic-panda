@@ -236,7 +236,7 @@ class FullscreenPreviewCoordinator(
                         is LoadedPreviewContent.Image -> loaded.originalBytes?.copyOf() ?: error("FILE_UNAVAILABLE")
                         is LoadedPreviewContent.Markdown -> loaded.originalBytes?.copyOf() ?: loaded.raw.toByteArray(Charsets.UTF_8)
                         is LoadedPreviewContent.Text -> loaded.originalBytes?.copyOf() ?: loaded.text.toByteArray(Charsets.UTF_8)
-                        else -> error("FILE_UNAVAILABLE")
+                        is LoadedPreviewContent.Loading, is LoadedPreviewContent.Fallback, is LoadedPreviewContent.Failed -> error("FILE_UNAVAILABLE")
                     }
                     try {
                         files.shareBytes(item.name, bytes, owner) { client.sessionCurrent(stamp) }
@@ -272,31 +272,16 @@ class FullscreenPreviewCoordinator(
         val stamp = client.currentStamp() ?: return
         mutable.value = current.copy(loadedForId = targetId, content = LoadedPreviewContent.Loading())
         client.perform({ core ->
-            val payload = client.operation { token ->
-                coroutineScope {
-                    val progressJob = if (item.source is PreviewSource.Channel) launch {
-                        while (isActive) {
-                            val progress = token.progress()
-                            if (progress.total > 0uL) {
-                                withContext(Dispatchers.Main.immediate) {
-                                    val live = mutable.value
-                                    if (client.accepts(stamp) && loadSequence == seq && live?.activeId == targetId && live.content is LoadedPreviewContent.Loading) {
-                                        mutable.value = live.copy(content = LoadedPreviewContent.Loading(progress.completed, progress.total))
-                                    }
-                                }
-                            }
-                            delay(200)
+            val payload = when (val source = item.source) {
+                is PreviewSource.Library -> client.operation { token -> core.previewLibraryFile(source.id, source.version, token) }
+                is PreviewSource.Channel -> client.withOperationProgress(stamp, intervalMs = 200L, onProgress = { completed, total ->
+                    if (total > 0uL) {
+                        val live = mutable.value
+                        if (loadSequence == seq && live?.activeId == targetId && live.content is LoadedPreviewContent.Loading) {
+                            mutable.value = live.copy(content = LoadedPreviewContent.Loading(completed, total))
                         }
-                    } else null
-                    try {
-                        when (val source = item.source) {
-                            is PreviewSource.Library -> core.previewLibraryFile(source.id, source.version, token)
-                            is PreviewSource.Channel -> core.previewChannelAttachment(source.channel, source.sequence, token)
-                        }
-                    } finally {
-                        progressJob?.cancel()
                     }
-                }
+                }) { token -> core.previewChannelAttachment(source.channel, source.sequence, token) }
             }
             if (payload.fallbackReason != null) {
                 return@perform LoadedPreviewContent.Fallback(

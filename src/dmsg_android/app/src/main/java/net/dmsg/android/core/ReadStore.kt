@@ -59,14 +59,14 @@ internal fun <T : Any> ClientController.display(
     fun failed(error: String) = store.fail(request, error)
     fun refresh() {
         perform({ core -> decode(operation { core.refreshDisplay(kind, "", force, it) }.decode()) },
-            key = key, replace = true, quiet = true, onError = ::failed) { next ->
+            key = key, replace = true, quiet = true, refreshSession = false, onError = ::failed) { next ->
             if (next.absent) store.absent(request)
             else if (next.data == null) failed("CACHE_MISSING")
             else if (store.accept(request, next.data, next.observed)) apply(next.data)
         }
     }
     perform({ decode(it.cachedDisplay(kind, "").decode()) }, key = key, replace = true,
-        quiet = true, onError = ::failed) { (cached, absent, stale, observed) ->
+        quiet = true, refreshSession = false, onError = ::failed) { (cached, absent, stale, observed) ->
         val due = force || stale || (cached == null && !absent)
         if (absent && !store.absent(request)) return@perform
         if (cached != null) {

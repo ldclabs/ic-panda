@@ -64,19 +64,13 @@ class MessageAttachmentsCoordinator(private val client: ClientController) {
         contexts[key] = channel to message
         client.cancelOperation("message:file-info:$key")
         mutable.value += key to MessageAttachmentState(saving = true, name = message.attachmentName.orEmpty(), waiting = true)
-        client.perform({ core -> downloads.withPermit { client.operation { token -> coroutineScope {
-            val watching = launch {
-                while (isActive) {
-                    val progress = token.progress()
-                    withContext(Dispatchers.Main.immediate) {
-                        if (client.accepts(stamp) && owners[key] == owner) mutable.value += key to MessageAttachmentState(saving = true, completed = progress.completed, total = progress.total, name = message.attachmentName.orEmpty())
-                    }
-                    delay(250)
-                }
+        client.perform({ core -> downloads.withPermit {
+            client.withOperationProgress(stamp, onProgress = { completed, total ->
+                if (owners[key] == owner) mutable.value += key to MessageAttachmentState(saving = true, completed = completed, total = total, name = message.attachmentName.orEmpty())
+            }) { token ->
+                parseFile(core.saveAttachment(channel, message.sequence, token).decode().objectValue()["file"]!!.objectValue())
             }
-            try { parseFile(core.saveAttachment(channel, message.sequence, token).decode().objectValue()["file"]!!.objectValue()) }
-            finally { watching.cancel() }
-        } } } }, key = "message:file-save:$key", onError = {
+        } }, key = "message:file-save:$key", onError = {
             if (owners[key] == owner) mutable.value += key to MessageAttachmentState(checked = true, error = it, name = message.attachmentName.orEmpty())
         }) { file ->
             if (owners[key] == owner) mutable.value += key to MessageAttachmentState(file = file, checked = true, name = file.name)

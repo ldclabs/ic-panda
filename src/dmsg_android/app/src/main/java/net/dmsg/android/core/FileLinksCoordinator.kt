@@ -111,18 +111,11 @@ class FileLinksCoordinator(private val client: ClientController) {
         val stamp = client.currentStamp() ?: return
         val owner = ++sequence
         progressValue.value += id to FileLinkProgress(owner)
-        client.perform({ core -> client.operation { token -> coroutineScope {
-            val watching = launch {
-                while (isActive) {
-                    val next = token.progress()
-                    withContext(Dispatchers.Main.immediate) {
-                        if (client.accepts(stamp) && progressValue.value[id]?.owner == owner) progressValue.value += id to FileLinkProgress(owner, next.completed, next.total)
-                    }
-                    delay(250)
-                }
-            }
-            try { parseFileLinkIntent(core.runFileLinkIntent(id, token).decode()) } finally { watching.cancel() }
-        } } }, key = key, onError = { progressValue.value -= id; loadIntents() }) {
+        client.perform({ core ->
+            client.withOperationProgress(stamp, onProgress = { completed, total ->
+                if (progressValue.value[id]?.owner == owner) progressValue.value += id to FileLinkProgress(owner, completed, total)
+            }) { token -> parseFileLinkIntent(core.runFileLinkIntent(id, token).decode()) }
+        }, key = key, onError = { progressValue.value -= id; loadIntents() }) {
             progressValue.value -= id; keep(it); browse(false)
         }
     }

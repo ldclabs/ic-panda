@@ -31,20 +31,10 @@ class FileTransferCoordinator(private val client: ClientController, private val 
         client.perform({ core -> progress(id, stamp) { work(core, it) } }, key = id,
             onError = { finish(id, it); onError(it) }) { finish(id); apply(it) }
     }
-    private suspend fun <T> progress(id: String, stamp: SessionStamp, work: suspend (OperationToken) -> T): T = client.operation { token ->
-        coroutineScope {
-            val observing = launch {
-                while (isActive) {
-                    val value = token.progress()
-                    withContext(Dispatchers.Main.immediate) {
-                        if (client.accepts(stamp)) mutable.update { values -> values[id]?.let { values + (id to it.copy(completed = value.completed, total = value.total)) } ?: values }
-                    }
-                    delay(200)
-                }
-            }
-            try { work(token) } finally { observing.cancel() }
-        }
-    }
+    private suspend fun <T> progress(id: String, stamp: SessionStamp, work: suspend (OperationToken) -> T): T =
+        client.withOperationProgress(stamp, intervalMs = 200L, onProgress = { completed, total ->
+            mutable.update { values -> values[id]?.let { values + (id to it.copy(completed = completed, total = total)) } ?: values }
+        }, work = work)
     fun beginImport(folder: String, channel: String? = null): Boolean {
         if (importRequest != null) return false
         val stamp = client.currentStamp()?.takeIf { it.account != null } ?: return false

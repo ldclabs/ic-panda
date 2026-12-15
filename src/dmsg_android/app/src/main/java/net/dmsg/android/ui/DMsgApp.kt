@@ -286,7 +286,6 @@ import kotlinx.coroutines.launch
                                         else WithClientState(client) { live -> ContactDetailScreen(client, live, selected) }
                                     }
                                     "email-draft" -> LegacyEmailDraftScreen(client, selected)
-                                    "invite-letter-sender" -> InviteLetterSenderScreen(client, selected)
                                     "message-settings" -> MessageSettingsScreen(client)
                                     "inbox-settings" -> InboxSettingsScreen(client)
                                     "blocked-accounts" -> BlockedAccountsScreen(client, page.id)
@@ -658,7 +657,6 @@ private fun title(route: String) = when (route) {
     "accounts" -> str(R.string.text_switch_account_52f71df)
     "display-cache" -> str(R.string.text_cached_data_b29fb6f)
     "account-remove" -> str(R.string.text_remove_local_data_c45125e)
-    "invite-letter-sender" -> str(R.string.text_invite_to_a_conversation_e66d6f9)
     "message-settings" -> str(R.string.text_message_settings_1a28455)
     "inbox-settings" -> str(R.string.text_receiving_policy_7270844)
     "blocked-accounts" -> str(R.string.text_blocked_accounts_c7f6322)

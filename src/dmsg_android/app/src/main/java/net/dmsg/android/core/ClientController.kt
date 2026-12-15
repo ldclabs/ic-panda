@@ -280,24 +280,29 @@ class ClientController internal constructor(private val application: Application
         }
     }
 
+    private fun clearSessionCoordinators(account: String?, retain: Boolean = false) {
+        incoming.clear(); systemExports.clear(); noticeNavigation.clear(); notices.stop(); push.stop(); purchases.stop()
+        vault.clear(retainQuery = retain)
+        search.clear(); vaultHistory.clear(); secretTools.clear()
+        secretSharing.clear(retainForms = retain); vaultImport.clear(retain); vaultBackup.clear(); qr.clear()
+        messages.clear(account, retainDrafts = retain)
+        channels.clear(retainForms = retain); participants.clear()
+        library.clear(retainForms = retain); cloudFiles.clear(retainBatch = retain); fileLinks.clear(retain); fileRequests.clear()
+        filePreview.clear(); fullscreenPreview.clear(); messageAttachments.clear(); thumbnails.clear()
+        fileWork.stop(clear = !retain); backgroundFiles.clear()
+        approvals.clear(retainReceipts = retain)
+        accountWorkspace.clear(); this.account.clear(retainForms = retain); browserConnections.clear(); accountDeletion.clear(retainDraft = retain)
+        wallets.clear(retainForms = retain); agents.clear(retainForms = retain)
+        deviceTransfers.clear(retainPlan = retain); nearby.clear(); handovers.clear(retainForms = retain)
+        membership.clear(); purchases.clear(); notifications.clear(retainDraft = retain); profile.clear(retainForm = retain)
+        letters.clear(retain); contacts.clear(); email.clear(retain); mailDocuments.clear(); safety.clear(retain); feedback.clear(retain)
+        if (retain) transfers.suspend() else transfers.clear()
+    }
+
     private fun clearPrivate(concealed: Boolean = true) {
         sessions.fence.invalidate()
         mutableAccess.value = AccessPage.WELCOME
-        incoming.clear(); systemExports.clear(); noticeNavigation.clear(); notices.stop(); push.stop(); purchases.stop()
-        vault.clear()
-        search.clear()
-        vaultHistory.clear()
-        secretTools.clear()
-        secretSharing.clear()
-        vaultImport.clear()
-        vaultBackup.clear()
-        qr.clear()
-        messages.clear(sessions.snapshot?.account)
-        channels.clear(); participants.clear()
-        library.clear(); cloudFiles.clear(); fileLinks.clear(); fileRequests.clear(); filePreview.clear(); fullscreenPreview.clear(); messageAttachments.clear(); thumbnails.clear(); fileWork.stop(clear = true); backgroundFiles.clear()
-        approvals.clear()
-        account.clear(); accountWorkspace.clear(); browserConnections.clear(); accountDeletion.clear(); wallets.clear(); agents.clear(); deviceTransfers.clear(); nearby.clear(); handovers.clear(); membership.clear(); purchases.clear(); notifications.clear(); profile.clear()
-        letters.clear(); contacts.clear(); email.clear(); mailDocuments.clear(); safety.clear(); feedback.clear(); transfers.clear()
+        clearSessionCoordinators(sessions.snapshot?.account, retain = false)
         vaultDrafts.clear()
         synchronization.stop(clear = true)
         mutable.update { UiState(starting = false, concealed = concealed, epoch = epoch, dark = it.dark, dynamicColor = it.dynamicColor, immediateLock = it.immediateLock) }
@@ -522,27 +527,14 @@ class ClientController internal constructor(private val application: Application
         navigation.activate(next.account)
         if (next.state == "unlocked") mutableAccess.value = AccessPage.WELCOME
         val workspaceChanged = before != null && (before.account != next.account || before.deviceId != next.deviceId)
-        if (workspaceChanged && before?.account != null) {
+        if (workspaceChanged && before.account != null) {
             clearAccountExports(before.account)
         }
         val changed = before != null && (workspaceChanged || before.generation != next.generation)
         if (changed) {
             bindingReturn = null
-            systemExports.clear(); noticeNavigation.clear(); notices.stop(); push.stop(); purchases.stop()
-            val retain = !workspaceChanged && before?.account == next.account && next.state == "unlocked"
-            vault.clear(retainQuery = retain)
-            search.clear()
-            vaultHistory.clear()
-            secretTools.clear()
-            secretSharing.clear(retainForms = retain)
-            vaultImport.clear(retain)
-            vaultBackup.clear()
-            qr.clear()
-            messages.clear(before?.account, retainDrafts = retain)
-            channels.clear(retainForms = retain); participants.clear()
-            library.clear(retainForms = retain); cloudFiles.clear(retainBatch = retain); fileLinks.clear(retain); fileRequests.clear(); filePreview.clear(); fullscreenPreview.clear(); messageAttachments.clear(); fileWork.stop(clear = !retain); backgroundFiles.clear(); approvals.clear(retainReceipts = retain); account.clear(retainForms = retain); accountWorkspace.clear(); browserConnections.clear(); accountDeletion.clear(retainDraft = retain); wallets.clear(retainForms = retain); agents.clear(retainForms = retain); incoming.clear(); deviceTransfers.clear(retainPlan = retain); nearby.clear(); handovers.clear(retainForms = retain); membership.clear(); purchases.clear(); notifications.clear(retainDraft = retain); profile.clear(retainForm = retain)
-            letters.clear(retain); contacts.clear(); email.clear(retain); mailDocuments.clear(); safety.clear(retain); feedback.clear(retain)
-            if (retain) transfers.suspend() else transfers.clear()
+            val retain = !workspaceChanged && before.account == next.account && next.state == "unlocked"
+            clearSessionCoordinators(before.account, retain = retain)
         }
         if (before?.account != next.account || next.state != "unlocked") vaultDrafts.clear()
         restoreEditors(pending)
@@ -681,6 +673,26 @@ class ClientController internal constructor(private val application: Application
         }
         try { return work(token) }
         finally { cancellation?.dispose(); token.cancel(); token.destroy() }
+    }
+
+    suspend fun <T> withOperationProgress(
+        stamp: SessionStamp,
+        intervalMs: Long = 250L,
+        onProgress: (ULong, ULong) -> Unit,
+        work: suspend (OperationToken) -> T,
+    ): T = operation { token ->
+        coroutineScope {
+            val watching = launch {
+                while (isActive) {
+                    val value = token.progress()
+                    withContext(Dispatchers.Main.immediate) {
+                        if (accepts(stamp)) onProgress(value.completed, value.total)
+                    }
+                    delay(intervalMs)
+                }
+            }
+            try { work(token) } finally { watching.cancel() }
+        }
     }
 
     fun passkey(operation: PasskeyOperation = PasskeyOperation.LOGIN, credential: ByteArray? = null, resume: Boolean = false) {

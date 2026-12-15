@@ -121,18 +121,11 @@ class FileRequestsCoordinator(private val client: ClientController) {
         val stamp = client.currentStamp() ?: return
         val owner = ++sequence
         savingValue.value += file.id to FileLinkProgress(owner)
-        client.perform({ core -> client.operation { token -> coroutineScope {
-            val watch = launch {
-                while (isActive) {
-                    val progress = token.progress()
-                    withContext(Dispatchers.Main.immediate) {
-                        if (client.accepts(stamp) && savingValue.value[file.id]?.owner == owner) savingValue.value += file.id to FileLinkProgress(owner, progress.completed, progress.total)
-                    }
-                    delay(250)
-                }
-            }
-            try { core.saveRequestFile(file.id, folder, root, token) } finally { watch.cancel() }
-        } } }, key = "requests:save:${file.id}", onError = { savingValue.value -= file.id; if (selected == file.request) select(file.request) }) {
+        client.perform({ core ->
+            client.withOperationProgress(stamp, onProgress = { completed, total ->
+                if (savingValue.value[file.id]?.owner == owner) savingValue.value += file.id to FileLinkProgress(owner, completed, total)
+            }) { token -> core.saveRequestFile(file.id, folder, root, token) }
+        }, key = "requests:save:${file.id}", onError = { savingValue.value -= file.id; if (selected == file.request) select(file.request) }) {
             savingValue.value -= file.id
             if (selected == file.request) select(file.request)
             client.library.browse(); client.notice("FILE_SAVED_LOCALLY")

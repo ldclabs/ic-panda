@@ -411,28 +411,3 @@ import net.dmsg.android.core.*
 @Composable private fun channelRole(role: String) = when (role) { "owner" -> str(R.string.text_owner_6fa387e); "admin" -> str(R.string.text_administrator_f8e6ab3); "publisher" -> str(R.string.text_publisher_6c5ec4a); "member" -> str(R.string.text_member_9b8c32d); else -> role }
 @Composable private fun channelType(kind: String?) = when (kind) { "direct" -> str(R.string.text_direct_conversation_0217cd3); "distribution" -> str(R.string.text_announcements_2a5fe32); "collaboration" -> str(R.string.text_group_conversation_9d71b3b); else -> str(R.string.text_unverified_conversation_70b8a57) }
 @Composable private fun channelActionTitle(action: String) = when (action) { "role" -> str(R.string.text_change_role_f7524ab); "remove" -> str(R.string.text_remove_this_member_33453eb); "archive" -> str(R.string.text_archive_this_conversation_5b3cbfa); "leave" -> str(R.string.text_leave_this_conversation_bf635a4); else -> str(R.string.text_update_conversation_keys_54d96eb) }
-
-
-@Composable fun InviteLetterSenderScreen(client: ClientController, account: String) {
-    val channels by client.messages.channels.state.collectAsStateWithLifecycle()
-    LaunchedEffect(account) { client.messages.browse() }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item {
-            DetailCard { ParticipantIdentity(client, account, true) }
-            ReadFeedback(channels, client.messages::browse)
-        }
-        items(channels.valueOrNull().orEmpty().filter { it.canInvite }, key = { it.id }) { channel ->
-            Section {
-                ListRow(channel.name, icon = Icons.Outlined.Forum) {
-                    client.channels.editInvite(channel.id, ChannelInvite(account))
-                    client.navigation.push(Route("channel-invite", channel = channel.id))
-                }
-            }
-        }
-        item {
-            Button(onClick = { client.channels.openSetup(false, invitee = account) }, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_new_conversation_8687862))
-            }
-        }
-    }
-}

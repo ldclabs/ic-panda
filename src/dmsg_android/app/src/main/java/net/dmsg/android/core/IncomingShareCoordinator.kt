@@ -95,7 +95,7 @@ class IncomingShareCoordinator(private val client: ClientController, private val
                                     if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) size = cursor.getLong(sizeColumn).takeIf { it >= 0 }
                                 }
                             }
-                            check(size == null || size!! <= IncomingShareStore.MAX_FILE) { "FILE_LIMIT" }
+                            check(size == null || size <= IncomingShareStore.MAX_FILE) { "FILE_LIMIT" }
                             val mime = context.contentResolver.getType(uri)?.take(128) ?: payload.mime
                             context.contentResolver.openAssetFileDescriptor(uri, "r", cancellation)?.use { descriptor ->
                                 descriptor.createInputStream().use { stream ->
