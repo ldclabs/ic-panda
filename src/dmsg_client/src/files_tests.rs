@@ -153,6 +153,14 @@ fn export_accepts_long_destination_names() {
     let manifest = store_file(&store, &name, "text/plain", b"hello").unwrap();
     export_manifest(&store, &manifest, MAX_FILE, &out).unwrap();
     assert_eq!(std::fs::read(out).unwrap(), b"hello");
+
+    // A dangling symlink at the destination must also be refused.
+    let dangling = dir.path("dangling-export");
+    std::os::unix::fs::symlink(dir.path("missing-target"), &dangling).unwrap();
+    assert_eq!(
+        export_manifest(&store, &manifest, MAX_FILE, &dangling),
+        Err(dmsg_types::invalid("out"))
+    );
 }
 
 #[test]

@@ -596,27 +596,40 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
         let tag_name = parts.next().unwrap_or("").to_ascii_lowercase();
         let attr_str = parts.next().unwrap_or("");
 
-        if !is_closing && let Some(&tag) = DROP_RAW_TEXT.iter().find(|&&t| t == tag_name) {
+        // In SVG/MathML foreign content, XML self-closing syntax applies to every element,
+        // including `<title/>`, `<style/>` and `<script/>`.
+        let in_foreign = matches!(container, Some(("svg" | "math", _)));
+        let foreign_self_closed =
+            tag_inner.ends_with('/') && (in_foreign || matches!(tag_name.as_str(), "svg" | "math"));
+
+        if !is_closing
+            && !foreign_self_closed
+            && let Some(&tag) = DROP_RAW_TEXT.iter().find(|&&t| t == tag_name)
+        {
             raw_text = Some(tag);
             continue;
         }
         // A nested container can close before the outer hidden subtree ends.
-        let self_closed = matches!(tag_name.as_str(), "svg" | "math") && tag_inner.ends_with('/');
         if let Some((tag, depth)) = &mut container {
-            if tag_name == *tag && !self_closed {
-                if is_closing {
-                    *depth -= 1;
-                    if *depth == 0 {
-                        container = None;
+            if *tag == "head" && !is_closing && tag_name == "body" {
+                // HTML5 closes an implicit `<head>` when `<body>` starts.
+                container = None;
+            } else {
+                if tag_name == *tag && !foreign_self_closed {
+                    if is_closing {
+                        *depth -= 1;
+                        if *depth == 0 {
+                            container = None;
+                        }
+                    } else {
+                        *depth += 1;
                     }
-                } else {
-                    *depth += 1;
                 }
+                continue;
             }
-            continue;
         }
         if !is_closing
-            && !self_closed
+            && !foreign_self_closed
             && let Some(&tag) = DROP_CONTAINERS.iter().find(|&&t| t == tag_name)
         {
             container = Some((tag, 1));
@@ -1291,6 +1304,32 @@ mod tests {
             "<p>body</p>"
         );
         assert_eq!(sanitize_email_html(html, false).html, "<p>body</p>");
+    }
+
+    #[test]
+    fn sanitizer_handles_foreign_self_closing_rawtext_and_implicit_head_end() {
+        // Self-closing rawtext tags inside SVG/MathML must not swallow the email body.
+        let svg_html = concat!(
+            "<svg viewBox=\"0 0 16 16\"><title/><style/><script src=\"x\"/><path d=\"M0 0\"/></svg>",
+            "<math><title/></math>",
+            "<p>body</p>"
+        );
+        assert_eq!(sanitize_email_html(svg_html, false).html, "<p>body</p>");
+
+        // Outside SVG/MathML, `<script/>` is NOT self-closing in HTML5 and must still drop to `</script>`.
+        let html_script = "<script/>alert(1)</script><p>safe</p>";
+        assert_eq!(sanitize_email_html(html_script, false).html, "<p>safe</p>");
+
+        // Optional `</head>` omitted before `<body>` must not hide the email body.
+        let implicit_head = "<html><head><meta charset=\"utf-8\"><title>t</title><body><p>visible</p></body></html>";
+        assert_eq!(
+            sanitize_email_html(implicit_head, false).html,
+            "<p>visible</p>"
+        );
+
+        // `<body>` inside `<template>` must stay hidden.
+        let template_body = "<template><body>hidden</body></template><p>ok</p>";
+        assert_eq!(sanitize_email_html(template_body, false).html, "<p>ok</p>");
     }
 
     #[test]

@@ -356,7 +356,7 @@ pub(crate) fn export_manifest(
     max: u64,
     out: &Path,
 ) -> Result<FileManifest> {
-    ensure_valid(out.is_absolute() && !out.exists(), "out")?;
+    ensure_valid(out.is_absolute() && out.symlink_metadata().is_err(), "out")?;
     let parent = out.parent().ok_or_else(|| dmsg_types::invalid("out"))?;
     // Keep the temporary name short even when the destination reaches NAME_MAX.
     let mut file = tempfile::Builder::new()
@@ -365,13 +365,17 @@ pub(crate) fn export_manifest(
         .map_err(io)?;
     read_file(blobs, manifest, max, Some(&mut file))?;
     file.as_file().sync_all().map_err(io)?;
-    file.persist_noclobber(out).map_err(|e| {
-        if e.error.kind() == std::io::ErrorKind::AlreadyExists {
-            dmsg_types::invalid("out")
-        } else {
-            io(e.error)
-        }
-    })?;
+    file.persist_noclobber(out)
+        .or_else(|e| match e.error.kind() {
+            std::io::ErrorKind::AlreadyExists => Err(dmsg_types::invalid("out")),
+            // External FAT32/exFAT drives and some SMB/FUSE mounts reject both
+            // RENAME_NOREPLACE/RENAME_EXCL and hard_link with Unsupported or PermissionDenied.
+            std::io::ErrorKind::Unsupported | std::io::ErrorKind::PermissionDenied => {
+                ensure_valid(out.symlink_metadata().is_err(), "out")?;
+                e.file.persist(out).map_err(|e| io(e.error))
+            }
+            _ => Err(io(e.error)),
+        })?;
     Ok(manifest.public())
 }
 
