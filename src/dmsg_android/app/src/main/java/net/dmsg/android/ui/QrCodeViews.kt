@@ -208,6 +208,7 @@ import java.util.concurrent.atomic.AtomicBoolean
                             val executor = Executors.newSingleThreadExecutor()
                             val main = ContextCompat.getMainExecutor(context)
                             var last = 0L
+                            var reusable = ByteArray(0)
                             controller.setImageAnalysisAnalyzer(executor) { frame ->
                                 try {
                                     val now = android.os.SystemClock.elapsedRealtime()
@@ -216,11 +217,26 @@ import java.util.concurrent.atomic.AtomicBoolean
                                     val width = frame.width; val height = frame.height
                                     if (width <= 0 || height <= 0 || width.toLong() * height > 4_000_000) return@setImageAnalysisAnalyzer
                                     val plane = frame.planes[0]; val buffer = plane.buffer.duplicate(); val origin = buffer.position()
-                                    val end = origin.toLong() + (height - 1L) * plane.rowStride + (width - 1L) * plane.pixelStride
+                                    val rowStride = plane.rowStride; val pixelStride = plane.pixelStride
+                                    val end = origin.toLong() + (height - 1L) * rowStride + (width - 1L) * pixelStride
                                     if (end >= buffer.limit()) return@setImageAnalysisAnalyzer
-                                    val pixels = ByteArray(width * height)
+                                    val total = width * height
+                                    if (reusable.size != total) reusable = ByteArray(total)
+                                    val pixels = reusable
                                     val found = try {
-                                        for (y in 0 until height) for (x in 0 until width) pixels[y * width + x] = buffer.get(origin + y * plane.rowStride + x * plane.pixelStride)
+                                        if (pixelStride == 1) {
+                                            if (rowStride == width) {
+                                                buffer.position(origin)
+                                                buffer.get(pixels, 0, total)
+                                            } else {
+                                                for (y in 0 until height) {
+                                                    buffer.position(origin + y * rowStride)
+                                                    buffer.get(pixels, y * width, width)
+                                                }
+                                            }
+                                        } else {
+                                            for (y in 0 until height) for (x in 0 until width) pixels[y * width + x] = buffer.get(origin + y * rowStride + x * pixelStride)
+                                        }
                                         runCatching { scanQrLuma(width.toUInt(), height.toUInt(), pixels) }.getOrNull()
                                     } finally { pixels.fill(0) }
                                     if (found != null && alive.get() && accepted.compareAndSet(false, true)) main.execute {

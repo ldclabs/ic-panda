@@ -3,10 +3,8 @@ package net.dmsg.android.platform
 import kotlinx.serialization.json.*
 import net.dmsg.android.core.*
 import java.io.File
-import java.io.FileOutputStream
 import java.net.URI
 import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
 data class CipherPart(val slot: String, val size: Long, val digest: String, val url: String)
@@ -89,7 +87,7 @@ class CipherTransferStore(val root: File, private val installation: String) {
         check(attempt <= Int.MAX_VALUE.toULong() && retries <= 4uL && completed.all { slot -> plan.parts.any { it.slot == slot } } && (phase != CipherPhase.VERIFYING || completed.size == plan.parts.size)) { "INTEGRITY_FAILED" }
         return CipherJob(plan, phase, attempt.toInt(), completed, row.text("error"), retries.toInt()).also { cached = stamp to it }
     }
-    private fun save(value: CipherJob) {
+    private fun save(value: CipherJob, sync: Boolean = true) {
         val bytes = buildJsonObject {
             put("installation", installation)
             put("transfer", planJson(value.plan))
@@ -97,7 +95,7 @@ class CipherTransferStore(val root: File, private val installation: String) {
             putJsonArray("completed") { value.completed.forEach { add(it) } }
             put("error", value.error?.let(::JsonPrimitive) ?: JsonNull)
         }.toString().toByteArray()
-        atomicWrite(index, bytes)
+        PrivateFiles.atomicWrite(index, bytes, sync = sync)
         revisions[identity] = (revisions[identity] ?: 0) + 1
         cached = stamp() to value
     }
@@ -111,22 +109,27 @@ class CipherTransferStore(val root: File, private val installation: String) {
         check(read()?.plan?.id == plan.id) { "NOT_FOUND" }
         val part = plan.parts.single { it.slot == slot }
         verify(part, bytes)
-        atomicWrite(path(plan, slot), bytes)
+        PrivateFiles.atomicWrite(path(plan, slot), bytes, sync = false)
     }
     fun verifiedPart(plan: CipherPlan, slot: String): ByteArray = synchronized(lock) {
         val part = plan.parts.single { it.slot == slot }; val file = path(plan, slot)
         check(file.isFile && file.length() == part.size) { "MISSING_CIPHERTEXT" }
         file.readBytes().also { verify(part, it) }
     }
-    fun receive(id: String, attempt: Int, slot: String, bytes: ByteArray): Boolean = synchronized(lock) {
+    fun receive(id: String, attempt: Int, slot: String, bytes: ByteArray, sync: Boolean = true): Boolean = synchronized(lock) {
         val current = read()?.takeIf { it.accepts(id, attempt) } ?: return false
-        stage(current.plan, slot, bytes); complete(id, attempt, slot)
+        stage(current.plan, slot, bytes); complete(id, attempt, slot, sync = sync)
     }
-    fun complete(id: String, attempt: Int, slot: String): Boolean = synchronized(lock) {
+    fun complete(id: String, attempt: Int, slot: String, sync: Boolean = true): Boolean = synchronized(lock) {
         val current = read()?.takeIf { it.accepts(id, attempt) } ?: return false
         check(current.plan.parts.any { it.slot == slot }) { "INTEGRITY_FAILED" }
         val completed = current.completed + slot
-        save(current.copy(completed = completed, phase = if (completed.size == current.plan.parts.size) CipherPhase.VERIFYING else CipherPhase.TRANSFERRING, error = null, retries = 0)); true
+        val finished = completed.size == current.plan.parts.size
+        save(current.copy(completed = completed, phase = if (finished) CipherPhase.VERIFYING else CipherPhase.TRANSFERRING, error = null, retries = 0), sync = sync || finished); true
+    }
+    fun flush(id: String, attempt: Int) = synchronized(lock) {
+        val current = read()?.takeIf { it.accepts(id, attempt) } ?: return@synchronized
+        save(current, sync = true)
     }
     /** Invalidate the observed attempt before stopping its system job. A retry takes the same lock. */
     fun pause(id: String, attempt: Int, error: String? = null, stop: () -> Unit = {}): Boolean = synchronized(lock) {
@@ -171,13 +174,6 @@ class CipherTransferStore(val root: File, private val installation: String) {
         private val revisions = mutableMapOf<String, Long>()
         fun digest(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         private fun verify(part: CipherPart, bytes: ByteArray) { check(bytes.size.toLong() == part.size && digest(bytes) == part.digest) { "INTEGRITY_FAILED" } }
-        private fun atomicWrite(file: File, bytes: ByteArray) {
-            val temp = File(file.parentFile, file.name + ".new")
-            try {
-                FileOutputStream(temp).use { it.write(bytes); it.fd.sync() }
-                Files.move(temp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-            } finally { temp.delete() }
-        }
         private fun planJson(value: CipherPlan) = buildJsonObject {
             put("id", value.id); put("account", value.account); put("device", value.device); put("method", value.method); put("upload_id", value.upload)
             put("expires_at", JsonPrimitive(value.expires.toString().toBigInteger()))

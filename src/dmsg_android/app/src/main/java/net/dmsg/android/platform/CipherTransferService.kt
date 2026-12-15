@@ -7,6 +7,8 @@ import android.os.Build
 import android.os.PersistableBundle
 import androidx.core.app.NotificationCompat
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import net.dmsg.android.BuildConfig
 import net.dmsg.android.MainActivity
 import net.dmsg.android.R
@@ -15,16 +17,24 @@ import java.io.File
 import java.io.IOException
 import java.net.URL
 import java.util.UUID
-import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import javax.net.ssl.HttpsURLConnection
 
 /** This executor only sees scoped URLs and ciphertext. It never opens MobileEngine. */
 class CipherTransferService : JobService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private class Run(val id: String, val attempt: Int) {
-        val connection = AtomicReference<HttpsURLConnection?>()
+        val connections = ConcurrentHashMap.newKeySet<HttpsURLConnection>()
+        @Volatile var expires: ULong = 0uL
         var work: Job? = null
-        fun stop() { work?.cancel(); connection.getAndSet(null)?.disconnect() }
+        fun stop() {
+            work?.cancel()
+            connections.toList().forEach { socket ->
+                if (connections.remove(socket)) runCatching { socket.disconnect() }
+            }
+        }
     }
     private var active: Run? = null
     override fun onStartJob(params: JobParameters): Boolean {
@@ -40,72 +50,106 @@ class CipherTransferService : JobService() {
                 retry = withContext(Dispatchers.IO) {
                     val store = cipherStore(this@CipherTransferService) ?: return@withContext false
                     val snapshot = store.snapshot()?.takeIf { it.accepts(id, attempt) } ?: return@withContext false
+                    run.expires = snapshot.plan.expires
                     try {
-                        var lastNotification = 0L
-                        for (part in snapshot.plan.parts) {
-                            ensureActive()
-                            val current = store.snapshot()?.takeIf { it.accepts(id, attempt) } ?: return@withContext false
-                            if (part.slot in current.completed) continue
-                            if (current.plan.expires <= System.currentTimeMillis().coerceAtLeast(0).toULong()) throw CipherHttpFailure("TRANSFER_EXPIRED", false)
-                            val (targetUrl, bearerToken) = current.plan.requestTarget(part)
-                            val url = URL(targetUrl)
-                            val network = params.network ?: throw CipherHttpFailure("TRANSFER_FAILED", true)
-                            val socket = network.openConnection(url) as? HttpsURLConnection ?: throw CipherHttpFailure("INTEGRITY_FAILED", false)
-                            run.connection.set(socket)
-                            try {
-                                ensureActive()
-                                socket.instanceFollowRedirects = false
-                                socket.connectTimeout = 15_000; socket.readTimeout = 20_000
-                                socket.useCaches = false; socket.requestMethod = current.plan.method
-                                socket.setRequestProperty("Accept-Encoding", "identity")
-                                bearerToken?.let { socket.setRequestProperty("Authorization", "Bearer $it") }
-                                socket.setRequestProperty("Content-Type", "application/octet-stream")
-                                if (current.plan.method == "PUT") {
-                                    val bytes = store.verifiedPart(current.plan, part.slot)
-                                    try {
-                                        socket.doOutput = true; socket.setFixedLengthStreamingMode(bytes.size)
-                                        socket.outputStream.use { output ->
-                                            var offset = 0
-                                            while (offset < bytes.size) {
-                                                ensureActive()
-                                                val count = minOf(64 * 1024, bytes.size - offset); output.write(bytes, offset, count); offset += count
+                        val lastNotification = AtomicLong(0L)
+                        val completedSinceSync = AtomicInteger(0)
+                        val gate = Semaphore(4)
+                        val pendingParts = snapshot.plan.parts.filter { it.slot !in snapshot.completed }
+                        val network = params.network ?: throw CipherHttpFailure("TRANSFER_FAILED", true)
+                        coroutineScope {
+                            pendingParts.map { part ->
+                                async {
+                                    gate.withPermit {
+                                        ensureActive()
+                                        val current = store.snapshot()?.takeIf { it.accepts(id, attempt) } ?: return@withPermit
+                                        if (part.slot in current.completed) return@withPermit
+                                        if (current.plan.expires <= System.currentTimeMillis().coerceAtLeast(0).toULong()) throw CipherHttpFailure("TRANSFER_EXPIRED", false)
+                                        val (targetUrl, bearerToken) = current.plan.requestTarget(part)
+                                        val url = URL(targetUrl)
+                                        val socket = network.openConnection(url) as? HttpsURLConnection ?: throw CipherHttpFailure("INTEGRITY_FAILED", false)
+                                        run.connections.add(socket)
+                                        var broken = true
+                                        try {
+                                            ensureActive()
+                                            socket.instanceFollowRedirects = false
+                                            socket.connectTimeout = 15_000; socket.readTimeout = 20_000
+                                            socket.useCaches = false; socket.requestMethod = current.plan.method
+                                            socket.setRequestProperty("Accept-Encoding", "identity")
+                                            bearerToken?.let { socket.setRequestProperty("Authorization", "Bearer $it") }
+                                            socket.setRequestProperty("Content-Type", "application/octet-stream")
+                                            if (current.plan.method == "PUT") {
+                                                val bytes = store.verifiedPart(current.plan, part.slot)
+                                                try {
+                                                    socket.doOutput = true; socket.setFixedLengthStreamingMode(bytes.size)
+                                                    socket.outputStream.use { output ->
+                                                        var offset = 0
+                                                        while (offset < bytes.size) {
+                                                            ensureActive()
+                                                            val count = minOf(64 * 1024, bytes.size - offset); output.write(bytes, offset, count); offset += count
+                                                        }
+                                                    }
+                                                } finally { bytes.fill(0) }
+                                            }
+                                            val response = socket.responseCode
+                                            if (response !in 200..299) {
+                                                runCatching { socket.errorStream?.close() }
+                                                throw CipherHttpFailure(if (response in setOf(401, 403, 410)) "TRANSFER_EXPIRED" else "TRANSFER_FAILED", response in setOf(408, 429, 500, 502, 503, 504))
+                                            }
+                                            val flushNow = completedSinceSync.incrementAndGet() % 8 == 0
+                                            if (current.plan.method == "GET") {
+                                                val declared = socket.contentLengthLong
+                                                if (declared >= 0 && declared != part.size) throw CipherHttpFailure("INTEGRITY_FAILED", false)
+                                                val output = ByteArrayOutputStream(part.size.toInt())
+                                                val buffer = ByteArray(64 * 1024)
+                                                try {
+                                                    socket.inputStream.use { input ->
+                                                        var total = 0L
+                                                        while (true) {
+                                                            ensureActive()
+                                                            val count = input.read(buffer); if (count < 0) break
+                                                            total += count
+                                                            if (total > part.size) throw CipherHttpFailure("INTEGRITY_FAILED", false)
+                                                            output.write(buffer, 0, count)
+                                                        }
+                                                    }
+                                                    broken = false
+                                                    val bytes = output.toByteArray()
+                                                    try { store.receive(id, attempt, part.slot, bytes, sync = flushNow) } finally { bytes.fill(0) }
+                                                } finally { buffer.fill(0); output.close() }
+                                            } else {
+                                                runCatching { socket.inputStream?.use { it.readBytes() } }
+                                                broken = false
+                                                store.complete(id, attempt, part.slot, sync = flushNow)
+                                            }
+                                        } finally {
+                                            run.connections.remove(socket)
+                                            if (broken) runCatching { socket.disconnect() }
+                                        }
+                                        if (Build.VERSION.SDK_INT >= 34 && params.isUserInitiatedJob) {
+                                            val now = android.os.SystemClock.elapsedRealtime()
+                                            val prev = lastNotification.get()
+                                            if (now - prev >= 1000 && lastNotification.compareAndSet(prev, now)) {
+                                                val latest = store.snapshot()
+                                                if (latest?.plan?.id == id && latest.attempt == attempt) {
+                                                    withContext(Dispatchers.Main.immediate) {
+                                                        if (active === run) {
+                                                            setNotification(params, NOTIFICATION_ID, notification(this@CipherTransferService, id, attempt, latest), JOB_END_NOTIFICATION_POLICY_REMOVE)
+                                                        }
+                                                    }
+                                                }
                                             }
                                         }
-                                    } finally { bytes.fill(0) }
+                                    }
                                 }
-                                val response = socket.responseCode
-                                if (response !in 200..299) throw CipherHttpFailure(if (response in setOf(401, 403, 410)) "TRANSFER_EXPIRED" else "TRANSFER_FAILED", response in setOf(408, 429, 500, 502, 503, 504))
-                                if (current.plan.method == "GET") {
-                                    val declared = socket.contentLengthLong
-                                    if (declared >= 0 && declared != part.size) throw CipherHttpFailure("INTEGRITY_FAILED", false)
-                                    val output = ByteArrayOutputStream(part.size.toInt())
-                                    val buffer = ByteArray(64 * 1024)
-                                    try {
-                                        socket.inputStream.use { input ->
-                                            var total = 0L
-                                            while (true) {
-                                                ensureActive()
-                                                val count = input.read(buffer); if (count < 0) break
-                                                total += count
-                                                if (total > part.size) throw CipherHttpFailure("INTEGRITY_FAILED", false)
-                                                output.write(buffer, 0, count)
-                                            }
-                                        }
-                                        val bytes = output.toByteArray()
-                                        try { store.receive(id, attempt, part.slot, bytes) } finally { bytes.fill(0) }
-                                    } finally { buffer.fill(0); output.close() }
-                                } else store.complete(id, attempt, part.slot)
-                            } finally { run.connection.compareAndSet(socket, null); socket.disconnect() }
-                            if (Build.VERSION.SDK_INT >= 34 && params.isUserInitiatedJob && android.os.SystemClock.elapsedRealtime() - lastNotification >= 1000) withContext(Dispatchers.Main.immediate) {
-                                lastNotification = android.os.SystemClock.elapsedRealtime()
-                                val latest = store.snapshot()
-                                if (active === run && latest?.plan?.id == id && latest.attempt == attempt) {
-                                    setNotification(params, NOTIFICATION_ID, notification(this@CipherTransferService, id, attempt, latest), JOB_END_NOTIFICATION_POLICY_REMOVE)
-                                }
-                            }
+                            }.awaitAll()
                         }
+                        store.flush(id, attempt)
                         false
-                    } catch (error: CancellationException) { throw error }
+                    } catch (error: CancellationException) {
+                        runCatching { store.flush(id, attempt) }
+                        throw error
+                    }
                     catch (error: CipherHttpFailure) { store.fail(id, attempt, error.code, error.retry) }
                     catch (_: IOException) { store.fail(id, attempt, "TRANSFER_FAILED", true) }
                     catch (_: Throwable) { store.fail(id, attempt, "CIPHERTEXT_UNAVAILABLE", false) }
@@ -128,13 +172,15 @@ class CipherTransferService : JobService() {
         val run = active?.takeIf { it.id == id && it.attempt == attempt } ?: return false
         active = null
         run.stop()
-        val store = runCatching { cipherStore(this) }.getOrNull() ?: return false
         if (params.stopReason == JobParameters.STOP_REASON_USER || params.stopReason == JobParameters.STOP_REASON_CANCELLED_BY_APP) {
-            runCatching { store.pause(id, attempt, "TRANSFER_STOPPED") }
+            val app = applicationContext
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                runCatching { cipherStore(app)?.pause(id, attempt, "TRANSFER_STOPPED") }
+            }
             return false
         }
-        val current = runCatching { store.snapshot() }.getOrNull() ?: return false
-        return current.accepts(id, attempt) && current.plan.expires > System.currentTimeMillis().coerceAtLeast(0).toULong()
+        val expires = run.expires
+        return expires > System.currentTimeMillis().coerceAtLeast(0).toULong()
     }
     override fun onDestroy() { active?.stop(); active = null; scope.cancel(); super.onDestroy() }
 

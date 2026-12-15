@@ -15,13 +15,16 @@ object ExportFileAccess {
         changed(context)
     }
     @Synchronized fun lock() { session?.close(); session = null; deadline = 0 }
-    @Synchronized fun <T> read(context: Context, store: SystemExportStore, snapshot: String? = null, block: (OpenExport) -> T): T {
-        val value = session ?: error("EXPORT_LOCKED")
-        if (context.getSystemService(KeyguardManager::class.java).isDeviceLocked || SystemClock.elapsedRealtime() >= deadline || !store.current(value.header)) {
-            lock(); error("EXPORT_LOCKED")
+    fun <T> read(context: Context, store: SystemExportStore, snapshot: String? = null, block: (OpenExport) -> T): T {
+        val copy = synchronized(this) {
+            val value = session ?: error("EXPORT_LOCKED")
+            if (context.getSystemService(KeyguardManager::class.java).isDeviceLocked || SystemClock.elapsedRealtime() >= deadline || !store.current(value.header)) {
+                lock(); error("EXPORT_LOCKED")
+            }
+            check(snapshot == null || snapshot == value.header.id) { "EXPORT_EXPIRED" }
+            OpenExport(value.header, value.key.copyOf())
         }
-        check(snapshot == null || snapshot == value.header.id) { "EXPORT_EXPIRED" }
-        return block(value)
+        return copy.use(block)
     }
     fun changed(context: Context) {
         context.contentResolver.notifyChange(DocumentsContract.buildRootsUri(context.packageName + ".documents"), null)

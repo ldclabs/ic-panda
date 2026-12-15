@@ -123,6 +123,7 @@ class ClientController internal constructor(private val application: Application
     val safety = SafetyCoordinator(this)
     val feedback = FeedbackCoordinator(this)
     val transfers = FileTransferCoordinator(this) { files }
+    val thumbnails = ThumbnailCache()
     val filePreview = FilePreviewCoordinator(this) { files }
     val fullscreenPreview = FullscreenPreviewCoordinator(this) { files }
     val vaultImport = VaultImportCoordinator(this, scope) { files }
@@ -292,7 +293,7 @@ class ClientController internal constructor(private val application: Application
         qr.clear()
         messages.clear(sessions.snapshot?.account)
         channels.clear(); participants.clear()
-        library.clear(); cloudFiles.clear(); fileLinks.clear(); fileRequests.clear(); filePreview.clear(); fullscreenPreview.clear(); messageAttachments.clear(); fileWork.stop(clear = true); backgroundFiles.clear()
+        library.clear(); cloudFiles.clear(); fileLinks.clear(); fileRequests.clear(); filePreview.clear(); fullscreenPreview.clear(); messageAttachments.clear(); thumbnails.clear(); fileWork.stop(clear = true); backgroundFiles.clear()
         approvals.clear()
         account.clear(); accountWorkspace.clear(); browserConnections.clear(); accountDeletion.clear(); wallets.clear(); agents.clear(); deviceTransfers.clear(); nearby.clear(); handovers.clear(); membership.clear(); purchases.clear(); notifications.clear(); profile.clear()
         letters.clear(); contacts.clear(); email.clear(); mailDocuments.clear(); safety.clear(); feedback.clear(); transfers.clear()

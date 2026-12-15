@@ -83,12 +83,17 @@ class PrivateFiles(private val context: Context) {
                 destination.outputStream().use { output ->
                     val buffer = ByteArray(64 * 1024)
                     var total = 0L
+                    var nextSpaceCheck = 0L
                     try { while (true) {
                         if (at != epoch.get() || !current() || task?.isActive == false) throw kotlinx.coroutines.CancellationException()
                         val count = input.read(buffer)
                         if (count < 0) break
                         total += count
-                        check(total <= maxBytes && root.usableSpace > count + 8 * 1024 * 1024) { "FILE_LIMIT" }
+                        check(total <= maxBytes) { "FILE_LIMIT" }
+                        if (total >= nextSpaceCheck) {
+                            check(root.usableSpace > 12L * 1024 * 1024) { "FILE_LIMIT" }
+                            nextSpaceCheck = total + 4L * 1024 * 1024
+                        }
                         if (at != epoch.get() || !current()) throw kotlinx.coroutines.CancellationException()
                         output.write(buffer, 0, count)
                     } } finally { buffer.fill(0) }
@@ -253,10 +258,13 @@ class PrivateFiles(private val context: Context) {
 
     companion object {
         const val MAX_FILE_BYTES = 1000L * 1024 * 1024
-        fun atomicWrite(file: File, bytes: ByteArray) {
+        fun atomicWrite(file: File, bytes: ByteArray, sync: Boolean = true) {
             val temporary = File(file.parentFile, ".${file.name}.${UUID.randomUUID()}.tmp")
             try {
-                temporary.outputStream().use { it.write(bytes); it.fd.sync() }
+                temporary.outputStream().use {
+                    it.write(bytes)
+                    if (sync) it.fd.sync()
+                }
                 check(temporary.renameTo(file)) { "STORAGE_UNAVAILABLE" }
             } finally { temporary.delete() }
         }

@@ -5,10 +5,12 @@ import net.dmsg.android.core.*
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
+import java.security.SecureRandom
 import java.util.UUID
+import javax.crypto.Cipher
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
 
 interface IncomingSealer {
     fun seal(scope: String, bytes: ByteArray): ByteArray
@@ -76,9 +78,13 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
             }) } }
             putJsonArray("receipts") { value.receipts.forEach { receipt -> add(buildJsonObject { put("fingerprint", receipt.fingerprint); put("id", receipt.id); put("at", receipt.at) }) } }
         }.toString().toByteArray()
-        try { atomic(index, box.seal("index", data)) } finally { data.fill(0) }
+        try { PrivateFiles.atomicWrite(index, box.seal("index", data)); indexRevision++ } finally { data.fill(0) }
     }
     fun list(): List<IncomingShare> = synchronized(lock) { read().entries }
+    fun summary(): Triple<Int, Boolean, String?> = synchronized(lock) {
+        val value = read()
+        Triple(value.entries.size, value.needsReview && value.entries.isNotEmpty(), value.batch)
+    }
     fun pendingReview(): Boolean = synchronized(lock) { read().let { it.needsReview && it.entries.isNotEmpty() } }
     fun acknowledgeReview() = synchronized(lock) { save(read().copy(needsReview = false)) }
 
@@ -130,7 +136,13 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
             }
         }
         var committed = false
+        val dek = if (directory != null) ByteArray(32).also(SecureRandom()::nextBytes) else null
+        var checkedRevision = synchronized(lock) { indexRevision }
         try {
+            if (directory != null && dek != null) {
+                PrivateFiles.atomicWrite(File(directory, "dek"), box.seal(provisional.id + ":dek", dek), sync = false)
+            }
+            val dekKey = dek?.let { SecretKeySpec(it, "AES") }
             val hash = MessageDigest.getInstance("SHA-256")
             val buffer = ByteArray(PART)
             var size = 0L; var parts = 0
@@ -148,13 +160,17 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
                     if (count == 0) break
                     size += count; check(size <= (expected ?: MAX_FILE)) { "FILE_LIMIT" }
                     hash.update(buffer, 0, count)
-                    if (directory != null) {
-                        val bytes = if (count == buffer.size) buffer else buffer.copyOf(count)
-                        try { synchronized(lock) {
-                            check(read().entries.any { it.id == provisional.id }) { "CANCELLED" }
-                            atomic(File(directory, parts.toString()), box.seal(provisional.id + ":" + parts, bytes))
-                        } }
-                        finally { if (bytes !== buffer) bytes.fill(0) }
+                    if (directory != null && dekKey != null) {
+                        val encrypted = sealWithDek(dekKey, provisional.id + ":" + parts, buffer, count)
+                        val live = synchronized(lock) {
+                            if (indexRevision == checkedRevision) true
+                            else {
+                                checkedRevision = indexRevision
+                                read().entries.any { it.id == provisional.id }
+                            }
+                        }
+                        check(live) { "CANCELLED" }
+                        PrivateFiles.atomicWrite(File(directory, parts.toString()), encrypted, sync = false)
                     }
                     parts++
                 }
@@ -196,6 +212,7 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
                 return item
             }
         } finally {
+            dek?.fill(0)
             if (!committed && directory != null) {
                 synchronized(lock) {
                     check(directory.deleteRecursively()) { "FILE_UNAVAILABLE" }
@@ -214,16 +231,20 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
         val chosen = item.copy(account = account, folder = folder)
         save(value.copy(entries = value.entries.map { if (it.id == id) chosen else it })); chosen
     }
-    fun materialize(item: IncomingShare, destination: File, current: () -> Boolean) = synchronized(lock) {
-        validate(item)
-        check(item.complete && read().entries.any { it == item }) { "NOT_FOUND" }
+    fun materialize(item: IncomingShare, destination: File, current: () -> Boolean) {
+        val dek = synchronized(lock) {
+            validate(item)
+            check(item.complete && read().entries.any { it == item }) { "NOT_FOUND" }
+            openDek(item)
+        }
         var finished = false
         try {
+            val dekKey = dek?.let { SecretKeySpec(it, "AES") }
             val hash = MessageDigest.getInstance("SHA-256"); var size = 0L
             FileOutputStream(destination).use { output ->
                 for (part in 0 until item.parts) {
                     check(current()) { "CANCELLED" }
-                    val bytes = plainPart(item, part)
+                    val bytes = plainPart(item, part, dekKey)
                     try { size += bytes.size; check(size <= item.size) { "INTEGRITY_FAILED" }; hash.update(bytes); output.write(bytes) }
                     finally { bytes.fill(0) }
                 }
@@ -231,37 +252,57 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
             }
             check(current() && size == item.size && hash.digest().joinToString("") { "%02x".format(it) } == item.digest) { "INTEGRITY_FAILED" }
             finished = true
-        } finally { if (!finished) destination.delete() }
+        } finally {
+            dek?.fill(0)
+            if (!finished) destination.delete()
+        }
     }
     fun preview(item: IncomingShare): String? = synchronized(lock) {
         if (!item.complete || !item.mime.startsWith("text/") || item.parts == 0 || read().entries.none { it == item }) return null
-        val bytes = plainPart(item, 0)
-        try { bytes.copyOf(minOf(bytes.size, 128 * 1024)).toString(Charsets.UTF_8) } finally { bytes.fill(0) }
+        val dek = openDek(item)
+        try {
+            val bytes = plainPart(item, 0, dek?.let { SecretKeySpec(it, "AES") })
+            try { bytes.copyOf(minOf(bytes.size, 128 * 1024)).toString(Charsets.UTF_8) } finally { bytes.fill(0) }
+        } finally { dek?.fill(0) }
     }
     fun image(item: IncomingShare): ByteArray = synchronized(lock) {
         check(item.complete && item.mime.startsWith("image/") && item.size <= 8 * 1024 * 1024 && read().entries.any { it == item }) { "FILE_LIMIT" }
+        val dek = openDek(item)
+        val dekKey = dek?.let { SecretKeySpec(it, "AES") }
         val output = java.io.ByteArrayOutputStream(item.size.toInt())
         try {
             for (part in 0 until item.parts) {
-                val bytes = plainPart(item, part)
+                val bytes = plainPart(item, part, dekKey)
                 try { check(output.size() + bytes.size <= item.size); output.write(bytes) } finally { bytes.fill(0) }
             }
             output.toByteArray().also { check(it.size.toLong() == item.size && CipherTransferStore.digest(it) == item.digest) { "INTEGRITY_FAILED" } }
-        } finally { output.close() }
+        } finally { dek?.fill(0); output.close() }
     }
     fun nearbyChunk(item: IncomingShare, offset: ULong, length: UInt): ByteArray = synchronized(lock) {
         check(item.complete && read().entries.any { it == item }) { "NOT_FOUND" }
         check(offset < item.size.toULong() && offset % PART.toULong() == 0uL) { "INVALID_INPUT" }
-        val bytes = plainPart(item, (offset / PART.toULong()).toInt())
-        check(bytes.size.toUInt() == length) { "INTEGRITY_FAILED" }
-        bytes
+        val dek = openDek(item)
+        try {
+            val bytes = plainPart(item, (offset / PART.toULong()).toInt(), dek?.let { SecretKeySpec(it, "AES") })
+            check(bytes.size.toUInt() == length) { "INTEGRITY_FAILED" }
+            bytes
+        } finally { dek?.fill(0) }
     }
 
-    private fun plainPart(item: IncomingShare, part: Int): ByteArray {
+    private fun openDek(item: IncomingShare): ByteArray? {
+        val dekFile = File(directory(item.id), "dek")
+        if (!dekFile.isFile) return null
+        check(dekFile.length() in 60..256 && dekFile.canonicalFile.parentFile == directory(item.id).canonicalFile) { "INTEGRITY_FAILED" }
+        return box.open(item.id + ":dek", dekFile.readBytes()).also { check(it.size == 32) { "INTEGRITY_FAILED" } }
+    }
+
+    private fun plainPart(item: IncomingShare, part: Int, dekKey: SecretKeySpec? = null): ByteArray {
         check(part in 0 until item.parts)
         val file = File(directory(item.id), part.toString())
         check(file.isFile && file.length() in 28..PART.toLong() + 28 && file.canonicalFile.parentFile == directory(item.id).canonicalFile) { "INTEGRITY_FAILED" }
-        return box.open(item.id + ":" + part, file.readBytes()).also { check(it.size <= PART) { "INTEGRITY_FAILED" } }
+        val raw = file.readBytes()
+        val plain = if (dekKey != null) openWithDek(dekKey, item.id + ":" + part, raw) else box.open(item.id + ":" + part, raw)
+        return plain.also { check(it.size <= PART) { "INTEGRITY_FAILED" } }
     }
     fun remove(id: String) = synchronized(lock) {
         val value = read(); check(uuid(id))
@@ -287,12 +328,20 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
         const val MAX_FILE = 100L * 1024 * 1024
         const val MAX_TOTAL = 200L * 1024 * 1024
         private val lock = Any()
+        private var indexRevision = 0L
         private fun uuid(value: String) = runCatching { UUID.fromString(value).toString() == value }.getOrDefault(false)
         fun safeName(value: String) = value.replace(Regex("[\\\\/\\p{Cntrl}]"), "_").take(180).takeIf { it.isNotBlank() && it != "." && it != ".." } ?: "Shared file"
-        private fun atomic(file: File, bytes: ByteArray) {
-            val temp = File(file.parentFile, file.name + ".new")
-            try { FileOutputStream(temp).use { it.write(bytes); it.fd.sync() }; Files.move(temp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING) }
-            finally { temp.delete() }
+        private fun sealWithDek(key: SecretKeySpec, scope: String, bytes: ByteArray, length: Int): ByteArray {
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key); updateAAD(scope.toByteArray()) }
+            return cipher.iv + cipher.doFinal(bytes, 0, length)
+        }
+        private fun openWithDek(key: SecretKeySpec, scope: String, bytes: ByteArray): ByteArray {
+            check(bytes.size >= 28) { "INTEGRITY_FAILED" }
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply {
+                init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, bytes.copyOfRange(0, 12)))
+                updateAAD(scope.toByteArray())
+            }
+            return cipher.doFinal(bytes, 12, bytes.size - 12)
         }
     }
 }

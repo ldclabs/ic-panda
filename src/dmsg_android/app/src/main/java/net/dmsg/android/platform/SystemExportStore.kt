@@ -40,7 +40,8 @@ class PreparedExport internal constructor(val opened: OpenExport, internal val r
 
 /** A standalone, installation-bound copy store. No core handle or workspace key. */
 class SystemExportStore(val root: File, val purpose: ExportPurpose, private val keys: ExportKeys, private val now: () -> Long = System::currentTimeMillis) {
-    private class Guard { var revision = 0L; val preparing = mutableSetOf<String>() }
+    private data class HeaderCache(val modifiedNanos: Long, val size: Long, val revision: Long, val header: ExportHeader)
+    private class Guard { var revision = 0L; val preparing = mutableSetOf<String>(); var cachedHeader: HeaderCache? = null }
     private val guard = synchronized(guards) { guards.getOrPut(root.canonicalPath) { Guard() } }
     val installation: String
     init {
@@ -65,12 +66,21 @@ class SystemExportStore(val root: File, val purpose: ExportPurpose, private val 
     }
     fun header(checkExpiry: Boolean = true): ExportHeader? = synchronized(guard) {
         val file = File(root, "current.json")
-        if (!file.exists()) return@synchronized null
-        check(file.length() in 1..4096) { "INTEGRITY_FAILED" }
-        val row = Json.parseToJsonElement(file.readText()).objectValue()
-        val result = ExportHeader(row.required("id").also(::uuid), row.required("installation"), ExportPurpose.valueOf(row.required("purpose")), row.required("account"),
-            row.requiredUnsigned("created").toLong(), row.requiredUnsigned("expires").toLong(), row.requiredUInt("count").toInt(), row.requiredFlag("biometry_only"), Base64.getDecoder().decode(row.required("wrapped")), row.text("digest"))
-        check(result.installation == installation && result.purpose == purpose && result.account.matches(Regex("[a-f0-9]{64}")) && (if (purpose == ExportPurpose.credentials) result.count >= 0 else result.count in 1..10) && result.wrapped.size in 1..1024 && result.created > 0 && (if (result.digest != null) purpose == ExportPurpose.credentials && result.expires == 0L else result.expires > result.created && result.expires - result.created <= DAY)) { "INTEGRITY_FAILED" }
+        if (!file.exists()) { guard.cachedHeader = null; return@synchronized null }
+        val size = file.length()
+        check(size in 1..4096) { "INTEGRITY_FAILED" }
+        val modified = java.nio.file.Files.getLastModifiedTime(file.toPath()).to(java.util.concurrent.TimeUnit.NANOSECONDS)
+        val cached = guard.cachedHeader
+        val result = if (cached != null && cached.modifiedNanos == modified && cached.size == size && cached.revision == guard.revision && cached.header.purpose == purpose && cached.header.installation == installation) {
+            cached.header
+        } else {
+            val row = Json.parseToJsonElement(file.readText()).objectValue()
+            val parsed = ExportHeader(row.required("id").also(::uuid), row.required("installation"), ExportPurpose.valueOf(row.required("purpose")), row.required("account"),
+                row.requiredUnsigned("created").toLong(), row.requiredUnsigned("expires").toLong(), row.requiredUInt("count").toInt(), row.requiredFlag("biometry_only"), Base64.getDecoder().decode(row.required("wrapped")), row.text("digest"))
+            check(parsed.installation == installation && parsed.purpose == purpose && parsed.account.matches(Regex("[a-f0-9]{64}")) && (if (purpose == ExportPurpose.credentials) parsed.count >= 0 else parsed.count in 1..10) && parsed.wrapped.size in 1..1024 && parsed.created > 0 && (if (parsed.digest != null) purpose == ExportPurpose.credentials && parsed.expires == 0L else parsed.expires > parsed.created && parsed.expires - parsed.created <= DAY)) { "INTEGRITY_FAILED" }
+            guard.cachedHeader = HeaderCache(modified, size, guard.revision, parsed)
+            parsed
+        }
         if (checkExpiry) checkFresh(result)
         result
     }
@@ -113,7 +123,7 @@ class SystemExportStore(val root: File, val purpose: ExportPurpose, private val 
                     check(value.password.toByteArray().size in 1..65536 && value.username.toByteArray().size <= 65536) { "FILE_LIMIT" }
                     val id = UUID.randomUUID().toString()
                     val bytes = value.password.toByteArray()
-                    try { seal(prepared.opened, id, bytes) } finally { bytes.fill(0) }
+                    try { seal(prepared.opened, id, bytes, sync = false) } finally { bytes.fill(0) }
                     add(buildJsonObject {
                         put("id", id); put("title", value.title); put("username", value.username); put("origin", value.origin)
                         value.itemId?.let { put("item", it) }
@@ -121,7 +131,7 @@ class SystemExportStore(val root: File, val purpose: ExportPurpose, private val 
                     })
                 }
             }
-            seal(prepared.opened, "manifest", manifest.toString().toByteArray()); return prepared
+            seal(prepared.opened, "manifest", manifest.toString().toByteArray(), sync = false); return prepared
         } catch (error: Throwable) { discard(prepared); throw error }
     }
     fun prepareFiles(entries: List<ExportFileInput>, account: String, only: Boolean, valid: () -> Boolean = { true }): PreparedExport {
@@ -138,7 +148,7 @@ class SystemExportStore(val root: File, val purpose: ExportPurpose, private val 
                             check(valid()) { "CANCELLED" }
                             val bytes = input.readChunk(PART)
                             if (bytes.isEmpty()) break
-                            try { size += bytes.size; check(size <= value.size) { "INTEGRITY_FAILED" }; hash.update(bytes); seal(prepared.opened, "$id.$parts", bytes); parts++ }
+                            try { size += bytes.size; check(size <= value.size) { "INTEGRITY_FAILED" }; hash.update(bytes); seal(prepared.opened, "$id.$parts", bytes, sync = false); parts++ }
                             finally { bytes.fill(0) }
                         }
                     }
@@ -146,7 +156,7 @@ class SystemExportStore(val root: File, val purpose: ExportPurpose, private val 
                     add(buildJsonObject { put("id", id); put("name", value.name); put("mime", value.mime); put("size", size); put("sha256", value.sha256); put("parts", parts); put("modified", prepared.opened.header.created) })
                 }
             }
-            seal(prepared.opened, "manifest", manifest.toString().toByteArray()); return prepared
+            seal(prepared.opened, "manifest", manifest.toString().toByteArray(), sync = false); return prepared
         } catch (error: Throwable) { discard(prepared); throw error }
     }
     fun publish(prepared: PreparedExport, valid: () -> Boolean = { true }) = synchronized(guard) {
@@ -158,14 +168,14 @@ class SystemExportStore(val root: File, val purpose: ExportPurpose, private val 
             put("id", value.id); put("installation", value.installation); put("purpose", purpose.name); put("account", value.account)
             put("created", value.created); put("expires", value.expires); put("count", value.count); put("biometry_only", value.biometryOnly); put("wrapped", Base64.getEncoder().encodeToString(value.wrapped)); value.digest?.let { put("digest", it) }
         }
-        PrivateFiles.atomicWrite(File(root, "current.json"), encoded.toString().toByteArray()); guard.revision++
+        PrivateFiles.atomicWrite(File(root, "current.json"), encoded.toString().toByteArray()); guard.revision++; guard.cachedHeader = null
         guard.preparing -= value.id
         previous?.let { remove(it) }
     }
     fun invalidate(account: String? = null) = synchronized(guard) {
         val current = header(false)
         if (account != null && current != null && current.account != digest(account.toByteArray())) return@synchronized
-        guard.revision++
+        guard.revision++; guard.cachedHeader = null
         check(!File(root, "current.json").exists() || File(root, "current.json").delete()) { "STORAGE_UNAVAILABLE" }
         current?.let { remove(it) }
         root.listFiles()?.filter { it.name.startsWith("used-") }?.forEach { check(it.delete()) { "STORAGE_UNAVAILABLE" } }
@@ -174,7 +184,7 @@ class SystemExportStore(val root: File, val purpose: ExportPurpose, private val 
     fun withdrawCredentials(old: ExportHeader) = synchronized(guard) {
         if (purpose == ExportPurpose.credentials && header(false)?.id == old.id) {
             check(File(root, "current.json").delete()) { "STORAGE_UNAVAILABLE" }
-            guard.revision++
+            guard.revision++; guard.cachedHeader = null
             remove(old)
         }
     }
@@ -212,10 +222,10 @@ class SystemExportStore(val root: File, val purpose: ExportPurpose, private val 
         PrivateFiles.atomicWrite(usageFile(account, service), buildJsonArray { ids.forEach { add(it) } }.toString().toByteArray())
     }
 
-    private fun seal(opened: OpenExport, name: String, bytes: ByteArray) {
+    private fun seal(opened: OpenExport, name: String, bytes: ByteArray, sync: Boolean = true) {
         check(bytes.size <= limit(name))
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, SecretKeySpec(opened.key, "AES")); updateAAD(opened.header.binding() + ":$name".toByteArray()) }
-        PrivateFiles.atomicWrite(file(opened.header, name), cipher.iv + cipher.doFinal(bytes))
+        PrivateFiles.atomicWrite(file(opened.header, name), cipher.iv + cipher.doFinal(bytes), sync = sync)
     }
     fun plain(opened: OpenExport, name: String): ByteArray {
         check(current(opened.header)) { "EXPORT_EXPIRED" }

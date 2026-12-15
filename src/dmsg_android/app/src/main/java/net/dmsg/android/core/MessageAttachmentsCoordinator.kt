@@ -42,8 +42,12 @@ class MessageAttachmentsCoordinator(private val client: ClientController) {
             val value = core.savedAttachment(channel, message.sequence).decode()
             val file = if (value == JsonNull) null else parseFile(value.objectValue())
             val thumbnail = if (file?.mime?.startsWith("image/") == true) try {
-                val preview = core.filePreview(file.id, file.version).decode().objectValue()
-                preview.text("content_base64url")?.takeIf { preview.text("kind") == "image" }?.let { BoundedImages.thumbnail(it) }
+                val thumbKey = "msg:thumb:${file.id}:${file.version}"
+                client.thumbnails.get(thumbKey) ?: client.thumbnails.permit {
+                    val preview = core.filePreview(file.id, file.version).decode().objectValue()
+                    preview.text("content_base64url")?.takeIf { preview.text("kind") == "image" }?.let { BoundedImages.thumbnail(it) }
+                        ?.also { client.thumbnails.put(thumbKey, it) }
+                }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Throwable) { null } else null
             MessageAttachmentState(file, thumbnail, checked = true, name = message.attachmentName.orEmpty())

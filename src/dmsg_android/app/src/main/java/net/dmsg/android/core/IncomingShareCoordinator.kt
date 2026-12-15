@@ -138,7 +138,7 @@ class IncomingShareCoordinator(private val client: ClientController, private val
         checked = stamp
         checking = scope.launch {
             try {
-                val pending = withContext(Dispatchers.IO) { Triple(storage.list().size, storage.pendingReview(), storage.currentBatch()) }
+                val pending = withContext(Dispatchers.IO) { storage.summary() }
                 intakeValue.value = intakeValue.value.copy(count = pending.first, batch = intakeValue.value.batch ?: pending.third)
                 if (client.sessionCurrent(stamp)) {
                     if (pending.second && client.navigationIntent == 0L) reviewNavigation = 0L
