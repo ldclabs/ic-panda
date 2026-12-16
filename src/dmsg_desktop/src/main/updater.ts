@@ -37,7 +37,7 @@ export class Updates {
     if (!this.session || this.session.applying) throw new Error('The update channel cannot change during installation.')
     if (channel === 'beta' && this.homebrew) throw new Error('Homebrew manages this daemon. Use the standard dMsg installation to receive beta updates.')
     this.saveChannel(channel)
-    this.session.changeChannel(channel, false)
+    this.session.changeChannel(channel)
     void this.check()
     return this.info()
   }

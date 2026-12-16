@@ -203,6 +203,15 @@ try {
   await main.keyboard.press('Enter')
   await notification.waitFor({ state: 'detached' })
   const menu = async () => { await incoming.getByTestId('message-more').focus(); await main.keyboard.press('Enter') }
+  // The one shared message menu toggles from the button that opened it: pressing it again closes it.
+  // A person's press outlasts the menu's outside-press debounce, so the click lands after it.
+  const replyItem = main.getByRole('menuitem', { name: 'Reply', exact: true })
+  await menu()
+  await replyItem.waitFor()
+  await incoming.getByTestId('message-more').dispatchEvent('pointerdown')
+  await main.waitForTimeout(60)
+  await incoming.getByTestId('message-more').dispatchEvent('click')
+  await replyItem.waitFor({ state: 'hidden', timeout: 5000 })
   await menu()
   for (const label of ['Reply', 'Copy', 'Hide on this device']) await main.getByRole('menuitem', { name: label, exact: true }).waitFor()
   assert.equal(await main.getByTestId('message-report').count(), 0)

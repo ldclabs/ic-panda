@@ -777,6 +777,10 @@
       align="end"
       sideOffset={4}
       class={cn(menuContentClass, 'min-w-44')}
+      onInteractOutside={(event) => {
+        // The anchor is no trigger: its own click toggles the menu instead of closing and reopening it.
+        if (menuAnchor && event.target instanceof Node && menuAnchor.contains(event.target)) event.preventDefault()
+      }}
       onCloseAutoFocus={(event) => {
         if (menuAnchor && document.contains(menuAnchor)) {
           event.preventDefault()

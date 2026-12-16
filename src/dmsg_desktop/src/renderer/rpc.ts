@@ -119,7 +119,10 @@ function cached<T>(map: Map<string, T>, key: string, make: () => T): T {
 export const when = (ms?: number | null) => {
   if (!ms) return '-'
   const lang = locale()
-  return cached(dateTimeFormats, `full:${lang}`, () => new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'medium' })).format(ms)
+  // The options of `Date.prototype.toLocaleString`: a four-digit year, as before the cache.
+  return cached(dateTimeFormats, `full:${lang}`, () =>
+    new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })
+  ).format(ms)
 }
 
 /** How long ago, in the interface language: minutes and hours within a day, the date after a week. */

@@ -118,6 +118,7 @@
   let openingLink = ''
   const dark = new MediaQuery('(prefers-color-scheme: dark)')
   let previousSearch = ''
+  let previousFolder: Folder | null = null
   let savingAttachment = $state(false)
   let returnFromCompose: HTMLElement | null = null
   let composeFrom = $state('')
@@ -1074,8 +1075,12 @@
     let timer: ReturnType<typeof setTimeout> | undefined
     untrack(() => {
       const searchChanged = currentQuery !== previousSearch
+      // Switching folders also clears the search: the old folder's rows never stay on screen.
+      const folderChanged = currentFolder !== previousFolder
+      previousFolder = currentFolder
       pageSize = 100
       hasMore = false
+      if (!searchChanged || folderChanged) items = []
       if (searchChanged) {
         previousSearch = currentQuery
         clearSelection()
@@ -1086,12 +1091,10 @@
         explicitRead = null
         allowRemoteImages = false
         reading = false
-        if (currentQuery.trim()) {
+        if (currentQuery.trim() && !folderChanged) {
           timer = setTimeout(() => { if (alive && unlocked && folder === currentFolder && query === currentQuery) void reloadLocal() }, 150)
           return
         }
-      } else {
-        items = []
       }
       void reloadLocal()
     })

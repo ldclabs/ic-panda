@@ -570,6 +570,16 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await id('email-list-pane').getByRole('button', {name:'Retry'}).click()
   await id('email-list-pane').getByText('Nothing matches').waitFor()
   await id('email-list-pane').getByText('Clear search').click()
+  // Switching folders clears the search too: the old folder's results never stay while the new list loads.
+  await search.fill('Design')
+  await waitFor(() => latest('email/search')?.query === 'Design')
+  await id('email-row-project').waitFor()
+  const releaseArchive = hold('email/list', p => p?.folder === 'archive')
+  await id('email-folder-archive').click()
+  await waitFor(() => latest('email/list')?.folder === 'archive')
+  await id('email-row-project').waitFor({ state: 'detached', timeout: 3000 })
+  await releaseArchive()
+  await id('email-row-archive').waitFor()
 
   await go('/inbox?open=archive')
   await id('email-reader-heading').getByText('February workshop').waitFor()

@@ -157,12 +157,17 @@ export function days<T extends { stored_at: number; seq?: number }>(messages: T[
   const orderedMessages = [...messages].sort((a, b) =>
     (typeof a.seq === 'number' && typeof b.seq === 'number' ? a.seq - b.seq : 0) || (a.stored_at - b.stored_at)
   )
+  let lastDay = ''
   for (const message of orderedMessages) {
     const date = new Date(message.stored_at)
     const day = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
-    const last = groups.at(-1)
-    if (last?.day === day) last.messages.push(message)
-    else groups.push({ day, at: message.stored_at, messages: [message] })
+    if (day === lastDay) {
+      groups.at(-1)!.messages.push(message)
+      continue
+    }
+    // Sequence order can return to a date already shown (a skewed clock at midnight); the key stays unique.
+    groups.push({ day: groups.some((g) => g.day === day) ? `${day}#${groups.length}` : day, at: message.stored_at, messages: [message] })
+    lastDay = day
   }
   return groups
 }

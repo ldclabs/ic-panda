@@ -294,9 +294,10 @@ export class Daemon extends EventEmitter {
       try {
         socket.send(JSON.stringify({ jsonrpc: '2.0', id, method, params }))
       } catch (error) {
+        // Nothing left this process: neither a recoverable read nor a write of unknown result.
         clearTimeout(timer)
         this.waiting.delete(id)
-        reject(new DaemonError(read ? 'NETWORK_UNAVAILABLE' : 'EXECUTION_UNKNOWN', error instanceof Error ? error.message : String(error)))
+        reject(new DaemonError('DAEMON_DISCONNECTED', error instanceof Error ? error.message : String(error)))
       }
     })
   }

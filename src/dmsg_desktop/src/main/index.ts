@@ -183,8 +183,8 @@ function pages(): { login: string[]; pairing: string[] } {
   }
   const value = (name: string) => {
     for (const line of raw.split(/\r?\n/)) {
-      const stripped = line.replace(/#.*$/, '').trim()
-      const match = stripped.match(new RegExp(`^${name}\\s*=\\s*(?:"([^"]+)"|'([^']+)')$`))
+      // A `#` inside the quoted value belongs to the URL; only one after it is a comment.
+      const match = line.trim().match(new RegExp(`^${name}\\s*=\\s*(?:"([^"]+)"|'([^']+)')\\s*(?:#.*)?$`))
       if (match) return match[1] ?? match[2]
     }
     return undefined
@@ -1431,6 +1431,7 @@ const refreshNotices = single(async () => {
   clearTimeout(noticeCoalesce)
   noticeCoalesce = undefined
   const epoch = noticeEpoch
+  let state: string | undefined
   try {
     const status = await daemon.call('daemon/status') as { account?: string; account_kind?: string; offline_mode?: boolean; state?: string; session?: string }
     if (epoch !== noticeEpoch) return
@@ -1441,7 +1442,7 @@ const refreshNotices = single(async () => {
       app.setBadgeCount(0)
       app.dock?.setBadge('')
     }
-    const state = status.state ?? 'unknown'
+    state = status.state ?? 'unknown'
     if (trayLocal || status.offline_mode) {
       updateTray(state)
       return
@@ -1498,6 +1499,8 @@ const refreshNotices = single(async () => {
     for (const plan of batch.plans ?? []) nativeNotices.present(plan)
   } catch {
     // Durable projections remain queryable; reconnect/events retry presentation.
+    // The tray still follows the session state already read, unless the connection has gone since.
+    if (state && daemon.connected && state !== trayState) updateTray(state)
   }
 })
 

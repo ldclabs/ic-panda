@@ -59,6 +59,10 @@ test('a timeline splits into local days, oldest first', () => {
   // Sequence numbers keep display order aligned with read cursors even under clock skew.
   const skewed = days([{ seq: 2, stored_at: day(16, 1) }, { seq: 1, stored_at: day(16, 2) }])
   assert.deepEqual(skewed[0].messages.map((m) => m.seq), [1, 2])
+  // A skewed clock at midnight can return to a date already shown; the each-block keys stay unique.
+  const midnight = days([{ seq: 1, stored_at: day(17, 0) }, { seq: 2, stored_at: day(16, 23) }, { seq: 3, stored_at: day(17, 1) }])
+  assert.deepEqual(midnight.map((g) => g.messages.map((m) => m.seq)), [[1], [2], [3]])
+  assert.equal(new Set(midnight.map((g) => g.day)).size, 3)
 })
 
 test('avatars show a name or an ID and keep their tone', () => {

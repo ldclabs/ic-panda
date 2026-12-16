@@ -400,7 +400,6 @@
     const account = status?.account
     const current = () => scope === place && status?.account === account
     const needMeta = metadataDirty || metadataAccount !== (account ?? '')
-    metadataDirty = false
     try {
       const [tree, shown, trashed, cloudList, cloudStatus] = await Promise.all([
         call('files/tree'),
@@ -420,7 +419,11 @@
 
       }
       error = ''
-      if (needMeta) void reloadMetadata()
+      // Cleared only when read: a superseded or failed reload leaves it for the next.
+      if (needMeta) {
+        metadataDirty = false
+        void reloadMetadata()
+      }
     } catch (e) {
       if (!current()) return
       if (code(e) === 'NOT_FOUND' && folderScope && place !== ROOT) {

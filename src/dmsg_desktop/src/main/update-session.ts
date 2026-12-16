@@ -27,13 +27,12 @@ export class UpdateSession {
     this.state = { kind: options.enabled ? 'idle' : 'off' }
   }
 
-  /** Persist the choice before calling this; failed persistence leaves the running channel alone. */
-  changeChannel(channel: UpdateChannel, autoCheck = true) {
+  /** Persist the choice before calling this; failed persistence leaves the running channel alone. The caller checks the new channel. */
+  changeChannel(channel: UpdateChannel) {
     if (this.applying) throw new Error('An update is being installed.')
     if (channel === this.channel) return
     this.channel = channel
     this.pause()
-    if (autoCheck) void this.check()
   }
 
   pause() {
