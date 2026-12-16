@@ -109,6 +109,7 @@
   let tab = $state<'all' | 'dmsg' | 'external' | 'blocked'>('all')
   let selectedGroup = $state<string | null>(null)
   let query = $state('')
+  let listedQuery = $state('')
   let hits = $state<SearchHit[]>([])
   let groups = $state<string[]>([])
   let selectedId = $state<string | null>(null)
@@ -175,7 +176,8 @@
   let vcardExportText = $state('')
   let vcardResult = $state<{ total_cards: number; imported: number; updated: number; skipped: number } | null>(null)
 
-  const selected = $derived(hits.find((h) => h.entry.id === selectedId)?.entry ?? null)
+  const staleList = $derived(listedQuery !== query)
+  const selected = $derived(staleList ? null : hits.find((h) => h.entry.id === selectedId)?.entry ?? null)
 
   const blockedEmails = $derived(new Set([...(projection?.blocked_external ?? []), ...(projection?.standalone_blocked_external ?? [])]))
 
@@ -236,6 +238,7 @@
     try {
       const found = await call<SearchHit[]>('contacts/search', { query: term, filter: group ? { group } : currentTab, limit: limit + 1 })
       if (!current()) return
+      listedQuery = term
       hasMore = found.length > limit
       hits = found.slice(0, limit)
       error = ''
@@ -244,7 +247,10 @@
         reading = false
       }
     } catch (e) {
-      if (current()) error = errorText(e)
+      if (current()) {
+        if (staleList) hits = []
+        error = errorText(e)
+      }
     } finally {
       if (current()) loading = false
     }
@@ -277,6 +283,7 @@
       const searchChanged = currentQuery !== previousQuery
       previousQuery = currentQuery
       limit = 200
+      hasMore = false
       reading = false
       if (searchChanged && currentQuery.trim()) {
         timer = setTimeout(() => { if (alive && unlocked && tab === currentTab && selectedGroup === currentGroup && query === currentQuery) void refresh() }, 150)
@@ -737,7 +744,7 @@
             {/snippet}
           </Empty>
         {:else}
-          <ul data-list class="grid gap-0.5 px-2 py-1" aria-label={t('contacts')}>
+          <ul data-list inert={staleList} class="grid gap-0.5 px-2 py-1" aria-label={t('contacts')}>
             {#each hits as hit (hit.entry.id)}
               {@const rec = hit.entry.record}
               {@const name = effectiveName(rec)}

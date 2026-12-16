@@ -2095,6 +2095,10 @@ smoke: try {
   if (process.env.DMSG_DESKTOP_SMOKE === 'navigation') {
     await checkNavigation()
     assert.deepEqual(pageErrors, [])
+    for (const enabled of [false, true]) {
+      await main.evaluate(lock_on_screen_lock => window.dmsg.setDesktopSettings({ lock_on_screen_lock }), enabled)
+      assert.equal(JSON.parse(readFileSync(join(profile, 'desktop.json'), 'utf8')).lockOnScreenLock, enabled)
+    }
     const savedRoute = async () => JSON.parse(await readFile(join(profile, 'desktop.json'), 'utf8')).route
     await main.evaluate(() => { location.hash = '/reminders' })
     await main.getByTestId('reminders-page').waitFor()
@@ -2277,8 +2281,9 @@ smoke: try {
     await attachment.focus()
     await main.keyboard.press('Enter')
     const menu = main.getByTestId('channel-attachment-menu')
-    await menu.locator(`[data-value="${allowed[0].id}"]`).waitFor()
-    assert.deepEqual(await menu.locator('[data-value]').evaluateAll((items) => items.map((item) => item.dataset.value)), allowed.map((file) => file.id))
+    const editions = allowed.map(file => `${file.id}@${file.current}`)
+    await menu.locator(`[data-value="${editions[0]}"]`).waitFor()
+    assert.deepEqual(await menu.locator('[data-value]').evaluateAll((items) => items.map((item) => item.dataset.value)), editions)
     await main.keyboard.press('Escape')
     assert.ok(await attachment.evaluate((element) => element === document.activeElement))
     await attachment.click()
@@ -2899,8 +2904,37 @@ smoke: try {
     break smoke
   }
   if (process.env.DMSG_DESKTOP_SMOKE === 'files') {
+    methods['files/export'] = () => ({})
+    await answer('__open', picks)
+    await main.evaluate(() => window.dmsg.filesExportMany([{ id: '23'.repeat(32), name: '..notes.txt' }]))
+    assert.equal(latest('files/export').params.path, join(picks, '..notes.txt'))
+    // A failed tag read is retried on the next place change without a files/changed event.
+    const tags = methods['files/tags']
+    methods['files/tags'] = () => { throw { code: 'UNAVAILABLE', message: 'Tags unavailable' } }
+    await main.evaluate(() => location.hash = '/files')
+    await main.getByTestId('files-verify-all').waitFor()
+    methods['files/tags'] = () => [{ tag: 'Reports', files: 1 }]
+    await main.evaluate(() => location.hash = '/files/trash')
+    await main.getByTestId('files-scope-tag').getByText('Reports').waitFor()
+    methods['files/tags'] = tags
+    // The shared row menu follows status changes and closes when its file disappears.
+    await main.evaluate(() => location.hash = '/files')
+    await main.getByTestId('files-list').getByText('report.pdf').click({ button: 'right' })
+    const fileMenu = main.getByTestId('files-row-menu')
+    const exportItem = fileMenu.getByRole('menuitem', { name: 'Export', exact: true })
+    await exportItem.waitFor()
+    assert.ok(await exportItem.isEnabled())
+    const report = library[0]
+    library[0] = { ...report, status: 'cloud_only' }
+    emit('files/changed')
+    await waitFor(() => exportItem.isDisabled())
+    library.shift()
+    emit('files/changed')
+    await fileMenu.waitFor({ state: 'hidden' })
+    library.unshift(report)
+    emit('files/changed')
     await filesFlow({ app, main, shots, methods, hold, waitFor, calls, emit, setSession: value => { session = value } })
-    if (process.env.DMSG_DESKTOP_TEST_TRAY === '1') await trayFlow({ app, methods, emit, waitFor, shots, setSession: value => { session = value } })
+    if (process.env.DMSG_DESKTOP_TEST_TRAY === '1') await trayFlow({ app, methods, emit, hold, waitFor, shots, setSession: value => { session = value } })
     assert.deepEqual(pageErrors, [])
     console.log('desktop files and tray smoke test passed')
     break smoke
@@ -3326,13 +3360,13 @@ smoke: try {
   // is saved where the main process's dialog says, or into the library;
   // roles, history, a transfer proposal and archiving reach the daemon from
   // the owner's view.
-  await choose(main, 'channel-attachment', '23'.repeat(32))
+  await choose(main, 'channel-attachment', '23'.repeat(32) + '@v1')
   await main.waitForSelector('[data-testid="channel-attached"] >> text=report.pdf')
   await main.fill('[data-testid="channel-text"]', 'With a file')
   await main.click('[data-testid="channel-send"]')
   await waitFor(() => latest('channel/send_file'))
   const shared = latest('channel/send_file').params
-  assert.deepEqual({ file: shared.file, text: shared.text }, { file: '23'.repeat(32), text: 'With a file' })
+  assert.deepEqual({ file: shared.file, version: shared.version, text: shared.text }, { file: '23'.repeat(32), version: 'v1', text: 'With a file' })
   assert.match(shared.message_id, /^[0-9a-f]{64}$/)
   const saved = join(profile, 'plan.pdf')
   await answer('__save', saved)

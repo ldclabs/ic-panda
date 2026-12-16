@@ -558,14 +558,18 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   const release = hold('email/search', p => p.query === 'Design')
   await search.fill('Design')
   await waitFor(() => latest('email/search')?.query === 'Design')
+  assert.ok(await id('email-list').evaluate(list => list.inert || !list.querySelector('[data-testid="email-row-notes"]')))
   await search.fill('absent')
   await release()
   await id('email-list-pane').getByText('Nothing matches').waitFor()
   assert.equal(await id('email-text-body').count(), 0)
+  await search.fill('Design')
+  await id('email-row-project').waitFor()
   const searchMethod = methods['email/search']
   methods['email/search'] = fail
   await search.fill('retry')
   await id('email-list-pane').getByRole('alert').waitFor()
+  assert.equal(await id('email-row-project').count(), 0)
   methods['email/search'] = searchMethod
   await id('email-list-pane').getByRole('button', {name:'Retry'}).click()
   await id('email-list-pane').getByText('Nothing matches').waitFor()
@@ -762,6 +766,14 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
 
   await go('/contacts')
   const contactSearch = id('contacts-search')
+  await id('contact-row-mira').click()
+  await id('contact-detail').waitFor()
+  const searchContacts = methods['contacts/search']
+  methods['contacts/search'] = fail
+  await contactSearch.fill('retry')
+  await id('contacts-view').getByRole('alert').waitFor()
+  assert.equal(await id('contact-detail').count(), 0)
+  methods['contacts/search'] = searchContacts
   await contactSearch.fill('absent')
   await id('contacts-filter-empty').waitFor()
   assert.equal(await id('contacts-empty').count(), 0)

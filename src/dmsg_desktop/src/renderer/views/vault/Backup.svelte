@@ -74,7 +74,10 @@
     try {
       if (value === null) localStorage.removeItem(key)
       else localStorage.setItem(key, value)
-    } catch { /* Storage may be unavailable or full. */ }
+    } catch {
+      // An interrupted import can only be checked later with its saved receipt ID.
+      if (value !== null) throw new CallError('LOCAL_STORAGE_UNAVAILABLE')
+    }
     receiptToken = value
   }
   $effect(() => { receiptToken = readReceipt(receiptKey) })
@@ -179,8 +182,8 @@
   }
   function reconcile() {
     return work(async current=>{
-      const token=readReceipt(receiptKey)
-      if(!token) { receiptToken = null; return }
+      const token=receiptToken
+      if(!token) return
       const status=await rpc('status',{id:token})
       if(current()) {
         if (status.receipt) {result=status.receipt; step='done'}

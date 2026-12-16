@@ -360,46 +360,45 @@
     if (unlocked && status?.account === account && scope === 'cloud' && next) cloudUsage = next
   })
 
+  let metadataDirty = true
   let metadataAccount = ''
   const reloadMetadata = single(async () => {
     const account = status?.account
-    const [local, disk, shares, running, tagList, fetchingJobs] = await Promise.all([
+    const [local, disk, shares, tagList] = await Promise.all([
       call('files/usage').catch(() => null),
       call('files/mount_status').catch(() => null),
-      standalone ? [] : call('files/share_links').catch(() => []),
-      standalone ? null : call<any[]>('files/backup_status').catch(() => null),
-      call('files/tags').catch(() => []),
-      standalone ? null : call<any[]>('files/download_status').catch(() => null)
+      standalone ? [] : call('files/share_links').catch(() => null),
+      call('files/tags').catch(() => null)
     ])
-    if (!unlocked || status?.account !== account) return
+    if (!alive || !unlocked || status?.account !== account) return
     metadataAccount = account ?? ''
-    usage = local
-    mount = disk
-    links = shares
-    tags = tagList
-    if (running) backups(running)
-    if (fetchingJobs) downloads(fetchingJobs)
+    // Keep the last good values and retry incomplete reads on the next listing.
+    if (!local || !disk || !shares || !tagList) metadataDirty = true
+    if (local) usage = local
+    if (disk) mount = disk
+    if (shares) links = shares
+    if (tagList) tags = tagList
   })
 
+  // Events and polling share one reader. A slow usage read must never replay older job states.
   const reloadTransfers = single(async () => {
     const account = status?.account
-    if (!unlocked || standalone) return
+    if (!alive || !unlocked || standalone) return
     const [running, fetchingJobs] = await Promise.all([
       call<any[]>('files/backup_status').catch(() => null),
       call<any[]>('files/download_status').catch(() => null)
     ])
-    if (!unlocked || status?.account !== account) return
+    if (!alive || !unlocked || status?.account !== account) return
+    if (!running || !fetchingJobs) metadataDirty = true
     if (running) backups(running)
     if (fetchingJobs) downloads(fetchingJobs)
   })
 
-  let metadataDirty = true
   /** Show the selected place before loading ancillary counts and cloud quota. */
   const reload = single(async () => {
     const place = scope
     const account = status?.account
     const current = () => scope === place && status?.account === account
-    const needMeta = metadataDirty || metadataAccount !== (account ?? '')
     try {
       const [tree, shown, trashed, cloudList, cloudStatus] = await Promise.all([
         call('files/tree'),
@@ -408,7 +407,7 @@
         place === 'cloud' ? call('files/cloud_list') : null,
         place === 'cloud' ? call<any>('files/cloud_status') : null
       ])
-      if (!current() || !unlocked) return
+      if (!alive || !current() || !unlocked) return
       folders = tree
       listing = Array.isArray(shown) ? { folder: null, folders: [], files: shown } : shown
       if (trashed) trashListing = trashed
@@ -416,13 +415,13 @@
         cloud = cloudList
         cloudLoaded = cloudList.length > 0 || cloudStatus?.complete === true
         void refreshCloudUsage()
-
       }
       error = ''
       // Cleared only when read: a superseded or failed reload leaves it for the next.
-      if (needMeta) {
+      if (metadataDirty || metadataAccount !== (account ?? '')) {
         metadataDirty = false
         void reloadMetadata()
+        void reloadTransfers()
       }
     } catch (e) {
       if (!current()) return
@@ -876,11 +875,7 @@
     return () => clearInterval(transferTimer)
   })
 
-  const rowOf = (element: Element) => {
-    if (!unlocked) return null
-    const id = element.closest<HTMLElement>('[data-id]')?.dataset.id
-    return id ? shown.find((r) => r.id === id) ?? null : null
-  }
+  const menuRow = (id?: string) => unlocked && id ? shown.find((row) => row.id === id) ?? null : null
 
   onMount(() => {
     const inventoryTimer = setInterval(() => void refreshInventory(), 60_000)
@@ -1173,7 +1168,7 @@
           </div>
         {/if}
 
-        <TargetMenu find={rowOf} testid="files-row-menu">
+        <TargetMenu find={element => menuRow(element.closest<HTMLElement>('[data-id]')?.dataset.id)} resolve={row => menuRow(row.id)} testid="files-row-menu">
           {#snippet menu(row)}
             {@const isFolder = row.kind === 'folder'}
             {@const rowStatus = statusOf(row.status)}

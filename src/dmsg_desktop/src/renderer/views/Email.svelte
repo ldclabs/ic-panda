@@ -77,6 +77,7 @@
 
   let folder = $state<Folder>((remembered('email.folder') as Folder) ?? 'inbox')
   let items = $state<any[]>([])
+  let listedQuery = $state('')
   let counts = $state({ automation: undefined as { send: boolean } | undefined, pending_marks: 0, conflicting_marks: 0, inbox: 0, inbox_unread: 0, screener: 0, sent: 0, archive: 0, trash: 0 })
   let screenerPool = $state<any>(null)
   let settings = $state<any>(null)
@@ -258,6 +259,8 @@
     value, label: t(label), count: value === 'inbox' ? counts.inbox_unread : value === 'screener' ? counts.screener : 0
   })))
 
+  // Keep rows in place while typing, but never act on a previous search.
+  const staleList = $derived(listedQuery !== query.trim())
   const focusRow = $derived(items.some(row => row.email_id === selectedId) ? selectedId : items[0]?.email_id)
   const selecting = $derived(selectMode || chosen.size > 0)
   const selectableItems = $derived(items.filter(isSelectable))
@@ -384,6 +387,7 @@
       if (!current()) return
       subjectSpans = new Map(hits?.map(hit => [hit.summary.email_id, hit.subject_spans ?? []]))
       hasMore = hits ? rows.length > limit : false
+      listedQuery = term
       items = hits ? rows.slice(0, limit) : rows
       if (chosen.size > 0) {
         const present = new Set(items.filter(isSelectable).map(row => row.email_id))
@@ -400,7 +404,10 @@
         allowRemoteImages = false
       }
     } catch (e) {
-      if (current()) error = e
+      if (current()) {
+        if (staleList) items = []
+        error = e
+      }
     } finally {
       if (current()) loading = false
     }
@@ -1342,7 +1349,7 @@
                 {...props}
                 type="button"
                 class={iconButtonClass(selecting ? 'subtle' : 'ghost', 'md')}
-                disabled={!selecting && selectableItems.length === 0}
+                disabled={staleList || (!selecting && selectableItems.length === 0)}
                 aria-pressed={selecting}
                 aria-label={selecting ? t('done') : t('emailSelectMode')}
                 onclick={toggleSelectMode}
@@ -1476,7 +1483,7 @@
           </div>
         {/if}
 
-        {#if folder === 'trash' && items.length > 0}
+        {#if folder === 'trash' && !staleList && items.length > 0}
           <div class="flex items-center justify-between border-b border-line bg-surface-2/60 px-3 py-2">
             <span class="text-caption text-muted">{t('emailTrashHint')}</span>
             <button
@@ -1590,7 +1597,7 @@
 
         <TargetMenu find={rowAt} testid="email-row-menu">
           {#snippet menu(entry)}{@render emailRowMenu(entry)}{/snippet}
-        <ul data-list class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-1" aria-label={t('emailTitle')} data-testid="email-list">
+        <ul data-list inert={staleList && items.length > 0} aria-busy={loading} class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-1" aria-label={t('emailTitle')} data-testid="email-list">
           {#if loading && items.length === 0}
             <li class="p-4 text-callout text-muted">{t('loading')}</li>
           {:else if !error && query.trim() && !items.length}

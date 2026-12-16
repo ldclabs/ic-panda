@@ -32,7 +32,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
-import { basename, isAbsolute, join, relative, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { isAppearance, type Appearance } from '../shared/appearance'
 import type { DaemonEvent, PreviewSource } from '../shared/contract'
 import { isLocale, resolveLocale, type Locale } from '../shared/locales'
@@ -108,14 +108,14 @@ const keepsDesktopState = !testMode || process.env.DMSG_DESKTOP_TEST_STATE === '
 const desktopFile = () => join(app.getPath('userData'), 'desktop.json')
 let desktopTimer: ReturnType<typeof setTimeout> | undefined
 
-let desktopWrite: Promise<void> = Promise.resolve()
-
-function saveDesktopSync() {
+// Bounds and routes are debounced. Commit the small snapshot before acknowledging
+// an immediate preference change or quitting, with no older rename left in flight.
+function saveDesktop() {
   clearTimeout(desktopTimer)
   desktopTimer = undefined
   try {
     const file = desktopFile()
-    writeFileSync(`${file}.tmp`, JSON.stringify(desktop))
+    writeFileSync(`${file}.tmp`, JSON.stringify(desktop), { mode: 0o600 })
     renameSync(`${file}.tmp`, file)
   } catch { /* Window placement is best effort. */ }
 }
@@ -126,18 +126,6 @@ async function writeAtomic(file: string, content: string) {
   await rename(tmp, file)
 }
 
-function saveDesktop() {
-  clearTimeout(desktopTimer)
-  desktopTimer = undefined
-  const payload = JSON.stringify(desktop)
-  const file = desktopFile()
-  desktopWrite = desktopWrite.then(async () => {
-    try {
-      await writeAtomic(file, payload)
-    } catch { /* Window placement is best effort. */ }
-  })
-}
-
 function keepDesktop(change: Partial<DesktopState>, now = false) {
   desktop = { ...desktop, ...change }
   clearTimeout(desktopTimer)
@@ -145,7 +133,7 @@ function keepDesktop(change: Partial<DesktopState>, now = false) {
   if (now) saveDesktop()
   else desktopTimer = setTimeout(saveDesktop, 500)
 }
-app.on('will-quit', () => { if (desktopTimer) saveDesktopSync() })
+app.on('will-quit', () => { if (desktopTimer) saveDesktop() })
 /** English until the app is ready and knows its locale. */
 let locale: Locale = 'en'
 let text = textFor(locale)
@@ -481,8 +469,7 @@ function activeWindow(window: BrowserWindow | null): BrowserWindow {
 }
 
 function pathInside(dir: string, target: string): boolean {
-  const rel = relative(resolve(dir), resolve(target))
-  return !!rel && !rel.startsWith('..') && !isAbsolute(rel)
+  return dirname(resolve(target)) === resolve(dir)
 }
 
 /** A file the person picks in the main window's open dialog; null when cancelled. */
@@ -718,7 +705,9 @@ handle('dmsg:files-export-many', 'main', async (_event, items: { id: string; nam
   let exported = 0
   for (const item of list) {
     if (session !== fileSession) break
-    await daemon.call('files/export', { id: String(item.id), version: null, path: await freePath(dir, item.name) })
+    const path = await freePath(dir, item.name)
+    if (session !== fileSession) break
+    await daemon.call('files/export', { id: String(item.id), version: null, path })
     exported++
   }
   return exported ? { dir, count: exported } : null
@@ -1431,22 +1420,22 @@ const refreshNotices = single(async () => {
   clearTimeout(noticeCoalesce)
   noticeCoalesce = undefined
   const epoch = noticeEpoch
-  let state: string | undefined
   try {
     const status = await daemon.call('daemon/status') as { account?: string; account_kind?: string; offline_mode?: boolean; state?: string; session?: string }
     if (epoch !== noticeEpoch) return
     if (status.state !== 'unlocked') void forgetCopied()
-    trayLocal = status.account_kind === 'local'
+    const state = status.state ?? 'unknown'
+    const local = status.account_kind === 'local'
+    const sessionChanged = state !== trayState || local !== trayLocal
+    trayLocal = local
     if (trayLocal) {
       waiting = 0
       app.setBadgeCount(0)
       app.dock?.setBadge('')
     }
-    state = status.state ?? 'unknown'
-    if (trayLocal || status.offline_mode) {
-      updateTray(state)
-      return
-    }
+    // The lock action must follow the session even while notification reads are pending.
+    if (sessionChanged) updateTray(state)
+    if (trayLocal || status.offline_mode) return
     if (!noticeLegacyAttempted) {
       noticeLegacyAttempted = true
       try {
@@ -1460,17 +1449,16 @@ const refreshNotices = single(async () => {
       daemon.call('notifications/settings') as Promise<NoticePreferences>,
       daemon.call('notifications/status') as Promise<NoticeStatus>
     ])
-    if (epoch !== noticeEpoch || !preferences.global || !counts.counts || !status.session) {
+    if (epoch !== noticeEpoch || !preferences.global || !counts.counts || !status.session) return
+    if (waiting !== counts.counts.actionable) {
+      waiting = counts.counts.actionable
       updateTray(state)
-      return
     }
-    waiting = counts.counts.actionable
     const badge = Math.max(0, Math.min(2_147_483_647, counts.badge || 0))
     app.setBadgeCount(badge)
     // The daemon applies the badge preference. Pending verification alone is
     // not unread work and must not turn a zero count back into a Dock dot.
     if (process.platform === 'darwin') app.dock?.setBadge(badge > 99 ? '99+' : badge ? String(badge) : '')
-    updateTray(state)
     const foreground = noticeForeground()
     const focusedWindow = foreground ? [main, approval].find((window) => window && !window.isDestroyed() && window.isFocused() && window.isVisible()) : undefined
     const activeEntry = focusedWindow ? noticeActive.get(focusedWindow.webContents.id) : undefined
@@ -1499,8 +1487,6 @@ const refreshNotices = single(async () => {
     for (const plan of batch.plans ?? []) nativeNotices.present(plan)
   } catch {
     // Durable projections remain queryable; reconnect/events retry presentation.
-    // The tray still follows the session state already read, unless the connection has gone since.
-    if (state && daemon.connected && state !== trayState) updateTray(state)
   }
 })
 

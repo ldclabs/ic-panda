@@ -88,6 +88,18 @@ export async function vaultBackupFlow({ app, main, methods, requests, request, a
   await main.getByTestId('backup-commit').waitFor()
   await formMatrix(app,main,shots,'vault-backup-review','[data-testid="vault-backup"]')
   assert.ok(await modal.getByRole('checkbox').nth(1).isDisabled())
+  // Do not submit an import if its receipt ID cannot be saved for reconciliation.
+  await main.evaluate(() => {
+    const save = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (!key.startsWith('dmsg-vault-backup-receipt-')) return save.call(this, key, value)
+      Storage.prototype.setItem = save
+      throw new DOMException('Storage full', 'QuotaExceededError')
+    }
+  })
+  await main.getByTestId('backup-commit').click()
+  await modal.getByText(/Local data could not be read or saved/).waitFor()
+  assert.equal(latest('vault/backup_commit'), undefined)
   await main.getByTestId('backup-commit').click()
   await modal.getByText('Vault entries follow normal sync.',{exact:false}).waitFor()
   assert.equal(latest('vault/backup_commit').params.folder,'root')

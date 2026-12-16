@@ -352,7 +352,8 @@
   const copyMessage = (message: any) => copyText(getSelection()?.toString() || message.text)
   const messageOf = (element: Element) => {
     const seq = Number(element.closest('[data-seq]')?.getAttribute('data-seq'))
-    return messages.find((message) => message.seq === seq && !message.unreadable && !message.hidden) ?? null
+    const message = bySeq.get(seq)
+    return message && !message.unreadable && !message.hidden ? message : null
   }
 
   const snippet = (message: any) => (message.retracted ? t('retracted') : message.text || message.file?.name || '')
@@ -360,14 +361,16 @@
 
   /** Single shared message action menu anchored to whichever message's More button was activated. */
   let menuOpen = $state(false)
-  let menuMessage = $state<any>(null)
   let menuAnchor = $state<HTMLElement | null>(null)
-  function openMessageMenu(message: any, anchor: HTMLElement) {
-    if (menuOpen && menuMessage?.seq === message.seq) {
+  const menuMessage = $derived(menuOpen && menuAnchor ? messageOf(menuAnchor) : null)
+  $effect(() => {
+    if (menuOpen && !menuMessage) menuOpen = false
+  })
+  function openMessageMenu(anchor: HTMLElement) {
+    if (menuOpen && menuAnchor === anchor) {
       menuOpen = false
       return
     }
-    menuMessage = message
     menuAnchor = anchor
     menuOpen = true
   }
@@ -627,7 +630,13 @@
                 title={t('moreActions')}
                 aria-haspopup="menu"
                 aria-expanded={menuOpen && menuMessage?.seq === message.seq}
-                onclick={(event) => openMessageMenu(message, event.currentTarget)}
+                onclick={(event) => openMessageMenu(event.currentTarget)}
+                onkeydown={(event) => {
+                  if (event.key === 'ArrowDown' && !menuOpen) {
+                    event.preventDefault()
+                    openMessageMenu(event.currentTarget)
+                  }
+                }}
                 data-testid="message-more"
               ><Icon name="more" /></button>
             </div>
@@ -770,7 +779,7 @@
   </div>
 {/if}
 
-<DropdownMenu.Root bind:open={menuOpen} dir={localeDir(locale())} onOpenChange={(open) => { if (!open) menuMessage = null }}>
+<DropdownMenu.Root bind:open={menuOpen} dir={localeDir(locale())}>
   <DropdownMenu.Portal>
     <DropdownMenu.Content
       customAnchor={menuAnchor}
@@ -784,8 +793,9 @@
       onCloseAutoFocus={(event) => {
         if (menuAnchor && document.contains(menuAnchor)) {
           event.preventDefault()
-          menuAnchor.focus()
+          if (document.activeElement === document.body || document.activeElement?.closest('[role="menu"]')) menuAnchor.focus()
         }
+        if (!menuOpen) menuAnchor = null
       }}
     >
       {#if menuMessage}{@render messageItems(DropdownMenu.Item, menuMessage)}{/if}

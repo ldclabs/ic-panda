@@ -19,10 +19,13 @@ export async function fileTransfersFlow({ app, main, shots, methods, emit, calls
     if (!downloads.length) downloads.push({ upload_id: download, verify: false, stage: 'queued', done: 0, total: 150, bytes: 0, total_bytes: total, error: null })
     emit('files/changed'); return downloads[0]
   }
+  // A slow local inventory must not hold up the first transfer snapshot.
+  const releaseUsage = hold('files/usage')
   await main.evaluate(() => location.hash = '/files')
   await main.getByTestId('files-list').waitFor()
   const backup = main.locator('[data-testid="files-job"][data-kind="backup"]')
   await backup.waitFor()
+  await releaseUsage()
   backups[0] = { ...backups[0], sent: 150, bytes: total, stage: 'committing' }
   emit('files/progress', { ...backups[0], job: 'backup', path: file, done: 150, total: 150 })
   emit('files/changed')

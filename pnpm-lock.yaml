@@ -87,9 +87,6 @@ importers:
 
   src/dmsg_desktop:
     dependencies:
-      agent-protocols:
-        specifier: 0.14.0
-        version: 0.14.0
       electron-updater:
         specifier: 6.8.11
         version: 6.8.11
@@ -127,6 +124,9 @@ importers:
       '@types/ws':
         specifier: ^8.18.2
         version: 8.18.2
+      agent-protocols:
+        specifier: 0.14.0
+        version: 0.14.0
       bits-ui:
         specifier: ^2.21.0
         version: 2.21.0(@internationalized/date@3.12.4)(@sveltejs/kit@2.70.3(@sveltejs/vite-plugin-svelte@7.3.1(svelte@5.58.0(@typescript-eslint/types@8.67.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.27.7)(jiti@2.7.0)(terser@5.39.0)(yaml@2.9.1)))(svelte@5.58.0(@typescript-eslint/types@8.67.0))(typescript@6.0.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.27.7)(jiti@2.7.0)(terser@5.39.0)(yaml@2.9.1)))(svelte@5.58.0(@typescript-eslint/types@8.67.0))
