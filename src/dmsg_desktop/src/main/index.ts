@@ -120,10 +120,17 @@ function saveDesktop() {
   } catch { /* Window placement is best effort. */ }
 }
 
+let atomicSeq = 0
+
 async function writeAtomic(file: string, content: string) {
-  const tmp = `${file}.tmp.${process.pid}.${Date.now()}`
-  await writeFile(tmp, content, { mode: 0o600 })
-  await rename(tmp, file)
+  const tmp = `${file}.tmp.${process.pid}.${++atomicSeq}`
+  try {
+    await writeFile(tmp, content, { mode: 0o600 })
+    await rename(tmp, file)
+  } catch (error) {
+    await rm(tmp, { force: true }).catch(() => {})
+    throw error
+  }
 }
 
 function keepDesktop(change: Partial<DesktopState>, now = false) {
@@ -469,7 +476,9 @@ function activeWindow(window: BrowserWindow | null): BrowserWindow {
 }
 
 function pathInside(dir: string, target: string): boolean {
-  return dirname(resolve(target)) === resolve(dir)
+  const base = resolve(dir)
+  const resolved = resolve(target)
+  return resolved !== base && dirname(resolved) === base
 }
 
 /** A file the person picks in the main window's open dialog; null when cancelled. */
@@ -1426,16 +1435,18 @@ const refreshNotices = single(async () => {
     if (status.state !== 'unlocked') void forgetCopied()
     const state = status.state ?? 'unknown'
     const local = status.account_kind === 'local'
-    const sessionChanged = state !== trayState || local !== trayLocal
+    const quiet = local || !!status.offline_mode
+    const hadWaiting = waiting !== 0
+    const sessionChanged = state !== trayState || local !== trayLocal || (quiet && hadWaiting)
     trayLocal = local
-    if (trayLocal) {
+    if (quiet) {
       waiting = 0
       app.setBadgeCount(0)
       app.dock?.setBadge('')
     }
     // The lock action must follow the session even while notification reads are pending.
     if (sessionChanged) updateTray(state)
-    if (trayLocal || status.offline_mode) return
+    if (quiet) return
     if (!noticeLegacyAttempted) {
       noticeLegacyAttempted = true
       try {

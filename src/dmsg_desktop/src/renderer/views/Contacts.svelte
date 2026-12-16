@@ -235,6 +235,8 @@
     if (!unlocked) return
     const term = query, group = selectedGroup, currentTab = tab
     const current = () => alive && unlocked && term === query && group === selectedGroup && currentTab === tab
+    error = ''
+    if (hits.length === 0) loading = true
     try {
       const found = await call<SearchHit[]>('contacts/search', { query: term, filter: group ? { group } : currentTab, limit: limit + 1 })
       if (!current()) return
@@ -273,24 +275,33 @@
   })
 
   let previousQuery = ''
+  let previousTab: typeof tab | null = null
+  let previousGroup: string | null | undefined = undefined
   $effect(() => {
     const currentTab = tab
     const currentGroup = selectedGroup
     const currentQuery = query
-    if (!unlocked) return
+    if (!unlocked) {
+      previousTab = null
+      return
+    }
     let timer: ReturnType<typeof setTimeout> | undefined
     untrack(() => {
       const searchChanged = currentQuery !== previousQuery
+      const filterChanged = currentTab !== previousTab || currentGroup !== previousGroup
       previousQuery = currentQuery
+      previousTab = currentTab
+      previousGroup = currentGroup
       limit = 200
       hasMore = false
       reading = false
-      if (searchChanged && currentQuery.trim()) {
+      error = ''
+      if (!searchChanged || filterChanged) hits = []
+      if (searchChanged && currentQuery.trim() && !filterChanged) {
         timer = setTimeout(() => { if (alive && unlocked && tab === currentTab && selectedGroup === currentGroup && query === currentQuery) void refresh() }, 150)
         return
       }
       loading = true
-      if (!searchChanged) hits = []
       void refresh()
     })
     return () => clearTimeout(timer)
@@ -720,7 +731,7 @@
       <div class="min-h-0 flex-1 overflow-y-auto">
         {#if compact && tab === 'blocked'}{@render blockRules()}{/if}
 
-        {#if loading}
+        {#if loading || (!error && staleList && hits.length === 0)}
           <div class="p-4"><Placeholder rows={5} /></div>
         {:else if error}
           <div class="p-4"><Notice tone="danger">{error}{#snippet action()}<button class={buttonClass('subtle','sm')} onclick={refresh}>{t('retry')}</button>{/snippet}</Notice></div>

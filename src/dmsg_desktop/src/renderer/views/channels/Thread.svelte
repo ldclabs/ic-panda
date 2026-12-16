@@ -488,7 +488,7 @@
 <svelte:window onkeydown={onWindowKey} />
 
 <div class="relative flex min-h-0 flex-1 flex-col">
-<TargetMenu find={messageOf} testid="message-menu">
+<TargetMenu find={messageOf} resolve={(message) => { const live = bySeq.get(message.seq); return live && !live.unreadable && !live.hidden ? live : null }} testid="message-menu">
   {#snippet menu(message)}{@render messageItems(ContextMenu.Item, message)}{/snippet}
 <div
   bind:this={scroller}

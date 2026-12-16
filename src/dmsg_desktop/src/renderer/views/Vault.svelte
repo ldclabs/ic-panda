@@ -866,7 +866,7 @@
         </div>
       {/if}
 
-      <TargetMenu find={rowAt} testid="vault-row-menu">
+      <TargetMenu find={rowAt} resolve={(entry) => editing ? null : shown.find((e) => e.id === entry.id) ?? null} testid="vault-row-menu">
         {#snippet menu(entry)}{@render rowMenu(entry)}{/snippet}
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
       <ul data-list bind:this={list} class="min-h-0 flex-1 overflow-y-auto px-2 pb-24" aria-label={t('vault')} onkeydown={onListKey} data-testid="vault-list">

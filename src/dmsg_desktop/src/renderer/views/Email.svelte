@@ -1076,20 +1076,26 @@
   })
 
   $effect(() => {
-    if (!unlocked) return
+    if (!unlocked) {
+      previousFolder = null
+      return
+    }
     const currentFolder = folder
     const currentQuery = query
     let timer: ReturnType<typeof setTimeout> | undefined
     untrack(() => {
-      const searchChanged = currentQuery !== previousSearch
+      const trimmedQuery = currentQuery.trim()
+      const searchChanged = trimmedQuery !== previousSearch
       // Switching folders also clears the search: the old folder's rows never stay on screen.
       const folderChanged = currentFolder !== previousFolder
       previousFolder = currentFolder
+      if (!searchChanged && !folderChanged) return
       pageSize = 100
       hasMore = false
+      error = null
       if (!searchChanged || folderChanged) items = []
       if (searchChanged) {
-        previousSearch = currentQuery
+        previousSearch = trimmedQuery
         clearSelection()
         resetThread()
         openingLink = ''
@@ -1098,8 +1104,8 @@
         explicitRead = null
         allowRemoteImages = false
         reading = false
-        if (currentQuery.trim() && !folderChanged) {
-          timer = setTimeout(() => { if (alive && unlocked && folder === currentFolder && query === currentQuery) void reloadLocal() }, 150)
+        if (trimmedQuery && !folderChanged) {
+          timer = setTimeout(() => { if (alive && unlocked && folder === currentFolder && query.trim() === trimmedQuery) void reloadLocal() }, 150)
           return
         }
       }
@@ -1595,10 +1601,10 @@
           {/if}
         {/snippet}
 
-        <TargetMenu find={rowAt} testid="email-row-menu">
+        <TargetMenu find={element => staleList ? null : rowAt(element)} resolve={entry => staleList ? null : items.find(row => row.email_id === entry.email_id) ?? null} testid="email-row-menu">
           {#snippet menu(entry)}{@render emailRowMenu(entry)}{/snippet}
         <ul data-list inert={staleList && items.length > 0} aria-busy={loading} class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-1" aria-label={t('emailTitle')} data-testid="email-list">
-          {#if loading && items.length === 0}
+          {#if (loading || (!error && staleList)) && items.length === 0}
             <li class="p-4 text-callout text-muted">{t('loading')}</li>
           {:else if !error && query.trim() && !items.length}
             <li><Empty icon="search" title={t('noResults')}>{#snippet actions()}<button class={buttonClass('secondary','sm')} onclick={() => { query = ''; document.getElementById('email-search')?.focus() }}>{t('clearSearch')}</button>{/snippet}</Empty></li>

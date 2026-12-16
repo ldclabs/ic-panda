@@ -1286,7 +1286,7 @@
         </div>
       {/if}
       {#if error}<Notice failure={error} tone="danger" testid="channel-error">{error}</Notice>{/if}
-      <TargetMenu find={channelOf} testid="channel-menu">
+      <TargetMenu find={channelOf} resolve={(entry) => channels.find((c) => c.id === entry.id) ?? null} testid="channel-menu">
         {#snippet menu(entry)}{@render channelMenu(entry)}{/snippet}
       <ul data-list class="min-h-0 flex-1 overflow-y-auto px-2 pb-3" data-testid="channel-list">
         {#each listed.live as entry (entry.id)}
