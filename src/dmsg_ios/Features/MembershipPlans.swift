@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Benefits come from the certified commerce catalog and current wallet quotas.
+/// Benefits come from the certified commerce catalog.
 /// Deliberately omit cash price_cents: only StoreKit prices belong in this UI.
 struct MembershipCatalogue: Decodable {
     struct Plan: Decodable, Identifiable {
@@ -12,7 +12,6 @@ struct MembershipCatalogue: Decodable {
             let agentIds: UInt64?
             let backupMaxFileBytes: UInt64
             let fileRequestLinks: UInt64
-            let teamWallets: UInt64?
         }
         let planId: String
         let limits: Limits
@@ -24,10 +23,10 @@ struct MembershipCatalogue: Decodable {
 
     #if DEBUG
     static let fixture = MembershipCatalogue(plans: zip(MembershipTier.allCases, [
-        Plan.Limits(storageBytes: 268_435_456, activeChannels: 10, monthlyExecutionUnits: 10, activeDevices: 2, agentIds: 1, backupMaxFileBytes: 104857600, fileRequestLinks: 0, teamWallets: 0),
-        Plan.Limits(storageBytes: 1073741824, activeChannels: 100, monthlyExecutionUnits: 100, activeDevices: 3, agentIds: 3, backupMaxFileBytes: 104857600, fileRequestLinks: 10, teamWallets: 1),
-        Plan.Limits(storageBytes: 10737418240, activeChannels: 1000, monthlyExecutionUnits: 1000, activeDevices: 5, agentIds: 5, backupMaxFileBytes: 104857600, fileRequestLinks: 50, teamWallets: 3),
-        Plan.Limits(storageBytes: 107374182400, activeChannels: 10000, monthlyExecutionUnits: 10000, activeDevices: 10, agentIds: 10, backupMaxFileBytes: 1048576000, fileRequestLinks: 200, teamWallets: 10)
+        Plan.Limits(storageBytes: 268_435_456, activeChannels: 10, monthlyExecutionUnits: 10, activeDevices: 2, agentIds: 1, backupMaxFileBytes: 104857600, fileRequestLinks: 0),
+        Plan.Limits(storageBytes: 1073741824, activeChannels: 100, monthlyExecutionUnits: 100, activeDevices: 3, agentIds: 3, backupMaxFileBytes: 104857600, fileRequestLinks: 10),
+        Plan.Limits(storageBytes: 10737418240, activeChannels: 1000, monthlyExecutionUnits: 1000, activeDevices: 5, agentIds: 5, backupMaxFileBytes: 104857600, fileRequestLinks: 50),
+        Plan.Limits(storageBytes: 107374182400, activeChannels: 10000, monthlyExecutionUnits: 10000, activeDevices: 10, agentIds: 10, backupMaxFileBytes: 1048576000, fileRequestLinks: 200)
     ]).map { Plan(planId: $0.0.rawValue, limits: $0.1) })
     #endif
 }
@@ -55,7 +54,7 @@ enum MembershipTier: String, CaseIterable {
 }
 
 enum MembershipBenefit: String, CaseIterable, Identifiable {
-    case storage, devices, agentIds, backup, requests, channels, executions, wallets
+    case storage, devices, agentIds, backup, requests, channels, executions
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -66,7 +65,6 @@ enum MembershipBenefit: String, CaseIterable, Identifiable {
         case .requests: String(localized: "Active file request links")
         case .channels: String(localized: "Channel limit")
         case .executions: String(localized: "Monthly execution limit")
-        case .wallets: String(localized: "Multisig wallet slots")
         }
     }
     func value(_ plan: MembershipCatalogue.Plan) -> String {
@@ -78,7 +76,6 @@ enum MembershipBenefit: String, CaseIterable, Identifiable {
         case .requests: plan.limits.fileRequestLinks == 0 ? String(localized: "Not included") : plan.limits.fileRequestLinks.formatted()
         case .channels: plan.limits.activeChannels.formatted()
         case .executions: plan.limits.monthlyExecutionUnits.formatted()
-        case .wallets: plan.limits.teamWallets?.formatted() ?? String(localized: "Unavailable")
         }
     }
 }
@@ -162,7 +159,7 @@ struct MembershipComparisonView: View {
                     }
                 }
             }
-            ForEach(MembershipBenefit.allCases.filter { $0 != .wallets }) { benefit in
+            ForEach(MembershipBenefit.allCases) { benefit in
                 Section {
                     comparisonValues(benefit)
                 } header: { Text(benefit.title) }

@@ -90,7 +90,6 @@
     : sameOffer(buying, offers.get(buying.plan)))))
   const paid = $derived<any[]>((catalog?.plans ?? []).filter((p: any) => p.price_cents > 0))
   const packs = $derived<any[]>(catalog?.storage_products ?? [])
-  const walletLimit = $derived(catalog?.plans?.find((p: any) => p.plan_id === plan?.plan)?.limits?.team_wallets)
   const currentPriceCents = $derived(catalog?.plans?.find((p: any) => p.plan_id === plan?.plan)?.price_cents ?? 0)
   const notice = $derived(cloud?.notice ?? null)
 
@@ -435,7 +434,6 @@
         <li>{t('signaturesMonthly')}: {plan.limits.monthly_execution_units}</li>
         <li data-testid="plan-device-limit">{t('deviceSlots', { n: plan.limits.active_devices ?? '—' })}</li>
         <li data-testid="plan-agent-limit">{t('hostedAgentIds')} · {plan.limits.agent_ids ?? '—'}</li>
-        <li data-testid="plan-wallet-limit">{t('teamWalletSlots', { n: walletLimit ?? '—' })}</li>
       </ul>
     {/if}
     {#if errors.cloud}<Notice failure={errors.cloud} tone="danger" class="mt-3">{errors.cloud}</Notice>{/if}
@@ -449,7 +447,6 @@
   </Section>
 
   {#if errors.catalog}<Notice failure={errors.catalog} tone="danger">{errors.catalog}</Notice>{/if}
-  {#if catalog?.wallet_quotas_error}<Notice tone="warn" failure={catalog.wallet_quotas_error} testid="wallet-quotas-error">{t('walletQuotasUnavailable')}</Notice>{/if}
   {#if paid.length}
     <Section title={t('plans')} description={stripeCheckoutOpen ? t('plansStripeHint') : t('plansHint')} icon="coins" testid="plan-cards">
       <p class="mb-3 text-callout leading-relaxed text-muted">{t('plansValue')}</p>
@@ -472,7 +469,6 @@
               <li class="flex items-center gap-1.5"><Icon name="signature" class="size-3.5 text-faint" />{t('executionUnits', { n: p.limits.monthly_execution_units })}</li>
               <li class="flex items-center gap-1.5" data-testid={`plan-${value}-devices`}><Icon name="device" class="size-3.5 shrink-0 text-faint" />{t('deviceSlots', { n: p.limits.active_devices ?? '—' })}</li>
               <li class="flex items-center gap-1.5" data-testid={`plan-${value}-agents`}><Icon name="agents" class="size-3.5 shrink-0 text-faint" />{t('hostedAgentIds')} · {p.limits.agent_ids ?? '—'}</li>
-              <li class="flex items-center gap-1.5" data-testid={`plan-${value}-wallets`}><Icon name="wallet" class="size-3.5 shrink-0 text-faint" />{t('teamWalletSlots', { n: p.limits.team_wallets ?? '—' })}</li>
             </ul>
             {#if stripeManaged && stripeEnabled && stripe?.has_customer}
               <button

@@ -27,6 +27,7 @@
     inset,
     mod,
     legacyNotice,
+    showWalletNav = false,
     reminderAccounts,
     onDismissLegacy,
     onNearbyReceive,
@@ -41,6 +42,7 @@
     mod: string
     reminderAccounts: NoticeStatus['accounts']
     legacyNotice: boolean
+    showWalletNav?: boolean
     onDismissLegacy: () => void
     onNearbyReceive?: () => void
     go: (path: string) => void
@@ -64,6 +66,7 @@
         )}
         aria-current={active ? 'page' : undefined}
         aria-label={collapsed ? t(view.label) : undefined}
+        data-testid={view === views.wallet ? 'sidebar-wallet' : undefined}
         onclick={() => enter(view.path)}
       >
         <Icon name={active ? (filled[view.icon] ?? view.icon) : view.icon} class="size-4.5 text-forest" />
@@ -156,6 +159,9 @@
     {/each}
     {/if}
     <div class="h-3"></div>
+    {#if showWalletNav}
+      {@render item(views.wallet)}
+    {/if}
     {#if onNearbyReceive}
       <Tooltip content={t('nearbyReceive')} side="right">
         {#snippet children(props)}

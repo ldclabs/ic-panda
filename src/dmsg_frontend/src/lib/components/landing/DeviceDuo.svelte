@@ -58,7 +58,6 @@
     { glyph: 'inbox', key: 'commonInbox' },
     { glyph: 'pen', key: 'commonSignatures' },
     { glyph: 'robot', key: 'commonAgents' },
-    { glyph: 'coins', key: 'tourMultisigWallets' },
     { glyph: 'settings', key: 'commonSettings' }
   ]
 

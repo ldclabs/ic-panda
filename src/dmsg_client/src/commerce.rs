@@ -840,10 +840,6 @@ fn limits_view(l: &ResourceLimits, plan: &PlanId) -> Json {
 /// The certified catalog for display: the plans with their limits and the
 /// storage products, by product ID hex.
 pub fn catalog_view(c: &Catalog) -> Json {
-    catalog_benefits(c, None)
-}
-
-fn catalog_benefits(c: &Catalog, wallet_quotas: Option<&[dmsg_types::wallet::PlanQuota]>) -> Json {
     json!({
         "version": c.version,
         "effective_at_ms": c.effective_at_ms,
@@ -861,11 +857,6 @@ fn catalog_benefits(c: &Catalog, wallet_quotas: Option<&[dmsg_types::wallet::Pla
                 PlanId::Pro => 50,
                 PlanId::Max => 200,
             }.into();
-            // The hub treats a missing tier as zero; a failed read stays
-            // unknown instead of inventing a quota or hiding other benefits.
-            limits["team_wallets"] = wallet_quotas.map(|quotas| {
-                quotas.iter().find(|q| q.plan == p.plan_id).map_or(0, |q| q.wallets)
-            }).into();
             json!({
                 "plan_id": format!("{:?}", p.plan_id),
                 "price_cents": p.price_cents,
@@ -881,17 +872,9 @@ fn catalog_benefits(c: &Catalog, wallet_quotas: Option<&[dmsg_types::wallet::Pla
     })
 }
 
-/// Catalog benefits for display, with wallet creation quotas read from the
-/// hub's current governance configuration. A hub failure leaves the catalog
-/// usable and explicitly marks its wallet quotas unavailable.
+/// Catalog benefits for display from the certified commerce catalog.
 pub async fn catalog_display<H: Hold>(h: &H) -> Result<Json> {
-    let (catalog, quotas) =
-        futures_util::future::join(catalog(h), crate::wallet::plan_quotas(h)).await;
-    let mut view = catalog_benefits(&catalog?, quotas.as_deref().ok());
-    if let Err(error) = quotas {
-        view["wallet_quotas_error"] = error.to_string().into();
-    }
-    Ok(view)
+    Ok(catalog_view(&catalog(h).await?))
 }
 
 /// When a contract's rights end: its term, or an earlier termination.

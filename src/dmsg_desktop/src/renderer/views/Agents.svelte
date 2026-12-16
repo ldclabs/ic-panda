@@ -25,7 +25,7 @@
    * the Agent IDs show while locked or offline; owner changes come back
    * through the daemon's `agent/changed` or `approval/changed`.
    */
-  let { status, route, go }: { status: any; route: string; go: (path: string) => void } = $props()
+  let { status, route, go, hasWallets = false }: { status: any; route: string; go: (path: string) => void; hasWallets?: boolean } = $props()
 
   const tabsWithAgent = ['capabilities', 'discourse', 'mail', 'knowledge']
   const tab = $derived.by(() => {
@@ -242,7 +242,7 @@
         </Notice>{/if}
         {#if loaded.grants}
           {#if !hosted.agents.length && unlocked}<button class={buttonClass('secondary', 'sm', 'justify-self-start')} onclick={createFromEmpty}>{t('create')} · {t('tabAgentIds')}</button>{/if}
-          <Capabilities {hosted} {grants} {unlocked} {busy} {attempt} onReview={loadGrants} active={routeAgent || inspectedAgent} {selectAgent} />
+          <Capabilities {hosted} {grants} {unlocked} {busy} {hasWallets} {attempt} onReview={loadGrants} active={routeAgent || inspectedAgent} {selectAgent} />
         {:else if !errors.grants}<p role="status" class="text-body text-muted">{t('loading')}</p>{/if}
       {:else if tab === 'discourse'}
         <Discourse agents={hosted.agents} active={selection} {selectAgent} />

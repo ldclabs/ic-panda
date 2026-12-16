@@ -100,15 +100,6 @@
         >
           <p class="demo-intro">{$t('landingAutonomous')}</p>
         </Demo>
-
-        <Demo
-          id="wallets"
-          title={$t('landingCoordinate')}
-          label={$t('landingWallet')}
-          loadFigure={() => import('./TeamWallet.svelte')}
-        >
-          <p class="demo-intro">{$t('landingConfigure')}</p>
-        </Demo>
       </div>
     </div>
   </div>

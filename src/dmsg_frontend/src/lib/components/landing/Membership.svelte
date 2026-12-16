@@ -6,8 +6,7 @@
 
   // Storage, channels and monthly signatures follow catalog v3. Prices were checked
   // on 2026-12-03 using commerce
-  // catalog v2 (uwist-sqaaa-aaaaj-qsjyq-cai) and wallet hub get_hub_config
-  // (ghcje-dyaaa-aaaas-qg7va-cai). Device limits follow PlanId::device_limit.
+  // catalog v2 (uwist-sqaaa-aaaaj-qsjyq-cai). Device limits follow PlanId::device_limit.
   // Backup file limits follow the public cloud contract.
   // Hosted Agent ID seats and email alias/domain tiers follow current per-account policies.
   // Recheck services when updating their figures; Rust's default catalog
@@ -89,10 +88,6 @@
       {
         label: 'planFormalSignatures',
         value: (plan) => number.format(plan.signatures)
-      },
-      {
-        label: 'planMultisigWallet',
-        value: (plan) => number.format(plan.wallets)
       }
     ]
   )
@@ -203,7 +198,6 @@
         <p>{$t('planFree1')}</p>
         <p>{$t('planChannelLimits')}</p>
         <p>{$t('planHostedAgentId')}</p>
-        <p>{$t('planMultisigWalletActivation')}</p>
         <p>{$t('planCloudBackupFile')}</p>
       </div>
     </details>

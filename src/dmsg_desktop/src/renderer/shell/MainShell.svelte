@@ -103,6 +103,9 @@
   /** Legacy pairing offers started and not imported yet, and those whose notice was dismissed. */
   let offers = $state<string[]>([])
   let dismissed = $state<string[]>((stored('dmsg.legacy-notice') ?? '').split(',').filter(Boolean))
+  /** Accounts that already have a multisig wallet or pending activation keep their sidebar entry. */
+  let walletEntry = $state<{ session: string; account: string; hasWallets: boolean } | null>(null)
+  let lastAccount: string | undefined
   /** Setup is finished; the choices at the end of the welcome are still on screen. */
   let finishing = $state(false)
   let welcomed = false
@@ -140,6 +143,7 @@
     void window.dmsg.notificationActive({ account: status.account, session: status.session, target }).catch(() => {})
   })
   const legacyNotice = $derived(offers.some((nonce) => !dismissed.includes(nonce)))
+  const showWalletNav = $derived(!local && unlocked && walletEntry?.session === viewSession && walletEntry?.account === status?.account && walletEntry.hasWallets)
   const setup = $derived(!!status && (setupStates.includes(status.state) || !!status.setup_pending))
   const fresh = $derived(status?.state === 'logged_out' && accounts === 0)
   const welcoming = $derived(setup || fresh || finishing)
@@ -219,6 +223,46 @@
   $effect(() => {
     void unlocked
     void loadOffers()
+  })
+
+  const loadWalletEntry = single(async (mode: 'local' | 'swr' = 'swr') => {
+    const session = viewSession, account = status?.account
+    if (!unlocked || local || !session || !account) return
+    const snapshot = await call<{ state?: string; data?: unknown[] } | unknown[]>('wallet/list', { mode }).catch(() => null)
+    if (session !== viewSession || account !== status?.account || !unlocked) return
+    const list = Array.isArray(snapshot) ? snapshot : snapshot?.state === 'present' && Array.isArray(snapshot.data) ? snapshot.data : null
+    if (list && list.length > 0) {
+      walletEntry = { session, account, hasWallets: true }
+      return
+    }
+    const deposits = await call<unknown[]>('wallet/deposits').catch(() => null)
+    if (session !== viewSession || account !== status?.account || !unlocked) return
+    if (Array.isArray(deposits) && deposits.length > 0) {
+      walletEntry = { session, account, hasWallets: true }
+      return
+    }
+    if (list !== null) {
+      walletEntry = { session, account, hasWallets: false }
+    }
+  })
+
+  $effect(() => {
+    void viewSession
+    void status?.account
+    void unlocked
+    void local
+    untrack(() => void loadWalletEntry('swr'))
+  })
+
+  // Switching to another account leaves the optional multisig wallet route.
+  $effect(() => {
+    const next = status?.account
+    untrack(() => {
+      if (lastAccount && next && lastAccount !== next && route.startsWith(views.wallet.path)) {
+        go(views.channels.path)
+      }
+      if (next) lastAccount = next
+    })
   })
 
   function dismissLegacy() {
@@ -334,6 +378,13 @@
       onChange(['sync/progress'], onProgress),
       onChange(['sync/finished'], () => messageDeliveries.resume()),
       onChange(['legacy/changed'], loadOffers),
+      onChange(['wallet/changed', 'resync', 'network/returned'], () => void loadWalletEntry('swr')),
+      window.dmsg.onEvent((event) => {
+        const kind = (event.data as { kind?: string } | undefined)?.kind
+        if (event.type === 'cache/changed' && (kind === 'all' || kind === 'wallets')) {
+          void loadWalletEntry('local')
+        }
+      }),
       onChange(['names/changed'], namesChanged)
     ]
     return () => {
@@ -370,6 +421,7 @@
       {inset}
       {mod}
       {legacyNotice}
+      {showWalletNav}
       {reminderAccounts}
       onDismissLegacy={dismissLegacy}
       onNearbyReceive={unlocked ? () => (nearbyReceiveOpen = true) : undefined}
@@ -391,13 +443,13 @@
           {:else if local && status?.state === 'locked'}
             <div class="grid h-full place-content-center justify-items-center gap-4"><h1>{t('offlineAccount')}</h1><LocalAccount action="unlock" {status} {refresh} /></div>
           {:else if viewSession && Page}
-            <Page {status} {mod} {route} {go} {closeRoute} {cancelTravel} {refresh} {deliveries} {messageDeliveries} />
+            <Page {status} {mod} {route} {go} {closeRoute} {cancelTravel} {refresh} {deliveries} {messageDeliveries} hasWallets={showWalletNav} />
           {/if}
         {/key}
       </main>
     </div>
     {#key viewSession}
-      <CommandPalette bind:open={palette} {status} {mod} {collapsed} {go} onToggleSidebar={toggleSidebar} onShortcuts={() => (helping = true)} onNearbyReceive={unlocked ? () => (nearbyReceiveOpen = true) : undefined} />
+      <CommandPalette bind:open={palette} {status} {mod} {collapsed} {showWalletNav} {go} onToggleSidebar={toggleSidebar} onShortcuts={() => (helping = true)} onNearbyReceive={unlocked ? () => (nearbyReceiveOpen = true) : undefined} />
       {#if nearbyReceiveOpen}
         {#await import('../views/NearbyShare.svelte') then { default: NearbyShare }}
           <NearbyShare bind:open={nearbyReceiveOpen} mode="receive" />

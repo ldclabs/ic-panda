@@ -74,8 +74,7 @@ fn cash_preview_must_use_the_selected_ledger_even_if_both_are_verified() {
 }
 
 #[test]
-fn benefit_list_uses_tier_devices_and_the_hubs_actual_wallet_quotas() {
-    use dmsg_types::wallet::PlanQuota;
+fn benefit_list_uses_tier_limits_without_wallet_quotas() {
     let catalog = Catalog {
         schema: 1,
         version: 1,
@@ -84,30 +83,15 @@ fn benefit_list_uses_tier_devices_and_the_hubs_actual_wallet_quotas() {
         storage_products: vec![],
         terms_digest: Hash::new([9; 32]),
     };
-    // Governance may change quotas or enable Free; the display must not use
-    // the launch proposal's 0/1/3/10 in place of the actual configuration.
-    let quotas = vec![
-        PlanQuota {
-            plan: PlanId::Free,
-            wallets: 1,
-        },
-        PlanQuota {
-            plan: PlanId::Pro,
-            wallets: 7,
-        },
-        PlanQuota {
-            plan: PlanId::Max,
-            wallets: 12,
-        },
-    ];
-    let view = catalog_benefits(&catalog, Some(&quotas));
-    for (index, (devices, wallets)) in [(2, 1), (3, 0), (5, 7), (10, 12)].into_iter().enumerate() {
+    let view = catalog_view(&catalog);
+    assert!(view.get("wallet_quotas_error").is_none());
+    for (index, devices) in [2, 3, 5, 10].into_iter().enumerate() {
         assert_eq!(view["plans"][index]["limits"]["active_devices"], devices);
         assert_eq!(
             view["plans"][index]["limits"]["agent_ids"],
             [1, 3, 5, 10][index]
         );
-        assert_eq!(view["plans"][index]["limits"]["team_wallets"], wallets);
+        assert!(view["plans"][index]["limits"].get("team_wallets").is_none());
         assert_eq!(
             view["plans"][index]["limits"]["file_request_links"],
             [0, 10, 50, 200][index]
@@ -125,22 +109,6 @@ fn benefit_list_uses_tier_devices_and_the_hubs_actual_wallet_quotas() {
             catalog.plans[index].limits.storage_bytes
         );
     }
-    let unavailable = catalog_view(&catalog);
-    assert!(
-        unavailable["plans"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .all(|p| p["limits"]["team_wallets"].is_null())
-    );
-    let empty = catalog_benefits(&catalog, Some(&[]));
-    assert!(
-        empty["plans"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .all(|p| p["limits"]["team_wallets"] == 0)
-    );
 }
 
 #[test]

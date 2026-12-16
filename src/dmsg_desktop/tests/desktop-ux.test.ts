@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { boundsOnScreen, isViewRoute, readDesktopState } from '../src/main/desktop-state.ts'
 import { linkParts } from '../src/renderer/components/links.ts'
+import { entryOf, groups, shortcuts, viewOf, views } from '../src/renderer/shell/nav.ts'
 import { best, GROUP_LIMIT, matchScore, tokensOf } from '../src/renderer/shell/palette.ts'
 import { arrange, firstUnread, listTime } from '../src/renderer/views/channels/channels.ts'
 import { forgetPlain, lastRoute, noteRoute, remember, remembered, rememberedPlain, rememberPlain, settleMemory } from '../src/renderer/view-memory.ts'
@@ -97,6 +98,16 @@ test('the desktop state keeps only what it knows and only views', () => {
   const state = readDesktopState(JSON.stringify({ bounds: { x: 1, y: 2, width: 0, height: 5 }, route: '/approval/1', maximized: 'yes', other: 1 }))
   assert.deepEqual(state, { bounds: undefined, maximized: false, route: undefined, lockOnScreenLock: true, closeHintShown: false })
   assert.equal(readDesktopState('{"lockOnScreenLock":false}').lockOnScreenLock, false)
+})
+
+test('multisig wallets stay out of default navigation while keeping their route', () => {
+  assert.equal('key' in views.wallet, false)
+  assert.equal(groups.flatMap((g) => g.views).includes(views.wallet), false)
+  assert.equal(shortcuts.includes(views.wallet), false)
+  assert.deepEqual(shortcuts.map((v) => v.key), ['1', '2', '3', '4', '5', '6', '7', '8', ','])
+  assert.equal(viewOf('/wallet'), views.wallet)
+  assert.equal(viewOf('/wallet/rrkah-fqaaa-aaaaa-aaaaq-cai/12'), views.wallet)
+  assert.equal(entryOf('/wallet/rrkah-fqaaa-aaaaa-aaaaq-cai'), views.wallet)
 })
 
 test('a window out of reach opens where the system puts it', () => {

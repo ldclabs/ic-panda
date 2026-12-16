@@ -15,14 +15,12 @@
     | 'contacts'
     | 'approvals'
     | 'agents'
-    | 'wallets'
   const GROUPS: { label: MessageKey; views: View[] }[] = [
     {
       label: 'tourWork',
       views: ['channels', 'files', 'vault', 'email', 'contacts']
     },
-    { label: 'tourAuthorization', views: ['approvals', 'agents'] },
-    { label: 'commonAccount', views: ['wallets'] }
+    { label: 'tourAuthorization', views: ['approvals', 'agents'] }
   ]
   const VIEWS: Record<
     View,
@@ -76,26 +74,13 @@
       detail:
         'tourManageHosted',
       key: '7'
-    },
-    wallets: {
-      glyph: 'coins',
-      label: 'tourMultisigWallets',
-      detail:
-        'tourProposeApprove',
-      key: '9'
     }
   }
-  // The tour opens on the vault and cycles through everyday views; the
-  // wallet shows only when someone selects it.
-  const ORDER: View[] = GROUPS.flatMap((group) => group.views).filter(
-    (view) => view !== 'wallets'
-  )
+  // The tour opens on the vault and cycles through everyday views.
+  const ORDER: View[] = GROUPS.flatMap((group) => group.views)
   const CYCLE = 5600
   const MOD = '⌘'
   const AGENT = 'project-assistant'
-  // Amounts keep their order inside right-to-left sentences.
-  const ltr = (text: string) =>
-    String.fromCharCode(0x2066) + text + String.fromCharCode(0x2069)
   const REVIEWER = 'review-assistant'
   const AGENT_ID = 'Agent ID'
   const CHANNELS = ['# project', '# design', 'Mei']
@@ -220,11 +205,6 @@
       caps: ['discourse.read:https://discourse.dmsg.net'],
       active: false
     }
-  ]
-  const BALANCES = [
-    { asset: 'BTC', amount: '1.20' },
-    { asset: 'ICP', amount: '340.00' },
-    { asset: 'USDC', amount: '2,500' }
   ]
   const AUDIT: { time: string; tool: string; result: string; ok: boolean }[] = [
     { time: '09:43', tool: 'dmsg_files_write', result: 'ok', ok: true },
@@ -605,37 +585,6 @@
                       ></li
                     >{/each}
                 </ol>
-              </div>
-            {:else}
-              <div class="tp-wallet">
-                <p class="tp-head"
-                  ><b>{$t('tourTeamTreasury')}</b><span class="tp-chip"
-                    >{$t('tour12')}</span
-                  ></p
-                >
-                <div class="tp-balances" dir="ltr">
-                  {#each BALANCES as balance}
-                    <span
-                      ><small>{balance.asset}</small><b>{balance.amount}</b
-                      ></span
-                    >
-                  {/each}
-                </div>
-                <div class="tp-proposal">
-                  <p class="tp-who"
-                    ><span class="tp-chip"
-                      >{$t('tourProposal', { n: 12 })}</span
-                    ><span class="tp-state wait">{$t('tourProposed')}</span></p
-                  >
-                  <b
-                    >{$t('tourPayMultisig', {
-                      amount: ltr('0.4 BTC')
-                    })}</b
-                  >
-                  <p>{$t('tourProposedBy')} <bdi>{AGENT}</bdi></p>
-                  <span class="tp-votes" aria-hidden="true"><i></i><i></i></span
-                  >
-                </div>
               </div>
             {/if}
           </div>

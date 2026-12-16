@@ -113,6 +113,11 @@ for (const route of [
     'index.html: screener isolation pool'
   )
   assert.equal(
+    rows.some(([label]) => /wallet/i.test(label ?? '')),
+    false,
+    'index.html: multisig wallets are not a membership benefit'
+  )
+  assert.equal(
     document.querySelector('link[rel="describedby"]')?.getAttribute('href'),
     '/llms.txt'
   )
@@ -303,7 +308,7 @@ for (const path of ['_/about.html', '_/about.zh.html']) {
   assert.equal(document.querySelectorAll('table tbody tr').length, 4, `${path}: shared membership figures`)
   for (const row of document.querySelectorAll('table tbody tr')) {
     const cells = [...row.querySelectorAll('td')].map((cell) => cell.textContent.trim())
-    assert.equal(cells.length, 14, `${path}: complete plan comparison`)
+    assert.equal(cells.length, 13, `${path}: complete plan comparison`)
     const paid = cells[0] !== 'Free'
     const access = path.includes('.zh.') ? (paid ? '包含' : '不包含') : (paid ? 'Included' : 'Not included')
     assert.deepEqual(cells.slice(6, 8), [access, access], 'File requests and external sending')

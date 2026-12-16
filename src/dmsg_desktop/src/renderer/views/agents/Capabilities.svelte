@@ -27,12 +27,14 @@
     grants,
     unlocked,
     busy,
+    hasWallets = false,
     active, selectAgent, attempt, onReview
   }: {
     hosted: any
     grants: any[]
     unlocked: boolean
     busy: boolean
+    hasWallets?: boolean
     active: string
     selectAgent: (agent: string) => void
     attempt: (work: () => Promise<unknown>) => Promise<boolean>
@@ -87,7 +89,10 @@
   ])
 
   const vocabulary = $derived<string[]>(hosted.vocabulary ?? [])
-  const otherCapabilities = $derived(vocabulary.filter((v) => !services.some((s) => v.startsWith(`${s.read}:`) || v.startsWith(`${s.write}:`))))
+  const hasWalletGrant = $derived(grants.some((g: any) => (g.capabilities ?? []).some((c: string) => c.startsWith('wallet.'))))
+  const otherCapabilities = $derived(
+    vocabulary.filter((v) => !services.some((s) => v.startsWith(`${s.read}:`) || v.startsWith(`${s.write}:`)) && (hasWallets || hasWalletGrant || !v.startsWith('wallet.')))
+  )
   const wide = $derived(chosen.filter(sensitive))
   /** The capability the target makes; refused with what the vocabulary allows. */
   const filled = $derived(asking && target.trim() ? `${asking.slice(0, asking.indexOf(':<'))}:${target.trim()}` : '')

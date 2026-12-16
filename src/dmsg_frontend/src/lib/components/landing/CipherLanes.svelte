@@ -148,11 +148,6 @@
       >
       <li><Glyph name="vault" size={14} />{$t('cipherSettledPayments')}</li
       >
-      <li
-        ><Glyph name="coins" size={14} />{$t(
-          'cipherMultisigWallets'
-        )}</li
-      >
     </ul>
   </div>
 </div>

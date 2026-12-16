@@ -27,10 +27,10 @@ class MembershipModelsTest {
         assertTrue(runCatching { parseMembershipUsage(Json.parseToJsonElement("""{"cloud":null,"execution":null}""")) }.isFailure)
         assertTrue(runCatching { parseMembershipUsage(Json.parseToJsonElement("""{"cloud":null,"cloud_error":"UNAVAILABLE","execution":{"month":202613,"allowed":20,"charged":1,"remaining":19,"valid_until_ms":1000},"execution_error":null}""")) }.isFailure)
     }
-    @Test fun catalogDoesNotInventMissingWalletQuotasOrNativePrices() {
+    @Test fun catalogIgnoresLegacyWalletFieldsAndDoesNotInventNativePrices() {
         val plans = membershipTiers.map { tier -> Json.parseToJsonElement("""{"plan_id":"$tier","price_cents":987654321,"limits":{"storage_bytes":100,"active_channels":2,"monthly_execution_units":5,"active_devices":2,"backup_max_file_bytes":100,"file_request_links":0,"team_wallets":null}}""") }
         val value = parseMembershipCatalog(buildJsonObject { put("plans", JsonArray(plans.reversed())); put("wallet_quotas_error", "UNAVAILABLE") })
-        assertEquals(membershipTiers, value.plans.map { it.tier }); assertTrue(value.plans.all { it.wallets == null })
+        assertEquals(membershipTiers, value.plans.map { it.tier })
         assertTrue(value.plans.all { it.limits.agentIds == null })
         val seatLimits = listOf(1, 3, 5, 10)
         val current = plans.mapIndexed { index, old ->

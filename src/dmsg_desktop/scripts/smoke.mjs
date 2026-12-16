@@ -288,10 +288,10 @@ const DAY = 86_400_000
 let membership = 'free'
 let termEnds = 0
 const LIMITS = {
-  Free: { active_devices: 2, agent_ids: 1, team_wallets: 0, storage_bytes: 100 * 1024 ** 2, active_channels: 3, monthly_execution_units: 10 },
-  Plus: { active_devices: 3, agent_ids: 3, team_wallets: 1, storage_bytes: 1024 ** 3, active_channels: 20, monthly_execution_units: 100 },
-  Pro: { active_devices: 5, agent_ids: 5, team_wallets: 3, storage_bytes: 10 * 1024 ** 3, active_channels: 50, monthly_execution_units: 500 },
-  Max: { active_devices: 10, agent_ids: 10, team_wallets: 10, storage_bytes: 100 * 1024 ** 3, active_channels: 200, monthly_execution_units: 2000 }
+  Free: { active_devices: 2, agent_ids: 1, storage_bytes: 100 * 1024 ** 2, active_channels: 3, monthly_execution_units: 10 },
+  Plus: { active_devices: 3, agent_ids: 3, storage_bytes: 1024 ** 3, active_channels: 20, monthly_execution_units: 100 },
+  Pro: { active_devices: 5, agent_ids: 5, storage_bytes: 10 * 1024 ** 3, active_channels: 50, monthly_execution_units: 500 },
+  Max: { active_devices: 10, agent_ids: 10, storage_bytes: 100 * 1024 ** 3, active_channels: 200, monthly_execution_units: 2000 }
 }
 /** The catalog's storage pack. */
 const pack = 'e7'.repeat(32)
@@ -3509,46 +3509,24 @@ smoke: try {
   await main.click('nav >> text=/Plan & names|会员与名称/')
   await main.waitForSelector('[data-testid="plan-name"]')
   assert.equal(await main.textContent('[data-testid="plan-name"]'), 'Free')
-  await main.waitForSelector('[data-testid="plan-max-wallets"]')
+  await main.waitForSelector('[data-testid="plan-max-devices"]')
   assert.match(await main.textContent('[data-testid="plan-device-limit"]'), /2 devices/)
-  assert.match(await main.textContent('[data-testid="plan-wallet-limit"]'), /Multisig wallet slots: 0/)
-  for (const [tier, devices, wallets] of [['plus', 3, 1], ['pro', 5, 3], ['max', 10, 10]]) {
+  assert.equal(await main.locator('[data-testid="plan-wallet-limit"]').count(), 0)
+  for (const [tier, devices] of [['plus', 3], ['pro', 5], ['max', 10]]) {
     assert.match(await main.textContent(`[data-testid="plan-${tier}-devices"]`), new RegExp(`${devices} devices`))
-    assert.match(await main.textContent(`[data-testid="plan-${tier}-wallets"]`), new RegExp(`Multisig wallet slots: ${wallets}`))
+    assert.equal(await main.locator(`[data-testid="plan-${tier}-wallets"]`).count(), 0)
   }
   const statusReads = calls.filter((c) => c.method === 'plan/status').length
   await main.click('[data-testid="plan-refresh"]')
   await waitFor(() => calls.filter((c) => c.method === 'plan/status').length > statusReads)
+  assert.equal(latest('plan/catalog').params.mode, 'fresh')
   await finishPlanUsage()
   await finishExecutionUsage()
   // Each part reads on its own: the usage against the plan, the plan cards and the storage packs.
   await main.waitForSelector('[data-testid="usage-channels"]')
   assert.match(await main.textContent('[data-testid="usage-channels"]'), /2\s*\/\s*3/)
   assert.equal(await main.locator('[data-testid="plan-pack-buy"]').isDisabled(), true)
-  // A failed optional hub read is cached with the otherwise usable catalog.
-  // The hub has recovered, but local/SWR reads still return that fresh cache.
-  // The page's advertised retry must bypass it without waiting for its TTL.
-  const normalCatalog = methods['plan/catalog']
-  let cachedCatalog = structuredClone(normalCatalog())
-  cachedCatalog.wallet_quotas_error = 'UNAVAILABLE: wallet hub unavailable'
-  for (const plan of cachedCatalog.plans) plan.limits.team_wallets = null
-  methods['plan/catalog'] = ({ mode }) => {
-    if (mode === 'fresh') cachedCatalog = normalCatalog()
-    return cachedCatalog
-  }
-  emit('cache/changed', { kind: 'catalog' })
-  await main.getByTestId('wallet-quotas-error').waitFor()
-  assert.match(await main.getByTestId('plan-max-wallets').textContent(), /—/)
-  assert.match(await main.getByTestId('plan-device-limit').textContent(), /2 devices/)
-  await main.getByText('Letter sent', { exact: true }).waitFor({ state: 'hidden' })
-  await formMatrix(app, main, shots, 'membership-wallet-retry', '[data-testid="wallet-quotas-error"]')
-  await main.getByTestId('plan-refresh').focus()
-  await main.keyboard.press('Enter')
-  await main.getByTestId('wallet-quotas-error').waitFor({ state: 'hidden' })
-  assert.equal(latest('plan/catalog').params.mode, 'fresh')
-  assert.match(await main.getByTestId('plan-wallet-limit').textContent(), /Multisig wallet slots: 0/)
-  assert.match(await main.getByTestId('plan-max-wallets').textContent(), /Multisig wallet slots: 10/)
-  methods['plan/catalog'] = normalCatalog
+  assert.equal(await main.locator('[data-testid="wallet-quotas-error"]').count(), 0)
   // The relay's notice of an account over its plan is acknowledged once, which starts its export window.
   await main.click('[data-testid="plan-notice-ack"]')
   await waitFor(() => latest('plan/notice_ack'))
@@ -3899,6 +3877,20 @@ smoke: try {
   await main.keyboard.press('Escape')
   await main.waitForSelector('[data-testid="channel-new-dialog"]', { state: 'detached' })
 
+  // An account with neither wallets nor pending deposits does not show the
+  // multisig wallet sidebar entry; one that holds a wallet or deposit does.
+  {
+    const prevEnabled = wallets.state.enabled
+    const savedDeposits = deposits.splice(0, deposits.length)
+    wallets.state.enabled = false
+    emit('wallet/changed')
+    await main.locator('[data-testid="sidebar-wallet"]').waitFor({ state: 'detached' })
+    deposits.push(...savedDeposits)
+    wallets.state.enabled = prevEnabled
+    emit('wallet/changed')
+    await main.locator('[data-testid="sidebar-wallet"]').waitFor({ state: 'visible' })
+  }
+
   // An activation payment that created no wallet goes back to the payer at
   // once, without an approval; an unused quote's waits for its expiry.
   const finishWalletDeposits = hold('wallet/deposits')
@@ -3943,11 +3935,12 @@ smoke: try {
   assert.equal(latest('wallet/activation_abort').params.quote, 'b2'.repeat(32))
 
   const requested = requests.size
+  const depositReadsBeforeRefund = calls.filter((c) => c.method === 'wallet/deposits').length
   await main.click('[data-testid="wallet-refund"]')
   await waitFor(() => latest('wallet/refund'))
   assert.deepEqual(latest('wallet/refund').params, { quote: 'b1'.repeat(32) })
   await main.waitForSelector(`text=Refunded to ${payer} in block 42`)
-  await waitFor(() => calls.filter((c) => c.method === 'wallet/deposits').length >= 2)
+  await waitFor(() => calls.filter((c) => c.method === 'wallet/deposits').length > depositReadsBeforeRefund)
   await main.waitForFunction(() => document.querySelectorAll('[data-testid="wallet-deposit"]').length === 1)
   assert.equal(await main.locator('[data-testid="wallet-refund"]').count(), 0)
   assert.equal(requests.size, requested)
@@ -6029,7 +6022,7 @@ smoke: try {
   // The panel stays as the person left it.
   await main.waitForSelector('[data-testid="channel-members"]')
   await main.screenshot({ path: join(shots, 'channels-ar.png') })
-  await main.keyboard.press(`${mod}+9`)
+  await main.click('[data-testid="sidebar-wallet"]')
   await main.waitForSelector('[data-testid="wallet-deposits"]')
   await main.locator('[data-testid="wallet-deposits"]').screenshot({ path: join(shots, 'wallet-deposits-ar.png') })
   await main.waitForSelector(WALLET_CREATION_PAUSED ? '[data-testid="wallet-creation-paused"]' : '[data-testid="wallet-new-form"]')
@@ -6051,7 +6044,7 @@ smoke: try {
   await approval.waitForFunction(() => matchMedia('(prefers-color-scheme: dark)').matches)
   assert.equal(await readFile(join(profile, 'appearance'), 'utf8'), 'dark')
   await main.screenshot({ path: join(shots, 'appearance-dark.png') })
-  await main.keyboard.press(`${mod}+9`)
+  await main.click('[data-testid="sidebar-wallet"]')
   await main.waitForSelector(WALLET_CREATION_PAUSED ? '[data-testid="wallet-creation-paused"]' : '[data-testid="wallet-new-form"]')
   await main.locator(WALLET_CREATION_PAUSED ? '[data-testid="wallet-creation-paused"]' : '[data-testid="wallet-new"]').screenshot({ path: join(shots, `wallet-${WALLET_CREATION_PAUSED ? 'creation-paused' : 'new'}-dark.png`) })
 

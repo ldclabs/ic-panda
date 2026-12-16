@@ -4,7 +4,7 @@ English | [简体中文](dMsg_wallet_zh.md)
 
 This guide covers implemented workflows, authority and recovery boundaries. See the [documentation index](README.md) for the source baseline and the [wallet contract](protocol/wallet.md) for exact fields and bytes. Deployment acceptance is separate.
 
-**Desktop wallet creation is currently paused.** Existing wallets, joining and historical activation jobs remain usable. CLI, daemon and hub creation APIs remain available; the hub has a separate governance pause.
+**Desktop wallet creation is currently paused, and multisig wallets have been removed from membership benefits and default navigation (planned to return as an optional user-installed plugin independent of membership).** Accounts with existing wallets or historical activation deposits automatically receive a desktop sidebar entry once unlocked, and remain accessible via `dmsg://wallet/...`, command-palette search and the CLI. The hub has a separate governance pause.
 
 ## 1. Product definition
 
@@ -141,6 +141,8 @@ Channels carry encrypted `dmsg-wallet-event/1` hints. Recipients reread the wall
 | Advanced features | No runtime Pro/Max gate on CS, NC or batch transfers | Advanced-plan tiers and custom domains for transparency pages are not implemented |
 
 The hub checks eligibility only at creation; plan expiry does not automatically remove members' permissions or prevent new addresses. Replenishing hub cycles and the new instance's initial cycles are separate configuration items, not one immediate exchange in UI or copy.
+
+Multisig wallets are no longer displayed as membership benefits or queried by `plan/catalog`; full decoupling of `dmsg_wallet_hub` creation policy from membership plans is planned for the standalone plugin phase.
 
 ## 9. Security and recovery boundaries
 

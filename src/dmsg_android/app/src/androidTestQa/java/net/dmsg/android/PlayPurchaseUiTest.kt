@@ -139,11 +139,11 @@ class PlayPurchaseUiTest {
         val limits = PlanLimits(1_073_741_824uL, 100uL, 100uL, 3uL, 3uL)
         val proOffer = PlayOffer(PlaySelection("example.pro","annual",null,PlayKind.SUBSCRIPTION,"Pro",null,true),"Sample Pro","Pro plan.",listOf(PlayPricePhase("$49.99","P1Y",0,true)),now.toLong())
         val catalog = MembershipCatalog(listOf(
-            PlanBenefit("Free", PlanLimits(268_435_456uL, 10uL, 10uL, 2uL, 1uL), 104_857_600uL, 0uL, 0uL),
-            PlanBenefit("Plus", limits, 104_857_600uL, 10uL, 1uL),
-            PlanBenefit("Pro", PlanLimits(10_737_418_240uL, 1000uL, 1000uL, 5uL, 5uL), 104_857_600uL, 50uL, 3uL),
-            PlanBenefit("Max", PlanLimits(107_374_182_400uL, 10000uL, 10000uL, 10uL, 10uL), 1_048_576_000uL, 200uL, 10uL),
-        ), null)
+            PlanBenefit("Free", PlanLimits(268_435_456uL, 10uL, 10uL, 2uL, 1uL), 104_857_600uL, 0uL),
+            PlanBenefit("Plus", limits, 104_857_600uL, 10uL),
+            PlanBenefit("Pro", PlanLimits(10_737_418_240uL, 1000uL, 1000uL, 5uL, 5uL), 104_857_600uL, 50uL),
+            PlanBenefit("Max", PlanLimits(107_374_182_400uL, 10000uL, 10000uL, 10uL, 10uL), 1_048_576_000uL, 200uL),
+        ))
         val playPlus = MembershipPlan("Plus", "Active", "Eligible", now + 3_600_000uL, limits, MembershipTerm(now + 86_400_000uL, "GooglePlay", "Production", "11".repeat(32)))
         val externalPlus = playPlus.copy(term = MembershipTerm(now + 86_400_000uL, "AppStore", "Production", "22".repeat(32)))
         var plan by mutableStateOf<ReadState<MembershipPlan>>(ReadState.Ready(playPlus))

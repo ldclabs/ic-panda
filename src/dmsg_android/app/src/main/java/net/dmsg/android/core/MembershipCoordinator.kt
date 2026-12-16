@@ -15,8 +15,8 @@ data class MembershipPlan(val tier: String, val source: String, val eligibility:
 internal fun ReadState<MembershipPlan>.verifiedPlan(now: ULong): MembershipPlan? =
     (this as? ReadState.Ready)?.value?.takeUnless { it.needsRefresh(now) }
 
-data class PlanBenefit(val tier: String, val limits: PlanLimits, val backupFile: ULong, val requests: ULong, val wallets: ULong?)
-data class MembershipCatalog(val plans: List<PlanBenefit>, val walletError: String?)
+data class PlanBenefit(val tier: String, val limits: PlanLimits, val backupFile: ULong, val requests: ULong)
+data class MembershipCatalog(val plans: List<PlanBenefit>)
 data class MembershipCloudUsage(val committed: ULong, val reserved: ULong, val limit: ULong?, val channels: ULong?, val channelLimit: ULong?) {
     val remaining: ULong? get() = limit?.let { if (committed >= it || reserved >= it - committed) 0uL else it - committed - reserved }
 }
@@ -31,11 +31,11 @@ fun parseMembershipCatalog(value: JsonElement): MembershipCatalog {
     val row = value.objectValue()
     val plans = row.rows("plans").map { plan ->
         val limits = plan["limits"]!!.objectValue()
-        PlanBenefit(plan.required("plan_id"), limits.planLimits(), limits.requiredUnsigned("backup_max_file_bytes"), limits.requiredUnsigned("file_request_links"), limits.unsigned("team_wallets"))
+        PlanBenefit(plan.required("plan_id"), limits.planLimits(), limits.requiredUnsigned("backup_max_file_bytes"), limits.requiredUnsigned("file_request_links"))
     }
     check(plans.size == membershipTiers.size && plans.map { it.tier }.toSet() == membershipTiers.toSet()) { "INTEGRITY_FAILED" }
     // Cash price_cents is deliberately not decoded as a native store price.
-    return MembershipCatalog(plans.sortedBy { membershipTiers.indexOf(it.tier) }, row.text("wallet_quotas_error"))
+    return MembershipCatalog(plans.sortedBy { membershipTiers.indexOf(it.tier) })
 }
 fun parseMembershipUsage(value: JsonElement): MembershipUsage {
     val row = value.objectValue()

@@ -19,7 +19,7 @@ final class MembershipPlansTests: XCTestCase {
         XCTAssertEqual(MembershipCatalogue.fixture.ordered.map { MembershipBenefit.agentIds.value($0) }, [1, 3, 5, 10].map { $0.formatted() })
     }
 
-    func testCatalogueKeepsVerifiedLimitsAndUnknownWalletQuotaDistinctFromZero() throws {
+    func testCatalogueKeepsVerifiedLimitsAndIgnoresLegacyWalletFields() throws {
         let data = Data(#"{"plans":[{"plan_id":"Pro","price_cents":999999,"limits":{"storage_bytes":9876543210,"active_channels":73,"monthly_execution_units":129,"active_devices":5,"backup_max_file_bytes":104857600,"file_request_links":50,"team_wallets":null}}]}"#.utf8)
         let decoder = JSONDecoder(); decoder.keyDecodingStrategy = .convertFromSnakeCase
         let catalogue = try decoder.decode(MembershipCatalogue.self, from: data)
@@ -28,9 +28,10 @@ final class MembershipPlansTests: XCTestCase {
         XCTAssertEqual(pro.limits.storageBytes, 9876543210)
         XCTAssertEqual(pro.limits.activeChannels, 73)
         XCTAssertEqual(pro.limits.monthlyExecutionUnits, 129)
-        XCTAssertNil(pro.limits.teamWallets)
-        XCTAssertEqual(MembershipBenefit.wallets.value(pro), String(localized: "Unavailable"))
-        XCTAssertNotEqual(MembershipBenefit.wallets.value(pro), "0")
+        XCTAssertEqual(pro.limits.activeDevices, 5)
+        XCTAssertEqual(pro.limits.fileRequestLinks, 50)
+        XCTAssertNil(pro.limits.agentIds)
+        XCTAssertEqual(MembershipBenefit.agentIds.value(pro), String(localized: "Unavailable"))
     }
 
     func testGovernedProductMappingDoesNotGuessTierFromProductName() async throws {

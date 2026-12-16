@@ -1194,7 +1194,7 @@ class WorkspaceFlowTest {
             client.membership.plan.accept(client.membership.plan.begin(), plan)
             client.membership.usage.accept(client.membership.usage.begin(), net.dmsg.android.core.MembershipUsage(null, null, "UNAVAILABLE", "AUTH_REQUIRED"))
             client.membership.catalog.accept(client.membership.catalog.begin(), net.dmsg.android.core.MembershipCatalog(
-                net.dmsg.android.core.membershipTiers.mapIndexed { index, tier -> net.dmsg.android.core.PlanBenefit(tier, limits.copy(storage = limits.storage * (index + 1).toULong(), agentIds = listOf(1uL, 3uL, 5uL, 10uL)[index]), 100uL * 1024u * 1024u, index.toULong() * 10u, null) }, "UNAVAILABLE"))
+                net.dmsg.android.core.membershipTiers.mapIndexed { index, tier -> net.dmsg.android.core.PlanBenefit(tier, limits.copy(storage = limits.storage * (index + 1).toULong(), agentIds = listOf(1uL, 3uL, 5uL, 10uL)[index]), 100uL * 1024u * 1024u, index.toULong() * 10u) }))
             client.clearNotice()
         }
         compose.onNodeWithText("Status needs updating").assertExists()

@@ -1,5 +1,5 @@
 import type { Glyph } from '../components/glyphs'
-import type { Label } from '../i18n/index.svelte'
+import type { Label } from '../i18n/messages/en'
 
 /** A view of the main window: its route, name, icon and its ⌘ shortcut. */
 export interface View {
@@ -19,7 +19,7 @@ export const views = {
   approvals: { path: '/approvals', label: 'approvals', icon: 'approvals', key: '6' },
   agents: { path: '/agents', label: 'agents', icon: 'agents', key: '7' },
   plan: { path: '/plan', label: 'planAndNames', icon: 'plan', key: '8' },
-  wallet: { path: '/wallet', label: 'twNav', icon: 'coins', key: '9' },
+  wallet: { path: '/wallet', label: 'twNav', icon: 'coins' },
   settings: { path: '/settings', label: 'settings', icon: 'settings', key: ',' },
   legacy: { path: '/settings/legacy', label: 'legacy', icon: 'legacy' }
 } satisfies Record<string, View>
@@ -28,7 +28,7 @@ export const views = {
 export const groups: { label: Label; views: View[] }[] = [
   { label: 'navWork', views: [views.channels, views.files, views.vault, views.inbox, views.contacts] },
   { label: 'navAuthorization', views: [views.approvals, views.agents] },
-  { label: 'navAccount', views: [views.plan, views.wallet] }
+  { label: 'navAccount', views: [views.plan] }
 ]
 
 /** The views with a ⌘ shortcut, in sidebar order, so ⌘1 is the first entry there. */
@@ -75,6 +75,7 @@ export function viewOf(route: string): View {
   if (route.startsWith('/email')) return views.inbox
   if (route.startsWith(views.reminders.path)) return views.reminders
   if (route.startsWith(views.legacy.path)) return views.legacy
+  if (route.startsWith(views.wallet.path)) return views.wallet
   return shortcuts.find((view) => route.startsWith(view.path)) ?? views.channels
 }
 

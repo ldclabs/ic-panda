@@ -36,6 +36,7 @@
     status,
     mod,
     collapsed,
+    showWalletNav = false,
     go,
     onToggleSidebar,
     onShortcuts,
@@ -45,6 +46,7 @@
     status: any
     mod: string
     collapsed: boolean
+    showWalletNav?: boolean
     go: (path: string) => void
     onToggleSidebar: () => void
     onShortcuts: () => void
@@ -272,10 +274,13 @@
       const actionTokens = tokensOf(search)
       return [{ heading: detail.entry.label, entries: actionTokens.length ? best(detail.actions, actionTokens) : detail.actions }]
     }
+    const walletPlace: Entry = { label: t(views.wallet.label), icon: views.wallet.icon, keywords: ['wallet', 'multisig'], run: () => go(views.wallet.path) }
     const places: Entry[] = [
       ...shortcuts.map((view) => ({ label: t(view.label), icon: view.icon, hint: `${mod}${view.key}`, run: () => go(view.path) })),
+      ...(showWalletNav ? [walletPlace] : []),
       { label: t(views.reminders.label), icon: views.reminders.icon, run: () => go(views.reminders.path) }
     ]
+    const hiddenPlaces: Entry[] = !showWalletNav && status?.account_kind !== 'local' ? [walletPlace] : []
     const secretParts: Entry[] = vaultWorkflows(status?.account_kind === 'local').map((name) => ({ label: `${t('vault')} › ${workflowText(name)}`, value: `workflow:${name}`, icon: workflowIcon[name], run: () => go(`/vault/${name}`) }))
     const pages: Entry[] = settingsGroupsFor(status?.account_kind === 'local').flatMap(group => group.pages).map((page) => ({ label: `${t('settings')} › ${t(page.label)}`, value: `settings:${page.value}`, icon: page.icon, run: () => go(`/settings/${page.value}`) }))
     const step = nextStep(status)
@@ -308,7 +313,7 @@
     }))
     if (parsed.mode === 'commands') {
       return [
-        { heading: t('goTo'), entries: tokens.length ? best([...places, ...secretParts, ...pages], tokens) : [...places, ...secretParts, ...pages] },
+        { heading: t('goTo'), entries: tokens.length ? best([...places, ...hiddenPlaces, ...secretParts, ...pages], tokens) : [...places, ...secretParts, ...pages] },
         { heading: t('commands'), entries: tokens.length ? best(commands, tokens) : commands },
         { heading: t('appearance'), entries: tokens.length ? best(looks, tokens) : looks },
         { heading: t('language'), entries: tokens.length ? best(languages, tokens) : languages }
@@ -323,7 +328,7 @@
     ]
     if (parsed.mode === 'all') {
       list.push(
-        { heading: t('goTo'), entries: best([...places, ...secretParts, ...pages], tokens) },
+        { heading: t('goTo'), entries: best([...places, ...hiddenPlaces, ...secretParts, ...pages], tokens) },
         { heading: t('commands'), entries: best(commands, tokens) },
         { heading: t('appearance'), entries: best(looks, tokens) },
         { heading: t('language'), entries: best(languages, tokens) }
