@@ -327,6 +327,31 @@ export const callerLabels: Record<string, Label> = {
 
 export type NameState = 'prepared' | 'offered' | 'committable' | 'waiting' | 'expired' | 'unknown' | 'done' | 'rejected'
 
+/** The local journal owns list membership. Either read can first observe completion. */
+export function mergeNameOperations<T extends { id: string; phase: string }>(
+  current: T[] | null, incoming: T[], source: 'local' | 'remote'
+) {
+  if (!current) return { operations: incoming, completed: false }
+  const local = source === 'local'
+  let completed = false
+  function merge(before: T, next: T) {
+    if (before.phase === 'done') return before
+    if (next.phase === 'done') {
+      completed = true
+      return next
+    }
+    // A local read omits the acceptance window fetched from the other account.
+    return local ? { ...before, ...next } : next
+  }
+  const byId = new Map<string, T>((local ? current : incoming).map(op => [op.id, op]))
+  const operations = (local ? incoming : current).map(op => {
+    const match = byId.get(op.id)
+    if (!match) return op
+    return local ? merge(match, op) : merge(op, match)
+  })
+  return { operations, completed }
+}
+
 /**
  * How a name operation stands for this account: a transfer it offers waits
  * for the target, then for this account to commit while the target's

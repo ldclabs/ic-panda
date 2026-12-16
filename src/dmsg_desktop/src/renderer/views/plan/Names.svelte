@@ -22,7 +22,7 @@
   import { locale, t } from '../../i18n/index.svelte'
   import { ago, call, errorText, onChange, single, units, when } from '../../rpc'
   import { startLogin } from '../../shell/login.svelte'
-  import { acceptLink, callerLabels, canonicalName, covers, ledgerBlock, nameActionLabels, nameProblem, namePrice, nameState, nameStateLabels, PRICE_TIERS, tokenOf } from './plan'
+  import { acceptLink, callerLabels, canonicalName, covers, ledgerBlock, mergeNameOperations, nameActionLabels, nameProblem, namePrice, nameState, nameStateLabels, PRICE_TIERS, tokenOf } from './plan'
 
   /**
    * Names: this account's own, a name looked up with what registering it
@@ -84,23 +84,22 @@
     }
   }
 
+  function updateOperations(rows: any[], source: 'local' | 'remote') {
+    const next = mergeNameOperations(operations, rows, source)
+    operations = next.operations
+    now = Date.now()
+    if (next.completed) void readMine('fresh')
+  }
   const refreshOperations = single(() => part('operations', async () => {
     if (!alive) return
     const next = await call('handle/operations')
-    if (alive) {
-      const refreshed = new Map(next.map((op: any) => [op.id, op]))
-      operations = (operations ?? next).map((op: any) => refreshed.get(op.id) ?? op)
-      now = Date.now()
-    }
+    if (alive) updateOperations(next, 'remote')
   }))
   const readOperations = single(() => part('operations', async () => {
     if (!alive) return
     const cached = await call('handle/operations', { refresh: false })
     if (!alive) return
-    // Preserve already fetched acceptance windows while reading local journals.
-    const prior = new Map((operations ?? []).map((op) => [op.id, op]))
-    operations = cached.map((op: any) => ({ ...prior.get(op.id), ...op }))
-    now = Date.now()
+    updateOperations(cached, 'local')
     void refreshOperations()
   }))
   const readMine = single((mode: Mode = 'swr') => part('mine', async () => {

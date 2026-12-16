@@ -17,6 +17,7 @@ import {
   isTab,
   methodLabels,
   membershipState,
+  mergeNameOperations,
   moving,
   namePrice,
   nameProblem,
@@ -161,6 +162,30 @@ test('a transfer waits for the target, then for its owner while the acceptance l
   assert.equal(nameState({ phase: 'done' }, now), 'done')
   assert.equal(tokenOf(` ${acceptLink(token)} `), token)
   assert.equal(tokenOf(token), token)
+})
+
+test('a transfer refreshes names once whether the journal or the remote read sees completion first', () => {
+  const waiting = { id: 'gift', phase: 'accepted' }
+  const done = { ...waiting, phase: 'done' }
+  assert.equal(mergeNameOperations(null, [done], 'local').completed, false)
+  for (const source of ['local', 'remote'] as const) {
+    const first = mergeNameOperations([waiting], [done], source)
+    assert.deepEqual(first, { operations: [done], completed: true })
+    const late = mergeNameOperations(first.operations, [waiting], 'remote')
+    assert.deepEqual(late, { operations: [done], completed: false })
+    assert.equal(mergeNameOperations(late.operations, [done], 'remote').completed, false)
+  }
+})
+
+test('the name journal controls membership while remote reads update acceptance windows', () => {
+  const offer = { id: 'offer', phase: 'prepared' }
+  const accepted = { ...offer, accepted_until_ms: now + 1 }
+  const added = { id: 'added', phase: 'accepted' }
+  const removed = { id: 'removed', phase: 'prepared' }
+  const local = mergeNameOperations([accepted, removed], [added, offer], 'local')
+  assert.deepEqual(local.operations, [added, accepted])
+  const remote = mergeNameOperations(local.operations, [offer, removed], 'remote')
+  assert.deepEqual(remote.operations, [added, offer])
 })
 
 test('time left rounds up to whole days; the page parts are known', () => {

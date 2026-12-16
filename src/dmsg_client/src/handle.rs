@@ -427,6 +427,18 @@ impl Client {
         Ok(jobs)
     }
 
+    /// Mark an accepted incoming transfer done and expire the cached name list
+    /// so `handle/mine` refreshes immediately instead of waiting for TTL.
+    fn finish_accepted_transfer(&mut self, before: &HandleJob, done: &HandleJob) -> Result<()> {
+        ensure(
+            self.handle_job(&done.id)? == *before,
+            Error::VersionConflict,
+        )?;
+        // Keep the job accepted if invalidation fails so the next read retries it.
+        self.cache_invalidate(&[crate::cache::Kind::Handles])?;
+        self.save_handle_job(done)
+    }
+
     /// Every name operation of this device for display, newest first; a
     /// transfer this account offers carries its token again.
     ///
@@ -1082,11 +1094,8 @@ pub async fn operations<H: Hold>(h: &H) -> Result<Vec<Json>> {
                 if moved && job.phase == Phase::Accepted {
                     let before = job.clone();
                     job.phase = Phase::Done;
-                    h.with(|c| {
-                        ensure(c.handle_job(&job.id)? == before, Error::VersionConflict)?;
-                        c.save_handle_job(&job)
-                    })
-                    .await?;
+                    h.with(|c| c.finish_accepted_transfer(&before, &job))
+                        .await?;
                 } else if job.intent == **from && !moved {
                     accepted = authorized_until(ic, registry, accept.account_id, accept.op_id)
                         .await
@@ -1311,5 +1320,81 @@ mod tests {
             .await
             .unwrap();
         assert!(records.is_empty());
+    }
+
+    #[test]
+    fn finishing_an_accepted_transfer_retries_failed_name_cache_invalidation() {
+        let dir = TempDir::new();
+        let mut client = unlocked(&dir.0, false, None);
+        let account = client.account().unwrap().id;
+        let from_account = AccountId([7; 12]);
+        let make_intent = |action, account_id, target_account| HandleIntent {
+            handle_canister: client.config.handle,
+            action,
+            account_id,
+            target_account,
+            handle: "vlad".into(),
+            expected_version: 1,
+            op_id: Hash::new([1; 32]),
+            terms_digest: Hash::new([0; 32]),
+        };
+        let from = make_intent(HandleAction::Transfer, from_account, Some(account));
+        let accept = make_intent(HandleAction::AcceptTransfer, account, Some(from_account));
+        let job = HandleJob {
+            id: hex::encode(*accept.op_id),
+            name: "vlad".into(),
+            caller: Principal::anonymous(),
+            intent: accept.clone(),
+            kind: Kind::Transfer {
+                from: Box::new(from),
+                accept: Box::new(accept),
+            },
+            phase: Phase::Accepted,
+            created_at_ms: Some(1_000),
+            until_ms: Some(601_000),
+        };
+        client.save_handle_job(&job).unwrap();
+        client
+            .cache_save(crate::cache::Kind::Handles, "", &json!([]), 123_456)
+            .unwrap();
+
+        let mut done = job.clone();
+        done.phase = Phase::Done;
+        let db = rusqlite::Connection::open(
+            dir.0
+                .join("accounts")
+                .join(account.to_string())
+                .join("workspace.sqlite"),
+        )
+        .unwrap();
+        db.execute_batch(
+            "CREATE TRIGGER fail_handles BEFORE INSERT ON sealed
+             WHEN NEW.key = 'display:handles:current'
+             BEGIN SELECT RAISE(ABORT, 'cache write failed'); END;",
+        )
+        .unwrap();
+        assert!(client.finish_accepted_transfer(&job, &done).is_err());
+        assert_eq!(client.handle_job(&job.id).unwrap(), job);
+        assert_eq!(
+            client
+                .cache_read(crate::cache::Kind::Handles, "")
+                .unwrap()
+                .unwrap()
+                .observed_at_ms,
+            123_456
+        );
+
+        db.execute_batch("DROP TRIGGER fail_handles").unwrap();
+        client.finish_accepted_transfer(&job, &done).unwrap();
+
+        assert_eq!(client.handle_job(&job.id).unwrap().phase, Phase::Done);
+        assert_eq!(
+            client
+                .cache_read(crate::cache::Kind::Handles, "")
+                .unwrap()
+                .unwrap()
+                .observed_at_ms,
+            0
+        );
     }
 }
