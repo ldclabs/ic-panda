@@ -2,6 +2,47 @@
 
 The app version and build number are set in [app/build.gradle.kts](app/build.gradle.kts).
 
+## 2.2.4
+
+### Build 27 — 2026-12-16
+
+- Harden and optimize the shared Rust client and mobile core: enforce strict
+  Ed25519 verification, X25519 small-order checks in X-Wing, CBOR node-count
+  caps, extra COSE tag rejection in email envelopes, `subtle` constant-time
+  checks, secret/search-plaintext zeroization, hardened HTML email
+  sanitization, strict nearby/transfer frame decoding and durable blob/journal
+  writes; adopt `cbor2` 1.3 zero-copy APIs and updated IC dependencies; speed
+  up SQLite indexes/prepared queries, search indexing, unread channel/email
+  counts, AES-GCM reuse, HTTP connection pooling and verified-certificate
+  caching; raise `dmsg_mobile`'s Tokio blocking thread cap to 8, reduce
+  synchronous FFI allocations and drop unused desktop SSH dependencies from
+  mobile builds.
+- Harden Android security, concurrency and state reliability: authenticate
+  internal `OPEN_REMINDER` and `OPEN_TRANSFERS` intents with an installation
+  token, disable cookies and block non-HTTPS/data subresources in the
+  `MailHtml` WebView, unify `AndroidKeyStore` locking, scope `HintObserver`
+  coroutines and `ExportFileAccess` part copies under active grant locks,
+  harden push cleanup and atomic push policy reads so local push errors cannot
+  block logout or account removal, persist and reconcile interrupted Google
+  Play checkouts (clearing `checkoutPending` cleanly on finish, cancel or
+  restore), restore legacy letter refresh on hint reconnect, clear
+  `ThumbnailCache` on backgrounding and expire OTP codes revealed in vault
+  history.
+- Optimize Android rendering, I/O and transfers: eliminate root Compose
+  recomposition storms by memoizing composition locals and isolating
+  high-frequency state into leaf composables, remove redundant `readSession()`
+  FFI calls on pure reads and debounce search/draft saves, move disk, package
+  manager, ICU sorting and FFI work off the main thread, replace 1 Hz idle
+  polling with deadline-driven clocks and stop idle background/Play Billing
+  polling, add a session-scoped 16 MiB `ThumbnailCache`, cache decrypted 1 MiB
+  export parts, pipeline 4 concurrent cipher transfer parts with HTTP
+  keep-alive, switch incoming share storage to per-item envelope encryption and
+  consolidate confirmation and fullscreen dialogs into `ui/kit`.
+- Decouple multisig wallets from Membership benefits by removing dead
+  wallet-hub quota queries on mobile, and add read-only display and overlap
+  protection for active Stripe desktop subscriptions without exposing external
+  purchase links.
+
 ## 2.2.2
 
 ### Build 26 — 2026-12-13

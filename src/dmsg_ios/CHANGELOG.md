@@ -5,6 +5,51 @@ independently of the desktop and CLI release. TestFlight build numbers are
 tracked separately. Build and device-test evidence is recorded in
 [`VALIDATION.md`](VALIDATION.md).
 
+## 2.2.4
+
+### Build 56 — 2026-12-16
+
+- Harden and optimize the shared Rust client and mobile core: enforce strict
+  Ed25519 verification, X25519 small-order checks in X-Wing, CBOR node-count
+  caps, extra COSE tag rejection in email envelopes, `subtle` constant-time
+  checks, secret/search-plaintext zeroization, hardened HTML email
+  sanitization, strict nearby/transfer frame decoding and durable blob/journal
+  writes; adopt `cbor2` 1.3 zero-copy APIs and updated IC dependencies; speed
+  up SQLite indexes/prepared queries, search indexing, unread channel/email
+  counts, AES-GCM reuse, HTTP connection pooling and verified-certificate
+  caching; raise `dmsg_mobile`'s Tokio blocking thread cap to 8, reduce
+  synchronous FFI allocations and drop unused desktop SSH dependencies from
+  mobile builds.
+- Harden iOS security and correctness: default `MailHTMLView.allowRemoteImages`
+  to `false`, fix AWDL partial TCP read stalls and accumulate incoming nearby
+  frames on the connection queue, tighten AutoFill
+  `CredentialExport.matches(service:)` against child-to-apex and shared-suffix
+  subdomain matching, move vault-backup receipts and AutoFill snapshots out of
+  `UserDefaults.standard` into Complete-protected backup-excluded files (with
+  inline avatar migration and serialized preference read/write ordering),
+  protect copied photos with `.completeFileProtection`, keep temporary
+  plaintexts closed on lock, unify workspace resets with `beginBackgroundTask`
+  lock handling, stop permanently latching transient Secure Enclave ML-KEM-768
+  errors or silently downgrading hybrid keys and eliminate user-facing
+  `localizedDescription` error leaks.
+- Optimize iOS performance, responsiveness and structure: pack AutoFill
+  credentials into a single sealed blob (with legacy fallback), decode email
+  details, Markdown AST, incoming share announcements and clipboard photos off
+  the main thread, debounce mail draft saves and Contacts/Email search, cache
+  `ConversationView` timeline rows and `ContactsView` collation sections, fix
+  `O(P^2)` history prepending, switch `FileTransfers` watching to reactive
+  wakeups (0 Hz when idle), bound `ThumbnailStore` to 4 concurrent
+  cancellation-aware workers with reset-generation guards and 48 MiB `NSCache`
+  limits, add 3-entry LRU + neighbor prefetch in fullscreen previews, keep
+  composer sends and live outbox queues resilient across navigation and partial
+  syncs, replace 30 fps / 1 Hz timers with `Motion.countdown` and `.explicit`
+  schedules and decompose `SessionModel` into focused auth, messaging and sync
+  files.
+- Decouple multisig wallets from Membership benefits by removing dead
+  wallet-hub quota queries and unreachable wallet/legacy Inbox views, and add
+  read-only display and overlap protection for active Stripe desktop
+  subscriptions without exposing external purchase links.
+
 ## 2.2.2
 
 ### Build 55 — 2026-12-13

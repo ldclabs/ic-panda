@@ -6,6 +6,48 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
+## [2.2.4-beta.1] - 2026-12-16
+
+- Decouple multisig wallets from Membership benefits, hub quota checks and
+  default sidebar navigation (`Cmd+9`) in preparation for making them an
+  optional plugin while keeping `/wallet` routes, deep links and command-palette
+  lookup available. Auto-show the sidebar entry for unlocked cloud accounts with
+  existing wallets or pending activation deposits, leave `/wallet` and reset
+  navigation history on account switches, keep confirmed deposit entries across
+  transient failures and show `wallet.*` Agent capability options only for
+  accounts with wallets or live grants.
+- Harden desktop security and reliability: switch Electron permission handlers
+  to default-deny allowlists, enforce a least-privilege `APPROVAL_METHODS` RPC
+  allowlist for the approval window, sanitize export/drag filenames with
+  `safeFileName()` and path containment checks (allowing valid dot-prefixed
+  export names), hash daemon in-flight request keys with SHA-256 and report
+  synchronous send errors as `DAEMON_DISCONNECTED`, guard native file dialogs
+  across session changes, cap IPC payload sizes and write reports/attestation
+  bundles with mode `0o600`, use atomic writes and pre-quit preference
+  persistence, clear tray/dock badges in offline mode, preserve `#` in quoted
+  `config.toml` URLs and replace FSKit `FileHandle` readability polling with a
+  serial `DispatchSourceRead` and backed-off idle metadata polling.
+- Optimize desktop rendering, IPC and bundles: replace per-row floating menus
+  and tooltips across Files, Channels (`TargetMenu`, shared
+  `IntersectionObserver`) and Email while resolving actions against live rows
+  and blocking stale search menus; debounce Email and Contacts search without
+  flashing empty states or resetting open messages on whitespace edits, empty
+  the Email list when a folder switch clears search, serialize transfer reads
+  separately from metadata with retries, lazy-load heavy dialogs and Settings /
+  Vault views, cache `Intl` formatters and button classes, gate idle timers and
+  remove unreachable legacy Inbox views and 95 unused i18n keys across all 23
+  locales.
+- Harden and speed up the shared Rust client core (`pqmail_core` and
+  `dmsg_client`): enforce CBOR node-count caps, strict Ed25519 verification,
+  X25519 small-order validation in X-Wing, `subtle` constant-time comparisons,
+  secret/search-plaintext zeroization on drop, hardened HTML email sanitization
+  (including SVG/MathML self-closing rawtext tags and nested containers),
+  strict nearby/transfer frame decoding, bounded hint frames and safe
+  no-clobber/exFAT file export fallbacks; speed up CBOR decoding
+  (`decode_local`, canonical `Scanner`), SQLite indexes/prepared queries/WAL
+  tuning, search indexing, unread channel/email counts, AES-GCM reuse, pooled
+  IC HTTP clients and shared verified-certificate caching.
+
 ## [2.2.3] - 2026-12-14
 
 - Add Stripe annual card subscriptions (`Plus`, `Pro`, `Max`, USD pricing with
@@ -1407,6 +1449,7 @@ The fixes below are also part of the `1.6.1-beta.1` source tag.
 
 The first release of the dMsg client.
 
+[2.2.4-beta.1]: https://github.com/ldclabs/ic-panda/compare/2.2.3...2.2.4-beta.1
 [2.2.3]: https://github.com/ldclabs/ic-panda/compare/2.2.2...2.2.3
 [2.2.2]: https://github.com/ldclabs/ic-panda/compare/2.2.1...2.2.2
 [2.2.1]: https://github.com/ldclabs/ic-panda/compare/2.2.0...2.2.1
