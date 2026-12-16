@@ -24,8 +24,6 @@ final class LetterWorkspace {
     private(set) var failed = false
     private var reload = false
 
-    var pendingInputs: [LetterDraftInput] { [] }
-
     func suspend() {
         loading = false
         reload = false

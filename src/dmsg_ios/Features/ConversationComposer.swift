@@ -29,7 +29,7 @@ struct ConversationComposer: View {
     @State private var openingCamera = false
     @State private var sharingSecret = false
     @State private var persistTask: Task<Void, Never>?
-    @State private var actionTask: Task<Void, Never>?
+    @State private var actionTasks: [UUID: Task<Void, Never>] = [:]
     @State private var ownerEpoch: UInt64 = 0
     @State private var canPasteImage = false
 
@@ -97,7 +97,8 @@ struct ConversationComposer: View {
             persistDraft(epoch: model.epoch, after: .milliseconds(500))
         }
         .onDisappear {
-            actionTask?.cancel()
+            for task in actionTasks.values { task.cancel() }
+            actionTasks = [:]
             let persistence = persistTask; persistence?.cancel()
             guard ownerEpoch == model.epoch else { return }
             let channelID = channel.id, epoch = ownerEpoch
@@ -216,9 +217,13 @@ struct ConversationComposer: View {
         }
     }
 
+    /// Sending does not stop an import still running; leaving the composer stops both.
     private func runAction(_ work: @escaping @MainActor () async -> Void) {
-        actionTask?.cancel()
-        actionTask = Task { await work() }
+        let id = UUID()
+        actionTasks[id] = Task {
+            await work()
+            actionTasks[id] = nil
+        }
     }
 
     private func pasteImage() async {

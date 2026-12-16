@@ -9,7 +9,6 @@ enum CoreErrorMessage {
     enum Context {
         case generic
         case session
-        case file
         case email
         case feedback
         case letter
@@ -17,8 +16,6 @@ enum CoreErrorMessage {
 
     static func message(_ error: Error, context: Context = .generic) -> String {
         switch context {
-        case .file:
-            return fileFailure(error)
         case .email:
             return emailFailure(error)
         case .feedback:
@@ -98,14 +95,6 @@ enum CoreErrorMessage {
             }
         }
         return String(localized: "The operation could not be completed. Please try again.")
-    }
-
-    private static func fileFailure(_ error: Error) -> String {
-        if let error = error as? CocoaError {
-            if error.code == .fileWriteOutOfSpace { return String(localized: "Not enough storage on this device.") }
-            if error.code == .fileReadTooLarge { return String(localized: "This file exceeds the size limit for this operation.") }
-        }
-        return fileFailureCode((error as? MobileError)?.fileCode)
     }
 
     private static func emailFailure(_ error: Error) -> String {

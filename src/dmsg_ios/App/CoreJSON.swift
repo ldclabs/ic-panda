@@ -1,8 +1,8 @@
 import Foundation
 @preconcurrency import DMsgCore
 
-/// Shared snake_case JSON codecs for Rust core snapshots, avoiding repeated
-/// `JSONDecoder` / `JSONEncoder` allocations across hundreds of call sites.
+/// One definition of how the app reads Rust core snapshots (snake_case keys) and
+/// encodes its own JSON. Each call returns a fresh coder.
 enum CoreJSON {
     static func decoder() -> JSONDecoder {
         let decoder = JSONDecoder()

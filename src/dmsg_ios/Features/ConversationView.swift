@@ -42,7 +42,7 @@ struct ConversationView: View {
     @State private var scrollPosition = ScrollPosition()
     @State private var initialPositionSettled = false
     @State private var messageRequest: UUID?
-    @State private var actionTask: Task<Void, Never>?
+    @State private var actionTasks: [UUID: Task<Void, Never>] = [:]
     @State private var loadingEarlier = false
     @State private var messagesKnown = false
     @State private var loadFailed = false
@@ -82,23 +82,13 @@ struct ConversationView: View {
     private static let timelinePadding: CGFloat = 16
     struct MessageEdit: Identifiable { let message: MessageItem; var id: String { message.id } }
 
+    /// Whole rows go into the hash: a later edit or a body that opens after its key
+    /// arrives keeps the same ID and digest, which only name the signed command.
     private var timelineSignature: Int {
         var hasher = Hasher()
-        hasher.combine(messages.count)
-        for item in messages {
-            hasher.combine(item.id)
-            hasher.combine(item.digest)
-            hasher.combine(item.edited)
-            hasher.combine(item.retracted)
-            hasher.combine(item.hidden)
-            hasher.combine(item.attachmentDeleted)
-        }
-        hasher.combine(outbox.count)
-        for item in outbox {
-            hasher.combine(item.id)
-            hasher.combine(item.attempted)
-            hasher.combine(item.error)
-        }
+        hasher.combine(channel.id)
+        hasher.combine(messages)
+        hasher.combine(outbox)
         hasher.combine(model.messageSending.revision)
         hasher.combine(model.blockedAccounts)
         hasher.combine(hasAfter)
@@ -132,9 +122,13 @@ struct ConversationView: View {
         }
     }
 
+    /// Actions run side by side; leaving the conversation cancels all of them.
     private func runAction(_ work: @escaping @MainActor () async -> Void) {
-        actionTask?.cancel()
-        actionTask = Task { await work() }
+        let id = UUID()
+        actionTasks[id] = Task {
+            await work()
+            actionTasks[id] = nil
+        }
     }
 
     var body: some View {
@@ -279,7 +273,7 @@ struct ConversationView: View {
                         }
                     }.motion(Motion.settle, reduced: Motion.fade, value: following)
                 }
-                .onChange(of: timelineSignature) { _, _ in
+                .onChange(of: sig) { _, _ in
                     rebuildTimeline()
                 }
                 .onChange(of: model.messageSending.revision) { _, _ in
@@ -358,7 +352,8 @@ struct ConversationView: View {
             .onDisappear {
                 cancelReplyJump()
                 refreshRequested = false
-                actionTask?.cancel()
+                for task in actionTasks.values { task.cancel() }
+                actionTasks = [:]
                 if model.activeChannel == channel.id { model.activeChannel = nil }
             }
     }

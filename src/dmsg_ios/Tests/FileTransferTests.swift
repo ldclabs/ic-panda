@@ -24,6 +24,22 @@ final class FileTransferTests: XCTestCase {
         XCTAssertTrue(exited)
     }
 
+    func testWatchWaitsWhileOnlyABlockedFailureRemains() async throws {
+        let engine = TransferStatusEngine(noHandle: .init())
+        let model = SessionModel()
+        model.installFixtures(SessionSnapshot(generation: 1, sequence: 1, state: "unlocked",
+            account: "040g2081040g2081040g", deviceId: "fixture-device", pendingSync: 0, conflicts: 0,
+            approvalsWaiting: 0, fastUnlock: false, loginExpiresAtMs: nil, loginRenewable: false, passkeyAvailable: false, setupPending: false, lastSyncAtMs: nil, syncError: nil), items: [], engine: engine)
+        model.lifecycle = .active
+        let watch = Task { await model.fileTransfers.watch(model) }
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(model.fileTransfers.backups.count, 1)
+        let reads = await engine.reads()
+        XCTAssertLessThanOrEqual(reads, 2, "A failure without a retry time gives the watcher nothing to do until something wakes it")
+        watch.cancel()
+        await watch.value
+    }
+
     func testRetryDeadlinesAndBlockedFailures() {
         XCTAssertTrue(FileTransfers.due(error: nil, retryAt: nil, now: 0))
         XCTAssertFalse(FileTransfers.due(error: "UNAVAILABLE", retryAt: 2_000, now: 1_999))
@@ -38,5 +54,25 @@ final class FileTransferTests: XCTestCase {
         XCTAssertEqual(job.bytes, job.totalBytes)
         XCTAssertEqual(job.stage, "verifying")
         XCTAssertNotEqual(job.stage, "done")
+    }
+}
+
+/// Reports one backup that failed for good and no downloads.
+private final class TransferStatusEngine: MobileEngine, @unchecked Sendable {
+    private actor Counter {
+        var count = 0
+        func next() { count += 1 }
+    }
+    private let counter = Counter()
+
+    func reads() async -> Int { await counter.count }
+
+    override func backupStatus() async throws -> ObjectSnapshot {
+        await counter.next()
+        return ObjectSnapshot(generation: 1, json: #"[{"file":"file","version":"one","upload_id":"blocked","sent":0,"chunks":1,"stage":"uploading","bytes":0,"total_bytes":1,"error":"INTEGRITY_FAILED","retry_at":null}]"#)
+    }
+
+    override func downloadStatus() async throws -> ObjectSnapshot {
+        ObjectSnapshot(generation: 1, json: "[]")
     }
 }

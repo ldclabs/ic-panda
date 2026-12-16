@@ -204,11 +204,9 @@ final class NativePush {
         guard !Task.isCancelled, model.unlocked, let engine = model.engine, let files = model.files, let account = model.session?.account else { return }
         let epoch = model.epoch
         working = true; registration = .idle; defer {
-            working = false
-            if !idleWaiters.isEmpty {
-                let next = idleWaiters.removeFirst()
-                next.continuation.resume()
-            }
+            // Wake every waiter: one may stop at its guard, and the rest recheck `working`.
+            working = false; let waiting = idleWaiters; idleWaiters.removeAll()
+            for waiter in waiting { waiter.continuation.resume() }
         }
         var stage = "preferences"
         do {

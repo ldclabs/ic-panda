@@ -57,6 +57,9 @@ final class PeopleDirectory {
                 avatarSlots[evicted]?.image = nil
                 avatarSlots.removeValue(forKey: evicted)
                 imageDigests.removeValue(forKey: evicted)
+                // The next request for its owners reads it again instead of waiting out the ten minutes.
+                avatarAfter.removeValue(forKey: evicted)
+                for (account, person) in people where person.avatarUrl == evicted { checked.removeValue(forKey: account) }
             }
         } else {
             avatarSlots[url]?.image = nil
@@ -137,7 +140,7 @@ final class PeopleDirectory {
         suspend()
         avatarAfter = [:]; people = [:]
         for slot in avatarSlots.values { slot.image = nil }
-        avatarSlots = [:]; avatarLRU = [:].map(\.key); imageDigests = [:]
+        avatarSlots = [:]; avatarLRU = []; imageDigests = [:]
     }
 
     private func avatarOwner(for url: String, preferred: String) -> String? {

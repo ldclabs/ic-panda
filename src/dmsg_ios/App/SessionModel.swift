@@ -575,7 +575,6 @@ final class SessionModel {
         let vaultDrafts = vaultEditing.pendingInputs
         vaultEditing.prepareLockFixture(self)
         let mailDraft = mailEditor.pending
-        let letterDrafts = letters.pendingInputs
         let feedbackDraft = feedback.pendingInput
         let messageDrafts = pendingMessageDrafts
         let account = session?.account
@@ -605,7 +604,7 @@ final class SessionModel {
             // The native lock takes ownership of the final email input before scene teardown.
             let checkpoint: DraftLock?
             if let mailDraft, let account, let device = session?.deviceId {
-                checkpoint = engine?.beginDraftLock(account: account, device: device, drafts: messageDrafts, letters: letterDrafts,
+                checkpoint = engine?.beginDraftLock(account: account, device: device, drafts: messageDrafts, letters: [],
                                                     feedback: feedbackDraft, vault: vaultDrafts, email: mailDraft)
             } else { checkpoint = nil }
             clearContent(clearClipboard: false)
@@ -613,9 +612,9 @@ final class SessionModel {
                 closing = startClosingTask(name: "dMsg immediate lock") { [weak self] in
                     do { try await checkpoint.finish() } catch { self?.reportBackground(error) }
                 }
-            } else if let account, mailDraft != nil || !letterDrafts.isEmpty || !messageDrafts.isEmpty || feedbackDraft != nil || !vaultDrafts.isEmpty {
+            } else if let account, mailDraft != nil || !messageDrafts.isEmpty || feedbackDraft != nil || !vaultDrafts.isEmpty {
                 closing = startClosingTask(name: "dMsg lock with drafts", onExpire: { engine?.lockNow() }) {
-                    do { _ = try await engine?.lockWithDrafts(account: account, drafts: messageDrafts, letters: letterDrafts, feedback: feedbackDraft, vault: vaultDrafts, email: mailDraft) }
+                    do { _ = try await engine?.lockWithDrafts(account: account, drafts: messageDrafts, letters: [], feedback: feedbackDraft, vault: vaultDrafts, email: mailDraft) }
                     catch { engine?.lockNow() }
                 }
             } else { engine?.lockNow() }
@@ -781,7 +780,7 @@ final class SessionModel {
         let checkpoint: DraftLock?
         if let mail = mailEditor.pending, let account = session?.account, let device = session?.deviceId {
             checkpoint = engine?.beginDraftLock(account: account, device: device, drafts: pendingMessageDrafts,
-                letters: letters.pendingInputs, feedback: feedback.pendingInput, vault: vaultEditing.pendingInputs, email: mail)
+                letters: [], feedback: feedback.pendingInput, vault: vaultEditing.pendingInputs, email: mail)
         } else { checkpoint = nil }
         endBackgroundFinish()
         stopAutomaticSync(.locked); contentSync = nil
@@ -824,17 +823,16 @@ final class SessionModel {
         let account = session?.account, engine = engine
         let drafts = pendingMessageDrafts
         let mailDraft = mailEditor.pending
-        let letterDrafts = letters.pendingInputs
         let feedbackDraft = feedback.pendingInput
         let vaultDrafts = vaultEditing.pendingInputs
         vaultEditing.prepareLockFixture(self)
-        let flush = unlocked && account != nil && (mailDraft != nil || !drafts.isEmpty || !letterDrafts.isEmpty || feedbackDraft != nil || !vaultDrafts.isEmpty)
+        let flush = unlocked && account != nil && (mailDraft != nil || !drafts.isEmpty || feedbackDraft != nil || !vaultDrafts.isEmpty)
         clearContent(clearClipboard: clearClipboard)
         deviceTransfer.reset()
         nearbyShare.reset()
         let work = beginBusyOperation(); defer { finishBusyOperation(work) }
         do {
-            if flush, let account { try adopt(try await engine?.lockWithDrafts(account: account, drafts: drafts, letters: letterDrafts, feedback: feedbackDraft, vault: vaultDrafts, email: mailDraft)) }
+            if flush, let account { try adopt(try await engine?.lockWithDrafts(account: account, drafts: drafts, letters: [], feedback: feedbackDraft, vault: vaultDrafts, email: mailDraft)) }
             else { try adopt(try await engine?.lock()) }
         } catch {
             _ = try? await engine?.lock()

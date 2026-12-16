@@ -98,7 +98,14 @@ final class FileTransfers {
         error == nil || retryAt.map { $0 <= now } == true
     }
 
+    /// Reading the rows also wakes the watcher, so work queued elsewhere starts now.
     func load(_ model: SessionModel) async {
+        await read(model)
+        if activeCount > 0 { wake() }
+    }
+
+    /// The watcher reads here: a wake from its own read would never let it wait.
+    private func read(_ model: SessionModel) async {
         guard let engine = model.engine, model.unlocked, !model.concealed, !model.uiTesting else { return }
         let epoch = model.epoch
         do {
@@ -111,7 +118,6 @@ final class FileTransfers {
             if backups != nextBackups { backups = nextBackups }
             if downloads != nextDownloads { downloads = nextDownloads }
             if loadFailed { loadFailed = false }
-            if activeCount > 0 { wake() }
         } catch {
             if epoch == model.epoch, !Task.isCancelled, !loadFailed { loadFailed = true }
         }
@@ -169,7 +175,7 @@ final class FileTransfers {
                 do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
                 continue
             }
-            await load(model)
+            await read(model)
             guard let engine = model.engine, !Task.isCancelled else { return }
             if model.concealed { continue }
             let now = UInt64(Date.now.timeIntervalSince1970 * 1000), epoch = model.epoch

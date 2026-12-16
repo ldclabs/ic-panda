@@ -185,6 +185,34 @@ final class SessionPolicyTests: XCTestCase {
         XCTAssertEqual(try LocalPreferences.read(at: paths.root).nearbyDiscoveryAccounts, ["first"])
     }
 
+    func testInlineAvatarsFromEarlierReleasesSurviveAQuietWrite() throws {
+        let base = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let paths = try PrivateFiles(base: base)
+        // Earlier releases stored the avatar bytes ("AQID" is 01 02 03) in this file.
+        try Data(#"{"immediateBackgroundLock":false,"accountIdentities":{"first":{"name":"First","avatar":"AQID"}}}"#.utf8)
+            .write(to: paths.root.appending(path: "privacy-preferences.json"))
+        var prefs = try LocalPreferences.read(at: paths.root)
+        XCTAssertEqual(prefs.accountIdentities?["first"]?.avatar, Data([1, 2, 3]))
+        prefs.lastTab = "files"
+        try prefs.write(at: paths.root, syncAvatars: false)
+        let reopened = try LocalPreferences.read(at: paths.root)
+        XCTAssertEqual(reopened.accountIdentities?["first"]?.avatar, Data([1, 2, 3]))
+        XCTAssertEqual(reopened.accountIdentities?["first"]?.name, "First")
+        XCTAssertEqual(reopened.lastTab, "files")
+    }
+
+    func testAQueuedOlderSnapshotCannotReplaceANewerWrite() throws {
+        let base = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let paths = try PrivateFiles(base: base)
+        for _ in 0..<20 {
+            LocalPreferences(immediateBackgroundLock: false).writeInBackground(at: paths.root)
+            try LocalPreferences(immediateBackgroundLock: true).write(at: paths.root)
+            XCTAssertTrue(try LocalPreferences.read(at: paths.root).immediateBackgroundLock)
+        }
+    }
+
     func testImmediateBackgroundLockPreferenceSurvivesRestart() throws {
         let base = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: base) }

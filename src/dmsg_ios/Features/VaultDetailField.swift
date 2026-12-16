@@ -108,37 +108,47 @@ struct VaultCodeCountdown: View {
     let remaining: Int
     let expires: Date
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var progress: CGFloat = 0
 
     var body: some View {
         ZStack {
             Circle().stroke(Theme.fill, lineWidth: 3)
-            Circle().trim(from: 0, to: progress)
-                .stroke(Theme.forest, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                .rotationEffect(.degrees(-90))
+            if reduceMotion {
+                CodeCountdownRing(progress: CGFloat(min(max(remaining, 0), 30)) / 30)
+            } else {
+                // A new sweep for each code, so it starts from that code's time left.
+                CodeCountdownSweep(expires: expires).id(expires)
+            }
             Text(remaining.formatted()).font(.caption2.monospacedDigit()).countMotion(remaining)
         }.frame(width: 30, height: 30)
-            .onAppear { restartSweep() }
-            .onChange(of: expires) { _, _ in restartSweep() }
-            .onChange(of: remaining) { _, value in
-                if reduceMotion {
-                    progress = CGFloat(min(max(value, 0), 30)) / 30
-                }
-            }
-            .onChange(of: reduceMotion) { _, _ in restartSweep() }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Remaining").accessibilityValue(remaining.formatted())
     }
+}
 
-    private func restartSweep() {
-        let seconds = max(0, min(30, expires.timeIntervalSinceNow))
-        let start = CGFloat(reduceMotion ? Double(min(max(remaining, 0), 30)) : seconds) / 30
-        var immediate = Transaction()
-        immediate.disablesAnimations = true
-        withTransaction(immediate) { progress = start }
-        guard !reduceMotion, seconds > 0 else { return }
-        withAnimation(Motion.countdown(duration: seconds)) {
-            progress = 0
+private struct CodeCountdownRing: View {
+    let progress: CGFloat
+
+    var body: some View {
+        Circle().trim(from: 0, to: progress)
+            .stroke(Theme.forest, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            .rotationEffect(.degrees(-90))
+    }
+}
+
+/// Renders the time left first, then runs it down in one linear animation. Both
+/// values set in the same update would merge into the last one and never animate.
+private struct CodeCountdownSweep: View {
+    let expires: Date
+    @State private var progress: CGFloat
+
+    init(expires: Date) {
+        self.expires = expires
+        _progress = State(initialValue: CGFloat(max(0, min(30, expires.timeIntervalSinceNow))) / 30)
+    }
+
+    var body: some View {
+        CodeCountdownRing(progress: progress).onAppear {
+            withAnimation(Motion.countdown(duration: max(0, min(30, expires.timeIntervalSinceNow)))) { progress = 0 }
         }
     }
 }

@@ -80,11 +80,9 @@ final class NativeApple {
                             operation: (String) async throws -> T) async throws -> T {
         try await waitUntilIdle()
         working = true; defer {
-            working = false
-            if !idleWaiters.isEmpty {
-                let next = idleWaiters.removeFirst()
-                next.continuation.resume()
-            }
+            // Wake every waiter: a cancelled one leaves, and the rest recheck `working`.
+            working = false; let waiting = idleWaiters; idleWaiters.removeAll()
+            for waiter in waiting { waiter.continuation.resume() }
         }
         let environment = Bundle.main.object(forInfoDictionaryKey: "DMsgAttestEnvironment") as? String ?? "production"
         let path = AppAttestation.recordURL(root: files.root, account: account, environment: environment,

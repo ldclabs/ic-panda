@@ -28,19 +28,23 @@ final class ThumbnailStore {
         let cacheKey = Self.key(file)
         if let hit = cache.object(forKey: cacheKey) { return hit }
         guard Self.supports(file) else { return nil }
-        if let existing = inflight[cacheKey] {
-            return await existing.value
+        // A read whose first viewer left is cancelled: start a new one instead of
+        // inheriting its empty result.
+        if let existing = inflight[cacheKey], !existing.isCancelled {
+            let image = await existing.value
+            if image != nil || !existing.isCancelled || Task.isCancelled { return image }
+            return await self.image(for: file, model: model)
         }
         let work = Task<UIImage?, Never> { [weak self] in
-            guard let self else { return nil }
-            defer { self.inflight.removeValue(forKey: cacheKey) }
-            guard await self.acquireSlot() else { return nil }
+            guard let self, await self.acquireSlot() else { return nil }
             defer { self.releaseSlot() }
             guard !Task.isCancelled else { return nil }
             return await self.read(file, model: model)
         }
         inflight[cacheKey] = work
-        return await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
+        let image = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
+        if inflight[cacheKey] == work { inflight.removeValue(forKey: cacheKey) }
+        return image
     }
 
     func reset() {
