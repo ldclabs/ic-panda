@@ -335,9 +335,10 @@ jobs:
       - run: bash scripts/android/verify.sh resources
       - name: Install reviewed Android build tools
         run: |
-          sdkmanager 'cmdline-tools;22.0'
+          sdkmanager="$(command -v sdkmanager || echo "${ANDROID_HOME:?Set ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager")"
+          printf 'y\n%.0s' {1..20} | "$sdkmanager" 'cmdline-tools;22.0'
           ndk=28.2.13676358
-          "$ANDROID_HOME/cmdline-tools/22.0/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' "ndk;$ndk"
+          printf 'y\n%.0s' {1..20} | "$ANDROID_HOME/cmdline-tools/22.0/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' "ndk;$ndk"
           # build-core.py fingerprints and compiles with ANDROID_NDK_HOME, pre-set by the runner.
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"
       - name: Build, sign and verify standalone Android APK

@@ -61,9 +61,10 @@ jobs:
           save-if: ${{ github.event_name != 'pull_request' }}
       - name: Install reviewed Android build tools
         run: |
-          sdkmanager 'cmdline-tools;22.0'
+          sdkmanager="$(command -v sdkmanager || echo "${ANDROID_HOME:?Set ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager")"
+          printf 'y\n%.0s' {1..20} | "$sdkmanager" 'cmdline-tools;22.0'
           ndk=28.2.13676358
-          "$ANDROID_HOME/cmdline-tools/22.0/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' "ndk;$ndk"
+          printf 'y\n%.0s' {1..20} | "$ANDROID_HOME/cmdline-tools/22.0/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' "ndk;$ndk"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"
       - name: Configure production Firebase client
         if: github.event_name == 'workflow_dispatch' && inputs.firebase_bundle
@@ -122,9 +123,10 @@ jobs:
           save-if: false
       - name: Install emulator and reviewed build tools
         run: |
-          sdkmanager 'cmdline-tools;22.0'
+          sdkmanager="$(command -v sdkmanager || echo "${ANDROID_HOME:?Set ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager")"
+          printf 'y\n%.0s' {1..20} | "$sdkmanager" 'cmdline-tools;22.0'
           ndk=28.2.13676358
-          "$ANDROID_HOME/cmdline-tools/22.0/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' "ndk;$ndk" emulator "$DMSG_ANDROID_IMAGE"
+          printf 'y\n%.0s' {1..20} | "$ANDROID_HOME/cmdline-tools/22.0/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' "ndk;$ndk" emulator "$DMSG_ANDROID_IMAGE"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"
           sudo chmod a+rw /dev/kvm
       - run: bash scripts/android/ci-emulator.sh
