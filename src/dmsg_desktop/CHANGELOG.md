@@ -6,7 +6,7 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
-## [2.2.4-beta.1] - 2026-12-16
+## [2.2.4] - 2026-12-16
 
 - Decouple multisig wallets from Membership benefits, hub quota checks and
   default sidebar navigation (`Cmd+9`) in preparation for making them an
@@ -1449,6 +1449,7 @@ The fixes below are also part of the `1.6.1-beta.1` source tag.
 
 The first release of the dMsg client.
 
+[2.2.4]: https://github.com/ldclabs/ic-panda/compare/2.2.3...2.2.4
 [2.2.4-beta.1]: https://github.com/ldclabs/ic-panda/compare/2.2.3...2.2.4-beta.1
 [2.2.3]: https://github.com/ldclabs/ic-panda/compare/2.2.2...2.2.3
 [2.2.2]: https://github.com/ldclabs/ic-panda/compare/2.2.1...2.2.2
