@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Generate or verify F-Droid / Fastlane Android store metadata from Android resources."""
+"""Sync Fastlane metadata or render the F-Droid recipe for a release commit."""
 import argparse
+import hashlib
 import re
-import shutil
+import subprocess
 import sys
+import tomllib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -12,6 +14,7 @@ ANDROID = ROOT / "src/dmsg_android"
 RES_DIR = ANDROID / "app/src/main/res"
 FASTLANE = ROOT / "fastlane/metadata/android"
 ICON_SOURCE = ROOT / "src/dmsg_frontend/static/_assets/dmsg/icon-512.png"
+RECIPE = ANDROID / "fdroid/net.dmsg.android.yml.in"
 
 LOCALE_MAP = {
     "values": "en-US",
@@ -102,12 +105,29 @@ def read_strings(values_dir: Path) -> dict[str, str]:
     return out
 
 
-def current_version_code() -> int:
-    gradle = (ANDROID / "app/build.gradle.kts").read_text()
+def version_code(gradle: str) -> int:
     match = re.search(r"^\s*versionCode\s*=\s*(\d+)", gradle, re.M)
     if not match:
         raise SystemExit("Cannot find versionCode in app/build.gradle.kts")
     return int(match.group(1))
+
+
+def release_recipe(revision: str) -> str:
+    # A recovery publish can build a newer main commit than the original tag.
+    # Read the template and both version fields from the exact APK source.
+    def git(*args: str) -> str:
+        return subprocess.check_output(["git", *args], cwd=ROOT, text=True)
+
+    commit = git("rev-parse", "--verify", "--end-of-options", f"{revision}^{{commit}}").strip()
+    gradle = git("show", f"{commit}:src/dmsg_android/app/build.gradle.kts")
+    # A beta tag can have the same Android versionName as its stable release.
+    version = tomllib.loads(git("show", f"{commit}:src/dmsg_cli/Cargo.toml"))["package"]["version"]
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version) or not re.search(
+        rf'^\s*versionName\s*=\s*"{re.escape(version)}"', gradle, re.M
+    ):
+        raise SystemExit("Expected matching stable CLI and Android versions (X.Y.Z)")
+    template = git("show", f"{commit}:{RECIPE.relative_to(ROOT).as_posix()}")
+    return template.format(version=version, code=version_code(gradle), commit=commit)
 
 
 def desired_files() -> dict[Path, bytes]:
@@ -153,12 +173,24 @@ def check_changelogs(code: int) -> list[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sync or check Fastlane metadata for F-Droid.")
-    parser.add_argument("--check", action="store_true", help="Verify generated metadata and changelogs without writing")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="Verify generated metadata and changelogs without writing")
+    mode.add_argument("--recipe", metavar="REV", help="Print the F-Droid recipe for the stable APK's build commit")
     args = parser.parse_args()
 
+    if args.recipe is not None:
+        try:
+            sys.stdout.write(release_recipe(args.recipe))
+        except subprocess.CalledProcessError:
+            return 1
+        return 0
+
     expected = desired_files()
-    code = current_version_code()
+    code = version_code((ANDROID / "app/build.gradle.kts").read_text())
     if args.check:
+        settings_hash = hashlib.sha256((ANDROID / "settings.gradle.kts").read_bytes()).hexdigest()
+        if f"{settings_hash}  ../settings.gradle.kts" not in RECIPE.read_text():
+            raise SystemExit("Review the Maven repositories in settings.gradle.kts and update the F-Droid prebuild checksum.")
         errors = []
         for path, content in sorted(expected.items()):
             if not path.is_file():

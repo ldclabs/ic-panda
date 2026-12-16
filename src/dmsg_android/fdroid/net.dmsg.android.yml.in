@@ -6,11 +6,16 @@ AuthorName: ICPanda DAO
 WebSite: https://dmsg.net
 SourceCode: https://github.com/ldclabs/ic-panda
 IssueTracker: https://github.com/ldclabs/ic-panda/issues
-Changelog: https://github.com/ldclabs/ic-panda/blob/main/src/dmsg_android/CHANGELOG.md
+Changelog: https://github.com/ldclabs/ic-panda/blob/HEAD/src/dmsg_android/CHANGELOG.md
 
 AntiFeatures:
   NonFreeNet:
     en-US: Uses closed-source cloud relay workers (api.dmsg.net) alongside open-source Internet Computer canisters for delivery and sync.
+
+MaintainerNotes: |-
+  The settings file restricts the upstream rustls-platform-verifier Maven archive
+  to org.rustls. The prebuild step checks this file before the scanner exception
+  applies. Gradle verifies the AAR and POM against gradle/verification-metadata.xml.
 
 RepoType: git
 Repo: https://github.com/ldclabs/ic-panda.git
@@ -18,9 +23,9 @@ Binaries: https://github.com/ldclabs/ic-panda/releases/download/%v/dMsg-android-
 AllowedAPKSigningKeys: 696f8ddfd99d929d5a0942c427b4a52911e313fc83a5543eb46c91feb82a5ed3
 
 Builds:
-  - versionName: 2.2.4
-    versionCode: 27
-    commit: 2.2.4
+  - versionName: {version}
+    versionCode: {code}
+    commit: {commit}
     subdir: src/dmsg_android/app
     output: build/outputs/apk/productionNone/release/app-production-none-release-unsigned.apk
     sudo:
@@ -36,9 +41,12 @@ Builds:
       - src/dmsg_android/app/src/androidTestGms
       - src/dmsg_android/app/src/testGms
     prebuild:
+      - echo 'f899d63cd07cf323b9fc6a4725c3ca6fcb3d2cc78e5a2d1faaf888bb43277033  ../settings.gradle.kts' | sha256sum -c -
       - $$rustup$$/rustup-init.sh -y --no-modify-path --profile minimal --default-toolchain 1.98.1 --target aarch64-linux-android
       - . "$HOME/.cargo/env"
       - cargo fetch --locked --manifest-path ../../../Cargo.toml
+    scanignore:
+      - src/dmsg_android/settings.gradle.kts
     build:
       - . "$HOME/.cargo/env"
       - export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
@@ -49,5 +57,5 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^\d+\.\d+\.\d+$
-CurrentVersion: 2.2.4
-CurrentVersionCode: 27
+CurrentVersion: {version}
+CurrentVersionCode: {code}

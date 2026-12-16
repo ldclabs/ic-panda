@@ -1,6 +1,6 @@
 # dMsg client releases
 
-One release carries the `dmsg` CLI and daemon and the desktop app. Starting
+One release carries the `dmsg` CLI and daemon, desktop app and standalone Android APK. Starting
 with 1.3.0, its tag is the bare version: `1.3.0` or `1.4.0-beta.1`.
 `src/dmsg_cli/Cargo.toml` and `src/dmsg_desktop/package.json` must agree.
 Both **1.5.8** and **1.5.10** are published LDC-signed bridges to Yiwen.
@@ -39,8 +39,10 @@ compatibility aliases. Older CLI installations can rerun the current installer.
 
 1. Set the same version in `src/dmsg_cli/Cargo.toml` and
    `src/dmsg_desktop/package.json`, update `Cargo.lock` and the client changelog,
-   commit, and push the bare version tag. `scripts/dmsg/release-config.cjs`
-   validates `X.Y.Z` or `X.Y.Z-beta.N`, the two versions, and the tag.
+   and follow the [Android release checklist](../../src/dmsg_android/FDROID.md#3-release-checklist).
+   Android `versionName` must match the release version. For `X.Y.Z-beta.N` it may also be `X.Y.Z`.
+   Commit and push the bare version tag. `scripts/dmsg/release-config.cjs`
+   checks all three versions and the tag.
 2. `.github/workflows/dmsg-release.yml` builds the four binaries, signs and
    notarizes the macOS one, packages the desktop app around the release's own
    binary, verifies its update manifest and checksums, uploads to a draft and

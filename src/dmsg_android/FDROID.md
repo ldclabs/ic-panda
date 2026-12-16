@@ -1,6 +1,6 @@
 # Publishing dMsg to F-Droid (Official Main Repository)
 
-dMsg distributes its standalone FOSS Android APK (`productionNoneRelease`, `arm64-v8a`, zero GMS/Firebase) through both GitHub Releases and the official F-Droid main repository using **Reproducible Builds** so both channels share the same independent release signing certificate.
+The standalone Android APK (`productionNoneRelease`, `arm64-v8a`, no GMS or Firebase) is built for GitHub Releases. The F-Droid submission uses [Reproducible Builds](https://f-droid.org/docs/Reproducible_Builds/) so F-Droid can verify and distribute the same signed APK after acceptance.
 
 ## 1. Signing identity and service admission (one-time setup)
 
@@ -28,18 +28,21 @@ Configure the following secrets in GitHub **Settings → Environments → `dmsg-
 
 Back up the `.p12` file and password in an offline encrypted vault; losing this key breaks in-place upgrades for all GitHub Direct APK and F-Droid installations.
 
-## 3. Release checklist (every stable `X.Y.Z` release)
+## 3. Release checklist
 
-1. Update `versionName` and increment `versionCode` in `src/dmsg_android/app/build.gradle.kts`, matching `src/dmsg_cli/Cargo.toml` and `src/dmsg_desktop/package.json`.
+1. Update `versionName` in `src/dmsg_android/app/build.gradle.kts` to match the CLI and desktop release. A beta may use its base version name. Increment `versionCode` for every published APK, including betas. Android update checks use this number, so a stable build must have a higher code than its beta.
 2. Add a concise (`<= 500` chars) release note at `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (and `zh-CN` if desired).
 3. Run `python3 src/dmsg_android/tools/sync-fdroid-metadata.py` (checked by `bash scripts/android/verify.sh resources`).
-4. Merge to `main`, wait for push CI, and push the bare tag `X.Y.Z`.
+4. Merge to `main`, wait for push CI, and push the bare tag `X.Y.Z` or `X.Y.Z-beta.N`.
 5. Confirm `.github/workflows/dmsg-release.yml` publishes `dMsg-android-arm64.apk` and `dMsg-android-arm64.apk.sha256` on the GitHub Release.
 
 ## 4. Submitting to `fdroid/fdroiddata`
 
 1. Fork <https://gitlab.com/fdroid/fdroiddata> on GitLab.
-2. Copy [fdroid/net.dmsg.android.yml](fdroid/net.dmsg.android.yml) to `metadata/net.dmsg.android.yml` in your fork (ensure `versionName`, `versionCode`, and `commit` match an already-published stable tag that carries `dMsg-android-arm64.apk`).
+2. Choose a published stable release carrying `dMsg-android-arm64.apk`. The `2.2.4` tag predates the APK workflow. Set `RELEASE_COMMIT` to the Git SHA of the workflow run that built the APK. For a recovery publish this can differ from the tag's commit. From the ic-panda repository root, render the [recipe template](fdroid/net.dmsg.android.yml.in) from that commit and copy the result to `metadata/net.dmsg.android.yml` in your fork.
+   ```sh
+   python3 src/dmsg_android/tools/sync-fdroid-metadata.py --recipe "$RELEASE_COMMIT" > net.dmsg.android.yml
+   ```
 3. Verify locally with `fdroidserver` (Docker buildserver image):
    ```sh
    fdroid readmeta
@@ -51,8 +54,8 @@ Back up the `.p12` file and password in an offline encrypted vault; losing this 
 4. Open a Merge Request titled `New App: dMsg (net.dmsg.android)` against `fdroid/fdroiddata` and note:
    - `productionNone` has zero Google Play Services, Firebase, ads, or analytics; `gms-dependencies.txt` and `src/gms` are removed before build.
    - `dependenciesInfo` is disabled in `app/build.gradle.kts` and enforced by `scripts/android/verify-package.py`.
-   - Both `.github/workflows/dmsg-release.yml` and `fdroid/net.dmsg.android.yml` remove `gradle-daemon-jvm.properties` and pin OpenJDK 21 so `classes.dex` and `baseline.prof` stay byte-for-byte identical.
+   - Both builds remove `gradle-daemon-jvm.properties`, use JDK 21 and select NDK `28.2.13676358` for the Rust core.
    - `NonFreeNet` is declared explicitly because delivery/sync uses closed-source relay workers at `api.dmsg.net` alongside open-source ICP canisters.
-   - `org.rustls:rustls-platform-verifier` is sourced from the upstream open-source Rustls repository (`https://github.com/rustls/rustls-platform-verifier`).
+   - The scanner does not recognize the [upstream Rustls Maven archive](https://github.com/rustls/rustls-platform-verifier/tree/maven-archive/android-release-support/maven). The recipe excludes only `src/dmsg_android/settings.gradle.kts` from the scan and verifies its SHA-256 before building. Review repository changes before updating that checksum. Gradle's strict verification pins the Rustls AAR and POM.
 5. Optional: capture clean device screenshots and place them under `fastlane/metadata/android/en-US/images/phoneScreenshots/` before the next release tag.
 6. After F-Droid publishes `https://f-droid.org/packages/net.dmsg.android/`, enable the F-Droid badge/link on `dmsg.net`.

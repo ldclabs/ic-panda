@@ -1,1 +1,3 @@
 gradlew.bat text eol=crlf
+# The F-Droid prebuild step verifies the exact file contents.
+settings.gradle.kts text eol=lf

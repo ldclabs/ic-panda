@@ -9,7 +9,9 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - fastlane/metadata/android/**
       - src/dmsg_android/**
+      - src/dmsg_frontend/static/_assets/dmsg/icon-512.png
       - src/dmsg_mobile/**
       - src/dmsg_client/**
       - src/dmsg_protocol/**

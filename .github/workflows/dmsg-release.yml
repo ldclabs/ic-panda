@@ -56,7 +56,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/ci/verify-release-source.sh
-      # One version for the tag, the dmsg binary and the desktop app.
+      # Check the tag against CLI, desktop and Android versions.
       - id: version
         env:
           DMSG_PUBLISH_TAG: ${{ inputs.publish_tag }}
@@ -332,10 +332,14 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           shared-key: android-direct
+      - run: bash scripts/android/verify.sh resources
       - name: Install reviewed Android build tools
         run: |
           sdkmanager 'cmdline-tools;22.0'
-          "$ANDROID_HOME/cmdline-tools/22.0/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+          ndk=28.2.13676358
+          "$ANDROID_HOME/cmdline-tools/22.0/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' "ndk;$ndk"
+          # build-core.py fingerprints and compiles with ANDROID_NDK_HOME, pre-set by the runner.
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"
       - name: Build, sign and verify standalone Android APK
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_DIRECT_KEYSTORE_BASE64 }}
