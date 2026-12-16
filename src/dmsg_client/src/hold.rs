@@ -60,8 +60,8 @@ pub trait Hold: Sync {
         &self,
         mut prepare: impl FnMut(&mut Client) -> Result<T> + Send,
     ) -> impl Future<Output = Result<(Cloud, T)>> + Send {
-        enum Step<T> {
-            Warm(crate::client::Warmup),
+        enum Step<T, F> {
+            Warm(F),
             Ready(Cloud, Result<T>),
         }
         async move {
@@ -71,7 +71,8 @@ pub trait Hold: Sync {
                 let step = self
                     .with(|c| {
                         if let Some(warmup) = c.warmup_for(Some(warm), false)? {
-                            Ok(Step::Warm(warmup))
+                            // Keep Step small. The future is polled only after the lock is released.
+                            Ok(Step::Warm(Box::pin(warmup.run())))
                         } else {
                             Ok(Step::Ready(c.relay(), prepare(c)))
                         }
@@ -79,7 +80,7 @@ pub trait Hold: Sync {
                     .await?;
                 match step {
                     Step::Warm(warmup) => {
-                        let warmed = Box::pin(warmup.run()).await?;
+                        let warmed = warmup.await?;
                         match self
                             .with(|c| {
                                 c.warmed(warmed)?;
