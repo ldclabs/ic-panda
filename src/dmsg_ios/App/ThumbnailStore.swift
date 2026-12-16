@@ -14,6 +14,7 @@ final class ThumbnailStore {
         cache.totalCostLimit = 48 * 1024 * 1024
         return cache
     }()
+    private var generation: UInt64 = 0
     private var activeWorkers = 0
     private var waiters: [(id: UUID, continuation: CheckedContinuation<Bool, Never>)] = []
     private var inflight: [NSString: Task<UIImage?, Never>] = [:]
@@ -27,19 +28,20 @@ final class ThumbnailStore {
     func image(for file: LibraryFile, model: SessionModel) async -> UIImage? {
         let cacheKey = Self.key(file)
         if let hit = cache.object(forKey: cacheKey) { return hit }
-        guard Self.supports(file) else { return nil }
+        guard Self.supports(file), model.unlocked, !model.concealed else { return nil }
+        let current = generation
         // A read whose first viewer left is cancelled: start a new one instead of
-        // inheriting its empty result.
+        // inheriting its empty result, unless the store was reset for lock/switch.
         if let existing = inflight[cacheKey], !existing.isCancelled {
             let image = await existing.value
-            if image != nil || !existing.isCancelled || Task.isCancelled { return image }
+            if image != nil || !existing.isCancelled || Task.isCancelled || generation != current { return image }
             return await self.image(for: file, model: model)
         }
         let work = Task<UIImage?, Never> { [weak self] in
             guard let self, await self.acquireSlot() else { return nil }
             defer { self.releaseSlot() }
-            guard !Task.isCancelled else { return nil }
-            return await self.read(file, model: model)
+            guard !Task.isCancelled, self.generation == current else { return nil }
+            return await self.read(file, model: model, generation: current)
         }
         inflight[cacheKey] = work
         let image = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
@@ -48,6 +50,7 @@ final class ThumbnailStore {
     }
 
     func reset() {
+        generation &+= 1
         cache.removeAllObjects()
         for task in inflight.values { task.cancel() }
         inflight.removeAll()
@@ -102,7 +105,8 @@ final class ThumbnailStore {
         return max(1, cg.bytesPerRow * cg.height)
     }
 
-    private func read(_ file: LibraryFile, model: SessionModel) async -> UIImage? {
+    private func read(_ file: LibraryFile, model: SessionModel, generation current: UInt64) async -> UIImage? {
+        guard generation == current, model.unlocked, !model.concealed else { return nil }
         if let hit = cached(file) { return hit }
         #if DEBUG
         if model.uiTesting {
@@ -118,9 +122,13 @@ final class ThumbnailStore {
         let stamp = model.epoch
         guard let result = try? await coreOperation({ try await engine.openFile(id: file.id, version: file.current, operation: $0) }),
               let opened = try? CoreJSON.decode(Opened.self, from: result.json) else { return nil }
+        guard generation == current, stamp == model.epoch, model.unlocked, !model.concealed, !Task.isCancelled else {
+            try? await engine.closeFile(nonce: opened.nonce)
+            return nil
+        }
         let image = await Self.downsample(URL(fileURLWithPath: opened.path))
         try? await engine.closeFile(nonce: opened.nonce)
-        guard stamp == model.epoch, let image else { return nil }
+        guard generation == current, stamp == model.epoch, model.unlocked, !model.concealed, let image else { return nil }
         cache.setObject(image, forKey: Self.key(file), cost: Self.imageCost(image))
         return image
     }
@@ -149,7 +157,8 @@ struct LibraryThumbnail: View {
         Group {
             if let image { Image(uiImage: image).resizable().aspectRatio(contentMode: contentMode).accessibilityHidden(true) }
             else { Color.clear }
-        }.task(id: "\(file.id):\(file.current):\(model.viewGeneration)") {
+        }.task(id: "\(file.id):\(file.current):\(model.viewGeneration):\(model.concealed)") {
+            guard !model.concealed else { return }
             image = model.thumbnails.cached(file)
             if image == nil { image = await model.thumbnails.image(for: file, model: model) }
         }

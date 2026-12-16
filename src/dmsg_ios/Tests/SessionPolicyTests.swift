@@ -236,6 +236,16 @@ final class SessionPolicyTests: XCTestCase {
         }
     }
 
+    func testReadWaitsForQueuedBackgroundWrite() throws {
+        let base = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let paths = try PrivateFiles(base: base)
+        for step in 0..<20 {
+            LocalPreferences(lastTab: "tab-\(step)").writeInBackground(at: paths.root)
+            XCTAssertEqual(try LocalPreferences.read(at: paths.root).lastTab, "tab-\(step)")
+        }
+    }
+
     func testImmediateBackgroundLockPreferenceSurvivesRestart() throws {
         let base = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: base) }

@@ -41,23 +41,25 @@ struct LocalPreferences: Codable, Equatable, Sendable {
     }
 
     static func read(at root: URL) throws -> Self {
-        let file = root.appending(path: "privacy-preferences.json")
-        guard FileManager.default.fileExists(atPath: file.path) else { return Self() }
-        var prefs = try JSONDecoder().decode(Self.self, from: Data(contentsOf: file))
-        guard var identities = prefs.accountIdentities else { return prefs }
-        // Earlier releases kept avatar bytes in this file. Move them out now: a
-        // quiet write leaves the avatar files alone and would drop them.
-        let inline = identities.values.contains { $0.avatar != nil }
-        for (account, var identity) in identities where identity.avatar == nil {
-            let avatarURL = avatarFile(at: root, account: account)
-            if let bytes = try? Data(contentsOf: avatarURL), !bytes.isEmpty {
-                identity.avatar = bytes
-                identities[account] = identity
+        try Self.writeQueue.sync {
+            let file = root.appending(path: "privacy-preferences.json")
+            guard FileManager.default.fileExists(atPath: file.path) else { return Self() }
+            var prefs = try JSONDecoder().decode(Self.self, from: Data(contentsOf: file))
+            guard var identities = prefs.accountIdentities else { return prefs }
+            // Earlier releases kept avatar bytes in this file. Move them out now: a
+            // quiet write leaves the avatar files alone and would drop them.
+            let inline = identities.values.contains { $0.avatar != nil }
+            for (account, var identity) in identities where identity.avatar == nil {
+                let avatarURL = avatarFile(at: root, account: account)
+                if let bytes = try? Data(contentsOf: avatarURL), !bytes.isEmpty {
+                    identity.avatar = bytes
+                    identities[account] = identity
+                }
             }
+            prefs.accountIdentities = identities
+            if inline { try? prefs.persist(at: root, syncAvatars: true) }
+            return prefs
         }
-        prefs.accountIdentities = identities
-        if inline { try? prefs.write(at: root) }
-        return prefs
     }
 
     /// Every write goes through one queue, so an older snapshot queued by

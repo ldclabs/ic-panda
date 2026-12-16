@@ -50,7 +50,7 @@ struct ConversationComposer: View {
                         .accessibilityIdentifier("message.draft").disabled(!channel.canPublish)
                     // Like Messages, the send button appears once there is something to send.
                     if !empty {
-                        Button { runAction { await send() } } label: {
+                        Button { Task { await send() } } label: {
                             Image(systemName: "arrow.up.circle.fill").font(.title).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                                 .symbolRenderingMode(.palette)
                                 .foregroundStyle(.white, Theme.forestFill).frame(width: 44, height: 44).contentShape(Rectangle())
@@ -195,15 +195,22 @@ struct ConversationComposer: View {
     }
 
     private func attach(_ urls: [URL]) async {
-        await importing { for url in urls { try await attach(url: url) } }
+        await importing {
+            for url in urls {
+                try Task.checkCancellation()
+                try await attach(url: url)
+            }
+        }
     }
 
     private func attach(_ values: [PhotosPickerItem]) async {
         defer { photos = [] }
         await importing {
             for value in values {
+                try Task.checkCancellation()
                 guard let copy = try await value.loadTransferable(type: PhotoImport.self) else { throw CocoaError(.fileReadUnknown) }
                 defer { copy.finish() }
+                try Task.checkCancellation()
                 try await attach(url: copy.file)
             }
         }
@@ -217,7 +224,7 @@ struct ConversationComposer: View {
         }
     }
 
-    /// Sending does not stop an import still running; leaving the composer stops both.
+    /// Imports run side by side and cancel when leaving the composer.
     private func runAction(_ work: @escaping @MainActor () async -> Void) {
         let id = UUID()
         actionTasks[id] = Task {
@@ -243,7 +250,7 @@ struct ConversationComposer: View {
         let epoch = model.epoch
         let file = try await model.importLibraryDocument(url, folder: "root", use: .attachment)
         guard file.size <= Self.maxAttachmentBytes else { throw CocoaError(.fileReadTooLarge) }
-        if epoch == model.epoch { add(file) }
+        if epoch == model.epoch, !Task.isCancelled { add(file) }
     }
 
     private func importing(_ work: () async throws -> Void) async {

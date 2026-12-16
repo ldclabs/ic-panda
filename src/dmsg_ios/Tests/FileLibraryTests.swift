@@ -1,5 +1,6 @@
 import XCTest
 import Observation
+import UIKit
 @preconcurrency import DMsgCore
 @testable import dMsg
 
@@ -201,5 +202,148 @@ final class FileLibraryTests: XCTestCase {
         XCTAssertNotEqual(FileTransferProgressView.title(stage: "verifying", failed: false), FileTransferProgressView.title(stage: "done", failed: false))
         XCTAssertNotEqual(FileTransferProgressView.title(stage: "committing", failed: false), FileTransferProgressView.title(stage: "done", failed: false))
         XCTAssertNotEqual(FileTransferProgressView.title(stage: "downloading", failed: false), FileTransferProgressView.title(stage: "downloading", failed: true))
+    }
+
+    func testThumbnailWaiterDoesNotRetryOrRecacheAfterReset() async throws {
+        let imageURL = FileManager.default.temporaryDirectory.appending(path: "thumb-\(UUID().uuidString).png")
+        let png = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).pngData { context in
+            UIColor.systemGreen.setFill(); context.fill(context.format.bounds)
+        }
+        try png.write(to: imageURL)
+        defer { try? FileManager.default.removeItem(at: imageURL) }
+
+        let engine = ThumbnailTestEngine(noHandle: .init())
+        await engine.configure(imagePath: imageURL.path, holdFirstOpen: true)
+        let model = SessionModel()
+        model.installFixtures(SessionSnapshot(generation: 1, sequence: 1, state: "unlocked",
+            account: "040g2081040g2081040g", deviceId: "fixture-device", pendingSync: 0, conflicts: 0,
+            approvalsWaiting: 0, fastUnlock: false, loginExpiresAtMs: nil, loginRenewable: false,
+            passkeyAvailable: false, setupPending: false, lastSyncAtMs: nil, syncError: nil), items: [], engine: engine)
+        model.lifecycle = .active
+        let file = LibraryFile(id: "img", name: "photo.png", mime: "image/png", size: UInt64(png.count),
+            current: "v1", sha256: "hash", status: "local", versions: 1, local: true)
+
+        let first = Task { await model.thumbnails.image(for: file, model: model) }
+        await engine.waitForFirstOpen()
+        let second = Task { await model.thumbnails.image(for: file, model: model) }
+        try await Task.sleep(for: .milliseconds(30))
+
+        // Lock clears the store while the engine is still alive for draft flush/lock.
+        model.clearContent(clearClipboard: false)
+        await engine.releaseFirstOpen()
+
+        let firstImage = await first.value
+        let secondImage = await second.value
+        XCTAssertNil(firstImage)
+        XCTAssertNil(secondImage)
+        XCTAssertNil(model.thumbnails.cached(file))
+        let opens = await engine.openCount()
+        let closes = await engine.closeCount()
+        XCTAssertEqual(opens, 1, "A waiter woken by reset() must not start another open")
+        XCTAssertEqual(closes, 1, "An opened file returned after reset() must still be closed")
+    }
+
+    func testThumbnailWaiterRetriesWhenFirstViewerLeaves() async throws {
+        let imageURL = FileManager.default.temporaryDirectory.appending(path: "thumb-\(UUID().uuidString).png")
+        let png = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).pngData { context in
+            UIColor.systemGreen.setFill(); context.fill(context.format.bounds)
+        }
+        try png.write(to: imageURL)
+        defer { try? FileManager.default.removeItem(at: imageURL) }
+
+        let engine = ThumbnailTestEngine(noHandle: .init())
+        await engine.configure(imagePath: imageURL.path, holdFirstOpen: true)
+        let model = SessionModel()
+        model.installFixtures(SessionSnapshot(generation: 1, sequence: 1, state: "unlocked",
+            account: "040g2081040g2081040g", deviceId: "fixture-device", pendingSync: 0, conflicts: 0,
+            approvalsWaiting: 0, fastUnlock: false, loginExpiresAtMs: nil, loginRenewable: false,
+            passkeyAvailable: false, setupPending: false, lastSyncAtMs: nil, syncError: nil), items: [], engine: engine)
+        model.lifecycle = .active
+        let file = LibraryFile(id: "img", name: "photo.png", mime: "image/png", size: UInt64(png.count),
+            current: "v1", sha256: "hash", status: "local", versions: 1, local: true)
+
+        let first = Task { await model.thumbnails.image(for: file, model: model) }
+        await engine.waitForFirstOpen()
+        let second = Task { await model.thumbnails.image(for: file, model: model) }
+        try await Task.sleep(for: .milliseconds(30))
+
+        first.cancel()
+        await engine.releaseFirstOpen()
+
+        let firstImage = await first.value
+        let secondImage = await second.value
+        XCTAssertNil(firstImage)
+        XCTAssertNotNil(secondImage)
+        XCTAssertNotNil(model.thumbnails.cached(file))
+        let opens = await engine.openCount()
+        let closes = await engine.closeCount()
+        XCTAssertEqual(opens, 2)
+        XCTAssertEqual(closes, 2)
+    }
+}
+
+private final class ThumbnailTestEngine: MobileEngine, @unchecked Sendable {
+    private actor State {
+        var imagePath = ""
+        var opens = 0
+        var closes = 0
+        var holdFirst = false
+        var openedWaiter: CheckedContinuation<Void, Never>?
+        var releaseWaiter: CheckedContinuation<Void, Never>?
+        var released = false
+
+        func configure(imagePath: String, holdFirst: Bool) {
+            self.imagePath = imagePath
+            self.holdFirst = holdFirst
+        }
+
+        func beginOpen() async -> (Int, String) {
+            opens += 1
+            let n = opens
+            let path = imagePath
+            if n == 1 {
+                openedWaiter?.resume()
+                openedWaiter = nil
+                if holdFirst && !released {
+                    await withCheckedContinuation { releaseWaiter = $0 }
+                }
+            }
+            return (n, path)
+        }
+
+        func waitForFirstOpen() async {
+            if opens >= 1 { return }
+            await withCheckedContinuation { openedWaiter = $0 }
+        }
+
+        func releaseFirstOpen() {
+            released = true
+            releaseWaiter?.resume()
+            releaseWaiter = nil
+        }
+
+        func recordClose() { closes += 1 }
+    }
+
+    private let state = State()
+
+    func configure(imagePath: String, holdFirstOpen: Bool) async {
+        await state.configure(imagePath: imagePath, holdFirst: holdFirstOpen)
+    }
+
+    func waitForFirstOpen() async { await state.waitForFirstOpen() }
+    func releaseFirstOpen() async { await state.releaseFirstOpen() }
+    func openCount() async -> Int { await state.opens }
+    func closeCount() async -> Int { await state.closes }
+
+    override func openFile(id: String, version: String, operation: OperationToken) async throws -> ObjectSnapshot {
+        let (index, path) = await state.beginOpen()
+        struct Payload: Encodable { let path: String; let nonce: String }
+        let json = String(decoding: try JSONEncoder().encode(Payload(path: path, nonce: "n-\(index)")), as: UTF8.self)
+        return ObjectSnapshot(generation: 1, json: json)
+    }
+
+    override func closeFile(nonce: String) async throws {
+        await state.recordClose()
     }
 }
