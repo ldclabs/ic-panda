@@ -868,7 +868,7 @@ private struct AddDomainWizardSheet: View {
             step = 2
             await onDone()
         } catch {
-            failure = CoreErrorMessage.message(error, context: .email)
+            failure = CoreErrorMessage.message(error)
         }
     }
 
@@ -883,7 +883,7 @@ private struct AddDomainWizardSheet: View {
             step = 3
             await onDone()
         } catch {
-            failure = CoreErrorMessage.message(error, context: .email)
+            failure = CoreErrorMessage.message(error)
         }
     }
 }
@@ -954,7 +954,7 @@ private struct CreateAliasSheet: View {
             await onCreated()
             dismiss()
         } catch {
-            failure = CoreErrorMessage.message(error, context: .email)
+            failure = CoreErrorMessage.message(error)
         }
     }
 }
@@ -1103,7 +1103,7 @@ private struct AssignDomainMemberSheet: View {
             await onDone()
             dismiss()
         } catch {
-            failure = CoreErrorMessage.message(error, context: .email)
+            failure = CoreErrorMessage.message(error)
         }
     }
 }

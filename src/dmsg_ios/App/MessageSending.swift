@@ -35,9 +35,11 @@ final class MessageSending {
     /// A local snapshot started after the ACK owns these rows again, including
     /// any newer edits. A snapshot started before the ACK cannot replace it.
     func loaded(channel: String, items: [MessageItem], since: UInt64) {
-        guard since == revision else { return }
+        guard since == revision, let count = confirmed[channel]?.count, count > 0 else { return }
         let sequences = Set(items.map(\.sequence))
         confirmed[channel]?.removeAll { sequences.contains($0.message.sequence) }
+        // The same stored page can now display a later edit instead of the ACK.
+        if confirmed[channel]?.count != count { revision &+= 1 }
     }
 
     func start(channel: String, item: OutgoingMessage,

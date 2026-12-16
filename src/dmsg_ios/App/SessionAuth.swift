@@ -152,7 +152,7 @@ extension SessionModel {
                 for entry in try incoming.list() where entry.accountHash == IncomingShares.accountHash(account) { try incoming.remove(entry) }
             }
             nearbyDiscoveryAccounts.remove(account)
-            files.setVaultBackupReceipt(nil, account: account)
+            try? files.setVaultBackupReceipt(nil, account: account)
             manualSyncAccounts.remove(account); syncIntroduced.remove(account); notificationSetupDismissed.remove(account); backupHintDismissed.remove(account)
             accountIdentities.removeValue(forKey: account)
             deviceLabels = deviceLabels.filter { !$0.key.hasPrefix(account + "/") }

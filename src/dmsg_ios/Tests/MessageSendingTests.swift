@@ -126,7 +126,9 @@ final class MessageSendingTests: XCTestCase {
         await waitUntil { !sender.contains("edit") }
         sender.loaded(channel: "channel", items: [message("original", 1, "old")], since: oldRevision)
         XCTAssertEqual(sender.messages(channel: "channel", stored: [message("original", 1, "old")]).first?.text, "edited")
-        sender.loaded(channel: "channel", items: [message("original", 1, "newer edit")], since: sender.revision)
+        let ackRevision = sender.revision
+        sender.loaded(channel: "channel", items: [message("original", 1, "newer edit")], since: ackRevision)
+        XCTAssertNotEqual(sender.revision, ackRevision, "Replacing an ACK must invalidate the timeline even for an unchanged local page")
         XCTAssertEqual(sender.messages(channel: "channel", stored: [message("original", 1, "newer edit")]).first?.text, "newer edit")
     }
 }

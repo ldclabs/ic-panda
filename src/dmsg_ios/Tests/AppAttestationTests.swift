@@ -6,6 +6,20 @@ import XCTest
 
 @MainActor
 final class AppAttestationTests: XCTestCase {
+    func testCancelledRequestStopsBeforeOpeningAnIdleAttestationKey() async throws {
+        let root = try file().deletingLastPathComponent()
+        let files = try PrivateFiles(base: root)
+        let apple = NativeApple()
+        let task = Task {
+            try await apple.preparePurchase(engine: MobileEngine(noHandle: .init()), files: files, account: "account")
+        }
+        task.cancel()
+        do {
+            try await task.value
+            XCTFail("Expected cancellation")
+        } catch is CancellationError {}
+    }
+
     private func file() throws -> URL {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

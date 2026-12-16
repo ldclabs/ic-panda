@@ -214,60 +214,48 @@ struct PrivateFiles: Sendable {
         root.appending(path: "state", directoryHint: .isDirectory).appending(path: name)
     }
 
-    private func readStateString(name: String) -> String? {
+    private func readStateString(name: String, legacyKey: String) -> String? {
         let url = privateStateFile(name: name)
-        guard let text = try? String(contentsOf: url, encoding: .utf8), !text.isEmpty else { return nil }
-        return text
+        if let text = try? String(contentsOf: url, encoding: .utf8), !text.isEmpty { return text }
+        guard let legacy = UserDefaults.standard.string(forKey: legacyKey), !legacy.isEmpty else { return nil }
+        // Retry migration on the next read if protected storage is unavailable.
+        try? writeStateString(legacy, name: name, legacyKey: legacyKey)
+        return legacy
     }
 
-    private func writeStateString(_ value: String?, name: String) {
+    private func writeStateString(_ value: String?, name: String, legacyKey: String) throws {
         let url = privateStateFile(name: name)
         if let value, !value.isEmpty {
-            let dir = url.deletingLastPathComponent()
-            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true,
-                                                     attributes: [.protectionKey: FileProtectionType.complete])
-            var protected = dir
+            var dir = url.deletingLastPathComponent()
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true,
+                                                    attributes: [.protectionKey: FileProtectionType.complete])
             var values = URLResourceValues(); values.isExcludedFromBackup = true
-            try? protected.setResourceValues(values)
-            try? Data(value.utf8).write(to: url, options: [.atomic, .completeFileProtection])
-        } else {
-            try? FileManager.default.removeItem(at: url)
+            try dir.setResourceValues(values)
+            try Data(value.utf8).write(to: url, options: [.atomic, .completeFileProtection])
+        } else if FileManager.default.fileExists(atPath: url.path) {
+            try FileManager.default.removeItem(at: url)
         }
+        UserDefaults.standard.removeObject(forKey: legacyKey)
     }
 
     func vaultBackupReceipt(account: String) -> String? {
         guard !account.isEmpty else { return nil }
-        let fileName = "vault-backup-" + IncomingShares.accountHash(account)
-        if let stored = readStateString(name: fileName) { return stored }
-        let legacyKey = "vault-backup-receipt-" + account
-        if let legacy = UserDefaults.standard.string(forKey: legacyKey), !legacy.isEmpty {
-            writeStateString(legacy, name: fileName)
-            UserDefaults.standard.removeObject(forKey: legacyKey)
-            return legacy
-        }
-        return nil
+        return readStateString(name: "vault-backup-" + IncomingShares.accountHash(account),
+                               legacyKey: "vault-backup-receipt-" + account)
     }
 
-    func setVaultBackupReceipt(_ id: String?, account: String) {
-        guard !account.isEmpty else { return }
-        UserDefaults.standard.removeObject(forKey: "vault-backup-receipt-" + account)
-        writeStateString(id, name: "vault-backup-" + IncomingShares.accountHash(account))
+    func setVaultBackupReceipt(_ id: String?, account: String) throws {
+        guard !account.isEmpty else { throw CocoaError(.fileWriteInvalidFileName) }
+        try writeStateString(id, name: "vault-backup-" + IncomingShares.accountHash(account),
+                             legacyKey: "vault-backup-receipt-" + account)
     }
 
     func autoFillIndexedSnapshot() -> String? {
-        if let stored = readStateString(name: "autofill-indexed-snapshot") { return stored }
-        let legacyKey = "autofill-indexed-snapshot"
-        if let legacy = UserDefaults.standard.string(forKey: legacyKey), !legacy.isEmpty {
-            writeStateString(legacy, name: "autofill-indexed-snapshot")
-            UserDefaults.standard.removeObject(forKey: legacyKey)
-            return legacy
-        }
-        return nil
+        readStateString(name: "autofill-indexed-snapshot", legacyKey: "autofill-indexed-snapshot")
     }
 
     func setAutoFillIndexedSnapshot(_ id: String?) {
-        UserDefaults.standard.removeObject(forKey: "autofill-indexed-snapshot")
-        writeStateString(id, name: "autofill-indexed-snapshot")
+        try? writeStateString(id, name: "autofill-indexed-snapshot", legacyKey: "autofill-indexed-snapshot")
     }
 
 }

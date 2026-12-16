@@ -26,6 +26,9 @@ private final class FramedAWDLBridge: @unchecked Sendable {
     private let onClose: (@Sendable () -> Void)?
     private var writerTask: Task<Void, Never>?
     private var closed = false
+    // One read is outstanding on the serial connection queue. Keep its buffer
+    // here so appending each fragment does not copy all the previous ones.
+    private var incoming = Data()
 
     init(connection: NWConnection, engine: MobileEngine, bridgeId: UInt64, queue: DispatchQueue, onClose: (@Sendable () -> Void)? = nil) {
         self.connection = connection
@@ -36,7 +39,7 @@ private final class FramedAWDLBridge: @unchecked Sendable {
     }
 
     func start(outgoing: Bool = false) {
-        queue.async {
+        queue.async { [self] in
             guard !self.closed else { return }
             self.connection.stateUpdateHandler = { [weak self] state in
                 guard let self else { return }
@@ -86,37 +89,28 @@ private final class FramedAWDLBridge: @unchecked Sendable {
         }
     }
 
-    private func receiveExact(count: Int, accumulated: Data = Data(), then completion: @escaping @Sendable (Data) -> Void) {
-        let remaining = count - accumulated.count
-        guard remaining > 0 else {
-            completion(accumulated)
-            return
-        }
+    private func receiveExact(count: Int, then completion: @escaping @Sendable (Data) -> Void) {
+        let remaining = count - incoming.count
         connection.receive(minimumIncompleteLength: 1, maximumLength: remaining) { [weak self] content, _, isComplete, error in
             guard let self, !self.closed else { return }
-            if error != nil {
+            guard error == nil, let content, !content.isEmpty else {
                 self.stop()
                 return
             }
-            guard let content, !content.isEmpty else {
-                self.stop()
+            if content.count == count {
+                completion(content)
                 return
             }
-            var buffer = accumulated
-            if buffer.isEmpty {
-                if content.count == count {
-                    completion(content)
-                    return
-                }
-                buffer = Data(capacity: count)
-            }
-            buffer.append(content)
-            if buffer.count == count {
-                completion(buffer)
+            if self.incoming.isEmpty { self.incoming.reserveCapacity(count) }
+            self.incoming.append(content)
+            if self.incoming.count == count {
+                let frame = self.incoming
+                self.incoming = Data()
+                completion(frame)
             } else if isComplete {
                 self.stop()
             } else {
-                self.receiveExact(count: count, accumulated: buffer, then: completion)
+                self.receiveExact(count: count, then: completion)
             }
         }
     }

@@ -143,10 +143,13 @@ final class ConversationTests: XCTestCase {
     }
 
     func testUnconfirmedSendStaysInlineAndKeepsTheNextDraft() {
-        let app = open(["--ui-channel-send", "--ui-channel-send-failure", "--ui-dark", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"])
+        let app = open(["--ui-channel-slow", "--ui-channel-send-failure", "--ui-dark", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"])
+        // Load a nonempty timeline before sending so a cached page cannot hide the queue.
+        XCTAssertTrue(app.descendants(matching: .any)["message.row.1"].waitForExistence(timeout: 5))
         let draft = composer(app)
         draft.tap(); draft.typeText("Message awaiting confirmation")
         app.buttons["message.send"].tap()
+        XCTAssertTrue(app.staticTexts["Message awaiting confirmation"].waitForExistence(timeout: 5))
         draft.tap(); draft.typeText("Keep my next draft")
         let nextDraft = draft.value as? String
         XCTAssertEqual(nextDraft?.trimmingCharacters(in: .whitespacesAndNewlines), "Keep my next draft")

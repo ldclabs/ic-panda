@@ -78,6 +78,18 @@ final class MailContactUITests: XCTestCase {
         }
     }
 
+    func testRetryShowsCommittedMailEvenWhenALaterPageFails() {
+        let app = launch(extra: ["--ui-mail-partial-sync"])
+        let retry = app.buttons["Retry"].firstMatch
+        XCTAssertTrue(retry.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["email.row.mail-in"].waitForExistence(timeout: 5))
+        let arrived = app.buttons["email.row.mail-screen"]
+        XCTAssertFalse(arrived.exists)
+        retry.tap()
+        XCTAssertTrue(arrived.waitForExistence(timeout: 5))
+        XCTAssertTrue(retry.exists)
+    }
+
     func testSwitchMessageWithinThreadAndReplyToThatMessage() {
         let app = launch(extra: ["--ui-mail-thread"])
         app.buttons["email.row.mail-in"].tap()

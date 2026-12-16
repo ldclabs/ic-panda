@@ -900,7 +900,7 @@ struct MessagesView: View {
     private func synchronizeMail() async {
         guard let engine = model.mailContactsEngine, mode == .email, !model.concealed else { return }
         let epoch = model.epoch
-        var shouldReload = loadedEmailKey != emailListKey
+        var shouldReload = loadedEmailKey != emailListKey || emailFailed
         do {
             struct SyncReport: Decodable { let changed: Bool? }
             let snap = try await engine.emailsSync()
@@ -914,6 +914,9 @@ struct MessagesView: View {
         } catch {
             guard epoch == model.epoch, mode == .email, !Task.isCancelled else { return }
             emailSyncFailed = true
+            // The core commits each page before fetching the next. A later failure
+            // must not hide committed mail, even if the next sync reports no changes.
+            shouldReload = true
         }
         if shouldReload { await loadEmails(syncRemote: false) }
         await model.notifications.refresh(model)

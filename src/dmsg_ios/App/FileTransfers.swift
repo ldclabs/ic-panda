@@ -101,7 +101,7 @@ final class FileTransfers {
     /// Reading the rows also wakes the watcher, so work queued elsewhere starts now.
     func load(_ model: SessionModel) async {
         await read(model)
-        if activeCount > 0 { wake() }
+        if loadFailed || activeCount > 0 { wake() }
     }
 
     /// The watcher reads here: a wake from its own read would never let it wait.
@@ -176,8 +176,13 @@ final class FileTransfers {
                 continue
             }
             await read(model)
-            guard let engine = model.engine, !Task.isCancelled else { return }
+            guard generation == stamp, let engine = model.engine, !Task.isCancelled else { return }
             if model.concealed { continue }
+            // An unreadable journal says nothing about whether the queue is empty.
+            if loadFailed {
+                guard await waitForWake(timeout: .seconds(1)) else { return }
+                continue
+            }
             let now = UInt64(Date.now.timeIntervalSince1970 * 1000), epoch = model.epoch
             // An explicitly delegated OS transfer owns its upload until it is
             // finalized or cancelled; do not race it with foreground uploading.
@@ -196,7 +201,6 @@ final class FileTransfers {
                         await model.loadFiles()
                         if completed { await model.loadCloudBackups(refresh: true) }
                     }
-                    wake()
                 }
             }
             if !handingOff, downloadWork == nil, backgroundUpload?.method != "GET", downloads.contains(where: { $0.stage != "done" && Self.due(error: $0.error, retryAt: $0.retryAt, now: now) }) {
@@ -206,9 +210,10 @@ final class FileTransfers {
                     guard generation == stamp else { return }
                     downloadWork = nil
                     if epoch == model.epoch, !Task.isCancelled { await model.loadCloudBackups(refresh: false); await model.loadFiles() }
-                    wake()
                 }
             }
+            // A running pass already schedules a one-second read. Waking again on
+            // completion would immediately repeat a pass that failed before recording progress.
             let timeout = nextWaitDuration(now: now, backgroundActive: backgroundUpload != nil)
             guard await waitForWake(timeout: timeout) else { return }
         }

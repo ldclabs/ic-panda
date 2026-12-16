@@ -1,8 +1,24 @@
 import XCTest
 import UIKit
+@preconcurrency import DMsgCore
 @testable import dMsg
 
 final class MessagingTests: XCTestCase {
+    @MainActor
+    func testControlRefreshReadsNewChannelTailInTheSamePass() async {
+        let engine = ChannelRefreshEngine(noHandle: .init())
+        let model = SessionModel()
+        model.installFixtures(SessionSnapshot(generation: 1, sequence: 1, state: "unlocked",
+            account: "040g2081040g2081040g", deviceId: "fixture-device", pendingSync: 0, conflicts: 0,
+            approvalsWaiting: 0, fastUnlock: false, loginExpiresAtMs: nil, loginRenewable: false,
+            passkeyAvailable: false, setupPending: false, lastSyncAtMs: nil, syncError: nil), items: [], engine: engine)
+        model.lifecycle = .active
+        XCTAssertEqual(model.channels.first?.news, false)
+        await model.checkChannels()
+        XCTAssertEqual(model.channels.first?.preview, "Latest message")
+        XCTAssertEqual(model.channels.first?.news, false)
+    }
+
     func testChannelCreationRetainsItsRequestForTheSameReviewedName() throws {
         let name = ConversationName(" 讨论组 ")
         let first = ChannelCreationAttempt(name: name, previous: nil)
@@ -285,4 +301,30 @@ final class MessagingTests: XCTestCase {
             XCTAssertNil(ChannelInvitationLink(URL(string: bad)!), bad)
         }
     }
+}
+
+private final class ChannelRefreshEngine: MobileEngine, @unchecked Sendable {
+    private let lock = NSLock()
+    private var news = false
+    private var preview = ""
+
+    override func readChannelControls(channel: String, operation: OperationToken) async throws {
+        lock.withLock { news = true }
+    }
+
+    override func readChannelTail(channel: String, operation: OperationToken) async throws {
+        lock.withLock { news = false; preview = "Latest message" }
+    }
+
+    override func channels() async throws -> ChannelPage {
+        lock.withLock {
+            ChannelPage(generation: 1, items: [ChannelItem(id: "fixture-channel", name: "Studio", unread: 1,
+                draft: "", preview: preview, lastAt: 1, muted: false, status: "active", canPublish: true,
+                canInvite: true, pendingSends: 0, readThrough: 0, news: news)])
+        }
+    }
+
+    override func blockedAccounts() async throws -> [String] { [] }
+
+    override func emailCounts() async throws -> ObjectSnapshot { ObjectSnapshot(generation: 1, json: "{}") }
 }

@@ -25,6 +25,12 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
         var emailKeyGeneration: UInt64 = ProcessInfo.processInfo.arguments.contains("--ui-mail-key-missing") ? 0 : 1
         func publish(rotate: Bool) { emailKeyGeneration = rotate ? emailKeyGeneration + 1 : max(1, emailKeyGeneration) }
         var read = false
+        private var syncAttempts = 0
+        func syncPartialMailbox() {
+            syncAttempts += 1
+            if syncAttempts == 2 { screened = "inbox" }
+        }
+
         private var firstDetailRead = true
         func beginDetailRead() -> Bool {
             defer { firstDetailRead = false }
@@ -132,7 +138,13 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
             (folder == nil || $0["folder"] as? String == folder) && ($0["subject"] as? String)?.localizedCaseInsensitiveContains(query) == true
         }.map { ["summary": $0, "score": 1] })
     }
-    override func emailsSync() async throws -> ObjectSnapshot { try snapshot([:]) }
+    override func emailsSync() async throws -> ObjectSnapshot {
+        if ProcessInfo.processInfo.arguments.contains("--ui-mail-partial-sync") {
+            await mailbox.syncPartialMailbox()
+            throw MobileError.Failure(code: "NETWORK_UNAVAILABLE")
+        }
+        return try snapshot([:])
+    }
     override func emailCounts() async throws -> ObjectSnapshot {
         try snapshot(["inbox": 1, "inbox_unread": await mailbox.read ? 0 : 1, "archive": 0, "screener": 1, "sent": 2, "trash": 0])
     }

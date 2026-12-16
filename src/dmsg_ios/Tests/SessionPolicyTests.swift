@@ -185,6 +185,29 @@ final class SessionPolicyTests: XCTestCase {
         XCTAssertEqual(try LocalPreferences.read(at: paths.root).nearbyDiscoveryAccounts, ["first"])
     }
 
+    func testBackupReceiptMigrationKeepsTheOnlyCopyWhenStorageFails() throws {
+        let base = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let account = UUID().uuidString, key = "vault-backup-receipt-" + account
+        defer {
+            try? FileManager.default.removeItem(at: base)
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+        let files = try PrivateFiles(base: base)
+        let blocked = base.appending(path: "state")
+        try Data().write(to: blocked)
+        UserDefaults.standard.set("old", forKey: key)
+        XCTAssertEqual(files.vaultBackupReceipt(account: account), "old")
+        XCTAssertThrowsError(try files.setVaultBackupReceipt("new", account: account))
+        XCTAssertEqual(UserDefaults.standard.string(forKey: key), "old")
+        try FileManager.default.removeItem(at: blocked)
+        XCTAssertEqual(files.vaultBackupReceipt(account: account), "old")
+        XCTAssertNil(UserDefaults.standard.string(forKey: key))
+        try files.setVaultBackupReceipt("new", account: account)
+        XCTAssertEqual(files.vaultBackupReceipt(account: account), "new")
+        try files.setVaultBackupReceipt(nil, account: account)
+        XCTAssertNil(files.vaultBackupReceipt(account: account))
+    }
+
     func testInlineAvatarsFromEarlierReleasesSurviveAQuietWrite() throws {
         let base = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: base) }

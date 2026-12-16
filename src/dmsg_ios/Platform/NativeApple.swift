@@ -72,8 +72,8 @@ final class NativeApple {
                     removed.continuation.resume()
                 }
             }
-            try Task.checkCancellation()
         }
+        try Task.checkCancellation()
     }
 
     private func withKey<T>(engine: MobileEngine, files: PrivateFiles, account: String,

@@ -74,7 +74,7 @@ struct ConversationView: View {
         var shown: [MessageItem] = []
         var rows: [ConversationRow] = []
         var references: [UInt64: MessageItem] = [:]
-        var pending: [OutgoingMessage] = []
+        var received: Set<String> = []
         var readWatermark: UInt64?
         var signature = 0
     }
@@ -88,10 +88,8 @@ struct ConversationView: View {
         var hasher = Hasher()
         hasher.combine(channel.id)
         hasher.combine(messages)
-        hasher.combine(outbox)
         hasher.combine(model.messageSending.revision)
         hasher.combine(model.blockedAccounts)
-        hasher.combine(hasAfter)
         hasher.combine(model.session?.account)
         return hasher.finalize()
     }
@@ -102,14 +100,13 @@ struct ConversationView: View {
         let shown = merged.filter { !model.blockedAccounts.contains($0.account) }
         // A verified local copy can arrive before the original send's ACK.
         let received = Set(merged.filter { $0.account == own }.map(\.id))
-        let pending = hasAfter ? [] : model.messageSending.items(channel: channel.id, stored: outbox, received: received)
         let rows = ConversationTimeline.rows(shown)
         let references = Dictionary(merged.map { ($0.sequence, $0) }, uniquingKeysWith: { _, next in next })
         return TimelineCache(
             shown: shown,
             rows: rows,
             references: references,
-            pending: pending,
+            received: received,
             readWatermark: merged.last?.sequence,
             signature: signature
         )
@@ -136,7 +133,8 @@ struct ConversationView: View {
         let sig = timelineSignature
         let currentTimeline = timeline.signature == sig ? timeline : computeTimeline(signature: sig)
         let shown = currentTimeline.shown
-        let pending = currentTimeline.pending
+        // Enqueue, attempts and failures change independently of confirmed history.
+        let pending = hasAfter ? [] : model.messageSending.items(channel: channel.id, stored: outbox, received: currentTimeline.received)
         let rows = currentTimeline.rows
         let references = currentTimeline.references
         let last = shown.last
@@ -276,7 +274,7 @@ struct ConversationView: View {
                 .onChange(of: sig) { _, _ in
                     rebuildTimeline()
                 }
-                .onChange(of: model.messageSending.revision) { _, _ in
+                .onChange(of: model.messageSending.lastConfirmation?.at) { _, _ in
                     if let confirmation = model.messageSending.lastConfirmation, confirmation.channel == channel.id {
                         MessageTiming.record(.ackVisible, since: confirmation.at)
                     }

@@ -227,11 +227,16 @@ struct ConversationComposer: View {
     }
 
     private func pasteImage() async {
-        guard let image = UIPasteboard.general.image else { return }
-        let captured = await Task.detached(priority: .userInitiated) {
-            Result { try PhotoImport.capturedPhoto(image, at: .now) }
-        }.value
-        await attach(captured)
+        await importing {
+            guard let image = UIPasteboard.general.image else { return }
+            let epoch = model.epoch
+            let copy = try await Task.detached(priority: .userInitiated) {
+                try PhotoImport.capturedPhoto(image, at: .now)
+            }.value
+            defer { copy.finish() }
+            guard epoch == model.epoch, !Task.isCancelled else { return }
+            try await attach(url: copy.file)
+        }
     }
 
     private func attach(url: URL) async throws {

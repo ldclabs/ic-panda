@@ -101,7 +101,7 @@ struct VaultBackupView: View {
                                 error = String(
                                     localized: "No import was committed. Choose the backup again.")
                             }
-                            model.files?.setVaultBackupReceipt(nil, account: owner)
+                            try? model.files?.setVaultBackupReceipt(nil, account: owner)
                         }
                     }
                 }
@@ -480,14 +480,17 @@ struct VaultBackupView: View {
 
     private func commit(_ digest: String) {
         run { engine, turn in
-            model.files?.setVaultBackupReceipt(id, account: owner)
+            try check(turn)
+            guard let files = model.files else { throw MobileError.Failure(code: "LOCAL_STORAGE_UNAVAILABLE") }
+            let account = owner
+            try files.setVaultBackupReceipt(id, account: account)
             let value: BackupResult = try model.decode(
                 try await engine.vaultBackupCommit(
                     id: id, digest: digest, items: picks.sorted(), folder: folder))
             try check(turn)
             result = value
             step = .done
-            model.files?.setVaultBackupReceipt(nil, account: owner)
+            try? files.setVaultBackupReceipt(nil, account: account)
             _ = await model.updateSession()
             await model.loadVault()
             if value.files > 0 { await model.loadFiles(quiet: true) }

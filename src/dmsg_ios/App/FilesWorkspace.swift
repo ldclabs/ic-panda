@@ -175,6 +175,8 @@ extension SessionModel {
         if uiTesting { return try backupFileFixture(file) }
         #endif
         guard let engine else { throw CancellationError() }
+        // The core can persist a job even if the originating view is gone by the time it returns.
+        defer { if Task.isCancelled && stamp == epoch { fileTransfers.wake() } }
         let snapshot = explicitRevision
             ? try await engine.backupFileRevision(id: file.id, version: file.current)
             : try await engine.backupFile(id: file.id, expectedVersion: file.current)
@@ -196,6 +198,7 @@ extension SessionModel {
         if let files,
            let available = try files.root.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage,
            available < Int64(clamping: backup.bytes) + 8 * 1024 * 1024 { throw CocoaError(.fileWriteOutOfSpace) }
+        defer { if Task.isCancelled && stamp == epoch { fileTransfers.wake() } }
         _ = try await coreOperation { try await engine.restoreBackup(upload: backup.id, folder: folder, operation: $0) }
         guard stamp == epoch, !Task.isCancelled else { throw CancellationError() }
         await fileTransfers.load(self)

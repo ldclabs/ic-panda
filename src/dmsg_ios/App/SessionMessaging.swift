@@ -306,55 +306,41 @@ extension SessionModel {
         guard let engine, unlocked, !concealed else { return }
         let current = epoch, now = ContinuousClock.now
         let due = channels.prefix(20).map(\.id).filter { channelChecked[$0].map { $0.duration(to: now) >= .seconds(60) } ?? true }
-        for id in due { channelChecked[id] = now }
-        if !due.isEmpty {
-            await withTaskGroup(of: Void.self) { group in
-                var iterator = due.makeIterator()
-                for _ in 0..<4 {
-                    guard let id = iterator.next() else { break }
-                    group.addTask { _ = try? await coreOperation { try await engine.readChannelControls(channel: id, operation: $0) } }
-                }
-                while await group.next() != nil {
-                    guard current == epoch, !Task.isCancelled else { group.cancelAll(); return }
-                    if let id = iterator.next() {
-                        group.addTask { _ = try? await coreOperation { try await engine.readChannelControls(channel: id, operation: $0) } }
-                    }
-                }
+        await withTaskGroup(of: Void.self) { group in
+            for (index, id) in due.enumerated() {
+                if index >= 4 { await group.next() }
+                guard current == epoch, !Task.isCancelled else { group.cancelAll(); return }
+                channelChecked[id] = now
+                group.addTask { _ = try? await coreOperation { try await engine.readChannelControls(channel: id, operation: $0) } }
             }
-            guard current == epoch, !Task.isCancelled else { return }
         }
-        await readChannelsAhead(reloadAfter: false)
+        // The control reads update the core. Only a fresh list tells us which tails to fetch.
         guard current == epoch, !Task.isCancelled else { return }
         await loadChannels()
+        guard current == epoch, !Task.isCancelled else { return }
+        await readChannelsAhead()
     }
 
     /// While on screen, a conversation with news that is not muted has its
     /// latest page read ahead, at most every 30 seconds.
-    private func readChannelsAhead(reloadAfter: Bool = true) async {
+    private func readChannelsAhead() async {
         guard let engine, unlocked, !concealed, isForeground else { return }
         let current = epoch, now = ContinuousClock.now
         let due = channels.filter { channel in
             channel.news && !channel.muted && channel.id != activeChannel
                 && (channelReadAhead[channel.id].map { $0.duration(to: now) >= .seconds(30) } ?? true)
         }
-        let batch = Array(due.prefix(8))
-        guard !batch.isEmpty else { return }
-        for channel in batch { channelReadAhead[channel.id] = now }
+        guard !due.isEmpty else { return }
         await withTaskGroup(of: Void.self) { group in
-            var iterator = batch.makeIterator()
-            for _ in 0..<4 {
-                guard let channel = iterator.next() else { break }
-                group.addTask { _ = try? await coreOperation { try await engine.readChannelTail(channel: channel.id, operation: $0) } }
-            }
-            while await group.next() != nil {
+            for (index, channel) in due.prefix(8).enumerated() {
+                if index >= 4 { await group.next() }
                 guard current == epoch, !Task.isCancelled else { group.cancelAll(); return }
-                if let channel = iterator.next() {
-                    group.addTask { _ = try? await coreOperation { try await engine.readChannelTail(channel: channel.id, operation: $0) } }
-                }
+                channelReadAhead[channel.id] = now
+                group.addTask { _ = try? await coreOperation { try await engine.readChannelTail(channel: channel.id, operation: $0) } }
             }
         }
         guard current == epoch, !Task.isCancelled else { return }
-        if reloadAfter { await loadChannels() }
+        await loadChannels()
     }
 
     private func hintChannelConnected() async {

@@ -46,6 +46,7 @@ struct FullscreenFilePreviewView: View {
     @State private var showChrome = true
     @State private var loadTask: Task<Void, Never>?
     @State private var prefetchTask: Task<Void, Never>?
+    @State private var copyTask: Task<Void, Never>?
     @State private var activeEpoch: UInt64 = 0
 
     @State private var detailFile: LibraryFile?
@@ -179,6 +180,7 @@ struct FullscreenFilePreviewView: View {
         }
         .onChange(of: activeID) { _, _ in
             shareTask?.cancel()
+            copyTask?.cancel()
             model.activity()
             markdownMode = .reading
             showChrome = true
@@ -335,16 +337,20 @@ struct FullscreenFilePreviewView: View {
                                   let engine = model.engine,
                                   let targetVersion = version ?? item.libraryFile?.current {
                             let epoch = model.epoch
-                            Task {
+                            let change = UIPasteboard.general.changeCount
+                            copyTask?.cancel()
+                            copyTask = Task {
                                 do {
                                     let opened = try await OpenedFile.open(id: id, version: targetVersion, engine: engine)
                                     defer { opened.close() }
+                                    try Task.checkCancellation()
                                     let data = try await Task.detached(priority: .userInitiated) { try Data(contentsOf: opened.url) }.value
-                                    guard epoch == model.epoch, !model.concealed else { return }
+                                    guard !Task.isCancelled, epoch == model.epoch, !model.concealed,
+                                          activeID == item.id, change == UIPasteboard.general.changeCount else { return }
                                     model.clipboard.copy(data, type: UTType(mimeType: mime) ?? .image)
                                     model.notice = String(localized: "Copied")
                                 } catch {
-                                    if epoch == model.epoch { model.reportFileError(error) }
+                                    if !Task.isCancelled, epoch == model.epoch { model.reportFileError(error) }
                                 }
                             }
                         }
@@ -596,6 +602,8 @@ struct FullscreenFilePreviewView: View {
         loadTask = nil
         prefetchTask?.cancel()
         prefetchTask = nil
+        copyTask?.cancel()
+        copyTask = nil
         previewCache.removeAll()
         previewCacheOrder.removeAll()
         loaded = .loading
@@ -605,7 +613,7 @@ struct FullscreenFilePreviewView: View {
 
     private func cacheContent(_ content: LoadedContent, for id: String) {
         switch content {
-        case .loading, .error: return
+        case .loading, .error, .fallback: return
         default: break
         }
         previewCache[id] = content
@@ -624,6 +632,7 @@ struct FullscreenFilePreviewView: View {
         loadedForID = item.id
         if let cached = previewCache[item.id] {
             loaded = cached
+            cacheContent(cached, for: item.id)
             scheduleNeighborPrefetch(epoch: model.epoch)
             return
         }
