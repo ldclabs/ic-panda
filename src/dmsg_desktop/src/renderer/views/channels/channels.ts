@@ -58,6 +58,18 @@ export function arrange(channels: any[], me: string | undefined, pins: readonly 
   return { live, other }
 }
 
+const listDateFormats = new Map<string, Intl.DateTimeFormat>()
+const listRelativeFormats = new Map<string, Intl.RelativeTimeFormat>()
+function cachedFormat<T>(map: Map<string, T>, key: string, make: () => T): T {
+  let fmt = map.get(key)
+  if (!fmt) {
+    if (map.size > 64) map.clear()
+    fmt = make()
+    map.set(key, fmt)
+  }
+  return fmt
+}
+
 /**
  * When a channel was last active, as its list row says it: the time today,
  * yesterday in words, the weekday within a week, else the date.
@@ -65,10 +77,13 @@ export function arrange(channels: any[], me: string | undefined, pins: readonly 
 export function listTime(at: number, now: number, locale: string): string {
   const day = (ms: number) => new Date(new Date(ms).toDateString()).getTime()
   const days = Math.round((day(now) - day(at)) / 86_400_000)
-  if (days <= 0) return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(at)
-  if (days === 1) return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(-1, 'day')
-  if (days < 7) return new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(at)
-  return new Intl.DateTimeFormat(locale, { month: 'numeric', day: 'numeric', ...(new Date(at).getFullYear() === new Date(now).getFullYear() ? {} : { year: '2-digit' }) }).format(at)
+  if (days <= 0) return cachedFormat(listDateFormats, `t:${locale}`, () => new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' })).format(at)
+  if (days === 1) return cachedFormat(listRelativeFormats, locale, () => new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })).format(-1, 'day')
+  if (days < 7) return cachedFormat(listDateFormats, `w:${locale}`, () => new Intl.DateTimeFormat(locale, { weekday: 'short' })).format(at)
+  const sameYear = new Date(at).getFullYear() === new Date(now).getFullYear()
+  return cachedFormat(listDateFormats, `${sameYear ? 'md' : 'mdy'}:${locale}`, () =>
+    new Intl.DateTimeFormat(locale, { month: 'numeric', day: 'numeric', ...(sameYear ? {} : { year: '2-digit' }) })
+  ).format(at)
 }
 
 /** The first message of someone else after what this account had read when the channel opened. */
@@ -137,9 +152,12 @@ export function ordered(ledger: any): any[] {
 }
 
 /** Messages in days: each day's key (local date) and its messages, oldest first. */
-export function days<T extends { stored_at: number }>(messages: T[]): { day: string; at: number; messages: T[] }[] {
+export function days<T extends { stored_at: number; seq?: number }>(messages: T[]): { day: string; at: number; messages: T[] }[] {
   const groups: { day: string; at: number; messages: T[] }[] = []
-  for (const message of [...messages].sort((a, b) => a.stored_at - b.stored_at)) {
+  const orderedMessages = [...messages].sort((a, b) =>
+    (typeof a.seq === 'number' && typeof b.seq === 'number' ? a.seq - b.seq : 0) || (a.stored_at - b.stored_at)
+  )
+  for (const message of orderedMessages) {
     const date = new Date(message.stored_at)
     const day = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
     const last = groups.at(-1)

@@ -719,3 +719,41 @@ export function stripePortalAllowed(url: string): boolean {
 export const APPROVAL_MAIN_ROUTES = new Set([
   '/login', '/approvals', '/reminders', '/settings/session', '/settings/security', '/settings/devices', '/plan', '/plan?tab=payments'
 ])
+
+/** Least-privilege RPC allowlist for the dedicated approval window. */
+export const APPROVAL_METHODS = new Set([
+  'daemon/status',
+  'session/unlock',
+  'session/login_result',
+  'approval/show',
+  'approval/quote',
+  'approval/list',
+  'attest/readiness',
+  'wallet/readiness',
+  'wallet/assets',
+  'agent/ids',
+  'plan/assets',
+  'plan/catalog',
+  'device/formal_approve'
+])
+
+/** Normalize an untrusted file name to a single safe path segment. */
+export function safeFileName(name: unknown, fallback = 'file'): string {
+  const normalized = String(name ?? '').replaceAll('\\', '/').replace(/[\x00-\x1f\x7f]/g, '')
+  const segment = normalized.split('/').filter(Boolean).pop()?.trim() ?? ''
+  return !segment || /^\.+$/.test(segment) ? fallback : segment
+}
+
+const ALWAYS_ALLOWED_PERMISSIONS = new Set(['clipboard-sanitized-write', 'fullscreen'])
+
+/** Default-deny Electron permission check: only video on the main window top frame and minimal UI permissions. */
+export function allowPermissionCheck(permission: string, isMainWindowMainFrame: boolean, mediaType?: string): boolean {
+  if (ALWAYS_ALLOWED_PERMISSIONS.has(permission)) return true
+  return permission === 'media' && isMainWindowMainFrame && mediaType === 'video'
+}
+
+/** Default-deny Electron permission request: only video on the main window top frame and minimal UI permissions. */
+export function allowPermissionRequest(permission: string, isMainWindowMainFrame: boolean, mediaTypes?: readonly string[]): boolean {
+  if (ALWAYS_ALLOWED_PERMISSIONS.has(permission)) return true
+  return permission === 'media' && isMainWindowMainFrame && Array.isArray(mediaTypes) && mediaTypes.length === 1 && mediaTypes[0] === 'video'
+}

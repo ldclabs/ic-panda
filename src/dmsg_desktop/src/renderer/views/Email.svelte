@@ -226,7 +226,7 @@
       return
     }
     const resolved: Record<string, string> = {}
-    for (const account of accounts) {
+    await Promise.all(accounts.map(async (account) => {
       try {
         const hits = await call<any[]>('contacts/search', { query: account, filter: 'dmsg', limit: 5 })
         const dmsg = hits?.find((hit) => hit?.entry?.record?.dmsg?.account_id?.toLowerCase() === account.toLowerCase())?.entry?.record?.dmsg
@@ -237,7 +237,7 @@
       } catch {
         // Reader stays available when contacts search is unavailable.
       }
-    }
+    }))
     if (alive && unlocked && seq === handleSeq && detail?.summary?.email_id === emailId) {
       contactHandles = resolved
     }
@@ -262,6 +262,11 @@
   const selectableItems = $derived(items.filter(isSelectable))
   const allSelectableChosen = $derived(selectableItems.length > 0 && chosen.size === Math.min(MAX_EMAIL_BATCH, selectableItems.length))
   const selection = $derived(summarizeSelection(items, chosen))
+  const batchIds = $derived(selection.items.map(row => row.email_id))
+  const batchRestore = $derived(selection.canRestore && !selection.canArchive)
+  const batchReadLabel = $derived(selection.preferMarkRead ? t('markRead') : t('emailMarkUnread'))
+  const batchFilingLabel = $derived(batchRestore ? t(folder === 'trash' && selection.items.every(r => r.source === 'sent') ? 'restore' : 'emailMoveToInbox') : t('archive'))
+  const batchStarLabel = $derived(selection.preferStar ? t('star') : t('unstar'))
   const anyWorking = $derived(busy || batchBusy)
 
   const screenerPercent = $derived(
@@ -1064,14 +1069,15 @@
 
   $effect(() => {
     if (!unlocked) return
-    void folder
-    void query
+    const currentFolder = folder
+    const currentQuery = query
+    let timer: ReturnType<typeof setTimeout> | undefined
     untrack(() => {
+      const searchChanged = currentQuery !== previousSearch
       pageSize = 100
       hasMore = false
-      items = []
-      if (query !== previousSearch) {
-        previousSearch = query
+      if (searchChanged) {
+        previousSearch = currentQuery
         clearSelection()
         resetThread()
         openingLink = ''
@@ -1080,9 +1086,16 @@
         explicitRead = null
         allowRemoteImages = false
         reading = false
+        if (currentQuery.trim()) {
+          timer = setTimeout(() => { if (alive && unlocked && folder === currentFolder && query === currentQuery) void reloadLocal() }, 150)
+          return
+        }
+      } else {
+        items = []
       }
       void reloadLocal()
     })
+    return () => clearTimeout(timer)
   })
 
   $effect(() => {
@@ -1353,14 +1366,13 @@
               <button type="button" class={buttonClass('ghost', 'xs')} disabled={anyWorking} onclick={clearSelection} data-testid="email-batch-done">{t('done')}</button>
             </div>
             {#if selection.count > 0}
-              {@const ids = selection.items.map(row => row.email_id)}
               <div class="flex flex-wrap items-center gap-1" role="group" aria-label={t('moreActions')}>
                 {#if folder === 'screener'}
                   <button
                     type="button"
                     class={buttonClass('subtle', 'xs')}
                     disabled={anyWorking || !selection.canScreenerAllow}
-                    onclick={() => runBatchScreener(ids, 'allow')}
+                    onclick={() => runBatchScreener(batchIds, 'allow')}
                     data-testid="email-batch-screener-allow"
                   >
                     <Icon name="check" />
@@ -1377,49 +1389,45 @@
                     {t('remove')}
                   </button>
                 {:else}
-                  {@const readTitle = selection.preferMarkRead ? t('markRead') : t('emailMarkUnread')}
-                  <Tooltip content={readTitle}>
+                  <Tooltip content={batchReadLabel}>
                     {#snippet children(props)}
                       <button
                         {...props}
                         type="button"
                         class={iconButtonClass('secondary', 'md')}
                         disabled={anyWorking || (!selection.canRead && !selection.canUnread)}
-                        aria-label={readTitle}
-                        onclick={() => runBatchMark(ids, { read: selection.preferMarkRead })}
+                        aria-label={batchReadLabel}
+                        onclick={() => runBatchMark(batchIds, { read: selection.preferMarkRead })}
                         data-testid="email-batch-read"
                       >
                         <Icon name="mail" />
                       </button>
                     {/snippet}
                   </Tooltip>
-                  {@const restoreBatch = selection.canRestore && !selection.canArchive}
-                  {@const filingBatchLabel = restoreBatch ? t(folder === 'trash' && selection.items.every(r => r.source === 'sent') ? 'restore' : 'emailMoveToInbox') : t('archive')}
-                  <Tooltip content={filingBatchLabel}>
+                  <Tooltip content={batchFilingLabel}>
                     {#snippet children(props)}
                       <button
                         {...props}
                         type="button"
                         class={iconButtonClass('secondary', 'md')}
                         disabled={anyWorking || (!selection.canArchive && !selection.canRestore)}
-                        aria-label={filingBatchLabel}
-                        onclick={() => runBatchMark(ids, { folder: restoreBatch ? 'inbox' : 'archive' })}
+                        aria-label={batchFilingLabel}
+                        onclick={() => runBatchMark(batchIds, { folder: batchRestore ? 'inbox' : 'archive' })}
                         data-testid="email-batch-archive"
                       >
-                        <Icon name={restoreBatch ? 'unarchive' : 'archive'} />
+                        <Icon name={batchRestore ? 'unarchive' : 'archive'} />
                       </button>
                     {/snippet}
                   </Tooltip>
-                  {@const starTitle = selection.preferStar ? t('star') : t('unstar')}
-                  <Tooltip content={starTitle}>
+                  <Tooltip content={batchStarLabel}>
                     {#snippet children(props)}
                       <button
                         {...props}
                         type="button"
                         class={iconButtonClass('secondary', 'md')}
                         disabled={anyWorking || !selection.canStar}
-                        aria-label={starTitle}
-                        onclick={() => runBatchMark(ids, { starred: selection.preferStar })}
+                        aria-label={batchStarLabel}
+                        onclick={() => runBatchMark(batchIds, { starred: selection.preferStar })}
                         data-testid="email-batch-star"
                       >
                         <Icon name={selection.preferStar ? 'star' : 'starred'} class={!selection.preferStar && selection.canStar ? 'text-gem' : ''} />
@@ -1435,7 +1443,7 @@
                           class={iconButtonClass('secondary', 'md', 'text-danger')}
                           disabled={anyWorking || !selection.canTrash}
                           aria-label={t('moveToTrash')}
-                          onclick={() => runBatchMark(ids, { folder: 'trash' })}
+                          onclick={() => runBatchMark(batchIds, { folder: 'trash' })}
                           data-testid="email-batch-trash"
                         >
                           <Icon name="trash" />
@@ -1493,9 +1501,8 @@
 
         {#snippet emailRowMenu(entry: any)}
           {#if chosen.size > 1 && chosen.has(entry.email_id)}
-            {@const ids = selection.items.map(row => row.email_id)}
             {#if folder === 'screener'}
-              <ContextMenu.Item class={menuItemClass} disabled={anyWorking || !selection.canScreenerAllow} onSelect={() => runBatchScreener(ids, 'allow')}>
+              <ContextMenu.Item class={menuItemClass} disabled={anyWorking || !selection.canScreenerAllow} onSelect={() => runBatchScreener(batchIds, 'allow')}>
                 <span class="flex items-center gap-2"><Icon name="check" class="text-faint" />{t('emailScreenerAllowOnce')}</span>
               </ContextMenu.Item>
               <ContextMenu.Separator class="my-1 h-px bg-line" />
@@ -1504,33 +1511,33 @@
               </ContextMenu.Item>
             {:else}
               {#if selection.canRead}
-                <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => runBatchMark(ids, { read: true })}>
+                <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => runBatchMark(batchIds, { read: true })}>
                   <span class="flex items-center gap-2"><Icon name="mail" class="text-faint" />{t('markRead')}</span>
                 </ContextMenu.Item>
               {/if}
               {#if selection.canUnread}
-                <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => runBatchMark(ids, { read: false })}>
+                <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => runBatchMark(batchIds, { read: false })}>
                   <span class="flex items-center gap-2"><Icon name="mail" class="text-faint" />{t('emailMarkUnread')}</span>
                 </ContextMenu.Item>
               {/if}
               {#if selection.canStar}
-                <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => runBatchMark(ids, { starred: selection.preferStar })}>
-                  <span class="flex items-center gap-2"><Icon name={selection.preferStar ? 'star' : 'starred'} class="text-faint" />{selection.preferStar ? t('star') : t('unstar')}</span>
+                <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => runBatchMark(batchIds, { starred: selection.preferStar })}>
+                  <span class="flex items-center gap-2"><Icon name={selection.preferStar ? 'star' : 'starred'} class="text-faint" />{batchStarLabel}</span>
                 </ContextMenu.Item>
               {/if}
               {#if selection.canArchive}
-                <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => runBatchMark(ids, { folder: 'archive' })}>
+                <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => runBatchMark(batchIds, { folder: 'archive' })}>
                   <span class="flex items-center gap-2"><Icon name="archive" class="text-faint" />{t('archive')}</span>
                 </ContextMenu.Item>
               {/if}
               {#if selection.canRestore}
-                <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => runBatchMark(ids, { folder: 'inbox' })}>
+                <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => runBatchMark(batchIds, { folder: 'inbox' })}>
                   <span class="flex items-center gap-2"><Icon name="unarchive" class="text-faint" />{t('emailMoveToInbox')}</span>
                 </ContextMenu.Item>
               {/if}
               {#if selection.canTrash}
                 <ContextMenu.Separator class="my-1 h-px bg-line" />
-                <ContextMenu.Item class={cn(menuItemClass, 'text-danger')} disabled={anyWorking} onSelect={() => runBatchMark(ids, { folder: 'trash' })}>
+                <ContextMenu.Item class={cn(menuItemClass, 'text-danger')} disabled={anyWorking} onSelect={() => runBatchMark(batchIds, { folder: 'trash' })}>
                   <span class="flex items-center gap-2"><Icon name="trash" />{t('moveToTrash')}</span>
                 </ContextMenu.Item>
               {/if}
@@ -1686,89 +1693,69 @@
                     data-testid={`email-quick-${item.email_id}`}
                   >
                     {#if isScreener(item)}
-                      <Tooltip content={t('emailScreenerAllowOnce')}>
-                        {#snippet children(props)}
-                          <button
-                            {...props}
-                            type="button"
-                            class={iconButtonClass('ghost', 'md', 'size-7')}
-                            disabled={anyWorking}
-                            aria-label={t('emailScreenerAllowOnce')}
-                            onclick={(event) => { event.stopPropagation(); void decideScreener('allow', false, item.email_id) }}
-                            data-testid={`email-quick-allow-${item.email_id}`}
-                          >
-                            <Icon name="check" />
-                          </button>
-                        {/snippet}
-                      </Tooltip>
-                      <Tooltip content={t('remove')}>
-                        {#snippet children(props)}
-                          <button
-                            {...props}
-                            type="button"
-                            class={iconButtonClass('ghost', 'md', 'size-7 text-danger')}
-                            disabled={anyWorking}
-                            aria-label={t('remove')}
-                            onclick={(event) => { event.stopPropagation(); decision = { id: item.email_id, sender: displaySender(item), action: 'delete' } }}
-                            data-testid={`email-quick-delete-${item.email_id}`}
-                          >
-                            <Icon name="trash" />
-                          </button>
-                        {/snippet}
-                      </Tooltip>
+                      <button
+                        type="button"
+                        class={iconButtonClass('ghost', 'md', 'size-7')}
+                        disabled={anyWorking}
+                        aria-label={t('emailScreenerAllowOnce')}
+                        title={t('emailScreenerAllowOnce')}
+                        onclick={(event) => { event.stopPropagation(); void decideScreener('allow', false, item.email_id) }}
+                        data-testid={`email-quick-allow-${item.email_id}`}
+                      >
+                        <Icon name="check" />
+                      </button>
+                      <button
+                        type="button"
+                        class={iconButtonClass('ghost', 'md', 'size-7 text-danger')}
+                        disabled={anyWorking}
+                        aria-label={t('remove')}
+                        title={t('remove')}
+                        onclick={(event) => { event.stopPropagation(); decision = { id: item.email_id, sender: displaySender(item), action: 'delete' } }}
+                        data-testid={`email-quick-delete-${item.email_id}`}
+                      >
+                        <Icon name="trash" />
+                      </button>
                     {:else}
                       {#if canMarkRead(item)}
                         {@const readLabel = item.read ? t('emailMarkUnread') : t('markRead')}
-                        <Tooltip content={readLabel}>
-                          {#snippet children(props)}
-                            <button
-                              {...props}
-                              type="button"
-                              class={iconButtonClass(item.read ? 'ghost' : 'subtle', 'md', 'size-7')}
-                              disabled={anyWorking}
-                              aria-label={readLabel}
-                              onclick={(event) => { event.stopPropagation(); void markItem(item, { read: !item.read }) }}
-                              data-testid={`email-quick-read-${item.email_id}`}
-                            >
-                              <Icon name="mail" />
-                            </button>
-                          {/snippet}
-                        </Tooltip>
+                        <button
+                          type="button"
+                          class={iconButtonClass(item.read ? 'ghost' : 'subtle', 'md', 'size-7')}
+                          disabled={anyWorking}
+                          aria-label={readLabel}
+                          title={readLabel}
+                          onclick={(event) => { event.stopPropagation(); void markItem(item, { read: !item.read }) }}
+                          data-testid={`email-quick-read-${item.email_id}`}
+                        >
+                          <Icon name="mail" />
+                        </button>
                       {/if}
                       {#if canArchive(item)}
                         {@const moveLabel = filingLabelFor(item)}
-                        <Tooltip content={moveLabel}>
-                          {#snippet children(props)}
-                            <button
-                              {...props}
-                              type="button"
-                              class={iconButtonClass('ghost', 'md', 'size-7')}
-                              disabled={anyWorking}
-                              aria-label={moveLabel}
-                              onclick={(event) => { event.stopPropagation(); void markItem(item, { folder: restore ? 'inbox' : 'archive' }, { showUndo: true }) }}
-                              data-testid={`email-quick-archive-${item.email_id}`}
-                            >
-                              <Icon name={restore ? 'unarchive' : 'archive'} />
-                            </button>
-                          {/snippet}
-                        </Tooltip>
+                        <button
+                          type="button"
+                          class={iconButtonClass('ghost', 'md', 'size-7')}
+                          disabled={anyWorking}
+                          aria-label={moveLabel}
+                          title={moveLabel}
+                          onclick={(event) => { event.stopPropagation(); void markItem(item, { folder: restore ? 'inbox' : 'archive' }, { showUndo: true }) }}
+                          data-testid={`email-quick-archive-${item.email_id}`}
+                        >
+                          <Icon name={restore ? 'unarchive' : 'archive'} />
+                        </button>
                       {/if}
                       {#if canTrash(item)}
-                        <Tooltip content={t('moveToTrash')}>
-                          {#snippet children(props)}
-                            <button
-                              {...props}
-                              type="button"
-                              class={iconButtonClass('ghost', 'md', 'size-7 text-danger')}
-                              disabled={anyWorking}
-                              aria-label={t('moveToTrash')}
-                              onclick={(event) => { event.stopPropagation(); void markItem(item, { folder: 'trash' }, { showUndo: true }) }}
-                              data-testid={`email-quick-trash-${item.email_id}`}
-                            >
-                              <Icon name="trash" />
-                            </button>
-                          {/snippet}
-                        </Tooltip>
+                        <button
+                          type="button"
+                          class={iconButtonClass('ghost', 'md', 'size-7 text-danger')}
+                          disabled={anyWorking}
+                          aria-label={t('moveToTrash')}
+                          title={t('moveToTrash')}
+                          onclick={(event) => { event.stopPropagation(); void markItem(item, { folder: 'trash' }, { showUndo: true }) }}
+                          data-testid={`email-quick-trash-${item.email_id}`}
+                        >
+                          <Icon name="trash" />
+                        </button>
                       {/if}
                     {/if}
                   </div>
@@ -1787,14 +1774,13 @@
       <section bind:this={readingPane} tabindex="-1" aria-label={t('emailTitle')} class={cn('min-w-0 flex-1 flex-col overflow-y-auto bg-paper px-5 py-4 outline-none', compact && (!reading || selecting) ? 'hidden' : 'flex')} data-testid="email-detail-pane">
 
         {#if selecting}
-          {@const ids = selection.items.map(row => row.email_id)}
           <div class="m-auto grid max-w-md justify-items-center gap-4 text-center" data-testid="email-batch-pane">
             <Icon name="select" class="size-10 text-forest" />
             <p class="text-title-3 font-semibold text-ink tabular-nums">{t('nSelected', { n: selection.count })}</p>
             <div class="flex flex-wrap justify-center gap-2">
               {#if selection.count > 0}
                 {#if folder === 'screener'}
-                  <button type="button" class={buttonClass('primary', 'sm')} disabled={anyWorking || !selection.canScreenerAllow} onclick={() => runBatchScreener(ids, 'allow')}>
+                  <button type="button" class={buttonClass('primary', 'sm')} disabled={anyWorking || !selection.canScreenerAllow} onclick={() => runBatchScreener(batchIds, 'allow')}>
                     <Icon name="check" />{t('emailScreenerAllowOnce')}
                   </button>
                   <button type="button" class={buttonClass('danger', 'sm')} disabled={anyWorking || !selection.canScreenerDelete} onclick={() => (confirmBatchDelete = true)}>
@@ -1802,23 +1788,22 @@
                   </button>
                 {:else}
                   {#if selection.canRead || selection.canUnread}
-                    <button type="button" class={buttonClass('secondary', 'sm')} disabled={anyWorking} onclick={() => runBatchMark(ids, { read: selection.preferMarkRead })}>
-                      <Icon name="mail" />{selection.preferMarkRead ? t('markRead') : t('emailMarkUnread')}
+                    <button type="button" class={buttonClass('secondary', 'sm')} disabled={anyWorking} onclick={() => runBatchMark(batchIds, { read: selection.preferMarkRead })}>
+                      <Icon name="mail" />{batchReadLabel}
                     </button>
                   {/if}
                   {#if selection.canArchive || selection.canRestore}
-                    {@const restoreBatch = selection.canRestore && !selection.canArchive}
-                    <button type="button" class={buttonClass('secondary', 'sm')} disabled={anyWorking} onclick={() => runBatchMark(ids, { folder: restoreBatch ? 'inbox' : 'archive' })}>
-                      <Icon name={restoreBatch ? 'unarchive' : 'archive'} />{restoreBatch ? t('emailMoveToInbox') : t('archive')}
+                    <button type="button" class={buttonClass('secondary', 'sm')} disabled={anyWorking} onclick={() => runBatchMark(batchIds, { folder: batchRestore ? 'inbox' : 'archive' })}>
+                      <Icon name={batchRestore ? 'unarchive' : 'archive'} />{batchFilingLabel}
                     </button>
                   {/if}
                   {#if selection.canStar}
-                    <button type="button" class={buttonClass('secondary', 'sm')} disabled={anyWorking} onclick={() => runBatchMark(ids, { starred: selection.preferStar })}>
-                      <Icon name={selection.preferStar ? 'star' : 'starred'} />{selection.preferStar ? t('star') : t('unstar')}
+                    <button type="button" class={buttonClass('secondary', 'sm')} disabled={anyWorking} onclick={() => runBatchMark(batchIds, { starred: selection.preferStar })}>
+                      <Icon name={selection.preferStar ? 'star' : 'starred'} />{batchStarLabel}
                     </button>
                   {/if}
                   {#if selection.canTrash}
-                    <button type="button" class={buttonClass('danger', 'sm')} disabled={anyWorking} onclick={() => runBatchMark(ids, { folder: 'trash' })}>
+                    <button type="button" class={buttonClass('danger', 'sm')} disabled={anyWorking} onclick={() => runBatchMark(batchIds, { folder: 'trash' })}>
                       <Icon name="trash" />{t('moveToTrash')}
                     </button>
                   {/if}

@@ -99,4 +99,10 @@ test('errors are retryable, stale errors do not overwrite a new channel, and dev
   const dev = new UpdateSession({ enabled: false, channel: 'stable', changed() {}, find: async () => { throw new Error('Must not fetch') } })
   dev.changeChannel('beta')
   assert.deepEqual(await dev.check(), { kind: 'off' })
+  let fetched = false
+  const gated = new UpdateSession({ enabled: true, channel: 'stable', changed() {}, find: async () => { fetched = true; return null } })
+  gated.changeChannel('beta', false)
+  assert.equal(gated.channel, 'beta')
+  assert.equal(fetched, false)
+  assert.deepEqual(gated.state, { kind: 'idle' })
 })

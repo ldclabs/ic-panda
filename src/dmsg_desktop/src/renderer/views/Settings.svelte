@@ -3,8 +3,6 @@
   import { onMount, untrack } from 'svelte'
   import { display, watchDisplays, type Mode } from '../display.svelte'
   import Confirm from '../components/Confirm.svelte'
-  import CacheSettings from './CacheSettings.svelte'
-  import NotificationSettings from './NotificationSettings.svelte'
   import { RadioGroup } from 'bits-ui'
   import { appearances, isAppearance } from '../../shared/appearance'
   import { isLocale, localeNames, locales } from '../../shared/locales'
@@ -28,18 +26,7 @@
   import { settingsGroupsFor, type SettingsPage } from '../shell/nav'
   import LocalAccount from '../shell/LocalAccount.svelte'
   import { lock, unlock, unlocking } from '../shell/session'
-  import About from './About.svelte'
-  import Devices from './Devices.svelte'
-  import EmailSettings from './EmailSettings.svelte'
-  import FilesSettings from './files/FilesSettings.svelte'
-  import Legacy from './Legacy.svelte'
-  import LockSettings from './LockSettings.svelte'
-  import ShortcutSettings from './ShortcutSettings.svelte'
   import Moved from './Moved.svelte'
-  import Profile from './Profile.svelte'
-  import Security from './Security.svelte'
-  import Recovery from './Recovery.svelte'
-  import Feedback from './Feedback.svelte'
 
   /**
    * Settings in sections beside their list: this session, account security,
@@ -69,8 +56,14 @@
   let invite = $state.raw<BrowserInvite | null>(null)
   let candidates = $state<BrowserCandidate[]>([])
   let now = $state(Date.now())
-  onMount(() => { const clock = setInterval(() => { now = Date.now() }, 1000); return () => clearInterval(clock) })
   const syncStatus = $derived(syncState(status, now))
+  const needsClock = $derived(!!status?.syncing || syncStatus.coolingDown || !!syncStatus.retryAt || copiedUntil > now || !!invite)
+  $effect(() => {
+    if (!needsClock) return
+    now = Date.now()
+    const clock = setInterval(() => { now = Date.now() }, 1000)
+    return () => clearInterval(clock)
+  })
   let error = $state('')
   let actionBusy = $state(false)
   let applyingLanguage = $state('')
@@ -289,16 +282,16 @@
         {/if}
         {#if error}<Notice failure={error} tone="danger">{error}</Notice>{/if}
         {#if part === 'feedback'}
-          <Feedback {status} />
+          {#await import('./Feedback.svelte') then { default: Feedback }}<Feedback {status} />{/await}
         {:else if part === 'legacy'}
-          <Legacy {status} {go} />
+          {#await import('./Legacy.svelte') then { default: Legacy }}<Legacy {status} {go} />{/await}
         {:else if part === 'files'}
-          <FilesSettings />
-          {#if unlocked}{#key status.session}<CacheSettings {status} />{/key}{/if}
+          {#await import('./files/FilesSettings.svelte') then { default: FilesSettings }}<FilesSettings />{/await}
+          {#if unlocked}{#key status.session}{#await import('./CacheSettings.svelte') then { default: CacheSettings }}<CacheSettings {status} />{/await}{/key}{/if}
         {:else if part === 'notifications'}
-          <NotificationSettings {status} />
+          {#await import('./NotificationSettings.svelte') then { default: NotificationSettings }}<NotificationSettings {status} />{/await}
         {:else if part === 'shortcuts'}
-          <ShortcutSettings />
+          {#await import('./ShortcutSettings.svelte') then { default: ShortcutSettings }}<ShortcutSettings />{/await}
         {:else if part === 'appearance'}
           <Section title={t('languageAppearance')} description={t('languageAppearanceHint')} icon="system" testid="language-appearance">
             <Group>
@@ -325,7 +318,7 @@
             </Group>
           </Section>
         {:else if part === 'about'}
-          <About />
+          {#await import('./About.svelte') then { default: About }}<About />{/await}
         {:else if part === 'session' && local}
           <Section title={t('offlineAccount')} description={t('savedOnDevice')} icon="account" testid="local-settings">
             <div class="flex flex-wrap gap-2">
@@ -432,16 +425,18 @@
         {:else if !unlocked}
           <Locked {status} testid="settings-locked" />
         {:else if part === 'security'}
-          <LockSettings {status} />
-          <Security {status} {go} />
+          {#await Promise.all([import('./LockSettings.svelte'), import('./Security.svelte')]) then [{ default: LockSettings }, { default: Security }]}
+            <LockSettings {status} />
+            <Security {status} {go} />
+          {/await}
         {:else if part === 'recovery'}
-          <Recovery {status} />
+          {#await import('./Recovery.svelte') then { default: Recovery }}<Recovery {status} />{/await}
         {:else if part === 'devices'}
-          <Devices {status} {go} />
+          {#await import('./Devices.svelte') then { default: Devices }}<Devices {status} {go} />{/await}
         {:else if part === 'email'}
-          <EmailSettings {status} {go} />
+          {#await import('./EmailSettings.svelte') then { default: EmailSettings }}<EmailSettings {status} {go} />{/await}
         {:else}
-          {#key status.account}<Profile {status} />{/key}
+          {#key status.account}{#await import('./Profile.svelte') then { default: Profile }}<Profile {status} />{/await}{/key}
         {/if}
       </Page>{/key}
     </div>

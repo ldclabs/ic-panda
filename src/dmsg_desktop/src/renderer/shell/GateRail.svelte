@@ -36,10 +36,8 @@
     )
   }
   onMount(() => {
-    const timer = setInterval(() => { now = Date.now() }, 1000)
     readUpdate()
-    const off = onChange(['updates/changed'], readUpdate)
-    return () => { clearInterval(timer); off() }
+    return onChange(['updates/changed'], readUpdate)
   })
   const update = $derived(updateInfo?.state ?? null)
   const updateBusy = $derived(applyingUpdate || !!updateInfo?.applying)
@@ -90,6 +88,13 @@
   const sessionAction = $derived($unlocking ? t('unlocking') : unlocked ? t('lock') : step ? t(step.label) : '')
   const sessionHint = $derived([sessionLabel(session), sessionAction].filter(Boolean).join(' · '))
   const presentation = $derived(syncState({ ...status, syncing }, now))
+  const needsClock = $derived(!!status?.syncing || requested || presentation.coolingDown || !!presentation.retryAt)
+  $effect(() => {
+    if (!needsClock) return
+    now = Date.now()
+    const timer = setInterval(() => { now = Date.now() }, 1000)
+    return () => clearInterval(timer)
+  })
   const pending = $derived(presentation.pending)
   const failed = $derived(presentation.failed)
   const transient = $derived(presentation.transient)

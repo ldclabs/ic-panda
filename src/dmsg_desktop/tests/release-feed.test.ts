@@ -76,4 +76,11 @@ test('stable discovery passes the pinned bridge without accepting beta; invalid 
   await assert.rejects(limited.latest('beta', '1.2.2', 'darwin', 'arm64', signal), /HTTP 429/)
   await assert.rejects(limited.latest('beta', '1.2.2', 'darwin', 'arm64', signal), /rate limit/)
   assert.equal(calls, 1)
+  let pages = 0
+  const bounded = new ReleaseFeed(async () => {
+    pages++
+    return Response.json(Array.from({ length: 100 }, () => release('canisters-v3.1.6')))
+  })
+  assert.equal(await bounded.latest('beta', '1.2.2', 'darwin', 'arm64', signal), null)
+  assert.equal(pages, 5)
 })

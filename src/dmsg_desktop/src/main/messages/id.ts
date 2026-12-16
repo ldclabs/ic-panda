@@ -60,10 +60,6 @@ const text: Text = {
   updateAvailable: (version: string) => `dMsg ${version} tersedia`,
   updateDownloading: "Pembaruan diunduh di latar belakang; setelah selesai pilih Mulai Ulang untuk Memperbarui.",
   updateManual: "Salinan dMsg ini tidak dapat menginstal pembaruan sendiri. Unduh versi baru dari halaman rilisnya dan instal menimpa versi ini.",
-  requestWaiting: "Ada permintaan yang menunggu persetujuan Anda.",
-  eventsArrived: (n: number) => `Agen Anda menerima ${n} peristiwa baru.`,
-  agentMailArrived: (n: number) => `Agen Anda menerima ${n} surat baru.`,
-  refreshDue: "Langganan peristiwa agen perlu diperpanjang.",
   updateBlocked: "dMsg masih memiliki tugas yang belum selesai",
   updateBusy: (busy: string) => `Belum selesai: ${busy}. Coba lagi nanti atau mulai ulang untuk memperbarui sekarang. Tugas Anda telah disimpan dan akan dilanjutkan setelah Anda membuka kunci dMsg yang diperbarui.`,
   inFlightApprovals: (n: number) => `${n} permintaan yang disetujui dengan hasil yang belum selesai`,
@@ -99,11 +95,8 @@ const text: Text = {
   allow: "Izinkan",
   imageFile: "Gambar",
   newMessages: "Pesan saluran baru di dMsg.",
-  channelMessages: (n: number) => `${n} pesan baru`,
-  newLetter: "Surat baru tiba di dMsg.",
   pickPayerPem: "Pilih kunci PEM untuk membayar",
   pemFile: "Kunci PEM",
-  planEnds: (days: number, plan: string) => `Paket ${plan} Anda berakhir dalam ${days} hari. Perbarui di bagian Paket & nama.`
 }
 
 export default text

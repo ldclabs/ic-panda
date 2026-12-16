@@ -10,24 +10,29 @@
   let alive = true
   let stream: MediaStream | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
+  let scratchCanvas: HTMLCanvasElement | null = null
   let error = $state('')
   let loading = $state(true)
 
   function stop() {
     if (timer) clearTimeout(timer)
+    timer = undefined
     stream?.getTracks().forEach(track => track.stop())
     stream = null
+    scratchCanvas = null
     if (video) video.srcObject = null
   }
 
   async function frame() {
     if (!alive || !stream) return
-    if (video.readyState >= 2 && video.videoWidth) {
-      const canvas = document.createElement('canvas')
-      canvas.width = Math.min(1024, video.videoWidth)
-      canvas.height = Math.round(video.videoHeight * canvas.width / video.videoWidth)
+    if (document.visibilityState === 'visible' && video.readyState >= 2 && video.videoWidth) {
+      const width = Math.min(1024, video.videoWidth)
+      const height = Math.round(video.videoHeight * width / video.videoWidth)
+      const canvas = (scratchCanvas ??= document.createElement('canvas'))
+      if (canvas.width !== width) canvas.width = width
+      if (canvas.height !== height) canvas.height = height
       const context = canvas.getContext('2d')!
-      context.drawImage(video, 0, 0, canvas.width, canvas.height)
+      context.drawImage(video, 0, 0, width, height)
       try {
         await onImage(canvas.toDataURL('image/jpeg', 0.9).split(',')[1])
         stop()

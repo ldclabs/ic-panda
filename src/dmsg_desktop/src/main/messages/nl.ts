@@ -60,10 +60,6 @@ const text: Text = {
   updateAvailable: (version: string) => `dMsg ${version} is beschikbaar`,
   updateDownloading: "De update wordt op de achtergrond gedownload. Kies daarna opnieuw opstarten om de update te installeren.",
   updateManual: "Dit exemplaar van dMsg kan zelf geen updates installeren. Download de nieuwe versie van de releasepagina en installeer deze hierover.",
-  requestWaiting: "Er wacht een aanvraag op je goedkeuring.",
-  eventsArrived: (n: number) => `Nieuwe gebeurtenissen voor je agents: ${n}.`,
-  agentMailArrived: (n: number) => `Nieuwe brieven voor je agents: ${n}.`,
-  refreshDue: "Het abonnement op gebeurtenissen van een agent moet worden verlengd.",
   updateBlocked: "dMsg heeft nog onvoltooide taken",
   updateBusy: (busy: string) => `Nog niet voltooid: ${busy}. Probeer het later opnieuw of start nu opnieuw op om bij te werken. Je taken zijn opgeslagen en worden hervat nadat je de bijgewerkte dMsg ontgrendelt.`,
   inFlightApprovals: (n: number) => `Goedgekeurde verzoeken zonder bevestigde uitkomst: ${n}`,
@@ -99,11 +95,8 @@ const text: Text = {
   allow: "Toestaan",
   imageFile: "Afbeeldingen",
   newMessages: "Nieuwe kanaalberichten in dMsg.",
-  channelMessages: (n: number) => `Nieuwe berichten: ${n}`,
-  newLetter: "Er is een nieuwe brief aangekomen in dMsg.",
   pickPayerPem: "Kies de PEM-sleutel voor de betaling",
   pemFile: "PEM-sleutels",
-  planEnds: (days: number, plan: string) => `Resterende dagen van je ${plan}-abonnement: ${days}. Verleng het bij Abonnement en namen.`
 }
 
 export default text

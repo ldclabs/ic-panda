@@ -60,10 +60,6 @@ const text: Text = {
   updateAvailable: (version: string) => `有新版本 dMsg ${version} 可用`,
   updateDownloading: '更新正在背景下載，完成後選擇「重新啟動並更新」。',
   updateManual: '這份 dMsg 無法自行安裝更新。請從發佈頁下載新版本，覆蓋安裝目前版本。',
-  requestWaiting: '有請求等待你確認。',
-  eventsArrived: (n: number) => `Agent 收到 ${n} 條新事件。`,
-  agentMailArrived: (n: number) => `Agent 收到 ${n} 封新信件。`,
-  refreshDue: '有 Agent 的事件訂閱需要續訂。',
   updateBlocked: "dMsg 仍有操作未完成",
   updateBusy: (busy: string) => `未完成：${busy}。可以稍後再試，也可以先重新啟動並更新。工作已儲存，更新後解鎖 dMsg 會繼續處理。`,
   inFlightApprovals: (n: number) => `${n} 個已批准、結果尚未確定的請求`,
@@ -99,11 +95,8 @@ const text: Text = {
   allow: '允許',
   imageFile: '圖片',
   newMessages: 'dMsg 有新的頻道訊息。',
-  channelMessages: (n: number) => `${n} 條新訊息`,
-  newLetter: 'dMsg 有新來信。',
   pickPayerPem: '選擇用於付款的 PEM 金鑰',
   pemFile: 'PEM 金鑰',
-  planEnds: (days: number, plan: string) => `你的 ${plan} 方案將在 ${days} 天後到期，可在「方案與名稱」中續費。`
 }
 
 export default text

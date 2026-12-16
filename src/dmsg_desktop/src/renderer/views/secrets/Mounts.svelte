@@ -15,7 +15,7 @@
     validPath,
     type SourceItem
   } from './model'
-  import { call, bridge, size, errorText } from '../../rpc'
+  import { CallError, call, bridge, size, errorText } from '../../rpc'
   import { buttonClass } from '../../components/ui'
   import { t } from '../../i18n/index.svelte'
   import { workflowText as w } from './workflow-text'
@@ -455,7 +455,7 @@
         )}<Notice tone="warn"
           >{error.startsWith('FSKIT_')
             ? w(error)
-            : errorText(Error(error))}</Notice
+            : errorText(new CallError(error))}</Notice
         >{#if error === 'FSKIT_EXTENSION_DISABLED'}<button
             class={buttonClass('secondary')}
             onclick={settings}>{w('openSettings')}</button

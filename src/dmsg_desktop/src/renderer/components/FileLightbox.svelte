@@ -211,7 +211,7 @@
       const result = await bridge(() => window.dmsg.previewFile(item.source, REQUEST_ID))
       if (gen !== loadGeneration || !open) return
       if (result.kind === 'image') {
-        const blob = new Blob([result.bytes.slice()], { type: result.meta.mime || item.mime || 'application/octet-stream' })
+        const blob = new Blob([result.bytes as BlobPart], { type: result.meta.mime || item.mime || 'application/octet-stream' })
         const url = URL.createObjectURL(blob)
         currentObjectUrl = url
         loaded = { kind: 'image', meta: result.meta, url, bytes: result.bytes }
@@ -326,7 +326,7 @@
   /** The clipboard takes PNG or JPEG; other formats are re-encoded as PNG, at most 4096 px on a side. */
   async function clipboardImage(bytes: Uint8Array, mime: string): Promise<Uint8Array> {
     if (mime === 'image/png' || mime === 'image/jpeg' || mime === 'image/jpg') return bytes
-    const bitmap = await createImageBitmap(new Blob([bytes.slice()], { type: mime }))
+    const bitmap = await createImageBitmap(new Blob([bytes as BlobPart], { type: mime }))
     const scale = Math.min(1, 4096 / Math.max(bitmap.width, bitmap.height))
     const canvas = new OffscreenCanvas(Math.max(1, Math.round(bitmap.width * scale)), Math.max(1, Math.round(bitmap.height * scale)))
     canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
@@ -710,10 +710,10 @@
               }}
               onerror={onImageError}
               ondblclick={onImageDblClick}
-              style:width={naturalWidth ? `${naturalWidth * effectiveScale}px` : undefined}
-              style:height={naturalHeight ? `${naturalHeight * effectiveScale}px` : undefined}
-              style:transform={panX || panY ? `translate3d(${panX}px, ${panY}px, 0)` : undefined}
-              class="flex-none max-w-none select-none rounded-lg shadow-pop"
+              style:width={naturalWidth ? `${naturalWidth}px` : undefined}
+              style:height={naturalHeight ? `${naturalHeight}px` : undefined}
+              style:transform={`translate3d(${panX}px, ${panY}px, 0) scale(${effectiveScale})`}
+              class="flex-none max-w-none select-none rounded-lg shadow-pop will-change-transform"
               data-testid="lightbox-image"
             />
           </div>

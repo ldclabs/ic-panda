@@ -60,10 +60,6 @@ const text: Text = {
   updateAvailable: (version: string) => `Đã có dMsg ${version}`,
   updateDownloading: "Bản cập nhật sẽ tải trong nền. Sau đó chọn Khởi động lại để cập nhật.",
   updateManual: "Bản sao dMsg này không thể tự cài đặt các bản cập nhật. Tải xuống phiên bản mới từ trang phát hành và cài đặt nó trên phiên bản này.",
-  requestWaiting: "Một yêu cầu đang chờ sự chấp thuận của bạn.",
-  eventsArrived: (n: number) => `Tác tử của bạn nhận được ${n} sự kiện mới.`,
-  agentMailArrived: (n: number) => `Tác tử của bạn nhận được ${n} thư mới.`,
-  refreshDue: "Cần gia hạn đăng ký sự kiện của một tác tử.",
   updateBlocked: "dMsg vẫn còn tác vụ chưa hoàn tất",
   updateBusy: (busy: string) => `Chưa hoàn tất: ${busy}. Bạn có thể thử lại sau hoặc khởi động lại để cập nhật ngay. Các tác vụ đã được lưu và sẽ tiếp tục sau khi bạn mở khóa dMsg đã cập nhật.`,
   inFlightApprovals: (n: number) => `${n} yêu cầu đã duyệt chưa có kết quả xác nhận`,
@@ -99,11 +95,8 @@ const text: Text = {
   allow: "Cho phép",
   imageFile: "Hình ảnh",
   newMessages: "Tin nhắn kênh mới trong dMsg.",
-  channelMessages: (n: number) => `${n} tin nhắn mới`,
-  newLetter: "Một lá thư mới đã đến dMsg.",
   pickPayerPem: "Chọn khóa PEM dùng để thanh toán",
   pemFile: "Khóa PEM",
-  planEnds: (days: number, plan: string) => `Gói ${plan} còn ${days} ngày. Gia hạn tại mục Gói & tên.`
 }
 
 export default text

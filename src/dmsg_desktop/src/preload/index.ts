@@ -66,7 +66,7 @@ const api: DesktopBridge = {
       }
     }
     const paths = pasted.map(path)
-    return paths.every(Boolean)
+    return paths.length > 0 && paths.every(Boolean)
       ? unwrap(ipcRenderer.invoke('dmsg:files-add', folder, paths, false, true))
       : unwrap(ipcRenderer.invoke('dmsg:files-paste-image', folder))
   },

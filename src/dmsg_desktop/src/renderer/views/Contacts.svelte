@@ -266,16 +266,27 @@
     rulesError = failed?.status === 'rejected' ? errorText(failed.reason) : ''
   })
 
+  let previousQuery = ''
   $effect(() => {
-    void tab
-    void selectedGroup
-    void query
+    const currentTab = tab
+    const currentGroup = selectedGroup
+    const currentQuery = query
     if (!unlocked) return
-    loading = true
-    limit = 200
-    hits = []
-    reading = false
-    untrack(() => void refresh())
+    let timer: ReturnType<typeof setTimeout> | undefined
+    untrack(() => {
+      const searchChanged = currentQuery !== previousQuery
+      previousQuery = currentQuery
+      limit = 200
+      reading = false
+      if (searchChanged && currentQuery.trim()) {
+        timer = setTimeout(() => { if (alive && unlocked && tab === currentTab && selectedGroup === currentGroup && query === currentQuery) void refresh() }, 150)
+        return
+      }
+      loading = true
+      if (!searchChanged) hits = []
+      void refresh()
+    })
+    return () => clearTimeout(timer)
   })
 
   function refreshAll() {

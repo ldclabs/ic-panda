@@ -56,6 +56,9 @@ test('a timeline splits into local days, oldest first', () => {
     [1, 2]
   )
   assert.ok(groups[1].messages[0].stored_at < groups[1].messages[1].stored_at)
+  // Sequence numbers keep display order aligned with read cursors even under clock skew.
+  const skewed = days([{ seq: 2, stored_at: day(16, 1) }, { seq: 1, stored_at: day(16, 2) }])
+  assert.deepEqual(skewed[0].messages.map((m) => m.seq), [1, 2])
 })
 
 test('avatars show a name or an ID and keep their tone', () => {

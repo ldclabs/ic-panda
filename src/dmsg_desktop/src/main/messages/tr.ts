@@ -60,10 +60,6 @@ const text: Text = {
   updateAvailable: (version: string) => `dMsg ${version} kullanılabilir`,
   updateDownloading: "Arka planda indiriliyor; tamamlandığında Güncellemek İçin Yeniden Başlat'ı seçin.",
   updateManual: "Bu dMsg kopyası güncellemeleri kendisi yükleyemez. Yeni sürümü sürüm sayfasından indirip mevcut sürümün üzerine kurun.",
-  requestWaiting: "Bir istek onayınızı bekliyor.",
-  eventsArrived: (n: number) => `Ajanlarınız ${n} yeni etkinlik aldı.`,
-  agentMailArrived: (n: number) => `Ajanlarınız ${n} yeni mektup aldı.`,
-  refreshDue: "Bir ajanın etkinlik aboneliğinin yenilenme zamanı geldi.",
   updateBlocked: "dMsg’de hâlâ tamamlanmamış işlemler var",
   updateBusy: (busy: string) => `Tamamlanmamış işlemler: ${busy}. Daha sonra tekrar deneyebilir veya şimdi güncellemek için yeniden başlatabilirsiniz. Görevleriniz kaydedildi ve güncellenen dMsg’nin kilidini açtığınızda devam edecek.`,
   inFlightApprovals: (n: number) => `Sonucu henüz kesinleşmemiş ${n} onaylı istek`,
@@ -99,11 +95,8 @@ const text: Text = {
   allow: "İzin Ver",
   imageFile: "Görseller",
   newMessages: "dMsg'de yeni kanal mesajları.",
-  channelMessages: (n: number) => `${n} yeni mesaj`,
-  newLetter: "dMsg'ye yeni bir mektup geldi.",
   pickPayerPem: "Ödeme yapacak PEM anahtarını seçin",
   pemFile: "PEM anahtarları",
-  planEnds: (days: number, plan: string) => `${plan} planınız ${days} gün içinde sona eriyor. Plan ve adlar bölümünden yenileyin.`
 }
 
 export default text

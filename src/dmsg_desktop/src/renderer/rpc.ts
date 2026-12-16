@@ -44,6 +44,18 @@ export async function bridge<T = any>(work: () => Promise<unknown>): Promise<T> 
   }
 }
 
+/** Strip Svelte `$state` proxies into plain JSON-compatible values without stringifying and reparsing. */
+function toPlain(value: unknown): unknown {
+  if (value === null || typeof value !== 'object') return value
+  if (Array.isArray(value)) return value.map((item) => (item === undefined ? null : toPlain(item)))
+  if (value instanceof Date) return value.toJSON()
+  const out: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(value)) {
+    if (v !== undefined && typeof v !== 'function' && typeof v !== 'symbol') out[k] = toPlain(v)
+  }
+  return out
+}
+
 /**
  * A daemon method. The params cross the bridge as the JSON the daemon reads:
  * `$state` arrays and objects are proxies, which the bridge cannot clone.
@@ -52,7 +64,7 @@ export const call = <T = any>(method: string, params?: unknown): Promise<T> =>
   bridge<T>(() => {
     // Editors may submit their latest revision, but locking never waits for them.
     if (method === 'session/lock') window.dispatchEvent(new Event('dmsg-before-lock'))
-    return window.dmsg.call(method, params === undefined ? undefined : JSON.parse(JSON.stringify(params)))
+    return window.dmsg.call(method, params === undefined ? undefined : toPlain(params))
   })
 
 export function code(error: unknown): string {
@@ -89,44 +101,72 @@ export function onChange(types: string[], reload: () => unknown): () => void {
   })
 }
 
+const dateTimeFormats = new Map<string, Intl.DateTimeFormat>()
+const relativeFormats = new Map<string, Intl.RelativeTimeFormat>()
+const numberFormats = new Map<string, Intl.NumberFormat>()
+
+function cached<T>(map: Map<string, T>, key: string, make: () => T): T {
+  let fmt = map.get(key)
+  if (!fmt) {
+    if (map.size > 64) map.clear()
+    fmt = make()
+    map.set(key, fmt)
+  }
+  return fmt
+}
+
 /** A time in the interface language. */
-export const when = (ms?: number | null) => (ms ? new Date(ms).toLocaleString(locale()) : '-')
+export const when = (ms?: number | null) => {
+  if (!ms) return '-'
+  const lang = locale()
+  return cached(dateTimeFormats, `full:${lang}`, () => new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'medium' })).format(ms)
+}
 
 /** How long ago, in the interface language: minutes and hours within a day, the date after a week. */
 export function ago(ms?: number | null, now = Date.now()): string {
   if (!ms) return '-'
+  const lang = locale()
   const seconds = Math.round((ms - now) / 1000)
-  const relative = new Intl.RelativeTimeFormat(locale(), { numeric: 'auto', style: 'short' })
+  const relative = cached(relativeFormats, lang, () => new Intl.RelativeTimeFormat(lang, { numeric: 'auto', style: 'short' }))
   if (Math.abs(seconds) < 60) return relative.format(0, 'second')
   if (Math.abs(seconds) < 3600) return relative.format(Math.round(seconds / 60), 'minute')
   if (Math.abs(seconds) < 86_400) return relative.format(Math.round(seconds / 3600), 'hour')
   if (Math.abs(seconds) < 7 * 86_400) return relative.format(Math.round(seconds / 86_400), 'day')
-  return new Date(ms).toLocaleDateString(locale(), { month: 'short', day: 'numeric', year: new Date(ms).getFullYear() === new Date(now).getFullYear() ? undefined : 'numeric' })
+  const sameYear = new Date(ms).getFullYear() === new Date(now).getFullYear()
+  const key = sameYear ? `md:${lang}` : `mdy:${lang}`
+  return cached(dateTimeFormats, key, () => new Intl.DateTimeFormat(lang, sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' })).format(ms)
 }
+
+const SIZE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const
 
 /** A size in bytes, as the interface language writes it, in decimal units (1 kB is 1000 bytes); the number and its unit stay on one line. */
 export function size(bytes: number): string {
-  const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const
   let value = bytes
   let unit = 0
-  while (value >= 1000 && unit < units.length - 1) {
+  while (value >= 1000 && unit < SIZE_UNITS.length - 1) {
     value /= 1000
     unit++
   }
-  return new Intl.NumberFormat(locale(), { style: 'unit', unit: units[unit], unitDisplay: 'short', maximumFractionDigits: unit ? 1 : 0 }).format(value).replace(/ /g, '\u00a0')
+  const lang = locale()
+  const u = SIZE_UNITS[unit]
+  return cached(numberFormats, `unit:${lang}:${u}:${unit ? 1 : 0}`, () =>
+    new Intl.NumberFormat(lang, { style: 'unit', unit: u, unitDisplay: 'short', maximumFractionDigits: unit ? 1 : 0 })
+  ).format(value).replace(/ /g, '\u00a0')
 }
+
+const STORAGE_UNITS = ['B', 'KiB', 'MiB', 'GiB', 'TiB'] as const
 
 /** Cloud storage quotas and the usage counted against them use binary units. */
 export function storageSize(bytes: number): string {
-  const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB']
   let value = bytes
   let unit = 0
-  while (value >= 1024 && unit < units.length - 1) {
+  while (value >= 1024 && unit < STORAGE_UNITS.length - 1) {
     value /= 1024
     unit++
   }
   const language = locale()
-  const label = `${value.toLocaleString(language, { maximumFractionDigits: 1 })}\u00a0${units[unit]}`
+  const num = cached(numberFormats, `dec1:${language}`, () => new Intl.NumberFormat(language, { maximumFractionDigits: 1 })).format(value)
+  const label = `${num}\u00a0${STORAGE_UNITS[unit]}`
   // Keep the number and its Latin unit in reading order inside RTL sentences and button labels.
   return localeDir(language) === 'rtl' ? `\u2066${label}\u2069` : label
 }

@@ -144,13 +144,15 @@
 
   const reload = single(load)
   $effect(() => {
-    const target = status?.state === 'unlocked' && isNoticeHash(id) ? { kind: 'approval' as const, id } : null
-    if (status?.state === 'unlocked' && status?.account && status?.session) {
-      void window.dmsg.notificationActive({ account: status.account, session: status.session, target }).catch(() => {})
+    const isUnlocked = status?.state === 'unlocked'
+    const account = status?.account
+    const session = status?.session
+    const target = isUnlocked && isNoticeHash(id) ? { kind: 'approval' as const, id } : null
+    if (isUnlocked && account && session) {
+      void window.dmsg.notificationActive({ account, session, target }).catch(() => {})
     } else {
       void window.dmsg.notificationActive(null).catch(() => {})
     }
-    return () => { void window.dmsg.notificationActive(null).catch(() => {}) }
   })
 
   /** Whether signing can happen now: the request's purpose, this device's approval right, the policy and the login. */
@@ -354,6 +356,14 @@
     }
   }
 
+  const needsClock = $derived(request?.state === 'awaiting_user' && !!request?.expires_at)
+  $effect(() => {
+    if (!needsClock) return
+    now = Date.now()
+    const clock = setInterval(() => (now = Date.now()), 1000)
+    return () => clearInterval(clock)
+  })
+
   onMount(() => {
     void refreshStatus().then(async () => {
       if (request?.detail?.method === 'checkout' && request.detail.content?.method === 'Cash') {
@@ -373,12 +383,11 @@
       resetReview()
       void refreshStatus()
     })]
-    const clock = setInterval(() => (now = Date.now()), 1000)
     window.addEventListener('focus', refocus)
     return () => {
       alive = false; revision += 1; work = { kind: 'idle' }
+      void window.dmsg.notificationActive(null).catch(() => {})
       for (const off of offs) off()
-      clearInterval(clock)
       resetReview()
       window.removeEventListener('focus', refocus)
     }

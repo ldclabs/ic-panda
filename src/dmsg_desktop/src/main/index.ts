@@ -29,10 +29,10 @@ import {
   type IpcMainInvokeEvent
 } from 'electron'
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
-import { basename, join, resolve } from 'node:path'
+import { basename, isAbsolute, join, relative, resolve } from 'node:path'
 import { isAppearance, type Appearance } from '../shared/appearance'
 import type { DaemonEvent, PreviewSource } from '../shared/contract'
 import { isLocale, resolveLocale, type Locale } from '../shared/locales'
@@ -43,7 +43,7 @@ import { Daemon, reasonOf } from './daemon'
 import { DaemonError } from './error'
 import { PreparedOperation } from './prepared-operation'
 import { preferencesWriter } from './preferences'
-import { APPROVAL_MAIN_ROUTES, externalAllowed, legacyAllowed, parseLink, stripeCheckoutAllowed, stripePortalAllowed, windowParams } from './policy'
+import { allowPermissionCheck, allowPermissionRequest, APPROVAL_MAIN_ROUTES, APPROVAL_METHODS, externalAllowed, legacyAllowed, parseLink, safeFileName, stripeCheckoutAllowed, stripePortalAllowed, windowParams } from './policy'
 import { resolveRuntime, type Runtime } from './runtime'
 import { Notifications } from './notifications'
 import { isNoticeAccount, isNoticeHash, isNoticeSequence, isNoticeTarget, noticeCategories, noticeRoute, type NoticeCategory, type NoticeBatch, type NoticeItem, type NoticePreferences, type NoticeStatus, type NoticeTarget } from '../shared/notifications'
@@ -108,7 +108,9 @@ const keepsDesktopState = !testMode || process.env.DMSG_DESKTOP_TEST_STATE === '
 const desktopFile = () => join(app.getPath('userData'), 'desktop.json')
 let desktopTimer: ReturnType<typeof setTimeout> | undefined
 
-function saveDesktop() {
+let desktopWrite: Promise<void> = Promise.resolve()
+
+function saveDesktopSync() {
   clearTimeout(desktopTimer)
   desktopTimer = undefined
   try {
@@ -118,6 +120,24 @@ function saveDesktop() {
   } catch { /* Window placement is best effort. */ }
 }
 
+async function writeAtomic(file: string, content: string) {
+  const tmp = `${file}.tmp.${process.pid}.${Date.now()}`
+  await writeFile(tmp, content, { mode: 0o600 })
+  await rename(tmp, file)
+}
+
+function saveDesktop() {
+  clearTimeout(desktopTimer)
+  desktopTimer = undefined
+  const payload = JSON.stringify(desktop)
+  const file = desktopFile()
+  desktopWrite = desktopWrite.then(async () => {
+    try {
+      await writeAtomic(file, payload)
+    } catch { /* Window placement is best effort. */ }
+  })
+}
+
 function keepDesktop(change: Partial<DesktopState>, now = false) {
   desktop = { ...desktop, ...change }
   clearTimeout(desktopTimer)
@@ -125,7 +145,7 @@ function keepDesktop(change: Partial<DesktopState>, now = false) {
   if (now) saveDesktop()
   else desktopTimer = setTimeout(saveDesktop, 500)
 }
-app.on('will-quit', () => { if (desktopTimer) saveDesktop() })
+app.on('will-quit', () => { if (desktopTimer) saveDesktopSync() })
 /** English until the app is ready and knows its locale. */
 let locale: Locale = 'en'
 let text = textFor(locale)
@@ -149,19 +169,32 @@ const ACTIVITY_MS = 10_000
 const INPUT = new Set(['mouseDown', 'mouseWheel', 'rawKeyDown', 'keyDown', 'touchStart'])
 let reported = 0
 
+let cachedPages: { path: string; mtimeMs: number; value: { login: string[]; pairing: string[] } } | null = null
+
 /** Login and pairing pages the desktop may open, from the home's configuration. */
 function pages(): { login: string[]; pairing: string[] } {
-  let text = ''
-  try {
-    text = readFileSync(join(home, 'config.toml'), 'utf8')
-  } catch {
-    /* defaults only */
+  const file = join(home, 'config.toml')
+  let mtimeMs = -1
+  try { mtimeMs = statSync(file).mtimeMs } catch { /* defaults only */ }
+  if (cachedPages && cachedPages.path === file && cachedPages.mtimeMs === mtimeMs) return cachedPages.value
+  let raw = ''
+  if (mtimeMs >= 0) {
+    try { raw = readFileSync(file, 'utf8') } catch { /* defaults only */ }
   }
-  const value = (name: string) => text.match(new RegExp(`^${name}\\s*=\\s*"([^"]+)"`, 'm'))?.[1]
-  return {
+  const value = (name: string) => {
+    for (const line of raw.split(/\r?\n/)) {
+      const stripped = line.replace(/#.*$/, '').trim()
+      const match = stripped.match(new RegExp(`^${name}\\s*=\\s*(?:"([^"]+)"|'([^']+)')$`))
+      if (match) return match[1] ?? match[2]
+    }
+    return undefined
+  }
+  const parsed = {
     login: ['https://dmsg.net/_/login', value('login_url')].filter((v): v is string => !!v),
     pairing: ['https://connect.dmsg.net', value('connect_url')?.replace(/\/$/, '')].filter((v): v is string => !!v)
   }
+  cachedPages = { path: file, mtimeMs, value: parsed }
+  return parsed
 }
 
 function load(window: BrowserWindow, route: string) {
@@ -205,7 +238,7 @@ function harden(window: BrowserWindow) {
   window.webContents.on('render-process-gone', resumeShortcuts)
   const onFocusLoss = () => {
     noticeEpoch++
-    void refreshNotices()
+    scheduleNotices()
   }
   const windowId = window.webContents.id
   window.on('closed', () => { noticeActive.delete(windowId) })
@@ -439,58 +472,72 @@ function handle(channel: string, role: Role, work: (event: IpcMainInvokeEvent, .
   })
 }
 
+const MAX_BRIDGE_BYTES = 8 * 1024 * 1024
+const MAX_PASTE_IMAGE_BYTES = 50 * 1024 * 1024
+
+function activeWindow(window: BrowserWindow | null): BrowserWindow {
+  if (!window || window.isDestroyed()) throw new DaemonError('UNAVAILABLE', 'Window closed')
+  return window
+}
+
+function pathInside(dir: string, target: string): boolean {
+  const rel = relative(resolve(dir), resolve(target))
+  return !!rel && !rel.startsWith('..') && !isAbsolute(rel)
+}
+
 /** A file the person picks in the main window's open dialog; null when cancelled. */
 async function pickFile(options: Electron.OpenDialogOptions = {}): Promise<string | null> {
-  const picked = await dialog.showOpenDialog(main!, { properties: ['openFile'], ...options })
+  const picked = await dialog.showOpenDialog(activeWindow(main), { properties: ['openFile'], ...options })
   return picked.canceled ? null : (picked.filePaths[0] ?? null)
 }
 
 /** Where the person saves, from the main window's save dialog; null when cancelled. */
 async function pickSave(options: Electron.SaveDialogOptions): Promise<string | null> {
-  const picked = await dialog.showSaveDialog(main!, options)
+  const picked = await dialog.showSaveDialog(activeWindow(main), options)
   return picked.canceled ? null : picked.filePath || null
 }
 
 // Native file dialogs may outlive the unlocked workspace that opened them.
-let mailFileSession = 0
+let fileSession = 0
 
 handle('dmsg:email-save-attachment', 'main', async (_event, id: string, index: number, digest: string) => {
-  const session = mailFileSession
+  const session = fileSession
   const detail = await daemon.call('email/get', { email_id: id, allow_remote_images: false }) as {
     attachments: { filename: string; sha256: string; size: number; data_b64?: string }[]
   }
   const file = detail.attachments[index]
-  if (session !== mailFileSession) return false
+  if (session !== fileSession) return false
   if (!file || file.sha256 !== digest || typeof file.data_b64 !== 'string') throw new DaemonError('NOT_FOUND', 'Attachment unavailable')
   const bytes = Buffer.from(file.data_b64, 'base64url')
   if (bytes.length !== file.size || createHash('sha256').update(bytes).digest('hex') !== digest) throw new DaemonError('INTEGRITY_FAILED', 'Attachment verification failed')
-  const name = basename(file.filename.replaceAll('\\', '/')).replace(/[\x00-\x1f]/g, '')
-  const path = await pickSave({ defaultPath: name && !/^\.+$/.test(name) ? name : 'attachment' })
-  if (!path || session !== mailFileSession) return false
+  const path = await pickSave({ defaultPath: safeFileName(file.filename, 'attachment') })
+  if (!path || session !== fileSession) return false
   await writeFile(path, bytes, { mode: 0o600 })
   return true
 })
 
 handle('dmsg:contacts-export-vcard', 'main', async () => {
-  const session = mailFileSession
+  const session = fileSession
   const path = await pickSave({ defaultPath: 'dmsg-contacts.vcf', filters: [{ name: 'vCard', extensions: ['vcf'] }] })
-  if (!path || session !== mailFileSession) return null
+  if (!path || session !== fileSession) return null
   const { vcard } = await daemon.call('contacts/export_vcard', {}) as { vcard: string }
-  if (session !== mailFileSession) return null
+  if (session !== fileSession) return null
   await writeFile(path, vcard, { mode: 0o600 })
   return vcard
 })
 
 handle('dmsg:contacts-pick-vcard', 'main', async () => {
-  const session = mailFileSession
+  const session = fileSession
   const path = await pickFile({ filters: [{ name: 'vCard', extensions: ['vcf', 'vcard'] }] })
-  if (!path || session !== mailFileSession) return null
-  if ((await stat(path)).size > 8 * 1024 * 1024) throw new DaemonError('QUOTA_EXCEEDED', 'vCard exceeds 8 MiB')
+  if (!path || session !== fileSession) return null
+  if ((await stat(path)).size > MAX_BRIDGE_BYTES) throw new DaemonError('QUOTA_EXCEEDED', 'vCard exceeds 8 MiB')
   const text = await readFile(path, 'utf8')
-  return session === mailFileSession ? text : null
+  return session === fileSession ? text : null
 })
 
 handle('dmsg:call', 'any', (event, method: string, params: unknown) => {
+  const fromApproval = !!approval && !approval.isDestroyed() && event.sender === approval.webContents
+  if (fromApproval && !APPROVAL_METHODS.has(method)) throw new DaemonError('FORBIDDEN', 'Not allowed from approval window')
   if (['notifications/settings_set', 'notifications/snooze'].includes(method)) trust(event, 'main')
   if (method === 'notifications/settings_set') {
     const zone = (params as { settings?: { quiet_hours?: { timezone?: unknown } } })?.settings?.quiet_hours?.timezone
@@ -557,24 +604,27 @@ handle('dmsg:stripe-portal', 'main', async (_event, flow?: unknown) => {
  * folder's files carry their own names.
  */
 handle('dmsg:files-add', 'main', async (event, folder: string, dropped: string[] | null, directory: boolean, attach: boolean) => {
+  const session = fileSession
   let paths = Array.isArray(dropped) ? dropped.filter((p): p is string => typeof p === 'string' && !!p) : []
   if (!paths.length) {
-    const picked = await dialog.showOpenDialog(main!, {
+    const picked = await dialog.showOpenDialog(activeWindow(main), {
       title: directory === true ? text.pickFolder : text.pickFiles,
       properties: directory === true ? ['openDirectory'] : ['openFile', 'multiSelections']
     })
-    if (picked.canceled || !picked.filePaths.length) return null
+    if (picked.canceled || !picked.filePaths.length || session !== fileSession) return null
     paths = picked.filePaths
   }
   const target = String(folder || 'root')
   const folders: string[] = []
   for (const path of paths) if ((await stat(path).catch(() => null))?.isDirectory()) folders.push(path)
+  if (session !== fileSession) return null
   const listing = (await daemon.call('files/list', { folder: target })) as { files: { name: string }[]; folders: { name: string }[] }
+  if (session !== fileSession) return null
   const taken = paths.filter((p) => (folders.includes(p) ? listing.folders : listing.files).some((f) => f.name === basename(p)))
   // Files attached to a message never ask: both are kept, under the channel attachments folder.
   let keepBoth = attach === true
   if (taken.length && !keepBoth) {
-    const { response } = await dialog.showMessageBox(main!, {
+    const { response } = await dialog.showMessageBox(activeWindow(main), {
       type: 'question',
       message: text.nameTaken(taken.length, basename(taken[0])),
       detail: text.nameTakenDetail,
@@ -582,10 +632,11 @@ handle('dmsg:files-add', 'main', async (event, folder: string, dropped: string[]
       defaultId: 0,
       cancelId: 2
     })
-    if (response === 2) return null
+    if (response === 2 || session !== fileSession) return null
     keepBoth = response === 1
   }
   const names = paths.map((p) => basename(p))
+  if (event.sender.isDestroyed()) return null
   event.sender.send('dmsg:event', { type: 'files/adding', data: { names, folders } })
   return { names, files: await daemon.call('files/import', { paths, folder: target, keep_both: keepBoth }) }
 })
@@ -595,14 +646,20 @@ handle('dmsg:files-add', 'main', async (event, folder: string, dropped: string[]
  * It enters the library through a temporary file, removed once imported.
  */
 handle('dmsg:files-paste-image', 'main', async (_event, folder: string) => {
+  const session = fileSession
   const item = (await clipboard.read()).find((entry) => entry.types.includes('image/png'))
   if (!item) throw new DaemonError('NOT_FOUND', 'No image on the clipboard')
   const blob = (await item.getType('image/png')) as Blob
+  if (blob.size > MAX_PASTE_IMAGE_BYTES) throw new DaemonError('QUOTA_EXCEEDED', 'Pasted image too large')
+  const bytes = Buffer.from(await blob.arrayBuffer())
+  if (bytes.length > MAX_PASTE_IMAGE_BYTES) throw new DaemonError('QUOTA_EXCEEDED', 'Pasted image too large')
+  if (session !== fileSession) return null
   const dir = await mkdtemp(join(tmpdir(), 'dmsg-paste-'))
   try {
     const stamp = new Date().toISOString().replace(/\.\d+Z$/, '').replace(/[-:]/g, '').replace('T', '-')
     const path = join(dir, `Pasted-${stamp}.png`)
-    await writeFile(path, Buffer.from(await blob.arrayBuffer()), { mode: 0o600 })
+    await writeFile(path, bytes, { mode: 0o600 })
+    if (session !== fileSession) return null
     return { names: [basename(path)], files: await daemon.call('files/import', { paths: [path], folder: String(folder || 'root'), keep_both: true }) }
   } finally {
     await rm(dir, { recursive: true, force: true })
@@ -611,7 +668,9 @@ handle('dmsg:files-paste-image', 'main', async (_event, folder: string) => {
 /** Decrypted copies handed to the system: each goes after a while, and all of them when the session changes or the app quits. */
 const systemCopies = new Set<string>()
 function dropSystemCopies() {
-  for (const dir of systemCopies) rmSync(dir, { recursive: true, force: true })
+  for (const dir of systemCopies) {
+    try { rmSync(dir, { recursive: true, force: true }) } catch { /* Best-effort cleanup if the OS still holds a handle. */ }
+  }
   systemCopies.clear()
 }
 async function systemCopy(id: string, name: string): Promise<string> {
@@ -622,12 +681,13 @@ async function systemCopy(id: string, name: string): Promise<string> {
     return rm(dir, { recursive: true, force: true })
   }
   try {
-    const path = join(dir, basename(name) || 'file')
+    const path = join(dir, safeFileName(name, 'file'))
+    if (!pathInside(dir, path)) throw new DaemonError('INVALID_INPUT', 'Invalid file name')
     await daemon.call('files/export', { id, version: null, path })
-    setTimeout(forget, 10 * 60_000).unref()
+    setTimeout(() => void forget().catch(() => {}), 10 * 60_000).unref()
     return path
   } catch (error) {
-    await forget()
+    await forget().catch(() => {})
     throw error
   }
 }
@@ -639,21 +699,29 @@ handle('dmsg:files-drag', 'main', async (event, id: string, name: string) => {
 })
 /** `name` in `dir`, or `name (2)` and so on when taken. */
 async function freePath(dir: string, name: string): Promise<string> {
-  const dot = name.lastIndexOf('.')
-  const [stem, extension] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, '']
+  const clean = safeFileName(name, 'file')
+  const dot = clean.lastIndexOf('.')
+  const [stem, extension] = dot > 0 ? [clean.slice(0, dot), clean.slice(dot)] : [clean, '']
   for (let n = 1; ; n++) {
-    const path = join(dir, n === 1 ? name : `${stem} (${n})${extension}`)
+    const path = join(dir, n === 1 ? clean : `${stem} (${n})${extension}`)
+    if (!pathInside(dir, path)) throw new DaemonError('INVALID_INPUT', 'Invalid file name')
     if (!(await stat(path).catch(() => null))) return path
   }
 }
 /** Several library files at once, into a folder the person picks; null when cancelled. */
 handle('dmsg:files-export-many', 'main', async (_event, items: { id: string; name: string }[]) => {
+  const session = fileSession
   const list = Array.isArray(items) ? items : []
-  const picked = await dialog.showOpenDialog(main!, { title: text.pickExportFolder, properties: ['openDirectory', 'createDirectory'] })
+  const picked = await dialog.showOpenDialog(activeWindow(main), { title: text.pickExportFolder, properties: ['openDirectory', 'createDirectory'] })
   const dir = picked.canceled ? null : picked.filePaths[0]
-  if (!dir) return null
-  for (const item of list) await daemon.call('files/export', { id: String(item.id), version: null, path: await freePath(dir, basename(String(item.name))) })
-  return { dir, count: list.length }
+  if (!dir || session !== fileSession) return null
+  let exported = 0
+  for (const item of list) {
+    if (session !== fileSession) break
+    await daemon.call('files/export', { id: String(item.id), version: null, path: await freePath(dir, item.name) })
+    exported++
+  }
+  return exported ? { dir, count: exported } : null
 })
 /**
  * The file library's settings and the idle time, kept in the home's
@@ -661,7 +729,7 @@ handle('dmsg:files-export-many', 'main', async (_event, items: { id: string; nam
  * asks in a system dialog first, which no window can answer.
  */
 const savePreferences = preferencesWriter(home, async () => {
-  const { response } = await dialog.showMessageBox(main!, {
+  const { response } = await dialog.showMessageBox(activeWindow(main), {
     type: 'warning', message: text.mountAllow, detail: text.mountAllowDetail,
     buttons: [text.allow, text.cancel], defaultId: 1, cancelId: 1
   })
@@ -669,8 +737,10 @@ const savePreferences = preferencesWriter(home, async () => {
 }, () => daemon.call('files/preferences_reload'))
 handle('dmsg:files-preferences', 'main', (_event, changes) => savePreferences(changes))
 handle('dmsg:files-export', 'main', async (_event, id: string, version: string | null, name: string) => {
-  const path = await pickSave({ defaultPath: basename(String(name)) })
-  return path && daemon.call('files/export', { id: String(id), version: version ? String(version) : null, path })
+  const session = fileSession
+  const path = await pickSave({ defaultPath: safeFileName(name, 'file') })
+  if (!path || session !== fileSession) return null
+  return daemon.call('files/export', { id: String(id), version: version ? String(version) : null, path })
 })
 /** A temporary copy for the file's program; the daemon removes it later and asks before a change is lost. */
 handle('dmsg:files-open', 'main', async (_event, id: string, version: string | null) => {
@@ -684,26 +754,32 @@ handle('dmsg:open-legacy', 'main', async (_event, link: string) => {
   await shell.openExternal(String(link))
 })
 handle('dmsg:legacy-import', 'main', async (_event, nonce: string, fingerprint: string, principal: string) => {
+  const session = fileSession
   const path = await pickFile({
     filters: [
       { name: text.migrationFile, extensions: ['dmsg-migration'] },
       { name: text.allFiles, extensions: ['*'] }
     ]
   })
-  return path && daemon.call('legacy/import', { path, nonce: String(nonce), fingerprint: String(fingerprint), principal: String(principal) })
+  if (!path || session !== fileSession) return null
+  return daemon.call('legacy/import', { path, nonce: String(nonce), fingerprint: String(fingerprint), principal: String(principal) })
 })
 handle('dmsg:legacy-frozen', 'main', async (_event, id: string) => {
+  const session = fileSession
   const path = await pickFile({
     filters: [
       { name: text.frozenFile, extensions: ['cbor'] },
       { name: text.allFiles, extensions: ['*'] }
     ]
   })
-  return path && daemon.call('legacy/frozen', { id: String(id), path })
+  if (!path || session !== fileSession) return null
+  return daemon.call('legacy/frozen', { id: String(id), path })
 })
 handle('dmsg:legacy-file', 'main', async (_event, id: string, source: string, name: string) => {
-  const path = await pickSave({ defaultPath: basename(String(name)) })
-  return path && daemon.call('legacy/file', { id: String(id), source: String(source), path })
+  const session = fileSession
+  const path = await pickSave({ defaultPath: safeFileName(name, 'file') })
+  if (!path || session !== fileSession) return null
+  return daemon.call('legacy/file', { id: String(id), source: String(source), path })
 })
 /**
  * A copied secret: the text, and when it leaves the clipboard unless
@@ -842,7 +918,7 @@ function cancelImport() {
 }
 handle('dmsg:secret-scan', 'main', async () => {
   const session = importSession
-  const selected = await dialog.showOpenDialog(main!, { title: text.pickScanDirectory, properties: ['openDirectory'] })
+  const selected = await dialog.showOpenDialog(activeWindow(main), { title: text.pickScanDirectory, properties: ['openDirectory'] })
   if (selected.canceled || !selected.filePaths[0] || session !== importSession) return null
   return daemon.call('secrets/discovery/start', { path: selected.filePaths[0] })
 })
@@ -850,7 +926,7 @@ handle('dmsg:secret-mount-prepare', 'main', async (_event, input: any, windowMs:
   const session = preparedSecretMount.begin()
   try {
     if (!input || typeof input.project_label !== 'string' || !Array.isArray(input.entries)) throw new DaemonError('INVALID_INPUT', 'Mapping')
-    const selected = await dialog.showOpenDialog(main!, { title: text.pickProject, properties: ['openDirectory'] })
+    const selected = await dialog.showOpenDialog(activeWindow(main), { title: text.pickProject, properties: ['openDirectory'] })
     if (selected.canceled || !selected.filePaths[0] || !preparedSecretMount.preparing(session)) return null
     const project = selected.filePaths[0]
     const params = { input: { project_label: input.project_label, project_directory: project, mount_point: join(project, '.dmsg-secrets'), entries: input.entries, aliases: input.aliases ?? [] }, ...(process.platform === 'darwin' ? { window_ms: windowMs } : {}) }
@@ -899,7 +975,8 @@ handle('dmsg:vault-import', 'main', async (_event, session: number, picks: numbe
 /** Camera permission and picked images stay behind the main-process bridge. */
 handle('dmsg:camera-access', 'main', () => process.platform === 'darwin' ? systemPreferences.askForMediaAccess('camera') : true)
 handle('dmsg:device-qr-image', 'main', async (_event, source: string, invitation?: boolean) => {
-  const limit = 8 * 1024 * 1024
+  const session = fileSession
+  const limit = MAX_BRIDGE_BYTES
   let bytes: Buffer
   if (source === 'clipboard') {
     const items = await clipboard.read()
@@ -910,26 +987,32 @@ handle('dmsg:device-qr-image', 'main', async (_event, source: string, invitation
     bytes = Buffer.from(await blob.arrayBuffer())
   } else if (source === 'file') {
     const path = await pickFile({ title: text.pickQrImage, filters: [{ name: text.images, extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'] }] })
-    if (!path) return null
+    if (!path || session !== fileSession) return null
     if ((await stat(path)).size > limit) throw new DaemonError('QUOTA_EXCEEDED', 'QR image too large')
     bytes = await readFile(path)
   } else throw new DaemonError('INVALID_INPUT', 'QR image source')
   if (bytes.length > limit) throw new DaemonError('QUOTA_EXCEEDED', 'QR image too large')
+  if (session !== fileSession) return null
   return daemon.call('device/pair_scan', { image: bytes.toString('base64'), ...(invitation === true ? { invitation: true } : {}) })
 })
 
 /** The text of a QR code, from an image the person picks or the one on the clipboard. */
 handle('dmsg:vault-otp-scan', 'main', async (_event, source: string) => {
+  const session = fileSession
   if (source === 'clipboard') {
     const items = await clipboard.read()
     const item = items.find((i) => i.types.includes('image/png'))
     if (!item) throw new DaemonError('NOT_FOUND', 'No image on the clipboard')
     const blob = (await item.getType('image/png')) as Blob
-    const image = Buffer.from(await blob.arrayBuffer()).toString('base64')
-    return daemon.call('vault/otp_scan', { image })
+    if (blob.size > MAX_BRIDGE_BYTES) throw new DaemonError('QUOTA_EXCEEDED', 'QR image too large')
+    const bytes = Buffer.from(await blob.arrayBuffer())
+    if (bytes.length > MAX_BRIDGE_BYTES) throw new DaemonError('QUOTA_EXCEEDED', 'QR image too large')
+    if (session !== fileSession) return null
+    return daemon.call('vault/otp_scan', { image: bytes.toString('base64') })
   }
   const path = await pickFile({ title: text.pickQrImage, filters: [{ name: text.images, extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'] }] })
-  return path && daemon.call('vault/otp_scan', { path })
+  if (!path || session !== fileSession) return null
+  return daemon.call('vault/otp_scan', { path })
 })
 /** An item's web address, in the system browser: only http and https. */
 handle('dmsg:open-url', 'main', async (_event, url: string) => {
@@ -943,37 +1026,51 @@ handle('dmsg:open-url', 'main', async (_event, url: string) => {
   await shell.openExternal(parsed.toString())
 })
 handle('dmsg:channel-download', 'main', async (_event, id: string, seq: number, name: string) => {
-  const path = await pickSave({ defaultPath: basename(String(name)) })
-  return path && daemon.call('channel/download', { id: String(id), seq: Number(seq), path })
+  const session = fileSession
+  const path = await pickSave({ defaultPath: safeFileName(name, 'file') })
+  if (!path || session !== fileSession) return null
+  return daemon.call('channel/download', { id: String(id), seq: Number(seq), path })
 })
 /** The public avatar: an image the person picks. */
 handle('dmsg:avatar', 'main', async () => {
+  const session = fileSession
   const path = await pickFile({ title: text.pickAvatar, filters: [{ name: text.imageFile, extensions: ['png', 'jpg', 'jpeg', 'webp'] }] })
-  return path && daemon.call('profile/avatar', { path })
+  if (!path || session !== fileSession) return null
+  return daemon.call('profile/avatar', { path })
 })
 /** Who pays: the key of a PEM file the person picks, or with `login` the login again; null when cancelled. */
 handle('dmsg:payer-pem', 'main', async (_event, login: boolean) => {
   if (login === true) return daemon.call('payer/use', {})
+  const session = fileSession
   const path = await pickFile({ title: text.pickPayerPem, filters: [{ name: text.pemFile, extensions: ['pem'] }] })
-  return path && daemon.call('payer/use', { pem: path })
+  if (!path || session !== fileSession) return null
+  return daemon.call('payer/use', { pem: path })
 })
 /** An application action its product prepared, as the canonical CBOR in a file the person picks. */
 handle('dmsg:attest-action', 'main', async () => {
+  const session = fileSession
   const path = await pickFile({ title: text.pickAction })
-  return path && daemon.call('attest/action', { action: (await readFile(path)).toString('base64url'), source: 'gui' })
+  if (!path || session !== fileSession) return null
+  if ((await stat(path)).size > MAX_BRIDGE_BYTES) throw new DaemonError('QUOTA_EXCEEDED', 'Action file exceeds 8 MiB')
+  const bytes = await readFile(path)
+  if (bytes.length > MAX_BRIDGE_BYTES || session !== fileSession) return null
+  return daemon.call('attest/action', { action: bytes.toString('base64url'), source: 'gui' })
 })
 /** A digest or file statement over a local file the person picks; only this path names a local file for one. */
 handle('dmsg:attest-file', 'main', async (_event, statement: unknown) => {
+  const session = fileSession
   const fields = statement && typeof statement === 'object' && !Array.isArray(statement) ? { ...(statement as Record<string, unknown>) } : {}
   if (fields.profile !== 'digest' && fields.profile !== 'file_statement') throw new DaemonError('INVALID_INPUT', 'Not a file statement')
   delete fields.sha256
   const path = await pickFile({ title: text.pickSignFile })
-  return path && daemon.call('attest/request', { statement: fields, file: path, source: 'gui' })
+  if (!path || session !== fileSession) return null
+  return daemon.call('attest/request', { statement: fields, file: path, source: 'gui' })
 })
 /** Compare a file the person picks with the digest of the request the approval window shows; null when cancelled. */
 handle('dmsg:check-file', 'approval', async (_event, id: string) => {
-  const picked = await dialog.showOpenDialog(approval!, { properties: ['openFile'], title: text.pickCompare })
-  if (picked.canceled || !picked.filePaths[0]) return null
+  const session = fileSession
+  const picked = await dialog.showOpenDialog(activeWindow(approval), { properties: ['openFile'], title: text.pickCompare })
+  if (picked.canceled || !picked.filePaths[0] || session !== fileSession) return null
   return daemon.call('approval/check_file', { id: String(id), path: picked.filePaths[0] })
 })
 /** The views the approval window sends the person to: a login, the signatures, the account's security, the plan. */
@@ -984,6 +1081,7 @@ handle('dmsg:show-main', 'approval', (_event, route: string) => {
 
 /** A bundle's JSON from a file. */
 async function readBundle(path: string): Promise<unknown> {
+  if ((await stat(path)).size > MAX_BRIDGE_BYTES) throw new DaemonError('QUOTA_EXCEEDED', 'Attestation bundle exceeds 8 MiB')
   try {
     return JSON.parse(await readFile(path, 'utf8'))
   } catch {
@@ -993,6 +1091,7 @@ async function readBundle(path: string): Promise<unknown> {
 
 /** Verify a bundle the person picks, with the original file of a digest or file statement when asked. */
 handle('dmsg:verify-bundle', 'main', async (_event, withFile: boolean) => {
+  const session = fileSession
   const path = await pickFile({
     title: text.pickBundle,
     filters: [
@@ -1000,10 +1099,11 @@ handle('dmsg:verify-bundle', 'main', async (_event, withFile: boolean) => {
       { name: text.allFiles, extensions: ['*'] }
     ]
   })
-  if (!path) return null
+  if (!path || session !== fileSession) return null
   const bundle = await readBundle(path)
+  if (session !== fileSession) return null
   const file = withFile === true ? await pickFile({ title: text.pickOriginal }) : undefined
-  if (file === null) return null
+  if (file === null || session !== fileSession) return null
   return daemon.call('attest/verify', { bundle, file })
 })
 /** Verify a bundle the person dropped on the window, with the original file dropped with it; the preload resolves both. */
@@ -1018,26 +1118,29 @@ handle('dmsg:verify-entry', 'main', async (_event, execution: string) => {
 })
 /** Save a verification report where the person picks; null when cancelled. */
 handle('dmsg:save-report', 'main', async (_event, report: unknown) => {
+  const session = fileSession
   if ((report as { format?: string })?.format === 'dmsg-wallet-history/1') {
     const csv = walletHistoryCsv(report)
     const path = await pickSave({ defaultPath: 'dmsg-wallet-history.csv', filters: [{ name: 'CSV', extensions: ['csv'] }] })
-    if (!path) return null
-    await writeFile(path, csv)
+    if (!path || session !== fileSession) return null
+    await writeFile(path, csv, { mode: 0o600 })
     return { path }
   }
   const path = await pickSave({ defaultPath: 'dmsg-verification.json', filters: [{ name: text.reportFile, extensions: ['json'] }] })
-  if (!path) return null
-  await writeFile(path, JSON.stringify(report, null, 2))
+  if (!path || session !== fileSession) return null
+  await writeFile(path, JSON.stringify(report, null, 2), { mode: 0o600 })
   return { path }
 })
 handle('dmsg:export-bundle', 'main', async (_event, execution: string) => {
+  const session = fileSession
   const bundle = await daemon.call('attest/export', { execution: String(execution) })
+  if (session !== fileSession) return null
   const path = await pickSave({
-    defaultPath: `dmsg-attestation-${String(execution).slice(0, 12)}.json`,
+    defaultPath: `dmsg-attestation-${safeFileName(String(execution).slice(0, 12), 'bundle')}.json`,
     filters: [{ name: text.bundleFile, extensions: ['json'] }]
   })
-  if (!path) return null
-  await writeFile(path, JSON.stringify(bundle, null, 2))
+  if (!path || session !== fileSession) return null
+  await writeFile(path, JSON.stringify(bundle, null, 2), { mode: 0o600 })
   return { path }
 })
 handle('dmsg:pair', 'main', async (_event, copyLink: boolean) => {
@@ -1049,7 +1152,7 @@ handle('dmsg:open-approval', 'main', (_event, id: string) => showApproval(id))
 /** A language picked in the main window is kept; the tray, dialogs and every window follow it. */
 handle('dmsg:set-locale', 'main', async (_event, next: string) => {
   if (!isLocale(next)) throw new DaemonError('INVALID_INPUT', 'Not a supported language')
-  await writeFile(localeFile(), next)
+  await writeAtomic(localeFile(), next)
   applyLocale(next)
   broadcast('dmsg:locale', next)
   void refreshNotices()
@@ -1057,7 +1160,7 @@ handle('dmsg:set-locale', 'main', async (_event, next: string) => {
 /** An appearance picked in the main window is kept; every window, menu and dialog follows it. */
 handle('dmsg:set-appearance', 'main', async (_event, next: string) => {
   if (!isAppearance(next)) throw new DaemonError('INVALID_INPUT', 'Not a supported appearance')
-  await writeFile(appearanceFile(), next)
+  await writeAtomic(appearanceFile(), next)
   applyAppearance(next)
 })
 handle('dmsg:connection', 'any', () => ({
@@ -1312,9 +1415,21 @@ function networkReturned() {
   if (daemon.connected) daemon.call('app/network').catch(() => {})
 }
 
+let noticeCoalesce: ReturnType<typeof setTimeout> | undefined
+function scheduleNotices() {
+  if (!daemon.connected || quitting) return
+  if (noticeCoalesce) return
+  noticeCoalesce = setTimeout(() => {
+    noticeCoalesce = undefined
+    void refreshNotices()
+  }, 50)
+}
+
 /** One serialized native consumer; no renderer can call next/result/context. */
 const refreshNotices = single(async () => {
   if (!daemon.connected || quitting) return
+  clearTimeout(noticeCoalesce)
+  noticeCoalesce = undefined
   const epoch = noticeEpoch
   try {
     const status = await daemon.call('daemon/status') as { account?: string; account_kind?: string; offline_mode?: boolean; state?: string; session?: string }
@@ -1327,8 +1442,10 @@ const refreshNotices = single(async () => {
       app.dock?.setBadge('')
     }
     const state = status.state ?? 'unknown'
-    updateTray(state)
-    if (trayLocal || status.offline_mode) return
+    if (trayLocal || status.offline_mode) {
+      updateTray(state)
+      return
+    }
     if (!noticeLegacyAttempted) {
       noticeLegacyAttempted = true
       try {
@@ -1338,9 +1455,14 @@ const refreshNotices = single(async () => {
         await daemon.call('notifications/migrate', { plans })
       } catch { console.warn('Notification reminder migration is pending') }
     }
-    const preferences = await daemon.call('notifications/settings') as NoticePreferences
-    const counts = await daemon.call('notifications/status') as NoticeStatus
-    if (epoch !== noticeEpoch || !preferences.global || !counts.counts || !status.session) return
+    const [preferences, counts] = await Promise.all([
+      daemon.call('notifications/settings') as Promise<NoticePreferences>,
+      daemon.call('notifications/status') as Promise<NoticeStatus>
+    ])
+    if (epoch !== noticeEpoch || !preferences.global || !counts.counts || !status.session) {
+      updateTray(state)
+      return
+    }
     waiting = counts.counts.actionable
     const badge = Math.max(0, Math.min(2_147_483_647, counts.badge || 0))
     app.setBadgeCount(badge)
@@ -1424,7 +1546,7 @@ handle('dmsg:notification-active', 'any', (event, value: NoticeActive | null) =>
     noticeActive.set(sender, { account: value.account, session: value.session, target: value.target })
   }
   noticeEpoch++
-  void refreshNotices()
+  scheduleNotices()
 })
 
 
@@ -1620,7 +1742,7 @@ function updateMenu() {
 }
 
 daemon.on('event', (event: DaemonEvent) => {
-  if (event.type === 'session/changed') { mailFileSession++; closeBackup() }
+  if (event.type === 'session/changed') { fileSession++; closeBackup() }
   if (event.type === 'session/changed' || event.type === 'resync') cancelImport()
   if (event.type === 'session/changed') { cancelAllPreviews(); dropSystemCopies(); void updates.sessionChanged() }
   broadcast('dmsg:event', event)
@@ -1633,7 +1755,7 @@ daemon.on('event', (event: DaemonEvent) => {
 // The tray follows the connection: the daemon's state once connected, else connecting again.
 daemon.on('state', () => {
   if (!daemon.connected) {
-    mailFileSession++
+    fileSession++
     cancelAllPreviews()
     closeBackup()
     cancelImport()
@@ -1692,12 +1814,12 @@ app.on('ready', (_event, launchInfo) => {
 })
 
 app.whenReady().then(async () => {
-  // Camera frames belong only to the main app's top frame, never the approval
-  // window or an embedded frame. No microphone permission is granted here.
+  // Default-deny Electron permissions: camera frames belong only to the main app's
+  // top frame, never the approval window or an embedded frame. No microphone permission is granted.
   electronSession.defaultSession.setPermissionCheckHandler((contents, permission, _origin, details) =>
-    permission !== 'media' || (!!main && contents === main.webContents && details.isMainFrame === true && details.mediaType === 'video'))
+    allowPermissionCheck(permission, !!main && !main.isDestroyed() && contents === main.webContents && details.isMainFrame === true, details.mediaType))
   electronSession.defaultSession.setPermissionRequestHandler((contents, permission, respond, details) =>
-    respond(permission !== 'media' || (!!main && contents === main.webContents && details.isMainFrame === true && 'mediaTypes' in details && details.mediaTypes?.length === 1 && details.mediaTypes[0] === 'video')))
+    respond(allowPermissionRequest(permission, !!main && !main.isDestroyed() && contents === main.webContents && details.isMainFrame === true, 'mediaTypes' in details ? details.mediaTypes : undefined)))
   // A person who stepped away from this computer also left dMsg open; the toggle is under Security.
   const lockForAbsence = () => {
     if (desktop.lockOnScreenLock && daemon.connected) daemon.call('session/lock').catch(() => {})

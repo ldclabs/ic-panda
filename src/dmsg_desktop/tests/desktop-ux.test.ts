@@ -88,6 +88,7 @@ test('a departing view cannot put plaintext back after the session was invalidat
 
 test('the desktop state keeps only what it knows and only views', () => {
   assert.equal(isViewRoute('/vault/ssh'), true)
+  assert.equal(isViewRoute('/contacts'), true)
   assert.equal(readDesktopState('{"route":"/reminders"}').route, '/reminders')
   assert.equal(isViewRoute('/reminders?ended=1'), false)
   assert.equal(isViewRoute('/reminders/private'), false)

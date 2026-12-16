@@ -8,13 +8,12 @@
   import { arrive, enter, flipDuration, pop, shrink } from '../components/motion'
   import Count from '../components/Count.svelte'
   import { ContextMenu, DropdownMenu } from 'bits-ui'
-  import { onMount, tick, untrack } from 'svelte'
+  import { onDestroy, onMount, tick, untrack } from 'svelte'
   import { isNoticeHash } from '../../shared/notifications'
   import { tomorrowMorning } from '../../shared/notification-time'
   import { localeDir } from '../../shared/locales'
   import Avatar from '../components/Avatar.svelte'
   import Dialog from '../components/Dialog.svelte'
-  import FileLightbox from '../components/FileLightbox.svelte'
   import type { PreviewItem } from '../components/preview'
   import type { ChannelAttachmentItem } from '../../shared/contract'
   import HighlightText from '../components/HighlightText.svelte'
@@ -778,14 +777,18 @@
 
   let marked = 0
   $effect(() => {
-    const target = unlocked && channel && isNoticeHash(channel.id) ? { kind: 'channel' as const, id: channel.id } : null
-    if (unlocked && status?.account && status?.session) {
-      void window.dmsg.notificationActive({ account: status.account, session: status.session, target }).catch(() => {})
+    const active = unlocked
+    const account = status?.account
+    const session = status?.session
+    const id = channel?.id
+    const target = active && id && isNoticeHash(id) ? { kind: 'channel' as const, id } : null
+    if (active && account && session) {
+      void window.dmsg.notificationActive({ account, session, target }).catch(() => {})
     } else {
       void window.dmsg.notificationActive(null).catch(() => {})
     }
-    return () => { void window.dmsg.notificationActive(null).catch(() => {}) }
   })
+  onDestroy(() => { void window.dmsg.notificationActive(null).catch(() => {}) })
   /** The messages shown through `seq` are read; a read receipt goes only when chosen (C04). */
   function markRead(seq: number) {
     if (reading) return
@@ -1806,14 +1809,18 @@
   {#if snapshot}{#key snapshot.package_id}<PackageImport received={snapshot} onNavigate={() => (snapshotOpen = false)} />{/key}{/if}
 </Dialog>
 
-<FileLightbox
-  bind:open={lightboxOpen}
-  items={lightboxItems}
-  bind:activeKey={lightboxKey}
-  onDownload={(item) => {
-    if (item.source.source === 'channel') void download({ seq: item.source.seq, file: { name: item.name } })
-  }}
-  onSave={(item) => {
-    if (item.source.source === 'channel') void save({ seq: item.source.seq, file: { name: item.name } })
-  }}
-/>
+{#if lightboxOpen}
+  {#await import('../components/FileLightbox.svelte') then { default: FileLightbox }}
+    <FileLightbox
+      bind:open={lightboxOpen}
+      items={lightboxItems}
+      bind:activeKey={lightboxKey}
+      onDownload={(item) => {
+        if (item.source.source === 'channel') void download({ seq: item.source.seq, file: { name: item.name } })
+      }}
+      onSave={(item) => {
+        if (item.source.source === 'channel') void save({ seq: item.source.seq, file: { name: item.name } })
+      }}
+    />
+  {/await}
+{/if}

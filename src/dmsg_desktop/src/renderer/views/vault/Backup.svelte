@@ -8,7 +8,7 @@
   import Notice from '../../components/page/Notice.svelte'
   import { buttonClass } from '../../components/ui'
   import { t, locale } from '../../i18n/index.svelte'
-  import { bridge, call, code, errorText, onChange, size } from '../../rpc'
+  import { CallError, bridge, call, code, errorText, onChange, size } from '../../rpc'
   import { typeLabel, typeOf } from './vault'
 
   interface Inventory {
@@ -61,9 +61,23 @@
   const unavailable = $derived(fileIds.some(f => !list?.inventory.files[f]?.available))
   const bytes = $derived(fileIds.reduce((n,f)=>n+(list?.inventory.files[f]?.meta.size ?? 0),0))
   const pickedFiles = $derived(new Set(review?.items.filter(r=>picks.includes(r.index)).flatMap(r=>r.files.filter(f=>f!==null)) ?? []).size)
+  const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  const utf8Encoder = new TextEncoder()
   const normalized = $derived(password.normalize('NFC'))
-  const valid = $derived([...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(normalized)].length >= 6 && normalized === confirmation.normalize('NFC') && new TextEncoder().encode(normalized).length <= 256)
+  const valid = $derived([...graphemeSegmenter.segment(normalized)].length >= 6 && normalized === confirmation.normalize('NFC') && utf8Encoder.encode(normalized).length <= 256)
   const receiptKey = $derived('dmsg-vault-backup-receipt-'+account)
+  let receiptToken = $state<string | null>(null)
+  function readReceipt(key: string): string | null {
+    try { return localStorage.getItem(key) } catch { return null }
+  }
+  function saveReceipt(key: string, value: string | null) {
+    try {
+      if (value === null) localStorage.removeItem(key)
+      else localStorage.setItem(key, value)
+    } catch { /* Storage may be unavailable or full. */ }
+    receiptToken = value
+  }
+  $effect(() => { receiptToken = readReceipt(receiptKey) })
   function rpc<K extends keyof Replies>(action: K, params: Record<string, unknown> = {}) {
     return bridge<Replies[K]>(()=>window.dmsg.vaultBackup(action,{ id,...params }))
   }
@@ -119,7 +133,7 @@
       if(r.state==='awaiting_user'||r.state==='executing') return
       if(r.state!=='done') {
         const next=await rpc('inventory')
-        if(current()) {list=next; step='export'; error=errorText(r.error ?? r.state)}
+        if(current()) {list=next; step='export'; error=errorText(new CallError(String(r.error ?? (typeof r.state === 'string' ? r.state.toUpperCase() : 'UNAVAILABLE'))))}
         return
       }
       try {
@@ -131,15 +145,18 @@
     })
   }
   onMount(()=>{
-    const changed=onChange(['approval/changed'],()=>void approved())
-    const timer=setInterval(()=>{
-      if(step==='waiting'&&!busy) void approved()
-      else if(open && busy && id) {
-        const ticket=id
-        void rpc('status').then(v=>{if(id===ticket && busy){processed=v.bytes??0;processedItems=v.items??0}}).catch(()=>{})
+    return onChange(['approval/changed'],()=>void approved())
+  })
+  $effect(() => {
+    if (!open || (step !== 'waiting' && !(busy && id))) return
+    const timer = setInterval(() => {
+      if (step === 'waiting' && !busy) void approved()
+      else if (open && busy && id) {
+        const ticket = id
+        void rpc('status').then(v => { if (id === ticket && busy) { processed = v.bytes ?? 0; processedItems = v.items ?? 0 } }).catch(() => {})
       }
-    },1000)
-    return ()=>{ changed(); clearInterval(timer) }
+    }, 1000)
+    return () => clearInterval(timer)
   })
   function inspect() {
     return work(async current=>{
@@ -155,20 +172,20 @@
   function commit() {
     return work(async current=>{
       if (!review) return
-      localStorage.setItem(receiptKey,id)
+      saveReceipt(receiptKey, id)
       const saved=await rpc('commit',{digest:review.digest,items:[...picks],folder})
-      if(current()) {result=saved;step='done';localStorage.removeItem(receiptKey)}
+      if(current()) {result=saved;step='done';saveReceipt(receiptKey, null)}
     })
   }
   function reconcile() {
     return work(async current=>{
-      const token=localStorage.getItem(receiptKey)
-      if(!token) return
+      const token=readReceipt(receiptKey)
+      if(!token) { receiptToken = null; return }
       const status=await rpc('status',{id:token})
       if(current()) {
         if (status.receipt) {result=status.receipt; step='done'}
         else {error=t('vaultBackupUncommitted')}
-        localStorage.removeItem(receiptKey)
+        saveReceipt(receiptKey, null)
       }
     })
   }
@@ -187,7 +204,7 @@
       <div class="flex flex-wrap gap-2">
         <button class={buttonClass('primary')} disabled={busy} data-testid="backup-export-start" onclick={()=>start('export')}>{t('vaultBackupExport')}</button>
         <button class={buttonClass('secondary')} disabled={busy} data-testid="backup-import-start" onclick={()=>start('import')}>{t('vaultBackupImport')}</button>
-        {#if localStorage.getItem(receiptKey)}<button class={buttonClass('secondary')} disabled={busy} onclick={reconcile}>{t('confirmCheckStatus')}</button>{/if}
+        {#if receiptToken}<button class={buttonClass('secondary')} disabled={busy} onclick={reconcile}>{t('confirmCheckStatus')}</button>{/if}
       </div>
     {:else if step==='export' && list}
       <p>{t('vaultBackupScope')}</p>

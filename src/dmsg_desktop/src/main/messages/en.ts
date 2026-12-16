@@ -60,10 +60,6 @@ const text = {
   updateAvailable: (version: string) => `dMsg ${version} is available`,
   updateDownloading: 'It downloads in the background; then choose Restart to Update.',
   updateManual: 'This copy of dMsg cannot install updates itself. Download the new version from its release page and install it over this one.',
-  requestWaiting: 'A request is waiting for your approval.',
-  eventsArrived: (n: number) => `Your agents received ${n} new event(s).`,
-  agentMailArrived: (n: number) => `Your agents received ${n} new letter(s).`,
-  refreshDue: "An agent's event subscription is due for renewal.",
   updateBlocked: "dMsg still has unfinished work",
   updateBusy: (busy: string) => `Still unfinished: ${busy}. You can try again later, or restart to update now. Your tasks are saved and will resume after you unlock the updated dMsg.`,
   inFlightApprovals: (n: number) => `${n} approved request(s) whose outcome is not settled`,
@@ -99,11 +95,8 @@ const text = {
   allow: 'Allow',
   imageFile: 'Images',
   newMessages: 'New channel messages in dMsg.',
-  channelMessages: (n: number) => `${n} new message(s)`,
-  newLetter: 'A new letter arrived in dMsg.',
   pickPayerPem: 'Choose the PEM key that pays',
   pemFile: 'PEM keys',
-  planEnds: (days: number, plan: string) => `Your ${plan} plan ends in ${days} day(s). Renew it under Plan & names.`
 }
 
 export type Text = typeof text

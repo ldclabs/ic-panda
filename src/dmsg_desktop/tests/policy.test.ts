@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { isRead } from '../src/shared/requests.ts'
 import { test } from 'node:test'
 import { WALLET_CREATION_PAUSED } from '../src/shared/wallet-availability.ts'
-import { APPROVAL_MAIN_ROUTES, DESKTOP_TOOLS, externalAllowed, legacyAllowed, parseLink, stripeCheckoutAllowed, stripePortalAllowed, windowParams, WINDOW_METHODS } from '../src/main/policy.ts'
+import { allowPermissionCheck, allowPermissionRequest, APPROVAL_MAIN_ROUTES, APPROVAL_METHODS, DESKTOP_TOOLS, externalAllowed, legacyAllowed, parseLink, safeFileName, stripeCheckoutAllowed, stripePortalAllowed, windowParams, WINDOW_METHODS } from '../src/main/policy.ts'
 
 test('windows never decide or grant, and never send human', () => {
   for (const method of [
@@ -330,5 +330,41 @@ test('unified search methods are exposed to windows as read-only queries', () =>
   ]) {
     assert.equal(WINDOW_METHODS.has(method), true, method)
     assert.equal(isRead(method), true, method)
+  }
+})
+
+test('electron permissions default-deny everything outside main-frame camera video and minimal UI capabilities', () => {
+  assert.equal(allowPermissionCheck('media', true, 'video'), true)
+  assert.equal(allowPermissionCheck('media', true, 'audio'), false)
+  assert.equal(allowPermissionCheck('media', false, 'video'), false)
+  assert.equal(allowPermissionRequest('media', true, ['video']), true)
+  assert.equal(allowPermissionRequest('media', true, ['video', 'audio']), false)
+  assert.equal(allowPermissionRequest('media', false, ['video']), false)
+  for (const denied of ['geolocation', 'notifications', 'midi', 'midiSysex', 'usb', 'hid', 'serial', 'display-capture', 'clipboard-read', 'window-management']) {
+    assert.equal(allowPermissionCheck(denied, true), false, denied)
+    assert.equal(allowPermissionRequest(denied, true), false, denied)
+  }
+  assert.equal(allowPermissionCheck('clipboard-sanitized-write', false), true)
+  assert.equal(allowPermissionRequest('fullscreen', true), true)
+})
+
+test('safeFileName strips directory traversal, separators, and control characters', () => {
+  assert.equal(safeFileName('report.pdf'), 'report.pdf')
+  assert.equal(safeFileName('../../etc/passwd'), 'passwd')
+  assert.equal(safeFileName('C:\\Users\\..\\secret.txt'), 'secret.txt')
+  assert.equal(safeFileName('..', 'attachment'), 'attachment')
+  assert.equal(safeFileName('.', 'file'), 'file')
+  assert.equal(safeFileName('foo/..', 'file'), 'file')
+  assert.equal(safeFileName('\x00\r\n   ', 'fallback'), 'fallback')
+  assert.equal(safeFileName('a\x00b.txt'), 'ab.txt')
+})
+
+test('approval window RPC allowlist excludes sensitive main-window mutations and vault reads', () => {
+  for (const allowed of ['daemon/status', 'approval/show', 'approval/quote', 'approval/list', 'session/unlock', 'wallet/assets']) {
+    assert.equal(APPROVAL_METHODS.has(allowed), true, allowed)
+    assert.equal(WINDOW_METHODS.has(allowed), true, allowed)
+  }
+  for (const denied of ['vault/reveal', 'email/send', 'channel/send', 'wallet/execute', 'device/revoke', 'session/logout', 'notifications/settings_set']) {
+    assert.equal(APPROVAL_METHODS.has(denied), false, denied)
   }
 })

@@ -60,10 +60,6 @@ const text: Text = {
   updateAvailable: (version: string) => `dMsg ${version} 버전을 사용할 수 있습니다`,
   updateDownloading: "백그라운드에서 다운로드 중입니다. 완료되면 ‘다시 시작하여 업데이트’를 선택하세요.",
   updateManual: "이 dMsg 사본은 자체적으로 업데이트를 설치할 수 없습니다. 릴리스 페이지에서 새 버전을 다운로드하여 덮어쓰기 설치하세요.",
-  requestWaiting: "승인을 기다리는 요청이 있습니다.",
-  eventsArrived: (n: number) => `에이전트가 새 이벤트 ${n}개를 수신했습니다.`,
-  agentMailArrived: (n: number) => `에이전트가 새 서신 ${n}통을 수신했습니다.`,
-  refreshDue: "에이전트의 이벤트 구독을 갱신해야 합니다.",
   updateBlocked: "dMsg에 아직 완료되지 않은 작업이 있습니다",
   updateBusy: (busy: string) => `미완료: ${busy}. 나중에 다시 시도하거나 지금 다시 시작하여 업데이트할 수 있습니다. 작업은 저장되어 있으며 업데이트된 dMsg의 잠금을 해제하면 계속됩니다.`,
   inFlightApprovals: (n: number) => `결과가 아직 확정되지 않은 승인된 요청 ${n}건`,
@@ -99,11 +95,8 @@ const text: Text = {
   allow: "허용",
   imageFile: "이미지",
   newMessages: "dMsg에 새 채널 메시지가 있습니다.",
-  channelMessages: (n: number) => `새 메시지 ${n}개`,
-  newLetter: "dMsg에 새 서신이 도착했습니다.",
   pickPayerPem: "결제할 PEM 키 선택",
   pemFile: "PEM 키",
-  planEnds: (days: number, plan: string) => `${plan} 플랜이 ${days}일 후에 만료됩니다. ‘플랜 및 이름’에서 갱신하세요.`
 }
 
 export default text

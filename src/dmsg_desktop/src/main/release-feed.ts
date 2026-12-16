@@ -82,8 +82,10 @@ export class ReleaseFeed {
   async latest(channel: UpdateChannel, current: string, platform: string, arch: string, signal: AbortSignal): Promise<DesktopRelease | null> {
     // GitHub Latest remains on the LDC bridge for legacy clients. Both channels
     // enumerate complete releases; selectRelease still keeps stable off beta.
+    // Cap pagination so a long release history cannot exhaust anonymous rate limits.
+    const MAX_PAGES = 5
     const candidates: DesktopRelease[] = []
-    for (let page = 1; ; page++) {
+    for (let page = 1; page <= MAX_PAGES; page++) {
       signal.throwIfAborted()
       const releases = await this.read(`${API}?per_page=100&page=${page}`, signal)
       if (!Array.isArray(releases)) throw new Error('Invalid GitHub releases response.')

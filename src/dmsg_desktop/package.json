@@ -20,7 +20,6 @@
     "package:dir": "pnpm build && node scripts/prepare-runtime.mjs && electron-builder --dir --publish never"
   },
   "dependencies": {
-    "agent-protocols": "0.14.0",
     "electron-updater": "6.8.11",
     "semver": "7.8.6",
     "ws": "8.23.0"
@@ -35,6 +34,7 @@
     "@types/node": "^26.6.6",
     "@types/semver": "^7.8.0",
     "@types/ws": "^8.18.2",
+    "agent-protocols": "0.14.0",
     "bits-ui": "^2.21.0",
     "clsx": "^2.1.1",
     "electron": "45.4.1",

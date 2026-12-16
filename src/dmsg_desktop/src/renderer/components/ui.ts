@@ -37,13 +37,37 @@ const buttonSizes: Record<ButtonSize, string> = {
   lg: 'h-10 px-4 text-body [&_svg]:size-5'
 }
 
+const buttonCache: Record<ButtonVariant, Record<ButtonSize, string>> = {
+  primary: { xs: '', sm: '', md: '', lg: '' },
+  secondary: { xs: '', sm: '', md: '', lg: '' },
+  subtle: { xs: '', sm: '', md: '', lg: '' },
+  ghost: { xs: '', sm: '', md: '', lg: '' },
+  danger: { xs: '', sm: '', md: '', lg: '' }
+}
+const iconButtonCache: Record<ButtonVariant, Record<'md' | 'lg', string>> = {
+  primary: { md: '', lg: '' },
+  secondary: { md: '', lg: '' },
+  subtle: { md: '', lg: '' },
+  ghost: { md: '', lg: '' },
+  danger: { md: '', lg: '' }
+}
+for (const variant of Object.keys(buttonVariants) as ButtonVariant[]) {
+  for (const size of Object.keys(buttonSizes) as ButtonSize[]) {
+    buttonCache[variant][size] = cn(buttonBase, buttonVariants[variant], buttonSizes[size])
+  }
+  iconButtonCache[variant].md = cn(buttonBase, buttonVariants[variant], buttonSizes.md, 'size-8 [&_svg]:size-4.5 p-0')
+  iconButtonCache[variant].lg = cn(buttonBase, buttonVariants[variant], buttonSizes.md, 'size-9 [&_svg]:size-5 p-0')
+}
+
 export function buttonClass(variant: ButtonVariant = 'secondary', size: ButtonSize = 'md', className?: ClassValue) {
-  return cn(buttonBase, buttonVariants[variant], buttonSizes[size], className)
+  const base = buttonCache[variant][size]
+  return className ? cn(base, className) : base
 }
 
 /** Square tools keep their hit area and glyph size together; large closes a panel. */
 export function iconButtonClass(variant: ButtonVariant = 'ghost', size: 'md' | 'lg' = 'md', className?: ClassValue) {
-  return buttonClass(variant, 'md', cn(size === 'lg' ? 'size-9 [&_svg]:size-5' : 'size-8 [&_svg]:size-4.5', 'p-0', className))
+  const base = iconButtonCache[variant][size]
+  return className ? cn(base, className) : base
 }
 
 /** A floating panel of choices: the dropdowns, the suggestions and the language menu. It grows out of its trigger and only fades when it closes. */

@@ -16,6 +16,7 @@
   import LinkedText from '../../components/LinkedText.svelte'
   import TargetMenu from '../../components/TargetMenu.svelte'
   import Tooltip from '../../components/Tooltip.svelte'
+  import { visibility } from '../../components/visibility'
   import { iconButtonClass, buttonClass, cn, menuContentClass, menuItemClass } from '../../components/ui'
   import { enter } from '../../components/motion'
   import { locale, t } from '../../i18n/index.svelte'
@@ -357,16 +358,24 @@
   const snippet = (message: any) => (message.retracted ? t('retracted') : message.text || message.file?.name || '')
   const isImage = (message: any) => !message.file_deleted && /^image\/(png|jpeg|gif|webp)$/.test(message.file?.mime ?? '') && message.file.size <= 4 * 1024 * 1024
 
-  /** An image is read once its message comes on screen, not every image of the page at once. */
-  const preview = (message: any) => (node: Element) => {
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries.some((e) => e.isIntersecting)) return
-      observer.disconnect()
-      if (!(message.seq in images)) onPreview(message)
-    })
-    observer.observe(node)
-    return () => observer.disconnect()
+  /** Single shared message action menu anchored to whichever message's More button was activated. */
+  let menuOpen = $state(false)
+  let menuMessage = $state<any>(null)
+  let menuAnchor = $state<HTMLElement | null>(null)
+  function openMessageMenu(message: any, anchor: HTMLElement) {
+    if (menuOpen && menuMessage?.seq === message.seq) {
+      menuOpen = false
+      return
+    }
+    menuMessage = message
+    menuAnchor = anchor
+    menuOpen = true
   }
+
+  /** An image is read once its message comes on screen, sharing one viewport observer across the timeline. */
+  const preview = (message: any) => visibility((visible) => {
+    if (visible && !(message.seq in images)) onPreview(message)
+  })
 </script>
 
 {#snippet messageItems(Item: any, message: any)}
@@ -436,15 +445,12 @@
 {#snippet ticks(message: any)}
   {@const receipt = receiptOf(message.seq, receipts, ledger, me)}
   {@const all = receipt.others > 0 && receipt.delivered === receipt.others}
-  <Tooltip content={[t('storedBy', { seq: message.seq }), receipt.others ? t('deliveredTo', { n: receipt.delivered, of: receipt.others }) : '', receipt.read ? t('readBy', { n: receipt.read }) : ''].filter(Boolean).join(' · ')}>
-    {#snippet children(props)}
-      <span {...props} class={cn('inline-flex transition-colors duration-220', receipt.read ? 'text-forest' : 'text-faint')} data-testid="message-receipt" data-all={all || undefined}>
-        <svg viewBox="0 0 16 16" class="receipt size-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M1.75 8.75 4.75 11.75 10.75 5" /><path d="M8 11 8.75 11.75 14.75 5" pathLength="1" />
-        </svg>
-      </span>
-    {/snippet}
-  </Tooltip>
+  {@const hint = [t('storedBy', { seq: message.seq }), receipt.others ? t('deliveredTo', { n: receipt.delivered, of: receipt.others }) : '', receipt.read ? t('readBy', { n: receipt.read }) : ''].filter(Boolean).join(' · ')}
+  <span class={cn('inline-flex transition-colors duration-220', receipt.read ? 'text-forest' : 'text-faint')} title={hint} aria-label={hint} data-testid="message-receipt" data-all={all || undefined}>
+    <svg viewBox="0 0 16 16" class="receipt size-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M1.75 8.75 4.75 11.75 10.75 5" /><path d="M8 11 8.75 11.75 14.75 5" pathLength="1" />
+    </svg>
+  </span>
 {/snippet}
 
 {#snippet packetCard(message: any)}
@@ -594,20 +600,12 @@
                         <span class="block text-caption text-faint">{size(message.file.size)}</span>
                       </span>
                     </button>
-                    <Tooltip content={t('saveToLibrary')}>
-                      {#snippet children(props)}
-                        <button {...props} class={iconButtonClass('ghost', 'md')} aria-label={t('saveToLibrary')} onclick={() => onSave(message)} data-testid="message-save">
-                          <Icon name="folder-add" />
-                        </button>
-                      {/snippet}
-                    </Tooltip>
-                    <Tooltip content={t('download')}>
-                      {#snippet children(props)}
-                        <button {...props} class={iconButtonClass('ghost', 'md')} aria-label={t('download')} onclick={() => onDownload(message)} data-testid="message-download">
-                          <Icon name="download" />
-                        </button>
-                      {/snippet}
-                    </Tooltip>
+                    <button type="button" class={iconButtonClass('ghost', 'md')} aria-label={t('saveToLibrary')} title={t('saveToLibrary')} onclick={() => onSave(message)} data-testid="message-save">
+                      <Icon name="folder-add" />
+                    </button>
+                    <button type="button" class={iconButtonClass('ghost', 'md')} aria-label={t('download')} title={t('download')} onclick={() => onDownload(message)} data-testid="message-download">
+                      <Icon name="download" />
+                    </button>
                   {/if}
                 </div>
               {/if}
@@ -617,27 +615,21 @@
           {#if !message.unreadable}
             <div class="pointer-events-none absolute -top-2.5 flex items-center gap-0.5 rounded-lg bg-surface p-0.5 opacity-0 shadow-pop group-data-[mine=true]:left-4 group-data-[mine=false]:right-4 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100" data-testid="message-actions" dir={localeDir(locale())}>
               {#if writes && !message.retracted}
-                <Tooltip content={t('replyAction')}>
-                  {#snippet children(props)}
-                    <button {...props} class={iconButtonClass('ghost', 'md')} aria-label={t('replyAction')} onclick={() => answer(message)} data-testid="message-reply"><Icon name="reply" /></button>
-                  {/snippet}
-                </Tooltip>
+                <button type="button" class={iconButtonClass('ghost', 'md')} aria-label={t('replyAction')} title={t('replyAction')} onclick={() => answer(message)} data-testid="message-reply"><Icon name="reply" /></button>
               {/if}
               {#if message.text && !message.retracted}
-                <Tooltip content={t('copy')}>
-                  {#snippet children(props)}
-                    <CopyButton {...props} class={iconButtonClass('ghost', 'md')} aria-label={t('copy')} value={() => message.text} />
-                  {/snippet}
-                </Tooltip>
+                <CopyButton class={iconButtonClass('ghost', 'md')} aria-label={t('copy')} title={t('copy')} value={() => message.text} />
               {/if}
-              <DropdownMenu.Root dir={localeDir(locale())}>
-                <DropdownMenu.Trigger class={iconButtonClass('ghost', 'md')} aria-label={t('moreActions')} data-testid="message-more"><Icon name="more" /></DropdownMenu.Trigger>
-                <DropdownMenu.Portal>
-                  <DropdownMenu.Content align="end" sideOffset={4} class={cn(menuContentClass, 'min-w-44')}>
-                    {@render messageItems(DropdownMenu.Item, message)}
-                  </DropdownMenu.Content>
-                </DropdownMenu.Portal>
-              </DropdownMenu.Root>
+              <button
+                type="button"
+                class={iconButtonClass('ghost', 'md')}
+                aria-label={t('moreActions')}
+                title={t('moreActions')}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen && menuMessage?.seq === message.seq}
+                onclick={(event) => openMessageMenu(message, event.currentTarget)}
+                data-testid="message-more"
+              ><Icon name="more" /></button>
             </div>
           {/if}
         </article>
@@ -777,3 +769,22 @@
     </p>
   </div>
 {/if}
+
+<DropdownMenu.Root bind:open={menuOpen} dir={localeDir(locale())} onOpenChange={(open) => { if (!open) menuMessage = null }}>
+  <DropdownMenu.Portal>
+    <DropdownMenu.Content
+      customAnchor={menuAnchor}
+      align="end"
+      sideOffset={4}
+      class={cn(menuContentClass, 'min-w-44')}
+      onCloseAutoFocus={(event) => {
+        if (menuAnchor && document.contains(menuAnchor)) {
+          event.preventDefault()
+          menuAnchor.focus()
+        }
+      }}
+    >
+      {#if menuMessage}{@render messageItems(DropdownMenu.Item, menuMessage)}{/if}
+    </DropdownMenu.Content>
+  </DropdownMenu.Portal>
+</DropdownMenu.Root>

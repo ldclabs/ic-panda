@@ -28,12 +28,12 @@ export class UpdateSession {
   }
 
   /** Persist the choice before calling this; failed persistence leaves the running channel alone. */
-  changeChannel(channel: UpdateChannel) {
+  changeChannel(channel: UpdateChannel, autoCheck = true) {
     if (this.applying) throw new Error('An update is being installed.')
     if (channel === this.channel) return
     this.channel = channel
     this.pause()
-    void this.check()
+    if (autoCheck) void this.check()
   }
 
   pause() {

@@ -60,10 +60,6 @@ const text: Text = {
   updateAvailable: (version: string) => `dMsg ${version} è disponibile`,
   updateDownloading: "Viene scaricato in background; al termine scegli Riavvia per aggiornare.",
   updateManual: "Questa copia di dMsg non può installare gli aggiornamenti automaticamente. Scarica la nuova versione dalla pagina dei rilasci e installala sopra questa.",
-  requestWaiting: "Una richiesta è in attesa della tua approvazione.",
-  eventsArrived: (n: number) => `I tuoi agenti hanno ricevuto ${n} nuovo/i evento/i.`,
-  agentMailArrived: (n: number) => `I tuoi agenti hanno ricevuto ${n} nuova/e lettera/e.`,
-  refreshDue: "La sottoscrizione agli eventi di un agente deve essere rinnovata.",
   updateBlocked: "dMsg ha ancora operazioni incomplete",
   updateBusy: (busy: string) => `Operazioni incomplete: ${busy}. Puoi riprovare più tardi o riavviare per aggiornare ora. Le attività sono salvate e riprenderanno quando sbloccherai dMsg dopo l’aggiornamento.`,
   inFlightApprovals: (n: number) => `${n} richiesta/e approvata/e il cui esito è ancora in sospeso`,
@@ -99,11 +95,8 @@ const text: Text = {
   allow: "Consenti",
   imageFile: "Immagini",
   newMessages: "Nuovi messaggi di canale in dMsg.",
-  channelMessages: (n: number) => `${n} nuovo/i messaggio/i`,
-  newLetter: "È arrivata una nuova lettera in dMsg.",
   pickPayerPem: "Scegli la chiave PEM per il pagamento",
   pemFile: "Chiavi PEM",
-  planEnds: (days: number, plan: string) => `Il tuo piano ${plan} scade tra ${days} giorno/i. Rinnovalo in Piano e nomi.`
 }
 
 export default text

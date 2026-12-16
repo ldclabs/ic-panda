@@ -5,6 +5,7 @@
  * the desktop never starts a second one. Its calls, many of them reads on
  * events, are not activity for the idle lock; only `active()` is.
  */
+import { createHash } from 'node:crypto'
 import { EventEmitter } from 'node:events'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -248,7 +249,9 @@ export class Daemon extends EventEmitter {
   /** Coalesce concurrent identical calls, including double-clicked writes.
    * Only safe failed reads enter background recovery. Never replay a write. */
   call(method: string, params: unknown = null): Promise<unknown> {
-    const key = requestKey(method, params)
+    // Hash the canonical request key so write secrets and large payloads never
+    // remain in heap as map keys while an RPC is in flight.
+    const key = `${method}:${createHash('sha256').update(requestKey(method, params)).digest('hex')}`
     const existing = this.inFlight.get(key)
     if (existing) return existing
     const generation = this.recovery.generation
@@ -288,7 +291,13 @@ export class Daemon extends EventEmitter {
             reject(new DaemonError(read ? 'NETWORK_UNAVAILABLE' : 'EXECUTION_UNKNOWN', 'daemon response timed out'))
           }, read ? this.options.timing?.read ?? 45_000 : this.options.timing?.write ?? 180_000)
       this.waiting.set(id, { method, read, resolve, reject, timer })
-      socket.send(JSON.stringify({ jsonrpc: '2.0', id, method, params }))
+      try {
+        socket.send(JSON.stringify({ jsonrpc: '2.0', id, method, params }))
+      } catch (error) {
+        clearTimeout(timer)
+        this.waiting.delete(id)
+        reject(new DaemonError(read ? 'NETWORK_UNAVAILABLE' : 'EXECUTION_UNKNOWN', error instanceof Error ? error.message : String(error)))
+      }
     })
   }
 

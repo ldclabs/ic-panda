@@ -677,19 +677,6 @@
       if (unlocked && !busy) void refresh()
     }
     window.addEventListener('focus', focused)
-    const clock = setInterval(() => (now = Date.now()), 1000)
-    const progress = setInterval(() => {
-      if (
-        unlocked &&
-        pending &&
-        (['executing', 'unknown'].includes(pending.state) ||
-          (pending.state === 'done' &&
-            pending.detail?.action === 'create' &&
-            !['ready', 'failed', 'refunded'].includes(activation?.stage)) ||
-          (pending.state === 'awaiting_user' && now >= pending.expires_at))
-      )
-        void readPending()
-    }, 5000)
     const poll = setInterval(() => {
       if (unlocked && selected && !busy && !loading && document.visibilityState === 'visible') void open(selected)
     }, 30_000)
@@ -699,11 +686,41 @@
       scope.clear()
       listEpoch++
       off()
-      clearInterval(clock)
       clearInterval(poll)
-      clearInterval(progress)
       window.removeEventListener('focus', focused)
     }
+  })
+
+  const needsWalletClock = $derived.by(() => {
+    if (!unlocked) return false
+    const activeWallet = wallet
+    return (
+      !!pending ||
+      (!!activeWallet && tasks.some((p: any) => queueKind(p, activeWallet, now) !== 'history')) ||
+      deposits.some((d: any) => typeof d?.expires_at === 'number' && d.expires_at > now) ||
+      !!activeWallet?.policy?.frozen_until
+    )
+  })
+  $effect(() => {
+    if (!needsWalletClock) return
+    now = Date.now()
+    const clock = setInterval(() => (now = Date.now()), 1000)
+    return () => clearInterval(clock)
+  })
+
+  const needsPendingProgress = $derived(
+    unlocked &&
+    !!pending &&
+    (['executing', 'unknown'].includes(pending.state) ||
+      (pending.state === 'done' &&
+        pending.detail?.action === 'create' &&
+        !['ready', 'failed', 'refunded'].includes(activation?.stage)) ||
+      (pending.state === 'awaiting_user' && now >= pending.expires_at))
+  )
+  $effect(() => {
+    if (!needsPendingProgress) return
+    const progress = setInterval(() => void readPending(), 5000)
+    return () => clearInterval(progress)
   })
 </script>
 

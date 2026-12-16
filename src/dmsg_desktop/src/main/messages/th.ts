@@ -60,10 +60,6 @@ const text: Text = {
   updateAvailable: (version: string) => `dMsg ${version} พร้อมให้ดาวน์โหลด`,
   updateDownloading: "ระบบจะดาวน์โหลดในเบื้องหลัง จากนั้นเลือกรีสตาร์ทเพื่ออัปเดต",
   updateManual: "สำเนาของ dMsg นี้ไม่สามารถติดตั้งการอัพเดตได้เอง ดาวน์โหลดเวอร์ชันใหม่จากหน้าเผยแพร่และติดตั้งทับเวอร์ชันนี้",
-  requestWaiting: "คำขอกำลังรอการอนุมัติจากคุณ",
-  eventsArrived: (n: number) => `เอเจนต์ของคุณได้รับเหตุการณ์ใหม่ ${n} รายการ`,
-  agentMailArrived: (n: number) => `เอเจนต์ของคุณได้รับจดหมายใหม่ ${n} ฉบับ`,
-  refreshDue: "ถึงเวลาต่ออายุการสมัครรับเหตุการณ์ของเอเจนต์",
   updateBlocked: "dMsg ยังมีงานที่ไม่เสร็จสิ้น",
   updateBusy: (busy: string) => `งานที่ยังไม่เสร็จ: ${busy} คุณสามารถลองอีกครั้งภายหลังหรือรีสตาร์ทเพื่ออัปเดตตอนนี้ งานของคุณบันทึกไว้แล้วและจะดำเนินต่อหลังจากปลดล็อก dMsg ที่อัปเดตแล้ว`,
   inFlightApprovals: (n: number) => `คำขอที่อนุมัติแล้วแต่ยังไม่ยืนยันผล: ${n}`,
@@ -99,11 +95,8 @@ const text: Text = {
   allow: "อนุญาต",
   imageFile: "รูปภาพ",
   newMessages: "ข้อความช่องใหม่ใน dMsg",
-  channelMessages: (n: number) => `ข้อความใหม่ ${n} ข้อความ`,
-  newLetter: "มีจดหมายใหม่มาถึงใน dMsg",
   pickPayerPem: "เลือกคีย์ PEM สำหรับชำระเงิน",
   pemFile: "คีย์ PEM",
-  planEnds: (days: number, plan: string) => `แพ็กเกจ ${plan} ของคุณเหลืออีก ${days} วัน ต่ออายุได้ในแพ็กเกจและชื่อ`
 }
 
 export default text

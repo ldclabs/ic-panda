@@ -61,10 +61,6 @@ const text: Text = {
   updateDownloading: 'Elle se télécharge en arrière-plan ; choisissez ensuite « Redémarrer et mettre à jour ».',
   updateManual:
     'Cette copie de dMsg ne peut pas installer elle-même les mises à jour. Téléchargez la nouvelle version depuis sa page de publication et installez-la par-dessus celle-ci.',
-  requestWaiting: 'Une demande attend votre approbation.',
-  eventsArrived: (n: number) => `Vos agents ont reçu ${n} nouvel(s) événement(s).`,
-  agentMailArrived: (n: number) => `Vos agents ont reçu ${n} nouveau(x) courrier(s).`,
-  refreshDue: 'L’abonnement aux événements d’un agent doit être renouvelé.',
   updateBlocked: "dMsg a encore des opérations inachevées",
   updateBusy: (busy: string) => `Opérations inachevées : ${busy}. Réessayez plus tard ou redémarrez pour mettre à jour maintenant. Vos tâches sont enregistrées et reprendront après le déverrouillage de dMsg mis à jour.`,
   inFlightApprovals: (n: number) => `${n} demande(s) approuvée(s) dont le résultat n’est pas établi`,
@@ -100,11 +96,8 @@ const text: Text = {
   allow: 'Autoriser',
   imageFile: 'Images',
   newMessages: 'Nouveaux messages de canal dans dMsg.',
-  channelMessages: (n: number) => `${n} nouveau(x) message(s)`,
-  newLetter: 'Une nouvelle lettre est arrivée dans dMsg.',
   pickPayerPem: 'Choisissez la clé PEM qui paie',
   pemFile: 'Clés PEM',
-  planEnds: (days: number, plan: string) => `Votre forfait ${plan} se termine dans ${days} jour(s). Renouvelez-le dans Forfait et noms.`
 }
 
 export default text

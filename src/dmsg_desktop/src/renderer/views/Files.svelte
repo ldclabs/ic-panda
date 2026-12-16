@@ -4,11 +4,10 @@
   import SecretInput from '../components/SecretInput.svelte'
   import Checkbox from '../components/Checkbox.svelte'
   import { display, watchDisplays, type Mode } from '../display.svelte'
-  import { DropdownMenu } from 'bits-ui'
+  import { ContextMenu, DropdownMenu } from 'bits-ui'
   import { onMount, tick, untrack } from 'svelte'
   import { localeDir } from '../../shared/locales'
   import Dialog from '../components/Dialog.svelte'
-  import FileLightbox from '../components/FileLightbox.svelte'
   import type { PreviewItem } from '../components/preview'
   import Icon from '../components/Icon.svelte'
   import Locked from '../components/page/Locked.svelte'
@@ -18,6 +17,7 @@
   import PaneHandle from '../components/PaneHandle.svelte'
   import Progress from '../components/Progress.svelte'
   import Select from '../components/Select.svelte'
+  import TargetMenu from '../components/TargetMenu.svelte'
   import TextField from '../components/TextField.svelte'
   import { toast } from '../components/toast.svelte'
   import Tooltip from '../components/Tooltip.svelte'
@@ -43,7 +43,6 @@
   import Row from './files/Row.svelte'
   import Trash from './files/Trash.svelte'
   import Tree from './files/Tree.svelte'
-  import NearbyShare from './NearbyShare.svelte'
   import type { NearbyFileRef } from './nearby'
 
   /**
@@ -361,6 +360,7 @@
     if (unlocked && status?.account === account && scope === 'cloud' && next) cloudUsage = next
   })
 
+  let metadataAccount = ''
   const reloadMetadata = single(async () => {
     const account = status?.account
     const [local, disk, shares, running, tagList, fetchingJobs] = await Promise.all([
@@ -372,6 +372,7 @@
       standalone ? null : call<any[]>('files/download_status').catch(() => null)
     ])
     if (!unlocked || status?.account !== account) return
+    metadataAccount = account ?? ''
     usage = local
     mount = disk
     links = shares
@@ -380,11 +381,26 @@
     if (fetchingJobs) downloads(fetchingJobs)
   })
 
+  const reloadTransfers = single(async () => {
+    const account = status?.account
+    if (!unlocked || standalone) return
+    const [running, fetchingJobs] = await Promise.all([
+      call<any[]>('files/backup_status').catch(() => null),
+      call<any[]>('files/download_status').catch(() => null)
+    ])
+    if (!unlocked || status?.account !== account) return
+    if (running) backups(running)
+    if (fetchingJobs) downloads(fetchingJobs)
+  })
+
+  let metadataDirty = true
   /** Show the selected place before loading ancillary counts and cloud quota. */
   const reload = single(async () => {
     const place = scope
     const account = status?.account
     const current = () => scope === place && status?.account === account
+    const needMeta = metadataDirty || metadataAccount !== (account ?? '')
+    metadataDirty = false
     try {
       const [tree, shown, trashed, cloudList, cloudStatus] = await Promise.all([
         call('files/tree'),
@@ -404,7 +420,7 @@
 
       }
       error = ''
-      void reloadMetadata()
+      if (needMeta) void reloadMetadata()
     } catch (e) {
       if (!current()) return
       if (code(e) === 'NOT_FOUND' && folderScope && place !== ROOT) {
@@ -634,7 +650,7 @@
   const starMany = (files: any[]) =>
     attempt(async () => {
       const starred = !files.every((f) => f.starred)
-      for (const file of files) await call('files/update', { id: file.id, starred })
+      await Promise.all(files.map((file) => call('files/update', { id: file.id, starred })))
     })
   const restore = (ids: string[]) => attempt(() => call('files/restore', { ids }), t('restored'))
   /** To the trash, with a way back while the notice shows. */
@@ -850,11 +866,23 @@
       changedCopy = null
     })
 
+  const hasActiveTransfer = $derived(unlocked && !standalone && jobs.some((j) => j.kind !== 'add' && j.stage !== 'done'))
+  $effect(() => {
+    if (!hasActiveTransfer) return
+    const transferTimer = setInterval(() => void reloadTransfers(), 1000)
+    return () => clearInterval(transferTimer)
+  })
+
+  const rowOf = (element: Element) => {
+    if (!unlocked) return null
+    const id = element.closest<HTMLElement>('[data-id]')?.dataset.id
+    return id ? shown.find((r) => r.id === id) ?? null : null
+  }
+
   onMount(() => {
-    const transferTimer = setInterval(() => { if (unlocked && jobs.some(j => j.kind !== 'add' && j.stage !== 'done')) void reloadMetadata() }, 1000)
     const inventoryTimer = setInterval(() => void refreshInventory(), 60_000)
     const stop = watchDisplays(['usage'], (mode) => refreshCloudUsage(mode))
-    const offChange = onChange(['files/changed', 'session/changed'], reload)
+    const offChange = onChange(['files/changed', 'session/changed'], () => { metadataDirty = true; void reload() })
     const offWork = window.dmsg.onEvent((event) => {
       const data = (event.data ?? {}) as any
       if (event.type === 'files/adding') picked(Array.isArray(data.names) ? data.names : [], Array.isArray(data.folders) ? data.folders : [])
@@ -867,7 +895,6 @@
     return () => {
       alive = false
       offChange()
-      clearInterval(transferTimer)
       clearInterval(inventoryTimer)
       stop()
       offWork()
@@ -1143,63 +1170,103 @@
           </div>
         {/if}
 
-        <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-        <ul data-list bind:this={list} class="min-h-0 flex-1 overflow-y-auto px-2 pb-24" aria-label={t('files')} onkeydown={onListKey} data-testid="files-list">
-          {#each shown as row (row.id)}
-            <Row {standalone}
-              entry={row}
-              focusable={tabRow === row.id}
-              folder={row.kind === 'folder'}
-              selected={chosen.has(row.id)}
-              {unlocked}
-              showPath={spread}
-              onSelect={(event) => select(row.id, event)}
-              onOpenFolder={() => pick(row.id)}
-              onPreview={() => openPreview(row.id)}
-              onOpen={() => open(row.id, null)}
-              onExport={() => exportFile(row.id, null, row.name)}
-              onBackup={() => askBackup(chosen.has(row.id) && selected.length > 1 ? selected : [row.id], false)}
-              onShare={() => askShare(row.id, null, row.name)}
-              onLink={() => askLink(row.id, null, row.name, statusOf(row.status) === 'cloud_only')}
-              onNearbyShare={() => {
+        <TargetMenu find={rowOf} testid="files-row-menu">
+          {#snippet menu(row)}
+            {@const isFolder = row.kind === 'folder'}
+            {@const rowStatus = statusOf(row.status)}
+            {#if isFolder}
+              <ContextMenu.Item class={menuItemClass} onSelect={() => pick(row.id)}>
+                <span class="flex items-center gap-2"><Icon name="folder-open" class="text-faint" />{t('open')}</span>
+              </ContextMenu.Item>
+              <ContextMenu.Item class={menuItemClass} onSelect={() => newFolderIn(row.id)}>
+                <span class="flex items-center gap-2"><Icon name="folder-add" class="text-faint" />{t('newSubfolder')}</span>
+              </ContextMenu.Item>
+              {#if !standalone}<ContextMenu.Item class={menuItemClass} onSelect={() => (granting = folders.find((f) => f.id === row.id) ?? row)} data-testid="files-grant">
+                <span class="flex items-center gap-2"><Icon name="agents" class="text-faint" />{t('grantAgent')}</span>
+              </ContextMenu.Item>{/if}
+            {:else}
+              <ContextMenu.Item class={menuItemClass} onSelect={() => openPreview(row.id)}>
+                <span class="flex items-center gap-2"><Icon name="eye" class="text-faint" />{t('preview')}</span>
+              </ContextMenu.Item>
+              <ContextMenu.Item class={menuItemClass} onSelect={() => open(row.id, null)} disabled={rowStatus === 'cloud_only'}>
+                <span class="flex items-center gap-2"><Icon name="external" class="text-faint" />{t('openFile')}</span>
+              </ContextMenu.Item>
+              <ContextMenu.Item class={menuItemClass} onSelect={() => exportFile(row.id, null, row.name)} disabled={rowStatus === 'cloud_only'}>
+                <span class="flex items-center gap-2"><Icon name="download" class="text-faint" />{t('exportFile')}</span>
+              </ContextMenu.Item>
+              <ContextMenu.Item class={menuItemClass} onSelect={() => {
                 const items = chosen.has(row.id) && selected.length > 1 ? exportable : [row]
                 openNearbySend(items.filter((f) => statusOf(f.status) !== 'cloud_only').map((f) => ({ file_id: f.id, version_id: null, name: f.name, size: f.size })))
-              }}
-              onMove={() => (moving = chosen.has(row.id) && selected.length > 1 ? selected : [row.id])}
-              onRename={() => renameItem(row)}
-              onStar={() => star(row)}
-              onGrant={() => (granting = folders.find((f) => f.id === row.id) ?? row)}
-              onNewFolder={() => newFolderIn(row.id)}
-              onDiscard={() => trash(chosen.has(row.id) && selected.length > 1 ? selected : [row.id])}
-              onDropMove={(ids) => move(ids, row.id)}
-              onDropFiles={(dropped) => dropFiles(dropped, row.id)}
-              dragIds={() => (chosen.has(row.id) ? selected : [row.id])}
-            />
-          {:else}
-            {#if error}
-              <li>{@render readFailure()}</li>
-            {:else if loaded}
-              <li class="grid gap-2 px-4 py-10 text-center" data-testid={searchResults.result.kind === 'failed' || searchResults.result.kind === 'loading' ? undefined : 'files-empty'}>
-                {#if query.trim()}
-                  <SearchStatus search={searchResults} empty={t('noFilesMatch', { query })} />
-                {:else if !folderScope}
-                  <p class="text-body text-muted">{t('noItems')}</p>
-                {:else}
-                  <Empty icon="folder-open" title={scope === ROOT && !folders.length ? t('emptyLibrary') : t('emptyFolder')} description={t('emptyFolderHint')} class="py-2" />
-                {/if}
-              </li>
-            {:else}
-              <!-- The daemon may answer late, busy with other work: never an empty library before it does. -->
-              <Placeholder testid="files-loading" />
+              }} disabled={rowStatus === 'cloud_only'} data-testid="files-row-nearby-share">
+                <span class="flex items-center gap-2"><Icon name="transfer" class="text-faint" />{t('nearbyShare')}</span>
+              </ContextMenu.Item>
+              {#if !standalone}<ContextMenu.Item class={menuItemClass} onSelect={() => askLink(row.id, null, row.name, rowStatus === 'cloud_only')} disabled={row.size > 100 * 1024 * 1024} data-testid="files-row-share-link">
+                <span class="flex items-center gap-2"><Icon name="link" class="text-faint" />{t('shareByLink')}</span>
+              </ContextMenu.Item>{/if}
+              {#if !standalone}<ContextMenu.Item class={menuItemClass} onSelect={() => askShare(row.id, null, row.name)} disabled={rowStatus === 'cloud_only' || row.size > 100 * 1024 * 1024}>
+                <span class="flex items-center gap-2"><Icon name="send" class="text-faint rtl:-scale-x-100" />{t('shareToChannel')}</span>
+              </ContextMenu.Item>{/if}
+              <ContextMenu.Item class={menuItemClass} onSelect={() => star(row)}>
+                <span class="flex items-center gap-2"><Icon name={row.starred ? 'starred' : 'star'} class="text-faint" />{row.starred ? t('unstar') : t('star')}</span>
+              </ContextMenu.Item>
             {/if}
-          {/each}
-          {#if shown.length && (searchResults.result.kind === 'failed' || searchResults.result.kind === 'loading')}
-            <li class="px-3 py-2"><SearchStatus search={searchResults} empty="" /></li>
-          {/if}
-          {#if rows.length > shown.length}
-            <li bind:this={sentinel} class="py-3 text-center text-caption text-faint" data-testid="files-more-rows">{t('moreRows', { n: rows.length - shown.length })}</li>
-          {/if}
-        </ul>
+            {#if !standalone}<ContextMenu.Item class={menuItemClass} onSelect={() => askBackup(chosen.has(row.id) && selected.length > 1 ? selected : [row.id], false)} disabled={!isFolder && (rowStatus === 'backed_up' || rowStatus === 'backing_up' || rowStatus === 'cloud_only' || rowStatus === 'too_large')}>
+              <span class="flex items-center gap-2"><Icon name="cloud-up" class="text-faint" />{t('backUp')}</span>
+            </ContextMenu.Item>{/if}
+            <ContextMenu.Separator class="my-1 h-px bg-line" />
+            <ContextMenu.Item class={menuItemClass} onSelect={() => renameItem(row)}>
+              <span class="flex items-center gap-2"><Icon name="edit" class="text-faint" />{t('renameFile')}</span>
+            </ContextMenu.Item>
+            <ContextMenu.Item class={menuItemClass} onSelect={() => (moving = chosen.has(row.id) && selected.length > 1 ? selected : [row.id])}>
+              <span class="flex items-center gap-2"><Icon name="folder" class="text-faint" />{t('moveTo')}</span>
+            </ContextMenu.Item>
+            <ContextMenu.Separator class="my-1 h-px bg-line" />
+            <ContextMenu.Item class={cn(menuItemClass, 'text-danger')} onSelect={() => trash(chosen.has(row.id) && selected.length > 1 ? selected : [row.id])}>
+              <span class="flex items-center gap-2"><Icon name="trash" />{t('moveToTrash')}</span>
+            </ContextMenu.Item>
+          {/snippet}
+          <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+          <ul data-list bind:this={list} class="min-h-0 flex-1 overflow-y-auto px-2 pb-24" aria-label={t('files')} onkeydown={onListKey} data-testid="files-list">
+            {#each shown as row (row.id)}
+              <Row
+                entry={row}
+                focusable={tabRow === row.id}
+                folder={row.kind === 'folder'}
+                selected={chosen.has(row.id)}
+                {unlocked}
+                showPath={spread}
+                onSelect={(event) => select(row.id, event)}
+                onActivate={() => (row.kind === 'folder' ? pick(row.id) : openPreview(row.id))}
+                onDropMove={(ids) => move(ids, row.id)}
+                onDropFiles={(dropped) => dropFiles(dropped, row.id)}
+                dragIds={() => (chosen.has(row.id) ? selected : [row.id])}
+              />
+            {:else}
+              {#if error}
+                <li>{@render readFailure()}</li>
+              {:else if loaded}
+                <li class="grid gap-2 px-4 py-10 text-center" data-testid={searchResults.result.kind === 'failed' || searchResults.result.kind === 'loading' ? undefined : 'files-empty'}>
+                  {#if query.trim()}
+                    <SearchStatus search={searchResults} empty={t('noFilesMatch', { query })} />
+                  {:else if !folderScope}
+                    <p class="text-body text-muted">{t('noItems')}</p>
+                  {:else}
+                    <Empty icon="folder-open" title={scope === ROOT && !folders.length ? t('emptyLibrary') : t('emptyFolder')} description={t('emptyFolderHint')} class="py-2" />
+                  {/if}
+                </li>
+              {:else}
+                <!-- The daemon may answer late, busy with other work: never an empty library before it does. -->
+                <Placeholder testid="files-loading" />
+              {/if}
+            {/each}
+            {#if shown.length && (searchResults.result.kind === 'failed' || searchResults.result.kind === 'loading')}
+              <li class="px-3 py-2"><SearchStatus search={searchResults} empty="" /></li>
+            {/if}
+            {#if rows.length > shown.length}
+              <li bind:this={sentinel} class="py-3 text-center text-caption text-faint" data-testid="files-more-rows">{t('moreRows', { n: rows.length - shown.length })}</li>
+            {/if}
+          </ul>
+        </TargetMenu>
         <Jobs {nameOf} onCancel={cancelBackup} onRetry={retryTransfer} onCancelImport={cancelImport} />
       </section>
       <PaneHandle name="files" />
@@ -1453,41 +1520,49 @@
   {/snippet}
 </Dialog>
 
-<FileLightbox
-  bind:open={lightboxOpen}
-  items={lightboxItems}
-  bind:activeKey={lightboxKey}
-  showFilter={!versionPreview}
-  onActiveChange={(item) => {
-    if (!versionPreview && item.source.source === 'library' && (selected.length !== 1 || selected[0] !== item.source.id)) {
-      selected = [item.source.id]
-      anchor = item.source.id
-    }
-  }}
-  onDownload={(item) => {
-    if (item.source.source === 'library') void exportFile(item.source.id, item.source.version ?? null, item.name)
-  }}
-  onOpen={(item) => {
-    if (item.source.source === 'library') open(item.source.id, item.source.version ?? null)
-  }}
-  onNearbyShare={(item) => {
-    if (item.source.source === 'library') {
-      lightboxOpen = false
-      openNearbySend([{ file_id: item.source.id, version_id: item.source.version ?? null, name: item.name, size: item.size }])
-    }
-  }}
-  onShareLink={standalone ? undefined : (item) => {
-    if (item.source.source === 'library') {
-      lightboxOpen = false
-      askLink(item.source.id, item.source.version ?? null, item.name, item.status === 'cloud_only')
-    }
-  }}
-/>
+{#if lightboxOpen}
+  {#await import('../components/FileLightbox.svelte') then { default: FileLightbox }}
+    <FileLightbox
+      bind:open={lightboxOpen}
+      items={lightboxItems}
+      bind:activeKey={lightboxKey}
+      showFilter={!versionPreview}
+      onActiveChange={(item) => {
+        if (!versionPreview && item.source.source === 'library' && (selected.length !== 1 || selected[0] !== item.source.id)) {
+          selected = [item.source.id]
+          anchor = item.source.id
+        }
+      }}
+      onDownload={(item) => {
+        if (item.source.source === 'library') void exportFile(item.source.id, item.source.version ?? null, item.name)
+      }}
+      onOpen={(item) => {
+        if (item.source.source === 'library') open(item.source.id, item.source.version ?? null)
+      }}
+      onNearbyShare={(item) => {
+        if (item.source.source === 'library') {
+          lightboxOpen = false
+          openNearbySend([{ file_id: item.source.id, version_id: item.source.version ?? null, name: item.name, size: item.size }])
+        }
+      }}
+      onShareLink={standalone ? undefined : (item) => {
+        if (item.source.source === 'library') {
+          lightboxOpen = false
+          askLink(item.source.id, item.source.version ?? null, item.name, item.status === 'cloud_only')
+        }
+      }}
+    />
+  {/await}
+{/if}
 
-<NearbyShare
-  workspace={status?.account && status?.device_id ? `${status.account}.${status.device_id}` : undefined}
-  bind:open={() => !!nearby, (next) => !next && (nearby = null)}
-  mode={nearby?.mode ?? 'receive'}
-  files={nearby?.files ?? []}
-  initialFolder={nearby?.folder ?? ROOT}
-/>
+{#if nearby}
+  {#await import('./NearbyShare.svelte') then { default: NearbyShare }}
+    <NearbyShare
+      workspace={status?.account && status?.device_id ? `${status.account}.${status.device_id}` : undefined}
+      bind:open={() => !!nearby, (next) => !next && (nearby = null)}
+      mode={nearby?.mode ?? 'receive'}
+      files={nearby?.files ?? []}
+      initialFolder={nearby?.folder ?? ROOT}
+    />
+  {/await}
+{/if}

@@ -60,10 +60,6 @@ const text: Text = {
   updateAvailable: (version: string) => `dMsg ${version} が利用可能です`,
   updateDownloading: "バックグラウンドでダウンロードしています。完了後に「再起動して更新」を選択してください。",
   updateManual: "この dMsg は自動更新に対応していません。リリースページから新しいバージョンをダウンロードして上書きインストールしてください。",
-  requestWaiting: "承認待ちのリクエストがあります。",
-  eventsArrived: (n: number) => `エージェントが新しいイベントを ${n} 件受信しました。`,
-  agentMailArrived: (n: number) => `エージェントが新しいレターを ${n} 通受信しました。`,
-  refreshDue: "エージェントのイベント購読の更新期限が来ています。",
   updateBlocked: "dMsg に未完了の処理があります",
   updateBusy: (busy: string) => `未完了：${busy}。後でもう一度試すか、今すぐ再起動して更新できます。処理は保存されており、更新後に dMsg のロックを解除すると再開します。`,
   inFlightApprovals: (n: number) => `結果未確定の承認済みリクエスト ${n} 件`,
@@ -99,11 +95,8 @@ const text: Text = {
   allow: "許可",
   imageFile: "画像",
   newMessages: "dMsg に新しいチャンネルメッセージがあります。",
-  channelMessages: (n: number) => `新しいメッセージ ${n} 件`,
-  newLetter: "dMsg に新しいレターが届きました。",
   pickPayerPem: "支払いに使用する PEM 鍵を選択",
   pemFile: "PEM 鍵",
-  planEnds: (days: number, plan: string) => `${plan} プランはあと ${days} 日で終了します。「プランと名前」から更新できます。`
 }
 
 export default text

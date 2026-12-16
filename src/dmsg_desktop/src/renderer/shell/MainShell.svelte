@@ -23,7 +23,6 @@
   import Shortcuts from './Shortcuts.svelte'
   import Sidebar from './Sidebar.svelte'
   import JoinAccount from '../views/JoinAccount.svelte'
-  import NearbyShare from '../views/NearbyShare.svelte'
   import Welcome from './Welcome.svelte'
   import WindowNav from './WindowNav.svelte'
 
@@ -121,8 +120,10 @@
   function underTitle(event: Event) {
     const area = event.target
     if (!(area instanceof Element) || !mainArea) return
+    const next = area.scrollTop > 0
+    if (next === scrolled) return
     if (area.getBoundingClientRect().top - mainArea.getBoundingClientRect().top > 1) return
-    scrolled = area.scrollTop > 0
+    scrolled = next
   }
   const unlocked = $derived(status?.state === 'unlocked')
   $effect(() => {
@@ -312,6 +313,13 @@
     narrowWindow.addEventListener('change', onNarrow)
     // A long sync reports often; the rail needs it about once a second.
     let progressing: ReturnType<typeof setTimeout> | undefined
+    let refreshing: ReturnType<typeof setTimeout> | undefined
+    const scheduleRefresh = () => {
+      refreshing ??= setTimeout(() => {
+        refreshing = undefined
+        void refresh()
+      }, 120)
+    }
     const onProgress = () => {
       progressing ??= setTimeout(() => {
         progressing = undefined
@@ -322,17 +330,15 @@
       () => window.removeEventListener('online', online),
       () => narrowWindow.removeEventListener('change', onNarrow),
       onChange(['notifications/changed', 'resync'], loadReminders),
-      onChange(['approval/changed', 'sync/changed', 'sync/finished', 'channel/changed', 'channel/read', 'inbox/changed', 'email/changed'], refresh),
+      onChange(['approval/changed', 'sync/changed', 'sync/finished', 'channel/changed', 'channel/read', 'inbox/changed', 'email/changed'], scheduleRefresh),
       onChange(['sync/progress'], onProgress),
       onChange(['sync/finished'], () => messageDeliveries.resume()),
       onChange(['legacy/changed'], loadOffers),
       onChange(['names/changed'], namesChanged)
     ]
-    // The other views, ready before they are asked for.
-    const idle = requestIdleCallback(() => Object.keys(pages).forEach(load), { timeout: 3000 })
     return () => {
-      cancelIdleCallback(idle)
       clearTimeout(progressing)
+      clearTimeout(refreshing)
       offs.forEach((off) => off())
     }
   })
@@ -392,7 +398,11 @@
     </div>
     {#key viewSession}
       <CommandPalette bind:open={palette} {status} {mod} {collapsed} {go} onToggleSidebar={toggleSidebar} onShortcuts={() => (helping = true)} onNearbyReceive={unlocked ? () => (nearbyReceiveOpen = true) : undefined} />
-      <NearbyShare bind:open={nearbyReceiveOpen} mode="receive" />
+      {#if nearbyReceiveOpen}
+        {#await import('../views/NearbyShare.svelte') then { default: NearbyShare }}
+          <NearbyShare bind:open={nearbyReceiveOpen} mode="receive" />
+        {/await}
+      {/if}
     {/key}
     <Shortcuts bind:open={helping} {mod} keys={travelKeys} />
   {/if}

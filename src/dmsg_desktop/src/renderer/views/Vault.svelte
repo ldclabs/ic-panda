@@ -21,20 +21,15 @@
   import { t } from '../i18n/index.svelte'
   import { bridge, call, closed, errorText, onChange, single } from '../rpc'
   import { remember, remembered, rememberedPlain, rememberPlain } from '../view-memory'
-  import Workflows from './secrets/Workflows.svelte'
   import { workflowText } from './secrets/workflow-text'
-  import Conflict from './vault/Conflict.svelte'
   import AgentAccess from './agents/AgentAccess.svelte'
   import Filters from './vault/Filters.svelte'
   import { focus } from './vault/focus.svelte'
-  import Import from './vault/Import.svelte'
-  import Backup from './vault/Backup.svelte'
   import { flushOnLeave } from '../checkpoint-writer'
   import { VaultCheckpoint } from './vault/checkpoint.svelte'
   import Inspector from './vault/Inspector.svelte'
   import NewItem from './vault/NewItem.svelte'
   import Row from './vault/Row.svelte'
-  import NearbyShare from './NearbyShare.svelte'
   import type { NearbyVaultSelection } from './nearby'
   import {
     facets as count,
@@ -790,7 +785,7 @@
         </div>
         <div class="min-h-0 flex-1">
           {#if unlocked}
-            {#key sessionKey}<Page><Workflows open={openApproval} tab={workflow} {route} {go} account={status.account} standalone={status?.account_kind === 'local'} onNearbyReceive={() => finishEditing(() => { nearby = { mode: 'receive' } })} onNearbySend={(selection) => { nearby = { mode: 'send-vault', selection } }} /></Page>{/key}
+            {#key sessionKey}<Page>{#await import('./secrets/Workflows.svelte') then { default: Workflows }}<Workflows open={openApproval} tab={workflow} {route} {go} account={status.account} standalone={status?.account_kind === 'local'} onNearbyReceive={() => finishEditing(() => { nearby = { mode: 'receive' } })} onNearbySend={(selection) => { nearby = { mode: 'send-vault', selection } }} />{/await}</Page>{/key}
           {:else}<Locked {status} testid="vault-locked" />{/if}
         </div>
       </div>
@@ -985,17 +980,27 @@
 </div>
 
 <NewItem {checkpoint} bind:open={creating} {mod} {templates} {templateError} {scope} retryTemplates={loadTemplates} onSaved={saved} />
-<Import bind:open={importing} />
-<Backup bind:open={backingUp} account={status?.account ?? ''}/>
-<Conflict bind:open={comparing} {conflicts} start={compareFrom} />
-<NearbyShare
-  workspace={status?.account && status?.device_id ? `${status.account}.${status.device_id}` : undefined}
-  bind:open={() => !!nearby, (next) => !next && (nearby = null)}
-  mode={nearby?.mode ?? 'receive'}
-  vaultEntry={nearbyVaultEntry}
-  vaultConflict={nearbyVaultConflict}
-  presetVaultSelection={nearby?.mode === 'send-vault' ? nearby.selection : null}
-/>
+{#if importing}
+  {#await import('./vault/Import.svelte') then { default: Import }}<Import bind:open={importing} />{/await}
+{/if}
+{#if backingUp}
+  {#await import('./vault/Backup.svelte') then { default: Backup }}<Backup bind:open={backingUp} account={status?.account ?? ''} />{/await}
+{/if}
+{#if comparing}
+  {#await import('./vault/Conflict.svelte') then { default: Conflict }}<Conflict bind:open={comparing} {conflicts} start={compareFrom} />{/await}
+{/if}
+{#if nearby}
+  {#await import('./NearbyShare.svelte') then { default: NearbyShare }}
+    <NearbyShare
+      workspace={status?.account && status?.device_id ? `${status.account}.${status.device_id}` : undefined}
+      bind:open={() => !!nearby, (next) => !next && (nearby = null)}
+      mode={nearby?.mode ?? 'receive'}
+      vaultEntry={nearbyVaultEntry}
+      vaultConflict={nearbyVaultConflict}
+      presetVaultSelection={nearby?.mode === 'send-vault' ? nearby.selection : null}
+    />
+  {/await}
+{/if}
 
 <Dialog bind:open={() => leaving !== null, (next) => { if (!next) keepEditing() }} title={t('unsavedTitle')} description={current?.item.title} icon="edit" tone="warn" testid="vault-unsaved"
   onOpenAutoFocus={(event) => { if (keepEditButton) { event.preventDefault(); keepEditButton.focus() } }}

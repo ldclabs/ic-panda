@@ -15,7 +15,7 @@
   import Pill from '../components/page/Pill.svelte'
   import { buttonClass, cn } from '../components/ui'
   import { t } from '../i18n/index.svelte'
-  import { call, code, errorText, size, when } from '../rpc'
+  import { CallError, call, code, errorText, size, when } from '../rpc'
   import FolderPicker from './files/FolderPicker.svelte'
   import { ROOT } from './files/files'
   import PackageImport from './secrets/PackageImport.svelte'
@@ -257,7 +257,7 @@
     }
     discoverable = checked
     await startReceive(checked, turn)
-    if (!saved && alive && open && turn === sessionRev) error = errorText({ code: 'LOCAL_STORAGE_UNAVAILABLE' })
+    if (!saved && alive && open && turn === sessionRev) error = errorText(new CallError('LOCAL_STORAGE_UNAVAILABLE'))
   }
 
   async function acceptPeer(peerId: string, kind: 'files' | 'secret_package') {

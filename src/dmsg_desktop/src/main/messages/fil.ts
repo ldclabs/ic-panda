@@ -60,10 +60,6 @@ const text: Text = {
   updateAvailable: (version: string) => `Available na ang dMsg ${version}`,
   updateDownloading: "Ida-download ito sa background. Pagkatapos, piliin ang I-restart para mag-update.",
   updateManual: "Ang kopyang ito ng dMsg ay hindi makakapag-install ng mga update mismo. I-download ang bagong bersyon mula sa pahina ng paglabas nito at i-install ito sa isang ito.",
-  requestWaiting: "Isang kahilingan ang naghihintay para sa iyong pag-apruba.",
-  eventsArrived: (n: number) => `Nakatanggap ang mga agent mo ng ${n} bagong event.`,
-  agentMailArrived: (n: number) => `Nakatanggap ang mga agent mo ng ${n} bagong liham.`,
-  refreshDue: "Kailangang i-renew ang subscription ng isang agent sa mga event.",
   updateBlocked: "May hindi pa tapos na gawain sa dMsg",
   updateBusy: (busy: string) => `Hindi pa tapos: ${busy}. Maaari kang sumubok ulit mamaya o mag-restart para mag-update ngayon. Naka-save ang mga gawain mo at magpapatuloy pagkatapos mong i-unlock ang na-update na dMsg.`,
   inFlightApprovals: (n: number) => `Mga aprubadong kahilingang wala pang tiyak na resulta: ${n}`,
@@ -99,11 +95,8 @@ const text: Text = {
   allow: "Payagan",
   imageFile: "Mga larawan",
   newMessages: "Mga bagong channel message sa dMsg.",
-  channelMessages: (n: number) => `Mga bagong mensahe: ${n}`,
-  newLetter: "Isang bagong sulat ang dumating sa dMsg.",
   pickPayerPem: "Piliin ang PEM key para sa pagbabayad",
   pemFile: "Mga PEM key",
-  planEnds: (days: number, plan: string) => `Natitirang araw sa plan mong ${plan}: ${days}. I-renew ito sa Plan at mga pangalan.`
 }
 
 export default text

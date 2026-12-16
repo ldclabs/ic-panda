@@ -115,6 +115,7 @@ final class SecretVolume: FSVolume, FSVolume.Handler, FSVolume.ReadWriteHandler,
     var jobs: [UUID: (SecretNode?, ContentRequest)] = [:]
     var active = true
     var watching = false
+    var pollWork: DispatchWorkItem?
     var windows: [String: (String, UInt64)] = [:]
     var nextDirectory: UInt64 = 3
 
@@ -141,10 +142,14 @@ final class SecretVolume: FSVolume, FSVolume.Handler, FSVolume.ReadWriteHandler,
         r.totalFiles = state.sync { UInt64(nodes.count) }; return r
     }
 
+    private func itemIdentifier(_ raw: UInt64) -> FSItem.Identifier {
+        FSItem.Identifier(rawValue: raw) ?? .rootDirectory
+    }
+
     func attributes(_ node: SecretNode) -> FSItem.Attributes {
         let a = FSItem.Attributes(); a.type = node.entry == nil ? .directory : .file
         a.mode = node.entry == nil ? 0o500 : 0o400; a.uid = owner; a.gid = getgid(); a.linkCount = 1
-        a.fileID = FSItem.Identifier(rawValue: node.number)!; a.parentID = FSItem.Identifier(rawValue: node.parentNumber)!
+        a.fileID = itemIdentifier(node.number); a.parentID = itemIdentifier(node.parentNumber)
         a.size = node.size; a.allocSize = node.size; return a
     }
 
@@ -152,9 +157,11 @@ final class SecretVolume: FSVolume, FSVolume.Handler, FSVolume.ReadWriteHandler,
     func install(_ metadata: [String: Any]) throws {
         guard let entries = metadata["entries"] as? [[String: Any]], entries.count <= 64 else { throw POSIXError(.EIO) }
         var seen = Set<String>()
+        var seenDirs = Set<String>([""])
+        let maxGeneration: UInt64 = (UInt64(1) << 54) - 1
         for (index, entry) in entries.enumerated() {
             guard let id = entry["id"] as? String, let path = entry["path"] as? String,
-                  let generation = unsigned(entry["generation"]), generation > 0,
+                  let generation = unsigned(entry["generation"], maximum: maxGeneration), generation > 0,
                   let size = unsigned(entry["size"], maximum: 104857600), !path.isEmpty, path.utf8.count <= 1024,
                   !path.contains("\\"), !path.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains),
                   seen.insert(path).inserted else { throw POSIXError(.EIO) }
@@ -164,6 +171,7 @@ final class SecretVolume: FSVolume, FSVolume.Handler, FSVolume.ReadWriteHandler,
             var parentNumber: UInt64 = 2
             for part in parts.dropLast() {
                 directory += directory.isEmpty ? String(part) : "/" + part
+                seenDirs.insert(directory)
                 if nodes[directory] == nil { nodes[directory] = SecretNode(number: nextDirectory, path: directory, parent: parentNumber, entry: nil, generation: 0, size: 0); nextDirectory += 1 }
                 parentNumber = nodes[directory]!.number
             }
@@ -177,6 +185,18 @@ final class SecretVolume: FSVolume, FSVolume.Handler, FSVolume.ReadWriteHandler,
             } else if let node = nodes[path], revoked > node.revoked {
                 // A window ended or was revoked: the item stays, its cached bytes go.
                 node.revoked = revoked; windows.removeValue(forKey: id); revoke(node, acknowledge: revoked)
+            }
+        }
+        // Remove entries and empty directories that disappeared from the manifest.
+        for (path, node) in Array(nodes) {
+            if let entryId = node.entry {
+                if !seen.contains(path) {
+                    nodes.removeValue(forKey: path)
+                    windows.removeValue(forKey: entryId)
+                    if !node.invalid { node.invalid = true; revoke(node) }
+                }
+            } else if !seenDirs.contains(path) {
+                nodes.removeValue(forKey: path)
             }
         }
     }
@@ -197,14 +217,25 @@ final class SecretVolume: FSVolume, FSVolume.Handler, FSVolume.ReadWriteHandler,
         }
     }
 
+    private func schedulePoll(delayMs: Int) {
+        pollWork?.cancel()
+        guard active, watching else { pollWork = nil; return }
+        let work = DispatchWorkItem { [weak self] in self?.pollMetadata() }
+        pollWork = work
+        state.asyncAfter(deadline: .now() + .milliseconds(delayMs), execute: work)
+    }
+
     private func pollMetadata() {
+        pollWork = nil
         guard active else { return }
         request(["method": "metadata"]) { result in
             do { try self.install(result.get()) } catch {
                 diagnostics.error("metadata refused: \((error as NSError).code, privacy: .public)")
                 self.stopOnQueue(); return
             }
-            self.state.asyncAfter(deadline: .now() + .milliseconds(200)) { self.pollMetadata() }
+            // Poll quickly while a read window is active so revocations settle well within 3s;
+            // back off 10x while idle to avoid waking the CPU 5 times per second.
+            self.schedulePoll(delayMs: self.windows.isEmpty ? 2000 : 250)
         }
     }
 
@@ -230,6 +261,7 @@ final class SecretVolume: FSVolume, FSVolume.Handler, FSVolume.ReadWriteHandler,
 
     func stopOnQueue() {
         guard active else { return }; active = false
+        pollWork?.cancel(); pollWork = nil
         diagnostics.info("volume stopped serving content")
         for (_, job) in jobs.values { job.cancel() }; jobs.removeAll()
         for node in nodes.values where node.entry != nil { node.invalid = true; revoke(node) }
@@ -265,7 +297,7 @@ final class SecretVolume: FSVolume, FSVolume.Handler, FSVolume.ReadWriteHandler,
             guard cookie.rawValue <= children.count else { return reply(nil, POSIXError(.EINVAL)) }
             for index in Int(cookie.rawValue)..<children.count {
                 let node = children[index]; let name = String(node.path.dropFirst(prefix.count))
-                if !packer.packEntry(name: FSFileName(string: name), itemType: node.entry == nil ? .directory : .file, itemID: FSItem.Identifier(rawValue: node.number)!, nextCookie: FSDirectoryCookie(UInt64(index + 1)), attributes: self.attributes(node)) { break }
+                if !packer.packEntry(name: FSFileName(string: name), itemType: node.entry == nil ? .directory : .file, itemID: self.itemIdentifier(node.number), nextCookie: FSDirectoryCookie(UInt64(index + 1)), attributes: self.attributes(node)) { break }
             }
             reply(FSEnumerateDirectoryResult(verifier: 1), nil)
         }
@@ -319,7 +351,9 @@ final class SecretVolume: FSVolume, FSVolume.Handler, FSVolume.ReadWriteHandler,
                     guard now < candidate, candidate - now <= self.windowMilliseconds else { throw POSIXError(.EACCES) }
                     if let old = self.windows[entry], old.0 == request { self.windows[entry] = (request, min(old.1, candidate)) }
                     else {
+                        let wasIdle = self.windows.isEmpty
                         self.windows[entry] = (request, candidate)
+                        if wasIdle && self.watching { self.schedulePoll(delayMs: 250) }
                         self.state.asyncAfter(deadline: .now() + .milliseconds(Int(candidate - now))) {
                             guard self.windows[entry]?.0 == request else { return }
                             self.windows.removeValue(forKey: entry)

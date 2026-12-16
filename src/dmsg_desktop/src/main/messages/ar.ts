@@ -60,10 +60,6 @@ const text: Text = {
   updateAvailable: (version: string) => `يتوفر dMsg ${version}`,
   updateDownloading: 'يُنزَّل التحديث في الخلفية، ثم اختر «إعادة التشغيل للتحديث».',
   updateManual: 'لا تستطيع هذه النسخة من dMsg تثبيت التحديثات بنفسها. نزّل الإصدار الجديد من صفحة الإصدار وثبّته فوق هذه النسخة.',
-  requestWaiting: 'هناك طلب بانتظار موافقتك.',
-  eventsArrived: (n: number) => `تلقّى وكلاؤك أحداثًا جديدة: ${n}.`,
-  agentMailArrived: (n: number) => `تلقّى وكلاؤك رسائل بريد جديدة: ${n}.`,
-  refreshDue: 'حان وقت تجديد اشتراك أحد الوكلاء في الأحداث.',
   updateBlocked: "لا تزال لدى dMsg عمليات غير مكتملة",
   updateBusy: (busy: string) => `عمليات غير مكتملة: ${busy}. يمكنك المحاولة لاحقًا أو إعادة التشغيل للتحديث الآن. مهامك محفوظة وستُستأنف بعد فتح قفل dMsg المحدَّث.`,
   inFlightApprovals: (n: number) => `طلبات تمت الموافقة عليها ولم تُحسم نتيجتها: ${n}`,
@@ -99,11 +95,8 @@ const text: Text = {
   allow: 'سماح',
   imageFile: 'الصور',
   newMessages: 'رسائل جديدة في قنوات dMsg.',
-  channelMessages: (n: number) => `رسائل جديدة: ${n}`,
-  newLetter: 'وصلت رسالة جديدة إلى dMsg.',
   pickPayerPem: 'اختر مفتاح PEM الذي يدفع',
   pemFile: 'مفاتيح PEM',
-  planEnds: (days: number, plan: string) => `تنتهي خطة ${plan} قريبًا (الأيام المتبقية: ${days}). جدّدها من «الخطة والأسماء».`
 }
 
 export default text

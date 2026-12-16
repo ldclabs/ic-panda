@@ -60,10 +60,6 @@ const text: Text = {
   updateAvailable: (version: string) => `dMsg ${version} उपलब्ध है`,
   updateDownloading: "यह बैकग्राउंड में डाउनलोड हो रहा है; पूरा होने पर अपडेट करने के लिए रीस्टार्ट चुनें।",
   updateManual: "dMsg की यह प्रति स्वयं अपडेट इंस्टॉल नहीं कर सकती। रिलीज़ पेज से नया संस्करण डाउनलोड करें और इसके ऊपर इंस्टॉल करें।",
-  requestWaiting: "एक अनुरोध आपकी स्वीकृति की प्रतीक्षा कर रहा है।",
-  eventsArrived: (n: number) => `आपके एजेंटों को ${n} नए इवेंट मिले।`,
-  agentMailArrived: (n: number) => `आपके एजेंटों को ${n} नए पत्र मिले।`,
-  refreshDue: "एक एजेंट की इवेंट सदस्यता के नवीनीकरण का समय हो गया है।",
   updateBlocked: "dMsg में कुछ कार्य अभी अधूरे हैं",
   updateBusy: (busy: string) => `अधूरे कार्य: ${busy}। आप बाद में फिर कोशिश कर सकते हैं या अभी अपडेट के लिए रीस्टार्ट कर सकते हैं। आपके कार्य सहेजे गए हैं और अपडेट किए गए dMsg को अनलॉक करने के बाद फिर शुरू होंगे।`,
   inFlightApprovals: (n: number) => `${n} स्वीकृत अनुरोध जिनका परिणाम अभी तय नहीं हुआ है`,
@@ -99,11 +95,8 @@ const text: Text = {
   allow: "अनुमति दें",
   imageFile: "छवियाँ",
   newMessages: "dMsg में नए चैनल संदेश।",
-  channelMessages: (n: number) => `${n} नए संदेश`,
-  newLetter: "dMsg में एक नया पत्र आया है।",
   pickPayerPem: "भुगतान करने वाली PEM कुंजी चुनें",
   pemFile: "PEM कुंजियाँ",
-  planEnds: (days: number, plan: string) => `आपकी ${plan} योजना ${days} दिन में समाप्त हो रही है। इसे 'योजना और नाम' में नवीनीकृत करें।`
 }
 
 export default text
