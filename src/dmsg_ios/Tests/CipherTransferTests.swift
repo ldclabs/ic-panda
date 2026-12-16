@@ -47,6 +47,7 @@ final class CipherTransferTests: XCTestCase {
         XCTAssertThrowsError(try reopened.start(transfer))
         XCTAssertThrowsError(try reopened.path(transfer,"../../workspace"))
         try reopened.discard(transfer); XCTAssertNil(try reopened.snapshot())
+        XCTAssertNil(reopened.expectedPartSize(transferID: transfer.id, attempt: 0, slot: "0"))
     }
     func testTamperingAndOldAttemptCannotCompleteARetriedTask() throws {
         let (store,transfer,input,bytes) = try fixture(); try store.start(transfer)

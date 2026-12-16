@@ -58,8 +58,8 @@ for attempt in 1 2; do
   "$target_dir/debug/dmsg-mobile-bindgen" generate \
     --library "$target_dir/debug/libdmsg_mobile.dylib" --language swift \
     --out-dir "$bridge/Generated"
-  cp "$bridge/Generated/DMsgCoreFFI.h" "$bridge/Headers/"
-  cp "$bridge/Generated/DMsgCoreFFI.modulemap" "$bridge/Headers/module.modulemap"
+  mv -f "$bridge/Generated/DMsgCoreFFI.h" "$bridge/Headers/"
+  mv -f "$bridge/Generated/DMsgCoreFFI.modulemap" "$bridge/Headers/module.modulemap"
   xcframework_args=()
   for target in "${targets[@]}"; do
     if [[ "$profile" == release ]]; then

@@ -231,6 +231,7 @@ struct ContactsView: View {
     @State private var activeGroup: String?
     @State private var query = ""
     @State private var hits: [ContactSearchHitData] = []
+    @State private var indexedSections: [(index: Int, title: String, hits: [ContactSearchHitData])] = []
     @State private var loadedKey: String?
     @State private var readNumber = 0
     @State private var groups: [String] = []
@@ -274,7 +275,7 @@ struct ContactsView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     NoticeBar(text: String(localized: "Cloud contact rules are waiting to sync."))
                     if let projectionFailure {
-                        Text(InboxLoading.message(MobileError.Failure(code: projectionFailure))).font(.footnote)
+                        Text(CoreErrorMessage.message(MobileError.Failure(code: projectionFailure))).font(.footnote)
                     }
                     Button {
                         Task { await syncProjection() }
@@ -340,20 +341,13 @@ struct ContactsView: View {
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
             } else if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && scope != .blocked {
-                let collation = UILocalizedIndexedCollation.current()
-                let sections = Dictionary(grouping: hits) {
-                    collation.section(for: $0.entry.record.effectiveName as NSString, collationStringSelector: #selector(NSObject.description))
-                }
-                ForEach(sections.keys.sorted(), id: \.self) { index in
-                    let title = collation.sectionTitles[index]
+                ForEach(indexedSections, id: \.index) { group in
                     let section = Section {
-                        ForEach((sections[index] ?? []).sorted {
-                            $0.entry.record.effectiveName.localizedStandardCompare($1.entry.record.effectiveName) == .orderedAscending
-                        }) { contactRow($0.entry) }
-                        .plainListRows()
-                    } header: { Text(verbatim: title) }
+                        ForEach(group.hits) { contactRow($0.entry) }
+                            .plainListRows()
+                    } header: { Text(verbatim: group.title) }
                     if #available(iOS 26, *) {
-                        section.sectionIndexLabel(sections.count > 1 ? title : nil)
+                        section.sectionIndexLabel(indexedSections.count > 1 ? group.title : nil)
                     } else { section }
                 }
             } else {
@@ -376,6 +370,9 @@ struct ContactsView: View {
         }
         .task(id: reloadKey) {
             guard !model.concealed else { return }
+            if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                do { try await Task.sleep(for: .milliseconds(180)) } catch { return }
+            }
             await load()
         }
         .confirmationDialog("Unblock contact", isPresented: Binding(get: { unblockTarget != nil },
@@ -496,6 +493,23 @@ struct ContactsView: View {
             .buttonStyle(.plain).accessibilityIdentifier("contacts.row." + entry.id)
     }
 
+    private func rebuildIndexedSections() {
+        guard query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && scope != .blocked else {
+            indexedSections = []
+            return
+        }
+        let collation = UILocalizedIndexedCollation.current()
+        let grouped = Dictionary(grouping: hits) {
+            collation.section(for: $0.entry.record.effectiveName as NSString, collationStringSelector: #selector(NSObject.description))
+        }
+        indexedSections = grouped.keys.sorted().map { index in
+            let sortedHits = (grouped[index] ?? []).sorted {
+                $0.entry.record.effectiveName.localizedStandardCompare($1.entry.record.effectiveName) == .orderedAscending
+            }
+            return (index: index, title: collation.sectionTitles[index], hits: sortedHits)
+        }
+    }
+
     private func load(syncRemote: Bool = false) async {
         guard let engine = model.mailContactsEngine, !model.concealed else { return }
         let key = reloadKey
@@ -517,6 +531,7 @@ struct ContactsView: View {
                 default: true
                 }
             }
+            rebuildIndexedSections()
             groups = availableGroups
             loadedKey = key
             let env: ContactProjectionEnvelope = try model.decode(syncRemote ?
@@ -1144,7 +1159,7 @@ private struct ContactEditorView: View {
             onSaved(saved)
             dismiss()
         } catch {
-            failure = error.localizedDescription
+            failure = CoreErrorMessage.message(error)
         }
     }
 }
@@ -1357,7 +1372,7 @@ private struct ContactVcardSheet: View {
             importResult = result
             onImported()
         } catch {
-            importFailure = InboxLoading.message(error)
+            importFailure = CoreErrorMessage.message(error)
         }
     }
 }

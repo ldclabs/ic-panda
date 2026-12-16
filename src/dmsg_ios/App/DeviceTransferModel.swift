@@ -82,6 +82,7 @@ final class DeviceTransferModel {
     var bonjourFailed: Bool { discovery == .failed }
     private var advert: BonjourAdvert?
     private var watching: Task<Void, Never>?
+    private var idleLease: IdleTimerLease?
     private var epoch = 0
 
     var running: Bool {
@@ -190,7 +191,7 @@ final class DeviceTransferModel {
             }
             if started.role == "receive", let port = started.port { await advertise(started.advert, port: port, epoch: current) }
             guard current == epoch, !Task.isCancelled else { return }
-            UIApplication.shared.isIdleTimerDisabled = true
+            if idleLease == nil { idleLease = IdleTimerLease.acquire() }
             watch(model)
         } catch {
             guard current == epoch else { return }
@@ -238,6 +239,6 @@ final class DeviceTransferModel {
     private func settle() {
         watching?.cancel(); watching = nil
         advert?.stop(); advert = nil
-        UIApplication.shared.isIdleTimerDisabled = false
+        idleLease?.release(); idleLease = nil
     }
 }

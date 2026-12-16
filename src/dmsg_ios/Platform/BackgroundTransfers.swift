@@ -95,20 +95,42 @@ struct CipherTransferState: Codable, Sendable {
 final class CipherTransferStore: @unchecked Sendable {
     let root: URL
     private let lock = NSLock()
+    private var cachedState: CipherTransferState?
+    private var cachedLoaded = false
+    private var cachedPartSizes: [String: Int64] = [:]
     init(root: URL? = nil) throws {
         self.root = try root ?? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true).appending(path: "dMsg-cipher-transfers")
         try FileManager.default.createDirectory(at: self.root, withIntermediateDirectories: true, attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication])
         var url = self.root, flags = URLResourceValues(); flags.isExcludedFromBackup = true; try url.setResourceValues(flags)
     }
     private var index: URL { root.appending(path: "transfer.json") }
+    private func cache(_ state: CipherTransferState?) {
+        cachedState = state
+        cachedLoaded = true
+        if let state {
+            cachedPartSizes = Dictionary(uniqueKeysWithValues: state.transfer.parts.map { ($0.slot, Int64($0.size)) })
+        } else {
+            cachedPartSizes = [:]
+        }
+    }
     private func read() throws -> CipherTransferState? {
-        guard FileManager.default.fileExists(atPath: index.path) else { return nil }
+        if cachedLoaded { return cachedState }
+        guard FileManager.default.fileExists(atPath: index.path) else { cache(nil); return nil }
         guard (try index.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? Int.max) <= 2 * 1024 * 1024 else { throw CocoaError(.fileReadTooLarge) }
-        let value = try JSONDecoder().decode(CipherTransferState.self, from: Data(contentsOf: index)); try validate(value.transfer); return value
+        let value = try JSONDecoder().decode(CipherTransferState.self, from: Data(contentsOf: index)); try validate(value.transfer)
+        cache(value)
+        return value
     }
     func snapshot() throws -> CipherTransferState? { try lock.withLock { try read() } }
+    func expectedPartSize(transferID: String, attempt: Int, slot: String) -> Int64? {
+        lock.withLock {
+            guard let state = try? read(), state.transfer.id == transferID, state.attempt == attempt else { return nil }
+            return cachedPartSizes[slot]
+        }
+    }
     private func save(_ state: CipherTransferState) throws {
         try JSONEncoder().encode(state).write(to: index, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        cache(state)
     }
     static func queryToken(of url: URL) -> String? {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
@@ -189,7 +211,10 @@ final class CipherTransferStore: @unchecked Sendable {
     }
     func discard(_ transfer: CipherTransfer) throws {
         try lock.withLock {
-            if let current = try read(), current.transfer.id == transfer.id { try FileManager.default.removeItem(at: index) }
+            if let current = try read(), current.transfer.id == transfer.id {
+                try FileManager.default.removeItem(at: index)
+                cache(nil)
+            }
             // Derived from a validated ID, never a URL supplied by an extension.
             if let part = transfer.parts.first {
                 let directory = try path(transfer, part.slot).deletingLastPathComponent()
@@ -274,8 +299,12 @@ final class BackgroundTransfers: NSObject, URLSessionDownloadDelegate, URLSessio
         }
     }
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
-        guard let (id,attempt,slot) = taskPart(downloadTask), let state = try? store?.snapshot(), state.transfer.id == id, state.attempt == attempt,
-              let part = state.transfer.parts.first(where: { $0.slot == slot }), totalBytesWritten <= Int64(part.size), totalBytesExpectedToWrite <= Int64(part.size) else { downloadTask.cancel(); return }
+        guard let (id, attempt, slot) = taskPart(downloadTask),
+              let maxSize = store?.expectedPartSize(transferID: id, attempt: attempt, slot: slot),
+              totalBytesWritten <= maxSize, totalBytesExpectedToWrite <= maxSize else {
+            downloadTask.cancel()
+            return
+        }
     }
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         guard let (id,attempt,slot) = taskPart(downloadTask) else { return }

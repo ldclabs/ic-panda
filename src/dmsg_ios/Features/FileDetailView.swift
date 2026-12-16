@@ -54,19 +54,40 @@ struct FileDetailDestination: View {
 
 /// The decrypted copy behind a preview. It closes when the screen holding it goes
 /// away by any route, and stays open while another screen is pushed on top.
-final class OpenedFile {
+final class OpenedFile: @unchecked Sendable {
     let url: URL
     let version: String
-    private let nonce: String?
-    private let engine: MobileEngine?
+    private let lock = NSLock()
+    private var nonce: String?
+    private var engine: MobileEngine?
 
     init(url: URL, version: String, nonce: String?, engine: MobileEngine?) {
         self.url = url; self.version = version; self.nonce = nonce; self.engine = engine
     }
 
-    deinit {
-        guard let nonce, let engine else { return }
+    static func open(id: String, version: String, engine: MobileEngine) async throws -> OpenedFile {
+        struct Opened: Decodable { let path: String; let nonce: String }
+        let result = try await coreOperation { try await engine.openFile(id: id, version: version, operation: $0) }
+        // Decoded even when cancelled, so that the returned object closes what the core opened.
+        let value = try JSONDecoder().decode(Opened.self, from: Data(result.json.utf8))
+        let file = OpenedFile(url: URL(fileURLWithPath: value.path), version: version, nonce: value.nonce, engine: engine)
+        try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: file.url.path)
+        return file
+    }
+
+    func close() {
+        let pair: (String, MobileEngine)? = lock.withLock {
+            guard let nonce, let engine else { return nil }
+            self.nonce = nil
+            self.engine = nil
+            return (nonce, engine)
+        }
+        guard let (nonce, engine) = pair else { return }
         Task { try? await engine.closeFile(nonce: nonce) }
+    }
+
+    deinit {
+        close()
     }
 }
 
@@ -116,9 +137,8 @@ struct FileScreen: View {
         let stamp = model.epoch
         do {
             let next = try await read()
-            guard stamp == model.epoch, !Task.isCancelled else { return }
-            try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: next.url.path)
-            if QLPreviewController.canPreview(next.url as NSURL) { opened = next } else { unavailable = true }
+            guard stamp == model.epoch, !Task.isCancelled else { next.close(); return }
+            if QLPreviewController.canPreview(next.url as NSURL) { opened = next } else { next.close(); unavailable = true }
         } catch { if stamp == model.epoch, !Task.isCancelled { unavailable = true } }
     }
 
@@ -130,12 +150,8 @@ struct FileScreen: View {
             return OpenedFile(url: url, version: file.current, nonce: nil, engine: nil)
         }
         #endif
-        struct Opened: Decodable { let path: String; let nonce: String }
         guard let engine = model.engine else { throw CancellationError() }
-        let result = try await coreOperation { try await engine.openFile(id: file.id, version: file.current, operation: $0) }
-        // Decoded even when cancelled, so that the object below closes what the core opened.
-        let value = try JSONDecoder().decode(Opened.self, from: Data(result.json.utf8))
-        return OpenedFile(url: URL(fileURLWithPath: value.path), version: file.current, nonce: value.nonce, engine: engine)
+        return try await OpenedFile.open(id: file.id, version: file.current, engine: engine)
     }
 }
 
@@ -156,11 +172,10 @@ struct FileDetailView: View {
     @State private var links: [FileLink] = []
     @State private var working = false
     @State private var failure: String?
-    @State private var openedNonce: String?
+    @State private var openedFile: OpenedFile?
     @State private var actionTask: Task<Void, Never>?
     @State private var visible = true
     @State private var nearbySending = false
-    struct Opened: Decodable { let path: String; let nonce: String }
     struct SharedFile: Identifiable { let url: URL; var id: URL { url } }
     private var available: Bool { file.canOpen && !needsRestore }
     private var backup: CloudBackup? { model.cloudBackups.first { $0.fileId == file.id && $0.versionId == file.current } }
@@ -180,13 +195,13 @@ struct FileDetailView: View {
                             if PreviewFilterLogic.classify(mime: file.mime, name: file.name) != .unsupported {
                                 openFullscreenPreview()
                             } else {
-                                actionTask = Task { await open(share: false) }
+                                runAction { await open(share: false) }
                             }
                         }
                             .disabled(!available)
                     }
                     if !model.localAccount && !available {
-                        SettingsAction("Restore to this device", glyph: .cloudDown, prominent: true) { actionTask = Task { await restore() } }
+                        SettingsAction("Restore to this device", glyph: .cloudDown, prominent: true) { runAction { await restore() } }
                             .disabled(download != nil).accessibilityIdentifier("file.restore")
                     }
                 }.disabled(working)
@@ -246,10 +261,10 @@ struct FileDetailView: View {
             .sheet(isPresented: $nearbySending) { NavigationStack { NearbySendFilesSheet(files: [file]) } }
             .task(id: linking) { if !linking { await loadLinks() } }
             .confirmationDialog("Share to another app", isPresented: $confirmShare, titleVisibility: .visible) {
-                Button("Share to another app") { actionTask = Task { await open(share: true) } }
+                Button("Share to another app") { runAction { await open(share: true) } }
             } message: { Text("Shared copies leave dMsg's protection and cannot be recalled.") }
             .confirmationDialog("Remove local copy?", isPresented: $confirmEvict, titleVisibility: .visible) {
-                Button("Remove local copy", role: .destructive) { actionTask = Task { await evict() } }
+                Button("Remove local copy", role: .destructive) { runAction { await evict() } }
             } message: { Text("The verified cloud backup and file record are kept. Download this version again to open it on this device.") }
             .onChange(of: file.canOpen) { _, value in if value { needsRestore = false } }
             .onChange(of: model.filesRevision) { _, _ in if file.canOpen { needsRestore = false } }
@@ -281,16 +296,14 @@ struct FileDetailView: View {
         working = true; failure = nil; defer { working = false }; let stamp = model.epoch
         do {
             guard let engine = model.engine else { return }
-            let result = try await coreOperation { try await engine.openFile(id: file.id, version: file.current, operation: $0) }
-            let opened: Opened = try model.decode(result)
+            let opened = try await OpenedFile.open(id: file.id, version: file.current, engine: engine)
             guard stamp == model.epoch, !Task.isCancelled, !model.concealed, visible else {
-                try? await engine.closeFile(nonce: opened.nonce); return
+                opened.close(); return
             }
-            openedNonce = opened.nonce
-            let url = URL(fileURLWithPath: opened.path)
-            try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: url.path)
-            if share { sharing = SharedFile(url: url) }
-            else if QLPreviewController.canPreview(url as NSURL) { preview = SharedFile(url: url) }
+            cleanup()
+            openedFile = opened
+            if share { sharing = SharedFile(url: opened.url) }
+            else if QLPreviewController.canPreview(opened.url as NSURL) { preview = SharedFile(url: opened.url) }
             else { cleanup(); failure = String(localized: "Preview is unavailable for this file type. Share a copy to open it in another app.") }
         } catch {
             guard stamp == model.epoch, visible, !Task.isCancelled else { return }
@@ -338,10 +351,14 @@ struct FileDetailView: View {
         _ = try await coreOperation { try await engine.evictFile(id: file.id, version: file.current, operation: $0) }
     }
 
+    private func runAction(_ work: @escaping @MainActor () async -> Void) {
+        actionTask?.cancel()
+        actionTask = Task { await work() }
+    }
+
     private func cleanup() {
-        guard let nonce = openedNonce else { return }; openedNonce = nil
-        let engine = model.engine
-        Task { try? await engine?.closeFile(nonce: nonce) }
+        openedFile?.close()
+        openedFile = nil
     }
 }
 

@@ -41,6 +41,16 @@ enum Motion {
     static let exit = Animation.easeOut(duration: 0.15)
     /// What a jump landed on fades from its highlight.
     static let point = Animation.easeOut(duration: 0.6)
+    /// Continuous linear countdown sweep for TOTP progress rings (GPU-driven, no 30fps timer).
+    static func countdown(duration: TimeInterval) -> Animation { .linear(duration: max(0.01, duration)) }
+}
+
+/// Separate observable box for transient screen overlay registration and bottom
+/// safe-area insets so navigation/keyboard changes never invalidate `SessionModel`.
+@MainActor @Observable
+final class ScreenOverlayState {
+    var noticeHosts: [UUID] = []
+    var screenBottomInset: CGFloat = 0
 }
 
 extension View {
@@ -218,23 +228,24 @@ private struct PrivateScreen: ViewModifier {
     private var noticeHost: UUID { host ?? defaultHost }
     @State private var bottomInset: CGFloat = 0
     func body(content: Content) -> some View {
+        let overlay = model.overlay
         content.scrollDismissesKeyboard(.interactively).scrollContentBackground(.hidden).background(surface == .plain ? Theme.paper : Theme.paperGrouped).privacySensitive()
             .listSectionSpacing(.compact)
-            .overlay(alignment: .bottom) { if model.noticeHosts.last == noticeHost { TransientNotice() } }
-            .workspaceAlert(presenting: model.noticeHosts.last == noticeHost)
+            .overlay(alignment: .bottom) { if overlay.noticeHosts.last == noticeHost { TransientNotice() } }
+            .workspaceAlert(presenting: overlay.noticeHosts.last == noticeHost)
             .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { value in
                 bottomInset = value
-                if model.noticeHosts.last == noticeHost { model.screenBottomInset = value }
+                if overlay.noticeHosts.last == noticeHost { overlay.screenBottomInset = value }
             }
-            .onChange(of: model.noticeHosts.last == noticeHost) { _, active in if active { model.screenBottomInset = bottomInset } }
+            .onChange(of: overlay.noticeHosts.last == noticeHost) { _, active in if active { overlay.screenBottomInset = bottomInset } }
             .onAppear {
                 // Split views can deliver onAppear again without disappearing.
                 // Re-registering the same host invalidates the root and repeats that cycle.
-                if !model.noticeHosts.contains(noticeHost) { model.noticeHosts.append(noticeHost) }
+                if !overlay.noticeHosts.contains(noticeHost) { overlay.noticeHosts.append(noticeHost) }
                 model.activity()
             }
             .onDisappear {
-                if model.noticeHosts.contains(noticeHost) { model.noticeHosts.removeAll { $0 == noticeHost } }
+                if overlay.noticeHosts.contains(noticeHost) { overlay.noticeHosts.removeAll { $0 == noticeHost } }
             }
     }
 }

@@ -28,7 +28,7 @@ final class VaultPickerSearch {
             phase = .ready(hasMore: page.hasMore)
         } catch {
             guard phase == request else { return }
-            phase = Task.isCancelled || error is CancellationError ? previous : .failed(InboxLoading.message(error))
+            phase = Task.isCancelled || error is CancellationError ? previous : .failed(CoreErrorMessage.message(error))
         }
     }
 }

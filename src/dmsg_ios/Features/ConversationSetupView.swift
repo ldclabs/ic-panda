@@ -112,7 +112,7 @@ struct ConversationSetupView: View {
             // A new conversation has one member, so inviting someone is the next step.
             name = ""
             if joining { invitation = ""; dismiss() } else { created = id }
-        } catch { if epoch == model.epoch, visible { failure = InboxLoading.message(error) } }
+        } catch { if epoch == model.epoch, visible { failure = CoreErrorMessage.message(error) } }
     }
 }
 
@@ -167,22 +167,6 @@ struct ChannelInvitationView: View {
             guard let engine = model.engine else { return }; result = try await coreOperation { try await engine.inviteChannel(channel: channel, account: recipient, operation: $0) }
             #endif
             guard epoch == model.epoch, visible, recipient == account else { return }; invitation = result
-        } catch { if epoch == model.epoch, visible, recipient == account { failure = InboxLoading.message(error) } }
-    }
-}
-
-struct InviteLetterSenderView: View {
-    let account: String
-    @Environment(SessionModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    var body: some View {
-        List {
-            MessageIdentity(account: account, showID: true)
-            ForEach(model.channels.filter(\.canInvite), id: \.id) { channel in
-                NavigationLink(channel.name) { ChannelInvitationView(channel: channel.id, account: account) }
-            }
-            NavigationLink("New channel") { ConversationSetupView(invitee: account) }
-        }.privateScreen().navigationTitle("Invite to a channel")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } }
+        } catch { if epoch == model.epoch, visible, recipient == account { failure = CoreErrorMessage.message(error) } }
     }
 }

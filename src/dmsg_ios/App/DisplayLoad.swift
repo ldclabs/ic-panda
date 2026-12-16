@@ -59,7 +59,7 @@ final class DisplayLoad {
             guard current() else { return }
             if case MobileError.Failure(let code) = error, code == "LOCKED" || code == "CANCELLED" { return }
             failed = true
-            failureText = InboxLoading.message(error)
+            failureText = CoreErrorMessage.message(error)
             if present, observed != nil, case MobileError.Failure(let code) = error, code == "NETWORK_UNAVAILABLE" {
                 failureText = String(localized: "Showing saved content. The latest sync did not finish.")
             }

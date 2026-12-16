@@ -21,10 +21,10 @@ import XCTest
     func testFeedbackSendFailureMapsQuotaAndEmailErrors() {
         let quota = feedbackSendFailure(MobileError.Failure(code: "QUOTA_EXCEEDED"))
         XCTAssertFalse(quota.isEmpty)
-        XCTAssertNotEqual(quota, InboxLoading.message(MobileError.Failure(code: "QUOTA_EXCEEDED")))
+        XCTAssertNotEqual(quota, CoreErrorMessage.message(MobileError.Failure(code: "QUOTA_EXCEEDED")))
         XCTAssertEqual(
             feedbackSendFailure(MobileError.Failure(code: "NOT_FOUND")),
-            InboxLoading.message(MobileError.Failure(code: "NOT_FOUND"))
+            CoreErrorMessage.message(MobileError.Failure(code: "NOT_FOUND"))
         )
         XCTAssertEqual(
             feedbackSendFailure(MobileError.Failure(code: "FORBIDDEN")),

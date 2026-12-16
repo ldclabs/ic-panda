@@ -624,6 +624,7 @@ private struct EmailDetailView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var detail: EmailDetailData?
+    @State private var plainPreview = ""
     @State private var failed = false
     @State private var busy = false
     @State private var allowRemoteImages = false
@@ -812,11 +813,8 @@ private struct EmailDetailView: View {
                             description: Text("Legacy outgoing letters only preserved recipient and delivery metadata.")
                         )
                     } else {
-                        let readable = !detail.text.isEmpty
-                            ? detail.text
-                            : (detail.sanitizedHtml.map(stripBasicHTML) ?? "—")
-                        if !readable.isEmpty, readable != "—" {
-                            Text(verbatim: readable).textSelection(.enabled)
+                        if !plainPreview.isEmpty, plainPreview != "—" {
+                            Text(verbatim: plainPreview).textSelection(.enabled)
                         }
                         if detail.sanitizedHtml?.isEmpty == false {
                             Button("View formatted message", systemImage: "doc.richtext") { showingHTML = true }
@@ -957,7 +955,7 @@ private struct EmailDetailView: View {
         .sheet(isPresented: $showingHTML) {
             NavigationStack {
                 if let html = detail?.sanitizedHtml {
-                    MailHTMLView(html: html) { url in openURL(url) }
+                    MailHTMLView(html: html, allowRemoteImages: allowRemoteImages) { url in openURL(url) }
                         .navigationTitle("Message").navigationBarTitleDisplayMode(.inline)
                         .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { showingHTML = false } } }
                 }
@@ -1001,7 +999,7 @@ private struct EmailDetailView: View {
             model.notice = String(localized: "Encryption key removed")
             await load()
         } catch {
-            model.notice = InboxLoading.message(error)
+            model.notice = CoreErrorMessage.message(error)
         }
     }
 
@@ -1125,21 +1123,49 @@ private struct EmailDetailView: View {
         let epoch = model.epoch
         failed = false
         do {
-            let loaded: EmailDetailData = try model.decode(
+            let loaded: EmailDetailData = try await model.decodeInBackground(
                 try await engine.emailGet(emailId: emailId, allowRemoteImages: allowRemoteImages)
             )
             guard epoch == model.epoch, !model.concealed, !Task.isCancelled else { return }
+            let previewText: String
+            if !loaded.text.isEmpty {
+                previewText = loaded.text
+            } else if let html = loaded.sanitizedHtml {
+                previewText = await Task.detached(priority: .userInitiated) { stripBasicHTML(html) }.value
+            } else {
+                previewText = "—"
+            }
+            guard epoch == model.epoch, !model.concealed, !Task.isCancelled else { return }
             detail = loaded
-            let accounts = Set(([loaded.summary.senderAccount].compactMap { $0 } + loaded.summary.to + loaded.cc + loaded.bcc)
-                .filter(validMessageAccount))
-            var resolved: [String: String] = [:]
-            for account in accounts {
-                if let snap = try? await engine.contactsSearch(query: account, filterKind: "dmsg", group: nil, limit: 5),
-                   let hits: [ContactSearchHitData] = try? await model.decodeInBackground(snap),
-                   let dmsg = hits.first(where: { $0.entry.record.dmsg?.accountId.caseInsensitiveCompare(account) == .orderedSame })?.entry.record.dmsg,
-                   dmsg.mailRecipient != dmsg.accountId {
-                    resolved[account.lowercased()] = dmsg.mailRecipient
+            plainPreview = previewText
+            let accounts = Array(Set(([loaded.summary.senderAccount].compactMap { $0 } + loaded.summary.to + loaded.cc + loaded.bcc)
+                .filter(validMessageAccount)))
+            let resolved: [String: String] = await withTaskGroup(of: (String, String)?.self) { group in
+                var iterator = accounts.makeIterator()
+                for _ in 0..<6 {
+                    guard let account = iterator.next() else { break }
+                    group.addTask {
+                        guard let snap = try? await engine.contactsSearch(query: account, filterKind: "dmsg", group: nil, limit: 5),
+                              let hits: [ContactSearchHitData] = try? await CoreJSON.decodeInBackground([ContactSearchHitData].self, from: snap.json),
+                              let dmsg = hits.first(where: { $0.entry.record.dmsg?.accountId.caseInsensitiveCompare(account) == .orderedSame })?.entry.record.dmsg,
+                              dmsg.mailRecipient != dmsg.accountId else { return nil }
+                        return (account.lowercased(), dmsg.mailRecipient)
+                    }
                 }
+                var dict: [String: String] = [:]
+                while let next = await group.next() {
+                    if let (k, v) = next { dict[k] = v }
+                    if let account = iterator.next() {
+                        group.addTask {
+                            guard let snap = try? await engine.contactsSearch(query: account, filterKind: "dmsg", group: nil, limit: 5),
+                                  let hits: [ContactSearchHitData] = try? await CoreJSON.decodeInBackground([ContactSearchHitData].self, from: snap.json),
+                                  let dmsg = hits.first(where: { $0.entry.record.dmsg?.accountId.caseInsensitiveCompare(account) == .orderedSame })?.entry.record.dmsg,
+                                  dmsg.mailRecipient != dmsg.accountId else { return nil }
+                            return (account.lowercased(), dmsg.mailRecipient)
+                        }
+                    }
+                }
+                return dict
             }
             guard epoch == model.epoch, !model.concealed, !Task.isCancelled else { return }
             contactRecipients = resolved
@@ -1159,7 +1185,7 @@ private struct EmailDetailView: View {
                 if detail == nil {
                     failed = true
                     if case MobileError.Failure(let code) = error, code == "EMAIL_BODY_EVICTED" {
-                        model.notice = InboxLoading.message(error)
+                        model.notice = CoreErrorMessage.message(error)
                     }
                 } else { allowRemoteImages = false; model.report(error) }
             }
@@ -1834,7 +1860,7 @@ struct EmailComposeSheet: View {
             model.notice = String(localized: "Encryption key removed")
         } catch {
             guard workspace == model.viewGeneration else { return }
-            failure = InboxLoading.message(error)
+            failure = CoreErrorMessage.message(error)
         }
     }
 
@@ -1973,32 +1999,7 @@ func validEmailRecipient(_ value: String) -> Bool {
 
 @MainActor
 func emailSendFailure(_ error: Error) -> String {
-    if case MobileError.Failure(let code) = error {
-        switch code {
-        case "FORBIDDEN":
-            return String(localized: "Sending was refused. Review recipient identities and your sending permissions.")
-        case "REKEY_REQUIRED":
-            return String(localized: "The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter.")
-        case "POLICY_STALE":
-            return String(localized: "Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.")
-        case "EMAIL_RECIPIENT_KEY_MISSING":
-            return String(localized: "Recipient has not published a dMsg Email key yet.")
-        case "EMAIL_OUTBOUND_PLAN_REQUIRED":
-            return String(localized: "Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.")
-        case "EMAIL_SENDER_REQUIRED":
-            return String(localized: "Select an outbound email address in Sender, or set up a handle, alias, or custom domain in Email settings.")
-        case "EMAIL_RECIPIENT_INVALID":
-            return String(localized: "Enter a valid email address, @handle, or account ID.")
-        case "EMAIL_RECIPIENT_NOT_FOUND":
-            return String(localized: "Recipient not found. Check the @handle or account ID and try again.")
-        case "INVALID_INPUT":
-            return String(localized: "Check the recipients, sender, and message details, then try again.")
-        case "QUOTA_EXCEEDED":
-            return String(localized: "This message is too long.")
-        default: break
-        }
-    }
-    return InboxLoading.message(error)
+    CoreErrorMessage.message(error, context: .email)
 }
 
 private struct EmailContactPickerSheet: View {
@@ -2050,6 +2051,9 @@ private struct EmailContactPickerSheet: View {
             }
         }
         .task(id: "\(query):\(model.epoch):\(model.concealed)") {
+            if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                do { try await Task.sleep(for: .milliseconds(180)) } catch { return }
+            }
             await load()
         }
     }

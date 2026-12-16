@@ -78,7 +78,9 @@ private final class Request: @unchecked Sendable {
     private var answer: Result<Answer, Error>?
 
     init(name: String) { self.name = name }
-    deinit { stop() }
+    deinit {
+        if let ref { DNSServiceRefDeallocate(ref) }
+    }
 
     var context: UnsafeMutableRawPointer { Unmanaged.passUnretained(self).toOpaque() }
 
@@ -101,6 +103,7 @@ private final class Request: @unchecked Sendable {
     /// wait up to `timeout` for its first answer.
     @MainActor func run(timeout: Duration,
                         _ start: (UnsafeMutablePointer<DNSServiceRef?>) -> DNSServiceErrorType) async throws -> Answer {
+        try Task.checkCancellation()
         let code = start(&ref)
         guard code == noError, let ref else { ref = nil; throw Bonjour.Failure(code) }
         DNSServiceSetDispatchQueue(ref, .main)
@@ -109,13 +112,24 @@ private final class Request: @unchecked Sendable {
             self.finish(.failure(Bonjour.Failure.notFound))
         }
         defer { timer.cancel() }
-        return try await withCheckedThrowingContinuation { continuation in
-            if let answer { continuation.resume(with: answer) } else { waiting = continuation }
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                if Task.isCancelled {
+                    self.stop()
+                    continuation.resume(throwing: CancellationError())
+                } else if let answer {
+                    continuation.resume(with: answer)
+                } else {
+                    waiting = continuation
+                }
+            }
+        } onCancel: {
+            Task { @MainActor in self.stop() }
         }
     }
 
     /// End the operation; no reply comes after.
-    func stop() {
+    @MainActor func stop() {
         if let ref { DNSServiceRefDeallocate(ref) }
         ref = nil
         finish(.failure(CancellationError()))

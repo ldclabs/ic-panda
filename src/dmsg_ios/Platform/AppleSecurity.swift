@@ -81,13 +81,24 @@ enum SeHybridCodec {
 /// Callbacks run on Rust worker queues. The mutex protects only the active
 /// prompt reference; it is never held while waiting for user interaction.
 final class AppleSecurity: Platform, @unchecked Sendable {
-    private static let hybridSupported: Bool = {
-        guard SecureEnclave.isAvailable else { return false }
-        if #available(iOS 26.0, *) {
-            return (try? SecureEnclave.MLKEM768.PrivateKey.generate()) != nil
+    private final class HybridProbe: @unchecked Sendable {
+        private let lock = NSLock()
+        private var verified = false
+        func isSupported() -> Bool {
+            guard SecureEnclave.isAvailable else { return false }
+            if #available(iOS 26.0, *) {
+                if lock.withLock({ verified }) { return true }
+                if (try? SecureEnclave.MLKEM768.PrivateKey.generate()) != nil {
+                    lock.withLock { verified = true }
+                    return true
+                }
+            }
+            return false
         }
-        return false
-    }()
+    }
+    private static let hybridProbe = HybridProbe()
+
+    private static func supportsHybrid() -> Bool { hybridProbe.isSupported() }
     private let service: String
     private let notificationWorkspace: URL?
     private let mutex = NSLock()
@@ -105,6 +116,7 @@ final class AppleSecurity: Platform, @unchecked Sendable {
         }
     }
     private var prepared: [UInt64: PreparedSigning] = [:]
+    private var cachedNotificationNamespace: String?
 
     init(installation: String, environment: String = "production", notificationWorkspace: URL? = nil,
          signingPrefix: String? = nil) throws {
@@ -120,7 +132,8 @@ final class AppleSecurity: Platform, @unchecked Sendable {
         let receipt = "dmsg:keychain:app-group:v1"
         let expected = Data(installation.utf8)
         let saved: Data?
-        do { saved = try read(receipt) }
+        do { saved = try readRaw(receipt) }
+        catch let statusError as KeychainStatusError { throw KeychainMigration.Failure.unavailable(statusError.status) }
         catch { throw KeychainMigration.Failure.unavailable(errSecNotAvailable) }
         if let saved {
             guard saved == expected else { throw KeychainMigration.Failure.preparationMissing }
@@ -131,7 +144,8 @@ final class AppleSecurity: Platform, @unchecked Sendable {
             throw KeychainMigration.Failure.preparationMissing
         }
         // A fresh installation can show the welcome screen without a device passcode.
-        do { try write(receipt, secret: expected, accessibility: kSecAttrAccessibleWhenUnlockedThisDeviceOnly) }
+        do { try writeRaw(receipt, secret: expected, accessibility: kSecAttrAccessibleWhenUnlockedThisDeviceOnly) }
+        catch let statusError as KeychainStatusError { throw KeychainMigration.Failure.unavailable(statusError.status) }
         catch { throw KeychainMigration.Failure.unavailable(errSecNotAvailable) }
     }
 
@@ -146,29 +160,41 @@ final class AppleSecurity: Platform, @unchecked Sendable {
         try read(notificationName(name))
     }
 
-    private func read(_ name: String) throws -> Data? {
+    private struct KeychainStatusError: Error { let status: OSStatus }
+
+    private func readRaw(_ name: String) throws -> Data? {
         var query = query(name)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
         if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess, let data = result as? Data else { throw failure(status) }
+        guard status == errSecSuccess, let data = result as? Data else { throw KeychainStatusError(status: status) }
         return data
+    }
+
+    private func read(_ name: String) throws -> Data? {
+        do { return try readRaw(name) }
+        catch let statusError as KeychainStatusError { throw failure(statusError.status) }
     }
 
     func set(name: String, secret: Data) throws {
         try write(notificationName(name), secret: secret)
     }
 
-    private func write(_ name: String, secret: Data, accessibility: CFString = kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly) throws {
+    private func writeRaw(_ name: String, secret: Data, accessibility: CFString = kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly) throws {
         let attributes: [String: Any] = [kSecValueData as String: secret,
             kSecAttrAccessible as String: accessibility]
         let status = SecItemUpdate(query(name) as CFDictionary, attributes as CFDictionary)
         if status == errSecItemNotFound {
-            let status = SecItemAdd(query(name).merging(attributes) { _, value in value } as CFDictionary, nil)
-            guard status == errSecSuccess else { throw failure(status) }
-        } else if status != errSecSuccess { throw failure(status) }
+            let addStatus = SecItemAdd(query(name).merging(attributes) { _, value in value } as CFDictionary, nil)
+            guard addStatus == errSecSuccess else { throw KeychainStatusError(status: addStatus) }
+        } else if status != errSecSuccess { throw KeychainStatusError(status: status) }
+    }
+
+    private func write(_ name: String, secret: Data, accessibility: CFString = kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly) throws {
+        do { try writeRaw(name, secret: secret, accessibility: accessibility) }
+        catch let statusError as KeychainStatusError { throw failure(statusError.status) }
     }
 
     func delete(name: String) throws {
@@ -192,8 +218,16 @@ final class AppleSecurity: Platform, @unchecked Sendable {
 
     private func notificationName(_ name: String) throws -> String {
         guard let parts = Self.notificationParts(name) else { return name }
-        if let notificationWorkspace { try prepareNotificationStorage(workspace: notificationWorkspace) }
-        let namespace = try read(Self.notificationNamespace).flatMap { String(data: $0, encoding: .utf8) } ?? "ios"
+        if let cached = mutex.withLock({ cachedNotificationNamespace }) {
+            return "dmsg:notifications:\(cached):\(parts.suffix)"
+        }
+        let namespace: String
+        if let notificationWorkspace {
+            namespace = try prepareNotificationStorage(workspace: notificationWorkspace)
+        } else {
+            namespace = try read(Self.notificationNamespace).flatMap { String(data: $0, encoding: .utf8) } ?? "ios"
+        }
+        mutex.withLock { cachedNotificationNamespace = namespace }
         return "dmsg:notifications:\(namespace):\(parts.suffix)"
     }
 
@@ -201,8 +235,10 @@ final class AppleSecurity: Platform, @unchecked Sendable {
     /// retries created newer keys in other container namespaces. The saved
     /// installation digest identifies the key the remote APNs owner accepted.
     /// Failure affects notifications only, never opening the local workspace.
-    private func prepareNotificationStorage(workspace: URL) throws {
-        guard try read(Self.notificationNamespace) == nil else { return }
+    private func prepareNotificationStorage(workspace: URL) throws -> String {
+        if let existing = try read(Self.notificationNamespace).flatMap({ String(data: $0, encoding: .utf8) }) {
+            return existing
+        }
         struct Runtime: Decodable { let installation: String }
         let path = workspace.appending(path: "notification-runtime.json")
         var namespace = "ios"
@@ -228,6 +264,7 @@ final class AppleSecurity: Platform, @unchecked Sendable {
         }
         // Pin the namespace without copying keys or exposing them to the UI.
         try write(Self.notificationNamespace, secret: Data(namespace.utf8))
+        return namespace
     }
 
     func presence() -> UInt8 {
@@ -239,7 +276,7 @@ final class AppleSecurity: Platform, @unchecked Sendable {
 
     func hardwareTier() -> String? {
         guard presence() != 0 else { return nil }
-        return Self.hybridSupported ? "se-hybrid-v1" : "se-p256-v1"
+        return Self.supportsHybrid() ? "se-hybrid-v1" : "se-p256-v1"
     }
 
     func biometryState() -> Data? {
@@ -268,12 +305,25 @@ final class AppleSecurity: Platform, @unchecked Sendable {
     func prepareSignature(reason: String, biometryOnly: Bool, handle: Data, message: Data) throws -> UInt64 {
         guard !handle.isEmpty, message.count == 32 else { throw MobileError.Failure(code: "INTEGRITY_FAILED") }
         guard SecureEnclave.isAvailable else { throw MobileError.Failure(code: "HARDWARE_UNAVAILABLE") }
+        let now = DispatchTime.now().uptimeNanoseconds
         let item = PreparedSigning(reason: reason, only: biometryOnly, handle: handle, message: message)
-        mutex.lock(); defer { mutex.unlock() }
-        guard prepared.count < 64 else { throw MobileError.Failure(code: "QUOTA_EXCEEDED") }
+        var expiredContexts: [LAContext] = []
+        mutex.lock()
+        for (key, existing) in prepared where existing.deadline <= now {
+            prepared.removeValue(forKey: key)
+            expiredContexts.append(existing.context)
+        }
+        guard prepared.count < 64 else {
+            mutex.unlock()
+            for context in expiredContexts { context.invalidate() }
+            throw MobileError.Failure(code: "QUOTA_EXCEEDED")
+        }
         nextAuthorization &+= 1
         prepared[nextAuthorization] = item
-        return nextAuthorization
+        let token = nextAuthorization
+        mutex.unlock()
+        for context in expiredContexts { context.invalidate() }
+        return token
     }
 
     func signPrepared(preparation token: UInt64) throws -> Data {
@@ -301,7 +351,7 @@ final class AppleSecurity: Platform, @unchecked Sendable {
     func createSecret(biometryOnly: Bool) throws -> HardwareSecret {
         guard SecureEnclave.isAvailable else { throw MobileError.Failure(code: "HARDWARE_UNAVAILABLE") }
         let control = try access(biometryOnly)
-        if #available(iOS 26.0, *), Self.hybridSupported {
+        if #available(iOS 26.0, *), Self.supportsHybrid() {
             do {
                 let mlkem = try SecureEnclave.MLKEM768.PrivateKey(accessControl: control)
                 let p256 = try SecureEnclave.P256.KeyAgreement.PrivateKey(accessControl: control)
@@ -314,7 +364,7 @@ final class AppleSecurity: Platform, @unchecked Sendable {
                 let secret = SeHybridCodec.combine(mlkemSecret: kemResult.sharedSecret, p256Secret: p256Shared, p256Public: p256Public, mlkemCiphertext: kemResult.encapsulated)
                 return HardwareSecret(handle: handle, context: context, secret: secret)
             } catch {
-                if let error = error as? MobileError { throw error }
+                throw mapped(error)
             }
         }
         do {

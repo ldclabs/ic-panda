@@ -80,13 +80,22 @@ struct PrivateFiles: Sendable {
         }
     }
 
+    static func sanitizedFilename(_ raw: String, fallback: String = "file") -> String {
+        let leaf = (raw as NSString).lastPathComponent
+        let cleaned = leaf.unicodeScalars.filter { scalar in
+            scalar.value >= 0x20 && scalar.value != 0x7f && scalar != "/" && scalar != "\\"
+        }
+        let name = String(String.UnicodeScalarView(cleaned)).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, name != ".", name != ".." else { return fallback }
+        return name
+    }
+
     static func previewShareCopy(_ bytes: Data, name: String) throws -> URL {
         let manager = FileManager.default
         let directory = manager.temporaryDirectory.appending(path: previewSharePrefix + UUID().uuidString)
         try manager.createDirectory(at: directory, withIntermediateDirectories: false,
                                     attributes: [.protectionKey: FileProtectionType.complete])
-        let filename = (name as NSString).lastPathComponent
-        let url = directory.appending(path: ["", ".", "..", "/"].contains(filename) ? "file" : filename)
+        let url = directory.appending(path: sanitizedFilename(name))
         do {
             try bytes.write(to: url, options: [.completeFileProtection])
             return url
@@ -119,8 +128,9 @@ struct PrivateFiles: Sendable {
         let directory = staging.appending(path: account).appending(path: "dmsg-import-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
                                                attributes: [.protectionKey: FileProtectionType.complete])
-        let destination = directory.appending(path: url.lastPathComponent)
-        var record = PendingImport(id: directory.lastPathComponent, account: account, name: url.lastPathComponent,
+        let safeName = Self.sanitizedFilename(url.lastPathComponent)
+        let destination = directory.appending(path: safeName)
+        var record = PendingImport(id: directory.lastPathComponent, account: account, name: safeName,
             folder: folder, purpose: purpose, ready: false, sharedId: sharedId)
         var copied = false
         defer {
@@ -184,7 +194,12 @@ struct PrivateFiles: Sendable {
         return try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
             .filter { $0.lastPathComponent.hasPrefix("dmsg-import-") && $0.pathExtension == "json" }
             .map { try JSONDecoder().decode(PendingImport.self, from: Data(contentsOf: $0)) }
-            .filter { $0.account == account && $0.id.hasPrefix("dmsg-import-") && !$0.id.contains("/") && !$0.name.contains("/") }
+            .filter {
+                $0.account == account
+                    && $0.id.hasPrefix("dmsg-import-")
+                    && !$0.id.contains("/") && !$0.id.contains("\\") && $0.id != "." && $0.id != ".."
+                    && !$0.name.isEmpty && !$0.name.contains("/") && !$0.name.contains("\\") && $0.name != "." && $0.name != ".."
+            }
             .sorted { $0.id < $1.id }
     }
 
@@ -193,6 +208,66 @@ struct PrivateFiles: Sendable {
         let directory = staging.appending(path: record.account).appending(path: record.id)
         if FileManager.default.fileExists(atPath: directory.path) { try FileManager.default.removeItem(at: directory) }
         try FileManager.default.removeItem(at: directory.appendingPathExtension("json"))
+    }
+
+    private func privateStateFile(name: String) -> URL {
+        root.appending(path: "state", directoryHint: .isDirectory).appending(path: name)
+    }
+
+    private func readStateString(name: String) -> String? {
+        let url = privateStateFile(name: name)
+        guard let text = try? String(contentsOf: url, encoding: .utf8), !text.isEmpty else { return nil }
+        return text
+    }
+
+    private func writeStateString(_ value: String?, name: String) {
+        let url = privateStateFile(name: name)
+        if let value, !value.isEmpty {
+            let dir = url.deletingLastPathComponent()
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true,
+                                                     attributes: [.protectionKey: FileProtectionType.complete])
+            var protected = dir
+            var values = URLResourceValues(); values.isExcludedFromBackup = true
+            try? protected.setResourceValues(values)
+            try? Data(value.utf8).write(to: url, options: [.atomic, .completeFileProtection])
+        } else {
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
+    func vaultBackupReceipt(account: String) -> String? {
+        guard !account.isEmpty else { return nil }
+        let fileName = "vault-backup-" + IncomingShares.accountHash(account)
+        if let stored = readStateString(name: fileName) { return stored }
+        let legacyKey = "vault-backup-receipt-" + account
+        if let legacy = UserDefaults.standard.string(forKey: legacyKey), !legacy.isEmpty {
+            writeStateString(legacy, name: fileName)
+            UserDefaults.standard.removeObject(forKey: legacyKey)
+            return legacy
+        }
+        return nil
+    }
+
+    func setVaultBackupReceipt(_ id: String?, account: String) {
+        guard !account.isEmpty else { return }
+        UserDefaults.standard.removeObject(forKey: "vault-backup-receipt-" + account)
+        writeStateString(id, name: "vault-backup-" + IncomingShares.accountHash(account))
+    }
+
+    func autoFillIndexedSnapshot() -> String? {
+        if let stored = readStateString(name: "autofill-indexed-snapshot") { return stored }
+        let legacyKey = "autofill-indexed-snapshot"
+        if let legacy = UserDefaults.standard.string(forKey: legacyKey), !legacy.isEmpty {
+            writeStateString(legacy, name: "autofill-indexed-snapshot")
+            UserDefaults.standard.removeObject(forKey: legacyKey)
+            return legacy
+        }
+        return nil
+    }
+
+    func setAutoFillIndexedSnapshot(_ id: String?) {
+        UserDefaults.standard.removeObject(forKey: "autofill-indexed-snapshot")
+        writeStateString(id, name: "autofill-indexed-snapshot")
     }
 
 }

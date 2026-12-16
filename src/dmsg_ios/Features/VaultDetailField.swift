@@ -108,18 +108,37 @@ struct VaultCodeCountdown: View {
     let remaining: Int
     let expires: Date
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var progress: CGFloat = 0
 
     var body: some View {
         ZStack {
             Circle().stroke(Theme.fill, lineWidth: 3)
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { timeline in
-                let seconds = reduceMotion ? Double(remaining) : expires.timeIntervalSince(timeline.date)
-                Circle().trim(from: 0, to: CGFloat(min(max(seconds, 0), 30)) / 30)
-                    .stroke(Theme.forest, style: StrokeStyle(lineWidth: 3, lineCap: .round)).rotationEffect(.degrees(-90))
-            }
+            Circle().trim(from: 0, to: progress)
+                .stroke(Theme.forest, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .rotationEffect(.degrees(-90))
             Text(remaining.formatted()).font(.caption2.monospacedDigit()).countMotion(remaining)
         }.frame(width: 30, height: 30)
+            .onAppear { restartSweep() }
+            .onChange(of: expires) { _, _ in restartSweep() }
+            .onChange(of: remaining) { _, value in
+                if reduceMotion {
+                    progress = CGFloat(min(max(value, 0), 30)) / 30
+                }
+            }
+            .onChange(of: reduceMotion) { _, _ in restartSweep() }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Remaining").accessibilityValue(remaining.formatted())
+    }
+
+    private func restartSweep() {
+        let seconds = max(0, min(30, expires.timeIntervalSinceNow))
+        let start = CGFloat(reduceMotion ? Double(min(max(remaining, 0), 30)) : seconds) / 30
+        var immediate = Transaction()
+        immediate.disablesAnimations = true
+        withTransaction(immediate) { progress = start }
+        guard !reduceMotion, seconds > 0 else { return }
+        withAnimation(Motion.countdown(duration: seconds)) {
+            progress = 0
+        }
     }
 }

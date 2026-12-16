@@ -180,29 +180,6 @@ extension SessionModel {
         }
     }
 
-    func inboxFixture(refresh: Bool) async throws -> InboxSnapshot {
-        let arguments = ProcessInfo.processInfo.arguments
-        if refresh {
-            fixtureInboxRefreshes += 1
-            if arguments.contains("--ui-inbox-failure"), fixtureInboxRefreshes == 1 {
-                throw MobileError.Failure(code: "RECOVERY_INCOMPLETE")
-            }
-            if arguments.contains("--ui-inbox-slow") { try await Task.sleep(for: .seconds(30)) }
-            if !arguments.contains("--ui-inbox-empty"), fixtureInboxLetters.isEmpty {
-                fixtureInboxLetters = [InboxLetter(orderId: "fixture-letter", sender: "040g2082040g2082040g",
-                    state: "visible", text: "A verified letter · 已验证来信", createdAt: 1_793_534_400_000,
-                    read: false, archived: false, abortReason: nil)]
-            }
-            fixtureInboxComplete = true
-        }
-        return InboxSnapshot(letters: fixtureInboxLetters, complete: fixtureInboxComplete)
-    }
-
-    func markInboxFixture(order: String, read: Bool, archived: Bool) {
-        guard let index = fixtureInboxLetters.firstIndex(where: { $0.id == order }) else { return }
-        fixtureInboxLetters[index].read = read; fixtureInboxLetters[index].archived = archived
-    }
-
     func conversationFixture(channel: String, before: UInt64?, query: String) -> MessagePage {
         var source = fixtureChannelMessages
         if ProcessInfo.processInfo.arguments.contains("--ui-search-workspace") {
@@ -425,5 +402,75 @@ extension ContentSyncStatus {
             lastSuccessAtMs: success, retryAtMs: retry, retryRequired: error != nil,
             failures: error == nil ? 0 : 4, through: 0, error: error)
     }
+}
+
+extension SessionModel {
+    func selectReminderAccountFixture(_ account: String) {
+        guard uiTesting else { return }
+        clearContent(clearClipboard: true)
+        session = reminderFixtureState(account: account, state: "locked")
+    }
+
+    func unlockReminderFixture() {
+        guard uiTesting, let account = session?.account else { return }
+        if ProcessInfo.processInfo.arguments.contains("--ui-reminder-cancel-unlock") { return }
+        session = reminderFixtureState(account: account, state: "unlocked"); epoch &+= 1
+    }
+
+    func reminderFixtureState(account: String, state: String) -> SessionSnapshot {
+        SessionSnapshot(generation: 0, sequence: 0, state: state, account: account, deviceId: "fixture-device",
+                        pendingSync: 0, conflicts: 0, approvalsWaiting: 0, fastUnlock: true,
+                        loginExpiresAtMs: NotificationTime.now + 86_400_000, loginRenewable: false,
+                        passkeyAvailable: fixturePasskeyAvailable, setupPending: false, lastSyncAtMs: nil, syncError: nil)
+    }
+
+    func receiveChannelHintFixture(_ channel: String) {
+        receiveHint(kind: "channel", resource: channel, news: false)
+    }
+
+    func installFixtures(_ state: SessionSnapshot, items: [VaultItem], engine: MobileEngine? = nil) {
+        self.engine = engine
+        if ProcessInfo.processInfo.arguments.contains("--ui-search-workspace") { blockedAccounts = ["fixture-blocked"] }
+        vaultEditing.usesFixtures = true
+        contentSync = .fixture(initialized: true)
+        session = state; vault = items; fixtureVaultItems = items
+        if let account = state.account {
+            notifications.installFixtures(account: account)
+            let staleRecovery = ProcessInfo.processInfo.arguments.contains("--ui-recovery-stale")
+            recoveryWarning = RecoveryObservation(account: account, pending: false, digest: nil,
+                observedAtMs: UInt64(Date.now.timeIntervalSince1970 * 1000) - (staleRecovery ? 172_800_000 : 0), stale: staleRecovery)
+        }
+        if ProcessInfo.processInfo.arguments.contains("--ui-approval") {
+            approvals = [ApprovalView(id: String(repeating: "d", count: 64), digest: String(repeating: "e", count: 64),
+                type: "device_pair", state: "awaiting_user", source: "Studio iPhone", risk: "high",
+                expiresAt: NotificationTime.now + 600_000, mobileSupported: true, updatedAt: NotificationTime.now)]
+            if ProcessInfo.processInfo.arguments.contains("--ui-approval-queue") {
+                approvals.append(ApprovalView(id: "statement-review", digest: "test-digest", type: "attest", state: "awaiting_user",
+                    source: "Release desk", risk: "normal", expiresAt: NotificationTime.now + 300_000, mobileSupported: true, updatedAt: NotificationTime.now))
+                approvals.append(ApprovalView(id: "previous-review", digest: "test-previous", type: "device_pair", state: "unknown",
+                    source: "Previous device", risk: "high", expiresAt: NotificationTime.now - 60_000, mobileSupported: true, updatedAt: NotificationTime.now))
+            }
+            if ProcessInfo.processInfo.arguments.contains("--ui-approval-web") {
+                approvals.append(ApprovalView(id: "web-review", digest: "test-web", type: "connect", state: "awaiting_user",
+                    source: "Studio browser", risk: "normal", expiresAt: NotificationTime.now + 300_000, mobileSupported: true, updatedAt: NotificationTime.now))
+            }
+        }
+        channels = [ChannelItem(id: "fixture-channel", name: "Studio", unread: 0, draft: "", preview: "Private project conversation")]
+        cloudBackups = [CloudBackup(uploadId: "fixture-backup", name: "Project brief.pdf", size: 2048, bytes: 4096, needsRoot: false, local: false,
+                                   fileId: "fixture-cloud", versionId: "v1", path: ["Projects"], mime: "application/pdf", createdAt: 1_793_000_000_000,
+                                   committedAt: 1_793_000_100_000, device: "fixture-device")]
+    }
+
+    func installEngineFixture(_ engine: MobileEngine) async throws {
+        self.engine = engine
+        try adopt(try await engine.sessionState())
+    }
+
+    func setFileCloudFixture(_ backups: [CloudBackup], failed: Bool = false) {
+        cloudBackups = backups; cloudBackupsKnown = true; cloudBackupsComplete = !failed
+        cloudBackupsFailed = failed; cloudBackupsError = failed ? String(localized: "Connection unavailable. Your saved content stays on this device.") : nil
+        cloudBackupsObservedAt = 1_793_000_100_000
+    }
+
 }
 #endif

@@ -121,19 +121,24 @@ extension SessionModel {
     func receiveSharedDocument(_ url: URL) async {
         do {
             try await Task.detached { try IncomingShares().receiveInboxDocument(url) }.value
-            announceIncomingShares()
+            await announceIncomingShares()
             IntentNavigation.shared.destination = .imports
         } catch { reportFileError(error) }
     }
 
     /// Present new shares when this account's workspace becomes visible.
-    func announceIncomingShares() {
+    func announceIncomingShares() async {
         #if DEBUG
         // System share QA uses the real extension inbox with a simulator fixture account.
         if uiTesting && !ProcessInfo.processInfo.arguments.contains("--ui-system-shares") { return }
         #endif
-        guard unlocked, let account = session?.account, let entries = try? IncomingShares().selection() else { return }
+        guard unlocked, let account = session?.account else { return }
+        let stamp = epoch
         let hash = IncomingShares.accountHash(account)
+        let entries = await Task.detached(priority: .utility) {
+            try? IncomingShares().selection()
+        }.value
+        guard epoch == stamp, unlocked, session?.account == account, let entries else { return }
         let waiting = Set(entries.filter { $0.accountHash == nil || $0.accountHash == hash }.map { $0.lastDeliveryID ?? $0.id })
         let hasNewShares = !waiting.isSubset(of: announcedShares)
         announcedShares = waiting

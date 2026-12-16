@@ -14,8 +14,18 @@ final class PeopleDirectory {
         let read: AvatarReader
     }
 
+    /// Per-URL observable box so updating one avatar only redraws views displaying
+    /// that URL instead of every row observing `PeopleDirectory`.
+    @MainActor @Observable
+    fileprivate final class AvatarSlot {
+        var image: UIImage?
+    }
+
+    private static let maxCachedAvatars = 256
+
     private(set) var people: [String: MessagePerson] = [:]
-    private var images: [String: UIImage] = [:]
+    @ObservationIgnored private var avatarSlots: [String: AvatarSlot] = [:]
+    @ObservationIgnored private var avatarLRU: [String] = []
     @ObservationIgnored private var imageDigests: [String: SHA256.Digest] = [:]
     @ObservationIgnored private var checked: [String: ContinuousClock.Instant] = [:]
     @ObservationIgnored private var waiting: Set<String> = []
@@ -25,7 +35,34 @@ final class PeopleDirectory {
     @ObservationIgnored private var avatarAfter: [String: ContinuousClock.Instant] = [:]
 
     func avatar(_ account: String) -> UIImage? {
-        people[account]?.avatarUrl.flatMap { images[$0] }
+        guard let url = people[account]?.avatarUrl else { return nil }
+        return slot(for: url).image
+    }
+
+    private func slot(for url: String) -> AvatarSlot {
+        if let existing = avatarSlots[url] { return existing }
+        let created = AvatarSlot()
+        avatarSlots[url] = created
+        return created
+    }
+
+    private func setAvatarImage(_ image: UIImage?, digest: SHA256.Digest?, for url: String) {
+        if let image {
+            slot(for: url).image = image
+            imageDigests[url] = digest
+            avatarLRU.removeAll { $0 == url }
+            avatarLRU.append(url)
+            while avatarLRU.count > Self.maxCachedAvatars {
+                let evicted = avatarLRU.removeFirst()
+                avatarSlots[evicted]?.image = nil
+                avatarSlots.removeValue(forKey: evicted)
+                imageDigests.removeValue(forKey: evicted)
+            }
+        } else {
+            avatarSlots[url]?.image = nil
+            imageDigests.removeValue(forKey: url)
+            avatarLRU.removeAll { $0 == url }
+        }
     }
 
     /// Accounts checked in the last ten minutes are left alone.
@@ -98,7 +135,9 @@ final class PeopleDirectory {
 
     func reset() {
         suspend()
-        avatarAfter = [:]; people = [:]; images = [:]; imageDigests = [:]
+        avatarAfter = [:]; people = [:]
+        for slot in avatarSlots.values { slot.image = nil }
+        avatarSlots = [:]; avatarLRU = [:].map(\.key); imageDigests = [:]
     }
 
     private func avatarOwner(for url: String, preferred: String) -> String? {
@@ -136,7 +175,7 @@ final class PeopleDirectory {
             Task.isCancelled ? nil : avatarOwner(for: url, preferred: request.account)
         }
         guard let initialOwner = activeOwner() else { return }
-        if images[url] == nil {
+        if avatarSlots[url]?.image == nil {
             let cached: Data?
             do {
                 cached = try await request.read(initialOwner, url, false)
@@ -147,12 +186,10 @@ final class PeopleDirectory {
             }
             guard activeOwner() != nil else { return }
             if let cached {
-                let digest = SHA256.hash(data: cached)
-                let image = await AvatarImage.decode(cached)
+                let decoded = await AvatarImage.decodeWithDigest(cached)
                 guard activeOwner() != nil else { return }
-                if let image {
-                    images[url] = image
-                    imageDigests[url] = digest
+                if let image = decoded.image {
+                    setAvatarImage(image, digest: decoded.digest, for: url)
                 }
             }
         }
@@ -161,22 +198,21 @@ final class PeopleDirectory {
             let fresh = try await request.read(refreshOwner, url, true)
             guard activeOwner() != nil else { return }
             if let fresh {
-                let digest = SHA256.hash(data: fresh)
-                if images[url] == nil || imageDigests[url] != digest {
+                let digest = await AvatarImage.digest(fresh)
+                guard activeOwner() != nil else { return }
+                if avatarSlots[url]?.image == nil || imageDigests[url] != digest {
                     let image = await AvatarImage.decode(fresh)
                     guard activeOwner() != nil else { return }
-                    images[url] = image
-                    imageDigests[url] = image == nil ? nil : digest
+                    setAvatarImage(image, digest: image == nil ? nil : digest, for: url)
                 }
-            } else if images[url] != nil {
-                images[url] = nil
-                imageDigests[url] = nil
+            } else if avatarSlots[url]?.image != nil {
+                setAvatarImage(nil, digest: nil, for: url)
             }
         } catch is CancellationError {
             return
         } catch { /* Keep a decoded image available when the refresh is offline. */ }
         if activeOwner() != nil {
-            avatarAfter[url] = ContinuousClock.now.advanced(by: .seconds(images[url] == nil ? 60 : 600))
+            avatarAfter[url] = ContinuousClock.now.advanced(by: .seconds(avatarSlots[url]?.image == nil ? 60 : 600))
         }
     }
 }

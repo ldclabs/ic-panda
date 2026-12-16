@@ -8,7 +8,7 @@ import Foundation
 final class NativeApple {
     struct Challenge: Decodable { let challengeId: String; let challenge: String; let clientData: String; let expiresAt: UInt64 }
     private var working = false
-    private var idleWaiters: [CheckedContinuation<Void, Never>] = []
+    private var idleWaiters: [(id: UUID, continuation: CheckedContinuation<Void, Never>)] = []
 
     private func key(engine: MobileEngine, files: PrivateFiles, account: String, path: URL) async throws -> String {
         guard DCAppAttestService.shared.isSupported else { throw MobileError.Failure(code: "APP_INTEGRITY_UNAVAILABLE") }
@@ -53,12 +53,38 @@ final class NativeApple {
         try await withKey(engine: engine, files: files, account: account) { _ in () }
     }
 
+    private func waitUntilIdle() async throws {
+        while working {
+            try Task.checkCancellation()
+            let waiterID = UUID()
+            await withTaskCancellationHandler {
+                await withCheckedContinuation { continuation in
+                    if !working || Task.isCancelled {
+                        continuation.resume()
+                    } else {
+                        idleWaiters.append((waiterID, continuation))
+                    }
+                }
+            } onCancel: {
+                Task { @MainActor [weak self] in
+                    guard let self, let index = self.idleWaiters.firstIndex(where: { $0.id == waiterID }) else { return }
+                    let removed = self.idleWaiters.remove(at: index)
+                    removed.continuation.resume()
+                }
+            }
+            try Task.checkCancellation()
+        }
+    }
+
     private func withKey<T>(engine: MobileEngine, files: PrivateFiles, account: String,
                             operation: (String) async throws -> T) async throws -> T {
-        while working { await withCheckedContinuation { idleWaiters.append($0) } }
-        try Task.checkCancellation()
+        try await waitUntilIdle()
         working = true; defer {
-            working = false; let waiting = idleWaiters; idleWaiters.removeAll(); for waiter in waiting { waiter.resume() }
+            working = false
+            if !idleWaiters.isEmpty {
+                let next = idleWaiters.removeFirst()
+                next.continuation.resume()
+            }
         }
         let environment = Bundle.main.object(forInfoDictionaryKey: "DMsgAttestEnvironment") as? String ?? "production"
         let path = AppAttestation.recordURL(root: files.root, account: account, environment: environment,
@@ -94,7 +120,6 @@ final class NativeApple {
     nonisolated static func requestID() -> String { (UUID().uuidString + UUID().uuidString).replacingOccurrences(of: "-", with: "").lowercased() }
     private func decode<T: Decodable>(_ snapshot: ObjectSnapshot) throws -> T {
         try Task.checkCancellation()
-        let decoder = JSONDecoder(); decoder.keyDecodingStrategy = .convertFromSnakeCase
-        return try decoder.decode(T.self, from: Data(snapshot.json.utf8))
+        return try CoreJSON.decode(T.self, from: snapshot.json)
     }
 }

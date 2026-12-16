@@ -7,14 +7,14 @@ import Observation
 @MainActor @Observable
 final class FileTransfers {
     private struct Pass: Decodable { let completed: UInt64 }
-    struct Backup: Decodable, Identifiable {
+    struct Backup: Decodable, Identifiable, Equatable {
         let file: String; let version: String; let uploadId: String
         let sent: UInt64; let chunks: UInt64; let stage: String
         let bytes: UInt64; let totalBytes: UInt64; let error: String?; let retryAt: UInt64?
         var name: String? = nil
         var id: String { uploadId }
     }
-    struct Download: Decodable, Identifiable {
+    struct Download: Decodable, Identifiable, Equatable {
         let uploadId: String; let stage: String; let done: UInt64; let total: UInt64
         let bytes: UInt64; let totalBytes: UInt64; let error: String?; let retryAt: UInt64?
         var name: String? = nil
@@ -28,11 +28,57 @@ final class FileTransfers {
     private var downloadWork: Task<Void, Never>?
     private var handingOff = false
     private var generation: UInt64 = 0
+    private var wakeContinuation: CheckedContinuation<Void, Never>?
+    private var wakePending = false
+
+    func wake() {
+        if let continuation = wakeContinuation {
+            wakeContinuation = nil
+            wakePending = false
+            continuation.resume()
+        } else {
+            wakePending = true
+        }
+    }
+
+    private func waitForWake(timeout: Duration? = nil) async -> Bool {
+        if Task.isCancelled { return false }
+        if wakePending {
+            wakePending = false
+            return true
+        }
+        var timerTask: Task<Void, Never>?
+        if let timeout {
+            timerTask = Task { @MainActor [weak self] in
+                do { try await Task.sleep(for: timeout) } catch { return }
+                self?.wake()
+            }
+        }
+        defer { timerTask?.cancel() }
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                if Task.isCancelled || self.wakePending {
+                    self.wakePending = false
+                    continuation.resume()
+                } else {
+                    self.wakeContinuation?.resume()
+                    self.wakeContinuation = continuation
+                }
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in self?.wake() }
+        }
+        return !Task.isCancelled
+    }
 
     func stop() {
         generation &+= 1
         backupWork?.cancel(); downloadWork?.cancel()
-        backupWork = nil; downloadWork = nil; backups = []; downloads = []; loadFailed = false
+        backupWork = nil; downloadWork = nil
+        if !backups.isEmpty { backups = [] }
+        if !downloads.isEmpty { downloads = [] }
+        if loadFailed { loadFailed = false }
+        wake()
     }
 
     func beginHandoff() async {
@@ -43,7 +89,10 @@ final class FileTransfers {
         backupWork = nil; downloadWork = nil
     }
 
-    func endHandoff() { handingOff = false }
+    func endHandoff() {
+        handingOff = false
+        wake()
+    }
 
     static func due(error: String?, retryAt: UInt64?, now: UInt64) -> Bool {
         error == nil || retryAt.map { $0 <= now } == true
@@ -57,8 +106,39 @@ final class FileTransfers {
             async let b = engine.downloadStatus()
             let (backup, download) = try await (a, b)
             guard epoch == model.epoch, !Task.isCancelled else { return }
-            backups = try model.decode(backup); downloads = try model.decode(download); loadFailed = false
-        } catch { if epoch == model.epoch, !Task.isCancelled { loadFailed = true } }
+            let nextBackups: [Backup] = try model.decode(backup)
+            let nextDownloads: [Download] = try model.decode(download)
+            if backups != nextBackups { backups = nextBackups }
+            if downloads != nextDownloads { downloads = nextDownloads }
+            if loadFailed { loadFailed = false }
+            if activeCount > 0 { wake() }
+        } catch {
+            if epoch == model.epoch, !Task.isCancelled, !loadFailed { loadFailed = true }
+        }
+    }
+
+    private func nextWaitDuration(now: UInt64, backgroundActive: Bool) -> Duration? {
+        if backupWork != nil || downloadWork != nil { return .seconds(1) }
+        var earliestRetry: UInt64?
+        for job in backups {
+            if let retryAt = job.retryAt, retryAt > now {
+                earliestRetry = earliestRetry.map { min($0, retryAt) } ?? retryAt
+            } else if job.error == nil, !backgroundActive {
+                return .seconds(1)
+            }
+        }
+        for job in downloads where job.stage != "done" {
+            if let retryAt = job.retryAt, retryAt > now {
+                earliestRetry = earliestRetry.map { min($0, retryAt) } ?? retryAt
+            } else if job.error == nil, !backgroundActive {
+                return .seconds(1)
+            }
+        }
+        if let earliestRetry {
+            let deltaMs = max(1_000, min(60_000, earliestRetry - now))
+            return .milliseconds(Int64(deltaMs))
+        }
+        return nil
     }
 
     func watch(_ model: SessionModel) async {
@@ -73,13 +153,20 @@ final class FileTransfers {
         }
         #endif
         stop()
+        wakePending = false
         let stamp = generation
-        defer { if generation == stamp { stop() } }
+        let observer = NotificationCenter.default.addObserver(forName: .dmsgCipherTransfer, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.wake() }
+        }
+        defer {
+            NotificationCenter.default.removeObserver(observer)
+            if generation == stamp { stop() }
+        }
         while !Task.isCancelled, model.unlocked, generation == stamp {
             // The scene can become active before foreground() finishes resuming
             // the core. Keep the watcher alive until the privacy shield clears.
             if model.concealed {
-                do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
                 continue
             }
             await load(model)
@@ -103,6 +190,7 @@ final class FileTransfers {
                         await model.loadFiles()
                         if completed { await model.loadCloudBackups(refresh: true) }
                     }
+                    wake()
                 }
             }
             if !handingOff, downloadWork == nil, backgroundUpload?.method != "GET", downloads.contains(where: { $0.stage != "done" && Self.due(error: $0.error, retryAt: $0.retryAt, now: now) }) {
@@ -112,9 +200,11 @@ final class FileTransfers {
                     guard generation == stamp else { return }
                     downloadWork = nil
                     if epoch == model.epoch, !Task.isCancelled { await model.loadCloudBackups(refresh: false); await model.loadFiles() }
+                    wake()
                 }
             }
-            do { try await Task.sleep(for: .seconds(1)) } catch { return }
+            let timeout = nextWaitDuration(now: now, backgroundActive: backgroundUpload != nil)
+            guard await waitForWake(timeout: timeout) else { return }
         }
     }
 }

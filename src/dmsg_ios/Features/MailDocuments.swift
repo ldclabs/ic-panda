@@ -38,7 +38,7 @@ func emailWebURL(_ raw: String) -> URL? {
 /// Displays the core-sanitized message in an isolated, read-only document.
 struct MailHTMLView: UIViewRepresentable {
     let html: String
-    var allowRemoteImages = true
+    var allowRemoteImages = false
     let openLink: (URL) -> Void
     @Environment(\.layoutDirection) private var direction
     @Environment(\.dynamicTypeSize) private var typeSize

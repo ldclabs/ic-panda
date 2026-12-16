@@ -9,8 +9,8 @@ struct MarkdownDocumentView: View {
     @State private var pendingURL: URL?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            renderBlocks(document.blocks)
+        LazyVStack(alignment: .leading, spacing: 12) {
+            MarkdownBlocksView(blocks: document.blocks)
             if document.truncated {
                 NoticeBar(text: String(localized: "Long document truncated for preview. Download or open externally to view all content."))
             }
@@ -45,9 +45,14 @@ struct MarkdownDocumentView: View {
             Text(pendingURL?.absoluteString ?? "")
         }
     }
+}
 
-    @ViewBuilder
-    private func renderBlocks(_ blocks: [MarkdownBlock]) -> some View {
+/// Recursive SwiftUI block renderer without `AnyView` type erasure.
+private struct MarkdownBlocksView: View {
+    let blocks: [MarkdownBlock]
+    @Environment(SessionModel.self) private var model
+
+    var body: some View {
         ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
             renderBlock(block)
         }
@@ -113,7 +118,7 @@ struct MarkdownDocumentView: View {
                     .fill(Theme.forest)
                     .frame(width: 3)
                 VStack(alignment: .leading, spacing: 8) {
-                    AnyView(renderBlocks(nested))
+                    MarkdownBlocksView(blocks: nested)
                 }
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -141,7 +146,7 @@ struct MarkdownDocumentView: View {
                                 .foregroundStyle(.secondary)
                         }
                         VStack(alignment: .leading, spacing: 6) {
-                            AnyView(renderBlocks(item.blocks))
+                            MarkdownBlocksView(blocks: item.blocks)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }

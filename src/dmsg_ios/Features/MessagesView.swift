@@ -520,7 +520,7 @@ struct MessagesView: View {
             if row.error == "VERSION_CONFLICT" { Text("Conflicting version").font(.footnote) }
             else if row.error == "AUTH_REQUIRED" { HStack { Text("Sign in"); Text("Waiting to sync") }.font(.footnote) }
             else if let code = row.error {
-                Text(InboxLoading.message(MobileError.Failure(code: code))).font(.footnote)
+                Text(CoreErrorMessage.message(MobileError.Failure(code: code))).font(.footnote)
             } else if row.state != "paused" { Text("Waiting to sync").font(.footnote) }
             if row.kind == "mark" {
                 if let id = row.emailId { Text(verbatim: String(id.prefix(12)) + "…").font(.footnote.monospaced()).accessibilityLabel(Text(verbatim: id)) }
@@ -556,7 +556,7 @@ struct MessagesView: View {
         }
         if let pending = model.emailCounts?.pendingMarks, pending > 0 {
             if (model.emailCounts?.conflictingMarks ?? 0) > 0 {
-                NoticeBar(text: InboxLoading.message(MobileError.Failure(code: "VERSION_CONFLICT")))
+                NoticeBar(text: CoreErrorMessage.message(MobileError.Failure(code: "VERSION_CONFLICT")))
             }
             LabeledContent("Waiting to sync", value: pending.formatted())
         }
@@ -900,10 +900,14 @@ struct MessagesView: View {
     private func synchronizeMail() async {
         guard let engine = model.mailContactsEngine, mode == .email, !model.concealed else { return }
         let epoch = model.epoch
+        var shouldReload = loadedEmailKey != emailListKey
         do {
-            _ = try await engine.emailsSync()
+            struct SyncReport: Decodable { let changed: Bool? }
+            let snap = try await engine.emailsSync()
             guard epoch == model.epoch, mode == .email, !Task.isCancelled else { return }
             emailSyncFailed = false
+            let report: SyncReport? = try? model.decode(snap)
+            if report?.changed != false { shouldReload = true }
             if model.uiTesting, let status = try? await engine.emailScreenerStatus(), epoch == model.epoch, !Task.isCancelled {
                 emailScreener = try? model.decode(status)
             }
@@ -911,7 +915,7 @@ struct MessagesView: View {
             guard epoch == model.epoch, mode == .email, !Task.isCancelled else { return }
             emailSyncFailed = true
         }
-        await loadEmails(syncRemote: false)
+        if shouldReload { await loadEmails(syncRemote: false) }
         await model.notifications.refresh(model)
     }
 

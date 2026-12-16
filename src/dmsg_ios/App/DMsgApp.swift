@@ -53,7 +53,7 @@ struct DMsgApp: App {
                 .task(id: model.session != nil && !model.localAccount) {
                     if model.session != nil, !model.localAccount { await model.purchases.listen(model) }
                 }
-                .task(id: "store:\(model.concealed):\(model.epoch):\(model.unlocked):\(model.purchases.working)") {
+                .task(id: "store:\(model.concealed):\(model.epoch):\(model.unlocked)") {
                     if model.cloudAccount, !model.concealed, model.unlocked, !model.purchases.working { await model.purchases.refresh(model) }
                 }
                 .task(id: "\(scenePhase == .active):\(model.session?.account ?? ""):\(model.session?.generation ?? 0)") {

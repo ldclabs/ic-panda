@@ -34,10 +34,31 @@ extension CredentialExport {
         return entries.first { $0.id == parts[1] && $0.username == user }
     }
 
-    /// Whether this login belongs to the site that is asking, ignoring `www.` and subdomains.
+    /// Whether this login belongs to the site that is asking, allowing a parent
+    /// domain credential to match its subdomains while rejecting reverse child→apex
+    /// matching and multi-tenant/public-suffix roots.
     func matches(service identifier: String) -> Bool {
         guard let requested = Self.host(identifier), let own = Self.host(origin) else { return false }
-        return requested == own || requested.hasSuffix("." + own) || own.hasSuffix("." + requested)
+        if requested == own { return true }
+        guard Self.allowsSubdomainMatch(own) else { return false }
+        return requested.hasSuffix("." + own)
+    }
+
+    private static let publicOrSharedSuffixes: Set<String> = [
+        "co.uk", "org.uk", "ac.uk", "gov.uk", "com.au", "net.au", "org.au",
+        "com.cn", "net.cn", "org.cn", "gov.cn", "co.jp", "ne.jp", "or.jp",
+        "co.kr", "com.br", "com.hk", "com.tw", "com.sg", "co.nz", "co.in",
+        "co.za", "com.mx", "com.tr", "com.ar", "github.io", "gitlab.io",
+        "pages.dev", "workers.dev", "vercel.app", "netlify.app", "herokuapp.com",
+        "appspot.com", "firebaseapp.com", "web.app", "azurewebsites.net",
+        "blogspot.com", "amazonaws.com", "cloudfront.net", "fly.dev",
+        "onrender.com", "railway.app", "supabase.co"
+    ]
+
+    private static func allowsSubdomainMatch(_ host: String) -> Bool {
+        let labels = host.split(separator: ".", omittingEmptySubsequences: false)
+        guard labels.count >= 2, !host.contains(":"), !labels.allSatisfy({ $0.allSatisfy(\.isNumber) }) else { return false }
+        return !publicOrSharedSuffixes.contains(host)
     }
 
     func contains(_ query: String) -> Bool {
@@ -66,7 +87,16 @@ struct CredentialInput: Sendable {
 }
 struct FileExportInput: Sendable { let url: URL; let name: String; let sha256: String; let size: UInt64 }
 struct PreparedExport: Sendable { let header: ExportHeader; let key: SymmetricKey; let directory: URL }
-struct OpenExport: Sendable { let header: ExportHeader; let key: SymmetricKey }
+struct OpenExport: Sendable {
+    let header: ExportHeader
+    let key: SymmetricKey
+    let manifest: Data?
+    init(header: ExportHeader, key: SymmetricKey, manifest: Data? = nil) {
+        self.header = header
+        self.key = key
+        self.manifest = manifest
+    }
+}
 
 enum ExportAccessError: Error, Equatable {
     case notConfigured, expired, authenticationCancelled, authenticationFailed
@@ -122,12 +152,18 @@ struct SystemExports: Sendable {
         let prepared = try prepare(account: account, expires: expires, count: entries.count, digest: digest)
         var committed = false; defer { if !committed { discard(prepared) } }
         var metadata: [CredentialExport] = []
+        metadata.reserveCapacity(entries.count)
+        var secrets: [String: String] = [:]
+        secrets.reserveCapacity(entries.count)
         for entry in entries {
             guard entry.password.utf8.count <= 65_536, entry.username.utf8.count <= 65_536 else { throw CocoaError(.fileReadTooLarge) }
             let id = UUID().uuidString
             metadata.append(CredentialExport(id: id, title: entry.title, username: entry.username, origin: entry.origin, itemID: entry.itemID, searchKeys: entry.searchKeys))
-            try seal(Data(entry.password.utf8), name: id, prepared: prepared)
+            secrets[id] = entry.password
         }
+        // Pack all passwords into one sealed blob to avoid O(N) atomic file writes
+        // and to stop leaking vault login counts through directory entry counts.
+        try seal(encode(secrets), name: "secrets", prepared: prepared)
         try seal(encode(metadata), name: "manifest", prepared: prepared); committed = true; return prepared
     }
     func prepareFiles(_ entries: [FileExportInput], account: String, expires: UInt64) throws -> PreparedExport {
@@ -219,13 +255,29 @@ struct SystemExports: Sendable {
         guard status == errSecSuccess else { throw ExportAccessError.authenticationFailed }
         guard let data = result as? Data, data.count == 32 else { throw CocoaError(.fileReadCorruptFile) }
         let opened = OpenExport(header: header, key: SymmetricKey(data: data))
-        _ = try plain("manifest", opened: opened)
-        return opened
+        let manifest = try plain("manifest", opened: opened)
+        return OpenExport(header: header, key: opened.key, manifest: manifest)
     }
-    func credentialMetadata(_ opened: OpenExport) throws -> [CredentialExport] { try JSONDecoder().decode([CredentialExport].self, from: plain("manifest", opened: opened)) }
+    func credentialMetadata(_ opened: OpenExport) throws -> [CredentialExport] {
+        guard try header().id == opened.header.id else { throw CocoaError(.userCancelled) }
+        let data = try opened.manifest ?? plain("manifest", opened: opened)
+        return try JSONDecoder().decode([CredentialExport].self, from: data)
+    }
     func credential(_ id: String, opened: OpenExport) throws -> String {
-        guard purpose == .credentials, UUID(uuidString: id) != nil, try credentialMetadata(opened).contains(where: { $0.id == id }) else { throw CocoaError(.fileReadNoSuchFile) }
-        guard let value = String(data: try plain(id, opened: opened), encoding: .utf8) else { throw CocoaError(.fileReadCorruptFile) }; return value
+        guard purpose == .credentials, UUID(uuidString: id) != nil else { throw CocoaError(.fileReadNoSuchFile) }
+        let entries = try credentialMetadata(opened)
+        guard entries.contains(where: { $0.id == id }) else { throw CocoaError(.fileReadNoSuchFile) }
+        let directory = try directory(opened.header)
+        let packed = directory.appending(path: "secrets")
+        if FileManager.default.fileExists(atPath: packed.path) {
+            let blob = try plain("secrets", opened: opened)
+            let secrets = try JSONDecoder().decode([String: String].self, from: blob)
+            guard let value = secrets[id] else { throw CocoaError(.fileReadNoSuchFile) }
+            return value
+        }
+        // Fallback for snapshots written by older releases with one file per entry.
+        guard let value = String(data: try plain(id, opened: opened), encoding: .utf8) else { throw CocoaError(.fileReadCorruptFile) }
+        return value
     }
     // Only opaque identifiers are persisted. The order survives catalog replacement.
     private func usageFile(account: String, service: String) -> URL {
@@ -249,25 +301,37 @@ struct SystemExports: Sendable {
     func fileMetadata(_ opened: OpenExport) throws -> [FileExport] { try JSONDecoder().decode([FileExport].self, from: plain("manifest", opened: opened)) }
     func materialize(_ file: FileExport, opened: OpenExport, output: URL, cancelled: () -> Bool) throws {
         guard purpose == .files, UUID(uuidString: file.id) != nil, file.parts >= 0, file.parts <= 100, file.size <= 100 * 1024 * 1024 else { throw CocoaError(.fileReadCorruptFile) }
+        guard try header().id == opened.header.id else { throw CocoaError(.userCancelled) }
+        let directory = try directory(opened.header)
+        let resolvedDirectory = directory.resolvingSymlinksInPath().path
+        let headerBytes = try encode(opened.header)
         guard FileManager.default.createFile(atPath: output.path, contents: nil, attributes: [.protectionKey: FileProtectionType.complete]) else { throw CocoaError(.fileWriteUnknown) }
         let stream = try FileHandle(forWritingTo: output); defer { try? stream.close() }
         var complete = false; defer { if !complete { try? FileManager.default.removeItem(at: output) } }
         var hash = SHA256(), size: UInt64 = 0
         for part in 0..<file.parts {
             if cancelled() { throw CocoaError(.userCancelled) }
-            let bytes = try plain(file.id + "." + String(part), opened: opened)
+            let name = file.id + "." + String(part)
+            let bytes = try openPart(name, directory: directory, resolvedDirectory: resolvedDirectory, headerBytes: headerBytes, key: opened.key)
             hash.update(data: bytes); size += UInt64(bytes.count); guard size <= file.size else { throw CocoaError(.fileReadCorruptFile) }
             try stream.write(contentsOf: bytes)
         }
         guard size == file.size, hash.finalize().map({ String(format: "%02x", $0) }).joined() == file.sha256 else { throw CocoaError(.fileReadCorruptFile) }
         try stream.synchronize(); complete = true
     }
+    private func openPart(_ name: String, directory: URL, resolvedDirectory: String, headerBytes: Data, key: SymmetricKey) throws -> Data {
+        let path = directory.appending(path: name)
+        let limit = purpose == .credentials && (name == "manifest" || name == "secrets") ? 64 * 1024 * 1024 : 1024 * 1024 + 64
+        guard path.resolvingSymlinksInPath().deletingLastPathComponent().path == resolvedDirectory,
+              (try path.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? Int.max) <= limit else { throw CocoaError(.fileReadCorruptFile) }
+        var auth = headerBytes
+        auth.append(Data((":" + name).utf8))
+        return try AES.GCM.open(AES.GCM.SealedBox(combined: Data(contentsOf: path)), using: key, authenticating: auth)
+    }
     private func plain(_ name: String, opened: OpenExport) throws -> Data {
         guard try header().id == opened.header.id else { throw CocoaError(.userCancelled) }
-        let directory = try directory(opened.header), path = directory.appending(path: name)
-        guard path.resolvingSymlinksInPath().deletingLastPathComponent().path == directory.resolvingSymlinksInPath().path,
-              (try path.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? Int.max) <= (purpose == .credentials && name == "manifest" ? 64 * 1024 * 1024 : 1024 * 1024 + 64) else { throw CocoaError(.fileReadCorruptFile) }
-        return try AES.GCM.open(AES.GCM.SealedBox(combined: Data(contentsOf: path)), using: opened.key, authenticating: aad(opened.header, name))
+        let directory = try directory(opened.header)
+        return try openPart(name, directory: directory, resolvedDirectory: directory.resolvingSymlinksInPath().path, headerBytes: try encode(opened.header), key: opened.key)
     }
     struct FileSession: Codable { let snapshot: String; let key: Data; let expires: UInt64 }
     /// File Provider's short session is established only by its interactive UI.

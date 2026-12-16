@@ -1,11 +1,11 @@
 import Foundation
 
-struct LocalAccountIdentity: Codable, Equatable {
+struct LocalAccountIdentity: Codable, Equatable, Sendable {
     var name: String?
     var avatar: Data?
 }
 
-struct LocalPreferences: Codable, Equatable {
+struct LocalPreferences: Codable, Equatable, Sendable {
     var immediateBackgroundLock = false
     /// Accounts that turned automatic sync off; every other account syncs
     /// while the app is open and unlocked. Optional, as are the fields
@@ -16,6 +16,8 @@ struct LocalPreferences: Codable, Equatable {
     /// Accounts whose security-alert prompt was set aside.
     var notificationSetupDismissed: Set<String>?
     /// Public identity thumbnails in the protected, device-local preferences.
+    /// Avatar bytes are persisted as separate files under `avatars/` so frequent
+    /// preference updates (e.g. tab switches) never base64-encode all avatars.
     var accountIdentities: [String: LocalAccountIdentity]?
     var deviceLabels: [String: String]?
     /// The tab to open on the next launch.
@@ -27,13 +29,74 @@ struct LocalPreferences: Codable, Equatable {
     var cachedAppUpdate: AppUpdateModel.CachedCheck?
     /// Latest optional update version dismissed via "Later".
     var dismissedUpdateVersion: String?
+
+    private static let writeQueue = DispatchQueue(label: "net.dmsg.preferences.write", qos: .utility)
+
+    private static func avatarDirectory(at root: URL) -> URL {
+        root.appending(path: "avatars", directoryHint: .isDirectory)
+    }
+
+    private static func avatarFile(at root: URL, account: String) -> URL {
+        avatarDirectory(at: root).appending(path: IncomingShares.accountHash(account))
+    }
+
     static func read(at root: URL) throws -> Self {
         let file = root.appending(path: "privacy-preferences.json")
         guard FileManager.default.fileExists(atPath: file.path) else { return Self() }
-        return try JSONDecoder().decode(Self.self, from: Data(contentsOf: file))
+        var prefs = try JSONDecoder().decode(Self.self, from: Data(contentsOf: file))
+        if var identities = prefs.accountIdentities {
+            for (account, var identity) in identities where identity.avatar == nil {
+                let avatarURL = avatarFile(at: root, account: account)
+                if let bytes = try? Data(contentsOf: avatarURL), !bytes.isEmpty {
+                    identity.avatar = bytes
+                    identities[account] = identity
+                }
+            }
+            prefs.accountIdentities = identities
+        }
+        return prefs
     }
-    func write(at root: URL) throws {
-        try JSONEncoder().encode(self).write(to: root.appending(path: "privacy-preferences.json"),
-                                           options: [.atomic, .completeFileProtection])
+
+    func write(at root: URL, syncAvatars: Bool = true) throws {
+        var stripped = self
+        if let identities = accountIdentities {
+            if syncAvatars {
+                let dir = Self.avatarDirectory(at: root)
+                var hasAnyAvatar = false
+                var expectedFiles: Set<String> = []
+                for (account, identity) in identities {
+                    if let bytes = identity.avatar, !bytes.isEmpty {
+                        if !hasAnyAvatar {
+                            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true,
+                                                                    attributes: [.protectionKey: FileProtectionType.complete])
+                            var protected = dir
+                            var values = URLResourceValues(); values.isExcludedFromBackup = true
+                            try? protected.setResourceValues(values)
+                            hasAnyAvatar = true
+                        }
+                        let file = Self.avatarFile(at: root, account: account)
+                        expectedFiles.insert(file.lastPathComponent)
+                        if (try? Data(contentsOf: file)) != bytes {
+                            try bytes.write(to: file, options: [.atomic, .completeFileProtection])
+                        }
+                    }
+                }
+                if let existing = try? FileManager.default.contentsOfDirectory(atPath: dir.path) {
+                    for name in existing where !expectedFiles.contains(name) {
+                        try? FileManager.default.removeItem(at: dir.appending(path: name))
+                    }
+                }
+            }
+            stripped.accountIdentities = identities.mapValues { LocalAccountIdentity(name: $0.name, avatar: nil) }
+        }
+        try JSONEncoder().encode(stripped).write(to: root.appending(path: "privacy-preferences.json"),
+                                                 options: [.atomic, .completeFileProtection])
+    }
+
+    func writeInBackground(at root: URL, syncAvatars: Bool = false) {
+        let snapshot = self
+        Self.writeQueue.async {
+            try? snapshot.write(at: root, syncAvatars: syncAvatars)
+        }
     }
 }

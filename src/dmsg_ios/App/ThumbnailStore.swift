@@ -7,8 +7,16 @@ import SwiftUI
 @MainActor
 final class ThumbnailStore {
     private static let maxBytes: UInt64 = 20 * 1024 * 1024
-    private let cache = NSCache<NSString, UIImage>()
-    private var tail: Task<Void, Never>?
+    private static let maxConcurrent = 4
+    private let cache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 300
+        cache.totalCostLimit = 48 * 1024 * 1024
+        return cache
+    }()
+    private var activeWorkers = 0
+    private var waiters: [(id: UUID, continuation: CheckedContinuation<Bool, Never>)] = []
+    private var inflight: [NSString: Task<UIImage?, Never>] = [:]
 
     static func supports(_ file: LibraryFile) -> Bool {
         file.canOpen && file.mime.hasPrefix("image/") && file.size <= maxBytes
@@ -17,19 +25,78 @@ final class ThumbnailStore {
     func cached(_ file: LibraryFile) -> UIImage? { cache.object(forKey: Self.key(file)) }
 
     func image(for file: LibraryFile, model: SessionModel) async -> UIImage? {
-        if let hit = cached(file) { return hit }
+        let cacheKey = Self.key(file)
+        if let hit = cache.object(forKey: cacheKey) { return hit }
         guard Self.supports(file) else { return nil }
-        let previous = tail
+        if let existing = inflight[cacheKey] {
+            return await existing.value
+        }
         let work = Task<UIImage?, Never> { [weak self] in
-            await previous?.value
-            guard let self, !Task.isCancelled else { return nil }
+            guard let self else { return nil }
+            defer { self.inflight.removeValue(forKey: cacheKey) }
+            guard await self.acquireSlot() else { return nil }
+            defer { self.releaseSlot() }
+            guard !Task.isCancelled else { return nil }
             return await self.read(file, model: model)
         }
-        tail = Task { _ = await work.value }
+        inflight[cacheKey] = work
         return await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
     }
 
-    func reset() { cache.removeAllObjects() }
+    func reset() {
+        cache.removeAllObjects()
+        for task in inflight.values { task.cancel() }
+        inflight.removeAll()
+        let pending = waiters
+        waiters.removeAll()
+        for entry in pending { entry.continuation.resume(returning: false) }
+    }
+
+    private func acquireSlot() async -> Bool {
+        if Task.isCancelled { return false }
+        if activeWorkers < Self.maxConcurrent {
+            activeWorkers += 1
+            return true
+        }
+        let waiterID = UUID()
+        let acquired = await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+                if Task.isCancelled {
+                    continuation.resume(returning: false)
+                } else if activeWorkers < Self.maxConcurrent {
+                    activeWorkers += 1
+                    continuation.resume(returning: true)
+                } else {
+                    waiters.append((waiterID, continuation))
+                }
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in
+                guard let self, let index = self.waiters.firstIndex(where: { $0.id == waiterID }) else { return }
+                let removed = self.waiters.remove(at: index)
+                removed.continuation.resume(returning: false)
+            }
+        }
+        if acquired && Task.isCancelled {
+            releaseSlot()
+            return false
+        }
+        return acquired
+    }
+
+    private func releaseSlot() {
+        if !waiters.isEmpty {
+            let next = waiters.removeFirst()
+            next.continuation.resume(returning: true)
+        } else {
+            activeWorkers = max(0, activeWorkers - 1)
+        }
+    }
+
+    private static func imageCost(_ image: UIImage) -> Int {
+        guard let cg = image.cgImage else { return 256 * 1024 }
+        return max(1, cg.bytesPerRow * cg.height)
+    }
 
     private func read(_ file: LibraryFile, model: SessionModel) async -> UIImage? {
         if let hit = cached(file) { return hit }
@@ -38,7 +105,7 @@ final class ThumbnailStore {
             let image = UIGraphicsImageRenderer(size: CGSize(width: 240, height: 160)).image { context in
                 NativeTheme.forest.setFill(); context.fill(context.format.bounds)
             }
-            cache.setObject(image, forKey: Self.key(file))
+            cache.setObject(image, forKey: Self.key(file), cost: Self.imageCost(image))
             return image
         }
         #endif
@@ -46,11 +113,11 @@ final class ThumbnailStore {
         guard let engine = model.engine else { return nil }
         let stamp = model.epoch
         guard let result = try? await coreOperation({ try await engine.openFile(id: file.id, version: file.current, operation: $0) }),
-              let opened = try? JSONDecoder().decode(Opened.self, from: Data(result.json.utf8)) else { return nil }
+              let opened = try? CoreJSON.decode(Opened.self, from: result.json) else { return nil }
         let image = await Self.downsample(URL(fileURLWithPath: opened.path))
         try? await engine.closeFile(nonce: opened.nonce)
         guard stamp == model.epoch, let image else { return nil }
-        cache.setObject(image, forKey: Self.key(file))
+        cache.setObject(image, forKey: Self.key(file), cost: Self.imageCost(image))
         return image
     }
 

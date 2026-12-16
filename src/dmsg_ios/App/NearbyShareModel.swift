@@ -9,24 +9,43 @@ enum NearbyFileSelection {
     case staged([IncomingShare])
 }
 
-final class IncomingNearbyReader: NearbyFileReader {
+final class IncomingNearbyReader: NearbyFileReader, @unchecked Sendable {
     let storage: IncomingShares
     let entry: IncomingShare
     let account: String
+    private let lock = NSLock()
+    private var openedHandle: FileHandle?
+    private var validatedSize: UInt64?
 
     init(storage: IncomingShares, entry: IncomingShare, account: String) {
         self.storage = storage; self.entry = entry; self.account = account
     }
 
+    deinit {
+        try? openedHandle?.close()
+    }
+
     func read(offset: UInt64, length: UInt32) throws -> Data {
         do {
-            let current = try storage.readable(entry, account: account)
-            guard offset <= UInt64(current.size), UInt64(length) <= UInt64(current.size) - offset else { throw CocoaError(.fileReadCorruptFile) }
-            let handle = try FileHandle(forReadingFrom: storage.file(current))
-            defer { try? handle.close() }
-            try handle.seek(toOffset: offset)
-            guard let bytes = try handle.read(upToCount: Int(length)), bytes.count == Int(length) else { throw CocoaError(.fileReadCorruptFile) }
-            return bytes
+            return try lock.withLock {
+                let handle: FileHandle
+                let size: UInt64
+                if let existing = openedHandle, let cachedSize = validatedSize {
+                    handle = existing
+                    size = cachedSize
+                } else {
+                    let current = try storage.readable(entry, account: account)
+                    let fileHandle = try FileHandle(forReadingFrom: storage.file(current))
+                    openedHandle = fileHandle
+                    validatedSize = UInt64(current.size)
+                    handle = fileHandle
+                    size = UInt64(current.size)
+                }
+                guard offset <= size, UInt64(length) <= size - offset else { throw CocoaError(.fileReadCorruptFile) }
+                try handle.seek(toOffset: offset)
+                guard let bytes = try handle.read(upToCount: Int(length)), bytes.count == Int(length) else { throw CocoaError(.fileReadCorruptFile) }
+                return bytes
+            }
         } catch { throw MobileError.Failure(code: "INTEGRITY_FAILED") }
     }
 }
@@ -173,6 +192,7 @@ final class NearbyShareModel {
     private var closingReceive: Task<Void, Never>?
     private var browseGeneration = 0
     private var watcher: Task<Void, Never>?
+    private var idleLease: IdleTimerLease?
     private var pendingSend: (id: UInt64, files: [IncomingShare])?
     private var epoch = 0
     private var reloadedFilesForReceiveId: UInt64?
@@ -223,7 +243,7 @@ final class NearbyShareModel {
             watch(model)
         } catch {
             guard generation == receiveGeneration, session == model.epoch, !Task.isCancelled else { return }
-            self.error = error.localizedDescription
+            self.error = CoreErrorMessage.message(error)
             model.report(error)
         }
     }
@@ -237,7 +257,7 @@ final class NearbyShareModel {
             if status?.receive?.state == "running" { listener?.withdraw() }
             watch(model)
         } catch {
-            self.error = error.localizedDescription
+            self.error = CoreErrorMessage.message(error)
             model.report(error)
         }
     }
@@ -249,7 +269,7 @@ final class NearbyShareModel {
             let snap = try engine.nearbyReceiveReject(peerId: peerId)
             status = try model.decode(snap)
         } catch {
-            self.error = error.localizedDescription
+            self.error = CoreErrorMessage.message(error)
             model.report(error)
         }
     }
@@ -354,7 +374,7 @@ final class NearbyShareModel {
             watch(model)
         } catch {
             stopConnectors()
-            self.error = error.localizedDescription
+            self.error = CoreErrorMessage.message(error)
             model.report(error)
         }
     }
@@ -381,7 +401,7 @@ final class NearbyShareModel {
             watch(model)
         } catch {
             stopConnectors()
-            self.error = error.localizedDescription
+            self.error = CoreErrorMessage.message(error)
             model.report(error)
         }
     }
@@ -391,7 +411,7 @@ final class NearbyShareModel {
         do {
             status = try model.decode(try engine.nearbySendConfirmSas())
         } catch {
-            self.error = error.localizedDescription
+            self.error = CoreErrorMessage.message(error)
             model.report(error)
         }
     }
@@ -417,7 +437,8 @@ final class NearbyShareModel {
         stopConnectors()
         status = nil
         peers = []
-        UIApplication.shared.isIdleTimerDisabled = false
+        idleLease?.release()
+        idleLease = nil
     }
 
     func reset() {
@@ -471,7 +492,12 @@ final class NearbyShareModel {
 
     private func updateIdleTimer() {
         let active = status?.receive?.active == true || status?.send?.active == true
-        UIApplication.shared.isIdleTimerDisabled = active
+        if active {
+            if idleLease == nil { idleLease = IdleTimerLease.acquire() }
+        } else {
+            idleLease?.release()
+            idleLease = nil
+        }
     }
 
     private func makeDecoder() -> JSONDecoder {

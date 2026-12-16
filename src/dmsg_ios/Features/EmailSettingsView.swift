@@ -843,16 +843,7 @@ private struct AddDomainWizardSheet: View {
                 }
             }
         }
-        .privateScreen()
-        .disabled(busy)
-        .interactiveDismissDisabled(busy)
-        .navigationTitle("Add custom domain")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Close") { dismiss() }.disabled(busy)
-            }
-        }
+        .modalFormSheet(title: "Add custom domain", busy: busy, cancelTitle: "Close", dismiss: dismiss)
     }
 
     private func claim() async {
@@ -877,7 +868,7 @@ private struct AddDomainWizardSheet: View {
             step = 2
             await onDone()
         } catch {
-            failure = error.localizedDescription
+            failure = CoreErrorMessage.message(error, context: .email)
         }
     }
 
@@ -892,7 +883,7 @@ private struct AddDomainWizardSheet: View {
             step = 3
             await onDone()
         } catch {
-            failure = error.localizedDescription
+            failure = CoreErrorMessage.message(error, context: .email)
         }
     }
 }
@@ -946,16 +937,7 @@ private struct CreateAliasSheet: View {
                 .disabled(busy || alias.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
-        .privateScreen()
-        .disabled(busy)
-        .interactiveDismissDisabled(busy)
-        .navigationTitle("Create alias")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }.disabled(busy)
-            }
-        }
+        .modalFormSheet(title: "Create alias", busy: busy, dismiss: dismiss)
         .onAppear {
             if alias.isEmpty { alias = Self.randomAlias() }
         }
@@ -972,7 +954,7 @@ private struct CreateAliasSheet: View {
             await onCreated()
             dismiss()
         } catch {
-            failure = error.localizedDescription
+            failure = CoreErrorMessage.message(error, context: .email)
         }
     }
 }
@@ -1024,16 +1006,7 @@ private struct SelectOutboundAddressesSheet: View {
                 }
             }
         }
-        .privateScreen()
-        .disabled(busy)
-        .interactiveDismissDisabled(busy)
-        .navigationTitle("Choose outbound addresses")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }.disabled(busy)
-            }
-        }
+        .modalFormSheet(title: "Choose outbound addresses", busy: busy, dismiss: dismiss)
         .onAppear {
             pickedAliases = Set(liveAliases.filter(\.outboundEnabled).map(\.aliasNorm))
             pickedDomains = Set(settings.domains.filter(\.outboundEnabled).map(\.domainNorm))
@@ -1103,16 +1076,7 @@ private struct AssignDomainMemberSheet: View {
                 )
             }
         }
-        .privateScreen()
-        .disabled(busy)
-        .interactiveDismissDisabled(busy)
-        .navigationTitle("Assign domain prefix")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }.disabled(busy)
-            }
-        }
+        .modalFormSheet(title: "Assign domain prefix", busy: busy, dismiss: dismiss)
     }
 
     private func assign() async {
@@ -1139,7 +1103,7 @@ private struct AssignDomainMemberSheet: View {
             await onDone()
             dismiss()
         } catch {
-            failure = error.localizedDescription
+            failure = CoreErrorMessage.message(error, context: .email)
         }
     }
 }

@@ -93,6 +93,14 @@ final class SystemExportsTests: XCTestCase {
         for service in ["notgithub.com", "github.com.example.org", "", "example.org"] {
             XCTAssertFalse(login.matches(service: service), service)
         }
+        let child = CredentialExport(id: "2", title: "Sub", username: "lin", origin: "https://evil.example.com")
+        XCTAssertTrue(child.matches(service: "evil.example.com"))
+        XCTAssertFalse(child.matches(service: "example.com"))
+        let publicSuffix = CredentialExport(id: "3", title: "Pages", username: "lin", origin: "https://github.io")
+        XCTAssertTrue(publicSuffix.matches(service: "github.io"))
+        XCTAssertFalse(publicSuffix.matches(service: "alice.github.io"))
+        let coUK = CredentialExport(id: "4", title: "UK", username: "lin", origin: "https://co.uk")
+        XCTAssertFalse(coUK.matches(service: "bank.co.uk"))
         XCTAssertTrue(login.contains("hub")); XCTAssertFalse(login.contains("gitlab"))
     }
 
@@ -129,8 +137,9 @@ final class SystemExportsTests: XCTestCase {
         let prepared = try store.prepareCredentials([CredentialInput(title: "Example", username: "alice", password: "selected-secret", origin: "https://example.com")], account: "account-one", expires: UInt64(Date.now.timeIntervalSince1970 * 1000) + 60_000)
         let opened = try activate(prepared, in: store), entry = try XCTUnwrap(store.credentialMetadata(opened).first)
         XCTAssertEqual(try store.credential(entry.id, opened: opened), "selected-secret")
-        let encrypted = try Data(contentsOf: prepared.directory.appending(path: entry.id))
+        let encrypted = try Data(contentsOf: prepared.directory.appending(path: "secrets"))
         XCTAssertNil(String(data: encrypted, encoding: .utf8)?.range(of: "selected-secret"))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: prepared.directory.appending(path: entry.id).path))
         let changed = ExportHeader(id: opened.header.id, purpose: .credentials, accountHash: IncomingShares.accountHash("account-two"), expires: opened.header.expires)
         XCTAssertThrowsError(try store.credential(entry.id, opened: OpenExport(header: changed, key: opened.key)))
         XCTAssertThrowsError(try store.credential("../manifest", opened: opened))
@@ -416,13 +425,13 @@ extension SystemExportsTests {
 
         let model = SessionModel()
         model.loadFixtures()
-        model.announceIncomingShares()
+        await model.announceIncomingShares()
         let arrival = model.incomingSharesArrived
         XCTAssertGreaterThan(arrival, 0)
         _ = try await intent.perform()
-        model.announceIncomingShares()
+        await model.announceIncomingShares()
         XCTAssertEqual(model.incomingSharesArrived, arrival + 1)
-        model.announceIncomingShares()
+        await model.announceIncomingShares()
         XCTAssertEqual(model.incomingSharesArrived, arrival + 1)
         XCTAssertEqual(try store.list().filter { $0.name == staged.name }.map(\.id), [staged.id])
     }

@@ -17,9 +17,23 @@ final class DMsgAppDelegate: NSObject, UIApplicationDelegate, UNUserNotification
     static var token: String?
     static var pendingRoute: String?
     private static var backgroundCompletion: (() -> Void)?
-    static func finishBackgroundEvents() { let completion = backgroundCompletion; backgroundCompletion = nil; completion?() }
+    private static var backgroundEventsFinishedBeforeHandler = false
+    static func finishBackgroundEvents() {
+        if let completion = backgroundCompletion {
+            backgroundCompletion = nil
+            backgroundEventsFinishedBeforeHandler = false
+            completion()
+        } else {
+            backgroundEventsFinishedBeforeHandler = true
+        }
+    }
     func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String, completionHandler: @escaping () -> Void) {
         guard identifier == BackgroundTransfers.identifier else { completionHandler(); return }
+        if Self.backgroundEventsFinishedBeforeHandler {
+            Self.backgroundEventsFinishedBeforeHandler = false
+            completionHandler()
+            return
+        }
         Self.backgroundCompletion = completionHandler; BackgroundTransfers.shared.reconnect()
     }
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
@@ -104,7 +118,7 @@ final class NativePush {
     private var enabledAccounts: [String: Bool] = [:]
     private var root: URL?
     private(set) var working = false
-    private var idleWaiters: [CheckedContinuation<Void, Never>] = []
+    private var idleWaiters: [(id: UUID, continuation: CheckedContinuation<Void, Never>)] = []
     private(set) var registration = Registration.idle
     private static let logger = Logger(subsystem: "net.dmsg.ios", category: "notifications")
     private static var retryMessage: String { String(localized: "Notification registration needs retrying. Foreground sync remains available.") }
@@ -167,11 +181,34 @@ final class NativePush {
         #if DEBUG
         if model.uiTesting { await refreshFixture(model, retryRegistration: retryRegistration); return }
         #endif
-        while working { await withCheckedContinuation { idleWaiters.append($0) } }
+        while working {
+            if Task.isCancelled { return }
+            let waiterID = UUID()
+            await withTaskCancellationHandler {
+                await withCheckedContinuation { continuation in
+                    if !working || Task.isCancelled {
+                        continuation.resume()
+                    } else {
+                        idleWaiters.append((waiterID, continuation))
+                    }
+                }
+            } onCancel: {
+                Task { @MainActor [weak self] in
+                    guard let self, let index = self.idleWaiters.firstIndex(where: { $0.id == waiterID }) else { return }
+                    let removed = self.idleWaiters.remove(at: index)
+                    removed.continuation.resume()
+                }
+            }
+            if Task.isCancelled { return }
+        }
         guard !Task.isCancelled, model.unlocked, let engine = model.engine, let files = model.files, let account = model.session?.account else { return }
         let epoch = model.epoch
         working = true; registration = .idle; defer {
-            working = false; let waiting = idleWaiters; idleWaiters.removeAll(); for waiter in waiting { waiter.resume() }
+            working = false
+            if !idleWaiters.isEmpty {
+                let next = idleWaiters.removeFirst()
+                next.continuation.resume()
+            }
         }
         var stage = "preferences"
         do {

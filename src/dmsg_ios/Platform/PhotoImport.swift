@@ -17,12 +17,13 @@ struct PhotoImport: Transferable, Sendable {
     }
 
     private static func copy(_ source: URL) throws -> PhotoImport {
-        try store(name: source.lastPathComponent) { file, directory in
+        try store(name: PrivateFiles.sanitizedFilename(source.lastPathComponent)) { file, directory in
             let size = try source.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? Int.max
             guard size <= 1000 * 1024 * 1024 else { throw CocoaError(.fileReadTooLarge) }
             if let available = try directory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage,
                available < Int64(size) + 8 * 1024 * 1024 { throw CocoaError(.fileWriteOutOfSpace) }
             try FileManager.default.copyItem(at: source, to: file)
+            try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: file.path)
         }
     }
 
@@ -57,7 +58,7 @@ struct PhotoImport: Transferable, Sendable {
                                                attributes: [.protectionKey: FileProtectionType.complete])
         var stored = false
         defer { if !stored { try? FileManager.default.removeItem(at: directory) } }
-        let file = directory.appending(path: name)
+        let file = directory.appending(path: PrivateFiles.sanitizedFilename(name))
         try write(file, directory)
         stored = true
         return PhotoImport(file: file, directory: directory)

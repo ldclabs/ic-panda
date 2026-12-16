@@ -82,7 +82,15 @@ final class ExportFileProvider: NSObject, NSFileProviderReplicatedExtension {
                     do { opened = try store.fileSession() } catch { throw providerError(.notAuthenticated) }
                     guard let file = try store.fileMetadata(opened).first(where: { $0.id == identifier }), version == nil || version == Data(file.sha256.utf8) else { throw providerError(.noSuchItem) }
                     let output = directory.appending(path: "dmsg-export-" + UUID().uuidString)
-                    try store.materialize(file, opened: opened, output: output, cancelled: { progress.isCancelled || shutdown.isCancelled || (try? store.fileSession().header.id) != opened.header.id })
+                    var nextSessionCheck = ContinuousClock.now + .seconds(1)
+                    try store.materialize(file, opened: opened, output: output, cancelled: {
+                        if progress.isCancelled || shutdown.isCancelled { return true }
+                        if ContinuousClock.now >= nextSessionCheck {
+                            nextSessionCheck = ContinuousClock.now + .seconds(1)
+                            if (try? store.fileSession().header.id) != opened.header.id { return true }
+                        }
+                        return false
+                    })
                     guard !progress.isCancelled, !shutdown.isCancelled, (try? store.fileSession().header.id) == opened.header.id else { try? FileManager.default.removeItem(at: output); throw CocoaError(.userCancelled) }
                     callback.call(output, ExportFileItem(snapshot: opened.header.id, file: file), nil)
                 } catch { callback.call(nil, nil, error) }

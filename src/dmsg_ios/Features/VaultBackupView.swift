@@ -69,7 +69,7 @@ struct VaultBackupView: View {
     @State private var error = ""
     @State private var processed = ""
     private var owner: String { model.session?.account ?? "" }
-    private var receiptKey: String { "vault-backup-receipt-" + owner }
+    private var savedReceipt: String? { model.files?.vaultBackupReceipt(account: owner) }
     private var rows: [BackupRow] {
         inventory?.inventory.items.filter { selected.contains($0.id) } ?? []
     }
@@ -88,7 +88,7 @@ struct VaultBackupView: View {
             case .home:
                 Button("Export encrypted backup") { begin(false) }
                 Button("Import from backup") { begin(true) }
-                if let saved = UserDefaults.standard.string(forKey: receiptKey) {
+                if let saved = savedReceipt {
                     Button("Check status") {
                         run { engine, turn in
                             let value: BackupReceipt = try model.decode(
@@ -101,7 +101,7 @@ struct VaultBackupView: View {
                                 error = String(
                                     localized: "No import was committed. Choose the backup again.")
                             }
-                            UserDefaults.standard.removeObject(forKey: receiptKey)
+                            model.files?.setVaultBackupReceipt(nil, account: owner)
                         }
                     }
                 }
@@ -480,14 +480,14 @@ struct VaultBackupView: View {
 
     private func commit(_ digest: String) {
         run { engine, turn in
-            UserDefaults.standard.set(id, forKey: receiptKey)
+            model.files?.setVaultBackupReceipt(id, account: owner)
             let value: BackupResult = try model.decode(
                 try await engine.vaultBackupCommit(
                     id: id, digest: digest, items: picks.sorted(), folder: folder))
             try check(turn)
             result = value
             step = .done
-            UserDefaults.standard.removeObject(forKey: receiptKey)
+            model.files?.setVaultBackupReceipt(nil, account: owner)
             _ = await model.updateSession()
             await model.loadVault()
             if value.files > 0 { await model.loadFiles(quiet: true) }

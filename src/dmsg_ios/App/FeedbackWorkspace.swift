@@ -4,15 +4,7 @@ import Observation
 
 @MainActor
 func feedbackSendFailure(_ error: Error) -> String {
-    if case MobileError.Failure(let code) = error {
-        if code == "QUOTA_EXCEEDED" {
-            return String(localized: "Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later.")
-        }
-        if code == "FEEDBACK_LEGACY_PENDING_CONTACT" {
-            return letterSendFailure(MobileError.Failure(code: "VERSION_CONFLICT"))
-        }
-    }
-    return emailSendFailure(error)
+    CoreErrorMessage.message(error, context: .feedback)
 }
 
 struct FeedbackScreenshot: Codable, Identifiable, Equatable, Sendable {
@@ -120,7 +112,7 @@ final class FeedbackWorkspace {
                 accept(value)
             }
             loaded = true; failure = nil
-        } catch { if epoch == model.epoch, !Task.isCancelled { failure = InboxLoading.message(error) } }
+        } catch { if epoch == model.epoch, !Task.isCancelled { failure = CoreErrorMessage.message(error) } }
     }
 
     func update(_ text: String, screenshots: [FeedbackScreenshot]? = nil, model: SessionModel) {
@@ -163,7 +155,7 @@ final class FeedbackWorkspace {
                     record = next; failure = nil
                     if edits == revision { accept(next); dirty = false }
                 }
-            } catch { if stamp == generation, epoch == model.epoch, !Task.isCancelled { failure = InboxLoading.message(error) } }
+            } catch { if stamp == generation, epoch == model.epoch, !Task.isCancelled { failure = CoreErrorMessage.message(error) } }
         }
     }
 
@@ -225,7 +217,7 @@ final class FeedbackWorkspace {
         do {
             let result = try await engine.editFeedback(id: id)
             guard epoch == model.epoch else { return }; accept(try model.decode(result)); failure = nil
-        } catch { if epoch == model.epoch { failure = InboxLoading.message(error) } }
+        } catch { if epoch == model.epoch { failure = CoreErrorMessage.message(error) } }
     }
 
     func clear(_ model: SessionModel) async {
@@ -238,6 +230,6 @@ final class FeedbackWorkspace {
             if let record, !model.uiTesting { try await model.engine?.clearFeedback(id: record.id, revision: record.revision) }
             guard stamp == generation, epoch == model.epoch else { return }
             record = nil; id = NativeApple.requestID(); text = ""; context = currentContext; screenshots = []; dirty = false; failure = nil
-        } catch { if stamp == generation, epoch == model.epoch { failure = InboxLoading.message(error) } }
+        } catch { if stamp == generation, epoch == model.epoch { failure = CoreErrorMessage.message(error) } }
     }
 }

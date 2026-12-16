@@ -66,7 +66,7 @@ final class VaultTests: XCTestCase {
             await search.load { _, _ in XCTFail("Only one read may own this page"); return VaultPage(generation: 1, items: [], hasMore: false) }
             throw MobileError.Failure(code: "INTEGRITY_FAILED")
         }
-        XCTAssertEqual(search.failure, InboxLoading.message(MobileError.Failure(code: "INTEGRITY_FAILED")))
+        XCTAssertEqual(search.failure, CoreErrorMessage.message(MobileError.Failure(code: "INTEGRITY_FAILED")))
         XCTAssertEqual(search.items, [first])
         await search.load { _, offset in
             XCTAssertEqual(offset, 1); return VaultPage(generation: 1, items: [next], hasMore: false)

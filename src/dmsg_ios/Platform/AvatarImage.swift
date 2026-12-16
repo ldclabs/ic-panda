@@ -1,3 +1,4 @@
+import CryptoKit
 import ImageIO
 import UIKit
 
@@ -6,15 +7,30 @@ enum AvatarImage {
     static func decode(_ bytes: Data?) async -> UIImage? {
         guard let bytes else { return nil }
         let image = await Task.detached(priority: .utility) { () -> CGImage? in
-            guard let source = CGImageSourceCreateWithData(bytes as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
-            return CGImageSourceCreateThumbnailAtIndex(source, 0, [
-                kCGImageSourceCreateThumbnailFromImageAlways: true,
-                kCGImageSourceCreateThumbnailWithTransform: true,
-                kCGImageSourceThumbnailMaxPixelSize: 180,
-                kCGImageSourceShouldCacheImmediately: true,
-            ] as CFDictionary)
+            decodeCGImage(bytes)
         }.value
         return image.map(UIImage.init(cgImage:))
+    }
+
+    static func digest(_ bytes: Data) async -> SHA256.Digest {
+        await Task.detached(priority: .utility) { SHA256.hash(data: bytes) }.value
+    }
+
+    static func decodeWithDigest(_ bytes: Data) async -> (image: UIImage?, digest: SHA256.Digest) {
+        let (cgImage, digest) = await Task.detached(priority: .utility) {
+            (decodeCGImage(bytes), SHA256.hash(data: bytes))
+        }.value
+        return (cgImage.map(UIImage.init(cgImage:)), digest)
+    }
+
+    private static func decodeCGImage(_ bytes: Data) -> CGImage? {
+        guard let source = CGImageSourceCreateWithData(bytes as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 180,
+            kCGImageSourceShouldCacheImmediately: true,
+        ] as CFDictionary)
     }
 }
 

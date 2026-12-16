@@ -260,6 +260,21 @@ struct SettingsLoadStatus: View {
 
 extension View {
     func confirmLeavingDraft(_ dirty: Bool) -> some View { modifier(DraftExitConfirmation(dirty: dirty)) }
+
+    /// Standard modal sheet form chrome: private surface, inline title, busy lock,
+    /// and cancellation button.
+    func modalFormSheet(title: LocalizedStringKey, busy: Bool, cancelTitle: LocalizedStringKey = "Cancel", dismiss: DismissAction) -> some View {
+        self.privateScreen()
+            .disabled(busy)
+            .interactiveDismissDisabled(busy)
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(cancelTitle) { dismiss() }.disabled(busy)
+                }
+            }
+    }
 }
 
 private struct DraftExitConfirmation: ViewModifier {

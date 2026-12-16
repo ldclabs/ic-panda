@@ -19,46 +19,54 @@ private func makePeerToPeerParameters() -> NWParameters {
 /// Pumps 4-byte big-endian length-prefixed frames between an `NWConnection` and a
 /// Rust `BridgeTransport` slot (`nearbyBridgeOpen` / `Push` / `Pull` / `Close`).
 private final class FramedAWDLBridge: @unchecked Sendable {
+    let bridgeId: UInt64
     private let connection: NWConnection
     private let engine: MobileEngine
-    private let bridgeId: UInt64
     private let queue: DispatchQueue
+    private let onClose: (@Sendable () -> Void)?
     private var writerTask: Task<Void, Never>?
     private var closed = false
 
-    init(connection: NWConnection, engine: MobileEngine, bridgeId: UInt64, queue: DispatchQueue) {
+    init(connection: NWConnection, engine: MobileEngine, bridgeId: UInt64, queue: DispatchQueue, onClose: (@Sendable () -> Void)? = nil) {
         self.connection = connection
         self.engine = engine
         self.bridgeId = bridgeId
         self.queue = queue
+        self.onClose = onClose
     }
 
     func start(outgoing: Bool = false) {
-        connection.stateUpdateHandler = { [weak self] state in
-            guard let self else { return }
-            switch state {
-            case .ready: self.readNextHeader()
-            case .failed, .cancelled: self.stop()
-            default: break
-            }
-        }
-        if !outgoing { connection.start(queue: queue) }
-        let engine = self.engine
-        let bridgeId = self.bridgeId
-        writerTask = Task.detached { [weak self] in
-            // An alternate route should not occupy a receiver slot until Rust tries it.
-            var needsConnection = outgoing
-            do {
-                while !Task.isCancelled, let frame = try await engine.nearbyBridgePull(bridgeId: bridgeId) {
-                    guard let self, !Task.isCancelled else { return }
-                    if needsConnection {
-                        self.connection.start(queue: self.queue)
-                        needsConnection = false
-                    }
-                    try await self.sendFramed(frame)
+        queue.async {
+            guard !self.closed else { return }
+            self.connection.stateUpdateHandler = { [weak self] state in
+                guard let self else { return }
+                switch state {
+                case .ready: self.readNextHeader()
+                case .failed, .cancelled: self.stop()
+                default: break
                 }
-            } catch { }
-            self?.stop()
+            }
+            if !outgoing { self.connection.start(queue: self.queue) }
+            let engine = self.engine
+            let bridgeId = self.bridgeId
+            self.writerTask = Task.detached { [weak self] in
+                // An alternate route should not occupy a receiver slot until Rust tries it.
+                var needsConnection = outgoing
+                do {
+                    while !Task.isCancelled, let frame = try await engine.nearbyBridgePull(bridgeId: bridgeId) {
+                        guard let self, !Task.isCancelled else { return }
+                        if needsConnection {
+                            self.queue.async {
+                                guard !self.closed else { return }
+                                self.connection.start(queue: self.queue)
+                            }
+                            needsConnection = false
+                        }
+                        try await self.sendFramed(frame)
+                    }
+                } catch { }
+                self?.stop()
+            }
         }
     }
 
@@ -78,17 +86,44 @@ private final class FramedAWDLBridge: @unchecked Sendable {
         }
     }
 
-    private func readNextHeader() {
-        connection.receive(minimumIncompleteLength: 4, maximumLength: 4) { [weak self] content, _, isComplete, error in
+    private func receiveExact(count: Int, accumulated: Data = Data(), then completion: @escaping @Sendable (Data) -> Void) {
+        let remaining = count - accumulated.count
+        guard remaining > 0 else {
+            completion(accumulated)
+            return
+        }
+        connection.receive(minimumIncompleteLength: 1, maximumLength: remaining) { [weak self] content, _, isComplete, error in
             guard let self, !self.closed else { return }
             if error != nil {
                 self.stop()
                 return
             }
-            guard let header = content, header.count == 4 else {
-                if isComplete { self.stop() }
+            guard let content, !content.isEmpty else {
+                self.stop()
                 return
             }
+            var buffer = accumulated
+            if buffer.isEmpty {
+                if content.count == count {
+                    completion(content)
+                    return
+                }
+                buffer = Data(capacity: count)
+            }
+            buffer.append(content)
+            if buffer.count == count {
+                completion(buffer)
+            } else if isComplete {
+                self.stop()
+            } else {
+                self.receiveExact(count: count, accumulated: buffer, then: completion)
+            }
+        }
+    }
+
+    private func readNextHeader() {
+        receiveExact(count: 4) { [weak self] header in
+            guard let self, !self.closed else { return }
             let length = header.withUnsafeBytes { raw in
                 Int(raw.loadUnaligned(as: UInt32.self).bigEndian)
             }
@@ -101,16 +136,8 @@ private final class FramedAWDLBridge: @unchecked Sendable {
     }
 
     private func readBody(length: Int) {
-        connection.receive(minimumIncompleteLength: length, maximumLength: length) { [weak self] content, _, isComplete, error in
+        receiveExact(count: length) { [weak self] body in
             guard let self, !self.closed else { return }
-            if error != nil {
-                self.stop()
-                return
-            }
-            guard let body = content, body.count == length else {
-                if isComplete { self.stop() }
-                return
-            }
             let engine = self.engine
             let bridgeId = self.bridgeId
             Task.detached { [weak self] in
@@ -137,6 +164,7 @@ private final class FramedAWDLBridge: @unchecked Sendable {
             self.connection.stateUpdateHandler = nil
             self.connection.cancel()
             self.engine.nearbyBridgeClose(bridgeId: self.bridgeId)
+            self.onClose?()
         }
     }
 }
@@ -178,7 +206,9 @@ final class NearbyAWDLListener: @unchecked Sendable {
                 connection.cancel()
                 return
             }
-            let bridge = FramedAWDLBridge(connection: connection, engine: self.engine, bridgeId: bridgeId, queue: self.queue)
+            let bridge = FramedAWDLBridge(connection: connection, engine: self.engine, bridgeId: bridgeId, queue: self.queue) { [weak self] in
+                self?.bridges.removeAll { $0.bridgeId == bridgeId }
+            }
             self.bridges.append(bridge)
             bridge.start()
         }

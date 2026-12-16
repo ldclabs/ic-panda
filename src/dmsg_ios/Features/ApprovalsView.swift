@@ -1,6 +1,39 @@
 import SwiftUI
 @preconcurrency import DMsgCore
 
+/// Exact decimal conversion used for displaying wallet transfer amounts in approval reviews.
+enum AtomicAmount {
+    static func parse(_ text: String, decimals: Int, separator: String = Locale.current.decimalSeparator ?? ".") -> String? {
+        guard (0...38).contains(decimals) else { return nil }
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: separator, with: ".")
+        guard !text.isEmpty, text.count <= 80, !text.hasSuffix(".") else { return nil }
+        var normalized = ""
+        for character in text {
+            if character == "." { normalized.append(character) }
+            else if let digit = character.wholeNumberValue, (0...9).contains(digit) { normalized += String(digit) }
+            else { return nil }
+        }
+        let parts = normalized.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count <= 2, !parts[0].isEmpty else { return nil }
+        let fraction = parts.count == 2 ? String(parts[1]) : ""
+        guard fraction.count <= decimals else { return nil }
+        let digits = String((String(parts[0]) + fraction + String(repeating: "0", count: decimals - fraction.count)).drop { $0 == "0" })
+        let result = digits.isEmpty ? "0" : digits
+        let maximum = "340282366920938463463374607431768211455"
+        guard result.count < maximum.count || result.count == maximum.count && result <= maximum else { return nil }
+        return result
+    }
+
+    static func display(_ atoms: String, decimals: Int) -> String {
+        guard (0...38).contains(decimals), !atoms.isEmpty, atoms.allSatisfy({ $0.isASCII && $0.isNumber }) else { return atoms }
+        guard decimals > 0 else { return atoms }
+        let padded = String(repeating: "0", count: max(0, decimals + 1 - atoms.count)) + atoms
+        let split = padded.index(padded.endIndex, offsetBy: -decimals)
+        let fraction = String(padded[split...]).replacingOccurrences(of: "0+$", with: "", options: .regularExpression)
+        return String(padded[..<split]) + (fraction.isEmpty ? "" : "." + fraction)
+    }
+}
+
 struct ApprovalsView: View {
     var showsDone = false
     @Environment(SessionModel.self) private var model
@@ -244,7 +277,8 @@ struct ApprovalDetailView: View {
             }.privateScreen().navigationTitle("Review request").navigationBarTitleDisplayMode(.inline)
                 .safeAreaInset(edge: .bottom) {
                     if state == "awaiting_user" {
-                        TimelineView(.periodic(from: .now, by: 1)) { context in
+                        let expiryDate = Date(timeIntervalSince1970: Double(request.expiresAt) / 1000)
+                        TimelineView(.explicit([readyAt, expiryDate].sorted())) { context in
                             let expired = context.date.timeIntervalSince1970 * 1000 >= Double(request.expiresAt)
                             VStack(spacing: 8) {
                                 Text(LocalizedStringKey(working ? "Waiting for confirmation" : expired ? "This request has expired" : "Your decision applies only to this request."))

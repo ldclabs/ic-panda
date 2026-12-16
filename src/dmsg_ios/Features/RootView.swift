@@ -92,7 +92,7 @@ struct RootView: View {
         .onChange(of: IntentNavigation.shared.destination) { _, _ in routeIntent() }
         .onChange(of: model.unlocked) { _, unlocked in if unlocked { routeIntent() } }
         .task(id: "\(model.epoch):\(scenePhase == .active && model.unlocked && !model.concealed)") {
-            if scenePhase == .active && model.unlocked && !model.concealed { model.announceIncomingShares() }
+            if scenePhase == .active && model.unlocked && !model.concealed { Task { await model.announceIncomingShares() } }
         }
         .onChange(of: model.incomingSharesArrived) { _, _ in model.selectedTab = .files; showIncoming = true }
         .onChange(of: model.epoch) { _, _ in
@@ -140,7 +140,7 @@ struct RootView: View {
 private struct WorkspaceOverlays: ViewModifier {
     @Environment(SessionModel.self) private var model
     @State private var rootBottomInset: CGFloat = 0
-    private var bottomInset: CGFloat { (model.noticeHosts.isEmpty ? rootBottomInset : model.screenBottomInset) + 8 }
+    private var bottomInset: CGFloat { (model.overlay.noticeHosts.isEmpty ? rootBottomInset : model.overlay.screenBottomInset) + 8 }
 
     /// An in-app reminder rises from the bottom edge and leaves the same way.
     private func reminder(_ plan: ReminderPlan) -> some View {
@@ -180,7 +180,7 @@ private struct WorkspaceOverlays: ViewModifier {
         .overlay(alignment: .bottom) {
             Group {
                 WorkspaceFeedback(bottomInset: bottomInset)
-                if model.noticeHosts.isEmpty { TransientNotice().padding(.bottom, bottomInset) }
+                if model.overlay.noticeHosts.isEmpty { TransientNotice().padding(.bottom, bottomInset) }
             }.ignoresSafeArea(.all, edges: .bottom)
         }
         .accessibilityHidden(model.concealed)
@@ -191,7 +191,7 @@ private struct WorkspaceOverlays: ViewModifier {
                     .accessibilityLabel("Private workspace hidden").accessibilityIdentifier("workspace.privacy-shield")
             }
         }
-        .workspaceAlert(presenting: model.noticeHosts.isEmpty)
+        .workspaceAlert(presenting: model.overlay.noticeHosts.isEmpty)
     }
 }
 

@@ -70,10 +70,43 @@ struct ConversationView: View {
         guard searching, !searchQuery.isEmpty || hasFileOnly else { return "" }
         return "\(channel.id):\(model.epoch):\(model.contentRevision):\(hasFileOnly):\(searchQuery)"
     }
+    private struct TimelineCache {
+        var shown: [MessageItem] = []
+        var rows: [ConversationRow] = []
+        var references: [UInt64: MessageItem] = [:]
+        var pending: [OutgoingMessage] = []
+        var readWatermark: UInt64?
+        var signature = 0
+    }
+    @State private var timeline = TimelineCache()
     private static let timelinePadding: CGFloat = 16
     struct MessageEdit: Identifiable { let message: MessageItem; var id: String { message.id } }
 
-    var body: some View {
+    private var timelineSignature: Int {
+        var hasher = Hasher()
+        hasher.combine(messages.count)
+        for item in messages {
+            hasher.combine(item.id)
+            hasher.combine(item.digest)
+            hasher.combine(item.edited)
+            hasher.combine(item.retracted)
+            hasher.combine(item.hidden)
+            hasher.combine(item.attachmentDeleted)
+        }
+        hasher.combine(outbox.count)
+        for item in outbox {
+            hasher.combine(item.id)
+            hasher.combine(item.attempted)
+            hasher.combine(item.error)
+        }
+        hasher.combine(model.messageSending.revision)
+        hasher.combine(model.blockedAccounts)
+        hasher.combine(hasAfter)
+        hasher.combine(model.session?.account)
+        return hasher.finalize()
+    }
+
+    private func computeTimeline(signature: Int) -> TimelineCache {
         let own = model.session?.account
         let merged = model.messageSending.messages(channel: channel.id, stored: messages)
         let shown = merged.filter { !model.blockedAccounts.contains($0.account) }
@@ -82,9 +115,39 @@ struct ConversationView: View {
         let pending = hasAfter ? [] : model.messageSending.items(channel: channel.id, stored: outbox, received: received)
         let rows = ConversationTimeline.rows(shown)
         let references = Dictionary(merged.map { ($0.sequence, $0) }, uniquingKeysWith: { _, next in next })
+        return TimelineCache(
+            shown: shown,
+            rows: rows,
+            references: references,
+            pending: pending,
+            readWatermark: merged.last?.sequence,
+            signature: signature
+        )
+    }
+
+    private func rebuildTimeline() {
+        let sig = timelineSignature
+        if timeline.signature != sig {
+            timeline = computeTimeline(signature: sig)
+        }
+    }
+
+    private func runAction(_ work: @escaping @MainActor () async -> Void) {
+        actionTask?.cancel()
+        actionTask = Task { await work() }
+    }
+
+    var body: some View {
+        let own = model.session?.account
+        let sig = timelineSignature
+        let currentTimeline = timeline.signature == sig ? timeline : computeTimeline(signature: sig)
+        let shown = currentTimeline.shown
+        let pending = currentTimeline.pending
+        let rows = currentTimeline.rows
+        let references = currentTimeline.references
         let last = shown.last
-        let readWatermark = merged.last?.sequence
-        let canRead = model.noticeHosts.last == readHost && scenePhase == .active && model.unlocked && !model.concealed &&
+        let readWatermark = currentTimeline.readWatermark
+        let canRead = model.overlay.noticeHosts.last == readHost && scenePhase == .active && model.unlocked && !model.concealed &&
             previewLaunch == nil && retracting == nil && messagesKnown && initialPositionSettled && !hasAfter && nearBottom && endVisible
         ScrollViewReader { proxy in
             ScrollView {
@@ -95,7 +158,7 @@ struct ConversationView: View {
                     }
                     if loadFailed || refreshFailed {
                         NoticeBar(text: String(localized: "Showing saved content. The latest sync did not finish."))
-                        Button("Retry") { actionTask = Task { await refreshMessages() } }
+                        Button("Retry") { runAction { await refreshMessages() } }
                             .disabled(refreshing).accessibilityIdentifier("conversation.retry")
                     } else if messagesKnown && shown.isEmpty && pending.isEmpty && !hasEarlier && !refreshing {
                         ContentUnavailableView {
@@ -133,7 +196,7 @@ struct ConversationView: View {
                     }
                     if hasAfter {
                         HStack(spacing: 12) {
-                            Button("Load newer messages") { actionTask = Task { await loadNewer() } }
+                            Button("Load newer messages") { runAction { await loadNewer() } }
                                 .buttonStyle(.bordered).disabled(loadingNewer)
                                 .accessibilityIdentifier("conversation.newer")
                             Button("Latest messages") { followLatest() }
@@ -216,6 +279,9 @@ struct ConversationView: View {
                         }
                     }.motion(Motion.settle, reduced: Motion.fade, value: following)
                 }
+                .onChange(of: timelineSignature) { _, _ in
+                    rebuildTimeline()
+                }
                 .onChange(of: model.messageSending.revision) { _, _ in
                     if let confirmation = model.messageSending.lastConfirmation, confirmation.channel == channel.id {
                         MessageTiming.record(.ackVisible, since: confirmation.at)
@@ -255,7 +321,7 @@ struct ConversationView: View {
             .sheet(item: $editingMessage) { target in NavigationStack { MessageEditView(channel: channel.id, message: target.message) { await load() } } }
             .sheet(item: $selectingText) { target in NavigationStack { MessageTextView(text: target.message.text) } }
             .confirmationDialog("Withdraw this message?", isPresented: Binding(get: { retracting != nil }, set: { if !$0 { retracting = nil } })) {
-                Button("Withdraw", role: .destructive) { if let message = retracting { actionTask = Task { await withdraw(message) } } }
+                Button("Withdraw", role: .destructive) { if let message = retracting { runAction { await withdraw(message) } } }
             }
             .sheet(item: $openingFile) { file in NavigationStack { FileDetailDestination(id: file.id, version: file.current).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { openingFile = nil } } } } }
             .fullScreenCover(item: $previewLaunch) { launch in FullscreenFilePreviewView(launch: launch) }
@@ -370,7 +436,7 @@ struct ConversationView: View {
             Divider().padding(.leading, 16)
         }
         if searchNextBefore != nil {
-            Button("Load more") { actionTask = Task { await runInChannelSearch(append: true) } }
+            Button("Load more") { runAction { await runInChannelSearch(append: true) } }
                 .font(.footnote).disabled(searchLoading)
                 .frame(maxWidth: .infinity).padding(.vertical, 8)
         }
@@ -401,7 +467,7 @@ struct ConversationView: View {
         searchIndex = index
         searchExpanded = false
         searchFocused = false
-        actionTask = Task { await jumpTo(sequence: hit.sequence, spans: hit.snippetSpans ?? []) }
+        runAction { await jumpTo(sequence: hit.sequence, spans: hit.snippetSpans ?? []) }
     }
 
     private func runInChannelSearch(append: Bool) async {
@@ -510,7 +576,7 @@ struct ConversationView: View {
             hasAfter = false; nextAfter = nil
             nearBottom = true
             historyAnchor = nil
-            actionTask = Task { await load() }
+            runAction { await load() }
         }
     }
 
@@ -571,7 +637,7 @@ struct ConversationView: View {
                 if !own && row.firstOfGroup { Text(model.personName(message.account)).font(.footnote.weight(.semibold)).foregroundStyle(Theme.forest).lineLimit(1) }
                 if message.hidden {
                     Text("Hidden message").foregroundStyle(.secondary)
-                    Button("Show") { actionTask = Task { await hide(message, hidden: false) } }
+                    Button("Show") { runAction { await hide(message, hidden: false) } }
                 } else {
                     if let reference = message.replySequence { replyPreview(reference, original: references[reference], own: own, reveal: reveal) }
                     if message.retracted { Text("Message withdrawn").italic().foregroundStyle(.secondary) }
@@ -653,7 +719,7 @@ struct ConversationView: View {
             if currentChannel.canPublish { Button("Reply") { model.replyDrafts[channel.id] = message } }
             if message.attachmentName != nil && !message.attachmentDeleted && message.attachmentMime != "application/vnd.dmsg.secret-package" {
                 Button("Save to Files", systemImage: "folder.badge.plus") {
-                    actionTask = Task { await receiveAttachment(message) }
+                    runAction { await receiveAttachment(message) }
                 }
                 .disabled(receiving != nil)
             }
@@ -666,7 +732,7 @@ struct ConversationView: View {
                 Button("Withdraw message", role: .destructive) { retracting = message }
             }
         }
-        Button(LocalizedStringKey(message.hidden ? "Show" : "Hide on this device")) { actionTask = Task { await hide(message, hidden: !message.hidden) } }
+        Button(LocalizedStringKey(message.hidden ? "Show" : "Hide on this device")) { runAction { await hide(message, hidden: !message.hidden) } }
     }
 
     /// The text comes first and stays put, whatever state its delivery is in.
@@ -787,17 +853,18 @@ struct ConversationView: View {
                 }
             } else {
                 var page = try await readMessages(before: historyAnchor.map { $0 == .max ? $0 : $0 + 1 })
-                fresh = page.items
+                var pages: [[MessageItem]] = [page.items]
                 // Keep explicitly loaded history even after scrolling back down.
                 // An initial sync still follows only the latest bounded page.
                 if let earlier {
-                    while page.hasMore, let first = fresh.first, first.sequence > earlier {
+                    while page.hasMore, let first = pages.last?.first, first.sequence > earlier {
                         guard epoch == model.epoch, !Task.isCancelled else { return }
                         page = try await readMessages(before: first.sequence)
                         guard !page.items.isEmpty else { break }
-                        fresh = page.items + fresh
+                        pages.append(page.items)
                     }
                 }
+                fresh = pages.count == 1 ? pages[0] : pages.reversed().flatMap { $0 }
                 moreBefore = page.hasMore
                 cursorBefore = page.nextBefore
                 hasAfter = historyAnchor != nil && model.uiTesting
@@ -842,12 +909,42 @@ struct ConversationView: View {
             guard epoch == model.epoch, messageRequest == request, !Task.isCancelled else { return }
             if outbox != pending.items { outbox = pending.items }
             model.messageSending.loaded(channel: channel.id, items: fresh, since: sendRevision)
-            // Each attachment is looked up once until the library changes.
-            for message in fresh where message.attachmentName != nil && !message.attachmentDeleted && !message.unreadable && !checkedAttachments.contains(message.sequence) {
-                guard let value = try? await engine.savedAttachment(channel: channel.id, sequence: message.sequence), epoch == model.epoch, !Task.isCancelled else { continue }
-                checkedAttachments.insert(message.sequence)
-                if let file = try? model.decode(value) as LibraryFile? { receivedFiles[message.sequence] = file }
+            // Each attachment is looked up once until the library changes (bounded concurrency).
+            let uncheckedSequences = fresh.compactMap { message -> UInt64? in
+                guard message.attachmentName != nil, !message.attachmentDeleted, !message.unreadable,
+                      !checkedAttachments.contains(message.sequence) else { return nil }
+                return message.sequence
             }
+            if !uncheckedSequences.isEmpty {
+                let channelID = channel.id
+                let resolved: [(UInt64, ObjectSnapshot)] = await withTaskGroup(of: (UInt64, ObjectSnapshot)?.self) { group in
+                    var iterator = uncheckedSequences.makeIterator()
+                    for _ in 0..<4 {
+                        guard let seq = iterator.next() else { break }
+                        group.addTask {
+                            guard let value = try? await engine.savedAttachment(channel: channelID, sequence: seq) else { return nil }
+                            return (seq, value)
+                        }
+                    }
+                    var results: [(UInt64, ObjectSnapshot)] = []
+                    while let next = await group.next() {
+                        if let next { results.append(next) }
+                        if let seq = iterator.next() {
+                            group.addTask {
+                                guard let value = try? await engine.savedAttachment(channel: channelID, sequence: seq) else { return nil }
+                                return (seq, value)
+                            }
+                        }
+                    }
+                    return results
+                }
+                guard epoch == model.epoch, !Task.isCancelled else { return }
+                for (seq, value) in resolved {
+                    checkedAttachments.insert(seq)
+                    if let file = try? model.decode(value) as LibraryFile? { receivedFiles[seq] = file }
+                }
+            }
+            rebuildTimeline()
         } catch {
             if epoch == model.epoch, messageRequest == request, !Task.isCancelled {
                 loadFailed = true; model.reportBackground(error)

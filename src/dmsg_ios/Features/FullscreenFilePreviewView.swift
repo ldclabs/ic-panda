@@ -16,7 +16,7 @@ struct FullscreenFilePreviewView: View {
 
     enum LoadedContent {
         case loading
-        case image(image: UIImage, bytes: Data, mime: String)
+        case image(image: UIImage, bytes: Data?, mime: String)
         case markdown(document: MarkdownDocument, text: String, original: Data?)
         case text(text: String, original: Data?)
         case fallback(reason: PreviewFallbackReason, mime: String, name: String, size: UInt64, sha256: String?)
@@ -40,9 +40,12 @@ struct FullscreenFilePreviewView: View {
     @State private var activeID: String
     @State private var loadedForID: String?
     @State private var loaded: LoadedContent = .loading
+    @State private var previewCache: [String: LoadedContent] = [:]
+    @State private var previewCacheOrder: [String] = []
     @State private var markdownMode: MarkdownMode = .reading
     @State private var showChrome = true
     @State private var loadTask: Task<Void, Never>?
+    @State private var prefetchTask: Task<Void, Never>?
     @State private var activeEpoch: UInt64 = 0
 
     @State private var detailFile: LibraryFile?
@@ -325,8 +328,26 @@ struct FullscreenFilePreviewView: View {
                 switch loaded {
                 case .image(_, let bytes, let mime):
                     Button(String(localized: "Copy"), systemImage: "doc.on.doc") {
-                        model.clipboard.copy(bytes, type: UTType(mimeType: mime) ?? .image)
-                        model.notice = String(localized: "Copied")
+                        if let bytes {
+                            model.clipboard.copy(bytes, type: UTType(mimeType: mime) ?? .image)
+                            model.notice = String(localized: "Copied")
+                        } else if case .library(let id, let version) = item.source,
+                                  let engine = model.engine,
+                                  let targetVersion = version ?? item.libraryFile?.current {
+                            let epoch = model.epoch
+                            Task {
+                                do {
+                                    let opened = try await OpenedFile.open(id: id, version: targetVersion, engine: engine)
+                                    defer { opened.close() }
+                                    let data = try await Task.detached(priority: .userInitiated) { try Data(contentsOf: opened.url) }.value
+                                    guard epoch == model.epoch, !model.concealed else { return }
+                                    model.clipboard.copy(data, type: UTType(mimeType: mime) ?? .image)
+                                    model.notice = String(localized: "Copied")
+                                } catch {
+                                    if epoch == model.epoch { model.reportFileError(error) }
+                                }
+                            }
+                        }
                     }
                 case .markdown(_, let text, _), .text(let text, _):
                     Button(String(localized: "Copy"), systemImage: "doc.on.doc") {
@@ -573,20 +594,105 @@ struct FullscreenFilePreviewView: View {
         shareTask = nil
         loadTask?.cancel()
         loadTask = nil
+        prefetchTask?.cancel()
+        prefetchTask = nil
+        previewCache.removeAll()
+        previewCacheOrder.removeAll()
         loaded = .loading
         loadedForID = nil
         cleanupShareCopy()
     }
 
+    private func cacheContent(_ content: LoadedContent, for id: String) {
+        switch content {
+        case .loading, .error: return
+        default: break
+        }
+        previewCache[id] = content
+        previewCacheOrder.removeAll { $0 == id }
+        previewCacheOrder.append(id)
+        while previewCacheOrder.count > 3 {
+            let evicted = previewCacheOrder.removeFirst()
+            previewCache.removeValue(forKey: evicted)
+        }
+    }
+
     private func startLoadingCurrent() {
         loadTask?.cancel()
+        prefetchTask?.cancel()
         guard let item = activeItem else { return }
         loadedForID = item.id
+        if let cached = previewCache[item.id] {
+            loaded = cached
+            scheduleNeighborPrefetch(epoch: model.epoch)
+            return
+        }
         loaded = .loading
         let targetID = item.id
         let epoch = model.epoch
         loadTask = Task {
             await load(item: item, targetID: targetID, epoch: epoch)
+        }
+    }
+
+    private func scheduleNeighborPrefetch(epoch: UInt64) {
+        #if DEBUG
+        if model.uiTesting { return }
+        #endif
+        let items = filteredItems
+        let index = items.firstIndex(where: { $0.id == activeID }) ?? 0
+        let neighbors = [index + 1, index - 1]
+            .filter { items.indices.contains($0) }
+            .map { items[$0] }
+            .filter { previewCache[$0.id] == nil && PreviewFilterLogic.isPreviewable($0) }
+        guard !neighbors.isEmpty, let engine = model.engine else { return }
+        prefetchTask?.cancel()
+        prefetchTask = Task {
+            for neighbor in neighbors {
+                guard !Task.isCancelled, epoch == model.epoch, !model.concealed else { return }
+                if let content = try? await decodeContent(for: neighbor, engine: engine),
+                   !Task.isCancelled, epoch == model.epoch, !model.concealed {
+                    cacheContent(content, for: neighbor.id)
+                }
+            }
+        }
+    }
+
+    private func decodeContent(for item: FullscreenPreviewItem, engine: MobileEngine) async throws -> LoadedContent {
+        let payload: PreviewPayload
+        switch item.source {
+        case .library(let id, let version):
+            payload = try await coreOperation { try await engine.previewLibraryFile(id: id, version: version, operation: $0) }
+        case .channel(let channel, let sequence):
+            payload = try await coreOperation { try await engine.previewChannelAttachment(channel: channel, sequence: sequence, operation: $0) }
+        }
+        if let reasonRaw = payload.fallbackReason {
+            let reason = PreviewFallbackReason(rawValue: reasonRaw) ?? .unsupportedType
+            return .fallback(reason: reason, mime: payload.mime, name: payload.name, size: payload.size, sha256: payload.sha256)
+        }
+        switch payload.kind {
+        case "image":
+            guard let data = payload.imageBytes, let image = await PreviewImageDecoder.decode(data) else {
+                return .fallback(reason: .decodeFailed, mime: payload.mime, name: payload.name, size: payload.size, sha256: payload.sha256)
+            }
+            // Library files share via `OpenedFile.open`, so retaining raw image bytes wastes up to 20 MiB RAM.
+            let retainedBytes: Data? = if case .channel = item.source { data } else { nil }
+            return .image(image: image, bytes: retainedBytes, mime: payload.mime)
+
+        case "markdown":
+            guard let json = payload.markdownJson,
+                  let doc = try? await Task.detached(priority: .userInitiated, operation: {
+                      try JSONDecoder().decode(MarkdownDocument.self, from: Data(json.utf8))
+                  }).value else {
+                return .fallback(reason: .decodeFailed, mime: payload.mime, name: payload.name, size: payload.size, sha256: payload.sha256)
+            }
+            return .markdown(document: doc, text: payload.text ?? "", original: payload.originalTextBytes)
+
+        case "text":
+            return .text(text: payload.text ?? "", original: payload.originalTextBytes)
+
+        default:
+            return .fallback(reason: .unsupportedType, mime: payload.mime, name: payload.name, size: payload.size, sha256: payload.sha256)
         }
     }
 
@@ -662,45 +768,11 @@ struct FullscreenFilePreviewView: View {
             return
         }
         do {
-            let payload: PreviewPayload
-            switch item.source {
-            case .library(let id, let version):
-                payload = try await coreOperation { try await engine.previewLibraryFile(id: id, version: version, operation: $0) }
-            case .channel(let channel, let sequence):
-                payload = try await coreOperation { try await engine.previewChannelAttachment(channel: channel, sequence: sequence, operation: $0) }
-            }
+            let content = try await decodeContent(for: item, engine: engine)
             guard !Task.isCancelled, epoch == model.epoch, activeID == targetID else { return }
-
-            if let reasonRaw = payload.fallbackReason {
-                let reason = PreviewFallbackReason(rawValue: reasonRaw) ?? .unsupportedType
-                loaded = .fallback(reason: reason, mime: payload.mime, name: payload.name, size: payload.size, sha256: payload.sha256)
-                return
-            }
-
-            switch payload.kind {
-            case "image":
-                guard let data = payload.imageBytes, let image = await PreviewImageDecoder.decode(data) else {
-                    guard !Task.isCancelled, epoch == model.epoch, activeID == targetID else { return }
-                    loaded = .fallback(reason: .decodeFailed, mime: payload.mime, name: payload.name, size: payload.size, sha256: payload.sha256)
-                    return
-                }
-                guard !Task.isCancelled, epoch == model.epoch, activeID == targetID else { return }
-                loaded = .image(image: image, bytes: data, mime: payload.mime)
-
-            case "markdown":
-                guard let json = payload.markdownJson,
-                      let doc = try? JSONDecoder().decode(MarkdownDocument.self, from: Data(json.utf8)) else {
-                    loaded = .fallback(reason: .decodeFailed, mime: payload.mime, name: payload.name, size: payload.size, sha256: payload.sha256)
-                    return
-                }
-                loaded = .markdown(document: doc, text: payload.text ?? "", original: payload.originalTextBytes)
-
-            case "text":
-                loaded = .text(text: payload.text ?? "", original: payload.originalTextBytes)
-
-            default:
-                loaded = .fallback(reason: .unsupportedType, mime: payload.mime, name: payload.name, size: payload.size, sha256: payload.sha256)
-            }
+            loaded = content
+            cacheContent(content, for: targetID)
+            scheduleNeighborPrefetch(epoch: epoch)
         } catch {
             guard !Task.isCancelled, epoch == model.epoch, activeID == targetID else { return }
             if let message = model.fileFailureMessage(error) {
@@ -749,20 +821,17 @@ struct FullscreenFilePreviewView: View {
         do {
             switch item.source {
             case .library(let id, let version):
-                struct Opened: Decodable { let path: String; let nonce: String }
                 guard let engine = model.engine, let targetVersion = version ?? item.libraryFile?.current else { return }
-                let result = try await coreOperation { try await engine.openFile(id: id, version: targetVersion, operation: $0) }
-                let opened = try JSONDecoder().decode(Opened.self, from: Data(result.json.utf8))
-                let url = URL(fileURLWithPath: opened.path)
-                let copy = OpenedFile(url: url, version: targetVersion, nonce: opened.nonce, engine: engine)
-                guard epoch == model.epoch, !Task.isCancelled, !model.concealed, activeID == item.id else { return }
-                try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: url.path)
-                present(ShareCopy(url: url, opened: copy))
+                let copy = try await OpenedFile.open(id: id, version: targetVersion, engine: engine)
+                guard epoch == model.epoch, !Task.isCancelled, !model.concealed, activeID == item.id else {
+                    copy.close(); return
+                }
+                present(ShareCopy(url: copy.url, opened: copy))
 
             case .channel:
                 let bytes: Data
                 switch loaded {
-                case .image(_, let data, _): bytes = data
+                case .image(_, let data?, _): bytes = data
                 case .markdown(_, let raw, let original), .text(let raw, let original): bytes = original ?? Data(raw.utf8)
                 default: return
                 }

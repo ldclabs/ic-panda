@@ -276,11 +276,13 @@ struct NotificationSettingsView: View {
             }
             #endif
             guard current == scope, !Task.isCancelled else { return }
+            #if DEBUG
             if model.uiTesting {
                 value.global.revision += 1; value.account?.revision += 1; value.globalPendingSync = true
                 self.saved = value; draft = value
                 model.notifications.saveFixture(value); model.settingsDrafts.removeValue(forKey: "notifications"); return
             }
+            #endif
             guard let engine = model.engine else { return }
             if value.global != saved.global || saved.globalConflict == true {
                 value.global = try model.decode(try await engine.notificationSetGlobal(expected: saved.global.revision, settingsJson: NoticeEncoding.json(value.global)))

@@ -95,7 +95,7 @@ final class MailEditorStore {
     func close(_ model: SessionModel) {
         guard active != nil else { return }
         state.active = nil
-        changed(model)
+        changed(model, immediate: true)
     }
 
     func edit(_ draft: EmailDraft?, id: String, model: SessionModel) {
@@ -106,10 +106,8 @@ final class MailEditorStore {
 
     var pending: EmailEditorCheckpoint? {
         guard loaded, saved != revision else { return nil }
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
         // Every field is a string, a finite integer, a Boolean or an attachment reference.
-        guard let data = try? encoder.encode(state) else { return nil }
+        guard let data = try? CoreJSON.encoder(sortedKeys: true).encode(state) else { return nil }
         return EmailEditorCheckpoint(revision: revision, state: String(decoding: data, as: UTF8.self))
     }
 
@@ -156,10 +154,13 @@ final class MailEditorStore {
         state.active = entry.active
     }
 
-    private func changed(_ model: SessionModel) {
+    private func changed(_ model: SessionModel, immediate: Bool = false) {
         revision += 1
         saveTask?.cancel()
         saveTask = Task {
+            if !immediate {
+                do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+            }
             guard !Task.isCancelled else { return }
             do { try await flush(model) }
             catch { if !Task.isCancelled, !model.concealed { model.report(error) } }

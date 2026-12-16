@@ -50,7 +50,7 @@ struct ConversationComposer: View {
                         .accessibilityIdentifier("message.draft").disabled(!channel.canPublish)
                     // Like Messages, the send button appears once there is something to send.
                     if !empty {
-                        Button { actionTask = Task { await send() } } label: {
+                        Button { runAction { await send() } } label: {
                             Image(systemName: "arrow.up.circle.fill").font(.title).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                                 .symbolRenderingMode(.palette)
                                 .foregroundStyle(.white, Theme.forestFill).frame(width: 44, height: 44).contentShape(Rectangle())
@@ -76,13 +76,13 @@ struct ConversationComposer: View {
         .sheet(isPresented: $sharingSecret) { NavigationStack { SecretSnapshotItemPicker(channel: channel.id) } }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             switch result {
-            case .success(let urls): actionTask = Task { await attach(urls) }
+            case .success(let urls): runAction { await attach(urls) }
             case .failure(let error): model.reportFileError(error)
             }
         }
         // Presented from here because a picker placed inside a menu closes with it.
         .photosPicker(isPresented: $choosingPhotos, selection: $photos, maxSelectionCount: 10, matching: .any(of: [.images, .videos]), preferredItemEncoding: .current)
-        .onChange(of: photos) { _, values in if !values.isEmpty { actionTask = Task { await attach(values) } } }
+        .onChange(of: photos) { _, values in if !values.isEmpty { runAction { await attach(values) } } }
         .cameraImport(requested: $openingCamera) { await attach($0) }
         .onChange(of: replying?.id) { _, id in if id != nil { focused = true } }
         // Asking the pasteboard crosses into another process, so not on every keystroke.
@@ -157,7 +157,7 @@ struct ConversationComposer: View {
             if model.cameraAvailable { Button("Take photo or video", systemImage: "camera") { openingCamera = true } }
             Button("Import file", systemImage: "doc.badge.plus") { importing = true }
             Button("Attach file", systemImage: "doc") { choosingFile = true }
-            if canPasteImage { Button("Paste image", systemImage: "doc.on.clipboard") { actionTask = Task { await pasteImage() } } }
+            if canPasteImage { Button("Paste image", systemImage: "doc.on.clipboard") { runAction { await pasteImage() } } }
             Button("Share secret snapshot", systemImage: "lock.doc") { sharingSecret = true }
         } label: {
             Image(systemName: "paperclip").dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -216,9 +216,17 @@ struct ConversationComposer: View {
         }
     }
 
+    private func runAction(_ work: @escaping @MainActor () async -> Void) {
+        actionTask?.cancel()
+        actionTask = Task { await work() }
+    }
+
     private func pasteImage() async {
         guard let image = UIPasteboard.general.image else { return }
-        await attach(Result { try PhotoImport.capturedPhoto(image, at: .now) })
+        let captured = await Task.detached(priority: .userInitiated) {
+            Result { try PhotoImport.capturedPhoto(image, at: .now) }
+        }.value
+        await attach(captured)
     }
 
     private func attach(url: URL) async throws {

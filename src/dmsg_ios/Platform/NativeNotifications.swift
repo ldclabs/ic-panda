@@ -142,6 +142,7 @@ final class NativeNotifications {
         }
     }
 
+    #if DEBUG
     func installFixtures(account: String) {
         // --ui-notification-setup: this account has not opted in; another local account has.
         let setup = ProcessInfo.processInfo.arguments.contains("--ui-notification-setup")
@@ -186,6 +187,7 @@ final class NativeNotifications {
         status = ReminderStatus(counts: ReminderCounts(actionable: 2, unread: 0, unverified: false), accounts: [.init(account: account, enabled: !setup, counts: .init(actionable: 2, unread: 0, unverified: false))] + other, badge: 2, enabled: true)
     }
     func saveFixture(_ value: NoticePreferences) { preferences = value }
+    #endif
 
     func test() async throws {
         let center = UNUserNotificationCenter.current()
