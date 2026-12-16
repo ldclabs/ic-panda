@@ -7,6 +7,7 @@
   import { arrive } from '../components/motion'
   import { MessageDeliveries, type Delivery } from '../message-delivery'
   import { call, onChange, single } from '../rpc'
+  import { watchDisplays, type Mode, type Snapshot } from '../display.svelte'
   import { lastRoute, noteRoute, visitRoute } from '../view-memory'
   import { namesChanged } from '../views/channels/names.svelte'
   import { routeNoticeTarget, type NoticeStatus } from '../../shared/notifications'
@@ -103,9 +104,8 @@
   /** Legacy pairing offers started and not imported yet, and those whose notice was dismissed. */
   let offers = $state<string[]>([])
   let dismissed = $state<string[]>((stored('dmsg.legacy-notice') ?? '').split(',').filter(Boolean))
-  /** Accounts that already have a multisig wallet or pending activation keep their sidebar entry. */
-  let walletEntry = $state<{ session: string; account: string; hasWallets: boolean } | null>(null)
-  let lastAccount: string | undefined
+  let hasWallets = $state(false)
+  let hasDeposits = $state(false)
   /** Setup is finished; the choices at the end of the welcome are still on screen. */
   let finishing = $state(false)
   let welcomed = false
@@ -143,7 +143,8 @@
     void window.dmsg.notificationActive({ account: status.account, session: status.session, target }).catch(() => {})
   })
   const legacyNotice = $derived(offers.some((nonce) => !dismissed.includes(nonce)))
-  const showWalletNav = $derived(!local && unlocked && walletEntry?.session === viewSession && walletEntry?.account === status?.account && walletEntry.hasWallets)
+  const walletSession = $derived(unlocked && !local && status.account ? viewSession : null)
+  const showWalletNav = $derived(!!walletSession && (hasWallets || hasDeposits))
   const setup = $derived(!!status && (setupStates.includes(status.state) || !!status.setup_pending))
   const fresh = $derived(status?.state === 'logged_out' && accounts === 0)
   const welcoming = $derived(setup || fresh || finishing)
@@ -225,44 +226,41 @@
     void loadOffers()
   })
 
-  const loadWalletEntry = single(async (mode: 'local' | 'swr' = 'swr') => {
-    const session = viewSession, account = status?.account
-    if (!unlocked || local || !session || !account) return
-    const snapshot = await call<{ state?: string; data?: unknown[] } | unknown[]>('wallet/list', { mode }).catch(() => null)
-    if (session !== viewSession || account !== status?.account || !unlocked) return
-    const list = Array.isArray(snapshot) ? snapshot : snapshot?.state === 'present' && Array.isArray(snapshot.data) ? snapshot.data : null
-    if (list && list.length > 0) {
-      walletEntry = { session, account, hasWallets: true }
-      return
-    }
-    const deposits = await call<unknown[]>('wallet/deposits').catch(() => null)
-    if (session !== viewSession || account !== status?.account || !unlocked) return
-    if (Array.isArray(deposits) && deposits.length > 0) {
-      walletEntry = { session, account, hasWallets: true }
-      return
-    }
-    if (list !== null) {
-      walletEntry = { session, account, hasWallets: false }
-    }
-  })
-
-  $effect(() => {
-    void viewSession
-    void status?.account
-    void unlocked
-    void local
-    untrack(() => void loadWalletEntry('swr'))
-  })
-
-  // Switching to another account leaves the optional multisig wallet route.
-  $effect(() => {
-    const next = status?.account
-    untrack(() => {
-      if (lastAccount && next && lastAccount !== next && route.startsWith(views.wallet.path)) {
-        go(views.channels.path)
-      }
-      if (next) lastAccount = next
+  // Deposits keep the refund entry reachable but do not enable Agent wallet grants.
+  // Give each session its own readers so a slow ledger cannot stall another account.
+  $effect.pre(() => {
+    const session = walletSession
+    hasWallets = hasDeposits = false
+    if (!session) return
+    // A successful deposit check needs no polling. It can query the ledger for
+    // every past activation, including ones that were already refunded.
+    let checkDeposits = true
+    const readDeposits = single(async () => {
+      if (session !== walletSession) return
+      const deposits = await call<unknown[]>('wallet/deposits').catch(() => null)
+      if (session !== walletSession) return
+      if (Array.isArray(deposits)) hasDeposits = deposits.length > 0
+      else checkDeposits = true
     })
+    const readWallets = single(async (mode: Mode = 'swr') => {
+      if (session !== walletSession) return
+      const snapshot = await call<Snapshot<unknown[]> | unknown[]>('wallet/list', { mode }).catch(() => null)
+      if (session !== walletSession) return
+      const list = Array.isArray(snapshot) ? snapshot : snapshot?.state === 'present' ? snapshot.data : null
+      const hadWallets = hasWallets
+      if (Array.isArray(list)) hasWallets = list.length > 0
+      if (!hasWallets && (hadWallets || checkDeposits)) {
+        checkDeposits = false
+        void readDeposits()
+      }
+    })
+    void readWallets()
+    const stop = watchDisplays(['wallets'], readWallets)
+    const off = onChange(['wallet/changed'], () => {
+      checkDeposits = true
+      void readWallets()
+    })
+    return () => { stop(); off() }
   })
 
   function dismissLegacy() {
@@ -278,10 +276,18 @@
     }
   }
 
-  /** Back and forward walk the views this window showed, as in anda-bot. */
-  let visits = $state(untrack(() => [visitRoute(route)]))
+  /** Back and forward stay in the current workspace, including across a lock. */
+  const historyAccount = $derived(lastStatus?.account)
+  let visits = $state<string[]>([])
   let visit = $state(0)
   let pendingTravel: { target: string; index: number; visits?: string[] } | null = null
+
+  $effect.pre(() => {
+    void historyAccount
+    visits = [visitRoute(untrack(() => route))]
+    visit = 0
+    pendingTravel = null
+  })
 
   $effect(() => {
     const next = visitRoute(route)
@@ -378,13 +384,6 @@
       onChange(['sync/progress'], onProgress),
       onChange(['sync/finished'], () => messageDeliveries.resume()),
       onChange(['legacy/changed'], loadOffers),
-      onChange(['wallet/changed', 'resync', 'network/returned'], () => void loadWalletEntry('swr')),
-      window.dmsg.onEvent((event) => {
-        const kind = (event.data as { kind?: string } | undefined)?.kind
-        if (event.type === 'cache/changed' && (kind === 'all' || kind === 'wallets')) {
-          void loadWalletEntry('local')
-        }
-      }),
       onChange(['names/changed'], namesChanged)
     ]
     return () => {
@@ -443,7 +442,7 @@
           {:else if local && status?.state === 'locked'}
             <div class="grid h-full place-content-center justify-items-center gap-4"><h1>{t('offlineAccount')}</h1><LocalAccount action="unlock" {status} {refresh} /></div>
           {:else if viewSession && Page}
-            <Page {status} {mod} {route} {go} {closeRoute} {cancelTravel} {refresh} {deliveries} {messageDeliveries} hasWallets={showWalletNav} />
+            <Page {status} {mod} {route} {go} {closeRoute} {cancelTravel} {refresh} {deliveries} {messageDeliveries} {hasWallets} />
           {/if}
         {/key}
       </main>

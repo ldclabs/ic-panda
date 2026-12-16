@@ -89,10 +89,20 @@
   ])
 
   const vocabulary = $derived<string[]>(hosted.vocabulary ?? [])
-  const hasWalletGrant = $derived(grants.some((g: any) => (g.capabilities ?? []).some((c: string) => c.startsWith('wallet.'))))
+  const walletCapability = (capability: string) => capability.startsWith('wallet.')
+  const showWalletOptions = $derived(hasWallets || [...reach.values()].some(row => row.other.some(walletCapability)))
   const otherCapabilities = $derived(
-    vocabulary.filter((v) => !services.some((s) => v.startsWith(`${s.read}:`) || v.startsWith(`${s.write}:`)) && (hasWallets || hasWalletGrant || !v.startsWith('wallet.')))
+    vocabulary.filter((v) => !services.some((s) => v.startsWith(`${s.read}:`) || v.startsWith(`${s.write}:`)) && (showWalletOptions || !walletCapability(v)))
   )
+  // Losing the last wallet or live grant also removes its options from an unfinished grant.
+  $effect(() => {
+    if (showWalletOptions) return
+    if (asking && walletCapability(asking)) { asking = null; target = '' }
+    if (others.some(walletCapability)) {
+      others = others.filter(c => !walletCapability(c))
+      confirming = false
+    }
+  })
   const wide = $derived(chosen.filter(sensitive))
   /** The capability the target makes; refused with what the vocabulary allows. */
   const filled = $derived(asking && target.trim() ? `${asking.slice(0, asking.indexOf(':<'))}:${target.trim()}` : '')

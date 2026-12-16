@@ -93,6 +93,17 @@ describe('Landing', () => {
     expect(scroll).toHaveBeenCalledWith({ top: 502, behavior: 'instant' })
   })
 
+  it('describes the available developer demos in both languages', async () => {
+    show('Macintosh')
+    const band = target.querySelector('.dev-band')!
+    expect(band.querySelector('#wallets')).toBeNull()
+    expect(band).not.toHaveTextContent(/multisig|shared funds/i)
+    await setLocale('zh', false)
+    flushSync()
+    expect(band.querySelector('h2')).toHaveTextContent('网页签名')
+    expect(band).not.toHaveTextContent(/多签|共同管理资金/)
+  })
+
   it('keeps the developer band heading outside summary and expands for deep links', async () => {
     const scrollIntoView = vi.fn()
     const origScrollIntoView = HTMLElement.prototype.scrollIntoView

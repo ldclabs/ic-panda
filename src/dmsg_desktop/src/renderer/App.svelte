@@ -86,6 +86,12 @@
       // unlocked session (for example while the installed daemon is older).
       const key = `${next.session || `unknown:${revision}`}:${next.account ?? ''}:${next.state}`
       if (viewSession !== key) clearDisplays()
+      // Leave the previous account's wallet before mounting a page in the new session.
+      // Waiting for hashchange would let Wallet start reading the old ID first.
+      if (isMain && lastStatus?.account && lastStatus.account !== next.account && route.startsWith('/wallet')) {
+        route = '/channels'
+        location.replace('#' + route)
+      }
       namesSession(next)
       settleMemory(next)
       feedback.scope(next?.state === 'unlocked' ? next.account : null, key)

@@ -317,9 +317,8 @@ Late reads and synchronization results from a previous dMsg account are discarde
 
 Plan cards describe the intended use, encrypted storage, device capacity and
 file collection or large-backup benefits. Their figures come from the certified
-commerce catalogue and the wallet hub's current creation quotas, exposed through
-`plan_catalog`; unavailable wallet quotas remain unknown. The shared client adds
-the published backup and file-request policy to this display. It does not change
+commerce catalogue exposed through `plan_catalog`. The shared client adds the
+published backup and file-request policy to this display. It does not change
 server admission. StoreKit's governed product mapping supplies the tier, and
 StoreKit alone supplies the localized price and billing period; cash catalogue
 prices are never used for an iOS offer.

@@ -170,7 +170,10 @@ desktop is one of its clients, like the CLI.
     from separate devices can be checked, collected and explicitly executed
     for one plan. RPC preferences belong to this account on this device;
     audit pages verify against a fresh certified head, and optional channel
-    cards are encrypted hints. See [the multisig wallet guide](../../docs/dMsg_wallet.md).
+    cards are encrypted hints. Search for “wallet” in the command palette to
+    open the view. The sidebar entry appears for unlocked cloud accounts with
+    wallets or activation deposits. Agent wallet options require a wallet or
+    a live wallet grant. See [the multisig wallet guide](../../docs/dMsg_wallet.md).
   - Agents, in tabs: the principal with its controllers and credentials,
     the hosted Agent IDs and the host allowlist, a matrix of what each
     Agent ID reaches (the Agent Protocols services by origin, and other
@@ -541,6 +544,7 @@ pnpm --dir src/dmsg_desktop test:e2e   # build, then the Playwright-for-Electron
 pnpm --dir src/dmsg_desktop verify:local # type checks, unit tests, one build and the local Electron suites
 DMSG_DESKTOP_SMOKE=confirmations pnpm --dir src/dmsg_desktop test:e2e # refusals, uncertain writes and approval history
 DMSG_DESKTOP_SMOKE=navigation pnpm --dir src/dmsg_desktop test:e2e # channel switches, file searches, keyboard input and restoring the last view
+DMSG_DESKTOP_SMOKE=wallet-navigation pnpm --dir src/dmsg_desktop test:e2e # wallet search, deposits, Agent grants and account changes
 DMSG_SMOKE_SCOPE=channels pnpm --dir src/dmsg_desktop test:e2e # channel regression and locale screenshots
 ```
 

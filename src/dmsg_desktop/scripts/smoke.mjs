@@ -1930,6 +1930,83 @@ smoke: try {
     break smoke
   }
   await main.getByTestId('channel-list').waitFor()
+  if (process.env.DMSG_DESKTOP_SMOKE === 'wallet-navigation') {
+    const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
+    const sidebar = main.getByTestId('sidebar-wallet')
+    const options = main.getByTestId('grant-options')
+    const read = options.getByText('wallet.read', { exact: true })
+    const ids = methods['agent/ids']
+    methods['agent/ids'] = () => ({ ...ids(), vocabulary: ['account.read', 'wallet.read', 'wallet.propose:<wallet>'] })
+
+    // The fixture starts with historical deposits but no wallet.
+    await sidebar.waitFor()
+    await main.evaluate(() => { location.hash = '/agents/capabilities' })
+    await options.waitFor()
+    assert.equal(await read.count(), 0, 'a deposit does not enable wallet grants')
+    const depositsRead = methods['wallet/deposits']
+    methods['wallet/deposits'] = () => { throw { code: 'UNAVAILABLE', message: 'Ledger offline' } }
+    const start = calls.length
+    emit('wallet/changed')
+    await waitFor(() => calls.slice(start).some(c => c.method === 'wallet/deposits'))
+    methods['wallet/deposits'] = depositsRead
+    assert.equal(await sidebar.count(), 1, 'a ledger outage does not clear a known deposit')
+    deposits.length = 0
+    emit('wallet/changed')
+    await sidebar.waitFor({ state: 'detached' })
+
+    const grant = { id: 'last', grantee: claude, capabilities: ['wallet.read'] }
+    grants.push(grant)
+    emit('agent/changed')
+    await read.waitFor()
+    await read.click()
+    grant.revoked_at = Date.now()
+    grants.push({ ...grant, id: 'expired', revoked_at: null, expires_at: Date.now() - 1000 })
+    emit('agent/changed')
+    await main.getByTestId('grant-revoked').waitFor()
+    assert.equal(await read.count(), 0, 'inactive grants stay in history only')
+    assert.equal(await main.getByTestId('grant-chosen').innerText(), '')
+    await main.keyboard.press(mod + '+9')
+    assert.equal(await options.count(), 1)
+    await main.keyboard.press(mod + '+k')
+    const palette = main.getByTestId('palette')
+    await palette.waitFor()
+    const wallet = palette.getByText('Multisig wallets', { exact: true })
+    assert.equal(await wallet.count(), 0)
+    await main.getByTestId('palette-input').fill('>multisig')
+    await wallet.waitFor()
+    await main.keyboard.press('Enter')
+    await main.getByTestId('wallet-view').waitFor()
+
+    wallets.state.enabled = true
+    emit('cache/changed', { kind: 'wallets' })
+    await sidebar.waitFor()
+    await main.getByTestId('wallet-identity').waitFor()
+    await main.evaluate(() => { location.hash = '/agents/capabilities' })
+    await read.waitFor()
+    await formMatrix(app, main, shots, 'wallet-options', '[data-testid="grant-options"]')
+    await sidebar.press('Enter')
+    await main.getByTestId('wallet-identity').waitFor()
+    const before = calls.length
+    const finishDeposits = hold('wallet/deposits')
+    methods['daemon/status'] = () => ({ ...status(), account: peer })
+    wallets.state.enabled = false
+    emit('session/changed')
+    await main.getByTestId('channel-list').waitFor()
+    await sidebar.waitFor({ state: 'detached' })
+    await waitFor(() => held.get('wallet/deposits'))
+    assert.ok(!calls.slice(before).some(c => c.method === 'wallet/show'), 'the new account never opens the previous wallet')
+    assert.ok(await main.getByTestId('nav-back').isDisabled(), 'Back cannot reopen a wallet from another account')
+
+    // Switching back must not wait for the other account's ledger.
+    methods['daemon/status'] = status
+    wallets.state.enabled = true
+    emit('session/changed')
+    await sidebar.waitFor()
+    await finishDeposits()
+    assert.deepEqual(pageErrors, [])
+    console.log('Wallet navigation, grant visibility, account switching and keyboard search passed')
+    break smoke
+  }
   const checkEmailContacts = () => emailContactsFlow({ app, main, methods, calls, hold, waitFor, shots, formMatrix, answer, picks, emit, setSession: value => { session = value } })
   if (process.env.DMSG_DESKTOP_SMOKE === 'offline-drafts') {
     const id = name => main.getByTestId(name)
