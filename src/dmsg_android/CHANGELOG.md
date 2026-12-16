@@ -2,6 +2,26 @@
 
 The app version and build number are set in [app/build.gradle.kts](app/build.gradle.kts).
 
+## 2.2.5
+
+### Build 28 — 2026-12-16
+
+- Add standalone direct-signed `arm64-v8a` APK distribution
+  (`dMsg-android-arm64.apk`) and reproducible F-Droid official main repository
+  build support: disable Google Play `dependenciesInfo`, isolate proprietary GMS
+  dependencies in `gms-dependencies.txt` with `-Pdmsg.fossOnly=true` support,
+  add deterministic Rust/C path remapping and `--build-id=none`, enforce the
+  pinned NDK (`28.2.13676358`) and OpenJDK 21 toolchain across CI and F-Droid,
+  and validate absent `DependencyInfoBlock` and expected signer fingerprints in
+  `verify-package.py`.
+- Detect F-Droid installers at runtime in `AppUpdateCoordinator` and
+  `ClientController` so F-Droid installations suppress startup update prompts
+  and route manual updates to F-Droid while keeping the APK byte-for-byte
+  identical to the GitHub direct release.
+- Add 23-locale Fastlane metadata, F-Droid recipe rendering/pin verification
+  (`sync-fdroid-metadata.py`), and direct APK links plus updated
+  `assetlinks.json` trust entries for `dmsg.net` and `connect.dmsg.net`.
+
 ## 2.2.4
 
 ### Build 27 — 2026-12-16

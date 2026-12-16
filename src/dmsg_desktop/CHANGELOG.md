@@ -6,6 +6,16 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
+## [2.2.5] - 2026-12-16
+
+- Publish the standalone signed FOSS Android APK (`dMsg-android-arm64.apk` and
+  its `.sha256` checksum, zero GMS/Firebase) alongside the `dmsg` CLI and
+  desktop releases, with pinned signer verification and unified release version
+  validation across CLI, desktop, and Android.
+- CLI and desktop client functionality matches `2.2.4`; this release aligns the
+  unified tag so `2.2.5` is the first release carrying `dMsg-android-arm64.apk`
+  for GitHub direct downloads and reproducible F-Droid builds.
+
 ## [2.2.4] - 2026-12-16
 
 - Decouple multisig wallets from Membership benefits, hub quota checks and

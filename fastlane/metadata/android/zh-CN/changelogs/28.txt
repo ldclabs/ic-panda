@@ -1,0 +1,3 @@
+- 首个面向 GitHub 直装与 F-Droid 官方主仓库的可复现 FOSS arm64-v8a 版本（无 GMS、Firebase 及 Google Play DependencyInfoBlock）。
+- 新增运行时 F-Droid 安装源识别：静默启动期更新弹窗并将手动更新导向 F-Droid，同时与 GitHub 直装包保持逐字节一致。
+- 新增 Rust/C 确定性路径重映射、严格 NDK/工具链校验、签名指纹校验与 23 语言 Fastlane 商店元数据。

@@ -16,7 +16,7 @@ Before users sign in or register passkeys on the standalone/F-Droid APK, publish
 
 1. Deploy `src/dmsg_frontend` so `https://dmsg.net/.well-known/assetlinks.json` includes the direct release SHA-256.
 2. Deploy `src/dmsg_connect` so `https://connect.dmsg.net/.well-known/assetlinks.json` includes the direct release SHA-256.
-3. Run `bash scripts/android/make-signer-proposal.sh`, review `proposal-message.json`, and submit with `quill send proposal-message.json` to call `admin_set_android_signers` on `dmsg_auth`.
+3. Run `bash proposals/proposal-696.sh`, review `proposal-message.json`, and submit with `quill send proposal-message.json` to call `admin_set_android_signers` on `dmsg_auth`.
 
 ## 2. GitHub Actions release secrets (one-time setup)
 

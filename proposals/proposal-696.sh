@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/.."
 source proposals/env.sh
 
 # Build the SNS proposal payload to admit the direct/F-Droid release signer
