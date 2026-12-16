@@ -62,7 +62,9 @@ jobs:
       - name: Install reviewed Android build tools
         run: |
           sdkmanager 'cmdline-tools;22.0'
-          "$ANDROID_HOME/cmdline-tools/22.0/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+          ndk=28.2.13676358
+          "$ANDROID_HOME/cmdline-tools/22.0/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' "ndk;$ndk"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"
       - name: Configure production Firebase client
         if: github.event_name == 'workflow_dispatch' && inputs.firebase_bundle
         env:
@@ -121,7 +123,9 @@ jobs:
       - name: Install emulator and reviewed build tools
         run: |
           sdkmanager 'cmdline-tools;22.0'
-          "$ANDROID_HOME/cmdline-tools/22.0/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358' emulator "$DMSG_ANDROID_IMAGE"
+          ndk=28.2.13676358
+          "$ANDROID_HOME/cmdline-tools/22.0/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' "ndk;$ndk" emulator "$DMSG_ANDROID_IMAGE"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"
           sudo chmod a+rw /dev/kvm
       - run: bash scripts/android/ci-emulator.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

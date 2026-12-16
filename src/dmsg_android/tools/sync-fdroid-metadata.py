@@ -2,6 +2,7 @@
 """Sync Fastlane metadata or render the F-Droid recipe for a release commit."""
 import argparse
 import hashlib
+import json
 import re
 import subprocess
 import sys
@@ -15,6 +16,9 @@ RES_DIR = ANDROID / "app/src/main/res"
 FASTLANE = ROOT / "fastlane/metadata/android"
 ICON_SOURCE = ROOT / "src/dmsg_frontend/static/_assets/dmsg/icon-512.png"
 RECIPE = ANDROID / "fdroid/net.dmsg.android.yml.in"
+RUST_TOOLCHAIN = ROOT / "rust-toolchain.toml"
+BUILD_CORE = ROOT / "scripts/android/build-core.py"
+DIRECT_SIGNING = ROOT / "scripts/android/direct-signing.json"
 
 LOCALE_MAP = {
     "values": "en-US",
@@ -112,21 +116,63 @@ def version_code(gradle: str) -> int:
     return int(match.group(1))
 
 
+def verify_recipe_pins(
+    template: str,
+    settings_bytes: bytes,
+    rust_toolchain_text: str,
+    build_core_text: str,
+    signing_json_text: str,
+) -> None:
+    settings_hash = hashlib.sha256(settings_bytes).hexdigest()
+    if f"echo '{settings_hash}  ../settings.gradle.kts' | sha256sum -c -" not in template:
+        raise SystemExit(
+            "Review the Maven repositories in settings.gradle.kts and update the F-Droid prebuild checksum."
+        )
+    rust_channel = tomllib.loads(rust_toolchain_text)["toolchain"]["channel"]
+    if f"--default-toolchain {rust_channel} " not in template:
+        raise SystemExit(
+            f"F-Droid recipe Rust toolchain does not match rust-toolchain.toml ({rust_channel})."
+        )
+    ndk_match = re.search(r'^NDK_VERSION\s*=\s*"([^"]+)"', build_core_text, re.M)
+    if not ndk_match:
+        raise SystemExit("Cannot find NDK_VERSION in scripts/android/build-core.py")
+    ndk_version = ndk_match.group(1)
+    if not re.search(rf"^\s*ndk:\s*{re.escape(ndk_version)}\s*$", template, re.M):
+        raise SystemExit(
+            f"F-Droid recipe NDK does not match scripts/android/build-core.py ({ndk_version})."
+        )
+    signing = json.loads(signing_json_text)
+    if not re.search(rf"^AllowedAPKSigningKeys:\s*{re.escape(signing['sha256Hex'])}\s*$", template, re.M):
+        raise SystemExit("F-Droid recipe AllowedAPKSigningKeys does not match scripts/android/direct-signing.json.")
+    if not re.search(rf"^Binaries:\s*\S+/%v/{re.escape(signing['asset'])}\s*$", template, re.M):
+        raise SystemExit("F-Droid recipe Binaries asset does not match scripts/android/direct-signing.json.")
+
+
 def release_recipe(revision: str) -> str:
     # A recovery publish can build a newer main commit than the original tag.
-    # Read the template and both version fields from the exact APK source.
+    # Read the template and all pinned inputs from the exact APK source.
+    def git_bytes(*args: str) -> bytes:
+        return subprocess.check_output(["git", *args], cwd=ROOT)
+
     def git(*args: str) -> str:
-        return subprocess.check_output(["git", *args], cwd=ROOT, text=True)
+        return git_bytes(*args).decode("utf-8")
 
     commit = git("rev-parse", "--verify", "--end-of-options", f"{revision}^{{commit}}").strip()
     gradle = git("show", f"{commit}:src/dmsg_android/app/build.gradle.kts")
     # A beta tag can have the same Android versionName as its stable release.
     version = tomllib.loads(git("show", f"{commit}:src/dmsg_cli/Cargo.toml"))["package"]["version"]
-    if not re.fullmatch(r"\d+\.\d+\.\d+", version) or not re.search(
+    if not re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", version) or not re.search(
         rf'^\s*versionName\s*=\s*"{re.escape(version)}"', gradle, re.M
     ):
         raise SystemExit("Expected matching stable CLI and Android versions (X.Y.Z)")
     template = git("show", f"{commit}:{RECIPE.relative_to(ROOT).as_posix()}")
+    verify_recipe_pins(
+        template,
+        git_bytes("show", f"{commit}:src/dmsg_android/settings.gradle.kts"),
+        git("show", f"{commit}:rust-toolchain.toml"),
+        git("show", f"{commit}:scripts/android/build-core.py"),
+        git("show", f"{commit}:scripts/android/direct-signing.json"),
+    )
     return template.format(version=version, code=version_code(gradle), commit=commit)
 
 
@@ -187,10 +233,14 @@ def main() -> int:
 
     expected = desired_files()
     code = version_code((ANDROID / "app/build.gradle.kts").read_text())
+    verify_recipe_pins(
+        RECIPE.read_text(encoding="utf-8"),
+        (ANDROID / "settings.gradle.kts").read_bytes(),
+        RUST_TOOLCHAIN.read_text(encoding="utf-8"),
+        BUILD_CORE.read_text(encoding="utf-8"),
+        DIRECT_SIGNING.read_text(encoding="utf-8"),
+    )
     if args.check:
-        settings_hash = hashlib.sha256((ANDROID / "settings.gradle.kts").read_bytes()).hexdigest()
-        if f"{settings_hash}  ../settings.gradle.kts" not in RECIPE.read_text():
-            raise SystemExit("Review the Maven repositories in settings.gradle.kts and update the F-Droid prebuild checksum.")
         errors = []
         for path, content in sorted(expected.items()):
             if not path.is_file():

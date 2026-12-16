@@ -39,13 +39,42 @@ def run(args, env=None):
     subprocess.run(args, cwd=ROOT, env=env, check=True)
 
 
+def ndk_revision(ndk_dir: Path):
+    props = ndk_dir / "source.properties"
+    if not props.is_file():
+        return None
+    for line in props.read_text(encoding="utf-8").splitlines():
+        key, sep, value = line.partition("=")
+        if sep and key.strip() == "Pkg.Revision":
+            return value.strip()
+    return None
+
+
+def resolve_ndk(sdk):
+    candidates = []
+    if sdk:
+        candidates.append(Path(sdk) / "ndk" / NDK_VERSION)
+    env_ndk = os.environ.get("ANDROID_NDK_HOME")
+    if env_ndk:
+        candidates.append(Path(env_ndk))
+    for candidate in candidates:
+        if ndk_revision(candidate) == NDK_VERSION:
+            return candidate.resolve()
+    if env_ndk:
+        found = ndk_revision(Path(env_ndk))
+        raise SystemExit(
+            f"Android NDK {NDK_VERSION} is required (ANDROID_NDK_HOME points to {found or 'missing NDK'} at {env_ndk})"
+        )
+    raise SystemExit(f"Install Android NDK {NDK_VERSION} under ANDROID_HOME/ndk/{NDK_VERSION}")
+
+
 def fingerprint(fixtures=False):
     digest = hashlib.sha256()
     digest.update(b"ui-fixtures" if fixtures else b"production")
     digest.update(NDK_VERSION.encode())
     sdk = os.environ.get("ANDROID_HOME", os.environ.get("ANDROID_SDK_ROOT"))
-    if sdk:
-        ndk = Path(os.environ.get("ANDROID_NDK_HOME", Path(sdk) / "ndk" / NDK_VERSION))
+    if sdk or os.environ.get("ANDROID_NDK_HOME"):
+        ndk = resolve_ndk(sdk)
         digest.update((ndk / "source.properties").read_bytes())
     # Only producers affect native bytes. Test runners/package inspectors consume
     # artifacts and must not invalidate every ABI when their checks change.
@@ -139,9 +168,9 @@ def main():
             'package net.dmsg.core\n\ninternal object BuildIdentity { const val HASH = "' + build_id + '" }\n')
     if not args.bindings_only:
         sdk = os.environ.get("ANDROID_HOME", os.environ.get("ANDROID_SDK_ROOT"))
-        if not sdk:
-            raise SystemExit("Set ANDROID_HOME to the Android SDK")
-        ndk = Path(os.environ.get("ANDROID_NDK_HOME", Path(sdk) / "ndk" / NDK_VERSION)).resolve()
+        if not sdk and not os.environ.get("ANDROID_NDK_HOME"):
+            raise SystemExit("Set ANDROID_HOME or ANDROID_NDK_HOME to locate Android NDK " + NDK_VERSION)
+        ndk = resolve_ndk(sdk)
         host = "darwin-x86_64" if platform.system() == "Darwin" else "linux-x86_64"
         toolchain = ndk / "toolchains/llvm/prebuilt" / host / "bin"
         cargo_home = Path(env.get("CARGO_HOME") or Path.home() / ".cargo").resolve()
