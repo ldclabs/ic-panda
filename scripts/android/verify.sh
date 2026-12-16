@@ -9,6 +9,7 @@ abis="${DMSG_ANDROID_ABIS:-arm64-v8a,x86_64}"
 resources() {
   python3 src/dmsg_android/tools/sync-localizations.py --check --complete
   python3 src/dmsg_android/tools/sync-notifications.py --check
+  python3 src/dmsg_android/tools/sync-fdroid-metadata.py --check
 }
 
 build() {

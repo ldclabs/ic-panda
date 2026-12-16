@@ -1,0 +1,3 @@
+Przechowuj hasła, klucze, notatki i kontakty w postkwantowym sejfie. Wymieniaj zaszyfrowaną pocztę weryfikowaną kluczami ICP, udostępniaj pliki linkami z terminem ważności i odbieraj pliki od dowolnych osób przez przeglądarkę od planu Plus.
+
+Synchronizuj postkwantowy sejf, zaszyfrowaną pocztę i kontakty na autoryzowanych urządzeniach. Pliki lokalne pozostają na tym urządzeniu, dopóki nie utworzysz ich kopii zapasowej lub nie udostępnisz kopii.

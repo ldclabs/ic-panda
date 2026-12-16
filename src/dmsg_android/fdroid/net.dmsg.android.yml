@@ -1,0 +1,53 @@
+Categories:
+  - Security
+  - Internet
+License: Apache-2.0
+AuthorName: ICPanda DAO
+WebSite: https://dmsg.net
+SourceCode: https://github.com/ldclabs/ic-panda
+IssueTracker: https://github.com/ldclabs/ic-panda/issues
+Changelog: https://github.com/ldclabs/ic-panda/blob/main/src/dmsg_android/CHANGELOG.md
+
+AntiFeatures:
+  NonFreeNet:
+    en-US: Uses closed-source cloud relay workers (api.dmsg.net) alongside open-source Internet Computer canisters for delivery and sync.
+
+RepoType: git
+Repo: https://github.com/ldclabs/ic-panda.git
+Binaries: https://github.com/ldclabs/ic-panda/releases/download/%v/dMsg-android-arm64.apk
+AllowedAPKSigningKeys: 696f8ddfd99d929d5a0942c427b4a52911e313fc83a5543eb46c91feb82a5ed3
+
+Builds:
+  - versionName: 2.2.4
+    versionCode: 27
+    commit: 2.2.4
+    subdir: src/dmsg_android/app
+    output: build/outputs/apk/productionNone/release/app-production-none-release-unsigned.apk
+    sudo:
+      - apt-get update
+      - apt-get install -y cmake gcc libc-dev openjdk-21-jdk-headless pkg-config python3
+    ndk: 28.2.13676358
+    srclibs:
+      - rustup@1.28.2
+    rm:
+      - src/dmsg_android/gradle/gradle-daemon-jvm.properties
+      - src/dmsg_android/app/gms-dependencies.txt
+      - src/dmsg_android/app/src/gms
+      - src/dmsg_android/app/src/androidTestGms
+      - src/dmsg_android/app/src/testGms
+    prebuild:
+      - $$rustup$$/rustup-init.sh -y --no-modify-path --profile minimal --default-toolchain 1.98.1 --target aarch64-linux-android
+      - . "$HOME/.cargo/env"
+      - cargo fetch --locked --manifest-path ../../../Cargo.toml
+    build:
+      - . "$HOME/.cargo/env"
+      - export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+      - export PATH="$JAVA_HOME/bin:$PATH"
+      - export ANDROID_NDK_HOME="$$NDK$$"
+      - export DMSG_ANDROID_ABIS=arm64-v8a
+      - gradle --console=plain --dependency-verification=strict -Pdmsg.abis=arm64-v8a -Pdmsg.fossOnly=true :app:assembleProductionNoneRelease
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^\d+\.\d+\.\d+$
+CurrentVersion: 2.2.4
+CurrentVersionCode: 27

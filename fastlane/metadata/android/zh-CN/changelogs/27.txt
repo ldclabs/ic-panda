@@ -1,0 +1,3 @@
+- 强化后量子 Rust 核心安全与性能（严格 Ed25519/X25519 校验、内存清零、邮件 HTML 净化、SQLite 与搜索提速）。
+- 优化 Android 安全与流畅度（内部 Intent 认证、严格 WebView 隔离、统一 Keystore 锁、降低 Compose 重组并支持 4 路并发传输）。
+- 支持 F-Droid 可复现 FOSS 构建与安装源感知。

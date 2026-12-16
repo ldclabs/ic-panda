@@ -332,6 +332,7 @@
   "devBandKicker": "개발자 및 팀용",
   "devBandLead": "로컬 스크립트를 실행하고 웹사이트 요청을 승인하세요.",
   "devBandTitle": "명령줄 및 웹 서명",
+  "downloadAndroidApk": "직접 APK 다운로드 (arm64, GitHub)",
   "downloadAppStore": "App Store에서 다운로드",
   "downloadDmsg": "dMsg 다운로드",
   "downloadGooglePlay": "Google Play에서 다운로드",

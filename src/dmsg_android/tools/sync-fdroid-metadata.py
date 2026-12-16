@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Generate or verify F-Droid / Fastlane Android store metadata from Android resources."""
+import argparse
+import re
+import shutil
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+ANDROID = ROOT / "src/dmsg_android"
+RES_DIR = ANDROID / "app/src/main/res"
+FASTLANE = ROOT / "fastlane/metadata/android"
+ICON_SOURCE = ROOT / "src/dmsg_frontend/static/_assets/dmsg/icon-512.png"
+
+LOCALE_MAP = {
+    "values": "en-US",
+    "values-b+ar": "ar",
+    "values-b+bn": "bn",
+    "values-b+de": "de-DE",
+    "values-b+es": "es-ES",
+    "values-b+fil": "fil",
+    "values-b+fr": "fr-FR",
+    "values-b+hi": "hi-IN",
+    "values-in": "id",
+    "values-b+it": "it-IT",
+    "values-b+ja": "ja-JP",
+    "values-b+ko": "ko-KR",
+    "values-b+ms": "ms",
+    "values-b+nl": "nl-NL",
+    "values-b+pl": "pl-PL",
+    "values-b+pt+BR": "pt-BR",
+    "values-b+ru": "ru-RU",
+    "values-b+th": "th",
+    "values-b+tr": "tr-TR",
+    "values-b+ur": "ur",
+    "values-b+vi": "vi",
+    "values-b+zh+Hans": "zh-CN",
+    "values-b+zh+Hant": "zh-TW",
+}
+
+FULL_DESCRIPTIONS = {
+    "en-US": """dMsg is a post-quantum, end-to-end encrypted private workspace built by ICPanda DAO.
+
+Key capabilities:
+- Post-quantum encrypted vault for passwords, passkeys/TOTP codes, keys, notes, contacts and local files (X-Wing ML-KEM-768 + X25519, AES-256-GCM, Ed25519 + ML-DSA-65).
+- Android Autofill service for hardware-protected login filling across apps and verified websites.
+- End-to-end encrypted private channels and native dMsg email verified against Internet Computer (ICP) public keys, plus PQMail/1 encrypted external email.
+- Expiring encrypted file sharing and browser upload collection links (Plus and above).
+- Offline encrypted drafts, hardware-backed Android Keystore unlock, local encrypted backups and QR/browser pairing via connect.dmsg.net.
+
+FOSS edition note:
+- Built from open-source code with no Google Play Services, Firebase, ads or analytics SDKs.
+- Background sync uses foreground refresh and local notifications rather than Firebase Cloud Messaging.
+- Production sync and delivery use open-source Internet Computer canisters together with closed-source relay workers at api.dmsg.net.
+""",
+    "zh-CN": """dMsg 端密是由 ICPanda DAO 打造的后量子端到端加密私密工作台。
+
+核心功能：
+- 后量子加密保险库：集中保管密码、一次性验证码、密钥、笔记、通讯录与本地文件（采用 X-Wing ML-KEM-768 + X25519、AES-256-GCM 与 Ed25519 + ML-DSA-65 混合密码套件）。
+- 系统级密码自动填充（Android Autofill）：结合硬件密钥库保护，在应用与受验证网站中安全填充登录凭据。
+- 端到端加密私密频道与经 ICP 公钥认证的加密邮件（支持原生 dMsg 邮件与 PQMail/1 加密外部邮件）。
+- 限时加密文件分享，Plus 及以上方案支持创建文件收集链接供对方通过浏览器安全上传。
+- 离线加密草稿、硬件 Keystore 解锁、本地加密备份与基于 connect.dmsg.net 的跨设备/浏览器安全配对。
+
+开源独立版说明：
+- 基于公开源码构建，不含 Google Play 服务、Firebase、广告或统计 SDK。
+- 提醒与同步采用前台刷新与本地通知，不依赖 Firebase 推送。
+- 生产环境结合开源 ICP canister 与 api.dmsg.net 闭源云端中继服务提供投递与同步。
+""",
+    "zh-TW": """dMsg 端密是由 ICPanda DAO 打造的後量子端到端加密私密工作台。
+
+核心功能：
+- 後量子加密保險庫：集中保管密碼、一次性驗證碼、金鑰、筆記、通訊錄與本地檔案（採用 X-Wing ML-KEM-768 + X25519、AES-256-GCM 與 Ed25519 + ML-DSA-65 混合密碼套件）。
+- 系統級密碼自動填入（Android Autofill）：結合硬體金鑰庫保護，在應用程式與受驗證網站中安全填入登入憑證。
+- 端到端加密私密頻道與經 ICP 公鑰認證的加密郵件（支援原生 dMsg 郵件與 PQMail/1 加密外部郵件）。
+- 限時加密檔案分享，Plus 及以上方案支援建立檔案收集連結供對方透過瀏覽器安全上傳。
+- 離線加密草稿、硬體 Keystore 解鎖、本地加密備份與透過 connect.dmsg.net 進行跨裝置/瀏覽器安全配對。
+
+開源獨立版說明：
+- 基於公開原始碼建置，不含 Google Play 服務、Firebase、廣告或分析 SDK。
+- 提醒與同步採用前景重新整理與本地通知，不依賴 Firebase 推播。
+- 正式環境結合開源 ICP canister 與 api.dmsg.net 閉源雲端中繼服務提供投遞與同步。
+""",
+}
+
+
+def unescape_android_string(raw: str) -> str:
+    text = raw.strip()
+    if len(text) >= 2 and text[0] == '"' and text[-1] == '"':
+        text = text[1:-1]
+    return text.replace(r"\'", "'").replace(r'\"', '"').replace(r"\n", "\n")
+
+
+def read_strings(values_dir: Path) -> dict[str, str]:
+    root = ET.parse(values_dir / "strings.xml").getroot()
+    out = {}
+    for el in root.findall("string"):
+        name = el.attrib.get("name")
+        if name in ("app_name", "product_category", "product_summary", "access_workspace_intro"):
+            out[name] = unescape_android_string(el.text or "")
+    return out
+
+
+def current_version_code() -> int:
+    gradle = (ANDROID / "app/build.gradle.kts").read_text()
+    match = re.search(r"^\s*versionCode\s*=\s*(\d+)", gradle, re.M)
+    if not match:
+        raise SystemExit("Cannot find versionCode in app/build.gradle.kts")
+    return int(match.group(1))
+
+
+def desired_files() -> dict[Path, bytes]:
+    files: dict[Path, bytes] = {}
+    for res_name, fastlane_locale in LOCALE_MAP.items():
+        strings = read_strings(RES_DIR / res_name)
+        title = strings["app_name"].strip()
+        short_desc = strings["product_category"].strip()
+        if len(title) > 50:
+            raise SystemExit(f"{fastlane_locale} title exceeds 50 chars: {len(title)}")
+        if len(short_desc) > 80:
+            raise SystemExit(f"{fastlane_locale} short_description exceeds 80 chars: {len(short_desc)}")
+        if fastlane_locale in FULL_DESCRIPTIONS:
+            full_desc = FULL_DESCRIPTIONS[fastlane_locale].strip()
+        else:
+            parts = [strings["product_summary"].strip(), strings["access_workspace_intro"].strip()]
+            full_desc = "\n\n".join(p for p in parts if p)
+        if len(full_desc) > 4000:
+            raise SystemExit(f"{fastlane_locale} full_description exceeds 4000 chars: {len(full_desc)}")
+
+        base = FASTLANE / fastlane_locale
+        files[base / "title.txt"] = (title + "\n").encode("utf-8")
+        files[base / "short_description.txt"] = (short_desc + "\n").encode("utf-8")
+        files[base / "full_description.txt"] = (full_desc + "\n").encode("utf-8")
+
+    files[FASTLANE / "en-US/images/icon.png"] = ICON_SOURCE.read_bytes()
+    return files
+
+
+def check_changelogs(code: int) -> list[str]:
+    errors = []
+    primary = FASTLANE / f"en-US/changelogs/{code}.txt"
+    if not primary.is_file():
+        errors.append(f"Missing Fastlane changelog for versionCode {code}: {primary.relative_to(ROOT)}")
+    for path in sorted(FASTLANE.glob("*/changelogs/*.txt")):
+        text = path.read_text(encoding="utf-8").strip()
+        if not text:
+            errors.append(f"Empty Fastlane changelog: {path.relative_to(ROOT)}")
+        elif len(text) > 500:
+            errors.append(f"Fastlane changelog exceeds 500 chars ({len(text)}): {path.relative_to(ROOT)}")
+    return errors
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Sync or check Fastlane metadata for F-Droid.")
+    parser.add_argument("--check", action="store_true", help="Verify generated metadata and changelogs without writing")
+    args = parser.parse_args()
+
+    expected = desired_files()
+    code = current_version_code()
+    if args.check:
+        errors = []
+        for path, content in sorted(expected.items()):
+            if not path.is_file():
+                errors.append(f"Missing {path.relative_to(ROOT)}")
+            elif path.read_bytes() != content:
+                errors.append(f"Out of sync {path.relative_to(ROOT)}")
+        errors.extend(check_changelogs(code))
+        if errors:
+            for err in errors:
+                print(err, file=sys.stderr)
+            print("Run: python3 src/dmsg_android/tools/sync-fdroid-metadata.py", file=sys.stderr)
+            return 1
+        print(f"Verified Fastlane metadata for {len(LOCALE_MAP)} locales (versionCode {code}).")
+        return 0
+
+    for path, content in sorted(expected.items()):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+
+    errors = check_changelogs(code)
+    if errors:
+        for err in errors:
+            print(err, file=sys.stderr)
+        return 1
+    print(f"Synced Fastlane metadata for {len(LOCALE_MAP)} locales (versionCode {code}).")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

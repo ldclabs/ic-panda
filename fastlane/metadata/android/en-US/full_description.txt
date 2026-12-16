@@ -1,0 +1,13 @@
+dMsg is a post-quantum, end-to-end encrypted private workspace built by ICPanda DAO.
+
+Key capabilities:
+- Post-quantum encrypted vault for passwords, passkeys/TOTP codes, keys, notes, contacts and local files (X-Wing ML-KEM-768 + X25519, AES-256-GCM, Ed25519 + ML-DSA-65).
+- Android Autofill service for hardware-protected login filling across apps and verified websites.
+- End-to-end encrypted private channels and native dMsg email verified against Internet Computer (ICP) public keys, plus PQMail/1 encrypted external email.
+- Expiring encrypted file sharing and browser upload collection links (Plus and above).
+- Offline encrypted drafts, hardware-backed Android Keystore unlock, local encrypted backups and QR/browser pairing via connect.dmsg.net.
+
+FOSS edition note:
+- Built from open-source code with no Google Play Services, Firebase, ads or analytics SDKs.
+- Background sync uses foreground refresh and local notifications rather than Firebase Cloud Messaging.
+- Production sync and delivery use open-source Internet Computer canisters together with closed-source relay workers at api.dmsg.net.

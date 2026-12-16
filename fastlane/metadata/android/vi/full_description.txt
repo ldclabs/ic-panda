@@ -1,0 +1,3 @@
+Lưu giữ mật khẩu, khóa, ghi chú và danh bạ trong kho hậu lượng tử của bạn. Trao đổi email mã hóa được xác minh bằng khóa ICP, chia sẻ tệp qua liên kết có thời hạn và thu thập tệp từ bất kỳ ai qua trình duyệt từ gói Plus trở lên.
+
+Đồng bộ kho hậu lượng tử, email mã hóa và danh bạ trên các thiết bị bạn ủy quyền. Tệp cục bộ vẫn ở lại thiết bị này cho đến khi bạn sao lưu hoặc chia sẻ bản sao.

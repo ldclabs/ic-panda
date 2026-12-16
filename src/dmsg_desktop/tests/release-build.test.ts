@@ -10,7 +10,7 @@ import { execFileSync } from 'node:child_process'
 import { stringify } from 'yaml'
 
 const require = createRequire(import.meta.url)
-const { releaseConfig, publishConfig, assertLegacyLatest, resolvePublishIntent } = require('../../../scripts/dmsg/release-config.cjs')
+const { releaseConfig, publishConfig, assertLegacyLatest, assertAndroidVersion, resolvePublishIntent } = require('../../../scripts/dmsg/release-config.cjs')
 const { verifyRelease } = require('../scripts/verify-release.cjs')
 
 test('release tags, feed channels and publication flags agree without leaking beta into stable', () => {
@@ -27,6 +27,11 @@ test('release tags, feed channels and publication flags agree without leaking be
   for (const tag of ['v3.0.0', 'dmsg-v1.3.0', 'canisters-v3.1.6', '1.3.0-alpha.1', '1.3.0-beta.01', '1.3.0-beta.1/extra', '1.03.0']) {
     assert.throws(() => releaseConfig(tag), /Expected/)
   }
+  assertAndroidVersion('2.2.4', '2.2.4')
+  assertAndroidVersion('2.2.4-beta.1', '2.2.4')
+  assertAndroidVersion('2.2.4-beta.1', '2.2.4-beta.1')
+  assert.throws(() => assertAndroidVersion('2.2.4', '2.2.3'), /Android versionName/)
+  assert.throws(() => assertAndroidVersion('2.2.4-beta.1', '2.2.3'), /Android versionName/)
 })
 
 test('publish intent allows tag pushes and explicit main recovery dispatches only', () => {

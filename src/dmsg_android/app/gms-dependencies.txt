@@ -1,0 +1,6 @@
+# Proprietary Google / Play dependencies used only by the gms flavor.
+# F-Droid builds remove this file alongside app/src/gms.
+androidx.credentials:credentials-play-services-auth:1.6.0
+com.google.firebase:firebase-messaging:24.1.0
+com.google.android.play:integrity:1.6.0
+com.android.billingclient:billing:9.1.0

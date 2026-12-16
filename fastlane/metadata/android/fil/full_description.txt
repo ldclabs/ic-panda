@@ -1,0 +1,3 @@
+Itago ang mga password, susi, tala, at contact sa iyong post-quantum vault. Makipagpalitan ng naka-encrypt na email na naberipika sa mga ICP key, magbahagi ng file gamit ang link na may expiration, at mangolekta ng file mula sa kahit sino gamit ang browser sa Plus pataas.
+
+I-sync ang iyong post-quantum vault, naka-encrypt na email, at mga contact sa mga device na pinahintulutan mo. Nananatili sa device na ito ang mga lokal na file hanggang sa i-backup o ibahagi mo ang kopya.

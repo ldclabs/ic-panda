@@ -1,0 +1,3 @@
+- Hardened post-quantum Rust core (strict Ed25519/X25519 checks, zeroization, HTML email sanitization, faster SQLite/search/HTTP).
+- Improved Android security and performance (authenticated internal intents, stricter WebView isolation, unified Keystore locking, smoother Compose rendering and 4-way pipelined transfers).
+- Added reproducible FOSS/F-Droid build support and F-Droid installer awareness.

@@ -9,6 +9,12 @@ export const WINDOWS_APP = `${REPO}/releases/latest/download/dMsg-win-x64.exe`
 export const APP_STORE = 'https://apps.apple.com/app/id6827050680'
 export const GOOGLE_PLAY =
   'https://play.google.com/store/apps/details?id=net.dmsg.android'
+// /releases/latest stays pinned to the legacy desktop bridge, so Android direct
+// APK downloads point to the releases page where each current tag publishes
+// dMsg-android-arm64.apk and its SHA-256 checksum.
+export const ANDROID_APK = `${REPO}/releases`
+// Reserved until the official F-Droid main repository publishes net.dmsg.android.
+export const FDROID = 'https://f-droid.org/packages/net.dmsg.android/'
 /** The landing page's section listing every platform. */
 const ALL_DOWNLOADS = '/#release'
 

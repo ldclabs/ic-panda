@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import {
+    ANDROID_APK,
     APP_STORE,
     GOOGLE_PLAY,
     installFor,
@@ -61,6 +62,7 @@
     href: string
     btnGlyph: GlyphName
     cta: MessageKey
+    alt?: { href: string; label: MessageKey }
   }[] = [
     {
       glyph: 'apple',
@@ -76,7 +78,11 @@
       desc: 'landingAvailableGoogle',
       href: GOOGLE_PLAY,
       btnGlyph: 'google-play',
-      cta: 'downloadGooglePlay'
+      cta: 'downloadGooglePlay',
+      alt: {
+        href: ANDROID_APK,
+        label: 'downloadAndroidApk'
+      }
     },
     {
       glyph: 'apple',
@@ -1138,7 +1144,7 @@
         </header>
 
         <div class="release-grid">
-          <ul class="release-apps">
+          <ul class="release-apps" role="list">
             {#each downloads as item (item.href)}
               {@const isPreferred = item.href === preferredDownload}
               <li class:preferred={isPreferred}>
@@ -1151,13 +1157,28 @@
                     <small>{$t(item.desc)}</small>
                   </span>
                 </div>
-                <a
-                  class={isPreferred ? 'button primary' : 'button secondary'}
-                  href={item.href}
-                >
-                  <Glyph name={item.btnGlyph} size={18} />
-                  <span>{$t(item.cta)}</span>
-                </a>
+                <div class="release-app-actions">
+                  <a
+                    class={isPreferred ? 'button primary' : 'button secondary'}
+                    href={item.href}
+                  >
+                    <Glyph name={item.btnGlyph} size={18} />
+                    <span>{$t(item.cta)}</span>
+                  </a>
+                  {#if item.alt}
+                    <a
+                      class="text-link release-alt-link"
+                      href={item.alt.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {$t(item.alt.label)}<Glyph
+                        name="arrow-up-right"
+                        size={14}
+                      />
+                    </a>
+                  {/if}
+                </div>
               </li>
             {/each}
           </ul>

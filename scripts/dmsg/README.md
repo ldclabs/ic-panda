@@ -19,6 +19,7 @@ compatibility aliases. Older CLI installations can rerun the current installer.
 | `dmsg-macos-arm64`, `dmsg-linux-x86_64`, `dmsg-linux-arm64`, `dmsg-windows-x64.exe` | The binary, each with `.sha256` |
 | `dMsg-mac-arm64.dmg`, `dMsg-mac-arm64.zip` | The macOS app (the zip is what updates download) |
 | `dMsg-win-x64.exe` | Authenticode-signed Windows installer |
+| `dMsg-android-arm64.apk` | Standalone direct/F-Droid Android APK (`arm64-v8a`, no GMS/Firebase), with `.sha256` |
 | `latest-mac.yml`, `latest.yml`, `*.blockmap` | Stable desktop update metadata |
 | `beta-mac.yml`, `beta.yml`, `*.blockmap` | Beta desktop update metadata |
 
@@ -83,6 +84,7 @@ local ad hoc builds can still offer manual downloads but cannot auto-install:
 | `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` | Notarization account, its app-specific password and `63G8VNQPXB` |
 | `MAC_FSKIT_PROFILE_BASE64` | Base64 of the Yiwen Developer ID distribution `.provisionprofile` for `net.dmsg.desktop.SecretFiles` with the FSKit Module capability |
 | `CERTUM_USERNAME`, `CERTUM_OTP_URI` | SimplySign login and complete TOTP provisioning URI, both Environment secrets |
+| `ANDROID_DIRECT_KEYSTORE_BASE64`, `ANDROID_DIRECT_STORE_PASSWORD`, `ANDROID_DIRECT_KEY_PASSWORD` | Standalone `net.dmsg.android` direct/F-Droid release `.p12` (base64) and passwords matching `scripts/android/direct-signing.json` |
 | `HOMEBREW_TAP_TOKEN` | Write access to the tap |
 
 Starting with 1.6.0-beta.1, both stable and beta use the same Yiwen environment.

@@ -1,0 +1,3 @@
+Simpan kata sandi, kunci, catatan, dan kontak di brankas pasca-kuantum Anda. Bertukar email terenkripsi yang diverifikasi dengan kunci ICP, bagikan file lewat tautan berbatas waktu, dan kumpulkan file dari siapa saja lewat browser di paket Plus ke atas.
+
+Sinkronkan brankas pasca-kuantum, email terenkripsi, dan kontak di perangkat yang Anda otorisasi. File lokal tetap berada di perangkat ini sampai Anda mencadangkan atau membagikan salinannya.

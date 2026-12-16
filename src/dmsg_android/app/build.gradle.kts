@@ -8,8 +8,12 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val requestedAbis = providers.gradleProperty("dmsg.abis").orElse("arm64-v8a,x86_64").get().split(",")
+val requestedAbis = providers.gradleProperty("dmsg.abis")
+    .orElse(providers.environmentVariable("DMSG_ANDROID_ABIS"))
+    .orElse("arm64-v8a,x86_64").get().split(",")
 val instrumentationType = providers.gradleProperty("dmsg.testBuildType").orElse("debug").get()
+val includeGms = !providers.gradleProperty("dmsg.fossOnly").map { it.toBoolean() }.orElse(false).get() &&
+    file("src/gms").isDirectory && file("gms-dependencies.txt").isFile
 require(requestedAbis.isNotEmpty() && requestedAbis.toSet().size == requestedAbis.size && requestedAbis.all { it in setOf("arm64-v8a", "x86_64") }) { "dmsg.abis must contain arm64-v8a and/or x86_64" }
 fun readClientJson(source: File): Map<*, *> {
     require(source.length() in 1..65536) { "Expected a bounded Firebase client JSON file" }
@@ -37,9 +41,13 @@ fun productionFirebaseClient(source: File): Map<String, Any?> {
     )
 }
 
-val explicitConfigPath = providers.gradleProperty("dmsg.googleConfig")
-    .orElse(providers.environmentVariable("DMSG_ANDROID_CLIENT_FILE")).orNull
-val googleClient = if (explicitConfigPath != null) {
+val explicitConfigPath = if (includeGms) {
+    providers.gradleProperty("dmsg.googleConfig")
+        .orElse(providers.environmentVariable("DMSG_ANDROID_CLIENT_FILE")).orNull
+} else null
+val googleClient = if (!includeGms) {
+    null
+} else if (explicitConfigPath != null) {
     readClientJson(file(explicitConfigPath))
 } else {
     file("google-services.json").takeIf { it.isFile }?.let(::productionFirebaseClient)
@@ -78,7 +86,9 @@ android {
         create("production") { dimension = "environment"; buildConfigField("boolean", "IS_STAGING", "false"); buildConfigField("String", "DEPLOYMENT", "\"\"") }
         create("staging") { dimension = "environment"; applicationIdSuffix = ".staging"; buildConfigField("boolean", "IS_STAGING", "true"); buildConfigField("String", "DEPLOYMENT", quoted(stagingConfig)) }
         create("none") { dimension = "push"; buildConfigField("boolean", "HAS_FCM", "false") }
-        create("gms") { dimension = "push"; buildConfigField("boolean", "HAS_FCM", "true") }
+        if (includeGms) {
+            create("gms") { dimension = "push"; buildConfigField("boolean", "HAS_FCM", "true") }
+        }
     }
     val releaseStore = providers.environmentVariable("DMSG_ANDROID_KEYSTORE").orNull
     if (releaseStore != null) signingConfigs.create("release") {
@@ -108,6 +118,11 @@ android {
     packaging {
         jniLibs { useLegacyPackaging = false }
         resources.excludes += setOf("META-INF/AL2.0", "META-INF/LGPL2.1")
+    }
+    // Omit Google Play's encrypted dependency metadata block so APKs stay reproducible and F-Droid compliant.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
     // Every supported language is selectable offline, including store-installed splits.
     bundle { language { enableSplit = false } }
@@ -179,7 +194,6 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:1.6.2")
     implementation("androidx.camera:camera-view:1.6.2")
     implementation("androidx.credentials:credentials:1.6.0")
-    "gmsImplementation"("androidx.credentials:credentials-play-services-auth:1.6.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("net.java.dev.jna:jna:5.18.1@aar")
@@ -191,9 +205,12 @@ dependencies {
                 .find(lock)?.groupValues?.get(1) ?: error("rustls Android component missing from Cargo.lock")
         }
     implementation("org.rustls:rustls-platform-verifier:${rustlsAndroidVersion.get()}")
-    "gmsImplementation"("com.google.firebase:firebase-messaging:24.1.0")
-    "gmsImplementation"("com.google.android.play:integrity:1.6.0")
-    "gmsImplementation"("com.android.billingclient:billing:9.1.0")
+    if (includeGms) {
+        file("gms-dependencies.txt").readLines()
+            .map(String::trim)
+            .filter { it.isNotEmpty() && !it.startsWith("#") }
+            .forEach { "gmsImplementation"(it) }
+    }
     debugImplementation("androidx.compose.ui:ui-tooling:1.11.3")
     debugImplementation("androidx.compose.ui:ui-test-manifest:1.11.3")
     "qaImplementation"("androidx.compose.ui:ui-test-manifest:1.11.3")

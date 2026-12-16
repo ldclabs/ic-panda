@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushSync, mount, unmount } from 'svelte'
-import { APP_STORE, GOOGLE_PLAY, MAC_APP, WINDOWS_APP } from '$lib/downloads'
+import {
+  ANDROID_APK,
+  APP_STORE,
+  GOOGLE_PLAY,
+  MAC_APP,
+  WINDOWS_APP
+} from '$lib/downloads'
 import { setLocale } from '$lib/i18n'
 import Landing from './Landing.svelte'
 
@@ -64,6 +70,11 @@ describe('Landing', () => {
       for (const link of target.querySelectorAll('.smart-cta-btn')) {
         expect(link).toHaveAttribute('href', href)
         expect(link).toHaveTextContent(label)
+      }
+      if (href === GOOGLE_PLAY) {
+        const directApk = target.querySelector('.release-apps li:first-child .release-alt-link')
+        expect(directApk).toHaveAttribute('href', ANDROID_APK)
+        expect(directApk).toHaveTextContent('Direct APK')
       }
     }
   )

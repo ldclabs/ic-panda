@@ -1,6 +1,7 @@
 name: dMsg release
-# The dMsg client: the dmsg CLI and daemon for macOS, Linux and Windows, and
-# the desktop app for macOS and Windows. Tags are X.Y.Z or X.Y.Z-beta.N.
+# The dMsg client: the dmsg CLI and daemon for macOS, Linux and Windows,
+# the desktop app for macOS and Windows, and the standalone Android APK (arm64-v8a).
+# Tags are X.Y.Z or X.Y.Z-beta.N.
 # GitHub Latest stays on the LDC bridge for legacy updaters. New clients enumerate
 # complete releases; every stable release still updates Homebrew. Beta is opt-in.
 #
@@ -11,6 +12,7 @@ name: dMsg release
 #   APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID   notarization
 #   MAC_FSKIT_PROFILE_BASE64  Yiwen Developer ID profile for net.dmsg.desktop.SecretFiles
 #   CERTUM_USERNAME, CERTUM_OTP_URI      SimplySign login for Windows code signing
+#   ANDROID_DIRECT_KEYSTORE_BASE64, ANDROID_DIRECT_STORE_PASSWORD, ANDROID_DIRECT_KEY_PASSWORD   standalone Android APK signing
 #   HOMEBREW_TAP_TOKEN                   write access to ldclabs/homebrew-tap
 on:
   push:
@@ -308,10 +310,61 @@ jobs:
       DESKTOP_ARTIFACT: release-desktop-windows-latest
     steps: *package_desktop
 
+  android-direct:
+    needs: version
+    runs-on: ubuntu-24.04
+    environment: dmsg-release
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: '3'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: 1.98.1
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          shared-key: android-direct
+      - name: Install reviewed Android build tools
+        run: |
+          sdkmanager 'cmdline-tools;22.0'
+          "$ANDROID_HOME/cmdline-tools/22.0/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+      - name: Build, sign and verify standalone Android APK
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_DIRECT_KEYSTORE_BASE64 }}
+          DMSG_ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_DIRECT_STORE_PASSWORD }}
+          DMSG_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_DIRECT_KEY_PASSWORD }}
+        run: |
+          : "${KEYSTORE_B64:?Set ANDROID_DIRECT_KEYSTORE_BASE64 in the dmsg-release environment}"
+          : "${DMSG_ANDROID_STORE_PASSWORD:?Set ANDROID_DIRECT_STORE_PASSWORD in the dmsg-release environment}"
+          keystore="$RUNNER_TEMP/dmsg-android-direct.p12"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$keystore"
+          chmod 600 "$keystore"
+          trap 'rm -f "$keystore"' EXIT
+          # Match F-Droid's FOSS build environment (use the container JDK 21 and omit GMS).
+          rm -f src/dmsg_android/gradle/gradle-daemon-jvm.properties
+          DMSG_ANDROID_KEYSTORE="$keystore" python3 scripts/android/direct-release.py \
+            --foss-only \
+            --no-verification-json \
+            --output-dir android-release
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-android-arm64
+          path: android-release/*
+          compression-level: 0
+          if-no-files-found: error
+
   release:
     permissions:
       contents: write
-    needs: [version, binary-linux, desktop-macos, desktop-windows]
+    needs: [version, binary-linux, desktop-macos, desktop-windows, android-direct]
     if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-latest
     environment: dmsg-release

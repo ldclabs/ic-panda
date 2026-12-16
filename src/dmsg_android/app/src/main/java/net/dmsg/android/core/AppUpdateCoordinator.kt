@@ -33,6 +33,7 @@ class AppUpdateCoordinator internal constructor(
     private val currentVersion: String,
     private val currentBuild: ULong,
     private val persist: () -> Unit,
+    private val fdroidManaged: Boolean = false,
     private val nowMs: () -> Long = System::currentTimeMillis,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val fetch: suspend (platform: String, version: String, build: ULong) -> AppUpdateInfo?,
@@ -45,6 +46,7 @@ class AppUpdateCoordinator internal constructor(
         currentBuild: ULong,
         engineProvider: () -> MobileEngine?,
         persist: () -> Unit,
+        fdroidManaged: Boolean = false,
     ) : this(
         scope = scope,
         hasGms = hasGms,
@@ -52,6 +54,7 @@ class AppUpdateCoordinator internal constructor(
         currentVersion = currentVersion,
         currentBuild = currentBuild,
         persist = persist,
+        fdroidManaged = fdroidManaged,
         fetch = { platform, version, build ->
             engineProvider()?.checkAppUpdate(platform, version, build)
         },
@@ -74,7 +77,7 @@ class AppUpdateCoordinator internal constructor(
         val version = (saved.opt("latest_version") as? String)?.takeIf { it.isNotBlank() }
         val versionCode = saved.optString("latest_version_code").toULongOrNull()
         val update = if (version != null && versionCode != null) {
-            AppUpdate(version, versionCode, saved.optBoolean("required"), validatedStoreUrl(saved.opt("store_url") as? String, hasGms))
+            AppUpdate(version, versionCode, saved.optBoolean("required"), validatedStoreUrl(saved.opt("store_url") as? String, hasGms, fdroidManaged))
         } else null
         mutable.value = AppUpdateUiState(update = update, upToDate = saved.optBoolean("up_to_date"))
     }
@@ -155,7 +158,7 @@ class AppUpdateCoordinator internal constructor(
         val version = info.latestVersion
         val versionCode = info.latestVersionCode
         val update = if (version != null && versionCode != null && info.status in setOf("required", "available")) {
-            AppUpdate(version, versionCode, info.status == "required", validatedStoreUrl(info.storeUrl, hasGms))
+            AppUpdate(version, versionCode, info.status == "required", validatedStoreUrl(info.storeUrl, hasGms, fdroidManaged))
         } else null
         val upToDate = info.status == "up_to_date" && version != null
         val prompt = update?.takeIf {
@@ -169,21 +172,48 @@ class AppUpdateCoordinator internal constructor(
         const val AUTOMATIC_CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L
         const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=net.dmsg.android"
         const val DIRECT_RELEASE_URL = "https://github.com/ldclabs/ic-panda/releases"
+        const val FDROID_STORE_URL = "https://f-droid.org/packages/net.dmsg.android/"
+        private val FDROID_INSTALLERS = setOf(
+            "org.fdroid.fdroid",
+            "org.fdroid.basic",
+            "org.fdroid.fdroid.privileged",
+            "com.machiav3lli.fdroid",
+            "com.looker.droidify",
+            "in.sunilpaulmathew.izzyondroid",
+            "eu.bubu1.fdroidclassic",
+        )
 
-        fun validatedStoreUrl(raw: String?, hasGms: Boolean): String {
-            val fallback = if (hasGms) PLAY_STORE_URL else DIRECT_RELEASE_URL
+        fun isFdroidInstaller(installerPackage: String?): Boolean = installerPackage in FDROID_INSTALLERS
+
+        fun validatedStoreUrl(raw: String?, hasGms: Boolean, fdroidManaged: Boolean = false): String {
+            val fallback = when {
+                hasGms -> PLAY_STORE_URL
+                fdroidManaged -> FDROID_STORE_URL
+                else -> DIRECT_RELEASE_URL
+            }
             if (raw.isNullOrBlank()) return fallback
             val uri = runCatching { URI(raw) }.getOrNull() ?: return fallback
             if (uri.scheme != "https" || uri.userInfo != null) return fallback
             if (uri.port != -1 && uri.port != 443) return fallback
-            val allowed = if (hasGms) {
-                val ids = uri.rawQuery.orEmpty().split('&').filter { it.substringBefore('=') == "id" }
-                uri.host == "play.google.com" && uri.rawPath == "/store/apps/details" &&
-                    ids.singleOrNull() == "id=net.dmsg.android"
-            } else {
-                val path = uri.rawPath.orEmpty()
-                uri.host == "dmsg.net" || (uri.host == "github.com" &&
-                    (path == "/ldclabs/ic-panda/releases" || path.startsWith("/ldclabs/ic-panda/releases/")))
+            val allowed = when {
+                hasGms -> {
+                    val ids = uri.rawQuery.orEmpty().split('&').filter { it.substringBefore('=') == "id" }
+                    uri.host == "play.google.com" && uri.rawPath == "/store/apps/details" &&
+                        ids.singleOrNull() == "id=net.dmsg.android"
+                }
+                fdroidManaged -> {
+                    val path = uri.rawPath.orEmpty()
+                    uri.host == "f-droid.org" &&
+                        (path == "/packages/net.dmsg.android" || path == "/packages/net.dmsg.android/")
+                }
+                else -> {
+                    val path = uri.rawPath.orEmpty()
+                    uri.host == "dmsg.net" ||
+                        (uri.host == "f-droid.org" &&
+                            (path == "/packages/net.dmsg.android" || path == "/packages/net.dmsg.android/")) ||
+                        (uri.host == "github.com" &&
+                            (path == "/ldclabs/ic-panda/releases" || path.startsWith("/ldclabs/ic-panda/releases/")))
+                }
             }
             return if (allowed) raw else fallback
         }

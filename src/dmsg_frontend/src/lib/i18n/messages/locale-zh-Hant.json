@@ -332,6 +332,7 @@
   "devBandKicker": "開發者與團隊",
   "devBandLead": "在本機執行腳本，核准網站送出的請求。",
   "devBandTitle": "命令列與網頁簽章",
+  "downloadAndroidApk": "直接下載 APK（arm64，GitHub）",
   "downloadAppStore": "在 App Store 下載",
   "downloadDmsg": "下載 dMsg 端密",
   "downloadGooglePlay": "在 Google Play 下載",

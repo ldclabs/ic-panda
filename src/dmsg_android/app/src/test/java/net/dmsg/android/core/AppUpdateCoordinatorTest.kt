@@ -148,6 +148,48 @@ class AppUpdateCoordinatorTest {
         assertTrue(updates.state.value.checkFailed)
     }
 
+    @Test fun fdroidManagedSuppressesAutomaticChecksAndRoutesManualUpdateToFdroid() = runBlocking {
+        var fetches = 0
+        val updates = AppUpdateCoordinator(
+            scope = this,
+            hasGms = false,
+            automaticEnabled = false,
+            currentVersion = "2.2.4",
+            currentBuild = 27uL,
+            persist = {},
+            fdroidManaged = true,
+            nowMs = { 1_700_000_000_000L },
+            ioDispatcher = Dispatchers.Unconfined,
+            fetch = { platform, _, _ ->
+                assertEquals("android_direct", platform)
+                fetches += 1
+                AppUpdateInfo("available", "2.2.4", "2.3.0", null, AppUpdateCoordinator.DIRECT_RELEASE_URL, 28uL)
+            },
+        )
+        assertTrue(AppUpdateCoordinator.isFdroidInstaller("org.fdroid.fdroid"))
+        assertTrue(AppUpdateCoordinator.isFdroidInstaller("org.fdroid.basic"))
+        assertFalse(AppUpdateCoordinator.isFdroidInstaller("com.android.vending"))
+        assertFalse(AppUpdateCoordinator.isFdroidInstaller(null))
+
+        updates.checkAutomaticallyIfDue()
+        awaitIdle(updates)
+        assertEquals(0, fetches)
+
+        updates.checkManually()
+        awaitIdle(updates)
+        assertEquals(1, fetches)
+        assertEquals(AppUpdateCoordinator.FDROID_STORE_URL, updates.state.value.update?.storeUrl)
+        assertNull(updates.state.value.prompt)
+        assertEquals(
+            AppUpdateCoordinator.FDROID_STORE_URL,
+            AppUpdateCoordinator.validatedStoreUrl("https://f-droid.org/packages/net.dmsg.android/", hasGms = false, fdroidManaged = true),
+        )
+        assertEquals(
+            AppUpdateCoordinator.FDROID_STORE_URL,
+            AppUpdateCoordinator.validatedStoreUrl(AppUpdateCoordinator.DIRECT_RELEASE_URL, hasGms = false, fdroidManaged = true),
+        )
+    }
+
     private suspend fun awaitIdle(updates: AppUpdateCoordinator) {
         for (i in 0 until 50) {
             if (!updates.state.value.checking) return

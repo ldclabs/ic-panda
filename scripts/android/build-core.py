@@ -141,19 +141,40 @@ def main():
         sdk = os.environ.get("ANDROID_HOME", os.environ.get("ANDROID_SDK_ROOT"))
         if not sdk:
             raise SystemExit("Set ANDROID_HOME to the Android SDK")
-        ndk = Path(os.environ.get("ANDROID_NDK_HOME", Path(sdk) / "ndk" / NDK_VERSION))
+        ndk = Path(os.environ.get("ANDROID_NDK_HOME", Path(sdk) / "ndk" / NDK_VERSION)).resolve()
         host = "darwin-x86_64" if platform.system() == "Darwin" else "linux-x86_64"
         toolchain = ndk / "toolchains/llvm/prebuilt" / host / "bin"
+        cargo_home = Path(env.get("CARGO_HOME") or Path.home() / ".cargo").resolve()
+        sysroot = Path(subprocess.check_output(["rustc", "--print", "sysroot"], cwd=ROOT, text=True).strip()).resolve()
+        rust_remaps = [
+            f"--remap-path-prefix={path}={alias}"
+            for path, alias in ((ROOT, "/src"), (cargo_home, "/cargo"), (sysroot, "/rustc"))
+            if not any(ch.isspace() for ch in str(path))
+        ]
+        c_remaps = [
+            f"-ffile-prefix-map={path}={alias}"
+            for path, alias in ((ROOT, "/src"), (cargo_home, "/cargo"), (ndk, "/ndk"))
+            if not any(ch.isspace() for ch in str(path))
+        ]
         for abi in abis:
             if abi in built:
                 continue
             triple, compiler = TARGETS[abi]
             name = triple.replace("-", "_")
             native_env = dict(env, DMSG_MOBILE_BUILD_ID=build_id)
+            rustflags = " ".join([
+                "-C", "link-arg=-Wl,-z,max-page-size=16384",
+                "-C", "link-arg=-Wl,--build-id=none",
+                *rust_remaps,
+            ])
+            cflags = " ".join(c_remaps)
             native_env.update({f"CC_{name}": str(toolchain / (compiler + "-clang")),
                 f"AR_{name}": str(toolchain / "llvm-ar"),
                 f"CARGO_TARGET_{name.upper()}_LINKER": str(toolchain / (compiler + "-clang")),
-                f"CARGO_TARGET_{name.upper()}_RUSTFLAGS": "-C link-arg=-Wl,-z,max-page-size=16384"})
+                f"CARGO_TARGET_{name.upper()}_RUSTFLAGS": rustflags})
+            if cflags:
+                native_env[f"CFLAGS_{name}"] = cflags
+                native_env[f"CXXFLAGS_{name}"] = cflags
             run(["cargo", "rustc", "--locked", "-p", "dmsg_mobile", "--lib", "--crate-type", "cdylib",
                  "--target", triple, "--profile", "mobile"]
                 + (["--features", "ui-fixtures"] if args.fixtures else []), native_env)

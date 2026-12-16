@@ -76,6 +76,16 @@ python3 scripts/android/internal-test.py
 
 Supply the production Firebase configuration as described above. On macOS the script can use the dMsg upload keystore in `~/Library/Application Support/dMsg/PlaySigning/` and the login Keychain item with service `net.dmsg.android.play-upload` and account `dmsg-upload`. For another keystore, set the four release signing variables listed above. The script builds both ABIs, verifies the upload signature and native libraries, and prints the versioned AAB path under `misc/dmsg-play-internal/` for manual upload.
 
+## Direct APK and F-Droid distribution
+
+Standalone (`none`, no GMS/Firebase) `arm64-v8a` APKs are signed with a separate release keystore whose public SHA-256 is pinned in `scripts/android/direct-signing.json`. From the repository root run:
+
+```sh
+python3 scripts/android/direct-release.py
+```
+
+On macOS the script reads `~/Library/Application Support/dMsg/DirectSigning/net.dmsg.android-direct.p12` and Keychain item `net.dmsg.android.direct-release` / `dmsg-direct` (or the four `DMSG_ANDROID_*` variables). Release tags publish `dMsg-android-arm64.apk` and `dMsg-android-arm64.apk.sha256` via `.github/workflows/dmsg-release.yml`. See [FDROID.md](FDROID.md) for the reproducible F-Droid recipe and submission checklist.
+
 ## Repeatable validation
 
 From the repository root, `bash scripts/android/verify.sh resources` checks all 23 languages, format placeholders, generated resources and shared notification vocabulary. Missing translations fail the gate; English fallback does not count as a translation. `build` additionally checks shared contracts, JVM tests, four build variants, Lint, both production Release APK/AAB outputs and every packaged native library. Set `DMSG_ANDROID_ABIS` only when deliberately running a subset.

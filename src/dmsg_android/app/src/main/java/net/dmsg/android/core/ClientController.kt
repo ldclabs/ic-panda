@@ -103,14 +103,18 @@ class ClientController internal constructor(private val application: Application
     val notifications = NotificationCoordinator(this)
     val push = PushCoordinator(this, application, scope)
     val purchases = PlayPurchaseCoordinator(this, application, scope)
+    private val fdroidManaged = !BuildConfig.HAS_FCM && AppUpdateCoordinator.isFdroidInstaller(
+        runCatching { application.packageManager.getInstallSourceInfo(application.packageName).installingPackageName }.getOrNull(),
+    )
     val appUpdates = AppUpdateCoordinator(
         scope = scope,
         hasGms = BuildConfig.HAS_FCM,
-        automaticEnabled = !BuildConfig.DEBUG && !BuildConfig.IS_STAGING,
+        automaticEnabled = !BuildConfig.DEBUG && !BuildConfig.IS_STAGING && !fdroidManaged,
         currentVersion = BuildConfig.VERSION_NAME,
         currentBuild = BuildConfig.VERSION_CODE.toULong(),
         engineProvider = { engine },
         persist = ::preferences,
+        fdroidManaged = fdroidManaged,
     )
     val noticeNavigation = NoticeNavigation(this, scope)
     val notices = NoticePresenter(this, application, scope)

@@ -1,0 +1,3 @@
+Bewaar wachtwoorden, sleutels, notities en contacten in je post-kwantumkluis. Wissel versleutelde e-mail uit die via ICP-sleutels wordt geverifieerd, deel bestanden via tijdelijke links en verzamel vanaf Plus bestanden van iedereen via de browser.
+
+Synchroniseer je post-kwantumkluis, versleutelde e-mail en contacten op apparaten die je autoriseert. Lokale bestanden blijven op dit apparaat totdat je een back-up maakt of een kopie deelt.

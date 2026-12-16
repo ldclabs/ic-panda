@@ -332,6 +332,7 @@ const en = {
   devBandKicker: "For developers and teams",
   devBandLead: "Run local scripts and approve requests from websites.",
   devBandTitle: "Command line and web signatures",
+  downloadAndroidApk: "Direct APK (arm64, GitHub)",
   downloadAppStore: "Download on the App Store",
   downloadDmsg: "Download dMsg",
   downloadGooglePlay: "Get it on Google Play",

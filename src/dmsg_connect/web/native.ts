@@ -14,7 +14,8 @@ try {
     el('div', { class: 'actions' },
       el('a', { class: 'button', href }, t('openDmsg')),
       el('a', { class: 'button secondary', href: 'https://apps.apple.com/app/id6827050680' }, 'App Store'),
-      el('a', { class: 'button secondary', href: 'https://play.google.com/store/apps/details?id=net.dmsg.android' }, 'Google Play')
+      el('a', { class: 'button secondary', href: 'https://play.google.com/store/apps/details?id=net.dmsg.android' }, 'Google Play'),
+      el('a', { class: 'button secondary', href: 'https://github.com/ldclabs/ic-panda/releases', rel: 'noopener noreferrer' }, 'Direct APK')
     )
   )
 } catch { main.append(el('h1', {}, t('openDmsg')), el('p', { class: 'error', role: 'alert' }, t('invalid'))) }

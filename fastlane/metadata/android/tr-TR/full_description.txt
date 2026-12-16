@@ -1,0 +1,3 @@
+Parolaları, anahtarları, notları ve kişileri kuantum sonrası kasanızda saklayın. ICP anahtarlarıyla doğrulanan şifreli e-posta gönderip alın, süreli bağlantılarla dosya paylaşın ve Plus ve üzerinde herkesten tarayıcı üzerinden dosya toplayın.
+
+Kuantum sonrası kasanızı, şifreli e-postalarınızı ve kişilerinizi yetki verdiğiniz cihazlar arasında eşitleyin. Yerel dosyalar siz yedekleyene veya bir kopyasını paylaşana kadar bu cihazda kalır.

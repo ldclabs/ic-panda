@@ -43,7 +43,19 @@ function resolvePublishIntent(version, { eventName = '', refType = '', refName =
   return { publish: true, publish_mode: 'existing_tag' }
 }
 
-module.exports = { releaseConfig, publishConfig, assertLegacyLatest, resolvePublishIntent }
+function assertAndroidVersion(releaseVersion, androidVersionName) {
+  const { prerelease } = releaseConfig(releaseVersion)
+  const expectedBase = releaseVersion.split('-')[0]
+  if (prerelease) {
+    if (androidVersionName !== releaseVersion && androidVersionName !== expectedBase) {
+      throw new Error(`Android versionName is ${androidVersionName}, expected ${releaseVersion} or ${expectedBase}`)
+    }
+  } else if (androidVersionName !== releaseVersion) {
+    throw new Error(`Android versionName is ${androidVersionName}, expected ${releaseVersion}`)
+  }
+}
+
+module.exports = { releaseConfig, publishConfig, assertLegacyLatest, assertAndroidVersion, resolvePublishIntent }
 
 if (require.main === module) {
   const { readFileSync, appendFileSync } = require('node:fs')
@@ -51,8 +63,10 @@ if (require.main === module) {
   const root = resolve(__dirname, '../..')
   const cli = readFileSync(resolve(root, 'src/dmsg_cli/Cargo.toml'), 'utf8').match(/^version = "([^"]+)"/m)?.[1]
   const desktop = JSON.parse(readFileSync(resolve(root, 'src/dmsg_desktop/package.json'), 'utf8')).version
+  const android = readFileSync(resolve(root, 'src/dmsg_android/app/build.gradle.kts'), 'utf8').match(/^\s*versionName\s*=\s*"([^"]+)"/m)?.[1]
   if (cli !== desktop) throw new Error(`dmsg_cli is ${cli}, the desktop is ${desktop}`)
   const config = releaseConfig(cli)
+  assertAndroidVersion(cli, android)
   const intent = resolvePublishIntent(cli, {
     eventName: process.env.GITHUB_EVENT_NAME,
     refType: process.env.GITHUB_REF_TYPE,
