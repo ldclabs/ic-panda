@@ -33,10 +33,11 @@ def version():
             installed.append(re.search(r'(?m)^version = "([^"]+)"$', package)[1])
     if installed != [expected]:
         raise ValueError('Cargo declaration and lockfile must agree on one agent-protocols version')
-    for package in ['packages/dmsg-sdk', 'src/dmsg_desktop']:
-        declared = json.loads((ROOT / package / 'package.json').read_text())['dependencies']['agent-protocols']
-        if declared != expected:
-            raise ValueError(f'{package} must pin agent-protocols {expected}')
+    # The SDK imports the package at runtime. Electron bundles it into the renderer.
+    for package, section in [('packages/dmsg-sdk', 'dependencies'), ('src/dmsg_desktop', 'devDependencies')]:
+        manifest = json.loads((ROOT / package / 'package.json').read_text())
+        if manifest.get(section, {}).get('agent-protocols') != expected:
+            raise ValueError(f'{package}/package.json must pin agent-protocols {expected} in {section}')
     return expected
 
 def main():
