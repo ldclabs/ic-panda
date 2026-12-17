@@ -6,6 +6,16 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
+## [2.2.6] - 2026-12-17
+
+- Build the Android `rustls-platform-verifier` JVM component from vendored
+  upstream Kotlin source (`:rustls-platform-verifier`, pinned to `v/0.7.1`)
+  instead of downloading a prebuilt AAR from a GitHub Maven archive, removing
+  the third-party Maven repository and `scanignore` exception required for
+  F-Droid official main repository inclusion.
+- CLI and desktop client functionality matches `2.2.5`; this release keeps the
+  unified client version aligned for the `2.2.6` reproducible Android release.
+
 ## [2.2.5] - 2026-12-16
 
 - Publish the standalone signed FOSS Android APK (`dMsg-android-arm64.apk` and

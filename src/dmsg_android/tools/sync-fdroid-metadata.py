@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Sync Fastlane metadata or render the F-Droid recipe for a release commit."""
 import argparse
-import hashlib
 import json
 import re
 import subprocess
@@ -21,6 +20,8 @@ BUILD_CORE = ROOT / "scripts/android/build-core.py"
 DIRECT_SIGNING = ROOT / "scripts/android/direct-signing.json"
 VERIFICATION_METADATA = ANDROID / "gradle/verification-metadata.xml"
 GRADLE_LOCKFILE = ANDROID / "app/gradle.lockfile"
+CARGO_LOCK = ROOT / "Cargo.lock"
+RUSTLS_README = ANDROID / "rustls-platform-verifier/README.md"
 
 PROPRIETARY_MAVEN_PREFIXES = (
     "com.google.firebase:",
@@ -128,18 +129,21 @@ def version_code(gradle: str) -> int:
 
 def verify_recipe_pins(
     template: str,
-    settings_bytes: bytes,
+    settings_text: str,
     rust_toolchain_text: str,
     build_core_text: str,
     signing_json_text: str,
+    cargo_lock_text: str,
+    rustls_readme_text: str,
 ) -> None:
-    settings_hash = hashlib.sha256(settings_bytes).hexdigest()
-    if f"echo '{settings_hash}  ../settings.gradle.kts' | sha256sum -c -" not in template:
+    if "maven(" in settings_text or "raw.githubusercontent.com" in settings_text:
         raise SystemExit(
-            "Review the Maven repositories in settings.gradle.kts and update the F-Droid prebuild checksum."
+            "settings.gradle.kts must only use Google/Maven Central/Gradle Plugin Portal; build third-party libraries from source."
         )
+    if "scanignore:" in template:
+        raise SystemExit("F-Droid recipe should not rely on scanignore.")
     rust_channel = tomllib.loads(rust_toolchain_text)["toolchain"]["channel"]
-    if f"--default-toolchain {rust_channel} " not in template:
+    if f"rustup toolchain install {rust_channel} " not in template or f"RUSTUP_TOOLCHAIN={rust_channel}" not in template:
         raise SystemExit(
             f"F-Droid recipe Rust toolchain does not match rust-toolchain.toml ({rust_channel})."
         )
@@ -157,6 +161,16 @@ def verify_recipe_pins(
     if not re.search(rf"^Binaries:\s*\S+/%v/{re.escape(signing['asset'])}\s*$", template, re.M):
         raise SystemExit("F-Droid recipe Binaries asset does not match scripts/android/direct-signing.json.")
 
+    for crate in ("rustls-platform-verifier", "rustls-platform-verifier-android"):
+        crate_match = re.search(rf'name = "{re.escape(crate)}"\s+version = "([^"]+)"', cargo_lock_text)
+        if not crate_match:
+            raise SystemExit(f"Cargo.lock is missing {crate}.")
+        crate_ver = crate_match.group(1)
+        if f"`{crate} {crate_ver}`" not in rustls_readme_text:
+            raise SystemExit(
+                f"rustls-platform-verifier/README.md does not match Cargo.lock ({crate} {crate_ver})."
+            )
+
 
 def verify_gradle_dependencies(verification_xml: str, lockfile_text: str) -> None:
     root = ET.fromstring(verification_xml)
@@ -167,6 +181,10 @@ def verify_gradle_dependencies(verification_xml: str, lockfile_text: str) -> Non
         name = comp.attrib.get("name", "")
         version = comp.attrib.get("version", "")
         artifacts = {art.attrib.get("name", ""): art for art in comp.findall("v:artifact", ns)}
+        if group == "org.rustls":
+            raise SystemExit(
+                f"gradle/verification-metadata.xml should not pin prebuilt {group}:{name}:{version}; build :rustls-platform-verifier from source."
+            )
         if group == "com.android.tools.build" and name == "aapt2":
             aapt2_count += 1
             for platform in ("osx", "linux"):
@@ -225,10 +243,12 @@ def release_recipe(revision: str) -> str:
     template = git("show", f"{commit}:{RECIPE.relative_to(ROOT).as_posix()}")
     verify_recipe_pins(
         template,
-        git_bytes("show", f"{commit}:src/dmsg_android/settings.gradle.kts"),
+        git("show", f"{commit}:src/dmsg_android/settings.gradle.kts"),
         git("show", f"{commit}:rust-toolchain.toml"),
         git("show", f"{commit}:scripts/android/build-core.py"),
         git("show", f"{commit}:scripts/android/direct-signing.json"),
+        git("show", f"{commit}:Cargo.lock"),
+        git("show", f"{commit}:src/dmsg_android/rustls-platform-verifier/README.md"),
     )
     verify_gradle_dependencies(
         git("show", f"{commit}:src/dmsg_android/gradle/verification-metadata.xml"),
@@ -296,10 +316,12 @@ def main() -> int:
     code = version_code((ANDROID / "app/build.gradle.kts").read_text())
     verify_recipe_pins(
         RECIPE.read_text(encoding="utf-8"),
-        (ANDROID / "settings.gradle.kts").read_bytes(),
+        (ANDROID / "settings.gradle.kts").read_text(encoding="utf-8"),
         RUST_TOOLCHAIN.read_text(encoding="utf-8"),
         BUILD_CORE.read_text(encoding="utf-8"),
         DIRECT_SIGNING.read_text(encoding="utf-8"),
+        CARGO_LOCK.read_text(encoding="utf-8"),
+        RUSTLS_README.read_text(encoding="utf-8"),
     )
     verify_gradle_dependencies(
         VERIFICATION_METADATA.read_text(encoding="utf-8"),

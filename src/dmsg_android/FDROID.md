@@ -56,6 +56,6 @@ Back up the `.p12` file and password in an offline encrypted vault; losing this 
    - `dependenciesInfo` is disabled in `app/build.gradle.kts` and enforced by `scripts/android/verify-package.py`.
    - Both builds remove `gradle-daemon-jvm.properties`, use JDK 21 and select NDK `28.2.13676358` for the Rust core.
    - `NonFreeNet` is declared explicitly because delivery/sync uses closed-source relay workers at `api.dmsg.net` alongside open-source ICP canisters.
-   - The scanner does not recognize the [upstream Rustls Maven archive](https://github.com/rustls/rustls-platform-verifier/tree/maven-archive/android-release-support/maven). The recipe excludes only `src/dmsg_android/settings.gradle.kts` from the scan and verifies its SHA-256 before building. Review repository changes before updating that checksum. Gradle's strict verification pins the Rustls AAR and POM.
+   - The JVM half of `rustls-platform-verifier` is built from vendored upstream Kotlin source in `src/dmsg_android/rustls-platform-verifier/` (no prebuilt AAR or third-party Maven archive, and no `scanignore`).
 5. Optional: capture clean device screenshots and place them under `fastlane/metadata/android/en-US/images/phoneScreenshots/` before the next release tag.
 6. After F-Droid publishes `https://f-droid.org/packages/net.dmsg.android/`, enable the F-Droid badge/link on `dmsg.net`.

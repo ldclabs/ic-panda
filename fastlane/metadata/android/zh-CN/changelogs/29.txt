@@ -1,0 +1,2 @@
+- 将 Android 端 rustls-platform-verifier 的 JVM 组件改为从上游 Kotlin 源码（v/0.7.1）本地编译，不再下载 GitHub Maven 预编译 AAR。
+- 移除自定义 GitHub Maven 仓库与 F-Droid scanignore 豁免，继续保持严格的 Gradle 依赖校验与 arm64-v8a 可复现构建。

@@ -2,6 +2,25 @@
 
 The app version and build number are set in [app/build.gradle.kts](app/build.gradle.kts).
 
+## 2.2.6
+
+### Build 29 — 2026-12-17
+
+- Compile the JVM half of `rustls-platform-verifier` directly from vendored
+  upstream Kotlin source (`src/dmsg_android/rustls-platform-verifier/`, pinned
+  to `rustls/rustls-platform-verifier` tag `v/0.7.1`, commit
+  `252e25161a91af476cbea620e29d277592d27ec7`, matching
+  `rustls-platform-verifier-android 0.2.0`) instead of downloading a prebuilt
+  AAR from the upstream GitHub Maven archive.
+- Remove the third-party `raw.githubusercontent.com/rustls/...` Maven repository
+  from `settings.gradle.kts`, drop the prebuilt `org.rustls` AAR/POM entries
+  from `gradle.lockfile` and `verification-metadata.xml`, and enforce source-only
+  `rustls-platform-verifier` alignment in `app/build.gradle.kts` and
+  `sync-fdroid-metadata.py`.
+- Simplify the F-Droid build recipe (`net.dmsg.android.yml.in`) by removing
+  `scanignore` and `settings.gradle.kts` checksum workarounds and adopting the
+  trimmed Debian Trixie `sudo` package set requested in F-Droid review.
+
 ## 2.2.5
 
 ### Build 28 — 2026-12-16

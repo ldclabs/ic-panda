@@ -75,8 +75,8 @@ android {
         applicationId = "net.dmsg.android"
         minSdk = 31
         targetSdk = 36
-        versionCode = 28
-        versionName = "2.2.5"
+        versionCode = 29
+        versionName = "2.2.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GOOGLE_CONFIG", quoted(""))
         ndk { abiFilters += requestedAbis }
@@ -197,14 +197,22 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("net.java.dev.jna:jna:5.18.1@aar")
-    // The upstream README still shows the former group in one example. Use
-    // the published POM coordinates and the JVM version selected by Cargo.
+    // Built from vendored upstream Kotlin source in :rustls-platform-verifier;
+    // verify its pinned version matches rustls-platform-verifier-android in Cargo.lock.
     val rustlsAndroidVersion = providers.fileContents(rootProject.layout.projectDirectory.file("../../Cargo.lock"))
         .asText.map { lock ->
             Regex("name = \"rustls-platform-verifier-android\"\\s+version = \"([^\"]+)\"")
                 .find(lock)?.groupValues?.get(1) ?: error("rustls Android component missing from Cargo.lock")
         }
-    implementation("org.rustls:rustls-platform-verifier:${rustlsAndroidVersion.get()}")
+    val vendoredRustlsVersion = providers.fileContents(rootProject.layout.projectDirectory.file("rustls-platform-verifier/README.md"))
+        .asText.map { readme ->
+            Regex("`rustls-platform-verifier-android\\s+([^`]+)`")
+                .find(readme)?.groupValues?.get(1) ?: error("Vendored rustls-platform-verifier version pin missing from README.md")
+        }
+    require(rustlsAndroidVersion.get() == vendoredRustlsVersion.get()) {
+        "Vendored :rustls-platform-verifier (${vendoredRustlsVersion.get()}) does not match Cargo.lock (${rustlsAndroidVersion.get()})"
+    }
+    implementation(project(":rustls-platform-verifier"))
     if (includeGms) {
         file("gms-dependencies.txt").readLines()
             .map(String::trim)
