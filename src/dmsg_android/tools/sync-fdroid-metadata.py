@@ -19,6 +19,16 @@ RECIPE = ANDROID / "fdroid/net.dmsg.android.yml.in"
 RUST_TOOLCHAIN = ROOT / "rust-toolchain.toml"
 BUILD_CORE = ROOT / "scripts/android/build-core.py"
 DIRECT_SIGNING = ROOT / "scripts/android/direct-signing.json"
+VERIFICATION_METADATA = ANDROID / "gradle/verification-metadata.xml"
+GRADLE_LOCKFILE = ANDROID / "app/gradle.lockfile"
+
+PROPRIETARY_MAVEN_PREFIXES = (
+    "com.google.firebase:",
+    "com.google.android.gms:",
+    "com.google.android.play:",
+    "com.android.billingclient:",
+    "androidx.credentials:credentials-play-services-auth:",
+)
 
 LOCALE_MAP = {
     "values": "en-US",
@@ -148,6 +158,53 @@ def verify_recipe_pins(
         raise SystemExit("F-Droid recipe Binaries asset does not match scripts/android/direct-signing.json.")
 
 
+def verify_gradle_dependencies(verification_xml: str, lockfile_text: str) -> None:
+    root = ET.fromstring(verification_xml)
+    ns = {"v": "https://schema.gradle.org/dependency-verification"}
+    aapt2_count = 0
+    for comp in root.findall(".//v:component", ns):
+        group = comp.attrib.get("group", "")
+        name = comp.attrib.get("name", "")
+        version = comp.attrib.get("version", "")
+        artifacts = {art.attrib.get("name", ""): art for art in comp.findall("v:artifact", ns)}
+        if group == "com.android.tools.build" and name == "aapt2":
+            aapt2_count += 1
+            for platform in ("osx", "linux"):
+                expected_jar = f"aapt2-{version}-{platform}.jar"
+                art = artifacts.get(expected_jar)
+                sha = art.find("v:sha256", ns) if art is not None else None
+                val = sha.attrib.get("value", "") if sha is not None else ""
+                if not re.fullmatch(r"[0-9a-f]{64}", val):
+                    raise SystemExit(
+                        f"gradle/verification-metadata.xml is missing a valid sha256 for {expected_jar} "
+                        f"({group}:{name}:{version})."
+                    )
+        for art_name in artifacts:
+            if art_name.endswith("-osx.jar"):
+                linux_name = art_name[:-len("-osx.jar")] + "-linux.jar"
+                if linux_name not in artifacts:
+                    raise SystemExit(
+                        f"gradle/verification-metadata.xml lists {art_name} without {linux_name} "
+                        f"({group}:{name}:{version})."
+                    )
+    if aapt2_count == 0:
+        raise SystemExit("gradle/verification-metadata.xml is missing com.android.tools.build:aapt2 entries.")
+
+    foss_configs = {"productionNoneReleaseCompileClasspath", "productionNoneReleaseRuntimeClasspath"}
+    foss_count = 0
+    for line in lockfile_text.splitlines():
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        coord, configs_raw = line.split("=", 1)
+        configs = set(configs_raw.split(","))
+        if configs & foss_configs:
+            foss_count += 1
+            if coord.startswith(PROPRIETARY_MAVEN_PREFIXES):
+                raise SystemExit(f"Proprietary dependency leaked into productionNoneRelease lockfile: {coord}")
+    if foss_count == 0:
+        raise SystemExit("app/gradle.lockfile has no productionNoneRelease classpath entries.")
+
+
 def release_recipe(revision: str) -> str:
     # A recovery publish can build a newer main commit than the original tag.
     # Read the template and all pinned inputs from the exact APK source.
@@ -172,6 +229,10 @@ def release_recipe(revision: str) -> str:
         git("show", f"{commit}:rust-toolchain.toml"),
         git("show", f"{commit}:scripts/android/build-core.py"),
         git("show", f"{commit}:scripts/android/direct-signing.json"),
+    )
+    verify_gradle_dependencies(
+        git("show", f"{commit}:src/dmsg_android/gradle/verification-metadata.xml"),
+        git("show", f"{commit}:src/dmsg_android/app/gradle.lockfile"),
     )
     return template.format(version=version, code=version_code(gradle), commit=commit)
 
@@ -239,6 +300,10 @@ def main() -> int:
         RUST_TOOLCHAIN.read_text(encoding="utf-8"),
         BUILD_CORE.read_text(encoding="utf-8"),
         DIRECT_SIGNING.read_text(encoding="utf-8"),
+    )
+    verify_gradle_dependencies(
+        VERIFICATION_METADATA.read_text(encoding="utf-8"),
+        GRADLE_LOCKFILE.read_text(encoding="utf-8"),
     )
     if args.check:
         errors = []
