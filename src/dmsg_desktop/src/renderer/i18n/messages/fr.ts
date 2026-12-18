@@ -451,6 +451,7 @@ export default {
     backupHint: '{n} version(s), {size}, chiffrées telles quelles. Elles vont au relais sous ce compte ; rien n’est supprimé d’un côté ou de l’autre, et rien n’est jamais envoyé sans cette étape.',
     cloudRoom: 'Espace en ligne : {used} utilisés sur {limit}',
     cloudRoomUnknown: 'L’espace en ligne n’est pas connu pour l’instant',
+    cloudAccountRoom: 'Compte entier : {used} utilisés sur {limit}, messages, e-mails, liens et fichiers des canaux compris',
     backupStarted: 'Sauvegarde lancée ; elle continue en arrière-plan',
     backupSkipped: '{n} ignorée(s) : déjà sauvegardée, en cours, trop volumineuse ou absente de cet appareil',
     cancelBackup: 'Annuler la sauvegarde',

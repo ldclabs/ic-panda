@@ -443,6 +443,7 @@ export default {
     "backupHint": "{n} 個版本，共 {size}，以現有密文上傳到本帳戶的中繼；兩邊都不會刪除任何東西，沒有這一步也不會有任何上傳。",
     "cloudRoom": "雲端空間：已用 {used}，共 {limit}",
     "cloudRoomUnknown": "當前無法得知雲端空間",
+    "cloudAccountRoom": "整個帳戶已用 {used}，共 {limit}，訊息、郵件、連結和頻道檔案也計入其中",
     "backupStarted": "備份已開始，將在背景繼續",
     "backupSkipped": "跳過 {n} 個：已備份、進行中、超過上限或不在本機",
     "cancelBackup": "取消備份",

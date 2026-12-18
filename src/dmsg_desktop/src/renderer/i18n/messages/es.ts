@@ -451,6 +451,7 @@ export default {
     backupHint: '{n} versión(es), {size}, cifradas tal como están. Van al relé con esta cuenta; no se borra nada en ningún lado, y nunca se sube nada sin este paso.',
     cloudRoom: 'Espacio en la nube: {used} usados de {limit}',
     cloudRoomUnknown: 'Ahora no se conoce el espacio de la nube',
+    cloudAccountRoom: 'Toda la cuenta: {used} de {limit} en uso, incluidos mensajes, correo, enlaces y archivos de canales',
     backupStarted: 'Copia iniciada; continúa en segundo plano',
     backupSkipped: '{n} omitida(s): ya copiada, en curso, demasiado grande o no está en este dispositivo',
     cancelBackup: 'Cancelar la copia',

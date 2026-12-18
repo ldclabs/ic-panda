@@ -124,6 +124,18 @@ export async function filesFlow({ app, main, shots, methods, hold, waitFor, call
   await main.screenshot({ path: join(shots, 'files-membership-usage.png'), animations: 'disabled' })
   await go('/files/cloud')
   await main.getByTestId('files-cloud').waitFor()
+  // The relay's figure is the whole account's; it stands apart from the backups' own bytes.
+  await main.getByTestId('files-cloud-room').waitFor()
+  assert.match(await main.getByTestId('files-cloud-room').innerText(), /^Whole account: .+ of .+ used, including messages/)
+  await main.screenshot({ path: join(shots, 'files-cloud-usage.png'), animations: 'disabled' })
+  for (const [locale, appearance, width] of [['zh', 'dark', 1180], ['ar', 'dark', 1180], ['fr', 'light', 760]]) {
+    await window.evaluate((window, width) => window.setContentSize(width, 760), width)
+    await main.evaluate(async ([locale, appearance]) => { await window.dmsg.setLocale(locale); await window.dmsg.setAppearance(appearance) }, [locale, appearance])
+    await main.getByTestId('files-cloud-room').waitFor()
+    await main.screenshot({ path: join(shots, `files-cloud-usage-${locale}-${appearance}-${width}.png`), animations: 'disabled' })
+  }
+  await window.evaluate(window => window.setContentSize(1180, 760))
+  await main.evaluate(async () => { await window.dmsg.setLocale('en'); await window.dmsg.setAppearance('light') })
   await go('/files')
   await main.getByTestId('files-list').waitFor()
   assert.equal(calls.some(call => call.method.startsWith('files/storage')), false)

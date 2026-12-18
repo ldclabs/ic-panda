@@ -443,6 +443,7 @@ export default {
     "backupHint": "Versi {n}, {size}, disulitkan sebagaimana adanya. Mereka pergi ke geganti di bawah akaun ini; tiada apa-apa yang dipadamkan pada kedua-dua belah pihak, dan tiada apa-apa yang pernah dimuat naik tanpa langkah ini.",
     "cloudRoom": "Bilik awan: {used} digunakan daripada {limit}",
     "cloudRoomUnknown": "Bilik awan tidak diketahui sekarang",
+    "cloudAccountRoom": "Seluruh akaun: {used} daripada {limit} digunakan, termasuk mesej, mel, pautan dan fail saluran",
     "backupStarted": "Sandaran dimulakan; ia berterusan di latar belakang",
     "backupSkipped": "{n} dilangkau: sudah disandarkan, sedang diproses, terlalu besar atau tidak pada peranti ini",
     "cancelBackup": "Batalkan sandaran",

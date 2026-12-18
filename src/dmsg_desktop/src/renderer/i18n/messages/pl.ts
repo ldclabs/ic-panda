@@ -443,6 +443,7 @@ export default {
     "backupHint": "Wersje {n}, {size}, zaszyfrowane w obecnej postaci. W ramach tego konta trafiają do sztafety; nic nie jest usuwane po żadnej ze stron i nic nie jest nigdy przesyłane bez tego kroku.",
     "cloudRoom": "Pokój w chmurze: {used} używany z {limit}",
     "cloudRoomUnknown": "Pokój chmur nie jest w tej chwili znany",
+    "cloudAccountRoom": "Całe konto: zajęte {used} z {limit}, w tym wiadomości, poczta, linki i pliki kanałów",
     "backupStarted": "Rozpoczęto tworzenie kopii zapasowej; to trwa w tle",
     "backupSkipped": "Pominięto: {n}. Kopia już istnieje, operacja trwa, plik jest za duży lub nie ma go na tym urządzeniu.",
     "cancelBackup": "Anuluj tworzenie kopii zapasowej",

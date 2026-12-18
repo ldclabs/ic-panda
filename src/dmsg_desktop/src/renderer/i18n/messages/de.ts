@@ -443,6 +443,7 @@ export default {
     "backupHint": "{n}-Version(en), {size}, verschlüsselt wie sie sind. Sie gehen unter diesem Konto zur Staffel; Ohne diesen Schritt wird auf beiden Seiten nichts gelöscht und nichts hochgeladen.",
     "cloudRoom": "Cloud-Raum: {used} verwendet von {limit}",
     "cloudRoomUnknown": "Der Raum der Wolke ist derzeit nicht bekannt",
+    "cloudAccountRoom": "Gesamtes Konto: {used} von {limit} belegt, einschließlich Nachrichten, E-Mails, Links und Kanaldateien",
     "backupStarted": "Sicherung gestartet; es läuft im Hintergrund weiter",
     "backupSkipped": "{n} übersprungen: bereits gesichert, in Betrieb, zu groß oder nicht auf diesem Gerät",
     "cancelBackup": "Brechen Sie die Sicherung ab",

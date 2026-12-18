@@ -75,10 +75,11 @@
     <div class="min-w-0 flex-1">
       <h2 class="text-title-3 font-semibold">{t('cloudBackups')}</h2>
       {#if usage}
-        <p class="text-callout text-muted">
-          {t('cloudUsageLine', { backups: usage.backups, bytes: storageSize(usage.backup_bytes) })}
-          {#if usage.storage_limit}· {t('cloudRoom', { used: storageSize(usage.reserved + usage.committed), limit: storageSize(usage.storage_limit) })}{/if}
-        </p>
+        <p class="text-callout text-muted">{t('cloudUsageLine', { backups: usage.backups, bytes: storageSize(usage.backup_bytes) })}</p>
+        <!-- The relay's figure is the whole account's, not the backups': keep them apart. -->
+        {#if usage.storage_limit}
+          <p class="text-callout text-muted" data-testid="files-cloud-room">{t('cloudAccountRoom', { used: storageSize(usage.reserved + usage.committed), limit: storageSize(usage.storage_limit) })}</p>
+        {/if}
         {#if usage.status === 'over_limit'}
           <p class="mt-0.5 text-callout text-warn" data-testid="files-cloud-over">
             {t('overLimit')} <a class="font-medium underline underline-offset-2" href="#/plan">{t('openPlan')}</a>

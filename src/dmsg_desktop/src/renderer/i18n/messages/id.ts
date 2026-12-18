@@ -443,6 +443,7 @@ export default {
     "backupHint": "Versi {n}, {size}, dienkripsi apa adanya. Mereka pergi ke relay di bawah akun ini; tidak ada yang dihapus di kedua sisi, dan tidak ada yang diunggah tanpa langkah ini.",
     "cloudRoom": "Ruang cloud: {used} digunakan dari {limit}",
     "cloudRoomUnknown": "Ruang awan tidak diketahui saat ini",
+    "cloudAccountRoom": "Seluruh akun: {used} dari {limit} terpakai, termasuk pesan, email, tautan, dan file kanal",
     "backupStarted": "Pencadangan dimulai; itu berlanjut di latar belakang",
     "backupSkipped": "{n} dilewati: sudah dicadangkan, sedang diproses, terlalu besar atau tidak pada perangkat ini",
     "cancelBackup": "Batalkan pencadangan",

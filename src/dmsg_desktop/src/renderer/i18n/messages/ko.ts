@@ -443,6 +443,7 @@ export default {
     "backupHint": "{n} 버전, {size}는 그대로 암호화됩니다. 그들은 이 계정으로 릴레이로 이동합니다. 이 단계 없이는 어느 쪽에서도 삭제되지 않으며 아무것도 업로드되지 않습니다.",
     "cloudRoom": "클라우드 룸: {limit}의 사용되는 {used}",
     "cloudRoomUnknown": "구름의 방은 지금은 알 수 없다",
+    "cloudAccountRoom": "계정 전체: {limit} 중 {used} 사용 중(메시지, 메일, 링크, 채널 파일 포함)",
     "backupStarted": "백업이 시작되었습니다. 백그라운드에서 계속됩니다",
     "backupSkipped": "{n} 건너뛰기: 이미 백업되었거나 진행 중이거나 너무 크거나 이 기기에 없음",
     "cancelBackup": "백업 취소",

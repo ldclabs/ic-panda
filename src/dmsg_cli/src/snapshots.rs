@@ -90,6 +90,8 @@ pub(crate) fn invalidates(method: &str) -> &'static [Kind] {
         | "plan/stripe_sync" => &[Kind::Plan, Kind::Usage],
         "handle/reconcile" | "handle/transfer_commit" => &[Kind::Handles],
         "files/storage_action" => &[Kind::Storage, Kind::Usage],
+        // The relay frees the space in background cleanup; the next read asks it again.
+        "files/cloud_delete" => &[Kind::Usage],
         _ => &[],
     }
 }
@@ -107,6 +109,7 @@ fn owner_writes_invalidate_the_views_that_display_them() {
         ("device/key_register", Kind::HardwareSecurity),
         ("device/key_retire", Kind::HardwareSecurity),
         ("device/key_approve", Kind::HardwareSecurity),
+        ("files/cloud_delete", Kind::Usage),
     ] {
         assert!(invalidates(method).contains(&kind), "{method}");
     }

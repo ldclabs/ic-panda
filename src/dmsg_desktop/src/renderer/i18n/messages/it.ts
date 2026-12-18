@@ -443,6 +443,7 @@ export default {
     "backupHint": "Versioni {n}, {size}, crittografate così come sono. Vanno al relè con questo account; nulla viene eliminato su entrambi i lati e nulla viene mai caricato senza questo passaggio.",
     "cloudRoom": "Stanza nuvola: {used} utilizzata da {limit}",
     "cloudRoomUnknown": "La stanza della nuvola non è nota al momento",
+    "cloudAccountRoom": "Intero account: {used} usati su {limit}, inclusi messaggi, posta, link e file dei canali",
     "backupStarted": "Backup avviato; continua in sottofondo",
     "backupSkipped": "{n} saltato: già sottoposto a backup, in corso, troppo grande o non presente su questo dispositivo",
     "cancelBackup": "Annulla il backup",

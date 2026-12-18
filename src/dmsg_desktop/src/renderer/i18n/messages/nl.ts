@@ -443,6 +443,7 @@ export default {
     "backupHint": "{n} versie(s), {size}, versleuteld zoals ze zijn. Ze gaan naar het estafette onder dit account; aan beide kanten wordt niets verwijderd en zonder deze stap wordt er nooit iets geüpload.",
     "cloudRoom": "Wolkenruimte: {used} gebruikt van {limit}",
     "cloudRoomUnknown": "De ruimte van de wolk is momenteel niet bekend",
+    "cloudAccountRoom": "Hele account: {used} van {limit} in gebruik, inclusief berichten, mail, links en kanaalbestanden",
     "backupStarted": "Back-up gestart; het gaat door op de achtergrond",
     "backupSkipped": "Overgeslagen: {n}. Er is al een back-up, de taak loopt nog, het bestand is te groot of ontbreekt op dit apparaat.",
     "cancelBackup": "Annuleer de back-up",

@@ -443,6 +443,7 @@ export default {
     "backupHint": "(Các) phiên bản {n}, {size}, được mã hóa như hiện tại. Họ đi tiếp sức theo tài khoản này; không có gì bị xóa ở cả hai bên và không có gì được tải lên mà không có bước này.",
     "cloudRoom": "Phòng đám mây: {used} được sử dụng của {limit}",
     "cloudRoomUnknown": "Phòng của đám mây hiện chưa được biết đến",
+    "cloudAccountRoom": "Toàn bộ tài khoản: đã dùng {used} trên {limit}, gồm tin nhắn, thư, liên kết và tệp kênh",
     "backupStarted": "Đã bắt đầu sao lưu; nó tiếp tục ở chế độ nền",
     "backupSkipped": "{n} bị bỏ qua: đã được sao lưu, đang xử lý, quá lớn hoặc không có trên thiết bị này",
     "cancelBackup": "Hủy sao lưu",

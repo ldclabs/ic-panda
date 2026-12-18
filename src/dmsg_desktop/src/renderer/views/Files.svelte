@@ -837,6 +837,8 @@
   const refreshCloud = () => attempt(async () => {
     await call('files/cloud_refresh')
     if (scope === 'cloud') await reload()
+    // An explicit refresh asks the relay for the account's space too, past the display cache.
+    if (scope === 'cloud') await refreshCloudUsage('fresh')
   }, undefined, e => { if (scope === 'cloud') error = errorText(e) })
   const fetchBackup = (upload: string, folder: string | null) => attempt(() => call('files/cloud_fetch', { upload_id: upload, folder, background: true }), () => t('transferQueued'))
   const verifyBackup = (upload: string) =>
@@ -849,6 +851,7 @@
       if (!deletingCloud) return
       await call('files/cloud_delete', { upload_ids: deletingCloud })
       deletingCloud = null
+      void refreshCloudUsage()
     }, t('cloudDeleted'))
   /** A cancelled backup leaves its card at once; the daemon keeps the version on this device. */
   const cancelBackup = (job: Job) =>

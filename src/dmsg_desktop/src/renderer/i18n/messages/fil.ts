@@ -443,6 +443,7 @@ export default {
     "backupHint": "{n} (mga) bersyon, {size}, naka-encrypt kung ano ang mga ito. Pumunta sila sa relay sa ilalim ng account na ito; walang tinatanggal sa magkabilang panig, at walang ina-upload nang walang hakbang na ito.",
     "cloudRoom": "Cloud room: {used} ginamit ng {limit}",
     "cloudRoomUnknown": "Ang silid ng ulap ay hindi kilala sa ngayon",
+    "cloudAccountRoom": "Buong account: {used} sa {limit} ang nagamit, kasama ang mga mensahe, mail, link at file ng channel",
     "backupStarted": "Nagsimula ang backup; nagpapatuloy ito sa background",
     "backupSkipped": "{n} ay nilaktawan: naka-back up na, nasa flight, masyadong malaki o wala sa device na ito",
     "cancelBackup": "Kanselahin ang backup",
