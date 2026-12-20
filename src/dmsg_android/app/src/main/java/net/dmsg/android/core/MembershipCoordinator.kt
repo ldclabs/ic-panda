@@ -17,9 +17,13 @@ internal fun ReadState<MembershipPlan>.verifiedPlan(now: ULong): MembershipPlan?
 
 data class PlanBenefit(val tier: String, val limits: PlanLimits, val backupFile: ULong, val requests: ULong)
 data class MembershipCatalog(val plans: List<PlanBenefit>)
+internal fun JsonObject.currentStorageLimit(): ULong? = if (text("status") == "unknown") null else unsigned("storage_limit")
+
 data class MembershipCloudUsage(val committed: ULong, val reserved: ULong, val limit: ULong?, val channels: ULong?, val channelLimit: ULong?) {
     val used: ULong get() = if (ULong.MAX_VALUE - committed < reserved) ULong.MAX_VALUE else committed + reserved
     val remaining: ULong? get() = limit?.let { if (committed >= it || reserved >= it - committed) 0uL else it - committed - reserved }
+    fun displaying(report: CloudStorageBreakdown?) = if (report == null) this else
+        copy(committed = report.committed, reserved = report.reserved, limit = report.storageLimit)
 }
 data class MembershipExecutionUsage(val month: UInt, val allowed: ULong, val charged: ULong, val remaining: ULong, val validUntil: ULong)
 data class MembershipUsage(val cloud: MembershipCloudUsage?, val execution: MembershipExecutionUsage?, val cloudError: String?, val executionError: String?)
@@ -67,7 +71,7 @@ data class CloudStorageBreakdown(
             .mapIndexed { index, (kind, bytes) -> Triple(index, kind, bytes) }
             .sortedWith(compareByDescending<Triple<Int, CloudBreakdownKind, ULong>> { it.third }.thenBy { it.first })
             .map { (_, kind, bytes) ->
-                val share = if (denominator > 0.0 && bytes > 0uL) (bytes.toDouble() / denominator).coerceIn(0.02, 1.0).toFloat() else 0f
+                val share = if (denominator > 0.0) (bytes.toDouble() / denominator).toFloat() else 0f
                 CloudBreakdownRow(kind, bytes, share)
             }
     }
@@ -89,7 +93,7 @@ fun parseMembershipCatalog(value: JsonElement): MembershipCatalog {
 }
 fun parseMembershipUsage(value: JsonElement): MembershipUsage {
     val row = value.objectValue()
-    val cloud = row["cloud"]?.takeIf { it != JsonNull }?.objectValue()?.let { MembershipCloudUsage(it.requiredUnsigned("committed"), it.requiredUnsigned("reserved"), it.unsigned("storage_limit"), it.unsigned("active_channels"), it.unsigned("channel_limit")) }
+    val cloud = row["cloud"]?.takeIf { it != JsonNull }?.objectValue()?.let { MembershipCloudUsage(it.requiredUnsigned("committed"), it.requiredUnsigned("reserved"), it.currentStorageLimit(), it.unsigned("active_channels"), it.unsigned("channel_limit")) }
     val execution = row["execution"]?.takeIf { it != JsonNull }?.objectValue()?.let {
         val month = it.requiredUnsigned("month"); check(month <= UInt.MAX_VALUE.toULong() && month % 100u in 1uL..12uL) { "INTEGRITY_FAILED" }
         val allowed = it.requiredUnsigned("allowed"); val charged = it.requiredUnsigned("charged"); val remaining = it.requiredUnsigned("remaining")
@@ -109,7 +113,7 @@ fun parseCloudStorageBreakdown(value: JsonElement): CloudStorageBreakdown {
     return CloudStorageBreakdown(
         reserved = row.requiredUnsigned("reserved"),
         committed = row.requiredUnsigned("committed"),
-        storageLimit = row.unsigned("storage_limit"),
+        storageLimit = row.currentStorageLimit(),
         available = row.unsigned("available"),
         status = row.text("status") ?: "unknown",
         backups = row.storageCategory("backups"),
@@ -181,6 +185,13 @@ fun parsePromoRedemption(value: JsonElement): PromoRedemption {
     )
 }
 
+internal fun ClientController.loadStorageBreakdown(store: ReadStore<CloudStorageBreakdown>, key: String) {
+    val request = store.begin()
+    perform({ parseCloudStorageBreakdown(it.cloudStorageBreakdown().decode()) },
+        key = key, replace = true, quiet = true, refreshSession = false,
+        onError = { store.fail(request, it) }) { store.accept(request, it) }
+}
+
 /** The entitlement, catalogue and usage have independent failures and request ownership. */
 class MembershipCoordinator(private val client: ClientController) {
     val plan = ReadStore<MembershipPlan>()
@@ -192,6 +203,7 @@ class MembershipCoordinator(private val client: ClientController) {
     fun loadPlan(force: Boolean = false) = client.display("plan", plan, ::parseMembershipPlan, force, key = "membership:plan")
     fun loadCatalog() = client.display("catalog", catalog, ::parseMembershipCatalog)
     fun loadUsage() {
+        breakdown.reset()
         val request = usage.begin()
         fun refresh(cached: MembershipUsage?) {
             client.perform({ parseMembershipUsage(it.accountUsage().decode()) }, key = "membership:usage", replace = true, quiet = true,
@@ -207,17 +219,6 @@ class MembershipCoordinator(private val client: ClientController) {
             if (cached.cloud != null || cached.execution != null) usage.refreshing(request, cached)
             refresh(cached)
         }
-    }
-    fun loadBreakdown() {
-        val request = breakdown.begin()
-        client.perform({ parseCloudStorageBreakdown(it.cloudStorageBreakdown().decode()) },
-            key = "membership:breakdown", replace = true, quiet = true,
-            onError = { breakdown.fail(request, it) }) { breakdown.accept(request, it) }
-    }
-    fun invalidateBreakdown(reloadIfLoaded: Boolean = false) {
-        val hadData = breakdown.state.value !is ReadState.Idle
-        breakdown.reset()
-        if (reloadIfLoaded && hadData) loadBreakdown()
     }
     fun editPromoCode(code: String) {
         client.activity()

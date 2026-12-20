@@ -4,24 +4,10 @@ import SwiftUI
 /// quota with the shared segmented storage bar.
 struct CloudStorageHighlightView: View {
     let title: LocalizedStringKey
-    let committed: UInt64
-    let reserved: UInt64
-    let limit: UInt64?
+    let totals: CloudStorageTotals
     var idPrefix = "storage.highlight"
 
-    private var used: UInt64 {
-        let (sum, overflow) = committed.addingReportingOverflow(reserved)
-        return overflow ? .max : sum
-    }
-
-    private var remaining: UInt64? {
-        limit.map { $0 > used ? $0 - used : 0 }
-    }
-
-    private var overLimit: Bool {
-        if let limit { return used > limit }
-        return false
-    }
+    private var overLimit: Bool { totals.limit.map { totals.used > $0 } ?? false }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -30,7 +16,7 @@ struct CloudStorageHighlightView: View {
                     .font(.headline)
                     .foregroundStyle(overLimit ? .red : Theme.forest)
                 Spacer(minLength: 8)
-                if let limit {
+                if let limit = totals.limit {
                     Text(verbatim: String.localizedStringWithFormat(String(localized: "of %@"), isolatedLimit(limit)))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -40,15 +26,15 @@ struct CloudStorageHighlightView: View {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     usedLabel
-                    if remaining != nil { availableLabel }
+                    availableLabel
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     usedLabel
-                    if remaining != nil { availableLabel }
+                    availableLabel
                 }
             }
-            if let limit, limit > 0 {
-                CloudStorageBar(used: committed, reserved: reserved, limit: limit, track: Theme.card)
+            if let limit = totals.limit, limit > 0 {
+                CloudStorageBar(used: totals.committed, reserved: totals.reserved, limit: limit, track: Theme.card)
             }
         }
         .padding(12)
@@ -59,7 +45,7 @@ struct CloudStorageHighlightView: View {
     }
 
     private var usedLabel: some View {
-        Text(verbatim: String.localizedStringWithFormat(String(localized: "%@ used"), isolatedLimit(used)))
+        Text(verbatim: String.localizedStringWithFormat(String(localized: "%@ used"), isolatedLimit(totals.used)))
             .font(.subheadline.weight(.semibold))
             .monospacedDigit()
             .accessibilityIdentifier("\(idPrefix).used")
@@ -67,7 +53,7 @@ struct CloudStorageHighlightView: View {
 
     @ViewBuilder
     private var availableLabel: some View {
-        if let remaining {
+        if let remaining = totals.remaining {
             Text(verbatim: String.localizedStringWithFormat(String(localized: "%@ available"), isolatedLimit(remaining)))
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(overLimit ? .red : Theme.forest)
@@ -78,7 +64,7 @@ struct CloudStorageHighlightView: View {
 }
 
 /// Isolates binary byte quantities (`5.1 MiB`) as LTR runs inside RTL strings.
-private func isolatedLimit(_ bytes: UInt64) -> String {
+func isolatedLimit(_ bytes: UInt64) -> String {
     "\u{2066}\(fileLimit(bytes))\u{2069}"
 }
 
@@ -114,15 +100,15 @@ struct CloudStorageBar: View {
 
 /// On-demand read-only breakdown disclosure; fetches from the relay only once expanded.
 struct CloudStorageBreakdownDisclosure: View {
+    @Binding var breakdown: CloudStorageBreakdown?
     var revision: UInt64 = 0
     var idPrefix = "storage.breakdown"
 
     @Environment(SessionModel.self) private var model
     @State private var expanded = false
-    @State private var loading = false
     @State private var error: String?
-    @State private var breakdown: CloudStorageBreakdown?
-    @State private var activeRequest = UUID()
+    @State private var activeRequest: UUID?
+    private var loading: Bool { activeRequest != nil }
 
     var body: some View {
         DisclosureGroup(isExpanded: $expanded) {
@@ -199,14 +185,13 @@ struct CloudStorageBreakdownDisclosure: View {
             }
         }
         .onChange(of: model.epoch) { _, _ in
-            activeRequest = UUID()
+            activeRequest = nil
             expanded = false
-            loading = false
             error = nil
             breakdown = nil
         }
         .onChange(of: revision) { _, _ in
-            activeRequest = UUID()
+            activeRequest = nil
             breakdown = nil
             error = nil
             if expanded {
@@ -243,7 +228,7 @@ struct CloudStorageBreakdownDisclosure: View {
                         Capsule().fill(Theme.fill)
                         Capsule()
                             .fill(warn ? Color.red : Theme.forest)
-                            .frame(width: proxy.size.width * row.share)
+                            .frame(width: max(1, proxy.size.width * row.share))
                     }
                 }
                 .frame(height: 5)
@@ -283,9 +268,8 @@ struct CloudStorageBreakdownDisclosure: View {
         let epoch = model.epoch
         let request = UUID()
         activeRequest = request
-        loading = true
         error = nil
-        defer { if activeRequest == request { loading = false } }
+        defer { if activeRequest == request { activeRequest = nil } }
         do {
             let next = try await model.cloudStorageBreakdown()
             guard activeRequest == request, epoch == model.epoch, !Task.isCancelled else { return }

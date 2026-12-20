@@ -1,5 +1,25 @@
 import Foundation
 
+/// A report carries its own quota observation. Keep its totals and rows together.
+struct CloudStorageTotals: Equatable {
+    let committed: UInt64
+    let reserved: UInt64
+    let limit: UInt64?
+
+    init(committed: UInt64, reserved: UInt64, limit: UInt64?, status: String? = nil) {
+        self.committed = committed
+        self.reserved = reserved
+        self.limit = status == "unknown" ? nil : limit
+    }
+
+    var used: UInt64 {
+        let (sum, overflow) = committed.addingReportingOverflow(reserved)
+        return overflow ? .max : sum
+    }
+
+    var remaining: UInt64? { limit.map { $0 > used ? $0 - used : 0 } }
+}
+
 /// One category in `CloudStorageBreakdown`.
 struct CloudStorageCategory: Decodable, Equatable, Sendable {
     let reserved: UInt64
@@ -51,10 +71,10 @@ struct CloudStorageBreakdown: Decodable, Equatable, Sendable {
     let cleanupErrors: UInt64
     let reconciled: Bool
 
-    var used: UInt64 {
-        let (sum, overflow) = reserved.addingReportingOverflow(committed)
-        return overflow ? .max : sum
+    var totals: CloudStorageTotals {
+        CloudStorageTotals(committed: committed, reserved: reserved, limit: storageLimit, status: status)
     }
+    var used: UInt64 { totals.used }
 
     func rows() -> [CloudBreakdownRow] {
         var entries: [(CloudBreakdownKind, UInt64)] = [
@@ -83,9 +103,7 @@ struct CloudStorageBreakdown: Decodable, Equatable, Sendable {
                 return lhs.offset < rhs.offset
             }
             .map { _, item in
-                let share = denominator > 0 && item.1 > 0
-                    ? min(1, max(0.02, Double(item.1) / denominator))
-                    : 0
+                let share = denominator > 0 ? Double(item.1) / denominator : 0
                 return CloudBreakdownRow(kind: item.0, bytes: item.1, share: share)
             }
     }

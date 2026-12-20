@@ -882,6 +882,37 @@ async fn rejected_letter_remains_editable_after_unlock_until_corrected() {
 }
 
 #[tokio::test]
+async fn invalidated_cloud_totals_are_absent_until_refreshed() {
+    use dmsg_client::cache::Kind;
+    let (engine, _dir, _) = fixture("http://127.0.0.1:9").await;
+    engine
+        .host
+        .with(|c| {
+            c.cache_save(
+                Kind::Usage,
+                "",
+                &serde_json::json!({"committed":42}),
+                dmsg_client::now_ms(),
+            )
+        })
+        .await
+        .unwrap();
+    let saved: serde_json::Value =
+        serde_json::from_str(&engine.cached_account_usage().await.unwrap().json).unwrap();
+    assert_eq!(saved["cloud"]["committed"], 42);
+    engine
+        .host
+        .with(|c| c.cache_invalidate(&[Kind::Usage]))
+        .await
+        .unwrap();
+    let next: serde_json::Value =
+        serde_json::from_str(&engine.cached_account_usage().await.unwrap().json).unwrap();
+    assert!(next["cloud"].is_null());
+    assert_eq!(next["cloud_error"], "CACHE_MISSING");
+    engine.shutdown().await.unwrap();
+}
+
+#[tokio::test]
 async fn cloud_storage_breakdown_requires_unlocked_session() {
     let (engine, _dir, _) = fixture("http://127.0.0.1:9").await;
     engine.lock_now();

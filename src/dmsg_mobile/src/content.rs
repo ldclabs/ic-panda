@@ -516,6 +516,9 @@ impl MobileEngine {
                 h.with(|c| {
                     let cloud = c
                         .cache_read(dmsg_client::cache::Kind::Usage, "")?
+                        // Explicit invalidation preserves the historical bytes on disk.
+                        // This API has no stale flag, so do not present them as current.
+                        .filter(|s| s.observed_at_ms != 0)
                         .map(|s| s.data);
                     let execution = dmsg_client::attest::cached_execution_usage(c)?;
                     Ok(json!({"cloud":cloud, "execution":execution,

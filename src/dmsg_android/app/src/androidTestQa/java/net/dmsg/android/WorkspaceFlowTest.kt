@@ -24,6 +24,7 @@ import net.dmsg.android.core.ReadState
 import net.dmsg.android.core.Route
 import net.dmsg.android.core.valueOrNull
 import net.dmsg.android.ui.DMsgApp
+import net.dmsg.android.ui.fileSize
 import net.dmsg.core.MobileEngine
 import net.dmsg.core.MobileException
 import net.dmsg.core.VaultEdit
@@ -1140,7 +1141,11 @@ class WorkspaceFlowTest {
 
     @Test fun membershipOverviewUsesTheUsageLimitAndKeepsComparisonOnItsOwnPage() {
         val membership = client.membership
-        compose.runOnIdle { client.navigation.open("account"); client.navigation.open("membership") }
+        compose.runOnIdle {
+            client.navigation.messageScope("email")
+            client.navigation.open("account")
+            client.navigation.open("membership")
+        }
         compose.waitUntil(10_000) { membership.usage.state.value !is ReadState.Idle && client.state.value.operations.none { it.startsWith("membership:") } }
         compose.runOnIdle {
             val mib = 1024uL * 1024uL
@@ -1150,15 +1155,19 @@ class WorkspaceFlowTest {
                 net.dmsg.android.core.MembershipCloudUsage(25uL * mib, 5uL * mib, 120uL * mib, 2u, 5u),
                 net.dmsg.android.core.MembershipExecutionUsage(202611u, 1u, 0u, 1u, ULong.MAX_VALUE), null, null))
         }
+        val list = compose.onNodeWithTag("membership-list")
+        list.performScrollToNode(hasTestTag("membership-storage-highlight-used"))
         val storage = compose.onNodeWithContentDescription(net.dmsg.android.platform.str(R.string.text_cloud_storage_3a75090))
         assertEquals(0.25f, storage.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo].current, 0.001f)
-        compose.onNodeWithTag("membership-storage-highlight-used").assertIsDisplayed()
-        compose.onNodeWithTag("membership-storage-highlight-available").assertIsDisplayed()
+        compose.onNodeWithTag("membership-storage-highlight-used").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("membership-storage-highlight-available").performScrollTo().assertIsDisplayed()
         assertTrue(membership.breakdown.state.value is ReadState.Idle)
-        compose.onNodeWithText("Free").assertIsDisplayed()
+        list.performScrollToNode(hasText("Free"))
+        compose.onNodeWithText("Free").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("plan-card-Free").assertDoesNotExist()
+        list.performScrollToNode(hasTestTag("membership-storage-breakdown-toggle"))
         compose.onNodeWithTag("membership-storage-breakdown-toggle").performScrollTo().performClick()
-        compose.waitUntil(10_000) { !client.isWorking("membership:breakdown") }
+        compose.waitUntil(10_000) { membership.breakdown.state.value !is ReadState.Idle && !client.isWorking("membership:breakdown") }
         compose.runOnIdle {
             val mib = 1024uL * 1024uL
             val links = 3_984_588uL
@@ -1185,11 +1194,15 @@ class WorkspaceFlowTest {
                 ),
             )
         }
+        compose.onNodeWithTag("membership-storage-highlight-used").assertTextEquals(
+            net.dmsg.android.platform.str(R.string.storage_used_format, fileSize(5_347_737uL)))
         compose.onNodeWithTag("membership-storage-breakdown-row-links").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("membership-storage-breakdown-row-email").performScrollTo().assertIsDisplayed()
         capture("qa-membership-overview")
         compose.runOnIdle { client.dark(true) }
         capture("qa-membership-overview-dark")
+        compose.onNodeWithTag("membership-storage-breakdown-row-channels").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(Route("messages"), client.navigation.state.value.current) }
     }
 
     @Test fun cloudBackupsShowHighlightedStorageAndOnDemandBreakdown() {
@@ -1202,20 +1215,19 @@ class WorkspaceFlowTest {
             client.navigation.open("files")
             client.navigation.push(Route("cloud-files"))
         }
-        compose.waitUntil(10_000) { !client.isWorking("cloud:capacity") }
+        compose.waitUntil(10_000) { client.cloudFiles.capacity.state.value !is ReadState.Idle && !client.isWorking("cloud:capacity") }
         compose.runOnIdle {
             client.cloudFiles.inventory.accept(client.cloudFiles.inventory.begin(), net.dmsg.android.core.CloudInventory(emptyList(), true, 1_793_000_100_000uL))
-            client.cloudFiles.capacity.accept(client.cloudFiles.capacity.begin(), net.dmsg.android.core.BackupCapacity(100uL * mib, 256uL * mib, links + email, 0uL, null))
-            client.membership.breakdown.reset()
+            client.cloudFiles.capacity.accept(client.cloudFiles.capacity.begin(), net.dmsg.android.core.BackupCapacity(100uL * mib, 256uL * mib, 10uL * mib, 0uL, null))
         }
-        compose.onNodeWithTag("cloud-files-storage-highlight-used").assertIsDisplayed()
-        compose.onNodeWithTag("cloud-files-storage-highlight-available").assertIsDisplayed()
-        assertTrue(client.membership.breakdown.state.value is ReadState.Idle)
-        compose.onNodeWithTag("cloud-files-storage-breakdown-toggle").performClick()
-        compose.waitUntil(10_000) { !client.isWorking("membership:breakdown") }
+        compose.onNodeWithTag("cloud-files-storage-highlight-used").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("cloud-files-storage-highlight-available").performScrollTo().assertIsDisplayed()
+        assertTrue(client.cloudFiles.breakdown.state.value is ReadState.Idle)
+        compose.onNodeWithTag("cloud-files-storage-breakdown-toggle").performScrollTo().performClick()
+        compose.waitUntil(10_000) { client.cloudFiles.breakdown.state.value !is ReadState.Idle && !client.isWorking("cloud:breakdown") }
         compose.runOnIdle {
-            client.membership.breakdown.accept(
-                client.membership.breakdown.begin(),
+            client.cloudFiles.breakdown.accept(
+                client.cloudFiles.breakdown.begin(),
                 net.dmsg.android.core.CloudStorageBreakdown(
                     reserved = 0uL,
                     committed = links + email,
@@ -1235,11 +1247,17 @@ class WorkspaceFlowTest {
                 ),
             )
         }
-        compose.onNodeWithTag("cloud-files-storage-breakdown-row-links").assertIsDisplayed()
-        compose.onNodeWithTag("cloud-files-storage-breakdown-row-email").assertIsDisplayed()
+        compose.onNodeWithTag("cloud-files-storage-highlight-used").assertTextEquals(
+            net.dmsg.android.platform.str(R.string.storage_used_format, fileSize(links + email)))
+        compose.onNodeWithTag("cloud-files-storage-breakdown-row-links").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("cloud-files-storage-breakdown-row-email").performScrollTo().assertIsDisplayed()
         capture("qa-cloud-backups-storage")
         compose.runOnIdle { client.dark(true) }
         capture("qa-cloud-backups-storage-dark")
+        compose.onNodeWithTag("cloud-files-storage-breakdown-toggle").performScrollTo().performClick()
+        compose.runOnIdle { client.cloudFiles.capacity() }
+        compose.waitUntil(10_000) { !client.isWorking("cloud:capacity") }
+        compose.runOnIdle { assertTrue(client.cloudFiles.breakdown.state.value is ReadState.Idle) }
     }
 
     @Test fun searchPrecedesScopeAndReturningKeepsTheOriginalDirectory() {

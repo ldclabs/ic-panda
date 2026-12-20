@@ -29,7 +29,8 @@ class FileLibraryTestCase: XCTestCase {
         else {
             app.buttons["files.scope.local"].tap()
             let title = ["en": "Cloud backups", "zh-Hans": "云端备份", "fr": "Sauvegardes en ligne", "ar": "النسخ السحابية"][language]!
-            app.buttons[title].tap()
+            // The system sheet may expose both the button and its label as buttons.
+            app.buttons[title].firstMatch.tap()
         }
     }
 
@@ -151,6 +152,20 @@ final class FileLibraryUITests: FileLibraryTestCase {
         app.buttons["backups.refresh"].tap()
         XCTAssertTrue(app.staticTexts["Backup list could not be refreshed"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["backup.item.fixture-backup"].exists)
+    }
+
+    func testCollapsedBreakdownCanReloadAfterBackupRefresh() {
+        let app = launch(["--ui-storage-breakdown-slow"])
+        chooseCloud(app)
+        let items = app.descendants(matching: .any)
+        let toggle = items["backups.storage-breakdown.toggle"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        toggle.tap()
+        XCTAssertTrue(items["backups.storage-breakdown.loading"].firstMatch.waitForExistence(timeout: 2))
+        toggle.tap()
+        app.buttons["backups.refresh"].tap()
+        toggle.tap()
+        XCTAssertTrue(items["backups.storage-breakdown.row.links"].firstMatch.waitForExistence(timeout: 10))
     }
 
     func testCloudStorageHighlightAndBreakdownAcrossThemesLocalesAndDynamicType() {

@@ -4,23 +4,25 @@ struct CloudBackupSection: View {
     var query = ""
     var sort = FileSort.date
     @Environment(SessionModel.self) private var model
+    @State private var breakdown: CloudStorageBreakdown?
     private var backups: [CloudBackup] { sort.backups(model.cloudBackups, query: query) }
 
     var body: some View {
         Section {
             CloudBackupStatusView()
+            if model.cloudCapacityFailed {
+                NoticeBar(text: String(localized: "Some usage could not be refreshed. Unavailable values are not zero."))
+            }
             if let capacity = model.cloudCapacity, !model.localAccount {
                 CloudStorageHighlightView(
                     title: "Account cloud storage",
-                    committed: capacity.committed,
-                    reserved: capacity.reserved,
-                    limit: capacity.storageLimit,
+                    totals: breakdown?.totals ?? capacity.totals,
                     idPrefix: "backups.storage-highlight"
                 )
                 .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-                .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
                 CloudStorageBreakdownDisclosure(
+                    breakdown: $breakdown,
                     revision: model.cloudStorageBreakdownRevision,
                     idPrefix: "backups.storage-breakdown"
                 )
@@ -80,13 +82,7 @@ struct CloudBackupStatusView: View {
                             .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading)
-                Button {
-                    Task {
-                        await model.loadCloudBackups(refresh: true)
-                        await model.loadCloudCapacity()
-                        model.cloudStorageBreakdownRevision &+= 1
-                    }
-                } label: {
+                Button { Task { await model.refreshCloudBackups() } } label: {
                     Image(systemName: "arrow.clockwise").font(.body).dynamicTypeSize(...DynamicTypeSize.xxxLarge).frame(width: 44, height: 44)
                 }.buttonStyle(.borderless).disabled(model.loadingCloudBackups)
                     .accessibilityLabel(model.cloudBackupsFailed ? "Retry" : "Refresh backup list")
@@ -210,10 +206,10 @@ struct CloudBackupDetailView: View {
             try await deleteRemote()
             #endif
             guard stamp == model.epoch, visible, !Task.isCancelled else { return }
-            await model.loadCloudBackups(refresh: true)
-            await model.loadCloudCapacity()
-            model.cloudStorageBreakdownRevision &+= 1
+            await model.refreshCloudBackups()
+            guard stamp == model.epoch, visible, !Task.isCancelled else { return }
             await model.loadFiles()
+            guard stamp == model.epoch, visible, !Task.isCancelled else { return }
             dismiss()
         } catch { if stamp == model.epoch, visible, !Task.isCancelled { failure = model.fileFailureMessage(error) } }
     }

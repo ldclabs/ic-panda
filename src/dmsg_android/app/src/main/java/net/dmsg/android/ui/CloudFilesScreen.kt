@@ -29,6 +29,7 @@ import net.dmsg.android.core.*
     val state by client.state.collectAsStateWithLifecycle()
     val inventory by client.cloudFiles.inventory.state.collectAsStateWithLifecycle()
     val capacity by client.cloudFiles.capacity.state.collectAsStateWithLifecycle()
+    val breakdown by client.cloudFiles.breakdown.state.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
     var sort by remember { mutableStateOf("date") }
     var destination by remember(selected) { mutableStateOf(emptyList<LibraryFolder>()) }
@@ -49,7 +50,6 @@ import net.dmsg.android.core.*
         IconButton(onClick = {
             client.cloudFiles.browse()
             client.cloudFiles.capacity()
-            client.membership.invalidateBreakdown(reloadIfLoaded = true)
         }, enabled = inventory !is ReadState.Loading) {
             Icon(Icons.Outlined.Refresh, str(R.string.text_refresh_backup_list_3104cef))
         }
@@ -76,10 +76,11 @@ import net.dmsg.android.core.*
                             Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    ReadFeedback(inventory, { client.cloudFiles.browse() })
+                    if (selected.isEmpty()) ReadFeedback(inventory, capacity, { client.cloudFiles.browse() }, client.cloudFiles::capacity)
+                    else ReadFeedback(inventory) { client.cloudFiles.browse() }
                     if (saved?.complete != true) Notice(str(R.string.text_the_cloud_inventory_has_not_been_fully_read_yet_an_empty_list_doe_b6ae09e))
                     if (selected.isEmpty()) {
-                        capacity.valueOrNull()?.let { room ->
+                        capacity.valueOrNull()?.displaying(breakdown.valueOrNull())?.let { room ->
                             DetailCard(Modifier.padding(vertical = 4.dp).testTag("cloud-files-storage-card")) {
                                 CloudStorageHighlightBlock(
                                     title = str(R.string.storage_account_cloud),
@@ -89,7 +90,10 @@ import net.dmsg.android.core.*
                                     testTagPrefix = "cloud-files-storage-highlight",
                                 )
                                 if (state.session?.accountKind != "local") {
-                                    CloudStorageBreakdownPanel(client, currentPage = "cloud-files", testTagPrefix = "cloud-files-storage-breakdown")
+                                    CloudStorageBreakdownPanel(client, "cloud-files", breakdown,
+                                        refreshing = capacity is ReadState.Loading,
+                                        load = { client.loadStorageBreakdown(client.cloudFiles.breakdown, "cloud:breakdown") },
+                                        testTagPrefix = "cloud-files-storage-breakdown")
                                 }
                             }
                         }

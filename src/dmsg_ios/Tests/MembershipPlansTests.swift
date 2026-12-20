@@ -73,6 +73,16 @@ final class MembershipPlansTests: XCTestCase {
         XCTAssertEqual(SubscriptionView.price("€49,99", period: nil), "€49,99")
     }
 
+    func testStorageDoesNotOfferSpaceFromAnUnverifiedPlan() throws {
+        let json = #"{"committed":40,"reserved":10,"storage_limit":90,"status":"unknown"}"#
+        let capacity = try CoreJSON.decode(FileBackupCapacity.self, from: json)
+        let usage = try CoreJSON.decode(SubscriptionView.Usage.Cloud.self, from: json)
+        XCTAssertEqual(capacity.totals.used, 50)
+        XCTAssertNil(capacity.remaining)
+        XCTAssertEqual(capacity.totals, usage.totals)
+        XCTAssertNil(usage.remaining)
+    }
+
     func testCloudStorageBreakdownDecodesAndSortsBySizeWithConditionalPendingCleanup() throws {
         let json = """
         {
@@ -96,6 +106,7 @@ final class MembershipPlansTests: XCTestCase {
         let breakdown: CloudStorageBreakdown = try CoreJSON.decode(CloudStorageBreakdown.self, from: json)
         XCTAssertEqual(breakdown.used, 5100)
         XCTAssertEqual(breakdown.available, 4900)
+        XCTAssertEqual(breakdown.totals.remaining, breakdown.available)
         XCTAssertEqual(breakdown.cleanupErrors, 1)
         XCTAssertTrue(breakdown.reconciled)
         let rows = breakdown.rows()
@@ -105,5 +116,7 @@ final class MembershipPlansTests: XCTestCase {
         )
         XCTAssertEqual(rows.map(\.bytes), [3100, 1200, 400, 400, 0, 0, 0])
         XCTAssertGreaterThan(rows[0].share, 0.6)
+        let tiny = try CoreJSON.decode(CloudStorageBreakdown.self, from: json.replacingOccurrences(of: "1200", with: "1"))
+        XCTAssertEqual(try XCTUnwrap(tiny.rows().first { $0.kind == .email }).share, 1.0 / 5100, accuracy: 0.000001)
     }
 }

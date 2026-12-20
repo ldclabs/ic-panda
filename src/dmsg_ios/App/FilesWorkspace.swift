@@ -257,12 +257,27 @@ extension SessionModel {
         return try decode(try await coreOperation { try await engine.fileBackupCapacity(operation: $0) })
     }
 
+    func refreshCloudBackups() async {
+        let current = epoch
+        await loadCloudBackups(refresh: true)
+        guard current == epoch, !Task.isCancelled else { return }
+        await loadCloudCapacity()
+    }
+
     func loadCloudCapacity() async {
         guard unlocked, !localAccount else { return }
-        let current = epoch
+        let current = epoch, request = UUID()
+        cloudCapacityRequest = request
+        defer {
+            if cloudCapacityRequest == request {
+                cloudCapacityRequest = nil
+                if current == epoch, !Task.isCancelled { cloudStorageBreakdownRevision &+= 1 }
+            }
+        }
         #if DEBUG
         if uiTesting {
             let breakdown = CloudStorageBreakdown.fixture
+            cloudCapacityFailed = false
             cloudCapacity = FileBackupCapacity(
                 backupMaxFileBytes: 100 * 1024 * 1024,
                 storageLimit: breakdown.storageLimit,
@@ -273,18 +288,23 @@ extension SessionModel {
             return
         }
         #endif
-        guard let engine else { return }
         do {
-            let next: FileBackupCapacity = try decode(try await coreOperation { try await engine.fileBackupCapacity(operation: $0) })
-            if current == epoch, !Task.isCancelled { cloudCapacity = next }
+            let next = try await fileRequestCapacity()
+            guard current == epoch, cloudCapacityRequest == request, !Task.isCancelled else { return }
+            cloudCapacity = next
+            cloudCapacityFailed = false
         } catch {
-            // Ancillary capacity read; leave backup listing usable if offline.
+            guard current == epoch, cloudCapacityRequest == request, !Task.isCancelled else { return }
+            cloudCapacityFailed = true
         }
     }
 
     func cloudStorageBreakdown() async throws -> CloudStorageBreakdown {
         #if DEBUG
         if uiTesting {
+            if ProcessInfo.processInfo.arguments.contains("--ui-storage-breakdown-slow") {
+                try await Task.sleep(for: .seconds(5))
+            }
             if ProcessInfo.processInfo.arguments.contains("--ui-storage-breakdown-error") {
                 throw MobileError.Failure(code: "UNAVAILABLE")
             }

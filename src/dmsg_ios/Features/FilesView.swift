@@ -183,9 +183,7 @@ struct FilesView: View {
             .globalSearch(store: globalSearch, query: model.filesSearch, active: searchingAll)
             .refreshable {
                 if root && model.filesScope == .cloud {
-                    await model.loadCloudBackups(refresh: true)
-                    await model.loadCloudCapacity()
-                    model.cloudStorageBreakdownRevision &+= 1
+                    await model.refreshCloudBackups()
                 } else {
                     await model.loadFiles(quiet: true)
                 }

@@ -662,7 +662,9 @@ import XCTest
         XCTAssertTrue(app.staticTexts["Storage limit"].waitForExistence(timeout: 5))
         // The row's merged element covers this label, so it is never hittable.
         for _ in 0..<5 where !app.staticTexts["Used"].exists { app.swipeUp() }
-        XCTAssertTrue(app.descendants(matching: .any)["plan.storage-highlight.used"].firstMatch.exists)
+        let used = app.descendants(matching: .any)["plan.storage-highlight.used"].firstMatch
+        XCTAssertTrue(used.exists)
+        XCTAssertTrue(used.label.contains("11 MiB"), used.label)
         XCTAssertTrue(app.descendants(matching: .any)["plan.storage-highlight.available"].firstMatch.exists)
         XCTAssertTrue(app.staticTexts["Used"].exists)
         XCTAssertTrue(app.staticTexts["Reserved for uploads"].exists)
@@ -674,8 +676,11 @@ import XCTest
         toggle.tap()
         let linksRow = app.descendants(matching: .any)["plan.storage-breakdown.row.links"].firstMatch
         let emailRow = app.descendants(matching: .any)["plan.storage-breakdown.row.email"].firstMatch
-        for _ in 0..<3 where !emailRow.isHittable { app.swipeUp() }
         XCTAssertTrue(linksRow.waitForExistence(timeout: 5))
+        // The ledger fixture is newer than the cached usage shown on entry.
+        XCTAssertTrue(used.label.contains("5.1 MiB"), used.label)
+        XCTAssertTrue(app.descendants(matching: .any)["plan.storage-highlight.available"].firstMatch.label.contains("250.9 MiB"))
+        for _ in 0..<3 where !emailRow.isHittable { app.swipeUp() }
         XCTAssertTrue(emailRow.exists)
         capture(app, "Current usage with highlighted room and storage breakdown")
     }

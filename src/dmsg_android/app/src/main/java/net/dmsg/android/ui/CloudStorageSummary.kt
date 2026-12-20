@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.dmsg.android.R
 import net.dmsg.android.core.*
-import net.dmsg.android.platform.numericExpression
 import net.dmsg.android.platform.str
 import net.dmsg.android.ui.kit.*
 
@@ -66,7 +65,7 @@ import net.dmsg.android.ui.kit.*
                 }
                 if (limit != null) {
                     Text(
-                        str(R.string.storage_of_limit_format, numericExpression(fileSize(limit))),
+                        str(R.string.storage_of_limit_format, fileSize(limit)),
                         style = MaterialTheme.typography.labelLarge.tabular(),
                     )
                 }
@@ -78,14 +77,14 @@ import net.dmsg.android.ui.kit.*
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    str(R.string.storage_used_format, numericExpression(fileSize(used))),
+                    str(R.string.storage_used_format, fileSize(used)),
                     Modifier.testTag("$testTagPrefix-used"),
                     style = MaterialTheme.typography.titleMedium.tabular(),
                     fontWeight = FontWeight.SemiBold,
                 )
                 remaining?.let { avail ->
                     Text(
-                        str(R.string.storage_available_format, numericExpression(fileSize(avail))),
+                        str(R.string.storage_available_format, fileSize(avail)),
                         Modifier.testTag("$testTagPrefix-available"),
                         style = MaterialTheme.typography.titleMedium.tabular(),
                         fontWeight = FontWeight.SemiBold,
@@ -111,11 +110,17 @@ import net.dmsg.android.ui.kit.*
 @Composable internal fun CloudStorageBreakdownPanel(
     client: ClientController,
     currentPage: String,
+    breakdown: ReadState<CloudStorageBreakdown>,
+    refreshing: Boolean,
+    load: () -> Unit,
     testTagPrefix: String = "storage-breakdown",
 ) {
     val state by client.state.collectAsStateWithLifecycle()
-    val breakdown by client.membership.breakdown.state.collectAsStateWithLifecycle()
     var expanded by remember(state.epoch) { mutableStateOf(false) }
+    // An inventory or plan refresh invalidates the old report. Read again only
+    // after the new summary has settled, and only while this panel is open.
+    val needsReport = expanded && !refreshing && breakdown is ReadState.Idle
+    LaunchedEffect(needsReport) { if (needsReport) load() }
 
     Column(Modifier.fillMaxWidth().testTag(testTagPrefix), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
@@ -123,11 +128,8 @@ import net.dmsg.android.ui.kit.*
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.small)
                 .clickable(role = Role.Button) {
-                    val next = !expanded
-                    expanded = next
-                    if (next && (breakdown is ReadState.Idle || breakdown is ReadState.Failed)) {
-                        client.membership.loadBreakdown()
-                    }
+                    expanded = !expanded
+                    if (expanded && !refreshing && breakdown is ReadState.Failed) load()
                 }
                 .heightIn(min = 48.dp)
                 .padding(horizontal = 4.dp, vertical = 8.dp)
@@ -161,8 +163,8 @@ import net.dmsg.android.ui.kit.*
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     IconButton(
-                        onClick = client.membership::loadBreakdown,
-                        enabled = breakdown !is ReadState.Loading && !state.working("membership:breakdown"),
+                        onClick = load,
+                        enabled = !refreshing && breakdown !is ReadState.Loading,
                         modifier = Modifier.testTag("$testTagPrefix-refresh"),
                     ) {
                         Icon(Icons.Outlined.Refresh, str(R.string.text_refresh_cba212b))
@@ -185,8 +187,8 @@ import net.dmsg.android.ui.kit.*
                     Box(Modifier.testTag("$testTagPrefix-error")) {
                         Notice(errorText(failureCode), warning = true) {
                             TextButton(
-                                onClick = client.membership::loadBreakdown,
-                                enabled = !state.working("membership:breakdown"),
+                                onClick = load,
+                                enabled = !refreshing && breakdown !is ReadState.Loading,
                                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onErrorContainer),
                                 modifier = Modifier.testTag("$testTagPrefix-retry"),
                             ) {
@@ -277,9 +279,8 @@ import net.dmsg.android.ui.kit.*
     val openRoute: (() -> Unit)? = routePage?.takeIf { it != currentPage }?.let { target ->
         {
             when (target) {
-                "vault" -> client.navigation.open("vault")
-                "messages" -> client.navigation.open("messages")
-                "email" -> client.navigation.messageScope("email")
+                "vault" -> client.navigation.openHome(Workspace.VAULT)
+                "messages", "email" -> client.navigation.messageScope(target)
                 else -> client.navigation.push(Route(target))
             }
         }
@@ -333,7 +334,7 @@ import net.dmsg.android.ui.kit.*
                         color = if (warn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        numericExpression(fileSize(row.bytes)),
+                        fileSize(row.bytes),
                         style = MaterialTheme.typography.titleSmall.tabular(),
                         color = when {
                             warn -> MaterialTheme.colorScheme.error

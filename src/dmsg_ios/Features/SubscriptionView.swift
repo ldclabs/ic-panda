@@ -59,7 +59,11 @@ struct SubscriptionView: View {
         struct Cloud: Decodable {
             let committed: UInt64; let reserved: UInt64; let storageLimit: UInt64?
             let activeChannels: UInt64?; let channelLimit: UInt64?
-            var remaining: UInt64? { storageLimit.map { $0 > committed && $0 - committed > reserved ? $0 - committed - reserved : 0 } }
+            var status: String? = nil
+            var totals: CloudStorageTotals {
+                CloudStorageTotals(committed: committed, reserved: reserved, limit: storageLimit, status: status)
+            }
+            var remaining: UInt64? { totals.remaining }
         }
         struct Execution: Decodable { let month: UInt32; let allowed: UInt64; let charged: UInt64; let remaining: UInt64 }
         let cloud: Cloud?; let execution: Execution?; let cloudError: String?; let executionError: String?
@@ -71,6 +75,7 @@ struct SubscriptionView: View {
     @State private var usageFailed = false
     @State private var usageLoading = false
     @State private var usageRequest = UUID()
+    @State private var breakdown: CloudStorageBreakdown?
     @State private var breakdownRevision: UInt64 = 0
     @State private var display = DisplayLoad()
     @State private var catalogueDisplay = DisplayLoad()
@@ -132,13 +137,14 @@ struct SubscriptionView: View {
             }
             Section("Usage") {
                 if usageLoading { ProgressView() }
-                if let usage, usage.cloud?.storageLimit ?? 0 > 0 { UsageSummary(usage: usage) }
-                if let cloud = usage?.cloud {
-                    LabeledContent("Used", value: fileLimit(cloud.committed))
-                    LabeledContent("Reserved for uploads", value: fileLimit(cloud.reserved))
-                    if let remaining = cloud.remaining { LabeledContent("Remaining", value: fileLimit(remaining)) }
+                if let usage, let cloud = usage.cloud {
+                    let totals = breakdown?.totals ?? cloud.totals
+                    UsageSummary(usage: usage, totals: totals)
+                    LabeledContent("Used", value: isolatedLimit(totals.used))
+                    LabeledContent("Reserved for uploads", value: isolatedLimit(totals.reserved))
+                    if let remaining = totals.remaining { LabeledContent("Remaining", value: isolatedLimit(remaining)) }
                     if !model.localAccount {
-                        CloudStorageBreakdownDisclosure(revision: breakdownRevision, idPrefix: "plan.storage-breakdown")
+                        CloudStorageBreakdownDisclosure(breakdown: $breakdown, revision: breakdownRevision, idPrefix: "plan.storage-breakdown")
                     }
                     if let used = cloud.activeChannels, let limit = cloud.channelLimit {
                         LabeledContent("Active channels", value: "\(used.formatted()) / \(limit.formatted())")
@@ -423,7 +429,6 @@ struct SubscriptionView: View {
         return formatter.string(from: components) ?? ""
     }
     private func load(force: Bool = false, reconcile: Bool = true) async {
-        if force { breakdownRevision &+= 1 }
         let request = UUID(); loadRequest = request
         loading = true; failed = false
         defer { if loadRequest == request { loading = false } }
@@ -440,6 +445,7 @@ struct SubscriptionView: View {
             if ProcessInfo.processInfo.arguments.contains("--ui-stale-subscription") {
                 usage = Usage(cloud: usage?.cloud, execution: nil, cloudError: nil, executionError: "MEMBERSHIP_STALE")
             }
+            breakdownRevision &+= 1
             return
         }
         #endif
@@ -489,7 +495,12 @@ struct SubscriptionView: View {
         guard let engine = model.engine, model.unlocked else { return }
         let epoch = model.epoch, request = UUID(); usageRequest = request
         usageLoading = true; usageFailed = false
-        defer { if usageRequest == request { usageLoading = false } }
+        defer {
+            if usageRequest == request {
+                usageLoading = false
+                if epoch == model.epoch, !Task.isCancelled { breakdownRevision &+= 1 }
+            }
+        }
         if let cached: Usage = try? model.decode(try await engine.cachedAccountUsage()),
            cached.hasContent, usageRequest == request, epoch == model.epoch, !Task.isCancelled {
             usage = cached
@@ -510,18 +521,11 @@ struct SubscriptionView: View {
 /// conversations and execution units as gauges. The exact figures follow as rows.
 private struct UsageSummary: View {
     let usage: SubscriptionView.Usage
+    let totals: CloudStorageTotals
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if let cloud = usage.cloud, let limit = cloud.storageLimit {
-                CloudStorageHighlightView(
-                    title: "Cloud storage",
-                    committed: cloud.committed,
-                    reserved: cloud.reserved,
-                    limit: limit,
-                    idPrefix: "plan.storage-highlight"
-                )
-            }
+            CloudStorageHighlightView(title: "Cloud storage", totals: totals, idPrefix: "plan.storage-highlight")
             HStack(alignment: .top, spacing: 16) {
                 if let used = usage.cloud?.activeChannels, let limit = usage.cloud?.channelLimit, limit > 0 {
                     meter("Active channels", used: used, limit: limit)

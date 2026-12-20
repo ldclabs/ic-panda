@@ -78,10 +78,12 @@ struct FileBackupCapacity: Decodable {
     let reserved: UInt64
     /// Active file request links the plan allows; absent while the entitlement is unknown.
     var fileRequestLimit: UInt64? = nil
+    var status: String? = nil
 
-    var remaining: UInt64? {
-        storageLimit.map { $0 > committed && $0 - committed > reserved ? $0 - committed - reserved : 0 }
+    var totals: CloudStorageTotals {
+        CloudStorageTotals(committed: committed, reserved: reserved, limit: storageLimit, status: status)
     }
+    var remaining: UInt64? { totals.remaining }
 }
 
 func fileSize(_ bytes: UInt64) -> String {

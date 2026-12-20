@@ -42,6 +42,7 @@ import net.dmsg.android.platform.numericExpression
     val plan by membership.plan.state.collectAsStateWithLifecycle()
     val catalog by membership.catalog.state.collectAsStateWithLifecycle()
     val usage by membership.usage.state.collectAsStateWithLifecycle()
+    val breakdown by membership.breakdown.state.collectAsStateWithLifecycle()
     val state by client.state.collectAsStateWithLifecycle()
     val now = rememberDeadlineClock(plan.valueOrNull()?.lease, usage.valueOrNull()?.execution?.validUntil)
     LaunchedEffect(state.epoch, comparison) {
@@ -91,7 +92,7 @@ import net.dmsg.android.platform.numericExpression
                             if (current != null) Text(tier ?: str(R.string.text_status_needs_updating_1842722),
                                 style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
                         }
-                        IconButton(onClick = { membership.loadPlan(true); membership.loadUsage(); membership.invalidateBreakdown(reloadIfLoaded = true) }, enabled = !state.working("membership:plan") && !state.working("membership:usage")) {
+                        IconButton(onClick = { membership.loadPlan(true); membership.loadUsage() }, enabled = !state.working("membership:plan") && !state.working("membership:usage")) {
                             Icon(Icons.Outlined.Refresh, str(R.string.text_refresh_membership_5fe7c8a))
                         }
                     }
@@ -122,7 +123,7 @@ import net.dmsg.android.platform.numericExpression
                     Text(str(R.string.text_usage_ec3a2e3), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                     ReadFeedback(usage, membership::loadUsage)
                     val counts = usage.valueOrNull()
-                    counts?.cloud?.let { cloud ->
+                    counts?.cloud?.displaying(breakdown.valueOrNull())?.let { cloud ->
                         val limit = cloud.limit
                         CloudStorageHighlightBlock(
                             title = str(R.string.text_cloud_storage_3a75090),
@@ -131,11 +132,14 @@ import net.dmsg.android.platform.numericExpression
                             limit = limit,
                             testTagPrefix = "membership-storage-highlight",
                         )
-                        LabelValue(str(R.string.text_used_20c05e4), if (limit == null) fileSize(cloud.committed) else numericExpression(fileSize(cloud.committed) + " / " + fileSize(limit)))
+                        LabelValue(str(R.string.text_used_20c05e4), if (limit == null) fileSize(cloud.used) else numericExpression(fileSize(cloud.used) + " / " + fileSize(limit)))
                         LabelValue(str(R.string.text_reserved_for_uploads_c224c25), fileSize(cloud.reserved))
                         LabelValue(str(R.string.text_remaining_storage_78b2855), cloud.remaining?.let(::fileSize) ?: str(R.string.text_unavailable_4ae32d2))
                         if (state.session?.accountKind != "local") {
-                            CloudStorageBreakdownPanel(client, currentPage = "membership", testTagPrefix = "membership-storage-breakdown")
+                            CloudStorageBreakdownPanel(client, "membership", breakdown,
+                                refreshing = usage is ReadState.Loading || plan is ReadState.Loading,
+                                load = { client.loadStorageBreakdown(membership.breakdown, "membership:breakdown") },
+                                testTagPrefix = "membership-storage-breakdown")
                         }
                         HorizontalDivider()
                         val active = cloud.channels?.let(::localizedNumber)

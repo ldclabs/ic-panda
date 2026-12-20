@@ -150,6 +150,8 @@ final class SessionModel {
     var cloudBackupsComplete = false
     var cloudBackupsError: String?
     var cloudCapacity: FileBackupCapacity?
+    var cloudCapacityRequest: UUID?
+    var cloudCapacityFailed = false
     var cloudStorageBreakdownRevision: UInt64 = 0
     var filesQueryKey: String { [filesFolder, filesSearch, filesFavoritesOnly ? "1" : "0", filesTag].joined(separator: "\u{0}") }
     var filesQueryIsCurrent: Bool { filesQuery == filesQueryKey }

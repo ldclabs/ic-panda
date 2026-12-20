@@ -53,8 +53,9 @@ class WorkspaceNavigation {
         else push(Route(page))
     }
 
-    fun openAccountHome() {
-        val workspace = Workspace.ACCOUNT
+    fun openAccountHome() = openHome(Workspace.ACCOUNT)
+
+    fun openHome(workspace: Workspace) {
         val state = mutable.value
         mutable.value = state.copy(workspace = workspace, stacks = state.stacks + (workspace to listOf(Route(workspace.route))))
     }

@@ -16,6 +16,8 @@ data class CloudInventory(val items: List<CloudBackup>, val complete: Boolean, v
 data class BackupCapacity(val fileLimit: ULong?, val storageLimit: ULong?, val committed: ULong, val reserved: ULong, val requestLimit: ULong?) {
     val used: ULong get() = if (ULong.MAX_VALUE - committed < reserved) ULong.MAX_VALUE else committed + reserved
     val remaining: ULong? get() = storageLimit?.let { if (it > committed && it - committed > reserved) it - committed - reserved else 0uL }
+    fun displaying(report: CloudStorageBreakdown?) = if (report == null) this else
+        copy(committed = report.committed, reserved = report.reserved, storageLimit = report.storageLimit)
 }
 data class BackupAdmission(val uploads: List<String>, val skipped: List<String>) {
     val accepted get() = uploads.isNotEmpty() || skipped.isNotEmpty() && skipped.all { it in setOf("backed_up", "in_progress") }
@@ -65,7 +67,7 @@ fun parseCloudInventory(items: JsonElement, status: JsonElement): CloudInventory
     }, complete, at)
 }
 fun parseBackupCapacity(value: JsonElement): BackupCapacity = value.objectValue().let {
-    BackupCapacity(it.unsigned("backup_max_file_bytes"), it.unsigned("storage_limit"), it.requiredUnsigned("committed"), it.requiredUnsigned("reserved"), it.unsigned("file_request_limit"))
+    BackupCapacity(it.unsigned("backup_max_file_bytes"), it.currentStorageLimit(), it.requiredUnsigned("committed"), it.requiredUnsigned("reserved"), it.unsigned("file_request_limit"))
 }
 fun parseBackupAdmission(value: JsonElement): BackupAdmission = value.objectValue().let {
     BackupAdmission(it.rows("started").map { row -> row.required("upload_id") }, it.rows("skipped").map { row -> row.required("reason") })
@@ -76,6 +78,7 @@ class CloudFilesCoordinator(private val client: ClientController) {
     val inventory = ReadStore<CloudInventory> { it.complete && it.items.isEmpty() }
     val unbacked = ReadStore<List<FileDetails>> { it.isEmpty() }
     val capacity = ReadStore<BackupCapacity>()
+    val breakdown = ReadStore<CloudStorageBreakdown>()
     private val batchValue = MutableStateFlow(BackupBatch())
     val batch = batchValue.asStateFlow()
 
@@ -141,18 +144,19 @@ class CloudFilesCoordinator(private val client: ClientController) {
         }
     }
     fun capacity() {
+        breakdown.reset()
         val request = capacity.begin()
         client.perform({ core -> parseBackupCapacity(client.operation { core.fileBackupCapacity(it) }.decode()) },
             key = "cloud:capacity", replace = true, quiet = true, refreshSession = false, onError = { capacity.fail(request, it) }) { capacity.accept(request, it) }
     }
     fun delete(backup: CloudBackup, done: () -> Unit) {
         client.perform({ core -> client.operation { core.deleteBackup(backup.id, it) } }, key = "cloud:delete:${backup.id}") {
-            browse(); capacity(); client.membership.loadUsage(); client.membership.invalidateBreakdown(reloadIfLoaded = true); client.library.browse(); done()
+            browse(); capacity(); client.membership.loadUsage(); client.library.browse(); done()
         }
     }
     fun clear(retainBatch: Boolean = false) {
         client.cancelOperation("cloud:backup-batch")
         if (!retainBatch) batchValue.value = BackupBatch()
-        inventory.reset(); capacity.reset(); unbacked.reset()
+        inventory.reset(); capacity.reset(); breakdown.reset(); unbacked.reset()
     }
 }

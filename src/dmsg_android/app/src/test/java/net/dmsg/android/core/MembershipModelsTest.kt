@@ -62,6 +62,17 @@ class MembershipModelsTest {
         assertTrue(runCatching { parsePromoRedemption(Json.parseToJsonElement("""{"status":"unknown"}""")) }.isFailure)
     }
 
+    @Test fun previousLimitIsUnavailableWhilePlanIsUnknown() {
+        val cloud = Json.parseToJsonElement("""{"status":"unknown","committed":11,"reserved":2,"storage_limit":99}""")
+        val usage = parseMembershipUsage(buildJsonObject {
+            put("cloud", cloud)
+            put("execution_error", "AUTH_REQUIRED")
+        }).cloud!!
+        assertEquals(13uL, usage.used)
+        assertNull(usage.remaining)
+        assertNull(parseBackupCapacity(cloud).remaining)
+    }
+
     @Test fun cloudStorageBreakdownParsesCategoriesSortsBySizeAndHandlesPendingCleanup() {
         val sample = parseCloudStorageBreakdown(
             Json.parseToJsonElement(
@@ -105,5 +116,14 @@ class MembershipModelsTest {
         )
         assertFalse(rows.any { it.kind == CloudBreakdownKind.Other })
         assertTrue(rows.first().shareFraction > 0.6f)
+        val tiny = sample.copy(email = CloudStorageCategory(0uL, 1uL, 1uL))
+        assertEquals(1f / 5100f, tiny.rows().first { it.kind == CloudBreakdownKind.Email }.shareFraction, 0.000001f)
+        val membership = MembershipCloudUsage(80uL, 10uL, 100uL, 3uL, 5uL).displaying(sample)
+        assertEquals(5100uL, membership.used)
+        assertEquals(4900uL, membership.remaining)
+        assertEquals(3uL, membership.channels)
+        val capacity = BackupCapacity(10uL, 100uL, 80uL, 10uL, null).displaying(sample)
+        assertEquals(4900uL, capacity.remaining)
+        assertEquals(10uL, capacity.fileLimit)
     }
 }
