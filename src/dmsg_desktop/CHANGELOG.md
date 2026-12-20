@@ -6,6 +6,27 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
+## [2.2.7] - 2026-12-20
+
+- Highlight account-wide used and available cloud storage in Membership and
+  Cloud backups — separating account-wide relay quota from backup totals — and
+  add an on-demand, read-only category breakdown (`CloudStorageBreakdown`
+  collapsible across all 23 locales), backed by `dmsg_client`'s
+  `cloud_breakdown` (classifying cloud backups, share links, vault/account
+  data, email, channels, file requests, pending cleanup and cleanup errors from
+  the relay accounting ledger and inventories without channel fan-out or
+  metadata decryption).
+- Expose the read-only `files/cloud_breakdown` daemon RPC (allowlisted in
+  desktop policy) and add `--breakdown` to `dmsg files cloud usage` (documented
+  in `src/dmsg_cli/README.md`).
+- Keep cloud usage and breakdowns accurate across refreshes and deletions:
+  fence reports to the unlocked session, serialize ledger reads so late replies
+  cannot restore stale totals, include reserved uploads in used space, hide
+  unverified storage limits (including in backup confirmations via
+  `storageRoom`), invalidate and reload cached usage after deleting backups or
+  partial deletions (retrying only remaining copies), and fetch fresh usage on
+  "Refresh from the relay" instead of reusing the 60-second display cache.
+
 ## [2.2.6] - 2026-12-17
 
 - Build the Android `rustls-platform-verifier` JVM component from vendored
@@ -1469,6 +1490,9 @@ The fixes below are also part of the `1.6.1-beta.1` source tag.
 
 The first release of the dMsg client.
 
+[2.2.7]: https://github.com/ldclabs/ic-panda/compare/2.2.6...2.2.7
+[2.2.6]: https://github.com/ldclabs/ic-panda/compare/2.2.5...2.2.6
+[2.2.5]: https://github.com/ldclabs/ic-panda/compare/2.2.4...2.2.5
 [2.2.4]: https://github.com/ldclabs/ic-panda/compare/2.2.3...2.2.4
 [2.2.4-beta.1]: https://github.com/ldclabs/ic-panda/compare/2.2.3...2.2.4-beta.1
 [2.2.3]: https://github.com/ldclabs/ic-panda/compare/2.2.2...2.2.3

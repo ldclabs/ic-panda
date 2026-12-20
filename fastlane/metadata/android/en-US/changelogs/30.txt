@@ -1,0 +1,2 @@
+- Highlight account-wide used and available cloud storage in Membership and Cloud backups, with an on-demand read-only category breakdown across all 23 locales.
+- Keep cloud storage usage and breakdowns in sync across refreshes and backup deletions, include reserved uploads in used space, hide unverified storage limits, and jump directly to matching workspace lists from breakdown rows.

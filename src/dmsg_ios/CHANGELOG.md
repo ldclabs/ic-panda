@@ -5,6 +5,32 @@ independently of the desktop and CLI release. TestFlight build numbers are
 tracked separately. Build and device-test evidence is recorded in
 [`VALIDATION.md`](VALIDATION.md).
 
+## 2.2.7
+
+### Build 58 — 2026-12-20
+
+- Highlight account-wide used and available cloud storage in Plan & usage and
+  Cloud backups (`CloudStorageHighlightView`), and add an on-demand, read-only
+  storage category breakdown (`CloudStorageBreakdownDisclosure` with native
+  `DisclosureGroup` rows and RTL binary-unit isolation, backed by
+  `dmsg_client`'s `cloud_breakdown` and `MobileEngine::cloud_storage_breakdown`
+  via UniFFI) across all 23 locales, classifying cloud backups, share links,
+  vault/account data, email, channels, file requests, pending cleanup and
+  cleanup errors without channel fan-out or metadata decryption.
+- Keep cloud storage usage and breakdowns consistent across refreshes and
+  deletions: fence breakdown reports to the unlocked session, serialize relay
+  ledger reads so late replies cannot restore stale totals, include reserved
+  uploads in used space, hide unverified storage limits, invalidate cached
+  usage on `delete_backup` (ignoring explicitly invalidated usage until
+  refreshed), discard superseded capacity reads, clear loading state when a
+  refresh invalidates a collapsed disclosure, and refresh both the backup list
+  and file library after deleting a cloud backup even if its detail page was
+  popped meanwhile.
+- Refresh cached handles in `dmsg_client` when an incoming handle transfer
+  completes, invalidating the cache before marking the transfer done so failed
+  cache writes stay retryable and late replies cannot regress completed
+  transfers.
+
 ## 2.2.4
 
 ### Build 56 — 2026-12-16

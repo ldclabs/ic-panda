@@ -2,6 +2,27 @@
 
 The app version and build number are set in [app/build.gradle.kts](app/build.gradle.kts).
 
+## 2.2.7
+
+### Build 30 — 2026-12-20
+
+- Highlight account-wide used and available cloud storage in Membership usage
+  and Cloud backups (`CloudStorageHighlightBlock`), and add an on-demand,
+  read-only storage category breakdown (`CloudStorageBreakdownPanel`, backed by
+  `dmsg_client`'s `cloud_breakdown` and `MobileEngine::cloud_storage_breakdown`
+  via UniFFI) across all 23 locales, classifying cloud backups, share links,
+  vault/account data, email, channels, file requests, pending cleanup and
+  cleanup errors without channel fan-out or metadata decryption, with
+  over-limit progress contrast and RTL numeric isolation.
+- Keep cloud storage usage and breakdowns consistent across refreshes and
+  deletions: fence breakdown reports to the unlocked session, serialize relay
+  ledger reads so late replies cannot restore stale totals, include reserved
+  uploads in used space, hide unverified storage limits, invalidate cached
+  usage on `delete_backup` (ignoring explicitly invalidated usage until
+  refreshed), refresh inventory and usage after partial deletions, scope
+  Android reports to their pages, load only expanded breakdown panels and open
+  the intended workspace list from breakdown rows.
+
 ## 2.2.6
 
 ### Build 29 — 2026-12-17
