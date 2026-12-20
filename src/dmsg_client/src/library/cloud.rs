@@ -190,11 +190,6 @@ impl CloudCategory {
         self.committed = self.committed.saturating_add(committed);
         self.items = self.items.saturating_add(1);
     }
-
-    /// Reserved plus committed bytes in this category.
-    pub fn total(&self) -> u64 {
-        self.reserved.saturating_add(self.committed)
-    }
 }
 
 /// What occupies the account's cloud storage quota, read on demand from the

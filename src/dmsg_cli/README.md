@@ -380,7 +380,7 @@ dmsg files verify <id> | verify --all | versions <id> | version-use <id> <versio
 dmsg files rm <id>... | restore <id>... | purge [<id>...] | usage | local-only
 dmsg files share <channel> <id> [--version V] [text] | save <channel> <seq> [--to <folder>]
 dmsg files backup <id|folder>... [--all-versions] | backup-status | backup-cancel <id> <version>
-dmsg files cloud ls [--refresh] | refresh | get <upload> [--to <folder>] | link <upload> [--days 7] [--max-downloads N] [--password] [--show-profile] | rm <upload>... | verify <upload> | usage
+dmsg files cloud ls [--refresh] | refresh | get <upload> [--to <folder>] | link <upload> [--days 7] [--max-downloads N] [--password] [--show-profile] | rm <upload>... | verify <upload> | usage [--breakdown]
 dmsg files evict <id> [--version V]
 dmsg files link <id> [--version V] [--days 7] [--max-downloads N] [--password] [--show-profile] | links [--refresh] | link-revoke <share_id>
 dmsg files request create --title T [--instructions I] [--label L] [--days 14] [--max-total-mib N] | ls [--refresh] | revoke <request>
@@ -694,7 +694,8 @@ evict` reads from is its last, so `cloud rm` refuses it until `cloud get`
 brings the version back or the version is deleted here. `files rm` on this
 device changes nothing in the cloud. `cloud verify` downloads and checks a
 backup; `files evict` then frees a verified version's chunks here, so it
-reads only after `cloud get`. `cloud usage` shows the relay's storage room;
+reads only after `cloud get`. `cloud usage` shows the relay's storage room,
+and `--breakdown` lists what occupies it by category from the relay's ledger;
 a backup request that would not fit fails with `QUOTA_EXCEEDED` before
 anything starts.
 

@@ -452,7 +452,6 @@ export default {
     backupHint: '{n} 个版本，共 {size}，以现有密文上传到本账户的中继；两边都不会删除任何东西，没有这一步也不会有任何上传。',
     cloudRoom: '云端空间：已用 {used}，共 {limit}',
     cloudRoomUnknown: '当前无法得知云端空间',
-    cloudAccountRoom: '整个账户已用 {used}，共 {limit}，消息、邮件、链接和频道文件也计入其中',
     cloudAccountStorage: '账户云端存储',
     storageUsed: '已用 {used}',
     storageAvailable: '可用 {available}',

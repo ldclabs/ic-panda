@@ -443,7 +443,6 @@ export default {
     "backupHint": "{n}-Version(en), {size}, verschlüsselt wie sie sind. Sie gehen unter diesem Konto zur Staffel; Ohne diesen Schritt wird auf beiden Seiten nichts gelöscht und nichts hochgeladen.",
     "cloudRoom": "Cloud-Raum: {used} verwendet von {limit}",
     "cloudRoomUnknown": "Der Raum der Wolke ist derzeit nicht bekannt",
-    "cloudAccountRoom": "Gesamtes Konto: {used} von {limit} belegt, einschließlich Nachrichten, E-Mails, Links und Kanaldateien",
     "cloudAccountStorage": "Cloud-Speicher des Kontos",
     "storageUsed": "{used} belegt",
     "storageAvailable": "{available} verfügbar",

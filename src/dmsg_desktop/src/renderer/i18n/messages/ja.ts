@@ -443,7 +443,6 @@ export default {
     "backupHint": "{n} バージョン、{size} はそのまま暗号化されます。彼らはこのアカウントでリレーに行きます。どちらの側でも何も削除されず、この手順がなければ何もアップロードされません。",
     "cloudRoom": "クラウドルーム：{limit}の{used}を使用",
     "cloudRoomUnknown": "クラウドの部屋は現時点では不明",
-    "cloudAccountRoom": "アカウント全体：{limit} のうち {used} を使用（メッセージ、メール、リンク、チャンネルのファイルを含む）",
     "cloudAccountStorage": "アカウントのクラウド容量",
     "storageUsed": "{used} 使用中",
     "storageAvailable": "{available} 空き",

@@ -443,7 +443,6 @@ export default {
     "backupHint": "Versão(ões) {n}, {size}, criptografadas como estão. Eles vão para o revezamento nesta conta; nada é excluído em nenhum dos lados e nada é carregado sem esta etapa.",
     "cloudRoom": "Sala de nuvem: {used} usada de {limit}",
     "cloudRoomUnknown": "O espaço da nuvem não é conhecido no momento",
-    "cloudAccountRoom": "Conta inteira: {used} de {limit} em uso, incluindo mensagens, e-mails, links e arquivos de canais",
     "cloudAccountStorage": "Armazenamento em nuvem da conta",
     "storageUsed": "{used} em uso",
     "storageAvailable": "{available} disponíveis",

@@ -443,7 +443,6 @@ export default {
     "backupHint": "{n} 버전, {size}는 그대로 암호화됩니다. 그들은 이 계정으로 릴레이로 이동합니다. 이 단계 없이는 어느 쪽에서도 삭제되지 않으며 아무것도 업로드되지 않습니다.",
     "cloudRoom": "클라우드 룸: {limit}의 사용되는 {used}",
     "cloudRoomUnknown": "구름의 방은 지금은 알 수 없다",
-    "cloudAccountRoom": "계정 전체: {limit} 중 {used} 사용 중(메시지, 메일, 링크, 채널 파일 포함)",
     "cloudAccountStorage": "계정 클라우드 저장공간",
     "storageUsed": "{used} 사용 중",
     "storageAvailable": "{available} 사용 가능",

@@ -451,7 +451,6 @@ export default {
     backupHint: '{n} إصدار بحجم {size}، مشفّرة كما هي، تذهب إلى المرحِّل تحت هذا الحساب؛ لا يُحذف شيء من أي جانب، ولا يُرفع شيء أبدًا بدون هذه الخطوة.',
     cloudRoom: 'مساحة السحابة: مستخدم {used} من {limit}',
     cloudRoomUnknown: 'مساحة السحابة غير معروفة الآن',
-    cloudAccountRoom: 'الحساب كله: {used} مستخدمة من {limit}، بما في ذلك الرسائل والبريد والروابط وملفات القنوات',
     cloudAccountStorage: 'التخزين السحابي للحساب',
     storageUsed: 'مستخدم {used}',
     storageAvailable: 'متاح {available}',

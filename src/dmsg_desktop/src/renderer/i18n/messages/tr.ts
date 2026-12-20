@@ -443,7 +443,6 @@ export default {
     "backupHint": "{n} sürümü/sürümleri, {size}, oldukları gibi şifrelenmiştir. Bu hesapla röleye gidiyorlar; her iki tarafta da hiçbir şey silinmez ve bu adım olmadan hiçbir şey yüklenmez.",
     "cloudRoom": "Bulut odası: {used} ve {limit} kullanıldı",
     "cloudRoomUnknown": "Bulutun odası şu anda bilinmiyor",
-    "cloudAccountRoom": "Tüm hesap: {limit} alanın {used} kadarı kullanılıyor; mesajlar, e-postalar, bağlantılar ve kanal dosyaları dahil",
     "cloudAccountStorage": "Hesap bulut depolaması",
     "storageUsed": "{used} kullanılıyor",
     "storageAvailable": "{available} kullanılabilir",

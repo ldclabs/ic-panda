@@ -443,7 +443,6 @@ export default {
     "backupHint": "{n} versie(s), {size}, versleuteld zoals ze zijn. Ze gaan naar het estafette onder dit account; aan beide kanten wordt niets verwijderd en zonder deze stap wordt er nooit iets geüpload.",
     "cloudRoom": "Wolkenruimte: {used} gebruikt van {limit}",
     "cloudRoomUnknown": "De ruimte van de wolk is momenteel niet bekend",
-    "cloudAccountRoom": "Hele account: {used} van {limit} in gebruik, inclusief berichten, mail, links en kanaalbestanden",
     "cloudAccountStorage": "Cloudopslag van account",
     "storageUsed": "{used} gebruikt",
     "storageAvailable": "{available} beschikbaar",

@@ -205,9 +205,10 @@ struct CloudBackupDetailView: View {
             #else
             try await deleteRemote()
             #endif
-            guard stamp == model.epoch, visible, !Task.isCancelled else { return }
+            // The copy is gone even if this page was popped meanwhile; only dismissing needs it shown.
+            guard stamp == model.epoch, !Task.isCancelled else { return }
             await model.refreshCloudBackups()
-            guard stamp == model.epoch, visible, !Task.isCancelled else { return }
+            guard stamp == model.epoch, !Task.isCancelled else { return }
             await model.loadFiles()
             guard stamp == model.epoch, visible, !Task.isCancelled else { return }
             dismiss()

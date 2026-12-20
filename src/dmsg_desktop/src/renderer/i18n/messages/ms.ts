@@ -443,7 +443,6 @@ export default {
     "backupHint": "Versi {n}, {size}, disulitkan sebagaimana adanya. Mereka pergi ke geganti di bawah akaun ini; tiada apa-apa yang dipadamkan pada kedua-dua belah pihak, dan tiada apa-apa yang pernah dimuat naik tanpa langkah ini.",
     "cloudRoom": "Bilik awan: {used} digunakan daripada {limit}",
     "cloudRoomUnknown": "Bilik awan tidak diketahui sekarang",
-    "cloudAccountRoom": "Seluruh akaun: {used} daripada {limit} digunakan, termasuk mesej, mel, pautan dan fail saluran",
     "cloudAccountStorage": "Storan awan akaun",
     "storageUsed": "{used} digunakan",
     "storageAvailable": "{available} tersedia",

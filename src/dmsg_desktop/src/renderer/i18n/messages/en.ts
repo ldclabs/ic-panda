@@ -455,7 +455,6 @@ const messages = {
   backupHint: '{n} version(s), {size}, encrypted as they are. They go to the relay under this account; nothing is deleted on either side, and nothing is ever uploaded without this step.',
   cloudRoom: 'Cloud room: {used} used of {limit}',
   cloudRoomUnknown: 'The cloud’s room is not known right now',
-  cloudAccountRoom: 'Whole account: {used} of {limit} used, including messages, mail, links and channel files',
   cloudAccountStorage: 'Account cloud storage',
   storageUsed: '{used} used',
   storageAvailable: '{available} available',

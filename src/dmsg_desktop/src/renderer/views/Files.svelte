@@ -27,6 +27,7 @@
   import { bridge, call, closed, code, errorText, onChange, planAction, single, size, storageSize } from '../rpc'
   import { remember, remembered, rememberedPlain, rememberPlain } from '../view-memory'
   import { added, backups, downloads, scopeJobs, dismiss, failed, forget, jobs, picked, progress, type Job } from './files/adding.svelte'
+  import { storageRoom } from './cloud-storage'
   import Cloud from './files/Cloud.svelte'
   import Links from './files/Links.svelte'
   import Requests from './files/Requests.svelte'
@@ -1426,9 +1427,10 @@
 
 <Dialog bind:open={() => !!backing, (next) => !next && (backupState = { kind: 'idle' })} title={t('backupTitle')} icon="cloud-up" testid="files-backup-dialog">
   {#if backing}
+    {@const room = storageRoom(backing.usage)}
     <p class="text-body leading-relaxed">{t('backupHint', { n: backing.count, size: size(backing.bytes) })} {t(status?.background_online ? 'transferLockOnline' : 'transferLockPauses')}</p>
-    <Notice tone={backing.usage?.storage_limit && backing.usage.reserved + backing.usage.committed + backing.bytes > backing.usage.storage_limit ? 'warn' : 'info'} class="mt-3" icon="sync">
-      {backing.usage?.storage_limit ? t('cloudRoom', { used: storageSize(backing.usage.reserved + backing.usage.committed), limit: storageSize(backing.usage.storage_limit) }) : t('cloudRoomUnknown')}
+    <Notice tone={room.limit && room.used + backing.bytes > room.limit ? 'warn' : 'info'} class="mt-3" icon="sync">
+      {room.limit ? t('cloudRoom', { used: storageSize(room.used), limit: storageSize(room.limit) }) : t('cloudRoomUnknown')}
     </Notice>
   {/if}
   {#snippet footer()}
