@@ -6,6 +6,7 @@
   import CloudStorageBreakdown from '../../components/CloudStorageBreakdown.svelte'
   import Confirm from '../../components/Confirm.svelte'
   import Icon from '../../components/Icon.svelte'
+  import Progress from '../../components/Progress.svelte'
   import Id from '../../components/page/Id.svelte'
   import Fact from '../../components/page/Fact.svelte'
   import Group from '../../components/page/Group.svelte'
@@ -20,7 +21,7 @@
   import { startLogin } from '../../shell/login.svelte'
   import Promotions from './Promotions.svelte'
   import Checkout from './Checkout.svelte'
-  import { storageRoom } from '../cloud-storage'
+  import { storageRoom, type CloudBreakdown } from '../cloud-storage'
   import { canIssueGuestPass, daysLeft, effectiveOffer, eligibilityLabels, membershipState, methodLabels, offerLabels, refundOutcome, sameOffer, sourceLabels, stripeCheckoutAvailable, stripeRenewal, stripeRenewalTime, stripeSwitchPending, waitLabels } from './plan'
 
   /**
@@ -65,6 +66,7 @@
   let alive = true
   let refreshPlan = false
   let breakdownRevision = $state(0)
+  let breakdown = $state<CloudBreakdown | null>(null)
 
   let now = $state(Date.now())
   const current = $derived(plan?.current ?? null)
@@ -95,7 +97,8 @@
   const packs = $derived<any[]>(catalog?.storage_products ?? [])
   const currentPriceCents = $derived(catalog?.plans?.find((p: any) => p.plan_id === plan?.plan)?.price_cents ?? 0)
   const notice = $derived(cloud?.notice ?? null)
-  const storage = $derived(cloud ? storageRoom(cloud) : null)
+  const storage = $derived(cloud ? storageRoom(breakdown ?? cloud) : null)
+  const storageLimit = $derived(storage ? storage.limit : pending ? null : plan?.limits?.storage_bytes)
 
   /** One part of the page: its failure shows in its place and leaves the others. */
   async function part(key: string, read: () => Promise<void>) {
@@ -165,8 +168,8 @@
     // A manual refresh updates rights before retrying their dependent usage.
     // Initial reads remain independent, including when a usage read is slow.
     if (refresh) {
-      breakdownRevision += 1
       await planRead
+      breakdownRevision += 1
     }
     await Promise.all([catalogRead, planRead, readCloud(refresh ? 'fresh' : 'swr'), readStripe(), readExecution()])
   }
@@ -318,13 +321,12 @@
 
 {#snippet meter(name: string, used: string, limit: string, percent: number, testid: string)}
   <div class="grid content-start gap-1.5 rounded-xl border border-line bg-surface px-3.5 py-3" data-testid={testid}>
-    <div class="flex items-baseline justify-between gap-2 text-callout">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-callout">
       <span class="text-muted">{name}</span>
-      <span class="tabular-nums"><b class="font-semibold">{used}</b> <span class="text-faint">/ {limit}</span></span>
+      <bdi dir="ltr" class="tabular-nums"><b class="font-semibold">{used}</b> <span class="text-faint">/ {limit}</span></bdi>
     </div>
-    <div class="h-1.5 overflow-hidden rounded-full bg-surface-2">
-      <div class={cn('h-full rounded-full', percent >= 100 ? 'bg-danger' : percent >= 80 ? 'bg-warn' : 'bg-forest')} style:width="{percent}%"></div>
-    </div>
+    <Progress compact label={name} value={percent} class="bg-surface-2"
+      tone={percent >= 100 ? 'danger' : percent >= 80 ? 'warn' : 'forest'} />
   </div>
 {/snippet}
 
@@ -416,7 +418,7 @@
       <p>{t('overLimitNotice')}</p>
       {#if notice.minimum_export_until}<p class="mt-1">{t('exportUntil', { time: when(notice.minimum_export_until) })}</p>{/if}
     </Notice>
-  {:else if cloud?.status === 'over_limit'}
+  {:else if (breakdown ?? cloud)?.status === 'over_limit'}
     <Notice tone="warn" icon="warning" testid="plan-over-limit">{t('overLimit')}</Notice>
   {/if}
 
@@ -433,35 +435,22 @@
         )}
         data-testid="usage-storage"
       >
-        <div class="flex items-baseline justify-between gap-2 text-callout">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-callout">
           <span class="font-medium text-ink-2">{t('storage')}</span>
-          {#if storage}
-            <span class="tabular-nums">
-              <b class="font-semibold text-ink">{storageSize(storage.used)}</b>
-              <span class="text-faint">/ {storage.limit != null ? storageSize(storage.limit) : '—'}</span>
-            </span>
-          {:else}
-            <span class="tabular-nums">
-              <b class="font-semibold text-ink">—</b>
-              <span class="text-faint">/ {!pending && plan?.limits ? storageSize(plan.limits.storage_bytes) : '—'}</span>
-            </span>
-          {/if}
+          <bdi dir="ltr" class="tabular-nums">
+            <b class="font-semibold text-ink">{storage ? storageSize(storage.used) : '—'}</b>
+            <span class="text-faint">/ {storageLimit != null ? storageSize(storageLimit) : '—'}</span>
+          </bdi>
         </div>
-        <div class="h-1.5 overflow-hidden rounded-full bg-surface">
-          <div
-            class={cn(
-              'h-full rounded-full',
-              storage?.tone === 'danger' ? 'bg-danger' : storage?.tone === 'warn' ? 'bg-warn' : 'bg-forest'
-            )}
-            style:width="{storage?.percent ?? 0}%"
-          ></div>
-        </div>
+        {#if storage?.limit != null}
+          <Progress compact label={t('storage')} value={storage.percent} tone={storage.tone} class="bg-surface" />
+        {/if}
         {#if storage?.available != null}
           <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-caption tabular-nums" data-testid="usage-storage-available">
             <span class={cn('font-medium', storage.tone === 'danger' ? 'text-danger' : storage.tone === 'warn' ? 'text-warn' : 'text-forest')}>
               {t('storageAvailable', { available: storageSize(storage.available) })}
             </span>
-            <span class="text-faint">{storage.percent}%</span>
+            <bdi dir="ltr" class="text-muted">{storage.percent}%</bdi>
           </div>
         {/if}
       </div>
@@ -479,6 +468,8 @@
     {#if cloud && status?.state === 'unlocked'}
       <div class="mt-3">
         <CloudStorageBreakdown
+          usage={cloud}
+          bind:data={breakdown}
           account={status?.account}
           unlocked={status?.state === 'unlocked'}
           revision={breakdownRevision}

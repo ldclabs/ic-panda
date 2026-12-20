@@ -6,11 +6,12 @@
   import Notice from '../../components/page/Notice.svelte'
   import TextField from '../../components/TextField.svelte'
   import Pill from '../../components/page/Pill.svelte'
+  import Progress from '../../components/Progress.svelte'
   import Tooltip from '../../components/Tooltip.svelte'
   import { iconButtonClass, buttonClass, cn } from '../../components/ui'
   import { locale, t } from '../../i18n/index.svelte'
   import { ago, size, storageSize, when } from '../../rpc'
-  import { storageRoom } from '../cloud-storage'
+  import { storageRoom, type CloudBreakdown, type CloudQuota } from '../cloud-storage'
   import { LINK_MAX_BYTES, fileIcon } from './files'
 
   /**
@@ -36,7 +37,7 @@
     onLink
   }: {
     entries: any[]
-    usage: any
+    usage: CloudQuota | null
     account?: string | null
     breakdownRevision?: number
     unlocked: boolean
@@ -54,7 +55,9 @@
 
   let ticked = $state<string[]>([])
   let query = $state('')
-  const room = $derived(usage ? storageRoom(usage) : null)
+  let breakdown = $state<CloudBreakdown | null>(null)
+  const room = $derived(storageRoom(breakdown ?? usage))
+  const backupBytes = $derived(entries.reduce((bytes, entry) => bytes + entry.bytes, 0))
   const visible = $derived.by(() => {
     const term = query.trim().toLowerCase()
     return term ? entries.filter(e => [e.name, (e.path ?? []).join('/')].some(value => value?.toLowerCase().includes(term))) : entries
@@ -81,8 +84,8 @@
   <header class="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3">
     <div class="min-w-0 flex-1">
       <h2 class="text-title-3 font-semibold">{t('cloudBackups')}</h2>
-      {#if usage}
-        <p class="text-callout text-muted">{t('cloudUsageLine', { backups: usage.backups, bytes: storageSize(usage.backup_bytes) })}</p>
+      {#if loaded}
+        <p class="text-callout text-muted" data-testid="files-cloud-stats">{t('cloudUsageLine', { backups: entries.length, bytes: storageSize(backupBytes) })}</p>
       {/if}
     </div>
     {#if picked.length}
@@ -97,7 +100,7 @@
   </header>
 
   <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-    {#if room}
+    {#if usage}
       <div
         class={cn(
           'mb-4 grid gap-2 rounded-xl border p-3.5',
@@ -141,22 +144,17 @@
           </div>
         </div>
         {#if room.limit != null}
-          <div class={cn('h-1.5 overflow-hidden rounded-full', room.tone === 'forest' ? 'bg-surface-2' : 'bg-surface')}>
-            <div
-              class={cn(
-                'h-full rounded-full',
-                room.tone === 'danger' ? 'bg-danger' : room.tone === 'warn' ? 'bg-warn' : 'bg-forest'
-              )}
-              style:width="{room.percent}%"
-            ></div>
-          </div>
+          <Progress compact label={t('cloudAccountStorage')} value={room.percent} tone={room.tone}
+            class={room.tone === 'forest' ? 'bg-surface-2' : 'bg-surface'} />
         {/if}
-        {#if usage.status === 'over_limit'}
+        {#if (breakdown ?? usage).status === 'over_limit'}
           <p class="text-callout text-warn" data-testid="files-cloud-over">
             {t('overLimit')} <a class="font-medium underline underline-offset-2" href="#/plan">{t('openPlan')}</a>
           </p>
         {/if}
         <CloudStorageBreakdown
+          {usage}
+          bind:data={breakdown}
           {account}
           {unlocked}
           revision={breakdownRevision}

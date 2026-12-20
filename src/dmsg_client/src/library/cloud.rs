@@ -1049,14 +1049,34 @@ pub async fn cloud_usage<H: Hold>(h: &H) -> Result<CloudUsage> {
     .await
 }
 
-async fn paged<H: Hold>(h: &H, path: &str) -> Result<Vec<Json>> {
+// Inventory pages can include large management and sharing records. Keep only
+// the fields needed to explain a charge, discarding the rest with each page.
+fn upload_summary(mut entry: Json) -> Option<Json> {
+    entry.as_object_mut()?.retain(|key, _| {
+        matches!(
+            key.as_str(),
+            "charge_id" | "upload_id" | "kind" | "status" | "cleanup"
+        )
+    });
+    Some(entry)
+}
+
+fn active_charge(entry: Json) -> Option<Json> {
+    let active =
+        entry["reserved"].as_u64().unwrap_or(0) > 0 || entry["committed"].as_u64().unwrap_or(0) > 0;
+    active.then_some(entry)
+}
+
+async fn paged<H: Hold>(h: &H, path: &str, project: fn(Json) -> Option<Json>) -> Result<Vec<Json>> {
     let mut after = 0;
     let mut entries = Vec::new();
     loop {
-        let page = h.get(&format!("{path}?after={after}&limit=100")).await?;
-        let batch = page["entries"].as_array().ok_or(Error::IntegrityFailed)?;
+        let mut page = h.get(&format!("{path}?after={after}&limit=100")).await?;
+        let batch = page["entries"]
+            .as_array_mut()
+            .ok_or(Error::IntegrityFailed)?;
         ensure(batch.len() <= 100, Error::IntegrityFailed)?;
-        entries.extend(batch.iter().cloned());
+        entries.extend(batch.drain(..).filter_map(project));
         if page["end"] == true {
             return Ok(entries);
         }
@@ -1110,13 +1130,16 @@ fn build_breakdown(
 ) -> CloudBreakdown {
     let reserved = quota["reserved"].as_u64().unwrap_or(0);
     let committed = quota["committed"].as_u64().unwrap_or(0);
-    let storage_limit = quota["lifecycle"]["storage_limit"].as_u64();
-    let available =
-        storage_limit.map(|limit| limit.saturating_sub(reserved.saturating_add(committed)));
     let status = quota["lifecycle"]["status"]
         .as_str()
         .unwrap_or("unknown")
         .to_string();
+    // An unverifiable plan can still carry its previous storage limit.
+    let storage_limit = quota["lifecycle"]["storage_limit"]
+        .as_u64()
+        .filter(|_| status != "unknown");
+    let available =
+        storage_limit.map(|limit| limit.saturating_sub(reserved.saturating_add(committed)));
 
     let (account_by_charge, account_by_upload) = index_uploads(account_uploads);
     let (inbox_by_charge, inbox_by_upload) = index_uploads(inbox_uploads);
@@ -1135,9 +1158,6 @@ fn build_breakdown(
     for entry in ledger {
         let r = entry["reserved"].as_u64().unwrap_or(0);
         let c = entry["committed"].as_u64().unwrap_or(0);
-        if r == 0 && c == 0 {
-            continue;
-        }
         ledger_reserved = ledger_reserved.saturating_add(r);
         ledger_committed = ledger_committed.saturating_add(c);
 
@@ -1191,9 +1211,7 @@ fn build_breakdown(
 /// Relay failures; `Error::Locked` while locked; `Error::LocalAccountOnly` for
 /// local-only accounts.
 pub async fn cloud_breakdown<H: Hold>(h: &H) -> Result<CloudBreakdown> {
-    let (account, base) = h
-        .with(|c| Ok((c.account()?.id.to_string(), c.base()?)))
-        .await?;
+    let (session, base) = h.with(|c| Ok((c.display_session()?, c.base()?))).await?;
     // Warm shared evidence once before independent reads start together.
     h.signed(|_| Ok(())).await?;
     let quota_path = format!("{base}/quota");
@@ -1201,30 +1219,27 @@ pub async fn cloud_breakdown<H: Hold>(h: &H) -> Result<CloudBreakdown> {
     let account_storage_path = format!("{base}/storage");
     let (quota, ledger, account_uploads) = futures_util::try_join!(
         h.get(&quota_path),
-        paged(h, &ledger_path),
-        paged(h, &account_storage_path),
+        paged(h, &ledger_path, active_charge),
+        paged(h, &account_storage_path, upload_summary),
     )?;
     let has_inbox_uploads = ledger.iter().any(|entry| {
-        let active = entry["reserved"].as_u64().unwrap_or(0) > 0
-            || entry["committed"].as_u64().unwrap_or(0) > 0;
-        active
-            && entry["consumer"]["kind"] == "inbox"
+        entry["consumer"]["kind"] == "inbox"
             && entry["purpose"].as_str().unwrap_or("upload") == "upload"
     });
     let inbox_uploads = if has_inbox_uploads {
-        paged(h, &format!("/v1/inboxes/{account}/storage")).await?
+        paged(
+            h,
+            &format!("/v1/inboxes/{}/storage", session.account),
+            upload_summary,
+        )
+        .await?
     } else {
         Vec::new()
     };
     let breakdown = build_breakdown(&quota, &ledger, &account_uploads, &inbox_uploads);
-    h.with(|c| {
-        ensure(c.base()? == base, Error::Locked)?;
-        if let Some(available) = breakdown.available {
-            crate::sync::observe_storage(c, available)?;
-        }
-        Ok(())
-    })
-    .await?;
+    // The initial quota can predate a newer sync decision by many pages.
+    // Only a usage refresh should update the upload retry state.
+    h.with(|c| c.check_display_session(session)).await?;
     Ok(breakdown)
 }
 
@@ -1350,6 +1365,48 @@ mod tests {
         assert_eq!(missing.len(), 1);
         assert_eq!(missing[0].1, *digest);
         assert!(!path.exists());
+    }
+
+    #[test]
+    fn cloud_breakdown_does_not_offer_space_from_a_stale_plan() {
+        let quota = json!({
+            "reserved": 0, "committed": 10,
+            "lifecycle": {"storage_limit": 100, "status": "unknown"}
+        });
+        let report = build_breakdown(&quota, &[], &[], &[]);
+        assert_eq!(report.committed, 10);
+        assert_eq!(report.storage_limit, None);
+        assert_eq!(report.available, None);
+    }
+
+    #[tokio::test]
+    async fn cloud_breakdown_discards_a_response_after_lock() {
+        struct Relay(std::sync::Mutex<Client>);
+
+        impl Hold for Relay {
+            async fn with<T: Send>(
+                &self,
+                step: impl FnOnce(&mut Client) -> Result<T> + Send,
+            ) -> Result<T> {
+                step(&mut self.0.lock().unwrap())
+            }
+
+            async fn get(&self, path: &str) -> Result<Json> {
+                if path.ends_with("/quota") {
+                    self.0.lock().unwrap().lock();
+                    return Ok(json!({"reserved":0,"committed":0}));
+                }
+                Ok(json!({"entries":[],"end":true}))
+            }
+        }
+
+        let dir = crate::testing::TempDir::new();
+        let mut client = crate::testing::unlocked(&dir.0, true, None);
+        crate::testing::warm(&mut client);
+        let relay = Relay(std::sync::Mutex::new(client));
+        assert_eq!(cloud_breakdown(&relay).await.unwrap_err(), Error::Locked);
+        // A resident device key must not start another report while locked.
+        assert_eq!(cloud_breakdown(&relay).await.unwrap_err(), Error::Locked);
     }
 
     #[tokio::test]

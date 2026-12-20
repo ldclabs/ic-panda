@@ -356,9 +356,14 @@
   /** Cloud accounting is ancillary; an offline relay must not hold up local navigation. */
   const refreshCloudUsage = single(async (mode: Mode = 'swr') => {
     const account = status?.account
-    if (!unlocked || scope !== 'cloud') return
-    const next = await display('files/cloud_usage', {}, mode).catch(() => null)
-    if (unlocked && status?.account === account && scope === 'cloud' && next) cloudUsage = next
+    const current = () => alive && unlocked && status?.account === account && scope === 'cloud'
+    if (!current()) return
+    try {
+      const next = await display('files/cloud_usage', {}, mode)
+      if (current() && next) cloudUsage = next
+    } catch (e) {
+      if (current() && mode === 'fresh') error = errorText(e)
+    }
   })
 
   let metadataDirty = true
@@ -415,6 +420,12 @@
       if (cloudList) {
         cloud = cloudList
         cloudLoaded = cloudList.length > 0 || cloudStatus?.complete === true
+        // A batch can stop after removing some copies. Retry only those still listed.
+        if (deletingCloud) {
+          const present = new Set(cloud.map(entry => entry.upload_id))
+          const remaining = deletingCloud.filter(id => present.has(id))
+          deletingCloud = remaining.length ? remaining : null
+        }
         void refreshCloudUsage()
       }
       error = ''
@@ -853,10 +864,14 @@
   const deleteCloud = () =>
     attempt(async () => {
       if (!deletingCloud) return
-      await call('files/cloud_delete', { upload_ids: deletingCloud })
-      deletingCloud = null
-      breakdownRevision += 1
-      void refreshCloudUsage()
+      try {
+        await call('files/cloud_delete', { upload_ids: deletingCloud })
+        deletingCloud = null
+      } finally {
+        // A later refusal in a batch leaves earlier deletions in effect.
+        breakdownRevision += 1
+        void refreshCloudUsage()
+      }
     }, t('cloudDeleted'))
   /** A cancelled backup leaves its card at once; the daemon keeps the version on this device. */
   const cancelBackup = (job: Job) =>

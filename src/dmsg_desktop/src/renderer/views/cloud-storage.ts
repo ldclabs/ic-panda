@@ -5,13 +5,16 @@ export type CloudCategory = {
   items: number
 }
 
-/** Read-only per-category cloud storage breakdown from the daemon. */
-export type CloudBreakdown = {
+export type CloudQuota = {
   reserved: number
   committed: number
   storage_limit: number | null
-  available: number | null
   status: string
+}
+
+/** Read-only per-category cloud storage breakdown from the daemon. */
+export type CloudBreakdown = CloudQuota & {
+  available: number | null
   backups: CloudCategory
   links: CloudCategory
   vault: CloudCategory
@@ -71,31 +74,15 @@ const BASE_ORDER: BreakdownKey[] = [
 ]
 
 /** Compute used, remaining, percent and alert tone from a quota projection. */
-export function storageRoom(
-  usage?: {
-    reserved?: number | null
-    committed?: number | null
-    storage_limit?: number | null
-    status?: string | null
-  } | null
-): StorageRoom {
+export function storageRoom(usage?: Partial<CloudQuota> | null): StorageRoom {
   const used = Math.max(0, (usage?.reserved ?? 0) + (usage?.committed ?? 0))
-  const limit = usage?.storage_limit ?? null
+  // A stale plan may carry its last limit. It cannot establish current availability.
+  const limit = usage?.status === 'unknown' ? null : usage?.storage_limit ?? null
   const available = limit != null ? Math.max(0, limit - used) : null
-  const percent =
-    limit == null
-      ? 0
-      : limit === 0
-        ? used > 0
-          ? 100
-          : 0
-        : Math.min(100, Math.round((used / limit) * 100))
-  const tone =
-    usage?.status === 'over_limit' || (limit != null && used > limit) || percent >= 100
-      ? 'danger'
-      : percent >= 80
-        ? 'warn'
-        : 'forest'
+  // The account-wide over_limit flag also covers channels. Use bytes for this meter.
+  const full = limit != null && used > 0 && used >= limit
+  const percent = full ? 100 : limit ? Math.min(99, Math.round((used / limit) * 100)) : 0
+  const tone = full ? 'danger' : percent >= 80 ? 'warn' : 'forest'
   return { used, limit, available, percent, tone }
 }
 
@@ -121,7 +108,7 @@ export function breakdownRows(breakdown: CloudBreakdown): BreakdownRow[] {
       const reserved = Math.max(0, cat.reserved ?? 0)
       const committed = Math.max(0, cat.committed ?? 0)
       const bytes = reserved + committed
-      const sharePercent = totalUsed > 0 && bytes > 0 ? Math.max(2, Math.min(100, Math.round((bytes / totalUsed) * 100))) : 0
+      const sharePercent = totalUsed > 0 ? (bytes / totalUsed) * 100 : 0
       return {
         key,
         bytes,

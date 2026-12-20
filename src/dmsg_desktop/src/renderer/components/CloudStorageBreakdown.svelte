@@ -1,19 +1,22 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte'
+  import { untrack } from 'svelte'
   import Collapsible from './Collapsible.svelte'
   import type { Glyph } from './glyphs'
   import Icon from './Icon.svelte'
   import Notice from './page/Notice.svelte'
+  import Progress from './Progress.svelte'
   import { buttonClass, cn } from './ui'
   import { t } from '../i18n/index.svelte'
-  import { call, errorText, storageSize } from '../rpc'
-  import { breakdownRows, type BreakdownKey, type CloudBreakdown } from '../views/cloud-storage'
+  import { call, errorText, single, storageSize } from '../rpc'
+  import { breakdownRows, type BreakdownKey, type CloudBreakdown, type CloudQuota } from '../views/cloud-storage'
 
   /**
    * Read-only per-category cloud storage breakdown loaded only when expanded.
    * Resets and discards late replies when the account changes, locks, or unmounts.
    */
   let {
+    usage,
+    data = $bindable(null),
     account = null,
     unlocked = true,
     revision = 0,
@@ -21,6 +24,8 @@
     testid = 'cloud-breakdown',
     class: className
   }: {
+    usage: CloudQuota
+    data: CloudBreakdown | null
     account?: string | null
     unlocked?: boolean
     revision?: number
@@ -32,11 +37,9 @@
   let open = $state(false)
   let loading = $state(false)
   let error = $state('')
-  let data = $state<CloudBreakdown | null>(null)
-  let alive = true
   let requestId = 0
-  let seenAccount: string | null | undefined = undefined
-  let seenRevision: number | undefined = undefined
+  // Repeated reads of the same cached usage must not trigger another ledger scan.
+  const usageKey = $derived([usage.reserved, usage.committed, usage.storage_limit, usage.status].join(':'))
 
   const rows = $derived(data ? breakdownRows(data) : [])
   const totalBytes = $derived(data ? (data.reserved ?? 0) + (data.committed ?? 0) : 0)
@@ -76,64 +79,44 @@
     }
   }
 
-  async function load() {
-    if (!alive || !unlocked) return
-    const seq = ++requestId
-    const targetAccount = account ?? null
-    loading = true
-    error = ''
+  // The main process shares identical in-flight calls. Wait for the old request
+  // to settle before asking for a report after a deletion or explicit refresh.
+  const read = single(async (seq: number) => {
+    if (seq !== requestId || !unlocked) return
     try {
       const next = await call<CloudBreakdown>('files/cloud_breakdown')
-      if (!alive || seq !== requestId || (account ?? null) !== targetAccount || !unlocked) return
-      data = next
+      if (seq === requestId && unlocked) data = next
     } catch (e) {
-      if (!alive || seq !== requestId || (account ?? null) !== targetAccount || !unlocked) return
-      error = errorText(e)
+      if (seq === requestId && unlocked) error = errorText(e)
     } finally {
-      if (alive && seq === requestId) loading = false
+      if (seq === requestId) loading = false
     }
+  })
+
+  function load() {
+    if (!unlocked) return
+    loading = true
+    error = ''
+    return read(++requestId)
   }
 
   $effect(() => {
-    const nextAccount = account ?? null
-    if (seenAccount === undefined) {
-      seenAccount = nextAccount
-      return
-    }
-    if (seenAccount !== nextAccount) {
-      seenAccount = nextAccount
-      requestId += 1
-      open = false
-      loading = false
-      error = ''
-      data = null
-    }
+    void account
+    void unlocked
+    open = false
   })
 
   $effect(() => {
-    if (!unlocked) {
-      requestId += 1
-      open = false
-      loading = false
-      error = ''
-      data = null
-    }
-  })
-
-  $effect(() => {
-    const nextRevision = revision
-    if (seenRevision === undefined) {
-      seenRevision = nextRevision
-      return
-    }
-    if (seenRevision !== nextRevision) {
-      seenRevision = nextRevision
-      untrack(() => {
-        data = null
-        error = ''
-        if (open && unlocked) void load()
-      })
-    }
+    void account
+    void unlocked
+    void revision
+    void usageKey
+    data = null
+    error = ''
+    loading = false
+    untrack(() => { if (open) void load() })
+    // Also fence a pending reply when invalidated while collapsed or unmounted.
+    return () => { requestId += 1 }
   })
 
   $effect(() => {
@@ -141,13 +124,6 @@
       untrack(() => {
         if (!data && !loading && !error) void load()
       })
-    }
-  })
-
-  onMount(() => {
-    return () => {
-      alive = false
-      requestId += 1
     }
   })
 </script>
@@ -237,12 +213,8 @@
                     <p class="mt-0.5 text-caption text-faint">{t('storageLinksNote')}</p>
                   {/if}
                   {#if row.bytes > 0}
-                    <div class="mt-1.5 h-1 overflow-hidden rounded-full bg-surface-2">
-                      <div
-                        class={cn('h-full rounded-full', warn ? 'bg-warn' : 'bg-forest')}
-                        style:width={`${row.sharePercent}%`}
-                      ></div>
-                    </div>
+                    <Progress compact label={labelFor(row.key)} value={row.sharePercent}
+                      tone={warn ? 'warn' : 'forest'} class="mt-1.5 h-1 bg-surface-2" />
                   {/if}
                 </div>
               </div>

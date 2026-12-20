@@ -13,6 +13,12 @@ test('storageRoom computes used, available, percent and threshold tones', () => 
     tone: 'forest'
   })
   assert.equal(storageRoom({ reserved: 0, committed: 85, storage_limit: 100, status: 'within_limit' }).tone, 'warn')
+  // The relay also reports over_limit for excess active channels.
+  assert.equal(storageRoom({ committed: 1, storage_limit: 100, status: 'over_limit' }).tone, 'forest')
+  const almostFull = storageRoom({ committed: 999, storage_limit: 1000 })
+  assert.equal(almostFull.percent, 99)
+  assert.equal(almostFull.tone, 'warn')
+  assert.equal(storageRoom({ committed: 1000, storage_limit: 1000 }).tone, 'danger')
   assert.deepEqual(storageRoom({ reserved: 10, committed: 120, storage_limit: 100, status: 'over_limit' }), {
     used: 130,
     limit: 100,
@@ -20,7 +26,8 @@ test('storageRoom computes used, available, percent and threshold tones', () => 
     percent: 100,
     tone: 'danger'
   })
-  assert.deepEqual(storageRoom({ reserved: 0, committed: 50, storage_limit: null, status: 'unknown' }), {
+  // A previous plan's limit may still be present when the current one is unknown.
+  assert.deepEqual(storageRoom({ reserved: 0, committed: 50, storage_limit: 100, status: 'unknown' }), {
     used: 50,
     limit: null,
     available: null,
@@ -63,5 +70,7 @@ test('breakdownRows sorts by bytes descending and conditionally includes pending
   assert.equal(rows.some((r) => r.key === 'other'), false)
   assert.equal(rows[0].route, '/files/links')
   assert.equal(rows.find((r) => r.key === 'pending_release')?.route, undefined)
-  assert.equal(rows[0].sharePercent, 61)
+  assert.equal(Math.round(rows[0].sharePercent), 61)
+  const tiny = breakdownRows({ ...sample, vault: { reserved: 0, committed: 1, items: 1 } })
+  assert.ok(tiny.find(r => r.key === 'vault')!.sharePercent < 1)
 })

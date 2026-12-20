@@ -1512,12 +1512,16 @@ impl Daemon {
             None
         };
         let result = self.module_call(module, method, params).await;
-        if let (Ok(data), Some(session)) = (&result, cache_session) {
+        // Cloud deletes commit one upload at a time. A later error cannot undo
+        // earlier removals, so the cached total can be stale on either outcome.
+        if let Some(session) = cache_session
+            && (result.is_ok() || method == "files/cloud_delete")
+        {
             let saved = self
                 .hold()
                 .with(|c| {
                     c.check_display_session(session)?;
-                    if plan_refresh {
+                    if plan_refresh && let Ok(data) = &result {
                         c.cache_invalidate(&[dmsg_client::cache::Kind::Plan])?;
                         c.cache_save(dmsg_client::cache::Kind::Plan, "", data, now_ms())?;
                         self.emit("cache/changed", json!({"kind":"plan"}));
@@ -2762,6 +2766,8 @@ impl Daemon {
                 // A failed decision may still have changed the request.
                 if method == "approval/respond" {
                     self.emit("approval/changed", Value::Null);
+                } else if method == "files/cloud_delete" {
+                    self.emit("files/changed", json!({"method": method}));
                 }
                 reply_failure(id, &error)
             }
@@ -3682,6 +3688,58 @@ mod tests {
             crate::mcp_events::McpEvents::new(&[]).unwrap(),
         ));
         (daemon, relay, ic)
+    }
+
+    #[tokio::test]
+    async fn partial_cloud_delete_invalidates_usage_and_reloads_the_inventory() {
+        use dmsg_client::cache::Kind;
+        use std::sync::atomic::AtomicUsize;
+
+        let dir = dmsg_client::testing::TempDir::new();
+        let (daemon, relay, _ic) = stalled(&dir).await;
+        let attempts = Arc::new(AtomicUsize::new(0));
+        let api = Router::new().fallback(post({
+            let attempts = attempts.clone();
+            move || {
+                let first = attempts.fetch_add(1, Ordering::SeqCst) == 0;
+                async move {
+                    if first {
+                        Json(json!({"ok":true,"data":{"accepted":true}}))
+                    } else {
+                        Json(json!({"ok":false,"error":{"code":"FORBIDDEN"}}))
+                    }
+                }
+            }
+        }));
+        let server = tokio::spawn(axum::serve(relay, api).into_future());
+        daemon
+            .client
+            .lock()
+            .await
+            .cache_save(Kind::Usage, "", &json!({"backups":2}), now_ms())
+            .unwrap();
+        let mut events = daemon.events.subscribe();
+        let reply = daemon
+            .dispatch(
+                request(
+                    "files/cloud_delete",
+                    json!({"upload_ids":["aa".repeat(32), "bb".repeat(32)]}),
+                ),
+                &Session::Owner,
+                true,
+            )
+            .await;
+        server.abort();
+        assert_eq!(attempts.load(Ordering::SeqCst), 2);
+        assert!(reply["error"].is_object(), "{reply}");
+        let usage = daemon
+            .snapshot("files/cloud_usage", &json!({"mode":"local"}))
+            .await
+            .unwrap();
+        assert_eq!(usage["stale"], true);
+        assert!(
+            std::iter::from_fn(|| events.try_recv().ok()).any(|e| e["type"] == "files/changed")
+        );
     }
 
     /// The library answers while `work` waits on `server`, which took its

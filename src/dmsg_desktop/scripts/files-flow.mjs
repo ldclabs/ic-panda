@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { join } from 'node:path'
 
 /** Content management remains usable after removing the generic cloud-space UI. */
-export async function filesFlow({ app, main, shots, methods, hold, waitFor, calls, emit, setSession }) {
+export async function filesFlow({ app, main, shots, methods, hold, waitFor, calls, emit, setSession, formMatrix }) {
   const go = route => main.evaluate(route => location.hash = route, route)
   const original = methods['files/share_links']
   const originalRevoke = methods['files/share_revoke']
@@ -119,6 +119,8 @@ export async function filesFlow({ app, main, shots, methods, hold, waitFor, call
   await main.evaluate(async () => { await window.dmsg.setLocale('en'); await window.dmsg.setAppearance('light') })
   const originalUsage = methods['files/cloud_usage']
   const originalBreakdown = methods['files/cloud_breakdown']
+  const originalList = methods['files/cloud_list']
+  const originalDelete = methods['files/cloud_delete']
   const breakdownCalls = () => calls.filter(call => call.method === 'files/cloud_breakdown').length
   let failBreakdown = false
   const limit = 256 * 1024 * 1024
@@ -164,7 +166,19 @@ export async function filesFlow({ app, main, shots, methods, hold, waitFor, call
   await main.getByTestId('plan-storage-breakdown-list').waitFor()
   assert.match(await main.getByTestId('plan-storage-breakdown-row-links').innerText(), /3\.8\s*MiB/)
   assert.match(await main.getByTestId('plan-storage-breakdown-row-email').innerText(), /1\.3\s*MiB/)
+  // The report has newer totals than the cached usage shown on entry.
+  assert.match(await main.getByTestId('usage-storage').innerText(), /5\.1\s*MiB/)
+  assert.match(await main.getByTestId('usage-storage-available').innerText(), /250\.9\s*MiB/)
+  await main.getByTestId('plan-usage').evaluate(el => el.scrollIntoView({ block: 'start' }))
   await main.screenshot({ path: join(shots, 'files-membership-usage.png'), animations: 'disabled' })
+  await formMatrix(app, main, shots, 'membership-usage', '[data-testid="plan-usage"]')
+  const releasePlan = hold('plan/status', p => p.refresh === true)
+  const beforeRefresh = breakdownCalls()
+  await main.getByTestId('plan-refresh').click()
+  await releasePlan()
+  assert.equal(breakdownCalls(), beforeRefresh, 'refresh entitlement before reading the breakdown')
+  await waitFor(() => breakdownCalls() > beforeRefresh)
+  await main.getByTestId('plan-storage-breakdown-list').waitFor()
   // Simulate 0 backups with 5.1 MiB whole-account usage (e.g. feedback screenshot links + email).
   methods['files/cloud_usage'] = () => ({
     ...originalUsage(),
@@ -188,15 +202,51 @@ export async function filesFlow({ app, main, shots, methods, hold, waitFor, call
   assert.match(await main.getByTestId('files-cloud-breakdown-row-email').innerText(), /1\.3\s*MiB/)
   assert.match(await main.getByTestId('files-cloud-breakdown-row-backups').innerText(), /0\s*B/)
   await main.screenshot({ path: join(shots, 'files-cloud-usage.png'), animations: 'disabled' })
-  for (const [locale, appearance, width] of [['zh', 'dark', 1180], ['ar', 'dark', 1180], ['fr', 'light', 760], ['zh', 'light', 760]]) {
-    await window.evaluate((window, width) => window.setContentSize(width, 760), width)
-    await main.evaluate(async ([locale, appearance]) => { await window.dmsg.setLocale(locale); await window.dmsg.setAppearance(appearance) }, [locale, appearance])
-    await main.waitForSelector(`html[lang|="${locale}"]`)
-    await main.waitForFunction(dark => matchMedia('(prefers-color-scheme: dark)').matches === dark, appearance === 'dark')
-    await main.getByTestId('files-cloud-breakdown-list').waitFor()
-    assert.ok(await main.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-    await main.screenshot({ path: join(shots, `files-cloud-usage-${locale}-${appearance}-${width}.png`), animations: 'disabled' })
+  await formMatrix(app, main, shots, 'files-cloud-usage', '[data-testid="files-cloud-room"]')
+  // The list has two backups added after the cached usage snapshot.
+  const upload = { upload_id: 'ab'.repeat(32), bytes: 2048, name: 'Report.pdf', device: 'fixture', committed_at: Date.now() }
+  const second = { ...upload, upload_id: 'cd'.repeat(32), name: 'Notes.pdf' }
+  methods['files/cloud_list'] = () => [upload, second]
+  const settled = methods['files/cloud_breakdown']
+  const deleted = []
+  methods['files/cloud_delete'] = ({ upload_ids }) => {
+    deleted.push(upload_ids)
+    if (deleted.length === 1) {
+      methods['files/cloud_list'] = () => [second]
+      emit('files/changed')
+      throw { code: 'UNAVAILABLE', message: 'Only the first deletion was accepted' }
+    }
+    methods['files/cloud_list'] = () => []
+    methods['files/cloud_breakdown'] = () => ({
+      ...settled(), committed: totalBytes + upload.bytes, available: limit - totalBytes - upload.bytes,
+      pending_release: { reserved: 0, committed: upload.bytes, items: 1 }
+    })
+    emit('files/changed')
+    return { accepted: 1 }
   }
+  emit('files/changed')
+  await main.getByTestId('files-cloud-pick').first().click()
+  await main.getByTestId('files-cloud-pick').last().click()
+  assert.match(await main.getByTestId('files-cloud-stats').innerText(), /2 backups.*4\s*KiB/)
+  const releaseOld = hold('files/cloud_breakdown')
+  const beforeDelete = breakdownCalls()
+  await main.getByTestId('files-cloud-breakdown-refresh').click()
+  await waitFor(() => breakdownCalls() > beforeDelete)
+  await main.getByTestId('files-cloud-delete').click()
+  await main.getByTestId('files-cloud-delete-confirm').click()
+  await main.getByTestId('files-cloud-delete-dialog').getByText(/Delete 1 cloud/).waitFor()
+  await main.getByTestId('files-cloud-delete-confirm').click()
+  await main.getByTestId('files-cloud-delete-dialog').waitFor({ state: 'detached' })
+  assert.deepEqual(deleted, [[upload.upload_id, second.upload_id], [second.upload_id]])
+  await releaseOld()
+  await main.getByTestId('files-cloud-breakdown-pending').waitFor()
+  assert.match(await main.getByTestId('files-cloud-stats').innerText(), /0 backups.*0\s*B/)
+  methods['files/cloud_breakdown'] = settled
+  const afterDelete = calls.length
+  await main.getByTestId('files-cloud-refresh').click()
+  await waitFor(() => calls.slice(afterDelete).some(c => c.method === 'files/cloud_usage' && c.params?.mode === 'fresh'))
+  await main.getByTestId('files-cloud-breakdown-list').waitFor()
+  await main.getByTestId('files-cloud-breakdown-pending').waitFor({ state: 'detached' })
   // A breakdown call started on Cloud backups cannot render after navigating away.
   const releaseBreakdown = hold('files/cloud_breakdown')
   await main.getByTestId('files-cloud-breakdown-refresh').click()
@@ -204,11 +254,12 @@ export async function filesFlow({ app, main, shots, methods, hold, waitFor, call
   await main.getByTestId('files-list').waitFor()
   await releaseBreakdown()
   assert.equal(await main.getByTestId('files-cloud-breakdown').count(), 0)
-  await window.evaluate(window => window.setContentSize(1180, 760))
-  await main.evaluate(async () => { await window.dmsg.setLocale('en'); await window.dmsg.setAppearance('light') })
   assert.equal(calls.some(call => call.method.startsWith('files/storage')), false)
   methods['files/cloud_usage'] = originalUsage
   methods['files/cloud_breakdown'] = originalBreakdown
+  methods['files/cloud_list'] = originalList
+  if (originalDelete) methods['files/cloud_delete'] = originalDelete
+  else delete methods['files/cloud_delete']
   methods['files/share_links'] = original
   if (originalRevoke) methods['files/share_revoke'] = originalRevoke
   else delete methods['files/share_revoke']
