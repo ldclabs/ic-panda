@@ -9,6 +9,7 @@
 
 <script lang="ts">
   import { DropdownMenu } from 'bits-ui'
+  import type { Snippet } from 'svelte'
   import { localeDir } from '../../shared/locales'
   import { locale } from '../i18n/index.svelte'
   import Icon from './Icon.svelte'
@@ -31,6 +32,9 @@
     'aria-invalid': invalid,
     disabled = false,
     onChange,
+    trigger,
+    optionContent,
+    focusSelected = false,
     testid,
     class: className = ''
   }: {
@@ -43,6 +47,9 @@
     'aria-invalid'?: boolean
     disabled?: boolean
     onChange?: (value: string) => void
+    trigger?: Snippet
+    optionContent?: Snippet<[Option, number]>
+    focusSelected?: boolean
     testid?: string
     class?: string
   } = $props()
@@ -53,7 +60,17 @@
 
   // Arrow keys move through the menu once its content has focus.
   $effect(() => {
-    if (open) content?.focus()
+    if (!open || !content) return
+    const menu = content
+    if (!focusSelected) return menu.focus()
+    // Wait for the menu's initial keyboard focus and floating position.
+    const frame = requestAnimationFrame(() => {
+      const current = menu.querySelector<HTMLElement>('[aria-checked="true"]')
+      if (!current) return menu.focus()
+      current.focus({ preventScroll: true })
+      current.scrollIntoView({ block: 'center' })
+    })
+    return () => cancelAnimationFrame(frame)
   })
 
   function pick(next: string) {
@@ -75,7 +92,11 @@
     aria-invalid={invalid}
     data-testid={testid}
   >
-    <span class={cn('max-w-[260px] truncate', chosen?.mono && 'font-mono text-code', !chosen && 'text-faint')}>{chosen?.label ?? placeholder}</span>
+    {#if trigger}
+      {@render trigger()}
+    {:else}
+      <span class={cn('max-w-[260px] truncate', chosen?.mono && 'font-mono text-code', !chosen && 'text-faint')}>{chosen?.label ?? placeholder}</span>
+    {/if}
     <Icon name="chevron-down" class="text-faint transition-transform duration-150 group-data-[state=open]:rotate-180 motion-reduce:transition-none" />
   </DropdownMenu.Trigger>
   <DropdownMenu.Portal>
@@ -89,10 +110,15 @@
       data-testid={testid && `${testid}-menu`}
     >
       <DropdownMenu.RadioGroup {value} onValueChange={pick}>
-        {#each options as option (option.value)}
-          <DropdownMenu.RadioItem value={option.value} textValue={option.label} class={menuItemClass} data-value={option.value}>
+        {#each options as option, index (option.value)}
+          <DropdownMenu.RadioItem value={option.value} textValue={option.label}
+            class={cn(menuItemClass, optionContent && 'gap-2 data-[state=checked]:bg-pale')} data-value={option.value}>
             {#snippet children({ checked })}
-              <span class={option.mono ? 'font-mono text-code' : ''}>{option.label}</span>
+              {#if optionContent}
+                {@render optionContent(option, index)}
+              {:else}
+                <span class={option.mono ? 'font-mono text-code' : ''}>{option.label}</span>
+              {/if}
               {#if checked}<Icon name="check" class="size-3.5" />{/if}
             {/snippet}
           </DropdownMenu.RadioItem>

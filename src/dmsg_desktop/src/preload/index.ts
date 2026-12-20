@@ -146,6 +146,11 @@ const api: DesktopBridge = {
     ipcRenderer.on('dmsg:navigate', handler)
     return () => ipcRenderer.removeListener('dmsg:navigate', handler)
   },
+  onMailLink: (listener) => {
+    const handler = (_event: Electron.IpcRendererEvent, fragment: string) => listener(fragment)
+    ipcRenderer.on('dmsg:mail-link', handler)
+    return () => ipcRenderer.removeListener('dmsg:mail-link', handler)
+  },
   onLocale: (listener) => {
     const handler = (_event: Electron.IpcRendererEvent, next: Locale) => listener(next)
     ipcRenderer.on('dmsg:locale', handler)

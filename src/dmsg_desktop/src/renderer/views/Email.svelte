@@ -9,7 +9,8 @@
   import { focusListRow } from '../components/list-keys'
   import LinkedText from '../components/LinkedText.svelte'
   import { followLink } from '../components/link-confirm.svelte'
-  import { webDestination, emailHtmlContent } from './email/links'
+  import { webDestination } from './email/links'
+  import { emailHtmlContent, sizeEmail } from './email/html'
   import { emailHtmlDocument } from './email/format'
   import HighlightText from '../components/HighlightText.svelte'
   import type { HighlightSpan } from '../components/highlight'
@@ -36,6 +37,7 @@
   import { MailCheckpoint } from './email/checkpoint.svelte'
   import DisplayNotice from '../components/DisplayNotice.svelte'
   import ComposeEmail from './email/ComposeEmail.svelte'
+  import MailThread, { type ThreadRow } from './email/MailThread.svelte'
   import {
     canArchive,
     canAutoMarkRead,
@@ -83,17 +85,6 @@
   let settings = $state<any>(null)
   let selectedId = $state<string | null>(remembered('email.selected') ?? null)
   let detail = $state<any>(null)
-  interface ThreadRow {
-    email_id: string
-    from: string
-    subject: string
-    snippet: string
-    date_ms: number
-    folder: Folder
-    source: string
-    sender_account?: string
-    to?: string[]
-  }
   let thread = $state.raw<{ anchor: string; rows: ThreadRow[] } | null>(null)
   let threadError = $state.raw<{ anchor: string; cause: unknown } | null>(null)
   let member = $state<string | null>(null)
@@ -279,7 +270,13 @@
       : 0
   )
 
-  const htmlBody = $derived(detail?.sanitized_html ? emailHtmlContent(detail.sanitized_html) : null)
+  const sanitizedHtml = $derived(detail?.sanitized_html)
+  const htmlBody = $derived(sanitizedHtml ? emailHtmlContent(sanitizedHtml) : null)
+  onMount(() => window.dmsg.onMailLink(fragment => {
+    if (!unlocked || selecting || (compact && !reading) || modalOpen() || detail?.summary.email_id !== readingId) return
+    const link = htmlBody?.links.get(fragment)
+    if (link) followLink(link.url, link.host)
+  }))
   const formatMiB = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1)} MiB`
   const formatBytes = (bytes: number) =>
     bytes >= 1024 * 1024
@@ -313,15 +310,20 @@
     }
   }
 
-  function displaySender(item: any): string {
+  function displayPeer(item: any): string {
     if (item.folder === 'sent' || item.source === 'sent') {
       const target = item.to?.[0] ?? ''
-      return target ? `${t('emailToPrefix')} ${(!target.includes('@') && nameOf(target)) || target}` : t('emailNoRecipient')
+      return target ? (!target.includes('@') && nameOf(target)) || target : t('emailNoRecipient')
     }
     if (item.sender_account) {
       return nameOf(item.sender_account) || item.from || item.sender_account
     }
     return item.from || item.mail_from || t('emailUnknownSender')
+  }
+
+  function displaySender(item: any): string {
+    const name = displayPeer(item)
+    return (item.folder === 'sent' || item.source === 'sent') && item.to?.[0] ? `${t('emailToPrefix')} ${name}` : name
   }
 
   function securityMeta(tier: string): {
@@ -467,9 +469,10 @@
   }
 
   function openMember(id: string) {
+    if (id === readingId || !threadRows.some(row => row.email_id === id)) return
     explicitRead = id
     allowRemoteImages = false
-    member = id
+    member = id === selectedId ? null : id
   }
 
   async function loadDetail(id: string | null, remoteImgs = false) {
@@ -494,7 +497,9 @@
         folder = res.summary.folder
         remember('email.folder', folder)
       }
-      if (selectedId && !id.startsWith('legacy') && ['inbox', 'sent', 'archive'].includes(res.summary.folder)) {
+      // A thread lookup scans the mailbox. Navigating within the loaded thread
+      // only needs the chosen body. Mailbox events refresh the headers.
+      if (selectedId && thread?.anchor !== selectedId && !id.startsWith('legacy') && ['inbox', 'sent', 'archive'].includes(res.summary.folder)) {
         void loadThread(selectedId)
       }
       if (explicitRead === id && document.hasFocus() && !document.querySelector('[aria-modal="true"]') && canAutoMarkRead(res.summary)) {
@@ -692,8 +697,8 @@
         }
       }
       await Promise.all([reloadLocal(), refreshCounts()])
-      if (selectedId && member === id && selectedId !== id) await loadThread(selectedId)
-      if (readingId === id && !movingOut) await loadDetail(id, allowRemoteImages)
+      if (movingOut && selectedId && member === id) await loadThread(selectedId)
+      if (readingId === id) await loadDetail(id, allowRemoteImages)
       if (opts?.showUndo && movingOut && previousFolder) {
         const label = patch.folder === 'trash' ? t('movedToTrash') : patch.folder === 'archive' ? t('archived') : t('restored')
         const stamp = sessionStamp()
@@ -1832,24 +1837,11 @@
           </div>
         {:else}
         {#key selectedId}
-          {#if threadRows.length > 1}
-            <Collapsible class="mx-auto mb-3 w-full max-w-3xl border-b border-line pb-2" testid="email-thread">
-              {#snippet title()}<span class="text-callout font-medium">{t('history')} · {threadRows.length}</span>{/snippet}
-              <div class="grid max-h-48 gap-0.5 overflow-y-auto overscroll-contain py-1">
-                {#each threadRows as row (row.email_id)}
-                  <button type="button" aria-current={row.email_id === readingId ? 'true' : undefined}
-                    class={cn('grid min-w-0 gap-0.5 rounded-md px-2 py-1.5 text-start hover:bg-wash', row.email_id === readingId && 'bg-select')}
-                    onclick={() => openMember(row.email_id)} data-testid={`email-thread-${row.email_id}`}>
-                    <span class="flex min-w-0 items-baseline gap-2"><bdi class="min-w-0 flex-1 truncate text-callout font-medium">{displaySender(row)}</bdi>
-                      <time class="shrink-0 text-caption text-muted">{ago(row.date_ms)}</time></span>
-                    <bdi class="truncate text-callout text-muted">{row.snippet || row.subject}</bdi>
-                  </button>
-                {/each}
-              </div>
-            </Collapsible>
+          {#if threadRows.length > 1 && readingId}
+            <MailThread rows={threadRows} current={readingId} {displayPeer} onOpen={openMember} />
           {/if}
           {#if threadError && threadError.anchor === selectedId}
-            <Notice tone="warn">{t('history')} · {errorText(threadError.cause)}
+            <Notice tone="warn">{t('emailThread')} · {errorText(threadError.cause)}
               {#snippet action()}<button class={buttonClass('subtle', 'sm')} onclick={() => selectedId && loadThread(selectedId)}>{t('retry')}</button>{/snippet}
             </Notice>
           {/if}
@@ -2048,22 +2040,17 @@
                   description={t('emailLegacyUnrecoverableBody')}
                 />
               {:else if htmlBody}
-                <iframe
-                  title={s.subject || t('emailTitle')}
-                  sandbox=""
-                  srcdoc={sandboxSrcdoc(htmlBody.html)}
-                  class="min-h-64 w-full border-0"
-                  data-testid="email-html-frame"
-                ></iframe>
-                {#if htmlBody.links.length}
-                  <ul class="mt-2 grid gap-1 border-t border-line pt-2" aria-label={t('link')}>
-                    {#each htmlBody.links as link (link.url)}
-                      <li><button class="max-w-full rounded-md text-start text-callout text-forest underline underline-offset-2" onclick={() => followLink(link.url, link.host)}>
-                        {link.label} <bdi class="text-caption text-muted" dir="ltr">{link.host}</bdi>
-                      </button></li>
-                    {/each}
-                  </ul>
-                {/if}
+                <div class="relative">
+                  <div aria-hidden="true" inert class="invisible max-h-[400vh] overflow-hidden" use:sizeEmail={htmlBody.sizing}></div>
+                  <iframe
+                    title={s.subject || t('emailTitle')}
+                    sandbox=""
+                    referrerpolicy="no-referrer"
+                    srcdoc={sandboxSrcdoc(htmlBody.html)}
+                    class="absolute inset-0 h-full w-full border-0"
+                    data-testid="email-html-frame"
+                  ></iframe>
+                </div>
               {:else}
                 <div class="whitespace-pre-wrap select-text text-body leading-relaxed text-ink" dir="auto" data-testid="email-text-body">
                   <LinkedText text={detail.text || '—'} />

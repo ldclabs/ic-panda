@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { applyMarkdownFormat, emailHtmlDocument } from '../src/renderer/views/email/format.ts'
+import { webDestination } from '../src/renderer/views/email/links.ts'
 
 test('applyMarkdownFormat wraps and toggles inline markers', () => {
   const wrapped = applyMarkdownFormat('hello world', 6, 11, 'bold')
@@ -74,6 +75,20 @@ test('emailHtmlDocument builds strict CSP and logical RTL semantic styles', () =
   })
   assert.ok(doc.includes('dir="rtl"'))
   assert.ok(doc.includes("default-src 'none'; style-src 'unsafe-inline';"))
-  assert.ok(doc.includes('border-inline-start:3px solid #dae3d9'))
+  assert.ok(doc.includes("base-uri 'none'; form-action 'none'"))
+  assert.ok(doc.includes('name="referrer" content="no-referrer"'))
+  assert.ok(!doc.includes('img-src'))
+  assert.ok(doc.includes('border-inline-start:3px solid var(--line)'))
+  assert.ok(doc.includes('--line:#dae3d9'))
   assert.ok(doc.includes('<blockquote><p>Hi</p></blockquote>'))
+})
+
+test('mail links confirm the actual web host and reject non-web or credentialed URLs', () => {
+  assert.deepEqual(webDestination('https://Example.org:8443/meeting?answer=yes'), {
+    url: 'https://example.org:8443/meeting?answer=yes', host: 'example.org:8443'
+  })
+  for (const value of ['#local', '/relative', 'mailto:hi@example.org', 'file:///tmp', 'dmsg://open',
+    'javascript:alert(1)', 'data:text/plain,hello', 'https://example.org@other.example/']) {
+    assert.equal(webDestination(value), null)
+  }
 })

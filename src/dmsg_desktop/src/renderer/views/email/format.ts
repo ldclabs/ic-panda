@@ -186,10 +186,43 @@ function cssToken(value: string, fallback: string): string {
   return clean || fallback
 }
 
+export const emailLayout = [
+  'html{scrollbar-width:thin;scrollbar-color:var(--line) transparent}',
+  'body{margin:0;padding:3px;font:0.9375rem/1.6 system-ui,-apple-system,sans-serif;overflow-wrap:anywhere;color:var(--ink);background:var(--paper)}',
+  'h1,h2,h3,h4,h5,h6{margin:1em 0 0.45em;line-height:1.3;font-weight:600}',
+  'h1{font-size:1.35em}h2{font-size:1.18em}h3{font-size:1.05em}',
+  'p,ul,ol,blockquote,pre,table{margin:0.6em 0}',
+  ':is(body,td,th,li,blockquote)>:first-child{margin-top:0}:is(body,td,th,li,blockquote)>:last-child{margin-bottom:0}',
+  'a[href]{color:var(--forest);text-underline-offset:0.18em;text-decoration-thickness:1px}',
+  'a:focus-visible{outline:2px solid var(--forest);outline-offset:1px}',
+  'a.mail-action{display:inline-block;max-width:100%;box-sizing:border-box;border-radius:8px;padding:0.32em 0.8em;font-weight:600;text-decoration:none;background:color-mix(in srgb,var(--forest) 9%,var(--paper))}',
+  'a.mail-action::after{content:"↗";margin-inline-start:0.4em}',
+  'a.mail-action:hover{background:color-mix(in srgb,var(--forest) 16%,var(--paper))}',
+  '.mail-host{display:inline-block;max-width:calc(100% - 0.4em);margin-inline-start:0.4em;direction:ltr;unicode-bidi:isolate;color:var(--muted);font-size:0.8em;font-weight:400}',
+  'ul,ol{padding-inline-start:1.45em}',
+  'li{margin:0.2em 0}',
+  'blockquote{border-inline-start:3px solid var(--line);padding-inline-start:0.85em;margin-inline-start:0;color:var(--muted)}',
+  'code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.88em;background:var(--surface-2);padding:0.12em 0.35em;border-radius:4px}',
+  'pre{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:0.75em 0.9em;overflow-x:auto;white-space:pre-wrap}',
+  'pre code{background:transparent;padding:0;border-radius:0;font-size:0.86em}',
+  'hr{border:0;border-top:1px solid var(--line);margin:1em 0}',
+  'table{border-collapse:collapse;width:100%;font:inherit}',
+  'th,td{border:1px solid var(--line);padding:0.4em 0.65em;text-align:start;vertical-align:top}',
+  'th{background:var(--surface-2);font-weight:600}',
+  // Only direct rows and cells. A real data table inside a wrapper keeps its grid.
+  'table[role=presentation],table[role=presentation]>:is(thead,tbody,tfoot){display:block;margin:0}',
+  'table[role=presentation]+table[role=presentation]{margin-block-start:0.85em}',
+  'table[role=presentation]>*>tr{display:flex;flex-wrap:wrap;gap:0.55em 0.9em}',
+  'table[role=presentation]>*>tr+tr{margin-block-start:0.85em}',
+  'table[role=presentation]>*>tr>:is(td,th){display:block;min-width:0;max-width:100%;padding:0;border:0;background:none}',
+  'table[role=presentation]>*>tr>:only-child{width:100%}',
+  '.dmsg-blocked-img:empty{display:none}',
+  'img{max-width:100%;height:auto}'
+].join('')
+
 export function emailHtmlDocument(sanitizedHtml: string, opts: EmailHtmlDocOptions): string {
-  const csp = opts.allowRemoteImages
-    ? "default-src 'none'; img-src https: http:; style-src 'unsafe-inline';"
-    : "default-src 'none'; style-src 'unsafe-inline';"
+  const csp = "default-src 'none'; style-src 'unsafe-inline'; style-src-attr 'none'; base-uri 'none'; form-action 'none';" +
+    (opts.allowRemoteImages ? ' img-src https: http:;' : '')
   const dir = opts.dir === 'rtl' ? 'rtl' : 'ltr'
   const ink = cssToken(opts.ink, '#18241e')
   const muted = cssToken(opts.muted, '#53685d')
@@ -198,25 +231,6 @@ export function emailHtmlDocument(sanitizedHtml: string, opts: EmailHtmlDocOptio
   const line = cssToken(opts.line, '#dae3d9')
   const forest = cssToken(opts.forest, '#156046')
 
-  const css = [
-    `body{margin:0;font:0.9375rem/1.6 system-ui,-apple-system,sans-serif;overflow-wrap:anywhere;color:${ink};background:${paper}}`,
-    'h1,h2,h3,h4,h5,h6{margin:1em 0 0.45em;line-height:1.3;font-weight:600}',
-    'h1{font-size:1.35em}h2{font-size:1.18em}h3{font-size:1.05em}',
-    'p,ul,ol,blockquote,pre,table{margin:0.6em 0}',
-    'body>:first-child{margin-top:0}body>:last-child{margin-bottom:0}',
-    `a{color:${forest};text-underline-offset:2px}`,
-    'ul,ol{padding-inline-start:1.45em}',
-    'li{margin:0.2em 0}',
-    `blockquote{border-inline-start:3px solid ${line};padding-inline-start:0.85em;margin-inline-start:0;color:${muted}}`,
-    `code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.88em;background:${surface2};padding:0.12em 0.35em;border-radius:4px}`,
-    `pre{background:${surface2};border:1px solid ${line};border-radius:8px;padding:0.75em 0.9em;overflow-x:auto}`,
-    'pre code{background:transparent;padding:0;border-radius:0;font-size:0.86em}',
-    `hr{border:0;border-top:1px solid ${line};margin:1em 0}`,
-    'table{border-collapse:collapse;width:100%;font-size:0.92em}',
-    `th,td{border:1px solid ${line};padding:0.4em 0.65em;text-align:start;vertical-align:top}`,
-    `th{background:${surface2};font-weight:600}`,
-    'img{max-width:100%;height:auto}'
-  ].join('')
-
-  return `<!doctype html><html dir="${dir}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><style>${css}</style></head><body>${sanitizedHtml}</body></html>`
+  const css = `:root{--ink:${ink};--paper:${paper};--forest:${forest};--muted:${muted};--surface-2:${surface2};--line:${line}}${emailLayout}`
+  return `<!doctype html><html dir="${dir}"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="${csp}"><style>${css}</style></head><body dir="auto">${sanitizedHtml}</body></html>`
 }

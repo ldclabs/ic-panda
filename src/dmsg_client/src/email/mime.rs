@@ -407,6 +407,39 @@ fn decode_encoded_word(after: &str) -> Option<(String, usize)> {
     Some((String::from_utf8_lossy(&bytes).into_owned(), consumed))
 }
 
+// Mailers often put a second copy of the subject and a truncated preview before the
+// body. Recognize explicit hiding before discarding CSS. Never copy sender styles or
+// treat aria-hidden (common on visible layout tables) as a visibility instruction.
+fn hidden_email_content(attrs: &[(String, String)]) -> bool {
+    attrs.iter().any(|(name, value)| {
+        if name != "style" {
+            return name == "hidden";
+        }
+        let mut zero_height = false;
+        let mut clipped = false;
+        for declaration in value.split(';') {
+            let Some((property, value)) = declaration.split_once(':') else {
+                continue;
+            };
+            let value = match value.split_once('!') {
+                Some((v, p)) if p.trim().eq_ignore_ascii_case("important") => v,
+                Some(_) => continue,
+                None => value,
+            };
+            match (
+                property.trim().to_ascii_lowercase().as_str(),
+                value.trim().to_ascii_lowercase().as_str(),
+            ) {
+                ("display", "none") | ("visibility", "hidden") => return true,
+                ("height" | "max-height", "0" | "0px" | "0em") => zero_height = true,
+                ("overflow" | "overflow-y", "hidden" | "clip") => clipped = true,
+                _ => {}
+            }
+        }
+        zero_height && clipped
+    })
+}
+
 /// Strictly sanitize untrusted HTML email bodies using an allowlist tag & attribute filter.
 ///
 /// - Drops `<script>`, `<style>`, `<iframe>`, `<object>`, `<noscript>`, `<svg>`,
@@ -656,6 +689,12 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
         }
 
         let attrs = parse_html_attrs(attr_str);
+        if hidden_email_content(&attrs) {
+            if !VOID_TAGS.contains(&allowed_tag) {
+                container = Some((allowed_tag, 1));
+            }
+            continue;
+        }
         if allowed_tag == "img" {
             let src = attrs
                 .iter()
@@ -716,9 +755,18 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
             continue;
         }
 
-        // Preserve bounded numeric table spans, ordered list starts and escaped titles.
+        // Layout tables are spacing wrappers, even when they have many rows/columns.
         out.push('<');
         out.push_str(allowed_tag);
+        if allowed_tag == "table"
+            && attrs.iter().any(|(key, value)| {
+                key == "role"
+                    && (value.trim().eq_ignore_ascii_case("presentation")
+                        || value.trim().eq_ignore_ascii_case("none"))
+            })
+        {
+            out.push_str(" role=\"presentation\"");
+        }
         for (k, v) in attrs {
             if matches!(k.as_str(), "colspan" | "rowspan")
                 && let Ok(span) = v.parse::<u16>()
@@ -1294,6 +1342,43 @@ mod tests {
         assert!(html.contains("<ol start=\"3\">"));
         assert!(html.contains("href=\"mailto:hello@example.org\""));
         assert_eq!(sanitize_email_html(&html, false).html, html);
+    }
+
+    #[test]
+    fn sanitizer_removes_hidden_mail_previews_and_keeps_layout_semantics() {
+        let html = concat!(
+            r#"<div style="color:white; DISPLAY : None !IMPORTANT; max-height:0">"#,
+            r#"<div>Truncated agenda <a href="https://preview.example">Join</a></div>"#,
+            r#"<img src="https://preview.example/pixel"></div>"#,
+            r#"<span hidden>padding</span><br hidden>"#,
+            r#"<div style="overflow:hidden;height:0px">More preview text</div>"#,
+            r#"<span style="visibility: hidden">Invisible</span>"#,
+            r#"<table role="NONE" aria-hidden="true" style="width:100%"><tr><td>"#,
+            r#"<a href="https://meet.example/call">Join</a>"#,
+            r#"</td></tr></table><p style="display:block">Full agenda</p>"#,
+        );
+        let expected = concat!(
+            r#"<table role="presentation"><tr><td>"#,
+            r#"<a href="https://meet.example/call" rel="noopener noreferrer" target="_blank">Join</a>"#,
+            "</td></tr></table><p>Full agenda</p>",
+        );
+        for allow_images in [false, true] {
+            assert_eq!(sanitize_email_html(html, allow_images).html, expected);
+            assert_eq!(sanitize_email_html(expected, allow_images).html, expected);
+        }
+    }
+
+    #[test]
+    fn sanitizer_keeps_visible_content_and_strips_sender_styling() {
+        let html = concat!(
+            r#"<div style="--display:none; display:none-more; overflow:hidden; background:url(https://example.org)">"#,
+            r#"<span aria-hidden="true" style="height:0">Visible</span><img hidden src="https://example.org/a">"#,
+            r#"<table role="button" class="layout"><tr><th>Item</th></tr></table></div>"#,
+        );
+        assert_eq!(
+            sanitize_email_html(html, true).html,
+            "<div><span>Visible</span><table><tr><th>Item</th></tr></table></div>"
+        );
     }
 
     #[test]

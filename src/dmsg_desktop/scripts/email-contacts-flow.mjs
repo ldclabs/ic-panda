@@ -5,6 +5,23 @@ import { join } from 'node:path'
 
 const longContactAddress = 'editorial-correspondence-and-project-coordination@north-american-design-studio.example'
 
+// A calendar template as returned by email/get, including an empty spacer row.
+const invitation = `
+  <table role="presentation"><tr><td>&nbsp;</td></tr><tr><td>
+    <table><tr><td><table role="presentation">
+      <tr><td><table><tr><td><a href="https://meet.google.com/example" rel="noopener noreferrer" target="_blank">Join with Google Meet</a></td></tr></table></td></tr>
+      <tr><td><strong>When</strong><br>Thursday, 10:00 – 11:00 (GMT+8)</td></tr>
+      <tr><td><strong>Agenda</strong><ul><li>Review the gallery layouts</li><li>Confirm the opening programme</li></ul></td></tr>
+      <tr><td><strong>Guests</strong><br>Design Studio · Organizer<br>team@example.org</td></tr>
+      <tr><td><a href="https://studio.example/events">Exhibition schedule</a></td></tr>
+      <tr><td><table role="presentation"><tr>
+        <td><a href="https://calendar.example/rsvp?answer=yes">Yes</a></td>
+        <td><a href="https://calendar.example/rsvp?answer=no">No</a></td>
+        <td><a href="https://calendar.example/rsvp?answer=maybe">Maybe</a></td>
+      </tr></table></td></tr>
+    </table></td></tr></table>
+  </td></tr></table>`
+
 export function emailContactsFixture(methods, peer) {
   const now = Date.now()
   const attachment = Buffer.from('Thursday agenda\n10:00 — Design review')
@@ -13,18 +30,41 @@ export function emailContactsFixture(methods, peer) {
     ['notes', 'inbox', 'Notes from the field', 'Thank you for sharing your notes.', 'Robin Patel'],
     ['screen', 'screener', 'Invitation to the print exhibition', 'Would you like to join our opening?', 'studio@example.org'],
     ['sent', 'sent', 'Re: Design review', 'See you on Thursday.', 'me'],
-    ['html', 'archive', 'Studio invitation', 'Studio invitation', 'studio@example.org'],
+    ['html', 'archive', 'Invitation: Studio planning call', 'Review the gallery layouts and confirm the opening programme.', 'studio@example.org'],
     ['archive', 'archive', 'February workshop', 'The final schedule is ready.', 'Mira Chen'],
     ['trash', 'trash', 'Old meeting link', 'This meeting has moved.', 'Robin Patel']
   ].map(([id, folder, subject, text, from], index) => ({
     summary: { email_id: id, folder, subject, snippet: text, from, to: id === 'notes' ? [] : ['team@example.org'], date_ms: now - (index + 1) * 3_600_000,
-      read: true, starred: false, has_attachments: id === 'project', source: ['screen', 'html'].includes(id) ? 'smtp_inbound' : folder === 'sent' ? 'sent' : 'dmsg_internal',
+      read: true, starred: false, has_attachments: id === 'project' || id === 'html', source: ['screen', 'html'].includes(id) ? 'smtp_inbound' : folder === 'sent' ? 'sent' : 'dmsg_internal',
       security_tier: ['screen', 'html'].includes(id) ? 'external_tls' : 'dmsg_e2ee_pq',
       signature_verified: !['screen','html'].includes(id), post_quantum_signed: !['screen','html'].includes(id),
       rcpt_to: id === 'html' ? 'design-studio@dmsg.net' : undefined, sender_account: ['screen','html'].includes(id) ? undefined : peer },
     text, cc: id === 'notes' ? ['editorial@example.org'] : [], bcc: [], cloud_attachments: id === 'project' ? [{filename: 'Design proofs.zip', size: 32 * 1048576, share_url: 'https://files.example.org/s/review#fixture'}] : [],
     attachments: id === 'project' ? [{ filename: 'Review agenda.txt', sha256: createHash('sha256').update(attachment).digest('hex'), size: attachment.length, data_b64: attachment.toString('base64url') }] : []
   }))
+  // Earlier messages are outside the current folder page. The reader only
+  // needs their headers until one of them is explicitly opened.
+  const earlier = [
+    'Can we schedule a review of the new exhibition?',
+    'Yes, let’s start with the floor plans.',
+    'The print sizes are on the second page.',
+    'I’ll check them with the gallery.',
+    'The north wall is available.',
+    'Can we move the photographs there?',
+    'That should work. The new proofs will be ready on Tuesday.',
+    'Thanks. I’ll send the updated floor plan.',
+    'Could you include the notes from the lighting team?',
+    'I’ve added their notes to the review.',
+    'Thursday morning works for us. Let’s meet in the studio after the installation team has finished.',
+    'I’ll bring the sample prints.'
+  ].map((text, i) => {
+    const sent = i % 2 === 1
+    const summary = { ...messages[sent ? 3 : 0].summary, email_id: `earlier-${i}`, folder: 'archive',
+      snippet: text, date_ms: now - 8 * 86_400_000 + i * 900_000, has_attachments: false,
+      to: [i === 9 ? longContactAddress : 'team@example.org'] }
+    const body = i === 0 ? [text, ...Array.from({length:50}, (_, j) => `Print ${j + 1}`)].join('\n') : text
+    return { summary, text: body, cc: [], bcc: [], attachments: [], cloud_attachments: [] }
+  })
   const contacts = [
     ['mira', 'Mira Chen', peer, 'mira', 'mira@studio.example'],
     ['robin', 'Robin Patel', null, null, 'robin@example.org']
@@ -141,15 +181,15 @@ export function emailContactsFixture(methods, peer) {
     'email/list': ({ folder }) => messages.map(m => m.summary).filter(s => s.folder === folder),
     'email/thread': ({ email_id }) => {
       const rows = messages.map(m => m.summary).filter(row => ['inbox','sent','archive'].includes(row.folder))
-      return ['project', 'sent'].includes(email_id)
-        ? rows.filter(row => ['project', 'sent'].includes(row.email_id)).sort((a,b) => a.date_ms - b.date_ms)
+      return ['project', 'sent'].includes(email_id) && rows.some(row => row.email_id === email_id)
+        ? [...earlier.map(m => m.summary), ...rows.filter(row => ['project', 'sent'].includes(row.email_id))].sort((a,b) => a.date_ms - b.date_ms)
         : rows.filter(row => row.email_id === email_id)
     },
     'email/counts': () => ({ ...Object.fromEntries(['inbox','screener','sent','archive','trash'].map(f => [f, messages.filter(m => m.summary.folder === f).length])), inbox_unread: 0 }),
     'email/get': ({ email_id, allow_remote_images }) => {
-      const message = messages.find(m => m.summary.email_id === email_id)
+      const message = messages.find(m => m.summary.email_id === email_id) ?? earlier.find(m => m.summary.email_id === email_id)
       if (email_id !== 'html' || !message) return message ?? null
-      return { ...message, sanitized_html: '<p>Studio invitation</p><a href="https://studio.example/events">Exhibition schedule</a>',
+      return { ...message, sanitized_html: invitation, attachments: [{filename: 'invite.ics', size: 2048}],
         blocked_remote_images: allow_remote_images ? 0 : 1 }
     },
     'email/search': ({ folder, query }) => messages.filter(m => m.summary.folder === folder && m.summary.subject.toLowerCase().includes(query.toLowerCase())),
@@ -509,15 +549,66 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await id('email-row-project').click()
   await id('email-recipients').getByRole('button').click()
   await id('email-recipients').locator('dd').getByText('team@example.org').waitFor()
-  await id('email-thread').getByRole('button', {name:/History/}).press('Enter')
-  await id('email-thread-sent').press('Enter')
+  const history = id('email-thread-select')
+  const historyMenu = id('email-thread-select-menu')
+  const previousMail = id('email-thread-previous')
+  const nextMail = id('email-thread-next')
+  const focusedMail = async key => waitFor(() => historyMenu.evaluate((el, key) => {
+    const row = document.activeElement
+    const box = el.getBoundingClientRect()
+    const rect = row.getBoundingClientRect()
+    return row.getAttribute('data-value') === key && rect.top >= box.top && rect.bottom <= box.bottom
+  }, key))
+  await history.getByText('14 / 14').waitFor()
+  assert.equal(await nextMail.isDisabled(), true)
+  const threadReads = callCount('email/thread')
+  const messageReads = callCount('email/get')
+  await history.press('Enter')
+  await focusedMail('project')
+  assert.equal(await historyMenu.getByRole('menuitemradio', { checked:true }).count(), 1)
+  assert.equal(await historyMenu.evaluate(el => el.scrollWidth <= el.clientWidth), true)
+  await screenshot('22-thread-menu')
+  await main.keyboard.press('ArrowUp')
+  await focusedMail('sent')
+  assert.equal(callCount('email/get'), messageReads, 'browsing headers never opens another message')
+  await main.keyboard.press('Enter')
+  await historyMenu.waitFor({state:'detached'})
   await id('email-text-body').getByText('See you on Thursday.').waitFor()
+  await history.getByText('13 / 14').waitFor()
   assert.equal(await id('email-row-project').getAttribute('aria-current'), 'true')
   await main.keyboard.press(modifier + '+r')
   assert.equal(await id('email-compose-to').inputValue(), 'team@example.org')
   await close()
-  await id('email-thread-project').press('Enter')
+  await nextMail.click()
   await id('email-text-body').getByText(/attached the agenda/).waitFor()
+  const releaseSent = hold('email/get', p => p.email_id === 'sent')
+  await previousMail.click()
+  await waitFor(() => latest('email/get')?.email_id === 'sent')
+  await previousMail.click()
+  await id('email-text-body').getByText(/sample prints/).waitFor()
+  await releaseSent()
+  await history.click()
+  await focusedMail('earlier-11')
+  await main.keyboard.press('Escape')
+  await historyMenu.waitFor({state:'detached'})
+  await waitFor(() => history.evaluate(el => document.activeElement === el))
+  await id('email-text-body').getByText(/sample prints/).waitFor()
+  await history.press('Enter')
+  await focusedMail('earlier-11')
+  await main.keyboard.press('Home')
+  await focusedMail('earlier-0')
+  await main.keyboard.press('Enter')
+  await id('email-text-body').getByText(/Print 50/).waitFor()
+  assert.equal(await previousMail.isDisabled(), true)
+  await id('email-detail-pane').evaluate(el => el.scrollTop = el.scrollHeight)
+  assert.equal(await id('email-thread').evaluate(el => {
+    const pane = el.parentElement
+    return pane.scrollTop > 0 && el.getBoundingClientRect().top >= pane.getBoundingClientRect().top
+  }), true)
+  await id('email-thread-latest').click()
+  await id('email-text-body').getByText(/attached the agenda/).waitFor()
+  assert.equal(await id('email-detail-pane').evaluate(el => el.scrollTop), 0)
+  assert.equal(callCount('email/thread'), threadReads, 'switching messages reuses the current thread')
   await screenshot('22-thread')
   const saved = join(picks, 'agenda.txt')
   await answer('__save', saved)
@@ -531,8 +622,9 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await waitFor(async () => await unread.getAttribute('aria-pressed') === 'true')
   await id('email-folder-sent').click()
   await id('email-row-sent').click()
-  await id('email-thread').getByRole('button', {name:/History/}).press('Enter')
-  await id('email-thread-project').press('Enter')
+  await history.press('Enter')
+  await focusedMail('sent')
+  await id('email-thread-project').click()
   await id('email-reader-heading').getByText('Design review on Thursday', {exact:true}).waitFor()
   await waitFor(() => latest('email/mark')?.email_id === 'project' && latest('email/mark')?.read === true)
   await waitFor(async () => await unread.getAttribute('aria-pressed') === 'false')
@@ -588,6 +680,29 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await go('/inbox?open=archive')
   await id('email-reader-heading').getByText('February workshop').waitFor()
   assert.equal(await id('email-folder-archive').getAttribute('aria-current'), 'page')
+  const frame = id('email-html-frame')
+  const body = frame.contentFrame()
+  const originalGet = methods['email/get']
+  const sample = async html => {
+    methods['email/get'] = p => p.email_id === 'html' ? {...originalGet(p), sanitized_html: html} : originalGet(p)
+    await id('email-row-html').click()
+  }
+  await sample('<div><span class="dmsg-blocked-img"></span>&nbsp;</div>')
+  await id('email-text-body').getByText(/gallery layouts/).waitFor()
+  await id('email-row-archive').click()
+  await sample(`<table role="presentation"><tr><td>
+    <table><thead><tr><th>Item</th><th>Quantity</th></tr></thead><tbody><tr><td>Prints</td><td>8</td></tr></tbody></table>
+    <table><tr><td>Frames</td><td>2</td></tr><tr><td>Mounts</td><td>4</td></tr></table>
+    <p><a href="mailto:studio@example.org">Email</a> <a href="https://studio.example/prints">View prints</a></p>
+  </td></tr></table>`)
+  await body.getByText('Prints', {exact:true}).waitFor()
+  assert.equal(await body.getByRole('table').count(), 2)
+  assert.equal(await body.getByText('Mounts').evaluate(el => getComputedStyle(el).borderTopWidth), '1px')
+  assert.equal(await body.getByText('Email', {exact:true}).getAttribute('href'), null)
+  const previousLink = await body.getByText('View prints').getAttribute('href')
+  await screenshot('15-data-tables')
+  await id('email-row-archive').click()
+  methods['email/get'] = originalGet
   await id('email-row-html').click()
   await id('email-remote-images-notice').waitFor()
   const recipients = id('email-recipients')
@@ -596,10 +711,36 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await recipients.locator('dt').getByText('Recipient · SMTP', {exact:true}).waitFor()
   await recipients.locator('dd').getByText('design-studio@dmsg.net', {exact:true}).waitFor()
   await shownTo.click()
-  await id('email-detail-pane').getByRole('button', {name:/Exhibition schedule/}).click()
-  await id('link-host').getByText('studio.example').waitFor()
-  await close()
-  assert.equal(await id('email-html-frame').getAttribute('sandbox'), '')
+  const joinMeeting = body.getByText('Join with Google Meet')
+  await joinMeeting.waitFor()
+  assert.equal(await frame.getAttribute('sandbox'), '')
+  assert.equal(await frame.evaluate(el => el.contentDocument === null), true)
+  assert.equal(await body.locator('td').evaluateAll(cells => cells.every(cell =>
+    getComputedStyle(cell).borderWidth === '0px' && getComputedStyle(cell).fontSize === getComputedStyle(document.body).fontSize)), true)
+  assert.equal(await body.locator('body').evaluate(el => el.offsetHeight <= innerHeight + 1), true)
+  assert.equal(await body.locator('a').evaluateAll(links => links.every(a =>
+    a.href.startsWith('about:srcdoc#mail-') && !a.target)), true)
+  assert.equal(await joinMeeting.getAttribute('title'), 'meet.google.com')
+  await body.getByText('meet.google.com', {exact:true}).waitFor()
+  await window.evaluate((win, url) => win.webContents.send('dmsg:mail-link', url), previousLink)
+  const opened = await app.evaluate(() => globalThis.__opened.length)
+  // Escape belongs to the modal once focus has crossed the frame boundary.
+  const cancelLink = async host => {
+    await id('link-host').getByText(host).waitFor()
+    await waitFor(() => id('link-confirm').evaluate(el => el.contains(document.activeElement)))
+    await close()
+  }
+  await joinMeeting.press('Enter')
+  await cancelLink('meet.google.com')
+  await body.getByText('Exhibition schedule').click()
+  await cancelLink('studio.example')
+  assert.equal(await app.evaluate(() => globalThis.__opened.length), opened)
+  await body.getByText('Yes', {exact:true}).click()
+  await id('link-host').getByText('calendar.example').waitFor()
+  await id('link-open').click()
+  await waitFor(async () => await app.evaluate(() => globalThis.__opened.at(-1)) === 'https://calendar.example/rsvp?answer=yes')
+  await app.evaluate(() => globalThis.__opened.pop())
+  await matrix('html-invitation', '[data-testid="email-html-frame"]')
   await id('email-load-remote-images').click()
   await id('email-remote-images-notice').waitFor({state:'detached'})
   await id('email-row-archive').click()

@@ -343,7 +343,14 @@ function showMain(route?: string) {
     if (isViewRoute(shown)) keepDesktop({ route: shown })
   }
   window.webContents.on('did-navigate', rememberRoute)
-  window.webContents.on('did-navigate-in-page', rememberRoute)
+  window.webContents.on('did-navigate-in-page', (event, url, isMainFrame) => {
+    if (isMainFrame) return rememberRoute(event, url)
+    // Scriptless mail frames can only signal a link by visiting a local fragment.
+    // The reader owns the destinations and still asks for confirmation.
+    if (/^about:srcdoc#mail-[a-f0-9-]{36}-\d+$/.test(url)) {
+      window.webContents.send('dmsg:mail-link', url)
+    }
+  })
   load(window, route ?? (isViewRoute(desktop.route) ? desktop.route : '/channels'))
   let leavingFullScreen = false
   // Full screen hides the traffic lights; the title bar takes back their room.

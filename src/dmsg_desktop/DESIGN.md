@@ -296,6 +296,10 @@ monospace face: Arabic loses its letter joining there, so only the value
   takes their place. The compact reader has a back button to its folder. The mail
   list gives the sender and date one line, then the subject and up to two lines
   of preview. Message actions stay in the toolbar while the letter scrolls.
+  A conversation keeps its position and previous, next and latest controls
+  at the top of the reader. The message picker opens at the current message,
+  with the oldest first. Arrow keys browse summaries. Enter opens one letter
+  and Escape returns to the reader. The original folder selection stays put.
   In Email, ⌘N writes and ⌘R replies (Ctrl on other platforms). Development
   builds use ⌘/Ctrl+Shift+R for window reload.
   Contact identities and external addresses use a single copyable value. Mail
@@ -796,9 +800,16 @@ A channel rereads its latest bounded page so edits and withdrawals update the
 original messages. Reads from a keystroke
 or an event coalesce; the palette never scans every list on each character.
 
-**Text and links.** Messages and letters show links through `LinkedText`. A
-link opens only after `LinkConfirm` shows its real address; nothing fetches a
-preview.
+**Text and links.** Messages and plain-text letters show links through
+`LinkedText`. HTML mail keeps links in place inside a scriptless sandbox.
+The reader shows the host beside standalone actions. All external links
+require confirmation in `LinkConfirm`, which shows the real address.
+The app never fetches link previews.
+
+**HTML mail.** Layout tables flow as borderless rows at the body type size.
+Data tables retain their grid. Short letters scroll with their attachments.
+Large documents and mail with images have a bounded reading area because
+the sandbox cannot report loaded image dimensions.
 
 **Reminders.** The title bar's bell and its count belong to the active account,
 as does the full reminder page. Switching sessions closes the popover and drops
