@@ -662,9 +662,21 @@ import XCTest
         XCTAssertTrue(app.staticTexts["Storage limit"].waitForExistence(timeout: 5))
         // The row's merged element covers this label, so it is never hittable.
         for _ in 0..<5 where !app.staticTexts["Used"].exists { app.swipeUp() }
+        XCTAssertTrue(app.descendants(matching: .any)["plan.storage-highlight.used"].firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["plan.storage-highlight.available"].firstMatch.exists)
         XCTAssertTrue(app.staticTexts["Used"].exists)
         XCTAssertTrue(app.staticTexts["Reserved for uploads"].exists)
         XCTAssertTrue(app.staticTexts["Remaining"].firstMatch.exists)
-        capture(app, "Current usage with reserved and remaining capacity")
+        XCTAssertFalse(app.descendants(matching: .any)["plan.storage-breakdown.row.links"].firstMatch.exists)
+        let toggle = app.descendants(matching: .any)["plan.storage-breakdown.toggle"].firstMatch
+        for _ in 0..<5 where !toggle.isHittable { app.swipeUp() }
+        XCTAssertTrue(toggle.isHittable)
+        toggle.tap()
+        let linksRow = app.descendants(matching: .any)["plan.storage-breakdown.row.links"].firstMatch
+        let emailRow = app.descendants(matching: .any)["plan.storage-breakdown.row.email"].firstMatch
+        for _ in 0..<3 where !emailRow.isHittable { app.swipeUp() }
+        XCTAssertTrue(linksRow.waitForExistence(timeout: 5))
+        XCTAssertTrue(emailRow.exists)
+        capture(app, "Current usage with highlighted room and storage breakdown")
     }
 }

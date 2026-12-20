@@ -257,6 +257,44 @@ extension SessionModel {
         return try decode(try await coreOperation { try await engine.fileBackupCapacity(operation: $0) })
     }
 
+    func loadCloudCapacity() async {
+        guard unlocked, !localAccount else { return }
+        let current = epoch
+        #if DEBUG
+        if uiTesting {
+            let breakdown = CloudStorageBreakdown.fixture
+            cloudCapacity = FileBackupCapacity(
+                backupMaxFileBytes: 100 * 1024 * 1024,
+                storageLimit: breakdown.storageLimit,
+                committed: breakdown.committed,
+                reserved: breakdown.reserved,
+                fileRequestLimit: nil
+            )
+            return
+        }
+        #endif
+        guard let engine else { return }
+        do {
+            let next: FileBackupCapacity = try decode(try await coreOperation { try await engine.fileBackupCapacity(operation: $0) })
+            if current == epoch, !Task.isCancelled { cloudCapacity = next }
+        } catch {
+            // Ancillary capacity read; leave backup listing usable if offline.
+        }
+    }
+
+    func cloudStorageBreakdown() async throws -> CloudStorageBreakdown {
+        #if DEBUG
+        if uiTesting {
+            if ProcessInfo.processInfo.arguments.contains("--ui-storage-breakdown-error") {
+                throw MobileError.Failure(code: "UNAVAILABLE")
+            }
+            return .fixture
+        }
+        #endif
+        guard let engine else { throw CancellationError() }
+        return try decode(try await engine.cloudStorageBreakdown())
+    }
+
     func createFileRequest(title: String, instructions: String, label: String, expiresInMs: UInt64, maxTotalBytes: UInt64) async throws -> FileRequest {
         #if DEBUG
         if uiTesting {

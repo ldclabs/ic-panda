@@ -1251,5 +1251,8 @@
   "email_batch_updated": "%1$d diperbarui",
   "email_batch_skipped": "%1$d diperbarui · %2$d dilewati (tidak didukung)",
   "email_batch_partial": "%1$d diperbarui · %2$d gagal",
-  "email_batch_delete_confirm_title": "Hapus %1$d email saringan?"
+  "email_batch_delete_confirm_title": "Hapus %1$d email saringan?",
+  "storage_used_format": "%1$s terpakai",
+  "storage_available_format": "%1$s tersedia",
+  "storage_of_limit_format": "dari %1$s"
 }

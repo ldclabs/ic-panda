@@ -72,4 +72,38 @@ final class MembershipPlansTests: XCTestCase {
         XCTAssertTrue(result.contains("1年"))
         XCTAssertEqual(SubscriptionView.price("€49,99", period: nil), "€49,99")
     }
+
+    func testCloudStorageBreakdownDecodesAndSortsBySizeWithConditionalPendingCleanup() throws {
+        let json = """
+        {
+          "reserved": 100,
+          "committed": 5000,
+          "storage_limit": 10000,
+          "available": 4900,
+          "status": "within_limit",
+          "backups": { "reserved": 0, "committed": 0, "items": 0 },
+          "links": { "reserved": 100, "committed": 3000, "items": 3 },
+          "vault": { "reserved": 0, "committed": 400, "items": 2 },
+          "email": { "reserved": 0, "committed": 1200, "items": 2 },
+          "channels": { "reserved": 0, "committed": 0, "items": 0 },
+          "file_requests": { "reserved": 0, "committed": 0, "items": 0 },
+          "pending_release": { "reserved": 0, "committed": 400, "items": 1 },
+          "other": { "reserved": 0, "committed": 0, "items": 0 },
+          "cleanup_errors": 1,
+          "reconciled": true
+        }
+        """
+        let breakdown: CloudStorageBreakdown = try CoreJSON.decode(CloudStorageBreakdown.self, from: json)
+        XCTAssertEqual(breakdown.used, 5100)
+        XCTAssertEqual(breakdown.available, 4900)
+        XCTAssertEqual(breakdown.cleanupErrors, 1)
+        XCTAssertTrue(breakdown.reconciled)
+        let rows = breakdown.rows()
+        XCTAssertEqual(
+            rows.map(\.kind),
+            [.links, .email, .vault, .pendingRelease, .backups, .channels, .fileRequests]
+        )
+        XCTAssertEqual(rows.map(\.bytes), [3100, 1200, 400, 400, 0, 0, 0])
+        XCTAssertGreaterThan(rows[0].share, 0.6)
+    }
 }

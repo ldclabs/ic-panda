@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"금고"</string>
     <string name="signin_saved_passkey" formatted="false">"이미 패스키를 만들었다면 저장된 패스키를 사용하세요. 다른 로그인 ID가 필요한 경우에만 새로 만드세요."</string>
     <string name="sort_by" formatted="false">"정렬 기준"</string>
+    <string name="storage_account_cloud" formatted="false">"계정 클라우드 저장공간"</string>
+    <string name="storage_available_format" formatted="true">"%1$s 사용 가능"</string>
+    <string name="storage_breakdown" formatted="false">"저장공간 세부 내역"</string>
+    <string name="storage_breakdown_empty" formatted="false">"현재 사용 중인 클라우드 저장공간이 없습니다."</string>
+    <string name="storage_breakdown_hint" formatted="false">"현재 클라우드 할당량이 기능별로 어떻게 사용되고 있는지 보여줍니다."</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"원장을 읽는 동안 합계가 변경되었습니다. 안정된 스냅샷을 보려면 새로고침하세요."</string>
+    <string name="storage_cat_pending" formatted="false">"정리 대기 중"</string>
+    <string name="storage_cat_vault" formatted="false">"금고 및 계정"</string>
+    <string name="storage_cleanup_error" formatted="false">"일부 삭제된 항목에서 릴레이 정리 오류가 보고되었습니다. 정리가 성공하면 공간이 반환됩니다."</string>
+    <string name="storage_links_note" formatted="false">"공유 파일 및 피드백 스크린샷 포함"</string>
+    <string name="storage_of_limit_format" formatted="true">"전체 %1$s"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"삭제된 항목은 백그라운드 정리가 완료되면 클라우드 저장공간이 반환됩니다."</string>
+    <string name="storage_used_format" formatted="true">"%1$s 사용 중"</string>
     <string name="synced" formatted="false">"동기화됨"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15분"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1–366일"</string>

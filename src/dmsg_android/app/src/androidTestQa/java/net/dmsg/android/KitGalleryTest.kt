@@ -160,6 +160,68 @@ class KitGalleryTest {
         }
     }
 
+    @Test fun cloudStorageHighlightRendersAcrossLooks() {
+        data class StorageLook(val name: String, val dark: Boolean, val rtl: Boolean, val fontScale: Float, val title: String)
+        val variants = listOf(
+            StorageLook("storage-en-light", false, false, 1f, "Account cloud storage"),
+            StorageLook("storage-en-dark", true, false, 1f, "Account cloud storage"),
+            StorageLook("storage-zh-light", false, false, 1f, "账户云端存储"),
+            StorageLook("storage-zh-dark", true, false, 1f, "账户云端存储"),
+            StorageLook("storage-ar-rtl", false, true, 1f, "التخزين السحابي للحساب"),
+            StorageLook("storage-en-200", false, false, 2f, "Account cloud storage"),
+        )
+        val mib = 1024uL * 1024uL
+        val used = 5_347_737uL
+        val limit = 256uL * mib
+        var current by mutableStateOf(variants.first())
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density.density, current.fontScale),
+                LocalLayoutDirection provides if (current.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+            ) {
+                DMsgTheme(current.dark) {
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.page) {
+                        Column(Modifier.padding(pagePadding()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            DetailCard {
+                                CloudStorageHighlightBlock(
+                                    title = current.title,
+                                    used = used,
+                                    remaining = limit - used,
+                                    limit = limit,
+                                    testTagPrefix = "gallery-storage",
+                                )
+                            }
+                            DetailCard {
+                                CloudStorageHighlightBlock(
+                                    title = current.title,
+                                    used = limit + 10uL * mib,
+                                    remaining = 0uL,
+                                    limit = limit,
+                                    testTagPrefix = "gallery-storage-over",
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val output = File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "kit-gallery")
+        output.mkdirs()
+        for (variant in variants) {
+            compose.runOnUiThread { current = variant }
+            compose.mainClock.advanceTimeBy(450)
+            val image = compose.onRoot().captureToImage().asAndroidBitmap()
+            File(output, "${variant.name}.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            image.recycle()
+        }
+        val shell = InstrumentationRegistry.getInstrumentation().uiAutomation
+        for (command in listOf("mkdir -p /sdcard/Download/dmsg-kit-gallery", "cp -r ${output.absolutePath}/. /sdcard/Download/dmsg-kit-gallery/")) {
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(shell.executeShellCommand(command)).use { it.readBytes() }
+        }
+    }
+
     @Composable private fun SettingsPage(rtl: Boolean) {
         var toggled by remember { mutableStateOf(true) }
         var checked by remember { mutableStateOf(false) }

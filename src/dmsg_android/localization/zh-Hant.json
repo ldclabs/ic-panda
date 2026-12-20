@@ -1252,5 +1252,8 @@
   "email_batch_updated": "已更新 %1$d 封",
   "email_batch_skipped": "已更新 %1$d 封，略過 %2$d 封不支援的郵件",
   "email_batch_partial": "已更新 %1$d 封，%2$d 封失敗",
-  "email_batch_delete_confirm_title": "刪除已選的 %1$d 封篩查郵件？"
+  "email_batch_delete_confirm_title": "刪除已選的 %1$d 封篩查郵件？",
+  "storage_used_format": "已用 %1$s",
+  "storage_available_format": "可用 %1$s",
+  "storage_of_limit_format": "共 %1$s"
 }

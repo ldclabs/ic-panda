@@ -1251,5 +1251,8 @@
   "email_batch_updated": "Обновлено: %1$d",
   "email_batch_skipped": "Обновлено: %1$d · пропущено: %2$d (не поддерживается)",
   "email_batch_partial": "Обновлено: %1$d · ошибок: %2$d",
-  "email_batch_delete_confirm_title": "Удалить %1$d писем из фильтра?"
+  "email_batch_delete_confirm_title": "Удалить %1$d писем из фильтра?",
+  "storage_used_format": "занято %1$s",
+  "storage_available_format": "доступно %1$s",
+  "storage_of_limit_format": "из %1$s"
 }

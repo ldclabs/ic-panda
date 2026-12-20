@@ -153,6 +153,37 @@ final class FileLibraryUITests: FileLibraryTestCase {
         XCTAssertTrue(app.buttons["backup.item.fixture-backup"].exists)
     }
 
+    func testCloudStorageHighlightAndBreakdownAcrossThemesLocalesAndDynamicType() {
+        let cases: [(name: String, language: String, locale: String, extra: [String])] = [
+            ("en-light", "en", "en_US", []),
+            ("en-dark", "en", "en_US", ["--ui-dark"]),
+            ("zh-light", "zh-Hans", "zh_CN", []),
+            ("zh-dark", "zh-Hans", "zh_CN", ["--ui-dark"]),
+            ("ar-rtl", "ar", "ar_SA", []),
+            ("en-ax", "en", "en_US", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]),
+        ]
+        for item in cases {
+            let app = launch(item.extra, language: item.language, locale: item.locale)
+            chooseCloud(app, language: item.language)
+            let used = app.descendants(matching: .any)["backups.storage-highlight.used"].firstMatch
+            XCTAssertTrue(used.waitForExistence(timeout: 5), item.name)
+            XCTAssertTrue(app.descendants(matching: .any)["backups.storage-highlight.available"].firstMatch.exists, item.name)
+            XCTAssertFalse(app.descendants(matching: .any)["backups.storage-breakdown.row.links"].firstMatch.exists, item.name)
+            let toggle = app.descendants(matching: .any)["backups.storage-breakdown.toggle"].firstMatch
+            for _ in 0..<4 where !toggle.isHittable { app.swipeUp() }
+            XCTAssertTrue(toggle.isHittable, item.name)
+            toggle.tap()
+            let linksRow = app.descendants(matching: .any)["backups.storage-breakdown.row.links"].firstMatch
+            for _ in 0..<3 where !linksRow.exists { app.swipeUp() }
+            XCTAssertTrue(linksRow.waitForExistence(timeout: 5), item.name)
+            let emailRow = app.descendants(matching: .any)["backups.storage-breakdown.row.email"].firstMatch
+            for _ in 0..<2 where !emailRow.exists { app.swipeUp() }
+            XCTAssertTrue(emailRow.exists, item.name)
+            capture(app, "Cloud backups storage breakdown · \(item.name)")
+            app.terminate()
+        }
+    }
+
     func testSearchChangesScopeAndClearsOldResults() {
         let app = launch(["--ui-files-slow"])
         chooseCloud(app)

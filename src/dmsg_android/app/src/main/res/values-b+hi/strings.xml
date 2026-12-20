@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"तिजोरी"</string>
     <string name="signin_saved_passkey" formatted="false">"यदि आप पहले ही पासकी बना चुके हैं, तो सहेजी गई पासकी का उपयोग करें। नई पासकी केवल दूसरी लॉगिन पहचान के लिए बनाएँ।"</string>
     <string name="sort_by" formatted="false">"क्रम में लगाएँ"</string>
+    <string name="storage_account_cloud" formatted="false">"खाता क्लाउड संग्रहण"</string>
+    <string name="storage_available_format" formatted="true">"%1$s उपलब्ध"</string>
+    <string name="storage_breakdown" formatted="false">"संग्रहण विवरण"</string>
+    <string name="storage_breakdown_empty" formatted="false">"अभी कोई क्लाउड संग्रहण उपयोग में नहीं है।"</string>
+    <string name="storage_breakdown_hint" formatted="false">"आपका क्लाउड कोटा अभी विभिन्न सुविधाओं में कैसे उपयोग हो रहा है।"</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"लेजर पढ़ते समय कुल मात्रा बदल गई। स्थिर स्थिति के लिए ताज़ा करें।"</string>
+    <string name="storage_cat_pending" formatted="false">"सफ़ाई लंबित"</string>
+    <string name="storage_cat_vault" formatted="false">"वॉल्ट और खाता"</string>
+    <string name="storage_cleanup_error" formatted="false">"कुछ हटाए गए आइटम ने रिले सफ़ाई त्रुटि की सूचना दी। सफ़ाई सफल होते ही स्थान वापस मिल जाएगा।"</string>
+    <string name="storage_links_note" formatted="false">"साझा फ़ाइलें और फ़ीडबैक स्क्रीनशॉट शामिल हैं"</string>
+    <string name="storage_of_limit_format" formatted="true">"%1$s में से"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"बैकग्राउंड सफ़ाई पूरी होने पर हटाए गए आइटम क्लाउड संग्रहण मुक्त कर देंगे।"</string>
+    <string name="storage_used_format" formatted="true">"%1$s उपयोग में"</string>
     <string name="synced" formatted="false">"समन्वयित"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15 मिनट"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1–366 दिन"</string>

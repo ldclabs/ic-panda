@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"Caveau"</string>
     <string name="signin_saved_passkey" formatted="false">"Se hai già creato una passkey, usa quella salvata. Creane una nuova solo se ti serve un’altra identità di accesso."</string>
     <string name="sort_by" formatted="false">"Ordina per"</string>
+    <string name="storage_account_cloud" formatted="false">"Spazio cloud dell’account"</string>
+    <string name="storage_available_format" formatted="true">"%1$s disponibili"</string>
+    <string name="storage_breakdown" formatted="false">"Dettaglio dello spazio"</string>
+    <string name="storage_breakdown_empty" formatted="false">"Al momento non è in uso alcuno spazio cloud."</string>
+    <string name="storage_breakdown_hint" formatted="false">"Come è distribuita attualmente la quota cloud tra le funzionalità."</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"I totali sono cambiati durante la lettura del registro. Aggiorna per uno stato stabile."</string>
+    <string name="storage_cat_pending" formatted="false">"Pulizia in sospeso"</string>
+    <string name="storage_cat_vault" formatted="false">"Cassaforte e account"</string>
+    <string name="storage_cleanup_error" formatted="false">"Alcuni elementi eliminati hanno segnalato un errore di pulizia del relay. Lo spazio tornerà disponibile al termine della pulizia."</string>
+    <string name="storage_links_note" formatted="false">"Include file condivisi e schermate di feedback"</string>
+    <string name="storage_of_limit_format" formatted="true">"su %1$s"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"Gli elementi eliminati liberano spazio cloud al termine della pulizia in background."</string>
+    <string name="storage_used_format" formatted="true">"%1$s usati"</string>
     <string name="synced" formatted="false">"Sincronizzato"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15 minuti"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1–366 giorni"</string>

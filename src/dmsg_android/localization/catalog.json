@@ -11714,5 +11714,57 @@
   "mail_paused": {
     "en": "Paused",
     "ios": "Paused"
+  },
+  "storage_account_cloud": {
+    "en": "Account cloud storage",
+    "ios": "Account cloud storage"
+  },
+  "storage_breakdown": {
+    "en": "Storage breakdown",
+    "ios": "Storage breakdown"
+  },
+  "storage_breakdown_hint": {
+    "en": "How your cloud quota is currently used across features.",
+    "ios": "How your cloud quota is currently used across features."
+  },
+  "storage_breakdown_empty": {
+    "en": "No cloud storage is currently used.",
+    "ios": "No cloud storage is currently used."
+  },
+  "storage_breakdown_unsettled": {
+    "en": "Totals changed while reading the ledger. Refresh for a settled snapshot.",
+    "ios": "Totals changed while reading the ledger. Refresh for a settled snapshot."
+  },
+  "storage_cat_vault": {
+    "en": "Vault and account",
+    "ios": "Vault and account"
+  },
+  "storage_cat_pending": {
+    "en": "Pending cleanup",
+    "ios": "Pending cleanup"
+  },
+  "storage_links_note": {
+    "en": "Includes shared files and feedback screenshots",
+    "ios": "Includes shared files and feedback screenshots"
+  },
+  "storage_pending_cleanup_hint": {
+    "en": "Deleted items release cloud storage once background cleanup finishes.",
+    "ios": "Deleted items release cloud storage once background cleanup finishes."
+  },
+  "storage_cleanup_error": {
+    "en": "Some deleted items reported a relay cleanup error. Space will return once cleanup succeeds.",
+    "ios": "Some deleted items reported a relay cleanup error. Space will return once cleanup succeeds."
+  },
+  "storage_used_format": {
+    "en": "%1$s used",
+    "zh-Hans": "已用 %1$s"
+  },
+  "storage_available_format": {
+    "en": "%1$s available",
+    "zh-Hans": "可用 %1$s"
+  },
+  "storage_of_limit_format": {
+    "en": "of %1$s",
+    "zh-Hans": "共 %1$s"
   }
 }

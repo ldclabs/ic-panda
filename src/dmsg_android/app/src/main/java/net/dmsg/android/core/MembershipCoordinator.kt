@@ -18,10 +18,60 @@ internal fun ReadState<MembershipPlan>.verifiedPlan(now: ULong): MembershipPlan?
 data class PlanBenefit(val tier: String, val limits: PlanLimits, val backupFile: ULong, val requests: ULong)
 data class MembershipCatalog(val plans: List<PlanBenefit>)
 data class MembershipCloudUsage(val committed: ULong, val reserved: ULong, val limit: ULong?, val channels: ULong?, val channelLimit: ULong?) {
+    val used: ULong get() = if (ULong.MAX_VALUE - committed < reserved) ULong.MAX_VALUE else committed + reserved
     val remaining: ULong? get() = limit?.let { if (committed >= it || reserved >= it - committed) 0uL else it - committed - reserved }
 }
 data class MembershipExecutionUsage(val month: UInt, val allowed: ULong, val charged: ULong, val remaining: ULong, val validUntil: ULong)
 data class MembershipUsage(val cloud: MembershipCloudUsage?, val execution: MembershipExecutionUsage?, val cloudError: String?, val executionError: String?)
+data class CloudStorageCategory(val reserved: ULong, val committed: ULong, val items: ULong) {
+    val total: ULong get() = if (ULong.MAX_VALUE - reserved < committed) ULong.MAX_VALUE else reserved + committed
+}
+enum class CloudBreakdownKind { Backups, Links, Email, Channels, Vault, FileRequests, PendingRelease, Other }
+data class CloudBreakdownRow(val kind: CloudBreakdownKind, val bytes: ULong, val shareFraction: Float)
+data class CloudStorageBreakdown(
+    val reserved: ULong,
+    val committed: ULong,
+    val storageLimit: ULong?,
+    val available: ULong?,
+    val status: String,
+    val backups: CloudStorageCategory,
+    val links: CloudStorageCategory,
+    val vault: CloudStorageCategory,
+    val email: CloudStorageCategory,
+    val channels: CloudStorageCategory,
+    val fileRequests: CloudStorageCategory,
+    val pendingRelease: CloudStorageCategory,
+    val other: CloudStorageCategory,
+    val cleanupErrors: ULong,
+    val reconciled: Boolean,
+) {
+    val used: ULong get() = if (ULong.MAX_VALUE - reserved < committed) ULong.MAX_VALUE else reserved + committed
+    fun rows(): List<CloudBreakdownRow> {
+        val entries = mutableListOf(
+            CloudBreakdownKind.Backups to backups.total,
+            CloudBreakdownKind.Links to links.total,
+            CloudBreakdownKind.Email to email.total,
+            CloudBreakdownKind.Channels to channels.total,
+            CloudBreakdownKind.Vault to vault.total,
+            CloudBreakdownKind.FileRequests to fileRequests.total,
+        )
+        if (pendingRelease.total > 0uL || pendingRelease.items > 0uL) {
+            entries += CloudBreakdownKind.PendingRelease to pendingRelease.total
+        }
+        if (other.total > 0uL || other.items > 0uL) {
+            entries += CloudBreakdownKind.Other to other.total
+        }
+        val summed = entries.fold(0uL) { acc, (_, bytes) -> if (ULong.MAX_VALUE - acc < bytes) ULong.MAX_VALUE else acc + bytes }
+        val denominator = maxOf(used, summed).toDouble()
+        return entries
+            .mapIndexed { index, (kind, bytes) -> Triple(index, kind, bytes) }
+            .sortedWith(compareByDescending<Triple<Int, CloudBreakdownKind, ULong>> { it.third }.thenBy { it.first })
+            .map { (_, kind, bytes) ->
+                val share = if (denominator > 0.0 && bytes > 0uL) (bytes.toDouble() / denominator).coerceIn(0.02, 1.0).toFloat() else 0f
+                CloudBreakdownRow(kind, bytes, share)
+            }
+    }
+}
 private fun JsonObject.planLimits() = PlanLimits(requiredUnsigned("storage_bytes"), requiredUnsigned("active_channels"), requiredUnsigned("monthly_execution_units"), requiredUnsigned("active_devices"), unsigned("agent_ids"))
 fun parseMembershipPlan(value: JsonElement): MembershipPlan = value.objectValue().let { row ->
     val tier = row.required("plan"); check(tier in membershipTiers) { "INTEGRITY_FAILED" }
@@ -49,6 +99,30 @@ fun parseMembershipUsage(value: JsonElement): MembershipUsage {
     val cloudError = row.text("cloud_error"); val executionError = row.text("execution_error")
     check((cloud != null) != (cloudError != null) && (execution != null) != (executionError != null)) { "INTEGRITY_FAILED" }
     return MembershipUsage(cloud, execution, cloudError, executionError)
+}
+private fun JsonObject.storageCategory(key: String): CloudStorageCategory =
+    this[key]?.takeIf { it != JsonNull }?.objectValue()?.let {
+        CloudStorageCategory(it.requiredUnsigned("reserved"), it.requiredUnsigned("committed"), it.requiredUnsigned("items"))
+    } ?: CloudStorageCategory(0uL, 0uL, 0uL)
+fun parseCloudStorageBreakdown(value: JsonElement): CloudStorageBreakdown {
+    val row = value.objectValue()
+    return CloudStorageBreakdown(
+        reserved = row.requiredUnsigned("reserved"),
+        committed = row.requiredUnsigned("committed"),
+        storageLimit = row.unsigned("storage_limit"),
+        available = row.unsigned("available"),
+        status = row.text("status") ?: "unknown",
+        backups = row.storageCategory("backups"),
+        links = row.storageCategory("links"),
+        vault = row.storageCategory("vault"),
+        email = row.storageCategory("email"),
+        channels = row.storageCategory("channels"),
+        fileRequests = row.storageCategory("file_requests"),
+        pendingRelease = row.storageCategory("pending_release"),
+        other = row.storageCategory("other"),
+        cleanupErrors = row.unsigned("cleanup_errors") ?: 0uL,
+        reconciled = row.flag("reconciled"),
+    )
 }
 
 data class PromoPreview(
@@ -112,6 +186,7 @@ class MembershipCoordinator(private val client: ClientController) {
     val plan = ReadStore<MembershipPlan>()
     val catalog = ReadStore<MembershipCatalog>()
     val usage = ReadStore<MembershipUsage>()
+    val breakdown = ReadStore<CloudStorageBreakdown>()
     private val promoValue = MutableStateFlow(PromoDraft())
     val promo = promoValue.asStateFlow()
     fun loadPlan(force: Boolean = false) = client.display("plan", plan, ::parseMembershipPlan, force, key = "membership:plan")
@@ -132,6 +207,17 @@ class MembershipCoordinator(private val client: ClientController) {
             if (cached.cloud != null || cached.execution != null) usage.refreshing(request, cached)
             refresh(cached)
         }
+    }
+    fun loadBreakdown() {
+        val request = breakdown.begin()
+        client.perform({ parseCloudStorageBreakdown(it.cloudStorageBreakdown().decode()) },
+            key = "membership:breakdown", replace = true, quiet = true,
+            onError = { breakdown.fail(request, it) }) { breakdown.accept(request, it) }
+    }
+    fun invalidateBreakdown(reloadIfLoaded: Boolean = false) {
+        val hadData = breakdown.state.value !is ReadState.Idle
+        breakdown.reset()
+        if (reloadIfLoaded && hadData) loadBreakdown()
     }
     fun editPromoCode(code: String) {
         client.activity()
@@ -182,7 +268,7 @@ class MembershipCoordinator(private val client: ClientController) {
     }
     fun load(force: Boolean = false) { loadPlan(force); loadCatalog(); loadUsage() }
     fun clear() {
-        plan.reset(); catalog.reset(); usage.reset()
+        plan.reset(); catalog.reset(); usage.reset(); breakdown.reset()
         promoValue.value = PromoDraft()
     }
 }

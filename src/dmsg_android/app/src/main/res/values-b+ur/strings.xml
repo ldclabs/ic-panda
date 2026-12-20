@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"محفوظ ذخیرہ"</string>
     <string name="signin_saved_passkey" formatted="false">"اگر پہلے پاس کی بنا چکے ہیں تو محفوظ شدہ پاس کی استعمال کریں۔ نئی پاس کی صرف کسی دوسری لاگ ان شناخت کے لیے بنائیں۔"</string>
     <string name="sort_by" formatted="false">"ترتیب دیں"</string>
+    <string name="storage_account_cloud" formatted="false">"اکاؤنٹ کلاؤڈ اسٹوریج"</string>
+    <string name="storage_available_format" formatted="true">"%1$s دستیاب"</string>
+    <string name="storage_breakdown" formatted="false">"اسٹوریج کی تفصیل"</string>
+    <string name="storage_breakdown_empty" formatted="false">"اس وقت کوئی کلاؤڈ اسٹوریج استعمال نہیں ہو رہا۔"</string>
+    <string name="storage_breakdown_hint" formatted="false">"آپ کا کلاؤڈ کوٹہ اس وقت مختلف فیچرز میں کیسے استعمال ہو رہا ہے۔"</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"لیجر پڑھتے وقت کل مقدار بدل گئی۔ تازہ تصویر کے لیے ریفریش کریں۔"</string>
+    <string name="storage_cat_pending" formatted="false">"صفائی زیر التوا"</string>
+    <string name="storage_cat_vault" formatted="false">"والٹ اور اکاؤنٹ"</string>
+    <string name="storage_cleanup_error" formatted="false">"کچھ حذف شدہ آئٹمز نے ریلے صفائی کی خرابی کی اطلاع دی۔ صفائی کامیاب ہوتے ہی جگہ واپس آ جائے گی۔"</string>
+    <string name="storage_links_note" formatted="false">"مشترکہ فائلیں اور فیڈبیک اسکرین شاٹس شامل ہیں"</string>
+    <string name="storage_of_limit_format" formatted="true">"%1$s میں سے"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"پس منظر کی صفائی مکمل ہونے پر حذف شدہ آئٹمز کلاؤڈ جگہ آزاد کر دیں گے۔"</string>
+    <string name="storage_used_format" formatted="true">"%1$s استعمال شدہ"</string>
     <string name="synced" formatted="false">"مطابقت پذیر"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15 منٹ"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1–366 دن"</string>

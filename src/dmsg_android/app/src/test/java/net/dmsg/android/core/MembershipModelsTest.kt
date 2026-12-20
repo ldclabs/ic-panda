@@ -61,4 +61,49 @@ class MembershipModelsTest {
         assertTrue(runCatching { parsePromoPreview(Json.parseToJsonElement("""{"account":"0123456789abcdefghij","eligible":true,"plan":"Plus","duration_days":0,"expires_at_ms":100}""")) }.isFailure)
         assertTrue(runCatching { parsePromoRedemption(Json.parseToJsonElement("""{"status":"unknown"}""")) }.isFailure)
     }
+
+    @Test fun cloudStorageBreakdownParsesCategoriesSortsBySizeAndHandlesPendingCleanup() {
+        val sample = parseCloudStorageBreakdown(
+            Json.parseToJsonElement(
+                """
+                {
+                  "reserved": 100,
+                  "committed": 5000,
+                  "storage_limit": 10000,
+                  "available": 4900,
+                  "status": "within_limit",
+                  "backups": { "reserved": 0, "committed": 0, "items": 0 },
+                  "links": { "reserved": 100, "committed": 3000, "items": 3 },
+                  "vault": { "reserved": 0, "committed": 400, "items": 2 },
+                  "email": { "reserved": 0, "committed": 1200, "items": 2 },
+                  "channels": { "reserved": 0, "committed": 0, "items": 0 },
+                  "file_requests": { "reserved": 0, "committed": 0, "items": 0 },
+                  "pending_release": { "reserved": 0, "committed": 400, "items": 1 },
+                  "other": { "reserved": 0, "committed": 0, "items": 0 },
+                  "cleanup_errors": 1,
+                  "reconciled": true
+                }
+                """.trimIndent()
+            )
+        )
+        assertEquals(5100uL, sample.used)
+        assertEquals(4900uL, sample.available)
+        assertEquals(1uL, sample.cleanupErrors)
+        assertTrue(sample.reconciled)
+        val rows = sample.rows()
+        assertEquals(
+            listOf(
+                CloudBreakdownKind.Links to 3100uL,
+                CloudBreakdownKind.Email to 1200uL,
+                CloudBreakdownKind.Vault to 400uL,
+                CloudBreakdownKind.PendingRelease to 400uL,
+                CloudBreakdownKind.Backups to 0uL,
+                CloudBreakdownKind.Channels to 0uL,
+                CloudBreakdownKind.FileRequests to 0uL,
+            ),
+            rows.map { it.kind to it.bytes }
+        )
+        assertFalse(rows.any { it.kind == CloudBreakdownKind.Other })
+        assertTrue(rows.first().shareFraction > 0.6f)
+    }
 }

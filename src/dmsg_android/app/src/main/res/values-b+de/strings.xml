@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"Tresor"</string>
     <string name="signin_saved_passkey" formatted="false">"Wenn du bereits einen Passkey erstellt hast, verwende den gespeicherten. Erstelle nur für eine weitere Anmeldeidentität einen neuen."</string>
     <string name="sort_by" formatted="false">"Sortieren nach"</string>
+    <string name="storage_account_cloud" formatted="false">"Cloud-Speicher des Kontos"</string>
+    <string name="storage_available_format" formatted="true">"%1$s verfügbar"</string>
+    <string name="storage_breakdown" formatted="false">"Speicheraufschlüsselung"</string>
+    <string name="storage_breakdown_empty" formatted="false">"Derzeit wird kein Cloud-Speicher belegt."</string>
+    <string name="storage_breakdown_hint" formatted="false">"Wie Ihr Cloud-Kontingent aktuell auf die einzelnen Funktionen verteilt ist."</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"Die Summen haben sich beim Lesen des Kontobuchs geändert. Aktualisieren Sie für einen stabilen Stand."</string>
+    <string name="storage_cat_pending" formatted="false">"Ausstehende Bereinigung"</string>
+    <string name="storage_cat_vault" formatted="false">"Tresor und Konto"</string>
+    <string name="storage_cleanup_error" formatted="false">"Einige gelöschte Elemente meldeten einen Bereinigungsfehler am Relay. Der Speicher wird frei, sobald die Bereinigung gelingt."</string>
+    <string name="storage_links_note" formatted="false">"Umfasst geteilte Dateien und Feedback-Screenshots"</string>
+    <string name="storage_of_limit_format" formatted="true">"von %1$s"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"Gelöschte Elemente geben den Cloud-Speicher frei, sobald die Hintergrundbereinigung abgeschlossen ist."</string>
+    <string name="storage_used_format" formatted="true">"%1$s belegt"</string>
     <string name="synced" formatted="false">"Synchronisiert"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15 Minuten"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1–366 Tage"</string>

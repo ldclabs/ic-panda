@@ -91,7 +91,7 @@ import net.dmsg.android.platform.numericExpression
                             if (current != null) Text(tier ?: str(R.string.text_status_needs_updating_1842722),
                                 style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
                         }
-                        IconButton(onClick = { membership.loadPlan(true); membership.loadUsage() }, enabled = !state.working("membership:plan") && !state.working("membership:usage")) {
+                        IconButton(onClick = { membership.loadPlan(true); membership.loadUsage(); membership.invalidateBreakdown(reloadIfLoaded = true) }, enabled = !state.working("membership:plan") && !state.working("membership:usage")) {
                             Icon(Icons.Outlined.Refresh, str(R.string.text_refresh_membership_5fe7c8a))
                         }
                     }
@@ -124,13 +124,19 @@ import net.dmsg.android.platform.numericExpression
                     val counts = usage.valueOrNull()
                     counts?.cloud?.let { cloud ->
                         val limit = cloud.limit
+                        CloudStorageHighlightBlock(
+                            title = str(R.string.text_cloud_storage_3a75090),
+                            used = cloud.used,
+                            remaining = cloud.remaining,
+                            limit = limit,
+                            testTagPrefix = "membership-storage-highlight",
+                        )
                         LabelValue(str(R.string.text_used_20c05e4), if (limit == null) fileSize(cloud.committed) else numericExpression(fileSize(cloud.committed) + " / " + fileSize(limit)))
-                        if (limit != null && limit > 0uL) {
-                            val occupied = (cloud.committed.toDouble() + cloud.reserved.toDouble()) / limit.toDouble()
-                            Progress(occupied.coerceIn(0.0, 1.0).toFloat(), Modifier.fillMaxWidth().semantics { contentDescription = str(R.string.text_cloud_storage_3a75090) })
-                        }
                         LabelValue(str(R.string.text_reserved_for_uploads_c224c25), fileSize(cloud.reserved))
                         LabelValue(str(R.string.text_remaining_storage_78b2855), cloud.remaining?.let(::fileSize) ?: str(R.string.text_unavailable_4ae32d2))
+                        if (state.session?.accountKind != "local") {
+                            CloudStorageBreakdownPanel(client, currentPage = "membership", testTagPrefix = "membership-storage-breakdown")
+                        }
                         HorizontalDivider()
                         val active = cloud.channels?.let(::localizedNumber)
                         val maximum = cloud.channelLimit?.let(::localizedNumber)

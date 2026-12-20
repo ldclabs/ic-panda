@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -68,9 +69,14 @@ import net.dmsg.android.ui.pageMargin
 }
 
 /** A determinate progress bar that glides to each new value instead of jumping. */
-@Composable internal fun Progress(fraction: Float, modifier: Modifier = Modifier.fillMaxWidth()) {
+@Composable internal fun Progress(
+    fraction: Float,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    color: Color = MaterialTheme.colorScheme.primary,
+    trackColor: Color = ProgressIndicatorDefaults.linearTrackColor,
+) {
     val shown by animateFloatAsState(fraction.coerceIn(0f, 1f), Motion.progress(), label = "progress")
-    LinearProgressIndicator(progress = { shown }, modifier = modifier)
+    LinearProgressIndicator(progress = { shown }, modifier = modifier, color = color, trackColor = trackColor)
 }
 
 /**

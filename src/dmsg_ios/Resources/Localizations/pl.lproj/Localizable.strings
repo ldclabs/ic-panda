@@ -4,6 +4,10 @@
 <dict>
 	<key>%@ / %@</key>
 	<string>%@ / %@</string>
+	<key>%@ available</key>
+	<string>wolne %@</string>
+	<key>%@ used</key>
+	<string>zajęte %@</string>
 	<key>%@@dmsg.net</key>
 	<string>%@@dmsg.net</string>
 	<key>%lld / %lld accounts · %lld / %lld prefixes</key>
@@ -90,6 +94,8 @@
 	<string>Konto</string>
 	<key>Account ID</key>
 	<string>Identyfikator konta</string>
+	<key>Account cloud storage</key>
+	<string>Pamięć w chmurze konta</string>
 	<key>Account information</key>
 	<string>Informacje o koncie</string>
 	<key>Account recovery</key>
@@ -1064,6 +1070,8 @@
 	<string>Data usunięcia</string>
 	<key>Deleted here · save a copy</key>
 	<string>Tutaj usunięto · zapisz kopię</string>
+	<key>Deleted items release cloud storage once background cleanup finishes.</key>
+	<string>Usunięte elementy zwolnią miejsce w chmurze po zakończeniu czyszczenia w tle.</string>
 	<key>Deleting your dMsg account does not cancel an Apple subscription. Cancel it in your Apple account settings to stop renewal.</key>
 	<string>Usunięcie konta dMsg nie powoduje anulowania subskrypcji Apple. Anuluj je w ustawieniach konta Apple, aby zatrzymać odnawianie.</string>
 	<key>Deleting your dMsg service account permanently removes its cloud ciphertext, private service data, device notification registrations and public avatar origin copies. It cannot erase blockchain records, other recipients' copies, or data held by other services.</key>
@@ -1520,6 +1528,8 @@
 	<string>Host</string>
 	<key>Hosted Agent IDs</key>
 	<string>Identyfikatory hostowanych agentów</string>
+	<key>How your cloud quota is currently used across features.</key>
+	<string>Jak limit w chmurze jest obecnie wykorzystywany przez poszczególne funkcje.</string>
 	<key>I checked Sent</key>
 	<string>Sprawdzono wysłane</string>
 	<key>I completed this step</key>
@@ -1626,6 +1636,8 @@
 	<string>Dołącz tekst tej wiadomości</string>
 	<key>Includes secrets saved in wallet items.</key>
 	<string>Obejmuje sekrety zapisane we wpisach portfela.</string>
+	<key>Includes shared files and feedback screenshots</key>
+	<string>Obejmuje udostępnione pliki i zrzuty ekranu z opinii</string>
 	<key>Incoming SMTP</key>
 	<string>Przychodzący SMTP</string>
 	<key>Incoming transfer</key>
@@ -2052,6 +2064,8 @@
 	<string>Brak dostępnej kopii w chmurze dla tej wersji.</string>
 	<key>No cloud backups</key>
 	<string>Brak kopii zapasowych w chmurze</string>
+	<key>No cloud storage is currently used.</key>
+	<string>Pamięć w chmurze nie jest obecnie zajęta.</string>
 	<key>No connected browsers</key>
 	<string>Brak podłączonych przeglądarek</string>
 	<key>No contacts</key>
@@ -2386,6 +2400,8 @@
 	<string>Oczekujące odzyskiwanie konta</string>
 	<key>Pending backups</key>
 	<string>Oczekujące kopie zapasowe</string>
+	<key>Pending cleanup</key>
+	<string>Oczekuje na oczyszczenie</string>
 	<key>Pending imports</key>
 	<string>Oczekujący import</string>
 	<key>Pending letters</key>
@@ -3426,6 +3442,8 @@
 	<string>Licencja na oprogramowanie</string>
 	<key>Solana</key>
 	<string>Solana</string>
+	<key>Some deleted items reported a relay cleanup error. Space will return once cleanup succeeds.</key>
+	<string>Część usuniętych elementów zgłosiła błąd czyszczenia na przekaźniku. Miejsce wróci po pomyślnym oczyszczeniu.</string>
 	<key>Some files exist only on this iPhone, without a cloud backup or a recent sync.</key>
 	<string>Niektóre pliki istnieją tylko na tym iPhonie, bez kopii w chmurze i bez niedawnej synchronizacji.</string>
 	<key>Some linked files are unavailable. Download them or export items only.</key>
@@ -3496,6 +3514,8 @@
 	<string>Zatrzymaj transfer tego urządzenia</string>
 	<key>Stopped</key>
 	<string>Zatrzymane</string>
+	<key>Storage breakdown</key>
+	<string>Podział zajętości</string>
 	<key>Storage is a one-time purchase for the current subscription term and does not renew automatically.</key>
 	<string>Miejsce na dane jest jednorazowym zakupem na bieżący okres subskrypcji i nie odnawia się automatycznie.</string>
 	<key>Storage limit</key>
@@ -3868,6 +3888,8 @@
 	<string>Razem</string>
 	<key>Total size</key>
 	<string>Łączny rozmiar</string>
+	<key>Totals changed while reading the ledger. Refresh for a settled snapshot.</key>
+	<string>Sumy zmieniły się podczas odczytu rejestru. Odśwież, aby uzyskać spójny stan.</string>
 	<key>Transfer between devices</key>
 	<string>Przesyłanie między urządzeniami</string>
 	<key>Transfer complete</key>
@@ -4072,6 +4094,8 @@
 	<string>Wartość</string>
 	<key>Vault</key>
 	<string>Sejf</string>
+	<key>Vault and account</key>
+	<string>Sejf i konto</string>
 	<key>Vault backup and restore</key>
 	<string>Kopia zapasowa i przywracanie sejfu</string>
 	<key>Vault entries follow normal sync. Attachments are saved in Files on this device.</key>
@@ -4434,6 +4458,8 @@
 	<string>moss-9k4x</string>
 	<key>not available</key>
 	<string>niedostępny</string>
+	<key>of %@</key>
+	<string>z %@</string>
 	<key>user@example.com or @domain.com</key>
 	<string>user@example.com or @domain.com</string>
 	<key>vCard</key>

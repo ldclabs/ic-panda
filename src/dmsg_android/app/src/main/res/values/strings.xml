@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"Vault"</string>
     <string name="signin_saved_passkey" formatted="false">"Use a saved passkey if you already created one. Create a new passkey only if you need another login identity."</string>
     <string name="sort_by" formatted="false">"Sort by"</string>
+    <string name="storage_account_cloud" formatted="false">"Account cloud storage"</string>
+    <string name="storage_available_format" formatted="true">"%1$s available"</string>
+    <string name="storage_breakdown" formatted="false">"Storage breakdown"</string>
+    <string name="storage_breakdown_empty" formatted="false">"No cloud storage is currently used."</string>
+    <string name="storage_breakdown_hint" formatted="false">"How your cloud quota is currently used across features."</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"Totals changed while reading the ledger. Refresh for a settled snapshot."</string>
+    <string name="storage_cat_pending" formatted="false">"Pending cleanup"</string>
+    <string name="storage_cat_vault" formatted="false">"Vault and account"</string>
+    <string name="storage_cleanup_error" formatted="false">"Some deleted items reported a relay cleanup error. Space will return once cleanup succeeds."</string>
+    <string name="storage_links_note" formatted="false">"Includes shared files and feedback screenshots"</string>
+    <string name="storage_of_limit_format" formatted="true">"of %1$s"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"Deleted items release cloud storage once background cleanup finishes."</string>
+    <string name="storage_used_format" formatted="true">"%1$s used"</string>
     <string name="synced" formatted="false">"Synced"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15 minutes"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1–366 days"</string>

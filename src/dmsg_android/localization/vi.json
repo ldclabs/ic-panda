@@ -1251,5 +1251,8 @@
   "email_batch_updated": "Đã cập nhật %1$d",
   "email_batch_skipped": "Đã cập nhật %1$d · bỏ qua %2$d (không hỗ trợ)",
   "email_batch_partial": "Đã cập nhật %1$d · %2$d thất bại",
-  "email_batch_delete_confirm_title": "Xóa %1$d email đang sàng lọc?"
+  "email_batch_delete_confirm_title": "Xóa %1$d email đang sàng lọc?",
+  "storage_used_format": "đã dùng %1$s",
+  "storage_available_format": "còn trống %1$s",
+  "storage_of_limit_format": "trên %1$s"
 }

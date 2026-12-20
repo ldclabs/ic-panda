@@ -1,0 +1,118 @@
+import Foundation
+
+/// One category in `CloudStorageBreakdown`.
+struct CloudStorageCategory: Decodable, Equatable, Sendable {
+    let reserved: UInt64
+    let committed: UInt64
+    let items: UInt64
+
+    var total: UInt64 {
+        let (sum, overflow) = reserved.addingReportingOverflow(committed)
+        return overflow ? .max : sum
+    }
+}
+
+enum CloudBreakdownKind: String, Identifiable, Equatable, Sendable {
+    case backups
+    case links
+    case email
+    case channels
+    case vault
+    case fileRequests
+    case pendingRelease
+    case other
+
+    var id: String { rawValue }
+}
+
+struct CloudBreakdownRow: Identifiable, Equatable, Sendable {
+    let kind: CloudBreakdownKind
+    let bytes: UInt64
+    let share: Double
+
+    var id: CloudBreakdownKind { kind }
+}
+
+/// Read-only per-category breakdown returned by `MobileEngine.cloudStorageBreakdown()`.
+struct CloudStorageBreakdown: Decodable, Equatable, Sendable {
+    let reserved: UInt64
+    let committed: UInt64
+    let storageLimit: UInt64?
+    let available: UInt64?
+    let status: String
+    let backups: CloudStorageCategory
+    let links: CloudStorageCategory
+    let vault: CloudStorageCategory
+    let email: CloudStorageCategory
+    let channels: CloudStorageCategory
+    let fileRequests: CloudStorageCategory
+    let pendingRelease: CloudStorageCategory
+    let other: CloudStorageCategory
+    let cleanupErrors: UInt64
+    let reconciled: Bool
+
+    var used: UInt64 {
+        let (sum, overflow) = reserved.addingReportingOverflow(committed)
+        return overflow ? .max : sum
+    }
+
+    func rows() -> [CloudBreakdownRow] {
+        var entries: [(CloudBreakdownKind, UInt64)] = [
+            (.backups, backups.total),
+            (.links, links.total),
+            (.email, email.total),
+            (.channels, channels.total),
+            (.vault, vault.total),
+            (.fileRequests, fileRequests.total),
+        ]
+        if pendingRelease.total > 0 || pendingRelease.items > 0 {
+            entries.append((.pendingRelease, pendingRelease.total))
+        }
+        if other.total > 0 || other.items > 0 {
+            entries.append((.other, other.total))
+        }
+        let summed = entries.reduce(UInt64(0)) { acc, item in
+            let (next, overflow) = acc.addingReportingOverflow(item.1)
+            return overflow ? .max : next
+        }
+        let denominator = Double(max(used, summed))
+        return entries
+            .enumerated()
+            .sorted { lhs, rhs in
+                if lhs.element.1 != rhs.element.1 { return lhs.element.1 > rhs.element.1 }
+                return lhs.offset < rhs.offset
+            }
+            .map { _, item in
+                let share = denominator > 0 && item.1 > 0
+                    ? min(1, max(0.02, Double(item.1) / denominator))
+                    : 0
+                return CloudBreakdownRow(kind: item.0, bytes: item.1, share: share)
+            }
+    }
+
+    #if DEBUG
+    static var fixture: Self {
+        let limit: UInt64 = 256 * 1024 * 1024
+        let linksBytes: UInt64 = 3_984_588
+        let emailBytes: UInt64 = 1_363_149
+        let total = linksBytes + emailBytes
+        return CloudStorageBreakdown(
+            reserved: 0,
+            committed: total,
+            storageLimit: limit,
+            available: limit - total,
+            status: "within_limit",
+            backups: CloudStorageCategory(reserved: 0, committed: 0, items: 0),
+            links: CloudStorageCategory(reserved: 0, committed: linksBytes, items: 3),
+            vault: CloudStorageCategory(reserved: 0, committed: 0, items: 0),
+            email: CloudStorageCategory(reserved: 0, committed: emailBytes, items: 2),
+            channels: CloudStorageCategory(reserved: 0, committed: 0, items: 0),
+            fileRequests: CloudStorageCategory(reserved: 0, committed: 0, items: 0),
+            pendingRelease: CloudStorageCategory(reserved: 0, committed: 0, items: 0),
+            other: CloudStorageCategory(reserved: 0, committed: 0, items: 0),
+            cleanupErrors: 0,
+            reconciled: true
+        )
+    }
+    #endif
+}

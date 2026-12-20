@@ -880,3 +880,13 @@ async fn rejected_letter_remains_editable_after_unlock_until_corrected() {
     );
     engine.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn cloud_storage_breakdown_requires_unlocked_session() {
+    let (engine, _dir, _) = fixture("http://127.0.0.1:9").await;
+    engine.lock_now();
+    assert!(
+        matches!(engine.cloud_storage_breakdown().await, Err(MobileError::Failure { code }) if code == "LOCKED")
+    );
+    engine.shutdown().await.unwrap();
+}

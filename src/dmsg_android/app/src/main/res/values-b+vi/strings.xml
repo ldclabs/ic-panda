@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"Kho bảo mật"</string>
     <string name="signin_saved_passkey" formatted="false">"Nếu đã tạo khóa truy cập, hãy dùng khóa đã lưu. Chỉ tạo khóa mới khi cần danh tính đăng nhập khác."</string>
     <string name="sort_by" formatted="false">"Sắp xếp theo"</string>
+    <string name="storage_account_cloud" formatted="false">"Dung lượng đám mây của tài khoản"</string>
+    <string name="storage_available_format" formatted="true">"còn trống %1$s"</string>
+    <string name="storage_breakdown" formatted="false">"Chi tiết dung lượng"</string>
+    <string name="storage_breakdown_empty" formatted="false">"Hiện chưa dùng dung lượng đám mây nào."</string>
+    <string name="storage_breakdown_hint" formatted="false">"Cách hạn mức đám mây của bạn đang được dùng theo từng tính năng."</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"Tổng dung lượng đã thay đổi khi đọc sổ cái. Hãy làm mới để xem ảnh chụp ổn định."</string>
+    <string name="storage_cat_pending" formatted="false">"Đang chờ dọn dẹp"</string>
+    <string name="storage_cat_vault" formatted="false">"Két và tài khoản"</string>
+    <string name="storage_cleanup_error" formatted="false">"Một số mục đã xóa báo lỗi dọn dẹp trên máy chủ chuyển tiếp. Dung lượng sẽ trở lại khi dọn thành công."</string>
+    <string name="storage_links_note" formatted="false">"Bao gồm tệp đã chia sẻ và ảnh chụp màn hình phản hồi"</string>
+    <string name="storage_of_limit_format" formatted="true">"trên %1$s"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"Các mục đã xóa sẽ giải phóng dung lượng đám mây sau khi quá trình dọn nền hoàn tất."</string>
+    <string name="storage_used_format" formatted="true">"đã dùng %1$s"</string>
     <string name="synced" formatted="false">"Đã đồng bộ hóa"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15 phút"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1–366 ngày"</string>

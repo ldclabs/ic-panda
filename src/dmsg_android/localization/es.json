@@ -1251,5 +1251,8 @@
   "email_batch_updated": "%1$d actualizados",
   "email_batch_skipped": "%1$d actualizados · %2$d omitidos (no admitidos)",
   "email_batch_partial": "%1$d actualizados · %2$d con error",
-  "email_batch_delete_confirm_title": "¿Eliminar %1$d correos en revisión?"
+  "email_batch_delete_confirm_title": "¿Eliminar %1$d correos en revisión?",
+  "storage_used_format": "%1$s usados",
+  "storage_available_format": "%1$s disponibles",
+  "storage_of_limit_format": "de %1$s"
 }

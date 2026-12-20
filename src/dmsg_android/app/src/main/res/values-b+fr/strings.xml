@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"Coffre"</string>
     <string name="signin_saved_passkey" formatted="false">"Si vous avez déjà créé une clé d’accès, utilisez celle enregistrée. Créez-en une nouvelle seulement pour une autre identité de connexion."</string>
     <string name="sort_by" formatted="false">"Trier par"</string>
+    <string name="storage_account_cloud" formatted="false">"Stockage cloud du compte"</string>
+    <string name="storage_available_format" formatted="true">"%1$s disponibles"</string>
+    <string name="storage_breakdown" formatted="false">"Détail du stockage"</string>
+    <string name="storage_breakdown_empty" formatted="false">"Aucun espace cloud n’est utilisé actuellement."</string>
+    <string name="storage_breakdown_hint" formatted="false">"Répartition actuelle de votre quota cloud par fonctionnalité."</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"Les totaux ont changé pendant la lecture du registre. Actualisez pour un instantané stable."</string>
+    <string name="storage_cat_pending" formatted="false">"Nettoyage en attente"</string>
+    <string name="storage_cat_vault" formatted="false">"Coffre et compte"</string>
+    <string name="storage_cleanup_error" formatted="false">"Certains éléments supprimés signalent une erreur de nettoyage du relais. L’espace sera libéré dès que le nettoyage réussira."</string>
+    <string name="storage_links_note" formatted="false">"Inclut les fichiers partagés et les captures de commentaires"</string>
+    <string name="storage_of_limit_format" formatted="true">"sur %1$s"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"Les éléments supprimés libèrent l’espace cloud une fois le nettoyage en arrière-plan terminé."</string>
+    <string name="storage_used_format" formatted="true">"%1$s utilisés"</string>
     <string name="synced" formatted="false">"Synchronisé"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15 minutes"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1 à 366 jours"</string>

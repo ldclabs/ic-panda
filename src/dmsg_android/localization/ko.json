@@ -1251,5 +1251,8 @@
   "email_batch_updated": "%1$d건 업데이트됨",
   "email_batch_skipped": "%1$d건 업데이트됨 · %2$d건 건너뜀(지원 안 됨)",
   "email_batch_partial": "%1$d건 업데이트됨 · %2$d건 실패",
-  "email_batch_delete_confirm_title": "선별 이메일 %1$d건을 삭제할까요?"
+  "email_batch_delete_confirm_title": "선별 이메일 %1$d건을 삭제할까요?",
+  "storage_used_format": "%1$s 사용 중",
+  "storage_available_format": "%1$s 사용 가능",
+  "storage_of_limit_format": "전체 %1$s"
 }

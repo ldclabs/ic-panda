@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"Cofre"</string>
     <string name="signin_saved_passkey" formatted="false">"Se já criou uma chave de acesso, use a chave salva. Crie uma nova apenas se precisar de outra identidade de login."</string>
     <string name="sort_by" formatted="false">"Ordenar por"</string>
+    <string name="storage_account_cloud" formatted="false">"Armazenamento em nuvem da conta"</string>
+    <string name="storage_available_format" formatted="true">"%1$s disponíveis"</string>
+    <string name="storage_breakdown" formatted="false">"Detalhamento do armazenamento"</string>
+    <string name="storage_breakdown_empty" formatted="false">"Nenhum espaço em nuvem está em uso no momento."</string>
+    <string name="storage_breakdown_hint" formatted="false">"Como sua cota na nuvem está sendo usada em cada recurso."</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"Os totais mudaram durante a leitura do registro. Atualize para ver um retrato estável."</string>
+    <string name="storage_cat_pending" formatted="false">"Limpeza pendente"</string>
+    <string name="storage_cat_vault" formatted="false">"Cofre e conta"</string>
+    <string name="storage_cleanup_error" formatted="false">"Alguns itens excluídos relataram um erro de limpeza no relay. O espaço voltará quando a limpeza for concluída."</string>
+    <string name="storage_links_note" formatted="false">"Inclui arquivos compartilhados e capturas de tela de feedback"</string>
+    <string name="storage_of_limit_format" formatted="true">"de %1$s"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"Itens excluídos liberam espaço na nuvem assim que a limpeza em segundo plano termina."</string>
+    <string name="storage_used_format" formatted="true">"%1$s em uso"</string>
     <string name="synced" formatted="false">"Sincronizado"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15 minutos"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1–366 dias"</string>

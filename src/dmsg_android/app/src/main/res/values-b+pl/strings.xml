@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"Sejf"</string>
     <string name="signin_saved_passkey" formatted="false">"Jeśli klucz dostępu został już utworzony, użyj zapisanego. Nowy utwórz tylko wtedy, gdy potrzebujesz innej tożsamości logowania."</string>
     <string name="sort_by" formatted="false">"Sortuj według"</string>
+    <string name="storage_account_cloud" formatted="false">"Pamięć w chmurze konta"</string>
+    <string name="storage_available_format" formatted="true">"wolne %1$s"</string>
+    <string name="storage_breakdown" formatted="false">"Podział zajętości"</string>
+    <string name="storage_breakdown_empty" formatted="false">"Pamięć w chmurze nie jest obecnie zajęta."</string>
+    <string name="storage_breakdown_hint" formatted="false">"Jak limit w chmurze jest obecnie wykorzystywany przez poszczególne funkcje."</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"Sumy zmieniły się podczas odczytu rejestru. Odśwież, aby uzyskać spójny stan."</string>
+    <string name="storage_cat_pending" formatted="false">"Oczekuje na oczyszczenie"</string>
+    <string name="storage_cat_vault" formatted="false">"Sejf i konto"</string>
+    <string name="storage_cleanup_error" formatted="false">"Część usuniętych elementów zgłosiła błąd czyszczenia na przekaźniku. Miejsce wróci po pomyślnym oczyszczeniu."</string>
+    <string name="storage_links_note" formatted="false">"Obejmuje udostępnione pliki i zrzuty ekranu z opinii"</string>
+    <string name="storage_of_limit_format" formatted="true">"z %1$s"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"Usunięte elementy zwolnią miejsce w chmurze po zakończeniu czyszczenia w tle."</string>
+    <string name="storage_used_format" formatted="true">"zajęte %1$s"</string>
     <string name="synced" formatted="false">"Zsynchronizowane"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15 minut"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1–366 dni"</string>

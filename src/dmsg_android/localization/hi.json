@@ -1251,5 +1251,8 @@
   "email_batch_updated": "%1$d अपडेट हुए",
   "email_batch_skipped": "%1$d अपडेट हुए · %2$d छोड़े गए (असमर्थित)",
   "email_batch_partial": "%1$d अपडेट हुए · %2$d विफल",
-  "email_batch_delete_confirm_title": "%1$d स्क्रीन किए गए ईमेल हटाएँ?"
+  "email_batch_delete_confirm_title": "%1$d स्क्रीन किए गए ईमेल हटाएँ?",
+  "storage_used_format": "%1$s उपयोग में",
+  "storage_available_format": "%1$s उपलब्ध",
+  "storage_of_limit_format": "%1$s में से"
 }

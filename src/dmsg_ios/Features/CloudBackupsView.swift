@@ -9,6 +9,22 @@ struct CloudBackupSection: View {
     var body: some View {
         Section {
             CloudBackupStatusView()
+            if let capacity = model.cloudCapacity, !model.localAccount {
+                CloudStorageHighlightView(
+                    title: "Account cloud storage",
+                    committed: capacity.committed,
+                    reserved: capacity.reserved,
+                    limit: capacity.storageLimit,
+                    idPrefix: "backups.storage-highlight"
+                )
+                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                CloudStorageBreakdownDisclosure(
+                    revision: model.cloudStorageBreakdownRevision,
+                    idPrefix: "backups.storage-breakdown"
+                )
+            }
             ForEach(backups) { backup in
                 NavigationLink { CloudBackupDetailView(backup: backup) } label: {
                     VStack(alignment: .leading, spacing: 6) {
@@ -34,6 +50,7 @@ struct CloudBackupSection: View {
                 }
             }
         }
+        .task(id: model.epoch) { await model.loadCloudCapacity() }
     }
 
     private func subtitle(_ backup: CloudBackup) -> String {
@@ -63,7 +80,13 @@ struct CloudBackupStatusView: View {
                             .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading)
-                Button { Task { await model.loadCloudBackups(refresh: true) } } label: {
+                Button {
+                    Task {
+                        await model.loadCloudBackups(refresh: true)
+                        await model.loadCloudCapacity()
+                        model.cloudStorageBreakdownRevision &+= 1
+                    }
+                } label: {
                     Image(systemName: "arrow.clockwise").font(.body).dynamicTypeSize(...DynamicTypeSize.xxxLarge).frame(width: 44, height: 44)
                 }.buttonStyle(.borderless).disabled(model.loadingCloudBackups)
                     .accessibilityLabel(model.cloudBackupsFailed ? "Retry" : "Refresh backup list")
@@ -187,7 +210,11 @@ struct CloudBackupDetailView: View {
             try await deleteRemote()
             #endif
             guard stamp == model.epoch, visible, !Task.isCancelled else { return }
-            await model.loadCloudBackups(refresh: true); await model.loadFiles(); dismiss()
+            await model.loadCloudBackups(refresh: true)
+            await model.loadCloudCapacity()
+            model.cloudStorageBreakdownRevision &+= 1
+            await model.loadFiles()
+            dismiss()
         } catch { if stamp == model.epoch, visible, !Task.isCancelled { failure = model.fileFailureMessage(error) } }
     }
 

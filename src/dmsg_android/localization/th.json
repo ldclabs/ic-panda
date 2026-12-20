@@ -1251,5 +1251,8 @@
   "email_batch_updated": "อัปเดตแล้ว %1$d ฉบับ",
   "email_batch_skipped": "อัปเดตแล้ว %1$d · ข้าม %2$d (ไม่รองรับ)",
   "email_batch_partial": "อัปเดตแล้ว %1$d · ล้มเหลว %2$d",
-  "email_batch_delete_confirm_title": "ลบอีเมลคัดกรอง %1$d ฉบับหรือไม่?"
+  "email_batch_delete_confirm_title": "ลบอีเมลคัดกรอง %1$d ฉบับหรือไม่?",
+  "storage_used_format": "ใช้ไป %1$s",
+  "storage_available_format": "ว่าง %1$s",
+  "storage_of_limit_format": "จาก %1$s"
 }

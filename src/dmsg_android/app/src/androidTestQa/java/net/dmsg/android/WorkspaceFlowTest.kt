@@ -1152,11 +1152,94 @@ class WorkspaceFlowTest {
         }
         val storage = compose.onNodeWithContentDescription(net.dmsg.android.platform.str(R.string.text_cloud_storage_3a75090))
         assertEquals(0.25f, storage.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo].current, 0.001f)
+        compose.onNodeWithTag("membership-storage-highlight-used").assertIsDisplayed()
+        compose.onNodeWithTag("membership-storage-highlight-available").assertIsDisplayed()
+        assertTrue(membership.breakdown.state.value is ReadState.Idle)
         compose.onNodeWithText("Free").assertIsDisplayed()
         compose.onNodeWithTag("plan-card-Free").assertDoesNotExist()
+        compose.onNodeWithTag("membership-storage-breakdown-toggle").performScrollTo().performClick()
+        compose.waitUntil(10_000) { !client.isWorking("membership:breakdown") }
+        compose.runOnIdle {
+            val mib = 1024uL * 1024uL
+            val links = 3_984_588uL
+            val email = 1_363_149uL
+            val zero = net.dmsg.android.core.CloudStorageCategory(0uL, 0uL, 0uL)
+            membership.breakdown.accept(
+                membership.breakdown.begin(),
+                net.dmsg.android.core.CloudStorageBreakdown(
+                    reserved = 0uL,
+                    committed = links + email,
+                    storageLimit = 256uL * mib,
+                    available = 256uL * mib - links - email,
+                    status = "within_limit",
+                    backups = zero,
+                    links = net.dmsg.android.core.CloudStorageCategory(0uL, links, 3uL),
+                    vault = zero,
+                    email = net.dmsg.android.core.CloudStorageCategory(0uL, email, 2uL),
+                    channels = zero,
+                    fileRequests = zero,
+                    pendingRelease = zero,
+                    other = zero,
+                    cleanupErrors = 0uL,
+                    reconciled = true,
+                ),
+            )
+        }
+        compose.onNodeWithTag("membership-storage-breakdown-row-links").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("membership-storage-breakdown-row-email").performScrollTo().assertIsDisplayed()
         capture("qa-membership-overview")
         compose.runOnIdle { client.dark(true) }
         capture("qa-membership-overview-dark")
+    }
+
+    @Test fun cloudBackupsShowHighlightedStorageAndOnDemandBreakdown() {
+        val mib = 1024uL * 1024uL
+        val links = 3_984_588uL
+        val email = 1_363_149uL
+        val zero = net.dmsg.android.core.CloudStorageCategory(0uL, 0uL, 0uL)
+        compose.runOnIdle {
+            client.dark(false)
+            client.navigation.open("files")
+            client.navigation.push(Route("cloud-files"))
+        }
+        compose.waitUntil(10_000) { !client.isWorking("cloud:capacity") }
+        compose.runOnIdle {
+            client.cloudFiles.inventory.accept(client.cloudFiles.inventory.begin(), net.dmsg.android.core.CloudInventory(emptyList(), true, 1_793_000_100_000uL))
+            client.cloudFiles.capacity.accept(client.cloudFiles.capacity.begin(), net.dmsg.android.core.BackupCapacity(100uL * mib, 256uL * mib, links + email, 0uL, null))
+            client.membership.breakdown.reset()
+        }
+        compose.onNodeWithTag("cloud-files-storage-highlight-used").assertIsDisplayed()
+        compose.onNodeWithTag("cloud-files-storage-highlight-available").assertIsDisplayed()
+        assertTrue(client.membership.breakdown.state.value is ReadState.Idle)
+        compose.onNodeWithTag("cloud-files-storage-breakdown-toggle").performClick()
+        compose.waitUntil(10_000) { !client.isWorking("membership:breakdown") }
+        compose.runOnIdle {
+            client.membership.breakdown.accept(
+                client.membership.breakdown.begin(),
+                net.dmsg.android.core.CloudStorageBreakdown(
+                    reserved = 0uL,
+                    committed = links + email,
+                    storageLimit = 256uL * mib,
+                    available = 256uL * mib - links - email,
+                    status = "within_limit",
+                    backups = zero,
+                    links = net.dmsg.android.core.CloudStorageCategory(0uL, links, 3uL),
+                    vault = zero,
+                    email = net.dmsg.android.core.CloudStorageCategory(0uL, email, 2uL),
+                    channels = zero,
+                    fileRequests = zero,
+                    pendingRelease = zero,
+                    other = zero,
+                    cleanupErrors = 0uL,
+                    reconciled = true,
+                ),
+            )
+        }
+        compose.onNodeWithTag("cloud-files-storage-breakdown-row-links").assertIsDisplayed()
+        compose.onNodeWithTag("cloud-files-storage-breakdown-row-email").assertIsDisplayed()
+        capture("qa-cloud-backups-storage")
+        compose.runOnIdle { client.dark(true) }
+        capture("qa-cloud-backups-storage-dark")
     }
 
     @Test fun searchPrecedesScopeAndReturningKeepsTheOriginalDirectory() {

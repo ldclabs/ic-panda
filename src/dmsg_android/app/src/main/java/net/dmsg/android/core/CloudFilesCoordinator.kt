@@ -14,6 +14,7 @@ data class CloudBackup(val id: String, val file: String?, val version: String?, 
     val createdAt: ULong?, val committedAt: ULong?, val bytes: ULong, val needsRoot: Boolean, val local: Boolean)
 data class CloudInventory(val items: List<CloudBackup>, val complete: Boolean, val observedAt: ULong?)
 data class BackupCapacity(val fileLimit: ULong?, val storageLimit: ULong?, val committed: ULong, val reserved: ULong, val requestLimit: ULong?) {
+    val used: ULong get() = if (ULong.MAX_VALUE - committed < reserved) ULong.MAX_VALUE else committed + reserved
     val remaining: ULong? get() = storageLimit?.let { if (it > committed && it - committed > reserved) it - committed - reserved else 0uL }
 }
 data class BackupAdmission(val uploads: List<String>, val skipped: List<String>) {
@@ -146,7 +147,7 @@ class CloudFilesCoordinator(private val client: ClientController) {
     }
     fun delete(backup: CloudBackup, done: () -> Unit) {
         client.perform({ core -> client.operation { core.deleteBackup(backup.id, it) } }, key = "cloud:delete:${backup.id}") {
-            browse(); client.library.browse(); done()
+            browse(); capacity(); client.membership.loadUsage(); client.membership.invalidateBreakdown(reloadIfLoaded = true); client.library.browse(); done()
         }
     }
     fun clear(retainBatch: Boolean = false) {

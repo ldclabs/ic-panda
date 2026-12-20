@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"ভল্ট"</string>
     <string name="signin_saved_passkey" formatted="false">"আগে পাসকি তৈরি করে থাকলে সংরক্ষিত পাসকি ব্যবহার করুন। অন্য লগইন পরিচয় প্রয়োজন হলেই শুধু নতুন পাসকি তৈরি করুন।"</string>
     <string name="sort_by" formatted="false">"সাজানোর ক্রম"</string>
+    <string name="storage_account_cloud" formatted="false">"অ্যাকাউন্ট ক্লাউড স্টোরেজ"</string>
+    <string name="storage_available_format" formatted="true">"%1$s উপলব্ধ"</string>
+    <string name="storage_breakdown" formatted="false">"স্টোরেজ বিভাজন"</string>
+    <string name="storage_breakdown_empty" formatted="false">"বর্তমানে কোনো ক্লাউড স্টোরেজ ব্যবহৃত হচ্ছে না।"</string>
+    <string name="storage_breakdown_hint" formatted="false">"বর্তমানে আপনার ক্লাউড কোটা কোন ফিচারে কতটা ব্যবহৃত হচ্ছে।"</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"লেজার পড়ার সময় মোট পরিমাণ পরিবর্তিত হয়েছে। স্থিতিশীল তথ্যের জন্য রিফ্রেশ করুন।"</string>
+    <string name="storage_cat_pending" formatted="false">"পরিষ্কারের অপেক্ষায়"</string>
+    <string name="storage_cat_vault" formatted="false">"ভল্ট ও অ্যাকাউন্ট"</string>
+    <string name="storage_cleanup_error" formatted="false">"কিছু মুছে ফেলা আইটেমে রিলে পরিষ্কারের ত্রুটি দেখা দিয়েছে। পরিষ্কার সফল হলে জায়গা ফিরে আসবে।"</string>
+    <string name="storage_links_note" formatted="false">"শেয়ার করা ফাইল এবং ফিডব্যাক স্ক্রিনশট অন্তর্ভুক্ত"</string>
+    <string name="storage_of_limit_format" formatted="true">"%1$s এর মধ্যে"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"ব্যাকগ্রাউন্ড পরিষ্কার শেষ হলে মুছে ফেলা আইটেমের ক্লাউড জায়গা মুক্ত হবে।"</string>
+    <string name="storage_used_format" formatted="true">"%1$s ব্যবহৃত"</string>
     <string name="synced" formatted="false">"সিঙ্ক করা হয়েছে"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15 মিনিট"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1–366 দিন"</string>

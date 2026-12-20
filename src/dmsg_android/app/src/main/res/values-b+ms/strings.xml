@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"Peti simpanan"</string>
     <string name="signin_saved_passkey" formatted="false">"Jika sudah mencipta passkey, gunakan yang disimpan. Cipta yang baharu hanya jika memerlukan identiti log masuk lain."</string>
     <string name="sort_by" formatted="false">"Isih mengikut"</string>
+    <string name="storage_account_cloud" formatted="false">"Storan awan akaun"</string>
+    <string name="storage_available_format" formatted="true">"%1$s tersedia"</string>
+    <string name="storage_breakdown" formatted="false">"Pecahan storan"</string>
+    <string name="storage_breakdown_empty" formatted="false">"Tiada storan awan digunakan buat masa ini."</string>
+    <string name="storage_breakdown_hint" formatted="false">"Bagaimana kuota awan anda sedang digunakan merentasi ciri."</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"Jumlah berubah semasa membaca lejar. Segar semula untuk paparan yang stabil."</string>
+    <string name="storage_cat_pending" formatted="false">"Menunggu pembersihan"</string>
+    <string name="storage_cat_vault" formatted="false">"Peti besi dan akaun"</string>
+    <string name="storage_cleanup_error" formatted="false">"Sesetengah item yang dipadam melaporkan ralat pembersihan geganti. Ruang akan kembali selepas pembersihan berjaya."</string>
+    <string name="storage_links_note" formatted="false">"Termasuk fail yang dikongsi dan tangkapan skrin maklum balas"</string>
+    <string name="storage_of_limit_format" formatted="true">"daripada %1$s"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"Item yang dipadam akan melepaskan storan awan sebaik pembersihan latar belakang selesai."</string>
+    <string name="storage_used_format" formatted="true">"%1$s digunakan"</string>
     <string name="synced" formatted="false">"Disegerakkan"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15 minit"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1–366 hari"</string>

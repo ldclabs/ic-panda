@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"Kluis"</string>
     <string name="signin_saved_passkey" formatted="false">"Gebruik de opgeslagen passkey als je er al een hebt gemaakt. Maak alleen een nieuwe als je een andere aanmeldidentiteit nodig hebt."</string>
     <string name="sort_by" formatted="false">"Sorteren op"</string>
+    <string name="storage_account_cloud" formatted="false">"Cloudopslag van account"</string>
+    <string name="storage_available_format" formatted="true">"%1$s beschikbaar"</string>
+    <string name="storage_breakdown" formatted="false">"Opslagoverzicht"</string>
+    <string name="storage_breakdown_empty" formatted="false">"Er is momenteel geen cloudopslag in gebruik."</string>
+    <string name="storage_breakdown_hint" formatted="false">"Hoe je cloudquotum momenteel per functie wordt gebruikt."</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"De totalen zijn gewijzigd tijdens het lezen van het grootboek. Vernieuw voor een stabiel overzicht."</string>
+    <string name="storage_cat_pending" formatted="false">"Wachten op opschoning"</string>
+    <string name="storage_cat_vault" formatted="false">"Kluis en account"</string>
+    <string name="storage_cleanup_error" formatted="false">"Enkele verwijderde items meldden een opschoonfout op de relay. De ruimte komt terug zodra het opschonen slaagt."</string>
+    <string name="storage_links_note" formatted="false">"Inclusief gedeelde bestanden en schermafbeeldingen bij feedback"</string>
+    <string name="storage_of_limit_format" formatted="true">"van %1$s"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"Verwijderde items geven cloudopslag vrij zodra het opschonen op de achtergrond is voltooid."</string>
+    <string name="storage_used_format" formatted="true">"%1$s gebruikt"</string>
     <string name="synced" formatted="false">"Gesynchroniseerd"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15 minuten"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1–366 dagen"</string>

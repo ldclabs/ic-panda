@@ -1251,5 +1251,8 @@
   "email_batch_updated": "%1$d اپ ڈیٹ ہوئیں",
   "email_batch_skipped": "%1$d اپ ڈیٹ ہوئیں · %2$d نظرانداز ہوئیں (غیر معاون)",
   "email_batch_partial": "%1$d اپ ڈیٹ ہوئیں · %2$d ناکام",
-  "email_batch_delete_confirm_title": "%1$d چھانی گئی ای میلز حذف کریں؟"
+  "email_batch_delete_confirm_title": "%1$d چھانی گئی ای میلز حذف کریں؟",
+  "storage_used_format": "%1$s استعمال شدہ",
+  "storage_available_format": "%1$s دستیاب",
+  "storage_of_limit_format": "%1$s میں سے"
 }

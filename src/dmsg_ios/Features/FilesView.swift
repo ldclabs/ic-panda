@@ -182,8 +182,13 @@ struct FilesView: View {
         }.listStyle(.plain)
             .globalSearch(store: globalSearch, query: model.filesSearch, active: searchingAll)
             .refreshable {
-                if root && model.filesScope == .cloud { await model.loadCloudBackups(refresh: true) }
-                else { await model.loadFiles(quiet: true) }
+                if root && model.filesScope == .cloud {
+                    await model.loadCloudBackups(refresh: true)
+                    await model.loadCloudCapacity()
+                    model.cloudStorageBreakdownRevision &+= 1
+                } else {
+                    await model.loadFiles(quiet: true)
+                }
                 await model.fileTransfers.load(model)
             }
             .scopeBar { if !barInList && !searchingAll { browseBar(root: root) } }

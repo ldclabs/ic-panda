@@ -344,6 +344,7 @@ extension SessionModel {
     func clearCloudBackups() {
         cloudBackups = []; cloudBackupsFailed = false; cloudBackupsKnown = false; cloudBackupRequest = nil
         cloudBackupsObservedAt = nil; cloudBackupsComplete = false; cloudBackupsError = nil
+        cloudCapacity = nil; cloudStorageBreakdownRevision &+= 1
     }
 
     @discardableResult

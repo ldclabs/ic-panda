@@ -1251,5 +1251,8 @@
   "email_batch_updated": "%1$d na-update",
   "email_batch_skipped": "%1$d na-update · %2$d nilaktawan (hindi suportado)",
   "email_batch_partial": "%1$d na-update · %2$d nabigo",
-  "email_batch_delete_confirm_title": "Burahin ang %1$d na-screen na email?"
+  "email_batch_delete_confirm_title": "Burahin ang %1$d na-screen na email?",
+  "storage_used_format": "%1$s ang nagamit",
+  "storage_available_format": "%1$s ang libre",
+  "storage_of_limit_format": "sa %1$s"
 }

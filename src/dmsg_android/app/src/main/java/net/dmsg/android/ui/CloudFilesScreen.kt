@@ -28,6 +28,7 @@ import net.dmsg.android.core.*
 @Composable fun CloudFilesScreen(client: ClientController, selected: String, showScopes: Boolean) {
     val state by client.state.collectAsStateWithLifecycle()
     val inventory by client.cloudFiles.inventory.state.collectAsStateWithLifecycle()
+    val capacity by client.cloudFiles.capacity.state.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
     var sort by remember { mutableStateOf("date") }
     var destination by remember(selected) { mutableStateOf(emptyList<LibraryFolder>()) }
@@ -36,13 +37,20 @@ import net.dmsg.android.core.*
     var deleting by remember { mutableStateOf(false) }
     val saved = inventory.valueOrNull()
     val current = saved?.items?.find { it.id == selected }
-    LaunchedEffect(state.epoch) { client.cloudFiles.browse(false, refreshAfter = true) }
+    LaunchedEffect(state.epoch) {
+        client.cloudFiles.browse(false, refreshAfter = true)
+        client.cloudFiles.capacity()
+    }
     val entries = remember(saved, query, sort) {
         saved?.items.orEmpty().filter { query.isBlank() || it.name.orEmpty().contains(query, true) || it.path.joinToString("/").contains(query, true) }
             .let { values -> when (sort) { "name" -> values.sortedBy { it.name.orEmpty().lowercase() }; "size" -> values.sortedByDescending { it.size }; else -> values.sortedByDescending { it.committedAt ?: it.createdAt } } }
     }
     val refresh: @Composable () -> Unit = {
-        IconButton(onClick = { client.cloudFiles.browse() }, enabled = inventory !is ReadState.Loading) {
+        IconButton(onClick = {
+            client.cloudFiles.browse()
+            client.cloudFiles.capacity()
+            client.membership.invalidateBreakdown(reloadIfLoaded = true)
+        }, enabled = inventory !is ReadState.Loading) {
             Icon(Icons.Outlined.Refresh, str(R.string.text_refresh_backup_list_3104cef))
         }
     }
@@ -70,6 +78,22 @@ import net.dmsg.android.core.*
                     }
                     ReadFeedback(inventory, { client.cloudFiles.browse() })
                     if (saved?.complete != true) Notice(str(R.string.text_the_cloud_inventory_has_not_been_fully_read_yet_an_empty_list_doe_b6ae09e))
+                    if (selected.isEmpty()) {
+                        capacity.valueOrNull()?.let { room ->
+                            DetailCard(Modifier.padding(vertical = 4.dp).testTag("cloud-files-storage-card")) {
+                                CloudStorageHighlightBlock(
+                                    title = str(R.string.storage_account_cloud),
+                                    used = room.used,
+                                    remaining = room.remaining,
+                                    limit = room.storageLimit,
+                                    testTagPrefix = "cloud-files-storage-highlight",
+                                )
+                                if (state.session?.accountKind != "local") {
+                                    CloudStorageBreakdownPanel(client, currentPage = "cloud-files", testTagPrefix = "cloud-files-storage-breakdown")
+                                }
+                            }
+                        }
+                    }
                 }
             }
             if (selected.isEmpty()) {

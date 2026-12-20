@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"Хранилище"</string>
     <string name="signin_saved_passkey" formatted="false">"Если ключ доступа уже создан, используйте сохранённый. Создавайте новый ключ только для другой учётной записи входа."</string>
     <string name="sort_by" formatted="false">"Сортировка"</string>
+    <string name="storage_account_cloud" formatted="false">"Облачное хранилище аккаунта"</string>
+    <string name="storage_available_format" formatted="true">"доступно %1$s"</string>
+    <string name="storage_breakdown" formatted="false">"Структура хранилища"</string>
+    <string name="storage_breakdown_empty" formatted="false">"Облачное хранилище сейчас не занято."</string>
+    <string name="storage_breakdown_hint" formatted="false">"Как сейчас распределена облачная квота между разделами."</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"Итоги изменились во время чтения журнала. Обновите для стабильного снимка."</string>
+    <string name="storage_cat_pending" formatted="false">"Ожидает очистки"</string>
+    <string name="storage_cat_vault" formatted="false">"Хранилище и аккаунт"</string>
+    <string name="storage_cleanup_error" formatted="false">"Для части удалённых объектов релей сообщил об ошибке очистки. Место вернётся после успешной очистки."</string>
+    <string name="storage_links_note" formatted="false">"Включая общие файлы и скриншоты отзывов"</string>
+    <string name="storage_of_limit_format" formatted="true">"из %1$s"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"Удалённые объекты освободят место после завершения фоновой очистки."</string>
+    <string name="storage_used_format" formatted="true">"занято %1$s"</string>
     <string name="synced" formatted="false">"Синхронизировано"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15 минут"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1–366 дней"</string>

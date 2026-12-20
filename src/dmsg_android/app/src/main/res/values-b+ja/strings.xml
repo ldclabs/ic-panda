@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"保管庫"</string>
     <string name="signin_saved_passkey" formatted="false">"すでにパスキーを作成した場合は、保存済みのパスキーを使ってください。別のログインIDが必要な場合のみ、新しく作成してください。"</string>
     <string name="sort_by" formatted="false">"並べ替え"</string>
+    <string name="storage_account_cloud" formatted="false">"アカウントのクラウド容量"</string>
+    <string name="storage_available_format" formatted="true">"%1$s 空き"</string>
+    <string name="storage_breakdown" formatted="false">"ストレージの内訳"</string>
+    <string name="storage_breakdown_empty" formatted="false">"現在クラウド容量は使用されていません。"</string>
+    <string name="storage_breakdown_hint" formatted="false">"現在のクラウド容量が各機能でどのように使われているかを表示します。"</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"台帳の読み取り中に合計が変化しました。最新の状態を見るには更新してください。"</string>
+    <string name="storage_cat_pending" formatted="false">"クリーンアップ待ち"</string>
+    <string name="storage_cat_vault" formatted="false">"保管庫とアカウント"</string>
+    <string name="storage_cleanup_error" formatted="false">"一部の削除済み項目でリレーのクリーンアップエラーが報告されました。クリーンアップ成功後に容量が戻ります。"</string>
+    <string name="storage_links_note" formatted="false">"共有ファイルとフィードバックのスクリーンショットを含みます"</string>
+    <string name="storage_of_limit_format" formatted="true">"全 %1$s"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"削除済みの項目はバックグラウンドのクリーンアップ完了後に容量が解放されます。"</string>
+    <string name="storage_used_format" formatted="true">"%1$s 使用中"</string>
     <string name="synced" formatted="false">"同期済み"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15 分"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1～366 日"</string>

@@ -1251,5 +1251,8 @@
   "email_batch_updated": "Zaktualizowano: %1$d",
   "email_batch_skipped": "Zaktualizowano: %1$d · pominięto: %2$d (nieobsługiwane)",
   "email_batch_partial": "Zaktualizowano: %1$d · niepowodzenia: %2$d",
-  "email_batch_delete_confirm_title": "Usunąć %1$d przefiltrowanych wiadomości?"
+  "email_batch_delete_confirm_title": "Usunąć %1$d przefiltrowanych wiadomości?",
+  "storage_used_format": "zajęte %1$s",
+  "storage_available_format": "wolne %1$s",
+  "storage_of_limit_format": "z %1$s"
 }

@@ -1256,5 +1256,8 @@
   "email_batch_updated": "تم تحديث %1$d",
   "email_batch_skipped": "تم تحديث %1$d · تم تخطي %2$d (غير مدعومة)",
   "email_batch_partial": "تم تحديث %1$d · فشل %2$d",
-  "email_batch_delete_confirm_title": "حذف %1$d من رسائل الفرز؟"
+  "email_batch_delete_confirm_title": "حذف %1$d من رسائل الفرز؟",
+  "storage_used_format": "مستخدم %1$s",
+  "storage_available_format": "متاح %1$s",
+  "storage_of_limit_format": "من %1$s"
 }

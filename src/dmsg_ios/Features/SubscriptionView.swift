@@ -71,6 +71,7 @@ struct SubscriptionView: View {
     @State private var usageFailed = false
     @State private var usageLoading = false
     @State private var usageRequest = UUID()
+    @State private var breakdownRevision: UInt64 = 0
     @State private var display = DisplayLoad()
     @State private var catalogueDisplay = DisplayLoad()
     @State private var plan: Plan?
@@ -136,6 +137,9 @@ struct SubscriptionView: View {
                     LabeledContent("Used", value: fileLimit(cloud.committed))
                     LabeledContent("Reserved for uploads", value: fileLimit(cloud.reserved))
                     if let remaining = cloud.remaining { LabeledContent("Remaining", value: fileLimit(remaining)) }
+                    if !model.localAccount {
+                        CloudStorageBreakdownDisclosure(revision: breakdownRevision, idPrefix: "plan.storage-breakdown")
+                    }
                     if let used = cloud.activeChannels, let limit = cloud.channelLimit {
                         LabeledContent("Active channels", value: "\(used.formatted()) / \(limit.formatted())")
                     }
@@ -419,6 +423,7 @@ struct SubscriptionView: View {
         return formatter.string(from: components) ?? ""
     }
     private func load(force: Bool = false, reconcile: Bool = true) async {
+        if force { breakdownRevision &+= 1 }
         let request = UUID(); loadRequest = request
         loading = true; failed = false
         defer { if loadRequest == request { loading = false } }
@@ -501,7 +506,7 @@ struct SubscriptionView: View {
 
 }
 
-/// The usage at a glance: storage as one bar split into used, reserved and free,
+/// The usage at a glance: highlighted cloud storage (used, reserved, available),
 /// conversations and execution units as gauges. The exact figures follow as rows.
 private struct UsageSummary: View {
     let usage: SubscriptionView.Usage
@@ -509,12 +514,13 @@ private struct UsageSummary: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let cloud = usage.cloud, let limit = cloud.storageLimit {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Cloud storage").font(.headline)
-                    Spacer()
-                    Text(verbatim: "\(fileLimit(cloud.committed)) / \(fileLimit(limit))").font(.subheadline).foregroundStyle(.secondary)
-                }
-                StorageBar(used: cloud.committed, reserved: cloud.reserved, limit: limit)
+                CloudStorageHighlightView(
+                    title: "Cloud storage",
+                    committed: cloud.committed,
+                    reserved: cloud.reserved,
+                    limit: limit,
+                    idPrefix: "plan.storage-highlight"
+                )
             }
             HStack(alignment: .top, spacing: 16) {
                 if let used = usage.cloud?.activeChannels, let limit = usage.cloud?.channelLimit, limit > 0 {
@@ -535,25 +541,5 @@ private struct UsageSummary: View {
         }.frame(maxWidth: .infinity)
             .accessibilityElement(children: .ignore).accessibilityLabel(title)
             .accessibilityValue(Text(verbatim: "\(used.formatted()) / \(limit.formatted())"))
-    }
-}
-
-private struct StorageBar: View {
-    let used: UInt64
-    let reserved: UInt64
-    let limit: UInt64
-
-    var body: some View {
-        let total = Double(max(limit, 1)), usedShare = min(Double(used) / total, 1)
-        let reservedShare = min(Double(reserved) / total, 1 - usedShare)
-        GeometryReader { proxy in
-            HStack(spacing: 0) {
-                Rectangle().fill(Theme.forest).frame(width: proxy.size.width * usedShare)
-                Rectangle().fill(.orange).frame(width: proxy.size.width * reservedShare)
-                Rectangle().fill(Theme.fill)
-            }
-        }.frame(height: 10).clipShape(Capsule())
-            .accessibilityElement().accessibilityLabel("Cloud storage")
-            .accessibilityValue(Text((usedShare + reservedShare).formatted(.percent.precision(.fractionLength(0)))))
     }
 }

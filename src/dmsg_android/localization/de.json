@@ -1254,5 +1254,8 @@
   "email_batch_updated": "%1$d aktualisiert",
   "email_batch_skipped": "%1$d aktualisiert · %2$d übersprungen (nicht unterstützt)",
   "email_batch_partial": "%1$d aktualisiert · %2$d fehlgeschlagen",
-  "email_batch_delete_confirm_title": "%1$d gefilterte E-Mails löschen?"
+  "email_batch_delete_confirm_title": "%1$d gefilterte E-Mails löschen?",
+  "storage_used_format": "%1$s belegt",
+  "storage_available_format": "%1$s verfügbar",
+  "storage_of_limit_format": "von %1$s"
 }

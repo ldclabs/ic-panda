@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"Kasa"</string>
     <string name="signin_saved_passkey" formatted="false">"Daha önce bir geçiş anahtarı oluşturduysanız kayıtlı olanı kullanın. Yalnızca başka bir giriş kimliği gerekiyorsa yeni anahtar oluşturun."</string>
     <string name="sort_by" formatted="false">"Sıralama ölçütü"</string>
+    <string name="storage_account_cloud" formatted="false">"Hesap bulut depolaması"</string>
+    <string name="storage_available_format" formatted="true">"%1$s kullanılabilir"</string>
+    <string name="storage_breakdown" formatted="false">"Depolama dağılımı"</string>
+    <string name="storage_breakdown_empty" formatted="false">"Şu anda kullanılan bulut depolama alanı yok."</string>
+    <string name="storage_breakdown_hint" formatted="false">"Bulut kotanızın şu anda özellikler arasında nasıl kullanıldığı."</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"Kayıt defteri okunurken toplamlar değişti. Güncel görünüm için yenileyin."</string>
+    <string name="storage_cat_pending" formatted="false">"Temizleme bekleniyor"</string>
+    <string name="storage_cat_vault" formatted="false">"Kasa ve hesap"</string>
+    <string name="storage_cleanup_error" formatted="false">"Bazı silinen öğeler aktarıcı temizleme hatası bildirdi. Temizleme başarılı olduğunda alan geri dönecektir."</string>
+    <string name="storage_links_note" formatted="false">"Paylaşılan dosyaları ve geri bildirim ekran görüntülerini içerir"</string>
+    <string name="storage_of_limit_format" formatted="true">"toplam %1$s"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"Silinen öğeler arka plan temizliği tamamlandığında bulut alanını serbest bırakır."</string>
+    <string name="storage_used_format" formatted="true">"%1$s kullanılıyor"</string>
     <string name="synced" formatted="false">"Senkronize edildi"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15 dakika"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1–366 gün"</string>

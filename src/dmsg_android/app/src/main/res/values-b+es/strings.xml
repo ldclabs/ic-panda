@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"Bóveda"</string>
     <string name="signin_saved_passkey" formatted="false">"Si ya creaste una llave de acceso, usa la guardada. Crea una nueva solo si necesitas otra identidad de inicio de sesión."</string>
     <string name="sort_by" formatted="false">"Ordenar por"</string>
+    <string name="storage_account_cloud" formatted="false">"Almacenamiento en la nube de la cuenta"</string>
+    <string name="storage_available_format" formatted="true">"%1$s disponibles"</string>
+    <string name="storage_breakdown" formatted="false">"Desglose del almacenamiento"</string>
+    <string name="storage_breakdown_empty" formatted="false">"No se está usando almacenamiento en la nube en este momento."</string>
+    <string name="storage_breakdown_hint" formatted="false">"Cómo se usa actualmente tu cuota en la nube según cada función."</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"Los totales cambiaron al leer el registro. Actualiza para ver una lectura estable."</string>
+    <string name="storage_cat_pending" formatted="false">"Limpieza pendiente"</string>
+    <string name="storage_cat_vault" formatted="false">"Bóveda y cuenta"</string>
+    <string name="storage_cleanup_error" formatted="false">"Algunos elementos eliminados informaron un error de limpieza en el relé. El espacio volverá cuando la limpieza tenga éxito."</string>
+    <string name="storage_links_note" formatted="false">"Incluye archivos compartidos y capturas de comentarios"</string>
+    <string name="storage_of_limit_format" formatted="true">"de %1$s"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"Los elementos eliminados liberan espacio en la nube cuando termina la limpieza en segundo plano."</string>
+    <string name="storage_used_format" formatted="true">"%1$s usados"</string>
     <string name="synced" formatted="false">"Sincronizado"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15 minutos"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1–366 días"</string>

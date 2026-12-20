@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"คลังนิรภัย"</string>
     <string name="signin_saved_passkey" formatted="false">"หากเคยสร้างพาสคีย์แล้ว ให้ใช้พาสคีย์ที่บันทึกไว้ สร้างใหม่เฉพาะเมื่อต้องการข้อมูลระบุตัวตนสำหรับเข้าสู่ระบบอีกชุดเท่านั้น"</string>
     <string name="sort_by" formatted="false">"จัดเรียงตาม"</string>
+    <string name="storage_account_cloud" formatted="false">"พื้นที่คลาวด์ของบัญชี"</string>
+    <string name="storage_available_format" formatted="true">"ว่าง %1$s"</string>
+    <string name="storage_breakdown" formatted="false">"รายละเอียดการใช้พื้นที่"</string>
+    <string name="storage_breakdown_empty" formatted="false">"ยังไม่มีการใช้พื้นที่คลาวด์ในขณะนี้"</string>
+    <string name="storage_breakdown_hint" formatted="false">"แสดงการใช้โควต้าคลาวด์ปัจจุบันแยกตามฟีเจอร์"</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"ยอดรวมเปลี่ยนแปลงระหว่างอ่านบัญชีแยกประเภท โปรดรีเฟรชเพื่อดูข้อมูลล่าสุด"</string>
+    <string name="storage_cat_pending" formatted="false">"รอล้างข้อมูล"</string>
+    <string name="storage_cat_vault" formatted="false">"ห้องนิรภัยและบัญชี"</string>
+    <string name="storage_cleanup_error" formatted="false">"รายการที่ลบบางส่วนรายงานข้อผิดพลาดในการล้างข้อมูลบนรีเลย์ พื้นที่จะคืนกลับมาเมื่อการล้างสำเร็จ"</string>
+    <string name="storage_links_note" formatted="false">"รวมไฟล์ที่แชร์และภาพหน้าจอข้อเสนอแนะ"</string>
+    <string name="storage_of_limit_format" formatted="true">"จาก %1$s"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"รายการที่ลบจะคืนพื้นที่คลาวด์เมื่อการล้างข้อมูลเบื้องหลังเสร็จสิ้น"</string>
+    <string name="storage_used_format" formatted="true">"ใช้ไป %1$s"</string>
     <string name="synced" formatted="false">"ซิงค์แล้ว"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15 นาที"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1–366 วัน"</string>

@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"الخزنة"</string>
     <string name="signin_saved_passkey" formatted="false">"إذا سبق أن أنشأت مفتاح مرور، فاستخدم المفتاح المحفوظ. أنشئ مفتاحًا جديدًا فقط إذا احتجت إلى هوية دخول أخرى."</string>
     <string name="sort_by" formatted="false">"ترتيب حسب"</string>
+    <string name="storage_account_cloud" formatted="false">"التخزين السحابي للحساب"</string>
+    <string name="storage_available_format" formatted="true">"متاح %1$s"</string>
+    <string name="storage_breakdown" formatted="false">"تفصيل التخزين"</string>
+    <string name="storage_breakdown_empty" formatted="false">"لا يوجد تخزين سحابي مستخدم حالياً."</string>
+    <string name="storage_breakdown_hint" formatted="false">"كيف تُستخدم حصتك السحابية حالياً عبر الميزات."</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"تغيّرت الإجماليات أثناء قراءة السجل. حدّث لعرض لقطة مستقرة."</string>
+    <string name="storage_cat_pending" formatted="false">"قيد التنظيف"</string>
+    <string name="storage_cat_vault" formatted="false">"الخزنة والحساب"</string>
+    <string name="storage_cleanup_error" formatted="false">"أبلغت بعض العناصر المحذوفة عن خطأ في تنظيف المرحّل. ستعود المساحة فور نجاح التنظيف."</string>
+    <string name="storage_links_note" formatted="false">"يشمل الملفات المشاركة ولقطات شاشة الملاحظات"</string>
+    <string name="storage_of_limit_format" formatted="true">"من %1$s"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"تُحرَّر مساحة العناصر المحذوفة بعد انتهاء التنظيف في الخلفية."</string>
+    <string name="storage_used_format" formatted="true">"مستخدم %1$s"</string>
     <string name="synced" formatted="false">"تمت المزامنة"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15 دقيقة"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1–366 يومًا"</string>

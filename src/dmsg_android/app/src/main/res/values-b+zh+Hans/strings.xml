@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"保险库"</string>
     <string name="signin_saved_passkey" formatted="false">"如果已经创建过通行密钥，请使用已保存的密钥。只有需要另一个登录身份时才创建新密钥。"</string>
     <string name="sort_by" formatted="false">"排序方式"</string>
+    <string name="storage_account_cloud" formatted="false">"账户云端存储"</string>
+    <string name="storage_available_format" formatted="true">"可用 %1$s"</string>
+    <string name="storage_breakdown" formatted="false">"存储占用构成"</string>
+    <string name="storage_breakdown_empty" formatted="false">"当前未占用云端存储空间。"</string>
+    <string name="storage_breakdown_hint" formatted="false">"按功能查看当前云端配额的占用情况。"</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"读取账本期间总额发生了变化，刷新可查看最新结果。"</string>
+    <string name="storage_cat_pending" formatted="false">"待清理释放"</string>
+    <string name="storage_cat_vault" formatted="false">"保险库与账户"</string>
+    <string name="storage_cleanup_error" formatted="false">"部分已删除项目报告了中继清理错误，清理成功后空间将自动释放。"</string>
+    <string name="storage_links_note" formatted="false">"包含分享文件与反馈截图"</string>
+    <string name="storage_of_limit_format" formatted="true">"共 %1$s"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"已删除项目将在后台清理完成后释放云端空间。"</string>
+    <string name="storage_used_format" formatted="true">"已用 %1$s"</string>
     <string name="synced" formatted="false">"已同步"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15 分钟"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1–366 天"</string>

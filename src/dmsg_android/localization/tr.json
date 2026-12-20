@@ -1251,5 +1251,8 @@
   "email_batch_updated": "%1$d güncellendi",
   "email_batch_skipped": "%1$d güncellendi · %2$d atlandı (desteklenmiyor)",
   "email_batch_partial": "%1$d güncellendi · %2$d başarısız",
-  "email_batch_delete_confirm_title": "Süzgeçteki %1$d e-posta silinsin mi?"
+  "email_batch_delete_confirm_title": "Süzgeçteki %1$d e-posta silinsin mi?",
+  "storage_used_format": "%1$s kullanılıyor",
+  "storage_available_format": "%1$s kullanılabilir",
+  "storage_of_limit_format": "toplam %1$s"
 }

@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"Vault"</string>
     <string name="signin_saved_passkey" formatted="false">"Kung nakagawa ka na ng passkey, gamitin ang na-save. Gumawa lang ng bago kung kailangan mo ng isa pang pagkakakilanlan sa pag-login."</string>
     <string name="sort_by" formatted="false">"Ayusin ayon sa"</string>
+    <string name="storage_account_cloud" formatted="false">"Cloud storage ng account"</string>
+    <string name="storage_available_format" formatted="true">"%1$s ang libre"</string>
+    <string name="storage_breakdown" formatted="false">"Detalye ng storage"</string>
+    <string name="storage_breakdown_empty" formatted="false">"Walang cloud storage na ginagamit sa ngayon."</string>
+    <string name="storage_breakdown_hint" formatted="false">"Kung paano kasalukuyang ginagamit ang cloud quota mo sa bawat feature."</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"Nagbago ang kabuuan habang binabasa ang ledger. I-refresh para sa matatag na ulat."</string>
+    <string name="storage_cat_pending" formatted="false">"Naghihintay ng paglilinis"</string>
+    <string name="storage_cat_vault" formatted="false">"Vault at account"</string>
+    <string name="storage_cleanup_error" formatted="false">"May ilang binurang item na nag-ulat ng error sa paglilinis ng relay. Babalik ang espasyo kapag nagtagumpay ang paglilinis."</string>
+    <string name="storage_links_note" formatted="false">"Kasama ang mga ibinahaging file at screenshot ng feedback"</string>
+    <string name="storage_of_limit_format" formatted="true">"sa %1$s"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"Babalik ang cloud storage ng mga binurang item kapag natapos ang paglilinis sa background."</string>
+    <string name="storage_used_format" formatted="true">"%1$s ang nagamit"</string>
     <string name="synced" formatted="false">"Naka-sync"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15 minuto"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1–366 araw"</string>

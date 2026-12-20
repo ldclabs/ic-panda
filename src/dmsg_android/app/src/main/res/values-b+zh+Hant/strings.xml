@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"保險庫"</string>
     <string name="signin_saved_passkey" formatted="false">"如果已經建立過通行密鑰，請使用已儲存的密鑰。只有需要另一個登入身分時才建立新密鑰。"</string>
     <string name="sort_by" formatted="false">"排序方式"</string>
+    <string name="storage_account_cloud" formatted="false">"帳戶雲端儲存"</string>
+    <string name="storage_available_format" formatted="true">"可用 %1$s"</string>
+    <string name="storage_breakdown" formatted="false">"儲存空間構成"</string>
+    <string name="storage_breakdown_empty" formatted="false">"目前未佔用雲端儲存空間。"</string>
+    <string name="storage_breakdown_hint" formatted="false">"按功能檢視目前雲端配額的使用情況。"</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"讀取帳本期間總額已變動，重新整理可檢視穩定結果。"</string>
+    <string name="storage_cat_pending" formatted="false">"待清理釋放"</string>
+    <string name="storage_cat_vault" formatted="false">"保險庫與帳戶"</string>
+    <string name="storage_cleanup_error" formatted="false">"部分已刪除項目回報了中繼清理錯誤，清理成功後將自動釋放空間。"</string>
+    <string name="storage_links_note" formatted="false">"包含分享檔案與意見回饋截圖"</string>
+    <string name="storage_of_limit_format" formatted="true">"共 %1$s"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"已刪除項目將在背景清理完成後釋放雲端空間。"</string>
+    <string name="storage_used_format" formatted="true">"已用 %1$s"</string>
     <string name="synced" formatted="false">"已同步"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15 分鐘"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1–366 天"</string>

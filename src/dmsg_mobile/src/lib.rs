@@ -2084,9 +2084,13 @@ impl MobileEngine {
     ) -> Result<ObjectSnapshot> {
         operation
             .run(self.held_object(move |h| {
-                Box::pin(
-                    async move { dmsg_client::library::cloud::cloud_delete(h, &[upload]).await },
-                )
+                Box::pin(async move {
+                    let deleted = dmsg_client::library::cloud::cloud_delete(h, &[upload]).await?;
+                    let _ = h
+                        .with(|c| c.cache_invalidate(&[dmsg_client::cache::Kind::Usage]))
+                        .await;
+                    Ok(deleted)
+                })
             }))
             .await
     }

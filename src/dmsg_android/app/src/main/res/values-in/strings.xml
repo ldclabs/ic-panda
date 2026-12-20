@@ -558,6 +558,19 @@
     <string name="shortcut_vault" formatted="false">"Brankas"</string>
     <string name="signin_saved_passkey" formatted="false">"Jika sudah membuat passkey, gunakan yang tersimpan. Buat passkey baru hanya jika memerlukan identitas login lain."</string>
     <string name="sort_by" formatted="false">"Urutkan berdasarkan"</string>
+    <string name="storage_account_cloud" formatted="false">"Penyimpanan cloud akun"</string>
+    <string name="storage_available_format" formatted="true">"%1$s tersedia"</string>
+    <string name="storage_breakdown" formatted="false">"Rincian penyimpanan"</string>
+    <string name="storage_breakdown_empty" formatted="false">"Saat ini tidak ada penyimpanan cloud yang terpakai."</string>
+    <string name="storage_breakdown_hint" formatted="false">"Cara kuota cloud Anda digunakan di berbagai fitur saat ini."</string>
+    <string name="storage_breakdown_unsettled" formatted="false">"Total berubah saat membaca buku besar. Muat ulang untuk tampilan yang stabil."</string>
+    <string name="storage_cat_pending" formatted="false">"Menunggu pembersihan"</string>
+    <string name="storage_cat_vault" formatted="false">"Brankas dan akun"</string>
+    <string name="storage_cleanup_error" formatted="false">"Beberapa item yang dihapus melaporkan kesalahan pembersihan relay. Ruang akan kembali setelah pembersihan berhasil."</string>
+    <string name="storage_links_note" formatted="false">"Termasuk file yang dibagikan dan tangkapan layar masukan"</string>
+    <string name="storage_of_limit_format" formatted="true">"dari %1$s"</string>
+    <string name="storage_pending_cleanup_hint" formatted="false">"Item yang dihapus akan mengembalikan ruang cloud setelah pembersihan latar belakang selesai."</string>
+    <string name="storage_used_format" formatted="true">"%1$s terpakai"</string>
     <string name="synced" formatted="false">"Disinkronkan"</string>
     <string name="text_15_minutes_b81c469" formatted="false">"15 menit"</string>
     <string name="text_1_366_days_602f2fd" formatted="false">"1–366 hari"</string>

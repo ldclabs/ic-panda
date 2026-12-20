@@ -1251,5 +1251,8 @@
   "email_batch_updated": "%1$d dikemas kini",
   "email_batch_skipped": "%1$d dikemas kini · %2$d dilangkau (tidak disokong)",
   "email_batch_partial": "%1$d dikemas kini · %2$d gagal",
-  "email_batch_delete_confirm_title": "Padam %1$d e-mel saringan?"
+  "email_batch_delete_confirm_title": "Padam %1$d e-mel saringan?",
+  "storage_used_format": "%1$s digunakan",
+  "storage_available_format": "%1$s tersedia",
+  "storage_of_limit_format": "daripada %1$s"
 }
