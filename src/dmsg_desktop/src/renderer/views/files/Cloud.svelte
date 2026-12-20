@@ -1,14 +1,16 @@
 <script lang="ts">
   import Checkbox from '../../components/Checkbox.svelte'
+  import CloudStorageBreakdown from '../../components/CloudStorageBreakdown.svelte'
   import Empty from '../../components/page/Empty.svelte'
   import Icon from '../../components/Icon.svelte'
   import Notice from '../../components/page/Notice.svelte'
   import TextField from '../../components/TextField.svelte'
   import Pill from '../../components/page/Pill.svelte'
   import Tooltip from '../../components/Tooltip.svelte'
-  import { iconButtonClass, buttonClass } from '../../components/ui'
+  import { iconButtonClass, buttonClass, cn } from '../../components/ui'
   import { locale, t } from '../../i18n/index.svelte'
   import { ago, size, storageSize, when } from '../../rpc'
+  import { storageRoom } from '../cloud-storage'
   import { LINK_MAX_BYTES, fileIcon } from './files'
 
   /**
@@ -20,6 +22,8 @@
   let {
     entries,
     usage,
+    account = null,
+    breakdownRevision = 0,
     unlocked,
     busy,
     loaded,
@@ -33,6 +37,8 @@
   }: {
     entries: any[]
     usage: any
+    account?: string | null
+    breakdownRevision?: number
     unlocked: boolean
     busy: boolean
     loaded: boolean
@@ -48,6 +54,7 @@
 
   let ticked = $state<string[]>([])
   let query = $state('')
+  const room = $derived(usage ? storageRoom(usage) : null)
   const visible = $derived.by(() => {
     const term = query.trim().toLowerCase()
     return term ? entries.filter(e => [e.name, (e.path ?? []).join('/')].some(value => value?.toLowerCase().includes(term))) : entries
@@ -76,15 +83,6 @@
       <h2 class="text-title-3 font-semibold">{t('cloudBackups')}</h2>
       {#if usage}
         <p class="text-callout text-muted">{t('cloudUsageLine', { backups: usage.backups, bytes: storageSize(usage.backup_bytes) })}</p>
-        <!-- The relay's figure is the whole account's, not the backups': keep them apart. -->
-        {#if usage.storage_limit}
-          <p class="text-callout text-muted" data-testid="files-cloud-room">{t('cloudAccountRoom', { used: storageSize(usage.reserved + usage.committed), limit: storageSize(usage.storage_limit) })}</p>
-        {/if}
-        {#if usage.status === 'over_limit'}
-          <p class="mt-0.5 text-callout text-warn" data-testid="files-cloud-over">
-            {t('overLimit')} <a class="font-medium underline underline-offset-2" href="#/plan">{t('openPlan')}</a>
-          </p>
-        {/if}
       {/if}
     </div>
     {#if picked.length}
@@ -99,6 +97,74 @@
   </header>
 
   <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+    {#if room}
+      <div
+        class={cn(
+          'mb-4 grid gap-2 rounded-xl border p-3.5',
+          room.tone === 'danger'
+            ? 'border-danger/35 bg-danger-pale'
+            : room.tone === 'warn'
+              ? 'border-warn/35 bg-warn-pale'
+              : 'border-forest/25 bg-surface'
+        )}
+        data-testid="files-cloud-room"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+          <div class="flex min-w-0 items-center gap-1.5 text-callout font-medium text-ink">
+            <Icon
+              name="sync"
+              class={cn(
+                'size-4 shrink-0',
+                room.tone === 'danger' ? 'text-danger' : room.tone === 'warn' ? 'text-warn' : 'text-forest'
+              )}
+            />
+            <span>{t('cloudAccountStorage')}</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 tabular-nums">
+            <Pill
+              tone={room.tone === 'danger' ? 'danger' : room.tone === 'warn' ? 'warn' : 'neutral'}
+              testid="files-cloud-used"
+            >
+              {t('storageUsed', { used: storageSize(room.used) })}
+            </Pill>
+            {#if room.available != null}
+              <Pill
+                tone={room.tone === 'danger' ? 'danger' : room.tone === 'warn' ? 'warn' : 'forest'}
+                testid="files-cloud-available"
+              >
+                {t('storageAvailable', { available: storageSize(room.available) })}
+              </Pill>
+            {/if}
+            {#if room.limit != null}
+              <span class="text-caption text-faint">{t('storageOfLimit', { limit: storageSize(room.limit) })}</span>
+            {/if}
+          </div>
+        </div>
+        {#if room.limit != null}
+          <div class={cn('h-1.5 overflow-hidden rounded-full', room.tone === 'forest' ? 'bg-surface-2' : 'bg-surface')}>
+            <div
+              class={cn(
+                'h-full rounded-full',
+                room.tone === 'danger' ? 'bg-danger' : room.tone === 'warn' ? 'bg-warn' : 'bg-forest'
+              )}
+              style:width="{room.percent}%"
+            ></div>
+          </div>
+        {/if}
+        {#if usage.status === 'over_limit'}
+          <p class="text-callout text-warn" data-testid="files-cloud-over">
+            {t('overLimit')} <a class="font-medium underline underline-offset-2" href="#/plan">{t('openPlan')}</a>
+          </p>
+        {/if}
+        <CloudStorageBreakdown
+          {account}
+          {unlocked}
+          revision={breakdownRevision}
+          currentRoute="/files/cloud"
+          testid="files-cloud-breakdown"
+        />
+      </div>
+    {/if}
     {#if entries.length || query}
       <div class="mb-4"><TextField label={t('searchCloudBackups')} type="search" bind:value={query} oninput={() => ticked = []} data-testid="files-cloud-search" /></div>
     {/if}

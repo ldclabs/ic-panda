@@ -4078,6 +4078,7 @@ mod tests {
         let cases = [
             // The relay: the cloud's room, the event endpoints, the letters.
             ("files/cloud_usage", Value::Null, false),
+            ("files/cloud_breakdown", Value::Null, false),
             ("mcp-events/list", Value::Null, false),
             ("inbox/list", Value::Null, false),
             ("inbox/policy", Value::Null, false),

@@ -3,6 +3,7 @@
   import { onMount } from 'svelte'
   import { display, watchDisplays, type Mode } from '../../display.svelte'
   import DisplayNotice from '../../components/DisplayNotice.svelte'
+  import CloudStorageBreakdown from '../../components/CloudStorageBreakdown.svelte'
   import Confirm from '../../components/Confirm.svelte'
   import Icon from '../../components/Icon.svelte'
   import Id from '../../components/page/Id.svelte'
@@ -19,6 +20,7 @@
   import { startLogin } from '../../shell/login.svelte'
   import Promotions from './Promotions.svelte'
   import Checkout from './Checkout.svelte'
+  import { storageRoom } from '../cloud-storage'
   import { canIssueGuestPass, daysLeft, effectiveOffer, eligibilityLabels, membershipState, methodLabels, offerLabels, refundOutcome, sameOffer, sourceLabels, stripeCheckoutAvailable, stripeRenewal, stripeRenewalTime, stripeSwitchPending, waitLabels } from './plan'
 
   /**
@@ -62,6 +64,7 @@
   let syncTimers: ReturnType<typeof setTimeout>[] = []
   let alive = true
   let refreshPlan = false
+  let breakdownRevision = $state(0)
 
   let now = $state(Date.now())
   const current = $derived(plan?.current ?? null)
@@ -92,6 +95,7 @@
   const packs = $derived<any[]>(catalog?.storage_products ?? [])
   const currentPriceCents = $derived(catalog?.plans?.find((p: any) => p.plan_id === plan?.plan)?.price_cents ?? 0)
   const notice = $derived(cloud?.notice ?? null)
+  const storage = $derived(cloud ? storageRoom(cloud) : null)
 
   /** One part of the page: its failure shows in its place and leaves the others. */
   async function part(key: string, read: () => Promise<void>) {
@@ -160,7 +164,10 @@
     const planRead = readPlan()
     // A manual refresh updates rights before retrying their dependent usage.
     // Initial reads remain independent, including when a usage read is slow.
-    if (refresh) await planRead
+    if (refresh) {
+      breakdownRevision += 1
+      await planRead
+    }
     await Promise.all([catalogRead, planRead, readCloud(refresh ? 'fresh' : 'swr'), readStripe(), readExecution()])
   }
 
@@ -310,7 +317,7 @@
 {/snippet}
 
 {#snippet meter(name: string, used: string, limit: string, percent: number, testid: string)}
-  <div class="grid gap-1.5" data-testid={testid}>
+  <div class="grid content-start gap-1.5 rounded-xl border border-line bg-surface px-3.5 py-3" data-testid={testid}>
     <div class="flex items-baseline justify-between gap-2 text-callout">
       <span class="text-muted">{name}</span>
       <span class="tabular-nums"><b class="font-semibold">{used}</b> <span class="text-faint">/ {limit}</span></span>
@@ -414,12 +421,53 @@
   {/if}
 
   <Section title={t('usageOverview')} icon="health" testid="plan-usage">
-    <div class="grid gap-4 sm:grid-cols-3">
+    <div class="grid gap-3 sm:grid-cols-3">
+      <div
+        class={cn(
+          'grid content-start gap-1.5 rounded-xl border px-3.5 py-3',
+          storage?.tone === 'danger'
+            ? 'border-danger/35 bg-danger-pale'
+            : storage?.tone === 'warn'
+              ? 'border-warn/35 bg-warn-pale'
+              : 'border-forest/25 bg-pale'
+        )}
+        data-testid="usage-storage"
+      >
+        <div class="flex items-baseline justify-between gap-2 text-callout">
+          <span class="font-medium text-ink-2">{t('storage')}</span>
+          {#if storage}
+            <span class="tabular-nums">
+              <b class="font-semibold text-ink">{storageSize(storage.used)}</b>
+              <span class="text-faint">/ {storage.limit != null ? storageSize(storage.limit) : '—'}</span>
+            </span>
+          {:else}
+            <span class="tabular-nums">
+              <b class="font-semibold text-ink">—</b>
+              <span class="text-faint">/ {!pending && plan?.limits ? storageSize(plan.limits.storage_bytes) : '—'}</span>
+            </span>
+          {/if}
+        </div>
+        <div class="h-1.5 overflow-hidden rounded-full bg-surface">
+          <div
+            class={cn(
+              'h-full rounded-full',
+              storage?.tone === 'danger' ? 'bg-danger' : storage?.tone === 'warn' ? 'bg-warn' : 'bg-forest'
+            )}
+            style:width="{storage?.percent ?? 0}%"
+          ></div>
+        </div>
+        {#if storage?.available != null}
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-caption tabular-nums" data-testid="usage-storage-available">
+            <span class={cn('font-medium', storage.tone === 'danger' ? 'text-danger' : storage.tone === 'warn' ? 'text-warn' : 'text-forest')}>
+              {t('storageAvailable', { available: storageSize(storage.available) })}
+            </span>
+            <span class="text-faint">{storage.percent}%</span>
+          </div>
+        {/if}
+      </div>
       {#if cloud}
-        {@render meter(t('storage'), storageSize(cloud.reserved + cloud.committed), cloud.storage_limit != null ? storageSize(cloud.storage_limit) : '—', share(cloud.reserved + cloud.committed, cloud.storage_limit), 'usage-storage')}
         {@render meter(t('activeChannels'), String(cloud.active_channels ?? '-'), String(cloud.channel_limit ?? '-'), share(cloud.active_channels, cloud.channel_limit), 'usage-channels')}
       {:else}
-        {@render meter(t('storage'), '—', !pending && plan?.limits ? storageSize(plan.limits.storage_bytes) : '—', 0, 'usage-storage')}
         {@render meter(t('activeChannels'), '—', String(!pending ? plan?.limits?.active_channels ?? '—' : '—'), 0, 'usage-channels')}
       {/if}
       {#if execution}
@@ -428,6 +476,17 @@
         {@render meter(t('signaturesThisMonth'), '—', '—', 0, 'usage-signatures')}
       {/if}
     </div>
+    {#if cloud && status?.state === 'unlocked'}
+      <div class="mt-3">
+        <CloudStorageBreakdown
+          account={status?.account}
+          unlocked={status?.state === 'unlocked'}
+          revision={breakdownRevision}
+          currentRoute="/plan"
+          testid="plan-storage-breakdown"
+        />
+      </div>
+    {/if}
     {#if plan?.limits && !pending}
       <ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-callout text-muted" data-testid="plan-benefits">
         <li data-testid="plan-backup-limit">{t('backupFileLimit')}: <bdi class="whitespace-nowrap">{cloud?.backup_max_file_bytes != null ? `${cloud.backup_max_file_bytes / 1048576} MiB` : '—'}</bdi></li>

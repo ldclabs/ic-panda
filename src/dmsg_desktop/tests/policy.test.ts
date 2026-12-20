@@ -326,7 +326,8 @@ test('unified search methods are exposed to windows as read-only queries', () =>
     'channel/search_all',
     'channel/search_list',
     'inbox/search',
-    'search/global'
+    'search/global',
+    'files/cloud_breakdown'
   ]) {
     assert.equal(WINDOW_METHODS.has(method), true, method)
     assert.equal(isRead(method), true, method)

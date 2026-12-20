@@ -1347,7 +1347,7 @@ The daemon listens on `127.0.0.1` only.
   `files/share_channel|save_shared`,
   `files/backup|backup_status|backup_retry|backup_cancel|backup_run`,
   `files/download_status|download_retry|download_cancel`,
-  `files/cloud_list|cloud_refresh|cloud_fetch|cloud_delete|cloud_verify|cloud_usage`, `files/evict`,
+  `files/cloud_list|cloud_refresh|cloud_fetch|cloud_delete|cloud_verify|cloud_usage|cloud_breakdown`, `files/evict`,
   `files/mount {name?}|unmount|mount_status`,
   `files/share_link|share_links|share_revoke`,
   `sync/run|status`,
@@ -1494,7 +1494,8 @@ transport continues to carry `dmsg.relay.delivery` occurrences.
 ## Cloud-copy management
 
 The desktop Files view keeps separate Links and Cloud backups pages. Account
-storage usage is shown in Membership through `files/cloud_usage`. The generic Cloud
+storage usage is shown in Membership and Cloud backups through `files/cloud_usage`,
+with an on-demand read-only category breakdown through `files/cloud_breakdown`. The generic Cloud
 storage interface and its file-detail entry points were removed on 2026-10-28.
 
 **Deprecated (2026-10-28):** `files/storage` (encrypted local inventory snapshot),

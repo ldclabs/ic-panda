@@ -377,8 +377,12 @@ pub enum CloudCommand {
         /// The backup's upload ID.
         upload: String,
     },
-    /// The cloud's room and what the backups take of it.
-    Usage,
+    /// The cloud's room and what the backups take of it; --breakdown shows each category.
+    Usage {
+        /// Show per-category cloud storage breakdown from the relay's ledger.
+        #[arg(long)]
+        breakdown: bool,
+    },
 }
 
 fn file_line(f: &Value) -> String {
@@ -948,9 +952,14 @@ pub async fn files(remote: &Remote, json: bool, command: FilesCommand) -> Result
                 ),
             });
         }
-        FilesCommand::Cloud(CloudCommand::Usage) => {
-            let usage = remote.call("files/cloud_usage", Value::Null).await?;
-            print(json, &usage, pretty);
+        FilesCommand::Cloud(CloudCommand::Usage { breakdown }) => {
+            if breakdown {
+                let report = remote.call("files/cloud_breakdown", Value::Null).await?;
+                print(json, &report, cloud_breakdown_text);
+            } else {
+                let usage = remote.call("files/cloud_usage", Value::Null).await?;
+                print(json, &usage, pretty);
+            }
         }
         FilesCommand::Evict { id, version } => {
             let file = remote
@@ -1278,4 +1287,89 @@ fn cloud_line(c: &Value) -> String {
         short(device, 8),
         c["committed_at"]
     )
+}
+
+fn storage_size(bytes: u64) -> String {
+    const UNITS: [&str; 5] = ["B", "KiB", "MiB", "GiB", "TiB"];
+    let mut value = bytes as f64;
+    let mut unit = 0;
+    while value >= 1024.0 && unit < UNITS.len() - 1 {
+        value /= 1024.0;
+        unit += 1;
+    }
+    if unit == 0 {
+        format!("{bytes} B")
+    } else {
+        format!("{value:.1} {}", UNITS[unit])
+    }
+}
+
+fn cloud_breakdown_text(b: &Value) -> String {
+    let reserved = b["reserved"].as_u64().unwrap_or(0);
+    let committed = b["committed"].as_u64().unwrap_or(0);
+    let used = reserved.saturating_add(committed);
+    let mut lines = Vec::new();
+    if let Some(limit) = b["storage_limit"].as_u64() {
+        let available = b["available"]
+            .as_u64()
+            .unwrap_or_else(|| limit.saturating_sub(used));
+        lines.push(tr!(
+            "Cloud storage: {} used, {} available (of {}) [{}]",
+            "云端存储：已用 {}，可用 {}（共 {}）[{}]",
+            storage_size(used),
+            storage_size(available),
+            storage_size(limit),
+            b["status"].as_str().unwrap_or("unknown")
+        ));
+    } else {
+        lines.push(tr!(
+            "Cloud storage: {} used [{}]",
+            "云端存储：已用 {} [{}]",
+            storage_size(used),
+            b["status"].as_str().unwrap_or("unknown")
+        ));
+    }
+    let categories = [
+        ("backups", tr!("Cloud backups", "云端备份"), true),
+        ("links", tr!("Share links", "分享链接"), true),
+        ("email", tr!("Email", "邮件"), true),
+        ("channels", tr!("Channels", "频道"), true),
+        ("vault", tr!("Vault & account", "保险库与账号"), true),
+        ("file_requests", tr!("File requests", "文件请求"), true),
+        (
+            "pending_release",
+            tr!("Pending cleanup", "待清理释放"),
+            false,
+        ),
+        ("other", tr!("Other", "其他"), false),
+    ];
+    for (key, label, always_show) in categories {
+        let cat = &b[key];
+        let cat_reserved = cat["reserved"].as_u64().unwrap_or(0);
+        let cat_committed = cat["committed"].as_u64().unwrap_or(0);
+        let total = cat_reserved.saturating_add(cat_committed);
+        let items = cat["items"].as_u64().unwrap_or(0);
+        if !always_show && total == 0 && items == 0 {
+            continue;
+        }
+        lines.push(tr!(
+            "  {label}: {} ({total} bytes, {items} entries)",
+            "  {label}：{}（{total} 字节，{items} 条记录）",
+            storage_size(total)
+        ));
+    }
+    let cleanup_errors = b["cleanup_errors"].as_u64().unwrap_or(0);
+    if cleanup_errors > 0 {
+        lines.push(tr!(
+            "Warning: {cleanup_errors} item(s) waiting on cleanup reported a relay error.",
+            "警告：有 {cleanup_errors} 条待清理记录报告了中继清理错误。"
+        ));
+    }
+    if b["reconciled"] == false {
+        lines.push(tr!(
+            "Note: quota total and ledger entries changed concurrently; run again for a settled snapshot.",
+            "提示：配额总额与账本明细读取期间发生了并发变更，请稍后重试以获取稳定快照。"
+        ));
+    }
+    lines.join("\n")
 }

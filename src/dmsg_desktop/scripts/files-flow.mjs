@@ -117,28 +117,98 @@ export async function filesFlow({ app, main, shots, methods, hold, waitFor, call
   }
   await window.evaluate(window => window.setContentSize(1180, 760))
   await main.evaluate(async () => { await window.dmsg.setLocale('en'); await window.dmsg.setAppearance('light') })
+  const originalUsage = methods['files/cloud_usage']
+  const originalBreakdown = methods['files/cloud_breakdown']
+  const breakdownCalls = () => calls.filter(call => call.method === 'files/cloud_breakdown').length
+  let failBreakdown = false
+  const limit = 256 * 1024 * 1024
+  const shareBytes = 3_984_588 // ~3.8 MiB
+  const emailBytes = 1_363_149 // ~1.3 MiB
+  const totalBytes = shareBytes + emailBytes // ~5.1 MiB
+  methods['files/cloud_breakdown'] = () => {
+    if (failBreakdown) throw { code: 'UNAVAILABLE', message: 'Fixture breakdown failure' }
+    return {
+      reserved: 0,
+      committed: totalBytes,
+      storage_limit: limit,
+      available: limit - totalBytes,
+      status: 'within_limit',
+      backups: { reserved: 0, committed: 0, items: 0 },
+      links: { reserved: 0, committed: shareBytes, items: 3 },
+      vault: { reserved: 0, committed: 0, items: 0 },
+      email: { reserved: 0, committed: emailBytes, items: 2 },
+      channels: { reserved: 0, committed: 0, items: 0 },
+      file_requests: { reserved: 0, committed: 0, items: 0 },
+      pending_release: { reserved: 0, committed: 0, items: 0 },
+      other: { reserved: 0, committed: 0, items: 0 },
+      cleanup_errors: 0,
+      reconciled: true
+    }
+  }
+  const beforePlan = breakdownCalls()
   await go('/plan')
   await main.getByTestId('usage-storage').waitFor()
   await waitFor(async () => (await main.getByTestId('usage-storage').innerText()).includes('1.3'))
   assert.ok(calls.some(call => call.method === 'files/cloud_usage'))
+  assert.match(await main.getByTestId('usage-storage-available').innerText(), /available/)
+  // Breakdown is strictly on demand: opening Membership must not call it automatically.
+  assert.equal(breakdownCalls(), beforePlan)
+  // Expand via keyboard, test error + retry, then verify rendered categories.
+  failBreakdown = true
+  const planToggle = main.getByTestId('plan-storage-breakdown').locator('button').first()
+  await planToggle.focus()
+  await main.keyboard.press('Enter')
+  await main.getByTestId('plan-storage-breakdown-error').waitFor()
+  failBreakdown = false
+  await main.getByTestId('plan-storage-breakdown-retry').click()
+  await main.getByTestId('plan-storage-breakdown-list').waitFor()
+  assert.match(await main.getByTestId('plan-storage-breakdown-row-links').innerText(), /3\.8\s*MiB/)
+  assert.match(await main.getByTestId('plan-storage-breakdown-row-email').innerText(), /1\.3\s*MiB/)
   await main.screenshot({ path: join(shots, 'files-membership-usage.png'), animations: 'disabled' })
+  // Simulate 0 backups with 5.1 MiB whole-account usage (e.g. feedback screenshot links + email).
+  methods['files/cloud_usage'] = () => ({
+    ...originalUsage(),
+    reserved: 0,
+    committed: totalBytes,
+    storage_limit: limit,
+    backups: 0,
+    backup_bytes: 0
+  })
+  const beforeCloud = breakdownCalls()
   await go('/files/cloud')
   await main.getByTestId('files-cloud').waitFor()
-  // The relay's figure is the whole account's; it stands apart from the backups' own bytes.
   await main.getByTestId('files-cloud-room').waitFor()
-  assert.match(await main.getByTestId('files-cloud-room').innerText(), /^Whole account: .+ of .+ used, including messages/)
+  await waitFor(async () => /5\.1\s*MiB/.test(await main.getByTestId('files-cloud-used').innerText()))
+  assert.match(await main.getByTestId('files-cloud-available').innerText(), /250\.9\s*MiB available/)
+  // Opening Cloud backups must not fetch breakdown until expanded.
+  assert.equal(breakdownCalls(), beforeCloud)
+  await main.getByTestId('files-cloud-breakdown').locator('button').first().click()
+  await main.getByTestId('files-cloud-breakdown-list').waitFor()
+  assert.match(await main.getByTestId('files-cloud-breakdown-row-links').innerText(), /feedback screenshots/i)
+  assert.match(await main.getByTestId('files-cloud-breakdown-row-email').innerText(), /1\.3\s*MiB/)
+  assert.match(await main.getByTestId('files-cloud-breakdown-row-backups').innerText(), /0\s*B/)
   await main.screenshot({ path: join(shots, 'files-cloud-usage.png'), animations: 'disabled' })
-  for (const [locale, appearance, width] of [['zh', 'dark', 1180], ['ar', 'dark', 1180], ['fr', 'light', 760]]) {
+  for (const [locale, appearance, width] of [['zh', 'dark', 1180], ['ar', 'dark', 1180], ['fr', 'light', 760], ['zh', 'light', 760]]) {
     await window.evaluate((window, width) => window.setContentSize(width, 760), width)
     await main.evaluate(async ([locale, appearance]) => { await window.dmsg.setLocale(locale); await window.dmsg.setAppearance(appearance) }, [locale, appearance])
-    await main.getByTestId('files-cloud-room').waitFor()
+    await main.waitForSelector(`html[lang|="${locale}"]`)
+    await main.waitForFunction(dark => matchMedia('(prefers-color-scheme: dark)').matches === dark, appearance === 'dark')
+    await main.getByTestId('files-cloud-breakdown-list').waitFor()
+    assert.ok(await main.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     await main.screenshot({ path: join(shots, `files-cloud-usage-${locale}-${appearance}-${width}.png`), animations: 'disabled' })
   }
-  await window.evaluate(window => window.setContentSize(1180, 760))
-  await main.evaluate(async () => { await window.dmsg.setLocale('en'); await window.dmsg.setAppearance('light') })
+  // A breakdown call started on Cloud backups cannot render after navigating away.
+  const releaseBreakdown = hold('files/cloud_breakdown')
+  await main.getByTestId('files-cloud-breakdown-refresh').click()
   await go('/files')
   await main.getByTestId('files-list').waitFor()
+  await releaseBreakdown()
+  assert.equal(await main.getByTestId('files-cloud-breakdown').count(), 0)
+  await window.evaluate(window => window.setContentSize(1180, 760))
+  await main.evaluate(async () => { await window.dmsg.setLocale('en'); await window.dmsg.setAppearance('light') })
   assert.equal(calls.some(call => call.method.startsWith('files/storage')), false)
+  methods['files/cloud_usage'] = originalUsage
+  methods['files/cloud_breakdown'] = originalBreakdown
   methods['files/share_links'] = original
   if (originalRevoke) methods['files/share_revoke'] = originalRevoke
   else delete methods['files/share_revoke']

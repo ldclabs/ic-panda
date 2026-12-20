@@ -30,6 +30,7 @@ use crate::upload::{ChunkRef, UploadPlan};
 use dmsg_types::{AccountId, Error, Hash, Result, ensure, ensure_valid};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as Json, json};
+use std::collections::HashMap;
 use zeroize::Zeroizing;
 
 pub(crate) const CLOUD: &str = "lib-cloud:";
@@ -170,6 +171,66 @@ pub struct CloudUsage {
     pub backups: u64,
     /// Their ciphertext bytes.
     pub backup_bytes: u64,
+}
+
+/// One category in [`CloudBreakdown`].
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
+pub struct CloudCategory {
+    /// Bytes reserved by uploads in flight in this category.
+    pub reserved: u64,
+    /// Bytes of committed objects or budget in this category.
+    pub committed: u64,
+    /// Active ledger entries counted in this category.
+    pub items: u64,
+}
+
+impl CloudCategory {
+    fn add(&mut self, reserved: u64, committed: u64) {
+        self.reserved = self.reserved.saturating_add(reserved);
+        self.committed = self.committed.saturating_add(committed);
+        self.items = self.items.saturating_add(1);
+    }
+
+    /// Reserved plus committed bytes in this category.
+    pub fn total(&self) -> u64 {
+        self.reserved.saturating_add(self.committed)
+    }
+}
+
+/// What occupies the account's cloud storage quota, read on demand from the
+/// relay's billing ledger and account/inbox storage inventories.
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
+pub struct CloudBreakdown {
+    /// Bytes reserved by uploads in flight across the account.
+    pub reserved: u64,
+    /// Bytes of committed storage across the account.
+    pub committed: u64,
+    /// The plan's storage limit, when the relay knows it.
+    pub storage_limit: Option<u64>,
+    /// Remaining storage within `storage_limit`, saturating at zero.
+    pub available: Option<u64>,
+    /// `within_limit`, `over_limit` or `unknown`.
+    pub status: String,
+    /// Cloud file backups (`account` uploads of kind `backup`).
+    pub backups: CloudCategory,
+    /// Encrypted share links (`account` uploads of kind `share`, including feedback screenshots).
+    pub links: CloudCategory,
+    /// Vault items, vault attachments, account roots, workflows and profile avatar.
+    pub vault: CloudCategory,
+    /// Email messages and attachments (`inbox` budget and uploads).
+    pub email: CloudCategory,
+    /// Shared channel messages and files billed to this account (`channel` budget and uploads).
+    pub channels: CloudCategory,
+    /// Files received through file request links (`request` uploads).
+    pub file_requests: CloudCategory,
+    /// Deleted or aborted objects whose quota is still waiting on background cleanup.
+    pub pending_release: CloudCategory,
+    /// Any active charges outside the known categories.
+    pub other: CloudCategory,
+    /// Active cleanup entries currently reporting a relay cleanup error.
+    pub cleanup_errors: u64,
+    /// Whether summed ledger entries match the quota projection's `reserved` and `committed`.
+    pub reconciled: bool,
 }
 
 fn plan_bytes(plan: &UploadPlan) -> u64 {
@@ -988,6 +1049,185 @@ pub async fn cloud_usage<H: Hold>(h: &H) -> Result<CloudUsage> {
     .await
 }
 
+async fn paged<H: Hold>(h: &H, path: &str) -> Result<Vec<Json>> {
+    let mut after = 0;
+    let mut entries = Vec::new();
+    loop {
+        let page = h.get(&format!("{path}?after={after}&limit=100")).await?;
+        let batch = page["entries"].as_array().ok_or(Error::IntegrityFailed)?;
+        ensure(batch.len() <= 100, Error::IntegrityFailed)?;
+        entries.extend(batch.iter().cloned());
+        if page["end"] == true {
+            return Ok(entries);
+        }
+        let next = page["next_cursor"].as_u64().ok_or(Error::IntegrityFailed)?;
+        ensure(next > after, Error::IntegrityFailed)?;
+        after = next;
+    }
+}
+
+fn index_uploads(entries: &[Json]) -> (HashMap<&str, &Json>, HashMap<&str, &Json>) {
+    let mut by_charge = HashMap::with_capacity(entries.len());
+    let mut by_upload = HashMap::with_capacity(entries.len());
+    for entry in entries {
+        if let Some(id) = entry["charge_id"].as_str() {
+            by_charge.insert(id, entry);
+        }
+        if let Some(id) = entry["upload_id"].as_str() {
+            by_upload.insert(id, entry);
+        }
+    }
+    (by_charge, by_upload)
+}
+
+fn find_upload<'a>(
+    by_charge: &HashMap<&str, &'a Json>,
+    by_upload: &HashMap<&str, &'a Json>,
+    entry: &Json,
+) -> Option<&'a Json> {
+    entry["charge_id"]
+        .as_str()
+        .and_then(|id| by_charge.get(id).copied())
+        .or_else(|| {
+            entry["upload_id"]
+                .as_str()
+                .and_then(|id| by_upload.get(id).copied())
+        })
+}
+
+fn is_pending_release(upload: &Json) -> bool {
+    matches!(
+        upload["status"].as_str(),
+        Some("deleting" | "deleted" | "aborted")
+    )
+}
+
+fn build_breakdown(
+    quota: &Json,
+    ledger: &[Json],
+    account_uploads: &[Json],
+    inbox_uploads: &[Json],
+) -> CloudBreakdown {
+    let reserved = quota["reserved"].as_u64().unwrap_or(0);
+    let committed = quota["committed"].as_u64().unwrap_or(0);
+    let storage_limit = quota["lifecycle"]["storage_limit"].as_u64();
+    let available =
+        storage_limit.map(|limit| limit.saturating_sub(reserved.saturating_add(committed)));
+    let status = quota["lifecycle"]["status"]
+        .as_str()
+        .unwrap_or("unknown")
+        .to_string();
+
+    let (account_by_charge, account_by_upload) = index_uploads(account_uploads);
+    let (inbox_by_charge, inbox_by_upload) = index_uploads(inbox_uploads);
+
+    let mut breakdown = CloudBreakdown {
+        reserved,
+        committed,
+        storage_limit,
+        available,
+        status,
+        ..CloudBreakdown::default()
+    };
+    let mut ledger_reserved = 0u64;
+    let mut ledger_committed = 0u64;
+
+    for entry in ledger {
+        let r = entry["reserved"].as_u64().unwrap_or(0);
+        let c = entry["committed"].as_u64().unwrap_or(0);
+        if r == 0 && c == 0 {
+            continue;
+        }
+        ledger_reserved = ledger_reserved.saturating_add(r);
+        ledger_committed = ledger_committed.saturating_add(c);
+
+        let consumer = entry["consumer"]["kind"].as_str();
+        let purpose = entry["purpose"].as_str().unwrap_or("upload");
+        let upload = match (consumer, purpose) {
+            (Some("account"), "upload") => {
+                find_upload(&account_by_charge, &account_by_upload, entry)
+            }
+            (Some("inbox"), "upload") => find_upload(&inbox_by_charge, &inbox_by_upload, entry),
+            _ => None,
+        };
+
+        if let Some(upload) = upload
+            && is_pending_release(upload)
+        {
+            breakdown.pending_release.add(r, c);
+            if !upload["cleanup"]["error"].is_null() {
+                breakdown.cleanup_errors = breakdown.cleanup_errors.saturating_add(1);
+            }
+            continue;
+        }
+
+        match consumer {
+            Some("account") if purpose == "budget" => breakdown.vault.add(r, c),
+            Some("account") => match upload.and_then(|u| u["kind"].as_str()) {
+                Some("backup") => breakdown.backups.add(r, c),
+                Some("share") => breakdown.links.add(r, c),
+                Some("vault" | "file" | "avatar" | "root" | "envelopes") => {
+                    breakdown.vault.add(r, c);
+                }
+                _ => breakdown.other.add(r, c),
+            },
+            Some("inbox") => breakdown.email.add(r, c),
+            Some("channel") => breakdown.channels.add(r, c),
+            Some("request") => breakdown.file_requests.add(r, c),
+            _ => breakdown.other.add(r, c),
+        }
+    }
+
+    breakdown.reconciled =
+        ledger_reserved == breakdown.reserved && ledger_committed == breakdown.committed;
+    breakdown
+}
+
+/// Read-only breakdown of what occupies the account's cloud storage quota,
+/// grouped by product feature (backups, share links, vault, email, channels,
+/// file requests, and pending cleanup).
+///
+/// # Errors
+/// Relay failures; `Error::Locked` while locked; `Error::LocalAccountOnly` for
+/// local-only accounts.
+pub async fn cloud_breakdown<H: Hold>(h: &H) -> Result<CloudBreakdown> {
+    let (account, base) = h
+        .with(|c| Ok((c.account()?.id.to_string(), c.base()?)))
+        .await?;
+    // Warm shared evidence once before independent reads start together.
+    h.signed(|_| Ok(())).await?;
+    let quota_path = format!("{base}/quota");
+    let ledger_path = format!("{base}/storage/ledger");
+    let account_storage_path = format!("{base}/storage");
+    let (quota, ledger, account_uploads) = futures_util::try_join!(
+        h.get(&quota_path),
+        paged(h, &ledger_path),
+        paged(h, &account_storage_path),
+    )?;
+    let has_inbox_uploads = ledger.iter().any(|entry| {
+        let active = entry["reserved"].as_u64().unwrap_or(0) > 0
+            || entry["committed"].as_u64().unwrap_or(0) > 0;
+        active
+            && entry["consumer"]["kind"] == "inbox"
+            && entry["purpose"].as_str().unwrap_or("upload") == "upload"
+    });
+    let inbox_uploads = if has_inbox_uploads {
+        paged(h, &format!("/v1/inboxes/{account}/storage")).await?
+    } else {
+        Vec::new()
+    };
+    let breakdown = build_breakdown(&quota, &ledger, &account_uploads, &inbox_uploads);
+    h.with(|c| {
+        ensure(c.base()? == base, Error::Locked)?;
+        if let Some(available) = breakdown.available {
+            crate::sync::observe_storage(c, available)?;
+        }
+        Ok(())
+    })
+    .await?;
+    Ok(breakdown)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1110,5 +1350,243 @@ mod tests {
         assert_eq!(missing.len(), 1);
         assert_eq!(missing[0].1, *digest);
         assert!(!path.exists());
+    }
+
+    #[tokio::test]
+    async fn cloud_breakdown_classifies_all_categories_and_pending_cleanup() {
+        use std::sync::{
+            Mutex,
+            atomic::{AtomicUsize, Ordering},
+        };
+
+        struct Relay {
+            client: Mutex<Client>,
+            inbox_hits: AtomicUsize,
+        }
+
+        impl Hold for Relay {
+            async fn with<T: Send>(
+                &self,
+                step: impl FnOnce(&mut Client) -> Result<T> + Send,
+            ) -> Result<T> {
+                step(&mut self.client.lock().unwrap())
+            }
+
+            async fn get(&self, path: &str) -> Result<Json> {
+                if path.ends_with("/quota") {
+                    return Ok(json!({
+                        "reserved": 300,
+                        "committed": 5_000,
+                        "lifecycle": {
+                            "storage_limit": 10_000,
+                            "status": "within_limit",
+                        },
+                    }));
+                }
+                if path.contains("/storage/ledger?after=0&") {
+                    return Ok(json!({
+                        "usage": { "reserved": 300, "committed": 5_000 },
+                        "entries": [
+                            // Released and moved entries are ignored.
+                            { "cursor": 1, "charge_id": "c0", "consumer": { "kind": "account", "id": "a" }, "upload_id": "u0", "purpose": "upload", "state": "released", "reserved": 0, "committed": 0 },
+                            // Committed backup.
+                            { "cursor": 2, "charge_id": "c1", "consumer": { "kind": "account", "id": "a" }, "upload_id": "u1", "purpose": "upload", "state": "committed", "reserved": 0, "committed": 1_000 },
+                            // Committed share link (e.g. feedback screenshot).
+                            { "cursor": 3, "charge_id": "c2", "consumer": { "kind": "account", "id": "a" }, "upload_id": "u2", "purpose": "upload", "state": "committed", "reserved": 0, "committed": 1_200 },
+                            // Staging share link upload in flight.
+                            { "cursor": 4, "charge_id": "c3", "consumer": { "kind": "account", "id": "a" }, "upload_id": "u3", "purpose": "upload", "state": "reserved", "reserved": 300, "committed": 0 },
+                            // Vault item + account workflow budget.
+                            { "cursor": 5, "charge_id": "c4", "consumer": { "kind": "account", "id": "a" }, "upload_id": "u4", "purpose": "upload", "state": "committed", "reserved": 0, "committed": 400 },
+                            { "cursor": 6, "charge_id": "c5", "consumer": { "kind": "account", "id": "a" }, "upload_id": "b1", "purpose": "budget", "state": "committed", "reserved": 0, "committed": 100 },
+                        ],
+                        "next_cursor": 6,
+                        "end": false,
+                    }));
+                }
+                if path.contains("/storage/ledger?after=6&") {
+                    return Ok(json!({
+                        "usage": { "reserved": 300, "committed": 5_000 },
+                        "entries": [
+                            // Email budget + large sent email upload.
+                            { "cursor": 7, "charge_id": "c6", "consumer": { "kind": "inbox", "id": "a" }, "upload_id": "ib1", "purpose": "budget", "state": "committed", "reserved": 0, "committed": 500 },
+                            { "cursor": 8, "charge_id": "c7", "consumer": { "kind": "inbox", "id": "a" }, "upload_id": "iu1", "purpose": "upload", "state": "committed", "reserved": 0, "committed": 600 },
+                            // Deleting inbox upload with a cleanup error.
+                            { "cursor": 9, "charge_id": "c8", "consumer": { "kind": "inbox", "id": "a" }, "upload_id": "iu2", "purpose": "upload", "state": "committed", "reserved": 0, "committed": 250 },
+                            // Channel + file request.
+                            { "cursor": 10, "charge_id": "c9", "consumer": { "kind": "channel", "id": "ch1" }, "upload_id": "cu1", "purpose": "upload", "state": "committed", "reserved": 0, "committed": 450 },
+                            { "cursor": 11, "charge_id": "c10", "consumer": { "kind": "request", "id": "a" }, "upload_id": "ru1", "purpose": "upload", "state": "committed", "reserved": 0, "committed": 350 },
+                            // Account backup currently deleting (still holding quota).
+                            { "cursor": 12, "charge_id": "c11", "consumer": { "kind": "account", "id": "a" }, "upload_id": "u5", "purpose": "upload", "state": "committed", "reserved": 0, "committed": 150 },
+                        ],
+                        "next_cursor": 12,
+                        "end": true,
+                    }));
+                }
+                if path.contains("/accounts/") && path.contains("/storage?after=0&") {
+                    return Ok(json!({
+                        "entries": [
+                            { "cursor": 1, "charge_id": "c1", "upload_id": "u1", "kind": "backup", "status": "committed", "cleanup": null },
+                            { "cursor": 2, "charge_id": "c2", "upload_id": "u2", "kind": "share", "status": "committed", "cleanup": null },
+                            { "cursor": 3, "charge_id": "c3", "upload_id": "u3", "kind": "share", "status": "staging", "cleanup": null },
+                            { "cursor": 4, "charge_id": "c4", "upload_id": "u4", "kind": "vault", "status": "committed", "cleanup": null },
+                            { "cursor": 5, "charge_id": "c11", "upload_id": "u5", "kind": "backup", "status": "deleting", "cleanup": { "attempts": 1, "next_attempt_at": 99, "error": null } },
+                        ],
+                        "next_cursor": 5,
+                        "end": true,
+                    }));
+                }
+                if path.contains("/inboxes/") && path.contains("/storage?after=0&") {
+                    self.inbox_hits.fetch_add(1, Ordering::SeqCst);
+                    return Ok(json!({
+                        "entries": [
+                            { "cursor": 1, "charge_id": "c7", "upload_id": "iu1", "kind": "email", "status": "committed", "cleanup": null },
+                            { "cursor": 2, "charge_id": "c8", "upload_id": "iu2", "kind": "email", "status": "deleting", "cleanup": { "attempts": 3, "next_attempt_at": 120, "error": { "code": "R2_DELETE_FAILED" } } },
+                        ],
+                        "next_cursor": 2,
+                        "end": true,
+                    }));
+                }
+                Err(Error::NotFound)
+            }
+        }
+
+        let dir = crate::testing::TempDir::new();
+        let mut client = crate::testing::unlocked(&dir.0, false, None);
+        crate::testing::warm(&mut client);
+        let relay = Relay {
+            client: Mutex::new(client),
+            inbox_hits: 0.into(),
+        };
+
+        let report = cloud_breakdown(&relay).await.unwrap();
+        assert_eq!(relay.inbox_hits.load(Ordering::SeqCst), 1);
+        assert_eq!(report.reserved, 300);
+        assert_eq!(report.committed, 5_000);
+        assert_eq!(report.storage_limit, Some(10_000));
+        assert_eq!(report.available, Some(4_700));
+        assert_eq!(report.status, "within_limit");
+        assert_eq!(
+            report.backups,
+            CloudCategory {
+                reserved: 0,
+                committed: 1_000,
+                items: 1,
+            }
+        );
+        assert_eq!(
+            report.links,
+            CloudCategory {
+                reserved: 300,
+                committed: 1_200,
+                items: 2,
+            }
+        );
+        assert_eq!(
+            report.vault,
+            CloudCategory {
+                reserved: 0,
+                committed: 500,
+                items: 2,
+            }
+        );
+        assert_eq!(
+            report.email,
+            CloudCategory {
+                reserved: 0,
+                committed: 1_100,
+                items: 2,
+            }
+        );
+        assert_eq!(
+            report.channels,
+            CloudCategory {
+                reserved: 0,
+                committed: 450,
+                items: 1,
+            }
+        );
+        assert_eq!(
+            report.file_requests,
+            CloudCategory {
+                reserved: 0,
+                committed: 350,
+                items: 1,
+            }
+        );
+        assert_eq!(
+            report.pending_release,
+            CloudCategory {
+                reserved: 0,
+                committed: 400,
+                items: 2,
+            }
+        );
+        assert_eq!(report.other, CloudCategory::default());
+        assert_eq!(report.cleanup_errors, 1);
+        assert!(report.reconciled);
+    }
+
+    #[tokio::test]
+    async fn cloud_breakdown_skips_inbox_storage_without_inbox_uploads_and_saturates_over_limit() {
+        use std::sync::{
+            Mutex,
+            atomic::{AtomicUsize, Ordering},
+        };
+
+        struct Relay {
+            client: Mutex<Client>,
+            inbox_hits: AtomicUsize,
+        }
+
+        impl Hold for Relay {
+            async fn with<T: Send>(
+                &self,
+                step: impl FnOnce(&mut Client) -> Result<T> + Send,
+            ) -> Result<T> {
+                step(&mut self.client.lock().unwrap())
+            }
+
+            async fn get(&self, path: &str) -> Result<Json> {
+                if path.ends_with("/quota") {
+                    return Ok(json!({
+                        "reserved": 0,
+                        "committed": 12_000,
+                        "lifecycle": {
+                            "storage_limit": 10_000,
+                            "status": "over_limit",
+                        },
+                    }));
+                }
+                if path.contains("/storage/ledger") {
+                    return Ok(json!({
+                        "usage": { "reserved": 0, "committed": 12_000 },
+                        "entries": [
+                            { "cursor": 1, "charge_id": "c1", "consumer": { "kind": "inbox", "id": "a" }, "upload_id": "ib1", "purpose": "budget", "state": "committed", "reserved": 0, "committed": 11_000 },
+                        ],
+                        "next_cursor": 1,
+                        "end": true,
+                    }));
+                }
+                if path.contains("/inboxes/") {
+                    self.inbox_hits.fetch_add(1, Ordering::SeqCst);
+                }
+                Ok(json!({ "entries": [], "next_cursor": 0, "end": true }))
+            }
+        }
+
+        let dir = crate::testing::TempDir::new();
+        let mut client = crate::testing::unlocked(&dir.0, false, None);
+        crate::testing::warm(&mut client);
+        let relay = Relay {
+            client: Mutex::new(client),
+            inbox_hits: 0.into(),
+        };
+
+        let report = cloud_breakdown(&relay).await.unwrap();
+        assert_eq!(relay.inbox_hits.load(Ordering::SeqCst), 0);
+        assert_eq!(report.available, Some(0));
+        assert_eq!(report.status, "over_limit");
+        assert_eq!(report.email.committed, 11_000);
+        assert!(!report.reconciled);
     }
 }

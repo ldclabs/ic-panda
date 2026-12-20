@@ -758,7 +758,8 @@ as skipped. This is not a passing native fullscreen validation.
 ## Cloud copies and sharing
 
 The Cloud storage page, its navigation and file-detail links were removed on
-2026-10-28. Membership shows account storage usage through `files/cloud_usage`.
+2026-10-28. Membership and Cloud backups show account storage usage through
+`files/cloud_usage` with an on-demand read-only breakdown through `files/cloud_breakdown`.
 Files → Collect files lists upload-only links with `files/requests` and `files/request_files`; only opening or refreshing the page, or a `file-request` hint, reads the relay. A received file comes down when saved (`files/request_save`), never by itself. Opening any library file that would run as a program asks first (`runsAsProgram`).
 
 Files → Links uses `files/share_links` and `files/share_revoke`; it remains independent

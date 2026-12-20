@@ -237,6 +237,7 @@ export const WINDOW_METHODS = new Set([
   'files/cloud_delete',
   'files/cloud_verify',
   'files/cloud_usage',
+  'files/cloud_breakdown',
   'files/evict',
   'files/mount',
   'files/unmount',

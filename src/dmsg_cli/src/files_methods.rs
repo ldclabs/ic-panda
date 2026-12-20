@@ -28,7 +28,7 @@ use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 
 /// The methods this module serves.
-pub(crate) const METHODS: [&str; 57] = [
+pub(crate) const METHODS: [&str; 58] = [
     "files/list",
     "files/tree",
     "files/show",
@@ -77,6 +77,7 @@ pub(crate) const METHODS: [&str; 57] = [
     "files/cloud_delete",
     "files/cloud_verify",
     "files/cloud_usage",
+    "files/cloud_breakdown",
     "files/evict",
     "files/share_link",
     "files/share_links",
@@ -110,6 +111,7 @@ pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
         | "files/cloud_list"
         | "files/cloud_status"
         | "files/cloud_usage"
+        | "files/cloud_breakdown"
         | "files/share_links"
         | "files/requests"
         | "files/request_files"
@@ -629,6 +631,7 @@ impl Daemon {
                     json!({"accepted": cloud::cloud_delete(&h, &uploads).await?})
                 }
                 "files/cloud_usage" => to_json(&cloud::cloud_usage(&h).await?),
+                "files/cloud_breakdown" => to_json(&cloud::cloud_breakdown(&h).await?),
                 "files/save_shared" => {
                     let seq = number(params, "seq")?;
                     let target = folder(&mut *self.client().lock().await, &params["folder"], true)?;

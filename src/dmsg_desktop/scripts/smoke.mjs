@@ -746,6 +746,23 @@ const methods = {
     backups: 1,
     backup_bytes: 1300
   }),
+  'files/cloud_breakdown': () => ({
+    reserved: 0,
+    committed: 1300,
+    storage_limit: LIMITS.Free.storage_bytes,
+    available: LIMITS.Free.storage_bytes - 1300,
+    status: 'within_limit',
+    backups: { reserved: 0, committed: 1300, items: 1 },
+    links: { reserved: 0, committed: 0, items: 0 },
+    vault: { reserved: 0, committed: 0, items: 0 },
+    email: { reserved: 0, committed: 0, items: 0 },
+    channels: { reserved: 0, committed: 0, items: 0 },
+    file_requests: { reserved: 0, committed: 0, items: 0 },
+    pending_release: { reserved: 0, committed: 0, items: 0 },
+    other: { reserved: 0, committed: 0, items: 0 },
+    cleanup_errors: 0,
+    reconciled: true
+  }),
   'files/save_shared': (p) => {
     const file = libraryFile('28'.repeat(32), 'plan.pdf', 2048)
     library.push(file)
