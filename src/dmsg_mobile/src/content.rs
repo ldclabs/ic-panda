@@ -566,8 +566,12 @@ impl MobileEngine {
     }
 
     /// On-demand, read-only per-category cloud storage breakdown.
-    pub async fn cloud_storage_breakdown(&self) -> Result<ObjectSnapshot> {
-        self.held_object(|h| Box::pin(async { library::cloud::cloud_breakdown(h).await }))
+    pub async fn cloud_storage_breakdown(
+        &self,
+        operation: Arc<OperationToken>,
+    ) -> Result<ObjectSnapshot> {
+        operation
+            .run(self.held_object(|h| Box::pin(async { library::cloud::cloud_breakdown(h).await })))
             .await
     }
 }

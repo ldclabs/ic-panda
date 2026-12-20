@@ -656,6 +656,29 @@ import XCTest
         capture(app, "Folder-scoped agent grant with its lifetime")
     }
 
+    func testStorageBreakdownReopensDuringSlowReadAndRetriesAfterFailure() {
+        let app = open(["--ui-storage-breakdown-retry"])
+        tap("account.plan", in: app)
+        let items = app.descendants(matching: .any)
+        let toggle = items["plan.storage-breakdown.toggle"].firstMatch
+        for _ in 0..<5 where !toggle.isHittable { app.swipeUp() }
+        XCTAssertTrue(toggle.isHittable)
+        toggle.tap()
+        let loading = items["plan.storage-breakdown.loading"].firstMatch
+        capture(app, "Plan breakdown loading")
+        XCTAssertTrue(loading.waitForExistence(timeout: 3), app.debugDescription)
+        toggle.tap()
+        XCTAssertTrue(loading.waitForNonExistence(timeout: 2))
+        toggle.tap()
+        let retry = items["plan.storage-breakdown.retry"].firstMatch
+        capture(app, "Plan breakdown retry")
+        XCTAssertTrue(retry.waitForExistence(timeout: 5), app.debugDescription)
+        for _ in 0..<2 where !retry.isHittable { app.swipeUp() }
+        retry.tap()
+        XCTAssertTrue(items["plan.storage-breakdown.row.links"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(items["plan.storage-breakdown.error"].firstMatch.exists)
+    }
+
     func testUsageShowsConsumptionSeparatelyFromLimits() {
         let app = open()
         tap("account.plan", in: app)

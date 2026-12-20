@@ -53,7 +53,7 @@ struct CloudBreakdownRow: Identifiable, Equatable, Sendable {
     var id: CloudBreakdownKind { kind }
 }
 
-/// Read-only per-category breakdown returned by `MobileEngine.cloudStorageBreakdown()`.
+/// Read-only per-category breakdown returned by the mobile engine.
 struct CloudStorageBreakdown: Decodable, Equatable, Sendable {
     let reserved: UInt64
     let committed: UInt64
@@ -75,6 +75,24 @@ struct CloudStorageBreakdown: Decodable, Equatable, Sendable {
         CloudStorageTotals(committed: committed, reserved: reserved, limit: storageLimit, status: status)
     }
     var used: UInt64 { totals.used }
+
+    /// Individual relay requests have timeouts, but a report spans multiple
+    /// paged inventories. Cancelling the read also cancels its core operation.
+    static func read(
+        timeout: Duration = .seconds(60),
+        fetch: @escaping @MainActor @Sendable () async throws -> Self
+    ) async throws -> Self {
+        try await withThrowingTaskGroup(of: Self.self) { group in
+            group.addTask { try await fetch() }
+            group.addTask {
+                try await Task.sleep(for: timeout)
+                throw URLError(.timedOut)
+            }
+            defer { group.cancelAll() }
+            guard let report = try await group.next() else { throw CancellationError() }
+            return report
+        }
+    }
 
     func rows() -> [CloudBreakdownRow] {
         var entries: [(CloudBreakdownKind, UInt64)] = [

@@ -101,14 +101,26 @@ struct CloudStorageBar: View {
 /// On-demand read-only breakdown disclosure; fetches from the relay only once expanded.
 struct CloudStorageBreakdownDisclosure: View {
     @Binding var breakdown: CloudStorageBreakdown?
-    var revision: UInt64 = 0
+    let revision: UInt64
+    let refreshing: Bool
     var idPrefix = "storage.breakdown"
 
     @Environment(SessionModel.self) private var model
     @State private var expanded = false
     @State private var error: String?
-    @State private var activeRequest: UUID?
-    private var loading: Bool { activeRequest != nil }
+    @State private var request: Task<Void, Never>?
+    private var loading: Bool { refreshing || request != nil }
+
+    private struct Input: Equatable {
+        let expanded: Bool
+        let refreshing: Bool
+        let revision: UInt64
+        let epoch: UInt64
+    }
+
+    private var input: Input {
+        Input(expanded: expanded, refreshing: refreshing, revision: revision, epoch: model.epoch)
+    }
 
     var body: some View {
         DisclosureGroup(isExpanded: $expanded) {
@@ -118,7 +130,7 @@ struct CloudStorageBreakdownDisclosure: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
-                Button { Task { await load() } } label: {
+                Button { load() } label: {
                     Image(systemName: "arrow.clockwise")
                         .font(.subheadline)
                         .frame(minWidth: 44, minHeight: 44)
@@ -137,7 +149,7 @@ struct CloudStorageBreakdownDisclosure: View {
             if let error {
                 NoticeBar(text: error)
                     .accessibilityIdentifier("\(idPrefix).error")
-                SettingsAction("Retry") { Task { await load() } }
+                SettingsAction("Retry") { load() }
                     .disabled(loading)
                     .accessibilityIdentifier("\(idPrefix).retry")
             }
@@ -179,25 +191,19 @@ struct CloudStorageBreakdownDisclosure: View {
                 .font(.body)
                 .accessibilityIdentifier("\(idPrefix).toggle")
         }
-        .onChange(of: expanded) { _, isOpen in
-            if isOpen && breakdown == nil && !loading {
-                Task { await load() }
+        // A cached summary can appear before its refresh finishes. Make one
+        // decision for the new summary and expansion state, even if both change.
+        .onChange(of: input, initial: true) { old, next in
+            if old.epoch != next.epoch || old.revision != next.revision {
+                cancel()
+                breakdown = nil
+                error = nil
             }
+            if old.epoch != next.epoch { expanded = false; return }
+            guard next.expanded, !next.refreshing else { cancel(); return }
+            if breakdown == nil { load() }
         }
-        .onChange(of: model.epoch) { _, _ in
-            activeRequest = nil
-            expanded = false
-            error = nil
-            breakdown = nil
-        }
-        .onChange(of: revision) { _, _ in
-            activeRequest = nil
-            breakdown = nil
-            error = nil
-            if expanded {
-                Task { await load() }
-            }
-        }
+        .onDisappear { cancel() }
     }
 
     private func categoryRow(_ row: CloudBreakdownRow) -> some View {
@@ -263,20 +269,30 @@ struct CloudStorageBreakdownDisclosure: View {
         }
     }
 
-    private func load() async {
-        guard model.unlocked, !model.localAccount else { return }
+    private func cancel() {
+        request?.cancel()
+        request = nil
+    }
+
+    private func load() {
+        guard expanded, !loading, model.unlocked, !model.localAccount else { return }
         let epoch = model.epoch
-        let request = UUID()
-        activeRequest = request
         error = nil
-        defer { if activeRequest == request { activeRequest = nil } }
-        do {
-            let next = try await model.cloudStorageBreakdown()
-            guard activeRequest == request, epoch == model.epoch, !Task.isCancelled else { return }
-            breakdown = next
-        } catch {
-            guard activeRequest == request, epoch == model.epoch, !Task.isCancelled else { return }
-            self.error = model.fileFailureMessage(error)
+        request = Task {
+            defer { if !Task.isCancelled { request = nil } }
+            do {
+                let next = try await CloudStorageBreakdown.read { [model] in
+                    try await model.cloudStorageBreakdown()
+                }
+                guard !Task.isCancelled, epoch == model.epoch, model.unlocked else { return }
+                breakdown = next
+            } catch {
+                guard !Task.isCancelled, epoch == model.epoch, model.unlocked else { return }
+                model.reportBackground(error)
+                self.error = (error as? URLError)?.code == .timedOut
+                    ? String(localized: "Some usage could not be refreshed. Unavailable values are not zero.")
+                    : CoreErrorMessage.message(error)
+            }
         }
     }
 }

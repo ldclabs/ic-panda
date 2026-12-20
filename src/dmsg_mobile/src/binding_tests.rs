@@ -913,11 +913,43 @@ async fn invalidated_cloud_totals_are_absent_until_refreshed() {
 }
 
 #[tokio::test]
+async fn cancelling_cloud_storage_breakdown_stops_a_stalled_read() {
+    use tokio::time::{Duration, timeout};
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let origin = format!("http://{}", listener.local_addr().unwrap());
+    let (engine, _dir, _) = fixture(&origin).await;
+    engine
+        .host
+        .with(|client| {
+            testing::relay_to(client, &origin);
+            testing::warm(client);
+            Ok(())
+        })
+        .await
+        .unwrap();
+    let operation = OperationToken::new();
+    let read = engine.cloud_storage_breakdown(operation.clone());
+    tokio::pin!(read);
+    // Wait until the read is actually on the network, then leave it unanswered.
+    let (_socket, _) = tokio::select! {
+        connection = timeout(Duration::from_secs(5), listener.accept()) => connection.unwrap().unwrap(),
+        _ = &mut read => panic!("the report finished before the relay answered"),
+    };
+    operation.cancel();
+    assert!(
+        matches!(timeout(Duration::from_secs(1), read).await.unwrap(), Err(MobileError::Failure { code }) if code == "CANCELLED")
+    );
+    assert_eq!(engine.session_state().await.unwrap().state, "unlocked");
+    engine.shutdown().await.unwrap();
+}
+
+#[tokio::test]
 async fn cloud_storage_breakdown_requires_unlocked_session() {
     let (engine, _dir, _) = fixture("http://127.0.0.1:9").await;
     engine.lock_now();
     assert!(
-        matches!(engine.cloud_storage_breakdown().await, Err(MobileError::Failure { code }) if code == "LOCKED")
+        matches!(engine.cloud_storage_breakdown(OperationToken::new()).await, Err(MobileError::Failure { code }) if code == "LOCKED")
     );
     engine.shutdown().await.unwrap();
 }

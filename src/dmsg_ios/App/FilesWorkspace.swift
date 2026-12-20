@@ -302,6 +302,14 @@ extension SessionModel {
     func cloudStorageBreakdown() async throws -> CloudStorageBreakdown {
         #if DEBUG
         if uiTesting {
+            if ProcessInfo.processInfo.arguments.contains("--ui-storage-breakdown-retry") {
+                fixtureBreakdownReads += 1
+                switch fixtureBreakdownReads {
+                case 1: try await Task.sleep(for: .seconds(30))
+                case 2: throw MobileError.Failure(code: "NETWORK_UNAVAILABLE")
+                default: break
+                }
+            }
             if ProcessInfo.processInfo.arguments.contains("--ui-storage-breakdown-slow") {
                 try await Task.sleep(for: .seconds(5))
             }
@@ -312,7 +320,7 @@ extension SessionModel {
         }
         #endif
         guard let engine else { throw CancellationError() }
-        return try decode(try await engine.cloudStorageBreakdown())
+        return try decode(try await coreOperation { try await engine.cloudStorageBreakdown(operation: $0) })
     }
 
     func createFileRequest(title: String, instructions: String, label: String, expiresInMs: UInt64, maxTotalBytes: UInt64) async throws -> FileRequest {

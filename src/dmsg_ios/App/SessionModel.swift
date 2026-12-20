@@ -246,6 +246,7 @@ final class SessionModel {
     var fixtureFileVersions: [String: [LibraryVersion]] = [:]
     var fixtureFileLoads = 0
     var fixtureFileCloudLoads = 0
+    var fixtureBreakdownReads = 0
     var fixtureFileSaves = 0
     var fixtureFileMoveFailed = false
     var fixtureFileLinks: [FileLink] = []

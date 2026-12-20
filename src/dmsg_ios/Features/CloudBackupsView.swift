@@ -24,6 +24,7 @@ struct CloudBackupSection: View {
                 CloudStorageBreakdownDisclosure(
                     breakdown: $breakdown,
                     revision: model.cloudStorageBreakdownRevision,
+                    refreshing: model.cloudCapacityRequest != nil || model.loadingCloudBackups,
                     idPrefix: "backups.storage-breakdown"
                 )
             }

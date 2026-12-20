@@ -135,7 +135,7 @@ struct SubscriptionView: View {
                 }
                 if changesInApple { managementAction }
             }
-            Section("Usage") {
+            Section {
                 if usageLoading { ProgressView() }
                 if let usage, let cloud = usage.cloud {
                     let totals = breakdown?.totals ?? cloud.totals
@@ -144,7 +144,10 @@ struct SubscriptionView: View {
                     LabeledContent("Reserved for uploads", value: isolatedLimit(totals.reserved))
                     if let remaining = totals.remaining { LabeledContent("Remaining", value: isolatedLimit(remaining)) }
                     if !model.localAccount {
-                        CloudStorageBreakdownDisclosure(breakdown: $breakdown, revision: breakdownRevision, idPrefix: "plan.storage-breakdown")
+                        CloudStorageBreakdownDisclosure(
+                            breakdown: $breakdown, revision: breakdownRevision,
+                            refreshing: usageLoading || display.refreshing, idPrefix: "plan.storage-breakdown"
+                        )
                     }
                     if let used = cloud.activeChannels, let limit = cloud.channelLimit {
                         LabeledContent("Active channels", value: "\(used.formatted()) / \(limit.formatted())")
@@ -160,7 +163,9 @@ struct SubscriptionView: View {
                         .accessibilityIdentifier("plan.usage-error")
                     SettingsAction("Retry") { Task { await loadUsage() } }.disabled(usageLoading)
                 }
-            }.accessibilityIdentifier("plan.usage")
+            } header: {
+                Text("Usage").accessibilityIdentifier("plan.usage")
+            }
             Section {
                 if let catalogue {
                     NavigationLink {

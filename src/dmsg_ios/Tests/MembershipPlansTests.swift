@@ -83,6 +83,40 @@ final class MembershipPlansTests: XCTestCase {
         XCTAssertNil(usage.remaining)
     }
 
+    func testStorageBreakdownTimesOutAndCanReadAgain() async throws {
+        do {
+            _ = try await CloudStorageBreakdown.read(timeout: .milliseconds(25)) {
+                try await Task.sleep(for: .seconds(10))
+                return .fixture
+            }
+            XCTFail("A stalled read must return control to the disclosure")
+        } catch let error as URLError {
+            XCTAssertEqual(error.code, .timedOut)
+        }
+        let result = try await CloudStorageBreakdown.read { .fixture }
+        XCTAssertEqual(result, .fixture)
+    }
+
+    func testStorageBreakdownCancellationStopsTheRead() async {
+        let (started, signal) = AsyncStream<Void>.makeStream()
+        let request = Task {
+            try await CloudStorageBreakdown.read {
+                signal.yield()
+                signal.finish()
+                try await Task.sleep(for: .seconds(10))
+                return .fixture
+            }
+        }
+        for await _ in started { break }
+        request.cancel()
+        do {
+            _ = try await request.value
+            XCTFail("An abandoned read cannot publish a report")
+        } catch {
+            XCTAssertTrue(error is CancellationError)
+        }
+    }
+
     func testCloudStorageBreakdownDecodesAndSortsBySizeWithConditionalPendingCleanup() throws {
         let json = """
         {
