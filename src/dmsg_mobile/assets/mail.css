@@ -45,7 +45,7 @@ table:is(
     }
     &>*>tr>:only-child { width:100% }
     &>*>tr>td:empty { display:none }
-    &>*>tr>td>a[href]:only-child {
+    &>*>tr>td>a.dmsg-action[href] {
         display:inline-block;
         box-sizing:border-box;
         max-width:100%;

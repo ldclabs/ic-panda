@@ -702,6 +702,16 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   const previousLink = await body.getByText('View prints').getAttribute('href')
   await screenshot('15-data-tables')
   await id('email-row-archive').click()
+  await sample(`<table role="presentation">
+    <tr><td><a href="https://rsvp.example/confirm">Confirm attendance</a></td><td>&nbsp;</td></tr>
+    <tr><td><a href="https://banner.example/open"><img src="https://banner.example/hero.png"></a></td></tr>
+  </table>`)
+  await body.getByText('Confirm attendance', {exact:true}).waitFor()
+  assert.equal(await body.getByText('Confirm attendance', {exact:true}).evaluate(el => el.classList.contains('mail-action')), true)
+  await body.getByText('rsvp.example', {exact:true}).waitFor()
+  assert.equal(await body.locator('a:has(img)').evaluate(el => el.classList.contains('mail-action')), false)
+  assert.equal(await body.getByText('banner.example', {exact:true}).count(), 0)
+  await id('email-row-archive').click()
   methods['email/get'] = originalGet
   await id('email-row-html').click()
   await id('email-remote-images-notice').waitFor()

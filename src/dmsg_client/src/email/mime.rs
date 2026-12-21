@@ -644,8 +644,28 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
         }
         // A nested container can close before the outer hidden subtree ends.
         if let Some((tag, depth)) = &mut container {
-            if *tag == "head" && !is_closing && tag_name == "body" {
-                // HTML5 closes an implicit `<head>` when `<body>` starts.
+            if (*tag == "head" && !is_closing && tag_name == "body")
+                || (*tag == "p"
+                    && !is_closing
+                    && matches!(
+                        tag_name.as_str(),
+                        "p" | "div"
+                            | "table"
+                            | "ul"
+                            | "ol"
+                            | "dl"
+                            | "blockquote"
+                            | "pre"
+                            | "hr"
+                            | "h1"
+                            | "h2"
+                            | "h3"
+                            | "h4"
+                            | "h5"
+                            | "h6"
+                    ))
+            {
+                // HTML5 closes an implicit `<head>` on `<body>` and `<p>` on another block.
                 container = None;
             } else {
                 if tag_name == *tag && !foreign_self_closed {
@@ -1378,6 +1398,19 @@ mod tests {
         assert_eq!(
             sanitize_email_html(html, true).html,
             "<div><span>Visible</span><table><tr><th>Item</th></tr></table></div>"
+        );
+    }
+
+    #[test]
+    fn sanitizer_closes_unclosed_hidden_paragraph_before_next_block() {
+        let html = concat!(
+            r#"<p style="display:none">Preview line"#,
+            r#"<p>Actual message</p>"#,
+            r#"<p hidden>Second preview<div>Visible block</div>"#,
+        );
+        assert_eq!(
+            sanitize_email_html(html, false).html,
+            "<p>Actual message</p><div>Visible block</div>"
         );
     }
 

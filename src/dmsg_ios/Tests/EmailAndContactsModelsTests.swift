@@ -104,6 +104,23 @@ final class EmailAndContactsModelsTests: XCTestCase {
         XCTAssertNotNil(permitted.sanitizedHtml)
     }
 
+    func testStandaloneLayoutLinksBecomeActionsWithoutAffectingProseOrLinkedImages() {
+        let html = """
+        <table role="presentation">
+          <tr><td><table><tr><td><a href="https://meet.example.test/weekly">Join</a></td></tr></table></td></tr>
+          <tr><td>Click <a href="https://docs.example.test">here</a> for details.</td></tr>
+          <tr><td><a href="https://studio.example.test"><img src="https://studio.example.test/banner.png"></a></td></tr>
+          <tr><td><a href="https://rsvp.example.test/yes">Yes</a></td><td><a href="https://rsvp.example.test/no">No</a></td></tr>
+        </table>
+        """
+        let marked = markMailActions(html)
+        XCTAssertTrue(marked.contains(#"<a class="dmsg-action" href="https://meet.example.test/weekly">Join</a>"#))
+        XCTAssertTrue(marked.contains(#"<a class="dmsg-action" href="https://rsvp.example.test/yes">Yes</a>"#))
+        XCTAssertTrue(marked.contains(#"<a class="dmsg-action" href="https://rsvp.example.test/no">No</a>"#))
+        XCTAssertTrue(marked.contains(#"Click <a href="https://docs.example.test">here</a> for details."#))
+        XCTAssertTrue(marked.contains(#"<a href="https://studio.example.test"><img src="https://studio.example.test/banner.png"></a>"#))
+    }
+
     func testScreenerStatusDecodesTtlMsFromCoreWireFormat() throws {
         let json = """
         {

@@ -670,13 +670,15 @@ import XCTest
         toggle.tap()
         XCTAssertTrue(loading.waitForNonExistence(timeout: 2))
         toggle.tap()
+        let error = items["plan.storage-breakdown.error"].firstMatch
+        XCTAssertTrue(error.waitForExistence(timeout: 5), app.debugDescription)
         let retry = items["plan.storage-breakdown.retry"].firstMatch
-        capture(app, "Plan breakdown retry")
-        XCTAssertTrue(retry.waitForExistence(timeout: 5), app.debugDescription)
         for _ in 0..<2 where !retry.isHittable { app.swipeUp() }
+        capture(app, "Plan breakdown retry")
+        XCTAssertTrue(retry.isHittable, app.debugDescription)
         retry.tap()
         XCTAssertTrue(items["plan.storage-breakdown.row.links"].firstMatch.waitForExistence(timeout: 5))
-        XCTAssertFalse(items["plan.storage-breakdown.error"].firstMatch.exists)
+        XCTAssertFalse(error.exists)
     }
 
     func testUsageShowsConsumptionSeparatelyFromLimits() {

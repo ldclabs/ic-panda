@@ -194,14 +194,18 @@ struct CloudStorageBreakdownDisclosure: View {
         // A cached summary can appear before its refresh finishes. Make one
         // decision for the new summary and expansion state, even if both change.
         .onChange(of: input, initial: true) { old, next in
-            if old.epoch != next.epoch || old.revision != next.revision {
+            let invalidated = old.epoch != next.epoch || old.revision != next.revision
+            if invalidated {
                 cancel()
                 breakdown = nil
                 error = nil
             }
             if old.epoch != next.epoch { expanded = false; return }
             guard next.expanded, !next.refreshing else { cancel(); return }
-            if breakdown == nil { load() }
+            if invalidated || breakdown == nil { load() }
+        }
+        .onAppear {
+            if expanded, !refreshing, breakdown == nil, error == nil { load() }
         }
         .onDisappear { cancel() }
     }

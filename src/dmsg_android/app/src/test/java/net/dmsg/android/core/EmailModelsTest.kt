@@ -1,6 +1,8 @@
 package net.dmsg.android.core
 
 import kotlinx.serialization.json.Json
+import net.dmsg.android.ui.mailActionLabel
+import net.dmsg.android.ui.markMailActions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -19,6 +21,25 @@ class EmailModelsTest {
         ))
         assertTrue(permitted.contactImagesAllowed)
         assertTrue(permitted.sanitizedHtml != null)
+    }
+
+    @Test fun standaloneLayoutLinksBecomeActionsWithoutAffectingProseOrLinkedImages() {
+        val html = """
+            <table role="presentation">
+              <tr><td><table><tr><td><a href="https://meet.example.test/weekly">Join</a></td></tr></table></td></tr>
+              <tr><td>Click <a href="https://docs.example.test">here</a> for details.</td></tr>
+              <tr><td><a href="https://studio.example.test"><img src="https://studio.example.test/banner.png"></a></td></tr>
+              <tr><td><a href="https://rsvp.example.test/yes">Yes</a></td><td><a href="https://rsvp.example.test/no">No</a></td></tr>
+            </table>
+        """.trimIndent()
+        val marked = markMailActions(html)
+        assertTrue("""<a class="dmsg-action" href="https://meet.example.test/weekly">Join</a>""" in marked)
+        assertTrue("""<a class="dmsg-action" href="https://rsvp.example.test/yes">Yes</a>""" in marked)
+        assertTrue("""<a class="dmsg-action" href="https://rsvp.example.test/no">No</a>""" in marked)
+        assertTrue("""Click <a href="https://docs.example.test">here</a> for details.""" in marked)
+        assertTrue("""<a href="https://studio.example.test"><img src="https://studio.example.test/banner.png"></a>""" in marked)
+        assertEquals("studio.example.test", mailActionLabel("\uFFFC", "studio.example.test"))
+        assertEquals("Join meeting · meet.example.test", mailActionLabel("Join\n  meeting", "meet.example.test"))
     }
 
     @Test fun replyKeepsTheAuthorAndSendingIdentityAcrossFolders() {

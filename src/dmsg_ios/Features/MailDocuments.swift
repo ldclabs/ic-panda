@@ -35,12 +35,97 @@ func emailWebURL(_ raw: String) -> URL? {
     return url
 }
 
+private func trimMailHTMLSpaces(_ raw: Substring) -> Substring {
+    var slice = raw
+    while let first = slice.first {
+        if first.isWhitespace || first == "\u{200b}" || first == "\u{feff}" {
+            slice = slice.dropFirst()
+        } else if slice.hasPrefix("&nbsp;") {
+            slice = slice.dropFirst(6)
+        } else { break }
+    }
+    while let last = slice.last {
+        if last.isWhitespace || last == "\u{200b}" || last == "\u{feff}" {
+            slice = slice.dropLast()
+        } else if slice.hasSuffix("&nbsp;") {
+            slice = slice.dropLast(6)
+        } else { break }
+    }
+    return slice
+}
+
+private func hasVisibleMailText(_ html: Substring) -> Bool {
+    var rest = html
+    while let first = rest.first {
+        if first == "<", let end = rest.firstIndex(of: ">") {
+            rest = rest[rest.index(after: end)...]
+        } else if rest.hasPrefix("&nbsp;") {
+            rest = rest.dropFirst(6)
+        } else if first.isWhitespace || first == "\u{200b}" || first == "\u{feff}" {
+            rest = rest.dropFirst()
+        } else { return true }
+    }
+    return false
+}
+
+/// Mark standalone text-link cells in core-sanitized HTML so `mail.css` styles
+/// call-to-action cells as buttons without affecting inline prose links or linked images.
+func markMailActions(_ html: String) -> String {
+    guard html.contains("<td"), html.contains("<a href=") else { return html }
+    var out = ""
+    out.reserveCapacity(html.count + 32)
+    var cursor = html.startIndex
+    while cursor < html.endIndex {
+        guard let tdRange = html[cursor...].range(of: "<td") else { break }
+        let afterTag = tdRange.upperBound
+        if afterTag >= html.endIndex || (html[afterTag] != ">" && !html[afterTag].isWhitespace) {
+            out.append(contentsOf: html[cursor..<afterTag])
+            cursor = afterTag
+            continue
+        }
+        guard let tdOpenEnd = html[afterTag...].firstIndex(of: ">"),
+              let tdClose = html[html.index(after: tdOpenEnd)...].range(of: "</td>") else { break }
+        let contentStart = html.index(after: tdOpenEnd)
+        if html[contentStart..<tdClose.lowerBound].range(of: "<td") != nil {
+            out.append(contentsOf: html[cursor..<contentStart])
+            cursor = contentStart
+            continue
+        }
+        let trimmed = trimMailHTMLSpaces(html[contentStart..<tdClose.lowerBound])
+        var isStandaloneAction = false
+        if trimmed.hasPrefix("<a href="), trimmed.hasSuffix("</a>"),
+           let anchorEnd = trimmed.firstIndex(of: ">") {
+            let bodyStart = trimmed.index(after: anchorEnd)
+            let bodyEnd = trimmed.index(trimmed.endIndex, offsetBy: -4)
+            if bodyStart < bodyEnd {
+                let anchorBody = trimmed[bodyStart..<bodyEnd]
+                isStandaloneAction = !anchorBody.contains("</a>")
+                    && !anchorBody.contains("<a ")
+                    && !anchorBody.contains("<img ")
+                    && hasVisibleMailText(anchorBody)
+            }
+        }
+        if isStandaloneAction, let anchorRange = html[contentStart..<tdClose.lowerBound].range(of: "<a href=") {
+            let insertAt = html.index(anchorRange.lowerBound, offsetBy: 2)
+            out.append(contentsOf: html[cursor..<insertAt])
+            out.append(" class=\"dmsg-action\"")
+            out.append(contentsOf: html[insertAt..<tdClose.upperBound])
+        } else {
+            out.append(contentsOf: html[cursor..<tdClose.upperBound])
+        }
+        cursor = tdClose.upperBound
+    }
+    out.append(contentsOf: html[cursor...])
+    return out
+}
+
 /// Links always ask outside the web view, using the destination rather than the sender's label.
 struct MailHTMLView: View {
     let html: String
     var allowRemoteImages = false
     var inline = false
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var destination: URL?
     @State private var height: CGFloat = 1
 
@@ -48,6 +133,13 @@ struct MailHTMLView: View {
         MailWebView(html: html, allowRemoteImages: allowRemoteImages, inline: inline,
                     height: $height, openLink: { destination = $0 })
             .frame(height: inline ? height : nil)
+            .onChange(of: html) { _, _ in
+                destination = nil
+                if inline { height = 1 }
+            }
+            .onChange(of: typeSize) { _, _ in
+                if inline { height = 1 }
+            }
             .alert(Text(verbatim: destination?.host ?? ""), isPresented: Binding(
                 get: { destination != nil }, set: { if !$0 { destination = nil } }
             ), presenting: destination) { url in
@@ -89,13 +181,14 @@ private struct MailWebView: UIViewRepresentable {
         web.allowsLinkPreview = false
         if inline {
             web.scrollView.isScrollEnabled = false
-            context.coordinator.fit(web.scrollView, height: $height)
+            context.coordinator.fit(web, height: $height)
         }
         return web
     }
 
     static func dismantleUIView(_ web: WKWebView, coordinator: Coordinator) {
         coordinator.observation = nil
+        coordinator.boundsObservation = nil
         web.navigationDelegate = nil
         web.stopLoading()
     }
@@ -114,6 +207,7 @@ private struct MailWebView: UIViewRepresentable {
             return "rgba(\(Int(r * 255)),\(Int(g * 255)),\(Int(b * 255)),\(a))"
         }
         let images = allowRemoteImages ? "https:" : "'none'"
+        let bodyHtml = markMailActions(html)
         let doc = """
         <!doctype html><html><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -124,12 +218,13 @@ private struct MailWebView: UIViewRepresentable {
         --line:\(css(.separator));--muted:\(css(.secondaryLabel));--radius:\(NativeTheme.radiusSmall)px}
         body{font:-apple-system-body;color:\(css(.label));padding:\(inline ? "0" : ".85em")}
         \(Self.styles)
-        </style></head><body dir="auto">\(html)</body></html>
+        </style></head><body dir="auto">\(bodyHtml)</body></html>
         """
         let coordinator = context.coordinator
         guard coordinator.document != doc || coordinator.size != typeSize else { return }
         coordinator.document = doc
         coordinator.size = typeSize
+        if inline { web.scrollView.isScrollEnabled = false }
         web.loadHTMLString(doc, baseURL: nil)
     }
 
@@ -138,11 +233,14 @@ private struct MailWebView: UIViewRepresentable {
         var document = ""
         var size: DynamicTypeSize?
         var observation: NSKeyValueObservation?
+        var boundsObservation: NSKeyValueObservation?
+        private var lastWidth: CGFloat = 0
         init(openLink: @escaping (URL) -> Void) { self.openLink = openLink }
 
         // Fit ordinary messages in the parent list without running JavaScript.
         // Bound the surface for very long mail and let WebKit scroll the rest.
-        func fit(_ scroll: UIScrollView, height: Binding<CGFloat>) {
+        func fit(_ web: WKWebView, height: Binding<CGFloat>) {
+            let scroll = web.scrollView
             observation = scroll.observe(\.contentSize, options: [.new]) { [weak self] scroll, _ in
                 Task { @MainActor [weak self, weak scroll] in
                     guard self?.observation != nil, let scroll else { return }
@@ -150,6 +248,21 @@ private struct MailWebView: UIViewRepresentable {
                     let limit: CGFloat = 4096
                     scroll.isScrollEnabled = measured > limit
                     height.wrappedValue = min(limit, max(1, measured))
+                }
+            }
+            boundsObservation = scroll.observe(\.bounds, options: [.new]) { [weak self, weak web] scroll, _ in
+                Task { @MainActor [weak self, weak web, weak scroll] in
+                    guard let self, self.boundsObservation != nil, let web, let scroll else { return }
+                    let width = scroll.bounds.width
+                    guard width > 0 else { return }
+                    if self.lastWidth == 0 {
+                        self.lastWidth = width
+                    } else if abs(width - self.lastWidth) > 0.5 {
+                        self.lastWidth = width
+                        scroll.isScrollEnabled = false
+                        height.wrappedValue = 1
+                        if !self.document.isEmpty { web.loadHTMLString(self.document, baseURL: nil) }
+                    }
                 }
             }
         }

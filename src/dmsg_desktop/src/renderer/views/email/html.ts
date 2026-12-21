@@ -18,12 +18,18 @@ function formatLayout(table: HTMLTableElement) {
   table.setAttribute('role', 'presentation')
   for (const row of Array.from(table.rows)) {
     for (const cell of Array.from(row.cells)) {
-      if (!hasContent(cell) && !cell.querySelector('img,hr')) {
-        cell.remove()
-        continue
-      }
-      const anchor = cell.querySelector<HTMLAnchorElement>('a[href]')
-      if (anchor && anchor.closest('table') === table && cell.textContent.trim() === anchor.textContent.trim()) {
+      if (!hasContent(cell) && !cell.querySelector('img,hr')) cell.remove()
+    }
+    if (!row.cells.length) {
+      row.remove()
+      continue
+    }
+    for (const cell of Array.from(row.cells)) {
+      if (cell.querySelector('img,hr')) continue
+      const anchors = Array.from(cell.querySelectorAll<HTMLAnchorElement>('a[href]'))
+        .filter(anchor => anchor.closest('table') === table)
+      const anchor = anchors.length === 1 ? anchors[0] : null
+      if (anchor && hasContent(anchor) && cell.textContent.trim() === anchor.textContent.trim()) {
         anchor.className = 'mail-action'
         // Show the real host beside standalone actions without repeating it
         // across a row of choices such as Yes / No / Maybe.
@@ -35,7 +41,6 @@ function formatLayout(table: HTMLTableElement) {
         }
       }
     }
-    if (!row.cells.length) row.remove()
   }
 }
 

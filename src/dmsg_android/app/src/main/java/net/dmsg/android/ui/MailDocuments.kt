@@ -110,6 +110,84 @@ internal fun mailWebUrl(raw: String): String? = safeWebUrl(raw)
         icon = Icons.AutoMirrored.Outlined.OpenInNew, enabled = mailWebUrl(cloud.shareUrl) != null) { open(cloud.shareUrl) }
 }
 
+internal fun mailActionLabel(rawLabel: String, host: String): String {
+    val label = rawLabel.replace('\uFFFC', ' ').replace(Regex("\\s+"), " ").trim()
+    return if (label.isBlank()) host else "${label.take(80)} · $host"
+}
+
+private fun trimHtmlSpaces(raw: String): String {
+    var start = 0
+    var end = raw.length
+    while (start < end) {
+        when {
+            raw[start].isWhitespace() || raw[start] == '\u200b' || raw[start] == '\ufeff' -> start++
+            raw.startsWith("&nbsp;", start) -> start += 6
+            else -> break
+        }
+    }
+    while (end > start) {
+        when {
+            raw[end - 1].isWhitespace() || raw[end - 1] == '\u200b' || raw[end - 1] == '\ufeff' -> end--
+            end - start >= 6 && raw.regionMatches(end - 6, "&nbsp;", 0, 6) -> end -= 6
+            else -> break
+        }
+    }
+    return raw.substring(start, end)
+}
+
+private fun hasVisibleHtmlText(html: String): Boolean =
+    html.splitToSequence('>').any { part ->
+        part.substringBefore('<').replace("&nbsp;", "").any { !it.isWhitespace() && it != '\u200b' && it != '\ufeff' }
+    }
+
+/**
+ * Mark standalone text-link cells in core-sanitized HTML so `mail.css` styles
+ * call-to-action cells as buttons without affecting inline prose links or linked images.
+ */
+internal fun markMailActions(html: String): String {
+    if ("<td" !in html || "<a href=" !in html) return html
+    val out = StringBuilder(html.length + 32)
+    var cursor = 0
+    while (cursor < html.length) {
+        val tdStart = html.indexOf("<td", cursor)
+        if (tdStart < 0) break
+        val afterTag = tdStart + 3
+        if (afterTag >= html.length || (html[afterTag] != '>' && !html[afterTag].isWhitespace())) {
+            out.append(html, cursor, afterTag)
+            cursor = afterTag
+            continue
+        }
+        val tdOpenEnd = html.indexOf('>', afterTag)
+        if (tdOpenEnd < 0) break
+        val tdClose = html.indexOf("</td>", tdOpenEnd + 1)
+        if (tdClose < 0) break
+        val nextTd = html.indexOf("<td", tdOpenEnd + 1)
+        if (nextTd in 0 until tdClose) {
+            out.append(html, cursor, tdOpenEnd + 1)
+            cursor = tdOpenEnd + 1
+            continue
+        }
+        val inner = html.substring(tdOpenEnd + 1, tdClose)
+        val trimmed = trimHtmlSpaces(inner)
+        val anchorEnd = if (trimmed.startsWith("<a href=") && trimmed.endsWith("</a>")) trimmed.indexOf('>') else -1
+        val isStandaloneAction = anchorEnd > 0 && run {
+            val anchorBody = trimmed.substring(anchorEnd + 1, trimmed.length - 4)
+            "</a>" !in anchorBody && "<a " !in anchorBody && "<img " !in anchorBody && hasVisibleHtmlText(anchorBody)
+        }
+        if (isStandaloneAction) {
+            val anchorPos = html.indexOf("<a href=", tdOpenEnd + 1)
+            out.append(html, cursor, anchorPos + 2)
+            out.append(" class=\"dmsg-action\"")
+            out.append(html, anchorPos + 2, tdClose + 5)
+        } else {
+            out.append(html, cursor, tdClose + 5)
+        }
+        cursor = tdClose + 5
+    }
+    out.append(html, cursor, html.length)
+    return out.toString()
+}
+
 @Composable internal fun FormattedMailButton(html: String, client: ClientController, onClick: () -> Unit) {
     val open = mailLinkHandler(client, html)
     // Some WebViews do not forward virtual link clicks. Offer the same confirmation
@@ -121,8 +199,8 @@ internal fun mailWebUrl(raw: String): String? = safeWebUrl(raw)
             body.getSpans(0, body.length, URLSpan::class.java).asSequence().distinctBy { it.url }.mapNotNull { span ->
                 val url = mailWebUrl(span.url) ?: return@mapNotNull null
                 val host = URI(url).host
-                val label = body.subSequence(body.getSpanStart(span), body.getSpanEnd(span)).toString().trim()
-                CustomAccessibilityAction(if (label.isBlank()) host else "${label.take(80)} · $host") {
+                val label = body.subSequence(body.getSpanStart(span), body.getSpanEnd(span)).toString()
+                CustomAccessibilityAction(mailActionLabel(label, host)) {
                     open(url)
                     true
                 }
@@ -217,13 +295,14 @@ internal fun mailWebUrl(raw: String): String? = safeWebUrl(raw)
     val css = remember(assets) { assets.open("mail.css").bufferedReader().use { it.readText() } }
     val document = remember(html, remote, text, muted, link, surface2, line, listIndent, radius, css) {
         val images = if (remote) "https:" else "'none'"
+        val bodyHtml = markMailActions(html)
         """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
             <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src $images; style-src 'unsafe-inline'; style-src-attr 'none'; form-action 'none'; base-uri 'none'">
             <meta name="referrer" content="no-referrer"><style>
             :root {--link:#${"%06x".format(link)};--fill:#${"%06x".format(surface2)};--muted:#${"%06x".format(muted)};--line:#${"%06x".format(line)};--list-indent:$listIndent;--radius:${radius}px}
             body {font:1rem sans-serif;color:#${"%06x".format(text)}}
             $css
-            </style></head><body dir="auto">$html</body></html>"""
+            </style></head><body dir="auto">$bodyHtml</body></html>"""
     }
     key(document, zoom, tag, nestedScroll) {
         AndroidView(modifier = modifier.testTag(tag), factory = { context ->
