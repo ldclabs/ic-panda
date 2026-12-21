@@ -1,0 +1,2 @@
+- Highlight account-wide cloud storage in Membership and Cloud backups with an on-demand category breakdown across all 23 locales, staying in sync across refreshes and backup deletions.
+- Improve HTML email rendering and link safety: strip hidden preheaders cleanly, keep layout tables and data grids readable, fit inline messages to their content, honor remote-image settings, confirm web links before opening, and add native accessibility actions for links.

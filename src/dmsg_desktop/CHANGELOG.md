@@ -6,6 +6,20 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
+## [2.2.8] - 2026-12-21
+
+- Improve sanitized HTML email rendering and invitation layout: discard hidden
+  preheaders (closing unclosed hidden `<p>` elements wherever HTML implies a
+  paragraph end so following cells, list items and blocks are not swallowed)
+  and preserve presentation table roles in `dmsg_client`; keep data grids
+  readable, size ordinary messages to their content, classify standalone
+  `.mail-action` cells without matching images/rules, prune empty spacer cells
+  so trailing spacers do not suppress `.mail-host`, and route scriptless iframe
+  links through destination confirmation.
+- Simplify desktop email thread navigation with a localized conversation picker
+  (`MailThread`) and adjacent previous/next message controls across all 23
+  locales.
+
 ## [2.2.7] - 2026-12-20
 
 - Highlight account-wide used and available cloud storage in Membership and
@@ -1490,6 +1504,7 @@ The fixes below are also part of the `1.6.1-beta.1` source tag.
 
 The first release of the dMsg client.
 
+[2.2.8]: https://github.com/ldclabs/ic-panda/compare/2.2.7...2.2.8
 [2.2.7]: https://github.com/ldclabs/ic-panda/compare/2.2.6...2.2.7
 [2.2.6]: https://github.com/ldclabs/ic-panda/compare/2.2.5...2.2.6
 [2.2.5]: https://github.com/ldclabs/ic-panda/compare/2.2.4...2.2.5

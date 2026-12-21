@@ -2525,7 +2525,7 @@ dependencies = [
 
 [[package]]
 name = "dmsg_cli"
-version = "2.2.7"
+version = "2.2.8"
 dependencies = [
  "axum",
  "base64 0.23.1",

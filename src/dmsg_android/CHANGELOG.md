@@ -2,6 +2,25 @@
 
 The app version and build number are set in [app/build.gradle.kts](app/build.gradle.kts).
 
+## 2.2.8
+
+### Build 31 — 2026-12-21
+
+- Improve sanitized HTML email rendering and link safety: discard hidden
+  preheaders (closing unclosed hidden `<p>` elements wherever HTML implies a
+  paragraph end so following cells, list items and blocks are preserved) and
+  preserve presentation table roles in `dmsg_client`; bundle shared mobile
+  mail styles (`src/dmsg_mobile/assets/mail.css`) to distinguish layout tables
+  from data grids, mark only standalone text-link cells with
+  `class="dmsg-action"`, fall back to the plain-text alternative for empty
+  markup, grow inline documents with their content while keeping long messages
+  bounded, honor remote image preferences through the reader API, confirm web
+  links before handing them off, and expose native Android accessibility link
+  actions with cleaned labels.
+- Make cloud storage breakdown reads cancellable through the native
+  `dmsg_mobile` operation token and wait for the usage summary before fetching
+  a breakdown so superseded reads are cancelled cleanly.
+
 ## 2.2.7
 
 ### Build 30 — 2026-12-20

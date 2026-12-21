@@ -5,6 +5,29 @@ independently of the desktop and CLI release. TestFlight build numbers are
 tracked separately. Build and device-test evidence is recorded in
 [`VALIDATION.md`](VALIDATION.md).
 
+## 2.2.8
+
+### Build 59 — 2026-12-21
+
+- Improve sanitized HTML email rendering and link safety: discard hidden
+  preheaders (closing unclosed hidden `<p>` elements wherever HTML implies a
+  paragraph end so following cells, list items and blocks are preserved) and
+  preserve presentation table roles in `dmsg_client`; bundle shared mobile
+  mail styles (`src/dmsg_mobile/assets/mail.css`) to distinguish layout tables
+  from data grids, mark only standalone text-link cells with
+  `class="dmsg-action"`, fall back to the plain-text alternative for empty
+  markup, grow inline `MailHTMLView` documents with their content while
+  keeping long messages bounded, reset height on HTML/Dynamic Type/width
+  changes so the reader can shrink cleanly, honor remote image preferences
+  through the reader API, confirm web links before handing them off, and clear
+  pending link alerts on message change.
+- Harden cloud storage breakdown loading on iOS: wait for the usage summary
+  before fetching a breakdown, cancel superseded reads via the native
+  `dmsg_mobile` operation token, bound full reports to 60 seconds with
+  retryable error states, resume expanded unloaded breakdowns on `onAppear`
+  after an `onDisappear` cancellation, and keep the usage section identifier
+  on the header.
+
 ## 2.2.7
 
 ### Build 58 — 2026-12-20
