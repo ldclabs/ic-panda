@@ -511,6 +511,10 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
         "plaintext",
     ];
     const VOID_TAGS: &[&str] = &["br", "hr", "img"];
+    const PHRASING_TAGS: &[&str] = &[
+        "a", "abbr", "b", "br", "code", "del", "em", "i", "img", "ins", "q", "s", "small", "span",
+        "strong", "sub", "sup", "u",
+    ];
     const MAX_TAG_DEPTH: usize = 64;
     const MAX_TABLE_SPAN: u16 = 100;
 
@@ -644,28 +648,19 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
         }
         // A nested container can close before the outer hidden subtree ends.
         if let Some((tag, depth)) = &mut container {
-            if (*tag == "head" && !is_closing && tag_name == "body")
-                || (*tag == "p"
-                    && !is_closing
-                    && matches!(
-                        tag_name.as_str(),
-                        "p" | "div"
-                            | "table"
-                            | "ul"
-                            | "ol"
-                            | "dl"
-                            | "blockquote"
-                            | "pre"
-                            | "hr"
-                            | "h1"
-                            | "h2"
-                            | "h3"
-                            | "h4"
-                            | "h5"
-                            | "h6"
-                    ))
-            {
-                // HTML5 closes an implicit `<head>` on `<body>` and `<p>` on another block.
+            // HTML5 closes an implicit `<head>` on `<body>`. A `<p>` holds only phrasing
+            // content, so another block or cell, or the end of an element around it, closes it.
+            let implied_end = match *tag {
+                "head" => !is_closing && tag_name == "body",
+                "p" => {
+                    ALLOWED_TAGS.contains(&tag_name.as_str())
+                        && !PHRASING_TAGS.contains(&tag_name.as_str())
+                        && (!is_closing
+                            || (tag_name != "p" && open_tags.iter().any(|&open| open == tag_name)))
+                }
+                _ => false,
+            };
+            if implied_end {
                 container = None;
             } else {
                 if tag_name == *tag && !foreign_self_closed {
@@ -1402,7 +1397,7 @@ mod tests {
     }
 
     #[test]
-    fn sanitizer_closes_unclosed_hidden_paragraph_before_next_block() {
+    fn sanitizer_closes_unclosed_hidden_paragraph_at_its_implied_end() {
         let html = concat!(
             r#"<p style="display:none">Preview line"#,
             r#"<p>Actual message</p>"#,
@@ -1411,6 +1406,20 @@ mod tests {
         assert_eq!(
             sanitize_email_html(html, false).html,
             "<p>Actual message</p><div>Visible block</div>"
+        );
+        // The end of an enclosing cell, list item or block also ends the paragraph.
+        // Phrasing content and a stray end tag stay inside it.
+        let cells = concat!(
+            r#"<table><tr><td><p hidden>Preview <b>text</b><br></td><td>Visible cell</td></tr></table>"#,
+            r#"<ul><li><p style="display:none">Preview</li><li>Visible item</li></ul>"#,
+            r#"<p hidden>Preview</div>still hidden<td>Visible block</td>"#,
+        );
+        assert_eq!(
+            sanitize_email_html(cells, false).html,
+            concat!(
+                "<table><tr><td></td><td>Visible cell</td></tr></table>",
+                "<ul><li></li><li>Visible item</li></ul><td>Visible block</td>",
+            )
         );
     }
 
