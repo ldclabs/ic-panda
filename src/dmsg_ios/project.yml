@@ -30,7 +30,7 @@ targets:
   dMsg:
     type: application
     platform: iOS
-    sources: [App, Features, Platform, Shared, Intents, Resources]
+    sources: [App, Features, Platform, Shared, Intents, Resources, ../dmsg_mobile/assets/mail.css]
     dependencies:
       - package: DMsgCore
       - target: dMsgShare

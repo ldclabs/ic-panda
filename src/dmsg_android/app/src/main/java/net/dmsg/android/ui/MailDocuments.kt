@@ -2,8 +2,10 @@ package net.dmsg.android.ui
 
 import android.content.Intent
 import android.net.Uri
+import android.text.style.URLSpan
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -22,8 +24,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -31,18 +37,17 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.text.HtmlCompat
 import java.net.URI
 import net.dmsg.android.R
 import net.dmsg.android.core.*
 import net.dmsg.android.platform.IncomingShareStore
 import net.dmsg.android.platform.safeWebUrl
 import net.dmsg.android.platform.str
+import net.dmsg.android.ui.kit.ConfirmDialog
 import net.dmsg.android.ui.kit.FullScreenDialog
 import net.dmsg.android.ui.kit.ListRow
 
@@ -83,10 +88,50 @@ internal fun mailWebUrl(raw: String): String? = safeWebUrl(raw)
     } }
 }
 
+/** Both text spans and the isolated WebView must show the actual destination first. */
+@Composable private fun mailLinkHandler(client: ClientController, html: String): (String) -> Unit {
+    val open = mailBrowser(client)
+    var pending by remember(html) { mutableStateOf<String?>(null) }
+    pending?.let { url ->
+        ConfirmDialog(
+            title = URI(url).host,
+            text = url,
+            confirmLabel = str(R.string.text_open_website_2c9debd),
+            onDismiss = { pending = null },
+            onConfirm = { pending = null; open(url) },
+        )
+    }
+    return { raw -> pending = mailWebUrl(raw) }
+}
+
 @Composable internal fun MailCloudRow(client: ClientController, cloud: EmailCloudAttachment) {
     val open = mailBrowser(client)
     ListRow(cloud.filename, supporting = str(R.string.email_cloud_link_badge) + " · " + formatEmailSizeBytes(cloud.size),
         icon = Icons.AutoMirrored.Outlined.OpenInNew, enabled = mailWebUrl(cloud.shareUrl) != null) { open(cloud.shareUrl) }
+}
+
+@Composable internal fun FormattedMailButton(html: String, client: ClientController, onClick: () -> Unit) {
+    val open = mailLinkHandler(client, html)
+    // Some WebViews do not forward virtual link clicks. Offer the same confirmation
+    // from the native button's accessibility actions without adding a visible link list.
+    val actions = remember(html) {
+        lazy {
+            if ("<a href=" !in html) return@lazy emptyList<CustomAccessibilityAction>()
+            val body = HtmlCompat.fromHtml(html, HtmlCompat.FROM_HTML_MODE_COMPACT)
+            body.getSpans(0, body.length, URLSpan::class.java).asSequence().distinctBy { it.url }.mapNotNull { span ->
+                val url = mailWebUrl(span.url) ?: return@mapNotNull null
+                val host = URI(url).host
+                val label = body.subSequence(body.getSpanStart(span), body.getSpanEnd(span)).toString().trim()
+                CustomAccessibilityAction(if (label.isBlank()) host else "${label.take(80)} · $host") {
+                    open(url)
+                    true
+                }
+            }.take(16).toList()
+        }
+    }
+    TextButton(onClick = onClick, modifier = Modifier.semantics { customActions = actions.value }) {
+        Text(str(R.string.mail_formatted))
+    }
 }
 
 @Composable internal fun MailHtmlReader(title: String, html: String, remote: Boolean, client: ClientController, close: () -> Unit) {
@@ -109,19 +154,19 @@ internal fun mailWebUrl(raw: String): String? = safeWebUrl(raw)
     allowRemoteImages: Boolean = false,
     embeddedWebView: Boolean = true,
 ) {
-    // Android text spans cannot represent table cells, preformatted whitespace or list numbers.
-    if (embeddedWebView && remember(html) { "<table" in html || "<pre" in html || "<ol" in html }) {
+    // Android spans cannot represent tables, preformatted whitespace, list numbers or images.
+    if (embeddedWebView && remember(html) { "<table" in html || "<pre" in html || "<ol" in html || "<img " in html }) {
         MailHtml(
             html = html,
             remote = allowRemoteImages,
             client = client,
-            modifier = modifier.height(260.dp),
+            modifier = modifier.heightIn(min = 1.dp, max = 4096.dp),
             tag = "mail-inline-formatted-body",
             nestedScroll = true,
         )
         return
     }
-    val open = mailBrowser(client)
+    val open = mailLinkHandler(client, html)
     val linkColor = MaterialTheme.colorScheme.primary
     val rendered = remember(html, linkColor) {
         runCatching {
@@ -154,39 +199,30 @@ internal fun mailWebUrl(raw: String): String? = safeWebUrl(raw)
     tag: String = "mail-formatted-body",
     nestedScroll: Boolean = false,
 ) {
-    val open = mailBrowser(client)
+    val open = mailLinkHandler(client, html)
     val colors = MaterialTheme.colorScheme
     val text = colors.onSurface.toArgb() and 0xFFFFFF
     val muted = colors.onSurfaceVariant.toArgb() and 0xFFFFFF
     val link = colors.primary.toArgb() and 0xFFFFFF
     val surface2 = colors.surfaceVariant.toArgb() and 0xFFFFFF
     val line = colors.outlineVariant.toArgb() and 0xFFFFFF
-    val zoom = (LocalDensity.current.fontScale * 100).toInt()
+    val density = LocalDensity.current
+    val radius = MaterialTheme.shapes.extraSmall.topStart.toPx(Size.Zero, density) / density.density
+    val zoom = (density.fontScale * 100).toInt()
     val listIndent = remember(zoom) {
         String.format(java.util.Locale.US, "%.2fem", (1.6 + 0.65 * (zoom / 100.0)).coerceIn(1.6, 3.2))
     }
-    // Only the core-sanitized document enters the view. Network images require per-message consent.
-    val document = remember(html, remote, text, muted, link, surface2, line, listIndent) {
-        val images = if (remote) "https: data:" else "data:"
-        """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src $images; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+    // Only the core-sanitized document enters the view. The caller resolves image consent.
+    val assets = LocalContext.current.assets
+    val css = remember(assets) { assets.open("mail.css").bufferedReader().use { it.readText() } }
+    val document = remember(html, remote, text, muted, link, surface2, line, listIndent, radius, css) {
+        val images = if (remote) "https:" else "'none'"
+        """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src $images; style-src 'unsafe-inline'; style-src-attr 'none'; form-action 'none'; base-uri 'none'">
             <meta name="referrer" content="no-referrer"><style>
-            body {margin:0;font:1rem/1.55 sans-serif;overflow-wrap:anywhere;color:#${"%06x".format(text)}}
-            h1,h2,h3,h4,h5,h6 {margin:1em 0 0.45em;line-height:1.3;font-weight:600}
-            h1 {font-size:1.35em} h2 {font-size:1.18em} h3 {font-size:1.05em}
-            p,ul,ol,blockquote,pre,table {margin:0.6em 0}
-            body>:first-child {margin-top:0} body>:last-child {margin-bottom:0}
-            a {color:#${"%06x".format(link)}}
-            ul,ol {padding-inline-start:$listIndent}
-            blockquote {border-inline-start:3px solid #${"%06x".format(line)};padding-inline-start:0.85em;margin-inline-start:0;color:#${"%06x".format(muted)}}
-            code {font-family:monospace;font-size:0.88em;background:#${"%06x".format(surface2)};padding:0.12em 0.35em;border-radius:4px}
-            pre {background:#${"%06x".format(surface2)};border:1px solid #${"%06x".format(line)};border-radius:8px;padding:0.75em 0.9em;overflow-x:auto;white-space:pre-wrap}
-            pre code {background:transparent;padding:0;border-radius:0}
-            hr {border:0;border-top:1px solid #${"%06x".format(line)};margin:1em 0}
-            table {border-collapse:collapse;width:100%;max-width:100%;font-size:0.92em}
-            th,td {border:1px solid #${"%06x".format(line)};padding:0.4em 0.65em;text-align:start;vertical-align:top}
-            th {background:#${"%06x".format(surface2)};font-weight:600}
-            img {max-width:100%;height:auto}
+            :root {--link:#${"%06x".format(link)};--fill:#${"%06x".format(surface2)};--muted:#${"%06x".format(muted)};--line:#${"%06x".format(line)};--list-indent:$listIndent;--radius:${radius}px}
+            body {font:1rem sans-serif;color:#${"%06x".format(text)}}
+            $css
             </style></head><body dir="auto">$html</body></html>"""
     }
     key(document, zoom, tag, nestedScroll) {
@@ -195,6 +231,9 @@ internal fun mailWebUrl(raw: String): String? = safeWebUrl(raw)
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
                 if (nestedScroll) {
+                    // The enclosing column scrolls the whole message. Only unusually
+                    // long documents reach the bounded surface and need a scroll of their own.
+                    layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                     setOnTouchListener { view, event ->
                         when (event.actionMasked) {
                             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {

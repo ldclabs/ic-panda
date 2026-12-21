@@ -243,6 +243,7 @@ struct EmailDetailData: Decodable, Equatable, Sendable {
     let text: String
     let sanitizedHtml: String?
     let blockedRemoteImages: Int
+    let contactImagesAllowed: Bool
     let attachments: [EmailAttachmentData]
     let cloudAttachments: [EmailCloudAttachmentData]
     let authResults: EmailAuthResults?
@@ -253,7 +254,7 @@ struct EmailDetailData: Decodable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case summary, cc, bcc, messageId, inReplyTo, text, sanitizedHtml
-        case blockedRemoteImages, attachments, cloudAttachments, emailKeyGen, authResults
+        case blockedRemoteImages, contactImagesAllowed, attachments, cloudAttachments, emailKeyGen, authResults
         case aiAttribution, structuredParts, pqmailSenderPinned
     }
 
@@ -265,7 +266,9 @@ struct EmailDetailData: Decodable, Equatable, Sendable {
         messageId = try c.decodeIfPresent(String.self, forKey: .messageId)
         inReplyTo = try c.decodeIfPresent(String.self, forKey: .inReplyTo)
         text = try c.decodeIfPresent(String.self, forKey: .text) ?? ""
-        sanitizedHtml = try c.decodeIfPresent(String.self, forKey: .sanitizedHtml)
+        let html = try c.decodeIfPresent(String.self, forKey: .sanitizedHtml)
+        sanitizedHtml = html.flatMap { hasMailContent($0) ? $0 : nil }
+        contactImagesAllowed = try c.decodeIfPresent(Bool.self, forKey: .contactImagesAllowed) ?? false
         blockedRemoteImages = try c.decodeIfPresent(Int.self, forKey: .blockedRemoteImages) ?? 0
         attachments = try c.decodeIfPresent([EmailAttachmentData].self, forKey: .attachments) ?? []
         cloudAttachments = try c.decodeIfPresent([EmailCloudAttachmentData].self, forKey: .cloudAttachments) ?? []
@@ -437,20 +440,21 @@ private struct EmailSendResult: Decodable, Sendable {
     var missed: [String] { (undelivered ?? []).map { $0.name ?? $0.recipient } }
 }
 
-private func stripBasicHTML(_ html: String) -> String {
-    var out = ""
-    var inTag = false
-    for ch in html {
-        if ch == "<" { inTag = true; continue }
-        if ch == ">" { inTag = false; out.append(" "); continue }
-        if !inTag { out.append(ch) }
+// The core emits balanced tags with escaped attributes. Ignore empty layout
+// wrappers so they cannot displace a useful plain-text alternative.
+private func hasMailContent(_ html: String) -> Bool {
+    var rest = html[...]
+    while let first = rest.first {
+        if rest.hasPrefix("<img ") { return true }
+        if first == "<", let end = rest.firstIndex(of: ">") {
+            rest = rest[rest.index(after: end)...]
+        } else if rest.hasPrefix("&nbsp;") {
+            rest = rest.dropFirst(6)
+        } else if first.isWhitespace || first == "\u{200b}" || first == "\u{feff}" {
+            rest = rest.dropFirst()
+        } else { return true }
     }
-    return out.replacingOccurrences(of: "&nbsp;", with: " ")
-        .replacingOccurrences(of: "&amp;", with: "&")
-        .replacingOccurrences(of: "&lt;", with: "<")
-        .replacingOccurrences(of: "&gt;", with: ">")
-        .replacingOccurrences(of: "&quot;", with: "\"")
-        .trimmingCharacters(in: .whitespacesAndNewlines)
+    return false
 }
 
 private func formatEmailBytes(_ bytes: UInt64) -> String {
@@ -624,13 +628,11 @@ private struct EmailDetailView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var detail: EmailDetailData?
-    @State private var plainPreview = ""
     @State private var failed = false
     @State private var busy = false
     @State private var allowRemoteImages = false
     @State private var showSecurityDetails = false
 
-    @Environment(\.openURL) private var openURL
     @State private var automaticallyMarked = false
     @State private var confirmingBlock = false
     @State private var confirmingDelete = false
@@ -794,7 +796,6 @@ private struct EmailDetailView: View {
                             Task {
                                 allowRemoteImages = true
                                 await load()
-                                if allowRemoteImages { showingHTML = true }
                             }
                         }
                     }
@@ -812,13 +813,14 @@ private struct EmailDetailView: View {
                             systemImage: "tray",
                             description: Text("Legacy outgoing letters only preserved recipient and delivery metadata.")
                         )
-                    } else {
-                        if !plainPreview.isEmpty, plainPreview != "—" {
-                            Text(verbatim: plainPreview).textSelection(.enabled)
-                        }
-                        if detail.sanitizedHtml?.isEmpty == false {
-                            Button("View formatted message", systemImage: "doc.richtext") { showingHTML = true }
-                        }
+                    } else if let html = detail.sanitizedHtml {
+                        MailHTMLView(html: html, allowRemoteImages: allowRemoteImages || detail.contactImagesAllowed, inline: true)
+                            .accessibilityHidden(showingHTML)
+                            .listRowSeparator(.hidden)
+                        Button("View formatted message", systemImage: "doc.richtext") { showingHTML = true }
+                            .accessibilityIdentifier("email.formatted")
+                    } else if !detail.text.isEmpty {
+                        Text(verbatim: detail.text).textSelection(.enabled)
                     }
                 }
 
@@ -954,10 +956,16 @@ private struct EmailDetailView: View {
         }
         .sheet(isPresented: $showingHTML) {
             NavigationStack {
-                if let html = detail?.sanitizedHtml {
-                    MailHTMLView(html: html, allowRemoteImages: allowRemoteImages) { url in openURL(url) }
+                if let detail, let html = detail.sanitizedHtml {
+                    MailHTMLView(html: html, allowRemoteImages: allowRemoteImages || detail.contactImagesAllowed)
+                        .accessibilityIdentifier("email.formatted.body")
                         .navigationTitle("Message").navigationBarTitleDisplayMode(.inline)
-                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { showingHTML = false } } }
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Close") { showingHTML = false }
+                                    .accessibilityIdentifier("email.formatted.close")
+                            }
+                        }
                 }
             }
         }
@@ -1124,20 +1132,10 @@ private struct EmailDetailView: View {
         failed = false
         do {
             let loaded: EmailDetailData = try await model.decodeInBackground(
-                try await engine.emailGet(emailId: emailId, allowRemoteImages: allowRemoteImages)
+                try await engine.emailGetForReader(emailId: emailId, allowRemoteImages: allowRemoteImages)
             )
             guard epoch == model.epoch, !model.concealed, !Task.isCancelled else { return }
-            let previewText: String
-            if !loaded.text.isEmpty {
-                previewText = loaded.text
-            } else if let html = loaded.sanitizedHtml {
-                previewText = await Task.detached(priority: .userInitiated) { stripBasicHTML(html) }.value
-            } else {
-                previewText = "—"
-            }
-            guard epoch == model.epoch, !model.concealed, !Task.isCancelled else { return }
             detail = loaded
-            plainPreview = previewText
             let accounts = Array(Set(([loaded.summary.senderAccount].compactMap { $0 } + loaded.summary.to + loaded.cc + loaded.bcc)
                 .filter(validMessageAccount)))
             let resolved: [String: String] = await withTaskGroup(of: (String, String)?.self) { group in
@@ -1324,7 +1322,6 @@ struct EmailComposeSheet: View {
 
     @Environment(SessionModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.openURL) private var openURL
     @FocusState private var focusedField: RecipientField?
     @State private var workspace: UInt64?
     @State private var fromChoices: [String] = []
@@ -1711,10 +1708,7 @@ struct EmailComposeSheet: View {
                             .accessibilityIdentifier("email.compose.preview")
                             .listRowSeparator(.hidden)
                     } else if case .success(let html) = markdownResult {
-                        MailHTMLView(
-                            html: html,
-                            allowRemoteImages: false
-                        ) { url in openURL(url) }
+                        MailHTMLView(html: html)
                             .frame(maxWidth: .infinity, minHeight: 260, idealHeight: 280)
                             .accessibilityIdentifier("email.compose.preview")
                             .listRowSeparator(.hidden)

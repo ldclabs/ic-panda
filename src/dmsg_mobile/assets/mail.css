@@ -1,0 +1,59 @@
+/* Only the client supplies styles. The core strips sender CSS and normalizes
+   explicit layout tables to role="presentation". */
+body { margin:0; line-height:1.55; overflow-wrap:anywhere; background:transparent }
+h1,h2,h3,h4,h5,h6 { margin:1em 0 .45em; line-height:1.3; font-weight:600 }
+h1 { font-size:1.35em }
+h2 { font-size:1.18em }
+h3 { font-size:1.05em }
+p,ul,ol,blockquote,pre,table { margin:.65em 0 }
+:is(body,td,th,li,blockquote)>:first-child { margin-top:0 }
+:is(body,td,th,li,blockquote)>:last-child { margin-bottom:0 }
+ul,ol { padding-inline-start:var(--list-indent,1.6em) }
+li { margin:.15em 0 }
+blockquote { border-inline-start:3px solid var(--line); padding-inline-start:.85em; margin-inline:0; color:var(--muted) }
+code { font-family:ui-monospace,monospace; font-size:.9em; background:var(--fill); padding:.12em .35em; border-radius:.25em }
+pre { background:var(--fill); border:1px solid var(--line); border-radius:var(--radius); padding:.75em; overflow-x:auto; white-space:pre-wrap }
+pre code { background:none; padding:0 }
+hr { border:0; border-top:1px solid var(--line); margin:1em 0 }
+img { max-width:100%; height:auto }
+.dmsg-blocked-img:empty { display:none }
+a[href] { color:var(--link); text-underline-offset:.16em }
+a:focus-visible { outline:2px solid var(--link); outline-offset:1px }
+table { border-collapse:collapse; width:100%; font:inherit }
+th,td { border:1px solid var(--line); padding:.38em .55em; text-align:start; vertical-align:top }
+th { background:var(--fill); font-weight:600 }
+
+/* Match only the wrapper's own rows. A grid with headings or multiple
+   rows and columns keeps its cells even inside another layout table. */
+table:is(
+    [role="presentation"],
+    :not(:has(>thead, >*>tr>th)):is(:has(table), :not(:has(>*>tr+tr)), :not(:has(>*>tr>td+td)))
+) {
+    display:block;
+    margin:0;
+    &+table { margin-block-start:.8em }
+    &>:is(thead,tbody,tfoot) { display:block }
+    &>*>tr { display:flex; flex-wrap:wrap; gap:.5em .65em }
+    &>*>tr+tr { margin-block-start:.8em }
+    &>*>tr>:is(td,th) {
+        display:block;
+        min-width:0;
+        max-width:100%;
+        padding:0;
+        border:0;
+        background:none;
+    }
+    &>*>tr>:only-child { width:100% }
+    &>*>tr>td:empty { display:none }
+    &>*>tr>td>a[href]:only-child {
+        display:inline-block;
+        box-sizing:border-box;
+        max-width:100%;
+        padding:.55em .85em;
+        border-radius:var(--radius);
+        color:var(--link);
+        background:var(--fill);
+        text-decoration:none;
+        font-weight:600;
+    }
+}

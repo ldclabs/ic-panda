@@ -327,6 +327,11 @@ The small motion follows the desktop's seven verbs
   regular message to change its read state or file it. The reader groups addresses and
   transport details in the header, then shows the subject with the selectable body.
   The reader shows the expanded message's subject and collapsed sender previews in date order.
+  Simple HTML uses selectable text spans. Tables, preformatted text, ordered lists and
+  images use a WebView that grows with the body. It shares `../dmsg_mobile/assets/mail.css`
+  with iOS and takes colours, corners and text scale from the app. Body links show the
+  destination for confirmation before leaving the reader. The formatted-message button
+  also offers the first 16 distinct web destinations as native accessibility actions.
   Up and down in the reader's top bar follow the current mailbox list, including its search filter.
   The fixed bottom bar groups Trash, Archive or Restore, Reply and More and keeps Compose separate.
   Reply and filing actions apply to the expanded message.

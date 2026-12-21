@@ -7,6 +7,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EmailModelsTest {
+    @Test fun emptyLayoutKeepsPlainAlternativeAndPermittedImagesAreRenderable() {
+        val empty = parseEmailDetail(Json.parseToJsonElement(
+            """{"summary":{"email_id":"i"},"text":"Plain body","sanitized_html":"<div>&nbsp;<span></span></div>"}"""
+        ))
+        assertEquals(null, empty.sanitizedHtml)
+        assertEquals("Plain body", empty.text)
+        assertFalse(empty.contactImagesAllowed)
+        val permitted = parseEmailDetail(Json.parseToJsonElement(
+            """{"summary":{"email_id":"i"},"contact_images_allowed":true,"sanitized_html":"<img src=\"https://images.example.test/invite\">"}"""
+        ))
+        assertTrue(permitted.contactImagesAllowed)
+        assertTrue(permitted.sanitizedHtml != null)
+    }
+
     @Test fun replyKeepsTheAuthorAndSendingIdentityAcrossFolders() {
         val inbox = EmailSummary("a", source = "smtp_inbound", from = "Leila <leila@example.test>",
             mailFrom = "bounce@service.test", rcptTo = "team-71+review@dmsg.net", to = listOf("me@dmsg.net"))

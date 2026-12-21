@@ -79,6 +79,9 @@ The diagnosis behind it is the 2026-11-23 UI quality review.
   Filing, reply and more actions share one bottom toolbar group, with Compose at the trailing edge.
   The reader shows the expanded message's subject above chronological, expandable sender previews.
   Reply, attachments and message actions belong to the expanded message.
+  The reader fits sanitized HTML to the message row and keeps a separate full-screen view.
+  Both use the bundled `../dmsg_mobile/assets/mail.css` with native colours and Dynamic Type.
+  A link opens a confirmation showing its destination before leaving the reader.
 - Contacts uses localized alphabetical sections while browsing and keeps search results in
   relevance order. The contact card puts the portrait, name and available actions above
   email addresses. Each address opens a draft and has its own inbox settings. Contact

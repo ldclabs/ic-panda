@@ -1056,7 +1056,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
 
             if (detail.blockedRemoteImages > 0 && !allowRemoteImages) {
                 Notice(text = str(R.string.email_remote_images_blocked)) {
-                    TextButton(onClick = { allowRemoteImages = true; showHtml = true; client.email.loadDetail(emailId, true) }) {
+                    TextButton(onClick = { allowRemoteImages = true; client.email.loadDetail(emailId, true) }) {
                         Text(str(R.string.email_load_remote_once))
                     }
                 }
@@ -1072,10 +1072,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                     )
                 } else {
                     val html = detail.sanitizedHtml?.takeIf(String::isNotBlank)
-                    val readable = remember(detail.text, html) {
-                        detail.text.ifBlank { html?.let { androidx.core.text.HtmlCompat.fromHtml(it,
-                            androidx.core.text.HtmlCompat.FROM_HTML_MODE_COMPACT).toString().trim() }.orEmpty() }
-                    }
+                    val readable = detail.text
                     if (html != null) {
                         InlineMailHtml(
                             html = html,
@@ -1085,7 +1082,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                             allowRemoteImages = allowRemoteImages || detail.contactImagesAllowed,
                             embeddedWebView = !showHtml,
                         )
-                        TextButton(onClick = { showHtml = true }) { Text(str(R.string.mail_formatted)) }
+                        FormattedMailButton(html, client) { showHtml = true }
                         if (showHtml) MailHtmlReader(subject.orEmpty(), html, allowRemoteImages || detail.contactImagesAllowed, client) { showHtml = false }
                     } else if (readable.isNotBlank()) {
                         SelectionContainer {

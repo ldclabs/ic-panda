@@ -98,6 +98,7 @@ final class MailContactUITests: XCTestCase {
         XCTAssertFalse(app.buttons["email.previous"].isEnabled)
         let sent = app.buttons["email.thread.mail-out"]
         XCTAssertTrue(sent.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.webViews.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "revised notes")).firstMatch.waitForExistence(timeout: 8))
         capture(app, "thread-reader")
         app.buttons["email.thread.more"].tap()
         XCTAssertTrue(app.buttons["email.thread.mail-history-2"].exists)
@@ -427,23 +428,70 @@ final class MailContactUITests: XCTestCase {
         XCTAssertEqual(to.value as? String, "mira@studio.example")
     }
 
+    func testInvitationLayout() {
+        for (language, options, name) in [
+            ("en", [String](), "invite-en"),
+            ("zh-Hans", ["--ui-dark"], "invite-zh-dark"),
+            ("ar", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"], "invite-ar-ax")
+        ] {
+            let app = launch(language, extra: options + ["--ui-mail-invitation"])
+            app.buttons["email.row.mail-in"].tap()
+            let join = app.webViews.links["Join with Google Meet"].firstMatch
+            XCTAssertTrue(join.waitForExistence(timeout: 10))
+            XCTAssertFalse(app.staticTexts["Plain invitation fallback"].exists)
+            for _ in 0..<3 where !join.isHittable { app.swipeUp() }
+            capture(app, name + "-inline")
+            if language == "en" {
+                join.tap()
+                let dialog = app.alerts["meet.example.test"]
+                XCTAssertTrue(dialog.waitForExistence(timeout: 4))
+                XCTAssertTrue(dialog.staticTexts["https://meet.example.test/weekly"].exists)
+                capture(app, "invite-link-confirmation")
+                dialog.buttons["Cancel"].tap()
+                XCTAssertTrue(join.isHittable)
+            }
+            let formatted = app.buttons["email.formatted"]
+            for _ in 0..<4 where !formatted.isHittable { app.swipeUp() }
+            XCTAssertTrue(formatted.isHittable)
+            formatted.tap()
+            // The same link is also in the underlying list. Wait for the sheet's document.
+            let full = app.descendants(matching: .any)["email.formatted.body"].firstMatch
+            let fullJoin = full.links["Join with Google Meet"].firstMatch
+            XCTAssertTrue(fullJoin.waitForExistence(timeout: 12), app.debugDescription)
+            XCTAssertTrue(fullJoin.isHittable)
+            capture(app, name + "-full")
+            app.terminate()
+        }
+    }
+
     func testFormattedMailAndNativeAttachmentExport() {
         let app = launch()
         app.buttons["email.row.mail-in"].tap()
-        let formatted = app.buttons["View formatted message"]
+        let formatted = app.buttons["email.formatted"]
         for _ in 0..<3 where !formatted.isHittable { app.swipeUp() }
         formatted.tap()
+        XCTAssertTrue(app.buttons["email.formatted.close"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.webViews.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "revised notes")).firstMatch.waitForExistence(timeout: 7))
         capture(app, "11-formatted-en")
-        app.buttons["Close"].firstMatch.tap()
+        app.buttons["email.formatted.close"].tap()
+        XCTAssertTrue(app.buttons["email.formatted.close"].waitForNonExistence(timeout: 5))
         let file = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "notes.txt")).firstMatch
         for _ in 0..<4 where !file.isHittable { app.swipeUp() }
         file.tap()
         let picker = app.otherElements["Browse View (Picker)"]
-        XCTAssertTrue(picker.waitForExistence(timeout: 8))
+        XCTAssertTrue(picker.waitForExistence(timeout: 20))
         let filename = app.textFields.matching(NSPredicate(format: "value BEGINSWITH %@", "notes")).firstMatch
+        // Files can restore the last folder before installing its Save As bar.
+        // Re-select the local location and still require the proposed file name.
+        if !filename.waitForExistence(timeout: 5), picker.buttons["Browse"].isHittable {
+            picker.buttons["Browse"].tap()
+            let local = app.staticTexts["On My iPhone"].firstMatch
+            XCTAssertTrue(local.waitForExistence(timeout: 5))
+            local.tap()
+        }
+        XCTAssertTrue(filename.waitForExistence(timeout: 10), app.debugDescription)
         capture(app, "12-save-attachment-en")
-        XCTAssertTrue(filename.waitForExistence(timeout: 8), app.debugDescription)
+        picker.swipeDown()
     }
 
     func testKeyPublicationAndAliasCreationLimit() {

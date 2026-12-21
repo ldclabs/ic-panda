@@ -89,7 +89,19 @@ final class EmailAndContactsModelsTests: XCTestCase {
         XCTAssertEqual(detail.summary.spoofWarnings[1].kind, "dmarc_failed")
         XCTAssertEqual(detail.cc, ["cc@example.com"])
         XCTAssertEqual(detail.blockedRemoteImages, 2)
+        XCTAssertFalse(detail.contactImagesAllowed)
         XCTAssertEqual(detail.emailKeyGen, 3)
+    }
+
+    func testReaderKeepsPlainAlternativeWhenSanitizationLeavesOnlySpacers() throws {
+        let empty = #"{"summary":{"email_id":"i"},"text":"Plain body","sanitized_html":"<div>&nbsp;<span></span></div>"}"#
+        let detail = try decoder.decode(EmailDetailData.self, from: Data(empty.utf8))
+        XCTAssertNil(detail.sanitizedHtml)
+        XCTAssertEqual(detail.text, "Plain body")
+        let image = #"{"summary":{"email_id":"i"},"contact_images_allowed":true,"sanitized_html":"<img src=\"https://images.example.test/invite\">"}"#
+        let permitted = try decoder.decode(EmailDetailData.self, from: Data(image.utf8))
+        XCTAssertTrue(permitted.contactImagesAllowed)
+        XCTAssertNotNil(permitted.sanitizedHtml)
     }
 
     func testScreenerStatusDecodesTtlMsFromCoreWireFormat() throws {

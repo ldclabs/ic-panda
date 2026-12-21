@@ -149,11 +149,25 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
         try snapshot(["inbox": 1, "inbox_unread": await mailbox.read ? 0 : 1, "archive": 0, "screener": 1, "sent": 2, "trash": 0])
     }
     override func emailScreenerStatus() async throws -> ObjectSnapshot { try snapshot(["used_count": 1, "max_count": 50, "max_bytes": 26214400]) }
-    override func emailGet(emailId: String, allowRemoteImages: Bool) async throws -> ObjectSnapshot {
+    override func emailGetForReader(emailId: String, allowRemoteImages: Bool) async throws -> ObjectSnapshot {
         if ProcessInfo.processInfo.arguments.contains("--ui-mail-slow-first-read"), await mailbox.beginDetailRead() {
             try await Task.sleep(for: .seconds(30))
         }
         guard let summary = await summaries().first(where: { $0["email_id"] as? String == emailId }) else { throw MobileError.Failure(code: "NOT_FOUND") }
+        if ProcessInfo.processInfo.arguments.contains("--ui-mail-invitation") {
+            let html = """
+            <table role="presentation"><tr><td><table><tr><td>
+            <table role="presentation"><tr><td><a href="https://meet.example.test/weekly" rel="noopener noreferrer" target="_blank">Join with Google Meet</a></td></tr>
+            <tr><td><strong>When</strong><br>Friday, 14:00 – 15:00</td></tr>
+            <tr><td><strong>Agenda</strong><ul><li>Review designs</li><li>Confirm next steps</li></ul></td></tr>
+            <tr><td><a href="https://calendar.example.test/yes" target="_blank">Yes</a></td>
+            <td><a href="https://calendar.example.test/no" target="_blank">No</a></td>
+            <td><a href="https://calendar.example.test/maybe" target="_blank">Maybe</a></td></tr></table>
+            <table><tr><th>Time</th><th>Topic</th></tr><tr><td>14:00</td><td>Design review</td></tr></table>
+            </td></tr></table></td></tr></table>
+            """
+            return try snapshot(["summary": summary, "sanitized_html": html, "text": "Plain invitation fallback"])
+        }
         return try snapshot(["summary": summary, "sanitized_html": "<p>The revised notes are ready for <b>review</b>.</p>", "message_id": "<review@studio.example>",
                              "cc": ["team@studio.example"], "text": "The revised notes are ready for review.",
                              "attachments": [["filename": "notes.txt", "content_type": "text/plain", "size": 5,

@@ -348,9 +348,11 @@ dMsg 联系人采用“**端到端加密主真相源 + 最小运行投影**”�
 - **零 C 依赖 HTML 严格白名单净化（`sanitize_email_html`）与语义富文本渲染（`render_email_markdown`）**：
   - 写作端默认纯文本，可按封显式切换语义 Markdown 富文本（`ComposeEmailInput.body_format = "markdown"`）；纯 Rust 核心通过 `render_email_markdown` 将 Markdown 转换为严格落入上述 HTML 白名单的语义 HTML（无 `<style>`、无内联样式、无原始 HTML 注入、无自动远端图片），同时保留纯文本原文以生成 `multipart/alternative` 与 `dmsg-email/1` / `PQMail/1` 双体；
   - 彻底丢弃 `<script>`、`<style>`、`<iframe>`、`<object>`、`<embed>`、`<noscript>`、`<svg>`、`<math>`、`<template>`、`<head>` 及其内部内容；
-  - 仅保留安全结构与排版标签及极少结构属性（`colspan`、`rowspan`、`ol` 的数字 `start` 属性、`title`），剥离所有 `on*` 事件属性、`style` 及 `javascript:`/`vbscript:`/`data:` URI；
+  - 过滤用 `hidden`、内联 `display:none`、`visibility:hidden` 或零高度加裁剪显式隐藏的预览内容。表格的 `role="none"` 和 `role="presentation"` 统一保留为 `role="presentation"`，供阅读器区分排版和数据表格。其余结构属性包括 `colspan`、`rowspan`、`ol` 的数字 `start` 和 `title`。剥离所有 `on*` 事件属性、`style` 及 `javascript:`/`vbscript:`/`data:` URI；
   - 所有超链接强制附加 `rel="noopener noreferrer" target="_blank"`；所有允许渲染的图片强制附加 `loading="lazy" referrerpolicy="no-referrer"`；
   - 默认拦截一切远程 `http://`/`https://` 图片并统计 `blocked_remote_images`，由界面提示用户按需单次加载，防止外部追踪像素泄露阅读时间与真实 IP。
+- 桌面阅读器将正文中的网页链接改写为当前沙箱文档内的片段标识。点击或键盘激活后，客户端只查找当前邮件的目标地址，显示实际域名和完整网址，用户确认后才交给系统浏览器。正文 iframe 禁用脚本，保持独立来源。
+- iOS 和 Android 在阅读页直接展示净化后的排版，并保留全屏阅读入口。两端的网页视图禁用 JavaScript，共用随应用打包的样式来区分排版表格、数据表和链接。点击网页链接后，先展示实际域名和网址供确认。仅在用户允许本封邮件加载图片，或核心确认符合已保存的联系人规则时，才允许加载远程 HTTPS 图片。
 - **头部伪造与 PQMail 完整性预警（`detect_spoof_warnings` 与 `open_pqmail_mime_message`）**：自动检测国际化域名 Punycode 仿冒（`PunycodeDomain`，`xn--`）、显示名内嵌与真实地址不一致的邮箱（`DisplayNameMismatch`）、`DMARC` 校验失败（`DmarcFailed`）、外层 SMTP `From` 与已签名 `PQMailManifest.from` 不一致（`OuterFromMismatch`），以及被中间收件人重加密转发的隐蔽转发迹象（`ResealedForwardDetected`）。
 - **隔离的 `PQMail-AI/1` 渲染**：客户端以独立徽标标示 `delegated_agent` / `automated` 发件归属，将机器可读 `structured_parts` 放入明确标注为不可信的独立卡片，绝不将正文自然语言或 `intent_hint` 视作可执行权限。
 

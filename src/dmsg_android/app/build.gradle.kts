@@ -112,6 +112,7 @@ android {
         }
     }
     testBuildType = instrumentationType
+    sourceSets.getByName("main").assets.directories.add("../../dmsg_mobile/assets")
     if (testBuildType == "qa") sourceSets.getByName("androidTest").java.directories.add("src/androidTestQa/java")
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

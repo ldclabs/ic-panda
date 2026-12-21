@@ -524,7 +524,13 @@ fun parseEmailDetail(value: JsonElement): EmailDetail {
         messageId = row.text("message_id"),
         inReplyTo = row.text("in_reply_to"),
         text = row.text("text").orEmpty(),
-        sanitizedHtml = row.text("sanitized_html"),
+        // Core escapes tag attributes. Empty tables and blocked image spacers
+        // should leave the plain-text alternative visible.
+        sanitizedHtml = row.text("sanitized_html")?.takeIf { html ->
+            "<img " in html || html.splitToSequence('>').any { part ->
+                part.substringBefore('<').replace("&nbsp;", "").any { !it.isWhitespace() && it != '\u200b' && it != '\ufeff' }
+            }
+        },
         contactImagesAllowed = row.flag("contact_images_allowed"),
         blockedRemoteImages = (row.unsigned("blocked_remote_images") ?: 0uL).toInt(),
         attachments = attachments,

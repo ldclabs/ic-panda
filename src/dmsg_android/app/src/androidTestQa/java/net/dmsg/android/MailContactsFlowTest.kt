@@ -1,6 +1,7 @@
 package net.dmsg.android
 
 import android.graphics.Bitmap
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -59,13 +60,16 @@ class MailContactsFlowTest {
         android.os.ParcelFileDescriptor.AutoCloseInputStream(ins.uiAutomation.executeShellCommand("cp ${file.absolutePath} $gallery/$name.png")).use { it.readBytes() }
     }
 
-    private fun checkFormattedView(needle: String, shot: String) {
+    private fun reader(): android.webkit.WebView? {
         fun findReader(view: android.view.View): android.webkit.WebView? = when (view) {
             is android.webkit.WebView -> view
             is android.view.ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { findReader(view.getChildAt(it)) }
             else -> null
         }
-        fun reader() = android.view.inspector.WindowInspector.getGlobalWindowViews().firstNotNullOfOrNull(::findReader)
+        return android.view.inspector.WindowInspector.getGlobalWindowViews().firstNotNullOfOrNull(::findReader)
+    }
+
+    private fun checkFormattedView(needle: String, shot: String) {
         compose.waitUntil(10_000) { compose.runOnUiThread { reader()?.progress == 100 } }
         val painted = java.util.concurrent.atomic.AtomicBoolean()
         compose.runOnUiThread {
@@ -546,6 +550,73 @@ class MailContactsFlowTest {
         compose.runOnIdle { client.email.keyPublication.fail(client.email.keyPublication.begin(false), "OFFLINE") }
         compose.onNodeWithText(str(R.string.mail_key_unconfirmed)).performScrollTo().assertIsDisplayed()
         capture("alias-limit-key-offline")
+    }
+
+    @Test fun invitationLayout() {
+        prepare()
+        val invitation = message.copy(sanitizedHtml = """
+            <table role="presentation"><tr><td><table><tr><td>
+            <table role="presentation"><tr><td><a href="https://meet.example.test/weekly" rel="noopener noreferrer" target="_blank">Join with Google Meet</a></td></tr>
+            <tr><td><strong>When</strong><br>Friday, 14:00 – 15:00</td></tr>
+            <tr><td><strong>Agenda</strong><ul><li>Review designs</li><li>Confirm next steps</li></ul></td></tr>
+            <tr><td><a href="https://calendar.example.test/yes" target="_blank">Yes</a></td>
+            <td><a href="https://calendar.example.test/no" target="_blank">No</a></td>
+            <td><a href="https://calendar.example.test/maybe" target="_blank">Maybe</a></td></tr></table>
+            <table><tr><th>Time</th><th>Topic</th></tr><tr><td>14:00</td><td>Design review</td></tr></table>
+            </td></tr></table></td></tr></table>
+        """.trimIndent(), text = "Plain invitation fallback")
+        route("email", summary.emailId)
+        compose.runOnIdle { client.email.detail.accept(client.email.detail.begin(false), invitation) }
+        compose.onNodeWithText("Plain invitation fallback").assertDoesNotExist()
+        checkFormattedView("Join with Google Meet", "invite-inline")
+        compose.onNodeWithTag("mail-inline-formatted-body").assertIsDisplayed()
+        compose.runOnUiThread {
+            val web = checkNotNull(reader())
+            assertFalse(web.settings.javaScriptEnabled)
+            assertTrue(web.settings.blockNetworkLoads)
+            assertFalse(web.settings.allowContentAccess)
+            assertFalse(web.settings.allowFileAccess)
+            assertFalse("The reader should scroll the invitation with its subject", web.canScrollVertically(1))
+        }
+        if (arguments.getString("language", "en") == "en") {
+            val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+            // WebView exposes its links as virtual accessibility descendants.
+            fun awaitNode(matches: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo {
+                fun find(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+                    if (matches(node)) return node
+                    return (0 until node.childCount).firstNotNullOfOrNull { node.getChild(it)?.let(::find) }
+                }
+                var found: AccessibilityNodeInfo? = null
+                compose.waitUntil(5_000) {
+                    found = automation.rootInActiveWindow?.let(::find)
+                    found != null
+                }
+                return checkNotNull(found)
+            }
+            val link = awaitNode {
+                it.isClickable && (it.text ?: it.contentDescription)?.contains("Join with Google Meet") == true
+            }
+            val bounds = android.graphics.Rect().also(link::getBoundsInScreen)
+            val origin = IntArray(2)
+            compose.runOnUiThread { checkNotNull(reader()).getLocationOnScreen(origin) }
+            compose.onNodeWithTag("mail-inline-formatted-body").performTouchInput {
+                click(androidx.compose.ui.geometry.Offset(bounds.exactCenterX() - origin[0], bounds.exactCenterY() - origin[1]))
+            }
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("meet.example.test").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("https://meet.example.test/weekly").assertIsDisplayed()
+            capture("invite-confirm")
+            compose.onNodeWithText(str(R.string.text_cancel_998b9c4)).performClick()
+            compose.onNodeWithText(str(R.string.mail_formatted)).performScrollTo()
+            val label = "Join with Google Meet · meet.example.test"
+            val button = awaitNode { node -> node.actionList.any { it.label == label } }
+            assertTrue(button.performAction(button.actionList.single { it.label == label }.id))
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("meet.example.test").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("https://meet.example.test/weekly").assertIsDisplayed()
+            compose.onNodeWithText(str(R.string.text_cancel_998b9c4)).performClick()
+        }
+        compose.onNodeWithText(str(R.string.mail_formatted)).performScrollTo().performClick()
+        compose.onNodeWithTag("mail-formatted-body").assertIsDisplayed()
+        checkFormattedView("Design review", "invite-full")
     }
 
     @Test fun richTextPreviewKeepsNumberedListsAndCodeBlocks() {
