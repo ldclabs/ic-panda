@@ -53,10 +53,16 @@ struct Seen {
 /// A single owner recovery scan per wake. A wake during a pass leaves one permit.
 pub(crate) async fn deliveries(daemon: Arc<Daemon>) {
     use dmsg_client::hold::Unlocked;
+    let mut due = None;
     loop {
+        // A pass says when the next message may go; the long wait only covers
+        // a lost wakeup.
+        let wait = due.take().map_or(READ, |at: u64| {
+            Duration::from_millis(at.saturating_sub(dmsg_client::now_ms())).clamp(TICK, READ)
+        });
         tokio::select! {
             _ = daemon.deliveries.notified() => {},
-            _ = tokio::time::sleep(RETRY), if daemon.automatic_sync() => {},
+            _ = tokio::time::sleep(wait), if daemon.automatic_sync() => {},
         }
         if daemon.stopping() || !daemon.automatic_sync() || daemon.local_mode().await {
             continue;
@@ -98,6 +104,7 @@ pub(crate) async fn deliveries(daemon: Arc<Daemon>) {
         })
         .await;
         d.note_result("channel/recovery", &result);
+        due = result.ok().and_then(|pass| pass.due);
     }
 }
 

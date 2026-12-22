@@ -1,54 +1,41 @@
 //! Resolve one conversation from account-local headers without opening message bodies.
+use super::index::Header;
 use super::*;
 
 impl Client {
     /// Oldest first. Only ordinary mail participates; a screener decision or trash move
     /// applies to the selected message independently of any claimed reply headers.
     pub fn email_thread(&self, email_id: &str) -> Result<Vec<EmailMessageSummary>> {
-        self.migrate_email_cache()?;
-        let mut rows = Vec::new();
-        let mut members: BTreeMap<String, Vec<usize>> = BTreeMap::new();
-        let mut start = None;
-        for key in self.workspace.store.sealed_keys(EMAIL_ITEM_PREFIX)? {
-            let Ok(Some(item)) = self.load_cached_email(&key[EMAIL_ITEM_PREFIX.len()..]) else {
-                continue;
-            };
-            if !matches!(item.summary.folder.as_str(), "inbox" | "sent" | "archive") {
-                continue;
-            }
-            let index = rows.len();
-            if item.summary.email_id == email_id {
-                start = Some(index);
-            }
-            let links = item.thread_links();
-            for link in &links {
-                members.entry(link.clone()).or_default().push(index);
-            }
-            rows.push((item.summary, links));
-        }
-
-        let mut pending: Vec<_> = start.into_iter().collect();
-        let mut visited = BTreeSet::new();
-        while let Some(index) = pending.pop() {
-            if visited.insert(index) {
-                for link in &rows[index].1 {
-                    pending.extend(members.remove(link).into_iter().flatten());
+        self.with_headers(|rows| {
+            let mut members: BTreeMap<&str, Vec<&Header>> = BTreeMap::new();
+            for row in rows.values() {
+                if matches!(row.summary.folder.as_str(), "inbox" | "sent" | "archive") {
+                    for link in &row.links {
+                        members.entry(link).or_default().push(row);
+                    }
                 }
             }
-        }
-        let mut messages: Vec<_> = rows
-            .into_iter()
-            .enumerate()
-            .filter(|(index, _)| visited.contains(index))
-            .map(|(_, (summary, _))| summary)
-            .collect();
-        messages.sort_by(|a, b| a.date_ms.cmp(&b.date_ms).then(a.email_id.cmp(&b.email_id)));
-        Ok(messages)
+            let mut pending: Vec<_> = rows
+                .get(email_id)
+                .filter(|row| matches!(row.summary.folder.as_str(), "inbox" | "sent" | "archive"))
+                .into_iter()
+                .collect();
+            let mut found = BTreeMap::new();
+            while let Some(row) = pending.pop() {
+                let s = &row.summary;
+                if found.insert((s.date_ms, &s.email_id), s).is_none() {
+                    for link in &row.links {
+                        pending.extend(members.remove(link.as_str()).into_iter().flatten());
+                    }
+                }
+            }
+            found.into_values().cloned().collect()
+        })
     }
 }
 
 impl CachedEmailItem {
-    fn thread_links(&self) -> Vec<String> {
+    pub(super) fn thread_links(&self) -> Vec<String> {
         let mut links = vec![format!("dmsg:{}", wire_email_id(&self.summary.email_id))];
         if let Some(id) = self
             .summary

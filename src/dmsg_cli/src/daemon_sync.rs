@@ -60,6 +60,7 @@ pub(super) async fn run(daemon: Arc<Daemon>) {
             let resumed = daemon.sync_resumed.swap(false, Ordering::Relaxed);
             if resumed {
                 let _ = dmsg_client::sync::retry_early(&client, RetryCause::Unlock);
+                daemon.wake_outgoing();
             }
             let now = now_ms();
             let session = client.session_state();

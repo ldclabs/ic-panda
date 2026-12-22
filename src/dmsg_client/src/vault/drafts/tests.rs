@@ -25,7 +25,7 @@ fn incomplete_draft_is_encrypted_and_survives_lock_restart_in_its_account() {
     let dir = TempDir::new();
     let mut c = testing::unlocked(&dir.0, false, None);
     let input = draft();
-    assert!(c.checkpoint_vault_draft(&input).unwrap());
+    assert_eq!(c.checkpoint_vault_draft(&input), Ok(DraftSave::Saved));
     assert!(c.vault_list(&Filter::default()).unwrap().is_empty());
     let path = dir
         .0
@@ -89,8 +89,8 @@ fn stale_writes_cannot_overwrite_or_revive_finished_drafts() {
     let mut next = old.clone();
     next.revision = 2;
     next.form = r#"{"title":"latest"}"#.into();
-    assert!(c.checkpoint_vault_draft(&next).unwrap());
-    assert!(!c.checkpoint_vault_draft(&old).unwrap());
+    assert_eq!(c.checkpoint_vault_draft(&next), Ok(DraftSave::Saved));
+    assert_eq!(c.checkpoint_vault_draft(&old), Ok(DraftSave::Stale));
     assert_eq!(c.vault_drafts().unwrap()[0].form, next.form);
     next.form = "{}".into();
     assert!(matches!(
@@ -99,7 +99,7 @@ fn stale_writes_cannot_overwrite_or_revive_finished_drafts() {
     ));
     c.discard_vault_draft(&next.id).unwrap();
     next.revision += 1;
-    assert!(!c.checkpoint_vault_draft(&next).unwrap());
+    assert_eq!(c.checkpoint_vault_draft(&next), Ok(DraftSave::Consumed));
     assert!(c.vault_drafts().unwrap().is_empty());
 }
 
@@ -119,7 +119,7 @@ fn failed_save_retains_input_and_success_is_consumed_and_idempotent() {
     assert_eq!(first.revision, again.revision);
     assert!(c.vault_drafts().unwrap().is_empty());
     assert_eq!(c.vault_list(&Filter::default()).unwrap().len(), 1);
-    assert!(!c.checkpoint_vault_draft(&input).unwrap());
+    assert_eq!(c.checkpoint_vault_draft(&input), Ok(DraftSave::Consumed));
     assert!(
         c.commit_vault_draft(&input, "note", &changes("Different"))
             .is_err()

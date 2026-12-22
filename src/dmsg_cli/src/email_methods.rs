@@ -10,7 +10,7 @@ use dmsg_client::email::{
     ComposeEmailInput, decide_screener, decide_screener_batch, email_settings, empty_sent,
     empty_trash, ensure_and_publish_email_key, get_email, manage_email_alias, manage_email_domain,
     manage_email_domain_member, mark_email, mark_emails_batch, outbound_status,
-    render_email_markdown, screener_status, send_email, sync_emails, update_email_settings,
+    render_email_markdown, screener_status, send_email, update_email_settings,
 };
 use dmsg_client::hold::{Hold, Unlocked};
 use dmsg_types::{Error, Result};
@@ -48,8 +48,7 @@ pub(crate) const METHODS: [&str; 25] = [
 /// The events a method's success announces to connected desktop windows.
 pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
     match method {
-        "email/sync"
-        | "email/send"
+        "email/send"
         | "email/mark"
         | "email/mark_batch"
         | "email/screener_decide"
@@ -90,7 +89,9 @@ impl Daemon {
         match method {
             "email/list" => {
                 let folder = optional(params, "folder", text)?;
-                hold.with(|c| Ok(to_json(&c.emails_list(folder.as_deref())?)))
+                // Views ask for as many rows as they show.
+                let limit = optional(params, "limit", number::<usize>)?.unwrap_or(usize::MAX);
+                hold.with(|c| Ok(to_json(&c.emails_list(folder.as_deref(), limit)?)))
                     .await
             }
             "email/counts" => hold.with(|c| Ok(to_json(&c.email_counts()?))).await,
@@ -133,7 +134,7 @@ impl Daemon {
                 })
                 .await
             }
-            "email/sync" => sync_emails(&hold).await,
+            "email/sync" => self.refresh_mail().await,
             "email/render_markdown" => {
                 let body = optional(params, "text", text)?.unwrap_or_default();
                 Ok(serde_json::json!({ "html": render_email_markdown(&body)? }))
@@ -146,14 +147,19 @@ impl Daemon {
             }
             "email/send" => {
                 let input: ComposeEmailInput = parse(params, "input")?;
-                send_email(&hold, input).await
+                let sent = send_email(&hold, input).await;
+                // The Sent copy goes to the other devices, also after an unknown outcome.
+                self.mailbox.wake();
+                sent
             }
             "email/mark" => {
                 let email_id = text(params, "email_id")?;
                 let folder = optional(params, "folder", text)?;
                 let read = params["read"].as_bool();
                 let starred = params["starred"].as_bool();
-                mark_email(&hold, &email_id, folder.as_deref(), read, starred).await
+                let marked = mark_email(&hold, &email_id, folder.as_deref(), read, starred).await?;
+                self.mailbox.wake();
+                Ok(marked)
             }
             "email/mark_batch" => {
                 let email_ids = optional_string_vec(params, "email_ids")?
@@ -161,9 +167,10 @@ impl Daemon {
                 let folder = optional(params, "folder", text)?;
                 let read = params["read"].as_bool();
                 let starred = params["starred"].as_bool();
-                Ok(to_json(
-                    &mark_emails_batch(&hold, &email_ids, folder.as_deref(), read, starred).await?,
-                ))
+                let report =
+                    mark_emails_batch(&hold, &email_ids, folder.as_deref(), read, starred).await?;
+                self.mailbox.wake();
+                Ok(to_json(&report))
             }
             "email/screener_decide" => {
                 let email_id = text(params, "email_id")?;

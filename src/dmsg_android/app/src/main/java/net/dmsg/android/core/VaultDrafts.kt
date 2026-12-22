@@ -91,8 +91,8 @@ class VaultDrafts(private val client: ClientController) {
 
     private fun write(input: VaultDraftInput) {
         client.perform({ core -> core.checkpointVaultDraft(input) }, key = "vault:draft:" + input.id,
-            replace = true, serial = turn, quiet = true, refreshSession = false, debounceMs = 200L, onError = client::showError) { accepted ->
-            if (!accepted) finished(input.id)
+            replace = true, serial = turn, quiet = true, refreshSession = false, debounceMs = 200L, onError = client::showError) { result ->
+            if (result != DraftState.SAVED) finished(input.id)
             else acknowledge(input)
         }
     }
@@ -135,7 +135,7 @@ class VaultDrafts(private val client: ClientController) {
         loading = true
         val inputs = pending().filterNot { it.id in recovered }
         client.perform({ core ->
-            val closed = inputs.filterNot { core.checkpointVaultDraft(it) }.map { it.id }.toSet()
+            val closed = inputs.filter { core.checkpointVaultDraft(it) != DraftState.SAVED }.map { it.id }.toSet()
             val values = core.vaultDrafts().decode().jsonArray.map { value ->
                 val row = value.objectValue()
                 val input = VaultDraftInput(row.required("id"), row.text("item_id"), row.text("base_revision"), row.requiredUnsigned("revision"), row.required("form"), row.requiredFlag("active"))

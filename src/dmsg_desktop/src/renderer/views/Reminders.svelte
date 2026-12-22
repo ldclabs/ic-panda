@@ -11,9 +11,11 @@
   import Dialog from '../components/Dialog.svelte'
   import NoticeSetup from './NoticeSetup.svelte'
   import ReminderRow from './reminders/ReminderRow.svelte'
+  import PendingRows from './pending/PendingRows.svelte'
+  import type { PendingRow } from './pending/pending'
   import { localeDir } from '../../shared/locales'
   import { buttonClass, iconButtonClass, menuContentClass, menuItemClass } from '../components/ui'
-  import { call, errorText, single } from '../rpc'
+  import { call, errorText, onChange, single } from '../rpc'
   import { locale, t } from '../i18n/index.svelte'
   import { nextStep, openAccounts, unlocking } from '../shell/session'
   import { tomorrowMorning, validTimeZone } from '../../shared/notification-time'
@@ -67,6 +69,18 @@
   }
   const reload = single(async () => load())
 
+  // What this device still has to send, beside what others wait for.
+  let pending = $state<PendingRow[]>([])
+  const loadPending = single(async () => {
+    const session = status?.session
+    if (status?.state !== 'unlocked' || !status.draft_checkpoints) { pending = []; return }
+    try {
+      const rows = await call<PendingRow[]>('pending/list', { session })
+      if (alive && session === status?.session) pending = rows
+    } catch (cause) { if (alive && session === status?.session) error = errorText(cause) }
+  })
+  $effect(() => { void status?.session; void status?.state; untrack(() => { pending = []; void loadPending() }) })
+
   $effect(() => {
     void context
     untrack(() => {
@@ -87,7 +101,8 @@
 
   onMount(() => {
     const off = window.dmsg.onEvent((event) => { if (event.type === 'notifications/changed') void reload() })
-    return () => { alive = false; generation++; off() }
+    const offPending = onChange(['email/changed', 'channel/changed', 'contacts/changed'], loadPending)
+    return () => { alive = false; generation++; off(); offPending() }
   })
 
   async function open(item: NoticeItem) {
@@ -154,6 +169,12 @@
       {#if error}<Notice failure={error} tone="danger">{error}</Notice><div><button class={buttonClass('secondary','sm')} disabled={loading || busy} onclick={() => reload()}>{t('retry')}</button></div>{/if}
       {#if step}<Notice icon="lock">{t('reminderUnlockHint')}{#snippet action()}<button class={buttonClass('secondary','sm')} disabled={$unlocking} onclick={step.run}>{t(step.label)}</button>{/snippet}</Notice>{/if}
       {#if counts?.unverified}<div class="flex flex-wrap items-center gap-2 text-callout text-muted" role="status" data-testid="reminders-unverified"><span>{t('noticeVerifyHint')}</span></div>{/if}
+      {#if pending.length}
+        <section class="grid gap-2" aria-labelledby="pending-title" data-testid="pending-work">
+          <h2 id="pending-title" class="text-callout font-medium text-muted">{t('pendingWork')}</h2>
+          <PendingRows rows={pending} session={status.session} onChanged={loadPending} onFailed={cause => { if (alive) error = errorText(cause) }} {go} />
+        </section>
+      {/if}
       <ul class="divide-y divide-line" data-testid="reminders-list">
         {#each items as item (item.id)}
           <li class="flex items-start gap-1 rounded-lg pe-1 transition-colors duration-100 hover:bg-wash" data-testid="reminder-item">
@@ -168,7 +189,7 @@
           </li>
         {:else}
           {#if error}{:else if loading}<Placeholder testid="reminders-loading" />
-          {:else}<li role="status"><Empty icon="bell" title={t('reminderEmptyActions')} /></li>{/if}
+          {:else if !pending.length}<li role="status"><Empty icon="bell" title={t('reminderEmptyActions')} /></li>{/if}
         {/each}
       </ul>
       {#if cursor}<div><button class={buttonClass('secondary','sm')} disabled={loading || busy} onclick={() => load(true)}>{t('more')}</button></div>{/if}

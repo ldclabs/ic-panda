@@ -223,8 +223,6 @@ import net.dmsg.android.core.*
         if (state.session?.accountKind == "cloud") usage.valueOrNull()?.automation?.let { flags ->
             val ready = usage is ReadState.Ready && !state.working("account:mail-automation") && !state.working("account:clear-cache")
             Section(title = str(R.string.email_title)) {
-                SettingToggle(str(R.string.auto_send_mail), flags.send, { client.accountWorkspace.automation("send", it) }, enabled = ready)
-                SettingToggle(str(R.string.auto_replay_mail), flags.replay, { client.accountWorkspace.automation("replay", it) }, enabled = ready)
                 SettingToggle(str(R.string.auto_evict_mail), flags.evict, { client.accountWorkspace.automation("evict", it) }, enabled = ready)
             }
         }

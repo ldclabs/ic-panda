@@ -8,9 +8,20 @@ const ELIGIBLE: &str = "email-body-eligible:";
 const TOUCH: &str = "email-body-access:";
 const VERIFIED: &str = "email-body-verified:";
 const EVICTED: &str = "email-body-evicted:";
+/// An uploaded body to download ahead of its first reading, by arrival time.
+pub(super) const WANTED: &str = "email-body-wanted:";
 const MOBILE: bool = cfg!(any(target_os = "ios", target_os = "android"));
 const MAX_BYTES: u64 = if MOBILE { 256 } else { 512 } * 1024 * 1024;
 const MAX_COUNT: usize = if MOBILE { 1024 } else { 2048 };
+/// Larger bodies wait until the owner opens them.
+const PREFETCH_BYTES: u64 = 256 * 1024;
+/// Recent mail is always kept ready to read offline; older mail only while
+/// the budget has room.
+const RECENT_MS: u64 = 30 * 24 * 60 * 60 * 1000;
+/// Bodies evicted in one commit.
+const EVICTIONS: usize = 16;
+/// Bodies downloaded side by side.
+const DOWNLOADS: usize = 3;
 
 struct Inventory {
     count: usize,
@@ -24,10 +35,33 @@ impl Client {
     }
 
     pub(super) fn remove_body_index(&self, id: &str) -> Result<()> {
-        for prefix in [TOUCH, EVICTED, VERIFIED, ELIGIBLE] {
+        for prefix in [TOUCH, EVICTED, VERIFIED, ELIGIBLE, WANTED] {
             self.workspace.delete_private(&format!("{prefix}{id}"))?;
         }
         Ok(())
+    }
+
+    pub(super) fn want_email_body(&self, id: &str, stored_at: u64, bytes: u64) -> Result<()> {
+        if bytes > PREFETCH_BYTES {
+            return Ok(());
+        }
+        self.workspace
+            .put_private(self.keys()?, &format!("{WANTED}{id}"), &stored_at)
+    }
+
+    /// Whether to download a waiting body now, newest first.
+    fn prefetches(&self, id: &str, stored_at: u64, now: u64) -> Result<bool> {
+        let Some(item) = self.load_cached_email(id)?.filter(|item| !item.body_cached) else {
+            return Ok(false);
+        };
+        // Without another device's index only the body can name the message.
+        if (item.summary.subject.is_empty() && item.summary.snippet.is_empty())
+            || stored_at.saturating_add(RECENT_MS) > now
+        {
+            return Ok(true);
+        }
+        let (count, bytes) = self.workspace.store.sealed_usage(EMAIL_BODY_PREFIX)?;
+        Ok(count < MAX_COUNT as u64 && bytes < MAX_BYTES)
     }
 
     // Moving a self-sent copy changes its LDK context. Re-seal all its side records.
@@ -230,6 +264,7 @@ impl Client {
         Ok((access, id.to_owned(), size, marker))
     }
 
+    /// Evict one copy, inside the caller's commit.
     fn evict_body(&self, row: &Candidate) -> Result<bool> {
         let (_, id, size, _) = row;
         // Recheck the source, recency and authorization after each yield.
@@ -245,20 +280,18 @@ impl Client {
             return Ok(false);
         }
         item.body_cached = false;
-        self.workspace.store.atomic(|store| {
-            for prefix in [
-                EMAIL_BODY_PREFIX,
-                PQMAIL_BODY_PREFIX,
-                TOUCH,
-                VERIFIED,
-                ELIGIBLE,
-            ] {
-                store.delete_sealed(&format!("{prefix}{id}"))?;
-            }
-            self.workspace
-                .put_private(self.keys()?, &format!("{EVICTED}{id}"), &true)?;
-            self.save_cached_email(&item)
-        })?;
+        for prefix in [
+            EMAIL_BODY_PREFIX,
+            PQMAIL_BODY_PREFIX,
+            TOUCH,
+            VERIFIED,
+            ELIGIBLE,
+        ] {
+            self.workspace.delete_private(&format!("{prefix}{id}"))?;
+        }
+        self.workspace
+            .put_private(self.keys()?, &format!("{EVICTED}{id}"), &true)?;
+        self.save_cached_email(&item)?;
         Ok(true)
     }
 
@@ -330,31 +363,88 @@ pub(crate) async fn trim<H: crate::hold::Hold>(
         tokio::task::yield_now().await;
     }
     rows.sort_unstable();
-    for row in rows {
+    for chunk in rows.chunks(EVICTIONS) {
         if !manual && count <= MAX_COUNT && bytes <= MAX_BYTES {
             break;
         }
-        let deleted = h
+        // One commit per chunk; other requests take their turn in between.
+        let done = h
             .with(|c| {
                 if c.email_body_generation() != generation
                     || (!manual && !c.mail_automation()?.evict)
                 {
-                    return Ok(None);
+                    return Ok(true);
                 }
-                c.evict_body(&row).map(Some)
+                let (left_count, left_bytes) = c.workspace.store.atomic(|_| {
+                    let (mut count, mut bytes) = (count, bytes);
+                    for row in chunk {
+                        if !manual && count <= MAX_COUNT && bytes <= MAX_BYTES {
+                            break;
+                        }
+                        if c.evict_body(row)? {
+                            count -= 1;
+                            bytes = bytes.saturating_sub(row.2);
+                        }
+                    }
+                    Ok((count, bytes))
+                })?;
+                (count, bytes) = (left_count, left_bytes);
+                Ok(false)
             })
             .await?;
-        match deleted {
-            None => break,
-            Some(true) => {
-                count -= 1;
-                bytes = bytes.saturating_sub(row.2);
-            }
-            Some(false) => {}
+        if done {
+            break;
         }
         tokio::task::yield_now().await;
     }
     Ok(())
+}
+
+/// Download waiting bodies, newest first. One the relay refuses is left to its
+/// first reading, which shows the reason.
+pub(super) async fn prefetch<H: crate::hold::Hold>(
+    h: &crate::hold::Unlocked<'_, H>,
+) -> Result<super::lanes::MailPass> {
+    use crate::hold::Hold;
+    let mut pass = super::lanes::MailPass::default();
+    let mut wanted = h
+        .with(|c| c.workspace.readable::<u64>(c.keys()?, WANTED))
+        .await?;
+    wanted.sort_unstable_by_key(|(_, stored_at)| std::cmp::Reverse(*stored_at));
+    for group in wanted.chunks(DOWNLOADS) {
+        let results =
+            futures_util::future::try_join_all(group.iter().map(|(name, stored_at)| async move {
+                let id = &name[WANTED.len()..];
+                let result = if h.with(|c| c.prefetches(id, *stored_at, now_ms())).await? {
+                    Box::pin(operations::load_body(h, id)).await
+                } else {
+                    Ok(false)
+                };
+                match &result {
+                    Err(error) if crate::retry::ends_pass(error) => {}
+                    _ => h.with(|c| c.workspace.delete_private(name)).await?,
+                }
+                Ok::<_, Error>(result)
+            }))
+            .await?;
+        for result in results {
+            match result {
+                Ok(loaded) => pass.changed |= loaded,
+                Err(error) if crate::retry::ends_pass(&error) => {
+                    let wait = crate::retry::Retry::of(&error).delay(4);
+                    pass.wait(now_ms().saturating_add(wait));
+                }
+                Err(_) => {}
+            }
+        }
+        if pass.due.is_some() {
+            break;
+        }
+    }
+    if pass.changed {
+        let _ = trim(h, false, None).await;
+    }
+    Ok(pass)
 }
 
 #[cfg(test)]

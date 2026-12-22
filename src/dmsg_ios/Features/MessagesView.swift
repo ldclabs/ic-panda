@@ -14,26 +14,15 @@ struct MessagesView: View {
     @State private var confirmingBatchDelete = false
     private var emailFolder: EmailFolderKind { model.route.emailFolder }
     @State private var emails: [EmailSummaryData] = []
-    private struct QueuedEmail: Decodable, Identifiable {
-        let id: String
-        let subject: String
-        let state: String
-        let canCancel: Bool
-        let canResume: Bool
-        let canEdit: Bool?
-        let kind: String?
-        let folder: String?
-        let remoteFolder: String?
-        let emailId: String?
-        let error: String?
-    }
-    @State private var queued: [QueuedEmail] = []
+    @State private var queued: [PendingItem] = []
     @State private var showPaused = false
-    @State private var updatingQueue = false
     @State private var screenerDisplay = DisplayLoad()
     @State private var emailScreener: ScreenerStatusData?
     @State private var loadedEmailKey: EmailListKey?
     @State private var emailRead = 0
+    private static let emailPage: UInt32 = 100
+    @State private var emailLimit = Self.emailPage
+    @State private var moreEmails = false
     @State private var emailSyncFailed = false
     @State private var emptyingTrash = false
     private var emailListKey: EmailListKey {
@@ -498,55 +487,6 @@ struct MessagesView: View {
         } catch { if epoch == model.epoch { model.report(error) } }
     }
 
-    private func queueAction(_ row: QueuedEmail, _ action: String) async {
-        guard !updatingQueue, let engine = model.engine else { return }
-        let epoch = model.epoch
-        updatingQueue = true
-        defer { updatingQueue = false }
-        do {
-            if action == "edit" { try await model.mailEditor.returnToDraft(row.id, model: model) }
-            else if action == "cancel" { try await engine.emailCancelQueued(id: row.id) }
-            else { try await engine.emailJobAction(id: row.id, action: action) }
-            guard epoch == model.epoch, model.unlocked, !model.concealed else { return }
-            await loadEmails(syncRemote: false)
-            if epoch == model.epoch && (action == "resume" || action == "retry_change") { model.requestEmailSync() }
-        } catch { if epoch == model.epoch { model.report(error) } }
-    }
-
-    private func queuedRow(_ row: QueuedEmail) -> some View {
-        VStack(alignment: .leading) {
-            Text(verbatim: row.subject).font(.body)
-            if row.state == "paused" { Text("Paused").font(.footnote) }
-            if row.error == "VERSION_CONFLICT" { Text("Conflicting version").font(.footnote) }
-            else if row.error == "AUTH_REQUIRED" { HStack { Text("Sign in"); Text("Waiting to sync") }.font(.footnote) }
-            else if let code = row.error {
-                Text(CoreErrorMessage.message(MobileError.Failure(code: code))).font(.footnote)
-            } else if row.state != "paused" { Text("Waiting to sync").font(.footnote) }
-            if row.kind == "mark" {
-                if let id = row.emailId { Text(verbatim: String(id.prefix(12)) + "…").font(.footnote.monospaced()).accessibilityLabel(Text(verbatim: id)) }
-                if let remote = EmailFolderKind(rawValue: row.remoteFolder ?? ""),
-                   let target = EmailFolderKind(rawValue: row.folder ?? "") {
-                    HStack { Text(remote.title); Image(systemName: "arrow.forward"); Text(target.title) }.font(.footnote)
-                }
-                Button("Keep remote version") { Task { await queueAction(row, "keep_remote") } }
-                Button("Retry") { Task { await queueAction(row, "retry_change") } }
-            } else {
-                if row.canEdit == true {
-                    Button("Edit") { Task { await queueAction(row, "edit") } }
-                }
-                if row.canResume {
-                    Button("Resume") { Task { await queueAction(row, "resume") } }
-                }
-                if row.state != "paused" && row.state != "rejected" && row.state != "partial_success" {
-                    Button("Pause") { Task { await queueAction(row, "pause") } }
-                }
-                if row.canCancel {
-                    Button("Cancel", role: .destructive) { Task { await queueAction(row, "cancel") } }
-                }
-            }
-        }.buttonStyle(.borderless).disabled(updatingQueue)
-    }
-
     @ViewBuilder private var emailRows: some View {
         let current = loadedEmailKey == emailListKey
         let shown = visibleEmails
@@ -554,18 +494,15 @@ struct MessagesView: View {
             Button("Empty Trash", role: .destructive) { confirmingEmptyTrash = true }
                 .accessibilityIdentifier("email.empty-trash")
         }
-        if let pending = model.emailCounts?.pendingMarks, pending > 0 {
-            if (model.emailCounts?.conflictingMarks ?? 0) > 0 {
-                NoticeBar(text: CoreErrorMessage.message(MobileError.Failure(code: "VERSION_CONFLICT")))
-            }
-            LabeledContent("Waiting to sync", value: pending.formatted())
+        if let counts = model.emailCounts, case let waiting = counts.pendingMarks ?? 0, waiting > (counts.conflictingMarks ?? 0) {
+            LabeledContent("Waiting to sync", value: (waiting - (counts.conflictingMarks ?? 0)).formatted())
         }
         if current && trimmedQuery.isEmpty && (emailFolder == .sent || emailFolder == .inbox) {
             if queued.contains(where: { $0.state == "paused" }) {
                 Toggle("Paused", isOn: $showPaused)
             }
             ForEach(queued.filter { showPaused || $0.state != "paused" }) { row in
-                queuedRow(row)
+                PendingWorkRow(item: row) { await loadEmails(syncRemote: false) }
             }
         }
         if emailFolder == .screener, let pool = emailScreener {
@@ -684,6 +621,13 @@ struct MessagesView: View {
                     }
                 }
                 .compactObjectRow()
+            }
+            if moreEmails {
+                LoadMoreRow(working: loadingEmails, trigger: emails.count) {
+                    guard moreEmails, !loadingEmails else { return }
+                    emailLimit += Self.emailPage
+                    await loadEmails(syncRemote: false)
+                }
             }
         }
     }
@@ -822,6 +766,7 @@ struct MessagesView: View {
         let scope = emailListKey
         do {
             let snap = try await engine.emailMarkBatch(emailIds: ids, folder: folder, read: read, starred: starred)
+            model.requestMailWork()
             let report: EmailBatchReportData = try model.decode(snap)
             guard scope.epoch == model.epoch, !model.concealed else { return }
             if folder != nil, let current = model.route.message,
@@ -870,7 +815,6 @@ struct MessagesView: View {
 
     private func markEmail(_ item: EmailSummaryData, folder: String? = nil, read: Bool? = nil) async {
         guard let engine = model.mailContactsEngine, markingEmails.insert(item.id).inserted else { return }
-        defer { markingEmails.remove(item.id) }
         let epoch = model.epoch
         let targetFolder = (folder == "inbox" && item.outgoing) ? "sent" : folder
         if let targetFolder, targetFolder != emailFolder.rawValue {
@@ -884,7 +828,12 @@ struct MessagesView: View {
             }
         }
         do {
-            _ = try await engine.emailMark(emailId: item.id, folder: folder, read: read, starred: nil)
+            // The mark commits locally; what follows must not swallow the next one.
+            do {
+                defer { markingEmails.remove(item.id) }
+                _ = try await engine.emailMark(emailId: item.id, folder: folder, read: read, starred: nil)
+            }
+            model.requestMailWork()
             guard model.epoch == epoch, !model.concealed else { return }
             if folder != nil, model.route.message == "email:" + item.id { model.route.message = nil }
             await loadEmails(syncRemote: false)
@@ -902,12 +851,11 @@ struct MessagesView: View {
         let epoch = model.epoch
         var shouldReload = loadedEmailKey != emailListKey || emailFailed
         do {
-            struct SyncReport: Decodable { let changed: Bool? }
-            let snap = try await engine.emailsSync()
+            // Pulling to refresh runs all of the mailbox, also with automatic sync off.
+            let changed = try await model.receiveMail(engine, everything: true)
             guard epoch == model.epoch, mode == .email, !Task.isCancelled else { return }
             emailSyncFailed = false
-            let report: SyncReport? = try? model.decode(snap)
-            if report?.changed != false { shouldReload = true }
+            if changed { shouldReload = true }
             if model.uiTesting, let status = try? await engine.emailScreenerStatus(), epoch == model.epoch, !Task.isCancelled {
                 emailScreener = try? model.decode(status)
             }
@@ -926,6 +874,10 @@ struct MessagesView: View {
         if syncRemote { await synchronizeMail(); return }
         let key = emailListKey
         guard key.visible, let engine = model.mailContactsEngine else { return }
+        if let shown = loadedEmailKey, shown.folder != key.folder || shown.query != key.query || shown.epoch != key.epoch {
+            emailLimit = Self.emailPage
+        }
+        let limit = emailLimit
         emailRead += 1
         let request = emailRead
         loadingEmails = true
@@ -933,25 +885,26 @@ struct MessagesView: View {
         do {
             let items: [EmailSummaryData]
             if key.query.isEmpty {
-                items = try await model.decodeInBackground(try await engine.emailsList(folder: key.folder.rawValue))
+                items = try await model.decodeInBackground(try await engine.emailsList(folder: key.folder.rawValue, limit: limit + 1))
             } else {
                 let hits: [EmailSearchHitData] = try await model.decodeInBackground(
-                    try await engine.emailsSearch(query: key.query, folder: key.folder.rawValue, limit: 100))
+                    try await engine.emailsSearch(query: key.query, folder: key.folder.rawValue, limit: limit + 1))
                 items = hits.map(\.summary)
             }
             guard key == emailListKey, request == emailRead, !Task.isCancelled else { return }
             model.people.request(items.compactMap(\.correspondentAccount), model: model)
-            emails = items
-            emailSelection.formIntersection(items.filter(\.selectable).map(\.id))
+            moreEmails = items.count > Int(limit)
+            emails = Array(items.prefix(Int(limit)))
+            emailSelection.formIntersection(emails.filter(\.selectable).map(\.id))
             loadedEmailKey = key
             emailFailed = false
             let counts: EmailCountsData = try model.decode(try await engine.emailCounts())
             guard key == emailListKey, request == emailRead, !Task.isCancelled else { return }
             model.emailCounts = counts
-            if let core = model.engine, !model.uiTesting {
-                let rows: [QueuedEmail] = try model.decode(try await core.emailOutbox())
-                guard key == emailListKey, request == emailRead, !Task.isCancelled else { return }
-                queued = rows
+            let rows = try await model.pendingWork().filter { $0.kind == .mail || $0.kind == .mark }
+            guard key == emailListKey, request == emailRead, !Task.isCancelled else { return }
+            queued = rows
+            if model.engine != nil, !model.uiTesting {
                 if emailFolder == .screener {
                     await screenerDisplay.load(model, kind: "email-screener") { (pool: ScreenerStatusData) in
                         if key == emailListKey && request == emailRead { emailScreener = pool }

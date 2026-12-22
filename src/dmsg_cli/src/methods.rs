@@ -27,7 +27,7 @@ pub(crate) const METHODS: [&str; 114] = [
     "vault/draft_get",
     "channel/composer_get",
     "email/queue",
-    "email/outbox",
+    "pending/list",
     "email/cancel_queued",
     "vault/draft_list",
     "vault/draft_save",
@@ -197,7 +197,7 @@ impl Daemon {
                 | "email/job_action"
                 | "channel/composer_get"
                 | "vault/draft_get"
-                | "email/outbox"
+                | "pending/list"
                 | "email/cancel_queued"
                 | "vault/draft_list"
                 | "vault/draft_save"
@@ -235,22 +235,18 @@ impl Daemon {
                                 &text(params, "draft")?,
                                 number(params, "revision")?,
                             )?;
-                            if let Some(id) = result["id"].as_str() {
-                                self.notifications.request_mail(c.session_generation(), id);
-                            }
+                            self.mailbox.wake();
                             Ok(result)
                         }
-                        "email/outbox" => c.email_outbox(),
+                        "pending/list" => c.pending_work(),
                         "email/automation" => {
                             let flags = c.set_mail_automation(&text(params, "feature")?, parse(params, "enabled")?)?;
-                            if self.automatic_sync() { self.notifications.email.notify_one(); }
+                            self.mailbox.wake();
                             Ok(to_json(&flags))
                         }
                         "email/job_action" => {
-                            let action = text(params, "action")?;
-                            if let Some(token) = c.mail_job_action(&id()?, &action)? {
-                                self.notifications.request_mail(c.session_generation(), &token);
-                            }
+                            c.mail_job_action(&id()?, &text(params, "action")?)?;
+                            self.mailbox.wake();
                             Ok(Value::Null)
                         }
                         "email/cancel_queued" => {
@@ -258,19 +254,18 @@ impl Daemon {
                             Ok(Value::Null)
                         }
                         "email/editor_checkpoint_get" => Ok(to_json(&c.email_editor_checkpoint()?)),
-                        "email/editor_checkpoint_save" => {
-                            c.save_email_editor_checkpoint(
+                        "email/editor_checkpoint_save" => Ok(to_json(
+                            &c.save_email_editor_checkpoint(
                                 number(params, "revision")?,
                                 &text(params, "state")?,
-                            )?;
-                            Ok(Value::Null)
-                        }
+                            )?,
+                        )),
                         "vault/draft_list" => Ok(Value::Array(c.vault_drafts()?.into_iter().map(|d| json!({
                             "id":d.id,"item_id":d.item_id,"revision":d.revision,"active":d.active
                         })).collect())),
                         "vault/draft_get" => Ok(to_json(&c.vault_draft(&id()?)?)),
                         "vault/draft_save" => {
-                            Ok(c.checkpoint_vault_draft(&parse(params, "draft")?)?.into())
+                            Ok(to_json(&c.checkpoint_vault_draft(&parse(params, "draft")?)?))
                         }
                         "vault/draft_discard" => {
                             c.discard_vault_draft(&id()?)?;
@@ -287,13 +282,11 @@ impl Daemon {
                         "channel/composers" => Ok(Value::Array(c.message_composers()?.iter()
                             .map(|row| json!({"channel":row["channel"]})).collect())),
                         "channel/composer_get" => Ok(to_json(&c.message_composer(&id()?)?)),
-                        "channel/composer_save" => Ok(c
-                            .save_stamped_composer(
-                                &id()?,
-                                &parse(params, "draft")?,
-                                &parse(params, "stamp")?,
-                            )?
-                            .into()),
+                        "channel/composer_save" => Ok(to_json(&c.save_stamped_composer(
+                            &id()?,
+                            &parse(params, "draft")?,
+                            &parse(params, "stamp")?,
+                        )?)),
                         "channel/composer_queue" => {
                             let ids = c.queue_stamped_composer(
                                 &id()?,

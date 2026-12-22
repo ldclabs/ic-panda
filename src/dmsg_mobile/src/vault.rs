@@ -1,5 +1,6 @@
 use crate::{
-    MobileEngine, ObjectSnapshot, VaultDetail, VaultEdit, VaultItem, draft_lock, error::Result,
+    DraftState, MobileEngine, ObjectSnapshot, VaultDetail, VaultEdit, VaultItem, draft_lock,
+    error::Result,
 };
 use dmsg_client::vault::{Changes, Filter, Keep, Side, reading};
 use dmsg_types::{Error, ensure, ensure_valid};
@@ -93,7 +94,7 @@ impl MobileEngine {
         self.object(|c| Box::pin(async { c.vault_drafts() })).await
     }
 
-    pub async fn checkpoint_vault_draft(&self, draft: VaultDraftInput) -> Result<bool> {
+    pub async fn checkpoint_vault_draft(&self, draft: VaultDraftInput) -> Result<DraftState> {
         self.host
             .run(move |c| {
                 Box::pin(async move {
@@ -103,7 +104,7 @@ impl MobileEngine {
                         p.vault
                             .retain(|d| d.id != draft.id || d.revision > draft.revision)
                     })?;
-                    Ok(saved)
+                    Ok(saved.into())
                 })
             })
             .await

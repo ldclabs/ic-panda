@@ -673,3 +673,25 @@ pub fn channel_members(client: &mut Client, channel: &str, role: crate::channel_
         .keep_public_names(names.into_iter().collect())
         .unwrap();
 }
+
+/// Receive every page without running the lanes.
+#[cfg(test)]
+pub(crate) async fn receive_all<H: crate::hold::Hold>(
+    h: &H,
+) -> dmsg_types::Result<serde_json::Value> {
+    let mut report = crate::email::receive_mail(h).await?;
+    while report["more"] == true {
+        report = crate::email::receive_mail(h).await?;
+    }
+    Ok(report)
+}
+
+/// What a host does with a mail hint: receive everything, then run the lanes.
+#[cfg(test)]
+pub(crate) async fn sync_mail<H: crate::hold::Hold>(
+    h: &H,
+) -> dmsg_types::Result<serde_json::Value> {
+    let report = receive_all(h).await?;
+    crate::email::run_mail(h, true).await?;
+    Ok(report)
+}

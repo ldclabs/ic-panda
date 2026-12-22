@@ -7,6 +7,7 @@ use dmsg_client::{
     display::{self, Session},
     hold::{Hold, Unlocked},
     now_ms,
+    retry::{Retry, RetryCause},
 };
 use dmsg_types::{Error, Result, ensure_valid};
 use serde_json::{Value, json};
@@ -180,7 +181,7 @@ impl Snapshots {
             .lock()
             .expect("snapshots")
             .failed
-            .retain(|_, (_, code)| code != "NETWORK_UNAVAILABLE");
+            .retain(|_, (_, code)| !Retry::of_code(code).early(RetryCause::Network));
     }
 
     pub(crate) fn clear(&self) {
@@ -334,8 +335,12 @@ async fn worker(d: &Daemon) {
                     dmsg_client::diagnostic::Diagnostic::error(&error).emit();
                     let code = dmsg_client::error_code(&error);
                     let changed = q.failed.get(&r).is_none_or(|(_, old)| old != &code);
-                    q.failed
-                        .insert(r.clone(), (Instant::now() + Duration::from_secs(60), code));
+                    // The relay's own wait, or a minute.
+                    let wait = match Retry::of(&error) {
+                        Retry::Cooldown(wait) => Duration::from_millis(wait),
+                        _ => Duration::from_secs(60),
+                    };
+                    q.failed.insert(r.clone(), (Instant::now() + wait, code));
                     if changed {
                         d.emit("cache/changed", json!({"kind":r.kind.name()}));
                     }

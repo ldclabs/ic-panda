@@ -330,12 +330,17 @@
     <string name="mail_alias_year_full" formatted="false">"Batas pembuatan alias dalam 365 hari terakhir telah tercapai. Anda dapat membuat alias baru setelah salah satu pembuatan sebelumnya berada di luar periode ini. Memusnahkan alias tidak mengatur ulang batas ini."</string>
     <string name="mail_aliases_kept" formatted="false">"Alias yang disimpan"</string>
     <string name="mail_allow_future" formatted="false">"Selalu izinkan pengirim ini"</string>
+    <string name="mail_automation" formatted="false">"Pengiriman dan perubahan kotak surat"</string>
+    <string name="mail_automation_hint" formatted="false">"Jika nonaktif, pesan dan perubahan tetap di perangkat ini sampai Anda mengirimnya sendiri."</string>
     <string name="mail_check_sent" formatted="false">"Periksa Terkirim"</string>
     <string name="mail_checked_sent" formatted="false">"Saya sudah memeriksa Terkirim"</string>
     <string name="mail_choose_sender" formatted="false">"Pilih alamat pengirim yang tersedia."</string>
     <string name="mail_choose_vcard" formatted="false">"Pilih file"</string>
+    <string name="mail_damaged" formatted="false">"Pesan dalam antrean ini tidak dapat dibaca lagi. Hapus lalu tulis ulang."</string>
     <string name="mail_delegation" formatted="false">"Delegasi"</string>
     <string name="mail_delete_one" formatted="false">"Hapus email ini?"</string>
+    <string name="mail_dismiss" formatted="false">"Hentikan dan hapus"</string>
+    <string name="mail_dismiss_body" formatted="false">"Pesan mungkin sudah terkirim. Menghapusnya di sini tidak menariknya kembali."</string>
     <string name="mail_external_delivery" formatted="false">"Penerima eksternal menerima pesan ini melalui SMTP."</string>
     <string name="mail_file_limits" formatted="false">"File yang melebihi batas pesan dikirim sebagai tautan terenkripsi. Maksimum 100 MiB per file."</string>
     <string name="mail_format" formatted="false">"Format"</string>
@@ -352,6 +357,10 @@
     <string name="mail_paused" formatted="false">"Dijeda"</string>
     <string name="mail_policy_stale" formatted="false">"Pengaturan pengiriman atau penerimaan telah berubah. Coba kirim surat ini lagi. Jika masih gagal, Anda dan penerima perlu membuka kunci dMsg dan menyinkronkan sebelum mencoba lagi."</string>
     <string name="mail_pq_tls" formatted="false">"Wajibkan TLS pascakuantum"</string>
+    <string name="mail_reason_blocked" formatted="false">"Anda memblokir penerima ini."</string>
+    <string name="mail_reason_handle" formatted="false">"Nama penerima kini mengarah ke akun lain. Periksa penerima lalu kirim lagi."</string>
+    <string name="mail_reason_plan" formatted="false">"Cara pengiriman ke penerima ini berubah. Tinjau pesan lalu kirim lagi."</string>
+    <string name="mail_reason_reset" formatted="false">"Penerima mengatur ulang enkripsinya. Pastikan itu masih orangnya, lalu kirim lagi."</string>
     <string name="mail_recipient_hint" formatted="false">"@nama atau email"</string>
     <string name="mail_recipient_invalid" formatted="false">"Masukkan alamat email yang valid, @handle, atau ID akun."</string>
     <string name="mail_recipient_key_missing" formatted="false">"Penerima belum memublikasikan kunci Email dMsg."</string>
@@ -365,6 +374,7 @@
     <string name="mail_sender_addresses_unavailable" formatted="false">"Alamat pengirim lainnya tidak dapat dimuat."</string>
     <string name="mail_sender_required" formatted="false">"Pilih alamat email keluar di Pengirim, atau atur handle, alias, atau domain khusus di pengaturan Email."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_settle_sent" formatted="false">"Anggap terkirim"</string>
     <string name="mail_show" formatted="false">"Tunjukkan"</string>
     <string name="mail_skipped" formatted="false">"Dilewati"</string>
     <string name="mail_smtp" formatted="false">"SMTP masuk"</string>

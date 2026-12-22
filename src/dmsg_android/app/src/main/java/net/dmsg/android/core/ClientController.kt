@@ -425,6 +425,8 @@ class ClientController internal constructor(private val application: Application
                                 }
                                 // The read position goes last: a slow relay must not hold back the saves above.
                                 for (channel in pendingCursors) runCatching { handle.reportChannelCursor(channel, OperationToken()) }
+                                // What the person marked or sent in Mail; nothing else while leaving.
+                                runCatching { handle.emailsRun(false) }
                                 saved
                             }
                         }

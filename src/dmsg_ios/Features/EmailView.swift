@@ -1170,6 +1170,7 @@ private struct EmailDetailView: View {
             if !automaticallyMarked && !loaded.summary.read && loaded.summary.canMarkRead && loaded.summary.folder == "inbox" {
                 automaticallyMarked = true
                 _ = try await engine.emailMark(emailId: emailId, folder: nil, read: true, starred: nil)
+                model.requestMailWork()
                 guard epoch == model.epoch, !model.concealed, !Task.isCancelled else { return }
                 detail?.summary.read = true
                 await onChanged()
@@ -1193,9 +1194,13 @@ private struct EmailDetailView: View {
     private func mark(folder: String?, read: Bool?, starred: Bool?) async {
         guard let engine = model.mailContactsEngine, !busy else { return }
         busy = true
-        defer { busy = false }
         do {
-            _ = try await engine.emailMark(emailId: emailId, folder: folder, read: read, starred: starred)
+            // The mark commits locally; what follows must not swallow the next one.
+            do {
+                defer { busy = false }
+                _ = try await engine.emailMark(emailId: emailId, folder: folder, read: read, starred: starred)
+            }
+            model.requestMailWork()
             automaticallyMarked = true
             if folder != nil || read == false {
                 if model.route.message == "email:" + anchor { model.route.message = nil }
@@ -1928,7 +1933,7 @@ struct EmailComposeSheet: View {
                 guard workspace == model.viewGeneration, !model.concealed else { return }
                 model.notice = String(localized: "Waiting to sync")
                 model.emailRevision &+= 1
-                model.requestEmailSync()
+                model.requestMailWork()
                 return
             }
             guard workspace == model.viewGeneration, epoch == model.epoch, !model.concealed else { return }
@@ -1938,6 +1943,8 @@ struct EmailComposeSheet: View {
             guard epoch == model.epoch, !model.concealed else { draft.uncertain = false; return }
             submitted = true
             let sent = try await engine.emailSendJson(inputJson: try encodeEmailCompose(payload))
+            // The Sent copy follows by itself.
+            model.requestMailWork()
             // The mail went out and sits in Sent; name the dMsg recipients who refused it.
             guard workspace == model.viewGeneration else { return }
             model.mailEditor.edit(nil, id: draftKey, model: model)

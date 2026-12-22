@@ -158,7 +158,8 @@ impl Client {
             self.workspace
                 .put_private(keys, &format!("{EMAIL_ITEM_PREFIX}{id}"), &projection)
         })?;
-        self.search_cache.invalidate_emails();
+        self.email_index
+            .put(self.workspace.store.rollbacks(), id, Some(item));
         Ok(())
     }
 
@@ -254,7 +255,8 @@ impl Client {
             }
             Ok(())
         })?;
-        self.search_cache.invalidate_emails();
+        self.email_index
+            .put(self.workspace.store.rollbacks(), id, None);
         Ok(())
     }
 

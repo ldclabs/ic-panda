@@ -330,12 +330,17 @@
     <string name="mail_alias_year_full" formatted="false">"Had penciptaan alias dalam 365 hari lepas telah dicapai. Anda boleh mencipta alias lain apabila salah satu penciptaan terdahulu berada di luar tempoh ini. Memusnahkan alias tidak menetapkan semula had ini."</string>
     <string name="mail_aliases_kept" formatted="false">"Alias yang disimpan"</string>
     <string name="mail_allow_future" formatted="false">"Sentiasa benarkan penghantar ini"</string>
+    <string name="mail_automation" formatted="false">"Penghantaran dan perubahan peti mel"</string>
+    <string name="mail_automation_hint" formatted="false">"Apabila dimatikan, mesej dan perubahan kekal pada peranti ini sehingga anda menghantarnya sendiri."</string>
     <string name="mail_check_sent" formatted="false">"Semak e-mel dihantar"</string>
     <string name="mail_checked_sent" formatted="false">"Saya telah menyemak e-mel dihantar"</string>
     <string name="mail_choose_sender" formatted="false">"Pilih alamat penghantar yang tersedia."</string>
     <string name="mail_choose_vcard" formatted="false">"Pilih fail"</string>
+    <string name="mail_damaged" formatted="false">"Mesej dalam giliran ini tidak lagi boleh dibaca. Buang dan tulis semula."</string>
     <string name="mail_delegation" formatted="false">"Perwakilan"</string>
     <string name="mail_delete_one" formatted="false">"Padam e-mel ini?"</string>
+    <string name="mail_dismiss" formatted="false">"Henti dan buang"</string>
+    <string name="mail_dismiss_body" formatted="false">"Mesej mungkin sudah dihantar. Membuangnya di sini tidak menariknya balik."</string>
     <string name="mail_external_delivery" formatted="false">"Penerima luar menerima mesej ini melalui SMTP."</string>
     <string name="mail_file_limits" formatted="false">"Fail yang melebihi had mesej dihantar sebagai pautan disulitkan. Maksimum 100 MiB setiap fail."</string>
     <string name="mail_format" formatted="false">"Format"</string>
@@ -352,6 +357,10 @@
     <string name="mail_paused" formatted="false">"Dijeda"</string>
     <string name="mail_policy_stale" formatted="false">"Tetapan penghantaran atau penerimaan telah berubah. Cuba hantar surat ini semula. Jika masih gagal, anda dan penerima perlu membuka kunci dMsg dan menyegerakkan sebelum mencuba lagi."</string>
     <string name="mail_pq_tls" formatted="false">"Wajibkan TLS pascakuantum"</string>
+    <string name="mail_reason_blocked" formatted="false">"Anda telah menyekat penerima ini."</string>
+    <string name="mail_reason_handle" formatted="false">"Nama penerima kini menunjuk ke akaun lain. Semak penerima dan hantar semula."</string>
+    <string name="mail_reason_plan" formatted="false">"Cara penghantaran kepada penerima ini telah berubah. Semak mesej dan hantar semula."</string>
+    <string name="mail_reason_reset" formatted="false">"Penerima menetapkan semula penyulitan. Sahkan itu masih orangnya, kemudian hantar semula."</string>
     <string name="mail_recipient_hint" formatted="false">"@nama atau e-mel"</string>
     <string name="mail_recipient_invalid" formatted="false">"Masukkan alamat e-mel yang sah, @handle, atau ID akaun."</string>
     <string name="mail_recipient_key_missing" formatted="false">"Penerima belum menerbitkan kunci E-mel dMsg lagi."</string>
@@ -365,6 +374,7 @@
     <string name="mail_sender_addresses_unavailable" formatted="false">"Alamat pengirim lain tidak dapat dimuatkan."</string>
     <string name="mail_sender_required" formatted="false">"Pilih alamat e-mel keluar dalam Penghantar, atau sediakan handle, alias, atau domain tersuai dalam tetapan E-mel."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_settle_sent" formatted="false">"Anggap sudah dihantar"</string>
     <string name="mail_show" formatted="false">"Tunjukkan"</string>
     <string name="mail_skipped" formatted="false">"Dilangkau"</string>
     <string name="mail_smtp" formatted="false">"SMTP masuk"</string>

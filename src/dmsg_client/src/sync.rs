@@ -32,6 +32,8 @@ use crate::files::{FileManifest, MAX_FILE, Source, read_file};
 use crate::hold::Hold;
 use crate::migration::MIGRATION_PART;
 use crate::now_ms;
+use crate::retry::Retry;
+pub use crate::retry::RetryCause;
 use crate::store::{BLOCKED, LOCAL, ObjectRow, REPLACED, SYNCED};
 use crate::upload::{ChunkRef, UploadPlan, hex_id, random_hex};
 use dmsg_types::{AccountId, Error, Hash, Result, ensure, user::VaultWriteState};
@@ -218,40 +220,10 @@ impl LastSync {
     pub fn automatic_at(&self) -> u64 {
         match &self.error {
             None => self.at,
-            Some(code) => self
-                .retry_at
-                .unwrap_or_else(|| self.at.saturating_add(retry_delay(code, self.failures))),
-        }
-    }
-}
-
-/// Failures of the connection or the relay's moment, which pass by themselves.
-pub(crate) fn transient(code: &str) -> bool {
-    matches!(
-        code,
-        "UNAVAILABLE"
-            | "NETWORK_UNAVAILABLE"
-            | "EXECUTION_UNKNOWN"
-            | "RESULT_EXPIRED"
-            | "POLICY_STALE"
-    )
-}
-
-/// The pause before attempt `failures + 1`, without jitter. Anything but a
-/// transient failure waits long enough not to repeat its work needlessly.
-fn retry_delay(code: &str, failures: u32) -> u64 {
-    if transient(code) {
-        match failures {
-            0 | 1 => 5_000,
-            2 => 15_000,
-            3 => 30_000,
-            n => 60_000u64.saturating_mul(1 << (n - 4).min(3)).min(300_000),
-        }
-    } else {
-        match failures {
-            0 | 1 => 15 * 60_000,
-            2 => 30 * 60_000,
-            _ => 60 * 60_000,
+            Some(code) => self.retry_at.unwrap_or_else(|| {
+                self.at
+                    .saturating_add(Retry::of_code(code).delay(self.failures))
+            }),
         }
     }
 }
@@ -275,21 +247,17 @@ pub fn hint_is_news(client: &Client, cursor: Option<u64>) -> bool {
     cursor.is_none_or(|cursor| position(client).is_ok_and(|at| at < cursor))
 }
 
-/// What makes a waiting retry worth starting early.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum RetryCause {
-    /// The person unlocked: login and keys may be what the pass lacked.
-    Unlock,
-    /// The connection came back, which only helps a transient failure.
-    Network,
-}
-
-/// Bring a waiting automatic retry forward; a cooldown the relay asked for
-/// stays. Whether there was a retry to bring forward.
+/// Bring waiting automatic retries forward, of content sync, channel messages
+/// and mail; a cooldown the relay asked for stays. Whether there was a content
+/// sync to bring forward.
 ///
 /// # Errors
 /// Local storage errors.
 pub fn retry_early(client: &Client, cause: RetryCause) -> Result<bool> {
+    if client.keys.is_some() && !client.is_local() {
+        client.retry_mail_early(cause)?;
+        client.retry_messages_early(cause)?;
+    }
     let Some(mut last) = client.last_sync()? else {
         return Ok(false);
     };
@@ -297,11 +265,7 @@ pub fn retry_early(client: &Client, cause: RetryCause) -> Result<bool> {
     let Some(code) = last.error.as_deref() else {
         return Ok(false);
     };
-    let applies = match cause {
-        RetryCause::Unlock => code != "SYNC_BUSY",
-        RetryCause::Network => transient(code),
-    };
-    if !applies || last.automatic_at() <= now {
+    if !Retry::of_code(code).early(cause) || last.automatic_at() <= now {
         return Ok(false);
     }
     last.retry_at = Some(now);
@@ -1178,7 +1142,7 @@ pub async fn sync_observed<H: Hold>(
                 if let Some(delay) = crate::transport::retry_after(e) {
                     return now.saturating_add(delay);
                 }
-                let delay = retry_delay(&crate::error_code(e), failures);
+                let delay = Retry::of(e).delay(failures);
                 let jitter = delay * u64::from(crate::crypto::random_id()[0]) / 1280;
                 now.saturating_add(delay + jitter)
             });
@@ -1613,7 +1577,7 @@ async fn push<H: Hold>(h: &H) -> Result<(usize, usize)> {
             Err(error) if refuses_version(&error) => {
                 let code = crate::error_code(&error);
                 let attempts = held.get(&item).map_or(1, |hold| hold.attempts + 1);
-                let retry_at = now_ms().saturating_add(retry_delay(&code, attempts));
+                let retry_at = now_ms().saturating_add(Retry::of(&error).delay(attempts));
                 held.insert(
                     item,
                     HeldUpload {

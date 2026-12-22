@@ -330,12 +330,17 @@
     <string name="mail_alias_year_full" formatted="false">"La limite de création d’alias sur les 365 derniers jours est atteinte. Vous pourrez en créer un autre dès qu’une création antérieure sortira de cette période. Détruire un alias ne réinitialise pas cette limite."</string>
     <string name="mail_aliases_kept" formatted="false">"Alias conservés"</string>
     <string name="mail_allow_future" formatted="false">"Toujours autoriser cet expéditeur"</string>
+    <string name="mail_automation" formatted="false">"Envoi et modifications de la boîte"</string>
+    <string name="mail_automation_hint" formatted="false">"Si désactivé, messages et modifications restent sur cet appareil jusqu’à ce que vous les envoyiez."</string>
     <string name="mail_check_sent" formatted="false">"Voir les messages envoyés"</string>
     <string name="mail_checked_sent" formatted="false">"J’ai vérifié les messages envoyés"</string>
     <string name="mail_choose_sender" formatted="false">"Choisissez une adresse d’envoi disponible."</string>
     <string name="mail_choose_vcard" formatted="false">"Choisir un fichier"</string>
+    <string name="mail_damaged" formatted="false">"Ce message en attente n’est plus lisible. Retirez-le et réécrivez-le."</string>
     <string name="mail_delegation" formatted="false">"Délégation"</string>
     <string name="mail_delete_one" formatted="false">"Supprimer cet e-mail ?"</string>
+    <string name="mail_dismiss" formatted="false">"Arrêter et retirer"</string>
+    <string name="mail_dismiss_body" formatted="false">"Le message a peut-être déjà été remis. Le retirer ici ne le rappelle pas."</string>
     <string name="mail_external_delivery" formatted="false">"Les destinataires externes reçoivent ce message par SMTP."</string>
     <string name="mail_file_limits" formatted="false">"Les fichiers dépassant la limite du message sont envoyés par lien chiffré. Maximum de 100 Mio par fichier."</string>
     <string name="mail_format" formatted="false">"Format"</string>
@@ -352,6 +357,10 @@
     <string name="mail_paused" formatted="false">"En pause"</string>
     <string name="mail_policy_stale" formatted="false">"Les paramètres d’envoi ou de réception ont changé. Réessayez cette lettre. Si l’envoi échoue encore, le destinataire et vous devez déverrouiller dMsg et synchroniser avant de réessayer."</string>
     <string name="mail_pq_tls" formatted="false">"Exiger TLS post-quantique"</string>
+    <string name="mail_reason_blocked" formatted="false">"Vous avez bloqué ce destinataire."</string>
+    <string name="mail_reason_handle" formatted="false">"Le nom du destinataire désigne désormais un autre compte. Vérifiez le destinataire et renvoyez."</string>
+    <string name="mail_reason_plan" formatted="false">"La remise à ce destinataire a changé. Vérifiez le message et renvoyez-le."</string>
+    <string name="mail_reason_reset" formatted="false">"Le destinataire a réinitialisé son chiffrement. Vérifiez qu’il s’agit bien de lui, puis renvoyez."</string>
     <string name="mail_recipient_hint" formatted="false">"@identifiant ou adresse e-mail"</string>
     <string name="mail_recipient_invalid" formatted="false">"Saisissez une adresse e-mail valide, un @handle ou un identifiant de compte."</string>
     <string name="mail_recipient_key_missing" formatted="false">"Le destinataire n’a pas encore publié de clé de messagerie dMsg."</string>
@@ -365,6 +374,7 @@
     <string name="mail_sender_addresses_unavailable" formatted="false">"Impossible de charger les autres adresses d’expédition."</string>
     <string name="mail_sender_required" formatted="false">"Sélectionnez une adresse d’envoi dans Expéditeur, ou configurez un handle, un alias ou un domaine personnalisé dans les paramètres E-mail."</string>
     <string name="mail_sent_ok" formatted="false">"Message envoyé"</string>
+    <string name="mail_settle_sent" formatted="false">"Considérer comme envoyé"</string>
     <string name="mail_show" formatted="false">"Afficher"</string>
     <string name="mail_skipped" formatted="false">"Ignorés"</string>
     <string name="mail_smtp" formatted="false">"SMTP entrant"</string>

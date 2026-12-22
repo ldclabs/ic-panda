@@ -1092,6 +1092,8 @@
 	<string>Hindi pa kumpirmado ang paghahatid. Ang muling pagsubok ay gumagamit ng orihinal na ulat.</string>
 	<key>Delivery report</key>
 	<string>Ulat ng paghahatid</string>
+	<key>Delivery to this recipient has changed. Review the message and send again.</key>
+	<string>Nagbago ang paghahatid sa tatanggap na ito. Suriin ang mensahe at ipadala muli.</string>
 	<key>Dependencies on this device</key>
 	<string>Dependencies sa device na ito</string>
 	<key>Describe the issue</key>
@@ -2392,6 +2394,8 @@
 	<string>Payment card</string>
 	<key>Payments</key>
 	<string>Mga pagbabayad</string>
+	<key>Pending</key>
+	<string>Nakabinbin</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -3300,6 +3304,8 @@
 	<string>Hindi makapaghahatid ng email ang mga sender na hindi nakatutugon sa kinakailangang ito.</string>
 	<key>Sending</key>
 	<string>Nagpapadala</string>
+	<key>Sending and mailbox changes</key>
+	<string>Pagpapadala at mga pagbabago sa mailbox</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>Nagbago ang mga setting sa pagpapadala o pagtanggap. Subukang muli ang liham na ito. Kung mabigo pa rin, ikaw at ang tatanggap ay kailangang mag-unlock ng dMsg at mag-sync bago muling subukan.</string>
 	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
@@ -3508,6 +3514,8 @@
 	<string>Kailangang i-update ang status</string>
 	<key>Steps already taken stay. To undo the new device's enrollment, revoke it.</key>
 	<string>Mananatili ang mga hakbang na nagawa na. Para bawiin ang pagpapatala ng bagong device, bawiin ang device na iyon.</string>
+	<key>Stop and remove</key>
+	<string>Ihinto at alisin</string>
 	<key>Stop handover</key>
 	<string>Itigil ang pagpapasa</string>
 	<key>Stop this device's transfer</key>
@@ -3656,6 +3664,8 @@
 	<string>Hindi available ang lokal na binding key. Panatilihin ang workspace na ito at suriin ang iyong mga opsyon sa pagbawi bago ito i-lock.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>Ang kisame ng bayad ay mas mababa sa tantiya.</string>
+	<key>The message may already have been delivered. Removing it here does not recall it.</key>
+	<string>Maaaring naihatid na ang mensahe. Hindi ito mababawi kapag inalis dito.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
 	<string>Ang limitasyon sa mobile package ay 8 MiB. Sinusuri ng preview ang package bago mo piliin kung ano ang ii-import.</string>
 	<key>The network is taking longer than usual. Still waiting for confirmation; your setup progress is kept.</key>
@@ -3688,6 +3698,10 @@
 	<string>Na-save na ang passkey. Subukang muli para matapos ang pag-link sa account na ito; walang bagong passkey na gagawin.</string>
 	<key>The purchase could not be started. No payment request was sent to Apple.</key>
 	<string>Hindi masimulan ang pagbili. Walang kahilingan sa pagbabayad na ipinadala sa Apple.</string>
+	<key>The recipient reset their encryption. Confirm it is still them, then send again.</key>
+	<string>Ni-reset ng tatanggap ang encryption nila. Tiyaking sila pa rin ito, saka ipadala muli.</string>
+	<key>The recipient’s name now points to another account. Check the recipient and send again.</key>
+	<string>Nakaturo na sa ibang account ang pangalan ng tatanggap. Suriin ang tatanggap at ipadala muli.</string>
 	<key>The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter.</key>
 	<string>Kailangang i-update ang mga setting sa pagtanggap ng tatanggap. Hilingin sa kanilang i-unlock ang dMsg at mag-sync, saka subukang muli ang liham na ito.</string>
 	<key>The record changed. Refresh and review your edits before saving again.</key>
@@ -3838,6 +3852,8 @@
 	<string>Hindi nakarehistro sa dMsg ang passkey na ito. Pumili ng iba. Kung nabigo ang paggawa nito dati, alisin muna ang hindi nagamit na passkey sa password manager bago gumawa ng bago.</string>
 	<key>This profile is public. Do not include secrets or private contact information.</key>
 	<string>Pampubliko ang profile na ito. Huwag isama ang mga lihim o pribadong impormasyon sa pakikipag-ugnayan.</string>
+	<key>This queued message can no longer be read. Remove it and write it again.</key>
+	<string>Hindi na mabasa ang nakapilang mensaheng ito. Alisin ito at isulat muli.</string>
 	<key>This records that you checked the outcome manually. It does not mark the operation successful or run it again.</key>
 	<string>Itinatala nito na sinuri mo nang manu-mano ang kinalabasan. Hindi nito minarkahan ang operasyon na matagumpay o patakbuhin itong muli.</string>
 	<key>This reminder belongs to another account</key>
@@ -3922,6 +3938,8 @@
 	<string>Trash emptied</string>
 	<key>Trash is empty</key>
 	<string>Walang laman ang basura</string>
+	<key>Treat as sent</key>
+	<string>Ituring na naipadala</string>
 	<key>Try another name, handle or email.</key>
 	<string>Try another name, handle or email.</string>
 	<key>Try another subject, sender or keyword.</key>
@@ -4216,6 +4234,8 @@
 	<string>Maligayang pagbabalik.</string>
 	<key>What are you asking for?</key>
 	<string>Ano ang hinihingi mo?</string>
+	<key>When off, messages and changes stay on this device until you send them yourself.</key>
+	<string>Kapag naka-off, mananatili sa device na ito ang mga mensahe at pagbabago hanggang ikaw mismo ang magpadala.</string>
 	<key>Who is it for? (optional)</key>
 	<string>Para kanino? (opsyonal)</string>
 	<key>Who may contact you</key>
@@ -4258,6 +4278,8 @@
 	<string>Makikita ang mga nakaraang paalala sa Kamakailan.</string>
 	<key>You can start on this device without signing in.</key>
 	<string>Puwede kang magsimula sa device na ito nang hindi nagsa-sign in.</string>
+	<key>You have blocked this recipient.</key>
+	<string>Naka-block sa iyo ang tatanggap na ito.</string>
 	<key>You have read-only access to this channel.</key>
 	<string>May read-only access ka lang sa channel na ito.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

@@ -168,6 +168,9 @@ pub const PREFIXES: &[(&str, Class)] = &[
     ("email-mutation:v1:", Class::Stays),
     ("email-body-verified:", Class::Stays),
     ("email-body-evicted:", Class::Stays),
+    ("email-body-wanted:", Class::Stays),
+    ("email-draft:", Class::Stays),
+    ("email-index-job:", Class::Stays),
     ("pqmail-item:", Class::Stays),
     ("pqmail-body:", Class::Stays),
     ("pqmail-pin:", Class::Stays),
@@ -209,15 +212,17 @@ pub const PREFIXES: &[(&str, Class)] = &[
 ];
 
 /// Device-local singleton records, including sealed settings and retry state.
-pub const LOCAL_MAIL_RECORDS: &[&str] = &[
+pub const LOCAL_RECORDS: &[&str] = &[
     "contact-projection-retry",
+    "display-login",
     "email-automation",
     "email-editor:v1",
+    "email-editor:v2",
 ];
 
 /// Where record `key` goes.
 pub fn classify(key: &str) -> Class {
-    if LOCAL_MAIL_RECORDS.contains(&key) {
+    if LOCAL_RECORDS.contains(&key) {
         return Class::Stays;
     }
     PREFIXES

@@ -194,6 +194,9 @@ pub struct Workspace {
     pub meta: Meta,
 }
 
+/// Named records, and the name to continue after.
+type Page<T> = (Vec<(String, T)>, Option<String>);
+
 impl Workspace {
     /// Open the workspace at `path`, creating a new device if it is empty.
     ///
@@ -906,6 +909,55 @@ impl Workspace {
             .collect()
     }
 
+    /// At most `limit` records as [`Self::private_after`], with their names and
+    /// the name to continue after. A record that does not open is left out, so
+    /// one damaged row never hides the others or stops a queue.
+    ///
+    /// # Errors
+    /// Returns `Error::Unavailable` when storage fails.
+    pub(crate) fn readable_after<T: DeserializeOwned + Serialize>(
+        &self,
+        keys: &Keys,
+        prefix: &str,
+        after: &str,
+        limit: usize,
+    ) -> Result<Page<T>> {
+        let page = self.store.sealed_after(prefix, after, limit)?;
+        let next = (page.len() == limit)
+            .then(|| page.last().map(|(key, _)| key.clone()))
+            .flatten();
+        let mut rows = Vec::with_capacity(page.len());
+        for (key, sealed) in page {
+            match self
+                .open_record(keys, &key, &sealed)
+                .and_then(|bytes| decode_local(&bytes, MAX_PRIVATE))
+            {
+                Ok(value) => rows.push((key, value)),
+                Err(error) if unreadable(&error) => {
+                    crate::diagnostic::Diagnostic::new("client", "corrupt").emit();
+                }
+                Err(error) => return Err(error),
+            }
+        }
+        Ok((rows, next))
+    }
+
+    /// Every readable record under `prefix`, for the small local queues.
+    pub(crate) fn readable<T: DeserializeOwned + Serialize>(
+        &self,
+        keys: &Keys,
+        prefix: &str,
+    ) -> Result<Vec<(String, T)>> {
+        let mut rows = Vec::new();
+        let mut cursor = Some(String::new());
+        while let Some(after) = cursor {
+            let (page, next) = self.readable_after(keys, prefix, &after, 64)?;
+            rows.extend(page);
+            cursor = next;
+        }
+        Ok(rows)
+    }
+
     /// At most `limit` values as [`Self::private_after`], the last ones whose
     /// names sort before `before`, in name order.
     ///
@@ -949,6 +1001,18 @@ impl Workspace {
             capabilities,
         }
     }
+}
+
+/// A record that will not open here now or later: damaged, foreign or newer
+/// than this client. Storage failures and a locked workspace are not.
+pub(crate) fn unreadable(error: &Error) -> bool {
+    matches!(
+        error,
+        Error::IntegrityFailed
+            | Error::QuotaExceeded
+            | Error::UnsupportedProtocol
+            | Error::InvalidInput(_)
+    )
 }
 
 fn name_of(meta: &Meta) -> Result<String> {

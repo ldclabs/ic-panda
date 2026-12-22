@@ -1,9 +1,14 @@
 //! Native mailbox flags. A Sent entry can move to a new local key during self-delivery.
+use super::lanes::{MailPass, Requests};
 use super::*;
 use crate::hold::{Hold, Unlocked};
+use crate::retry::{Retry, ends_pass};
+use futures_util::future::try_join_all;
 use serde_json::{Value, json};
 
 const PREFIX: &str = "email-mutation:v1:";
+/// Marks submitted side by side.
+const CONCURRENCY: usize = 4;
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub(super) struct Patch {
@@ -25,6 +30,9 @@ pub(super) struct Patch {
     conflict: bool,
     #[serde(default)]
     retry_at: u64,
+    /// Failures in a row since the owner last touched it.
+    #[serde(default)]
+    attempts: u32,
     #[serde(default)]
     server_cooldown: bool,
     #[serde(default)]
@@ -42,6 +50,7 @@ fn key(id: &str, sent: bool) -> String {
 impl Patch {
     fn retry_edit(&mut self) {
         self.failure = None;
+        self.attempts = 0;
         if !self.server_cooldown {
             self.retry_at = 0;
         }
@@ -49,6 +58,13 @@ impl Patch {
 
     fn empty(&self) -> bool {
         self.folder.is_none() && self.read.is_none() && self.starred.is_none()
+    }
+
+    /// Something the relay can still be asked to do.
+    fn sendable(&self) -> bool {
+        self.failure.is_none()
+            && !self.empty()
+            && !(self.conflict && self.read.is_none() && self.starred.is_none())
     }
 
     fn issue_id(&self) -> String {
@@ -95,26 +111,21 @@ impl Patch {
 }
 
 impl Client {
+    /// Marks the relay has not taken after an attempt, and those that need the
+    /// owner. A mark on its way out for the first time is neither.
     pub(super) fn email_patch_counts(&self) -> Result<(usize, usize)> {
-        let keys = self.keys()?;
-        let names = self.workspace.store.sealed_keys(PREFIX)?;
-        let mut attention = 0;
-        for name in &names {
-            if let Some(p) = self.workspace.private::<Patch>(keys, name)?
-                && (p.conflict || p.failure.is_some())
-            {
-                attention += 1;
-            }
+        let (mut waiting, mut attention) = (0, 0);
+        for (_, p) in self.workspace.readable::<Patch>(self.keys()?, PREFIX)? {
+            let refused = p.conflict || p.failure.is_some();
+            attention += usize::from(refused);
+            waiting += usize::from(refused || p.retry_at > 0);
         }
-        Ok((names.len(), attention))
+        Ok((waiting, attention))
     }
 
     pub(super) fn email_patch_issues(&self) -> Result<Vec<Value>> {
         let mut issues = Vec::new();
-        for name in self.workspace.store.sealed_keys(PREFIX)? {
-            let Some(p) = self.workspace.private::<Patch>(self.keys()?, &name)? else {
-                continue;
-            };
+        for (_, p) in self.workspace.readable::<Patch>(self.keys()?, PREFIX)? {
             if !p.conflict && p.failure.is_none() {
                 continue;
             }
@@ -137,12 +148,9 @@ impl Client {
     }
 
     /// Resolve only the operation that was shown, never a later edit of the same copy.
-    pub(super) fn resolve_mark(&self, token: &str, retry: bool) -> Result<Option<String>> {
+    pub(super) fn resolve_mark(&self, token: &str, retry: bool) -> Result<()> {
         let keys = self.keys()?;
-        for name in self.workspace.store.sealed_keys(PREFIX)? {
-            let Some(mut p) = self.workspace.private::<Patch>(keys, &name)? else {
-                continue;
-            };
+        for (name, mut p) in self.workspace.readable::<Patch>(keys, PREFIX)? {
             if p.issue_id() != token {
                 continue;
             }
@@ -194,7 +202,10 @@ impl Client {
                 }
                 self.save_cached_email(&item)?;
                 self.project_email_notification(now_ms(), None, before)?;
-                Ok((retry && !p.empty()).then(|| p.issue_id()))
+                if retry && !p.empty() {
+                    self.mail.marks.request(&name);
+                }
+                Ok(())
             });
         }
         Err(Error::VersionConflict)
@@ -208,6 +219,17 @@ impl Client {
     pub(super) fn observe_email_flags(&self, item: &mut CachedEmailItem) -> Result<()> {
         let s = &item.summary;
         let k = key(&s.email_id, s.source == "sent");
+        // The page left the relay before it took this device's mark. A newer
+        // row follows, so keep what the owner already sees.
+        if self.mail.page_is_older(&k)
+            && let Some(saved) = self.load_cached_email(&s.email_id)?
+        {
+            let s = &mut item.summary;
+            s.folder = saved.summary.folder;
+            s.read = saved.summary.read;
+            s.starred = saved.summary.starred;
+            return Ok(());
+        }
         let Some(mut p) = self.workspace.private::<Patch>(self.keys()?, &k)? else {
             return Ok(());
         };
@@ -250,13 +272,16 @@ impl Client {
         Ok(())
     }
 
+    /// Change the visible copy and seal the mark in one commit, then ask the
+    /// lane to submit it. Returns whether anything is left to submit, or `None`
+    /// for a message this device does not hold.
     pub(super) fn queue_email_patch(
         &self,
         id: &str,
         folder: Option<&str>,
         read: Option<bool>,
         starred: Option<bool>,
-    ) -> Result<Option<Patch>> {
+    ) -> Result<Option<bool>> {
         let Some(mut item) = self.load_cached_email(id)? else {
             return Ok(None);
         };
@@ -286,6 +311,7 @@ impl Client {
                     starred: None,
                     conflict: false,
                     retry_at: 0,
+                    attempts: 0,
                     server_cooldown: false,
                     failure: None,
                 });
@@ -324,37 +350,45 @@ impl Client {
                 self.workspace.delete_private(&k)?;
             } else {
                 self.workspace.put_private(self.keys()?, &k, &p)?;
+                self.mail.marks.request(&k);
             }
             self.save_cached_email(&item)?;
             self.project_email_notification(now_ms(), None, before)?;
-            Ok(Some(p))
+            Ok(Some(!p.empty()))
         })
+    }
+
+    pub(super) fn retry_marks_early(&self) -> Result<()> {
+        let keys = self.keys()?;
+        for (name, mut p) in self.workspace.readable::<Patch>(keys, PREFIX)? {
+            if p.retry_at > 0 && !p.server_cooldown && p.failure.is_none() {
+                p.retry_at = 1;
+                self.workspace.put_private(keys, &name, &p)?;
+            }
+        }
+        Ok(())
     }
 }
 
-pub(super) async fn submit<H: Hold>(h: &Unlocked<'_, H>, mut p: Patch) -> Result<Value> {
-    if p.empty() {
-        return Ok(json!({"email_id":p.id}));
-    }
-    if p.failure.is_some()
-        || (p.conflict && p.read.is_none() && p.starred.is_none())
-        || p.retry_at > now_ms()
-    {
-        return Ok(json!({"email_id":p.id,"pending":true}));
-    }
-    let key = key(&p.id, p.sent);
+/// Submit one mark. The outcome is stored with it; `Some` says when the mark
+/// may go again and whether the others should wait as well.
+async fn submit<H: Hold>(
+    h: &Unlocked<'_, H>,
+    name: &str,
+    mut p: Patch,
+) -> Result<(bool, Option<(u64, bool)>)> {
     let current = h
         .with(|c| {
-            if c.workspace.private::<Patch>(c.keys()?, &key)?.as_ref() != Some(&p) {
+            if c.workspace.private::<Patch>(c.keys()?, name)?.as_ref() != Some(&p) {
                 return Ok(false);
             }
             p.attempted = Some(true);
-            c.workspace.put_private(c.keys()?, &key, &p)?;
+            c.workspace.put_private(c.keys()?, name, &p)?;
             Ok(true)
         })
         .await?;
     if !current {
-        return Ok(json!({"email_id":p.id,"pending":true}));
+        return Ok((false, None));
     }
     let result = h
         .post(
@@ -363,144 +397,126 @@ pub(super) async fn submit<H: Hold>(h: &Unlocked<'_, H>, mut p: Patch) -> Result
             &p.payload(),
             &p.operation,
         )
-        .await;
-    let result = match result {
-        Ok(value) => value,
-        Err(error) => {
-            let code = crate::error_code(&error);
-            let wait = crate::transport::retry_after(&error);
-            let permanent = !crate::sync::transient(&code)
-                && !matches!(
-                    code.as_str(),
-                    "AUTH_REQUIRED"
-                        | "NOT_FOUND"
-                        | "SYNC_BUSY"
-                        | "LOCKED"
-                        | "CANCELLED"
-                        | "TIMEOUT"
-                );
-            h.with(|c| {
-                if c.workspace.private::<Patch>(c.keys()?, &key)?.as_ref() == Some(&p) {
-                    let mut next = p.clone();
-                    let awaiting_archive = p.sent
-                        && c.workspace
-                            .store
-                            .sealed(&format!("{}{}", operations::EMAIL_SENT_JOB_PREFIX, p.id))?
-                            .is_some();
-                    let missing = code == "NOT_FOUND";
-                    // Absence from the mark endpoint is not a tombstone. Wait for the
-                    // Sent archive, a new observation or an explicit owner resolution.
-                    next.failure =
-                        (permanent || (missing && !awaiting_archive)).then_some(code.clone());
-                    next.server_cooldown = code == "SYNC_BUSY" || wait.is_some();
-                    next.retry_at = now_ms().saturating_add(wait.unwrap_or(if missing {
-                        30_000
-                    } else {
-                        5_000
-                    }));
-                    if matches!(
-                        code.as_str(),
-                        "AUTH_REQUIRED" | "NETWORK_UNAVAILABLE" | "SYNC_BUSY" | "NOT_FOUND"
-                    ) {
-                        next.attempted = Some(false);
-                    }
-                    c.workspace.put_private(c.keys()?, &key, &next)?;
-                }
-                Ok(())
-            })
-            .await?;
-            return Err(error);
-        }
-    };
-    // A successful legacy acknowledgement can be empty. Reject a different copy.
-    ensure(
-        result.is_object() && result.get("email_id").is_none_or(|id| *id == p.id),
-        Error::IntegrityFailed,
-    )?;
+        .await
+        // A successful legacy acknowledgement can be empty. Reject a different copy.
+        .and_then(|result| {
+            ensure(
+                result.is_object() && result.get("email_id").is_none_or(|id| *id == p.id),
+                Error::IntegrityFailed,
+            )
+        });
     h.with(|c| {
-        if c.workspace.private::<Patch>(c.keys()?, &key)?.as_ref() == Some(&p) {
-            if p.conflict {
-                p.read = None;
-                p.starred = None;
-                p.attempted = Some(false);
-                p.retry_at = 0;
-                p.server_cooldown = false;
-                c.workspace.put_private(c.keys()?, &key, &p)?;
-            } else {
-                c.workspace.delete_private(&key)?;
-            }
+        let keys = c.keys()?;
+        if result.is_ok() {
+            c.mail.acknowledge(name);
         }
-        Ok(())
+        // A later edit has its own operation and keeps its own state.
+        let Some(mut next) = c
+            .workspace
+            .private::<Patch>(keys, name)?
+            .filter(|current| current.operation == p.operation)
+        else {
+            return Ok((true, None));
+        };
+        let error = match &result {
+            Ok(()) if next.conflict => {
+                next.read = None;
+                next.starred = None;
+                next.attempted = Some(false);
+                next.retry_at = 0;
+                next.attempts = 0;
+                next.server_cooldown = false;
+                c.workspace.put_private(keys, name, &next)?;
+                return Ok((true, None));
+            }
+            Ok(()) => {
+                c.workspace.delete_private(name)?;
+                return Ok((true, None));
+            }
+            Err(error) => error,
+        };
+        let code = crate::error_code(error);
+        let retry = Retry::of(error);
+        // Absence from the mark endpoint is not a tombstone. Wait for the Sent
+        // archive, a new observation or an explicit owner resolution.
+        let awaiting_archive = *error == Error::NotFound
+            && p.sent
+            && c.workspace
+                .store
+                .sealed(&format!("{}{}", operations::EMAIL_SENT_JOB_PREFIX, p.id))?
+                .is_some();
+        let refused = !retry.automatic() && !awaiting_archive;
+        next.failure = refused.then(|| code.clone());
+        next.server_cooldown = matches!(retry, Retry::Cooldown(_));
+        next.attempts = next.attempts.saturating_add(1);
+        next.retry_at = now_ms().saturating_add(if awaiting_archive {
+            30_000
+        } else {
+            retry.delay(next.attempts)
+        });
+        if matches!(retry, Retry::Login | Retry::Cooldown(_))
+            || matches!(code.as_str(), "NETWORK_UNAVAILABLE" | "NOT_FOUND")
+        {
+            next.attempted = Some(false);
+        }
+        c.workspace.put_private(keys, name, &next)?;
+        Ok((
+            refused,
+            (!refused).then_some((next.retry_at, ends_pass(error))),
+        ))
     })
-    .await?;
-    Ok(result)
+    .await
 }
 
-pub(super) async fn replay<H: Hold>(
-    h: &Unlocked<'_, H>,
-    selected: Option<&BTreeSet<String>>,
-) -> Result<bool> {
-    let mut changed = false;
-    let mut after = String::new();
-    let mut attempts = 0;
-    let at = now_ms();
-    loop {
-        let page = h
+/// Submit the marks that are due, a few side by side, until one failure says
+/// the others would fail the same way.
+pub(super) async fn replay<H: Hold>(h: &Unlocked<'_, H>, requests: &Requests) -> Result<MailPass> {
+    let mut pass = MailPass::default();
+    let mut cursor = Some(String::new());
+    while let Some(after) = cursor {
+        let now = now_ms();
+        // The setting governs automatic passes. What the owner asked for still runs.
+        let (rows, next, automatic) = h
             .with(|c| {
-                c.workspace
-                    .private_after::<Patch>(c.keys()?, PREFIX, &after, 32)
+                let (rows, next) =
+                    c.workspace
+                        .readable_after::<Patch>(c.keys()?, PREFIX, &after, 64)?;
+                Ok((
+                    rows,
+                    next,
+                    requests.automatic() && c.mail_automation()?.replay,
+                ))
             })
             .await?;
-        let full = page.len() == 32;
-        for p in page {
-            after = key(&p.id, p.sent);
-            if selected.is_some_and(|ids| !ids.contains(&p.issue_id()))
-                || p.failure.is_some()
-                || p.retry_at > at
-                || (p.conflict && p.read.is_none() && p.starred.is_none())
-            {
+        cursor = next;
+        let mut ready = Vec::new();
+        for (name, p) in rows {
+            if !p.sendable() || !(automatic || requests.named(&name)) {
                 continue;
             }
-            // The setting governs automatic passes. An owner's explicit retry still runs.
-            if attempts >= 32
-                || (selected.is_none() && !h.with(|c| Ok(c.mail_automation()?.replay)).await?)
-            {
-                return Ok(changed);
-            }
-            attempts += 1;
-            let prior = p.clone();
-            let result = submit(h, p).await;
-            // Failures and partial acknowledgements can change what the user
-            // needs to review without changing the length of the queue.
-            changed |= h
-                .with(|c| {
-                    let current = c.workspace.private::<Patch>(c.keys()?, &after)?;
-                    Ok(current.is_none_or(|row| {
-                        row.failure != prior.failure
-                            || row.conflict != prior.conflict
-                            || row.operation != prior.operation
-                            || row.read != prior.read
-                            || row.starred != prior.starred
-                    }))
-                })
-                .await?;
-            if let Err(e) = result
-                && matches!(
-                    crate::error_code(&e).as_str(),
-                    "NETWORK_UNAVAILABLE"
-                        | "UNAVAILABLE"
-                        | "AUTH_REQUIRED"
-                        | "SYNC_BUSY"
-                        | "TIMEOUT"
-                )
-            {
-                return Ok(changed);
+            if p.retry_at > now {
+                pass.wait(p.retry_at);
+            } else {
+                ready.push((name, p));
             }
         }
-        if !full {
-            return Ok(changed);
+        for group in ready.chunks(CONCURRENCY) {
+            let outcomes =
+                try_join_all(group.iter().map(|(name, p)| submit(h, name, p.clone()))).await?;
+            let mut stop = false;
+            for (changed, waiting) in outcomes {
+                pass.changed |= changed;
+                if let Some((at, ends)) = waiting {
+                    pass.wait(at);
+                    stop |= ends;
+                }
+            }
+            if stop {
+                return Ok(pass);
+            }
         }
     }
+    Ok(pass)
 }
 
 #[cfg(test)]
@@ -529,8 +545,11 @@ mod tests {
         {
             let hold = c.hold();
             let h = Unlocked::new(&hold).await.unwrap();
-            assert!(replay(&h, None).await.unwrap());
-            assert!(!replay(&h, None).await.unwrap());
+            assert!(replay(&h, &Requests::all()).await.unwrap().changed);
+            assert_eq!(
+                replay(&h, &Requests::all()).await.unwrap(),
+                MailPass::default()
+            );
         }
         server.await.unwrap();
         assert_eq!(c.email_patch_counts().unwrap(), (1, 1));
@@ -550,10 +569,17 @@ mod tests {
         let mut old = item;
         c.observe_email_flags(&mut old).unwrap();
         c.save_cached_email(&old).unwrap();
-        let mut undo = c
-            .queue_email_patch(&id, None, None, Some(false))
-            .unwrap()
-            .unwrap();
+        let stored = |c: &Client| {
+            c.workspace
+                .private::<Patch>(c.keys().unwrap(), &name)
+                .unwrap()
+                .unwrap()
+        };
+        assert_eq!(
+            c.queue_email_patch(&id, None, None, Some(false)).unwrap(),
+            Some(true)
+        );
+        let mut undo = stored(&c);
         assert_eq!(undo.starred, Some(false));
         assert_eq!(undo.retry_at, 0);
         undo.server_cooldown = true;
@@ -561,11 +587,46 @@ mod tests {
         c.workspace
             .put_private(c.keys().unwrap(), &name, &undo)
             .unwrap();
-        let edit = c
-            .queue_email_patch(&id, None, Some(true), None)
+        c.queue_email_patch(&id, None, Some(true), None).unwrap();
+        assert_eq!(stored(&c).retry_at, u64::MAX);
+    }
+
+    #[tokio::test]
+    async fn an_unreachable_relay_is_asked_less_and_less_often() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+        let id = "46".repeat(32);
+        let name = key(&id, false);
+        let item = crate::email::tests::sample_email(&account, &id, "inbox", false);
+        c.save_cached_email(&item).unwrap();
+        c.queue_email_patch(&id, None, None, Some(true)).unwrap();
+        for (attempts, wait) in [(1, 5_000), (2, 15_000), (3, 30_000), (4, 60_000)] {
+            let started = now_ms();
+            let pass = {
+                let hold = c.hold();
+                let h = Unlocked::new(&hold).await.unwrap();
+                replay(&h, &Requests::all()).await.unwrap()
+            };
+            let patch = c
+                .workspace
+                .private::<Patch>(c.keys().unwrap(), &name)
+                .unwrap()
+                .unwrap();
+            assert_eq!(patch.attempts, attempts);
+            assert_eq!(pass.due, Some(patch.retry_at));
+            assert!(patch.retry_at >= started + wait);
+            assert!(patch.retry_at <= now_ms() + wait);
+            // A returning network brings the attempt forward but keeps the count.
+            c.retry_marks_early().unwrap();
+        }
+        c.queue_email_patch(&id, None, Some(true), None).unwrap();
+        let patch = c
+            .workspace
+            .private::<Patch>(c.keys().unwrap(), &name)
             .unwrap()
             .unwrap();
-        assert_eq!(edit.retry_at, u64::MAX);
+        assert_eq!((patch.attempts, patch.retry_at), (0, 0));
     }
 
     #[tokio::test]
@@ -588,7 +649,7 @@ mod tests {
         c.workspace
             .put_private(c.keys().unwrap(), &name, &patch)
             .unwrap();
-        let token = c.resolve_mark(&patch.issue_id(), true).unwrap().unwrap();
+        c.resolve_mark(&patch.issue_id(), true).unwrap();
         let server = crate::testing::scripted_relay(
             &mut c,
             vec![(
@@ -602,8 +663,8 @@ mod tests {
             let hold = c.hold();
             let h = Unlocked::new(&hold).await.unwrap();
             // An automatic pass leaves the change alone. The owner's selection submits it.
-            assert!(!replay(&h, None).await.unwrap());
-            assert!(replay(&h, Some(&BTreeSet::from([token]))).await.unwrap());
+            assert!(!replay(&h, &Requests::all()).await.unwrap().changed);
+            assert!(replay(&h, &Requests::only(&name)).await.unwrap().changed);
         }
         server.await.unwrap();
         assert_eq!(c.email_patch_counts().unwrap(), (0, 0));

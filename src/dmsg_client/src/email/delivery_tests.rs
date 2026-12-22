@@ -237,7 +237,8 @@ async fn send_and_receive(directory: bool) {
     }
     relay_to(&mut bob, &origin);
     warm(&mut bob);
-    sync_emails(&bob.hold()).await.unwrap();
+    // Both messages stay unopened: this is about their first reading.
+    crate::testing::receive_all(&bob.hold()).await.unwrap();
     let received = if directory {
         // Both opens must try the old pin before either receives the refreshed bundle.
         shared.lock().unwrap().directory_barrier = Some(Arc::new(tokio::sync::Barrier::new(2)));
@@ -284,7 +285,7 @@ async fn send_and_receive(directory: bool) {
     let mut restored = unlocked(&second.0, false, None);
     relay_to(&mut restored, &origin);
     warm(&mut restored);
-    sync_emails(&restored.hold()).await.unwrap();
+    crate::testing::sync_mail(&restored.hold()).await.unwrap();
     let restored = get_email(&restored.hold(), sent_id, false).await.unwrap();
     assert_eq!(restored.message_id, received.message_id);
     assert_eq!(restored.structured_parts, received.structured_parts);
@@ -367,7 +368,7 @@ pub(super) async fn receive_through_local_mx(reader: &mut Client, port: u16) {
     let from = "studio.qa@dmsg.net";
     let to = "postmaster@dmsg.net";
     let prior: std::collections::BTreeSet<_> = reader
-        .emails_list(None)
+        .emails_list(None, usize::MAX)
         .unwrap()
         .into_iter()
         .map(|row| row.email_id)
@@ -406,9 +407,9 @@ with smtplib.SMTP('127.0.0.1', int(sys.argv[1]), timeout=30) as smtp:
     // SMTP acceptance is durable before publication to the mailbox feed completes.
     let id = tokio::time::timeout(std::time::Duration::from_secs(30), async {
         loop {
-            sync_emails(&reader.hold()).await.unwrap();
+            crate::testing::sync_mail(&reader.hold()).await.unwrap();
             if let Some(row) = reader
-                .emails_list(None)
+                .emails_list(None, usize::MAX)
                 .unwrap()
                 .into_iter()
                 .find(|row| !prior.contains(&row.email_id))

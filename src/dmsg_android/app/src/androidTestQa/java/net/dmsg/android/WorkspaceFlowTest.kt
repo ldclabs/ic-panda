@@ -25,6 +25,7 @@ import net.dmsg.android.core.Route
 import net.dmsg.android.core.valueOrNull
 import net.dmsg.android.ui.DMsgApp
 import net.dmsg.android.ui.fileSize
+import net.dmsg.core.DraftState
 import net.dmsg.core.MobileEngine
 import net.dmsg.core.MobileException
 import net.dmsg.core.VaultEdit
@@ -488,7 +489,7 @@ class WorkspaceFlowTest {
         assertEquals("Edited after restart", saved.item.title)
         assertFalse(saved.item.conflict)
         assertEquals("Sample-only password", runBlocking { native.revealField(saved.item.id, saved.item.revision, "password") }.value)
-        assertFalse(runBlocking { native.checkpointVaultDraft(input) })
+        assertEquals(DraftState.CONSUMED, runBlocking { native.checkpointVaultDraft(input) })
         compose.runOnIdle { client.background(); client.foreground() }
         compose.waitUntil(10_000) { !client.state.value.concealed }
         compose.onNodeWithTag("vault-editor").assertDoesNotExist()

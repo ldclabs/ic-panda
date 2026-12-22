@@ -15,6 +15,10 @@ const labels = new Map<string, Label>([
   ['INSUFFICIENT_FUNDS', 'reasonInsufficientFunds'],
   ['LOCKED', 'locked'],
   ['SYNC_BUSY', 'syncBusy'],
+  ['EMAIL_RECIPIENT_HANDLE_CHANGED', 'mailReasonHandle'],
+  ['EMAIL_RECIPIENT_RESET', 'mailReasonReset'],
+  ['EMAIL_RECIPIENT_BLOCKED', 'mailReasonBlocked'],
+  ['EMAIL_RECIPIENT_PLAN_CHANGED', 'mailReasonPlan'],
   ['REQUEST_TOO_LARGE', 'syncSizeError'],
   ['RESPONSE_TOO_LARGE', 'syncSizeError'],
   ['UNSUPPORTED_PROTOCOL', 'syncUnsupported']

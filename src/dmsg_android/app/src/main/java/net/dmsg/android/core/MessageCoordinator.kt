@@ -60,6 +60,7 @@ class MessageCoordinator(private val client: ClientController, private val scope
     val channels = ReadStore<List<ChannelItem>> { it.isEmpty() }
     val timeline = ReadStore<MessageTimeline> { it.items.isEmpty() }
     val outbox = ReadStore<MessageOutbox> { it.items.isEmpty() }
+    private val recoverDue = DueTimer(scope)
     private val syncError = MutableStateFlow<Pair<String, String>?>(null)
     val channelSyncError = syncError.asStateFlow()
     val attachmentChoices = ReadStore<FileCoordinator.Listing> { it.files.isEmpty() && it.folders.isEmpty() }
@@ -416,13 +417,16 @@ class MessageCoordinator(private val client: ClientController, private val scope
             if (ids.isNotEmpty()) deliver(channel, ids)
         }
     }
+    /** Sends an interruption or a failure left open leave again when they may. */
     internal fun recover(stamp: SessionStamp) {
         if (!client.accepts(stamp)) return
-        client.perform({ core -> client.operation { core.recoverMessages(it) } }, key = "message:recover", quiet = true) { changed ->
-            if (changed && client.accepts(stamp)) {
+        client.perform({ core -> client.operation { core.recoverMessages(it) } }, key = "message:recover", quiet = true) { pass ->
+            recoverDue.wait(pass.due) { if (client.synchronization.running) recover(stamp) }
+            if (pass.changed && client.accepts(stamp)) {
                 selected?.let { load(it, false, preserveLoaded = true) }
                 invalidateDirectory()
                 browse()
+                client.email.readPending()
             }
         }
     }

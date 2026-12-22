@@ -32,6 +32,8 @@ backed up.
 | [`codec`] | Canonical CBOR (RFC 8949 core deterministic) through `dmsg_protocol::canonical`; a bounded decoder for incoming records (24 levels, 50,000 items, 25,000 entries per container, strictly ascending map keys, no floats or foreign tags) whose type keeps every entry, refusing unknown fields while filling by default the fields an older record lacks; strict base64url |
 | [`crypto`] | `D(K, C)` (HKDF-SHA-256), untagged COSE_Encrypt0 with A256GCM, HPKE base mode (X25519, HKDF-SHA-256, AES-256-GCM) with the context as both info and AAD, Ed25519 device keys |
 | [`config`] | Deployment parameters and the background-online policy, fixed for a client's lifetime |
+| [`retry`] | Whether another attempt at a failed item can help and when, one rule for every queue |
+| [`drafts`] | What became of a draft save: saved, stale or consumed, the same for mail, vault and channel drafts |
 | [`store`] | SQLite workspace: plaintext metadata, sealed records, encrypted objects with their sync state, item heads, ciphertext chunks by SHA-256, sync jobs, and the file library's backup jobs in a table of their own |
 | [`workspace`] | Device keys, the local data key and the unlock chain: a provisional key before the device belongs to an account, then `LUK = HKDF(unlock_secret, ["dmsg/local-unlock/2", name])`; fast unlock seals a second copy under a key the credential store keeps |
 | [`secure`] | The credential-store trait: the desktop daemon uses the system store, mobile apps the Keychain or Keystore |
@@ -834,8 +836,12 @@ These types are display data, never authorization evidence. `Scoped` checks the
 captured account, unlock generation and cache-clear generation at each local
 step. A cache clear cannot erase journals, outbox, roots, device credentials,
 wallet audit verification checkpoints, protocol pins or user content. Offline
-access still depends on existing unlock eligibility; no offline write queue or
-new recovery capability is introduced.
+access still depends on existing unlock eligibility; no new recovery capability
+is introduced.
+
+A snapshot that depends on a login names the login that filled it. While that
+login is expired or absent the device keeps showing it; another login hides it
+until its own reads replace it. Hiding never deletes.
 
 Native snapshot producers use `cache_scope`/`cache_save_checked` across network
 waits as well as the daemon's `Scoped` wrapper. Invalidation fences pending
@@ -896,6 +902,45 @@ is separate from the final whole-file integrity check and catalog update. Failed
 integrity checks never mark a task done. Completed task records age out when new
 work is queued. These jobs require a host runner; they do not start network work
 merely because the core was opened.
+
+## Work this device still has to do
+
+One reading of a failure, `retry::Retry`, decides for content sync, channel
+messages, mail, mailbox marks and contact rules whether another attempt can help
+and when: a transient failure backs off from 5 seconds to 5 minutes, a cooldown
+the relay asked for is kept to its end, a missing login waits longer, and a
+verdict on the item waits for the person. An unlock or a returning network brings
+transient waits forward (`sync::retry_early`), never a cooldown.
+
+**Mail** receives and sends apart. `email::receive_mail` reads one bounded page of
+the three cursors and reports `more`. `email::run_mail` runs five lanes beside each
+other: mailbox marks, Sent copies, queued messages, recent bodies and header
+indexes. A command commits locally and asks its lane to run; a lane that is
+already running takes the request itself, so a mark never waits for an upload or
+a receive. An item that cannot be settled waits alone. Each pass returns when the
+earliest waiting item is due, and the host runs the lanes then. With
+`automatic: false`, only what the person asked for goes out. Receiving writes
+headers and leaves bodies uploaded apart to their lane, which fetches small ones
+from the last 30 days, and older ones while the body budget has room.
+
+**The mail list** comes from an in-memory index with one entry per message, built
+on the first read and kept current per row. A mark changes one entry. Headers are
+zeroized when they leave the index and when the workspace locks. `emails_list`
+takes a limit.
+
+**Drafts** of mail, vault entries and channel messages are saved with a revision
+and answer alike (`drafts::DraftSave`): `saved`, `stale` when a newer revision is on
+disk, `consumed` when the draft was sent, committed or discarded, so a late save
+cannot revive it. Each mail draft is a sealed record of its own under a random
+name; the index of what is open is sealed too. A save writes the drafts that
+changed.
+
+**`Client::pending_work`** lists what has not left this device or waits for the
+person: queued mail, conflicting marks, unsent channel messages and contact rules
+that failed to sync, those needing the person first. A mail row says which
+actions it offers. A message whose outcome stays unknown can be settled as sent
+or dismissed; neither recalls it. A damaged record is listed so that it can be
+removed, and does not stop the others.
 
 ## Passkey login
 

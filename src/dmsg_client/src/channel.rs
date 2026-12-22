@@ -3253,6 +3253,15 @@ impl Client {
             .ok_or(Error::NotFound)
     }
 
+    /// What this account calls a channel, or nothing once it is gone.
+    pub(crate) fn channel_name(&self, channel: &str) -> Result<String> {
+        match self.keyring(channel) {
+            Ok((_, ring)) => Ok(ring.name),
+            Err(Error::NotFound) => Ok(String::new()),
+            Err(error) => Err(error),
+        }
+    }
+
     fn keyring_from_row(
         &self,
         row: &crate::store::ObjectRow,

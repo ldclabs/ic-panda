@@ -1,5 +1,6 @@
 //! Device-local editor checkpoints, encrypted with the workspace LDK.
 use super::*;
+use crate::drafts::DraftSave;
 
 const PREFIX: &str = "vault-draft:";
 const ACTIVE: &str = "vault-draft-active";
@@ -99,24 +100,23 @@ impl Client {
     /// Save incomplete input without creating an item or a sync job.
     /// # Errors
     /// Rejects invalid identities, changed targets and reused revisions with different input.
-    /// Older writes and writes to a finished editor return false.
-    pub fn checkpoint_vault_draft(&self, draft: &Draft) -> Result<bool> {
+    pub fn checkpoint_vault_draft(&self, draft: &Draft) -> Result<DraftSave> {
         draft.check()?;
         let keys = self.keys()?;
         if let Some(old) = self.vault_checkpoint(&draft.id)? {
             let Some(previous) = old.draft else {
-                return Ok(false);
+                return Ok(DraftSave::Consumed);
             };
             ensure(
                 previous.item_id == draft.item_id && previous.base_revision == draft.base_revision,
                 Error::VersionConflict,
             )?;
             if old.revision > draft.revision {
-                return Ok(false);
+                return Ok(DraftSave::Stale);
             }
             if old.revision == draft.revision {
                 ensure(previous == *draft, Error::IdempotencyConflict)?;
-                return Ok(true);
+                return Ok(DraftSave::Saved);
             }
         }
         self.workspace.store.atomic(|_| {
@@ -134,7 +134,7 @@ impl Client {
             } else {
                 self.clear_active_vault_draft(&draft.id)?;
             }
-            Ok(true)
+            Ok(DraftSave::Saved)
         })
     }
 
@@ -187,7 +187,10 @@ impl Client {
             ensure(receipt.digest == digest, Error::IdempotencyConflict)?;
             return self.entry(&self.version_row(&receipt.item, &receipt.revision)?);
         }
-        ensure(self.checkpoint_vault_draft(draft)?, Error::VersionConflict)?;
+        ensure(
+            self.checkpoint_vault_draft(draft)?.saved(),
+            Error::VersionConflict,
+        )?;
         let now = crate::now_ms();
         let (id, mut item) = if let Some(id) = &draft.item_id {
             let (_, head) = self.current(id)?;

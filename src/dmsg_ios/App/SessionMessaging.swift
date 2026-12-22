@@ -80,16 +80,8 @@ extension SessionModel {
             }
         }
         guard current == epoch, cloudAccount, unlocked, !concealed, let engine else { return }
-        struct EmailSyncReport: Decodable { let changed: Bool? }
-        let changed: Bool
-        do {
-            let report: EmailSyncReport = try decode(try await engine.emailsSync())
-            changed = report.changed == true
-        } catch {
-            return
-        }
+        guard let changed = try? await receiveMail(engine) else { return }
         guard current == epoch, !Task.isCancelled else { return }
-        if changed { emailRevision &+= 1 }
         let previousUnread = emailCounts?.inboxUnread
         await loadEmailCounts()
         guard current == epoch, !Task.isCancelled else { return }
@@ -404,13 +396,7 @@ extension SessionModel {
             // Legacy letters also appear in the email list, independently of native email changes.
             emailRevision &+= 1
         }
-        if email {
-            struct EmailSyncReport: Decodable { let changed: Bool? }
-            if let snapshot = try? await engine.emailsSync(), current == epoch {
-                let report: EmailSyncReport? = try? decode(snapshot)
-                if report?.changed != false { emailRevision &+= 1 }
-            }
-        }
+        if email { _ = try? await receiveMail(engine) }
         guard current == epoch, !Task.isCancelled else { return }
         await loadEmailCounts()
         if current == epoch { await notifications.refresh(self, receive: receive) }
@@ -427,13 +413,16 @@ extension SessionModel {
         if current == epoch { await notifications.refresh(self) }
     }
 
-    /// Sends an interruption left open leave again, under their own IDs and in
-    /// their original order per channel.
+    /// Sends an interruption or a failure left open leave again, under their own
+    /// IDs and in their original order per channel.
     func recoverMessages() async {
         guard let engine else { return }
         let current = epoch
-        let changed = try? await coreOperation { try await engine.recoverMessages(operation: $0) }
-        guard changed == true, current == epoch, unlocked, !concealed, !Task.isCancelled else { return }
+        guard let pass = try? await coreOperation({ try await engine.recoverMessages(operation: $0) }), current == epoch else { return }
+        messagesDue.wait(until: pass.due) { [weak self] in
+            Task { if let self, self.automaticSyncEnabled, self.unlocked, !self.concealed { await self.recoverMessages() } }
+        }
+        guard pass.changed, unlocked, !concealed, !Task.isCancelled else { return }
         messageSending.recovered()
         contentRevision &+= 1
         await loadChannels()

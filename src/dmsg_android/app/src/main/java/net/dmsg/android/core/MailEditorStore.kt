@@ -3,6 +3,9 @@ package net.dmsg.android.core
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import net.dmsg.core.DraftState
 import net.dmsg.core.MobileEngine
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.*
@@ -23,9 +26,12 @@ internal class MailEditorStore(private val client: ClientController) {
         private val turn = Mutex()
         private var persisted = 0uL
         suspend fun save(core: MobileEngine, checkpoint: EmailEditorCheckpoint) = turn.withLock {
-            if (persisted < checkpoint.revision) {
-                core.saveEmailEditorCheckpoint(checkpoint)
-                persisted = checkpoint.revision
+            // The next keystroke replaces the operation; the write it started still ends.
+            withContext(NonCancellable) {
+                if (persisted < checkpoint.revision) {
+                    if (core.saveEmailEditorCheckpoint(checkpoint) != DraftState.SAVED) error("VERSION_CONFLICT")
+                    persisted = checkpoint.revision
+                }
             }
         }
     }
@@ -34,6 +40,9 @@ internal class MailEditorStore(private val client: ClientController) {
 
     private var revision = 0uL
     private var saved = 0uL
+
+    /** The oldest edit no write has started for: typing without a pause saves too. */
+    private var unsavedSince: Long? = null
     private var loaded = false
     private var loading = false
     private var loadFailed = false
@@ -87,8 +96,15 @@ internal class MailEditorStore(private val client: ClientController) {
         revision++
         val checkpoint = pending() ?: return
         val writes = writer
-        client.perform({ writes.save(it, checkpoint) }, key = "email:editor:save", replace = true, quiet = true, refreshSession = false, debounceMs = debounceMs,
-            onError = client::showError) { saved = maxOf(saved, checkpoint.revision) }
+        val now = System.nanoTime() / 1_000_000
+        val since = unsavedSince ?: now
+        val wait = debounceMs.coerceAtMost(since + 2_000 - now).coerceAtLeast(0)
+        unsavedSince = if (wait == 0L) null else since
+        client.perform({ writes.save(it, checkpoint) }, key = "email:editor:save", replace = true, quiet = true, refreshSession = false, debounceMs = wait,
+            onError = client::showError) {
+            saved = maxOf(saved, checkpoint.revision)
+            if (saved == revision) unsavedSince = null
+        }
     }
 
     fun prepareSubmission(key: String, draft: MailDraft): ULong? {
@@ -159,7 +175,7 @@ internal class MailEditorStore(private val client: ClientController) {
     fun clear() {
         active.value = null; drafts.clear(); requested = null; focused = null; selections.clear()
         writer = Writer()
-        revision = 0u; saved = 0u; loaded = false; loading = false; loadFailed = false
+        revision = 0u; saved = 0u; unsavedSince = null; loaded = false; loading = false; loadFailed = false
     }
 }
 

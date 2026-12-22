@@ -62,7 +62,7 @@ class NotificationCoordinator(private val client: ClientController) {
                             true to false
                         } catch (error: Exception) {
                             if (client.errorCode(error) != "NOT_FOUND") throw error
-                            val synced = core.emailsSync().decode().objectValue().flag("changed")
+                            val synced = receiveMail(core)
                             val found = try {
                                 core.emailGet(emailId, false)
                                 true
@@ -75,6 +75,7 @@ class NotificationCoordinator(private val client: ClientController) {
                     }, key = "notices:email-open", replace = true, quiet = true) { (found, synced) ->
                         if (synced) {
                             client.email.browse()
+                            client.email.runMail()
                             client.notices.refresh()
                         }
                         if (found && client.navigationIntent == intent && client.navigation.state.value.current == inbox) {

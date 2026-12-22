@@ -1092,6 +1092,8 @@
 	<string>配信は未確認です。再試行は元の報告を使用します。</string>
 	<key>Delivery report</key>
 	<string>配信レポート</string>
+	<key>Delivery to this recipient has changed. Review the message and send again.</key>
+	<string>この受信者への配信方法が変わりました。メールを確認して送り直してください。</string>
 	<key>Dependencies on this device</key>
 	<string>このデバイスの依存関係</string>
 	<key>Describe the issue</key>
@@ -2392,6 +2394,8 @@
 	<string>支払いカード</string>
 	<key>Payments</key>
 	<string>支払い</string>
+	<key>Pending</key>
+	<string>未処理</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -3300,6 +3304,8 @@
 	<string>条件を満たさない送信元からのメールは届きません。</string>
 	<key>Sending</key>
 	<string>送信</string>
+	<key>Sending and mailbox changes</key>
+	<string>送信とメールボックスの変更</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>送信または受信の設定が変わりました。この手紙を再試行してください。再び失敗する場合は、あなたと受信者の両方が dMsg のロックを解除して同期した後、もう一度お試しください。</string>
 	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
@@ -3508,6 +3514,8 @@
 	<string>状態の更新が必要</string>
 	<key>Steps already taken stay. To undo the new device's enrollment, revoke it.</key>
 	<string>完了した手順はそのまま残ります。新しいデバイスの参加を取り消すには、そのデバイスを取り消してください。</string>
+	<key>Stop and remove</key>
+	<string>停止して削除</string>
 	<key>Stop handover</key>
 	<string>引き継ぎを停止</string>
 	<key>Stop this device's transfer</key>
@@ -3656,6 +3664,8 @@
 	<string>ローカル バインディング キーは使用できません。このワークスペースを保持し、ロックする前に回復オプションを確認してください。</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>料金の上限が見積もりを下回っています。</string>
+	<key>The message may already have been delivered. Removing it here does not recall it.</key>
+	<string>このメールはすでに届いている可能性があります。ここで削除しても取り消されません。</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
 	<string>モバイル パッケージの制限は 8 MiB です。インポートするものを選択する前に、プレビューによってパッケージがチェックされます。</string>
 	<key>The network is taking longer than usual. Still waiting for confirmation; your setup progress is kept.</key>
@@ -3688,6 +3698,10 @@
 	<string>パスキーは保存されています。再試行すると、このアカウントへの連携を続けます。新しいパスキーは作成しません。</string>
 	<key>The purchase could not be started. No payment request was sent to Apple.</key>
 	<string>購入を開始できませんでした。Appleへの支払いリクエストは送信されていません。</string>
+	<key>The recipient reset their encryption. Confirm it is still them, then send again.</key>
+	<string>受信者が暗号化をリセットしました。本人であることを確認してから送り直してください。</string>
+	<key>The recipient’s name now points to another account. Check the recipient and send again.</key>
+	<string>受信者の名前は現在、別のアカウントを指しています。受信者を確認してから送り直してください。</string>
 	<key>The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter.</key>
 	<string>受信者の受信設定を更新する必要があります。相手に dMsg のロックを解除して同期してもらい、この手紙を再試行してください。</string>
 	<key>The record changed. Refresh and review your edits before saving again.</key>
@@ -3838,6 +3852,8 @@
 	<string>このパスキーはdMsgに登録されていません。別のパスキーを選んでください。以前の作成に失敗した場合は、パスワードマネージャーからその未使用のパスキーを削除してから、新しく作成してください。</string>
 	<key>This profile is public. Do not include secrets or private contact information.</key>
 	<string>このプロフィールは公開されています。秘密や個人的な連絡先情報は含めないでください。</string>
+	<key>This queued message can no longer be read. Remove it and write it again.</key>
+	<string>この送信待ちメールは読み取れなくなりました。削除して書き直してください。</string>
 	<key>This records that you checked the outcome manually. It does not mark the operation successful or run it again.</key>
 	<string>これは、結果を手動で確認したことを記録します。操作が成功したことをマークしたり、操作を再実行したりすることはありません。</string>
 	<key>This reminder belongs to another account</key>
@@ -3922,6 +3938,8 @@
 	<string>Trash emptied</string>
 	<key>Trash is empty</key>
 	<string>ゴミ箱が空です</string>
+	<key>Treat as sent</key>
+	<string>送信済みとして扱う</string>
 	<key>Try another name, handle or email.</key>
 	<string>別の名前、ハンドル、またはメールを試してください。</string>
 	<key>Try another subject, sender or keyword.</key>
@@ -4216,6 +4234,8 @@
 	<string>おかえりなさい。</string>
 	<key>What are you asking for?</key>
 	<string>何を依頼しますか？</string>
+	<key>When off, messages and changes stay on this device until you send them yourself.</key>
+	<string>オフにすると、メールと変更は自分で送信するまでこのデバイスに残ります。</string>
 	<key>Who is it for? (optional)</key>
 	<string>宛先（任意）</string>
 	<key>Who may contact you</key>
@@ -4258,6 +4278,8 @@
 	<string>過去のリマインダーは「最近のリマインダー」で確認できます。</string>
 	<key>You can start on this device without signing in.</key>
 	<string>サインインせずにこのデバイスで使い始めることもできます。</string>
+	<key>You have blocked this recipient.</key>
+	<string>この受信者はブロック中です。</string>
 	<key>You have read-only access to this channel.</key>
 	<string>このチャンネルは閲覧のみ可能です。</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

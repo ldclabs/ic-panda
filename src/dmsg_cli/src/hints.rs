@@ -177,9 +177,7 @@ async fn connect_account(
         current
     };
     if current {
-        if daemon.automatic_sync() {
-            daemon.deliveries.notify_one();
-        }
+        daemon.wake_outgoing();
         daemon.snapshots.network_returned();
         daemon.emit("network/returned", serde_json::Value::Null);
         daemon.hint_channel("*");
@@ -288,6 +286,7 @@ pub(crate) async fn handle(daemon: &Arc<Daemon>, expected_account: &str, hint: &
                 let news = dmsg_client::sync::hint_is_news(&client, hint.cursor);
                 if news {
                     let _ = dmsg_client::sync::retry_early(&client, RetryCause::Network);
+                    daemon.wake_outgoing();
                 }
                 news
             };

@@ -6,9 +6,11 @@ use dmsg_client::email::{
     ComposeEmailInput, decide_screener, decide_screener_batch, email_key_publication,
     email_settings, empty_sent, empty_trash, ensure_and_publish_email_key, get_email,
     manage_email_alias, manage_email_domain, manage_email_domain_member, mark_email,
-    mark_emails_batch, operations::run_requested_mail, outbound_status, screener_status,
-    send_email, sync_emails, update_email_settings,
+    mark_emails_batch, outbound_status, receive_mail, run_mail, screener_status, send_email,
+    update_email_settings,
 };
+
+use dmsg_client::drafts::DraftSave;
 
 /// Account-local UI state. Only attachment references belong in the serialized draft.
 #[derive(Clone, uniffi::Record, serde::Serialize, serde::Deserialize)]
@@ -17,8 +19,17 @@ pub struct EmailEditorCheckpoint {
     pub state: String,
 }
 
+/// How long a host waits before it receives mail again after `failures`
+/// failures in a row; `None` when another attempt alone changes nothing.
+#[uniffi::export]
+pub fn mail_retry_delay(code: String, failures: u32) -> Option<u64> {
+    use dmsg_client::retry::Retry;
+    let retry = Retry::of_code(&code);
+    matches!(retry, Retry::Transient | Retry::Cooldown(_)).then(|| retry.delay(failures))
+}
+
 impl EmailEditorCheckpoint {
-    pub(crate) fn save(&self, client: &Client) -> dmsg_types::Result<()> {
+    pub(crate) fn save(&self, client: &Client) -> dmsg_types::Result<DraftSave> {
         client.save_email_editor_checkpoint(self.revision, &self.state)
     }
 }
@@ -41,15 +52,20 @@ impl MobileEngine {
     pub async fn save_email_editor_checkpoint(
         &self,
         checkpoint: EmailEditorCheckpoint,
-    ) -> Result<()> {
-        self.held(move |h| Box::pin(async move { h.with(|c| checkpoint.save(c)).await }))
-            .await
+    ) -> Result<DraftState> {
+        self.held(move |h| {
+            Box::pin(async move { h.with(|c| Ok(checkpoint.save(c)?.into())).await })
+        })
+        .await
     }
 
-    /// List locally cached emails (plus migrated historical private letters), optionally filtered by folder.
-    pub async fn emails_list(&self, folder: Option<String>) -> Result<ObjectSnapshot> {
+    /// The newest `limit` locally cached emails (plus migrated historical private letters), optionally filtered by folder.
+    pub async fn emails_list(&self, folder: Option<String>, limit: u32) -> Result<ObjectSnapshot> {
         self.held_object(move |h| {
-            Box::pin(async move { h.with(|c| c.emails_list(folder.as_deref())).await })
+            Box::pin(async move {
+                h.with(|c| c.emails_list(folder.as_deref(), limit as usize))
+                    .await
+            })
         })
         .await
     }
@@ -126,10 +142,27 @@ impl MobileEngine {
         .await
     }
 
-    /// Incrementally sync incoming emails, `EmailHeaderIndex`, and `SentMeta` from `InboxDO`.
+    /// Receive one bounded pass of messages, header indexes and Sent copies.
+    /// `more` asks for another; [`Self::emails_run`] does the rest.
     pub async fn emails_sync(&self) -> Result<ObjectSnapshot> {
-        self.held_object(move |h| Box::pin(async move { sync_emails(h).await }))
+        self.held_object(move |h| Box::pin(async move { receive_mail(h).await }))
             .await
+    }
+
+    /// Send marks, queued mail and Sent copies and fetch recent bodies. Without
+    /// `automatic` only what the owner asked for goes. Calls may overlap: a lane
+    /// already running takes the new request itself.
+    pub async fn emails_run(&self, automatic: bool) -> Result<DeliveryPass> {
+        self.held(move |h| {
+            Box::pin(async move {
+                let pass = run_mail(h, automatic).await?;
+                Ok(DeliveryPass {
+                    changed: pass.changed,
+                    due: pass.due,
+                })
+            })
+        })
+        .await
     }
 
     /// Compose and send a post-quantum end-to-end encrypted email from a JSON [`ComposeEmailInput`].
@@ -185,23 +218,17 @@ impl MobileEngine {
         .await
     }
 
-    pub async fn email_outbox(&self) -> Result<ObjectSnapshot> {
-        self.held_object(|h| Box::pin(async move { h.with(|c| c.email_outbox()).await }))
+    /// Mail, marks, channel messages and contact rules that have not left this
+    /// device or need the owner, those needing the owner first.
+    pub async fn pending_work(&self) -> Result<ObjectSnapshot> {
+        self.held_object(|h| Box::pin(async move { h.with(|c| c.pending_work()).await }))
             .await
     }
 
+    /// Record the owner's decision; [`Self::emails_run`] carries it out.
     pub async fn email_job_action(&self, id: String, action: String) -> Result<()> {
         self.held(move |h| {
-            Box::pin(async move {
-                let token = h.with(|c| c.mail_job_action(&id, &action)).await?;
-                // An explicit mailbox retry runs now, also with automatic replay off.
-                // A failure stays on the change for the owner to see.
-                if let Some(token) = token.filter(|token| token.starts_with("mark:")) {
-                    let selected = std::collections::BTreeSet::from([token]);
-                    let _ = run_requested_mail(h, &selected).await;
-                }
-                Ok(())
-            })
+            Box::pin(async move { h.with(|c| c.mail_job_action(&id, &action)).await })
         })
         .await
     }
@@ -480,4 +507,21 @@ impl MobileEngine {
 #[uniffi::export]
 pub fn render_email_markdown(markdown: String) -> Result<String> {
     dmsg_client::email::render_email_markdown(&markdown).map_err(Into::into)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn receiving_waits_longer_after_each_failure_and_not_for_a_verdict() {
+        let delay = |code: &str, failures| mail_retry_delay(code.into(), failures);
+        assert_eq!(delay("NETWORK_UNAVAILABLE", 1), Some(5_000));
+        assert_eq!(delay("NETWORK_UNAVAILABLE", 3), Some(30_000));
+        assert_eq!(delay("SYNC_BUSY", 1), Some(60_000));
+        // A login or an unlock starts the next one.
+        assert_eq!(delay("AUTH_REQUIRED", 1), None);
+        assert_eq!(delay("LOCKED", 1), None);
+        assert_eq!(delay("FORBIDDEN", 1), None);
+    }
 }

@@ -1,4 +1,4 @@
-import { CheckpointWriter } from '../../checkpoint-writer'
+import { CheckpointWriter, type DraftSave } from '../../checkpoint-writer'
 import { call, errorText } from '../../rpc'
 import type { ItemType } from './vault'
 
@@ -76,7 +76,7 @@ export class VaultCheckpoint {
     this.saving = true
     this.error = ''
     try {
-      if (!await call('vault/draft_save', { session: this.session, draft })) throw new Error('Closed editor')
+      if (await call<DraftSave>('vault/draft_save', { session: this.session, draft }) !== 'saved') throw new Error('Closed editor')
     } catch (e) {
       if (this.draft === draft) this.error = errorText(e)
       throw e

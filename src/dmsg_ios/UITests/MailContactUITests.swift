@@ -78,6 +78,45 @@ final class MailContactUITests: XCTestCase {
         }
     }
 
+    func testPendingWorkOffersDecisionsInMailAndReminders() {
+        for (language, extra) in [
+            ("en", [String]()),
+            ("zh-Hans", ["--ui-dark"]),
+            ("ar", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
+        ] {
+            let app = launch(language, extra: ["--ui-mail-pending"] + extra)
+            let mail = app.descendants(matching: .any).matching(identifier: "pending.mail")
+            XCTAssertTrue(mail.firstMatch.waitForExistence(timeout: 8))
+            XCTAssertFalse(app.descendants(matching: .any)["pending.channel"].exists, "Mail lists its own work only")
+            capture(app, "Pending mail · \(language)")
+            guard language == "en" else { app.terminate(); continue }
+            XCTAssertTrue(app.staticTexts["The recipient’s name now points to another account. Check the recipient and send again."].exists)
+            app.buttons["pending.dismiss"].firstMatch.tap()
+            XCTAssertTrue(app.staticTexts["The message may already have been delivered. Removing it here does not recall it."].waitForExistence(timeout: 5))
+            capture(app, "Stop and remove a message without a confirmed outcome")
+            app.buttons["Stop and remove"].firstMatch.tap()
+            XCTAssertTrue(app.staticTexts["Quarterly notes"].waitForNonExistence(timeout: 5))
+            app.openActivity("reminders.open")
+            let channel = app.descendants(matching: .any)["pending.channel"].firstMatch
+            for _ in 0..<4 where !channel.exists { app.swipeUp() }
+            XCTAssertTrue(channel.waitForExistence(timeout: 5))
+            capture(app, "Pending work in Reminders")
+            app.terminate()
+        }
+    }
+
+    func testSendingSwitchesAreMailSettings() {
+        let app = launch()
+        app.buttons["email.settings.link"].tap()
+        let send = app.switches["email.automation.send"]
+        for _ in 0..<8 where !send.isHittable { app.swipeUp() }
+        XCTAssertEqual(send.value as? String, "0")
+        XCTAssertEqual(app.switches["email.automation.replay"].value as? String, "1")
+        send.switches.firstMatch.tap()
+        wait(for: [expectation(for: NSPredicate(format: "value == '1'"), evaluatedWith: send)], timeout: 5)
+        capture(app, "Sending and mailbox changes in mail settings")
+    }
+
     func testRetryShowsCommittedMailEvenWhenALaterPageFails() {
         let app = launch(extra: ["--ui-mail-partial-sync"])
         let retry = app.buttons["Retry"].firstMatch
@@ -260,11 +299,11 @@ final class MailContactUITests: XCTestCase {
         app.activate()
         let subject = app.staticTexts["Friday design review"]
         XCTAssertTrue(subject.waitForExistence(timeout: 10), app.debugDescription)
-        XCTAssertTrue(app.buttons["email.reply"].exists)
+        XCTAssertTrue(app.buttons["email.reply"].waitForExistence(timeout: 5))
         XCUIDevice.shared.press(.home)
         app.activate()
         XCTAssertTrue(subject.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["email.reply"].exists)
+        XCTAssertTrue(app.buttons["email.reply"].waitForExistence(timeout: 5))
     }
 
     func testContactSearchOpensInAccount() {

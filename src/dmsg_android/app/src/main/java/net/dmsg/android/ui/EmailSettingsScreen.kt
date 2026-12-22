@@ -42,9 +42,11 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
     var leaveDomainTarget by remember { mutableStateOf<String?>(null) }
     var destroyAliasTarget by remember { mutableStateOf<String?>(null) }
 
+    val counts by client.email.counts.collectAsStateWithLifecycle()
     LaunchedEffect(state.epoch) {
         client.email.loadSettings()
         client.email.readKeyPublication()
+        client.email.browse()
     }
 
     val myAccount = state.session?.account.orEmpty()
@@ -327,6 +329,14 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
                     ListRow(str(R.string.text_retry_563171c), icon = Icons.Outlined.Refresh) { client.email.readKeyPublication() }
                 }
                 else -> LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        }
+        // A local setting: it works offline, and what waits goes as soon as it is allowed.
+        counts.automation?.let { flags ->
+            val ready = !state.working("account:mail-automation")
+            Section(title = str(R.string.mail_automation), footer = str(R.string.mail_automation_hint)) {
+                SettingToggle(str(R.string.auto_send_mail), flags.send, { client.accountWorkspace.automation("send", it) }, enabled = ready)
+                SettingToggle(str(R.string.auto_replay_mail), flags.replay, { client.accountWorkspace.automation("replay", it) }, enabled = ready)
             }
         }
     }

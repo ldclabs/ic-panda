@@ -330,12 +330,17 @@
     <string name="mail_alias_year_full" formatted="false">"O limite de criação de aliases nos últimos 365 dias foi atingido. Você poderá criar outro quando uma criação anterior sair desse período. Destruir um alias não redefine esse limite."</string>
     <string name="mail_aliases_kept" formatted="false">"Aliases mantidos"</string>
     <string name="mail_allow_future" formatted="false">"Sempre permitir este remetente"</string>
+    <string name="mail_automation" formatted="false">"Envio e alterações da caixa"</string>
+    <string name="mail_automation_hint" formatted="false">"Quando desativado, mensagens e alterações ficam neste dispositivo até você enviá-las."</string>
     <string name="mail_check_sent" formatted="false">"Ver enviados"</string>
     <string name="mail_checked_sent" formatted="false">"Já conferi os enviados"</string>
     <string name="mail_choose_sender" formatted="false">"Escolha um endereço de envio disponível."</string>
     <string name="mail_choose_vcard" formatted="false">"Escolher um arquivo"</string>
+    <string name="mail_damaged" formatted="false">"Esta mensagem na fila não pode mais ser lida. Remova-a e escreva de novo."</string>
     <string name="mail_delegation" formatted="false">"Delegação"</string>
     <string name="mail_delete_one" formatted="false">"Excluir este e-mail?"</string>
+    <string name="mail_dismiss" formatted="false">"Parar e remover"</string>
+    <string name="mail_dismiss_body" formatted="false">"A mensagem pode já ter sido entregue. Removê-la aqui não a cancela."</string>
     <string name="mail_external_delivery" formatted="false">"Destinatários externos recebem esta mensagem por SMTP."</string>
     <string name="mail_file_limits" formatted="false">"Arquivos que excedem o limite da mensagem são enviados como links criptografados. Máximo de 100 MiB por arquivo."</string>
     <string name="mail_format" formatted="false">"Formato"</string>
@@ -352,6 +357,10 @@
     <string name="mail_paused" formatted="false">"Pausado"</string>
     <string name="mail_policy_stale" formatted="false">"As configurações de envio ou recebimento mudaram. Tente enviar esta carta novamente. Se ainda falhar, você e o destinatário devem desbloquear o dMsg e sincronizar antes de tentar de novo."</string>
     <string name="mail_pq_tls" formatted="false">"Exigir TLS pós-quântico"</string>
+    <string name="mail_reason_blocked" formatted="false">"Você bloqueou este destinatário."</string>
+    <string name="mail_reason_handle" formatted="false">"O nome do destinatário agora aponta para outra conta. Confira o destinatário e envie de novo."</string>
+    <string name="mail_reason_plan" formatted="false">"A entrega a este destinatário mudou. Revise a mensagem e envie de novo."</string>
+    <string name="mail_reason_reset" formatted="false">"O destinatário redefiniu a criptografia. Confirme que ainda é a mesma pessoa e envie de novo."</string>
     <string name="mail_recipient_hint" formatted="false">"@usuário ou e-mail"</string>
     <string name="mail_recipient_invalid" formatted="false">"Digite um endereço de e-mail válido, @handle ou ID de conta."</string>
     <string name="mail_recipient_key_missing" formatted="false">"O destinatário ainda não publicou uma chave de e-mail dMsg."</string>
@@ -365,6 +374,7 @@
     <string name="mail_sender_addresses_unavailable" formatted="false">"Não foi possível carregar os outros endereços de remetente."</string>
     <string name="mail_sender_required" formatted="false">"Selecione um endereço de e-mail de saída em Remetente ou configure um handle, alias ou domínio personalizado nas configurações de E-mail."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_settle_sent" formatted="false">"Tratar como enviado"</string>
     <string name="mail_show" formatted="false">"Mostrar"</string>
     <string name="mail_skipped" formatted="false">"Ignorados"</string>
     <string name="mail_smtp" formatted="false">"SMTP de entrada"</string>

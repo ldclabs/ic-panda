@@ -45,8 +45,10 @@ impl EditorDrafts {
             }
         }
         let mut pending = Self::default();
-        if let Some(email) = self.email.take() {
-            email.save(c)?;
+        if let Some(email) = self.email.take()
+            && unsaved(email.save(c))?
+        {
+            pending.email = Some(email);
         }
         for draft in self.drafts {
             let saved = draft.content().and_then(|content| match &draft.stamp {

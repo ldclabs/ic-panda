@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { failureLabel, failureTone, isFailure, rememberFailures, temporaryFailure } from '../src/renderer/failure.ts'
 import en from '../src/renderer/i18n/messages/en.ts'
@@ -23,4 +24,11 @@ test('temporary transport errors and uncertain submissions have safe, actionable
     assert.equal(isFailure(`${catalog.messages.error}: INTEGRITY_FAILED`), true)
     assert.equal(isFailure(catalog.messages.copiedText), false)
   }
+})
+
+test('every reason the core names for a waiting recipient has its own wording', () => {
+  const core = readFileSync(new URL('../../dmsg_client/src/email/outbox.rs', import.meta.url), 'utf8')
+  const codes = [...core.matchAll(/^const \w+: &str = "(EMAIL_RECIPIENT_\w+)";$/gm)].map(match => match[1])
+  assert.equal(codes.length, 4)
+  for (const code of codes) assert.ok(failureLabel(code), code)
 })

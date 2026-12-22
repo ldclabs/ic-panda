@@ -330,12 +330,17 @@
     <string name="mail_alias_year_full" formatted="false">"بلغت حد إنشاء الأسماء المستعارة خلال آخر 365 يومًا. يمكنك إنشاء اسم جديد عندما يمر أكثر من 365 يومًا على إنشاء أحد الأسماء السابقة. إتلاف اسم لا يعيد ضبط هذا الحد."</string>
     <string name="mail_aliases_kept" formatted="false">"الأسماء المستعارة المحتفَظ بها"</string>
     <string name="mail_allow_future" formatted="false">"السماح دائمًا لهذا المرسل"</string>
+    <string name="mail_automation" formatted="false">"الإرسال وتغييرات صندوق البريد"</string>
+    <string name="mail_automation_hint" formatted="false">"عند الإيقاف، تبقى الرسائل والتغييرات على هذا الجهاز إلى أن ترسلها بنفسك."</string>
     <string name="mail_check_sent" formatted="false">"عرض المرسلة"</string>
     <string name="mail_checked_sent" formatted="false">"راجعت البريد المرسل"</string>
     <string name="mail_choose_sender" formatted="false">"اختر عنوان إرسال متاحًا."</string>
     <string name="mail_choose_vcard" formatted="false">"اختيار ملف"</string>
+    <string name="mail_damaged" formatted="false">"لم يعد بالإمكان قراءة هذه الرسالة المنتظرة. أزلها واكتبها من جديد."</string>
     <string name="mail_delegation" formatted="false">"التفويض"</string>
     <string name="mail_delete_one" formatted="false">"هل تريد حذف هذه الرسالة؟"</string>
+    <string name="mail_dismiss" formatted="false">"إيقاف وإزالة"</string>
+    <string name="mail_dismiss_body" formatted="false">"ربما وصلت الرسالة بالفعل. إزالتها هنا لا تسحبها."</string>
     <string name="mail_external_delivery" formatted="false">"يتلقى المستلمون الخارجيون هذه الرسالة عبر SMTP."</string>
     <string name="mail_file_limits" formatted="false">"تُرسل الملفات التي تتجاوز حد الرسالة كروابط مشفّرة. الحد الأقصى للملف 100 MiB."</string>
     <string name="mail_format" formatted="false">"التنسيق"</string>
@@ -352,6 +357,10 @@
     <string name="mail_paused" formatted="false">"متوقف مؤقتًا"</string>
     <string name="mail_policy_stale" formatted="false">"تغيّرت إعدادات الإرسال أو الاستلام. أعد محاولة إرسال هذه الرسالة. إذا استمر الفشل، فعليك أنت والمستلم فتح قفل dMsg والمزامنة قبل المحاولة مجددًا."</string>
     <string name="mail_pq_tls" formatted="false">"اشتراط TLS المقاوم للحوسبة الكمّية"</string>
+    <string name="mail_reason_blocked" formatted="false">"لقد حظرت هذا المستلم."</string>
+    <string name="mail_reason_handle" formatted="false">"يشير اسم المستلم الآن إلى حساب آخر. تحقق من المستلم ثم أرسل مجددًا."</string>
+    <string name="mail_reason_plan" formatted="false">"تغيّرت طريقة التسليم إلى هذا المستلم. راجع الرسالة ثم أرسلها مجددًا."</string>
+    <string name="mail_reason_reset" formatted="false">"أعاد المستلم ضبط التشفير. تأكد من أنه الشخص نفسه ثم أرسل مجددًا."</string>
     <string name="mail_recipient_hint" formatted="false">"اسم مستخدم يبدأ بـ @ أو بريد إلكتروني"</string>
     <string name="mail_recipient_invalid" formatted="false">"أدخل عنوان بريد إلكتروني صالحًا أو @handle أو معرّف حساب."</string>
     <string name="mail_recipient_key_missing" formatted="false">"لم ينشر المستلم مفتاح بريد dMsg بعد."</string>
@@ -365,6 +374,7 @@
     <string name="mail_sender_addresses_unavailable" formatted="false">"تعذّر تحميل عناوين الإرسال الأخرى."</string>
     <string name="mail_sender_required" formatted="false">"اختر عنوان بريد إلكتروني صادرًا في «المرسل»، أو أعدّ handle أو اسمًا مستعارًا أو نطاقًا مخصصًا في إعدادات البريد الإلكتروني."</string>
     <string name="mail_sent_ok" formatted="false">"تم إرسال الرسالة"</string>
+    <string name="mail_settle_sent" formatted="false">"اعتبارها مرسلة"</string>
     <string name="mail_show" formatted="false">"إظهار"</string>
     <string name="mail_skipped" formatted="false">"تم تخطيها"</string>
     <string name="mail_smtp" formatted="false">"SMTP الوارد"</string>

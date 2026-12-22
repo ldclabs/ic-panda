@@ -330,12 +330,17 @@
     <string name="mail_alias_year_full" formatted="false">"過去365日間の作成上限に達しました。以前の作成がこの期間を過ぎると、新しいエイリアスを作成できます。破棄しても作成回数は戻りません。"</string>
     <string name="mail_aliases_kept" formatted="false">"保有中のエイリアス"</string>
     <string name="mail_allow_future" formatted="false">"この差出人を常に許可"</string>
+    <string name="mail_automation" formatted="false">"送信とメールボックスの変更"</string>
+    <string name="mail_automation_hint" formatted="false">"オフにすると、メールと変更は自分で送信するまでこのデバイスに残ります。"</string>
     <string name="mail_check_sent" formatted="false">"送信済みを確認"</string>
     <string name="mail_checked_sent" formatted="false">"送信済みを確認しました"</string>
     <string name="mail_choose_sender" formatted="false">"送信可能な差出人アドレスを選んでください。"</string>
     <string name="mail_choose_vcard" formatted="false">"ファイルを選択"</string>
+    <string name="mail_damaged" formatted="false">"この送信待ちメールは読み取れなくなりました。削除して書き直してください。"</string>
     <string name="mail_delegation" formatted="false">"委任"</string>
     <string name="mail_delete_one" formatted="false">"このメールを削除しますか？"</string>
+    <string name="mail_dismiss" formatted="false">"停止して削除"</string>
+    <string name="mail_dismiss_body" formatted="false">"このメールはすでに届いている可能性があります。ここで削除しても取り消されません。"</string>
     <string name="mail_external_delivery" formatted="false">"外部の受信者には SMTP で配信されます。"</string>
     <string name="mail_file_limits" formatted="false">"メールの上限を超えるファイルは暗号化リンクで送信されます。1ファイルの上限は100 MiBです。"</string>
     <string name="mail_format" formatted="false">"形式"</string>
@@ -352,6 +357,10 @@
     <string name="mail_paused" formatted="false">"一時停止中"</string>
     <string name="mail_policy_stale" formatted="false">"送信または受信の設定が変わりました。この手紙を再試行してください。再び失敗する場合は、あなたと受信者の両方が dMsg のロックを解除して同期した後、もう一度お試しください。"</string>
     <string name="mail_pq_tls" formatted="false">"耐量子 TLS を必須にする"</string>
+    <string name="mail_reason_blocked" formatted="false">"この受信者はブロック中です。"</string>
+    <string name="mail_reason_handle" formatted="false">"受信者の名前は現在、別のアカウントを指しています。受信者を確認してから送り直してください。"</string>
+    <string name="mail_reason_plan" formatted="false">"この受信者への配信方法が変わりました。メールを確認して送り直してください。"</string>
+    <string name="mail_reason_reset" formatted="false">"受信者が暗号化をリセットしました。本人であることを確認してから送り直してください。"</string>
     <string name="mail_recipient_hint" formatted="false">"@ユーザー名またはメールアドレス"</string>
     <string name="mail_recipient_invalid" formatted="false">"有効なメールアドレス、@handle、またはアカウント ID を入力してください。"</string>
     <string name="mail_recipient_key_missing" formatted="false">"受信者はまだ dMsg メール鍵を公開していません。"</string>
@@ -365,6 +374,7 @@
     <string name="mail_sender_addresses_unavailable" formatted="false">"他の送信元アドレスを読み込めませんでした。"</string>
     <string name="mail_sender_required" formatted="false">"差出人で送信用メールアドレスを選択するか、メール設定でハンドル・エイリアス・カスタムドメインを設定してください。"</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_settle_sent" formatted="false">"送信済みとして扱う"</string>
     <string name="mail_show" formatted="false">"表示する"</string>
     <string name="mail_skipped" formatted="false">"スキップ"</string>
     <string name="mail_smtp" formatted="false">"受信 SMTP"</string>

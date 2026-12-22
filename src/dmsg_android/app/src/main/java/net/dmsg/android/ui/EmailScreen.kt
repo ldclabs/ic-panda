@@ -45,7 +45,7 @@ import net.dmsg.android.platform.AppLanguage
 import net.dmsg.android.platform.str
 import net.dmsg.android.ui.kit.*
 
-private enum class EmailFolderTab(val key: String, val label: Int, val icon: ImageVector) {
+internal enum class EmailFolderTab(val key: String, val label: Int, val icon: ImageVector) {
     INBOX("inbox", R.string.text_inbox_2cd8ee3, Icons.Outlined.Inbox),
     SCREENER("screener", R.string.email_screener, Icons.Outlined.FilterAlt),
     SENT("sent", R.string.email_sent, Icons.AutoMirrored.Outlined.Send),
@@ -65,7 +65,9 @@ fun EmailScreen(
 ) {
     val emailsState by client.email.emails.state.collectAsStateWithLifecycle()
     val counts by client.email.counts.collectAsStateWithLifecycle()
-    val queued by client.email.outbox.collectAsStateWithLifecycle()
+    val pendingWork by client.email.pendingWork.collectAsStateWithLifecycle()
+    val queued = remember(pendingWork) { pendingWork.filter { it.inMail } }
+    val hasMore by client.email.hasMore.collectAsStateWithLifecycle()
     var showPaused by remember(state.epoch) { mutableStateOf(false) }
     val screenerPool by client.email.screenerStatus.collectAsStateWithLifecycle()
     val channelsState by client.messages.channels.state.collectAsStateWithLifecycle()
@@ -307,7 +309,7 @@ fun EmailScreen(
                         },
                     )
                     DropdownMenuItem(text = { Text(str(R.string.text_refresh_cba212b)) }, leadingIcon = { Icon(Icons.Outlined.Refresh, null) },
-                        onClick = { menuOpen = false; client.email.browse(folder.key, query, syncRemote = true, early = true) })
+                        onClick = { menuOpen = false; client.email.browse(folder.key, query, syncRemote = true, requested = true) })
                     DropdownMenuItem(
                         text = { Text(str(R.string.email_and_domains)) },
                         leadingIcon = { Icon(Icons.Outlined.Tune, null) },
@@ -465,18 +467,16 @@ fun EmailScreen(
                     BrowseChoice(str(R.string.email_title), true, badge = counts.inboxUnread) {}
                 }
             }
-            if (!searching && counts.pendingMarks > 0) {
-                item(key = "pending-marks") {
-                    val title = str(if (counts.conflictingMarks > 0) R.string.text_needs_attention_f50f34d else R.string.text_pending_3f118eb)
-                    Notice(text = title + " · " + localizedNumber(counts.pendingMarks), warning = counts.conflictingMarks > 0)
-                }
+            val waitingMarks = counts.pendingMarks - counts.conflictingMarks
+            if (!searching && waitingMarks > 0) {
+                item(key = "pending-marks") { Notice(str(R.string.text_waiting_to_sync_865c0a0) + " · " + localizedNumber(waitingMarks)) }
             }
             if (!searching && folder.key in setOf("inbox", "sent")) {
                 if (queued.any { it.state == "paused" }) item(key = "paused-mail") {
                     SettingToggle(str(R.string.mail_paused), showPaused, { showPaused = it })
                 }
                 items(queued.filter { it.state != "paused" || showPaused }, key = { "queued:" + it.id }) { row ->
-                    QueuedMailRow(client, state, row)
+                    PendingWorkRow(client, state, row)
                 }
             }
             if (searching && searchAll) {
@@ -505,10 +505,10 @@ fun EmailScreen(
                     }
                 }
             }
-            item { ReadFeedback(emailsState) { client.email.browse(folder.key, query, syncRemote = true, early = true) } }
+            item { ReadFeedback(emailsState) { client.email.browse(folder.key, query, syncRemote = true, requested = true) } }
             syncError?.takeIf { emailsState is ReadState.Ready }?.let { issue ->
                 item { Notice(errorText(issue)) {
-                    TextButton(onClick = { client.email.browse(folder.key, query, syncRemote = true, early = true) }) { Text(str(R.string.text_try_again_672e778)) }
+                    TextButton(onClick = { client.email.browse(folder.key, query, syncRemote = true, requested = true) }) { Text(str(R.string.text_try_again_672e778)) }
                 } }
             }
             if (items.isEmpty() && emailsState is ReadState.Ready && syncError == null) {
@@ -693,6 +693,12 @@ fun EmailScreen(
                         )
                     }
                 }
+                if (hasMore) item(key = "more") {
+                    LaunchedEffect(items.size) { client.email.more() }
+                    TextButton(onClick = { client.email.more() }, enabled = !state.working("email:browse"), modifier = Modifier.fillMaxWidth()) {
+                        Text(str(R.string.text_load_more_4e1d9f8))
+                    }
+                }
             }
             }
         }
@@ -739,37 +745,6 @@ fun EmailScreen(
             },
         )
     }
-}
-
-@Composable
-private fun QueuedMailRow(client: ClientController, state: UiState, row: net.dmsg.android.core.QueuedEmail) {
-    val enabled = !state.working("email:job:" + row.id) && !state.working("email:cancel:" + row.id)
-    fun action(name: String) = client.email.jobAction(row.id, name)
-    ListItem(
-        headlineContent = { Text(row.subject, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        supportingContent = {
-            Column {
-                if (row.state == "paused") Text(str(R.string.mail_paused))
-                if (row.error == "VERSION_CONFLICT") Text(str(R.string.text_conflicting_version_ffce550))
-                else if (row.error == "AUTH_REQUIRED") Text(str(R.string.approval_login) + " · " + str(R.string.text_waiting_to_sync_865c0a0))
-                else if (row.error != null) Text(emailSendError(row.error))
-                else if (row.state != "paused") Text(str(R.string.text_pending_3f118eb))
-                if (row.mark) {
-                    row.emailId?.let { SelectionContainer { Text(it.take(12) + "…", style = MaterialTheme.typography.bodySmall.code()) } }
-                    val remote = EmailFolderTab.entries.find { it.key == row.remoteFolder }
-                    val target = EmailFolderTab.entries.find { it.key == row.folder }
-                    if (remote != null && target != null) Text(str(remote.label) + " → " + str(target.label))
-                    TextButton(onClick = { action("keep_remote") }, enabled = enabled) { Text(str(R.string.keep_remote_mail)) }
-                    TextButton(onClick = { action("retry_change") }, enabled = enabled) { Text(str(R.string.text_retry_563171c)) }
-                } else {
-                    if (row.canEdit) TextButton(onClick = { action("edit") }, enabled = enabled) { Text(str(R.string.email_write_mode)) }
-                    if (row.canResume) TextButton(onClick = { action("resume") }, enabled = enabled) { Text(str(R.string.mail_resume)) }
-                    if (row.state !in setOf("paused", "rejected", "partial_success")) TextButton(onClick = { action("pause") }, enabled = enabled) { Text(str(R.string.text_pause_c65f066)) }
-                    if (row.canCancel) TextButton(onClick = { client.email.cancelQueued(row.id) }, enabled = enabled) { Text(str(R.string.text_cancel_998b9c4)) }
-                }
-            }
-        },
-    )
 }
 
 private fun filingLabel(item: EmailSummary, restore: Boolean): Int = when {

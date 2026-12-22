@@ -9,6 +9,7 @@
 //! `dmsg/inbox/projection/v1` commands, with LDK-sealed retry jobs
 //! (`contact-projection-job:<op_id>`) and monotonic cross-device reconciliation.
 
+use crate::retry::Retry;
 use crate::{
     Client,
     codec::{canonical, decode},
@@ -2441,13 +2442,13 @@ pub async fn sync_contact_projections<H: Hold>(h: &H) -> Result<ContactProjectio
         .with(|c| {
             if let Err(error) = &result {
                 let code = crate::error_code(error);
-                let delay = crate::transport::retry_after(error).unwrap_or_else(|| {
-                    if crate::sync::transient(&code) || code == "VERSION_CONFLICT" {
-                        15_000
-                    } else {
-                        300_000
-                    }
-                });
+                let delay = match Retry::of(error) {
+                    Retry::Cooldown(wait) => wait,
+                    // Another device's rules won. Merging them again is cheap.
+                    _ if *error == Error::VersionConflict => 15_000,
+                    retry if retry.automatic() => 15_000,
+                    _ => 300_000,
+                };
                 c.workspace.put_private(
                     c.keys()?,
                     PROJECTION_RETRY,

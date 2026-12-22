@@ -182,11 +182,11 @@ final class VaultEditing {
                     }
                     else {
                         guard let engine = model.engine else { return }
-                        accepted = try await engine.checkpointVaultDraft(draft: entry.input)
+                        accepted = try await engine.checkpointVaultDraft(draft: entry.input) == .saved
                     }
                     #else
                     guard let engine = model.engine else { return }
-                    accepted = try await engine.checkpointVaultDraft(draft: entry.input)
+                    accepted = try await engine.checkpointVaultDraft(draft: entry.input) == .saved
                     #endif
                     guard stamp == generation, scope == model.viewGeneration else { return }
                     if !accepted { finished(id) }

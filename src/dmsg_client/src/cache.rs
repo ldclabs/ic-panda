@@ -188,6 +188,8 @@ pub struct WriteScope {
     source: dmsg_types::Hash,
 }
 
+/// The login that filled the snapshots which depend on one, as text.
+const DISPLAY_LOGIN: &str = "display-login";
 const PAGE: usize = 512 * 1024;
 const MAX_ENTRY: usize = 16 * 1024 * 1024;
 const BUDGET: usize = 32 * 1024 * 1024;
@@ -243,6 +245,19 @@ impl Client {
         ))
     }
 
+    /// The current login, or the last one that saved a snapshot. An expired or
+    /// absent login must not hide what this device may already show unlocked.
+    fn display_login(&self) -> Option<candid::Principal> {
+        if let Ok(login) = self.session() {
+            return Some(login.principal);
+        }
+        self.workspace
+            .private::<String>(self.keys().ok()?, DISPLAY_LOGIN)
+            .ok()
+            .flatten()
+            .and_then(|text| candid::Principal::from_text(text).ok())
+    }
+
     fn cache_source(&self, kind: Kind) -> Result<dmsg_types::Hash> {
         let account = self.account()?;
         if kind == Kind::Wallets {
@@ -264,11 +279,11 @@ impl Client {
                 &self.config.root_key,
                 &self.config.ic_host,
                 self.config.relay_origin(),
-                self.session().ok().map(|s| s.principal),
+                self.display_login(),
             ))));
         }
         let caller = matches!(kind, Kind::Account | Kind::Panda | Kind::Recovery)
-            .then(|| self.session().ok().map(|s| s.principal));
+            .then(|| self.display_login());
         let rpc = if matches!(kind, Kind::Wallet | Kind::Balances | Kind::Asset) {
             let settings = crate::wallet::desktop::settings(self)?;
             Some((settings.bitcoin_api, settings.evm_rpc, settings.solana_rpc))
@@ -314,11 +329,12 @@ impl Client {
             }
             Err(error) => return Err(error),
         };
-        if header.pages == 0
-            || header.pages as usize > MAX_ENTRY / PAGE
-            || header.source != self.cache_source(kind)?
-        {
+        if header.pages == 0 || header.pages as usize > MAX_ENTRY / PAGE {
             self.cache_delete_key(&key)?;
+            return Ok(None);
+        }
+        // Another login or service filled it. Hide it; the next save replaces it.
+        if header.source != self.cache_source(kind)? {
             return Ok(None);
         }
         let bytes = if header.pages == 1 {
@@ -373,6 +389,14 @@ impl Client {
         ensure(bytes.len() <= MAX_ENTRY, Error::QuotaExceeded)?;
         self.workspace.store.atomic(|_| {
             self.cache_delete_key(&key)?;
+            if let Ok(login) = self.session() {
+                let login = login.principal.to_text();
+                let keys = self.keys()?;
+                let known = self.workspace.private::<String>(keys, DISPLAY_LOGIN);
+                if known.ok().flatten().as_ref() != Some(&login) {
+                    self.workspace.put_private(keys, DISPLAY_LOGIN, &login)?;
+                }
+            }
             let mut pages = 0;
             for (page, part) in bytes.chunks(PAGE).enumerate() {
                 self.put_display(&format!("{key}:{page}"), &serde_bytes::Bytes::new(part))?;

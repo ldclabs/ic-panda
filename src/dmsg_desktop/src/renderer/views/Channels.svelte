@@ -1,5 +1,6 @@
 <script lang="ts">
   import { daemonBlocked } from '../connection-gate'
+  import type { DraftSave } from '../checkpoint-writer'
   import { watchContent } from '../content-refresh'
   import type { Delivery, MessageDeliveries } from '../message-delivery'
   import Notice from '../components/page/Notice.svelte'
@@ -570,9 +571,9 @@
       if (saved.get(id) === rev) return
       changedAt.delete(id)
       draftStatus[id] = { saving: true }
-      void call<boolean>('channel/composer_save', snapshot).then(ok => {
+      void call<DraftSave>('channel/composer_save', snapshot).then(result => {
         if (!alive || versions.get(id)?.revision !== rev || editorSession !== snapshot.session) return
-        if (!ok) throw new Error('Stale draft')
+        if (result !== 'saved') throw new Error('Stale draft')
         saved.set(id, rev)
         draftStatus[id] = { saving: false }
       }).catch(e => {

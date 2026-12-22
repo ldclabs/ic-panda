@@ -7,7 +7,7 @@
 //! V01 (hidden vault fields and OTP secrets never indexed or matched).
 
 pub(crate) mod cache;
-mod matcher;
+pub(crate) mod matcher;
 mod queries;
 mod t2s;
 

@@ -1092,6 +1092,8 @@
 	<string>投遞尚未確認。重試會繼續傳送原回報。</string>
 	<key>Delivery report</key>
 	<string>交付報告</string>
+	<key>Delivery to this recipient has changed. Review the message and send again.</key>
+	<string>寄往這位收件人的投遞方式有變化。請檢查郵件後重新傳送。</string>
 	<key>Dependencies on this device</key>
 	<string>此裝置上的依賴</string>
 	<key>Describe the issue</key>
@@ -2392,6 +2394,8 @@
 	<string>銀行卡</string>
 	<key>Payments</key>
 	<string>付款</string>
+	<key>Pending</key>
+	<string>待處理</string>
 	<key>Pending DNS</key>
 	<string>等待 DNS 验证</string>
 	<key>Pending acceptance</key>
@@ -3300,6 +3304,8 @@
 	<string>不符此條件的寄件伺服器將無法投遞郵件。</string>
 	<key>Sending</key>
 	<string>傳送</string>
+	<key>Sending and mailbox changes</key>
+	<string>傳送與信箱變更</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>收發設定剛剛發生變化。請重試這封信；如果仍失敗，請你和對方都解鎖 dMsg 並完成同步後再試。</string>
 	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
@@ -3508,6 +3514,8 @@
 	<string>狀態待更新</string>
 	<key>Steps already taken stay. To undo the new device's enrollment, revoke it.</key>
 	<string>已完成的步驟會保留。如需撤回新裝置的加入，請撤銷該裝置。</string>
+	<key>Stop and remove</key>
+	<string>停止並移除</string>
 	<key>Stop handover</key>
 	<string>停止交接</string>
 	<key>Stop this device's transfer</key>
@@ -3656,6 +3664,8 @@
 	<string>本機綁定鑰匙不可用。請保留此工作區，並在鎖定前檢查恢復方式。</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>手續費上限低於估算值。</string>
+	<key>The message may already have been delivered. Removing it here does not recall it.</key>
+	<string>這封郵件可能已經送達。在這裡移除不會收回它。</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
 	<string>移動端包大小上限為 8 MiB。預覽會先驗證包，再由你選擇匯入內容。</string>
 	<key>The network is taking longer than usual. Still waiting for confirmation; your setup progress is kept.</key>
@@ -3688,6 +3698,10 @@
 	<string>通行密鑰已儲存。重試會繼續將它連結至此帳號，不會建立新密鑰。</string>
 	<key>The purchase could not be started. No payment request was sent to Apple.</key>
 	<string>購買尚未開始，未向 Apple 提交付款要求。</string>
+	<key>The recipient reset their encryption. Confirm it is still them, then send again.</key>
+	<string>收件人重設了加密。請確認仍是本人，再重新傳送。</string>
+	<key>The recipient’s name now points to another account. Check the recipient and send again.</key>
+	<string>收件人的名稱現在指向另一個帳戶。請核對收件人後重新傳送。</string>
 	<key>The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter.</key>
 	<string>對方的收信設定需要更新。請對方解鎖 dMsg 並完成同步，再重試這封信。</string>
 	<key>The record changed. Refresh and review your edits before saving again.</key>
@@ -3838,6 +3852,8 @@
 	<string>此通行密鑰尚未在 dMsg 註冊，請選擇其他密鑰。如果先前建立失敗，請先從密碼管理器移除那枚未使用的密鑰，再重新建立。</string>
 	<key>This profile is public. Do not include secrets or private contact information.</key>
 	<string>這些資料將公開展示，請勿填寫秘密或私密聯絡方式。</string>
+	<key>This queued message can no longer be read. Remove it and write it again.</key>
+	<string>這封排隊中的郵件已無法讀取。請移除後重新撰寫。</string>
 	<key>This records that you checked the outcome manually. It does not mark the operation successful or run it again.</key>
 	<string>這隻記錄你已人工核查結果，不會將操作標記為成功，也不會再次執行。</string>
 	<key>This reminder belongs to another account</key>
@@ -3922,6 +3938,8 @@
 	<string>已清空废纸篓</string>
 	<key>Trash is empty</key>
 	<string>回收站為空</string>
+	<key>Treat as sent</key>
+	<string>視為已傳送</string>
 	<key>Try another name, handle or email.</key>
 	<string>請嘗試其他備註、Handle 或信箱。</string>
 	<key>Try another subject, sender or keyword.</key>
@@ -4216,6 +4234,8 @@
 	<string>歡迎回來。</string>
 	<key>What are you asking for?</key>
 	<string>你要收取什麼？</string>
+	<key>When off, messages and changes stay on this device until you send them yourself.</key>
+	<string>關閉後，郵件和變更會留在本機，由你手動傳送。</string>
 	<key>Who is it for? (optional)</key>
 	<string>傳給誰？（選填）</string>
 	<key>Who may contact you</key>
@@ -4258,6 +4278,8 @@
 	<string>你仍可在「近期提醒」中查看之前的提醒。</string>
 	<key>You can start on this device without signing in.</key>
 	<string>你也可以直接在本機使用，無須登入。</string>
+	<key>You have blocked this recipient.</key>
+	<string>你已封鎖這位收件人。</string>
 	<key>You have read-only access to this channel.</key>
 	<string>你對此頻道僅有讀取權限。</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

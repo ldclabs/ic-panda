@@ -330,12 +330,17 @@
     <string name="mail_alias_year_full" formatted="false">"Son 365 gündeki takma adres oluşturma sınırına ulaştınız. Önceki oluşturmalardan biri bu dönemin dışında kaldığında yeni bir adres oluşturabilirsiniz. Bir adresi yok etmek sınırı sıfırlamaz."</string>
     <string name="mail_aliases_kept" formatted="false">"Tutulan takma adresler"</string>
     <string name="mail_allow_future" formatted="false">"Bu gönderene her zaman izin ver"</string>
+    <string name="mail_automation" formatted="false">"Gönderme ve posta kutusu değişiklikleri"</string>
+    <string name="mail_automation_hint" formatted="false">"Kapalıyken iletiler ve değişiklikler siz gönderene kadar bu cihazda kalır."</string>
     <string name="mail_check_sent" formatted="false">"Gönderilenleri kontrol et"</string>
     <string name="mail_checked_sent" formatted="false">"Gönderilenleri kontrol ettim"</string>
     <string name="mail_choose_sender" formatted="false">"Kullanılabilir bir gönderici adresi seçin."</string>
     <string name="mail_choose_vcard" formatted="false">"Dosya seç"</string>
+    <string name="mail_damaged" formatted="false">"Sıradaki bu ileti artık okunamıyor. Kaldırıp yeniden yazın."</string>
     <string name="mail_delegation" formatted="false">"Yetkilendirme"</string>
     <string name="mail_delete_one" formatted="false">"Bu e-posta silinsin mi?"</string>
+    <string name="mail_dismiss" formatted="false">"Durdur ve kaldır"</string>
+    <string name="mail_dismiss_body" formatted="false">"İleti zaten teslim edilmiş olabilir. Buradan kaldırmak onu geri çekmez."</string>
     <string name="mail_external_delivery" formatted="false">"Harici alıcılar bu iletiyi SMTP ile alır."</string>
     <string name="mail_file_limits" formatted="false">"İleti sınırını aşan dosyalar şifreli bağlantı olarak gönderilir. Dosya başına en fazla 100 MiB."</string>
     <string name="mail_format" formatted="false">"Biçim"</string>
@@ -352,6 +357,10 @@
     <string name="mail_paused" formatted="false">"Duraklatıldı"</string>
     <string name="mail_policy_stale" formatted="false">"Gönderme veya alma ayarları değişti. Bu mektubu yeniden deneyin. Yine başarısız olursa siz ve alıcı, tekrar denemeden önce dMsg kilidini açıp eşitlemelisiniz."</string>
     <string name="mail_pq_tls" formatted="false">"Kuantum sonrası TLS gerektir"</string>
+    <string name="mail_reason_blocked" formatted="false">"Bu alıcıyı engellediniz."</string>
+    <string name="mail_reason_handle" formatted="false">"Alıcının adı artık başka bir hesabı gösteriyor. Alıcıyı kontrol edip yeniden gönderin."</string>
+    <string name="mail_reason_plan" formatted="false">"Bu alıcıya teslim yöntemi değişti. İletiyi gözden geçirip yeniden gönderin."</string>
+    <string name="mail_reason_reset" formatted="false">"Alıcı şifrelemesini sıfırladı. Hâlâ o kişi olduğunu doğrulayıp yeniden gönderin."</string>
     <string name="mail_recipient_hint" formatted="false">"@kullanıcı adı veya e-posta"</string>
     <string name="mail_recipient_invalid" formatted="false">"Geçerli bir e-posta adresi, @handle veya hesap kimliği girin."</string>
     <string name="mail_recipient_key_missing" formatted="false">"Alıcı henüz bir dMsg E-posta anahtarı yayımlamadı."</string>
@@ -365,6 +374,7 @@
     <string name="mail_sender_addresses_unavailable" formatted="false">"Diğer gönderen adresleri yüklenemedi."</string>
     <string name="mail_sender_required" formatted="false">"Gönderen alanında bir giden e-posta adresi seçin veya E-posta ayarlarında bir kullanıcı adı, takma ad ya da özel alan adı yapılandırın."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_settle_sent" formatted="false">"Gönderilmiş say"</string>
     <string name="mail_show" formatted="false">"Göster"</string>
     <string name="mail_skipped" formatted="false">"Atlananlar"</string>
     <string name="mail_smtp" formatted="false">"Gelen SMTP"</string>

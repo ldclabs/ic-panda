@@ -634,11 +634,12 @@ pub struct Client {
     pub(crate) library: Option<Catalog>,
     /// Unlocked in-memory search caches (vault summaries and decoded message buckets); cleared on lock.
     pub(crate) search_cache: crate::search::SearchCache,
+    /// The open mail headers; cleared on lock.
+    pub(crate) email_index: crate::email::index::EmailIndex,
     /// Advanced by an owner clear of mail bodies; fences downloads begun before it.
     pub(crate) body_generation: std::sync::atomic::AtomicU64,
-    /// Serialize mailbox cursor updates across foreground, hint and post-purge syncs.
-    pub(crate) email_sync: Arc<tokio::sync::Mutex<()>>,
-    pub(crate) email_delivery: Arc<tokio::sync::Mutex<()>>,
+    /// The mailbox's receive, mark, archive, delivery and download lanes.
+    pub(crate) mail: Arc<crate::email::lanes::Lanes>,
     pub(crate) projection_sync: Arc<tokio::sync::Mutex<()>>,
     /// The legacy mark command writes both flags, including on a partial email edit.
     pub(crate) legacy_mark_turns: BTreeMap<String, Arc<tokio::sync::Mutex<()>>>,
@@ -1065,8 +1066,8 @@ impl Client {
             library: None,
             search_cache: crate::search::SearchCache::default(),
             body_generation: Default::default(),
-            email_sync: Default::default(),
-            email_delivery: Default::default(),
+            mail: Default::default(),
+            email_index: Default::default(),
             projection_sync: Default::default(),
             legacy_mark_turns: Default::default(),
             trust_cache: None,
@@ -1290,6 +1291,7 @@ impl Client {
         }
         self.library_lock();
         self.search_cache.clear();
+        self.email_index.clear();
         self.keys = None;
         self.resident = None;
         self.root = None;
@@ -2808,6 +2810,8 @@ impl Client {
         self.session_generation = self.session_generation.wrapping_add(1);
         self.library_lock();
         self.search_cache.clear();
+        self.email_index.clear();
+        self.mail.clear();
         let signing = self.keys.as_ref().map(|k| k.signing.clone());
         if self.config.background_online && !self.is_local() {
             self.resident = signing.or(self.resident.take());

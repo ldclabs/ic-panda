@@ -7,6 +7,8 @@ const val LOCAL_ACCOUNT = "00000000000000000000"
 data class SavedAccount(val id: String, val device: String, val current: Boolean, val bound: Boolean, val quickUnlock: Boolean, val moved: Boolean, val lastLogin: ULong?)
 data class LocalContent(val versions: ULong, val bytes: ULong, val unbacked: ULong, val unbackedBytes: ULong, val pending: ULong, val lastSync: ULong?)
 data class MailAutomation(val send: Boolean, val replay: Boolean, val evict: Boolean)
+internal fun parseMailAutomation(value: JsonObject) =
+    MailAutomation(value.requiredFlag("send"), value.requiredFlag("replay"), value.requiredFlag("evict"))
 data class DisplayCacheUsage(
     val bytes: ULong, val domains: Int, val mailBytes: ULong, val clearable: ULong,
     val automation: MailAutomation? = null, val cleared: ULong? = null,
@@ -25,9 +27,7 @@ fun parseDisplayUsage(value: JsonElement): DisplayCacheUsage {
         clearable += available
     }
     val mail = rows.firstOrNull { it.text("kind") == "email-bodies" }?.unsigned("sealed_bytes") ?: 0uL
-    val automation = (value.objectValue()["automation"] as? JsonObject)?.let {
-        MailAutomation(it.requiredFlag("send"), it.requiredFlag("replay"), it.requiredFlag("evict"))
-    }
+    val automation = (value.objectValue()["automation"] as? JsonObject)?.let(::parseMailAutomation)
     return DisplayCacheUsage(bytes, rows.size, mail, clearable, automation)
 }
 
@@ -60,6 +60,7 @@ class AccountWorkspaceCoordinator(private val client: ClientController) {
         client.perform({ it.setMailAutomation(feature, enabled) }, key = "account:mail-automation") {
             cache()
             client.email.browse()
+            client.email.runMail()
         }
     }
 

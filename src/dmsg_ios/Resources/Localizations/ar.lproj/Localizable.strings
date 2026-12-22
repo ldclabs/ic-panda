@@ -1092,6 +1092,8 @@
 	<string>لم يتأكد التسليم. إعادة المحاولة تستخدم البلاغ الأصلي.</string>
 	<key>Delivery report</key>
 	<string>تقرير التسليم</string>
+	<key>Delivery to this recipient has changed. Review the message and send again.</key>
+	<string>تغيّرت طريقة التسليم إلى هذا المستلم. راجع الرسالة ثم أرسلها مجددًا.</string>
 	<key>Dependencies on this device</key>
 	<string>الاعتماديات على هذا الجهاز</string>
 	<key>Describe the issue</key>
@@ -2392,6 +2394,8 @@
 	<string>بطاقة دفع</string>
 	<key>Payments</key>
 	<string>المدفوعات</string>
+	<key>Pending</key>
+	<string>قيد الانتظار</string>
 	<key>Pending DNS</key>
 	<string>بانتظار التحقق من DNS</string>
 	<key>Pending acceptance</key>
@@ -3300,6 +3304,8 @@
 	<string>يتعذّر تسليم رسائل المرسلين الذين لا يستوفون هذا الشرط.</string>
 	<key>Sending</key>
 	<string>إرسال</string>
+	<key>Sending and mailbox changes</key>
+	<string>الإرسال وتغييرات صندوق البريد</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>تغيّرت إعدادات الإرسال أو الاستلام. أعد محاولة إرسال هذه الرسالة. إذا استمر الفشل، فعليك أنت والمستلم فتح قفل dMsg والمزامنة قبل المحاولة مجددًا.</string>
 	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
@@ -3508,6 +3514,8 @@
 	<string>الحالة بحاجة إلى تحديث</string>
 	<key>Steps already taken stay. To undo the new device's enrollment, revoke it.</key>
 	<string>تبقى الخطوات المنجزة كما هي. لإلغاء انضمام الجهاز الجديد، ألغِ ذلك الجهاز.</string>
+	<key>Stop and remove</key>
+	<string>إيقاف وإزالة</string>
 	<key>Stop handover</key>
 	<string>إيقاف التسليم</string>
 	<key>Stop this device's transfer</key>
@@ -3656,6 +3664,8 @@
 	<string>مفتاح الربط المحلي غير متاح. احتفظ بمساحة العمل وراجع خيارات الاسترداد قبل قفلها.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>حد الرسوم أقل من التقدير.</string>
+	<key>The message may already have been delivered. Removing it here does not recall it.</key>
+	<string>ربما وصلت الرسالة بالفعل. إزالتها هنا لا تسحبها.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
 	<string>الحد الأقصى للحزمة على الهاتف هو 8 MiB. تتحقق المعاينة من الحزمة قبل اختيار ما تريد استيراده.</string>
 	<key>The network is taking longer than usual. Still waiting for confirmation; your setup progress is kept.</key>
@@ -3688,6 +3698,10 @@
 	<string>مفتاح المرور محفوظ. أعد المحاولة لإكمال ربطه بهذا الحساب؛ لن يُنشأ مفتاح جديد.</string>
 	<key>The purchase could not be started. No payment request was sent to Apple.</key>
 	<string>تعذر بدء الشراء. لم يُرسل أي طلب دفع إلى Apple.</string>
+	<key>The recipient reset their encryption. Confirm it is still them, then send again.</key>
+	<string>أعاد المستلم ضبط التشفير. تأكد من أنه الشخص نفسه ثم أرسل مجددًا.</string>
+	<key>The recipient’s name now points to another account. Check the recipient and send again.</key>
+	<string>يشير اسم المستلم الآن إلى حساب آخر. تحقق من المستلم ثم أرسل مجددًا.</string>
 	<key>The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter.</key>
 	<string>تحتاج إعدادات الاستلام لدى المستلم إلى تحديث. اطلب منه فتح قفل dMsg والمزامنة، ثم أعد محاولة إرسال هذه الرسالة.</string>
 	<key>The record changed. Refresh and review your edits before saving again.</key>
@@ -3838,6 +3852,8 @@
 	<string>مفتاح المرور هذا غير مسجل لدى dMsg. اختر مفتاحًا آخر. إذا فشل إنشاؤه سابقًا، فاحذف ذلك المفتاح غير المستخدم من مدير كلمات المرور قبل إنشاء مفتاح جديد.</string>
 	<key>This profile is public. Do not include secrets or private contact information.</key>
 	<string>هذا الملف الشخصي عام. لا تضع فيه أسرارًا أو معلومات اتصال خاصة.</string>
+	<key>This queued message can no longer be read. Remove it and write it again.</key>
+	<string>لم يعد بالإمكان قراءة هذه الرسالة المنتظرة. أزلها واكتبها من جديد.</string>
 	<key>This records that you checked the outcome manually. It does not mark the operation successful or run it again.</key>
 	<string>يسجّل هذا أنك تحققت من النتيجة يدويًا. ولا يضع علامة نجاح على العملية أو يشغّلها مجددًا.</string>
 	<key>This reminder belongs to another account</key>
@@ -3922,6 +3938,8 @@
 	<string>تم إفراغ المهملات</string>
 	<key>Trash is empty</key>
 	<string>سلة المهملات فارغة</string>
+	<key>Treat as sent</key>
+	<string>اعتبارها مرسلة</string>
 	<key>Try another name, handle or email.</key>
 	<string>جرّب اسماً أو معرّفاً أو بريداً آخر.</string>
 	<key>Try another subject, sender or keyword.</key>
@@ -4216,6 +4234,8 @@
 	<string>أهلًا بعودتك.</string>
 	<key>What are you asking for?</key>
 	<string>ماذا تطلب؟</string>
+	<key>When off, messages and changes stay on this device until you send them yourself.</key>
+	<string>عند الإيقاف، تبقى الرسائل والتغييرات على هذا الجهاز إلى أن ترسلها بنفسك.</string>
 	<key>Who is it for? (optional)</key>
 	<string>لمن هذا؟ (اختياري)</string>
 	<key>Who may contact you</key>
@@ -4258,6 +4278,8 @@
 	<string>يمكنك العثور على التذكيرات السابقة في «التذكيرات الأخيرة».</string>
 	<key>You can start on this device without signing in.</key>
 	<string>يمكنك البدء على هذا الجهاز دون تسجيل الدخول.</string>
+	<key>You have blocked this recipient.</key>
+	<string>لقد حظرت هذا المستلم.</string>
 	<key>You have read-only access to this channel.</key>
 	<string>لديك صلاحية القراءة فقط في هذه القناة.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

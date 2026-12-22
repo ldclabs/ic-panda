@@ -284,6 +284,36 @@ final class EmailAndContactsModelsTests: XCTestCase {
     }
 
     @MainActor
+    func testTheEarliestDueTimeWinsAndRunsOnce() async throws {
+        let timer = DueTimer()
+        var runs: [String] = []
+        timer.wait(until: nil) { runs.append("nothing is due") }
+        timer.wait(until: NotificationTime.now + 60_000) { runs.append("replaced by an earlier time") }
+        // A time already past waits a moment, so it cannot turn into a busy loop.
+        timer.wait(until: 0) { runs.append("due") }
+        timer.wait(until: 1) { runs.append("an earlier time already waits") }
+        XCTAssertEqual(runs, [])
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertEqual(runs, ["due"])
+        timer.wait(until: 0) { runs.append("again") }
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertEqual(runs, ["due", "again"])
+    }
+
+    func testPendingWorkCarriesOnlyTheActionsTheEngineOffers() throws {
+        let rows = try decoder.decode([PendingItem].self, from: Data("""
+        [{"kind":"mail","id":"job","subject":"Notes","state":"outcome_unknown","error":"EXECUTION_UNKNOWN","attention":true,
+          "can_settle":true,"can_dismiss":true,"can_cancel":false},
+         {"kind":"contacts","id":"contacts","subject":"","count":2,"state":"retry_wait","error":"NETWORK_UNAVAILABLE","attention":false}]
+        """.utf8))
+        XCTAssertEqual(rows.map(\.kind), [.mail, .contacts])
+        XCTAssertEqual(rows[0].canSettle, true)
+        XCTAssertEqual(rows[0].canCancel, false)
+        XCTAssertNil(rows[0].canEdit)
+        XCTAssertFalse(rows[1].attention)
+    }
+
+    @MainActor
     func testReturnedMailPreservesTheReplyAndPinnedFileWithoutConsent() throws {
         let json = """
         {"to":"040g2081040g2001040g","subject":"","text":"**Review**","body_format":"markdown",

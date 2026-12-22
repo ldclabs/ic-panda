@@ -1092,6 +1092,8 @@
 	<string>डिलीवरी की पुष्टि नहीं हुई। दोबारा कोशिश मूल रिपोर्ट का उपयोग करती है।</string>
 	<key>Delivery report</key>
 	<string>डिलीवरी रिपोर्ट</string>
+	<key>Delivery to this recipient has changed. Review the message and send again.</key>
+	<string>इस प्राप्तकर्ता तक पहुँचाने का तरीका बदल गया है। संदेश जाँचें और फिर भेजें।</string>
 	<key>Dependencies on this device</key>
 	<string>इस डिवाइस पर निर्भरता</string>
 	<key>Describe the issue</key>
@@ -2392,6 +2394,8 @@
 	<string>भुगतान कार्ड</string>
 	<key>Payments</key>
 	<string>भुगतान</string>
+	<key>Pending</key>
+	<string>लंबित</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -3300,6 +3304,8 @@
 	<string>इस शर्त को पूरा न करने वाले प्रेषक मेल नहीं पहुँचा सकते।</string>
 	<key>Sending</key>
 	<string>भेजना</string>
+	<key>Sending and mailbox changes</key>
+	<string>भेजना और मेलबॉक्स बदलाव</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>पत्र भेजने या पाने की सेटिंग बदल गई है। इस पत्र को दोबारा भेजें। अगर फिर भी विफल हो, तो आप और प्राप्तकर्ता दोनों dMsg अनलॉक करके सिंक करें और फिर कोशिश करें।</string>
 	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
@@ -3508,6 +3514,8 @@
 	<string>स्थिति अपडेट करना आवश्यक है</string>
 	<key>Steps already taken stay. To undo the new device's enrollment, revoke it.</key>
 	<string>पूरे हो चुके चरण बने रहते हैं। नए उपकरण का जुड़ना वापस लेने के लिए उसे रद्द करें।</string>
+	<key>Stop and remove</key>
+	<string>रोकें और हटाएँ</string>
 	<key>Stop handover</key>
 	<string>सौंपना रोकें</string>
 	<key>Stop this device's transfer</key>
@@ -3656,6 +3664,8 @@
 	<string>स्थानीय बाइंडिंग कुंजी अनुपलब्ध है. इस कार्यक्षेत्र को रखें और इसे लॉक करने से पहले अपने पुनर्प्राप्ति विकल्पों की समीक्षा करें।</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>शुल्क सीमा अनुमान से कम है.</string>
+	<key>The message may already have been delivered. Removing it here does not recall it.</key>
+	<string>संदेश शायद पहले ही पहुँच चुका है। यहाँ से हटाने पर वह वापस नहीं आएगा।</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
 	<string>मोबाइल पैकेज की सीमा 8 MiB है। क्या आयात करना है यह चुनने से पहले पूर्वावलोकन पैकेज की जाँच करता है।</string>
 	<key>The network is taking longer than usual. Still waiting for confirmation; your setup progress is kept.</key>
@@ -3688,6 +3698,10 @@
 	<string>पासकी सहेज ली गई है। इसे इस खाते से जोड़ना पूरा करने के लिए फिर प्रयास करें; नई पासकी नहीं बनेगी।</string>
 	<key>The purchase could not be started. No payment request was sent to Apple.</key>
 	<string>खरीद शुरू नहीं हो सकी। Apple को भुगतान का कोई अनुरोध नहीं भेजा गया।</string>
+	<key>The recipient reset their encryption. Confirm it is still them, then send again.</key>
+	<string>प्राप्तकर्ता ने अपना एन्क्रिप्शन रीसेट किया है। पुष्टि करें कि यह वही व्यक्ति है, फिर भेजें।</string>
+	<key>The recipient’s name now points to another account. Check the recipient and send again.</key>
+	<string>प्राप्तकर्ता का नाम अब किसी दूसरे खाते की ओर है। प्राप्तकर्ता जाँचें और फिर भेजें।</string>
 	<key>The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter.</key>
 	<string>प्राप्तकर्ता की पत्र पाने की सेटिंग अपडेट करनी है। उनसे dMsg अनलॉक करके सिंक करने को कहें, फिर इस पत्र को दोबारा भेजें।</string>
 	<key>The record changed. Refresh and review your edits before saving again.</key>
@@ -3838,6 +3852,8 @@
 	<string>यह पासकी dMsg में पंजीकृत नहीं है। दूसरी पासकी चुनें। यदि पहले इसे बनाना विफल हुआ था, तो नई पासकी बनाने से पहले पासवर्ड मैनेजर से उस अनुपयोगी पासकी को हटाएँ।</string>
 	<key>This profile is public. Do not include secrets or private contact information.</key>
 	<string>यह प्रोफ़ाइल सार्वजनिक है. रहस्य या निजी संपर्क जानकारी शामिल न करें.</string>
+	<key>This queued message can no longer be read. Remove it and write it again.</key>
+	<string>कतार में रखा यह संदेश अब पढ़ा नहीं जा सकता। इसे हटाकर फिर से लिखें।</string>
 	<key>This records that you checked the outcome manually. It does not mark the operation successful or run it again.</key>
 	<string>यह रिकॉर्ड करता है कि आपने परिणाम को मैन्युअल रूप से जांचा है। यह ऑपरेशन को सफल के रूप में चिह्नित नहीं करता है या इसे दोबारा नहीं चलाता है।</string>
 	<key>This reminder belongs to another account</key>
@@ -3922,6 +3938,8 @@
 	<string>Trash emptied</string>
 	<key>Trash is empty</key>
 	<string>कचरा खाली है</string>
+	<key>Treat as sent</key>
+	<string>भेजा हुआ मानें</string>
 	<key>Try another name, handle or email.</key>
 	<string>Try another name, handle or email.</string>
 	<key>Try another subject, sender or keyword.</key>
@@ -4216,6 +4234,8 @@
 	<string>पुनः स्वागत है.</string>
 	<key>What are you asking for?</key>
 	<string>आप क्या माँग रहे हैं?</string>
+	<key>When off, messages and changes stay on this device until you send them yourself.</key>
+	<string>बंद होने पर संदेश और बदलाव इसी डिवाइस पर रहते हैं, जब तक आप खुद न भेजें।</string>
 	<key>Who is it for? (optional)</key>
 	<string>यह किसके लिए है? (वैकल्पिक)</string>
 	<key>Who may contact you</key>
@@ -4258,6 +4278,8 @@
 	<string>पिछले रिमाइंडर हाल के रिमाइंडर में मिल सकते हैं।</string>
 	<key>You can start on this device without signing in.</key>
 	<string>आप साइन इन किए बिना इस डिवाइस पर शुरू कर सकते हैं।</string>
+	<key>You have blocked this recipient.</key>
+	<string>आपने इस प्राप्तकर्ता को ब्लॉक किया है।</string>
 	<key>You have read-only access to this channel.</key>
 	<string>आपके पास इस चैनल के लिए केवल पढ़ने की अनुमति है।</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

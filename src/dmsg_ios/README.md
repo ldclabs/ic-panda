@@ -1083,6 +1083,20 @@ requiring user action. An explicit Sync now retries repaired failures and resume
 quota-paused uploads, while retaining the server's busy deadline. Upload errors
 remain visible in the session even when incoming changes were received successfully.
 
+### Mail work and pending items (2026-12-22)
+
+`SessionModel.receiveMail` receives page after page and shows each one;
+`requestMailWork` then runs the engine's lanes (marks, queued mail, Sent copies,
+recent bodies) and `DueTimer` runs them again when the engine says an item is due.
+The engine decides what to retry and when. With automatic sync off, only what the
+person marked or sent goes out; pulling to refresh runs everything. Leaving the
+app sends what the person asked for before the background time ends.
+
+Reminders shows Pending (`PendingWorkRow`): mail, marks, channel messages and
+contact rules that have not left this device or need the person. The switches for
+queued mail and mailbox changes are in Email and domains. A mail draft is saved
+350 ms after the last keystroke and at least every 2 seconds while typing.
+
 Conversation history uses local pagination and stops when no earlier page remains.
 An uncached conversation starts with a bounded recent interval, with older history
 fetched on demand. This window never advances the complete-history delivery cursor

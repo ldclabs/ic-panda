@@ -94,6 +94,9 @@ final class SessionModel {
     var syncingEmail = false
     var syncEmailAgain = false
     var syncEmailEpoch: UInt64 = 0
+    /// When waiting mail and messages may go again.
+    @ObservationIgnored let mailDue = DueTimer()
+    @ObservationIgnored let messagesDue = DueTimer()
     let letters = LetterWorkspace()
     let feedback = FeedbackWorkspace()
     let vaultEditing = VaultEditing()
@@ -638,7 +641,7 @@ final class SessionModel {
         backgroundFinish = (operation, task)
         Task { [weak self] in
             if let mailDraft {
-                do { try await engine.saveEmailEditorCheckpoint(checkpoint: mailDraft) } catch { self?.reportBackground(error) }
+                do { _ = try await engine.saveEmailEditorCheckpoint(checkpoint: mailDraft) } catch { self?.reportBackground(error) }
             }
             do { for draft in vaultDrafts { _ = try await engine.checkpointVaultDraft(draft: draft) } }
             catch { self?.reportBackground(error) }
@@ -646,6 +649,8 @@ final class SessionModel {
                 _ = try? await engine.recoverMessages(operation: operation)
                 _ = try? await engine.flushContent(operation: operation)
             }
+            // What the person marked or sent in Mail; nothing else while leaving.
+            _ = try? await engine.emailsRun(automatic: false)
             // The read position goes last; the next read reports it if time runs out.
             for channel in pendingCursors {
                 _ = try? await engine.reportChannelCursor(channel: channel, operation: operation)

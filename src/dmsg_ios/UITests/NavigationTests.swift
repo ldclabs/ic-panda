@@ -932,11 +932,10 @@ final class AccountNavigationTests: NavigationTestCase {
             let clear = app.buttons["cache.clear"]
             XCTAssertTrue(clear.isHittable)
             XCTAssertFalse(clear.isEnabled, "a presentation fixture without a core cannot clear a real workspace")
-            for id in ["cache.send", "cache.replay", "cache.evict"] {
-                let control = app.switches[id]
-                XCTAssertTrue(control.waitForExistence(timeout: 5))
-                XCTAssertFalse(control.isEnabled)
-            }
+            let evict = app.switches["cache.evict"]
+            XCTAssertTrue(evict.waitForExistence(timeout: 5))
+            XCTAssertFalse(evict.isEnabled)
+            XCTAssertFalse(app.switches["email.automation.send"].exists, "sending is set with the other mail settings")
             capture(app, name: "Encrypted cache explanation · \(language) · \(dark ? "dark" : "light")")
             app.terminate()
         }

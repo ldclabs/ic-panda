@@ -330,12 +330,17 @@
     <string name="mail_alias_year_full" formatted="false">"Достигнут лимит создания псевдонимов за последние 365 дней. Вы сможете создать новый, когда одно из предыдущих созданий выйдет за этот период. Уничтожение псевдонима не сбрасывает лимит."</string>
     <string name="mail_aliases_kept" formatted="false">"Сохранённые псевдонимы"</string>
     <string name="mail_allow_future" formatted="false">"Всегда разрешать письма этого отправителя"</string>
+    <string name="mail_automation" formatted="false">"Отправка и изменения в почте"</string>
+    <string name="mail_automation_hint" formatted="false">"Если выключено, письма и изменения остаются на этом устройстве, пока вы не отправите их сами."</string>
     <string name="mail_check_sent" formatted="false">"Проверить отправленные"</string>
     <string name="mail_checked_sent" formatted="false">"Отправленные проверены"</string>
     <string name="mail_choose_sender" formatted="false">"Выберите доступный адрес отправителя."</string>
     <string name="mail_choose_vcard" formatted="false">"Выбрать файл"</string>
+    <string name="mail_damaged" formatted="false">"Это письмо в очереди больше не читается. Уберите его и напишите заново."</string>
     <string name="mail_delegation" formatted="false">"Делегирование"</string>
     <string name="mail_delete_one" formatted="false">"Удалить это письмо?"</string>
+    <string name="mail_dismiss" formatted="false">"Остановить и убрать"</string>
+    <string name="mail_dismiss_body" formatted="false">"Письмо могло уже дойти. Удаление здесь его не отзовёт."</string>
     <string name="mail_external_delivery" formatted="false">"Внешние получатели получат письмо по SMTP."</string>
     <string name="mail_file_limits" formatted="false">"Файлы сверх лимита письма отправляются в виде зашифрованных ссылок. До 100 МиБ на файл."</string>
     <string name="mail_format" formatted="false">"Формат"</string>
@@ -352,6 +357,10 @@
     <string name="mail_paused" formatted="false">"Приостановлена"</string>
     <string name="mail_policy_stale" formatted="false">"Настройки отправки или приёма изменились. Повторите отправку этого письма. Если снова не получится, вам и получателю нужно разблокировать dMsg и выполнить синхронизацию перед новой попыткой."</string>
     <string name="mail_pq_tls" formatted="false">"Требовать постквантовый TLS"</string>
+    <string name="mail_reason_blocked" formatted="false">"Вы заблокировали этого получателя."</string>
+    <string name="mail_reason_handle" formatted="false">"Имя получателя теперь указывает на другой аккаунт. Проверьте получателя и отправьте снова."</string>
+    <string name="mail_reason_plan" formatted="false">"Способ доставки этому получателю изменился. Проверьте письмо и отправьте снова."</string>
+    <string name="mail_reason_reset" formatted="false">"Получатель сбросил шифрование. Убедитесь, что это тот же человек, и отправьте снова."</string>
     <string name="mail_recipient_hint" formatted="false">"@имя или эл. почта"</string>
     <string name="mail_recipient_invalid" formatted="false">"Введите корректный адрес электронной почты, @handle или ID аккаунта."</string>
     <string name="mail_recipient_key_missing" formatted="false">"Получатель ещё не опубликовал ключ электронной почты dMsg."</string>
@@ -365,6 +374,7 @@
     <string name="mail_sender_addresses_unavailable" formatted="false">"Не удалось загрузить другие адреса отправителя."</string>
     <string name="mail_sender_required" formatted="false">"Выберите исходящий адрес в поле «Отправитель» или настройте handle, псевдоним либо собственный домен в настройках почты."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_settle_sent" formatted="false">"Считать отправленным"</string>
     <string name="mail_show" formatted="false">"Показать"</string>
     <string name="mail_skipped" formatted="false">"Пропущено"</string>
     <string name="mail_smtp" formatted="false">"Входящий SMTP"</string>

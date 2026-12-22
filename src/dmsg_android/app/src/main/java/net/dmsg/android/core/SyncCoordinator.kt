@@ -18,6 +18,8 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
     private val automaticMutable = MutableStateFlow(true)
     val automaticEnabled = automaticMutable.asStateFlow()
     val automatic: Boolean get() = automaticMutable.value
+    /** Automatic work is on and the phone is not saving power. */
+    val running: Boolean get() = automatic && !constraint.value
     private val constraint = MutableStateFlow(false)
     val constrained = constraint.asStateFlow()
 
@@ -33,12 +35,12 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
         sync = scope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    if (firstUnlock && automatic && !constraint.value) {
+                    if (firstUnlock && running) {
                         try { core.retrySyncEarly(false) }
                         catch (cancelled: CancellationException) { throw cancelled }
                         catch (_: Throwable) { /* Still start the scheduler with its original deadline. */ }
                     }
-                    client.operation { operation -> core.runContentSync(automatic && !constraint.value, object : ContentSyncObserver {
+                    client.operation { operation -> core.runContentSync(running, object : ContentSyncObserver {
                         override fun status(status: ContentSyncStatus) { scope.launch { if (client.accepts(stamp)) mutable.value = status } }
                         override fun passed(changed: Boolean, error: String?) {
                             scope.launch { if (client.accepts(stamp)) client.contentChanged(changed) }
@@ -50,7 +52,7 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
             finally { core.destroy() }
         }
         val hintsCore = client.scopedHandle() ?: return
-        if (automatic && !constraint.value) {
+        if (running) {
             client.messages.recover(stamp)
             client.email.syncRemote()
         }
@@ -67,7 +69,7 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
                                     client.safety.syncBlocks()
                                     // Letters that arrived while the channel was down sent no hint.
                                     client.letters.refresh()
-                                    if (automatic && !constraint.value) {
+                                    if (running) {
                                         client.email.syncRemote(early = true)
                                         client.messages.recover(stamp)
                                     }
@@ -76,7 +78,7 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
                             override fun hint(kind: String, resource: String?, news: Boolean) {
                                 hintsScope.launch {
                                     if (!client.accepts(stamp)) return@launch
-                                    if (kind == "content" && news && automatic && !constraint.value) {
+                                    if (kind == "content" && news && running) {
                                         withContext(Dispatchers.IO) { hintsCore.requestContentSync() }
                                     }
                                     client.receivedHint(kind, resource, news)
@@ -103,13 +105,13 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
         val stamp = owner ?: return
         if (!client.accepts(stamp)) return
         client.perform({ core ->
-            try { if (automatic && !constraint.value) core.retrySyncEarly(true) }
+            try { if (running) core.retrySyncEarly(true) }
             finally {
                 core.reconnectHints()
-                if (automatic && !constraint.value) core.requestContentSync()
+                if (running) core.requestContentSync()
             }
         }, key = "sync:network", quiet = true)
-        if (!automatic || constraint.value) return
+        if (!running) return
         client.messages.recover(stamp)
         client.email.syncRemote(early = true)
         client.purchases.networkReturned()

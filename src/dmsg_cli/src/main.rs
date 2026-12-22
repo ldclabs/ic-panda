@@ -33,6 +33,7 @@ mod lifecycle;
 mod locale;
 mod logs;
 mod mail_push;
+mod mailbox;
 mod mcp;
 mod mcp_events;
 mod mdns;

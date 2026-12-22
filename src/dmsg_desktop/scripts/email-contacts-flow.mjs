@@ -360,7 +360,7 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   const settingsPage = id('email-settings-view')
   await settingsPage.getByRole('heading', {name:'Receive Policy & Keys'}).waitFor()
   assert.deepEqual(await settingsPage.getByRole('heading', {level:2}).allTextContents(),
-    ['Custom Domains (BYOD)', 'Privacy Aliases', 'Receive Policy & Keys'])
+    ['Custom Domains (BYOD)', 'Privacy Aliases', 'Receive Policy & Keys', 'Sending and mailbox changes'])
   await id('email-add-domain-btn').click()
   await capture('11-domain', id('email-domain-input'))
   await main.keyboard.press('Escape')
@@ -537,7 +537,7 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await id('email-external-policy-select').press('Enter')
   await id('email-external-policy-select-menu').locator('[data-value="external_screener"]').press('Enter')
   await waitFor(() => latest('email/settings_update')?.external_policy === 'external_screener')
-  assert.equal(await settingsPage.getByRole('heading', {level:2}).count(), 3)
+  assert.equal(await settingsPage.getByRole('heading', {level:2}).count(), 4)
   await size(1180, 760)
   await id('email-settings-view').getByRole('button', {name:'Publish key'}).click()
   await waitFor(() => latest('email/publish_key')?.rotate === false)

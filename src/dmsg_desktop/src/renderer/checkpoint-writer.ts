@@ -1,3 +1,6 @@
+/** What became of a draft save, the same for mail, vault and channel editors. */
+export type DraftSave = 'saved' | 'stale' | 'consumed'
+
 /** Coalesce typing. A flush joins the current write and persists the newest value after it. */
 export class CheckpointWriter {
   private timer?: ReturnType<typeof setTimeout>

@@ -1623,7 +1623,7 @@ impl MobileEngine {
             .map_err(Into::into)
     }
 
-    pub async fn save_authored_draft(&self, draft: MessageDraft) -> Result<bool> {
+    pub async fn save_authored_draft(&self, draft: MessageDraft) -> Result<DraftState> {
         let content = draft.content()?;
         let stamp = draft
             .stamp
@@ -1633,12 +1633,12 @@ impl MobileEngine {
             .run(move |c| {
                 Box::pin(async move {
                     let result = c.save_stamped_composer(&draft.channel, &content, &stamp)?;
-                    if result {
+                    if result.saved() {
                         draft_lock::resolved(c, |p| {
                             p.drafts.retain(|d| d.channel != draft.channel)
                         })?;
                     }
-                    Ok(result)
+                    Ok(result.into())
                 })
             })
             .await

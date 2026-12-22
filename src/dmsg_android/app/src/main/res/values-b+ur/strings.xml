@@ -330,12 +330,17 @@
     <string name="mail_alias_year_full" formatted="false">"گزشتہ 365 دنوں میں متبادل پتے بنانے کی حد پوری ہو گئی ہے۔ کسی پرانے پتے کو بنے 365 دن سے زیادہ ہو جائیں تو نیا پتہ بنا سکتے ہیں۔ پتہ تلف کرنے سے یہ حد دوبارہ شروع نہیں ہوتی۔"</string>
     <string name="mail_aliases_kept" formatted="false">"محفوظ متبادل پتے"</string>
     <string name="mail_allow_future" formatted="false">"اس بھیجنے والے کو ہمیشہ اجازت دیں"</string>
+    <string name="mail_automation" formatted="false">"بھیجنا اور میل باکس کی تبدیلیاں"</string>
+    <string name="mail_automation_hint" formatted="false">"بند ہونے پر پیغامات اور تبدیلیاں اسی آلے پر رہتی ہیں، جب تک آپ خود نہ بھیجیں۔"</string>
     <string name="mail_check_sent" formatted="false">"بھیجی گئی میل دیکھیں"</string>
     <string name="mail_checked_sent" formatted="false">"میں نے بھیجی گئی میل دیکھ لی ہے"</string>
     <string name="mail_choose_sender" formatted="false">"بھیجنے کے لیے دستیاب پتہ منتخب کریں۔"</string>
     <string name="mail_choose_vcard" formatted="false">"ایک فائل منتخب کریں"</string>
+    <string name="mail_damaged" formatted="false">"قطار میں موجود یہ پیغام اب پڑھا نہیں جا سکتا۔ اسے ہٹا کر دوبارہ لکھیں۔"</string>
     <string name="mail_delegation" formatted="false">"تفویض"</string>
     <string name="mail_delete_one" formatted="false">"یہ ای میل حذف کریں؟"</string>
+    <string name="mail_dismiss" formatted="false">"روکیں اور ہٹائیں"</string>
+    <string name="mail_dismiss_body" formatted="false">"ممکن ہے پیغام پہلے ہی پہنچ چکا ہو۔ یہاں سے ہٹانے پر وہ واپس نہیں آتا۔"</string>
     <string name="mail_external_delivery" formatted="false">"بیرونی وصول کنندگان کو یہ پیغام SMTP کے ذریعے ملتا ہے۔"</string>
     <string name="mail_file_limits" formatted="false">"پیغام کی حد سے بڑی فائلیں مرموز لنکس کے طور پر بھیجی جاتی ہیں۔ فی فائل حد 100 MiB ہے۔"</string>
     <string name="mail_format" formatted="false">"فارمیٹ"</string>
@@ -352,6 +357,10 @@
     <string name="mail_paused" formatted="false">"رکا ہوا"</string>
     <string name="mail_policy_stale" formatted="false">"بھیجنے یا وصول کرنے کی ترتیبات بدل گئی ہیں۔ یہ خط دوبارہ بھیجیں۔ اگر پھر بھی ناکام ہو تو آپ اور وصول کنندہ دونوں dMsg کا لاک کھول کر سنک کریں، پھر دوبارہ کوشش کریں۔"</string>
     <string name="mail_pq_tls" formatted="false">"پوسٹ کوانٹم TLS لازمی"</string>
+    <string name="mail_reason_blocked" formatted="false">"آپ نے اس وصول کنندہ کو بلاک کیا ہوا ہے۔"</string>
+    <string name="mail_reason_handle" formatted="false">"وصول کنندہ کا نام اب کسی دوسرے اکاؤنٹ کی طرف ہے۔ وصول کنندہ جانچ کر دوبارہ بھیجیں۔"</string>
+    <string name="mail_reason_plan" formatted="false">"اس وصول کنندہ تک ترسیل کا طریقہ بدل گیا ہے۔ پیغام دیکھ کر دوبارہ بھیجیں۔"</string>
+    <string name="mail_reason_reset" formatted="false">"وصول کنندہ نے اپنی خفیہ کاری ری سیٹ کی ہے۔ یقین کر لیں کہ یہ وہی شخص ہے، پھر دوبارہ بھیجیں۔"</string>
     <string name="mail_recipient_hint" formatted="false">"@نام یا ای میل"</string>
     <string name="mail_recipient_invalid" formatted="false">"درست ای میل پتہ، @handle، یا اکاؤنٹ آئی ڈی درج کریں۔"</string>
     <string name="mail_recipient_key_missing" formatted="false">"وصول کنندہ نے ابھی تک dMsg ای میل کلید شائع نہیں کی ہے۔"</string>
@@ -365,6 +374,7 @@
     <string name="mail_sender_addresses_unavailable" formatted="false">"بھیجنے والے کے دیگر پتے لوڈ نہیں ہو سکے۔"</string>
     <string name="mail_sender_required" formatted="false">"مرسل میں کوئی آؤٹ باؤنڈ ای میل پتہ منتخب کریں، یا ای میل سیٹنگز میں ہینڈل، عرفی نام، یا کسٹم ڈومین سیٹ اپ کریں۔"</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_settle_sent" formatted="false">"بھیجا ہوا سمجھیں"</string>
     <string name="mail_show" formatted="false">"دکھائیں"</string>
     <string name="mail_skipped" formatted="false">"چھوڑے گئے"</string>
     <string name="mail_smtp" formatted="false">"موصولہ SMTP"</string>

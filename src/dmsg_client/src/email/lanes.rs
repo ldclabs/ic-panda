@@ -1,0 +1,289 @@
+//! The mailbox's independent lanes. A command commits locally and asks a lane
+//! to run; receiving never waits for what this device sends, and an item one
+//! lane cannot settle never holds back another.
+use super::*;
+use crate::{
+    hold::{Hold, Unlocked},
+    retry::{RetryCause, sooner},
+};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+/// Requests everything a lane may run by itself.
+const ALL: &str = "*";
+
+/// What a pass over the lanes did.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct MailPass {
+    /// A mailbox or outbox view has something new to show.
+    pub changed: bool,
+    /// When the earliest waiting item may go again, in Unix milliseconds.
+    /// The host runs the lanes then.
+    pub due: Option<u64>,
+}
+
+impl MailPass {
+    pub(super) fn wait(&mut self, at: u64) {
+        self.due = sooner(self.due, Some(at));
+    }
+}
+
+/// Which items a pass may submit: what the owner asked for, and with
+/// [`Requests::automatic`] whatever the settings allow.
+#[derive(Default)]
+pub(super) struct Requests(BTreeSet<String>);
+
+impl Requests {
+    #[cfg(test)]
+    pub(super) fn all() -> Self {
+        Self(BTreeSet::from([ALL.into()]))
+    }
+
+    #[cfg(test)]
+    pub(super) fn only(name: &str) -> Self {
+        Self(BTreeSet::from([name.into()]))
+    }
+
+    pub(super) fn automatic(&self) -> bool {
+        self.0.contains(ALL)
+    }
+
+    pub(super) fn named(&self, name: &str) -> bool {
+        self.0.contains(name)
+    }
+}
+
+/// One lane: its running pass and what was asked for meanwhile.
+#[derive(Default)]
+pub(crate) struct Lane {
+    turn: tokio::sync::Mutex<()>,
+    requests: Mutex<BTreeSet<String>>,
+}
+
+fn locked<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
+    value.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+impl Lane {
+    pub(super) fn request(&self, name: &str) {
+        locked(&self.requests).insert(name.into());
+    }
+
+    fn take(&self) -> Requests {
+        Requests(std::mem::take(&mut *locked(&self.requests)))
+    }
+}
+
+/// The lanes of the selected workspace.
+#[derive(Default)]
+pub(crate) struct Lanes {
+    /// Serializes the three cursors across foreground, hint and purge reads.
+    pub(super) receive: tokio::sync::Mutex<()>,
+    pub(super) marks: Lane,
+    pub(super) archive: Lane,
+    pub(super) delivery: Lane,
+    pub(super) bodies: Lane,
+    pub(super) index: Lane,
+    /// Marks the relay took while a page was on its way: the page is older.
+    acknowledged: Mutex<BTreeSet<String>>,
+}
+
+impl Lanes {
+    /// Nothing asked for in this session outlives it; the records do.
+    pub(crate) fn clear(&self) {
+        for lane in [
+            &self.marks,
+            &self.archive,
+            &self.delivery,
+            &self.bodies,
+            &self.index,
+        ] {
+            locked(&lane.requests).clear();
+        }
+        locked(&self.acknowledged).clear();
+    }
+
+    pub(super) fn begin_page(&self) {
+        locked(&self.acknowledged).clear();
+    }
+
+    pub(super) fn acknowledge(&self, name: &str) {
+        locked(&self.acknowledged).insert(name.into());
+    }
+
+    pub(super) fn page_is_older(&self, name: &str) -> bool {
+        locked(&self.acknowledged).contains(name)
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Work {
+    Marks,
+    Archive,
+    Delivery,
+    Bodies,
+    Index,
+}
+
+impl Lanes {
+    fn lane(&self, work: Work) -> &Lane {
+        match work {
+            Work::Marks => &self.marks,
+            Work::Archive => &self.archive,
+            Work::Delivery => &self.delivery,
+            Work::Bodies => &self.bodies,
+            Work::Index => &self.index,
+        }
+    }
+}
+
+/// Run everything the mailbox does besides receiving: mailbox marks, Sent
+/// copies, queued messages, recent bodies and header indexes. Each lane runs
+/// beside the others; one already running takes the new requests itself.
+/// Without `automatic`, only what the owner asked for goes out.
+///
+/// # Errors
+/// Returns `Error::Locked` when the session ended, or a local storage error.
+/// Failures of the relay stay with their item and set [`MailPass::due`].
+pub async fn run_mail<H: Hold>(h: &H, automatic: bool) -> Result<MailPass> {
+    let h = Unlocked::new(h).await?;
+    let lanes = h.with(|c| Ok(c.mail.clone())).await?;
+    if automatic {
+        for lane in [&lanes.marks, &lanes.archive, &lanes.delivery, &lanes.bodies] {
+            lane.request(ALL);
+        }
+    }
+    let run = |work| Box::pin(run_lane(&h, &lanes, work));
+    let passes = futures_util::join!(
+        run(Work::Marks),
+        run(Work::Archive),
+        run(Work::Delivery),
+        run(Work::Bodies),
+        run(Work::Index),
+    );
+    let mut report = MailPass::default();
+    for pass in [passes.0, passes.1, passes.2, passes.3, passes.4] {
+        let pass = pass?;
+        report.changed |= pass.changed;
+        report.due = sooner(report.due, pass.due);
+    }
+    Ok(report)
+}
+
+async fn run_lane<H: Hold>(
+    h: &Unlocked<'_, H>,
+    lanes: &Arc<Lanes>,
+    work: Work,
+) -> Result<MailPass> {
+    let lane = lanes.lane(work);
+    let mut report = MailPass::default();
+    loop {
+        let Ok(turn) = lane.turn.try_lock() else {
+            return Ok(report);
+        };
+        loop {
+            let requests = lane.take();
+            if requests.0.is_empty() {
+                break;
+            }
+            let pass = match work {
+                Work::Marks => mutations::replay(h, &requests).await?,
+                Work::Archive => operations::archive_sent(h).await?,
+                Work::Delivery => outbox::drain(h, &requests).await?,
+                Work::Bodies => bodies::prefetch(h).await?,
+                Work::Index => operations::write_index(h).await?,
+            };
+            report.changed |= pass.changed;
+            report.due = pass.due;
+        }
+        drop(turn);
+        // A request between the last look and the release still needs a pass.
+        if locked(&lane.requests).is_empty() {
+            return Ok(report);
+        }
+    }
+}
+
+impl Client {
+    /// Bring waiting mail retries forward; see [`crate::sync::retry_early`].
+    pub(crate) fn retry_mail_early(&self, cause: RetryCause) -> Result<()> {
+        self.retry_marks_early()?;
+        self.retry_jobs_early(cause)?;
+        self.retry_sent_early(cause)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::email::tests::sample_email;
+    use serde_json::json;
+
+    fn mark(ok: bool, account: &str) -> (&'static str, String, Option<serde_json::Value>) {
+        let reply = if ok {
+            json!({"ok":true,"data":{}})
+        } else {
+            json!({"ok":false,"error":{"code":"FORBIDDEN","message":"refused"}})
+        };
+        (
+            "POST",
+            format!("/v1/inboxes/{account}/emails/mark"),
+            Some(reply),
+        )
+    }
+
+    #[tokio::test]
+    async fn a_busy_lane_keeps_what_was_asked_for_and_the_owner_goes_without_automation() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+        let ids = ["11".repeat(32), "22".repeat(32)];
+        for id in &ids {
+            c.save_cached_email(&sample_email(&account, id, "inbox", false))
+                .unwrap();
+        }
+        c.set_mail_automation("replay", false).unwrap();
+        // One refusal does not hold back the other mark.
+        let replies = vec![mark(false, &account), mark(true, &account)];
+        let server = crate::testing::scripted_relay(&mut c, replies).await;
+        for id in &ids {
+            c.queue_email_patch(id, None, Some(true), None).unwrap();
+        }
+        let lanes = c.mail.clone();
+        let hold = c.hold();
+        let turn = lanes.marks.turn.try_lock().unwrap();
+        assert_eq!(run_mail(&hold, false).await, Ok(MailPass::default()));
+        drop(turn);
+        let pass = run_mail(&hold, false).await.unwrap();
+        assert!(pass.changed);
+        server.await.unwrap();
+        assert_eq!(c.email_patch_counts().unwrap(), (1, 1));
+        // A refusal waits for the owner; nothing is left to run by itself.
+        assert_eq!(run_mail(&c.hold(), true).await, Ok(MailPass::default()));
+    }
+
+    #[test]
+    fn a_page_from_before_an_acknowledged_mark_does_not_undo_it() {
+        let dir = crate::testing::TempDir::new();
+        let c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+        let id = "33".repeat(32);
+        let remote = sample_email(&account, &id, "inbox", false);
+        c.save_cached_email(&remote).unwrap();
+        c.queue_email_patch(&id, Some("archive"), Some(true), None)
+            .unwrap();
+        // The relay took the mark while a page was on its way.
+        let name = c.workspace.store.sealed_keys("email-mutation:v1:").unwrap();
+        c.mail.begin_page();
+        c.mail.acknowledge(&name[0]);
+        c.workspace.delete_private(&name[0]).unwrap();
+        let mut late = remote.clone();
+        c.observe_email_flags(&mut late).unwrap();
+        assert_eq!(late.summary.folder, "archive");
+        assert!(late.summary.read);
+        // The next page is newer than the mark and decides again.
+        c.mail.begin_page();
+        let mut next = remote.clone();
+        c.observe_email_flags(&mut next).unwrap();
+        assert_eq!(next.summary.folder, "inbox");
+    }
+}

@@ -1092,6 +1092,8 @@
 	<string>Доставка не подтверждена. Повтор использует исходный отчёт.</string>
 	<key>Delivery report</key>
 	<string>Отчёт о доставке</string>
+	<key>Delivery to this recipient has changed. Review the message and send again.</key>
+	<string>Способ доставки этому получателю изменился. Проверьте письмо и отправьте снова.</string>
 	<key>Dependencies on this device</key>
 	<string>Зависимости на этом устройстве</string>
 	<key>Describe the issue</key>
@@ -2392,6 +2394,8 @@
 	<string>Платёжная карта</string>
 	<key>Payments</key>
 	<string>Платежи</string>
+	<key>Pending</key>
+	<string>Ожидают</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -3300,6 +3304,8 @@
 	<string>Отправители, не отвечающие этому требованию, не смогут доставить почту.</string>
 	<key>Sending</key>
 	<string>Отправка</string>
+	<key>Sending and mailbox changes</key>
+	<string>Отправка и изменения в почте</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>Настройки отправки или приёма изменились. Повторите отправку этого письма. Если снова не получится, вам и получателю нужно разблокировать dMsg и выполнить синхронизацию перед новой попыткой.</string>
 	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
@@ -3508,6 +3514,8 @@
 	<string>Статус требует обновления</string>
 	<key>Steps already taken stay. To undo the new device's enrollment, revoke it.</key>
 	<string>Уже выполненные шаги сохраняются. Чтобы отменить добавление нового устройства, отзовите его.</string>
+	<key>Stop and remove</key>
+	<string>Остановить и убрать</string>
 	<key>Stop handover</key>
 	<string>Остановить передачу</string>
 	<key>Stop this device's transfer</key>
@@ -3656,6 +3664,8 @@
 	<string>Ключ локальной привязки недоступен. Сохраните рабочую область и проверьте способы восстановления перед блокировкой.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>Лимит ниже оценки.</string>
+	<key>The message may already have been delivered. Removing it here does not recall it.</key>
+	<string>Письмо могло уже дойти. Удаление здесь его не отзовёт.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
 	<string>Размер мобильного пакета ограничен 8 MiB. Предпросмотр проверяет пакет до выбора импортируемых данных.</string>
 	<key>The network is taking longer than usual. Still waiting for confirmation; your setup progress is kept.</key>
@@ -3688,6 +3698,10 @@
 	<string>Ключ доступа сохранён. Повторите попытку, чтобы завершить привязку к этому аккаунту. Новый ключ не будет создан.</string>
 	<key>The purchase could not be started. No payment request was sent to Apple.</key>
 	<string>Не удалось начать покупку. Запрос на оплату не был отправлен в Apple.</string>
+	<key>The recipient reset their encryption. Confirm it is still them, then send again.</key>
+	<string>Получатель сбросил шифрование. Убедитесь, что это тот же человек, и отправьте снова.</string>
+	<key>The recipient’s name now points to another account. Check the recipient and send again.</key>
+	<string>Имя получателя теперь указывает на другой аккаунт. Проверьте получателя и отправьте снова.</string>
 	<key>The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter.</key>
 	<string>Настройки приёма писем получателя нужно обновить. Попросите его разблокировать dMsg и выполнить синхронизацию, затем повторите отправку этого письма.</string>
 	<key>The record changed. Refresh and review your edits before saving again.</key>
@@ -3838,6 +3852,8 @@
 	<string>Этот ключ доступа не зарегистрирован в dMsg. Выберите другой. Если создание ранее не удалось, удалите неиспользуемый ключ из менеджера паролей перед созданием нового.</string>
 	<key>This profile is public. Do not include secrets or private contact information.</key>
 	<string>Этот профиль общедоступен. Не включайте секреты или личные контактные данные.</string>
+	<key>This queued message can no longer be read. Remove it and write it again.</key>
+	<string>Это письмо в очереди больше не читается. Уберите его и напишите заново.</string>
 	<key>This records that you checked the outcome manually. It does not mark the operation successful or run it again.</key>
 	<string>Будет записано, что вы проверили результат вручную. Операция не отмечается успешной и не выполняется повторно.</string>
 	<key>This reminder belongs to another account</key>
@@ -3922,6 +3938,8 @@
 	<string>Trash emptied</string>
 	<key>Trash is empty</key>
 	<string>Корзина пуста</string>
+	<key>Treat as sent</key>
+	<string>Считать отправленным</string>
 	<key>Try another name, handle or email.</key>
 	<string>Попробуйте другое имя, handle или почту.</string>
 	<key>Try another subject, sender or keyword.</key>
@@ -4216,6 +4234,8 @@
 	<string>С возвращением.</string>
 	<key>What are you asking for?</key>
 	<string>Что вы просите прислать?</string>
+	<key>When off, messages and changes stay on this device until you send them yourself.</key>
+	<string>Если выключено, письма и изменения остаются на этом устройстве, пока вы не отправите их сами.</string>
 	<key>Who is it for? (optional)</key>
 	<string>Для кого? (необязательно)</string>
 	<key>Who may contact you</key>
@@ -4258,6 +4278,8 @@
 	<string>Предыдущие напоминания доступны в разделе недавних напоминаний.</string>
 	<key>You can start on this device without signing in.</key>
 	<string>Можно начать работу на этом устройстве без входа в аккаунт.</string>
+	<key>You have blocked this recipient.</key>
+	<string>Вы заблокировали этого получателя.</string>
 	<key>You have read-only access to this channel.</key>
 	<string>У вас доступ только для чтения в этом канале.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

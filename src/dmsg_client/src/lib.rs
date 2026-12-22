@@ -29,6 +29,7 @@ pub mod display;
 mod display_tests;
 mod downloads;
 mod draft_checkpoint;
+pub mod drafts;
 pub mod email;
 pub mod evidence;
 pub mod feedback;
@@ -58,12 +59,14 @@ pub mod pairing;
 /// First-party Passkey login and shared on-demand renewal.
 pub mod passkey;
 pub mod payer;
+mod pending;
 pub mod pqc;
 pub mod preview;
 pub mod principal;
 pub mod qr;
 pub mod recovery;
 pub mod recovery_watch;
+pub mod retry;
 pub mod root;
 pub mod safety;
 pub mod search;
@@ -125,6 +128,10 @@ pub fn error_code(error: &Error) -> String {
                 | "EMAIL_RECIPIENT_KEY_MISSING"
                 | "EMAIL_RECIPIENT_INVALID"
                 | "EMAIL_RECIPIENT_NOT_FOUND"
+                | "EMAIL_RECIPIENT_HANDLE_CHANGED"
+                | "EMAIL_RECIPIENT_RESET"
+                | "EMAIL_RECIPIENT_BLOCKED"
+                | "EMAIL_RECIPIENT_PLAN_CHANGED"
                 | "EMAIL_SENDER_REQUIRED"
                 | "EMAIL_OUTBOUND_PLAN_REQUIRED"
                 | "FEEDBACK_LEGACY_PENDING_CONTACT"

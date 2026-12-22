@@ -1092,6 +1092,8 @@
 	<string>Teslimat doğrulanmadı. Yeniden deneme özgün bildirimi kullanır.</string>
 	<key>Delivery report</key>
 	<string>Teslim raporu</string>
+	<key>Delivery to this recipient has changed. Review the message and send again.</key>
+	<string>Bu alıcıya teslim yöntemi değişti. İletiyi gözden geçirip yeniden gönderin.</string>
 	<key>Dependencies on this device</key>
 	<string>Bu cihazdaki bağımlılıklar</string>
 	<key>Describe the issue</key>
@@ -2392,6 +2394,8 @@
 	<string>Ödeme kartı</string>
 	<key>Payments</key>
 	<string>Ödemeler</string>
+	<key>Pending</key>
+	<string>Bekleyenler</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -3300,6 +3304,8 @@
 	<string>Bu koşulu karşılamayan gönderenlerin iletileri teslim edilemez.</string>
 	<key>Sending</key>
 	<string>Gönderme</string>
+	<key>Sending and mailbox changes</key>
+	<string>Gönderme ve posta kutusu değişiklikleri</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>Gönderme veya alma ayarları değişti. Bu mektubu yeniden deneyin. Yine başarısız olursa siz ve alıcı, tekrar denemeden önce dMsg kilidini açıp eşitlemelisiniz.</string>
 	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
@@ -3508,6 +3514,8 @@
 	<string>Durum güncellenmeli</string>
 	<key>Steps already taken stay. To undo the new device's enrollment, revoke it.</key>
 	<string>Atılan adımlar kalır. Yeni cihazın katılımını geri almak için onu iptal edin.</string>
+	<key>Stop and remove</key>
+	<string>Durdur ve kaldır</string>
 	<key>Stop handover</key>
 	<string>Devri durdur</string>
 	<key>Stop this device's transfer</key>
@@ -3656,6 +3664,8 @@
 	<string>Yerel bağlama anahtarı kullanılamıyor. Bu çalışma alanını koruyun ve kilitlemeden önce kurtarma seçeneklerinizi gözden geçirin.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>Ücret tavanı tahminin altındadır.</string>
+	<key>The message may already have been delivered. Removing it here does not recall it.</key>
+	<string>İleti zaten teslim edilmiş olabilir. Buradan kaldırmak onu geri çekmez.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
 	<string>Mobil paket limiti 8 MiB'dur. Önizleme, neyin içe aktarılacağını seçmeden önce paketi kontrol eder.</string>
 	<key>The network is taking longer than usual. Still waiting for confirmation; your setup progress is kept.</key>
@@ -3688,6 +3698,10 @@
 	<string>Geçiş anahtarı kaydedildi. Bu hesaba bağlamayı tamamlamak için tekrar deneyin; yeni anahtar oluşturulmayacak.</string>
 	<key>The purchase could not be started. No payment request was sent to Apple.</key>
 	<string>Satın alma başlatılamadı. Apple’a ödeme isteği gönderilmedi.</string>
+	<key>The recipient reset their encryption. Confirm it is still them, then send again.</key>
+	<string>Alıcı şifrelemesini sıfırladı. Hâlâ o kişi olduğunu doğrulayıp yeniden gönderin.</string>
+	<key>The recipient’s name now points to another account. Check the recipient and send again.</key>
+	<string>Alıcının adı artık başka bir hesabı gösteriyor. Alıcıyı kontrol edip yeniden gönderin.</string>
 	<key>The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter.</key>
 	<string>Alıcının alım ayarlarının güncellenmesi gerekiyor. Alıcıdan dMsg kilidini açıp eşitlemesini isteyin, ardından bu mektubu yeniden deneyin.</string>
 	<key>The record changed. Refresh and review your edits before saving again.</key>
@@ -3838,6 +3852,8 @@
 	<string>Bu geçiş anahtarı dMsg’de kayıtlı değil. Başka bir anahtar seçin. Önceki oluşturma başarısız olduysa yeni bir anahtar oluşturmadan önce kullanılmayan anahtarı parola yöneticinizden kaldırın.</string>
 	<key>This profile is public. Do not include secrets or private contact information.</key>
 	<string>Bu profil herkese açıktır. Sırları veya özel iletişim bilgilerini eklemeyin.</string>
+	<key>This queued message can no longer be read. Remove it and write it again.</key>
+	<string>Sıradaki bu ileti artık okunamıyor. Kaldırıp yeniden yazın.</string>
 	<key>This records that you checked the outcome manually. It does not mark the operation successful or run it again.</key>
 	<string>Bu, sonucu manuel olarak kontrol ettiğinizi kaydeder. İşlemi başarılı olarak işaretlemez veya yeniden çalıştırmaz.</string>
 	<key>This reminder belongs to another account</key>
@@ -3922,6 +3938,8 @@
 	<string>Trash emptied</string>
 	<key>Trash is empty</key>
 	<string>Çöp kutusu boş</string>
+	<key>Treat as sent</key>
+	<string>Gönderilmiş say</string>
 	<key>Try another name, handle or email.</key>
 	<string>Try another name, handle or email.</string>
 	<key>Try another subject, sender or keyword.</key>
@@ -4216,6 +4234,8 @@
 	<string>Tekrar hoş geldiniz.</string>
 	<key>What are you asking for?</key>
 	<string>Ne istiyorsunuz?</string>
+	<key>When off, messages and changes stay on this device until you send them yourself.</key>
+	<string>Kapalıyken iletiler ve değişiklikler siz gönderene kadar bu cihazda kalır.</string>
 	<key>Who is it for? (optional)</key>
 	<string>Kimin için? (isteğe bağlı)</string>
 	<key>Who may contact you</key>
@@ -4258,6 +4278,8 @@
 	<string>Önceki hatırlatıcıları Son hatırlatıcılar bölümünde bulabilirsiniz.</string>
 	<key>You can start on this device without signing in.</key>
 	<string>Bu cihazda oturum açmadan başlayabilirsiniz.</string>
+	<key>You have blocked this recipient.</key>
+	<string>Bu alıcıyı engellediniz.</string>
 	<key>You have read-only access to this channel.</key>
 	<string>Bu kanalda yalnızca okuma erişiminiz var.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

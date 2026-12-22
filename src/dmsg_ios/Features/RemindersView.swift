@@ -7,6 +7,8 @@ struct RemindersView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var items: [ReminderItem] = []
+    /// What this device still has to send, beside what others wait for.
+    @State private var pending: [PendingItem] = []
     @State private var next: UInt32?
     @State private var loading = false
     @State private var failed = false
@@ -44,34 +46,43 @@ struct RemindersView: View {
                     }.disabled(model.busy).accessibilityIdentifier("reminders.unlock")
                 }
             }
-            Section {
-                if loading && items.isEmpty { ProgressView("Loading…") }
-                if failed {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Connection unavailable. Your saved content stays on this device.").font(.subheadline)
-                        Button("Retry") { Task { await load() } }.frame(minHeight: 44)
+            if loading || failed || !visibleItems.isEmpty || pending.isEmpty {
+                Section {
+                    if loading && items.isEmpty { ProgressView("Loading…") }
+                    if failed {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("Connection unavailable. Your saved content stays on this device.").font(.subheadline)
+                            Button("Retry") { Task { await load() } }.frame(minHeight: 44)
+                        }
+                    }
+                    ForEach(visibleItems) { item in
+                        Button {
+                            if !model.openWorkspaceReminder(account: item.account, target: item.target) {
+                                destination = ReminderDestination(account: item.account, target: item.target, item: item)
+                            }
+                        } label: {
+                            ReminderRow(item: item)
+                        }.buttonStyle(.plain).compactObjectRow().accessibilityIdentifier("reminders.item")
+                            .swipeActions { itemActions(item) }
+                            .contextMenu { itemActions(item) }
+                            .accessibilityActions { itemActions(item) }
+                    }
+                    if !loading && !failed && visibleItems.isEmpty {
+                        ContentUnavailableView {
+                            Label(String(localized: "Nothing needs your attention"), systemImage: "bell")
+                        }.listRowBackground(Color.clear)
+                    }
+                    if next != nil { LoadMoreRow(working: loading, trigger: items.count) { await load(more: true) } }
+                } header: {
+                    Text(NoticeCopy.text("noticeNeedsAction"))
+                }
+            }
+            if !pending.isEmpty {
+                Section("Pending") {
+                    ForEach(pending) { row in
+                        PendingWorkRow(item: row, changed: { await loadPending() }, open: { openPending(row) })
                     }
                 }
-                ForEach(visibleItems) { item in
-                    Button {
-                        if !model.openWorkspaceReminder(account: item.account, target: item.target) {
-                            destination = ReminderDestination(account: item.account, target: item.target, item: item)
-                        }
-                    } label: {
-                        ReminderRow(item: item)
-                    }.buttonStyle(.plain).compactObjectRow().accessibilityIdentifier("reminders.item")
-                        .swipeActions { itemActions(item) }
-                        .contextMenu { itemActions(item) }
-                        .accessibilityActions { itemActions(item) }
-                }
-                if !loading && !failed && visibleItems.isEmpty {
-                    ContentUnavailableView {
-                        Label(String(localized: "Nothing needs your attention"), systemImage: "bell")
-                    }.listRowBackground(Color.clear)
-                }
-                if next != nil { LoadMoreRow(working: loading, trigger: items.count) { await load(more: true) } }
-            } header: {
-                Text(NoticeCopy.text("noticeNeedsAction"))
             }
             NotificationSetupPrompt { settingUp = true }
         }
@@ -94,7 +105,8 @@ struct RemindersView: View {
             await model.notifications.refresh(model)
         }
         .task(id: scope) { if started && destination == nil { await load() } }
-        .refreshable { await model.notifications.refresh(model, receive: true); await load() }
+        .task(id: "\(scope):\(model.emailRevision):\(model.contentRevision)") { await loadPending() }
+        .refreshable { await model.notifications.refresh(model, receive: true); await load(); await loadPending() }
         .navigationDestination(item: $destination) { destination in ReminderDestinationView(destination: destination) }
         .navigationDestination(isPresented: $settingUp) { NotificationSettingsView() }
         .sheet(item: $snoozing) { item in NavigationStack { SnoozeReminderView(item: item) } }
@@ -105,6 +117,17 @@ struct RemindersView: View {
         if item.open {
             Button(NoticeCopy.text("noticeLater")) { snoozing = item }.tint(Theme.forest)
         }
+    }
+
+    private func loadPending() async {
+        let current = scope
+        let rows = (try? await model.pendingWork()) ?? []
+        if scope == current && !Task.isCancelled { pending = rows }
+    }
+
+    private func openPending(_ row: PendingItem) {
+        guard let account = model.session?.account else { return }
+        _ = model.openWorkspaceReminder(account: account, target: row.channel.map { .channel($0) } ?? .email(nil))
     }
 
     private func load(more: Bool = false) async {

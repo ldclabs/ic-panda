@@ -330,12 +330,17 @@
     <string name="mail_alias_year_full" formatted="false">"पिछले 365 दिनों में उपनाम बनाने की सीमा पूरी हो गई है। पहले बनाए गए किसी उपनाम को 365 दिन से अधिक होने पर आप नया उपनाम बना सकते हैं। उपनाम नष्ट करने से यह सीमा रीसेट नहीं होती।"</string>
     <string name="mail_aliases_kept" formatted="false">"रखे गए उपनाम"</string>
     <string name="mail_allow_future" formatted="false">"इस प्रेषक को हमेशा अनुमति दें"</string>
+    <string name="mail_automation" formatted="false">"भेजना और मेलबॉक्स बदलाव"</string>
+    <string name="mail_automation_hint" formatted="false">"बंद होने पर संदेश और बदलाव इसी डिवाइस पर रहते हैं, जब तक आप खुद न भेजें।"</string>
     <string name="mail_check_sent" formatted="false">"भेजे गए मेल देखें"</string>
     <string name="mail_checked_sent" formatted="false">"मैंने भेजे गए मेल देख लिए हैं"</string>
     <string name="mail_choose_sender" formatted="false">"भेजने के लिए उपलब्ध पता चुनें।"</string>
     <string name="mail_choose_vcard" formatted="false">"एक फ़ाइल चुनें"</string>
+    <string name="mail_damaged" formatted="false">"कतार में रखा यह संदेश अब पढ़ा नहीं जा सकता। इसे हटाकर फिर से लिखें।"</string>
     <string name="mail_delegation" formatted="false">"प्रत्यायोजन"</string>
     <string name="mail_delete_one" formatted="false">"यह ईमेल हटाएँ?"</string>
+    <string name="mail_dismiss" formatted="false">"रोकें और हटाएँ"</string>
+    <string name="mail_dismiss_body" formatted="false">"संदेश शायद पहले ही पहुँच चुका है। यहाँ से हटाने पर वह वापस नहीं आएगा।"</string>
     <string name="mail_external_delivery" formatted="false">"बाहरी प्राप्तकर्ताओं को यह संदेश SMTP से मिलता है।"</string>
     <string name="mail_file_limits" formatted="false">"संदेश की सीमा से बड़ी फ़ाइलें एन्क्रिप्टेड लिंक के रूप में भेजी जाती हैं। हर फ़ाइल की सीमा 100 MiB है।"</string>
     <string name="mail_format" formatted="false">"प्रारूप"</string>
@@ -352,6 +357,10 @@
     <string name="mail_paused" formatted="false">"रुका हुआ"</string>
     <string name="mail_policy_stale" formatted="false">"पत्र भेजने या पाने की सेटिंग बदल गई है। इस पत्र को दोबारा भेजें। अगर फिर भी विफल हो, तो आप और प्राप्तकर्ता दोनों dMsg अनलॉक करके सिंक करें और फिर कोशिश करें।"</string>
     <string name="mail_pq_tls" formatted="false">"पोस्ट-क्वांटम TLS आवश्यक"</string>
+    <string name="mail_reason_blocked" formatted="false">"आपने इस प्राप्तकर्ता को ब्लॉक किया है।"</string>
+    <string name="mail_reason_handle" formatted="false">"प्राप्तकर्ता का नाम अब किसी दूसरे खाते की ओर है। प्राप्तकर्ता जाँचें और फिर भेजें।"</string>
+    <string name="mail_reason_plan" formatted="false">"इस प्राप्तकर्ता तक पहुँचाने का तरीका बदल गया है। संदेश जाँचें और फिर भेजें।"</string>
+    <string name="mail_reason_reset" formatted="false">"प्राप्तकर्ता ने अपना एन्क्रिप्शन रीसेट किया है। पुष्टि करें कि यह वही व्यक्ति है, फिर भेजें।"</string>
     <string name="mail_recipient_hint" formatted="false">"@नाम या ईमेल"</string>
     <string name="mail_recipient_invalid" formatted="false">"कोई मान्य ईमेल पता, @handle या खाता ID दर्ज करें।"</string>
     <string name="mail_recipient_key_missing" formatted="false">"प्राप्तकर्ता ने अभी तक dMsg ईमेल कुंजी प्रकाशित नहीं की है।"</string>
@@ -365,6 +374,7 @@
     <string name="mail_sender_addresses_unavailable" formatted="false">"प्रेषक के अन्य पते लोड नहीं हो सके।"</string>
     <string name="mail_sender_required" formatted="false">"प्रेषक में एक आउटबाउंड ईमेल पता चुनें, या ईमेल सेटिंग्स में हैंडल, उपनाम या कस्टम डोमेन सेट अप करें।"</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_settle_sent" formatted="false">"भेजा हुआ मानें"</string>
     <string name="mail_show" formatted="false">"दिखाओ"</string>
     <string name="mail_skipped" formatted="false">"छोड़े गए"</string>
     <string name="mail_smtp" formatted="false">"इनकमिंग SMTP"</string>

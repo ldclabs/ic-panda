@@ -209,9 +209,8 @@ struct ReminderDestinationView: View {
                     do {
                         _ = try await engine.emailGet(emailId: id, allowRemoteImages: false)
                     } catch MobileError.Failure("NOT_FOUND") {
-                        _ = try await engine.emailsSync()
+                        try await model.receiveMail(engine)
                         guard epoch == model.epoch, !Task.isCancelled else { return }
-                        model.emailRevision &+= 1
                         await model.loadEmailCounts()
                         guard epoch == model.epoch, !Task.isCancelled else { return }
                         await model.notifications.refresh(model)

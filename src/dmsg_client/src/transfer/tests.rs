@@ -801,7 +801,7 @@ fn every_record_prefix_is_classified() {
     }
     let listed: BTreeSet<String> = PREFIXES.iter().map(|(p, _)| p.to_string()).collect();
     assert_eq!(found, listed);
-    assert!(LOCAL_MAIL_RECORDS.contains(&"contact-projection-retry"));
+    assert!(LOCAL_RECORDS.contains(&"contact-projection-retry"));
     assert_eq!(
         classify("lib-version:a:b"),
         Class::Transfer(Category::Library)

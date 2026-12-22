@@ -175,7 +175,7 @@ export const WINDOW_METHODS = new Set([
   'vault/draft_discard',
   'vault/draft_commit',
   'email/queue',
-  'email/outbox',
+  'pending/list',
   'email/cancel_queued',
   'email/editor_checkpoint_get',
   'email/editor_checkpoint_save',

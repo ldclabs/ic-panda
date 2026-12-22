@@ -6,6 +6,26 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
+## [Unreleased]
+
+- Mail marks, queued messages and Sent copies no longer wait for each other or
+  for incoming mail. Each waiting item goes out when it is due, and one that
+  fails no longer holds back the rest.
+- A queued message whose outcome stays unknown can be treated as sent, or
+  stopped and removed. The list now says why a message waits for you, such as a
+  recipient whose name points to another account.
+- Reminders lists everything that has not left this device or needs you: mail,
+  mailbox changes, channel messages and contact rules.
+- Sending queued mail and retrying mailbox changes are now set with the other
+  mail settings.
+- The mail list loads in steps, and a mark updates one message instead of
+  rebuilding the list.
+- The first message after creating an account no longer fails with
+  `POLICY_STALE` while the device is still adding its encryption keys.
+- Saved copies of account pages stay visible after a login expires.
+- `email/outbox` is replaced by `pending/list`, and draft saves answer `saved`,
+  `stale` or `consumed`.
+
 ## [2.2.8] - 2026-12-21
 
 - Improve sanitized HTML email rendering and invitation layout: discard hidden

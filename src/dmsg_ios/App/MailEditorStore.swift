@@ -42,13 +42,15 @@ final class MailEditorStore {
     private var pendingOpen: EmailComposition?
     private var readNumber = 0
     private var saveTask: Task<Void, Never>?
+    /// The oldest edit not on disk yet: typing without a pause saves too.
+    private var unsavedSince: ContinuousClock.Instant?
     var active: EmailComposition? { state.active }
 
     func draft(_ id: String) -> EmailDraft? { state.drafts[id] }
 
     func reset() {
         saveTask?.cancel()
-        state = State(); revision = 0; saved = 0
+        state = State(); revision = 0; saved = 0; unsavedSince = nil
         pendingOpen = nil; readNumber += 1; loaded = false
     }
 
@@ -114,8 +116,12 @@ final class MailEditorStore {
     func flush(_ model: SessionModel) async throws {
         guard let checkpoint = pending, let engine = model.mailContactsEngine else { return }
         let generation = model.viewGeneration
-        try await engine.saveEmailEditorCheckpoint(checkpoint: checkpoint)
-        if generation == model.viewGeneration { saved = max(saved, checkpoint.revision) }
+        unsavedSince = nil
+        let result = try await engine.saveEmailEditorCheckpoint(checkpoint: checkpoint)
+        guard generation == model.viewGeneration else { return }
+        if result == .saved { saved = max(saved, checkpoint.revision) }
+        // A newer edit follows and settles it. Without one, this input is not on disk.
+        else if checkpoint.revision == revision { throw MobileError.Failure(code: "VERSION_CONFLICT") }
     }
 
     func queue(_ model: SessionModel, id: String, input: String) async throws {
@@ -157,9 +163,11 @@ final class MailEditorStore {
     private func changed(_ model: SessionModel, immediate: Bool = false) {
         revision += 1
         saveTask?.cancel()
+        let since = unsavedSince ?? .now
+        unsavedSince = since
         saveTask = Task {
             if !immediate {
-                do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+                do { try await Task.sleep(until: min(.now + .milliseconds(350), since + .seconds(2)), clock: .continuous) } catch { return }
             }
             guard !Task.isCancelled else { return }
             do { try await flush(model) }

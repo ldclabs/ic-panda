@@ -667,7 +667,10 @@ async fn vault_drafts_cross_pause_and_lock_barriers_without_accepting_old_handle
         form: r#"{"title":"Before background","password":"private draft"}"#.into(),
         active: true,
     };
-    assert!(engine.checkpoint_vault_draft(draft.clone()).await.unwrap());
+    assert_eq!(
+        engine.checkpoint_vault_draft(draft.clone()).await.unwrap(),
+        DraftState::Saved
+    );
     engine.suspend();
     let state = engine.resume(engine.control_generation()).await.unwrap();
     let resumed = engine.scoped(state.generation).unwrap();
@@ -716,7 +719,10 @@ async fn vault_drafts_cross_pause_and_lock_barriers_without_accepting_old_handle
         .discard_vault_draft(draft.id.clone())
         .await
         .unwrap();
-    assert!(!reopened.checkpoint_vault_draft(draft).await.unwrap());
+    assert_eq!(
+        reopened.checkpoint_vault_draft(draft).await.unwrap(),
+        DraftState::Consumed
+    );
     assert_eq!(reopened.vault_drafts().await.unwrap().json, "[]");
     engine.shutdown().await.unwrap();
 }
@@ -747,6 +753,7 @@ async fn android_draft_lock_survives_pause_a_dropped_waiter_and_workspace_restar
         .await
         .unwrap();
     let last = "刚输入的最后一行🔒";
+    let mail = serde_json::json!({"version":1,"drafts":{"a":{"body":last}}});
     let letter = |id| LetterDraftInput {
         id,
         recipient: String::new(),
@@ -790,7 +797,7 @@ async fn android_draft_lock_survives_pause_a_dropped_waiter_and_workspace_restar
         }],
         Some(email::EmailEditorCheckpoint {
             revision: 5,
-            state: last.into(),
+            state: mail.to_string(),
         }),
     );
     drop(lock);
@@ -802,16 +809,22 @@ async fn android_draft_lock_survives_pause_a_dropped_waiter_and_workspace_restar
     let mut reopened = testing::reopen_fixture(&dir.0).unwrap();
     let restored = crate::draft_lock::recover(&mut reopened).unwrap();
     assert!(restored.is_none());
-    assert_eq!(
-        reopened.email_editor_checkpoint().unwrap(),
-        Some((5, last.into()))
-    );
-    reopened.save_email_editor_checkpoint(6, "{}").unwrap();
-    reopened.save_email_editor_checkpoint(5, last).unwrap();
-    assert_eq!(
-        reopened.email_editor_checkpoint().unwrap(),
-        Some((6, "{}".into()))
-    );
+    let stored = |c: &Client| {
+        let (revision, state) = c.email_editor_checkpoint().unwrap().unwrap();
+        (
+            revision,
+            serde_json::from_str::<serde_json::Value>(&state).unwrap(),
+        )
+    };
+    assert_eq!(stored(&reopened), (5, mail.clone()));
+    let empty = serde_json::json!({"version":1,"drafts":{}});
+    reopened
+        .save_email_editor_checkpoint(6, &empty.to_string())
+        .unwrap();
+    reopened
+        .save_email_editor_checkpoint(5, &mail.to_string())
+        .unwrap();
+    assert_eq!(stored(&reopened), (6, empty));
 
     let composer = &reopened.message_composers().unwrap()[0]["draft"];
     assert_eq!(composer["text"], last);

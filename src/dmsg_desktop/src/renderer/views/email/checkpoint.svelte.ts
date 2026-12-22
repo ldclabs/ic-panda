@@ -1,4 +1,4 @@
-import { CheckpointWriter } from '../../checkpoint-writer'
+import { CheckpointWriter, type DraftSave } from '../../checkpoint-writer'
 import { call, CallError, errorText } from '../../rpc'
 
 export interface Context {
@@ -24,7 +24,9 @@ export class MailCheckpoint {
     const revision = this.revision
     this.error = ''
     try {
-      await call('email/editor_checkpoint_save', { session: this.session, revision, state: JSON.stringify(this.state) })
+      const result = await call<DraftSave>('email/editor_checkpoint_save', { session: this.session, revision, state: JSON.stringify(this.state) })
+      // A newer edit follows and settles it. Without one, this input is not on disk.
+      if (result !== 'saved' && revision === this.revision) throw new CallError('VERSION_CONFLICT')
     } catch (e) {
       this.error = errorText(e)
       throw e

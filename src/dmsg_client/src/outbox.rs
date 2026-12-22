@@ -1,8 +1,13 @@
 //! Durable user-authored send intents, saved before network preparation.
 //! Existing channel send journals retain their IDs and bytes across retries.
-use crate::{Client, channel, hold::Hold};
+use crate::{
+    Client, channel,
+    hold::Hold,
+    retry::{Retry, RetryCause, sooner},
+};
 use dmsg_types::{Error, Result, ensure, ensure_valid};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 pub use crate::letters::send_free_letter;
 
@@ -67,6 +72,25 @@ pub struct Intent {
     pub attempted: bool,
     /// Stable error code only.
     pub error: Option<String>,
+    /// Failed attempts since it was queued.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub attempts: u32,
+    /// When background recovery may try again, in Unix milliseconds.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub retry_at: u64,
+}
+
+fn is_zero<T: Default + PartialEq>(value: &T) -> bool {
+    *value == T::default()
+}
+
+/// What a recovery pass did.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Recovery {
+    /// Something was submitted again.
+    pub work: bool,
+    /// When the next message may go again, in Unix milliseconds.
+    pub due: Option<u64>,
 }
 
 /// A library version, never a mutable external document-provider URL.
@@ -187,6 +211,8 @@ impl Client {
             batch: None,
             attempted: false,
             error: None,
+            attempts: 0,
+            retry_at: 0,
         };
         self.workspace.store.atomic(|_| {
             self.workspace
@@ -270,6 +296,8 @@ impl Client {
                 batch: None,
                 attempted: true,
                 error: None,
+                attempts: 0,
+                retry_at: 0,
             };
             self.workspace.put_private(keys, &key, &intent)?;
             remaining -= 1;
@@ -277,76 +305,131 @@ impl Client {
         Ok(())
     }
 
-    /// Sends in any channel that never reached a verdict, oldest first, to
-    /// submit again under their own IDs. A refusal stays for the person.
-    ///
-    /// # Errors
-    /// Refuses a locked workspace or a corrupt record.
-    pub fn recoverable_intents(&self, now: u64) -> Result<Vec<Intent>> {
-        let mut intents = Vec::new();
-        let mut cursor = Some(PREFIX.to_owned());
-        while let Some(after) = cursor {
-            let (page, next) = self.recovery_page(now, &after)?;
-            intents.extend(page);
-            cursor = next;
-        }
-        intents.sort_by(|a, b| a.order().cmp(&b.order()));
-        Ok(intents)
-    }
-
+    /// One page of channels whose first unsettled message may go now, oldest
+    /// first, and when the others may. A refusal stays for the person.
     // Never split a channel across two delivery rounds. A channel can hold at most LIMIT
     // entries. Even a page containing only refusals advances the unfiltered cursor.
-    fn recovery_page(&self, now: u64, after: &str) -> Result<(Vec<Intent>, Option<String>)> {
-        let mut page =
+    fn recovery_page(&self, now: u64, after: &str) -> Result<RecoveryPage> {
+        let (rows, mut next) =
             self.workspace
-                .private_after::<Intent>(self.keys()?, PREFIX, after, LIMIT)?;
-        let next = if page.len() == LIMIT {
-            let last = page.last().ok_or(Error::IntegrityFailed)?.channel.clone();
-            if page[0].channel != last {
-                page.truncate(page.partition_point(|row| row.channel != last));
-            }
-            let cursor = page.last().ok_or(Error::IntegrityFailed)?.key();
-            ensure(cursor.as_str() > after, Error::IntegrityFailed)?;
-            Some(cursor)
-        } else {
-            None
+                .readable_after::<Intent>(self.keys()?, PREFIX, after, LIMIT)?;
+        let mut channels = BTreeMap::<String, Vec<Intent>>::new();
+        for (_, row) in rows {
+            channels.entry(row.channel.clone()).or_default().push(row);
+        }
+        if channels.len() > 1
+            && let Some(last) = &next
+            && let Some((channel, _)) = last[PREFIX.len()..].split_once(':')
+        {
+            // The rest of this channel comes with the next page.
+            channels.remove(channel);
+            next = Some(format!("{PREFIX}{channel}:"));
+        }
+        let mut page = RecoveryPage {
+            next,
+            ..Default::default()
         };
-        page.retain(|i| {
-            i.created_at.saturating_add(RECOVER_MS) > now
-                && i.error
-                    .as_deref()
-                    .is_none_or(|code| code == "CANCELLED" || crate::sync::transient(code))
-        });
-        page.sort_by(|a, b| a.order().cmp(&b.order()));
-        Ok((page, next))
+        for (channel, mut rows) in channels {
+            rows.retain(|i| {
+                i.created_at.saturating_add(RECOVER_MS) > now
+                    && i.error
+                        .as_deref()
+                        .is_none_or(|code| Retry::of_code(code).automatic())
+            });
+            rows.sort_by(|a, b| a.order().cmp(&b.order()));
+            match rows.first() {
+                None => {}
+                // Later messages wait for the first one; order is what was written.
+                Some(first) if first.retry_at > now => {
+                    page.due = sooner(page.due, Some(first.retry_at));
+                }
+                Some(_) => {
+                    let ids = rows.into_iter().map(|row| row.id).collect();
+                    page.ready.push((channel, ids));
+                }
+            }
+        }
+        Ok(page)
     }
+
+    /// Messages an attempt left behind, and whether only the person can go on.
+    pub(crate) fn unsent_messages(&self, now: u64) -> Result<Vec<(Intent, bool)>> {
+        let rows = self.workspace.readable::<Intent>(self.keys()?, PREFIX)?;
+        Ok(rows
+            .into_iter()
+            .filter_map(|(_, intent)| {
+                let retry = Retry::of_code(intent.error.as_deref()?);
+                let old = intent.created_at.saturating_add(RECOVER_MS) <= now;
+                Some((intent, old || !retry.automatic()))
+            })
+            .collect())
+    }
+
+    #[cfg(test)]
+    pub(crate) fn save_message_intent(&self, intent: &Intent) -> Result<()> {
+        self.workspace
+            .put_private(self.keys()?, &intent.key(), intent)
+    }
+
+    /// See [`crate::sync::retry_early`].
+    pub(crate) fn retry_messages_early(&self, cause: RetryCause) -> Result<()> {
+        let keys = self.keys()?;
+        for (name, mut intent) in self.workspace.readable::<Intent>(keys, PREFIX)? {
+            if intent.retry_at > 0
+                && intent
+                    .error
+                    .as_deref()
+                    .is_some_and(|code| Retry::of_code(code).early(cause))
+            {
+                intent.retry_at = 0;
+                self.workspace.put_private(keys, &name, &intent)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+#[derive(Default)]
+struct RecoveryPage {
+    ready: Vec<(String, Vec<String>)>,
+    due: Option<u64>,
+    next: Option<String>,
 }
 
 /// Visit bounded runs in per-channel order. Each host takes its ordinary delivery
 /// lock before processing a channel, stopping that run at the first unconfirmed ID.
-pub async fn recover_channels<H: Hold, F, Fut>(h: &H, send: F) -> Result<bool>
+pub async fn recover_channels<H: Hold, F, Fut>(h: &H, send: F) -> Result<Recovery>
 where
     F: Fn(String, Vec<String>) -> Fut + Send + Sync,
     Fut: Future<Output = ()> + Send,
 {
     use futures_util::{StreamExt, stream};
     let now = crate::now_ms();
+    let mut report = Recovery::default();
     let mut cursor = Some(PREFIX.to_owned());
-    let mut work = false;
     while let Some(after) = cursor {
-        let (rows, next) = h.with(|c| c.recovery_page(now, &after)).await?;
-        cursor = next;
-        let mut channels = std::collections::BTreeMap::<String, Vec<String>>::new();
-        for row in rows {
-            channels.entry(row.channel).or_default().push(row.id);
-        }
-        work |= !channels.is_empty();
-        stream::iter(channels)
+        let page = h.with(|c| c.recovery_page(now, &after)).await?;
+        cursor = page.next;
+        report.work |= !page.ready.is_empty();
+        stream::iter(page.ready)
             .for_each_concurrent(4, |(id, items)| send(id, items))
             .await;
         tokio::task::yield_now().await;
     }
-    Ok(work)
+    // Look again: this pass has just set the next attempts. Whatever it left
+    // untouched, such as after a lock, waits like a first failure.
+    let mut cursor = Some(PREFIX.to_owned());
+    while let Some(after) = cursor {
+        let now = crate::now_ms();
+        let page = h.with(|c| c.recovery_page(now, &after)).await?;
+        cursor = page.next;
+        report.due = sooner(report.due, page.due);
+        if !page.ready.is_empty() {
+            let soon = now.saturating_add(Retry::Transient.delay(1));
+            report.due = sooner(report.due, Some(soon));
+        }
+    }
+    Ok(report)
 }
 
 impl Intent {
@@ -370,7 +453,19 @@ impl Intent {
 /// # Errors
 /// Preserves the intent and stable failure on an unconfirmed result.
 pub async fn send<H: Hold>(h: &H, channel: &str, id: &str) -> Result<serde_json::Value> {
-    send_pending(h, channel, id).await?.ok_or(Error::NotFound)
+    if let Some(sent) = send_pending(h, channel, id).await? {
+        return Ok(sent);
+    }
+    // Background recovery settled it first. That is a success, not an error;
+    // `message` is null when it is not among the recent messages of its own.
+    h.with(|c| {
+        let message = c
+            .channel_messages_before(channel, u64::MAX, LIMIT)?
+            .into_iter()
+            .find(|message| message.message_id == id);
+        Ok(serde_json::json!({"message_id": id, "message": message}))
+    })
+    .await
 }
 
 /// Skip an ID that left the local queue before the channel turn. A missing
@@ -425,6 +520,9 @@ pub async fn send_pending<H: Hold>(
         }
         Err(error) => {
             intent.error = Some(crate::error_code(error));
+            intent.attempts = intent.attempts.saturating_add(1);
+            intent.retry_at =
+                crate::now_ms().saturating_add(Retry::of(error).delay(intent.attempts));
             // If the session ended, keep the already sealed pending intent.
             let _ = h
                 .with(|c| {
@@ -445,6 +543,7 @@ pub async fn send_pending<H: Hold>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::drafts::DraftSave;
     use crate::testing::{MemoryStorage, TempDir, joined_channel, unlocked};
     use std::sync::Arc;
 
@@ -503,15 +602,13 @@ mod tests {
             revision: 2,
             ..first.clone()
         };
-        assert!(
-            client
-                .save_stamped_draft(&channel, "repeat", &next)
-                .unwrap()
+        assert_eq!(
+            client.save_stamped_draft(&channel, "repeat", &next),
+            Ok(DraftSave::Saved)
         );
-        assert!(
-            !client
-                .save_stamped_draft(&channel, "repeat", &first)
-                .unwrap()
+        assert_eq!(
+            client.save_stamped_draft(&channel, "repeat", &first),
+            Ok(DraftSave::Consumed)
         );
         assert_eq!(client.channel_view(&channel).unwrap().draft, "repeat");
         assert_eq!(
@@ -608,10 +705,11 @@ mod tests {
             c.adopt_channel_outbox(&channel, now).unwrap();
         }
         assert_eq!(c.channel_outbox(&channel).unwrap().len(), 1);
-        assert_eq!(c.recoverable_intents(now).unwrap()[0].id, id);
+        let ready = c.recovery_page(now, PREFIX).unwrap().ready;
+        assert_eq!(ready, [(channel.clone(), vec![id.clone()])]);
         c.channel_discard(&channel, &id).unwrap();
         c.adopt_channel_outbox(&channel, now).unwrap();
-        assert!(c.recoverable_intents(now).unwrap().is_empty());
+        assert!(c.recovery_page(now, PREFIX).unwrap().ready.is_empty());
     }
 
     #[test]
@@ -634,9 +732,10 @@ mod tests {
                 .unwrap();
         }
         let pending = client.queue_message(&second, "pending").unwrap();
-        let recovered = client.recoverable_intents(now).unwrap();
-        assert_eq!(recovered.len(), 1);
-        assert_eq!(recovered[0].id, pending.id);
+        let page = client.recovery_page(now, PREFIX).unwrap();
+        assert!(page.ready.is_empty());
+        let page = client.recovery_page(now, &page.next.unwrap()).unwrap();
+        assert_eq!(page.ready, [(second, vec![pending.id])]);
         assert_eq!(client.message_intents(&first).unwrap().len(), LIMIT);
     }
 
@@ -650,7 +749,8 @@ mod tests {
         c.queue_message(&channel, "next").unwrap();
         c.forget_message_intent(&channel, &id).unwrap();
         assert_eq!(send_pending(&c.hold(), &channel, &id).await.unwrap(), None);
-        assert_eq!(send(&c.hold(), &channel, &id).await, Err(Error::NotFound));
+        let settled = send(&c.hold(), &channel, &id).await.unwrap();
+        assert_eq!(settled["message"], serde_json::Value::Null);
         assert_eq!(c.message_intents(&channel).unwrap().len(), 1);
     }
 
@@ -672,13 +772,15 @@ mod tests {
         for _ in 0..3 {
             c.queue_message(&last, "more").unwrap();
         }
-        let (page, after) = c.recovery_page(now, PREFIX).unwrap();
-        assert_eq!(page.len(), LIMIT - 1);
-        assert!(page.iter().all(|i| i.channel == first));
-        let (page, after) = c.recovery_page(now, &after.unwrap()).unwrap();
-        assert!(after.is_none());
-        assert_eq!(page.len(), 3);
-        assert!(page.iter().all(|i| i.channel == last));
+        let page = c.recovery_page(now, PREFIX).unwrap();
+        assert_eq!(page.ready.len(), 1);
+        assert_eq!(
+            (&page.ready[0].0, page.ready[0].1.len()),
+            (&first, LIMIT - 1)
+        );
+        let page = c.recovery_page(now, &page.next.unwrap()).unwrap();
+        assert!(page.next.is_none());
+        assert_eq!((&page.ready[0].0, page.ready[0].1.len()), (&last, 3));
     }
 
     #[test]
@@ -705,12 +807,29 @@ mod tests {
         let interrupted = stored(&first, now - 3, Some("CANCELLED"));
         stored(&first, now - 4, Some("DEVICE_NOT_APPROVED"));
         stored(&first, now - RECOVER_MS, None);
-        let ids: Vec<String> = client
-            .recoverable_intents(now)
-            .unwrap()
-            .into_iter()
-            .map(|i| i.id)
-            .collect();
-        assert_eq!(ids, [interrupted, earlier, later]);
+        let ready = client.recovery_page(now, PREFIX).unwrap().ready;
+        assert_eq!(
+            ready,
+            [
+                (first.clone(), vec![interrupted.clone(), later]),
+                (second.clone(), vec![earlier]),
+            ]
+        );
+        // A rate limited message is not a refusal. It and what follows it wait
+        // for its own time, and the other channel goes on.
+        let mut limited = client.message_intents(&first).unwrap();
+        let limited = limited.iter_mut().find(|i| i.id == interrupted).unwrap();
+        limited.error = Some("SYNC_BUSY".into());
+        limited.retry_at = now + 60_000;
+        client
+            .workspace
+            .put_private(client.keys().unwrap(), &limited.key(), limited)
+            .unwrap();
+        let page = client.recovery_page(now, PREFIX).unwrap();
+        assert_eq!(page.ready.len(), 1);
+        assert_eq!(page.ready[0].0, second);
+        assert_eq!(page.due, Some(now + 60_000));
+        client.retry_messages_early(RetryCause::Network).unwrap();
+        assert_eq!(client.recovery_page(now, PREFIX).unwrap().due, page.due);
     }
 }

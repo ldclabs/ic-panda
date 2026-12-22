@@ -1092,6 +1092,8 @@
 	<string>Chưa xác nhận việc giao thư. Thử lại giữ nguyên báo cáo.</string>
 	<key>Delivery report</key>
 	<string>Báo cáo gửi</string>
+	<key>Delivery to this recipient has changed. Review the message and send again.</key>
+	<string>Cách gửi tới người nhận này đã thay đổi. Hãy xem lại thư rồi gửi lại.</string>
 	<key>Dependencies on this device</key>
 	<string>Sự phụ thuộc vào thiết bị này</string>
 	<key>Describe the issue</key>
@@ -2392,6 +2394,8 @@
 	<string>Thẻ thanh toán</string>
 	<key>Payments</key>
 	<string>Thanh toán</string>
+	<key>Pending</key>
+	<string>Đang chờ</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -3300,6 +3304,8 @@
 	<string>Người gửi không đáp ứng yêu cầu này sẽ không thể chuyển thư.</string>
 	<key>Sending</key>
 	<string>Đang gửi</string>
+	<key>Sending and mailbox changes</key>
+	<string>Gửi thư và thay đổi hộp thư</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>Cài đặt gửi hoặc nhận đã thay đổi. Hãy thử gửi lại thư này. Nếu vẫn thất bại, bạn và người nhận cần mở khóa dMsg và đồng bộ trước khi thử lại.</string>
 	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
@@ -3508,6 +3514,8 @@
 	<string>Cần cập nhật trạng thái</string>
 	<key>Steps already taken stay. To undo the new device's enrollment, revoke it.</key>
 	<string>Các bước đã thực hiện vẫn giữ nguyên. Để hủy việc đăng ký thiết bị mới, hãy thu hồi nó.</string>
+	<key>Stop and remove</key>
+	<string>Dừng và gỡ bỏ</string>
 	<key>Stop handover</key>
 	<string>Dừng bàn giao</string>
 	<key>Stop this device's transfer</key>
@@ -3656,6 +3664,8 @@
 	<string>Khóa liên kết cục bộ không có sẵn. Giữ không gian làm việc này và xem xét các tùy chọn khôi phục của bạn trước khi khóa nó.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>Mức phí trần thấp hơn mức ước tính.</string>
+	<key>The message may already have been delivered. Removing it here does not recall it.</key>
+	<string>Thư có thể đã được gửi đến nơi. Gỡ bỏ ở đây không thu hồi thư.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
 	<string>Giới hạn gói di động là 8 MiB. Xem trước sẽ kiểm tra gói trước khi bạn chọn nội dung cần nhập.</string>
 	<key>The network is taking longer than usual. Still waiting for confirmation; your setup progress is kept.</key>
@@ -3688,6 +3698,10 @@
 	<string>Khóa truy cập đã được lưu. Thử lại để hoàn tất liên kết với tài khoản này; sẽ không tạo khóa mới.</string>
 	<key>The purchase could not be started. No payment request was sent to Apple.</key>
 	<string>Không thể bắt đầu mua hàng. Chưa gửi yêu cầu thanh toán nào tới Apple.</string>
+	<key>The recipient reset their encryption. Confirm it is still them, then send again.</key>
+	<string>Người nhận đã đặt lại mã hóa. Hãy xác nhận đó vẫn là họ rồi gửi lại.</string>
+	<key>The recipient’s name now points to another account. Check the recipient and send again.</key>
+	<string>Tên người nhận hiện trỏ tới một tài khoản khác. Hãy kiểm tra người nhận rồi gửi lại.</string>
 	<key>The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter.</key>
 	<string>Cài đặt nhận thư của người nhận cần được cập nhật. Hãy nhờ họ mở khóa dMsg và đồng bộ, rồi thử gửi lại thư này.</string>
 	<key>The record changed. Refresh and review your edits before saving again.</key>
@@ -3838,6 +3852,8 @@
 	<string>Khóa truy cập này chưa đăng ký với dMsg. Hãy chọn khóa khác. Nếu lần tạo trước thất bại, hãy xóa khóa chưa dùng đó khỏi trình quản lý mật khẩu trước khi tạo khóa mới.</string>
 	<key>This profile is public. Do not include secrets or private contact information.</key>
 	<string>Hồ sơ này là công khai. Không bao gồm bí mật hoặc thông tin liên hệ riêng tư.</string>
+	<key>This queued message can no longer be read. Remove it and write it again.</key>
+	<string>Không thể đọc thư đang chờ này nữa. Hãy gỡ bỏ rồi viết lại.</string>
 	<key>This records that you checked the outcome manually. It does not mark the operation successful or run it again.</key>
 	<string>Điều này ghi lại rằng bạn đã kiểm tra kết quả theo cách thủ công. Nó không đánh dấu hoạt động thành công hoặc chạy lại.</string>
 	<key>This reminder belongs to another account</key>
@@ -3922,6 +3938,8 @@
 	<string>Trash emptied</string>
 	<key>Trash is empty</key>
 	<string>Thùng rác trống rỗng</string>
+	<key>Treat as sent</key>
+	<string>Coi như đã gửi</string>
 	<key>Try another name, handle or email.</key>
 	<string>Try another name, handle or email.</string>
 	<key>Try another subject, sender or keyword.</key>
@@ -4216,6 +4234,8 @@
 	<string>Chào mừng trở lại.</string>
 	<key>What are you asking for?</key>
 	<string>Bạn đang yêu cầu gì?</string>
+	<key>When off, messages and changes stay on this device until you send them yourself.</key>
+	<string>Khi tắt, thư và thay đổi sẽ ở lại trên thiết bị này cho đến khi bạn tự gửi.</string>
 	<key>Who is it for? (optional)</key>
 	<string>Dành cho ai? (không bắt buộc)</string>
 	<key>Who may contact you</key>
@@ -4258,6 +4278,8 @@
 	<string>Bạn có thể tìm lời nhắc trước đây trong mục Gần đây.</string>
 	<key>You can start on this device without signing in.</key>
 	<string>Bạn có thể bắt đầu trên thiết bị này mà không cần đăng nhập.</string>
+	<key>You have blocked this recipient.</key>
+	<string>Bạn đã chặn người nhận này.</string>
 	<key>You have read-only access to this channel.</key>
 	<string>Bạn chỉ có quyền đọc trong kênh này.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

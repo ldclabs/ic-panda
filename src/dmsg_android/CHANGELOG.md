@@ -2,6 +2,25 @@
 
 The app version and build number are set in [app/build.gradle.kts](app/build.gradle.kts).
 
+## Unreleased
+
+- Mail marks, queued messages and Sent copies no longer wait for each other or
+  for incoming mail. Each waiting item goes out when it is due, and one that
+  fails no longer holds back the rest.
+- A queued message whose outcome stays unknown can be treated as sent, or
+  stopped and removed. The list now says why a message waits for you, such as a
+  recipient whose name points to another account.
+- Reminders lists everything that has not left this device or needs you: mail,
+  mailbox changes, channel messages and contact rules.
+- Sending queued mail and retrying mailbox changes are now set with the other
+  mail settings.
+- The mail list loads in steps, and a mark updates one message instead of
+  rebuilding the list.
+- The first message after creating an account no longer fails with
+  `POLICY_STALE` while the device is still adding its encryption keys.
+- A mail draft is saved at least every 2 seconds while you type.
+- With automatic sync off, only what you mark or send goes out.
+
 ## 2.2.8
 
 ### Build 31 — 2026-12-21

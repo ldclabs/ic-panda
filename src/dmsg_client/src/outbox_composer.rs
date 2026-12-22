@@ -1,5 +1,6 @@
 //! Full encrypted composer snapshots and atomic multi-attachment queueing.
 use super::*;
+use crate::drafts::DraftSave;
 
 const COMPOSER: &str = "composer-checkpoint:";
 const RECEIPT: &str = "composer-receipt:";
@@ -116,23 +117,23 @@ impl Client {
         channel: &str,
         draft: &ComposerDraft,
         stamp: &DraftStamp,
-    ) -> Result<bool> {
+    ) -> Result<DraftSave> {
         stamp.validate()?;
         draft.check()?;
         let digest = draft.digest();
         if self.composer_receipt(channel, stamp, digest)?.is_some() {
-            return Ok(false);
+            return Ok(DraftSave::Consumed);
         }
         if let Some(old) = self.composer_checkpoint(channel)?
             && old.stamp.writer == stamp.writer
         {
             if old.stamp.revision > stamp.revision {
-                return Ok(false);
+                return Ok(DraftSave::Stale);
             }
             if old.stamp.revision == stamp.revision {
                 ensure(old.digest == digest, Error::IdempotencyConflict)?;
                 if !old.queued.is_empty() {
-                    return Ok(false);
+                    return Ok(DraftSave::Consumed);
                 }
             }
         }
@@ -147,7 +148,7 @@ impl Client {
                 queued: vec![],
             },
         )?;
-        Ok(true)
+        Ok(DraftSave::Saved)
     }
 
     /// Save a complete authored revision; a consumed revision cannot revive a draft.
@@ -158,7 +159,7 @@ impl Client {
         channel: &str,
         draft: &ComposerDraft,
         stamp: &DraftStamp,
-    ) -> Result<bool> {
+    ) -> Result<DraftSave> {
         self.workspace
             .store
             .atomic(|_| self.save_composer_inner(channel, draft, stamp))
@@ -231,7 +232,7 @@ impl Client {
         channel: &str,
         text: &str,
         stamp: &DraftStamp,
-    ) -> Result<bool> {
+    ) -> Result<DraftSave> {
         self.save_stamped_composer(
             channel,
             &ComposerDraft {
@@ -321,6 +322,8 @@ impl Client {
                 batch: Some((batch.clone(), index as u32)),
                 attempted: false,
                 error: None,
+                attempts: 0,
+                retry_at: 0,
             })
             .collect();
         let ids: Vec<_> = intents.iter().map(|intent| intent.id.clone()).collect();

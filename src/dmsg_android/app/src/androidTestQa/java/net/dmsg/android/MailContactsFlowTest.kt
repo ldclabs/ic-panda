@@ -138,14 +138,9 @@ class MailContactsFlowTest {
         assertEquals(MailAutomation(send = false, replay = true, evict = false), flags)
         compose.onNodeWithText(str(R.string.cache_protected)).assertExists()
         capture("00-cache")
-        val replay = compose.onNodeWithText(str(R.string.auto_replay_mail))
-        replay.performScrollTo().assertIsOn().performClick()
-        compose.waitUntil(10_000) { client.accountWorkspace.cache.value()?.automation?.replay == false }
-        assertEquals(flags?.copy(replay = false), client.accountWorkspace.cache.value()?.automation)
         compose.onNodeWithText(str(R.string.auto_evict_mail)).performScrollTo().assertIsOff()
-        capture("00-mail-switches")
-        replay.performScrollTo().assertIsOff().performClick()
-        compose.waitUntil(10_000) { client.accountWorkspace.cache.value()?.automation == flags }
+        // Sending is set with the other mail settings.
+        compose.onNodeWithText(str(R.string.auto_replay_mail)).assertDoesNotExist()
         route("email")
         compose.waitUntil(15_000) { client.email.emails.state.value !is ReadState.Loading }
         compose.runOnIdle { presentMailbox(summary) }
@@ -194,6 +189,14 @@ class MailContactsFlowTest {
         compose.onNodeWithTag("email-settings").assertIsDisplayed()
         compose.onNodeWithText(str(R.string.email_external_off)).assertIsSelected()
         capture("05-settings")
+        val replay = compose.onNodeWithText(str(R.string.auto_replay_mail))
+        compose.waitUntil(15_000) { client.email.counts.value.automation == flags }
+        replay.performScrollTo().assertIsOn().performClick()
+        compose.waitUntil(10_000) { client.email.counts.value.automation == flags?.copy(replay = false) }
+        replay.assertIsOff()
+        capture("05a-mail-switches")
+        replay.performScrollTo().performClick()
+        compose.waitUntil(10_000) { client.email.counts.value.automation == flags }
         compose.onNodeWithText(str(R.string.email_rotate_key)).performScrollTo().performClick()
         capture("05b-rotate")
         compose.onNodeWithText(str(R.string.text_cancel_998b9c4)).performClick()
@@ -298,7 +301,7 @@ class MailContactsFlowTest {
         val draft = MailDraft(to = address, subject = "Return to editor", body = "Unsubmitted fixture")
         val input = EmailComposeInput(to = listOf(address), subject = draft.subject, text = draft.body)
         compose.runOnIdle { client.accountWorkspace.automation("send", true) }
-        compose.waitUntil(15_000) { client.email.counts.value.automaticSend }
+        compose.waitUntil(15_000) { client.email.counts.value.automation?.send == true }
         compose.runOnIdle { client.email.editors.open(composer) }
         compose.waitUntil(10_000) { client.email.editors.composition.value == composer }
         compose.runOnIdle {
@@ -307,18 +310,26 @@ class MailContactsFlowTest {
                 client.email.queue(composer.key, draft, input, { fail(it) }) {}
             }
         }
-        compose.waitUntil(15_000) { client.email.outbox.value.size == 1 }
-        val job = client.email.outbox.value.single()
+        compose.waitUntil(15_000) { client.email.pendingWork.value.size == 1 }
+        val job = client.email.pendingWork.value.single()
         compose.runOnIdle { client.email.jobAction(job.id, "pause") }
-        compose.waitUntil(10_000) { client.email.outbox.value.singleOrNull()?.state == "paused" }
-        val paused = client.email.outbox.value.single()
+        compose.waitUntil(10_000) { client.email.pendingWork.value.singleOrNull()?.state == "paused" }
+        val paused = client.email.pendingWork.value.single()
         assertTrue(paused.canCancel && paused.canEdit)
         compose.onNodeWithText(str(R.string.mail_paused)).performScrollTo().performClick()
         val edit = compose.onNodeWithText(str(R.string.email_write_mode))
         edit.assertHasClickAction().performScrollTo().assertIsDisplayed()
         capture("queue-paused")
-        edit.performClick()
-        compose.waitUntil(10_000) { client.email.editors.composition.value == composer && client.email.outbox.value.isEmpty() }
+        // Reminders lists the same message; it opens the mailbox instead of the composer.
+        compose.runOnIdle { client.navigation.push(Route("reminders")) }
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("pending-mail").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(draft.subject).performScrollTo().assertIsDisplayed()
+        capture("queue-in-reminders")
+        compose.onNodeWithTag("pending-open").performScrollTo().performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(str(R.string.mail_paused)).fetchSemanticsNodes().size == 1 }
+        compose.onNodeWithText(str(R.string.mail_paused)).performScrollTo().performClick()
+        compose.onNodeWithText(str(R.string.email_write_mode)).performScrollTo().performClick()
+        compose.waitUntil(10_000) { client.email.editors.composition.value == composer && client.email.pendingWork.value.isEmpty() }
         compose.onNodeWithTag("mail-to").assertTextContains(address)
         compose.onNodeWithTag("mail-subject").assertTextContains(draft.subject)
         compose.onNodeWithTag("mail-body").assertTextContains(draft.body)

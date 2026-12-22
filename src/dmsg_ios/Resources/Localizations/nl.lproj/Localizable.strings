@@ -1092,6 +1092,8 @@
 	<string>Bezorging niet bevestigd. Opnieuw proberen gebruikt dezelfde melding.</string>
 	<key>Delivery report</key>
 	<string>Afleverrapport</string>
+	<key>Delivery to this recipient has changed. Review the message and send again.</key>
+	<string>De bezorging bij deze ontvanger is veranderd. Controleer het bericht en verzend het opnieuw.</string>
 	<key>Dependencies on this device</key>
 	<string>Afhankelijkheden van dit apparaat</string>
 	<key>Describe the issue</key>
@@ -2392,6 +2394,8 @@
 	<string>Betaalkaart</string>
 	<key>Payments</key>
 	<string>Betalingen</string>
+	<key>Pending</key>
+	<string>In behandeling</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -3300,6 +3304,8 @@
 	<string>Afzenders die niet aan deze eis voldoen kunnen geen e-mail afleveren.</string>
 	<key>Sending</key>
 	<string>Versturen</string>
+	<key>Sending and mailbox changes</key>
+	<string>Verzenden en postvakwijzigingen</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>De verzend- of ontvangstinstellingen zijn gewijzigd. Probeer deze brief opnieuw. Als het blijft mislukken, moeten jij en de ontvanger dMsg ontgrendelen en synchroniseren voordat je het opnieuw probeert.</string>
 	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
@@ -3508,6 +3514,8 @@
 	<string>Status moet worden bijgewerkt</string>
 	<key>Steps already taken stay. To undo the new device's enrollment, revoke it.</key>
 	<string>Al gezette stappen blijven staan. Trek het nieuwe apparaat in om de toevoeging ongedaan te maken.</string>
+	<key>Stop and remove</key>
+	<string>Stoppen en verwijderen</string>
 	<key>Stop handover</key>
 	<string>Overdracht stoppen</string>
 	<key>Stop this device's transfer</key>
@@ -3656,6 +3664,8 @@
 	<string>De lokale bindingssleutel is niet beschikbaar. Bewaar deze werkruimte en bekijk je herstelopties voordat je deze vergrendelt.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>Het honorariumplafond ligt onder de schatting.</string>
+	<key>The message may already have been delivered. Removing it here does not recall it.</key>
+	<string>Het bericht is mogelijk al bezorgd. Als je het hier verwijdert, wordt het niet ingetrokken.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
 	<string>De mobiele pakketlimiet is 8 MiB. Preview controleert het pakket voordat je kiest wat je wilt importeren.</string>
 	<key>The network is taking longer than usual. Still waiting for confirmation; your setup progress is kept.</key>
@@ -3688,6 +3698,10 @@
 	<string>De passkey is opgeslagen. Probeer opnieuw om deze aan dit account te koppelen; er wordt geen nieuwe passkey gemaakt.</string>
 	<key>The purchase could not be started. No payment request was sent to Apple.</key>
 	<string>De aankoop kon niet worden gestart. Er is geen betalingsverzoek naar Apple gestuurd.</string>
+	<key>The recipient reset their encryption. Confirm it is still them, then send again.</key>
+	<string>De ontvanger heeft de versleuteling gereset. Controleer of het nog dezelfde persoon is en verzend opnieuw.</string>
+	<key>The recipient’s name now points to another account. Check the recipient and send again.</key>
+	<string>De naam van de ontvanger verwijst nu naar een ander account. Controleer de ontvanger en verzend opnieuw.</string>
 	<key>The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter.</key>
 	<string>De ontvangstinstellingen van de ontvanger moeten worden bijgewerkt. Vraag de ontvanger om dMsg te ontgrendelen en te synchroniseren en probeer deze brief daarna opnieuw.</string>
 	<key>The record changed. Refresh and review your edits before saving again.</key>
@@ -3838,6 +3852,8 @@
 	<string>Deze passkey is niet geregistreerd bij dMsg. Kies een andere. Als het aanmaken eerder is mislukt, verwijder dan die ongebruikte passkey uit je wachtwoordmanager voordat je een nieuwe maakt.</string>
 	<key>This profile is public. Do not include secrets or private contact information.</key>
 	<string>Dit profiel is openbaar. Voeg geen geheimen of privécontactinformatie toe.</string>
+	<key>This queued message can no longer be read. Remove it and write it again.</key>
+	<string>Dit bericht in de wachtrij is niet meer leesbaar. Verwijder het en schrijf het opnieuw.</string>
 	<key>This records that you checked the outcome manually. It does not mark the operation successful or run it again.</key>
 	<string>Hierin wordt vastgelegd dat je de uitkomst handmatig hebt gecontroleerd. Het markeert de bewerking niet als succesvol en voert deze ook niet opnieuw uit.</string>
 	<key>This reminder belongs to another account</key>
@@ -3922,6 +3938,8 @@
 	<string>Trash emptied</string>
 	<key>Trash is empty</key>
 	<string>Prullenbak is leeg</string>
+	<key>Treat as sent</key>
+	<string>Als verzonden behandelen</string>
 	<key>Try another name, handle or email.</key>
 	<string>Try another name, handle or email.</string>
 	<key>Try another subject, sender or keyword.</key>
@@ -4216,6 +4234,8 @@
 	<string>Welkom terug.</string>
 	<key>What are you asking for?</key>
 	<string>Waar vraag je om?</string>
+	<key>When off, messages and changes stay on this device until you send them yourself.</key>
+	<string>Als dit uit staat, blijven berichten en wijzigingen op dit apparaat tot je ze zelf verzendt.</string>
 	<key>Who is it for? (optional)</key>
 	<string>Voor wie? (optioneel)</string>
 	<key>Who may contact you</key>
@@ -4258,6 +4278,8 @@
 	<string>Eerdere herinneringen vind je onder Recent.</string>
 	<key>You can start on this device without signing in.</key>
 	<string>Je kunt op dit apparaat beginnen zonder in te loggen.</string>
+	<key>You have blocked this recipient.</key>
+	<string>Je hebt deze ontvanger geblokkeerd.</string>
 	<key>You have read-only access to this channel.</key>
 	<string>Je hebt alleen leestoegang tot dit kanaal.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

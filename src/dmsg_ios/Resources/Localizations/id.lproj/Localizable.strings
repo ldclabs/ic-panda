@@ -1092,6 +1092,8 @@
 	<string>Pengiriman belum dikonfirmasi. Coba lagi memakai laporan asli.</string>
 	<key>Delivery report</key>
 	<string>Laporan pengiriman</string>
+	<key>Delivery to this recipient has changed. Review the message and send again.</key>
+	<string>Cara pengiriman ke penerima ini berubah. Tinjau pesan lalu kirim lagi.</string>
 	<key>Dependencies on this device</key>
 	<string>Ketergantungan pada perangkat ini</string>
 	<key>Describe the issue</key>
@@ -2392,6 +2394,8 @@
 	<string>Kartu pembayaran</string>
 	<key>Payments</key>
 	<string>Pembayaran</string>
+	<key>Pending</key>
+	<string>Tertunda</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -3300,6 +3304,8 @@
 	<string>Pengirim yang tidak memenuhi syarat ini tidak dapat mengirim email kepada Anda.</string>
 	<key>Sending</key>
 	<string>Mengirim</string>
+	<key>Sending and mailbox changes</key>
+	<string>Pengiriman dan perubahan kotak surat</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>Pengaturan pengiriman atau penerimaan telah berubah. Coba kirim surat ini lagi. Jika masih gagal, Anda dan penerima perlu membuka kunci dMsg dan menyinkronkan sebelum mencoba lagi.</string>
 	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
@@ -3508,6 +3514,8 @@
 	<string>Status perlu diperbarui</string>
 	<key>Steps already taken stay. To undo the new device's enrollment, revoke it.</key>
 	<string>Langkah yang sudah dilakukan tetap berlaku. Untuk membatalkan pendaftaran perangkat baru, cabut perangkat itu.</string>
+	<key>Stop and remove</key>
+	<string>Hentikan dan hapus</string>
 	<key>Stop handover</key>
 	<string>Hentikan serah terima</string>
 	<key>Stop this device's transfer</key>
@@ -3656,6 +3664,8 @@
 	<string>Kunci pengikatan lokal tidak tersedia. Simpan ruang kerja ini dan tinjau opsi pemulihan Anda sebelum menguncinya.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>Plafon biaya berada di bawah perkiraan.</string>
+	<key>The message may already have been delivered. Removing it here does not recall it.</key>
+	<string>Pesan mungkin sudah terkirim. Menghapusnya di sini tidak menariknya kembali.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
 	<string>Batas paket seluler adalah 8 MiB. Pratinjau memeriksa paket sebelum Anda memilih apa yang akan diimpor.</string>
 	<key>The network is taking longer than usual. Still waiting for confirmation; your setup progress is kept.</key>
@@ -3688,6 +3698,10 @@
 	<string>Passkey telah disimpan. Coba lagi untuk menyelesaikan penautannya ke akun ini; tidak ada passkey baru yang dibuat.</string>
 	<key>The purchase could not be started. No payment request was sent to Apple.</key>
 	<string>Pembelian tidak dapat dimulai. Tidak ada permintaan pembayaran yang dikirim ke Apple.</string>
+	<key>The recipient reset their encryption. Confirm it is still them, then send again.</key>
+	<string>Penerima mengatur ulang enkripsinya. Pastikan itu masih orangnya, lalu kirim lagi.</string>
+	<key>The recipient’s name now points to another account. Check the recipient and send again.</key>
+	<string>Nama penerima kini mengarah ke akun lain. Periksa penerima lalu kirim lagi.</string>
 	<key>The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter.</key>
 	<string>Pengaturan penerimaan penerima perlu diperbarui. Minta mereka membuka kunci dMsg dan menyinkronkan, lalu coba kirim surat ini lagi.</string>
 	<key>The record changed. Refresh and review your edits before saving again.</key>
@@ -3838,6 +3852,8 @@
 	<string>Passkey ini belum terdaftar di dMsg. Pilih passkey lain. Jika pembuatannya sebelumnya gagal, hapus passkey yang tidak terpakai itu dari pengelola kata sandi sebelum membuat yang baru.</string>
 	<key>This profile is public. Do not include secrets or private contact information.</key>
 	<string>Profil ini bersifat publik. Jangan sertakan rahasia atau informasi kontak pribadi.</string>
+	<key>This queued message can no longer be read. Remove it and write it again.</key>
+	<string>Pesan dalam antrean ini tidak dapat dibaca lagi. Hapus lalu tulis ulang.</string>
 	<key>This records that you checked the outcome manually. It does not mark the operation successful or run it again.</key>
 	<string>Ini mencatat bahwa Anda memeriksa hasilnya secara manual. Itu tidak menandai operasi berhasil atau menjalankannya lagi.</string>
 	<key>This reminder belongs to another account</key>
@@ -3922,6 +3938,8 @@
 	<string>Trash emptied</string>
 	<key>Trash is empty</key>
 	<string>Sampah kosong</string>
+	<key>Treat as sent</key>
+	<string>Anggap terkirim</string>
 	<key>Try another name, handle or email.</key>
 	<string>Try another name, handle or email.</string>
 	<key>Try another subject, sender or keyword.</key>
@@ -4216,6 +4234,8 @@
 	<string>Selamat datang kembali.</string>
 	<key>What are you asking for?</key>
 	<string>Apa yang Anda minta?</string>
+	<key>When off, messages and changes stay on this device until you send them yourself.</key>
+	<string>Jika nonaktif, pesan dan perubahan tetap di perangkat ini sampai Anda mengirimnya sendiri.</string>
 	<key>Who is it for? (optional)</key>
 	<string>Untuk siapa? (opsional)</string>
 	<key>Who may contact you</key>
@@ -4258,6 +4278,8 @@
 	<string>Pengingat sebelumnya dapat ditemukan di Terbaru.</string>
 	<key>You can start on this device without signing in.</key>
 	<string>Anda dapat mulai di perangkat ini tanpa masuk.</string>
+	<key>You have blocked this recipient.</key>
+	<string>Anda memblokir penerima ini.</string>
 	<key>You have read-only access to this channel.</key>
 	<string>Anda hanya memiliki akses baca di saluran ini.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

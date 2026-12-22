@@ -1092,6 +1092,8 @@
 	<string>ยังไม่ยืนยันการส่งถึง การลองอีกครั้งจะใช้รายงานเดิม</string>
 	<key>Delivery report</key>
 	<string>รายงานการส่งมอบ</string>
+	<key>Delivery to this recipient has changed. Review the message and send again.</key>
+	<string>วิธีการส่งถึงผู้รับรายนี้เปลี่ยนไป ตรวจสอบอีเมลแล้วส่งอีกครั้ง</string>
 	<key>Dependencies on this device</key>
 	<string>การพึ่งพาอุปกรณ์นี้</string>
 	<key>Describe the issue</key>
@@ -2392,6 +2394,8 @@
 	<string>บัตรชำระเงิน</string>
 	<key>Payments</key>
 	<string>การชำระเงิน</string>
+	<key>Pending</key>
+	<string>รอดำเนินการ</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -3300,6 +3304,8 @@
 	<string>ผู้ส่งที่ไม่เป็นไปตามข้อกำหนดนี้จะส่งเมลไม่ได้</string>
 	<key>Sending</key>
 	<string>กำลังส่ง</string>
+	<key>Sending and mailbox changes</key>
+	<string>การส่งและการเปลี่ยนแปลงกล่องเมล</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>การตั้งค่าการส่งหรือรับมีการเปลี่ยนแปลง ลองส่งจดหมายฉบับนี้อีกครั้ง หากยังไม่สำเร็จ ทั้งคุณและผู้รับควรปลดล็อก dMsg และซิงค์ก่อนลองอีกครั้ง</string>
 	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
@@ -3508,6 +3514,8 @@
 	<string>ต้องอัปเดตสถานะ</string>
 	<key>Steps already taken stay. To undo the new device's enrollment, revoke it.</key>
 	<string>ขั้นตอนที่ทำไปแล้วยังคงอยู่ หากต้องการยกเลิกการลงทะเบียนอุปกรณ์ใหม่ ให้เพิกถอนอุปกรณ์นั้น</string>
+	<key>Stop and remove</key>
+	<string>หยุดและนำออก</string>
 	<key>Stop handover</key>
 	<string>หยุดการส่งมอบ</string>
 	<key>Stop this device's transfer</key>
@@ -3656,6 +3664,8 @@
 	<string>คีย์การเชื่อมโยงในเครื่องไม่พร้อมใช้งาน เก็บพื้นที่ทำงานนี้ไว้และตรวจสอบตัวเลือกการกู้คืนของคุณก่อนที่จะล็อค</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>เพดานค่าธรรมเนียมต่ำกว่าประมาณการ</string>
+	<key>The message may already have been delivered. Removing it here does not recall it.</key>
+	<string>อีเมลนี้อาจส่งถึงแล้ว การนำออกที่นี่ไม่ได้เรียกคืนอีเมล</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
 	<string>ขีดจำกัดแพ็กเกจมือถือคือ 8 MiB ดูตัวอย่างจะตรวจสอบแพ็คเกจก่อนที่คุณจะเลือกสิ่งที่จะนำเข้า</string>
 	<key>The network is taking longer than usual. Still waiting for confirmation; your setup progress is kept.</key>
@@ -3688,6 +3698,10 @@
 	<string>บันทึกพาสคีย์แล้ว ลองอีกครั้งเพื่อเชื่อมโยงกับบัญชีนี้ให้เสร็จ โดยจะไม่สร้างพาสคีย์ใหม่</string>
 	<key>The purchase could not be started. No payment request was sent to Apple.</key>
 	<string>ไม่สามารถเริ่มการซื้อได้ ยังไม่ได้ส่งคำขอชำระเงินไปยัง Apple</string>
+	<key>The recipient reset their encryption. Confirm it is still them, then send again.</key>
+	<string>ผู้รับรีเซ็ตการเข้ารหัส ยืนยันว่ายังเป็นคนเดิม แล้วส่งอีกครั้ง</string>
+	<key>The recipient’s name now points to another account. Check the recipient and send again.</key>
+	<string>ชื่อของผู้รับชี้ไปยังบัญชีอื่นแล้ว ตรวจสอบผู้รับแล้วส่งอีกครั้ง</string>
 	<key>The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter.</key>
 	<string>ต้องอัปเดตการตั้งค่ารับจดหมายของผู้รับ ขอให้ผู้รับปลดล็อก dMsg และซิงค์ จากนั้นลองส่งจดหมายฉบับนี้อีกครั้ง</string>
 	<key>The record changed. Refresh and review your edits before saving again.</key>
@@ -3838,6 +3852,8 @@
 	<string>พาสคีย์นี้ยังไม่ได้ลงทะเบียนกับ dMsg โปรดเลือกพาสคีย์อื่น หากการสร้างครั้งก่อนล้มเหลว ให้ลบพาสคีย์ที่ไม่ได้ใช้นั้นจากตัวจัดการรหัสผ่านก่อนสร้างใหม่</string>
 	<key>This profile is public. Do not include secrets or private contact information.</key>
 	<string>โปรไฟล์นี้เป็นแบบสาธารณะ อย่าใส่ความลับหรือข้อมูลติดต่อส่วนตัว</string>
+	<key>This queued message can no longer be read. Remove it and write it again.</key>
+	<string>อ่านอีเมลที่รอส่งนี้ไม่ได้แล้ว นำออกแล้วเขียนใหม่</string>
 	<key>This records that you checked the outcome manually. It does not mark the operation successful or run it again.</key>
 	<string>บันทึกนี้ว่าคุณตรวจสอบผลลัพธ์ด้วยตนเอง ไม่ได้ทำเครื่องหมายว่าการดำเนินการสำเร็จหรือรันอีกครั้ง</string>
 	<key>This reminder belongs to another account</key>
@@ -3922,6 +3938,8 @@
 	<string>Trash emptied</string>
 	<key>Trash is empty</key>
 	<string>ถังขยะว่างเปล่า</string>
+	<key>Treat as sent</key>
+	<string>ถือว่าส่งแล้ว</string>
 	<key>Try another name, handle or email.</key>
 	<string>Try another name, handle or email.</string>
 	<key>Try another subject, sender or keyword.</key>
@@ -4216,6 +4234,8 @@
 	<string>ยินดีต้อนรับกลับ</string>
 	<key>What are you asking for?</key>
 	<string>คุณต้องการขออะไร</string>
+	<key>When off, messages and changes stay on this device until you send them yourself.</key>
+	<string>เมื่อปิด อีเมลและการเปลี่ยนแปลงจะอยู่ในอุปกรณ์นี้จนกว่าคุณจะส่งเอง</string>
 	<key>Who is it for? (optional)</key>
 	<string>สำหรับใคร (ไม่บังคับ)</string>
 	<key>Who may contact you</key>
@@ -4258,6 +4278,8 @@
 	<string>ดูการเตือนก่อนหน้าได้ในรายการล่าสุด</string>
 	<key>You can start on this device without signing in.</key>
 	<string>คุณเริ่มใช้บนอุปกรณ์นี้ได้โดยไม่ต้องลงชื่อเข้าใช้</string>
+	<key>You have blocked this recipient.</key>
+	<string>คุณบล็อกผู้รับรายนี้ไว้</string>
 	<key>You have read-only access to this channel.</key>
 	<string>คุณมีสิทธิ์อ่านอย่างเดียวสำหรับช่องนี้</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

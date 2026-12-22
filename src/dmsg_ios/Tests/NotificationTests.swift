@@ -551,6 +551,8 @@ private final class StubEmailSyncEngine: MobileEngine, @unchecked Sendable {
         ObjectSnapshot(generation: 1, json: #"{"plans":[],"remove":[],"next_due":null}"#)
     }
 
+    override func emailsRun(automatic: Bool) async throws -> DeliveryPass { DeliveryPass(changed: false, due: nil) }
+
     override func emailsSync() async throws -> ObjectSnapshot {
         let changed = await state.markSynced()
         return ObjectSnapshot(generation: 1, json: #"{"synced_incoming":\#(changed ? 2 : 0),"synced_sent":0,"cursor":2,"changed":\#(changed ? "true" : "false")}"#)

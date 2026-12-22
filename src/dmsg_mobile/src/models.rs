@@ -349,10 +349,34 @@ impl From<dmsg_client::outbox::Intent> for OutgoingMessage {
     }
 }
 
-#[derive(uniffi::Record)]
-pub struct RecoverableMessage {
-    pub channel: String,
-    pub message: OutgoingMessage,
+/// What a pass over this device's own mail or messages did, and when the next
+/// one is due, in Unix milliseconds.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct DeliveryPass {
+    pub changed: bool,
+    pub due: Option<u64>,
+}
+
+/// What became of a draft save, the same for mail, vault and channel editors.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum DraftState {
+    /// This revision is on disk.
+    Saved,
+    /// A newer revision is already on disk.
+    Stale,
+    /// The draft was sent, saved or discarded; a late save does not revive it.
+    Consumed,
+}
+
+impl From<dmsg_client::drafts::DraftSave> for DraftState {
+    fn from(save: dmsg_client::drafts::DraftSave) -> Self {
+        use dmsg_client::drafts::DraftSave;
+        match save {
+            DraftSave::Saved => Self::Saved,
+            DraftSave::Stale => Self::Stale,
+            DraftSave::Consumed => Self::Consumed,
+        }
+    }
 }
 
 #[derive(uniffi::Record)]

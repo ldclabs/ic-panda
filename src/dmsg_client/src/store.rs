@@ -173,6 +173,7 @@ pub struct ApprovalRow {
 /// One workspace database.
 pub struct Store {
     conn: Mutex<Connection>,
+    rollbacks: std::sync::atomic::AtomicU64,
 }
 
 /// Lightweight routing metadata for one current head (without loading the encrypted frame).
@@ -262,6 +263,7 @@ impl Store {
             .map_err(storage)?;
         Ok(Self {
             conn: Mutex::new(conn),
+            rollbacks: Default::default(),
         })
     }
 
@@ -309,6 +311,7 @@ impl Store {
         conn.execute_batch(SCHEMA).map_err(storage)?;
         Ok(Self {
             conn: Mutex::new(conn),
+            rollbacks: Default::default(),
         })
     }
 
@@ -348,16 +351,22 @@ impl Store {
             )
         };
         self.conn().execute_batch(begin).map_err(storage)?;
-        match f(self) {
-            Ok(result) => {
-                self.conn().execute_batch(commit).map_err(storage)?;
-                Ok(result)
-            }
-            Err(error) => {
-                let _ = self.conn().execute_batch(rollback);
-                Err(error)
-            }
+        let result = f(self).and_then(|result| {
+            self.conn().execute_batch(commit).map_err(storage)?;
+            Ok(result)
+        });
+        if result.is_err() {
+            let _ = self.conn().execute_batch(rollback);
+            self.rollbacks
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         }
+        result
+    }
+
+    /// How often [`Self::atomic`] undid its writes. A projection kept beside
+    /// the store compares it to learn that it may hold undone changes.
+    pub(crate) fn rollbacks(&self) -> u64 {
+        self.rollbacks.load(std::sync::atomic::Ordering::Relaxed)
     }
 
     fn get<T: DeserializeOwned>(&self, table: &str, key: &str) -> Result<Option<T>> {
@@ -789,7 +798,7 @@ impl Store {
         let conn = self.conn();
         let mut query = conn
             .prepare_cached(
-                "SELECT key, length(CAST(value AS BLOB)) FROM sealed WHERE key >= ?1 AND key < ?2 ORDER BY key",
+                "SELECT key, octet_length(value) FROM sealed WHERE key >= ?1 AND key < ?2 ORDER BY key",
             )
             .map_err(storage)?;
         query
@@ -807,7 +816,7 @@ impl Store {
         let conn = self.conn();
         let mut stmt = conn
             .prepare_cached(
-                "SELECT COUNT(*), COALESCE(SUM(length(CAST(value AS BLOB))), 0) FROM sealed WHERE key >= ?1 AND key < ?2",
+                "SELECT COUNT(*), COALESCE(SUM(octet_length(value)), 0) FROM sealed WHERE key >= ?1 AND key < ?2",
             )
             .map_err(storage)?;
         stmt.query_row(params![prefix, prefix_end(prefix)], |r| {

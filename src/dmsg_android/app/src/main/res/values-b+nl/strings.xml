@@ -330,12 +330,17 @@
     <string name="mail_alias_year_full" formatted="false">"Je hebt de aanmaaklimiet voor de afgelopen 365 dagen bereikt. Je kunt weer een alias maken zodra een eerdere aanmaak buiten deze periode valt. Een alias vernietigen zet deze limiet niet terug."</string>
     <string name="mail_aliases_kept" formatted="false">"Bewaarde aliassen"</string>
     <string name="mail_allow_future" formatted="false">"Deze afzender altijd toestaan"</string>
+    <string name="mail_automation" formatted="false">"Verzenden en postvakwijzigingen"</string>
+    <string name="mail_automation_hint" formatted="false">"Als dit uit staat, blijven berichten en wijzigingen op dit apparaat tot je ze zelf verzendt."</string>
     <string name="mail_check_sent" formatted="false">"Verzonden bekijken"</string>
     <string name="mail_checked_sent" formatted="false">"Ik heb Verzonden gecontroleerd"</string>
     <string name="mail_choose_sender" formatted="false">"Kies een beschikbaar afzenderadres."</string>
     <string name="mail_choose_vcard" formatted="false">"Kies een bestand"</string>
+    <string name="mail_damaged" formatted="false">"Dit bericht in de wachtrij is niet meer leesbaar. Verwijder het en schrijf het opnieuw."</string>
     <string name="mail_delegation" formatted="false">"Delegatie"</string>
     <string name="mail_delete_one" formatted="false">"Deze e-mail verwijderen?"</string>
+    <string name="mail_dismiss" formatted="false">"Stoppen en verwijderen"</string>
+    <string name="mail_dismiss_body" formatted="false">"Het bericht is mogelijk al bezorgd. Als je het hier verwijdert, wordt het niet ingetrokken."</string>
     <string name="mail_external_delivery" formatted="false">"Externe ontvangers krijgen dit bericht via SMTP."</string>
     <string name="mail_file_limits" formatted="false">"Bestanden boven de berichtlimiet worden als versleutelde links verzonden. Maximaal 100 MiB per bestand."</string>
     <string name="mail_format" formatted="false">"Indeling"</string>
@@ -352,6 +357,10 @@
     <string name="mail_paused" formatted="false">"Gepauzeerd"</string>
     <string name="mail_policy_stale" formatted="false">"De verzend- of ontvangstinstellingen zijn gewijzigd. Probeer deze brief opnieuw. Als het blijft mislukken, moeten jij en de ontvanger dMsg ontgrendelen en synchroniseren voordat je het opnieuw probeert."</string>
     <string name="mail_pq_tls" formatted="false">"Postkwantum-TLS vereisen"</string>
+    <string name="mail_reason_blocked" formatted="false">"Je hebt deze ontvanger geblokkeerd."</string>
+    <string name="mail_reason_handle" formatted="false">"De naam van de ontvanger verwijst nu naar een ander account. Controleer de ontvanger en verzend opnieuw."</string>
+    <string name="mail_reason_plan" formatted="false">"De bezorging bij deze ontvanger is veranderd. Controleer het bericht en verzend het opnieuw."</string>
+    <string name="mail_reason_reset" formatted="false">"De ontvanger heeft de versleuteling gereset. Controleer of het nog dezelfde persoon is en verzend opnieuw."</string>
     <string name="mail_recipient_hint" formatted="false">"@gebruikersnaam of e-mailadres"</string>
     <string name="mail_recipient_invalid" formatted="false">"Voer een geldig e-mailadres, @handle of account-ID in."</string>
     <string name="mail_recipient_key_missing" formatted="false">"De ontvanger heeft nog geen dMsg-e-mailsleutel gepubliceerd."</string>
@@ -365,6 +374,7 @@
     <string name="mail_sender_addresses_unavailable" formatted="false">"De andere afzenderadressen konden niet worden geladen."</string>
     <string name="mail_sender_required" formatted="false">"Selecteer een uitgaand e-mailadres bij Afzender, of stel een handle, alias of aangepast domein in via de e-mailinstellingen."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_settle_sent" formatted="false">"Als verzonden behandelen"</string>
     <string name="mail_show" formatted="false">"Toon"</string>
     <string name="mail_skipped" formatted="false">"Overgeslagen"</string>
     <string name="mail_smtp" formatted="false">"Inkomende SMTP"</string>

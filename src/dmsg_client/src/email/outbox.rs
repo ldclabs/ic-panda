@@ -1,9 +1,15 @@
 //! Sealed queue for explicit owner submissions. The editor receipt survives consumption.
 use super::*;
+use crate::contacts::{ContactSafetyReport, ContactSafetyWarning};
+use crate::email::lanes::{MailPass, Requests};
+use crate::retry::{Retry, RetryCause, ends_pass};
+use crate::workspace::unreadable;
 
 const JOB: &str = "email-outbox:v1:";
 const PREPARED: &str = "email-prepared:v1:";
 const RECEIPT: &str = "email-queued:v1:";
+/// How long a consumed composition stays recognizable after a lost reply.
+const RECEIPT_MS: u64 = 30 * 24 * 60 * 60 * 1000;
 const MAX_JOBS: usize = 64;
 const MAX_DRAFT: usize = 1024 * 1024;
 const MAX_PREPARED: usize = 56 * 1024 * 1024;
@@ -27,6 +33,14 @@ struct Job {
     /// Sticky across retries, including when the prepared record is unreadable.
     #[serde(default)]
     submitted: bool,
+}
+
+/// The job a composer revision became. Receipts had no date before 2.2.9.
+#[derive(Serialize, Deserialize)]
+#[serde(untagged)]
+enum Receipt {
+    Dated(Hash, String, u64),
+    Undated(Hash, String),
 }
 
 #[derive(Serialize, Deserialize)]
@@ -68,17 +82,16 @@ impl Job {
             .ok_or(Error::NotFound)
     }
 
-    fn failed(&mut self, error: &Error, code: String, now: u64) {
-        let unknown = self.submitted;
-        let retry = crate::sync::transient(&code)
-            || (unknown && *error == Error::ExecutionUnknown)
-            || matches!(code.as_str(), "SYNC_BUSY" | "TIMEOUT")
-            || (unknown && *error == Error::NotFound);
-        let next = if code == "AUTH_REQUIRED" {
+    /// Record a failure and when, if ever, the queue tries again by itself.
+    fn failed(&mut self, error: &Error, now: u64) {
+        let retry = Retry::of(error);
+        // After a possible submission, absence is not an answer yet.
+        let again = retry.automatic() || (self.submitted && *error == Error::NotFound);
+        let next = if retry == Retry::Login {
             "waiting_login"
-        } else if !retry {
+        } else if !again {
             "action_required"
-        } else if unknown {
+        } else if self.submitted {
             "outcome_unknown"
         } else {
             "retry_wait"
@@ -89,11 +102,27 @@ impl Job {
         } else {
             self.state = next;
         }
-        self.error = Some(code);
+        self.error = Some(crate::error_code(error));
         self.attempts = self.attempts.saturating_add(1);
-        let delay = crate::transport::retry_after(error)
-            .unwrap_or_else(|| (5_000u64 << self.attempts.min(6)).min(300_000));
-        self.retry_at = now.saturating_add(delay);
+        let pace = if again && !retry.automatic() {
+            Retry::Transient
+        } else {
+            retry
+        };
+        self.retry_at = now.saturating_add(pace.delay(self.attempts));
+    }
+
+    /// The queue may work on it without asking the owner.
+    fn runnable(&self) -> bool {
+        matches!(
+            self.state.as_str(),
+            "queued"
+                | "prepared"
+                | "retry_wait"
+                | "submitting"
+                | "outcome_unknown"
+                | "waiting_login"
+        )
     }
 
     fn effective_state(&self) -> &str {
@@ -134,11 +163,22 @@ impl Job {
             || self.effective_state() == "rejected"
     }
 
+    /// Give up on a message that may have left. It never claims a cancellation.
+    fn can_dismiss(&self) -> bool {
+        self.submitted
+    }
+
+    /// Only an unresolved submission can be recorded as sent by the owner.
+    fn can_settle(&self) -> bool {
+        self.submitted && !matches!(self.effective_state(), "rejected" | "partial_success")
+    }
+
     fn summary(&self) -> Json {
         json!({"id":self.id,"subject":self.input.subject,"to":self.input.to,
             "created_at":self.created_at,"state":self.state,"paused_from":self.paused_from,"error":self.error,"retry_at":self.retry_at,
-            "can_resume":self.can_resume(),
-            "can_cancel":self.can_cancel(), "can_edit":self.can_edit()})
+            "can_resume":self.can_resume(), "can_pause":self.can_pause(),
+            "can_cancel":self.can_cancel(), "can_edit":self.can_edit(),
+            "can_dismiss":self.can_dismiss(), "can_settle":self.can_settle()})
     }
 }
 
@@ -196,9 +236,8 @@ impl Client {
         )?;
         let receipt = format!("{RECEIPT}{revision}");
         let digest = sha256(&canonical(&(draft, &input)));
-        if let Some((old, id)) = self
-            .workspace
-            .private::<(Hash, String)>(self.keys()?, &receipt)?
+        if let Some(Receipt::Dated(old, id, _) | Receipt::Undated(old, id)) =
+            self.workspace.private(self.keys()?, &receipt)?
         {
             ensure(digest == old, Error::IdempotencyConflict)?;
             return Ok(json!({"id":id,"queued":true}));
@@ -265,13 +304,14 @@ impl Client {
         // Retain the existing sealed representation for queued revisions.
         let accounts = BTreeMap::from([(input.to[0].clone(), (account, generation))]);
         let id = random_hex();
+        let now = now_ms();
         let job = Job {
             id: id.clone(),
             input,
             accounts,
             pinned_handle,
             paused_from: None,
-            created_at: now_ms(),
+            created_at: now,
             state: "queued".into(),
             retry_at: 0,
             attempts: 0,
@@ -280,12 +320,11 @@ impl Client {
         };
         self.workspace.store.atomic(|_| {
             job.save(self)?;
-            self.save_email_editor_checkpoint(
-                revision.checked_add(1).ok_or(Error::VersionConflict)?,
-                &editor.to_string(),
-            )?;
+            self.consume_editor(revision, &editor)?;
             self.workspace
-                .put_private(self.keys()?, &receipt, &(digest, &id))?;
+                .put_private(self.keys()?, &receipt, &(digest, &id, now))?;
+            self.prune_receipts(revision, now)?;
+            self.mail.delivery.request(&id);
             Ok(json!({"id":id,"queued":true}))
         })
     }
@@ -294,8 +333,16 @@ impl Client {
     pub fn email_outbox(&self) -> Result<Json> {
         let mut rows = Vec::new();
         for name in self.workspace.store.sealed_keys(JOB)? {
-            let job = Job::load(self, &name[JOB.len()..])?;
-            rows.push(job.summary());
+            let id = &name[JOB.len()..];
+            rows.push(match Job::load(self, id) {
+                Ok(job) => job.summary(),
+                // Show a damaged record so it can be removed; the others stay usable.
+                Err(error) if unreadable(&error) => json!({"id":id,"subject":"","to":[],
+                    "created_at":0,"state":"action_required","error":"INTEGRITY_FAILED","retry_at":0,
+                    "can_resume":false,"can_cancel":false,"can_edit":false,
+                    "can_dismiss":true,"can_settle":false}),
+                Err(error) => return Err(error),
+            });
         }
         rows.sort_by_key(|r| r["created_at"].as_u64());
         rows.extend(self.email_patch_issues()?);
@@ -376,17 +423,16 @@ impl Client {
         drafts.insert(key.to_string(), draft["value"].clone());
         editor["active"] = draft["active"].clone();
         self.workspace.store.atomic(|_| {
-            self.save_email_editor_checkpoint(
-                revision.checked_add(1).ok_or(Error::VersionConflict)?,
-                &editor.to_string(),
-            )?;
+            self.consume_editor(revision, &editor)?;
             self.workspace.delete_private(&format!("{PREPARED}{id}"))?;
             self.workspace.delete_private(&format!("{JOB}{id}"))
         })
     }
 
-    /// Stop retries without deleting receipts or implying that an attempted delivery was cancelled.
-    pub fn mail_job_action(&self, id: &str, action: &str) -> Result<Option<String>> {
+    /// Apply the owner's decision to a waiting message or mark. None of them
+    /// implies that an attempted delivery was cancelled: `dismiss` only stops
+    /// asking about it and `sent` keeps the Sent copy the owner vouches for.
+    pub fn mail_job_action(&self, id: &str, action: &str) -> Result<()> {
         if id.starts_with("mark:") {
             ensure_valid(
                 matches!(action, "keep_remote" | "retry_change"),
@@ -394,11 +440,17 @@ impl Client {
             )?;
             return self.resolve_mark(id, action == "retry_change");
         }
-        let mut job = Job::load(self, id)?;
+        let mut job = match Job::load(self, id) {
+            Err(error) if action == "dismiss" && unreadable(&error) => {
+                return self.forget_mail_job(id);
+            }
+            job => job?,
+        };
         match action {
             "pause" => {
                 ensure(job.can_pause(), Error::Forbidden)?;
                 job.paused_from = Some(std::mem::replace(&mut job.state, "paused".into()));
+                job.save(self)
             }
             "resume" => {
                 ensure(job.can_resume(), Error::Forbidden)?;
@@ -417,11 +469,55 @@ impl Client {
                     "retry_wait"
                 }
                 .into();
+                job.save(self)?;
+                self.mail.delivery.request(id);
+                Ok(())
             }
-            _ => return Err(dmsg_types::invalid("mail job action")),
+            "dismiss" => {
+                ensure(job.can_dismiss(), Error::Forbidden)?;
+                self.forget_mail_job(id)
+            }
+            "sent" => {
+                ensure(job.can_settle(), Error::Forbidden)?;
+                let prepared = self
+                    .workspace
+                    .private_bounded::<Prepared>(
+                        self.keys()?,
+                        &format!("{PREPARED}{id}"),
+                        MAX_PREPARED,
+                    )?
+                    .ok_or(Error::NotFound)?;
+                self.workspace.store.atomic(|_| {
+                    prepared.sent.store(self, &[], false)?;
+                    self.forget_mail_job(id)
+                })
+            }
+            _ => Err(dmsg_types::invalid("mail job action")),
         }
-        job.save(self)?;
-        Ok((action == "resume").then(|| id.to_string()))
+    }
+
+    fn forget_mail_job(&self, id: &str) -> Result<()> {
+        validate_email_id(id)?;
+        self.workspace.store.atomic(|_| {
+            self.workspace.delete_private(&format!("{PREPARED}{id}"))?;
+            self.workspace.delete_private(&format!("{JOB}{id}"))
+        })
+    }
+
+    pub(in crate::email) fn retry_jobs_early(&self, cause: RetryCause) -> Result<()> {
+        for (_, mut job) in self.workspace.readable::<Job>(self.keys()?, JOB)? {
+            if job.retry_at > 0
+                && job.runnable()
+                && job
+                    .error
+                    .as_deref()
+                    .is_some_and(|code| Retry::of_code(code).early(cause))
+            {
+                job.retry_at = 0;
+                job.save(self)?;
+            }
+        }
+        Ok(())
     }
 
     /// Cancellation is only possible before any submission may have reached a relay.
@@ -439,10 +535,31 @@ impl Client {
                 Error::ExecutionUnknown,
             )?;
         }
-        self.workspace.store.atomic(|_| {
-            self.workspace.delete_private(&format!("{PREPARED}{id}"))?;
-            self.workspace.delete_private(&format!("{JOB}{id}"))
-        })
+        self.forget_mail_job(id)
+    }
+
+    /// Consumed revisions only matter while a lost reply can still be retried.
+    fn prune_receipts(&self, keep: u64, now: u64) -> Result<()> {
+        let keys = self.keys()?;
+        for name in self.workspace.store.sealed_keys(RECEIPT)? {
+            let revision = name[RECEIPT.len()..].parse::<u64>().unwrap_or(0);
+            // Records written before receipts were dated count from now.
+            let at = match self.workspace.private::<Receipt>(keys, &name) {
+                Ok(Some(Receipt::Dated(_, _, at))) => at,
+                Ok(Some(Receipt::Undated(digest, id))) => {
+                    self.workspace
+                        .put_private(keys, &name, &Receipt::Dated(digest, id, now))?;
+                    continue;
+                }
+                Ok(None) => continue,
+                Err(error) if unreadable(&error) => 0,
+                Err(error) => return Err(error),
+            };
+            if revision != keep && at.saturating_add(RECEIPT_MS) <= now {
+                self.workspace.delete_private(&name)?;
+            }
+        }
+        Ok(())
     }
 }
 
@@ -514,6 +631,7 @@ pub(super) fn check_before_upload(
     account: &str,
     pin: Option<&String>,
     reset: Option<u64>,
+    report: &ContactSafetyReport,
 ) -> Result<()> {
     let job = Job::load(c, id)?;
     ensure(
@@ -524,7 +642,7 @@ pub(super) fn check_before_upload(
         job.pinned_handle
             .as_ref()
             .is_none_or(|saved| Some(saved) == pin),
-        Error::VersionConflict,
+        reason(HANDLE_CHANGED),
     )?;
     let (_, generation) = job
         .accounts
@@ -533,8 +651,29 @@ pub(super) fn check_before_upload(
         .ok_or(Error::Forbidden)?;
     ensure(
         generation.is_none_or(|expected| reset.unwrap_or_default() == expected),
-        Error::RekeyRequired,
-    )
+        reason(RESET),
+    )?;
+    recipient_verdict(report)
+}
+
+/// Why a queued message waits for the owner. The outbox names the reason
+/// instead of a bare conflict; see [`crate::error_code`].
+const HANDLE_CHANGED: &str = "EMAIL_RECIPIENT_HANDLE_CHANGED";
+const RESET: &str = "EMAIL_RECIPIENT_RESET";
+const BLOCKED: &str = "EMAIL_RECIPIENT_BLOCKED";
+const PLAN_CHANGED: &str = "EMAIL_RECIPIENT_PLAN_CHANGED";
+
+fn reason(code: &str) -> Error {
+    Error::InvalidInput(code.into())
+}
+
+fn recipient_verdict(report: &ContactSafetyReport) -> Result<()> {
+    ensure(!report.blocked, reason(BLOCKED))?;
+    match report.warnings.first() {
+        None => Ok(()),
+        Some(ContactSafetyWarning::HandleTransferred { .. }) => Err(reason(HANDLE_CHANGED)),
+        Some(ContactSafetyWarning::ContentRootReset { .. }) => Err(reason(RESET)),
+    }
 }
 
 /// A sealed batch still needs the same contact checks as an online send.
@@ -557,14 +696,10 @@ impl RecipientCheck {
                     .pinned_handle
                     .as_ref()
                     .is_none_or(|saved| Some(saved) == observed),
-            Error::VersionConflict,
+            reason(HANDLE_CHANGED),
         )?;
         let owner = self.handle.as_ref().map(|(_, owner)| owner.as_str());
-        let report = c.check_contact_safety(&self.account, owner, self.reset)?;
-        ensure(
-            !report.blocked && report.warnings.is_empty(),
-            Error::Forbidden,
-        )
+        recipient_verdict(&c.check_contact_safety(&self.account, owner, self.reset)?)
     }
 }
 
@@ -578,7 +713,7 @@ async fn verify_target<H: Hold>(
         job.input.delivery_plan_id.as_ref() == Some(&current.delivery_plan_id)
             && current.conflicted_pqmail.is_empty()
             && current.expired_pqmail.is_empty(),
-        Error::VersionConflict,
+        reason(PLAN_CHANGED),
     )?;
     let [raw] = job.input.to.as_slice() else {
         return Err(Error::IntegrityFailed);
@@ -598,7 +733,7 @@ async fn verify_target<H: Hold>(
     let handle = if let Some(pin) = pin {
         let owner = crate::handle::resolve(h, &pin)
             .await?
-            .ok_or(Error::Forbidden)?
+            .ok_or_else(|| reason(HANDLE_CHANGED))?
             .owner_account;
         Some((pin, owner.to_string()))
     } else {
@@ -615,7 +750,7 @@ async fn verify_target<H: Hold>(
         .and_then(|s| s.content_root_reset_generation);
     ensure(
         generation.is_none_or(|expected| reset.unwrap_or_default() == expected),
-        Error::RekeyRequired,
+        reason(RESET),
     )?;
     if !batch.external {
         let row = &batch.payload["recipients"][0];
@@ -736,13 +871,10 @@ async fn deliver<H: Hold>(h: &Unlocked<'_, H>, job: &Job) -> Result<bool> {
                 } else if row["ok"] == false {
                     let err =
                         crate::cloud::relay_error(row["code"].as_str().unwrap_or_default(), "");
-                    let code = crate::error_code(&err);
-                    if crate::sync::transient(&code)
-                        || matches!(code.as_str(), "AUTH_REQUIRED" | "SYNC_BUSY" | "TIMEOUT")
-                    {
+                    if Retry::of(&err).automatic() {
                         return Err(err);
                     }
-                    b.rejected = Some(code);
+                    b.rejected = Some(crate::error_code(&err));
                 } else {
                     return Err(Error::ExecutionUnknown);
                 }
@@ -762,8 +894,10 @@ async fn deliver<H: Hold>(h: &Unlocked<'_, H>, job: &Job) -> Result<bool> {
                 if all {
                     c.workspace.delete_private(&format!("{JOB}{id}"))?;
                     c.workspace.delete_private(&k)?;
-                } else {
-                    let mut current = Job::load(c, id)?;
+                } else if let Some(mut current) = c
+                    .workspace
+                    .private::<Job>(c.keys()?, &format!("{JOB}{id}"))?
+                {
                     let verdict = if any { "partial_success" } else { "rejected" }.to_string();
                     if current.state == "paused" {
                         current.paused_from = Some(verdict);
@@ -772,6 +906,9 @@ async fn deliver<H: Hold>(h: &Unlocked<'_, H>, job: &Job) -> Result<bool> {
                     }
                     current.error = prepared.batches.iter().find_map(|b| b.rejected.clone());
                     current.save(c)?;
+                } else {
+                    // The owner stopped asking about it while the reply was on its way.
+                    c.workspace.delete_private(&k)?;
                 }
                 Ok(stored)
             })
@@ -783,27 +920,29 @@ async fn deliver<H: Hold>(h: &Unlocked<'_, H>, job: &Job) -> Result<bool> {
     Ok(true)
 }
 
-fn pending_ids(c: &Client) -> Result<Vec<String>> {
+/// Oldest first. A damaged record is left to the outbox view.
+fn pending_jobs(c: &Client) -> Result<Vec<Job>> {
     if !c.mail_automation()?.send {
         return Ok(Vec::new());
     }
-    let mut pending = Vec::new();
-    for name in c.workspace.store.sealed_keys(JOB)? {
-        let job = Job::load(c, &name[JOB.len()..])?;
-        pending.push((job.created_at, job.id));
-    }
-    pending.sort_unstable();
-    Ok(pending.into_iter().map(|(_, id)| id).collect())
+    let mut jobs: Vec<Job> = c
+        .workspace
+        .readable(c.keys()?, JOB)?
+        .into_iter()
+        .map(|(_, job)| job)
+        .collect();
+    jobs.sort_unstable_by(|a, b| (a.created_at, &a.id).cmp(&(b.created_at, &b.id)));
+    Ok(jobs)
 }
 
-pub(super) async fn drain<H: Hold>(
+pub(in crate::email) async fn drain<H: Hold>(
     h: &Unlocked<'_, H>,
-    selected: Option<&BTreeSet<String>>,
-) -> Result<bool> {
-    let ids = h.with(|c| pending_ids(c)).await?;
-    let mut changed = false;
-    for id in &ids {
-        if selected.is_some_and(|ids| !ids.contains(id)) {
+    requests: &Requests,
+) -> Result<MailPass> {
+    let jobs = h.with(|c| pending_jobs(c)).await?;
+    let mut pass = MailPass::default();
+    for id in jobs.into_iter().map(|job| job.id) {
+        if !requests.automatic() && !requests.named(&id) {
             continue;
         }
         let name = format!("{JOB}{id}");
@@ -815,49 +954,41 @@ pub(super) async fn drain<H: Hold>(
                 c.workspace.private::<Job>(c.keys()?, &name)
             })
             .await?
+            .filter(Job::runnable)
         else {
             continue;
         };
-        if !matches!(
-            job.state.as_str(),
-            "queued"
-                | "prepared"
-                | "retry_wait"
-                | "submitting"
-                | "outcome_unknown"
-                | "waiting_login"
-        ) || job.retry_at > now_ms()
-        {
+        if job.retry_at > now_ms() {
+            pass.wait(job.retry_at);
             continue;
         }
-        match deliver(h, &job).await {
-            Ok(updated) => changed |= updated,
+        match Box::pin(deliver(h, &job)).await {
+            Ok(updated) => pass.changed |= updated,
             Err(error) => {
-                changed = true;
-                h.with(|c| {
-                    let Some(mut current) = c.workspace.private::<Job>(c.keys()?, &name)? else {
-                        return Ok(());
-                    };
-                    ensure(current.id == *id, Error::IntegrityFailed)?;
-                    let code = crate::error_code(&error);
-                    current.failed(&error, code, now_ms());
-                    current.save(c)
-                })
-                .await?;
-                if matches!(
-                    crate::error_code(&error).as_str(),
-                    "NETWORK_UNAVAILABLE"
-                        | "UNAVAILABLE"
-                        | "AUTH_REQUIRED"
-                        | "SYNC_BUSY"
-                        | "TIMEOUT"
-                ) {
+                pass.changed = true;
+                let retry_at = h
+                    .with(|c| {
+                        let Some(mut current) = c.workspace.private::<Job>(c.keys()?, &name)?
+                        else {
+                            c.workspace.delete_private(&format!("{PREPARED}{id}"))?;
+                            return Ok(None);
+                        };
+                        ensure(current.id == id, Error::IntegrityFailed)?;
+                        current.failed(&error, now_ms());
+                        current.save(c)?;
+                        Ok(current.runnable().then_some(current.retry_at))
+                    })
+                    .await?;
+                if let Some(at) = retry_at {
+                    pass.wait(at);
+                }
+                if ends_pass(&error) {
                     break;
                 }
             }
         }
     }
-    Ok(changed)
+    Ok(pass)
 }
 
 #[cfg(test)]
@@ -881,7 +1012,7 @@ mod tests {
             .unwrap();
         let id = receipt["id"].as_str().unwrap();
         // Relay delivery uses the unlocked device key and must not require an II login.
-        assert_eq!(pending_ids(&c).unwrap(), vec![id.to_string()]);
+        assert_eq!(pending_jobs(&c).unwrap()[0].id, id);
         assert_eq!(c.mail_job_action(id, "resume"), Err(Error::Forbidden));
         let mut job = Job::load(&c, id).unwrap();
         job.state = "submitting".into();
@@ -891,12 +1022,12 @@ mod tests {
         c.mail_job_action(id, "pause").unwrap();
         c.set_mail_automation("send", false).unwrap();
         assert_eq!(
-            check_before_upload(&c, id, &to, None, None),
+            check_before_upload(&c, id, &to, None, None, &Default::default()),
             Err(Error::Pending)
         );
         let mut paused = Job::load(&c, id).unwrap();
         let err = Error::Unavailable("busy: 42000".into());
-        paused.failed(&err, crate::error_code(&err), 100);
+        paused.failed(&err, 100);
         paused.save(&c).unwrap();
         assert_eq!(paused.state, "paused");
         assert_eq!(paused.paused_from.as_deref(), Some("outcome_unknown"));
@@ -904,7 +1035,7 @@ mod tests {
         c.mail_job_action(id, "resume").unwrap();
         let mut resumed = Job::load(&c, id).unwrap();
         assert_eq!(resumed.retry_at, 42100);
-        resumed.failed(&Error::Expired, "EXPIRED".into(), 120);
+        resumed.failed(&Error::Expired, 120);
         assert_eq!(resumed.state, "action_required");
         assert!(!resumed.can_cancel() && !resumed.can_edit());
         assert_eq!(c.queued_email_draft(id), Err(Error::ExecutionUnknown));
@@ -912,6 +1043,77 @@ mod tests {
         resumed.save(&c).unwrap();
         assert!(!resumed.can_pause());
         assert_eq!(c.mail_job_action(id, "pause"), Err(Error::Forbidden));
+    }
+
+    #[test]
+    fn an_unanswered_or_damaged_job_can_be_put_away_without_touching_the_others() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let to = c.account().unwrap().id.to_string();
+        c.set_mail_automation("send", true).unwrap();
+        let mut ids = Vec::new();
+        for revision in [1, 3, 5] {
+            c.save_email_editor_checkpoint(revision, r#"{"version":1,"drafts":{"a":{}}}"#)
+                .unwrap();
+            let input = json!({"to":[to],"subject":revision.to_string(),"text":"test"});
+            let receipt = c
+                .queue_email(serde_json::from_value(input).unwrap(), "a", revision)
+                .unwrap();
+            ids.push(receipt["id"].as_str().unwrap().to_string());
+        }
+        let mut job = Job::load(&c, &ids[0]).unwrap();
+        job.submitted = true;
+        for _ in 0..3 {
+            job.failed(&Error::ExecutionUnknown, 100);
+        }
+        job.save(&c).unwrap();
+        c.workspace
+            .store
+            .set_sealed(&format!("{JOB}{}", ids[1]), "damaged")
+            .unwrap();
+
+        let rows = c.email_outbox().unwrap();
+        let row = |id: &str| {
+            let rows = rows.as_array().unwrap();
+            rows.iter().find(|row| row["id"] == id).unwrap().clone()
+        };
+        assert_eq!(row(&ids[0])["can_dismiss"], true);
+        assert_eq!(row(&ids[0])["can_cancel"], false);
+        assert_eq!(row(&ids[1])["error"], "INTEGRITY_FAILED");
+        assert_eq!(row(&ids[2])["can_dismiss"], false);
+        assert_eq!(pending_jobs(&c).unwrap().len(), 2);
+
+        assert_eq!(c.cancel_queued_email(&ids[0]), Err(Error::ExecutionUnknown));
+        assert_eq!(c.mail_job_action(&ids[2], "dismiss"), Err(Error::Forbidden));
+        // Nothing prepared to keep as sent.
+        assert_eq!(c.mail_job_action(&ids[0], "sent"), Err(Error::NotFound));
+        c.mail_job_action(&ids[0], "dismiss").unwrap();
+        c.mail_job_action(&ids[1], "dismiss").unwrap();
+        let left = c.email_outbox().unwrap();
+        assert_eq!(left.as_array().unwrap().len(), 1);
+        assert_eq!(left[0]["id"], ids[2]);
+    }
+
+    #[test]
+    fn old_receipts_are_pruned_once_their_reply_can_no_longer_matter() {
+        let dir = crate::testing::TempDir::new();
+        let c = crate::testing::unlocked(&dir.0, false, None);
+        let keys = c.keys().unwrap();
+        let put = |revision: u64, receipt: &Receipt| {
+            c.workspace
+                .put_private(keys, &format!("{RECEIPT}{revision}"), receipt)
+                .unwrap();
+        };
+        let digest = Hash::new([7; 32]);
+        let now = RECEIPT_MS * 2;
+        put(1, &Receipt::Undated(digest, "a".into()));
+        put(2, &Receipt::Dated(digest, "b".into(), 1));
+        put(3, &Receipt::Dated(digest, "c".into(), 1));
+        let left = || c.workspace.store.sealed_keys(RECEIPT).unwrap();
+        c.prune_receipts(3, now).unwrap();
+        assert_eq!(left(), [format!("{RECEIPT}1"), format!("{RECEIPT}3")]);
+        c.prune_receipts(3, now + RECEIPT_MS).unwrap();
+        assert_eq!(left(), [format!("{RECEIPT}3")]);
     }
 
     #[test]
@@ -977,7 +1179,7 @@ mod tests {
             .unwrap();
         let fresh = c.queue_email(input, "b", next_rev).unwrap();
         let fresh = fresh["id"].as_str().unwrap();
-        c.workspace.delete_private("email-editor:v1").unwrap();
+        c.workspace.delete_private("email-editor:v2").unwrap();
         c.mail_job_action(fresh, "pause").unwrap();
         let draft = json!({"key":"b","active":"b","value":c.queued_email_draft(fresh).unwrap()});
         assert_eq!(
@@ -1020,7 +1222,7 @@ mod tests {
         checked.check_local(&c, &job).unwrap();
         assert_eq!(
             observed("alice", other).check_local(&c, &job),
-            Err(Error::Forbidden)
+            Err(reason(HANDLE_CHANGED))
         );
 
         // Old envelopes lack the pin. They still have to verify the current contact.
@@ -1029,16 +1231,16 @@ mod tests {
         let legacy: Job = serde_json::from_value(legacy).unwrap();
         assert_eq!(
             observed("alice", other).check_local(&c, &legacy),
-            Err(Error::Forbidden)
+            Err(reason(HANDLE_CHANGED))
         );
         c.contact_upsert(Some(&entry.id), Some(&entry.revision), contact("@Betty"))
             .unwrap();
         // A local edit during resolution invalidates the result. A subsequent pass must
         // not silently adopt the new name for the original queued operation either.
-        assert_eq!(checked.check_local(&c, &job), Err(Error::VersionConflict));
+        assert_eq!(checked.check_local(&c, &job), Err(reason(HANDLE_CHANGED)));
         assert_eq!(
             observed("betty", account).check_local(&c, &job),
-            Err(Error::VersionConflict)
+            Err(reason(HANDLE_CHANGED))
         );
         assert!(job.summary()["can_cancel"].as_bool().unwrap());
     }
@@ -1072,11 +1274,7 @@ mod tests {
         assert_eq!(job.accounts[&to].1, None);
         for submitted in [false, true] {
             job.submitted = submitted;
-            job.failed(
-                &Error::AuthRequired,
-                crate::error_code(&Error::AuthRequired),
-                1,
-            );
+            job.failed(&Error::AuthRequired, 1);
             assert_eq!(job.state, "waiting_login");
             assert!(job.retry_at > 1);
             assert_eq!(job.summary()["can_cancel"], !submitted);

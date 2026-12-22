@@ -327,6 +327,7 @@ pub(crate) struct Daemon {
     turns: crate::held::Turns,
     pub(crate) display: crate::display::Display,
     pub(crate) snapshots: crate::snapshots::Snapshots,
+    pub(crate) mailbox: crate::mailbox::Mailbox,
     pub(crate) notifications: crate::notifications::Notifications,
     /// The device transfer, running or last.
     pub(crate) transfers: crate::transfer::Transfers,
@@ -550,6 +551,7 @@ pub async fn run(home: Home, port: u16) -> Result<()> {
     tokio::spawn(crate::recovery_watch::run(daemon.clone()));
     tokio::spawn(crate::notifications::run(daemon.clone()));
     tokio::spawn(crate::notifications::inbox_run(daemon.clone()));
+    tokio::spawn(crate::mailbox::run(daemon.clone()));
     tokio::spawn(crate::channels::deliveries(daemon.clone()));
     tokio::spawn(crate::notifications::services_run(daemon.clone()));
     tokio::spawn(crate::notifications::receive_run(daemon.clone()));
@@ -890,6 +892,7 @@ impl Daemon {
             turns: Default::default(),
             display: Default::default(),
             snapshots: Default::default(),
+            mailbox: Default::default(),
             notifications: Default::default(),
             transfers: Default::default(),
             nearby: Default::default(),
@@ -947,9 +950,7 @@ impl Daemon {
             self.display.clear();
             self.snapshots.clear();
             self.hints_changed.notify_one();
-            if self.automatic_sync() {
-                self.deliveries.notify_one();
-            }
+            self.wake_outgoing();
             self.notifications.inbox.notify_one();
             self.notifications.receive.notify_one();
         }
@@ -1292,14 +1293,12 @@ impl Daemon {
     /// channel redials at once and a waiting sync retry starts now.
     async fn network_returned(&self) {
         self.snapshots.network_returned();
-        if self.automatic_sync() {
-            self.deliveries.notify_one();
-        }
         self.emit("network/returned", Value::Null);
         self.hints_redial.notify_waiters();
         let client = self.client.lock().await;
         let _ = dmsg_client::sync::retry_early(&client, dmsg_client::sync::RetryCause::Network);
         drop(client);
+        self.wake_outgoing();
         self.request_content_sync();
         self.notifications.inbox.notify_one();
         self.notifications.receive.notify_one();

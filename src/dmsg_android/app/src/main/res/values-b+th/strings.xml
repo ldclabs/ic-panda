@@ -330,12 +330,17 @@
     <string name="mail_alias_year_full" formatted="false">"คุณสร้างนามแฝงครบจำนวนที่กำหนดในช่วง 365 วันที่ผ่านมาแล้ว เมื่อการสร้างครั้งก่อนพ้นช่วงเวลานี้จึงจะสร้างใหม่ได้ การทำลายนามแฝงจะไม่คืนสิทธิ์ในการสร้าง"</string>
     <string name="mail_aliases_kept" formatted="false">"นามแฝงที่เก็บไว้"</string>
     <string name="mail_allow_future" formatted="false">"อนุญาตผู้ส่งนี้เสมอ"</string>
+    <string name="mail_automation" formatted="false">"การส่งและการเปลี่ยนแปลงกล่องเมล"</string>
+    <string name="mail_automation_hint" formatted="false">"เมื่อปิด อีเมลและการเปลี่ยนแปลงจะอยู่ในอุปกรณ์นี้จนกว่าคุณจะส่งเอง"</string>
     <string name="mail_check_sent" formatted="false">"ตรวจสอบเมลที่ส่ง"</string>
     <string name="mail_checked_sent" formatted="false">"ตรวจสอบเมลที่ส่งแล้ว"</string>
     <string name="mail_choose_sender" formatted="false">"เลือกที่อยู่ผู้ส่งที่ใช้งานได้"</string>
     <string name="mail_choose_vcard" formatted="false">"เลือกไฟล์"</string>
+    <string name="mail_damaged" formatted="false">"อ่านอีเมลที่รอส่งนี้ไม่ได้แล้ว นำออกแล้วเขียนใหม่"</string>
     <string name="mail_delegation" formatted="false">"การมอบหมาย"</string>
     <string name="mail_delete_one" formatted="false">"ลบอีเมลนี้หรือไม่"</string>
+    <string name="mail_dismiss" formatted="false">"หยุดและนำออก"</string>
+    <string name="mail_dismiss_body" formatted="false">"อีเมลนี้อาจส่งถึงแล้ว การนำออกที่นี่ไม่ได้เรียกคืนอีเมล"</string>
     <string name="mail_external_delivery" formatted="false">"ผู้รับภายนอกจะได้รับข้อความนี้ผ่าน SMTP"</string>
     <string name="mail_file_limits" formatted="false">"ไฟล์ที่เกินขีดจำกัดของข้อความจะส่งเป็นลิงก์ที่เข้ารหัส ไฟล์ละไม่เกิน 100 MiB"</string>
     <string name="mail_format" formatted="false">"รูปแบบ"</string>
@@ -352,6 +357,10 @@
     <string name="mail_paused" formatted="false">"หยุดชั่วคราว"</string>
     <string name="mail_policy_stale" formatted="false">"การตั้งค่าการส่งหรือรับมีการเปลี่ยนแปลง ลองส่งจดหมายฉบับนี้อีกครั้ง หากยังไม่สำเร็จ ทั้งคุณและผู้รับควรปลดล็อก dMsg และซิงค์ก่อนลองอีกครั้ง"</string>
     <string name="mail_pq_tls" formatted="false">"ต้องใช้ TLS แบบหลังควอนตัม"</string>
+    <string name="mail_reason_blocked" formatted="false">"คุณบล็อกผู้รับรายนี้ไว้"</string>
+    <string name="mail_reason_handle" formatted="false">"ชื่อของผู้รับชี้ไปยังบัญชีอื่นแล้ว ตรวจสอบผู้รับแล้วส่งอีกครั้ง"</string>
+    <string name="mail_reason_plan" formatted="false">"วิธีการส่งถึงผู้รับรายนี้เปลี่ยนไป ตรวจสอบอีเมลแล้วส่งอีกครั้ง"</string>
+    <string name="mail_reason_reset" formatted="false">"ผู้รับรีเซ็ตการเข้ารหัส ยืนยันว่ายังเป็นคนเดิม แล้วส่งอีกครั้ง"</string>
     <string name="mail_recipient_hint" formatted="false">"@ชื่อผู้ใช้หรืออีเมล"</string>
     <string name="mail_recipient_invalid" formatted="false">"กรอกที่อยู่อีเมลที่ถูกต้อง @handle หรือรหัสบัญชี"</string>
     <string name="mail_recipient_key_missing" formatted="false">"ผู้รับยังไม่ได้เผยแพร่คีย์อีเมล dMsg"</string>
@@ -365,6 +374,7 @@
     <string name="mail_sender_addresses_unavailable" formatted="false">"ไม่สามารถโหลดที่อยู่ผู้ส่งอื่นได้"</string>
     <string name="mail_sender_required" formatted="false">"เลือกที่อยู่อีเมลสำหรับส่งออกในช่องผู้ส่ง หรือตั้งค่าแฮนเดิล นามแฝง หรือโดเมนที่กำหนดเองในการตั้งค่าอีเมล"</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_settle_sent" formatted="false">"ถือว่าส่งแล้ว"</string>
     <string name="mail_show" formatted="false">"แสดง"</string>
     <string name="mail_skipped" formatted="false">"ข้ามแล้ว"</string>
     <string name="mail_smtp" formatted="false">"SMTP ขาเข้า"</string>

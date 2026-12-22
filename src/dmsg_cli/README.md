@@ -1361,6 +1361,8 @@ The daemon listens on `127.0.0.1` only.
   `connect/invite|candidates|grant|pairings|revoke|sync|status`,
   `channel/list|show|create|invite|join|control|leave|rotate|rekey|send|send_file|sync|messages|download|history|reactivate|pending|resume`,
   `channel/outbox|discard|mark|draft|settings|search|hide|preview|names|receipts`,
+  `pending/list` (mail, marks, channel messages and contact rules that have not
+  left this device or need the owner; unlocked account only),
   `channel/owner_propose|owner_accept|owner_commit|sponsor_propose|sponsor_accept|sponsor_commit|sponsor_cancel`,
   `inbox/policy|configure|send|order|outgoing|list|mark`,
   `feedback/get|save|send|edit|clear` (account-bound, free support letters and durable screenshot shares),

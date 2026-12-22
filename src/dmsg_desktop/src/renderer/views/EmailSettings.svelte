@@ -19,6 +19,7 @@
   import TextField from '../components/TextField.svelte'
   import { toast } from '../components/toast.svelte'
   import { buttonClass } from '../components/ui'
+  import MailAutomation from './email/MailAutomation.svelte'
   import { t } from '../i18n/index.svelte'
   import { call, errorText, single } from '../rpc'
 
@@ -833,6 +834,7 @@
         </div>
       </Section>
     {/if}
+    {#if status.account_kind !== 'local'}{#key status.session}<MailAutomation {status} />{/key}{/if}
   </div>
 
   <!-- 3-Step BYOD Domain Wizard Dialog -->

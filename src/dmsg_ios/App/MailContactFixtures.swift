@@ -21,7 +21,15 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
 
     private actor Mailbox {
         var checkpoint: EmailEditorCheckpoint?
-        func save(_ value: EmailEditorCheckpoint) { if value.revision >= (checkpoint?.revision ?? 0) { checkpoint = value } }
+        func save(_ value: EmailEditorCheckpoint) -> DraftState {
+            guard value.revision >= (checkpoint?.revision ?? 0) else { return .stale }
+            checkpoint = value
+            return .saved
+        }
+        var dismissed: Set<String> = []
+        func decide(_ id: String) { dismissed.insert(id) }
+        var automation = ["send": false, "replay": true, "evict": false]
+        func setAutomation(_ feature: String, _ enabled: Bool) { automation[feature] = enabled }
         var emailKeyGeneration: UInt64 = ProcessInfo.processInfo.arguments.contains("--ui-mail-key-missing") ? 0 : 1
         func publish(rotate: Bool) { emailKeyGeneration = rotate ? emailKeyGeneration + 1 : max(1, emailKeyGeneration) }
         var read = false
@@ -118,7 +126,7 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
 
     override func emailEditorCheckpoint() async throws -> EmailEditorCheckpoint? { await mailbox.checkpoint }
 
-    override func saveEmailEditorCheckpoint(checkpoint: EmailEditorCheckpoint) async throws { await mailbox.save(checkpoint) }
+    override func saveEmailEditorCheckpoint(checkpoint: EmailEditorCheckpoint) async throws -> DraftState { await mailbox.save(checkpoint) }
 
     override func emailThread(emailId: String) async throws -> ObjectSnapshot {
         let rows = await summaries()
@@ -130,8 +138,28 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
         return try snapshot(rows.filter { $0["email_id"] as? String == emailId })
     }
 
-    override func emailsList(folder: String?) async throws -> ObjectSnapshot {
-        try snapshot(await summaries().filter { $0["folder"] as? String == folder })
+    override func emailsList(folder: String?, limit: UInt32) async throws -> ObjectSnapshot {
+        try snapshot(Array(await summaries().filter { $0["folder"] as? String == folder }.prefix(Int(limit))))
+    }
+    override func pendingWork() async throws -> ObjectSnapshot {
+        guard ProcessInfo.processInfo.arguments.contains("--ui-mail-pending") else { return try snapshot([Any]()) }
+        let rows: [[String: Any]] = [
+            ["kind": "mail", "id": "job-1", "subject": "Quarterly notes", "state": "outcome_unknown", "error": "EXECUTION_UNKNOWN", "attention": true,
+             "can_settle": true, "can_dismiss": true],
+            ["kind": "mail", "id": "job-2", "subject": "Friday design review", "state": "action_required", "error": "EMAIL_RECIPIENT_HANDLE_CHANGED",
+             "attention": true, "can_edit": true, "can_resume": true],
+            ["kind": "mark", "id": "mark-1", "subject": "Studio visit", "state": "conflict", "error": "VERSION_CONFLICT", "attention": true,
+             "email_id": "mail-in", "folder": "archive", "remote_folder": "trash"],
+            ["kind": "channel", "id": "message-1", "channel": "design", "subject": "Design review", "state": "unsent", "error": "DEVICE_NOT_APPROVED", "attention": true],
+            ["kind": "contacts", "id": "contacts", "subject": "", "state": "retry_wait", "error": "NETWORK_UNAVAILABLE", "attention": false]
+        ]
+        let gone = await mailbox.dismissed
+        return try snapshot(rows.filter { !gone.contains($0["id"] as? String ?? "") })
+    }
+    override func emailJobAction(id: String, action: String) async throws { await mailbox.decide(id) }
+    override func setMailAutomation(feature: String, enabled: Bool) async throws -> ObjectSnapshot {
+        await mailbox.setAutomation(feature, enabled)
+        return try snapshot(await mailbox.automation)
     }
     override func emailsSearch(query: String, folder: String?, limit: UInt32) async throws -> ObjectSnapshot {
         try snapshot(await summaries().filter {
@@ -146,7 +174,8 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
         return try snapshot([:])
     }
     override func emailCounts() async throws -> ObjectSnapshot {
-        try snapshot(["inbox": 1, "inbox_unread": await mailbox.read ? 0 : 1, "archive": 0, "screener": 1, "sent": 2, "trash": 0])
+        try snapshot(["inbox": 1, "inbox_unread": await mailbox.read ? 0 : 1, "archive": 0, "screener": 1, "sent": 2, "trash": 0,
+                      "automation": await mailbox.automation])
     }
     override func emailScreenerStatus() async throws -> ObjectSnapshot { try snapshot(["used_count": 1, "max_count": 50, "max_bytes": 26214400]) }
     override func emailGetForReader(emailId: String, allowRemoteImages: Bool) async throws -> ObjectSnapshot {

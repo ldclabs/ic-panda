@@ -330,12 +330,17 @@
     <string name="mail_alias_year_full" formatted="false">"최근 365일 동안의 별칭 생성 한도에 도달했습니다. 이전 생성일로부터 365일이 지나면 새로 만들 수 있습니다. 별칭을 폐기해도 생성 횟수는 복구되지 않습니다."</string>
     <string name="mail_aliases_kept" formatted="false">"보유 중인 별칭"</string>
     <string name="mail_allow_future" formatted="false">"이 발신자 항상 허용"</string>
+    <string name="mail_automation" formatted="false">"보내기 및 메일함 변경"</string>
+    <string name="mail_automation_hint" formatted="false">"끄면 직접 보낼 때까지 메일과 변경 사항이 이 기기에 남습니다."</string>
     <string name="mail_check_sent" formatted="false">"보낸 편지함 확인"</string>
     <string name="mail_checked_sent" formatted="false">"보낸 편지함을 확인했어요"</string>
     <string name="mail_choose_sender" formatted="false">"사용 가능한 발신 주소를 선택하세요."</string>
     <string name="mail_choose_vcard" formatted="false">"파일 선택"</string>
+    <string name="mail_damaged" formatted="false">"대기 중인 이 메일을 더 이상 읽을 수 없습니다. 제거하고 다시 작성하세요."</string>
     <string name="mail_delegation" formatted="false">"위임"</string>
     <string name="mail_delete_one" formatted="false">"이 메일을 삭제할까요?"</string>
+    <string name="mail_dismiss" formatted="false">"중지하고 제거"</string>
+    <string name="mail_dismiss_body" formatted="false">"메일이 이미 전달되었을 수 있습니다. 여기서 제거해도 회수되지 않습니다."</string>
     <string name="mail_external_delivery" formatted="false">"외부 수신자에게는 SMTP로 전달됩니다."</string>
     <string name="mail_file_limits" formatted="false">"메일 한도를 초과하는 파일은 암호화된 링크로 전송됩니다. 파일당 최대 100 MiB입니다."</string>
     <string name="mail_format" formatted="false">"형식"</string>
@@ -352,6 +357,10 @@
     <string name="mail_paused" formatted="false">"일시 중지됨"</string>
     <string name="mail_policy_stale" formatted="false">"발신 또는 수신 설정이 변경되었습니다. 이 편지를 다시 보내세요. 계속 실패하면 본인과 받는 사람 모두 dMsg 잠금을 해제하고 동기화한 후 다시 시도하세요."</string>
     <string name="mail_pq_tls" formatted="false">"양자 내성 TLS 필수"</string>
+    <string name="mail_reason_blocked" formatted="false">"차단한 받는 사람입니다."</string>
+    <string name="mail_reason_handle" formatted="false">"받는 사람의 이름이 이제 다른 계정을 가리킵니다. 받는 사람을 확인하고 다시 보내세요."</string>
+    <string name="mail_reason_plan" formatted="false">"이 받는 사람에게 전달하는 방식이 바뀌었습니다. 메일을 확인하고 다시 보내세요."</string>
+    <string name="mail_reason_reset" formatted="false">"받는 사람이 암호화를 재설정했습니다. 본인이 맞는지 확인한 뒤 다시 보내세요."</string>
     <string name="mail_recipient_hint" formatted="false">"@사용자 이름 또는 이메일"</string>
     <string name="mail_recipient_invalid" formatted="false">"유효한 이메일 주소, @handle 또는 계정 ID를 입력하세요."</string>
     <string name="mail_recipient_key_missing" formatted="false">"받는 사람이 아직 dMsg 이메일 키를 게시하지 않았습니다."</string>
@@ -365,6 +374,7 @@
     <string name="mail_sender_addresses_unavailable" formatted="false">"다른 발신 주소를 불러올 수 없습니다."</string>
     <string name="mail_sender_required" formatted="false">"보내는 사람에서 발신 이메일 주소를 선택하거나, 이메일 설정에서 핸들, 별칭 또는 사용자 지정 도메인을 설정하세요."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_settle_sent" formatted="false">"보낸 것으로 처리"</string>
     <string name="mail_show" formatted="false">"쇼"</string>
     <string name="mail_skipped" formatted="false">"건너뜀"</string>
     <string name="mail_smtp" formatted="false">"수신 SMTP"</string>

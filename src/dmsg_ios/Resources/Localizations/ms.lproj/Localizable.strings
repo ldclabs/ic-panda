@@ -1092,6 +1092,8 @@
 	<string>Penghantaran belum disahkan. Cuba semula menggunakan laporan asal.</string>
 	<key>Delivery report</key>
 	<string>Laporan penghantaran</string>
+	<key>Delivery to this recipient has changed. Review the message and send again.</key>
+	<string>Cara penghantaran kepada penerima ini telah berubah. Semak mesej dan hantar semula.</string>
 	<key>Dependencies on this device</key>
 	<string>Kebergantungan pada peranti ini</string>
 	<key>Describe the issue</key>
@@ -2392,6 +2394,8 @@
 	<string>Kad pembayaran</string>
 	<key>Payments</key>
 	<string>Pembayaran</string>
+	<key>Pending</key>
+	<string>Belum selesai</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -3300,6 +3304,8 @@
 	<string>Pengirim yang tidak memenuhi syarat ini tidak dapat menghantar e-mel kepada anda.</string>
 	<key>Sending</key>
 	<string>Menghantar</string>
+	<key>Sending and mailbox changes</key>
+	<string>Penghantaran dan perubahan peti mel</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>Tetapan penghantaran atau penerimaan telah berubah. Cuba hantar surat ini semula. Jika masih gagal, anda dan penerima perlu membuka kunci dMsg dan menyegerakkan sebelum mencuba lagi.</string>
 	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
@@ -3508,6 +3514,8 @@
 	<string>Status perlu dikemas kini</string>
 	<key>Steps already taken stay. To undo the new device's enrollment, revoke it.</key>
 	<string>Langkah yang telah diambil kekal. Untuk membatalkan pendaftaran peranti baharu, tarik balik peranti itu.</string>
+	<key>Stop and remove</key>
+	<string>Henti dan buang</string>
 	<key>Stop handover</key>
 	<string>Hentikan penyerahan</string>
 	<key>Stop this device's transfer</key>
@@ -3656,6 +3664,8 @@
 	<string>Kunci pengikat tempatan tidak tersedia. Simpan ruang kerja ini dan semak pilihan pemulihan anda sebelum menguncinya.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>Siling yuran adalah di bawah anggaran.</string>
+	<key>The message may already have been delivered. Removing it here does not recall it.</key>
+	<string>Mesej mungkin sudah dihantar. Membuangnya di sini tidak menariknya balik.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
 	<string>Had pakej mudah alih ialah 8 MiB. Pratonton menyemak pakej sebelum anda memilih perkara yang hendak diimport.</string>
 	<key>The network is taking longer than usual. Still waiting for confirmation; your setup progress is kept.</key>
@@ -3688,6 +3698,10 @@
 	<string>Passkey telah disimpan. Cuba lagi untuk melengkapkan pautannya kepada akaun ini; tiada passkey baharu akan dicipta.</string>
 	<key>The purchase could not be started. No payment request was sent to Apple.</key>
 	<string>Pembelian tidak dapat dimulakan. Tiada permintaan pembayaran dihantar kepada Apple.</string>
+	<key>The recipient reset their encryption. Confirm it is still them, then send again.</key>
+	<string>Penerima menetapkan semula penyulitan. Sahkan itu masih orangnya, kemudian hantar semula.</string>
+	<key>The recipient’s name now points to another account. Check the recipient and send again.</key>
+	<string>Nama penerima kini menunjuk ke akaun lain. Semak penerima dan hantar semula.</string>
 	<key>The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter.</key>
 	<string>Tetapan penerimaan penerima perlu dikemas kini. Minta mereka membuka kunci dMsg dan menyegerakkan, kemudian cuba hantar surat ini semula.</string>
 	<key>The record changed. Refresh and review your edits before saving again.</key>
@@ -3838,6 +3852,8 @@
 	<string>Passkey ini belum didaftarkan dengan dMsg. Pilih passkey lain. Jika penciptaan terdahulu gagal, alih keluar passkey yang tidak digunakan itu daripada pengurus kata laluan sebelum mencipta yang baharu.</string>
 	<key>This profile is public. Do not include secrets or private contact information.</key>
 	<string>Profil ini adalah umum. Jangan sertakan rahsia atau maklumat hubungan peribadi.</string>
+	<key>This queued message can no longer be read. Remove it and write it again.</key>
+	<string>Mesej dalam giliran ini tidak lagi boleh dibaca. Buang dan tulis semula.</string>
 	<key>This records that you checked the outcome manually. It does not mark the operation successful or run it again.</key>
 	<string>Ini merekodkan bahawa anda menyemak keputusan secara manual. Ia tidak menandakan operasi berjaya atau menjalankannya semula.</string>
 	<key>This reminder belongs to another account</key>
@@ -3922,6 +3938,8 @@
 	<string>Trash emptied</string>
 	<key>Trash is empty</key>
 	<string>Sampah kosong</string>
+	<key>Treat as sent</key>
+	<string>Anggap sudah dihantar</string>
 	<key>Try another name, handle or email.</key>
 	<string>Try another name, handle or email.</string>
 	<key>Try another subject, sender or keyword.</key>
@@ -4216,6 +4234,8 @@
 	<string>Selamat kembali.</string>
 	<key>What are you asking for?</key>
 	<string>Apa yang anda minta?</string>
+	<key>When off, messages and changes stay on this device until you send them yourself.</key>
+	<string>Apabila dimatikan, mesej dan perubahan kekal pada peranti ini sehingga anda menghantarnya sendiri.</string>
 	<key>Who is it for? (optional)</key>
 	<string>Untuk siapa? (pilihan)</string>
 	<key>Who may contact you</key>
@@ -4258,6 +4278,8 @@
 	<string>Anda boleh mencari peringatan terdahulu dalam Terkini.</string>
 	<key>You can start on this device without signing in.</key>
 	<string>Anda boleh bermula pada peranti ini tanpa log masuk.</string>
+	<key>You have blocked this recipient.</key>
+	<string>Anda telah menyekat penerima ini.</string>
 	<key>You have read-only access to this channel.</key>
 	<string>Anda hanya mempunyai akses baca sahaja untuk saluran ini.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

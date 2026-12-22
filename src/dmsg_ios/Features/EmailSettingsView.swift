@@ -99,6 +99,7 @@ struct EmailSettingsView: View {
     @State private var readingKey = true
     @State private var keyRead = 0
     @State private var publishingKey: Bool?
+    @State private var settingAutomation = false
     @State private var showAddDomain = false
     @State private var resumeDomain: ClaimedDomainResponseData?
     @State private var rotate = false
@@ -471,7 +472,16 @@ struct EmailSettingsView: View {
             } header: { Text("Email encryption key") } footer: {
                 Text("During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.")
             }
+            if let automation = model.emailCounts?.automation {
+                Section {
+                    Toggle("Automatically send queued email", isOn: automatic("send", automation.send)).accessibilityIdentifier("email.automation.send")
+                    Toggle("Retry pending email changes", isOn: automatic("replay", automation.replay)).accessibilityIdentifier("email.automation.replay")
+                } header: { Text("Sending and mailbox changes") } footer: {
+                    Text("When off, messages and changes stay on this device until you send them yourself.")
+                }.disabled(settingAutomation)
+            }
         }
+        .task(id: "automation:\(model.epoch):\(model.concealed)") { await model.loadEmailCounts() }
         .privateScreen()
         .navigationTitle("Email and domains")
         .navigationBarTitleDisplayMode(.inline)
@@ -698,6 +708,24 @@ struct EmailSettingsView: View {
         } catch {
             model.report(error)
         }
+    }
+
+    /// A local setting: it works offline, and what waits goes as soon as it is allowed.
+    private func automatic(_ feature: String, _ enabled: Bool) -> Binding<Bool> {
+        Binding(get: { enabled }, set: { next in
+            guard let engine = model.mailContactsEngine, !settingAutomation else { return }
+            let epoch = model.epoch
+            settingAutomation = true
+            Task {
+                defer { settingAutomation = false }
+                do {
+                    _ = try await engine.setMailAutomation(feature: feature, enabled: next)
+                    guard epoch == model.epoch, !model.concealed else { return }
+                    await model.loadEmailCounts()
+                    model.requestMailWork()
+                } catch { if epoch == model.epoch { model.report(error) } }
+            }
+        })
     }
 
     private func updatePolicy(_ next: String) async {

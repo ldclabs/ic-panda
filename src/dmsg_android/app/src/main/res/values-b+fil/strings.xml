@@ -330,12 +330,17 @@
     <string name="mail_alias_year_full" formatted="false">"Naabot na ang limitasyon sa paggawa ng alias sa nakaraang 365 araw. Maaari kang gumawa muli kapag lumampas na sa panahong ito ang isang naunang paggawa. Hindi nare-reset ang limitasyon kapag sinira ang isang alias."</string>
     <string name="mail_aliases_kept" formatted="false">"Mga alias na nakatabi"</string>
     <string name="mail_allow_future" formatted="false">"Palaging payagan ang nagpadalang ito"</string>
+    <string name="mail_automation" formatted="false">"Pagpapadala at mga pagbabago sa mailbox"</string>
+    <string name="mail_automation_hint" formatted="false">"Kapag naka-off, mananatili sa device na ito ang mga mensahe at pagbabago hanggang ikaw mismo ang magpadala."</string>
     <string name="mail_check_sent" formatted="false">"Tingnan ang Naipadala"</string>
     <string name="mail_checked_sent" formatted="false">"Nasuri ko na ang Naipadala"</string>
     <string name="mail_choose_sender" formatted="false">"Pumili ng magagamit na address ng nagpadala."</string>
     <string name="mail_choose_vcard" formatted="false">"Pumili ng file"</string>
+    <string name="mail_damaged" formatted="false">"Hindi na mabasa ang nakapilang mensaheng ito. Alisin ito at isulat muli."</string>
     <string name="mail_delegation" formatted="false">"Delegasyon"</string>
     <string name="mail_delete_one" formatted="false">"Burahin ang email na ito?"</string>
+    <string name="mail_dismiss" formatted="false">"Ihinto at alisin"</string>
+    <string name="mail_dismiss_body" formatted="false">"Maaaring naihatid na ang mensahe. Hindi ito mababawi kapag inalis dito."</string>
     <string name="mail_external_delivery" formatted="false">"Sa SMTP matatanggap ng mga panlabas na recipient ang mensahe."</string>
     <string name="mail_file_limits" formatted="false">"Ipapadala bilang naka-encrypt na link ang mga file na lampas sa limitasyon ng mensahe. Hanggang 100 MiB bawat file."</string>
     <string name="mail_format" formatted="false">"Format"</string>
@@ -352,6 +357,10 @@
     <string name="mail_paused" formatted="false">"Naka-pause"</string>
     <string name="mail_policy_stale" formatted="false">"Nagbago ang mga setting sa pagpapadala o pagtanggap. Subukang muli ang liham na ito. Kung mabigo pa rin, ikaw at ang tatanggap ay kailangang mag-unlock ng dMsg at mag-sync bago muling subukan."</string>
     <string name="mail_pq_tls" formatted="false">"Kailangan ang post-quantum TLS"</string>
+    <string name="mail_reason_blocked" formatted="false">"Naka-block sa iyo ang tatanggap na ito."</string>
+    <string name="mail_reason_handle" formatted="false">"Nakaturo na sa ibang account ang pangalan ng tatanggap. Suriin ang tatanggap at ipadala muli."</string>
+    <string name="mail_reason_plan" formatted="false">"Nagbago ang paghahatid sa tatanggap na ito. Suriin ang mensahe at ipadala muli."</string>
+    <string name="mail_reason_reset" formatted="false">"Ni-reset ng tatanggap ang encryption nila. Tiyaking sila pa rin ito, saka ipadala muli."</string>
     <string name="mail_recipient_hint" formatted="false">"@pangalan o email"</string>
     <string name="mail_recipient_invalid" formatted="false">"Maglagay ng wastong email address, @handle, o account ID."</string>
     <string name="mail_recipient_key_missing" formatted="false">"Hindi pa naglalathala ang tatanggap ng dMsg Email key."</string>
@@ -365,6 +374,7 @@
     <string name="mail_sender_addresses_unavailable" formatted="false">"Hindi ma-load ang iba pang address ng nagpadala."</string>
     <string name="mail_sender_required" formatted="false">"Pumili ng papalabas na email address sa Nagpadala, o mag-set up ng handle, alias, o custom domain sa mga setting ng Email."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_settle_sent" formatted="false">"Ituring na naipadala"</string>
     <string name="mail_show" formatted="false">"Ipakita"</string>
     <string name="mail_skipped" formatted="false">"Nilaktawan"</string>
     <string name="mail_smtp" formatted="false">"Papasok na SMTP"</string>

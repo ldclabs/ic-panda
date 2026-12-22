@@ -145,7 +145,7 @@ async fn inbox_wakeup_during_a_failed_email_read_runs_again() {
             } else if path.contains("/emails?after=1&") {
                 // The next consumer sees the committed cursor and the same local mailbox.
                 let client = d.client().lock().await;
-                let rows = client.emails_list(Some("inbox")).unwrap();
+                let rows = client.emails_list(Some("inbox"), usize::MAX).unwrap();
                 assert_eq!(rows.len(), 1);
                 assert_eq!(rows[0].email_id, format!("{:064x}", 1));
                 assert_eq!(client.email_counts().unwrap().inbox_unread, 1);

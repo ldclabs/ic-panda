@@ -156,6 +156,33 @@ fn source_binding_ignores_new_shards_but_rejects_a_different_authority() {
     assert!(c.cache_read(Kind::Plan, "").unwrap().is_none());
 }
 
+#[tokio::test]
+async fn a_snapshot_outlives_its_login_but_is_hidden_from_another_one() {
+    let dir = testing::TempDir::new();
+    let mut c = testing::unlocked(&dir.0, false, None);
+    let kept = crate::login::kept_for_tests(61, crate::now_ms() + 60_000);
+    let delegated = kept.delegated().unwrap();
+    c.login = Some(crate::client::Login {
+        principal: delegated.principal,
+        expires_at: delegated.expires_at,
+        ic: crate::ic::Ic::connect(&c.config, delegated.identity)
+            .await
+            .unwrap(),
+        kept,
+    });
+    c.cache_save(Kind::Account, "", &json!("saved"), 42)
+        .unwrap();
+    let saved = |c: &crate::Client| c.cache_read(Kind::Account, "").unwrap().is_some();
+    let mut login = c.login.take().unwrap();
+    assert!(saved(&c), "an expired login hides nothing");
+    login.principal = candid::Principal::management_canister();
+    c.login = Some(login);
+    assert!(!saved(&c));
+    // Hidden, not deleted: the first login finds it again.
+    c.login = None;
+    assert!(saved(&c));
+}
+
 #[test]
 fn native_writes_cannot_repopulate_cleared_caches_or_relabel_changed_sources() {
     let dir = testing::TempDir::new();

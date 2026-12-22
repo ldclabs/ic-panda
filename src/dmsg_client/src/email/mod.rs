@@ -14,13 +14,18 @@ pub use automation::MailAutomation;
 mod cache;
 #[cfg(test)]
 mod delivery_tests;
+mod drafts;
+pub(crate) mod index;
+pub(crate) mod lanes;
 pub mod maintenance;
 pub mod mime;
 mod mutations;
 pub mod operations;
+use operations::outbox;
 pub mod pqmail;
 mod thread;
 
+pub use lanes::{MailPass, run_mail};
 pub use mime::{
     EmailSpoofWarning, ParsedMimeAttachment, ParsedMimeEmail, SanitizedHtml, detect_spoof_warnings,
     parse_from_header, parse_mime_email, render_email_markdown, sanitize_email_html,
@@ -30,8 +35,7 @@ pub use operations::{
     decide_screener_batch, email_key_publication, email_settings, empty_sent, empty_trash,
     ensure_and_publish_email_key, get_email, manage_email_alias, manage_email_domain,
     manage_email_domain_member, mark_email, mark_emails_batch, outbound_status, plan_email_send,
-    publish_email_key, screener_status, send_email, sync_emails, sync_mailbox,
-    update_email_settings,
+    publish_email_key, receive_mail, screener_status, send_email, update_email_settings,
 };
 pub use pqmail::{
     ExportedPqmailKeyBundle, OpenedPqmailMessage, PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
@@ -714,33 +718,6 @@ pub fn make_snippet(text: &str) -> String {
 }
 
 impl Client {
-    /// This account's device-local, LDK-encrypted mobile composition state.
-    pub fn email_editor_checkpoint(&self) -> Result<Option<(u64, String)>> {
-        self.workspace.private_bounded(
-            self.keys()?,
-            "email-editor:v1",
-            MAX_EMAIL_NATIVE_BYTES + 1024,
-        )
-    }
-
-    /// A late autosave cannot resurrect a sent or discarded composition.
-    pub fn save_email_editor_checkpoint(&self, revision: u64, state: &str) -> Result<()> {
-        ensure_valid(
-            revision > 0 && state.len() <= MAX_EMAIL_NATIVE_BYTES,
-            "email draft",
-        )?;
-        if let Some((stored, previous)) = self.email_editor_checkpoint()? {
-            if stored > revision {
-                return Ok(());
-            }
-            if stored == revision {
-                return ensure(previous == state, Error::VersionConflict);
-            }
-        }
-        self.workspace
-            .put_private(self.keys()?, "email-editor:v1", &(revision, state))
-    }
-
     /// Load the account's synced `EmailKeyRecord`, if initialized.
     ///
     /// # Errors
@@ -1249,118 +1226,9 @@ impl Client {
         Ok(())
     }
 
-    fn native_email_headers(&self) -> Result<std::sync::Arc<[EmailMessageSummary]>> {
-        self.migrate_email_cache()?;
-        self.keys()?;
-        // A list, folder counts and search often run back to back. Decrypt native rows once
-        // per unlocked snapshot. Legacy letters have independent writes and are re-read below.
-        if let Some(rows) = self.search_cache.email_headers() {
-            return Ok(rows);
-        }
-        let keys = self.workspace.store.sealed_keys(EMAIL_ITEM_PREFIX)?;
-        let mut rows = Vec::with_capacity(keys.len());
-        for key in &keys {
-            if let Ok(Some(cached)) = self.load_cached_email(&key[EMAIL_ITEM_PREFIX.len()..]) {
-                rows.push(cached.summary);
-            }
-        }
-        let rows: std::sync::Arc<[EmailMessageSummary]> = rows.into();
-        // Cap retained summaries at the largest measured mailbox. Larger lists remain readable.
-        if rows.len() == keys.len() && rows.len() <= 20_000 {
-            self.search_cache.keep_email_headers(rows.clone());
-        }
-        Ok(rows)
-    }
-
-    /// List all locally cached emails (plus migrated read-only legacy private letters),
-    /// optionally filtered by folder, sorted newest-first.
-    pub fn emails_list(&self, folder: Option<&str>) -> Result<Vec<EmailMessageSummary>> {
-        let headers = self.native_email_headers()?;
-        let legacy = self.projected_legacy_letters()?;
-        let mut out = Vec::with_capacity(headers.len() + legacy.len());
-
-        if legacy.is_empty() {
-            for summary in headers.iter() {
-                if folder.is_none_or(|f| summary.folder == f) {
-                    out.push(summary.clone());
-                }
-            }
-        } else {
-            let mut seen = std::collections::HashSet::with_capacity(headers.len() + legacy.len());
-            for summary in headers.iter() {
-                if seen.insert(summary.email_id.as_str())
-                    && folder.is_none_or(|f| summary.folder == f)
-                {
-                    out.push(summary.clone());
-                }
-            }
-            let mut seen_legacy = std::collections::HashSet::with_capacity(legacy.len());
-            for item in legacy {
-                if !seen.contains(item.email_id.as_str())
-                    && seen_legacy.insert(item.email_id.clone())
-                    && folder.is_none_or(|f| item.folder == f)
-                {
-                    out.push(item);
-                }
-            }
-        }
-
-        out.sort_by(|a, b| {
-            b.date_ms
-                .cmp(&a.date_ms)
-                .then_with(|| a.email_id.cmp(&b.email_id))
-        });
-        Ok(out)
-    }
-
     /// Read the business badge without materializing or sorting the mailbox.
     pub(crate) fn email_inbox_unread(&self) -> Result<u64> {
         Ok(self.native_email_unread()? + self.inbox_unread()?)
-    }
-
-    /// Return folder and unread counts across all local and migrated emails.
-    /// Excludes self-authored and blocked-account entries from `inbox_unread`.
-    pub fn email_counts(&self) -> Result<EmailFolderCounts> {
-        let mut counts = EmailFolderCounts {
-            automation: self.mail_automation()?,
-            ..Default::default()
-        };
-        (counts.pending_marks, counts.conflicting_marks) = self.email_patch_counts()?;
-        let me = self.account()?.id.to_string();
-        let blocked = self.blocked_account_set()?;
-        let headers = self.native_email_headers()?;
-        let legacy = self.projected_legacy_letters()?;
-        let mut tally = |item: &EmailMessageSummary| match item.folder.as_str() {
-            "inbox" => {
-                counts.inbox += 1;
-                if item.is_inbox_unread(&me, &blocked) {
-                    counts.inbox_unread += 1;
-                }
-            }
-            "screener" => counts.screener += 1,
-            "sent" => counts.sent += 1,
-            "archive" => counts.archive += 1,
-            "trash" => counts.trash += 1,
-            _ => {}
-        };
-        if legacy.is_empty() {
-            for item in headers.iter() {
-                tally(item);
-            }
-        } else {
-            let mut seen = std::collections::HashSet::with_capacity(headers.len() + legacy.len());
-            for item in headers.iter() {
-                if seen.insert(item.email_id.as_str()) {
-                    tally(item);
-                }
-            }
-            for item in &legacy {
-                if seen.insert(item.email_id.as_str()) {
-                    tally(item);
-                }
-            }
-        }
-        Ok(counts)
     }
 
     /// Project received legacy letters and read-only outgoing jobs as historical emails.
@@ -2113,7 +1981,7 @@ mod tests {
                 }),
             )
             .unwrap();
-        let sent_list = c.emails_list(Some("sent")).unwrap();
+        let sent_list = c.emails_list(Some("sent"), usize::MAX).unwrap();
         let legacy_sent = sent_list
             .iter()
             .find(|s| s.email_id == "legacy-sent:oldorder1")
@@ -2206,9 +2074,9 @@ mod tests {
             }
         }
         let server = crate::testing::scripted_relay(&mut c, requests).await;
-        sync_emails(&c.hold()).await.unwrap();
+        crate::testing::sync_mail(&c.hold()).await.unwrap();
         for (cursor, unread) in [(1, 1), (2, 1), (4, 2), (5, 1)] {
-            sync_emails(&c.hold()).await.unwrap();
+            crate::testing::sync_mail(&c.hold()).await.unwrap();
             let item = c
                 .workspace
                 .store
@@ -2309,10 +2177,10 @@ mod tests {
         .await;
         let original = c.root.replace(RootKeys::single(2, [9; 32]));
         assert_eq!(
-            sync_emails(&c.hold()).await.unwrap_err(),
+            crate::testing::receive_all(&c.hold()).await.unwrap_err(),
             Error::RecoveryIncomplete
         );
-        assert_eq!(c.emails_list(Some("inbox")).unwrap().len(), 101);
+        assert_eq!(c.emails_list(Some("inbox"), usize::MAX).unwrap().len(), 101);
         let mailbox = crate::notifications::item_id(
             &me.to_string(),
             &crate::notifications::Target::Email(None),
@@ -2333,8 +2201,11 @@ mod tests {
             None
         );
         c.root = original;
-        assert_eq!(sync_emails(&c.hold()).await.unwrap()["synced_sent"], 1);
-        let sent_copy = c.emails_list(Some("sent")).unwrap().remove(0);
+        assert_eq!(
+            crate::testing::receive_all(&c.hold()).await.unwrap()["synced_sent"],
+            1
+        );
+        let sent_copy = c.emails_list(Some("sent"), usize::MAX).unwrap().remove(0);
         assert_eq!(sent_copy.email_id, format!("sent:{}", payload.email_id));
         assert_eq!(
             c.email_thread(&sent_copy.email_id)
@@ -2406,16 +2277,21 @@ mod tests {
         .await;
         // Restoring a trashed Sent copy returns it to Sent, not to the Inbox.
         for (folder, expected) in [("trash", "trash"), ("inbox", "sent")] {
-            mark_email(&c.hold(), &sent_copy.email_id, Some(folder), None, None)
+            let hold = c.hold();
+            mark_email(&hold, &sent_copy.email_id, Some(folder), None, None)
+                .await
+                .unwrap();
+            let h = crate::hold::Unlocked::new(&hold).await.unwrap();
+            mutations::replay(&h, &lanes::Requests::all())
                 .await
                 .unwrap();
             let item = c.load_cached_email(&sent_copy.email_id).unwrap().unwrap();
             assert_eq!(item.summary.folder, expected);
         }
-        sync_emails(&c.hold()).await.unwrap();
+        crate::testing::receive_all(&c.hold()).await.unwrap();
         assert!(c.load_cached_email(original_id).unwrap().is_none());
         assert!(c.load_cached_email(&sent_copy.email_id).unwrap().is_some());
-        sync_emails(&c.hold()).await.unwrap();
+        crate::testing::receive_all(&c.hold()).await.unwrap();
         assert!(c.load_cached_email(&sent_copy.email_id).unwrap().is_none());
         assert!(
             c.load_cached_email_body(&sent_copy.email_id)
@@ -2465,7 +2341,7 @@ mod tests {
             sent["undelivered"],
             json!([{"recipient":"two@example.test","name":"two@example.test","code":"FORBIDDEN"}])
         );
-        assert_eq!(c.emails_list(Some("sent")).unwrap().len(), 1);
+        assert_eq!(c.emails_list(Some("sent"), usize::MAX).unwrap().len(), 1);
         let requests = server.await.unwrap();
         let security = crate::testing::account_state(&c).security;
         for (idx, recipient) in ["one@example.test", "two@example.test"]
@@ -2488,6 +2364,51 @@ mod tests {
             assert_eq!(parsed.attachments[0].data, [0, 255, 3]);
             assert!(!String::from_utf8_lossy(&raw).contains("Bcc:"));
         }
+    }
+
+    #[tokio::test]
+    async fn a_refused_sent_copy_waits_alone_and_a_dropped_one_is_forgotten() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let route = format!("/v1/inboxes/{}/emails-sent", c.account().unwrap().id);
+        let refused = |code: &str| json!({"ok":false,"error":{"code":code,"message":"no"}});
+        let ids = ["11", "22", "33"].map(|id| id.repeat(32));
+        for id in &ids {
+            let job = json!({"email_id":id,"root_generation":1,"ciphertext":"AA","bytes":1});
+            c.workspace
+                .put_private(
+                    c.keys().unwrap(),
+                    &format!("{}{id}", operations::EMAIL_SENT_JOB_PREFIX),
+                    &job,
+                )
+                .unwrap();
+        }
+        let server = crate::testing::scripted_relay(
+            &mut c,
+            vec![
+                ("POST", route.clone(), Some(refused("FORBIDDEN"))),
+                ("POST", route.clone(), Some(refused("RESULT_EXPIRED"))),
+                ("POST", route, Some(json!({"ok":true,"data":{}}))),
+            ],
+        )
+        .await;
+        let hold = c.hold();
+        let h = crate::hold::Unlocked::new(&hold).await.unwrap();
+        let pass = operations::archive_sent(&h).await.unwrap();
+        assert!(pass.due.is_some());
+        let again = operations::archive_sent(&h).await.unwrap();
+        assert_eq!(again.due, pass.due);
+        // The relay never sees this device's own bookkeeping.
+        for body in server.await.unwrap() {
+            assert!(!String::from_utf8_lossy(&body).contains("retry_at"));
+        }
+        let left = c
+            .workspace
+            .readable::<serde_json::Value>(c.keys().unwrap(), operations::EMAIL_SENT_JOB_PREFIX)
+            .unwrap();
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].1["email_id"], ids[0]);
+        assert_eq!(left[0].1["error"], "FORBIDDEN");
     }
 
     #[tokio::test]
@@ -2514,16 +2435,6 @@ mod tests {
                 ("GET", receipt.clone(), unknown),
                 (
                     "GET",
-                    receipt,
-                    Some(json!({"ok":true,"data":{"message_id":mid}})),
-                ),
-                (
-                    "POST",
-                    format!("{base}/emails-sent"),
-                    Some(json!({"ok":true,"data":{}})),
-                ),
-                (
-                    "GET",
                     format!("{base}/emails?after=0&limit=100"),
                     page.clone(),
                 ),
@@ -2533,6 +2444,16 @@ mod tests {
                     page.clone(),
                 ),
                 ("GET", format!("{base}/emails-sent?after=0&limit=100"), page),
+                (
+                    "GET",
+                    receipt,
+                    Some(json!({"ok":true,"data":{"message_id":mid}})),
+                ),
+                (
+                    "POST",
+                    format!("{base}/emails-sent"),
+                    Some(json!({"ok":true,"data":{}})),
+                ),
             ],
         )
         .await;
@@ -2543,8 +2464,8 @@ mod tests {
             send_email(&c.hold(), input).await.unwrap_err(),
             Error::ExecutionUnknown
         );
-        sync_emails(&c.hold()).await.unwrap();
-        let rows = c.emails_list(Some("sent")).unwrap();
+        crate::testing::sync_mail(&c.hold()).await.unwrap();
+        let rows = c.emails_list(Some("sent"), usize::MAX).unwrap();
         assert_eq!(rows.len(), 1);
         assert_eq!(
             c.load_cached_email(&rows[0].email_id)
@@ -2866,8 +2787,8 @@ mod tests {
         );
         crate::testing::relay_to(&mut client, &origin);
         crate::testing::warm(&mut client);
-        sync_emails(&client.hold()).await.unwrap();
-        let list = client.emails_list(Some("inbox")).unwrap();
+        crate::testing::sync_mail(&client.hold()).await.unwrap();
+        let list = client.emails_list(Some("inbox"), usize::MAX).unwrap();
         assert_eq!(list.len(), 3);
         let direct = list.iter().find(|i| i.subject == "direct fixture").unwrap();
         let direct_body = client.email_get_local(&direct.email_id, false).unwrap();
@@ -3347,7 +3268,7 @@ mod tests {
 
         use crate::hold::Hold;
         let hold = c.hold();
-        let synced = sync_emails(&hold).await.unwrap();
+        let synced = crate::testing::sync_mail(&hold).await.unwrap();
         server.abort();
         assert_eq!(synced["synced_incoming"], 2);
         assert_eq!(synced["cursor"], 2);
@@ -3434,7 +3355,7 @@ mod tests {
 
         use crate::hold::Hold;
         let hold = c.hold();
-        let synced = sync_emails(&hold).await;
+        let synced = crate::testing::sync_mail(&hold).await;
         server.abort();
         assert!(matches!(synced, Err(Error::RecoveryIncomplete)));
         assert!(
@@ -3576,18 +3497,38 @@ mod tests {
         let id = "53".repeat(32);
         let row = sample_email(&me, &id, "inbox", false);
         c.save_cached_email(&row).unwrap();
-        assert_eq!(c.emails_list(None).unwrap().len(), 1);
-        assert!(c.search_cache.email_headers().is_some());
+        assert_eq!(c.emails_list(None, usize::MAX).unwrap().len(), 1);
         c.queue_email_patch(&id, Some("archive"), None, Some(true))
             .unwrap();
-        assert!(c.search_cache.email_headers().is_none());
-        assert!(c.emails_list(Some("inbox")).unwrap().is_empty());
-        assert!(c.emails_list(Some("archive")).unwrap()[0].starred);
+        // The write replaced its own row; nothing is read again.
+        assert!(c.email_index.is_open());
+        assert!(c.emails_list(Some("inbox"), usize::MAX).unwrap().is_empty());
+        assert!(c.emails_list(Some("archive"), usize::MAX).unwrap()[0].starred);
+        // A change that was rolled back must not stay in the open headers.
+        let failed: Result<()> = c.workspace.store.atomic(|_| {
+            let mut undone = c.load_cached_email(&id)?.unwrap();
+            undone.summary.subject = "undone".into();
+            c.save_cached_email(&undone)?;
+            Err(Error::Forbidden)
+        });
+        assert_eq!(failed, Err(Error::Forbidden));
+        assert_ne!(c.emails_list(None, 1).unwrap()[0].subject, "undone");
+        let mut newer = sample_email(&me, &"54".repeat(32), "inbox", false);
+        newer.summary.date_ms = row.summary.date_ms + 1;
+        c.save_cached_email(&newer).unwrap();
+        assert_eq!(
+            c.emails_list(None, 1).unwrap(),
+            [c.load_cached_email(&"54".repeat(32))
+                .unwrap()
+                .unwrap()
+                .summary]
+        );
+        c.apply_email_deletion(&"54".repeat(32), false).unwrap();
         c.apply_email_deletion(&id, false).unwrap();
-        assert!(c.emails_list(None).unwrap().is_empty());
+        assert!(c.emails_list(None, usize::MAX).unwrap().is_empty());
         c.lock();
-        assert!(c.search_cache.email_headers().is_none());
-        assert!(c.emails_list(None).is_err());
+        assert!(!c.email_index.is_open());
+        assert!(c.emails_list(None, usize::MAX).is_err());
     }
 
     #[test]
@@ -3611,22 +3552,34 @@ mod tests {
                 })
                 .unwrap();
             start = end;
+            // What the first read after an unlock pays.
+            c.email_index.clear();
             let t = Instant::now();
-            assert_eq!(c.emails_list(Some("inbox")).unwrap().len(), end);
+            assert_eq!(c.emails_list(Some("inbox"), usize::MAX).unwrap().len(), end);
             let cold = t.elapsed().as_millis();
             let mut samples = vec![];
             for _ in 0..10 {
                 let t = Instant::now();
-                let list = c.emails_list(Some("inbox")).unwrap();
+                let list = c.emails_list(Some("inbox"), usize::MAX).unwrap();
                 samples.push(t.elapsed().as_millis());
                 assert_eq!(list.len(), end);
             }
             samples.sort_unstable();
+            // One change, then what a visible mailbox reads again.
+            let t = Instant::now();
+            c.queue_email_patch(&format!("{:064x}", end / 2), None, None, Some(true))
+                .unwrap();
+            assert_eq!(
+                c.emails_list(Some("inbox"), 200).unwrap().len(),
+                200.min(end)
+            );
+            c.email_counts().unwrap();
+            let after_mark = t.elapsed().as_millis();
             let t = Instant::now();
             let hits = c.search_emails("alice", Some("inbox"), 20).unwrap();
             assert!(!hits.is_empty());
             eprintln!(
-                "headers={end} cold_ms={cold} n=10 list_p50_ms={} list_p95_ms={} search_ms={}",
+                "headers={end} cold_ms={cold} n=10 list_p50_ms={} list_p95_ms={} after_mark_ms={after_mark} search_ms={}",
                 samples[4],
                 samples[9],
                 t.elapsed().as_millis()
@@ -3702,7 +3655,8 @@ mod tests {
         let issue = c.email_patch_issues().unwrap().remove(0);
         c.resolve_mark(issue["id"].as_str().unwrap(), false)
             .unwrap();
-        assert_eq!(c.email_patch_counts().unwrap(), (1, 0));
+        // Read and star are on their way again; nothing waits for the owner.
+        assert_eq!(c.email_patch_counts().unwrap(), (0, 0));
         assert_eq!(
             c.load_cached_email(&pending_id)
                 .unwrap()
@@ -3931,7 +3885,14 @@ mod tests {
             batch.succeeded,
             vec![regular_ok.clone(), regular_fail.clone()]
         );
-        assert_eq!(batch.pending, vec![regular_fail.clone()]);
+        // Both are saved here; the lane learns what the relay makes of them.
+        assert_eq!(batch.pending, batch.succeeded);
+        let h = crate::hold::Unlocked::new(&hold).await.unwrap();
+        let pass = mutations::replay(&h, &lanes::Requests::all())
+            .await
+            .unwrap();
+        assert!(pass.changed && pass.due.is_some());
+        assert_eq!(hold.with(|c| c.email_patch_counts()).await.unwrap(), (1, 0));
         assert!(batch.failed.is_empty());
         assert_eq!(batch.skipped.len(), 3);
         assert!(

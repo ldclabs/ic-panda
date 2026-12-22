@@ -300,9 +300,10 @@ private fun minuteTime(minutes: Int) = (minutes / 60).toString().padStart(2, '0'
     val status by client.notifications.status.state.collectAsStateWithLifecycle()
     val state by client.state.collectAsStateWithLifecycle()
     var snoozing by remember { mutableStateOf<ReminderItem?>(null) }
-    LaunchedEffect(state.epoch) { client.notifications.list() }
+    val pending by client.email.pendingWork.collectAsStateWithLifecycle()
+    LaunchedEffect(state.epoch) { client.notifications.list(); client.email.readPending() }
     ScreenBar(null) {
-        IconButton(onClick = client.notifications::refresh, enabled = !state.working("notices:refresh")) {
+        IconButton(onClick = { client.notifications.refresh(); client.email.readPending() }, enabled = !state.working("notices:refresh")) {
             Icon(Icons.Outlined.Refresh, str(R.string.text_refresh_cba212b))
         }
     }
@@ -312,7 +313,9 @@ private fun minuteTime(minutes: Int) = (minutes / 60).toString().padStart(2, '0'
                 state.session?.account?.takeIf(String::isNotBlank)?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall.code(), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text(str(R.string.text_needs_action_0368a31), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (reminders !is ReadState.Empty || pending.isEmpty()) {
+                    Text(str(R.string.text_needs_action_0368a31), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 ReadFeedback(reminders, { client.notifications.list() })
                 if (status.valueOrNull()?.accounts?.firstOrNull { it.account == state.session?.account }?.counts?.unverified == true) {
                     Notice(str(R.string.text_some_updates_still_need_verification_the_last_known_count_is_reta_45abf79))
@@ -336,12 +339,23 @@ private fun minuteTime(minutes: Int) = (minutes / 60).toString().padStart(2, '0'
                 }
             }
         }
-        if (reminders is ReadState.Empty) item {
+        if (reminders is ReadState.Empty && pending.isEmpty()) item {
             EmptyState(str(R.string.text_nothing_needs_your_attention_e946421), icon = Icons.Outlined.NotificationsNone)
         }
         if (reminders.valueOrNull()?.next != null) item {
             OutlinedButton(onClick = { client.notifications.list(true) }, enabled = reminders !is ReadState.Loading, modifier = Modifier.fillMaxWidth()) {
                 Text(str(R.string.text_load_more_4e1d9f8))
+            }
+        }
+        if (pending.isNotEmpty()) {
+            item(key = "pending-work") {
+                Text(str(R.string.text_pending_3f118eb), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            items(pending, key = { "pending:" + it.kind + it.id }) { row ->
+                PendingWorkRow(client, state, row) {
+                    if (row.channel != null) client.navigation.push(Route("messages", id = row.channel))
+                    else client.navigation.messageScope("email", "inbox")
+                }
             }
         }
         item {

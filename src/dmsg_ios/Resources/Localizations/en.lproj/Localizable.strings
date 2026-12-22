@@ -1092,6 +1092,8 @@
 	<string>Delivery is unconfirmed. Retry keeps the original report.</string>
 	<key>Delivery report</key>
 	<string>Delivery report</string>
+	<key>Delivery to this recipient has changed. Review the message and send again.</key>
+	<string>Delivery to this recipient has changed. Review the message and send again.</string>
 	<key>Dependencies on this device</key>
 	<string>Dependencies on this device</string>
 	<key>Describe the issue</key>
@@ -2392,6 +2394,8 @@
 	<string>Payment card</string>
 	<key>Payments</key>
 	<string>Payments</string>
+	<key>Pending</key>
+	<string>Pending</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -3300,6 +3304,8 @@
 	<string>Senders that cannot meet this requirement cannot deliver mail.</string>
 	<key>Sending</key>
 	<string>Sending</string>
+	<key>Sending and mailbox changes</key>
+	<string>Sending and mailbox changes</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</string>
 	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
@@ -3508,6 +3514,8 @@
 	<string>Status needs updating</string>
 	<key>Steps already taken stay. To undo the new device's enrollment, revoke it.</key>
 	<string>Steps already taken stay. To undo the new device's enrollment, revoke it.</string>
+	<key>Stop and remove</key>
+	<string>Stop and remove</string>
 	<key>Stop handover</key>
 	<string>Stop handover</string>
 	<key>Stop this device's transfer</key>
@@ -3656,6 +3664,8 @@
 	<string>The local binding key is unavailable. Keep this workspace and review your recovery options before locking it.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>The maximum fee is below the estimate.</string>
+	<key>The message may already have been delivered. Removing it here does not recall it.</key>
+	<string>The message may already have been delivered. Removing it here does not recall it.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
 	<string>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</string>
 	<key>The network is taking longer than usual. Still waiting for confirmation; your setup progress is kept.</key>
@@ -3688,6 +3698,10 @@
 	<string>The passkey is saved. Retry to finish linking it to this account; no new passkey will be created.</string>
 	<key>The purchase could not be started. No payment request was sent to Apple.</key>
 	<string>The purchase could not be started. No payment request was sent to Apple.</string>
+	<key>The recipient reset their encryption. Confirm it is still them, then send again.</key>
+	<string>The recipient reset their encryption. Confirm it is still them, then send again.</string>
+	<key>The recipient’s name now points to another account. Check the recipient and send again.</key>
+	<string>The recipient’s name now points to another account. Check the recipient and send again.</string>
 	<key>The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter.</key>
 	<string>The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter.</string>
 	<key>The record changed. Refresh and review your edits before saving again.</key>
@@ -3838,6 +3852,8 @@
 	<string>This passkey is not registered with dMsg. Choose another passkey. If an earlier creation failed, remove that unused passkey from your password manager before creating a new one.</string>
 	<key>This profile is public. Do not include secrets or private contact information.</key>
 	<string>This profile is public. Do not include secrets or private contact information.</string>
+	<key>This queued message can no longer be read. Remove it and write it again.</key>
+	<string>This queued message can no longer be read. Remove it and write it again.</string>
 	<key>This records that you checked the outcome manually. It does not mark the operation successful or run it again.</key>
 	<string>This records that you checked the outcome manually. It does not mark the operation successful or run it again.</string>
 	<key>This reminder belongs to another account</key>
@@ -3922,6 +3938,8 @@
 	<string>Trash emptied</string>
 	<key>Trash is empty</key>
 	<string>Trash is empty</string>
+	<key>Treat as sent</key>
+	<string>Treat as sent</string>
 	<key>Try another name, handle or email.</key>
 	<string>Try another name, handle or email.</string>
 	<key>Try another subject, sender or keyword.</key>
@@ -4216,6 +4234,8 @@
 	<string>Welcome back.</string>
 	<key>What are you asking for?</key>
 	<string>What are you asking for?</string>
+	<key>When off, messages and changes stay on this device until you send them yourself.</key>
+	<string>When off, messages and changes stay on this device until you send them yourself.</string>
 	<key>Who is it for? (optional)</key>
 	<string>Who is it for? (optional)</string>
 	<key>Who may contact you</key>
@@ -4258,6 +4278,8 @@
 	<string>You can find past reminders in Recent.</string>
 	<key>You can start on this device without signing in.</key>
 	<string>You can start on this device without signing in.</string>
+	<key>You have blocked this recipient.</key>
+	<string>You have blocked this recipient.</string>
 	<key>You have read-only access to this channel.</key>
 	<string>You have read-only access to this channel.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

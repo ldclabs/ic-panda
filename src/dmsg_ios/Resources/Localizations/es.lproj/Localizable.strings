@@ -1092,6 +1092,8 @@
 	<string>Entrega sin confirmar. El reintento conserva el informe original.</string>
 	<key>Delivery report</key>
 	<string>Informe de entrega</string>
+	<key>Delivery to this recipient has changed. Review the message and send again.</key>
+	<string>La entrega a este destinatario ha cambiado. Revisa el mensaje y vuelve a enviarlo.</string>
 	<key>Dependencies on this device</key>
 	<string>Dependencias en este dispositivo</string>
 	<key>Describe the issue</key>
@@ -2392,6 +2394,8 @@
 	<string>Tarjeta de pago</string>
 	<key>Payments</key>
 	<string>Pagos</string>
+	<key>Pending</key>
+	<string>Pendiente</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -3300,6 +3304,8 @@
 	<string>Los remitentes que no cumplan este requisito no podrán entregar correo.</string>
 	<key>Sending</key>
 	<string>Envío</string>
+	<key>Sending and mailbox changes</key>
+	<string>Envío y cambios del buzón</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>La configuración de envío o recepción ha cambiado. Reintenta esta carta. Si vuelve a fallar, tanto tú como el destinatario debéis desbloquear dMsg y sincronizar antes de intentarlo de nuevo.</string>
 	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
@@ -3508,6 +3514,8 @@
 	<string>Estado pendiente de actualizar</string>
 	<key>Steps already taken stay. To undo the new device's enrollment, revoke it.</key>
 	<string>Los pasos ya dados se mantienen. Para deshacer la incorporación del dispositivo nuevo, revócalo.</string>
+	<key>Stop and remove</key>
+	<string>Detener y quitar</string>
 	<key>Stop handover</key>
 	<string>Detener el traspaso</string>
 	<key>Stop this device's transfer</key>
@@ -3656,6 +3664,8 @@
 	<string>La clave de vinculación local no está disponible. Conserve este espacio y revise las opciones de recuperación antes de bloquearlo.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>Límite inferior a la estimación.</string>
+	<key>The message may already have been delivered. Removing it here does not recall it.</key>
+	<string>Es posible que el mensaje ya se haya entregado. Quitarlo aquí no lo retira.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
 	<string>El límite de los paquetes móviles es de 8 MiB. La vista previa verifica el paquete antes de que elijas qué importar.</string>
 	<key>The network is taking longer than usual. Still waiting for confirmation; your setup progress is kept.</key>
@@ -3688,6 +3698,10 @@
 	<string>La llave de acceso está guardada. Reintenta para terminar de vincularla a esta cuenta; no se creará otra llave.</string>
 	<key>The purchase could not be started. No payment request was sent to Apple.</key>
 	<string>No se pudo iniciar la compra. No se envió ninguna solicitud de pago a Apple.</string>
+	<key>The recipient reset their encryption. Confirm it is still them, then send again.</key>
+	<string>El destinatario restableció su cifrado. Confirma que sigue siendo esa persona y vuelve a enviar.</string>
+	<key>The recipient’s name now points to another account. Check the recipient and send again.</key>
+	<string>El nombre del destinatario apunta ahora a otra cuenta. Comprueba el destinatario y vuelve a enviar.</string>
 	<key>The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter.</key>
 	<string>La configuración de recepción del destinatario necesita actualizarse. Pídele que desbloquee dMsg y sincronice; después, reintenta esta carta.</string>
 	<key>The record changed. Refresh and review your edits before saving again.</key>
@@ -3838,6 +3852,8 @@
 	<string>Esta llave de acceso no está registrada en dMsg. Elige otra. Si su creación falló, elimina esa llave sin usar de tu gestor de contraseñas antes de crear una nueva.</string>
 	<key>This profile is public. Do not include secrets or private contact information.</key>
 	<string>Este perfil es público. No incluyas secretos ni datos de contacto privados.</string>
+	<key>This queued message can no longer be read. Remove it and write it again.</key>
+	<string>Este mensaje en cola ya no se puede leer. Quítalo y escríbelo de nuevo.</string>
 	<key>This records that you checked the outcome manually. It does not mark the operation successful or run it again.</key>
 	<string>Esto registra que comprobaste el resultado manualmente. No marca la operación como correcta ni la ejecuta de nuevo.</string>
 	<key>This reminder belongs to another account</key>
@@ -3922,6 +3938,8 @@
 	<string>Trash emptied</string>
 	<key>Trash is empty</key>
 	<string>La papelera está vacía</string>
+	<key>Treat as sent</key>
+	<string>Dar por enviado</string>
 	<key>Try another name, handle or email.</key>
 	<string>Prueba otro nombre, alias o correo.</string>
 	<key>Try another subject, sender or keyword.</key>
@@ -4216,6 +4234,8 @@
 	<string>Bienvenido de nuevo.</string>
 	<key>What are you asking for?</key>
 	<string>¿Qué estás pidiendo?</string>
+	<key>When off, messages and changes stay on this device until you send them yourself.</key>
+	<string>Si está desactivado, los mensajes y cambios se quedan en este dispositivo hasta que los envíes.</string>
 	<key>Who is it for? (optional)</key>
 	<string>¿Para quién es? (opcional)</string>
 	<key>Who may contact you</key>
@@ -4258,6 +4278,8 @@
 	<string>Puedes encontrar los recordatorios anteriores en Recientes.</string>
 	<key>You can start on this device without signing in.</key>
 	<string>Puedes empezar en este dispositivo sin iniciar sesión.</string>
+	<key>You have blocked this recipient.</key>
+	<string>Has bloqueado a este destinatario.</string>
 	<key>You have read-only access to this channel.</key>
 	<string>Solo tienes acceso de lectura en este canal.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

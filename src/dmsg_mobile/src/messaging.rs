@@ -23,27 +23,9 @@ pub struct LetterDraftInput {
 
 #[uniffi::export]
 impl MobileEngine {
-    /// Local only; the sends an interruption left open, oldest first.
-    pub async fn recoverable_messages(&self) -> Result<Vec<RecoverableMessage>> {
-        self.host
-            .run(|c| {
-                Box::pin(async {
-                    Ok(c.recoverable_intents(dmsg_client::now_ms())?
-                        .into_iter()
-                        .map(|i| RecoverableMessage {
-                            channel: i.channel.clone(),
-                            message: i.into(),
-                        })
-                        .collect())
-                })
-            })
-            .await
-            .map_err(Into::into)
-    }
-
     /// A single cancellable recovery pass shared by both hosts. Use the same channel
     /// lane as foreground delivery and stop a batch at its first unconfirmed send.
-    pub async fn recover_messages(&self, operation: Arc<OperationToken>) -> Result<bool> {
+    pub async fn recover_messages(&self, operation: Arc<OperationToken>) -> Result<DeliveryPass> {
         let turns = self.read_turns.clone();
         operation
             .run(self.held(move |raw| {
@@ -51,26 +33,34 @@ impl MobileEngine {
                     let h = dmsg_client::hold::Unlocked::new(raw).await?;
                     let pass = turns.lane("message-recovery");
                     let Ok(_pass) = pass.try_lock() else {
-                        return Ok(false);
+                        return Ok(DeliveryPass {
+                            changed: false,
+                            due: None,
+                        });
                     };
                     let h = &h;
                     let turns = &turns;
-                    dmsg_client::outbox::recover_channels(h, |channel, ids| async move {
-                        let lane = turns.lane(&format!("message-send:{channel}"));
-                        let _turn = lane.lock().await;
-                        let Ok(_permit) = turns.deliveries.acquire().await else {
-                            return;
-                        };
-                        for id in ids {
-                            if dmsg_client::outbox::send_pending(h, &channel, &id)
-                                .await
-                                .is_err()
-                            {
-                                break;
+                    let pass =
+                        dmsg_client::outbox::recover_channels(h, |channel, ids| async move {
+                            let lane = turns.lane(&format!("message-send:{channel}"));
+                            let _turn = lane.lock().await;
+                            let Ok(_permit) = turns.deliveries.acquire().await else {
+                                return;
+                            };
+                            for id in ids {
+                                if dmsg_client::outbox::send_pending(h, &channel, &id)
+                                    .await
+                                    .is_err()
+                                {
+                                    break;
+                                }
                             }
-                        }
+                        })
+                        .await?;
+                    Ok(DeliveryPass {
+                        changed: pass.work,
+                        due: pass.due,
                     })
-                    .await
                 })
             }))
             .await

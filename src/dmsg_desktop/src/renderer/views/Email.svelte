@@ -37,6 +37,8 @@
   import { MailCheckpoint } from './email/checkpoint.svelte'
   import DisplayNotice from '../components/DisplayNotice.svelte'
   import ComposeEmail from './email/ComposeEmail.svelte'
+  import PendingRows from './pending/PendingRows.svelte'
+  import type { PendingRow } from './pending/pending'
   import MailThread, { type ThreadRow } from './email/MailThread.svelte'
   import {
     canArchive,
@@ -64,6 +66,7 @@
   } from './email/recipients'
 
   type Folder = EmailFolder
+  const PAGE = 100
 
   let {
     status,
@@ -94,7 +97,7 @@
   let detailLoading = $state(false)
   let allowRemoteImages = $state(false)
   let query = $state('')
-  let pageSize = $state(100)
+  let pageSize = $state(remembered<number>('email.page') ?? PAGE)
   let hasMore = $state(false)
   let subjectSpans = $state(new Map<string, HighlightSpan[]>())
   let width = $state(0)
@@ -128,9 +131,7 @@
   let checkpoint = $state<MailCheckpoint>()
   onMount(() => flushOnLeave(() => checkpoint?.writer))
   let checkpointError = $state('')
-  let queued = $state<any[]>([])
-  let showPaused = $state(false)
-  let queueBusy = $state(false)
+  let queued = $state<PendingRow[]>([])
   let returnedDraft = $state(0)
   let queueRequest = 0
 
@@ -139,8 +140,8 @@
     const session = status.session
     const request = ++queueRequest
     try {
-      const rows = await call<any[]>('email/outbox', { session })
-      if (alive && session === status.session && request === queueRequest) queued = rows
+      const rows = await call<PendingRow[]>('pending/list', { session })
+      if (alive && session === status.session && request === queueRequest) queued = rows.filter(row => row.kind === 'mail' || row.kind === 'mark')
     } catch (e) { if (alive) syncError = e }
   }
 
@@ -155,34 +156,22 @@
     } catch (e) { if (alive) checkpointError = errorText(e) }
   }
 
-  async function jobAction(id: string, action: string) {
+  async function editQueued(id: string) {
     const session = status.session
-    if (queueBusy) return
-    queueBusy = true
-    try {
-      if (action === 'edit' && checkpoint) {
-        const context = await checkpoint.returnToDraft(id)
-        if (!alive || session !== status.session) return
-        returnedDraft++
-        startCompose(context)
-      } else {
-        await call('email/job_action', { session, id, action })
-      }
-      if (!alive || session !== status.session) return
-      void loadQueue()
-      void reloadLocal()
-      void refreshCounts()
-      if (status.automatic_sync !== false && (action === 'resume' || action === 'retry_change')) void syncRemote()
-    } catch (e) { if (alive && session === status.session) syncError = e }
-    finally { queueBusy = false }
+    if (!checkpoint) return
+    const context = await checkpoint.returnToDraft(id)
+    if (!alive || session !== status.session) return
+    returnedDraft++
+    startCompose(context)
   }
 
-  async function cancelQueued(id: string) {
-    try {
-      await call('email/cancel_queued', { session: status.session, id })
-      await loadQueue()
-    } catch (e) { if (alive) syncError = e }
+  // The daemon carries out the decision and announces what came of it.
+  function queueChanged() {
+    void loadQueue()
+    void reloadLocal()
+    void refreshCounts()
   }
+
   let composeTo = $state('')
   let composeAccount = $state('')
   let composeCc = $state('')
@@ -385,12 +374,12 @@
     error = null
     try {
       const hits = term ? await call<any[]>('email/search', { query: term, folder: box, limit: limit + 1 }) : null
-      const rows = hits ? hits.map(hit => hit.summary) : await call<any[]>('email/list', { folder: box })
+      const rows = hits ? hits.map(hit => hit.summary) : await call<any[]>('email/list', { folder: box, limit: limit + 1 })
       if (!current()) return
       subjectSpans = new Map(hits?.map(hit => [hit.summary.email_id, hit.subject_spans ?? []]))
-      hasMore = hits ? rows.length > limit : false
+      hasMore = rows.length > limit
       listedQuery = term
-      items = hits ? rows.slice(0, limit) : rows
+      items = rows.slice(0, limit)
       if (chosen.size > 0) {
         const present = new Set(items.filter(isSelectable).map(row => row.email_id))
         const kept = [...chosen].filter(id => present.has(id))
@@ -434,9 +423,8 @@
     syncing = true
     syncError = null
     try {
+      // What arrives is announced page by page, and the views reload on that.
       await call('email/sync')
-      if (!alive || !unlocked) return
-      await Promise.all([reloadLocal(), refreshCounts()])
     } catch (e) {
       if (alive && unlocked) syncError = e
     } finally {
@@ -624,8 +612,7 @@
     patch: { folder?: string; read?: boolean; starred?: boolean },
     stamp: string
   ) {
-    if (!alive || !unlocked || !ids.length || anyWorking || sessionStamp() !== stamp) return
-    batchBusy = true
+    if (!alive || !unlocked || !ids.length || sessionStamp() !== stamp) return
     try {
       const report = await call<EmailBatchReport>('email/mark_batch', { email_ids: ids, ...patch })
       if (!alive || sessionStamp() !== stamp) return
@@ -635,8 +622,6 @@
       else toast(() => t('restored'))
     } catch (e) {
       if (alive && sessionStamp() === stamp) toast(() => errorText(e))
-    } finally {
-      if (alive) batchBusy = false
     }
   }
 
@@ -679,12 +664,11 @@
     opts?: { showUndo?: boolean }
   ) {
     const id = item?.email_id
-    if (!id || anyWorking) return
+    if (!id) return
     if (patch.read !== undefined) explicitRead = null
     const previousFolder = undoFolderFor(item.folder)
     const movingOut = patch.folder !== undefined && patch.folder !== item.folder
     const nextFocus = movingOut ? nextSelectionAfterRemoval(items, new Set([id]), selectedId) : selectedId
-    busy = true
     try {
       await call('email/mark', { email_id: id, ...patch })
       if (!alive) return
@@ -698,7 +682,8 @@
       }
       await Promise.all([reloadLocal(), refreshCounts()])
       if (movingOut && selectedId && member === id) await loadThread(selectedId)
-      if (readingId === id) await loadDetail(id, allowRemoteImages)
+      // The list already refreshed the headers of a message it shows.
+      if (readingId === id && !items.some(row => row.email_id === id)) await loadDetail(id, allowRemoteImages)
       if (opts?.showUndo && movingOut && previousFolder) {
         const label = patch.folder === 'trash' ? t('movedToTrash') : patch.folder === 'archive' ? t('archived') : t('restored')
         const stamp = sessionStamp()
@@ -709,8 +694,6 @@
       }
     } catch (e) {
       if (alive) toast(() => errorText(e))
-    } finally {
-      if (alive) busy = false
     }
   }
 
@@ -1093,9 +1076,13 @@
       const searchChanged = trimmedQuery !== previousSearch
       // Switching folders also clears the search: the old folder's rows never stay on screen.
       const folderChanged = currentFolder !== previousFolder
+      const returning = previousFolder === null && !trimmedQuery
       previousFolder = currentFolder
       if (!searchChanged && !folderChanged) return
-      pageSize = 100
+      // Coming back to the view keeps the rows, and the message, that were open.
+      if (returning) return void reloadLocal()
+      pageSize = PAGE
+      remember('email.page', PAGE)
       hasMore = false
       error = null
       if (!searchChanged || folderChanged) items = []
@@ -1213,7 +1200,6 @@
               <button
                 type="button"
                 class={iconButtonClass()}
-                disabled={anyWorking}
                 aria-label={t('emailStar')} title={s.starred ? t('unstar') : t('star')} aria-pressed={s.starred}
                 onclick={() => markCurrent({ starred: !s.starred })}
               >
@@ -1221,20 +1207,20 @@
               </button>
             {/if}
             {#if canMarkRead(s)}
-              <button type="button" class={iconButtonClass(s.read ? 'ghost' : 'subtle')} disabled={anyWorking}
+              <button type="button" class={iconButtonClass(s.read ? 'ghost' : 'subtle')}
                 aria-pressed={!s.read} aria-label={t('unread')} title={s.read ? t('emailMarkUnread') : t('markRead')}
                 onclick={() => markCurrent({ read: !s.read })} data-testid="email-read-btn"><Icon name="mail" /></button>
             {/if}
             {#if canArchive(s)}
               {@const restore = isRestoreFolder(s)}
               {@const moveLabel = filingLabelFor(s)}
-              <button type="button" class={iconButtonClass()} disabled={anyWorking} title={moveLabel} aria-label={moveLabel}
+              <button type="button" class={iconButtonClass()} title={moveLabel} aria-label={moveLabel}
                 onclick={() => markCurrent({ folder: restore ? 'inbox' : 'archive' })} data-testid="email-archive-btn">
                 <Icon name={restore ? 'unarchive' : 'archive'} />
               </button>
             {/if}
             {#if canTrash(s)}
-              <button type="button" class={iconButtonClass()} disabled={anyWorking}
+              <button type="button" class={iconButtonClass()}
                 title={t('moveToTrash')} aria-label={t('moveToTrash')} onclick={() => markCurrent({ folder: 'trash' })} data-testid="email-trash-btn">
                 <Icon name="trash" />
               </button>
@@ -1283,53 +1269,16 @@
       </Notice>
     {/if}
     {#if folder === 'screener'}<DisplayNotice methods={['email/screener_status']} />{/if}
-    {#if counts.pending_marks > 0}
-      <Notice tone={counts.conflicting_marks ? 'warn' : 'info'}>
-        {counts.conflicting_marks ? errorText(new CallError('VERSION_CONFLICT')) : t('mailQueued')} · {counts.pending_marks}
+    {#if counts.pending_marks > counts.conflicting_marks}
+      <Notice>
+        {t('mailQueued')} · {counts.pending_marks - counts.conflicting_marks}
         {#snippet action()}<button class={buttonClass('subtle','xs')} disabled={syncing} onclick={syncRemote}>{t('retry')}</button>{/snippet}
       </Notice>
     {/if}
     {#if queued.length && !query && (folder === 'inbox' || folder === 'sent')}
-    <div class="max-h-40 shrink-0 overflow-y-auto" data-testid="mail-queue">
-    {#if queued.some(row => row.state === 'paused')}
-      <button class={buttonClass('subtle','xs')} data-testid="mail-show-paused" aria-expanded={showPaused} onclick={() => showPaused = !showPaused}>{t(showPaused ? 'hidePaused' : 'show')} · {t('mailPaused')}</button>
-    {/if}
-    {#each queued.filter(row => showPaused || row.state !== 'paused') as row (row.id)}
-      <Notice tone={row.error ? 'warn' : 'info'}>
-        {#if row.state === 'paused'}{t('mailPaused')} · {/if}
-        {#if row.error === 'VERSION_CONFLICT'}{t('conflict')}
-        {:else if row.error === 'AUTH_REQUIRED'}{t('authLogin')} · {t('mailQueued')}
-        {:else if row.error}{errorText(new CallError(row.error))}
-        {:else if row.state !== 'paused'}{t('mailQueued')}{/if}
-        · <bdi>{row.subject}</bdi>
-        {#if row.kind === 'mark'}
-          <bdi class="select-text font-mono" title={row.email_id}>{row.email_id.slice(0, 10)}…</bdi>
-          {#if row.folder && row.remote_folder}
-            {t(folderLabels[row.remote_folder as Folder])} <span class="inline-block rtl:-scale-x-100">→</span> {t(folderLabels[row.folder as Folder])}
-          {/if}
-        {/if}
-        {#snippet action()}
-          {#if row.kind === 'mark'}
-            <button class={buttonClass('subtle','xs')} disabled={queueBusy} data-testid="mail-keep-remote" onclick={() => jobAction(row.id, 'keep_remote')}>{t('keepRemoteMail')}</button>
-            <button class={buttonClass('subtle','xs')} disabled={queueBusy} onclick={() => jobAction(row.id, 'retry_change')}>{t('retry')}</button>
-          {:else}
-            {#if row.can_edit}
-              <button class={buttonClass('subtle','xs')} disabled={queueBusy || !checkpoint} data-testid="mail-edit" onclick={() => jobAction(row.id, 'edit')}>{t('edit')}</button>
-            {/if}
-            {#if row.can_resume}
-              <button class={buttonClass('subtle','xs')} disabled={queueBusy} data-testid="mail-resume" onclick={() => jobAction(row.id, 'resume')}>{t('resume')}</button>
-            {/if}
-            {#if row.state !== 'paused' && row.state !== 'rejected' && row.state !== 'partial_success'}
-              <button class={buttonClass('subtle','xs')} disabled={queueBusy} data-testid="mail-pause" onclick={() => jobAction(row.id, 'pause')}>{t('pause')}</button>
-            {/if}
-            {#if row.can_cancel}
-              <button class={buttonClass('subtle','xs')} disabled={queueBusy} onclick={() => cancelQueued(row.id)}>{t('cancel')}</button>
-            {/if}
-          {/if}
-        {/snippet}
-      </Notice>
-    {/each}
-    </div>
+      <div class="grid max-h-44 shrink-0 gap-2 overflow-y-auto px-3 py-2" data-testid="mail-queue">
+        <PendingRows rows={queued} session={status.session} canEdit={!!checkpoint} onEdit={editQueued} onChanged={queueChanged} onFailed={cause => { if (alive) syncError = cause }} />
+      </div>
     {/if}
     {#if syncError}
       <Notice tone="warn" testid="email-sync-error">{errorText(syncError)}{#snippet action()}<button class={buttonClass('subtle','xs')} onclick={syncRemote}>{t('retry')}</button>{/snippet}</Notice>
@@ -1579,18 +1528,18 @@
             </ContextMenu.Item>
           {:else}
             {#if canMarkRead(entry)}
-              <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => markItem(entry, { read: !entry.read })}>
+              <ContextMenu.Item class={menuItemClass} onSelect={() => markItem(entry, { read: !entry.read })}>
                 <span class="flex items-center gap-2"><Icon name="mail" class="text-faint" />{entry.read ? t('emailMarkUnread') : t('markRead')}</span>
               </ContextMenu.Item>
             {/if}
             {#if canStar(entry)}
-              <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => markItem(entry, { starred: !entry.starred })}>
+              <ContextMenu.Item class={menuItemClass} onSelect={() => markItem(entry, { starred: !entry.starred })}>
                 <span class="flex items-center gap-2"><Icon name={entry.starred ? 'starred' : 'star'} class="text-faint" />{entry.starred ? t('unstar') : t('star')}</span>
               </ContextMenu.Item>
             {/if}
             {#if canArchive(entry)}
               {@const restore = isRestoreFolder(entry)}
-              <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => markItem(entry, { folder: restore ? 'inbox' : 'archive' }, { showUndo: true })}>
+              <ContextMenu.Item class={menuItemClass} onSelect={() => markItem(entry, { folder: restore ? 'inbox' : 'archive' }, { showUndo: true })}>
                 <span class="flex items-center gap-2"><Icon name={restore ? 'unarchive' : 'archive'} class="text-faint" />{filingLabelFor(entry)}</span>
               </ContextMenu.Item>
             {/if}
@@ -1599,7 +1548,7 @@
             </ContextMenu.Item>
             {#if canTrash(entry)}
               <ContextMenu.Separator class="my-1 h-px bg-line" />
-              <ContextMenu.Item class={cn(menuItemClass, 'text-danger')} disabled={anyWorking} onSelect={() => markItem(entry, { folder: 'trash' }, { showUndo: true })}>
+              <ContextMenu.Item class={cn(menuItemClass, 'text-danger')} onSelect={() => markItem(entry, { folder: 'trash' }, { showUndo: true })}>
                 <span class="flex items-center gap-2"><Icon name="trash" />{t('moveToTrash')}</span>
               </ContextMenu.Item>
             {/if}
@@ -1742,7 +1691,6 @@
                         <button
                           type="button"
                           class={iconButtonClass(item.read ? 'ghost' : 'subtle', 'md', 'size-7')}
-                          disabled={anyWorking}
                           aria-label={readLabel}
                           title={readLabel}
                           onclick={(event) => { event.stopPropagation(); void markItem(item, { read: !item.read }) }}
@@ -1756,7 +1704,6 @@
                         <button
                           type="button"
                           class={iconButtonClass('ghost', 'md', 'size-7')}
-                          disabled={anyWorking}
                           aria-label={moveLabel}
                           title={moveLabel}
                           onclick={(event) => { event.stopPropagation(); void markItem(item, { folder: restore ? 'inbox' : 'archive' }, { showUndo: true }) }}
@@ -1769,7 +1716,6 @@
                         <button
                           type="button"
                           class={iconButtonClass('ghost', 'md', 'size-7 text-danger')}
-                          disabled={anyWorking}
                           aria-label={t('moveToTrash')}
                           title={t('moveToTrash')}
                           onclick={(event) => { event.stopPropagation(); void markItem(item, { folder: 'trash' }, { showUndo: true }) }}
@@ -1783,7 +1729,7 @@
                 {/if}
               </li>
             {/each}
-            {#if hasMore}<li><button class={buttonClass('subtle','sm','m-2')} disabled={loading} onclick={() => { pageSize += 100; void reloadLocal() }}>{t('more')}</button></li>{/if}
+            {#if hasMore}<li><button class={buttonClass('subtle','sm','m-2')} disabled={loading} onclick={() => { pageSize += PAGE; remember('email.page', pageSize); void reloadLocal() }}>{t('more')}</button></li>{/if}
           {/if}
         </ul>
         </TargetMenu>

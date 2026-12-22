@@ -43,13 +43,23 @@ pub trait Hold: Sync {
     /// Bring the client to what `warm` asks for: the certified security and
     /// the user homes are read without the client ([`Client::warmup`]).
     /// Returns the security the relay holds, or the user home's answer.
+    ///
+    /// The account may change while the answer is on its way, such as when a
+    /// sync adds this device's keys. An answer from before the change is no
+    /// longer accepted, so it is asked for once more.
     fn warm(&self, warm: Warm) -> impl Future<Output = Result<Option<Security>>> + Send {
         async move {
-            let Some(warmup) = self.with(|c| c.warmup(warm)).await? else {
-                return Ok(None);
-            };
-            let warmed = Box::pin(warmup.run()).await?;
-            self.with(|c| c.warmed(warmed)).await
+            let mut overtaken = false;
+            loop {
+                let Some(warmup) = self.with(|c| c.warmup(warm)).await? else {
+                    return Ok(None);
+                };
+                let warmed = Box::pin(warmup.run()).await?;
+                match self.with(|c| c.warmed(warmed)).await {
+                    Err(Error::PolicyStale) if !overtaken => overtaken = true,
+                    kept => return kept,
+                }
+            }
         }
     }
 
@@ -83,8 +93,8 @@ pub trait Hold: Sync {
                         let warmed = warmup.await?;
                         match self
                             .with(|c| {
-                                c.warmed(warmed)?;
-                                Ok((c.relay(), prepare(c)))
+                                let prepared = c.warmed(warmed).and_then(|_| prepare(c));
+                                Ok((c.relay(), prepared))
                             })
                             .await?
                         {

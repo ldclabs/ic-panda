@@ -1092,6 +1092,8 @@
 	<string>Zustellung unbestätigt. Erneutes Senden verwendet dieselbe Meldung.</string>
 	<key>Delivery report</key>
 	<string>Zustellbericht</string>
+	<key>Delivery to this recipient has changed. Review the message and send again.</key>
+	<string>Die Zustellung an diesen Empfänger hat sich geändert. Prüfe die Nachricht und sende sie erneut.</string>
 	<key>Dependencies on this device</key>
 	<string>Abhängigkeiten von diesem Gerät</string>
 	<key>Describe the issue</key>
@@ -2392,6 +2394,8 @@
 	<string>Zahlungskarte</string>
 	<key>Payments</key>
 	<string>Zahlungen</string>
+	<key>Pending</key>
+	<string>Ausstehend</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -3300,6 +3304,8 @@
 	<string>Absender, die diese Anforderung nicht erfüllen, können keine E-Mails zustellen.</string>
 	<key>Sending</key>
 	<string>Senden</string>
+	<key>Sending and mailbox changes</key>
+	<string>Senden und Postfachänderungen</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>Die Sende- oder Empfangseinstellungen haben sich geändert. Versuche erneut, diesen Brief zu senden. Falls es weiterhin fehlschlägt, sollten du und der Empfänger dMsg entsperren und vor dem nächsten Versuch synchronisieren.</string>
 	<key>Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.</key>
@@ -3508,6 +3514,8 @@
 	<string>Status muss aktualisiert werden</string>
 	<key>Steps already taken stay. To undo the new device's enrollment, revoke it.</key>
 	<string>Bereits erledigte Schritte bleiben bestehen. Um den Beitritt des neuen Geräts rückgängig zu machen, widerrufen Sie es.</string>
+	<key>Stop and remove</key>
+	<string>Stoppen und entfernen</string>
 	<key>Stop handover</key>
 	<string>Übergabe anhalten</string>
 	<key>Stop this device's transfer</key>
@@ -3656,6 +3664,8 @@
 	<string>Der lokale Bindungsschlüssel ist nicht verfügbar. Behalten Sie diesen Arbeitsbereich und überprüfen Sie Ihre Wiederherstellungsoptionen, bevor Sie ihn sperren.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>Die Gebührenobergrenze liegt unter der Schätzung.</string>
+	<key>The message may already have been delivered. Removing it here does not recall it.</key>
+	<string>Die Nachricht wurde möglicherweise schon zugestellt. Das Entfernen hier ruft sie nicht zurück.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
 	<string>Das Limit für Mobilpakete beträgt 8 MiB. Die Vorschau prüft das Paket, bevor Sie auswählen, was importiert werden soll.</string>
 	<key>The network is taking longer than usual. Still waiting for confirmation; your setup progress is kept.</key>
@@ -3688,6 +3698,10 @@
 	<string>Der Passkey ist gespeichert. Versuche erneut, ihn mit diesem Konto zu verknüpfen. Es wird kein neuer Passkey erstellt.</string>
 	<key>The purchase could not be started. No payment request was sent to Apple.</key>
 	<string>Der Kauf konnte nicht gestartet werden. Es wurde keine Zahlungsanfrage an Apple gesendet.</string>
+	<key>The recipient reset their encryption. Confirm it is still them, then send again.</key>
+	<string>Der Empfänger hat seine Verschlüsselung zurückgesetzt. Vergewissere dich, dass er es noch ist, und sende dann erneut.</string>
+	<key>The recipient’s name now points to another account. Check the recipient and send again.</key>
+	<string>Der Name des Empfängers verweist jetzt auf ein anderes Konto. Prüfe den Empfänger und sende erneut.</string>
 	<key>The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter.</key>
 	<string>Die Empfangseinstellungen des Empfängers müssen aktualisiert werden. Bitte ihn, dMsg zu entsperren und zu synchronisieren. Sende diesen Brief danach erneut.</string>
 	<key>The record changed. Refresh and review your edits before saving again.</key>
@@ -3838,6 +3852,8 @@
 	<string>Dieser Passkey ist nicht bei dMsg registriert. Wähle einen anderen. Falls die Erstellung zuvor fehlgeschlagen ist, entferne diesen ungenutzten Passkey aus dem Passwortmanager, bevor du einen neuen erstellst.</string>
 	<key>This profile is public. Do not include secrets or private contact information.</key>
 	<string>Dieses Profil ist öffentlich. Geben Sie keine Geheimnisse oder privaten Kontaktinformationen an.</string>
+	<key>This queued message can no longer be read. Remove it and write it again.</key>
+	<string>Diese wartende Nachricht lässt sich nicht mehr lesen. Entferne sie und schreibe sie neu.</string>
 	<key>This records that you checked the outcome manually. It does not mark the operation successful or run it again.</key>
 	<string>Dadurch wird dokumentiert, dass Sie das Ergebnis manuell überprüft haben. Es markiert den Vorgang nicht als erfolgreich und führt ihn nicht erneut aus.</string>
 	<key>This reminder belongs to another account</key>
@@ -3922,6 +3938,8 @@
 	<string>Trash emptied</string>
 	<key>Trash is empty</key>
 	<string>Der Papierkorb ist leer</string>
+	<key>Treat as sent</key>
+	<string>Als gesendet behandeln</string>
 	<key>Try another name, handle or email.</key>
 	<string>Versuche einen anderen Namen, Handle oder eine andere E-Mail.</string>
 	<key>Try another subject, sender or keyword.</key>
@@ -4216,6 +4234,8 @@
 	<string>Willkommen zurück.</string>
 	<key>What are you asking for?</key>
 	<string>Worum bitten Sie?</string>
+	<key>When off, messages and changes stay on this device until you send them yourself.</key>
+	<string>Wenn aus, bleiben Nachrichten und Änderungen auf diesem Gerät, bis du sie selbst sendest.</string>
 	<key>Who is it for? (optional)</key>
 	<string>Für wen? (optional)</string>
 	<key>Who may contact you</key>
@@ -4258,6 +4278,8 @@
 	<string>Frühere Erinnerungen findest du unter „Letzte Erinnerungen“.</string>
 	<key>You can start on this device without signing in.</key>
 	<string>Sie können auf diesem Gerät ohne Anmeldung beginnen.</string>
+	<key>You have blocked this recipient.</key>
+	<string>Du hast diesen Empfänger blockiert.</string>
 	<key>You have read-only access to this channel.</key>
 	<string>Du hast in diesem Kanal nur Lesezugriff.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

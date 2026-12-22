@@ -169,8 +169,8 @@ async fn email_sync_keeps_a_full_pages_arrival_until_the_empty_tail_confirms_the
         ),
     );
     let server = crate::testing::scripted_relay(&mut c, requests).await;
-    assert!(crate::email::sync_emails(&c.hold()).await.is_err());
-    let retry = crate::email::sync_emails(&c.hold()).await.unwrap();
+    assert!(crate::testing::sync_mail(&c.hold()).await.is_err());
+    let retry = crate::testing::sync_mail(&c.hold()).await.unwrap();
     assert_eq!(retry["synced_incoming"], 0);
     assert_eq!(retry["changed"], true);
     let item = c
@@ -231,7 +231,7 @@ async fn email_sync_empty_echo_clears_pending_without_reporting_changed() {
         })
         .collect();
     let server = crate::testing::scripted_relay(&mut c, requests).await;
-    let report = crate::email::sync_emails(&c.hold()).await.unwrap();
+    let report = crate::testing::sync_mail(&c.hold()).await.unwrap();
     assert_eq!(report["changed"], false);
     assert!(c.pending_email_update().unwrap().is_none());
     server.await.unwrap();

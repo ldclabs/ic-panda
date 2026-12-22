@@ -330,12 +330,17 @@
     <string name="mail_alias_year_full" formatted="false">"Das Erstellungslimit für die letzten 365 Tage ist erreicht. Sobald eine frühere Erstellung länger als 365 Tage zurückliegt, kannst du einen weiteren Alias erstellen. Das Löschen eines Alias setzt dieses Limit nicht zurück."</string>
     <string name="mail_aliases_kept" formatted="false">"Vorhandene Aliasse"</string>
     <string name="mail_allow_future" formatted="false">"Diesen Absender immer zulassen"</string>
+    <string name="mail_automation" formatted="false">"Senden und Postfachänderungen"</string>
+    <string name="mail_automation_hint" formatted="false">"Wenn aus, bleiben Nachrichten und Änderungen auf diesem Gerät, bis du sie selbst sendest."</string>
     <string name="mail_check_sent" formatted="false">"Gesendet prüfen"</string>
     <string name="mail_checked_sent" formatted="false">"Gesendet geprüft"</string>
     <string name="mail_choose_sender" formatted="false">"Wählen Sie eine verfügbare Absenderadresse."</string>
     <string name="mail_choose_vcard" formatted="false">"Datei auswählen"</string>
+    <string name="mail_damaged" formatted="false">"Diese wartende Nachricht lässt sich nicht mehr lesen. Entferne sie und schreibe sie neu."</string>
     <string name="mail_delegation" formatted="false">"Delegation"</string>
     <string name="mail_delete_one" formatted="false">"Diese E-Mail löschen?"</string>
+    <string name="mail_dismiss" formatted="false">"Stoppen und entfernen"</string>
+    <string name="mail_dismiss_body" formatted="false">"Die Nachricht wurde möglicherweise schon zugestellt. Das Entfernen hier ruft sie nicht zurück."</string>
     <string name="mail_external_delivery" formatted="false">"Externe Empfänger erhalten diese Nachricht per SMTP."</string>
     <string name="mail_file_limits" formatted="false">"Zu große Anhänge werden als verschlüsselte Links versendet. Pro Datei sind bis zu 100 MiB möglich."</string>
     <string name="mail_format" formatted="false">"Format"</string>
@@ -352,6 +357,10 @@
     <string name="mail_paused" formatted="false">"Pausiert"</string>
     <string name="mail_policy_stale" formatted="false">"Die Sende- oder Empfangseinstellungen haben sich geändert. Versuche erneut, diesen Brief zu senden. Falls es weiterhin fehlschlägt, sollten du und der Empfänger dMsg entsperren und vor dem nächsten Versuch synchronisieren."</string>
     <string name="mail_pq_tls" formatted="false">"Post-Quanten-TLS erforderlich"</string>
+    <string name="mail_reason_blocked" formatted="false">"Du hast diesen Empfänger blockiert."</string>
+    <string name="mail_reason_handle" formatted="false">"Der Name des Empfängers verweist jetzt auf ein anderes Konto. Prüfe den Empfänger und sende erneut."</string>
+    <string name="mail_reason_plan" formatted="false">"Die Zustellung an diesen Empfänger hat sich geändert. Prüfe die Nachricht und sende sie erneut."</string>
+    <string name="mail_reason_reset" formatted="false">"Der Empfänger hat seine Verschlüsselung zurückgesetzt. Vergewissere dich, dass er es noch ist, und sende dann erneut."</string>
     <string name="mail_recipient_hint" formatted="false">"@Kennung oder E-Mail"</string>
     <string name="mail_recipient_invalid" formatted="false">"Gib eine gültige E-Mail-Adresse, ein @handle oder eine Konto-ID ein."</string>
     <string name="mail_recipient_key_missing" formatted="false">"Der Empfänger hat noch keinen dMsg-E-Mail-Schlüssel veröffentlicht."</string>
@@ -365,6 +374,7 @@
     <string name="mail_sender_addresses_unavailable" formatted="false">"Weitere Absenderadressen konnten nicht geladen werden."</string>
     <string name="mail_sender_required" formatted="false">"Wähle unter Absender eine ausgehende E-Mail-Adresse aus oder richte in den E-Mail-Einstellungen ein Handle, einen Alias oder eine eigene Domain ein."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_settle_sent" formatted="false">"Als gesendet behandeln"</string>
     <string name="mail_show" formatted="false">"Zeigen"</string>
     <string name="mail_skipped" formatted="false">"Übersprungen"</string>
     <string name="mail_smtp" formatted="false">"Eingehendes SMTP"</string>

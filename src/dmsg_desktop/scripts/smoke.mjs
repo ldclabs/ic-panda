@@ -2037,8 +2037,10 @@ smoke: try {
     let flags = { send: false, replay: true, evict: false }
     let clearable = 4096
     let jobs = [
-      { id: 'mark:in:1', email_id: 'ad'.repeat(32), kind: 'mark', subject: 'Move · 本机归档', state: 'conflict', folder: 'archive', remote_folder: 'trash', error: 'VERSION_CONFLICT' },
-      { id: 'ef'.repeat(32), subject: 'Review delivery', state: 'action_required', error: 'AUTH_REQUIRED', can_resume: true, can_edit: true }
+      { id: 'mark:in:1', email_id: 'ad'.repeat(32), kind: 'mark', subject: 'Move · 本机归档', state: 'conflict', attention: true, folder: 'archive', remote_folder: 'trash', error: 'VERSION_CONFLICT' },
+      { id: 'ab'.repeat(32), kind: 'mail', subject: 'No answer yet · 等待结果', state: 'outcome_unknown', attention: true, error: 'EXECUTION_UNKNOWN', can_pause: true, can_dismiss: true, can_settle: true },
+      { id: 'ac'.repeat(32), kind: 'channel', channel: channel.id, subject: 'Team', state: 'unsent', attention: true, error: 'DEVICE_NOT_APPROVED' },
+      { id: 'ef'.repeat(32), kind: 'mail', subject: 'Review delivery', state: 'action_required', attention: true, error: 'EMAIL_RECIPIENT_HANDLE_CHANGED', can_resume: true, can_edit: true, can_pause: true }
     ]
     Object.assign(methods, {
       'cache/status': () => ({ automation: flags, domains: [{ kind: 'email-bodies', sealed_bytes: 8192 + clearable, clearable_bytes: clearable }] }),
@@ -2048,13 +2050,13 @@ smoke: try {
         check(p)
         const job = jobs.find(j => j.id === p.id)
         assert.ok(job)
-        if (p.action === 'keep_remote') jobs = jobs.filter(j => j !== job)
+        if (p.action === 'keep_remote' || p.action === 'dismiss') jobs = jobs.filter(j => j !== job)
         else job.state = p.action === 'pause' ? 'paused' : 'retry_wait'
       },
       'channel/deliver': p => { check(p); deliveries.push(p.message_id) },
       'channel/composers': p => { check(p); return composer ? [{ channel: composer.id }] : [] },
       'channel/composer_get': p => { check(p); assert.equal(p.id, composer.id); return composer.draft },
-      'channel/composer_save': p => { check(p); composer = p; return true },
+      'channel/composer_save': p => { check(p); composer = p; return 'saved' },
       'channel/composer_queue': p => {
         check(p)
         assert.deepEqual(p.stamp, composer.stamp)
@@ -2071,6 +2073,7 @@ smoke: try {
           throw { code: 'VERSION_CONFLICT', message: 'fixture' }
         }
         editor = [p.revision, p.state]
+        return 'saved'
       },
       'email/job_draft': p => {
         check(p)
@@ -2088,29 +2091,42 @@ smoke: try {
       'email/sync': () => { syncs++; return {} },
       'email/can_queue': p => { check(p); eligibilityChecks++; return false },
       'email/send': p => { assert.equal(p.input.text, 'Return this text'); sentOnline++; return {} },
-      'email/outbox': p => { check(p); return jobs },
+      'pending/list': p => { check(p); return jobs },
       'vault/draft_list': p => { check(p); return vault ? [{ id: vault.id, item_id: vault.item_id, active: vault.active, revision: vault.revision }] : [] },
       'vault/draft_get': p => { check(p); assert.equal(p.id, vault.id); return vault },
-      'vault/draft_save': p => { check(p); vault = p.draft; return true },
+      'vault/draft_save': p => { check(p); vault = p.draft; return 'saved' },
       'vault/draft_discard': p => { check(p); assert.equal(p.id, vault.id); vault = null },
     })
     await go('/settings/files')
-    await id('mail-auto-send').waitFor()
+    await id('mail-auto-evict').waitFor()
+    assert.equal(await id('mail-auto-send').count(), 0, 'sending is a mail setting')
     await formMatrix(app, main, shots, 'mail-cache', '[data-testid="mail-auto-evict"]')
-    await id('mail-auto-send').press('Space')
-    await waitFor(() => flags.send)
-    assert.deepEqual(flags, { send: true, replay: true, evict: false })
-    await id('mail-auto-replay').click()
-    await waitFor(() => !flags.replay)
     await id('mail-auto-evict').click()
     await waitFor(() => flags.evict)
     await id('cache-clear').click()
     await waitFor(async () => await id('cache-clear').isDisabled() && clearable === 0)
+    await go('/settings/email')
+    await id('mail-auto-send').waitFor()
+    await formMatrix(app, main, shots, 'mail-automation', '[data-testid="mail-automation"]')
+    await id('mail-auto-send').press('Space')
+    await waitFor(() => flags.send)
+    assert.deepEqual(flags, { send: true, replay: true, evict: true })
+    await id('mail-auto-replay').click()
+    await waitFor(() => !flags.replay)
+    await go('/reminders')
+    await id('pending-work').waitFor()
+    assert.equal(await id('pending-channel').count(), 1)
+    await formMatrix(app, main, shots, 'pending-work', '[data-testid="pending-work"]')
     await go('/inbox')
     await id('mail-keep-remote').waitFor()
     await formMatrix(app, main, shots, 'mail-queue', '[data-testid="mail-queue"]')
+    assert.equal(await id('pending-channel').count(), 0, 'Mail lists its own work only')
     await id('mail-keep-remote').click()
     await id('mail-keep-remote').waitFor({ state: 'hidden' })
+    await id('mail-dismiss').click()
+    await id('mail-dismiss-confirm').getByRole('button').last().click()
+    await id('mail-dismiss').waitFor({ state: 'hidden' })
+    jobs = jobs.filter(j => j.kind === 'mail')
     await id('mail-pause').click()
     await id('mail-show-paused').click()
     await id('mail-resume').click()

@@ -8,7 +8,7 @@
   import Switch from '../components/Switch.svelte'
 
   let { status }: { status: any } = $props()
-  type Flags = { send: boolean; replay: boolean; evict: boolean }
+  type Flags = { evict: boolean }
   let automation = $state<Flags>()
   let clearable = $state(0)
   let cleared = $state<number>()
@@ -35,11 +35,11 @@
     finally { if (alive) busy = false }
   }
 
-  async function setFlag(feature: keyof Flags, enabled: boolean) {
+  async function setEvict(enabled: boolean) {
     if (busy) return
     busy = true
     try {
-      const next = await call<Flags>('email/automation', { session: status.session, feature, enabled })
+      const next = await call<Flags>('email/automation', { session: status.session, feature: 'evict', enabled })
       if (alive) automation = next
     } catch (e) { if (alive) error = errorText(e) }
     finally { if (alive) busy = false }
@@ -78,10 +78,8 @@
     <button class={buttonClass('secondary', 'sm')} disabled={busy || !clearable || !!error} onclick={clear} data-testid="cache-clear">{t('clearDisplayCache')}</button>
   </div>
   {#if automation && status.account_kind !== 'local'}
-    <div class="mt-3 grid gap-3">
-      <Switch disabled={busy || !!error} bind:checked={() => automation!.send, v => void setFlag('send', v)} testid="mail-auto-send">{t('autoSendMail')}</Switch>
-      <Switch disabled={busy || !!error} bind:checked={() => automation!.replay, v => void setFlag('replay', v)} testid="mail-auto-replay">{t('autoReplayMail')}</Switch>
-      <Switch disabled={busy || !!error} bind:checked={() => automation!.evict, v => void setFlag('evict', v)} testid="mail-auto-evict">{t('autoEvictMail')}</Switch>
+    <div class="mt-3">
+      <Switch disabled={busy || !!error} bind:checked={() => automation!.evict, v => void setEvict(v)} testid="mail-auto-evict">{t('autoEvictMail')}</Switch>
     </div>
   {/if}
   {#if error}<Notice failure={error} tone="danger">{error}

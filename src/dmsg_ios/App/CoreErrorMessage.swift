@@ -114,6 +114,14 @@ enum CoreErrorMessage {
                 return String(localized: "Select an outbound email address in Sender, or set up a handle, alias, or custom domain in Email settings.")
             case "EMAIL_RECIPIENT_INVALID":
                 return String(localized: "Enter a valid email address, @handle, or account ID.")
+            case "EMAIL_RECIPIENT_HANDLE_CHANGED":
+                return String(localized: "The recipient’s name now points to another account. Check the recipient and send again.")
+            case "EMAIL_RECIPIENT_RESET":
+                return String(localized: "The recipient reset their encryption. Confirm it is still them, then send again.")
+            case "EMAIL_RECIPIENT_BLOCKED":
+                return String(localized: "You have blocked this recipient.")
+            case "EMAIL_RECIPIENT_PLAN_CHANGED":
+                return String(localized: "Delivery to this recipient has changed. Review the message and send again.")
             case "EMAIL_RECIPIENT_NOT_FOUND":
                 return String(localized: "Recipient not found. Check the @handle or account ID and try again.")
             case "INVALID_INPUT":

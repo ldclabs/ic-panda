@@ -19,19 +19,20 @@ extension SessionModel {
             }
             return
         }
+        let automatic = automaticSyncEnabled
         if unlockRetryDue {
             unlockRetryDue = false
-            if automaticSyncEnabled {
-                _ = try? await engine.retrySyncEarly(network: false)
-                let current = epoch
-                Task {
-                    if current == epoch && unlocked && !concealed && automaticSyncEnabled {
-                        await recoverMessages()
-                    }
-                }
+            if automatic { _ = try? await engine.retrySyncEarly(network: false) }
+        }
+        if automatic {
+            // Due times passed while the app was away; what waits goes now.
+            let current = epoch
+            Task {
+                guard current == epoch, unlocked, !concealed else { return }
+                requestMailWork()
+                await recoverMessages()
             }
         }
-        let automatic = automaticSyncEnabled
         if automatic && !syncIntroduced.contains(account) {
             // Said once per account, where it first syncs by itself.
             syncIntroduced.insert(account)
@@ -123,7 +124,7 @@ extension SessionModel {
             _ = try? await engine.retrySyncEarly(network: true)
             guard current == epoch, unlocked, !concealed else { return }
             engine.requestContentSync()
-            if redial { requestEmailSync() }
+            if redial { requestEmailSync() } else { requestMailWork() }
             await recoverMessages()
         }
         await receipts

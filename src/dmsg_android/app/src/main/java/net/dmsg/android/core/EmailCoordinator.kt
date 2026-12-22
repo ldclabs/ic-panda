@@ -1,12 +1,10 @@
 package net.dmsg.android.core
 
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.*
+import net.dmsg.core.mailRetryDelay
 
 data class EmailSpoofWarningDetail(
     val kind: String,
@@ -99,7 +97,7 @@ data class EmailSummary(
 }
 
 data class EmailCounts(
-    val automaticSend: Boolean = false,
+    val automation: MailAutomation? = null,
     val pendingMarks: Int = 0,
     val conflictingMarks: Int = 0,
     val inbox: Int = 0,
@@ -466,7 +464,7 @@ fun parseUndelivered(value: JsonElement): List<String> =
 fun parseEmailCounts(value: JsonElement): EmailCounts {
     val row = value.objectValue()
     return EmailCounts(
-        automaticSend = (row["automation"] as? JsonObject)?.flag("send") ?: false,
+        automation = (row["automation"] as? JsonObject)?.let(::parseMailAutomation),
         pendingMarks = (row.unsigned("pending_marks") ?: 0uL).toInt(),
         conflictingMarks = (row.unsigned("conflicting_marks") ?: 0uL).toInt(),
         inbox = (row.unsigned("inbox") ?: 0uL).toInt(),
@@ -661,58 +659,49 @@ fun parseClaimedDomain(value: JsonElement): ClaimedDomainResponse {
 
 data class EmailKeyPublication(val status: String, val generation: ULong?, val canPublish: Boolean)
 
-data class QueuedEmail(
-    val id: String, val subject: String, val state: String, val error: String?, val canCancel: Boolean,
-    val canResume: Boolean, val canEdit: Boolean, val mark: Boolean, val emailId: String?, val folder: String?, val remoteFolder: String?,
-)
-
-internal fun mailRetryDelay(code: String, failures: Int): Long? = when (code) {
-    "SYNC_BUSY" -> 60_000L
-    "NETWORK_UNAVAILABLE", "UNAVAILABLE", "TIMEOUT", "EXECUTION_UNKNOWN", "RESULT_EXPIRED", "POLICY_STALE" ->
-        when (failures) { 0 -> 5_000L; 1 -> 15_000L; 2 -> 30_000L; else -> 60_000L }
-    else -> null
-}
-
-internal fun advanceMailRetry(code: String?, early: Boolean): Boolean =
-    early && code != null && code != "SYNC_BUSY" && mailRetryDelay(code, 0) != null
-
 fun canQueueEmail(input: EmailComposeInput): Boolean =
     input.fromAddress.isNullOrBlank() && input.to.size == 1 && input.cc.isEmpty() && input.bcc.isEmpty() &&
         input.to.single().lowercase().matches(Regex("[0-9a-v]{19}[0g](@dmsg[.]net)?")) &&
         input.cloudAttachmentExpiresInMs == null && !input.resetExpiredPqmailPins && !input.confirmSafetyWarnings &&
         !input.confirmPlaintextRecipients && input.libraryAttachments.all { it.version.isNotBlank() }
 
-class EmailCoordinator(private val client: ClientController, private val scope: CoroutineScope) {
-    private val markTurn = kotlinx.coroutines.sync.Mutex()
-    private val pending = MutableStateFlow<List<QueuedEmail>>(emptyList())
-    val outbox = pending.asStateFlow()
+private const val PAGE = 100u
 
-    private fun readQueue() {
-        client.perform({ core ->
-            core.emailOutbox().decode().arrayRows().map {
-                QueuedEmail(it.required("id"), it.required("subject"), it.required("state"), it.text("error"), it.requiredFlag("can_cancel"),
-                    it.requiredFlag("can_resume"), it.flag("can_edit"), it.text("kind") == "mark", it.text("email_id"), it.text("folder"), it.text("remote_folder"))
-            }
-        }, key = "email:outbox", replace = true, quiet = true, refreshSession = false) { pending.value = it }
+/** Receive every page. Returns whether the mailbox has something new to show. */
+internal suspend fun receiveMail(core: net.dmsg.core.MobileEngine): Boolean {
+    var changed = false
+    do {
+        val report = core.emailsSync().decode().objectValue()
+        changed = changed || report.flag("changed")
+    } while (report.flag("more"))
+    return changed
+}
+
+class EmailCoordinator(private val client: ClientController, scope: CoroutineScope) {
+    private val markTurn = kotlinx.coroutines.sync.Mutex()
+    private val pending = MutableStateFlow<List<PendingWork>>(emptyList())
+
+    /** Mail, marks, channel messages and contact rules that have not left this device or wait for the person. */
+    val pendingWork = pending.asStateFlow()
+
+    fun readPending() {
+        client.perform({ parsePendingWork(it.pendingWork().decode()) }, key = "email:pending", replace = true, quiet = true, refreshSession = false) { pending.value = it }
     }
 
+    /** Records the decision; the mailbox's own pass carries it out. */
     fun jobAction(id: String, action: String) {
         if (action == "edit") {
             editors.returnToDraft(id) { browse() }
             return
         }
-        client.perform({ it.emailJobAction(id, action) }, key = "email:job:$id") {
+        client.perform({ if (action == "cancel") it.emailCancelQueued(id) else it.emailJobAction(id, action) }, key = "email:job:$id") {
             browse()
-            if (action == "resume" || action == "retry_change") syncRemote(early = true)
+            runMail()
         }
     }
 
-    fun cancelQueued(id: String) {
-        client.perform({ it.emailCancelQueued(id) }, key = "email:cancel:$id") { readQueue() }
-    }
-
     internal fun checkQueue(input: EmailComposeInput, onError: (String) -> Unit, proceed: (Boolean) -> Unit) {
-        if (!counts.value.automaticSend || !canQueueEmail(input)) return proceed(false)
+        if (counts.value.automation?.send != true || !canQueueEmail(input)) return proceed(false)
         client.perform({ it.emailCanQueue(encodeEmailComposeInput(input)) },
             key = "email:preflight", quiet = true, onError = onError, apply = proceed)
     }
@@ -727,7 +716,7 @@ class EmailCoordinator(private val client: ClientController, private val scope: 
         }, key = "email:send", quiet = true, onError = onError) {
             editors.consumed(key, revision)
             browse()
-            syncRemote(early = true)
+            runMail()
             onDone()
         }
     }
@@ -750,72 +739,101 @@ class EmailCoordinator(private val client: ClientController, private val scope: 
     internal var lastQuery = ""
         private set
     private var syncAgain = false
-    private var earlyAgain = false
-    private var retryJob: Job? = null
+    private var everythingAgain = false
     private var failures = 0
+    private val receiveDue = DueTimer(scope)
+    private val runDue = DueTimer(scope)
+    private var pageSize = PAGE
+    private val moreValue = MutableStateFlow(false)
+    val hasMore = moreValue.asStateFlow()
     internal val editors = MailEditorStore(client)
     internal val claimedDomains = mutableMapOf<String, ClaimedDomainResponse>()
 
-    fun browse(folder: String = lastFolder, query: String = lastQuery, syncRemote: Boolean = false, early: Boolean = false) {
-        readQueue()
-        val request = emails.begin(keep = folder == lastFolder && query == lastQuery)
+    /** [requested]: the person asked, so nothing waits for its next automatic time. */
+    fun browse(folder: String = lastFolder, query: String = lastQuery, syncRemote: Boolean = false, requested: Boolean = false) {
+        readPending()
+        val same = folder == lastFolder && query == lastQuery
+        if (!same) pageSize = PAGE
+        val limit = pageSize
+        val request = emails.begin(keep = same)
         lastFolder = folder
         lastQuery = query
         client.perform({ core ->
-            val list = if (query.isBlank()) parseEmailSummaries(core.emailsList(folder).decode())
-                else parseEmailSearchSummaries(core.emailsSearch(query.trim(), folder, 100u).decode())
+            val list = if (query.isBlank()) parseEmailSummaries(core.emailsList(folder, limit + 1u).decode())
+                else parseEmailSearchSummaries(core.emailsSearch(query.trim(), folder, limit + 1u).decode())
             list to parseEmailCounts(core.emailCounts().decode())
         }, key = "email:browse", replace = true, quiet = true, refreshSession = false, onError = { emails.fail(request, it) }) { (list, counts) ->
-            if (emails.accept(request, list)) countsValue.value = counts
+            if (emails.accept(request, list.take(limit.toInt()))) {
+                countsValue.value = counts
+                moreValue.value = list.size > limit.toInt()
+            }
         }
-        if (syncRemote) syncRemote(early)
+        if (syncRemote) syncRemote(early = requested, everything = requested)
         if (folder == "screener") client.display("email-screener", pool, ::parseScreenerStatus) { screenerValue.value = it }
     }
 
-    /** Synchronizes native PQ email without flashing the current view; coalesces concurrent triggers. */
-    fun syncRemote(early: Boolean = false) {
-        if (retryJob != null) {
-            if (!advanceMailRetry(syncError.value, early)) { syncAgain = true; return }
-            retryJob?.cancel()
-            retryJob = null
-            syncAgain = false
-        }
-        if (client.isWorking("email:sync")) {
-            syncAgain = true
-            earlyAgain = earlyAgain || early
+    fun more() {
+        if (!moreValue.value || client.isWorking("email:browse")) return
+        pageSize += PAGE
+        browse()
+    }
+
+    /**
+     * Receives every page without flashing the current view; coalesces concurrent triggers. What was
+     * received shows also when a later page failed, and then the mailbox's own work runs.
+     */
+    fun syncRemote(early: Boolean = false, everything: Boolean = false) {
+        // A failed read tries again by itself. A cooldown the relay asked for stays.
+        if (receiveDue.waiting && (!early || syncError.value == "SYNC_BUSY")) {
+            if (everything) runMail(everything = true)
             return
         }
-        client.perform({ it.emailsSync().decode().objectValue().flag("changed") }, key = "email:sync", quiet = true,
-            onError = {
-                syncError.value = it
-                val advance = advanceMailRetry(it, earlyAgain)
-                earlyAgain = false
-                val wait = mailRetryDelay(it, failures)
-                val stamp = client.currentStamp()
-                if (wait != null && stamp != null) {
-                    failures = (failures + 1).coerceAtMost(3)
-                    retryJob = scope.launch {
-                        if (advance) kotlinx.coroutines.yield() else delay(wait)
-                        retryJob = null
-                        val requested = syncAgain
-                        syncAgain = false
-                        if (requested && client.accepts(stamp)) syncRemote()
-                    }
-                } else {
-                    syncAgain = false
-                    failures = 0
-                }
-            }) { changed ->
+        receiveDue.cancel()
+        if (client.isWorking("email:sync")) {
+            syncAgain = true
+            everythingAgain = everythingAgain || everything
+            return
+        }
+        client.perform({ receiveMail(it) }, key = "email:sync", quiet = true, onError = { code ->
+            syncError.value = code
+            failures++
+            settled(changed = true, everything = everything)
+            mailRetryDelay(code, failures.toUInt())?.let { wait ->
+                receiveDue.wait(System.currentTimeMillis().toULong() + wait) { syncRemote() }
+            }
+        }) { changed ->
             syncError.value = null
-            earlyAgain = false
             failures = 0
-            val retry = syncAgain
-            syncAgain = false
-            if (changed) {
-                browse(lastFolder, lastQuery, syncRemote = false)
+            settled(changed, everything)
+        }
+    }
+
+    private fun settled(changed: Boolean, everything: Boolean) {
+        if (changed) {
+            browse()
+            client.notices.refresh()
+        }
+        val again = syncAgain
+        val all = everything || everythingAgain
+        syncAgain = false
+        everythingAgain = false
+        runMail(all)
+        if (again && syncError.value == null) syncRemote()
+    }
+
+    /**
+     * Sends marks, queued mail and Sent copies and fetches recent bodies. While automatic sync is off or
+     * paused, only what the person asked for goes, unless the person asked for [everything]. Calls may
+     * overlap: a lane already running takes the new request itself.
+     */
+    fun runMail(everything: Boolean = false) {
+        val automatic = client.synchronization.running
+        client.perform({ it.emailsRun(automatic || everything) }, quiet = true, refreshSession = false) { pass ->
+            if (pass.changed) {
+                browse()
                 client.notices.refresh()
             }
-            if (retry) syncRemote()
+            if (automatic) runDue.wait(pass.due) { runMail() }
         }
     }
 
@@ -894,7 +912,9 @@ class EmailCoordinator(private val client: ClientController, private val scope: 
             if (checkpoint != null) writes.save(core, checkpoint)
             parseUndelivered(core.emailSendJson(encodeEmailComposeInput(input)).decode())
         }, key = "email:send", quiet = true, onError = onError) { undelivered ->
-            browse(lastFolder, lastQuery, syncRemote = true)
+            browse()
+            // The Sent copy follows by itself.
+            runMail()
             onDone(undelivered)
         }
     }
@@ -927,6 +947,7 @@ class EmailCoordinator(private val client: ClientController, private val scope: 
             browse(lastFolder, lastQuery, syncRemote = false)
         }) {
             browse(lastFolder, lastQuery, syncRemote = false)
+            runMail()
             client.notices.refresh()
             detail.value()?.takeIf { it.summary.emailId == emailId }?.let { current ->
                 val summary = current.summary
@@ -962,6 +983,7 @@ class EmailCoordinator(private val client: ClientController, private val scope: 
                 }
             }
             browse(lastFolder, lastQuery, syncRemote = false)
+            runMail()
             client.notices.refresh()
             onDone(report)
         }
@@ -1120,14 +1142,16 @@ class EmailCoordinator(private val client: ClientController, private val scope: 
     }
 
     fun clear(retainDrafts: Boolean = false) {
-        retryJob?.cancel()
-        retryJob = null
+        receiveDue.cancel()
+        runDue.cancel()
         failures = 0
         if (retainDrafts) editors.suspendReads() else editors.clear()
         claimedDomains.clear()
         syncError.value = null
         syncAgain = false
-        earlyAgain = false
+        everythingAgain = false
+        pageSize = PAGE
+        moreValue.value = false
         lastFolder = "inbox"
         lastQuery = ""
         pending.value = emptyList()

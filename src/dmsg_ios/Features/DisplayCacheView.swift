@@ -37,9 +37,7 @@ struct DisplayCacheView: View {
             if failed { SettingsAction("Retry") { Task { await load() } } }
             if model.cloudAccount, let automation {
                 Section("Email") {
-                    Toggle("Automatically send queued email", isOn: setting("send", automation.send)).accessibilityIdentifier("cache.send")
-                    Toggle("Retry pending email changes", isOn: setting("replay", automation.replay)).accessibilityIdentifier("cache.replay")
-                    Toggle("Automatically clear email copies", isOn: setting("evict", automation.evict)).accessibilityIdentifier("cache.evict")
+                    Toggle("Automatically clear email copies", isOn: evict(automation.evict)).accessibilityIdentifier("cache.evict")
                 }.disabled(model.engine == nil || working || failed)
             }
         }.privateScreen().navigationTitle("Cached data").task { await load() }
@@ -49,7 +47,7 @@ struct DisplayCacheView: View {
         ByteCountFormatter.string(fromByteCount: Int64(clamping: bytes), countStyle: .binary)
     }
 
-    private func setting(_ feature: String, _ enabled: Bool) -> Binding<Bool> {
+    private func evict(_ enabled: Bool) -> Binding<Bool> {
         Binding(get: { enabled }, set: { next in
             guard let engine = model.engine, !working else { return }
             let epoch = model.epoch
@@ -57,7 +55,7 @@ struct DisplayCacheView: View {
             Task {
                 defer { working = false }
                 do {
-                    let value = try await engine.setMailAutomation(feature: feature, enabled: next)
+                    let value = try await engine.setMailAutomation(feature: "evict", enabled: next)
                     guard epoch == model.epoch, !model.concealed else { return }
                     automation = try model.decode(value)
                     await model.loadEmailCounts()

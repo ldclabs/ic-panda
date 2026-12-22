@@ -1,4 +1,5 @@
 use super::*;
+use crate::drafts::DraftSave;
 use crate::testing::{MemoryStorage, TempDir, joined_channel, unlocked};
 use std::sync::Arc;
 
@@ -65,10 +66,9 @@ async fn complete_composer_survives_restart_and_is_cleared_only_with_the_whole_b
     assert!(client.message_composers().unwrap().is_empty());
     assert!(client.channel_view(&channel).unwrap().draft.is_empty());
     client.forget_message_intent(&channel, &ids[0]).unwrap();
-    assert!(
-        !client
-            .save_stamped_composer(&channel, &draft, &stamp(1))
-            .unwrap()
+    assert_eq!(
+        client.save_stamped_composer(&channel, &draft, &stamp(1)),
+        Ok(DraftSave::Consumed)
     );
     assert_eq!(
         client
@@ -91,10 +91,9 @@ async fn complete_composer_survives_restart_and_is_cleared_only_with_the_whole_b
         ids
     );
     assert_eq!(client.channel_view(&channel).unwrap().draft, newer.text);
-    assert!(
-        !client
-            .save_stamped_composer(&channel, &draft, &stamp(1))
-            .unwrap()
+    assert_eq!(
+        client.save_stamped_composer(&channel, &draft, &stamp(1)),
+        Ok(DraftSave::Consumed)
     );
 }
 

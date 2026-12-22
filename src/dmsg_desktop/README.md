@@ -863,6 +863,15 @@ Cache events reread locally, including during payment follow-up, so they cannot
 form an entitlement-update loop. The main-process reminder reads only a saved
 membership snapshot. Settings → Files exposes encrypted cache size and clearing, including attachment copies and cloud file inventory. Vault records, messages, library files and unsynced work are retained.
 
+Reminders lists what this device still has to send under Pending (`pending/list`):
+queued mail, conflicting marks, unsent channel messages and contact rules. Mail
+shows its own entries above the message list with the same component
+(`views/pending/PendingRows.svelte`). A message without a confirmed outcome can be
+treated as sent, or stopped and removed; neither recalls it. The switches for
+sending queued mail and replaying marks are in Settings → Email, clearing mail
+copies stays with the cache. The mail list loads 100 messages at a time and keeps
+its length while the person visits another view.
+
 A lost daemon connection masks both main and approval windows. A confirmed
 same-session reconnect preserves edits; a different daemon instance or unlock
 generation remounts the views. `DAEMON_DISCONNECTED` does not enter read recovery.
