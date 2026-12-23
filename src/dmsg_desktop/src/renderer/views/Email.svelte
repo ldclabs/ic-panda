@@ -368,13 +368,14 @@
 
   const reloadLocal = single(async () => {
     if (!alive || !unlocked) return
-    const box = folder, term = query.trim(), limit = pageSize
+    const box = folder, term = query.trim(), limit = pageSize, selected = selectedId
     const current = () => alive && unlocked && folder === box && query.trim() === term
     loading = true
     error = null
     try {
       const hits = term ? await call<any[]>('email/search', { query: term, folder: box, limit: limit + 1 }) : null
-      const rows = hits ? hits.map(hit => hit.summary) : await call<any[]>('email/list', { folder: box, limit: limit + 1 })
+      // A reminder can open mail older than this page. Keep its header until it moves or is deleted.
+      const rows = hits ? hits.map(hit => hit.summary) : await call<any[]>('email/list', { folder: box, limit: limit + 1, selected: selected ?? undefined })
       if (!current()) return
       subjectSpans = new Map(hits?.map(hit => [hit.summary.email_id, hit.subject_spans ?? []]))
       hasMore = rows.length > limit
@@ -387,7 +388,7 @@
       }
       const currentRow = rows.find(row => row.email_id === detail?.summary.email_id)
       if (currentRow && detail) detail = { ...detail, summary: currentRow }
-      if (!openingLink && !rows.some(row => row.email_id === selectedId)) {
+      if (!openingLink && selectedId === selected && !rows.some(row => row.email_id === selectedId)) {
         resetThread()
         selectedId = rows[0]?.email_id ?? null
         reading = false

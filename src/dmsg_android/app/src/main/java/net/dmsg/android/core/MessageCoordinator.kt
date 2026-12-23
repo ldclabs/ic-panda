@@ -435,10 +435,13 @@ class MessageCoordinator(private val client: ClientController, private val scope
 
     private fun deliver(channel: String, ids: List<String>) = client.perform({ core ->
         for (id in ids) client.operation { core.sendMessage(channel, id, it) }
-    }, key = "message:send:" + ids.first(), serial = deliveryTurns.getOrPut(channel) { Mutex() }, onError = { if (selected == channel) load(channel, false, preserveLoaded = true) }) {
-            if (selected == channel) load(channel, false, preserveLoaded = true)
-            invalidateDirectory(); browse()
-        }
+    }, key = "message:send:" + ids.first(), serial = deliveryTurns.getOrPut(channel) { Mutex() }, onError = {
+        if (selected == channel) load(channel, false, preserveLoaded = true)
+        if (client.synchronization.running) client.currentStamp()?.let(::recover)
+    }) {
+        if (selected == channel) load(channel, false, preserveLoaded = true)
+        invalidateDirectory(); browse()
+    }
 
     internal fun restore(account: String, input: MessageDraft) {
         if (ledger.text(account, input.channel) != null) return

@@ -162,7 +162,7 @@ pub(crate) async fn inbox_run(d: Arc<Daemon>) {
                     }
                 }
             }
-            let result = d.receive_mail().await;
+            let result = d.receive_mail(&h).await;
             d.note_result("notifications/email", &result);
             if matches!(&result, Ok(report) if report["more"] == true) {
                 d.notifications.email.notify_one();

@@ -448,6 +448,31 @@ final class NotificationTests: XCTestCase {
     }
 
     @MainActor
+    func testMailReceiveOnlyRunsAllQueuesOnExplicitRefreshWhenAutomaticSyncIsOff() async throws {
+        let account = "040g2081040g2081040g"
+        let engine = await StubEmailSyncEngine.make(account: account)
+        let model = SessionModel()
+        model.installFixtures(SessionSnapshot(generation: 1, sequence: 1, state: "unlocked", account: account,
+            deviceId: "fixture-device", pendingSync: 0, conflicts: 0, approvalsWaiting: 0, fastUnlock: true,
+            loginExpiresAtMs: nil, loginRenewable: false, passkeyAvailable: false, setupPending: false, lastSyncAtMs: nil, syncError: nil),
+            items: [], engine: engine)
+        model.lifecycle = .active
+        model.manualSyncAccounts.insert(account)
+        try await model.receiveMail(engine)
+        for _ in 0..<50 {
+            if await engine.mailPasses() == [false] { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        try await model.receiveMail(engine, everything: true)
+        for _ in 0..<50 {
+            if await engine.mailPasses().count >= 2 { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        let passes = await engine.mailPasses()
+        XCTAssertEqual(passes, [false, true])
+    }
+
+    @MainActor
     func testNotificationRefreshWithPendingEmailUpdatesMessagesAndAppBadgeWithoutOpeningEmail() async throws {
         let account = "040g2081040g2081040g"
         let engine = await StubEmailSyncEngine.make(account: account)
@@ -496,6 +521,8 @@ private final class StubEmailSyncEngine: MobileEngine, @unchecked Sendable {
         var account = ""
         var synced = false
         var syncCount = 0
+        var mailPasses: [Bool] = []
+        func recordPass(_ automatic: Bool) { mailPasses.append(automatic) }
         var refreshCount = 0
         var holdNext = false
         var heldContinuation: CheckedContinuation<Void, Never>?
@@ -551,7 +578,12 @@ private final class StubEmailSyncEngine: MobileEngine, @unchecked Sendable {
         ObjectSnapshot(generation: 1, json: #"{"plans":[],"remove":[],"next_due":null}"#)
     }
 
-    override func emailsRun(automatic: Bool) async throws -> DeliveryPass { DeliveryPass(changed: false, due: nil) }
+    func mailPasses() async -> [Bool] { await state.mailPasses }
+
+    override func emailsRun(automatic: Bool) async throws -> DeliveryPass {
+        await state.recordPass(automatic)
+        return DeliveryPass(changed: false, due: nil)
+    }
 
     override func emailsSync() async throws -> ObjectSnapshot {
         let changed = await state.markSynced()

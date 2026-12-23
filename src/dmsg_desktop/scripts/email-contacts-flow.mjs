@@ -680,6 +680,22 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await go('/inbox?open=archive')
   await id('email-reader-heading').getByText('February workshop').waitFor()
   assert.equal(await id('email-folder-archive').getAttribute('aria-current'), 'page')
+  // A local refresh can push the open message beyond the first page.
+  const list = methods['email/list']
+  methods['email/list'] = params => {
+    const rows = list(params)
+    if (params.folder !== 'archive') return rows
+    const newer = Array.from({ length: 101 }, (_, i) => ({ ...rows[0], email_id: 'newer-' + i, subject: 'Newer ' + i }))
+    return [...newer, ...rows.filter(row => row.email_id === params.selected)]
+  }
+  emit('email/changed')
+  await id('email-row-newer-0').waitFor()
+  assert.equal(await id('email-row-archive').count(), 0)
+  assert.equal(latest('email/list').selected, 'archive')
+  await id('email-reader-heading').getByText('February workshop').waitFor()
+  methods['email/list'] = list
+  emit('email/changed')
+  await id('email-row-archive').waitFor()
   const frame = id('email-html-frame')
   const body = frame.contentFrame()
   const originalGet = methods['email/get']

@@ -1292,6 +1292,7 @@ impl Client {
         self.library_lock();
         self.search_cache.clear();
         self.email_index.clear();
+        self.mail = Arc::default();
         self.keys = None;
         self.resident = None;
         self.root = None;
@@ -2811,7 +2812,8 @@ impl Client {
         self.library_lock();
         self.search_cache.clear();
         self.email_index.clear();
-        self.mail.clear();
+        // A pass still finishing in the old session cannot take new requests.
+        self.mail = Arc::default();
         let signing = self.keys.as_ref().map(|k| k.signing.clone());
         if self.config.background_online && !self.is_local() {
             self.resident = signing.or(self.resident.take());

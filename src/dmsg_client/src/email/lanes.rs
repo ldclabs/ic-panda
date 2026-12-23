@@ -88,20 +88,6 @@ pub(crate) struct Lanes {
 }
 
 impl Lanes {
-    /// Nothing asked for in this session outlives it; the records do.
-    pub(crate) fn clear(&self) {
-        for lane in [
-            &self.marks,
-            &self.archive,
-            &self.delivery,
-            &self.bodies,
-            &self.index,
-        ] {
-            locked(&lane.requests).clear();
-        }
-        locked(&self.acknowledged).clear();
-    }
-
     pub(super) fn begin_page(&self) {
         locked(&self.acknowledged).clear();
     }
@@ -146,12 +132,14 @@ impl Lanes {
 /// Failures of the relay stay with their item and set [`MailPass::due`].
 pub async fn run_mail<H: Hold>(h: &H, automatic: bool) -> Result<MailPass> {
     let h = Unlocked::new(h).await?;
-    let lanes = h.with(|c| Ok(c.mail.clone())).await?;
-    if automatic {
-        for lane in [&lanes.marks, &lanes.archive, &lanes.delivery, &lanes.bodies] {
-            lane.request(ALL);
-        }
-    }
+    let lanes = h
+        .with(|c| {
+            if automatic {
+                c.request_mail_work();
+            }
+            Ok(c.mail.clone())
+        })
+        .await?;
     let run = |work| Box::pin(run_lane(&h, &lanes, work));
     let passes = futures_util::join!(
         run(Work::Marks),
@@ -166,10 +154,12 @@ pub async fn run_mail<H: Hold>(h: &H, automatic: bool) -> Result<MailPass> {
         report.changed |= pass.changed;
         report.due = sooner(report.due, pass.due);
     }
-    // Prefetched bodies may have queued header indexes after the index lane finished.
-    let index = run(Work::Index).await?;
-    report.changed |= index.changed;
-    report.due = sooner(report.due, index.due);
+    // Delivery and prefetch may have queued copies and indexes after those lanes finished.
+    let (archive, index) = futures_util::join!(run(Work::Archive), run(Work::Index));
+    for pass in [archive?, index?] {
+        report.changed |= pass.changed;
+        report.due = sooner(report.due, pass.due);
+    }
     Ok(report)
 }
 
@@ -191,14 +181,14 @@ async fn run_lane<H: Hold>(
             }
             let pass = match work {
                 Work::Marks => mutations::replay(h, &requests).await?,
-                Work::Archive => operations::archive_sent(h).await?,
+                Work::Archive => operations::archive_sent(h, &requests).await?,
                 Work::Delivery => outbox::drain(h, &requests).await?,
                 Work::Bodies => bodies::prefetch(h).await?,
                 Work::Index => operations::write_index(h).await?,
             };
             report.changed |= pass.changed;
             // A targeted follow-up only inspects named items; keep any earlier full-lane deadline.
-            report.due = if requests.automatic() || !matches!(work, Work::Marks | Work::Delivery) {
+            report.due = if requests.automatic() || matches!(work, Work::Bodies | Work::Index) {
                 pass.due
             } else {
                 sooner(report.due, pass.due)
@@ -213,6 +203,18 @@ async fn run_lane<H: Hold>(
 }
 
 impl Client {
+    /// Request a full mailbox pass in this session, even with automatic sync off.
+    pub fn request_mail_work(&self) {
+        for lane in [
+            &self.mail.marks,
+            &self.mail.archive,
+            &self.mail.delivery,
+            &self.mail.bodies,
+        ] {
+            lane.request(ALL);
+        }
+    }
+
     /// Bring waiting mail retries forward; see [`crate::sync::retry_early`].
     pub(crate) fn retry_mail_early(&self, cause: RetryCause) -> Result<()> {
         self.retry_marks_early()?;
@@ -226,6 +228,49 @@ mod tests {
     use super::*;
     use crate::email::tests::sample_email;
     use serde_json::json;
+
+    #[test]
+    fn a_locked_session_cannot_consume_the_next_sessions_requests() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        c.request_mail_work();
+        let old = c.mail.clone();
+        c.lock();
+        c.mail.delivery.request("next");
+        assert!(!old.delivery.take().named("next"));
+        let current = c.mail.delivery.take();
+        assert!(current.named("next") && !current.automatic());
+    }
+
+    #[tokio::test]
+    async fn a_requested_sent_copy_does_not_submit_unrelated_mail() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let route = format!("/v1/inboxes/{}/emails-sent", c.account().unwrap().id);
+        let [other, selected] = ["11", "22"].map(|id| id.repeat(32));
+        let key = |id: &str| format!("{}{id}", operations::EMAIL_SENT_JOB_PREFIX);
+        for id in [&other, &selected] {
+            let job = json!({"email_id":id,"root_generation":1,"ciphertext":"AA","bytes":1});
+            c.workspace
+                .put_private(c.keys().unwrap(), &key(id), &job)
+                .unwrap();
+        }
+        c.mail.archive.request(&selected);
+        let server = crate::testing::scripted_relay(
+            &mut c,
+            vec![("POST", route, Some(json!({"ok":true,"data":{}})))],
+        )
+        .await;
+        run_mail(&c.hold(), false).await.unwrap();
+        server.await.unwrap();
+        assert_eq!(
+            c.workspace
+                .store
+                .sealed_keys(operations::EMAIL_SENT_JOB_PREFIX)
+                .unwrap(),
+            [key(&other)]
+        );
+    }
 
     fn mark(ok: bool, account: &str) -> (&'static str, String, Option<serde_json::Value>) {
         let reply = if ok {
@@ -307,7 +352,7 @@ mod tests {
         c.set_mail_automation("replay", false).unwrap();
         c.queue_email_patch(&id, Some("archive"), Some(true), Some(true))
             .unwrap();
-        c.mail.clear();
+        c.mail = Arc::default();
         let mut moved = remote.clone();
         moved.summary.folder = "trash".into();
         c.observe_email_flags(&mut moved).unwrap();
@@ -377,7 +422,7 @@ mod tests {
         }
         c.queue_email_patch(&ids[0], None, Some(true), None)
             .unwrap();
-        c.mail.clear();
+        c.mail = Arc::default();
         let route = format!("/v1/inboxes/{account}/emails/mark");
         let server = crate::testing::scripted_relay(
             &mut c,

@@ -461,7 +461,7 @@ async fn submit<H: Hold>(
         }
         c.workspace.put_private(keys, name, &next)?;
         Ok((
-            refused,
+            refused || p.retry_at == 0,
             (!refused).then_some((next.retry_at, ends_pass(error))),
         ))
     })
@@ -614,6 +614,10 @@ mod tests {
                 .unwrap()
                 .unwrap();
             assert_eq!(patch.attempts, attempts);
+            if attempts == 1 {
+                assert!(pass.changed, "the first failure adds a waiting mark");
+                assert_eq!(c.email_patch_counts().unwrap(), (1, 0));
+            }
             assert_eq!(pass.due, Some(patch.retry_at));
             assert!(patch.retry_at >= started + wait);
             assert!(patch.retry_at <= now_ms() + wait);

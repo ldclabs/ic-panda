@@ -2395,7 +2395,9 @@ mod tests {
         .await;
         let hold = c.hold();
         let h = crate::hold::Unlocked::new(&hold).await.unwrap();
-        let pass = operations::archive_sent(&h).await.unwrap();
+        let pass = operations::archive_sent(&h, &lanes::Requests::all())
+            .await
+            .unwrap();
         assert!(pass.due.is_some());
         // The dropped copy was forgotten without holding back the third copy.
         let left = h
@@ -2408,7 +2410,9 @@ mod tests {
         assert_eq!(left.len(), 1);
         assert_eq!(left[0].1["email_id"], ids[0]);
         assert_eq!(left[0].1["error"], "FORBIDDEN");
-        let again = operations::archive_sent(&h).await.unwrap();
+        let again = operations::archive_sent(&h, &lanes::Requests::all())
+            .await
+            .unwrap();
         assert_eq!(again.due, pass.due);
         // The relay never sees this device's own bookkeeping.
         for body in server.await.unwrap() {
@@ -3527,6 +3531,15 @@ mod tests {
                 .unwrap()
                 .unwrap()
                 .summary]
+        );
+        let page = c.emails_list_including(None, 1, Some(&id)).unwrap();
+        assert_eq!(page.len(), 2);
+        assert_eq!(page[1].email_id, id);
+        assert_eq!(
+            c.emails_list_including(Some("inbox"), 1, Some(&id))
+                .unwrap()
+                .len(),
+            1
         );
         c.apply_email_deletion(&"54".repeat(32), false).unwrap();
         c.apply_email_deletion(&id, false).unwrap();

@@ -911,7 +911,10 @@ class EmailCoordinator(private val client: ClientController, scope: CoroutineSco
         client.perform({ core ->
             if (checkpoint != null) writes.save(core, checkpoint)
             parseUndelivered(core.emailSendJson(encodeEmailComposeInput(input)).decode())
-        }, key = "email:send", quiet = true, onError = onError) { undelivered ->
+        }, key = "email:send", quiet = true, onError = { code ->
+            if (code == "EXECUTION_UNKNOWN") runMail()
+            onError(code)
+        }) { undelivered ->
             browse()
             // The Sent copy follows by itself.
             runMail()

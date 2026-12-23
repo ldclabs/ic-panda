@@ -181,6 +181,17 @@ impl Client {
         folder: Option<&str>,
         limit: usize,
     ) -> Result<Vec<EmailMessageSummary>> {
+        self.emails_list_including(folder, limit, None)
+    }
+
+    /// As [`Self::emails_list`], appending the reader's selected header if it
+    /// still belongs to this folder but falls outside the requested page.
+    pub fn emails_list_including(
+        &self,
+        folder: Option<&str>,
+        limit: usize,
+        selected: Option<&str>,
+    ) -> Result<Vec<EmailMessageSummary>> {
         let legacy = self.legacy_headers()?;
         self.with_headers(|rows| {
             let mut found: Vec<&EmailMessageSummary> = rows
@@ -189,13 +200,17 @@ impl Client {
                 .chain(&legacy)
                 .filter(|s| folder.is_none_or(|f| s.folder == f))
                 .collect();
+            let mut extra = None;
             if limit < found.len() {
                 // Order only what is shown.
                 found.select_nth_unstable_by(limit, |a, b| by_date(a, b));
+                if let Some(id) = selected {
+                    extra = found[limit..].iter().copied().find(|s| s.email_id == id);
+                }
                 found.truncate(limit);
             }
             found.sort_unstable_by(|a, b| by_date(a, b));
-            found.into_iter().cloned().collect()
+            found.into_iter().chain(extra).cloned().collect()
         })
     }
 

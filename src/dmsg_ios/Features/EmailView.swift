@@ -1961,6 +1961,7 @@ struct EmailComposeSheet: View {
             draft.uncertain = false
             if case MobileError.Failure(let code) = error, ["EXECUTION_UNKNOWN", "RESULT_EXPIRED", "PENDING"].contains(code) {
                 draft.uncertain = true
+                if submitted { model.requestMailWork() }
             } else {
                 if case MobileError.Failure("EMAIL_SENDER_REQUIRED") = error, !fromChoices.isEmpty {
                     showCcBcc = true

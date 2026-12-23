@@ -125,17 +125,16 @@ impl MobileEngine {
         .await
     }
 
-    /// Search unlocked emails via the in-memory SearchCache (cleared immediately on lock).
+    /// Return the requested prefix of the results, including the host's lookahead row.
     pub async fn emails_search(
         &self,
         query: String,
         folder: Option<String>,
         limit: u32,
     ) -> Result<ObjectSnapshot> {
-        let cap = (limit as usize).clamp(1, 500);
         self.held_object(move |h| {
             Box::pin(async move {
-                h.with(|c| c.search_emails(&query, folder.as_deref(), cap))
+                h.with(|c| c.search_emails(&query, folder.as_deref(), limit as usize))
                     .await
             })
         })

@@ -330,23 +330,16 @@ impl Client {
             ..Default::default()
         };
         for (channel, mut rows) in channels {
-            rows.retain(|i| {
-                i.created_at.saturating_add(RECOVER_MS) > now
-                    && i.error
-                        .as_deref()
-                        .is_none_or(|code| Retry::of_code(code).automatic())
-            });
+            rows.retain(|i| i.recoverable(now));
             rows.sort_by(|a, b| a.order().cmp(&b.order()));
-            match rows.first() {
-                None => {}
-                // Later messages wait for the first one; order is what was written.
-                Some(first) if first.retry_at > now => {
-                    page.due = sooner(page.due, Some(first.retry_at));
-                }
-                Some(_) => {
-                    let ids = rows.into_iter().map(|row| row.id).collect();
-                    page.ready.push((channel, ids));
-                }
+            // Each message has its own deadline. Nothing overtakes a waiting one.
+            if let Some(index) = rows.iter().position(|row| row.retry_at > now) {
+                page.due = sooner(page.due, Some(rows[index].retry_at));
+                rows.truncate(index);
+            }
+            if !rows.is_empty() {
+                page.ready
+                    .push((channel, rows.into_iter().map(|row| row.id).collect()));
             }
         }
         Ok(page)
@@ -433,6 +426,14 @@ where
 }
 
 impl Intent {
+    fn recoverable(&self, now: u64) -> bool {
+        self.created_at.saturating_add(RECOVER_MS) > now
+            && self
+                .error
+                .as_deref()
+                .is_none_or(|code| Retry::of_code(code).automatic())
+    }
+
     fn order(&self) -> (u64, &str, u32) {
         let (batch, position) = self
             .batch
@@ -453,16 +454,32 @@ impl Intent {
 /// # Errors
 /// Preserves the intent and stable failure on an unconfirmed result.
 pub async fn send<H: Hold>(h: &H, channel: &str, id: &str) -> Result<serde_json::Value> {
-    if let Some(sent) = send_pending(h, channel, id).await? {
+    if let Some(sent) = submit(h, channel, id, false).await? {
         return Ok(sent);
     }
-    // Background recovery settled it first. That is a success, not an error;
-    // `message` is null when it is not among the recent messages of its own.
+    // Recovery may have settled it first. A discarded or unknown ID alone
+    // is not proof of a successful send.
     h.with(|c| {
-        let message = c
-            .channel_messages_before(channel, u64::MAX, LIMIT)?
+        let prefix = format!("{}{channel}:", channel::INBOX);
+        let me = c.me()?;
+        let sent = c
+            .workspace
+            .private_before::<channel::Message>(
+                c.keys()?,
+                &prefix,
+                &format!("{prefix}{:020}", u64::MAX),
+                LIMIT,
+            )?
             .into_iter()
-            .find(|message| message.message_id == id);
+            .find(|message| message.message_id == id && message.account == me)
+            .ok_or(Error::NotFound)?;
+        let seq = sent
+            .edit_of
+            .or(sent.retract)
+            .map_or(sent.seq, |target| target.seq);
+        let message = c
+            .channel_message_public(channel, seq)?
+            .ok_or(Error::NotFound)?;
         Ok(serde_json::json!({"message_id": id, "message": message}))
     })
     .await
@@ -475,14 +492,35 @@ pub async fn send_pending<H: Hold>(
     channel: &str,
     id: &str,
 ) -> Result<Option<serde_json::Value>> {
+    submit(h, channel, id, true).await
+}
+
+async fn submit<H: Hold>(
+    h: &H,
+    channel: &str,
+    id: &str,
+    automatic: bool,
+) -> Result<Option<serde_json::Value>> {
+    ensure_valid(
+        crate::channel_log::is_hash(channel) && crate::channel_log::is_hash(id),
+        "message",
+    )?;
     let Some(mut intent) = h
         .with(|c| {
-            let Some(mut intent) = c.message_intents(channel)?.into_iter().find(|i| i.id == id)
-            else {
+            let name = format!("{PREFIX}{channel}:{id}");
+            let Some(mut intent) = c.workspace.private::<Intent>(c.keys()?, &name)? else {
                 return Ok(None);
             };
+            // A foreground attempt may have finished while recovery waited for this channel.
+            if automatic {
+                let now = crate::now_ms();
+                ensure(
+                    intent.recoverable(now) && intent.retry_at <= now,
+                    Error::Pending,
+                )?;
+            }
             intent.attempted = true;
-            c.workspace.put_private(c.keys()?, &intent.key(), &intent)?;
+            c.workspace.put_private(c.keys()?, &name, &intent)?;
             Ok(Some(intent))
         })
         .await?
@@ -740,6 +778,29 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_recovery_scan_cannot_bypass_a_newer_failure() {
+        let dir = TempDir::new();
+        let mut c = unlocked(&dir.0, false, None);
+        let channel = "ab".repeat(32);
+        joined_channel(&mut c, &channel);
+        let mut row = c.queue_message(&channel, "first").unwrap();
+        assert!(
+            !c.recovery_page(row.created_at, PREFIX)
+                .unwrap()
+                .ready
+                .is_empty()
+        );
+        row.retry_at = crate::now_ms() + 60_000;
+        row.error = Some("SYNC_BUSY".into());
+        c.save_message_intent(&row).unwrap();
+        assert_eq!(
+            send_pending(&c.hold(), &channel, &row.id).await,
+            Err(Error::Pending)
+        );
+        assert_eq!(c.message_intents(&channel).unwrap(), [row]);
+    }
+
+    #[tokio::test]
     async fn a_deleted_local_intent_does_not_stop_recovery_or_reappear() {
         let dir = TempDir::new();
         let mut c = unlocked(&dir.0, false, None);
@@ -749,8 +810,22 @@ mod tests {
         c.queue_message(&channel, "next").unwrap();
         c.forget_message_intent(&channel, &id).unwrap();
         assert_eq!(send_pending(&c.hold(), &channel, &id).await.unwrap(), None);
+        assert_eq!(send(&c.hold(), &channel, &id).await, Err(Error::NotFound));
+        let message = channel::Message {
+            seq: 1,
+            account: c.me().unwrap(),
+            message_id: id.clone(),
+            ..Default::default()
+        };
+        c.workspace
+            .put_private(
+                c.keys().unwrap(),
+                &format!("{}{channel}:{:020}", channel::INBOX, message.seq),
+                &message,
+            )
+            .unwrap();
         let settled = send(&c.hold(), &channel, &id).await.unwrap();
-        assert_eq!(settled["message"], serde_json::Value::Null);
+        assert_eq!(settled["message"]["message_id"], id);
         assert_eq!(c.message_intents(&channel).unwrap().len(), 1);
     }
 
@@ -781,6 +856,36 @@ mod tests {
         let page = c.recovery_page(now, &page.next.unwrap()).unwrap();
         assert!(page.next.is_none());
         assert_eq!((&page.ready[0].0, page.ready[0].1.len()), (&last, 3));
+    }
+
+    #[test]
+    fn recovery_stops_at_the_first_waiting_message_even_mid_channel() {
+        let dir = TempDir::new();
+        let mut c = unlocked(&dir.0, false, None);
+        let channel = "a1".repeat(32);
+        joined_channel(&mut c, &channel);
+        let first = c.queue_message(&channel, "first").unwrap();
+        let mut limited = c.queue_message(&channel, "limited").unwrap();
+        let mut last = c.queue_message(&channel, "last").unwrap();
+        let now = first.created_at;
+        limited.created_at = now + 1;
+        limited.error = Some("SYNC_BUSY".into());
+        limited.retry_at = now + 60_000;
+        last.created_at = now + 2;
+        c.save_message_intent(&limited).unwrap();
+        c.save_message_intent(&last).unwrap();
+
+        let page = c.recovery_page(now + 3, PREFIX).unwrap();
+        assert_eq!(page.ready, [(channel.clone(), vec![first.id.clone()])]);
+        c.forget_message_intent(&channel, &first.id).unwrap();
+        assert_eq!(
+            c.recovery_page(now + 3, PREFIX).unwrap().due,
+            Some(limited.retry_at)
+        );
+        assert_eq!(
+            c.recovery_page(limited.retry_at, PREFIX).unwrap().ready,
+            [(channel, vec![limited.id, last.id])]
+        );
     }
 
     #[test]

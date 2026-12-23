@@ -110,7 +110,7 @@ struct MessagesView: View {
                 // New, removed, reordered and newly read conversations animate, except with Reduce Motion.
                 .motion(Motion.move, value: channels.map { "\($0.id):\($0.unread)" })
                 .refreshable {
-                    if mode == .email { await loadEmails(syncRemote: true) }
+                    if mode == .email { await synchronizeMail(everything: true) }
                     else { await model.synchronize() }
                 }
                 .scopeBar { if !barInList && !searchingAll { bars } }
@@ -174,14 +174,14 @@ struct MessagesView: View {
                     }
                 }
                 .onChange(of: model.inboxHints) { _, _ in
-                    if mode == .email { Task { await loadEmails(syncRemote: true) } }
+                    if mode == .email { Task { await synchronizeMail() } }
                 }
         } detail: { id in
             if mode == .email && selectingEmails {
                 ContentUnavailableView(selectionTitle, systemImage: "checkmark.circle")
             } else if mode == .email, let id, id.hasPrefix("email:") {
                 let emailId = String(id.dropFirst("email:".count))
-                EmailThreadView(anchor: emailId, mailbox: visibleEmails) { await loadEmails(syncRemote: false) }.id(emailId)
+                EmailThreadView(anchor: emailId, mailbox: visibleEmails) { await loadEmails() }.id(emailId)
             } else if mode == .conversations, let id, let target = ChannelSearchTarget(route: id), let channel = model.channels.first(where: { $0.id == target.channel }) {
                 ConversationView(channel: channel, at: target.sequence).id(id)
             } else if mode == .conversations, let channel = model.channels.first(where: { $0.id == id }) { ConversationView(channel: channel).id(channel.id) }
@@ -189,7 +189,7 @@ struct MessagesView: View {
             else if mode == .email { ContentUnavailableView("Select an email", systemImage: "envelope") }
             else { ContentUnavailableView("Select a channel", image: AppGlyph.channels.assetName) }
         }
-        .task(id: emailListKey) { await loadEmails(syncRemote: false) }
+        .task(id: emailListKey) { await loadEmails() }
         .onChange(of: model.route.message) { _, value in if value != nil { model.activity() } }
         .onChange(of: mode) { _, _ in query = ""; searchScope = .current; hasFileOnly = false; clearEmailSelection() }
         .onChange(of: emailFolder) { _, _ in clearEmailSelection() }
@@ -502,7 +502,7 @@ struct MessagesView: View {
                 Toggle("Paused", isOn: $showPaused)
             }
             ForEach(queued.filter { showPaused || $0.state != "paused" }) { row in
-                PendingWorkRow(item: row) { await loadEmails(syncRemote: false) }
+                PendingWorkRow(item: row) { await loadEmails() }
             }
         }
         if emailFolder == .screener, let pool = emailScreener {
@@ -514,12 +514,12 @@ struct MessagesView: View {
                 .listRowSeparator(shown.isEmpty ? .hidden : .automatic)
         }
         if emailSyncFailed {
-            SettingsLoadStatus(loading: false, failed: true) { Task { await synchronizeMail() } }
+            SettingsLoadStatus(loading: false, failed: true) { Task { await synchronizeMail(everything: true) } }
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
         }
         if current && emailFailed {
-            SettingsLoadStatus(loading: false, failed: true) { Task { await loadEmails(syncRemote: false) } }
+            SettingsLoadStatus(loading: false, failed: true) { Task { await loadEmails() } }
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
         } else if !current || loadingEmails && shown.isEmpty {
@@ -626,7 +626,7 @@ struct MessagesView: View {
                 LoadMoreRow(working: loadingEmails, trigger: emails.count) {
                     guard moreEmails, !loadingEmails else { return }
                     emailLimit += Self.emailPage
-                    await loadEmails(syncRemote: false)
+                    await loadEmails()
                 }
             }
         }
@@ -782,7 +782,7 @@ struct MessagesView: View {
             }
             let sameScope = scope.folder == emailFolder && scope.query == trimmedQuery && emailListKey.visible && selectingEmails
             reportBatchOutcome(report, sameScope: sameScope, singleMessage: singleMsg)
-            await loadEmails(syncRemote: false)
+            await loadEmails()
             await model.notifications.refresh(model)
         } catch {
             if model.epoch == scope.epoch, !model.concealed { model.report(error) }
@@ -806,7 +806,7 @@ struct MessagesView: View {
             }
             let sameScope = scope.folder == emailFolder && scope.query == trimmedQuery && emailListKey.visible && selectingEmails
             reportBatchOutcome(report, sameScope: sameScope)
-            await loadEmails(syncRemote: false)
+            await loadEmails()
             await model.notifications.refresh(model)
         } catch {
             if model.epoch == scope.epoch, !model.concealed { model.report(error) }
@@ -836,23 +836,23 @@ struct MessagesView: View {
             model.requestMailWork()
             guard model.epoch == epoch, !model.concealed else { return }
             if folder != nil, model.route.message == "email:" + item.id { model.route.message = nil }
-            await loadEmails(syncRemote: false)
+            await loadEmails()
             await model.notifications.refresh(model)
         } catch {
             if model.epoch == epoch, !model.concealed {
-                await loadEmails(syncRemote: false)
+                await loadEmails()
                 model.report(error)
             }
         }
     }
 
-    private func synchronizeMail() async {
+    private func synchronizeMail(everything: Bool = false) async {
         guard let engine = model.mailContactsEngine, mode == .email, !model.concealed else { return }
         let epoch = model.epoch
         var shouldReload = loadedEmailKey != emailListKey || emailFailed
         do {
             // Pulling to refresh runs all of the mailbox, also with automatic sync off.
-            let changed = try await model.receiveMail(engine, everything: true)
+            let changed = try await model.receiveMail(engine, everything: everything)
             guard epoch == model.epoch, mode == .email, !Task.isCancelled else { return }
             emailSyncFailed = false
             if changed { shouldReload = true }
@@ -866,12 +866,11 @@ struct MessagesView: View {
             // must not hide committed mail, even if the next sync reports no changes.
             shouldReload = true
         }
-        if shouldReload { await loadEmails(syncRemote: false) }
+        if shouldReload { await loadEmails() }
         await model.notifications.refresh(model)
     }
 
-    private func loadEmails(syncRemote: Bool) async {
-        if syncRemote { await synchronizeMail(); return }
+    private func loadEmails() async {
         let key = emailListKey
         guard key.visible, let engine = model.mailContactsEngine else { return }
         if let shown = loadedEmailKey, shown.folder != key.folder || shown.query != key.query || shown.epoch != key.epoch {
@@ -925,7 +924,7 @@ struct MessagesView: View {
         do {
             _ = try await engine.emailEmptyTrash(beforeMs: nil)
             model.notice = String(localized: "Trash emptied")
-            await loadEmails(syncRemote: false)
+            await loadEmails()
             await model.notifications.refresh(model)
         } catch {
             model.report(error)

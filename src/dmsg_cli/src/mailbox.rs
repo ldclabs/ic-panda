@@ -4,18 +4,12 @@
 use crate::daemon::Daemon;
 use dmsg_client::{
     email::{receive_mail, run_mail},
-    hold::Hold,
+    hold::{Hold, Unlocked},
     now_ms,
 };
 use dmsg_types::Result;
 use serde_json::Value;
-use std::{
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    },
-    time::Duration,
-};
+use std::{sync::Arc, time::Duration};
 use tokio::{sync::Notify, task::JoinSet};
 
 /// A pass says when the next one is due; this only covers a lost wakeup.
@@ -26,18 +20,11 @@ const SOONEST: Duration = Duration::from_millis(250);
 #[derive(Default)]
 pub(crate) struct Mailbox {
     wake: Notify,
-    everything: AtomicBool,
 }
 
 impl Mailbox {
     /// Run what the owner asked for, and the rest while automatic sync is on.
     pub(crate) fn wake(&self) {
-        self.wake.notify_one();
-    }
-
-    /// The owner refreshed the mailbox: run all of it, in either sync mode.
-    fn wake_all(&self) {
-        self.everything.store(true, Ordering::Relaxed);
         self.wake.notify_one();
     }
 }
@@ -75,11 +62,9 @@ pub(crate) async fn run(d: Arc<Daemon>) {
             due = None;
             continue;
         }
-        let everything = d.mailbox.everything.swap(false, Ordering::Relaxed);
-        let automatic = everything || d.automatic_sync();
         let d = d.clone();
         passes.spawn(async move {
-            let result = run_mail(&d.hold(), automatic).await;
+            let result = run_mail(&d.hold(), d.automatic_sync()).await;
             d.note_result("email/lanes", &result);
             let pass = result.ok()?;
             if pass.changed {
@@ -102,8 +87,8 @@ impl Daemon {
 
     /// One bounded receive pass. Views hear of what arrived, also when a later
     /// page failed; the lanes take what the messages left to do.
-    pub(crate) async fn receive_mail(&self) -> Result<Value> {
-        let result = receive_mail(&self.hold()).await;
+    pub(crate) async fn receive_mail(&self, h: &impl Hold) -> Result<Value> {
+        let result = receive_mail(h).await;
         if !matches!(&result, Ok(report) if report["changed"] != true) {
             self.emit("email/changed", Value::Null);
         }
@@ -111,11 +96,22 @@ impl Daemon {
         result
     }
 
-    /// The owner's own refresh: every page, then all lanes.
+    /// Bind every page and the request to send to the same unlocked session.
     pub(crate) async fn refresh_mail(&self) -> Result<Value> {
-        let mut report = self.receive_mail().await?;
+        let shared = self.hold();
+        let h = Unlocked::new(&shared).await?;
+        h.with(|c| {
+            c.request_mail_work();
+            Ok(())
+        })
+        .await?;
+        self.mailbox.wake();
+        let mut report = self.receive_mail(&h).await?;
         while report["more"] == true {
-            let mut next = self.receive_mail().await?;
+            let mut next = self.receive_mail(&h).await?;
+            if report["changed"] == true {
+                next["changed"] = true.into();
+            }
             for count in ["synced_incoming", "synced_sent"] {
                 next[count] = (next[count].as_u64().unwrap_or(0)
                     + report[count].as_u64().unwrap_or(0))
@@ -123,7 +119,6 @@ impl Daemon {
             }
             report = next;
         }
-        self.mailbox.wake_all();
         Ok(report)
     }
 }

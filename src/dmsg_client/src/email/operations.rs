@@ -1889,7 +1889,10 @@ async fn post_sent_meta<H: Hold>(
 
 /// Store every Sent copy the relay does not hold yet. A copy it refuses waits
 /// on its own; only a failure all of them share ends the pass.
-pub(super) async fn archive_sent<H: Hold>(h: &Unlocked<'_, H>) -> Result<MailPass> {
+pub(super) async fn archive_sent<H: Hold>(
+    h: &Unlocked<'_, H>,
+    requests: &lanes::Requests,
+) -> Result<MailPass> {
     let mut pass = MailPass::default();
     let mut cursor = Some(String::new());
     while let Some(after) = cursor {
@@ -1902,6 +1905,9 @@ pub(super) async fn archive_sent<H: Hold>(h: &Unlocked<'_, H>) -> Result<MailPas
         cursor = next;
         for (name, mut job) in rows {
             let id = &name[EMAIL_SENT_JOB_PREFIX.len()..];
+            if !requests.automatic() && !requests.named(id) {
+                continue;
+            }
             let retry_at = job[JOB_RETRY_AT].as_u64().unwrap_or(0);
             if retry_at > now_ms() {
                 pass.wait(retry_at);
@@ -3881,7 +3887,7 @@ async fn empty_folder<H: Hold>(holder: &H, before_ms: Option<u64>, sent: bool) -
     )
     .await?;
     // Consume the relay's actual deletions, including moves made on another device.
-    while receive_mail(holder).await?["more"] == true {}
+    while receive_mail(&h).await?["more"] == true {}
     Ok(result)
 }
 

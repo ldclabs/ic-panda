@@ -91,8 +91,15 @@ impl Daemon {
                 let folder = optional(params, "folder", text)?;
                 // Views ask for as many rows as they show.
                 let limit = optional(params, "limit", number::<usize>)?.unwrap_or(usize::MAX);
-                hold.with(|c| Ok(to_json(&c.emails_list(folder.as_deref(), limit)?)))
-                    .await
+                let selected = optional(params, "selected", text)?;
+                hold.with(|c| {
+                    Ok(to_json(&c.emails_list_including(
+                        folder.as_deref(),
+                        limit,
+                        selected.as_deref(),
+                    )?))
+                })
+                .await
             }
             "email/counts" => hold.with(|c| Ok(to_json(&c.email_counts()?))).await,
             "email/get" => {

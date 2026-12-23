@@ -885,38 +885,35 @@ async fn deliver<H: Hold>(h: &Unlocked<'_, H>, job: &Job) -> Result<bool> {
     }
     let any = prepared.batches.iter().any(|b| b.accepted);
     let all = prepared.batches.iter().all(|b| b.accepted);
-    let sent = h
-        .with(|c| {
-            c.workspace.store.atomic(|_| {
-                let stored = any
-                    .then(|| prepared.sent.store(c, &[], false))
-                    .transpose()?;
-                if all {
-                    c.workspace.delete_private(&format!("{JOB}{id}"))?;
-                    c.workspace.delete_private(&k)?;
-                } else if let Some(mut current) = c
-                    .workspace
-                    .private::<Job>(c.keys()?, &format!("{JOB}{id}"))?
-                {
-                    let verdict = if any { "partial_success" } else { "rejected" }.to_string();
-                    if current.state == "paused" {
-                        current.paused_from = Some(verdict);
-                    } else {
-                        current.state = verdict;
-                    }
-                    current.error = prepared.batches.iter().find_map(|b| b.rejected.clone());
-                    current.save(c)?;
+    h.with(|c| {
+        c.workspace.store.atomic(|_| {
+            if any {
+                // The archive lane owns the network write and its retry deadline.
+                prepared.sent.store(c, &[], false)?;
+            }
+            if all {
+                c.workspace.delete_private(&format!("{JOB}{id}"))?;
+                c.workspace.delete_private(&k)?;
+            } else if let Some(mut current) = c
+                .workspace
+                .private::<Job>(c.keys()?, &format!("{JOB}{id}"))?
+            {
+                let verdict = if any { "partial_success" } else { "rejected" }.to_string();
+                if current.state == "paused" {
+                    current.paused_from = Some(verdict);
                 } else {
-                    // The owner stopped asking about it while the reply was on its way.
-                    c.workspace.delete_private(&k)?;
+                    current.state = verdict;
                 }
-                Ok(stored)
-            })
+                current.error = prepared.batches.iter().find_map(|b| b.rejected.clone());
+                current.save(c)?;
+            } else {
+                // The owner stopped asking about it while the reply was on its way.
+                c.workspace.delete_private(&k)?;
+            }
+            Ok(())
         })
-        .await?;
-    if let Some(copy) = sent {
-        let _ = post_sent_meta(h, id, &copy).await;
-    }
+    })
+    .await?;
     Ok(true)
 }
 

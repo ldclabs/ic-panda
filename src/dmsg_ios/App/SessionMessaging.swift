@@ -206,7 +206,11 @@ extension SessionModel {
             guard let self else { return }
             self.contentRevision &+= 1
             if let error, let failure = error as? MobileError, case .Failure(let code) = failure, code == "DEVICE_NOT_APPROVED" { self.report(error) }
-            Task { await self.loadChannels() }
+            let retry = error != nil
+            Task {
+                if retry { await self.recoverMessages() }
+                await self.loadChannels()
+            }
         })
     }
 
@@ -416,7 +420,7 @@ extension SessionModel {
     /// Sends an interruption or a failure left open leave again, under their own
     /// IDs and in their original order per channel.
     func recoverMessages() async {
-        guard let engine else { return }
+        guard automaticSyncEnabled, unlocked, !concealed, let engine else { return }
         let current = epoch
         guard let pass = try? await coreOperation({ try await engine.recoverMessages(operation: $0) }), current == epoch else { return }
         messagesDue.wait(until: pass.due) { [weak self] in
