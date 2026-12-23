@@ -1931,9 +1931,9 @@ pub(super) async fn archive_sent<H: Hold>(h: &Unlocked<'_, H>) -> Result<MailPas
                         .await?
                     {
                         pass.wait(at);
-                    }
-                    if ends_pass(&error) {
-                        return Ok(pass);
+                        if ends_pass(&error) {
+                            return Ok(pass);
+                        }
                     }
                 }
             }

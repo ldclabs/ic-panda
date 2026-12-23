@@ -53,7 +53,9 @@ pub(crate) async fn run(d: Arc<Daemon>) {
         });
         tokio::select! {
             () = d.mailbox.wake.notified() => {}
-            () = tokio::time::sleep(wait) => {}
+            () = tokio::time::sleep(wait) => {
+                due = None;
+            }
             Some(next) = passes.join_next(), if !passes.is_empty() => {
                 if let Ok(Some(at)) = next {
                     due = Some(due.map_or(at, |old: u64| old.min(at)));
@@ -61,8 +63,8 @@ pub(crate) async fn run(d: Arc<Daemon>) {
                 continue;
             }
         }
-        due = None;
         if d.stopping() || d.local_mode().await {
+            due = None;
             continue;
         }
         let ready = d
@@ -70,6 +72,7 @@ pub(crate) async fn run(d: Arc<Daemon>) {
             .with(|c| Ok(c.session_state().unlocked_account().is_some() && !c.offline_mode()))
             .await;
         if !ready.unwrap_or(false) {
+            due = None;
             continue;
         }
         let everything = d.mailbox.everything.swap(false, Ordering::Relaxed);

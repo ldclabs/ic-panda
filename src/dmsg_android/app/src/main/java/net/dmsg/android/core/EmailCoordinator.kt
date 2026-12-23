@@ -1141,9 +1141,13 @@ class EmailCoordinator(private val client: ClientController, scope: CoroutineSco
         }
     }
 
-    fun clear(retainDrafts: Boolean = false) {
+    internal fun cancelTimers() {
         receiveDue.cancel()
         runDue.cancel()
+    }
+
+    fun clear(retainDrafts: Boolean = false) {
+        cancelTimers()
         failures = 0
         if (retainDrafts) editors.suspendReads() else editors.clear()
         claimedDomains.clear()

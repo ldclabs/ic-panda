@@ -34,12 +34,18 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
         unlocked = stamp
         sync = scope.launch {
             try {
-                withContext(Dispatchers.IO) {
-                    if (firstUnlock && running) {
+                if (firstUnlock && running) {
+                    withContext(Dispatchers.IO) {
                         try { core.retrySyncEarly(false) }
                         catch (cancelled: CancellationException) { throw cancelled }
                         catch (_: Throwable) { /* Still start the scheduler with its original deadline. */ }
                     }
+                }
+                if (running && client.accepts(stamp)) {
+                    client.messages.recover(stamp)
+                    client.email.syncRemote()
+                }
+                withContext(Dispatchers.IO) {
                     client.operation { operation -> core.runContentSync(running, object : ContentSyncObserver {
                         override fun status(status: ContentSyncStatus) { scope.launch { if (client.accepts(stamp)) mutable.value = status } }
                         override fun passed(changed: Boolean, error: String?) {
@@ -52,10 +58,6 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
             finally { core.destroy() }
         }
         val hintsCore = client.scopedHandle() ?: return
-        if (running) {
-            client.messages.recover(stamp)
-            client.email.syncRemote()
-        }
         hints = scope.launch {
             try {
                 coroutineScope {
@@ -106,15 +108,18 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
         if (!client.accepts(stamp)) return
         client.perform({ core ->
             try { if (running) core.retrySyncEarly(true) }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Throwable) { /* Still reconnect and retry what is already due. */ }
             finally {
                 core.reconnectHints()
                 if (running) core.requestContentSync()
             }
-        }, key = "sync:network", quiet = true)
-        if (!running) return
-        client.messages.recover(stamp)
-        client.email.syncRemote(early = true)
-        client.purchases.networkReturned()
+        }, key = "sync:network", quiet = true) {
+            if (!running || !client.accepts(stamp)) return@perform
+            client.messages.recover(stamp)
+            client.email.syncRemote(early = true)
+            client.purchases.networkReturned()
+        }
     }
     fun manual() {
         start()
@@ -129,6 +134,8 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
     }
     fun stop(clear: Boolean = false) {
         sync?.cancel(); hints?.cancel(); sync = null; hints = null; owner = null
+        client.email.cancelTimers()
+        client.messages.cancelTimers()
         connection.value = false
         if (clear) mutable.value = null
     }

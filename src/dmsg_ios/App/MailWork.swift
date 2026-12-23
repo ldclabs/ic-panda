@@ -19,6 +19,12 @@ import Foundation
             run()
         }
     }
+
+    func cancel() {
+        task?.cancel()
+        task = nil
+        at = nil
+    }
 }
 
 extension SessionModel {

@@ -430,6 +430,7 @@ pub(super) async fn prefetch<H: crate::hold::Hold>(
         for result in results {
             match result {
                 Ok(loaded) => pass.changed |= loaded,
+                Err(Error::Locked) => return Err(Error::Locked),
                 Err(error) if crate::retry::ends_pass(&error) => {
                     let wait = crate::retry::Retry::of(&error).delay(4);
                     pass.wait(now_ms().saturating_add(wait));

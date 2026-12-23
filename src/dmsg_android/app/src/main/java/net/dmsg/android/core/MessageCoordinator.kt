@@ -450,7 +450,8 @@ class MessageCoordinator(private val client: ClientController, private val scope
 
     fun pending(account: String) = ledger.pending(account)
     fun saved(draft: DraftLedger.Draft) = ledger.saved(draft)
-    fun suspend() { writes.values.forEach { it.cancel() }; writes.clear(); cursorJobs.values.forEach { it.cancel() }; cursorJobs.clear(); pendingCursors.clear(); pendingReads.clear(); refreshAgain = false }
+    internal fun cancelTimers() = recoverDue.cancel()
+    fun suspend() { recoverDue.cancel(); writes.values.forEach { it.cancel() }; writes.clear(); cursorJobs.values.forEach { it.cancel() }; cursorJobs.clear(); pendingCursors.clear(); pendingReads.clear(); refreshAgain = false }
     fun clear(account: String?, retainDrafts: Boolean = false) {
         suspend(); syncError.value = null; channelHits.reset(); richMatches.reset(); conversationSearch.reset(); directoryText.value = ""; directoryFilesOnly.value = false; channels.reset(); timeline.reset(); outbox.reset(); attachmentChoices.reset(); reference.reset()
         if (!retainDrafts) { account?.let(ledger::clear); mutableComposers.value = emptyMap(); readyValue.value = false; pendingQueues.clear(); selected = null }

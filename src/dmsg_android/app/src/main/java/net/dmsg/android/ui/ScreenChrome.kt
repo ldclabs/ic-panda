@@ -61,7 +61,7 @@ internal val LocalPageBar = staticCompositionLocalOf<PageBar?> { null }
 @Composable internal fun BarredPage(modifier: Modifier = Modifier, bar: @Composable () -> Unit, page: @Composable () -> Unit) {
     Layout(listOf({ Box { page() } }, { Column { bar() } }), modifier) { (pages, bars), constraints ->
         val top = bars.single().measure(constraints.copy(minWidth = constraints.maxWidth, minHeight = 0))
-        val rest = constraints.maxHeight - top.height
+        val rest = (constraints.maxHeight - top.height).coerceAtLeast(0)
         val body = pages.single().measure(constraints.copy(minWidth = constraints.maxWidth, minHeight = rest, maxHeight = rest))
         layout(constraints.maxWidth, constraints.maxHeight) {
             // Placement order is focus and reading order, so the bar still comes before the page.

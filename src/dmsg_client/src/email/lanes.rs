@@ -166,6 +166,10 @@ pub async fn run_mail<H: Hold>(h: &H, automatic: bool) -> Result<MailPass> {
         report.changed |= pass.changed;
         report.due = sooner(report.due, pass.due);
     }
+    // Prefetched bodies may have queued header indexes after the index lane finished.
+    let index = run(Work::Index).await?;
+    report.changed |= index.changed;
+    report.due = sooner(report.due, index.due);
     Ok(report)
 }
 
@@ -193,7 +197,12 @@ async fn run_lane<H: Hold>(
                 Work::Index => operations::write_index(h).await?,
             };
             report.changed |= pass.changed;
-            report.due = pass.due;
+            // A targeted follow-up only inspects named items; keep any earlier full-lane deadline.
+            report.due = if requests.automatic() || !matches!(work, Work::Marks | Work::Delivery) {
+                pass.due
+            } else {
+                sooner(report.due, pass.due)
+            };
         }
         drop(turn);
         // A request between the last look and the release still needs a pass.
@@ -285,5 +294,112 @@ mod tests {
         let mut next = remote.clone();
         c.observe_email_flags(&mut next).unwrap();
         assert_eq!(next.summary.folder, "inbox");
+    }
+
+    #[tokio::test]
+    async fn keep_remote_still_requests_remaining_read_and_star_marks() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+        let id = "44".repeat(32);
+        let remote = sample_email(&account, &id, "inbox", false);
+        c.save_cached_email(&remote).unwrap();
+        c.set_mail_automation("replay", false).unwrap();
+        c.queue_email_patch(&id, Some("archive"), Some(true), Some(true))
+            .unwrap();
+        c.mail.clear();
+        let mut moved = remote.clone();
+        moved.summary.folder = "trash".into();
+        c.observe_email_flags(&mut moved).unwrap();
+        c.save_cached_email(&moved).unwrap();
+        let issue = c.email_patch_issues().unwrap().remove(0);
+        c.resolve_mark(issue["id"].as_str().unwrap(), false)
+            .unwrap();
+        let server = crate::testing::scripted_relay(
+            &mut c,
+            vec![(
+                "POST",
+                format!("/v1/inboxes/{account}/emails/mark"),
+                Some(json!({"ok":true,"data":{}})),
+            )],
+        )
+        .await;
+        // Without automatic replay, the owner's resolution still submits read and star.
+        let pass = run_mail(&c.hold(), false).await.unwrap();
+        assert!(pass.changed);
+        server.await.unwrap();
+        assert!(
+            c.workspace
+                .store
+                .sealed_keys("email-mutation:v1:")
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[tokio::test]
+    async fn a_targeted_follow_up_keeps_an_earlier_automatic_due_time() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+
+        struct MarkSecondOnFailure<'a> {
+            inner: crate::hold::Owned<'a>,
+            second_id: String,
+            fired: AtomicBool,
+        }
+
+        impl Hold for MarkSecondOnFailure<'_> {
+            fn with<T: Send>(
+                &self,
+                step: impl FnOnce(&mut Client) -> Result<T> + Send,
+            ) -> impl std::future::Future<Output = Result<T>> + Send {
+                let second_id = self.second_id.clone();
+                let fired = &self.fired;
+                self.inner.with(move |c| {
+                    let out = step(c)?;
+                    if !fired.load(Ordering::Relaxed)
+                        && c.email_patch_counts().is_ok_and(|(waiting, _)| waiting > 0)
+                        && !fired.swap(true, Ordering::Relaxed)
+                    {
+                        c.queue_email_patch(&second_id, None, None, Some(true))?;
+                    }
+                    Ok(out)
+                })
+            }
+        }
+
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+        let ids = ["55".repeat(32), "66".repeat(32)];
+        for id in &ids {
+            c.save_cached_email(&sample_email(&account, id, "inbox", false))
+                .unwrap();
+        }
+        c.queue_email_patch(&ids[0], None, Some(true), None)
+            .unwrap();
+        c.mail.clear();
+        let route = format!("/v1/inboxes/{account}/emails/mark");
+        let server = crate::testing::scripted_relay(
+            &mut c,
+            vec![
+                (
+                    "POST",
+                    route.clone(),
+                    Some(json!({"ok":false,"error":{"code":"UNAVAILABLE","message":"down"}})),
+                ),
+                ("POST", route, Some(json!({"ok":true,"data":{}}))),
+            ],
+        )
+        .await;
+        let hold = MarkSecondOnFailure {
+            inner: c.hold(),
+            second_id: ids[1].clone(),
+            fired: AtomicBool::new(false),
+        };
+        let pass = run_mail(&hold, true).await.unwrap();
+        server.await.unwrap();
+        assert!(pass.changed);
+        assert!(pass.due.is_some());
+        assert_eq!(c.email_patch_counts().unwrap(), (1, 0));
     }
 }

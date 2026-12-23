@@ -202,7 +202,7 @@ impl Client {
                 }
                 self.save_cached_email(&item)?;
                 self.project_email_notification(now_ms(), None, before)?;
-                if retry && !p.empty() {
+                if !p.empty() {
                     self.mail.marks.request(&name);
                 }
                 Ok(())

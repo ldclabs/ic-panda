@@ -106,9 +106,17 @@ impl Client {
             "email draft",
         )?;
         let next = split(state)?;
-        if let Some((stored, previous)) = self.email_editor_checkpoint()? {
+        let head = self.editor_head()?;
+        let single = self.single_editor()?;
+        let stored = match (&head, &single) {
+            (Some(head), Some((number, _))) => Some(head.revision.max(*number)),
+            (Some(head), None) => Some(head.revision),
+            (None, Some((number, _))) => Some(*number),
+            (None, None) => None,
+        };
+        if let Some(stored) = stored {
             if stored > revision {
-                let consumed = self.editor_head()?.map_or(0, |head| head.consumed);
+                let consumed = head.map_or(0, |head| head.consumed);
                 return Ok(if revision <= consumed {
                     DraftSave::Consumed
                 } else {
@@ -116,11 +124,24 @@ impl Client {
                 });
             }
             if stored == revision {
-                ensure(split(&previous)? == next, Error::VersionConflict)?;
-                return Ok(DraftSave::Saved);
+                if let (Some(head), None) = (&head, &single) {
+                    let same = head.state == next.0
+                        && head.drafts.len() == next.1.len()
+                        && next.1.iter().all(|(key, value)| {
+                            head.drafts
+                                .get(key)
+                                .is_some_and(|(_, previous)| *previous == digest(value))
+                        });
+                    ensure(same, Error::VersionConflict)?;
+                    return Ok(DraftSave::Saved);
+                }
+                if let Some((_, previous)) = self.email_editor_checkpoint()? {
+                    ensure(split(&previous)? == next, Error::VersionConflict)?;
+                    return Ok(DraftSave::Saved);
+                }
             }
         }
-        self.write_editor(revision, next, false)?;
+        self.write_editor_from(head.unwrap_or_default(), revision, next, false)?;
         Ok(DraftSave::Saved)
     }
 
@@ -128,17 +149,18 @@ impl Client {
     /// a queued message to it. Belongs to the caller's commit.
     pub(super) fn consume_editor(&self, revision: u64, state: &Value) -> Result<()> {
         let next = revision.checked_add(1).ok_or(Error::VersionConflict)?;
-        self.write_editor(next, split(&state.to_string())?, true)
+        let old = self.editor_head()?.unwrap_or_default();
+        self.write_editor_from(old, next, split(&state.to_string())?, true)
     }
 
-    fn write_editor(
+    fn write_editor_from(
         &self,
+        old: Head,
         revision: u64,
         (state, drafts): (String, BTreeMap<String, String>),
         consumed: bool,
     ) -> Result<()> {
         let keys = self.keys()?;
-        let old = self.editor_head()?.unwrap_or_default();
         let mut head = Head {
             revision,
             consumed: if consumed { revision - 1 } else { old.consumed },

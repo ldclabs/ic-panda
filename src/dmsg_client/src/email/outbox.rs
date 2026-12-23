@@ -981,9 +981,9 @@ pub(in crate::email) async fn drain<H: Hold>(
                     .await?;
                 if let Some(at) = retry_at {
                     pass.wait(at);
-                }
-                if ends_pass(&error) {
-                    break;
+                    if ends_pass(&error) {
+                        break;
+                    }
                 }
             }
         }

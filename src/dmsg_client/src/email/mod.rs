@@ -2368,6 +2368,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_refused_sent_copy_waits_alone_and_a_dropped_one_is_forgotten() {
+        use crate::hold::Hold;
         let dir = crate::testing::TempDir::new();
         let mut c = crate::testing::unlocked(&dir.0, false, None);
         let route = format!("/v1/inboxes/{}/emails-sent", c.account().unwrap().id);
@@ -2396,19 +2397,23 @@ mod tests {
         let h = crate::hold::Unlocked::new(&hold).await.unwrap();
         let pass = operations::archive_sent(&h).await.unwrap();
         assert!(pass.due.is_some());
+        // The dropped copy was forgotten without holding back the third copy.
+        let left = h
+            .with(|c| {
+                c.workspace
+                    .readable::<serde_json::Value>(c.keys()?, operations::EMAIL_SENT_JOB_PREFIX)
+            })
+            .await
+            .unwrap();
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].1["email_id"], ids[0]);
+        assert_eq!(left[0].1["error"], "FORBIDDEN");
         let again = operations::archive_sent(&h).await.unwrap();
         assert_eq!(again.due, pass.due);
         // The relay never sees this device's own bookkeeping.
         for body in server.await.unwrap() {
             assert!(!String::from_utf8_lossy(&body).contains("retry_at"));
         }
-        let left = c
-            .workspace
-            .readable::<serde_json::Value>(c.keys().unwrap(), operations::EMAIL_SENT_JOB_PREFIX)
-            .unwrap();
-        assert_eq!(left.len(), 1);
-        assert_eq!(left[0].1["email_id"], ids[0]);
-        assert_eq!(left[0].1["error"], "FORBIDDEN");
     }
 
     #[tokio::test]

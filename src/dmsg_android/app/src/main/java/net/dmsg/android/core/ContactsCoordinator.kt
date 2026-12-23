@@ -515,11 +515,15 @@ class ContactsCoordinator(private val client: ClientController) {
     fun syncProjection() {
         client.perform({ core ->
             parseContactProjectionEnvelope(core.syncContactProjections().decode())
-        }, key = "contacts:sync-projection") { env ->
+        }, key = "contacts:sync-projection", onError = {
+            client.email.readPending()
+            client.showError(it)
+        }) { env ->
             projectionValue.value = env.projection
             pendingJobsValue.value = env.pendingJobs
             projectionFailureValue.value = env.lastError
             browse()
+            client.email.readPending()
         }
     }
 

@@ -87,6 +87,8 @@ extension SessionModel {
 
     func stopAutomaticSync(_ reason: ContentSyncEvent) {
         automaticOperation?.cancel()
+        mailDue.cancel()
+        messagesDue.cancel()
         ContentSyncLog.record(reason)
     }
 

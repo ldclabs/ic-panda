@@ -217,7 +217,11 @@ impl Daemon {
                 let _channel = self.turn(&format!("delivery:{channel}")).await;
                 let _turn = self.message_turn(Some(&message)).await;
                 bound.with(|c| self.check_editor_session(c, params)).await?;
-                return dmsg_client::outbox::send(&bound, &channel, &message).await;
+                let result = dmsg_client::outbox::send(&bound, &channel, &message).await;
+                if result.is_err() && self.automatic_sync() {
+                    self.deliveries.notify_one();
+                }
+                return result;
             }
             return h
                 .with(|c| {

@@ -298,6 +298,10 @@ final class EmailAndContactsModelsTests: XCTestCase {
         timer.wait(until: 0) { runs.append("again") }
         try await Task.sleep(for: .milliseconds(700))
         XCTAssertEqual(runs, ["due", "again"])
+        timer.wait(until: 0) { runs.append("canceled") }
+        timer.cancel()
+        try await Task.sleep(for: .milliseconds(400))
+        XCTAssertEqual(runs, ["due", "again"])
     }
 
     func testPendingWorkCarriesOnlyTheActionsTheEngineOffers() throws {
