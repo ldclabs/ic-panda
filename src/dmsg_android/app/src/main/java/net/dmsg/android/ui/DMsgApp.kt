@@ -44,9 +44,8 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun DMsgApp(client: ClientController, browser: (String) -> Unit, openLogin: (String) -> Unit, share: (File, String) -> Unit) {
-    val state by remember(client) {
-        client.state.map { it.copy(operations = emptySet()) }.distinctUntilChanged()
-    }.collectAsStateWithLifecycle(client.state.value.copy(operations = emptySet()))
+    val liveState = client.state.collectAsStateWithLifecycle()
+    val state by remember(liveState) { derivedStateOf { liveState.value.copy(operations = emptySet()) } }
     val joiningAccount by client.joiningAccount.collectAsStateWithLifecycle()
     val local = state.session?.accountKind == "local"
     val destinations = remember(local) { if (local) workspaceDestinations.filter { it.id != "messages" } else workspaceDestinations }

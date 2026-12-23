@@ -129,7 +129,7 @@ class EmailListActionsDeviceTest {
             compose.setContent {
                 val base = LocalContext.current
                 val locale = Locale.forLanguageTag(localeTag)
-                val cfg = Configuration(base.resources.configuration).apply {
+                val cfg = Configuration(LocalConfiguration.current).apply {
                     setLocales(LocaleList(locale))
                     setLayoutDirection(locale)
                     this.fontScale = fontScale

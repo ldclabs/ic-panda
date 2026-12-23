@@ -16,19 +16,17 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import net.dmsg.android.core.*
 import net.dmsg.core.MessageItem
 
 @Composable fun MessageAttachmentRow(client: ClientController, channel: String, message: MessageItem, onPreview: () -> Unit = {}) {
     val attachmentKey = remember(channel, message.sequence) { client.messageAttachments.key(channel, message.sequence) }
-    val currentState by remember(client, attachmentKey) {
-        client.messageAttachments.states.map { it[attachmentKey] }.distinctUntilChanged()
-    }.collectAsStateWithLifecycle(client.messageAttachments.states.value[attachmentKey])
+    val states = client.messageAttachments.states.collectAsStateWithLifecycle()
+    val currentState by remember(states, attachmentKey) { derivedStateOf { states.value[attachmentKey] } }
     val current = currentState
     val revision by client.messageAttachments.revision.collectAsStateWithLifecycle()
-    val epoch by remember(client) { client.state.map { it.epoch }.distinctUntilChanged() }.collectAsStateWithLifecycle(client.state.value.epoch)
+    val appState = client.state.collectAsStateWithLifecycle()
+    val epoch by remember(appState) { derivedStateOf { appState.value.epoch } }
     LaunchedEffect(channel, message.sequence, epoch, revision, message.attachmentDeleted) { client.messageAttachments.observe(channel, message) }
     DisposableEffect(channel, message.sequence) { onDispose { client.messageAttachments.release(channel, message.sequence) } }
     Column(Modifier.widthIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

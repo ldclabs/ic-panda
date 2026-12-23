@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.dmsg.android.R
 import net.dmsg.android.core.*
 import net.dmsg.android.platform.localizedNumber
@@ -68,6 +69,8 @@ import kotlinx.coroutines.flow.first
 ) {
     BackHandler { client.fullscreenPreview.close() }
     val isImagePage = session.isImagePage
+    val appState = client.state.collectAsStateWithLifecycle()
+    val isCloud by remember(appState) { derivedStateOf { appState.value.session?.accountKind != "local" } }
 
     val filtered = session.filteredItems
     val pagerState = rememberPagerState(
@@ -255,7 +258,6 @@ import kotlinx.coroutines.flow.first
                             }
                         }
 
-                        val isCloud = client.state.value.session?.accountKind != "local"
                         val activeLibraryFile = session.activeItem?.libraryFile
                         val canLinkCurrent = isCloud && activeLibraryFile != null &&
                             activeLibraryFile.size <= 100uL * 1024u * 1024u &&

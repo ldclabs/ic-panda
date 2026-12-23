@@ -25,6 +25,8 @@ import net.dmsg.android.core.Route
 import net.dmsg.android.core.valueOrNull
 import net.dmsg.android.platform.str
 import net.dmsg.android.ui.DMsgApp
+import net.dmsg.android.ui.DMsgTheme
+import net.dmsg.android.ui.ParticipantIdentity
 import net.dmsg.android.ui.fileSize
 import net.dmsg.core.DraftState
 import net.dmsg.core.MobileEngine
@@ -51,6 +53,7 @@ class WorkspaceFlowTest {
     private lateinit var stagingDirectory: File
     private var uptime = 0L
     private var uiVersion by mutableStateOf(0)
+    private var part by mutableStateOf<(@Composable () -> Unit)?>(null)
 
     @Before fun open() {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as DMsgApplication
@@ -79,7 +82,10 @@ class WorkspaceFlowTest {
             }
             client.start()
         }
-        compose.setContent { key(uiVersion) { DMsgApp(client, browser = { error("Unexpected external navigation") }, openLogin = { error("Unexpected login") }, share = { _, _ -> error("Unexpected external share") }) } }
+        compose.setContent { key(uiVersion) {
+            val only = part
+            if (only != null) only() else DMsgApp(client, browser = { error("Unexpected external navigation") }, openLogin = { error("Unexpected login") }, share = { _, _ -> error("Unexpected external share") })
+        } }
         compose.waitUntil(20_000) { client.state.value.unlocked }
         compose.runOnIdle { client.automaticSync(false); client.dark(false) }
         try { compose.waitUntil(10_000) { client.vault.listing.state.value is ReadState.Ready } }
@@ -2235,6 +2241,21 @@ class WorkspaceFlowTest {
         compose.onNodeWithText("Only this reviewed explanation").assertExists()
         compose.onNodeWithText("No message text is included.").assertExists()
         assertFalse(client.safety.report.value()!!.report.state in setOf("received", "reviewed"))
+    }
+
+    /** A verified name belongs to one account; the next account must not borrow it for even one frame. */
+    @Test fun changedParticipantNeverShowsThePreviousName() {
+        val mina = "040g2082040g2082040g"
+        val other = checkNotNull(client.state.value.session?.account)
+        runBlocking { native.seedUiChannelMembers("owner") }
+        var account by mutableStateOf(mina)
+        compose.runOnIdle { part = { DMsgTheme(false) { ParticipantIdentity(client, account) } } }
+        compose.waitUntil(10_000) { client.participants.people.value[mina]?.name == "Mina" }
+        compose.onNodeWithText("Mina").assertIsDisplayed()
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { account = other }
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithText("Mina").assertDoesNotExist()
     }
 
     @Test fun channelSettingsKeepNameDraftsAndMuteDoesNotPublishAnUnfinishedRename() {
