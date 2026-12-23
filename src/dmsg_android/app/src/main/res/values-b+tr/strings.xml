@@ -98,9 +98,7 @@
     <string name="contacts_update_pin" formatted="false">"Update pinned identity"</string>
     <string name="contacts_vcard" formatted="false">"vCard"</string>
     <string name="contacts_vcard_export" formatted="false">"Export vCard (.vcf)"</string>
-    <string name="contacts_vcard_exported" formatted="false">"Copied vCard 4.0 to clipboard."</string>
     <string name="contacts_vcard_import" formatted="false">"Import vCard"</string>
-    <string name="contacts_vcard_import_label" formatted="false">"Paste vCard 3.0 / 4.0 (.vcf) content"</string>
     <string name="contacts_vcard_title" formatted="false">"Import &amp; export vCard 4.0"</string>
     <string name="contacts_verified" formatted="false">"doğrulandı"</string>
     <string name="contacts_verified_oob" formatted="false">"I verified this contact out-of-band"</string>
@@ -114,20 +112,16 @@
     <string name="device_content_signing" formatted="false">"İçerik imzalama"</string>
     <string name="dynamic_color" formatted="false">"Dinamik renkler"</string>
     <string name="dynamic_color_detail" formatted="false">"Renkler duvar kağıdınıza uyar."</string>
-    <string name="email_active_aliases" formatted="false">"Active aliases"</string>
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
     <string name="email_add_domain" formatted="false">"Add custom domain"</string>
     <string name="email_ai_attribution_automated" formatted="false">"Otomatik gönderen"</string>
     <string name="email_ai_attribution_delegated" formatted="false">"Yetkilendirilmiş ajan"</string>
     <string name="email_alias_custom" formatted="false">"Custom"</string>
     <string name="email_alias_random" formatted="false">"Rastgele"</string>
-    <string name="email_alias_tombstone_hint" formatted="false">"Destroyed aliases are permanently tombstoned so no one can re-register them."</string>
     <string name="email_alias_tombstone_warning" formatted="false">"Destroyed aliases are permanently tombstoned and count toward your annual creation limit."</string>
     <string name="email_allowed_senders" formatted="false">"Allowed sender prefixes"</string>
     <string name="email_and_domains" formatted="false">"Email and domains"</string>
-    <string name="email_annual_creations" formatted="false">"Annual creations"</string>
     <string name="email_archive" formatted="false">"Arşiv"</string>
-    <string name="email_attachment_limit_hint" formatted="false">"Attachments up to 25 MiB inline; larger files use encrypted cloud links."</string>
     <string name="email_batch_delete_confirm_body" formatted="false">"Bu süzgeç e-postaları kalıcı olarak silinecek."</string>
     <string name="email_batch_delete_confirm_title" formatted="true">"Süzgeçteki %1$d e-posta silinsin mi?"</string>
     <string name="email_batch_partial" formatted="true">"%1$d güncellendi · %2$d başarısız"</string>
@@ -146,7 +140,6 @@
     <string name="email_cloud_link_badge" formatted="false">"Encrypted cloud link"</string>
     <string name="email_cloud_over_100mib" formatted="false">"100 MiB üzerindeki dosyalar bağlantıyla paylaşılamaz."</string>
     <string name="email_compose" formatted="false">"Compose"</string>
-    <string name="email_confirm_safety" formatted="false">"Confirm recipient identity warning"</string>
     <string name="email_continue_dns" formatted="false">"Continue to DNS records"</string>
     <string name="email_create_alias" formatted="false">"Create alias"</string>
     <string name="email_custom_domains" formatted="false">"Custom Domains (BYOD)"</string>
@@ -179,7 +172,6 @@
     <string name="email_downgrade_free_notice" formatted="false">"Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses."</string>
     <string name="email_downgrade_paid_notice" formatted="false">"Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending."</string>
     <string name="email_empty_folder" formatted="false">"No emails here"</string>
-    <string name="email_empty_folder_body" formatted="false">"Encrypted dMsg emails and screened external mail appear here."</string>
     <string name="email_empty_trash" formatted="false">"Empty Trash"</string>
     <string name="email_empty_trash_confirm_body" formatted="false">"Bu hesabın çöp kutusundaki tüm iletiler kalıcı olarak silinsin mi?"</string>
     <string name="email_empty_trash_confirm_title" formatted="false">"Empty Trash?"</string>
@@ -204,7 +196,6 @@
     <string name="email_legacy_unrecoverable_title" formatted="false">"Original outgoing body unavailable"</string>
     <string name="email_load_remote_once" formatted="false">"Load remote images once"</string>
     <string name="email_max_recipients" formatted="false">"A single email supports at most 20 recipients."</string>
-    <string name="email_mixed_external_notice" formatted="false">"External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured."</string>
     <string name="email_move_to_inbox" formatted="false">"Move to Inbox"</string>
     <string name="email_new_email" formatted="false">"New Email"</string>
     <string name="email_next" formatted="false">"Sonraki e-posta"</string>
@@ -217,8 +208,6 @@
     <string name="email_plaintext_group_confirm_action" formatted="false">"Yine de gönder"</string>
     <string name="email_plaintext_group_confirm_body" formatted="true">"Bu dış alıcıların PQMail anahtarı yok ve iletiyi uçtan uca şifreleme olmadan standart SMTP ile alacaklar: %1$s"</string>
     <string name="email_plaintext_group_confirm_title" formatted="false">"Bazı alıcılara şifresiz kopya gönderilsin mi?"</string>
-    <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
-    <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
     <string name="email_pqmail_conflict_forget_body" formatted="true">"%1$s için şifreleme anahtarı beklenmedik biçimde değişti; bu durum müdahale işareti olabilir. Yalnızca bu değişikliği başka bir kanaldan doğruladıysanız devam edin. Bu işlem yalnızca kayıtlı anahtarı kaldırır ve e-postanızı göndermez."</string>
     <string name="email_pqmail_conflict_forget_title" formatted="false">"Çakışan şifreleme anahtarı unutulsun mu?"</string>
     <string name="email_pqmail_expired_action" formatted="false">"Anahtarı unut ve standart e-posta gönder"</string>
@@ -242,7 +231,6 @@
     <string name="email_rich_text" formatted="false">"Zengin metin"</string>
     <string name="email_rotate_key" formatted="false">"Rotate email key"</string>
     <string name="email_screener" formatted="false">"Screener"</string>
-    <string name="email_screener_allow_add" formatted="false">"Allow and add contact"</string>
     <string name="email_screener_allow_once" formatted="false">"Allow once"</string>
     <string name="email_screener_block" formatted="false">"Block globally"</string>
     <string name="email_screener_hint" formatted="false">"Messages in Screener do not use your storage quota and expire after 14 days."</string>
@@ -283,7 +271,6 @@
     <string name="email_structured_parts_untrusted" formatted="false">"İleti gövdesinden ayrı tutulan güvenilmeyen makine verisi. Hiçbir yetki vermez."</string>
     <string name="email_subject" formatted="false">"Konu"</string>
     <string name="email_title" formatted="false">"E-posta"</string>
-    <string name="email_to_placeholder" formatted="false">"To (@handle, account ID, or email)"</string>
     <string name="email_trash" formatted="false">"Çöp kutusu"</string>
     <string name="email_unbind_domain" formatted="false">"Unbind domain"</string>
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
@@ -323,8 +310,6 @@
     <string name="keep_remote_mail" formatted="false">"Sunucu sürümünü koru"</string>
     <string name="language_search" formatted="false">"Dil ara"</string>
     <string name="links_created_progress" formatted="true">"%2$s öğeden %1$s tanesi oluşturuldu"</string>
-    <string name="local_password" formatted="false">"Yerel parola"</string>
-    <string name="local_password_length" formatted="false">"En az 12 karakter kullanın."</string>
     <string name="mail_alias_recipients" formatted="false">"Gizlilik takma adı kullanırken her alıcı için bir e-posta adresi girin."</string>
     <string name="mail_alias_slots_hint" formatted="false">"Duraklatılan takma adresler de sayılır. Bir takma adresi yok etmek bir yer açar ve o adresi kalıcı olarak kullanımdan kaldırır."</string>
     <string name="mail_alias_year_full" formatted="false">"Son 365 gündeki takma adres oluşturma sınırına ulaştınız. Önceki oluşturmalardan biri bu dönemin dışında kaldığında yeni bir adres oluşturabilirsiniz. Bir adresi yok etmek sınırı sıfırlamaz."</string>
@@ -361,7 +346,6 @@
     <string name="mail_reason_handle" formatted="false">"Alıcının adı artık başka bir hesabı gösteriyor. Alıcıyı kontrol edip yeniden gönderin."</string>
     <string name="mail_reason_plan" formatted="false">"Bu alıcıya teslim yöntemi değişti. İletiyi gözden geçirip yeniden gönderin."</string>
     <string name="mail_reason_reset" formatted="false">"Alıcı şifrelemesini sıfırladı. Hâlâ o kişi olduğunu doğrulayıp yeniden gönderin."</string>
-    <string name="mail_recipient_hint" formatted="false">"@kullanıcı adı veya e-posta"</string>
     <string name="mail_recipient_invalid" formatted="false">"Geçerli bir e-posta adresi, @handle veya hesap kimliği girin."</string>
     <string name="mail_recipient_key_missing" formatted="false">"Alıcı henüz bir dMsg E-posta anahtarı yayımlamadı."</string>
     <string name="mail_recipient_key_stale" formatted="false">"Alıcının alım ayarlarının güncellenmesi gerekiyor. Alıcıdan dMsg kilidini açıp eşitlemesini isteyin, ardından bu mektubu yeniden deneyin."</string>
@@ -375,7 +359,6 @@
     <string name="mail_sender_required" formatted="false">"Gönderen alanında bir giden e-posta adresi seçin veya E-posta ayarlarında bir kullanıcı adı, takma ad ya da özel alan adı yapılandırın."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
     <string name="mail_settle_sent" formatted="false">"Gönderilmiş say"</string>
-    <string name="mail_show" formatted="false">"Göster"</string>
     <string name="mail_skipped" formatted="false">"Atlananlar"</string>
     <string name="mail_smtp" formatted="false">"Gelen SMTP"</string>
     <string name="mail_smtp_pq" formatted="false">"SMTP · PQ TLS"</string>
@@ -536,7 +519,6 @@
     <string name="receive_closed" formatted="false">"Mektup alımı kapalıyken kimse yeni mektup gönderemez."</string>
     <string name="receive_free" formatted="false">"Engellemediğiniz herkes ücretsiz yazabilir."</string>
     <string name="receive_selected" formatted="false">"Yalnızca seçili hesaplar veya geçerli daveti olan kişiler yazabilir."</string>
-    <string name="repeat_local_password" formatted="false">"Yerel parolayı doğrula"</string>
     <string name="review_anyone_with_the_link" formatted="false">"Bağlantıya sahip herkes"</string>
     <string name="review_anyone_with_the_link_and_password" formatted="false">"Bağlantı ve parolaya sahip herkes"</string>
     <string name="review_receiving" formatted="false">"Alma"</string>
@@ -594,7 +576,6 @@
     <string name="text_3_checking_delivery_f91776b" formatted="false">"3 · Teslim kontrol ediliyor"</string>
     <string name="text_7_days_bd55de3" formatted="false">"7 gün"</string>
     <string name="text_a_bound_login_can_recover_uploaded_content_after_the_waiting_peri_31381f9" formatted="false">"Bağlı bir oturum açma kimliği, bekleme süresinden sonra yüklenen içeriği kurtarabilir. Yetkili bir cihaz, istenmeyen kurtarmayı zamanında iptal edebilir."</string>
-    <string name="text_a_bound_login_can_recover_uploaded_content_after_the_waiting_peri_491ba41" formatted="false">"Bağlı bir oturum açma kimliği, bekleme süresinden sonra yüklenen içeriği kurtarabilir. Yetkili bir cihaz zamanında iptal etmezse çalınan kimlik de aynısını yapabilir."</string>
     <string name="text_a_change_is_scheduled_for_the_next_term_current_benefits_remain_u_3f898e4" formatted="false">"Sonraki dönem için bir değişiklik planlandı. Mevcut haklar o zamana kadar geçerlidir."</string>
     <string name="text_a_chosen_image_stays_local_until_you_publish_published_images_are_d7df855" formatted="false">"Seçilen resim yayımlanana kadar yerelde kalır. Yayımlanan resimler herkese açıktır; bir başvuruyu kaldırmak başkalarının kopyalarını geri alamaz."</string>
     <string name="text_a_conversation_for_two_accounts_7ba9e18" formatted="false">"İki hesap için bir kanal."</string>
@@ -604,7 +585,6 @@
     <string name="text_a_field_allows_up_to_10_000_characters_da567ba" formatted="false">"Bir alan en fazla 10.000 karakter içerebilir."</string>
     <string name="text_a_full_link_and_required_password_grant_retrieval_within_these_li_323a1eb" formatted="false">"Tam bağlantı ve gerekli parola, bu sınırlar içinde dosyanın alınmasını sağlar. İptal, kaydedilmiş kopyaları silemez."</string>
     <string name="text_a_hardware_cosigner_key_stays_in_this_device_s_keystore_register_627a57d" formatted="false">"Donanım ortak imzacı anahtarı bu cihazın Keystore\'unda kalır. Açık anahtarını bir cüzdan teklifiyle kaydedin."</string>
-    <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"Mobil paket, ekler dahil 8 MiB ile sınırlıdır. Hazırlama paketi yayımlamaz; sonraki onay seçimi ve hedefi sabitler."</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"Ad veya avatar benzersiz kimlik değildir. Hesap kimliğinin tamamını karşılaştırın."</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"Daha yeni bir sürüm var. Taslağınız korunur; yeniden kaydetmeden önce sürümleri karşılaştırın."</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"Bir ICPanda DAO ürünü."</string>
@@ -680,9 +660,6 @@
     <string name="text_all_local_versions_will_be_removed_unbacked_versions_cannot_be_re_0e233a3" formatted="false">"Tüm yerel sürümler kaldırılacak. Yedeklenmemiş sürümler kurtarılamaz; mevcut bulut kopyaları kalır."</string>
     <string name="text_all_tags_b8ceb46" formatted="false">"Tüm etiketler"</string>
     <string name="text_all_types_338629e" formatted="false">"Tüm türler"</string>
-    <string name="text_allow_another_letter_5538009" formatted="false">"Başka bir mektuba izin verilsin mi?"</string>
-    <string name="text_allow_another_letter_fee59fb" formatted="false">"Başka bir mektuba izin ver"</string>
-    <string name="text_allow_ee9ea51" formatted="false">"İzin ver"</string>
     <string name="text_allow_file_access_for_five_minutes_1287878" formatted="false">"Beş dakika dosya erişimine izin ver"</string>
     <string name="text_allow_key_updates_b8aee14" formatted="false">"Anahtar güncellemelerine izin ver"</string>
     <string name="text_allow_notifications_and_the_service_category_in_android_settings_613b226" formatted="false">"Önce Android ayarlarında bildirimlere ve hizmet kategorisine izin verin."</string>
@@ -741,15 +718,12 @@
     <string name="text_approve_this_request_fac866f" formatted="false">"Bu isteği onayla"</string>
     <string name="text_approved_by_808eaa3" formatted="false">"Onaylayan:: "</string>
     <string name="text_approver_43b6413" formatted="false">"Onaylayan"</string>
-    <string name="text_archive_0f0188e" formatted="false">"Arşiv"</string>
     <string name="text_archive_conversation_c2331b7" formatted="false">"Kanalı arşivle"</string>
     <string name="text_archive_old_address_cf85f39" formatted="false">"Eski adresi arşivle"</string>
     <string name="text_archive_this_conversation_5b3cbfa" formatted="false">"Bu kanal arşivlensin mi?"</string>
     <string name="text_archived_fafdfe8" formatted="false">"Arşivlendi"</string>
-    <string name="text_archiving_does_not_allow_another_letter_receiving_a_letter_grants_245790e" formatted="false">"Arşivlemek başka bir mektuba izin vermez. Mektup almak, kasanıza veya imza anahtarlarınıza erişim vermez."</string>
     <string name="text_arrives_0071d70" formatted="false">"Ulaşan"</string>
     <string name="text_ask_an_authorized_administrator_to_approve_this_login_identity_ap_76d01ae" formatted="false">"Yetkili bir yöneticiden bu oturum açma kimliğini onaylamasını isteyin. Onay, bu telefona şifreli içeriğe otomatik erişim sağlamaz."</string>
-    <string name="text_ask_for_a_file_0e52733" formatted="false">"Dosya iste"</string>
     <string name="text_asset_b2cb743" formatted="false">"Varlık"</string>
     <string name="text_asset_precision_is_unavailable_refresh_before_entering_an_amount_be6074e" formatted="false">"Varlık hassasiyeti kullanılamıyor. Tutar girmeden önce yenileyin."</string>
     <string name="text_attach_from_files_d9fc92f" formatted="false">"Dosyalardan ekle"</string>
@@ -768,7 +742,6 @@
     <string name="text_authorize_another_device_d67d951" formatted="false">"Başka bir cihazı yetkilendirin"</string>
     <string name="text_authorize_file_access_again_to_open_these_copies_31d0586" formatted="false">"Bu kopyaları açmak için dosya erişimini yeniden yetkilendirin."</string>
     <string name="text_authorize_five_minute_file_access_a93d55d" formatted="false">"Beş dakikalık dosya erişimini yetkilendir"</string>
-    <string name="text_authorize_this_android_device_051b886" formatted="false">"Bu Android cihazını yetkilendir"</string>
     <string name="text_authorize_this_device_3a0243f" formatted="false">"Bu cihazı yetkilendir"</string>
     <string name="text_authorize_this_password_selection_48c60bf" formatted="false">"Bu parola seçimini yetkilendir"</string>
     <string name="text_authorized_devices_7cf82c6" formatted="false">"Yetkili cihazlar"</string>
@@ -780,7 +753,6 @@
     <string name="text_awaiting_approvals_94a0931" formatted="false">"Onay bekleniyor"</string>
     <string name="text_awaiting_payment_in_google_play_070c16e" formatted="false">"Google Play\'de ödeme bekleniyor"</string>
     <string name="text_back_5db5cac" formatted="false">"Geri"</string>
-    <string name="text_back_to_letters_b0f2d00" formatted="false">"Mektuplara dön"</string>
     <string name="text_back_to_replacement_d3f5aba" formatted="false">"Değiştirmeye dön"</string>
     <string name="text_back_up_selected_files_explicitly_your_local_library_is_not_uploa_0e590c9" formatted="false">"Seçili dosyaları açıkça yedekleyin. Yerel kitaplığınız otomatik yüklenmez."</string>
     <string name="text_back_up_this_version_179ee9c" formatted="false">"Bu sürüm yedeklensin mi?"</string>
@@ -808,7 +780,6 @@
     <string name="text_biometrics_only_eaa354b" formatted="false">"Yalnızca biyometri"</string>
     <string name="text_biometrics_only_for_copies_b141ee5" formatted="false">"Kopyalar için yalnızca biyometri"</string>
     <string name="text_block_account_11bc76b" formatted="false">"Hesabı engelle"</string>
-    <string name="text_block_sender_021b756" formatted="false">"Göndereni engelle"</string>
     <string name="text_block_this_account_c023ae0" formatted="false">"Bu hesap engellensin mi?"</string>
     <string name="text_blocked_accounts_c7f6322" formatted="false">"Engellenen hesaplar"</string>
     <string name="text_blocked_senders_are_hidden_on_this_device_after_online_synchroniz_34bdd62" formatted="false">"Engellenen gönderenler bu cihazda gizlenir. Çevrimiçi eşitlemeden sonra engeller yeni doğrudan iletişimi ve davetleri önler. Mevcut paylaşılan kopyalar geri alınamaz."</string>
@@ -857,13 +828,10 @@
     <string name="text_check_authorization_039f8a2" formatted="false">"Yetkilendirmeyi kontrol edin"</string>
     <string name="text_check_candidates_again_b760fe5" formatted="false">"Adayları yeniden kontrol et"</string>
     <string name="text_check_deletion_status_32d09ee" formatted="false">"Silme durumunu kontrol edin"</string>
-    <string name="text_check_delivery_status_4b7ae8e" formatted="false">"Teslimatı kontrol et"</string>
-    <string name="text_check_delivery_status_527563c" formatted="false">"Teslimatı kontrol et"</string>
     <string name="text_check_field_lengths_and_use_named_https_links_a6e7f91" formatted="false">"Alan uzunluklarını kontrol edin ve adlandırılmış HTTPS bağlantıları kullanın."</string>
     <string name="text_check_key_handover_29f115f" formatted="false">"Anahtar devrini kontrol et"</string>
     <string name="text_check_key_update_4fc68c6" formatted="false">"Anahtar güncellemesini kontrol et"</string>
     <string name="text_check_native_addresses_6942295" formatted="false">"Yerel zincir adreslerini kontrol et"</string>
-    <string name="text_check_original_import_result_23a1ea7" formatted="false">"Asıl içe aktarma sonucunu kontrol et"</string>
     <string name="text_check_original_result_30dd950" formatted="false">"Özgün sonucu denetle"</string>
     <string name="text_check_project_references_and_copies_already_delivered_025d0fd" formatted="false">"Proje başvurularını ve teslim edilmiş kopyaları kontrol edin."</string>
     <string name="text_check_request_be49fc6" formatted="false">"İsteği kontrol et"</string>
@@ -882,7 +850,6 @@
     <string name="text_choose_a_file_3703fda" formatted="false">"Dosyaları seç"</string>
     <string name="text_choose_a_folder_or_use_received_files_title_name_4a3845e" formatted="false">"Bir klasör seçin veya Alınan dosyalar / başlık / ad yolunu kullanın."</string>
     <string name="text_choose_a_known_account_1bb184d" formatted="false">"Bilinen bir hesap seç"</string>
-    <string name="text_choose_a_password_972ff98" formatted="false">"Parola seç"</string>
     <string name="text_choose_a_screenshot_bf4fbfd" formatted="false">"Ekran görüntüsü seç"</string>
     <string name="text_choose_a_secret_2ceded8" formatted="false">"Bir sır seç"</string>
     <string name="text_choose_account_58cfffa" formatted="false">"Hesap seç"</string>
@@ -899,15 +866,11 @@
     <string name="text_choose_the_exact_content_of_this_independent_snapshot_editing_the_a26f334" formatted="false">"Bu bağımsız anlık görüntünün tam içeriğini seçin. Kaynağı düzenlemek teslim edilen kopyaları değiştirmez."</string>
     <string name="text_choose_up_to_10_immutable_file_copies_100_mib_each_and_200_mib_to_b0b24f1" formatted="false">"Her biri 100 MiB, toplam 200 MiB olan en fazla 10 değişmez dosya kopyası seçin. Kopyalar 24 saat sonra sona erer ve sonraki düzenlemeleri izlemez. Diğer uygulamalar okudukları adları ve baytları tutabilir; dMsg bunları geri alamaz."</string>
     <string name="text_choose_up_to_10_local_files_each_no_larger_than_100_mib_for_messa_462e2bd" formatted="false">"Mesajlar için her biri en fazla 100 MiB olan 10 yerel dosyaya kadar seçin."</string>
-    <string name="text_choose_up_to_50_logins_each_use_requires_independent_system_authe_473915d" formatted="false">"En fazla 50 oturum açma kaydı seçin. Her kullanım bağımsız sistem doğrulaması gerektirir. dMsg açık ve kilidi kaldırılmışken seçili öğeler değişiklikleri izler; kopyalar 24 saat sonra sona erer. Aşağıdaki değişiklikler kopyaları güncellediğinizde uygulanır."</string>
     <string name="text_choose_who_may_send_you_free_letters_existing_blocks_invitations_b203311" formatted="false">"Size kimlerin ücretsiz mektup gönderebileceğini seçin. Mevcut engellemeler, davetler ve gelen kutusu kapasitesi korunur. Bu işlem kanal üyeliklerini değiştirmez."</string>
-    <string name="text_clear_a390bf3" formatted="false">"Temizle"</string>
     <string name="text_clear_cached_data_70df391" formatted="false">"Önbelleği temizle"</string>
     <string name="text_clear_cf745bc" formatted="false">"Temizle"</string>
     <string name="text_clear_display_copies_a1c040d" formatted="false">"Görüntüleme kopyaları temizlensin mi?"</string>
-    <string name="text_clear_ended_reminder_history_9d42924" formatted="false">"Sona eren hatırlatıcı geçmişi temizlensin mi?"</string>
     <string name="text_clear_filters_5ea61be" formatted="false">"Filtreleri temizle"</string>
-    <string name="text_clear_recent_history_d9e41d3" formatted="false">"Son geçmişi temizle"</string>
     <string name="text_clear_saved_value_1df3dd1" formatted="false">"Kayıtlı değeri temizle"</string>
     <string name="text_clear_search_3f4dec6" formatted="false">"Aramayı temizle"</string>
     <string name="text_clear_selection_66ecd44" formatted="false">"Seçimi temizle"</string>
@@ -931,7 +894,6 @@
     <string name="text_compare_all_plans_a6fbd12" formatted="false">"Tüm planları karşılaştır"</string>
     <string name="text_compare_versions_9f9b2e0" formatted="false">"Sürümleri karşılaştır"</string>
     <string name="text_compare_with_current_33863ce" formatted="false">"Geçerli sürümle karşılaştır"</string>
-    <string name="text_complete_file_verified_63c564b" formatted="false">"Dosyanın tamamı doğrulandı"</string>
     <string name="text_complete_image_to_publish_76c85fa" formatted="false">"Yayımlanacak tam resim"</string>
     <string name="text_complete_recovery_7f77126" formatted="false">"Kurtarmayı tamamla"</string>
     <string name="text_complete_the_wallet_approvals_then_generate_a_fresh_replacement_r_d0f4549" formatted="false">"Cüzdan onaylarını tamamlayın, ardından yeni cihazda yeni bir değiştirme isteği oluşturun."</string>
@@ -955,7 +917,6 @@
     <string name="text_connected_app_request_baf5966" formatted="false">"Bağlı uygulama isteği"</string>
     <string name="text_connected_browsers_e404840" formatted="false">"Bağlı tarayıcılar"</string>
     <string name="text_connection_needs_attention_41c07bb" formatted="false">"Bağlantı ilgilenmenizi gerektiriyor"</string>
-    <string name="text_contact_invitation_optional_37ca036" formatted="false">"İletişim daveti (isteğe bağlı)"</string>
     <string name="text_contact_support_70c3b08" formatted="false">"Desteğe başvurun"</string>
     <string name="text_content_root_state_71fd133" formatted="false">"İçerik kökü durumu: "</string>
     <string name="text_continue_adding_this_passkey_ed43cf3" formatted="false">"Bu geçiş anahtarını eklemeye devam et"</string>
@@ -967,7 +928,6 @@
     <string name="text_continue_original_creations_4e7384c" formatted="false">"Asıl oluşturma işlemlerine devam et"</string>
     <string name="text_continue_original_invitation_b67cddf" formatted="false">"Asıl davete devam et"</string>
     <string name="text_continue_registration_or_binding_e6a67ca" formatted="false">"Kayda veya bağlamaya devam et"</string>
-    <string name="text_continue_the_original_import_destination_d8d7ad5" formatted="false">"Asıl içe aktarma hedefine devam et · "</string>
     <string name="text_continue_the_reviewed_move_428f83b" formatted="false">"İncelenen taşımaya devam edilsin mi?"</string>
     <string name="text_continue_the_saved_attempt_without_creating_another_passkey_18a36a6" formatted="false">"Başka geçiş anahtarı oluşturmadan kayıtlı denemeye devam edin."</string>
     <string name="text_continue_this_creation_to_check_its_original_result_or_finish_the_8bbb036" formatted="false">"Asıl sonucu kontrol etmek veya aynı bağlantıyı tamamlamak için bu oluşturma işlemine devam edin. Seçilen sürüm ve sınırlar sabit kalır."</string>
@@ -984,18 +944,14 @@
     <string name="text_conversation_name_428c56e" formatted="false">"Kanal adı"</string>
     <string name="text_conversation_settings_f07a685" formatted="false">"Kanal ayarları"</string>
     <string name="text_conversations_23a085e" formatted="false">"Kanallar"</string>
-    <string name="text_coordinate_with_other_devices_c33e88f" formatted="false">"Diğer cihazlarla koordine et"</string>
     <string name="text_copied_workspace_device_authorization_required_b552490" formatted="false">"Kopyalanmış çalışma alanı · cihaz yetkisi gerekli"</string>
     <string name="text_copies_already_read_or_saved_cannot_be_recalled_0717a55" formatted="false">"Okunmuş veya kaydedilmiş kopyalar geri alınamaz."</string>
     <string name="text_copies_expired_f75331e" formatted="false">"Kopyaların süresi doldu"</string>
     <string name="text_copy_account_id_7bcff24" formatted="false">"Hesap kimliğini kopyala"</string>
-    <string name="text_copy_account_id_faa481e" formatted="false">"Hesap kimliğini kopyala"</string>
     <string name="text_copy_conversation_id_0defedf" formatted="false">"Kanal kimliğini kopyala"</string>
     <string name="text_copy_d6e9651" formatted="false">"Kopyala"</string>
     <string name="text_copy_device_id_70ef1a5" formatted="false">"Cihaz kimliğini kopyala"</string>
     <string name="text_copy_device_request_7bde6dd" formatted="false">"Cihaz isteğini kopyala"</string>
-    <string name="text_copy_displayed_text_1254da5" formatted="false">"Görüntülenen metni kopyala"</string>
-    <string name="text_copy_enrollment_request_d04fb33" formatted="false">"Kayıt isteğini kopyala"</string>
     <string name="text_copy_identity_f95ea28" formatted="false">"Kimliği kopyala"</string>
     <string name="text_copy_invitation_6a08c36" formatted="false">"Daveti kopyala"</string>
     <string name="text_copy_link_8e702f5" formatted="false">"Bağlantıyı kopyala"</string>
@@ -1033,7 +989,6 @@
     <string name="text_create_transfer_proposal_b198142" formatted="false">"Transfer teklifi oluştur"</string>
     <string name="text_create_your_encrypted_workspace_to_start_saving_passwords_notes_a_4982122" formatted="false">"Şifreleri, notları ve dosyaları kaydetmeye başlamak için şifrelenmiş çalışma alanınızı oluşturun."</string>
     <string name="text_created_36ba304" formatted="false">"Oluşturulma"</string>
-    <string name="text_created_ae8a09c" formatted="false">"Oluşturulma · "</string>
     <string name="text_created_on_new_device_a77d6d9" formatted="false">"Yeni cihazda oluşturuldu"</string>
     <string name="text_creating_links_requires_plus_or_above_you_can_still_read_save_and_e4a97b9" formatted="false">"Bağlantı oluşturmak Plus veya üzerini gerektirir. Önceden alınan dosyaları yine okuyabilir, kaydedebilir ve silebilirsiniz."</string>
     <string name="text_credential_expired_ee251a7" formatted="false">"Kimlik bilgisinin süresi doldu"</string>
@@ -1083,7 +1038,6 @@
     <string name="text_deletion_needs_checking_4b9bcd2" formatted="false">"Silme kontrol edilmeli"</string>
     <string name="text_deliver_a_secret_snapshot_8075fa5" formatted="false">"Gizli anlık görüntü teslim et"</string>
     <string name="text_deliver_an_independent_snapshot_of_this_exact_selection_9c08d03" formatted="false">"Bu seçimin bağımsız anlık görüntüsünü teslim edin."</string>
-    <string name="text_delivered_for_review_the_device_is_not_authorized_yet_5bae486" formatted="false">"İnceleme için teslim edildi. Cihaz henüz yetkili değil."</string>
     <string name="text_delivered_google_play_confirmation_is_still_being_checked_c7ef66e" formatted="false">"Haklar teslim edildi; Google Play onayı hâlâ kontrol ediliyor."</string>
     <string name="text_delivery_report_29f483d" formatted="false">"Teslim raporu"</string>
     <string name="text_dependencies_on_this_device_2c15aef" formatted="false">"Bu cihazdaki bağımlılıklar"</string>
@@ -1094,7 +1048,6 @@
     <string name="text_desktop_file_mapping_needs_review_8184e33" formatted="false">"Masaüstü dosya eşlemesinin incelenmesi gerekiyor"</string>
     <string name="text_desktop_local_requests_stay_on_that_desktop_only_requests_availab_7e3389e" formatted="false">"Masaüstüne yerel istekler o masaüstünde kalır. Burada yalnızca bu cihaza açık istekler görünür."</string>
     <string name="text_destination_63c1289" formatted="false">"Hedef"</string>
-    <string name="text_destination_646099e" formatted="false">"Hedef · "</string>
     <string name="text_destination_843a557" formatted="false">"Hedef · "</string>
     <string name="text_destination_channel_d035e1e" formatted="false">"Hedef kanal"</string>
     <string name="text_destination_folder_2f893c8" formatted="false">"Hedef klasör · "</string>
@@ -1119,10 +1072,8 @@
     <string name="text_discard_form_changes_04819d8" formatted="false">"Form değişikliklerini at"</string>
     <string name="text_discard_if_not_yet_signed_7c61b1f" formatted="false">"Henüz imzalanmadıysa at"</string>
     <string name="text_discard_staged_copy_5a040f7" formatted="false">"Hazırlanan kopyayı sil"</string>
-    <string name="text_discard_this_draft_ddde861" formatted="false">"Değişiklikler silinsin mi?"</string>
     <string name="text_discard_this_form_1a5950c" formatted="false">"Bu form atılsın mı?"</string>
     <string name="text_discard_this_link_draft_2c4e5e6" formatted="false">"Bu bağlantı taslağı atılsın mı?"</string>
-    <string name="text_discard_this_staged_copy_db153d3" formatted="false">"Hazırlanan bu kopya silinsin mi?"</string>
     <string name="text_discard_this_unpublished_draft_ee0769a" formatted="false">"Bu yayımlanmamış taslak atılsın mı?"</string>
     <string name="text_discard_unpublished_draft_8dbb0b0" formatted="false">"Yayımlanmamış taslağı at"</string>
     <string name="text_discovery_could_not_find_the_other_device_enter_its_displayed_add_0504a42" formatted="false">"Diğer cihaz bulunamadı. Görüntülenen adresini girin veya sistem ayarlarında yerel ağ erişimini kontrol edin."</string>
@@ -1133,11 +1084,9 @@
     <string name="text_dismiss_this_observation_7571b06" formatted="false">"Bu gözlem reddedilsin mi?"</string>
     <string name="text_dismissed_on_this_device_5babd55" formatted="false">"Bu cihazda kapatıldı"</string>
     <string name="text_dmsg_file_copies_588b452" formatted="false">"dMsg dosya kopyaları"</string>
-    <string name="text_dmsg_verifies_the_installed_app_before_sharing_a_password_only_lo_38ddeeb" formatted="false">"dMsg, parola paylaşmadan önce yüklü uygulamayı doğrular. Yalnızca önceden seçtiğiniz oturum açma kayıtları kullanılabilir."</string>
     <string name="text_done_9ffd599" formatted="false">"Bitti"</string>
     <string name="text_done_c5272e0" formatted="false">"Bitti"</string>
     <string name="text_done_selecting_7faa60b" formatted="false">"Seçimi tamamla"</string>
-    <string name="text_download_and_save_to_files_0a5a7b5" formatted="false">"İndir ve Dosyalara kaydet"</string>
     <string name="text_download_and_verify_a_version_before_adding_it_to_a_snapshot_9f4d1d7" formatted="false">"Bir sürümü anlık görüntüye eklemeden önce indirip doğrulayın."</string>
     <string name="text_download_ciphertext_in_background_bd6e2c4" formatted="false">"Şifreli veriyi arka planda indir"</string>
     <string name="text_download_limit_reached_56d3e8b" formatted="false">"İndirme sınırına ulaşıldı"</string>
@@ -1151,7 +1100,6 @@
     <string name="text_downloads_allowed_1eb18d0" formatted="false">"İzin verilen indirme · "</string>
     <string name="text_downloads_allowed_c461d5b" formatted="false">"İzin verilen indirme"</string>
     <string name="text_draft_4a4143d" formatted="false">"Taslak: "</string>
-    <string name="text_draft_ce89527" formatted="false">"Taslak"</string>
     <string name="text_drafts_14a9642" formatted="false">"Taslak"</string>
     <string name="text_due_051e317" formatted="false">"Son tarih · "</string>
     <string name="text_each_account_needs_its_own_consent_000863e" formatted="false">"Her hesap için ayrı rıza gerekir."</string>
@@ -1175,7 +1123,6 @@
     <string name="text_encrypted_backup_2ad5848" formatted="false">"Şifreli yedekleme"</string>
     <string name="text_encrypted_backup_download_9382fee" formatted="false">"Şifreli yedek indirme"</string>
     <string name="text_encrypted_backup_upload_5b29d9b" formatted="false">"Şifreli yedek yükleme"</string>
-    <string name="text_encrypted_cloud_copies_9caa6c8" formatted="false">"Şifreli bulut kopyaları"</string>
     <string name="text_encrypted_content_stays_on_this_device_saved_login_and_quick_unlo_40bc13b" formatted="false">"Şifreli içerik bu cihazda kalır. Kayıtlı oturum açma ve hızlı kilit açma kaldırılır."</string>
     <string name="text_encrypted_conversation_9f9e912" formatted="false">"Şifreli kanal"</string>
     <string name="text_encrypted_draft_on_this_device_52e89e4" formatted="false">"Bu cihazdaki şifreli taslak"</string>
@@ -1188,7 +1135,6 @@
     <string name="text_encrypting_the_shared_items_dcc2984" formatted="false">"Paylaşılan öğeler şifreleniyor…"</string>
     <string name="text_end_file_access_now_8128a6e" formatted="false">"Dosya erişimini şimdi bitir"</string>
     <string name="text_enroll_a_strong_biometric_in_android_settings_before_using_this_p_83623a6" formatted="false">"Bu politikayı kullanmadan önce Android Ayarları\'nda güçlü biyometri kaydedin."</string>
-    <string name="text_enrollment_request_7039197" formatted="false">"Kayıt isteği"</string>
     <string name="text_enrolls_the_new_device_and_rotates_the_content_root_c3f52e2" formatted="false">"Yeni cihazı kaydeder ve içerik kökünü döndürür."</string>
     <string name="text_enter_a_setup_key_or_otpauth_url_b3809f4" formatted="false">"Kurulum anahtarını veya otpauth URL’sini girin."</string>
     <string name="text_enter_a_title_of_up_to_200_characters_6c1167a" formatted="false">"En fazla 200 karakterlik başlık girin."</string>
@@ -1253,8 +1199,6 @@
     <string name="text_freeze_wallet_b3bf77c" formatted="false">"Cüzdanı dondur"</string>
     <string name="text_from_6fe638c" formatted="false">"Başlangıç · "</string>
     <string name="text_from_block_d9a486e" formatted="false">"Başlangıç bloğu: "</string>
-    <string name="text_from_c08793d" formatted="false">"Başlangıç"</string>
-    <string name="text_from_your_conversations_and_letters_on_this_device_211a5ed" formatted="false">"Bu cihazdaki kanallarınızdan ve mektuplarınızdan."</string>
     <string name="text_frozen_427478b" formatted="false">"Donduruldu"</string>
     <string name="text_future_messages_wait_for_new_keys_this_does_not_erase_content_alr_4e7c4a7" formatted="false">"Gelecek mesajlar yeni anahtarları bekler. Bu, teslim edilmiş içeriği silmez."</string>
     <string name="text_generate_again_c8b3202" formatted="false">"Yeniden üret"</string>
@@ -1302,7 +1246,6 @@
     <string name="text_import_a_secret_snapshot_726c5c9" formatted="false">"Gizli anlık görüntüyü içe aktar"</string>
     <string name="text_import_account_2335d8d" formatted="false">"Hesabı içe aktar"</string>
     <string name="text_import_an_unencrypted_1password_bitwarden_or_browser_password_exp_4f960de" formatted="false">"1Password, Bitwarden veya tarayıcıdan şifrelenmemiş parola dışa aktarımını alın. Yalnızca seçili kayıtlar eklenir; kaynak bu cihazda kalır."</string>
-    <string name="text_import_creates_independent_items_attachments_stay_on_this_device_fe5265b" formatted="false">"İçe aktarma bağımsız öğeler oluşturur. Ekler bu cihazda kalır ve seçilen klasörün erişim izinlerini devralır. Hiçbir şey otomatik seçilmez."</string>
     <string name="text_import_destination_4146867" formatted="false">"İçe aktarma hedefi"</string>
     <string name="text_import_file_library_a7b7ac3" formatted="false">"Dosya kitaplığını içe aktar"</string>
     <string name="text_import_files_2fd22c6" formatted="false">"Dosyaları içe aktar"</string>
@@ -1312,7 +1255,6 @@
     <string name="text_import_secret_package_51433fa" formatted="false">"Gizli paketi içe aktar"</string>
     <string name="text_import_selected_records_1f3e87e" formatted="false">"Seçilen kayıtları içe aktar"</string>
     <string name="text_import_signature_packet_76bdd76" formatted="false">"İmza paketini içe aktar"</string>
-    <string name="text_import_this_shared_copy_38939c9" formatted="false">"Bu paylaşılan kopya içe aktarılsın mı?"</string>
     <string name="text_imported_attachments_stay_on_this_device_and_inherit_this_folder_d1a4fc8" formatted="false">"İçe alınan ekler bu cihazda kalır ve bu klasörün erişim izinlerini devralır."</string>
     <string name="text_imported_copies_3c1c692" formatted="false">"İçe alınan kopyalar"</string>
     <string name="text_imported_on_this_device_3a765bd" formatted="false">"Bu cihazda içe aktarıldı"</string>
@@ -1326,7 +1268,6 @@
     <string name="text_in_the_file_trash_21810a4" formatted="false">"Dosya çöp kutusunda"</string>
     <string name="text_in_trash_3b5e1bf" formatted="false">"Çöp Kutusunda"</string>
     <string name="text_inbox_2cd8ee3" formatted="false">"Gelen kutusu"</string>
-    <string name="text_inbox_8460020" formatted="false">"Gelen kutusu"</string>
     <string name="text_inbox_capacity_e9297a7" formatted="false">"Gelen kutusu kapasitesi · "</string>
     <string name="text_include_notes_bab8a75" formatted="false">"Notları dahil et"</string>
     <string name="text_include_this_message_s_text_359f600" formatted="false">"Bu mesajın metnini ekle"</string>
@@ -1349,7 +1290,6 @@
     <string name="text_invite_an_account_96d0472" formatted="false">"Hesap davet et"</string>
     <string name="text_invite_another_account_67d5fa8" formatted="false">"Başka hesap davet et"</string>
     <string name="text_invite_member_70798d4" formatted="false">"Üyeyi davet et"</string>
-    <string name="text_invite_to_a_conversation_e66d6f9" formatted="false">"Kanala davet et"</string>
     <string name="text_issued_credentials_0417e9e" formatted="false">"Verilen kimlik bilgileri"</string>
     <string name="text_it_stays_in_this_unlocked_session_until_saved_or_locked_24805d7" formatted="false">"Kaydedilene veya kilitlenene kadar bu açık oturumda kalır."</string>
     <string name="text_it_will_be_trusted_to_identify_websites_for_your_selected_passwor_1858444" formatted="false">"Seçili parolalarınızın web sitelerini tanımlamak için ona güvenilecektir."</string>
@@ -1363,7 +1303,6 @@
     <string name="text_join_an_existing_account_cc7175b" formatted="false">"Mevcut bir hesaba katılın"</string>
     <string name="text_join_an_existing_wallet_88a36c6" formatted="false">"Mevcut bir cüzdana katılın"</string>
     <string name="text_join_conversation_2b8512c" formatted="false">"Kanala katıl"</string>
-    <string name="text_join_with_an_invitation_d50f262" formatted="false">"Davetle katıl"</string>
     <string name="text_joined_at_key_epoch_0f80f11" formatted="false">"Katılınan anahtar dönemi: "</string>
     <string name="text_keep_an_authorized_device_you_can_unlock_recovering_a_login_alone_11b8c07" formatted="false">"Kilidini açabildiğiniz yetkili bir cihaz bulundurun. Bu politika kapalıyken yalnızca oturum açmayı kurtarmak şifreli içeriği kurtarmaz."</string>
     <string name="text_keep_an_authorized_device_you_can_unlock_recovering_your_login_al_88630e3" formatted="false">"Kilidini açabildiğiniz yetkili bir cihaz bulundurun. Yalnızca oturum açmayı kurtarmak şifreli içeriği geri getirmez."</string>
@@ -1400,8 +1339,6 @@
     <string name="text_last_successful_sync_de178f0" formatted="false">"Son başarılı eşitleme"</string>
     <string name="text_last_verified_92b1841" formatted="false">"Son doğrulama · "</string>
     <string name="text_last_verified_name_921b2a4" formatted="false">"Son doğrulanmış ad"</string>
-    <string name="text_last_verified_unread_count_9ef32ef" formatted="false">"Son doğrulanan okunmamış sayısı: "</string>
-    <string name="text_launcher_badges_38c041f" formatted="false">"Başlatıcı rozetleri"</string>
     <string name="text_leave_conversation_fc5eb24" formatted="false">"Kanaldan ayrıl"</string>
     <string name="text_leave_empty_to_keep_existing_value_d1cba32" formatted="false">"Mevcut değeri korumak için boş bırakın"</string>
     <string name="text_leave_file_library_behind_d01a572" formatted="false">"Dosya kitaplığını geride bırak"</string>
@@ -1451,11 +1388,7 @@
     <string name="text_manage_personal_or_shared_assets_with_the_wallet_s_approval_and_d_851a18f" formatted="false">"Kişisel veya ortak varlıkları cüzdanın onay ve cihaz ortak imza kurallarıyla yönetin."</string>
     <string name="text_manage_this_subscription_in_the_apple_account_that_purchased_it_d_7deb40b" formatted="false">"Bu aboneliği satın alan Apple hesabından yönetin. dMsg\'yi silmek yenilemeyi iptal etmez."</string>
     <string name="text_managed_by_dmsg_35b3681" formatted="false">"dMsg tarafından yönetiliyor"</string>
-    <string name="text_mark_all_reminders_read_9114c6d" formatted="false">"Tüm hatırlatıcılar okundu işaretlensin mi?"</string>
     <string name="text_mark_as_read_008b048" formatted="false">"Okundu olarak işaretle"</string>
-    <string name="text_mark_read_20bb0ec" formatted="false">"Okundu işaretle"</string>
-    <string name="text_mark_reminder_read_004f9f9" formatted="false">"Hatırlatıcıyı okundu işaretle"</string>
-    <string name="text_mark_reminders_for_all_accounts_as_read_681d591" formatted="false">"Tüm hesapların hatırlatıcılarını okundu olarak işaretle"</string>
     <string name="text_mark_unread_b10bd76" formatted="false">"Okunmadı olarak işaretle"</string>
     <string name="text_maximum_fee_789f0df" formatted="false">"Azami ücret"</string>
     <string name="text_maximum_per_file_5718825" formatted="false">"Dosya başına en fazla · "</string>
@@ -1472,11 +1405,9 @@
     <string name="text_membership_and_subscription_source_58d228f" formatted="false">"Üyelik ve abonelik kaynağı"</string>
     <string name="text_membership_change_recorded_sending_is_paused_until_the_new_conver_ce3b7ac" formatted="false">"Üyelik değişikliği kaydedildi. Yeni kanal anahtarları etkinleşene kadar gönderim duraklatıldı."</string>
     <string name="text_membership_ff9b3ff" formatted="false">"Plan"</string>
-    <string name="text_membership_status_is_unavailable_d38f278" formatted="false">"Üyelik durumu kullanılamıyor"</string>
     <string name="text_merge_individual_fields_5404741" formatted="false">"Alanları tek tek birleştir"</string>
     <string name="text_message_373be16" formatted="false">"Mesaj"</string>
     <string name="text_message_attachment_5c83cad" formatted="false">"Mesaj eki"</string>
-    <string name="text_message_body_unavailable_6b03555" formatted="false">"Mesaj gövdesi kullanılamıyor"</string>
     <string name="text_message_settings_1a28455" formatted="false">"Mesaj ayarları"</string>
     <string name="text_message_text_to_disclose_376773f" formatted="false">"Açıklanacak mesaj metni"</string>
     <string name="text_message_withdrawn_c19a5e2" formatted="false">"Mesaj geri çekildi"</string>
@@ -1498,12 +1429,10 @@
     <string name="text_move_selected_items_6d7db23" formatted="false">"Seçili öğeleri taşı"</string>
     <string name="text_move_this_item_to_trash_2a04c82" formatted="false">"Bu öğe çöpe taşınsın mı?"</string>
     <string name="text_move_to_folder_1c1670d" formatted="false">"Klasöre taşı"</string>
-    <string name="text_move_to_inbox_3b770ba" formatted="false">"Gelen kutusuna taşı"</string>
     <string name="text_move_to_local_trash_d27df84" formatted="false">"Yerel çöp kutusuna taşınsın mı?"</string>
     <string name="text_move_to_trash_79243d8" formatted="false">"Çöpe taşınsın mı?"</string>
     <string name="text_move_to_trash_c4056f9" formatted="false">"Çöp Kutusuna Taşı"</string>
     <string name="text_moved_db6e264" formatted="false">"Taşındı"</string>
-    <string name="text_multisig_wallet_slots_50467bd" formatted="false">"Çok imzalı cüzdanı kotası"</string>
     <string name="text_multisig_wallets_451404c" formatted="false">"Çok imzalı cüzdanlar"</string>
     <string name="text_mute_notifications_005e602" formatted="false">"Bildirimleri yoksay"</string>
     <string name="text_muted_8d0508d" formatted="false">"Sessize alındı"</string>
@@ -1515,7 +1444,6 @@
     <string name="text_needs_action_0368a31" formatted="false">"İşlem gerekiyor"</string>
     <string name="text_needs_attention_f50f34d" formatted="false">"İşlem gerekiyor"</string>
     <string name="text_new_426a93d" formatted="false">"Yeni"</string>
-    <string name="text_new_5a5d1d1" formatted="false">"Yeni"</string>
     <string name="text_new_address_d88a217" formatted="false">"Yeni adres"</string>
     <string name="text_new_collection_link_c94a6dc" formatted="false">"Yeni dosya toplama bağlantısı"</string>
     <string name="text_new_controller_4d1faa5" formatted="false">"Yeni denetleyici"</string>
@@ -1548,14 +1476,12 @@
     <string name="text_no_dependencies_recorded_on_this_device_614b62c" formatted="false">"Bu cihazda kayıtlı bağımlılık yok."</string>
     <string name="text_no_device_grants_2e01884" formatted="false">"Cihaz erişim izni yok"</string>
     <string name="text_no_device_pin_fallback_changing_enrolled_biometrics_may_invalidat_196305d" formatted="false">"Cihaz PIN\'ine geri dönüş yoktur; kayıtlı biyometriyi değiştirmek anahtarı geçersiz kılabilir."</string>
-    <string name="text_no_drafts_46c70ab" formatted="false">"Taslak yok"</string>
     <string name="text_no_fields_selected_6b0570a" formatted="false">"Alan seçilmedi"</string>
     <string name="text_no_findings_from_this_device_s_checks_c1564e4" formatted="false">"Bu cihazın kontrollerinde bulgu yok."</string>
     <string name="text_no_handovers_on_this_device_a165d2c" formatted="false">"Bu cihazda devir yok"</string>
     <string name="text_no_hidden_conversations_1471673" formatted="false">"Gizli kanal yok"</string>
     <string name="text_no_item_attachments_343bf1e" formatted="false">"Öğe eki yok"</string>
     <string name="text_no_known_accounts_yet_paste_the_full_id_instead_454f324" formatted="false">"Henüz bilinen hesap yok. Tam kimliği yapıştırın."</string>
-    <string name="text_no_letters_here_edd0b41" formatted="false">"Burada mektup yok"</string>
     <string name="text_no_local_registered_approval_key_2f482d1" formatted="false">"Yerelde kayıtlı onay anahtarı yok"</string>
     <string name="text_no_matching_backups_575e7e5" formatted="false">"Eşleşen yedek yok"</string>
     <string name="text_no_matching_files_2fc3030" formatted="false">"Eşleşen dosya yok"</string>
@@ -1568,13 +1494,9 @@
     <string name="text_no_products_are_available_yet_9e7f4a4" formatted="false">"Henüz ürün yok."</string>
     <string name="text_no_publication_has_started_the_source_file_remains_846f4e3" formatted="false">"Yayın başlatılmadı. Kaynak dosya korunur."</string>
     <string name="text_no_readable_qr_code_was_found_try_a_clearer_image_or_paste_its_te_88baa89" formatted="false">"Okunabilir QR kodu bulunamadı. Daha net resim deneyin veya metnini yapıştırın."</string>
-    <string name="text_no_readable_qr_code_was_found_try_a_clearer_image_or_paste_the_te_e94a6e7" formatted="false">"Okunabilir QR kodu bulunamadı. Daha net resim deneyin veya metni yapıştırın."</string>
     <string name="text_no_recent_use_observed_on_this_device_21ea584" formatted="false">"Bu cihazda yakın zamanda kullanım gözlenmedi"</string>
-    <string name="text_no_recipient_4b720be" formatted="false">"Alıcı yok"</string>
-    <string name="text_no_reminders_yet_13d6558" formatted="false">"Henüz hatırlatıcı yok"</string>
     <string name="text_no_reports_22f7dd6" formatted="false">"Henüz kayıt yok"</string>
     <string name="text_no_saved_accounts_f8486b6" formatted="false">"Kayıtlı hesap yok"</string>
-    <string name="text_no_selected_login_matches_this_website_update_your_selected_copie_9eaf25d" formatted="false">"Seçili hiçbir oturum açma kaydı bu siteyle eşleşmiyor. Seçili kopyaları dMsg\'de güncelleyin."</string>
     <string name="text_no_shared_items_waiting_0f756a2" formatted="false">"Bekleyen paylaşılan öğe yok"</string>
     <string name="text_no_snapshot_3189948" formatted="false">"Anlık görüntü yok"</string>
     <string name="text_no_snapshots_on_this_device_1710ceb" formatted="false">"Bu cihazda anlık görüntü yok"</string>
@@ -1582,7 +1504,6 @@
     <string name="text_none_2d00776" formatted="false">"Yok"</string>
     <string name="text_not_allowed_48efbe6" formatted="false">"İzin verilmiyor"</string>
     <string name="text_not_configured_7f1e4ed" formatted="false">"Yapılandırılmadı"</string>
-    <string name="text_not_delivered_0a57029" formatted="false">"Teslim edilmedi"</string>
     <string name="text_not_enabled_66c94ff" formatted="false">"Etkin değil"</string>
     <string name="text_not_recorded_f28a3d3" formatted="false">"Kaydedilmedi"</string>
     <string name="text_not_verified_e9586ea" formatted="false">"Doğrulanmadı"</string>
@@ -1611,7 +1532,6 @@
     <string name="text_on_chain_recovery_is_off_by_default_for_new_accounts_configure_it_ebbc51d" formatted="false">"Yeni hesaplarda zincir üstü kurtarma varsayılan olarak kapalıdır. Yetkili yönetici cihazının kilidi hâlâ açılabiliyorken yapılandırın."</string>
     <string name="text_on_chain_recovery_policy_2a130d0" formatted="false">"Zincir üstü kurtarma politikası"</string>
     <string name="text_on_the_old_device_open_devices_replace_a_device_review_a_request_c03fa26" formatted="false">"Eski cihazda Cihazlar → Cihaz değiştir → İsteği incele yolunu açın. Bu isteği tarayın veya yapıştırın ve bu cihaz kimliğini onaylayın."</string>
-    <string name="text_on_this_device_4541a6f" formatted="false">"Bu cihazda"</string>
     <string name="text_on_this_device_6032118" formatted="false">"Bu cihazda"</string>
     <string name="text_one_name_per_line_up_to_50_each_gets_an_independent_link_only_you_74cfa46" formatted="false">"Her satıra bir ad, en fazla 50. Her biri bağımsız bağlantı alır. Adları yalnızca siz görürsünüz."</string>
     <string name="text_one_time_code_c7b1bc6" formatted="false">"TOTP / 2FA"</string>
@@ -1624,7 +1544,6 @@
     <string name="text_only_the_digest_is_being_reviewed_the_original_file_has_not_been_241cfe0" formatted="false">"Yalnızca özet inceleniyor. Asıl dosya burada doğrulanmadı."</string>
     <string name="text_only_the_file_library_moves_here_device_identities_private_signin_033e3f0" formatted="false">"Buraya yalnızca dosya kitaplığı taşınır. Cihaz kimlikleri, özel imza anahtarları, gönderilen mektup kayıtları ve eşitlenmemiş kasa değişiklikleri taşınmaz."</string>
     <string name="text_only_the_owner_administrators_and_publishers_can_send_messages_6811c29" formatted="false">"Yalnızca sahip, yöneticiler ve yayıncılar mesaj gönderebilir."</string>
-    <string name="text_only_the_pending_encrypted_copy_is_removed_its_source_and_any_fil_550e351" formatted="false">"Yalnızca bekleyen şifreli kopya kaldırılır. Kaynağı ve kitaplığa alınmış dosyalar kalır."</string>
     <string name="text_only_this_account_can_accept_the_invitation_it_may_read_the_curre_7898d3d" formatted="false">"Daveti yalnızca bu hesap kabul edebilir. Mevcut anahtar dönemini, o dönemdeki önceki mesajlarla birlikte okuyabilir. Eski dönemler ayrı izin gerektirir."</string>
     <string name="text_only_this_exact_finding_and_revision_is_hidden_on_this_device_fut_e8c95f1" formatted="false">"Yalnızca bu belirli bulgu ve revizyon bu cihazda gizlenir. Gelecekteki değişiklikler yine incelenebilir."</string>
     <string name="text_only_this_undecided_request_will_be_cancelled_completed_deliverie_0d19134" formatted="false">"Yalnızca henüz karara bağlanmamış bu istek iptal edilir. Tamamlanan teslimler geri alınmaz."</string>
@@ -1633,17 +1552,14 @@
     <string name="text_open_dmsg_account_system_integrations_to_authorize_file_access_fo_20a1082" formatted="false">"Beş dakikalık dosya erişimi için dMsg → Hesap → Sistem entegrasyonları yolunu açın."</string>
     <string name="text_open_dmsg_copies_206a0b9" formatted="false">"dMsg kopyalarını aç"</string>
     <string name="text_open_for_c0595c0" formatted="false">"Açık kalma süresi"</string>
-    <string name="text_open_in_another_app_d703f04" formatted="false">"Başka uygulamada aç"</string>
     <string name="text_open_invitation_in_browser_ca2e70a" formatted="false">"Davetiyeyi tarayıcıda aç"</string>
     <string name="text_open_item_37482aa" formatted="false">"Öğeyi aç"</string>
     <string name="text_open_local_details_ccd7b04" formatted="false">"Yerel ayrıntıları aç"</string>
     <string name="text_open_notification_settings_aa6d826" formatted="false">"Bildirim ayarlarını aç"</string>
-    <string name="text_open_original_approval_2607721" formatted="false">"Asıl onayı aç"</string>
     <string name="text_open_prepared_snapshot_4dea4bc" formatted="false">"Hazırlanan anlık görüntüyü aç"</string>
     <string name="text_open_reminder_9f594be" formatted="false">"Hatırlatıcıyı aç"</string>
     <string name="text_open_secret_6ca0516" formatted="false">"Sırrı aç"</string>
     <string name="text_open_settings_214dbbf" formatted="false">"Ayarlar’ı aç"</string>
-    <string name="text_open_tasks_and_business_records_remain_605e91e" formatted="false">"Açık görevler ve iş kayıtları kalır."</string>
     <string name="text_open_the_last_selected_account_s_workspace_from_your_home_screen_843a87d" formatted="false">"Ana ekranınızdan son seçili hesabın çalışma alanını açın. Kilit açma ve onaylar yine dMsg içindeki etkileşiminizi gerektirir."</string>
     <string name="text_open_website_2c9debd" formatted="false">"Web sitesini aç"</string>
     <string name="text_opening_reminder_f921daf" formatted="false">"Hatırlatıcı açılıyor…"</string>
@@ -1667,7 +1583,6 @@
     <string name="text_password_protected_21484fe" formatted="false">"Şifre korumalı"</string>
     <string name="text_password_protected_7587e45" formatted="false">"Şifre korumalı"</string>
     <string name="text_paste_an_image_ee42335" formatted="false">"Görseli yapıştır"</string>
-    <string name="text_paste_desktop_invitation_ebe35cc" formatted="false">"Masaüstü davetini yapıştır"</string>
     <string name="text_paste_invitation_0989300" formatted="false">"Davetiyeyi yapıştır"</string>
     <string name="text_paste_secret_package_link_64af151" formatted="false">"Gizli paket bağlantısını yapıştır"</string>
     <string name="text_pause_15_min_157680c" formatted="false">"15 dakika duraklat"</string>
@@ -1693,14 +1608,11 @@
     <string name="text_photos_and_videos_d968b5a" formatted="false">"Fotoğraflar ve videolar"</string>
     <string name="text_pinned_shortcuts_7185837" formatted="false">"Sabitlenmiş kısayollar"</string>
     <string name="text_plan_and_usage_acf1a9a" formatted="false">"Plan ve kullanım"</string>
-    <string name="text_plan_benefits_4ba263e" formatted="false">"Plan hakları"</string>
     <string name="text_plan_default_023d514" formatted="false">"Plan varsayılanı"</string>
-    <string name="text_plan_fc68459" formatted="false">"Plan"</string>
     <string name="text_policy_changed_9d62739" formatted="false">"Politika değişti"</string>
     <string name="text_policy_delay_0fcad36" formatted="false">"Politika bekleme süresi: "</string>
     <string name="text_policy_points_to_an_unavailable_field_7a10395" formatted="false">"Politika kullanılamayan bir alanı işaret ediyor"</string>
     <string name="text_preparation_did_not_return_a_confirmed_result_check_the_saved_sna_01a2b53" formatted="false">"Hazırlama doğrulanmış sonuç döndürmedi. Ayrı bir işlem başlatmadan kayıtlı anlık görüntüleri kontrol edin."</string>
-    <string name="text_prepare_selected_snapshot_0238ec6" formatted="false">"Seçilen anlık görüntüyü hazırla"</string>
     <string name="text_prepared_on_this_device_e536d43" formatted="false">"Bu cihazda hazırlandı"</string>
     <string name="text_preparing_c7019a3" formatted="false">"Hazırlanıyor…"</string>
     <string name="text_preview_68dd3b5" formatted="false">"Önizleme"</string>
@@ -1708,8 +1620,6 @@
     <string name="text_preview_package_7f98c9f" formatted="false">"Paketi önizleyin"</string>
     <string name="text_preview_read_at_53f938c" formatted="false">"Önizleme okuma zamanı"</string>
     <string name="text_preview_secret_package_8cea531" formatted="false">"Gizli paket önizlemesi"</string>
-    <string name="text_preview_shared_image_c1b8c69" formatted="false">"Paylaşılan resim önizlemesi"</string>
-    <string name="text_preview_shared_text_e851a01" formatted="false">"Paylaşılan metin önizlemesi"</string>
     <string name="text_preview_transfer_4baa969" formatted="false">"Transferi önizle"</string>
     <string name="text_preview_up_to_128_kib_87caec2" formatted="false">"Önizleme · en fazla 128 KiB"</string>
     <string name="text_preview_verified_contents_49f2c13" formatted="false">"Doğrulanmış içeriği önizle"</string>
@@ -1762,7 +1672,6 @@
     <string name="text_read_the_published_policy_3b84e0d" formatted="false">"Yayınlanan politikayı okuyun"</string>
     <string name="text_read_the_request_from_the_new_device_then_compare_and_type_its_co_b5449b1" formatted="false">"Yeni cihazdaki isteği okuyun, ardından tam cihaz kimliğini karşılaştırıp yazın."</string>
     <string name="text_readable_key_epochs_on_this_device_2c98a15" formatted="false">"Bu cihazda okunabilir anahtar dönemleri · "</string>
-    <string name="text_reading_vault_e577709" formatted="false">"Kasa okunuyor…"</string>
     <string name="text_ready_380c7f1" formatted="false">"Hazır"</string>
     <string name="text_ready_to_execute_19eeb90" formatted="false">"Yürütmeye hazır"</string>
     <string name="text_ready_to_publish_4f565e8" formatted="false">"Yayımlamaya hazır"</string>
@@ -1773,7 +1682,6 @@
     <string name="text_receiving_addresses_3fc4d1e" formatted="false">"Adresler alınıyor"</string>
     <string name="text_receiving_device_id_2b4bb35" formatted="false">"Alan cihazın kimliği"</string>
     <string name="text_receiving_policy_7270844" formatted="false">"Alma politikası"</string>
-    <string name="text_recent_3afe2bb" formatted="false">"Son"</string>
     <string name="text_recent_723c894" formatted="false">"Son değiştirilenler"</string>
     <string name="text_recipient_account_id_99c767d" formatted="false">"Alıcı hesap kimliği"</string>
     <string name="text_recipient_address_f218971" formatted="false">"Alıcı adresi"</string>
@@ -1858,7 +1766,6 @@
     <string name="text_reply_to_4ac60e6" formatted="false">"Yanıtlanan #"</string>
     <string name="text_report_account_e84056e" formatted="false">"Hesabı bildir"</string>
     <string name="text_report_content_c9655b3" formatted="false">"İçeriği bildir"</string>
-    <string name="text_report_letter_0730024" formatted="false">"Mektubu bildir"</string>
     <string name="text_report_message_9354138" formatted="false">"Mesajı bildir"</string>
     <string name="text_report_review_644e7fd" formatted="false">"Bildirim incelemesi"</string>
     <string name="text_request_8ce9f87" formatted="false">"İstek: "</string>
@@ -1866,7 +1773,6 @@
     <string name="text_request_account_recovery_c8c08bd" formatted="false">"Hesap kurtarma isteğinde bulunun"</string>
     <string name="text_request_id_3182520" formatted="false">"Talep Kimliği"</string>
     <string name="text_request_recovery_9ec2322" formatted="false">"Kurtarma iste"</string>
-    <string name="text_request_state_e7453d3" formatted="false">"İstek durumu"</string>
     <string name="text_requested_at_878a0ba" formatted="false">"İstek zamanı"</string>
     <string name="text_requesting_app_c06bb1c" formatted="false">"İstekte bulunan uygulama"</string>
     <string name="text_require_hardware_approval_cdb4c98" formatted="false">"Donanım onayı gerektir"</string>
@@ -1882,7 +1788,6 @@
     <string name="text_restore_b04c493" formatted="false">"Geri yükle"</string>
     <string name="text_restore_c7c5c0e" formatted="false">"Geri yükle · "</string>
     <string name="text_restore_destination_431edf6" formatted="false">"Geri yükleme hedefi"</string>
-    <string name="text_restore_into_9068fec" formatted="false">"Şuraya geri yükle · "</string>
     <string name="text_restore_item_1f6ceaa" formatted="false">"Öğeyi geri yükle"</string>
     <string name="text_restore_paused_2b71ae2" formatted="false">"Geri yükleme duraklatıldı · "</string>
     <string name="text_restore_purchases_396c523" formatted="false">"Satın alınanları geri yükle"</string>
@@ -1908,9 +1813,7 @@
     <string name="text_retry_original_creation_bc1e0df" formatted="false">"Asıl oluşturmayı yeniden dene"</string>
     <string name="text_retry_original_encrypted_blocks_8091317" formatted="false">"Asıl şifreli blokları yeniden dene"</string>
     <string name="text_retry_original_import_c3a9967" formatted="false">"Asıl içe aktarmayı yeniden dene"</string>
-    <string name="text_retry_original_import_request_8c64bea" formatted="false">"Asıl içe aktarma isteğini yeniden dene"</string>
     <string name="text_retry_original_invitation_2751ed3" formatted="false">"Asıl daveti yeniden dene"</string>
-    <string name="text_retry_original_letter_5a838c3" formatted="false">"Orijinal mektubu yeniden dene"</string>
     <string name="text_retry_original_message_695da75" formatted="false">"Asıl mesajı yeniden dene"</string>
     <string name="text_retry_original_report_4bb9eaa" formatted="false">"Asıl bildirimi yeniden dene"</string>
     <string name="text_retry_preview_8e414a8" formatted="false">"Önizlemeyi yeniden dene"</string>
@@ -1940,7 +1843,6 @@
     <string name="text_review_field_and_dependencies_e933729" formatted="false">"Alanı ve bağımlılıkları inceleyin"</string>
     <string name="text_review_invitation_0f9ebe4" formatted="false">"Daveti incele"</string>
     <string name="text_review_joining_wallet_e505988" formatted="false">"Cüzdana katılmayı inceleyin"</string>
-    <string name="text_review_key_enrollment_4a53b87" formatted="false">"Anahtar kaydını inceleyin"</string>
     <string name="text_review_key_registration_0ac05aa" formatted="false">"Anahtar kaydını inceleyin"</string>
     <string name="text_review_local_finding_12ab7c6" formatted="false">"Yerel bulguları inceleyin"</string>
     <string name="text_review_old_snapshots_and_revoke_remaining_links_where_appropriate_be54df2" formatted="false">"Eski anlık görüntüleri inceleyin ve gerektiğinde kalan bağlantıları iptal edin."</string>
@@ -1949,7 +1851,6 @@
     <string name="text_review_permissions_7194a14" formatted="false">"İzinleri inceleyin"</string>
     <string name="text_review_policy_changes_2336066" formatted="false">"Politika değişikliklerini incele"</string>
     <string name="text_review_price_and_terms_73f2eb8" formatted="false">"Fiyat ve koşulları incele"</string>
-    <string name="text_review_publication_or_resume_c40fa98" formatted="false">"Yayını inceleyin veya sürdürün"</string>
     <string name="text_review_rejection_cd501eb" formatted="false">"Reddi inceleyin"</string>
     <string name="text_review_removing_this_login_7a4b004" formatted="false">"Bu girişin kaldırılmasını inceleyin"</string>
     <string name="text_review_replacement_686825b" formatted="false">"Değiştirmeyi incele"</string>
@@ -1963,11 +1864,9 @@
     <string name="text_review_revoking_old_device_b2d8c39" formatted="false">"Eski cihazın iptalini incele"</string>
     <string name="text_review_revoking_this_device_6fa4e7e" formatted="false">"Bu cihazın iptalini incele"</string>
     <string name="text_review_saved_report_be7834f" formatted="false">"Kayıtlı bildirimi incele"</string>
-    <string name="text_review_selected_import_1457454" formatted="false">"Seçilen içe aktarmayı inceleyin"</string>
     <string name="text_review_sending_a1b3596" formatted="false">"Göndermeyi incele"</string>
     <string name="text_review_sync_conflicts_7186d41" formatted="false">"Senkronizasyon çakışmalarını inceleyin"</string>
     <string name="text_review_the_agent_s_authorization_on_its_originating_device_ff23dac" formatted="false">"Aracının kaynak cihazındaki yetkilendirmesini inceleyin."</string>
-    <string name="text_review_the_complete_request_9d9ec00" formatted="false">"İsteğin tamamını inceleyin"</string>
     <string name="text_review_the_current_key_and_renew_its_ssh_binding_on_the_originati_8279efe" formatted="false">"Mevcut anahtarı inceleyin ve SSH bağlamasını kaynak cihazda yenileyin."</string>
     <string name="text_review_the_report_before_sending_no_vault_entries_messages_or_log_299c6b0" formatted="false">"Göndermeden önce bildirimi inceleyin. Hiçbir kasa girdisi, mesaj veya günlük otomatik eklenmez."</string>
     <string name="text_review_the_snapshot_s_recipients_and_expiry_77c7920" formatted="false">"Anlık görüntünün alıcılarını ve geçerlilik süresini inceleyin."</string>
@@ -2006,7 +1905,6 @@
     <string name="text_role_b9e0249" formatted="false">"Rol"</string>
     <string name="text_rotation_checklists_6fca54f" formatted="false">"Rotasyon kontrol listeleri"</string>
     <string name="text_s_4b54bb0" formatted="false">" sn"</string>
-    <string name="text_save_a_copy_outside_dmsg_244f27e" formatted="false">"dMsg dışında bir kopya kaydet"</string>
     <string name="text_save_an_encrypted_cloud_copy_of_this_immutable_version_your_local_3f2e4a7" formatted="false">"Bu değişmez sürümün şifreli bulut kopyasını kaydedin. Yerel kopyanız kalır."</string>
     <string name="text_save_an_encrypted_cloud_copy_of_this_version_your_local_copy_stay_b3a0064" formatted="false">"Bu sürümün şifreli bulut kopyasını kaydedin. Yerel kopyanız bu cihazda kalır."</string>
     <string name="text_save_ec8e6d5" formatted="false">"Kaydet"</string>
@@ -2040,13 +1938,10 @@
     <string name="text_scopes_b1c46da" formatted="false">"Kapsamlar"</string>
     <string name="text_scopes_one_per_line_20c88cb" formatted="false">"Kapsamlar, her satıra bir tane"</string>
     <string name="text_screenshots_9699c0f" formatted="false">"Ekran görüntüleri"</string>
-    <string name="text_search_05fdb9c" formatted="false">"Ara"</string>
     <string name="text_search_files_notes_and_tags_9013c74" formatted="false">"Dosya, not ve etiket ara"</string>
-    <string name="text_search_letters_1249ccd" formatted="false">"Mektuplarda ara"</string>
     <string name="text_search_messages_and_attachments_ff5cf7f" formatted="false">"Mesaj ve eklerde ara"</string>
     <string name="text_search_messages_ee3eb59" formatted="false">"Mesajlarda ara"</string>
     <string name="text_search_name_or_path_55a6b79" formatted="false">"Ad veya yol ara"</string>
-    <string name="text_search_selected_logins_048697e" formatted="false">"Seçili oturum açma kayıtlarında ara"</string>
     <string name="text_search_time_zones_e44910f" formatted="false">"Saat dilimi ara"</string>
     <string name="text_search_vault_f6e42b2" formatted="false">"Kasanızı arayın"</string>
     <string name="text_secret_access_ed712f0" formatted="false">"Gizli içerik erişimi"</string>
@@ -2059,7 +1954,6 @@
     <string name="text_select_fields_to_import_97581a6" formatted="false">"İçe aktarılacak alanları seçin"</string>
     <string name="text_select_fields_to_share_290fe99" formatted="false">"Paylaşılacak alanları seçin"</string>
     <string name="text_select_files_8b87cc5" formatted="false">"Dosyaları seç"</string>
-    <string name="text_select_login_items_7c700bc" formatted="false">"Oturum açma öğelerini seçin"</string>
     <string name="text_select_non_duplicates_c01238f" formatted="false">"Yinelenmeyenleri seç"</string>
     <string name="text_select_this_key_78ccea8" formatted="false">"Bu anahtarı seç"</string>
     <string name="text_select_up_to_1_000_records_per_import_9a20398" formatted="false">"Her içe aktarmada en fazla 1.000 kayıt seçin."</string>
@@ -2087,9 +1981,7 @@
     <string name="text_sender_account_e9f6961" formatted="false">"Gönderen hesabı"</string>
     <string name="text_sender_names_and_notes_are_unverified_file_contents_download_only_01b7ba6" formatted="false">"Gönderen adları ve notları doğrulanmamıştır. Dosya içerikleri yalnızca Kitaplığa kaydet\'i seçtiğinizde indirilir."</string>
     <string name="text_sender_unverified_2d47891" formatted="false">"Gönderen (doğrulanmamış) · "</string>
-    <string name="text_sending_history_is_saved_on_this_device_older_records_may_not_con_b7b9992" formatted="false">"Gönderme geçmişi bu cihazda kaydedilir. Eski kayıtlarda mesaj gövdesi veya tarih bulunmayabilir."</string>
     <string name="text_sent_a16d792" formatted="false">"Gönderildi"</string>
-    <string name="text_sent_baf7943" formatted="false">"Gönderildi"</string>
     <string name="text_separate_with_commas_up_to_20_tags_11cf2a5" formatted="false">"Virgülle ayırın. En fazla 20 etiket."</string>
     <string name="text_server_9770cd5" formatted="false">"Sunucu"</string>
     <string name="text_service_deletion_status_16da4e6" formatted="false">"Hizmet silme durumu"</string>
@@ -2099,10 +1991,7 @@
     <string name="text_set_aside_and_start_a_new_device_1e89498" formatted="false">"Bir kenara ayır ve yeni cihaz başlat"</string>
     <string name="text_settings_8d4d0d8" formatted="false">"Ayarlar"</string>
     <string name="text_settled_bf4fec2" formatted="false">"Kesinleşti"</string>
-    <string name="text_share_a_copy_4b1b25d" formatted="false">"Kopya paylaşılsın mı?"</string>
     <string name="text_share_a_secret_snapshot_7502b61" formatted="false">"Gizli anlık görüntüyü paylaşın"</string>
-    <string name="text_share_a_verified_copy_e22c532" formatted="false">"Doğrulanmış kopya paylaşılsın mı?"</string>
-    <string name="text_share_a_verified_copy_fc77423" formatted="false">"Doğrulanmış kopyayı paylaş"</string>
     <string name="text_share_by_link_05aafef" formatted="false">"Bağlantıyla paylaş"</string>
     <string name="text_share_invitation_c716745" formatted="false">"Daveti paylaş"</string>
     <string name="text_share_link_b335ffa" formatted="false">"Bağlantıyı paylaş"</string>
@@ -2113,7 +2002,6 @@
     <string name="text_share_signature_packet_5b2b8a4" formatted="false">"İmza paketini paylaş"</string>
     <string name="text_shared_copies_leave_dmsg_s_protection_and_cannot_be_recalled_84ddf5e" formatted="false">"Paylaşılan kopyalar dMsg korumasından çıkar ve geri çağırılamaz."</string>
     <string name="text_shared_files_b3cfe3a" formatted="false">"Paylaşılan dosyalar"</string>
-    <string name="text_shared_image_preview_a2021ea" formatted="false">"Paylaşılan resim önizlemesi"</string>
     <string name="text_shared_items_are_waiting_unlock_an_account_to_review_and_import_t_713dc4a" formatted="false">"Paylaşılan öğeler bekliyor. İncelemek ve içe aktarmak için bir hesabın kilidini açın."</string>
     <string name="text_shared_items_wait_in_an_independently_encrypted_copy_on_this_devi_ac0b59d" formatted="false">"Paylaşılan öğeler bu cihazda bağımsız şifreli kopyada bekler. İçe aktarmadan hesap ve klasör seçin. Paylaşım almak asla mesaj göndermez veya istek onaylamaz."</string>
     <string name="text_shared_snapshots_08679a9" formatted="false">"Paylaşılan anlık görüntüler"</string>
@@ -2129,7 +2017,6 @@
     <string name="text_show_my_public_profile_21b825f" formatted="false">"Herkese açık profilimi göster"</string>
     <string name="text_show_saved_invitation_12e2d3b" formatted="false">"Kayıtlı daveti göster"</string>
     <string name="text_show_share_link_fb39fbb" formatted="false">"Paylaşım bağlantısını göster"</string>
-    <string name="text_showing_the_first_128_kib_the_complete_file_was_verified_export_t_fec615a" formatted="false">"İlk 128 KiB gösteriliyor. Dosyanın tamamı doğrulandı; kalanını okumak için dışa aktarın."</string>
     <string name="text_showing_the_last_verified_copy_616cefe" formatted="false">"Son doğrulanmış kopya gösteriliyor. "</string>
     <string name="text_sign_a_document_or_action_6db21d5" formatted="false">"Belge veya eylem imzala"</string>
     <string name="text_sign_in_again_to_continue_6feacbb" formatted="false">"Devam etmek için yeniden oturum açın."</string>
@@ -2159,7 +2046,6 @@
     <string name="text_some_wallets_still_need_their_own_approvals_check_those_wallets_t_4fa3689" formatted="false">"Bazı cüzdanlar hâlâ kendi onaylarını bekliyor. Bu cüzdanları kontrol edip adımı yeniden çalıştırın."</string>
     <string name="text_sound_29e55cd" formatted="false">"Ses"</string>
     <string name="text_source_address_b68a3f4" formatted="false">"Kaynak adresi"</string>
-    <string name="text_source_device_abc1e1a" formatted="false">"Kaynak cihaz · "</string>
     <string name="text_source_fcdba0f" formatted="false">"Kaynak"</string>
     <string name="text_source_limit_64_mib_archive_attachments_passkeys_and_history_are_7b86dbc" formatted="false">"Kaynak sınırı: 64 MiB. Arşiv ekleri, geçiş anahtarları ve geçmiş burada içe aktarılmaz."</string>
     <string name="text_spam_afdcb81" formatted="false">"Spam"</string>
@@ -2245,11 +2131,9 @@
     <string name="text_the_control_log_is_not_available_yet_refresh_before_changing_memb_d1e7415" formatted="false">"Kontrol günlüğü henüz kullanılamıyor. Üyeleri değiştirmeden önce yenileyin."</string>
     <string name="text_the_copied_workspace_stays_on_this_device_for_later_import_or_rev_2d360d1" formatted="false">"Kopyalanan çalışma alanı, sonra içe aktarma veya inceleme için bu cihazda kalır. Uzak cihaz iptal edilmez."</string>
     <string name="text_the_core_verifies_that_the_copy_can_authorize_this_replacement_de_a241c36" formatted="false">"Çekirdek, kopyanın bu değiştirmeyi yetkilendirebildiğini doğrular. Cihaza bağlı anahtarlar kopyalanamaz veya başka anahtarla ikame edilemez."</string>
-    <string name="text_the_destination_or_app_you_choose_can_keep_this_copy_dmsg_cannot_dfc6feb" formatted="false">"Seçtiğiniz hedef veya uygulama bu kopyayı tutabilir. dMsg geri alamaz."</string>
     <string name="text_the_encrypted_workspace_could_not_be_opened_on_this_device_871676c" formatted="false">"Bu cihazda şifreli çalışma alanı açılamadı."</string>
     <string name="text_the_export_is_waiting_for_your_approval_after_approval_return_her_317b84d" formatted="false">"Dışa aktarım onayınızı bekliyor. Onaydan sonra incelenen kitaplığı göndermek için buraya dönün."</string>
     <string name="text_the_file_exceeds_this_action_s_size_limit_or_the_device_is_low_on_c3694f1" formatted="false">"Dosya bu eylemin boyut sınırını aşıyor veya cihazda az depolama kaldı."</string>
-    <string name="text_the_file_is_encrypted_into_this_account_s_local_library_this_does_e6007cb" formatted="false">"Dosya bu hesabın yerel kitaplığında şifrelenir. Bu, bulut depolamaya yüklemez."</string>
     <string name="text_the_foreground_queue_runs_while_dmsg_is_open_and_unlocked_explici_a1289c4" formatted="false">"Ön plan kuyruğu dMsg açık ve kilidi kaldırılmışken çalışır. Açıkça başlatılmış şifreli arka plan aktarımları ayrı devam edebilir, ardından ön planda doğrulama gerekir."</string>
     <string name="text_the_full_link_is_unavailable_on_this_device_synchronize_the_accou_c700370" formatted="false">"Tam bağlantı bu cihazda yok. Hesabı eşitleyip bağlantıları yenileyin."</string>
     <string name="text_the_invitation_is_invalid_0374805" formatted="false">"Davet geçersiz."</string>
@@ -2281,7 +2165,6 @@
     <string name="text_the_reviewed_maximum_fee_remains_fixed_this_does_not_execute_the_3bcde84" formatted="false">"İncelenen azami ücret sabit kalır. Bu, aktarımı yürütmez."</string>
     <string name="text_the_saved_profile_changed_your_draft_is_kept_reload_the_saved_pro_22fbc85" formatted="false">"Kayıtlı profil değişti. Taslağınız korunur; yayımlamadan önce kayıtlı profili yeniden yükleyip inceleyin."</string>
     <string name="text_the_saved_purchase_could_not_be_opened_keep_the_original_google_a_ab68078" formatted="false">"Kayıtlı satın alma açılamadı. Kurtarma için asıl Google hesabını kullanılabilir tutun."</string>
-    <string name="text_the_saved_selection_is_cleared_first_so_a_delayed_refresh_cannot_6faffc3" formatted="false">"Gecikmiş yenilemenin seçimi geri getirmemesi için kayıtlı seçim önce temizlenir. Kasa öğeleri dMsg\'de kalır."</string>
     <string name="text_the_saved_value_will_be_kept_11b9a97" formatted="false">"Kayıtlı değer korunur."</string>
     <string name="text_the_selected_copies_could_not_be_verified_update_them_in_dmsg_340040e" formatted="false">"Seçili kopyalar doğrulanamadı. dMsg\'de güncelleyin."</string>
     <string name="text_the_selected_immutable_version_becomes_current_other_versions_rem_558f51b" formatted="false">"Seçilen değişmez sürüm güncel hâle gelir. Diğer sürümler geçmişte kalır."</string>
@@ -2305,7 +2188,6 @@
     <string name="text_this_account_24d133a" formatted="false">"Bu hesap"</string>
     <string name="text_this_account_is_blocked_on_this_device_26320f6" formatted="false">"Bu hesap bu cihazda engelli."</string>
     <string name="text_this_action_requires_a_supported_desktop_client_85a09eb" formatted="false">"Bu eylem desteklenen masaüstü istemcisi gerektirir."</string>
-    <string name="text_this_affects_reminders_on_this_device_it_does_not_read_messages_a_3ad1bd5" formatted="false">"Bu, bu cihazdaki hatırlatıcıları etkiler. Mesaj okumaz, istek onaylamaz veya görev tamamlamaz."</string>
     <string name="text_this_android_device_7a65c2a" formatted="false">"Bu Android cihazı"</string>
     <string name="text_this_backup_is_no_longer_in_the_current_inventory_090f582" formatted="false">"Bu yedek artık mevcut envanterde değil."</string>
     <string name="text_this_cannot_be_undone_the_app_will_ask_for_system_confirmation_an_183ced9" formatted="false">"Bu geri alınamaz. Uygulama sistem onayı isteyecek ve göndermeden önce bu bağımlılıkları yeniden kontrol edecek."</string>
@@ -2316,7 +2198,6 @@
     <string name="text_this_closes_the_conversation_for_all_members_existing_history_sta_7f4f973" formatted="false">"Bu işlem kanalı tüm üyeler için kapatır. Mevcut geçmiş okunabilir kalır. Bu işlem geri alınamaz."</string>
     <string name="text_this_cloud_copy_is_downloaded_temporarily_to_create_the_share_it_41b5d50" formatted="false">"Paylaşımı oluşturmak için bu bulut kopyası geçici indirilir. Yerel kitaplığınıza eklenmez."</string>
     <string name="text_this_controller_can_delegate_any_supported_scope_to_any_audience_ba44588" formatted="false">"Bu denetleyici, desteklenen her kapsamı her hedef kitleye devredebilir. Bu yetkiyi dikkatle inceleyin."</string>
-    <string name="text_this_creates_a_pending_approval_scanning_or_reviewing_does_not_au_dc3cd70" formatted="false">"Bu, bekleyen onay oluşturur. Tarama veya inceleme cihazı yetkilendirmez."</string>
     <string name="text_this_creates_a_proposal_it_does_not_replace_the_wallet_s_approval_b19b5c7" formatted="false">"Bu, teklif oluşturur. Cüzdanın onay politikasının yerini almaz."</string>
     <string name="text_this_credential_does_not_match_the_installed_app_s_signing_identi_3ab98e0" formatted="false">"Bu kimlik bilgisi, yüklü uygulamanın imza kimliğiyle eşleşmiyor."</string>
     <string name="text_this_decision_is_bound_to_the_exact_request_and_digest_shown_0594140" formatted="false">"Bu karar, gösterilen isteğe ve özete tam olarak bağlıdır."</string>
@@ -2365,11 +2246,9 @@
     <string name="text_this_reminder_cannot_open_its_original_item_here_f6a992c" formatted="false">"Bu hatırlatıcı asıl öğesini burada açamıyor."</string>
     <string name="text_this_reminder_is_protected_unlock_this_workspace_to_continue_214b997" formatted="false">"Bu hatırlatıcı korumalı. Devam etmek için çalışma alanının kilidini açın."</string>
     <string name="text_this_removes_this_account_s_encrypted_workspace_and_saved_login_f_74b5e96" formatted="false">"Bu hesabın şifreli çalışma alanını ve kayıtlı girişini bu cihazdan kaldırır. Eşitlenmemiş değişiklikler, yedeksiz dosyalar ve yerel çöp kutusu kaybolur. Hizmet hesabı ve diğer cihazlar korunur."</string>
-    <string name="text_this_request_alone_does_not_register_a_key_share_it_with_an_autho_d461dfc" formatted="false">"Bu istek tek başına anahtar kaydetmez. Yetkili yöneticiyle paylaşın."</string>
     <string name="text_this_request_belongs_to_another_account_choose_its_account_before_0b05dcb" formatted="false">"Bu istek başka hesaba ait. İncelemeden önce ilgili hesabı seçin."</string>
     <string name="text_this_request_expired_refresh_before_continuing_04ccc12" formatted="false">"Bu isteğin süresi doldu. Devam etmeden yenileyin."</string>
     <string name="text_this_requests_an_end_to_future_retrieval_saved_copies_remain_usab_4d07816" formatted="false">"Bu, gelecekteki alımların bitmesini ister. Kayıtlı kopyalar kullanılabilir kalır; belirsiz yayın yine sonuç uzlaştırması gerektirir."</string>
-    <string name="text_this_sender_can_submit_another_letter_under_your_current_receivin_0910e86" formatted="false">"Bu gönderen mevcut alma kurallarınızla başka bir mektup gönderebilir."</string>
     <string name="text_this_shared_attachment_was_removed_97f6cbf" formatted="false">"Bu paylaşılan ek kaldırıldı."</string>
     <string name="text_this_shared_copy_was_already_received_it_will_not_be_imported_twi_64ed5e3" formatted="false">"Bu paylaşılan kopya zaten alındı. İki kez içe aktarılmaz."</string>
     <string name="text_this_stops_new_download_authorizations_already_downloaded_copies_53695df" formatted="false">"Bu, yeni indirme yetkilerini durdurur. İndirilmiş kopyalar ve süren aktarımlar geri alınamaz."</string>
@@ -2384,7 +2263,6 @@
     <string name="text_time_zone_0298f23" formatted="false">"Saat dilimi"</string>
     <string name="text_title_4c18fa6" formatted="false">"Başlık"</string>
     <string name="text_to_50fd5b7" formatted="false">"Alıcı"</string>
-    <string name="text_toggle_favorite_5797c90" formatted="false">"Favori durumunu değiştir"</string>
     <string name="text_total_3843d4c" formatted="false">"Toplam"</string>
     <string name="text_total_9e5ff1f" formatted="false">"Toplam · "</string>
     <string name="text_total_limit_reached_e258a80" formatted="false">"Toplam sınıra ulaşıldı"</string>
@@ -2435,7 +2313,6 @@
     <string name="text_unlock_to_view_reminder_2c82137" formatted="false">"Hatırlatıcıyı görmek için kilidi açın"</string>
     <string name="text_unlock_workspace_ec9cb2a" formatted="false">"Çalışma alanının kilidini aç"</string>
     <string name="text_unread_messages_15b52a0" formatted="false">"Okunmamış"</string>
-    <string name="text_unread_reminder_dea8c23" formatted="false">"Okunmamış hatırlatıcı"</string>
     <string name="text_unrecognized_receiving_policy_b78b92a" formatted="false">"Tanınmayan alma politikası"</string>
     <string name="text_unrestricted_delegation_authority_db589ee" formatted="false">"Sınırsız delegasyon yetkisi"</string>
     <string name="text_unsaved_changes_stay_in_this_unlocked_session_locking_clears_this_4b22421" formatted="false">"Kaydedilmemiş değişiklikler bu açık oturumda kalır. Kilitlemek bu formu temizler."</string>
@@ -2454,7 +2331,6 @@
     <string name="text_uploading_8d14635" formatted="false">"Yükleniyor"</string>
     <string name="text_uploading_encrypted_chunks_8ee869d" formatted="false">"Şifreli parçalar yükleniyor"</string>
     <string name="text_usage_ec3a2e3" formatted="false">"Kullanım"</string>
-    <string name="text_use_a_compatible_app_to_view_this_file_only_a_verified_copy_will_e253728" formatted="false">"Bu dosyayı görmek için uyumlu uygulama kullanın. Seçtiğiniz uygulamayla yalnızca doğrulanmış kopya paylaşılır."</string>
     <string name="text_use_a_saved_passkey_or_create_a_new_one_then_review_linking_that_0850b83" formatted="false">"Kayıtlı geçiş anahtarı kullanın veya yenisini oluşturun, ardından bu kimliğin hesaba bağlanmasını inceleyin."</string>
     <string name="text_use_a_title_up_to_512_bytes_instructions_up_to_4096_bytes_and_at_e7daa07" formatted="false">"En fazla 512 bayt başlık, 4096 bayt yönerge ve her biri 256 bayt olan 50 ad kullanın."</string>
     <string name="text_use_conflicting_version_dff218a" formatted="false">"Çakışan sürümü kullan"</string>
@@ -2482,11 +2358,9 @@
     <string name="text_verified_and_complete_494fee7" formatted="false">"Doğrulandı ve tamamlandı"</string>
     <string name="text_verified_package_e203c4b" formatted="false">"Doğrulanmış paket"</string>
     <string name="text_verified_package_fingerprint_c59476c" formatted="false">"Doğrulanmış paket parmak izi"</string>
-    <string name="text_verified_preview_80df961" formatted="false">"Doğrulanmış önizleme"</string>
     <string name="text_verified_service_term_33c14bd" formatted="false">"Doğrulanmış hizmet dönemi"</string>
     <string name="text_verify_and_finish_82a0fce" formatted="false">"Doğrulayın ve tamamlayın"</string>
     <string name="text_verifying_all_contents_32fa18c" formatted="false">"Tüm içerik doğrulanıyor"</string>
-    <string name="text_verifying_and_importing_61b4964" formatted="false">"Doğrulanıyor ve içe aktarılıyor…"</string>
     <string name="text_verifying_delivery_d2669c3" formatted="false">"Teslim doğrulanıyor"</string>
     <string name="text_verifying_this_installation_3fd71b5" formatted="false">"Bu kurulum doğrulanıyor…"</string>
     <string name="text_verifying_your_first_snapshot_0bfeb80" formatted="false">"İlk anlık görüntünüz doğrulanıyor"</string>

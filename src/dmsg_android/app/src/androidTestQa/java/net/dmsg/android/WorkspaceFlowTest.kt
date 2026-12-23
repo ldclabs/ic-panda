@@ -23,6 +23,7 @@ import net.dmsg.android.core.ClientController
 import net.dmsg.android.core.ReadState
 import net.dmsg.android.core.Route
 import net.dmsg.android.core.valueOrNull
+import net.dmsg.android.platform.str
 import net.dmsg.android.ui.DMsgApp
 import net.dmsg.android.ui.fileSize
 import net.dmsg.core.DraftState
@@ -1275,7 +1276,7 @@ class WorkspaceFlowTest {
         entry.assertTextContains("test")
         compose.onNodeWithTag("browse-cancel").performClick()
         email.performClick()
-        compose.onNodeWithText("Conversations").performClick()
+        compose.onNodeWithText(str(R.string.text_conversations_23a085e)).performClick()
         compose.onAllNodesWithText("Files").onLast().performClick()
         compose.onNodeWithText("Project materials").performClick()
         compose.onNodeWithText("Cloud backups").performClick()
@@ -1677,6 +1678,12 @@ class WorkspaceFlowTest {
         compose.runOnIdle { assertTrue(client.transfers.beginImport("root")); client.transfers.importResult(null) }
     }
 
+    private fun previewVerifiedFile(file: net.dmsg.android.core.LibraryFile) {
+        compose.runOnIdle { client.clearNotice(); client.navigation.open("files"); client.navigation.push(net.dmsg.android.core.Route("files", id = file.id)) }
+        compose.waitUntil(10_000) { client.library.detail.value()?.file?.id == file.id }
+        compose.onNodeWithText(str(R.string.text_preview_verified_contents_49f2c13)).performScrollTo().performClick()
+    }
+
     @Test fun previewAndExportRequireTheCompleteVerifiedFileAndClearOnLock() {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         val source = File(app.cacheDir, "dmsg-shared/preview-${UUID.randomUUID()}/Review notes.txt")
@@ -1687,12 +1694,12 @@ class WorkspaceFlowTest {
         compose.waitUntil(15_000) { client.transfers.tasks.value.values.any { it.kind == "import" && it.phase == "done" } }
         source.delete()
         val file = runBlocking { net.dmsg.android.core.parseFiles(native.files("root").json).second.single() }
-        compose.runOnIdle { client.clearNotice(); client.navigation.open("files"); client.navigation.push(net.dmsg.android.core.Route("file-preview", id = file.id, revision = file.version)) }
-        compose.waitUntil(10_000) { client.filePreview.preview.state.value is ReadState.Ready }
-        compose.onNodeWithText("Complete file verified").assertExists()
-        compose.onNodeWithText(content).assertExists()
+        previewVerifiedFile(file)
+        compose.waitUntil(10_000) { client.fullscreenPreview.session.value?.content is net.dmsg.android.core.LoadedPreviewContent.Text }
+        compose.onNodeWithText(content).assertIsDisplayed()
         capture("qa-file-verified-text")
-        compose.onNodeWithText("Copy displayed text").performScrollTo().performClick()
+        compose.onNodeWithTag("preview-actions").performClick()
+        compose.onNode(hasText(str(R.string.text_copy_d6e9651)) and hasAnyAncestor(isPopup())).performClick()
         val clipboard = app.getSystemService(android.content.ClipboardManager::class.java)
         compose.runOnIdle {
             assertEquals(content, clipboard.primaryClip?.getItemAt(0)?.text)
@@ -1707,26 +1714,26 @@ class WorkspaceFlowTest {
         val blob = directory.walkTopDown().filter { it.isFile && it.name.matches(Regex("[0-9a-f]{64}")) && it.parentFile?.parentFile?.name == "blobs" }.single()
         val original = blob.readBytes()
         blob.writeBytes(original.copyOf().apply { this[0] = (this[0].toInt() xor 64).toByte() })
-        compose.runOnIdle { client.filePreview.open(file.id, file.version) }
-        compose.waitUntil(10_000) { client.filePreview.preview.state.value is ReadState.Failed }
+        compose.runOnIdle { client.fullscreenPreview.retry() }
+        compose.waitUntil(10_000) { client.fullscreenPreview.session.value?.content is net.dmsg.android.core.LoadedPreviewContent.Failed }
         compose.onNodeWithText(content).assertDoesNotExist()
-        compose.onNodeWithText("Complete file verified").assertDoesNotExist()
+        compose.onNodeWithText(str(R.string.text_retry_563171c)).assertIsDisplayed()
         capture("qa-file-verification-failed")
         blob.writeBytes(original)
         compose.runOnIdle { client.lock() }
         compose.waitUntil(10_000) { !client.state.value.unlocked && !client.state.value.busy }
-        assertNull(client.filePreview.preview.value())
+        assertNull(client.fullscreenPreview.session.value)
     }
 
     @Test fun verifiedImagePreviewRespectsOrientationAndBoundsItsBitmap() {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         val source = File(app.cacheDir, "dmsg-shared/preview-${UUID.randomUUID()}/Reference image.jpg")
         source.parentFile!!.mkdirs()
-        val image = Bitmap.createBitmap(2400, 1200, Bitmap.Config.ARGB_8888)
+        val image = Bitmap.createBitmap(3200, 1600, Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(image)
         canvas.drawColor(android.graphics.Color.rgb(245, 247, 239))
         val paint = android.graphics.Paint().apply { color = android.graphics.Color.rgb(49, 91, 64) }
-        canvas.drawRoundRect(220f, 220f, 2180f, 980f, 100f, 100f, paint)
+        canvas.drawRoundRect(300f, 300f, 2900f, 1300f, 100f, 100f, paint)
         source.outputStream().use { image.compress(Bitmap.CompressFormat.JPEG, 90, it) }; image.recycle()
         android.media.ExifInterface(source).apply {
             setAttribute(android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_ROTATE_90.toString())
@@ -1736,10 +1743,10 @@ class WorkspaceFlowTest {
         compose.runOnIdle { assertTrue(client.transfers.beginImport("root")); client.transfers.importResult(uri) }
         compose.waitUntil(15_000) { client.transfers.tasks.value.values.any { it.kind == "import" && it.phase == "done" } }
         val file = runBlocking { net.dmsg.android.core.parseFiles(native.files("root").json).second.single() }
-        compose.runOnIdle { client.clearNotice(); client.navigation.open("files"); client.navigation.push(net.dmsg.android.core.Route("file-preview", id = file.id, revision = file.version)) }
-        compose.waitUntil(10_000) { client.filePreview.preview.state.value is ReadState.Ready }
-        val bitmap = checkNotNull(client.filePreview.preview.value()?.bitmap)
-        assertTrue(bitmap.width < bitmap.height && bitmap.height <= 1600)
+        previewVerifiedFile(file)
+        compose.waitUntil(10_000) { client.fullscreenPreview.session.value?.content is net.dmsg.android.core.LoadedPreviewContent.Image }
+        val bitmap = (client.fullscreenPreview.session.value!!.content as net.dmsg.android.core.LoadedPreviewContent.Image).bitmap
+        assertEquals(1280 to 2560, bitmap.width to bitmap.height)
         capture("qa-file-verified-image")
         source.delete()
     }
@@ -1771,8 +1778,9 @@ class WorkspaceFlowTest {
         compose.waitUntil(10_000) { client.library.detail.value()?.file?.version == original.id }
         assertEquals("text/plain", client.library.detail.value()!!.file.mime)
         compose.onNodeWithText("Preview verified contents").performScrollTo().performClick()
-        compose.waitUntil(10_000) { client.filePreview.preview.value()?.file?.version == original.id }
-        compose.onNodeWithText("Original reviewed text version").assertExists()
+        compose.waitUntil(10_000) { client.fullscreenPreview.session.value?.content is net.dmsg.android.core.LoadedPreviewContent.Text }
+        assertEquals("$id@${original.id}", client.fullscreenPreview.session.value!!.activeId)
+        compose.onNodeWithText("Original reviewed text version").assertIsDisplayed()
     }
 
     @Test fun batchFileActionsKeepFailuresSelectedAndPurgeOnlyTrashedFiles() {
@@ -2234,7 +2242,7 @@ class WorkspaceFlowTest {
         runBlocking { native.seedUiChannelMembers("owner") }
         compose.runOnIdle { client.navigation.open("messages"); client.navigation.push(net.dmsg.android.core.Route("channel-settings", channel = channel)) }
         compose.waitUntil(10_000) { client.channels.review.value()?.details?.members?.size == 3 }
-        compose.onNodeWithText("Conversation name").performTextReplacement("Name still being edited")
+        compose.onNodeWithText(str(R.string.text_conversation_name_428c56e)).performTextReplacement("Name still being edited")
         compose.onNodeWithText("15 minutes").performClick()
         compose.waitUntil(10_000) { client.channels.review.value()?.details?.muted == true }
         assertEquals("test channel", client.channels.review.value()!!.details.name)
@@ -2251,9 +2259,9 @@ class WorkspaceFlowTest {
         compose.onNodeWithText("Allow key updates").performScrollTo().performClick()
         compose.onNodeWithText("Apply these permissions to this exact account.").assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Archive conversation"))
-        compose.onNodeWithText("Archive conversation").performClick()
-        compose.onNodeWithText("Archive this conversation?").assertExists()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(str(R.string.text_archive_conversation_c2331b7)))
+        compose.onNodeWithText(str(R.string.text_archive_conversation_c2331b7)).performClick()
+        compose.onNodeWithText(str(R.string.text_archive_this_conversation_5b3cbfa)).assertExists()
         compose.onNodeWithText("Confirm change").assertExists()
         capture("qa-channel-archive-review")
         compose.onNodeWithText("Cancel").performClick()
@@ -2273,26 +2281,26 @@ class WorkspaceFlowTest {
         runBlocking { native.seedUiChannelMembers("member") }
         compose.runOnIdle { client.navigation.open("messages"); client.navigation.push(net.dmsg.android.core.Route("channel-settings", channel = channel)) }
         compose.waitUntil(10_000) { client.channels.review.value()?.details?.members?.size == 3 }
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Leave conversation"))
-        compose.onNodeWithText("Leave conversation").assertIsDisplayed()
-        compose.onNodeWithText("Archive conversation").assertDoesNotExist()
-        compose.onNodeWithText("Update conversation keys").assertDoesNotExist()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(str(R.string.text_leave_conversation_fc5eb24)))
+        compose.onNodeWithText(str(R.string.text_leave_conversation_fc5eb24)).assertIsDisplayed()
+        compose.onNodeWithText(str(R.string.text_archive_conversation_c2331b7)).assertDoesNotExist()
+        compose.onNodeWithText(str(R.string.text_update_conversation_keys_66bc367)).assertDoesNotExist()
         compose.onNodeWithText("Remove member").assertDoesNotExist()
         val invitation = """{"format":"dmsg-channel-invitation/1","channel":"${"ab".repeat(32)}","genesis":"${"bc".repeat(32)}","head":"${"cd".repeat(32)}","invitation":"${"de".repeat(32)}","account":"040g2082040g2082040g","name":"Invitation for Mina","expires_at":${System.currentTimeMillis() + 60_000}}"""
         val link = "dmsg://channel/join#" + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(invitation.toByteArray())
         compose.runOnIdle { client.acceptCallback(link) }
         compose.onNodeWithText("Invitation for Mina").performScrollTo().assertExists()
         compose.onNodeWithText("Switch to the invited account before joining.").performScrollTo().assertExists()
-        compose.onNodeWithText("Join conversation").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText(str(R.string.text_join_conversation_2b8512c)).performScrollTo().assertIsNotEnabled()
         assertFalse(client.state.value.working("channel:setup"))
         capture("qa-channel-invitation-account-review")
     }
 
     @Test fun offlineChannelCreationKeepsItsOriginalSealedAttempt() {
         compose.runOnIdle { client.navigation.open("messages"); client.channels.openSetup(false) }
-        compose.onNodeWithText("Conversation name").performTextInput("Original creation attempt")
+        compose.onNodeWithText(str(R.string.text_conversation_name_428c56e)).performTextInput("Original creation attempt")
         compose.onNodeWithText("Announcements").performClick()
-        compose.onNodeWithText("Create conversation").performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
+        compose.onNodeWithText(str(R.string.text_create_conversation_e2ac99b)).performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
         try { compose.waitUntil(15_000) { !client.state.value.working("channel:setup") && client.channels.creations.value()?.size == 1 } }
         catch (error: Throwable) {
             capturePermissionFailure("qa-channel-creation-failure")

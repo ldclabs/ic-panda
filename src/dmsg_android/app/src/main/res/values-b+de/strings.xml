@@ -98,9 +98,7 @@
     <string name="contacts_update_pin" formatted="false">"Fixierte Identität aktualisieren"</string>
     <string name="contacts_vcard" formatted="false">"vCard"</string>
     <string name="contacts_vcard_export" formatted="false">"Export vCard (.vcf)"</string>
-    <string name="contacts_vcard_exported" formatted="false">"Copied vCard 4.0 to clipboard."</string>
     <string name="contacts_vcard_import" formatted="false">"Import vCard"</string>
-    <string name="contacts_vcard_import_label" formatted="false">"Paste vCard 3.0 / 4.0 (.vcf) content"</string>
     <string name="contacts_vcard_title" formatted="false">"Import &amp; export vCard 4.0"</string>
     <string name="contacts_verified" formatted="false">"verifiziert"</string>
     <string name="contacts_verified_oob" formatted="false">"Ich habe diesen Kontakt über einen anderen Kanal verifiziert"</string>
@@ -114,20 +112,16 @@
     <string name="device_content_signing" formatted="false">"Inhalte signieren"</string>
     <string name="dynamic_color" formatted="false">"Dynamische Farben"</string>
     <string name="dynamic_color_detail" formatted="false">"Die Farben folgen deinem Hintergrundbild."</string>
-    <string name="email_active_aliases" formatted="false">"Active aliases"</string>
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
     <string name="email_add_domain" formatted="false">"Add custom domain"</string>
     <string name="email_ai_attribution_automated" formatted="false">"Automatisierter Absender"</string>
     <string name="email_ai_attribution_delegated" formatted="false">"Delegierter Agent"</string>
     <string name="email_alias_custom" formatted="false">"Custom"</string>
     <string name="email_alias_random" formatted="false">"Zufällig"</string>
-    <string name="email_alias_tombstone_hint" formatted="false">"Destroyed aliases are permanently tombstoned so no one can re-register them."</string>
     <string name="email_alias_tombstone_warning" formatted="false">"Destroyed aliases are permanently tombstoned and count toward your annual creation limit."</string>
     <string name="email_allowed_senders" formatted="false">"Allowed sender prefixes"</string>
     <string name="email_and_domains" formatted="false">"Email and domains"</string>
-    <string name="email_annual_creations" formatted="false">"Annual creations"</string>
     <string name="email_archive" formatted="false">"Archiv"</string>
-    <string name="email_attachment_limit_hint" formatted="false">"Attachments up to 25 MiB inline; larger files use encrypted cloud links."</string>
     <string name="email_batch_delete_confirm_body" formatted="false">"Diese gefilterten E-Mails werden dauerhaft gelöscht."</string>
     <string name="email_batch_delete_confirm_title" formatted="true">"%1$d gefilterte E-Mails löschen?"</string>
     <string name="email_batch_partial" formatted="true">"%1$d aktualisiert · %2$d fehlgeschlagen"</string>
@@ -146,7 +140,6 @@
     <string name="email_cloud_link_badge" formatted="false">"Encrypted cloud link"</string>
     <string name="email_cloud_over_100mib" formatted="false">"Dateien über 100 MiB können nicht per Link geteilt werden."</string>
     <string name="email_compose" formatted="false">"Compose"</string>
-    <string name="email_confirm_safety" formatted="false">"Confirm recipient identity warning"</string>
     <string name="email_continue_dns" formatted="false">"Continue to DNS records"</string>
     <string name="email_create_alias" formatted="false">"Create alias"</string>
     <string name="email_custom_domains" formatted="false">"Custom Domains (BYOD)"</string>
@@ -179,7 +172,6 @@
     <string name="email_downgrade_free_notice" formatted="false">"Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses."</string>
     <string name="email_downgrade_paid_notice" formatted="false">"Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending."</string>
     <string name="email_empty_folder" formatted="false">"No emails here"</string>
-    <string name="email_empty_folder_body" formatted="false">"Encrypted dMsg emails and screened external mail appear here."</string>
     <string name="email_empty_trash" formatted="false">"Empty Trash"</string>
     <string name="email_empty_trash_confirm_body" formatted="false">"Alle Nachrichten im Papierkorb dieses Kontos endgültig löschen?"</string>
     <string name="email_empty_trash_confirm_title" formatted="false">"Empty Trash?"</string>
@@ -204,7 +196,6 @@
     <string name="email_legacy_unrecoverable_title" formatted="false">"Original outgoing body unavailable"</string>
     <string name="email_load_remote_once" formatted="false">"Load remote images once"</string>
     <string name="email_max_recipients" formatted="false">"A single email supports at most 20 recipients."</string>
-    <string name="email_mixed_external_notice" formatted="false">"External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured."</string>
     <string name="email_move_to_inbox" formatted="false">"Move to Inbox"</string>
     <string name="email_new_email" formatted="false">"New Email"</string>
     <string name="email_next" formatted="false">"Nächste E-Mail"</string>
@@ -217,8 +208,6 @@
     <string name="email_plaintext_group_confirm_action" formatted="false">"Trotzdem senden"</string>
     <string name="email_plaintext_group_confirm_body" formatted="true">"Diese externen Empfänger haben keinen PQMail-Schlüssel und erhalten die Nachricht ohne Ende-zu-Ende-Verschlüsselung per SMTP: %1$s"</string>
     <string name="email_plaintext_group_confirm_title" formatted="false">"Unverschlüsselte Kopie an einige Empfänger senden?"</string>
-    <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
-    <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
     <string name="email_pqmail_conflict_forget_body" formatted="true">"Der Verschlüsselungsschlüssel für %1$s hat sich unerwartet geändert, was auf eine Manipulation hindeuten könnte. Fahren Sie nur fort, wenn Sie diese Änderung über einen anderen Kanal geprüft haben. Dadurch wird nur der gespeicherte Schlüssel entfernt und Ihre E-Mail nicht gesendet."</string>
     <string name="email_pqmail_conflict_forget_title" formatted="false">"Konflikthaften Verschlüsselungsschlüssel vergessen?"</string>
     <string name="email_pqmail_expired_action" formatted="false">"Schlüssel vergessen &amp; normal senden"</string>
@@ -242,7 +231,6 @@
     <string name="email_rich_text" formatted="false">"Formatierter Text"</string>
     <string name="email_rotate_key" formatted="false">"Rotate email key"</string>
     <string name="email_screener" formatted="false">"Screener"</string>
-    <string name="email_screener_allow_add" formatted="false">"Allow and add contact"</string>
     <string name="email_screener_allow_once" formatted="false">"Allow once"</string>
     <string name="email_screener_block" formatted="false">"Global blockieren"</string>
     <string name="email_screener_hint" formatted="false">"Messages in Screener do not use your storage quota and expire after 14 days."</string>
@@ -283,7 +271,6 @@
     <string name="email_structured_parts_untrusted" formatted="false">"Nicht vertrauenswürdige maschinenlesbare Daten, getrennt vom Nachrichtentext. Verleiht niemals Berechtigungen."</string>
     <string name="email_subject" formatted="false">"Betreff"</string>
     <string name="email_title" formatted="false">"E-Mail"</string>
-    <string name="email_to_placeholder" formatted="false">"To (@handle, account ID, or email)"</string>
     <string name="email_trash" formatted="false">"Müll"</string>
     <string name="email_unbind_domain" formatted="false">"Unbind domain"</string>
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
@@ -323,8 +310,6 @@
     <string name="keep_remote_mail" formatted="false">"Serverversion behalten"</string>
     <string name="language_search" formatted="false">"Sprache suchen"</string>
     <string name="links_created_progress" formatted="true">"%1$s von %2$s erstellt"</string>
-    <string name="local_password" formatted="false">"Lokales Passwort"</string>
-    <string name="local_password_length" formatted="false">"Mindestens 12 Zeichen verwenden."</string>
     <string name="mail_alias_recipients" formatted="false">"Für einen privaten Alias benötigen Sie für jeden Empfänger eine E-Mail-Adresse."</string>
     <string name="mail_alias_slots_hint" formatted="false">"Pausierte Aliasse zählen mit. Wenn du einen Alias löschst, wird ein Platz frei und die Adresse dauerhaft stillgelegt."</string>
     <string name="mail_alias_year_full" formatted="false">"Das Erstellungslimit für die letzten 365 Tage ist erreicht. Sobald eine frühere Erstellung länger als 365 Tage zurückliegt, kannst du einen weiteren Alias erstellen. Das Löschen eines Alias setzt dieses Limit nicht zurück."</string>
@@ -361,7 +346,6 @@
     <string name="mail_reason_handle" formatted="false">"Der Name des Empfängers verweist jetzt auf ein anderes Konto. Prüfe den Empfänger und sende erneut."</string>
     <string name="mail_reason_plan" formatted="false">"Die Zustellung an diesen Empfänger hat sich geändert. Prüfe die Nachricht und sende sie erneut."</string>
     <string name="mail_reason_reset" formatted="false">"Der Empfänger hat seine Verschlüsselung zurückgesetzt. Vergewissere dich, dass er es noch ist, und sende dann erneut."</string>
-    <string name="mail_recipient_hint" formatted="false">"@Kennung oder E-Mail"</string>
     <string name="mail_recipient_invalid" formatted="false">"Gib eine gültige E-Mail-Adresse, ein @handle oder eine Konto-ID ein."</string>
     <string name="mail_recipient_key_missing" formatted="false">"Der Empfänger hat noch keinen dMsg-E-Mail-Schlüssel veröffentlicht."</string>
     <string name="mail_recipient_key_stale" formatted="false">"Die Empfangseinstellungen des Empfängers müssen aktualisiert werden. Bitte ihn, dMsg zu entsperren und zu synchronisieren. Sende diesen Brief danach erneut."</string>
@@ -375,7 +359,6 @@
     <string name="mail_sender_required" formatted="false">"Wähle unter Absender eine ausgehende E-Mail-Adresse aus oder richte in den E-Mail-Einstellungen ein Handle, einen Alias oder eine eigene Domain ein."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
     <string name="mail_settle_sent" formatted="false">"Als gesendet behandeln"</string>
-    <string name="mail_show" formatted="false">"Zeigen"</string>
     <string name="mail_skipped" formatted="false">"Übersprungen"</string>
     <string name="mail_smtp" formatted="false">"Eingehendes SMTP"</string>
     <string name="mail_smtp_pq" formatted="false">"SMTP · Post-Quanten-TLS"</string>
@@ -536,7 +519,6 @@
     <string name="receive_closed" formatted="false">"Bei geschlossenem Posteingang kann niemand neue Briefe senden."</string>
     <string name="receive_free" formatted="false">"Alle, die du nicht blockiert hast, können dir kostenlos schreiben."</string>
     <string name="receive_selected" formatted="false">"Nur ausgewählte Konten oder Personen mit gültiger Einladung können dir schreiben."</string>
-    <string name="repeat_local_password" formatted="false">"Lokales Passwort bestätigen"</string>
     <string name="review_anyone_with_the_link" formatted="false">"Alle mit dem Link"</string>
     <string name="review_anyone_with_the_link_and_password" formatted="false">"Alle mit Link und Passwort"</string>
     <string name="review_receiving" formatted="false">"Empfangen"</string>
@@ -594,7 +576,6 @@
     <string name="text_3_checking_delivery_f91776b" formatted="false">"3 · Bereitstellung wird geprüft"</string>
     <string name="text_7_days_bd55de3" formatted="false">"7 Tage"</string>
     <string name="text_a_bound_login_can_recover_uploaded_content_after_the_waiting_peri_31381f9" formatted="false">"Eine verknüpfte Anmeldung kann hochgeladene Inhalte nach der Wartezeit wiederherstellen. Ein autorisiertes Gerät kann eine unerwünschte Wiederherstellung rechtzeitig abbrechen."</string>
-    <string name="text_a_bound_login_can_recover_uploaded_content_after_the_waiting_peri_491ba41" formatted="false">"Eine verknüpfte Anmeldung kann hochgeladene Inhalte nach der Wartezeit wiederherstellen. Mit einer gestohlenen Anmeldung ist dies ebenfalls möglich, sofern ein autorisiertes Gerät nicht rechtzeitig abbricht."</string>
     <string name="text_a_change_is_scheduled_for_the_next_term_current_benefits_remain_u_3f898e4" formatted="false">"Die Änderung ist für die nächste Laufzeit vorgesehen. Deine bisherigen Leistungen gelten bis dahin weiter."</string>
     <string name="text_a_chosen_image_stays_local_until_you_publish_published_images_are_d7df855" formatted="false">"Ein ausgewähltes Bild bleibt bis zur Veröffentlichung auf diesem Gerät. Veröffentlichte Bilder sind öffentlich; das Entfernen eines Verweises kann bereits gespeicherte Kopien anderer Personen nicht zurückholen."</string>
     <string name="text_a_conversation_for_two_accounts_7ba9e18" formatted="false">"Ein Kanal für zwei Konten."</string>
@@ -604,7 +585,6 @@
     <string name="text_a_field_allows_up_to_10_000_characters_da567ba" formatted="false">"Ein Feld erlaubt bis zu 10.000 Zeichen."</string>
     <string name="text_a_full_link_and_required_password_grant_retrieval_within_these_li_323a1eb" formatted="false">"Der vollständige Link und das erforderliche Passwort erlauben den Abruf innerhalb dieser Grenzen. Ein Widerruf kann gespeicherte Kopien nicht löschen."</string>
     <string name="text_a_hardware_cosigner_key_stays_in_this_device_s_keystore_register_627a57d" formatted="false">"Ein hardwaregeschützter Mitsignaturschlüssel bleibt im Keystore dieses Geräts. Registriere seinen öffentlichen Schlüssel über einen Wallet-Vorschlag."</string>
-    <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"Ein mobiles Paket darf einschließlich Anhängen höchstens 8 MiB groß sein. Die Vorbereitung veröffentlicht es noch nicht; die folgende Genehmigung legt Auswahl und Ziel verbindlich fest."</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"Ein Name oder Profilbild identifiziert eine Person nicht eindeutig. Vergleiche die vollständige Konto-ID."</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"Eine neuere Version ist verfügbar. Dein Entwurf bleibt erhalten; vergleiche die Versionen vor dem erneuten Speichern."</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"Ein Produkt der ICPanda DAO."</string>
@@ -680,9 +660,6 @@
     <string name="text_all_local_versions_will_be_removed_unbacked_versions_cannot_be_re_0e233a3" formatted="false">"Alle lokalen Versionen werden entfernt. Nicht gesicherte Versionen können nicht wiederhergestellt werden; vorhandene Cloud-Kopien bleiben erhalten."</string>
     <string name="text_all_tags_b8ceb46" formatted="false">"Alle Tags"</string>
     <string name="text_all_types_338629e" formatted="false">"Alle Typen"</string>
-    <string name="text_allow_another_letter_5538009" formatted="false">"Einen weiteren Brief zulassen?"</string>
-    <string name="text_allow_another_letter_fee59fb" formatted="false">"Weiteren Brief erlauben"</string>
-    <string name="text_allow_ee9ea51" formatted="false">"Zulassen"</string>
     <string name="text_allow_file_access_for_five_minutes_1287878" formatted="false">"Dateizugriff für fünf Minuten erlauben"</string>
     <string name="text_allow_key_updates_b8aee14" formatted="false">"Schlüsselaktualisierungen erlauben"</string>
     <string name="text_allow_notifications_and_the_service_category_in_android_settings_613b226" formatted="false">"Erlaube zuerst Benachrichtigungen und die Kategorie für Dienstmitteilungen in den Android-Einstellungen."</string>
@@ -741,15 +718,12 @@
     <string name="text_approve_this_request_fac866f" formatted="false">"Genehmigen Sie diese Anfrage"</string>
     <string name="text_approved_by_808eaa3" formatted="false">"Genehmigt von: "</string>
     <string name="text_approver_43b6413" formatted="false">"Genehmiger"</string>
-    <string name="text_archive_0f0188e" formatted="false">"Archiv"</string>
     <string name="text_archive_conversation_c2331b7" formatted="false">"Kanal archivieren"</string>
     <string name="text_archive_old_address_cf85f39" formatted="false">"Alte Adresse archivieren"</string>
     <string name="text_archive_this_conversation_5b3cbfa" formatted="false">"Diesen Kanal archivieren?"</string>
     <string name="text_archived_fafdfe8" formatted="false">"Archiviert"</string>
-    <string name="text_archiving_does_not_allow_another_letter_receiving_a_letter_grants_245790e" formatted="false">"Das Archivieren erlaubt keinen weiteren Brief. Der Empfang eines Briefes gewährt keinen Zugriff auf deinen Tresor oder deine Signaturschlüssel."</string>
     <string name="text_arrives_0071d70" formatted="false">"Kommt an"</string>
     <string name="text_ask_an_authorized_administrator_to_approve_this_login_identity_ap_76d01ae" formatted="false">"Bitte einen autorisierten Administrator, diese Anmeldeidentität zu genehmigen. Dadurch erhält dieses Smartphone nicht automatisch Zugriff auf verschlüsselte Inhalte."</string>
-    <string name="text_ask_for_a_file_0e52733" formatted="false">"Eine Datei anfordern"</string>
     <string name="text_asset_b2cb743" formatted="false">"Vermögenswert"</string>
     <string name="text_asset_precision_is_unavailable_refresh_before_entering_an_amount_be6074e" formatted="false">"Die Anzahl der Nachkommastellen dieses Vermögenswerts ist nicht verfügbar. Aktualisiere die Daten, bevor du einen Betrag eingibst."</string>
     <string name="text_attach_from_files_d9fc92f" formatted="false">"Aus Dateien anhängen"</string>
@@ -768,7 +742,6 @@
     <string name="text_authorize_another_device_d67d951" formatted="false">"Autorisieren Sie ein anderes Gerät"</string>
     <string name="text_authorize_file_access_again_to_open_these_copies_31d0586" formatted="false">"Autorisiere den Dateizugriff erneut, um diese Kopien zu öffnen."</string>
     <string name="text_authorize_five_minute_file_access_a93d55d" formatted="false">"Dateizugriff für fünf Minuten autorisieren"</string>
-    <string name="text_authorize_this_android_device_051b886" formatted="false">"Dieses Android-Gerät autorisieren"</string>
     <string name="text_authorize_this_device_3a0243f" formatted="false">"Autorisieren Sie dieses Gerät"</string>
     <string name="text_authorize_this_password_selection_48c60bf" formatted="false">"Diese Passwortauswahl autorisieren"</string>
     <string name="text_authorized_devices_7cf82c6" formatted="false">"Autorisierte Geräte"</string>
@@ -780,7 +753,6 @@
     <string name="text_awaiting_approvals_94a0931" formatted="false">"Warten auf Genehmigung"</string>
     <string name="text_awaiting_payment_in_google_play_070c16e" formatted="false">"Warten auf Zahlung in Google Play"</string>
     <string name="text_back_5db5cac" formatted="false">"Zurück"</string>
-    <string name="text_back_to_letters_b0f2d00" formatted="false">"Zurück zu den Briefen"</string>
     <string name="text_back_to_replacement_d3f5aba" formatted="false">"Zurück zum Gerätewechsel"</string>
     <string name="text_back_up_selected_files_explicitly_your_local_library_is_not_uploa_0e590c9" formatted="false">"Sichere ausgewählte Dateien ausdrücklich. Deine lokale Bibliothek wird nicht automatisch hochgeladen."</string>
     <string name="text_back_up_this_version_179ee9c" formatted="false">"Diese Version sichern?"</string>
@@ -808,7 +780,6 @@
     <string name="text_biometrics_only_eaa354b" formatted="false">"Nur Biometrie"</string>
     <string name="text_biometrics_only_for_copies_b141ee5" formatted="false">"Kopien nur mit Biometrie öffnen"</string>
     <string name="text_block_account_11bc76b" formatted="false">"Konto blockieren"</string>
-    <string name="text_block_sender_021b756" formatted="false">"Absender blockieren"</string>
     <string name="text_block_this_account_c023ae0" formatted="false">"Dieses Konto blockieren?"</string>
     <string name="text_blocked_accounts_c7f6322" formatted="false">"Gesperrte Konten"</string>
     <string name="text_blocked_senders_are_hidden_on_this_device_after_online_synchroniz_34bdd62" formatted="false">"Blockierte Absender werden auf diesem Gerät ausgeblendet. Nach der Online-Synchronisierung verhindern Blockierungen neue direkte Kontakte und Einladungen. Bereits geteilte Kopien können nicht zurückgerufen werden."</string>
@@ -857,13 +828,10 @@
     <string name="text_check_authorization_039f8a2" formatted="false">"Berechtigung prüfen"</string>
     <string name="text_check_candidates_again_b760fe5" formatted="false">"Kandidaten erneut prüfen"</string>
     <string name="text_check_deletion_status_32d09ee" formatted="false">"Überprüfen Sie den Löschstatus"</string>
-    <string name="text_check_delivery_status_4b7ae8e" formatted="false">"Zustellung prüfen"</string>
-    <string name="text_check_delivery_status_527563c" formatted="false">"Zustellung prüfen"</string>
     <string name="text_check_field_lengths_and_use_named_https_links_a6e7f91" formatted="false">"Feldlängen prüfen und benannte HTTPS-Links verwenden."</string>
     <string name="text_check_key_handover_29f115f" formatted="false">"Schlüsselübergabe prüfen"</string>
     <string name="text_check_key_update_4fc68c6" formatted="false">"Schlüsselaktualisierung prüfen"</string>
     <string name="text_check_native_addresses_6942295" formatted="false">"Native Adressen prüfen"</string>
-    <string name="text_check_original_import_result_23a1ea7" formatted="false">"Ergebnis des ursprünglichen Imports prüfen"</string>
     <string name="text_check_original_result_30dd950" formatted="false">"Ursprüngliches Ergebnis prüfen"</string>
     <string name="text_check_project_references_and_copies_already_delivered_025d0fd" formatted="false">"Prüfe Projektverweise und bereits zugestellte Kopien."</string>
     <string name="text_check_request_be49fc6" formatted="false">"Anfrage prüfen"</string>
@@ -882,7 +850,6 @@
     <string name="text_choose_a_file_3703fda" formatted="false">"Dateien auswählen"</string>
     <string name="text_choose_a_folder_or_use_received_files_title_name_4a3845e" formatted="false">"Wähle einen Ordner oder verwende „Empfangene Dateien / Titel / Name“."</string>
     <string name="text_choose_a_known_account_1bb184d" formatted="false">"Bekanntes Konto auswählen"</string>
-    <string name="text_choose_a_password_972ff98" formatted="false">"Passwort auswählen"</string>
     <string name="text_choose_a_screenshot_bf4fbfd" formatted="false">"Screenshots auswählen"</string>
     <string name="text_choose_a_secret_2ceded8" formatted="false">"Wählen Sie ein Geheimnis"</string>
     <string name="text_choose_account_58cfffa" formatted="false">"Konto auswählen"</string>
@@ -899,15 +866,11 @@
     <string name="text_choose_the_exact_content_of_this_independent_snapshot_editing_the_a26f334" formatted="false">"Wähle den genauen Inhalt dieser unabhängigen Momentaufnahme. Änderungen an der Quelle verändern bereits zugestellte Kopien nicht."</string>
     <string name="text_choose_up_to_10_immutable_file_copies_100_mib_each_and_200_mib_to_b0b24f1" formatted="false">"Wähle bis zu 10 unveränderliche Dateikopien mit jeweils höchstens 100 MiB und insgesamt 200 MiB. Die Kopien laufen nach 24 Stunden ab und übernehmen keine späteren Änderungen. Andere Apps können gelesene Namen und Inhalte behalten; dMsg kann diese nicht zurückholen."</string>
     <string name="text_choose_up_to_10_local_files_each_no_larger_than_100_mib_for_messa_462e2bd" formatted="false">"Wähle bis zu 10 lokale Dateien für Nachrichten aus, jede höchstens 100 MiB groß."</string>
-    <string name="text_choose_up_to_50_logins_each_use_requires_independent_system_authe_473915d" formatted="false">"Wähle bis zu 50 Anmeldungen aus. Jede Verwendung erfordert eine separate Systemauthentifizierung. Ausgewählte Einträge übernehmen Änderungen, solange dMsg geöffnet und entsperrt ist; Kopien laufen nach 24 Stunden ab. Änderungen unten werden beim Aktualisieren der Kopien wirksam."</string>
     <string name="text_choose_who_may_send_you_free_letters_existing_blocks_invitations_b203311" formatted="false">"Wähle aus, wer dir kostenlose Briefe senden darf. Bestehende Sperren, Einladungen und Posteingangskapazitäten bleiben erhalten. Kanalmitgliedschaften ändern sich nicht."</string>
-    <string name="text_clear_a390bf3" formatted="false">"Leeren"</string>
     <string name="text_clear_cached_data_70df391" formatted="false">"Cache leeren"</string>
     <string name="text_clear_cf745bc" formatted="false">"Leeren"</string>
     <string name="text_clear_display_copies_a1c040d" formatted="false">"Anzeigecache leeren?"</string>
-    <string name="text_clear_ended_reminder_history_9d42924" formatted="false">"Verlauf abgeschlossener Erinnerungen löschen?"</string>
     <string name="text_clear_filters_5ea61be" formatted="false">"Filter zurücksetzen"</string>
-    <string name="text_clear_recent_history_d9e41d3" formatted="false">"Letzten Verlauf löschen"</string>
     <string name="text_clear_saved_value_1df3dd1" formatted="false">"Gespeicherten Wert löschen"</string>
     <string name="text_clear_search_3f4dec6" formatted="false">"Suche löschen"</string>
     <string name="text_clear_selection_66ecd44" formatted="false">"Löschen Sie die Auswahl"</string>
@@ -931,7 +894,6 @@
     <string name="text_compare_all_plans_a6fbd12" formatted="false">"Alle Tarife vergleichen"</string>
     <string name="text_compare_versions_9f9b2e0" formatted="false">"Versionen vergleichen"</string>
     <string name="text_compare_with_current_33863ce" formatted="false">"Mit aktueller Version vergleichen"</string>
-    <string name="text_complete_file_verified_63c564b" formatted="false">"Vollständige Datei überprüft"</string>
     <string name="text_complete_image_to_publish_76c85fa" formatted="false">"Vollständiges Bild zur Veröffentlichung"</string>
     <string name="text_complete_recovery_7f77126" formatted="false">"Wiederherstellung abschließen"</string>
     <string name="text_complete_the_wallet_approvals_then_generate_a_fresh_replacement_r_d0f4549" formatted="false">"Schließe die Wallet-Genehmigungen ab und erstelle dann auf dem neuen Gerät eine neue Wechselanfrage."</string>
@@ -955,7 +917,6 @@
     <string name="text_connected_app_request_baf5966" formatted="false">"Anfrage einer verbundenen App"</string>
     <string name="text_connected_browsers_e404840" formatted="false">"Verbundene Browser"</string>
     <string name="text_connection_needs_attention_41c07bb" formatted="false">"Verbindung erfordert Aufmerksamkeit"</string>
-    <string name="text_contact_invitation_optional_37ca036" formatted="false">"Kontakteinladung (optional)"</string>
     <string name="text_contact_support_70c3b08" formatted="false">"Kontaktieren Sie den Support"</string>
     <string name="text_content_root_state_71fd133" formatted="false">"Status des Inhaltswurzel-Schlüssels: "</string>
     <string name="text_continue_adding_this_passkey_ed43cf3" formatted="false">"Diesen Passkey weiter hinzufügen"</string>
@@ -967,7 +928,6 @@
     <string name="text_continue_original_creations_4e7384c" formatted="false">"Ursprüngliche Erstellungen fortsetzen"</string>
     <string name="text_continue_original_invitation_b67cddf" formatted="false">"Ursprüngliche Einladung fortsetzen"</string>
     <string name="text_continue_registration_or_binding_e6a67ca" formatted="false">"Registrierung oder Verknüpfung fortsetzen"</string>
-    <string name="text_continue_the_original_import_destination_d8d7ad5" formatted="false">"Ursprüngliches Importziel weiterverwenden · "</string>
     <string name="text_continue_the_reviewed_move_428f83b" formatted="false">"Geprüften Wechsel fortsetzen?"</string>
     <string name="text_continue_the_saved_attempt_without_creating_another_passkey_18a36a6" formatted="false">"Setze den gespeicherten Versuch fort, ohne einen weiteren Passkey zu erstellen."</string>
     <string name="text_continue_this_creation_to_check_its_original_result_or_finish_the_8bbb036" formatted="false">"Setze diese Erstellung fort, um das ursprüngliche Ergebnis zu prüfen oder denselben Link fertigzustellen. Die ausgewählte Version und die Grenzen bleiben unverändert."</string>
@@ -984,18 +944,14 @@
     <string name="text_conversation_name_428c56e" formatted="false">"Kanalname"</string>
     <string name="text_conversation_settings_f07a685" formatted="false">"Kanaleinstellungen"</string>
     <string name="text_conversations_23a085e" formatted="false">"Kanäle"</string>
-    <string name="text_coordinate_with_other_devices_c33e88f" formatted="false">"Mit anderen Geräten abstimmen"</string>
     <string name="text_copied_workspace_device_authorization_required_b552490" formatted="false">"Kopierter Arbeitsbereich · Geräteautorisierung erforderlich"</string>
     <string name="text_copies_already_read_or_saved_cannot_be_recalled_0717a55" formatted="false">"Bereits gelesene oder gespeicherte Kopien können nicht zurückgerufen werden."</string>
     <string name="text_copies_expired_f75331e" formatted="false">"Kopien abgelaufen"</string>
     <string name="text_copy_account_id_7bcff24" formatted="false">"Konto-ID kopieren"</string>
-    <string name="text_copy_account_id_faa481e" formatted="false">"Konto-ID kopieren"</string>
     <string name="text_copy_conversation_id_0defedf" formatted="false">"Kanal-ID kopieren"</string>
     <string name="text_copy_d6e9651" formatted="false">"Kopieren"</string>
     <string name="text_copy_device_id_70ef1a5" formatted="false">"Geräte-ID kopieren"</string>
     <string name="text_copy_device_request_7bde6dd" formatted="false">"Geräteanfrage kopieren"</string>
-    <string name="text_copy_displayed_text_1254da5" formatted="false">"Angezeigten Text kopieren"</string>
-    <string name="text_copy_enrollment_request_d04fb33" formatted="false">"Anmeldeantrag kopieren"</string>
     <string name="text_copy_identity_f95ea28" formatted="false">"Identität kopieren"</string>
     <string name="text_copy_invitation_6a08c36" formatted="false">"Einladung kopieren"</string>
     <string name="text_copy_link_8e702f5" formatted="false">"Link kopieren"</string>
@@ -1033,7 +989,6 @@
     <string name="text_create_transfer_proposal_b198142" formatted="false">"Transfervorschlag erstellen"</string>
     <string name="text_create_your_encrypted_workspace_to_start_saving_passwords_notes_a_4982122" formatted="false">"Erstellen Sie Ihren verschlüsselten Arbeitsbereich, um mit dem Speichern von Passwörtern, Notizen und Dateien zu beginnen."</string>
     <string name="text_created_36ba304" formatted="false">"Erstellt"</string>
-    <string name="text_created_ae8a09c" formatted="false">"Erstellt · "</string>
     <string name="text_created_on_new_device_a77d6d9" formatted="false">"Auf dem neuen Gerät erstellt"</string>
     <string name="text_creating_links_requires_plus_or_above_you_can_still_read_save_and_e4a97b9" formatted="false">"Zum Erstellen von Links ist Plus oder höher erforderlich. Du kannst bereits empfangene Dateien weiterhin lesen, speichern und löschen."</string>
     <string name="text_credential_expired_ee251a7" formatted="false">"Anmeldedaten abgelaufen"</string>
@@ -1083,7 +1038,6 @@
     <string name="text_deletion_needs_checking_4b9bcd2" formatted="false">"Löschung muss geprüft werden"</string>
     <string name="text_deliver_a_secret_snapshot_8075fa5" formatted="false">"Momentaufnahme eines Geheimnisses zustellen"</string>
     <string name="text_deliver_an_independent_snapshot_of_this_exact_selection_9c08d03" formatted="false">"Stelle eine unabhängige Momentaufnahme genau dieser Auswahl zu."</string>
-    <string name="text_delivered_for_review_the_device_is_not_authorized_yet_5bae486" formatted="false">"Zur Prüfung zugestellt. Das Gerät ist noch nicht autorisiert."</string>
     <string name="text_delivered_google_play_confirmation_is_still_being_checked_c7ef66e" formatted="false">"Bereitgestellt; die Bestätigung von Google Play wird noch geprüft."</string>
     <string name="text_delivery_report_29f483d" formatted="false">"Zustellbericht"</string>
     <string name="text_dependencies_on_this_device_2c15aef" formatted="false">"Abhängigkeiten von diesem Gerät"</string>
@@ -1094,7 +1048,6 @@
     <string name="text_desktop_file_mapping_needs_review_8184e33" formatted="false">"Die Desktop-Dateizuordnung muss überprüft werden"</string>
     <string name="text_desktop_local_requests_stay_on_that_desktop_only_requests_availab_7e3389e" formatted="false">"Lokale Desktop-Anfragen bleiben auf dem jeweiligen Desktop. Hier erscheinen nur Anfragen, die für dieses Gerät verfügbar sind."</string>
     <string name="text_destination_63c1289" formatted="false">"Ziel"</string>
-    <string name="text_destination_646099e" formatted="false">"Ziel · "</string>
     <string name="text_destination_843a557" formatted="false">"Ziel · "</string>
     <string name="text_destination_channel_d035e1e" formatted="false">"Zielkanal"</string>
     <string name="text_destination_folder_2f893c8" formatted="false">"Zielordner · "</string>
@@ -1119,10 +1072,8 @@
     <string name="text_discard_form_changes_04819d8" formatted="false">"Formularänderungen verwerfen"</string>
     <string name="text_discard_if_not_yet_signed_7c61b1f" formatted="false">"Verwerfen, sofern noch nicht signiert"</string>
     <string name="text_discard_staged_copy_5a040f7" formatted="false">"Verwerfen Sie die bereitgestellte Kopie"</string>
-    <string name="text_discard_this_draft_ddde861" formatted="false">"Die Änderungen verwerfen?"</string>
     <string name="text_discard_this_form_1a5950c" formatted="false">"Dieses Formular verwerfen?"</string>
     <string name="text_discard_this_link_draft_2c4e5e6" formatted="false">"Diesen Linkentwurf verwerfen?"</string>
-    <string name="text_discard_this_staged_copy_db153d3" formatted="false">"Diese bereitgestellte Kopie verwerfen?"</string>
     <string name="text_discard_this_unpublished_draft_ee0769a" formatted="false">"Diesen unveröffentlichten Entwurf verwerfen?"</string>
     <string name="text_discard_unpublished_draft_8dbb0b0" formatted="false">"Unveröffentlichten Entwurf verwerfen"</string>
     <string name="text_discovery_could_not_find_the_other_device_enter_its_displayed_add_0504a42" formatted="false">"Das andere Gerät wurde nicht gefunden. Gib seine angezeigte Adresse ein oder prüfe den Zugriff auf das lokale Netzwerk in den Systemeinstellungen."</string>
@@ -1133,11 +1084,9 @@
     <string name="text_dismiss_this_observation_7571b06" formatted="false">"Diese Beobachtung verwerfen?"</string>
     <string name="text_dismissed_on_this_device_5babd55" formatted="false">"Auf diesem Gerät geschlossen"</string>
     <string name="text_dmsg_file_copies_588b452" formatted="false">"dMsg-Dateikopien"</string>
-    <string name="text_dmsg_verifies_the_installed_app_before_sharing_a_password_only_lo_38ddeeb" formatted="false">"dMsg überprüft die installierte App, bevor ein Passwort weitergegeben wird. Nur zuvor von dir ausgewählte Anmeldungen sind verfügbar."</string>
     <string name="text_done_9ffd599" formatted="false">"Fertig"</string>
     <string name="text_done_c5272e0" formatted="false">"Fertig"</string>
     <string name="text_done_selecting_7faa60b" formatted="false">"Auswahl abschließen"</string>
-    <string name="text_download_and_save_to_files_0a5a7b5" formatted="false">"Herunterladen und in Dateien speichern"</string>
     <string name="text_download_and_verify_a_version_before_adding_it_to_a_snapshot_9f4d1d7" formatted="false">"Lade eine Version herunter und überprüfe sie, bevor du sie einer Momentaufnahme hinzufügst."</string>
     <string name="text_download_ciphertext_in_background_bd6e2c4" formatted="false">"Verschlüsselte Daten im Hintergrund herunterladen"</string>
     <string name="text_download_limit_reached_56d3e8b" formatted="false">"Download-Limit erreicht"</string>
@@ -1151,7 +1100,6 @@
     <string name="text_downloads_allowed_1eb18d0" formatted="false">"Erlaubte Downloads · "</string>
     <string name="text_downloads_allowed_c461d5b" formatted="false">"Erlaubte Downloads"</string>
     <string name="text_draft_4a4143d" formatted="false">"Entwurf: "</string>
-    <string name="text_draft_ce89527" formatted="false">"Entwurf"</string>
     <string name="text_drafts_14a9642" formatted="false">"Entwurf"</string>
     <string name="text_due_051e317" formatted="false">"Fällig · "</string>
     <string name="text_each_account_needs_its_own_consent_000863e" formatted="false">"Jedes Konto erfordert eine eigene Zustimmung."</string>
@@ -1175,7 +1123,6 @@
     <string name="text_encrypted_backup_2ad5848" formatted="false">"Verschlüsseltes Backup"</string>
     <string name="text_encrypted_backup_download_9382fee" formatted="false">"Download einer verschlüsselten Sicherung"</string>
     <string name="text_encrypted_backup_upload_5b29d9b" formatted="false">"Upload einer verschlüsselten Sicherung"</string>
-    <string name="text_encrypted_cloud_copies_9caa6c8" formatted="false">"Verschlüsselte Cloud-Kopien"</string>
     <string name="text_encrypted_content_stays_on_this_device_saved_login_and_quick_unlo_40bc13b" formatted="false">"Verschlüsselte Inhalte bleiben auf diesem Gerät. Die gespeicherte Anmeldung und das schnelle Entsperren werden entfernt."</string>
     <string name="text_encrypted_conversation_9f9e912" formatted="false">"Verschlüsselter Kanal"</string>
     <string name="text_encrypted_draft_on_this_device_52e89e4" formatted="false">"Verschlüsselter Entwurf auf diesem Gerät"</string>
@@ -1188,7 +1135,6 @@
     <string name="text_encrypting_the_shared_items_dcc2984" formatted="false">"Geteilte Inhalte werden verschlüsselt…"</string>
     <string name="text_end_file_access_now_8128a6e" formatted="false">"Dateizugriff jetzt beenden"</string>
     <string name="text_enroll_a_strong_biometric_in_android_settings_before_using_this_p_83623a6" formatted="false">"Registriere vor Verwendung dieser Richtlinie eine starke biometrische Authentifizierung in den Android-Einstellungen."</string>
-    <string name="text_enrollment_request_7039197" formatted="false">"Registrierungsanfrage"</string>
     <string name="text_enrolls_the_new_device_and_rotates_the_content_root_c3f52e2" formatted="false">"Registriert das neue Gerät und erneuert den Inhaltswurzel-Schlüssel."</string>
     <string name="text_enter_a_setup_key_or_otpauth_url_b3809f4" formatted="false">"Gib einen Einrichtungsschlüssel oder eine otpauth-URL ein."</string>
     <string name="text_enter_a_title_of_up_to_200_characters_6c1167a" formatted="false">"Gib einen Titel mit höchstens 200 Zeichen ein."</string>
@@ -1253,8 +1199,6 @@
     <string name="text_freeze_wallet_b3bf77c" formatted="false">"Wallet einfrieren"</string>
     <string name="text_from_6fe638c" formatted="false">"Von · "</string>
     <string name="text_from_block_d9a486e" formatted="false">"Ab Block "</string>
-    <string name="text_from_c08793d" formatted="false">"Von"</string>
-    <string name="text_from_your_conversations_and_letters_on_this_device_211a5ed" formatted="false">"Aus deinen Kanälen und Briefen auf diesem Gerät."</string>
     <string name="text_frozen_427478b" formatted="false">"Eingefroren"</string>
     <string name="text_future_messages_wait_for_new_keys_this_does_not_erase_content_alr_4e7c4a7" formatted="false">"Künftige Nachrichten warten auf neue Schlüssel. Bereits zugestellte Inhalte werden dadurch nicht gelöscht."</string>
     <string name="text_generate_again_c8b3202" formatted="false">"Erneut erzeugen"</string>
@@ -1302,7 +1246,6 @@
     <string name="text_import_a_secret_snapshot_726c5c9" formatted="false">"Momentaufnahme eines Geheimnisses importieren"</string>
     <string name="text_import_account_2335d8d" formatted="false">"Konto importieren"</string>
     <string name="text_import_an_unencrypted_1password_bitwarden_or_browser_password_exp_4f960de" formatted="false">"Importiere einen unverschlüsselten Passwortexport aus 1Password, Bitwarden oder einem Browser. Nur ausgewählte Datensätze werden hinzugefügt; die Quelldatei bleibt auf diesem Gerät."</string>
-    <string name="text_import_creates_independent_items_attachments_stay_on_this_device_fe5265b" formatted="false">"Beim Import entstehen unabhängige Einträge. Anhänge bleiben auf diesem Gerät und übernehmen die Zugriffsberechtigungen des gewählten Ordners. Es wird nichts automatisch ausgewählt."</string>
     <string name="text_import_destination_4146867" formatted="false">"Importziel"</string>
     <string name="text_import_file_library_a7b7ac3" formatted="false">"Dateibibliothek importieren"</string>
     <string name="text_import_files_2fd22c6" formatted="false">"Dateien importieren"</string>
@@ -1312,7 +1255,6 @@
     <string name="text_import_secret_package_51433fa" formatted="false">"Geheimpaket importieren"</string>
     <string name="text_import_selected_records_1f3e87e" formatted="false">"Ausgewählte Datensätze importieren"</string>
     <string name="text_import_signature_packet_76bdd76" formatted="false">"Signaturpaket importieren"</string>
-    <string name="text_import_this_shared_copy_38939c9" formatted="false">"Diese geteilte Kopie importieren?"</string>
     <string name="text_imported_attachments_stay_on_this_device_and_inherit_this_folder_d1a4fc8" formatted="false">"Importierte Anhänge bleiben auf diesem Gerät und übernehmen die Zugriffsberechtigungen dieses Ordners."</string>
     <string name="text_imported_copies_3c1c692" formatted="false">"Importierte Kopien"</string>
     <string name="text_imported_on_this_device_3a765bd" formatted="false">"Auf diesem Gerät importiert"</string>
@@ -1326,7 +1268,6 @@
     <string name="text_in_the_file_trash_21810a4" formatted="false">"Im Dateipapierkorb"</string>
     <string name="text_in_trash_3b5e1bf" formatted="false">"Im Papierkorb"</string>
     <string name="text_inbox_2cd8ee3" formatted="false">"Posteingang"</string>
-    <string name="text_inbox_8460020" formatted="false">"Posteingang"</string>
     <string name="text_inbox_capacity_e9297a7" formatted="false">"Postfachkapazität · "</string>
     <string name="text_include_notes_bab8a75" formatted="false">"Fügen Sie Notizen hinzu"</string>
     <string name="text_include_this_message_s_text_359f600" formatted="false">"Fügen Sie den Text dieser Nachricht ein"</string>
@@ -1349,7 +1290,6 @@
     <string name="text_invite_an_account_96d0472" formatted="false">"Konto einladen"</string>
     <string name="text_invite_another_account_67d5fa8" formatted="false">"Weiteres Konto einladen"</string>
     <string name="text_invite_member_70798d4" formatted="false">"Mitglied einladen"</string>
-    <string name="text_invite_to_a_conversation_e66d6f9" formatted="false">"In einen Kanal einladen"</string>
     <string name="text_issued_credentials_0417e9e" formatted="false">"Ausgestellte Anmeldeinformationen"</string>
     <string name="text_it_stays_in_this_unlocked_session_until_saved_or_locked_24805d7" formatted="false">"Bleibt in dieser entsperrten Sitzung, bis gespeichert oder gesperrt wird."</string>
     <string name="text_it_will_be_trusted_to_identify_websites_for_your_selected_passwor_1858444" formatted="false">"Diesem Browser wird erlaubt, Websites für deine ausgewählten Passwörter zu identifizieren."</string>
@@ -1363,7 +1303,6 @@
     <string name="text_join_an_existing_account_cc7175b" formatted="false">"Treten Sie einem bestehenden Konto bei"</string>
     <string name="text_join_an_existing_wallet_88a36c6" formatted="false">"Treten Sie einer bestehenden Wallet bei"</string>
     <string name="text_join_conversation_2b8512c" formatted="false">"Kanal beitreten"</string>
-    <string name="text_join_with_an_invitation_d50f262" formatted="false">"Mit Einladung beitreten"</string>
     <string name="text_joined_at_key_epoch_0f80f11" formatted="false">"Beigetreten ab Schlüsselepoche "</string>
     <string name="text_keep_an_authorized_device_you_can_unlock_recovering_a_login_alone_11b8c07" formatted="false">"Behalte ein autorisiertes Gerät, das du entsperren kannst. Wenn diese Richtlinie deaktiviert ist, stellt die Wiederherstellung einer Anmeldung allein keine verschlüsselten Inhalte wieder her."</string>
     <string name="text_keep_an_authorized_device_you_can_unlock_recovering_your_login_al_88630e3" formatted="false">"Behalte ein autorisiertes Gerät, das du entsperren kannst. Die Wiederherstellung deiner Anmeldung allein stellt keine verschlüsselten Inhalte wieder her."</string>
@@ -1400,8 +1339,6 @@
     <string name="text_last_successful_sync_de178f0" formatted="false">"Letzte erfolgreiche Synchronisierung"</string>
     <string name="text_last_verified_92b1841" formatted="false">"Zuletzt verifiziert · "</string>
     <string name="text_last_verified_name_921b2a4" formatted="false">"Zuletzt überprüfter Name"</string>
-    <string name="text_last_verified_unread_count_9ef32ef" formatted="false">"Zuletzt überprüfte Anzahl ungelesener Einträge: "</string>
-    <string name="text_launcher_badges_38c041f" formatted="false">"Launcher-Badges"</string>
     <string name="text_leave_conversation_fc5eb24" formatted="false">"Kanal verlassen"</string>
     <string name="text_leave_empty_to_keep_existing_value_d1cba32" formatted="false">"Leer lassen, um den vorhandenen Wert beizubehalten"</string>
     <string name="text_leave_file_library_behind_d01a572" formatted="false">"Dateibibliothek zurücklassen"</string>
@@ -1451,11 +1388,7 @@
     <string name="text_manage_personal_or_shared_assets_with_the_wallet_s_approval_and_d_851a18f" formatted="false">"Verwalte persönliche oder gemeinsame Vermögenswerte nach den Genehmigungs- und Geräte-Mitsignaturregeln der Wallet."</string>
     <string name="text_manage_this_subscription_in_the_apple_account_that_purchased_it_d_7deb40b" formatted="false">"Verwalte dieses Abonnement im Apple-Konto, mit dem es gekauft wurde. Das Löschen von dMsg beendet die Verlängerung nicht."</string>
     <string name="text_managed_by_dmsg_35b3681" formatted="false">"Von dMsg verwaltet"</string>
-    <string name="text_mark_all_reminders_read_9114c6d" formatted="false">"Alle Erinnerungen als gelesen markieren?"</string>
     <string name="text_mark_as_read_008b048" formatted="false">"Als gelesen markieren"</string>
-    <string name="text_mark_read_20bb0ec" formatted="false">"Als gelesen markieren"</string>
-    <string name="text_mark_reminder_read_004f9f9" formatted="false">"Erinnerung als gelesen markieren"</string>
-    <string name="text_mark_reminders_for_all_accounts_as_read_681d591" formatted="false">"Erinnerungen aller Konten als gelesen markieren"</string>
     <string name="text_mark_unread_b10bd76" formatted="false">"Als ungelesen markieren"</string>
     <string name="text_maximum_fee_789f0df" formatted="false">"Maximale Gebühr"</string>
     <string name="text_maximum_per_file_5718825" formatted="false">"Höchstgrenze je Datei · "</string>
@@ -1472,11 +1405,9 @@
     <string name="text_membership_and_subscription_source_58d228f" formatted="false">"Mitgliedschaft und Abonnementquelle"</string>
     <string name="text_membership_change_recorded_sending_is_paused_until_the_new_conver_ce3b7ac" formatted="false">"Mitgliedschaftsänderung gespeichert. Das Senden ist pausiert, bis die neuen Kanalschlüssel aktiv sind."</string>
     <string name="text_membership_ff9b3ff" formatted="false">"Plan"</string>
-    <string name="text_membership_status_is_unavailable_d38f278" formatted="false">"Mitgliedschaftsstatus nicht verfügbar"</string>
     <string name="text_merge_individual_fields_5404741" formatted="false">"Einzelne Felder zusammenführen"</string>
     <string name="text_message_373be16" formatted="false">"Nachricht"</string>
     <string name="text_message_attachment_5c83cad" formatted="false">"Nachrichtenanhang"</string>
-    <string name="text_message_body_unavailable_6b03555" formatted="false">"Nachrichtentext nicht verfügbar"</string>
     <string name="text_message_settings_1a28455" formatted="false">"Nachrichteneinstellungen"</string>
     <string name="text_message_text_to_disclose_376773f" formatted="false">"Offenzulegender Nachrichtentext"</string>
     <string name="text_message_withdrawn_c19a5e2" formatted="false">"Nachricht zurückgezogen"</string>
@@ -1498,12 +1429,10 @@
     <string name="text_move_selected_items_6d7db23" formatted="false">"Ausgewählte Einträge verschieben"</string>
     <string name="text_move_this_item_to_trash_2a04c82" formatted="false">"Diesen Eintrag in den Papierkorb verschieben?"</string>
     <string name="text_move_to_folder_1c1670d" formatted="false">"In Ordner verschieben"</string>
-    <string name="text_move_to_inbox_3b770ba" formatted="false">"In den Posteingang verschieben"</string>
     <string name="text_move_to_local_trash_d27df84" formatted="false">"In den lokalen Papierkorb verschieben?"</string>
     <string name="text_move_to_trash_79243d8" formatted="false">"In den Papierkorb verschieben?"</string>
     <string name="text_move_to_trash_c4056f9" formatted="false">"In den Papierkorb verschieben"</string>
     <string name="text_moved_db6e264" formatted="false">"Verschoben"</string>
-    <string name="text_multisig_wallet_slots_50467bd" formatted="false">"Multisig-Wallet-Kontingent"</string>
     <string name="text_multisig_wallets_451404c" formatted="false">"Multisig-Wallets"</string>
     <string name="text_mute_notifications_005e602" formatted="false">"Benachrichtigungen stummschalten"</string>
     <string name="text_muted_8d0508d" formatted="false">"Stummgeschaltet"</string>
@@ -1515,7 +1444,6 @@
     <string name="text_needs_action_0368a31" formatted="false">"Zu erledigen"</string>
     <string name="text_needs_attention_f50f34d" formatted="false">"Zu erledigen"</string>
     <string name="text_new_426a93d" formatted="false">"Neu"</string>
-    <string name="text_new_5a5d1d1" formatted="false">"Neu"</string>
     <string name="text_new_address_d88a217" formatted="false">"Neue Adresse"</string>
     <string name="text_new_collection_link_c94a6dc" formatted="false">"Neuer Link zum Empfangen von Dateien"</string>
     <string name="text_new_controller_4d1faa5" formatted="false">"Neuer Controller"</string>
@@ -1548,14 +1476,12 @@
     <string name="text_no_dependencies_recorded_on_this_device_614b62c" formatted="false">"Auf diesem Gerät wurden keine Abhängigkeiten aufgezeichnet."</string>
     <string name="text_no_device_grants_2e01884" formatted="false">"Keine Geräteberechtigungen"</string>
     <string name="text_no_device_pin_fallback_changing_enrolled_biometrics_may_invalidat_196305d" formatted="false">"Keine Geräte-PIN als Ersatz; Änderungen an registrierten biometrischen Merkmalen können den Schlüssel ungültig machen."</string>
-    <string name="text_no_drafts_46c70ab" formatted="false">"Keine Entwürfe"</string>
     <string name="text_no_fields_selected_6b0570a" formatted="false">"Keine Felder ausgewählt"</string>
     <string name="text_no_findings_from_this_device_s_checks_c1564e4" formatted="false">"Keine Erkenntnisse aus den Überprüfungen dieses Geräts."</string>
     <string name="text_no_handovers_on_this_device_a165d2c" formatted="false">"Keine Übergaben auf diesem Gerät"</string>
     <string name="text_no_hidden_conversations_1471673" formatted="false">"Keine ausgeblendeten Kanäle"</string>
     <string name="text_no_item_attachments_343bf1e" formatted="false">"Keine Artikelanhänge"</string>
     <string name="text_no_known_accounts_yet_paste_the_full_id_instead_454f324" formatted="false">"Noch keine bekannten Konten. Füge die vollständige ID ein."</string>
-    <string name="text_no_letters_here_edd0b41" formatted="false">"Hier sind keine Briefe"</string>
     <string name="text_no_local_registered_approval_key_2f482d1" formatted="false">"Kein lokal registrierter Genehmigungsschlüssel"</string>
     <string name="text_no_matching_backups_575e7e5" formatted="false">"Keine passenden Sicherungen"</string>
     <string name="text_no_matching_files_2fc3030" formatted="false">"Keine passenden Dateien"</string>
@@ -1568,13 +1494,9 @@
     <string name="text_no_products_are_available_yet_9e7f4a4" formatted="false">"Noch keine Produkte verfügbar."</string>
     <string name="text_no_publication_has_started_the_source_file_remains_846f4e3" formatted="false">"Es wurde keine Veröffentlichung gestartet. Die Quelldatei bleibt erhalten."</string>
     <string name="text_no_readable_qr_code_was_found_try_a_clearer_image_or_paste_its_te_88baa89" formatted="false">"Kein lesbarer QR-Code gefunden. Versuche es mit einem deutlicheren Bild oder füge den Text ein."</string>
-    <string name="text_no_readable_qr_code_was_found_try_a_clearer_image_or_paste_the_te_e94a6e7" formatted="false">"Kein lesbarer QR-Code gefunden. Versuche es mit einem deutlicheren Bild oder füge den Text ein."</string>
     <string name="text_no_recent_use_observed_on_this_device_21ea584" formatted="false">"Auf diesem Gerät wurde in letzter Zeit keine Nutzung festgestellt"</string>
-    <string name="text_no_recipient_4b720be" formatted="false">"Kein Empfänger"</string>
-    <string name="text_no_reminders_yet_13d6558" formatted="false">"Noch keine Erinnerungen"</string>
     <string name="text_no_reports_22f7dd6" formatted="false">"Noch keine Aufzeichnungen"</string>
     <string name="text_no_saved_accounts_f8486b6" formatted="false">"Keine gespeicherten Konten"</string>
-    <string name="text_no_selected_login_matches_this_website_update_your_selected_copie_9eaf25d" formatted="false">"Keine ausgewählte Anmeldung passt zu dieser Website. Aktualisiere deine ausgewählten Kopien in dMsg."</string>
     <string name="text_no_shared_items_waiting_0f756a2" formatted="false">"Es warten keine freigegebenen Elemente"</string>
     <string name="text_no_snapshot_3189948" formatted="false">"Kein Snapshot"</string>
     <string name="text_no_snapshots_on_this_device_1710ceb" formatted="false">"Keine Schnappschüsse auf diesem Gerät"</string>
@@ -1582,7 +1504,6 @@
     <string name="text_none_2d00776" formatted="false">"Keine"</string>
     <string name="text_not_allowed_48efbe6" formatted="false">"Nicht erlaubt"</string>
     <string name="text_not_configured_7f1e4ed" formatted="false">"Nicht eingerichtet"</string>
-    <string name="text_not_delivered_0a57029" formatted="false">"Nicht geliefert"</string>
     <string name="text_not_enabled_66c94ff" formatted="false">"Nicht aktiviert"</string>
     <string name="text_not_recorded_f28a3d3" formatted="false">"Nicht erfasst"</string>
     <string name="text_not_verified_e9586ea" formatted="false">"Nicht überprüft"</string>
@@ -1611,7 +1532,6 @@
     <string name="text_on_chain_recovery_is_off_by_default_for_new_accounts_configure_it_ebbc51d" formatted="false">"Die On-Chain-Wiederherstellung ist für neue Konten standardmäßig deaktiviert. Richte sie ein, solange ein autorisiertes Administratorgerät noch entsperrt werden kann."</string>
     <string name="text_on_chain_recovery_policy_2a130d0" formatted="false">"Richtlinie zur On-Chain-Wiederherstellung"</string>
     <string name="text_on_the_old_device_open_devices_replace_a_device_review_a_request_c03fa26" formatted="false">"Öffne auf dem alten Gerät „Geräte → Gerät ersetzen → Anfrage prüfen“. Scanne diese Anfrage oder füge sie ein und bestätige diese Geräte-ID."</string>
-    <string name="text_on_this_device_4541a6f" formatted="false">"Auf diesem Gerät"</string>
     <string name="text_on_this_device_6032118" formatted="false">"Auf diesem Gerät"</string>
     <string name="text_one_name_per_line_up_to_50_each_gets_an_independent_link_only_you_74cfa46" formatted="false">"Ein Name pro Zeile, bis zu 50. Für jeden wird ein unabhängiger Link erstellt. Nur du siehst die Namen."</string>
     <string name="text_one_time_code_c7b1bc6" formatted="false">"TOTP / 2FA"</string>
@@ -1624,7 +1544,6 @@
     <string name="text_only_the_digest_is_being_reviewed_the_original_file_has_not_been_241cfe0" formatted="false">"Es wird nur die Prüfsumme geprüft. Die Originaldatei wurde hier noch nicht überprüft."</string>
     <string name="text_only_the_file_library_moves_here_device_identities_private_signin_033e3f0" formatted="false">"Hier wird nur die Dateibibliothek übertragen. Geräteidentitäten, private Signaturschlüssel, Protokolle gesendeter Briefe und nicht synchronisierte Tresoränderungen werden nicht mitübertragen."</string>
     <string name="text_only_the_owner_administrators_and_publishers_can_send_messages_6811c29" formatted="false">"Nur Eigentümer, Administratoren und Herausgeber können Nachrichten senden."</string>
-    <string name="text_only_the_pending_encrypted_copy_is_removed_its_source_and_any_fil_550e351" formatted="false">"Nur die ausstehende verschlüsselte Kopie wird entfernt. Die Quelle und bereits in eine Bibliothek importierte Dateien bleiben erhalten."</string>
     <string name="text_only_this_account_can_accept_the_invitation_it_may_read_the_curre_7898d3d" formatted="false">"Nur dieses Konto kann die Einladung annehmen. Es darf die aktuelle Schlüsselepoche einschließlich früherer Nachrichten dieser Epoche lesen. Ältere Epochen erfordern eine separate Berechtigung."</string>
     <string name="text_only_this_exact_finding_and_revision_is_hidden_on_this_device_fut_e8c95f1" formatted="false">"Nur genau dieser Befund mit dieser Revision wird auf diesem Gerät ausgeblendet. Künftige Änderungen können weiterhin geprüft werden."</string>
     <string name="text_only_this_undecided_request_will_be_cancelled_completed_deliverie_0d19134" formatted="false">"Nur diese noch nicht entschiedene Anfrage wird abgebrochen. Abgeschlossene Zustellungen werden nicht rückgängig gemacht."</string>
@@ -1633,17 +1552,14 @@
     <string name="text_open_dmsg_account_system_integrations_to_authorize_file_access_fo_20a1082" formatted="false">"Öffne „dMsg → Konto → Systemintegrationen“, um den Dateizugriff für fünf Minuten zu autorisieren."</string>
     <string name="text_open_dmsg_copies_206a0b9" formatted="false">"dMsg-Kopien öffnen"</string>
     <string name="text_open_for_c0595c0" formatted="false">"Offen für"</string>
-    <string name="text_open_in_another_app_d703f04" formatted="false">"In einer anderen App öffnen"</string>
     <string name="text_open_invitation_in_browser_ca2e70a" formatted="false">"Einladung im Browser öffnen"</string>
     <string name="text_open_item_37482aa" formatted="false">"Eintrag öffnen"</string>
     <string name="text_open_local_details_ccd7b04" formatted="false">"Lokale Details öffnen"</string>
     <string name="text_open_notification_settings_aa6d826" formatted="false">"Benachrichtigungseinstellungen öffnen"</string>
-    <string name="text_open_original_approval_2607721" formatted="false">"Ursprüngliche Genehmigung öffnen"</string>
     <string name="text_open_prepared_snapshot_4dea4bc" formatted="false">"Vorbereitete Momentaufnahme öffnen"</string>
     <string name="text_open_reminder_9f594be" formatted="false">"Erinnerung öffnen"</string>
     <string name="text_open_secret_6ca0516" formatted="false">"Offenes Geheimnis"</string>
     <string name="text_open_settings_214dbbf" formatted="false">"Einstellungen öffnen"</string>
-    <string name="text_open_tasks_and_business_records_remain_605e91e" formatted="false">"Offene Aufgaben und Geschäftsdatensätze bleiben erhalten."</string>
     <string name="text_open_the_last_selected_account_s_workspace_from_your_home_screen_843a87d" formatted="false">"Öffne den Arbeitsbereich des zuletzt ausgewählten Kontos vom Startbildschirm aus. Entsperren und Genehmigungen erfordern weiterhin deine Interaktion in dMsg."</string>
     <string name="text_open_website_2c9debd" formatted="false">"Website öffnen"</string>
     <string name="text_opening_reminder_f921daf" formatted="false">"Erinnerung wird geöffnet…"</string>
@@ -1667,7 +1583,6 @@
     <string name="text_password_protected_21484fe" formatted="false">"Passwortgeschützt"</string>
     <string name="text_password_protected_7587e45" formatted="false">"Passwortgeschützt"</string>
     <string name="text_paste_an_image_ee42335" formatted="false">"Bild einsetzen"</string>
-    <string name="text_paste_desktop_invitation_ebe35cc" formatted="false">"Desktop-Einladung einfügen"</string>
     <string name="text_paste_invitation_0989300" formatted="false">"Einladung einfügen"</string>
     <string name="text_paste_secret_package_link_64af151" formatted="false">"Link zum geheimen Paket einfügen"</string>
     <string name="text_pause_15_min_157680c" formatted="false">"15 Minuten pausieren"</string>
@@ -1693,14 +1608,11 @@
     <string name="text_photos_and_videos_d968b5a" formatted="false">"Fotos und Videos"</string>
     <string name="text_pinned_shortcuts_7185837" formatted="false">"Angeheftete Verknüpfungen"</string>
     <string name="text_plan_and_usage_acf1a9a" formatted="false">"Plan und Nutzung"</string>
-    <string name="text_plan_benefits_4ba263e" formatted="false">"Tarifleistungen"</string>
     <string name="text_plan_default_023d514" formatted="false">"Tarifstandard"</string>
-    <string name="text_plan_fc68459" formatted="false">"Plan"</string>
     <string name="text_policy_changed_9d62739" formatted="false">"Richtlinie geändert"</string>
     <string name="text_policy_delay_0fcad36" formatted="false">"Wartezeit der Richtlinie: "</string>
     <string name="text_policy_points_to_an_unavailable_field_7a10395" formatted="false">"Die Richtlinie verweist auf ein nicht verfügbares Feld"</string>
     <string name="text_preparation_did_not_return_a_confirmed_result_check_the_saved_sna_01a2b53" formatted="false">"Die Vorbereitung lieferte kein bestätigtes Ergebnis. Prüfe gespeicherte Momentaufnahmen, bevor du eine weitere startest."</string>
-    <string name="text_prepare_selected_snapshot_0238ec6" formatted="false">"Bereiten Sie den ausgewählten Schnappschuss vor"</string>
     <string name="text_prepared_on_this_device_e536d43" formatted="false">"Auf diesem Gerät vorbereitet"</string>
     <string name="text_preparing_c7019a3" formatted="false">"Wird vorbereitet…"</string>
     <string name="text_preview_68dd3b5" formatted="false">"Vorschau"</string>
@@ -1708,8 +1620,6 @@
     <string name="text_preview_package_7f98c9f" formatted="false">"Vorschaupaket"</string>
     <string name="text_preview_read_at_53f938c" formatted="false">"Vorschau abgerufen am"</string>
     <string name="text_preview_secret_package_8cea531" formatted="false">"Geheimnispaket als Vorschau anzeigen"</string>
-    <string name="text_preview_shared_image_c1b8c69" formatted="false">"Geteiltes Bild als Vorschau anzeigen"</string>
-    <string name="text_preview_shared_text_e851a01" formatted="false">"Geteilten Text als Vorschau anzeigen"</string>
     <string name="text_preview_transfer_4baa969" formatted="false">"Überweisung prüfen"</string>
     <string name="text_preview_up_to_128_kib_87caec2" formatted="false">"Vorschau · bis zu 128 KiB"</string>
     <string name="text_preview_verified_contents_49f2c13" formatted="false">"Überprüften Inhalt anzeigen"</string>
@@ -1762,7 +1672,6 @@
     <string name="text_read_the_published_policy_3b84e0d" formatted="false">"Lesen Sie die veröffentlichte Richtlinie"</string>
     <string name="text_read_the_request_from_the_new_device_then_compare_and_type_its_co_b5449b1" formatted="false">"Lies die Anfrage des neuen Geräts, vergleiche dessen vollständige Geräte-ID und gib sie ein."</string>
     <string name="text_readable_key_epochs_on_this_device_2c98a15" formatted="false">"Auf diesem Gerät lesbare Schlüsselepochen · "</string>
-    <string name="text_reading_vault_e577709" formatted="false">"Tresor wird gelesen…"</string>
     <string name="text_ready_380c7f1" formatted="false">"Bereit"</string>
     <string name="text_ready_to_execute_19eeb90" formatted="false">"Bereit zur Ausführung"</string>
     <string name="text_ready_to_publish_4f565e8" formatted="false">"Bereit zur Veröffentlichung"</string>
@@ -1773,7 +1682,6 @@
     <string name="text_receiving_addresses_3fc4d1e" formatted="false">"Empfangsadressen"</string>
     <string name="text_receiving_device_id_2b4bb35" formatted="false">"ID des empfangenden Geräts"</string>
     <string name="text_receiving_policy_7270844" formatted="false">"Empfangsrichtlinien"</string>
-    <string name="text_recent_3afe2bb" formatted="false">"Zuletzt geändert"</string>
     <string name="text_recent_723c894" formatted="false">"Zuletzt geändert"</string>
     <string name="text_recipient_account_id_99c767d" formatted="false">"Empfängerkonto-ID"</string>
     <string name="text_recipient_address_f218971" formatted="false">"Empfängeradresse"</string>
@@ -1858,7 +1766,6 @@
     <string name="text_reply_to_4ac60e6" formatted="false">"Antwort auf #"</string>
     <string name="text_report_account_e84056e" formatted="false">"Konto melden"</string>
     <string name="text_report_content_c9655b3" formatted="false">"Inhalte melden"</string>
-    <string name="text_report_letter_0730024" formatted="false">"Brief melden"</string>
     <string name="text_report_message_9354138" formatted="false">"Nachricht melden"</string>
     <string name="text_report_review_644e7fd" formatted="false">"Meldung prüfen"</string>
     <string name="text_request_8ce9f87" formatted="false">"Anfrage: "</string>
@@ -1866,7 +1773,6 @@
     <string name="text_request_account_recovery_c8c08bd" formatted="false">"Fordern Sie eine Kontowiederherstellung an"</string>
     <string name="text_request_id_3182520" formatted="false">"ID anfordern"</string>
     <string name="text_request_recovery_9ec2322" formatted="false">"Wiederherstellung anfordern"</string>
-    <string name="text_request_state_e7453d3" formatted="false">"Anfragestatus"</string>
     <string name="text_requested_at_878a0ba" formatted="false">"Angefragt am"</string>
     <string name="text_requesting_app_c06bb1c" formatted="false">"Anfragende App"</string>
     <string name="text_require_hardware_approval_cdb4c98" formatted="false">"Hardware-Genehmigung erforderlich"</string>
@@ -1882,7 +1788,6 @@
     <string name="text_restore_b04c493" formatted="false">"Wiederherstellen"</string>
     <string name="text_restore_c7c5c0e" formatted="false">"Wiederherstellen · "</string>
     <string name="text_restore_destination_431edf6" formatted="false">"Wiederherstellungsziel"</string>
-    <string name="text_restore_into_9068fec" formatted="false">"Wiederherstellen in · "</string>
     <string name="text_restore_item_1f6ceaa" formatted="false">"Eintrag wiederherstellen"</string>
     <string name="text_restore_paused_2b71ae2" formatted="false">"Wiederherstellung pausiert · "</string>
     <string name="text_restore_purchases_396c523" formatted="false">"Einkäufe wiederherstellen"</string>
@@ -1908,9 +1813,7 @@
     <string name="text_retry_original_creation_bc1e0df" formatted="false">"Ursprüngliche Erstellung erneut versuchen"</string>
     <string name="text_retry_original_encrypted_blocks_8091317" formatted="false">"Ursprüngliche verschlüsselte Datenblöcke erneut versuchen"</string>
     <string name="text_retry_original_import_c3a9967" formatted="false">"Ursprünglichen Import erneut versuchen"</string>
-    <string name="text_retry_original_import_request_8c64bea" formatted="false">"Ursprüngliche Importanfrage erneut versuchen"</string>
     <string name="text_retry_original_invitation_2751ed3" formatted="false">"Ursprüngliche Einladung erneut versuchen"</string>
-    <string name="text_retry_original_letter_5a838c3" formatted="false">"Ursprünglichen Brief wiederholen"</string>
     <string name="text_retry_original_message_695da75" formatted="false">"Ursprüngliche Nachricht erneut versuchen"</string>
     <string name="text_retry_original_report_4bb9eaa" formatted="false">"Ursprüngliche Meldung erneut versuchen"</string>
     <string name="text_retry_preview_8e414a8" formatted="false">"Vorschau erneut versuchen"</string>
@@ -1940,7 +1843,6 @@
     <string name="text_review_field_and_dependencies_e933729" formatted="false">"Überprüfen Sie das Feld und die Abhängigkeiten"</string>
     <string name="text_review_invitation_0f9ebe4" formatted="false">"Einladung prüfen"</string>
     <string name="text_review_joining_wallet_e505988" formatted="false">"Überprüfen Sie den Beitritt zum Wallet"</string>
-    <string name="text_review_key_enrollment_4a53b87" formatted="false">"Überprüfen Sie die Schlüsselregistrierung"</string>
     <string name="text_review_key_registration_0ac05aa" formatted="false">"Überprüfen Sie die Schlüsselregistrierung"</string>
     <string name="text_review_local_finding_12ab7c6" formatted="false">"Überprüfen Sie den lokalen Befund"</string>
     <string name="text_review_old_snapshots_and_revoke_remaining_links_where_appropriate_be54df2" formatted="false">"Prüfe alte Momentaufnahmen und widerrufe bei Bedarf noch bestehende Links."</string>
@@ -1949,7 +1851,6 @@
     <string name="text_review_permissions_7194a14" formatted="false">"Überprüfen Sie die Berechtigungen"</string>
     <string name="text_review_policy_changes_2336066" formatted="false">"Richtlinienänderungen prüfen"</string>
     <string name="text_review_price_and_terms_73f2eb8" formatted="false">"Preis und Bedingungen prüfen"</string>
-    <string name="text_review_publication_or_resume_c40fa98" formatted="false">"Veröffentlichung prüfen oder fortsetzen"</string>
     <string name="text_review_rejection_cd501eb" formatted="false">"Ablehnung der Rezension"</string>
     <string name="text_review_removing_this_login_7a4b004" formatted="false">"Sehen Sie sich das Entfernen dieses Logins an"</string>
     <string name="text_review_replacement_686825b" formatted="false">"Wechsel prüfen"</string>
@@ -1963,11 +1864,9 @@
     <string name="text_review_revoking_old_device_b2d8c39" formatted="false">"Widerruf des alten Geräts prüfen"</string>
     <string name="text_review_revoking_this_device_6fa4e7e" formatted="false">"Widerruf dieses Geräts prüfen"</string>
     <string name="text_review_saved_report_be7834f" formatted="false">"Gespeicherte Meldung prüfen"</string>
-    <string name="text_review_selected_import_1457454" formatted="false">"Überprüfen Sie den ausgewählten Import"</string>
     <string name="text_review_sending_a1b3596" formatted="false">"Versand prüfen"</string>
     <string name="text_review_sync_conflicts_7186d41" formatted="false">"Überprüfen Sie Synchronisierungskonflikte"</string>
     <string name="text_review_the_agent_s_authorization_on_its_originating_device_ff23dac" formatted="false">"Überprüfen Sie die Autorisierung des Agenten auf seinem Ursprungsgerät."</string>
-    <string name="text_review_the_complete_request_9d9ec00" formatted="false">"Überprüfen Sie die vollständige Anfrage"</string>
     <string name="text_review_the_current_key_and_renew_its_ssh_binding_on_the_originati_8279efe" formatted="false">"Prüfe den aktuellen Schlüssel und erneuere seine SSH-Verknüpfung auf dem ursprünglichen Gerät."</string>
     <string name="text_review_the_report_before_sending_no_vault_entries_messages_or_log_299c6b0" formatted="false">"Prüfe die Meldung vor dem Senden. Tresoreinträge, Nachrichten und Protokolle werden nicht automatisch angehängt."</string>
     <string name="text_review_the_snapshot_s_recipients_and_expiry_77c7920" formatted="false">"Überprüfen Sie die Empfänger und das Ablaufdatum des Snapshots."</string>
@@ -2006,7 +1905,6 @@
     <string name="text_role_b9e0249" formatted="false">"Rolle"</string>
     <string name="text_rotation_checklists_6fca54f" formatted="false">"Rotationschecklisten"</string>
     <string name="text_s_4b54bb0" formatted="false">" s"</string>
-    <string name="text_save_a_copy_outside_dmsg_244f27e" formatted="false">"Kopie außerhalb von dMsg speichern"</string>
     <string name="text_save_an_encrypted_cloud_copy_of_this_immutable_version_your_local_3f2e4a7" formatted="false">"Speichere eine verschlüsselte Cloud-Kopie dieser unveränderlichen Version. Deine lokale Kopie bleibt erhalten."</string>
     <string name="text_save_an_encrypted_cloud_copy_of_this_version_your_local_copy_stay_b3a0064" formatted="false">"Speichere eine verschlüsselte Cloud-Kopie dieser Version. Deine lokale Kopie bleibt auf diesem Gerät."</string>
     <string name="text_save_ec8e6d5" formatted="false">"Speichern"</string>
@@ -2040,13 +1938,10 @@
     <string name="text_scopes_b1c46da" formatted="false">"Berechtigungsbereiche"</string>
     <string name="text_scopes_one_per_line_20c88cb" formatted="false">"Bereiche, einer pro Zeile"</string>
     <string name="text_screenshots_9699c0f" formatted="false">"Screenshots"</string>
-    <string name="text_search_05fdb9c" formatted="false">"Suchen"</string>
     <string name="text_search_files_notes_and_tags_9013c74" formatted="false">"Dateien, Notizen und Tags durchsuchen"</string>
-    <string name="text_search_letters_1249ccd" formatted="false">"Briefe durchsuchen"</string>
     <string name="text_search_messages_and_attachments_ff5cf7f" formatted="false">"Nachrichten und Anhänge durchsuchen"</string>
     <string name="text_search_messages_ee3eb59" formatted="false">"Nachrichten durchsuchen"</string>
     <string name="text_search_name_or_path_55a6b79" formatted="false">"Nach Name oder Pfad suchen"</string>
-    <string name="text_search_selected_logins_048697e" formatted="false">"Ausgewählte Anmeldungen durchsuchen"</string>
     <string name="text_search_time_zones_e44910f" formatted="false">"Zeitzonen suchen"</string>
     <string name="text_search_vault_f6e42b2" formatted="false">"Durchsuchen Sie Ihren Tresor"</string>
     <string name="text_secret_access_ed712f0" formatted="false">"Zugriff auf Geheimnisse"</string>
@@ -2059,7 +1954,6 @@
     <string name="text_select_fields_to_import_97581a6" formatted="false">"Wählen Sie die zu importierenden Felder aus"</string>
     <string name="text_select_fields_to_share_290fe99" formatted="false">"Wählen Sie Felder zum Teilen aus"</string>
     <string name="text_select_files_8b87cc5" formatted="false">"Dateien auswählen"</string>
-    <string name="text_select_login_items_7c700bc" formatted="false">"Wählen Sie Anmeldeelemente aus"</string>
     <string name="text_select_non_duplicates_c01238f" formatted="false">"Einträge ohne Duplikate auswählen"</string>
     <string name="text_select_this_key_78ccea8" formatted="false">"Diesen Schlüssel auswählen"</string>
     <string name="text_select_up_to_1_000_records_per_import_9a20398" formatted="false">"Wähle bis zu 1.000 Datensätze pro Import aus."</string>
@@ -2087,9 +1981,7 @@
     <string name="text_sender_account_e9f6961" formatted="false">"Absenderkonto"</string>
     <string name="text_sender_names_and_notes_are_unverified_file_contents_download_only_01b7ba6" formatted="false">"Namen und Notizen der Absender sind nicht überprüft. Dateiinhalte werden erst heruntergeladen, wenn du „In Bibliothek speichern“ wählst."</string>
     <string name="text_sender_unverified_2d47891" formatted="false">"Absender (nicht überprüft) · "</string>
-    <string name="text_sending_history_is_saved_on_this_device_older_records_may_not_con_b7b9992" formatted="false">"Der Sendeverlauf wird auf diesem Gerät gespeichert. Ältere Datensätze enthalten möglicherweise keinen Nachrichtentext oder kein Datum."</string>
     <string name="text_sent_a16d792" formatted="false">"Gesendet"</string>
-    <string name="text_sent_baf7943" formatted="false">"Gesendet"</string>
     <string name="text_separate_with_commas_up_to_20_tags_11cf2a5" formatted="false">"Durch Kommas trennen. Bis zu 20 Tags."</string>
     <string name="text_server_9770cd5" formatted="false">"Server"</string>
     <string name="text_service_deletion_status_16da4e6" formatted="false">"Status der Dienstkontolöschung"</string>
@@ -2099,10 +1991,7 @@
     <string name="text_set_aside_and_start_a_new_device_1e89498" formatted="false">"Beiseitelegen und als neues Gerät beginnen"</string>
     <string name="text_settings_8d4d0d8" formatted="false">"Einstellungen"</string>
     <string name="text_settled_bf4fec2" formatted="false">"Abgerechnet"</string>
-    <string name="text_share_a_copy_4b1b25d" formatted="false">"Kopie teilen?"</string>
     <string name="text_share_a_secret_snapshot_7502b61" formatted="false">"Teilen Sie einen geheimen Schnappschuss"</string>
-    <string name="text_share_a_verified_copy_e22c532" formatted="false">"Überprüfte Kopie teilen?"</string>
-    <string name="text_share_a_verified_copy_fc77423" formatted="false">"Überprüfte Kopie teilen"</string>
     <string name="text_share_by_link_05aafef" formatted="false">"Per Link teilen"</string>
     <string name="text_share_invitation_c716745" formatted="false">"Einladung teilen"</string>
     <string name="text_share_link_b335ffa" formatted="false">"Link teilen"</string>
@@ -2113,7 +2002,6 @@
     <string name="text_share_signature_packet_5b2b8a4" formatted="false">"Signaturpaket teilen"</string>
     <string name="text_shared_copies_leave_dmsg_s_protection_and_cannot_be_recalled_84ddf5e" formatted="false">"Freigegebene Kopien verlassen den Schutz von dMsg und können nicht zurückgerufen werden."</string>
     <string name="text_shared_files_b3cfe3a" formatted="false">"Geteilte Dateien"</string>
-    <string name="text_shared_image_preview_a2021ea" formatted="false">"Vorschau des geteilten Bildes"</string>
     <string name="text_shared_items_are_waiting_unlock_an_account_to_review_and_import_t_713dc4a" formatted="false">"Geteilte Inhalte warten. Entsperre ein Konto, um sie zu prüfen und zu importieren."</string>
     <string name="text_shared_items_wait_in_an_independently_encrypted_copy_on_this_devi_ac0b59d" formatted="false">"Geteilte Inhalte warten als separat verschlüsselte Kopien auf diesem Gerät. Wähle vor dem Import Konto und Ordner. Der Empfang einer Freigabe sendet niemals eine Nachricht und genehmigt keine Anfrage."</string>
     <string name="text_shared_snapshots_08679a9" formatted="false">"Geteilte Schnappschüsse"</string>
@@ -2129,7 +2017,6 @@
     <string name="text_show_my_public_profile_21b825f" formatted="false">"Mein öffentliches Profil anzeigen"</string>
     <string name="text_show_saved_invitation_12e2d3b" formatted="false">"Gespeicherte Einladung anzeigen"</string>
     <string name="text_show_share_link_fb39fbb" formatted="false">"Teilen-Link anzeigen"</string>
-    <string name="text_showing_the_first_128_kib_the_complete_file_was_verified_export_t_fec615a" formatted="false">"Die ersten 128 KiB werden angezeigt. Die vollständige Datei wurde überprüft; exportiere sie, um den Rest zu lesen."</string>
     <string name="text_showing_the_last_verified_copy_616cefe" formatted="false">"Die zuletzt überprüfte Kopie wird angezeigt. "</string>
     <string name="text_sign_a_document_or_action_6db21d5" formatted="false">"Dokument oder Aktion signieren"</string>
     <string name="text_sign_in_again_to_continue_6feacbb" formatted="false">"Melde dich erneut an, um fortzufahren."</string>
@@ -2159,7 +2046,6 @@
     <string name="text_some_wallets_still_need_their_own_approvals_check_those_wallets_t_4fa3689" formatted="false">"Einige Wallets benötigen noch eigene Genehmigungen. Prüfe diese Wallets und führe diesen Schritt erneut aus."</string>
     <string name="text_sound_29e55cd" formatted="false">"Ton"</string>
     <string name="text_source_address_b68a3f4" formatted="false">"Quelladresse"</string>
-    <string name="text_source_device_abc1e1a" formatted="false">"Quellgerät · "</string>
     <string name="text_source_fcdba0f" formatted="false">"Quelle"</string>
     <string name="text_source_limit_64_mib_archive_attachments_passkeys_and_history_are_7b86dbc" formatted="false">"Quelldateilimit: 64 MiB. Archivanhänge, Passkeys und Verlauf werden hier nicht importiert."</string>
     <string name="text_spam_afdcb81" formatted="false">"Spam"</string>
@@ -2245,11 +2131,9 @@
     <string name="text_the_control_log_is_not_available_yet_refresh_before_changing_memb_d1e7415" formatted="false">"Das Kontrollprotokoll ist noch nicht verfügbar. Aktualisiere es, bevor du Mitglieder änderst."</string>
     <string name="text_the_copied_workspace_stays_on_this_device_for_later_import_or_rev_2d360d1" formatted="false">"Der kopierte Arbeitsbereich bleibt auf diesem Gerät für einen späteren Import oder eine Prüfung erhalten. Es wird kein entferntes Gerät widerrufen."</string>
     <string name="text_the_core_verifies_that_the_copy_can_authorize_this_replacement_de_a241c36" formatted="false">"Der Kern prüft, ob die Kopie diesen Wechsel autorisieren kann. Gerätegebundene Schlüssel können nicht kopiert oder durch andere ersetzt werden."</string>
-    <string name="text_the_destination_or_app_you_choose_can_keep_this_copy_dmsg_cannot_dfc6feb" formatted="false">"Der gewählte Zielort oder die gewählte App kann diese Kopie behalten. dMsg kann sie nicht zurückholen."</string>
     <string name="text_the_encrypted_workspace_could_not_be_opened_on_this_device_871676c" formatted="false">"Der verschlüsselte Arbeitsbereich konnte auf diesem Gerät nicht geöffnet werden."</string>
     <string name="text_the_export_is_waiting_for_your_approval_after_approval_return_her_317b84d" formatted="false">"Der Export wartet auf deine Genehmigung. Kehre danach hierher zurück, um die geprüfte Bibliothek zu senden."</string>
     <string name="text_the_file_exceeds_this_action_s_size_limit_or_the_device_is_low_on_c3694f1" formatted="false">"Die Datei überschreitet das Größenlimit dieser Aktion oder auf dem Gerät ist zu wenig Speicher frei."</string>
-    <string name="text_the_file_is_encrypted_into_this_account_s_local_library_this_does_e6007cb" formatted="false">"Die Datei wird verschlüsselt in der lokalen Bibliothek dieses Kontos gespeichert. Sie wird dadurch nicht in die Cloud hochgeladen."</string>
     <string name="text_the_foreground_queue_runs_while_dmsg_is_open_and_unlocked_explici_a1289c4" formatted="false">"Die Vordergrundwarteschlange läuft, solange dMsg geöffnet und entsperrt ist. Ausdrücklich gestartete verschlüsselte Hintergrundübertragungen können separat fortfahren und müssen anschließend im Vordergrund überprüft werden."</string>
     <string name="text_the_full_link_is_unavailable_on_this_device_synchronize_the_accou_c700370" formatted="false">"Der vollständige Link ist auf diesem Gerät nicht verfügbar. Synchronisiere das Konto und aktualisiere die Links."</string>
     <string name="text_the_invitation_is_invalid_0374805" formatted="false">"Die Einladung ist ungültig."</string>
@@ -2281,7 +2165,6 @@
     <string name="text_the_reviewed_maximum_fee_remains_fixed_this_does_not_execute_the_3bcde84" formatted="false">"Die geprüfte Höchstgebühr bleibt unverändert. Die Übertragung wird dadurch nicht ausgeführt."</string>
     <string name="text_the_saved_profile_changed_your_draft_is_kept_reload_the_saved_pro_22fbc85" formatted="false">"Das gespeicherte Profil hat sich geändert. Dein Entwurf bleibt erhalten; lade das gespeicherte Profil erneut und prüfe es vor der Veröffentlichung."</string>
     <string name="text_the_saved_purchase_could_not_be_opened_keep_the_original_google_a_ab68078" formatted="false">"Der gespeicherte Kauf konnte nicht geöffnet werden. Halte das ursprüngliche Google-Konto für die Wiederherstellung verfügbar."</string>
-    <string name="text_the_saved_selection_is_cleared_first_so_a_delayed_refresh_cannot_6faffc3" formatted="false">"Die gespeicherte Auswahl wird zuerst gelöscht, damit eine verspätete Aktualisierung sie nicht wiederherstellen kann. Tresoreinträge bleiben in dMsg."</string>
     <string name="text_the_saved_value_will_be_kept_11b9a97" formatted="false">"Der gespeicherte Wert bleibt erhalten."</string>
     <string name="text_the_selected_copies_could_not_be_verified_update_them_in_dmsg_340040e" formatted="false">"Die ausgewählten Kopien konnten nicht überprüft werden. Aktualisiere sie in dMsg."</string>
     <string name="text_the_selected_immutable_version_becomes_current_other_versions_rem_558f51b" formatted="false">"Die ausgewählte unveränderliche Version wird zur aktuellen Version. Andere Versionen bleiben im Verlauf erhalten."</string>
@@ -2305,7 +2188,6 @@
     <string name="text_this_account_24d133a" formatted="false">"Dieses Konto"</string>
     <string name="text_this_account_is_blocked_on_this_device_26320f6" formatted="false">"Dieses Konto ist auf diesem Gerät blockiert."</string>
     <string name="text_this_action_requires_a_supported_desktop_client_85a09eb" formatted="false">"Diese Aktion erfordert einen unterstützten Desktop-Client."</string>
-    <string name="text_this_affects_reminders_on_this_device_it_does_not_read_messages_a_3ad1bd5" formatted="false">"Dies betrifft Erinnerungen auf diesem Gerät. Es werden keine Nachrichten gelesen, Anfragen genehmigt oder Aufgaben abgeschlossen."</string>
     <string name="text_this_android_device_7a65c2a" formatted="false">"Dieses Android-Gerät"</string>
     <string name="text_this_backup_is_no_longer_in_the_current_inventory_090f582" formatted="false">"Diese Sicherung befindet sich nicht mehr im aktuellen Verzeichnis."</string>
     <string name="text_this_cannot_be_undone_the_app_will_ask_for_system_confirmation_an_183ced9" formatted="false">"Dies kann nicht rückgängig gemacht werden. Vor dem Absenden fordert die App eine Systembestätigung an und prüft diese Abhängigkeiten erneut."</string>
@@ -2316,7 +2198,6 @@
     <string name="text_this_closes_the_conversation_for_all_members_existing_history_sta_7f4f973" formatted="false">"Dadurch wird der Kanal für alle Mitglieder geschlossen. Der vorhandene Verlauf bleibt lesbar. Dies kann nicht rückgängig gemacht werden."</string>
     <string name="text_this_cloud_copy_is_downloaded_temporarily_to_create_the_share_it_41b5d50" formatted="false">"Diese Cloud-Kopie wird vorübergehend heruntergeladen, um die Freigabe zu erstellen. Sie wird nicht deiner lokalen Bibliothek hinzugefügt."</string>
     <string name="text_this_controller_can_delegate_any_supported_scope_to_any_audience_ba44588" formatted="false">"Dieser Controller kann jeden unterstützten Berechtigungsbereich an jede Zielgruppe delegieren. Prüfe diese weitreichende Berechtigung sorgfältig."</string>
-    <string name="text_this_creates_a_pending_approval_scanning_or_reviewing_does_not_au_dc3cd70" formatted="false">"Dies erstellt eine ausstehende Genehmigungsanfrage. Das Scannen oder Prüfen autorisiert das Gerät nicht."</string>
     <string name="text_this_creates_a_proposal_it_does_not_replace_the_wallet_s_approval_b19b5c7" formatted="false">"Dies erstellt einen Vorschlag. Die Genehmigungsrichtlinie der Wallet wird dadurch nicht ersetzt."</string>
     <string name="text_this_credential_does_not_match_the_installed_app_s_signing_identi_3ab98e0" formatted="false">"Dieser Anmeldenachweis passt nicht zur Signaturidentität der installierten App."</string>
     <string name="text_this_decision_is_bound_to_the_exact_request_and_digest_shown_0594140" formatted="false">"Diese Entscheidung ist an die genaue angezeigte Anfrage und Prüfsumme gebunden."</string>
@@ -2365,11 +2246,9 @@
     <string name="text_this_reminder_cannot_open_its_original_item_here_f6a992c" formatted="false">"Diese Erinnerung kann ihren ursprünglichen Eintrag hier nicht öffnen."</string>
     <string name="text_this_reminder_is_protected_unlock_this_workspace_to_continue_214b997" formatted="false">"Diese Erinnerung ist geschützt. Entsperre diesen Arbeitsbereich, um fortzufahren."</string>
     <string name="text_this_removes_this_account_s_encrypted_workspace_and_saved_login_f_74b5e96" formatted="false">"Dies entfernt den verschlüsselten Arbeitsbereich und die gespeicherte Anmeldung dieses Kontos von diesem Gerät. Nicht synchronisierte Änderungen, Dateien ohne Sicherung und der lokale Papierkorb gehen verloren. Das Dienstkonto und andere Geräte bleiben erhalten."</string>
-    <string name="text_this_request_alone_does_not_register_a_key_share_it_with_an_autho_d461dfc" formatted="false">"Diese Anfrage allein registriert keinen Schlüssel. Teile sie mit einem autorisierten Administrator."</string>
     <string name="text_this_request_belongs_to_another_account_choose_its_account_before_0b05dcb" formatted="false">"Diese Anfrage gehört zu einem anderen Konto. Wähle vor der Prüfung das zugehörige Konto."</string>
     <string name="text_this_request_expired_refresh_before_continuing_04ccc12" formatted="false">"Diese Anfrage ist abgelaufen. Aktualisiere sie, bevor du fortfährst."</string>
     <string name="text_this_requests_an_end_to_future_retrieval_saved_copies_remain_usab_4d07816" formatted="false">"Dies beantragt das Ende künftiger Abrufe. Gespeicherte Kopien bleiben nutzbar; eine unbestätigte Veröffentlichung muss weiterhin abgeglichen werden."</string>
-    <string name="text_this_sender_can_submit_another_letter_under_your_current_receivin_0910e86" formatted="false">"Dieser Absender kann nach deinen aktuellen Empfangsregeln einen weiteren Brief einreichen."</string>
     <string name="text_this_shared_attachment_was_removed_97f6cbf" formatted="false">"Dieser geteilte Anhang wurde entfernt."</string>
     <string name="text_this_shared_copy_was_already_received_it_will_not_be_imported_twi_64ed5e3" formatted="false">"Diese geteilte Kopie wurde bereits empfangen. Sie wird nicht zweimal importiert."</string>
     <string name="text_this_stops_new_download_authorizations_already_downloaded_copies_53695df" formatted="false">"Dies stoppt neue Downloadberechtigungen. Bereits heruntergeladene Kopien und laufende Übertragungen können nicht zurückgerufen werden."</string>
@@ -2384,7 +2263,6 @@
     <string name="text_time_zone_0298f23" formatted="false">"Zeitzone"</string>
     <string name="text_title_4c18fa6" formatted="false">"Titel"</string>
     <string name="text_to_50fd5b7" formatted="false">"Empfänger"</string>
-    <string name="text_toggle_favorite_5797c90" formatted="false">"Favoritenstatus umschalten"</string>
     <string name="text_total_3843d4c" formatted="false">"Insgesamt"</string>
     <string name="text_total_9e5ff1f" formatted="false">"Insgesamt · "</string>
     <string name="text_total_limit_reached_e258a80" formatted="false">"Gesamtlimit erreicht"</string>
@@ -2435,7 +2313,6 @@
     <string name="text_unlock_to_view_reminder_2c82137" formatted="false">"Entsperren, um die Erinnerung anzusehen"</string>
     <string name="text_unlock_workspace_ec9cb2a" formatted="false">"Arbeitsbereich entsperren"</string>
     <string name="text_unread_messages_15b52a0" formatted="false">"Ungelesen"</string>
-    <string name="text_unread_reminder_dea8c23" formatted="false">"Ungelesene Erinnerung"</string>
     <string name="text_unrecognized_receiving_policy_b78b92a" formatted="false">"Unbekannte Empfangsregel"</string>
     <string name="text_unrestricted_delegation_authority_db589ee" formatted="false">"Uneingeschränkte Delegationsbefugnis"</string>
     <string name="text_unsaved_changes_stay_in_this_unlocked_session_locking_clears_this_4b22421" formatted="false">"Nicht gespeicherte Änderungen bleiben in dieser entsperrten Sitzung. Beim Sperren wird das Formular geleert."</string>
@@ -2454,7 +2331,6 @@
     <string name="text_uploading_8d14635" formatted="false">"Hochladen"</string>
     <string name="text_uploading_encrypted_chunks_8ee869d" formatted="false">"Verschlüsselte Datenblöcke werden hochgeladen"</string>
     <string name="text_usage_ec3a2e3" formatted="false">"Nutzung"</string>
-    <string name="text_use_a_compatible_app_to_view_this_file_only_a_verified_copy_will_e253728" formatted="false">"Verwende eine kompatible App, um diese Datei anzusehen. Nur eine überprüfte Kopie wird mit der gewählten App geteilt."</string>
     <string name="text_use_a_saved_passkey_or_create_a_new_one_then_review_linking_that_0850b83" formatted="false">"Verwende einen gespeicherten Passkey oder erstelle einen neuen und prüfe dann die Verknüpfung dieser Identität mit diesem Konto."</string>
     <string name="text_use_a_title_up_to_512_bytes_instructions_up_to_4096_bytes_and_at_e7daa07" formatted="false">"Verwende einen Titel mit bis zu 512 Bytes, Anweisungen mit bis zu 4096 Bytes und höchstens 50 Namen mit jeweils 256 Bytes."</string>
     <string name="text_use_conflicting_version_dff218a" formatted="false">"Verwenden Sie eine widersprüchliche Version"</string>
@@ -2482,11 +2358,9 @@
     <string name="text_verified_and_complete_494fee7" formatted="false">"Überprüft und abgeschlossen"</string>
     <string name="text_verified_package_e203c4b" formatted="false">"Überprüftes Paket"</string>
     <string name="text_verified_package_fingerprint_c59476c" formatted="false">"Verifizierter Paket-Fingerabdruck"</string>
-    <string name="text_verified_preview_80df961" formatted="false">"Überprüfte Vorschau"</string>
     <string name="text_verified_service_term_33c14bd" formatted="false">"Überprüfte Dienstlaufzeit"</string>
     <string name="text_verify_and_finish_82a0fce" formatted="false">"Überprüfen und abschließen"</string>
     <string name="text_verifying_all_contents_32fa18c" formatted="false">"Alle Inhalte werden überprüft"</string>
-    <string name="text_verifying_and_importing_61b4964" formatted="false">"Wird überprüft und importiert…"</string>
     <string name="text_verifying_delivery_d2669c3" formatted="false">"Bereitstellung wird überprüft"</string>
     <string name="text_verifying_this_installation_3fd71b5" formatted="false">"Diese Installation wird überprüft…"</string>
     <string name="text_verifying_your_first_snapshot_0bfeb80" formatted="false">"Deine erste Momentaufnahme wird überprüft"</string>

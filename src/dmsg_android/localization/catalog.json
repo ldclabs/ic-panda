@@ -299,16 +299,6 @@
     "en": "Created %1$s of %2$s",
     "zh-Hans": "已创建 %1$s / %2$s"
   },
-  "local_password": {
-    "en": "Local password",
-    "zh-Hans": "本地解锁口令",
-    "ios": "Local password"
-  },
-  "local_password_length": {
-    "en": "Use at least 12 characters.",
-    "zh-Hans": "请至少输入 12 个字符。",
-    "ios": "Use at least 12 characters."
-  },
   "message_actions": {
     "en": "Actions",
     "zh-Hans": "消息操作",
@@ -456,11 +446,6 @@
     "zh-Hans": "只有选定账号或持有效邀请的人可以来信。",
     "ios": "Only selected accounts or people with a valid invitation can write."
   },
-  "repeat_local_password": {
-    "en": "Confirm local password",
-    "zh-Hans": "确认本地口令",
-    "ios": "Confirm local password"
-  },
   "review_anyone_with_the_link": {
     "en": "Anyone with the link",
     "zh-Hans": "持有链接的任何人",
@@ -592,10 +577,6 @@
     "en": "A bound login can recover uploaded content after the waiting period. An authorized device can cancel an unwanted recovery in time.",
     "zh-Hans": "已绑定登录身份可在等待期后恢复已上传内容，授权设备可在等待期内取消非本人发起的恢复。"
   },
-  "text_a_bound_login_can_recover_uploaded_content_after_the_waiting_peri_491ba41": {
-    "en": "A bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.",
-    "zh-Hans": "已绑定的登录身份可以在等待期后恢复已上传内容。被盗的登录身份也可能这样做，授权设备需要及时取消。"
-  },
   "text_a_change_is_scheduled_for_the_next_term_current_benefits_remain_u_3f898e4": {
     "en": "A change is scheduled for the next term. Current benefits remain until then.",
     "zh-Hans": "套餐变更将在下一期生效，本期权益保持至当前期限结束。"
@@ -631,10 +612,6 @@
   "text_a_hardware_cosigner_key_stays_in_this_device_s_keystore_register_627a57d": {
     "en": "A hardware cosigner key stays in this device's Keystore. Register its public key through a wallet proposal.",
     "zh-Hans": "硬件协签私钥留在本机 Keystore 中，通过钱包提案登记公钥。"
-  },
-  "text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7": {
-    "en": "A mobile package is limited to 8 MiB including attachments. Preparation does not publish it; the next approval fixes the selection and destination.",
-    "zh-Hans": "移动端包上限为 8 MiB，包含所选附件。准备不会发布，之后的审批将固定选择内容与接收目标。"
   },
   "text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b": {
     "en": "A name or avatar is not a unique identity. Compare the complete account ID.",
@@ -986,19 +963,6 @@
     "en": "All types",
     "zh-Hans": "所有类型"
   },
-  "text_allow_another_letter_5538009": {
-    "en": "Allow another letter?",
-    "zh-Hans": "允许再次来信？"
-  },
-  "text_allow_another_letter_fee59fb": {
-    "en": "Allow another letter",
-    "zh-Hans": "允许再次来信",
-    "ios": "Allow another letter"
-  },
-  "text_allow_ee9ea51": {
-    "en": "Allow",
-    "zh-Hans": "允许"
-  },
   "text_allow_file_access_for_five_minutes_1287878": {
     "en": "Allow file access for five minutes",
     "zh-Hans": "允许五分钟文件访问"
@@ -1261,11 +1225,6 @@
     "zh-Hans": "批准者",
     "ios": "Approver"
   },
-  "text_archive_0f0188e": {
-    "en": "Archive",
-    "zh-Hans": "归档",
-    "ios": "Archive"
-  },
   "text_archive_conversation_c2331b7": {
     "en": "Archive channel",
     "ios": "Archive channel"
@@ -1284,10 +1243,6 @@
     "zh-Hans": "归档",
     "ios": "Archived"
   },
-  "text_archiving_does_not_allow_another_letter_receiving_a_letter_grants_245790e": {
-    "en": "Archiving does not allow another letter. Receiving a letter grants no access to your vault or signing keys.",
-    "zh-Hans": "归档不会自动允许下一封来信。收到信件不会授予秘密库或签名权限。"
-  },
   "text_arrives_0071d70": {
     "en": "Arrives",
     "zh-Hans": "到账",
@@ -1296,10 +1251,6 @@
   "text_ask_an_authorized_administrator_to_approve_this_login_identity_ap_76d01ae": {
     "en": "Ask an authorized administrator to approve this login identity. Approval does not automatically grant this phone access to encrypted content.",
     "zh-Hans": "请让已授权的管理员批准此登录身份。身份绑定不会自动授予这台手机加密内容访问权。"
-  },
-  "text_ask_for_a_file_0e52733": {
-    "en": "Ask for a file",
-    "zh-Hans": "收取所需文件"
   },
   "text_asset_b2cb743": {
     "en": "Asset",
@@ -1380,10 +1331,6 @@
     "en": "Authorize five-minute file access",
     "zh-Hans": "授权五分钟文件访问"
   },
-  "text_authorize_this_android_device_051b886": {
-    "en": "Authorize this Android device",
-    "zh-Hans": "授权这台 Android 设备"
-  },
   "text_authorize_this_device_3a0243f": {
     "en": "Authorize this device",
     "zh-Hans": "授权本设备",
@@ -1432,10 +1379,6 @@
     "en": "Back",
     "zh-Hans": "返回",
     "ios": "Back"
-  },
-  "text_back_to_letters_b0f2d00": {
-    "en": "Back to letters",
-    "zh-Hans": "返回信件"
   },
   "text_back_to_replacement_d3f5aba": {
     "en": "Back to replacement",
@@ -1550,10 +1493,6 @@
   "text_block_account_11bc76b": {
     "en": "Block account",
     "zh-Hans": "屏蔽账号"
-  },
-  "text_block_sender_021b756": {
-    "en": "Block sender",
-    "zh-Hans": "屏蔽发件人"
   },
   "text_block_this_account_c023ae0": {
     "en": "Block this account?",
@@ -1764,16 +1703,6 @@
     "zh-Hans": "检查删除状态",
     "ios": "Check deletion status"
   },
-  "text_check_delivery_status_4b7ae8e": {
-    "en": "Check delivery status",
-    "zh-Hans": "检查投递状态",
-    "ios": "Check delivery status"
-  },
-  "text_check_delivery_status_527563c": {
-    "en": "Check delivery status",
-    "zh-Hans": "需要检查投递状态",
-    "ios": "Check delivery status"
-  },
   "text_check_field_lengths_and_use_named_https_links_a6e7f91": {
     "en": "Check field lengths and use named HTTPS links.",
     "zh-Hans": "请检查字段长度，并使用带名称的 HTTPS 链接。",
@@ -1790,10 +1719,6 @@
   "text_check_native_addresses_6942295": {
     "en": "Check native addresses",
     "zh-Hans": "核查原生地址"
-  },
-  "text_check_original_import_result_23a1ea7": {
-    "en": "Check original import result",
-    "zh-Hans": "查询原导入结果"
   },
   "text_check_original_result_30dd950": {
     "en": "Check original result",
@@ -1872,10 +1797,6 @@
     "en": "Choose a known account",
     "zh-Hans": "选择已知账号"
   },
-  "text_choose_a_password_972ff98": {
-    "en": "Choose a password",
-    "zh-Hans": "选择密码"
-  },
   "text_choose_a_screenshot_bf4fbfd": {
     "en": "Choose a screenshot",
     "zh-Hans": "选择截图",
@@ -1945,18 +1866,9 @@
     "en": "Choose up to 10 local files, each no larger than 100 MiB for messages.",
     "zh-Hans": "消息最多选择 10 个本机文件，每个不超过 100 MiB。"
   },
-  "text_choose_up_to_50_logins_each_use_requires_independent_system_authe_473915d": {
-    "en": "Choose up to 50 logins. Each use requires independent system authentication. Selected items follow changes while dMsg is open and unlocked; copies expire after 24 hours. Changes below apply when you update the copies.",
-    "zh-Hans": "最多选择 50 个登录条目。每次使用都需独立系统认证。dMsg 打开并解锁时，副本会跟随已选条目的修改；24 小时后到期。下面的选择在更新副本后生效。"
-  },
   "text_choose_who_may_send_you_free_letters_existing_blocks_invitations_b203311": {
     "en": "Choose who may send you free letters. Existing blocks, invitations and inbox capacity are preserved. This changes no channel membership.",
     "zh-Hans": "选择谁可以向你发送免费信件。已有屏蔽、邀请和收件容量会保留，不会改变频道成员身份。"
-  },
-  "text_clear_a390bf3": {
-    "en": "Clear",
-    "zh-Hans": "清理",
-    "ios": "Clear"
   },
   "text_clear_cached_data_70df391": {
     "en": "Clear cached data",
@@ -1972,18 +1884,10 @@
     "en": "Clear display copies?",
     "zh-Hans": "清除展示副本？"
   },
-  "text_clear_ended_reminder_history_9d42924": {
-    "en": "Clear ended reminder history?",
-    "zh-Hans": "清理已结束的提醒历史？"
-  },
   "text_clear_filters_5ea61be": {
     "en": "Clear filters",
     "zh-Hans": "清除筛选",
     "ios": "Clear filters"
-  },
-  "text_clear_recent_history_d9e41d3": {
-    "en": "Clear recent history",
-    "zh-Hans": "清理近期历史"
   },
   "text_clear_saved_value_1df3dd1": {
     "en": "Clear saved value",
@@ -2091,10 +1995,6 @@
     "zh-Hans": "与当前版本比较",
     "ios": "Compare with current"
   },
-  "text_complete_file_verified_63c564b": {
-    "en": "Complete file verified",
-    "zh-Hans": "完整文件已验证"
-  },
   "text_complete_image_to_publish_76c85fa": {
     "en": "Complete image to publish",
     "zh-Hans": "将发布的完整图片"
@@ -2196,10 +2096,6 @@
     "en": "Connection needs attention",
     "zh-Hans": "连接需要处理"
   },
-  "text_contact_invitation_optional_37ca036": {
-    "en": "Contact invitation (optional)",
-    "zh-Hans": "联系邀请（可选）"
-  },
   "text_contact_support_70c3b08": {
     "en": "Contact support",
     "zh-Hans": "联系支持",
@@ -2246,10 +2142,6 @@
   "text_continue_registration_or_binding_e6a67ca": {
     "en": "Continue registration or binding",
     "zh-Hans": "继续注册或绑定"
-  },
-  "text_continue_the_original_import_destination_d8d7ad5": {
-    "en": "Continue the original import destination · ",
-    "zh-Hans": "继续原导入位置 · "
   },
   "text_continue_the_reviewed_move_428f83b": {
     "en": "Continue the reviewed move?",
@@ -2319,10 +2211,6 @@
     "en": "Channels",
     "ios": "Channels"
   },
-  "text_coordinate_with_other_devices_c33e88f": {
-    "en": "Coordinate with other devices",
-    "zh-Hans": "合并其他设备的实际查看状态"
-  },
   "text_copied_workspace_device_authorization_required_b552490": {
     "en": "Copied workspace · device authorization required",
     "zh-Hans": "复制的工作区 · 需要设备授权"
@@ -2338,11 +2226,6 @@
   "text_copy_account_id_7bcff24": {
     "en": "Copy account ID",
     "zh-Hans": "复制账号 ID",
-    "ios": "Copy account ID"
-  },
-  "text_copy_account_id_faa481e": {
-    "en": "Copy account ID",
-    "zh-Hans": "复制账户 ID",
     "ios": "Copy account ID"
   },
   "text_copy_conversation_id_0defedf": {
@@ -2362,15 +2245,6 @@
   "text_copy_device_request_7bde6dd": {
     "en": "Copy device request",
     "zh-Hans": "复制设备请求"
-  },
-  "text_copy_displayed_text_1254da5": {
-    "en": "Copy displayed text",
-    "zh-Hans": "复制已显示的文字"
-  },
-  "text_copy_enrollment_request_d04fb33": {
-    "en": "Copy enrollment request",
-    "zh-Hans": "复制登记请求",
-    "ios": "Copy enrollment request"
   },
   "text_copy_identity_f95ea28": {
     "en": "Copy identity",
@@ -2540,12 +2414,6 @@
     "en": "Created",
     "zh-Hans": "已创建",
     "ios": "Created"
-  },
-  "text_created_ae8a09c": {
-    "en": "Created · ",
-    "zh-Hans": "创建时间 · ",
-    "ios": "Created",
-    "ios_suffix": " · "
   },
   "text_created_on_new_device_a77d6d9": {
     "en": "Created on new device",
@@ -2765,10 +2633,6 @@
     "en": "Deliver an independent snapshot of this exact selection.",
     "zh-Hans": "交付以下准确选择的独立快照。"
   },
-  "text_delivered_for_review_the_device_is_not_authorized_yet_5bae486": {
-    "en": "Delivered for review. The device is not authorized yet.",
-    "zh-Hans": "请求已送达以供核对，设备尚未获得授权。"
-  },
   "text_delivered_google_play_confirmation_is_still_being_checked_c7ef66e": {
     "en": "Delivered; Google Play confirmation is still being checked.",
     "zh-Hans": "权益已交付，仍在核对 Google Play 确认状态。"
@@ -2813,12 +2677,6 @@
     "en": "Destination",
     "zh-Hans": "目标位置",
     "ios": "Destination"
-  },
-  "text_destination_646099e": {
-    "en": "Destination · ",
-    "zh-Hans": "目标位置 · ",
-    "ios": "Destination",
-    "ios_suffix": " · "
   },
   "text_destination_843a557": {
     "en": "Destination · ",
@@ -2932,11 +2790,6 @@
     "zh-Hans": "丢弃暂存副本",
     "ios": "Discard staged copy"
   },
-  "text_discard_this_draft_ddde861": {
-    "en": "Discard this draft?",
-    "zh-Hans": "丢弃这份草稿？",
-    "ios": "Discard this draft?"
-  },
   "text_discard_this_form_1a5950c": {
     "en": "Discard this form?",
     "zh-Hans": "丢弃此表单？"
@@ -2944,11 +2797,6 @@
   "text_discard_this_link_draft_2c4e5e6": {
     "en": "Discard this link draft?",
     "zh-Hans": "丢弃此链接草稿？"
-  },
-  "text_discard_this_staged_copy_db153d3": {
-    "en": "Discard this staged copy?",
-    "zh-Hans": "丢弃此暂存副本？",
-    "ios": "Discard this staged copy?"
   },
   "text_discard_this_unpublished_draft_ee0769a": {
     "en": "Discard this unpublished draft?",
@@ -2992,10 +2840,6 @@
     "en": "dMsg file copies",
     "zh-Hans": "dMsg 文件副本"
   },
-  "text_dmsg_verifies_the_installed_app_before_sharing_a_password_only_lo_38ddeeb": {
-    "en": "dMsg verifies the installed app before sharing a password. Only logins you previously selected are available.",
-    "zh-Hans": "dMsg 会先校验已安装应用的身份，再交付密码。这里仅提供你此前选中的登录条目。"
-  },
   "text_done_9ffd599": {
     "en": "Done",
     "zh-Hans": "完成",
@@ -3009,10 +2853,6 @@
   "text_done_selecting_7faa60b": {
     "en": "Done selecting",
     "zh-Hans": "完成选择"
-  },
-  "text_download_and_save_to_files_0a5a7b5": {
-    "en": "Download and save to Files",
-    "zh-Hans": "下载并保存到文件库"
   },
   "text_download_and_verify_a_version_before_adding_it_to_a_snapshot_9f4d1d7": {
     "en": "Download and verify a version before adding it to a snapshot.",
@@ -3076,11 +2916,6 @@
     "en": "Draft: ",
     "zh-Hans": "草稿：",
     "ios": "Draft: "
-  },
-  "text_draft_ce89527": {
-    "en": "Draft",
-    "zh-Hans": "草稿",
-    "ios": "Drafts"
   },
   "text_drafts_14a9642": {
     "en": "Drafts",
@@ -3183,10 +3018,6 @@
     "en": "Encrypted backup upload",
     "zh-Hans": "加密备份上传"
   },
-  "text_encrypted_cloud_copies_9caa6c8": {
-    "en": "Encrypted cloud copies",
-    "zh-Hans": "加密云端副本"
-  },
   "text_encrypted_content_stays_on_this_device_saved_login_and_quick_unlo_40bc13b": {
     "en": "Encrypted content stays on this device. Saved login and quick unlock are removed.",
     "zh-Hans": "加密内容保留在本机，保存的登录和快捷解锁会被移除。"
@@ -3235,10 +3066,6 @@
   "text_enroll_a_strong_biometric_in_android_settings_before_using_this_p_83623a6": {
     "en": "Enroll a strong biometric in Android Settings before using this policy.",
     "zh-Hans": "请先在 Android 设置中登记强生物识别，再使用此策略。"
-  },
-  "text_enrollment_request_7039197": {
-    "en": "Enrollment request",
-    "zh-Hans": "登记请求"
   },
   "text_enrolls_the_new_device_and_rotates_the_content_root_c3f52e2": {
     "en": "Enrolls the new device and rotates the content root.",
@@ -3534,15 +3361,6 @@
     "en": "From block ",
     "zh-Hans": "从区块 "
   },
-  "text_from_c08793d": {
-    "en": "From",
-    "zh-Hans": "发件人",
-    "ios": "dmsg.noticeFrom"
-  },
-  "text_from_your_conversations_and_letters_on_this_device_211a5ed": {
-    "en": "From your channels and letters on this device.",
-    "zh-Hans": "来自本机已有频道和信件。"
-  },
   "text_frozen_427478b": {
     "en": "Frozen",
     "zh-Hans": "已冻结"
@@ -3746,10 +3564,6 @@
     "en": "Import an unencrypted 1Password, Bitwarden or browser password export. Only selected records are added; the source stays on this device.",
     "zh-Hans": "导入未加密的 1Password、Bitwarden 或浏览器密码导出文件。仅添加所选记录，源文件留在本机。"
   },
-  "text_import_creates_independent_items_attachments_stay_on_this_device_fe5265b": {
-    "en": "Import creates independent items. Attachments stay on this device and inherit the selected folder's access grants. Nothing is selected automatically.",
-    "zh-Hans": "导入会创建独立条目。附件保存在本机，并继承所选文件夹的访问授权。内容不会自动勾选。"
-  },
   "text_import_destination_4146867": {
     "en": "Import destination",
     "zh-Hans": "导入位置"
@@ -3790,10 +3604,6 @@
   "text_import_signature_packet_76bdd76": {
     "en": "Import signature packet",
     "zh-Hans": "导入协签包"
-  },
-  "text_import_this_shared_copy_38939c9": {
-    "en": "Import this shared copy?",
-    "zh-Hans": "导入此分享副本？"
   },
   "text_imported_attachments_stay_on_this_device_and_inherit_this_folder_d1a4fc8": {
     "en": "Imported attachments stay on this device and inherit this folder's access grants.",
@@ -3848,11 +3658,6 @@
     "ios": "In Trash"
   },
   "text_inbox_2cd8ee3": {
-    "en": "Inbox",
-    "zh-Hans": "收件箱",
-    "ios": "Inbox"
-  },
-  "text_inbox_8460020": {
     "en": "Inbox",
     "zh-Hans": "收件箱",
     "ios": "Inbox"
@@ -3955,10 +3760,6 @@
     "zh-Hans": "邀请成员",
     "ios": "Invite member"
   },
-  "text_invite_to_a_conversation_e66d6f9": {
-    "en": "Invite to a channel",
-    "ios": "Invite to a channel"
-  },
   "text_issued_credentials_0417e9e": {
     "en": "Issued credentials",
     "zh-Hans": "已签发凭证",
@@ -4016,10 +3817,6 @@
   "text_join_conversation_2b8512c": {
     "en": "Join channel",
     "ios": "Join channel"
-  },
-  "text_join_with_an_invitation_d50f262": {
-    "en": "Join with an invitation",
-    "zh-Hans": "使用邀请加入"
   },
   "text_joined_at_key_epoch_0f80f11": {
     "en": "Joined at key epoch ",
@@ -4176,14 +3973,6 @@
   "text_last_verified_name_921b2a4": {
     "en": "Last verified name",
     "zh-Hans": "上次核验的名称"
-  },
-  "text_last_verified_unread_count_9ef32ef": {
-    "en": "Last verified unread count: ",
-    "zh-Hans": "上次核验的未读数："
-  },
-  "text_launcher_badges_38c041f": {
-    "en": "Launcher badges",
-    "zh-Hans": "桌面角标"
   },
   "text_leave_conversation_fc5eb24": {
     "en": "Leave channel",
@@ -4404,27 +4193,10 @@
     "en": "Managed by dMsg",
     "zh-Hans": "dMsg 管理"
   },
-  "text_mark_all_reminders_read_9114c6d": {
-    "en": "Mark all reminders read?",
-    "zh-Hans": "将全部提醒标为已读？"
-  },
   "text_mark_as_read_008b048": {
     "en": "Mark as read",
     "zh-Hans": "标为已读",
     "ios": "Mark as read"
-  },
-  "text_mark_read_20bb0ec": {
-    "en": "Mark read",
-    "zh-Hans": "标为已读"
-  },
-  "text_mark_reminder_read_004f9f9": {
-    "en": "Mark reminder read",
-    "zh-Hans": "将提醒标为已读"
-  },
-  "text_mark_reminders_for_all_accounts_as_read_681d591": {
-    "en": "Mark reminders for all accounts as read",
-    "zh-Hans": "将全部本机账号的提醒标为已读",
-    "ios": "Mark reminders for all accounts as read"
   },
   "text_mark_unread_b10bd76": {
     "en": "Mark unread",
@@ -4498,10 +4270,6 @@
     "zh-Hans": "会员",
     "ios": "Plan"
   },
-  "text_membership_status_is_unavailable_d38f278": {
-    "en": "Membership status is unavailable",
-    "zh-Hans": "会员状态尚不可用"
-  },
   "text_merge_individual_fields_5404741": {
     "en": "Merge individual fields",
     "zh-Hans": "逐字段合并",
@@ -4515,10 +4283,6 @@
   "text_message_attachment_5c83cad": {
     "en": "Message attachment",
     "zh-Hans": "消息附件"
-  },
-  "text_message_body_unavailable_6b03555": {
-    "en": "Message body unavailable",
-    "zh-Hans": "正文不可用"
   },
   "text_message_settings_1a28455": {
     "en": "Message settings",
@@ -4612,10 +4376,6 @@
     "en": "Move to folder",
     "zh-Hans": "移动到文件夹"
   },
-  "text_move_to_inbox_3b770ba": {
-    "en": "Move to inbox",
-    "zh-Hans": "移回收件箱"
-  },
   "text_move_to_local_trash_d27df84": {
     "en": "Move to local trash?",
     "zh-Hans": "移到本机回收站？"
@@ -4633,11 +4393,6 @@
     "en": "Moved",
     "zh-Hans": "已迁移",
     "ios": "Moved"
-  },
-  "text_multisig_wallet_slots_50467bd": {
-    "en": "Multisig wallet slots",
-    "zh-Hans": "多签钱包名额",
-    "ios": "Multisig wallet slots"
   },
   "text_multisig_wallets_451404c": {
     "en": "Multisig wallets",
@@ -4690,10 +4445,6 @@
   "text_new_426a93d": {
     "en": "New",
     "zh-Hans": "新"
-  },
-  "text_new_5a5d1d1": {
-    "en": "New",
-    "zh-Hans": "新建"
   },
   "text_new_address_d88a217": {
     "en": "New address",
@@ -4839,10 +4590,6 @@
     "en": "No device PIN fallback; changing enrolled biometrics may invalidate the key.",
     "zh-Hans": "不能回退到设备 PIN，变更已登记生物特征可能使钥匙失效。"
   },
-  "text_no_drafts_46c70ab": {
-    "en": "No drafts",
-    "zh-Hans": "没有草稿"
-  },
   "text_no_fields_selected_6b0570a": {
     "en": "No fields selected",
     "zh-Hans": "未选择字段"
@@ -4868,10 +4615,6 @@
   "text_no_known_accounts_yet_paste_the_full_id_instead_454f324": {
     "en": "No known accounts yet. Paste the full ID instead.",
     "zh-Hans": "还没有已知账号，可以粘贴完整 ID。"
-  },
-  "text_no_letters_here_edd0b41": {
-    "en": "No letters here",
-    "zh-Hans": "这里还没有信件"
   },
   "text_no_local_registered_approval_key_2f482d1": {
     "en": "No local registered approval key",
@@ -4921,23 +4664,10 @@
     "en": "No readable QR code was found. Try a clearer image or paste its text.",
     "zh-Hans": "未找到可识别的二维码，请换用更清晰的图片或粘贴文本。"
   },
-  "text_no_readable_qr_code_was_found_try_a_clearer_image_or_paste_the_te_e94a6e7": {
-    "en": "No readable QR code was found. Try a clearer image or paste the text.",
-    "zh-Hans": "未找到可识别的二维码，请换用更清晰的图片或粘贴文本。"
-  },
   "text_no_recent_use_observed_on_this_device_21ea584": {
     "en": "No recent use observed on this device",
     "zh-Hans": "本机近期未观察到使用",
     "ios": "No recent use observed on this device"
-  },
-  "text_no_recipient_4b720be": {
-    "en": "No recipient",
-    "zh-Hans": "尚未填写收件人"
-  },
-  "text_no_reminders_yet_13d6558": {
-    "en": "No reminders yet",
-    "zh-Hans": "暂无近期提醒",
-    "ios": "No reminders yet"
   },
   "text_no_reports_22f7dd6": {
     "en": "No reports",
@@ -4947,10 +4677,6 @@
   "text_no_saved_accounts_f8486b6": {
     "en": "No saved accounts",
     "zh-Hans": "没有已保存的账号"
-  },
-  "text_no_selected_login_matches_this_website_update_your_selected_copie_9eaf25d": {
-    "en": "No selected login matches this website. Update your selected copies in dMsg.",
-    "zh-Hans": "没有已选登录条目与此网站匹配，请在 dMsg 中更新所选副本。"
   },
   "text_no_shared_items_waiting_0f756a2": {
     "en": "No shared items waiting",
@@ -4982,11 +4708,6 @@
   "text_not_configured_7f1e4ed": {
     "en": "Not configured",
     "zh-Hans": "尚未配置"
-  },
-  "text_not_delivered_0a57029": {
-    "en": "Not delivered",
-    "zh-Hans": "未投递",
-    "ios": "Not delivered"
   },
   "text_not_enabled_66c94ff": {
     "en": "Not enabled",
@@ -5110,11 +4831,6 @@
     "en": "On the old device, open Devices → Replace a device → Review a request. Scan or paste this request and confirm this device ID.",
     "zh-Hans": "在旧设备打开「设备 → 替换设备 → 核对请求」，扫描或粘贴此请求并确认本机设备 ID。"
   },
-  "text_on_this_device_4541a6f": {
-    "en": "On this device",
-    "zh-Hans": "本机记录",
-    "ios": "On this device"
-  },
   "text_on_this_device_6032118": {
     "en": "On this device",
     "zh-Hans": "本机文件",
@@ -5167,10 +4883,6 @@
     "en": "Only the owner, administrators and publishers can send messages.",
     "zh-Hans": "只有所有者、管理员和发布者可以发送消息。"
   },
-  "text_only_the_pending_encrypted_copy_is_removed_its_source_and_any_fil_550e351": {
-    "en": "Only the pending encrypted copy is removed. Its source and any file already imported into a library stay.",
-    "zh-Hans": "只删除待导入的加密副本，保留来源及已导入文件库的文件。"
-  },
   "text_only_this_account_can_accept_the_invitation_it_may_read_the_curre_7898d3d": {
     "en": "Only this account can accept the invitation. It may read the current key epoch, including messages sent earlier in that epoch. Older epochs require a separate grant.",
     "zh-Hans": "只有这个账号能接受邀请；对方可阅读当前密钥代次，包括该代次中更早的消息，更早代次需要另外授权。"
@@ -5205,10 +4917,6 @@
     "zh-Hans": "有效期",
     "ios": "Open for"
   },
-  "text_open_in_another_app_d703f04": {
-    "en": "Open in another app",
-    "zh-Hans": "使用其他应用打开"
-  },
   "text_open_invitation_in_browser_ca2e70a": {
     "en": "Open invitation in browser",
     "zh-Hans": "在浏览器中打开邀请",
@@ -5227,10 +4935,6 @@
     "zh-Hans": "打开系统通知设置",
     "ios": "Open notification settings"
   },
-  "text_open_original_approval_2607721": {
-    "en": "Open original approval",
-    "zh-Hans": "打开原审批记录"
-  },
   "text_open_prepared_snapshot_4dea4bc": {
     "en": "Open prepared snapshot",
     "zh-Hans": "打开已准备的快照"
@@ -5248,10 +4952,6 @@
     "en": "Open settings",
     "zh-Hans": "打开设置",
     "ios": "Open Settings"
-  },
-  "text_open_tasks_and_business_records_remain_605e91e": {
-    "en": "Open tasks and business records remain.",
-    "zh-Hans": "保留未完成事项及业务记录。"
   },
   "text_open_the_last_selected_account_s_workspace_from_your_home_screen_843a87d": {
     "en": "Open the last selected account's workspace from your Home screen. Unlocking and approvals still require your interaction inside dMsg.",
@@ -5362,10 +5062,6 @@
     "en": "Paste an image",
     "zh-Hans": "粘贴图片",
     "ios": "Paste image"
-  },
-  "text_paste_desktop_invitation_ebe35cc": {
-    "en": "Paste desktop invitation",
-    "zh-Hans": "粘贴桌面端邀请"
   },
   "text_paste_invitation_0989300": {
     "en": "Paste invitation",
@@ -5479,18 +5175,9 @@
     "zh-Hans": "套餐与用量",
     "ios": "Plan and usage"
   },
-  "text_plan_benefits_4ba263e": {
-    "en": "Plan benefits",
-    "zh-Hans": "套餐权益"
-  },
   "text_plan_default_023d514": {
     "en": "Plan default",
     "zh-Hans": "套餐默认"
-  },
-  "text_plan_fc68459": {
-    "en": "Plan",
-    "zh-Hans": "套餐",
-    "ios": "Plan"
   },
   "text_policy_changed_9d62739": {
     "en": "Policy changed",
@@ -5508,11 +5195,6 @@
   "text_preparation_did_not_return_a_confirmed_result_check_the_saved_sna_01a2b53": {
     "en": "Preparation did not return a confirmed result. Check the saved snapshots before starting a separate one.",
     "zh-Hans": "准备结果尚未确认，请先检查已保存的快照，再决定是否另建快照。"
-  },
-  "text_prepare_selected_snapshot_0238ec6": {
-    "en": "Prepare selected snapshot",
-    "zh-Hans": "准备所选快照",
-    "ios": "Prepare selected snapshot"
   },
   "text_prepared_on_this_device_e536d43": {
     "en": "Prepared on this device",
@@ -5545,14 +5227,6 @@
   "text_preview_secret_package_8cea531": {
     "en": "Preview secret package",
     "zh-Hans": "预览秘密包"
-  },
-  "text_preview_shared_image_c1b8c69": {
-    "en": "Preview shared image",
-    "zh-Hans": "预览分享图片"
-  },
-  "text_preview_shared_text_e851a01": {
-    "en": "Preview shared text",
-    "zh-Hans": "预览分享文本"
   },
   "text_preview_transfer_4baa969": {
     "en": "Preview transfer",
@@ -5788,10 +5462,6 @@
     "en": "Readable key epochs on this device · ",
     "zh-Hans": "本机可读取的密钥代次 · "
   },
-  "text_reading_vault_e577709": {
-    "en": "Reading vault…",
-    "zh-Hans": "正在读取保险库…"
-  },
   "text_ready_380c7f1": {
     "en": "Ready",
     "zh-Hans": "可继续",
@@ -5838,10 +5508,6 @@
     "en": "Receiving policy",
     "zh-Hans": "来信接收规则",
     "ios": "Receiving policy"
-  },
-  "text_recent_3afe2bb": {
-    "en": "Recent",
-    "zh-Hans": "近期"
   },
   "text_recent_723c894": {
     "en": "Recent",
@@ -6220,10 +5886,6 @@
     "zh-Hans": "举报内容",
     "ios": "Report content"
   },
-  "text_report_letter_0730024": {
-    "en": "Report letter",
-    "zh-Hans": "举报信件"
-  },
   "text_report_message_9354138": {
     "en": "Report message",
     "zh-Hans": "举报消息"
@@ -6255,10 +5917,6 @@
     "en": "Request recovery",
     "zh-Hans": "申请恢复",
     "ios": "Request recovery"
-  },
-  "text_request_state_e7453d3": {
-    "en": "Request state",
-    "zh-Hans": "请求状态"
   },
   "text_requested_at_878a0ba": {
     "en": "Requested at",
@@ -6326,10 +5984,6 @@
   "text_restore_destination_431edf6": {
     "en": "Restore destination",
     "zh-Hans": "恢复位置"
-  },
-  "text_restore_into_9068fec": {
-    "en": "Restore into · ",
-    "zh-Hans": "恢复到 · "
   },
   "text_restore_item_1f6ceaa": {
     "en": "Restore item",
@@ -6439,18 +6093,9 @@
     "en": "Retry original import",
     "zh-Hans": "重试原导入"
   },
-  "text_retry_original_import_request_8c64bea": {
-    "en": "Retry original import request",
-    "zh-Hans": "重试原导入请求"
-  },
   "text_retry_original_invitation_2751ed3": {
     "en": "Retry original invitation",
     "zh-Hans": "重试原邀请"
-  },
-  "text_retry_original_letter_5a838c3": {
-    "en": "Retry original letter",
-    "zh-Hans": "重试原信件",
-    "ios": "Retry original letter"
   },
   "text_retry_original_message_695da75": {
     "en": "Retry original message",
@@ -6581,11 +6226,6 @@
     "zh-Hans": "审阅加入钱包",
     "ios": "Review joining wallet"
   },
-  "text_review_key_enrollment_4a53b87": {
-    "en": "Review key enrollment",
-    "zh-Hans": "核对登记钥匙",
-    "ios": "Review key enrollment"
-  },
   "text_review_key_registration_0ac05aa": {
     "en": "Review key registration",
     "zh-Hans": "核对登记钥匙",
@@ -6620,11 +6260,6 @@
   "text_review_price_and_terms_73f2eb8": {
     "en": "Review price and terms",
     "zh-Hans": "查看价格与条款"
-  },
-  "text_review_publication_or_resume_c40fa98": {
-    "en": "Review publication or resume",
-    "zh-Hans": "核对发布或继续",
-    "ios": "Review publication or resume"
   },
   "text_review_rejection_cd501eb": {
     "en": "Review rejection",
@@ -6684,11 +6319,6 @@
     "en": "Review saved report",
     "zh-Hans": "核对已保存举报"
   },
-  "text_review_selected_import_1457454": {
-    "en": "Review selected import",
-    "zh-Hans": "核对所选导入内容",
-    "ios": "Review selected import"
-  },
   "text_review_sending_a1b3596": {
     "en": "Review sending",
     "zh-Hans": "审阅发送"
@@ -6702,11 +6332,6 @@
     "en": "Review the agent's authorization on its originating device.",
     "zh-Hans": "在原设备核对 Agent 授权。",
     "ios": "Review the agent's authorization on its originating device."
-  },
-  "text_review_the_complete_request_9d9ec00": {
-    "en": "Review the complete request",
-    "zh-Hans": "核对完整请求",
-    "ios": "Review the complete request"
   },
   "text_review_the_current_key_and_renew_its_ssh_binding_on_the_originati_8279efe": {
     "en": "Review the current key and renew its SSH binding on the originating device.",
@@ -6882,10 +6507,6 @@
     "en": " s",
     "zh-Hans": " 秒"
   },
-  "text_save_a_copy_outside_dmsg_244f27e": {
-    "en": "Save a copy outside dMsg",
-    "zh-Hans": "另存副本到 dMsg 外"
-  },
   "text_save_an_encrypted_cloud_copy_of_this_immutable_version_your_local_3f2e4a7": {
     "en": "Save an encrypted cloud copy of this immutable version. Your local copy stays.",
     "zh-Hans": "为这个不可变版本保存加密云副本，本机副本保留。"
@@ -7029,18 +6650,9 @@
     "zh-Hans": "截图",
     "ios": "Screenshots"
   },
-  "text_search_05fdb9c": {
-    "en": "Search",
-    "zh-Hans": "搜索",
-    "ios": "Search"
-  },
   "text_search_files_notes_and_tags_9013c74": {
     "en": "Search files, notes and tags",
     "zh-Hans": "搜索文件、备注与标签"
-  },
-  "text_search_letters_1249ccd": {
-    "en": "Search letters",
-    "zh-Hans": "搜索信件"
   },
   "text_search_messages_and_attachments_ff5cf7f": {
     "en": "Search messages and attachments",
@@ -7054,10 +6666,6 @@
   "text_search_name_or_path_55a6b79": {
     "en": "Search name or path",
     "zh-Hans": "搜索名称或路径"
-  },
-  "text_search_selected_logins_048697e": {
-    "en": "Search selected logins",
-    "zh-Hans": "搜索所选登录条目"
   },
   "text_search_time_zones_e44910f": {
     "en": "Search time zones",
@@ -7112,11 +6720,6 @@
     "en": "Select files",
     "zh-Hans": "选择文件",
     "ios": "Select files"
-  },
-  "text_select_login_items_7c700bc": {
-    "en": "Select login items",
-    "zh-Hans": "选择登录条目",
-    "ios": "Select login items"
   },
   "text_select_non_duplicates_c01238f": {
     "en": "Select non-duplicates",
@@ -7237,18 +6840,9 @@
     "en": "Sender (unverified) · ",
     "zh-Hans": "发送者（未核验） · "
   },
-  "text_sending_history_is_saved_on_this_device_older_records_may_not_con_b7b9992": {
-    "en": "Sending history is saved on this device. Older records may not contain the message body or date.",
-    "zh-Hans": "发送记录保存在本机，早期记录可能没有正文或时间。"
-  },
   "text_sent_a16d792": {
     "en": "Sent",
     "zh-Hans": "已发送",
-    "ios": "Sent"
-  },
-  "text_sent_baf7943": {
-    "en": "Sent",
-    "zh-Hans": "已投递",
     "ios": "Sent"
   },
   "text_separate_with_commas_up_to_20_tags_11cf2a5": {
@@ -7290,22 +6884,10 @@
     "en": "Settled",
     "zh-Hans": "已结算"
   },
-  "text_share_a_copy_4b1b25d": {
-    "en": "Share a copy?",
-    "zh-Hans": "分享副本？"
-  },
   "text_share_a_secret_snapshot_7502b61": {
     "en": "Share a secret snapshot",
     "zh-Hans": "分享秘密快照",
     "ios": "Share secret snapshot"
-  },
-  "text_share_a_verified_copy_e22c532": {
-    "en": "Share a verified copy?",
-    "zh-Hans": "提供已验证副本？"
-  },
-  "text_share_a_verified_copy_fc77423": {
-    "en": "Share a verified copy",
-    "zh-Hans": "分享已验证副本"
   },
   "text_share_by_link_05aafef": {
     "en": "Share by link",
@@ -7352,10 +6934,6 @@
   "text_shared_files_b3cfe3a": {
     "en": "Shared files",
     "zh-Hans": "已分享文件"
-  },
-  "text_shared_image_preview_a2021ea": {
-    "en": "Shared image preview",
-    "zh-Hans": "分享图片预览"
   },
   "text_shared_items_are_waiting_unlock_an_account_to_review_and_import_t_713dc4a": {
     "en": "Shared items are waiting. Unlock an account to review and import them.",
@@ -7423,10 +7001,6 @@
     "en": "Show share link",
     "zh-Hans": "显示分享链接",
     "ios": "Show share link"
-  },
-  "text_showing_the_first_128_kib_the_complete_file_was_verified_export_t_fec615a": {
-    "en": "Showing the first 128 KiB. The complete file was verified; export to read the rest.",
-    "zh-Hans": "当前展示前 128 KiB，完整文件已验证。可导出以查看剩余内容。"
   },
   "text_showing_the_last_verified_copy_616cefe": {
     "en": "Showing the last verified copy. ",
@@ -7555,12 +7129,6 @@
     "en": "Source address",
     "zh-Hans": "来源地址",
     "ios": "Source address"
-  },
-  "text_source_device_abc1e1a": {
-    "en": "Source device · ",
-    "zh-Hans": "来源设备 · ",
-    "ios": "Source device",
-    "ios_suffix": " · "
   },
   "text_source_fcdba0f": {
     "en": "Source",
@@ -7936,10 +7504,6 @@
     "en": "The core verifies that the copy can authorize this replacement. Device-bound keys cannot be copied or substituted.",
     "zh-Hans": "核心会核验该副本能否授权替换，设备绑定钥匙不可复制或替代。"
   },
-  "text_the_destination_or_app_you_choose_can_keep_this_copy_dmsg_cannot_dfc6feb": {
-    "en": "The destination or app you choose can keep this copy. dMsg cannot recall it.",
-    "zh-Hans": "所选位置或应用可保留此副本，dMsg 无法收回。"
-  },
   "text_the_encrypted_workspace_could_not_be_opened_on_this_device_871676c": {
     "en": "The encrypted workspace could not be opened on this device.",
     "zh-Hans": "无法在此设备上打开加密工作区。"
@@ -7951,10 +7515,6 @@
   "text_the_file_exceeds_this_action_s_size_limit_or_the_device_is_low_on_c3694f1": {
     "en": "The file exceeds this action's size limit, or the device is low on storage.",
     "zh-Hans": "文件超过此操作的大小上限，或设备存储空间不足。"
-  },
-  "text_the_file_is_encrypted_into_this_account_s_local_library_this_does_e6007cb": {
-    "en": "The file is encrypted into this account's local library. This does not upload it to cloud storage.",
-    "zh-Hans": "文件将加密保存到此账号的本机文件库，不会因此上传到云端。"
   },
   "text_the_foreground_queue_runs_while_dmsg_is_open_and_unlocked_explici_a1289c4": {
     "en": "The foreground queue runs while dMsg is open and unlocked. Explicit background encrypted transfers can continue separately, then need foreground verification.",
@@ -8082,10 +7642,6 @@
     "en": "The saved purchase could not be opened. Keep the original Google account available for recovery.",
     "zh-Hans": "无法打开已保存的购买记录，请保留原 Google 账号以便恢复。"
   },
-  "text_the_saved_selection_is_cleared_first_so_a_delayed_refresh_cannot_6faffc3": {
-    "en": "The saved selection is cleared first so a delayed refresh cannot restore it. Vault items stay in dMsg.",
-    "zh-Hans": "先清除已保存的选择，防止延迟刷新重新生成副本。保险库条目仍保留在 dMsg。"
-  },
   "text_the_saved_value_will_be_kept_11b9a97": {
     "en": "The saved value will be kept.",
     "zh-Hans": "将保留原有值。"
@@ -8178,10 +7734,6 @@
     "en": "This action requires a supported desktop client.",
     "zh-Hans": "此操作需要由支持的桌面客户端处理。"
   },
-  "text_this_affects_reminders_on_this_device_it_does_not_read_messages_a_3ad1bd5": {
-    "en": "This affects reminders on this device. It does not read messages, approve requests or complete tasks.",
-    "zh-Hans": "这仅影响本机提醒，不会阅读消息、批准请求或完成事项。"
-  },
   "text_this_android_device_7a65c2a": {
     "en": "This Android device",
     "zh-Hans": "这台 Android 设备"
@@ -8221,10 +7773,6 @@
   "text_this_controller_can_delegate_any_supported_scope_to_any_audience_ba44588": {
     "en": "This controller can delegate any supported scope to any audience. Review this authority carefully.",
     "zh-Hans": "此控制者可将任何支持的范围委托给任何受众，请审慎核对。"
-  },
-  "text_this_creates_a_pending_approval_scanning_or_reviewing_does_not_au_dc3cd70": {
-    "en": "This creates a pending approval. Scanning or reviewing does not authorize the device.",
-    "zh-Hans": "此操作只创建待审批请求。扫描或核对不会直接授权设备。"
   },
   "text_this_creates_a_proposal_it_does_not_replace_the_wallet_s_approval_b19b5c7": {
     "en": "This creates a proposal. It does not replace the wallet's approval policy.",
@@ -8423,10 +7971,6 @@
     "en": "This removes this account's encrypted workspace and saved login from this device. Unsynced changes, files without backups and local trash will be lost. The service account and other devices are kept.",
     "zh-Hans": "这会移除本机此账号的加密工作区和登录。未同步更改、未备份文件及本机回收站将丢失，服务账号和其他设备会保留。"
   },
-  "text_this_request_alone_does_not_register_a_key_share_it_with_an_autho_d461dfc": {
-    "en": "This request alone does not register a key. Share it with an authorized administrator.",
-    "zh-Hans": "此请求本身不会登记钥匙，请交给已授权的管理员。"
-  },
   "text_this_request_belongs_to_another_account_choose_its_account_before_0b05dcb": {
     "en": "This request belongs to another account. Choose its account before reviewing.",
     "zh-Hans": "此请求属于另一个账号，请先选择对应账号再核对。"
@@ -8438,10 +7982,6 @@
   "text_this_requests_an_end_to_future_retrieval_saved_copies_remain_usab_4d07816": {
     "en": "This requests an end to future retrieval. Saved copies remain usable; uncertain publication still requires reconciliation.",
     "zh-Hans": "此操作请求停止后续取回，已保存副本仍可使用。结果不明的发布仍需继续对账。"
-  },
-  "text_this_sender_can_submit_another_letter_under_your_current_receivin_0910e86": {
-    "en": "This sender can submit another letter under your current receiving rules.",
-    "zh-Hans": "发件人将可以按你当前的接收规则再次来信。"
   },
   "text_this_shared_attachment_was_removed_97f6cbf": {
     "en": "This shared attachment was removed.",
@@ -8501,10 +8041,6 @@
     "en": "To",
     "zh-Hans": "收件人",
     "ios": "Recipient"
-  },
-  "text_toggle_favorite_5797c90": {
-    "en": "Toggle favorite",
-    "zh-Hans": "切换收藏"
   },
   "text_total_3843d4c": {
     "en": "Total",
@@ -8729,11 +8265,6 @@
     "zh-Hans": "未读消息",
     "ios": "Unread messages"
   },
-  "text_unread_reminder_dea8c23": {
-    "en": "Unread reminder",
-    "zh-Hans": "未读提醒",
-    "ios": "Unread reminder"
-  },
   "text_unrecognized_receiving_policy_b78b92a": {
     "en": "Unrecognized receiving policy",
     "zh-Hans": "无法识别的接收规则"
@@ -8811,10 +8342,6 @@
     "en": "Usage",
     "zh-Hans": "使用情况",
     "ios": "Usage"
-  },
-  "text_use_a_compatible_app_to_view_this_file_only_a_verified_copy_will_e253728": {
-    "en": "Use a compatible app to view this file. Only a verified copy will be shared with the app you choose.",
-    "zh-Hans": "请使用兼容的应用查看此文件，仅向所选应用提供已验证的副本。"
   },
   "text_use_a_saved_passkey_or_create_a_new_one_then_review_linking_that_0850b83": {
     "en": "Use a saved passkey or create a new one, then review linking that identity to this account.",
@@ -8933,10 +8460,6 @@
     "zh-Hans": "已验证的包摘要",
     "ios": "Verified package fingerprint"
   },
-  "text_verified_preview_80df961": {
-    "en": "Verified preview",
-    "zh-Hans": "已验证预览"
-  },
   "text_verified_service_term_33c14bd": {
     "en": "Verified service term",
     "zh-Hans": "已核验的服务期限"
@@ -8949,10 +8472,6 @@
   "text_verifying_all_contents_32fa18c": {
     "en": "Verifying all contents",
     "zh-Hans": "正在验证完整内容"
-  },
-  "text_verifying_and_importing_61b4964": {
-    "en": "Verifying and importing…",
-    "zh-Hans": "正在核验并导入…"
   },
   "text_verifying_delivery_d2669c3": {
     "en": "Verifying delivery",
@@ -10550,10 +10069,6 @@
     "en": "No emails here",
     "ios": "No emails here"
   },
-  "email_empty_folder_body": {
-    "en": "Encrypted dMsg emails and screened external mail appear here.",
-    "ios": "Encrypted dMsg emails and screened external mail appear here."
-  },
   "email_no_recipient": {
     "en": "No recipient",
     "ios": "No recipient"
@@ -10642,10 +10157,6 @@
     "en": "Messages in Screener do not use your storage quota and expire after 14 days.",
     "ios": "Messages in Screener do not use your storage quota and expire after 14 days."
   },
-  "email_screener_allow_add": {
-    "en": "Allow and add contact",
-    "ios": "Allow and add contact"
-  },
   "email_screener_allow_once": {
     "en": "Allow once",
     "ios": "Allow once"
@@ -10666,14 +10177,6 @@
     "en": "New Email",
     "ios": "New Email"
   },
-  "email_confirm_safety": {
-    "en": "Confirm recipient identity warning",
-    "ios": "Confirm recipient identity warning"
-  },
-  "email_to_placeholder": {
-    "en": "To (@handle, account ID, or email)",
-    "ios": "To (@handle, account ID, or email)"
-  },
   "email_cc": {
     "en": "Cc",
     "ios": "Cc"
@@ -10689,14 +10192,6 @@
   "email_max_recipients": {
     "en": "A single email supports at most 20 recipients.",
     "ios": "A single email supports at most 20 recipients."
-  },
-  "email_mixed_external_notice": {
-    "en": "External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.",
-    "ios": "External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured."
-  },
-  "email_pq_preview": {
-    "en": "Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).",
-    "ios": "Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."
   },
   "email_subject": {
     "en": "Subject",
@@ -10766,18 +10261,6 @@
     "en": "Privacy Aliases",
     "ios": "Privacy Aliases"
   },
-  "email_alias_tombstone_hint": {
-    "en": "Destroyed aliases are permanently tombstoned so no one can re-register them.",
-    "ios": "Destroyed aliases are permanently tombstoned so no one can re-register them."
-  },
-  "email_active_aliases": {
-    "en": "Active aliases",
-    "ios": "Active aliases"
-  },
-  "email_annual_creations": {
-    "en": "Annual creations",
-    "ios": "Annual creations"
-  },
   "email_paused": {
     "en": "Paused",
     "ios": "Paused"
@@ -10797,10 +10280,6 @@
   "email_create_alias": {
     "en": "Create alias",
     "ios": "Create alias"
-  },
-  "email_policy_and_keys": {
-    "en": "Receive Policy and Keys",
-    "ios": "Receive Policy and Keys"
   },
   "email_key_hint": {
     "en": "Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.",
@@ -10881,20 +10360,10 @@
     "zh-Hans": "导出 vCard (.vcf)",
     "ios": "Export vCard (.vcf)"
   },
-  "contacts_vcard_exported": {
-    "en": "Copied vCard 4.0 to clipboard.",
-    "zh-Hans": "已复制 vCard 4.0 到剪贴板。",
-    "ios": "Copied vCard 4.0 to clipboard."
-  },
   "contacts_vcard_import": {
     "en": "Import vCard",
     "zh-Hans": "导入 vCard",
     "ios": "Import vCard"
-  },
-  "contacts_vcard_import_label": {
-    "en": "Paste vCard 3.0 / 4.0 (.vcf) content",
-    "zh-Hans": "粘贴 vCard 3.0 / 4.0 (.vcf) 内容",
-    "ios": "Paste vCard 3.0 / 4.0 (.vcf) content"
   },
   "email_sender": {
     "en": "Sender",
@@ -10928,10 +10397,6 @@
   "email_cloud_link_badge": {
     "en": "Encrypted cloud link",
     "ios": "Encrypted cloud link"
-  },
-  "email_attachment_limit_hint": {
-    "en": "Attachments up to 25 MiB inline; larger files use encrypted cloud links.",
-    "ios": "Attachments up to 25 MiB inline; larger files use encrypted cloud links."
   },
   "email_cloud_expires_after": {
     "en": "Expires after",
@@ -10992,10 +10457,6 @@
   "mail_pq_tls": {
     "en": "Require post-quantum TLS",
     "ios": "Require post-quantum TLS"
-  },
-  "mail_recipient_hint": {
-    "en": "@handle or email",
-    "ios": "@handle or email"
   },
   "mail_recipients": {
     "en": "Recipients",
@@ -11707,10 +11168,6 @@
     "en": "Resume",
     "ios": "Resume"
   },
-  "mail_show": {
-    "en": "Show",
-    "ios": "Show"
-  },
   "mail_paused": {
     "en": "Paused",
     "ios": "Paused"
@@ -11766,5 +11223,45 @@
   "storage_of_limit_format": {
     "en": "of %1$s",
     "zh-Hans": "共 %1$s"
+  },
+  "mail_automation": {
+    "en": "Sending and mailbox changes",
+    "ios": "Sending and mailbox changes"
+  },
+  "mail_automation_hint": {
+    "en": "When off, messages and changes stay on this device until you send them yourself.",
+    "ios": "When off, messages and changes stay on this device until you send them yourself."
+  },
+  "mail_damaged": {
+    "en": "This queued message can no longer be read. Remove it and write it again.",
+    "ios": "This queued message can no longer be read. Remove it and write it again."
+  },
+  "mail_dismiss": {
+    "en": "Stop and remove",
+    "ios": "Stop and remove"
+  },
+  "mail_dismiss_body": {
+    "en": "The message may already have been delivered. Removing it here does not recall it.",
+    "ios": "The message may already have been delivered. Removing it here does not recall it."
+  },
+  "mail_reason_blocked": {
+    "en": "You have blocked this recipient.",
+    "ios": "You have blocked this recipient."
+  },
+  "mail_reason_handle": {
+    "en": "The recipient’s name now points to another account. Check the recipient and send again.",
+    "ios": "The recipient’s name now points to another account. Check the recipient and send again."
+  },
+  "mail_reason_plan": {
+    "en": "Delivery to this recipient has changed. Review the message and send again.",
+    "ios": "Delivery to this recipient has changed. Review the message and send again."
+  },
+  "mail_reason_reset": {
+    "en": "The recipient reset their encryption. Confirm it is still them, then send again.",
+    "ios": "The recipient reset their encryption. Confirm it is still them, then send again."
+  },
+  "mail_settle_sent": {
+    "en": "Treat as sent",
+    "ios": "Treat as sent"
   }
 }

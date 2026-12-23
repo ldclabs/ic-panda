@@ -98,9 +98,7 @@
     <string name="contacts_update_pin" formatted="false">"Update pinned identity"</string>
     <string name="contacts_vcard" formatted="false">"vCard"</string>
     <string name="contacts_vcard_export" formatted="false">"Export vCard (.vcf)"</string>
-    <string name="contacts_vcard_exported" formatted="false">"Copied vCard 4.0 to clipboard."</string>
     <string name="contacts_vcard_import" formatted="false">"Import vCard"</string>
-    <string name="contacts_vcard_import_label" formatted="false">"Paste vCard 3.0 / 4.0 (.vcf) content"</string>
     <string name="contacts_vcard_title" formatted="false">"Import &amp; export vCard 4.0"</string>
     <string name="contacts_verified" formatted="false">"đã xác minh"</string>
     <string name="contacts_verified_oob" formatted="false">"I verified this contact out-of-band"</string>
@@ -114,20 +112,16 @@
     <string name="device_content_signing" formatted="false">"Ký nội dung"</string>
     <string name="dynamic_color" formatted="false">"Màu động"</string>
     <string name="dynamic_color_detail" formatted="false">"Màu sắc theo hình nền của bạn."</string>
-    <string name="email_active_aliases" formatted="false">"Active aliases"</string>
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
     <string name="email_add_domain" formatted="false">"Add custom domain"</string>
     <string name="email_ai_attribution_automated" formatted="false">"Người gửi tự động"</string>
     <string name="email_ai_attribution_delegated" formatted="false">"Tác nhân ủy quyền"</string>
     <string name="email_alias_custom" formatted="false">"Custom"</string>
     <string name="email_alias_random" formatted="false">"Ngẫu nhiên"</string>
-    <string name="email_alias_tombstone_hint" formatted="false">"Destroyed aliases are permanently tombstoned so no one can re-register them."</string>
     <string name="email_alias_tombstone_warning" formatted="false">"Destroyed aliases are permanently tombstoned and count toward your annual creation limit."</string>
     <string name="email_allowed_senders" formatted="false">"Allowed sender prefixes"</string>
     <string name="email_and_domains" formatted="false">"Email and domains"</string>
-    <string name="email_annual_creations" formatted="false">"Annual creations"</string>
     <string name="email_archive" formatted="false">"Lưu trữ"</string>
-    <string name="email_attachment_limit_hint" formatted="false">"Attachments up to 25 MiB inline; larger files use encrypted cloud links."</string>
     <string name="email_batch_delete_confirm_body" formatted="false">"Các email đang sàng lọc này sẽ bị xóa vĩnh viễn."</string>
     <string name="email_batch_delete_confirm_title" formatted="true">"Xóa %1$d email đang sàng lọc?"</string>
     <string name="email_batch_partial" formatted="true">"Đã cập nhật %1$d · %2$d thất bại"</string>
@@ -146,7 +140,6 @@
     <string name="email_cloud_link_badge" formatted="false">"Encrypted cloud link"</string>
     <string name="email_cloud_over_100mib" formatted="false">"Không thể chia sẻ tệp lớn hơn 100 MiB qua liên kết."</string>
     <string name="email_compose" formatted="false">"Compose"</string>
-    <string name="email_confirm_safety" formatted="false">"Confirm recipient identity warning"</string>
     <string name="email_continue_dns" formatted="false">"Continue to DNS records"</string>
     <string name="email_create_alias" formatted="false">"Create alias"</string>
     <string name="email_custom_domains" formatted="false">"Custom Domains (BYOD)"</string>
@@ -179,7 +172,6 @@
     <string name="email_downgrade_free_notice" formatted="false">"Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses."</string>
     <string name="email_downgrade_paid_notice" formatted="false">"Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending."</string>
     <string name="email_empty_folder" formatted="false">"No emails here"</string>
-    <string name="email_empty_folder_body" formatted="false">"Encrypted dMsg emails and screened external mail appear here."</string>
     <string name="email_empty_trash" formatted="false">"Empty Trash"</string>
     <string name="email_empty_trash_confirm_body" formatted="false">"Xóa vĩnh viễn mọi thư trong thùng rác của tài khoản này?"</string>
     <string name="email_empty_trash_confirm_title" formatted="false">"Empty Trash?"</string>
@@ -204,7 +196,6 @@
     <string name="email_legacy_unrecoverable_title" formatted="false">"Original outgoing body unavailable"</string>
     <string name="email_load_remote_once" formatted="false">"Load remote images once"</string>
     <string name="email_max_recipients" formatted="false">"A single email supports at most 20 recipients."</string>
-    <string name="email_mixed_external_notice" formatted="false">"External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured."</string>
     <string name="email_move_to_inbox" formatted="false">"Move to Inbox"</string>
     <string name="email_new_email" formatted="false">"New Email"</string>
     <string name="email_next" formatted="false">"Email tiếp theo"</string>
@@ -217,8 +208,6 @@
     <string name="email_plaintext_group_confirm_action" formatted="false">"Vẫn gửi"</string>
     <string name="email_plaintext_group_confirm_body" formatted="true">"Những người nhận bên ngoài sau không có khóa PQMail và sẽ nhận thư qua SMTP tiêu chuẩn không có E2EE: %1$s"</string>
     <string name="email_plaintext_group_confirm_title" formatted="false">"Gửi bản sao không mã hóa tới một số người nhận?"</string>
-    <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
-    <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
     <string name="email_pqmail_conflict_forget_body" formatted="true">"Khóa mã hóa của %1$s đã thay đổi bất thường, có thể là dấu hiệu giả mạo. Chỉ tiếp tục nếu bạn đã xác minh thay đổi này qua kênh khác. Thao tác này chỉ xóa khóa đã lưu và không gửi email của bạn."</string>
     <string name="email_pqmail_conflict_forget_title" formatted="false">"Quên khóa mã hóa bị xung đột?"</string>
     <string name="email_pqmail_expired_action" formatted="false">"Quên khóa và gửi email thông thường"</string>
@@ -242,7 +231,6 @@
     <string name="email_rich_text" formatted="false">"Văn bản định dạng"</string>
     <string name="email_rotate_key" formatted="false">"Rotate email key"</string>
     <string name="email_screener" formatted="false">"Screener"</string>
-    <string name="email_screener_allow_add" formatted="false">"Allow and add contact"</string>
     <string name="email_screener_allow_once" formatted="false">"Allow once"</string>
     <string name="email_screener_block" formatted="false">"Block globally"</string>
     <string name="email_screener_hint" formatted="false">"Messages in Screener do not use your storage quota and expire after 14 days."</string>
@@ -283,7 +271,6 @@
     <string name="email_structured_parts_untrusted" formatted="false">"Dữ liệu máy không đáng tin cậy được tách riêng khỏi nội dung thư. Không bao giờ cấp quyền."</string>
     <string name="email_subject" formatted="false">"Chủ đề"</string>
     <string name="email_title" formatted="false">"Email"</string>
-    <string name="email_to_placeholder" formatted="false">"To (@handle, account ID, or email)"</string>
     <string name="email_trash" formatted="false">"Thùng rác"</string>
     <string name="email_unbind_domain" formatted="false">"Unbind domain"</string>
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
@@ -323,8 +310,6 @@
     <string name="keep_remote_mail" formatted="false">"Giữ phiên bản trên máy chủ"</string>
     <string name="language_search" formatted="false">"Tìm ngôn ngữ"</string>
     <string name="links_created_progress" formatted="true">"Đã tạo %1$s trên %2$s"</string>
-    <string name="local_password" formatted="false">"Mật khẩu cục bộ"</string>
-    <string name="local_password_length" formatted="false">"Dùng ít nhất 12 ký tự."</string>
     <string name="mail_alias_recipients" formatted="false">"Khi dùng bí danh riêng tư, hãy nhập địa chỉ email cho từng người nhận."</string>
     <string name="mail_alias_slots_hint" formatted="false">"Bí danh tạm dừng vẫn được tính. Hủy một bí danh sẽ giải phóng một chỗ và ngừng sử dụng vĩnh viễn địa chỉ đó."</string>
     <string name="mail_alias_year_full" formatted="false">"Bạn đã đạt giới hạn tạo bí danh trong 365 ngày qua. Bạn có thể tạo thêm khi một lần tạo trước đó nằm ngoài khoảng thời gian này. Hủy bí danh không đặt lại giới hạn."</string>
@@ -361,7 +346,6 @@
     <string name="mail_reason_handle" formatted="false">"Tên người nhận hiện trỏ tới một tài khoản khác. Hãy kiểm tra người nhận rồi gửi lại."</string>
     <string name="mail_reason_plan" formatted="false">"Cách gửi tới người nhận này đã thay đổi. Hãy xem lại thư rồi gửi lại."</string>
     <string name="mail_reason_reset" formatted="false">"Người nhận đã đặt lại mã hóa. Hãy xác nhận đó vẫn là họ rồi gửi lại."</string>
-    <string name="mail_recipient_hint" formatted="false">"@tên hoặc email"</string>
     <string name="mail_recipient_invalid" formatted="false">"Nhập địa chỉ email hợp lệ, @handle hoặc ID tài khoản."</string>
     <string name="mail_recipient_key_missing" formatted="false">"Người nhận chưa công bố khóa Email dMsg."</string>
     <string name="mail_recipient_key_stale" formatted="false">"Cài đặt nhận thư của người nhận cần được cập nhật. Hãy nhờ họ mở khóa dMsg và đồng bộ, rồi thử gửi lại thư này."</string>
@@ -375,7 +359,6 @@
     <string name="mail_sender_required" formatted="false">"Chọn địa chỉ email gửi đi trong mục Người gửi, hoặc thiết lập handle, bí danh hay tên miền tùy chỉnh trong cài đặt Email."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
     <string name="mail_settle_sent" formatted="false">"Coi như đã gửi"</string>
-    <string name="mail_show" formatted="false">"Hiển thị"</string>
     <string name="mail_skipped" formatted="false">"Đã bỏ qua"</string>
     <string name="mail_smtp" formatted="false">"SMTP đến"</string>
     <string name="mail_smtp_pq" formatted="false">"SMTP · PQ TLS"</string>
@@ -536,7 +519,6 @@
     <string name="receive_closed" formatted="false">"Không ai có thể gửi thư mới khi bạn đóng nhận thư."</string>
     <string name="receive_free" formatted="false">"Bất kỳ ai bạn chưa chặn đều có thể gửi thư miễn phí."</string>
     <string name="receive_selected" formatted="false">"Chỉ tài khoản đã chọn hoặc người có lời mời hợp lệ mới có thể gửi thư."</string>
-    <string name="repeat_local_password" formatted="false">"Xác nhận mật khẩu cục bộ"</string>
     <string name="review_anyone_with_the_link" formatted="false">"Bất kỳ ai có liên kết"</string>
     <string name="review_anyone_with_the_link_and_password" formatted="false">"Bất kỳ ai có liên kết và mật khẩu"</string>
     <string name="review_receiving" formatted="false">"Đang nhận"</string>
@@ -594,7 +576,6 @@
     <string name="text_3_checking_delivery_f91776b" formatted="false">"3 · Đang kiểm tra việc cấp quyền lợi"</string>
     <string name="text_7_days_bd55de3" formatted="false">"7 ngày"</string>
     <string name="text_a_bound_login_can_recover_uploaded_content_after_the_waiting_peri_31381f9" formatted="false">"Danh tính đăng nhập đã liên kết có thể khôi phục nội dung đã tải lên sau thời gian chờ. Thiết bị được cấp quyền có thể kịp thời hủy yêu cầu khôi phục không mong muốn."</string>
-    <string name="text_a_bound_login_can_recover_uploaded_content_after_the_waiting_peri_491ba41" formatted="false">"Danh tính đăng nhập đã liên kết có thể khôi phục nội dung đã tải lên sau thời gian chờ. Danh tính bị đánh cắp cũng có thể làm vậy nếu thiết bị được cấp quyền không hủy kịp thời."</string>
     <string name="text_a_change_is_scheduled_for_the_next_term_current_benefits_remain_u_3f898e4" formatted="false">"Một thay đổi đã được lên lịch cho kỳ tiếp theo. Quyền lợi hiện tại vẫn có hiệu lực đến lúc đó."</string>
     <string name="text_a_chosen_image_stays_local_until_you_publish_published_images_are_d7df855" formatted="false">"Ảnh được chọn chỉ nằm cục bộ cho đến khi bạn công bố. Ảnh đã công bố là công khai; xóa tham chiếu không thu hồi được bản sao của người khác."</string>
     <string name="text_a_conversation_for_two_accounts_7ba9e18" formatted="false">"Một kênh dành cho hai tài khoản."</string>
@@ -604,7 +585,6 @@
     <string name="text_a_field_allows_up_to_10_000_characters_da567ba" formatted="false">"Mỗi trường cho phép tối đa 10.000 ký tự."</string>
     <string name="text_a_full_link_and_required_password_grant_retrieval_within_these_li_323a1eb" formatted="false">"Liên kết đầy đủ và mật khẩu bắt buộc cho phép lấy tệp trong các giới hạn này. Thu hồi không xóa được bản sao đã lưu."</string>
     <string name="text_a_hardware_cosigner_key_stays_in_this_device_s_keystore_register_627a57d" formatted="false">"Khóa phần cứng của người đồng ký nằm trong Keystore của thiết bị này. Đăng ký khóa công khai qua đề xuất của ví."</string>
-    <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"Gói di động có giới hạn 8 MiB, gồm cả tệp đính kèm. Chuẩn bị không công bố gói; lần phê duyệt tiếp theo cố định lựa chọn và đích đến."</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"Tên hoặc ảnh đại diện không phải danh tính duy nhất. Hãy so sánh ID tài khoản đầy đủ."</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"Có phiên bản mới hơn. Bản nháp được giữ lại; so sánh các phiên bản trước khi lưu lại."</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"Một sản phẩm của ICPanda DAO."</string>
@@ -680,9 +660,6 @@
     <string name="text_all_local_versions_will_be_removed_unbacked_versions_cannot_be_re_0e233a3" formatted="false">"Mọi phiên bản cục bộ sẽ bị xóa. Phiên bản chưa sao lưu không thể khôi phục; bản sao hiện có trên đám mây vẫn được giữ."</string>
     <string name="text_all_tags_b8ceb46" formatted="false">"Tất cả thẻ"</string>
     <string name="text_all_types_338629e" formatted="false">"Tất cả loại"</string>
-    <string name="text_allow_another_letter_5538009" formatted="false">"Cho phép thêm một thư?"</string>
-    <string name="text_allow_another_letter_fee59fb" formatted="false">"Cho phép thư tiếp theo"</string>
-    <string name="text_allow_ee9ea51" formatted="false">"Cho phép"</string>
     <string name="text_allow_file_access_for_five_minutes_1287878" formatted="false">"Cho phép truy cập tệp trong năm phút"</string>
     <string name="text_allow_key_updates_b8aee14" formatted="false">"Cho phép cập nhật khóa"</string>
     <string name="text_allow_notifications_and_the_service_category_in_android_settings_613b226" formatted="false">"Trước tiên hãy cho phép thông báo và danh mục dịch vụ trong cài đặt Android."</string>
@@ -741,15 +718,12 @@
     <string name="text_approve_this_request_fac866f" formatted="false">"Phê duyệt yêu cầu này"</string>
     <string name="text_approved_by_808eaa3" formatted="false">"Được phê duyệt bởi: "</string>
     <string name="text_approver_43b6413" formatted="false">"Người phê duyệt"</string>
-    <string name="text_archive_0f0188e" formatted="false">"Lưu trữ"</string>
     <string name="text_archive_conversation_c2331b7" formatted="false">"Lưu trữ kênh"</string>
     <string name="text_archive_old_address_cf85f39" formatted="false">"Lưu trữ địa chỉ cũ"</string>
     <string name="text_archive_this_conversation_5b3cbfa" formatted="false">"Lưu trữ kênh này?"</string>
     <string name="text_archived_fafdfe8" formatted="false">"Đã lưu trữ"</string>
-    <string name="text_archiving_does_not_allow_another_letter_receiving_a_letter_grants_245790e" formatted="false">"Lưu trữ không cho phép thêm một thư. Nhận thư không cấp quyền truy cập kho bảo mật hoặc khóa ký của bạn."</string>
     <string name="text_arrives_0071d70" formatted="false">"Nhận được"</string>
     <string name="text_ask_an_authorized_administrator_to_approve_this_login_identity_ap_76d01ae" formatted="false">"Nhờ quản trị viên được cấp quyền phê duyệt danh tính đăng nhập này. Phê duyệt không tự cấp cho điện thoại quyền truy cập nội dung mã hóa."</string>
-    <string name="text_ask_for_a_file_0e52733" formatted="false">"Yêu cầu một tệp"</string>
     <string name="text_asset_b2cb743" formatted="false">"Tài sản"</string>
     <string name="text_asset_precision_is_unavailable_refresh_before_entering_an_amount_be6074e" formatted="false">"Không có thông tin độ chính xác của tài sản. Làm mới trước khi nhập số tiền."</string>
     <string name="text_attach_from_files_d9fc92f" formatted="false">"Đính kèm từ Tệp"</string>
@@ -768,7 +742,6 @@
     <string name="text_authorize_another_device_d67d951" formatted="false">"Ủy quyền cho thiết bị khác"</string>
     <string name="text_authorize_file_access_again_to_open_these_copies_31d0586" formatted="false">"Cho phép lại quyền truy cập tệp để mở các bản sao này."</string>
     <string name="text_authorize_five_minute_file_access_a93d55d" formatted="false">"Cho phép truy cập tệp trong năm phút"</string>
-    <string name="text_authorize_this_android_device_051b886" formatted="false">"Cấp quyền cho thiết bị Android này"</string>
     <string name="text_authorize_this_device_3a0243f" formatted="false">"Cấp quyền cho thiết bị này"</string>
     <string name="text_authorize_this_password_selection_48c60bf" formatted="false">"Cho phép lựa chọn mật khẩu này"</string>
     <string name="text_authorized_devices_7cf82c6" formatted="false">"Thiết bị được ủy quyền"</string>
@@ -780,7 +753,6 @@
     <string name="text_awaiting_approvals_94a0931" formatted="false">"Đang chờ phê duyệt"</string>
     <string name="text_awaiting_payment_in_google_play_070c16e" formatted="false">"Đang chờ thanh toán trong Google Play"</string>
     <string name="text_back_5db5cac" formatted="false">"Quay lại"</string>
-    <string name="text_back_to_letters_b0f2d00" formatted="false">"Quay lại thư"</string>
     <string name="text_back_to_replacement_d3f5aba" formatted="false">"Quay lại thay thế"</string>
     <string name="text_back_up_selected_files_explicitly_your_local_library_is_not_uploa_0e590c9" formatted="false">"Chủ động sao lưu các tệp đã chọn. Thư viện cục bộ không tự tải lên."</string>
     <string name="text_back_up_this_version_179ee9c" formatted="false">"Sao lưu phiên bản này?"</string>
@@ -808,7 +780,6 @@
     <string name="text_biometrics_only_eaa354b" formatted="false">"Chỉ sinh trắc học"</string>
     <string name="text_biometrics_only_for_copies_b141ee5" formatted="false">"Chỉ dùng sinh trắc học cho bản sao"</string>
     <string name="text_block_account_11bc76b" formatted="false">"Chặn tài khoản"</string>
-    <string name="text_block_sender_021b756" formatted="false">"Chặn người gửi"</string>
     <string name="text_block_this_account_c023ae0" formatted="false">"Chặn tài khoản này?"</string>
     <string name="text_blocked_accounts_c7f6322" formatted="false">"Tài khoản bị chặn"</string>
     <string name="text_blocked_senders_are_hidden_on_this_device_after_online_synchroniz_34bdd62" formatted="false">"Người gửi bị chặn sẽ ẩn trên thiết bị này. Sau khi đồng bộ trực tuyến, chặn sẽ ngăn liên hệ trực tiếp và lời mời mới. Không thể thu hồi bản sao đã chia sẻ."</string>
@@ -857,13 +828,10 @@
     <string name="text_check_authorization_039f8a2" formatted="false">"Kiểm tra ủy quyền"</string>
     <string name="text_check_candidates_again_b760fe5" formatted="false">"Kiểm tra lại ứng viên"</string>
     <string name="text_check_deletion_status_32d09ee" formatted="false">"Kiểm tra trạng thái xóa"</string>
-    <string name="text_check_delivery_status_4b7ae8e" formatted="false">"Kiểm tra gửi thư"</string>
-    <string name="text_check_delivery_status_527563c" formatted="false">"Kiểm tra gửi thư"</string>
     <string name="text_check_field_lengths_and_use_named_https_links_a6e7f91" formatted="false">"Kiểm tra độ dài các trường và đặt tên cho liên kết HTTPS."</string>
     <string name="text_check_key_handover_29f115f" formatted="false">"Kiểm tra bàn giao khóa"</string>
     <string name="text_check_key_update_4fc68c6" formatted="false">"Kiểm tra cập nhật khóa"</string>
     <string name="text_check_native_addresses_6942295" formatted="false">"Kiểm tra địa chỉ gốc trên chuỗi"</string>
-    <string name="text_check_original_import_result_23a1ea7" formatted="false">"Kiểm tra kết quả nhập gốc"</string>
     <string name="text_check_original_result_30dd950" formatted="false">"Kiểm tra kết quả ban đầu"</string>
     <string name="text_check_project_references_and_copies_already_delivered_025d0fd" formatted="false">"Kiểm tra tham chiếu dự án và các bản sao đã gửi."</string>
     <string name="text_check_request_be49fc6" formatted="false">"Kiểm tra yêu cầu"</string>
@@ -882,7 +850,6 @@
     <string name="text_choose_a_file_3703fda" formatted="false">"Chọn tệp"</string>
     <string name="text_choose_a_folder_or_use_received_files_title_name_4a3845e" formatted="false">"Chọn thư mục hoặc dùng Tệp đã nhận / tiêu đề / tên."</string>
     <string name="text_choose_a_known_account_1bb184d" formatted="false">"Chọn tài khoản đã biết"</string>
-    <string name="text_choose_a_password_972ff98" formatted="false">"Chọn mật khẩu"</string>
     <string name="text_choose_a_screenshot_bf4fbfd" formatted="false">"Chọn ảnh chụp"</string>
     <string name="text_choose_a_secret_2ceded8" formatted="false">"Chọn một bí mật"</string>
     <string name="text_choose_account_58cfffa" formatted="false">"Chọn tài khoản"</string>
@@ -899,15 +866,11 @@
     <string name="text_choose_the_exact_content_of_this_independent_snapshot_editing_the_a26f334" formatted="false">"Chọn nội dung chính xác của ảnh chụp nhanh độc lập này. Sửa nguồn không thay đổi bản sao đã gửi."</string>
     <string name="text_choose_up_to_10_immutable_file_copies_100_mib_each_and_200_mib_to_b0b24f1" formatted="false">"Chọn tối đa 10 bản sao tệp bất biến, mỗi bản 100 MiB và tổng 200 MiB. Bản sao hết hạn sau 24 giờ và không theo các sửa đổi sau đó. Ứng dụng khác có thể giữ tên và dữ liệu đã đọc; dMsg không thể thu hồi."</string>
     <string name="text_choose_up_to_10_local_files_each_no_larger_than_100_mib_for_messa_462e2bd" formatted="false">"Chọn tối đa 10 tệp cục bộ, mỗi tệp không quá 100 MiB cho tin nhắn."</string>
-    <string name="text_choose_up_to_50_logins_each_use_requires_independent_system_authe_473915d" formatted="false">"Chọn tối đa 50 thông tin đăng nhập. Mỗi lần dùng cần xác thực hệ thống riêng. Các mục đã chọn theo thay đổi khi dMsg mở và đã mở khóa; bản sao hết hạn sau 24 giờ. Thay đổi bên dưới có hiệu lực khi cập nhật bản sao."</string>
     <string name="text_choose_who_may_send_you_free_letters_existing_blocks_invitations_b203311" formatted="false">"Chọn ai có thể gửi thư miễn phí cho bạn. Các quy tắc chặn, lời mời và dung lượng hộp thư đến hiện có được giữ nguyên. Việc này không thay đổi tư cách thành viên kênh."</string>
-    <string name="text_clear_a390bf3" formatted="false">"Xóa"</string>
     <string name="text_clear_cached_data_70df391" formatted="false">"Xóa bộ nhớ đệm"</string>
     <string name="text_clear_cf745bc" formatted="false">"Xóa"</string>
     <string name="text_clear_display_copies_a1c040d" formatted="false">"Xóa bản sao hiển thị?"</string>
-    <string name="text_clear_ended_reminder_history_9d42924" formatted="false">"Xóa lịch sử lời nhắc đã kết thúc?"</string>
     <string name="text_clear_filters_5ea61be" formatted="false">"Xóa bộ lọc"</string>
-    <string name="text_clear_recent_history_d9e41d3" formatted="false">"Xóa lịch sử gần đây"</string>
     <string name="text_clear_saved_value_1df3dd1" formatted="false">"Xóa giá trị đã lưu"</string>
     <string name="text_clear_search_3f4dec6" formatted="false">"Xóa tìm kiếm"</string>
     <string name="text_clear_selection_66ecd44" formatted="false">"Bỏ chọn"</string>
@@ -931,7 +894,6 @@
     <string name="text_compare_all_plans_a6fbd12" formatted="false">"So sánh tất cả các gói"</string>
     <string name="text_compare_versions_9f9b2e0" formatted="false">"So sánh phiên bản"</string>
     <string name="text_compare_with_current_33863ce" formatted="false">"So sánh với phiên bản hiện tại"</string>
-    <string name="text_complete_file_verified_63c564b" formatted="false">"Đã xác minh toàn bộ tệp"</string>
     <string name="text_complete_image_to_publish_76c85fa" formatted="false">"Ảnh đầy đủ để công bố"</string>
     <string name="text_complete_recovery_7f77126" formatted="false">"Hoàn tất khôi phục"</string>
     <string name="text_complete_the_wallet_approvals_then_generate_a_fresh_replacement_r_d0f4549" formatted="false">"Hoàn tất phê duyệt của ví rồi tạo yêu cầu thay thế mới trên thiết bị mới."</string>
@@ -955,7 +917,6 @@
     <string name="text_connected_app_request_baf5966" formatted="false">"Yêu cầu từ ứng dụng đã kết nối"</string>
     <string name="text_connected_browsers_e404840" formatted="false">"Trình duyệt được kết nối"</string>
     <string name="text_connection_needs_attention_41c07bb" formatted="false">"Kết nối cần chú ý"</string>
-    <string name="text_contact_invitation_optional_37ca036" formatted="false">"Lời mời liên hệ (không bắt buộc)"</string>
     <string name="text_contact_support_70c3b08" formatted="false">"Liên hệ hỗ trợ"</string>
     <string name="text_content_root_state_71fd133" formatted="false">"Trạng thái gốc nội dung: "</string>
     <string name="text_continue_adding_this_passkey_ed43cf3" formatted="false">"Tiếp tục thêm khóa truy cập này"</string>
@@ -967,7 +928,6 @@
     <string name="text_continue_original_creations_4e7384c" formatted="false">"Tiếp tục các lần tạo gốc"</string>
     <string name="text_continue_original_invitation_b67cddf" formatted="false">"Tiếp tục lời mời gốc"</string>
     <string name="text_continue_registration_or_binding_e6a67ca" formatted="false">"Tiếp tục đăng ký hoặc liên kết"</string>
-    <string name="text_continue_the_original_import_destination_d8d7ad5" formatted="false">"Tiếp tục đích nhập gốc · "</string>
     <string name="text_continue_the_reviewed_move_428f83b" formatted="false">"Tiếp tục di chuyển đã kiểm tra?"</string>
     <string name="text_continue_the_saved_attempt_without_creating_another_passkey_18a36a6" formatted="false">"Tiếp tục lần thử đã lưu mà không tạo khóa truy cập khác."</string>
     <string name="text_continue_this_creation_to_check_its_original_result_or_finish_the_8bbb036" formatted="false">"Tiếp tục lần tạo này để kiểm tra kết quả gốc hoặc hoàn tất cùng liên kết. Phiên bản đã chọn và giới hạn vẫn cố định."</string>
@@ -984,18 +944,14 @@
     <string name="text_conversation_name_428c56e" formatted="false">"Tên kênh"</string>
     <string name="text_conversation_settings_f07a685" formatted="false">"Cài đặt kênh"</string>
     <string name="text_conversations_23a085e" formatted="false">"Kênh"</string>
-    <string name="text_coordinate_with_other_devices_c33e88f" formatted="false">"Phối hợp với các thiết bị khác"</string>
     <string name="text_copied_workspace_device_authorization_required_b552490" formatted="false">"Không gian làm việc đã sao chép · cần cấp quyền thiết bị"</string>
     <string name="text_copies_already_read_or_saved_cannot_be_recalled_0717a55" formatted="false">"Không thể thu hồi bản sao đã đọc hoặc lưu."</string>
     <string name="text_copies_expired_f75331e" formatted="false">"Bản sao đã hết hạn"</string>
     <string name="text_copy_account_id_7bcff24" formatted="false">"Sao chép ID tài khoản"</string>
-    <string name="text_copy_account_id_faa481e" formatted="false">"Sao chép ID tài khoản"</string>
     <string name="text_copy_conversation_id_0defedf" formatted="false">"Sao chép ID kênh"</string>
     <string name="text_copy_d6e9651" formatted="false">"Sao chép"</string>
     <string name="text_copy_device_id_70ef1a5" formatted="false">"Sao chép ID thiết bị"</string>
     <string name="text_copy_device_request_7bde6dd" formatted="false">"Sao chép yêu cầu thiết bị"</string>
-    <string name="text_copy_displayed_text_1254da5" formatted="false">"Sao chép văn bản hiển thị"</string>
-    <string name="text_copy_enrollment_request_d04fb33" formatted="false">"Sao chép yêu cầu đăng ký"</string>
     <string name="text_copy_identity_f95ea28" formatted="false">"Sao chép danh tính"</string>
     <string name="text_copy_invitation_6a08c36" formatted="false">"Sao chép lời mời"</string>
     <string name="text_copy_link_8e702f5" formatted="false">"Sao chép liên kết"</string>
@@ -1033,7 +989,6 @@
     <string name="text_create_transfer_proposal_b198142" formatted="false">"Tạo đề xuất chuyển nhượng"</string>
     <string name="text_create_your_encrypted_workspace_to_start_saving_passwords_notes_a_4982122" formatted="false">"Tạo không gian làm việc được mã hóa của bạn để bắt đầu lưu mật khẩu, ghi chú và tệp."</string>
     <string name="text_created_36ba304" formatted="false">"Đã tạo"</string>
-    <string name="text_created_ae8a09c" formatted="false">"Đã tạo · "</string>
     <string name="text_created_on_new_device_a77d6d9" formatted="false">"Đã tạo trên thiết bị mới"</string>
     <string name="text_creating_links_requires_plus_or_above_you_can_still_read_save_and_e4a97b9" formatted="false">"Tạo liên kết cần Plus trở lên. Bạn vẫn có thể đọc, lưu và xóa tệp đã nhận."</string>
     <string name="text_credential_expired_ee251a7" formatted="false">"Thông tin xác thực đã hết hạn"</string>
@@ -1083,7 +1038,6 @@
     <string name="text_deletion_needs_checking_4b9bcd2" formatted="false">"Cần kiểm tra việc xóa"</string>
     <string name="text_deliver_a_secret_snapshot_8075fa5" formatted="false">"Gửi ảnh chụp nhanh bí mật"</string>
     <string name="text_deliver_an_independent_snapshot_of_this_exact_selection_9c08d03" formatted="false">"Gửi ảnh chụp nhanh độc lập của đúng lựa chọn này."</string>
-    <string name="text_delivered_for_review_the_device_is_not_authorized_yet_5bae486" formatted="false">"Đã gửi để kiểm tra. Thiết bị chưa được cấp quyền."</string>
     <string name="text_delivered_google_play_confirmation_is_still_being_checked_c7ef66e" formatted="false">"Đã cấp quyền lợi; vẫn đang kiểm tra xác nhận của Google Play."</string>
     <string name="text_delivery_report_29f483d" formatted="false">"Báo cáo gửi"</string>
     <string name="text_dependencies_on_this_device_2c15aef" formatted="false">"Sự phụ thuộc vào thiết bị này"</string>
@@ -1094,7 +1048,6 @@
     <string name="text_desktop_file_mapping_needs_review_8184e33" formatted="false">"Cần xem xét lại nhu cầu ánh xạ tệp trên máy tính để bàn"</string>
     <string name="text_desktop_local_requests_stay_on_that_desktop_only_requests_availab_7e3389e" formatted="false">"Yêu cầu cục bộ của máy tính vẫn nằm trên máy tính đó. Chỉ yêu cầu có sẵn cho thiết bị này xuất hiện tại đây."</string>
     <string name="text_destination_63c1289" formatted="false">"Điểm đến"</string>
-    <string name="text_destination_646099e" formatted="false">"Điểm đến · "</string>
     <string name="text_destination_843a557" formatted="false">"Điểm đến · "</string>
     <string name="text_destination_channel_d035e1e" formatted="false">"Kênh đích"</string>
     <string name="text_destination_folder_2f893c8" formatted="false">"Thư mục đích · "</string>
@@ -1119,10 +1072,8 @@
     <string name="text_discard_form_changes_04819d8" formatted="false">"Bỏ thay đổi biểu mẫu"</string>
     <string name="text_discard_if_not_yet_signed_7c61b1f" formatted="false">"Bỏ nếu chưa ký"</string>
     <string name="text_discard_staged_copy_5a040f7" formatted="false">"Hủy bản sao tạm"</string>
-    <string name="text_discard_this_draft_ddde861" formatted="false">"Hủy các thay đổi?"</string>
     <string name="text_discard_this_form_1a5950c" formatted="false">"Bỏ biểu mẫu này?"</string>
     <string name="text_discard_this_link_draft_2c4e5e6" formatted="false">"Bỏ bản nháp liên kết này?"</string>
-    <string name="text_discard_this_staged_copy_db153d3" formatted="false">"Hủy bản sao tạm này?"</string>
     <string name="text_discard_this_unpublished_draft_ee0769a" formatted="false">"Bỏ bản nháp chưa công bố này?"</string>
     <string name="text_discard_unpublished_draft_8dbb0b0" formatted="false">"Bỏ bản nháp chưa công bố"</string>
     <string name="text_discovery_could_not_find_the_other_device_enter_its_displayed_add_0504a42" formatted="false">"Không tìm thấy thiết bị kia. Nhập địa chỉ hiển thị trên thiết bị đó hoặc kiểm tra quyền mạng cục bộ trong cài đặt hệ thống."</string>
@@ -1133,11 +1084,9 @@
     <string name="text_dismiss_this_observation_7571b06" formatted="false">"Loại bỏ quan sát này?"</string>
     <string name="text_dismissed_on_this_device_5babd55" formatted="false">"Đã bỏ qua trên thiết bị này"</string>
     <string name="text_dmsg_file_copies_588b452" formatted="false">"Bản sao tệp dMsg"</string>
-    <string name="text_dmsg_verifies_the_installed_app_before_sharing_a_password_only_lo_38ddeeb" formatted="false">"dMsg xác minh ứng dụng đã cài trước khi chia sẻ mật khẩu. Chỉ thông tin đăng nhập bạn đã chọn trước đó mới có sẵn."</string>
     <string name="text_done_9ffd599" formatted="false">"Xong"</string>
     <string name="text_done_c5272e0" formatted="false">"Xong"</string>
     <string name="text_done_selecting_7faa60b" formatted="false">"Chọn xong"</string>
-    <string name="text_download_and_save_to_files_0a5a7b5" formatted="false">"Tải xuống và lưu vào Tệp"</string>
     <string name="text_download_and_verify_a_version_before_adding_it_to_a_snapshot_9f4d1d7" formatted="false">"Tải xuống và xác minh phiên bản trước khi thêm vào ảnh chụp nhanh."</string>
     <string name="text_download_ciphertext_in_background_bd6e2c4" formatted="false">"Tải dữ liệu mã hóa trong nền"</string>
     <string name="text_download_limit_reached_56d3e8b" formatted="false">"Đã đạt giới hạn tải xuống"</string>
@@ -1151,7 +1100,6 @@
     <string name="text_downloads_allowed_1eb18d0" formatted="false">"Số lượt tải được phép · "</string>
     <string name="text_downloads_allowed_c461d5b" formatted="false">"Số lượt tải được phép"</string>
     <string name="text_draft_4a4143d" formatted="false">"Bản nháp: "</string>
-    <string name="text_draft_ce89527" formatted="false">"Bản nháp"</string>
     <string name="text_drafts_14a9642" formatted="false">"Bản nháp"</string>
     <string name="text_due_051e317" formatted="false">"Đến hạn · "</string>
     <string name="text_each_account_needs_its_own_consent_000863e" formatted="false">"Mỗi tài khoản cần sự đồng ý riêng."</string>
@@ -1175,7 +1123,6 @@
     <string name="text_encrypted_backup_2ad5848" formatted="false">"Sao lưu được mã hóa"</string>
     <string name="text_encrypted_backup_download_9382fee" formatted="false">"Tải bản sao lưu mã hóa"</string>
     <string name="text_encrypted_backup_upload_5b29d9b" formatted="false">"Tải lên bản sao lưu mã hóa"</string>
-    <string name="text_encrypted_cloud_copies_9caa6c8" formatted="false">"Bản sao đám mây mã hóa"</string>
     <string name="text_encrypted_content_stays_on_this_device_saved_login_and_quick_unlo_40bc13b" formatted="false">"Nội dung mã hóa vẫn ở thiết bị này. Đăng nhập đã lưu và mở khóa nhanh bị xóa."</string>
     <string name="text_encrypted_conversation_9f9e912" formatted="false">"Kênh được mã hóa"</string>
     <string name="text_encrypted_draft_on_this_device_52e89e4" formatted="false">"Bản nháp mã hóa trên thiết bị này"</string>
@@ -1188,7 +1135,6 @@
     <string name="text_encrypting_the_shared_items_dcc2984" formatted="false">"Đang mã hóa các mục chia sẻ…"</string>
     <string name="text_end_file_access_now_8128a6e" formatted="false">"Kết thúc truy cập tệp ngay"</string>
     <string name="text_enroll_a_strong_biometric_in_android_settings_before_using_this_p_83623a6" formatted="false">"Đăng ký sinh trắc học mạnh trong Cài đặt Android trước khi dùng chính sách này."</string>
-    <string name="text_enrollment_request_7039197" formatted="false">"Yêu cầu đăng ký"</string>
     <string name="text_enrolls_the_new_device_and_rotates_the_content_root_c3f52e2" formatted="false">"Đăng ký thiết bị mới và luân chuyển gốc nội dung."</string>
     <string name="text_enter_a_setup_key_or_otpauth_url_b3809f4" formatted="false">"Nhập khóa thiết lập hoặc URL otpauth."</string>
     <string name="text_enter_a_title_of_up_to_200_characters_6c1167a" formatted="false">"Nhập tiêu đề tối đa 200 ký tự."</string>
@@ -1253,8 +1199,6 @@
     <string name="text_freeze_wallet_b3bf77c" formatted="false">"Đóng băng ví"</string>
     <string name="text_from_6fe638c" formatted="false">"Từ · "</string>
     <string name="text_from_block_d9a486e" formatted="false">"Từ khối "</string>
-    <string name="text_from_c08793d" formatted="false">"Từ"</string>
-    <string name="text_from_your_conversations_and_letters_on_this_device_211a5ed" formatted="false">"Từ các kênh và thư của bạn trên thiết bị này."</string>
     <string name="text_frozen_427478b" formatted="false">"Đã đóng băng"</string>
     <string name="text_future_messages_wait_for_new_keys_this_does_not_erase_content_alr_4e7c4a7" formatted="false">"Tin nhắn tương lai chờ khóa mới. Điều này không xóa nội dung đã gửi."</string>
     <string name="text_generate_again_c8b3202" formatted="false">"Tạo lại"</string>
@@ -1302,7 +1246,6 @@
     <string name="text_import_a_secret_snapshot_726c5c9" formatted="false">"Nhập ảnh chụp nhanh bí mật"</string>
     <string name="text_import_account_2335d8d" formatted="false">"Nhập tài khoản"</string>
     <string name="text_import_an_unencrypted_1password_bitwarden_or_browser_password_exp_4f960de" formatted="false">"Nhập bản xuất mật khẩu chưa mã hóa từ 1Password, Bitwarden hoặc trình duyệt. Chỉ thêm bản ghi đã chọn; nguồn vẫn nằm trên thiết bị này."</string>
-    <string name="text_import_creates_independent_items_attachments_stay_on_this_device_fe5265b" formatted="false">"Nhập tạo ra các mục độc lập. Tệp đính kèm nằm trên thiết bị này và kế thừa quyền truy cập của thư mục đã chọn. Không mục nào được chọn tự động."</string>
     <string name="text_import_destination_4146867" formatted="false">"Đích nhập"</string>
     <string name="text_import_file_library_a7b7ac3" formatted="false">"Nhập thư viện tệp"</string>
     <string name="text_import_files_2fd22c6" formatted="false">"Nhập tập tin"</string>
@@ -1312,7 +1255,6 @@
     <string name="text_import_secret_package_51433fa" formatted="false">"Nhập gói bí mật"</string>
     <string name="text_import_selected_records_1f3e87e" formatted="false">"Nhập bản ghi đã chọn"</string>
     <string name="text_import_signature_packet_76bdd76" formatted="false">"Nhập gói chữ ký"</string>
-    <string name="text_import_this_shared_copy_38939c9" formatted="false">"Nhập bản sao chia sẻ này?"</string>
     <string name="text_imported_attachments_stay_on_this_device_and_inherit_this_folder_d1a4fc8" formatted="false">"Tệp đính kèm đã nhập nằm trên thiết bị này và kế thừa quyền truy cập của thư mục này."</string>
     <string name="text_imported_copies_3c1c692" formatted="false">"Bản sao đã nhập"</string>
     <string name="text_imported_on_this_device_3a765bd" formatted="false">"Đã nhập trên thiết bị này"</string>
@@ -1326,7 +1268,6 @@
     <string name="text_in_the_file_trash_21810a4" formatted="false">"Trong thùng rác tệp"</string>
     <string name="text_in_trash_3b5e1bf" formatted="false">"Trong thùng rác"</string>
     <string name="text_inbox_2cd8ee3" formatted="false">"Hộp thư đến"</string>
-    <string name="text_inbox_8460020" formatted="false">"Hộp thư đến"</string>
     <string name="text_inbox_capacity_e9297a7" formatted="false">"Dung lượng hộp thư đến · "</string>
     <string name="text_include_notes_bab8a75" formatted="false">"Bao gồm ghi chú"</string>
     <string name="text_include_this_message_s_text_359f600" formatted="false">"Bao gồm nội dung của tin nhắn này"</string>
@@ -1349,7 +1290,6 @@
     <string name="text_invite_an_account_96d0472" formatted="false">"Mời một tài khoản"</string>
     <string name="text_invite_another_account_67d5fa8" formatted="false">"Mời tài khoản khác"</string>
     <string name="text_invite_member_70798d4" formatted="false">"Mời thành viên"</string>
-    <string name="text_invite_to_a_conversation_e66d6f9" formatted="false">"Mời vào kênh"</string>
     <string name="text_issued_credentials_0417e9e" formatted="false">"Thông tin xác thực đã được cấp"</string>
     <string name="text_it_stays_in_this_unlocked_session_until_saved_or_locked_24805d7" formatted="false">"Nó ở trong phiên mở khóa này cho đến khi được lưu hoặc khóa."</string>
     <string name="text_it_will_be_trusted_to_identify_websites_for_your_selected_passwor_1858444" formatted="false">"Trình duyệt sẽ được tin cậy để xác định trang web cho các mật khẩu đã chọn."</string>
@@ -1363,7 +1303,6 @@
     <string name="text_join_an_existing_account_cc7175b" formatted="false">"Tham gia tài khoản hiện có"</string>
     <string name="text_join_an_existing_wallet_88a36c6" formatted="false">"Tham gia ví hiện có"</string>
     <string name="text_join_conversation_2b8512c" formatted="false">"Tham gia kênh"</string>
-    <string name="text_join_with_an_invitation_d50f262" formatted="false">"Tham gia bằng lời mời"</string>
     <string name="text_joined_at_key_epoch_0f80f11" formatted="false">"Tham gia ở kỷ nguyên khóa "</string>
     <string name="text_keep_an_authorized_device_you_can_unlock_recovering_a_login_alone_11b8c07" formatted="false">"Giữ một thiết bị được cấp quyền mà bạn có thể mở khóa. Chỉ khôi phục đăng nhập sẽ không khôi phục nội dung mã hóa khi chính sách này tắt."</string>
     <string name="text_keep_an_authorized_device_you_can_unlock_recovering_your_login_al_88630e3" formatted="false">"Giữ một thiết bị được cấp quyền mà bạn có thể mở khóa. Chỉ khôi phục đăng nhập không khôi phục nội dung mã hóa."</string>
@@ -1400,8 +1339,6 @@
     <string name="text_last_successful_sync_de178f0" formatted="false">"Lần đồng bộ thành công gần nhất"</string>
     <string name="text_last_verified_92b1841" formatted="false">"Lần xác minh gần nhất · "</string>
     <string name="text_last_verified_name_921b2a4" formatted="false">"Tên được xác minh gần nhất"</string>
-    <string name="text_last_verified_unread_count_9ef32ef" formatted="false">"Số chưa đọc được xác minh gần nhất: "</string>
-    <string name="text_launcher_badges_38c041f" formatted="false">"Huy hiệu trình khởi chạy"</string>
     <string name="text_leave_conversation_fc5eb24" formatted="false">"Rời kênh"</string>
     <string name="text_leave_empty_to_keep_existing_value_d1cba32" formatted="false">"Để trống để giữ giá trị hiện có"</string>
     <string name="text_leave_file_library_behind_d01a572" formatted="false">"Để lại thư viện tệp trên thiết bị cũ"</string>
@@ -1451,11 +1388,7 @@
     <string name="text_manage_personal_or_shared_assets_with_the_wallet_s_approval_and_d_851a18f" formatted="false">"Quản lý tài sản cá nhân hoặc chung theo quy tắc phê duyệt và đồng ký thiết bị của ví."</string>
     <string name="text_manage_this_subscription_in_the_apple_account_that_purchased_it_d_7deb40b" formatted="false">"Quản lý gói đăng ký này trong tài khoản Apple đã mua. Xóa dMsg không hủy gia hạn."</string>
     <string name="text_managed_by_dmsg_35b3681" formatted="false">"Do dMsg quản lý"</string>
-    <string name="text_mark_all_reminders_read_9114c6d" formatted="false">"Đánh dấu mọi lời nhắc đã đọc?"</string>
     <string name="text_mark_as_read_008b048" formatted="false">"Đánh dấu là đã đọc"</string>
-    <string name="text_mark_read_20bb0ec" formatted="false">"Đánh dấu đã đọc"</string>
-    <string name="text_mark_reminder_read_004f9f9" formatted="false">"Đánh dấu lời nhắc đã đọc"</string>
-    <string name="text_mark_reminders_for_all_accounts_as_read_681d591" formatted="false">"Đánh dấu lời nhắc của mọi tài khoản là đã đọc"</string>
     <string name="text_mark_unread_b10bd76" formatted="false">"Đánh dấu chưa đọc"</string>
     <string name="text_maximum_fee_789f0df" formatted="false">"Phí tối đa"</string>
     <string name="text_maximum_per_file_5718825" formatted="false">"Tối đa mỗi tệp · "</string>
@@ -1472,11 +1405,9 @@
     <string name="text_membership_and_subscription_source_58d228f" formatted="false">"Tư cách thành viên và nguồn đăng ký"</string>
     <string name="text_membership_change_recorded_sending_is_paused_until_the_new_conver_ce3b7ac" formatted="false">"Đã ghi nhận thay đổi thành viên. Việc gửi bị tạm dừng cho đến khi khóa kênh mới được kích hoạt."</string>
     <string name="text_membership_ff9b3ff" formatted="false">"Gói"</string>
-    <string name="text_membership_status_is_unavailable_d38f278" formatted="false">"Không có trạng thái thành viên"</string>
     <string name="text_merge_individual_fields_5404741" formatted="false">"Hợp nhất từng trường"</string>
     <string name="text_message_373be16" formatted="false">"Tin nhắn"</string>
     <string name="text_message_attachment_5c83cad" formatted="false">"Tệp đính kèm tin nhắn"</string>
-    <string name="text_message_body_unavailable_6b03555" formatted="false">"Không có nội dung tin nhắn"</string>
     <string name="text_message_settings_1a28455" formatted="false">"Cài đặt tin nhắn"</string>
     <string name="text_message_text_to_disclose_376773f" formatted="false">"Văn bản tin nhắn để tiết lộ"</string>
     <string name="text_message_withdrawn_c19a5e2" formatted="false">"Đã rút tin nhắn"</string>
@@ -1498,12 +1429,10 @@
     <string name="text_move_selected_items_6d7db23" formatted="false">"Di chuyển mục đã chọn"</string>
     <string name="text_move_this_item_to_trash_2a04c82" formatted="false">"Chuyển mục này vào thùng rác?"</string>
     <string name="text_move_to_folder_1c1670d" formatted="false">"Chuyển vào thư mục"</string>
-    <string name="text_move_to_inbox_3b770ba" formatted="false">"Chuyển vào hộp thư đến"</string>
     <string name="text_move_to_local_trash_d27df84" formatted="false">"Chuyển vào thùng rác cục bộ?"</string>
     <string name="text_move_to_trash_79243d8" formatted="false">"Chuyển vào thùng rác?"</string>
     <string name="text_move_to_trash_c4056f9" formatted="false">"Chuyển vào Thùng rác"</string>
     <string name="text_moved_db6e264" formatted="false">"Đã chuyển"</string>
-    <string name="text_multisig_wallet_slots_50467bd" formatted="false">"Số ví đa chữ ký cho phép"</string>
     <string name="text_multisig_wallets_451404c" formatted="false">"Ví đa chữ ký"</string>
     <string name="text_mute_notifications_005e602" formatted="false">"Tắt tiếng thông báo"</string>
     <string name="text_muted_8d0508d" formatted="false">"Đã tắt tiếng"</string>
@@ -1515,7 +1444,6 @@
     <string name="text_needs_action_0368a31" formatted="false">"Cần xử lý"</string>
     <string name="text_needs_attention_f50f34d" formatted="false">"Cần xử lý"</string>
     <string name="text_new_426a93d" formatted="false">"Mới"</string>
-    <string name="text_new_5a5d1d1" formatted="false">"Mới"</string>
     <string name="text_new_address_d88a217" formatted="false">"Địa chỉ mới"</string>
     <string name="text_new_collection_link_c94a6dc" formatted="false">"Liên kết thu thập tệp mới"</string>
     <string name="text_new_controller_4d1faa5" formatted="false">"Controller mới"</string>
@@ -1548,14 +1476,12 @@
     <string name="text_no_dependencies_recorded_on_this_device_614b62c" formatted="false">"Không có sự phụ thuộc nào được ghi lại trên thiết bị này."</string>
     <string name="text_no_device_grants_2e01884" formatted="false">"Không có quyền cấp cho thiết bị"</string>
     <string name="text_no_device_pin_fallback_changing_enrolled_biometrics_may_invalidat_196305d" formatted="false">"Không có phương án dự phòng bằng PIN; thay đổi sinh trắc học đã đăng ký có thể làm khóa mất hiệu lực."</string>
-    <string name="text_no_drafts_46c70ab" formatted="false">"Không có bản nháp"</string>
     <string name="text_no_fields_selected_6b0570a" formatted="false">"Chưa chọn trường"</string>
     <string name="text_no_findings_from_this_device_s_checks_c1564e4" formatted="false">"Không có kết quả nào từ quá trình kiểm tra thiết bị này."</string>
     <string name="text_no_handovers_on_this_device_a165d2c" formatted="false">"Không có bàn giao trên thiết bị này"</string>
     <string name="text_no_hidden_conversations_1471673" formatted="false">"Không có kênh đã ẩn"</string>
     <string name="text_no_item_attachments_343bf1e" formatted="false">"Không có mục đính kèm"</string>
     <string name="text_no_known_accounts_yet_paste_the_full_id_instead_454f324" formatted="false">"Chưa có tài khoản đã biết. Hãy dán ID đầy đủ."</string>
-    <string name="text_no_letters_here_edd0b41" formatted="false">"Không có thư ở đây"</string>
     <string name="text_no_local_registered_approval_key_2f482d1" formatted="false">"Không có khóa phê duyệt đăng ký cục bộ"</string>
     <string name="text_no_matching_backups_575e7e5" formatted="false">"Không có bản sao lưu phù hợp"</string>
     <string name="text_no_matching_files_2fc3030" formatted="false">"Không có tệp phù hợp"</string>
@@ -1568,13 +1494,9 @@
     <string name="text_no_products_are_available_yet_9e7f4a4" formatted="false">"Chưa có sản phẩm khả dụng."</string>
     <string name="text_no_publication_has_started_the_source_file_remains_846f4e3" formatted="false">"Chưa bắt đầu công bố. Tệp nguồn vẫn được giữ."</string>
     <string name="text_no_readable_qr_code_was_found_try_a_clearer_image_or_paste_its_te_88baa89" formatted="false">"Không tìm thấy mã QR đọc được. Thử ảnh rõ hơn hoặc dán văn bản của mã."</string>
-    <string name="text_no_readable_qr_code_was_found_try_a_clearer_image_or_paste_the_te_e94a6e7" formatted="false">"Không tìm thấy mã QR đọc được. Thử ảnh rõ hơn hoặc dán văn bản."</string>
     <string name="text_no_recent_use_observed_on_this_device_21ea584" formatted="false">"Gần đây không thấy có hoạt động sử dụng nào trên thiết bị này"</string>
-    <string name="text_no_recipient_4b720be" formatted="false">"Không có người nhận"</string>
-    <string name="text_no_reminders_yet_13d6558" formatted="false">"Chưa có lời nhắc"</string>
     <string name="text_no_reports_22f7dd6" formatted="false">"Chưa có hồ sơ nào"</string>
     <string name="text_no_saved_accounts_f8486b6" formatted="false">"Không có tài khoản đã lưu"</string>
-    <string name="text_no_selected_login_matches_this_website_update_your_selected_copie_9eaf25d" formatted="false">"Không có thông tin đăng nhập đã chọn nào phù hợp với trang web. Cập nhật bản sao đã chọn trong dMsg."</string>
     <string name="text_no_shared_items_waiting_0f756a2" formatted="false">"Không có mục chia sẻ nào đang chờ"</string>
     <string name="text_no_snapshot_3189948" formatted="false">"Không có bản chụp"</string>
     <string name="text_no_snapshots_on_this_device_1710ceb" formatted="false">"Không có ảnh chụp nhanh trên thiết bị này"</string>
@@ -1582,7 +1504,6 @@
     <string name="text_none_2d00776" formatted="false">"Không có"</string>
     <string name="text_not_allowed_48efbe6" formatted="false">"Không được phép"</string>
     <string name="text_not_configured_7f1e4ed" formatted="false">"Chưa cấu hình"</string>
-    <string name="text_not_delivered_0a57029" formatted="false">"Chưa giao"</string>
     <string name="text_not_enabled_66c94ff" formatted="false">"Chưa bật"</string>
     <string name="text_not_recorded_f28a3d3" formatted="false">"Chưa ghi nhận"</string>
     <string name="text_not_verified_e9586ea" formatted="false">"Chưa xác minh"</string>
@@ -1611,7 +1532,6 @@
     <string name="text_on_chain_recovery_is_off_by_default_for_new_accounts_configure_it_ebbc51d" formatted="false">"Khôi phục trên chuỗi mặc định tắt cho tài khoản mới. Cấu hình khi thiết bị quản trị viên được cấp quyền vẫn có thể mở khóa."</string>
     <string name="text_on_chain_recovery_policy_2a130d0" formatted="false">"Chính sách khôi phục trên chuỗi"</string>
     <string name="text_on_the_old_device_open_devices_replace_a_device_review_a_request_c03fa26" formatted="false">"Trên thiết bị cũ, mở Thiết bị → Thay thiết bị → Kiểm tra yêu cầu. Quét hoặc dán yêu cầu này và xác nhận ID thiết bị này."</string>
-    <string name="text_on_this_device_4541a6f" formatted="false">"Trên thiết bị này"</string>
     <string name="text_on_this_device_6032118" formatted="false">"Trên thiết bị này"</string>
     <string name="text_one_name_per_line_up_to_50_each_gets_an_independent_link_only_you_74cfa46" formatted="false">"Mỗi dòng một tên, tối đa 50. Mỗi tên nhận liên kết độc lập. Chỉ bạn thấy các tên."</string>
     <string name="text_one_time_code_c7b1bc6" formatted="false">"TOTP / 2FA"</string>
@@ -1624,7 +1544,6 @@
     <string name="text_only_the_digest_is_being_reviewed_the_original_file_has_not_been_241cfe0" formatted="false">"Chỉ giá trị băm đang được kiểm tra. Tệp gốc chưa được xác minh tại đây."</string>
     <string name="text_only_the_file_library_moves_here_device_identities_private_signin_033e3f0" formatted="false">"Chỉ thư viện tệp được chuyển đến đây. Danh tính thiết bị, khóa ký riêng, bản ghi thư đã gửi và thay đổi kho bảo mật chưa đồng bộ không đi cùng."</string>
     <string name="text_only_the_owner_administrators_and_publishers_can_send_messages_6811c29" formatted="false">"Chỉ chủ sở hữu, quản trị viên và người được quyền đăng có thể gửi tin nhắn."</string>
-    <string name="text_only_the_pending_encrypted_copy_is_removed_its_source_and_any_fil_550e351" formatted="false">"Chỉ xóa bản sao mã hóa đang chờ. Nguồn và mọi tệp đã nhập vào thư viện vẫn được giữ."</string>
     <string name="text_only_this_account_can_accept_the_invitation_it_may_read_the_curre_7898d3d" formatted="false">"Chỉ tài khoản này có thể nhận lời mời. Tài khoản có thể đọc kỷ nguyên khóa hiện tại, gồm tin nhắn gửi trước đó trong kỷ nguyên. Kỷ nguyên cũ cần quyền cấp riêng."</string>
     <string name="text_only_this_exact_finding_and_revision_is_hidden_on_this_device_fut_e8c95f1" formatted="false">"Chỉ đúng phát hiện và bản sửa đổi này bị ẩn trên thiết bị. Thay đổi trong tương lai vẫn có thể được kiểm tra."</string>
     <string name="text_only_this_undecided_request_will_be_cancelled_completed_deliverie_0d19134" formatted="false">"Chỉ yêu cầu chưa quyết định này bị hủy. Lượt gửi đã hoàn tất không bị hoàn tác."</string>
@@ -1633,17 +1552,14 @@
     <string name="text_open_dmsg_account_system_integrations_to_authorize_file_access_fo_20a1082" formatted="false">"Mở dMsg → Tài khoản → Tích hợp hệ thống để cho phép truy cập tệp trong năm phút."</string>
     <string name="text_open_dmsg_copies_206a0b9" formatted="false">"Mở bản sao dMsg"</string>
     <string name="text_open_for_c0595c0" formatted="false">"Mở trong"</string>
-    <string name="text_open_in_another_app_d703f04" formatted="false">"Mở trong ứng dụng khác"</string>
     <string name="text_open_invitation_in_browser_ca2e70a" formatted="false">"Mở lời mời trong trình duyệt"</string>
     <string name="text_open_item_37482aa" formatted="false">"Mở mục"</string>
     <string name="text_open_local_details_ccd7b04" formatted="false">"Mở chi tiết cục bộ"</string>
     <string name="text_open_notification_settings_aa6d826" formatted="false">"Mở cài đặt thông báo"</string>
-    <string name="text_open_original_approval_2607721" formatted="false">"Mở phê duyệt gốc"</string>
     <string name="text_open_prepared_snapshot_4dea4bc" formatted="false">"Mở ảnh chụp nhanh đã chuẩn bị"</string>
     <string name="text_open_reminder_9f594be" formatted="false">"Mở lời nhắc"</string>
     <string name="text_open_secret_6ca0516" formatted="false">"Mở bí mật"</string>
     <string name="text_open_settings_214dbbf" formatted="false">"Mở Cài đặt"</string>
-    <string name="text_open_tasks_and_business_records_remain_605e91e" formatted="false">"Tác vụ đang mở và bản ghi nghiệp vụ được giữ lại."</string>
     <string name="text_open_the_last_selected_account_s_workspace_from_your_home_screen_843a87d" formatted="false">"Mở không gian làm việc của tài khoản được chọn gần nhất từ màn hình chính. Mở khóa và phê duyệt vẫn cần bạn tương tác trong dMsg."</string>
     <string name="text_open_website_2c9debd" formatted="false">"Mở trang web"</string>
     <string name="text_opening_reminder_f921daf" formatted="false">"Đang mở lời nhắc…"</string>
@@ -1667,7 +1583,6 @@
     <string name="text_password_protected_21484fe" formatted="false">"Mật khẩu được bảo vệ"</string>
     <string name="text_password_protected_7587e45" formatted="false">"Mật khẩu được bảo vệ"</string>
     <string name="text_paste_an_image_ee42335" formatted="false">"Dán hình ảnh"</string>
-    <string name="text_paste_desktop_invitation_ebe35cc" formatted="false">"Dán lời mời từ máy tính"</string>
     <string name="text_paste_invitation_0989300" formatted="false">"Dán lời mời"</string>
     <string name="text_paste_secret_package_link_64af151" formatted="false">"Dán liên kết gói bí mật"</string>
     <string name="text_pause_15_min_157680c" formatted="false">"Tạm dừng 15 phút"</string>
@@ -1693,14 +1608,11 @@
     <string name="text_photos_and_videos_d968b5a" formatted="false">"Ảnh và video"</string>
     <string name="text_pinned_shortcuts_7185837" formatted="false">"Lối tắt đã ghim"</string>
     <string name="text_plan_and_usage_acf1a9a" formatted="false">"Gói và mức sử dụng"</string>
-    <string name="text_plan_benefits_4ba263e" formatted="false">"Quyền lợi gói"</string>
     <string name="text_plan_default_023d514" formatted="false">"Mặc định của gói"</string>
-    <string name="text_plan_fc68459" formatted="false">"Gói"</string>
     <string name="text_policy_changed_9d62739" formatted="false">"Chính sách đã thay đổi"</string>
     <string name="text_policy_delay_0fcad36" formatted="false">"Thời gian chờ theo chính sách: "</string>
     <string name="text_policy_points_to_an_unavailable_field_7a10395" formatted="false">"Chính sách trỏ đến một trường không có sẵn"</string>
     <string name="text_preparation_did_not_return_a_confirmed_result_check_the_saved_sna_01a2b53" formatted="false">"Chuẩn bị chưa trả về kết quả được xác nhận. Kiểm tra ảnh chụp nhanh đã lưu trước khi bắt đầu một bản riêng."</string>
-    <string name="text_prepare_selected_snapshot_0238ec6" formatted="false">"Chuẩn bị ảnh chụp nhanh đã chọn"</string>
     <string name="text_prepared_on_this_device_e536d43" formatted="false">"Được chuẩn bị trên thiết bị này"</string>
     <string name="text_preparing_c7019a3" formatted="false">"Đang chuẩn bị…"</string>
     <string name="text_preview_68dd3b5" formatted="false">"Xem trước"</string>
@@ -1708,8 +1620,6 @@
     <string name="text_preview_package_7f98c9f" formatted="false">"Gói xem trước"</string>
     <string name="text_preview_read_at_53f938c" formatted="false">"Đã đọc bản xem trước lúc"</string>
     <string name="text_preview_secret_package_8cea531" formatted="false">"Xem trước gói bí mật"</string>
-    <string name="text_preview_shared_image_c1b8c69" formatted="false">"Xem trước ảnh chia sẻ"</string>
-    <string name="text_preview_shared_text_e851a01" formatted="false">"Xem trước văn bản chia sẻ"</string>
     <string name="text_preview_transfer_4baa969" formatted="false">"Xem trước chuyển khoản"</string>
     <string name="text_preview_up_to_128_kib_87caec2" formatted="false">"Xem trước · tối đa 128 KiB"</string>
     <string name="text_preview_verified_contents_49f2c13" formatted="false">"Xem trước nội dung đã xác minh"</string>
@@ -1762,7 +1672,6 @@
     <string name="text_read_the_published_policy_3b84e0d" formatted="false">"Đọc chính sách đã công bố"</string>
     <string name="text_read_the_request_from_the_new_device_then_compare_and_type_its_co_b5449b1" formatted="false">"Đọc yêu cầu từ thiết bị mới rồi so sánh và nhập ID thiết bị đầy đủ."</string>
     <string name="text_readable_key_epochs_on_this_device_2c98a15" formatted="false">"Kỷ nguyên khóa có thể đọc trên thiết bị này · "</string>
-    <string name="text_reading_vault_e577709" formatted="false">"Đang đọc kho bảo mật…"</string>
     <string name="text_ready_380c7f1" formatted="false">"Sẵn sàng"</string>
     <string name="text_ready_to_execute_19eeb90" formatted="false">"Sẵn sàng thực thi"</string>
     <string name="text_ready_to_publish_4f565e8" formatted="false">"Sẵn sàng công bố"</string>
@@ -1773,7 +1682,6 @@
     <string name="text_receiving_addresses_3fc4d1e" formatted="false">"Địa chỉ nhận"</string>
     <string name="text_receiving_device_id_2b4bb35" formatted="false">"ID thiết bị nhận"</string>
     <string name="text_receiving_policy_7270844" formatted="false">"Chính sách tiếp nhận"</string>
-    <string name="text_recent_3afe2bb" formatted="false">"Gần đây"</string>
     <string name="text_recent_723c894" formatted="false">"Mới sửa đổi"</string>
     <string name="text_recipient_account_id_99c767d" formatted="false">"ID tài khoản người nhận"</string>
     <string name="text_recipient_address_f218971" formatted="false">"Địa chỉ người nhận"</string>
@@ -1858,7 +1766,6 @@
     <string name="text_reply_to_4ac60e6" formatted="false">"Trả lời #"</string>
     <string name="text_report_account_e84056e" formatted="false">"Báo cáo tài khoản"</string>
     <string name="text_report_content_c9655b3" formatted="false">"Báo cáo nội dung"</string>
-    <string name="text_report_letter_0730024" formatted="false">"Báo cáo thư"</string>
     <string name="text_report_message_9354138" formatted="false">"Báo cáo tin nhắn"</string>
     <string name="text_report_review_644e7fd" formatted="false">"Kiểm tra báo cáo"</string>
     <string name="text_request_8ce9f87" formatted="false">"Yêu cầu: "</string>
@@ -1866,7 +1773,6 @@
     <string name="text_request_account_recovery_c8c08bd" formatted="false">"Yêu cầu khôi phục tài khoản"</string>
     <string name="text_request_id_3182520" formatted="false">"ID yêu cầu"</string>
     <string name="text_request_recovery_9ec2322" formatted="false">"Yêu cầu khôi phục"</string>
-    <string name="text_request_state_e7453d3" formatted="false">"Trạng thái yêu cầu"</string>
     <string name="text_requested_at_878a0ba" formatted="false">"Yêu cầu lúc"</string>
     <string name="text_requesting_app_c06bb1c" formatted="false">"Ứng dụng yêu cầu"</string>
     <string name="text_require_hardware_approval_cdb4c98" formatted="false">"Yêu cầu phê duyệt phần cứng"</string>
@@ -1882,7 +1788,6 @@
     <string name="text_restore_b04c493" formatted="false">"Khôi phục"</string>
     <string name="text_restore_c7c5c0e" formatted="false">"Khôi phục · "</string>
     <string name="text_restore_destination_431edf6" formatted="false">"Đích khôi phục"</string>
-    <string name="text_restore_into_9068fec" formatted="false">"Khôi phục vào · "</string>
     <string name="text_restore_item_1f6ceaa" formatted="false">"Khôi phục mục"</string>
     <string name="text_restore_paused_2b71ae2" formatted="false">"Khôi phục tạm dừng · "</string>
     <string name="text_restore_purchases_396c523" formatted="false">"Khôi phục mua hàng"</string>
@@ -1908,9 +1813,7 @@
     <string name="text_retry_original_creation_bc1e0df" formatted="false">"Thử lại lần tạo gốc"</string>
     <string name="text_retry_original_encrypted_blocks_8091317" formatted="false">"Thử lại các khối mã hóa gốc"</string>
     <string name="text_retry_original_import_c3a9967" formatted="false">"Thử lại lần nhập gốc"</string>
-    <string name="text_retry_original_import_request_8c64bea" formatted="false">"Thử lại yêu cầu nhập gốc"</string>
     <string name="text_retry_original_invitation_2751ed3" formatted="false">"Thử lại lời mời gốc"</string>
-    <string name="text_retry_original_letter_5a838c3" formatted="false">"Thử lại lá thư gốc"</string>
     <string name="text_retry_original_message_695da75" formatted="false">"Thử lại tin nhắn gốc"</string>
     <string name="text_retry_original_report_4bb9eaa" formatted="false">"Thử lại báo cáo gốc"</string>
     <string name="text_retry_preview_8e414a8" formatted="false">"Thử xem trước lại"</string>
@@ -1940,7 +1843,6 @@
     <string name="text_review_field_and_dependencies_e933729" formatted="false">"Xem lại trường và các phần phụ thuộc"</string>
     <string name="text_review_invitation_0f9ebe4" formatted="false">"Kiểm tra lời mời"</string>
     <string name="text_review_joining_wallet_e505988" formatted="false">"Xem xét việc tham gia ví"</string>
-    <string name="text_review_key_enrollment_4a53b87" formatted="false">"Xem lại đăng ký khóa"</string>
     <string name="text_review_key_registration_0ac05aa" formatted="false">"Xem lại đăng ký khóa"</string>
     <string name="text_review_local_finding_12ab7c6" formatted="false">"Xem lại phát hiện địa phương"</string>
     <string name="text_review_old_snapshots_and_revoke_remaining_links_where_appropriate_be54df2" formatted="false">"Kiểm tra ảnh chụp nhanh cũ và thu hồi liên kết còn lại khi phù hợp."</string>
@@ -1949,7 +1851,6 @@
     <string name="text_review_permissions_7194a14" formatted="false">"Xem lại quyền"</string>
     <string name="text_review_policy_changes_2336066" formatted="false">"Kiểm tra thay đổi chính sách"</string>
     <string name="text_review_price_and_terms_73f2eb8" formatted="false">"Kiểm tra giá và điều kiện"</string>
-    <string name="text_review_publication_or_resume_c40fa98" formatted="false">"Xem lại bản phát hành hoặc tiếp tục"</string>
     <string name="text_review_rejection_cd501eb" formatted="false">"Xem xét từ chối"</string>
     <string name="text_review_removing_this_login_7a4b004" formatted="false">"Xem xét việc xóa thông tin đăng nhập này"</string>
     <string name="text_review_replacement_686825b" formatted="false">"Kiểm tra thay thế"</string>
@@ -1963,11 +1864,9 @@
     <string name="text_review_revoking_old_device_b2d8c39" formatted="false">"Kiểm tra thu hồi thiết bị cũ"</string>
     <string name="text_review_revoking_this_device_6fa4e7e" formatted="false">"Kiểm tra thu hồi thiết bị này"</string>
     <string name="text_review_saved_report_be7834f" formatted="false">"Kiểm tra báo cáo đã lưu"</string>
-    <string name="text_review_selected_import_1457454" formatted="false">"Xem lại mục nhập đã chọn"</string>
     <string name="text_review_sending_a1b3596" formatted="false">"Kiểm tra gửi"</string>
     <string name="text_review_sync_conflicts_7186d41" formatted="false">"Xem lại xung đột đồng bộ hóa"</string>
     <string name="text_review_the_agent_s_authorization_on_its_originating_device_ff23dac" formatted="false">"Xem lại ủy quyền của tác tử trên thiết bị gốc của nó."</string>
-    <string name="text_review_the_complete_request_9d9ec00" formatted="false">"Xem lại yêu cầu đầy đủ"</string>
     <string name="text_review_the_current_key_and_renew_its_ssh_binding_on_the_originati_8279efe" formatted="false">"Kiểm tra khóa hiện tại và gia hạn liên kết SSH trên thiết bị nguồn."</string>
     <string name="text_review_the_report_before_sending_no_vault_entries_messages_or_log_299c6b0" formatted="false">"Kiểm tra báo cáo trước khi gửi. Không tự đính kèm mục kho bảo mật, tin nhắn hay nhật ký."</string>
     <string name="text_review_the_snapshot_s_recipients_and_expiry_77c7920" formatted="false">"Xem lại người nhận và ngày hết hạn của ảnh chụp nhanh."</string>
@@ -2006,7 +1905,6 @@
     <string name="text_role_b9e0249" formatted="false">"Vai trò"</string>
     <string name="text_rotation_checklists_6fca54f" formatted="false">"Danh sách kiểm tra luân chuyển"</string>
     <string name="text_s_4b54bb0" formatted="false">" giây"</string>
-    <string name="text_save_a_copy_outside_dmsg_244f27e" formatted="false">"Lưu bản sao ngoài dMsg"</string>
     <string name="text_save_an_encrypted_cloud_copy_of_this_immutable_version_your_local_3f2e4a7" formatted="false">"Lưu bản sao mã hóa trên đám mây của phiên bản bất biến này. Bản sao cục bộ vẫn được giữ."</string>
     <string name="text_save_an_encrypted_cloud_copy_of_this_version_your_local_copy_stay_b3a0064" formatted="false">"Lưu bản sao mã hóa trên đám mây của phiên bản này. Bản sao cục bộ vẫn ở thiết bị này."</string>
     <string name="text_save_ec8e6d5" formatted="false">"Lưu"</string>
@@ -2040,13 +1938,10 @@
     <string name="text_scopes_b1c46da" formatted="false">"Phạm vi"</string>
     <string name="text_scopes_one_per_line_20c88cb" formatted="false">"Phạm vi, một phạm vi trên mỗi dòng"</string>
     <string name="text_screenshots_9699c0f" formatted="false">"Ảnh chụp màn hình"</string>
-    <string name="text_search_05fdb9c" formatted="false">"Tìm kiếm"</string>
     <string name="text_search_files_notes_and_tags_9013c74" formatted="false">"Tìm tệp, ghi chú và thẻ"</string>
-    <string name="text_search_letters_1249ccd" formatted="false">"Tìm thư"</string>
     <string name="text_search_messages_and_attachments_ff5cf7f" formatted="false">"Tìm tin nhắn và tệp đính kèm"</string>
     <string name="text_search_messages_ee3eb59" formatted="false">"Tìm kiếm tin nhắn"</string>
     <string name="text_search_name_or_path_55a6b79" formatted="false">"Tìm tên hoặc đường dẫn"</string>
-    <string name="text_search_selected_logins_048697e" formatted="false">"Tìm thông tin đăng nhập đã chọn"</string>
     <string name="text_search_time_zones_e44910f" formatted="false">"Tìm múi giờ"</string>
     <string name="text_search_vault_f6e42b2" formatted="false">"Tìm kiếm kho tiền của bạn"</string>
     <string name="text_secret_access_ed712f0" formatted="false">"Truy cập bí mật"</string>
@@ -2059,7 +1954,6 @@
     <string name="text_select_fields_to_import_97581a6" formatted="false">"Chọn các trường để nhập"</string>
     <string name="text_select_fields_to_share_290fe99" formatted="false">"Chọn trường để chia sẻ"</string>
     <string name="text_select_files_8b87cc5" formatted="false">"Chọn tệp"</string>
-    <string name="text_select_login_items_7c700bc" formatted="false">"Chọn mục đăng nhập"</string>
     <string name="text_select_non_duplicates_c01238f" formatted="false">"Chọn bản ghi không trùng lặp"</string>
     <string name="text_select_this_key_78ccea8" formatted="false">"Chọn khóa này"</string>
     <string name="text_select_up_to_1_000_records_per_import_9a20398" formatted="false">"Chọn tối đa 1.000 bản ghi cho mỗi lần nhập."</string>
@@ -2087,9 +1981,7 @@
     <string name="text_sender_account_e9f6961" formatted="false">"Tài khoản người gửi"</string>
     <string name="text_sender_names_and_notes_are_unverified_file_contents_download_only_01b7ba6" formatted="false">"Tên và ghi chú người gửi chưa được xác minh. Nội dung tệp chỉ tải xuống khi bạn chọn Lưu vào thư viện."</string>
     <string name="text_sender_unverified_2d47891" formatted="false">"Người gửi (chưa xác minh) · "</string>
-    <string name="text_sending_history_is_saved_on_this_device_older_records_may_not_con_b7b9992" formatted="false">"Lịch sử gửi được lưu trên thiết bị này. Bản ghi cũ có thể không có nội dung hoặc ngày của tin nhắn."</string>
     <string name="text_sent_a16d792" formatted="false">"Đã gửi"</string>
-    <string name="text_sent_baf7943" formatted="false">"Đã gửi"</string>
     <string name="text_separate_with_commas_up_to_20_tags_11cf2a5" formatted="false">"Phân cách bằng dấu phẩy. Tối đa 20 thẻ."</string>
     <string name="text_server_9770cd5" formatted="false">"Máy chủ"</string>
     <string name="text_service_deletion_status_16da4e6" formatted="false">"Trạng thái xóa tài khoản dịch vụ"</string>
@@ -2099,10 +1991,7 @@
     <string name="text_set_aside_and_start_a_new_device_1e89498" formatted="false">"Đặt riêng và bắt đầu thiết bị mới"</string>
     <string name="text_settings_8d4d0d8" formatted="false">"Cài đặt"</string>
     <string name="text_settled_bf4fec2" formatted="false">"Đã quyết toán"</string>
-    <string name="text_share_a_copy_4b1b25d" formatted="false">"Chia sẻ bản sao?"</string>
     <string name="text_share_a_secret_snapshot_7502b61" formatted="false">"Chia sẻ ảnh chụp nhanh bí mật"</string>
-    <string name="text_share_a_verified_copy_e22c532" formatted="false">"Chia sẻ bản sao đã xác minh?"</string>
-    <string name="text_share_a_verified_copy_fc77423" formatted="false">"Chia sẻ bản sao đã xác minh"</string>
     <string name="text_share_by_link_05aafef" formatted="false">"Chia sẻ qua liên kết"</string>
     <string name="text_share_invitation_c716745" formatted="false">"Chia sẻ lời mời"</string>
     <string name="text_share_link_b335ffa" formatted="false">"Chia sẻ liên kết"</string>
@@ -2113,7 +2002,6 @@
     <string name="text_share_signature_packet_5b2b8a4" formatted="false">"Chia sẻ gói chữ ký"</string>
     <string name="text_shared_copies_leave_dmsg_s_protection_and_cannot_be_recalled_84ddf5e" formatted="false">"Các bản sao được chia sẻ để lại sự bảo vệ của dMsg và không thể thu hồi được."</string>
     <string name="text_shared_files_b3cfe3a" formatted="false">"Tệp được chia sẻ"</string>
-    <string name="text_shared_image_preview_a2021ea" formatted="false">"Xem trước ảnh được chia sẻ"</string>
     <string name="text_shared_items_are_waiting_unlock_an_account_to_review_and_import_t_713dc4a" formatted="false">"Có mục chia sẻ đang chờ. Mở khóa tài khoản để kiểm tra và nhập."</string>
     <string name="text_shared_items_wait_in_an_independently_encrypted_copy_on_this_devi_ac0b59d" formatted="false">"Mục chia sẻ chờ trong bản sao mã hóa riêng trên thiết bị này. Chọn tài khoản và thư mục trước khi nhập. Nhận chia sẻ không bao giờ gửi tin nhắn hay phê duyệt yêu cầu."</string>
     <string name="text_shared_snapshots_08679a9" formatted="false">"Ảnh chụp nhanh được chia sẻ"</string>
@@ -2129,7 +2017,6 @@
     <string name="text_show_my_public_profile_21b825f" formatted="false">"Hiển thị hồ sơ công khai của tôi"</string>
     <string name="text_show_saved_invitation_12e2d3b" formatted="false">"Hiển thị lời mời đã lưu"</string>
     <string name="text_show_share_link_fb39fbb" formatted="false">"Hiển thị liên kết chia sẻ"</string>
-    <string name="text_showing_the_first_128_kib_the_complete_file_was_verified_export_t_fec615a" formatted="false">"Hiển thị 128 KiB đầu tiên. Toàn bộ tệp đã được xác minh; xuất tệp để đọc phần còn lại."</string>
     <string name="text_showing_the_last_verified_copy_616cefe" formatted="false">"Đang hiển thị bản sao được xác minh gần nhất. "</string>
     <string name="text_sign_a_document_or_action_6db21d5" formatted="false">"Ký tài liệu hoặc thao tác"</string>
     <string name="text_sign_in_again_to_continue_6feacbb" formatted="false">"Đăng nhập lại để tiếp tục."</string>
@@ -2159,7 +2046,6 @@
     <string name="text_some_wallets_still_need_their_own_approvals_check_those_wallets_t_4fa3689" formatted="false">"Một số ví vẫn cần phê duyệt riêng. Kiểm tra các ví đó rồi chạy bước này lại."</string>
     <string name="text_sound_29e55cd" formatted="false">"Âm thanh"</string>
     <string name="text_source_address_b68a3f4" formatted="false">"Địa chỉ nguồn"</string>
-    <string name="text_source_device_abc1e1a" formatted="false">"Thiết bị nguồn · "</string>
     <string name="text_source_fcdba0f" formatted="false">"Nguồn"</string>
     <string name="text_source_limit_64_mib_archive_attachments_passkeys_and_history_are_7b86dbc" formatted="false">"Giới hạn nguồn: 64 MiB. Tệp đính kèm trong kho lưu trữ, khóa truy cập và lịch sử không được nhập tại đây."</string>
     <string name="text_spam_afdcb81" formatted="false">"Thư rác"</string>
@@ -2245,11 +2131,9 @@
     <string name="text_the_control_log_is_not_available_yet_refresh_before_changing_memb_d1e7415" formatted="false">"Nhật ký điều khiển chưa có sẵn. Làm mới trước khi đổi thành viên."</string>
     <string name="text_the_copied_workspace_stays_on_this_device_for_later_import_or_rev_2d360d1" formatted="false">"Không gian làm việc đã sao chép vẫn ở thiết bị để nhập hoặc kiểm tra sau. Không thiết bị từ xa nào bị thu hồi."</string>
     <string name="text_the_core_verifies_that_the_copy_can_authorize_this_replacement_de_a241c36" formatted="false">"Lõi xác minh bản sao có thể cho phép thay thế này. Không thể sao chép hay thay thế khóa gắn với thiết bị."</string>
-    <string name="text_the_destination_or_app_you_choose_can_keep_this_copy_dmsg_cannot_dfc6feb" formatted="false">"Đích đến hoặc ứng dụng bạn chọn có thể giữ bản sao này. dMsg không thể thu hồi."</string>
     <string name="text_the_encrypted_workspace_could_not_be_opened_on_this_device_871676c" formatted="false">"Không thể mở không gian làm việc mã hóa trên thiết bị này."</string>
     <string name="text_the_export_is_waiting_for_your_approval_after_approval_return_her_317b84d" formatted="false">"Bản xuất đang chờ bạn phê duyệt. Sau phê duyệt, quay lại để gửi thư viện đã kiểm tra."</string>
     <string name="text_the_file_exceeds_this_action_s_size_limit_or_the_device_is_low_on_c3694f1" formatted="false">"Tệp vượt giới hạn kích thước của thao tác này hoặc thiết bị thiếu dung lượng."</string>
-    <string name="text_the_file_is_encrypted_into_this_account_s_local_library_this_does_e6007cb" formatted="false">"Tệp được mã hóa vào thư viện cục bộ của tài khoản này. Điều này không tải tệp lên đám mây."</string>
     <string name="text_the_foreground_queue_runs_while_dmsg_is_open_and_unlocked_explici_a1289c4" formatted="false">"Hàng đợi hoạt động khi dMsg đang hiển thị và đã mở khóa. Các lượt truyền mã hóa trong nền được chủ động khởi chạy có thể tiếp tục riêng, sau đó cần quay lại ứng dụng để xác minh."</string>
     <string name="text_the_full_link_is_unavailable_on_this_device_synchronize_the_accou_c700370" formatted="false">"Không có liên kết đầy đủ trên thiết bị này. Đồng bộ tài khoản và làm mới liên kết."</string>
     <string name="text_the_invitation_is_invalid_0374805" formatted="false">"Lời mời không hợp lệ."</string>
@@ -2281,7 +2165,6 @@
     <string name="text_the_reviewed_maximum_fee_remains_fixed_this_does_not_execute_the_3bcde84" formatted="false">"Phí tối đa đã kiểm tra vẫn cố định. Điều này không thực thi chuyển tiền."</string>
     <string name="text_the_saved_profile_changed_your_draft_is_kept_reload_the_saved_pro_22fbc85" formatted="false">"Hồ sơ đã lưu thay đổi. Bản nháp được giữ; tải lại và kiểm tra hồ sơ đã lưu trước khi công bố."</string>
     <string name="text_the_saved_purchase_could_not_be_opened_keep_the_original_google_a_ab68078" formatted="false">"Không thể mở giao dịch đã lưu. Giữ tài khoản Google gốc sẵn dùng để khôi phục."</string>
-    <string name="text_the_saved_selection_is_cleared_first_so_a_delayed_refresh_cannot_6faffc3" formatted="false">"Lựa chọn đã lưu được xóa trước để cập nhật trễ không phục hồi nó. Mục kho bảo mật vẫn ở dMsg."</string>
     <string name="text_the_saved_value_will_be_kept_11b9a97" formatted="false">"Giá trị đã lưu sẽ được giữ."</string>
     <string name="text_the_selected_copies_could_not_be_verified_update_them_in_dmsg_340040e" formatted="false">"Không thể xác minh bản sao đã chọn. Cập nhật trong dMsg."</string>
     <string name="text_the_selected_immutable_version_becomes_current_other_versions_rem_558f51b" formatted="false">"Phiên bản bất biến được chọn trở thành bản hiện tại. Các phiên bản khác vẫn trong lịch sử."</string>
@@ -2305,7 +2188,6 @@
     <string name="text_this_account_24d133a" formatted="false">"Tài khoản này"</string>
     <string name="text_this_account_is_blocked_on_this_device_26320f6" formatted="false">"Tài khoản này bị chặn trên thiết bị này."</string>
     <string name="text_this_action_requires_a_supported_desktop_client_85a09eb" formatted="false">"Thao tác này cần ứng dụng máy tính được hỗ trợ."</string>
-    <string name="text_this_affects_reminders_on_this_device_it_does_not_read_messages_a_3ad1bd5" formatted="false">"Điều này tác động lời nhắc trên thiết bị. Không đọc tin nhắn, phê duyệt yêu cầu hay hoàn tất tác vụ."</string>
     <string name="text_this_android_device_7a65c2a" formatted="false">"Thiết bị Android này"</string>
     <string name="text_this_backup_is_no_longer_in_the_current_inventory_090f582" formatted="false">"Bản sao lưu này không còn trong danh mục hiện tại."</string>
     <string name="text_this_cannot_be_undone_the_app_will_ask_for_system_confirmation_an_183ced9" formatted="false">"Không thể hoàn tác. Ứng dụng sẽ yêu cầu xác nhận hệ thống và kiểm tra lại các phụ thuộc trước khi gửi."</string>
@@ -2316,7 +2198,6 @@
     <string name="text_this_closes_the_conversation_for_all_members_existing_history_sta_7f4f973" formatted="false">"Thao tác này sẽ đóng kênh đối với tất cả thành viên. Lịch sử hiện có vẫn đọc được. Không thể hoàn tác thao tác này."</string>
     <string name="text_this_cloud_copy_is_downloaded_temporarily_to_create_the_share_it_41b5d50" formatted="false">"Bản sao đám mây này được tải tạm để tạo chia sẻ. Nó không được thêm vào thư viện cục bộ."</string>
     <string name="text_this_controller_can_delegate_any_supported_scope_to_any_audience_ba44588" formatted="false">"Bộ điều khiển này có thể ủy quyền mọi phạm vi được hỗ trợ cho mọi đối tượng. Hãy kiểm tra kỹ thẩm quyền này."</string>
-    <string name="text_this_creates_a_pending_approval_scanning_or_reviewing_does_not_au_dc3cd70" formatted="false">"Tạo phê duyệt đang chờ. Quét hoặc xem xét không cấp quyền cho thiết bị."</string>
     <string name="text_this_creates_a_proposal_it_does_not_replace_the_wallet_s_approval_b19b5c7" formatted="false">"Tạo đề xuất. Không thay thế chính sách phê duyệt của ví."</string>
     <string name="text_this_credential_does_not_match_the_installed_app_s_signing_identi_3ab98e0" formatted="false">"Thông tin xác thực này không khớp danh tính ký của ứng dụng đã cài."</string>
     <string name="text_this_decision_is_bound_to_the_exact_request_and_digest_shown_0594140" formatted="false">"Quyết định này gắn với đúng yêu cầu và giá trị băm được hiển thị."</string>
@@ -2365,11 +2246,9 @@
     <string name="text_this_reminder_cannot_open_its_original_item_here_f6a992c" formatted="false">"Lời nhắc này không thể mở mục gốc tại đây."</string>
     <string name="text_this_reminder_is_protected_unlock_this_workspace_to_continue_214b997" formatted="false">"Lời nhắc này được bảo vệ. Mở khóa không gian làm việc để tiếp tục."</string>
     <string name="text_this_removes_this_account_s_encrypted_workspace_and_saved_login_f_74b5e96" formatted="false">"Xóa không gian làm việc mã hóa và đăng nhập đã lưu của tài khoản khỏi thiết bị. Thay đổi chưa đồng bộ, tệp chưa sao lưu và thùng rác cục bộ sẽ mất. Tài khoản dịch vụ và thiết bị khác được giữ."</string>
-    <string name="text_this_request_alone_does_not_register_a_key_share_it_with_an_autho_d461dfc" formatted="false">"Yêu cầu này tự nó không đăng ký khóa. Chia sẻ với quản trị viên được cấp quyền."</string>
     <string name="text_this_request_belongs_to_another_account_choose_its_account_before_0b05dcb" formatted="false">"Yêu cầu này thuộc tài khoản khác. Chọn tài khoản tương ứng trước khi kiểm tra."</string>
     <string name="text_this_request_expired_refresh_before_continuing_04ccc12" formatted="false">"Yêu cầu này đã hết hạn. Làm mới trước khi tiếp tục."</string>
     <string name="text_this_requests_an_end_to_future_retrieval_saved_copies_remain_usab_4d07816" formatted="false">"Yêu cầu chấm dứt việc lấy dữ liệu sau này. Bản sao đã lưu vẫn dùng được; công bố chưa rõ kết quả vẫn cần đối soát."</string>
-    <string name="text_this_sender_can_submit_another_letter_under_your_current_receivin_0910e86" formatted="false">"Người gửi này có thể gửi thêm một thư theo quy tắc nhận hiện tại."</string>
     <string name="text_this_shared_attachment_was_removed_97f6cbf" formatted="false">"Tệp đính kèm chia sẻ này đã bị xóa."</string>
     <string name="text_this_shared_copy_was_already_received_it_will_not_be_imported_twi_64ed5e3" formatted="false">"Bản sao chia sẻ này đã nhận. Không nhập hai lần."</string>
     <string name="text_this_stops_new_download_authorizations_already_downloaded_copies_53695df" formatted="false">"Dừng cấp quyền tải xuống mới. Bản sao đã tải và lượt truyền đang chạy không thể thu hồi."</string>
@@ -2384,7 +2263,6 @@
     <string name="text_time_zone_0298f23" formatted="false">"Múi giờ"</string>
     <string name="text_title_4c18fa6" formatted="false">"Tiêu đề"</string>
     <string name="text_to_50fd5b7" formatted="false">"Người nhận"</string>
-    <string name="text_toggle_favorite_5797c90" formatted="false">"Bật hoặc tắt yêu thích"</string>
     <string name="text_total_3843d4c" formatted="false">"Tổng cộng"</string>
     <string name="text_total_9e5ff1f" formatted="false">"Tổng cộng · "</string>
     <string name="text_total_limit_reached_e258a80" formatted="false">"Đã đạt giới hạn tổng"</string>
@@ -2435,7 +2313,6 @@
     <string name="text_unlock_to_view_reminder_2c82137" formatted="false">"Mở khóa để xem lời nhắc"</string>
     <string name="text_unlock_workspace_ec9cb2a" formatted="false">"Mở khóa không gian làm việc"</string>
     <string name="text_unread_messages_15b52a0" formatted="false">"Chưa đọc"</string>
-    <string name="text_unread_reminder_dea8c23" formatted="false">"Lời nhắc chưa đọc"</string>
     <string name="text_unrecognized_receiving_policy_b78b92a" formatted="false">"Không nhận ra chính sách nhận"</string>
     <string name="text_unrestricted_delegation_authority_db589ee" formatted="false">"Quyền ủy quyền không hạn chế"</string>
     <string name="text_unsaved_changes_stay_in_this_unlocked_session_locking_clears_this_4b22421" formatted="false">"Thay đổi chưa lưu ở trong phiên mở khóa này. Khóa sẽ xóa biểu mẫu."</string>
@@ -2454,7 +2331,6 @@
     <string name="text_uploading_8d14635" formatted="false">"Đang tải lên"</string>
     <string name="text_uploading_encrypted_chunks_8ee869d" formatted="false">"Đang tải lên các khối mã hóa"</string>
     <string name="text_usage_ec3a2e3" formatted="false">"Cách sử dụng"</string>
-    <string name="text_use_a_compatible_app_to_view_this_file_only_a_verified_copy_will_e253728" formatted="false">"Dùng ứng dụng tương thích để xem tệp. Chỉ bản sao đã xác minh được chia sẻ với ứng dụng bạn chọn."</string>
     <string name="text_use_a_saved_passkey_or_create_a_new_one_then_review_linking_that_0850b83" formatted="false">"Dùng khóa truy cập đã lưu hoặc tạo khóa mới rồi kiểm tra việc liên kết danh tính đó với tài khoản này."</string>
     <string name="text_use_a_title_up_to_512_bytes_instructions_up_to_4096_bytes_and_at_e7daa07" formatted="false">"Dùng tiêu đề tối đa 512 byte, hướng dẫn tối đa 4096 byte và nhiều nhất 50 tên, mỗi tên 256 byte."</string>
     <string name="text_use_conflicting_version_dff218a" formatted="false">"Sử dụng phiên bản xung đột"</string>
@@ -2482,11 +2358,9 @@
     <string name="text_verified_and_complete_494fee7" formatted="false">"Đã xác minh và hoàn tất"</string>
     <string name="text_verified_package_e203c4b" formatted="false">"Gói đã xác minh"</string>
     <string name="text_verified_package_fingerprint_c59476c" formatted="false">"Dấu vân tay gói đã được xác minh"</string>
-    <string name="text_verified_preview_80df961" formatted="false">"Bản xem trước đã xác minh"</string>
     <string name="text_verified_service_term_33c14bd" formatted="false">"Kỳ dịch vụ đã xác minh"</string>
     <string name="text_verify_and_finish_82a0fce" formatted="false">"Xác minh và hoàn tất"</string>
     <string name="text_verifying_all_contents_32fa18c" formatted="false">"Đang xác minh toàn bộ nội dung"</string>
-    <string name="text_verifying_and_importing_61b4964" formatted="false">"Đang xác minh và nhập…"</string>
     <string name="text_verifying_delivery_d2669c3" formatted="false">"Đang xác minh cấp quyền lợi"</string>
     <string name="text_verifying_this_installation_3fd71b5" formatted="false">"Đang xác minh bản cài đặt này…"</string>
     <string name="text_verifying_your_first_snapshot_0bfeb80" formatted="false">"Đang xác minh ảnh chụp nhanh đầu tiên"</string>

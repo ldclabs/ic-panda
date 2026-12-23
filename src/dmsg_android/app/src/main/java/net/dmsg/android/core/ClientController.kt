@@ -129,7 +129,6 @@ class ClientController internal constructor(private val application: Application
     val feedback = FeedbackCoordinator(this)
     val transfers = FileTransferCoordinator(this) { files }
     val thumbnails = ThumbnailCache()
-    val filePreview = FilePreviewCoordinator(this) { files }
     val fullscreenPreview = FullscreenPreviewCoordinator(this) { files }
     val vaultImport = VaultImportCoordinator(this, scope) { files }
     val vaultBackup = VaultBackupCoordinator(this, scope, { files }, { engine })
@@ -292,7 +291,7 @@ class ClientController internal constructor(private val application: Application
         messages.clear(account, retainDrafts = retain)
         channels.clear(retainForms = retain); participants.clear()
         library.clear(retainForms = retain); cloudFiles.clear(retainBatch = retain); fileLinks.clear(retain); fileRequests.clear()
-        filePreview.clear(); fullscreenPreview.clear(); messageAttachments.clear(); thumbnails.clear()
+        fullscreenPreview.clear(); messageAttachments.clear(); thumbnails.clear()
         fileWork.stop(clear = !retain); backgroundFiles.clear()
         approvals.clear(retainReceipts = retain)
         accountWorkspace.clear(); this.account.clear(retainForms = retain); browserConnections.clear(); accountDeletion.clear(retainDraft = retain)
@@ -381,7 +380,7 @@ class ClientController internal constructor(private val application: Application
         vaultDrafts.suspend()
         deviceTransfers.background(); nearby.background(); incoming.clear(); systemExports.clear(); noticeNavigation.clear(); notices.stop(); push.stop(); purchases.stop()
         appForeground = false
-        participants.clear(); browserConnections.clear(); accountDeletion.clear(retainDraft = true); wallets.clear(retainForms = true); agents.clear(retainForms = true); handovers.clear(retainForms = true); membership.clear(); purchases.clear(); notifications.clear(retainDraft = true); profile.clear(retainForm = true); synchronization.stop(); fileWork.stop(); backgroundFiles.clear(); cloudFiles.clear(retainBatch = true); fileLinks.clear(retainForm = true); fileRequests.clear(); filePreview.clear(); fullscreenPreview.clear(); messageAttachments.clear(); thumbnails.clear()
+        participants.clear(); browserConnections.clear(); accountDeletion.clear(retainDraft = true); wallets.clear(retainForms = true); agents.clear(retainForms = true); handovers.clear(retainForms = true); membership.clear(); purchases.clear(); notifications.clear(retainDraft = true); profile.clear(retainForm = true); synchronization.stop(); fileWork.stop(); backgroundFiles.clear(); cloudFiles.clear(retainBatch = true); fileLinks.clear(retainForm = true); fileRequests.clear(); fullscreenPreview.clear(); messageAttachments.clear(); thumbnails.clear()
         externalLoginReturn = pendingLogin || prompts.isAuthenticating || passkeys.isAuthenticating || externalUntil > SystemClock.elapsedRealtime()
         if (!externalLoginReturn) {
             automaticUnlock.rearm()

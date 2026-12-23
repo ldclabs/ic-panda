@@ -98,9 +98,7 @@
     <string name="contacts_update_pin" formatted="false">"更新固定身分"</string>
     <string name="contacts_vcard" formatted="false">"vCard"</string>
     <string name="contacts_vcard_export" formatted="false">"匯出 vCard (.vcf)"</string>
-    <string name="contacts_vcard_exported" formatted="false">"已複製 vCard 4.0 到剪貼簿。"</string>
     <string name="contacts_vcard_import" formatted="false">"匯入 vCard"</string>
-    <string name="contacts_vcard_import_label" formatted="false">"貼上 vCard 3.0 / 4.0 (.vcf) 內容"</string>
     <string name="contacts_vcard_title" formatted="false">"匯入與匯出 vCard 4.0"</string>
     <string name="contacts_verified" formatted="false">"已校驗"</string>
     <string name="contacts_verified_oob" formatted="false">"我已透過其他管道核驗此聯絡人身分"</string>
@@ -114,20 +112,16 @@
     <string name="device_content_signing" formatted="false">"內容簽署"</string>
     <string name="dynamic_color" formatted="false">"動態取色"</string>
     <string name="dynamic_color_detail" formatted="false">"顏色跟隨桌布。"</string>
-    <string name="email_active_aliases" formatted="false">"启用中的别名"</string>
     <string name="email_add_cc_bcc" formatted="false">"添加抄送 / 密送"</string>
     <string name="email_add_domain" formatted="false">"新增自訂網域"</string>
     <string name="email_ai_attribution_automated" formatted="false">"自動化傳送"</string>
     <string name="email_ai_attribution_delegated" formatted="false">"委託代理"</string>
     <string name="email_alias_custom" formatted="false">"自定义"</string>
     <string name="email_alias_random" formatted="false">"随机生成"</string>
-    <string name="email_alias_tombstone_hint" formatted="false">"銷毀後的別名會被永久封存，任何人都無法重新註冊。"</string>
     <string name="email_alias_tombstone_warning" formatted="false">"銷毀後的別名會被永久封存，且計入您的年度建立上限。"</string>
     <string name="email_allowed_senders" formatted="false">"允许发件前缀"</string>
     <string name="email_and_domains" formatted="false">"郵箱與網域"</string>
-    <string name="email_annual_creations" formatted="false">"年度创建限额"</string>
     <string name="email_archive" formatted="false">"歸檔"</string>
-    <string name="email_attachment_limit_hint" formatted="false">"25 MiB 以內直接附帶；25–100 MiB 超大檔案自動轉為加密雲端連結。"</string>
     <string name="email_batch_delete_confirm_body" formatted="false">"這些篩查郵件將被永久刪除，無法還原。"</string>
     <string name="email_batch_delete_confirm_title" formatted="true">"刪除已選的 %1$d 封篩查郵件？"</string>
     <string name="email_batch_partial" formatted="true">"已更新 %1$d 封，%2$d 封失敗"</string>
@@ -146,7 +140,6 @@
     <string name="email_cloud_link_badge" formatted="false">"加密雲端連結"</string>
     <string name="email_cloud_over_100mib" formatted="false">"超過 100 MiB 的檔案無法透過連結分享。"</string>
     <string name="email_compose" formatted="false">"撰寫郵件"</string>
-    <string name="email_confirm_safety" formatted="false">"确认收件人身份告警"</string>
     <string name="email_continue_dns" formatted="false">"下一步：配置 DNS"</string>
     <string name="email_create_alias" formatted="false">"建立隱私別名"</string>
     <string name="email_custom_domains" formatted="false">"自訂網域 (BYOD)"</string>
@@ -179,7 +172,6 @@
     <string name="email_downgrade_free_notice" formatted="false">"您目前的方案不包含外部寄信別名或自訂網域。現有地址仍可繼續接收外部郵件。"</string>
     <string name="email_downgrade_paid_notice" formatted="false">"您目前方案的可用別名或網域配額減少。現有地址仍可正常收信，請選擇保留哪些地址用於寄信。"</string>
     <string name="email_empty_folder" formatted="false">"暂无邮件"</string>
-    <string name="email_empty_folder_body" formatted="false">"后量子加密 dMsg 邮件与筛选后的外部邮件将显示在这里。"</string>
     <string name="email_empty_trash" formatted="false">"清空垃圾桶"</string>
     <string name="email_empty_trash_confirm_body" formatted="false">"永久刪除此帳戶垃圾桶中的所有郵件？"</string>
     <string name="email_empty_trash_confirm_title" formatted="false">"清空废纸篓？"</string>
@@ -204,7 +196,6 @@
     <string name="email_legacy_unrecoverable_title" formatted="false">"无法查看旧版发件正文"</string>
     <string name="email_load_remote_once" formatted="false">"本次加载远程图片"</string>
     <string name="email_max_recipients" formatted="false">"单封邮件最多支持 20 个收件人。"</string>
-    <string name="email_mixed_external_notice" formatted="false">"外部收件人无法使用 dMsg 后量子端到端加密，未配置 OpenPGP 时将降级为 SMTP TLS。"</string>
     <string name="email_move_to_inbox" formatted="false">"移回收件匣"</string>
     <string name="email_new_email" formatted="false">"新郵件"</string>
     <string name="email_next" formatted="false">"下一封郵件"</string>
@@ -217,8 +208,6 @@
     <string name="email_plaintext_group_confirm_action" formatted="false">"仍然傳送"</string>
     <string name="email_plaintext_group_confirm_body" formatted="true">"以下外部收件人未找到 PQMail 公鑰，將透過一般 SMTP 傳送（無端對端加密）：%1$s"</string>
     <string name="email_plaintext_group_confirm_title" formatted="false">"要向部分收件人傳送非端對端加密副本嗎？"</string>
-    <string name="email_policy_and_keys" formatted="false">"接收原則與金鑰"</string>
-    <string name="email_pq_preview" formatted="false">"后量子端到端加密（X-Wing + ML-DSA-65）。"</string>
     <string name="email_pqmail_conflict_forget_body" formatted="true">"%1$s 的加密公鑰發生異常變更，這可能代表存在竄改風險。請僅在已透過其他管道核實後再繼續。此操作只會移除本機儲存的公鑰，不會傳送目前郵件。"</string>
     <string name="email_pqmail_conflict_forget_title" formatted="false">"忘記發生衝突的加密公鑰？"</string>
     <string name="email_pqmail_expired_action" formatted="false">"忘記公鑰並以一般郵件傳送"</string>
@@ -242,7 +231,6 @@
     <string name="email_rich_text" formatted="false">"富文本"</string>
     <string name="email_rotate_key" formatted="false">"轮换邮箱密钥"</string>
     <string name="email_screener" formatted="false">"篩選區"</string>
-    <string name="email_screener_allow_add" formatted="false">"放行并加入联系人"</string>
     <string name="email_screener_allow_once" formatted="false">"仅此次放行"</string>
     <string name="email_screener_block" formatted="false">"全局拉黑"</string>
     <string name="email_screener_hint" formatted="false">"筛选区邮件不占用存储配额，14 天未处理自动清理。"</string>
@@ -283,7 +271,6 @@
     <string name="email_structured_parts_untrusted" formatted="false">"與人工內文隔離的不可信機器載荷，絕不自動授予權限。"</string>
     <string name="email_subject" formatted="false">"主题"</string>
     <string name="email_title" formatted="false">"郵箱"</string>
-    <string name="email_to_placeholder" formatted="false">"收件人（@handle、账户 ID 或邮箱）"</string>
     <string name="email_trash" formatted="false">"回收站"</string>
     <string name="email_unbind_domain" formatted="false">"解绑域名"</string>
     <string name="email_unbind_domain_body" formatted="false">"解綁後，寄往該網域的郵件將不再路由至您的 dMsg 收件匣。"</string>
@@ -323,8 +310,6 @@
     <string name="keep_remote_mail" formatted="false">"保留遠端版本"</string>
     <string name="language_search" formatted="false">"查詢語言"</string>
     <string name="links_created_progress" formatted="true">"已建立 %1$s / %2$s"</string>
-    <string name="local_password" formatted="false">"本機解鎖密碼"</string>
-    <string name="local_password_length" formatted="false">"請至少輸入 12 個字元。"</string>
     <string name="mail_alias_recipients" formatted="false">"使用隱私別名時，每位收件人都需要填寫電子郵件地址。"</string>
     <string name="mail_alias_slots_hint" formatted="false">"暫停的別名仍占名額。銷毀別名會釋出名額，該地址將永久停用。"</string>
     <string name="mail_alias_year_full" formatted="false">"過去 365 天建立別名的次數已達上限。較早的一次建立超出這段期間後，即可再建。銷毀別名不會恢復建立次數。"</string>
@@ -361,7 +346,6 @@
     <string name="mail_reason_handle" formatted="false">"收件人的名稱現在指向另一個帳戶。請核對收件人後重新傳送。"</string>
     <string name="mail_reason_plan" formatted="false">"寄往這位收件人的投遞方式有變化。請檢查郵件後重新傳送。"</string>
     <string name="mail_reason_reset" formatted="false">"收件人重設了加密。請確認仍是本人，再重新傳送。"</string>
-    <string name="mail_recipient_hint" formatted="false">"@使用者名稱或電郵地址"</string>
     <string name="mail_recipient_invalid" formatted="false">"請輸入有效的電子郵件地址、@handle 或帳戶 ID。"</string>
     <string name="mail_recipient_key_missing" formatted="false">"對方尚未發布 dMsg 郵箱公鑰。"</string>
     <string name="mail_recipient_key_stale" formatted="false">"對方的收信設定需要更新。請對方解鎖 dMsg 並完成同步，再重試這封信。"</string>
@@ -375,7 +359,6 @@
     <string name="mail_sender_required" formatted="false">"請在寄件人中選擇外寄電子郵件地址，或在郵件設定中配置 handle、隱私別名或自訂網域。"</string>
     <string name="mail_sent_ok" formatted="false">"邮件已发送"</string>
     <string name="mail_settle_sent" formatted="false">"視為已傳送"</string>
-    <string name="mail_show" formatted="false">"顯示"</string>
     <string name="mail_skipped" formatted="false">"已略過"</string>
     <string name="mail_smtp" formatted="false">"內送 SMTP"</string>
     <string name="mail_smtp_pq" formatted="false">"SMTP · 後量子 TLS"</string>
@@ -536,7 +519,6 @@
     <string name="receive_closed" formatted="false">"關閉收信後，任何人都無法寄來新信。"</string>
     <string name="receive_free" formatted="false">"所有未被你封鎖的人都可以免費來信。"</string>
     <string name="receive_selected" formatted="false">"只有選定的帳號或持有效邀請的人可以來信。"</string>
-    <string name="repeat_local_password" formatted="false">"確認本機密碼"</string>
     <string name="review_anyone_with_the_link" formatted="false">"持有連結的任何人"</string>
     <string name="review_anyone_with_the_link_and_password" formatted="false">"同時持有連結和密碼的任何人"</string>
     <string name="review_receiving" formatted="false">"接收"</string>
@@ -594,7 +576,6 @@
     <string name="text_3_checking_delivery_f91776b" formatted="false">"3 · 核對權益交付"</string>
     <string name="text_7_days_bd55de3" formatted="false">"7 天"</string>
     <string name="text_a_bound_login_can_recover_uploaded_content_after_the_waiting_peri_31381f9" formatted="false">"已繫結登入身份可在等待期後恢復已上傳內容，授權裝置可在等待期內取消非本人發起的恢復。"</string>
-    <string name="text_a_bound_login_can_recover_uploaded_content_after_the_waiting_peri_491ba41" formatted="false">"已繫結的登入身份可以在等待期後恢復已上傳內容。被盜的登入身份也可能這樣做，授權裝置需要及時取消。"</string>
     <string name="text_a_change_is_scheduled_for_the_next_term_current_benefits_remain_u_3f898e4" formatted="false">"套餐變更將在下一期生效，本期權益保持至當前期限結束。"</string>
     <string name="text_a_chosen_image_stays_local_until_you_publish_published_images_are_d7df855" formatted="false">"選擇的圖片在釋出前只儲存在本機。釋出後圖片對外公開，移除引用無法收回他人已有副本。"</string>
     <string name="text_a_conversation_for_two_accounts_7ba9e18" formatted="false">"兩個帳號之間的頻道。"</string>
@@ -604,7 +585,6 @@
     <string name="text_a_field_allows_up_to_10_000_characters_da567ba" formatted="false">"欄位值最多 10,000 個字元。"</string>
     <string name="text_a_full_link_and_required_password_grant_retrieval_within_these_li_323a1eb" formatted="false">"完整連結及所需口令授予這些限制內的取回許可權。撤銷無法抹除已儲存的副本。"</string>
     <string name="text_a_hardware_cosigner_key_stays_in_this_device_s_keystore_register_627a57d" formatted="false">"硬體協籤私鑰留在本機 Keystore 中，透過錢包提案登記公鑰。"</string>
-    <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"移動端包上限為 8 MiB，包含所選附件。準備不會發布，之後的審批將固定選擇內容與接收目標。"</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"名稱和頭像不能唯一確定身份，請核對完整賬號 ID。"</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"已有更新的版本。草稿已保留，請核對版本後再儲存。"</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"ICPanda DAO 旗下產品。"</string>
@@ -680,9 +660,6 @@
     <string name="text_all_local_versions_will_be_removed_unbacked_versions_cannot_be_re_0e233a3" formatted="false">"全部本機版本將被移除，未備份版本無法恢復，已存在的雲端副本保留。"</string>
     <string name="text_all_tags_b8ceb46" formatted="false">"所有標籤"</string>
     <string name="text_all_types_338629e" formatted="false">"所有型別"</string>
-    <string name="text_allow_another_letter_5538009" formatted="false">"允許再次來信？"</string>
-    <string name="text_allow_another_letter_fee59fb" formatted="false">"允許再次來信"</string>
-    <string name="text_allow_ee9ea51" formatted="false">"允許"</string>
     <string name="text_allow_file_access_for_five_minutes_1287878" formatted="false">"允許五分鐘檔案訪問"</string>
     <string name="text_allow_key_updates_b8aee14" formatted="false">"允許更新金鑰"</string>
     <string name="text_allow_notifications_and_the_service_category_in_android_settings_613b226" formatted="false">"請先在 Android 設定中允許通知及服務事項類別。"</string>
@@ -741,15 +718,12 @@
     <string name="text_approve_this_request_fac866f" formatted="false">"批准本次請求"</string>
     <string name="text_approved_by_808eaa3" formatted="false">"批准裝置: "</string>
     <string name="text_approver_43b6413" formatted="false">"批准者"</string>
-    <string name="text_archive_0f0188e" formatted="false">"歸檔"</string>
     <string name="text_archive_conversation_c2331b7" formatted="false">"封存頻道"</string>
     <string name="text_archive_old_address_cf85f39" formatted="false">"封存舊地址"</string>
     <string name="text_archive_this_conversation_5b3cbfa" formatted="false">"封存此頻道？"</string>
     <string name="text_archived_fafdfe8" formatted="false">"已歸檔"</string>
-    <string name="text_archiving_does_not_allow_another_letter_receiving_a_letter_grants_245790e" formatted="false">"歸檔不會自動允許下一封來信。收到信件不會授予秘密庫或簽名許可權。"</string>
     <string name="text_arrives_0071d70" formatted="false">"到帳"</string>
     <string name="text_ask_an_authorized_administrator_to_approve_this_login_identity_ap_76d01ae" formatted="false">"請讓已授權的管理員批准此登入身份。身份繫結不會自動授予這臺手機加密內容訪問權。"</string>
-    <string name="text_ask_for_a_file_0e52733" formatted="false">"收取所需檔案"</string>
     <string name="text_asset_b2cb743" formatted="false">"資產"</string>
     <string name="text_asset_precision_is_unavailable_refresh_before_entering_an_amount_be6074e" formatted="false">"資產精度未知，請重新整理後再輸入金額。"</string>
     <string name="text_attach_from_files_d9fc92f" formatted="false">"從檔案庫新增附件"</string>
@@ -768,7 +742,6 @@
     <string name="text_authorize_another_device_d67d951" formatted="false">"授權另一台裝置"</string>
     <string name="text_authorize_file_access_again_to_open_these_copies_31d0586" formatted="false">"請重新授權檔案訪問後開啟副本。"</string>
     <string name="text_authorize_five_minute_file_access_a93d55d" formatted="false">"授權五分鐘檔案訪問"</string>
-    <string name="text_authorize_this_android_device_051b886" formatted="false">"授權這臺 Android 裝置"</string>
     <string name="text_authorize_this_device_3a0243f" formatted="false">"授權此裝置"</string>
     <string name="text_authorize_this_password_selection_48c60bf" formatted="false">"授權本次密碼選擇"</string>
     <string name="text_authorized_devices_7cf82c6" formatted="false">"已授權裝置"</string>
@@ -780,7 +753,6 @@
     <string name="text_awaiting_approvals_94a0931" formatted="false">"等待批准"</string>
     <string name="text_awaiting_payment_in_google_play_070c16e" formatted="false">"等待 Google Play 付款"</string>
     <string name="text_back_5db5cac" formatted="false">"後退"</string>
-    <string name="text_back_to_letters_b0f2d00" formatted="false">"返回信件"</string>
     <string name="text_back_to_replacement_d3f5aba" formatted="false">"返回裝置替換"</string>
     <string name="text_back_up_selected_files_explicitly_your_local_library_is_not_uploa_0e590c9" formatted="false">"請主動備份所選檔案。本機檔案庫不會自動全部上傳。"</string>
     <string name="text_back_up_this_version_179ee9c" formatted="false">"備份這個版本？"</string>
@@ -808,7 +780,6 @@
     <string name="text_biometrics_only_eaa354b" formatted="false">"僅限當前生物識別"</string>
     <string name="text_biometrics_only_for_copies_b141ee5" formatted="false">"副本僅限生物認證"</string>
     <string name="text_block_account_11bc76b" formatted="false">"遮蔽賬號"</string>
-    <string name="text_block_sender_021b756" formatted="false">"遮蔽發件人"</string>
     <string name="text_block_this_account_c023ae0" formatted="false">"遮蔽這個賬號？"</string>
     <string name="text_blocked_accounts_c7f6322" formatted="false">"已封鎖的帳號"</string>
     <string name="text_blocked_senders_are_hidden_on_this_device_after_online_synchroniz_34bdd62" formatted="false">"被遮蔽發件人的內容在本機隱藏；線上同步完成後可阻止新的直接聯絡和邀請。已經共享的副本無法收回。"</string>
@@ -857,13 +828,10 @@
     <string name="text_check_authorization_039f8a2" formatted="false">"檢查授權狀態"</string>
     <string name="text_check_candidates_again_b760fe5" formatted="false">"重新核查候選瀏覽器"</string>
     <string name="text_check_deletion_status_32d09ee" formatted="false">"查詢刪除狀態"</string>
-    <string name="text_check_delivery_status_4b7ae8e" formatted="false">"查看投遞狀態"</string>
-    <string name="text_check_delivery_status_527563c" formatted="false">"查看投遞狀態"</string>
     <string name="text_check_field_lengths_and_use_named_https_links_a6e7f91" formatted="false">"請檢查欄位長度，並為 HTTPS 連結填寫名稱。"</string>
     <string name="text_check_key_handover_29f115f" formatted="false">"檢查鑰匙交接"</string>
     <string name="text_check_key_update_4fc68c6" formatted="false">"檢查金鑰更新"</string>
     <string name="text_check_native_addresses_6942295" formatted="false">"核查原生地址"</string>
-    <string name="text_check_original_import_result_23a1ea7" formatted="false">"查詢原匯入結果"</string>
     <string name="text_check_original_result_30dd950" formatted="false">"查看原操作結果"</string>
     <string name="text_check_project_references_and_copies_already_delivered_025d0fd" formatted="false">"核對專案引用和已經交付的副本。"</string>
     <string name="text_check_request_be49fc6" formatted="false">"核對請求"</string>
@@ -882,7 +850,6 @@
     <string name="text_choose_a_file_3703fda" formatted="false">"選擇檔案"</string>
     <string name="text_choose_a_folder_or_use_received_files_title_name_4a3845e" formatted="false">"選擇資料夾，或使用“收到的檔案 / 標題 / 名字”。"</string>
     <string name="text_choose_a_known_account_1bb184d" formatted="false">"選擇已知賬號"</string>
-    <string name="text_choose_a_password_972ff98" formatted="false">"選擇密碼"</string>
     <string name="text_choose_a_screenshot_bf4fbfd" formatted="false">"選擇截圖"</string>
     <string name="text_choose_a_secret_2ceded8" formatted="false">"選擇秘密條目"</string>
     <string name="text_choose_account_58cfffa" formatted="false">"選擇帳號"</string>
@@ -899,15 +866,11 @@
     <string name="text_choose_the_exact_content_of_this_independent_snapshot_editing_the_a26f334" formatted="false">"明確選擇這份獨立快照包含的內容，之後修改原條目不會改變已交付的副本。"</string>
     <string name="text_choose_up_to_10_immutable_file_copies_100_mib_each_and_200_mib_to_b0b24f1" formatted="false">"最多選擇 10 個固定檔案副本，單項 100 MiB、合計 200 MiB。副本 24 小時後到期，不跟隨之後的修改。其他應用可保留已讀取的檔名和內容，dMsg 無法追回。"</string>
     <string name="text_choose_up_to_10_local_files_each_no_larger_than_100_mib_for_messa_462e2bd" formatted="false">"訊息最多選擇 10 個本機檔案，每個不超過 100 MiB。"</string>
-    <string name="text_choose_up_to_50_logins_each_use_requires_independent_system_authe_473915d" formatted="false">"最多選擇 50 個登入條目。每次使用都需獨立系統認證。dMsg 開啟並解鎖時，副本會跟隨已選條目的修改；24 小時後到期。下面的選擇在更新副本後生效。"</string>
     <string name="text_choose_who_may_send_you_free_letters_existing_blocks_invitations_b203311" formatted="false">"選擇誰可以向你傳送免費信件。既有封鎖、邀請與收件容量會保留，不會變更頻道成員身分。"</string>
-    <string name="text_clear_a390bf3" formatted="false">"清除"</string>
     <string name="text_clear_cached_data_70df391" formatted="false">"清除快取"</string>
     <string name="text_clear_cf745bc" formatted="false">"清除"</string>
     <string name="text_clear_display_copies_a1c040d" formatted="false">"清除展示副本？"</string>
-    <string name="text_clear_ended_reminder_history_9d42924" formatted="false">"清理已結束的提醒歷史？"</string>
     <string name="text_clear_filters_5ea61be" formatted="false">"清除篩選"</string>
-    <string name="text_clear_recent_history_d9e41d3" formatted="false">"清理近期歷史"</string>
     <string name="text_clear_saved_value_1df3dd1" formatted="false">"清空原有值"</string>
     <string name="text_clear_search_3f4dec6" formatted="false">"清除搜尋"</string>
     <string name="text_clear_selection_66ecd44" formatted="false">"取消選擇"</string>
@@ -931,7 +894,6 @@
     <string name="text_compare_all_plans_a6fbd12" formatted="false">"比較所有方案"</string>
     <string name="text_compare_versions_9f9b2e0" formatted="false">"版本比較"</string>
     <string name="text_compare_with_current_33863ce" formatted="false">"與目前版本比較"</string>
-    <string name="text_complete_file_verified_63c564b" formatted="false">"完整檔案已驗證"</string>
     <string name="text_complete_image_to_publish_76c85fa" formatted="false">"將釋出的完整圖片"</string>
     <string name="text_complete_recovery_7f77126" formatted="false">"完成恢復"</string>
     <string name="text_complete_the_wallet_approvals_then_generate_a_fresh_replacement_r_d0f4549" formatted="false">"完成錢包審批後，請在新裝置重新生成替換請求。"</string>
@@ -955,7 +917,6 @@
     <string name="text_connected_app_request_baf5966" formatted="false">"已連線應用的請求"</string>
     <string name="text_connected_browsers_e404840" formatted="false">"已連線的瀏覽器"</string>
     <string name="text_connection_needs_attention_41c07bb" formatted="false">"連線需要處理"</string>
-    <string name="text_contact_invitation_optional_37ca036" formatted="false">"聯絡邀請（可選）"</string>
     <string name="text_contact_support_70c3b08" formatted="false">"聯絡支援"</string>
     <string name="text_content_root_state_71fd133" formatted="false">"內容根狀態："</string>
     <string name="text_continue_adding_this_passkey_ed43cf3" formatted="false">"繼續新增此通行密鑰"</string>
@@ -967,7 +928,6 @@
     <string name="text_continue_original_creations_4e7384c" formatted="false">"繼續原建立任務"</string>
     <string name="text_continue_original_invitation_b67cddf" formatted="false">"繼續原邀請"</string>
     <string name="text_continue_registration_or_binding_e6a67ca" formatted="false">"繼續註冊或繫結"</string>
-    <string name="text_continue_the_original_import_destination_d8d7ad5" formatted="false">"繼續原匯入位置 · "</string>
     <string name="text_continue_the_reviewed_move_428f83b" formatted="false">"繼續本次核對的遷移？"</string>
     <string name="text_continue_the_saved_attempt_without_creating_another_passkey_18a36a6" formatted="false">"繼續原來的嘗試，無需再次建立通行金鑰。"</string>
     <string name="text_continue_this_creation_to_check_its_original_result_or_finish_the_8bbb036" formatted="false">"繼續此任務會核查原結果或完成同一連結，所選版本和限制保持不變。"</string>
@@ -984,18 +944,14 @@
     <string name="text_conversation_name_428c56e" formatted="false">"頻道名稱"</string>
     <string name="text_conversation_settings_f07a685" formatted="false">"頻道設定"</string>
     <string name="text_conversations_23a085e" formatted="false">"頻道"</string>
-    <string name="text_coordinate_with_other_devices_c33e88f" formatted="false">"合併其他裝置的實際檢視狀態"</string>
     <string name="text_copied_workspace_device_authorization_required_b552490" formatted="false">"複製的工作區 · 需要裝置授權"</string>
     <string name="text_copies_already_read_or_saved_cannot_be_recalled_0717a55" formatted="false">"已經閱讀或儲存的副本無法收回。"</string>
     <string name="text_copies_expired_f75331e" formatted="false">"副本已到期"</string>
     <string name="text_copy_account_id_7bcff24" formatted="false">"複製帳號 ID"</string>
-    <string name="text_copy_account_id_faa481e" formatted="false">"複製帳號 ID"</string>
     <string name="text_copy_conversation_id_0defedf" formatted="false">"複製頻道 ID"</string>
     <string name="text_copy_d6e9651" formatted="false">"複製"</string>
     <string name="text_copy_device_id_70ef1a5" formatted="false">"複製裝置 ID"</string>
     <string name="text_copy_device_request_7bde6dd" formatted="false">"複製裝置請求"</string>
-    <string name="text_copy_displayed_text_1254da5" formatted="false">"複製已顯示的文字"</string>
-    <string name="text_copy_enrollment_request_d04fb33" formatted="false">"複製登記請求"</string>
     <string name="text_copy_identity_f95ea28" formatted="false">"複製身份"</string>
     <string name="text_copy_invitation_6a08c36" formatted="false">"複製邀請"</string>
     <string name="text_copy_link_8e702f5" formatted="false">"複製連結"</string>
@@ -1033,7 +989,6 @@
     <string name="text_create_transfer_proposal_b198142" formatted="false">"建立轉帳提案"</string>
     <string name="text_create_your_encrypted_workspace_to_start_saving_passwords_notes_a_4982122" formatted="false">"建立你的加密工作空間，開始儲存密碼、筆記和檔案。"</string>
     <string name="text_created_36ba304" formatted="false">"建立時間"</string>
-    <string name="text_created_ae8a09c" formatted="false">"建立時間 · "</string>
     <string name="text_created_on_new_device_a77d6d9" formatted="false">"新裝置已建立"</string>
     <string name="text_creating_links_requires_plus_or_above_you_can_still_read_save_and_e4a97b9" formatted="false">"建立收取連結需要 Plus 或以上會員，已收檔案仍可讀取、儲存和刪除。"</string>
     <string name="text_credential_expired_ee251a7" formatted="false">"憑據已過期"</string>
@@ -1083,7 +1038,6 @@
     <string name="text_deletion_needs_checking_4b9bcd2" formatted="false">"刪除狀態需要核查"</string>
     <string name="text_deliver_a_secret_snapshot_8075fa5" formatted="false">"交付秘密快照"</string>
     <string name="text_deliver_an_independent_snapshot_of_this_exact_selection_9c08d03" formatted="false">"交付以下準確選擇的獨立快照。"</string>
-    <string name="text_delivered_for_review_the_device_is_not_authorized_yet_5bae486" formatted="false">"請求已送達以供核對，裝置尚未獲得授權。"</string>
     <string name="text_delivered_google_play_confirmation_is_still_being_checked_c7ef66e" formatted="false">"權益已交付，仍在核對 Google Play 確認狀態。"</string>
     <string name="text_delivery_report_29f483d" formatted="false">"交付報告"</string>
     <string name="text_dependencies_on_this_device_2c15aef" formatted="false">"此裝置上的依賴"</string>
@@ -1094,7 +1048,6 @@
     <string name="text_desktop_file_mapping_needs_review_8184e33" formatted="false">"桌面檔案對映需要檢查"</string>
     <string name="text_desktop_local_requests_stay_on_that_desktop_only_requests_availab_7e3389e" formatted="false">"桌面本地請求保留在對應桌面，這裡僅顯示當前裝置可以處理的請求。"</string>
     <string name="text_destination_63c1289" formatted="false">"目標位置"</string>
-    <string name="text_destination_646099e" formatted="false">"目標位置 · "</string>
     <string name="text_destination_843a557" formatted="false">"目標位置 · "</string>
     <string name="text_destination_channel_d035e1e" formatted="false">"目標頻道"</string>
     <string name="text_destination_folder_2f893c8" formatted="false">"目標資料夾 · "</string>
@@ -1119,10 +1072,8 @@
     <string name="text_discard_form_changes_04819d8" formatted="false">"丟棄表單修改"</string>
     <string name="text_discard_if_not_yet_signed_7c61b1f" formatted="false">"尚未簽名時丟棄"</string>
     <string name="text_discard_staged_copy_5a040f7" formatted="false">"丟棄暫存副本"</string>
-    <string name="text_discard_this_draft_ddde861" formatted="false">"放棄修改？"</string>
     <string name="text_discard_this_form_1a5950c" formatted="false">"丟棄此表單？"</string>
     <string name="text_discard_this_link_draft_2c4e5e6" formatted="false">"丟棄此連結草稿？"</string>
-    <string name="text_discard_this_staged_copy_db153d3" formatted="false">"丟棄此暫存副本？"</string>
     <string name="text_discard_this_unpublished_draft_ee0769a" formatted="false">"丟棄此未釋出草稿？"</string>
     <string name="text_discard_unpublished_draft_8dbb0b0" formatted="false">"丟棄未釋出草稿"</string>
     <string name="text_discovery_could_not_find_the_other_device_enter_its_displayed_add_0504a42" formatted="false">"未能自動發現另一臺裝置，請輸入其顯示的地址，或檢查系統區域網許可權。"</string>
@@ -1133,11 +1084,9 @@
     <string name="text_dismiss_this_observation_7571b06" formatted="false">"忽略此次觀察結果？"</string>
     <string name="text_dismissed_on_this_device_5babd55" formatted="false">"本機已忽略"</string>
     <string name="text_dmsg_file_copies_588b452" formatted="false">"dMsg 檔案副本"</string>
-    <string name="text_dmsg_verifies_the_installed_app_before_sharing_a_password_only_lo_38ddeeb" formatted="false">"dMsg 會先校驗已安裝應用的身份，再交付密碼。這裡僅提供你此前選中的登入條目。"</string>
     <string name="text_done_9ffd599" formatted="false">"完成"</string>
     <string name="text_done_c5272e0" formatted="false">"完成"</string>
     <string name="text_done_selecting_7faa60b" formatted="false">"完成選擇"</string>
-    <string name="text_download_and_save_to_files_0a5a7b5" formatted="false">"下載並儲存到檔案庫"</string>
     <string name="text_download_and_verify_a_version_before_adding_it_to_a_snapshot_9f4d1d7" formatted="false">"先下載並驗證檔案版本，才能加入快照。"</string>
     <string name="text_download_ciphertext_in_background_bd6e2c4" formatted="false">"後臺下載密文"</string>
     <string name="text_download_limit_reached_56d3e8b" formatted="false">"下載次數已用完"</string>
@@ -1151,7 +1100,6 @@
     <string name="text_downloads_allowed_1eb18d0" formatted="false">"允許的下載次數 · "</string>
     <string name="text_downloads_allowed_c461d5b" formatted="false">"允許的下載次數"</string>
     <string name="text_draft_4a4143d" formatted="false">"草稿："</string>
-    <string name="text_draft_ce89527" formatted="false">"草稿"</string>
     <string name="text_drafts_14a9642" formatted="false">"草稿"</string>
     <string name="text_due_051e317" formatted="false">"截止 · "</string>
     <string name="text_each_account_needs_its_own_consent_000863e" formatted="false">"每個賬號需要獨立同意。"</string>
@@ -1175,7 +1123,6 @@
     <string name="text_encrypted_backup_2ad5848" formatted="false">"加密備份"</string>
     <string name="text_encrypted_backup_download_9382fee" formatted="false">"加密備份下載"</string>
     <string name="text_encrypted_backup_upload_5b29d9b" formatted="false">"加密備份上傳"</string>
-    <string name="text_encrypted_cloud_copies_9caa6c8" formatted="false">"加密雲端副本"</string>
     <string name="text_encrypted_content_stays_on_this_device_saved_login_and_quick_unlo_40bc13b" formatted="false">"加密內容保留在本機，儲存的登入和快捷解鎖會被移除。"</string>
     <string name="text_encrypted_conversation_9f9e912" formatted="false">"加密頻道"</string>
     <string name="text_encrypted_draft_on_this_device_52e89e4" formatted="false">"本機加密草稿"</string>
@@ -1188,7 +1135,6 @@
     <string name="text_encrypting_the_shared_items_dcc2984" formatted="false">"正在加密分享內容…"</string>
     <string name="text_end_file_access_now_8128a6e" formatted="false">"立即結束檔案訪問"</string>
     <string name="text_enroll_a_strong_biometric_in_android_settings_before_using_this_p_83623a6" formatted="false">"請先在 Android 設定中登記強生物識別，再使用此策略。"</string>
-    <string name="text_enrollment_request_7039197" formatted="false">"登記請求"</string>
     <string name="text_enrolls_the_new_device_and_rotates_the_content_root_c3f52e2" formatted="false">"登記新裝置並輪換內容根。"</string>
     <string name="text_enter_a_setup_key_or_otpauth_url_b3809f4" formatted="false">"輸入設定金鑰或 otpauth 連結。"</string>
     <string name="text_enter_a_title_of_up_to_200_characters_6c1167a" formatted="false">"請輸入不超過 200 個字元的標題。"</string>
@@ -1253,8 +1199,6 @@
     <string name="text_freeze_wallet_b3bf77c" formatted="false">"凍結錢包"</string>
     <string name="text_from_6fe638c" formatted="false">"開始 · "</string>
     <string name="text_from_block_d9a486e" formatted="false">"從區塊 "</string>
-    <string name="text_from_c08793d" formatted="false">"開始"</string>
-    <string name="text_from_your_conversations_and_letters_on_this_device_211a5ed" formatted="false">"來自本機現有頻道與信件。"</string>
     <string name="text_frozen_427478b" formatted="false">"已凍結"</string>
     <string name="text_future_messages_wait_for_new_keys_this_does_not_erase_content_alr_4e7c4a7" formatted="false">"未來訊息將等待新金鑰啟用，不會刪除已經交付的內容。"</string>
     <string name="text_generate_again_c8b3202" formatted="false">"重新生成"</string>
@@ -1302,7 +1246,6 @@
     <string name="text_import_a_secret_snapshot_726c5c9" formatted="false">"匯入秘密快照"</string>
     <string name="text_import_account_2335d8d" formatted="false">"匯入賬號"</string>
     <string name="text_import_an_unencrypted_1password_bitwarden_or_browser_password_exp_4f960de" formatted="false">"匯入未加密的 1Password、Bitwarden 或瀏覽器密碼匯出檔案。僅新增所選記錄，原始檔留在本機。"</string>
-    <string name="text_import_creates_independent_items_attachments_stay_on_this_device_fe5265b" formatted="false">"匯入會建立獨立條目。附件儲存在本機，並繼承所選資料夾的訪問授權。內容不會自動勾選。"</string>
     <string name="text_import_destination_4146867" formatted="false">"匯入位置"</string>
     <string name="text_import_file_library_a7b7ac3" formatted="false">"匯入檔案庫"</string>
     <string name="text_import_files_2fd22c6" formatted="false">"匯入檔案"</string>
@@ -1312,7 +1255,6 @@
     <string name="text_import_secret_package_51433fa" formatted="false">"匯入秘密包"</string>
     <string name="text_import_selected_records_1f3e87e" formatted="false">"匯入所選記錄"</string>
     <string name="text_import_signature_packet_76bdd76" formatted="false">"匯入協籤包"</string>
-    <string name="text_import_this_shared_copy_38939c9" formatted="false">"匯入此分享副本？"</string>
     <string name="text_imported_attachments_stay_on_this_device_and_inherit_this_folder_d1a4fc8" formatted="false">"匯入的附件儲存在本機，並繼承這個資料夾的訪問授權。"</string>
     <string name="text_imported_copies_3c1c692" formatted="false">"已匯入的副本"</string>
     <string name="text_imported_on_this_device_3a765bd" formatted="false">"已匯入本機"</string>
@@ -1326,7 +1268,6 @@
     <string name="text_in_the_file_trash_21810a4" formatted="false">"位於檔案回收站"</string>
     <string name="text_in_trash_3b5e1bf" formatted="false">"已在回收站"</string>
     <string name="text_inbox_2cd8ee3" formatted="false">"收件匣"</string>
-    <string name="text_inbox_8460020" formatted="false">"收件匣"</string>
     <string name="text_inbox_capacity_e9297a7" formatted="false">"收件容量 · "</string>
     <string name="text_include_notes_bab8a75" formatted="false">"包含備註"</string>
     <string name="text_include_this_message_s_text_359f600" formatted="false">"附上此訊息正文"</string>
@@ -1349,7 +1290,6 @@
     <string name="text_invite_an_account_96d0472" formatted="false">"邀請賬號"</string>
     <string name="text_invite_another_account_67d5fa8" formatted="false">"邀請其他賬號"</string>
     <string name="text_invite_member_70798d4" formatted="false">"邀請成員"</string>
-    <string name="text_invite_to_a_conversation_e66d6f9" formatted="false">"邀請加入頻道"</string>
     <string name="text_issued_credentials_0417e9e" formatted="false">"已簽發憑證"</string>
     <string name="text_it_stays_in_this_unlocked_session_until_saved_or_locked_24805d7" formatted="false">"草稿會在本次解鎖期間保留，鎖定時清除。"</string>
     <string name="text_it_will_be_trusted_to_identify_websites_for_your_selected_passwor_1858444" formatted="false">"將信任它為所選密碼識別當前網站。"</string>
@@ -1363,7 +1303,6 @@
     <string name="text_join_an_existing_account_cc7175b" formatted="false">"加入現有帳號"</string>
     <string name="text_join_an_existing_wallet_88a36c6" formatted="false">"加入已有錢包"</string>
     <string name="text_join_conversation_2b8512c" formatted="false">"加入頻道"</string>
-    <string name="text_join_with_an_invitation_d50f262" formatted="false">"使用邀請加入"</string>
     <string name="text_joined_at_key_epoch_0f80f11" formatted="false">"加入時的金鑰代次 "</string>
     <string name="text_keep_an_authorized_device_you_can_unlock_recovering_a_login_alone_11b8c07" formatted="false">"請保留可解鎖的授權裝置。關閉此策略後，僅找回登入身份無法恢復加密內容。"</string>
     <string name="text_keep_an_authorized_device_you_can_unlock_recovering_your_login_al_88630e3" formatted="false">"請保留一臺可以解鎖的授權裝置。僅恢復登入身份不能恢復加密內容。"</string>
@@ -1400,8 +1339,6 @@
     <string name="text_last_successful_sync_de178f0" formatted="false">"最近一次成功同步"</string>
     <string name="text_last_verified_92b1841" formatted="false">"上次核驗 · "</string>
     <string name="text_last_verified_name_921b2a4" formatted="false">"上次核驗的名稱"</string>
-    <string name="text_last_verified_unread_count_9ef32ef" formatted="false">"上次核驗的未讀數："</string>
-    <string name="text_launcher_badges_38c041f" formatted="false">"桌面角標"</string>
     <string name="text_leave_conversation_fc5eb24" formatted="false">"退出頻道"</string>
     <string name="text_leave_empty_to_keep_existing_value_d1cba32" formatted="false">"留空以保留現有內容"</string>
     <string name="text_leave_file_library_behind_d01a572" formatted="false">"將檔案庫留在舊裝置"</string>
@@ -1451,11 +1388,7 @@
     <string name="text_manage_personal_or_shared_assets_with_the_wallet_s_approval_and_d_851a18f" formatted="false">"按錢包的批准及裝置協籤規則，管理個人或共同資產。"</string>
     <string name="text_manage_this_subscription_in_the_apple_account_that_purchased_it_d_7deb40b" formatted="false">"請在購買此訂閱的 Apple 賬號中管理訂閱，刪除 dMsg 不會取消續訂。"</string>
     <string name="text_managed_by_dmsg_35b3681" formatted="false">"dMsg 管理"</string>
-    <string name="text_mark_all_reminders_read_9114c6d" formatted="false">"將全部提醒標為已讀？"</string>
     <string name="text_mark_as_read_008b048" formatted="false">"標記為已讀"</string>
-    <string name="text_mark_read_20bb0ec" formatted="false">"標為已讀"</string>
-    <string name="text_mark_reminder_read_004f9f9" formatted="false">"將提醒標為已讀"</string>
-    <string name="text_mark_reminders_for_all_accounts_as_read_681d591" formatted="false">"將所有帳戶的提醒標為已讀"</string>
     <string name="text_mark_unread_b10bd76" formatted="false">"標示為未讀"</string>
     <string name="text_maximum_fee_789f0df" formatted="false">"費用上限"</string>
     <string name="text_maximum_per_file_5718825" formatted="false">"單檔案上限 · "</string>
@@ -1472,11 +1405,9 @@
     <string name="text_membership_and_subscription_source_58d228f" formatted="false">"會員及訂閱來源"</string>
     <string name="text_membership_change_recorded_sending_is_paused_until_the_new_conver_ce3b7ac" formatted="false">"已記錄成員變更，新的頻道金鑰啟用前暫停傳送。"</string>
     <string name="text_membership_ff9b3ff" formatted="false">"會員"</string>
-    <string name="text_membership_status_is_unavailable_d38f278" formatted="false">"會員狀態尚不可用"</string>
     <string name="text_merge_individual_fields_5404741" formatted="false">"逐欄位合併"</string>
     <string name="text_message_373be16" formatted="false">"訊息"</string>
     <string name="text_message_attachment_5c83cad" formatted="false">"訊息附件"</string>
-    <string name="text_message_body_unavailable_6b03555" formatted="false">"正文不可用"</string>
     <string name="text_message_settings_1a28455" formatted="false">"訊息設定"</string>
     <string name="text_message_text_to_disclose_376773f" formatted="false">"將披露的訊息文字"</string>
     <string name="text_message_withdrawn_c19a5e2" formatted="false">"訊息已撤回"</string>
@@ -1498,12 +1429,10 @@
     <string name="text_move_selected_items_6d7db23" formatted="false">"移動所選專案"</string>
     <string name="text_move_this_item_to_trash_2a04c82" formatted="false">"將此條目移到回收站？"</string>
     <string name="text_move_to_folder_1c1670d" formatted="false">"移動到資料夾"</string>
-    <string name="text_move_to_inbox_3b770ba" formatted="false">"移回收件箱"</string>
     <string name="text_move_to_local_trash_d27df84" formatted="false">"移到本機回收站？"</string>
     <string name="text_move_to_trash_79243d8" formatted="false">"移到回收站？"</string>
     <string name="text_move_to_trash_c4056f9" formatted="false">"移到回收站"</string>
     <string name="text_moved_db6e264" formatted="false">"已遷移"</string>
-    <string name="text_multisig_wallet_slots_50467bd" formatted="false">"多簽錢包名額"</string>
     <string name="text_multisig_wallets_451404c" formatted="false">"多簽錢包"</string>
     <string name="text_mute_notifications_005e602" formatted="false">"靜音通知"</string>
     <string name="text_muted_8d0508d" formatted="false">"已靜音"</string>
@@ -1515,7 +1444,6 @@
     <string name="text_needs_action_0368a31" formatted="false">"待處理"</string>
     <string name="text_needs_attention_f50f34d" formatted="false">"待處理"</string>
     <string name="text_new_426a93d" formatted="false">"新"</string>
-    <string name="text_new_5a5d1d1" formatted="false">"新建"</string>
     <string name="text_new_address_d88a217" formatted="false">"新地址"</string>
     <string name="text_new_collection_link_c94a6dc" formatted="false">"新建收取連結"</string>
     <string name="text_new_controller_4d1faa5" formatted="false">"新建控制器"</string>
@@ -1548,14 +1476,12 @@
     <string name="text_no_dependencies_recorded_on_this_device_614b62c" formatted="false">"此裝置尚未記錄依賴。"</string>
     <string name="text_no_device_grants_2e01884" formatted="false">"暫無裝置授權"</string>
     <string name="text_no_device_pin_fallback_changing_enrolled_biometrics_may_invalidat_196305d" formatted="false">"不能回退到裝置 PIN，變更已登記生物特徵可能使鑰匙失效。"</string>
-    <string name="text_no_drafts_46c70ab" formatted="false">"沒有草稿"</string>
     <string name="text_no_fields_selected_6b0570a" formatted="false">"未選擇欄位"</string>
     <string name="text_no_findings_from_this_device_s_checks_c1564e4" formatted="false">"此裝置的檢查沒有發現問題。"</string>
     <string name="text_no_handovers_on_this_device_a165d2c" formatted="false">"本機沒有裝置替換任務"</string>
     <string name="text_no_hidden_conversations_1471673" formatted="false">"沒有隱藏的頻道"</string>
     <string name="text_no_item_attachments_343bf1e" formatted="false">"條目暫無附件"</string>
     <string name="text_no_known_accounts_yet_paste_the_full_id_instead_454f324" formatted="false">"還沒有已知賬號，可以貼上完整 ID。"</string>
-    <string name="text_no_letters_here_edd0b41" formatted="false">"這裡還沒有信件"</string>
     <string name="text_no_local_registered_approval_key_2f482d1" formatted="false">"本機沒有已登記的批准鑰匙"</string>
     <string name="text_no_matching_backups_575e7e5" formatted="false">"沒有匹配的備份"</string>
     <string name="text_no_matching_files_2fc3030" formatted="false">"沒有匹配的檔案"</string>
@@ -1568,13 +1494,9 @@
     <string name="text_no_products_are_available_yet_9e7f4a4" formatted="false">"暫無可購買的商品。"</string>
     <string name="text_no_publication_has_started_the_source_file_remains_846f4e3" formatted="false">"尚未開始釋出，來原始檔保留。"</string>
     <string name="text_no_readable_qr_code_was_found_try_a_clearer_image_or_paste_its_te_88baa89" formatted="false">"未找到可識別的二維碼，請換用更清晰的圖片或貼上文字。"</string>
-    <string name="text_no_readable_qr_code_was_found_try_a_clearer_image_or_paste_the_te_e94a6e7" formatted="false">"未找到可識別的二維碼，請換用更清晰的圖片或貼上文字。"</string>
     <string name="text_no_recent_use_observed_on_this_device_21ea584" formatted="false">"此裝置近期未觀察到使用記錄"</string>
-    <string name="text_no_recipient_4b720be" formatted="false">"尚未填寫收件人"</string>
-    <string name="text_no_reminders_yet_13d6558" formatted="false">"暫無提醒"</string>
     <string name="text_no_reports_22f7dd6" formatted="false">"暫無檢舉"</string>
     <string name="text_no_saved_accounts_f8486b6" formatted="false">"沒有已儲存的賬號"</string>
-    <string name="text_no_selected_login_matches_this_website_update_your_selected_copie_9eaf25d" formatted="false">"沒有已選登入條目與此網站匹配，請在 dMsg 中更新所選副本。"</string>
     <string name="text_no_shared_items_waiting_0f756a2" formatted="false">"沒有待接收的分享內容"</string>
     <string name="text_no_snapshot_3189948" formatted="false">"沒有快照"</string>
     <string name="text_no_snapshots_on_this_device_1710ceb" formatted="false">"此裝置尚無快照"</string>
@@ -1582,7 +1504,6 @@
     <string name="text_none_2d00776" formatted="false">"無"</string>
     <string name="text_not_allowed_48efbe6" formatted="false">"未允許"</string>
     <string name="text_not_configured_7f1e4ed" formatted="false">"尚未配置"</string>
-    <string name="text_not_delivered_0a57029" formatted="false">"未送達"</string>
     <string name="text_not_enabled_66c94ff" formatted="false">"未開啟"</string>
     <string name="text_not_recorded_f28a3d3" formatted="false">"尚無記錄"</string>
     <string name="text_not_verified_e9586ea" formatted="false">"尚未核驗"</string>
@@ -1611,7 +1532,6 @@
     <string name="text_on_chain_recovery_is_off_by_default_for_new_accounts_configure_it_ebbc51d" formatted="false">"新賬號預設關閉鏈上恢復。請在管理員授權裝置仍可解鎖時配置。"</string>
     <string name="text_on_chain_recovery_policy_2a130d0" formatted="false">"鏈上恢復政策"</string>
     <string name="text_on_the_old_device_open_devices_replace_a_device_review_a_request_c03fa26" formatted="false">"在舊裝置開啟「裝置 → 替換裝置 → 核對請求」，掃描或貼上此請求並確認本機裝置 ID。"</string>
-    <string name="text_on_this_device_4541a6f" formatted="false">"本機"</string>
     <string name="text_on_this_device_6032118" formatted="false">"本機"</string>
     <string name="text_one_name_per_line_up_to_50_each_gets_an_independent_link_only_you_74cfa46" formatted="false">"每行一個名字，最多 50 個。每人使用獨立連結，名字只有你可見。"</string>
     <string name="text_one_time_code_c7b1bc6" formatted="false">"TOTP / 2FA"</string>
@@ -1624,7 +1544,6 @@
     <string name="text_only_the_digest_is_being_reviewed_the_original_file_has_not_been_241cfe0" formatted="false">"本次僅核對摘要，尚未在此核驗原檔案。"</string>
     <string name="text_only_the_file_library_moves_here_device_identities_private_signin_033e3f0" formatted="false">"此處僅傳輸檔案庫；裝置身份、私有簽名鑰匙、信件傳送記錄和未同步的密庫改動不會隨之搬遷。"</string>
     <string name="text_only_the_owner_administrators_and_publishers_can_send_messages_6811c29" formatted="false">"只有所有者、管理員和釋出者可以傳送訊息。"</string>
-    <string name="text_only_the_pending_encrypted_copy_is_removed_its_source_and_any_fil_550e351" formatted="false">"只刪除待匯入的加密副本，保留來源及已匯入檔案庫的檔案。"</string>
     <string name="text_only_this_account_can_accept_the_invitation_it_may_read_the_curre_7898d3d" formatted="false">"只有這個賬號能接受邀請；對方可閱讀當前金鑰代次，包括該代次中更早的訊息，更早代次需要另外授權。"</string>
     <string name="text_only_this_exact_finding_and_revision_is_hidden_on_this_device_fut_e8c95f1" formatted="false">"僅在本機隱藏此次觀察和對應版本，後續變化仍會接受檢查。這不會修復憑據。"</string>
     <string name="text_only_this_undecided_request_will_be_cancelled_completed_deliverie_0d19134" formatted="false">"僅取消此未決定的請求，已完成的交付不會撤回。"</string>
@@ -1633,17 +1552,14 @@
     <string name="text_open_dmsg_account_system_integrations_to_authorize_file_access_fo_20a1082" formatted="false">"請開啟 dMsg → 帳戶 → 系統整合，授權五分鐘檔案訪問。"</string>
     <string name="text_open_dmsg_copies_206a0b9" formatted="false">"開啟 dMsg 副本"</string>
     <string name="text_open_for_c0595c0" formatted="false">"開放時長"</string>
-    <string name="text_open_in_another_app_d703f04" formatted="false">"使用其他應用開啟"</string>
     <string name="text_open_invitation_in_browser_ca2e70a" formatted="false">"在瀏覽器開啟邀請"</string>
     <string name="text_open_item_37482aa" formatted="false">"檢視事項"</string>
     <string name="text_open_local_details_ccd7b04" formatted="false">"檢視本機檔案"</string>
     <string name="text_open_notification_settings_aa6d826" formatted="false">"開啟通知設定"</string>
-    <string name="text_open_original_approval_2607721" formatted="false">"開啟原審批記錄"</string>
     <string name="text_open_prepared_snapshot_4dea4bc" formatted="false">"開啟已準備的快照"</string>
     <string name="text_open_reminder_9f594be" formatted="false">"開啟提醒"</string>
     <string name="text_open_secret_6ca0516" formatted="false">"開啟秘密條目"</string>
     <string name="text_open_settings_214dbbf" formatted="false">"打開設定"</string>
-    <string name="text_open_tasks_and_business_records_remain_605e91e" formatted="false">"保留未完成事項及業務記錄。"</string>
     <string name="text_open_the_last_selected_account_s_workspace_from_your_home_screen_843a87d" formatted="false">"從主屏開啟上次選擇的賬號工作區，解鎖與審批仍需在 dMsg 內操作。"</string>
     <string name="text_open_website_2c9debd" formatted="false">"開啟網站"</string>
     <string name="text_opening_reminder_f921daf" formatted="false">"正在開啟提醒…"</string>
@@ -1667,7 +1583,6 @@
     <string name="text_password_protected_21484fe" formatted="false">"密碼保護"</string>
     <string name="text_password_protected_7587e45" formatted="false">"密碼保護"</string>
     <string name="text_paste_an_image_ee42335" formatted="false">"貼上圖片"</string>
-    <string name="text_paste_desktop_invitation_ebe35cc" formatted="false">"貼上桌面端邀請"</string>
     <string name="text_paste_invitation_0989300" formatted="false">"貼上邀請"</string>
     <string name="text_paste_secret_package_link_64af151" formatted="false">"貼上秘密包連結"</string>
     <string name="text_pause_15_min_157680c" formatted="false">"暫停 15 分鐘"</string>
@@ -1693,14 +1608,11 @@
     <string name="text_photos_and_videos_d968b5a" formatted="false">"照片和影片"</string>
     <string name="text_pinned_shortcuts_7185837" formatted="false">"固定快捷方式"</string>
     <string name="text_plan_and_usage_acf1a9a" formatted="false">"套餐與用量"</string>
-    <string name="text_plan_benefits_4ba263e" formatted="false">"套餐權益"</string>
     <string name="text_plan_default_023d514" formatted="false">"套餐預設"</string>
-    <string name="text_plan_fc68459" formatted="false">"會員"</string>
     <string name="text_policy_changed_9d62739" formatted="false">"策略已變更"</string>
     <string name="text_policy_delay_0fcad36" formatted="false">"策略延時："</string>
     <string name="text_policy_points_to_an_unavailable_field_7a10395" formatted="false">"策略引用了不可用的欄位"</string>
     <string name="text_preparation_did_not_return_a_confirmed_result_check_the_saved_sna_01a2b53" formatted="false">"準備結果尚未確認，請先檢查已儲存的快照，再決定是否另建快照。"</string>
-    <string name="text_prepare_selected_snapshot_0238ec6" formatted="false">"準備所選快照"</string>
     <string name="text_prepared_on_this_device_e536d43" formatted="false">"已在此裝置準備"</string>
     <string name="text_preparing_c7019a3" formatted="false">"正在準備…"</string>
     <string name="text_preview_68dd3b5" formatted="false">"預覽"</string>
@@ -1708,8 +1620,6 @@
     <string name="text_preview_package_7f98c9f" formatted="false">"預覽包內容"</string>
     <string name="text_preview_read_at_53f938c" formatted="false">"預覽讀取時間"</string>
     <string name="text_preview_secret_package_8cea531" formatted="false">"預覽秘密包"</string>
-    <string name="text_preview_shared_image_c1b8c69" formatted="false">"預覽分享圖片"</string>
-    <string name="text_preview_shared_text_e851a01" formatted="false">"預覽分享文字"</string>
     <string name="text_preview_transfer_4baa969" formatted="false">"預覽轉帳"</string>
     <string name="text_preview_up_to_128_kib_87caec2" formatted="false">"預覽 · 最多 128 KiB"</string>
     <string name="text_preview_verified_contents_49f2c13" formatted="false">"預覽已驗證內容"</string>
@@ -1762,7 +1672,6 @@
     <string name="text_read_the_published_policy_3b84e0d" formatted="false">"閱讀已發布的政策"</string>
     <string name="text_read_the_request_from_the_new_device_then_compare_and_type_its_co_b5449b1" formatted="false">"讀取新裝置上的請求，再核對並輸入其完整裝置 ID。"</string>
     <string name="text_readable_key_epochs_on_this_device_2c98a15" formatted="false">"本機可讀取的金鑰代次 · "</string>
-    <string name="text_reading_vault_e577709" formatted="false">"正在讀取保險庫…"</string>
     <string name="text_ready_380c7f1" formatted="false">"可進行"</string>
     <string name="text_ready_to_execute_19eeb90" formatted="false">"可以執行"</string>
     <string name="text_ready_to_publish_4f565e8" formatted="false">"待發布"</string>
@@ -1773,7 +1682,6 @@
     <string name="text_receiving_addresses_3fc4d1e" formatted="false">"收款地址"</string>
     <string name="text_receiving_device_id_2b4bb35" formatted="false">"接收裝置 ID"</string>
     <string name="text_receiving_policy_7270844" formatted="false">"收信規則"</string>
-    <string name="text_recent_3afe2bb" formatted="false">"近期"</string>
     <string name="text_recent_723c894" formatted="false">"最近修改"</string>
     <string name="text_recipient_account_id_99c767d" formatted="false">"收件人帳號 ID"</string>
     <string name="text_recipient_address_f218971" formatted="false">"收款地址"</string>
@@ -1858,7 +1766,6 @@
     <string name="text_reply_to_4ac60e6" formatted="false">"回覆 #"</string>
     <string name="text_report_account_e84056e" formatted="false">"舉報賬號"</string>
     <string name="text_report_content_c9655b3" formatted="false">"舉報內容"</string>
-    <string name="text_report_letter_0730024" formatted="false">"舉報信件"</string>
     <string name="text_report_message_9354138" formatted="false">"舉報訊息"</string>
     <string name="text_report_review_644e7fd" formatted="false">"核對舉報"</string>
     <string name="text_request_8ce9f87" formatted="false">"請求："</string>
@@ -1866,7 +1773,6 @@
     <string name="text_request_account_recovery_c8c08bd" formatted="false">"申請帳號恢復"</string>
     <string name="text_request_id_3182520" formatted="false">"請求 ID"</string>
     <string name="text_request_recovery_9ec2322" formatted="false">"申請恢復"</string>
-    <string name="text_request_state_e7453d3" formatted="false">"請求狀態"</string>
     <string name="text_requested_at_878a0ba" formatted="false">"申請時間"</string>
     <string name="text_requesting_app_c06bb1c" formatted="false">"請求應用"</string>
     <string name="text_require_hardware_approval_cdb4c98" formatted="false">"要求硬體批准"</string>
@@ -1882,7 +1788,6 @@
     <string name="text_restore_b04c493" formatted="false">"恢復"</string>
     <string name="text_restore_c7c5c0e" formatted="false">"恢復 · "</string>
     <string name="text_restore_destination_431edf6" formatted="false">"恢復位置"</string>
-    <string name="text_restore_into_9068fec" formatted="false">"恢復到 · "</string>
     <string name="text_restore_item_1f6ceaa" formatted="false">"恢復條目"</string>
     <string name="text_restore_paused_2b71ae2" formatted="false">"恢復暫緩 · "</string>
     <string name="text_restore_purchases_396c523" formatted="false">"恢復購買"</string>
@@ -1908,9 +1813,7 @@
     <string name="text_retry_original_creation_bc1e0df" formatted="false">"重試原建立"</string>
     <string name="text_retry_original_encrypted_blocks_8091317" formatted="false">"重試原密文分塊"</string>
     <string name="text_retry_original_import_c3a9967" formatted="false">"重試原匯入"</string>
-    <string name="text_retry_original_import_request_8c64bea" formatted="false">"重試原匯入請求"</string>
     <string name="text_retry_original_invitation_2751ed3" formatted="false">"重試原邀請"</string>
-    <string name="text_retry_original_letter_5a838c3" formatted="false">"重試原來信"</string>
     <string name="text_retry_original_message_695da75" formatted="false">"重試原訊息"</string>
     <string name="text_retry_original_report_4bb9eaa" formatted="false">"重試原報告"</string>
     <string name="text_retry_preview_8e414a8" formatted="false">"重新預覽"</string>
@@ -1940,7 +1843,6 @@
     <string name="text_review_field_and_dependencies_e933729" formatted="false">"檢查欄位與依賴"</string>
     <string name="text_review_invitation_0f9ebe4" formatted="false">"核對邀請"</string>
     <string name="text_review_joining_wallet_e505988" formatted="false">"審查加入錢包"</string>
-    <string name="text_review_key_enrollment_4a53b87" formatted="false">"審閱鑰匙登記"</string>
     <string name="text_review_key_registration_0ac05aa" formatted="false">"審閱鑰匙註冊"</string>
     <string name="text_review_local_finding_12ab7c6" formatted="false">"檢查本機發現"</string>
     <string name="text_review_old_snapshots_and_revoke_remaining_links_where_appropriate_be54df2" formatted="false">"核對舊快照，並按需要撤銷仍有效的連結。"</string>
@@ -1949,7 +1851,6 @@
     <string name="text_review_permissions_7194a14" formatted="false">"審查權限"</string>
     <string name="text_review_policy_changes_2336066" formatted="false">"核對政策變更"</string>
     <string name="text_review_price_and_terms_73f2eb8" formatted="false">"檢視價格與條款"</string>
-    <string name="text_review_publication_or_resume_c40fa98" formatted="false">"審閱發布或繼續任務"</string>
     <string name="text_review_rejection_cd501eb" formatted="false">"審查拒絕"</string>
     <string name="text_review_removing_this_login_7a4b004" formatted="false">"核對移除登入身份"</string>
     <string name="text_review_replacement_686825b" formatted="false">"核對裝置替換"</string>
@@ -1963,11 +1864,9 @@
     <string name="text_review_revoking_old_device_b2d8c39" formatted="false">"審閱撤銷舊裝置"</string>
     <string name="text_review_revoking_this_device_6fa4e7e" formatted="false">"核對撤銷此裝置"</string>
     <string name="text_review_saved_report_be7834f" formatted="false">"核對已儲存舉報"</string>
-    <string name="text_review_selected_import_1457454" formatted="false">"審閱所選匯入內容"</string>
     <string name="text_review_sending_a1b3596" formatted="false">"審閱傳送"</string>
     <string name="text_review_sync_conflicts_7186d41" formatted="false">"處理同步衝突"</string>
     <string name="text_review_the_agent_s_authorization_on_its_originating_device_ff23dac" formatted="false">"請在 Agent 的來源裝置上檢查其授權。"</string>
-    <string name="text_review_the_complete_request_9d9ec00" formatted="false">"核對完整請求"</string>
     <string name="text_review_the_current_key_and_renew_its_ssh_binding_on_the_originati_8279efe" formatted="false">"在原裝置核對當前金鑰並更新 SSH 繫結。"</string>
     <string name="text_review_the_report_before_sending_no_vault_entries_messages_or_log_299c6b0" formatted="false">"傳送前請核對報告。不會自動附上秘密條目、訊息或日誌。"</string>
     <string name="text_review_the_snapshot_s_recipients_and_expiry_77c7920" formatted="false">"檢查快照的接收者和到期時間。"</string>
@@ -2006,7 +1905,6 @@
     <string name="text_role_b9e0249" formatted="false">"角色"</string>
     <string name="text_rotation_checklists_6fca54f" formatted="false">"輪換清單"</string>
     <string name="text_s_4b54bb0" formatted="false">" 秒"</string>
-    <string name="text_save_a_copy_outside_dmsg_244f27e" formatted="false">"另存副本到 dMsg 外"</string>
     <string name="text_save_an_encrypted_cloud_copy_of_this_immutable_version_your_local_3f2e4a7" formatted="false">"為這個不可變版本儲存加密雲副本，本機副本保留。"</string>
     <string name="text_save_an_encrypted_cloud_copy_of_this_version_your_local_copy_stay_b3a0064" formatted="false">"為此版本儲存加密雲副本，本機副本保留。"</string>
     <string name="text_save_ec8e6d5" formatted="false">"儲存"</string>
@@ -2040,13 +1938,10 @@
     <string name="text_scopes_b1c46da" formatted="false">"範圍"</string>
     <string name="text_scopes_one_per_line_20c88cb" formatted="false">"範圍，每行一個"</string>
     <string name="text_screenshots_9699c0f" formatted="false">"截圖"</string>
-    <string name="text_search_05fdb9c" formatted="false">"搜尋"</string>
     <string name="text_search_files_notes_and_tags_9013c74" formatted="false">"搜尋檔案、備註與標籤"</string>
-    <string name="text_search_letters_1249ccd" formatted="false">"搜尋信件"</string>
     <string name="text_search_messages_and_attachments_ff5cf7f" formatted="false">"搜尋訊息與附件"</string>
     <string name="text_search_messages_ee3eb59" formatted="false">"搜尋訊息"</string>
     <string name="text_search_name_or_path_55a6b79" formatted="false">"搜尋名稱或路徑"</string>
-    <string name="text_search_selected_logins_048697e" formatted="false">"搜尋所選登入條目"</string>
     <string name="text_search_time_zones_e44910f" formatted="false">"搜尋時區"</string>
     <string name="text_search_vault_f6e42b2" formatted="false">"搜尋保險庫"</string>
     <string name="text_secret_access_ed712f0" formatted="false">"秘密訪問"</string>
@@ -2059,7 +1954,6 @@
     <string name="text_select_fields_to_import_97581a6" formatted="false">"選擇要匯入的欄位"</string>
     <string name="text_select_fields_to_share_290fe99" formatted="false">"選擇要分享的欄位"</string>
     <string name="text_select_files_8b87cc5" formatted="false">"選擇檔案"</string>
-    <string name="text_select_login_items_7c700bc" formatted="false">"選擇登入項"</string>
     <string name="text_select_non_duplicates_c01238f" formatted="false">"選取非重複項目"</string>
     <string name="text_select_this_key_78ccea8" formatted="false">"選擇此鑰匙"</string>
     <string name="text_select_up_to_1_000_records_per_import_9a20398" formatted="false">"每次最多匯入 1,000 筆記錄。"</string>
@@ -2087,9 +1981,7 @@
     <string name="text_sender_account_e9f6961" formatted="false">"傳送者帳號"</string>
     <string name="text_sender_names_and_notes_are_unverified_file_contents_download_only_01b7ba6" formatted="false">"傳送者的名字和留言未經核驗。只有選擇“儲存到檔案庫”後才下載檔案正文。"</string>
     <string name="text_sender_unverified_2d47891" formatted="false">"傳送者（未核驗） · "</string>
-    <string name="text_sending_history_is_saved_on_this_device_older_records_may_not_con_b7b9992" formatted="false">"傳送記錄儲存在本機，早期記錄可能沒有正文或時間。"</string>
     <string name="text_sent_a16d792" formatted="false">"已傳送"</string>
-    <string name="text_sent_baf7943" formatted="false">"已傳送"</string>
     <string name="text_separate_with_commas_up_to_20_tags_11cf2a5" formatted="false">"以逗號分隔，最多 20 個標籤。"</string>
     <string name="text_server_9770cd5" formatted="false">"伺服器"</string>
     <string name="text_service_deletion_status_16da4e6" formatted="false">"服務刪除狀態"</string>
@@ -2099,10 +1991,7 @@
     <string name="text_set_aside_and_start_a_new_device_1e89498" formatted="false">"隔離副本並啟用新裝置"</string>
     <string name="text_settings_8d4d0d8" formatted="false">"設定"</string>
     <string name="text_settled_bf4fec2" formatted="false">"已結算"</string>
-    <string name="text_share_a_copy_4b1b25d" formatted="false">"分享副本？"</string>
     <string name="text_share_a_secret_snapshot_7502b61" formatted="false">"分享秘密快照"</string>
-    <string name="text_share_a_verified_copy_e22c532" formatted="false">"提供已驗證副本？"</string>
-    <string name="text_share_a_verified_copy_fc77423" formatted="false">"分享已驗證副本"</string>
     <string name="text_share_by_link_05aafef" formatted="false">"透過連結分享"</string>
     <string name="text_share_invitation_c716745" formatted="false">"分享邀請"</string>
     <string name="text_share_link_b335ffa" formatted="false">"分享連結"</string>
@@ -2113,7 +2002,6 @@
     <string name="text_share_signature_packet_5b2b8a4" formatted="false">"分享協籤包"</string>
     <string name="text_shared_copies_leave_dmsg_s_protection_and_cannot_be_recalled_84ddf5e" formatted="false">"分享的副本會離開 dMsg 的保護範圍，無法撤回。"</string>
     <string name="text_shared_files_b3cfe3a" formatted="false">"已分享檔案"</string>
-    <string name="text_shared_image_preview_a2021ea" formatted="false">"分享圖片預覽"</string>
     <string name="text_shared_items_are_waiting_unlock_an_account_to_review_and_import_t_713dc4a" formatted="false">"有分享內容等待處理，請解鎖賬號後核對並匯入。"</string>
     <string name="text_shared_items_wait_in_an_independently_encrypted_copy_on_this_devi_ac0b59d" formatted="false">"分享內容會先儲存在本機獨立加密副本中。請確認賬號和資料夾後再匯入；接收分享不會傳送訊息或批准請求。"</string>
     <string name="text_shared_snapshots_08679a9" formatted="false">"已分享的快照"</string>
@@ -2129,7 +2017,6 @@
     <string name="text_show_my_public_profile_21b825f" formatted="false">"顯示我的公開資料"</string>
     <string name="text_show_saved_invitation_12e2d3b" formatted="false">"檢視已儲存邀請"</string>
     <string name="text_show_share_link_fb39fbb" formatted="false">"顯示分享連結"</string>
-    <string name="text_showing_the_first_128_kib_the_complete_file_was_verified_export_t_fec615a" formatted="false">"當前展示前 128 KiB，完整檔案已驗證。可匯出以檢視剩餘內容。"</string>
     <string name="text_showing_the_last_verified_copy_616cefe" formatted="false">"正在顯示上次驗證的副本。"</string>
     <string name="text_sign_a_document_or_action_6db21d5" formatted="false">"簽署文件或操作"</string>
     <string name="text_sign_in_again_to_continue_6feacbb" formatted="false">"請重新登入後繼續。"</string>
@@ -2159,7 +2046,6 @@
     <string name="text_some_wallets_still_need_their_own_approvals_check_those_wallets_t_4fa3689" formatted="false">"部分錢包仍需各自批准，請檢查對應錢包後再次執行此步驟。"</string>
     <string name="text_sound_29e55cd" formatted="false">"聲音"</string>
     <string name="text_source_address_b68a3f4" formatted="false">"來源地址"</string>
-    <string name="text_source_device_abc1e1a" formatted="false">"來源裝置 · "</string>
     <string name="text_source_fcdba0f" formatted="false">"來源"</string>
     <string name="text_source_limit_64_mib_archive_attachments_passkeys_and_history_are_7b86dbc" formatted="false">"原始檔上限為 64 MiB；此入口不匯入歸檔附件、Passkey 或歷史版本。"</string>
     <string name="text_spam_afdcb81" formatted="false">"垃圾資訊"</string>
@@ -2245,11 +2131,9 @@
     <string name="text_the_control_log_is_not_available_yet_refresh_before_changing_memb_d1e7415" formatted="false">"尚無已核驗的控制記錄，請重新整理後管理成員。"</string>
     <string name="text_the_copied_workspace_stays_on_this_device_for_later_import_or_rev_2d360d1" formatted="false">"複製的工作區會保留在本機，以供之後匯入或核對。不會撤銷任何遠端裝置。"</string>
     <string name="text_the_core_verifies_that_the_copy_can_authorize_this_replacement_de_a241c36" formatted="false">"核心會核驗該副本能否授權替換，裝置繫結鑰匙不可複製或替代。"</string>
-    <string name="text_the_destination_or_app_you_choose_can_keep_this_copy_dmsg_cannot_dfc6feb" formatted="false">"所選位置或應用可保留此副本，dMsg 無法收回。"</string>
     <string name="text_the_encrypted_workspace_could_not_be_opened_on_this_device_871676c" formatted="false">"無法在此裝置上開啟加密工作區。"</string>
     <string name="text_the_export_is_waiting_for_your_approval_after_approval_return_her_317b84d" formatted="false">"匯出正在等待你的批准。批准後返回此頁，傳送已核對的檔案庫。"</string>
     <string name="text_the_file_exceeds_this_action_s_size_limit_or_the_device_is_low_on_c3694f1" formatted="false">"檔案超過此操作的大小上限，或裝置儲存空間不足。"</string>
-    <string name="text_the_file_is_encrypted_into_this_account_s_local_library_this_does_e6007cb" formatted="false">"檔案將加密儲存到此賬號的本機檔案庫，不會因此上傳到雲端。"</string>
     <string name="text_the_foreground_queue_runs_while_dmsg_is_open_and_unlocked_explici_a1289c4" formatted="false">"前臺佇列在應用解鎖並開啟時執行。主動選擇的後臺密文傳輸可獨立繼續，結束後須回前臺驗證。"</string>
     <string name="text_the_full_link_is_unavailable_on_this_device_synchronize_the_accou_c700370" formatted="false">"本機無法讀取完整連結，請同步賬號並重新整理列表。"</string>
     <string name="text_the_invitation_is_invalid_0374805" formatted="false">"邀請無效。"</string>
@@ -2281,7 +2165,6 @@
     <string name="text_the_reviewed_maximum_fee_remains_fixed_this_does_not_execute_the_3bcde84" formatted="false">"本次核對的手續費上限保持不變，此操作不會執行轉賬。"</string>
     <string name="text_the_saved_profile_changed_your_draft_is_kept_reload_the_saved_pro_22fbc85" formatted="false">"已儲存資料發生變化。你的草稿會保留，請重新讀取已儲存資料並核對後釋出。"</string>
     <string name="text_the_saved_purchase_could_not_be_opened_keep_the_original_google_a_ab68078" formatted="false">"無法開啟已儲存的購買記錄，請保留原 Google 賬號以便恢復。"</string>
-    <string name="text_the_saved_selection_is_cleared_first_so_a_delayed_refresh_cannot_6faffc3" formatted="false">"先清除已儲存的選擇，防止延遲重新整理重新生成副本。保險庫條目仍保留在 dMsg。"</string>
     <string name="text_the_saved_value_will_be_kept_11b9a97" formatted="false">"將保留原有值。"</string>
     <string name="text_the_selected_copies_could_not_be_verified_update_them_in_dmsg_340040e" formatted="false">"無法核驗所選副本，請在 dMsg 中重新更新。"</string>
     <string name="text_the_selected_immutable_version_becomes_current_other_versions_rem_558f51b" formatted="false">"所選不可變版本將設為當前版本，其他版本仍保留在歷史中。"</string>
@@ -2305,7 +2188,6 @@
     <string name="text_this_account_24d133a" formatted="false">"此賬號"</string>
     <string name="text_this_account_is_blocked_on_this_device_26320f6" formatted="false">"此賬號已在本機遮蔽。"</string>
     <string name="text_this_action_requires_a_supported_desktop_client_85a09eb" formatted="false">"此操作需要由支援的桌面客戶端處理。"</string>
-    <string name="text_this_affects_reminders_on_this_device_it_does_not_read_messages_a_3ad1bd5" formatted="false">"這僅影響本機提醒，不會閱讀訊息、批准請求或完成事項。"</string>
     <string name="text_this_android_device_7a65c2a" formatted="false">"這臺 Android 裝置"</string>
     <string name="text_this_backup_is_no_longer_in_the_current_inventory_090f582" formatted="false">"當前雲端目錄中已沒有這個備份。"</string>
     <string name="text_this_cannot_be_undone_the_app_will_ask_for_system_confirmation_an_183ced9" formatted="false">"此操作不可撤銷。提交前將進行系統確認並重新核查這些依賴。"</string>
@@ -2316,7 +2198,6 @@
     <string name="text_this_closes_the_conversation_for_all_members_existing_history_sta_7f4f973" formatted="false">"此操作會對所有成員關閉頻道，既有歷史記錄仍可閱讀，且無法復原。"</string>
     <string name="text_this_cloud_copy_is_downloaded_temporarily_to_create_the_share_it_41b5d50" formatted="false">"將臨時下載此雲端副本用於建立分享，不會加入本機檔案庫。"</string>
     <string name="text_this_controller_can_delegate_any_supported_scope_to_any_audience_ba44588" formatted="false">"此控制者可將任何支援的範圍委託給任何受眾，請審慎核對。"</string>
-    <string name="text_this_creates_a_pending_approval_scanning_or_reviewing_does_not_au_dc3cd70" formatted="false">"此操作只建立待審批請求。掃描或核對不會直接授權裝置。"</string>
     <string name="text_this_creates_a_proposal_it_does_not_replace_the_wallet_s_approval_b19b5c7" formatted="false">"此操作建立登記提案，不會替換錢包批准策略。"</string>
     <string name="text_this_credential_does_not_match_the_installed_app_s_signing_identi_3ab98e0" formatted="false">"此憑據與當前安裝包的簽名身份不匹配。"</string>
     <string name="text_this_decision_is_bound_to_the_exact_request_and_digest_shown_0594140" formatted="false">"此決定繫結顯示的具體請求及摘要。"</string>
@@ -2365,11 +2246,9 @@
     <string name="text_this_reminder_cannot_open_its_original_item_here_f6a992c" formatted="false">"此處無法開啟該提醒的原事項。"</string>
     <string name="text_this_reminder_is_protected_unlock_this_workspace_to_continue_214b997" formatted="false">"此提醒受保護，請先解鎖工作區。"</string>
     <string name="text_this_removes_this_account_s_encrypted_workspace_and_saved_login_f_74b5e96" formatted="false">"這會移除本機此賬號的加密工作區和登入。未同步更改、未備份檔案及本機回收站將丟失，服務賬號和其他裝置會保留。"</string>
-    <string name="text_this_request_alone_does_not_register_a_key_share_it_with_an_autho_d461dfc" formatted="false">"此請求本身不會登記鑰匙，請交給已授權的管理員。"</string>
     <string name="text_this_request_belongs_to_another_account_choose_its_account_before_0b05dcb" formatted="false">"此請求屬於另一個賬號，請先選擇對應賬號再核對。"</string>
     <string name="text_this_request_expired_refresh_before_continuing_04ccc12" formatted="false">"此請求已到期，請重新整理後繼續。"</string>
     <string name="text_this_requests_an_end_to_future_retrieval_saved_copies_remain_usab_4d07816" formatted="false">"此操作請求停止後續取回，已儲存副本仍可使用。結果不明的釋出仍需繼續對賬。"</string>
-    <string name="text_this_sender_can_submit_another_letter_under_your_current_receivin_0910e86" formatted="false">"發件人將可以按你當前的接收規則再次來信。"</string>
     <string name="text_this_shared_attachment_was_removed_97f6cbf" formatted="false">"此共享附件已被移除。"</string>
     <string name="text_this_shared_copy_was_already_received_it_will_not_be_imported_twi_64ed5e3" formatted="false">"此分享副本已接收，不會重複匯入。"</string>
     <string name="text_this_stops_new_download_authorizations_already_downloaded_copies_53695df" formatted="false">"將停止授權新的下載，已下載的副本與進行中的傳輸無法收回。"</string>
@@ -2384,7 +2263,6 @@
     <string name="text_time_zone_0298f23" formatted="false">"時區"</string>
     <string name="text_title_4c18fa6" formatted="false">"標題"</string>
     <string name="text_to_50fd5b7" formatted="false">"收件人"</string>
-    <string name="text_toggle_favorite_5797c90" formatted="false">"切換收藏"</string>
     <string name="text_total_3843d4c" formatted="false">"合計"</string>
     <string name="text_total_9e5ff1f" formatted="false">"合計 · "</string>
     <string name="text_total_limit_reached_e258a80" formatted="false">"已達總量上限"</string>
@@ -2435,7 +2313,6 @@
     <string name="text_unlock_to_view_reminder_2c82137" formatted="false">"解鎖後查看提醒"</string>
     <string name="text_unlock_workspace_ec9cb2a" formatted="false">"解鎖工作區"</string>
     <string name="text_unread_messages_15b52a0" formatted="false">"未讀"</string>
-    <string name="text_unread_reminder_dea8c23" formatted="false">"未讀提醒"</string>
     <string name="text_unrecognized_receiving_policy_b78b92a" formatted="false">"無法識別的接收規則"</string>
     <string name="text_unrestricted_delegation_authority_db589ee" formatted="false">"不受限的委託權限"</string>
     <string name="text_unsaved_changes_stay_in_this_unlocked_session_locking_clears_this_4b22421" formatted="false">"未儲存修改僅留在本次解鎖會話中，鎖定會清除此表單。"</string>
@@ -2454,7 +2331,6 @@
     <string name="text_uploading_8d14635" formatted="false">"正在上傳"</string>
     <string name="text_uploading_encrypted_chunks_8ee869d" formatted="false">"正在上傳加密分塊"</string>
     <string name="text_usage_ec3a2e3" formatted="false">"用量"</string>
-    <string name="text_use_a_compatible_app_to_view_this_file_only_a_verified_copy_will_e253728" formatted="false">"請使用相容的應用檢視此檔案，僅向所選應用提供已驗證的副本。"</string>
     <string name="text_use_a_saved_passkey_or_create_a_new_one_then_review_linking_that_0850b83" formatted="false">"使用已有通行金鑰或建立一個新通行金鑰，然後核對將該身份繫結到此賬號。"</string>
     <string name="text_use_a_title_up_to_512_bytes_instructions_up_to_4096_bytes_and_at_e7daa07" formatted="false">"標題最多 512 位元組，說明最多 4096 位元組，最多 50 個名字，每個最多 256 位元組。"</string>
     <string name="text_use_conflicting_version_dff218a" formatted="false">"採用衝突版本"</string>
@@ -2482,11 +2358,9 @@
     <string name="text_verified_and_complete_494fee7" formatted="false">"已驗證並完成"</string>
     <string name="text_verified_package_e203c4b" formatted="false">"已驗證的包"</string>
     <string name="text_verified_package_fingerprint_c59476c" formatted="false">"已驗證的包指紋"</string>
-    <string name="text_verified_preview_80df961" formatted="false">"已驗證預覽"</string>
     <string name="text_verified_service_term_33c14bd" formatted="false">"已核驗的服務期限"</string>
     <string name="text_verify_and_finish_82a0fce" formatted="false">"驗證並完成"</string>
     <string name="text_verifying_all_contents_32fa18c" formatted="false">"正在驗證完整內容"</string>
-    <string name="text_verifying_and_importing_61b4964" formatted="false">"正在核驗並匯入…"</string>
     <string name="text_verifying_delivery_d2669c3" formatted="false">"正在核驗權益交付"</string>
     <string name="text_verifying_this_installation_3fd71b5" formatted="false">"正在驗證此安裝…"</string>
     <string name="text_verifying_your_first_snapshot_0bfeb80" formatted="false">"正在核驗首輪快照"</string>

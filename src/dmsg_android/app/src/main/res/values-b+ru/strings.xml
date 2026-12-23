@@ -98,9 +98,7 @@
     <string name="contacts_update_pin" formatted="false">"Обновить закреплённую личность"</string>
     <string name="contacts_vcard" formatted="false">"vCard"</string>
     <string name="contacts_vcard_export" formatted="false">"Export vCard (.vcf)"</string>
-    <string name="contacts_vcard_exported" formatted="false">"Copied vCard 4.0 to clipboard."</string>
     <string name="contacts_vcard_import" formatted="false">"Import vCard"</string>
-    <string name="contacts_vcard_import_label" formatted="false">"Paste vCard 3.0 / 4.0 (.vcf) content"</string>
     <string name="contacts_vcard_title" formatted="false">"Import &amp; export vCard 4.0"</string>
     <string name="contacts_verified" formatted="false">"проверено"</string>
     <string name="contacts_verified_oob" formatted="false">"Я проверил этот контакт по другому каналу"</string>
@@ -114,20 +112,16 @@
     <string name="device_content_signing" formatted="false">"Подпись содержимого"</string>
     <string name="dynamic_color" formatted="false">"Динамические цвета"</string>
     <string name="dynamic_color_detail" formatted="false">"Цвета подстраиваются под обои."</string>
-    <string name="email_active_aliases" formatted="false">"Active aliases"</string>
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
     <string name="email_add_domain" formatted="false">"Add custom domain"</string>
     <string name="email_ai_attribution_automated" formatted="false">"Автоматический отправитель"</string>
     <string name="email_ai_attribution_delegated" formatted="false">"Делегированный агент"</string>
     <string name="email_alias_custom" formatted="false">"Custom"</string>
     <string name="email_alias_random" formatted="false">"Случайный"</string>
-    <string name="email_alias_tombstone_hint" formatted="false">"Destroyed aliases are permanently tombstoned so no one can re-register them."</string>
     <string name="email_alias_tombstone_warning" formatted="false">"Destroyed aliases are permanently tombstoned and count toward your annual creation limit."</string>
     <string name="email_allowed_senders" formatted="false">"Allowed sender prefixes"</string>
     <string name="email_and_domains" formatted="false">"Email and domains"</string>
-    <string name="email_annual_creations" formatted="false">"Annual creations"</string>
     <string name="email_archive" formatted="false">"Архивировать"</string>
-    <string name="email_attachment_limit_hint" formatted="false">"Attachments up to 25 MiB inline; larger files use encrypted cloud links."</string>
     <string name="email_batch_delete_confirm_body" formatted="false">"Эти письма из фильтра будут удалены навсегда."</string>
     <string name="email_batch_delete_confirm_title" formatted="true">"Удалить %1$d писем из фильтра?"</string>
     <string name="email_batch_partial" formatted="true">"Обновлено: %1$d · ошибок: %2$d"</string>
@@ -146,7 +140,6 @@
     <string name="email_cloud_link_badge" formatted="false">"Encrypted cloud link"</string>
     <string name="email_cloud_over_100mib" formatted="false">"Файлы больше 100 MiB нельзя отправить по ссылке."</string>
     <string name="email_compose" formatted="false">"Compose"</string>
-    <string name="email_confirm_safety" formatted="false">"Confirm recipient identity warning"</string>
     <string name="email_continue_dns" formatted="false">"Continue to DNS records"</string>
     <string name="email_create_alias" formatted="false">"Create alias"</string>
     <string name="email_custom_domains" formatted="false">"Custom Domains (BYOD)"</string>
@@ -179,7 +172,6 @@
     <string name="email_downgrade_free_notice" formatted="false">"Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses."</string>
     <string name="email_downgrade_paid_notice" formatted="false">"Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending."</string>
     <string name="email_empty_folder" formatted="false">"No emails here"</string>
-    <string name="email_empty_folder_body" formatted="false">"Encrypted dMsg emails and screened external mail appear here."</string>
     <string name="email_empty_trash" formatted="false">"Empty Trash"</string>
     <string name="email_empty_trash_confirm_body" formatted="false">"Навсегда удалить все письма из корзины этого аккаунта?"</string>
     <string name="email_empty_trash_confirm_title" formatted="false">"Empty Trash?"</string>
@@ -204,7 +196,6 @@
     <string name="email_legacy_unrecoverable_title" formatted="false">"Original outgoing body unavailable"</string>
     <string name="email_load_remote_once" formatted="false">"Load remote images once"</string>
     <string name="email_max_recipients" formatted="false">"A single email supports at most 20 recipients."</string>
-    <string name="email_mixed_external_notice" formatted="false">"External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured."</string>
     <string name="email_move_to_inbox" formatted="false">"Move to Inbox"</string>
     <string name="email_new_email" formatted="false">"New Email"</string>
     <string name="email_next" formatted="false">"Следующее письмо"</string>
@@ -217,8 +208,6 @@
     <string name="email_plaintext_group_confirm_action" formatted="false">"Всё равно отправить"</string>
     <string name="email_plaintext_group_confirm_body" formatted="true">"У этих внешних получателей нет ключа PQMail — они получат письмо по обычному SMTP без сквозного шифрования: %1$s"</string>
     <string name="email_plaintext_group_confirm_title" formatted="false">"Отправить незашифрованную копию части получателей?"</string>
-    <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
-    <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
     <string name="email_pqmail_conflict_forget_body" formatted="true">"Ключ шифрования для %1$s неожиданно изменился, что может указывать на подмену. Продолжайте, только если подтвердили это изменение по другому каналу. Действие лишь удалит сохранённый ключ и не отправит письмо."</string>
     <string name="email_pqmail_conflict_forget_title" formatted="false">"Забыть конфликтующий ключ шифрования?"</string>
     <string name="email_pqmail_expired_action" formatted="false">"Забыть ключ и отправить обычно"</string>
@@ -242,7 +231,6 @@
     <string name="email_rich_text" formatted="false">"Форматированный текст"</string>
     <string name="email_rotate_key" formatted="false">"Rotate email key"</string>
     <string name="email_screener" formatted="false">"Screener"</string>
-    <string name="email_screener_allow_add" formatted="false">"Allow and add contact"</string>
     <string name="email_screener_allow_once" formatted="false">"Allow once"</string>
     <string name="email_screener_block" formatted="false">"Заблокировать везде"</string>
     <string name="email_screener_hint" formatted="false">"Messages in Screener do not use your storage quota and expire after 14 days."</string>
@@ -283,7 +271,6 @@
     <string name="email_structured_parts_untrusted" formatted="false">"Недоверенные машиночитаемые данные, отделённые от текста письма. Никогда не дают полномочий."</string>
     <string name="email_subject" formatted="false">"Тема"</string>
     <string name="email_title" formatted="false">"Эл. почта"</string>
-    <string name="email_to_placeholder" formatted="false">"To (@handle, account ID, or email)"</string>
     <string name="email_trash" formatted="false">"Корзина"</string>
     <string name="email_unbind_domain" formatted="false">"Unbind domain"</string>
     <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
@@ -323,8 +310,6 @@
     <string name="keep_remote_mail" formatted="false">"Оставить версию с сервера"</string>
     <string name="language_search" formatted="false">"Найти язык"</string>
     <string name="links_created_progress" formatted="true">"Создано %1$s из %2$s"</string>
-    <string name="local_password" formatted="false">"Локальный пароль"</string>
-    <string name="local_password_length" formatted="false">"Используйте не менее 12 символов."</string>
     <string name="mail_alias_recipients" formatted="false">"Для отправки с приватного псевдонима укажите адрес почты каждого получателя."</string>
     <string name="mail_alias_slots_hint" formatted="false">"Приостановленные псевдонимы тоже учитываются. Уничтожение псевдонима освобождает место и навсегда выводит адрес из обращения."</string>
     <string name="mail_alias_year_full" formatted="false">"Достигнут лимит создания псевдонимов за последние 365 дней. Вы сможете создать новый, когда одно из предыдущих созданий выйдет за этот период. Уничтожение псевдонима не сбрасывает лимит."</string>
@@ -361,7 +346,6 @@
     <string name="mail_reason_handle" formatted="false">"Имя получателя теперь указывает на другой аккаунт. Проверьте получателя и отправьте снова."</string>
     <string name="mail_reason_plan" formatted="false">"Способ доставки этому получателю изменился. Проверьте письмо и отправьте снова."</string>
     <string name="mail_reason_reset" formatted="false">"Получатель сбросил шифрование. Убедитесь, что это тот же человек, и отправьте снова."</string>
-    <string name="mail_recipient_hint" formatted="false">"@имя или эл. почта"</string>
     <string name="mail_recipient_invalid" formatted="false">"Введите корректный адрес электронной почты, @handle или ID аккаунта."</string>
     <string name="mail_recipient_key_missing" formatted="false">"Получатель ещё не опубликовал ключ электронной почты dMsg."</string>
     <string name="mail_recipient_key_stale" formatted="false">"Настройки приёма писем получателя нужно обновить. Попросите его разблокировать dMsg и выполнить синхронизацию, затем повторите отправку этого письма."</string>
@@ -375,7 +359,6 @@
     <string name="mail_sender_required" formatted="false">"Выберите исходящий адрес в поле «Отправитель» или настройте handle, псевдоним либо собственный домен в настройках почты."</string>
     <string name="mail_sent_ok" formatted="false">"Email sent"</string>
     <string name="mail_settle_sent" formatted="false">"Считать отправленным"</string>
-    <string name="mail_show" formatted="false">"Показать"</string>
     <string name="mail_skipped" formatted="false">"Пропущено"</string>
     <string name="mail_smtp" formatted="false">"Входящий SMTP"</string>
     <string name="mail_smtp_pq" formatted="false">"SMTP · PQ TLS"</string>
@@ -536,7 +519,6 @@
     <string name="receive_closed" formatted="false">"Пока приём закрыт, никто не может присылать вам новые письма."</string>
     <string name="receive_free" formatted="false">"Все, кого вы не заблокировали, могут писать вам бесплатно."</string>
     <string name="receive_selected" formatted="false">"Вам могут писать только выбранные аккаунты и люди с действующим приглашением."</string>
-    <string name="repeat_local_password" formatted="false">"Подтвердите локальный пароль"</string>
     <string name="review_anyone_with_the_link" formatted="false">"Любой, у кого есть ссылка"</string>
     <string name="review_anyone_with_the_link_and_password" formatted="false">"Любой, у кого есть ссылка и пароль"</string>
     <string name="review_receiving" formatted="false">"Приём"</string>
@@ -594,7 +576,6 @@
     <string name="text_3_checking_delivery_f91776b" formatted="false">"3 · Проверка предоставления прав"</string>
     <string name="text_7_days_bd55de3" formatted="false">"7 дней"</string>
     <string name="text_a_bound_login_can_recover_uploaded_content_after_the_waiting_peri_31381f9" formatted="false">"Привязанная учётная запись для входа позволяет восстановить загруженные данные после периода ожидания. Авторизованное устройство может вовремя отменить нежелательное восстановление."</string>
-    <string name="text_a_bound_login_can_recover_uploaded_content_after_the_waiting_peri_491ba41" formatted="false">"Привязанная учётная запись для входа позволяет восстановить загруженные данные после периода ожидания. Украденная учётная запись позволяет сделать то же самое, если авторизованное устройство не отменит восстановление вовремя."</string>
     <string name="text_a_change_is_scheduled_for_the_next_term_current_benefits_remain_u_3f898e4" formatted="false">"Изменение запланировано на следующий период. Текущие преимущества сохраняются до его начала."</string>
     <string name="text_a_chosen_image_stays_local_until_you_publish_published_images_are_d7df855" formatted="false">"Выбранное изображение остаётся локальным до публикации. Опубликованные изображения общедоступны; удаление ссылки не отзывает чужие копии."</string>
     <string name="text_a_conversation_for_two_accounts_7ba9e18" formatted="false">"Канал для двух аккаунтов."</string>
@@ -604,7 +585,6 @@
     <string name="text_a_field_allows_up_to_10_000_characters_da567ba" formatted="false">"Поле может содержать до 10 000 символов."</string>
     <string name="text_a_full_link_and_required_password_grant_retrieval_within_these_li_323a1eb" formatted="false">"Полная ссылка и обязательный пароль разрешают получение в этих пределах. Отзыв доступа не удаляет сохранённые копии."</string>
     <string name="text_a_hardware_cosigner_key_stays_in_this_device_s_keystore_register_627a57d" formatted="false">"Аппаратный ключ соподписанта остаётся в Keystore этого устройства. Зарегистрируйте его открытый ключ через предложение кошелька."</string>
-    <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"Мобильный пакет ограничен 8 MiB вместе с вложениями. Подготовка не публикует его; следующее одобрение фиксирует выбор и назначение."</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"Имя или аватар не являются уникальной идентичностью. Сравните полный ID аккаунта."</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"Доступна более новая версия. Черновик сохранён; сравните версии перед повторным сохранением."</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"Продукт ICPanda DAO."</string>
@@ -680,9 +660,6 @@
     <string name="text_all_local_versions_will_be_removed_unbacked_versions_cannot_be_re_0e233a3" formatted="false">"Все локальные версии будут удалены. Версии без резервной копии нельзя восстановить; существующие облачные копии останутся."</string>
     <string name="text_all_tags_b8ceb46" formatted="false">"Все теги"</string>
     <string name="text_all_types_338629e" formatted="false">"Все типы"</string>
-    <string name="text_allow_another_letter_5538009" formatted="false">"Разрешить ещё одно письмо?"</string>
-    <string name="text_allow_another_letter_fee59fb" formatted="false">"Разрешить ещё одно письмо"</string>
-    <string name="text_allow_ee9ea51" formatted="false">"Разрешить"</string>
     <string name="text_allow_file_access_for_five_minutes_1287878" formatted="false">"Разрешить доступ к файлам на пять минут"</string>
     <string name="text_allow_key_updates_b8aee14" formatted="false">"Разрешить обновление ключей"</string>
     <string name="text_allow_notifications_and_the_service_category_in_android_settings_613b226" formatted="false">"Сначала разрешите уведомления и категорию сервиса в настройках Android."</string>
@@ -741,15 +718,12 @@
     <string name="text_approve_this_request_fac866f" formatted="false">"Одобрить этот запрос"</string>
     <string name="text_approved_by_808eaa3" formatted="false">"Одобрено устройством: "</string>
     <string name="text_approver_43b6413" formatted="false">"Одобряющий"</string>
-    <string name="text_archive_0f0188e" formatted="false">"Архивировать"</string>
     <string name="text_archive_conversation_c2331b7" formatted="false">"Архивировать канал"</string>
     <string name="text_archive_old_address_cf85f39" formatted="false">"Отправить старый адрес в архив"</string>
     <string name="text_archive_this_conversation_5b3cbfa" formatted="false">"Архивировать этот канал?"</string>
     <string name="text_archived_fafdfe8" formatted="false">"Архив"</string>
-    <string name="text_archiving_does_not_allow_another_letter_receiving_a_letter_grants_245790e" formatted="false">"Архивация не разрешает следующее письмо. Получение письма не даёт доступа к хранилищу или ключам подписи."</string>
     <string name="text_arrives_0071d70" formatted="false">"Поступит"</string>
     <string name="text_ask_an_authorized_administrator_to_approve_this_login_identity_ap_76d01ae" formatted="false">"Попросите уполномоченного администратора одобрить эту учётную запись для входа. Одобрение не даёт телефону автоматического доступа к зашифрованным данным."</string>
-    <string name="text_ask_for_a_file_0e52733" formatted="false">"Запросить файл"</string>
     <string name="text_asset_b2cb743" formatted="false">"Актив"</string>
     <string name="text_asset_precision_is_unavailable_refresh_before_entering_an_amount_be6074e" formatted="false">"Точность актива недоступна. Обновите перед вводом суммы."</string>
     <string name="text_attach_from_files_d9fc92f" formatted="false">"Прикрепить из Файлов"</string>
@@ -768,7 +742,6 @@
     <string name="text_authorize_another_device_d67d951" formatted="false">"Авторизовать другое устройство"</string>
     <string name="text_authorize_file_access_again_to_open_these_copies_31d0586" formatted="false">"Повторно разрешите доступ к файлам, чтобы открыть эти копии."</string>
     <string name="text_authorize_five_minute_file_access_a93d55d" formatted="false">"Разрешить доступ к файлам на пять минут"</string>
-    <string name="text_authorize_this_android_device_051b886" formatted="false">"Авторизовать это устройство Android"</string>
     <string name="text_authorize_this_device_3a0243f" formatted="false">"Авторизовать это устройство"</string>
     <string name="text_authorize_this_password_selection_48c60bf" formatted="false">"Авторизовать этот выбор паролей"</string>
     <string name="text_authorized_devices_7cf82c6" formatted="false">"Авторизованные устройства"</string>
@@ -780,7 +753,6 @@
     <string name="text_awaiting_approvals_94a0931" formatted="false">"Ожидает подтверждения"</string>
     <string name="text_awaiting_payment_in_google_play_070c16e" formatted="false">"Ожидание оплаты в Google Play"</string>
     <string name="text_back_5db5cac" formatted="false">"Назад"</string>
-    <string name="text_back_to_letters_b0f2d00" formatted="false">"Вернуться к письмам"</string>
     <string name="text_back_to_replacement_d3f5aba" formatted="false">"Вернуться к замене"</string>
     <string name="text_back_up_selected_files_explicitly_your_local_library_is_not_uploa_0e590c9" formatted="false">"Явно выбирайте файлы для резервного копирования. Локальная библиотека не загружается автоматически."</string>
     <string name="text_back_up_this_version_179ee9c" formatted="false">"Создать резервную копию этой версии?"</string>
@@ -808,7 +780,6 @@
     <string name="text_biometrics_only_eaa354b" formatted="false">"Только текущая биометрия"</string>
     <string name="text_biometrics_only_for_copies_b141ee5" formatted="false">"Только биометрия для копий"</string>
     <string name="text_block_account_11bc76b" formatted="false">"Заблокировать аккаунт"</string>
-    <string name="text_block_sender_021b756" formatted="false">"Заблокировать отправителя"</string>
     <string name="text_block_this_account_c023ae0" formatted="false">"Заблокировать этот аккаунт?"</string>
     <string name="text_blocked_accounts_c7f6322" formatted="false">"Заблокированные аккаунты"</string>
     <string name="text_blocked_senders_are_hidden_on_this_device_after_online_synchroniz_34bdd62" formatted="false">"Заблокированные отправители скрыты на этом устройстве. После онлайн-синхронизации блокировки запрещают новые прямые обращения и приглашения. Существующие общие копии нельзя отозвать."</string>
@@ -857,13 +828,10 @@
     <string name="text_check_authorization_039f8a2" formatted="false">"Проверить авторизацию"</string>
     <string name="text_check_candidates_again_b760fe5" formatted="false">"Проверить кандидатов снова"</string>
     <string name="text_check_deletion_status_32d09ee" formatted="false">"Проверить состояние удаления"</string>
-    <string name="text_check_delivery_status_4b7ae8e" formatted="false">"Проверить доставку"</string>
-    <string name="text_check_delivery_status_527563c" formatted="false">"Проверить доставку"</string>
     <string name="text_check_field_lengths_and_use_named_https_links_a6e7f91" formatted="false">"Проверьте длину полей и укажите названия для HTTPS-ссылок."</string>
     <string name="text_check_key_handover_29f115f" formatted="false">"Проверить передачу ключей"</string>
     <string name="text_check_key_update_4fc68c6" formatted="false">"Проверить обновление ключа"</string>
     <string name="text_check_native_addresses_6942295" formatted="false">"Проверить нативные адреса"</string>
-    <string name="text_check_original_import_result_23a1ea7" formatted="false">"Проверить результат исходного импорта"</string>
     <string name="text_check_original_result_30dd950" formatted="false">"Проверить исходный результат"</string>
     <string name="text_check_project_references_and_copies_already_delivered_025d0fd" formatted="false">"Проверьте ссылки проекта и уже доставленные копии."</string>
     <string name="text_check_request_be49fc6" formatted="false">"Проверить запрос"</string>
@@ -882,7 +850,6 @@
     <string name="text_choose_a_file_3703fda" formatted="false">"Выбрать файлы"</string>
     <string name="text_choose_a_folder_or_use_received_files_title_name_4a3845e" formatted="false">"Выберите папку или используйте Полученные файлы / заголовок / имя."</string>
     <string name="text_choose_a_known_account_1bb184d" formatted="false">"Выбрать известный аккаунт"</string>
-    <string name="text_choose_a_password_972ff98" formatted="false">"Выбрать пароль"</string>
     <string name="text_choose_a_screenshot_bf4fbfd" formatted="false">"Выбрать снимки"</string>
     <string name="text_choose_a_secret_2ceded8" formatted="false">"Выбрать секрет"</string>
     <string name="text_choose_account_58cfffa" formatted="false">"Выбрать аккаунт"</string>
@@ -899,15 +866,11 @@
     <string name="text_choose_the_exact_content_of_this_independent_snapshot_editing_the_a26f334" formatted="false">"Выберите точное содержимое этого независимого снимка. Изменение источника не меняет доставленные копии."</string>
     <string name="text_choose_up_to_10_immutable_file_copies_100_mib_each_and_200_mib_to_b0b24f1" formatted="false">"Выберите до 10 неизменяемых копий файлов, по 100 MiB и 200 MiB всего. Копии действуют 24 часа и не отражают последующие изменения. Другие приложения могут сохранить имена и прочитанные байты; dMsg не может их отозвать."</string>
     <string name="text_choose_up_to_10_local_files_each_no_larger_than_100_mib_for_messa_462e2bd" formatted="false">"Выберите до 10 локальных файлов, каждый не более 100 MiB для сообщений."</string>
-    <string name="text_choose_up_to_50_logins_each_use_requires_independent_system_authe_473915d" formatted="false">"Выберите до 50 записей входа. Каждое использование требует независимой системной аутентификации. Выбранные элементы отражают изменения, пока dMsg открыт и разблокирован; копии действуют 24 часа. Изменения ниже применяются при обновлении копий."</string>
     <string name="text_choose_who_may_send_you_free_letters_existing_blocks_invitations_b203311" formatted="false">"Выберите, кто может отправлять вам бесплатные письма. Существующие блокировки, приглашения и объём входящих сохраняются. Участие в каналах не меняется."</string>
-    <string name="text_clear_a390bf3" formatted="false">"Очистить"</string>
     <string name="text_clear_cached_data_70df391" formatted="false">"Очистить кэш"</string>
     <string name="text_clear_cf745bc" formatted="false">"Очистить"</string>
     <string name="text_clear_display_copies_a1c040d" formatted="false">"Очистить копии для отображения?"</string>
-    <string name="text_clear_ended_reminder_history_9d42924" formatted="false">"Очистить историю завершённых напоминаний?"</string>
     <string name="text_clear_filters_5ea61be" formatted="false">"Сбросить фильтры"</string>
-    <string name="text_clear_recent_history_d9e41d3" formatted="false">"Очистить недавнюю историю"</string>
     <string name="text_clear_saved_value_1df3dd1" formatted="false">"Очистить сохранённое значение"</string>
     <string name="text_clear_search_3f4dec6" formatted="false">"Очистить поиск"</string>
     <string name="text_clear_selection_66ecd44" formatted="false">"Снять выделение"</string>
@@ -931,7 +894,6 @@
     <string name="text_compare_all_plans_a6fbd12" formatted="false">"Сравнить все планы"</string>
     <string name="text_compare_versions_9f9b2e0" formatted="false">"Сравнить версии"</string>
     <string name="text_compare_with_current_33863ce" formatted="false">"Сравнить с текущей версией"</string>
-    <string name="text_complete_file_verified_63c564b" formatted="false">"Полный файл проверен"</string>
     <string name="text_complete_image_to_publish_76c85fa" formatted="false">"Полное изображение для публикации"</string>
     <string name="text_complete_recovery_7f77126" formatted="false">"Завершить восстановление"</string>
     <string name="text_complete_the_wallet_approvals_then_generate_a_fresh_replacement_r_d0f4549" formatted="false">"Завершите одобрения кошелька, затем создайте новый запрос замены на новом устройстве."</string>
@@ -955,7 +917,6 @@
     <string name="text_connected_app_request_baf5966" formatted="false">"Запрос подключённого приложения"</string>
     <string name="text_connected_browsers_e404840" formatted="false">"Подключённые браузеры"</string>
     <string name="text_connection_needs_attention_41c07bb" formatted="false">"Соединение требует внимания"</string>
-    <string name="text_contact_invitation_optional_37ca036" formatted="false">"Приглашение к контакту (необязательно)"</string>
     <string name="text_contact_support_70c3b08" formatted="false">"Связаться с поддержкой"</string>
     <string name="text_content_root_state_71fd133" formatted="false">"Состояние корня содержимого: "</string>
     <string name="text_continue_adding_this_passkey_ed43cf3" formatted="false">"Продолжить добавление этого ключа"</string>
@@ -967,7 +928,6 @@
     <string name="text_continue_original_creations_4e7384c" formatted="false">"Продолжить исходные создания"</string>
     <string name="text_continue_original_invitation_b67cddf" formatted="false">"Продолжить исходное приглашение"</string>
     <string name="text_continue_registration_or_binding_e6a67ca" formatted="false">"Продолжить регистрацию или привязку"</string>
-    <string name="text_continue_the_original_import_destination_d8d7ad5" formatted="false">"Продолжить с исходным назначением импорта · "</string>
     <string name="text_continue_the_reviewed_move_428f83b" formatted="false">"Продолжить проверенное перемещение?"</string>
     <string name="text_continue_the_saved_attempt_without_creating_another_passkey_18a36a6" formatted="false">"Продолжите сохранённую попытку без создания нового ключа доступа."</string>
     <string name="text_continue_this_creation_to_check_its_original_result_or_finish_the_8bbb036" formatted="false">"Продолжите создание, чтобы проверить исходный результат или завершить ту же ссылку. Выбранная версия и ограничения остаются неизменными."</string>
@@ -984,18 +944,14 @@
     <string name="text_conversation_name_428c56e" formatted="false">"Название канала"</string>
     <string name="text_conversation_settings_f07a685" formatted="false">"Настройки канала"</string>
     <string name="text_conversations_23a085e" formatted="false">"Каналы"</string>
-    <string name="text_coordinate_with_other_devices_c33e88f" formatted="false">"Согласовать с другими устройствами"</string>
     <string name="text_copied_workspace_device_authorization_required_b552490" formatted="false">"Скопированное рабочее пространство · требуется авторизация устройства"</string>
     <string name="text_copies_already_read_or_saved_cannot_be_recalled_0717a55" formatted="false">"Уже прочитанные или сохранённые копии нельзя отозвать."</string>
     <string name="text_copies_expired_f75331e" formatted="false">"Срок копий истёк"</string>
     <string name="text_copy_account_id_7bcff24" formatted="false">"Копировать ID аккаунта"</string>
-    <string name="text_copy_account_id_faa481e" formatted="false">"Копировать ID аккаунта"</string>
     <string name="text_copy_conversation_id_0defedf" formatted="false">"Копировать ID канала"</string>
     <string name="text_copy_d6e9651" formatted="false">"Копировать"</string>
     <string name="text_copy_device_id_70ef1a5" formatted="false">"Копировать ID устройства"</string>
     <string name="text_copy_device_request_7bde6dd" formatted="false">"Копировать запрос устройства"</string>
-    <string name="text_copy_displayed_text_1254da5" formatted="false">"Копировать показанный текст"</string>
-    <string name="text_copy_enrollment_request_d04fb33" formatted="false">"Скопировать запрос регистрации"</string>
     <string name="text_copy_identity_f95ea28" formatted="false">"Копировать идентичность"</string>
     <string name="text_copy_invitation_6a08c36" formatted="false">"Копировать приглашение"</string>
     <string name="text_copy_link_8e702f5" formatted="false">"Скопировать ссылку"</string>
@@ -1033,7 +989,6 @@
     <string name="text_create_transfer_proposal_b198142" formatted="false">"Создать предложение перевода"</string>
     <string name="text_create_your_encrypted_workspace_to_start_saving_passwords_notes_a_4982122" formatted="false">"Создайте зашифрованное рабочее пространство для хранения паролей, заметок и файлов."</string>
     <string name="text_created_36ba304" formatted="false">"Создано"</string>
-    <string name="text_created_ae8a09c" formatted="false">"Создано · "</string>
     <string name="text_created_on_new_device_a77d6d9" formatted="false">"Создано на новом устройстве"</string>
     <string name="text_creating_links_requires_plus_or_above_you_can_still_read_save_and_e4a97b9" formatted="false">"Создание ссылок требует Plus или выше. Читать, сохранять и удалять уже полученные файлы по-прежнему можно."</string>
     <string name="text_credential_expired_ee251a7" formatted="false">"Срок учётных данных истёк"</string>
@@ -1083,7 +1038,6 @@
     <string name="text_deletion_needs_checking_4b9bcd2" formatted="false">"Удаление требует проверки"</string>
     <string name="text_deliver_a_secret_snapshot_8075fa5" formatted="false">"Доставить снимок секрета"</string>
     <string name="text_deliver_an_independent_snapshot_of_this_exact_selection_9c08d03" formatted="false">"Доставьте независимый снимок именно этого выбора."</string>
-    <string name="text_delivered_for_review_the_device_is_not_authorized_yet_5bae486" formatted="false">"Доставлено для проверки. Устройство ещё не авторизовано."</string>
     <string name="text_delivered_google_play_confirmation_is_still_being_checked_c7ef66e" formatted="false">"Права предоставлены; подтверждение Google Play ещё проверяется."</string>
     <string name="text_delivery_report_29f483d" formatted="false">"Отчёт о доставке"</string>
     <string name="text_dependencies_on_this_device_2c15aef" formatted="false">"Зависимости на этом устройстве"</string>
@@ -1094,7 +1048,6 @@
     <string name="text_desktop_file_mapping_needs_review_8184e33" formatted="false">"Нужно проверить сопоставление файлов на компьютере"</string>
     <string name="text_desktop_local_requests_stay_on_that_desktop_only_requests_availab_7e3389e" formatted="false">"Локальные запросы компьютера остаются на нём. Здесь видны только запросы, доступные этому устройству."</string>
     <string name="text_destination_63c1289" formatted="false">"Назначение"</string>
-    <string name="text_destination_646099e" formatted="false">"Назначение · "</string>
     <string name="text_destination_843a557" formatted="false">"Назначение · "</string>
     <string name="text_destination_channel_d035e1e" formatted="false">"Канал назначения"</string>
     <string name="text_destination_folder_2f893c8" formatted="false">"Папка назначения · "</string>
@@ -1119,10 +1072,8 @@
     <string name="text_discard_form_changes_04819d8" formatted="false">"Отбросить изменения формы"</string>
     <string name="text_discard_if_not_yet_signed_7c61b1f" formatted="false">"Отбросить, если ещё не подписано"</string>
     <string name="text_discard_staged_copy_5a040f7" formatted="false">"Удалить подготовленную копию"</string>
-    <string name="text_discard_this_draft_ddde861" formatted="false">"Отменить изменения?"</string>
     <string name="text_discard_this_form_1a5950c" formatted="false">"Отбросить эту форму?"</string>
     <string name="text_discard_this_link_draft_2c4e5e6" formatted="false">"Отбросить этот черновик ссылки?"</string>
-    <string name="text_discard_this_staged_copy_db153d3" formatted="false">"Удалить эту подготовленную копию?"</string>
     <string name="text_discard_this_unpublished_draft_ee0769a" formatted="false">"Отбросить этот неопубликованный черновик?"</string>
     <string name="text_discard_unpublished_draft_8dbb0b0" formatted="false">"Отбросить неопубликованный черновик"</string>
     <string name="text_discovery_could_not_find_the_other_device_enter_its_displayed_add_0504a42" formatted="false">"Другое устройство не найдено. Введите показанный на нём адрес или проверьте доступ к локальной сети в системных настройках."</string>
@@ -1133,11 +1084,9 @@
     <string name="text_dismiss_this_observation_7571b06" formatted="false">"Скрыть это наблюдение?"</string>
     <string name="text_dismissed_on_this_device_5babd55" formatted="false">"Отклонено на этом устройстве"</string>
     <string name="text_dmsg_file_copies_588b452" formatted="false">"Копии файлов dMsg"</string>
-    <string name="text_dmsg_verifies_the_installed_app_before_sharing_a_password_only_lo_38ddeeb" formatted="false">"dMsg проверяет установленное приложение перед передачей пароля. Доступны только ранее выбранные записи входа."</string>
     <string name="text_done_9ffd599" formatted="false">"Готово"</string>
     <string name="text_done_c5272e0" formatted="false">"Готово"</string>
     <string name="text_done_selecting_7faa60b" formatted="false">"Завершить выбор"</string>
-    <string name="text_download_and_save_to_files_0a5a7b5" formatted="false">"Скачать и сохранить в Файлы"</string>
     <string name="text_download_and_verify_a_version_before_adding_it_to_a_snapshot_9f4d1d7" formatted="false">"Скачайте и проверьте версию, прежде чем добавлять её в снимок."</string>
     <string name="text_download_ciphertext_in_background_bd6e2c4" formatted="false">"Скачать шифротекст в фоне"</string>
     <string name="text_download_limit_reached_56d3e8b" formatted="false">"Лимит скачиваний исчерпан"</string>
@@ -1151,7 +1100,6 @@
     <string name="text_downloads_allowed_1eb18d0" formatted="false">"Разрешено скачиваний · "</string>
     <string name="text_downloads_allowed_c461d5b" formatted="false">"Разрешено скачиваний"</string>
     <string name="text_draft_4a4143d" formatted="false">"Черновик: "</string>
-    <string name="text_draft_ce89527" formatted="false">"Черновик"</string>
     <string name="text_drafts_14a9642" formatted="false">"Черновик"</string>
     <string name="text_due_051e317" formatted="false">"Срок · "</string>
     <string name="text_each_account_needs_its_own_consent_000863e" formatted="false">"Каждому аккаунту нужно отдельное согласие."</string>
@@ -1175,7 +1123,6 @@
     <string name="text_encrypted_backup_2ad5848" formatted="false">"Зашифрованная копия"</string>
     <string name="text_encrypted_backup_download_9382fee" formatted="false">"Скачивание зашифрованной резервной копии"</string>
     <string name="text_encrypted_backup_upload_5b29d9b" formatted="false">"Загрузка зашифрованной резервной копии"</string>
-    <string name="text_encrypted_cloud_copies_9caa6c8" formatted="false">"Зашифрованные облачные копии"</string>
     <string name="text_encrypted_content_stays_on_this_device_saved_login_and_quick_unlo_40bc13b" formatted="false">"Зашифрованные данные остаются на устройстве. Сохранённый вход и быстрая разблокировка удаляются."</string>
     <string name="text_encrypted_conversation_9f9e912" formatted="false">"Зашифрованный канал"</string>
     <string name="text_encrypted_draft_on_this_device_52e89e4" formatted="false">"Зашифрованный черновик на устройстве"</string>
@@ -1188,7 +1135,6 @@
     <string name="text_encrypting_the_shared_items_dcc2984" formatted="false">"Шифрование общих элементов…"</string>
     <string name="text_end_file_access_now_8128a6e" formatted="false">"Завершить доступ к файлам сейчас"</string>
     <string name="text_enroll_a_strong_biometric_in_android_settings_before_using_this_p_83623a6" formatted="false">"Зарегистрируйте сильную биометрию в Настройках Android перед использованием этой политики."</string>
-    <string name="text_enrollment_request_7039197" formatted="false">"Запрос регистрации"</string>
     <string name="text_enrolls_the_new_device_and_rotates_the_content_root_c3f52e2" formatted="false">"Регистрирует новое устройство и меняет корень содержимого."</string>
     <string name="text_enter_a_setup_key_or_otpauth_url_b3809f4" formatted="false">"Введите ключ настройки или URL otpauth."</string>
     <string name="text_enter_a_title_of_up_to_200_characters_6c1167a" formatted="false">"Введите заголовок до 200 символов."</string>
@@ -1253,8 +1199,6 @@
     <string name="text_freeze_wallet_b3bf77c" formatted="false">"Заморозить кошелёк"</string>
     <string name="text_from_6fe638c" formatted="false">"С · "</string>
     <string name="text_from_block_d9a486e" formatted="false">"С блока "</string>
-    <string name="text_from_c08793d" formatted="false">"С"</string>
-    <string name="text_from_your_conversations_and_letters_on_this_device_211a5ed" formatted="false">"Из ваших каналов и писем на этом устройстве."</string>
     <string name="text_frozen_427478b" formatted="false">"Заморожено"</string>
     <string name="text_future_messages_wait_for_new_keys_this_does_not_erase_content_alr_4e7c4a7" formatted="false">"Будущие сообщения ждут новых ключей. Это не удаляет уже доставленные данные."</string>
     <string name="text_generate_again_c8b3202" formatted="false">"Создать заново"</string>
@@ -1302,7 +1246,6 @@
     <string name="text_import_a_secret_snapshot_726c5c9" formatted="false">"Импортировать снимок секрета"</string>
     <string name="text_import_account_2335d8d" formatted="false">"Импортировать аккаунт"</string>
     <string name="text_import_an_unencrypted_1password_bitwarden_or_browser_password_exp_4f960de" formatted="false">"Импортируйте незашифрованный экспорт паролей из 1Password, Bitwarden или браузера. Добавляются только выбранные записи; источник остаётся на этом устройстве."</string>
-    <string name="text_import_creates_independent_items_attachments_stay_on_this_device_fe5265b" formatted="false">"Импорт создаёт независимые элементы. Вложения остаются на устройстве и наследуют права доступа выбранной папки. Ничего не выбирается автоматически."</string>
     <string name="text_import_destination_4146867" formatted="false">"Назначение импорта"</string>
     <string name="text_import_file_library_a7b7ac3" formatted="false">"Импортировать библиотеку файлов"</string>
     <string name="text_import_files_2fd22c6" formatted="false">"Импортировать файлы"</string>
@@ -1312,7 +1255,6 @@
     <string name="text_import_secret_package_51433fa" formatted="false">"Импортировать пакет секретов"</string>
     <string name="text_import_selected_records_1f3e87e" formatted="false">"Импортировать выбранные записи"</string>
     <string name="text_import_signature_packet_76bdd76" formatted="false">"Импортировать пакет подписей"</string>
-    <string name="text_import_this_shared_copy_38939c9" formatted="false">"Импортировать эту общую копию?"</string>
     <string name="text_imported_attachments_stay_on_this_device_and_inherit_this_folder_d1a4fc8" formatted="false">"Импортированные вложения остаются на устройстве и наследуют права доступа этой папки."</string>
     <string name="text_imported_copies_3c1c692" formatted="false">"Импортированные копии"</string>
     <string name="text_imported_on_this_device_3a765bd" formatted="false">"Импортировано на это устройство"</string>
@@ -1326,7 +1268,6 @@
     <string name="text_in_the_file_trash_21810a4" formatted="false">"В корзине файлов"</string>
     <string name="text_in_trash_3b5e1bf" formatted="false">"В корзине"</string>
     <string name="text_inbox_2cd8ee3" formatted="false">"Входящие"</string>
-    <string name="text_inbox_8460020" formatted="false">"Входящие"</string>
     <string name="text_inbox_capacity_e9297a7" formatted="false">"Ёмкость входящих · "</string>
     <string name="text_include_notes_bab8a75" formatted="false">"Включить заметки"</string>
     <string name="text_include_this_message_s_text_359f600" formatted="false">"Приложить текст сообщения"</string>
@@ -1349,7 +1290,6 @@
     <string name="text_invite_an_account_96d0472" formatted="false">"Пригласить аккаунт"</string>
     <string name="text_invite_another_account_67d5fa8" formatted="false">"Пригласить другой аккаунт"</string>
     <string name="text_invite_member_70798d4" formatted="false">"Пригласить участника"</string>
-    <string name="text_invite_to_a_conversation_e66d6f9" formatted="false">"Пригласить в канал"</string>
     <string name="text_issued_credentials_0417e9e" formatted="false">"Выданные полномочия"</string>
     <string name="text_it_stays_in_this_unlocked_session_until_saved_or_locked_24805d7" formatted="false">"Остаётся в этом разблокированном сеансе до сохранения или блокировки."</string>
     <string name="text_it_will_be_trusted_to_identify_websites_for_your_selected_passwor_1858444" formatted="false">"Ему будет доверено определять сайты для выбранных паролей."</string>
@@ -1363,7 +1303,6 @@
     <string name="text_join_an_existing_account_cc7175b" formatted="false">"Присоединиться к существующему аккаунту"</string>
     <string name="text_join_an_existing_wallet_88a36c6" formatted="false">"Присоединиться к существующему кошельку"</string>
     <string name="text_join_conversation_2b8512c" formatted="false">"Присоединиться к каналу"</string>
-    <string name="text_join_with_an_invitation_d50f262" formatted="false">"Присоединиться по приглашению"</string>
     <string name="text_joined_at_key_epoch_0f80f11" formatted="false">"Присоединение в эпохе ключей "</string>
     <string name="text_keep_an_authorized_device_you_can_unlock_recovering_a_login_alone_11b8c07" formatted="false">"Сохраните авторизованное устройство, которое можете разблокировать. Одно лишь восстановление входа не восстановит зашифрованные данные, если эта политика отключена."</string>
     <string name="text_keep_an_authorized_device_you_can_unlock_recovering_your_login_al_88630e3" formatted="false">"Сохраните авторизованное устройство, которое можете разблокировать. Одно лишь восстановление входа не восстанавливает зашифрованные данные."</string>
@@ -1400,8 +1339,6 @@
     <string name="text_last_successful_sync_de178f0" formatted="false">"Последняя успешная синхронизация"</string>
     <string name="text_last_verified_92b1841" formatted="false">"Последняя верификация · "</string>
     <string name="text_last_verified_name_921b2a4" formatted="false">"Последнее проверенное имя"</string>
-    <string name="text_last_verified_unread_count_9ef32ef" formatted="false">"Последнее проверенное число непрочитанных: "</string>
-    <string name="text_launcher_badges_38c041f" formatted="false">"Значки программы запуска"</string>
     <string name="text_leave_conversation_fc5eb24" formatted="false">"Покинуть канал"</string>
     <string name="text_leave_empty_to_keep_existing_value_d1cba32" formatted="false">"Оставьте пустым, чтобы сохранить текущее значение"</string>
     <string name="text_leave_file_library_behind_d01a572" formatted="false">"Оставить библиотеку файлов на старом устройстве"</string>
@@ -1451,11 +1388,7 @@
     <string name="text_manage_personal_or_shared_assets_with_the_wallet_s_approval_and_d_851a18f" formatted="false">"Управляйте личными и общими активами по правилам одобрения и аппаратной соподписи кошелька."</string>
     <string name="text_manage_this_subscription_in_the_apple_account_that_purchased_it_d_7deb40b" formatted="false">"Управляйте этой подпиской в аккаунте Apple, купившем её. Удаление dMsg не отменяет продление."</string>
     <string name="text_managed_by_dmsg_35b3681" formatted="false">"Управляется dMsg"</string>
-    <string name="text_mark_all_reminders_read_9114c6d" formatted="false">"Отметить все напоминания прочитанными?"</string>
     <string name="text_mark_as_read_008b048" formatted="false">"Отметить как прочитанное"</string>
-    <string name="text_mark_read_20bb0ec" formatted="false">"Отметить прочитанным"</string>
-    <string name="text_mark_reminder_read_004f9f9" formatted="false">"Отметить напоминание прочитанным"</string>
-    <string name="text_mark_reminders_for_all_accounts_as_read_681d591" formatted="false">"Отметить напоминания всех аккаунтов как прочитанные"</string>
     <string name="text_mark_unread_b10bd76" formatted="false">"Отметить непрочитанным"</string>
     <string name="text_maximum_fee_789f0df" formatted="false">"Максимальная комиссия"</string>
     <string name="text_maximum_per_file_5718825" formatted="false">"Максимум на файл · "</string>
@@ -1472,11 +1405,9 @@
     <string name="text_membership_and_subscription_source_58d228f" formatted="false">"Членство и источник подписки"</string>
     <string name="text_membership_change_recorded_sending_is_paused_until_the_new_conver_ce3b7ac" formatted="false">"Изменение состава участников записано. Отправка приостановлена до активации новых ключей канала."</string>
     <string name="text_membership_ff9b3ff" formatted="false">"Тариф"</string>
-    <string name="text_membership_status_is_unavailable_d38f278" formatted="false">"Состояние членства недоступно"</string>
     <string name="text_merge_individual_fields_5404741" formatted="false">"Объединить отдельные поля"</string>
     <string name="text_message_373be16" formatted="false">"Сообщение"</string>
     <string name="text_message_attachment_5c83cad" formatted="false">"Вложение сообщения"</string>
-    <string name="text_message_body_unavailable_6b03555" formatted="false">"Текст сообщения недоступен"</string>
     <string name="text_message_settings_1a28455" formatted="false">"Настройки сообщений"</string>
     <string name="text_message_text_to_disclose_376773f" formatted="false">"Текст сообщения для раскрытия"</string>
     <string name="text_message_withdrawn_c19a5e2" formatted="false">"Сообщение отозвано"</string>
@@ -1498,12 +1429,10 @@
     <string name="text_move_selected_items_6d7db23" formatted="false">"Переместить выбранные элементы"</string>
     <string name="text_move_this_item_to_trash_2a04c82" formatted="false">"Переместить этот элемент в корзину?"</string>
     <string name="text_move_to_folder_1c1670d" formatted="false">"Переместить в папку"</string>
-    <string name="text_move_to_inbox_3b770ba" formatted="false">"Переместить во входящие"</string>
     <string name="text_move_to_local_trash_d27df84" formatted="false">"Переместить в локальную корзину?"</string>
     <string name="text_move_to_trash_79243d8" formatted="false">"Переместить в корзину?"</string>
     <string name="text_move_to_trash_c4056f9" formatted="false">"В корзину"</string>
     <string name="text_moved_db6e264" formatted="false">"Перенесено"</string>
-    <string name="text_multisig_wallet_slots_50467bd" formatted="false">"Лимит мультиподписных кошельков"</string>
     <string name="text_multisig_wallets_451404c" formatted="false">"Мультиподписные кошельки"</string>
     <string name="text_mute_notifications_005e602" formatted="false">"Без уведомлений"</string>
     <string name="text_muted_8d0508d" formatted="false">"Без звука"</string>
@@ -1515,7 +1444,6 @@
     <string name="text_needs_action_0368a31" formatted="false">"Требует действий"</string>
     <string name="text_needs_attention_f50f34d" formatted="false">"Требует действий"</string>
     <string name="text_new_426a93d" formatted="false">"Новое"</string>
-    <string name="text_new_5a5d1d1" formatted="false">"Новое"</string>
     <string name="text_new_address_d88a217" formatted="false">"Новый адрес"</string>
     <string name="text_new_collection_link_c94a6dc" formatted="false">"Новая ссылка для сбора файлов"</string>
     <string name="text_new_controller_4d1faa5" formatted="false">"Новый контроллер"</string>
@@ -1548,14 +1476,12 @@
     <string name="text_no_dependencies_recorded_on_this_device_614b62c" formatted="false">"На этом устройстве нет записанных зависимостей."</string>
     <string name="text_no_device_grants_2e01884" formatted="false">"Нет выданного доступа устройствам"</string>
     <string name="text_no_device_pin_fallback_changing_enrolled_biometrics_may_invalidat_196305d" formatted="false">"Запасного входа по PIN устройства нет; изменение зарегистрированной биометрии может сделать ключ недействительным."</string>
-    <string name="text_no_drafts_46c70ab" formatted="false">"Нет черновиков"</string>
     <string name="text_no_fields_selected_6b0570a" formatted="false">"Поля не выбраны"</string>
     <string name="text_no_findings_from_this_device_s_checks_c1564e4" formatted="false">"Проверки на этом устройстве не выявили проблем."</string>
     <string name="text_no_handovers_on_this_device_a165d2c" formatted="false">"На этом устройстве нет передач"</string>
     <string name="text_no_hidden_conversations_1471673" formatted="false">"Нет скрытых каналов"</string>
     <string name="text_no_item_attachments_343bf1e" formatted="false">"У записи нет вложений"</string>
     <string name="text_no_known_accounts_yet_paste_the_full_id_instead_454f324" formatted="false">"Известных аккаунтов пока нет. Вставьте полный ID."</string>
-    <string name="text_no_letters_here_edd0b41" formatted="false">"Здесь нет писем"</string>
     <string name="text_no_local_registered_approval_key_2f482d1" formatted="false">"Нет локально зарегистрированного ключа одобрения"</string>
     <string name="text_no_matching_backups_575e7e5" formatted="false">"Нет подходящих резервных копий"</string>
     <string name="text_no_matching_files_2fc3030" formatted="false">"Нет подходящих файлов"</string>
@@ -1568,13 +1494,9 @@
     <string name="text_no_products_are_available_yet_9e7f4a4" formatted="false">"Продукты пока недоступны."</string>
     <string name="text_no_publication_has_started_the_source_file_remains_846f4e3" formatted="false">"Публикация не начата. Исходный файл сохраняется."</string>
     <string name="text_no_readable_qr_code_was_found_try_a_clearer_image_or_paste_its_te_88baa89" formatted="false">"Читаемый QR-код не найден. Попробуйте более чёткое изображение или вставьте его текст."</string>
-    <string name="text_no_readable_qr_code_was_found_try_a_clearer_image_or_paste_the_te_e94a6e7" formatted="false">"Читаемый QR-код не найден. Попробуйте более чёткое изображение или вставьте текст."</string>
     <string name="text_no_recent_use_observed_on_this_device_21ea584" formatted="false">"На этом устройстве не замечено недавнего использования"</string>
-    <string name="text_no_recipient_4b720be" formatted="false">"Нет получателя"</string>
-    <string name="text_no_reminders_yet_13d6558" formatted="false">"Напоминаний пока нет"</string>
     <string name="text_no_reports_22f7dd6" formatted="false">"Записей пока нет"</string>
     <string name="text_no_saved_accounts_f8486b6" formatted="false">"Нет сохранённых аккаунтов"</string>
-    <string name="text_no_selected_login_matches_this_website_update_your_selected_copie_9eaf25d" formatted="false">"Ни одна выбранная запись входа не соответствует сайту. Обновите выбранные копии в dMsg."</string>
     <string name="text_no_shared_items_waiting_0f756a2" formatted="false">"Нет ожидающих общих элементов"</string>
     <string name="text_no_snapshot_3189948" formatted="false">"Нет снимка"</string>
     <string name="text_no_snapshots_on_this_device_1710ceb" formatted="false">"На этом устройстве нет снимков"</string>
@@ -1582,7 +1504,6 @@
     <string name="text_none_2d00776" formatted="false">"Нет"</string>
     <string name="text_not_allowed_48efbe6" formatted="false">"Не разрешено"</string>
     <string name="text_not_configured_7f1e4ed" formatted="false">"Не настроено"</string>
-    <string name="text_not_delivered_0a57029" formatted="false">"Не доставлено"</string>
     <string name="text_not_enabled_66c94ff" formatted="false">"Не включено"</string>
     <string name="text_not_recorded_f28a3d3" formatted="false">"Не записано"</string>
     <string name="text_not_verified_e9586ea" formatted="false">"Не проверено"</string>
@@ -1611,7 +1532,6 @@
     <string name="text_on_chain_recovery_is_off_by_default_for_new_accounts_configure_it_ebbc51d" formatted="false">"Для новых аккаунтов восстановление в блокчейне по умолчанию отключено. Настройте его, пока авторизованное устройство администратора ещё можно разблокировать."</string>
     <string name="text_on_chain_recovery_policy_2a130d0" formatted="false">"Политика восстановления в блокчейне"</string>
     <string name="text_on_the_old_device_open_devices_replace_a_device_review_a_request_c03fa26" formatted="false">"На старом устройстве откройте Устройства → Заменить устройство → Проверить запрос. Отсканируйте или вставьте этот запрос и подтвердите ID этого устройства."</string>
-    <string name="text_on_this_device_4541a6f" formatted="false">"На этом устройстве"</string>
     <string name="text_on_this_device_6032118" formatted="false">"На этом устройстве"</string>
     <string name="text_one_name_per_line_up_to_50_each_gets_an_independent_link_only_you_74cfa46" formatted="false">"Одно имя в строке, до 50. Каждое получит независимую ссылку. Имена видны только вам."</string>
     <string name="text_one_time_code_c7b1bc6" formatted="false">"TOTP / 2FA"</string>
@@ -1624,7 +1544,6 @@
     <string name="text_only_the_digest_is_being_reviewed_the_original_file_has_not_been_241cfe0" formatted="false">"Проверяется только хеш. Исходный файл здесь не проверялся."</string>
     <string name="text_only_the_file_library_moves_here_device_identities_private_signin_033e3f0" formatted="false">"Сюда переносится только библиотека файлов. Идентичности устройств, закрытые ключи подписи, записи отправленных писем и несинхронизированные изменения хранилища не переносятся."</string>
     <string name="text_only_the_owner_administrators_and_publishers_can_send_messages_6811c29" formatted="false">"Только владелец, администраторы и публикующие участники могут отправлять сообщения."</string>
-    <string name="text_only_the_pending_encrypted_copy_is_removed_its_source_and_any_fil_550e351" formatted="false">"Удаляется только ожидающая зашифрованная копия. Источник и файлы, уже импортированные в библиотеку, сохраняются."</string>
     <string name="text_only_this_account_can_accept_the_invitation_it_may_read_the_curre_7898d3d" formatted="false">"Только этот аккаунт может принять приглашение. Он сможет читать текущую эпоху ключей, включая ранее отправленные сообщения этой эпохи. Старые эпохи требуют отдельного разрешения."</string>
     <string name="text_only_this_exact_finding_and_revision_is_hidden_on_this_device_fut_e8c95f1" formatted="false">"На этом устройстве скрываются только конкретная находка и ревизия. Будущие изменения всё ещё могут быть проверены."</string>
     <string name="text_only_this_undecided_request_will_be_cancelled_completed_deliverie_0d19134" formatted="false">"Будет отменён только этот ещё не решённый запрос. Завершённые доставки не отменяются."</string>
@@ -1633,17 +1552,14 @@
     <string name="text_open_dmsg_account_system_integrations_to_authorize_file_access_fo_20a1082" formatted="false">"Откройте dMsg → Аккаунт → Системные интеграции, чтобы разрешить доступ к файлам на пять минут."</string>
     <string name="text_open_dmsg_copies_206a0b9" formatted="false">"Открыть копии dMsg"</string>
     <string name="text_open_for_c0595c0" formatted="false">"Открыта"</string>
-    <string name="text_open_in_another_app_d703f04" formatted="false">"Открыть в другом приложении"</string>
     <string name="text_open_invitation_in_browser_ca2e70a" formatted="false">"Открыть приглашение в браузере"</string>
     <string name="text_open_item_37482aa" formatted="false">"Открыть элемент"</string>
     <string name="text_open_local_details_ccd7b04" formatted="false">"Открыть локальные сведения"</string>
     <string name="text_open_notification_settings_aa6d826" formatted="false">"Открыть настройки уведомлений"</string>
-    <string name="text_open_original_approval_2607721" formatted="false">"Открыть исходное одобрение"</string>
     <string name="text_open_prepared_snapshot_4dea4bc" formatted="false">"Открыть подготовленный снимок"</string>
     <string name="text_open_reminder_9f594be" formatted="false">"Открыть напоминание"</string>
     <string name="text_open_secret_6ca0516" formatted="false">"Открыть секрет"</string>
     <string name="text_open_settings_214dbbf" formatted="false">"Открыть Настройки"</string>
-    <string name="text_open_tasks_and_business_records_remain_605e91e" formatted="false">"Открытые задачи и деловые записи сохраняются."</string>
     <string name="text_open_the_last_selected_account_s_workspace_from_your_home_screen_843a87d" formatted="false">"Откройте рабочее пространство последнего выбранного аккаунта с главного экрана. Разблокировка и одобрения по-прежнему требуют вашего участия в dMsg."</string>
     <string name="text_open_website_2c9debd" formatted="false">"Открыть сайт"</string>
     <string name="text_opening_reminder_f921daf" formatted="false">"Открытие напоминания…"</string>
@@ -1667,7 +1583,6 @@
     <string name="text_password_protected_21484fe" formatted="false">"Защищено паролем"</string>
     <string name="text_password_protected_7587e45" formatted="false">"Защищено паролем"</string>
     <string name="text_paste_an_image_ee42335" formatted="false">"Вставить изображение"</string>
-    <string name="text_paste_desktop_invitation_ebe35cc" formatted="false">"Вставить приглашение с компьютера"</string>
     <string name="text_paste_invitation_0989300" formatted="false">"Вставить приглашение"</string>
     <string name="text_paste_secret_package_link_64af151" formatted="false">"Вставить ссылку на пакет секретов"</string>
     <string name="text_pause_15_min_157680c" formatted="false">"Пауза на 15 минут"</string>
@@ -1693,14 +1608,11 @@
     <string name="text_photos_and_videos_d968b5a" formatted="false">"Фото и видео"</string>
     <string name="text_pinned_shortcuts_7185837" formatted="false">"Закреплённые ярлыки"</string>
     <string name="text_plan_and_usage_acf1a9a" formatted="false">"Тариф и использование"</string>
-    <string name="text_plan_benefits_4ba263e" formatted="false">"Преимущества плана"</string>
     <string name="text_plan_default_023d514" formatted="false">"По умолчанию для плана"</string>
-    <string name="text_plan_fc68459" formatted="false">"Тариф"</string>
     <string name="text_policy_changed_9d62739" formatted="false">"Политика изменена"</string>
     <string name="text_policy_delay_0fcad36" formatted="false">"Задержка политики: "</string>
     <string name="text_policy_points_to_an_unavailable_field_7a10395" formatted="false">"Правило ссылается на недоступное поле"</string>
     <string name="text_preparation_did_not_return_a_confirmed_result_check_the_saved_sna_01a2b53" formatted="false">"Подготовка не вернула подтверждённый результат. Проверьте сохранённые снимки перед созданием отдельного."</string>
-    <string name="text_prepare_selected_snapshot_0238ec6" formatted="false">"Подготовить выбранный снимок"</string>
     <string name="text_prepared_on_this_device_e536d43" formatted="false">"Подготовлено на этом устройстве"</string>
     <string name="text_preparing_c7019a3" formatted="false">"Подготовка…"</string>
     <string name="text_preview_68dd3b5" formatted="false">"Просмотр"</string>
@@ -1708,8 +1620,6 @@
     <string name="text_preview_package_7f98c9f" formatted="false">"Просмотреть пакет"</string>
     <string name="text_preview_read_at_53f938c" formatted="false">"Предпросмотр прочитан"</string>
     <string name="text_preview_secret_package_8cea531" formatted="false">"Предпросмотр пакета секретов"</string>
-    <string name="text_preview_shared_image_c1b8c69" formatted="false">"Предпросмотр общего изображения"</string>
-    <string name="text_preview_shared_text_e851a01" formatted="false">"Предпросмотр общего текста"</string>
     <string name="text_preview_transfer_4baa969" formatted="false">"Предпросмотр перевода"</string>
     <string name="text_preview_up_to_128_kib_87caec2" formatted="false">"Предпросмотр · до 128 KiB"</string>
     <string name="text_preview_verified_contents_49f2c13" formatted="false">"Просмотреть проверенное содержимое"</string>
@@ -1762,7 +1672,6 @@
     <string name="text_read_the_published_policy_3b84e0d" formatted="false">"Прочитать опубликованную политику"</string>
     <string name="text_read_the_request_from_the_new_device_then_compare_and_type_its_co_b5449b1" formatted="false">"Прочитайте запрос нового устройства, затем сравните и введите его полный ID."</string>
     <string name="text_readable_key_epochs_on_this_device_2c98a15" formatted="false">"Читаемые эпохи ключей на устройстве · "</string>
-    <string name="text_reading_vault_e577709" formatted="false">"Чтение хранилища…"</string>
     <string name="text_ready_380c7f1" formatted="false">"Готово к запуску"</string>
     <string name="text_ready_to_execute_19eeb90" formatted="false">"Готово к выполнению"</string>
     <string name="text_ready_to_publish_4f565e8" formatted="false">"Готово к публикации"</string>
@@ -1773,7 +1682,6 @@
     <string name="text_receiving_addresses_3fc4d1e" formatted="false">"Адреса получения"</string>
     <string name="text_receiving_device_id_2b4bb35" formatted="false">"Идентификатор принимающего устройства"</string>
     <string name="text_receiving_policy_7270844" formatted="false">"Правила получения"</string>
-    <string name="text_recent_3afe2bb" formatted="false">"Недавние"</string>
     <string name="text_recent_723c894" formatted="false">"Недавно изменённые"</string>
     <string name="text_recipient_account_id_99c767d" formatted="false">"ID аккаунта получателя"</string>
     <string name="text_recipient_address_f218971" formatted="false">"Адрес получателя"</string>
@@ -1858,7 +1766,6 @@
     <string name="text_reply_to_4ac60e6" formatted="false">"Ответ на №"</string>
     <string name="text_report_account_e84056e" formatted="false">"Пожаловаться на аккаунт"</string>
     <string name="text_report_content_c9655b3" formatted="false">"Пожаловаться на содержимое"</string>
-    <string name="text_report_letter_0730024" formatted="false">"Пожаловаться на письмо"</string>
     <string name="text_report_message_9354138" formatted="false">"Пожаловаться на сообщение"</string>
     <string name="text_report_review_644e7fd" formatted="false">"Проверка жалобы"</string>
     <string name="text_request_8ce9f87" formatted="false">"Запрос: "</string>
@@ -1866,7 +1773,6 @@
     <string name="text_request_account_recovery_c8c08bd" formatted="false">"Запросить восстановление аккаунта"</string>
     <string name="text_request_id_3182520" formatted="false">"ID запроса"</string>
     <string name="text_request_recovery_9ec2322" formatted="false">"Запросить восстановление"</string>
-    <string name="text_request_state_e7453d3" formatted="false">"Состояние запроса"</string>
     <string name="text_requested_at_878a0ba" formatted="false">"Запрошено"</string>
     <string name="text_requesting_app_c06bb1c" formatted="false">"Запрашивающее приложение"</string>
     <string name="text_require_hardware_approval_cdb4c98" formatted="false">"Требовать аппаратное подтверждение"</string>
@@ -1882,7 +1788,6 @@
     <string name="text_restore_b04c493" formatted="false">"Восстановить"</string>
     <string name="text_restore_c7c5c0e" formatted="false">"Восстановить · "</string>
     <string name="text_restore_destination_431edf6" formatted="false">"Назначение восстановления"</string>
-    <string name="text_restore_into_9068fec" formatted="false">"Восстановить в · "</string>
     <string name="text_restore_item_1f6ceaa" formatted="false">"Восстановить элемент"</string>
     <string name="text_restore_paused_2b71ae2" formatted="false">"Восстановление приостановлено · "</string>
     <string name="text_restore_purchases_396c523" formatted="false">"Восстановить покупки"</string>
@@ -1908,9 +1813,7 @@
     <string name="text_retry_original_creation_bc1e0df" formatted="false">"Повторить исходное создание"</string>
     <string name="text_retry_original_encrypted_blocks_8091317" formatted="false">"Повторить исходные зашифрованные блоки"</string>
     <string name="text_retry_original_import_c3a9967" formatted="false">"Повторить исходный импорт"</string>
-    <string name="text_retry_original_import_request_8c64bea" formatted="false">"Повторить исходный запрос импорта"</string>
     <string name="text_retry_original_invitation_2751ed3" formatted="false">"Повторить исходное приглашение"</string>
-    <string name="text_retry_original_letter_5a838c3" formatted="false">"Повторить исходное письмо"</string>
     <string name="text_retry_original_message_695da75" formatted="false">"Повторить исходное сообщение"</string>
     <string name="text_retry_original_report_4bb9eaa" formatted="false">"Повторить исходную жалобу"</string>
     <string name="text_retry_preview_8e414a8" formatted="false">"Повторить просмотр"</string>
@@ -1940,7 +1843,6 @@
     <string name="text_review_field_and_dependencies_e933729" formatted="false">"Проверить поле и зависимости"</string>
     <string name="text_review_invitation_0f9ebe4" formatted="false">"Проверить приглашение"</string>
     <string name="text_review_joining_wallet_e505988" formatted="false">"Проверить присоединение к кошельку"</string>
-    <string name="text_review_key_enrollment_4a53b87" formatted="false">"Проверить регистрацию ключа"</string>
     <string name="text_review_key_registration_0ac05aa" formatted="false">"Проверить регистрацию ключа"</string>
     <string name="text_review_local_finding_12ab7c6" formatted="false">"Проверить локальный результат"</string>
     <string name="text_review_old_snapshots_and_revoke_remaining_links_where_appropriate_be54df2" formatted="false">"Проверьте старые снимки и при необходимости отзовите оставшиеся ссылки."</string>
@@ -1949,7 +1851,6 @@
     <string name="text_review_permissions_7194a14" formatted="false">"Проверить разрешения"</string>
     <string name="text_review_policy_changes_2336066" formatted="false">"Проверить изменения политики"</string>
     <string name="text_review_price_and_terms_73f2eb8" formatted="false">"Проверить цену и условия"</string>
-    <string name="text_review_publication_or_resume_c40fa98" formatted="false">"Проверить публикацию или продолжить"</string>
     <string name="text_review_rejection_cd501eb" formatted="false">"Проверить отклонение"</string>
     <string name="text_review_removing_this_login_7a4b004" formatted="false">"Проверить удаление этой учётной записи входа"</string>
     <string name="text_review_replacement_686825b" formatted="false">"Проверить замену"</string>
@@ -1963,11 +1864,9 @@
     <string name="text_review_revoking_old_device_b2d8c39" formatted="false">"Проверить отзыв старого устройства"</string>
     <string name="text_review_revoking_this_device_6fa4e7e" formatted="false">"Проверить отзыв этого устройства"</string>
     <string name="text_review_saved_report_be7834f" formatted="false">"Проверить сохранённую жалобу"</string>
-    <string name="text_review_selected_import_1457454" formatted="false">"Проверить выбранный импорт"</string>
     <string name="text_review_sending_a1b3596" formatted="false">"Проверить отправку"</string>
     <string name="text_review_sync_conflicts_7186d41" formatted="false">"Разрешить конфликты синхронизации"</string>
     <string name="text_review_the_agent_s_authorization_on_its_originating_device_ff23dac" formatted="false">"Проверьте разрешения агента на его исходном устройстве."</string>
-    <string name="text_review_the_complete_request_9d9ec00" formatted="false">"Проверить запрос полностью"</string>
     <string name="text_review_the_current_key_and_renew_its_ssh_binding_on_the_originati_8279efe" formatted="false">"Проверьте текущий ключ и продлите его SSH-привязку на исходном устройстве."</string>
     <string name="text_review_the_report_before_sending_no_vault_entries_messages_or_log_299c6b0" formatted="false">"Проверьте жалобу перед отправкой. Записи хранилища, сообщения и журналы не прикладываются автоматически."</string>
     <string name="text_review_the_snapshot_s_recipients_and_expiry_77c7920" formatted="false">"Проверьте получателей и срок действия снимка."</string>
@@ -2006,7 +1905,6 @@
     <string name="text_role_b9e0249" formatted="false">"Роль"</string>
     <string name="text_rotation_checklists_6fca54f" formatted="false">"Списки ротации"</string>
     <string name="text_s_4b54bb0" formatted="false">" с"</string>
-    <string name="text_save_a_copy_outside_dmsg_244f27e" formatted="false">"Сохранить копию вне dMsg"</string>
     <string name="text_save_an_encrypted_cloud_copy_of_this_immutable_version_your_local_3f2e4a7" formatted="false">"Сохраните зашифрованную облачную копию этой неизменяемой версии. Локальная копия останется."</string>
     <string name="text_save_an_encrypted_cloud_copy_of_this_version_your_local_copy_stay_b3a0064" formatted="false">"Сохраните зашифрованную облачную копию этой версии. Локальная копия останется на устройстве."</string>
     <string name="text_save_ec8e6d5" formatted="false">"Сохранить"</string>
@@ -2040,13 +1938,10 @@
     <string name="text_scopes_b1c46da" formatted="false">"Области доступа"</string>
     <string name="text_scopes_one_per_line_20c88cb" formatted="false">"Области, по одной в строке"</string>
     <string name="text_screenshots_9699c0f" formatted="false">"Снимки экрана"</string>
-    <string name="text_search_05fdb9c" formatted="false">"Поиск"</string>
     <string name="text_search_files_notes_and_tags_9013c74" formatted="false">"Искать файлы, заметки и теги"</string>
-    <string name="text_search_letters_1249ccd" formatted="false">"Искать письма"</string>
     <string name="text_search_messages_and_attachments_ff5cf7f" formatted="false">"Искать сообщения и вложения"</string>
     <string name="text_search_messages_ee3eb59" formatted="false">"Поиск сообщений"</string>
     <string name="text_search_name_or_path_55a6b79" formatted="false">"Искать имя или путь"</string>
-    <string name="text_search_selected_logins_048697e" formatted="false">"Искать выбранные записи входа"</string>
     <string name="text_search_time_zones_e44910f" formatted="false">"Искать часовые пояса"</string>
     <string name="text_search_vault_f6e42b2" formatted="false">"Поиск в хранилище"</string>
     <string name="text_secret_access_ed712f0" formatted="false">"Доступ к секретам"</string>
@@ -2059,7 +1954,6 @@
     <string name="text_select_fields_to_import_97581a6" formatted="false">"Поля для импорта"</string>
     <string name="text_select_fields_to_share_290fe99" formatted="false">"Поля для передачи"</string>
     <string name="text_select_files_8b87cc5" formatted="false">"Выбрать файлы"</string>
-    <string name="text_select_login_items_7c700bc" formatted="false">"Выбрать учётные записи"</string>
     <string name="text_select_non_duplicates_c01238f" formatted="false">"Выбрать без дубликатов"</string>
     <string name="text_select_this_key_78ccea8" formatted="false">"Выбрать этот ключ"</string>
     <string name="text_select_up_to_1_000_records_per_import_9a20398" formatted="false">"Выберите до 1 000 записей за один импорт."</string>
@@ -2087,9 +1981,7 @@
     <string name="text_sender_account_e9f6961" formatted="false">"Аккаунт отправителя"</string>
     <string name="text_sender_names_and_notes_are_unverified_file_contents_download_only_01b7ba6" formatted="false">"Имена и заметки отправителей не проверены. Данные файлов скачиваются только при выборе «Сохранить в библиотеку»."</string>
     <string name="text_sender_unverified_2d47891" formatted="false">"Отправитель (не проверен) · "</string>
-    <string name="text_sending_history_is_saved_on_this_device_older_records_may_not_con_b7b9992" formatted="false">"История отправки хранится на этом устройстве. В старых записях может не быть текста сообщения или даты."</string>
     <string name="text_sent_a16d792" formatted="false">"Отправлено"</string>
-    <string name="text_sent_baf7943" formatted="false">"Отправлено"</string>
     <string name="text_separate_with_commas_up_to_20_tags_11cf2a5" formatted="false">"Разделяйте запятыми. До 20 тегов."</string>
     <string name="text_server_9770cd5" formatted="false">"Сервер"</string>
     <string name="text_service_deletion_status_16da4e6" formatted="false">"Состояние удаления аккаунта сервиса"</string>
@@ -2099,10 +1991,7 @@
     <string name="text_set_aside_and_start_a_new_device_1e89498" formatted="false">"Отложить и начать как новое устройство"</string>
     <string name="text_settings_8d4d0d8" formatted="false">"Настройки"</string>
     <string name="text_settled_bf4fec2" formatted="false">"Рассчитано"</string>
-    <string name="text_share_a_copy_4b1b25d" formatted="false">"Поделиться копией?"</string>
     <string name="text_share_a_secret_snapshot_7502b61" formatted="false">"Поделиться снимком секретов"</string>
-    <string name="text_share_a_verified_copy_e22c532" formatted="false">"Поделиться проверенной копией?"</string>
-    <string name="text_share_a_verified_copy_fc77423" formatted="false">"Поделиться проверенной копией"</string>
     <string name="text_share_by_link_05aafef" formatted="false">"Поделиться ссылкой"</string>
     <string name="text_share_invitation_c716745" formatted="false">"Поделиться приглашением"</string>
     <string name="text_share_link_b335ffa" formatted="false">"Ссылка для доступа"</string>
@@ -2113,7 +2002,6 @@
     <string name="text_share_signature_packet_5b2b8a4" formatted="false">"Поделиться пакетом подписей"</string>
     <string name="text_shared_copies_leave_dmsg_s_protection_and_cannot_be_recalled_84ddf5e" formatted="false">"Переданные копии выходят из-под защиты dMsg и не могут быть отозваны."</string>
     <string name="text_shared_files_b3cfe3a" formatted="false">"Общие файлы"</string>
-    <string name="text_shared_image_preview_a2021ea" formatted="false">"Предпросмотр общего изображения"</string>
     <string name="text_shared_items_are_waiting_unlock_an_account_to_review_and_import_t_713dc4a" formatted="false">"Общие элементы ожидают. Разблокируйте аккаунт для проверки и импорта."</string>
     <string name="text_shared_items_wait_in_an_independently_encrypted_copy_on_this_devi_ac0b59d" formatted="false">"Общие элементы ожидают в независимо зашифрованной копии на устройстве. Выберите аккаунт и папку до импорта. Получение общего объекта никогда не отправляет сообщение и не одобряет запрос."</string>
     <string name="text_shared_snapshots_08679a9" formatted="false">"Опубликованные снимки"</string>
@@ -2129,7 +2017,6 @@
     <string name="text_show_my_public_profile_21b825f" formatted="false">"Показывать мой публичный профиль"</string>
     <string name="text_show_saved_invitation_12e2d3b" formatted="false">"Показать сохранённое приглашение"</string>
     <string name="text_show_share_link_fb39fbb" formatted="false">"Показать ссылку для доступа"</string>
-    <string name="text_showing_the_first_128_kib_the_complete_file_was_verified_export_t_fec615a" formatted="false">"Показаны первые 128 KiB. Файл проверен полностью; экспортируйте его для чтения остального."</string>
     <string name="text_showing_the_last_verified_copy_616cefe" formatted="false">"Показана последняя проверенная копия. "</string>
     <string name="text_sign_a_document_or_action_6db21d5" formatted="false">"Подписать документ или действие"</string>
     <string name="text_sign_in_again_to_continue_6feacbb" formatted="false">"Войдите снова для продолжения."</string>
@@ -2159,7 +2046,6 @@
     <string name="text_some_wallets_still_need_their_own_approvals_check_those_wallets_t_4fa3689" formatted="false">"Некоторым кошелькам ещё нужны собственные одобрения. Проверьте их, затем выполните шаг снова."</string>
     <string name="text_sound_29e55cd" formatted="false">"Звук"</string>
     <string name="text_source_address_b68a3f4" formatted="false">"Исходный адрес"</string>
-    <string name="text_source_device_abc1e1a" formatted="false">"Исходное устройство · "</string>
     <string name="text_source_fcdba0f" formatted="false">"Источник"</string>
     <string name="text_source_limit_64_mib_archive_attachments_passkeys_and_history_are_7b86dbc" formatted="false">"Лимит источника: 64 MiB. Вложения архива, ключи доступа и история здесь не импортируются."</string>
     <string name="text_spam_afdcb81" formatted="false">"Спам"</string>
@@ -2245,11 +2131,9 @@
     <string name="text_the_control_log_is_not_available_yet_refresh_before_changing_memb_d1e7415" formatted="false">"Журнал управления пока недоступен. Обновите перед изменением участников."</string>
     <string name="text_the_copied_workspace_stays_on_this_device_for_later_import_or_rev_2d360d1" formatted="false">"Скопированное рабочее пространство остаётся на устройстве для последующего импорта или проверки. Удалённые устройства не отзываются."</string>
     <string name="text_the_core_verifies_that_the_copy_can_authorize_this_replacement_de_a241c36" formatted="false">"Ядро проверяет, может ли копия авторизовать эту замену. Ключи, привязанные к устройству, нельзя скопировать или подменить."</string>
-    <string name="text_the_destination_or_app_you_choose_can_keep_this_copy_dmsg_cannot_dfc6feb" formatted="false">"Выбранное приложение или место назначения может сохранить копию. dMsg не может её отозвать."</string>
     <string name="text_the_encrypted_workspace_could_not_be_opened_on_this_device_871676c" formatted="false">"Не удалось открыть зашифрованное рабочее пространство на устройстве."</string>
     <string name="text_the_export_is_waiting_for_your_approval_after_approval_return_her_317b84d" formatted="false">"Экспорт ждёт вашего одобрения. После одобрения вернитесь для отправки проверенной библиотеки."</string>
     <string name="text_the_file_exceeds_this_action_s_size_limit_or_the_device_is_low_on_c3694f1" formatted="false">"Файл превышает лимит этой операции или на устройстве мало места."</string>
-    <string name="text_the_file_is_encrypted_into_this_account_s_local_library_this_does_e6007cb" formatted="false">"Файл шифруется в локальной библиотеке аккаунта. Это не загружает его в облачное хранилище."</string>
     <string name="text_the_foreground_queue_runs_while_dmsg_is_open_and_unlocked_explici_a1289c4" formatted="false">"Очередь переднего плана работает, пока dMsg открыт и разблокирован. Явно запущенные зашифрованные фоновые передачи могут продолжаться отдельно, затем требуют проверки на переднем плане."</string>
     <string name="text_the_full_link_is_unavailable_on_this_device_synchronize_the_accou_c700370" formatted="false">"Полная ссылка недоступна на устройстве. Синхронизируйте аккаунт и обновите ссылки."</string>
     <string name="text_the_invitation_is_invalid_0374805" formatted="false">"Недействительное приглашение."</string>
@@ -2281,7 +2165,6 @@
     <string name="text_the_reviewed_maximum_fee_remains_fixed_this_does_not_execute_the_3bcde84" formatted="false">"Проверенная максимальная комиссия остаётся фиксированной. Это не выполняет перевод."</string>
     <string name="text_the_saved_profile_changed_your_draft_is_kept_reload_the_saved_pro_22fbc85" formatted="false">"Сохранённый профиль изменился. Черновик сохранён; заново загрузите и проверьте сохранённый профиль перед публикацией."</string>
     <string name="text_the_saved_purchase_could_not_be_opened_keep_the_original_google_a_ab68078" formatted="false">"Не удалось открыть сохранённую покупку. Сохраните доступ к исходному аккаунту Google для восстановления."</string>
-    <string name="text_the_saved_selection_is_cleared_first_so_a_delayed_refresh_cannot_6faffc3" formatted="false">"Сохранённый выбор очищается первым, чтобы запоздалое обновление не восстановило его. Элементы хранилища остаются в dMsg."</string>
     <string name="text_the_saved_value_will_be_kept_11b9a97" formatted="false">"Сохранённое значение останется."</string>
     <string name="text_the_selected_copies_could_not_be_verified_update_them_in_dmsg_340040e" formatted="false">"Выбранные копии не удалось проверить. Обновите их в dMsg."</string>
     <string name="text_the_selected_immutable_version_becomes_current_other_versions_rem_558f51b" formatted="false">"Выбранная неизменяемая версия становится текущей. Другие версии остаются в истории."</string>
@@ -2305,7 +2188,6 @@
     <string name="text_this_account_24d133a" formatted="false">"Этот аккаунт"</string>
     <string name="text_this_account_is_blocked_on_this_device_26320f6" formatted="false">"Этот аккаунт заблокирован на устройстве."</string>
     <string name="text_this_action_requires_a_supported_desktop_client_85a09eb" formatted="false">"Это действие требует поддерживаемого настольного клиента."</string>
-    <string name="text_this_affects_reminders_on_this_device_it_does_not_read_messages_a_3ad1bd5" formatted="false">"Это влияет на напоминания на устройстве. Сообщения не читаются, запросы не одобряются и задачи не завершаются."</string>
     <string name="text_this_android_device_7a65c2a" formatted="false">"Это устройство Android"</string>
     <string name="text_this_backup_is_no_longer_in_the_current_inventory_090f582" formatted="false">"Этой резервной копии больше нет в текущем каталоге."</string>
     <string name="text_this_cannot_be_undone_the_app_will_ask_for_system_confirmation_an_183ced9" formatted="false">"Это нельзя отменить. Приложение запросит системное подтверждение и снова проверит зависимости перед отправкой."</string>
@@ -2316,7 +2198,6 @@
     <string name="text_this_closes_the_conversation_for_all_members_existing_history_sta_7f4f973" formatted="false">"Это закроет канал для всех участников. Существующая история останется доступной для чтения. Действие необратимо."</string>
     <string name="text_this_cloud_copy_is_downloaded_temporarily_to_create_the_share_it_41b5d50" formatted="false">"Эта облачная копия временно скачивается для создания общего доступа. В локальную библиотеку она не добавляется."</string>
     <string name="text_this_controller_can_delegate_any_supported_scope_to_any_audience_ba44588" formatted="false">"Этот контроллер может делегировать любую поддерживаемую область любому получателю полномочий. Внимательно проверьте эти права."</string>
-    <string name="text_this_creates_a_pending_approval_scanning_or_reviewing_does_not_au_dc3cd70" formatted="false">"Создаётся ожидающее одобрение. Сканирование или просмотр не авторизует устройство."</string>
     <string name="text_this_creates_a_proposal_it_does_not_replace_the_wallet_s_approval_b19b5c7" formatted="false">"Создаётся предложение. Оно не заменяет политику одобрения кошелька."</string>
     <string name="text_this_credential_does_not_match_the_installed_app_s_signing_identi_3ab98e0" formatted="false">"Эти учётные данные не соответствуют удостоверению подписи установленного приложения."</string>
     <string name="text_this_decision_is_bound_to_the_exact_request_and_digest_shown_0594140" formatted="false">"Решение привязано к конкретному показанному запросу и хешу."</string>
@@ -2365,11 +2246,9 @@
     <string name="text_this_reminder_cannot_open_its_original_item_here_f6a992c" formatted="false">"Это напоминание не может открыть здесь исходный элемент."</string>
     <string name="text_this_reminder_is_protected_unlock_this_workspace_to_continue_214b997" formatted="false">"Напоминание защищено. Разблокируйте рабочее пространство для продолжения."</string>
     <string name="text_this_removes_this_account_s_encrypted_workspace_and_saved_login_f_74b5e96" formatted="false">"Удаляются зашифрованное рабочее пространство и сохранённый вход этого аккаунта на устройстве. Несинхронизированные изменения, файлы без резервных копий и локальная корзина будут потеряны. Аккаунт сервиса и другие устройства сохраняются."</string>
-    <string name="text_this_request_alone_does_not_register_a_key_share_it_with_an_autho_d461dfc" formatted="false">"Этот запрос сам по себе не регистрирует ключ. Передайте его уполномоченному администратору."</string>
     <string name="text_this_request_belongs_to_another_account_choose_its_account_before_0b05dcb" formatted="false">"Запрос принадлежит другому аккаунту. Выберите его аккаунт перед проверкой."</string>
     <string name="text_this_request_expired_refresh_before_continuing_04ccc12" formatted="false">"Запрос истёк. Обновите перед продолжением."</string>
     <string name="text_this_requests_an_end_to_future_retrieval_saved_copies_remain_usab_4d07816" formatted="false">"Запрашивается прекращение будущих получений. Сохранённые копии остаются пригодными; неопределённая публикация всё ещё требует сверки результата."</string>
-    <string name="text_this_sender_can_submit_another_letter_under_your_current_receivin_0910e86" formatted="false">"Этот отправитель может подать ещё одно письмо по текущим правилам приёма."</string>
     <string name="text_this_shared_attachment_was_removed_97f6cbf" formatted="false">"Это общее вложение удалено."</string>
     <string name="text_this_shared_copy_was_already_received_it_will_not_be_imported_twi_64ed5e3" formatted="false">"Эта общая копия уже получена. Повторно импортировать её не будут."</string>
     <string name="text_this_stops_new_download_authorizations_already_downloaded_copies_53695df" formatted="false">"Это прекращает новые разрешения скачивания. Уже скачанные копии и начатые передачи нельзя отозвать."</string>
@@ -2384,7 +2263,6 @@
     <string name="text_time_zone_0298f23" formatted="false">"Часовой пояс"</string>
     <string name="text_title_4c18fa6" formatted="false">"По названию"</string>
     <string name="text_to_50fd5b7" formatted="false">"Получатель"</string>
-    <string name="text_toggle_favorite_5797c90" formatted="false">"Изменить статус избранного"</string>
     <string name="text_total_3843d4c" formatted="false">"Итого"</string>
     <string name="text_total_9e5ff1f" formatted="false">"Итого · "</string>
     <string name="text_total_limit_reached_e258a80" formatted="false">"Общий лимит достигнут"</string>
@@ -2435,7 +2313,6 @@
     <string name="text_unlock_to_view_reminder_2c82137" formatted="false">"Разблокируйте для просмотра напоминания"</string>
     <string name="text_unlock_workspace_ec9cb2a" formatted="false">"Разблокировать рабочее пространство"</string>
     <string name="text_unread_messages_15b52a0" formatted="false">"Не прочитано"</string>
-    <string name="text_unread_reminder_dea8c23" formatted="false">"Непрочитанное напоминание"</string>
     <string name="text_unrecognized_receiving_policy_b78b92a" formatted="false">"Нераспознанная политика приёма"</string>
     <string name="text_unrestricted_delegation_authority_db589ee" formatted="false">"Неограниченные права делегирования"</string>
     <string name="text_unsaved_changes_stay_in_this_unlocked_session_locking_clears_this_4b22421" formatted="false">"Несохранённые изменения остаются в этом разблокированном сеансе. Блокировка очищает форму."</string>
@@ -2454,7 +2331,6 @@
     <string name="text_uploading_8d14635" formatted="false">"Загрузка"</string>
     <string name="text_uploading_encrypted_chunks_8ee869d" formatted="false">"Загрузка зашифрованных блоков"</string>
     <string name="text_usage_ec3a2e3" formatted="false">"Использование"</string>
-    <string name="text_use_a_compatible_app_to_view_this_file_only_a_verified_copy_will_e253728" formatted="false">"Используйте совместимое приложение для просмотра файла. Выбранному приложению передаётся только проверенная копия."</string>
     <string name="text_use_a_saved_passkey_or_create_a_new_one_then_review_linking_that_0850b83" formatted="false">"Используйте сохранённый ключ доступа или создайте новый, затем проверьте привязку этой идентичности к аккаунту."</string>
     <string name="text_use_a_title_up_to_512_bytes_instructions_up_to_4096_bytes_and_at_e7daa07" formatted="false">"Используйте заголовок до 512 байт, инструкции до 4096 байт и не более 50 имён по 256 байт."</string>
     <string name="text_use_conflicting_version_dff218a" formatted="false">"Использовать конфликтующую версию"</string>
@@ -2482,11 +2358,9 @@
     <string name="text_verified_and_complete_494fee7" formatted="false">"Проверено и завершено"</string>
     <string name="text_verified_package_e203c4b" formatted="false">"Проверенный пакет"</string>
     <string name="text_verified_package_fingerprint_c59476c" formatted="false">"Проверенный отпечаток пакета"</string>
-    <string name="text_verified_preview_80df961" formatted="false">"Проверенный предпросмотр"</string>
     <string name="text_verified_service_term_33c14bd" formatted="false">"Проверенный период услуги"</string>
     <string name="text_verify_and_finish_82a0fce" formatted="false">"Проверить и завершить"</string>
     <string name="text_verifying_all_contents_32fa18c" formatted="false">"Проверка всего содержимого"</string>
-    <string name="text_verifying_and_importing_61b4964" formatted="false">"Проверка и импорт…"</string>
     <string name="text_verifying_delivery_d2669c3" formatted="false">"Проверка предоставления прав"</string>
     <string name="text_verifying_this_installation_3fd71b5" formatted="false">"Проверка этой установки…"</string>
     <string name="text_verifying_your_first_snapshot_0bfeb80" formatted="false">"Проверка первого снимка"</string>
