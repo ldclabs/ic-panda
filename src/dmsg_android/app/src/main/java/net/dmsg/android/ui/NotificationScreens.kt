@@ -306,7 +306,7 @@ private fun minuteTime(minutes: Int) = (minutes / 60).toString().padStart(2, '0'
     val work by client.email.pendingWork.collectAsStateWithLifecycle()
     val pending = remember(work) { work.filter { it.attention } }
     val approvals by client.approvals.listing.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.epoch) { client.notifications.list(); client.email.readPending(); client.approvals.refresh() }
+    LaunchedEffect(state.epoch) { client.notifications.list(); client.email.readPending(); if (state.unlocked) client.approvals.refresh() }
     ScreenBar(null) {
         IconButton(onClick = { client.notifications.refresh(); client.email.readPending() }, enabled = !state.working("notices:refresh")) {
             Icon(Icons.Outlined.Refresh, str(R.string.text_refresh_cba212b))
@@ -337,7 +337,7 @@ private fun minuteTime(minutes: Int) = (minutes / 60).toString().padStart(2, '0'
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 item.deadline?.let { Text(deadlineLabel(item.target) + displayTime(it), style = MaterialTheme.typography.bodySmall) }
-                item.snoozedUntil?.takeIf { it > System.currentTimeMillis().toULong() }?.let { Text(str(R.string.text_remind_after_ee1bbf6) + displayTime(it), style = MaterialTheme.typography.bodySmall) }
+                item.snoozedUntil?.let { Text(str(R.string.text_remind_after_ee1bbf6) + displayTime(it), style = MaterialTheme.typography.bodySmall) }
                 if (item.unverified) Text(str(R.string.text_updates_need_verification_4be083a), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { client.notifications.open(item) }) { Text(str(R.string.text_open_item_37482aa)) }

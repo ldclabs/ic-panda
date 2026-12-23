@@ -605,7 +605,14 @@ final class SessionModel {
         if finishing, let engine {
             finishInBackground(engine, vaultDrafts: vaultDrafts, pendingCursors: pendingCursors, mailDraft: mailDraft)
         } else if !immediateBackgroundLock {
-            engine?.suspend()
+            if let engine, !localAccount, !uiTesting {
+                closing = startClosingTask(name: "dMsg background notices", onExpire: { engine.suspend() }) { [weak self] in
+                    if let self { await self.notifications.deliverInBackground(self, engine: engine) }
+                    if self?.lifecycle == .background { engine.suspend() }
+                }
+            } else {
+                engine?.suspend()
+            }
         }
         if immediateBackgroundLock {
             let engine = engine
@@ -619,13 +626,22 @@ final class SessionModel {
             if let checkpoint {
                 closing = startClosingTask(name: "dMsg immediate lock") { [weak self] in
                     do { try await checkpoint.finish() } catch { self?.reportBackground(error) }
+                    if let self, let engine { await self.notifications.deliverInBackground(self, engine: engine) }
                 }
             } else if let account, mailDraft != nil || !messageDrafts.isEmpty || feedbackDraft != nil || !vaultDrafts.isEmpty {
-                closing = startClosingTask(name: "dMsg lock with drafts", onExpire: { engine?.lockNow() }) {
+                closing = startClosingTask(name: "dMsg lock with drafts", onExpire: { engine?.lockNow() }) { [weak self] in
                     do { _ = try await engine?.lockWithDrafts(account: account, drafts: messageDrafts, letters: [], feedback: feedbackDraft, vault: vaultDrafts, email: mailDraft) }
                     catch { engine?.lockNow() }
+                    if let self, let engine { await self.notifications.deliverInBackground(self, engine: engine) }
                 }
-            } else { engine?.lockNow() }
+            } else {
+                engine?.lockNow()
+                if let engine, !localAccount, !uiTesting {
+                    closing = startClosingTask(name: "dMsg background notices") { [weak self] in
+                        if let self { await self.notifications.deliverInBackground(self, engine: engine) }
+                    }
+                }
+            }
         }
     }
 

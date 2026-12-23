@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { test } from 'node:test'
 import { Notifications, nativeNoticeId } from '../src/main/notifications.ts'
-import { isNoticePlan, isNoticeSequence, isNoticeTarget, noticeRoute, securityAlertsOn, type GlobalNoticeSettings, type NoticePlan, type NoticePreferences } from '../src/shared/notifications.ts'
+import { isNoticePlan, isNoticeSequence, isNoticeTarget, mergeNoticeEdits, noticeRoute, securityAlertsOn, type GlobalNoticeSettings, type NoticePlan, type NoticePreferences } from '../src/shared/notifications.ts'
 import { quietUntil, tomorrowMorning, validTimeZone } from '../src/shared/notification-time.ts'
 import { notificationCatalogs, notificationText } from '../src/shared/notification-text.ts'
 import { locales } from '../src/shared/locales.ts'
@@ -175,4 +175,16 @@ test('security alerts need the device, account and security category all on', ()
   preferences.account!.categories.security.enabled = false
   assert.equal(securityAlertsOn(preferences), false)
   assert.equal(securityAlertsOn({ ...preferences, account: null }), false)
+})
+
+test('mergeNoticeEdits preserves removed agent_mail keys and concurrent remote additions', () => {
+  const categories = { security: { enabled: true, sound: true }, action: { enabled: true, sound: false }, message: { enabled: true, sound: false }, service: { enabled: true, sound: false } }
+  const sent = { revision: 1, enabled: true, categories, agent_mail: { 'did:agent:a': true }, remote_revision: 1 }
+  // User toggled agent A back off while the save was in flight (deleting the key).
+  const draft = { ...sent, agent_mail: {} }
+  // Server returned the saved revision plus a concurrent addition for agent B.
+  const latest = { ...sent, revision: 2, agent_mail: { 'did:agent:a': true, 'did:agent:b': true } }
+  const merged = mergeNoticeEdits(sent, draft, latest)
+  assert.equal(merged.revision, 2)
+  assert.deepEqual(merged.agent_mail, { 'did:agent:b': true })
 })

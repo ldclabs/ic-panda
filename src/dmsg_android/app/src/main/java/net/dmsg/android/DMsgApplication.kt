@@ -61,9 +61,10 @@ class DMsgApplication : Application() {
         if (mainWindows == 0 || !mainClient.isInitialized()) return false
         val current = client.state.value
         if (!client.isAppForeground || current.starting || current.concealed) return false
+        // Record immediately so a background transition before the posted runnable cannot drop it.
+        systemId?.let(client.notices::withhold)
         mainHandler.post {
             if (mainWindows > 0 && mainClient.isInitialized()) {
-                systemId?.let(client.notices::withhold)
                 client.notices.refresh(receive = true)
             }
         }

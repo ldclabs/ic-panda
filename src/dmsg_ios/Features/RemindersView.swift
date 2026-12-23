@@ -174,7 +174,7 @@ struct RemindersView: View {
                 items = page.items
             }
             next = page.next
-            if items.contains(where: unnamed) { await model.loadApprovals() }
+            if model.unlocked && items.contains(where: unnamed) { await model.loadApprovals() }
         } catch { if scope == current && request == token && !Task.isCancelled { failed = true } }
     }
 }

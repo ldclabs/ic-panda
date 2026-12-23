@@ -93,6 +93,22 @@ export interface NoticePermission {
   last_result?: 'submitted' | 'shown' | 'failed'
 }
 
+/**
+ * Merge local edits from `draft` (relative to `base`) onto a newer `latest` snapshot.
+ * Unchanged fields keep `latest`; keys removed from `draft` are deleted from `latest`.
+ */
+export function mergeNoticeEdits<T>(base: T, draft: T, latest: T): T {
+  if (JSON.stringify(base) === JSON.stringify(draft)) return latest
+  if (!base || !draft || !latest || typeof base !== 'object' || typeof draft !== 'object' || typeof latest !== 'object') return draft
+  const result = { ...latest }
+  const keys = new Set([...Object.keys(base), ...Object.keys(draft)]) as Set<keyof T>
+  for (const key of keys) {
+    if (!(key in draft)) delete result[key]
+    else result[key] = mergeNoticeEdits(base[key], draft[key], latest[key])
+  }
+  return result
+}
+
 /** Security alerts reach this device only with all three switches on. */
 export const securityAlertsOn = (preferences: NoticePreferences): boolean =>
   preferences.global.enabled && !!preferences.account?.enabled && preferences.account.categories.security.enabled

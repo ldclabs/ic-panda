@@ -27,7 +27,7 @@ class NoticePresenter(private val client: ClientController, private val context:
     private var active = false
     /** System groups whose push reached the open app since it last left the foreground. */
     private val withheld = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
-    fun withhold(systemId: String) { if (withheld.size < 256) withheld += systemId }
+    fun withhold(systemId: String) { if (withheld.size < 256 && validNoticeHash(systemId)) withheld += systemId }
     fun start() { if (active) return; active = true; refresh(receive = true) }
     fun refresh(receive: Boolean = false) {
         if (!active || client.state.value.starting || client.state.value.concealed) return
@@ -99,8 +99,9 @@ class NoticePresenter(private val client: ClientController, private val context:
     /** Deliver local-only reminders, and pushes the open app took without showing them, when backgrounding. */
     suspend fun deliverBackgroundLocal(core: net.dmsg.core.MobileEngine) {
         val preferences = parseNoticePreferences(core.notificationPreferences(null).decode())
-        val taken = withheld.toList().also { withheld.removeAll(it.toSet()) }
+        val taken = withheld.toList()
         val batch = parseNoticeBatch(core.notificationNext(NotificationPresentationContext(system.allowed(), false, preferences.global.quiet?.until(Instant.now()), null, taken)).decode())
+        withheld.removeAll(taken.toSet())
         system.remove(batch.remove, batch.remoteRemoveBefore)
         val now = Instant.now()
         for (plan in batch.plans) {

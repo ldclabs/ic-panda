@@ -1495,9 +1495,9 @@ const refreshNotices = single(async () => {
     // `present` looks at the current focus, and a later change reads again.
     const batch = await daemon.call('notifications/next', { restore: !noticeHistoryLoaded }) as NoticeBatch
     showCounts(batch.status, status.account, state)
-    if (!noticeHistoryLoaded) {
+    if (!noticeHistoryLoaded && Array.isArray(batch.history)) {
       const history = !testMode && process.platform === 'darwin' && Notification.isSupported() ? await Notification.getHistory().catch(() => []) : []
-      nativeNotices.restore(history, batch.history ?? [])
+      nativeNotices.restore(history, batch.history)
       noticeHistoryLoaded = true
       if (noticeActivation) {
         const id = noticeActivation

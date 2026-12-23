@@ -233,7 +233,15 @@ impl Client {
 /// channel the service refuses does not keep the others from theirs.
 pub async fn sync(h: &impl Hold, context: &super::remote::ReceiveContext) -> Result<()> {
     let h = Unlocked::new(h).await?;
-    let (channels, mark) = h.with(|c| c.unsettled_resources()).await?;
+    let (channels, mark) = h
+        .with(|c| {
+            ensure(
+                c.account()?.id.to_string() == context.account,
+                Error::Locked,
+            )?;
+            c.unsettled_resources()
+        })
+        .await?;
     let mut failure = None;
     for channel in &channels {
         if let Err(error) = sync_channel(&h, context, channel).await {
@@ -404,5 +412,28 @@ mod tests {
         assert!(!value.muted);
         assert_eq!(value.blocked, Some(1));
         assert_eq!(value.expected, 5);
+    }
+
+    #[tokio::test]
+    async fn notifications_resource_sync_refuses_foreign_account_before_marking_imported() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let context = super::super::remote::ReceiveContext {
+            protocol_version: 2,
+            account: "080g2081040g2081040g".into(),
+            device: "11".repeat(32),
+            installation: "22".repeat(32),
+            registration: "33".repeat(32),
+            revision: 1,
+            expires_at: now_ms() + 86_400_000,
+        };
+        assert_eq!(sync(&c.hold(), &context).await, Err(Error::Locked));
+        assert!(
+            c.workspace
+                .store
+                .meta::<String>(IMPORTED)
+                .unwrap()
+                .is_none()
+        );
     }
 }

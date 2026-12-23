@@ -388,6 +388,12 @@ class ClientController internal constructor(private val application: Application
             if (policy.immediateBackgroundLock || controlBusy) {
                 backgroundLock?.cancel()
                 lock(false)
+                val current = engine
+                if (current != null && sessions.snapshot?.accountKind != "local") {
+                    backgroundFinish = scope.launch(Dispatchers.IO) {
+                        runCatching { withTimeout(2000) { notices.deliverBackgroundLocal(current) } }
+                    }
+                }
                 mutable.update { it.copy(concealed = true, epoch = epoch) }
                 return
             }

@@ -235,7 +235,11 @@ pub fn evaluate(item: &Item, settings: &Settings, runtime: &Runtime, ctx: &Conte
     }) else {
         return keep(Reason::Covered);
     };
-    if due > now {
+    let withheld_push = withheld(item, runtime, ctx);
+    // The service already waited the merge window before sending a push the
+    // open app withheld; leaving the foreground cannot wait another three
+    // seconds after the app suspends.
+    if due > now && !(withheld_push && category == Category::Message) {
         return wait(
             due,
             if stage == 1 {
@@ -245,11 +249,7 @@ pub fn evaluate(item: &Item, settings: &Settings, runtime: &Runtime, ctx: &Conte
             },
         );
     }
-    if ctx.remote_owner
-        && !item.target.local_only()
-        && !ctx.foreground
-        && !withheld(item, runtime, ctx)
-    {
+    if ctx.remote_owner && !item.target.local_only() && !ctx.foreground && !withheld_push {
         return keep(Reason::RemoteOwner);
     }
     if ctx.foreground

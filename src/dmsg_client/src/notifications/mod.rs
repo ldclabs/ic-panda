@@ -856,7 +856,17 @@ impl crate::Client {
         let mut accounts = Vec::new();
         self.each_notification_store(|local, store| {
             let settings = settings(store)?;
-            let mut counts = counts(&store.open_notification_items(u64::MAX)?, now);
+            let mut open = store.open_notification_items(u64::MAX)?;
+            if open
+                .iter()
+                .any(|item| matches!(item.target, Target::Inbox(Some(_))))
+                && !open.iter().any(|item| item.target == Target::Email(None))
+                && let Some(mailbox) =
+                    store.notification_item(&item_id(&local.account, &Target::Email(None)))?
+            {
+                open.push(mailbox);
+            }
+            let mut counts = counts(&open, now);
             let waiting =
                 self.waiting_work(store, selected.as_deref() == Some(local.account.as_str()))?;
             counts.actionable = counts.actionable.saturating_add(waiting);

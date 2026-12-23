@@ -14,7 +14,7 @@
   import { rememberPlain, rememberedPlain } from '../view-memory'
   import { t, stateLabel, type Label } from '../i18n/index.svelte'
   import { tomorrowMorning } from '../../shared/notification-time'
-  import { noticeCategories, type GlobalNoticeSettings, type NoticeCategory, type NoticePermission, type NoticePreferences, type NoticeSettings, type NoticeStatus } from '../../shared/notifications'
+  import { mergeNoticeEdits, noticeCategories, type GlobalNoticeSettings, type NoticeCategory, type NoticePermission, type NoticePreferences, type NoticeSettings, type NoticeStatus } from '../../shared/notifications'
 
   /**
    * What reaches this device, and when. Each change saves by itself, as in the
@@ -65,19 +65,10 @@
   function currentDraft(): Draft | undefined {
     return dirty && preferences && global ? { base: preferences, global, account } : undefined
   }
-  // Only edited fields follow the user across a refresh. A device or another window
-  // can change a different category, pause, or revision while the form is open.
-  function withEdits<T>(base: T, draft: T, latest: T): T {
-    if (JSON.stringify(base) === JSON.stringify(draft)) return latest
-    if (!base || !draft || !latest || typeof base !== 'object' || typeof draft !== 'object' || typeof latest !== 'object') return draft
-    const result = { ...latest }
-    for (const key of Object.keys(draft) as (keyof T)[]) result[key] = withEdits(base[key], draft[key], latest[key])
-    return result
-  }
   function accept(next: NoticePreferences, edits?: Draft) {
-    global = clone(edits ? withEdits(edits.base.global, edits.global, next.global) : next.global)
+    global = clone(edits ? mergeNoticeEdits(edits.base.global, edits.global, next.global) : next.global)
     account = clone(edits?.base.account && edits.account && next.account
-      ? withEdits(edits.base.account, edits.account, next.account) : next.account)
+      ? mergeNoticeEdits(edits.base.account, edits.account, next.account) : next.account)
     preferences = next
   }
   $effect(() => {
@@ -182,7 +173,7 @@
     const current = () => generation === turn
     saving = true
     editRevision++
-    let written = false
+    let written = false, failed = false
     error = unsaved = ''
     try {
       // Registering another account tells the notification service and the push
@@ -201,7 +192,7 @@
         written = true
         preferences.global_pending_sync = result.pending_sync
         preferences.global = result.settings
-        global = clone(withEdits(sent, clone(global), result.settings))
+        global = clone(mergeNoticeEdits(sent, clone(global), result.settings))
       }
       if (account && preferences.account && (JSON.stringify(account) !== JSON.stringify(preferences.account) || preferences.account_conflict)) {
         const sent = clone(account)
@@ -209,10 +200,11 @@
         if (!current()) return
         written = true
         preferences.account = result.settings
-        account = clone(withEdits(sent, clone(account), result.settings))
+        account = clone(mergeNoticeEdits(sent, clone(account), result.settings))
       }
       if (!dirty) rememberPlain(key, null)
     } catch (cause) {
+      failed = true
       if (!valid(turn)) return
       // After a conflict the newer settings are read under the person's edits.
       // Those wait for Retry; nothing is overwritten without another look.
@@ -227,6 +219,8 @@
       if (current()) {
         saving = false
         if (written && alive) void refreshSaved()
+        // Flush any follow-up switch toggled while this write was in flight and the page closed.
+        else if (!alive && !failed && dirty && !linking && !invalidHours && edits !== unsaved) void save()
       }
     }
   }

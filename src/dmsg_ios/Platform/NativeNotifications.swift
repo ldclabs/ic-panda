@@ -38,7 +38,8 @@ final class NativeNotifications {
     }
 
     func withhold(_ systemId: String) {
-        guard withheld.count < 256, systemId.count == 64, systemId.allSatisfy(\.isHexDigit) else { return }
+        guard withheld.count < 256, systemId.utf8.count == 64,
+              systemId.utf8.allSatisfy({ ($0 >= 48 && $0 <= 57) || ($0 >= 97 && $0 <= 102) }) else { return }
         withheld.insert(systemId)
     }
 

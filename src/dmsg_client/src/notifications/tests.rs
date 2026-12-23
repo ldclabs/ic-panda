@@ -987,3 +987,45 @@ fn notifications_status_counts_unsent_work_that_needs_its_owner_while_locked_too
     client.lock();
     assert_eq!(actionable(&client), 1);
 }
+
+#[test]
+fn notifications_withheld_push_alerts_immediately_even_within_merge_window() {
+    let dir = crate::testing::TempDir::new();
+    let store = Store::open(&dir.path("workspace.sqlite")).unwrap();
+    configure(&store, 0, enabled_settings()).unwrap();
+    let mut runtime = enabled_runtime();
+    let item = unread_channel(&store, "aa", 1, 1_000);
+    let group = group_id(&runtime.installation, Category::Message, &item.group);
+    let leaving = Context {
+        remote_owner: true,
+        withheld: vec![group.clone()],
+        ..bg_context(2_000)
+    };
+    let batch = next(&store, &mut runtime, &leaving, |_| Ok(())).unwrap();
+    assert_eq!(batch.plans.len(), 1);
+    assert_eq!(batch.plans[0].system_id, group);
+}
+
+#[test]
+fn notifications_status_keeps_closed_mailbox_suppressing_legacy_inbox() {
+    let dir = crate::testing::TempDir::new();
+    let mut client = crate::testing::unlocked(&dir.0, false, None);
+    let account = client.account().unwrap().id.to_string();
+    let now = crate::now_ms();
+    let mut legacy = Item::new(
+        account.clone(),
+        Target::Inbox(Some("ab".repeat(32))),
+        1,
+        now,
+    );
+    legacy.unread = Some(1);
+    upsert(&client.workspace.store, legacy).unwrap();
+    let mut mailbox = Item::new(account, Target::Email(None), 1, now);
+    mailbox.open = false;
+    mailbox.unread = Some(0);
+    upsert(&client.workspace.store, mailbox).unwrap();
+    client.lock();
+    let status = client.notification_status(&enabled_runtime(), now).unwrap();
+    assert_eq!(status["counts"]["unread"], 0);
+    assert_eq!(status["accounts"][0]["counts"]["unread"], 0);
+}

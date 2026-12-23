@@ -721,24 +721,30 @@ pub async fn receive_feed(h: &impl Hold, context: &ReceiveContext) -> Result<Rec
 
 /// One feed row, or `None` for a kind this version does not know: a service
 /// that adds one must not stop the rest of the feed. A known row still has to
-/// be this account's own.
+/// be well-formed and this account's own.
 fn known_entry(row: &Value, context: &ReceiveContext) -> Result<Option<Item>> {
-    let Ok(target) = serde_json::from_value::<Target>(row["target"].clone()) else {
+    let kind = row
+        .as_object()
+        .and_then(|object| object.get("target"))
+        .and_then(|target| target.get("kind"))
+        .and_then(Value::as_str)
+        .ok_or(Error::IntegrityFailed)?;
+    if !matches!(kind, "channel" | "email" | "inbox" | "recovery" | "plan") {
         return Ok(None);
-    };
-    let known = match &target {
+    }
+    let item: Item = serde_json::from_value(row.clone()).map_err(|_| Error::IntegrityFailed)?;
+    let valid_target = match &item.target {
         Target::Channel(id) | Target::Inbox(Some(id)) | Target::Recovery(id) | Target::Plan(id) => {
             valid_hash(id)
         }
         Target::Email(None) => true,
-        _ => return Ok(None),
+        _ => false,
     };
-    let item: Item = serde_json::from_value(row.clone()).map_err(|_| Error::IntegrityFailed)?;
     ensure(
-        known
+        valid_target
             && item.account == context.account
             && item.id == super::item_id(&item.account, &item.target)
-            && (item.version > 0 || target == Target::Email(None))
+            && (item.version > 0 || item.target == Target::Email(None))
             && item.hint_id.as_deref().is_none_or(valid_hash),
         Error::IntegrityFailed,
     )?;
@@ -945,9 +951,12 @@ async fn refresh(h: &impl Hold, context: &ReceiveContext) -> Result<Received> {
         })
     })
     .await?;
+    let resource_preferences = page["resource_preferences"]
+        .as_array()
+        .is_some_and(|rows| !rows.is_empty());
     Ok(Received {
         more: page["complete"] == false,
-        changed: !rows.is_empty() || snapshot.is_some(),
+        changed: !rows.is_empty() || resource_preferences || snapshot.is_some(),
     })
 }
 
@@ -2131,25 +2140,45 @@ mod tests {
         // A known kind under a foreign identity is still refused.
         let mut foreign = serde_json::to_value(&known).unwrap();
         foreign["account"] = "080g2081040g2081040g".into();
+        // A malformed known target or missing kind must fail instead of advancing.
+        let mut malformed_known = serde_json::to_value(&known).unwrap();
+        malformed_known["target"] = json!({"kind":"email","id":"ab".repeat(32)});
+        let missing_kind = json!({"id": known.id});
         let server = crate::testing::scripted_relay(
             &mut c,
             vec![
                 feed_page(context, 0, json!([unknown, extended])),
                 feed_page(context, 1, json!([foreign])),
+                feed_page(context, 1, json!([malformed_known])),
+                feed_page(context, 1, json!([missing_kind])),
             ],
         )
         .await;
         let received = refresh(&c.hold(), context).await.unwrap();
         assert!(received.changed && !received.more);
-        let store = &c.workspace.store;
-        assert_eq!(store.meta::<u64>("notification:cursor").unwrap(), Some(1));
-        let items = store.notification_items().unwrap();
+        assert_eq!(
+            c.workspace
+                .store
+                .meta::<u64>("notification:cursor")
+                .unwrap(),
+            Some(1)
+        );
+        let items = c.workspace.store.notification_items().unwrap();
         assert_eq!(items.len(), 1);
         assert_eq!((&items[0].id, items[0].version), (&known.id, 3));
-        assert_eq!(
-            refresh(&c.hold(), context).await,
-            Err(Error::IntegrityFailed)
-        );
+        for _ in 0..3 {
+            assert_eq!(
+                refresh(&c.hold(), context).await,
+                Err(Error::IntegrityFailed)
+            );
+            assert_eq!(
+                c.workspace
+                    .store
+                    .meta::<u64>("notification:cursor")
+                    .unwrap(),
+                Some(1)
+            );
+        }
         server.await.unwrap();
     }
 
