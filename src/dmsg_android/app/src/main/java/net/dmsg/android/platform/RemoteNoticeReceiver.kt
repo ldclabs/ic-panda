@@ -13,7 +13,7 @@ class RemoteNoticeReceiver(context: Context) {
         val plan = RemoteNotice.parse(data, System.currentTimeMillis()) ?: return@runCatching Result.INVALID
         val policy = PushDeliveryStore(app)
         if (!policy.permitted(plan)) return@runCatching Result.SUPPRESSED
-        if (app.receiveNoticeHint()) { policy.seen(plan); return@runCatching Result.FOREGROUND }
+        if (app.receiveNoticeHint(plan.systemId)) { policy.seen(plan); return@runCatching Result.FOREGROUND }
         var result = Result.SUPPRESSED
         policy.deliver(plan) { sound, repeated ->
             result = when (SystemNotices(app).post(SystemNotices.Presentation(plan.systemId, plan.route, plan.category, sound, repeated, plan.generic, registration = plan.registration))) {

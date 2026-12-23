@@ -2394,8 +2394,6 @@
 	<string>บัตรชำระเงิน</string>
 	<key>Payments</key>
 	<string>การชำระเงิน</string>
-	<key>Pending</key>
-	<string>รอดำเนินการ</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -4374,8 +4372,6 @@
 	<string>ปิด</string>
 	<key>dmsg.noticeClear</key>
 	<string>ล้างรายการเตือนที่เสร็จแล้ว</string>
-	<key>dmsg.noticeDetail</key>
-	<string>รายการที่รอดำเนินการและความคืบหน้าล่าสุด</string>
 	<key>dmsg.noticeEmpty</key>
 	<string>ไม่มีรายการเตือน</string>
 	<key>dmsg.noticeEnable</key>
@@ -4408,8 +4404,6 @@
 	<string>คุณมีข้อความใหม่</string>
 	<key>dmsg.noticeMessages</key>
 	<string>ข้อความ</string>
-	<key>dmsg.noticeNeedsAction</key>
-	<string>ต้องดำเนินการ</string>
 	<key>dmsg.noticePause15</key>
 	<string>พัก 15 นาที</string>
 	<key>dmsg.noticePauseHour</key>
@@ -4441,7 +4435,7 @@
 	<key>dmsg.noticeServiceBody</key>
 	<string>มีบริการที่ต้องให้คุณตรวจสอบ</string>
 	<key>dmsg.noticeServices</key>
-	<string>บริการ</string>
+	<string>การซิงค์และสมาชิกภาพ</string>
 	<key>dmsg.noticeSettings</key>
 	<string>การแจ้งเตือน</string>
 	<key>dmsg.noticeSetupBody</key>
@@ -4463,7 +4457,9 @@
 	<key>dmsg.noticeTestSent</key>
 	<string>ส่งการแจ้งเตือนทดสอบไปยังระบบแล้ว</string>
 	<key>dmsg.noticeTitle</key>
-	<string>รายการเตือน</string>
+	<string>สิ่งที่ต้องทำ</string>
+	<key>dmsg.noticeUnsnooze</key>
+	<string>ยกเลิกการเตือนภายหลัง</string>
 	<key>dmsg.noticeUnsupported</key>
 	<string>ไม่พร้อมใช้งานบนระบบนี้</string>
 	<key>dmsg.noticeUntil</key>

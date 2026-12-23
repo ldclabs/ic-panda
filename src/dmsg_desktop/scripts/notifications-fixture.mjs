@@ -38,8 +38,8 @@ export function notificationsFixture(account, changed) {
   const items = new Map(), history = new Map(), pending = [], removed = []
   let context = { foreground: false, active_target: null }, recoveryDigest = null
   const category = (target) => target.kind === 'recovery' ? 'security'
-    : ['approval', 'task', 'wallet'].includes(target.kind) ? 'action'
-    : ['plan', 'service'].includes(target.kind) ? 'service'
+    : ['approval', 'wallet'].includes(target.kind) ? 'action'
+    : ['task', 'plan', 'service'].includes(target.kind) ? 'service'
     : target.kind === 'summary' ? target.id : 'message'
   const identity = (target, owner = account) => hash(JSON.stringify([owner, target]))
   const row = (target, values = {}, owner = account) => {

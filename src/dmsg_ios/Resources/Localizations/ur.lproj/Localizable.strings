@@ -2394,8 +2394,6 @@
 	<string>ادائیگی کارڈ</string>
 	<key>Payments</key>
 	<string>ادائیگیاں</string>
-	<key>Pending</key>
-	<string>زیر التوا</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -4374,8 +4372,6 @@
 	<string>بند</string>
 	<key>dmsg.noticeClear</key>
 	<string>مکمل یاد دہانیاں صاف کریں</string>
-	<key>dmsg.noticeDetail</key>
-	<string>زیرِ التوا کام اور حالیہ تبدیلیاں</string>
 	<key>dmsg.noticeEmpty</key>
 	<string>کوئی یاد دہانی نہیں</string>
 	<key>dmsg.noticeEnable</key>
@@ -4408,8 +4404,6 @@
 	<string>آپ کے لیے نئے پیغامات ہیں۔</string>
 	<key>dmsg.noticeMessages</key>
 	<string>پیغامات</string>
-	<key>dmsg.noticeNeedsAction</key>
-	<string>کارروائی درکار ہے</string>
 	<key>dmsg.noticePause15</key>
 	<string>15 منٹ کے لیے روکیں</string>
 	<key>dmsg.noticePauseHour</key>
@@ -4441,7 +4435,7 @@
 	<key>dmsg.noticeServiceBody</key>
 	<string>ایک خدمت پر آپ کی توجہ درکار ہے۔</string>
 	<key>dmsg.noticeServices</key>
-	<string>خدمات</string>
+	<string>مطابقت پذیری اور رکنیت</string>
 	<key>dmsg.noticeSettings</key>
 	<string>اطلاعات</string>
 	<key>dmsg.noticeSetupBody</key>
@@ -4463,7 +4457,9 @@
 	<key>dmsg.noticeTestSent</key>
 	<string>آزمائشی اطلاع سسٹم کو بھیج دی گئی</string>
 	<key>dmsg.noticeTitle</key>
-	<string>یاد دہانیاں</string>
+	<string>کرنے کے کام</string>
+	<key>dmsg.noticeUnsnooze</key>
+	<string>بعد کی یاد دہانی منسوخ کریں</string>
 	<key>dmsg.noticeUnsupported</key>
 	<string>اس سسٹم پر دستیاب نہیں</string>
 	<key>dmsg.noticeUntil</key>

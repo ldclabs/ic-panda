@@ -708,7 +708,6 @@
     <string name="text_approval_role_f6186e1" formatted="false">"승인 역할"</string>
     <string name="text_approval_thresholds_002a730" formatted="false">"승인 기준"</string>
     <string name="text_approvals_1b5e94c" formatted="false">"승인"</string>
-    <string name="text_approvals_and_tasks_9ea7041" formatted="false">"승인 및 작업"</string>
     <string name="text_approvals_d0130a6" formatted="false">"승인"</string>
     <string name="text_approve_8d032fb" formatted="false">"승인"</string>
     <string name="text_approve_a_binding_request_91c89d0" formatted="false">"바인딩 요청 승인"</string>
@@ -1441,7 +1440,6 @@
     <string name="text_native_addresses_8199a08" formatted="false">"네이티브 주소"</string>
     <string name="text_native_taproot_key_741b323" formatted="false">"네이티브 Taproot 키"</string>
     <string name="text_needs_a_fresh_review_495fb48" formatted="false">"새로운 검토가 필요합니다"</string>
-    <string name="text_needs_action_0368a31" formatted="false">"처리 필요"</string>
     <string name="text_needs_attention_f50f34d" formatted="false">"처리 필요"</string>
     <string name="text_new_426a93d" formatted="false">"새 항목"</string>
     <string name="text_new_address_d88a217" formatted="false">"새 주소"</string>
@@ -1728,7 +1726,6 @@
     <string name="text_remind_after_ee1bbf6" formatted="false">"다음 시각 이후 알림 · "</string>
     <string name="text_remind_later_e978e2b" formatted="false">"나중에 다시 알림"</string>
     <string name="text_reminder_unavailable_81a7dfd" formatted="false">"알림을 사용할 수 없음"</string>
-    <string name="text_reminders_e43c7b0" formatted="false">"알림 목록"</string>
     <string name="text_reminders_never_extend_a_request_s_deadline_b7b27e2" formatted="false">"알림은 요청의 기한을 연장하지 않습니다."</string>
     <string name="text_remove_78190c6" formatted="false">"제거"</string>
     <string name="text_remove_at_most_four_bindings_in_each_approval_wallet_membership_i_55fccbb" formatted="false">"승인 한 번에 최대 4개의 연결을 제거하세요. 지갑 멤버십은 유지됩니다."</string>
@@ -1985,7 +1982,6 @@
     <string name="text_separate_with_commas_up_to_20_tags_11cf2a5" formatted="false">"쉼표로 구분하세요. 최대 20개 태그입니다."</string>
     <string name="text_server_9770cd5" formatted="false">"서버"</string>
     <string name="text_service_deletion_status_16da4e6" formatted="false">"서비스 계정 삭제 상태"</string>
-    <string name="text_service_updates_d5010aa" formatted="false">"서비스 업데이트"</string>
     <string name="text_session_code_78cc2a3" formatted="false">"세션 코드"</string>
     <string name="text_set_a_screen_lock_in_android_settings_to_use_hardware_authenticat_2b8c0bc" formatted="false">"하드웨어 인증을 사용하려면 Android 설정에서 화면 잠금을 설정하세요."</string>
     <string name="text_set_aside_and_start_a_new_device_1e89498" formatted="false">"따로 보관하고 새 기기 시작"</string>

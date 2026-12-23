@@ -49,6 +49,10 @@ use icrc_ledger_types::icrc1::account::Account;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as Json, json};
 
+/// When the account was last seen without a wallet, in Unix milliseconds.
+const NO_WALLETS: &str = "notification:no-wallets-at";
+const NO_WALLETS_MS: u64 = 3_600_000;
+
 const WALLET_KEY: &str = "wallet-key";
 const JOB: &str = "wallet-job:";
 const QUOTE: &str = "wallet-quote:";
@@ -1109,6 +1113,11 @@ pub async fn list<H: Hold>(h: &H) -> Result<Json> {
         .await?;
     let ic = h.anonymous().await?;
     let records: Vec<WalletRecord> = ic.query(hub, "list_wallets_of", (me,)).await?;
+    if !records.is_empty() {
+        // A first wallet ends the slow look for one.
+        h.with(|c| c.workspace.store.delete_meta(NO_WALLETS))
+            .await?;
+    }
     Ok(Json::Array(
         records
             .iter()
@@ -1362,10 +1371,29 @@ async fn proposal_raw<H: Hold>(h: &H, wallet: Principal, id: u64) -> Result<Prop
 
 /// Refresh owner-actionable wallet proposals using the existing cached pending
 /// history for discovery and certified proposal reads for notification evidence.
-/// Partial reads never clear a wallet's old pending projections.
-pub async fn refresh_notifications<H: Hold>(h: &H) -> Result<()> {
+/// Partial reads never clear a wallet's old pending projections. An account
+/// without a wallet is asked about one hourly. Answers whether a projection
+/// changed.
+pub async fn refresh_notifications<H: Hold>(h: &H) -> Result<bool> {
     let h = Unlocked::new(h).await?;
+    let now = now_ms();
+    let (idle, before) = h
+        .with(|c| {
+            let checked = c.workspace.store.meta::<u64>(NO_WALLETS)?;
+            Ok((
+                checked.is_some_and(|at| (at..at.saturating_add(NO_WALLETS_MS)).contains(&now)),
+                c.pending_wallet_items()?,
+            ))
+        })
+        .await?;
+    if idle {
+        return Ok(false);
+    }
     let wallets = list(&h).await?;
+    if wallets.as_array().is_some_and(Vec::is_empty) {
+        h.with(|c| c.workspace.store.set_meta(NO_WALLETS, &now))
+            .await?;
+    }
     for row in wallets.as_array().ok_or(Error::IntegrityFailed)? {
         let wallet =
             crate::codec::principal(row["wallet"].as_str().ok_or(Error::IntegrityFailed)?)?;
@@ -1377,12 +1405,11 @@ pub async fn refresh_notifications<H: Hold>(h: &H) -> Result<()> {
             .filter_map(|row| row["id"].as_u64())
             .collect();
         h.with(|c| {
-            for item in c.workspace.store.notification_items()? {
+            for item in c.pending_wallet_items()? {
                 if let crate::notifications::Target::Wallet {
                     wallet: previous,
                     proposal,
                 } = item.target
-                    && item.open
                     && previous == wallet.to_text()
                 {
                     ids.insert(proposal.parse().map_err(|_| Error::IntegrityFailed)?);
@@ -1395,7 +1422,15 @@ pub async fn refresh_notifications<H: Hold>(h: &H) -> Result<()> {
             proposal_raw(&h, wallet, id).await?;
         }
     }
-    Ok(())
+    h.with(|c| Ok(c.pending_wallet_items()? != before)).await
+}
+
+impl crate::Client {
+    fn pending_wallet_items(&self) -> Result<Vec<crate::notifications::Item>> {
+        let mut items = self.workspace.store.open_notification_items(u64::MAX)?;
+        items.retain(|item| matches!(item.target, crate::notifications::Target::Wallet { .. }));
+        Ok(items)
+    }
 }
 
 /// One proposal with its plans.

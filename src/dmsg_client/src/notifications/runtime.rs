@@ -33,7 +33,6 @@ pub struct QuietHours {
 
 /// Device-wide preferences, shared across all registered accounts.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct GlobalSettings {
     /// Optimistic concurrency revision.
     pub revision: u64,
@@ -50,8 +49,9 @@ pub struct GlobalSettings {
 }
 
 /// Persisted cross-account budgets. No credentials or message data belong here.
+/// A file from a later version keeps what this one knows: resetting it would
+/// lose the owner's settings and the pending revocations.
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Runtime {
     /// File format version.
     pub version: u8,
@@ -114,13 +114,13 @@ impl Default for Runtime {
 }
 
 impl Runtime {
-    /// Read or initialize installation state, migrating v1 files in place.
+    /// Read or initialize installation state, adopting other versions in place.
     /// Corruption does not enable alerts; I/O errors are returned.
     pub fn load(path: &Path, now: u64) -> Result<Self> {
         match std::fs::read(path) {
             Ok(bytes) => match serde_json::from_slice::<Self>(&bytes) {
                 Ok(value) if value.version == VERSION => Ok(value),
-                Ok(mut value) if value.version == 1 => {
+                Ok(mut value) if value.version > 0 => {
                     value.version = VERSION;
                     value.save(path)?;
                     Ok(value)

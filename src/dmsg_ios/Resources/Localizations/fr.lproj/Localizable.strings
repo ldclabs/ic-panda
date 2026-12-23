@@ -2394,8 +2394,6 @@
 	<string>Carte de paiement</string>
 	<key>Payments</key>
 	<string>Paiements</string>
-	<key>Pending</key>
-	<string>En attente</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -4374,8 +4372,6 @@
 	<string>Désactivée</string>
 	<key>dmsg.noticeClear</key>
 	<string>Effacer les rappels terminés</string>
-	<key>dmsg.noticeDetail</key>
-	<string>Actions en attente et dernières nouvelles</string>
 	<key>dmsg.noticeEmpty</key>
 	<string>Aucun rappel</string>
 	<key>dmsg.noticeEnable</key>
@@ -4408,8 +4404,6 @@
 	<string>Vous avez de nouveaux messages.</string>
 	<key>dmsg.noticeMessages</key>
 	<string>Messages</string>
-	<key>dmsg.noticeNeedsAction</key>
-	<string>À traiter</string>
 	<key>dmsg.noticePause15</key>
 	<string>Suspendre 15 minutes</string>
 	<key>dmsg.noticePauseHour</key>
@@ -4441,7 +4435,7 @@
 	<key>dmsg.noticeServiceBody</key>
 	<string>Un service nécessite votre attention.</string>
 	<key>dmsg.noticeServices</key>
-	<string>Services</string>
+	<string>Synchronisation et abonnement</string>
 	<key>dmsg.noticeSettings</key>
 	<string>Notifications</string>
 	<key>dmsg.noticeSetupBody</key>
@@ -4463,7 +4457,9 @@
 	<key>dmsg.noticeTestSent</key>
 	<string>Notification de test transmise au système</string>
 	<key>dmsg.noticeTitle</key>
-	<string>Rappels</string>
+	<string>À faire</string>
+	<key>dmsg.noticeUnsnooze</key>
+	<string>Annuler le rappel ultérieur</string>
 	<key>dmsg.noticeUnsupported</key>
 	<string>Indisponible sur ce système</string>
 	<key>dmsg.noticeUntil</key>

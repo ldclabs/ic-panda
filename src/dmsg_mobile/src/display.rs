@@ -339,6 +339,7 @@ mod tests {
             hints_redial: Arc::default(),
             sync_signal: Arc::default(),
             plan_checked: Arc::default(),
+            reconciled: Arc::default(),
             invitations: Arc::default(),
             transfers: Arc::default(),
             nearby: Arc::default(),

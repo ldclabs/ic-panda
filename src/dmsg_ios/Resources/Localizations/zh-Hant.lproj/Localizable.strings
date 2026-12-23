@@ -2394,8 +2394,6 @@
 	<string>銀行卡</string>
 	<key>Payments</key>
 	<string>付款</string>
-	<key>Pending</key>
-	<string>待處理</string>
 	<key>Pending DNS</key>
 	<string>等待 DNS 验证</string>
 	<key>Pending acceptance</key>
@@ -4374,8 +4372,6 @@
 	<string>關閉</string>
 	<key>dmsg.noticeClear</key>
 	<string>清除已結束的提醒</string>
-	<key>dmsg.noticeDetail</key>
-	<string>待處理事項與近期動態</string>
 	<key>dmsg.noticeEmpty</key>
 	<string>目前沒有提醒</string>
 	<key>dmsg.noticeEnable</key>
@@ -4408,8 +4404,6 @@
 	<string>你有新訊息。</string>
 	<key>dmsg.noticeMessages</key>
 	<string>訊息</string>
-	<key>dmsg.noticeNeedsAction</key>
-	<string>待處理</string>
 	<key>dmsg.noticePause15</key>
 	<string>暫停 15 分鐘</string>
 	<key>dmsg.noticePauseHour</key>
@@ -4441,7 +4435,7 @@
 	<key>dmsg.noticeServiceBody</key>
 	<string>有服務事項需要你查看。</string>
 	<key>dmsg.noticeServices</key>
-	<string>服務</string>
+	<string>同步與會員</string>
 	<key>dmsg.noticeSettings</key>
 	<string>通知</string>
 	<key>dmsg.noticeSetupBody</key>
@@ -4463,7 +4457,9 @@
 	<key>dmsg.noticeTestSent</key>
 	<string>測試通知已提交給系統</string>
 	<key>dmsg.noticeTitle</key>
-	<string>提醒</string>
+	<string>待辦</string>
+	<key>dmsg.noticeUnsnooze</key>
+	<string>取消稍後提醒</string>
 	<key>dmsg.noticeUnsupported</key>
 	<string>此系統不支援</string>
 	<key>dmsg.noticeUntil</key>

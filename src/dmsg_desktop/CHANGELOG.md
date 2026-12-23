@@ -14,8 +14,19 @@ where the client depends on them.
 - A queued message whose outcome stays unknown can be treated as sent, or
   stopped and removed. The list now says why a message waits for you, such as a
   recipient whose name points to another account.
-- Reminders lists everything that has not left this device or needs you: mail,
-  mailbox changes, channel messages and contact rules.
+- Reminders is now To do. It lists what only you can move on, by name and with
+  its deadline: account recovery, approvals, wallet proposals, sync problems, a
+  membership in its last day, and messages or mail that could not be sent. What
+  retries by itself stays with its mail or conversation.
+- A later reminder can be cancelled.
+- A membership that renews itself through a store or card no longer raises an
+  expiry reminder.
+- Messages from someone you block no longer notify you in a shared channel.
+- One conversation shows at most one in-app alert a minute.
+- Notification settings save as you change them; a change that could not be saved
+  stays on screen with Retry. The read receipt setting moved to Account security.
+- The tray counts the open account's to-dos, as the bell does.
+- Notifications left from a finished item are closed when the app starts.
 - Sending queued mail and retrying mailbox changes are now set with the other
   mail settings.
 - The mail list loads in steps, and a mark updates one message instead of

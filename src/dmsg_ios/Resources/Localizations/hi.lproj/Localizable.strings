@@ -2394,8 +2394,6 @@
 	<string>भुगतान कार्ड</string>
 	<key>Payments</key>
 	<string>भुगतान</string>
-	<key>Pending</key>
-	<string>लंबित</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -4374,8 +4372,6 @@
 	<string>बंद</string>
 	<key>dmsg.noticeClear</key>
 	<string>पूरे हुए रिमाइंडर साफ़ करें</string>
-	<key>dmsg.noticeDetail</key>
-	<string>लंबित काम और हाल के अपडेट</string>
 	<key>dmsg.noticeEmpty</key>
 	<string>कोई रिमाइंडर नहीं</string>
 	<key>dmsg.noticeEnable</key>
@@ -4408,8 +4404,6 @@
 	<string>आपके पास नए संदेश हैं।</string>
 	<key>dmsg.noticeMessages</key>
 	<string>संदेश</string>
-	<key>dmsg.noticeNeedsAction</key>
-	<string>कार्रवाई आवश्यक</string>
 	<key>dmsg.noticePause15</key>
 	<string>15 मिनट के लिए रोकें</string>
 	<key>dmsg.noticePauseHour</key>
@@ -4441,7 +4435,7 @@
 	<key>dmsg.noticeServiceBody</key>
 	<string>एक सेवा पर आपको ध्यान देना है।</string>
 	<key>dmsg.noticeServices</key>
-	<string>सेवाएँ</string>
+	<string>सिंक और सदस्यता</string>
 	<key>dmsg.noticeSettings</key>
 	<string>सूचनाएँ</string>
 	<key>dmsg.noticeSetupBody</key>
@@ -4463,7 +4457,9 @@
 	<key>dmsg.noticeTestSent</key>
 	<string>परीक्षण सूचना सिस्टम को भेज दी गई</string>
 	<key>dmsg.noticeTitle</key>
-	<string>रिमाइंडर</string>
+	<string>करने वाले काम</string>
+	<key>dmsg.noticeUnsnooze</key>
+	<string>बाद का रिमाइंडर रद्द करें</string>
 	<key>dmsg.noticeUnsupported</key>
 	<string>इस सिस्टम पर उपलब्ध नहीं</string>
 	<key>dmsg.noticeUntil</key>

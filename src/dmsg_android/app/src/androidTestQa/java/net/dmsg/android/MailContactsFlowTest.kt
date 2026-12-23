@@ -321,12 +321,11 @@ class MailContactsFlowTest {
         val edit = compose.onNodeWithText(str(R.string.email_write_mode))
         edit.assertHasClickAction().performScrollTo().assertIsDisplayed()
         capture("queue-paused")
-        // Reminders lists the same message; it opens the mailbox instead of the composer.
+        // Its owner paused it, so it waits in Mail; the to-do list is for what needs them.
         compose.runOnIdle { client.navigation.push(Route("reminders")) }
-        compose.waitUntil(10_000) { compose.onAllNodesWithTag("pending-mail").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText(draft.subject).performScrollTo().assertIsDisplayed()
-        capture("queue-in-reminders")
-        compose.onNodeWithTag("pending-open").performScrollTo().performClick()
+        compose.onNodeWithTag("reminders-list").assertIsDisplayed()
+        compose.onNodeWithTag("pending-mail").assertDoesNotExist()
+        compose.runOnIdle { client.navigation.back() }
         compose.waitUntil(10_000) { compose.onAllNodesWithText(str(R.string.mail_paused)).fetchSemanticsNodes().size == 1 }
         compose.onNodeWithText(str(R.string.mail_paused)).performScrollTo().performClick()
         compose.onNodeWithText(str(R.string.email_write_mode)).performScrollTo().performClick()

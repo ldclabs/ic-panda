@@ -43,7 +43,7 @@ export async function accountsFlow({ app, main, shots, methods, emit, hold, wait
 
   emit('notifications/changed')
   await waitFor(async () => await main.getByTestId('reminders-count').textContent() === '1')
-  // The tray can be nonzero while the active workspace is empty.
+  // The Dock can be nonzero while the active workspace is empty.
   currentReminder.open = false
   emit('notifications/changed')
   await waitFor(async () => await main.getByTestId('reminders-count').count() === 0)
@@ -55,7 +55,7 @@ export async function accountsFlow({ app, main, shots, methods, emit, hold, wait
   const unread = model.row({ kind: 'channel', id: '88'.repeat(32) }, { unread: 120 }, other)
   emit('notifications/changed')
   await waitFor(async () => (await accountBadge(other).textContent())?.trim() === '99+')
-  assert.equal(await accountBadge(other).getAttribute('aria-label'), 'Reminders (122)')
+  assert.equal(await accountBadge(other).getAttribute('aria-label'), 'Actions and unread messages (122)')
   unread.open = false
   emit('notifications/changed')
   await waitFor(async () => (await accountBadge(other).textContent())?.trim() === '2')

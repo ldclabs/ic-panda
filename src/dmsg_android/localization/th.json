@@ -120,7 +120,6 @@
   "text_approval_id_46a3c7c": "ID การอนุมัติ",
   "text_approval_key_registered_here_08e9f7b": "คีย์อนุมัติที่ลงทะเบียนที่นี่",
   "text_approval_role_f6186e1": "บทบาทการอนุมัติ",
-  "text_approvals_and_tasks_9ea7041": "การอนุมัติและงาน",
   "text_approve_this_phone_from_an_authorized_device_then_continue_here_7cbcaea": "อนุมัติโทรศัพท์นี้จากอุปกรณ์ที่ได้รับอนุญาต แล้วดำเนินการต่อที่นี่",
   "text_archive_this_conversation_5b3cbfa": "เก็บช่องนี้เข้าคลังหรือไม่?",
   "text_ask_an_authorized_administrator_to_approve_this_login_identity_ap_76d01ae": "ขอให้ผู้ดูแลที่มีอำนาจอนุมัติตัวตนเข้าสู่ระบบนี้ การอนุมัติไม่ให้โทรศัพท์เข้าถึงเนื้อหาที่เข้ารหัสโดยอัตโนมัติ",
@@ -840,7 +839,6 @@
   "text_sender_unverified_2d47891": "ผู้ส่ง (ยังไม่ตรวจสอบ) · ",
   "text_separate_with_commas_up_to_20_tags_11cf2a5": "คั่นด้วยจุลภาค สูงสุด 20 แท็ก",
   "text_service_deletion_status_16da4e6": "สถานะการลบบริการ",
-  "text_service_updates_d5010aa": "การอัปเดตบริการ",
   "text_set_a_screen_lock_in_android_settings_to_use_hardware_authenticat_2b8c0bc": "ตั้งค่าการล็อกหน้าจอในการตั้งค่า Android เพื่อใช้การยืนยันตัวตนด้วยฮาร์ดแวร์",
   "text_set_aside_and_start_a_new_device_1e89498": "เก็บไว้แยกต่างหากและเริ่มอุปกรณ์ใหม่",
   "text_settled_bf4fec2": "ชำระเสร็จแล้ว",
@@ -1176,5 +1174,6 @@
   "email_batch_delete_confirm_title": "ลบอีเมลคัดกรอง %1$d ฉบับหรือไม่?",
   "storage_used_format": "ใช้ไป %1$s",
   "storage_available_format": "ว่าง %1$s",
-  "storage_of_limit_format": "จาก %1$s"
+  "storage_of_limit_format": "จาก %1$s",
+  "text_needs_attention_f50f34d": "ต้องดำเนินการ"
 }

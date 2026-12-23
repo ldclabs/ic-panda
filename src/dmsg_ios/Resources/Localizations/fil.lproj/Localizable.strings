@@ -2394,8 +2394,6 @@
 	<string>Payment card</string>
 	<key>Payments</key>
 	<string>Mga pagbabayad</string>
-	<key>Pending</key>
-	<string>Nakabinbin</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -4374,8 +4372,6 @@
 	<string>Naka-off</string>
 	<key>dmsg.noticeClear</key>
 	<string>Alisin ang mga tapos nang paalala</string>
-	<key>dmsg.noticeDetail</key>
-	<string>Mga nakabinbing gawain at pinakabagong update</string>
 	<key>dmsg.noticeEmpty</key>
 	<string>Walang mga paalala</string>
 	<key>dmsg.noticeEnable</key>
@@ -4408,8 +4404,6 @@
 	<string>May mga bago kang mensahe.</string>
 	<key>dmsg.noticeMessages</key>
 	<string>Mga mensahe</string>
-	<key>dmsg.noticeNeedsAction</key>
-	<string>Kailangan ng aksiyon</string>
 	<key>dmsg.noticePause15</key>
 	<string>I-pause nang 15 minuto</string>
 	<key>dmsg.noticePauseHour</key>
@@ -4441,7 +4435,7 @@
 	<key>dmsg.noticeServiceBody</key>
 	<string>May serbisyong nangangailangan ng iyong pansin.</string>
 	<key>dmsg.noticeServices</key>
-	<string>Mga serbisyo</string>
+	<string>Pag-sync at membership</string>
 	<key>dmsg.noticeSettings</key>
 	<string>Mga notification</string>
 	<key>dmsg.noticeSetupBody</key>
@@ -4463,7 +4457,9 @@
 	<key>dmsg.noticeTestSent</key>
 	<string>Naipadala na sa system ang test notification</string>
 	<key>dmsg.noticeTitle</key>
-	<string>Mga paalala</string>
+	<string>Mga gagawin</string>
+	<key>dmsg.noticeUnsnooze</key>
+	<string>Kanselahin ang paalala mamaya</string>
 	<key>dmsg.noticeUnsupported</key>
 	<string>Hindi available sa system na ito</string>
 	<key>dmsg.noticeUntil</key>

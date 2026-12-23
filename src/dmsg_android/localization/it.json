@@ -120,7 +120,6 @@
   "text_approval_id_46a3c7c": "ID approvazione",
   "text_approval_key_registered_here_08e9f7b": "Chiave di approvazione registrata qui",
   "text_approval_role_f6186e1": "Ruolo di approvazione",
-  "text_approvals_and_tasks_9ea7041": "Approvazioni e attività",
   "text_approve_this_phone_from_an_authorized_device_then_continue_here_7cbcaea": "Approva questo telefono da un dispositivo autorizzato, poi continua qui.",
   "text_archive_this_conversation_5b3cbfa": "Archiviare questo canale?",
   "text_ask_an_authorized_administrator_to_approve_this_login_identity_ap_76d01ae": "Chiedi a un amministratore autorizzato di approvare questa identità di accesso. L'approvazione non concede automaticamente a questo telefono l'accesso ai contenuti cifrati.",
@@ -840,7 +839,6 @@
   "text_sender_unverified_2d47891": "Mittente (non verificato) · ",
   "text_separate_with_commas_up_to_20_tags_11cf2a5": "Separa con virgole. Massimo 20 tag.",
   "text_service_deletion_status_16da4e6": "Stato dell'eliminazione del servizio",
-  "text_service_updates_d5010aa": "Aggiornamenti del servizio",
   "text_set_a_screen_lock_in_android_settings_to_use_hardware_authenticat_2b8c0bc": "Imposta un blocco schermo nelle Impostazioni Android per usare l'autenticazione hardware.",
   "text_set_aside_and_start_a_new_device_1e89498": "Metti da parte e avvia un nuovo dispositivo",
   "text_settled_bf4fec2": "Regolato",
@@ -1176,5 +1174,6 @@
   "email_batch_delete_confirm_title": "Eliminare %1$d e-mail filtrate?",
   "storage_used_format": "%1$s usati",
   "storage_available_format": "%1$s disponibili",
-  "storage_of_limit_format": "su %1$s"
+  "storage_of_limit_format": "su %1$s",
+  "text_needs_attention_f50f34d": "Da gestire"
 }

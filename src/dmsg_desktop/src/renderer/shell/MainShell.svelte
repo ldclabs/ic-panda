@@ -203,7 +203,7 @@
     try {
       const next = await call<NoticeStatus>('notifications/status')
       if (session !== viewSession || account !== status?.account) return
-      // The bell opens this workspace's list. Installation totals belong to the Dock/tray.
+      // The bell opens this workspace's list. The tray counts the same; installation totals belong to the Dock.
       reminderSnapshot = { session, account, accounts: next.accounts }
     } catch { /* Keep the last verified count while disconnected/locked. */ }
   })

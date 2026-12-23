@@ -572,14 +572,34 @@ impl Store {
         ).map(|_| ()).map_err(storage)
     }
 
-    /// Current projection in stable recent-first order. No domain network reads.
+    /// Every projection, resolved tombstones included, in stable recent-first
+    /// order. Presentation and counts read [`Self::open_notification_items`].
     pub fn notification_items(&self) -> Result<Vec<crate::notifications::Item>> {
+        self.notification_rows("", [])
+    }
+
+    /// Unresolved projections, and those that changed at or after `since`, in
+    /// the same order. `u64::MAX` reads the unresolved ones alone.
+    pub fn open_notification_items(&self, since: u64) -> Result<Vec<crate::notifications::Item>> {
+        self.notification_rows(
+            "WHERE open = 1 OR (open = 0 AND updated_at >= ?1)",
+            [since.min(i64::MAX as u64) as i64],
+        )
+    }
+
+    fn notification_rows(
+        &self,
+        filter: &str,
+        params: impl rusqlite::Params,
+    ) -> Result<Vec<crate::notifications::Item>> {
         let conn = self.conn();
         let mut statement = conn
-            .prepare("SELECT value FROM notification_items ORDER BY updated_at DESC, key")
+            .prepare_cached(&format!(
+                "SELECT value FROM notification_items {filter} ORDER BY updated_at DESC, key"
+            ))
             .map_err(storage)?;
         let rows = statement
-            .query_map([], |row| row.get::<_, Vec<u8>>(0))
+            .query_map(params, |row| row.get::<_, Vec<u8>>(0))
             .map_err(storage)?;
         rows.map(|row| {
             cbor::<crate::notifications::StoredItem>(&row.map_err(storage)?).map(Into::into)

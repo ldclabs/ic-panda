@@ -5,7 +5,8 @@ use dmsg_client::{notifications as notice, now_ms};
 use serde_json::json;
 use std::sync::atomic::Ordering;
 
-/// How often a notification refresh also reads the plan, for its expiry reminders.
+/// How often a notification refresh also reads the plan, for its expiry
+/// reminders, and what the service supports.
 const PLAN_CHECK_MS: u64 = 3_600_000;
 
 #[derive(Clone, uniffi::Record)]
@@ -14,6 +15,9 @@ pub struct NotificationPresentationContext {
     pub foreground: bool,
     pub quiet_until: Option<u64>,
     pub active_target_json: Option<String>,
+    /// System groups whose push reached the open app since it last left the
+    /// foreground. Their items may still alert once from this device.
+    pub withheld: Vec<String>,
 }
 
 #[derive(Clone, Copy, uniffi::Enum)]
@@ -210,7 +214,7 @@ impl MobileEngine {
         selected: String,
         id: String,
         expected_version: String,
-        until: u64,
+        until: Option<u64>,
     ) -> Result<()> {
         let selected = account(&selected)?;
         let expected_version = version(&expected_version)?;
@@ -256,46 +260,51 @@ impl MobileEngine {
 
     pub async fn notification_refresh(&self) -> Result<ObjectSnapshot> {
         let plan_checked = self.plan_checked.clone();
+        let reconciled = self.reconciled.clone();
         self.held_object(move |h| {
             Box::pin(async move {
+                let (session, generation) = h
+                    .with(|c| Ok((c.session_state(), c.session_generation())))
+                    .await?;
+                // Every later change projects itself, so an unlock rebuilds once.
+                if session.unlocked_account().is_some()
+                    && reconciled.load(Ordering::Relaxed) != generation + 1
+                {
+                    h.with(|c| {
+                        ensure(c.session_generation() == generation, Error::Locked)?;
+                        c.reconcile_notifications(now_ms())
+                    })
+                    .await?;
+                    reconciled.store(generation + 1, Ordering::Relaxed);
+                }
+                let contexts = h.with(|c| c.notification_receivers()).await?;
+                let mut changed = false;
+                for context in &contexts {
+                    for _ in 0..3 {
+                        let Ok(received) = notice::remote::receive_feed(h, context).await else {
+                            break;
+                        };
+                        changed |= received.changed;
+                        if !received.more {
+                            break;
+                        }
+                    }
+                }
+                // The feed is what the owner waits for; upkeep follows it.
                 let _ = notice::remote::revoke_retired(h).await;
-                let session = h.with(|c| Ok(c.session_state())).await?;
-                if session.unlocked_account().is_some() {
-                    let _ = notice::refresh_capabilities(h).await;
-                    h.with(|c| c.reconcile_notifications(now_ms())).await?;
+                if let Some(account) = session.unlocked_account() {
+                    if let Some(context) = contexts.iter().find(|c| c.account == account) {
+                        let _ = notice::remote::sync_settings(h, context).await;
+                        let _ = notice::preferences::sync(h, context).await;
+                        let _ = notice::remote::sync_snoozes(h, context).await;
+                        let _ = notice::remote::sync_recovery(h, context).await;
+                    }
                     let _ = dmsg_client::wallet::refresh_notifications(h).await;
                     let now = now_ms();
                     if now >= plan_checked.load(Ordering::Relaxed) + PLAN_CHECK_MS {
                         plan_checked.store(now, Ordering::Relaxed);
+                        let _ = notice::refresh_capabilities(h).await;
                         let _ = dmsg_client::commerce::plan_status(h, false).await;
-                    }
-                }
-                let contexts = h.with(|c| c.notification_receivers()).await?;
-                let mut changed = false;
-                for context in contexts {
-                    if session.unlocked_account() == Some(context.account.as_str()) {
-                        let _ = notice::remote::sync_settings(h, &context).await;
-                        let _ = notice::preferences::sync(h, &context).await;
-                        let _ = notice::remote::sync_snoozes(h, &context).await;
-                        let _ = notice::remote::sync_recovery(h, &context).await;
-                    }
-                    for _ in 0..3 {
-                        match notice::remote::refresh(h, &context).await {
-                            Ok(more) => {
-                                changed = true;
-                                if !more {
-                                    break;
-                                }
-                            }
-                            Err(error) => {
-                                if matches!(error, Error::AuthRequired | Error::DeviceNotApproved) {
-                                    let _ = h
-                                        .with(|c| c.notification_receiver_health(&context, true))
-                                        .await;
-                                }
-                                break;
-                            }
-                        }
                     }
                 }
                 let email_pending = if session.unlocked_account().is_some() {
@@ -329,6 +338,14 @@ impl MobileEngine {
             }
             None => None,
         };
+        ensure_valid(
+            context.withheld.len() <= 256
+                && context
+                    .withheld
+                    .iter()
+                    .all(|id| dmsg_client::channel_log::is_hash(id)),
+            "withheld notifications",
+        )?;
         self.object(move |c| {
             Box::pin(async move {
                 let now = now_ms();
@@ -353,6 +370,7 @@ impl MobileEngine {
                     active_target,
                     quiet_until: context.quiet_until,
                     remote_owner: true,
+                    withheld: context.withheld,
                     unlocked_account: unlocked,
                     ..Default::default()
                 };
@@ -364,16 +382,15 @@ impl MobileEngine {
                 if !all.remove.is_empty() {
                     runtime.save(&path)?;
                 }
-                for local in c.notification_accounts()? {
-                    let batch = c.with_notification_store(&account(&local.account)?, |s| {
-                        notice::next(s, &mut runtime, &context, |r| r.save(&path))
-                    })?;
+                c.each_notification_store(|_, s| {
+                    let batch = notice::next(s, &mut runtime, &context, |r| r.save(&path))?;
                     all.plans.extend(batch.plans);
                     all.remove.extend(batch.remove);
                     if let Some(at) = batch.next_due {
                         all.next_due = Some(all.next_due.map_or(at, |old| old.min(at)));
                     }
-                }
+                    Ok(())
+                })?;
                 all.remove.sort();
                 all.remove.dedup();
                 let mut batch = serde_json::to_value(all).map_err(|_| Error::IntegrityFailed)?;

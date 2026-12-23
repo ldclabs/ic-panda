@@ -2394,8 +2394,6 @@
 	<string>Zahlungskarte</string>
 	<key>Payments</key>
 	<string>Zahlungen</string>
-	<key>Pending</key>
-	<string>Ausstehend</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -4374,8 +4372,6 @@
 	<string>Aus</string>
 	<key>dmsg.noticeClear</key>
 	<string>Erledigte Erinnerungen löschen</string>
-	<key>dmsg.noticeDetail</key>
-	<string>Offene Aufgaben und aktuelle Hinweise</string>
 	<key>dmsg.noticeEmpty</key>
 	<string>Keine Erinnerungen</string>
 	<key>dmsg.noticeEnable</key>
@@ -4408,8 +4404,6 @@
 	<string>Du hast neue Nachrichten.</string>
 	<key>dmsg.noticeMessages</key>
 	<string>Nachrichten</string>
-	<key>dmsg.noticeNeedsAction</key>
-	<string>Zu erledigen</string>
 	<key>dmsg.noticePause15</key>
 	<string>15 Minuten pausieren</string>
 	<key>dmsg.noticePauseHour</key>
@@ -4441,7 +4435,7 @@
 	<key>dmsg.noticeServiceBody</key>
 	<string>Ein Dienst benötigt deine Aufmerksamkeit.</string>
 	<key>dmsg.noticeServices</key>
-	<string>Dienste</string>
+	<string>Synchronisierung und Mitgliedschaft</string>
 	<key>dmsg.noticeSettings</key>
 	<string>Benachrichtigungen</string>
 	<key>dmsg.noticeSetupBody</key>
@@ -4463,7 +4457,9 @@
 	<key>dmsg.noticeTestSent</key>
 	<string>Testbenachrichtigung an das System übergeben</string>
 	<key>dmsg.noticeTitle</key>
-	<string>Erinnerungen</string>
+	<string>Zu erledigen</string>
+	<key>dmsg.noticeUnsnooze</key>
+	<string>Spätere Erinnerung abbrechen</string>
 	<key>dmsg.noticeUnsupported</key>
 	<string>Auf diesem System nicht verfügbar</string>
 	<key>dmsg.noticeUntil</key>

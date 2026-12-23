@@ -3,9 +3,18 @@ use super::{
     policy::{self, Context, Decision, Reason},
     *,
 };
+use std::collections::BTreeSet;
 
-type Candidate = (Item, u8, bool, bool);
-type Group = (String, Vec<Candidate>);
+/// An item whose reminder is due, with what the policy decided for it.
+#[derive(Clone)]
+struct Candidate {
+    item: Item,
+    stage: u8,
+    sound: bool,
+}
+
+/// Plans never mix categories, the app and the OS, or two owners' groups.
+type Lane = (Category, bool, bool);
 
 /// One bounded scheduling pass, consumed by the sole native presentation owner.
 #[derive(Clone, Debug, Default, Serialize)]
@@ -70,9 +79,10 @@ pub fn next(
 ) -> Result<Batch> {
     let mut batch = Batch::default();
     let settings = settings(store)?;
-    let items = store.notification_items()?;
-    let prior = store.notification_deliveries()?;
     let now = context.now;
+    // An item resolved within the interval still paces its group.
+    let items = store.open_notification_items(now.saturating_sub(policy::WINDOW_MS))?;
+    let by_id: BTreeMap<&str, &Item> = items.iter().map(|item| (item.id.as_str(), item)).collect();
     let mut attempted: BTreeMap<(Category, &str), u64> = BTreeMap::new();
     for item in &items {
         if let Some(at) = item.attempted_at {
@@ -82,64 +92,61 @@ pub fn next(
                 .or_insert(at);
         }
     }
-    let mut retrying = std::collections::BTreeSet::new();
-    for mut delivery in prior.iter().cloned() {
-        let valid = runtime.settings.enabled
+    let mut retrying = BTreeSet::new();
+    let mut presented_at: BTreeMap<String, u64> = BTreeMap::new();
+    // OS notifications that stay, with the items that still justify them.
+    let mut standing: Vec<(String, BTreeSet<String>)> = Vec::new();
+    for mut delivery in store.notification_deliveries()? {
+        let shown = !delivery.in_app
+            && matches!(
+                delivery.result,
+                DeliveryResult::Submitted | DeliveryResult::Shown
+            );
+        let enabled = runtime.settings.enabled
             && settings.enabled
             && settings
                 .categories
                 .get(&delivery.category)
-                .is_some_and(|p| p.enabled)
-            && delivery.covered.iter().any(|covered| {
-                items.iter().any(|item| {
-                    item.id == covered.id
-                        && !matches!(item.target, Target::Inbox(_))
-                        && (item.version == covered.version
-                            || (item.category() == Category::Security
-                                && item.version > covered.version))
-                        && item.open
-                        && !(item.category() == Category::Message
-                            && item.unread == Some(0)
-                            && !item.unverified)
-                        && !item.is_muted(now)
-                        && (!matches!(&item.target, Target::AgentMail(agent)
-                            if !settings.agent_mail.get(agent).copied().unwrap_or(false)))
-                        && !policy::is_active(&item.account, &item.target, context)
-                        && item.snoozed_until.is_none()
-                        && !item.expired(now)
-                })
-            });
-        if !valid {
+                .is_some_and(|p| p.enabled);
+        let live: BTreeSet<String> = delivery
+            .covered
+            .iter()
+            .filter(|covered| {
+                enabled
+                    && by_id
+                        .get(covered.id.as_str())
+                        .is_some_and(|item| justifies(item, covered, shown, &settings, context))
+            })
+            .map(|covered| covered.id.clone())
+            .collect();
+        if live.is_empty() {
             if delivery.result != DeliveryResult::Suppressed {
-                delivery.result = DeliveryResult::Suppressed;
-                delivery.next_at = None;
-                store.set_notification_delivery(&delivery)?;
                 batch.remove.push(delivery.system_id.clone());
             }
+            store.delete_notification_delivery(&delivery.system_id)?;
             continue;
         }
+        presented_at.insert(delivery.system_id.clone(), delivery.attempted_at);
         if !matches!(
             delivery.result,
             DeliveryResult::Pending | DeliveryResult::Failed
         ) {
+            if shown {
+                standing.push((delivery.system_id, live));
+            }
             continue;
         }
         let deadline = delivery
             .covered
             .iter()
-            .filter_map(|covered| {
-                items
-                    .iter()
-                    .find(|item| item.id == covered.id)
-                    .and_then(|item| item.deadline)
-            })
+            .filter_map(|covered| by_id.get(covered.id.as_str())?.deadline)
             .min();
         let expires = policy::expires_at(delivery.category, delivery.attempted_at, deadline);
         if now >= expires {
             delivery.result = DeliveryResult::Suppressed;
             delivery.next_at = None;
             store.set_notification_delivery(&delivery)?;
-            batch.remove.push(delivery.system_id.clone());
+            batch.remove.push(delivery.system_id);
             continue;
         }
         retrying.extend(delivery.covered.iter().map(|c| c.id.clone()));
@@ -168,7 +175,7 @@ pub fn next(
             delivery.result = DeliveryResult::Suppressed;
             delivery.next_at = None;
             store.set_notification_delivery(&delivery)?;
-            batch.remove.push(delivery.system_id.clone());
+            batch.remove.push(delivery.system_id);
             continue;
         }
         delivery.sound = false;
@@ -181,37 +188,38 @@ pub fn next(
         batch.plans.push(delivery);
     }
 
-    let mut ready: BTreeMap<(Category, String), Vec<Candidate>> = BTreeMap::new();
+    let mut lanes: BTreeMap<Lane, BTreeMap<String, Vec<Candidate>>> = BTreeMap::new();
     for original in &items {
         if retrying.contains(&original.id) || matches!(original.target, Target::Inbox(_)) {
             continue;
         }
         let mut item = original.clone();
         let category = item.category();
-        if let Some(at) = attempted.get(&(category, item.group.as_str())) {
-            item.attempted_at = Some(item.attempted_at.unwrap_or(0).max(*at));
-        }
-        let group = if category == Category::Security {
+        let withheld = policy::withheld(&item, runtime, context);
+        // The remote owner files every item under its own group.
+        let group = if category == Category::Security && !withheld {
             "security".to_string()
         } else {
             item.group.clone()
         };
-        let system_id = group_id(&item.account, category, &group);
-        if let Some(previous) = prior.iter().find(|p| p.system_id == system_id) {
-            item.attempted_at = Some(item.attempted_at.unwrap_or(0).max(previous.attempted_at));
-        }
+        let paced = attempted.get(&(category, item.group.as_str())).copied();
+        let system_id = group_id(scope(&item, withheld, runtime), category, &group);
+        item.attempted_at = item
+            .attempted_at
+            .max(paced)
+            .max(presented_at.get(&system_id).copied());
         match policy::evaluate(&item, &settings, runtime, context) {
             Decision::Present {
                 stage,
                 sound,
                 in_app,
                 ..
-            } => {
-                ready
-                    .entry((category, group))
-                    .or_default()
-                    .push((item, stage, sound, in_app));
-            }
+            } => lanes
+                .entry((category, in_app, withheld))
+                .or_default()
+                .entry(group)
+                .or_default()
+                .push(Candidate { item, stage, sound }),
             Decision::Wait { until, reason } => {
                 if reason == Reason::Quiet && !item.quiet {
                     item.quiet = true;
@@ -219,7 +227,6 @@ pub fn next(
                 }
                 batch.due(until, now);
             }
-            Decision::Remove => {}
             Decision::Keep {
                 reason: Reason::Disabled | Reason::Permission,
             } => {
@@ -228,33 +235,17 @@ pub fn next(
                     store.set_notification_item(&item)?;
                 }
             }
-            Decision::Keep { .. } => {}
+            Decision::Keep { .. } | Decision::Remove => {}
         }
     }
-    let mut categories: BTreeMap<(Category, bool), Vec<Group>> = BTreeMap::new();
-    for ((category, group), items) in ready {
-        for in_app in [false, true] {
-            let matching: Vec<_> = items
-                .iter()
-                .filter(|(_, _, _, local)| *local == in_app)
-                .cloned()
-                .collect();
-            if !matching.is_empty() {
-                categories
-                    .entry((category, in_app))
-                    .or_default()
-                    .push((group.clone(), matching));
-            }
-        }
-    }
-    for ((category, _), groups) in categories {
-        let group = if groups.len() == 1 {
-            groups[0].0.clone()
-        } else {
-            "summary".into()
+    for ((category, in_app, withheld), groups) in lanes {
+        let group = match groups.keys().next() {
+            Some(only) if groups.len() == 1 => only.clone(),
+            _ => "summary".into(),
         };
-        let candidates: Vec<_> = groups.into_iter().flat_map(|(_, items)| items).collect();
-        let (first, _, _, in_app) = &candidates[0];
+        let candidates: Vec<Candidate> = groups.into_values().flatten().collect();
+        let first = &candidates[0].item;
+        // An earlier plan of this pass may have spent the budget.
         let (sound, update) = match policy::evaluate(first, &settings, runtime, context) {
             Decision::Present { sound, update, .. } => (sound, update),
             Decision::Wait { until, .. } => {
@@ -265,14 +256,14 @@ pub fn next(
         };
         let covered: Vec<_> = candidates
             .iter()
-            .map(|(item, stage, _, _)| Covered {
-                id: item.id.clone(),
-                version: item.version,
-                stage: *stage,
+            .map(|candidate| Covered {
+                id: candidate.item.id.clone(),
+                version: candidate.item.version,
+                stage: candidate.stage,
             })
             .collect();
-        let system_id = group_id(&first.account, category, &group);
-        let sound = sound && candidates.iter().any(|(_, _, sound, _)| *sound);
+        let system_id = group_id(scope(first, withheld, runtime), category, &group);
+        let sound = sound && candidates.iter().any(|candidate| candidate.sound);
         let delivery = Delivery {
             delivery_id: hex::encode(*digest(
                 "dmsg/notification/delivery/v1",
@@ -281,7 +272,7 @@ pub fn next(
                     &covered,
                     candidates
                         .iter()
-                        .map(|(i, _, _, _)| i.snoozed_until)
+                        .map(|candidate| candidate.item.snoozed_until)
                         .collect::<Vec<_>>(),
                 ),
             )),
@@ -295,18 +286,18 @@ pub fn next(
             },
             covered,
             count: if category == Category::Message {
-                candidates.iter().try_fold(0_u64, |count, (item, _, _, _)| {
-                    if item.unverified {
+                candidates.iter().try_fold(0_u64, |count, candidate| {
+                    if candidate.item.unverified {
                         None
                     } else {
-                        item.unread.map(|n| count.saturating_add(n))
+                        candidate.item.unread.map(|n| count.saturating_add(n))
                     }
                 })
             } else {
                 Some(candidates.len() as u64)
             },
             sound,
-            in_app: *in_app,
+            in_app,
             update,
             attempted_at: now,
             next_at: Some(now.saturating_add(5_000)),
@@ -316,13 +307,29 @@ pub fn next(
         if !delivery.in_app {
             runtime.reserve(category, sound, now);
             reserve(runtime)?;
+            // A summary replaces the single notifications it now speaks for.
+            for (id, live) in &standing {
+                if *id != delivery.system_id
+                    && live
+                        .iter()
+                        .all(|id| delivery.covered.iter().any(|covered| covered.id == *id))
+                {
+                    store.delete_notification_delivery(id)?;
+                    batch.remove.push(id.clone());
+                }
+            }
         }
         store.atomic(|store| {
-            for (mut item, stage, _, _) in candidates {
+            for Candidate {
+                mut item, stage, ..
+            } in candidates
+            {
                 item.notified = item.version;
                 item.stage = item.stage.max(stage);
                 item.attempted_at = Some(now);
                 item.snoozed_until = None;
+                // Quiet covers this reminder; a later phase decides anew.
+                item.quiet = false;
                 store.set_notification_item(&item)?;
             }
             store.set_notification_delivery(&delivery)
@@ -333,6 +340,46 @@ pub fn next(
     batch.remove.sort();
     batch.remove.dedup();
     Ok(batch)
+}
+
+/// Whose system group a plan replaces: the remote owner's for a withheld push,
+/// so the next push takes its place, and this account's otherwise.
+fn scope<'a>(item: &'a Item, withheld: bool, runtime: &'a Runtime) -> &'a str {
+    if withheld {
+        &runtime.installation
+    } else {
+        &item.account
+    }
+}
+
+/// Whether an item still justifies the notification that covered it. A shown
+/// message alert stays through newer arrivals until it is read or replaced;
+/// in the open app it yields to the application's own unread state.
+fn justifies(
+    item: &Item,
+    covered: &Covered,
+    shown: bool,
+    settings: &Settings,
+    context: &Context,
+) -> bool {
+    let category = item.category();
+    let current = item.version == covered.version
+        || (item.version > covered.version
+            && match category {
+                Category::Security => true,
+                Category::Message => shown && !context.foreground,
+                _ => false,
+            });
+    current
+        && !matches!(item.target, Target::Inbox(_))
+        && item.open
+        && !(category == Category::Message && item.unread == Some(0) && !item.unverified)
+        && !item.is_muted(context.now)
+        && (!matches!(&item.target, Target::AgentMail(agent)
+            if !settings.agent_mail.get(agent).copied().unwrap_or(false)))
+        && !policy::is_active(&item.account, &item.target, context)
+        && item.snoozed_until.is_none()
+        && !item.expired(context.now)
 }
 
 /// Idempotently settle one platform attempt; never modifies the business state.

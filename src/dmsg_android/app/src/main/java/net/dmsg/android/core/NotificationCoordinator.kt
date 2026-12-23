@@ -175,7 +175,8 @@ class NotificationCoordinator(private val client: ClientController) {
 
     fun refresh() = client.perform({ it.notificationRefresh() }, key = "notices:refresh", quiet = true, onError = { list(); load() }) { list(); load() }
 
-    fun snooze(item: ReminderItem, until: ULong) = client.perform({ it.notificationSnooze(item.account, item.id, item.version.toString(), until) }, key = "notices:snooze:" + item.id) { list(); client.notices.refresh(receive = true) }
+    /** Null takes a later reminder back. */
+    fun snooze(item: ReminderItem, until: ULong?) = client.perform({ it.notificationSnooze(item.account, item.id, item.version.toString(), until) }, key = "notices:snooze:" + item.id) { list(); client.notices.refresh(receive = true) }
 
     fun clear(retainDraft: Boolean = false) {
         preferences.reset(); status.reset(); reminders.reset(); saving = false

@@ -24,6 +24,8 @@ interface Host {
 /** Fixed-length opaque platform ID, also within Windows toast tag limits. */
 export const nativeNoticeId = (systemId: string): string => createHash('sha256').update(systemId).digest('base64url').slice(0, 16)
 
+const TEST_ID = 'dmsg-test'
+
 export class Notifications {
   private shown = new Map<string, string>()
   private notes = new Map<string, NativeNotice>()
@@ -65,6 +67,8 @@ export class Notifications {
     // Focus can change between the daemon's decision and the native call.
     // Foreground delivery is always a lightweight application hint, without sound.
     if (this.host.foreground()) {
+      // The older alert of this group is no longer what the core tracks.
+      this.close(plan.system_id)
       this.shown.set(plan.system_id, plan.delivery_id)
       if (plan.category === 'message' && plan.count === null) {
         this.settle(plan, 'suppressed')
@@ -75,6 +79,7 @@ export class Notifications {
       return
     }
     if (plan.in_app || plan.update) {
+      this.close(plan.system_id)
       this.settle(plan, 'suppressed')
       return
     }
@@ -95,22 +100,31 @@ export class Notifications {
     }
   }
 
+  private close(systemId: string) {
+    const note = this.notes.get(systemId)
+    this.shown.delete(systemId)
+    this.notes.delete(systemId)
+    try { note?.close(); this.host.remove?.(nativeNoticeId(systemId)) } catch { /* OS best effort. */ }
+  }
+
   remove(systemIds: string[]) {
     for (const id of systemIds) {
-      const note = this.notes.get(id)
-      this.shown.delete(id)
-      this.notes.delete(id)
+      this.close(id)
       this.routes.delete(nativeNoticeId(id))
-      try { note?.close(); this.host.remove?.(nativeNoticeId(id)) } catch { /* OS best effort. */ }
     }
   }
 
-  /** Reattach delivered history without showing it again. */
+  /** Reattach delivered history without showing it again. What the core no
+   * longer tracks was resolved while no owner ran, so it is taken down. */
   restore(history: NativeNotice[], plans: unknown[]) {
     for (const plan of plans.filter(isNoticePlan)) this.routes.set(nativeNoticeId(plan.system_id), plan)
     for (const note of history) {
       const plan = note.id ? this.routes.get(note.id) : undefined
-      if (!plan || this.notes.has(plan.system_id)) continue
+      if (!plan) {
+        if (note.id && note.id !== TEST_ID) try { note.close(); this.host.remove?.(note.id) } catch { /* OS best effort. */ }
+        continue
+      }
+      if (this.notes.has(plan.system_id)) continue
       this.attach(note, plan)
       this.shown.set(plan.system_id, plan.delivery_id)
     }
@@ -125,7 +139,7 @@ export class Notifications {
 
   test(body: string, result: (outcome: 'submitted' | 'shown' | 'failed') => void) {
     let answered = false
-    const note = this.host.create({ id: 'dmsg-test', groupId: 'dmsg-test', title: 'dMsg', body, silent: true })
+    const note = this.host.create({ id: TEST_ID, groupId: TEST_ID, title: 'dMsg', body, silent: true })
     this.testNote = note
     note.on('show', () => { answered = true; if (this.testNote === note) result('shown') })
     note.on('failed', () => { answered = true; if (this.testNote === note) result('failed') })

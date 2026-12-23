@@ -120,7 +120,6 @@
   "text_approval_id_46a3c7c": "Approval ID",
   "text_approval_key_registered_here_08e9f7b": "Approval key na nakarehistro rito",
   "text_approval_role_f6186e1": "Tungkulin sa pag-apruba",
-  "text_approvals_and_tasks_9ea7041": "Mga pag-apruba at gawain",
   "text_approve_this_phone_from_an_authorized_device_then_continue_here_7cbcaea": "Aprubahan ang teleponong ito mula sa awtorisadong device, pagkatapos ay magpatuloy rito.",
   "text_archive_this_conversation_5b3cbfa": "I-archive ang channel na ito?",
   "text_ask_an_authorized_administrator_to_approve_this_login_identity_ap_76d01ae": "Hilingin sa awtorisadong administrator na aprubahan ang identidad na ito sa pag-sign in. Hindi awtomatikong binibigyan ng pag-apruba ang telepono ng access sa naka-encrypt na nilalaman.",
@@ -840,7 +839,6 @@
   "text_sender_unverified_2d47891": "Nagpadala (hindi na-verify) · ",
   "text_separate_with_commas_up_to_20_tags_11cf2a5": "Paghiwalayin ng kuwit. Hanggang 20 tag.",
   "text_service_deletion_status_16da4e6": "Katayuan ng pagtanggal sa serbisyo",
-  "text_service_updates_d5010aa": "Mga update ng serbisyo",
   "text_set_a_screen_lock_in_android_settings_to_use_hardware_authenticat_2b8c0bc": "Magtakda ng screen lock sa Mga Setting ng Android para gumamit ng hardware authentication.",
   "text_set_aside_and_start_a_new_device_1e89498": "Itabi at magsimula ng bagong device",
   "text_settled_bf4fec2": "Na-settle",
@@ -1176,5 +1174,6 @@
   "email_batch_delete_confirm_title": "Burahin ang %1$d na-screen na email?",
   "storage_used_format": "%1$s ang nagamit",
   "storage_available_format": "%1$s ang libre",
-  "storage_of_limit_format": "sa %1$s"
+  "storage_of_limit_format": "sa %1$s",
+  "text_needs_attention_f50f34d": "Kailangan ng aksiyon"
 }

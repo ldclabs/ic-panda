@@ -2394,8 +2394,6 @@
 	<string>পেমেন্ট কার্ড</string>
 	<key>Payments</key>
 	<string>পেমেন্ট</string>
-	<key>Pending</key>
-	<string>অপেক্ষমাণ</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -4374,8 +4372,6 @@
 	<string>বন্ধ</string>
 	<key>dmsg.noticeClear</key>
 	<string>সম্পন্ন রিমাইন্ডার মুছুন</string>
-	<key>dmsg.noticeDetail</key>
-	<string>অপেক্ষমাণ কাজ ও সাম্প্রতিক আপডেট</string>
 	<key>dmsg.noticeEmpty</key>
 	<string>কোনো রিমাইন্ডার নেই</string>
 	<key>dmsg.noticeEnable</key>
@@ -4408,8 +4404,6 @@
 	<string>আপনার নতুন বার্তা আছে।</string>
 	<key>dmsg.noticeMessages</key>
 	<string>বার্তা</string>
-	<key>dmsg.noticeNeedsAction</key>
-	<string>পদক্ষেপ প্রয়োজন</string>
 	<key>dmsg.noticePause15</key>
 	<string>১৫ মিনিট বিরতি</string>
 	<key>dmsg.noticePauseHour</key>
@@ -4441,7 +4435,7 @@
 	<key>dmsg.noticeServiceBody</key>
 	<string>একটি পরিষেবায় আপনার মনোযোগ প্রয়োজন।</string>
 	<key>dmsg.noticeServices</key>
-	<string>পরিষেবা</string>
+	<string>সিঙ্ক ও সদস্যপদ</string>
 	<key>dmsg.noticeSettings</key>
 	<string>বিজ্ঞপ্তি</string>
 	<key>dmsg.noticeSetupBody</key>
@@ -4463,7 +4457,9 @@
 	<key>dmsg.noticeTestSent</key>
 	<string>পরীক্ষার বিজ্ঞপ্তি সিস্টেমে পাঠানো হয়েছে</string>
 	<key>dmsg.noticeTitle</key>
-	<string>রিমাইন্ডার</string>
+	<string>করণীয়</string>
+	<key>dmsg.noticeUnsnooze</key>
+	<string>পরের অনুস্মারক বাতিল করুন</string>
 	<key>dmsg.noticeUnsupported</key>
 	<string>এই সিস্টেমে উপলভ্য নয়</string>
 	<key>dmsg.noticeUntil</key>

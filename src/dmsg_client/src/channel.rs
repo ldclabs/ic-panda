@@ -3321,9 +3321,15 @@ impl Client {
     }
 
     fn save_local_at(&self, channel: &str, local: &Local, now: u64) -> Result<()> {
-        self.workspace
-            .put_private(self.keys()?, &format!("{LOCAL}{channel}"), local)?;
+        self.put_local(channel, local)?;
         self.project_channel_notification(channel, local, now)
+    }
+
+    /// Keep local state that says nothing about unread messages, such as a
+    /// draft, without projecting the channel's notification again.
+    fn put_local(&self, channel: &str, local: &Local) -> Result<()> {
+        self.workspace
+            .put_private(self.keys()?, &format!("{LOCAL}{channel}"), local)
     }
 
     fn project_channel_notification(&self, channel: &str, local: &Local, now: u64) -> Result<()> {
@@ -5743,7 +5749,7 @@ impl Client {
         ensure_valid(text.len() <= MAX_TEXT, "text")?;
         let mut local = self.local(channel)?;
         local.draft = text.into();
-        self.save_local(channel, &local)
+        self.put_local(channel, &local)
     }
 
     /// Rename a channel for this account, or mute or hide it; every device
@@ -6667,7 +6673,7 @@ impl Client {
         let mut local = self.local(channel)?;
         local.delivered = local.delivered.max(delivered);
         local.reported_read = local.reported_read.max(seen);
-        self.save_local(channel, &local)
+        self.put_local(channel, &local)
     }
 
     /// The channel waits for a new epoch this account may coordinate.

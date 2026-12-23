@@ -50,10 +50,7 @@ pub(crate) struct Notifications {
 /// Never consumes a plan. A headless daemon only keeps state and emits invalidations.
 pub(crate) async fn run(d: Arc<Daemon>) {
     loop {
-        if d.local_mode().await {
-            tokio::time::sleep(std::time::Duration::from_secs(1)).await;
-            continue;
-        }
+        d.service_mode().await;
         let at = d.notifications.deadline.load(Ordering::Relaxed);
         let wait = if at == 0 {
             Duration::from_secs(86_400)
@@ -84,10 +81,7 @@ pub(crate) async fn inbox_run(d: Arc<Daemon>) {
     tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     let mut seen = None;
     loop {
-        if d.local_mode().await {
-            tokio::time::sleep(std::time::Duration::from_secs(1)).await;
-            continue;
-        }
+        d.service_mode().await;
         let email_only = tokio::select! {
             _ = tick.tick() => false,
             _ = d.notifications.inbox.notified() => false,
@@ -183,10 +177,7 @@ pub(crate) async fn services_run(d: Arc<Daemon>) {
     let mut account = None;
     let mut plan_at = 0;
     loop {
-        if d.local_mode().await {
-            tokio::time::sleep(std::time::Duration::from_secs(1)).await;
-            continue;
-        }
+        d.service_mode().await;
         tick.tick().await;
         if d.stopping() {
             continue;
@@ -209,10 +200,13 @@ pub(crate) async fn services_run(d: Arc<Daemon>) {
             let result = dmsg_client::commerce::plan_status(&h, false).await;
             d.note_result("notifications/service", &result);
             let _ = core::refresh_capabilities(&h).await;
+            d.notifications.wake.notify_one();
         }
         let result = dmsg_client::wallet::refresh_notifications(&h).await;
         d.note_result("notifications/wallet", &result);
-        d.notifications.wake.notify_one();
+        if result == Ok(true) {
+            d.notifications.wake.notify_one();
+        }
     }
 }
 
@@ -222,10 +216,7 @@ pub(crate) async fn receive_run(d: Arc<Daemon>) {
     let mut tick = tokio::time::interval(FALLBACK);
     tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
-        if d.local_mode().await {
-            tokio::time::sleep(std::time::Duration::from_secs(1)).await;
-            continue;
-        }
+        d.service_mode().await;
         tokio::select! {_ = tick.tick() => {}, _ = d.notifications.receive.notified() => {}}
         if d.stopping() {
             continue;
@@ -273,22 +264,20 @@ pub(crate) async fn receive_run(d: Arc<Daemon>) {
             } else {
                 None
             };
-            let result = core::remote::refresh(&h, &context).await;
+            let result = core::remote::receive_feed(&h, &context).await;
             d.note_result("notifications/receive", &result);
-            if result.is_ok()
-                || matches!(result, Err(Error::AuthRequired | Error::DeviceNotApproved))
-            {
-                let needs_auth = result.is_err()
-                    || (context.expires_at <= now_ms().saturating_add(86_400_000)
-                        && session.unlocked_account() != Some(context.account.as_str()));
-                let _ = h
-                    .with(|c| c.notification_receiver_health(&context, needs_auth))
-                    .await;
+            // A refusal may have opened the reminder to register again.
+            if matches!(
+                &result,
+                Ok(core::remote::Received { changed: true, .. })
+                    | Err(Error::AuthRequired | Error::DeviceNotApproved)
+            ) {
+                d.notifications.wake.notify_one();
             }
-            if result == Ok(true) {
-                d.notifications.receive.notify_one();
-            }
-            if let Ok(more) = result {
+            if let Ok(core::remote::Received { more, .. }) = result {
+                if more {
+                    d.notifications.receive.notify_one();
+                }
                 if is_unlocked {
                     let email_after = h
                         .with(|c| {
@@ -307,7 +296,6 @@ pub(crate) async fn receive_run(d: Arc<Daemon>) {
                         d.notifications.email.notify_one();
                     }
                 }
-                d.notifications.wake.notify_one();
             }
         }
     }
@@ -464,34 +452,34 @@ impl Daemon {
                     }
                     let mut all = core::Batch { remove: std::mem::take(&mut runtime.removals), ..Default::default() };
                     if !all.remove.is_empty() { runtime.save(&path)?; }
-                    for local in c.notification_accounts()? {
-                        let id: AccountId = local.account.parse().map_err(|_| Error::IntegrityFailed)?;
-                        let batch = c.with_notification_store(&id, |store| {
-                            if params["restore"] == true {
-                                // Catch up quietly when a native owner returns. Never
-                                // replay covered versions or reset security phases.
-                                for mut item in store.notification_items()? {
-                                    if item.open && item.category() != core::Category::Security && item.notified < item.version {
-                                        item.quiet = true;
-                                        item.pending_since = now;
-                                        store.set_notification_item(&item)?;
-                                    }
+                    c.each_notification_store(|_, store| {
+                        if params["restore"] == true {
+                            // Catch up quietly when a native owner returns. Never
+                            // replay covered versions or reset security phases.
+                            for mut item in store.open_notification_items(u64::MAX)? {
+                                if item.category() != core::Category::Security && item.notified < item.version {
+                                    item.quiet = true;
+                                    item.pending_since = now;
+                                    store.set_notification_item(&item)?;
                                 }
                             }
-                            core::next(store, &mut runtime, &context, |runtime| runtime.save(&path))
-                        })?;
+                        }
+                        let batch = core::next(store, &mut runtime, &context, |runtime| runtime.save(&path))?;
                         if params["restore"] == true {
-                            let previous = c.with_notification_store(&id, |store| store.notification_deliveries())?;
-                            all.history.extend(previous.into_iter().filter(|plan| plan.result != core::DeliveryResult::Suppressed));
+                            all.history.extend(store.notification_deliveries()?.into_iter().filter(|plan| plan.result != core::DeliveryResult::Suppressed));
                         }
                         all.plans.extend(batch.plans);
                         all.remove.extend(batch.remove);
                         if let Some(at) = batch.next_due { all.next_due = Some(all.next_due.map_or(at, |previous| previous.min(at))); }
-                    }
+                        Ok(())
+                    })?;
                     if let Some(at) = c.notification_health(now)? { all.next_due = Some(all.next_due.map_or(at, |previous| previous.min(at))); }
                     self.notifications.deadline.store(all.next_due.unwrap_or(0), Ordering::Relaxed);
                     self.notifications.scheduled.notify_one();
-                    Ok(serde_json::to_value(all).map_err(|_| Error::IntegrityFailed)?)
+                    let mut batch = serde_json::to_value(all).map_err(|_| Error::IntegrityFailed)?;
+                    // The host shows these counts too, without another read.
+                    batch["status"] = c.notification_status(&runtime, now)?;
+                    Ok(batch)
                 }
                 _ => {
                     let account = account.ok_or(Error::AuthRequired)?;
@@ -518,27 +506,29 @@ impl Daemon {
                             let cursor = page.next.map(|next| format!("{prefix}{next}"));
                             Ok(json!({"items":page.items,"next_cursor":cursor}))
                         }
-                        "notifications/snooze" => { core::snooze(store, &text(params,"id")?, sequence(params,"version")?, number(params,"until")?, now)?; Ok(Value::Null) }
+                        "notifications/snooze" => {
+                            // null takes an earlier snooze back.
+                            let until = if params["until"].is_null() { None } else { Some(number(params,"until")?) };
+                            core::snooze(store, &text(params,"id")?, sequence(params,"version")?, until, now)?;
+                            Ok(Value::Null)
+                        }
                         "notifications/result" => { core::result(store, &text(params,"system_id")?, &text(params,"delivery_id")?, parse(params,"result")?, now)?; Ok(Value::Null) }
                         _ => Err(Error::InvalidInput("notification method or scope".into())),
                     })
                 }
             }
         }).await?;
-        if !matches!(
-            method,
-            "notifications/next"
-                | "notifications/list"
-                | "notifications/status"
-                | "notifications/settings"
-        ) {
-            self.notifications.wake.notify_one();
-            if matches!(
-                method,
-                "notifications/settings_set" | "notifications/snooze"
-            ) {
+        match method {
+            "notifications/settings_set" | "notifications/snooze" => {
+                self.notifications.wake.notify_one();
                 self.notifications.receive.notify_one();
             }
+            "notifications/migrate" => self.notifications.wake.notify_one(),
+            // Only a failure schedules anything after the plan itself.
+            "notifications/result" if params["result"] == "failed" => {
+                self.notifications.wake.notify_one()
+            }
+            _ => {}
         }
         Ok(result)
     }

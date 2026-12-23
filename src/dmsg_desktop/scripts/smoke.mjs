@@ -1471,6 +1471,9 @@ const methods = {
     return payment(p.id, true)
   }
 }
+// The daemon answers every pass with the counts after it.
+const noticeNext = methods['notifications/next']
+methods['notifications/next'] = (p) => ({ ...noticeNext(p), status: methods['notifications/status']() })
 /** The events a method's success announces before its reply, as the daemon's `events_of` names them. */
 emailContactsFixture(methods, peer)
 

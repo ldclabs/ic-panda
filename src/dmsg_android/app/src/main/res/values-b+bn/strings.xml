@@ -708,7 +708,6 @@
     <string name="text_approval_role_f6186e1" formatted="false">"অনুমোদনের ভূমিকা"</string>
     <string name="text_approval_thresholds_002a730" formatted="false">"অনুমোদনের থ্রেশহোল্ড"</string>
     <string name="text_approvals_1b5e94c" formatted="false">"অনুমোদন"</string>
-    <string name="text_approvals_and_tasks_9ea7041" formatted="false">"অনুমোদন ও কাজ"</string>
     <string name="text_approvals_d0130a6" formatted="false">"অনুমোদন"</string>
     <string name="text_approve_8d032fb" formatted="false">"অনুমোদন দিন"</string>
     <string name="text_approve_a_binding_request_91c89d0" formatted="false">"একটি বাধ্যতামূলক অনুরোধ অনুমোদন"</string>
@@ -1441,7 +1440,6 @@
     <string name="text_native_addresses_8199a08" formatted="false">"নেটিভ ঠিকানা"</string>
     <string name="text_native_taproot_key_741b323" formatted="false">"নেটিভ Taproot কী"</string>
     <string name="text_needs_a_fresh_review_495fb48" formatted="false">"একটি নতুন পর্যালোচনা প্রয়োজন"</string>
-    <string name="text_needs_action_0368a31" formatted="false">"পদক্ষেপ প্রয়োজন"</string>
     <string name="text_needs_attention_f50f34d" formatted="false">"পদক্ষেপ প্রয়োজন"</string>
     <string name="text_new_426a93d" formatted="false">"নতুন"</string>
     <string name="text_new_address_d88a217" formatted="false">"নতুন ঠিকানা"</string>
@@ -1728,7 +1726,6 @@
     <string name="text_remind_after_ee1bbf6" formatted="false">"এই সময়ের পরে মনে করান · "</string>
     <string name="text_remind_later_e978e2b" formatted="false">"পরে মনে করিয়ে দিন"</string>
     <string name="text_reminder_unavailable_81a7dfd" formatted="false">"রিমাইন্ডার উপলব্ধ নয়"</string>
-    <string name="text_reminders_e43c7b0" formatted="false">"রিমাইন্ডার"</string>
     <string name="text_reminders_never_extend_a_request_s_deadline_b7b27e2" formatted="false">"রিমাইন্ডার কখনও অনুরোধের সময়সীমা বাড়ায় না।"</string>
     <string name="text_remove_78190c6" formatted="false">"সরান"</string>
     <string name="text_remove_at_most_four_bindings_in_each_approval_wallet_membership_i_55fccbb" formatted="false">"প্রতি অনুমোদনে সর্বোচ্চ চারটি সংযোগ সরান। ওয়ালেটের সদস্যপদ থাকে।"</string>
@@ -1985,7 +1982,6 @@
     <string name="text_separate_with_commas_up_to_20_tags_11cf2a5" formatted="false">"কমা দিয়ে আলাদা করুন। সর্বোচ্চ 20টি ট্যাগ।"</string>
     <string name="text_server_9770cd5" formatted="false">"সার্ভার"</string>
     <string name="text_service_deletion_status_16da4e6" formatted="false">"পরিষেবা অ্যাকাউন্ট মোছার অবস্থা"</string>
-    <string name="text_service_updates_d5010aa" formatted="false">"পরিষেবার আপডেট"</string>
     <string name="text_session_code_78cc2a3" formatted="false">"সেশন কোড"</string>
     <string name="text_set_a_screen_lock_in_android_settings_to_use_hardware_authenticat_2b8c0bc" formatted="false">"হার্ডওয়্যার প্রমাণীকরণ ব্যবহার করতে Android সেটিংসে স্ক্রিন লক দিন।"</string>
     <string name="text_set_aside_and_start_a_new_device_1e89498" formatted="false">"আলাদা রেখে নতুন ডিভাইস শুরু করুন"</string>

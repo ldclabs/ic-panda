@@ -329,6 +329,8 @@ pub(crate) struct Daemon {
     pub(crate) snapshots: crate::snapshots::Snapshots,
     pub(crate) mailbox: crate::mailbox::Mailbox,
     pub(crate) notifications: crate::notifications::Notifications,
+    /// Wakes the loops that wait out a standalone workspace.
+    session_changed: Notify,
     /// The device transfer, running or last.
     pub(crate) transfers: crate::transfer::Transfers,
     /// Face-to-face nearby share coordinator.
@@ -894,6 +896,7 @@ impl Daemon {
             snapshots: Default::default(),
             mailbox: Default::default(),
             notifications: Default::default(),
+            session_changed: Notify::new(),
             transfers: Default::default(),
             nearby: Default::default(),
             pairing: Default::default(),
@@ -947,6 +950,7 @@ impl Daemon {
     /// Publish an event to every WebSocket client.
     pub(crate) fn emit(&self, kind: &str, data: Value) {
         if kind == "session/changed" {
+            self.session_changed.notify_waiters();
             self.display.clear();
             self.snapshots.clear();
             self.hints_changed.notify_one();
@@ -962,6 +966,7 @@ impl Daemon {
                 | "channel/read"
                 | "inbox/changed"
                 | "email/changed"
+                | "contacts/changed"
                 | "recovery/changed"
                 | "agent/mail"
                 | "wallet/changed"
@@ -995,6 +1000,21 @@ impl Daemon {
     /// Whether service traffic is suspended for a standalone workspace.
     pub(crate) async fn local_mode(&self) -> bool {
         self.client.lock().await.offline_mode()
+    }
+
+    /// Wait out a standalone workspace: a service loop has nothing to do until
+    /// the session changes to one that uses the service.
+    pub(crate) async fn service_mode(&self) {
+        loop {
+            let changed = self.session_changed.notified();
+            tokio::pin!(changed);
+            changed.as_mut().enable();
+            if !self.local_mode().await {
+                return;
+            }
+            // The timeout only covers a change that no event announced.
+            let _ = tokio::time::timeout(Duration::from_secs(30), changed).await;
+        }
     }
 
     /// Whether a stop is deciding or decided.

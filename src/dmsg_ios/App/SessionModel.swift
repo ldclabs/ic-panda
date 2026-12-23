@@ -645,6 +645,7 @@ final class SessionModel {
             }
             do { for draft in vaultDrafts { _ = try await engine.checkpointVaultDraft(draft: draft) } }
             catch { self?.reportBackground(error) }
+            if let self { await self.notifications.deliverInBackground(self, engine: engine) }
             if syncing {
                 _ = try? await engine.recoverMessages(operation: operation)
                 _ = try? await engine.flushContent(operation: operation)

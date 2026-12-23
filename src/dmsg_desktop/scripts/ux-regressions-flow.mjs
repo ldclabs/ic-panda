@@ -18,7 +18,8 @@ export async function uxRegressionsFlow({ app, main, shots, methods, emit, hold,
     await main.waitForFunction(() => !document.body.hasAttribute('data-daemon-unverified'))
   }
   const original = { ...methods }
-  const channel = { ...methods['channel/list']()[0], name: 'Private reminder channel', read: 200, unread: 0 }
+  const channel = { ...methods['channel/list']()[0], name: 'Private channel', read: 200, unread: 0 }
+  const waiting = { ...methods['approval/list']({})[0], id: '7a'.repeat(32), type: 'handle', detail: { name: 'private-reminder-name' } }
   const rows = Array.from({ length: 100 }, (_, i) => ({
     seq: i + 1, account, device: '55'.repeat(32), message_id: (i + 1).toString(16).padStart(64, '0'),
     digest: '66'.repeat(32), epoch: 1, created_at: Date.now(), stored_at: Date.now(),
@@ -36,27 +37,27 @@ export async function uxRegressionsFlow({ app, main, shots, methods, emit, hold,
     return unlocked({ items, has_more, next_before: has_more ? items[0].seq : null })
   }
   methods['notifications/list'] = () => ({ items: [{
-    id: 'notice-channel', account, version: '1', target: { kind: 'channel', id: channel.id },
-    updated_at: Date.now(), actionable: false, unread: 1, open: true
+    id: 'notice-approval', account, version: '1', target: { kind: 'approval', id: waiting.id },
+    updated_at: Date.now(), deadline: Date.now() + 3_600_000, snoozed_until: null, open: true
   }], next_cursor: null })
   methods['inbox/list'] = p => unlocked(original['inbox/list'](p))
-  methods['approval/list'] = p => unlocked(original['approval/list'](p))
+  methods['approval/list'] = p => unlocked([...(p?.ids_only ? [] : [waiting]), ...original['approval/list'](p)])
 
   await check('a lock closes reminder names, including a late response', async () => {
     await main.getByTestId('reminders-open').click()
-    await main.getByTestId('reminder-row').filter({ hasText: channel.name }).waitFor()
+    await main.getByTestId('reminder-row').filter({ hasText: waiting.detail.name }).waitFor()
     await formMatrix(app, main, shots, 'review-reminders-popover', '[data-testid="reminders-popover"]')
-    const reads = calls.filter(c => c.method === 'channel/list').length
-    const finish = hold('channel/list')
+    const reads = calls.filter(c => c.method === 'approval/list').length
+    const finish = hold('approval/list')
     emit('notifications/changed')
-    await waitFor(() => calls.filter(c => c.method === 'channel/list').length > reads)
+    await waitFor(() => calls.filter(c => c.method === 'approval/list').length > reads)
     await session('locked')
     await finish()
     await main.waitForTimeout(150)
     assert.equal(await main.getByTestId('reminders-popover').count(), 0, 'the open popover must close with its session')
     await main.getByTestId('reminders-open').click()
     await main.getByTestId('reminder-row').waitFor()
-    assert.ok(!(await main.getByTestId('reminders-popover').textContent()).includes(channel.name))
+    assert.ok(!(await main.getByTestId('reminders-popover').textContent()).includes(waiting.detail.name))
   })
   await main.keyboard.press('Escape')
   await session('unlocked')

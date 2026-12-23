@@ -25,12 +25,14 @@ for language,values in catalogs.items():
 `, root, check ? 'check' : 'write'], { input: JSON.stringify(catalogs), encoding: 'utf8' })
 if (result.status !== 0) throw new Error(result.stderr || result.stdout || 'Notification localization failed')
 const path = new URL('../../src/dmsg_ios/Platform/NotificationModels.swift', import.meta.url)
-const source = readFileSync(path, 'utf8')
-const start = source.indexOf('    static let fallback: [String: String] = [')
-if (start < 0) throw new Error('Missing notification fallback marker')
-const end = source.indexOf('\n    ]', start) + '\n    ]'.length
-const replacement = '    static let fallback: [String: String] = [\n' + Object.entries(notificationCatalogs.en).map(([key, value]) => `        ${JSON.stringify(key)}: ${JSON.stringify(value)}`).join(',\n') + '\n    ]'
-if (check) {
-  if (source.slice(start, end) !== replacement) throw new Error('Notification fallback drift')
-} else writeFileSync(path, source.slice(0, start) + replacement + source.slice(end))
+let source = readFileSync(path, 'utf8')
+// The fallback also holds native-only copy; only the shared keys follow the catalog.
+for (const [key, value] of Object.entries(notificationCatalogs.en)) {
+  const line = new RegExp(`^( {8}${JSON.stringify(key)}: )".*"(,?)$`, 'm')
+  const next = source.replace(line, (_, name, comma) => name + JSON.stringify(value) + comma)
+  if (!line.test(source)) throw new Error(`Missing notification fallback: ${key}`)
+  if (check && next !== source) throw new Error(`Notification fallback drift: ${key}`)
+  source = next
+}
+if (!check) writeFileSync(path, source)
 console.log(`Notification copy ${check ? 'verified' : 'updated'} in ${Object.keys(catalogs).length} languages`)

@@ -68,8 +68,8 @@ enum ReminderTarget: Hashable, Codable {
     var category: ReminderCategory {
         switch self {
         case .recovery: .security
-        case .approval, .wallet, .task: .action
-        case .plan, .service: .service
+        case .approval, .wallet: .action
+        case .task, .plan, .service: .service
         case .summary(let category): category
         default: .message
         }
@@ -91,7 +91,6 @@ enum ReminderTarget: Hashable, Codable {
 }
 
 struct ReminderItem: Decodable, Identifiable, Hashable {
-    static let planActionableMs: UInt64 = 86_400_000
     let id: String; let account: String; let target: ReminderTarget; let version: String
     var syncSeq: String? = nil; var hintId: String? = nil
     let open: Bool; let unread: UInt64?
@@ -99,17 +98,10 @@ struct ReminderItem: Decodable, Identifiable, Hashable {
     let stage: UInt8; let snoozedUntil: UInt64?
     var unverified: Bool? = nil
     var isUnverified: Bool { unverified == true }
-    func isActionable(at now: UInt64 = NotificationTime.now) -> Bool {
-        guard open else { return false }
-        switch target {
-        case .recovery, .approval, .wallet, .task, .service: return true
-        case .plan: return deadline.map { $0 <= now.addingReportingOverflow(Self.planActionableMs).partialValue } ?? false
-        case .summary(let category): return category == .security || category == .action
-        default: return false
-        }
-    }
     var title: String {
         switch target {
+        case .recovery: String(localized: "Account recovery is pending")
+        case .wallet: String(localized: "Wallet") + " · " + String(localized: "Approvals")
         case .service(let id): id.hasPrefix("network:") ? String(localized: "Sync paused") : String(localized: "Notification connection needs attention")
         case .task(let id): id.hasPrefix("conflicts:") ? String(localized: "Sync conflicts") : String(localized: "Sync paused")
         case .plan: String(localized: "Plan and usage")
@@ -117,12 +109,21 @@ struct ReminderItem: Decodable, Identifiable, Hashable {
         default: target.category.title
         }
     }
-    var body: String {
-        if case .service(let id) = target {
-            return id.hasPrefix("network:") ? String(localized: "Connection unavailable. Your saved content stays on this device.")
-                : String(localized: "Notifications may be delayed. Open dMsg to sync your content.")
+    /// What went wrong, where the title alone does not say it.
+    var detail: String? {
+        guard case .service(let id) = target else { return nil }
+        return id.hasPrefix("network:") ? String(localized: "Connection unavailable. Your saved content stays on this device.")
+            : String(localized: "Notifications may be delayed. Open dMsg to sync your content.")
+    }
+    /// What the deadline does: a recovery takes effect, a membership ends, a request closes.
+    var deadlineText: String? {
+        guard let deadline else { return nil }
+        let date = ConversationTimeline.date(deadline).formatted(date: .abbreviated, time: .shortened)
+        switch target {
+        case .recovery: return String(localized: "Waiting period ends") + " · " + date
+        case .plan: return String(localized: "Valid until") + " · " + date
+        default: return String(localized: "Due \(date)")
         }
-        return NoticeCopy.text(target.category.bodyKey)
     }
 }
 struct ReminderPage: Decodable { let items: [ReminderItem]; let next: UInt32? }
@@ -237,15 +238,13 @@ enum NoticeCopy {
     static func text(_ key: String) -> String { Bundle.main.localizedString(forKey: "dmsg." + key, value: fallback[key] ?? key, table: nil) }
     // Kept with the shared desktop notification vocabulary by sync-notifications.mjs.
     static let fallback: [String: String] = [
-        "noticeTitle": "Reminders",
-        "noticeDetail": "Pending actions and recent updates",
-        "noticeNeedsAction": "Needs action",
+        "noticeTitle": "To do",
         "noticeSettings": "Notifications",
         "noticeEnable": "System notifications on this device",
         "noticeAccount": "Receive notifications for this account",
         "noticeSound": "Sound",
         "noticeMessages": "Messages",
-        "noticeServices": "Services",
+        "noticeServices": "Sync and membership",
         "noticePause15": "Pause for 15 minutes",
         "noticePauseHour": "Pause for 1 hour",
         "noticePauseTomorrow": "Pause until tomorrow at 08:00",
@@ -267,6 +266,7 @@ enum NoticeCopy {
         "noticePending": "Saved here; remote settings pending",
         "noticeRemote": "Remote notification filtering is not available yet",
         "noticeLater": "Remind me later",
+        "noticeUnsnooze": "Cancel later reminder",
         "noticeLate": "This time is after the deadline",
         "noticeEmpty": "No reminders",
         "noticeVerifyHint": "Message status needs verification.",

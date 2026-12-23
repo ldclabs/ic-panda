@@ -2394,8 +2394,6 @@
 	<string>Tarjeta de pago</string>
 	<key>Payments</key>
 	<string>Pagos</string>
-	<key>Pending</key>
-	<string>Pendiente</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -4374,8 +4372,6 @@
 	<string>Desactivado</string>
 	<key>dmsg.noticeClear</key>
 	<string>Borrar recordatorios finalizados</string>
-	<key>dmsg.noticeDetail</key>
-	<string>Acciones pendientes y novedades recientes</string>
 	<key>dmsg.noticeEmpty</key>
 	<string>No hay recordatorios</string>
 	<key>dmsg.noticeEnable</key>
@@ -4408,8 +4404,6 @@
 	<string>Tienes mensajes nuevos.</string>
 	<key>dmsg.noticeMessages</key>
 	<string>Mensajes</string>
-	<key>dmsg.noticeNeedsAction</key>
-	<string>Requiere acción</string>
 	<key>dmsg.noticePause15</key>
 	<string>Pausar 15 minutos</string>
 	<key>dmsg.noticePauseHour</key>
@@ -4441,7 +4435,7 @@
 	<key>dmsg.noticeServiceBody</key>
 	<string>Un servicio requiere tu atención.</string>
 	<key>dmsg.noticeServices</key>
-	<string>Servicios</string>
+	<string>Sincronización y membresía</string>
 	<key>dmsg.noticeSettings</key>
 	<string>Notificaciones</string>
 	<key>dmsg.noticeSetupBody</key>
@@ -4463,7 +4457,9 @@
 	<key>dmsg.noticeTestSent</key>
 	<string>Notificación de prueba enviada al sistema</string>
 	<key>dmsg.noticeTitle</key>
-	<string>Recordatorios</string>
+	<string>Por hacer</string>
+	<key>dmsg.noticeUnsnooze</key>
+	<string>Cancelar el recordatorio posterior</string>
 	<key>dmsg.noticeUnsupported</key>
 	<string>No disponible en este sistema</string>
 	<key>dmsg.noticeUntil</key>

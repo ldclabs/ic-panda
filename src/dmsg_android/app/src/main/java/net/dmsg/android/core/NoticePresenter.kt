@@ -25,6 +25,9 @@ class NoticePresenter(private val client: ClientController, private val context:
     private var receiveAgain = false
     private var lastRegistrationRequired = false
     private var active = false
+    /** System groups whose push reached the open app since it last left the foreground. */
+    private val withheld = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    fun withhold(systemId: String) { if (withheld.size < 256) withheld += systemId }
     fun start() { if (active) return; active = true; refresh(receive = true) }
     fun refresh(receive: Boolean = false) {
         if (!active || client.state.value.starting || client.state.value.concealed) return
@@ -54,7 +57,9 @@ class NoticePresenter(private val client: ClientController, private val context:
         running = true
         client.perform({ core ->
             val preferences = parseNoticePreferences(core.notificationPreferences(stamp.account).decode())
-            val batch = parseNoticeBatch(core.notificationNext(NotificationPresentationContext(system.allowed(), foreground, preferences.global.quiet?.until(Instant.now()), activeTargetJson)).decode())
+            val batch = parseNoticeBatch(core.notificationNext(NotificationPresentationContext(system.allowed(), foreground, preferences.global.quiet?.until(Instant.now()), activeTargetJson, emptyList())).decode())
+            // The core has forgotten these groups, so they are closed even if the session changed since.
+            system.remove(batch.remove, batch.remoteRemoveBefore)
             val eligible = mutableSetOf<String>()
             for (plan in batch.plans) {
                 val current = parseNoticePreferences(core.notificationPreferences(plan.account).decode())
@@ -72,7 +77,6 @@ class NoticePresenter(private val client: ClientController, private val context:
             val needsRegistration = registrationRequired && !lastRegistrationRequired
             lastRegistrationRequired = registrationRequired
             if (needsRegistration && client.state.value.unlocked) client.push.reconcile()
-            system.remove(batch.remove, batch.remoteRemoveBefore)
             if (presentedValue.value?.systemId in batch.remove) { dismissTimer?.cancel(); dismissTimer = null; presentedValue.value = null }
             for (plan in batch.plans) {
                 val allowed = plan.deliveryId in eligible && previewPermits(plan)
@@ -92,10 +96,11 @@ class NoticePresenter(private val client: ClientController, private val context:
             if (again) { again = false; if (active) refresh() }
         }
     }
-    /** Deliver pending local-only reminders (approvals, sync tasks, service) when backgrounding. */
+    /** Deliver local-only reminders, and pushes the open app took without showing them, when backgrounding. */
     suspend fun deliverBackgroundLocal(core: net.dmsg.core.MobileEngine) {
         val preferences = parseNoticePreferences(core.notificationPreferences(null).decode())
-        val batch = parseNoticeBatch(core.notificationNext(NotificationPresentationContext(system.allowed(), false, preferences.global.quiet?.until(Instant.now()), null)).decode())
+        val taken = withheld.toList().also { withheld.removeAll(it.toSet()) }
+        val batch = parseNoticeBatch(core.notificationNext(NotificationPresentationContext(system.allowed(), false, preferences.global.quiet?.until(Instant.now()), null, taken)).decode())
         system.remove(batch.remove, batch.remoteRemoveBefore)
         val now = Instant.now()
         for (plan in batch.plans) {

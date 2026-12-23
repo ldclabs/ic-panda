@@ -120,7 +120,6 @@
   "text_approval_id_46a3c7c": "승인 ID",
   "text_approval_key_registered_here_08e9f7b": "여기에 등록된 승인 키",
   "text_approval_role_f6186e1": "승인 역할",
-  "text_approvals_and_tasks_9ea7041": "승인 및 작업",
   "text_approve_this_phone_from_an_authorized_device_then_continue_here_7cbcaea": "승인된 기기에서 이 휴대전화를 승인한 다음 여기서 계속하세요.",
   "text_archive_this_conversation_5b3cbfa": "이 채널을 보관할까요?",
   "text_ask_an_authorized_administrator_to_approve_this_login_identity_ap_76d01ae": "권한이 있는 관리자에게 이 로그인 ID를 승인해 달라고 요청하세요. 승인이 이 휴대전화에 암호화 콘텐츠 접근 권한을 자동으로 부여하지는 않습니다.",
@@ -840,7 +839,6 @@
   "text_sender_unverified_2d47891": "발신자(확인되지 않음) · ",
   "text_separate_with_commas_up_to_20_tags_11cf2a5": "쉼표로 구분하세요. 최대 20개 태그입니다.",
   "text_service_deletion_status_16da4e6": "서비스 계정 삭제 상태",
-  "text_service_updates_d5010aa": "서비스 업데이트",
   "text_set_a_screen_lock_in_android_settings_to_use_hardware_authenticat_2b8c0bc": "하드웨어 인증을 사용하려면 Android 설정에서 화면 잠금을 설정하세요.",
   "text_set_aside_and_start_a_new_device_1e89498": "따로 보관하고 새 기기 시작",
   "text_settled_bf4fec2": "정산됨",
@@ -1176,5 +1174,6 @@
   "email_batch_delete_confirm_title": "선별 이메일 %1$d건을 삭제할까요?",
   "storage_used_format": "%1$s 사용 중",
   "storage_available_format": "%1$s 사용 가능",
-  "storage_of_limit_format": "전체 %1$s"
+  "storage_of_limit_format": "전체 %1$s",
+  "text_needs_attention_f50f34d": "처리 필요"
 }

@@ -96,6 +96,31 @@ class PushDeliveryStoreTest {
         }
     }
 
+    @Test fun anUnsyncedEditAppliesHereAtOnceAndKeepsOtherCategoriesArriving() {
+        val dir = Files.createTempDirectory("dmsg-push-edit-test").toFile()
+        try {
+            val store = PushDeliveryStore(File(dir, "push-delivery-v1.json"))
+            store.consent(account)
+            val global = NoticeGlobal(1u, true, null, null, true, "all")
+            val saved = NoticeAccount(1u, true, noticeCategories.associateWith { NoticeCategory(true, false) }, emptyMap(), 1u)
+            val prefsJson = """{"account_id":"$account","global":${global.json()},"account":${saved.json()},"remote_supported":true,"global_pending_sync":false,"global_conflict":false,"account_conflict":false,"registration_required":false}"""
+            val prefs = parseNoticePreferences(Json.parseToJsonElement(prefsJson))
+            val now = System.currentTimeMillis()
+            assertTrue(store.put(PushDeliveryStore.Lease(account, installation, registration, 1uL, now + 3_600_000L, tokenHash, prefs), prefsJson, store.sequence()))
+
+            // The service has not seen this revision; the conversation still arrives, now with sound.
+            store.edit(prefs.copy(account = saved.copy(revision = 2u, categories = saved.categories + ("message" to NoticeCategory(true, true)) + ("action" to NoticeCategory(false, false)))))
+            var sound: Boolean? = null
+            assertTrue(store.deliver(notice(eventHex(7), now), now) { audible, _ -> sound = audible })
+            assertEquals(true, sound)
+
+            store.edit(prefs.copy(account = saved.copy(revision = 3u, categories = saved.categories + ("message" to NoticeCategory(false, false)))))
+            assertFalse(store.permitted(notice(eventHex(8), now), now))
+            store.edit(prefs.copy(account = saved.copy(revision = 4u, enabled = false)))
+            assertNull(store.lease(account))
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun registrationPolicyReadsSequenceConsentAndSuspensionAtomically() {
         val dir = Files.createTempDirectory("dmsg-push-policy-test").toFile()
         try {

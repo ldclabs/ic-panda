@@ -109,9 +109,8 @@ impl Client {
                 .delete_private("notification:recovery-proof")?;
         }
         // Only a fresh authenticated observation can resolve an old incident.
-        for mut item in self.workspace.store.notification_items()? {
+        for mut item in self.workspace.store.open_notification_items(u64::MAX)? {
             if let Target::Recovery(old) = &item.target
-                && item.open
                 && Some(old) != digest.as_ref()
             {
                 item.open = false;

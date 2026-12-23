@@ -81,18 +81,23 @@ impl Target {
     pub fn category(&self) -> Category {
         match self {
             Self::Recovery(_) => Category::Security,
-            Self::Approval(_) | Self::Task(_) | Self::Wallet { .. } => Category::Action,
-            Self::Plan(_) | Self::Service(_) => Category::Service,
+            Self::Approval(_) | Self::Wallet { .. } => Category::Action,
+            Self::Task(_) | Self::Plan(_) | Self::Service(_) => Category::Service,
             Self::Summary(category) => *category,
             _ => Category::Message,
         }
     }
 
-    /// Agent mail, local approvals, sync tasks and device service issues stay local.
+    /// The service never projects these, so this device alone reminds of them:
+    /// Agent mail, approvals, wallet proposals, sync tasks and service issues.
     pub fn local_only(&self) -> bool {
         matches!(
             self,
-            Self::Approval(_) | Self::Task(_) | Self::AgentMail(_) | Self::Service(_)
+            Self::Approval(_)
+                | Self::Wallet { .. }
+                | Self::Task(_)
+                | Self::AgentMail(_)
+                | Self::Service(_)
         )
     }
 }
@@ -123,8 +128,8 @@ pub mod decimal {
 }
 
 /// Minimal two-state projection, intentionally readable while the content root is locked.
+/// A field added by a later service is ignored, so it cannot stop the feed.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Item {
     /// Stable account-bound ID.
     pub id: String,
@@ -579,7 +584,7 @@ pub struct Page {
 /// Shared desktop/mobile Action Center query (security, approvals, wallet, tasks, service).
 pub fn list(store: &Store, offset: usize, limit: usize, now: u64) -> Result<Page> {
     let mut items: Vec<Item> = store
-        .notification_items()?
+        .open_notification_items(u64::MAX)?
         .into_iter()
         .filter(|item| item.is_actionable(now))
         .collect();
@@ -599,17 +604,19 @@ pub fn list(store: &Store, offset: usize, limit: usize, now: u64) -> Result<Page
     })
 }
 
-/// Snooze a still-actionable item without extending its business deadline.
-pub fn snooze(store: &Store, id: &str, version: u64, until: u64, now: u64) -> Result<()> {
+/// Snooze a still-actionable item without extending its business deadline, or
+/// take an earlier snooze back without another alert.
+pub fn snooze(store: &Store, id: &str, version: u64, until: Option<u64>, now: u64) -> Result<()> {
     let mut item = store.notification_item(id)?.ok_or(Error::NotFound)?;
     ensure(item.version == version, Error::VersionConflict)?;
     ensure(
         item.is_actionable(now)
-            && until > now
-            && item.deadline.is_none_or(|deadline| until < deadline),
+            && until.is_none_or(|until| {
+                until > now && item.deadline.is_none_or(|deadline| until < deadline)
+            }),
         Error::InvalidInput("notification snooze".into()),
     )?;
-    item.snoozed_until = Some(until);
+    item.snoozed_until = until;
     store.atomic(|store| {
         store.set_notification_item(&item)?;
         if !item.target.local_only() {
@@ -824,8 +831,8 @@ impl crate::Client {
         self.project_email_notification(now, None, None)?;
         // Close legacy per-letter items (now represented by Target::Email(None))
         // and unlocked summary placeholders.
-        for mut item in self.workspace.store.notification_items()? {
-            if matches!(item.target, Target::Summary(_) | Target::Inbox(_)) && item.open {
+        for mut item in self.workspace.store.open_notification_items(u64::MAX)? {
+            if matches!(item.target, Target::Summary(_) | Target::Inbox(_)) {
                 item.open = false;
                 item.unread = Some(0);
                 item.unverified = false;
@@ -847,25 +854,25 @@ impl crate::Client {
         let selected = self.session_state().account;
         let mut total = Counts::default();
         let mut accounts = Vec::new();
-        for local in self.notification_accounts()? {
-            let id = local.account.parse().map_err(|_| Error::IntegrityFailed)?;
-            self.with_notification_store(&id, |store| {
-                let settings = settings(store)?;
-                let counts = counts(&store.notification_items()?, now);
-                if settings.enabled || selected.as_deref() == Some(local.account.as_str()) {
-                    total.actionable = total.actionable.saturating_add(counts.actionable);
-                    total.unread = total.unread.saturating_add(counts.unread);
-                    total.unverified |= counts.unverified;
-                }
-                accounts.push(serde_json::json!({
-                    "account": local.account,
-                    "enabled": settings.enabled,
-                    "counts": counts,
-                    "pending_sync": settings.revision > settings.remote_revision
-                }));
-                Ok(())
-            })?;
-        }
+        self.each_notification_store(|local, store| {
+            let settings = settings(store)?;
+            let mut counts = counts(&store.open_notification_items(u64::MAX)?, now);
+            let waiting =
+                self.waiting_work(store, selected.as_deref() == Some(local.account.as_str()))?;
+            counts.actionable = counts.actionable.saturating_add(waiting);
+            if settings.enabled || selected.as_deref() == Some(local.account.as_str()) {
+                total.actionable = total.actionable.saturating_add(counts.actionable);
+                total.unread = total.unread.saturating_add(counts.unread);
+                total.unverified |= counts.unverified;
+            }
+            accounts.push(serde_json::json!({
+                "account": local.account,
+                "enabled": settings.enabled,
+                "counts": counts,
+                "pending_sync": settings.revision > settings.remote_revision
+            }));
+            Ok(())
+        })?;
         let badge = match runtime.settings.badge {
             Badge::All => total.actionable.saturating_add(total.unread),
             Badge::Actions => total.actionable,
@@ -877,6 +884,27 @@ impl crate::Client {
             "badge": badge,
             "enabled": runtime.settings.enabled,
         }))
+    }
+
+    /// Unsent work that only its owner can move on, as the last unlocked read
+    /// found it: a locked account keeps its count.
+    fn waiting_work(&self, store: &Store, selected: bool) -> Result<u64> {
+        const WAITING: &str = "notification:waiting";
+        let stored = store.meta::<u64>(WAITING)?.unwrap_or(0);
+        if !selected {
+            return Ok(stored);
+        }
+        let waiting = match self.pending_work() {
+            Ok(rows) => rows.as_array().map_or(0, |rows| {
+                rows.iter().filter(|row| row["attention"] == true).count() as u64
+            }),
+            Err(Error::Locked) => return Ok(stored),
+            Err(error) => return Err(error),
+        };
+        if waiting != stored {
+            store.set_meta(WAITING, &waiting)?;
+        }
+        Ok(waiting)
     }
 
     /// Project local user work requiring intervention. A transient failed sync
@@ -934,14 +962,14 @@ impl crate::Client {
         active: bool,
         service: bool,
         now: u64,
-    ) -> Result<()> {
+    ) -> Result<bool> {
         self.with_notification_store(
             &account.parse().map_err(|_| Error::IntegrityFailed)?,
             |store| {
                 let key = format!("notification:health:{kind}");
                 let (mut episode, before): (u64, bool) = store.meta(&key)?.unwrap_or((0, false));
                 if active == before {
-                    return Ok(());
+                    return Ok(false);
                 }
                 if active {
                     episode = episode.checked_add(1).ok_or(Error::VersionConflict)?;
@@ -957,13 +985,16 @@ impl crate::Client {
                 store.atomic(|store| {
                     upsert(store, item)?;
                     store.set_meta(&key, &(episode, active))
-                })
+                })?;
+                Ok(true)
             },
         )
     }
 
     /// Project a successfully authenticated service status. Actionability is
     /// derived dynamically from `deadline` so the final 24h needs no extra refresh.
+    /// A store or Stripe subscription renews itself at the end of each term, so
+    /// only a term that lapses without the owner is a reminder.
     pub(crate) fn project_plan_notification(
         &self,
         status: &serde_json::Value,
@@ -983,16 +1014,20 @@ impl crate::Client {
         let test_term = |term: &serde_json::Value| {
             matches!(term["store_environment"].as_str(), Some("Sandbox" | "Test"))
         };
+        let renews = matches!(
+            current["method"].as_str(),
+            Some("AppStore" | "GooglePlay" | "Stripe")
+        );
         let active = current["contract"].as_str().filter(|_| {
             (status["next"].is_null() || test_term(&status["next"]))
                 && current["terminated_at_ms"].is_null()
                 && !test_term(current)
+                && !renews
                 && current["ends_at_ms"].as_u64().is_some_and(|at| at > now)
         });
-        for mut item in self.workspace.store.notification_items()? {
+        for mut item in self.workspace.store.open_notification_items(u64::MAX)? {
             if let Target::Plan(id) = &item.target
                 && Some(id.as_str()) != active
-                && item.open
             {
                 item.open = false;
                 item.version = item.version.max(revision);

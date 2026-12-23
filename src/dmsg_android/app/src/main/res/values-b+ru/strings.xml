@@ -708,7 +708,6 @@
     <string name="text_approval_role_f6186e1" formatted="false">"Роль одобрения"</string>
     <string name="text_approval_thresholds_002a730" formatted="false">"Пороги одобрения"</string>
     <string name="text_approvals_1b5e94c" formatted="false">"Подтверждения"</string>
-    <string name="text_approvals_and_tasks_9ea7041" formatted="false">"Одобрения и задачи"</string>
     <string name="text_approvals_d0130a6" formatted="false">"Подтверждения"</string>
     <string name="text_approve_8d032fb" formatted="false">"Одобрить"</string>
     <string name="text_approve_a_binding_request_91c89d0" formatted="false">"Одобрить запрос привязки"</string>
@@ -1441,7 +1440,6 @@
     <string name="text_native_addresses_8199a08" formatted="false">"Нативные адреса"</string>
     <string name="text_native_taproot_key_741b323" formatted="false">"Нативный ключ Taproot"</string>
     <string name="text_needs_a_fresh_review_495fb48" formatted="false">"Требуется повторная проверка"</string>
-    <string name="text_needs_action_0368a31" formatted="false">"Требует действий"</string>
     <string name="text_needs_attention_f50f34d" formatted="false">"Требует действий"</string>
     <string name="text_new_426a93d" formatted="false">"Новое"</string>
     <string name="text_new_address_d88a217" formatted="false">"Новый адрес"</string>
@@ -1728,7 +1726,6 @@
     <string name="text_remind_after_ee1bbf6" formatted="false">"Напомнить после · "</string>
     <string name="text_remind_later_e978e2b" formatted="false">"Напомнить позже"</string>
     <string name="text_reminder_unavailable_81a7dfd" formatted="false">"Напоминание недоступно"</string>
-    <string name="text_reminders_e43c7b0" formatted="false">"Напоминания"</string>
     <string name="text_reminders_never_extend_a_request_s_deadline_b7b27e2" formatted="false">"Напоминания никогда не продлевают срок запроса."</string>
     <string name="text_remove_78190c6" formatted="false">"Убрать"</string>
     <string name="text_remove_at_most_four_bindings_in_each_approval_wallet_membership_i_55fccbb" formatted="false">"Удаляйте не более четырёх привязок за одно одобрение. Участие в кошельке сохраняется."</string>
@@ -1985,7 +1982,6 @@
     <string name="text_separate_with_commas_up_to_20_tags_11cf2a5" formatted="false">"Разделяйте запятыми. До 20 тегов."</string>
     <string name="text_server_9770cd5" formatted="false">"Сервер"</string>
     <string name="text_service_deletion_status_16da4e6" formatted="false">"Состояние удаления аккаунта сервиса"</string>
-    <string name="text_service_updates_d5010aa" formatted="false">"Обновления сервиса"</string>
     <string name="text_session_code_78cc2a3" formatted="false">"Код сеанса"</string>
     <string name="text_set_a_screen_lock_in_android_settings_to_use_hardware_authenticat_2b8c0bc" formatted="false">"Настройте блокировку экрана в Настройках Android для аппаратной аутентификации."</string>
     <string name="text_set_aside_and_start_a_new_device_1e89498" formatted="false">"Отложить и начать как новое устройство"</string>

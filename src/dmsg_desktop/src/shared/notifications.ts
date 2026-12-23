@@ -48,6 +48,8 @@ export interface NoticeBatch {
   remove: string[]
   next_due: number | null
   history?: NoticePlan[]
+  /** The counts after this pass, so the host needs no second read. */
+  status?: NoticeStatus
 }
 
 export interface NoticeSettings {

@@ -20,6 +20,9 @@ final class NativeNotifications {
     private var receiveAgain = false
     private var receivePending = false
     private var receiving = false
+    /// System groups whose push reached the open app since it last left the
+    /// foreground. What it did not show there may still alert once from here.
+    private var withheld: Set<String> = []
     /// Coarse route override for pushed detail screens; suppresses alerts without advancing `notified`.
     private var activeTargets: [(UUID, ReminderTarget)] = []
 
@@ -32,6 +35,11 @@ final class NativeNotifications {
 
     func clearActiveTarget(_ owner: UUID) {
         activeTargets.removeAll { $0.0 == owner }
+    }
+
+    func withhold(_ systemId: String) {
+        guard withheld.count < 256, systemId.count == 64, systemId.allSatisfy(\.isHexDigit) else { return }
+        withheld.insert(systemId)
     }
 
     func refresh(_ model: SessionModel, receive: Bool = false) async {
@@ -81,14 +89,14 @@ final class NativeNotifications {
             let currentTarget = foreground && model.unlocked ? (activeTargets.last?.1 ?? model.activeNotificationTarget) : nil
             let activeTargetJson = try currentTarget.map(NoticeEncoding.json)
             let batch: ReminderBatch = try model.decode(try await engine.notificationNext(context: NotificationPresentationContext(
-                allowed: allowed, foreground: foreground, quietUntil: NotificationTime.quietUntil(nextPreferences.global), activeTargetJson: activeTargetJson)))
+                allowed: allowed, foreground: foreground, quietUntil: NotificationTime.quietUntil(nextPreferences.global), activeTargetJson: activeTargetJson, withheld: [])))
+            // The core has forgotten these groups, so they are closed whatever changed since.
+            let center = UNUserNotificationCenter.current()
+            close(batch.remove, in: center)
             guard model.epoch == epoch, !Task.isCancelled else { return }
             if !nextStatus.counts.unverified || nextStatus.badge > 0 || nextPreferences.global.badge == "off" {
                 try? await UNUserNotificationCenter.current().setBadgeCount(Int(min(nextStatus.badge, UInt64(Int32.max))))
             }
-            let center = UNUserNotificationCenter.current()
-            center.removePendingNotificationRequests(withIdentifiers: batch.remove)
-            center.removeDeliveredNotifications(withIdentifiers: batch.remove)
             if let cutoffs = batch.remoteRemoveBefore, !cutoffs.isEmpty {
                 let delivered = await center.deliveredNotifications()
                 guard model.epoch == epoch, !Task.isCancelled else { return }
@@ -101,9 +109,9 @@ final class NativeNotifications {
             }
             for plan in batch.plans {
                 guard model.epoch == epoch, !Task.isCancelled else { return }
-                let current: NoticePreferences = try model.decode(try await engine.notificationPreferences(selected: plan.account))
+                let enabled = try await enabled(plan, model, engine: engine)
                 guard model.epoch == epoch, !Task.isCancelled else { return }
-                if !current.global.enabled || current.account?.enabled != true || current.account?.categories[plan.category.rawValue]?.enabled != true {
+                if !enabled {
                     try await engine.notificationResult(selected: plan.account, systemId: plan.systemId, deliveryId: plan.deliveryId, result: .suppressed)
                     continue
                 }
@@ -115,18 +123,7 @@ final class NativeNotifications {
                     try await engine.notificationResult(selected: plan.account, systemId: plan.systemId, deliveryId: plan.deliveryId, result: active ? .submitted : .suppressed)
                     continue
                 }
-                let content = UNMutableNotificationContent()
-                content.title = "dMsg"; content.body = plan.body
-                content.categoryIdentifier = "dmsg." + plan.category.rawValue
-                content.threadIdentifier = plan.systemId
-                content.userInfo = ["dmsg": ["version": 1, "local": plan.systemId]]
-                if plan.sound { content.sound = .default }
-                do {
-                    try await center.add(UNNotificationRequest(identifier: plan.systemId, content: content, trigger: nil))
-                    try await engine.notificationResult(selected: plan.account, systemId: plan.systemId, deliveryId: plan.deliveryId, result: .submitted)
-                } catch {
-                    try? await engine.notificationResult(selected: plan.account, systemId: plan.systemId, deliveryId: plan.deliveryId, result: .failed)
-                }
+                await post(plan, in: center, engine: engine)
             }
             wake?.cancel(); wake = nil
             if let due = batch.nextDue, foreground {
@@ -139,6 +136,57 @@ final class NativeNotifications {
         } catch {
             // A failed read preserves the last trusted counts and reminder state.
             // Explicit settings/registration actions show their own retry state.
+        }
+    }
+
+    /// Deliver what only this device reminds of, and the pushes the open app
+    /// took without showing them, while the app leaves the foreground.
+    func deliverInBackground(_ model: SessionModel, engine: MobileEngine) async {
+        guard !model.localAccount, !model.uiTesting else { return }
+        let center = UNUserNotificationCenter.current()
+        let allowed = [.authorized, .provisional, .ephemeral].contains(await center.notificationSettings().authorizationStatus)
+        let taken = withheld
+        do {
+            let current: NoticePreferences = try model.decode(try await engine.notificationPreferences(selected: nil))
+            let batch: ReminderBatch = try model.decode(try await engine.notificationNext(context: NotificationPresentationContext(
+                allowed: allowed, foreground: false, quietUntil: NotificationTime.quietUntil(current.global), activeTargetJson: nil, withheld: Array(taken))))
+            withheld.subtract(taken)
+            close(batch.remove, in: center)
+            for plan in batch.plans {
+                if !plan.inApp, try await enabled(plan, model, engine: engine) {
+                    await post(plan, in: center, engine: engine)
+                } else {
+                    try await engine.notificationResult(selected: plan.account, systemId: plan.systemId, deliveryId: plan.deliveryId, result: .suppressed)
+                }
+            }
+        } catch {
+            // The next foreground pass reads the same durable reminders.
+        }
+    }
+
+    private func close(_ groups: [String], in center: UNUserNotificationCenter) {
+        center.removePendingNotificationRequests(withIdentifiers: groups)
+        center.removeDeliveredNotifications(withIdentifiers: groups)
+    }
+
+    /// Settings may have changed since the core prepared the plan.
+    private func enabled(_ plan: ReminderPlan, _ model: SessionModel, engine: MobileEngine) async throws -> Bool {
+        let current: NoticePreferences = try model.decode(try await engine.notificationPreferences(selected: plan.account))
+        return current.global.enabled && current.account?.enabled == true && current.account?.categories[plan.category.rawValue]?.enabled == true
+    }
+
+    private func post(_ plan: ReminderPlan, in center: UNUserNotificationCenter, engine: MobileEngine) async {
+        let content = UNMutableNotificationContent()
+        content.title = "dMsg"; content.body = plan.body
+        content.categoryIdentifier = "dmsg." + plan.category.rawValue
+        content.threadIdentifier = plan.systemId
+        content.userInfo = ["dmsg": ["version": 1, "local": plan.systemId]]
+        if plan.sound { content.sound = .default }
+        do {
+            try await center.add(UNNotificationRequest(identifier: plan.systemId, content: content, trigger: nil))
+            try await engine.notificationResult(selected: plan.account, systemId: plan.systemId, deliveryId: plan.deliveryId, result: .submitted)
+        } catch {
+            try? await engine.notificationResult(selected: plan.account, systemId: plan.systemId, deliveryId: plan.deliveryId, result: .failed)
         }
     }
 

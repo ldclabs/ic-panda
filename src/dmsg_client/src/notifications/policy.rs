@@ -1,5 +1,5 @@
 //! Deterministic two-state policy: no I/O, clocks, locale, platform APIs or business writes.
-use super::{Category, Item, Runtime, Settings, Target};
+use super::{Category, Item, PLAN_ACTIONABLE_MS, Runtime, Settings, Target};
 use serde::{Deserialize, Serialize};
 
 /// Aggregation window for ordinary messages and approvals.
@@ -36,6 +36,10 @@ pub struct Context {
     pub can_update: bool,
     /// Mobile shared events have one remote OS owner, so local sync stays in-app.
     pub remote_owner: bool,
+    /// Remote system groups whose push reached the open app instead of the OS.
+    /// The owner already spent that alert, so this host may present it once.
+    #[serde(default)]
+    pub withheld: Vec<String>,
     /// Currently unlocked account in this host for bounding unverified message waits.
     #[serde(default)]
     pub unlocked_account: Option<String>,
@@ -241,7 +245,11 @@ pub fn evaluate(item: &Item, settings: &Settings, runtime: &Runtime, ctx: &Conte
             },
         );
     }
-    if ctx.remote_owner && !item.target.local_only() && !ctx.foreground {
+    if ctx.remote_owner
+        && !item.target.local_only()
+        && !ctx.foreground
+        && !withheld(item, runtime, ctx)
+    {
         return keep(Reason::RemoteOwner);
     }
     if ctx.foreground
@@ -254,7 +262,23 @@ pub fn evaluate(item: &Item, settings: &Settings, runtime: &Runtime, ctx: &Conte
             return wait(until, Reason::Merge);
         }
     }
-    if only_in_app || ctx.foreground {
+    if only_in_app && !ctx.foreground {
+        // An early service reminder belongs to the open app. The background
+        // spends nothing and waits for the final stage, which alerts the OS.
+        let until = item.deadline.unwrap_or(u64::MAX);
+        return wait(until.saturating_sub(PLAN_ACTIONABLE_MS), Reason::Deadline);
+    }
+    let paced = item
+        .attempted_at
+        .map(|at| at.saturating_add(WINDOW_MS))
+        .filter(|until| now < *until);
+    if ctx.foreground {
+        // A busy conversation gives one hint per interval, as in the OS.
+        if category == Category::Message
+            && let Some(until) = paced
+        {
+            return wait(until, Reason::Budget);
+        }
         return Decision::Present {
             stage,
             sound: false,
@@ -263,11 +287,8 @@ pub fn evaluate(item: &Item, settings: &Settings, runtime: &Runtime, ctx: &Conte
         };
     }
     if matches!(category, Category::Message | Category::Action) {
-        if let Some(last) = item
-            .attempted_at
-            .filter(|at| now < at.saturating_add(WINDOW_MS))
-        {
-            return wait(last.saturating_add(WINDOW_MS), Reason::Budget);
+        if let Some(until) = paced {
+            return wait(until, Reason::Budget);
         }
         let times = if category == Category::Message {
             &runtime.messages
@@ -313,6 +334,21 @@ pub fn evaluate(item: &Item, settings: &Settings, runtime: &Runtime, ctx: &Conte
         in_app: false,
         update,
     }
+}
+
+/// Whether the open app took this shared item's push instead of the OS.
+pub(super) fn withheld(item: &Item, runtime: &Runtime, ctx: &Context) -> bool {
+    ctx.remote_owner
+        && !ctx.foreground
+        && !ctx.withheld.is_empty()
+        && !item.target.local_only()
+        && [item.group.as_str(), "summary"].iter().any(|group| {
+            ctx.withheld.contains(&super::group_id(
+                &runtime.installation,
+                item.category(),
+                group,
+            ))
+        })
 }
 
 /// Provider retry delay, bounded by attempts and TTL; no jitter in the pure core.

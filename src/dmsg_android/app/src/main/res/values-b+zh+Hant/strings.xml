@@ -708,7 +708,6 @@
     <string name="text_approval_role_f6186e1" formatted="false">"批准角色"</string>
     <string name="text_approval_thresholds_002a730" formatted="false">"批准門檻"</string>
     <string name="text_approvals_1b5e94c" formatted="false">"審批中心"</string>
-    <string name="text_approvals_and_tasks_9ea7041" formatted="false">"審批與任務"</string>
     <string name="text_approvals_d0130a6" formatted="false">"審批中心"</string>
     <string name="text_approve_8d032fb" formatted="false">"批准"</string>
     <string name="text_approve_a_binding_request_91c89d0" formatted="false">"批准綁定請求"</string>
@@ -1441,7 +1440,6 @@
     <string name="text_native_addresses_8199a08" formatted="false">"原生地址"</string>
     <string name="text_native_taproot_key_741b323" formatted="false">"原生 Taproot 鑰匙"</string>
     <string name="text_needs_a_fresh_review_495fb48" formatted="false">"需要重新審閱"</string>
-    <string name="text_needs_action_0368a31" formatted="false">"待處理"</string>
     <string name="text_needs_attention_f50f34d" formatted="false">"待處理"</string>
     <string name="text_new_426a93d" formatted="false">"新"</string>
     <string name="text_new_address_d88a217" formatted="false">"新地址"</string>
@@ -1728,7 +1726,6 @@
     <string name="text_remind_after_ee1bbf6" formatted="false">"稍後提醒 · "</string>
     <string name="text_remind_later_e978e2b" formatted="false">"稍後提醒"</string>
     <string name="text_reminder_unavailable_81a7dfd" formatted="false">"提醒無法使用"</string>
-    <string name="text_reminders_e43c7b0" formatted="false">"提醒"</string>
     <string name="text_reminders_never_extend_a_request_s_deadline_b7b27e2" formatted="false">"稍後提醒不會延長請求的有效期限。"</string>
     <string name="text_remove_78190c6" formatted="false">"移除"</string>
     <string name="text_remove_at_most_four_bindings_in_each_approval_wallet_membership_i_55fccbb" formatted="false">"每次審批最多解綁四臺裝置，保留錢包成員身份。"</string>
@@ -1985,7 +1982,6 @@
     <string name="text_separate_with_commas_up_to_20_tags_11cf2a5" formatted="false">"以逗號分隔，最多 20 個標籤。"</string>
     <string name="text_server_9770cd5" formatted="false">"伺服器"</string>
     <string name="text_service_deletion_status_16da4e6" formatted="false">"服務刪除狀態"</string>
-    <string name="text_service_updates_d5010aa" formatted="false">"服務事項"</string>
     <string name="text_session_code_78cc2a3" formatted="false">"工作階段碼"</string>
     <string name="text_set_a_screen_lock_in_android_settings_to_use_hardware_authenticat_2b8c0bc" formatted="false">"請先在 Android 設定中設定鎖屏憑據。"</string>
     <string name="text_set_aside_and_start_a_new_device_1e89498" formatted="false">"隔離副本並啟用新裝置"</string>

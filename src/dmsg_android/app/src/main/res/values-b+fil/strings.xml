@@ -708,7 +708,6 @@
     <string name="text_approval_role_f6186e1" formatted="false">"Tungkulin sa pag-apruba"</string>
     <string name="text_approval_thresholds_002a730" formatted="false">"Mga limitasyon ng pag-apruba"</string>
     <string name="text_approvals_1b5e94c" formatted="false">"Mga pag-apruba"</string>
-    <string name="text_approvals_and_tasks_9ea7041" formatted="false">"Mga pag-apruba at gawain"</string>
     <string name="text_approvals_d0130a6" formatted="false">"Mga pag-apruba"</string>
     <string name="text_approve_8d032fb" formatted="false">"Aprubahan"</string>
     <string name="text_approve_a_binding_request_91c89d0" formatted="false">"Aprubahan ang isang may-bisang kahilingan"</string>
@@ -1441,7 +1440,6 @@
     <string name="text_native_addresses_8199a08" formatted="false">"Mga native address"</string>
     <string name="text_native_taproot_key_741b323" formatted="false">"Native Taproot key"</string>
     <string name="text_needs_a_fresh_review_495fb48" formatted="false">"Kailangan ng bagong pagsusuri"</string>
-    <string name="text_needs_action_0368a31" formatted="false">"Kailangan ng aksiyon"</string>
     <string name="text_needs_attention_f50f34d" formatted="false">"Kailangan ng aksiyon"</string>
     <string name="text_new_426a93d" formatted="false">"Bago"</string>
     <string name="text_new_address_d88a217" formatted="false">"Bagong address"</string>
@@ -1728,7 +1726,6 @@
     <string name="text_remind_after_ee1bbf6" formatted="false">"Ipaalala pagkatapos ng · "</string>
     <string name="text_remind_later_e978e2b" formatted="false">"Paalalahanan ako mamaya"</string>
     <string name="text_reminder_unavailable_81a7dfd" formatted="false">"Hindi available ang paalala"</string>
-    <string name="text_reminders_e43c7b0" formatted="false">"Mga paalala"</string>
     <string name="text_reminders_never_extend_a_request_s_deadline_b7b27e2" formatted="false">"Hindi kailanman pinahahaba ng mga paalala ang takdang oras ng kahilingan."</string>
     <string name="text_remove_78190c6" formatted="false">"Alisin"</string>
     <string name="text_remove_at_most_four_bindings_in_each_approval_wallet_membership_i_55fccbb" formatted="false">"Mag-alis ng hanggang apat na binding sa bawat pag-apruba. Mananatili ang membership sa wallet."</string>
@@ -1985,7 +1982,6 @@
     <string name="text_separate_with_commas_up_to_20_tags_11cf2a5" formatted="false">"Paghiwalayin ng kuwit. Hanggang 20 tag."</string>
     <string name="text_server_9770cd5" formatted="false">"Server"</string>
     <string name="text_service_deletion_status_16da4e6" formatted="false">"Katayuan ng pagtanggal sa serbisyo"</string>
-    <string name="text_service_updates_d5010aa" formatted="false">"Mga update ng serbisyo"</string>
     <string name="text_session_code_78cc2a3" formatted="false">"Session code"</string>
     <string name="text_set_a_screen_lock_in_android_settings_to_use_hardware_authenticat_2b8c0bc" formatted="false">"Magtakda ng screen lock sa Mga Setting ng Android para gumamit ng hardware authentication."</string>
     <string name="text_set_aside_and_start_a_new_device_1e89498" formatted="false">"Itabi at magsimula ng bagong device"</string>

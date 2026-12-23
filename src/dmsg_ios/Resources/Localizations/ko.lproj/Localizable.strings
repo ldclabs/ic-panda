@@ -2394,8 +2394,6 @@
 	<string>결제 카드</string>
 	<key>Payments</key>
 	<string>결제</string>
-	<key>Pending</key>
-	<string>처리 대기</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -4374,8 +4372,6 @@
 	<string>끔</string>
 	<key>dmsg.noticeClear</key>
 	<string>완료된 알림 지우기</string>
-	<key>dmsg.noticeDetail</key>
-	<string>처리가 필요한 항목과 최근 소식</string>
 	<key>dmsg.noticeEmpty</key>
 	<string>알림이 없습니다</string>
 	<key>dmsg.noticeEnable</key>
@@ -4408,8 +4404,6 @@
 	<string>새 메시지가 있습니다.</string>
 	<key>dmsg.noticeMessages</key>
 	<string>메시지</string>
-	<key>dmsg.noticeNeedsAction</key>
-	<string>처리 필요</string>
 	<key>dmsg.noticePause15</key>
 	<string>15분 동안 일시 중지</string>
 	<key>dmsg.noticePauseHour</key>
@@ -4441,7 +4435,7 @@
 	<key>dmsg.noticeServiceBody</key>
 	<string>확인이 필요한 서비스 항목이 있습니다.</string>
 	<key>dmsg.noticeServices</key>
-	<string>서비스</string>
+	<string>동기화 및 멤버십</string>
 	<key>dmsg.noticeSettings</key>
 	<string>알림 설정</string>
 	<key>dmsg.noticeSetupBody</key>
@@ -4463,7 +4457,9 @@
 	<key>dmsg.noticeTestSent</key>
 	<string>테스트 알림을 시스템에 전송했습니다</string>
 	<key>dmsg.noticeTitle</key>
-	<string>알림 목록</string>
+	<string>할 일</string>
+	<key>dmsg.noticeUnsnooze</key>
+	<string>나중에 알림 취소</string>
 	<key>dmsg.noticeUnsupported</key>
 	<string>이 시스템에서 사용할 수 없음</string>
 	<key>dmsg.noticeUntil</key>

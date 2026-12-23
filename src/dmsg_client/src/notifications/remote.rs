@@ -294,19 +294,18 @@ impl Client {
             return Ok(Vec::new());
         }
         let mut result = Vec::new();
-        for local in self.notification_accounts()?.filter(|a| !a.moved) {
-            let id = account_id(&local.account)?;
-            if self.hardware_pending.contains(&id) {
-                continue;
+        self.each_notification_store(|local, store| {
+            if local.moved || self.hardware_pending.contains(&account_id(&local.account)?) {
+                return Ok(());
             }
-            if let Some(context) =
-                self.with_notification_store(&id, |s| s.meta::<ReceiveContext>(RECEIVE))?
+            if let Some(context) = store.meta::<ReceiveContext>(RECEIVE)?
                 && context.account == local.account
                 && context.device == local.device_id
             {
                 result.push(context);
             }
-        }
+            Ok(())
+        })?;
         Ok(result)
     }
 
@@ -355,11 +354,11 @@ impl Client {
 
     /// Record a definitive expired/revoked receiver, without turning transient
     /// transport errors into a fabricated account incident.
-    pub fn notification_receiver_health(
+    fn notification_receiver_health(
         &self,
         context: &ReceiveContext,
         needs_auth: bool,
-    ) -> Result<()> {
+    ) -> Result<bool> {
         let account = account_id(&context.account)?;
         let current = self.with_notification_store(&account, |s| {
             if s.meta::<ReceiveContext>(RECEIVE)?.as_ref() != Some(context) {
@@ -369,7 +368,7 @@ impl Client {
             Ok(true)
         })?;
         if !current {
-            return Ok(());
+            return Ok(false);
         }
         self.notification_health_episode(
             &context.account,
@@ -686,9 +685,69 @@ async fn receive(
     Ok(response)
 }
 
+/// What one receive pass left behind.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Received {
+    /// Another page waits behind this one.
+    pub more: bool,
+    /// A projection changed, so counts and plans have to be read again.
+    pub changed: bool,
+}
+
+/// [`refresh`], keeping the reminder of a receiver that needs its owner:
+/// one the service refused, or one in its last day that only the unlocked
+/// account can renew. Transport failures say nothing about it.
+pub async fn receive_feed(h: &impl Hold, context: &ReceiveContext) -> Result<Received> {
+    let result = refresh(h, context).await;
+    if !matches!(
+        result,
+        Ok(_) | Err(Error::AuthRequired | Error::DeviceNotApproved)
+    ) {
+        return result;
+    }
+    let refused = result.is_err();
+    let changed = h
+        .with(|c| {
+            let unattended = c.session_state().unlocked_account() != Some(context.account.as_str());
+            let expiring = context.expires_at <= now_ms().saturating_add(86_400_000);
+            c.notification_receiver_health(context, refused || (expiring && unattended))
+        })
+        .await?;
+    result.map(|mut received| {
+        received.changed |= changed;
+        received
+    })
+}
+
+/// One feed row, or `None` for a kind this version does not know: a service
+/// that adds one must not stop the rest of the feed. A known row still has to
+/// be this account's own.
+fn known_entry(row: &Value, context: &ReceiveContext) -> Result<Option<Item>> {
+    let Ok(target) = serde_json::from_value::<Target>(row["target"].clone()) else {
+        return Ok(None);
+    };
+    let known = match &target {
+        Target::Channel(id) | Target::Inbox(Some(id)) | Target::Recovery(id) | Target::Plan(id) => {
+            valid_hash(id)
+        }
+        Target::Email(None) => true,
+        _ => return Ok(None),
+    };
+    let item: Item = serde_json::from_value(row.clone()).map_err(|_| Error::IntegrityFailed)?;
+    ensure(
+        known
+            && item.account == context.account
+            && item.id == super::item_id(&item.account, &item.target)
+            && (item.version > 0 || target == Target::Email(None))
+            && item.hint_id.as_deref().is_none_or(valid_hash),
+        Error::IntegrityFailed,
+    )?;
+    Ok(Some(item))
+}
+
 /// Apply a bounded feed page atomically with its cursor. Domain terminal state
 /// is explicit: failed/partial pages never erase existing pending work.
-pub async fn refresh(h: &impl Hold, context: &ReceiveContext) -> Result<bool> {
+async fn refresh(h: &impl Hold, context: &ReceiveContext) -> Result<Received> {
     let account = account_id(&context.account)?;
     let (cursor, revoke, snapshot) = h
         .with(|c| {
@@ -717,14 +776,14 @@ pub async fn refresh(h: &impl Hold, context: &ReceiveContext) -> Result<bool> {
         .await?;
     if revoke {
         revoke_receiver(h, context).await?;
-        return Ok(false);
+        return Ok(Received::default());
     }
     if context.protocol_version < 2
         && !h
             .with(|c| c.notification_remote_supported(&account))
             .await?
     {
-        return Ok(false);
+        return Ok(Received::default());
     }
     let started = now_ms();
     ensure(context.expires_at > started, Error::AuthRequired)?;
@@ -738,18 +797,24 @@ pub async fn refresh(h: &impl Hold, context: &ReceiveContext) -> Result<bool> {
             })
         })
         .await?;
-        return Ok(true);
+        return Ok(Received {
+            more: true,
+            changed: false,
+        });
     }
-    let entries: Vec<Item> =
-        serde_json::from_value(page["entries"].clone()).map_err(|_| Error::IntegrityFailed)?;
+    let rows = page["entries"].as_array().ok_or(Error::IntegrityFailed)?;
     let next = sequence(&page["next_cursor"])?;
     ensure(
-        entries.len() <= 100
+        rows.len() <= 100
             && next >= cursor
             && page["complete"].is_boolean()
-            && (page["complete"] == true || (next > cursor && !entries.is_empty())),
+            && (page["complete"] == true || (next > cursor && !rows.is_empty())),
         Error::IntegrityFailed,
     )?;
+    let entries = rows
+        .iter()
+        .filter_map(|row| known_entry(row, context).transpose())
+        .collect::<Result<Vec<Item>>>()?;
     h.with(|c| {
         c.notification_credential(context)?;
         c.with_notification_store(&account, |s| {
@@ -789,24 +854,6 @@ pub async fn refresh(h: &impl Hold, context: &ReceiveContext) -> Result<bool> {
                     )?;
                 }
                 for mut item in entries {
-                    ensure(
-                        item.account == context.account
-                            && item.id == super::item_id(&item.account, &item.target)
-                            && (item.version > 0 || item.target == Target::Email(None))
-                            && !item.target.local_only(),
-                        Error::IntegrityFailed,
-                    )?;
-                    ensure(
-                        match &item.target {
-                            Target::Channel(id)
-                            | Target::Inbox(Some(id))
-                            | Target::Recovery(id)
-                            | Target::Plan(id) => valid_hash(id),
-                            Target::Email(None) => item.hint_id.as_deref().is_none_or(valid_hash),
-                            _ => false,
-                        },
-                        Error::IntegrityFailed,
-                    )?;
                     let silent_initial =
                         item.category() == Category::Message && item.notified >= item.version;
                     item.notified = if silent_initial { item.version } else { 0 };
@@ -898,15 +945,26 @@ pub async fn refresh(h: &impl Hold, context: &ReceiveContext) -> Result<bool> {
         })
     })
     .await?;
-    Ok(page["complete"] == false)
+    Ok(Received {
+        more: page["complete"] == false,
+        changed: !rows.is_empty() || snapshot.is_some(),
+    })
 }
 
 /// A delivered push may be removed only if its group is inactive and its delivery
 /// predates the last complete feed check for every receiver sharing that group.
 pub fn remote_removals(c: &Client, runtime: &Runtime, now: u64) -> Result<BTreeMap<String, u64>> {
+    let receivers: BTreeMap<_, _> = c
+        .notification_receivers()?
+        .into_iter()
+        .map(|receiver| (receiver.account.clone(), receiver))
+        .collect();
     let mut groups = BTreeMap::<String, u64>::new();
-    for receiver in c.notification_receivers()? {
-        c.with_notification_store(&account_id(&receiver.account)?, |s| {
+    if !receivers.is_empty() {
+        c.each_notification_store(|local, s| {
+            let Some(receiver) = receivers.get(&local.account) else {
+                return Ok(());
+            };
             let checked = s
                 .meta::<(String, u64)>("notification:feed-checked")?
                 .filter(|(id, _)| *id == receiver.registration)
@@ -1123,6 +1181,7 @@ pub async fn sync_settings(h: &impl Hold, context: &ReceiveContext) -> Result<()
 }
 
 /// Apply an explicit device-local snooze to this installation's remote owner.
+/// A snooze the service refuses stays on this device and is not sent again.
 pub async fn sync_snoozes(h: &impl Hold, context: &ReceiveContext) -> Result<()> {
     let h = Unlocked::new(h).await?;
     let pending = h
@@ -1133,10 +1192,15 @@ pub async fn sync_snoozes(h: &impl Hold, context: &ReceiveContext) -> Result<()>
             )?;
             let mut pending = Vec::new();
             let now = now_ms();
-            for item in c.workspace.store.notification_items()? {
+            for item in c.workspace.store.open_notification_items(u64::MAX)? {
                 let key = format!("notification:snooze:{}", item.id);
-                if let Some((version, until)) = c.workspace.store.meta::<(u64, u64)>(&key)? {
-                    if item.open && item.version == version && until > now {
+                if let Some((version, until)) =
+                    c.workspace.store.meta::<(u64, Option<u64>)>(&key)?
+                {
+                    if item.version == version
+                        && until.is_none_or(|until| until > now)
+                        && !item.target.local_only()
+                    {
                         pending.push((item.id, version, until));
                     } else {
                         c.workspace.store.delete_meta(&key)?;
@@ -1148,19 +1212,26 @@ pub async fn sync_snoozes(h: &impl Hold, context: &ReceiveContext) -> Result<()>
         .await?;
     for (id, version, until) in pending {
         let body = json!({"installation":context.installation,"id":id,"version":version.to_string(),"until":until});
-        h.send(|c| {
-            let state = c.fresh_state().ok_or(Error::PolicyStale)?;
-            c.relay().prepare_raw(
-                &c.signer(state)?,
-                "/v2/notifications/snooze",
-                &body,
-                now_ms(),
-            )
-        })
-        .await?;
+        let sent = h
+            .send(|c| {
+                let state = c.fresh_state().ok_or(Error::PolicyStale)?;
+                c.relay().prepare_raw(
+                    &c.signer(state)?,
+                    "/v2/notifications/snooze",
+                    &body,
+                    now_ms(),
+                )
+            })
+            .await;
+        if !matches!(
+            sent,
+            Ok(_) | Err(Error::InvalidInput(_) | Error::VersionConflict | Error::NotFound)
+        ) {
+            sent?;
+        }
         h.with(|c| {
             let key = format!("notification:snooze:{id}");
-            if c.workspace.store.meta::<(u64, u64)>(&key)? == Some((version, until)) {
+            if c.workspace.store.meta::<(u64, Option<u64>)>(&key)? == Some((version, until)) {
                 c.workspace.store.delete_meta(&key)?;
             }
             Ok(())
@@ -1391,7 +1462,7 @@ mod tests {
                 .await
                 .unwrap();
         });
-        assert!(!refresh(&c.hold(), &context).await.unwrap());
+        assert!(!refresh(&c.hold(), &context).await.unwrap().more);
         task.await.unwrap();
         assert!(c.notification_receivers().unwrap().is_empty());
         let mut preference = settings(&c.workspace.store).unwrap();
@@ -1625,7 +1696,7 @@ mod tests {
                 socket.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).as_bytes()).await.unwrap();
             }
         });
-        assert!(!refresh(shared.as_ref(), &context).await.unwrap());
+        assert!(!refresh(shared.as_ref(), &context).await.unwrap().more);
         assert_eq!(
             refresh(shared.as_ref(), &context).await,
             Err(Error::IntegrityFailed)
@@ -1641,8 +1712,8 @@ mod tests {
             })
             .await
             .unwrap();
-        assert!(refresh(shared.as_ref(), &context).await.unwrap());
-        assert!(refresh(shared.as_ref(), &context).await.unwrap());
+        assert!(refresh(shared.as_ref(), &context).await.unwrap().more);
+        assert!(refresh(shared.as_ref(), &context).await.unwrap().more);
         shared
             .with(|c| {
                 c.with_notification_store(&account_id(&context.account).unwrap(), |s| {
@@ -1652,7 +1723,7 @@ mod tests {
             })
             .await
             .unwrap();
-        assert!(!refresh(shared.as_ref(), &context).await.unwrap());
+        assert!(!refresh(shared.as_ref(), &context).await.unwrap().more);
         task.await.unwrap();
         shared
             .with(|c| {
@@ -1964,7 +2035,7 @@ mod tests {
                 verified.unverified = false;
                 upsert(&c.workspace.store, verified).unwrap();
             }
-            assert!(!refresh(&c.hold(), &context).await.unwrap());
+            assert!(!refresh(&c.hold(), &context).await.unwrap().more);
             let stored = c.workspace.store.notification_item(&id).unwrap().unwrap();
             assert_eq!(stored.open, pending);
             assert_eq!(stored.unverified, pending);
@@ -2023,5 +2094,146 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+    }
+
+    /// A page of this account's feed, as the scripted service answers it.
+    fn feed_page(
+        context: &ReceiveContext,
+        after: u64,
+        entries: Value,
+    ) -> (&'static str, String, Option<Value>) {
+        (
+            "GET",
+            path(context, &format!("feed?after={after}&limit=100")),
+            Some(
+                json!({"ok":true,"data":{"entries":entries,"next_cursor":(after + 1).to_string(),"complete":true,"gap":false}}),
+            ),
+        )
+    }
+
+    #[tokio::test]
+    async fn notifications_feed_skips_an_unknown_kind_and_ignores_a_new_field() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let credential = credential(&c);
+        c.save_notification_credential(&credential).unwrap();
+        let context = &credential.context;
+        let known = Item::new(
+            context.account.clone(),
+            Target::Channel("ab".repeat(32)),
+            3,
+            now_ms(),
+        );
+        let mut extended = serde_json::to_value(&known).unwrap();
+        extended["added_later"] = json!({"nested":true});
+        let mut unknown = extended.clone();
+        unknown["target"] = json!({"kind":"calendar","id":"cd".repeat(32)});
+        // A known kind under a foreign identity is still refused.
+        let mut foreign = serde_json::to_value(&known).unwrap();
+        foreign["account"] = "080g2081040g2081040g".into();
+        let server = crate::testing::scripted_relay(
+            &mut c,
+            vec![
+                feed_page(context, 0, json!([unknown, extended])),
+                feed_page(context, 1, json!([foreign])),
+            ],
+        )
+        .await;
+        let received = refresh(&c.hold(), context).await.unwrap();
+        assert!(received.changed && !received.more);
+        let store = &c.workspace.store;
+        assert_eq!(store.meta::<u64>("notification:cursor").unwrap(), Some(1));
+        let items = store.notification_items().unwrap();
+        assert_eq!(items.len(), 1);
+        assert_eq!((&items[0].id, items[0].version), (&known.id, 3));
+        assert_eq!(
+            refresh(&c.hold(), context).await,
+            Err(Error::IntegrityFailed)
+        );
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn notifications_refused_snooze_does_not_hold_back_the_next_one() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let credential = credential(&c);
+        c.save_notification_credential(&credential).unwrap();
+        let context = &credential.context;
+        let now = now_ms();
+        let store = &c.workspace.store;
+        let mut remote = Vec::new();
+        for target in [
+            Target::Recovery("11".repeat(32)),
+            Target::Recovery("22".repeat(32)),
+            Target::Wallet {
+                wallet: "aaaaa-aa".into(),
+                proposal: "1".into(),
+            },
+        ] {
+            let item = Item::new(context.account.clone(), target, 1, now);
+            super::super::upsert(store, item.clone()).unwrap();
+            super::super::snooze(store, &item.id, 1, Some(now + 60_000), now).unwrap();
+            let key = format!("notification:snooze:{}", item.id);
+            // Only this device reminds of a wallet proposal.
+            assert_eq!(
+                store.meta::<(u64, Option<u64>)>(&key).unwrap().is_some(),
+                !item.target.local_only()
+            );
+            remote.push(key);
+        }
+        let server = crate::testing::scripted_relay(
+            &mut c,
+            vec![
+                (
+                    "POST",
+                    "/v2/notifications/snooze".into(),
+                    Some(json!({"ok":false,"error":{"code":"INVALID_INPUT","message":"snooze"}})),
+                ),
+                (
+                    "POST",
+                    "/v2/notifications/snooze".into(),
+                    Some(json!({"ok":true,"data":{"until":now + 60_000}})),
+                ),
+            ],
+        )
+        .await;
+        sync_snoozes(&c.hold(), context).await.unwrap();
+        for key in remote {
+            let left = c.workspace.store.meta::<(u64, Option<u64>)>(&key).unwrap();
+            assert!(left.is_none());
+        }
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn notifications_receiver_in_its_last_day_reminds_only_an_account_that_cannot_renew() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let mut credential = credential(&c);
+        credential.context.expires_at = now_ms() + 3_600_000;
+        c.save_notification_credential(&credential).unwrap();
+        let context = &credential.context;
+        let server = crate::testing::scripted_relay(
+            &mut c,
+            vec![
+                feed_page(context, 0, json!([])),
+                feed_page(context, 1, json!([])),
+            ],
+        )
+        .await;
+        let open = |c: &Client| {
+            c.workspace
+                .store
+                .open_notification_items(u64::MAX)
+                .unwrap()
+                .len()
+        };
+        receive_feed(&c.hold(), context).await.unwrap();
+        assert_eq!(open(&c), 0);
+        c.lock();
+        assert!(receive_feed(&c.hold(), context).await.unwrap().changed);
+        assert_eq!(open(&c), 1);
+        server.await.unwrap();
     }
 }

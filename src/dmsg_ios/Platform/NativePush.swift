@@ -66,8 +66,9 @@ final class DMsgAppDelegate: NSObject, UIApplicationDelegate, UNUserNotification
     }
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void) {
         let test = notification.request.identifier == "dmsg-test"
+        let group = notification.request.trigger is UNPushNotificationTrigger ? notification.request.content.threadIdentifier : nil
         DispatchQueue.main.async {
-            if !test { NotificationCenter.default.post(name: .dmsgPushReceived, object: nil) }
+            if !test { NotificationCenter.default.post(name: .dmsgPushReceived, object: group) }
             completionHandler(test ? [.banner] : [])
         }
     }

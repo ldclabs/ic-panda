@@ -7,8 +7,12 @@ from xml.sax.saxutils import escape
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 KEYS = {
+    "notice_title": "dmsg.noticeTitle",
+    "notice_later_cancel": "dmsg.noticeUnsnooze",
+    "notice_recovery": "Account recovery is pending",
+    "notice_recovery_at": "Waiting period ends",
     "notice_channel_security": "Account security",
-    "notice_channel_action": "dmsg.noticeNeedsAction",
+    "notice_channel_action": "Approvals",
     "notice_channel_message": "dmsg.noticeMessages",
     "notice_channel_service": "dmsg.noticeServices",
     "notice_body_security": "dmsg.noticeSecurityBody",

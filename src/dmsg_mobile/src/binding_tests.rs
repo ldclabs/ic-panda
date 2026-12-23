@@ -20,6 +20,7 @@ async fn fixture(origin: &str) -> (MobileEngine, testing::TempDir, String) {
         hints_redial: Arc::default(),
         sync_signal: Arc::default(),
         plan_checked: Arc::default(),
+        reconciled: Arc::default(),
         invitations: Arc::default(),
         transfers: Arc::default(),
         nearby: Arc::default(),
@@ -230,12 +231,22 @@ async fn action_center_lists_only_actionable_items_and_snooze_checks_version() {
     // Snoozing requires the exact current version and does not resolve the action.
     assert!(
         engine
-            .notification_snooze(selected.to_string(), id.clone(), "2".into(), now + 60_000)
+            .notification_snooze(
+                selected.to_string(),
+                id.clone(),
+                "2".into(),
+                Some(now + 60_000)
+            )
             .await
             .is_err()
     );
     engine
-        .notification_snooze(selected.to_string(), id.clone(), "1".into(), now + 60_000)
+        .notification_snooze(
+            selected.to_string(),
+            id.clone(),
+            "1".into(),
+            Some(now + 60_000),
+        )
         .await
         .unwrap();
     let after: serde_json::Value =
@@ -398,6 +409,7 @@ async fn notification_next_removes_resolved_remote_groups_and_keeps_unread_ones(
                 foreground: true,
                 quiet_until: None,
                 active_target_json: Some(r#"{"kind":"email","id":null}"#.into()),
+                withheld: vec![],
             })
             .await
             .unwrap()
@@ -436,6 +448,7 @@ async fn notification_next_removes_resolved_remote_groups_and_keeps_unread_ones(
                 foreground: true,
                 quiet_until: None,
                 active_target_json: None,
+                withheld: vec![],
             })
             .await
             .unwrap()
@@ -492,6 +505,7 @@ async fn due_network_warning_is_in_the_first_mobile_delivery_batch() {
             foreground: true,
             quiet_until: None,
             active_target_json: None,
+            withheld: vec![],
         })
         .await
         .unwrap();

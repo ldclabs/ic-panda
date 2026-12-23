@@ -167,6 +167,8 @@ pub struct MobileEngine {
     sync_signal: Arc<sync::SyncSignal>,
     /// When the plan's expiry reminders were last refreshed.
     plan_checked: Arc<std::sync::atomic::AtomicU64>,
+    /// One past the session generation whose notification projections were rebuilt.
+    reconciled: Arc<std::sync::atomic::AtomicU64>,
     /// The device transfer, shared by every view of the engine.
     transfers: Arc<dmsg_client::transfer::Transfers>,
     /// Face-to-face nearby share coordinator and native AWDL byte bridges.
@@ -329,6 +331,7 @@ impl MobileEngine {
             hints_redial: Arc::default(),
             sync_signal: Arc::default(),
             plan_checked: Arc::default(),
+            reconciled: Arc::default(),
             transfers: Arc::default(),
             nearby: Arc::default(),
         }))
@@ -405,6 +408,7 @@ impl MobileEngine {
             hints_redial: self.hints_redial.clone(),
             sync_signal: self.sync_signal.clone(),
             plan_checked: self.plan_checked.clone(),
+            reconciled: self.reconciled.clone(),
             transfers: self.transfers.clone(),
             nearby: self.nearby.clone(),
         }))

@@ -53,12 +53,20 @@ class DMsgApplication : Application() {
         net.dmsg.android.platform.AppLanguage.refreshSystemLabels()
     }
 
-    /** A remote receiver can signal an existing foreground owner, never start it. */
-    fun receiveNoticeHint(): Boolean {
+    /**
+     * A remote receiver can signal an existing foreground owner, never start it.
+     * The owner keeps the push's system group for when it leaves the foreground.
+     */
+    fun receiveNoticeHint(systemId: String? = null): Boolean {
         if (mainWindows == 0 || !mainClient.isInitialized()) return false
         val current = client.state.value
         if (!client.isAppForeground || current.starting || current.concealed) return false
-        mainHandler.post { if (mainWindows > 0 && mainClient.isInitialized()) client.notices.refresh(receive = true) }
+        mainHandler.post {
+            if (mainWindows > 0 && mainClient.isInitialized()) {
+                systemId?.let(client.notices::withhold)
+                client.notices.refresh(receive = true)
+            }
+        }
         return true
     }
 

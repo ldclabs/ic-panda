@@ -2394,8 +2394,6 @@
 	<string>支払いカード</string>
 	<key>Payments</key>
 	<string>支払い</string>
-	<key>Pending</key>
-	<string>未処理</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -4374,8 +4372,6 @@
 	<string>オフ</string>
 	<key>dmsg.noticeClear</key>
 	<string>完了済みのリマインダーを消去</string>
-	<key>dmsg.noticeDetail</key>
-	<string>対応待ちの項目と最近の更新</string>
 	<key>dmsg.noticeEmpty</key>
 	<string>リマインダーはありません</string>
 	<key>dmsg.noticeEnable</key>
@@ -4408,8 +4404,6 @@
 	<string>新しいメッセージがあります。</string>
 	<key>dmsg.noticeMessages</key>
 	<string>メッセージ</string>
-	<key>dmsg.noticeNeedsAction</key>
-	<string>対応が必要</string>
 	<key>dmsg.noticePause15</key>
 	<string>15分間停止</string>
 	<key>dmsg.noticePauseHour</key>
@@ -4441,7 +4435,7 @@
 	<key>dmsg.noticeServiceBody</key>
 	<string>確認が必要なサービス項目があります。</string>
 	<key>dmsg.noticeServices</key>
-	<string>サービス</string>
+	<string>同期とメンバーシップ</string>
 	<key>dmsg.noticeSettings</key>
 	<string>通知</string>
 	<key>dmsg.noticeSetupBody</key>
@@ -4463,7 +4457,9 @@
 	<key>dmsg.noticeTestSent</key>
 	<string>テスト通知をシステムに送信しました</string>
 	<key>dmsg.noticeTitle</key>
-	<string>リマインダー</string>
+	<string>対応待ち</string>
+	<key>dmsg.noticeUnsnooze</key>
+	<string>後での通知を取り消す</string>
 	<key>dmsg.noticeUnsupported</key>
 	<string>このシステムでは利用できません</string>
 	<key>dmsg.noticeUntil</key>

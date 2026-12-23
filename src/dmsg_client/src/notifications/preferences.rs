@@ -5,6 +5,7 @@ use crate::{
     codec::{MAX_RECORD, canonical, decode, digest},
     hold::{Hold, Unlocked},
     now_ms,
+    retry::Retry,
     store::Store,
 };
 use dmsg_types::{Error, Result, ensure};
@@ -12,6 +13,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 const KIND: &str = "notification_preferences";
+/// The channel heads whose old keyring mutes were looked at last.
+const IMPORTED: &str = "notification:resources-imported";
 
 /// Minimal local draft, readable while locked. `expected` never decreases.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -24,6 +27,19 @@ pub(crate) struct ResourcePreference {
     #[serde(default)]
     pub hidden: bool,
     pub until: Option<u64>,
+    /// The confirmed revision the encrypted record was last checked against.
+    #[serde(default)]
+    pub recorded: u64,
+}
+
+impl ResourcePreference {
+    fn unsent(&self) -> bool {
+        self.revision > self.acknowledged && self.blocked != Some(self.revision)
+    }
+
+    fn unrecorded(&self) -> bool {
+        self.revision <= self.acknowledged && self.recorded < self.expected
+    }
 }
 
 #[derive(Serialize, Deserialize, PartialEq, Eq)]
@@ -194,97 +210,142 @@ impl Client {
         self.write(KIND, id, parent, false, &canonical(&record), None)?;
         Ok(())
     }
+
+    /// Channels with a preference to upload or record, found from plaintext
+    /// revisions alone. Channels without one are opened again only after a
+    /// channel changed, for a mute an older client left in the keyring.
+    fn unsettled_resources(&self) -> Result<(Vec<String>, String)> {
+        let store = &self.workspace.store;
+        let heads = store.heads(crate::channel::CHANNEL)?;
+        let mark = hex::encode(*digest("dmsg/notification/resources/v1", &heads));
+        let imported = store.meta::<String>(IMPORTED)?.as_ref() == Some(&mark);
+        let mut channels = Vec::new();
+        for (channel, _) in heads {
+            if stored(store, &channel)?.map_or(!imported, |v| v.unsent() || v.unrecorded()) {
+                channels.push(channel);
+            }
+        }
+        Ok((channels, mark))
+    }
 }
 
-/// Upload small mute drafts separately from account/device preferences.
+/// Upload small mute drafts separately from account/device preferences. A
+/// channel the service refuses does not keep the others from theirs.
 pub async fn sync(h: &impl Hold, context: &super::remote::ReceiveContext) -> Result<()> {
     let h = Unlocked::new(h).await?;
-    let channels = h.with(|c| c.channel_list()).await?;
-    for channel in channels {
-        let pending = h
-            .with(|c| {
-                ensure(
-                    c.account()?.id.to_string() == context.account,
-                    Error::Locked,
-                )?;
-                let mut value = c.channel_notification_preference(&channel.id, channel.muted)?;
-                // Import a legacy mute once. A missing old false value is not an edit.
-                if stored(&c.workspace.store, &channel.id)?.is_none()
-                    && (value.muted || channel.hidden)
-                {
-                    value.hidden = channel.hidden;
-                    value.revision = 1;
-                    c.workspace.store.set_meta(&key(&channel.id), &value)?;
-                }
-                if value.expected > 0 && value.revision <= value.acknowledged {
-                    c.save_notification_resource(&channel.id, &value)?;
-                }
-                Ok(
-                    (value.revision > value.acknowledged && value.blocked != Some(value.revision))
-                        .then_some(value),
-                )
-            })
-            .await?;
-        let Some(mut preference) = pending else {
-            continue;
-        };
-        let payload = json!({"scope":"resource","installation":context.installation,"expected_revision":preference.expected,
-            "value":{"resource":channel.id,"muted":preference.muted,"hidden":preference.hidden,"until":preference.until}});
-        let result = h
-            .send(|c| {
-                let state = c.fresh_state().ok_or(Error::PolicyStale)?;
-                c.relay().prepare_raw(
-                    &c.signer(state)?,
-                    "/v2/notifications/settings",
-                    &payload,
-                    now_ms(),
-                )
-            })
-            .await;
-        let (revision, acknowledged) = match result {
-            Ok(value) => (
-                value["revision"].as_u64().ok_or(Error::IntegrityFailed)?,
-                true,
-            ),
-            Err(Error::VersionConflict | Error::ExecutionUnknown) => {
-                let remote = h
-                    .get(&format!(
-                        "/v2/notifications/settings?installation={}&resource={}",
-                        context.installation, channel.id
-                    ))
-                    .await?;
-                (
-                    remote["revision"].as_u64().ok_or(Error::IntegrityFailed)?,
-                    remote["value"] == payload["value"],
-                )
+    let (channels, mark) = h.with(|c| c.unsettled_resources()).await?;
+    let mut failure = None;
+    for channel in &channels {
+        if let Err(error) = sync_channel(&h, context, channel).await {
+            if Retry::of(&error).automatic() {
+                return Err(error);
             }
-            Err(error) => return Err(error),
-        };
-        h.with(|c| {
-            let mut current = stored(&c.workspace.store, &channel.id)?.ok_or(Error::NotFound)?;
-            if current.revision != preference.revision {
-                current.expected = current.expected.max(revision);
-                if acknowledged {
-                    current.acknowledged = current.acknowledged.max(preference.revision);
-                } else {
-                    current.blocked = Some(current.revision);
-                }
-                return c.workspace.store.set_meta(&key(&channel.id), &current);
+            failure.get_or_insert(error);
+        }
+    }
+    if let Some(error) = failure {
+        return Err(error);
+    }
+    h.with(|c| {
+        let store = &c.workspace.store;
+        if store.meta::<String>(IMPORTED)?.as_ref() != Some(&mark) {
+            store.set_meta(IMPORTED, &mark)?;
+        }
+        Ok(())
+    })
+    .await
+}
+
+async fn sync_channel(
+    h: &impl Hold,
+    context: &super::remote::ReceiveContext,
+    channel: &str,
+) -> Result<()> {
+    let pending = h
+        .with(|c| {
+            ensure(
+                c.account()?.id.to_string() == context.account,
+                Error::Locked,
+            )?;
+            let (muted, hidden) = match c.channel_view(channel) {
+                Ok(view) => (view.muted, view.hidden),
+                Err(Error::NotFound) => return Ok(None),
+                Err(error) => return Err(error),
+            };
+            let mut value = c.channel_notification_preference(channel, muted)?;
+            // Import a legacy mute once. A missing old false value is not an edit.
+            if stored(&c.workspace.store, channel)?.is_none() && (value.muted || hidden) {
+                value.hidden = hidden;
+                value.revision = 1;
+                c.workspace.store.set_meta(&key(channel), &value)?;
             }
-            preference.expected = revision;
-            if acknowledged {
-                preference.acknowledged = preference.revision;
-                preference.blocked = None;
-                c.save_notification_resource(&channel.id, &preference)?;
-            } else {
-                preference.blocked = Some(preference.revision);
+            if value.unrecorded() {
+                c.save_notification_resource(channel, &value)?;
+                value.recorded = value.expected;
+                c.workspace.store.set_meta(&key(channel), &value)?;
             }
-            c.workspace.store.set_meta(&key(&channel.id), &preference)?;
-            c.reconcile_channel_notifications(now_ms())
+            Ok(value.unsent().then_some(value))
         })
         .await?;
-    }
-    Ok(())
+    let Some(mut preference) = pending else {
+        return Ok(());
+    };
+    let payload = json!({"scope":"resource","installation":context.installation,"expected_revision":preference.expected,
+        "value":{"resource":channel,"muted":preference.muted,"hidden":preference.hidden,"until":preference.until}});
+    let result = h
+        .send(|c| {
+            let state = c.fresh_state().ok_or(Error::PolicyStale)?;
+            c.relay().prepare_raw(
+                &c.signer(state)?,
+                "/v2/notifications/settings",
+                &payload,
+                now_ms(),
+            )
+        })
+        .await;
+    let (revision, acknowledged) = match result {
+        Ok(value) => (
+            value["revision"].as_u64().ok_or(Error::IntegrityFailed)?,
+            true,
+        ),
+        Err(Error::VersionConflict | Error::ExecutionUnknown) => {
+            let remote = h
+                .get(&format!(
+                    "/v2/notifications/settings?installation={}&resource={channel}",
+                    context.installation
+                ))
+                .await?;
+            (
+                remote["revision"].as_u64().ok_or(Error::IntegrityFailed)?,
+                remote["value"] == payload["value"],
+            )
+        }
+        Err(error) => return Err(error),
+    };
+    h.with(|c| {
+        let mut current = stored(&c.workspace.store, channel)?.ok_or(Error::NotFound)?;
+        if current.revision != preference.revision {
+            current.expected = current.expected.max(revision);
+            if acknowledged {
+                current.acknowledged = current.acknowledged.max(preference.revision);
+            } else {
+                current.blocked = Some(current.revision);
+            }
+            return c.workspace.store.set_meta(&key(channel), &current);
+        }
+        preference.expected = revision;
+        if acknowledged {
+            preference.acknowledged = preference.revision;
+            preference.blocked = None;
+            c.save_notification_resource(channel, &preference)?;
+            preference.recorded = revision;
+        } else {
+            preference.blocked = Some(preference.revision);
+        }
+        c.workspace.store.set_meta(&key(channel), &preference)?;
+        c.reconcile_channel_notifications(now_ms())
+    })
+    .await
 }
 
 #[cfg(test)]

@@ -2,6 +2,7 @@ package net.dmsg.android.ui
 
 import net.dmsg.android.ui.kit.*
 import net.dmsg.android.R
+import net.dmsg.android.platform.approvalTitle
 import net.dmsg.android.platform.str
 import net.dmsg.android.platform.localizedNumber
 import android.app.TimePickerDialog
@@ -31,10 +32,11 @@ import java.time.ZonedDateTime
 }
 
 internal fun noticeCategoryTitle(category: String) = when (category) {
-    "security" -> str(R.string.text_account_security_41c2886)
-    "action" -> str(R.string.text_approvals_and_tasks_9ea7041)
-    "message" -> str(R.string.text_messages_3a9ab2d)
-    else -> str(R.string.text_service_updates_d5010aa)
+    // The same names as the system's notification channels.
+    "security" -> str(R.string.notice_channel_security)
+    "action" -> str(R.string.notice_channel_action)
+    "message" -> str(R.string.notice_channel_message)
+    else -> str(R.string.notice_channel_service)
 }
 
 @Composable fun NotificationsScreen(client: ClientController) {
@@ -218,7 +220,7 @@ internal fun noticeCategoryTitle(category: String) = when (category) {
         }
         item {
             Section {
-                ListRow(str(R.string.text_reminders_e43c7b0), icon = Icons.Outlined.NotificationsNone) { client.navigation.push(Route("reminders")) }
+                ListRow(str(R.string.notice_title), icon = Icons.Outlined.NotificationsNone) { client.navigation.push(Route("reminders")) }
             }
         }
     }
@@ -300,8 +302,11 @@ private fun minuteTime(minutes: Int) = (minutes / 60).toString().padStart(2, '0'
     val status by client.notifications.status.state.collectAsStateWithLifecycle()
     val state by client.state.collectAsStateWithLifecycle()
     var snoozing by remember { mutableStateOf<ReminderItem?>(null) }
-    val pending by client.email.pendingWork.collectAsStateWithLifecycle()
-    LaunchedEffect(state.epoch) { client.notifications.list(); client.email.readPending() }
+    // What this device could not send without the person. What retries by itself stays with its mail or conversation.
+    val work by client.email.pendingWork.collectAsStateWithLifecycle()
+    val pending = remember(work) { work.filter { it.attention } }
+    val approvals by client.approvals.listing.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.epoch) { client.notifications.list(); client.email.readPending(); client.approvals.refresh() }
     ScreenBar(null) {
         IconButton(onClick = { client.notifications.refresh(); client.email.readPending() }, enabled = !state.working("notices:refresh")) {
             Icon(Icons.Outlined.Refresh, str(R.string.text_refresh_cba212b))
@@ -313,9 +318,6 @@ private fun minuteTime(minutes: Int) = (minutes / 60).toString().padStart(2, '0'
                 state.session?.account?.takeIf(String::isNotBlank)?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall.code(), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (reminders !is ReadState.Empty || pending.isEmpty()) {
-                    Text(str(R.string.text_needs_action_0368a31), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
                 ReadFeedback(reminders, { client.notifications.list() })
                 if (status.valueOrNull()?.accounts?.firstOrNull { it.account == state.session?.account }?.counts?.unverified == true) {
                     Notice(str(R.string.text_some_updates_still_need_verification_the_last_known_count_is_reta_45abf79))
@@ -324,18 +326,25 @@ private fun minuteTime(minutes: Int) = (minutes / 60).toString().padStart(2, '0'
         }
         items(reminders.valueOrNull()?.items.orEmpty(), key = { it.id }) { item ->
             DetailCard(Modifier.testTag("reminder-" + item.id)) {
-                Text(reminderTitle(item.target), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    // A request by its own name, once this device has read it.
+                    approvals.valueOrNull()?.find { item.target.kind == "approval" && it.id == item.target.id }?.let { approvalTitle(it.kind) } ?: reminderTitle(item.target),
+                    style = MaterialTheme.typography.titleMedium,
+                )
                 Text(
                     displayTime(item.updatedAt),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                item.deadline?.let { Text(str(R.string.text_due_051e317) + displayTime(it), style = MaterialTheme.typography.bodySmall) }
+                item.deadline?.let { Text(deadlineLabel(item.target) + displayTime(it), style = MaterialTheme.typography.bodySmall) }
                 item.snoozedUntil?.takeIf { it > System.currentTimeMillis().toULong() }?.let { Text(str(R.string.text_remind_after_ee1bbf6) + displayTime(it), style = MaterialTheme.typography.bodySmall) }
                 if (item.unverified) Text(str(R.string.text_updates_need_verification_4be083a), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { client.notifications.open(item) }) { Text(str(R.string.text_open_item_37482aa)) }
                     if (item.open) TextButton(onClick = { snoozing = item }) { Text(str(R.string.text_remind_later_e978e2b)) }
+                    if (item.snoozedUntil != null) TextButton(onClick = { client.notifications.snooze(item, null) }, modifier = Modifier.testTag("reminder-unsnooze")) {
+                        Text(str(R.string.notice_later_cancel))
+                    }
                 }
             }
         }
@@ -347,15 +356,10 @@ private fun minuteTime(minutes: Int) = (minutes / 60).toString().padStart(2, '0'
                 Text(str(R.string.text_load_more_4e1d9f8))
             }
         }
-        if (pending.isNotEmpty()) {
-            item(key = "pending-work") {
-                Text(str(R.string.text_pending_3f118eb), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            items(pending, key = { "pending:" + it.kind + it.id }) { row ->
-                PendingWorkRow(client, state, row) {
-                    if (row.channel != null) client.navigation.push(Route("messages", id = row.channel))
-                    else client.navigation.messageScope("email", "inbox")
-                }
+        items(pending, key = { "pending:" + it.kind + it.id }) { row ->
+            PendingWorkRow(client, state, row) {
+                if (row.channel != null) client.navigation.push(Route("messages", id = row.channel))
+                else client.navigation.messageScope("email", "inbox")
             }
         }
         item {
@@ -382,7 +386,16 @@ private fun minuteTime(minutes: Int) = (minutes / 60).toString().padStart(2, '0'
     }
 }
 
+/** What the deadline does: a recovery takes effect, a membership ends, a request closes. */
+private fun deadlineLabel(target: NoticeTarget) = when (target.kind) {
+    "recovery" -> str(R.string.notice_recovery_at) + " · "
+    "plan" -> str(R.string.approval_valid_until) + " · "
+    else -> str(R.string.text_due_051e317)
+}
+
 internal fun reminderTitle(target: NoticeTarget) = when (target.kind) {
+    "recovery" -> str(R.string.notice_recovery)
+    "wallet" -> str(R.string.text_wallet_77c08be) + " · " + str(R.string.notice_channel_action)
     "plan" -> str(R.string.text_plan_and_usage_acf1a9a)
     "task" -> if (target.id?.startsWith("conflicts:") == true) str(R.string.text_sync_conflicts_c35724e) else str(R.string.text_sync_needs_attention_19e8287)
     "service" -> if (target.id?.startsWith("network:") == true) str(R.string.text_connection_needs_attention_41c07bb) else str(R.string.text_notification_connection_1adea1d)

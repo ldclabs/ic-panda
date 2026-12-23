@@ -2394,8 +2394,6 @@
 	<string>Kad pembayaran</string>
 	<key>Payments</key>
 	<string>Pembayaran</string>
-	<key>Pending</key>
-	<string>Belum selesai</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -4374,8 +4372,6 @@
 	<string>Dimatikan</string>
 	<key>dmsg.noticeClear</key>
 	<string>Kosongkan peringatan yang selesai</string>
-	<key>dmsg.noticeDetail</key>
-	<string>Tindakan tertunda dan kemas kini terkini</string>
 	<key>dmsg.noticeEmpty</key>
 	<string>Tiada peringatan</string>
 	<key>dmsg.noticeEnable</key>
@@ -4408,8 +4404,6 @@
 	<string>Anda mempunyai mesej baharu.</string>
 	<key>dmsg.noticeMessages</key>
 	<string>Mesej</string>
-	<key>dmsg.noticeNeedsAction</key>
-	<string>Perlu tindakan</string>
 	<key>dmsg.noticePause15</key>
 	<string>Jeda 15 minit</string>
 	<key>dmsg.noticePauseHour</key>
@@ -4441,7 +4435,7 @@
 	<key>dmsg.noticeServiceBody</key>
 	<string>Ada perkhidmatan yang memerlukan perhatian anda.</string>
 	<key>dmsg.noticeServices</key>
-	<string>Perkhidmatan</string>
+	<string>Penyegerakan dan keahlian</string>
 	<key>dmsg.noticeSettings</key>
 	<string>Pemberitahuan</string>
 	<key>dmsg.noticeSetupBody</key>
@@ -4463,7 +4457,9 @@
 	<key>dmsg.noticeTestSent</key>
 	<string>Pemberitahuan ujian telah dihantar kepada sistem</string>
 	<key>dmsg.noticeTitle</key>
-	<string>Peringatan</string>
+	<string>Perlu tindakan</string>
+	<key>dmsg.noticeUnsnooze</key>
+	<string>Batalkan peringatan kemudian</string>
 	<key>dmsg.noticeUnsupported</key>
 	<string>Tidak tersedia pada sistem ini</string>
 	<key>dmsg.noticeUntil</key>

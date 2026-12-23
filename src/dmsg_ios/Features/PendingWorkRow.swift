@@ -2,7 +2,7 @@ import SwiftUI
 @preconcurrency import DMsgCore
 
 /// Something this device still has to send, or that waits for the person. Mail
-/// shows its own entries above the list; Reminders shows all of them.
+/// shows its own entries above the list; the to-do list shows those that need the person.
 struct PendingWorkRow: View {
     let item: PendingItem
     /// Reloads the list that shows this row.

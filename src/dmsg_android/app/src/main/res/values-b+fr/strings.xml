@@ -708,7 +708,6 @@
     <string name="text_approval_role_f6186e1" formatted="false">"Rôle d’approbation"</string>
     <string name="text_approval_thresholds_002a730" formatted="false">"Seuils d’approbation"</string>
     <string name="text_approvals_1b5e94c" formatted="false">"Approbations"</string>
-    <string name="text_approvals_and_tasks_9ea7041" formatted="false">"Approbations et tâches"</string>
     <string name="text_approvals_d0130a6" formatted="false">"Approbations"</string>
     <string name="text_approve_8d032fb" formatted="false">"Approuver"</string>
     <string name="text_approve_a_binding_request_91c89d0" formatted="false">"Approuver une demande de rattachement"</string>
@@ -1441,7 +1440,6 @@
     <string name="text_native_addresses_8199a08" formatted="false">"Adresses natives"</string>
     <string name="text_native_taproot_key_741b323" formatted="false">"Clé Taproot native"</string>
     <string name="text_needs_a_fresh_review_495fb48" formatted="false">"Nouvel examen requis"</string>
-    <string name="text_needs_action_0368a31" formatted="false">"À traiter"</string>
     <string name="text_needs_attention_f50f34d" formatted="false">"À traiter"</string>
     <string name="text_new_426a93d" formatted="false">"Nouveau"</string>
     <string name="text_new_address_d88a217" formatted="false">"Nouvelle adresse"</string>
@@ -1728,7 +1726,6 @@
     <string name="text_remind_after_ee1bbf6" formatted="false">"Rappeler après · "</string>
     <string name="text_remind_later_e978e2b" formatted="false">"Me rappeler plus tard"</string>
     <string name="text_reminder_unavailable_81a7dfd" formatted="false">"Rappel indisponible"</string>
-    <string name="text_reminders_e43c7b0" formatted="false">"Rappels"</string>
     <string name="text_reminders_never_extend_a_request_s_deadline_b7b27e2" formatted="false">"Les rappels ne prolongent jamais l’échéance d’une demande."</string>
     <string name="text_remove_78190c6" formatted="false">"Retirer"</string>
     <string name="text_remove_at_most_four_bindings_in_each_approval_wallet_membership_i_55fccbb" formatted="false">"Retirez au maximum quatre liaisons par approbation. L’appartenance au portefeuille est conservée."</string>
@@ -1985,7 +1982,6 @@
     <string name="text_separate_with_commas_up_to_20_tags_11cf2a5" formatted="false">"Séparez par des virgules. Jusqu’à 20 étiquettes."</string>
     <string name="text_server_9770cd5" formatted="false">"Serveur"</string>
     <string name="text_service_deletion_status_16da4e6" formatted="false">"État de suppression du service"</string>
-    <string name="text_service_updates_d5010aa" formatted="false">"Mises à jour du service"</string>
     <string name="text_session_code_78cc2a3" formatted="false">"Code de session"</string>
     <string name="text_set_a_screen_lock_in_android_settings_to_use_hardware_authenticat_2b8c0bc" formatted="false">"Configurez un verrouillage d’écran dans les paramètres Android pour utiliser l’authentification matérielle."</string>
     <string name="text_set_aside_and_start_a_new_device_1e89498" formatted="false">"Mettre de côté et démarrer un nouvel appareil"</string>

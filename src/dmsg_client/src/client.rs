@@ -950,14 +950,27 @@ impl Client {
         {
             return f(&self.workspace.store);
         }
-        ensure(
-            self.notification_accounts()?
-                .any(|a| a.account == account.to_string()),
-            Error::NotFound,
-        )?;
         let path = self.slot_dir(&Slot::Account(*account)).join(WORKSPACE);
+        ensure(path.exists(), Error::NotFound)?;
         let store = crate::store::Store::open(&path)?;
+        let bound = store
+            .meta::<crate::workspace::Meta>(crate::workspace::META)?
+            .and_then(|meta| meta.account);
+        ensure(bound.is_some_and(|a| a.id == *account), Error::NotFound)?;
         f(&store)
+    }
+
+    /// Visit every bound account's workspace, each opened once.
+    pub fn each_notification_store(
+        &self,
+        mut f: impl FnMut(&LocalAccount, &crate::store::Store) -> Result<()>,
+    ) -> Result<()> {
+        for (local, store) in self.account_workspaces()? {
+            if local.bound {
+                f(&local, store.as_ref().unwrap_or(&self.workspace.store))?;
+            }
+        }
+        Ok(())
     }
 
     /// Bound service workspaces eligible for installation-wide notifications.
@@ -1383,6 +1396,15 @@ impl Client {
     /// Returns `Error::Unavailable` when storage fails.
     pub fn accounts(&self) -> Result<Vec<LocalAccount>> {
         let mut list = self.local_account()?.into_iter().collect::<Vec<_>>();
+        list.extend(self.account_workspaces()?.into_iter().map(|(a, _)| a));
+        list.sort_by_key(|a| std::cmp::Reverse(a.login_unlocked_at));
+        Ok(list)
+    }
+
+    /// The cloud account workspaces, last unlocked first. Another account's
+    /// store comes with its entry; the current one stays `self.workspace`.
+    fn account_workspaces(&self) -> Result<Vec<(LocalAccount, Option<crate::store::Store>)>> {
+        let mut list = Vec::new();
         let entries = match std::fs::read_dir(self.dir.join("accounts")) {
             Ok(entries) => entries,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(list),
@@ -1395,18 +1417,19 @@ impl Client {
             };
             ensure(!account.is_empty(), Error::IntegrityFailed)?;
             let current = self.slot == Slot::Account(account);
-            let meta = if current {
-                Some(self.workspace.meta.clone())
+            let (meta, store) = if current {
+                (Some(self.workspace.meta.clone()), None)
             } else if entry.path().join(WORKSPACE).exists() {
-                crate::store::Store::open(&entry.path().join(WORKSPACE))?
-                    .meta::<crate::workspace::Meta>(crate::workspace::META)?
+                let store = crate::store::Store::open(&entry.path().join(WORKSPACE))?;
+                let meta = store.meta::<crate::workspace::Meta>(crate::workspace::META)?;
+                (meta, Some(store))
             } else {
-                None
+                continue;
             };
             let Some(meta) = meta else {
                 continue;
             };
-            list.push(LocalAccount {
+            let local = LocalAccount {
                 account_kind: "cloud",
                 local_unlock_method: None,
                 account: account.to_string(),
@@ -1416,9 +1439,10 @@ impl Client {
                 login_unlocked_at: meta.login_unlocked_at,
                 current,
                 moved: self.moved.contains(&account),
-            });
+            };
+            list.push((local, store));
         }
-        list.sort_by_key(|a| std::cmp::Reverse(a.login_unlocked_at));
+        list.sort_by_key(|(a, _)| std::cmp::Reverse(a.login_unlocked_at));
         Ok(list)
     }
 

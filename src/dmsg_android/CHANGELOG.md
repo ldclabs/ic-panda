@@ -10,8 +10,18 @@ The app version and build number are set in [app/build.gradle.kts](app/build.gra
 - A queued message whose outcome stays unknown can be treated as sent, or
   stopped and removed. The list now says why a message waits for you, such as a
   recipient whose name points to another account.
-- Reminders lists everything that has not left this device or needs you: mail,
-  mailbox changes, channel messages and contact rules.
+- Reminders is now To do. It lists what only you can move on, by name and with
+  its deadline: account recovery, approvals, wallet proposals, sync problems, a
+  membership in its last day, and messages or mail that could not be sent. What
+  retries by itself stays with its mail or conversation.
+- A later reminder can be cancelled.
+- A membership that renews itself through a store or card no longer raises an
+  expiry reminder.
+- Messages from someone you block no longer notify you in a shared channel.
+- One conversation shows at most one in-app alert a minute.
+- A push that arrives while the app is open is shown there or after you leave,
+  instead of being lost.
+- Changing one notification category offline no longer pauses the others.
 - Sending queued mail and retrying mailbox changes are now set with the other
   mail settings.
 - The mail list loads in steps, and a mark updates one message instead of

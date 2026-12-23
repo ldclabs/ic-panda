@@ -501,7 +501,7 @@ import kotlinx.coroutines.launch
         DropdownMenu(open, { open = false }) {
             val actions = listOf(
                 Triple("approvals", str(R.string.text_approvals_1b5e94c), (approvals ?: 0uL) > 0uL),
-                Triple("reminders", str(R.string.text_reminders_e43c7b0), (reminders ?: 0uL) > 0uL),
+                Triple("reminders", str(R.string.notice_title), (reminders ?: 0uL) > 0uL),
                 Triple("sync", str(R.string.text_account_synchronization_77ccb72), syncError),
             )
             actions.sortedByDescending { it.third }.forEach { (page, label, urgent) ->
@@ -625,7 +625,7 @@ private fun title(route: String) = when (route) {
     "advanced" -> str(R.string.text_advanced)
     "about" -> str(R.string.text_about_dmsg_630408f)
     "privacy" -> str(R.string.text_privacy_policy_d216307)
-    "reminders" -> str(R.string.text_reminders_e43c7b0)
+    "reminders" -> str(R.string.notice_title)
     "notification-timezone" -> str(R.string.text_time_zone_0298f23)
     "browser-connections" -> str(R.string.text_connected_browsers_e404840)
     "browser-request" -> str(R.string.text_browser_request_0fa188e)

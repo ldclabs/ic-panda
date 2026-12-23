@@ -120,7 +120,6 @@
   "text_approval_id_46a3c7c": "অনুমোদনের ID",
   "text_approval_key_registered_here_08e9f7b": "এখানে নিবন্ধিত অনুমোদন কী",
   "text_approval_role_f6186e1": "অনুমোদনের ভূমিকা",
-  "text_approvals_and_tasks_9ea7041": "অনুমোদন ও কাজ",
   "text_approve_this_phone_from_an_authorized_device_then_continue_here_7cbcaea": "একটি অনুমোদিত ডিভাইস থেকে এই ফোনকে অনুমোদন দিন, তারপর এখানে চালিয়ে যান।",
   "text_archive_this_conversation_5b3cbfa": "এই চ্যানেলটি আর্কাইভ করবেন?",
   "text_ask_an_authorized_administrator_to_approve_this_login_identity_ap_76d01ae": "অনুমোদিত প্রশাসককে এই লগইন পরিচয় অনুমোদন করতে বলুন। এতে ফোন স্বয়ংক্রিয়ভাবে এনক্রিপ্ট করা বিষয়বস্তুর প্রবেশাধিকার পায় না।",
@@ -840,7 +839,6 @@
   "text_sender_unverified_2d47891": "প্রেরক (অযাচাইকৃত) · ",
   "text_separate_with_commas_up_to_20_tags_11cf2a5": "কমা দিয়ে আলাদা করুন। সর্বোচ্চ 20টি ট্যাগ।",
   "text_service_deletion_status_16da4e6": "পরিষেবা অ্যাকাউন্ট মোছার অবস্থা",
-  "text_service_updates_d5010aa": "পরিষেবার আপডেট",
   "text_set_a_screen_lock_in_android_settings_to_use_hardware_authenticat_2b8c0bc": "হার্ডওয়্যার প্রমাণীকরণ ব্যবহার করতে Android সেটিংসে স্ক্রিন লক দিন।",
   "text_set_aside_and_start_a_new_device_1e89498": "আলাদা রেখে নতুন ডিভাইস শুরু করুন",
   "text_settled_bf4fec2": "নিষ্পত্তি হয়েছে",
@@ -1176,5 +1174,6 @@
   "email_batch_delete_confirm_title": "%1$dটি বাছাইকৃত ইমেল মুছে ফেলবেন?",
   "storage_used_format": "%1$s ব্যবহৃত",
   "storage_available_format": "%1$s উপলব্ধ",
-  "storage_of_limit_format": "%1$s এর মধ্যে"
+  "storage_of_limit_format": "%1$s এর মধ্যে",
+  "text_needs_attention_f50f34d": "পদক্ষেপ প্রয়োজন"
 }

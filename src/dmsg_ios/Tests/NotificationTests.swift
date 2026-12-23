@@ -5,17 +5,19 @@ import UserNotifications
 @testable import dMsg
 
 final class NotificationTests: XCTestCase {
-    func testServiceAndPlanRemindersComputeDynamicActionability() throws {
+    func testReminderRowsSayWhatHappensAndWhen() throws {
         let network = try decode(#"{"id":"network","account":"a","target":{"kind":"service","id":"network:1"},"version":"9","sync_seq":"9","open":true,"first_at":1,"updated_at":1,"stage":1}"#, as: ReminderItem.self)
-        XCTAssertTrue(network.isActionable(at: 100))
         let registration = try decode(#"{"id":"registration","account":"a","target":{"kind":"service","id":"registration:1"},"version":"1","sync_seq":"1","open":true,"first_at":1,"updated_at":1,"stage":1}"#, as: ReminderItem.self)
         XCTAssertNotEqual(network.title, registration.title)
-        XCTAssertNotEqual(network.body, registration.body)
+        XCTAssertNotEqual(network.detail, registration.detail)
+        XCTAssertNil(network.deadlineText)
         let plan = try decode(#"{"id":"plan","account":"a","target":{"kind":"plan","id":"\#(String(repeating: "b", count: 64))"},"version":"1","open":true,"first_at":1,"updated_at":1,"deadline":100000000,"stage":1}"#, as: ReminderItem.self)
-        XCTAssertFalse(plan.isActionable(at: 100_000_000 - 86_400_001))
-        XCTAssertTrue(plan.isActionable(at: 100_000_000 - 86_400_000))
+        XCTAssertNil(plan.detail)
+        let recovery = ReminderItem(id: "recovery", account: "a", target: .recovery(String(repeating: "d", count: 64)), version: "1", open: true, unread: nil,
+                                    firstAt: 1, updatedAt: 1, deadline: 100_000_000, stage: 1, snoozedUntil: nil)
+        XCTAssertNotEqual(recovery.deadlineText, plan.deadlineText, "A recovery takes effect; a membership ends")
+        XCTAssertEqual(ReminderTarget.task("conflicts:1").category, .service)
         let email = try decode(#"{"id":"email","account":"a","target":{"kind":"email","id":null},"version":"2","sync_seq":"3","hint_id":"\#(String(repeating: "c", count: 64))","open":true,"unread":2,"first_at":1,"updated_at":1,"stage":0}"#, as: ReminderItem.self)
-        XCTAssertFalse(email.isActionable(at: 100))
         XCTAssertEqual(email.hintId, String(repeating: "c", count: 64))
     }
 
@@ -239,7 +241,7 @@ final class NotificationTests: XCTestCase {
             _ = try await engine.notificationItems(selected: "080g2081040g2081040g", offset: 0)
             XCTFail("Unbound account exposed reminder state")
         } catch MobileError.Failure { }
-        let batch = try decode(try await engine.notificationNext(context: .init(allowed: true, foreground: true, quietUntil: nil, activeTargetJson: nil)).json, as: ReminderBatch.self)
+        let batch = try decode(try await engine.notificationNext(context: .init(allowed: true, foreground: true, quietUntil: nil, activeTargetJson: nil, withheld: [])).json, as: ReminderBatch.self)
         XCTAssertTrue(batch.plans.isEmpty)
         engine.lockNow()
         do {

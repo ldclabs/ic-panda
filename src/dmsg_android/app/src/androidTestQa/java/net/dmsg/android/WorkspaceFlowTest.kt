@@ -1366,6 +1366,8 @@ class WorkspaceFlowTest {
         compose.runOnIdle { client.dark(true) }
         capture("qa-reminders-action-dark")
         compose.runOnIdle { client.dark(false) }
+        compose.onNodeWithTag("reminder-unsnooze").performClick()
+        compose.waitUntil(10_000) { client.notifications.reminders.value()?.items?.single()?.snoozedUntil == null }
         compose.runOnIdle { client.lock() }
         compose.waitUntil(10_000) { !client.state.value.unlocked }
         assertNull(client.notifications.reminders.value())

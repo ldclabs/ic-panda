@@ -145,7 +145,7 @@
               {#if !a.bound}<span class="block text-caption text-faint">{t('waitingDevice')}</span>{/if}
             </span>
             {#if reminders > 0}
-              <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-gem-pale px-1.5 py-0.5 text-caption font-semibold text-gem" role="img" aria-label={`${t('noticeTitle')} (${reminders})`} title={`${t('noticeTitle')} (${reminders})`} data-testid="account-reminders">
+              <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-gem-pale px-1.5 py-0.5 text-caption font-semibold text-gem" role="img" aria-label={`${t('noticeBadgeAll')} (${reminders})`} title={`${t('noticeBadgeAll')} (${reminders})`} data-testid="account-reminders">
                 <Icon name="bell" class="size-3.5" />
                 <bdi dir="ltr">{reminders > 99 ? '99+' : reminders}</bdi>
               </span>

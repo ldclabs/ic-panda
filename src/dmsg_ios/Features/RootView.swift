@@ -242,7 +242,7 @@ extension EnvironmentValues {
     }
 }
 
-/// One toolbar entry for what waits on the person: approvals, reminders and sync.
+/// One toolbar entry for what waits on the person: approvals, other to-dos and sync.
 /// Its place never changes, so status transitions do not move the toolbar.
 struct ActivityButton: View {
     @Environment(SessionModel.self) private var model

@@ -708,7 +708,6 @@
     <string name="text_approval_role_f6186e1" formatted="false">"批准角色"</string>
     <string name="text_approval_thresholds_002a730" formatted="false">"批准阈值"</string>
     <string name="text_approvals_1b5e94c" formatted="false">"审批"</string>
-    <string name="text_approvals_and_tasks_9ea7041" formatted="false">"审批与任务"</string>
     <string name="text_approvals_d0130a6" formatted="false">"审批中心"</string>
     <string name="text_approve_8d032fb" formatted="false">"批准"</string>
     <string name="text_approve_a_binding_request_91c89d0" formatted="false">"批准身份绑定请求"</string>
@@ -1441,7 +1440,6 @@
     <string name="text_native_addresses_8199a08" formatted="false">"原生地址"</string>
     <string name="text_native_taproot_key_741b323" formatted="false">"原生 Taproot 钥匙"</string>
     <string name="text_needs_a_fresh_review_495fb48" formatted="false">"需要重新核对"</string>
-    <string name="text_needs_action_0368a31" formatted="false">"待处理"</string>
     <string name="text_needs_attention_f50f34d" formatted="false">"需要处理"</string>
     <string name="text_new_426a93d" formatted="false">"新"</string>
     <string name="text_new_address_d88a217" formatted="false">"新地址"</string>
@@ -1728,7 +1726,6 @@
     <string name="text_remind_after_ee1bbf6" formatted="false">"稍后提醒 · "</string>
     <string name="text_remind_later_e978e2b" formatted="false">"稍后提醒"</string>
     <string name="text_reminder_unavailable_81a7dfd" formatted="false">"提醒已不可用"</string>
-    <string name="text_reminders_e43c7b0" formatted="false">"提醒中心"</string>
     <string name="text_reminders_never_extend_a_request_s_deadline_b7b27e2" formatted="false">"稍后提醒不会延长请求的有效期限。"</string>
     <string name="text_remove_78190c6" formatted="false">"移除"</string>
     <string name="text_remove_at_most_four_bindings_in_each_approval_wallet_membership_i_55fccbb" formatted="false">"每次审批最多解绑四台设备，保留钱包成员身份。"</string>
@@ -1985,7 +1982,6 @@
     <string name="text_separate_with_commas_up_to_20_tags_11cf2a5" formatted="false">"以逗号分隔，最多 20 个标签。"</string>
     <string name="text_server_9770cd5" formatted="false">"服务器"</string>
     <string name="text_service_deletion_status_16da4e6" formatted="false">"服务删除状态"</string>
-    <string name="text_service_updates_d5010aa" formatted="false">"服务事项"</string>
     <string name="text_session_code_78cc2a3" formatted="false">"会话码"</string>
     <string name="text_set_a_screen_lock_in_android_settings_to_use_hardware_authenticat_2b8c0bc" formatted="false">"请先在 Android 设置中设置锁屏凭据。"</string>
     <string name="text_set_aside_and_start_a_new_device_1e89498" formatted="false">"隔离副本并启用新设备"</string>

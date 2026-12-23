@@ -16,7 +16,7 @@ import net.dmsg.android.ui.kit.*
 
 /**
  * Something this device still has to send, or that waits for the person. Mail shows its own entries
- * above the list; Reminders shows all of them and passes [open].
+ * above the list; the to-do page shows those that need the person and passes [open].
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun PendingWorkRow(client: ClientController, state: UiState, row: PendingWork, open: (() -> Unit)? = null) {

@@ -453,12 +453,45 @@
         "deadline": 604800000,
         "stage": 1
       },
+      "context": {
+        "foreground": true
+      },
       "expected": {
         "decision": "present",
         "stage": 2,
         "sound": false,
         "in_app": true,
         "update": false
+      }
+    },
+    {
+      "name": "service-early-stage-waits-for-the-open-app",
+      "item": {
+        "target": {
+          "kind": "plan",
+          "id": "contract"
+        },
+        "deadline": 604800000,
+        "stage": 1
+      },
+      "expected": {
+        "decision": "wait",
+        "until": 518400000,
+        "reason": "deadline"
+      }
+    },
+    {
+      "name": "foreground-conversation-interval",
+      "item": {
+        "attempted_at": 1000
+      },
+      "context": {
+        "foreground": true
+      },
+      "expected": {
+        "decision": "wait",
+        "until": 61000,
+        "reason": "budget"
       }
     },
     {

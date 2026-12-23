@@ -2394,8 +2394,6 @@
 	<string>Cartão de pagamento</string>
 	<key>Payments</key>
 	<string>Pagamentos</string>
-	<key>Pending</key>
-	<string>Pendentes</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -4374,8 +4372,6 @@
 	<string>Desativado</string>
 	<key>dmsg.noticeClear</key>
 	<string>Limpar lembretes concluídos</string>
-	<key>dmsg.noticeDetail</key>
-	<string>Ações pendentes e atualizações recentes</string>
 	<key>dmsg.noticeEmpty</key>
 	<string>Nenhum lembrete</string>
 	<key>dmsg.noticeEnable</key>
@@ -4408,8 +4404,6 @@
 	<string>Você tem novas mensagens.</string>
 	<key>dmsg.noticeMessages</key>
 	<string>Mensagens</string>
-	<key>dmsg.noticeNeedsAction</key>
-	<string>Requer ação</string>
 	<key>dmsg.noticePause15</key>
 	<string>Pausar por 15 minutos</string>
 	<key>dmsg.noticePauseHour</key>
@@ -4441,7 +4435,7 @@
 	<key>dmsg.noticeServiceBody</key>
 	<string>Um serviço precisa da sua atenção.</string>
 	<key>dmsg.noticeServices</key>
-	<string>Serviços</string>
+	<string>Sincronização e associação</string>
 	<key>dmsg.noticeSettings</key>
 	<string>Notificações</string>
 	<key>dmsg.noticeSetupBody</key>
@@ -4463,7 +4457,9 @@
 	<key>dmsg.noticeTestSent</key>
 	<string>Notificação de teste enviada ao sistema</string>
 	<key>dmsg.noticeTitle</key>
-	<string>Lembretes</string>
+	<string>A fazer</string>
+	<key>dmsg.noticeUnsnooze</key>
+	<string>Cancelar lembrete posterior</string>
 	<key>dmsg.noticeUnsupported</key>
 	<string>Indisponível neste sistema</string>
 	<key>dmsg.noticeUntil</key>

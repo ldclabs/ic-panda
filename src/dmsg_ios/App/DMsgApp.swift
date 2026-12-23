@@ -35,7 +35,8 @@ struct DMsgApp: App {
                 .onChange(of: model.localAccount) { _, local in
                     if !local { Task { await model.openPendingPushRoute() } }
                 }
-                .onReceive(NotificationCenter.default.publisher(for: .dmsgPushReceived)) { _ in
+                .onReceive(NotificationCenter.default.publisher(for: .dmsgPushReceived)) { received in
+                    if let group = received.object as? String { model.notifications.withhold(group) }
                     Task { await model.notifications.refresh(model, receive: true) }
                 }
                 .task(id: "notifications:\(scenePhase == .active):\(model.concealed):\(model.session != nil):\(model.session?.generation ?? 0)") {

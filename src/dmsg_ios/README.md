@@ -374,16 +374,15 @@ message. Explicit refresh delivers receipts before rereading rights and usage.
 
 The named UniFFI methods in `dmsg_mobile::notifications` share the desktop's
 settings, durable reminder records, version checks, budgets and snooze policy.
-The activity menu in each workspace's toolbar opens pending/recent reminders and notification settings. The
-account switcher shows each local account’s actionable plus unread count, with a
-bell and a visual cap of 99+; zero counts stay hidden. Counts follow the shared
-notification status, independently of the system badge preference. The
-old per-account push toggle is imported once; core preferences then own it.
-The reminder list offers an explicit read action per row and one action for all
-local accounts, including unloaded pages. Opening a row also marks that reminder
-version read. These markers persist locally and clear reminder counters and
-local presentations, while unfinished work stays in Needs action and business
-message read receipts remain unchanged. Newer versions become unread again.
+The activity menu in each workspace's toolbar opens the to-do list and its
+notification settings. The account switcher shows each local account’s actionable
+plus unread count, with a bell and a visual cap of 99+; zero counts stay hidden.
+Counts follow the shared notification status, independently of the system badge
+preference. The old per-account push toggle is imported once; core preferences
+then own it. The to-do list shows unresolved work by name with its deadline,
+followed by unsent items that only the person can move on; items leave it when
+the work is done, never by being opened. A later reminder can be set and taken
+back. Messages are not listed.
 Network service reminders open Account synchronization; receiver-registration
 issues open Notifications with a retry action even if the Apple lease is cached.
 Fixed notification copy and APNs localization keys follow all 23 desktop catalogs;

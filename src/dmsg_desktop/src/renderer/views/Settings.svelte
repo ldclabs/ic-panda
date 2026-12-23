@@ -425,9 +425,10 @@
         {:else if !unlocked}
           <Locked {status} testid="settings-locked" />
         {:else if part === 'security'}
-          {#await Promise.all([import('./LockSettings.svelte'), import('./Security.svelte')]) then [{ default: LockSettings }, { default: Security }]}
+          {#await Promise.all([import('./LockSettings.svelte'), import('./Security.svelte'), import('./MessagePrivacy.svelte')]) then [{ default: LockSettings }, { default: Security }, { default: MessagePrivacy }]}
             <LockSettings {status} />
             <Security {status} {go} />
+            <MessagePrivacy />
           {/await}
         {:else if part === 'recovery'}
           {#await import('./Recovery.svelte') then { default: Recovery }}<Recovery {status} />{/await}

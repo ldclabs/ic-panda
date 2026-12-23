@@ -2394,8 +2394,6 @@
 	<string>بطاقة دفع</string>
 	<key>Payments</key>
 	<string>المدفوعات</string>
-	<key>Pending</key>
-	<string>قيد الانتظار</string>
 	<key>Pending DNS</key>
 	<string>بانتظار التحقق من DNS</string>
 	<key>Pending acceptance</key>
@@ -4374,8 +4372,6 @@
 	<string>إيقاف</string>
 	<key>dmsg.noticeClear</key>
 	<string>مسح التذكيرات المنتهية</string>
-	<key>dmsg.noticeDetail</key>
-	<string>الإجراءات المعلّقة وآخر المستجدات</string>
 	<key>dmsg.noticeEmpty</key>
 	<string>لا توجد تذكيرات</string>
 	<key>dmsg.noticeEnable</key>
@@ -4408,8 +4404,6 @@
 	<string>لديك رسائل جديدة.</string>
 	<key>dmsg.noticeMessages</key>
 	<string>الرسائل</string>
-	<key>dmsg.noticeNeedsAction</key>
-	<string>يتطلب إجراءً</string>
 	<key>dmsg.noticePause15</key>
 	<string>إيقاف لمدة 15 دقيقة</string>
 	<key>dmsg.noticePauseHour</key>
@@ -4441,7 +4435,7 @@
 	<key>dmsg.noticeServiceBody</key>
 	<string>هناك خدمة تحتاج إلى انتباهك.</string>
 	<key>dmsg.noticeServices</key>
-	<string>الخدمات</string>
+	<string>المزامنة والعضوية</string>
 	<key>dmsg.noticeSettings</key>
 	<string>الإشعارات</string>
 	<key>dmsg.noticeSetupBody</key>
@@ -4463,7 +4457,9 @@
 	<key>dmsg.noticeTestSent</key>
 	<string>أُرسل إشعار الاختبار إلى النظام</string>
 	<key>dmsg.noticeTitle</key>
-	<string>التذكيرات</string>
+	<string>المطلوب إنجازه</string>
+	<key>dmsg.noticeUnsnooze</key>
+	<string>إلغاء التذكير اللاحق</string>
 	<key>dmsg.noticeUnsupported</key>
 	<string>غير متاح على هذا النظام</string>
 	<key>dmsg.noticeUntil</key>

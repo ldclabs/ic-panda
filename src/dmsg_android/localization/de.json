@@ -122,7 +122,6 @@
   "text_approval_key_registered_here_08e9f7b": "Hier registrierter Genehmigungsschlüssel",
   "text_approval_role_f6186e1": "Genehmigungsrolle",
   "text_approvals_1b5e94c": "Genehmigungen",
-  "text_approvals_and_tasks_9ea7041": "Genehmigungen und Aufgaben",
   "text_approvals_d0130a6": "Genehmigungen",
   "text_approve_this_phone_from_an_authorized_device_then_continue_here_7cbcaea": "Genehmige dieses Smartphone auf einem autorisierten Gerät und fahre dann hier fort.",
   "text_archive_this_conversation_5b3cbfa": "Diesen Kanal archivieren?",
@@ -843,7 +842,6 @@
   "text_sender_unverified_2d47891": "Absender (nicht überprüft) · ",
   "text_separate_with_commas_up_to_20_tags_11cf2a5": "Durch Kommas trennen. Bis zu 20 Tags.",
   "text_service_deletion_status_16da4e6": "Status der Dienstkontolöschung",
-  "text_service_updates_d5010aa": "Dienstmitteilungen",
   "text_set_a_screen_lock_in_android_settings_to_use_hardware_authenticat_2b8c0bc": "Richte eine Bildschirmsperre in den Android-Einstellungen ein, um Hardwareauthentifizierung zu verwenden.",
   "text_set_aside_and_start_a_new_device_1e89498": "Beiseitelegen und als neues Gerät beginnen",
   "text_settled_bf4fec2": "Abgerechnet",
@@ -1179,5 +1177,6 @@
   "email_batch_delete_confirm_title": "%1$d gefilterte E-Mails löschen?",
   "storage_used_format": "%1$s belegt",
   "storage_available_format": "%1$s verfügbar",
-  "storage_of_limit_format": "von %1$s"
+  "storage_of_limit_format": "von %1$s",
+  "text_needs_attention_f50f34d": "Zu erledigen"
 }

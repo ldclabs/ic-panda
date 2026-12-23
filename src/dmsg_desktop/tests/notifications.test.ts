@@ -68,6 +68,24 @@ test('restore reattaches the original account without showing history again', as
   assert.equal(f.opened[1].delivery_id, 'f'.repeat(64))
 })
 
+test('restore takes down what the core no longer tracks, but not the settings test', () => {
+  const f = fixture(), stale = new Note(nativeNoticeId('e'.repeat(64))), sample = new Note('dmsg-test')
+  f.presenter.restore([stale, sample], [makePlan()])
+  assert.equal(stale.closes, 1)
+  assert.equal(sample.closes, 0)
+})
+
+test('an application hint replaces the older banner of its group', () => {
+  const f = fixture()
+  f.presenter.present(makePlan())
+  f.focus(true)
+  f.presenter.present(makePlan({ delivery_id: 'f'.repeat(64) }))
+  assert.equal(f.notes[0].closes, 1)
+  assert.equal(f.hints.length, 1)
+  f.notes[0].emit('failed')
+  assert.deepEqual(f.results, ['submitted', 'suppressed'])
+})
+
 test('new focus converts a pending OS banner to one quiet application hint', () => {
   const f = fixture()
   f.focus(true)

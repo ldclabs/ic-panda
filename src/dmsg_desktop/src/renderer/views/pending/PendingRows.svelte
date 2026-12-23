@@ -8,7 +8,7 @@
 
   /**
    * What has not left this device or needs the person. Mail shows its own rows
-   * above the list; Reminders shows all of them.
+   * above the list; the to-do page shows those that need the person.
    */
   let {
     rows,

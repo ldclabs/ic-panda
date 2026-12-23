@@ -2394,8 +2394,6 @@
 	<string>Ödeme kartı</string>
 	<key>Payments</key>
 	<string>Ödemeler</string>
-	<key>Pending</key>
-	<string>Bekleyenler</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -4374,8 +4372,6 @@
 	<string>Kapalı</string>
 	<key>dmsg.noticeClear</key>
 	<string>Tamamlanan hatırlatıcıları temizle</string>
-	<key>dmsg.noticeDetail</key>
-	<string>Bekleyen işlemler ve son güncellemeler</string>
 	<key>dmsg.noticeEmpty</key>
 	<string>Hatırlatıcı yok</string>
 	<key>dmsg.noticeEnable</key>
@@ -4408,8 +4404,6 @@
 	<string>Yeni mesajlarınız var.</string>
 	<key>dmsg.noticeMessages</key>
 	<string>Mesajlar</string>
-	<key>dmsg.noticeNeedsAction</key>
-	<string>İşlem gerekiyor</string>
 	<key>dmsg.noticePause15</key>
 	<string>15 dakika duraklat</string>
 	<key>dmsg.noticePauseHour</key>
@@ -4441,7 +4435,7 @@
 	<key>dmsg.noticeServiceBody</key>
 	<string>Bir hizmet ilginizi bekliyor.</string>
 	<key>dmsg.noticeServices</key>
-	<string>Hizmetler</string>
+	<string>Senkronizasyon ve üyelik</string>
 	<key>dmsg.noticeSettings</key>
 	<string>Bildirimler</string>
 	<key>dmsg.noticeSetupBody</key>
@@ -4463,7 +4457,9 @@
 	<key>dmsg.noticeTestSent</key>
 	<string>Test bildirimi sisteme iletildi</string>
 	<key>dmsg.noticeTitle</key>
-	<string>Hatırlatıcılar</string>
+	<string>Yapılacaklar</string>
+	<key>dmsg.noticeUnsnooze</key>
+	<string>Sonraki hatırlatmayı iptal et</string>
 	<key>dmsg.noticeUnsupported</key>
 	<string>Bu sistemde kullanılamıyor</string>
 	<key>dmsg.noticeUntil</key>

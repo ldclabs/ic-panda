@@ -2,7 +2,7 @@ import type { Locale } from './locales.ts'
 import type { NoticeCategory } from './notifications.ts'
 
 const en = {
-  "noticeTitle": "Reminders",
+  "noticeTitle": "To do",
   "noticeTest": "Test notification",
   "noticeSecurityBody": "An account security change needs your review.",
   "noticeActionBody": "An item needs your attention.",
@@ -15,7 +15,7 @@ export type NoticeLabel = keyof typeof en
 export const notificationCatalogs: Record<Locale, Record<NoticeLabel, string>> = {
   en,
   "zh": {
-    "noticeTitle": "提醒",
+    "noticeTitle": "待办",
     "noticeTest": "测试通知",
     "noticeSecurityBody": "账户安全状态发生变化，请打开 dMsg 核对。",
     "noticeActionBody": "有事项需要你处理。",
@@ -24,7 +24,7 @@ export const notificationCatalogs: Record<Locale, Record<NoticeLabel, string>> =
     "noticeUpdatesBody": "请打开 dMsg 核对最新动态。"
   },
   "zh-Hant": {
-    "noticeTitle": "提醒",
+    "noticeTitle": "待辦",
     "noticeTest": "測試通知",
     "noticeSecurityBody": "帳戶安全狀態有變更，請開啟 dMsg 核對。",
     "noticeActionBody": "有事項需要你處理。",
@@ -33,7 +33,7 @@ export const notificationCatalogs: Record<Locale, Record<NoticeLabel, string>> =
     "noticeUpdatesBody": "請開啟 dMsg 核對最新動態。"
   },
   "ar": {
-    "noticeTitle": "التذكيرات",
+    "noticeTitle": "المطلوب إنجازه",
     "noticeTest": "اختبار الإشعارات",
     "noticeSecurityBody": "هناك تغيير في أمان الحساب يحتاج إلى مراجعتك.",
     "noticeActionBody": "هناك أمر يحتاج إلى تدخلك.",
@@ -42,7 +42,7 @@ export const notificationCatalogs: Record<Locale, Record<NoticeLabel, string>> =
     "noticeUpdatesBody": "افتح dMsg للاطلاع على آخر المستجدات."
   },
   "fr": {
-    "noticeTitle": "Rappels",
+    "noticeTitle": "À faire",
     "noticeTest": "Tester les notifications",
     "noticeSecurityBody": "Un changement de sécurité du compte nécessite votre vérification.",
     "noticeActionBody": "Un élément nécessite votre intervention.",
@@ -51,7 +51,7 @@ export const notificationCatalogs: Record<Locale, Record<NoticeLabel, string>> =
     "noticeUpdatesBody": "Ouvrez dMsg pour consulter les dernières activités."
   },
   "de": {
-    "noticeTitle": "Erinnerungen",
+    "noticeTitle": "Zu erledigen",
     "noticeTest": "Testbenachrichtigung",
     "noticeSecurityBody": "Eine Sicherheitsänderung am Konto muss geprüft werden.",
     "noticeActionBody": "Ein Vorgang benötigt deine Aufmerksamkeit.",
@@ -60,7 +60,7 @@ export const notificationCatalogs: Record<Locale, Record<NoticeLabel, string>> =
     "noticeUpdatesBody": "Öffne dMsg, um neue Aktivitäten zu prüfen."
   },
   "ru": {
-    "noticeTitle": "Напоминания",
+    "noticeTitle": "Требуют действий",
     "noticeTest": "Проверить уведомления",
     "noticeSecurityBody": "Изменение безопасности аккаунта требует проверки.",
     "noticeActionBody": "Есть вопрос, требующий вашего внимания.",
@@ -69,7 +69,7 @@ export const notificationCatalogs: Record<Locale, Record<NoticeLabel, string>> =
     "noticeUpdatesBody": "Откройте dMsg, чтобы проверить последние события."
   },
   "es": {
-    "noticeTitle": "Recordatorios",
+    "noticeTitle": "Por hacer",
     "noticeTest": "Probar notificación",
     "noticeSecurityBody": "Un cambio de seguridad de la cuenta requiere tu revisión.",
     "noticeActionBody": "Hay un asunto que requiere tu atención.",
@@ -78,7 +78,7 @@ export const notificationCatalogs: Record<Locale, Record<NoticeLabel, string>> =
     "noticeUpdatesBody": "Abre dMsg para consultar la actividad reciente."
   },
   "pt-BR": {
-    "noticeTitle": "Lembretes",
+    "noticeTitle": "A fazer",
     "noticeTest": "Testar notificação",
     "noticeSecurityBody": "Uma alteração na segurança da conta precisa de revisão.",
     "noticeActionBody": "Um item precisa da sua atenção.",
@@ -87,7 +87,7 @@ export const notificationCatalogs: Record<Locale, Record<NoticeLabel, string>> =
     "noticeUpdatesBody": "Abra o dMsg para conferir as atividades recentes."
   },
   "it": {
-    "noticeTitle": "Promemoria",
+    "noticeTitle": "Da fare",
     "noticeTest": "Prova notifica",
     "noticeSecurityBody": "Una modifica alla sicurezza dell’account richiede una verifica.",
     "noticeActionBody": "Un elemento richiede il tuo intervento.",
@@ -96,7 +96,7 @@ export const notificationCatalogs: Record<Locale, Record<NoticeLabel, string>> =
     "noticeUpdatesBody": "Apri dMsg per controllare le attività recenti."
   },
   "ja": {
-    "noticeTitle": "リマインダー",
+    "noticeTitle": "対応待ち",
     "noticeTest": "通知をテスト",
     "noticeSecurityBody": "アカウントのセキュリティ変更を確認してください。",
     "noticeActionBody": "対応が必要な項目があります。",
@@ -105,7 +105,7 @@ export const notificationCatalogs: Record<Locale, Record<NoticeLabel, string>> =
     "noticeUpdatesBody": "dMsgを開いて最新の動きを確認してください。"
   },
   "ko": {
-    "noticeTitle": "알림 목록",
+    "noticeTitle": "할 일",
     "noticeTest": "알림 테스트",
     "noticeSecurityBody": "계정 보안 변경 사항을 확인해 주세요.",
     "noticeActionBody": "처리가 필요한 항목이 있습니다.",
@@ -114,7 +114,7 @@ export const notificationCatalogs: Record<Locale, Record<NoticeLabel, string>> =
     "noticeUpdatesBody": "dMsg를 열어 최근 활동을 확인하세요."
   },
   "id": {
-    "noticeTitle": "Pengingat",
+    "noticeTitle": "Perlu ditangani",
     "noticeTest": "Uji notifikasi",
     "noticeSecurityBody": "Perubahan keamanan akun perlu Anda periksa.",
     "noticeActionBody": "Ada hal yang perlu Anda tangani.",
@@ -123,7 +123,7 @@ export const notificationCatalogs: Record<Locale, Record<NoticeLabel, string>> =
     "noticeUpdatesBody": "Buka dMsg untuk memeriksa aktivitas terbaru."
   },
   "tr": {
-    "noticeTitle": "Hatırlatıcılar",
+    "noticeTitle": "Yapılacaklar",
     "noticeTest": "Test bildirimi",
     "noticeSecurityBody": "Hesap güvenliğindeki bir değişikliği incelemeniz gerekiyor.",
     "noticeActionBody": "İlginizi gerektiren bir işlem var.",
@@ -132,7 +132,7 @@ export const notificationCatalogs: Record<Locale, Record<NoticeLabel, string>> =
     "noticeUpdatesBody": "Son etkinlikleri kontrol etmek için dMsg’i açın."
   },
   "vi": {
-    "noticeTitle": "Nhắc nhở",
+    "noticeTitle": "Việc cần làm",
     "noticeTest": "Thử thông báo",
     "noticeSecurityBody": "Có thay đổi bảo mật tài khoản cần bạn kiểm tra.",
     "noticeActionBody": "Có việc cần bạn xử lý.",
@@ -141,7 +141,7 @@ export const notificationCatalogs: Record<Locale, Record<NoticeLabel, string>> =
     "noticeUpdatesBody": "Mở dMsg để kiểm tra hoạt động mới nhất."
   },
   "th": {
-    "noticeTitle": "รายการเตือน",
+    "noticeTitle": "สิ่งที่ต้องทำ",
     "noticeTest": "ทดสอบการแจ้งเตือน",
     "noticeSecurityBody": "มีการเปลี่ยนแปลงความปลอดภัยของบัญชีที่คุณควรตรวจสอบ",
     "noticeActionBody": "มีรายการที่ต้องให้คุณดำเนินการ",
@@ -150,7 +150,7 @@ export const notificationCatalogs: Record<Locale, Record<NoticeLabel, string>> =
     "noticeUpdatesBody": "เปิด dMsg เพื่อตรวจสอบกิจกรรมล่าสุด"
   },
   "fil": {
-    "noticeTitle": "Mga paalala",
+    "noticeTitle": "Mga gagawin",
     "noticeTest": "Subukan ang notification",
     "noticeSecurityBody": "May pagbabago sa seguridad ng account na kailangan mong suriin.",
     "noticeActionBody": "May item na kailangan mong asikasuhin.",
@@ -159,7 +159,7 @@ export const notificationCatalogs: Record<Locale, Record<NoticeLabel, string>> =
     "noticeUpdatesBody": "Buksan ang dMsg para tingnan ang mga bagong aktibidad."
   },
   "ms": {
-    "noticeTitle": "Peringatan",
+    "noticeTitle": "Perlu tindakan",
     "noticeTest": "Uji pemberitahuan",
     "noticeSecurityBody": "Perubahan keselamatan akaun memerlukan semakan anda.",
     "noticeActionBody": "Ada perkara yang perlu anda uruskan.",
@@ -168,7 +168,7 @@ export const notificationCatalogs: Record<Locale, Record<NoticeLabel, string>> =
     "noticeUpdatesBody": "Buka dMsg untuk menyemak aktiviti terkini."
   },
   "hi": {
-    "noticeTitle": "रिमाइंडर",
+    "noticeTitle": "करने वाले काम",
     "noticeTest": "सूचना का परीक्षण",
     "noticeSecurityBody": "खाते की सुरक्षा में हुए बदलाव की समीक्षा करें।",
     "noticeActionBody": "एक काम पर आपको ध्यान देना है।",
@@ -177,7 +177,7 @@ export const notificationCatalogs: Record<Locale, Record<NoticeLabel, string>> =
     "noticeUpdatesBody": "हाल की गतिविधियाँ देखने के लिए dMsg खोलें।"
   },
   "bn": {
-    "noticeTitle": "রিমাইন্ডার",
+    "noticeTitle": "করণীয়",
     "noticeTest": "বিজ্ঞপ্তি পরীক্ষা করুন",
     "noticeSecurityBody": "অ্যাকাউন্টের নিরাপত্তায় একটি পরিবর্তন পর্যালোচনা করুন।",
     "noticeActionBody": "একটি বিষয়ে আপনার পদক্ষেপ প্রয়োজন।",
@@ -186,7 +186,7 @@ export const notificationCatalogs: Record<Locale, Record<NoticeLabel, string>> =
     "noticeUpdatesBody": "সাম্প্রতিক কার্যকলাপ দেখতে dMsg খুলুন।"
   },
   "ur": {
-    "noticeTitle": "یاد دہانیاں",
+    "noticeTitle": "کرنے کے کام",
     "noticeTest": "آزمائشی اطلاع",
     "noticeSecurityBody": "اکاؤنٹ کی حفاظت میں ایک تبدیلی کا جائزہ لیں۔",
     "noticeActionBody": "ایک معاملے میں آپ کی کارروائی درکار ہے۔",
@@ -195,7 +195,7 @@ export const notificationCatalogs: Record<Locale, Record<NoticeLabel, string>> =
     "noticeUpdatesBody": "حالیہ سرگرمی دیکھنے کے لیے dMsg کھولیں۔"
   },
   "pl": {
-    "noticeTitle": "Przypomnienia",
+    "noticeTitle": "Do zrobienia",
     "noticeTest": "Test powiadomienia",
     "noticeSecurityBody": "Zmiana bezpieczeństwa konta wymaga sprawdzenia.",
     "noticeActionBody": "Jest sprawa wymagająca Twojego działania.",
@@ -204,7 +204,7 @@ export const notificationCatalogs: Record<Locale, Record<NoticeLabel, string>> =
     "noticeUpdatesBody": "Otwórz dMsg, aby sprawdzić ostatnią aktywność."
   },
   "nl": {
-    "noticeTitle": "Herinneringen",
+    "noticeTitle": "Te doen",
     "noticeTest": "Testmelding",
     "noticeSecurityBody": "Een beveiligingswijziging van je account moet worden gecontroleerd.",
     "noticeActionBody": "Er is een item dat je aandacht nodig heeft.",

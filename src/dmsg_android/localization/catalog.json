@@ -1176,10 +1176,6 @@
     "zh-Hans": "审批",
     "ios": "Approvals"
   },
-  "text_approvals_and_tasks_9ea7041": {
-    "en": "Approvals and tasks",
-    "zh-Hans": "审批与任务"
-  },
   "text_approvals_d0130a6": {
     "en": "Approvals",
     "zh-Hans": "审批中心",
@@ -4432,15 +4428,9 @@
     "zh-Hans": "需要重新核对",
     "ios": "Needs a fresh review"
   },
-  "text_needs_action_0368a31": {
-    "en": "Needs action",
-    "zh-Hans": "待处理",
-    "ios": "dmsg.noticeNeedsAction"
-  },
   "text_needs_attention_f50f34d": {
     "en": "Needs attention",
-    "zh-Hans": "需要处理",
-    "ios": "dmsg.noticeNeedsAction"
+    "zh-Hans": "需要处理"
   },
   "text_new_426a93d": {
     "en": "New",
@@ -5718,11 +5708,6 @@
     "zh-Hans": "提醒已不可用",
     "ios": "Reminder unavailable"
   },
-  "text_reminders_e43c7b0": {
-    "en": "Reminders",
-    "zh-Hans": "提醒中心",
-    "ios": "dmsg.noticeTitle"
-  },
   "text_reminders_never_extend_a_request_s_deadline_b7b27e2": {
     "en": "Reminders never extend a request's deadline.",
     "zh-Hans": "稍后提醒不会延长请求的有效期限。"
@@ -6857,10 +6842,6 @@
   "text_service_deletion_status_16da4e6": {
     "en": "Service deletion status",
     "zh-Hans": "服务删除状态"
-  },
-  "text_service_updates_d5010aa": {
-    "en": "Service updates",
-    "zh-Hans": "服务事项"
   },
   "text_session_code_78cc2a3": {
     "en": "Session code",

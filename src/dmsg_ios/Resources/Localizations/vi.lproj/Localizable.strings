@@ -2394,8 +2394,6 @@
 	<string>Thẻ thanh toán</string>
 	<key>Payments</key>
 	<string>Thanh toán</string>
-	<key>Pending</key>
-	<string>Đang chờ</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -4374,8 +4372,6 @@
 	<string>Tắt</string>
 	<key>dmsg.noticeClear</key>
 	<string>Xóa nhắc nhở đã hoàn tất</string>
-	<key>dmsg.noticeDetail</key>
-	<string>Việc cần xử lý và cập nhật gần đây</string>
 	<key>dmsg.noticeEmpty</key>
 	<string>Không có nhắc nhở</string>
 	<key>dmsg.noticeEnable</key>
@@ -4408,8 +4404,6 @@
 	<string>Bạn có tin nhắn mới.</string>
 	<key>dmsg.noticeMessages</key>
 	<string>Tin nhắn</string>
-	<key>dmsg.noticeNeedsAction</key>
-	<string>Cần xử lý</string>
 	<key>dmsg.noticePause15</key>
 	<string>Tạm dừng 15 phút</string>
 	<key>dmsg.noticePauseHour</key>
@@ -4441,7 +4435,7 @@
 	<key>dmsg.noticeServiceBody</key>
 	<string>Có dịch vụ cần bạn chú ý.</string>
 	<key>dmsg.noticeServices</key>
-	<string>Dịch vụ</string>
+	<string>Đồng bộ và tư cách thành viên</string>
 	<key>dmsg.noticeSettings</key>
 	<string>Thông báo</string>
 	<key>dmsg.noticeSetupBody</key>
@@ -4463,7 +4457,9 @@
 	<key>dmsg.noticeTestSent</key>
 	<string>Đã gửi thông báo thử đến hệ thống</string>
 	<key>dmsg.noticeTitle</key>
-	<string>Nhắc nhở</string>
+	<string>Việc cần làm</string>
+	<key>dmsg.noticeUnsnooze</key>
+	<string>Hủy nhắc sau</string>
 	<key>dmsg.noticeUnsupported</key>
 	<string>Không khả dụng trên hệ thống này</string>
 	<key>dmsg.noticeUntil</key>

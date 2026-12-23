@@ -2394,8 +2394,6 @@
 	<string>Платёжная карта</string>
 	<key>Payments</key>
 	<string>Платежи</string>
-	<key>Pending</key>
-	<string>Ожидают</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -4374,8 +4372,6 @@
 	<string>Выключено</string>
 	<key>dmsg.noticeClear</key>
 	<string>Очистить завершённые напоминания</string>
-	<key>dmsg.noticeDetail</key>
-	<string>Ожидающие действия и последние события</string>
 	<key>dmsg.noticeEmpty</key>
 	<string>Нет напоминаний</string>
 	<key>dmsg.noticeEnable</key>
@@ -4408,8 +4404,6 @@
 	<string>У вас новые сообщения.</string>
 	<key>dmsg.noticeMessages</key>
 	<string>Сообщения</string>
-	<key>dmsg.noticeNeedsAction</key>
-	<string>Требует действий</string>
 	<key>dmsg.noticePause15</key>
 	<string>Пауза на 15 минут</string>
 	<key>dmsg.noticePauseHour</key>
@@ -4441,7 +4435,7 @@
 	<key>dmsg.noticeServiceBody</key>
 	<string>Сервис требует вашего внимания.</string>
 	<key>dmsg.noticeServices</key>
-	<string>Сервисы</string>
+	<string>Синхронизация и подписка</string>
 	<key>dmsg.noticeSettings</key>
 	<string>Уведомления</string>
 	<key>dmsg.noticeSetupBody</key>
@@ -4463,7 +4457,9 @@
 	<key>dmsg.noticeTestSent</key>
 	<string>Тестовое уведомление передано системе</string>
 	<key>dmsg.noticeTitle</key>
-	<string>Напоминания</string>
+	<string>Требуют действий</string>
+	<key>dmsg.noticeUnsnooze</key>
+	<string>Отменить отложенное напоминание</string>
 	<key>dmsg.noticeUnsupported</key>
 	<string>Недоступно в этой системе</string>
 	<key>dmsg.noticeUntil</key>

@@ -708,7 +708,6 @@
     <string name="text_approval_role_f6186e1" formatted="false">"دور الموافقة"</string>
     <string name="text_approval_thresholds_002a730" formatted="false">"حدود الموافقة"</string>
     <string name="text_approvals_1b5e94c" formatted="false">"الموافقات"</string>
-    <string name="text_approvals_and_tasks_9ea7041" formatted="false">"الموافقات والمهام"</string>
     <string name="text_approvals_d0130a6" formatted="false">"الموافقات"</string>
     <string name="text_approve_8d032fb" formatted="false">"موافقة"</string>
     <string name="text_approve_a_binding_request_91c89d0" formatted="false">"الموافقة على طلب ربط"</string>
@@ -1441,7 +1440,6 @@
     <string name="text_native_addresses_8199a08" formatted="false">"العناوين الأصلية"</string>
     <string name="text_native_taproot_key_741b323" formatted="false">"مفتاح Taproot الأصلي"</string>
     <string name="text_needs_a_fresh_review_495fb48" formatted="false">"يحتاج إلى مراجعة جديدة"</string>
-    <string name="text_needs_action_0368a31" formatted="false">"يتطلب إجراءً"</string>
     <string name="text_needs_attention_f50f34d" formatted="false">"يتطلب إجراءً"</string>
     <string name="text_new_426a93d" formatted="false">"جديد"</string>
     <string name="text_new_address_d88a217" formatted="false">"العنوان الجديد"</string>
@@ -1728,7 +1726,6 @@
     <string name="text_remind_after_ee1bbf6" formatted="false">"التذكير بعد · "</string>
     <string name="text_remind_later_e978e2b" formatted="false">"ذكّرني لاحقًا"</string>
     <string name="text_reminder_unavailable_81a7dfd" formatted="false">"التذكير غير متاح"</string>
-    <string name="text_reminders_e43c7b0" formatted="false">"التذكيرات"</string>
     <string name="text_reminders_never_extend_a_request_s_deadline_b7b27e2" formatted="false">"لا تمدّد التذكيرات الموعد النهائي للطلب أبدًا."</string>
     <string name="text_remove_78190c6" formatted="false">"إزالة"</string>
     <string name="text_remove_at_most_four_bindings_in_each_approval_wallet_membership_i_55fccbb" formatted="false">"أزل أربع روابط كحد أقصى في كل موافقة. تبقى عضوية المحفظة."</string>
@@ -1985,7 +1982,6 @@
     <string name="text_separate_with_commas_up_to_20_tags_11cf2a5" formatted="false">"افصل بفواصل. حتى 20 وسمًا."</string>
     <string name="text_server_9770cd5" formatted="false">"خادم"</string>
     <string name="text_service_deletion_status_16da4e6" formatted="false">"حالة حذف الخدمة"</string>
-    <string name="text_service_updates_d5010aa" formatted="false">"تحديثات الخدمة"</string>
     <string name="text_session_code_78cc2a3" formatted="false">"رمز الجلسة"</string>
     <string name="text_set_a_screen_lock_in_android_settings_to_use_hardware_authenticat_2b8c0bc" formatted="false">"اضبط قفل شاشة في إعدادات Android لاستخدام المصادقة العتادية."</string>
     <string name="text_set_aside_and_start_a_new_device_1e89498" formatted="false">"الوضع جانبًا والبدء بجهاز جديد"</string>

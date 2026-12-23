@@ -1430,6 +1430,21 @@ function scheduleNotices() {
   }, 50)
 }
 
+/** The tray counts the open account, like the bell; the badge follows the owner's preference. */
+function showCounts(counts: NoticeStatus | undefined, account: string | undefined, state: string) {
+  if (!counts) return
+  const actionable = counts.accounts.find((entry) => entry.account === account)?.counts.actionable ?? 0
+  if (waiting !== actionable) {
+    waiting = actionable
+    updateTray(state)
+  }
+  const badge = Math.max(0, Math.min(2_147_483_647, counts.badge || 0))
+  app.setBadgeCount(badge)
+  // The daemon applies the badge preference. Pending verification alone is
+  // not unread work and must not turn a zero count back into a Dock dot.
+  if (process.platform === 'darwin') app.dock?.setBadge(badge > 99 ? '99+' : badge ? String(badge) : '')
+}
+
 /** One serialized native consumer; no renderer can call next/result/context. */
 const refreshNotices = single(async () => {
   if (!daemon.connected || quitting) return
@@ -1463,20 +1478,8 @@ const refreshNotices = single(async () => {
         await daemon.call('notifications/migrate', { plans })
       } catch { console.warn('Notification reminder migration is pending') }
     }
-    const [preferences, counts] = await Promise.all([
-      daemon.call('notifications/settings') as Promise<NoticePreferences>,
-      daemon.call('notifications/status') as Promise<NoticeStatus>
-    ])
-    if (epoch !== noticeEpoch || !preferences.global || !counts.counts || !status.session) return
-    if (waiting !== counts.counts.actionable) {
-      waiting = counts.counts.actionable
-      updateTray(state)
-    }
-    const badge = Math.max(0, Math.min(2_147_483_647, counts.badge || 0))
-    app.setBadgeCount(badge)
-    // The daemon applies the badge preference. Pending verification alone is
-    // not unread work and must not turn a zero count back into a Dock dot.
-    if (process.platform === 'darwin') app.dock?.setBadge(badge > 99 ? '99+' : badge ? String(badge) : '')
+    const preferences = await daemon.call('notifications/settings') as NoticePreferences
+    if (epoch !== noticeEpoch || !preferences.global || !status.session) return
     const foreground = noticeForeground()
     const focusedWindow = foreground ? [main, approval].find((window) => window && !window.isDestroyed() && window.isFocused() && window.isVisible()) : undefined
     const activeEntry = focusedWindow ? noticeActive.get(focusedWindow.webContents.id) : undefined
@@ -1488,11 +1491,12 @@ const refreshNotices = single(async () => {
       quiet_until: quietUntil(preferences.global, Date.now()), can_update: false, remote_owner: false
     } })
     if (epoch !== noticeEpoch) return
+    // The core has already recorded this batch, so it is always carried out:
+    // `present` looks at the current focus, and a later change reads again.
     const batch = await daemon.call('notifications/next', { restore: !noticeHistoryLoaded }) as NoticeBatch
-    if (epoch !== noticeEpoch) return
+    showCounts(batch.status, status.account, state)
     if (!noticeHistoryLoaded) {
       const history = !testMode && process.platform === 'darwin' && Notification.isSupported() ? await Notification.getHistory().catch(() => []) : []
-      if (epoch !== noticeEpoch) return
       nativeNotices.restore(history, batch.history ?? [])
       noticeHistoryLoaded = true
       if (noticeActivation) {
@@ -1753,7 +1757,8 @@ daemon.on('event', (event: DaemonEvent) => {
   if (event.type === 'session/changed' || event.type === 'resync') cancelImport()
   if (event.type === 'session/changed') { cancelAllPreviews(); dropSystemCopies(); void updates.sessionChanged() }
   broadcast('dmsg:event', event)
-  if (['notifications/changed', 'session/changed', 'resync', 'sync/changed', 'sync/finished'].includes(event.type)) {
+  // Sync projects its own notifications, and the daemon announces those.
+  if (['notifications/changed', 'session/changed', 'resync'].includes(event.type)) {
     noticeEpoch++
     if (event.type === 'session/changed' || event.type === 'resync') noticeActive.clear()
     void refreshNotices()

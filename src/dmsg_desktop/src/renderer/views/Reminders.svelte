@@ -69,8 +69,10 @@
   }
   const reload = single(async () => load())
 
-  // What this device still has to send, beside what others wait for.
+  // What this device could not send without the person, beside what others wait for.
   let pending = $state<PendingRow[]>([])
+  // What retries by itself stays with its mail or conversation.
+  const waiting = $derived(pending.filter((row) => row.attention))
   const loadPending = single(async () => {
     const session = status?.session
     if (status?.state !== 'unlocked' || !status.draft_checkpoints) { pending = []; return }
@@ -128,10 +130,8 @@
     untrack(() => void continueOpening())
   })
 
-  async function snooze(until: number) {
-    if (!laterItem) return
+  async function snooze(item: NoticeItem, until: number | null) {
     busy = true
-    const item = laterItem
     try {
       await call('notifications/snooze', { account: item.account, id: item.id, version: item.version, until })
       if (alive) { later = false; await reload() }
@@ -156,12 +156,11 @@
         {#if opening}<p role="status" class="text-muted">{t('loading')}</p>
         {:else}<div><button class={buttonClass('primary')} onclick={continueOpening} data-testid="reminders-retry">{t('retry')}</button></div>{/if}
       {/if}
-      <div><button class={buttonClass('ghost')} onclick={() => go('/reminders')} data-testid="reminders-back">{t('reminderBack')}</button></div>
+      <div><button class={buttonClass('ghost')} onclick={() => go('/reminders')} data-testid="reminders-back">{t('back')}</button></div>
     </section>
   {:else}
     <div class="grid gap-4">
       <div class="flex flex-wrap items-center gap-2">
-        <span class="text-callout font-medium text-muted">{t('noticeNeedsAction')}</span>
         <span class="min-w-0 flex-1"></span>
         <button class={iconButtonClass()} title={t('refresh')} aria-label={t('refresh')} disabled={loading || busy} onclick={() => reload()}><Icon name="sync-now" /></button>
         <button class={buttonClass('ghost', 'sm')} onclick={() => go('/settings/notifications')} data-testid="reminders-settings">{t('noticeSettings')}</button>
@@ -169,12 +168,7 @@
       {#if error}<Notice failure={error} tone="danger">{error}</Notice><div><button class={buttonClass('secondary','sm')} disabled={loading || busy} onclick={() => reload()}>{t('retry')}</button></div>{/if}
       {#if step}<Notice icon="lock">{t('reminderUnlockHint')}{#snippet action()}<button class={buttonClass('secondary','sm')} disabled={$unlocking} onclick={step.run}>{t(step.label)}</button>{/snippet}</Notice>{/if}
       {#if counts?.unverified}<div class="flex flex-wrap items-center gap-2 text-callout text-muted" role="status" data-testid="reminders-unverified"><span>{t('noticeVerifyHint')}</span></div>{/if}
-      {#if pending.length}
-        <section class="grid gap-2" aria-labelledby="pending-title" data-testid="pending-work">
-          <h2 id="pending-title" class="text-callout font-medium text-muted">{t('pendingWork')}</h2>
-          <PendingRows rows={pending} session={status.session} onChanged={loadPending} onFailed={cause => { if (alive) error = errorText(cause) }} {go} />
-        </section>
-      {/if}
+      {#if items.length || !waiting.length}
       <ul class="divide-y divide-line" data-testid="reminders-list">
         {#each items as item (item.id)}
           <li class="flex items-start gap-1 rounded-lg pe-1 transition-colors duration-100 hover:bg-wash" data-testid="reminder-item">
@@ -184,14 +178,21 @@
               <DropdownMenu.Portal><DropdownMenu.Content class={menuContentClass}>
                 <DropdownMenu.Item class={menuItemClass} disabled={busy} onSelect={() => open(item)}>{t('open')}</DropdownMenu.Item>
                 {#if item.open}<DropdownMenu.Item class={menuItemClass} disabled={busy} onSelect={() => { laterItem = item; laterNow = Date.now(); later = true }}>{t('noticeLater')}</DropdownMenu.Item>{/if}
+                {#if item.snoozed_until}<DropdownMenu.Item class={menuItemClass} disabled={busy} onSelect={() => snooze(item, null)} data-testid="reminder-unsnooze">{t('noticeUnsnooze')}</DropdownMenu.Item>{/if}
               </DropdownMenu.Content></DropdownMenu.Portal>
             </DropdownMenu.Root>
           </li>
         {:else}
           {#if error}{:else if loading}<Placeholder testid="reminders-loading" />
-          {:else if !pending.length}<li role="status"><Empty icon="bell" title={t('reminderEmptyActions')} /></li>{/if}
+          {:else}<li role="status"><Empty icon="bell" title={t('reminderEmptyActions')} /></li>{/if}
         {/each}
       </ul>
+      {/if}
+      {#if waiting.length}
+        <section class="grid gap-2" aria-label={t('pendingWork')} data-testid="pending-work">
+          <PendingRows rows={waiting} session={status.session} onChanged={loadPending} onFailed={cause => { if (alive) error = errorText(cause) }} {go} />
+        </section>
+      {/if}
       {#if cursor}<div><button class={buttonClass('secondary','sm')} disabled={loading || busy} onclick={() => load(true)}>{t('more')}</button></div>{/if}
       <NoticeSetup {status} {go} />
     </div>
@@ -205,7 +206,7 @@
       {#each [{ label: t('noticePause15'), until: laterNow + 900_000 }, { label: t('noticePauseHour'), until: laterNow + 3_600_000 }, { label: t('noticePauseTomorrow'), until: tomorrowMorning(laterNow, quietZone || Intl.DateTimeFormat().resolvedOptions().timeZone) }] as choice}
         {@const late = laterItem.deadline !== null && choice.until >= laterItem.deadline}
         <div>
-          <button class={buttonClass('secondary', 'sm')} disabled={busy || late} onclick={() => snooze(choice.until)}>{choice.label}</button>
+          <button class={buttonClass('secondary', 'sm')} disabled={busy || late} onclick={() => snooze(laterItem!, choice.until)}>{choice.label}</button>
           {#if late}<p class="mt-1 text-callout text-muted">{t('noticeLate')}</p>{/if}
         </div>
       {/each}

@@ -1,25 +1,21 @@
 <script lang="ts">
-  import { visibleName } from '../channels/names.svelte'
   import Icon from '../../components/Icon.svelte'
-  import { cn } from '../../components/ui'
   import { t } from '../../i18n/index.svelte'
   import { ago, when } from '../../rpc'
   import type { NoticeItem } from '../../../shared/notifications'
-  import { category, icons, noticeBody, noticeTitle, type NoticeNames } from './notice'
+  import { deadlineLabel, noticeDetail, noticeIcon, noticeTitle, type NoticeNames } from './notice'
 
-  let { item, names, compact = false }: { item: NoticeItem; names: NoticeNames; compact?: boolean } = $props()
+  let { item, names }: { item: NoticeItem; names: NoticeNames } = $props()
+  const detail = $derived(noticeDetail(item))
 </script>
 
-<Icon name={item.target.kind === 'service' ? 'bell' : icons[category(item)]} class="mt-0.5 shrink-0 text-muted" />
+<Icon name={noticeIcon(item)} class="mt-0.5 shrink-0 text-muted" />
 <span class="grid min-w-0 flex-1 gap-1">
-  <span class={cn('flex items-start gap-2 font-medium text-ink [overflow-wrap:anywhere]', compact ? 'text-body' : 'text-body')}>
-    <span {@attach visibleName(item.target.kind === 'inbox' && item.target.id ? names.letters.get(item.target.id) : undefined)} class="min-w-0 flex-1">{noticeTitle(item, names)}</span>
+  <span class="flex items-baseline gap-2">
+    <span class="min-w-0 flex-1 text-body font-medium text-ink [overflow-wrap:anywhere]">{noticeTitle(item, names)}</span>
+    <time class="shrink-0 text-callout text-muted" datetime={new Date(item.updated_at).toISOString()} title={when(item.updated_at)}>{ago(item.updated_at)}</time>
   </span>
-  <span class="text-callout leading-normal text-muted [overflow-wrap:anywhere]">{noticeBody(item)}</span>
-  <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-callout text-muted">
-    <time datetime={new Date(item.updated_at).toISOString()} title={when(item.updated_at)}>{ago(item.updated_at)}</time>
-    {#if item.open}<span>{t('noticeNeedsAction')}</span>{/if}
-  </span>
-  {#if item.open && item.deadline}<span class="text-callout text-muted">{t('validUntil')} {when(item.deadline)}</span>{/if}
-  {#if item.snoozed_until}<span class="text-callout text-muted">{t('noticeLater')} · {when(item.snoozed_until)}</span>{/if}
+  {#if detail}<span class="text-callout leading-normal text-muted [overflow-wrap:anywhere]">{detail}</span>{/if}
+  {#if item.deadline}<span class="text-callout text-ink" data-testid="reminder-deadline">{t(deadlineLabel(item))} · {when(item.deadline)}</span>{/if}
+  {#if item.snoozed_until}<span class="text-callout text-muted" data-testid="reminder-snoozed">{t('noticeLater')} · {when(item.snoozed_until)}</span>{/if}
 </span>

@@ -75,7 +75,7 @@ fun parseNoticeStatus(value: JsonElement) = value.objectValue().let { row ->
 fun canonicalNoticeVersion(text: String): ULong = text.toULongOrNull()?.takeIf { it.toString() == text } ?: error("INTEGRITY_FAILED")
 private fun noticeHash(text: String?) = text != null && text.length == 64 && text.all { it in '0'..'9' || it in 'a'..'f' }
 data class NoticeTarget(val kind: String, val id: String?, val wallet: String? = null) {
-    val category get() = when (kind) { "recovery" -> "security"; "approval", "task", "wallet" -> "action"; "plan", "service" -> "service"; "summary" -> id!!; else -> "message" }
+    val category get() = when (kind) { "recovery" -> "security"; "approval", "wallet" -> "action"; "task", "plan", "service" -> "service"; "summary" -> id!!; else -> "message" }
     fun json() = buildJsonObject {
         put("kind", kind)
         put("id", if (kind == "wallet") buildJsonObject { put("wallet", wallet); put("proposal", id) } else id?.let(::JsonPrimitive) ?: JsonNull)
@@ -99,18 +99,7 @@ fun parseNoticeTarget(value: JsonElement): NoticeTarget {
     }) { "INTEGRITY_FAILED" }
     return NoticeTarget(kind, id)
 }
-private const val PLAN_ACTIONABLE_MS = 86_400_000uL
-data class ReminderItem(val id: String, val account: String, val target: NoticeTarget, val version: ULong, val syncSeq: ULong, val hintId: String?, val open: Boolean, val unread: ULong?, val unverified: Boolean, val updatedAt: ULong, val deadline: ULong?, val snoozedUntil: ULong?) {
-    fun isActionable(nowMs: ULong = System.currentTimeMillis().toULong()): Boolean {
-        if (!open) return false
-        return when (target.kind) {
-            "recovery", "approval", "wallet", "task", "service" -> true
-            "plan" -> deadline != null && deadline <= if (ULong.MAX_VALUE - nowMs < PLAN_ACTIONABLE_MS) ULong.MAX_VALUE else nowMs + PLAN_ACTIONABLE_MS
-            "summary" -> target.id == "security" || target.id == "action"
-            else -> false
-        }
-    }
-}
+data class ReminderItem(val id: String, val account: String, val target: NoticeTarget, val version: ULong, val syncSeq: ULong, val hintId: String?, val open: Boolean, val unread: ULong?, val unverified: Boolean, val updatedAt: ULong, val deadline: ULong?, val snoozedUntil: ULong?)
 fun parseReminder(value: JsonElement) = value.objectValue().let {
     val id = it.required("id"); val version = canonicalNoticeVersion(it.required("version"))
     val target = parseNoticeTarget(it["target"]!!)

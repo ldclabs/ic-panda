@@ -7,7 +7,8 @@ struct RemindersView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var items: [ReminderItem] = []
-    /// What this device still has to send, beside what others wait for.
+    /// What this device could not send without the person. What retries by itself
+    /// stays with its mail or conversation.
     @State private var pending: [PendingItem] = []
     @State private var next: UInt32?
     @State private var loading = false
@@ -61,7 +62,7 @@ struct RemindersView: View {
                                 destination = ReminderDestination(account: item.account, target: item.target, item: item)
                             }
                         } label: {
-                            ReminderRow(item: item)
+                            ReminderRow(item: item, title: title(item))
                         }.buttonStyle(.plain).compactObjectRow().accessibilityIdentifier("reminders.item")
                             .swipeActions { itemActions(item) }
                             .contextMenu { itemActions(item) }
@@ -73,12 +74,10 @@ struct RemindersView: View {
                         }.listRowBackground(Color.clear)
                     }
                     if next != nil { LoadMoreRow(working: loading, trigger: items.count) { await load(more: true) } }
-                } header: {
-                    Text(NoticeCopy.text("noticeNeedsAction"))
                 }
             }
             if !pending.isEmpty {
-                Section("Pending") {
+                Section {
                     ForEach(pending) { row in
                         PendingWorkRow(item: row, changed: { await loadPending() }, open: { openPending(row) })
                     }
@@ -115,13 +114,34 @@ struct RemindersView: View {
 
     @ViewBuilder private func itemActions(_ item: ReminderItem) -> some View {
         if item.open {
+            if item.snoozedUntil != nil {
+                Button(NoticeCopy.text("noticeUnsnooze")) { Task { await cancelLater(item) } }
+            }
             Button(NoticeCopy.text("noticeLater")) { snoozing = item }.tint(Theme.forest)
         }
     }
 
+    /// A request by its own name, once this device has read it.
+    private func title(_ item: ReminderItem) -> String {
+        if case .approval(let id) = item.target, let request = model.approvals.first(where: { $0.id == id }) { return approvalTitle(request.type) }
+        return item.title
+    }
+
+    private func unnamed(_ item: ReminderItem) -> Bool {
+        if case .approval(let id) = item.target { return !model.approvals.contains { $0.id == id } }
+        return false
+    }
+
+    private func cancelLater(_ item: ReminderItem) async {
+        do {
+            try await model.engine?.notificationSnooze(selected: item.account, id: item.id, expectedVersion: item.version, until: nil)
+            await model.notifications.refresh(model, receive: true); await load()
+        } catch { model.report(error) }
+    }
+
     private func loadPending() async {
         let current = scope
-        let rows = (try? await model.pendingWork()) ?? []
+        let rows = ((try? await model.pendingWork()) ?? []).filter(\.attention)
         if scope == current && !Task.isCancelled { pending = rows }
     }
 
@@ -139,8 +159,7 @@ struct RemindersView: View {
         loading = true; failed = false
         defer { if request == token { loading = false } }
         if model.uiTesting {
-            let now = NotificationTime.now
-            items = model.notifications.fixtureItems.filter { $0.account == selected && $0.isActionable(at: now) }
+            items = model.notifications.fixtureItems.filter { $0.account == selected }
             next = nil
             return
         }
@@ -155,40 +174,36 @@ struct RemindersView: View {
                 items = page.items
             }
             next = page.next
+            if items.contains(where: unnamed) { await model.loadApprovals() }
         } catch { if scope == current && request == token && !Task.isCancelled { failed = true } }
     }
 }
 
 private struct ReminderRow: View {
     let item: ReminderItem
+    let title: String
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             if !typeSize.isAccessibilitySize { ObjectIcon(name: item.target.symbol) }
             VStack(alignment: .leading, spacing: 5) {
-                Text(item.title).font(.headline).foregroundStyle(.primary)
+                Text(title).font(.headline).foregroundStyle(.primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Text(item.body)
-                    .font(.subheadline).foregroundStyle(.secondary).lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) { metadata }
-                    VStack(alignment: .leading, spacing: 4) { metadata }
-                }.font(.footnote).foregroundStyle(.secondary)
-                if let deadline = item.deadline, item.open {
-                    Text("Due \(ConversationTimeline.date(deadline).formatted(date: .abbreviated, time: .shortened))")
-                        .font(.footnote).foregroundStyle(.primary)
+                if let detail = item.detail {
+                    Text(detail).font(.subheadline).foregroundStyle(.secondary).lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                 }
+                if let deadline = item.deadlineText { Text(deadline).font(.footnote).foregroundStyle(.primary) }
+                if let until = item.snoozedUntil {
+                    Text(verbatim: NoticeCopy.text("noticeLater") + " · " + ConversationTimeline.date(until).formatted(date: .abbreviated, time: .shortened))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                Text(verbatim: listDateText(ConversationTimeline.date(item.updatedAt))).font(.footnote).foregroundStyle(.secondary)
             }
             if !typeSize.isAccessibilitySize {
                 Image(systemName: "chevron.forward").font(.footnote).foregroundStyle(.tertiary).padding(.top, 12).accessibilityHidden(true)
             }
         }.padding(.vertical, 6).contentShape(Rectangle()).accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder private var metadata: some View {
-        Text(verbatim: listDateText(ConversationTimeline.date(item.updatedAt)))
-        if item.open { Text(NoticeCopy.text("noticeNeedsAction")) }
     }
 }
 

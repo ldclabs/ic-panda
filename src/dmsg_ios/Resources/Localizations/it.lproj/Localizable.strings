@@ -2394,8 +2394,6 @@
 	<string>Carta di pagamento</string>
 	<key>Payments</key>
 	<string>Pagamenti</string>
-	<key>Pending</key>
-	<string>In sospeso</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -4374,8 +4372,6 @@
 	<string>Disattivato</string>
 	<key>dmsg.noticeClear</key>
 	<string>Cancella i promemoria conclusi</string>
-	<key>dmsg.noticeDetail</key>
-	<string>Azioni in attesa e aggiornamenti recenti</string>
 	<key>dmsg.noticeEmpty</key>
 	<string>Nessun promemoria</string>
 	<key>dmsg.noticeEnable</key>
@@ -4408,8 +4404,6 @@
 	<string>Hai nuovi messaggi.</string>
 	<key>dmsg.noticeMessages</key>
 	<string>Messaggi</string>
-	<key>dmsg.noticeNeedsAction</key>
-	<string>Da gestire</string>
 	<key>dmsg.noticePause15</key>
 	<string>Pausa di 15 minuti</string>
 	<key>dmsg.noticePauseHour</key>
@@ -4441,7 +4435,7 @@
 	<key>dmsg.noticeServiceBody</key>
 	<string>Un servizio richiede la tua attenzione.</string>
 	<key>dmsg.noticeServices</key>
-	<string>Servizi</string>
+	<string>Sincronizzazione e abbonamento</string>
 	<key>dmsg.noticeSettings</key>
 	<string>Notifiche</string>
 	<key>dmsg.noticeSetupBody</key>
@@ -4463,7 +4457,9 @@
 	<key>dmsg.noticeTestSent</key>
 	<string>Notifica di prova inviata al sistema</string>
 	<key>dmsg.noticeTitle</key>
-	<string>Promemoria</string>
+	<string>Da fare</string>
+	<key>dmsg.noticeUnsnooze</key>
+	<string>Annulla il promemoria successivo</string>
 	<key>dmsg.noticeUnsupported</key>
 	<string>Non disponibile su questo sistema</string>
 	<key>dmsg.noticeUntil</key>

@@ -2394,8 +2394,6 @@
 	<string>Betaalkaart</string>
 	<key>Payments</key>
 	<string>Betalingen</string>
-	<key>Pending</key>
-	<string>In behandeling</string>
 	<key>Pending DNS</key>
 	<string>Pending DNS</string>
 	<key>Pending acceptance</key>
@@ -4374,8 +4372,6 @@
 	<string>Uit</string>
 	<key>dmsg.noticeClear</key>
 	<string>Afgeronde herinneringen wissen</string>
-	<key>dmsg.noticeDetail</key>
-	<string>Openstaande acties en recente updates</string>
 	<key>dmsg.noticeEmpty</key>
 	<string>Geen herinneringen</string>
 	<key>dmsg.noticeEnable</key>
@@ -4408,8 +4404,6 @@
 	<string>Je hebt nieuwe berichten.</string>
 	<key>dmsg.noticeMessages</key>
 	<string>Berichten</string>
-	<key>dmsg.noticeNeedsAction</key>
-	<string>Actie vereist</string>
 	<key>dmsg.noticePause15</key>
 	<string>15 minuten pauzeren</string>
 	<key>dmsg.noticePauseHour</key>
@@ -4441,7 +4435,7 @@
 	<key>dmsg.noticeServiceBody</key>
 	<string>Een dienst heeft je aandacht nodig.</string>
 	<key>dmsg.noticeServices</key>
-	<string>Diensten</string>
+	<string>Synchronisatie en lidmaatschap</string>
 	<key>dmsg.noticeSettings</key>
 	<string>Meldingen</string>
 	<key>dmsg.noticeSetupBody</key>
@@ -4463,7 +4457,9 @@
 	<key>dmsg.noticeTestSent</key>
 	<string>Testmelding aan het systeem doorgegeven</string>
 	<key>dmsg.noticeTitle</key>
-	<string>Herinneringen</string>
+	<string>Te doen</string>
+	<key>dmsg.noticeUnsnooze</key>
+	<string>Latere herinnering annuleren</string>
 	<key>dmsg.noticeUnsupported</key>
 	<string>Niet beschikbaar op dit systeem</string>
 	<key>dmsg.noticeUntil</key>

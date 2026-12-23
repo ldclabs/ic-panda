@@ -27,6 +27,7 @@ fn bg_context(now: u64) -> Context {
         quiet_until: None,
         can_update: false,
         remote_owner: false,
+        withheld: Vec::new(),
         unlocked_account: None,
     }
 }
@@ -543,8 +544,8 @@ fn notifications_snooze_recovery_phases_and_retry_bounds() {
     upsert(&store, recovery.clone()).unwrap();
 
     // Reject snooze past business deadline.
-    assert!(snooze(&store, &recovery.id, 1, 2 * 86_400_000, 1_000).is_err());
-    snooze(&store, &recovery.id, 1, 900_000, 1_000).unwrap();
+    assert!(snooze(&store, &recovery.id, 1, Some(2 * 86_400_000), 1_000).is_err());
+    snooze(&store, &recovery.id, 1, Some(900_000), 1_000).unwrap();
     assert!(
         next(&store, &mut runtime, &bg_context(899_999), |_| Ok(()))
             .unwrap()
@@ -704,4 +705,285 @@ fn notifications_remote_active_tracks_open_unread_muted_snoozed_and_disabled() {
 
     pref.categories.get_mut(&Category::Message).unwrap().enabled = false;
     assert!(!remote_active(&email, &pref, &runtime, now));
+}
+
+/// One opted-in account with an unread channel that is ready to alert.
+fn unread_channel(store: &Store, id: &str, version: u64, now: u64) -> Item {
+    let mut item = Item::new(
+        "00000000000000000000".into(),
+        Target::Channel(id.repeat(32)),
+        version,
+        now,
+    );
+    item.unread = Some(version);
+    upsert(store, item.clone()).unwrap();
+    item
+}
+
+fn settle(store: &Store, plan: &Delivery) {
+    result(
+        store,
+        &plan.system_id,
+        &plan.delivery_id,
+        DeliveryResult::Shown,
+        plan.attempted_at,
+    )
+    .unwrap();
+}
+
+#[test]
+fn notifications_shown_message_stays_until_its_replacement_or_the_open_app() {
+    let dir = crate::testing::TempDir::new();
+    let store = Store::open(&dir.path("workspace.sqlite")).unwrap();
+    configure(&store, 0, enabled_settings()).unwrap();
+    let mut runtime = enabled_runtime();
+    let mut pass = |context: &Context| next(&store, &mut runtime, context, |_| Ok(())).unwrap();
+
+    unread_channel(&store, "aa", 1, 1_000);
+    let first = pass(&bg_context(4_000)).plans.remove(0);
+    settle(&store, &first);
+
+    // The next message waits for its interval; the shown alert still stands.
+    unread_channel(&store, "aa", 2, 10_000);
+    let waiting = pass(&bg_context(20_000));
+    assert!(waiting.plans.is_empty() && waiting.remove.is_empty());
+    let second = pass(&bg_context(64_000));
+    assert!(second.remove.is_empty());
+    assert_eq!(second.plans[0].system_id, first.system_id);
+    settle(&store, &second.plans[0]);
+
+    // In the open app the page's own unread state takes over.
+    unread_channel(&store, "aa", 3, 70_000);
+    let open = Context {
+        foreground: true,
+        ..bg_context(80_000)
+    };
+    assert_eq!(pass(&open).remove, std::slice::from_ref(&first.system_id));
+    assert!(store.notification_deliveries().unwrap().is_empty());
+
+    // A plan that never reached the OS gives way to the newer message.
+    let third = pass(&bg_context(130_000)).plans.remove(0);
+    assert_eq!(third.covered[0].version, 3);
+    unread_channel(&store, "aa", 4, 131_000);
+    let superseded = pass(&bg_context(136_000));
+    assert!(superseded.plans.is_empty());
+    assert_eq!(superseded.remove, [first.system_id]);
+}
+
+#[test]
+fn notifications_summary_replaces_the_single_alerts_it_covers() {
+    let dir = crate::testing::TempDir::new();
+    let store = Store::open(&dir.path("workspace.sqlite")).unwrap();
+    configure(&store, 0, enabled_settings()).unwrap();
+    let mut runtime = enabled_runtime();
+    let mut pass = |now| next(&store, &mut runtime, &bg_context(now), |_| Ok(())).unwrap();
+
+    unread_channel(&store, "aa", 1, 1_000);
+    let single = pass(4_000).plans.remove(0);
+    settle(&store, &single);
+    unread_channel(&store, "aa", 2, 60_000);
+    unread_channel(&store, "bb", 1, 60_000);
+    let batch = pass(70_000);
+    assert_eq!(batch.plans.len(), 1);
+    assert_eq!(batch.plans[0].target, Target::Summary(Category::Message));
+    assert_eq!(batch.remove, [single.system_id]);
+    settle(&store, &batch.plans[0]);
+
+    // A resolved item leaves no delivery row behind.
+    for id in ["aa", "bb"] {
+        let mut read = unread_channel(&store, id, 2, 71_000);
+        read.unread = Some(0);
+        upsert(&store, read).unwrap();
+    }
+    assert_eq!(pass(72_000).remove, [batch.plans[0].system_id.clone()]);
+    assert!(store.notification_deliveries().unwrap().is_empty());
+    assert!(pass(73_000).remove.is_empty());
+}
+
+#[test]
+fn notifications_early_plan_reminder_waits_for_the_open_app_without_spending_its_stage() {
+    let dir = crate::testing::TempDir::new();
+    let store = Store::open(&dir.path("workspace.sqlite")).unwrap();
+    configure(&store, 0, enabled_settings()).unwrap();
+    let mut runtime = enabled_runtime();
+    let day = 86_400_000;
+    let mut plan = Item::new(
+        "00000000000000000000".into(),
+        Target::Plan("22".repeat(32)),
+        1,
+        day,
+    );
+    plan.deadline = Some(8 * day);
+    upsert(&store, plan.clone()).unwrap();
+    let now = 2 * day;
+    let background = next(&store, &mut runtime, &bg_context(now), |_| Ok(())).unwrap();
+    assert!(background.plans.is_empty());
+    assert_eq!(background.next_due, Some(7 * day));
+    let stage = |store: &Store| store.notification_item(&plan.id).unwrap().unwrap().stage;
+    assert_eq!(stage(&store), 0);
+    let open = Context {
+        foreground: true,
+        ..bg_context(now)
+    };
+    let shown = next(&store, &mut runtime, &open, |_| Ok(())).unwrap();
+    assert!(shown.plans[0].in_app);
+    assert_eq!(stage(&store), 2);
+}
+
+#[test]
+fn notifications_quiet_hours_silence_one_phase_only() {
+    let dir = crate::testing::TempDir::new();
+    let store = Store::open(&dir.path("workspace.sqlite")).unwrap();
+    configure(&store, 0, enabled_settings()).unwrap();
+    let mut runtime = enabled_runtime();
+    let day = 86_400_000;
+    let mut recovery = Item::new(
+        "00000000000000000000".into(),
+        Target::Recovery("dd".repeat(32)),
+        1,
+        1_000,
+    );
+    recovery.deadline = Some(3 * day);
+    upsert(&store, recovery).unwrap();
+    let mut pass = |context: Context| next(&store, &mut runtime, &context, |_| Ok(())).unwrap();
+    let quiet = Context {
+        quiet_until: Some(9_000),
+        ..bg_context(5_000)
+    };
+    assert!(pass(quiet).plans.is_empty());
+    let first = pass(bg_context(9_000)).plans.remove(0);
+    assert!(!first.sound);
+    settle(&store, &first);
+    let second = pass(bg_context(2 * day)).plans.remove(0);
+    assert!(second.sound, "a daytime phase uses the owner's own setting");
+}
+
+#[test]
+fn notifications_push_taken_by_the_open_app_alerts_once_after_leaving_it() {
+    let dir = crate::testing::TempDir::new();
+    let store = Store::open(&dir.path("workspace.sqlite")).unwrap();
+    configure(&store, 0, enabled_settings()).unwrap();
+    let mut runtime = enabled_runtime();
+    let item = unread_channel(&store, "aa", 1, 1_000);
+    let mobile = Context {
+        remote_owner: true,
+        ..bg_context(4_000)
+    };
+    let group = group_id(&runtime.installation, Category::Message, &item.group);
+    let mut pass = |context: &Context| next(&store, &mut runtime, context, |_| Ok(())).unwrap();
+    assert!(pass(&mobile).plans.is_empty(), "the service owns the alert");
+    let left = Context {
+        withheld: vec![group.clone()],
+        ..mobile
+    };
+    let batch = pass(&left);
+    // The next push replaces it: both use the service's own group.
+    assert_eq!(batch.plans[0].system_id, group);
+    settle(&store, &batch.plans[0]);
+    assert!(pass(&left).plans.is_empty());
+}
+
+#[test]
+fn notifications_auto_renewing_plans_never_warn_of_an_expiry() {
+    let dir = crate::testing::TempDir::new();
+    let client = crate::testing::unlocked(&dir.0, false, None);
+    let now = 1_000;
+    let status = |method: &str| {
+        json!({
+            "notification_revision": 2,
+            "current": {"contract": "ab".repeat(32), "method": method, "ends_at_ms": now + 60_000},
+        })
+    };
+    let open = || {
+        client
+            .workspace
+            .store
+            .open_notification_items(u64::MAX)
+            .unwrap()
+            .len()
+    };
+    for (method, reminders) in [
+        ("Cash", 1),
+        ("AppStore", 0),
+        ("GooglePlay", 0),
+        ("Stripe", 0),
+        ("Panda", 1),
+    ] {
+        let mut status = status(method);
+        status["current"]["contract"] =
+            hex::encode(*crate::codec::sha256(method.as_bytes())).into();
+        client.project_plan_notification(&status, now).unwrap();
+        assert_eq!(open(), reminders, "{method}");
+    }
+}
+
+#[test]
+fn notifications_runtime_of_a_later_version_keeps_settings_and_revocations() {
+    let dir = crate::testing::TempDir::new();
+    let path = dir.path("notification-runtime.json");
+    let mut value = serde_json::to_value(enabled_runtime()).unwrap();
+    value["version"] = (VERSION + 1).into();
+    value["added_later"] = true.into();
+    value["settings"]["added_later"] = true.into();
+    value["removals"] = json!(["ab".repeat(32)]);
+    std::fs::write(&path, serde_json::to_vec(&value).unwrap()).unwrap();
+    let loaded = Runtime::load(&path, 5_000).unwrap();
+    assert!(loaded.settings.enabled);
+    assert_eq!((loaded.version, loaded.removals.len()), (VERSION, 1));
+    assert!(!path.with_extension("corrupt").exists());
+    std::fs::write(&path, b"{").unwrap();
+    assert!(!Runtime::load(&path, 5_000).unwrap().settings.enabled);
+    assert!(path.with_extension("corrupt").exists());
+}
+
+#[test]
+fn notifications_snooze_taken_back_does_not_alert_again() {
+    let dir = crate::testing::TempDir::new();
+    let store = Store::open(&dir.path("workspace.sqlite")).unwrap();
+    configure(&store, 0, enabled_settings()).unwrap();
+    let mut runtime = enabled_runtime();
+    let task = Item::new(
+        "00000000000000000000".into(),
+        Target::Task("conflicts:1".into()),
+        1,
+        1_000,
+    );
+    assert_eq!(task.category(), Category::Service);
+    upsert(&store, task.clone()).unwrap();
+    let mut pass = |now| next(&store, &mut runtime, &bg_context(now), |_| Ok(())).unwrap();
+    let first = pass(2_000).plans.remove(0);
+    settle(&store, &first);
+    snooze(&store, &task.id, 1, Some(900_000), 3_000).unwrap();
+    assert_eq!(pass(4_000).remove, [first.system_id]);
+    snooze(&store, &task.id, 1, None, 5_000).unwrap();
+    let after = pass(900_000);
+    assert!(after.plans.is_empty() && after.next_due.is_none());
+    let item = store.notification_item(&task.id).unwrap().unwrap();
+    assert!(item.is_actionable(900_000) && item.snoozed_until.is_none());
+}
+
+#[test]
+fn notifications_status_counts_unsent_work_that_needs_its_owner_while_locked_too() {
+    let dir = crate::testing::TempDir::new();
+    let mut client = crate::testing::unlocked(&dir.0, false, None);
+    let channel = "ab".repeat(32);
+    crate::testing::joined_channel(&mut client, &channel);
+    let runtime = enabled_runtime();
+    let actionable = |client: &crate::Client| {
+        let status = client
+            .notification_status(&runtime, crate::now_ms())
+            .unwrap();
+        assert_eq!(status["badge"], status["counts"]["actionable"]);
+        status["accounts"][0]["counts"]["actionable"].clone()
+    };
+    let mut message = client.queue_message(&channel, "hello").unwrap();
+    message.error = Some("NETWORK_UNAVAILABLE".into());
+    message.retry_at = u64::MAX;
+    client.save_message_intent(&message).unwrap();
+    assert_eq!(actionable(&client), 0, "it retries by itself");
+    message.error = Some("DEVICE_NOT_APPROVED".into());
+    client.save_message_intent(&message).unwrap();
+    assert_eq!(actionable(&client), 1);
+    client.lock();
+    assert_eq!(actionable(&client), 1);
 }

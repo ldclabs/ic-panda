@@ -275,7 +275,7 @@ export async function notificationsFlow({ app, main, shots, methods, requests, e
   model.row({ kind: 'task', id: 'conflicts:1' })
   emit('notifications/changed')
 
-  // Settings save failures keep the draft, and retry uses the same scope.
+  // Each change saves by itself. A failure keeps it on screen, and Retry uses the same scope.
   const releaseSettings = hold('notifications/settings', (params) => params?.account === account)
   await route('/settings/notifications')
   await main.getByTestId('notification-settings').waitFor()
@@ -298,62 +298,66 @@ export async function notificationsFlow({ app, main, shots, methods, requests, e
     return save(params)
   }
   await main.getByTestId('notifications-enabled').click()
-  await main.getByTestId('notifications-save').click()
   await main.getByTestId('notifications-error').waitFor()
   assert.equal(await main.getByTestId('notifications-enabled').getAttribute('aria-checked'), 'false')
-  await main.getByTestId('notifications-save').click()
+  await main.screenshot({ path: join(shots, 'notifications-save-failed.png'), animations: 'disabled' })
+  const failedWrites = calls.filter((call) => call.method === 'notifications/settings_set').length
+  await main.waitForTimeout(700)
+  assert.equal(calls.filter((call) => call.method === 'notifications/settings_set').length, failedWrites, 'a failed change waits for the person')
+  await main.getByTestId('notifications-retry').click()
   await waitFor(() => model.methods['notifications/settings']().global.enabled === false)
   assert.equal(latest('notifications/settings_set').params.expected_revision, 2)
+  await main.getByTestId('notifications-error').waitFor({ state: 'detached' })
   await main.getByTestId('notifications-enabled').click()
-  await main.getByTestId('notifications-save').click()
   await waitFor(() => model.methods['notifications/settings']().global.enabled === true)
   methods['notifications/settings_set'] = save
 
   // Each Agent Mail row is keyboard operable and saves only the current account.
-  // A waiting or failed save keeps its selections and cannot write another account.
+  // A change made while a write is on its way is saved next; a failed one stays.
   const agentControls = main.getByTestId('notifications-agent')
+  const finishAgentSave = hold('notifications/settings_set', (params) => params.scope === 'account')
   await agentControls.first().focus()
   await main.keyboard.press('Space')
   assert.equal(await agentControls.first().getAttribute('aria-checked'), 'true')
-  const finishAgentSave = hold('notifications/settings_set', (params) => params.scope === 'account')
-  await main.getByTestId('notifications-save').click()
-  await waitFor(async () => await agentControls.first().isDisabled())
+  await waitFor(() => latest('notifications/settings_set').params.scope === 'account')
+  assert.ok(await agentControls.first().evaluate((el) => el === document.activeElement), 'saving keeps the focus')
+  await agentControls.nth(2).focus()
+  await main.keyboard.press('Space')
   await main.getByTestId('notifications-agents').scrollIntoViewIfNeeded()
   await main.screenshot({ path: join(shots, 'notifications-agents-saving.png') })
   await finishAgentSave()
-  await waitFor(async () => !await agentControls.first().isDisabled())
+  await waitFor(() => model.settings.get(account).agent_mail[agents[2].agent_id] === true)
   assert.equal(model.settings.get(account).agent_mail[agents[0].agent_id], true)
   assert.equal(latest('notifications/settings_set').params.account, account)
   assert.equal(await agentControls.nth(1).getAttribute('aria-checked'), 'false')
   methods['notifications/settings_set'] = () => { throw { code: 'INVALID_INPUT', message: 'Prepared notification settings failure' } }
   await agentControls.nth(1).focus()
   await main.keyboard.press('Space')
-  await main.getByTestId('notifications-save').click()
   await main.getByTestId('notifications-error').waitFor()
   assert.equal(await agentControls.nth(1).getAttribute('aria-checked'), 'true')
   methods['notifications/settings_set'] = save
-  await main.getByTestId('notifications-save').click()
-  await waitFor(async () => await main.getByTestId('notifications-save').isDisabled())
-  assert.equal(model.settings.get(account).agent_mail[agents[1].agent_id], true)
+  await main.getByTestId('notifications-retry').click()
+  await waitFor(() => model.settings.get(account).agent_mail[agents[1].agent_id] === true)
+  await main.getByTestId('notifications-error').waitFor({ state: 'detached' })
   assert.ok(calls.filter((call) => call.method === 'notifications/settings_set' && call.params.scope === 'account').every((call) => call.params.account === account))
   await main.getByTestId('notifications-account-section').scrollIntoViewIfNeeded()
   await main.screenshot({ path: join(shots, 'notifications-account-en-light.png') })
   // A remote CAS conflict stays pending until an explicit Retry, then an ACK
-  // updates the status without making the untouched form dirty.
+  // clears the notice without another write.
   const readSettings = methods['notifications/settings']
   let remoteConflict = true, remotePending = true
   methods['notifications/settings'] = (p) => ({...readSettings(p),remote_supported:true,global_conflict:remoteConflict,global_pending_sync:remotePending})
   emit('notifications/changed')
-  await waitFor(async () => await main.getByTestId('notifications-save').textContent() === 'Retry')
-  assert.equal(await main.getByTestId('notifications-save').isDisabled(), false)
+  await main.getByTestId('notifications-error').waitFor()
+  await waitFor(async () => !await main.getByTestId('notifications-retry').isDisabled())
   const revision = readSettings().global.revision
-  await main.getByTestId('notifications-save').click()
+  await main.getByTestId('notifications-retry').click()
   await waitFor(() => latest('notifications/settings_set').params.expected_revision === revision)
-  await waitFor(async () => await main.getByTestId('notifications-save').isDisabled() === false)
+  await waitFor(async () => !await main.getByTestId('notifications-retry').isDisabled())
   remoteConflict = false; remotePending = false
   model.settings.get(account).remote_revision = model.settings.get(account).revision
   emit('notifications/changed')
-  await waitFor(async () => await main.getByTestId('notifications-save').isDisabled() === true)
+  await main.getByTestId('notifications-error').waitFor({ state: 'detached' })
   assert.equal(await main.getByTestId('notifications-enabled').getAttribute('aria-checked'), 'true')
   methods['notifications/settings'] = readSettings
   const beforeTest = await notes()
@@ -368,6 +372,7 @@ export async function notificationsFlow({ app, main, shots, methods, requests, e
   await main.getByTestId('notifications-refresh').click()
   await waitFor(async () => !await main.getByTestId('notifications-refresh').isDisabled())
   await main.getByTestId('notifications-quiet').click()
+  await waitFor(() => model.methods['notifications/settings']().global.quiet_hours !== null)
   for (const [language, appearance] of [['zh', 'light'], ['zh', 'dark'], ['de', 'light'], ['fr', 'dark'], ['ar', 'dark'], ['ur', 'light']]) {
     await native.evaluate((window) => window.setContentSize(760, 540))
     await main.evaluate(async ([language, appearance]) => { await window.dmsg.setLocale(language); await window.dmsg.setAppearance(appearance) }, [language, appearance])
@@ -379,7 +384,7 @@ export async function notificationsFlow({ app, main, shots, methods, requests, e
       if (parent) parent.scrollTop = 0
     })
     await main.screenshot({ path: join(shots, `notifications-${language}-${appearance}-top.png`) })
-    await main.getByTestId('notifications-save').scrollIntoViewIfNeeded()
+    await main.getByTestId('notifications-refresh').scrollIntoViewIfNeeded()
     await main.screenshot({ path: join(shots, `notifications-${language}-${appearance}-bottom.png`) })
     await main.getByTestId('notifications-agents').scrollIntoViewIfNeeded()
     await main.screenshot({ path: join(shots, `notifications-agents-${language}-${appearance}.png`) })
@@ -389,6 +394,7 @@ export async function notificationsFlow({ app, main, shots, methods, requests, e
   await main.evaluate(async () => { await window.dmsg.setLocale('en'); await window.dmsg.setAppearance('light') })
   await main.getByTestId('notifications-quiet').scrollIntoViewIfNeeded()
   await main.getByTestId('notifications-quiet').click()
+  await waitFor(() => model.methods['notifications/settings']().global.quiet_hours === null)
   // Empty agents have an explicit state; a later refresh restores the list.
   methods['agent/ids'] = () => ({ ...readAgents(), agents: [] })
   await main.getByTestId('notifications-refresh').click()
@@ -402,7 +408,16 @@ export async function notificationsFlow({ app, main, shots, methods, requests, e
   await main.getByTestId('notifications-account-enabled').focus()
   await main.keyboard.press('Space')
   assert.equal(await main.getByTestId('notifications-account-enabled').getAttribute('aria-checked'), 'false')
+  await waitFor(() => model.settings.get(account).enabled === false)
   await main.keyboard.press('Space')
+  await waitFor(() => model.settings.get(account).enabled === true)
+  // Leaving right after a change still saves it.
+  await main.getByTestId('notifications-pause').click()
+  await route('/vault')
+  await waitFor(() => model.methods['notifications/settings']().global.paused_until > Date.now())
+  await route('/settings/notifications')
+  await main.getByTestId('notifications-resume').click()
+  await waitFor(() => model.methods['notifications/settings']().global.paused_until === null)
 
   // A session change, including one from another window, is the only way this
   // page changes account. A late read from the previous account is discarded.
@@ -417,22 +432,20 @@ export async function notificationsFlow({ app, main, shots, methods, requests, e
   methods['daemon/status'] = () => ({ ...originalStatus(), account: nextAccount })
   methods['agent/ids'] = () => ({ ...readAgents(), agents: [nextAgent] })
   emit('session/changed', { state: 'unlocked' })
-  await main.getByRole('checkbox', { name: nextAgent.label, exact: true }).waitFor()
+  await main.getByRole('switch', { name: nextAgent.label, exact: true }).waitFor()
   await releaseOldAccount()
   // Wait for a later RPC response so the old settings reply has been consumed.
   await main.evaluate(() => window.dmsg.call('daemon/status'))
   assert.equal(await main.getByTestId('notifications-account-enabled').getAttribute('aria-checked'), 'false')
   assert.equal(await main.getByTestId('notifications-agent').getAttribute('aria-label'), nextAgent.label)
   await main.getByTestId('notifications-agent').click()
-  await main.getByTestId('notifications-save').click()
-  await waitFor(async () => await main.getByTestId('notifications-save').isDisabled())
+  await waitFor(() => model.settings.get(nextAccount).agent_mail[nextAgent.agent_id] === true)
   assert.equal(latest('notifications/settings_set').params.account, nextAccount)
-  assert.equal(model.settings.get(nextAccount).agent_mail[nextAgent.agent_id], true)
   assert.deepEqual(model.settings.get(account), originalSettings)
   methods['daemon/status'] = originalStatus
   methods['agent/ids'] = readAgents
   emit('session/changed', { state: 'unlocked' })
-  await main.getByRole('checkbox', { name: readAgents().agents[0].label, exact: true }).waitFor()
+  await main.getByRole('switch', { name: readAgents().agents[0].label, exact: true }).waitFor()
   assert.equal(await main.getByTestId('notifications-account-enabled').getAttribute('aria-checked'), 'true')
   model.settings.delete(nextAccount)
   await main.getByTestId('reminders-open').click()
@@ -447,6 +460,19 @@ export async function notificationsFlow({ app, main, shots, methods, requests, e
   await main.getByTestId('reminder-snooze').waitFor()
   assert.equal(await main.getByTestId('reminder-snooze').getByRole('button', { name: 'Pause for 15 minutes' }).isDisabled(), true)
   await main.keyboard.press('Escape')
+  // An item without a deadline can wait, and the wait can be taken back.
+  const openMenu = async (name) => {
+    await main.getByTestId('reminder-menu').nth(1).click()
+    await main.getByRole('menuitem', { name, exact: true }).click()
+  }
+  assert.equal(await main.getByTestId('reminder-deadline').count(), 1)
+  await openMenu('Remind me later')
+  await main.getByTestId('reminder-snooze').getByRole('button', { name: 'Pause for 1 hour' }).click()
+  await main.getByTestId('reminder-snoozed').waitFor()
+  await main.screenshot({ path: join(shots, 'notifications-snoozed.png'), animations: 'disabled' })
+  await openMenu('Cancel later reminder')
+  await main.getByTestId('reminder-snoozed').waitFor({ state: 'detached' })
+  assert.equal(latest('notifications/snooze').params.until, null)
   assert.equal(calls.filter((call) => ['approval/respond', 'inbox/mark', 'plan/notice_ack'].includes(call.method)).length, actions)
 
   // Viewing the Email route suppresses duplicate email alerts via coarse active_target without calling observed.
@@ -592,16 +618,15 @@ export async function notificationsFlow({ app, main, shots, methods, requests, e
   assert.equal(writes(), unchanged)
   assert.equal(await main.getByTestId('notifications-account-enabled').getAttribute('aria-checked'), 'false')
   await main.getByTestId('notifications-account-enabled').click()
-  await main.getByTestId('notifications-save').click()
   await main.getByTestId('notifications-link').waitFor()
   assert.equal(await main.getByTestId('notifications-link-accounts').locator('li').count(), 1)
   await looks('link', 'notifications-link')
-  // Escape cancels without registering and keeps the draft for later.
+  // Escape cancels without registering and leaves the account off.
   await main.keyboard.press('Escape')
   await main.getByTestId('notifications-link').waitFor({ state: 'detached' })
   assert.equal(writes(), unchanged)
-  assert.equal(await main.getByTestId('notifications-account-enabled').getAttribute('aria-checked'), 'true')
-  await main.getByTestId('notifications-save').click()
+  assert.equal(await main.getByTestId('notifications-account-enabled').getAttribute('aria-checked'), 'false')
+  await main.getByTestId('notifications-account-enabled').click()
   await main.getByTestId('notifications-link-confirm').click()
   await waitFor(() => model.settings.get(account).enabled === true)
   assert.equal(latest('notifications/settings_set').params.scope, 'account')
