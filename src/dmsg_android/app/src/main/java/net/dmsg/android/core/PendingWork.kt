@@ -28,6 +28,28 @@ internal class DueTimer(private val scope: CoroutineScope, private val now: () -
     fun cancel() { job?.cancel(); job = null; at = null }
 }
 
+/** When mail may be received again after a failure. A stopped sync drops the retry, not a cooldown the relay asked for. */
+internal class ReceiveRetry(scope: CoroutineScope, private val now: () -> Long = System::currentTimeMillis) {
+    private val due = DueTimer(scope, now)
+    private var cooldown = 0L
+
+    fun failed(wait: ULong, cooldown: Boolean, run: () -> Unit) {
+        val at = now() + wait.toLong()
+        if (cooldown) this.cooldown = at
+        due.wait(at.toULong(), run)
+    }
+
+    /** Whether a receive still has to wait; [run] then goes when it may. Being [early] skips a retry's pause only. */
+    fun waits(early: Boolean, run: () -> Unit): Boolean {
+        if (cooldown > now()) due.wait(cooldown.toULong(), run)
+        else if (early || !due.waiting) { due.cancel(); return false }
+        return true
+    }
+
+    fun stop() = due.cancel()
+    fun clear() { stop(); cooldown = 0L }
+}
+
 /** One entry of the engine's list of what has not left this device or waits for the person. */
 data class PendingWork(
     val kind: Kind, val id: String, val subject: String, val state: String, val error: String?, val attention: Boolean,

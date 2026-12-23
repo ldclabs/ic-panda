@@ -25,6 +25,11 @@ impl MailPass {
     pub(super) fn wait(&mut self, at: u64) {
         self.due = sooner(self.due, Some(at));
     }
+
+    fn add(&mut self, other: Self) {
+        self.changed |= other.changed;
+        self.due = sooner(self.due, other.due);
+    }
 }
 
 /// Which items a pass may submit: what the owner asked for, and with
@@ -140,26 +145,31 @@ pub async fn run_mail<H: Hold>(h: &H, automatic: bool) -> Result<MailPass> {
             Ok(c.mail.clone())
         })
         .await?;
-    let run = |work| Box::pin(run_lane(&h, &lanes, work));
     let passes = futures_util::join!(
-        run(Work::Marks),
-        run(Work::Archive),
-        run(Work::Delivery),
-        run(Work::Bodies),
-        run(Work::Index),
+        Box::pin(run_lane(&h, &lanes, Work::Marks)),
+        Box::pin(run_lane(&h, &lanes, Work::Archive)),
+        Box::pin(run_then(&h, &lanes, Work::Delivery, Work::Archive)),
+        Box::pin(run_then(&h, &lanes, Work::Bodies, Work::Index)),
+        Box::pin(run_lane(&h, &lanes, Work::Index)),
     );
     let mut report = MailPass::default();
     for pass in [passes.0, passes.1, passes.2, passes.3, passes.4] {
-        let pass = pass?;
-        report.changed |= pass.changed;
-        report.due = sooner(report.due, pass.due);
+        report.add(pass?);
     }
-    // Delivery and prefetch may have queued copies and indexes after those lanes finished.
-    let (archive, index) = futures_util::join!(run(Work::Archive), run(Work::Index));
-    for pass in [archive?, index?] {
-        report.changed |= pass.changed;
-        report.due = sooner(report.due, pass.due);
-    }
+    Ok(report)
+}
+
+/// Run `work` and right after it the lane it leaves work for: a delivered
+/// message its Sent copy, a downloaded body its header index. Neither waits
+/// for the lanes beside it.
+async fn run_then<H: Hold>(
+    h: &Unlocked<'_, H>,
+    lanes: &Arc<Lanes>,
+    work: Work,
+    next: Work,
+) -> Result<MailPass> {
+    let mut report = run_lane(h, lanes, work).await?;
+    report.add(run_lane(h, lanes, next).await?);
     Ok(report)
 }
 

@@ -1042,6 +1042,121 @@ mod tests {
         assert_eq!(c.mail_job_action(id, "pause"), Err(Error::Forbidden));
     }
 
+    #[tokio::test]
+    async fn a_delivered_messages_sent_copy_does_not_wait_for_body_downloads() {
+        use axum::{Router, http::Uri, routing::any};
+
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+        c.set_mail_automation("send", true).unwrap();
+        c.save_email_editor_checkpoint(1, r#"{"version":1,"active":"a","drafts":{"a":{}}}"#)
+            .unwrap();
+        let input = json!({"to":[account],"subject":"queued offline","text":"test"});
+        let receipt = c
+            .queue_email(serde_json::from_value(input).unwrap(), "a", 1)
+            .unwrap();
+        // The relay accepted the message, and this device missed the reply.
+        let id = receipt["id"].as_str().unwrap();
+        let mut job = Job::load(&c, id).unwrap();
+        job.state = "outcome_unknown".into();
+        job.submitted = true;
+        job.save(&c).unwrap();
+        let prepared = Prepared {
+            sent: SentCopy {
+                meta: SentMeta {
+                    v: 1,
+                    email_id: id.into(),
+                    date_ms: now_ms(),
+                    from: "me".into(),
+                    to: vec![account.clone()],
+                    cc: Vec::new(),
+                    bcc: Vec::new(),
+                    subject: "queued offline".into(),
+                    snippet: "test".into(),
+                    mek: ByteBuf::from(vec![1; 32]),
+                    upload_id: None,
+                    bytes: 4,
+                    security_tier: EmailSecurityTier::DmsgE2eePq.as_str().into(),
+                    pq_effective: true,
+                    message_id: None,
+                    in_reply_to: None,
+                    thread_id: None,
+                    has_attachments: false,
+                    inline_ciphertext: None,
+                },
+                body: CachedEmailBody {
+                    text: "test".into(),
+                    html: None,
+                    attachments: Vec::new(),
+                    cloud_attachments: Vec::new(),
+                    ai_attribution: None,
+                    structured_parts: Vec::new(),
+                },
+                post_quantum_signed: false,
+                wire_format: None,
+            },
+            batches: vec![Batch {
+                recipients: vec![account.clone()],
+                external: true,
+                payload: Json::Null,
+                request_id: Hash::new([1; 32]),
+                attempted: true,
+                accepted: false,
+                rejected: None,
+            }],
+        };
+        c.workspace
+            .put_private(c.keys().unwrap(), &format!("{PREPARED}{id}"), &prepared)
+            .unwrap();
+        let waiting = "77".repeat(32);
+        let mut item = crate::email::tests::sample_email(&account, &waiting, "inbox", false);
+        item.body_cached = false;
+        item.upload_id = Some("88".repeat(32));
+        c.save_cached_email(&item).unwrap();
+        c.want_email_body(&waiting, now_ms(), 64).unwrap();
+
+        // The body stays on its way until the relay has the Sent copy.
+        let (stored, copy) = tokio::sync::watch::channel(false);
+        let stored = std::sync::Arc::new(stored);
+        let relay = Router::new().fallback(any(move |uri: Uri| {
+            let (stored, mut copy) = (stored.clone(), copy.clone());
+            async move {
+                let path = uri.path();
+                if path.ends_with("/download") {
+                    copy.wait_for(|stored| *stored).await.unwrap();
+                    let error = json!({"code":"NOT_FOUND","message":"fixture"});
+                    return axum::Json(json!({"ok":false,"error":error}));
+                }
+                if path.ends_with("/emails-sent") {
+                    stored.send_replace(true);
+                } else {
+                    assert!(path.contains("/outbound-receipts/"), "{path}");
+                }
+                axum::Json(json!({"ok":true,"data":{"message_id":"<1@example.test>"}}))
+            }
+        }));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let origin = format!("http://{}", listener.local_addr().unwrap());
+        crate::testing::relay_to(&mut c, &origin);
+        crate::testing::warm(&mut c);
+        let server = tokio::spawn(async move { axum::serve(listener, relay).await.unwrap() });
+
+        let hold = c.hold();
+        let pass = tokio::time::timeout(
+            std::time::Duration::from_secs(10),
+            crate::email::run_mail(&hold, true),
+        )
+        .await
+        .expect("the Sent copy waited for the body")
+        .unwrap();
+        server.abort();
+        assert!(pass.changed);
+        for prefix in [JOB, PREPARED, EMAIL_SENT_JOB_PREFIX] {
+            assert!(c.workspace.store.sealed_keys(prefix).unwrap().is_empty());
+        }
+    }
+
     #[test]
     fn an_unanswered_or_damaged_job_can_be_put_away_without_touching_the_others() {
         let dir = crate::testing::TempDir::new();

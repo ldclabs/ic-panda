@@ -28,6 +28,38 @@ class PendingWorkTest {
         assertEquals(listOf("due"), runs)
     }
 
+    @Test fun stoppingSyncDropsTheRetryButKeepsTheRelaysCooldown() = runBlocking {
+        var clock = 1_000L
+        val runs = mutableListOf<String>()
+        val retry = ReceiveRetry(this) { clock }
+        assertFalse(retry.waits(early = false) { runs += "nothing failed" })
+
+        // A pause after a failure holds background reads; the person or a new connection skips it.
+        retry.failed(300uL, cooldown = false) { runs += "retry" }
+        assertTrue(retry.waits(early = false) { runs += "second" })
+        assertFalse(retry.waits(early = true) { runs += "early" })
+        retry.failed(300uL, cooldown = false) { runs += "stopped" }
+        retry.stop()
+        assertFalse(retry.waits(early = false) { runs += "started" })
+
+        // A cooldown holds both, also once sync was stopped and started again.
+        retry.failed(300uL, cooldown = true) { runs += "stopped" }
+        retry.stop()
+        delay(400)
+        assertEquals(emptyList<String>(), runs)
+        assertTrue(retry.waits(early = true) { runs += "resumed" })
+        assertTrue(retry.waits(early = false) { runs += "second" })
+        delay(400)
+        assertEquals(listOf("resumed"), runs)
+        clock = 1_300L
+        assertFalse(retry.waits(early = false) { runs += "over" })
+
+        // Another session starts without it.
+        retry.failed(60_000uL, cooldown = true) { runs += "cleared" }
+        retry.clear()
+        assertFalse(retry.waits(early = false) { runs += "cleared" })
+    }
+
     @Test fun pendingRowsCarryOnlyTheActionsTheEngineOffers() {
         val rows = parsePendingWork(Json.parseToJsonElement("""[
             {"kind":"mail","id":"job","subject":"Notes","state":"outcome_unknown","error":"EXECUTION_UNKNOWN","attention":true,

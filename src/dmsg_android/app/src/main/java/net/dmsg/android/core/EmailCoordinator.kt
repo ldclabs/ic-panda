@@ -741,7 +741,7 @@ class EmailCoordinator(private val client: ClientController, scope: CoroutineSco
     private var syncAgain = false
     private var everythingAgain = false
     private var failures = 0
-    private val receiveDue = DueTimer(scope)
+    private val receiveRetry = ReceiveRetry(scope)
     private val runDue = DueTimer(scope)
     private var pageSize = PAGE
     private val moreValue = MutableStateFlow(false)
@@ -784,11 +784,10 @@ class EmailCoordinator(private val client: ClientController, scope: CoroutineSco
      */
     fun syncRemote(early: Boolean = false, everything: Boolean = false) {
         // A failed read tries again by itself. A cooldown the relay asked for stays.
-        if (receiveDue.waiting && (!early || syncError.value == "SYNC_BUSY")) {
+        if (receiveRetry.waits(early) { syncRemote() }) {
             if (everything) runMail(everything = true)
             return
         }
-        receiveDue.cancel()
         if (client.isWorking("email:sync")) {
             syncAgain = true
             everythingAgain = everythingAgain || everything
@@ -799,7 +798,7 @@ class EmailCoordinator(private val client: ClientController, scope: CoroutineSco
             failures++
             settled(changed = true, everything = everything)
             mailRetryDelay(code, failures.toUInt())?.let { wait ->
-                receiveDue.wait(System.currentTimeMillis().toULong() + wait) { syncRemote() }
+                receiveRetry.failed(wait, cooldown = code == "SYNC_BUSY") { syncRemote() }
             }
         }) { changed ->
             syncError.value = null
@@ -1145,12 +1144,13 @@ class EmailCoordinator(private val client: ClientController, scope: CoroutineSco
     }
 
     internal fun cancelTimers() {
-        receiveDue.cancel()
+        receiveRetry.stop()
         runDue.cancel()
     }
 
     fun clear(retainDrafts: Boolean = false) {
-        cancelTimers()
+        receiveRetry.clear()
+        runDue.cancel()
         failures = 0
         if (retainDrafts) editors.suspendReads() else editors.clear()
         claimedDomains.clear()

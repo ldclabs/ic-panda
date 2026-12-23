@@ -915,10 +915,11 @@ transient waits forward (`sync::retry_early`), never a cooldown.
 **Mail** receives and sends apart. `email::receive_mail` reads one bounded page of
 the three cursors and reports `more`. `email::run_mail` runs five lanes beside each
 other: mailbox marks, Sent copies, queued messages, recent bodies and header
-indexes. A command commits locally and asks its lane to run; a lane that is
-already running takes the request itself, so a mark never waits for an upload or
-a receive. An item that cannot be settled waits alone. Each pass returns when the
-earliest waiting item is due, and the host runs the lanes then. With
+indexes. A command commits locally and asks its lane to run; a lane that is already
+running takes the request itself, so a mark never waits for an upload or a receive.
+A delivered message's Sent copy and a downloaded body's header index follow their
+lane at once. An item that cannot be settled waits alone. Each pass returns when
+the earliest waiting item is due, and the host runs the lanes then. With
 `automatic: false`, only what the person asked for goes out. Receiving writes
 headers and leaves bodies uploaded apart to their lane, which fetches small ones
 from the last 30 days, and older ones while the body budget has room.
