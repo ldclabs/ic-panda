@@ -325,13 +325,39 @@ async fn notification_preferences_flags_v1_upgrade_and_refresh_reports_email_pen
     .unwrap();
     assert_eq!(preferences["registration_required"], true);
 
-    // A recent check by the previous workspace must not delay this one's first check.
-    engine.plan_checked.store(now - 1, Ordering::Relaxed);
     let refreshed: serde_json::Value =
         serde_json::from_str(&engine.notification_refresh().await.unwrap().json).unwrap();
-    assert!(engine.plan_checked.load(Ordering::Relaxed) >= now);
     assert_eq!(refreshed["email_pending"], true);
 
+    engine.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn notification_refresh_checks_the_plan_hourly_and_at_once_for_another_account() {
+    let (engine, _dir, _) = fixture("http://127.0.0.1:9").await;
+    let selected = testing::account().id.to_string();
+    let checked = || engine.plan_checked.lock().unwrap().clone().unwrap();
+    let recent = dmsg_client::now_ms() - 60_000;
+
+    // The first refresh after an unlock rebuilds the projections, but the same
+    // account's recent check still counts.
+    *engine.plan_checked.lock().unwrap() = Some((selected.clone(), recent));
+    engine.notification_refresh().await.unwrap();
+    assert_ne!(engine.reconciled.load(Ordering::Relaxed), 0);
+    assert_eq!(checked(), (selected.clone(), recent));
+
+    // Another account's check does not.
+    *engine.plan_checked.lock().unwrap() = Some(("080g2081040g2081040g".into(), recent));
+    engine.notification_refresh().await.unwrap();
+    let (account, at) = checked();
+    assert_eq!(account, selected);
+    assert!(at > recent);
+
+    // An hour later the same account is read again.
+    let old = at - 3_600_000;
+    *engine.plan_checked.lock().unwrap() = Some((selected.clone(), old));
+    engine.notification_refresh().await.unwrap();
+    assert!(checked().1 >= at);
     engine.shutdown().await.unwrap();
 }
 

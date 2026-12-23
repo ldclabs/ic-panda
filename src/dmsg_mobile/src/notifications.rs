@@ -5,8 +5,8 @@ use dmsg_client::{notifications as notice, now_ms};
 use serde_json::json;
 use std::sync::atomic::Ordering;
 
-/// How often a notification refresh also reads the plan, for its expiry
-/// reminders, and what the service supports.
+/// How often a notification refresh also reads an account's plan, for its
+/// expiry reminders, and what the service supports.
 const PLAN_CHECK_MS: u64 = 3_600_000;
 
 #[derive(Clone, uniffi::Record)]
@@ -276,9 +276,6 @@ impl MobileEngine {
                     })
                     .await?;
                     reconciled.store(generation + 1, Ordering::Relaxed);
-                    // The plan and capability flags belong to this workspace.
-                    // Another account's recent check cannot stand in for them.
-                    plan_checked.store(0, Ordering::Relaxed);
                 }
                 let contexts = h.with(|c| c.notification_receivers()).await?;
                 let mut changed = false;
@@ -304,8 +301,19 @@ impl MobileEngine {
                     }
                     let _ = dmsg_client::wallet::refresh_notifications(h).await;
                     let now = now_ms();
-                    if now >= plan_checked.load(Ordering::Relaxed) + PLAN_CHECK_MS {
-                        plan_checked.store(now, Ordering::Relaxed);
+                    let due = {
+                        let mut checked = plan_checked.lock().unwrap();
+                        // Each account keeps its own answers, so another one's
+                        // recent check cannot stand in for them.
+                        let due = checked.as_ref().is_none_or(|(last, at)| {
+                            last != account || now >= at.saturating_add(PLAN_CHECK_MS)
+                        });
+                        if due {
+                            *checked = Some((account.to_string(), now));
+                        }
+                        due
+                    };
+                    if due {
                         let _ = notice::refresh_capabilities(h).await;
                         let _ = dmsg_client::commerce::plan_status(h, false).await;
                     }

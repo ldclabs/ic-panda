@@ -165,8 +165,8 @@ pub struct MobileEngine {
     sync_tracker: Arc<sync::Tracker>,
     hints_redial: Arc<tokio::sync::Notify>,
     sync_signal: Arc<sync::SyncSignal>,
-    /// When the plan's expiry reminders were last refreshed.
-    plan_checked: Arc<std::sync::atomic::AtomicU64>,
+    /// The account whose plan and service support were last read, and when.
+    plan_checked: Arc<Mutex<Option<(String, u64)>>>,
     /// One past the session generation whose notification projections were rebuilt.
     reconciled: Arc<std::sync::atomic::AtomicU64>,
     /// The device transfer, shared by every view of the engine.
