@@ -28,7 +28,7 @@
   import { toast } from '../components/toast.svelte'
   import { buttonClass, cn, iconButtonClass, menuItemClass, modalOpen } from '../components/ui'
   import { locale, t, type Label } from '../i18n/index.svelte'
-  import { ago, bridge, call, CallError, errorText, onChange, single, when } from '../rpc'
+  import { ago, bridge, call, CallError, code, errorText, onChange, single, when } from '../rpc'
   import { remember, remembered } from '../view-memory'
   import { nameOf } from './channels/names.svelte'
   import { display, watchDisplays, type Mode } from '../display.svelte'
@@ -1281,7 +1281,7 @@
       </div>
     {/if}
     {#if syncError}
-      <Notice tone="warn" testid="email-sync-error">{errorText(syncError)}{#snippet action()}<button class={buttonClass('subtle','xs')} onclick={syncRemote}>{t('retry')}</button>{/snippet}</Notice>
+      <Notice tone="warn" testid="email-sync-error">{code(syncError) === 'RECOVERY_INCOMPLETE' ? t('syncInboxKeyMissing') : errorText(syncError)}{#snippet action()}<button class={buttonClass('subtle','xs')} onclick={syncRemote}>{t('retry')}</button>{/snippet}</Notice>
     {/if}
     {#if settings && (settings.excess_aliases > 0 || settings.excess_domains > 0)}
       <div class="border-b border-line bg-warn-pale/50 px-4 py-2">

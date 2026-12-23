@@ -249,6 +249,7 @@ export default {
     "syncInventory": "Membaca senarai kandungan akaun…",
     "syncDownload": "Memuat turun kandungan akaun…",
     "syncVerify": "Mengesahkan kandungan akaun…",
+    "syncInboxKeyMissing": "Kunci peti masuk belum disegerakkan ke peranti ini. Segerakkan peranti yang mengaktifkan penerimaan, kemudian cuba lagi di sini.",
     "syncInitialHint": "Kandungan akan muncul selepas penyegerakan pertama disahkan.",
     "syncScope": "Menyegerakkan peti besi dan senarai saluran anda. Buka saluran atau peti masuk untuk mesej, dan Fail untuk sandaran awan.",
 

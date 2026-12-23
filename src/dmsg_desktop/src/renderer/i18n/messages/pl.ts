@@ -249,6 +249,7 @@ export default {
     "syncInventory": "Odczytywanie listy zawartości konta…",
     "syncDownload": "Pobieranie zawartości konta…",
     "syncVerify": "Weryfikowanie zawartości konta…",
+    "syncInboxKeyMissing": "Klucz skrzynki odbiorczej nie został jeszcze zsynchronizowany z tym urządzeniem. Zsynchronizuj urządzenie, na którym włączono odbieranie, i spróbuj ponownie tutaj.",
     "syncInitialHint": "Zawartość pojawi się po zweryfikowaniu pierwszej synchronizacji.",
     "syncScope": "Synchronizuje sejf i listę kanałów. Otwórz kanały lub skrzynkę odbiorczą dla wiadomości, a Pliki dla kopii w chmurze.",
 

@@ -2886,28 +2886,29 @@ smoke: try {
     await main.getByTestId('files-search').focus()
     await formMatrix(app, main, shots, 'sync-healthy', '[data-testid="gate-rail"]', matrix)
 
-    // Missing inbox keys stay actionable even when sync/changed reloads an empty cache.
-    const originalInbox = methods['inbox/list']
-    methods['inbox/list'] = p => {
-      if (p.refresh === false) return []
-      throw { code: 'RECOVERY_INCOMPLETE', message: 'Missing inbox key' }
-    }
+    // A mailbox key that has not reached this device stays actionable while local changes reload an empty list.
+    const originalMail = methods['email/list'], originalMailSync = methods['email/sync']
+    methods['email/list'] = () => []
+    methods['email/sync'] = () => { throw { code: 'RECOVERY_INCOMPLETE', message: 'Missing mailbox key' } }
     await main.evaluate(() => location.hash = '/inbox')
-    await main.getByTestId('inbox-error').waitFor()
-    assert.match(await main.getByTestId('inbox-error').innerText(), /device that enabled receiving/)
-    const finishCached = hold('inbox/list', p => p.refresh === false)
+    await main.getByTestId('email-sync-error').waitFor()
+    assert.match(await main.getByTestId('email-sync-error').innerText(), /device that enabled receiving/)
+    const finishCached = hold('email/list')
     emit('sync/changed')
+    emit('email/changed')
     await finishCached()
     await main.waitForTimeout(100)
-    assert.equal(await main.getByTestId('inbox-error').isVisible(), true)
+    assert.equal(await main.getByTestId('email-sync-error').isVisible(), true)
     await main.evaluate(() => window.dmsg.setLocale('zh'))
-    await main.waitForFunction(() => document.querySelector('[data-testid="inbox-error"]')?.textContent.includes('密钥'))
-    await formMatrix(app, main, shots, 'sync-inbox-key', '[data-testid="inbox-error"]', matrix)
-    methods['inbox/list'] = originalInbox
-    await main.getByTestId('inbox-error').getByRole('button').focus()
+    await main.waitForFunction(() => document.querySelector('[data-testid="email-sync-error"]')?.textContent.includes('密钥'))
+    await formMatrix(app, main, shots, 'sync-mail-key', '[data-testid="email-sync-error"]', matrix)
+    methods['email/list'] = originalMail
+    methods['email/sync'] = p => { emit('email/changed'); return originalMailSync(p) }
+    await main.getByTestId('email-sync-error').getByRole('button').focus()
     await main.keyboard.press('Enter')
-    await main.getByTestId('inbox-error').waitFor({ state: 'detached' })
-    await main.getByTestId('letter').waitFor()
+    await main.getByTestId('email-sync-error').waitFor({ state: 'detached' })
+    await main.getByTestId('email-row-project').waitFor()
+    methods['email/sync'] = originalMailSync
     await main.evaluate(() => location.hash = '/files')
     await main.getByTestId('files-list').waitFor()
 
@@ -2980,7 +2981,7 @@ smoke: try {
     await main.waitForFunction(() => document.querySelector('[data-testid="gate-sync"]')?.disabled)
     assert.equal(await main.getByTestId('gate-sync-pending').isVisible(), true)
     assert.deepEqual(pageErrors, [])
-    console.log('Sync Electron checks passed: initial progress and empty views, navigation, inbox key recovery, cooldown expiry, settings, healthy/queued states, keyboard retries/tooltips, storage limits, lock and locale/theme/width matrix')
+    console.log('Sync Electron checks passed: initial progress and empty views, navigation, mailbox key recovery, cooldown expiry, settings, healthy/queued states, keyboard retries/tooltips, storage limits, lock and locale/theme/width matrix')
     break smoke
   }
   if (process.env.DMSG_DESKTOP_SMOKE === 'cache') {

@@ -4209,10 +4209,17 @@ fn desktop_content_and_sync() {
     assert_eq!(b.run(&["vault", "show", &x])["item"]["notes"], "from B");
 
     // AT06: a tombstone is not overwritten by an older edit; only an
-    // explicit restore brings the item back.
+    // explicit restore brings the item back. A hint can bring B the deletion
+    // before the edit, so the edit names the version it was made from.
+    let base = b.run(&["vault", "show", &x])["revision"].clone();
     a.run(&["vault", "rm", &x]);
     assert_eq!(a.run(&["sync"])["sent"], 1);
-    b.run(&["vault", "edit", &x, "--notes", "late edit"]);
+    b.rpc(
+        &env.http,
+        "vault/edit",
+        json!({"id": x, "base": base, "changes": {"notes": "late edit"}}),
+    )
+    .unwrap();
     let report = b.run(&["sync"]);
     assert_eq!(
         (report["sent"].as_u64(), report["conflicts"].as_u64()),
@@ -4644,13 +4651,15 @@ fn desktop_content_and_sync() {
     assert_eq!(a.fail(&["files", "verify", &medium_id]), "LOCKED");
     assert_eq!(a.fail(&["files", "ls"]), "LOCKED");
     assert_eq!(a.fail(&["sync"]), "LOCKED");
+    // Locking also ends the login, and publishing asks for one before it
+    // touches the account.
     assert_eq!(
         a.fail(&[
             "profile",
             "publish",
             env.dir.join("principal.json").to_str().unwrap()
         ]),
-        "LOCKED"
+        "AUTH_REQUIRED"
     );
     assert_eq!(a.fail(&["fast-unlock", "enable"]), "NOT_FOUND");
     for (path, bytes) in files_under(&a.home) {

@@ -249,6 +249,7 @@ export default {
     "syncInventory": "Lendo o inventário da conta…",
     "syncDownload": "Baixando o conteúdo da conta…",
     "syncVerify": "Verificando o conteúdo da conta…",
+    "syncInboxKeyMissing": "A chave da caixa de entrada ainda não foi sincronizada com este dispositivo. Sincronize o dispositivo que ativou o recebimento e tente novamente aqui.",
     "syncInitialHint": "O conteúdo aparecerá após a verificação da primeira sincronização.",
     "syncScope": "Sincroniza seu cofre e a lista de canais. Abra canais ou a caixa de entrada para mensagens e Arquivos para backups na nuvem.",
 

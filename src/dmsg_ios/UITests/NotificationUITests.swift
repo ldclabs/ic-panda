@@ -220,8 +220,27 @@ import XCTest
         capture(app, "Unlock continues original reminder · \(language)")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.buttons["reminders.settings"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.buttons.matching(identifier: "reminders.item").count, 2)
+        XCTAssertEqual(reminderLabels(app).count, 2)
+        capture(app, "Both reminders remain after unlock · \(language) · large \(large)")
         app.terminate()
+    }
+
+    /// The list loads only the rows near the screen, and at the largest text size one
+    /// reminder fills it, so this reads the rows while scrolling to the end.
+    private func reminderLabels(_ app: XCUIApplication) -> Set<String> {
+        let rows = app.buttons.matching(identifier: "reminders.item")
+        var labels = Set<String>(), frames: [CGRect] = []
+        for _ in 0..<8 {
+            let loaded = rows.allElementsBoundByIndex
+            let shown = Set(loaded.map(\.label))
+            XCTAssertEqual(shown.count, loaded.count, "Each reminder is listed once")
+            labels.formUnion(shown)
+            let current = loaded.map(\.frame)
+            if current == frames { break }
+            frames = current
+            app.swipeUp()
+        }
+        return labels
     }
 
     func testCancelledUnlockDoesNotReadReminder() {

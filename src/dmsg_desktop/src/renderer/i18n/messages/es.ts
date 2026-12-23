@@ -249,6 +249,7 @@ export default {
     "syncInventory": "Leyendo el inventario de la cuenta…",
     "syncDownload": "Descargando contenido de la cuenta…",
     "syncVerify": "Verificando contenido de la cuenta…",
+    "syncInboxKeyMissing": "La clave del buzón aún no se ha sincronizado con este dispositivo. Sincroniza el dispositivo que activó la recepción y vuelve a intentarlo aquí.",
     "syncInitialHint": "El contenido aparecerá tras verificar la primera sincronización.",
     "syncScope": "Sincroniza tu bóveda y lista de canales. Abre canales o la bandeja de entrada para mensajes y Archivos para copias en la nube.",
 

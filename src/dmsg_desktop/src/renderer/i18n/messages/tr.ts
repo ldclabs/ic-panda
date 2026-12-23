@@ -249,6 +249,7 @@ export default {
     "syncInventory": "Hesap içerik listesi okunuyor…",
     "syncDownload": "Hesap içeriği indiriliyor…",
     "syncVerify": "Hesap içeriği doğrulanıyor…",
+    "syncInboxKeyMissing": "Gelen kutusu anahtarı henüz bu cihazla eşitlenmedi. Alımı etkinleştirdiğiniz cihazı eşitleyin, ardından burada tekrar deneyin.",
     "syncInitialHint": "İlk eşitleme doğrulandıktan sonra içerik görünecek.",
     "syncScope": "Kasanızı ve kanal listenizi eşitler. Mesajlar için kanalları veya gelen kutusunu, bulut yedekleri için Dosyalar’ı açın.",
 

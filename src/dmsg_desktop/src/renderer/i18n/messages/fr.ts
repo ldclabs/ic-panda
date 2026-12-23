@@ -249,6 +249,7 @@ export default {
     "syncInventory": "Lecture de l’inventaire du compte…",
     "syncDownload": "Téléchargement du contenu du compte…",
     "syncVerify": "Vérification du contenu du compte…",
+    "syncInboxKeyMissing": "La clé de la boîte de réception n’a pas encore été synchronisée sur cet appareil. Synchronisez l’appareil qui a activé la réception, puis réessayez ici.",
     "syncInitialHint": "Le contenu apparaîtra après vérification de la première synchronisation.",
     "syncScope": "Synchronise votre coffre et la liste des canaux. Ouvrez les canaux ou la boîte de réception pour les messages, et Fichiers pour les sauvegardes cloud.",
 

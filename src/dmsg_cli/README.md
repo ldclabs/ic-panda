@@ -1434,8 +1434,9 @@ The daemon listens on `127.0.0.1` only.
   Revisions already signed for submission are still sent, without any key,
   until their 45-second deadline. With `background_online` the device
   signing key stays: `dmsg sync` and the scheduled sync still send sealed
-  versions and fetch ciphertext, while reading, editing and every account
-  change answer `LOCKED`.
+  versions and fetch ciphertext, while reading and editing answer `LOCKED`.
+  Account changes are refused too; one that needs a login first answers
+  `AUTH_REQUIRED`, because locking also ends the login.
 - The daemon keeps the relay's hint channel open, locked or not, with a token
   it registers while the device key is available. A `connect` hint fetches the
   mailbox (stored sealed while locked); without the device key the daemon only

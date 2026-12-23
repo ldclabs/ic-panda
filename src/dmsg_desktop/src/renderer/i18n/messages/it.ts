@@ -249,6 +249,7 @@ export default {
     "syncInventory": "Lettura dell’inventario dell’account…",
     "syncDownload": "Download dei contenuti dell’account…",
     "syncVerify": "Verifica dei contenuti dell’account…",
+    "syncInboxKeyMissing": "La chiave della posta in arrivo non è ancora sincronizzata con questo dispositivo. Sincronizza il dispositivo che ha attivato la ricezione, poi riprova qui.",
     "syncInitialHint": "I contenuti appariranno dopo la verifica della prima sincronizzazione.",
     "syncScope": "Sincronizza la cassaforte e l’elenco dei canali. Apri i canali o la posta in arrivo per i messaggi, e File per i backup cloud.",
 

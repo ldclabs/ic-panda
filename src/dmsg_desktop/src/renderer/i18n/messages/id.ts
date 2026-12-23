@@ -249,6 +249,7 @@ export default {
     "syncInventory": "Membaca daftar konten akun…",
     "syncDownload": "Mengunduh konten akun…",
     "syncVerify": "Memverifikasi konten akun…",
+    "syncInboxKeyMissing": "Kunci kotak masuk belum disinkronkan ke perangkat ini. Sinkronkan perangkat yang mengaktifkan penerimaan pesan, lalu coba lagi di sini.",
     "syncInitialHint": "Konten akan muncul setelah sinkronisasi pertama diverifikasi.",
     "syncScope": "Menyinkronkan brankas dan daftar saluran Anda. Buka saluran atau kotak masuk untuk pesan, dan File untuk cadangan cloud.",
 

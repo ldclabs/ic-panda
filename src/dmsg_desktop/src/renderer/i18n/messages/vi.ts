@@ -249,6 +249,7 @@ export default {
     "syncInventory": "Đang đọc danh mục nội dung tài khoản…",
     "syncDownload": "Đang tải nội dung tài khoản…",
     "syncVerify": "Đang xác minh nội dung tài khoản…",
+    "syncInboxKeyMissing": "Khóa hộp thư đến chưa được đồng bộ với thiết bị này. Hãy đồng bộ thiết bị đã bật nhận thư, rồi thử lại tại đây.",
     "syncInitialHint": "Nội dung sẽ xuất hiện sau khi lần đồng bộ đầu tiên được xác minh.",
     "syncScope": "Đồng bộ két sắt và danh sách kênh của bạn. Mở kênh hoặc hộp thư đến để xem tin nhắn, và Tệp để xem bản sao lưu đám mây.",
 

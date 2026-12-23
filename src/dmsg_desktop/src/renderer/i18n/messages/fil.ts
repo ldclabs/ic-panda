@@ -249,6 +249,7 @@ export default {
     "syncInventory": "Binabasa ang listahan ng nilalaman ng account…",
     "syncDownload": "Dina-download ang nilalaman ng account…",
     "syncVerify": "Bineberipika ang nilalaman ng account…",
+    "syncInboxKeyMissing": "Hindi pa naka-sync ang susi ng inbox sa device na ito. I-sync ang device na nag-enable ng pagtanggap, at subukan muli rito.",
     "syncInitialHint": "Lalabas ang nilalaman matapos maberipika ang unang pag-sync.",
     "syncScope": "Sini-sync ang iyong vault at listahan ng channel. Buksan ang mga channel o inbox para sa mga mensahe, at Mga file para sa mga cloud backup.",
 

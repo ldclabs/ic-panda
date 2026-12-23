@@ -249,6 +249,7 @@ export default {
     "syncInventory": "Accountinhoud inventariseren…",
     "syncDownload": "Accountinhoud downloaden…",
     "syncVerify": "Accountinhoud verifiëren…",
+    "syncInboxKeyMissing": "De inboxsleutel is nog niet met dit apparaat gesynchroniseerd. Synchroniseer het apparaat waarop je de ontvangst hebt ingeschakeld en probeer het hier opnieuw.",
     "syncInitialHint": "Inhoud verschijnt nadat de eerste synchronisatie is geverifieerd.",
     "syncScope": "Synchroniseert je kluis en kanaallijst. Open kanalen of de inbox voor berichten en Bestanden voor cloudback-ups.",
 

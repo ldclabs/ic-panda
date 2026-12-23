@@ -249,6 +249,7 @@ export default {
     "syncInventory": "Kontoinhalt wird erfasst…",
     "syncDownload": "Kontoinhalt wird heruntergeladen…",
     "syncVerify": "Kontoinhalt wird überprüft…",
+    "syncInboxKeyMissing": "Der Posteingangsschlüssel wurde noch nicht mit diesem Gerät synchronisiert. Synchronisiere das Gerät, auf dem der Empfang aktiviert wurde, und versuche es hier erneut.",
     "syncInitialHint": "Inhalte erscheinen nach der Überprüfung der ersten Synchronisierung.",
     "syncScope": "Synchronisiert Tresor und Kanalliste. Öffne Kanäle oder den Posteingang für Nachrichten und Dateien für Cloud-Backups.",
 

@@ -3,13 +3,16 @@ import assert from 'node:assert/strict'
 /** Synthetic daemon data, real Electron rendering and visibility scheduling. */
 export async function cacheFlow({ app, main, shots, methods, calls, emit, hold, waitFor, formMatrix, displayStates }) {
   const goto = async route => main.evaluate(route => { location.hash = route }, route)
-  const bodies = () => calls.filter(c => c.method === 'channel/sync' || (c.method === 'inbox/list' && c.params?.refresh !== false))
+  const count = method => calls.filter(c => c.method === method).length
+  const bodies = () => count('channel/sync') + count('email/sync')
+  // The daemon announces both on every pass; `network/returned` asks each visible view to refresh.
+  const announce = () => { emit('channel/hint', { id: '*' }); emit('inbox/hint'); emit('network/returned') }
   await goto('/vault')
   await main.getByText('Smoke note', { exact: true }).first().waitFor()
-  const before = bodies().length
-  emit('channel/hint', { id: '*' }); emit('inbox/hint')
+  const before = bodies()
+  announce()
   await main.waitForTimeout(200)
-  assert.equal(bodies().length, before, 'hidden resources do not fetch message bodies')
+  assert.equal(bodies(), before, 'hidden resources do not fetch message bodies')
 
   const releaseChannel = hold('channel/sync')
   await goto('/channels')
@@ -20,21 +23,28 @@ export async function cacheFlow({ app, main, shots, methods, calls, emit, hold, 
   await formMatrix(app, main, shots, 'cache-channel', '[data-testid="channel-messages"]')
   await goto('/vault')
   await releaseChannel()
-  const hidden = bodies().length
-  emit('channel/hint', { id: '*' }); emit('inbox/hint')
+  const hidden = bodies()
+  announce()
   await main.waitForTimeout(200)
-  assert.equal(bodies().length, hidden)
+  assert.equal(bodies(), hidden)
 
-  const releaseInbox = hold('inbox/list', p => p?.refresh !== false)
+  // The saved list shows while the mailbox is still being read from the relay.
+  const syncButton = main.getByTestId('email-sync-btn')
+  const releaseMail = hold('email/sync')
   await goto('/inbox')
-  await main.locator('[data-testid="letter"]').getByText('A private letter', { exact: true }).waitFor()
-  await waitFor(() => bodies().length > hidden)
-  const refreshing = bodies().length
-  emit('inbox/changed')
+  await main.getByTestId('email-row-project').getByText('Design review on Thursday', { exact: true }).waitFor()
+  await waitFor(() => bodies() > hidden)
+  assert.equal(await syncButton.isDisabled(), true)
+  await formMatrix(app, main, shots, 'cache-inbox', '[data-testid="email-row-project"]')
+  await releaseMail()
+  await waitFor(() => syncButton.isEnabled())
+  const refreshed = bodies(), listed = count('email/list')
+  emit('email/changed'); emit('inbox/changed')
+  await waitFor(() => count('email/list') > listed)
   await main.waitForTimeout(200)
-  assert.equal(bodies().length, refreshing, 'local changes do not launch another network read')
-  await formMatrix(app, main, shots, 'cache-inbox', '[data-testid="letter"]')
-  await releaseInbox()
+  assert.equal(bodies(), refreshed, 'local changes do not launch another network read')
+  emit('network/returned')
+  await waitFor(() => bodies() > refreshed)
 
   displayStates.set('wallet/list', { stale: true, observed_at_ms: 1, error: 'NETWORK_UNAVAILABLE' })
   await goto('/wallet')

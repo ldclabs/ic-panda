@@ -253,6 +253,7 @@ const messages = {
     "syncInventory": "Reading account inventory…",
     "syncDownload": "Downloading account content…",
     "syncVerify": "Verifying account content…",
+    "syncInboxKeyMissing": "The inbox key has not synced to this device. Sync the device that enabled receiving, then retry here.",
     "syncInitialHint": "Content will appear after the first sync is verified.",
     "syncScope": "Syncs your vault and channel list. Open channels or the inbox for messages, and Files for cloud backups.",
 
