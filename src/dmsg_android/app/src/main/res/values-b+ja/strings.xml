@@ -45,6 +45,7 @@
     <string name="choose_permission" formatted="false">"権限を選択"</string>
     <string name="cipher_transfer_running" formatted="false">"暗号化ブロックを転送中"</string>
     <string name="cipher_transfer_title" formatted="false">"暗号化転送"</string>
+    <string name="clock_skew" formatted="false">"このデバイスの日時がずれています。日時の自動設定をオンにしてから、もう一度お試しください。"</string>
     <string name="contacts_add" formatted="false">"追加"</string>
     <string name="contacts_all" formatted="false">"すべて"</string>
     <string name="contacts_all_groups" formatted="false">"すべてのグループ"</string>
@@ -435,6 +436,7 @@
     <string name="pair_refresh_request" formatted="false">"追加するデバイスでリクエストを更新し、もう一度スキャンしてください。"</string>
     <string name="pair_scan_with_admin" formatted="false">"管理者デバイスでこのコードをスキャンして、リクエストを確認してください。"</string>
     <string name="pair_share_request" formatted="false">"依頼を共有"</string>
+    <string name="password_too_short" formatted="false">"12 文字以上入力してください。"</string>
     <string name="permission_account_information" formatted="false">"アカウント情報"</string>
     <string name="permission_channel_id" formatted="false">"チャンネルID"</string>
     <string name="permission_delegations" formatted="false">"代表団"</string>
@@ -2458,7 +2460,7 @@
     <string name="vault_backup_deleted" formatted="false">"この端末で削除済み・コピーを保存"</string>
     <string name="vault_backup_export" formatted="false">"暗号化バックアップを書き出す"</string>
     <string name="vault_backup_files" formatted="false">"関連ファイルを含める"</string>
-    <string name="vault_backup_hint" formatted="false">"6 文字以上。パスワードは別に保管してください。dMsg では復元できません。"</string>
+    <string name="vault_backup_hint" formatted="false">"12 文字以上。パスワードは別に保管してください。dMsg では復元できません。"</string>
     <string name="vault_backup_import" formatted="false">"バックアップから読み込む"</string>
     <string name="vault_backup_mismatch" formatted="false">"入力したバックアップ用パスワードが一致しません。"</string>
     <string name="vault_backup_new" formatted="false">"新規追加"</string>

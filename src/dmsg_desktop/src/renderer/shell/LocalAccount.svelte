@@ -9,6 +9,7 @@
   import { t, type Label } from '../i18n/index.svelte'
   import { call, code, errorText, size, when } from '../rpc'
   import { feedback } from '../feedback.svelte'
+  import { passwordShort } from '../password'
   import { showUnlockRecovery } from './UnlockRecovery.svelte'
 
   type Action = 'create' | 'unlock' | 'password' | 'delete' | 'import'
@@ -37,11 +38,10 @@
   const selectedBytes = $derived(plan?.files.filter(row => files.includes(row.index) || requiredFiles.has(row.index)).reduce((sum, row) => sum + row.size, 0) ?? 0)
   const setting = $derived(method === 'password' && (action === 'password' || action === 'create'))
   const normalized = $derived(next.normalize('NFC'))
-  const characters = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
-  const passwordShort = $derived([...characters.segment(normalized)].length < 12)
+  const tooShort = $derived(passwordShort(next))
   const passwordLong = $derived(new TextEncoder().encode(normalized).length > 256 || new TextEncoder().encode(next).length > 1024)
   const mismatch = $derived(repeat !== '' && normalized !== repeat.normalize('NFC'))
-  const ready = $derived(!busy && (!setting || (!!repeat && !passwordShort && !passwordLong && !mismatch))
+  const ready = $derived(!busy && (!setting || (!!repeat && !tooShort && !passwordLong && !mismatch))
     && (!plan || !!(items.length || files.length)) && (method !== 'password' || action === 'create' || !!password || !!plan))
   function close() {
     if (plan) void call('local_import/cancel', { id: plan.id }).catch(() => {})
@@ -128,7 +128,7 @@
       {#if method === 'password' && action !== 'create'}<div bind:this={current}><SecretInput bind:value={password} disabled={busy} label={t(action === 'password' ? 'settingsCurrentPassword' : 'localPassword')} testid="local-current-password" /></div>{/if}
       {#if setting}
         <SecretInput bind:value={next} disabled={busy} label={t(action === 'password' ? 'settingsNewPassword' : 'localPassword')} hint={t('localPasswordLength')}
-          error={passwordLong ? t('settingsPasswordLong') : repeat && passwordShort ? t('localPasswordLength') : undefined} generate testid="local-new-password" />
+          error={passwordLong ? t('settingsPasswordLong') : repeat && tooShort ? t('localPasswordLength') : undefined} generate testid="local-new-password" />
         <SecretInput bind:value={repeat} disabled={busy} label={t('repeatLocalPassword')} error={mismatch ? t('settingsPasswordMismatch') : undefined} testid="local-confirm-password" />
       {/if}
     {/if}

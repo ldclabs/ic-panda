@@ -886,6 +886,54 @@ fn wraps_v4_bundle_mixed_recipients_and_recovers_v4_to_v3_to_v2_chain_with_paper
     let b4_ref = root_reference_any(&parse_any_bundle(&b4).unwrap()).unwrap();
     let chain4 = vec![b4.clone(), b3, b2, b1];
 
+    // A device that opened Gen 2 needs only the bundles after it, and its
+    // own history carries on from there.
+    let held = |sha256: &str, root: Key, history: History| RootKeys {
+        generation: 2,
+        committed: Some(Commitment {
+            digest: Hash::new([0; 32]),
+            sha256: sha256.into(),
+            upload_id: "02".repeat(32),
+        }),
+        root: Zeroizing::new(root),
+        history,
+    };
+    let earlier: History = [(1, Zeroizing::new(vrk1))].into();
+    let from = |bundles: &[Vec<u8>], held: Option<&RootKeys>| {
+        open_root_from(
+            bundles,
+            &b4_ref.bundle_digest,
+            (account, "local", 4),
+            &dev_a,
+            &dev_a_hpke,
+            Some(&dev_a_pq_seed),
+            held,
+        )
+    };
+    let opened = held(&b2_sha, vrk2, earlier.clone());
+    let (root, history) = from(&chain4[..2], Some(&opened)).unwrap();
+    assert_eq!(*root, vrk4);
+    assert_eq!(
+        history.iter().map(|(g, k)| (*g, **k)).collect::<Vec<_>>(),
+        [(1, vrk1), (2, vrk2), (3, vrk3)]
+    );
+    // Without that root, or from another bundle, the chain is incomplete.
+    assert_eq!(
+        from(&chain4[..2], None).err(),
+        Some(Error::RecoveryIncomplete)
+    );
+    let other = held(&b1_sha, vrk2, earlier.clone());
+    assert_eq!(
+        from(&chain4[..2], Some(&other)).err(),
+        Some(Error::RecoveryIncomplete)
+    );
+    // The chain must continue with the very key this device holds.
+    let wrong = held(&b2_sha, [9; 32], earlier);
+    assert_eq!(
+        from(&chain4[..2], Some(&wrong)).err(),
+        Some(Error::IntegrityFailed)
+    );
+
     // Blank device recovers Gen 4 -> 3 -> 2 -> 1 solely from the paper card.
     let parsed_kit = PqRecoveryKit::parse_card_text(&card_text).unwrap();
     let (rec_root, rec_hist) = open_offline_recovered(

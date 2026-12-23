@@ -57,7 +57,7 @@ P-256 签名按 ECDSA-SHA256 处理 32 字节的 `H`（即 CryptoKit `signature(
 
 每个账户在本机有自己的工作区，账户之间互不可见：`<home>/<environment>/accounts/<account>/` 存放该账户的 `workspace.sqlite` 与 Agent 连接器状态 `agents.sqlite`；还没有账户的登录用 `logins/<principal>/`，等它有了账户（创建、被绑定）后整个目录改名为 `accounts/<account>/`。登录时客户端用 `my_account` 找到该登录的账户并选择对应工作区，没有时选择该登录自己的工作区；同一账户的不同登录共用一个工作区。`current` 记录最近选择的账户，daemon 重启和快速解锁使用它；切换到另一个账户的工作区时先锁定，其驻留密钥一并丢弃。每个工作区有自己的设备 ID 与密钥，所以同一台电脑上的不同账户是不同的设备。
 
-每个工作区还有一把硬件锚：平台提供的 P-256 签名钥匙（Apple Secure Enclave、Android Keystore 或 Windows 的 TPM 2.0），开机后首次解锁即可使用，仅限本机，使用时不询问人。因为判定发生在解锁之前，它的句柄与公钥以明文记在工作区元数据中。客户端在启动、注入硬件和选择工作区时用它签 `digest("dmsg/hardware-anchor/v1", (environment, deviceId, challenge))` 并验签。本机硬件打不开句柄（例如系统迁移或恢复备份把工作区复制到了另一台设备）即判为迁入；硬件暂时不能回答时不改变任何状态，稍后再判。
+每个工作区还有一把硬件锚：平台提供的 P-256 签名钥匙（Apple Secure Enclave、Android Keystore 或 Windows 的 TPM 2.0），开机后首次解锁即可使用，仅限本机，使用时不询问人。因为判定发生在解锁之前，它的句柄与公钥以明文记在工作区元数据中。客户端在启动、注入硬件和选择工作区时用它签 `digest("dmsg/hardware-anchor/v1", (environment, deviceId, challenge))` 并验签。本机硬件打不开句柄（例如系统迁移或恢复备份把工作区复制到了另一台设备）即判为迁入。Apple 平台只在同一时刻能新建一把钥匙、却仍打不开锚时才这样判定，其余失败按暂时不可用处理；已判为迁入的工作区在下次解锁和搁置前都会重新询问硬件，答对即恢复正常；硬件暂时不能回答时不改变任何状态，稍后再判。
 
 迁入的工作区不解锁、不做服务端写入、不接收推送，也不会经撤销检查被清空。人确认后，整个目录改名为 `moved/<account>-<设备 ID 前 8 位>/`（附明文 `moved.json`），本机随后以新设备加入账户；副本保留供导入，只有人确认后才删除。锚出现之前就已持有硬件钥匙（在场快速解锁钥匙或设备绑定槽位）的工作区，补建的锚标为 `late`：此后第一把打开的硬件钥匙确认原机，本机无法使用的则判为迁入。没有硬件锚能力的平台不做此判定。
 
@@ -122,7 +122,7 @@ v3 的 `recoveryKey` 与 `recovery` 必须同时存在或同时省略，关闭�
 - `signature` 是设备 Ed25519 对 `digest("dmsg/root-bundle/2", body)` 的签名。签名数学正确不单独证明设备权利；读取当前根还须核对 user 的认证根承诺。
 - 设备信封：`HPKE.Seal(device.hpke_pub, VRK, info = aad = CBOR(["dmsg/device-root/1", environment, account, generation, device_id]))`，复用频道 epoch 密钥的 RFC 9180 X25519/HKDF-SHA256/AES-256-GCM 原语。读取方解开后核对 `commitment`，保证所有设备拿到同一个根。
 - 恢复信封：`ic-vetkeys` 的 `IbeCiphertext::encrypt(dpk, identity, VRK, seed)`，`dpk` 是 COSE `root_public_key(account_id, generation)` 返回的 96 字节派生公钥（所有账户共享同一 context 公钥），`identity = CBOR([AccountId bytes12, generation])`。客户端核对描述中的 home、环境、代次、派生版本 2、账户、`SHA256(public_key)` 指纹与 key 名（生产为 `key_1`）。
-- `previous.envelope` 以新 VRK 包装上一代 VRK，AAD 为 `["dmsg/previous-root/1", account, generation, previous.generation, previous.digest]`。`previous.digest` 是上一份 bundle **字节**的 SHA-256（即云端 manifest digest），`uploadId` 定位它；读者验证摘要并要求代次严格递减，至多读取 256 代。
+- `previous.envelope` 以新 VRK 包装上一代 VRK，AAD 为 `["dmsg/previous-root/1", account, generation, previous.generation, previous.digest]`。`previous.digest` 是上一份 bundle **字节**的 SHA-256（即云端 manifest digest），`uploadId` 定位它；读者验证摘要并要求代次严格递减。已打开过较早一代的设备读到那一代为止，并核对封装的 VRK 与本机持有的一致；其他读者读完整条链，单次至多 1,024 代。
 - 链上 `ContentRootRef { generation, suite: "dmsg-root-v3", recovery_enabled, recipients_digest, body_digest, bundle_digest }`：`recipients_digest = digest("dmsg/root-recipients/2", [sorted device_id bytes, generation, recovery_enabled])`，`body_digest = SHA256(CBOR(body))`，`bundle_digest = digest("dmsg/root-bundle-digest/2", [recipients_digest, body_digest])`。`CommitRoot` 用持有 `VaultUnlock` 的当前活跃设备集合重算 `recipients_digest`，并要求批准设备本身在其中，任一不符则拒绝，因此已撤销或没有 `VaultUnlock` 的设备收不到新根，未批准设备也不能被塞进根包。
 
 单份 bundle 最多 64,000 字节。通过 cloud upload 的 `kind=root` 保存：manifest 是原始 bundle 字节；必须存在的一块为确定性 CBOR 空数组 `0x80`。云端 ObjectRef 的 digest 等于 manifest SHA-256，客户端据此下载并按链上 `bundle_digest` 验证。

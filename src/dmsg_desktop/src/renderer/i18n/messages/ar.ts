@@ -80,7 +80,7 @@ export default {
   "vaultBackupPassword": "كلمة مرور النسخة الاحتياطية",
   "vaultBackupMismatch": "كلمتا مرور النسخة الاحتياطية غير متطابقتين.",
   "vaultBackupRepeat": "تأكيد كلمة مرور النسخة",
-  "vaultBackupHint": "ستة أحرف على الأقل. احفظ كلمة المرور منفصلة، فلا يستطيع dMsg استعادتها.",
+  "vaultBackupHint": "12 حرفًا على الأقل. احفظ كلمة المرور منفصلة، فلا يستطيع dMsg استعادتها.",
   "vaultBackupFiles": "تضمين الملفات المرتبطة",
   "vaultBackupUnavailable": "بعض الملفات غير متاح. نزّلها أو صدّر العناصر فقط.",
   "vaultBackupWallet": "يتضمن الأسرار المحفوظة في عناصر المحفظة.",
@@ -402,6 +402,7 @@ export default {
     operationUnknown: "لم تتأكد النتيجة بعد. راجع سجل العمليات أو الموافقات قبل الإرسال مجددًا.",
     serviceUnavailable: "الخدمة غير متاحة مؤقتًا. حاول لاحقًا.",
     keychainUnavailable: "يتعذّر على dMsg الوصول إلى سلسلة مفاتيح macOS. أعد تشغيل خدمة dMsg المحلية ثم حاول مجددًا.",
+    clockSkew: "تاريخ هذا الجهاز أو وقته غير صحيح. اضبطه تلقائيًا ثم أعد المحاولة.",
     restartLocalService: "إعادة تشغيل الخدمة المحلية",
     restartServiceBusy: "يكمل dMsg مهمة أخرى. حاول إعادة تشغيل الخدمة بعد قليل.",
 

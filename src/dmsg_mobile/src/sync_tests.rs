@@ -244,8 +244,8 @@ async fn portable_backup_can_be_approved_and_saved_without_a_login() {
             id.clone(),
             vec![item.id],
             false,
-            "123456".into(),
-            "123456".into(),
+            "123456789012".into(),
+            "123456789012".into(),
         )
         .await
         .unwrap();

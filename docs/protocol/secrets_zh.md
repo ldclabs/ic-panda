@@ -157,7 +157,7 @@ macOS 不会自动启用文件系统扩展：首次使用前，用户须在“�
 
 ### 快照发送与接收
 
-`secrets/shares/prepare {input, password?}` 的 `input` 固定 `item_id`、`revision`、`field_ids`、`include_notes`、附件的 `file_id/version_id`、`expires_in_ms` 与 `max_download_sessions`。默认有效期一天、一个下载会话；有效期接受 6 分钟至 7 天，会话数 1–100。准备产生独立密钥及固定身份，不发布。密码派生在核心锁外运行，密码不持久化。
+`secrets/shares/prepare {input, password?}` 的 `input` 固定 `item_id`、`revision`、`field_ids`、`include_notes`、附件的 `file_id/version_id`、`expires_in_ms` 与 `max_download_sessions`。默认有效期一天、一个下载会话；有效期接受 6 分钟至 7 天，会话数 1–100。准备产生独立密钥及固定身份，不发布。密码至少 12 个扩展字素。密码派生在核心锁外运行，密码不持久化。
 
 `publish {id}` 直接执行加密、上传与发布（无需审批）。`list/get` 默认只有元数据；仅显式 `get {id, include_link:true}` 可在确认发布且未取消时取得链接。`reconcile` 查询原 share ID；`revoke` 撤销原身份。发布提交点之后不能再次创建，通用恢复器不能重做。工作任务在发布尝试前中断时，状态为 `interrupted`，可用 `publish {id}` 沿用原上传 ID、分享 ID 和密钥重试。发布尝试后中断时，状态为 `unknown`，可用 `reconcile` 查询原结果。CLI 使用 `dmsg secrets shares publish <id>`，旧的 `request` 命令会报错。
 

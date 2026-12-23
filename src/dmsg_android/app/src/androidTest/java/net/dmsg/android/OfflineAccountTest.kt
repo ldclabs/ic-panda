@@ -72,7 +72,7 @@ class OfflineAccountTest {
                         staged.parentFile!!.mkdirs()
                         File(exchange, source + ".dmsgvault").copyTo(staged)
                         val importId = engine.vaultBackupBegin(true)
-                        val preview = JSONObject(engine.vaultBackupInspect(importId, name, "123456").json)
+                        val preview = JSONObject(engine.vaultBackupInspect(importId, name, "twelve chars").json)
                         assertEquals(LOCAL_ACCOUNT, preview.getString("source"))
                         val result = JSONObject(engine.vaultBackupCommit(importId, preview.getString("digest"), listOf(0u, 1u), "root").json)
                         assertEquals(2, result.getInt("items")); assertEquals(1, result.getInt("files"))
@@ -84,7 +84,7 @@ class OfflineAccountTest {
                         assertTrue(items.all { it.saveState == "local_only" && !it.synced })
                         assertEquals(items[0].files.single(), items[1].files.single())
                         if (source == "desktop") {
-                            val approval = JSONObject(engine.vaultBackupRequest(operation, items.map { it.id }, true, "123456", "123456").json)
+                            val approval = JSONObject(engine.vaultBackupRequest(operation, items.map { it.id }, true, "twelve chars", "twelve chars").json)
                             val request = approval.getString("id")
                             engine.decide(request, approval.getString("digest"), true, OperationToken())
                             engine.vaultBackupExport(operation, request)

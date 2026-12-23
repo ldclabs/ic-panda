@@ -354,8 +354,8 @@
 	<string>Назначено: %@. Примите, чтобы получать письма.</string>
 	<key>Assigned prefixes stay pending until the member accepts.</key>
 	<string>Назначенные префиксы ожидают подтверждения участника.</string>
-	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
-	<string>Не менее 6 символов. Храните пароль отдельно. dMsg не сможет его восстановить.</string>
+	<key>At least 12 characters. Keep this password separately. dMsg cannot recover it.</key>
+	<string>Не менее 12 символов. Храните пароль отдельно. dMsg не сможет его восстановить.</string>
 	<key>At most %lld names at a time.</key>
 	<string>Не более %lld имён за раз.</string>
 	<key>Attach</key>
@@ -3788,6 +3788,8 @@
 	<string>Это устройство может получить ваши личные данные. После одобрения необходимо заново распределить корневой ключ содержимого.</string>
 	<key>This device replaces</key>
 	<string>Это устройство заменяет</string>
+	<key>This device’s date or time is off. Set it automatically, then try again.</key>
+	<string>На этом устройстве неверно установлены дата или время. Включите автоматическую настройку и повторите попытку.</string>
 	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
 	<string>К этому домену всё ещё привязаны другие аккаунты (%lld). Отвязка немедленно отзовёт все делегированные префиксы и остановит почту для всех.</string>
 	<key>This file cannot be opened. You can delete it.</key>

@@ -4,12 +4,22 @@ use crate::{
     vault::{Changes, Filter, Item},
 };
 
+/// The committed fixture's password, from when six characters were enough.
+const FIXTURE_PASSWORD: &str = "123456";
+const PASSWORD: &str = "twelve chars";
+
 #[test]
 fn password_rules_count_user_visible_characters_only_when_creating() {
-    for s in ["123456", "临时2026", "👨‍👩‍👧‍👦12345", "e\u{301}12345", " 1234 "] {
+    for s in [
+        "123456789012",
+        "临时备份口令二零二六年春",
+        "👨‍👩‍👧‍👦12345678901",
+        "e\u{301}12345678901",
+        " 1234567890 ",
+    ] {
         assert!(wire::password(s, true).is_ok());
     }
-    assert!(wire::password("👨‍👩‍👧‍👦1234", true).is_err());
+    assert!(wire::password("👨‍👩‍👧‍👦1234567890", true).is_err());
     assert!(wire::password("12345", false).is_ok());
     assert_eq!(
         wire::password("e\u{301}12345", false).unwrap().as_str(),
@@ -53,7 +63,7 @@ async fn cancelling_or_locking_withdraws_the_pending_backup_approval() {
     for locking in [false, true] {
         let id = begin(&mut c, false).unwrap();
         inventory(&c.hold(), &id).await.unwrap();
-        let approval = request(&mut c, &id, &items, false, "123456", "123456").unwrap();
+        let approval = request(&mut c, &id, &items, false, PASSWORD, PASSWORD).unwrap();
         let request_id = approval["id"].as_str().unwrap();
         if locking {
             c.lock();
@@ -199,7 +209,7 @@ async fn portable_restore_preserves_secrets_shared_attachments_and_retry_receipt
         .unwrap();
     source.vault_delete(&trashed.id).unwrap();
     let path = from.0.join("backup.dmsgvault");
-    let saved = archive(&mut source, &path, "123456", true).await;
+    let saved = archive(&mut source, &path, PASSWORD, true).await;
     assert_eq!(
         (saved["items"].as_u64(), saved["files"].as_u64()),
         (Some(2), Some(1))
@@ -208,7 +218,7 @@ async fn portable_restore_preserves_secrets_shared_attachments_and_retry_receipt
     assert!(!raw.windows(9).any(|w| w == b"synthetic"));
     let token = begin(&mut target, true).unwrap();
     assert!(inspect(&target.hold(), &token, &path, "bad").await.is_err());
-    let preview = inspect(&target.hold(), &token, &path, "123456")
+    let preview = inspect(&target.hold(), &token, &path, PASSWORD)
         .await
         .unwrap();
     assert!(!preview.to_string().contains("mnemonic"));
@@ -228,7 +238,7 @@ async fn portable_restore_preserves_secrets_shared_attachments_and_retry_receipt
     assert_eq!(rows[0].item.files, rows[1].item.files);
     assert_ne!(rows[0].item.files, item.files);
     let fresh = begin(&mut target, true).unwrap();
-    let again = inspect(&target.hold(), &fresh, &path, "123456")
+    let again = inspect(&target.hold(), &fresh, &path, PASSWORD)
         .await
         .unwrap();
     assert!(
@@ -240,7 +250,7 @@ async fn portable_restore_preserves_secrets_shared_attachments_and_retry_receipt
     );
     target.vault_delete(&rows[0].id).unwrap();
     let fresh = begin(&mut target, true).unwrap();
-    let preview = inspect(&target.hold(), &fresh, &path, "123456")
+    let preview = inspect(&target.hold(), &fresh, &path, PASSWORD)
         .await
         .unwrap();
     assert!(
@@ -257,7 +267,7 @@ async fn portable_restore_preserves_secrets_shared_attachments_and_retry_receipt
     truncated.pop();
     std::fs::write(&path, truncated).unwrap();
     let id = begin(&mut source, true).unwrap();
-    assert!(inspect(&source.hold(), &id, &path, "123456").await.is_err());
+    assert!(inspect(&source.hold(), &id, &path, PASSWORD).await.is_err());
     assert!(commit(&mut source, &id, digest, vec![0], "root").is_err());
 }
 
@@ -275,7 +285,9 @@ async fn corrections_and_uncommitted_receipts_never_overwrite_a_head() {
     )
     .unwrap();
     let id = begin(&mut c, true).unwrap();
-    let data = inspect(&c.hold(), &id, &path, "123456").await.unwrap();
+    let data = inspect(&c.hold(), &id, &path, FIXTURE_PASSWORD)
+        .await
+        .unwrap();
     let digest = data["digest"].as_str().unwrap();
     let row = &data["items"][0];
     let changed = c
@@ -292,7 +304,9 @@ async fn corrections_and_uncommitted_receipts_never_overwrite_a_head() {
         Error::VersionConflict
     );
     assert!(receipt(&c, &id).unwrap().is_null());
-    let updated = inspect(&c.hold(), &id, &path, "123456").await.unwrap();
+    let updated = inspect(&c.hold(), &id, &path, FIXTURE_PASSWORD)
+        .await
+        .unwrap();
     assert_eq!(updated["items"][0]["status"], "changed");
     commit(&mut c, &id, digest, vec![0], "root").unwrap();
     assert_eq!(
@@ -300,7 +314,9 @@ async fn corrections_and_uncommitted_receipts_never_overwrite_a_head() {
         changed.revision
     );
     let next = begin(&mut c, true).unwrap();
-    inspect(&c.hold(), &next, &path, "123456").await.unwrap();
+    inspect(&c.hold(), &next, &path, FIXTURE_PASSWORD)
+        .await
+        .unwrap();
     assert!(inspect(&c.hold(), &next, &path, "wrong!").await.is_err());
     assert!(commit(&mut c, &next, digest, vec![1], "root").is_err());
     cancel(&mut c, &next);
@@ -355,7 +371,12 @@ async fn exchange_platform_backups() {
             folder.join(format!("{name}.dmsgvault"))
         };
         let id = begin(&mut c, true).unwrap();
-        let review = inspect(&c.hold(), &id, &input, "123456").await.unwrap();
+        let password = if name == "reference" {
+            FIXTURE_PASSWORD
+        } else {
+            PASSWORD
+        };
+        let review = inspect(&c.hold(), &id, &input, password).await.unwrap();
         let digest = review["digest"].as_str().unwrap();
         let result = commit(&mut c, &id, digest, vec![0, 1], "root").unwrap();
         assert_eq!(result["files"], 1);
@@ -377,7 +398,7 @@ async fn exchange_platform_backups() {
             archive(
                 &mut c,
                 &folder.join(format!("{platform}.dmsgvault")),
-                "123456",
+                PASSWORD,
                 true,
             )
             .await;

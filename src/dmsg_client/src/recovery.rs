@@ -9,8 +9,8 @@
 //! The request is sealed in the workspace before it is sent and resent
 //! unchanged after a lost reply. The derivation's approval and transport
 //! key are journaled the same way, and a lost result is read back by its
-//! execution ID; a new approval is signed only once the old one provably
-//! can no longer start.
+//! execution ID; a new approval is signed only once the old one ended without
+//! a key or provably can no longer start.
 
 use crate::client::{Client, LoginUnlock, Status};
 use crate::codec::{b64, unb64};
@@ -235,7 +235,8 @@ impl Client {
                 .clone()
                 .ok_or(Error::RecoveryIncomplete)?;
             let generation = current.generation;
-            let (bundles, upload_id) = crate::root::root_bundles(&self.hold(), generation).await?;
+            let (bundles, upload_id) =
+                crate::root::root_bundles(&self.hold(), generation, false).await?;
             let environment = crate::config::environment_name(&self.config.environment);
             let (root, history) = open_offline_recovered(
                 &bundles,
@@ -355,7 +356,8 @@ impl Client {
             state.info.recovered_device == Some((device, generation)),
             Error::DeviceNotApproved,
         )?;
-        let (bundles, upload_id) = crate::root::root_bundles(&self.hold(), generation).await?;
+        let (bundles, upload_id) =
+            crate::root::root_bundles(&self.hold(), generation, false).await?;
         let bundle = parse_any_bundle(&bundles[0])?;
         let recovery = self
             .recovery_key(&account.id, generation, state.info.home_cose)
@@ -473,7 +475,9 @@ impl Client {
     }
 
     /// The derivation's result: read back by its execution ID, submitted
-    /// once, or approved again only when the old approval can never start.
+    /// once, or approved again only when the old approval is over. An attempt
+    /// that ended without a key is over too: the home allows several per
+    /// recovery, and replaying the ended one would answer the same forever.
     async fn derivation(
         &mut self,
         job: &mut DeriveJob,
@@ -490,19 +494,18 @@ impl Client {
                 (account.id, request.approval.request_id),
             )
             .await?;
-        let result = match found {
-            Ok(result) => result,
-            Err(Error::ResultExpired) => {
-                if request.approval.expires_at <= now_ms() {
-                    let state = self.refresh(account.home, &account.id).await?;
-                    let device = state.active(&request.approval.device_id)?;
-                    // A certified time past the deadline with the sequence
-                    // unused proves the old approval never started.
-                    ensure(
-                        state.security.certified_at >= request.approval.expires_at
-                            && device.next_sequence == request.approval.sequence,
-                        Error::ResultExpired,
-                    )?;
+        let certified_at = if matches!(found, Err(Error::ResultExpired))
+            && request.approval.expires_at <= now_ms()
+        {
+            let state = self.refresh(account.home, &account.id).await?;
+            Some(state.security.certified_at)
+        } else {
+            None
+        };
+        let result = match progress(&found, &request.approval, certified_at)? {
+            Progress::Answered => found?,
+            step => {
+                if step == Progress::Renew {
                     request = self.derive_request(request.generation, transport).await?;
                     job.request = Some(request.clone());
                     self.workspace.put_private(self.keys()?, key, &*job)?;
@@ -511,7 +514,6 @@ impl Client {
                     ic.update(account.home, "derive_root", (&request,)).await?;
                 derived?
             }
-            Err(error) => return Err(error),
         };
         if result.is_terminal() {
             return Ok(result);
@@ -524,6 +526,44 @@ impl Client {
             )
             .await?;
         reconciled
+    }
+}
+
+/// What a journaled derivation needs next.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Progress {
+    /// The home has its result, or is still working on it.
+    Answered,
+    /// The home does not know it yet: send the same request.
+    Submit,
+    /// It is over without a key: approve another.
+    Renew,
+}
+
+/// Decide from what the home answered for `approval`. `certified_at` is the
+/// time of a certified account state read after the approval's deadline.
+///
+/// # Errors
+/// The home's own error, and `Error::PolicyStale` while no certificate shows
+/// that a request the home does not know can no longer start.
+fn progress(
+    found: &Result<ExecutionResult>,
+    approval: &Approval,
+    certified_at: Option<u64>,
+) -> Result<Progress> {
+    match found {
+        Ok(result) => Ok(match result.outcome {
+            ExecutionOutcome::Failed(_) | ExecutionOutcome::ResultExpired => Progress::Renew,
+            _ => Progress::Answered,
+        }),
+        // Never started, or finished so long ago that its record is gone.
+        // Past the deadline by certified time, both are over.
+        Err(Error::ResultExpired) => match certified_at {
+            None => Ok(Progress::Submit),
+            Some(at) if at >= approval.expires_at => Ok(Progress::Renew),
+            Some(_) => Err(Error::PolicyStale),
+        },
+        Err(error) => Err(error.clone()),
     }
 }
 
@@ -592,4 +632,75 @@ pub async fn status<H: crate::hold::Hold>(h: &H) -> Result<Json> {
             "ready": pending.as_ref().is_some_and(|p| p.request.device.device_id == device && now >= p.execute_after),
         }))
     }).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn approval() -> Approval {
+        Approval {
+            device_id: Hash::new([1; 32]),
+            security_epoch: 3,
+            sequence: 5,
+            request_id: Hash::new([2; 32]),
+            expires_at: 1_000,
+            signature: Ed25519Signature::new([0; 64]),
+            hardware: None,
+        }
+    }
+
+    fn answered(outcome: ExecutionOutcome) -> Result<ExecutionResult> {
+        Ok(ExecutionResult {
+            request_id: approval().request_id,
+            outcome,
+            cycles_cost_upper_bound: 0,
+            cycles_charged: 0,
+        })
+    }
+
+    #[test]
+    fn an_attempt_that_ended_without_a_key_is_approved_again() {
+        for outcome in [
+            ExecutionOutcome::Failed(Error::Expired),
+            ExecutionOutcome::Failed(Error::Unavailable("vetkd".into())),
+            ExecutionOutcome::ResultExpired,
+        ] {
+            assert_eq!(
+                progress(&answered(outcome), &approval(), None),
+                Ok(Progress::Renew)
+            );
+        }
+        // One that may still finish is waited for, never doubled.
+        for outcome in [
+            ExecutionOutcome::Authorized,
+            ExecutionOutcome::Executing,
+            ExecutionOutcome::Unknown(Error::ExecutionUnknown),
+        ] {
+            assert_eq!(
+                progress(&answered(outcome), &approval(), None),
+                Ok(Progress::Answered)
+            );
+        }
+    }
+
+    #[test]
+    fn an_unknown_attempt_is_replaced_only_past_its_certified_deadline() {
+        let unknown = Err(Error::ResultExpired);
+        // Within the deadline the same request goes again.
+        assert_eq!(progress(&unknown, &approval(), None), Ok(Progress::Submit));
+        // A certificate older than the deadline proves nothing.
+        assert_eq!(
+            progress(&unknown, &approval(), Some(999)),
+            Err(Error::PolicyStale)
+        );
+        assert_eq!(
+            progress(&unknown, &approval(), Some(1_000)),
+            Ok(Progress::Renew)
+        );
+        assert_eq!(
+            progress(&Err(Error::AuthRequired), &approval(), Some(1_000)),
+            Err(Error::AuthRequired)
+        );
+    }
 }

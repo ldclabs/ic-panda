@@ -354,8 +354,8 @@
 	<string>Ditetapkan: %@. Terima untuk mula menerima mel.</string>
 	<key>Assigned prefixes stay pending until the member accepts.</key>
 	<string>Awalan yang ditetapkan kekal menunggu sehingga ahli menerimanya.</string>
-	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
-	<string>Sekurang-kurangnya 6 aksara. Simpan kata laluan berasingan. dMsg tidak boleh memulihkannya.</string>
+	<key>At least 12 characters. Keep this password separately. dMsg cannot recover it.</key>
+	<string>Sekurang-kurangnya 12 aksara. Simpan kata laluan berasingan. dMsg tidak boleh memulihkannya.</string>
 	<key>At most %lld names at a time.</key>
 	<string>Paling banyak %lld nama sekali gus.</string>
 	<key>Attach</key>
@@ -3788,6 +3788,8 @@
 	<string>Peranti ini mungkin menerima kandungan peribadi anda. Kunci penyulitan kandungan induk mesti diedarkan semula selepas diluluskan.</string>
 	<key>This device replaces</key>
 	<string>Peranti ini menggantikan</string>
+	<key>This device’s date or time is off. Set it automatically, then try again.</key>
+	<string>Tarikh atau masa peranti ini tidak tepat. Tetapkan secara automatik, kemudian cuba lagi.</string>
 	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
 	<string>Domain ini masih mempunyai %lld akaun ahli lain. Nyahikat akan membatalkan semua awalan yang diwakilkan serta-merta dan menghentikan mel untuk semua orang.</string>
 	<key>This file cannot be opened. You can delete it.</key>

@@ -45,6 +45,7 @@
     <string name="choose_permission" formatted="false">"เลือกสิทธิ์"</string>
     <string name="cipher_transfer_running" formatted="false">"กำลังโอนบล็อกที่เข้ารหัส"</string>
     <string name="cipher_transfer_title" formatted="false">"การโอนข้อมูลที่เข้ารหัส"</string>
+    <string name="clock_skew" formatted="false">"วันที่หรือเวลาของอุปกรณ์นี้ไม่ถูกต้อง ตั้งค่าเป็นอัตโนมัติแล้วลองอีกครั้ง"</string>
     <string name="contacts_add" formatted="false">"เพิ่ม"</string>
     <string name="contacts_all" formatted="false">"ทั้งหมด"</string>
     <string name="contacts_all_groups" formatted="false">"All groups"</string>
@@ -435,6 +436,7 @@
     <string name="pair_refresh_request" formatted="false">"รีเฟรชคำขอบนอุปกรณ์ที่จะเพิ่ม แล้วสแกนอีกครั้ง"</string>
     <string name="pair_scan_with_admin" formatted="false">"ใช้อุปกรณ์ของผู้ดูแลระบบสแกนรหัสนี้เพื่อตรวจสอบคำขอ"</string>
     <string name="pair_share_request" formatted="false">"แชร์คำขอ"</string>
+    <string name="password_too_short" formatted="false">"ใช้อย่างน้อย 12 ตัวอักษร"</string>
     <string name="permission_account_information" formatted="false">"ข้อมูลบัญชี"</string>
     <string name="permission_channel_id" formatted="false">"รหัสช่อง"</string>
     <string name="permission_delegations" formatted="false">"การมอบหมาย"</string>
@@ -2458,7 +2460,7 @@
     <string name="vault_backup_deleted" formatted="false">"ลบในเครื่องแล้ว · บันทึกสำเนา"</string>
     <string name="vault_backup_export" formatted="false">"ส่งออกข้อมูลสำรองที่เข้ารหัส"</string>
     <string name="vault_backup_files" formatted="false">"รวมไฟล์ที่เชื่อมโยง"</string>
-    <string name="vault_backup_hint" formatted="false">"อย่างน้อย 6 ตัวอักษร เก็บรหัสผ่านแยกไว้ dMsg ไม่สามารถกู้คืนรหัสผ่านได้"</string>
+    <string name="vault_backup_hint" formatted="false">"อย่างน้อย 12 ตัวอักษร เก็บรหัสผ่านแยกไว้ dMsg ไม่สามารถกู้คืนรหัสผ่านได้"</string>
     <string name="vault_backup_import" formatted="false">"นำเข้าจากข้อมูลสำรอง"</string>
     <string name="vault_backup_mismatch" formatted="false">"รหัสผ่านสำรองข้อมูลทั้งสองครั้งไม่ตรงกัน"</string>
     <string name="vault_backup_new" formatted="false">"เพิ่มเป็นรายการใหม่"</string>

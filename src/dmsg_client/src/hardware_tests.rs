@@ -168,6 +168,36 @@ fn setting_a_copy_aside_keeps_it_and_starts_a_new_device() {
 }
 
 #[test]
+fn a_verdict_the_hardware_takes_back_never_sets_a_workspace_aside() {
+    let dir = TempDir::new();
+    let enclave = Enclave::new(1);
+    let mut client = copied(&dir.0, enclave.clone());
+    let meta = client.workspace.meta.clone();
+
+    // The hardware answered wrongly once; an unlock asks it again.
+    client.hardware = Verdict::Moved;
+    assert_eq!(client.prepare_fast_unlock().err(), Some(Error::NotFound));
+    assert_eq!(client.hardware, Verdict::Native);
+
+    // Setting aside asks too: it cannot be undone for a bound workspace.
+    client.hardware = Verdict::Moved;
+    assert_eq!(client.set_aside_moved().unwrap().state, "locked");
+    assert!(client.moved_copies().unwrap().is_empty());
+    assert_eq!(client.workspace.meta, meta);
+
+    client.hardware = Verdict::Moved;
+    enclave.away.store(true, SeqCst);
+    assert!(matches!(
+        client.set_aside_moved(),
+        Err(Error::Unavailable(_))
+    ));
+    assert!(client.moved_copies().unwrap().is_empty());
+    enclave.away.store(false, SeqCst);
+    assert_eq!(client.prepare_fast_unlock().err(), Some(Error::NotFound));
+    assert_eq!(client.workspace.meta, meta);
+}
+
+#[test]
 fn other_accounts_on_the_device_are_checked_too() {
     let dir = TempDir::new();
     let other = AccountRef {

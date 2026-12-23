@@ -354,8 +354,8 @@
 	<string>%@ toegewezen. Accepteer om e-mail te ontvangen.</string>
 	<key>Assigned prefixes stay pending until the member accepts.</key>
 	<string>Toegewezen prefixen blijven in behandeling totdat het lid accepteert.</string>
-	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
-	<string>Minstens 6 tekens. Bewaar het wachtwoord apart. dMsg kan het niet herstellen.</string>
+	<key>At least 12 characters. Keep this password separately. dMsg cannot recover it.</key>
+	<string>Minstens 12 tekens. Bewaar het wachtwoord apart. dMsg kan het niet herstellen.</string>
 	<key>At most %lld names at a time.</key>
 	<string>Maximaal %lld namen tegelijk.</string>
 	<key>Attach</key>
@@ -3788,6 +3788,8 @@
 	<string>Dit apparaat kan je privé-inhoud ontvangen. De hoofdsleutel voor inhoudsversleuteling moet na goedkeuring opnieuw worden gedistribueerd.</string>
 	<key>This device replaces</key>
 	<string>Dit apparaat vervangt</string>
+	<key>This device’s date or time is off. Set it automatically, then try again.</key>
+	<string>De datum of tijd van dit apparaat klopt niet. Stel deze automatisch in en probeer het opnieuw.</string>
 	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
 	<string>Dit domein heeft nog %lld andere ledenaccount(s). Ontkoppelen trekt direct alle gedelegeerde prefixen in en stopt e-mail voor iedereen.</string>
 	<key>This file cannot be opened. You can delete it.</key>

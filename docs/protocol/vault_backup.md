@@ -18,7 +18,7 @@ The MIME type is `application/vnd.dmsg.vault-backup+cbor`. All structures use de
 | Field | Version 1 |
 | --- | --- |
 | Header H | Array `["dmsg-vault-backup/1", 1, salt, L]`. The salt is a fresh 16-byte byte string. The positive integer L is the encoded plaintext length. |
-| Password | NFC, then UTF-8 with case and whitespace preserved. Create with at least six extended grapheme clusters and at most 256 UTF-8 bytes. The reader applies encoding and size limits only. |
+| Password | NFC, then UTF-8 with case and whitespace preserved. Create with at least twelve extended grapheme clusters and at most 256 UTF-8 bytes. The reader applies encoding and size limits only, so backups made when six were enough still open. |
 | Key encryption | Argon2id v1.3, 65,536 KiB, three iterations, four lanes, 32 output bytes. This key wraps a fresh random 32-byte archive key with a random 12-byte IV. External AAD is the CBOR encoding of `["dmsg/vault-backup/wrap/1", H]`. |
 | Content encryption | Split the encoded plaintext into consecutive 1 MiB blocks. For zero-based index i, use the archive key, IV `ASCII("dMsg") || u64be(i)` and the CBOR encoding of `["dmsg/vault-backup/chunk/1", H, i]` as external AAD. |
 | COSE profile | Untagged Encrypt0, protected header bytes `a1 01 03`, unprotected header `{5: IV}`, embedded ciphertext with a 16-byte AES-256-GCM tag. Require the exact header profile, block count, lengths, order and EOF. |

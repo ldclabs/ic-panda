@@ -153,6 +153,43 @@ impl FastUnlock {
     }
 }
 
+/// Forget how the workspace `name` unlocks on this device: its fast-unlock
+/// key and its device-bound slot, also one a migration left staged, with the
+/// keys the hardware holds for them.
+pub(crate) fn forget_hardware_slots(
+    secure: &dyn SecureStorage,
+    hardware: Option<&dyn PresenceKey>,
+    name: &str,
+) -> Result<()> {
+    let mut handles = vec![];
+    for (suffix, bound) in [
+        ("fast-unlock", false),
+        ("device-bound", true),
+        ("device-bound:staging", true),
+    ] {
+        let entry = format!("{name}:{suffix}");
+        if let Some(bytes) = secure.get(&entry)? {
+            handles.extend(if bound {
+                decode::<BoundSlot>(&bytes, MAX_RECORD)
+                    .ok()
+                    .map(|slot| slot.handle)
+            } else {
+                match decode(&bytes, MAX_RECORD) {
+                    Ok(FastKey::Present { handle, .. }) => Some(handle),
+                    _ => None,
+                }
+            });
+        }
+        secure.delete(&entry)?;
+    }
+    if let Some(hardware) = hardware {
+        for handle in handles {
+            let _ = hardware.discard_local_key(&handle);
+        }
+    }
+    Ok(())
+}
+
 /// The fast-unlock key of a workspace from a [`PresenceKey`]'s secret.
 fn presence_key(secret: &Key, name: &str) -> Zeroizing<Key> {
     crate::crypto::derive(secret, &("dmsg/fast-unlock/1", name))
@@ -344,7 +381,8 @@ pub struct DeviceBinding {
     generation: u64,
     hardware: Arc<dyn PresenceKey>,
     biometry_only: bool,
-    replaces: Option<Hash>,
+    /// The slot a migration replaces, and its tier.
+    replaces: Option<(Hash, &'static str)>,
 }
 
 /// A successfully verified binding, still awaiting a same-session commit.
@@ -370,7 +408,8 @@ impl DeviceBinding {
     /// Create and open the new hardware key before storing it.
     ///
     /// # Errors
-    /// Refuses unavailable biometry, cancellation and mismatched secrets.
+    /// Refuses unavailable biometry, cancellation, mismatched secrets and a
+    /// replacement no better than the slot it replaces.
     pub fn open(self) -> Result<OpenedDeviceBinding> {
         let created_at = now_ms();
         ensure(
@@ -389,22 +428,30 @@ impl DeviceBinding {
             biometry_only: self.biometry_only,
             created_at,
         };
-        let secret = slot
-            .open(self.hardware.as_ref())
-            .and_then(|secret| {
-                ensure(*secret == *created, Error::IntegrityFailed)?;
-                Ok(secret)
-            })
-            .inspect_err(|_| {
-                let _ = self.hardware.discard_local_key(&slot.handle);
-            })?;
+        let improved = self.replaces.is_none_or(|(_, from)| {
+            self.hardware
+                .slot_tier(&slot.handle, &slot.peer)
+                .is_some_and(|to| crate::secure::upgrades(from, to))
+        });
+        let secret = ensure(
+            improved,
+            Error::Unavailable("hardware: no better key now".into()),
+        )
+        .and_then(|()| slot.open(self.hardware.as_ref()))
+        .and_then(|secret| {
+            ensure(*secret == *created, Error::IntegrityFailed)?;
+            Ok(secret)
+        })
+        .inspect_err(|_| {
+            let _ = self.hardware.discard_local_key(&slot.handle);
+        })?;
         Ok(OpenedDeviceBinding {
             account: self.account,
             generation: self.generation,
             hardware: self.hardware,
             slot: Some(slot),
             secret,
-            replaces: self.replaces,
+            replaces: self.replaces.map(|(id, _)| id),
         })
     }
 }
@@ -683,7 +730,7 @@ pub struct Warmup {
     security: Option<Warm>,
     state: Option<Security>,
     /// Version already observed or confirmed locally when this read started.
-    observed: Option<(u64, u64, u64)>,
+    observed: crate::account::Seen,
     /// Whether the user homes are still to be read.
     homes: bool,
     /// Whether a public agent is still to be made.
@@ -2176,6 +2223,10 @@ impl Client {
         }
     }
 
+    fn bound_tier(&self, slot: &BoundSlot) -> Option<&'static str> {
+        self.presence.as_ref()?.slot_tier(&slot.handle, &slot.peer)
+    }
+
     /// Local protection state, including copies outside the hardware binding.
     ///
     /// # Errors
@@ -2191,13 +2242,11 @@ impl Client {
             Err(error) => return Err(error),
         };
         let hardware_tier = self.presence.as_ref().and_then(|p| p.hardware_tier());
-        let bound_tier = slot.as_ref().and_then(|s| {
-            self.presence
-                .as_ref()
-                .and_then(|p| p.slot_tier(&s.handle, &s.peer))
-        });
-        let binding_upgrade_available =
-            bound && hardware_tier.is_some() && bound_tier.is_some() && hardware_tier != bound_tier;
+        let bound_tier = slot.as_ref().and_then(|s| self.bound_tier(s));
+        let binding_upgrade_available = bound
+            && bound_tier
+                .zip(hardware_tier)
+                .is_some_and(|(from, to)| crate::secure::upgrades(from, to));
         Ok(serde_json::json!({
             "device_bound": bound,
             "bound_key_available": slot.is_some(),
@@ -2278,12 +2327,12 @@ impl Client {
     }
 
     /// Prepare migrating an existing device-bound slot to the platform's
-    /// current hardware tier (for example `rsa-oaep-v1` to `aes-gcm-256-v1`
-    /// or `se-p256-v1` to `se-hybrid-v1`) without unbinding the workspace.
+    /// better hardware tier (`rsa-oaep-v1` to `aes-gcm-256-v1` or
+    /// `se-p256-v1` to `se-hybrid-v1`) without unbinding the workspace.
     ///
     /// # Errors
     /// Returns `Error::Locked`, `Error::AuthRequired`, `Error::NotFound` if
-    /// unbound, or `Error::Unavailable` without presence hardware.
+    /// unbound, or `Error::Unavailable` without better presence hardware.
     pub fn prepare_migrate_device_binding(&self) -> Result<DeviceBinding> {
         self.keys()?;
         self.session()?;
@@ -2297,12 +2346,20 @@ impl Client {
             .clone()
             .filter(|key| key.presence().is_some())
             .ok_or_else(|| Error::Unavailable("hardware: no hardware key".into()))?;
+        let from = self
+            .bound_tier(&current)
+            .filter(|from| {
+                hardware
+                    .hardware_tier()
+                    .is_some_and(|to| crate::secure::upgrades(from, to))
+            })
+            .ok_or_else(|| Error::Unavailable("hardware: no better key now".into()))?;
         Ok(DeviceBinding {
             account: self.account()?.id,
             generation: self.session_generation,
             hardware,
             biometry_only: current.biometry_only(),
-            replaces: Some(current.id()),
+            replaces: Some((current.id(), from)),
         })
     }
 
@@ -2961,16 +3018,18 @@ impl Client {
             self.hardware != Verdict::Moved && !matches!(self.slot, Slot::Moved(_)),
             Error::Forbidden,
         )?;
-        self.forget_passkey().inspect_err(|_| self.lock())?;
+        self.drop_passkey().inspect_err(|_| self.lock())?;
         self.retire_notifications()?;
-        if let (Some(secure), Ok(name)) = (&self.secure, self.fast_name()) {
+        if let (Some(secure), Ok(name)) = (self.secure.clone(), self.workspace.name()) {
             secure.delete(&self.hint_name()?)?;
-            secure.delete(&name)?;
-            secure.delete(&self.bound_name()?)?;
+            forget_hardware_slots(secure.as_ref(), self.presence.as_deref(), &name)?;
             // Resident Agent ID copies go with the workspace.
             for agent in self.agents()?.list {
                 self.forget_resident(secure.as_ref(), &agent.agent_id)?;
             }
+        }
+        if let (Some(key), Some(hardware)) = (&self.workspace.meta.anchor, &self.anchor) {
+            let _ = hardware.discard_local_key(&key.handle);
         }
         self.shutdown();
         let slot = std::mem::replace(&mut self.slot, Slot::Idle);
@@ -3136,11 +3195,9 @@ impl Client {
             return Ok(None);
         }
         let observed = if security.is_some() {
-            self.workspace
-                .store
-                .meta(&crate::account::observed_security_key(&account.id))?
+            self.seen(account.home, &account.id)?
         } else {
-            None
+            crate::account::Seen::default()
         };
         Ok(Some(Warmup {
             home: account.home,

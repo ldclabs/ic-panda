@@ -354,8 +354,8 @@
 	<string>%@ が割り当てられました。承認して受信を開始してください。</string>
 	<key>Assigned prefixes stay pending until the member accepts.</key>
 	<string>割り当てられたプレフィックスはメンバーが承認するまで保留されます。</string>
-	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
-	<string>6 文字以上。パスワードは別に保管してください。dMsg では復元できません。</string>
+	<key>At least 12 characters. Keep this password separately. dMsg cannot recover it.</key>
+	<string>12 文字以上。パスワードは別に保管してください。dMsg では復元できません。</string>
 	<key>At most %lld names at a time.</key>
 	<string>一度に %lld 名までです。</string>
 	<key>Attach</key>
@@ -3788,6 +3788,8 @@
 	<string>このデバイスはあなたのプライベートコンテンツを受信する可能性があります。コンテンツルートは承認後に再配布する必要があります。</string>
 	<key>This device replaces</key>
 	<string>このデバイスが置き換える相手</string>
+	<key>This device’s date or time is off. Set it automatically, then try again.</key>
+	<string>このデバイスの日時がずれています。日時の自動設定をオンにしてから、もう一度お試しください。</string>
 	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
 	<string>このドメインにはまだ %lld 件の他メンバーアカウントがあります。解除するとすべての委任が直ちに取り消され、全員のメール配信が停止します。</string>
 	<key>This file cannot be opened. You can delete it.</key>

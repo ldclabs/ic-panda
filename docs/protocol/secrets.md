@@ -153,7 +153,7 @@ macOS does not turn file system extensions on by itself: before first use, the p
 
 ### Sending and receiving snapshots
 
-`secrets/shares/prepare {input, password?}` fixes item_id, revision, field_ids, include_notes, attachment file_id/version_id, expires_in_ms and max_download_sessions. Defaults are one day/one session; accepted ranges are 6 minutes–7 days and 1–100 sessions. Preparation creates independent keys/fixed identity but does not publish. Password derivation runs outside the core lock and passwords are not persisted.
+`secrets/shares/prepare {input, password?}` fixes item_id, revision, field_ids, include_notes, attachment file_id/version_id, expires_in_ms and max_download_sessions. Defaults are one day/one session; accepted ranges are 6 minutes–7 days and 1–100 sessions. Preparation creates independent keys/fixed identity but does not publish. A password needs at least 12 extended grapheme clusters. Password derivation runs outside the core lock and passwords are not persisted.
 
 `publish {id}` encrypts, uploads and publishes directly without approval. list/get default to metadata only; explicit `get {id, include_link:true}` returns a link only after confirmed publication without cancellation. reconcile queries original share ID; revoke revokes it. After publication commit, no second creation or generic recovery replay is allowed. If a worker stops before publication, the job reports `interrupted` and can retry `publish {id}` with its original upload ID, share ID and keys. If it stops after the publication attempt, the job reports `unknown` and can query the original result with `reconcile`. The CLI uses `dmsg secrets shares publish <id>`. The old `request` command is rejected.
 

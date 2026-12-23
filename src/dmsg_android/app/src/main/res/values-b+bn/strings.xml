@@ -45,6 +45,7 @@
     <string name="choose_permission" formatted="false">"একটি অনুমতি বেছে নিন"</string>
     <string name="cipher_transfer_running" formatted="false">"এনক্রিপ্ট করা ব্লক স্থানান্তর হচ্ছে"</string>
     <string name="cipher_transfer_title" formatted="false">"এনক্রিপ্ট করা স্থানান্তর"</string>
+    <string name="clock_skew" formatted="false">"এই ডিভাইসের তারিখ বা সময় ঠিক নেই। স্বয়ংক্রিয়ভাবে সেট করুন, তারপর আবার চেষ্টা করুন।"</string>
     <string name="contacts_add" formatted="false">"যোগ করুন"</string>
     <string name="contacts_all" formatted="false">"সব"</string>
     <string name="contacts_all_groups" formatted="false">"All groups"</string>
@@ -435,6 +436,7 @@
     <string name="pair_refresh_request" formatted="false">"যে ডিভাইসটি যোগ করছেন সেখানে অনুরোধটি রিফ্রেশ করে আবার স্ক্যান করুন।"</string>
     <string name="pair_scan_with_admin" formatted="false">"অনুরোধটি পর্যালোচনা করতে প্রশাসক ডিভাইস দিয়ে এই কোড স্ক্যান করুন।"</string>
     <string name="pair_share_request" formatted="false">"অনুরোধ শেয়ার করুন"</string>
+    <string name="password_too_short" formatted="false">"অন্তত ১২টি অক্ষর ব্যবহার করুন।"</string>
     <string name="permission_account_information" formatted="false">"অ্যাকাউন্টের তথ্য"</string>
     <string name="permission_channel_id" formatted="false">"চ্যানেল আইডি"</string>
     <string name="permission_delegations" formatted="false">"প্রতিনিধি দল"</string>
@@ -2458,7 +2460,7 @@
     <string name="vault_backup_deleted" formatted="false">"এখানে মুছে ফেলা · কপি রাখুন"</string>
     <string name="vault_backup_export" formatted="false">"এনক্রিপ্ট করা ব্যাকআপ রপ্তানি করুন"</string>
     <string name="vault_backup_files" formatted="false">"সংযুক্ত ফাইল অন্তর্ভুক্ত করুন"</string>
-    <string name="vault_backup_hint" formatted="false">"কমপক্ষে ৬টি অক্ষর। পাসওয়ার্ড আলাদা করে রাখুন। dMsg এটি পুনরুদ্ধার করতে পারে না।"</string>
+    <string name="vault_backup_hint" formatted="false">"কমপক্ষে ১২টি অক্ষর। পাসওয়ার্ড আলাদা করে রাখুন। dMsg এটি পুনরুদ্ধার করতে পারে না।"</string>
     <string name="vault_backup_import" formatted="false">"ব্যাকআপ থেকে আমদানি করুন"</string>
     <string name="vault_backup_mismatch" formatted="false">"ব্যাকআপের পাসওয়ার্ড দুটি মিলছে না।"</string>
     <string name="vault_backup_new" formatted="false">"নতুন হিসেবে যোগ করুন"</string>

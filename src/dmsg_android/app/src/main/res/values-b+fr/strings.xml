@@ -45,6 +45,7 @@
     <string name="choose_permission" formatted="false">"Choisir une autorisation"</string>
     <string name="cipher_transfer_running" formatted="false">"Transfert des blocs chiffrés"</string>
     <string name="cipher_transfer_title" formatted="false">"Transferts chiffrés"</string>
+    <string name="clock_skew" formatted="false">"La date ou l’heure de cet appareil est incorrecte. Réglez-la automatiquement, puis réessayez."</string>
     <string name="contacts_add" formatted="false">"Ajouter"</string>
     <string name="contacts_all" formatted="false">"Tout"</string>
     <string name="contacts_all_groups" formatted="false">"Tous les groupes"</string>
@@ -435,6 +436,7 @@
     <string name="pair_refresh_request" formatted="false">"Actualisez la demande sur le nouvel appareil, puis scannez-la à nouveau."</string>
     <string name="pair_scan_with_admin" formatted="false">"Scannez ce code avec un appareil administrateur pour examiner la demande."</string>
     <string name="pair_share_request" formatted="false">"Partager la demande"</string>
+    <string name="password_too_short" formatted="false">"Utilisez au moins 12 caractères."</string>
     <string name="permission_account_information" formatted="false">"Informations du compte"</string>
     <string name="permission_channel_id" formatted="false">"ID du canal"</string>
     <string name="permission_delegations" formatted="false">"Délégations"</string>
@@ -2458,7 +2460,7 @@
     <string name="vault_backup_deleted" formatted="false">"Supprimé ici · enregistrer une copie"</string>
     <string name="vault_backup_export" formatted="false">"Exporter une sauvegarde chiffrée"</string>
     <string name="vault_backup_files" formatted="false">"Inclure les fichiers liés"</string>
-    <string name="vault_backup_hint" formatted="false">"Au moins 6 caractères. Conservez ce mot de passe séparément. dMsg ne peut pas le récupérer."</string>
+    <string name="vault_backup_hint" formatted="false">"Au moins 12 caractères. Conservez ce mot de passe séparément. dMsg ne peut pas le récupérer."</string>
     <string name="vault_backup_import" formatted="false">"Importer une sauvegarde"</string>
     <string name="vault_backup_mismatch" formatted="false">"Les deux mots de passe de sauvegarde ne correspondent pas."</string>
     <string name="vault_backup_new" formatted="false">"Ajouter une entrée"</string>

@@ -10,7 +10,7 @@
 
 客户端也支持不登录的独立本机工作区。它使用独立密钥和硬件保护（部分桌面平台可使用本地口令），不调用云端或账户 canister。下文涉及 home、设备批准和链上恢复时均指服务账户；本机模式见第 5.1 节。
 
-`.dmsgvault` 可备份普通保险库条目及关联附件，不包含账户控制权、设备身份或 dMsg 托管签名钥匙。备份可导入已解锁的目标工作区，不能代替账户恢复。
+`.dmsgvault` 可备份普通保险库条目及关联附件，不包含账户控制权、设备身份或 dMsg 托管签名钥匙。备份可导入已解锁的目标工作区，不能代替账户恢复。新建备份的口令与分享链接的可选口令至少 12 个扩展字素：它们保护的内容可被复制后离线猜测。旧备份仍按原口令打开。
 
 ## 2. 信任边界与数据位置
 
@@ -137,7 +137,7 @@ name        = "dmsg:" + environment + ":" + account + ":" + deviceId   // 绑定
 | 无硬件的凭据库兼容路径 | 随机 32 字节快速解锁钥匙，没有在场保证；距上次登录解锁满 30 天后要求重新登录 |
 | `secure_storage = "file"` | 不提供快速解锁 |
 
-有系统凭据库和硬件能力时，注册、配对、恢复与普通登录默认完成设备绑定。登录封装使用 `LUK` 与 `S`，快速封装只使用 `S`，上下文绑定环境、账户、设备和槽位。完整派生公式见[账户合同](protocol/account_root_zh.md)。取消确认或硬件暂时不可用不回退到较弱封装；解除绑定须显式操作。
+有系统凭据库和硬件能力时，注册、配对、恢复与普通登录默认完成设备绑定。登录封装使用 `LUK` 与 `S`，快速封装只使用 `S`，上下文绑定环境、账户、设备和槽位。完整派生公式见[账户合同](protocol/account_root_zh.md)。取消确认或硬件暂时不可用不回退到较弱封装；解除绑定须显式操作。原地升级只接受比现有绑定更好的等级：硬件这次只给出同级或更弱的钥匙时放弃新钥匙，原绑定不变。重置工作区或在本机删除账户会一并清除快速解锁、设备绑定和升级暂存槽位，并释放对应的命名硬件钥匙。
 
 快速解锁默认开启，用户关闭后保持关闭。硬件在场验证的快速解锁可长期读取本机副本，登录 delegation 仍独立到期。客户端联网后核对认证设备表，发现本设备已撤销时清空本机数据；无法撤回此前已复制的内容。锁定时驻留 Agent 和后台在线的权限边界见下一节。
 
@@ -192,7 +192,7 @@ chunk_i = E(FileKey, plaintext_i, ChunkAAD_i, nonce_i)
 chunkDigest_i = SHA256(解码后的 COSE_Encrypt0 字节)
 ```
 
-断点恢复要求文件名和大小一致，逐块核对已持久化部分的明文摘要并复用保存的密文。manifest 包含文件名、MIME、总长度、全文件 SHA-256、按序排列的块 ID/密文摘要/明文长度以及 FileKey。文件库在本机用 LDK 封存 manifest，显式备份将其加密给账户根；频道和外链分享创建使用独立 key/身份的加密副本。普通内容对象内的附件 manifest 则随对象版本钥加密。下载依次校验块 ID/顺序、密文摘要、AEAD、单块长度、总长度和全文件明文摘要。
+断点恢复要求文件名和大小一致，逐块核对已持久化部分的明文摘要并复用保存的密文。源文件在中断后变了时，本次导入换用新的版本 ID 与 FileKey 继续，已核对的部分重新加密，旧块删除，同一把 FileKey 不会加密两份内容。三十天没有续传的导入连同密文块自动清理。manifest 包含文件名、MIME、总长度、全文件 SHA-256、按序排列的块 ID/密文摘要/明文长度以及 FileKey。文件库在本机用 LDK 封存 manifest，显式备份将其加密给账户根；频道和外链分享创建使用独立 key/身份的加密副本。普通内容对象内的附件 manifest 则随对象版本钥加密。下载依次校验块 ID/顺序、密文摘要、AEAD、单块长度、总长度和全文件明文摘要。
 
 文件库默认只保存在本机，备份与删除云端副本均需显式操作。下载先通过认证 API 领取短期 S3 GET URL，再校验密文与解密结果；根/vault/epoch 信封保持认证读取。分享会话的期限、撤销和密码封装见[云端合同](protocol/cloud_zh.md)。已经接收的明文或密钥不能靠撤销链接收回。
 
@@ -222,6 +222,8 @@ signature_v4      = Ed25519(signer, digest("dmsg/root-bundle/4", body))
 ```
 
 在 `RootBundle v4` 中，X-Wing 接收者的 `pub_digest` 为 `digest("dmsg/pq-kem-key/1", (suite, pq_pub))`，混跑过渡期经典 X25519 接收者为 `sha256(hpke_pub)`；`offline_recovery_digest` 为 `digest("dmsg/pq-recovery-kit-pub/1", (kit_id, suite, rk_pub))`。链上 `ContentRootRef` 绑定 `recipients_digest`、`body_digest` 与 `bundle_digest`；`CommitRoot` 用当前接收者集合重算，并要求批准设备本身是接收者，已撤销或没有 `VaultUnlock` 的设备收不到新根，未批准设备不能被塞进根包。换根按预留、封装、上传与 CAS 提交执行，不调用链上密钥派生。
+
+已打开过较早一代根的设备只下载其后的根包，并核对链条封装的上一代根与本机持有的完全一致；新加入或恢复的设备读取完整链条。
 
 账户所在 home 支持 PQ 后，升级后的设备会自动登记其 X-Wing KEM 与 ML-DSA-65 签名公钥；待所有持有 `VaultUnlock` 的活跃设备都具备经认证的 X-Wing 公钥后，管理员设备会在同步时自动静默把内容根升级到 `dmsg-root-v4`（也可通过 `upgrade-pq-root` 手动触发）。
 
@@ -258,7 +260,7 @@ signature_v4      = Ed25519(signer, digest("dmsg/root-bundle/4", body))
 | 绑定登录和全部设备都丢失 | 无法恢复账户控制权；内容备份仍可导入其他工作区                                                                                                  |
 | dMsg 服务不可用 | 可读取已解锁的本机内容或把 `.dmsgvault` 导入独立本机工作区；不能恢复链上控制权或未备份的云端内容                                                                                        |
 
-旧版 `VetKdClassic` 下，恢复派生只允许 `complete_recovery` 登记的设备对当前代次进行；换根前可凭新批准再次派生（计入每日执行次数），换根后权利消失。开启延迟接管后，等待期是对绑定登录被盗的缓解：延迟期内所有设备都没响应即导致账户控制权（以及存在可用恢复信封时的内容）暴露。
+旧版 `VetKdClassic` 下，恢复派生只允许 `complete_recovery` 登记的设备对当前代次进行；换根前可凭新批准再次派生（计入每日执行次数），换根后权利消失。派生在链上失败或结果已过期时，客户端用原来的恢复种子签发新的请求继续，不会停在旧请求上。开启延迟接管后，等待期是对绑定登录被盗的缓解：延迟期内所有设备都没响应即导致账户控制权（以及存在可用恢复信封时的内容）暴露。
 
 依据：[root.rs](../src/dmsg_client/src/root.rs)、[pqc.rs](../src/dmsg_client/src/pqc.rs)、[客户端 account.rs](../src/dmsg_client/src/account.rs)、[account.rs](../src/dmsg_user/src/account.rs)、[用户 pqc.rs](../src/dmsg_user/src/pqc.rs)、[recovery.rs](../src/dmsg_user/src/recovery.rs)、[COSE](../src/dmsg_cose/README.md)。
 
@@ -266,9 +268,9 @@ signature_v4      = Ed25519(signer, digest("dmsg/root-bundle/4", body))
 
 `dmsg_user` 核对实际 caller 的认证绑定，以及设备签名、设备状态、序号、security epoch、期限、角色和入口要求的 capability（如 `RootManage`、`FormalApprove`、`WalletApprove`；历史 `PaymentOffer` 仅作存量设备兼容解码，禁止新增授予）；`ContentSign`、`VaultUnlock` 由云端分别用于放行账户密文的写入与读取，内容根也只封装给持有 `VaultUnlock` 的活跃设备，所以撤销这项能力在密码学上同样生效。设备、认证绑定、恢复延迟与执行政策、批准钥匙和硬件批准政策的变化都会递增 security_epoch、清除候选根，在途的旧批准随之失效；只有根包接收者变化（持有 `VaultUnlock` 的设备增减）、链上恢复开关变化和登录恢复会让已提交的根置为 `RekeyRequired`，认证绑定与其他能力的变化不需要换根。链上状态变化本身不会重加密客户端历史。
 
-账户安全证据以认证值为准：`SecuritySnapshot` schema 5 含显式 `recovery_enabled`；旧账户缺少该字段时保持开启并继续 schema 4。认证叶路径为单段原始 AccountId；`devices_root` 是完整设备 map 的 `digest("dmsg/devices/v1", devices)`；另含 `recovery_delay_ms`、`pending_recovery_digest`、根代次与摘要、`vault_write_state`、`principal_updated_at`。使用设备公钥前须把设备记录与该承诺匹配。证书时间最多领先本机时钟 10 秒，且当前时刻小于证书时间 +60 秒。
+账户安全证据以认证值为准：`SecuritySnapshot` schema 5 含显式 `recovery_enabled`；旧账户缺少该字段时保持开启并继续 schema 4。认证叶路径为单段原始 AccountId；`devices_root` 是完整设备 map 的 `digest("dmsg/devices/v1", devices)`；另含 `recovery_delay_ms`、`pending_recovery_digest`、根代次与摘要、`vault_write_state`、`principal_updated_at`。使用设备公钥前须把设备记录与该承诺匹配。证书时间最多领先本机时钟 10 秒，且当前时刻小于证书时间 +60 秒。证书本身有效、只是与本机时钟不符时，客户端报告 `CLOCK_SKEW` 并提示校准时间，不使用这份数据，也不把它当作篡改。
 
-后量子账户状态与各设备 PQ 公钥保存在独立的稳定内存表（`memory(11)` 与 `memory(12)`），并按独立树路径 `b"pq/" || AccountId[12]` 认证（`PqSnapshot`，`PQ_SNAPSHOT_SCHEMA = 1`），从而保持旧版 `SecuritySnapshot`（schema 4/5）、`Device` 与 `devices_root` 对升级前读取方字节兼容。`PqSnapshot` 承诺 `pq_keys_root = digest("dmsg/pq-keys/v1", active_device_pq_commitments)`、`pq_lock`、`pq_root_strict`、`pq_since_generation`、`offline_recovery_digest` 与 `content_root_reset_generation`。`SetDevicePqKey` 在 canister wasm 内直接校验 1,216 字节 X-Wing 公钥（检查 FIPS 203 §7.2 12-bit 多项式系数 `< 3329` 与非零 X25519 尾部）；`SetDevicePqSigningKey` 验签对 `digest("dmsg/pq-sig-key-pop/1", (home, account_id, device_id, suite, public_key))` 的 ML-DSA-65 持有证明。
+后量子账户状态与各设备 PQ 公钥保存在独立的稳定内存表（`memory(11)` 与 `memory(12)`），并按独立树路径 `b"pq/" || AccountId[12]` 认证（`PqSnapshot`，`PQ_SNAPSHOT_SCHEMA = 1`），从而保持旧版 `SecuritySnapshot`（schema 4/5）、`Device` 与 `devices_root` 对升级前读取方字节兼容。客户端在本机记住某个账户的 home 是否认证过 PQ 状态；此后缺少该证据的应答一律按 `PolicyStale` 重新读取，单个副本不能靠省略它让客户端退回经典封装。`PqSnapshot` 承诺 `pq_keys_root = digest("dmsg/pq-keys/v1", active_device_pq_commitments)`、`pq_lock`、`pq_root_strict`、`pq_since_generation`、`offline_recovery_digest` 与 `content_root_reset_generation`。`SetDevicePqKey` 在 canister wasm 内直接校验 1,216 字节 X-Wing 公钥（检查 FIPS 203 §7.2 12-bit 多项式系数 `< 3329` 与非零 X25519 尾部）；`SetDevicePqSigningKey` 验签对 `digest("dmsg/pq-sig-key-pop/1", (home, account_id, device_id, suite, public_key))` 的 ML-DSA-65 持有证明。
 
 硬件批准只在 user home 的设备批准检查中核验，精确编码见[账户合同](protocol/account_root_zh.md#批准钥匙)：
 

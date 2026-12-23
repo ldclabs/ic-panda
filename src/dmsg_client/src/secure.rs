@@ -115,6 +115,16 @@ pub trait PresenceKey: Send + Sync {
     fn confirm(&self, what: &str) -> Result<()>;
 }
 
+/// Whether hardware of tier `to` protects a slot better than tier `from`.
+/// Different is not enough: a platform that briefly cannot make its best key
+/// reports the tier below, which must not replace a stronger slot.
+pub(crate) fn upgrades(from: &str, to: &str) -> bool {
+    matches!(
+        (from, to),
+        ("se-p256-v1", "se-hybrid-v1") | ("rsa-oaep-v1", "aes-gcm-256-v1")
+    )
+}
+
 /// Hardware that keeps approval keys: P-256 signing keys that sign only
 /// with the person present. The user home requires their signature for the
 /// approvals an account protects.

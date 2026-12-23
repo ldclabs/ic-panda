@@ -32,6 +32,22 @@ tracked separately. Build and device-test evidence is recorded in
   `POLICY_STALE` while the device is still adding its encryption keys.
 - A mail draft is saved at least every 2 seconds while you type.
 - With automatic sync off, only what you mark or send goes out.
+- A device whose clock is a few minutes off now says so and asks for automatic
+  date and time, instead of reporting a failed verification.
+- New encrypted vault backups and optional share-link passwords need at least 12
+  characters. Backups made with a shorter password still open.
+- Recovery continues with a new request when a key derivation failed or its
+  result expired; it no longer stays on the failed one.
+- Signing in with a Passkey is bound to this device's key, and a sign-in that the
+  network has not caught up with yet is retried instead of failing.
+- A device that already opened an earlier content root downloads only the newer
+  ones, so old bundles no longer slow down or block opening the workspace.
+- An interrupted import whose file has changed since starts over with the new
+  content; imports nobody resumes are removed after a month.
+- "Upgrade hardware protection" never replaces a key with an equal or weaker one,
+  and a temporary Secure Enclave failure no longer marks this device's own
+  workspace as moved from another one.
+- Resetting the workspace also removes the hardware keys it used.
 
 ## 2.2.8
 

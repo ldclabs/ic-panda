@@ -45,6 +45,7 @@
     <string name="choose_permission" formatted="false">"选择一项权限"</string>
     <string name="cipher_transfer_running" formatted="false">"正在传输加密分块"</string>
     <string name="cipher_transfer_title" formatted="false">"加密传输"</string>
+    <string name="clock_skew" formatted="false">"此设备的日期或时间不准。请改为自动设置，然后重试。"</string>
     <string name="contacts_add" formatted="false">"添加"</string>
     <string name="contacts_all" formatted="false">"全部"</string>
     <string name="contacts_all_groups" formatted="false">"全部分组"</string>
@@ -435,6 +436,7 @@
     <string name="pair_refresh_request" formatted="false">"请在要加入的设备上刷新请求，再重新扫码。"</string>
     <string name="pair_scan_with_admin" formatted="false">"请用有批准权限的管理员设备扫码，核对并处理请求。"</string>
     <string name="pair_share_request" formatted="false">"分享请求"</string>
+    <string name="password_too_short" formatted="false">"请至少输入 12 个字符。"</string>
     <string name="permission_account_information" formatted="false">"账号信息"</string>
     <string name="permission_channel_id" formatted="false">"频道 ID"</string>
     <string name="permission_delegations" formatted="false">"委托"</string>
@@ -2458,7 +2460,7 @@
     <string name="vault_backup_deleted" formatted="false">"本机已删除，可另存副本"</string>
     <string name="vault_backup_export" formatted="false">"导出加密备份"</string>
     <string name="vault_backup_files" formatted="false">"包含关联附件"</string>
-    <string name="vault_backup_hint" formatted="false">"至少 6 个字符。请单独保管口令，dMsg 无法找回。"</string>
+    <string name="vault_backup_hint" formatted="false">"至少 12 个字符。请单独保管口令，dMsg 无法找回。"</string>
     <string name="vault_backup_import" formatted="false">"从备份导入"</string>
     <string name="vault_backup_mismatch" formatted="false">"两次输入的备份口令不一致。"</string>
     <string name="vault_backup_new" formatted="false">"新增条目"</string>

@@ -230,13 +230,15 @@ impl Client {
         Ok(())
     }
 
-    /// Before an unlock: a moved workspace never unlocks.
+    /// Before an unlock: a moved workspace never unlocks. One that did not
+    /// check out before is asked again, so a verdict from a moment the
+    /// hardware misbehaved does not last until the next start.
     ///
     /// # Errors
     /// Returns `Error::Forbidden` for a moved workspace and
     /// `Error::Unavailable` while the hardware cannot answer.
     pub(crate) fn hardware_ready(&mut self) -> Result<()> {
-        if self.hardware == Verdict::Pending || self.workspace.meta.anchor.is_none() {
+        if self.hardware != Verdict::Native || self.workspace.meta.anchor.is_none() {
             self.check_hardware()?;
         }
         match self.hardware {
@@ -274,13 +276,22 @@ impl Client {
     /// Set the selected workspace, which came from other hardware, aside
     /// under `moved/`, whole, and start a new device in its place: the
     /// account then adds this hardware as a new device. The copy stays for
-    /// import until [`Self::discard_moved`].
+    /// import until [`Self::discard_moved`]. The hardware is asked once more
+    /// first, since a bound copy opens nowhere else: a workspace that checks
+    /// out now stays where it is, ready to unlock.
     ///
     /// # Errors
     /// Returns `Error::Forbidden` when the workspace is not moved and
-    /// `Error::Unavailable` when its files cannot move.
+    /// `Error::Unavailable` when the hardware cannot answer now or its files
+    /// cannot move.
     pub fn set_aside_moved(&mut self) -> Result<Status> {
         ensure(self.hardware == Verdict::Moved, Error::Forbidden)?;
+        self.check_hardware()?;
+        match self.hardware {
+            Verdict::Moved => {}
+            Verdict::Native => return self.status(),
+            Verdict::Pending => return Err(Error::Unavailable("hardware: anchor".into())),
+        }
         let slot = self.slot.clone();
         let meta = self.workspace.meta.clone();
         let from = self.slot_dir(&slot);
@@ -387,8 +398,7 @@ impl Client {
             if account == &dmsg_types::LOCAL_ACCOUNT_ID.to_string() {
                 secure.delete(&format!("{name}:local-account-v1"))?;
             }
-            secure.delete(&format!("{name}:fast-unlock"))?;
-            secure.delete(&format!("{name}:device-bound"))?;
+            crate::client::forget_hardware_slots(secure.as_ref(), None, &name)?;
         }
         let operations = self.dir.join(crate::moved::OPERATIONS).join(id);
         if operations.exists() {

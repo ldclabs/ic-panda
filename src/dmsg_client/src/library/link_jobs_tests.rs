@@ -50,6 +50,37 @@ fn preparing_freezes_the_review_without_publishing_or_exposing_the_password() {
 }
 
 #[tokio::test]
+async fn a_new_link_refuses_a_password_that_is_easy_to_guess() {
+    let (_dir, mut client, file, version) = imported();
+    let terms = |password| LinkTerms {
+        password: Some(password),
+        ..Default::default()
+    };
+    // Characters as a person counts them, so one emoji is one.
+    for short in ["", "eleven char", "👨‍👩‍👧‍👦1234567890"] {
+        assert!(matches!(
+            client.prepare_file_link_intent(&file, &version, terms(short)),
+            Err(Error::InvalidInput(_))
+        ));
+        assert!(matches!(
+            share_link(
+                &client.hold(),
+                &file,
+                Some(&version),
+                terms(short),
+                &mut |_, _, _| {}
+            )
+            .await,
+            Err(Error::InvalidInput(_))
+        ));
+    }
+    assert!(client.file_link_intents().unwrap().is_empty());
+    client
+        .prepare_file_link_intent(&file, &version, terms("twelve chars"))
+        .unwrap();
+}
+
+#[tokio::test]
 async fn a_discarded_local_draft_cannot_gain_a_publication_journal() {
     let (_dir, mut client, file, version) = imported();
     let view = client

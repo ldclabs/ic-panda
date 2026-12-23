@@ -525,7 +525,7 @@ mod tests {
             .map(|e| &e["id"])
             .collect();
         let request = source.call_vault("vault/backup_request", &json!({
-            "id": id, "items": items, "attachments": false, "password": "123456", "confirmation": "123456"
+            "id": id, "items": items, "attachments": false, "password": "123456789012", "confirmation": "123456789012"
         })).await.unwrap();
         // The synthetic device confirms this local action without a system prompt.
         source
@@ -569,7 +569,7 @@ mod tests {
         let preview = target
             .call_vault(
                 "vault/backup_inspect",
-                &json!({"id":id,"path":file,"password":"123456"}),
+                &json!({"id":id,"path":file,"password":"123456789012"}),
             )
             .await
             .unwrap();

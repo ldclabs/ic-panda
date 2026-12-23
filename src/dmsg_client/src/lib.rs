@@ -113,6 +113,15 @@ pub(crate) fn insufficient_funds() -> Error {
     ))
 }
 
+/// The code of a certificate this device's clock puts out of date.
+const CLOCK_SKEW: &str = "CLOCK_SKEW";
+
+/// The network answered with a genuine certificate that is not from now by
+/// this device's clock.
+pub(crate) fn clock_skew() -> Error {
+    Error::Unavailable(CLOCK_SKEW.into())
+}
+
 /// An error's variant name in `SCREAMING_SNAKE_CASE`, as the daemon and the
 /// status report it; a tagged client failure keeps its own code.
 pub fn error_code(error: &Error) -> String {
@@ -169,6 +178,9 @@ pub fn error_code(error: &Error) -> String {
         && (message.starts_with("storage: ") || message == "corrupt record")
     {
         return "LOCAL_STORAGE_UNAVAILABLE".into();
+    }
+    if *error == clock_skew() {
+        return CLOCK_SKEW.into();
     }
     if let Error::Unavailable(message) = error
         && message.starts_with("network: ")

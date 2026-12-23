@@ -80,7 +80,7 @@ export default {
   "vaultBackupPassword": "Contraseña de la copia",
   "vaultBackupMismatch": "Las dos contraseñas de la copia de seguridad no coinciden.",
   "vaultBackupRepeat": "Confirmar contraseña de la copia",
-  "vaultBackupHint": "Al menos 6 caracteres. Guarda la contraseña por separado. dMsg no puede recuperarla.",
+  "vaultBackupHint": "Al menos 12 caracteres. Guarda la contraseña por separado. dMsg no puede recuperarla.",
   "vaultBackupFiles": "Incluir archivos vinculados",
   "vaultBackupUnavailable": "Faltan archivos. Descárgalos o exporta solo las entradas.",
   "vaultBackupWallet": "Incluye secretos guardados en entradas de cartera.",
@@ -402,6 +402,7 @@ export default {
     operationUnknown: "El resultado aún no está confirmado. Revisa el historial de operaciones o aprobaciones antes de volver a enviar.",
     serviceUnavailable: "El servicio no está disponible temporalmente. Inténtalo más tarde.",
     keychainUnavailable: "dMsg no puede acceder al llavero de macOS. Reinicia el servicio local de dMsg y vuelve a intentarlo.",
+    clockSkew: "La fecha o la hora de este dispositivo no es correcta. Ajústala automáticamente y vuelve a intentarlo.",
     restartLocalService: "Reiniciar el servicio local",
     restartServiceBusy: "dMsg está terminando otra tarea. Inténtalo de nuevo en unos instantes.",
 

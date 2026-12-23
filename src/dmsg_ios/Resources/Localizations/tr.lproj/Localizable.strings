@@ -354,8 +354,8 @@
 	<string>%@ atandı. Posta almaya başlamak için kabul edin.</string>
 	<key>Assigned prefixes stay pending until the member accepts.</key>
 	<string>Atanan ön ekler üye kabul edene kadar beklemede kalır.</string>
-	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
-	<string>En az 6 karakter. Parolayı ayrı saklayın. dMsg parolayı kurtaramaz.</string>
+	<key>At least 12 characters. Keep this password separately. dMsg cannot recover it.</key>
+	<string>En az 12 karakter. Parolayı ayrı saklayın. dMsg parolayı kurtaramaz.</string>
 	<key>At most %lld names at a time.</key>
 	<string>Aynı anda en fazla %lld ad.</string>
 	<key>Attach</key>
@@ -3788,6 +3788,8 @@
 	<string>Bu cihaz özel içeriğinizi alabilir. İçerik kökü onaylandıktan sonra yeniden dağıtılmalıdır.</string>
 	<key>This device replaces</key>
 	<string>Bu cihazın yerini aldığı cihaz</string>
+	<key>This device’s date or time is off. Set it automatically, then try again.</key>
+	<string>Bu cihazın tarihi veya saati yanlış. Otomatik olarak ayarlayıp yeniden deneyin.</string>
 	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
 	<string>Bu alan adında hâlâ %lld diğer üye hesabı var. Bağlantıyı kaldırmak tüm yetkili ön ekleri anında iptal eder ve herkes için posta yönlendirmesini durdurur.</string>
 	<key>This file cannot be opened. You can delete it.</key>

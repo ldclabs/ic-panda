@@ -18,6 +18,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import net.dmsg.android.R
+import net.dmsg.android.core.longPassword
 import net.dmsg.android.platform.str
 import net.dmsg.android.ui.Motion
 import net.dmsg.android.ui.page
@@ -67,6 +68,10 @@ import net.dmsg.android.ui.pageMargin
         },
     )
 }
+
+/** The rule a new optional password still misses, for its field's supporting text. */
+internal fun passwordRule(value: String): (@Composable () -> Unit)? =
+    if (value.isEmpty() || longPassword(value)) null else ({ Text(str(R.string.password_too_short)) })
 
 /** A determinate progress bar that glides to each new value instead of jumping. */
 @Composable internal fun Progress(

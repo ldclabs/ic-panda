@@ -45,6 +45,7 @@
     <string name="choose_permission" formatted="false">"Выбрать разрешение"</string>
     <string name="cipher_transfer_running" formatted="false">"Передача зашифрованных блоков"</string>
     <string name="cipher_transfer_title" formatted="false">"Зашифрованные передачи"</string>
+    <string name="clock_skew" formatted="false">"На этом устройстве неверно установлены дата или время. Включите автоматическую настройку и повторите попытку."</string>
     <string name="contacts_add" formatted="false">"Добавить"</string>
     <string name="contacts_all" formatted="false">"Все"</string>
     <string name="contacts_all_groups" formatted="false">"Все группы"</string>
@@ -435,6 +436,7 @@
     <string name="pair_refresh_request" formatted="false">"Обновите запрос на добавляемом устройстве и снова отсканируйте его."</string>
     <string name="pair_scan_with_admin" formatted="false">"Отсканируйте код устройством администратора, чтобы проверить запрос."</string>
     <string name="pair_share_request" formatted="false">"Поделиться запросом"</string>
+    <string name="password_too_short" formatted="false">"Используйте не менее 12 символов."</string>
     <string name="permission_account_information" formatted="false">"Сведения об аккаунте"</string>
     <string name="permission_channel_id" formatted="false">"ID канала"</string>
     <string name="permission_delegations" formatted="false">"Делегирования"</string>
@@ -2458,7 +2460,7 @@
     <string name="vault_backup_deleted" formatted="false">"Удалено здесь · сохранить копию"</string>
     <string name="vault_backup_export" formatted="false">"Экспортировать зашифрованную копию"</string>
     <string name="vault_backup_files" formatted="false">"Включить связанные файлы"</string>
-    <string name="vault_backup_hint" formatted="false">"Не менее 6 символов. Храните пароль отдельно. dMsg не сможет его восстановить."</string>
+    <string name="vault_backup_hint" formatted="false">"Не менее 12 символов. Храните пароль отдельно. dMsg не сможет его восстановить."</string>
     <string name="vault_backup_import" formatted="false">"Импортировать из копии"</string>
     <string name="vault_backup_mismatch" formatted="false">"Введённые пароли резервной копии не совпадают."</string>
     <string name="vault_backup_new" formatted="false">"Добавить как новую"</string>

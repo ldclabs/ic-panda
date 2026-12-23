@@ -70,6 +70,22 @@ impl LinkTerms<'_> {
         ensure_valid(self.max_downloads <= 1_000_000, "max_downloads")?;
         Ok(lifetime)
     }
+
+    /// The terms of a link not made yet: the relay holds what its password
+    /// wraps, so it has to stand up to guessing there. One prepared before
+    /// this rule keeps its password.
+    pub(super) fn check(&self) -> Result<()> {
+        self.lifetime()?;
+        self.password.map_or(Ok(()), check_password)
+    }
+}
+
+/// Refuse a password for a new share that is too short, or too long to derive.
+pub(crate) fn check_password(password: &str) -> Result<()> {
+    ensure_valid(
+        password.len() <= 4096 && crate::kdf::long_enough(password),
+        "password length",
+    )
 }
 
 /// The stage of [`share_link`]'s progress while a backup comes down.
@@ -509,7 +525,7 @@ pub async fn share_link<H: Hold>(
     terms: LinkTerms<'_>,
     progress: &mut (dyn FnMut(&'static str, u64, u64) + Send),
 ) -> Result<LinkView> {
-    terms.lifetime()?;
+    terms.check()?;
     let (manifest, backup) = h
         .with(|c| {
             c.require_online()?;
@@ -538,7 +554,7 @@ pub async fn share_backup_link<H: Hold>(
     terms: LinkTerms<'_>,
     progress: &mut (dyn FnMut(&'static str, u64, u64) + Send),
 ) -> Result<LinkView> {
-    terms.lifetime()?;
+    terms.check()?;
     let manifest = h
         .with(|c| {
             let entry = c.cloud_entry(upload_id)?.ok_or(Error::NotFound)?;

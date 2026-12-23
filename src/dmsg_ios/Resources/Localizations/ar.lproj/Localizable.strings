@@ -354,8 +354,8 @@
 	<string>تم تعيين %@. اقبل لبدء استقبال البريد.</string>
 	<key>Assigned prefixes stay pending until the member accepts.</key>
 	<string>تظل البادئات المعينة معلقة حتى يقبلها العضو.</string>
-	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
-	<string>ستة أحرف على الأقل. احفظ كلمة المرور منفصلة، فلا يستطيع dMsg استعادتها.</string>
+	<key>At least 12 characters. Keep this password separately. dMsg cannot recover it.</key>
+	<string>12 حرفًا على الأقل. احفظ كلمة المرور منفصلة، فلا يستطيع dMsg استعادتها.</string>
 	<key>At most %lld names at a time.</key>
 	<string>%lld أسماء كحد أقصى في المرة الواحدة.</string>
 	<key>Attach</key>
@@ -3788,6 +3788,8 @@
 	<string>قد يحصل هذا الجهاز على محتواك الخاص. يجب إعادة توزيع مفتاح جذر المحتوى بعد الموافقة.</string>
 	<key>This device replaces</key>
 	<string>يحلّ هذا الجهاز محل</string>
+	<key>This device’s date or time is off. Set it automatically, then try again.</key>
+	<string>تاريخ هذا الجهاز أو وقته غير صحيح. اضبطه تلقائيًا ثم أعد المحاولة.</string>
 	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
 	<string>لا يزال هذا النطاق يحتوي على %lld من حسابات الأعضاء الأخرى. يؤدي فك الربط فوراً إلى إلغاء جميع البادئات المفوضة وإيقاف توجيه البريد للجميع.</string>
 	<key>This file cannot be opened. You can delete it.</key>

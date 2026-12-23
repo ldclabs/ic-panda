@@ -327,6 +327,16 @@
     "en": "This operation could not finish. Code: %1$s",
     "zh-Hans": "操作未完成，错误码：%1$s"
   },
+  "clock_skew": {
+    "en": "This device’s date or time is off. Set it automatically, then try again.",
+    "zh-Hans": "此设备的日期或时间不准。请改为自动设置，然后重试。",
+    "ios": "This device’s date or time is off. Set it automatically, then try again."
+  },
+  "password_too_short": {
+    "en": "Use at least 12 characters.",
+    "zh-Hans": "请至少输入 12 个字符。",
+    "ios": "Use at least 12 characters."
+  },
   "operation_failed_retry": {
     "en": "The operation could not be completed. Please try again.",
     "zh-Hans": "操作未完成，请重试。",
@@ -8850,9 +8860,9 @@
     "ios": "Include linked files"
   },
   "vault_backup_hint": {
-    "en": "At least 6 characters. Keep this password separately. dMsg cannot recover it.",
-    "zh-Hans": "至少 6 个字符。请单独保管口令，dMsg 无法找回。",
-    "ios": "At least 6 characters. Keep this password separately. dMsg cannot recover it."
+    "en": "At least 12 characters. Keep this password separately. dMsg cannot recover it.",
+    "zh-Hans": "至少 12 个字符。请单独保管口令，dMsg 无法找回。",
+    "ios": "At least 12 characters. Keep this password separately. dMsg cannot recover it."
   },
   "vault_backup_import": {
     "en": "Import from backup",

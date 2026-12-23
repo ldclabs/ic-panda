@@ -125,6 +125,7 @@ class SecretSharingCoordinator(private val client: ClientController) {
         current.prepared?.let { client.navigation.push(Route("secret-share", it)); return }
         if (current.uncertain) { client.navigation.open("secret-shares"); return }
         if (client.state.value.working("secret:prepare:" + current.id)) return
+        if (current.password.isNotEmpty() && !longPassword(current.password)) { client.showError("PASSWORD_TOO_SHORT"); return }
         // Cancellation can happen after the native job was sealed but before its
         // ID returned. Never silently create another job for that same form.
         mutableDraft.value = current.copy(uncertain = true)

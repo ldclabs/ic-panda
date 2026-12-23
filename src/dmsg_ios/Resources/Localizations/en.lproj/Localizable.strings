@@ -354,8 +354,8 @@
 	<string>Assigned %@. Accept to start receiving mail.</string>
 	<key>Assigned prefixes stay pending until the member accepts.</key>
 	<string>Assigned prefixes stay pending until the member accepts.</string>
-	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
-	<string>At least 6 characters. Keep this password separately. dMsg cannot recover it.</string>
+	<key>At least 12 characters. Keep this password separately. dMsg cannot recover it.</key>
+	<string>At least 12 characters. Keep this password separately. dMsg cannot recover it.</string>
 	<key>At most %lld names at a time.</key>
 	<string>At most %lld names at a time.</string>
 	<key>Attach</key>
@@ -3788,6 +3788,8 @@
 	<string>This device may receive your private content. The content root must be redistributed after approval.</string>
 	<key>This device replaces</key>
 	<string>This device replaces</string>
+	<key>This device’s date or time is off. Set it automatically, then try again.</key>
+	<string>This device’s date or time is off. Set it automatically, then try again.</string>
 	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
 	<string>This domain still has %lld other member account(s). Unbinding immediately revokes all delegated prefixes and stops routing mail for everyone.</string>
 	<key>This file cannot be opened. You can delete it.</key>

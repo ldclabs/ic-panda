@@ -45,6 +45,7 @@
     <string name="choose_permission" formatted="false">"ایک اجازت منتخب کریں"</string>
     <string name="cipher_transfer_running" formatted="false">"رمز شدہ بلاکس منتقل ہو رہے ہیں"</string>
     <string name="cipher_transfer_title" formatted="false">"رمز شدہ منتقلیاں"</string>
+    <string name="clock_skew" formatted="false">"اس ڈیوائس کی تاریخ یا وقت درست نہیں۔ اسے خودکار پر سیٹ کریں، پھر دوبارہ کوشش کریں۔"</string>
     <string name="contacts_add" formatted="false">"شامل کریں"</string>
     <string name="contacts_all" formatted="false">"سب"</string>
     <string name="contacts_all_groups" formatted="false">"All groups"</string>
@@ -435,6 +436,7 @@
     <string name="pair_refresh_request" formatted="false">"شامل کی جانے والی ڈیوائس پر درخواست تازہ کریں اور دوبارہ اسکین کریں۔"</string>
     <string name="pair_scan_with_admin" formatted="false">"درخواست کا جائزہ لینے کے لیے منتظم کی ڈیوائس سے یہ کوڈ اسکین کریں۔"</string>
     <string name="pair_share_request" formatted="false">"درخواست شیئر کریں"</string>
+    <string name="password_too_short" formatted="false">"کم از کم 12 حروف استعمال کریں۔"</string>
     <string name="permission_account_information" formatted="false">"اکاؤنٹ کی معلومات"</string>
     <string name="permission_channel_id" formatted="false">"چینل آئی ڈی"</string>
     <string name="permission_delegations" formatted="false">"وفود"</string>
@@ -2458,7 +2460,7 @@
     <string name="vault_backup_deleted" formatted="false">"یہاں حذف شدہ · نقل محفوظ کریں"</string>
     <string name="vault_backup_export" formatted="false">"رمز شدہ بیک اپ برآمد کریں"</string>
     <string name="vault_backup_files" formatted="false">"منسلک فائلیں شامل کریں"</string>
-    <string name="vault_backup_hint" formatted="false">"کم از کم ۶ حروف۔ پاس ورڈ الگ رکھیں۔ dMsg اسے بحال نہیں کر سکتا۔"</string>
+    <string name="vault_backup_hint" formatted="false">"کم از کم ۱۲ حروف۔ پاس ورڈ الگ رکھیں۔ dMsg اسے بحال نہیں کر سکتا۔"</string>
     <string name="vault_backup_import" formatted="false">"بیک اپ سے درآمد کریں"</string>
     <string name="vault_backup_mismatch" formatted="false">"بیک اپ کے دونوں پاس ورڈ مماثل نہیں ہیں۔"</string>
     <string name="vault_backup_new" formatted="false">"نیا اندراج شامل کریں"</string>

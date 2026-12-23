@@ -17,7 +17,6 @@ use icu_normalizer::ComposingNormalizer;
 use serde::{Deserialize, Serialize};
 use serde_bytes::{ByteArray, ByteBuf};
 use std::{collections::BTreeMap, io::Write, path::Path, sync::Arc};
-use unicode_segmentation::UnicodeSegmentation;
 use zeroize::{Zeroize, Zeroizing};
 
 pub(crate) const DIRECTORY: &str = "local-account";
@@ -146,7 +145,7 @@ fn password_key(password: &str, salt: &ByteArray<16>, creating: bool) -> Result<
     ensure(
         !normalized.is_empty()
             && normalized.len() <= 256
-            && (!creating || normalized.graphemes(true).count() >= 12),
+            && (!creating || crate::kdf::long_enough(&normalized)),
         dmsg_types::invalid("LOCAL_PASSWORD_LENGTH"),
     )?;
     crate::kdf::derive(normalized.as_bytes(), salt.as_slice(), 65536, 3, 4)

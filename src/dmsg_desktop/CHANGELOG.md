@@ -36,6 +36,22 @@ where the client depends on them.
 - Saved copies of account pages stay visible after a login expires.
 - `email/outbox` is replaced by `pending/list`, and draft saves answer `saved`,
   `stale` or `consumed`.
+- A device whose clock is a few minutes off now says so and asks for automatic
+  date and time, instead of reporting a failed verification.
+- New encrypted vault backups and optional share-link passwords need at least 12
+  characters. Backups made with a shorter password still open.
+- Recovery continues with a new request when a key derivation failed or its
+  result expired; it no longer stays on the failed one.
+- Signing in with a Passkey is bound to this device's key, and a sign-in that the
+  network has not caught up with yet is retried instead of failing.
+- A device that already opened an earlier content root downloads only the newer
+  ones, so old bundles no longer slow down or block opening the workspace.
+- An interrupted import whose file has changed since starts over with the new
+  content; imports nobody resumes are removed after a month.
+- "Upgrade hardware protection" never replaces a key with an equal or weaker one,
+  and a temporary Secure Enclave failure no longer marks this device's own
+  workspace as moved from another one.
+- Resetting the workspace also removes the hardware keys it used.
 
 ## [2.2.8] - 2026-12-21
 

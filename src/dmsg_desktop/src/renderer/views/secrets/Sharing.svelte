@@ -24,6 +24,7 @@
     type SourceItem
   } from './model'
   import { openVault } from './navigation.svelte'
+  import { passwordShort } from '../../password'
   import { call, code, when } from '../../rpc'
   import { copyShareLink } from '../../components/clipboard'
   import { buttonClass } from '../../components/ui'
@@ -66,8 +67,9 @@
     draft = new DraftVersion()
   const hourLabel = $derived(new Intl.NumberFormat(locale(), { style: 'unit', unit: 'hour', unitDisplay: 'long' }).format(1))
   const selection = $derived(chosen && buildVaultSendSelection(chosen, fields, notes, attachments, details))
+  const tooShort = $derived(mode === 'link' && !!password && passwordShort(password))
   const canReview = $derived(selection && !attachmentsLoading &&
-    (mode === 'nearby' ? Boolean(onNearbySend) : mode === 'channel' ? !!channelId : /^(?:[1-9]\d?|100)$/.test(sessions)))
+    (mode === 'nearby' ? Boolean(onNearbySend) : mode === 'channel' ? !!channelId : !tooShort && /^(?:[1-9]\d?|100)$/.test(sessions)))
   const model = panel(
     async () =>
       Promise.all([
@@ -298,7 +300,7 @@
             options={[{ value: '1', label: hourLabel }, { value: '24', label: t('days1') }, { value: '168', label: t('days7') }]}
             disabled={model.state.busy} label={t('linkDays')} class="w-full" /></Field>
           <TextField label={w('sessions')} bind:value={sessions} hint="1–100" inputmode="numeric" pattern="[1-9][0-9]?|100" maxlength={3} required disabled={model.state.busy} />
-          <SecretInput label={w('password')} bind:value={password} disabled={model.state.busy} />
+          <SecretInput label={w('password')} hint={tooShort ? t('localPasswordLength') : undefined} bind:value={password} disabled={model.state.busy} />
         </div>
       </Collapsible>
     {/if}

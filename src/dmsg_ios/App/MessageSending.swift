@@ -120,7 +120,7 @@ final class MessageSending {
 
 enum MessageFailure {
     static let codes: Set<String> = ["AUTH_REQUIRED", "LOCKED", "CANCELLED", "FORBIDDEN", "DEVICE_NOT_APPROVED",
-        "NETWORK_UNAVAILABLE", "UNAVAILABLE", "SYNC_BUSY", "EXECUTION_UNKNOWN", "INTEGRITY_FAILED",
+        "NETWORK_UNAVAILABLE", "UNAVAILABLE", "CLOCK_SKEW", "SYNC_BUSY", "EXECUTION_UNKNOWN", "INTEGRITY_FAILED",
         "LOCAL_STORAGE_UNAVAILABLE", "REKEY_REQUIRED", "RECOVERY_INCOMPLETE", "POLICY_STALE", "VERSION_CONFLICT",
         "QUOTA_EXCEEDED", "EXPIRED", "NOT_FOUND", "IDEMPOTENCY_CONFLICT", "INVALID_INPUT"]
 
@@ -130,6 +130,7 @@ enum MessageFailure {
         switch code {
         case "NETWORK_UNAVAILABLE": String(localized: "Connection unavailable. Your saved content stays on this device.")
         case "UNAVAILABLE": String(localized: "This operation is temporarily unavailable. Your saved data is kept.")
+        case "CLOCK_SKEW": String(localized: "This device’s date or time is off. Set it automatically, then try again.")
         case "SYNC_BUSY": String(localized: "Sync is waiting for the server.")
         case "EXECUTION_UNKNOWN": String(localized: "Waiting for confirmation")
         case "FORBIDDEN", "CANCELLED": String(localized: "The operation was cancelled or is not permitted.")

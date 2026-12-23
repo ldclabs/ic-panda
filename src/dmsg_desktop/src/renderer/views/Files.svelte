@@ -25,6 +25,7 @@
   import { arrive, land } from '../components/motion'
   import { locale, t } from '../i18n/index.svelte'
   import { bridge, call, closed, code, errorText, onChange, planAction, single, size, storageSize } from '../rpc'
+  import { passwordShort } from '../password'
   import { remember, remembered, rememberedPlain, rememberPlain } from '../view-memory'
   import { added, backups, downloads, scopeJobs, dismiss, failed, forget, jobs, picked, progress, type Job } from './files/adding.svelte'
   import { storageRoom } from './cloud-storage'
@@ -120,6 +121,7 @@
     | { kind: 'creating'; progress: { stage: string; done: number; total: number } | null }
     | { kind: 'created'; result: any }
   let linking = $state<{ id: string; version: string | null; name: string; upload: string | null; remote: boolean; days: number; maxDownloads: number; password: string; showProfile: boolean; submission: LinkSubmission } | null>(null)
+  const linkPasswordShort = $derived(!!linking?.password && passwordShort(linking.password))
   const linkResult = $derived(linking?.submission.kind === 'created' ? linking.submission.result : null)
   const linkError = $derived(linking?.submission.kind === 'editing' ? linking.submission.error : '')
   type Quote = { kind: 'idle' | 'loading' } | { kind: 'ready'; value: any } | { kind: 'failed'; error: string }
@@ -1476,7 +1478,7 @@
         {t('linkMaxDownloads')}
         <input type="number" min="0" max="1000000" bind:value={linking.maxDownloads} class="text-body text-ink" data-testid="files-link-max" />
       </label>
-      <SecretInput disabled={busy} label={t('linkPassword')} hint={t('linkPasswordHint')} bind:value={linking.password} testid="files-link-password" />
+      <SecretInput disabled={busy} label={t('linkPassword')} hint={t(linkPasswordShort ? 'localPasswordLength' : 'linkPasswordHint')} bind:value={linking.password} testid="files-link-password" />
       <div class="grid gap-1.5">
         <Checkbox bind:checked={linking.showProfile} disabled={busy} descriptionId="files-link-profile-hint" testid="files-link-profile">{t('linkShowProfile')}</Checkbox>
         <p id="files-link-profile-hint" class="text-callout text-muted">{t('linkShowProfileHint')}</p>
@@ -1491,7 +1493,7 @@
       <button class={buttonClass('primary')} onclick={() => (linking = null)}>{t('done')}</button>
     {:else}
       <button class={buttonClass('ghost')} onclick={() => (linking = null)}>{t('cancel')}</button>
-      <button class={buttonClass('primary')} disabled={busy || quoting || !quote} onclick={createLink} data-testid="files-link-create"><Icon name="link" />{t('createLink')}</button>
+      <button class={buttonClass('primary')} disabled={busy || quoting || !quote || linkPasswordShort} onclick={createLink} data-testid="files-link-create"><Icon name="link" />{t('createLink')}</button>
     {/if}
   {/snippet}
 </Dialog>

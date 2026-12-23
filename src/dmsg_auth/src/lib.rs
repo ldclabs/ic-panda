@@ -230,15 +230,33 @@ fn inspect_message() {
         }
         "register" => {
             len <= MAX_AUTH_ARG
-                && state::inspect_complete_v1(caller, AuthAction::Register, now, &msg_arg_data())
+                && state::inspect_complete_v1(
+                    caller,
+                    ic_cdk::api::canister_self(),
+                    AuthAction::Register,
+                    now,
+                    &msg_arg_data(),
+                )
         }
         "login" => {
             len <= MAX_AUTH_ARG
-                && state::inspect_complete_v1(caller, AuthAction::Login, now, &msg_arg_data())
+                && state::inspect_complete_v1(
+                    caller,
+                    ic_cdk::api::canister_self(),
+                    AuthAction::Login,
+                    now,
+                    &msg_arg_data(),
+                )
         }
         "logout_all" => {
             len <= MAX_AUTH_ARG
-                && state::inspect_complete_v1(caller, AuthAction::LogoutAll, now, &msg_arg_data())
+                && state::inspect_complete_v1(
+                    caller,
+                    ic_cdk::api::canister_self(),
+                    AuthAction::LogoutAll,
+                    now,
+                    &msg_arg_data(),
+                )
         }
         "register_v2" => {
             len <= MAX_AUTH_ARG
@@ -335,6 +353,13 @@ fn issue_challenge(input: StatelessChallengeRequest) -> AuthResult<AuthChallenge
     let caller = ic_cdk::api::msg_caller();
     let now = nanos_to_millis(ic_cdk::api::time());
     state::issue_challenge(caller, ic_cdk::api::canister_self(), input, now)
+}
+
+#[ic_cdk::query(guard = "guard_small_arg")]
+fn issue_challenge_v3(input: StatelessChallengeRequest) -> AuthResult<AuthChallenge> {
+    let caller = ic_cdk::api::msg_caller();
+    let now = nanos_to_millis(ic_cdk::api::time());
+    state::issue_challenge_v3(caller, ic_cdk::api::canister_self(), input, now)
 }
 
 #[ic_cdk::update(guard = "guard_device_small")]

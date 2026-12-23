@@ -178,7 +178,7 @@ pub(crate) struct Transient {
     pub challenge_key: Option<(Hash, Hash)>,
     pub minute: u64,
     pub requests: u32,
-    pub preparations: u32,
+    pub unproven: u32,
     pub callers: HashMap<Principal, u8, CallerHashBuilder>,
     pub renew_minute: u64,
     pub renewals: u32,

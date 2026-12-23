@@ -84,11 +84,9 @@ impl Client {
         terms: LinkTerms<'_>,
     ) -> Result<Value> {
         self.keys()?;
+        terms.check()?;
         let expires_in_ms = terms.lifetime()?;
         ensure(manifest.size <= MAX_FILE, Error::QuotaExceeded)?;
-        if let Some(password) = terms.password {
-            ensure_valid(!password.is_empty() && password.len() <= 4096, "password")?;
-        }
         let now = crate::now_ms();
         let mut pending = 0;
         for key in self.workspace.store.sealed_keys(INTENT)? {

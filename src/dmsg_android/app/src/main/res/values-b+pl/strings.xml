@@ -45,6 +45,7 @@
     <string name="choose_permission" formatted="false">"Wybierz uprawnienie"</string>
     <string name="cipher_transfer_running" formatted="false">"Przesyłanie zaszyfrowanych bloków"</string>
     <string name="cipher_transfer_title" formatted="false">"Zaszyfrowane transfery"</string>
+    <string name="clock_skew" formatted="false">"Data lub godzina na tym urządzeniu jest nieprawidłowa. Ustaw ją automatycznie i spróbuj ponownie."</string>
     <string name="contacts_add" formatted="false">"Dodaj"</string>
     <string name="contacts_all" formatted="false">"Wszystkie"</string>
     <string name="contacts_all_groups" formatted="false">"All groups"</string>
@@ -435,6 +436,7 @@
     <string name="pair_refresh_request" formatted="false">"Odśwież prośbę na dodawanym urządzeniu i zeskanuj ją ponownie."</string>
     <string name="pair_scan_with_admin" formatted="false">"Zeskanuj ten kod urządzeniem administratora, aby sprawdzić prośbę."</string>
     <string name="pair_share_request" formatted="false">"Udostępnij prośbę"</string>
+    <string name="password_too_short" formatted="false">"Użyj co najmniej 12 znaków."</string>
     <string name="permission_account_information" formatted="false">"Informacje o koncie"</string>
     <string name="permission_channel_id" formatted="false">"Identyfikator kanału"</string>
     <string name="permission_delegations" formatted="false">"Delegacje"</string>
@@ -2458,7 +2460,7 @@
     <string name="vault_backup_deleted" formatted="false">"Tutaj usunięto · zapisz kopię"</string>
     <string name="vault_backup_export" formatted="false">"Eksportuj zaszyfrowaną kopię"</string>
     <string name="vault_backup_files" formatted="false">"Dołącz powiązane pliki"</string>
-    <string name="vault_backup_hint" formatted="false">"Co najmniej 6 znaków. Przechowuj hasło oddzielnie. dMsg nie może go odzyskać."</string>
+    <string name="vault_backup_hint" formatted="false">"Co najmniej 12 znaków. Przechowuj hasło oddzielnie. dMsg nie może go odzyskać."</string>
     <string name="vault_backup_import" formatted="false">"Importuj z kopii zapasowej"</string>
     <string name="vault_backup_mismatch" formatted="false">"Hasła kopii zapasowej nie są zgodne."</string>
     <string name="vault_backup_new" formatted="false">"Dodaj jako nowy"</string>

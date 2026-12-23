@@ -82,6 +82,8 @@ fun errorText(code: String): String = when (code) {
     "INVALID_EMAIL" -> str(R.string.text_enter_a_valid_email_address_a1e2014)
     "INVALID_URL" -> str(R.string.text_enter_an_http_or_https_website_address_7bc7ea4)
     "NETWORK_UNAVAILABLE", "UNAVAILABLE" -> str(R.string.text_the_service_is_unavailable_local_content_is_still_kept_551ab6a)
+    "CLOCK_SKEW" -> str(R.string.clock_skew)
+    "PASSWORD_TOO_SHORT" -> str(R.string.password_too_short)
     "ACCOUNT_SETUP_UNCONFIRMED" -> str(R.string.access_setup_unconfirmed)
     "HARDWARE_UNAVAILABLE", "PRESENCE_UNAVAILABLE" -> str(R.string.text_hardware_verification_is_unavailable_no_operation_was_approved_7078547)
     "EXECUTION_UNKNOWN" -> str(R.string.text_the_result_is_not_yet_known_reconcile_the_original_operation_befo_5248399)

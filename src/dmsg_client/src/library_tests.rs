@@ -441,17 +441,7 @@ fn an_interrupted_import_resumes_only_on_the_same_bytes() {
     client.collect_blobs().unwrap();
     assert!(client.blobs().unwrap().has_chunk(&kept[0].digest).unwrap());
 
-    // A changed file is refused; the job stays for the original bytes.
-    let mut altered = data.clone();
-    altered[5] ^= 1;
-    std::fs::write(&path, &altered).unwrap();
-    assert_eq!(
-        client
-            .files_import(&path, ROOT, false, &mut no_progress)
-            .err(),
-        Some(Error::IntegrityFailed)
-    );
-    std::fs::write(&path, &data).unwrap();
+    // The same bytes resume the stored attempt.
     let imported = client
         .files_import(&path, ROOT, false, &mut no_progress)
         .unwrap();
@@ -465,6 +455,71 @@ fn an_interrupted_import_resumes_only_on_the_same_bytes() {
     let out = dir.path("resumed.bin");
     client.files_export(&imported.file.id, None, &out).unwrap();
     assert_eq!(std::fs::read(&out).unwrap(), data);
+}
+
+#[test]
+fn a_source_that_changed_after_an_interruption_imports_under_a_new_key() {
+    // It changed in the first stored chunk, or only after it.
+    for changed in [5, CHUNK + 5] {
+        let dir = TempDir::new();
+        let mut client = unlocked(&dir.0, false, None);
+        let mut data = pattern(3 * CHUNK + 10, 7);
+        let path = write(&dir, "same-size.bin", &data);
+        let mut importing = client
+            .import_start(
+                data.len() as u64,
+                "same-size.bin",
+                ROOT,
+                None,
+                Origin::Imported,
+            )
+            .unwrap();
+        for index in 0..2 {
+            let from = index * CHUNK;
+            client
+                .import_part(&mut importing, index as u64, &data[from..from + CHUNK])
+                .unwrap();
+        }
+        drop(importing);
+        let old = client.import_jobs().unwrap()[0].chunks.clone();
+        assert_eq!(old.len(), 2);
+
+        data[changed] ^= 1;
+        std::fs::write(&path, &data).unwrap();
+        let imported = client
+            .files_import(&path, ROOT, false, &mut no_progress)
+            .unwrap();
+        assert!(!imported.resumed);
+        let version = client
+            .version(&imported.file.id, &imported.version)
+            .unwrap();
+        assert!(version.chunks.iter().all(|c| !old.contains(c)));
+        // Nothing of the old attempt is left behind.
+        assert!(client.import_jobs().unwrap().is_empty());
+        assert_eq!(client.blobs().unwrap().entries().unwrap().len(), 4);
+        let out = dir.path("changed.bin");
+        client.files_export(&imported.file.id, None, &out).unwrap();
+        assert_eq!(std::fs::read(&out).unwrap(), data);
+    }
+}
+
+#[test]
+fn an_import_nobody_resumes_goes_after_a_month() {
+    let dir = TempDir::new();
+    let mut client = unlocked(&dir.0, false, None);
+    let mut importing = client
+        .import_start(CHUNK as u64 + 1, "left.bin", ROOT, None, Origin::Imported)
+        .unwrap();
+    client
+        .import_part(&mut importing, 0, &pattern(CHUNK, 3))
+        .unwrap();
+    drop(importing);
+    let day = dmsg_types::DAY;
+    client.files_maintain(now_ms() + 29 * day).unwrap();
+    assert_eq!(client.import_jobs().unwrap().len(), 1);
+    client.files_maintain(now_ms() + 31 * day).unwrap();
+    assert!(client.import_jobs().unwrap().is_empty());
+    assert!(client.blobs().unwrap().entries().unwrap().is_empty());
 }
 
 #[test]

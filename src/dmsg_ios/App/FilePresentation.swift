@@ -147,6 +147,7 @@ func fileFailureCode(_ code: String?) -> String {
     case "VERSION_CONFLICT": String(localized: "The record changed. Refresh and review your edits before saving again.")
     case "NOT_FOUND": String(localized: "The file or folder is no longer available. Refresh the list.")
     case "NETWORK_UNAVAILABLE", "UNAVAILABLE": String(localized: "Connection unavailable. Your saved content stays on this device.")
+    case "CLOCK_SKEW": String(localized: "This device’s date or time is off. Set it automatically, then try again.")
     case "SYNC_BUSY": String(localized: "Sync is waiting for the server.")
     case "PENDING": String(localized: "This version already has a transfer in progress.")
     default: String(localized: "The operation could not be completed. Please try again.")

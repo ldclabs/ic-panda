@@ -17,8 +17,10 @@ use crate::now_ms;
 use crate::workspace::AccountRef;
 use candid::{CandidType, Principal};
 use dmsg_protocol::{
-    approval_message, authentication::verify_certified_entry, command_purpose, match_pq_snapshot,
-    pq_kem_key_digest, pq_keys_root, pq_leaf_key, validate_pq_kem_public, verify,
+    approval_message,
+    authentication::{verify_certified_entry, verify_recorded_leaf},
+    command_purpose, match_pq_snapshot, pq_kem_key_digest, pq_keys_root, pq_leaf_key,
+    validate_pq_kem_public, verify,
 };
 use dmsg_types::{
     AccountId, Approval, CertifiedBatch, Ed25519Signature, Error, Hash, Result, ensure,
@@ -205,15 +207,15 @@ impl Security {
         )
     }
 
-    pub(crate) fn check_version(&self, previous: Option<(u64, u64, u64)>) -> Result<()> {
-        if let Some((version, epoch, generation)) = previous {
-            let seen = self.version();
+    pub(crate) fn check_version(&self, seen: Seen) -> Result<()> {
+        if let Some((version, epoch, generation)) = seen.version {
+            let now = self.version();
             ensure(
-                seen.0 >= version && seen.1 >= epoch && seen.2 >= generation,
+                now.0 >= version && now.1 >= epoch && now.2 >= generation,
                 Error::PolicyStale,
             )?;
         }
-        Ok(())
+        ensure(!seen.pq || self.supports_pq(), Error::PolicyStale)
     }
 
     /// A device of the account, revoked or not.
@@ -265,6 +267,21 @@ impl Security {
 
 pub(crate) fn observed_security_key(account: &AccountId) -> String {
     format!("observed:{account}")
+}
+
+fn observed_pq_key(home: Principal) -> String {
+    format!("observed-pq:{home}")
+}
+
+/// What this device saw of an account and its home before. An answer that
+/// falls behind it comes from an old replica, or one that hides something.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Seen {
+    /// The highest `(account_version, security_epoch, root generation)`.
+    pub version: Option<(u64, u64, u64)>,
+    /// The home certified post-quantum keys once, so it always does; an
+    /// answer without them would quietly fall back to classical wrapping.
+    pub pq: bool,
 }
 
 fn account_read_error(error: Error, known: bool) -> Error {
@@ -333,7 +350,14 @@ fn verify_certified_snapshot(
         entries: vec![entry.clone()],
     };
     let (value, certified_at) =
-        verify_certified_entry(&single, account.as_slice(), home, root_key, now)?;
+        verify_certified_entry(&single, account.as_slice(), home, root_key, now).map_err(
+            // Genuine but for its time: this device's clock is off, and
+            // calling that tampering would send the person the wrong way.
+            |error| match verify_recorded_leaf(&single, account.as_slice(), home, root_key) {
+                Ok(_) => crate::clock_skew(),
+                Err(_) => error,
+            },
+        )?;
     let value = value.ok_or(Error::NotFound)?;
     let snapshot: SecuritySnapshot = decode(&value, MAX_RECORD)?;
     ensure(
@@ -870,14 +894,14 @@ pub(crate) async fn fetch_security(
     home: Principal,
     account: &AccountId,
 ) -> Result<Security> {
-    fetch_security_checked(ic, home, account, None, false).await
+    fetch_security_checked(ic, home, account, Seen::default(), false).await
 }
 
 pub(crate) async fn fetch_security_checked(
     ic: &Ic,
     home: Principal,
     account: &AccountId,
-    observed: Option<(u64, u64, u64)>,
+    seen: Seen,
     known: bool,
 ) -> Result<Security> {
     until_converged(
@@ -886,7 +910,7 @@ pub(crate) async fn fetch_security_checked(
             let security = fetch_security_once(ic, home, account)
                 .await
                 .map_err(|error| account_read_error(error, known))?;
-            security.check_version(observed)?;
+            security.check_version(seen)?;
             Ok(security)
         },
     )
@@ -1301,6 +1325,15 @@ impl Client {
             .await
     }
 
+    /// What this device saw of `account` and `home` before.
+    pub(crate) fn seen(&self, home: Principal, account: &AccountId) -> Result<Seen> {
+        let store = &self.workspace.store;
+        Ok(Seen {
+            version: store.meta(&observed_security_key(account))?,
+            pq: store.meta(&observed_pq_key(home))?.unwrap_or(false),
+        })
+    }
+
     fn knows_account(&self, home: Principal, account: &AccountId) -> bool {
         self.located == Some((home, *account))
             || self
@@ -1322,10 +1355,9 @@ impl Client {
         read: AccountRead,
     ) -> Result<AccountState> {
         let ic = self.session()?.ic.clone();
-        let key = observed_security_key(account);
-        let observed = self.workspace.store.meta::<(u64, u64, u64)>(&key)?;
+        let seen = self.seen(home, account)?;
         let known = !matches!(read, AccountRead::Current)
-            || observed.is_some()
+            || seen.version.is_some()
             || self.knows_account(home, account);
         let state = until_converged(
             |error| matches!(error, Error::PolicyStale),
@@ -1333,7 +1365,7 @@ impl Client {
                 let state = read_account_once(&ic, home, account)
                     .await
                     .map_err(|error| account_read_error(error, known))?;
-                state.security.check_version(observed)?;
+                state.security.check_version(seen)?;
                 if matches!(read, AccountRead::AfterRecovery) {
                     // An older replica may still have the pre-takeover device map.
                     ensure(
@@ -1376,7 +1408,7 @@ impl Client {
             })
             && state
                 .security
-                .check_version(self.workspace.store.meta(&observed_security_key(account))?)
+                .check_version(self.seen(state.security.snapshot.home_user, account)?)
                 .is_ok();
         Ok(fresh.then_some(state))
     }
@@ -1392,10 +1424,9 @@ impl Client {
         account: &AccountId,
     ) -> Result<Security> {
         let ic = self.reader().await?;
-        let key = observed_security_key(account);
-        let observed = self.workspace.store.meta::<(u64, u64, u64)>(&key)?;
-        let known = observed.is_some() || self.knows_account(home, account);
-        let security = fetch_security_checked(&ic, home, account, observed, known).await?;
+        let seen = self.seen(home, account)?;
+        let known = seen.version.is_some() || self.knows_account(home, account);
+        let security = fetch_security_checked(&ic, home, account, seen, known).await?;
         self.observe(account, &security)?;
         Ok(security)
     }
@@ -1409,15 +1440,18 @@ impl Client {
                 Error::IntegrityFailed,
             )?;
         }
-        let key = observed_security_key(account);
-        security.check_version(self.workspace.store.meta(&key)?)?;
-        self.workspace.store.set_meta(&key, &security.version())?;
-        if security
-            .evidence
-            .entries
-            .iter()
-            .any(|e| e.pq_witness.is_some())
-        {
+        let home = security.snapshot.home_user;
+        let seen = self.seen(home, account)?;
+        security.check_version(seen)?;
+        self.workspace
+            .store
+            .set_meta(&observed_security_key(account), &security.version())?;
+        if security.supports_pq() {
+            if !seen.pq {
+                self.workspace
+                    .store
+                    .set_meta(&observed_pq_key(home), &true)?;
+            }
             self.pq_unsupported
                 .remove(&(security.snapshot.home_user, security.snapshot.account_id));
         }

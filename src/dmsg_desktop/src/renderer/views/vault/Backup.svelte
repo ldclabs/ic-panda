@@ -9,6 +9,7 @@
   import { buttonClass } from '../../components/ui'
   import { t, locale } from '../../i18n/index.svelte'
   import { CallError, bridge, call, code, errorText, onChange, size } from '../../rpc'
+  import { passwordShort } from '../../password'
   import { typeLabel, typeOf } from './vault'
 
   interface Inventory {
@@ -61,10 +62,9 @@
   const unavailable = $derived(fileIds.some(f => !list?.inventory.files[f]?.available))
   const bytes = $derived(fileIds.reduce((n,f)=>n+(list?.inventory.files[f]?.meta.size ?? 0),0))
   const pickedFiles = $derived(new Set(review?.items.filter(r=>picks.includes(r.index)).flatMap(r=>r.files.filter(f=>f!==null)) ?? []).size)
-  const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
   const utf8Encoder = new TextEncoder()
   const normalized = $derived(password.normalize('NFC'))
-  const valid = $derived([...graphemeSegmenter.segment(normalized)].length >= 6 && normalized === confirmation.normalize('NFC') && utf8Encoder.encode(normalized).length <= 256)
+  const valid = $derived(!passwordShort(password) && normalized === confirmation.normalize('NFC') && utf8Encoder.encode(normalized).length <= 256)
   const receiptKey = $derived('dmsg-vault-backup-receipt-'+account)
   let receiptToken = $state<string | null>(null)
   function readReceipt(key: string): string | null {

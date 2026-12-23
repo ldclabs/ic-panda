@@ -265,28 +265,18 @@ async fn completion_retry_retrieves_the_same_grant_without_registering_again() {
             }
         }
     });
-    let mut session = PasskeySession {
-        key: DeviceLogin::new(c.config.auth.unwrap(), &Hardware).unwrap(),
-        config: c.config,
-        hardware: Arc::new(Hardware),
-        request: PasskeyRequest {
-            protocol: PROTOCOL.into(),
-            state: Hash::new([1; 32]),
-            challenge: AuthChallenge {
-                challenge: Hash::new([2; 32]),
-                expires_at: now_ms() + MINUTE,
-                action: AuthAction::Register,
-            },
-            next_url: dmsg_protocol::login::IOS_CALLBACK.into(),
-            credential_id: None,
+    let request = PasskeyRequest {
+        protocol: PROTOCOL.into(),
+        state: Hash::new([1; 32]),
+        challenge: AuthChallenge {
+            challenge: Hash::new([2; 32]),
+            expires_at: now_ms() + MINUTE,
+            action: AuthAction::Register,
         },
-        client_nonce: None,
-        expected_credential: None,
-        admission: None,
-        submitted: None,
-        confirmed: false,
-        deadline: now_ms() + MINUTE,
+        next_url: dmsg_protocol::login::IOS_CALLBACK.into(),
+        credential_id: None,
     };
+    let mut session = test_session(c.config, Arc::new(Hardware), request, vec![], None).unwrap();
     let response = PasskeyResponse {
         credential_id: vec![3; 32].into(),
         client_data_json: vec![4].into(),
@@ -306,8 +296,8 @@ async fn completion_retry_retrieves_the_same_grant_without_registering_again() {
     );
     assert_eq!(
         queries.load(Ordering::Relaxed),
-        2,
-        "retry checks the original hardware grant"
+        2 * (1 + RETRY_DELAYS_MS.len()),
+        "every retry checks the original hardware grant"
     );
     let mut foreign = response.clone();
     foreign.credential_id[0] ^= 1;
@@ -322,6 +312,74 @@ async fn completion_retry_retrieves_the_same_grant_without_registering_again() {
     ));
     assert_eq!(updates.load(Ordering::Relaxed), 1);
     server.abort();
+}
+
+/// Hardware that records the keys released on it.
+#[derive(Default)]
+struct Named(std::sync::Mutex<Vec<Vec<u8>>>);
+
+impl HardwareAnchor for Named {
+    fn create(&self) -> Result<(Vec<u8>, Vec<u8>)> {
+        Hardware.create()
+    }
+
+    fn sign(&self, handle: &[u8], message: &Hash) -> Result<[u8; 64]> {
+        Hardware.sign(handle, message)
+    }
+
+    fn sign_message(&self, handle: &[u8], message: &[u8]) -> Result<[u8; 64]> {
+        Hardware.sign_message(handle, message)
+    }
+
+    fn discard_local_key(&self, handle: &[u8]) -> Result<()> {
+        self.0.lock().unwrap().push(handle.to_vec());
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn an_unfinished_or_forgotten_login_releases_its_hardware_key() {
+    let dir = TempDir::new();
+    let mut c = client(&dir, Arc::new(MemoryStorage::default()));
+    let named = Arc::new(Named::default());
+    c.config.environment = Environment::Production;
+    c.config.ic_host = "http://127.0.0.1:1".into();
+    // The preflight already made the key when the network failed.
+    assert!(
+        PasskeySession::start(
+            c.config.clone(),
+            named.clone(),
+            AuthAction::Register,
+            dmsg_protocol::login::IOS_CALLBACK.into(),
+            None,
+            None
+        )
+        .await
+        .is_err()
+    );
+    assert_eq!(*named.0.lock().unwrap(), [[7]]);
+    let request = PasskeyRequest {
+        protocol: PROTOCOL.into(),
+        state: Hash::new([1; 32]),
+        challenge: AuthChallenge {
+            challenge: Hash::new([2; 32]),
+            expires_at: now_ms() + MINUTE,
+            action: AuthAction::Login,
+        },
+        next_url: dmsg_protocol::login::IOS_CALLBACK.into(),
+        credential_id: None,
+    };
+    // Cancelling in the browser drops the session.
+    drop(test_session(c.config.clone(), named.clone(), request, vec![], None).unwrap());
+    assert_eq!(named.0.lock().unwrap().len(), 2);
+
+    c.anchor = Some(named.clone());
+    c.drop_passkey().unwrap();
+    assert!(!c.renewable());
+    assert_eq!(named.0.lock().unwrap().len(), 3);
+    // Nothing is left to release.
+    c.drop_passkey().unwrap();
+    assert_eq!(named.0.lock().unwrap().len(), 3);
 }
 
 #[test]

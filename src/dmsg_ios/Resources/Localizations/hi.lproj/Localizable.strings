@@ -354,8 +354,8 @@
 	<string>%@ सौंपा गया। मेल प्राप्त करने के लिए स्वीकार करें।</string>
 	<key>Assigned prefixes stay pending until the member accepts.</key>
 	<string>सदस्य द्वारा स्वीकार किए जाने तक सौंपे गए उपसर्ग लंबित रहते हैं।</string>
-	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
-	<string>कम से कम 6 अक्षर। पासवर्ड अलग रखें। dMsg इसे वापस नहीं ला सकता।</string>
+	<key>At least 12 characters. Keep this password separately. dMsg cannot recover it.</key>
+	<string>कम से कम 12 अक्षर। पासवर्ड अलग रखें। dMsg इसे वापस नहीं ला सकता।</string>
 	<key>At most %lld names at a time.</key>
 	<string>एक बार में अधिकतम %lld नाम।</string>
 	<key>Attach</key>
@@ -3788,6 +3788,8 @@
 	<string>यह उपकरण आपकी निजी सामग्री प्राप्त कर सकता है. अनुमोदन के बाद सामग्री रूट को पुनर्वितरित किया जाना चाहिए।</string>
 	<key>This device replaces</key>
 	<string>यह उपकरण इसकी जगह लेता है</string>
+	<key>This device’s date or time is off. Set it automatically, then try again.</key>
+	<string>इस डिवाइस की तारीख या समय सही नहीं है। इसे अपने-आप सेट होने दें, फिर दोबारा कोशिश करें।</string>
 	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
 	<string>इस डोमेन में अभी भी %lld अन्य सदस्य खाते हैं। अनबाइंड करने से सभी सौंपे गए उपसर्ग तुरंत रद्द हो जाएंगे और सभी के लिए मेल रुक जाएगा।</string>
 	<key>This file cannot be opened. You can delete it.</key>

@@ -50,6 +50,23 @@ private func systemFailure(_ error: Error) -> Int32 {
     return status
 }
 
+/// Load a key this Mac's enclave wrapped, or say why not. CryptoKit answers
+/// alike for a key of another Mac and for an enclave that is only busy or
+/// locked, so a refusal is `unusable` only while the enclave makes a new key
+/// and still refuses this one; otherwise it may load later.
+private func load<Key>(_ open: () throws -> Key) -> (Key?, Int32) {
+    if let key = try? open() { return (key, done) }
+    guard (try? SecureEnclave.P256.Signing.PrivateKey()) != nil else { return (nil, unavailable) }
+    do {
+        return (try open(), done)
+    } catch let error as LAError {
+        // The answer was withdrawn, which says nothing about the key.
+        return (nil, notNowCodes.contains(error.code.rawValue) ? notNow : declined)
+    } catch {
+        return (nil, unusable)
+    }
+}
+
 /// The answer of an evaluation, set on another queue.
 private final class Outcome: @unchecked Sendable {
     var code = unavailable
@@ -124,13 +141,28 @@ private let seHybridKemBytes = 1088
 private let seHybridContextBytes = 1 + seHybridP256Bytes + seHybridKemBytes
 private let seHybridDomain = Data("dmsg/se-hybrid-v1".utf8)
 
-private let seHybridSupported: Bool = {
-    guard SecureEnclave.isAvailable else { return false }
-    if #available(macOS 26.0, *) {
-        return (try? SecureEnclave.MLKEM768.PrivateKey.generate()) != nil
+/// Whether this enclave makes ML-KEM keys. Only a yes is kept: one failed
+/// probe must not make the Mac look like an older one until the daemon
+/// restarts.
+private final class HybridProbe: @unchecked Sendable {
+    private let lock = NSLock()
+    private var verified = false
+
+    func isSupported() -> Bool {
+        guard SecureEnclave.isAvailable else { return false }
+        if #available(macOS 26.0, *) {
+            lock.lock()
+            defer { lock.unlock() }
+            if !verified {
+                verified = (try? SecureEnclave.MLKEM768.PrivateKey.generate()) != nil
+            }
+            return verified
+        }
+        return false
     }
-    return false
-}()
+}
+
+private let hybridProbe = HybridProbe()
 
 private func encodeHybridHandle(_ p256: Data, _ mlkem: Data) -> Data? {
     guard !p256.isEmpty, p256.count <= 2048, !mlkem.isEmpty, mlkem.count <= 4096 else {
@@ -211,7 +243,7 @@ public func dmsgSePresence() -> Int32 {
 @_cdecl("dmsg_se_presence_tier")
 public func dmsgSePresenceTier() -> Int32 {
     guard dmsgSePresence() != 0 else { return 0 }
-    return seHybridSupported ? 2 : 1
+    return hybridProbe.isSupported() ? 2 : 1
 }
 
 /// A digest of the enrolled fingerprints (32 bytes), which changes when
@@ -237,7 +269,7 @@ public func dmsgSeAgreementCreate(
     _ secret: UnsafeMutablePointer<UInt8>, _ biometryOnly: Int32
 ) -> Int32 {
     guard let access = access(biometryOnly) else { return unavailable }
-    if #available(macOS 26.0, *), seHybridSupported {
+    if #available(macOS 26.0, *), hybridProbe.isSupported() {
         do {
             let mlkem = try SecureEnclave.MLKEM768.PrivateKey(accessControl: access)
             let p256 = try SecureEnclave.P256.KeyAgreement.PrivateKey(accessControl: access)
@@ -294,18 +326,18 @@ public func dmsgSeAgreementOpen(
         let (context, outcome) = present(.useKeyKeyExchange, reason, biometryOnly)
         guard let context else { return outcome }
         defer { context.invalidate() }
-        let p256Key: SecureEnclave.P256.KeyAgreement.PrivateKey
-        let other: P256.KeyAgreement.PublicKey
-        let mlkemKey: SecureEnclave.MLKEM768.PrivateKey
-        do {
-            p256Key = try SecureEnclave.P256.KeyAgreement.PrivateKey(
-                dataRepresentation: p256Handle, authenticationContext: context)
-            other = try P256.KeyAgreement.PublicKey(x963Representation: p256Public)
-            mlkemKey = try SecureEnclave.MLKEM768.PrivateKey(
-                dataRepresentation: mlkemHandle, authenticationContext: context)
-        } catch {
+        guard let other = try? P256.KeyAgreement.PublicKey(x963Representation: p256Public) else {
             return unusable
         }
+        let (keys, loaded) = load {
+            (
+                try SecureEnclave.P256.KeyAgreement.PrivateKey(
+                    dataRepresentation: p256Handle, authenticationContext: context),
+                try SecureEnclave.MLKEM768.PrivateKey(
+                    dataRepresentation: mlkemHandle, authenticationContext: context)
+            )
+        }
+        guard let (p256Key, mlkemKey) = keys else { return loaded }
         do {
             let p256Shared = try p256Key.sharedSecretFromKeyAgreement(with: other)
             let mlkemShared = try mlkemKey.decapsulate(mlkemCiphertext)
@@ -319,15 +351,14 @@ public func dmsgSeAgreementOpen(
     let (context, outcome) = present(.useKeyKeyExchange, reason, biometryOnly)
     guard let context else { return outcome }
     defer { context.invalidate() }
-    let key: SecureEnclave.P256.KeyAgreement.PrivateKey
-    let other: P256.KeyAgreement.PublicKey
-    do {
-        key = try SecureEnclave.P256.KeyAgreement.PrivateKey(
-            dataRepresentation: handleData, authenticationContext: context)
-        other = try P256.KeyAgreement.PublicKey(x963Representation: peerData)
-    } catch {
+    guard let other = try? P256.KeyAgreement.PublicKey(x963Representation: peerData) else {
         return unusable
     }
+    let (key, loaded) = load {
+        try SecureEnclave.P256.KeyAgreement.PrivateKey(
+            dataRepresentation: handleData, authenticationContext: context)
+    }
+    guard let key else { return loaded }
     do {
         let shared = try key.sharedSecretFromKeyAgreement(with: other)
         return copy(shared.withUnsafeBytes { Data($0) }, secret, 32) ? done : unavailable
@@ -398,13 +429,11 @@ public func dmsgSeLoginSign(
     guard length > 0, length <= 4096, messageLength > 0, messageLength <= 512 else { return unusable }
     let context = LAContext()
     context.interactionNotAllowed = true
-    let key: SecureEnclave.P256.Signing.PrivateKey
-    do {
-        key = try SecureEnclave.P256.Signing.PrivateKey(
+    let (key, loaded) = load {
+        try SecureEnclave.P256.Signing.PrivateKey(
             dataRepresentation: Data(bytes: handle, count: length), authenticationContext: context)
-    } catch {
-        return unusable
     }
+    guard let key else { return loaded }
     do {
         let signed = try key.signature(for: Data(bytes: message, count: messageLength))
         return copy(signed.rawRepresentation, signature, 64) ? done : unavailable
@@ -423,13 +452,12 @@ public func dmsgSeSignBatch(
     guard messageCount > 0 && messageCount <= 32 else { return unusable }
     let (context, outcome) = present(.useKeySign, reason)
     guard let context else { return outcome }
-    let key: SecureEnclave.P256.Signing.PrivateKey
-    do {
-        key = try SecureEnclave.P256.Signing.PrivateKey(
+    defer { context.invalidate() }
+    let (key, loaded) = load {
+        try SecureEnclave.P256.Signing.PrivateKey(
             dataRepresentation: Data(bytes: handle, count: length), authenticationContext: context)
-    } catch {
-        return unusable
     }
+    guard let key else { return loaded }
     do {
         for index in 0..<messageCount {
             let signed = try key.signature(for: Data(bytes: message.advanced(by: index * 32), count: 32))
@@ -463,13 +491,11 @@ public func dmsgSeSignWith(
     _ message: UnsafePointer<UInt8>, _ signature: UnsafeMutablePointer<UInt8>
 ) -> Int32 {
     let context = Unmanaged<LAContext>.fromOpaque(answer).takeUnretainedValue()
-    let key: SecureEnclave.P256.Signing.PrivateKey
-    do {
-        key = try SecureEnclave.P256.Signing.PrivateKey(
+    let (key, loaded) = load {
+        try SecureEnclave.P256.Signing.PrivateKey(
             dataRepresentation: Data(bytes: handle, count: length), authenticationContext: context)
-    } catch {
-        return unusable
     }
+    guard let key else { return loaded }
     do {
         let signed = try key.signature(for: Data(bytes: message, count: 32))
         return copy(signed.rawRepresentation, signature, 64) ? done : unavailable

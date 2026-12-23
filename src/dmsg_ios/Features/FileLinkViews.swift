@@ -13,6 +13,8 @@ struct FileLinkComposer: View {
     @State private var failure: String?
     @State private var link: FileLink?
     @State private var work: Task<Void, Never>?
+    /// The core refuses it: what it protects can be guessed at away from this device.
+    private var passwordShort: Bool { !password.isEmpty && password.count < 12 }
 
     var body: some View {
         Form {
@@ -55,6 +57,9 @@ struct FileLinkComposer: View {
             }
             SecureField("Optional password", text: $password).textInputAutocapitalization(.never).autocorrectionDisabled()
                 .accessibilityIdentifier("file.link.password")
+            if passwordShort {
+                Text("Use at least 12 characters.").font(.footnote).foregroundStyle(.secondary)
+            }
             Toggle("Show my public profile", isOn: $showProfile).accessibilityIdentifier("file.link.profile")
             if showProfile {
                 Text("Anyone with this link can see your public profile, even before entering a password.")
@@ -64,7 +69,7 @@ struct FileLinkComposer: View {
         if working { ProgressView("Encrypting and uploading a new copy…").accessibilityIdentifier("file.link.working") }
         if let failure { FileInlineFailure(message: failure, working: working) { submit() } }
         SettingsAction("Create link", systemImage: "link", prominent: true) { submit() }
-            .disabled(working || target.tooLarge).accessibilityIdentifier("file.link.create")
+            .disabled(working || target.tooLarge || passwordShort).accessibilityIdentifier("file.link.create")
     }
 
     @ViewBuilder private func ready(_ link: FileLink, url: String) -> some View {

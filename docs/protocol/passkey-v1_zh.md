@@ -6,10 +6,11 @@
 
 | 调用                                           | 说明                                                                                                                                                                 |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `issue_challenge(StatelessChallengeRequest)`   | （v2 推荐，0 cycles `query`）P-256 硬件钥匙直接作为 caller，附 32 字节 `client_nonce`；返回五分钟 HMAC 绑定 challenge，无链上写入                                    |
-| `register_v2(RegisterPasskeyV2)`               | （v2 推荐）验证无状态 challenge、可选准入票据与注册证明，持久化记录已消费 challenge 5 分钟防止跨升级重放；建立身份及本机会话，返回 delegation 截止纳秒               |
-| `login_v2(AuthenticatePasskeyV2)`              | （v2 推荐）验证无状态 challenge 与 Passkey assertion，登记本机会话；每身份最多 16 个，不自动淘汰                                                                     |
-| `logout_all_v2(AuthenticatePasskeyV2)`         | （v2 推荐）新鲜 Passkey 验证后删除该身份全部会话并撤销所有未消费的 v1/v2 旧 challenge                                                                                |
+| `issue_challenge_v3(StatelessChallengeRequest)` | （推荐，0 cycles `query`）P-256 硬件钥匙直接作为 caller，附 32 字节 `client_nonce`；返回五分钟 HMAC 绑定 challenge，无链上写入。客户端不直接签它，而是签下文的绑定值 |
+| `issue_challenge(StatelessChallengeRequest)` | （v2 兼容，供已发布客户端）与上一项相同，但 Passkey 直接签返回的 challenge |
+| `register_v2(RegisterPasskeyV2)`               | （v3/v2 challenge）验证无状态 challenge、可选准入票据与注册证明，持久化记录已消费 challenge 5 分钟防止跨升级重放；建立身份及本机会话，返回 delegation 截止纳秒               |
+| `login_v2(AuthenticatePasskeyV2)`              | （v3/v2 challenge）验证无状态 challenge 与 Passkey assertion，登记本机会话；每身份最多 16 个，不自动淘汰                                                                     |
+| `logout_all_v2(AuthenticatePasskeyV2)`         | （v3/v2 challenge）新鲜 Passkey 验证后删除该身份全部会话并撤销所有未消费的旧 challenge                                                                                |
 | `prepare_challenge(ChallengeRequest)`          | （v1 兼容）P-256 硬件钥匙直接作为 caller，公钥必须与 caller 一致；返回五分钟一次性 challenge，nonce 仅驻留 heap                                                      |
 | `register(RegisterPasskey)`                    | （v1 兼容）验证注册和可选准入票据，建立单 Passkey 身份及本机会话；每个硬件 caller 只允许注册一个身份，退出后也不重用其准入票据；返回 delegation 截止纳秒             |
 | `login(AuthenticatePasskey)`                   | （v1 兼容）验证该身份的 Passkey assertion，登记本机会话；每身份最多 16 个，不自动淘汰                                                                                |
@@ -19,11 +20,22 @@
 | `logout_all(AuthenticatePasskey)`              | （v1 兼容）新鲜 Passkey 验证后删除该身份全部会话并推进 `logout_nonce` 与 `logout_at_ms`，旧 v1/v2 认证结果均不可重建                                                 |
 | `delegation_ttl_ms()` / `auth_runtime_stats()` | 只读查询当前 delegation 有效期（毫秒）及签名表、活跃 grant、已用 v2 challenge 与限流窗口计数                                                                         |
 
-时间通常为 Unix 毫秒；delegation `expiration` 为 IC 纳秒。浏览器 CBOR 操作名沿用 `register/login/logout_all`。客户端优先用 v2，仅在签发方缺少 `issue_challenge` 时改用 v1 获取并完成本次挑战。
+时间通常为 Unix 毫秒；delegation `expiration` 为 IC 纳秒。浏览器 CBOR 操作名沿用 `register/login/logout_all`。客户端先用 v3；签发方缺少 `issue_challenge_v3` 时改用 v1 的 `prepare_challenge`，不使用 v2。
+
+### 签名绑定登录设备
+
+`issue_challenge_v3` 与 `issue_challenge` 都是单副本应答的 query，不带证书。若 Passkey 直接签返回值，应答的那个副本可以换成它用自己的设备钥匙取得的 challenge，再拿这次签名为自己登录。v3 因此签绑定值：
+
+```text
+signed = digest("dmsg/passkey-challenge/v3",
+                (issuer, public_key, action, client_nonce, expires_at, challenge))
+```
+
+`digest` 见[公共编码](README_zh.md)；`public_key` 是本机登录钥匙的 91 字节 SPKI DER，`challenge` 是签发方返回的 HMAC 值。`login` 网页与原生接口收到的 challenge 都是 `signed`；完成请求仍提交签发方返回的 `challenge`，签发方按提交的公钥重新计算 `signed` 后验证，并用它登记重放记录。challenge 被换过时，签名里的公钥仍是这台设备的，对其他钥匙无效。回退到 v1 时 challenge 由 update 经共识返回，恶意副本谎称缺少 v3 也得不到可替换的 challenge。v2 只为已发布客户端保留。
 
 新增会话触及每身份 16 个会话上限时返回 `SessionLimitExceeded`，客户端错误码为 `SESSION_LIMIT_EXCEEDED`。执行阶段的限流和容量错误为 `QuotaExceeded` / `QUOTA_EXCEEDED`。入口预检拒绝请求时，IC 不返回 Candid 业务错误。已登记设备缺少可取回的签名且全局续期预算用尽时，`get_delegation` 返回 `QuotaExceeded`。桌面和 iOS 仅在 Passkey 登录收到会话上限错误时提示退出所有设备的登录；普通额度错误保留重试入口。
 
-交互总预算同时计入 v1 准备与 v1/v2 完成请求；v1 准备阶段每分钟最多使用总预算的一半（向下取整，最少一次），为完成请求保留额度。不存在、过期或不匹配的 challenge 不消耗共享额度；匹配 challenge 后的认证失败仍计入预算。每个 caller 每分钟最多八次交互请求，替换 challenge 或退出不会重置计数；跨分钟时临时计数表 O(1) 清空（不再复制 `pending`），跟踪到十万个 caller 后停止接纳新 caller 的准备请求和 v2 完成请求，已准备好的 v1 challenge 跨分钟仍可完成。每日注册、交互、续期和 v1 待完成 challenge 的额度支持设为 `0` 应急暂停，并设有代码上界。`canister_inspect_message` 按方法限制参数字节数并提前拒绝非自认证 caller、无 pending/无效签名/超额 ingress。
+交互总预算同时计入 v1 准备与 v1/v2 完成请求；v1 准备与使用未知凭据的登录共用其中最多一半（向下取整，最少一次），其余留给持有已登记 Passkey 的请求。不存在、过期或不匹配的 challenge 不消耗共享额度；匹配 challenge 后的认证失败仍计入预算。每个 caller 每分钟最多八次交互请求，替换 challenge 或退出不会重置计数；跨分钟时临时计数表 O(1) 清空（不再复制 `pending`），跟踪到十万个 caller 后停止接纳新 caller 的准备请求和 v2 完成请求，已准备好的 v1 challenge 跨分钟仍可完成。每日注册、交互、续期和 v1 待完成 challenge 的额度支持设为 `0` 应急暂停，并设有代码上界。`canister_inspect_message` 按方法限制参数字节数并提前拒绝非自认证 caller、无 pending/无效签名/超额 ingress。
 
 会话每分钟最多延长一次 delegation（冷却态与 witness 均在临时内存，`renew` 不写 stable memory）。升级清空临时缓存后，已有会话可通过 `renew` 立即签发新委托并重新进入一分钟冷却；补发/续签仍计入独立的全局续期预算，已经退出的会话不能续签。delegation 有效期支持治理通过 `admin_set_delegation_ttl` 在 `12 小时–30 天` 之间调整，原地升级默认保持 `12 小时`，需等待客户端普遍支持 `MAX_AUTH_TTL_MS`（30 天）后再上调。
 
@@ -59,9 +71,9 @@ Android 在申请系统凭据前，使用系统签名轮换链的最后一枚证
 
 iOS 用 AuthenticationServices 原生生成相同数据，经 UniFFI 提交共享 Rust 流程；Associated Domains 使用已有的 `webcredentials:dmsg.net` 和 AASA。原生 origin 须在真实签名设备验证，不能用模拟器结果替代。
 
-注册客户端先检查 issuer 是否就绪并取得所需准入票据，再申请 challenge。v2 挑战查询会预检当前交互预算，注册操作还会预检剩余容量，查询成功后客户端才触发系统认证或创建凭据；本次交互的截止时间不超过票据与 challenge 的较早到期时间。准入接口只签发短期票据，不创建身份，网络失败可有界重试。系统保存凭据不等于服务端完成注册；尚未注册的凭据登录返回 `NotFound`，不能据此自动创建另一个身份。每次主动创建新凭据会建立独立的登录身份，关联已有账户仍须走账户认证绑定。
+注册客户端先检查 issuer 是否就绪并取得所需准入票据，再申请 challenge。挑战查询会预检当前交互预算，注册操作还会预检剩余容量，查询成功后客户端才触发系统认证或创建凭据；本次交互的截止时间不超过票据与 challenge 的较早到期时间。准入接口只签发短期票据，不创建身份，网络失败可有界重试。系统保存凭据不等于服务端完成注册；尚未注册的凭据登录返回 `NotFound`，不能据此自动创建另一个身份。每次主动创建新凭据会建立独立的登录身份，关联已有账户仍须走账户认证绑定。
 
-委托的部署 targets 也在系统创建凭据前读取；全部退出不派生委托，不读取 targets。持有原交互会话的客户端只在原挑战有效期内重试：先取回同一硬件 caller 的 delegation，签名已被签发方按两分钟期限修剪时先 `renew` 同一会话再读取；仅在尚未确认成功且服务端报告该会话不存在时，重送相同证明。凭据、硬件钥匙和挑战不变；服务端一次性挑战及注册 caller 索引保证重复投递不会产生第二个身份，也不能恢复已退出的会话。
+委托的部署 targets 也在系统创建凭据前读取；全部退出不派生委托，不读取 targets。持有原交互会话的客户端在原挑战有效期内自动重试，约六秒内最多四次，之后交给使用者手动继续：先取回同一硬件 caller 的 delegation，签名已被签发方按两分钟期限修剪时先 `renew` 同一会话再读取；仅在尚未确认成功且服务端报告该会话不存在时，重送相同证明。凭据、硬件钥匙和挑战不变，刚登记的会话尚未被某个副本看到时也按此重试，不会当作登录失效；服务端一次性挑战及注册 caller 索引保证重复投递不会产生第二个身份，也不能恢复已退出的会话。
 
 iOS 的当前绑定流程在临时网络、硬件或存储失败时保留原生响应和已验证的身份，继续完成原账户的绑定审批，不再次调用系统创建凭据。“继续”只续用已保存的流程，不会打开创建凭据的系统界面。取消、锁定、离开页面，或后台暂停使会话代际变化时丢弃待完成流程，失效会话不接纳迟到结果；之后可主动选择已有 Passkey 重新认证并绑定。iOS 与桌面的绑定入口都区分已有凭据与新建身份。
 
@@ -71,7 +83,7 @@ iOS 的当前绑定流程在临时网络、硬件或存储失败时保留原生�
 
 会话满额的恢复必须固定到这次认证返回的 `credential_id`，不能回退到当前工作区已记住的其他凭据。桌面 `session/login_result` 在满额失败时返回该凭据的 base64url ID；`session/login` 的 `reset_sessions` 动作要求显式 `credential_id`，向签发方提交的仍是新鲜 `logout_all` challenge 与系统确认。iOS 使用对应的 `ResetSessions` 操作。完成后保留当前工作区，再用同一凭据重新登录；原来发起的是绑定时仍进入原账户的绑定审批。普通 `logout_all` 继续针对当前登录，并退出本机会话。两种操作不新增 canister 方法，不改变已签发委托的最长有效期。
 
-每个登录设备单独创建硬件 P-256 钥匙（Apple Secure Enclave、Android Keystore 或 Windows 的 TPM 2.0），与内容解锁/批准钥匙分开。句柄和父 delegation 保存在系统凭据库独立槽位，只有已批准且完成本机硬件绑定的工作区才保存；Windows 新登录钥匙使用 TPM 封装的句柄，已有命名钥匙仍可续期。设备绑定用 Windows Hello，daemon 启动时 TPM 与 Windows Hello 都可用才提供此入口。Windows 凭据管理器单条上限 2,560 字节，较长的槽位按摘要命名分段保存。硬件不可用的平台不提供此入口，继续使用 II。
+每个登录设备单独创建硬件 P-256 钥匙（Apple Secure Enclave、Android Keystore 或 Windows 的 TPM 2.0），与内容解锁/批准钥匙分开。登录未完成就放弃，或本机清除登录与重置工作区时，这把钥匙随之释放。句柄和父 delegation 保存在系统凭据库独立槽位，只有已批准且完成本机硬件绑定的工作区才保存；Windows 新登录钥匙使用 TPM 封装的句柄，已有命名钥匙仍可续期。设备绑定用 Windows Hello，daemon 启动时 TPM 与 Windows Hello 都可用才提供此入口。Windows 凭据管理器单条上限 2,560 字节，较长的槽位按摘要命名分段保存。硬件不可用的平台不提供此入口，继续使用 II。
 
 父 delegation 不限 targets。客户端为内存 Ed25519 钥匙追加一级限定 targets 的 delegation，范围沿用 dmsg-login/1，每次在线续期按当前部署刷新，截止不超过父级。共享 `Hold::ensure_login` 默认保留十分钟余量：先用内存身份，再使用本机缓存父委托，最后才在线续期。并发续期合并；暂时网络或 Keychain 故障保留凭据；明确失效则要求重新登录。返回时核对工作区与会话代数，锁定/切换/退出后不接纳迟到结果。
 

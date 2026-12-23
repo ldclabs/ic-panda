@@ -45,6 +45,7 @@
     <string name="choose_permission" formatted="false">"Pilih kebenaran"</string>
     <string name="cipher_transfer_running" formatted="false">"Memindahkan blok disulitkan"</string>
     <string name="cipher_transfer_title" formatted="false">"Pemindahan disulitkan"</string>
+    <string name="clock_skew" formatted="false">"Tarikh atau masa peranti ini tidak tepat. Tetapkan secara automatik, kemudian cuba lagi."</string>
     <string name="contacts_add" formatted="false">"Tambah"</string>
     <string name="contacts_all" formatted="false">"Semua"</string>
     <string name="contacts_all_groups" formatted="false">"All groups"</string>
@@ -435,6 +436,7 @@
     <string name="pair_refresh_request" formatted="false">"Muat semula permintaan pada peranti yang akan ditambah, kemudian imbas sekali lagi."</string>
     <string name="pair_scan_with_admin" formatted="false">"Imbas kod ini dengan peranti pentadbir untuk menyemak permintaan."</string>
     <string name="pair_share_request" formatted="false">"Kongsi permintaan"</string>
+    <string name="password_too_short" formatted="false">"Gunakan sekurang-kurangnya 12 aksara."</string>
     <string name="permission_account_information" formatted="false">"Maklumat akaun"</string>
     <string name="permission_channel_id" formatted="false">"ID Saluran"</string>
     <string name="permission_delegations" formatted="false">"Perwakilan"</string>
@@ -2458,7 +2460,7 @@
     <string name="vault_backup_deleted" formatted="false">"Dipadam di sini · simpan salinan"</string>
     <string name="vault_backup_export" formatted="false">"Eksport sandaran disulitkan"</string>
     <string name="vault_backup_files" formatted="false">"Sertakan fail terpaut"</string>
-    <string name="vault_backup_hint" formatted="false">"Sekurang-kurangnya 6 aksara. Simpan kata laluan berasingan. dMsg tidak boleh memulihkannya."</string>
+    <string name="vault_backup_hint" formatted="false">"Sekurang-kurangnya 12 aksara. Simpan kata laluan berasingan. dMsg tidak boleh memulihkannya."</string>
     <string name="vault_backup_import" formatted="false">"Import daripada sandaran"</string>
     <string name="vault_backup_mismatch" formatted="false">"Kedua-dua kata laluan sandaran tidak sepadan."</string>
     <string name="vault_backup_new" formatted="false">"Tambah sebagai baharu"</string>

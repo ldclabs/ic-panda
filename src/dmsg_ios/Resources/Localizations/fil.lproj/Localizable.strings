@@ -354,8 +354,8 @@
 	<string>Itinalaga: %@. Tanggapin upang tumanggap ng mail.</string>
 	<key>Assigned prefixes stay pending until the member accepts.</key>
 	<string>Mananatiling nakabinbin ang mga itinalagang prefix hanggang tanggapin ng miyembro.</string>
-	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
-	<string>Hindi bababa sa 6 na character. Itago nang hiwalay ang password. Hindi ito mababawi ng dMsg.</string>
+	<key>At least 12 characters. Keep this password separately. dMsg cannot recover it.</key>
+	<string>Hindi bababa sa 12 na character. Itago nang hiwalay ang password. Hindi ito mababawi ng dMsg.</string>
 	<key>At most %lld names at a time.</key>
 	<string>Hanggang %lld pangalan lang bawat beses.</string>
 	<key>Attach</key>
@@ -3788,6 +3788,8 @@
 	<string>Maaaring matanggap ng device na ito ang iyong pribadong nilalaman. Dapat na muling ipamahagi ang master content-encryption key pagkatapos ng pag-apruba.</string>
 	<key>This device replaces</key>
 	<string>Pinapalitan ng device na ito ang</string>
+	<key>This device’s date or time is off. Set it automatically, then try again.</key>
+	<string>Mali ang petsa o oras ng device na ito. Itakda ito nang awtomatiko, saka subukang muli.</string>
 	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
 	<string>Mayroon pa ring %lld ibang miyembrong account ang domain na ito. Agad na babawiin ng pag-unbind ang lahat ng itinalagang prefix at ititigil ang mail para sa lahat.</string>
 	<key>This file cannot be opened. You can delete it.</key>

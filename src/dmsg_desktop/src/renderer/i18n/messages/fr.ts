@@ -80,7 +80,7 @@ export default {
   "vaultBackupPassword": "Mot de passe de sauvegarde",
   "vaultBackupMismatch": "Les deux mots de passe de sauvegarde ne correspondent pas.",
   "vaultBackupRepeat": "Confirmer le mot de passe",
-  "vaultBackupHint": "Au moins 6 caractères. Conservez ce mot de passe séparément. dMsg ne peut pas le récupérer.",
+  "vaultBackupHint": "Au moins 12 caractères. Conservez ce mot de passe séparément. dMsg ne peut pas le récupérer.",
   "vaultBackupFiles": "Inclure les fichiers liés",
   "vaultBackupUnavailable": "Des fichiers sont indisponibles. Téléchargez-les ou exportez uniquement les entrées.",
   "vaultBackupWallet": "Inclut les secrets enregistrés dans les entrées de portefeuille.",
@@ -402,6 +402,7 @@ export default {
     operationUnknown: "Le résultat n’est pas encore confirmé. Vérifiez l’historique des opérations ou des approbations avant de renvoyer.",
     serviceUnavailable: "Ce service est temporairement indisponible. Réessayez plus tard.",
     keychainUnavailable: "dMsg ne peut pas accéder au trousseau macOS. Redémarrez le service local de dMsg et réessayez.",
+    clockSkew: "La date ou l’heure de cet appareil est incorrecte. Réglez-la automatiquement, puis réessayez.",
     restartLocalService: "Redémarrer le service local",
     restartServiceBusy: "dMsg termine une autre tâche. Réessayez dans un instant.",
 

@@ -80,7 +80,7 @@ export default {
   "vaultBackupPassword": "备份口令",
   "vaultBackupMismatch": "两次输入的备份口令不一致。",
   "vaultBackupRepeat": "再次输入备份口令",
-  "vaultBackupHint": "至少 6 个字符。请单独保管口令，dMsg 无法找回。",
+  "vaultBackupHint": "至少 12 个字符。请单独保管口令，dMsg 无法找回。",
   "vaultBackupFiles": "包含关联附件",
   "vaultBackupUnavailable": "部分附件不可用。请先取回附件，或仅导出条目。",
   "vaultBackupWallet": "包含你保存在钱包条目中的秘密字段。",
@@ -403,6 +403,7 @@ export default {
     operationUnknown: "操作结果尚未确认，请先查看操作或审批记录，避免重复提交。",
     serviceUnavailable: "服务暂时不可用，请稍后重试。",
     keychainUnavailable: "dMsg 暂时无法访问 macOS 钥匙串。请重启本地服务后重试。",
+    clockSkew: "此设备的日期或时间不准。请改为自动设置，然后重试。",
     restartLocalService: "重启本地服务",
     restartServiceBusy: "dMsg 有任务尚未完成，请稍后再试。",
 

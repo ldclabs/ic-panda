@@ -42,7 +42,8 @@ pub struct AuthLimits {
     /// New identities per UTC day.
     pub daily_registrations: u32,
     /// Interactive requests per minute, challenges included.
-    /// Preparation uses at most half this budget (minimum one).
+    /// v1 preparations and logins with unknown credentials share at most half
+    /// this budget (minimum one).
     pub requests_per_minute: u32,
     /// Renewals per minute across the service.
     pub renewals_per_minute: u32,
@@ -130,11 +131,13 @@ pub struct AuthenticatePasskey {
 pub struct RegisterPasskeyV2 {
     /// P-256 SPKI DER; its self-authenticating Principal must be the caller.
     pub public_key: ByteBuf,
-    /// Caller nonce supplied to `issue_challenge`.
+    /// Caller nonce supplied to `issue_challenge_v3` or `issue_challenge`.
     pub client_nonce: Hash,
-    /// Exclusive challenge deadline in Unix milliseconds returned by `issue_challenge`.
+    /// Exclusive challenge deadline in Unix milliseconds returned with `challenge`.
     pub expires_at: u64,
-    /// Server HMAC challenge returned by `issue_challenge`.
+    /// Server HMAC challenge. WebAuthn signs one from `issue_challenge` as it is
+    /// and one from `issue_challenge_v3` through its `dmsg/passkey-challenge/v3`
+    /// digest with the issuer, this key, the action, the nonce and the deadline.
     pub challenge: Hash,
     /// WebAuthn creation result.
     pub response: PasskeyResponse,
@@ -147,11 +150,13 @@ pub struct RegisterPasskeyV2 {
 pub struct AuthenticatePasskeyV2 {
     /// P-256 SPKI DER; its self-authenticating Principal must be the caller.
     pub public_key: ByteBuf,
-    /// Caller nonce supplied to `issue_challenge`.
+    /// Caller nonce supplied to `issue_challenge_v3` or `issue_challenge`.
     pub client_nonce: Hash,
-    /// Exclusive challenge deadline in Unix milliseconds returned by `issue_challenge`.
+    /// Exclusive challenge deadline in Unix milliseconds returned with `challenge`.
     pub expires_at: u64,
-    /// Server HMAC challenge returned by `issue_challenge`.
+    /// Server HMAC challenge. WebAuthn signs one from `issue_challenge` as it is
+    /// and one from `issue_challenge_v3` through its `dmsg/passkey-challenge/v3`
+    /// digest with the issuer, this key, the action, the nonce and the deadline.
     pub challenge: Hash,
     /// WebAuthn assertion result.
     pub response: PasskeyResponse,
@@ -206,7 +211,8 @@ pub struct AuthRuntimeStats {
     pub rate_callers: u64,
     /// Interactive requests counted in the current UTC minute.
     pub minute_requests: u32,
-    /// v1 challenge preparations counted in the current UTC minute.
+    /// v1 challenge preparations and logins with unknown credentials counted in
+    /// the current UTC minute; together they use at most half the budget.
     pub minute_preparations: u32,
     /// Renewals counted in the current UTC minute.
     pub minute_renewals: u32,

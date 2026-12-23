@@ -45,6 +45,7 @@
     <string name="choose_permission" formatted="false">"Choose a permission"</string>
     <string name="cipher_transfer_running" formatted="false">"Transferring encrypted blocks"</string>
     <string name="cipher_transfer_title" formatted="false">"Encrypted transfers"</string>
+    <string name="clock_skew" formatted="false">"This device’s date or time is off. Set it automatically, then try again."</string>
     <string name="contacts_add" formatted="false">"Add"</string>
     <string name="contacts_all" formatted="false">"All"</string>
     <string name="contacts_all_groups" formatted="false">"All groups"</string>
@@ -435,6 +436,7 @@
     <string name="pair_refresh_request" formatted="false">"Refresh the request on the joining device and scan it again."</string>
     <string name="pair_scan_with_admin" formatted="false">"Scan this code with an administrator device to review the request."</string>
     <string name="pair_share_request" formatted="false">"Share request"</string>
+    <string name="password_too_short" formatted="false">"Use at least 12 characters."</string>
     <string name="permission_account_information" formatted="false">"Account information"</string>
     <string name="permission_channel_id" formatted="false">"Channel ID"</string>
     <string name="permission_delegations" formatted="false">"Delegations"</string>
@@ -2458,7 +2460,7 @@
     <string name="vault_backup_deleted" formatted="false">"Deleted here · save a copy"</string>
     <string name="vault_backup_export" formatted="false">"Export encrypted backup"</string>
     <string name="vault_backup_files" formatted="false">"Include linked files"</string>
-    <string name="vault_backup_hint" formatted="false">"At least 6 characters. Keep this password separately. dMsg cannot recover it."</string>
+    <string name="vault_backup_hint" formatted="false">"At least 12 characters. Keep this password separately. dMsg cannot recover it."</string>
     <string name="vault_backup_import" formatted="false">"Import from backup"</string>
     <string name="vault_backup_mismatch" formatted="false">"The two backup passwords do not match."</string>
     <string name="vault_backup_new" formatted="false">"Add as new"</string>

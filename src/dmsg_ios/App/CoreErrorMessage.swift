@@ -42,6 +42,8 @@ enum CoreErrorMessage {
                 return String(localized: "The inbox key has not synced to this device. Sync the device that enabled receiving, then retry here.")
             case "INTEGRITY_FAILED":
                 return String(localized: "A record or device key could not be verified. Your workspace has not been erased.")
+            case "CLOCK_SKEW":
+                return String(localized: "This device’s date or time is off. Set it automatically, then try again.")
             case "NETWORK_UNAVAILABLE", "UNAVAILABLE":
                 return String(localized: "Connection unavailable. Your saved content stays on this device.")
             default:
@@ -78,6 +80,8 @@ enum CoreErrorMessage {
                 return String(localized: "Security requirements changed. Review the request again before approving it.")
             case "APPROVAL_KEY_REQUIRED":
                 return String(localized: "This account requires a registered approval key. Set up this device in Hardware security, or ask another authorized device.")
+            case "CLOCK_SKEW":
+                return String(localized: "This device’s date or time is off. Set it automatically, then try again.")
             case "NETWORK_UNAVAILABLE":
                 return String(localized: "Connection unavailable. Your saved content stays on this device.")
             case "UNAVAILABLE":

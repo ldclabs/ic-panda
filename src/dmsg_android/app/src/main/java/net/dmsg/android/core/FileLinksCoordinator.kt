@@ -94,6 +94,7 @@ class FileLinksCoordinator(private val client: ClientController) {
         val value = draftValue.value
         if (source.size > 100uL * 1024u * 1024u) { client.showError("FILE_TOO_LARGE"); return }
         if (value.password.toByteArray(Charsets.UTF_8).size > 4096) { client.showError("PASSWORD_TOO_LONG"); return }
+        if (value.password.isNotEmpty() && !longPassword(value.password)) { client.showError("PASSWORD_TOO_SHORT"); return }
         val owner = form
         client.perform({ core -> parseFileLinkIntent((if (source.backup) core.prepareBackupLink(source.id, value.duration, value.maxDownloads, value.password.takeIf { it.isNotEmpty() }, value.showProfile)
             else core.prepareFileLink(source.id, checkNotNull(source.version), value.duration, value.maxDownloads, value.password.takeIf { it.isNotEmpty() }, value.showProfile)).decode()) }, key = "links:prepare") { intent ->

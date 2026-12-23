@@ -354,8 +354,8 @@
 	<string>%@ বরাদ্দ করা হয়েছে। মেইল পেতে গ্রহণ করুন।</string>
 	<key>Assigned prefixes stay pending until the member accepts.</key>
 	<string>সদস্য গ্রহণ না করা পর্যন্ত বরাদ্দকৃত প্রিফিক্স অপেক্ষমাণ থাকে।</string>
-	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
-	<string>কমপক্ষে ৬টি অক্ষর। পাসওয়ার্ড আলাদা করে রাখুন। dMsg এটি পুনরুদ্ধার করতে পারে না।</string>
+	<key>At least 12 characters. Keep this password separately. dMsg cannot recover it.</key>
+	<string>কমপক্ষে ১২টি অক্ষর। পাসওয়ার্ড আলাদা করে রাখুন। dMsg এটি পুনরুদ্ধার করতে পারে না।</string>
 	<key>At most %lld names at a time.</key>
 	<string>একবারে সর্বোচ্চ %lldটি নাম।</string>
 	<key>Attach</key>
@@ -3788,6 +3788,8 @@
 	<string>এই ডিভাইসটি আপনার ব্যক্তিগত সামগ্রী পেতে পারে৷ অনুমোদনের পরে মাস্টার বিষয়বস্তু-এনক্রিপশন কী পুনরায় বিতরণ করা আবশ্যক।</string>
 	<key>This device replaces</key>
 	<string>এই ডিভাইস যার জায়গা নিচ্ছে</string>
+	<key>This device’s date or time is off. Set it automatically, then try again.</key>
+	<string>এই ডিভাইসের তারিখ বা সময় ঠিক নেই। স্বয়ংক্রিয়ভাবে সেট করুন, তারপর আবার চেষ্টা করুন।</string>
 	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
 	<string>এই ডোমেইনে এখনো %lldটি অন্যান্য সদস্য অ্যাকাউন্ট আছে। আনবাইন্ড করলে সব বরাদ্দ প্রিফিক্স অবিলম্বে বাতিল হবে এবং সবার মেইল বন্ধ হয়ে যাবে।</string>
 	<key>This file cannot be opened. You can delete it.</key>

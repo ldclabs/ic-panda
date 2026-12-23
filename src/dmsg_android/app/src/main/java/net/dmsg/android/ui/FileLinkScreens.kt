@@ -58,7 +58,7 @@ import net.dmsg.android.core.*
                 }
             }
             SecretTextField(draft.password, { client.fileLinks.edit(draft.copy(password = it)) }, str(R.string.text_optional_password_d741ed3),
-                modifier = Modifier.revealFocusedInput(), enabled = !working)
+                modifier = Modifier.revealFocusedInput(), enabled = !working, supportingText = passwordRule(draft.password))
         }
         Section(footer = str(R.string.text_anyone_with_this_link_can_see_your_public_profile_even_before_ent_c412297)) {
             SettingToggle(str(R.string.text_show_my_public_profile_21b825f), draft.showProfile,

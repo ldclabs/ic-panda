@@ -45,6 +45,7 @@
     <string name="choose_permission" formatted="false">"Berechtigung auswählen"</string>
     <string name="cipher_transfer_running" formatted="false">"Verschlüsselte Datenblöcke werden übertragen"</string>
     <string name="cipher_transfer_title" formatted="false">"Verschlüsselte Übertragungen"</string>
+    <string name="clock_skew" formatted="false">"Datum oder Uhrzeit dieses Geräts stimmt nicht. Automatisch einstellen lassen und erneut versuchen."</string>
     <string name="contacts_add" formatted="false">"Hinzufügen"</string>
     <string name="contacts_all" formatted="false">"Alle"</string>
     <string name="contacts_all_groups" formatted="false">"Alle Gruppen"</string>
@@ -435,6 +436,7 @@
     <string name="pair_refresh_request" formatted="false">"Aktualisiere die Anfrage auf dem neuen Gerät und scanne sie erneut."</string>
     <string name="pair_scan_with_admin" formatted="false">"Scanne diesen Code mit einem Administratorgerät, um die Anfrage zu prüfen."</string>
     <string name="pair_share_request" formatted="false">"Anfrage teilen"</string>
+    <string name="password_too_short" formatted="false">"Mindestens 12 Zeichen verwenden."</string>
     <string name="permission_account_information" formatted="false">"Kontoinformationen"</string>
     <string name="permission_channel_id" formatted="false">"Kanal-ID"</string>
     <string name="permission_delegations" formatted="false">"Delegationen"</string>
@@ -2458,7 +2460,7 @@
     <string name="vault_backup_deleted" formatted="false">"Hier gelöscht · Kopie speichern"</string>
     <string name="vault_backup_export" formatted="false">"Verschlüsselte Sicherung exportieren"</string>
     <string name="vault_backup_files" formatted="false">"Verknüpfte Dateien einschließen"</string>
-    <string name="vault_backup_hint" formatted="false">"Mindestens 6 Zeichen. Passwort getrennt aufbewahren. dMsg kann es nicht wiederherstellen."</string>
+    <string name="vault_backup_hint" formatted="false">"Mindestens 12 Zeichen. Passwort getrennt aufbewahren. dMsg kann es nicht wiederherstellen."</string>
     <string name="vault_backup_import" formatted="false">"Aus Sicherung importieren"</string>
     <string name="vault_backup_mismatch" formatted="false">"Die beiden Backup-Passwörter stimmen nicht überein."</string>
     <string name="vault_backup_new" formatted="false">"Neu hinzufügen"</string>

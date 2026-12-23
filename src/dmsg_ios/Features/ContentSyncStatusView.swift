@@ -72,6 +72,7 @@ struct ContentSyncStatusView: View {
         case "SYNC_BUSY": "Sync is waiting for the server."
         case "QUOTA_EXCEEDED": "Uploads are paused. Free cloud storage and retry; receiving continues."
         case "NETWORK_UNAVAILABLE", "UNAVAILABLE": "Connection unavailable. Your saved content stays on this device."
+        case "CLOCK_SKEW": "This device’s date or time is off. Set it automatically, then try again."
         case "INTEGRITY_FAILED", "RECOVERY_INCOMPLETE": "A record or device key could not be verified. Your workspace has not been erased."
         default: "Showing saved content. The latest sync did not finish."
         }

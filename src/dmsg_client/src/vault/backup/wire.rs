@@ -9,7 +9,6 @@ use serde::{Serialize, de::DeserializeOwned};
 use serde_bytes::{ByteArray, Bytes};
 use sha2::{Digest, Sha256};
 use std::io::{self, Read, Write};
-use unicode_segmentation::UnicodeSegmentation;
 use zeroize::{Zeroize, Zeroizing};
 
 pub(super) const MAX_ARCHIVE: usize = 320 << 20;
@@ -31,12 +30,10 @@ pub(super) fn password(value: &str, create: bool) -> Result<Zeroizing<String>> {
         !normalized.is_empty() && normalized.len() <= 256,
         "backup password",
     )?;
-    if create {
-        ensure_valid(
-            normalized.graphemes(true).count() >= 6,
-            "backup password length",
-        )?;
-    }
+    ensure_valid(
+        !create || crate::kdf::long_enough(&normalized),
+        "backup password length",
+    )?;
     Ok(normalized)
 }
 

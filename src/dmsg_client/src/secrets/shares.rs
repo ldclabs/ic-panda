@@ -208,6 +208,7 @@ impl Preparation {
     pub fn wrap_password(mut self, password: Option<&str>) -> Result<Self> {
         if let Some(password) = password {
             ensure(self.job.plan.channel.is_none(), Error::Forbidden)?;
+            link::check_password(password)?;
             let key = Zeroizing::new(crate::codec::unb64(&self.job.key)?);
             let key: &[u8; 32] = key
                 .as_slice()

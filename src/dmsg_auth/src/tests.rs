@@ -1046,6 +1046,130 @@ fn stateless_v2_prevents_replay_across_upgrade_and_invalidates_cross_version() {
 }
 
 #[test]
+fn a_v3_signature_serves_only_the_device_key_it_was_made_for() {
+    setup();
+    let enrolled = enroll();
+    let canister = Principal::from_slice(&[9]);
+    let nonce = Hash::new([21; 32]);
+    let issue = |n: u8| {
+        let (caller, public) = device(n);
+        let input = StatelessChallengeRequest {
+            public_key: public.into(),
+            action: AuthAction::Login,
+            client_nonce: nonce,
+        };
+        issue_challenge_v3(caller, canister, input, 10_000).unwrap()
+    };
+    // What the person at device `n` signs when a replica answers `issued`.
+    let signed = |n: u8, issued: &AuthChallenge| {
+        let public = device(n).1;
+        dmsg_protocol::passkey::passkey_challenge(
+            canister,
+            &public,
+            AuthAction::Login,
+            &nonce,
+            issued.expires_at,
+            &issued.challenge,
+        )
+    };
+    let proof = |n: u8, issued: &AuthChallenge, over: Hash| AuthenticatePasskeyV2 {
+        public_key: device(n).1.into(),
+        client_nonce: nonce,
+        expires_at: issued.expires_at,
+        challenge: issued.challenge,
+        response: response(&over, false),
+    };
+    let complete = |n: u8, proof: AuthenticatePasskeyV2| {
+        let caller = device(n).0;
+        let admitted = inspect_auth_v2(
+            caller,
+            canister,
+            AuthAction::Login,
+            10_001,
+            &Encode!(&proof).unwrap(),
+        );
+        (admitted, login_v2(caller, canister, proof, 10_001))
+    };
+
+    // Device 30 has its own challenge handed to the person at device 2. The
+    // signature it gets back opens a session for neither key.
+    let attacker = issue(30);
+    let stolen = signed(2, &attacker);
+    for (n, proof) in [
+        (30, proof(30, &attacker, stolen)),
+        (2, proof(2, &attacker, stolen)),
+        // Nor does the issuer's value on its own.
+        (30, proof(30, &attacker, attacker.challenge)),
+    ] {
+        let (admitted, result) = complete(n, proof);
+        assert!(!admitted && result.is_err());
+        assert!(session(device(n).0).is_none());
+    }
+
+    let own = issue(2);
+    let good = proof(2, &own, signed(2, &own));
+    let (admitted, result) = complete(2, good.clone());
+    assert!(admitted);
+    assert_eq!(result.unwrap().identity, enrolled.identity);
+    assert_eq!(complete(2, good).1.err(), Some(Error::AuthRequired));
+
+    // A released client's challenge is still signed as it is, and only so.
+    let (old, old_nonce, public) = stateless(3, AuthAction::Login, 21, 10_000);
+    assert_eq!(old_nonce, nonce);
+    assert!(complete(3, proof(3, &old, signed(3, &old))).1.is_err());
+    assert_eq!(public, device(3).1);
+    let (admitted, result) = complete(3, proof(3, &old, old.challenge));
+    assert!(admitted && result.is_ok());
+}
+
+#[test]
+fn made_up_credentials_leave_half_the_login_budget_to_known_ones() {
+    setup();
+    enroll();
+    let mut cfg = config();
+    let mut limits: AuthLimits = cfg.limits.into();
+    limits.requests_per_minute = 6;
+    cfg.limits = limits.into();
+    save_config(cfg);
+    let canister = Principal::from_slice(&[9]);
+    let now = 2 * MINUTE;
+    let attempt = |n: u8, credential: &[u8]| {
+        let (c, client_nonce, public) = stateless(n, AuthAction::Login, n, now);
+        let mut response = response(&c.challenge, false);
+        response.credential_id = credential.to_vec().into();
+        let proof = AuthenticatePasskeyV2 {
+            public_key: public.into(),
+            client_nonce,
+            expires_at: c.expires_at,
+            challenge: c.challenge,
+            response,
+        };
+        let admitted = inspect_auth_v2(
+            device(n).0,
+            canister,
+            AuthAction::Login,
+            now + 1,
+            &Encode!(&proof).unwrap(),
+        );
+        (admitted, login_v2(device(n).0, canister, proof, now + 1))
+    };
+    for n in 40..43 {
+        let (admitted, result) = attempt(n, &[9, 9, n]);
+        assert!(admitted);
+        assert_eq!(result.err(), Some(Error::NotFound));
+    }
+    let (admitted, result) = attempt(43, &[9, 9, 43]);
+    assert!(!admitted);
+    assert_eq!(result.err(), Some(Error::QuotaExceeded));
+    // Everyone with a Passkey still gets in.
+    for n in 2..5 {
+        let (admitted, result) = attempt(n, &[1, 2, 3]);
+        assert!(admitted && result.is_ok());
+    }
+    assert_eq!(TRANSIENT.with_borrow(|t| (t.unproven, t.requests)), (3, 6));
+}
+
+#[test]
 fn legacy_cbor_and_limits_and_canister_caller_rejection() {
     setup();
     let int = |n: i64| Value::Integer(n.into());

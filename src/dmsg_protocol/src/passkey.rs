@@ -1,6 +1,7 @@
 //! WebAuthn verification shared by the auth canister and protocol tests.
-use crate::sha256;
+use crate::{digest, sha256};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+use candid::Principal;
 use cbor2::Value;
 use dmsg_types::{auth::*, *};
 use p256::ecdsa::{Signature, VerifyingKey, signature::hazmat::PrehashVerifier};
@@ -89,6 +90,32 @@ pub fn hardware_public(der: &[u8]) -> Result<&[u8]> {
 pub fn hardware_der(point: &[u8]) -> Result<Vec<u8>> {
     let key = VerifyingKey::from_sec1_bytes(point).map_err(|_| Error::IntegrityFailed)?;
     Ok([P256_SPKI_PREFIX, key.to_sec1_point(false).as_bytes()].concat())
+}
+
+/// What the authenticator signs in the third challenge version: the issuer's
+/// `challenge` together with everything it was issued for. A query answers the
+/// challenge, so one replica alone could pass on a challenge it got for a key
+/// of its own; the person's signature then commits to `public_key` and is
+/// worth nothing to any other key.
+pub fn passkey_challenge(
+    issuer: Principal,
+    public_key: &[u8],
+    action: AuthAction,
+    client_nonce: &Hash,
+    expires_at: u64,
+    challenge: &Hash,
+) -> Hash {
+    digest(
+        "dmsg/passkey-challenge/v3",
+        &(
+            issuer,
+            serde_bytes::Bytes::new(public_key),
+            action,
+            client_nonce,
+            expires_at,
+            challenge,
+        ),
+    )
 }
 
 /// Bound and hash a credential identifier.

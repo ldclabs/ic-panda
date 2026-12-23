@@ -45,6 +45,7 @@
     <string name="choose_permission" formatted="false">"권한 선택"</string>
     <string name="cipher_transfer_running" formatted="false">"암호화된 블록 전송 중"</string>
     <string name="cipher_transfer_title" formatted="false">"암호화 전송"</string>
+    <string name="clock_skew" formatted="false">"이 기기의 날짜 또는 시간이 맞지 않습니다. 자동으로 설정한 후 다시 시도하세요."</string>
     <string name="contacts_add" formatted="false">"추가"</string>
     <string name="contacts_all" formatted="false">"모두"</string>
     <string name="contacts_all_groups" formatted="false">"모든 그룹"</string>
@@ -435,6 +436,7 @@
     <string name="pair_refresh_request" formatted="false">"추가할 기기에서 요청을 새로 고친 후 다시 스캔하세요."</string>
     <string name="pair_scan_with_admin" formatted="false">"관리자 기기로 이 코드를 스캔하여 요청을 검토하세요."</string>
     <string name="pair_share_request" formatted="false">"요청 공유"</string>
+    <string name="password_too_short" formatted="false">"12자 이상 입력하세요."</string>
     <string name="permission_account_information" formatted="false">"계정 정보"</string>
     <string name="permission_channel_id" formatted="false">"채널 ID"</string>
     <string name="permission_delegations" formatted="false">"대표단"</string>
@@ -2458,7 +2460,7 @@
     <string name="vault_backup_deleted" formatted="false">"이 기기에서 삭제됨 · 사본 저장"</string>
     <string name="vault_backup_export" formatted="false">"암호화된 백업 내보내기"</string>
     <string name="vault_backup_files" formatted="false">"연결된 파일 포함"</string>
-    <string name="vault_backup_hint" formatted="false">"6자 이상 입력하세요. 암호는 따로 보관하세요. dMsg는 암호를 복구할 수 없습니다."</string>
+    <string name="vault_backup_hint" formatted="false">"12자 이상 입력하세요. 암호는 따로 보관하세요. dMsg는 암호를 복구할 수 없습니다."</string>
     <string name="vault_backup_import" formatted="false">"백업에서 가져오기"</string>
     <string name="vault_backup_mismatch" formatted="false">"두 백업 비밀번호가 일치하지 않습니다."</string>
     <string name="vault_backup_new" formatted="false">"새 항목으로 추가"</string>

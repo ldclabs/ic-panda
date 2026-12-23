@@ -45,6 +45,7 @@
     <string name="choose_permission" formatted="false">"اختيار إذن"</string>
     <string name="cipher_transfer_running" formatted="false">"جارٍ نقل الكتل المشفّرة"</string>
     <string name="cipher_transfer_title" formatted="false">"عمليات النقل المشفّرة"</string>
+    <string name="clock_skew" formatted="false">"تاريخ هذا الجهاز أو وقته غير صحيح. اضبطه تلقائيًا ثم أعد المحاولة."</string>
     <string name="contacts_add" formatted="false">"إضافة"</string>
     <string name="contacts_all" formatted="false">"الكل"</string>
     <string name="contacts_all_groups" formatted="false">"كل المجموعات"</string>
@@ -435,6 +436,7 @@
     <string name="pair_refresh_request" formatted="false">"حدّث الطلب على الجهاز المراد إضافته ثم امسحه ضوئيًا مرة أخرى."</string>
     <string name="pair_scan_with_admin" formatted="false">"امسح هذا الرمز بجهاز مسؤول لمراجعة الطلب."</string>
     <string name="pair_share_request" formatted="false">"مشاركة الطلب"</string>
+    <string name="password_too_short" formatted="false">"استخدم 12 حرفًا على الأقل."</string>
     <string name="permission_account_information" formatted="false">"معلومات الحساب"</string>
     <string name="permission_channel_id" formatted="false">"معرّف القناة"</string>
     <string name="permission_delegations" formatted="false">"التفويضات"</string>
@@ -2458,7 +2460,7 @@
     <string name="vault_backup_deleted" formatted="false">"محذوف هنا · حفظ نسخة"</string>
     <string name="vault_backup_export" formatted="false">"تصدير نسخة احتياطية مشفّرة"</string>
     <string name="vault_backup_files" formatted="false">"تضمين الملفات المرتبطة"</string>
-    <string name="vault_backup_hint" formatted="false">"ستة أحرف على الأقل. احفظ كلمة المرور منفصلة، فلا يستطيع dMsg استعادتها."</string>
+    <string name="vault_backup_hint" formatted="false">"12 حرفًا على الأقل. احفظ كلمة المرور منفصلة، فلا يستطيع dMsg استعادتها."</string>
     <string name="vault_backup_import" formatted="false">"الاستيراد من نسخة احتياطية"</string>
     <string name="vault_backup_mismatch" formatted="false">"كلمتا مرور النسخة الاحتياطية غير متطابقتين."</string>
     <string name="vault_backup_new" formatted="false">"إضافة عنصر جديد"</string>

@@ -354,8 +354,8 @@
 	<string>%@이(가) 할당되었습니다. 수락하여 수신을 시작하세요.</string>
 	<key>Assigned prefixes stay pending until the member accepts.</key>
 	<string>할당된 접두사는 구성원이 수락할 때까지 대기 상태로 유지됩니다.</string>
-	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
-	<string>6자 이상 입력하세요. 암호는 따로 보관하세요. dMsg는 암호를 복구할 수 없습니다.</string>
+	<key>At least 12 characters. Keep this password separately. dMsg cannot recover it.</key>
+	<string>12자 이상 입력하세요. 암호는 따로 보관하세요. dMsg는 암호를 복구할 수 없습니다.</string>
 	<key>At most %lld names at a time.</key>
 	<string>한 번에 최대 %lld명입니다.</string>
 	<key>Attach</key>
@@ -3788,6 +3788,8 @@
 	<string>이 장치는 귀하의 비공개 콘텐츠를 수신할 수 있습니다. 콘텐츠 루트는 승인 후 재배포되어야 합니다.</string>
 	<key>This device replaces</key>
 	<string>이 장치가 대체하는 장치</string>
+	<key>This device’s date or time is off. Set it automatically, then try again.</key>
+	<string>이 기기의 날짜 또는 시간이 맞지 않습니다. 자동으로 설정한 후 다시 시도하세요.</string>
 	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
 	<string>이 도메인에 아직 다른 구성원 계정 %lld개가 연결되어 있습니다. 연결 해제 시 모든 위임이 즉시 취소되고 모두의 메일 라우팅이 중단됩니다.</string>
 	<key>This file cannot be opened. You can delete it.</key>

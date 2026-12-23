@@ -218,7 +218,8 @@ private fun packageFieldTitle(field: PackageField): String = field.label.ifBlank
                                     OutlinedTextField(value.sessions, { input -> client.secretSharing.edit { it.copy(sessions = input.take(3)) } }, Modifier.fillMaxWidth(), enabled = enabled,
                                         label = { Text(str(R.string.text_download_sessions_1_100_1169f0a)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true,
                                         isError = value.sessions.toIntOrNull() !in 1..100)
-                                    SecretTextField(value.password, { password -> client.secretSharing.edit { it.copy(password = password) } }, str(R.string.text_optional_password_cc1611b), enabled = enabled)
+                                    SecretTextField(value.password, { password -> client.secretSharing.edit { it.copy(password = password) } }, str(R.string.text_optional_password_cc1611b), enabled = enabled,
+                                        supportingText = passwordRule(value.password))
                                     Text(str(R.string.text_a_download_session_is_a_retrieval_allowance_not_a_count_of_file_r_2ef4376),
                                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }

@@ -354,8 +354,8 @@
 	<string>%@ تفویض کیا گیا۔ میل موصول کرنے کے لیے قبول کریں۔</string>
 	<key>Assigned prefixes stay pending until the member accepts.</key>
 	<string>تفویض کردہ سابقے رکن کے قبول کرنے تک زیر التوا رہتے ہیں۔</string>
-	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
-	<string>کم از کم ۶ حروف۔ پاس ورڈ الگ رکھیں۔ dMsg اسے بحال نہیں کر سکتا۔</string>
+	<key>At least 12 characters. Keep this password separately. dMsg cannot recover it.</key>
+	<string>کم از کم ۱۲ حروف۔ پاس ورڈ الگ رکھیں۔ dMsg اسے بحال نہیں کر سکتا۔</string>
 	<key>At most %lld names at a time.</key>
 	<string>ایک بار میں زیادہ سے زیادہ %lld نام۔</string>
 	<key>Attach</key>
@@ -3788,6 +3788,8 @@
 	<string>یہ آلہ آپ کا نجی مواد وصول کر سکتا ہے۔ ماسٹر مواد-انکرپشن کلید کو منظوری کے بعد دوبارہ تقسیم کیا جانا چاہیے۔</string>
 	<key>This device replaces</key>
 	<string>یہ آلہ اس کی جگہ لیتا ہے</string>
+	<key>This device’s date or time is off. Set it automatically, then try again.</key>
+	<string>اس ڈیوائس کی تاریخ یا وقت درست نہیں۔ اسے خودکار پر سیٹ کریں، پھر دوبارہ کوشش کریں۔</string>
 	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
 	<string>اس ڈومین میں اب بھی %lld دیگر رکن اکاؤنٹس ہیں۔ ان بائنڈ کرنے سے تمام تفویض کردہ سابقے فوراً منسوخ ہو جائیں گے اور سب کے لیے میل بند ہو جائے گی۔</string>
 	<key>This file cannot be opened. You can delete it.</key>

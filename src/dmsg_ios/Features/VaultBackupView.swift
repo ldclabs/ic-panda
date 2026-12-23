@@ -78,7 +78,7 @@ struct VaultBackupView: View {
         fileIDs.contains { (inventory?.inventory.files[$0] ?? nil)?.available != true }
     }
     private var readyPassword: Bool {
-        password.count >= 6 && password.precomposedStringWithCanonicalMapping.utf8.count <= 256
+        password.count >= 12 && password.precomposedStringWithCanonicalMapping.utf8.count <= 256
             && password == confirmation
     }
     var body: some View {
@@ -266,7 +266,7 @@ struct VaultBackupView: View {
             .accessibilityLabel(showPassword ? Text("Hide") : Text("Show"))
         }
         if creating {
-            Text("At least 6 characters. Keep this password separately. dMsg cannot recover it.")
+            Text("At least 12 characters. Keep this password separately. dMsg cannot recover it.")
                 .font(
                     .footnote)
         }

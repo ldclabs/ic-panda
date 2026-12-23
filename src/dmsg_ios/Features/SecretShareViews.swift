@@ -16,6 +16,7 @@ struct SecretSnapshotComposer: View {
     @State private var duration: UInt64 = 86_400_000
     @State private var sessions = 1
     @State private var password = ""
+    private var passwordShort: Bool { !password.isEmpty && password.count < 12 }
     @State private var working = false
     @State private var job: SecretShareJob?
     @State private var work: Task<Void, Never>?
@@ -129,6 +130,9 @@ struct SecretSnapshotComposer: View {
                         }
                         Stepper("\(sessions) download sessions", value: $sessions, in: 1...100)
                         SecureField("Optional password", text: $password).textInputAutocapitalization(.never)
+                        if passwordShort {
+                            Text("Use at least 12 characters.").font(.footnote).foregroundStyle(.secondary)
+                        }
                         Text("A download session is a retrieval allowance, not a count of file reads. Expiry or revocation cannot erase copies already saved.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
@@ -142,7 +146,7 @@ struct SecretSnapshotComposer: View {
                         HStack { if working { ProgressView() }; Text(destination == "link" ? "Create link" : "Send") }.frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
-                    .disabled(working || !hasSelection || item.reserved || item.deleted || item.conflict)
+                    .disabled(working || !hasSelection || passwordShort || item.reserved || item.deleted || item.conflict)
                     .accessibilityIdentifier("secret.snapshot.prepare")
                     .padding(.horizontal).padding(.vertical, 8).background(.bar)
                 }

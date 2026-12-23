@@ -354,8 +354,8 @@
 	<string>已获分配 %@。确认接受后即可开始收信。</string>
 	<key>Assigned prefixes stay pending until the member accepts.</key>
 	<string>分配的前缀在成员确认接受前保持待确认状态。</string>
-	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
-	<string>至少 6 个字符。请单独保管口令，dMsg 无法找回。</string>
+	<key>At least 12 characters. Keep this password separately. dMsg cannot recover it.</key>
+	<string>至少 12 个字符。请单独保管口令，dMsg 无法找回。</string>
 	<key>At most %lld names at a time.</key>
 	<string>一次最多 %lld 个名字。</string>
 	<key>Attach</key>
@@ -3788,6 +3788,8 @@
 	<string>这台设备可能获得你的私密内容。批准后仍需完成内容根分发。</string>
 	<key>This device replaces</key>
 	<string>本设备替换</string>
+	<key>This device’s date or time is off. Set it automatically, then try again.</key>
+	<string>此设备的日期或时间不准。请改为自动设置，然后重试。</string>
 	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
 	<string>该域名下仍有 %lld 个其他成员账号。解绑将立即吊销全部成员委托并停止所有人的收发件。</string>
 	<key>This file cannot be opened. You can delete it.</key>

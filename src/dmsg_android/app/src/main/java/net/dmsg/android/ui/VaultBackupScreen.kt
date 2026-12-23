@@ -1,7 +1,6 @@
 package net.dmsg.android.ui
 
 import net.dmsg.android.ui.kit.*
-import android.icu.text.BreakIterator
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -21,7 +20,6 @@ import net.dmsg.android.platform.str
 import java.text.DateFormat
 import java.text.Normalizer
 import java.util.Date
-import java.util.Locale
 
 @Composable internal fun BackupApprovalContent(detail: JsonObject) {
     DetailCard {
@@ -34,10 +32,7 @@ import java.util.Locale
 
 private fun validBackupPassword(value: String, repeat: String): Boolean {
     val normalized = Normalizer.normalize(value, Normalizer.Form.NFC)
-    if (normalized.toByteArray().size > 256 || normalized != Normalizer.normalize(repeat, Normalizer.Form.NFC)) return false
-    val chars = BreakIterator.getCharacterInstance(Locale.ROOT)
-    chars.setText(normalized)
-    return (1..6).all { chars.next() != BreakIterator.DONE }
+    return normalized.toByteArray().size <= 256 && normalized == Normalizer.normalize(repeat, Normalizer.Form.NFC) && longPassword(value)
 }
 
 @Composable fun VaultBackupScreen(client: ClientController) {

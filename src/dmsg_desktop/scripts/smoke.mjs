@@ -5455,6 +5455,11 @@ smoke: try {
   await main.waitForSelector('[data-testid="files-link-create"]:enabled')
   assert.match(await main.textContent('[data-testid="files-link-dialog"]'), /new encrypted copy/)
   assert.match(await main.textContent('[data-testid="files-link-dialog"]'), /charged to me/)
+  // The core refuses a short password, so the form says so and waits.
+  await main.getByTestId('files-link-password').fill('eleven char')
+  await main.getByTestId('files-link-dialog').getByText('Use at least 12 characters.').waitFor()
+  assert.ok(await main.getByTestId('files-link-create').isDisabled())
+  await main.getByTestId('files-link-dialog').screenshot({ path: join(shots, 'files-link-short-password.png') })
   await main.getByTestId('files-link-password').fill('fixture-secret')
   assert.equal(await main.getByTestId('files-link-password').getAttribute('data-shown'), 'false')
   await main.getByTestId('files-link-dialog').getByRole('button', { name: 'Show what you typed', exact: true }).click()

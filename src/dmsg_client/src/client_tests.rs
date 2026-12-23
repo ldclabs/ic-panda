@@ -58,12 +58,17 @@ fn relay_warmup_skips_precommit_evidence_and_carries_the_confirmed_version_floor
 
     let warm = client.warmup(Warm::Relay).unwrap().unwrap();
     assert!(warm.state.is_none());
-    assert_eq!(warm.observed, Some(floor));
+    assert_eq!(warm.observed.version, Some(floor));
     assert_eq!(cached.check_version(warm.observed), Err(Error::PolicyStale));
 
     client.security = None;
     assert_eq!(
-        client.warmup(Warm::Relay).unwrap().unwrap().observed,
+        client
+            .warmup(Warm::Relay)
+            .unwrap()
+            .unwrap()
+            .observed
+            .version,
         Some(floor)
     );
 }
@@ -618,6 +623,8 @@ struct Hardware {
     no_presence: std::sync::atomic::AtomicBool,
     discarded: std::sync::Mutex<Vec<Vec<u8>>>,
     tier: std::sync::Mutex<Option<&'static str>>,
+    /// Keys up to this one were made in the older tier; the first always was.
+    older: std::sync::atomic::AtomicU8,
 }
 
 impl PresenceKey for Hardware {
@@ -637,7 +644,8 @@ impl PresenceKey for Hardware {
     }
 
     fn slot_tier(&self, handle: &[u8], _peer: &[u8]) -> Option<&'static str> {
-        if handle.first() == Some(&7) {
+        let older = self.older.load(std::sync::atomic::Ordering::SeqCst).max(7);
+        if handle.first().is_some_and(|n| *n <= older) {
             Some("rsa-oaep-v1")
         } else {
             self.hardware_tier()
@@ -1751,7 +1759,11 @@ async fn migrating_a_bound_slot_preserves_old_key_until_checkpoint_and_recovers_
     assert_eq!(client.unlock_fast().await.unwrap().state, "unlocked");
     log_in(&mut client, 3, now_ms() + DAY).await;
 
-    // A retry that rolls back must not overwrite the sole usable staged slot.
+    // A better tier since then: a retry that rolls back must not overwrite the
+    // sole usable staged slot.
+    hardware
+        .older
+        .store(staged_handle[0], std::sync::atomic::Ordering::SeqCst);
     let retry = client
         .prepare_migrate_device_binding()
         .unwrap()
@@ -1798,6 +1810,102 @@ async fn migrating_a_bound_slot_preserves_old_key_until_checkpoint_and_recovers_
         client.device_binding_status().unwrap()["bound_tier"],
         "aes-gcm-256-v1"
     );
+}
+
+#[tokio::test]
+async fn a_weaker_or_equal_hardware_tier_never_replaces_a_slot() {
+    let dir = TempDir::new();
+    let hardware = Arc::new(Hardware::default());
+    // The first handle this double makes counts as the older Android tier.
+    hardware.made.store(1, std::sync::atomic::Ordering::SeqCst);
+    *hardware.tier.lock().unwrap() = Some("se-hybrid-v1");
+    let mut client = unlocked(&dir.0, false, Some(Arc::new(MemoryStorage::default())));
+    client.set_presence_key(hardware.clone());
+    log_in(&mut client, 3, now_ms() + DAY).await;
+    let (handle, peer, secret) = hardware.create(false).unwrap();
+    let slot = BoundSlot {
+        handle: handle.into(),
+        peer: peer.into(),
+        biometry: None,
+        biometry_only: false,
+        created_at: 100,
+    };
+    client
+        .bind_device_keys(slot, &crate::testing::SECRET, &secret, now_ms(), true)
+        .unwrap();
+    for (now, better) in [
+        ("se-hybrid-v1", false),
+        ("se-p256-v1", false),
+        ("windows-hello-v1", false),
+    ] {
+        *hardware.tier.lock().unwrap() = Some(now);
+        assert_eq!(
+            client.device_binding_status().unwrap()["binding_upgrade_available"],
+            better
+        );
+        assert!(matches!(
+            client.prepare_migrate_device_binding(),
+            Err(Error::Unavailable(_))
+        ));
+    }
+    assert!(hardware.discarded.lock().unwrap().is_empty());
+
+    // The better key was there when asked, but creating it fell back.
+    let made = DeviceBinding {
+        account: client.account().unwrap().id,
+        generation: client.session_generation,
+        hardware: hardware.clone(),
+        biometry_only: false,
+        replaces: Some((Hash::new([1; 32]), "se-p256-v1")),
+    };
+    *hardware.tier.lock().unwrap() = Some("se-p256-v1");
+    assert!(matches!(made.open(), Err(Error::Unavailable(_))));
+    assert_eq!(hardware.discarded.lock().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn resetting_releases_every_unlock_key_the_hardware_holds() {
+    let dir = TempDir::new();
+    let storage = Arc::new(MemoryStorage::default());
+    let hardware = Arc::new(Hardware::default());
+    let mut client = unlocked(&dir.0, false, Some(storage.clone()));
+    client.set_presence_key(hardware.clone());
+    log_in(&mut client, 3, now_ms() + DAY).await;
+    client
+        .bind_device_keys(
+            BoundSlot {
+                handle: vec![21; 10].into(),
+                peer: vec![21; 65].into(),
+                biometry: None,
+                biometry_only: false,
+                created_at: 100,
+            },
+            &crate::testing::SECRET,
+            &[23; 32],
+            now_ms(),
+            true,
+        )
+        .unwrap();
+    // A migration stopped before its commit left a staged slot.
+    let staged = client.bound_staging_name().unwrap();
+    storage
+        .set(
+            &staged,
+            &canonical(&BoundSlot {
+                handle: vec![31; 10].into(),
+                peer: vec![31; 65].into(),
+                biometry: None,
+                biometry_only: false,
+                created_at: 200,
+            }),
+        )
+        .unwrap();
+    let bound = client.bound_name().unwrap();
+    client.reset().unwrap();
+    assert!(storage.get(&bound).unwrap().is_none());
+    assert!(storage.get(&staged).unwrap().is_none());
+    let discarded = hardware.discarded.lock().unwrap();
+    assert!(discarded.contains(&vec![21; 10]) && discarded.contains(&vec![31; 10]));
 }
 
 #[test]

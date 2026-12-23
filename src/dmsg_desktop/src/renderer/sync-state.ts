@@ -32,6 +32,7 @@ export function syncState(status: any, now = Date.now()) {
       : error === 'SYNC_BUSY' ? 'syncBusy'
       : ['REQUEST_TOO_LARGE', 'RESPONSE_TOO_LARGE'].includes(error) ? 'syncSizeError'
       : error === 'UNSUPPORTED_PROTOCOL' ? 'syncUnsupported'
+      : error === 'CLOCK_SKEW' ? 'clockSkew'
       : transient ? 'networkUnavailable' : 'syncFailed'
   }
   return { initial, progress, stage, coolingDown, label, pending, okAt, retryAt: paused || quiet ? undefined : last?.retry_at, failed: !!error && !syncing && !paused && !quiet, transient, paused }

@@ -354,8 +354,8 @@
 	<string>ได้รับมอบหมาย %@ ยอมรับเพื่อเริ่มรับอีเมล</string>
 	<key>Assigned prefixes stay pending until the member accepts.</key>
 	<string>คำนำหน้าที่กำหนดจะรอการยืนยันจนกว่าสมาชิกจะยอมรับ</string>
-	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
-	<string>อย่างน้อย 6 ตัวอักษร เก็บรหัสผ่านแยกไว้ dMsg ไม่สามารถกู้คืนรหัสผ่านได้</string>
+	<key>At least 12 characters. Keep this password separately. dMsg cannot recover it.</key>
+	<string>อย่างน้อย 12 ตัวอักษร เก็บรหัสผ่านแยกไว้ dMsg ไม่สามารถกู้คืนรหัสผ่านได้</string>
 	<key>At most %lld names at a time.</key>
 	<string>สูงสุดครั้งละ %lld ชื่อ</string>
 	<key>Attach</key>
@@ -3788,6 +3788,8 @@
 	<string>อุปกรณ์นี้อาจรับเนื้อหาส่วนตัวของคุณ คีย์การเข้ารหัสเนื้อหาหลักต้องได้รับการแจกจ่ายซ้ำหลังจากได้รับการอนุมัติ</string>
 	<key>This device replaces</key>
 	<string>อุปกรณ์นี้แทนที่</string>
+	<key>This device’s date or time is off. Set it automatically, then try again.</key>
+	<string>วันที่หรือเวลาของอุปกรณ์นี้ไม่ถูกต้อง ตั้งค่าเป็นอัตโนมัติแล้วลองอีกครั้ง</string>
 	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
 	<string>โดเมนนี้ยังมีบัญชีสมาชิกอื่นอีก %lld บัญชี การยกเลิกการผูกจะเพิกถอนคำนำหน้าที่มอบหมายทั้งหมดทันทีและหยุดรับส่งอีเมลสำหรับทุกคน</string>
 	<key>This file cannot be opened. You can delete it.</key>

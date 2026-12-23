@@ -456,6 +456,26 @@ fn verify_security_and_bundle_distinguish_certified_absence_and_version_skew() {
 
     let (batch, root) =
         certified_security_batch(home, &account, Some(&state.security.snapshot), now);
+    // A genuine certificate that is minutes off is this device's clock; a
+    // forged one stays tampering whatever the time.
+    let read_at = |batch: &CertifiedBatch, now| {
+        verify_security(
+            home,
+            &account,
+            batch,
+            state.security.devices.clone(),
+            &root,
+            now,
+        )
+        .err()
+        .map(|error| crate::error_code(&error))
+    };
+    for off in [now + 3 * dmsg_types::MINUTE, now - 3 * dmsg_types::MINUTE] {
+        assert_eq!(read_at(&batch, off).as_deref(), Some("CLOCK_SKEW"));
+        let mut altered = batch.clone();
+        altered.entries[0].value.as_mut().unwrap()[0] ^= 1;
+        assert_eq!(read_at(&altered, off).as_deref(), Some("INTEGRITY_FAILED"));
+    }
     let mut forged = batch.clone();
     forged.entries[0].value = None;
     // An absent device bundle cannot vouch for an invalid absence witness.
@@ -937,6 +957,36 @@ fn verify_security_and_trust_evidence_with_certified_pq_leaf() {
     assert!(via_absent.pq.is_none());
     assert!(via_absent.evidence.entries[0].pq_witness.is_some());
     assert!(via_absent.evidence.entries[0].pq_value.is_none());
+
+    // Once the home certified either answer, one that says nothing about
+    // post-quantum keys is read again, never taken as an older home.
+    let mut silent = verified_absent.clone();
+    silent.evidence.entries[0].pq_witness = None;
+    for pq in [false, true] {
+        let seen = Seen { version: None, pq };
+        assert_eq!(verified.check_version(seen), Ok(()));
+        assert_eq!(verified_absent.check_version(seen), Ok(()));
+    }
+    assert_eq!(silent.check_version(Seen::default()), Ok(()));
+    let seen = Seen {
+        version: None,
+        pq: true,
+    };
+    assert_eq!(silent.check_version(seen), Err(Error::PolicyStale));
+
+    // The memory is the home's: it holds before this device knew the account.
+    let dir = crate::testing::TempDir::new();
+    let mut client = crate::testing::unlocked(&dir.0, false, None);
+    let known = client.account().unwrap().id;
+    let other = AccountId([9; 12]);
+    assert_eq!(client.seen(home, &other).unwrap(), Seen::default());
+    let mut own = verified_absent.clone();
+    own.snapshot.account_id = known;
+    client.observe(&known, &own).unwrap();
+    assert!(client.seen(home, &other).unwrap().pq);
+    own.evidence.entries[0].pq_witness = None;
+    own.snapshot.account_version += 1;
+    assert_eq!(client.observe(&known, &own), Err(Error::PolicyStale));
 }
 
 #[test]

@@ -48,8 +48,9 @@ const LEGACY_FORMAT: &str = "dmsg-root-bundle/2";
 const ROOT_SEALED_VRK_LEN: usize = 48;
 /// Largest bundle.
 pub const MAX_BUNDLE: usize = 64_000;
-/// Most bundles a previous-root chain may hold.
-const MAX_CHAIN: usize = 256;
+/// Most bundles one opening reads. Every rotation adds one for good, and a new
+/// device reads them all, so this only bounds its memory.
+const MAX_CHAIN: usize = 1024;
 /// Most devices one bundle wraps to.
 const MAX_RECIPIENTS: usize = 16;
 const ROOT: &str = "root";
@@ -949,6 +950,15 @@ struct Commitment {
 }
 
 impl RootKeys {
+    /// Whether `link` names the very bundle this device opened before.
+    fn opened(&self, link: &PreviousRoot) -> bool {
+        link.generation == self.generation
+            && self
+                .committed
+                .as_ref()
+                .is_some_and(|c| c.sha256 == link.digest)
+    }
+
     pub(crate) fn local(generation: u64, mut roots: History) -> Result<Self> {
         ensure(
             generation > 0
@@ -1042,6 +1052,20 @@ pub fn open_root_with_pq(
     hpke_seed: &Key,
     pq_seed: Option<&Key>,
 ) -> Result<(Zeroizing<Key>, History)> {
+    open_root_from(bundles, expected, context, device, hpke_seed, pq_seed, None)
+}
+
+/// As [`open_root_with_pq`], where the chain may also end at the root `held`
+/// that this device opened before; its history carries on from there.
+fn open_root_from(
+    bundles: &[Vec<u8>],
+    expected: &Hash,
+    context: (&str, &str, u64),
+    device: &Hash,
+    hpke_seed: &Key,
+    pq_seed: Option<&Key>,
+    held: Option<&RootKeys>,
+) -> Result<(Zeroizing<Key>, History)> {
     let current = current_any_bundle(bundles, expected, context)?;
     let opened = match &current {
         AnyRootBundle::V2V3(b) => {
@@ -1121,7 +1145,7 @@ pub fn open_root_with_pq(
             }
         }
     };
-    walk_any_chain(bundles, current, &opened)
+    walk_any_chain(bundles, current, &opened, held)
 }
 
 /// Open the current bundle's vetKD recovery envelope and walk its
@@ -1149,7 +1173,7 @@ pub fn open_recovered(
             .decrypt(vetkey)
             .map_err(|_| Error::IntegrityFailed)?,
     );
-    walk_any_chain(bundles, current, &opened)
+    walk_any_chain(bundles, current, &opened, None)
 }
 
 /// Open a RootBundle v4 offline `PQ Recovery Kit` envelope using the paper
@@ -1194,7 +1218,7 @@ pub fn open_offline_recovered(
         },
         &ctx,
     )?;
-    walk_any_chain(bundles, current, &opened)
+    walk_any_chain(bundles, current, &opened, None)
 }
 
 /// The current bundle (v2, v3, or v4), checked against the committed digest and context.
@@ -1218,11 +1242,13 @@ fn current_any_bundle(
 }
 
 /// Check the opened root against the current bundle's commitment, then
-/// follow its previous-root links through `bundles[1..]` across mixed v4/v3/v2.
+/// follow its previous-root links through `bundles[1..]` across mixed v4/v3/v2,
+/// to the first bundle or to the one `held` was opened from.
 fn walk_any_chain(
     bundles: &[Vec<u8>],
     current: AnyRootBundle,
     opened: &[u8],
+    held: Option<&RootKeys>,
 ) -> Result<(Zeroizing<Key>, History)> {
     let root: Key = opened.try_into().map_err(|_| Error::IntegrityFailed)?;
     let root = Zeroizing::new(root);
@@ -1251,16 +1277,7 @@ fn walk_any_chain(
                 && prev_ctx.environment == root_ctx.environment,
             Error::IntegrityFailed,
         )?;
-        let prior = open(
-            &key,
-            &link.envelope,
-            &previous_context(&root_ctx.account, cursor_gen, &link),
-        )?;
-        let prior: Key = prior
-            .as_slice()
-            .try_into()
-            .map_err(|_| Error::IntegrityFailed)?;
-        let prior = Zeroizing::new(prior);
+        let prior = open_previous(&key, &root_ctx.account, cursor_gen, &link)?;
         ensure(
             commitment(&prior) == previous.commitment(),
             Error::IntegrityFailed,
@@ -1270,8 +1287,35 @@ fn walk_any_chain(
         cursor_gen = prev_ctx.generation;
         cursor_prev = previous.previous().cloned();
     }
-    ensure(cursor_prev.is_none(), Error::RecoveryIncomplete)?;
+    if let Some(link) = cursor_prev {
+        let held = held
+            .filter(|held| held.opened(&link))
+            .ok_or(Error::RecoveryIncomplete)?;
+        let prior = open_previous(&key, &root_ctx.account, cursor_gen, &link)?;
+        ensure(*prior == *held.root, Error::IntegrityFailed)?;
+        history.extend(held.history.iter().map(|(g, k)| (*g, k.clone())));
+        history.insert(held.generation, prior);
+    }
     Ok((root, history))
+}
+
+/// The root a bundle of `generation` links to, sealed under its own `key`.
+fn open_previous(
+    key: &Key,
+    account: &str,
+    generation: u64,
+    link: &PreviousRoot,
+) -> Result<Zeroizing<Key>> {
+    let prior = open(
+        key,
+        &link.envelope,
+        &previous_context(account, generation, link),
+    )?;
+    let prior: Key = prior
+        .as_slice()
+        .try_into()
+        .map_err(|_| Error::IntegrityFailed)?;
+    Ok(Zeroizing::new(prior))
 }
 
 #[derive(Serialize, Deserialize)]
@@ -1368,10 +1412,13 @@ struct RootPointer {
     root_generation: u64,
 }
 
-/// Read the committed bundle chain, current first, with no client lock across downloads.
+/// Read the committed bundle chain, current first, with no client lock across
+/// downloads. A device that opened an earlier root needs only what came after
+/// it, so with `held` the chain ends where that root's bundle would follow.
 pub(crate) async fn root_bundles<H: Hold>(
     h: &H,
     generation: u64,
+    held: bool,
 ) -> Result<(Vec<Vec<u8>>, String)> {
     let base = h.with(|c| c.base()).await?;
     let value = h.get(&format!("{base}/root")).await?;
@@ -1390,6 +1437,12 @@ pub(crate) async fn root_bundles<H: Hold>(
         vec![crate::upload::download(h, &pointer.upload_id, "manifest", &pointer.digest).await?];
     let mut link = parse_any_bundle(&bundles[0])?.previous().cloned();
     while let Some(previous) = link {
+        if held
+            && h.with(|c| Ok(c.root.as_ref().is_some_and(|r| r.opened(&previous))))
+                .await?
+        {
+            break;
+        }
         ensure(bundles.len() < MAX_CHAIN, Error::RecoveryIncomplete)?;
         let bytes =
             crate::upload::download(h, &previous.upload_id, "manifest", &previous.digest).await?;
@@ -1407,7 +1460,7 @@ pub(crate) async fn check_classic_pairing_root<H: Hold>(h: &H, state: &AccountSt
     };
     ensure(current.suite != ROOT_SUITE_V4, Error::UnsupportedProtocol)?;
     if state.security.pq.is_some() {
-        let (bundles, _) = root_bundles(h, current.generation).await?;
+        let (bundles, _) = root_bundles(h, current.generation, false).await?;
         ensure(
             bundle_digests(&parse_bundle(&bundles[0])?)?.bundle == current.bundle_digest,
             Error::PolicyStale,
@@ -1445,17 +1498,18 @@ pub(crate) fn open_committed<H: Hold>(
             )
         };
         h.signed(authorize).await?;
-        let (bundles, upload_id) = root_bundles(&h, generation).await?;
+        let (bundles, upload_id) = root_bundles(&h, generation, true).await?;
         h.signed(|c| {
             authorize(c)?;
             let keys = c.keys()?;
-            let (root, history) = open_root_with_pq(
+            let (root, history) = open_root_from(
                 &bundles,
                 &digest,
                 (&h.account.to_string(), c.environment(), generation),
                 &c.workspace.meta.device_id,
                 &keys.hpke,
                 keys.pq_hpke.as_deref(),
+                c.root.as_ref(),
             )?;
             c.keep_root(
                 generation,

@@ -50,7 +50,8 @@ type AuthLimits = record {
   // New identities per UTC day.
   daily_registrations : nat32;
   // Interactive requests per minute, challenges included.
-  // Preparation uses at most half this budget (minimum one).
+  // v1 preparations and logins with unknown credentials share at most half
+  // this budget (minimum one).
   requests_per_minute : nat32;
   // Renewals per minute across the service.
   renewals_per_minute : nat32;
@@ -71,7 +72,8 @@ type AuthRuntimeStats = record {
   used_challenges : nat64;
   // Interactive requests counted in the current UTC minute.
   minute_requests : nat32;
-  // v1 challenge preparations counted in the current UTC minute.
+  // v1 challenge preparations and logins with unknown credentials counted in
+  // the current UTC minute; together they use at most half the budget.
   minute_preparations : nat32;
   // Cached transient grant states (cooldown + witness lookup).
   live_grants : nat64;
@@ -108,15 +110,17 @@ type AuthenticatePasskey = record {
 };
 // Login or logout-all assertion completed against a stateless query-issued challenge.
 type AuthenticatePasskeyV2 = record {
-  // Server HMAC challenge returned by `issue_challenge`.
+  // Server HMAC challenge. WebAuthn signs one from `issue_challenge` as it is
+  // and one from `issue_challenge_v3` through its `dmsg/passkey-challenge/v3`
+  // digest with the issuer, this key, the action, the nonce and the deadline.
   challenge : blob;
   // P-256 SPKI DER; its self-authenticating Principal must be the caller.
   public_key : blob;
   // WebAuthn assertion result.
   response : PasskeyResponse;
-  // Exclusive challenge deadline in Unix milliseconds returned by `issue_challenge`.
+  // Exclusive challenge deadline in Unix milliseconds returned with `challenge`.
   expires_at : nat64;
-  // Caller nonce supplied to `issue_challenge`.
+  // Caller nonce supplied to `issue_challenge_v3` or `issue_challenge`.
   client_nonce : blob;
 };
 // A hardware caller asks for one interactive operation.
@@ -214,7 +218,9 @@ type RegisterPasskey = record {
 };
 // Registration completed against a stateless query-issued challenge.
 type RegisterPasskeyV2 = record {
-  // Server HMAC challenge returned by `issue_challenge`.
+  // Server HMAC challenge. WebAuthn signs one from `issue_challenge` as it is
+  // and one from `issue_challenge_v3` through its `dmsg/passkey-challenge/v3`
+  // digest with the issuer, this key, the action, the nonce and the deadline.
   challenge : blob;
   // P-256 SPKI DER; its self-authenticating Principal must be the caller.
   public_key : blob;
@@ -222,9 +228,9 @@ type RegisterPasskeyV2 = record {
   admission : opt AdmissionTicket;
   // WebAuthn creation result.
   response : PasskeyResponse;
-  // Exclusive challenge deadline in Unix milliseconds returned by `issue_challenge`.
+  // Exclusive challenge deadline in Unix milliseconds returned with `challenge`.
   expires_at : nat64;
-  // Caller nonce supplied to `issue_challenge`.
+  // Caller nonce supplied to `issue_challenge_v3` or `issue_challenge`.
   client_nonce : blob;
 };
 type Result = variant { Ok; Err : Error };
@@ -252,6 +258,7 @@ service : (AuthInit) -> {
   delegation_ttl_ms : () -> (nat64) query;
   get_delegation : (blob) -> (Result_1) query;
   issue_challenge : (StatelessChallengeRequest) -> (Result_2) query;
+  issue_challenge_v3 : (StatelessChallengeRequest) -> (Result_2) query;
   login : (AuthenticatePasskey) -> (Result_3);
   login_v2 : (AuthenticatePasskeyV2) -> (Result_3);
   logout : () -> (Result);

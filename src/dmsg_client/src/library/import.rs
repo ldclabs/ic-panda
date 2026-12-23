@@ -1,20 +1,20 @@
 //! Importing: one pass over the plaintext through a 1 MiB buffer, hashing
 //! the whole, sniffing the type from the first bytes, sealing each chunk
 //! into the blob directory and recording progress in a sealed job, so an
-//! interrupted import of the same file resumes with the same key and keeps
-//! every chunk whose plaintext still matches. Images get a sealed
-//! thumbnail. The version and its file are written in one transaction at
-//! the end, and the job goes.
+//! interrupted import of the same file resumes with the same key. If the
+//! source changed meanwhile, the import goes on as a version of its own under
+//! a new key. Images get a sealed thumbnail. The version and its file are
+//! written in one transaction at the end, and the job goes.
 
 use super::Client;
 use super::catalog::{FILE, FileRecord, Origin, Version, VersionRef, validate_name};
 use crate::codec::{b64, sha256, unb64};
 use crate::crypto::{open_bytes, random_key, seal_bytes};
-use crate::files::{BlobStore, CHUNK, FileManifest, chunk_count, io, seal_chunk};
+use crate::files::{BlobStore, CHUNK, FileManifest, chunk_aad, chunk_count, io, seal_chunk};
 use crate::hold::Hold;
 use crate::now_ms;
 use crate::upload::{ChunkRef, random_hex};
-use dmsg_types::{Error, Result, ensure, ensure_valid};
+use dmsg_types::{DAY, Error, Result, ensure, ensure_valid};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::io::Read;
@@ -26,6 +26,9 @@ use zeroize::{Zeroize, Zeroizing};
 pub(crate) const IMPORT: &str = "lib-import:";
 /// The receipt of an import a nearby share writes.
 const NEARBY: &str = "nearby";
+/// How long an interrupted import waits for its file to come again, with the
+/// chunks it stored.
+const RESUME_MS: u64 = 30 * DAY;
 /// Host-specific decode bounds. Oversized images still import normally;
 /// only their optional thumbnail is omitted.
 #[derive(Clone, Copy)]
@@ -113,6 +116,17 @@ impl ImportJob {
             started_at: now,
             receipt: None,
         }
+    }
+
+    /// Whether a nearby share writes it.
+    fn nearby(&self) -> bool {
+        self.receipt.as_deref() == Some(NEARBY)
+    }
+
+    fn key(&self) -> Result<Zeroizing<[u8; 32]>> {
+        <[u8; 32]>::try_from(Zeroizing::new(unb64(&self.key)?).as_slice())
+            .map(Zeroizing::new)
+            .map_err(|_| Error::IntegrityFailed)
     }
 }
 
@@ -274,7 +288,7 @@ impl Client {
     /// # Errors
     /// Returns `Error::QuotaExceeded` beyond `files_max_bytes`,
     /// `Error::NotFound` for an unknown folder and `Error::IntegrityFailed`
-    /// when a resumed file changed.
+    /// when the file changes while it is read.
     pub fn files_import(
         &mut self,
         path: &Path,
@@ -344,7 +358,7 @@ impl Client {
         self.import_finish(importing, thumbnail)
     }
 
-    fn import_start(
+    pub(super) fn import_start(
         &mut self,
         size: u64,
         name: &str,
@@ -376,10 +390,7 @@ impl Client {
     fn import_open(&mut self, job: ImportJob, resumed: bool) -> Result<Importing> {
         let job_key = format!("{IMPORT}{}", job.version);
         self.workspace.put_private(self.keys()?, &job_key, &job)?;
-        let key = Zeroizing::new(
-            <[u8; 32]>::try_from(Zeroizing::new(unb64(&job.key)?).as_slice())
-                .map_err(|_| Error::IntegrityFailed)?,
-        );
+        let key = job.key()?;
         Ok(Importing {
             job,
             resumed,
@@ -417,11 +428,20 @@ impl Client {
         plaintext: &[u8],
     ) -> Result<()> {
         self.import_check(importing)?;
-        let job = &mut importing.job;
         let length = plaintext.len();
-        let count = chunk_count(job.size);
-        let expected = (job.size - index * CHUNK as u64).min(CHUNK as u64);
+        let count = chunk_count(importing.job.size);
+        let expected = (importing.job.size - index * CHUNK as u64).min(CHUNK as u64);
         ensure(length as u64 == expected, Error::IntegrityFailed)?;
+        let plain = hex::encode(*sha256(plaintext));
+        if importing
+            .job
+            .plain
+            .get(index as usize)
+            .is_some_and(|p| *p != plain)
+        {
+            self.import_changed(importing, index)?;
+        }
+        let job = &mut importing.job;
         if index == 0 {
             let mime = sniff(&plaintext[..length.min(SNIFF)], &job.name);
             ensure(
@@ -437,10 +457,9 @@ impl Client {
             image.extend_from_slice(plaintext);
         }
         importing.overall.update(plaintext);
-        let plain = hex::encode(*sha256(plaintext));
         if let Some(stored) = job.chunks.get(index as usize) {
             ensure(
-                job.plain[index as usize] == plain && self.blobs()?.has_chunk(&stored.digest)?,
+                self.blobs()?.has_chunk(&stored.digest)?,
                 Error::IntegrityFailed,
             )?;
         } else {
@@ -461,6 +480,58 @@ impl Client {
             self.workspace
                 .put_private(self.keys()?, &format!("{IMPORT}{}", job.version), &job)?;
         }
+        Ok(())
+    }
+
+    /// The source of a resumed import differs from chunk `index` on. What was
+    /// read again before it is the same, so it moves to a version of its own,
+    /// whose key has sealed nothing else, and the old attempt goes.
+    fn import_changed(&mut self, importing: &mut Importing, index: u64) -> Result<()> {
+        let old = &importing.job;
+        let count = chunk_count(old.size);
+        let mut job = ImportJob::new(
+            old.size,
+            &old.name,
+            &old.folder,
+            old.file.clone(),
+            old.origin.clone(),
+            now_ms(),
+        );
+        job.receipt = old.receipt.clone();
+        if index > 0 {
+            job.mime = old.mime.clone();
+        }
+        let key = job.key()?;
+        for (index, chunk) in (0..index).zip(&old.chunks) {
+            let sealed = self
+                .blobs()?
+                .chunk(&chunk.digest)?
+                .ok_or(Error::IntegrityFailed)?;
+            let plain = open_bytes(
+                &importing.key,
+                &sealed,
+                &chunk_aad(&old.file_id, &old.version, index, count, chunk.size),
+            )?;
+            let (sealed, digest) =
+                seal_chunk(&key, &job.file_id, &job.version, index, count, &plain);
+            self.blobs()?.put_chunk(&digest, &sealed)?;
+            job.chunks.push(ChunkRef {
+                digest,
+                size: chunk.size,
+            });
+        }
+        job.plain = old.plain[..index as usize].to_vec();
+        self.workspace.store.atomic(|_| {
+            self.workspace
+                .put_private(self.keys()?, &format!("{IMPORT}{}", job.version), &job)?;
+            self.workspace
+                .delete_private(&format!("{IMPORT}{}", old.version))
+        })?;
+        importing.job.key.zeroize();
+        importing.job = job;
+        importing.key = key;
+        importing.resumed = false;
+        self.collect_blobs()?;
         Ok(())
     }
 
@@ -590,9 +661,22 @@ impl Client {
     /// Drop the nearby imports started before `before` with their chunks: a
     /// transfer stopped by a cancel, a lock or a quit leaves its import behind.
     pub(crate) fn nearby_import_sweep(&mut self, before: u64) -> Result<()> {
+        self.import_sweep(|job| job.nearby() && job.started_at < before)
+    }
+
+    /// Drop the imports nothing will finish any more: a nearby receive, which
+    /// never resumes, a day after it began, and any other after [`RESUME_MS`].
+    pub(crate) fn abandoned_import_sweep(&mut self, now: u64) -> Result<()> {
+        self.import_sweep(|job| {
+            let keep = if job.nearby() { DAY } else { RESUME_MS };
+            job.started_at < now.saturating_sub(keep)
+        })
+    }
+
+    fn import_sweep(&mut self, stale: impl Fn(&ImportJob) -> bool) -> Result<()> {
         let mut dropped = false;
         for job in self.import_jobs()? {
-            if job.receipt.as_deref() == Some(NEARBY) && job.started_at < before {
+            if stale(&job) {
                 self.workspace
                     .delete_private(&format!("{IMPORT}{}", job.version))?;
                 dropped = true;
@@ -621,7 +705,7 @@ impl Client {
                     && j.size == size
                     && j.file.as_deref() == into
                     && &j.origin == origin
-                    && j.receipt.as_deref() != Some(NEARBY)
+                    && !j.nearby()
             }) {
                 return Ok(Some(job));
             }

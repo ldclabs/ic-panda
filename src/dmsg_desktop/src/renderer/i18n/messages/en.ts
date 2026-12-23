@@ -82,7 +82,7 @@ const messages = {
   "vaultBackupPassword": "Backup password",
   "vaultBackupMismatch": "The two backup passwords do not match.",
   "vaultBackupRepeat": "Confirm backup password",
-  "vaultBackupHint": "At least 6 characters. Keep this password separately. dMsg cannot recover it.",
+  "vaultBackupHint": "At least 12 characters. Keep this password separately. dMsg cannot recover it.",
   "vaultBackupFiles": "Include linked files",
   "vaultBackupUnavailable": "Some linked files are unavailable. Download them or export items only.",
   "vaultBackupWallet": "Includes secrets saved in wallet items.",
@@ -406,6 +406,7 @@ const messages = {
     operationUnknown: "The result is not confirmed yet. Check the operation or approval history before submitting again.",
     serviceUnavailable: "This service is temporarily unavailable. Please try again later.",
     keychainUnavailable: "dMsg can’t access the macOS keychain. Restart the local dMsg service and try again.",
+    clockSkew: "This device’s date or time is off. Set it automatically, then try again.",
     restartLocalService: "Restart local service",
     restartServiceBusy: "dMsg is finishing another task. Try restarting the service again shortly.",
 

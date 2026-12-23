@@ -354,8 +354,8 @@
 	<string>已獲分配 %@。確認接受後即可開始收信。</string>
 	<key>Assigned prefixes stay pending until the member accepts.</key>
 	<string>分配的前綴在成員確認接受前會保持待確認狀態。</string>
-	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
-	<string>至少 6 個字元。請另外保管密碼，dMsg 無法找回。</string>
+	<key>At least 12 characters. Keep this password separately. dMsg cannot recover it.</key>
+	<string>至少 12 個字元。請另外保管密碼，dMsg 無法找回。</string>
 	<key>At most %lld names at a time.</key>
 	<string>一次最多 %lld 個名字。</string>
 	<key>Attach</key>
@@ -3788,6 +3788,8 @@
 	<string>這台裝置可能獲得你的私密內容。批准後仍需完成內容根分發。</string>
 	<key>This device replaces</key>
 	<string>本裝置取代</string>
+	<key>This device’s date or time is off. Set it automatically, then try again.</key>
+	<string>此裝置的日期或時間不準。請改為自動設定，然後重試。</string>
 	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
 	<string>此網域仍有 %lld 個其他成員帳號。解除綁定將立即撤銷所有成員委派並停止所有人的收寄信。</string>
 	<key>This file cannot be opened. You can delete it.</key>

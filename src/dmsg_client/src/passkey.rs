@@ -12,7 +12,9 @@ use crate::{
     secure::HardwareAnchor,
 };
 use candid::Principal;
-use dmsg_protocol::passkey::{MAX_PASSKEY_CALLBACK, hardware_der, hardware_public};
+use dmsg_protocol::passkey::{
+    MAX_PASSKEY_CALLBACK, hardware_der, hardware_public, passkey_challenge,
+};
 use dmsg_types::{auth::*, *};
 use ic_agent::{
     Identity,
@@ -29,6 +31,13 @@ pub const PROTOCOL: &str = "dmsg-passkey/1";
 /// Minimum remaining login lifetime for an online operation.
 pub const MIN_VALIDITY: u64 = 10 * MINUTE;
 const MARKER: &str = "passkey-login";
+/// Waits between attempts to finish a login the person already approved: the
+/// network drops out, and the replica answering the grant's query may lag
+/// behind the update that made it.
+#[cfg(not(test))]
+const RETRY_DELAYS_MS: [u64; 4] = [300, 700, 1_500, 3_000];
+#[cfg(test)]
+const RETRY_DELAYS_MS: [u64; 4] = [1; 4];
 
 /// Stored only in the OS credential store, independently of the content LDK.
 #[derive(Clone, Serialize, Deserialize)]
@@ -50,6 +59,21 @@ struct Marker {
 struct HardwareIdentity {
     key: DeviceLogin,
     hardware: Arc<dyn HardwareAnchor>,
+}
+
+/// A login key nothing depends on yet: dropped before its login finishes, it
+/// is released on the platform, which may keep each under a name of its own.
+struct PendingKey {
+    hardware: Arc<dyn HardwareAnchor>,
+    handle: Option<ByteBuf>,
+}
+
+impl Drop for PendingKey {
+    fn drop(&mut self) {
+        if let Some(handle) = &self.handle {
+            let _ = self.hardware.discard_local_key(handle);
+        }
+    }
 }
 
 /// Dependencies captured before leaving the client for interactive authentication.
@@ -243,8 +267,12 @@ fn key_error(error: Error) -> Error {
 pub struct PasskeySession {
     config: Config,
     key: DeviceLogin,
+    pending: PendingKey,
     hardware: Arc<dyn HardwareAnchor>,
+    /// Its challenge is the one the authenticator signs.
     request: PasskeyRequest,
+    /// The issuer's challenge, which names this operation to it.
+    issued: Hash,
     client_nonce: Option<Hash>,
     expected_credential: Option<ByteBuf>,
     admission: Option<dmsg_types::user::AdmissionTicket>,
@@ -269,6 +297,10 @@ impl PasskeySession {
         dmsg_protocol::login::callback_target(&next_url)?;
         let auth = config.auth.ok_or(Error::UnsupportedProtocol)?;
         let mut key = DeviceLogin::new(auth, hardware.as_ref())?;
+        let pending = PendingKey {
+            hardware: hardware.clone(),
+            handle: Some(key.handle.clone()),
+        };
         let ic = Ic::connect(&config, key.identity(hardware.clone())).await?;
         if let Some(certificate) = android_certificate {
             let admitted: Vec<Hash> = ic.query(auth, "android_signers", ()).await?;
@@ -302,10 +334,13 @@ impl PasskeySession {
             key.targets = crate::account::login_targets(&config).await?;
         }
         let client_nonce = Hash::new(random_id());
-        let (challenge, client_nonce) = match ic
+        // One replica answers this query. The authenticator therefore signs
+        // the challenge together with this device's key, and an issuer
+        // without that version is asked through consensus instead.
+        let (mut challenge, client_nonce) = match ic
             .query::<_, Result<AuthChallenge>>(
                 auth,
-                "issue_challenge",
+                "issue_challenge_v3",
                 (StatelessChallengeRequest {
                     public_key: key.public.clone(),
                     action,
@@ -316,7 +351,7 @@ impl PasskeySession {
         {
             Ok(reply) => (reply?, Some(client_nonce)),
             Err(Error::Unavailable(message))
-                if crate::handle::missing_query_method(&message, "issue_challenge") =>
+                if crate::handle::missing_query_method(&message, "issue_challenge_v3") =>
             {
                 let reply: Result<AuthChallenge> = ic
                     .update(
@@ -339,14 +374,27 @@ impl PasskeySession {
             challenge.expires_at.min(ticket.expires_at)
         });
         ensure(now < deadline, Error::Expired)?;
+        let issued = challenge.challenge;
+        if let Some(client_nonce) = &client_nonce {
+            challenge.challenge = passkey_challenge(
+                auth,
+                &key.public,
+                action,
+                client_nonce,
+                challenge.expires_at,
+                &issued,
+            );
+        }
         Ok(Self {
             config,
             key,
+            pending,
             hardware,
             deadline,
             admission,
             submitted: None,
             confirmed: false,
+            issued,
             client_nonce,
             expected_credential: expected_credential.clone(),
             request: PasskeyRequest {
@@ -410,18 +458,44 @@ impl PasskeySession {
     }
 
     /// Finish authentication outside the client. None means logout-all succeeded.
-    /// Retained attempts first retrieve the original grant; only an unconfirmed
-    /// absent grant can redeliver the same proof and one-use challenge.
+    /// A lost reply or a lagging replica is retried for a few seconds, so the
+    /// person does not have to approve again.
     /// # Errors
     /// Returns the service or verification error without extending its challenge.
     pub async fn complete(&mut self, response: PasskeyResponse) -> Result<Option<Delegated>> {
+        let until = now_ms().saturating_add(MINUTE).min(self.deadline);
+        for delay in RETRY_DELAYS_MS {
+            match self.attempt(response.clone()).await {
+                Err(error) if now_ms() < until && self.retryable(&error) => {
+                    tokio::time::sleep(std::time::Duration::from_millis(delay)).await;
+                }
+                settled => return settled,
+            }
+        }
+        self.attempt(response).await
+    }
+
+    /// Whether the same proof may still finish this login. Logout-all cannot
+    /// be read back, so it never repeats.
+    fn retryable(&self, error: &Error) -> bool {
+        self.request.challenge.action != AuthAction::LogoutAll
+            && match error {
+                Error::ExecutionUnknown | Error::Unavailable(_) => true,
+                Error::AuthRequired => self.confirmed,
+                _ => false,
+            }
+    }
+
+    /// Retained attempts first retrieve the original grant; only an unconfirmed
+    /// absent grant can redeliver the same proof and one-use challenge.
+    async fn attempt(&mut self, response: PasskeyResponse) -> Result<Option<Delegated>> {
         ensure(now_ms() < self.deadline, Error::Expired)?;
         if let Some(id) = &self.expected_credential {
             ensure(*id == response.credential_id, Error::Forbidden)?;
         }
         let ic = Ic::connect(&self.config, self.key.identity(self.hardware.clone())).await?;
         let auth = self.key.auth;
-        let challenge = self.request.challenge.challenge;
+        let challenge = self.issued;
         let digest = dmsg_protocol::sha256(&canonical(&response));
         let retrying = self.submitted.is_some();
         let existing = if let Some(submitted) = self.submitted {
@@ -556,14 +630,15 @@ impl PasskeySession {
             (Err(error), None) => return Err(error),
         });
         self.confirmed = true;
-        self.key
-            .derive(
-                self.hardware.as_ref(),
-                &ic.root_key(),
-                &self.key.targets,
-                now_ms(),
-            )
-            .map(Some)
+        let delegated = self.key.derive(
+            self.hardware.as_ref(),
+            &ic.root_key(),
+            &self.key.targets,
+            now_ms(),
+        )?;
+        // From here the login owns the key.
+        self.pending.handle = None;
+        Ok(Some(delegated))
     }
 
     /// The issuer's grant for this hardware key. Its certified signature is
@@ -743,6 +818,19 @@ impl Client {
     }
 }
 
+impl Client {
+    /// Forget the login for good, with its hardware key: nothing signs with
+    /// it again. [`Self::forget_passkey`] keeps the key for a remote logout.
+    pub(crate) fn drop_passkey(&mut self) -> Result<()> {
+        let key = self.remembered_passkey().ok().flatten();
+        self.forget_passkey()?;
+        if let (Some(key), Some(hardware)) = (key, &self.anchor) {
+            let _ = hardware.discard_local_key(&key.handle);
+        }
+        Ok(())
+    }
+}
+
 /// Obtain an online identity only for an operation that needs it. Concurrent
 /// callers share one renewal gate; lock/account changes reject late results.
 /// # Errors
@@ -877,7 +965,7 @@ pub async fn ensure_login<H: Hold + ?Sized>(h: &H, min_validity: u64) -> Result<
                 c.remember_passkey()
             }
             Err(Error::AuthRequired) => {
-                c.forget_passkey()?;
+                c.drop_passkey()?;
                 c.login = None;
                 Err(Error::AuthRequired)
             }
@@ -940,9 +1028,14 @@ pub fn test_session(
     }
     Ok(PasskeySession {
         config,
+        pending: PendingKey {
+            hardware: hardware.clone(),
+            handle: Some(key.handle.clone()),
+        },
         key,
         hardware,
         client_nonce: None,
+        issued: request.challenge.challenge,
         expected_credential: request.credential_id.clone(),
         deadline: request.challenge.expires_at,
         request,

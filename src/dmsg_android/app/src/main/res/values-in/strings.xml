@@ -45,6 +45,7 @@
     <string name="choose_permission" formatted="false">"Pilih izin"</string>
     <string name="cipher_transfer_running" formatted="false">"Mentransfer blok terenkripsi"</string>
     <string name="cipher_transfer_title" formatted="false">"Transfer terenkripsi"</string>
+    <string name="clock_skew" formatted="false">"Tanggal atau waktu perangkat ini tidak tepat. Atur secara otomatis, lalu coba lagi."</string>
     <string name="contacts_add" formatted="false">"Tambahkan"</string>
     <string name="contacts_all" formatted="false">"Semua"</string>
     <string name="contacts_all_groups" formatted="false">"All groups"</string>
@@ -435,6 +436,7 @@
     <string name="pair_refresh_request" formatted="false">"Perbarui permintaan di perangkat yang akan bergabung, lalu pindai lagi."</string>
     <string name="pair_scan_with_admin" formatted="false">"Pindai kode ini dengan perangkat administrator untuk meninjau permintaan."</string>
     <string name="pair_share_request" formatted="false">"Bagikan permintaan"</string>
+    <string name="password_too_short" formatted="false">"Gunakan setidaknya 12 karakter."</string>
     <string name="permission_account_information" formatted="false">"Informasi akun"</string>
     <string name="permission_channel_id" formatted="false">"ID Saluran"</string>
     <string name="permission_delegations" formatted="false">"Delegasi"</string>
@@ -2458,7 +2460,7 @@
     <string name="vault_backup_deleted" formatted="false">"Dihapus di sini · simpan salinan"</string>
     <string name="vault_backup_export" formatted="false">"Ekspor cadangan terenkripsi"</string>
     <string name="vault_backup_files" formatted="false">"Sertakan berkas tertaut"</string>
-    <string name="vault_backup_hint" formatted="false">"Minimal 6 karakter. Simpan kata sandi secara terpisah. dMsg tidak dapat memulihkannya."</string>
+    <string name="vault_backup_hint" formatted="false">"Minimal 12 karakter. Simpan kata sandi secara terpisah. dMsg tidak dapat memulihkannya."</string>
     <string name="vault_backup_import" formatted="false">"Impor dari cadangan"</string>
     <string name="vault_backup_mismatch" formatted="false">"Kedua kata sandi cadangan tidak cocok."</string>
     <string name="vault_backup_new" formatted="false">"Tambahkan sebagai baru"</string>

@@ -354,8 +354,8 @@
 	<string>Ditetapkan: %@. Terima untuk mulai menerima email.</string>
 	<key>Assigned prefixes stay pending until the member accepts.</key>
 	<string>Prefiks yang ditetapkan tetap tertunda sampai anggota menerimanya.</string>
-	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
-	<string>Minimal 6 karakter. Simpan kata sandi secara terpisah. dMsg tidak dapat memulihkannya.</string>
+	<key>At least 12 characters. Keep this password separately. dMsg cannot recover it.</key>
+	<string>Minimal 12 karakter. Simpan kata sandi secara terpisah. dMsg tidak dapat memulihkannya.</string>
 	<key>At most %lld names at a time.</key>
 	<string>Paling banyak %lld nama sekaligus.</string>
 	<key>Attach</key>
@@ -3788,6 +3788,8 @@
 	<string>Perangkat ini mungkin menerima konten pribadi Anda. Akar konten harus didistribusikan ulang setelah disetujui.</string>
 	<key>This device replaces</key>
 	<string>Perangkat ini menggantikan</string>
+	<key>This device’s date or time is off. Set it automatically, then try again.</key>
+	<string>Tanggal atau waktu perangkat ini tidak tepat. Atur secara otomatis, lalu coba lagi.</string>
 	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
 	<string>Domain ini masih memiliki %lld akun anggota lain. Melepas domain segera mencabut semua prefiks delegasi dan menghentikan email untuk semua orang.</string>
 	<key>This file cannot be opened. You can delete it.</key>

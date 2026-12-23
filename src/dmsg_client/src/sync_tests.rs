@@ -76,7 +76,7 @@ async fn a_relay_root_ahead_of_the_certificate_requests_fresh_security() {
     let server = scripted_relay(&mut client, vec![("GET", format!("{base}/root"), newer)]).await;
 
     assert_eq!(
-        crate::root::root_bundles(&client.hold(), 1).await,
+        crate::root::root_bundles(&client.hold(), 1, false).await,
         Err(Error::PolicyStale)
     );
     server.await.unwrap();

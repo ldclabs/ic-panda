@@ -354,8 +354,8 @@
 	<string>Đã cấp %@. Chấp nhận để bắt đầu nhận thư.</string>
 	<key>Assigned prefixes stay pending until the member accepts.</key>
 	<string>Các tiền tố được cấp sẽ ở trạng thái chờ cho đến khi thành viên chấp nhận.</string>
-	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
-	<string>Ít nhất 6 ký tự. Hãy lưu mật khẩu riêng. dMsg không thể khôi phục mật khẩu.</string>
+	<key>At least 12 characters. Keep this password separately. dMsg cannot recover it.</key>
+	<string>Ít nhất 12 ký tự. Hãy lưu mật khẩu riêng. dMsg không thể khôi phục mật khẩu.</string>
 	<key>At most %lld names at a time.</key>
 	<string>Tối đa %lld tên mỗi lần.</string>
 	<key>Attach</key>
@@ -3788,6 +3788,8 @@
 	<string>Thiết bị này có thể nhận được nội dung riêng tư của bạn. Khóa mã hóa nội dung chính phải được phân phối lại sau khi được phê duyệt.</string>
 	<key>This device replaces</key>
 	<string>Thiết bị này thay thế</string>
+	<key>This device’s date or time is off. Set it automatically, then try again.</key>
+	<string>Ngày hoặc giờ của thiết bị này không đúng. Hãy đặt tự động rồi thử lại.</string>
 	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
 	<string>Tên miền này vẫn còn %lld tài khoản thành viên khác. Hủy liên kết sẽ thu hồi ngay mọi tiền tố được cấp và dừng định tuyến thư cho tất cả mọi người.</string>
 	<key>This file cannot be opened. You can delete it.</key>

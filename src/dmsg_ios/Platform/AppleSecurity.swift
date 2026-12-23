@@ -332,7 +332,7 @@ final class AppleSecurity: Platform, @unchecked Sendable {
         defer { releasePrepared(preparation: token) }
         do {
             let context = try authenticate(reason: explanation(item.reason), operation: .useKeySign, biometryOnly: item.only, preparation: token)
-            let key = try SecureEnclave.P256.Signing.PrivateKey(dataRepresentation: item.handle, authenticationContext: context)
+            let key = try load { try SecureEnclave.P256.Signing.PrivateKey(dataRepresentation: item.handle, authenticationContext: context) }
             let signature = try key.signature(for: item.message).rawRepresentation
             mutex.lock(); let current = prepared[token] === item && active === context && DispatchTime.now().uptimeNanoseconds < item.deadline; mutex.unlock()
             guard current else { throw MobileError.Failure(code: "CANCELLED") }
@@ -384,10 +384,10 @@ final class AppleSecurity: Platform, @unchecked Sendable {
             let auth = try authenticate(reason: String(localized: "Unlock your dMsg workspace"), operation: .useKeyKeyExchange, biometryOnly: biometryOnly)
             defer { finish(auth) }
             do {
-                let p256Key = try SecureEnclave.P256.KeyAgreement.PrivateKey(dataRepresentation: p256Handle, authenticationContext: auth)
+                let p256Key = try load { try SecureEnclave.P256.KeyAgreement.PrivateKey(dataRepresentation: p256Handle, authenticationContext: auth) }
                 let peer = try P256.KeyAgreement.PublicKey(x963Representation: p256Public)
                 let p256Shared = try p256Key.sharedSecretFromKeyAgreement(with: peer)
-                let mlkemKey = try SecureEnclave.MLKEM768.PrivateKey(dataRepresentation: mlkemHandle, authenticationContext: auth)
+                let mlkemKey = try load { try SecureEnclave.MLKEM768.PrivateKey(dataRepresentation: mlkemHandle, authenticationContext: auth) }
                 let mlkemShared = try mlkemKey.decapsulate(mlkemCiphertext)
                 return SeHybridCodec.combine(mlkemSecret: mlkemShared, p256Secret: p256Shared, p256Public: p256Public, mlkemCiphertext: mlkemCiphertext)
             } catch { throw mapped(error) }
@@ -397,7 +397,7 @@ final class AppleSecurity: Platform, @unchecked Sendable {
         let auth = try authenticate(reason: String(localized: "Unlock your dMsg workspace"), operation: .useKeyKeyExchange, biometryOnly: biometryOnly)
         defer { finish(auth) }
         do {
-            let key = try SecureEnclave.P256.KeyAgreement.PrivateKey(dataRepresentation: handle, authenticationContext: auth)
+            let key = try load { try SecureEnclave.P256.KeyAgreement.PrivateKey(dataRepresentation: handle, authenticationContext: auth) }
             let peer = try P256.KeyAgreement.PublicKey(x963Representation: peer)
             return try key.sharedSecretFromKeyAgreement(with: peer).withUnsafeBytes { Data($0) }
         } catch { throw mapped(error) }
@@ -436,6 +436,20 @@ final class AppleSecurity: Platform, @unchecked Sendable {
         } catch { throw MobileError.Failure(code: "HARDWARE_UNAVAILABLE") }
     }
 
+    /// Load a key this iPhone's enclave wrapped. CryptoKit answers alike for a
+    /// key of another iPhone and for an enclave that is only busy or locked,
+    /// so a key counts as lost only while the enclave makes a new one and
+    /// still refuses this one; otherwise it may load later.
+    private func load<Key>(_ open: () throws -> Key) throws -> Key {
+        if let key = try? open() { return key }
+        guard (try? SecureEnclave.P256.Signing.PrivateKey()) != nil else {
+            throw MobileError.Failure(code: "HARDWARE_UNAVAILABLE")
+        }
+        do { return try open() }
+        catch let error as LAError { throw mapped(error) }
+        catch { throw MobileError.Failure(code: "INTEGRITY_FAILED") }
+    }
+
     /// Sign with an anchor, asking nothing; a handle this iPhone's enclave
     /// cannot open is another iPhone's.
     func signAnchor(handle: Data, message: Data) throws -> Data {
@@ -443,9 +457,7 @@ final class AppleSecurity: Platform, @unchecked Sendable {
         guard !handle.isEmpty, !message.isEmpty, message.count <= 512 else { throw MobileError.Failure(code: "INTEGRITY_FAILED") }
         let context = LAContext()
         context.interactionNotAllowed = true
-        let key: SecureEnclave.P256.Signing.PrivateKey
-        do { key = try SecureEnclave.P256.Signing.PrivateKey(dataRepresentation: handle, authenticationContext: context) }
-        catch { throw MobileError.Failure(code: "INTEGRITY_FAILED") }
+        let key = try load { try SecureEnclave.P256.Signing.PrivateKey(dataRepresentation: handle, authenticationContext: context) }
         do { return try key.signature(for: message).rawRepresentation }
         catch { throw MobileError.Failure(code: "HARDWARE_UNAVAILABLE") }
     }
@@ -470,7 +482,7 @@ final class AppleSecurity: Platform, @unchecked Sendable {
         mutex.unlock()
         guard let context else { throw MobileError.Failure(code: "CANCELLED") }
         do {
-            let key = try SecureEnclave.P256.Signing.PrivateKey(dataRepresentation: handle, authenticationContext: context)
+            let key = try load { try SecureEnclave.P256.Signing.PrivateKey(dataRepresentation: handle, authenticationContext: context) }
             // H is the domain-separated message, not a prehashed digest.
             let signature = try key.signature(for: message).rawRepresentation
             mutex.lock(); let current = active === context && authorization == token; mutex.unlock()

@@ -45,6 +45,7 @@
     <string name="choose_permission" formatted="false">"Scegli un permesso"</string>
     <string name="cipher_transfer_running" formatted="false">"Trasferimento dei blocchi cifrati"</string>
     <string name="cipher_transfer_title" formatted="false">"Trasferimenti cifrati"</string>
+    <string name="clock_skew" formatted="false">"La data o l’ora di questo dispositivo non è corretta. Impostala automaticamente, poi riprova."</string>
     <string name="contacts_add" formatted="false">"Aggiungi"</string>
     <string name="contacts_all" formatted="false">"Tutto"</string>
     <string name="contacts_all_groups" formatted="false">"All groups"</string>
@@ -435,6 +436,7 @@
     <string name="pair_refresh_request" formatted="false">"Aggiorna la richiesta sul dispositivo da aggiungere e scansiona di nuovo il codice."</string>
     <string name="pair_scan_with_admin" formatted="false">"Scansiona questo codice con un dispositivo amministratore per esaminare la richiesta."</string>
     <string name="pair_share_request" formatted="false">"Condividi richiesta"</string>
+    <string name="password_too_short" formatted="false">"Usa almeno 12 caratteri."</string>
     <string name="permission_account_information" formatted="false">"Informazioni sull’account"</string>
     <string name="permission_channel_id" formatted="false">"ID del canale"</string>
     <string name="permission_delegations" formatted="false">"Delegazioni"</string>
@@ -2458,7 +2460,7 @@
     <string name="vault_backup_deleted" formatted="false">"Eliminata qui · salva copia"</string>
     <string name="vault_backup_export" formatted="false">"Esporta backup cifrato"</string>
     <string name="vault_backup_files" formatted="false">"Includi i file collegati"</string>
-    <string name="vault_backup_hint" formatted="false">"Almeno 6 caratteri. Conserva la password separatamente. dMsg non può recuperarla."</string>
+    <string name="vault_backup_hint" formatted="false">"Almeno 12 caratteri. Conserva la password separatamente. dMsg non può recuperarla."</string>
     <string name="vault_backup_import" formatted="false">"Importa da backup"</string>
     <string name="vault_backup_mismatch" formatted="false">"Le due password del backup non corrispondono."</string>
     <string name="vault_backup_new" formatted="false">"Aggiungi come nuova"</string>

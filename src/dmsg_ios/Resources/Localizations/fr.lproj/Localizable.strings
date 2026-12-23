@@ -354,8 +354,8 @@
 	<string>Attribué : %@. Acceptez pour recevoir des e-mails.</string>
 	<key>Assigned prefixes stay pending until the member accepts.</key>
 	<string>Les préfixes attribués restent en attente jusqu’à l’acceptation du membre.</string>
-	<key>At least 6 characters. Keep this password separately. dMsg cannot recover it.</key>
-	<string>Au moins 6 caractères. Conservez ce mot de passe séparément. dMsg ne peut pas le récupérer.</string>
+	<key>At least 12 characters. Keep this password separately. dMsg cannot recover it.</key>
+	<string>Au moins 12 caractères. Conservez ce mot de passe séparément. dMsg ne peut pas le récupérer.</string>
 	<key>At most %lld names at a time.</key>
 	<string>%lld noms au maximum à la fois.</string>
 	<key>Attach</key>
@@ -3788,6 +3788,8 @@
 	<string>Cet appareil peut recevoir votre contenu privé. La racine de chiffrement doit être redistribuée après l’approbation.</string>
 	<key>This device replaces</key>
 	<string>Cet appareil remplace</string>
+	<key>This device’s date or time is off. Set it automatically, then try again.</key>
+	<string>La date ou l’heure de cet appareil est incorrecte. Réglez-la automatiquement, puis réessayez.</string>
 	<key>This domain still has %lld other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.</key>
 	<string>Ce domaine compte encore %lld autre(s) compte(s) membre(s). La dissociation révoque immédiatement tous les préfixes délégués et arrête le routage pour tout le monde.</string>
 	<key>This file cannot be opened. You can delete it.</key>

@@ -45,6 +45,7 @@
     <string name="choose_permission" formatted="false">"İzin seç"</string>
     <string name="cipher_transfer_running" formatted="false">"Şifreli bloklar aktarılıyor"</string>
     <string name="cipher_transfer_title" formatted="false">"Şifreli aktarımlar"</string>
+    <string name="clock_skew" formatted="false">"Bu cihazın tarihi veya saati yanlış. Otomatik olarak ayarlayıp yeniden deneyin."</string>
     <string name="contacts_add" formatted="false">"Ekle"</string>
     <string name="contacts_all" formatted="false">"Hepsi"</string>
     <string name="contacts_all_groups" formatted="false">"All groups"</string>
@@ -435,6 +436,7 @@
     <string name="pair_refresh_request" formatted="false">"Katılacak cihazdaki isteği yenileyip tekrar tarayın."</string>
     <string name="pair_scan_with_admin" formatted="false">"İsteği incelemek için bu kodu bir yönetici cihazıyla tarayın."</string>
     <string name="pair_share_request" formatted="false">"İsteği paylaş"</string>
+    <string name="password_too_short" formatted="false">"En az 12 karakter kullanın."</string>
     <string name="permission_account_information" formatted="false">"Hesap bilgileri"</string>
     <string name="permission_channel_id" formatted="false">"Kanal kimliği"</string>
     <string name="permission_delegations" formatted="false">"Heyetler"</string>
@@ -2458,7 +2460,7 @@
     <string name="vault_backup_deleted" formatted="false">"Burada silindi · kopya kaydet"</string>
     <string name="vault_backup_export" formatted="false">"Şifreli yedeği dışa aktar"</string>
     <string name="vault_backup_files" formatted="false">"Bağlı dosyaları ekle"</string>
-    <string name="vault_backup_hint" formatted="false">"En az 6 karakter. Parolayı ayrı saklayın. dMsg parolayı kurtaramaz."</string>
+    <string name="vault_backup_hint" formatted="false">"En az 12 karakter. Parolayı ayrı saklayın. dMsg parolayı kurtaramaz."</string>
     <string name="vault_backup_import" formatted="false">"Yedekten içe aktar"</string>
     <string name="vault_backup_mismatch" formatted="false">"Girilen iki yedekleme parolası eşleşmiyor."</string>
     <string name="vault_backup_new" formatted="false">"Yeni olarak ekle"</string>
