@@ -276,6 +276,9 @@ impl MobileEngine {
                     })
                     .await?;
                     reconciled.store(generation + 1, Ordering::Relaxed);
+                    // The plan and capability flags belong to this workspace.
+                    // Another account's recent check cannot stand in for them.
+                    plan_checked.store(0, Ordering::Relaxed);
                 }
                 let contexts = h.with(|c| c.notification_receivers()).await?;
                 let mut changed = false;

@@ -167,7 +167,7 @@
   }
 
   /** `linked` is the person's agreement to receive notifications for a second account here. */
-  async function save(linked = false) {
+  async function save({ linked = false, retry = false } = {}) {
     if (!preferences || !global || saving || loading || invalidHours || (!dirty && !conflict)) return
     const turn = generation, id = accountId, key = draftKey
     const current = () => generation === turn
@@ -176,16 +176,9 @@
     let written = false, failed = false
     error = unsaved = ''
     try {
-      // Registering another account tells the notification service and the push
-      // provider that these accounts share this device; that needs consent.
-      if (!linked && account?.enabled && !preferences.account?.enabled) {
-        const counts = await call<NoticeStatus>('notifications/status')
-        if (!current()) return
-        others = counts.accounts.filter(entry => entry.enabled && entry.account !== id).map(entry => entry.account)
-        if (others.length) { linking = true; return }
-      }
       // Switches changed while a write is on its way stay, and save next.
-      if (JSON.stringify(global) !== JSON.stringify(preferences.global) || preferences.global_conflict) {
+      // Editing one scope must not retry an unrelated conflict in the other.
+      if (JSON.stringify(global) !== JSON.stringify(preferences.global) || (retry && preferences.global_conflict)) {
         const sent = clone(global)
         const result = await call<{ settings: GlobalNoticeSettings; pending_sync: boolean }>('notifications/settings_set', { scope: 'installation', expected_revision: preferences.global.revision, settings: sent })
         if (!current()) return
@@ -194,7 +187,15 @@
         preferences.global = result.settings
         global = clone(mergeNoticeEdits(sent, clone(global), result.settings))
       }
-      if (account && preferences.account && (JSON.stringify(account) !== JSON.stringify(preferences.account) || preferences.account_conflict)) {
+      // The account switch can change while the installation write is in flight.
+      // Check consent just before saving a second account on this device.
+      if (!linked && account?.enabled && !preferences.account?.enabled) {
+        const counts = await call<NoticeStatus>('notifications/status')
+        if (!current()) return
+        others = counts.accounts.filter(entry => entry.enabled && entry.account !== id).map(entry => entry.account)
+        if (account.enabled && others.length) { linking = true; return }
+      }
+      if (account && preferences.account && (JSON.stringify(account) !== JSON.stringify(preferences.account) || (retry && preferences.account_conflict))) {
         const sent = clone(account)
         const result = await call<{ settings: NoticeSettings }>('notifications/settings_set', { scope: 'account', account: id, expected_revision: preferences.account.revision, settings: sent })
         if (!current()) return
@@ -318,7 +319,7 @@
     </Section>
     {#if !preferences.remote_supported}<Notice icon="info">{t('noticeRemote')}</Notice>{/if}
     {#if pending}<Notice icon="sync">{t('noticePending')}<p class="mt-1 text-callout">{t('noticePendingHint')}</p></Notice>{/if}
-    <div class="px-3 sm:px-5"><button class={buttonClass('ghost', 'sm')} disabled={loading} onclick={load} data-testid="notifications-refresh">{t('refresh')}</button></div>
+    <div class="px-3 sm:px-5"><button class={buttonClass('ghost', 'sm')} disabled={loading || saving} onclick={load} data-testid="notifications-refresh">{t('refresh')}</button></div>
     <!-- A change that is not saved stays in view, wherever the page is scrolled. -->
     {#if error || conflict}
       <div class="sticky bottom-0 z-10 bg-paper py-2">
@@ -326,7 +327,7 @@
           {#snippet action()}
             <span class="flex flex-wrap justify-end gap-1">
               {#if dirty}<button class={buttonClass('ghost', 'xs')} disabled={saving || loading} onclick={() => { accept(preferences!); error = unsaved = '' }} data-testid="notifications-discard">{t('discard')}</button>{/if}
-              <button class={buttonClass('secondary', 'xs')} disabled={saving || loading || invalidHours} aria-busy={saving} onclick={() => dirty || conflict ? save() : load()} data-testid="notifications-retry">{t('retry')}</button>
+              <button class={buttonClass('secondary', 'xs')} disabled={saving || loading || invalidHours} aria-busy={saving} onclick={() => dirty || conflict ? save({ retry: true }) : load()} data-testid="notifications-retry">{t('retry')}</button>
             </span>
           {/snippet}
         </Notice>
@@ -337,7 +338,7 @@
   {/if}
 </div>
 
-<Confirm bind:open={linking} title={t('noticeLinkTitle')} description={t('noticeLinkBody')} confirm={t('noticeLinkConfirm')} icon="members" tone="warn" busy={saving} testid="notifications-link" onConfirm={() => save(true)} onReview={() => load()}>
+<Confirm bind:open={linking} title={t('noticeLinkTitle')} description={t('noticeLinkBody')} confirm={t('noticeLinkConfirm')} icon="members" tone="warn" busy={saving} testid="notifications-link" onConfirm={() => save({ linked: true })} onReview={() => load()}>
   {#snippet body()}
     <p class="text-callout text-muted">{t('noticeLinkAccounts')}</p>
     <ul class="mt-2 flex flex-wrap gap-2" data-testid="notifications-link-accounts">

@@ -782,7 +782,10 @@ async fn refresh(h: &impl Hold, context: &ReceiveContext) -> Result<Received> {
         .await?;
     if revoke {
         revoke_receiver(h, context).await?;
-        return Ok(Received::default());
+        return Ok(Received {
+            changed: true,
+            more: false,
+        });
     }
     if context.protocol_version < 2
         && !h
@@ -1066,9 +1069,11 @@ pub async fn resolve(h: &impl Hold, context: &ReceiveContext, route: &str) -> Re
 
 /// Synchronize local owner edits with explicit CAS. A conflict retains the
 /// draft and stops retries until another user save changes its local revision.
-pub async fn sync_settings(h: &impl Hold, context: &ReceiveContext) -> Result<()> {
+/// Returns whether the settings view has a new acknowledgement to display.
+pub async fn sync_settings(h: &impl Hold, context: &ReceiveContext) -> Result<bool> {
     let h = Unlocked::new(h).await?;
     let account = account_id(&context.account)?;
+    let mut changed = false;
     for global in [true, false] {
         let pending = h
             .with(|c| {
@@ -1185,8 +1190,9 @@ pub async fn sync_settings(h: &impl Hold, context: &ReceiveContext) -> Result<()
         if !acknowledged {
             return Err(Error::VersionConflict);
         }
+        changed = true;
     }
-    Ok(())
+    Ok(changed)
 }
 
 /// Apply an explicit device-local snooze to this installation's remote owner.
@@ -1471,7 +1477,8 @@ mod tests {
                 .await
                 .unwrap();
         });
-        assert!(!refresh(&c.hold(), &context).await.unwrap().more);
+        let received = receive_feed(&c.hold(), &context).await.unwrap();
+        assert!(received.changed && !received.more);
         task.await.unwrap();
         assert!(c.notification_receivers().unwrap().is_empty());
         let mut preference = settings(&c.workspace.store).unwrap();
@@ -2180,6 +2187,28 @@ mod tests {
             );
         }
         server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn notifications_settings_acknowledgement_changes_status_without_feed_entries() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let credential = credential(&c);
+        c.save_notification_credential(&credential).unwrap();
+        let server = crate::testing::scripted_relay(
+            &mut c,
+            vec![(
+                "POST",
+                "/v2/notifications/settings".into(),
+                Some(json!({"ok":true,"data":{"revision":1}})),
+            )],
+        )
+        .await;
+        assert!(sync_settings(&c.hold(), &credential.context).await.unwrap());
+        assert!(!sync_settings(&c.hold(), &credential.context).await.unwrap());
+        server.await.unwrap();
+        let saved = settings(&c.workspace.store).unwrap();
+        assert_eq!(saved.remote_revision, saved.revision);
     }
 
     #[tokio::test]

@@ -110,9 +110,9 @@ final class NativeNotifications {
             }
             for plan in batch.plans {
                 guard model.epoch == epoch, !Task.isCancelled else { return }
-                let enabled = try await enabled(plan, model, engine: engine)
+                let current: NoticePreferences = try model.decode(try await engine.notificationPreferences(selected: plan.account))
                 guard model.epoch == epoch, !Task.isCancelled else { return }
-                if !enabled {
+                if !enabled(plan, in: current) {
                     try await engine.notificationResult(selected: plan.account, systemId: plan.systemId, deliveryId: plan.deliveryId, result: .suppressed)
                     continue
                 }
@@ -142,19 +142,29 @@ final class NativeNotifications {
 
     /// Deliver what only this device reminds of, and the pushes the open app
     /// took without showing them, while the app leaves the foreground.
-    func deliverInBackground(_ model: SessionModel, engine: MobileEngine) async {
-        guard !model.localAccount, !model.uiTesting else { return }
+    func deliverInBackground(_ model: SessionModel, engine owner: MobileEngine) async {
+        guard model.lifecycle == .background, !model.localAccount, !model.uiTesting else { return }
+        // Immediate lock clears the UI session and fences its engine. Bind only
+        // this delivery pass to the new generation, without restoring the UI.
+        let generation = model.session?.generation ?? owner.controlGeneration()
+        guard let engine = try? owner.scoped(generation: generation) else { return }
+        func decode<T: Decodable>(_ snapshot: ObjectSnapshot) throws -> T {
+            guard !Task.isCancelled, snapshot.generation == generation, model.lifecycle == .background,
+                  owner.controlGeneration() == generation else { throw CancellationError() }
+            return try CoreJSON.decode(T.self, from: snapshot.json)
+        }
         let center = UNUserNotificationCenter.current()
         let allowed = [.authorized, .provisional, .ephemeral].contains(await center.notificationSettings().authorizationStatus)
         let taken = withheld
         do {
-            let current: NoticePreferences = try model.decode(try await engine.notificationPreferences(selected: nil))
-            let batch: ReminderBatch = try model.decode(try await engine.notificationNext(context: NotificationPresentationContext(
+            let current: NoticePreferences = try decode(try await engine.notificationPreferences(selected: nil))
+            let batch: ReminderBatch = try decode(try await engine.notificationNext(context: NotificationPresentationContext(
                 allowed: allowed, foreground: false, quietUntil: NotificationTime.quietUntil(current.global), activeTargetJson: nil, withheld: Array(taken))))
             withheld.subtract(taken)
             close(batch.remove, in: center)
             for plan in batch.plans {
-                if !plan.inApp, try await enabled(plan, model, engine: engine) {
+                let preferences: NoticePreferences = try decode(try await engine.notificationPreferences(selected: plan.account))
+                if !plan.inApp, enabled(plan, in: preferences) {
                     await post(plan, in: center, engine: engine)
                 } else {
                     try await engine.notificationResult(selected: plan.account, systemId: plan.systemId, deliveryId: plan.deliveryId, result: .suppressed)
@@ -171,8 +181,7 @@ final class NativeNotifications {
     }
 
     /// Settings may have changed since the core prepared the plan.
-    private func enabled(_ plan: ReminderPlan, _ model: SessionModel, engine: MobileEngine) async throws -> Bool {
-        let current: NoticePreferences = try model.decode(try await engine.notificationPreferences(selected: plan.account))
+    private func enabled(_ plan: ReminderPlan, in current: NoticePreferences) -> Bool {
         return current.global.enabled && current.account?.enabled == true && current.account?.categories[plan.category.rawValue]?.enabled == true
     }
 

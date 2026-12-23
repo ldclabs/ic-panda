@@ -239,6 +239,10 @@ pub(crate) async fn receive_run(d: Arc<Daemon>) {
             if let Ok(Some(context)) = registered {
                 let result = core::remote::sync_settings(&h, &context).await;
                 d.note_result("notifications/settings", &result);
+                // A settings acknowledgement or conflict need not produce a feed row.
+                if result != Ok(false) {
+                    d.notifications.wake.notify_one();
+                }
                 let result = core::preferences::sync(&h, &context).await;
                 d.note_result("notifications/resources", &result);
                 let result = core::remote::sync_snoozes(&h, &context).await;

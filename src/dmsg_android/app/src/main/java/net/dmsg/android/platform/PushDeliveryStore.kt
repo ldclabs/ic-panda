@@ -38,7 +38,11 @@ class PushDeliveryStore internal constructor(private val file: File) {
             canRegister = s.optJSONObject("suspended")?.optBoolean(account) != true,
         )
     }
-    fun blocked(): Boolean = synchronized(lock) { read().optBoolean("blocked", true) }
+    // Older builds marked a pending edit without updating the cached categories.
+    // Keep that lease quiet until we have a current preference snapshot.
+    private fun blocked(s: JSONObject, account: String): Boolean =
+        s.optBoolean("blocked", true) || s.optJSONObject("pending")?.optBoolean(account) == true
+    fun blocked(account: String): Boolean = synchronized(lock) { blocked(read(), account) }
     fun armed(): Boolean = synchronized(lock) { val s = read(); s.optBoolean("armed") && s.optJSONObject("global")?.optBoolean("enabled") == true }
     fun block() = synchronized(lock) { write(read().put("blocked", true)) }
     fun consent(account: String) = synchronized(lock) { val s = read().put("armed", true); s.optJSONObject("suspended")?.remove(account); write(s) }
@@ -58,6 +62,7 @@ class PushDeliveryStore internal constructor(private val file: File) {
         if (expectedSequence != null && s.getLong("sequence") != expectedSequence) return@synchronized false
         (s.optJSONObject("suspended") ?: JSONObject().also { s.put("suspended", it) }).put(account, true)
         s.getJSONObject("leases").remove(account)
+        s.optJSONObject("pending")?.remove(account)
         write(s)
         true
     }
@@ -67,6 +72,7 @@ class PushDeliveryStore internal constructor(private val file: File) {
         val rows = s.getJSONObject("leases"); require(rows.has(value.account) || rows.length() < 16)
         rows.put(value.account, JSONObject().put("installation", value.installation).put("registration", value.registration).put("revision", value.revision.toString()).put("expires", value.expires).put("token_hash", value.tokenHash).put("preferences", preferencesJson))
         s.put("global", JSONObject(value.preferences.global.json()))
+        s.optJSONObject("pending")?.remove(value.account)
         s.put("blocked", false)
         write(s); true
     }
@@ -79,6 +85,7 @@ class PushDeliveryStore internal constructor(private val file: File) {
         val leases = s.getJSONObject("leases")
         val account = preferences.account
         preferences.accountId?.let { id ->
+            if (account != null) s.optJSONObject("pending")?.remove(id)
             if (account?.enabled == false) leases.remove(id)
             else if (account != null) leases.optJSONObject(id)?.let { row ->
                 val saved = JSONObject(row.getString("preferences"))
@@ -88,10 +95,10 @@ class PushDeliveryStore internal constructor(private val file: File) {
         write(s)
     }
     private fun permittedLease(s: JSONObject, value: RemoteNotice, now: Long): Lease? {
-        if (!s.optBoolean("armed") || s.optBoolean("blocked", true) || now < s.optLong("written", now) - 60000 || value.expires <= now) return null
+        if (!s.optBoolean("armed") || now < s.optLong("written", now) - 60000 || value.expires <= now) return null
         val rows = s.getJSONObject("leases")
         val lease = rows.keys().asSequence().mapNotNull { decodeLease(it, rows.getJSONObject(it)) }.firstOrNull { it.registration == value.registration } ?: return null
-        if (lease.expires <= now || !value.route.value.startsWith(lease.installation)) return null
+        if (blocked(s, lease.account) || lease.expires <= now || !value.route.value.startsWith(lease.installation)) return null
         val global = runCatching { parseNoticeGlobal(Json.parseToJsonElement(s.getJSONObject("global").toString()).jsonObject) }.getOrNull() ?: return null
         val allowed = global.enabled && global.pausedUntil?.let { it > now.toULong() } != true &&
             (global.quiet?.until(Instant.ofEpochMilli(now)) == null || value.category == "security" && global.securityException) &&

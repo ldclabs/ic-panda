@@ -475,6 +475,20 @@ final class NotificationTests: XCTestCase {
     }
 
     @MainActor
+    func testImmediateLockCanDeliverWithheldPushAfterClearingSession() async {
+        let engine = await StubEmailSyncEngine.make(account: "040g2081040g2081040g")
+        let model = SessionModel()
+        model.lifecycle = .background
+        let group = String(repeating: "a", count: 64)
+        model.notifications.withhold(group)
+        await model.notifications.deliverInBackground(model, engine: engine)
+        await model.notifications.deliverInBackground(model, engine: engine)
+        let batches = await engine.backgroundGroups()
+        XCTAssertEqual(batches, [[group], []])
+        XCTAssertNil(model.session)
+    }
+
+    @MainActor
     func testNotificationRefreshWithPendingEmailUpdatesMessagesAndAppBadgeWithoutOpeningEmail() async throws {
         let account = "040g2081040g2081040g"
         let engine = await StubEmailSyncEngine.make(account: account)
@@ -526,6 +540,8 @@ private final class StubEmailSyncEngine: MobileEngine, @unchecked Sendable {
         var mailPasses: [Bool] = []
         func recordPass(_ automatic: Bool) { mailPasses.append(automatic) }
         var refreshCount = 0
+        var backgroundGroups: [[String]] = []
+        func recordBackground(_ groups: [String]) { backgroundGroups.append(groups) }
         var holdNext = false
         var heldContinuation: CheckedContinuation<Void, Never>?
         func configure(account: String) { self.account = account }
@@ -554,6 +570,12 @@ private final class StubEmailSyncEngine: MobileEngine, @unchecked Sendable {
 
     func syncCalls() async -> Int { await state.counts().0 }
     func refreshCalls() async -> Int { await state.counts().1 }
+    func backgroundGroups() async -> [[String]] { await state.backgroundGroups }
+    override func controlGeneration() -> UInt64 { 1 }
+    override func scoped(generation: UInt64) throws -> MobileEngine {
+        guard generation == controlGeneration() else { throw MobileError.Failure(code: "LOCKED") }
+        return self
+    }
     func holdNextRefresh(_ value: Bool) async { await state.setHold(value) }
     func isRefreshHeld() async -> Bool { await state.isHeld() }
     func releaseHeldRefresh() async { await state.release() }
@@ -577,7 +599,8 @@ private final class StubEmailSyncEngine: MobileEngine, @unchecked Sendable {
     }
 
     override func notificationNext(context: NotificationPresentationContext) async throws -> ObjectSnapshot {
-        ObjectSnapshot(generation: 1, json: #"{"plans":[],"remove":[],"next_due":null}"#)
+        if !context.foreground { await state.recordBackground(context.withheld) }
+        return ObjectSnapshot(generation: 1, json: #"{"plans":[],"remove":[],"next_due":null}"#)
     }
 
     func mailPasses() async -> [Bool] { await state.mailPasses }

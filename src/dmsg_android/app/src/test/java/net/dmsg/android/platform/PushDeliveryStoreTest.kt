@@ -7,6 +7,7 @@ import kotlinx.serialization.json.Json
 import net.dmsg.android.core.*
 import org.junit.Assert.*
 import org.junit.Test
+import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -108,8 +109,15 @@ class PushDeliveryStoreTest {
             val now = System.currentTimeMillis()
             assertTrue(store.put(PushDeliveryStore.Lease(account, installation, registration, 1uL, now + 3_600_000L, tokenHash, prefs), prefsJson, store.sequence()))
 
+            // An upgrade may find a lease predating the last offline edit.
+            val file = File(dir, "push-delivery-v1.json")
+            file.writeText(JSONObject(file.readText()).put("pending", JSONObject().put(account, true)).toString())
+            assertTrue(store.blocked(account))
+            assertFalse(store.permitted(notice(eventHex(6), now), now))
+
             // The service has not seen this revision; the conversation still arrives, now with sound.
             store.edit(prefs.copy(account = saved.copy(revision = 2u, categories = saved.categories + ("message" to NoticeCategory(true, true)) + ("action" to NoticeCategory(false, false)))))
+            assertFalse(store.blocked(account))
             var sound: Boolean? = null
             assertTrue(store.deliver(notice(eventHex(7), now), now) { audible, _ -> sound = audible })
             assertEquals(true, sound)

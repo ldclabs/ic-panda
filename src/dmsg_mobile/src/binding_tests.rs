@@ -325,8 +325,11 @@ async fn notification_preferences_flags_v1_upgrade_and_refresh_reports_email_pen
     .unwrap();
     assert_eq!(preferences["registration_required"], true);
 
+    // A recent check by the previous workspace must not delay this one's first check.
+    engine.plan_checked.store(now - 1, Ordering::Relaxed);
     let refreshed: serde_json::Value =
         serde_json::from_str(&engine.notification_refresh().await.unwrap().json).unwrap();
+    assert!(engine.plan_checked.load(Ordering::Relaxed) >= now);
     assert_eq!(refreshed["email_pending"], true);
 
     engine.shutdown().await.unwrap();
@@ -458,6 +461,55 @@ async fn notification_next_removes_resolved_remote_groups_and_keeps_unread_ones(
     assert_eq!(after_read["remote_remove_before"][&email_remote_id], now);
     assert_eq!(after_read["remote_remove_before"][&message_summary_id], now);
 
+    engine.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn notification_withheld_before_immediate_lock_uses_the_locked_generation() {
+    use dmsg_client::notifications as notice;
+    let (engine, _dir, _) = fixture("http://127.0.0.1:9").await;
+    let group = engine
+        .host
+        .with(|c| {
+            let now = dmsg_client::now_ms();
+            let path = c.notification_runtime_path();
+            let mut runtime = notice::Runtime::load(&path, now)?;
+            runtime.settings.enabled = true;
+            runtime.save(&path)?;
+            let account = testing::account().id;
+            c.with_notification_store(&account, |store| {
+                let mut settings = notice::settings(store)?;
+                settings.enabled = true;
+                notice::configure(store, settings.revision, settings)?;
+                let mut item = notice::Item::new(
+                    account.to_string(),
+                    notice::Target::Channel("ab".repeat(32)),
+                    1,
+                    now,
+                );
+                item.unread = Some(1);
+                let group = notice::group_id(&runtime.installation, item.category(), &item.group);
+                notice::upsert(store, item)?;
+                Ok(group)
+            })
+        })
+        .await
+        .unwrap();
+    engine.lock_now();
+    assert!(engine.notification_preferences(None).await.is_err());
+    let locked = engine.scoped(engine.control_generation()).unwrap();
+    locked.notification_preferences(None).await.unwrap();
+    let context = NotificationPresentationContext {
+        allowed: true,
+        foreground: false,
+        quiet_until: None,
+        active_target_json: None,
+        withheld: vec![group.clone()],
+    };
+    let snapshot = locked.notification_next(context).await.unwrap();
+    let batch: serde_json::Value = serde_json::from_str(&snapshot.json).unwrap();
+    assert_eq!(batch["plans"][0]["system_id"], group);
+    assert_eq!(locked.session_state().await.unwrap().state, "locked");
     engine.shutdown().await.unwrap();
 }
 

@@ -616,6 +616,7 @@ final class SessionModel {
         }
         if immediateBackgroundLock {
             let engine = engine
+            let notify = !localAccount && !uiTesting
             // The native lock takes ownership of the final email input before scene teardown.
             let checkpoint: DraftLock?
             if let mailDraft, let account, let device = session?.deviceId {
@@ -626,17 +627,17 @@ final class SessionModel {
             if let checkpoint {
                 closing = startClosingTask(name: "dMsg immediate lock") { [weak self] in
                     do { try await checkpoint.finish() } catch { self?.reportBackground(error) }
-                    if let self, let engine { await self.notifications.deliverInBackground(self, engine: engine) }
+                    if notify, let self, let engine { await self.notifications.deliverInBackground(self, engine: engine) }
                 }
             } else if let account, mailDraft != nil || !messageDrafts.isEmpty || feedbackDraft != nil || !vaultDrafts.isEmpty {
                 closing = startClosingTask(name: "dMsg lock with drafts", onExpire: { engine?.lockNow() }) { [weak self] in
                     do { _ = try await engine?.lockWithDrafts(account: account, drafts: messageDrafts, letters: [], feedback: feedbackDraft, vault: vaultDrafts, email: mailDraft) }
                     catch { engine?.lockNow() }
-                    if let self, let engine { await self.notifications.deliverInBackground(self, engine: engine) }
+                    if notify, let self, let engine { await self.notifications.deliverInBackground(self, engine: engine) }
                 }
             } else {
                 engine?.lockNow()
-                if let engine, !localAccount, !uiTesting {
+                if notify, let engine {
                     closing = startClosingTask(name: "dMsg background notices") { [weak self] in
                         if let self { await self.notifications.deliverInBackground(self, engine: engine) }
                     }

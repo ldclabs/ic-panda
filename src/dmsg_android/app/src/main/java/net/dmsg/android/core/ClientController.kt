@@ -390,8 +390,14 @@ class ClientController internal constructor(private val application: Application
                 lock(false)
                 val current = engine
                 if (current != null && sessions.snapshot?.accountKind != "local") {
+                    // Both lockNow and beginDraftLock invalidate all earlier handles.
+                    val generation = current.controlGeneration()
                     backgroundFinish = scope.launch(Dispatchers.IO) {
-                        runCatching { withTimeout(2000) { notices.deliverBackgroundLocal(current) } }
+                        runCatching {
+                            current.scoped(generation).use { locked ->
+                                withTimeout(2000) { notices.deliverBackgroundLocal(locked) }
+                            }
+                        }
                     }
                 }
                 mutable.update { it.copy(concealed = true, epoch = epoch) }

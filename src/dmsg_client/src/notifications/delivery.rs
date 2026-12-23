@@ -113,9 +113,11 @@ pub fn next(
             .iter()
             .filter(|covered| {
                 enabled
-                    && by_id
-                        .get(covered.id.as_str())
-                        .is_some_and(|item| justifies(item, covered, shown, &settings, context))
+                    && by_id.get(covered.id.as_str()).is_some_and(|item| {
+                        // Older clients grouped sync tasks with approvals.
+                        item.category() == delivery.category
+                            && justifies(item, covered, shown, &settings, context)
+                    })
             })
             .map(|covered| covered.id.clone())
             .collect();

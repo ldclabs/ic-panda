@@ -937,6 +937,39 @@ fn notifications_runtime_of_a_later_version_keeps_settings_and_revocations() {
 }
 
 #[test]
+fn notifications_old_task_delivery_cannot_retry_as_an_approval() {
+    let dir = crate::testing::TempDir::new();
+    let store = Store::open(&dir.path("workspace.sqlite")).unwrap();
+    configure(&store, 0, enabled_settings()).unwrap();
+    let mut runtime = enabled_runtime();
+    let task = Item::new(
+        "00000000000000000000".into(),
+        Target::Task("conflicts:1".into()),
+        1,
+        1_000,
+    );
+    upsert(&store, task.clone()).unwrap();
+    let mut old = next(&store, &mut runtime, &bg_context(4_000), |_| Ok(()))
+        .unwrap()
+        .plans
+        .remove(0);
+    store.delete_notification_delivery(&old.system_id).unwrap();
+    old.category = Category::Action;
+    old.system_id = group_id(&task.account, old.category, &task.group);
+    store.set_notification_delivery(&old).unwrap();
+    let mut settings = enabled_settings();
+    settings
+        .categories
+        .get_mut(&Category::Service)
+        .unwrap()
+        .enabled = false;
+    configure(&store, 1, settings).unwrap();
+    let batch = next(&store, &mut runtime, &bg_context(9_000), |_| Ok(())).unwrap();
+    assert_eq!(batch.remove, [old.system_id]);
+    assert!(batch.plans.is_empty());
+}
+
+#[test]
 fn notifications_snooze_taken_back_does_not_alert_again() {
     let dir = crate::testing::TempDir::new();
     let store = Store::open(&dir.path("workspace.sqlite")).unwrap();
