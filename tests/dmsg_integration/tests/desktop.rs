@@ -30,7 +30,7 @@ mod wallet_handle_preflight;
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use candid::Principal;
 use dmsg_protocol::{canonical, login::decode_request};
-use dmsg_types::login::{LoginCallback, LoginResult};
+use dmsg_types::login::{LoginCallback, LoginError, LoginErrorCode, LoginResult};
 use ic_agent::Identity;
 use ic_agent::identity::{BasicIdentity, Delegation};
 use serde_json::{Value, json};
@@ -147,6 +147,14 @@ impl Desktop {
             let status = self.run(&["status"]);
             (status["syncing"] == false && status["last_sync"]["at"].is_number()).then_some(())
         });
+    }
+
+    /// Sync until nothing written here waits. A pass also sends the records
+    /// dMsg keeps for itself, such as the mailbox key, so it is not asked how
+    /// many it sent.
+    fn sync_all(&self) {
+        let report = self.run(&["sync"]);
+        assert_eq!(report["pending"], 0, "{report}");
     }
 
     fn run_with(&self, args: &[&str], stdin: Option<&str>) -> Value {
@@ -1760,7 +1768,8 @@ fn two_desktop_devices_share_an_account() {
     );
     assert_eq!(a.run(&["status"])["state"], "logged_out");
 
-    // A callback with a foreign Origin closes the login.
+    // Another site's callback is refused and cannot end the login; the login
+    // page's own cancellation does.
     let (mut child, _, url) = a.start_login();
     let request = decode_request(
         &URL_SAFE_NO_PAD
@@ -1776,6 +1785,19 @@ fn two_desktop_devices_share_an_account() {
         .send()
         .unwrap();
     assert_eq!(refused.status(), 403);
+    assert_eq!(http.get(&request.next_url).send().unwrap().status(), 200);
+    let cancelled = http
+        .post(&request.next_url)
+        .header("origin", format!("http://127.0.0.1:{}", a.port()))
+        .header("content-type", "application/cbor")
+        .body(canonical(&LoginCallback::Error(LoginError {
+            v: 1,
+            state: request.state,
+            error: LoginErrorCode::UserCancelled,
+        })))
+        .send()
+        .unwrap();
+    assert_eq!(cancelled.status(), 400);
     assert_eq!(http.get(&request.next_url).send().unwrap().status(), 404);
     assert!(!child.wait().unwrap().success());
 
@@ -1789,6 +1811,7 @@ fn two_desktop_devices_share_an_account() {
     let created = a.run(&["account", "create"]);
     let account = created["account"].as_str().unwrap().to_string();
     assert_eq!(created["root_generation"], 1);
+    a.wait_for_initial_sync();
     let entry = a.run_with(
         &[
             "vault",
@@ -1804,8 +1827,10 @@ fn two_desktop_devices_share_an_account() {
     let item = entry["id"].as_str().unwrap().to_string();
     assert_eq!(field(&entry, "secret"), "********");
     assert_eq!(a.run(&["status"])["pending_sync"], 1);
-    assert_eq!(a.run(&["sync"])["sent"], 1);
+    a.sync_all();
     assert_eq!(a.run(&["status"])["pending_sync"], 0);
+    // The root has moved to post-quantum keys by now; pairing adds one more.
+    let generation = a.run(&["status"])["root_generation"].as_u64().unwrap() + 1;
 
     // An item written before the next root rotation is resealed for it.
     let pending = a.run(&["vault", "add", "--title", "gamma"]);
@@ -1823,12 +1848,8 @@ fn two_desktop_devices_share_an_account() {
         "INVALID_INPUT"
     );
     assert_eq!(a.approve_pairing(http, &request)["state"], "done");
-    assert_eq!(a.run(&["status"])["root_generation"], 2);
-    let sent = a.run(&["sync"]);
-    assert_eq!(
-        (sent["sent"].as_u64(), sent["pending"].as_u64()),
-        (Some(1), Some(0))
-    );
+    assert_eq!(a.run(&["status"])["root_generation"], generation);
+    a.sync_all();
     assert_eq!(
         a.run(&["vault", "show", pending["id"].as_str().unwrap()])["item"]["title"],
         "gamma"
@@ -1838,9 +1859,10 @@ fn two_desktop_devices_share_an_account() {
     let status = b.run(&["unlock"]);
     assert_eq!(status["state"], "unlocked");
     assert_eq!(status["account"], account.as_str());
-    assert_eq!(status["root_generation"], 2);
+    assert_eq!(status["root_generation"], generation);
     assert!(status["last_sync"]["error"].is_null());
-    assert_eq!(b.run(&["sync"])["revisions"], 2);
+    b.sync_all();
+    assert_eq!(titles(b).len(), 2);
     let shown = b.run(&["vault", "show", &item, "--reveal"]);
     assert_eq!(shown["item"]["title"], "alpha");
     assert_eq!(shown["item"]["notes"], "hello from A");
@@ -1850,7 +1872,7 @@ fn two_desktop_devices_share_an_account() {
 
     // B writes under the new root; A reads it after its own sync.
     let reply = b.run(&["vault", "add", "--title", "beta", "--notes", "hello from B"]);
-    assert_eq!(b.run(&["sync"])["sent"], 1);
+    b.sync_all();
     a.run(&["sync"]);
     let listed = titles(a);
     assert_eq!(listed.len(), 3);
@@ -2158,6 +2180,11 @@ fn desktop_login_recovery_restores_cloud_content() {
     eventually(60, || {
         (a.run(&["files", "show", file])["file"]["status"] == "backed_up").then_some(())
     });
+    // The first sync enrolls post-quantum keys and moves the root to them.
+    a.wait_for_initial_sync();
+    let previous = a.run(&["account", "show"])["root_generation"]
+        .as_u64()
+        .unwrap();
     assert_eq!(a.run(&["stop"])["stopped"], true);
     assert_eq!(b.login(http, 41).unwrap()["state"], "pairing_required");
     let device = b.run(&["status"])["device_id"]
@@ -2189,8 +2216,9 @@ fn desktop_login_recovery_restores_cloud_content() {
     assert_eq!(b.run(&["status"])["device_id"], device);
     b.run(&["sync"]);
     assert!(titles(b).contains(&"cloud-kept".to_string()));
+    // Recovery makes one root of its own, which the replaced device cannot open.
     let state = b.run(&["account", "show"]);
-    assert_eq!(state["root_generation"], 2);
+    assert_eq!(state["root_generation"], previous + 1);
     let backups = b.run(&["files", "cloud", "ls", "--refresh"]);
     let upload = backups[0]["upload_id"].as_str().unwrap();
     b.run(&["files", "cloud", "get", upload]);
@@ -2605,15 +2633,7 @@ fn desktop_moved_copy_succession() {
     let (c, _) = env.desktop("c");
     let (a, b, c) = (&env.a, &env.b, &c);
     // A Free account at its limit of two devices; B keeps a file.
-    assert_eq!(a.login(&http, 41).unwrap()["state"], "no_account");
-    let account = a.run(&["account", "create"])["account"]
-        .as_str()
-        .unwrap()
-        .to_string();
-    assert_eq!(b.login(&http, 41).unwrap()["state"], "pairing_required");
-    let request = b.run(&["device", "pair-request"]);
-    assert_eq!(a.approve_pairing(&http, &request)["state"], "done");
-    assert_eq!(b.run(&["unlock"])["state"], "unlocked");
+    let account = env.pair();
     let old = b.run(&["status"])["device_id"]
         .as_str()
         .unwrap()
@@ -11288,19 +11308,19 @@ fn desktop_recovery_is_opt_in_and_policy_changes_rotate_the_root() {
     assert_eq!(recovery["enabled"], true);
     assert_eq!(recovery["recovery_delay_ms"], 2 * dmsg_types::DAY);
     let request = a.run(&["account", "recovery", "off", "--days", "2"]);
-    // The policy commits, then every safe read of the new root's upload status
-    // fails. This normally returns NETWORK_UNAVAILABLE, not EXECUTION_UNKNOWN:
-    // the committed policy must nevertheless keep its approval reconcilable.
-    let relay_proxy = env.relay_proxy.as_ref().unwrap();
-    // Upload status refreshes authentication once after the three read attempts.
-    for _ in 0..6 {
-        relay_proxy.lose_next("GET", "/uploads/");
+    // The policy commits, then the read its new root starts with fails. This
+    // normally returns NETWORK_UNAVAILABLE, not EXECUTION_UNKNOWN: the
+    // committed policy must nevertheless keep its approval reconcilable.
+    let ic_proxy = env.ic_proxy.as_ref().unwrap();
+    // Exhaust the query transport's three attempts.
+    for _ in 0..3 {
+        ic_proxy.lose_next("IC_QUERY", "get_account_pq");
     }
     assert_eq!(
         a.decide(http, &request, true).unwrap_err(),
         "EXECUTION_UNKNOWN"
     );
-    assert_eq!(relay_proxy.pending(), 0);
+    assert_eq!(ic_proxy.pending(), 0);
     a.rpc(http, "approval/reconcile", Value::Null).unwrap();
     assert_eq!(approval_state(a, &request), "done");
     let security = a.run(&["account", "security"]);
