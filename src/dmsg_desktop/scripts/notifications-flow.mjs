@@ -342,6 +342,48 @@ export async function notificationsFlow({ app, main, shots, methods, requests, e
   assert.ok(calls.filter((call) => call.method === 'notifications/settings_set' && call.params.scope === 'account').every((call) => call.params.account === account))
   await main.getByTestId('notifications-account-section').scrollIntoViewIfNeeded()
   await main.screenshot({ path: join(shots, 'notifications-account-en-light.png') })
+  // Leaving right after a change still saves it, once, and forgets the draft: a newer
+  // choice made elsewhere is what the page shows when it opens again.
+  const writeCount = () => calls.filter((call) => call.method === 'notifications/settings_set').length
+  const staleReads = []
+  const watchConsole = (message) => { if (message.text().includes('derived_inert')) staleReads.push(message.text()) }
+  main.on('console', watchConsole)
+  const leave = async () => {
+    await route('/settings/general')
+    await main.getByTestId('notification-settings').waitFor({ state: 'detached' })
+  }
+  const reopen = async () => {
+    await route('/settings/notifications')
+    await waitFor(async () => await agentControls.count() === agents.length)
+  }
+  let written = writeCount()
+  await main.getByTestId('notifications-pause').click()
+  await leave()
+  await waitFor(() => model.methods['notifications/settings']().global.paused_until !== null)
+  await main.waitForTimeout(500)
+  assert.equal(writeCount(), written + 1, 'a change is saved once after leaving')
+  const left = model.methods['notifications/settings']().global
+  save({ scope: 'installation', expected_revision: left.revision, settings: { ...left, paused_until: null } })
+  written = writeCount()
+  await reopen()
+  await main.waitForTimeout(900)
+  assert.equal(model.methods['notifications/settings']().global.paused_until, null, 'an edit already saved must not undo a newer one')
+  assert.equal(writeCount(), written)
+  // A switch changed while a write is on its way is saved next, even after leaving.
+  const finishLastSave = hold('notifications/settings_set', (params) => params.scope === 'account')
+  await agentControls.first().click()
+  await waitFor(() => writeCount() === written + 1)
+  await agentControls.nth(2).click()
+  await leave()
+  await finishLastSave()
+  await waitFor(() => model.settings.get(account).agent_mail[agents[2].agent_id] === false)
+  await main.waitForTimeout(500)
+  assert.equal(model.settings.get(account).agent_mail[agents[0].agent_id], false)
+  assert.equal(writeCount(), written + 2)
+  main.off('console', watchConsole)
+  assert.equal(staleReads.length, 0, 'a save that ends after leaving reads current values')
+  await reopen()
+
   // A remote CAS conflict stays pending until an explicit Retry, then an ACK
   // clears the notice without another write.
   const readSettings = methods['notifications/settings']

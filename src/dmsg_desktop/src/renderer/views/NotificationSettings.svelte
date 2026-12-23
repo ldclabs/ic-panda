@@ -42,8 +42,11 @@
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const zones = [...new Set([zone, ...Intl.supportedValuesOf('timeZone')])].sort().map((value) => ({ value, label: value }))
   const times = Array.from({ length: 96 }, (_, index) => ({ value: String(index * 15), label: `${String(Math.floor(index / 4)).padStart(2, '0')}:${String(index % 4 * 15).padStart(2, '0')}` }))
-  const edits = $derived(JSON.stringify([global, account]))
-  const dirty = $derived(!!preferences && (JSON.stringify(global) !== JSON.stringify(preferences.global) || JSON.stringify(account) !== JSON.stringify(preferences.account)))
+  // A derived value stops updating once the page closes, and a save can end after that.
+  const readEdits = () => JSON.stringify([global, account])
+  const isDirty = () => !!preferences && readEdits() !== JSON.stringify([preferences.global, preferences.account])
+  const edits = $derived(readEdits())
+  const dirty = $derived(isDirty())
   const pending = $derived(!!preferences?.global_pending_sync || (!!account && account.revision > account.remote_revision))
   const conflict = $derived(!!preferences?.global_conflict || !!preferences?.account_conflict)
   const valid = (turn: number) => alive && generation === turn
@@ -168,7 +171,7 @@
 
   /** `linked` is the person's agreement to receive notifications for a second account here. */
   async function save({ linked = false, retry = false } = {}) {
-    if (!preferences || !global || saving || loading || invalidHours || (!dirty && !conflict)) return
+    if (!preferences || !global || saving || loading || invalidHours || (!isDirty() && !conflict)) return
     const turn = generation, id = accountId, key = draftKey
     const current = () => generation === turn
     saving = true
@@ -203,7 +206,7 @@
         preferences.account = result.settings
         account = clone(mergeNoticeEdits(sent, clone(account), result.settings))
       }
-      if (!dirty) rememberPlain(key, null)
+      if (!isDirty()) rememberPlain(key, null)
     } catch (cause) {
       failed = true
       if (!valid(turn)) return
@@ -221,7 +224,7 @@
         saving = false
         if (written && alive) void refreshSaved()
         // Flush any follow-up switch toggled while this write was in flight and the page closed.
-        else if (!alive && !failed && dirty && !linking && !invalidHours && edits !== unsaved) void save()
+        else if (!alive && !failed && isDirty() && !linking) void save()
       }
     }
   }
