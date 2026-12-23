@@ -92,9 +92,10 @@ internal data class WorkspaceFold(val bounds: Rect, val vertical: Boolean)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable internal fun DetailPane(content: @Composable () -> Unit) {
     val bar = remember { PageBar() }
-    Column(Modifier.fillMaxSize()) {
+    BarredPage(Modifier.fillMaxSize(), bar = {
         TopAppBar(title = { PageBarTitle(bar.title.orEmpty(), bar.subtitle, bar.leading) }, actions = { bar.actions?.invoke(this) },
             windowInsets = WindowInsets(0), colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.page))
-        CompositionLocalProvider(LocalPageBar provides bar) { Box(Modifier.weight(1f).fillMaxWidth()) { content() } }
+    }) {
+        CompositionLocalProvider(LocalPageBar provides bar, content = content)
     }
 }

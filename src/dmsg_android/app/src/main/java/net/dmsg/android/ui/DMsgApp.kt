@@ -182,7 +182,7 @@ import kotlinx.coroutines.launch
                             collapse != null -> Modifier.nestedScroll(collapse.nestedScrollConnection)
                             else -> Modifier
                         }
-                        Column(Modifier.fillMaxSize().then(pageModifier)) {
+                        BarredPage(Modifier.fillMaxSize().then(pageModifier), bar = {
                             if (bar) {
                                 val title: @Composable () -> Unit = {
                                     if (pageBar.title == null && conversation && !wide) {
@@ -218,13 +218,12 @@ import kotlinx.coroutines.launch
                                     if (notice.visuals.message != headerNotice) Snackbar(notice)
                                 }
                             }
+                        }) {
                             CompositionLocalProvider(
                                 LocalBrowseChrome provides BrowseChrome(if (bar) null else back, if (rootLike && !bar) activityButton else { {} }),
                                 LocalPageBar provides pageBar,
                                 LocalPageActive provides current,
-                            ) {
-                                Box(Modifier.weight(1f).fillMaxWidth()) { content(pageScopeList) }
-                            }
+                            ) { content(pageScopeList) }
                         }
                     }
                     FoldSafeWorkspace(fold, wide && (route in setOf("vault", "messages", "contacts", "email", "files") || navigation.workspace == Workspace.ACCOUNT)) {

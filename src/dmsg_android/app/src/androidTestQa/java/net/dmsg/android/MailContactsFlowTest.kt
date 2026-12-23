@@ -217,6 +217,7 @@ class MailContactsFlowTest {
         compose.onNodeWithTag("mail-to").assert(hasText("studio@example.test"))
         compose.onNodeWithContentDescription(str(R.string.text_close_6cf4a77)).performClick()
         compose.onNodeWithContentDescription(str(R.string.contacts_edit)).performClick()
+        compose.onNodeWithTag("contact-email").assertExists()
         capture("08-edit")
     }
 
@@ -504,6 +505,30 @@ class MailContactsFlowTest {
             compose.onNodeWithContentDescription(str(R.string.text_close_6cf4a77)).performClick()
             compose.runOnIdle { client.navigation.back() }
             assertEquals("sent", client.email.lastFolder)
+        } finally {
+            compose.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
+    }
+
+    @Test fun wideContactOpensItsEditorFromTheBar() {
+        prepare()
+        compose.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        try {
+            compose.waitUntil(15_000) { compose.activity.resources.configuration.screenWidthDp >= 840 }
+            route("contacts")
+            var saved: ContactEntry? = null
+            compose.runOnIdle {
+                client.contacts.upsert(null, null, ContactInput(nickname = "Leila Haddad",
+                    externalEmails = listOf(ContactExternalEmail("leila@example.test")))) { saved = it }
+            }
+            compose.waitUntil(15_000) { saved != null }
+            compose.runOnIdle { client.navigation.select(saved!!.id) }
+            compose.waitUntil(15_000) { client.contacts.detail.value()?.id == saved!!.id }
+            capture("11-wide-contact")
+            compose.onNodeWithContentDescription(str(R.string.contacts_edit)).assertIsDisplayed().performClick()
+            compose.runOnIdle { assertEquals(saved!!.id, client.contacts.editor.value?.entry?.id) }
+            compose.onNodeWithTag("contact-email").assertExists()
+            capture("12-wide-edit")
         } finally {
             compose.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }

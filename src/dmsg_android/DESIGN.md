@@ -222,7 +222,9 @@ targets and saves screenshots under the app's external files (`kit-gallery/`).
   that collapses as the page scrolls. Titles come from the route table in
   `DMsgApp.kt` unless the page declares its own with `ScreenBar`, which also
   adds the page's actions. On wide windows the detail pane (`DetailPane`) has
-  its own compact bar for them.
+  its own compact bar for them. Both frames lay the bar out with `BarredPage`,
+  which composes the page before its bar; a plain `Column` can leave the bar
+  with actions from before the page's data arrived.
 - **The activity bell** sits on workspace roots and the scopes beside them
   (Email, Cloud backups), never on sub-pages.
 - Email and Cloud backups use the scope chips to switch back to Channels

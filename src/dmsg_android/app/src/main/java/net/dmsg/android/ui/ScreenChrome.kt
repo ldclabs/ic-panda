@@ -1,12 +1,15 @@
 package net.dmsg.android.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.*
 import androidx.compose.ui.unit.dp
@@ -49,6 +52,24 @@ internal val LocalPageActive = staticCompositionLocalOf { true }
 }
 
 internal val LocalPageBar = staticCompositionLocalOf<PageBar?> { null }
+
+/**
+ * A [bar] above the [page] that declares it with [ScreenBar]. The page composes first. Compose drops
+ * a lambda's change when its reader was inserted earlier in the same pass, so a bar composed before
+ * the page kept its first actions if the page's data arrived in the frame that inserted them.
+ */
+@Composable internal fun BarredPage(modifier: Modifier = Modifier, bar: @Composable () -> Unit, page: @Composable () -> Unit) {
+    Layout(listOf({ Box { page() } }, { Column { bar() } }), modifier) { (pages, bars), constraints ->
+        val top = bars.single().measure(constraints.copy(minWidth = constraints.maxWidth, minHeight = 0))
+        val rest = constraints.maxHeight - top.height
+        val body = pages.single().measure(constraints.copy(minWidth = constraints.maxWidth, minHeight = rest, maxHeight = rest))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            // Placement order is focus and reading order, so the bar still comes before the page.
+            top.place(0, 0)
+            body.place(0, top.height)
+        }
+    }
+}
 
 /**
  * Declares the page's bar [title] and [actions] while the page is shown. Stable wrapper slots read
