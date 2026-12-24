@@ -1962,7 +1962,18 @@ impl Client {
         ensure(self.pending()?.is_none(), Error::Pending)?;
         let account = self.account()?.clone();
         let state = self.refresh(account.home, &account.id).await?;
-        self.mutate_with_state(&state, command, fixed).await
+        if fixed.is_some() {
+            return self.mutate_with_state(&state, command, fixed).await;
+        }
+        let done = self.mutate_with_state(&state, command.clone(), None).await;
+        // Another device changed the account since it was read, such as by
+        // adding its keys, and the home refused this change. Nothing here is
+        // bound to the version read, so sign it once more for the new one.
+        if !matches!(done, Err(Error::VersionConflict)) || self.pending()?.is_some() {
+            return done;
+        }
+        let state = self.refresh(account.home, &account.id).await?;
+        self.mutate_with_state(&state, command, None).await
     }
 
     /// Apply a device-approved mutation using freshly verified `state`.
@@ -2676,6 +2687,7 @@ pub async fn sync_device_pq_keys<H: Hold>(h: &H) -> Result<SyncPqOutcome> {
             let sig_digest = crate::pqc::pq_sig_key_digest(crate::pqc::MLDSA65_SUITE, &pq_sig_pub);
             let device_id = c.workspace.meta.device_id;
             let mut mirror_only = None;
+            let mut enrolled = false;
             if let Some(sec) = &c.security
                 && sec.snapshot.account_id == account.id
                 && sec.pq_commitments.get(&device_id).is_some_and(|entry| {
@@ -2685,6 +2697,7 @@ pub async fn sync_device_pq_keys<H: Hold>(h: &H) -> Result<SyncPqOutcome> {
                         && entry.sig_digest == Some(sig_digest)
                 })
             {
+                enrolled = true;
                 let maybe_upgrade = sec.snapshot.content_root_digest != c.pq_v4_vetkd_root
                     && can_upgrade_pq_root(sec, &device_id);
                 let now = now_ms();
@@ -2710,6 +2723,7 @@ pub async fn sync_device_pq_keys<H: Hold>(h: &H) -> Result<SyncPqOutcome> {
                 kem_digest,
                 sig_digest,
                 mirror_only,
+                enrolled,
             )))
         })
         .await?;
@@ -2723,6 +2737,7 @@ pub async fn sync_device_pq_keys<H: Hold>(h: &H) -> Result<SyncPqOutcome> {
         kem_digest,
         sig_digest,
         mirror_only,
+        enrolled,
     )) = prep
     else {
         return Ok(SyncPqOutcome::default());
@@ -2744,6 +2759,16 @@ pub async fn sync_device_pq_keys<H: Hold>(h: &H) -> Result<SyncPqOutcome> {
         return Ok(SyncPqOutcome::default());
     }
 
+    // From reading the account until the last key is in, nothing else signs
+    // with this device's sequence.
+    let alone = if enrolled {
+        None
+    } else {
+        match crate::enrollment::adding_keys(h).await? {
+            Some(alone) => Some(alone),
+            None => return Ok(SyncPqOutcome::default()),
+        }
+    };
     let mut state = read_account(&ic, account.home, &account.id).await?;
     h.with(|c| {
         ensure(c.session_generation == generation, Error::Locked)?;
@@ -2772,7 +2797,7 @@ pub async fn sync_device_pq_keys<H: Hold>(h: &H) -> Result<SyncPqOutcome> {
         .pq_commitments
         .get(&device_id)
         .is_some_and(|entry| entry.kem_suite == XWING_SUITE && entry.kem_digest == kem_digest);
-    if need_kem {
+    if need_kem && alone.is_some() {
         let mutation = h
             .with(|c| {
                 ensure(c.session_generation == generation, Error::Locked)?;
@@ -2831,7 +2856,7 @@ pub async fn sync_device_pq_keys<H: Hold>(h: &H) -> Result<SyncPqOutcome> {
             entry.sig_suite.as_deref() == Some(crate::pqc::MLDSA65_SUITE)
                 && entry.sig_digest == Some(sig_digest)
         });
-    if need_sig {
+    if need_sig && alone.is_some() {
         let mutation = h
             .with(|c| {
                 ensure(c.session_generation == generation, Error::Locked)?;
@@ -2896,6 +2921,7 @@ pub async fn sync_device_pq_keys<H: Hold>(h: &H) -> Result<SyncPqOutcome> {
         }
     }
 
+    drop(alone);
     mirror_device_pq_keys_hold(
         h,
         &account.id,
@@ -3139,15 +3165,27 @@ pub(crate) async fn refreshed<H: Hold>(h: &H) -> Result<AccountState> {
     let (ic, account) = h
         .with(|c| Ok((c.session()?.ic.clone(), c.account()?.clone())))
         .await?;
-    let state = read_account(&ic, account.home, &account.id).await?;
-    h.with(|c| {
-        c.observe(&account.id, &state.security)?;
-        c.observe_recovery_deadline(&state)?;
-        c.observe_hardware(&state.info);
-        Ok(())
-    })
-    .await?;
-    Ok(state)
+    let mut overtaken = false;
+    loop {
+        let state = read_account(&ic, account.home, &account.id).await?;
+        let kept = h
+            .with(|c| {
+                c.observe(&account.id, &state.security)?;
+                c.observe_recovery_deadline(&state)?;
+                c.observe_hardware(&state.info);
+                Ok(())
+            })
+            .await;
+        match kept {
+            // The account changed while the answer was on its way; read it
+            // once more after this device's own changes are done.
+            Err(Error::PolicyStale) if !overtaken => {
+                overtaken = true;
+                crate::enrollment::settled(h).await?;
+            }
+            kept => return kept.map(|()| state),
+        }
+    }
 }
 
 /// [`Client::refresh_security`] of the selected account, its user home
@@ -3158,9 +3196,18 @@ pub(crate) async fn refreshed<H: Hold>(h: &H) -> Result<AccountState> {
 pub(crate) async fn refreshed_security<H: Hold>(h: &H) -> Result<Security> {
     let account = h.with(|c| c.account().cloned()).await?;
     let ic = h.reader().await?;
-    let security = fetch_security(&ic, account.home, &account.id).await?;
-    h.with(|c| c.observe(&account.id, &security)).await?;
-    Ok(security)
+    let mut overtaken = false;
+    loop {
+        let security = fetch_security(&ic, account.home, &account.id).await?;
+        match h.with(|c| c.observe(&account.id, &security)).await {
+            // As in [`refreshed`].
+            Err(Error::PolicyStale) if !overtaken => {
+                overtaken = true;
+                crate::enrollment::settled(h).await?;
+            }
+            kept => return kept.map(|()| security),
+        }
+    }
 }
 
 #[cfg(test)]

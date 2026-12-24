@@ -1070,6 +1070,7 @@ pub(crate) async fn authorize<H: Hold>(
     action_digest: Hash,
 ) -> Result<(Hash, ApplicationApproval)> {
     h.ensure_login().await?;
+    let _signing = crate::enrollment::signing(h).await?;
     if job.approval.is_none() {
         let (app, _) = registrations(h).await?;
         let (actor, _) = identity(h).await?;

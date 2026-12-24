@@ -31,6 +31,7 @@ mod downloads;
 mod draft_checkpoint;
 pub mod drafts;
 pub mod email;
+pub mod enrollment;
 pub mod evidence;
 pub mod feedback;
 pub mod files;

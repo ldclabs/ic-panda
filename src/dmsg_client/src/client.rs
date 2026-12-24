@@ -696,6 +696,8 @@ pub struct Client {
     pub(crate) library_maintained_at: Option<u64>,
     /// When the library's unreferenced chunks were last collected.
     pub(crate) library_collected_at: Option<u64>,
+    /// Keeps key enrollment apart from what signs with the approval sequence.
+    pub(crate) enrollment: crate::enrollment::Enrollment,
     /// Accounts whose user home rejected PQ commands in this session so
     /// background enrollment does not retry on every sync pass.
     pub(crate) pq_unsupported: BTreeSet<(Principal, AccountId)>,
@@ -974,6 +976,12 @@ pub(crate) fn fresh(state: &Security, account: &AccountId) -> bool {
 }
 
 impl Client {
+    /// For a host that runs whole operations on the client: take
+    /// [`crate::enrollment::Enrollment::signing`] before the client.
+    pub fn enrollment(&self) -> crate::enrollment::Enrollment {
+        self.enrollment.clone()
+    }
+
     /// Installation-wide notification state path. Contains no credentials.
     pub fn notification_runtime_path(&self) -> PathBuf {
         self.dir.join("notification-runtime.json")
@@ -1135,6 +1143,7 @@ impl Client {
             read_only_previews: false,
             library_maintained_at: None,
             library_collected_at: None,
+            enrollment: Default::default(),
             pq_unsupported: BTreeSet::new(),
             pq_mirror_after: BTreeMap::new(),
             pending_pq_mirrors: BTreeMap::new(),

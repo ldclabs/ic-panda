@@ -70,6 +70,7 @@ impl Hosted {
 pub struct Host {
     queue: mpsc::Sender<Command>,
     client: Arc<Mutex<Hosted>>,
+    enrollment: crate::enrollment::Enrollment,
     locked: watch::Sender<Control>,
     generation: Arc<AtomicU64>,
     paused: Arc<AtomicBool>,
@@ -83,6 +84,7 @@ impl Host {
         let (locked, mut changes) = watch::channel(Control::default());
         let generation = Arc::new(AtomicU64::new(0));
         let (stopped_sender, stopped) = watch::channel(false);
+        let enrollment = client.enrollment();
         let client = Arc::new(Mutex::new(Hosted {
             client: Some(client),
             generation: 0,
@@ -131,6 +133,7 @@ impl Host {
         Self {
             queue,
             client,
+            enrollment,
             locked,
             generation,
             paused: Arc::new(AtomicBool::new(false)),
@@ -318,6 +321,27 @@ impl Host {
         generation: u64,
         work: impl for<'a> FnOnce(&'a mut Client) -> Work<'a, T> + Send + 'static,
     ) -> Result<T> {
+        // The work may sign for the account.
+        let signing = self.enrollment.signing().await;
+        self.run_holding(generation, signing, work).await
+    }
+
+    /// What keeps the device's own changes apart from approvals.
+    pub fn enrollment(&self) -> &crate::enrollment::Enrollment {
+        &self.enrollment
+    }
+
+    /// [`Self::run_at`] with what the caller took from [`Self::enrollment`].
+    /// The work keeps it, since it outlives a caller that stops waiting.
+    ///
+    /// # Errors
+    /// As [`Self::run_at`].
+    pub async fn run_holding<T: Send + 'static>(
+        &self,
+        generation: u64,
+        held: impl Send + 'static,
+        work: impl for<'a> FnOnce(&'a mut Client) -> Work<'a, T> + Send + 'static,
+    ) -> Result<T> {
         if generation != self.generation() || self.paused.load(Ordering::Acquire) {
             return Err(Error::Locked);
         }
@@ -327,6 +351,7 @@ impl Host {
                 generation,
                 job: Box::new(move |client| {
                     Box::pin(async move {
+                        let _held = held;
                         let value = tokio::select! {
                             biased;
                             _ = reply.closed() => return Err(Error::Locked),

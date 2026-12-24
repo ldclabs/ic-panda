@@ -225,7 +225,7 @@ signature_v4      = Ed25519(signer, digest("dmsg/root-bundle/4", body))
 
 已打开过较早一代根的设备只下载其后的根包，并核对链条封装的上一代根与本机持有的完全一致；新加入或恢复的设备读取完整链条。
 
-账户所在 home 支持 PQ 后，升级后的设备会自动登记其 X-Wing KEM 与 ML-DSA-65 签名公钥；待所有持有 `VaultUnlock` 的活跃设备都具备经认证的 X-Wing 公钥后，管理员设备会在同步时自动静默把内容根升级到 `dmsg-root-v4`（也可通过 `upgrade-pq-root` 手动触发）。
+账户所在 home 支持 PQ 后，升级后的设备会自动登记其 X-Wing KEM 与 ML-DSA-65 签名公钥；待所有持有 `VaultUnlock` 的活跃设备都具备经认证的 X-Wing 公钥后，管理员设备会在同步时自动静默把内容根升级到 `dmsg-root-v4`（也可通过 `upgrade-pq-root` 手动触发）。登记和自动升级都占用本机的批准序号，期间本机的批准会等它们做完；反过来，有批准在进行时它们等到下一次同步。
 
 ### 8.2 后量子恢复策略、`pq_lock` 与内容根重置
 

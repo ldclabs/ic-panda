@@ -3,6 +3,7 @@ use super::*;
 use crate::agent::PrincipalChange;
 use crate::approval::{Action, Ask, Request as ApprovalRequest, State as ApprovalState};
 use crate::approval_key::{HardwareProofAnswer, PreparedHardwareProof};
+use crate::enrollment::Signing;
 use crate::hold::Unlocked;
 use crate::security::AccountChange;
 use serde_json::Value;
@@ -159,6 +160,7 @@ pub struct PreparedAccountApproval {
     pending: HardwareAccountApproval,
     mutation: AccountMutation,
     hardware: Option<PreparedHardwareProof>,
+    signing: Signing,
 }
 
 /// Hardware result kept with the original request and mutation.
@@ -166,6 +168,8 @@ pub struct ProvedAccountApproval {
     pending: HardwareAccountApproval,
     mutation: AccountMutation,
     answer: Option<HardwareProofAnswer>,
+    /// Until the home answered.
+    _signing: Signing,
 }
 
 /// Exact possession message of a new local key, before replacement is constructed.
@@ -470,6 +474,7 @@ impl HardwareAccountApproval {
         } else {
             None
         };
+        let signing = crate::enrollment::signing(&h).await?;
         let state = read_account(&self.ic, self.account.home, &self.account.id).await?;
         let enrollment = if let Action::DevicePair {
             device,
@@ -530,6 +535,7 @@ impl HardwareAccountApproval {
                 pending: self,
                 mutation,
                 hardware,
+                signing,
             })
         })
         .await
@@ -551,6 +557,7 @@ impl PreparedAccountApproval {
             pending: self.pending,
             mutation: self.mutation,
             answer: self.hardware.map(PreparedHardwareProof::sign),
+            _signing: self.signing,
         }
     }
 }

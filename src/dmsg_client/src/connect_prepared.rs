@@ -2,6 +2,7 @@
 use super::*;
 use crate::account::AccountState;
 use crate::approval_key::{HardwareProofAnswer, PreparedHardwareProof};
+use crate::enrollment::Signing;
 use crate::workspace::AccountRef;
 use dmsg_types::user::HardwarePurpose;
 
@@ -61,6 +62,7 @@ pub struct PreparedConnect {
     pending: HardwareConnect,
     execution: Execution,
     hardware: PreparedHardwareProof,
+    signing: Signing,
 }
 
 /// The original execution and hardware answer; no alternate payload can be supplied.
@@ -68,6 +70,8 @@ pub struct ProvedConnect {
     pending: HardwareConnect,
     execution: Execution,
     answer: HardwareProofAnswer,
+    /// Until the home answered.
+    _signing: Signing,
 }
 
 impl Client {
@@ -204,6 +208,7 @@ impl HardwareConnect {
                 .await?;
             result?;
         }
+        let signing = crate::enrollment::signing(&h).await?;
         let state =
             crate::account::read_account(&self.ic, self.account.home, &self.account.id).await?;
         h.with(|c| {
@@ -280,6 +285,7 @@ impl HardwareConnect {
                 pending: self,
                 execution,
                 hardware,
+                signing,
             })
         })
         .await
@@ -298,6 +304,7 @@ impl PreparedConnect {
             pending: self.pending,
             execution: self.execution,
             answer: self.hardware.sign(),
+            _signing: self.signing,
         }
     }
 }

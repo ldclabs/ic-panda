@@ -227,7 +227,7 @@ In `RootBundle v4`, `pub_digest` is `digest("dmsg/pq-kem-key/1", (suite, pq_pub)
 
 A device that opened an earlier root downloads only the bundles after it and checks that the previous root they wrap is exactly the one it holds. A new or recovered device reads the whole chain.
 
-Upgraded devices automatically register their X-Wing KEM and ML-DSA-65 signing keys once the account home supports PQ. Once every active `VaultUnlock` device holds a certified X-Wing key, an administrator device silently upgrades the content root to `dmsg-root-v4` during sync (or on demand via `upgrade-pq-root`).
+Upgraded devices automatically register their X-Wing KEM and ML-DSA-65 signing keys once the account home supports PQ. Once every active `VaultUnlock` device holds a certified X-Wing key, an administrator device silently upgrades the content root to `dmsg-root-v4` during sync (or on demand via `upgrade-pq-root`). Registration and the automatic upgrade use the device's approval sequence, so approvals on that device wait until they are done, and both wait for the next sync while an approval is running.
 
 ### 8.2 Post-quantum recovery policy, `pq_lock` and content-root reset
 

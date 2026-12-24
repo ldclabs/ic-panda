@@ -92,11 +92,34 @@ impl ScopedHost {
         work: impl for<'a> FnOnce(&'a mut Client) -> Work<'a, T> + Send + 'static,
     ) -> Result<T> {
         ensure(stamp == self.stamp, Error::Locked)?;
+        // The work may sign for the account.
+        let signing = self.inner.enrollment().signing().await;
+        self.run_holding(signing, work).await
+    }
+
+    /// [`Self::run`] for a change of the account the device makes by itself,
+    /// so that nothing else signs meanwhile. `None` while something does; the
+    /// next sync tries again.
+    pub async fn run_alone<T: Send + 'static>(
+        &self,
+        work: impl for<'a> FnOnce(&'a mut Client) -> Work<'a, T> + Send + 'static,
+    ) -> Result<Option<T>> {
+        let Some(alone) = self.inner.enrollment().alone().await else {
+            return Ok(None);
+        };
+        self.run_holding(alone, work).await.map(Some)
+    }
+
+    async fn run_holding<T: Send + 'static>(
+        &self,
+        held: impl Send + 'static,
+        work: impl for<'a> FnOnce(&'a mut Client) -> Work<'a, T> + Send + 'static,
+    ) -> Result<T> {
         self.ensure_available()?;
         let gate = self.gate.clone();
         let result = self
             .inner
-            .run_at(self.stamp, move |client| {
+            .run_holding(self.stamp, held, move |client| {
                 Box::pin(async move {
                     ensure(gate.active.load(Ordering::Acquire) == 0, Error::Locked)?;
                     work(client).await

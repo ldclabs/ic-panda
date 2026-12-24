@@ -278,6 +278,7 @@ pub(crate) struct Daemon {
     pub(crate) ssh_error: std::sync::Mutex<Option<String>>,
     settings: Settings,
     client: Arc<Mutex<Client>>,
+    enrollment: dmsg_client::enrollment::Enrollment,
     login: std::sync::Mutex<LoginState>,
     activity: AtomicU64,
     /// Set while a stop decides; new requests and background passes wait it out.
@@ -863,6 +864,7 @@ impl Daemon {
             ssh_path: std::sync::Mutex::new(None),
             ssh_error: std::sync::Mutex::new(None),
             secret_mounts: Default::default(),
+            enrollment: client.enrollment(),
             client: Arc::new(Mutex::new(client)),
             login: std::sync::Mutex::new(LoginState::default()),
             activity: AtomicU64::new(now_ms()),
@@ -1093,6 +1095,11 @@ impl Daemon {
 
     pub(crate) fn client(&self) -> &Mutex<Client> {
         &self.client
+    }
+
+    /// What keeps a new device's key enrollment apart from approvals.
+    pub(crate) fn enrollment(&self) -> &dmsg_client::enrollment::Enrollment {
+        &self.enrollment
     }
 
     /// The client, to share with a task that outlives a call.

@@ -62,11 +62,33 @@ impl Daemon {
     /// Run `work` holding the client throughout, its network waits
     /// included: for what does not wait without it yet. Every other request
     /// waits meanwhile.
+    pub(crate) async fn under_lock<T>(
+        &self,
+        work: impl AsyncFnOnce(&mut Client) -> Result<T>,
+    ) -> Result<T> {
+        // The work may sign for the account.
+        let _signing = self.enrollment().signing().await;
+        self.holding_client(work).await
+    }
+
+    /// [`Self::under_lock`] for a change of the account the device makes by
+    /// itself, so that nothing else signs meanwhile. `None` while something
+    /// does; the next sync tries again.
+    pub(crate) async fn under_lock_alone<T>(
+        &self,
+        work: impl AsyncFnOnce(&mut Client) -> Result<T>,
+    ) -> Result<Option<T>> {
+        let Some(_alone) = self.enrollment().alone().await else {
+            return Ok(None);
+        };
+        self.holding_client(work).await.map(Some)
+    }
+
     #[expect(
         clippy::await_holding_invalid_type,
         reason = "the one way to wait on the network holding the client"
     )]
-    pub(crate) async fn under_lock<T>(
+    async fn holding_client<T>(
         &self,
         work: impl AsyncFnOnce(&mut Client) -> Result<T>,
     ) -> Result<T> {

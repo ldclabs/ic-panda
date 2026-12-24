@@ -291,7 +291,7 @@ impl MobileEngine {
                     .await?;
                     if value["pq_root_upgrade_ready"] == true {
                         let _ = h
-                            .run(|c| Box::pin(async { c.upgrade_pq_root_if_ready().await }))
+                            .run_alone(|c| Box::pin(async { c.upgrade_pq_root_if_ready().await }))
                             .await;
                     }
                     Ok(value)
@@ -424,7 +424,9 @@ impl MobileEngine {
                             .is_ok_and(|report| report["pq_root_upgrade_ready"] == true)
                         {
                             let _ = h
-                                .run(|c| Box::pin(async { c.upgrade_pq_root_if_ready().await }))
+                                .run_alone(|c| {
+                                    Box::pin(async { c.upgrade_pq_root_if_ready().await })
+                                })
                                 .await;
                         }
                         let moved = h.with(|c| position(c)).await? != before;

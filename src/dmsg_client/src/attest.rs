@@ -19,6 +19,7 @@ use crate::client::Client;
 use crate::codec::{b64, canonical, decode, unb64};
 use crate::content::MAX_OBJECT;
 use crate::crypto::sign;
+use crate::enrollment::Signing;
 use crate::hold::{Hold, Unlocked};
 use crate::now_ms;
 use candid::Principal;
@@ -106,6 +107,7 @@ pub struct PreparedAttestation {
     attestation: Attestation,
     account_version: u64,
     hardware: crate::approval_key::PreparedHardwareProof,
+    signing: Signing,
 }
 
 /// Hardware result bound to its original immutable attestation plan.
@@ -114,6 +116,8 @@ pub struct ProvedAttestation {
     attestation: Attestation,
     account_version: u64,
     answer: crate::approval_key::HardwareProofAnswer,
+    /// Until the home answered.
+    _signing: Signing,
 }
 
 impl HardwareAttestation {
@@ -135,6 +139,7 @@ impl HardwareAttestation {
             }
             None => None,
         };
+        let signing = crate::enrollment::signing(&h).await?;
         let read = self.run.read(file).await;
         h.with(|c| {
             let now = now_ms();
@@ -159,6 +164,7 @@ impl HardwareAttestation {
                 attestation,
                 account_version: state.info.account_version,
                 hardware,
+                signing,
             })
         })
         .await
@@ -179,6 +185,7 @@ impl PreparedAttestation {
             attestation: self.attestation,
             account_version: self.account_version,
             answer: self.hardware.sign(),
+            _signing: self.signing,
         }
     }
 }
@@ -303,6 +310,7 @@ impl AttestRun {
             None => None,
         };
         let _ = crate::account::sync_device_pq_keys(&h).await;
+        let _signing = crate::enrollment::signing(&h).await?;
         let mut read = self.read(file).await;
         // An account that protects attestations needs the approval key; ask
         // the person now, without the client, unless the decision brought

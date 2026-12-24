@@ -53,7 +53,8 @@ pub trait Hold: Sync {
     ///
     /// The account may change while the answer is on its way, such as when a
     /// sync adds this device's keys. An answer from before the change is no
-    /// longer accepted, so it is asked for once more.
+    /// longer accepted, so it is asked for once more, after this device's own
+    /// changes are done.
     fn warm(&self, warm: Warm) -> impl Future<Output = Result<Option<Security>>> + Send {
         async move {
             let mut overtaken = false;
@@ -63,7 +64,10 @@ pub trait Hold: Sync {
                 };
                 let warmed = Box::pin(warmup.run()).await?;
                 match self.with(|c| c.warmed(warmed)).await {
-                    Err(Error::PolicyStale) if !overtaken => overtaken = true,
+                    Err(Error::PolicyStale) if !overtaken => {
+                        overtaken = true;
+                        Box::pin(crate::enrollment::settled(self)).await?;
+                    }
                     kept => return kept,
                 }
             }
@@ -84,7 +88,13 @@ pub trait Hold: Sync {
         async move {
             let mut stale = false;
             loop {
-                let warm = if stale { Warm::RelayFresh } else { Warm::Relay };
+                let warm = if stale {
+                    // This device's own changes are done first, as in `warm`.
+                    Box::pin(crate::enrollment::settled(self)).await?;
+                    Warm::RelayFresh
+                } else {
+                    Warm::Relay
+                };
                 let step = self
                     .with(|c| {
                         if let Some(warmup) = c.warmup_for(Some(warm), false)? {

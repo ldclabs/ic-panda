@@ -2696,8 +2696,6 @@ fn desktop_moved_copy_succession() {
     let task = approval["succession"].as_str().unwrap().to_string();
     assert_eq!(c.decide(&http, &approval, true).unwrap()["state"], "done");
     assert_eq!(c.run(&["unlock"])["state"], "unlocked");
-    // Its first sync adds post-quantum keys, which use approval sequences too.
-    c.wait_for_initial_sync();
 
     // The library imports from the copy and settles the content step.
     let imported = c.run(&["device", "moved", "import", &id, "--succession", &task]);
@@ -6570,8 +6568,7 @@ fn desktop_commerce() {
     assert_eq!(plus["methods"], json!(["Cash", "Panda"]));
     assert_eq!(status["storage_available"], false);
 
-    // The first sync adds this device's keys, which takes an approval sequence.
-    a.wait_for_initial_sync();
+    // Approved while the first sync may still be adding this device's keys.
     // Cash on ckUSDC. The merchant's reply to opening the order is lost,
     // then the ledger's reply to the funding transfer: each retry reads the
     // service and resends the same bytes, and the wallet pays once.
@@ -6958,7 +6955,6 @@ fn desktop_commerce() {
         .unwrap();
     // The request came while this new device was still adding its keys.
     let shown = eventually(30, || web_request(&c, &http, &operation_id));
-    c.wait_for_initial_sync();
     let quoted = c
         .rpc(
             &http,
@@ -7131,9 +7127,6 @@ fn desktop_wallet() {
         .as_str()
         .unwrap()
         .to_string();
-    // The first sync adds keys, which changes the account under a read.
-    a.wait_for_initial_sync();
-    b.wait_for_initial_sync();
     // No WalletApprove: creation is refused before the payer sends ICP.
     let readiness = a
         .rpc(&http, "wallet/readiness", json!({"funding":true}))
@@ -11036,8 +11029,7 @@ fn desktop_file_request() {
     let pairing = b.run(&["device", "pair-request"]);
     assert_eq!(a.approve_pairing(http, &pairing)["state"], "done");
     assert_eq!(b.run(&["unlock"])["state"], "unlocked");
-    // Its keys change the account version that A's approval is bound to.
-    b.wait_for_initial_sync();
+    // B may still be adding its keys, which changes the account under A.
 
     // A free account can make no link.
     let create = ["files", "request", "create", "--title", "Signed documents"];

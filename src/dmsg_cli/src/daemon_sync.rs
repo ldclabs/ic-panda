@@ -263,10 +263,10 @@ impl Daemon {
             &result,
         );
         if result.as_ref().is_ok_and(|r| r.pq_root_upgrade_ready) {
-            // Serialize silent RootBundle v4 upgrade with other account mutations;
+            // Keep the silent RootBundle v4 upgrade apart from other account mutations;
             // runs at most once once every active VaultUnlock device has a PQ key.
             let _ = self
-                .under_lock(async |client| {
+                .under_lock_alone(async |client| {
                     if client.session_generation() != generation {
                         return Ok(None);
                     }
