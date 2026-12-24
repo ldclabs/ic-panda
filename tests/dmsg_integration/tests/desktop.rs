@@ -7131,6 +7131,9 @@ fn desktop_wallet() {
         .as_str()
         .unwrap()
         .to_string();
+    // The first sync adds keys, which changes the account under a read.
+    a.wait_for_initial_sync();
+    b.wait_for_initial_sync();
     // No WalletApprove: creation is refused before the payer sends ICP.
     let readiness = a
         .rpc(&http, "wallet/readiness", json!({"funding":true}))
@@ -11033,6 +11036,8 @@ fn desktop_file_request() {
     let pairing = b.run(&["device", "pair-request"]);
     assert_eq!(a.approve_pairing(http, &pairing)["state"], "done");
     assert_eq!(b.run(&["unlock"])["state"], "unlocked");
+    // Its keys change the account version that A's approval is bound to.
+    b.wait_for_initial_sync();
 
     // A free account can make no link.
     let create = ["files", "request", "create", "--title", "Signed documents"];
