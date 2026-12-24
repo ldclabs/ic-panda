@@ -66,7 +66,14 @@ turboshake = { opt-level = 2 }
 x-wing = { opt-level = 2 }
 x25519-dalek = { opt-level = 2 }
 
-# Keep the daemon's test unwind tables below Mach-O's 16 MiB compact-unwind limit.
+# Keep Mach-O unwind tables under the 16 MiB compact-unwind limit.
+# UniFFI also links the mobile dylib in dev builds. Tests inherit this setting.
+[profile.dev.package.dmsg_mobile]
+opt-level = 1
+
+[profile.test.package.dmsg_client]
+opt-level = 1
+
 [profile.test.package.dmsg_cli]
 opt-level = 1
 
