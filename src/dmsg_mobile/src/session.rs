@@ -93,7 +93,10 @@ impl ScopedHost {
     ) -> Result<T> {
         ensure(stamp == self.stamp, Error::Locked)?;
         // The work may sign for the account.
-        let signing = self.inner.enrollment().signing().await;
+        let signing = self
+            .inner
+            .while_current(stamp, self.inner.enrollment().signing())
+            .await?;
         self.run_holding(signing, work).await
     }
 

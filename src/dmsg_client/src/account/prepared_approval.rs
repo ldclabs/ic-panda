@@ -475,7 +475,7 @@ impl HardwareAccountApproval {
             None
         };
         let signing = crate::enrollment::signing(&h).await?;
-        let state = read_account(&self.ic, self.account.home, &self.account.id).await?;
+        let state = read_known_account(&h, &self.ic, self.account.home, &self.account.id).await?;
         let enrollment = if let Action::DevicePair {
             device,
             token,
@@ -613,7 +613,8 @@ impl ProvedAccountApproval {
                 })
                 .await;
         }
-        let state = read_account(
+        let state = read_known_account(
+            &h,
             &self.pending.ic,
             self.pending.account.home,
             &self.pending.account.id,

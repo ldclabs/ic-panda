@@ -67,7 +67,7 @@ impl Daemon {
         work: impl AsyncFnOnce(&mut Client) -> Result<T>,
     ) -> Result<T> {
         // The work may sign for the account.
-        let _signing = self.enrollment().signing().await;
+        let _signing = self.enrollment().signing().await?;
         self.holding_client(work).await
     }
 

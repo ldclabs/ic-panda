@@ -129,6 +129,34 @@ fn document_pending_reads_the_journal_and_excludes_other_account_operations() {
 }
 
 #[test]
+fn confirming_a_device_key_rules_out_the_old_sequence_before_the_next_read() {
+    let dir = crate::testing::TempDir::new();
+    let mut client = crate::testing::unlocked(&dir.0, false, None);
+    let state = crate::testing::account_state(&client);
+    let account = state.info.account_id;
+    client.observe(&account, &state.security).unwrap();
+    let command = AccountCommand::SetDevicePqKey {
+        device_id: client.workspace.meta.device_id,
+        suite: XWING_SUITE.into(),
+        public_key: client.ensure_local_pq_key().unwrap().to_vec().into(),
+    };
+    let mutation = client.prepare_mutation(&state, command, None).unwrap();
+    client.confirm_version(&mutation).unwrap();
+
+    let seen = client.seen(state.info.home_user, &account).unwrap();
+    let mut replica = state.security;
+    assert_eq!(replica.check_version(seen), Err(Error::PolicyStale));
+    replica.snapshot.account_version += 1;
+    replica
+        .devices
+        .get_mut(&mutation.approval.device_id)
+        .unwrap()
+        .next_sequence += 1;
+    assert_eq!(replica.check_version(seen), Ok(()));
+    assert!(client.pending().unwrap().is_none());
+}
+
+#[test]
 fn confirmed_root_mutation_keeps_its_version_floor_after_reopen() {
     let dir = crate::testing::TempDir::new();
     let mut client = crate::testing::unlocked(&dir.0, false, None);

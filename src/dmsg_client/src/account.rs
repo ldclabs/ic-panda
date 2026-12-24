@@ -1543,23 +1543,27 @@ impl Client {
             }))
     }
 
+    /// A confirmed update consumes this version even if the following query fails.
+    fn confirm_version(&self, mutation: &AccountMutation) -> Result<()> {
+        let key = observed_security_key(&mutation.account_id);
+        let mut floor: (u64, u64, u64) = self.workspace.store.meta(&key)?.unwrap_or_default();
+        let version = mutation
+            .expected_version
+            .checked_add(1)
+            .ok_or(Error::IntegrityFailed)?;
+        if version > floor.0 {
+            floor.0 = version;
+            self.workspace.store.set_meta(&key, &floor)?;
+        }
+        Ok(())
+    }
+
     fn save_journal(&self, journal: &Journal) -> Result<()> {
         let keys = self.keys()?;
         if let Request::Mutate(mutation) = &journal.request
             && journal.stage == Stage::Confirmed
         {
-            // Every confirmed mutation advances its signed version by one.
-            // Persist that floor before settling the journal, including on replay.
-            let key = observed_security_key(&mutation.account_id);
-            let mut floor: (u64, u64, u64) = self.workspace.store.meta(&key)?.unwrap_or_default();
-            let version = mutation
-                .expected_version
-                .checked_add(1)
-                .ok_or(Error::IntegrityFailed)?;
-            if version > floor.0 {
-                floor.0 = version;
-                self.workspace.store.set_meta(&key, &floor)?;
-            }
+            self.confirm_version(mutation)?;
         }
         self.workspace.put_private(keys, JOURNAL, journal)
     }
@@ -2657,6 +2661,46 @@ pub(crate) fn is_pq_root_upgrade_ready(state: &AccountState, device_id: &Hash) -
     }) && can_upgrade_pq_root(&state.security, device_id)
 }
 
+/// Key updates advance the device's approval sequence. Keep the confirmed
+/// version before querying, even if the replica still lags.
+async fn enroll_device_key<H: Hold>(
+    h: &H,
+    ic: &Ic,
+    account: &AccountRef,
+    generation: u64,
+    mutation: &AccountMutation,
+) -> Result<Option<AccountState>> {
+    let reply: Result<Result<OperationReceipt>> =
+        ic.update(account.home, "mutate_account", (mutation,)).await;
+    match reply {
+        Ok(Ok(receipt)) => {
+            ensure(receipt_matches(mutation, &receipt), Error::IntegrityFailed)?;
+            h.with(|c| {
+                ensure(c.session_generation == generation, Error::Locked)?;
+                c.confirm_version(mutation)
+            })
+            .await?;
+        }
+        Ok(Err(error)) | Err(error) if is_pq_unsupported_error(&error) => {
+            h.with(|c| {
+                ensure(c.session_generation == generation, Error::Locked)?;
+                c.pq_unsupported.insert((account.home, account.id));
+                Ok(())
+            })
+            .await?;
+            return Ok(None);
+        }
+        Ok(Err(error)) | Err(error) => return Err(error),
+    }
+    let state = read_known_account(h, ic, account.home, &account.id).await?;
+    h.with(|c| {
+        ensure(c.session_generation == generation, Error::Locked)?;
+        c.observe(&account.id, &state.security)
+    })
+    .await?;
+    Ok(Some(state))
+}
+
 /// Ensure this unlocked device's X-Wing KEM and ML-DSA-65 signing keys are
 /// registered under `pq/<account>`, waiting on the user home without holding
 /// the client lock.
@@ -2769,7 +2813,7 @@ pub async fn sync_device_pq_keys<H: Hold>(h: &H) -> Result<SyncPqOutcome> {
             None => return Ok(SyncPqOutcome::default()),
         }
     };
-    let mut state = read_account(&ic, account.home, &account.id).await?;
+    let mut state = read_known_account(h, &ic, account.home, &account.id).await?;
     h.with(|c| {
         ensure(c.session_generation == generation, Error::Locked)?;
         c.observe(&account.id, &state.security)?;
@@ -2819,33 +2863,12 @@ pub async fn sync_device_pq_keys<H: Hold>(h: &H) -> Result<SyncPqOutcome> {
         let Some(mutation) = mutation else {
             return Ok(outcome);
         };
-        let reply: Result<Result<OperationReceipt>> = ic
-            .update(account.home, "mutate_account", (&mutation,))
-            .await;
-        match reply {
-            Ok(Ok(_)) => {
-                outcome.registered_kem = true;
-                state = read_account(&ic, account.home, &account.id).await?;
-                h.with(|c| {
-                    ensure(c.session_generation == generation, Error::Locked)?;
-                    c.observe(&account.id, &state.security)?;
-                    Ok(())
-                })
-                .await?;
-            }
-            Ok(Err(error)) | Err(error) => {
-                if is_pq_unsupported_error(&error) {
-                    let _ = h
-                        .with(|c| {
-                            c.pq_unsupported.insert((account.home, account.id));
-                            Ok(())
-                        })
-                        .await;
-                    return Ok(SyncPqOutcome::default());
-                }
-                return Err(error);
-            }
-        }
+        let Some(updated) = enroll_device_key(h, &ic, &account, generation, &mutation).await?
+        else {
+            return Ok(outcome);
+        };
+        state = updated;
+        outcome.registered_kem = true;
     }
 
     let need_sig = !state
@@ -2892,33 +2915,12 @@ pub async fn sync_device_pq_keys<H: Hold>(h: &H) -> Result<SyncPqOutcome> {
         let Some(mutation) = mutation else {
             return Ok(outcome);
         };
-        let reply: Result<Result<OperationReceipt>> = ic
-            .update(account.home, "mutate_account", (&mutation,))
-            .await;
-        match reply {
-            Ok(Ok(_)) => {
-                outcome.registered_sig = true;
-                state = read_account(&ic, account.home, &account.id).await?;
-                h.with(|c| {
-                    ensure(c.session_generation == generation, Error::Locked)?;
-                    c.observe(&account.id, &state.security)?;
-                    Ok(())
-                })
-                .await?;
-            }
-            Ok(Err(error)) | Err(error) => {
-                if is_pq_unsupported_error(&error) {
-                    let _ = h
-                        .with(|c| {
-                            c.pq_unsupported.insert((account.home, account.id));
-                            Ok(())
-                        })
-                        .await;
-                    return Ok(outcome);
-                }
-                return Err(error);
-            }
-        }
+        let Some(updated) = enroll_device_key(h, &ic, &account, generation, &mutation).await?
+        else {
+            return Ok(outcome);
+        };
+        state = updated;
+        outcome.registered_sig = true;
     }
 
     drop(alone);
@@ -3115,7 +3117,18 @@ pub(crate) async fn read_account(
     read_account_checked(ic, home, account, Seen::default(), false).await
 }
 
-pub(crate) async fn read_account_checked(
+/// Wait for a replica that includes the updates already confirmed on this device.
+pub(crate) async fn read_known_account<H: Hold>(
+    h: &H,
+    ic: &Ic,
+    home: Principal,
+    account: &AccountId,
+) -> Result<AccountState> {
+    let seen = h.with(|c| c.seen(home, account)).await?;
+    read_account_checked(ic, home, account, seen, true).await
+}
+
+async fn read_account_checked(
     ic: &Ic,
     home: Principal,
     account: &AccountId,
@@ -3183,8 +3196,7 @@ pub(crate) async fn refreshed<H: Hold>(h: &H) -> Result<AccountState> {
         .await?;
     let mut overtaken = false;
     loop {
-        let seen = h.with(|c| c.seen(account.home, &account.id)).await?;
-        let state = read_account_checked(&ic, account.home, &account.id, seen, true).await?;
+        let state = read_known_account(h, &ic, account.home, &account.id).await?;
         let kept = h
             .with(|c| {
                 c.observe(&account.id, &state.security)?;

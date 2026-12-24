@@ -87,6 +87,7 @@ pub(crate) struct ImportJob {
     pub(crate) chunks: Vec<ChunkRef>,
     /// SHA-256 of each sealed chunk's plaintext.
     plain: Vec<String>,
+    /// When this import was started or last resumed.
     started_at: u64,
     #[serde(default)]
     receipt: Option<String>,
@@ -377,7 +378,12 @@ impl Client {
             )?;
         }
         let (job, resumed) = match self.import_job(folder, name, size, into.as_deref(), &origin)? {
-            Some(job) => (job, true),
+            Some(mut job) => {
+                // Maintenance can run between chunks, including while we
+                // recheck a prefix that was saved more than a month ago.
+                job.started_at = now_ms();
+                (job, true)
+            }
             None => (
                 ImportJob::new(size, name, folder, into, origin, now_ms()),
                 false,
@@ -1004,6 +1010,29 @@ fn directory_entries(path: &Path) -> Result<Vec<(std::path::PathBuf, bool)>> {
 #[cfg(test)]
 mod mobile_tests {
     use super::*;
+
+    #[test]
+    fn maintenance_keeps_the_chunks_of_a_resumed_import() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let old = now_ms() - RESUME_MS - DAY;
+        let job = ImportJob::new(1, "file", "root", None, Origin::Imported, old);
+        let mut first = c.import_open(job, false).unwrap();
+        c.import_part(&mut first, 0, b"x").unwrap();
+        drop(first);
+
+        let mut resumed = c
+            .import_start(1, "file", "root", None, Origin::Imported)
+            .unwrap();
+        assert!(resumed.resumed);
+        c.files_maintain(now_ms()).unwrap();
+        c.import_part(&mut resumed, 0, b"x").unwrap();
+        let done = c.import_finish(resumed, None).unwrap();
+        assert_eq!(
+            &*c.files_chunk(&done.file.id, &done.version, 0).unwrap(),
+            b"x"
+        );
+    }
 
     #[tokio::test]
     async fn completed_import_receipt_survives_a_lost_response() {

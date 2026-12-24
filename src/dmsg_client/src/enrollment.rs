@@ -8,11 +8,11 @@
 //! before would be refused or lost. So the device's own changes run alone and
 //! what signs waits for them. Approvals still run side by side.
 //!
-//! Every wait is bounded: a stalled enrollment delays the others once, and a
-//! long approval leaves the device's own changes to the next sync.
+//! A stalled enrollment lets the person retry the approval after a bounded
+//! wait. A long approval leaves the device's own changes to the next sync.
 
 use crate::hold::Hold;
-use dmsg_types::Result;
+use dmsg_types::{Error, Result};
 use futures_util::future::{Either, select};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -36,7 +36,7 @@ pub struct Enrollment {
 
 /// Held from reading the account until the home answered what was signed.
 pub struct Signing {
-    _shared: Option<OwnedRwLockReadGuard<()>>,
+    _shared: OwnedRwLockReadGuard<()>,
 }
 
 /// Nothing else signs with this device's sequence meanwhile.
@@ -58,14 +58,19 @@ impl Drop for AddingKeys {
 
 impl Enrollment {
     /// Wait for the device's own changes and keep the next ones away.
-    pub async fn signing(&self) -> Signing {
+    ///
+    /// # Errors
+    /// Returns `PolicyStale` if the account is still changing after the wait.
+    pub async fn signing(&self) -> Result<Signing> {
+        self.signing_with_timeout(SIGNING_WAIT).await
+    }
+
+    async fn signing_with_timeout(&self, wait: Duration) -> Result<Signing> {
         let read = Box::pin(self.signing.clone().read_owned());
-        let timeout = Box::pin(futures_timer::Delay::new(SIGNING_WAIT));
-        Signing {
-            _shared: match select(read, timeout).await {
-                Either::Left((guard, _)) => Some(guard),
-                Either::Right(_) => None,
-            },
+        let timeout = Box::pin(futures_timer::Delay::new(wait));
+        match select(read, timeout).await {
+            Either::Left((guard, _)) => Ok(Signing { _shared: guard }),
+            Either::Right(_) => Err(Error::PolicyStale),
         }
     }
 
@@ -89,7 +94,7 @@ impl Enrollment {
 /// [`Enrollment::signing`] of the client behind `h`.
 pub(crate) async fn signing<H: Hold>(h: &H) -> Result<Signing> {
     let enrollment = h.with(|c| Ok(c.enrollment.clone())).await?;
-    Ok(enrollment.signing().await)
+    enrollment.signing().await
 }
 
 /// The right to add this device's keys, as [`Enrollment::alone`].
@@ -128,15 +133,27 @@ mod tests {
         let mut signing = Box::pin(enrollment.signing());
         assert!(poll!(&mut signing).is_pending());
         drop(alone);
-        let first = signing.await;
-        assert!(first._shared.is_some());
+        let first = signing.await.unwrap();
 
         // An enrollment waiting now must not stop what the signer runs inside.
         let mut enroll = Box::pin(enrollment.alone());
         assert!(poll!(&mut enroll).is_pending());
-        let second = enrollment.signing().now_or_never().unwrap();
+        let second = enrollment.signing().now_or_never().unwrap().unwrap();
         drop((first, second));
         assert!(enroll.await.is_some());
+    }
+
+    #[tokio::test]
+    async fn a_timeout_never_allows_signing_beside_enrollment() {
+        let enrollment = Enrollment::default();
+        let alone = enrollment.alone().await.unwrap();
+        assert!(matches!(
+            enrollment.signing_with_timeout(Duration::ZERO).await,
+            Err(Error::PolicyStale)
+        ));
+        drop(alone);
+        let _signing = enrollment.signing().await.unwrap();
+        assert!(enrollment.signing.try_write().is_err());
     }
 
     #[tokio::test]
@@ -169,7 +186,7 @@ mod tests {
             &format!("http://{}", listener.local_addr().unwrap()),
         );
         login(&mut client, 11).await;
-        let signing = client.enrollment().signing().await;
+        let signing = client.enrollment().signing().await.unwrap();
         let h = client.hold();
         let mut enroll = Box::pin(crate::account::sync_device_pq_keys(&h));
         let mut asked = Box::pin(listener.accept());

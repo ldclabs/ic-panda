@@ -300,7 +300,7 @@ async fn completion_retry_retrieves_the_same_grant_without_registering_again() {
         "every retry checks the original hardware grant"
     );
     assert!(
-        session.retryable(&Error::AuthRequired),
+        session.retryable(&session.grant_error(Error::AuthRequired)),
         "a lost update reply keeps retrying through a consumed challenge on a lagging replica"
     );
     let mut foreign = response.clone();
@@ -319,7 +319,7 @@ async fn completion_retry_retrieves_the_same_grant_without_registering_again() {
 }
 
 #[test]
-fn retryable_only_retries_auth_required_after_confirmed_or_uncertain_login() {
+fn missing_grants_remain_retryable_after_confirmed_or_uncertain_login() {
     let dir = TempDir::new();
     let c = client(&dir, Arc::new(MemoryStorage::default()));
     let make = |action, submitted: Option<&PasskeyResponse>| {
@@ -353,12 +353,21 @@ fn retryable_only_retries_auth_required_after_confirmed_or_uncertain_login() {
     // First-attempt rejection must stop immediately; an interrupted/uncertain
     // submission or confirmed update keeps retrying for a lagging replica.
     let fresh = make(AuthAction::Login, None);
+    assert_eq!(fresh.grant_error(Error::AuthRequired), Error::AuthRequired);
     assert!(!fresh.retryable(&Error::AuthRequired));
     assert!(fresh.retryable(&Error::ExecutionUnknown));
 
-    let uncertain = make(AuthAction::Login, Some(&response));
-    assert!(uncertain.retryable(&Error::AuthRequired));
-    assert!(!uncertain.retryable(&Error::SessionLimitExceeded));
+    let mut session = make(AuthAction::Login, Some(&response));
+    for confirmed in [false, true] {
+        session.confirmed = confirmed;
+        session.uncertain = !confirmed;
+        let missing = session.grant_error(Error::AuthRequired);
+        assert_eq!(missing, Error::ExecutionUnknown);
+        assert!(session.retryable(&missing));
+        // A local signing key that no longer opens is a real login failure.
+        assert!(!session.retryable(&key_error(Error::IntegrityFailed)));
+        assert!(!session.retryable(&session.grant_error(Error::SessionLimitExceeded)));
+    }
 
     // Logout-all cannot be read back, so it never repeats.
     let logout = make(AuthAction::LogoutAll, Some(&response));

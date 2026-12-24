@@ -1508,6 +1508,21 @@ fn incremental_sync_wire_vectors_match() {
 }
 
 #[test]
+fn a_hint_catch_up_skipped_while_locked_does_not_block_the_resident_pass() {
+    let mut schedule = Schedule::new(0);
+    let connected = |now| Moment {
+        now,
+        hinted: true,
+        interval: dmsg_types::MINUTE,
+        ..Moment::default()
+    };
+    assert_eq!(schedule.due(&connected(1_000)), Due::No);
+    // The daemon cannot run Due::Now while locked, so it never calls started.
+    assert_eq!(schedule.due(&connected(7_000)), Due::Now);
+    assert_eq!(schedule.due(&connected(HINTED_SYNC_MS)), Due::Periodic);
+}
+
+#[test]
 fn the_schedule_waits_for_nothing_an_edit_needs_and_longer_when_nothing_moves() {
     const MINUTE: u64 = 60_000;
     let mut schedule = Schedule::new(1_000);

@@ -1405,7 +1405,7 @@ impl Schedule {
                 .hinted_at
                 .map(|connected| connected + HINTS_SETTLE_MS)
                 .is_some_and(|settled| self.passed_at < settled && at.now >= settled);
-        if at.requested || edited || retry || unheard {
+        if at.requested || edited || retry {
             return Due::Now;
         }
         let wait = if at.interval > 0 && at.hinted {
@@ -1417,6 +1417,10 @@ impl Schedule {
         let since = self.passed_at.max(at.last.map_or(0, |last| last.at));
         if wait > 0 && at.now >= since.saturating_add(wait) {
             Due::Periodic
+        } else if unheard {
+            // This catch-up needs an unlocked workspace. If it cannot run,
+            // the resident device must still get its regular periodic pass.
+            Due::Now
         } else {
             Due::No
         }

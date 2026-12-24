@@ -210,7 +210,8 @@ impl HardwareConnect {
         }
         let signing = crate::enrollment::signing(&h).await?;
         let state =
-            crate::account::read_account(&self.ic, self.account.home, &self.account.id).await?;
+            crate::account::read_known_account(&h, &self.ic, self.account.home, &self.account.id)
+                .await?;
         h.with(|c| {
             let now = now_ms();
             self.check(c, now)?;
@@ -335,7 +336,8 @@ impl ProvedConnect {
                 .await;
         }
         self.pending.admission(&h).await?;
-        let state = crate::account::read_account(
+        let state = crate::account::read_known_account(
+            &h,
             &self.pending.ic,
             self.pending.account.home,
             &self.pending.account.id,

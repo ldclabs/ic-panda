@@ -481,11 +481,18 @@ impl PasskeySession {
     /// be read back, so it never repeats.
     fn retryable(&self, error: &Error) -> bool {
         self.request.challenge.action != AuthAction::LogoutAll
-            && match error {
-                Error::ExecutionUnknown | Error::Unavailable(_) => true,
-                Error::AuthRequired => self.confirmed || self.uncertain,
-                _ => false,
-            }
+            && matches!(error, Error::ExecutionUnknown | Error::Unavailable(_))
+    }
+
+    /// A replica missing a just-issued grant, or a retry finding a consumed
+    /// challenge, cannot settle the login. Keep the original proof available
+    /// for manual retry even after the automatic attempts run out.
+    fn grant_error(&self, error: Error) -> Error {
+        if error == Error::AuthRequired && (self.confirmed || self.uncertain) {
+            Error::ExecutionUnknown
+        } else {
+            error
+        }
     }
 
     /// Retained attempts first retrieve the original grant; only an unconfirmed
@@ -511,7 +518,7 @@ impl PasskeySession {
                 // A lost request may never have reached the issuer. Reuse its
                 // exact proof and one-use challenge; never create another key.
                 Err(Error::AuthRequired) if !self.confirmed => None,
-                Err(error) => return Err(error),
+                Err(error) => return Err(self.grant_error(error)),
             }
         } else {
             None
@@ -623,14 +630,8 @@ impl PasskeySession {
             Some(grant) => Ok(grant),
             None => self.grant(&ic).await?,
         };
-        self.key.parent = Some(match (parent, rejection) {
-            (Ok(grant), _) => grant,
-            (Err(_), Some(error)) => return Err(error),
-            (Err(Error::AuthRequired), None) if !self.confirmed => {
-                return Err(Error::ExecutionUnknown);
-            }
-            (Err(error), None) => return Err(error),
-        });
+        self.key.parent =
+            Some(parent.map_err(|error| self.grant_error(rejection.unwrap_or(error)))?);
         self.confirmed = true;
         let delegated = self.key.derive(
             self.hardware.as_ref(),

@@ -322,7 +322,9 @@ impl Host {
         work: impl for<'a> FnOnce(&'a mut Client) -> Work<'a, T> + Send + 'static,
     ) -> Result<T> {
         // The work may sign for the account.
-        let signing = self.enrollment.signing().await;
+        let signing = self
+            .while_current(generation, self.enrollment.signing())
+            .await?;
         self.run_holding(generation, signing, work).await
     }
 

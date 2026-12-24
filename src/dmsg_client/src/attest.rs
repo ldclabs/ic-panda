@@ -140,7 +140,7 @@ impl HardwareAttestation {
             None => None,
         };
         let signing = crate::enrollment::signing(&h).await?;
-        let read = self.run.read(file).await;
+        let read = self.run.read(&h, file).await;
         h.with(|c| {
             let now = now_ms();
             c.attest_waiting(&self.run, now)?;
@@ -217,7 +217,8 @@ impl ProvedAttestation {
                 .await;
         }
         let state =
-            crate::account::read_account(&self.run.ic, self.run.home, &self.run.account).await?;
+            crate::account::read_known_account(&h, &self.run.ic, self.run.home, &self.run.account)
+                .await?;
         h.with(|c| {
             let now = now_ms();
             c.attest_waiting(&self.run, now)?;
@@ -310,8 +311,18 @@ impl AttestRun {
             None => None,
         };
         let _ = crate::account::sync_device_pq_keys(&h).await;
-        let _signing = crate::enrollment::signing(&h).await?;
-        let mut read = self.read(file).await;
+        let _signing = match crate::enrollment::signing(&h).await {
+            Ok(signing) => signing,
+            Err(error) => {
+                return h
+                    .with(|c| {
+                        c.running.remove(&self.request.id);
+                        c.finish_approval(&mut self.request, Err(error))
+                    })
+                    .await;
+            }
+        };
+        let mut read = self.read(&h, file).await;
         // An account that protects attestations needs the approval key; ask
         // the person now, without the client, unless the decision brought
         // the answer, then read the account again.
@@ -325,7 +336,8 @@ impl AttestRun {
                 Ok(answer) => {
                     self.authorized = Some(answer);
                     read.account =
-                        crate::account::read_account(&self.ic, self.home, &self.account).await;
+                        crate::account::read_known_account(&h, &self.ic, self.home, &self.account)
+                            .await;
                 }
                 Err(error) => read.account = Err(error),
             }
@@ -337,7 +349,7 @@ impl AttestRun {
 
     /// Independent product preflight and fresh account-state reads. A file
     /// has already been hashed, so a slow disk cannot age the account read.
-    async fn read(&self, file: Option<Result<Hash>>) -> RunRead {
+    async fn read<H: Hold>(&self, h: &H, file: Option<Result<Hash>>) -> RunRead {
         let inspect = async {
             match &self.subject {
                 Subject::Action(action) => Some(
@@ -355,7 +367,7 @@ impl AttestRun {
         };
         let (inspected, account) = futures_util::join!(
             inspect,
-            crate::account::read_account(&self.ic, self.home, &self.account)
+            crate::account::read_known_account(h, &self.ic, self.home, &self.account)
         );
         RunRead {
             file,
