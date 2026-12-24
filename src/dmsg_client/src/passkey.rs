@@ -278,6 +278,7 @@ pub struct PasskeySession {
     admission: Option<dmsg_types::user::AdmissionTicket>,
     submitted: Option<Hash>,
     confirmed: bool,
+    uncertain: bool,
     /// Exclusive callback deadline in milliseconds.
     pub deadline: u64,
 }
@@ -394,6 +395,7 @@ impl PasskeySession {
             admission,
             submitted: None,
             confirmed: false,
+            uncertain: false,
             issued,
             client_nonce,
             expected_credential: expected_credential.clone(),
@@ -481,7 +483,7 @@ impl PasskeySession {
         self.request.challenge.action != AuthAction::LogoutAll
             && match error {
                 Error::ExecutionUnknown | Error::Unavailable(_) => true,
-                Error::AuthRequired => self.confirmed,
+                Error::AuthRequired => self.confirmed || self.uncertain,
                 _ => false,
             }
     }
@@ -613,7 +615,7 @@ impl PasskeySession {
                 Ok(Ok(_)) => self.confirmed = true,
                 Ok(Err(error)) if retrying => rejection = Some(error),
                 Ok(Err(error)) => return Err(error),
-                Err(Error::ExecutionUnknown) => {}
+                Err(Error::ExecutionUnknown) => self.uncertain = true,
                 Err(error) => return Err(error),
             }
         }
@@ -1042,6 +1044,7 @@ pub fn test_session(
         admission: None,
         submitted: submitted.map(|response| dmsg_protocol::sha256(&canonical(response))),
         confirmed: false,
+        uncertain: submitted.is_some(),
     })
 }
 

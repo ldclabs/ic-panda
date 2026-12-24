@@ -846,6 +846,10 @@ async fn submit_link<H: Hold>(
             })
             .await;
     }
+    ensure(
+        attempt.link.expires_at > crate::now_ms(),
+        Error::ResultExpired,
+    )?;
     let total = attempt.plan.chunks.len() as u64;
     let mut renewed = false;
     loop {
@@ -865,7 +869,7 @@ async fn submit_link<H: Hold>(
         match uploaded {
             // The relay never extends an upload, so one that ended before it
             // was complete, now or in an earlier run, goes again as a new one.
-            Err(Error::ResultExpired) if !renewed => {
+            Err(Error::ResultExpired) if !renewed && attempt.link.expires_at > crate::now_ms() => {
                 renewed = true;
                 crate::upload::cancel_upload(h, &attempt.plan.upload_id).await?;
                 attempt = h

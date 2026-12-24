@@ -3112,9 +3112,25 @@ pub(crate) async fn read_account(
     home: Principal,
     account: &AccountId,
 ) -> Result<AccountState> {
+    read_account_checked(ic, home, account, Seen::default(), false).await
+}
+
+pub(crate) async fn read_account_checked(
+    ic: &Ic,
+    home: Principal,
+    account: &AccountId,
+    seen: Seen,
+    known: bool,
+) -> Result<AccountState> {
     until_converged(
         |error| matches!(error, Error::PolicyStale),
-        || read_account_once(ic, home, account),
+        || async {
+            let state = read_account_once(ic, home, account)
+                .await
+                .map_err(|error| account_read_error(error, known))?;
+            state.security.check_version(seen)?;
+            Ok(state)
+        },
     )
     .await
 }
@@ -3167,7 +3183,8 @@ pub(crate) async fn refreshed<H: Hold>(h: &H) -> Result<AccountState> {
         .await?;
     let mut overtaken = false;
     loop {
-        let state = read_account(&ic, account.home, &account.id).await?;
+        let seen = h.with(|c| c.seen(account.home, &account.id)).await?;
+        let state = read_account_checked(&ic, account.home, &account.id, seen, true).await?;
         let kept = h
             .with(|c| {
                 c.observe(&account.id, &state.security)?;
@@ -3198,7 +3215,8 @@ pub(crate) async fn refreshed_security<H: Hold>(h: &H) -> Result<Security> {
     let ic = h.reader().await?;
     let mut overtaken = false;
     loop {
-        let security = fetch_security(&ic, account.home, &account.id).await?;
+        let seen = h.with(|c| c.seen(account.home, &account.id)).await?;
+        let security = fetch_security_checked(&ic, account.home, &account.id, seen, true).await?;
         match h.with(|c| c.observe(&account.id, &security)).await {
             // As in [`refreshed`].
             Err(Error::PolicyStale) if !overtaken => {

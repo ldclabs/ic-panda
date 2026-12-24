@@ -1590,9 +1590,11 @@ fn the_schedule_waits_for_nothing_an_edit_needs_and_longer_when_nothing_moves() 
         last,
         running,
         local_change: 7,
+        hinted: true,
         ..Moment::default()
     };
     assert_eq!(manual.due(&alone(4_000, None, false)), Due::No);
+    assert_eq!(manual.due(&alone(4_000 + 6_000, None, false)), Due::No);
     assert_eq!(manual.due(&alone(4_999, Some(&failed), false)), Due::No);
     assert_eq!(manual.due(&alone(5_000, Some(&failed), true)), Due::No);
     assert_eq!(manual.due(&alone(5_000, Some(&failed), false)), Due::Now);

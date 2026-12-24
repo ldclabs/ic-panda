@@ -299,6 +299,10 @@ async fn completion_retry_retrieves_the_same_grant_without_registering_again() {
         2 * (1 + RETRY_DELAYS_MS.len()),
         "every retry checks the original hardware grant"
     );
+    assert!(
+        session.retryable(&Error::AuthRequired),
+        "a lost update reply keeps retrying through a consumed challenge on a lagging replica"
+    );
     let mut foreign = response.clone();
     foreign.credential_id[0] ^= 1;
     assert!(matches!(
@@ -312,6 +316,54 @@ async fn completion_retry_retrieves_the_same_grant_without_registering_again() {
     ));
     assert_eq!(updates.load(Ordering::Relaxed), 1);
     server.abort();
+}
+
+#[test]
+fn retryable_only_retries_auth_required_after_confirmed_or_uncertain_login() {
+    let dir = TempDir::new();
+    let c = client(&dir, Arc::new(MemoryStorage::default()));
+    let make = |action, submitted: Option<&PasskeyResponse>| {
+        let request = PasskeyRequest {
+            protocol: PROTOCOL.into(),
+            state: Hash::new([1; 32]),
+            challenge: AuthChallenge {
+                challenge: Hash::new([2; 32]),
+                expires_at: now_ms() + MINUTE,
+                action,
+            },
+            next_url: dmsg_protocol::login::IOS_CALLBACK.into(),
+            credential_id: None,
+        };
+        test_session(
+            c.config.clone(),
+            Arc::new(Hardware),
+            request,
+            vec![],
+            submitted,
+        )
+        .unwrap()
+    };
+    let response = PasskeyResponse {
+        credential_id: vec![3; 32].into(),
+        client_data_json: vec![4].into(),
+        authenticator_data: vec![5].into(),
+        signature: vec![].into(),
+    };
+
+    // First-attempt rejection must stop immediately; an interrupted/uncertain
+    // submission or confirmed update keeps retrying for a lagging replica.
+    let fresh = make(AuthAction::Login, None);
+    assert!(!fresh.retryable(&Error::AuthRequired));
+    assert!(fresh.retryable(&Error::ExecutionUnknown));
+
+    let uncertain = make(AuthAction::Login, Some(&response));
+    assert!(uncertain.retryable(&Error::AuthRequired));
+    assert!(!uncertain.retryable(&Error::SessionLimitExceeded));
+
+    // Logout-all cannot be read back, so it never repeats.
+    let logout = make(AuthAction::LogoutAll, Some(&response));
+    assert!(!logout.retryable(&Error::AuthRequired));
+    assert!(!logout.retryable(&Error::ExecutionUnknown));
 }
 
 /// Hardware that records the keys released on it.

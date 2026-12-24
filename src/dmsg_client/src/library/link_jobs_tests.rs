@@ -329,3 +329,59 @@ async fn an_upload_the_relay_ended_goes_again_with_the_same_link() {
             .is_empty()
     );
 }
+
+#[tokio::test]
+async fn an_expired_link_never_renews_or_uploads_again() {
+    struct MustNotTouchRelay(Mutex<Client>);
+
+    impl Hold for MustNotTouchRelay {
+        async fn with<T: Send>(
+            &self,
+            step: impl FnOnce(&mut Client) -> Result<T> + Send,
+        ) -> Result<T> {
+            step(&mut self.0.lock().unwrap())
+        }
+
+        async fn find(&self, path: &str) -> Result<Option<Value>> {
+            panic!("unexpected relay find for expired link: {path}");
+        }
+
+        async fn post<P: Serialize + Sync>(
+            &self,
+            path: &str,
+            _: &str,
+            _: &P,
+            _: &Hash,
+        ) -> Result<Value> {
+            panic!("unexpected relay post for expired link: {path}");
+        }
+    }
+
+    let (_dir, mut client, file, version) = imported();
+    let view = client
+        .prepare_file_link_intent(&file, &version, LinkTerms::default())
+        .unwrap();
+    let id = view["id"].as_str().unwrap();
+    assert!(
+        run_inner(&client.hold(), id, &mut |_, _, _| {})
+            .await
+            .is_err()
+    );
+    let key = format!("{PUBLICATION}{id}");
+    let mut attempt = client.file_link_attempt(id).unwrap().unwrap();
+    let original_upload = attempt.plan.upload_id.clone();
+    attempt.link.expires_at = 1;
+    client
+        .workspace
+        .put_private(client.keys().unwrap(), &key, &attempt)
+        .unwrap();
+
+    let relay = MustNotTouchRelay(Mutex::new(client));
+    assert_eq!(
+        run_inner(&relay, id, &mut |_, _, _| {}).await.err(),
+        Some(Error::ResultExpired)
+    );
+    let client = relay.0.lock().unwrap();
+    let stored = client.file_link_attempt(id).unwrap().unwrap();
+    assert_eq!(stored.plan.upload_id, original_upload);
+}

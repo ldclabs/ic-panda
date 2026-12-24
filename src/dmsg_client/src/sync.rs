@@ -1400,10 +1400,11 @@ impl Schedule {
             && self.changed_at > self.passed_at
             && at.now >= self.changed_at + EDIT_SETTLE_MS;
         let retry = !at.running && at.last.is_some_and(|last| last.error.is_some());
-        let unheard = self
-            .hinted_at
-            .map(|connected| connected + HINTS_SETTLE_MS)
-            .is_some_and(|settled| self.passed_at < settled && at.now >= settled);
+        let unheard = at.interval > 0
+            && self
+                .hinted_at
+                .map(|connected| connected + HINTS_SETTLE_MS)
+                .is_some_and(|settled| self.passed_at < settled && at.now >= settled);
         if at.requested || edited || retry || unheard {
             return Due::Now;
         }
