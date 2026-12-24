@@ -1248,6 +1248,8 @@
 	<string>E-posta</string>
 	<key>Email and domains</key>
 	<string>Email and domains</string>
+	<key>Email deleted</key>
+	<string>E-posta silindi</string>
 	<key>Email encryption key</key>
 	<string>E-posta şifreleme anahtarı</string>
 	<key>Email folder</key>
@@ -3872,6 +3874,8 @@
 	<string>Bu istek, desteklenen bir masaüstü istemcisi gerektirir.</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>Bu, gelecekteki geri alma işlemlerinin sona erdirilmesini talep eder. Zaten kaydedilmiş kopyalar kullanılabilir durumda kalır. Belirsiz bir yayının yine de uzlaştırılması gerekir.</string>
+	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
+	<string>Gönderenin alan adı DMARC yayımlamıyor; bu yüzden dMsg bu iletiyi kimin gönderdiğini doğrulayamıyor. Yanıtlamadan veya bağlantılara tıklamadan önce doğrulayın.</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>
 	<string>Bu anlık görüntünün dikkat edilmesi gerekiyor. Devam etmeden önce durumunu kontrol edin.</string>
 	<key>This tracks your work on this device. It does not create, test or revoke credentials at their provider.</key>
@@ -4354,6 +4358,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>dMsg %@ App Store’da mevcut.</string>
+	<key>dMsg can’t send external email for you right now. You may have reached your sending limit, or sending from this address may be paused.</key>
+	<string>dMsg şu anda sizin için harici e-posta gönderemiyor. Gönderim sınırınıza ulaşmış olabilirsiniz veya bu adresten gönderim duraklatılmış olabilir.</string>
 	<key>dMsg checks recipient keys before sending.</key>
 	<string>dMsg gönderim sırasında her alıcının şifreleme anahtarlarını denetler.</string>
 	<key>dMsg workspace</key>

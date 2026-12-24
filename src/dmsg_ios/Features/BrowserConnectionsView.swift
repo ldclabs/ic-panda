@@ -41,6 +41,9 @@ struct BrowserConnectionsView: View {
                         Button { confirming = CandidateApproval(invite: invite, candidate: candidate) } label: {
                             VStack(alignment: .leading, spacing: 6) { Text(candidate.label); Text(candidate.id).font(.footnote.monospaced()).foregroundStyle(.secondary) }
                         }.disabled(working)
+                            .confirmationDialog("Connect this browser?", isPresented: $confirming.holds(\.candidate.id, candidate.id)) {
+                                Button("Connect") { Task { await grant(CandidateApproval(invite: invite, candidate: candidate)) } }
+                            } message: { Text(candidate.label) }
                     }
                 }
             }
@@ -51,7 +54,12 @@ struct BrowserConnectionsView: View {
                         Text(pairing.id).font(.footnote.monospaced()).textSelection(.enabled)
                         Text(LocalizedStringKey(pairing.state == "active" ? "Active" : pairing.state == "revoked" ? "Revoked" : pairing.state == "expired" ? "Expired" : pairing.state)).font(.footnote).foregroundStyle(.secondary)
                         if let expiry = pairing.expiresAt { LabeledContent("Expires") { Text(Date(timeIntervalSince1970: Double(expiry) / 1000), style: .relative) }.font(.footnote) }
-                        if pairing.state == "active" { Button("Revoke browser", role: .destructive) { revoking = pairing }.disabled(working) }
+                        if pairing.state == "active" {
+                            Button("Revoke browser", role: .destructive) { revoking = pairing }.disabled(working)
+                                .confirmationDialog("Revoke this browser?", isPresented: $revoking.holds(\.id, pairing.id)) {
+                                    Button("Revoke", role: .destructive) { Task { await revoke(pairing) } }
+                                } message: { Text(pairing.label ?? "") }
+                        }
                     }.buttonStyle(.borderless)
                 }
                 if !loading && !failed && pairings.isEmpty { Text("No connected browsers").foregroundStyle(.secondary) }
@@ -60,12 +68,6 @@ struct BrowserConnectionsView: View {
         }.privateScreen().onAppear { visible = true }.onDisappear { visible = false }.navigationTitle("Connected browsers")
             .task(id: "\(model.epoch):\(scenePhase == .active)") { if scenePhase == .active { await load() } }
             .refreshable { await load() }
-            .confirmationDialog("Connect this browser?", isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } })) {
-                Button("Connect") { if let choice = confirming { Task { await grant(choice) } } }
-            } message: { Text(confirming?.candidate.label ?? "") }
-            .confirmationDialog("Revoke this browser?", isPresented: Binding(get: { revoking != nil }, set: { if !$0 { revoking = nil } })) {
-                Button("Revoke", role: .destructive) { if let browser = revoking { Task { await revoke(browser) } } }
-            } message: { Text(revoking?.label ?? "") }
     }
     private func load() async {
         guard let engine = model.engine, model.unlocked, !loading else { return }; let epoch = model.epoch

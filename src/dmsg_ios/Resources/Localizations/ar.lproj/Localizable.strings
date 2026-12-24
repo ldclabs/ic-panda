@@ -1248,6 +1248,8 @@
 	<string>البريد الإلكتروني</string>
 	<key>Email and domains</key>
 	<string>البريد والنطاقات</string>
+	<key>Email deleted</key>
+	<string>تم حذف الرسالة</string>
 	<key>Email encryption key</key>
 	<string>مفتاح تشفير البريد</string>
 	<key>Email folder</key>
@@ -3872,6 +3874,8 @@
 	<string>يتطلب هذا الطلب عميل سطح مكتب يدعمه.</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>يطلب هذا إيقاف عمليات الاسترجاع اللاحقة. تبقى النسخ المحفوظة قابلة للاستخدام، ويظل من الضروري التحقق من نتيجة أي نشر غير مؤكد.</string>
+	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
+	<string>لا ينشر نطاق المرسل سجل DMARC، لذلك لا يستطيع dMsg تأكيد من أرسل هذه الرسالة. تحقّق قبل الرد أو فتح الروابط.</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>
 	<string>تحتاج هذه اللقطة إلى انتباهك. تحقّق من حالتها قبل المتابعة.</string>
 	<key>This tracks your work on this device. It does not create, test or revoke credentials at their provider.</key>
@@ -4354,6 +4358,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>الإصدار dMsg %@ متوفر على App Store.</string>
+	<key>dMsg can’t send external email for you right now. You may have reached your sending limit, or sending from this address may be paused.</key>
+	<string>لا يستطيع dMsg إرسال بريد خارجي لك الآن. ربما بلغت حد الإرسال، أو أن الإرسال من هذا العنوان متوقف مؤقتًا.</string>
 	<key>dMsg checks recipient keys before sending.</key>
 	<string>يتحقق dMsg من مفاتيح التشفير لكل مستلم عند الإرسال.</string>
 	<key>dMsg workspace</key>

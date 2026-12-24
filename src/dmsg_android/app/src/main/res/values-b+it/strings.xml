@@ -264,6 +264,7 @@
     <string name="email_shared_domains_hint" formatted="false">"Prefissi su domini di altri proprietari. Accettare attiva la consegna cifrata nella tua casella."</string>
     <string name="email_shared_domains_title" formatted="false">"Caselle di domini condivisi"</string>
     <string name="email_signature" formatted="false">"Firma"</string>
+    <string name="email_spoof_no_dmarc" formatted="false">"Il dominio del mittente non pubblica DMARC, quindi dMsg non può confermare chi ha inviato questo messaggio. Verifica prima di rispondere o aprire link."</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"Il mittente SMTP esterno (%1$s) non corrisponde al mittente PQMail firmato (%2$s)."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"Possibile inoltro nascosto: questo messaggio PQMail è stato ricifrato per un destinatario assente dalle intestazioni firmate."</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
@@ -340,6 +341,7 @@
     <string name="mail_key_title" formatted="false">"Chiave di cifratura email"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Impossibile confermare la pubblicazione"</string>
     <string name="mail_outbound_plan_required" formatted="false">"L’invio a indirizzi email esterni richiede un piano a pagamento. Puoi comunque inviare email agli utenti dMsg tramite @handle o ID account."</string>
+    <string name="mail_outbound_refused" formatted="false">"Al momento dMsg non può inviare email esterne. Potresti aver raggiunto il limite di invio oppure l’invio da questo indirizzo potrebbe essere sospeso."</string>
     <string name="mail_paused" formatted="false">"In pausa"</string>
     <string name="mail_policy_stale" formatted="false">"Le impostazioni di invio o ricezione sono cambiate. Riprova a inviare questa lettera. Se non riesci ancora, tu e il destinatario dovete sbloccare dMsg e sincronizzare prima di riprovare."</string>
     <string name="mail_pq_tls" formatted="false">"Richiedi TLS post-quantistico"</string>

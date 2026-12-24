@@ -264,6 +264,7 @@
     <string name="email_shared_domains_hint" formatted="false">"Префиксы на доменах других владельцев. Принятие включает зашифрованную доставку в ваш ящик."</string>
     <string name="email_shared_domains_title" formatted="false">"Общие доменные ящики"</string>
     <string name="email_signature" formatted="false">"Подпись"</string>
+    <string name="email_spoof_no_dmarc" formatted="false">"Домен отправителя не публикует DMARC, поэтому dMsg не может подтвердить, кто отправил это письмо. Проверьте это, прежде чем отвечать или открывать ссылки."</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"Внешний отправитель SMTP (%1$s) не совпадает с подписанным отправителем PQMail (%2$s)."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"Возможна скрытая пересылка: сообщение PQMail перешифровано для получателя, отсутствующего в подписанных заголовках."</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
@@ -340,6 +341,7 @@
     <string name="mail_key_title" formatted="false">"Ключ шифрования почты"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Не удалось подтвердить публикацию"</string>
     <string name="mail_outbound_plan_required" formatted="false">"Отправка писем на внешние адреса требует платного тарифа. Вы по-прежнему можете писать пользователям dMsg по @handle или ID аккаунта."</string>
+    <string name="mail_outbound_refused" formatted="false">"Сейчас dMsg не может отправлять внешнюю почту. Возможно, достигнут лимит отправки или отправка с этого адреса приостановлена."</string>
     <string name="mail_paused" formatted="false">"Приостановлена"</string>
     <string name="mail_policy_stale" formatted="false">"Настройки отправки или приёма изменились. Повторите отправку этого письма. Если снова не получится, вам и получателю нужно разблокировать dMsg и выполнить синхронизацию перед новой попыткой."</string>
     <string name="mail_pq_tls" formatted="false">"Требовать постквантовый TLS"</string>

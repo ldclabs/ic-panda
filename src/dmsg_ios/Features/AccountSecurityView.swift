@@ -95,13 +95,6 @@ struct AccountSecurityView: View {
             .refreshable { await load(force: true) }
             .approvalDestination($request, receipts: receipts, model: model)
             .navigationDestination(isPresented: $settingUp) { NotificationSettingsView() }
-            .confirmationDialog("Add a passkey login", isPresented: $passkeyChoices, titleVisibility: .visible) {
-                Button("Use an existing passkey") { Task { await bind(passkey: .bindExisting) } }.accessibilityIdentifier("security.use-passkey")
-                Button("Create a passkey") { Task { await bind(passkey: .bind) } }.accessibilityIdentifier("security.create-passkey")
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("Use a saved passkey if you already created one. Create a new passkey only if you need another login identity.")
-            }
             .onDisappear {
                 if passkeyBinding.working || passkeyBinding.hasPending || bindingInternetIdentity || resettingPasskey {
                     model.passkeyLogin.cancel(); model.webLogin.cancel(); model.engine?.cancelLogin()
@@ -161,6 +154,13 @@ struct AccountSecurityView: View {
                     if let saved = passkeyBinding.savedOperation { Task { await bind(passkey: saved, resuming: true) } }
                     else { passkeyChoices = true }
                 }.disabled(busy || canManage != true).accessibilityIdentifier("security.bind-passkey")
+                    .confirmationDialog("Add a passkey login", isPresented: $passkeyChoices, titleVisibility: .visible) {
+                        Button("Use an existing passkey") { Task { await bind(passkey: .bindExisting) } }.accessibilityIdentifier("security.use-passkey")
+                        Button("Create a passkey") { Task { await bind(passkey: .bind) } }.accessibilityIdentifier("security.create-passkey")
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Use a saved passkey if you already created one. Create a new passkey only if you need another login identity.")
+                    }
                 if passkeyBinding.hasSavedCredential && !passkeyBinding.working {
                     NoticeBar(text: String(localized: "The passkey is saved. Retry to finish linking it to this account; no new passkey will be created."))
                         .accessibilityIdentifier("security.passkey-pending")

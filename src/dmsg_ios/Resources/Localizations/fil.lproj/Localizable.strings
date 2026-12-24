@@ -1248,6 +1248,8 @@
 	<string>Email</string>
 	<key>Email and domains</key>
 	<string>Email and domains</string>
+	<key>Email deleted</key>
+	<string>Na-delete ang email</string>
 	<key>Email encryption key</key>
 	<string>Susi sa pag-encrypt ng email</string>
 	<key>Email folder</key>
@@ -3872,6 +3874,8 @@
 	<string>Ang kahilingang ito ay nangangailangan ng suportadong desktop client.</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>Hinihiling nito na wakasan ang pagkuha sa hinaharap. Nananatiling magagamit ang mga naka-save nang kopya. Ang isang hindi tiyak na publikasyon ay dapat pa ring ipagkasundo.</string>
+	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
+	<string>Hindi naglalathala ng DMARC ang domain ng nagpadala, kaya hindi makumpirma ng dMsg kung sino ang nagpadala ng mensaheng ito. Suriin muna bago sumagot o mag-click ng mga link.</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>
 	<string>Ang snapshot na ito ay nangangailangan ng pansin. Suriin ang katayuan nito bago magpatuloy.</string>
 	<key>This tracks your work on this device. It does not create, test or revoke credentials at their provider.</key>
@@ -4354,6 +4358,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>Available na ang dMsg %@ sa App Store.</string>
+	<key>dMsg can’t send external email for you right now. You may have reached your sending limit, or sending from this address may be paused.</key>
+	<string>Hindi makapagpadala ang dMsg ng external na email para sa iyo ngayon. Maaaring naabot mo na ang limitasyon sa pagpapadala, o naka-pause ang pagpapadala mula sa address na ito.</string>
 	<key>dMsg checks recipient keys before sending.</key>
 	<string>Susuriin ng dMsg ang mga encryption key ng bawat tatanggap kapag ipinadala mo ang email.</string>
 	<key>dMsg workspace</key>

@@ -56,6 +56,8 @@ data class EmailSummary(
     val source: String = "",
     val wireFormat: String? = null,
     val isBccCopy: Boolean = false,
+    /** External recipients whose mail service returned this sent message. */
+    val bounced: List<String> = emptyList(),
 ) {
     val outgoing: Boolean get() = source == "sent" || folder == "sent"
     val legacyReceived: Boolean get() = emailId.startsWith("legacy:")
@@ -72,9 +74,6 @@ data class EmailSummary(
     }
     val authorName: String? get() = if (authorMailbox != null && '<' in from)
         from.substringBeforeLast('<').trim().trim('"').takeIf(String::isNotBlank) else null
-    val replyTo: String get() = if (outgoing) to.joinToString(", ")
-        else listOfNotNull(senderAccount, authorMailbox, mailFrom, from.takeIf { it.startsWith('@') || validAccount(it) })
-            .firstOrNull(String::isNotBlank).orEmpty()
     val replyFrom: String get() = replyIdentity(if (outgoing) from else rcptTo)
 
     fun displaySender(noRecipientLabel: String, unknownSenderLabel: String): String {
@@ -180,6 +179,8 @@ data class EmailDetail(
     val aiAttribution: EmailAiAttribution? = null,
     val structuredParts: List<EmailStructuredPart> = emptyList(),
     val pqmailSenderPinned: Boolean = false,
+    /** Whom the core names for a reply: a Reply-To header, else the author. */
+    val replyTo: List<String> = emptyList(),
 )
 
 data class EmailSendPlan(
@@ -446,6 +447,7 @@ fun parseEmailSummary(value: JsonElement): EmailSummary {
         sizeBytes = row.unsigned("bytes") ?: row.unsigned("size_bytes") ?: 0uL,
         wireFormat = row.text("wire_format"),
         isBccCopy = row.flag("is_bcc_copy", false),
+        bounced = (row["bounced"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty(),
     )
 }
 
@@ -455,11 +457,22 @@ fun parseEmailSummaries(value: JsonElement): List<EmailSummary> =
 fun parseEmailSearchSummaries(value: JsonElement): List<EmailSummary> =
     value.arrayRows().map { row -> parseEmailSummary(row["summary"] ?: row) }
 
-/** The dMsg recipients who refused a sent email, named as the sender knows them. */
-fun parseUndelivered(value: JsonElement): List<String> =
-    ((value as? JsonObject)?.get("undelivered") as? JsonArray)?.mapNotNull { item ->
-        (item as? JsonObject)?.let { it.text("name") ?: it.text("recipient") }
-    }.orEmpty()
+data class EmailSendResult(
+    /** The dMsg recipients who refused the message, named as the sender knows them. */
+    val undelivered: List<String> = emptyList(),
+    /** No answer yet; the outbox settles it. */
+    val pending: Boolean = false,
+)
+
+fun parseEmailSendResult(value: JsonElement): EmailSendResult {
+    val row = value as? JsonObject ?: return EmailSendResult()
+    return EmailSendResult(
+        undelivered = (row["undelivered"] as? JsonArray)?.mapNotNull { item ->
+            (item as? JsonObject)?.let { it.text("name") ?: it.text("recipient") }
+        }.orEmpty(),
+        pending = row.flag("pending", false),
+    )
+}
 
 fun parseEmailCounts(value: JsonElement): EmailCounts {
     val row = value.objectValue()
@@ -540,6 +553,7 @@ fun parseEmailDetail(value: JsonElement): EmailDetail {
         aiAttribution = aiAttribution,
         structuredParts = structuredParts,
         pqmailSenderPinned = row.flag("pqmail_sender_pinned", false),
+        replyTo = (row["reply_to"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty(),
     )
 }
 
@@ -904,20 +918,20 @@ class EmailCoordinator(private val client: ClientController, scope: CoroutineSco
         }
     }
 
-    fun send(input: EmailComposeInput, onError: (String) -> Unit = {}, onDone: (undelivered: List<String>) -> Unit) {
+    fun send(input: EmailComposeInput, onError: (String) -> Unit = {}, onDone: (EmailSendResult) -> Unit) {
         val checkpoint = editors.pending()
         val writes = editors.writer
         client.perform({ core ->
             if (checkpoint != null) writes.save(core, checkpoint)
-            parseUndelivered(core.emailSendJson(encodeEmailComposeInput(input)).decode())
+            parseEmailSendResult(core.emailSendJson(encodeEmailComposeInput(input)).decode())
         }, key = "email:send", quiet = true, onError = { code ->
             if (code == "EXECUTION_UNKNOWN") runMail()
             onError(code)
-        }) { undelivered ->
+        }) { result ->
             browse()
             // The Sent copy follows by itself.
             runMail()
-            onDone(undelivered)
+            onDone(result)
         }
     }
 

@@ -326,6 +326,9 @@ struct SecretShareDetailView: View {
                     }
                     if share.plan.channel == nil && share.plan.nearby == nil && !["revoked", "cancelled"].contains(share.state) {
                         SettingsAction("Revoke or cancel this link", role: .destructive) { confirmRevoke = true }.disabled(working)
+                            .confirmationDialog("Revoke this snapshot link?", isPresented: $confirmRevoke) {
+                                Button("Revoke or cancel", role: .destructive) { actionTask = Task { await revoke() } }
+                            } message: { Text("This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.") }
                     }
                 }
                 if let link {
@@ -343,9 +346,6 @@ struct SecretShareDetailView: View {
         }.refreshable { await load() }
             .onDisappear { link = nil; actionTask?.cancel() }
             .onChange(of: model.concealed) { _, concealed in if concealed { actionTask?.cancel(); link = nil } }
-            .confirmationDialog("Revoke this snapshot link?", isPresented: $confirmRevoke) {
-                Button("Revoke or cancel", role: .destructive) { actionTask = Task { await revoke() } }
-            } message: { Text("This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.") }
     }
     private func load(includeLink: Bool = false) async {
         loading = true; defer { loading = false }

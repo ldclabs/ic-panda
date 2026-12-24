@@ -258,6 +258,16 @@ struct SettingsLoadStatus: View {
     }
 }
 
+extension Binding {
+    /// Presents the question of one row among many: true while the selection is that row's item,
+    /// so each row carries its own `confirmationDialog` and the question points at it.
+    @MainActor func holds<Item, ID: Equatable>(_ key: KeyPath<Item, ID>, _ id: ID) -> Binding<Bool> where Value == Item? {
+        Binding<Bool>(get: { wrappedValue?[keyPath: key] == id }, set: { shown in
+            if !shown, wrappedValue?[keyPath: key] == id { wrappedValue = nil }
+        })
+    }
+}
+
 extension View {
     func confirmLeavingDraft(_ dirty: Bool) -> some View { modifier(DraftExitConfirmation(dirty: dirty)) }
 
@@ -289,13 +299,13 @@ private struct DraftExitConfirmation: ViewModifier {
                 if dirty {
                     ToolbarItem(placement: .topBarLeading) {
                         Button { confirming = true } label: { Label("Back", systemImage: "chevron.backward") }
+                            .confirmationDialog("Leave this form?", isPresented: $confirming, titleVisibility: .visible) {
+                                Button("Keep draft and leave") { dismiss() }
+                                Button("Cancel", role: .cancel) {}
+                            } message: { Text("Your draft stays until this workspace locks. Nothing is submitted.") }
                     }
                 }
             }
-            .confirmationDialog("Leave this form?", isPresented: $confirming, titleVisibility: .visible) {
-                Button("Keep draft and leave") { dismiss() }
-                Button("Cancel", role: .cancel) {}
-            } message: { Text("Your draft stays until this workspace locks. Nothing is submitted.") }
     }
 }
 

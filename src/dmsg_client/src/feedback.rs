@@ -773,6 +773,7 @@ mod tests {
                 spoof_warnings: Vec::new(),
                 wire_format: Some("dmsg-email/1".into()),
                 is_bcc_copy: false,
+                bounced: Vec::new(),
             },
             upload_id: None,
             email_key_gen: None,

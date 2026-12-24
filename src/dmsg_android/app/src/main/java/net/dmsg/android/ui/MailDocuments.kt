@@ -294,7 +294,7 @@ internal fun markMailActions(html: String): String {
     val assets = LocalContext.current.assets
     val css = remember(assets) { assets.open("mail.css").bufferedReader().use { it.readText() } }
     val document = remember(html, remote, text, muted, link, surface2, line, listIndent, radius, css) {
-        val images = if (remote) "https:" else "'none'"
+        val images = if (remote) "https: data:" else "data:"
         val bodyHtml = markMailActions(html)
         """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
             <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src $images; style-src 'unsafe-inline'; style-src-attr 'none'; form-action 'none'; base-uri 'none'">

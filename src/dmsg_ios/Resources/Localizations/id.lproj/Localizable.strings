@@ -1248,6 +1248,8 @@
 	<string>Surel</string>
 	<key>Email and domains</key>
 	<string>Email and domains</string>
+	<key>Email deleted</key>
+	<string>Email dihapus</string>
 	<key>Email encryption key</key>
 	<string>Kunci enkripsi email</string>
 	<key>Email folder</key>
@@ -3872,6 +3874,8 @@
 	<string>Permintaan ini memerlukan klien desktop yang didukung.</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>Tindakan ini meminta diakhirinya pengambilan di masa mendatang. Salinan yang sudah disimpan tetap dapat digunakan. Publikasi yang belum pasti tetap harus direkonsiliasi.</string>
+	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
+	<string>Domain pengirim tidak menerbitkan DMARC, jadi dMsg tidak dapat memastikan siapa yang mengirim pesan ini. Periksa dahulu sebelum membalas atau mengeklik tautan.</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>
 	<string>Cuplikan ini perlu mendapat perhatian. Periksa statusnya sebelum melanjutkan.</string>
 	<key>This tracks your work on this device. It does not create, test or revoke credentials at their provider.</key>
@@ -4354,6 +4358,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>dMsg %@ tersedia di App Store.</string>
+	<key>dMsg can’t send external email for you right now. You may have reached your sending limit, or sending from this address may be paused.</key>
+	<string>dMsg tidak dapat mengirim email eksternal untuk Anda saat ini. Anda mungkin telah mencapai batas pengiriman, atau pengiriman dari alamat ini sedang dijeda.</string>
 	<key>dMsg checks recipient keys before sending.</key>
 	<string>Saat mengirim, dMsg memeriksa kunci enkripsi setiap penerima.</string>
 	<key>dMsg workspace</key>

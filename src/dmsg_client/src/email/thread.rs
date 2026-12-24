@@ -6,26 +6,19 @@ impl Client {
     /// Oldest first. Only ordinary mail participates; a screener decision or trash move
     /// applies to the selected message independently of any claimed reply headers.
     pub fn email_thread(&self, email_id: &str) -> Result<Vec<EmailMessageSummary>> {
-        self.with_headers(|rows| {
-            let mut members: BTreeMap<&str, Vec<&Header>> = BTreeMap::new();
-            for row in rows.values() {
-                if matches!(row.summary.folder.as_str(), "inbox" | "sent" | "archive") {
-                    for link in &row.links {
-                        members.entry(link).or_default().push(row);
-                    }
-                }
-            }
-            let mut pending: Vec<_> = rows
-                .get(email_id)
-                .filter(|row| matches!(row.summary.folder.as_str(), "inbox" | "sent" | "archive"))
-                .into_iter()
-                .collect();
+        let ordinary =
+            |row: &&Header| matches!(row.summary.folder.as_str(), "inbox" | "sent" | "archive");
+        self.with_links(|rows| {
+            let mut pending: Vec<_> = rows.row(email_id).filter(ordinary).into_iter().collect();
+            let mut followed = BTreeSet::new();
             let mut found = BTreeMap::new();
             while let Some(row) = pending.pop() {
                 let s = &row.summary;
                 if found.insert((s.date_ms, &s.email_id), s).is_none() {
                     for link in &row.links {
-                        pending.extend(members.remove(link.as_str()).into_iter().flatten());
+                        if followed.insert(link.as_str()) {
+                            pending.extend(rows.carrying(link).filter(ordinary));
+                        }
                     }
                 }
             }

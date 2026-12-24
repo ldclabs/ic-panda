@@ -182,7 +182,10 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
         if ProcessInfo.processInfo.arguments.contains("--ui-mail-slow-first-read"), await mailbox.beginDetailRead() {
             try await Task.sleep(for: .seconds(30))
         }
-        guard let summary = await summaries().first(where: { $0["email_id"] as? String == emailId }) else { throw MobileError.Failure(code: "NOT_FOUND") }
+        guard var summary = await summaries().first(where: { $0["email_id"] as? String == emailId }) else { throw MobileError.Failure(code: "NOT_FOUND") }
+        let hiddenCopy = ProcessInfo.processInfo.arguments.contains("--ui-mail-hidden-copy")
+        summary["is_bcc_copy"] = hiddenCopy
+        let replyTo = summary["source"] as? String == "sent" ? summary["to"] as? [String] ?? [] : ["ada@studio.example"]
         if ProcessInfo.processInfo.arguments.contains("--ui-mail-invitation") {
             let html = """
             <table role="presentation"><tr><td><table><tr><td>
@@ -195,10 +198,10 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
             <table><tr><th>Time</th><th>Topic</th></tr><tr><td>14:00</td><td>Design review</td></tr></table>
             </td></tr></table></td></tr></table>
             """
-            return try snapshot(["summary": summary, "sanitized_html": html, "text": "Plain invitation fallback"])
+            return try snapshot(["summary": summary, "reply_to": replyTo, "sanitized_html": html, "text": "Plain invitation fallback"])
         }
-        return try snapshot(["summary": summary, "sanitized_html": "<p>The revised notes are ready for <b>review</b>.</p>", "message_id": "<review@studio.example>",
-                             "cc": ["team@studio.example"], "text": "The revised notes are ready for review.",
+        return try snapshot(["summary": summary, "reply_to": replyTo, "sanitized_html": "<p>The revised notes are ready for <b>review</b>.</p>", "message_id": "<review@studio.example>",
+                             "cc": ["team@studio.example"], "text": "The revised notes are ready for review.", "pqmail_sender_pinned": hiddenCopy,
                              "attachments": [["filename": "notes.txt", "content_type": "text/plain", "size": 5,
                                               "data_b64": "SGVsbG8", "sha256": "185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969"]]])
     }

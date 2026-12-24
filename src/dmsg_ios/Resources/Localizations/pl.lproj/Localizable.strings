@@ -1248,6 +1248,8 @@
 	<string>E-mail</string>
 	<key>Email and domains</key>
 	<string>Email and domains</string>
+	<key>Email deleted</key>
+	<string>Usunięto wiadomość e-mail</string>
 	<key>Email encryption key</key>
 	<string>Klucz szyfrowania poczty</string>
 	<key>Email folder</key>
@@ -3872,6 +3874,8 @@
 	<string>To żądanie wymaga obsługiwanego klienta stacjonarnego.</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>Wymaga to zaprzestania przyszłego pobierania. Już zapisane kopie pozostają użyteczne. Niepewną publikację trzeba jeszcze pogodzić.</string>
+	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
+	<string>Domena nadawcy nie publikuje DMARC, więc dMsg nie może potwierdzić, kto wysłał tę wiadomość. Sprawdź to, zanim odpowiesz lub otworzysz linki.</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>
 	<string>To zdjęcie wymaga uwagi. Przed kontynuowaniem sprawdź jego status.</string>
 	<key>This tracks your work on this device. It does not create, test or revoke credentials at their provider.</key>
@@ -4354,6 +4358,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>Wersja dMsg %@ jest dostępna w App Store.</string>
+	<key>dMsg can’t send external email for you right now. You may have reached your sending limit, or sending from this address may be paused.</key>
+	<string>dMsg nie może teraz wysyłać e-maili na zewnątrz. Być może osiągnięto limit wysyłania lub wysyłanie z tego adresu jest wstrzymane.</string>
 	<key>dMsg checks recipient keys before sending.</key>
 	<string>Podczas wysyłania dMsg sprawdza klucze szyfrowania każdego odbiorcy.</string>
 	<key>dMsg workspace</key>

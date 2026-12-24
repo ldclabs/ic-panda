@@ -192,14 +192,14 @@ struct FileLinkDetailView: View {
                 if shown.state != "revoked" {
                     SettingsAction("Revoke", systemImage: "xmark.circle", role: .destructive) { confirming = true }
                         .disabled(working).accessibilityIdentifier("file.link.revoke")
+                        .confirmationDialog("Revoke this link?", isPresented: $confirming, titleVisibility: .visible) {
+                            Button("Revoke", role: .destructive) { Task { await revoke() } }
+                        } message: { Text("Revoking stops new downloads through this link. Local files stay; downloads already started and downloaded copies cannot be recalled.") }
                 }
                 if working { ProgressView("Loading…") }
                 if let failure { Text(failure).font(.footnote).foregroundStyle(.red).accessibilityIdentifier("files.action.failure") }
             }
         }.privateScreen().navigationTitle("Share link").navigationBarTitleDisplayMode(.inline)
-            .confirmationDialog("Revoke this link?", isPresented: $confirming, titleVisibility: .visible) {
-                Button("Revoke", role: .destructive) { Task { await revoke() } }
-            } message: { Text("Revoking stops new downloads through this link. Local files stay; downloads already started and downloaded copies cannot be recalled.") }
     }
 
     private func revoke() async {

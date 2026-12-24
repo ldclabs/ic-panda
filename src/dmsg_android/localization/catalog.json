@@ -10590,6 +10590,10 @@
     "pl": "Zewnętrzny nadawca SMTP (%1$s) nie zgadza się z podpisanym nadawcą PQMail (%2$s).",
     "nl": "Buitenste SMTP-afzender (%1$s) komt niet overeen met de ondertekende PQMail-afzender (%2$s)."
   },
+  "email_spoof_no_dmarc": {
+    "en": "This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.",
+    "ios": "This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links."
+  },
   "email_spoof_resealed_forward": {
     "en": "Possible surreptitious forwarding: this PQMail message was re-encrypted to a recipient not listed in the signed headers.",
     "ios": "Possible surreptitious forwarding: this PQMail message was re-encrypted to a recipient not listed in the signed headers."
@@ -11110,6 +11114,10 @@
   "mail_outbound_plan_required": {
     "en": "Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID.",
     "ios": "Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID."
+  },
+  "mail_outbound_refused": {
+    "en": "dMsg can’t send external email for you right now. You may have reached your sending limit, or sending from this address may be paused.",
+    "ios": "dMsg can’t send external email for you right now. You may have reached your sending limit, or sending from this address may be paused."
   },
   "mail_sender_required": {
     "en": "Select an outbound email address in Sender, or set up a handle, alias, or custom domain in Email settings.",

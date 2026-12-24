@@ -264,6 +264,7 @@
     <string name="email_shared_domains_hint" formatted="false">"अन्य स्वामियों के डोमेन पर उपसर्ग। स्वीकार करने से आपके इनबॉक्स में एन्क्रिप्टेड डिलीवरी सक्रिय हो जाती है।"</string>
     <string name="email_shared_domains_title" formatted="false">"साझा डोमेन मेलबॉक्स"</string>
     <string name="email_signature" formatted="false">"हस्ताक्षर"</string>
+    <string name="email_spoof_no_dmarc" formatted="false">"भेजने वाले का डोमेन DMARC प्रकाशित नहीं करता, इसलिए dMsg पुष्टि नहीं कर सकता कि यह संदेश किसने भेजा। जवाब देने या लिंक खोलने से पहले जाँच लें।"</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"बाहरी SMTP प्रेषक (%1$s) हस्ताक्षरित PQMail प्रेषक (%2$s) से मेल नहीं खाता।"</string>
     <string name="email_spoof_resealed_forward" formatted="false">"संभावित गुप्त फ़ॉरवर्डिंग: इस PQMail संदेश को ऐसे प्राप्तकर्ता के लिए पुनः एन्क्रिप्ट किया गया है जो हस्ताक्षरित हेडर में नहीं है।"</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
@@ -340,6 +341,7 @@
     <string name="mail_key_title" formatted="false">"ईमेल एन्क्रिप्शन कुंजी"</string>
     <string name="mail_key_unconfirmed" formatted="false">"प्रकाशन की पुष्टि नहीं हो सकी"</string>
     <string name="mail_outbound_plan_required" formatted="false">"बाहरी ईमेल पतों पर भेजने के लिए सशुल्क प्लान आवश्यक है। आप अभी भी @handle या खाता ID से dMsg उपयोगकर्ताओं को ईमेल कर सकते हैं।"</string>
+    <string name="mail_outbound_refused" formatted="false">"dMsg अभी आपके लिए बाहरी ईमेल नहीं भेज सकता। हो सकता है कि आप भेजने की सीमा तक पहुँच गए हों, या इस पते से भेजना रोका गया हो।"</string>
     <string name="mail_paused" formatted="false">"रुका हुआ"</string>
     <string name="mail_policy_stale" formatted="false">"पत्र भेजने या पाने की सेटिंग बदल गई है। इस पत्र को दोबारा भेजें। अगर फिर भी विफल हो, तो आप और प्राप्तकर्ता दोनों dMsg अनलॉक करके सिंक करें और फिर कोशिश करें।"</string>
     <string name="mail_pq_tls" formatted="false">"पोस्ट-क्वांटम TLS आवश्यक"</string>

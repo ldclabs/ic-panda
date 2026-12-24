@@ -1,5 +1,5 @@
 //! Only evict verified copies. Headers and pending Sent jobs are business records.
-use super::cache::PQMAIL_BODY_PREFIX;
+use super::cache::{BODY_DETAILS, PQMAIL_BODY_PREFIX};
 use super::*;
 use serde_json::{Value, json};
 use std::sync::atomic::Ordering;
@@ -35,7 +35,7 @@ impl Client {
     }
 
     pub(super) fn remove_body_index(&self, id: &str) -> Result<()> {
-        for prefix in [TOUCH, EVICTED, VERIFIED, ELIGIBLE, WANTED] {
+        for prefix in [TOUCH, EVICTED, VERIFIED, ELIGIBLE, WANTED, BODY_DETAILS] {
             self.workspace.delete_private(&format!("{prefix}{id}"))?;
         }
         Ok(())
@@ -283,6 +283,7 @@ impl Client {
         for prefix in [
             EMAIL_BODY_PREFIX,
             PQMAIL_BODY_PREFIX,
+            BODY_DETAILS,
             TOUCH,
             VERIFIED,
             ELIGIBLE,

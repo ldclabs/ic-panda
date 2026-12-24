@@ -108,6 +108,13 @@ struct AgentDetailView: View {
                                 }.font(.footnote)
                             }
                             Button("Revoke grant", role: .destructive) { revoking = grant }
+                                .confirmationDialog("Revoke grant", isPresented: $revoking.holds(\.id, grant.id)) {
+                                    Button("Revoke grant", role: .destructive) { Task {
+                                        if await perform({ try await $0.revokeAgentPermissions(id: grant.id) }) != nil { await load() }
+                                    } }
+                                } message: {
+                                    Text(([agent.label] + grant.capabilities.map { permissionDescription($0) }).joined(separator: "\n"))
+                                }
                         }
                     }.buttonStyle(.borderless)
                 }
@@ -146,6 +153,11 @@ struct AgentDetailView: View {
                     .accessibilityIdentifier("agent.permission.review")
             }
             SettingsAction("Remove this local agent", role: .destructive) { removing = true }
+                .confirmationDialog("Remove this local agent?", isPresented: $removing) {
+                    Button("Remove", role: .destructive) { Task {
+                        if await perform({ try await $0.removeAgent(label: agent.label) }) != nil { dismiss() }
+                    } }
+                } message: { Text("Previously delivered credentials and copies are independent. Revoke delegations separately where required.") }
         }.disabled(working || !loaded).privateScreen().onAppear { visible = true }.onDisappear { visible = false }.navigationTitle(agent.label).confirmLeavingDraft(hasDraft)
             .task {
                 scope = model.viewGeneration
@@ -164,18 +176,6 @@ struct AgentDetailView: View {
             .sheet(isPresented: $choosingFolder) {
                 NavigationStack { FileFolderPicker { id, _ in target = id } }
             }
-            .confirmationDialog("Revoke grant", isPresented: Binding(get: { revoking != nil }, set: { if !$0 { revoking = nil } }), presenting: revoking) { grant in
-                Button("Revoke grant", role: .destructive) { Task {
-                    if await perform({ try await $0.revokeAgentPermissions(id: grant.id) }) != nil { await load() }
-                } }
-            } message: { grant in
-                Text(([agent.label] + grant.capabilities.map { permissionDescription($0) }).joined(separator: "\n"))
-            }
-            .confirmationDialog("Remove this local agent?", isPresented: $removing) {
-                Button("Remove", role: .destructive) { Task {
-                    if await perform({ try await $0.removeAgent(label: agent.label) }) != nil { dismiss() }
-                } }
-            } message: { Text("Previously delivered credentials and copies are independent. Revoke delegations separately where required.") }
             .navigationDestination(isPresented: Binding(get: { request != nil }, set: { if !$0 { request = nil } })) { if let request { ApprovalDetailView(request: request) } }
     }
     private func reviewPermissions() async {

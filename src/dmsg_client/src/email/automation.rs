@@ -19,7 +19,8 @@ impl Default for MailAutomation {
         Self {
             send: false,
             replay: true,
-            evict: false,
+            // Only copies the relay can return go, and only over the budget.
+            evict: true,
         }
     }
 }

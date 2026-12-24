@@ -103,9 +103,6 @@ struct VaultDetailView: View {
             .modifier(VaultEditorPresentation(owner: editorPresenter))
             .sheet(item: $largeType) { target in NavigationStack { VaultLargeTypeView(target: target) } }
             .navigationDestination(item: $referenceTarget) { target in SecretFieldReferenceView(itemID: target.itemID, fieldID: target.fieldID) }
-            .confirmationDialog("Move this secret to Trash?", isPresented: $deleting, titleVisibility: .visible) {
-                Button("Move to Trash", role: .destructive) { if let item { Task { await remove(item) } } }
-            } message: { Text(item?.title ?? "") }
     }
 
     private func actions(_ item: VaultItem) -> some View {
@@ -130,6 +127,9 @@ struct VaultDetailView: View {
                     .accessibilityIdentifier("vault.detail.trash")
             }
         }.accessibilityIdentifier("vault.detail.more")
+            .confirmationDialog("Move this secret to Trash?", isPresented: $deleting, titleVisibility: .visible) {
+                Button("Move to Trash", role: .destructive) { Task { await remove(item) } }
+            } message: { Text(item.title) }
     }
 
     private func liveCode(_ field: VaultField, item: VaultItem) -> Bool {

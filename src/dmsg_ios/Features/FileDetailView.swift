@@ -217,6 +217,9 @@ struct FileDetailView: View {
                 }
                 }
                 SettingsAction("Share to another app", systemImage: "square.and.arrow.up") { confirmShare = true }.disabled(!available)
+                    .confirmationDialog("Share to another app", isPresented: $confirmShare, titleVisibility: .visible) {
+                        Button("Share to another app") { runAction { await open(share: true) } }
+                    } message: { Text("Shared copies leave dMsg's protection and cannot be recalled.") }
             }.disabled(working)
             Section {
                 if !historical {
@@ -231,6 +234,9 @@ struct FileDetailView: View {
                 }
                 if file.canOpen && file.backup?.verified == true {
                     SettingsAction("Remove local copy", systemImage: "internaldrive") { confirmEvict = true }.accessibilityIdentifier("file.evict")
+                        .confirmationDialog("Remove local copy?", isPresented: $confirmEvict, titleVisibility: .visible) {
+                            Button("Remove local copy", role: .destructive) { runAction { await evict() } }
+                        } message: { Text("The verified cloud backup and file record are kept. Download this version again to open it on this device.") }
                 }
             }.disabled(working)
             if working { ProgressView("Loading…") }
@@ -260,12 +266,6 @@ struct FileDetailView: View {
             .sheet(isPresented: $linking) { NavigationStack { FileLinkComposer(target: FileLinkTarget(file: file, remote: !available)) } }
             .sheet(isPresented: $nearbySending) { NavigationStack { NearbySendFilesSheet(files: [file]) } }
             .task(id: linking) { if !linking { await loadLinks() } }
-            .confirmationDialog("Share to another app", isPresented: $confirmShare, titleVisibility: .visible) {
-                Button("Share to another app") { runAction { await open(share: true) } }
-            } message: { Text("Shared copies leave dMsg's protection and cannot be recalled.") }
-            .confirmationDialog("Remove local copy?", isPresented: $confirmEvict, titleVisibility: .visible) {
-                Button("Remove local copy", role: .destructive) { runAction { await evict() } }
-            } message: { Text("The verified cloud backup and file record are kept. Download this version again to open it on this device.") }
             .onChange(of: file.canOpen) { _, value in if value { needsRestore = false } }
             .onChange(of: model.filesRevision) { _, _ in if file.canOpen { needsRestore = false } }
             .onChange(of: preview?.id) { before, after in if before != nil && after == nil { cleanup() } }

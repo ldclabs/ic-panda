@@ -264,6 +264,7 @@
     <string name="email_shared_domains_hint" formatted="false">"Prefiksy w domenach należących do innych. Akceptacja włącza szyfrowane dostarczanie do Twojej skrzynki."</string>
     <string name="email_shared_domains_title" formatted="false">"Współdzielone skrzynki domenowe"</string>
     <string name="email_signature" formatted="false">"Podpis"</string>
+    <string name="email_spoof_no_dmarc" formatted="false">"Domena nadawcy nie publikuje DMARC, więc dMsg nie może potwierdzić, kto wysłał tę wiadomość. Sprawdź to, zanim odpowiesz lub otworzysz linki."</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"Zewnętrzny nadawca SMTP (%1$s) nie zgadza się z podpisanym nadawcą PQMail (%2$s)."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"Możliwe ukryte przekazanie: ta wiadomość PQMail została ponownie zaszyfrowana dla odbiorcy spoza podpisanych nagłówków."</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
@@ -340,6 +341,7 @@
     <string name="mail_key_title" formatted="false">"Klucz szyfrowania poczty"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Nie można potwierdzić publikacji"</string>
     <string name="mail_outbound_plan_required" formatted="false">"Wysyłanie na zewnętrzne adresy e-mail wymaga płatnego planu. Nadal możesz wysyłać wiadomości do użytkowników dMsg przez @handle lub identyfikator konta."</string>
+    <string name="mail_outbound_refused" formatted="false">"dMsg nie może teraz wysyłać e-maili na zewnątrz. Być może osiągnięto limit wysyłania lub wysyłanie z tego adresu jest wstrzymane."</string>
     <string name="mail_paused" formatted="false">"Wstrzymane"</string>
     <string name="mail_policy_stale" formatted="false">"Ustawienia wysyłania lub odbierania się zmieniły. Ponów wysłanie tego listu. Jeśli nadal się nie uda, Ty i odbiorca powinniście odblokować dMsg i zsynchronizować dane przed kolejną próbą."</string>
     <string name="mail_pq_tls" formatted="false">"Wymagaj postkwantowego TLS"</string>

@@ -844,9 +844,24 @@ impl Workspace {
     /// Seal a value under the LDK as canonical CBOR.
     ///
     /// # Errors
-    /// Returns `Error::Unavailable` when storage fails.
+    /// Returns `Error::QuotaExceeded` for a value [`Self::private`] would
+    /// refuse to read, `Error::Unavailable` when storage fails.
     pub fn put_private<T: Serialize>(&self, keys: &Keys, key: &str, value: &T) -> Result<()> {
-        self.put_sealed(keys, key, &Zeroizing::new(canonical(value)))
+        self.put_private_bounded(keys, key, value, MAX_PRIVATE)
+    }
+
+    /// As [`Self::put_private`], for a record [`Self::private_bounded`] reads
+    /// with the same limit.
+    pub(crate) fn put_private_bounded<T: Serialize>(
+        &self,
+        keys: &Keys,
+        key: &str,
+        value: &T,
+        max_bytes: usize,
+    ) -> Result<()> {
+        let plain = Zeroizing::new(canonical(value));
+        ensure(plain.len() <= max_bytes, Error::QuotaExceeded)?;
+        self.put_sealed(keys, key, &plain)
     }
 
     /// Open a value sealed by [`Self::put_private`].

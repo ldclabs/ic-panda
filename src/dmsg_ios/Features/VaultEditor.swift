@@ -213,7 +213,13 @@ struct VaultEditor: View {
                 }.privateScreen()
                 .navigationTitle(entry.itemID == nil ? "New secret" : "Edit secret").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { if dirty { discard = true } else { Task { await discardDraft() } } }.disabled(saving).keyboardShortcut(.cancelAction) }
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { if dirty { discard = true } else { Task { await discardDraft() } } }.disabled(saving).keyboardShortcut(.cancelAction)
+                            .confirmationDialog("Discard unsaved changes?", isPresented: $discard, titleVisibility: .visible) {
+                                Button("Discard", role: .destructive) { Task { await discardDraft() } }
+                                Button("Cancel", role: .cancel) {}
+                            }
+                    }
                     ToolbarItem(placement: .confirmationAction) {
                         Button { Task { await save() } } label: { if saving { ProgressView() } else { Text("Save") } }
                             .disabled(draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || entry.itemID != nil && !dirty || saving || !model.vaultEditing.ready)
@@ -225,10 +231,6 @@ struct VaultEditor: View {
                 .background(DraftDismissGuard(blocked: dirty || saving,
                     attempted: { if !saving { discard = true } },
                     dismissed: { Task { await discardDraft() } }).frame(width: 0, height: 0))
-                .confirmationDialog("Discard unsaved changes?", isPresented: $discard, titleVisibility: .visible) {
-                    Button("Discard", role: .destructive) { Task { await discardDraft() } }
-                    Button("Cancel", role: .cancel) {}
-                }
                 .onAppear {
                     openingGeneration = model.viewGeneration
                 }

@@ -54,6 +54,8 @@ The diagnosis behind it is the 2026-11-23 UI quality review.
   card above it for the reply, attachments and warnings. The send button appears once
   there is something to send.
 - Short sheets (filters, naming a file) open at `.medium`.
+- `confirmationDialog` goes on the control that asks. From iOS 26 it is a popover that
+  points at the view it is attached to; on the whole list it points at an unrelated row.
 
 ## People and conversations
 

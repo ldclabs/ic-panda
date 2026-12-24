@@ -59,8 +59,8 @@ struct ConflictDetail: View {
                     (conflict.head.item.fields + conflict.copy.item.fields).first { $0.id == id }?.title ?? vaultFieldName(id)
                 }.joined(separator: ", "))
             }
-            Button("Keep current version") { choice = true }
-            Button("Use conflicting version") { choice = false }
+            choose("Keep current version", current: true)
+            choose("Use conflicting version", current: false)
             if !conflict.head.deleted && !conflict.copy.deleted { Toggle("Merge individual fields", isOn: $merging) }
             if merging {
                 Text("Selected parts use the conflicting version. Other parts keep the current version.").font(.footnote).foregroundStyle(.secondary)
@@ -74,15 +74,19 @@ struct ConflictDetail: View {
                     }
                 }
                 Button("Save merged version") { mergeConfirmation = true }
+                    .confirmationDialog("Save merged version?", isPresented: $mergeConfirmation, titleVisibility: .visible) {
+                        Button("Save merged version") { Task { await merge() } }
+                    }
             }
         }.disabled(working).privateScreen().navigationTitle("Choose a version")
             .onChange(of: conflict.head.revision) { _, _ in choice = nil; mergeConfirmation = false; merging = false; theirs = [] }
             .sheet(item: $inspecting) { entry in NavigationStack { VaultDetailView(id: entry.id, revision: entry.revision) } }
-            .confirmationDialog("Save the selected version?", isPresented: Binding(get: { choice != nil }, set: { if !$0 { choice = nil } })) {
-                Button("Save selected version") { if let choice { Task { await resolve(choice) } } }
-            }
-            .confirmationDialog("Save merged version?", isPresented: $mergeConfirmation, titleVisibility: .visible) {
-                Button("Save merged version") { Task { await merge() } }
+    }
+
+    private func choose(_ title: LocalizedStringKey, current: Bool) -> some View {
+        Button(title) { choice = current }
+            .confirmationDialog("Save the selected version?", isPresented: $choice.holds(\.self, current)) {
+                Button("Save selected version") { Task { await resolve(current) } }
             }
     }
 

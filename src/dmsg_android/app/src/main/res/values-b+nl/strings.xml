@@ -264,6 +264,7 @@
     <string name="email_shared_domains_hint" formatted="false">"Prefixen op domeinen van anderen. Accepteren activeert versleutelde bezorging in je inbox."</string>
     <string name="email_shared_domains_title" formatted="false">"Gedeelde domeinpostvakken"</string>
     <string name="email_signature" formatted="false">"Handtekening"</string>
+    <string name="email_spoof_no_dmarc" formatted="false">"Het domein van de afzender publiceert geen DMARC, dus dMsg kan niet bevestigen wie dit bericht heeft verstuurd. Controleer dit voordat je antwoordt of links opent."</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"Buitenste SMTP-afzender (%1$s) komt niet overeen met de ondertekende PQMail-afzender (%2$s)."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"Mogelijk heimelijk doorgestuurd: dit PQMail-bericht is opnieuw versleuteld voor een ontvanger buiten de ondertekende koppen."</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
@@ -340,6 +341,7 @@
     <string name="mail_key_title" formatted="false">"Versleutelingssleutel voor e-mail"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Publicatie kan niet worden bevestigd"</string>
     <string name="mail_outbound_plan_required" formatted="false">"Verzenden naar externe e-mailadressen vereist een betaald abonnement. Je kunt nog steeds dMsg-gebruikers mailen via @handle of account-ID."</string>
+    <string name="mail_outbound_refused" formatted="false">"dMsg kan nu geen externe e-mail voor je versturen. Mogelijk heb je je verzendlimiet bereikt of is verzenden vanaf dit adres gepauzeerd."</string>
     <string name="mail_paused" formatted="false">"Gepauzeerd"</string>
     <string name="mail_policy_stale" formatted="false">"De verzend- of ontvangstinstellingen zijn gewijzigd. Probeer deze brief opnieuw. Als het blijft mislukken, moeten jij en de ontvanger dMsg ontgrendelen en synchroniseren voordat je het opnieuw probeert."</string>
     <string name="mail_pq_tls" formatted="false">"Postkwantum-TLS vereisen"</string>

@@ -881,6 +881,31 @@ pub async fn file_once<H: Hold>(
     h.with(|c| c.import_finish(importing, thumbnail)).await
 }
 
+/// Import bytes already in memory as a new file, without a plaintext copy on disk.
+/// # Errors
+/// As [`file`].
+pub(crate) async fn bytes<H: Hold>(
+    h: &H,
+    name: &str,
+    content: &[u8],
+    folder: &str,
+) -> Result<Imported> {
+    let mut importing = h
+        .with(|c| {
+            let catalog = c.catalog()?;
+            catalog.live_folder(folder)?;
+            let name = catalog.free_name(folder, &super::catalog::safe_name(name));
+            c.import_start(content.len() as u64, &name, folder, None, Origin::Imported)
+        })
+        .await?;
+    for (index, part) in content.chunks(CHUNK).enumerate() {
+        h.with(|c| c.import_part(&mut importing, index as u64, part))
+            .await?;
+    }
+    let thumbnail = importing.thumbnail_async().await;
+    h.with(|c| c.import_finish(importing, thumbnail)).await
+}
+
 /// Re-encrypt a verified shared manifest without assembling its plaintext
 /// into one allocation or publishing a partially verified library version.
 /// # Errors

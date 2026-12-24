@@ -264,6 +264,7 @@
     <string name="email_shared_domains_hint" formatted="false">"Prefijos en dominios propiedad de otros. Aceptar activa la entrega cifrada en tu bandeja."</string>
     <string name="email_shared_domains_title" formatted="false">"Buzones de dominios compartidos"</string>
     <string name="email_signature" formatted="false">"Firma"</string>
+    <string name="email_spoof_no_dmarc" formatted="false">"El dominio del remitente no publica DMARC, así que dMsg no puede confirmar quién envió este mensaje. Compruébalo antes de responder o abrir enlaces."</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"El remitente SMTP externo (%1$s) no coincide con el remitente firmado de PQMail (%2$s)."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"Posible reenvío encubierto: este mensaje PQMail fue recifrado para un destinatario ausente en las cabeceras firmadas."</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
@@ -340,6 +341,7 @@
     <string name="mail_key_title" formatted="false">"Clave de cifrado del correo"</string>
     <string name="mail_key_unconfirmed" formatted="false">"No se pudo confirmar la publicación"</string>
     <string name="mail_outbound_plan_required" formatted="false">"Enviar a direcciones de correo externas requiere un plan de pago. Aún puedes enviar correos a usuarios de dMsg por @handle o ID de cuenta."</string>
+    <string name="mail_outbound_refused" formatted="false">"dMsg no puede enviar correo externo en este momento. Es posible que hayas alcanzado tu límite de envío o que el envío desde esta dirección esté en pausa."</string>
     <string name="mail_paused" formatted="false">"En pausa"</string>
     <string name="mail_policy_stale" formatted="false">"La configuración de envío o recepción ha cambiado. Reintenta esta carta. Si vuelve a fallar, tanto tú como el destinatario debéis desbloquear dMsg y sincronizar antes de intentarlo de nuevo."</string>
     <string name="mail_pq_tls" formatted="false">"Exigir TLS poscuántico"</string>

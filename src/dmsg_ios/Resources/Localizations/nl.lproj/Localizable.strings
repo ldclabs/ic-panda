@@ -1248,6 +1248,8 @@
 	<string>E-mail</string>
 	<key>Email and domains</key>
 	<string>Email and domains</string>
+	<key>Email deleted</key>
+	<string>E-mail verwijderd</string>
 	<key>Email encryption key</key>
 	<string>Versleutelingssleutel voor e-mail</string>
 	<key>Email folder</key>
@@ -3872,6 +3874,8 @@
 	<string>Voor dit verzoek is een ondersteunde desktopclient vereist.</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>Dit vraagt om een einde aan het toekomstige ophalen. Reeds opgeslagen kopieën blijven bruikbaar. Een onzekere publicatie moet nog verzoend worden.</string>
+	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
+	<string>Het domein van de afzender publiceert geen DMARC, dus dMsg kan niet bevestigen wie dit bericht heeft verstuurd. Controleer dit voordat je antwoordt of links opent.</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>
 	<string>Deze momentopname heeft aandacht nodig. Controleer de status voordat je doorgaat.</string>
 	<key>This tracks your work on this device. It does not create, test or revoke credentials at their provider.</key>
@@ -4354,6 +4358,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>dMsg %@ is beschikbaar in de App Store.</string>
+	<key>dMsg can’t send external email for you right now. You may have reached your sending limit, or sending from this address may be paused.</key>
+	<string>dMsg kan nu geen externe e-mail voor je versturen. Mogelijk heb je je verzendlimiet bereikt of is verzenden vanaf dit adres gepauzeerd.</string>
 	<key>dMsg checks recipient keys before sending.</key>
 	<string>Bij verzending controleert dMsg de encryptiesleutels van elke ontvanger.</string>
 	<key>dMsg workspace</key>

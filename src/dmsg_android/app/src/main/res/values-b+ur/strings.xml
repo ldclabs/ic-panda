@@ -264,6 +264,7 @@
     <string name="email_shared_domains_hint" formatted="false">"دوسروں کی ملکیت والے ڈومینز پر سابقے۔ قبول کرنے سے آپ کے ان باکس میں خفیہ ترسیل فعال ہو جاتی ہے۔"</string>
     <string name="email_shared_domains_title" formatted="false">"مشترکہ ڈومین میل باکسز"</string>
     <string name="email_signature" formatted="false">"دستخط"</string>
+    <string name="email_spoof_no_dmarc" formatted="false">"بھیجنے والے کا ڈومین DMARC شائع نہیں کرتا، اس لیے dMsg تصدیق نہیں کر سکتا کہ یہ پیغام کس نے بھیجا۔ جواب دینے یا لنک کھولنے سے پہلے تصدیق کریں۔"</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"بیرونی SMTP مرسل (%1$s) دستخط شدہ PQMail مرسل (%2$s) سے میل نہیں کھاتا۔"</string>
     <string name="email_spoof_resealed_forward" formatted="false">"ممکنہ خفیہ فارورڈنگ: یہ PQMail پیغام ایسے وصول کنندہ کے لیے دوبارہ انکرپٹ کیا گیا ہے جو دستخط شدہ ہیڈرز میں نہیں ہے۔"</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
@@ -340,6 +341,7 @@
     <string name="mail_key_title" formatted="false">"ای میل کی خفیہ کاری کی کلید"</string>
     <string name="mail_key_unconfirmed" formatted="false">"اشاعت کی تصدیق نہیں ہو سکی"</string>
     <string name="mail_outbound_plan_required" formatted="false">"بیرونی ای میل پتوں پر بھیجنے کے لیے پیڈ پلان درکار ہے۔ آپ اب بھی @handle یا اکاؤنٹ آئی ڈی کے ذریعے dMsg صارفین کو ای میل بھیج سکتے ہیں۔"</string>
+    <string name="mail_outbound_refused" formatted="false">"dMsg اس وقت آپ کے لیے بیرونی ای میل نہیں بھیج سکتا۔ ہو سکتا ہے کہ آپ بھیجنے کی حد تک پہنچ گئے ہوں، یا اس پتے سے بھیجنا روک دیا گیا ہو۔"</string>
     <string name="mail_paused" formatted="false">"رکا ہوا"</string>
     <string name="mail_policy_stale" formatted="false">"بھیجنے یا وصول کرنے کی ترتیبات بدل گئی ہیں۔ یہ خط دوبارہ بھیجیں۔ اگر پھر بھی ناکام ہو تو آپ اور وصول کنندہ دونوں dMsg کا لاک کھول کر سنک کریں، پھر دوبارہ کوشش کریں۔"</string>
     <string name="mail_pq_tls" formatted="false">"پوسٹ کوانٹم TLS لازمی"</string>

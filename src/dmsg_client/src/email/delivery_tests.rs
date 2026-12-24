@@ -1,6 +1,7 @@
 //! Exercise the real sender, MX storage format, download, discovery and Sent restoration.
 //! Only the HTTP relay and the MX authentication verdict are fixtures.
 use super::*;
+use crate::hold::Hold;
 use crate::testing::{TempDir, account_state, relay_to, unlocked, warm};
 use axum::{
     Router,
@@ -24,6 +25,12 @@ struct MailRelay {
     directory: Vec<u8>,
     directory_reads: usize,
     directory_barrier: Option<Arc<tokio::sync::Barrier>>,
+    /// Lose this many answers to an external send, before anything left.
+    lost_answers: usize,
+    /// Refuse every external send with this code.
+    refusal: Option<&'static str>,
+    commands: Vec<Value>,
+    receipts: Vec<String>,
 }
 
 async fn relay(
@@ -67,8 +74,25 @@ async fn relay(
         } else if path.ends_with("/send-external") {
             s.deliveries += 1;
             let submitted = command("dmsg/email/send-external/v1");
-            s.mime = unb64(submitted["raw_mime_b64"].as_str().unwrap()).unwrap();
+            if let Some(raw) = submitted["raw_mime_b64"].as_str() {
+                s.mime = unb64(raw).unwrap();
+            }
+            s.commands.push(submitted);
+            if let Some(code) = s.refusal {
+                let error = json!({"code":code,"message":"fixture"});
+                let reply = json!({"ok":false,"error":error});
+                response = Some((StatusCode::FORBIDDEN, axum::Json(reply)).into_response());
+            } else if s.lost_answers > 0 {
+                s.lost_answers -= 1;
+                let cut = [Err::<Bytes, _>(std::io::Error::other("connection lost"))];
+                let body = axum::body::Body::from_stream(futures_util::stream::iter(cut));
+                response = Some(Response::new(body));
+            }
             json!({"message_id":"<smtp-receipt@fixture.test>"})
+        } else if let Some((_, request)) = path.split_once("/outbound-receipts/") {
+            s.receipts.push(request.to_owned());
+            status = StatusCode::NOT_FOUND;
+            Value::Null
         } else if method == Method::POST && path.ends_with("/emails-sent") {
             let mut meta = command("dmsg/email/sent/v1");
             meta["cursor"] = json!(1);
@@ -207,6 +231,7 @@ async fn send_and_receive(directory: bool) {
         "structured_parts":[{"schema_uri":"https://studio.example/receipt","content_type":"application/json","origin_class":"author_signed","data_b64":"e30=","size":2}],
         "attachments":[{"filename":"sample.bin","content_type":"application/octet-stream","data_b64":b64(&attachment)}]})).unwrap();
     let sent = send_email(&alice.hold(), input).await.unwrap();
+    run_mail(&alice.hold(), false).await.unwrap();
     let raw = shared.lock().unwrap().mime.clone();
     assert!(raw.len() <= EMAIL_EXTERNAL_MIME_LIMIT);
     assert!(
@@ -357,6 +382,144 @@ async fn oversized_rotated_mime_promotes_one_link_before_submission() {
             .contains(links[0]["share_url"].as_str().unwrap())
     );
     server.abort();
+}
+
+async fn external_sender(
+    dir: &TempDir,
+    state: MailRelay,
+) -> (Client, Arc<Mutex<MailRelay>>, String) {
+    let mut sender = unlocked(&dir.0, false, None);
+    let shared = Arc::new(Mutex::new(state));
+    let (origin, _server) = relay(&sender, shared.clone()).await;
+    relay_to(&mut sender, &origin);
+    warm(&mut sender);
+    (sender, shared, origin)
+}
+
+fn external_mail() -> ComposeEmailInput {
+    serde_json::from_value(json!({
+        "from_address":"alice@studio.example", "to":["bob@office.example"],
+        "subject":"Schedule", "text":"See you on Thursday"
+    }))
+    .unwrap()
+}
+
+#[tokio::test]
+async fn a_send_without_an_answer_goes_on_from_the_outbox_and_reports_a_later_return() {
+    let dir = TempDir::new();
+    let (mut sender, shared, _) = external_sender(
+        &dir,
+        MailRelay {
+            lost_answers: 1,
+            ..Default::default()
+        },
+    )
+    .await;
+    let hold = sender.hold();
+    let sent = send_email(&hold, external_mail()).await.unwrap();
+    assert_eq!(sent["pending"], true, "{sent}");
+    let id = sent["email_id"].as_str().unwrap().to_owned();
+    // Nothing is claimed as sent, and nothing goes out again on its own.
+    let known = |c: &mut Client| Ok(c.load_cached_email(&id)?.map(|item| item.summary));
+    assert_eq!(hold.with(known).await.unwrap(), None);
+    run_mail(&hold, false).await.unwrap();
+    assert_eq!(shared.lock().unwrap().deliveries, 1);
+
+    hold.with(|c| c.mail_job_action(&id, "resume"))
+        .await
+        .unwrap();
+    run_mail(&hold, false).await.unwrap();
+    {
+        let mut s = shared.lock().unwrap();
+        // The relay knew no such request, so the same one went again.
+        assert_eq!(s.receipts.len(), 1);
+        assert_eq!(s.commands.len(), 2);
+        assert_eq!(s.commands[0], s.commands[1]);
+        assert_eq!(s.sent[0]["outbound_requests"], json!(s.receipts));
+        let request = s.receipts[0].clone();
+        let returned = operations::outbound_recipient_digest(&request, "Bob@office.example");
+        s.sent[0]["undelivered"] =
+            json!([{"request_id":request,"recipient":returned,"at":now_ms()}]);
+    }
+    assert!(hold.with(known).await.unwrap().unwrap().bounced.is_empty());
+    crate::testing::sync_mail(&hold).await.unwrap();
+    let summary = hold.with(known).await.unwrap().unwrap();
+    assert_eq!(summary.bounced, ["bob@office.example"]);
+}
+
+#[tokio::test]
+async fn a_refused_send_returns_the_reason_and_leaves_nothing_behind() {
+    let dir = TempDir::new();
+    let (mut sender, shared, _) = external_sender(
+        &dir,
+        MailRelay {
+            refusal: Some("FORBIDDEN"),
+            ..Default::default()
+        },
+    )
+    .await;
+    let hold = sender.hold();
+    let error = send_email(&hold, external_mail()).await.unwrap_err();
+    assert_eq!(crate::error_code(&error), "EMAIL_OUTBOUND_REFUSED");
+    assert_eq!(shared.lock().unwrap().deliveries, 1);
+    let left = |c: &mut Client| {
+        let mut left = 0;
+        for prefix in [
+            "email-outbox:",
+            "email-prepared",
+            "email-item:",
+            "email-sent-job:",
+        ] {
+            left += c.workspace.store.sealed_keys(prefix)?.len();
+        }
+        Ok(left)
+    };
+    assert_eq!(hold.with(left).await.unwrap(), 0);
+}
+
+#[tokio::test]
+async fn an_unreadable_record_holds_up_nothing_and_a_later_build_reads_it() {
+    let dir = TempDir::new();
+    let (mut sender, shared, origin) = external_sender(&dir, MailRelay::default()).await;
+    let hold = sender.hold();
+    let sent = send_email(&hold, external_mail()).await.unwrap();
+    let id = sent["email_id"].as_str().unwrap().to_owned();
+    run_mail(&hold, false).await.unwrap();
+    let good = {
+        let mut s = shared.lock().unwrap();
+        let good = s.sent.pop().unwrap();
+        let mut damaged = good.clone();
+        damaged["email_id"] = json!("99".repeat(32));
+        let mut next = good.clone();
+        next["cursor"] = json!(2);
+        s.sent = vec![damaged, next];
+        good
+    };
+    let second = TempDir::new();
+    let mut other = unlocked(&second.0, false, None);
+    relay_to(&mut other, &origin);
+    warm(&mut other);
+    let other = other.hold();
+    crate::testing::sync_mail(&other).await.unwrap();
+    let known = |id: String| move |c: &mut Client| Ok(c.load_cached_email(&id)?.is_some());
+    assert!(other.with(known(id.clone())).await.unwrap());
+
+    // The record turns readable for another build; the cursor alone would pass it by.
+    {
+        let mut s = shared.lock().unwrap();
+        s.sent = vec![good];
+    }
+    other
+        .with(|c| {
+            c.apply_email_deletion(&id, true)?;
+            c.workspace
+                .store
+                .set_meta(&operations::skipped(EMAIL_SENT_CURSOR_KEY), &"0")
+        })
+        .await
+        .unwrap();
+    crate::testing::sync_mail(&other).await.unwrap();
+    assert!(other.with(known(id)).await.unwrap());
 }
 
 /// Uses the loopback SMTP port provided by the MX/workerd integration harness.

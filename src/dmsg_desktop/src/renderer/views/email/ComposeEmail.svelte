@@ -279,8 +279,17 @@
     conflictForgetConfirmOpen = false
   })
 
-  function markdownFailureText(e: unknown): string {
-    return code(e) === 'QUOTA_EXCEEDED' ? t('emailBodyTooLong') : errorText(e)
+  /** Codes that mean something else for a send than elsewhere. */
+  const sendFailures: Record<string, Label> = {
+    FORBIDDEN: 'emailSafetyOrPolicyBlocked',
+    REKEY_REQUIRED: 'letterRecipientKeyStale',
+    POLICY_STALE: 'letterPolicyStale',
+    INVALID_INPUT: 'emailSendInvalidInput'
+  }
+
+  function sendFailure(e: unknown): string {
+    const label = sendFailures[code(e)]
+    return label ? t(label) : errorText(e)
   }
 
   $effect(() => {
@@ -313,7 +322,7 @@
           renderedHtmlBytes = new TextEncoder().encode(res.html).length
         }
       } catch (e) {
-        if (active) previewError = markdownFailureText(e)
+        if (active) previewError = errorText(e)
       } finally {
         if (active) previewLoading = false
       }
@@ -558,7 +567,7 @@
       checkpoint?.change(draftKey, context, { ...snapshot(), uncertain: !queue }, true)
       await checkpoint?.flush()
       if (at !== generation) return
-      let result: { undelivered?: { recipient: string; name?: string }[] } | undefined
+      let result: { undelivered?: { recipient: string; name?: string }[]; pending?: boolean } | undefined
       if (queue) await checkpoint!.finish(draftKey, payload)
       else {
         submittingOnline = true
@@ -572,13 +581,14 @@
         }
       }
       if (at !== generation) return
-      // The mail went out and sits in Sent; name the dMsg recipients who refused it.
+      // Name the dMsg recipients who refused the mail that went out. A `pending` one has
+      // no answer yet; it waits in the outbox, which settles it.
       const missed = (result?.undelivered ?? []).map((r) => r.name || r.recipient)
       if (missed.length) {
         const recipients = new Intl.ListFormat(locale(), { type: 'conjunction' }).format(missed)
         toast(() => t('emailPartlyDelivered', { recipients }), { ms: 10000, testid: 'email-partly-delivered-toast' })
       } else {
-        toast(() => t(queue ? 'mailQueued' : 'emailSentToast'), { testid: 'email-sent-toast' })
+        toast(() => t(queue || result?.pending ? 'mailQueued' : 'emailSentToast'), { testid: 'email-sent-toast' })
       }
       resetComposer()
       onSent?.()
@@ -586,28 +596,7 @@
       if (at === generation && open) {
         uncertain = acceptedOnline || ['EXECUTION_UNKNOWN', 'RESULT_EXPIRED', 'PENDING'].includes(code(e)) ||
           (submittingOnline && code(e) === 'DAEMON_DISCONNECTED')
-        error =
-          code(e) === 'FORBIDDEN'
-            ? t('emailSafetyOrPolicyBlocked')
-            : code(e) === 'REKEY_REQUIRED'
-              ? t('letterRecipientKeyStale')
-              : code(e) === 'POLICY_STALE'
-                ? t('letterPolicyStale')
-                : code(e) === 'EMAIL_RECIPIENT_KEY_MISSING'
-                  ? t('emailRecipientKeyMissing')
-                  : code(e) === 'EMAIL_OUTBOUND_PLAN_REQUIRED'
-                    ? t('emailOutboundPlanRequired')
-                    : code(e) === 'EMAIL_SENDER_REQUIRED'
-                      ? t('emailSenderRequired')
-                      : code(e) === 'EMAIL_RECIPIENT_INVALID'
-                        ? t('emailRecipientInvalid')
-                        : code(e) === 'EMAIL_RECIPIENT_NOT_FOUND'
-                          ? t('emailRecipientNotFound')
-                          : code(e) === 'INVALID_INPUT'
-                            ? t('emailSendInvalidInput')
-                            : code(e) === 'QUOTA_EXCEEDED'
-                              ? t('emailBodyTooLong')
-                              : errorText(e)
+        error = sendFailure(e)
       }
     } finally {
       if (at === generation) busy = false

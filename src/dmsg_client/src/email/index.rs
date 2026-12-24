@@ -81,8 +81,69 @@ impl Header {
 
 struct Rows {
     by_id: BTreeMap<String, Header>,
+    /// The messages that carry each conversation link.
+    by_link: BTreeMap<String, BTreeSet<String>>,
+    /// Private letters from before email, once read. Unlike mail they seldom change.
+    letters: Option<Vec<Header>>,
     /// A rolled back commit may have taken a change made here with it.
     rollbacks: u64,
+}
+
+impl Drop for Rows {
+    fn drop(&mut self) {
+        for (mut link, _) in std::mem::take(&mut self.by_link) {
+            link.zeroize();
+        }
+    }
+}
+
+impl Rows {
+    fn insert(&mut self, id: &str, header: Header) {
+        self.remove(id);
+        for link in &header.links {
+            self.by_link
+                .entry(link.clone())
+                .or_default()
+                .insert(id.into());
+        }
+        self.by_id.insert(id.into(), header);
+    }
+
+    fn remove(&mut self, id: &str) {
+        // Such a row hides the private letter it came from.
+        if id.starts_with("legacy") {
+            self.letters = None;
+        }
+        let Some(old) = self.by_id.remove(id) else {
+            return;
+        };
+        for link in &old.links {
+            if let Some(ids) = self.by_link.get_mut(link) {
+                ids.remove(id);
+                if ids.is_empty() {
+                    self.by_link.remove(link);
+                }
+            }
+        }
+    }
+}
+
+/// Reads one message's conversation without going through the whole mailbox.
+pub(super) struct Links<'a>(&'a Rows);
+
+impl<'a> Links<'a> {
+    pub(super) fn row(&self, id: &str) -> Option<&'a Header> {
+        self.0.by_id.get(id)
+    }
+
+    pub(super) fn carrying(&self, link: &str) -> impl Iterator<Item = &'a Header> {
+        let rows = self.0;
+        rows.by_link
+            .get(link)
+            .into_iter()
+            .flatten()
+            .filter_map(|id| rows.by_id.get(id))
+    }
 }
 
 /// The rows, read on first use after an unlock and dropped by a lock.
@@ -103,6 +164,13 @@ impl EmailIndex {
         self.rows().is_some()
     }
 
+    /// Read the private letters again on the next look.
+    pub(crate) fn forget_letters(&self) {
+        if let Some(rows) = self.rows().as_mut() {
+            rows.letters = None;
+        }
+    }
+
     /// Follow a write of this message; `None` for a deletion.
     pub(super) fn put(&self, rollbacks: u64, id: &str, item: Option<&CachedEmailItem>) {
         let mut guard = self.rows();
@@ -110,11 +178,9 @@ impl EmailIndex {
             Some(rows) if rows.rollbacks == rollbacks => match item {
                 Some(item) => {
                     let header = Header::new(item.summary.clone(), item.thread_links());
-                    rows.by_id.insert(id.into(), header);
+                    rows.insert(id, header);
                 }
-                None => {
-                    rows.by_id.remove(id);
-                }
+                None => rows.remove(id),
             },
             _ => *guard = None,
         }
@@ -134,6 +200,14 @@ impl Client {
         &self,
         read: impl FnOnce(&BTreeMap<String, Header>) -> T,
     ) -> Result<T> {
+        self.with_rows(|rows| read(&rows.by_id))
+    }
+
+    pub(super) fn with_links<T>(&self, read: impl FnOnce(Links<'_>) -> T) -> Result<T> {
+        self.with_rows(|rows| read(Links(rows)))
+    }
+
+    fn with_rows<T>(&self, read: impl FnOnce(&mut Rows) -> T) -> Result<T> {
         self.migrate_email_cache()?;
         self.keys()?;
         let rollbacks = self.workspace.store.rollbacks();
@@ -142,35 +216,56 @@ impl Client {
             .as_ref()
             .is_none_or(|rows| rows.rollbacks != rollbacks)
         {
-            let mut by_id = BTreeMap::new();
+            let mut rows = Rows {
+                by_id: BTreeMap::new(),
+                by_link: BTreeMap::new(),
+                letters: None,
+                rollbacks,
+            };
             for key in self.workspace.store.sealed_keys(EMAIL_ITEM_PREFIX)? {
                 let id = &key[EMAIL_ITEM_PREFIX.len()..];
                 match self.load_cached_email(id) {
                     Ok(Some(item)) => {
                         let links = item.thread_links();
-                        by_id.insert(id.to_owned(), Header::new(item.summary, links));
+                        rows.insert(id, Header::new(item.summary, links));
                     }
                     Ok(None) => {}
                     Err(error) if unreadable(&error) => {}
                     Err(error) => return Err(error),
                 }
             }
-            *guard = Some(Rows { by_id, rollbacks });
+            *guard = Some(rows);
         }
-        Ok(read(&guard.as_ref().expect("filled above").by_id))
+        Ok(read(guard.as_mut().expect("filled above")))
     }
 
     /// Migrated private letters that no native message replaced.
     fn legacy_headers(&self) -> Result<Vec<EmailMessageSummary>> {
-        let mut letters = self.projected_legacy_letters()?;
-        if !letters.is_empty() {
-            let mut seen = BTreeSet::new();
-            self.with_headers(|rows| {
-                letters.retain(|letter| {
-                    !rows.contains_key(&letter.email_id) && seen.insert(letter.email_id.clone())
-                });
-            })?;
+        let open = self.with_rows(|rows| {
+            let letters = rows.letters.as_ref()?;
+            Some(
+                letters
+                    .iter()
+                    .map(|letter| letter.summary.clone())
+                    .collect(),
+            )
+        })?;
+        if let Some(letters) = open {
+            return Ok(letters);
         }
+        let mut letters = self.projected_legacy_letters()?;
+        let mut seen = BTreeSet::new();
+        self.with_rows(|rows| {
+            letters.retain(|letter| {
+                !rows.by_id.contains_key(&letter.email_id) && seen.insert(letter.email_id.clone())
+            });
+            rows.letters = Some(
+                letters
+                    .iter()
+                    .map(|letter| Header::new(letter.clone(), Vec::new()))
+                    .collect(),
+            );
+        })?;
         Ok(letters)
     }
 

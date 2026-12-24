@@ -264,6 +264,7 @@
     <string name="email_shared_domains_hint" formatted="false">"Prefiks pada domain milik orang lain. Menerima akan mengaktifkan pengiriman terenkripsi ke kotak masuk Anda."</string>
     <string name="email_shared_domains_title" formatted="false">"Kotak surat domain bersama"</string>
     <string name="email_signature" formatted="false">"Tanda tangan"</string>
+    <string name="email_spoof_no_dmarc" formatted="false">"Domain pengirim tidak menerbitkan DMARC, jadi dMsg tidak dapat memastikan siapa yang mengirim pesan ini. Periksa dahulu sebelum membalas atau mengeklik tautan."</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"Pengirim SMTP luar (%1$s) tidak cocok dengan pengirim PQMail bertanda tangan (%2$s)."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"Dugaan penerusan tersembunyi: pesan PQMail ini dienkripsi ulang untuk penerima yang tidak tercantum pada header bertanda tangan."</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
@@ -340,6 +341,7 @@
     <string name="mail_key_title" formatted="false">"Kunci enkripsi email"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Publikasi belum dapat dikonfirmasi"</string>
     <string name="mail_outbound_plan_required" formatted="false">"Mengirim ke alamat email eksternal memerlukan paket berbayar. Anda tetap dapat mengirim email ke pengguna dMsg melalui @handle atau ID akun."</string>
+    <string name="mail_outbound_refused" formatted="false">"dMsg tidak dapat mengirim email eksternal untuk Anda saat ini. Anda mungkin telah mencapai batas pengiriman, atau pengiriman dari alamat ini sedang dijeda."</string>
     <string name="mail_paused" formatted="false">"Dijeda"</string>
     <string name="mail_policy_stale" formatted="false">"Pengaturan pengiriman atau penerimaan telah berubah. Coba kirim surat ini lagi. Jika masih gagal, Anda dan penerima perlu membuka kunci dMsg dan menyinkronkan sebelum mencoba lagi."</string>
     <string name="mail_pq_tls" formatted="false">"Wajibkan TLS pascakuantum"</string>

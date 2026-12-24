@@ -1248,6 +1248,8 @@
 	<string>ইমেইল</string>
 	<key>Email and domains</key>
 	<string>Email and domains</string>
+	<key>Email deleted</key>
+	<string>ইমেল মুছে ফেলা হয়েছে</string>
 	<key>Email encryption key</key>
 	<string>ইমেল এনক্রিপশন কী</string>
 	<key>Email folder</key>
@@ -3872,6 +3874,8 @@
 	<string>এই অনুরোধের জন্য একটি সমর্থিত ডেস্কটপ ক্লায়েন্ট প্রয়োজন।</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>এটি ভবিষ্যতে পুনরুদ্ধার শেষ করার অনুরোধ করে। ইতিমধ্যে সংরক্ষিত কপি ব্যবহারযোগ্য থেকে যায়. একটি অনিশ্চিত প্রকাশনা এখনও পুনর্মিলন করা আবশ্যক.</string>
+	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
+	<string>প্রেরকের ডোমেন DMARC প্রকাশ করে না, তাই এই বার্তা কে পাঠিয়েছে dMsg তা নিশ্চিত করতে পারে না। উত্তর দেওয়া বা লিঙ্কে ক্লিক করার আগে যাচাই করুন।</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>
 	<string>এই স্ন্যাপশট মনোযোগ প্রয়োজন. চালিয়ে যাওয়ার আগে এর স্থিতি পরীক্ষা করুন।</string>
 	<key>This tracks your work on this device. It does not create, test or revoke credentials at their provider.</key>
@@ -4354,6 +4358,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>dMsg %@ App Store-এ উপলব্ধ।</string>
+	<key>dMsg can’t send external email for you right now. You may have reached your sending limit, or sending from this address may be paused.</key>
+	<string>dMsg এখন আপনার জন্য বাইরের ইমেল পাঠাতে পারছে না। আপনি হয়তো পাঠানোর সীমায় পৌঁছেছেন, অথবা এই ঠিকানা থেকে পাঠানো স্থগিত আছে।</string>
 	<key>dMsg checks recipient keys before sending.</key>
 	<string>পাঠানোর সময় dMsg প্রত্যেক প্রাপকের এনক্রিপশন কী পরীক্ষা করে।</string>
 	<key>dMsg workspace</key>

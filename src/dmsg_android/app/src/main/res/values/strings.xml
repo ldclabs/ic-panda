@@ -264,6 +264,7 @@
     <string name="email_shared_domains_hint" formatted="false">"Prefixes on domains owned by others. Accepting activates encrypted delivery to your inbox."</string>
     <string name="email_shared_domains_title" formatted="false">"Shared domain mailboxes"</string>
     <string name="email_signature" formatted="false">"Signature"</string>
+    <string name="email_spoof_no_dmarc" formatted="false">"This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links."</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"Outer SMTP From (%1$s) does not match the signed PQMail sender (%2$s)."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"Possible surreptitious forwarding: this PQMail message was re-encrypted to a recipient not listed in the signed headers."</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
@@ -340,6 +341,7 @@
     <string name="mail_key_title" formatted="false">"Email encryption key"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Unable to confirm publication"</string>
     <string name="mail_outbound_plan_required" formatted="false">"Sending to external email addresses requires a paid plan. You can still email dMsg users by @handle or account ID."</string>
+    <string name="mail_outbound_refused" formatted="false">"dMsg can’t send external email for you right now. You may have reached your sending limit, or sending from this address may be paused."</string>
     <string name="mail_paused" formatted="false">"Paused"</string>
     <string name="mail_policy_stale" formatted="false">"Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again."</string>
     <string name="mail_pq_tls" formatted="false">"Require post-quantum TLS"</string>

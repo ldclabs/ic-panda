@@ -135,16 +135,16 @@ struct FileRequestComposer: View {
                             if hasDraft { confirmingDiscard = true }
                             else { work?.cancel(); dismiss() }
                         }
+                        .confirmationDialog("Discard unsaved changes?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
+                            Button("Discard", role: .destructive) { work?.cancel(); dismiss() }
+                            Button("Cancel", role: .cancel) {}
+                        }
                     }
                 }
             }
             .background(DraftDismissGuard(blocked: hasDraft || working, attempted: {
                 if hasDraft { confirmingDiscard = true }
             }).frame(width: 0, height: 0))
-            .confirmationDialog("Discard unsaved changes?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
-                Button("Discard", role: .destructive) { work?.cancel(); dismiss() }
-                Button("Cancel", role: .cancel) {}
-            }
             .onAppear { if total == 0 { total = preferred } }
             .onDisappear { work?.cancel() }
     }
@@ -267,6 +267,9 @@ struct FileRequestDetailView: View {
                     }
                     SettingsAction("Close link", systemImage: "xmark.circle", role: .destructive) { closing = true }
                         .disabled(working).accessibilityIdentifier("file.request.close")
+                        .confirmationDialog("Close link", isPresented: $closing, titleVisibility: .visible) {
+                            Button("Close link", role: .destructive) { Task { await close() } }.accessibilityIdentifier("file.request.close.confirm")
+                        } message: { Text("Nobody can send more files through it. Files already received stay.") }
                 }
                 if working && saving == nil { ProgressView("Loading…") }
                 if let failure { Text(failure).font(.footnote).foregroundStyle(.red).accessibilityIdentifier("files.action.failure") }
@@ -286,9 +289,6 @@ struct FileRequestDetailView: View {
                     do { try await Task.sleep(for: .seconds(30)) } catch { return }
                 }
             }
-            .confirmationDialog("Close link", isPresented: $closing, titleVisibility: .visible) {
-                Button("Close link", role: .destructive) { Task { await close() } }.accessibilityIdentifier("file.request.close.confirm")
-            } message: { Text("Nobody can send more files through it. Files already received stay.") }
     }
 
     @ViewBuilder private func row(_ file: ReceivedFile) -> some View {
@@ -315,9 +315,6 @@ struct FileRequestDetailView: View {
                 HStack(spacing: 16) { actions(file) }
                 VStack(alignment: .leading, spacing: 8) { actions(file) }
             }.font(.footnote).buttonStyle(.borderless).labelStyle(.titleOnly)
-                .confirmationDialog("Delete cloud copy", isPresented: Binding(get: { deleting?.id == file.id }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
-                    Button("Delete cloud copy", role: .destructive) { Task { await remove(file) } }.accessibilityIdentifier("file.request.delete.confirm")
-                } message: { Text("This frees its storage. A copy saved to your library stays.") }
         }.padding(.vertical, 2).accessibilityElement(children: .contain).accessibilityIdentifier("file.request.file.\(file.id)")
     }
 
@@ -333,6 +330,9 @@ struct FileRequestDetailView: View {
         if file.state != "withdrawn" {
             Button("Delete cloud copy", systemImage: "trash", role: .destructive) { deleting = file }
                 .disabled(saving != nil || working).accessibilityIdentifier("file.request.delete")
+                .confirmationDialog("Delete cloud copy", isPresented: $deleting.holds(\.id, file.id), titleVisibility: .visible) {
+                    Button("Delete cloud copy", role: .destructive) { Task { await remove(file) } }.accessibilityIdentifier("file.request.delete.confirm")
+                } message: { Text("This frees its storage. A copy saved to your library stays.") }
         }
     }
 

@@ -130,8 +130,10 @@ enum CoreErrorMessage {
                 return String(localized: "Recipient not found. Check the @handle or account ID and try again.")
             case "INVALID_INPUT":
                 return String(localized: "Check the recipients, sender, and message details, then try again.")
-            case "QUOTA_EXCEEDED":
+            case "EMAIL_TOO_LARGE":
                 return String(localized: "This message is too long.")
+            case "EMAIL_OUTBOUND_REFUSED":
+                return String(localized: "dMsg can’t send external email for you right now. You may have reached your sending limit, or sending from this address may be paused.")
             default: break
             }
         }

@@ -276,7 +276,7 @@ flowchart TD
     chunk_aad = "dmsg/email-chunk/v2" || 0x00 || suite || 0x00 || recipient || 0x00 || email_id || 0x00 || index_be32 || last_u8
     ```
     其中非末块必须恰好 `1 MiB`，末块置 `last = 1`，客户端解密时逐片核验长度、序号与末块标记，彻底防御分块截断、删片、乱序或跨邮件拼接。
-  - 入站边缘计算的 TLS/PQ 传输状态、`dmarc_pass`、`mail_from`、`rcpt_tos` 与 `Return-Path` / `Received` 追踪头编码为 JSON，以 `meta_key`（零 nonce，单次使用）及 AAD `"dmsg/email-meta/v2" || ... || generation_be64` 密封为 `sealed_meta`，与正文绑定在同一收件人、邮件 ID 与密钥代次上。
+  - 入站边缘计算的 TLS/PQ 传输状态、`dmarc_pass`、`author_pass`、`mail_from`、`rcpt_tos` 与 `Return-Path` / `Received` 追踪头编码为 JSON，以 `meta_key`（零 nonce，单次使用）及 AAD `"dmsg/email-meta/v2" || ... || generation_be64` 密封为 `sealed_meta`，与正文绑定在同一收件人、邮件 ID 与密钥代次上。
 
 ## 5. 邮箱地址体系与防劫持机制
 
@@ -294,7 +294,7 @@ flowchart TD
 
 1. **`HandleRecord.version == 1` 无状态防转移劫持**：链上注册和历史名称认领固定写入 `version = 1`，唯有 Handle 转移会将 `version` 递增至 `>= 2`，且 `version` 包含在 `dmsg_handle` 的 ICP 子网认证叶中。外部入站路由、外发 `From` 校验和 Plus 子地址只需断言 `record.version == 1`——Handle 一旦易手，无需任何链下墓碑同步即可同步永久阻断外部重置密码劫持，而站内 `@handle` 继续随链上最新权属解析，并由老联系人客户端触发 `pinned_handle` 强告警。
 2. **系统与品牌保留名拦截**：`dmsg_protocol::handle` 内置 `RESERVED_SYSTEM_HANDLES`（涵盖 `postmaster`、`abuse`、`security`、`hostmaster`、`admin`、`support`、`noreply`、`dmarc`、`tlsrpt`、`wkd`、`openpgpkey` 等 RFC 2142 基础设施与高频仿冒名）以及 `RESERVED_BRAND_PREFIX = "dmsg"` 前缀拦截，防止新注册冒充系统邮箱。
-3. **外部收信策略、TLS 策略与模糊拒收**：用户可按账户配置 `external_policy`（`external_off` / `external_screener` / `external_open`）与 `inbound_tls`（`any` / `tls` / `pq_tls`），以及降级时的存量外发地址自选（超额别名与自定义域名默认保持入站不断联、仅限制新增与超额主动外发）。RCPT 只处理已确定的地址、策略和额度拒收。有外部放行名单或使用开放策略时先预留至 25 MiB，接收 DATA 后按可见 From 和 DMARC 最终分类。容量暂满回 452，单封过大回 552。
+3. **外部收信策略、TLS 策略与模糊拒收**：用户可按账户配置 `external_policy`（`external_off` / `external_screener` / `external_open`）与 `inbound_tls`（`any` / `tls` / `pq_tls`），以及降级时的存量外发地址自选（超额别名与自定义域名默认保持入站不断联、仅限制新增与超额主动外发）。RCPT 只处理已确定的地址、策略和额度拒收。有外部放行名单或使用开放策略时先预留至 25 MiB，接收 DATA 后按可见 From 及其认证结果（见 6.3 节）最终分类。这类收件人独占一个 SMTP 事务，因为 DATA 只有一个应答，无法告诉发件方一人拒收而另一人已收下。其余地址回 `452 4.5.3`，由发件服务器另起事务重试。容量暂满回 452，单封过大回 552。
 
 ## 6. 端到端加密联系人、筛查箱与防冒充
 
@@ -323,9 +323,9 @@ dMsg 联系人采用“**端到端加密主真相源 + 最小运行投影**”�
 
 ### 6.3 筛查箱（Screener）与 DMARC 对齐硬约束
 
-- **有界隔离缓冲池**：未经放行的陌生站内与外部来信进入独立的 **筛查箱**，默认保存 **14 天**（`SCREENER_TTL_MS`）到期自动清理，**在用户点击放行前不计入主邮箱存储配额**；用户可执行 `allow`（转入主收件箱并可选将发件人加入白名单）、`block`（拉黑并删除）或 `delete`。同一发件人在过去 24 小时最多保留一封新的未放行来信。拉黑优先采用 DMARC 通过的可见发件人，其余采用信封发件人。
-- **DMARC 对齐红线**：入站边缘忽略上游自带的不可信 `Authentication-Results` 头，仅以自身现场验证的 `SPF / DKIM / DMARC` 结果为准。即便某外部邮箱已在 `allowed_external` 中，也**必须同时满足 `dmarc_pass == true`** 才可跳过筛查箱直达主收件箱；未通过者强制落入筛查箱并触发 `DmarcFailed` 告警。
-- **远程图片按联系人放行门禁（`email_contact_allows_images`）**：即使为某外部联系人开启了 `auto_load_images`，客户端也仅在邮件位于 `inbox`/`archive`、`dmarc_pass == true`、无任何伪造告警且发件地址/域名未被拉黑时才自动加载远程图片；筛查箱邮件始终拦截远程图片。
+- **有界隔离缓冲池**：未经放行的陌生站内与外部来信进入独立的 **筛查箱**，默认保存 **14 天**（`SCREENER_TTL_MS`）到期自动清理，**在用户点击放行前不计入主邮箱存储配额**；用户可执行 `allow`（转入主收件箱并可选将发件人加入白名单）、`block`（拉黑并删除）或 `delete`。同一发件人在过去 24 小时最多保留一封新的未放行来信。拉黑优先采用已认证的可见发件人，其余采用信封发件人。回应丢失时客户端会再问一次中继来确认结果；要删除的邮件若已不在中继上，视为删除成功。
+- **发件人必须经过认证**：入站边缘忽略上游自带的不可信 `Authentication-Results` 头，仅以自身现场验证的 `SPF / DKIM / DMARC` 结果为准。即便某外部邮箱已在 `allowed_external` 中，也**必须先认证可见发件人**才可跳过筛查箱直达主收件箱：DMARC 通过，或发件域没有发布 DMARC 记录，而通过验证的 DKIM 签名或 SPF 结果属于该域或其上级域（`author_pass`）。已发布的 DMARC 策略校验失败时，不适用后一种情况。其余邮件落入筛查箱并触发 `DmarcFailed` 告警。域名未发布 DMARC 时，各端单独说明。`PQMail/1` 不适用这个例外，固定公钥仍要求 `dmarc_pass`。
+- **远程图片按联系人放行门禁（`email_contact_allows_images`）**：即使为某外部联系人开启了 `auto_load_images`，客户端也仅在邮件位于 `inbox`/`archive`、可见发件人已认证、无任何伪造告警且发件地址/域名未被拉黑时才自动加载远程图片；筛查箱邮件始终拦截远程图片。
 
 ## 7. 多设备同步、客户端搜索与安全渲染
 
@@ -333,10 +333,14 @@ dMsg 联系人采用“**端到端加密主真相源 + 最小运行投影**”�
 
 1. **首台设备写回对称头索引（`EmailHeaderIndex`）**：首台解锁并解密来信的设备将主题、摘要、收发件人与安全等级封装为 `EmailHeaderIndex`，用当前内容根 `VRK_g` 加密（域 `"dmsg/email-header-index/1"`）写回云端索引流。其余设备按游标增量拉取对称解密即可快速渲染完整列表，无需重复执行 X-Wing 解封；同步时可直接解密内联正文，也可预取不超过 256 KiB 的上传正文。更大的上传正文在打开时下载解密。
 2. **多设备与离线恢复可读的已发送（`SentMeta`）**：发件完成后，客户端将包含自用 `MEK`、完整 `bcc[]`、安全等级、`pq_effective`、不超过 16 KiB 的 `inline_ciphertext` 或 `upload_id` 及外部 `Message-ID` 的 `SentMeta` 用 `VRK_g` 加密（域 `"dmsg/email-sent-meta/1"`）上传，并配 LDK 加密重试任务（`email-sent-job:<id>`），保证多设备与 `PQ Recovery Kit` 全量恢复后仍能打开全部已发正文、附件与私有 Bcc。
+   - **持久发送**：每次发送都是一个发件箱任务。首个请求离开设备前，任务先加密保存已封好的信封和每个外部批次的请求 ID，重试时重复同一请求，不会投递两次。结果已知时 `email/send` 直接返回。请求可能已经发出却没有应答时返回 `pending: true`，任务留在发件箱，之后核对回执，或在 72 小时去重窗口内重复同一请求。明确拒绝时返回错误，草稿交还用户。期间收件人发布了新的邮件密钥，客户端就用新密钥重新封装 `MEK`。
+   - **退信**：上传 `SentMeta` 时一并带上该副本的外部请求 ID。收件方邮件服务永久退回时，已发送流给出 `undelivered: [{request_id, recipient, at}]`，其中 `recipient` 为 `SHA-256("dmsg/outbound-recipient/1:" || request_id || ":" || 小写地址)`。客户端用自己的收件人列表匹配，结果写入 `summary.bounced`。服务端不为此保存明文地址。
 3. **给自己发信的隔离存储**：发往本账户的邮件在本地缓存中自动分离为 `<email_id>`（收件副本）与 `sent:<email_id>`（已发送副本），防止标记已读或移入文件夹时相互冲突。
 4. **旧版私信**以 `legacy_letter` 显示。收件（`inbox-letter:*`）可以标记已读或未读，也可以在收件箱与归档之间移动。归档保留现有联系策略。已发送记录（`inbox-job:outgoing:*`）保持只读，原正文未保存时标记 `legacy_body_unrecoverable = true`。
 
-收件与已发送列表可因响应字节预算提前结束一页。若 `has_more` 为真或条数达到请求上限，以 `next_cursor` 继续请求。返回 `has_more: true` 的页面必须推进游标。
+收件与已发送列表可因响应字节预算提前结束一页。若 `has_more` 为真或条数达到请求上限，以 `next_cursor` 继续请求。返回 `has_more: true` 的页面必须推进游标。客户端读不了的记录会被跳过，不影响后面的记录。换到新版本客户端后，会重新读取该流补上它。
+
+已下载的正文在桌面端最多保留 512 MiB 和 2,048 封，移动端最多 256 MiB 和 1,024 封。超出后，客户端先清理最早的、可以从中继重新下载的正文，打开时再下载。邮件头始终保留。用户可以关闭这项设置。
 
 ### 7.2 零明文落盘的本地加密搜索
 
@@ -344,11 +348,11 @@ dMsg 联系人采用“**端到端加密主真相源 + 最小运行投影**”�
 
 ### 7.3 纯 Rust HTML 白名单净化与防钓鱼检测
 
-- **纯 Rust RFC 5322 / MIME 处理（`src/dmsg_client/src/email/mime.rs`）**：使用 `mail-parser` 解析外部 MIME 邮件与附件（对附件名剥离路径分隔符与控制字符并限长 180 字符），使用 `mail-builder` 构造外发 MIME（保证 `Bcc` 绝不泄露到 MIME 头）。
+- **纯 Rust RFC 5322 / MIME 处理（`src/dmsg_client/src/email/mime.rs`）**：使用 `mail-parser` 解析外部 MIME 邮件与附件。正文各段按顺序全部显示，附件之后的文字也会保留（对附件名剥离路径分隔符与控制字符并限长 180 字符），使用 `mail-builder` 构造外发 MIME（保证 `Bcc` 绝不泄露到 MIME 头）。`email/get` 在 `reply_to` 中给出回复对象：依次为 dMsg 发件人、`Reply-To` 头、可见发件人。SMTP 信封发件人常是退信邮箱，只作最后选择。
 - **零 C 依赖 HTML 严格白名单净化（`sanitize_email_html`）与语义富文本渲染（`render_email_markdown`）**：
   - 写作端默认纯文本，可按封显式切换语义 Markdown 富文本（`ComposeEmailInput.body_format = "markdown"`）；纯 Rust 核心通过 `render_email_markdown` 将 Markdown 转换为严格落入上述 HTML 白名单的语义 HTML（无 `<style>`、无内联样式、无原始 HTML 注入、无自动远端图片），同时保留纯文本原文以生成 `multipart/alternative` 与 `dmsg-email/1` / `PQMail/1` 双体；
   - 彻底丢弃 `<script>`、`<style>`、`<iframe>`、`<object>`、`<embed>`、`<noscript>`、`<svg>`、`<math>`、`<template>`、`<head>` 及其内部内容；
-  - 过滤用 `hidden`、内联 `display:none`、`visibility:hidden` 或零高度加裁剪显式隐藏的预览内容。表格的 `role="none"` 和 `role="presentation"` 统一保留为 `role="presentation"`，供阅读器区分排版和数据表格。其余结构属性包括 `colspan`、`rowspan`、`ol` 的数字 `start` 和 `title`。剥离所有 `on*` 事件属性、`style` 及 `javascript:`/`vbscript:`/`data:` URI；
+  - 过滤用 `hidden`、内联 `display:none`、`visibility:hidden` 或零高度加裁剪显式隐藏的预览内容。表格的 `role="none"` 和 `role="presentation"` 统一保留为 `role="presentation"`，供阅读器区分排版和数据表格。其余结构属性包括 `colspan`、`rowspan`、`ol` 的数字 `start` 和 `title`。剥离所有 `on*` 事件属性、`style` 及 `javascript:`/`vbscript:`/`data:` URI。唯一例外是邮件自带的图片（`cid:`）：核心在净化之后以 `data:` 图片插入，同时仍列为附件。阅读器的内容策略允许 `data:` 图片，仍拦截远程图片；
   - 所有超链接强制附加 `rel="noopener noreferrer" target="_blank"`；所有允许渲染的图片强制附加 `loading="lazy" referrerpolicy="no-referrer"`；
   - 默认拦截一切远程 `http://`/`https://` 图片并统计 `blocked_remote_images`，由界面提示用户按需单次加载，防止外部追踪像素泄露阅读时间与真实 IP。
 - 桌面阅读器将正文中的网页链接改写为当前沙箱文档内的片段标识。点击或键盘激活后，客户端只查找当前邮件的目标地址，显示实际域名和完整网址，用户确认后才交给系统浏览器。正文 iframe 禁用脚本，保持独立来源。

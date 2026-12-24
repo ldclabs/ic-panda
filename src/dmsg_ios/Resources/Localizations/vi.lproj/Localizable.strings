@@ -1248,6 +1248,8 @@
 	<string>Email</string>
 	<key>Email and domains</key>
 	<string>Email and domains</string>
+	<key>Email deleted</key>
+	<string>Đã xóa email</string>
 	<key>Email encryption key</key>
 	<string>Khóa mã hóa email</string>
 	<key>Email folder</key>
@@ -3872,6 +3874,8 @@
 	<string>Yêu cầu này yêu cầu một máy khách để bàn được hỗ trợ.</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>Yêu cầu này dừng việc truy xuất trong tương lai. Các bản sao đã lưu vẫn có thể sử dụng được. Bản phát hành chưa xác định trạng thái vẫn phải được đối chiếu.</string>
+	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
+	<string>Tên miền của người gửi không công bố DMARC nên dMsg không thể xác nhận ai đã gửi thư này. Hãy kiểm tra trước khi trả lời hoặc nhấp vào liên kết.</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>
 	<string>Ảnh chụp nhanh này cần được chú ý. Kiểm tra trạng thái của nó trước khi tiếp tục.</string>
 	<key>This tracks your work on this device. It does not create, test or revoke credentials at their provider.</key>
@@ -4354,6 +4358,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>dMsg %@ đã có trên App Store.</string>
+	<key>dMsg can’t send external email for you right now. You may have reached your sending limit, or sending from this address may be paused.</key>
+	<string>Hiện dMsg không thể gửi email ra bên ngoài cho bạn. Có thể bạn đã đạt giới hạn gửi hoặc việc gửi từ địa chỉ này đang tạm dừng.</string>
 	<key>dMsg checks recipient keys before sending.</key>
 	<string>Khi gửi, dMsg kiểm tra khóa mã hóa của từng người nhận.</string>
 	<key>dMsg workspace</key>

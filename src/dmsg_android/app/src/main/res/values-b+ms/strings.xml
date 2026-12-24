@@ -264,6 +264,7 @@
     <string name="email_shared_domains_hint" formatted="false">"Awalan pada domain milik orang lain. Penerimaan mengaktifkan penghantaran tersulit ke peti masuk anda."</string>
     <string name="email_shared_domains_title" formatted="false">"Peti mel domain kongsi"</string>
     <string name="email_signature" formatted="false">"Tandatangan"</string>
+    <string name="email_spoof_no_dmarc" formatted="false">"Domain pengirim tidak menerbitkan DMARC, jadi dMsg tidak dapat mengesahkan siapa yang menghantar mesej ini. Semak dahulu sebelum membalas atau mengklik pautan."</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"Pengirim SMTP luar (%1$s) tidak sepadan dengan pengirim PQMail bertandatangan (%2$s)."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"Kemungkinan pemajuan tersembunyi: mesej PQMail ini disulitkan semula untuk penerima yang tiada dalam pengepala bertandatangan."</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
@@ -340,6 +341,7 @@
     <string name="mail_key_title" formatted="false">"Kunci penyulitan e-mel"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Penerbitan tidak dapat disahkan"</string>
     <string name="mail_outbound_plan_required" formatted="false">"Menghantar ke alamat e-mel luaran memerlukan pelan berbayar. Anda masih boleh menghantar e-mel kepada pengguna dMsg melalui @handle atau ID akaun."</string>
+    <string name="mail_outbound_refused" formatted="false">"dMsg tidak dapat menghantar e-mel luaran untuk anda sekarang. Anda mungkin telah mencapai had penghantaran, atau penghantaran dari alamat ini sedang dijeda."</string>
     <string name="mail_paused" formatted="false">"Dijeda"</string>
     <string name="mail_policy_stale" formatted="false">"Tetapan penghantaran atau penerimaan telah berubah. Cuba hantar surat ini semula. Jika masih gagal, anda dan penerima perlu membuka kunci dMsg dan menyegerakkan sebelum mencuba lagi."</string>
     <string name="mail_pq_tls" formatted="false">"Wajibkan TLS pascakuantum"</string>

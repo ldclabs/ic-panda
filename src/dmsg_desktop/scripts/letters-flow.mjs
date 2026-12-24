@@ -24,7 +24,7 @@ export async function lettersFlow({main, methods, calls, peer, shots, hold}) {
     const summary = entries.find(entry => entry.email_id === p.email_id)
     if (!summary) return get(p)
     if (fail) throw {code: 'LOCAL_STORAGE_UNAVAILABLE', message: 'fixture unavailable'}
-    return {summary, text: summary.snippet, cc: [], bcc: [], attachments: [], cloud_attachments: []}
+    return {summary, reply_to: [peer], text: summary.snippet, cc: [], bcc: [], attachments: [], cloud_attachments: []}
   }
   try {
     const release = hold('email/sync')

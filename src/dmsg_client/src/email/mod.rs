@@ -56,8 +56,9 @@ use crate::search::HighlightSpan;
 use dmsg_protocol::email::inbound::{self, InboundContext, InboundKeys};
 use dmsg_protocol::email::{
     DomainRoutingManifestPayload, EmailHeaderIndex, EmailKeyDescriptorPayload, EmailSigClaims,
-    MAX_EMAIL_NATIVE_BYTES, SentMeta, byod_domain_binding, email_attachments_merkle_root,
-    email_envelope_info, sign_domain_routing_manifest, sign_email_key_descriptor, sign_email_sig,
+    MAX_EMAIL_NATIVE_BYTES, MAX_EMAIL_RECIPIENTS, SentMeta, byod_domain_binding,
+    email_attachments_merkle_root, email_envelope_info, sign_domain_routing_manifest,
+    sign_email_key_descriptor, sign_email_sig,
 };
 use dmsg_types::{AccountId, Error, Hash, Result, ensure, ensure_valid};
 use ed25519_dalek::SigningKey;
@@ -362,6 +363,9 @@ pub struct EmailMessageSummary {
     /// (UI MUST show a secondary confirmation before Reply-All).
     #[serde(default)]
     pub is_bcc_copy: bool,
+    /// External recipients of a Sent copy whose mail service returned the message for good.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bounced: Vec<String>,
 }
 
 /// Full decrypted email view including sanitized HTML, attachments, and security audit details.
@@ -375,6 +379,10 @@ pub struct EmailMessageDetail {
     /// Blind carbon-copy recipients (populated for Sent items only).
     #[serde(default)]
     pub bcc: Vec<String>,
+    /// Whom a reply goes to: the attested account, else the author's `Reply-To`
+    /// or `From`, never the SMTP return path while the author is known.
+    #[serde(default)]
+    pub reply_to: Vec<String>,
     /// Plain-text body.
     pub text: String,
     /// Sanitized HTML body ready for display (empty/None if plain-text only).
@@ -500,7 +508,7 @@ fn external_mime_size(n: usize) -> usize {
 /// automatic encrypted `ShareDO` cloud attachments.
 ///
 /// Any single attachment over 100 MiB (`EMAIL_CLOUD_ATTACHMENT_MAX_BYTES`) fails
-/// with `Error::QuotaExceeded`. Single attachments over 25 MiB (25–100 MiB),
+/// with `EMAIL_TOO_LARGE`. Single attachments over 25 MiB (25–100 MiB),
 /// attachments that would push the encoded `EmailPayload` over 25 MiB, or
 /// external SMTP attachments exceeding the signed control budget automatically
 /// route to `AttachmentDeliveryMode::Cloud`.
@@ -517,15 +525,12 @@ pub fn plan_attachment_modes(
     let mut modes = Vec::with_capacity(sizes.len());
 
     for &size in sizes {
-        ensure(
-            size <= EMAIL_CLOUD_ATTACHMENT_MAX_BYTES,
-            Error::QuotaExceeded,
-        )?;
+        ensure(size <= EMAIL_CLOUD_ATTACHMENT_MAX_BYTES, too_large())?;
         if size > EMAIL_CLOUD_ATTACHMENT_THRESHOLD as u64 {
             modes.push(AttachmentDeliveryMode::Cloud);
             continue;
         }
-        let raw_usize = usize::try_from(size).map_err(|_| Error::QuotaExceeded)?;
+        let raw_usize = usize::try_from(size).map_err(|_| too_large())?;
         let encoded_cost = raw_usize.saturating_mul(4).div_ceil(3).saturating_add(512);
         let fits_native = native_raw.saturating_add(size)
             <= EMAIL_CLOUD_ATTACHMENT_THRESHOLD as u64
@@ -639,7 +644,7 @@ pub(crate) struct CachedEmailItem {
 }
 
 /// Locally cached decrypted email body (`email-body:<id>`).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct CachedEmailBody {
     pub(crate) text: String,
     pub(crate) html: Option<String>,
@@ -649,6 +654,91 @@ pub(crate) struct CachedEmailBody {
     pub(crate) ai_attribution: Option<EmailAiAttribution>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) structured_parts: Vec<EmailStructuredPart>,
+    /// The author's `Reply-To` addresses.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) reply_to: Vec<String>,
+    /// The `Content-ID` of each attachment, empty for one without.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) content_ids: Vec<String>,
+}
+
+impl CachedEmailBody {
+    /// Take what the reader shows out of a parsed external message.
+    fn from_mime(parsed: &mut ParsedMimeEmail) -> Self {
+        let files = std::mem::take(&mut parsed.attachments);
+        let mut body = Self {
+            text: parsed.text_body.take().unwrap_or_default(),
+            html: parsed.html_body.take(),
+            reply_to: std::mem::take(&mut parsed.reply_to),
+            ..Self::default()
+        };
+        for file in files {
+            body.content_ids.push(file.content_id.unwrap_or_default());
+            body.attachments.push(EmailAttachment {
+                filename: file.filename,
+                content_type: file.content_type,
+                size: file.data.len() as u64,
+                sha256: hex::encode(*sha256(&file.data)),
+                data_b64: Some(b64(&file.data)),
+            });
+        }
+        body
+    }
+
+    fn from_payload(payload: &mut EmailPayload) -> Self {
+        Self {
+            text: std::mem::take(&mut payload.text),
+            html: payload.html.take(),
+            attachments: std::mem::take(&mut payload.attachments),
+            cloud_attachments: std::mem::take(&mut payload.cloud_attachments),
+            structured_parts: std::mem::take(&mut payload.structured_parts),
+            ..Self::default()
+        }
+    }
+
+    fn from_pqmail(opened: &mut OpenedPqmailMessage) -> Self {
+        Self {
+            text: std::mem::take(&mut opened.text),
+            html: opened.html.take(),
+            attachments: std::mem::take(&mut opened.attachments),
+            ai_attribution: Some(opened.ai_attribution.clone()),
+            structured_parts: std::mem::take(&mut opened.structured_parts),
+            reply_to: std::mem::take(&mut opened.reply_to),
+            content_ids: std::mem::take(&mut opened.content_ids),
+            ..Self::default()
+        }
+    }
+
+    fn has_attachments(&self) -> bool {
+        !self.attachments.is_empty() || !self.cloud_attachments.is_empty()
+    }
+}
+
+/// Whom a reply to this message goes to.
+fn reply_recipients(summary: &EmailMessageSummary, header: Vec<String>) -> Vec<String> {
+    if summary.source == "sent" || summary.folder == "sent" {
+        return summary.to.clone();
+    }
+    if let Some(sender) = summary.sender_account.as_ref().filter(|s| !s.is_empty()) {
+        return vec![sender.clone()];
+    }
+    let mut seen = BTreeSet::new();
+    let mut named: Vec<String> = header
+        .iter()
+        .filter_map(|raw| crate::contacts::normalize_external_email(raw).ok())
+        .filter(|address| seen.insert(address.clone()))
+        .take(MAX_EMAIL_RECIPIENTS)
+        .collect();
+    if named.is_empty() {
+        let (_, author) = mime::parse_from_header(&summary.from);
+        named = [Some(author.as_str()), summary.mail_from.as_deref()]
+            .into_iter()
+            .flatten()
+            .find_map(|raw| crate::contacts::normalize_external_email(raw).ok())
+            .into_iter()
+            .collect();
+    }
+    named
 }
 
 /// Build a canonical SHA-256 digest of the email payload's signable content (excluding `email_sig`/`pq_sig_pub`).
@@ -706,6 +796,27 @@ pub fn compute_attachments_root(
         }
     }
     email_attachments_merkle_root(&digests)
+}
+
+/// The message itself is over a limit, unlike a used up allowance.
+pub(crate) const TOO_LARGE: &str = "EMAIL_TOO_LARGE";
+
+pub(crate) fn too_large() -> Error {
+    Error::InvalidInput(TOO_LARGE.into())
+}
+
+/// Names, recipients and subject of one native message. The SMTP edge holds an
+/// external header to the same size, and every stored header record fits.
+const MAX_EMAIL_HEADER_BYTES: usize = 256 * 1024;
+
+fn check_payload_headers(payload: &EmailPayload) -> Result<()> {
+    let listed = payload.to.iter().chain(&payload.cc);
+    let single = [&payload.in_reply_to, &payload.thread_id];
+    let bytes = payload.from.len()
+        + payload.subject.len()
+        + listed.map(|address| address.len() + 1).sum::<usize>()
+        + single.into_iter().flatten().map(String::len).sum::<usize>();
+    ensure(bytes <= MAX_EMAIL_HEADER_BYTES, too_large())
 }
 
 /// Build a concise plain-text preview snippet (at most 160 chars, single line).
@@ -921,6 +1032,25 @@ impl Client {
         Ok(seeds)
     }
 
+    /// Whether a key generation is newer than the local ring: its record has
+    /// not synced to this device yet. A ring started over after a history reset
+    /// counts from one again, so there a higher number is an old, lost key.
+    fn awaits_email_key(&self, email_key_gen: u64) -> bool {
+        let reset = self
+            .security
+            .as_ref()
+            .and_then(|s| s.pq.as_ref())
+            .and_then(|pq| pq.content_root_reset_generation);
+        self.email_key_record().ok().flatten().is_none_or(|ring| {
+            email_key_gen > ring.current_gen
+                && reset.is_none_or(|reset| {
+                    ring.keys
+                        .iter()
+                        .any(|key| key.created_root_generation < reset)
+                })
+        })
+    }
+
     fn email_root_is_pq(&self, generation: u64) -> bool {
         self.security
             .as_ref()
@@ -1047,6 +1177,8 @@ impl Client {
         &self,
         payload: &EmailPayload,
     ) -> Result<(Zeroizing<Key>, Vec<u8>)> {
+        // The recipients refuse larger ones.
+        check_payload_headers(payload)?;
         let mek = Zeroizing::new(random_key());
         let plain = canonical(payload);
         let aad = ("dmsg-email/1", payload.email_id.as_str());
@@ -1074,6 +1206,7 @@ impl Client {
             payload.v == 1 && payload.email_id == email_id,
             Error::IntegrityFailed,
         )?;
+        check_payload_headers(&payload).map_err(|_| Error::IntegrityFailed)?;
         Ok(payload)
     }
 
@@ -1172,9 +1305,9 @@ impl Client {
     pub(crate) fn local_sent_id(&self, email_id: &str) -> Result<String> {
         let sent = format!("sent:{email_id}");
         if self
-            .load_cached_email(email_id)?
+            .known_email(email_id)?
             .is_some_and(|item| item.summary.source != "sent")
-            || self.load_cached_email(&sent)?.is_some()
+            || self.known_email(&sent)?.is_some()
         {
             Ok(sent)
         } else {
@@ -1183,7 +1316,7 @@ impl Client {
     }
 
     fn received_email_cache(&self, email_id: &str) -> Result<Option<CachedEmailItem>> {
-        let Some(mut item) = self.load_cached_email(email_id)? else {
+        let Some(mut item) = self.known_email(email_id)? else {
             return Ok(None);
         };
         if item.summary.source != "sent" {
@@ -1210,9 +1343,10 @@ impl Client {
         } else {
             email_id.to_owned()
         };
+        // Without readable headers the ID alone says which copy this is.
         if self
-            .load_cached_email(&local)?
-            .is_some_and(|item| (item.summary.source == "sent") == sent)
+            .known_email(&local)?
+            .is_none_or(|item| (item.summary.source == "sent") == sent)
         {
             self.delete_cached_email(&local)?;
         }
@@ -1278,6 +1412,7 @@ impl Client {
                     spoof_warnings: Vec::new(),
                     wire_format: None,
                     is_bcc_copy: false,
+                    bounced: Vec::new(),
                 });
             }
         }
@@ -1327,6 +1462,7 @@ impl Client {
                     spoof_warnings: Vec::new(),
                     wire_format: None,
                     is_bcc_copy: false,
+                    bounced: Vec::new(),
                 });
             }
         }
@@ -1354,6 +1490,7 @@ impl Client {
                 .find(|s| s.email_id == email_id)
                 .ok_or(Error::NotFound)?;
             return Ok(EmailMessageDetail {
+                reply_to: reply_recipients(&summary, Vec::new()),
                 summary,
                 cc: Vec::new(),
                 bcc: Vec::new(),
@@ -1384,6 +1521,7 @@ impl Client {
                 .find(|s| s.email_id == email_id)
                 .ok_or(Error::NotFound)?;
             return Ok(EmailMessageDetail {
+                reply_to: reply_recipients(&summary, Vec::new()),
                 summary,
                 cc: Vec::new(),
                 bcc: Vec::new(),
@@ -1411,17 +1549,23 @@ impl Client {
         }
         let body = self
             .load_cached_email_body(email_id)?
-            .unwrap_or(CachedEmailBody {
+            .unwrap_or_else(|| CachedEmailBody {
                 text: cached.summary.snippet.clone(),
-                html: None,
-                attachments: Vec::new(),
-                cloud_attachments: Vec::new(),
-                ai_attribution: None,
-                structured_parts: Vec::new(),
+                ..Default::default()
             });
         let (sanitized_html, blocked_remote_images) = match body.html.as_deref() {
             Some(raw_html) => {
-                let san = sanitize_email_html(raw_html, allow_remote_images);
+                // A stranger's images are not decoded before the owner lets them in.
+                let files = if cached.summary.folder == "screener" {
+                    &[][..]
+                } else {
+                    &body.attachments[..]
+                };
+                let san = mime::sanitize_with_images(
+                    raw_html,
+                    allow_remote_images,
+                    mime::embedded_images(files, &body.content_ids),
+                );
                 (Some(san.html), san.blocked_remote_images)
             }
             None => (None, 0),
@@ -1432,6 +1576,7 @@ impl Client {
             .and_then(|addr| self.pqmail_get_pin(addr).ok().flatten())
             .is_some();
         Ok(EmailMessageDetail {
+            reply_to: reply_recipients(&cached.summary, body.reply_to),
             summary: cached.summary,
             cc: cached.cc,
             bcc: cached.bcc,
@@ -1711,7 +1856,7 @@ mod tests {
         assert!(c.queue_email(input(&to), "a", 2).is_err());
         assert_eq!(c.email_editor_checkpoint().unwrap().unwrap().1, editor);
         assert!(!c.mail_automation().unwrap().send);
-        assert!(!c.mail_automation().unwrap().evict);
+        assert!(c.mail_automation().unwrap().evict);
         c.set_mail_automation("send", true).unwrap();
         let receipt = c.queue_email(input(&to), "a", 1).unwrap();
         assert_eq!(c.queue_email(input(&to), "a", 1).unwrap(), receipt);
@@ -1878,6 +2023,7 @@ mod tests {
             spoof_warnings: Vec::new(),
             wire_format: Some("dmsg-email/1".into()),
             is_bcc_copy: false,
+            bounced: Vec::new(),
         };
         c.save_cached_email(&CachedEmailItem {
             summary,
@@ -1903,8 +2049,7 @@ mod tests {
                 html: payload.html.clone(),
                 attachments: Vec::new(),
                 cloud_attachments: Vec::new(),
-                ai_attribution: None,
-                structured_parts: Vec::new(),
+                ..Default::default()
             },
         )
         .unwrap();
@@ -1981,6 +2126,7 @@ mod tests {
                 }),
             )
             .unwrap();
+        c.email_index.forget_letters();
         let sent_list = c.emails_list(Some("sent"), usize::MAX).unwrap();
         let legacy_sent = sent_list
             .iter()
@@ -2008,11 +2154,7 @@ mod tests {
 
         let body = CachedEmailBody {
             text: "a".repeat(crate::workspace::MAX_PRIVATE),
-            html: None,
-            attachments: vec![],
-            cloud_attachments: vec![],
-            ai_attribution: None,
-            structured_parts: vec![],
+            ..Default::default()
         };
         payload.text = body.text.clone();
         let (mek, ciphertext) = c.encrypt_email_payload(&payload).unwrap();
@@ -2339,9 +2481,10 @@ mod tests {
         assert_eq!(sent["security_tier"], "external_tls");
         assert_eq!(
             sent["undelivered"],
-            json!([{"recipient":"two@example.test","name":"two@example.test","code":"FORBIDDEN"}])
+            json!([{"recipient":"two@example.test","name":"two@example.test","code":"EMAIL_OUTBOUND_REFUSED"}])
         );
         assert_eq!(c.emails_list(Some("sent"), usize::MAX).unwrap().len(), 1);
+        run_mail(&c.hold(), false).await.unwrap();
         let requests = server.await.unwrap();
         let security = crate::testing::account_state(&c).security;
         for (idx, recipient) in ["one@example.test", "two@example.test"]
@@ -2421,6 +2564,73 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn deleting_a_screened_message_that_is_already_gone_succeeds() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+        let ids = ["11".repeat(32), "22".repeat(32)];
+        for id in &ids {
+            c.save_cached_email(&sample_email(&account, id, "screener", false))
+                .unwrap();
+        }
+        let gone = json!({"ok":false,"error":{"code":"NOT_FOUND","message":"gone"}});
+        let route = format!("/v1/inboxes/{account}/emails/screener");
+        let server = crate::testing::scripted_relay(
+            &mut c,
+            vec![
+                ("POST", route.clone(), Some(gone.clone())),
+                ("POST", route, Some(gone)),
+            ],
+        )
+        .await;
+        decide_screener(&c.hold(), &ids[0], "delete", Some(false))
+            .await
+            .unwrap();
+        assert!(c.load_cached_email(&ids[0]).unwrap().is_none());
+        // Nothing was blocked, so that answer is still an error.
+        assert_eq!(
+            decide_screener(&c.hold(), &ids[1], "block", None).await,
+            Err(Error::NotFound)
+        );
+        assert!(c.load_cached_email(&ids[1]).unwrap().is_some());
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_screener_decision_without_an_answer_is_settled_or_can_be_retried() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+        let ids = ["11", "22", "33"].map(|id| id.repeat(32));
+        for id in &ids {
+            c.save_cached_email(&sample_email(&account, id, "screener", false))
+                .unwrap();
+        }
+        let route = format!("/v1/inboxes/{account}/emails/screener");
+        let moved = json!({"ok":false,"error":{"code":"VERSION_CONFLICT","message":"moved"}});
+        let gone = json!({"ok":false,"error":{"code":"NOT_FOUND","message":"gone"}});
+        let answers = [None, Some(moved), None, Some(gone), None, None];
+        let script = answers.map(|answer| ("POST", route.clone(), answer));
+        let server = crate::testing::scripted_relay(&mut c, script.into()).await;
+        // The first request had let one through and blocked the other.
+        for (id, decision) in ids.iter().zip(["allow", "block"]) {
+            decide_screener(&c.hold(), id, decision, None)
+                .await
+                .unwrap();
+        }
+        let folder = |c: &Client, id| Some(c.load_cached_email(id).unwrap()?.summary.folder);
+        assert_eq!(folder(&c, &ids[0]).as_deref(), Some("inbox"));
+        assert_eq!(folder(&c, &ids[1]), None);
+        // Still nothing: the message stays, and the owner can try again.
+        let error = decide_screener(&c.hold(), &ids[2], "delete", None)
+            .await
+            .unwrap_err();
+        assert_eq!(crate::error_code(&error), "NETWORK_UNAVAILABLE");
+        assert_eq!(folder(&c, &ids[2]).as_deref(), Some("screener"));
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
     async fn smtp_unknown_receipt_repairs_the_sent_copy_without_resending() {
         // A standby relay may confirm acceptance without an internet Message-ID.
         for mid in [Some("<receipt@eu-west-1.amazonses.com>"), None] {
@@ -2440,8 +2650,7 @@ mod tests {
         let server = crate::testing::scripted_relay(
             &mut c,
             vec![
-                ("POST", "/v1/emails/send-external".into(), unknown.clone()),
-                ("GET", receipt.clone(), unknown),
+                ("POST", "/v1/emails/send-external".into(), unknown),
                 (
                     "GET",
                     format!("{base}/emails?after=0&limit=100"),
@@ -2469,10 +2678,11 @@ mod tests {
         let input = serde_json::from_value(json!({"from_address":"private-alias@dmsg.net",
             "to":["one@example.test"],"subject":"receipt","text":"test"}))
         .unwrap();
-        assert_eq!(
-            send_email(&c.hold(), input).await.unwrap_err(),
-            Error::ExecutionUnknown
-        );
+        let sent = send_email(&c.hold(), input).await.unwrap();
+        assert_eq!(sent["pending"], true);
+        assert_eq!(sent["error"], "EXECUTION_UNKNOWN");
+        // The cooldown is over. Automatic sending is off, and only the receipt is read.
+        outbox::expire_cooldowns(&c);
         crate::testing::sync_mail(&c.hold()).await.unwrap();
         let rows = c.emails_list(Some("sent"), usize::MAX).unwrap();
         assert_eq!(rows.len(), 1);
@@ -2910,7 +3120,7 @@ mod tests {
         // Over 100 MiB hard limit is rejected.
         assert_eq!(
             plan_attachment_modes(&[100 * MIB + 1], 1024, false),
-            Err(Error::QuotaExceeded)
+            Err(too_large())
         );
     }
 
@@ -3405,6 +3615,7 @@ mod tests {
                 spoof_warnings: Vec::new(),
                 wire_format: Some("dmsg-email/1".into()),
                 is_bcc_copy: false,
+                bounced: Vec::new(),
             },
             upload_id: None,
             email_key_gen: None,
@@ -3481,8 +3692,7 @@ mod tests {
                 html: None,
                 attachments: Vec::new(),
                 cloud_attachments: Vec::new(),
-                ai_attribution: None,
-                structured_parts: Vec::new(),
+                ..Default::default()
             },
         )
         .unwrap();

@@ -87,13 +87,15 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
     let bytes: UInt64
     let wireFormat: String?
     let isBccCopy: Bool
+    /// External recipients whose mail service returned this sent message.
+    let bounced: [String]
     var id: String { emailId }
 
     private enum CodingKeys: String, CodingKey {
         case emailId, threadId, folder, source, from, mailFrom, senderAccount, to, rcptTo
         case subject, snippet, dateMs, read, starred, hasAttachments
         case securityTier, signatureVerified, postQuantumSigned, dmarcPass
-        case spoofWarnings, legacyBodyUnrecoverable, bytes, wireFormat, isBccCopy
+        case spoofWarnings, legacyBodyUnrecoverable, bytes, wireFormat, isBccCopy, bounced
     }
 
     init(from decoder: Decoder) throws {
@@ -122,6 +124,7 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
         bytes = try c.decodeIfPresent(UInt64.self, forKey: .bytes) ?? 0
         wireFormat = try c.decodeIfPresent(String.self, forKey: .wireFormat)
         isBccCopy = try c.decodeIfPresent(Bool.self, forKey: .isBccCopy) ?? false
+        bounced = try c.decodeIfPresent([String].self, forKey: .bounced) ?? []
     }
 
     var outgoing: Bool { source == "sent" || folder == "sent" }
@@ -138,7 +141,6 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
     var canTrash: Bool { folder != "screener" && !legacyReceived && !legacySent && folder != "trash" }
     var canStar: Bool { folder != "screener" && !legacyReceived && !legacySent }
     var selectable: Bool { folder == "screener" || canMarkRead || canArchive || canTrash }
-    // The SMTP envelope may name a bounce mailbox. Prefer the visible author for a reply.
     var authorMailbox: String? {
         let raw = from.trimmingCharacters(in: .whitespacesAndNewlines)
         if validContactEmail(raw) { return raw }
@@ -150,11 +152,6 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
         guard authorMailbox != nil, let start = from.lastIndex(of: "<") else { return nil }
         let name = from[..<start].trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\"")))
         return name.isEmpty ? nil : name
-    }
-    var replyTo: String {
-        if outgoing { return to.joined(separator: ", ") }
-        let address = [senderAccount, authorMailbox, mailFrom].compactMap { $0 }.first { !$0.isEmpty }
-        return address ?? (from.hasPrefix("@") || validMessageAccount(from) ? from : "")
     }
     var replyFrom: String { outgoing ? from : rcptTo ?? "" }
 
@@ -251,11 +248,13 @@ struct EmailDetailData: Decodable, Equatable, Sendable {
     let aiAttribution: EmailAiAttributionData?
     let structuredParts: [EmailStructuredPartData]
     let pqmailSenderPinned: Bool
+    /// Whom the core names for a reply: a Reply-To header, else the author.
+    let replyTo: [String]
 
     private enum CodingKeys: String, CodingKey {
         case summary, cc, bcc, messageId, inReplyTo, text, sanitizedHtml
         case blockedRemoteImages, contactImagesAllowed, attachments, cloudAttachments, emailKeyGen, authResults
-        case aiAttribution, structuredParts, pqmailSenderPinned
+        case aiAttribution, structuredParts, pqmailSenderPinned, replyTo
     }
 
     init(from decoder: Decoder) throws {
@@ -277,6 +276,7 @@ struct EmailDetailData: Decodable, Equatable, Sendable {
         aiAttribution = try c.decodeIfPresent(EmailAiAttributionData.self, forKey: .aiAttribution)
         structuredParts = try c.decodeIfPresent([EmailStructuredPartData].self, forKey: .structuredParts) ?? []
         pqmailSenderPinned = try c.decodeIfPresent(Bool.self, forKey: .pqmailSenderPinned) ?? false
+        replyTo = try c.decodeIfPresent([String].self, forKey: .replyTo) ?? []
     }
 }
 
@@ -436,6 +436,8 @@ private struct EmailSendResult: Decodable, Sendable {
         let name: String?
     }
     let undelivered: [Undelivered]?
+    /// No answer yet; the outbox settles it.
+    let pending: Bool?
 
     var missed: [String] { (undelivered ?? []).map { $0.name ?? $0.recipient } }
 }
@@ -543,6 +545,11 @@ struct EmailRowView: View {
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     }
                     Spacer(minLength: 4)
+                    if !item.bounced.isEmpty {
+                        Image(systemName: "exclamationmark.triangle").accessibilityLabel(partlyDelivered(item.bounced))
+                            .font(.caption2)
+                            .foregroundStyle(.orange)
+                    }
                     if item.hasAttachments {
                         Image(systemName: "paperclip").accessibilityLabel("Attachments")
                             .font(.caption2)
@@ -637,7 +644,7 @@ private struct EmailDetailView: View {
     @State private var confirmingBlock = false
     @State private var confirmingDelete = false
     @State private var confirmingBccReplyAll = false
-    @State private var forgetPinAddress: String?
+    @State private var confirmingForgetPin = false
     @State private var showingHTML = false
     @State private var document: MailDocument?
     @State private var exportName = ""
@@ -754,11 +761,17 @@ private struct EmailDetailView: View {
                         if detail.pqmailSenderPinned,
                            let pinnedAddr = summary.authorMailbox ?? summary.mailFrom,
                            !pinnedAddr.isEmpty {
-                            Button("Forget encryption key", role: .destructive) {
-                                forgetPinAddress = pinnedAddr
-                            }
-                            .disabled(busy)
-                            .accessibilityIdentifier("email.pqmail.forgetKey")
+                            Button("Forget encryption key", role: .destructive) { confirmingForgetPin = true }
+                                .disabled(busy)
+                                .accessibilityIdentifier("email.pqmail.forgetKey")
+                                .confirmationDialog("Forget encryption key?", isPresented: $confirmingForgetPin, titleVisibility: .visible) {
+                                    Button("Forget encryption key", role: .destructive) { Task { await forgetPqmailPin(pinnedAddr) } }
+                                } message: {
+                                    Text(verbatim: String(
+                                        format: NSLocalizedString("Removes the saved PQMail encryption key for %@. Future messages will be sent as standard email until you receive a newly signed key.", comment: ""),
+                                        pinnedAddr
+                                    ))
+                                }
                         }
                     } label: {
                         Label(sec.label, systemImage: sec.systemImage)
@@ -770,9 +783,13 @@ private struct EmailDetailView: View {
                 if !summary.spoofWarnings.isEmpty {
                     Section {
                         ForEach(Array(summary.spoofWarnings.enumerated()), id: \.offset) { _, warning in
-                            NoticeBar(text: spoofWarningMessage(warning))
+                            NoticeBar(text: spoofWarningMessage(warning, authentication: detail.authResults))
                         }
                     }
+                }
+
+                if !summary.bounced.isEmpty {
+                    Section { NoticeBar(text: partlyDelivered(summary.bounced)).accessibilityIdentifier("email.bounced") }
                 }
 
                 if summary.folder == "screener" {
@@ -783,8 +800,14 @@ private struct EmailDetailView: View {
                         SettingsAction("Allow future emails from this sender", systemImage: "person.badge.checkmark") {
                             Task { await decideScreener("allow", allowSender: true) }
                         }
-                        Button("Block globally", systemImage: "hand.raised", role: .destructive) { confirmingBlock = true }
-                        Button("Delete", systemImage: "trash", role: .destructive) { confirmingDelete = true }
+                        SettingsAction("Block globally", systemImage: "hand.raised", role: .destructive) { confirmingBlock = true }
+                            .confirmationDialog("Block globally", isPresented: $confirmingBlock, titleVisibility: .visible) {
+                                Button("Block globally", role: .destructive) { Task { await decideScreener("block", allowSender: false) } }
+                            } message: { Text(verbatim: summary.displaySender) }
+                        SettingsAction("Delete", systemImage: "trash", role: .destructive) { confirmingDelete = true }
+                            .confirmationDialog("Delete this email?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+                                Button("Delete", role: .destructive) { Task { await decideScreener("delete", allowSender: false) } }
+                            } message: { Text(verbatim: summary.displaySubject) }
                     } header: { Text("Screener") }
                     .disabled(busy)
                 }
@@ -890,7 +913,7 @@ private struct EmailDetailView: View {
                     .disabled(next == nil || busy).accessibilityIdentifier("email.next")
             }
             if let summary = detail?.summary, summary.folder != "screener" {
-                let canReply = !summary.replyTo.isEmpty
+                let canReply = detail?.replyTo.isEmpty == false
                 let canReplyAll = canReply && ((detail?.cc.isEmpty == false) || summary.to.count > 1 || summary.isBccCopy)
                 let hasMoreActions = canReplyAll || summary.canStar || summary.canMarkRead
                 ToolbarItemGroup(placement: .bottomBar) {
@@ -908,7 +931,7 @@ private struct EmailDetailView: View {
                     if canReply {
                         Button("Reply", systemImage: "arrowshape.turn.up.left") {
                             let subject = summary.subject.lowercased().hasPrefix("re:") ? summary.subject : "Re: \(summary.subject)"
-                            let initialTo = EmailDraft.preferredRecipients(summary.replyTo, handles: contactRecipients)
+                            let initialTo = EmailDraft.preferredRecipients(detail?.replyTo.joined(separator: ", ") ?? "", handles: contactRecipients)
                             model.mailEditor.open(EmailComposition(initialTo: initialTo, initialFrom: summary.replyFrom,
                                 initialSubject: subject, replyDraftID: emailId, inReplyTo: detail?.messageId ?? summary.emailId,
                                 threadId: summary.threadId ?? summary.emailId), model: model)
@@ -938,6 +961,9 @@ private struct EmailDetailView: View {
                             }
                         }
                         .disabled(busy)
+                        .confirmationDialog("Reply all to a Bcc message?", isPresented: $confirmingBccReplyAll, titleVisibility: .visible) {
+                            Button("Reply all", role: .destructive) { openReplyAll(detail) }
+                        } message: { Text("You received this message as a hidden Bcc copy. Replying to all recipients will reveal your address to everyone on the thread.") }
                     }
                     Spacer()
                     Button("Compose", systemImage: "square.and.pencil") {
@@ -969,33 +995,6 @@ private struct EmailDetailView: View {
                 }
             }
         }
-        .confirmationDialog("Block globally", isPresented: $confirmingBlock, titleVisibility: .visible) {
-            Button("Block globally", role: .destructive) { Task { await decideScreener("block", allowSender: false) } }
-        } message: { Text(verbatim: detail?.summary.displaySender ?? "") }
-        .confirmationDialog("Delete this email?", isPresented: $confirmingDelete, titleVisibility: .visible) {
-            Button("Delete", role: .destructive) { Task { await decideScreener("delete", allowSender: false) } }
-        } message: { Text(verbatim: detail?.summary.displaySubject ?? "") }
-        .confirmationDialog("Reply all to a Bcc message?", isPresented: $confirmingBccReplyAll, titleVisibility: .visible) {
-            Button("Reply all", role: .destructive) { openReplyAll(detail) }
-        } message: { Text("You received this message as a hidden Bcc copy. Replying to all recipients will reveal your address to everyone on the thread.") }
-        .confirmationDialog(
-            "Forget encryption key?",
-            isPresented: Binding(get: { forgetPinAddress != nil }, set: { if !$0 { forgetPinAddress = nil } }),
-            titleVisibility: .visible
-        ) {
-            Button("Forget encryption key", role: .destructive) {
-                if let addr = forgetPinAddress {
-                    forgetPinAddress = nil
-                    Task { await forgetPqmailPin(addr) }
-                }
-            }
-            Button("Cancel", role: .cancel) { forgetPinAddress = nil }
-        } message: {
-            Text(verbatim: String(
-                format: NSLocalizedString("Removes the saved PQMail encryption key for %@. Future messages will be sent as standard email until you receive a newly signed key.", comment: ""),
-                forgetPinAddress ?? ""
-            ))
-        }
     }
 
     private func forgetPqmailPin(_ address: String) async {
@@ -1011,8 +1010,10 @@ private struct EmailDetailView: View {
         }
     }
 
-    private func spoofWarningMessage(_ warning: EmailSpoofWarningData) -> String {
+    private func spoofWarningMessage(_ warning: EmailSpoofWarningData, authentication: EmailAuthResults?) -> String {
         switch warning.kind {
+        case "dmarc_failed" where authentication?.dmarc == "none":
+            return String(localized: "This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.")
         case "outer_from_mismatch":
             return String(
                 format: NSLocalizedString("Outer SMTP From (%1$@) does not match the signed PQMail sender (%2$@).", comment: ""),
@@ -1030,7 +1031,7 @@ private struct EmailDetailView: View {
         guard let detail else { return }
         let summary = detail.summary
         let subject = summary.subject.lowercased().hasPrefix("re:") ? summary.subject : "Re: \(summary.subject)"
-        let primaryRaw = summary.replyTo
+        let primaryRaw = detail.replyTo.joined(separator: ", ")
         let primary = EmailDraft.preferredRecipients(primaryRaw, handles: contactRecipients)
         let selfAddr = (summary.rcptTo ?? "").lowercased()
         var seen = Set<String>(([selfAddr] + EmailDraft.addresses(primaryRaw).flatMap { [$0.lowercased(), displayRecipient($0).lowercased()] }).filter { !$0.isEmpty })
@@ -1220,7 +1221,7 @@ private struct EmailDetailView: View {
             _ = try await engine.emailScreenerDecide(emailId: emailId, decision: decision, allowSender: allowSender)
             model.route.message = nil
             if allowSender || decision == "block" { model.noteContactsChanged() }
-            model.notice = String(localized: "Saved")
+            model.notice = decision == "delete" ? String(localized: "Email deleted") : String(localized: "Saved")
             await onChanged()
             await model.notifications.refresh(model)
         } catch {
@@ -1432,6 +1433,11 @@ struct EmailComposeSheet: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel", systemImage: "xmark") { if dirty { discarding = true } else { model.mailEditor.close(model) } }
                     .labelStyle(.iconOnly).disabled(sending)
+                    .confirmationDialog("Leave this form?", isPresented: $discarding, titleVisibility: .visible) {
+                        Button("Keep draft and leave") { model.mailEditor.edit(draft, id: draftKey, model: model); model.mailEditor.close(model) }
+                        Button("Discard draft", role: .destructive) { model.mailEditor.edit(nil, id: draftKey, model: model); model.mailEditor.close(model) }
+                        Button("Cancel", role: .cancel) {}
+                    }
             }
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
@@ -1458,54 +1464,38 @@ struct EmailComposeSheet: View {
                 .accessibilityLabel(sending ? Text("Sending") : Text("Send"))
                     .disabled(!canSend)
                     .accessibilityIdentifier("email.compose.send")
+                    .confirmationDialog("Send unencrypted copy to some recipients?", isPresented: $confirmingPlaintext, titleVisibility: .visible) {
+                        Button("Send anyway", role: .destructive) { Task { await send(confirmPlaintext: true, resetExpired: expiredKeysForgotten) } }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text(verbatim: String(
+                            format: NSLocalizedString("These external recipients do not have a PQMail key and will receive this message over standard SMTP without end-to-end encryption: %@", comment: ""),
+                            pendingPlaintextRecipients.joined(separator: ", ")
+                        ))
+                    }
+                    .confirmationDialog("Expired encryption key", isPresented: $confirmingExpiredPqmail, titleVisibility: .visible) {
+                        Button("Forget key & send standard email", role: .destructive) {
+                            if pendingPlaintextRecipients.isEmpty {
+                                Task { await send(confirmPlaintext: true, resetExpired: true) }
+                            } else {
+                                expiredKeysForgotten = true
+                                Task {
+                                    // Present the next dialog once this one has finished dismissing.
+                                    try? await Task.sleep(for: .milliseconds(400))
+                                    confirmingPlaintext = true
+                                }
+                            }
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text(verbatim: String(
+                            format: NSLocalizedString("The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.", comment: ""),
+                            pendingExpiredPqmailRecipients.joined(separator: ", ")
+                        ))
+                    }
             }
         }
         .background(DraftDismissGuard(blocked: dirty || sending) { if !sending { discarding = true } })
-        .confirmationDialog("Leave this form?", isPresented: $discarding, titleVisibility: .visible) {
-            Button("Keep draft and leave") { model.mailEditor.edit(draft, id: draftKey, model: model); model.mailEditor.close(model) }
-            Button("Discard draft", role: .destructive) { model.mailEditor.edit(nil, id: draftKey, model: model); model.mailEditor.close(model) }
-            Button("Cancel", role: .cancel) {}
-        }
-        .confirmationDialog("Send unencrypted copy to some recipients?", isPresented: $confirmingPlaintext, titleVisibility: .visible) {
-            Button("Send anyway", role: .destructive) { Task { await send(confirmPlaintext: true, resetExpired: expiredKeysForgotten) } }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text(verbatim: String(
-                format: NSLocalizedString("These external recipients do not have a PQMail key and will receive this message over standard SMTP without end-to-end encryption: %@", comment: ""),
-                pendingPlaintextRecipients.joined(separator: ", ")
-            ))
-        }
-        .confirmationDialog("Expired encryption key", isPresented: $confirmingExpiredPqmail, titleVisibility: .visible) {
-            Button("Forget key & send standard email", role: .destructive) {
-                if pendingPlaintextRecipients.isEmpty {
-                    Task { await send(confirmPlaintext: true, resetExpired: true) }
-                } else {
-                    expiredKeysForgotten = true
-                    Task {
-                        // Present the next dialog once this one has finished dismissing.
-                        try? await Task.sleep(for: .milliseconds(400))
-                        confirmingPlaintext = true
-                    }
-                }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text(verbatim: String(
-                format: NSLocalizedString("The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.", comment: ""),
-                pendingExpiredPqmailRecipients.joined(separator: ", ")
-            ))
-        }
-        .confirmationDialog("Forget conflicting encryption key?", isPresented: $confirmingConflictForget, titleVisibility: .visible) {
-            Button("Forget encryption key", role: .destructive) {
-                Task { await forgetConflictedPqmailPins() }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text(verbatim: String(
-                format: NSLocalizedString("The encryption key for %@ changed unexpectedly, which could indicate tampering. Only continue if you verified this change through another channel. This only removes the saved key and does not send your email.", comment: ""),
-                conflictedPqmailRecipients.joined(separator: ", ")
-            ))
-        }
         .onChange(of: "\(draft.toText)\u{0}\(draft.ccText)\u{0}\(draft.bccText)\u{0}\(draft.fromAddress)") { _, _ in
             deliveryPlanId = nil
             failure = nil
@@ -1598,6 +1588,17 @@ struct EmailComposeSheet: View {
                         confirmingConflictForget = true
                     }
                     .accessibilityIdentifier("email.compose.forgetConflictKey")
+                    .confirmationDialog("Forget conflicting encryption key?", isPresented: $confirmingConflictForget, titleVisibility: .visible) {
+                        Button("Forget encryption key", role: .destructive) {
+                            Task { await forgetConflictedPqmailPins() }
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text(verbatim: String(
+                            format: NSLocalizedString("The encryption key for %@ changed unexpectedly, which could indicate tampering. Only continue if you verified this change through another channel. This only removes the saved key and does not send your email.", comment: ""),
+                            conflictedPqmailRecipients.joined(separator: ", ")
+                        ))
+                    }
                 }
             }
         }
@@ -1945,14 +1946,13 @@ struct EmailComposeSheet: View {
             let sent = try await engine.emailSendJson(inputJson: try encodeEmailCompose(payload))
             // The Sent copy follows by itself.
             model.requestMailWork()
-            // The mail went out and sits in Sent; name the dMsg recipients who refused it.
             guard workspace == model.viewGeneration else { return }
             model.mailEditor.edit(nil, id: draftKey, model: model)
             let result: EmailSendResult? = try? model.decode(sent)
             let missed = result?.missed ?? []
-            model.notice = missed.isEmpty
-                ? String(localized: "Email sent")
-                : String(localized: "Sent, but not delivered to \(missed.formatted(.list(type: .and))).")
+            // Name the dMsg recipients who refused the mail that went out.
+            model.notice = result?.pending == true ? String(localized: "Waiting to sync")
+                : missed.isEmpty ? String(localized: "Email sent") : partlyDelivered(missed)
             model.mailEditor.close(model)
             model.emailRevision &+= 1
         } catch {
@@ -1997,6 +1997,10 @@ func validEmailRecipient(_ value: String) -> Bool {
         return true
     }
     return validMessageAccount(value.lowercased())
+}
+
+private func partlyDelivered(_ recipients: [String]) -> String {
+    String(localized: "Sent, but not delivered to \(recipients.formatted(.list(type: .and))).")
 }
 
 @MainActor

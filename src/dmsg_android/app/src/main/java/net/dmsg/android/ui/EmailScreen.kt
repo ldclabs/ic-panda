@@ -663,6 +663,9 @@ fun EmailScreen(
                                         maxLines = if (largeText) Int.MAX_VALUE else 2,
                                         overflow = TextOverflow.Ellipsis,
                                     )
+                                    if (item.bounced.isNotEmpty()) {
+                                        Text(partlyDelivered(item.bounced), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+                                    }
                                     if (item.securityTier == "external_plain") {
                                         Text(str(R.string.email_security_plain), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
                                     }
@@ -853,7 +856,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
     fun reply(message: EmailDetail) {
         val summary = message.summary
         val subject = if (summary.subject.startsWith("Re:", ignoreCase = true)) summary.subject else "Re: ${summary.subject}"
-        client.email.editors.open(MailComposition(to = preferredMailRecipients(summary.replyTo, contactHandles), from = summary.replyFrom,
+        client.email.editors.open(MailComposition(to = preferredMailRecipients(message.replyTo.joinToString(", "), contactHandles), from = summary.replyFrom,
             subject = subject, key = "reply:" + emailId, inReplyTo = message.messageId ?: emailId,
             threadId = summary.threadId ?: emailId))
     }
@@ -861,7 +864,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
     fun openReplyAll(message: EmailDetail) {
         val summary = message.summary
         val subject = if (summary.subject.startsWith("Re:", ignoreCase = true)) summary.subject else "Re: ${summary.subject}"
-        val primaryRaw = summary.replyTo
+        val primaryRaw = message.replyTo.joinToString(", ")
         val primaryTarget = preferredMailRecipients(primaryRaw, contactHandles)
         val selfAddr = summary.rcptTo?.lowercase().orEmpty()
         val ccList = replyAllCcRecipients(
@@ -1006,6 +1009,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                             warning.signedFrom.orEmpty().ifBlank { "—" },
                         )
                         "resealed_forward_detected" -> str(R.string.email_spoof_resealed_forward)
+                        "dmarc_failed" -> str(if (detail.authentication["DMARC"] == "none") R.string.email_spoof_no_dmarc else R.string.email_spoof_warning)
                         else -> str(R.string.email_spoof_warning)
                     }
                     Notice(text = warningCopy, warning = true)
@@ -1013,6 +1017,8 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
             } else if (summary.spoofWarnings.isNotEmpty()) {
                 Notice(text = str(R.string.email_spoof_warning), warning = true)
             }
+
+            if (summary.bounced.isNotEmpty()) Notice(text = partlyDelivered(summary.bounced), warning = true)
 
             if (summary.folder == "screener") {
                 DetailCard {
@@ -1189,7 +1195,7 @@ private fun EmailReaderLayout(bottomBar: @Composable () -> Unit, content: @Compo
 private fun EmailReaderActions(client: ClientController, detail: EmailDetail?, busy: Boolean,
     reply: (EmailDetail) -> Unit, replyAll: (EmailDetail) -> Unit, leaveMessage: () -> Unit) {
     val summary = detail?.summary
-    val canReply = summary != null && summary.folder != "screener" && summary.replyTo.isNotBlank()
+    val canReply = summary != null && summary.folder != "screener" && detail.replyTo.isNotEmpty()
     val hasMore = summary != null && (
         (canReply && (detail.cc.isNotEmpty() || summary.to.size > 1 || summary.isBccCopy)) ||
         summary.canStar ||

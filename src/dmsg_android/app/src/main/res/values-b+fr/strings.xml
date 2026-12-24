@@ -264,6 +264,7 @@
     <string name="email_shared_domains_hint" formatted="false">"Préfixes sur des domaines appartenant à d’autres. L’acceptation active la réception chiffrée dans votre boîte."</string>
     <string name="email_shared_domains_title" formatted="false">"Boîtes de domaines partagés"</string>
     <string name="email_signature" formatted="false">"Signature"</string>
+    <string name="email_spoof_no_dmarc" formatted="false">"Le domaine de l’expéditeur ne publie pas de règle DMARC : dMsg ne peut pas confirmer qui a envoyé ce message. Vérifiez avant de répondre ou de cliquer sur un lien."</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"L’expéditeur SMTP externe (%1$s) ne correspond pas à l’expéditeur PQMail signé (%2$s)."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"Transfert dissimulé possible : ce message PQMail a été rechiffré pour un destinataire absent des en-têtes signés."</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
@@ -340,6 +341,7 @@
     <string name="mail_key_title" formatted="false">"Clé de chiffrement des e-mails"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Publication impossible à confirmer"</string>
     <string name="mail_outbound_plan_required" formatted="false">"L’envoi vers des adresses e-mail externes nécessite un forfait payant. Vous pouvez toujours écrire aux utilisateurs dMsg par @handle ou identifiant de compte."</string>
+    <string name="mail_outbound_refused" formatted="false">"dMsg ne peut pas envoyer d’e-mail externe pour le moment. Vous avez peut-être atteint votre limite d’envoi, ou l’envoi depuis cette adresse est suspendu."</string>
     <string name="mail_paused" formatted="false">"En pause"</string>
     <string name="mail_policy_stale" formatted="false">"Les paramètres d’envoi ou de réception ont changé. Réessayez cette lettre. Si l’envoi échoue encore, le destinataire et vous devez déverrouiller dMsg et synchroniser avant de réessayer."</string>
     <string name="mail_pq_tls" formatted="false">"Exiger TLS post-quantique"</string>

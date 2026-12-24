@@ -1,9 +1,14 @@
 //! Keep the original email-item and email-body records readable by released clients.
-//! Only PQMail-specific display information uses companion records under the same local key.
+//! What they do not know is kept in companion records under the same local key.
 use super::*;
 
 const PQMAIL_ITEM_PREFIX: &str = "pqmail-item:";
 pub(super) const PQMAIL_BODY_PREFIX: &str = "pqmail-body:";
+/// Reply addresses and Content-IDs of a body. Every body has one since all of
+/// its text parts are kept; an external body without one is read again.
+pub(super) const BODY_DETAILS: &str = "email-body-details:";
+/// Recipients who never got a Sent copy's message.
+const BOUNCED_PREFIX: &str = "email-bounced:";
 const BODY_LIMIT: usize = 2 * MAX_EMAIL_NATIVE_BYTES + 1024 * 1024;
 
 #[derive(Serialize, Deserialize)]
@@ -67,7 +72,13 @@ impl Client {
         let Some(count) = store.meta::<u64>(EMAIL_UNREAD_KEY)? else {
             return Ok(());
         };
-        let existing = self.load_cached_email(id)?;
+        let existing = match self.load_cached_email(id) {
+            // It may have been counted. Count again on the next look.
+            Err(error) if crate::workspace::unreadable(&error) => {
+                return store.delete_meta(EMAIL_UNREAD_KEY);
+            }
+            item => item?,
+        };
         let prev_candidate = existing
             .as_ref()
             .is_some_and(|item| item.summary.folder == "inbox" && !item.summary.read);
@@ -142,6 +153,7 @@ impl Client {
             });
         }
         s.wire_format = None;
+        let bounced = std::mem::take(&mut s.bounced);
         // The beta decoder requires every persisted key to survive its typed round trip.
         let mut projection = serde_json::to_value(&base).map_err(|_| Error::IntegrityFailed)?;
         projection["summary"]
@@ -155,12 +167,29 @@ impl Client {
                 Some(extra) => self.workspace.put_private(keys, &key, extra)?,
                 None => self.workspace.delete_private(&key)?,
             }
+            if !bounced.is_empty() {
+                self.workspace
+                    .put_private(keys, &format!("{BOUNCED_PREFIX}{id}"), &bounced)?;
+            }
             self.workspace
                 .put_private(keys, &format!("{EMAIL_ITEM_PREFIX}{id}"), &projection)
         })?;
         self.email_index
             .put(self.workspace.store.rollbacks(), id, Some(item));
         Ok(())
+    }
+
+    /// The stored headers of a message the relay is about to replace or remove.
+    /// A record that does not open counts as absent: the relay's copy rebuilds
+    /// it, and one damaged row never stops the mailbox.
+    pub(super) fn known_email(&self, id: &str) -> Result<Option<CachedEmailItem>> {
+        match self.load_cached_email(id) {
+            Err(error) if crate::workspace::unreadable(&error) => {
+                crate::diagnostic::Diagnostic::new("client", "corrupt").emit();
+                Ok(None)
+            }
+            item => item,
+        }
     }
 
     pub(crate) fn load_cached_email(&self, id: &str) -> Result<Option<CachedEmailItem>> {
@@ -198,6 +227,12 @@ impl Client {
         {
             s.wire_format = Some("dmsg-email/1".into());
         }
+        if s.source == "sent" {
+            s.bounced = self
+                .workspace
+                .private(keys, &format!("{BOUNCED_PREFIX}{id}"))?
+                .unwrap_or_default();
+        }
         Ok(Some(item))
     }
 
@@ -208,16 +243,31 @@ impl Client {
             base.ai_attribution.take(),
             std::mem::take(&mut base.structured_parts),
         );
+        let details = (
+            std::mem::take(&mut base.reply_to),
+            std::mem::take(&mut base.content_ids),
+        );
         self.workspace.store.atomic(|_| {
             self.remove_body_index(id)?;
+            self.workspace.put_private_bounded(
+                keys,
+                &format!("{BODY_DETAILS}{id}"),
+                &details,
+                BODY_LIMIT,
+            )?;
             let key = format!("{PQMAIL_BODY_PREFIX}{id}");
             if extra.0.is_some() || !extra.1.is_empty() {
-                self.workspace.put_private(keys, &key, &extra)?;
+                self.workspace
+                    .put_private_bounded(keys, &key, &extra, BODY_LIMIT)?;
             } else {
                 self.workspace.delete_private(&key)?;
             }
-            self.workspace
-                .put_private(keys, &format!("{EMAIL_BODY_PREFIX}{id}"), &base)
+            self.workspace.put_private_bounded(
+                keys,
+                &format!("{EMAIL_BODY_PREFIX}{id}"),
+                &base,
+                BODY_LIMIT,
+            )
         })
     }
 
@@ -238,7 +288,25 @@ impl Client {
         )? {
             (body.ai_attribution, body.structured_parts) = extra;
         }
+        if let Some(details) =
+            self.workspace
+                .private_bounded(keys, &format!("{BODY_DETAILS}{id}"), BODY_LIMIT)?
+        {
+            (body.reply_to, body.content_ids) = details;
+        }
         Ok(Some(body))
+    }
+
+    /// An external body kept by a build that stored only its first text part.
+    pub(super) fn partial_body(&self, item: &CachedEmailItem) -> Result<bool> {
+        let s = &item.summary;
+        Ok(s.source == "smtp_inbound"
+            && s.wire_format.as_deref() != Some("pqmail/1")
+            && self
+                .workspace
+                .store
+                .sealed(&format!("{BODY_DETAILS}{}", s.email_id))?
+                .is_none())
     }
 
     pub(crate) fn delete_cached_email(&self, id: &str) -> Result<()> {
@@ -250,6 +318,7 @@ impl Client {
                 EMAIL_BODY_PREFIX,
                 PQMAIL_ITEM_PREFIX,
                 PQMAIL_BODY_PREFIX,
+                BOUNCED_PREFIX,
             ] {
                 store.delete_sealed(&format!("{prefix}{id}"))?;
             }

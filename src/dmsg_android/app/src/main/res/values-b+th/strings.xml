@@ -264,6 +264,7 @@
     <string name="email_shared_domains_hint" formatted="false">"คำนำหน้าบนโดเมนของผู้อื่น การยอมรับจะเปิดใช้งานการรับอีเมลแบบเข้ารหัสเข้าสู่กล่องจดหมายของคุณ"</string>
     <string name="email_shared_domains_title" formatted="false">"กล่องจดหมายโดเมนที่แชร์"</string>
     <string name="email_signature" formatted="false">"ลายเซ็น"</string>
+    <string name="email_spoof_no_dmarc" formatted="false">"โดเมนของผู้ส่งไม่ได้เผยแพร่ DMARC dMsg จึงยืนยันไม่ได้ว่าใครส่งข้อความนี้ โปรดตรวจสอบก่อนตอบกลับหรือคลิกลิงก์"</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"ผู้ส่ง SMTP ภายนอก (%1$s) ไม่ตรงกับผู้ส่ง PQMail ที่ลงลายมือชื่อ (%2$s)"</string>
     <string name="email_spoof_resealed_forward" formatted="false">"อาจมีการส่งต่ออย่างลับ: ข้อความ PQMail นี้ถูกเข้ารหัสใหม่ให้ผู้รับที่ไม่อยู่ในส่วนหัวที่ลงลายมือชื่อ"</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
@@ -340,6 +341,7 @@
     <string name="mail_key_title" formatted="false">"กุญแจเข้ารหัสอีเมล"</string>
     <string name="mail_key_unconfirmed" formatted="false">"ยืนยันสถานะการเผยแพร่ไม่ได้"</string>
     <string name="mail_outbound_plan_required" formatted="false">"การส่งไปยังอีเมลภายนอกต้องใช้แพ็กเกจแบบชำระเงิน คุณยังสามารถส่งอีเมลถึงผู้ใช้ dMsg ด้วย @handle หรือรหัสบัญชีได้"</string>
+    <string name="mail_outbound_refused" formatted="false">"ขณะนี้ dMsg ไม่สามารถส่งอีเมลภายนอกให้คุณได้ คุณอาจถึงขีดจำกัดการส่งแล้ว หรือการส่งจากที่อยู่นี้อาจถูกระงับชั่วคราว"</string>
     <string name="mail_paused" formatted="false">"หยุดชั่วคราว"</string>
     <string name="mail_policy_stale" formatted="false">"การตั้งค่าการส่งหรือรับมีการเปลี่ยนแปลง ลองส่งจดหมายฉบับนี้อีกครั้ง หากยังไม่สำเร็จ ทั้งคุณและผู้รับควรปลดล็อก dMsg และซิงค์ก่อนลองอีกครั้ง"</string>
     <string name="mail_pq_tls" formatted="false">"ต้องใช้ TLS แบบหลังควอนตัม"</string>

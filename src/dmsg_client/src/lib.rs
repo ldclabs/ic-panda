@@ -144,6 +144,8 @@ pub fn error_code(error: &Error) -> String {
                 | "EMAIL_RECIPIENT_PLAN_CHANGED"
                 | "EMAIL_SENDER_REQUIRED"
                 | "EMAIL_OUTBOUND_PLAN_REQUIRED"
+                | "EMAIL_OUTBOUND_REFUSED"
+                | "EMAIL_TOO_LARGE"
                 | "FEEDBACK_LEGACY_PENDING_CONTACT"
                 | "LOCAL_ACCOUNT_ONLY"
                 | "LOCAL_UNLOCK_FAILED"

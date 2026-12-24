@@ -246,7 +246,8 @@ final class EmailAndContactsModelsTests: XCTestCase {
             "EMAIL_RECIPIENT_INVALID",
             "EMAIL_RECIPIENT_NOT_FOUND",
             "INVALID_INPUT",
-            "QUOTA_EXCEEDED",
+            "EMAIL_TOO_LARGE",
+            "EMAIL_OUTBOUND_REFUSED",
         ] {
             let text = emailSendFailure(MobileError.Failure(code: code))
             XCTAssertFalse(text.contains(code), text)
@@ -340,13 +341,14 @@ final class EmailAndContactsModelsTests: XCTestCase {
     func testReplyAndTransportKeepTheOriginalIdentityAcrossFolders() throws {
         let sent = try decoder.decode(EmailSummaryData.self, from: Data(#"{"email_id":"m","source":"sent","folder":"archive","from":"studio-7c@dmsg.net","to":["a@studio.example","b@studio.example"]}"#.utf8))
         XCTAssertTrue(sent.outgoing)
-        XCTAssertEqual(sent.replyTo, "a@studio.example, b@studio.example")
         XCTAssertEqual(sent.replyFrom, "studio-7c@dmsg.net")
         let incoming = try decoder.decode(EmailSummaryData.self, from: Data(#"{"email_id":"m","from":"Display name","mail_from":"mail@studio.example","rcpt_to":"studio-7c+review@dmsg.net"}"#.utf8))
-        XCTAssertEqual(incoming.replyTo, "mail@studio.example")
         let author = try decoder.decode(EmailSummaryData.self, from: Data(#"{"email_id":"m","from":"Ada <ada@studio.example>","mail_from":"bounce@delivery.example"}"#.utf8))
         XCTAssertEqual(author.authorDisplayName, "Ada")
-        XCTAssertEqual(author.replyTo, "ada@studio.example")
+        let detail = try decoder.decode(EmailDetailData.self, from: Data(#"{"summary":{"email_id":"m","from":"Ada <ada@studio.example>"},"reply_to":["desk@studio.example"]}"#.utf8))
+        XCTAssertEqual(detail.replyTo, ["desk@studio.example"])
+        let returned = try decoder.decode(EmailSummaryData.self, from: Data(#"{"email_id":"m","source":"sent","bounced":["b@studio.example"]}"#.utf8))
+        XCTAssertEqual(returned.bounced, ["b@studio.example"])
         XCTAssertEqual(EmailDraft.replyIdentity(incoming.replyFrom), "studio-7c@dmsg.net")
         var draft = EmailDraft()
         XCTAssertFalse(draft.external("@ada"))

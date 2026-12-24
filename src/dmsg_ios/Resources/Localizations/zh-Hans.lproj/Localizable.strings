@@ -1248,6 +1248,8 @@
 	<string>邮箱</string>
 	<key>Email and domains</key>
 	<string>邮箱与域名</string>
+	<key>Email deleted</key>
+	<string>邮件已删除</string>
 	<key>Email encryption key</key>
 	<string>邮箱加密密钥</string>
 	<key>Email folder</key>
@@ -3872,6 +3874,8 @@
 	<string>请使用支持此请求的桌面客户端处理。</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>这会请求停止之后的内容取回。已保存的副本仍可使用；结果不确定的发布仍需对账。</string>
+	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
+	<string>发件人的域名没有发布 DMARC，dMsg 无法确认这封邮件由谁发出。回复或点击链接前请先核实。</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>
 	<string>此快照需要处理。继续前，请先核查其状态。</string>
 	<key>This tracks your work on this device. It does not create, test or revoke credentials at their provider.</key>
@@ -4354,6 +4358,8 @@
 	<string>dMsg 端密</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>App Store 已有新版 dMsg %@。</string>
+	<key>dMsg can’t send external email for you right now. You may have reached your sending limit, or sending from this address may be paused.</key>
+	<string>dMsg 目前无法为你发送外部邮件。你可能已达到发送上限，或者此地址的发送已暂停。</string>
 	<key>dMsg checks recipient keys before sending.</key>
 	<string>发送时，dMsg 会逐一检查收件人的加密密钥。</string>
 	<key>dMsg workspace</key>

@@ -206,7 +206,7 @@ private struct MailWebView: UIViewRepresentable {
             color.resolvedColor(with: traits).getRed(&r, green: &g, blue: &b, alpha: &a)
             return "rgba(\(Int(r * 255)),\(Int(g * 255)),\(Int(b * 255)),\(a))"
         }
-        let images = allowRemoteImages ? "https:" : "'none'"
+        let images = allowRemoteImages ? "https: data:" : "data:"
         let bodyHtml = markMailActions(html)
         let doc = """
         <!doctype html><html><head><meta charset="utf-8">

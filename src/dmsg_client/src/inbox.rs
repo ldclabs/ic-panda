@@ -380,7 +380,9 @@ impl Client {
 
     fn save_inbox_job<T: Serialize>(&self, key: &str, value: &T) -> Result<()> {
         self.workspace
-            .put_private(self.keys()?, &format!("{JOURNAL}{key}"), value)
+            .put_private(self.keys()?, &format!("{JOURNAL}{key}"), value)?;
+        self.email_index.forget_letters();
+        Ok(())
     }
 
     /// The inbox key of `version`, created on first use under the current root;
@@ -764,6 +766,7 @@ impl Client {
             unread += u64::from(letter.is_unread(&account, &blocked));
             self.workspace.put_private(keys, &key, letter)?;
         }
+        self.email_index.forget_letters();
         self.workspace.store.set_meta(UNREAD, &unread)?;
         self.project_email_notification(now, None, before)?;
         Ok(())

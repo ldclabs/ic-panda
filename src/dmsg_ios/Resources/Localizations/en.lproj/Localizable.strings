@@ -1248,6 +1248,8 @@
 	<string>Email</string>
 	<key>Email and domains</key>
 	<string>Email and domains</string>
+	<key>Email deleted</key>
+	<string>Email deleted</string>
 	<key>Email encryption key</key>
 	<string>Email encryption key</string>
 	<key>Email folder</key>
@@ -3872,6 +3874,8 @@
 	<string>This request requires a supported desktop client.</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</string>
+	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
+	<string>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>
 	<string>This snapshot needs attention. Check its status before continuing.</string>
 	<key>This tracks your work on this device. It does not create, test or revoke credentials at their provider.</key>
@@ -4354,6 +4358,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>dMsg %@ is available on the App Store.</string>
+	<key>dMsg can’t send external email for you right now. You may have reached your sending limit, or sending from this address may be paused.</key>
+	<string>dMsg can’t send external email for you right now. You may have reached your sending limit, or sending from this address may be paused.</string>
 	<key>dMsg checks recipient keys before sending.</key>
 	<string>dMsg checks recipient keys before sending.</string>
 	<key>dMsg workspace</key>

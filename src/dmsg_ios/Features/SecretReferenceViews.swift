@@ -19,14 +19,14 @@ struct SecretFieldReferenceView: View {
                     CopyButton("Copy reference", systemImage: "link", value: reference)
                     NavigationLink("Dependencies on this device") { SecretDependenciesView(reference: reference) }
                     Button("Start a rotation checklist", systemImage: "arrow.triangle.2.circlepath") { confirming = true }.disabled(working)
+                        .confirmationDialog("Start a rotation checklist?", isPresented: $confirming) {
+                            Button("Start checklist") { Task { await createRotation() } }
+                        } message: { Text("This tracks your work on this device. It does not create, test or revoke credentials at their provider.") }
                 } else if loading { ProgressView() }
                 else { Button("Retry") { Task { await load() } } }
             }
             NoticeBar(text: String(localized: "A reference identifies a field; it does not contain its secret value or grant permission to read it."))
         }.privateScreen().navigationTitle("Field reference").navigationBarTitleDisplayMode(.inline).task { await load() }
-            .confirmationDialog("Start a rotation checklist?", isPresented: $confirming) {
-                Button("Start checklist") { Task { await createRotation() } }
-            } message: { Text("This tracks your work on this device. It does not create, test or revoke credentials at their provider.") }
             .navigationDestination(isPresented: Binding(get: { rotation != nil }, set: { if !$0 { rotation = nil } })) {
                 if let rotation { SecretRotationView(initial: rotation) }
             }

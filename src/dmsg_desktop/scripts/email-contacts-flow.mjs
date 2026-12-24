@@ -187,9 +187,12 @@ export function emailContactsFixture(methods, peer) {
     },
     'email/counts': () => ({ ...Object.fromEntries(['inbox','screener','sent','archive','trash'].map(f => [f, messages.filter(m => m.summary.folder === f).length])), inbox_unread: 0 }),
     'email/get': ({ email_id, allow_remote_images }) => {
-      const message = messages.find(m => m.summary.email_id === email_id) ?? earlier.find(m => m.summary.email_id === email_id)
-      if (email_id !== 'html' || !message) return message ?? null
-      return { ...message, sanitized_html: invitation, attachments: [{filename: 'invite.ics', size: 2048}],
+      const found = messages.find(m => m.summary.email_id === email_id) ?? earlier.find(m => m.summary.email_id === email_id)
+      if (!found) return null
+      const s = found.summary
+      const message = { ...found, reply_to: s.source === 'sent' ? s.to : [s.sender_account ?? s.from] }
+      if (email_id !== 'html') return message
+      return { ...message, reply_to: ['bookings@example.org'], sanitized_html: invitation, attachments: [{filename: 'invite.ics', size: 2048}],
         blocked_remote_images: allow_remote_images ? 0 : 1 }
     },
     'email/search': ({ folder, query }) => messages.filter(m => m.summary.folder === folder && m.summary.subject.toLowerCase().includes(query.toLowerCase())),
@@ -775,6 +778,7 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await screenshot('15-html-reader')
   await id('email-reply-btn').click()
   assert.match(await id('email-from-select').innerText(), /design-studio@dmsg.net/)
+  assert.equal(await id('email-compose-to').inputValue(), 'bookings@example.org')
   await close()
   const reopen = methods['email/get']
   methods['email/get'] = p => p.email_id === 'missing' ? fail() : reopen(p)
@@ -894,7 +898,7 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await id('email-compose-preview-frame').waitFor()
   assert.ok((await id('email-compose-preview-frame').getAttribute('srcdoc')).includes('<h2>Revised</h2>'))
   const renderMarkdown = methods['email/render_markdown']
-  methods['email/render_markdown'] = () => { throw { code: 'QUOTA_EXCEEDED', message: 'too large' } }
+  methods['email/render_markdown'] = () => { throw { code: 'EMAIL_TOO_LARGE', message: 'too large' } }
   await id('email-compose-mode').locator('[data-value="write"]').click()
   await id('email-compose-mode').locator('[data-value="preview"]').click()
   await id('email-compose-preview-error').getByText('This message is too long.').waitFor()

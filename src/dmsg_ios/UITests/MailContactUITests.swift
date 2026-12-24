@@ -421,6 +421,58 @@ final class MailContactUITests: XCTestCase {
         capture(app, "10-screener-empty-en")
     }
 
+    func testScreenerDeleteAsksBesideItsButtonAndLeavesTheMessage() {
+        let app = launch()
+        app.buttons["email.folder"].tap()
+        app.buttons["Screener"].firstMatch.tap()
+        let screened = app.buttons["email.row.mail-screen"]
+        XCTAssertTrue(screened.waitForExistence(timeout: 5))
+        screened.tap()
+        let delete = app.buttons["Delete"].firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        let row = delete.frame
+        XCTAssertEqual(row.midX, app.frame.midX, accuracy: 2)
+        delete.tap()
+        answer(app, "Delete", beside: row)
+        XCTAssertTrue(app.buttons["email.folder"].waitForExistence(timeout: 5))
+        XCTAssertTrue(screened.waitForNonExistence(timeout: 5))
+    }
+
+    func testHiddenCopyAsksBesideItsControls() {
+        let app = launch(extra: ["--ui-mail-hidden-copy"])
+        app.buttons["email.row.mail-in"].tap()
+        let security = app.buttons.matching(NSPredicate(format: "label CONTAINS 'External SMTP'")).firstMatch
+        XCTAssertTrue(security.waitForExistence(timeout: 5))
+        security.tap()
+        let forget = app.buttons["email.pqmail.forgetKey"]
+        for _ in 0..<3 where !forget.isHittable { app.swipeUp() }
+        let row = forget.frame
+        forget.tap()
+        answer(app, nil, beside: row)
+
+        let actions = app.buttons["Actions"].firstMatch
+        XCTAssertTrue(actions.waitForExistence(timeout: 5))
+        let menu = actions.frame
+        actions.tap()
+        app.buttons["Reply all"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Reply all to a Bcc message?"].waitForExistence(timeout: 5))
+        answer(app, "Reply all", beside: menu)
+        XCTAssertTrue(app.staticTexts["Reply all to a Bcc message?"].waitForNonExistence(timeout: 5))
+    }
+
+    /// Answers the open question, or dismisses it. As a popover it stands beside the control that asked.
+    private func answer(_ app: XCUIApplication, _ choice: String?, beside control: CGRect) {
+        let popover = app.popovers.firstMatch
+        guard popover.waitForExistence(timeout: 2) else {
+            app.buttons[choice ?? "Cancel"].firstMatch.tap()
+            return
+        }
+        let gap = max(popover.frame.minY - control.maxY, control.minY - popover.frame.maxY)
+        XCTAssertLessThan(gap, 44, "The question belongs to the control that asked it")
+        if let choice { popover.buttons[choice].firstMatch.tap() }
+        else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5)).tap() }
+    }
+
     func testEmptyMailboxFoldersRenderAcrossLooks() {
         let looks: [(lang: String, archive: String, empty: String, extra: [String], tag: String)] = [
             ("zh-Hans", "归档", "暂无邮件", [], "empty-mail-zh-light"),

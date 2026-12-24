@@ -222,7 +222,7 @@ export const emailLayout = [
 
 export function emailHtmlDocument(sanitizedHtml: string, opts: EmailHtmlDocOptions): string {
   const csp = "default-src 'none'; style-src 'unsafe-inline'; style-src-attr 'none'; base-uri 'none'; form-action 'none';" +
-    (opts.allowRemoteImages ? ' img-src https: http:;' : '')
+    ` img-src data:${opts.allowRemoteImages ? ' https: http:' : ''};`
   const dir = opts.dir === 'rtl' ? 'rtl' : 'ltr'
   const ink = cssToken(opts.ink, '#18241e')
   const muted = cssToken(opts.muted, '#53685d')

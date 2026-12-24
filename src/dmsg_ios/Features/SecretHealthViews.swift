@@ -36,7 +36,12 @@ struct SecretHealthView: View {
                                 Text(secretNextAction(finding.action)).font(.subheadline)
                                 Text(finding.subject).font(.footnote.monospaced()).foregroundStyle(.secondary).lineLimit(2)
                             }
-                            if !finding.dismissed { Button("Dismiss this observation") { dismissing = finding }.disabled(working) }
+                            if !finding.dismissed {
+                                Button("Dismiss this observation") { dismissing = finding }.disabled(working)
+                                    .confirmationDialog("Dismiss this observation?", isPresented: $dismissing.holds(\.id, finding.id)) {
+                                        Button("Dismiss this observation") { Task { await dismiss(finding) } }
+                                    } message: { Text("This only hides this exact finding and revision on this device. It does not repair a credential or dismiss future changes.") }
+                            }
                         }.padding(.vertical, 5)
                     }
                     if report.findings.filter({ includeDismissed || !$0.dismissed }).isEmpty {
@@ -60,9 +65,6 @@ struct SecretHealthView: View {
         }.privateScreen().navigationTitle("Local security review").navigationBarTitleDisplayMode(.inline).task { await load() }.refreshable { await load() }
             .onChange(of: model.vaultEditing.presented?.id) { _, value in if value == nil { Task { await load() } } }
             .modifier(VaultEditorPresentation(owner: editorPresenter))
-            .confirmationDialog("Dismiss this observation?", isPresented: Binding(get: { dismissing != nil }, set: { if !$0 { dismissing = nil } })) {
-                Button("Dismiss this observation") { if let finding = dismissing { Task { await dismiss(finding) } } }
-            } message: { Text("This only hides this exact finding and revision on this device. It does not repair a credential or dismiss future changes.") }
     }
     private func load() async {
         loading = true; defer { loading = false }
@@ -137,9 +139,6 @@ struct SecretRotationView: View {
             }
             if current.completedAt != nil { Text("Checklist completed from your statements. Upstream status remains independently verifiable only with the provider.").font(.footnote).foregroundStyle(.secondary) }
         }.privateScreen().navigationTitle("Credential rotation").navigationBarTitleDisplayMode(.inline).task { await load() }.refreshable { await load() }
-            .confirmationDialog("Record this step as completed?", isPresented: Binding(get: { confirmStep != nil }, set: { if !$0 { confirmStep = nil } })) {
-                Button("I completed this step") { if let step = confirmStep { Task { await record(step) } } }
-            } message: { Text("Confirm only work you have actually completed. This records your statement; it does not execute the provider action.") }
     }
 
     private func step(_ title: LocalizedStringKey, key: String, completed: Bool, enabled: Bool) -> some View {
@@ -149,6 +148,9 @@ struct SecretRotationView: View {
                 Text(title)
                 if !completed && current.completedAt == nil {
                     Button("Confirm completed step") { confirmStep = key }.font(.subheadline).disabled(!enabled || working)
+                        .confirmationDialog("Record this step as completed?", isPresented: $confirmStep.holds(\.self, key)) {
+                            Button("I completed this step") { Task { await record(key) } }
+                        } message: { Text("Confirm only work you have actually completed. This records your statement; it does not execute the provider action.") }
                 }
             }
         }.padding(.vertical, 5)

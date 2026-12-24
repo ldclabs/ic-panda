@@ -231,11 +231,14 @@ internal fun EmailComposeDialog(
                     refused = code == "FORBIDDEN"
                     error = emailSendError(code)
                 }
-            }) { undelivered ->
+            }) { result ->
                 sending = false
                 client.email.editors.edit(draftKey, null)
-                client.noticeText(if (undelivered.isEmpty()) str(R.string.mail_sent_ok) else
-                    str(R.string.email_partly_delivered, ListFormatter.getInstance(AppLanguage.locale()).format(undelivered)))
+                client.noticeText(when {
+                    result.pending -> str(R.string.text_pending_3f118eb)
+                    result.undelivered.isEmpty() -> str(R.string.mail_sent_ok)
+                    else -> partlyDelivered(result.undelivered)
+                })
                 onDismiss()
             }
         }
@@ -677,12 +680,16 @@ internal fun EmailComposeDialog(
     }
 }
 
+internal fun partlyDelivered(recipients: List<String>): String =
+    str(R.string.email_partly_delivered, ListFormatter.getInstance(AppLanguage.locale()).format(recipients))
+
 internal fun emailSendError(code: String): String = when (code) {
     "FORBIDDEN" -> str(R.string.mail_send_refused)
     "REKEY_REQUIRED" -> str(R.string.mail_recipient_key_stale)
     "POLICY_STALE" -> str(R.string.mail_policy_stale)
     "EMAIL_RECIPIENT_KEY_MISSING" -> str(R.string.mail_recipient_key_missing)
     "EMAIL_OUTBOUND_PLAN_REQUIRED" -> str(R.string.mail_outbound_plan_required)
+    "EMAIL_OUTBOUND_REFUSED" -> str(R.string.mail_outbound_refused)
     "EMAIL_SENDER_REQUIRED" -> str(R.string.mail_sender_required)
     "EMAIL_RECIPIENT_INVALID" -> str(R.string.mail_recipient_invalid)
     "EMAIL_RECIPIENT_NOT_FOUND" -> str(R.string.mail_recipient_not_found)
@@ -691,7 +698,7 @@ internal fun emailSendError(code: String): String = when (code) {
     "EMAIL_RECIPIENT_BLOCKED" -> str(R.string.mail_reason_blocked)
     "EMAIL_RECIPIENT_PLAN_CHANGED" -> str(R.string.mail_reason_plan)
     "INVALID_INPUT" -> str(R.string.mail_send_invalid_input)
-    "QUOTA_EXCEEDED" -> str(R.string.email_body_too_long)
+    "EMAIL_TOO_LARGE" -> str(R.string.email_body_too_long)
     else -> errorText(code)
 }
 

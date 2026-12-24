@@ -264,6 +264,7 @@
     <string name="email_shared_domains_hint" formatted="false">"অন্যদের মালিকানাধীন ডোমেইনের প্রিফিক্স। গ্রহণ করলে আপনার ইনবক্সে এনক্রিপ্টেড ডেলিভারি চালু হবে।"</string>
     <string name="email_shared_domains_title" formatted="false">"শেয়ার্ড ডোমেইন মেইলবক্স"</string>
     <string name="email_signature" formatted="false">"স্বাক্ষর"</string>
+    <string name="email_spoof_no_dmarc" formatted="false">"প্রেরকের ডোমেন DMARC প্রকাশ করে না, তাই এই বার্তা কে পাঠিয়েছে dMsg তা নিশ্চিত করতে পারে না। উত্তর দেওয়া বা লিঙ্কে ক্লিক করার আগে যাচাই করুন।"</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"বাইরের SMTP প্রেরক (%1$s) স্বাক্ষরিত PQMail প্রেরকের (%2$s) সাথে মেলে না।"</string>
     <string name="email_spoof_resealed_forward" formatted="false">"গোপন ফরওয়ার্ডিংয়ের সন্দেহ: এই PQMail বার্তাটি স্বাক্ষরিত হেডারে না থাকা প্রাপকের জন্য পুনরায় এনক্রিপ্ট করা হয়েছে।"</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
@@ -340,6 +341,7 @@
     <string name="mail_key_title" formatted="false">"ইমেল এনক্রিপশন কী"</string>
     <string name="mail_key_unconfirmed" formatted="false">"প্রকাশের অবস্থা নিশ্চিত করা যায়নি"</string>
     <string name="mail_outbound_plan_required" formatted="false">"বাহ্যিক ইমেইল ঠিকানায় পাঠাতে পেইড প্ল্যান প্রয়োজন। আপনি এখনও @handle বা অ্যাকাউন্ট আইডি দিয়ে dMsg ব্যবহারকারীদের ইমেইল করতে পারবেন।"</string>
+    <string name="mail_outbound_refused" formatted="false">"dMsg এখন আপনার জন্য বাইরের ইমেল পাঠাতে পারছে না। আপনি হয়তো পাঠানোর সীমায় পৌঁছেছেন, অথবা এই ঠিকানা থেকে পাঠানো স্থগিত আছে।"</string>
     <string name="mail_paused" formatted="false">"বিরতিতে"</string>
     <string name="mail_policy_stale" formatted="false">"পাঠানো বা গ্রহণের সেটিংস বদলেছে। এই চিঠিটি আবার পাঠান। তবুও ব্যর্থ হলে আপনি ও প্রাপক দুজনেই dMsg আনলক করে সিঙ্ক করুন, তারপর আবার চেষ্টা করুন।"</string>
     <string name="mail_pq_tls" formatted="false">"পোস্ট-কোয়ান্টাম TLS আবশ্যক"</string>

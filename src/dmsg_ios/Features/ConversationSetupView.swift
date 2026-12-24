@@ -77,9 +77,11 @@ struct ConversationSetupView: View {
                 }.disabled(working)
             }
         }.privateScreen().navigationTitle("New channel")
-            .toolbar { if created == nil { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { if name.isEmpty && invitation.isEmpty { dismiss() } else { leaving = true } }.disabled(working) } } }
+            .toolbar { if created == nil { ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel") { if name.isEmpty && invitation.isEmpty { dismiss() } else { leaving = true } }.disabled(working)
+                    .confirmationDialog("Leave this form?", isPresented: $leaving) { Button("Keep draft and leave") { dismiss() } }
+            } } }
             .interactiveDismissDisabled(working || !name.isEmpty || !invitation.isEmpty)
-            .confirmationDialog("Leave this form?", isPresented: $leaving) { Button("Keep draft and leave") { dismiss() } }
             .onAppear {
                 visible = true; scope = model.viewGeneration
                 if invitation.isEmpty, let saved = model.formDraft("conversation-setup", as: Draft.self) {

@@ -120,6 +120,12 @@ struct LocalAccountRemovalView: View {
             if local == nil { SettingsAction("Retry") { Task { local = await LocalOnly.load(model) } } }
             SettingsAction("Remove this account's local data", role: .destructive) { confirming = true }
                 .disabled(working || local == nil || (model.localAccount && counts == nil)).accessibilityIdentifier("account.remove-local")
+                .confirmationDialog("Remove this account's data from this device?", isPresented: $confirming) {
+                    Button("Remove local data", role: .destructive) { Task {
+                        guard !working else { return }; working = true
+                        await model.removeLocalAccount(); working = false
+                    } }
+                } message: { Text("Anything that exists only in this copy, such as files that were never backed up, is lost for good.") }
             if working { ProgressView() }
         }.privateScreen().navigationTitle("Remove local data")
             .task {
@@ -128,11 +134,5 @@ struct LocalAccountRemovalView: View {
                     do { counts = try model.decode(try await engine.localAccountCounts()) } catch { model.report(error) }
                 }
             }
-            .confirmationDialog("Remove this account's data from this device?", isPresented: $confirming) {
-                Button("Remove local data", role: .destructive) { Task {
-                    guard !working else { return }; working = true
-                    await model.removeLocalAccount(); working = false
-                } }
-            } message: { Text("Anything that exists only in this copy, such as files that were never backed up, is lost for good.") }
     }
 }

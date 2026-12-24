@@ -34,6 +34,9 @@ struct VaultHistoryView: View {
                 if !version.current && !version.deleted && !item.reserved {
                     NavigationLink("Compare with current") { VaultVersionComparison(itemID: item.id, revision: version.revision) }
                     Button("Restore this version") { restoring = version }.disabled(working)
+                        .confirmationDialog("Restore this version as a new current version?", isPresented: $restoring.holds(\.id, version.id), titleVisibility: .visible) {
+                            Button("Restore") { Task { await restore(version) } }
+                        }
                 }
             }
           }
@@ -41,9 +44,7 @@ struct VaultHistoryView: View {
           else if failed { Button("Retry") { Task { await load() } } }
           else if versions.isEmpty { ContentUnavailableView("No items", systemImage: "clock") }
         }.privateScreen().navigationTitle("Version history").task(id: model.contentRevision) { await load() }
-        .refreshable { await load() }.confirmationDialog("Restore this version as a new current version?", isPresented: Binding(get: { restoring != nil }, set: { if !$0 { restoring = nil } }), titleVisibility: .visible) {
-            Button("Restore") { if let version = restoring { Task { await restore(version) } } }
-        }
+        .refreshable { await load() }
     }
 
     private func load() async {

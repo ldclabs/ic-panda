@@ -605,14 +605,14 @@ private struct MovedCopiesSection: View {
                                     .disabled(working).accessibilityIdentifier("moved.replace")
                             }
                             Button("Delete copy", role: .destructive) { deleting = copy }.accessibilityIdentifier("moved.delete")
+                                .confirmationDialog("Delete copy", isPresented: $deleting.holds(\.id, copy.id)) {
+                                    Button("Delete copy", role: .destructive) { Task { await discard(copy) } }
+                                    Button("Cancel", role: .cancel) { deleting = nil }
+                                } message: { Text("Anything that exists only in this copy, such as files that were never backed up, is lost for good.") }
                         }
                     }
                 }
             }
-            .confirmationDialog("Delete copy", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
-                Button("Delete copy", role: .destructive) { if let copy = deleting { Task { await discard(copy) } } }
-                Button("Cancel", role: .cancel) { deleting = nil }
-            } message: { Text("Anything that exists only in this copy, such as files that were never backed up, is lost for good.") }
             .navigationDestination(isPresented: Binding(get: { request != nil }, set: { if !$0 { request = nil } })) {
                 if let request { ApprovalDetailView(request: request) }
             }

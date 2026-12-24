@@ -1248,6 +1248,8 @@
 	<string>อีเมล</string>
 	<key>Email and domains</key>
 	<string>Email and domains</string>
+	<key>Email deleted</key>
+	<string>ลบอีเมลแล้ว</string>
 	<key>Email encryption key</key>
 	<string>กุญแจเข้ารหัสอีเมล</string>
 	<key>Email folder</key>
@@ -3872,6 +3874,8 @@
 	<string>คำขอนี้ต้องการไคลเอ็นต์เดสก์ท็อปที่รองรับ</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>คำขอนี้จะยุติการดึงข้อมูลในอนาคต สำเนาที่บันทึกไว้แล้วยังคงใช้งานได้ การเผยแพร่ที่ยังไม่แน่นอนยังต้องได้รับการตรวจสอบให้ตรงกัน</string>
+	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
+	<string>โดเมนของผู้ส่งไม่ได้เผยแพร่ DMARC dMsg จึงยืนยันไม่ได้ว่าใครส่งข้อความนี้ โปรดตรวจสอบก่อนตอบกลับหรือคลิกลิงก์</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>
 	<string>สแนปชอตนี้ต้องการความสนใจ ตรวจสอบสถานะก่อนดำเนินการต่อ</string>
 	<key>This tracks your work on this device. It does not create, test or revoke credentials at their provider.</key>
@@ -4354,6 +4358,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>dMsg %@ พร้อมให้ดาวน์โหลดบน App Store แล้ว</string>
+	<key>dMsg can’t send external email for you right now. You may have reached your sending limit, or sending from this address may be paused.</key>
+	<string>ขณะนี้ dMsg ไม่สามารถส่งอีเมลภายนอกให้คุณได้ คุณอาจถึงขีดจำกัดการส่งแล้ว หรือการส่งจากที่อยู่นี้อาจถูกระงับชั่วคราว</string>
 	<key>dMsg checks recipient keys before sending.</key>
 	<string>ขณะส่ง dMsg จะตรวจสอบกุญแจเข้ารหัสของผู้รับแต่ละคน</string>
 	<key>dMsg workspace</key>

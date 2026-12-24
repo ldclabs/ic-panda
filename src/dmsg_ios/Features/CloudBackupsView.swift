@@ -144,6 +144,9 @@ struct CloudBackupDetailView: View {
                         Text("Only the selected encrypted file can transfer while dMsg is locked. iOS controls scheduling; force quitting stops delivery until you open the app again. Open the original account to verify and finish.")
                             .font(.footnote).foregroundStyle(.secondary)
                         Button("Download encrypted copy in background") { background = true }.disabled(working || pending || model.busy)
+                            .confirmationDialog("Background download", isPresented: $background, titleVisibility: .visible) {
+                                Button("Download encrypted copy in background") { Task { await model.startBackgroundDownload(upload: backup.id, folder: folder) } }
+                            } message: { Text("Open the original account to verify and finish this download.") }
                     }
                 }
                 if !current.needsRoot {
@@ -163,6 +166,11 @@ struct CloudBackupDetailView: View {
             }
             Section {
                 SettingsAction("Delete cloud backup", systemImage: "trash", role: .destructive) { deleting = true }.disabled(working || pending)
+                    .confirmationDialog("Delete this cloud backup?", isPresented: $deleting, titleVisibility: .visible) {
+                        Button("Delete cloud backup", role: .destructive) { Task { await delete() } }
+                    } message: {
+                        Text(current.local ? "This removes only the selected cloud copy. Local files remain on their devices." : "This device has no local copy. Deleting this backup may remove your only recoverable copy.")
+                    }
             }
         }.privateScreen().navigationTitle("Cloud backup").navigationBarTitleDisplayMode(.inline)
             .task { await loadLocal() }
@@ -171,14 +179,6 @@ struct CloudBackupDetailView: View {
             .onChange(of: current.local) { _, _ in Task { await loadLocal() } }
             .sheet(isPresented: $choosing) { NavigationStack { FileFolderPicker { id, name in folder = id; folderName = name } } }
             .sheet(isPresented: $linking) { NavigationStack { FileLinkComposer(target: FileLinkTarget(backup: current)) } }
-            .confirmationDialog("Background download", isPresented: $background, titleVisibility: .visible) {
-                Button("Download encrypted copy in background") { Task { await model.startBackgroundDownload(upload: backup.id, folder: folder) } }
-            } message: { Text("Open the original account to verify and finish this download.") }
-            .confirmationDialog("Delete this cloud backup?", isPresented: $deleting, titleVisibility: .visible) {
-                Button("Delete cloud backup", role: .destructive) { Task { await delete() } }
-            } message: {
-                Text(current.local ? "This removes only the selected cloud copy. Local files remain on their devices." : "This device has no local copy. Deleting this backup may remove your only recoverable copy.")
-            }
     }
 
     private func loadLocal() async {

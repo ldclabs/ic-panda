@@ -118,9 +118,9 @@ impl ExportedPqmailKeyBundle {
                 headers.retain(|(key, _)| key == &label);
             } else {
                 let Some((_, CborValue::Array(links))) = headers.first_mut() else {
-                    return Err(Error::QuotaExceeded);
+                    return Err(super::too_large());
                 };
-                ensure(links.len() > 1, Error::QuotaExceeded)?;
+                ensure(links.len() > 1, super::too_large())?;
                 links.remove(0);
             }
             let header = format_pqmail_key_header(
@@ -254,6 +254,10 @@ pub struct OpenedPqmailMessage {
     pub message_id: String,
     /// Signed `References`.
     pub references: Vec<String>,
+    /// Signed `Reply-To` addresses.
+    pub reply_to: Vec<String>,
+    /// The `Content-ID` of each attachment, empty for one without.
+    pub content_ids: Vec<String>,
     /// Decrypted native attachments (both inline and chunked MIME blobs).
     pub attachments: Vec<EmailAttachment>,
     /// Verified `PQMail-AI/1` attribution.
@@ -1570,6 +1574,11 @@ impl Client {
             HashMap::new();
         let mut total_attachment_bytes = 0u64;
         let mut attachments = Vec::with_capacity(manifest.parts.len());
+        let content_ids = manifest
+            .parts
+            .iter()
+            .map(|part| part.content_id.clone().unwrap_or_default())
+            .collect();
         for part in &manifest.parts {
             let filename = part
                 .filename
@@ -1688,6 +1697,13 @@ impl Client {
             in_reply_to: manifest.in_reply_to.clone(),
             message_id: manifest.rfc5322_message_id.clone(),
             references: manifest.references.clone(),
+            reply_to: manifest
+                .reply_to
+                .iter()
+                .filter_map(|mailbox| parse_wire_mailto(&mailbox.uri).ok())
+                .map(|id| format!("{}@{}", id.local, id.domain))
+                .collect(),
+            content_ids,
             attachments,
             ai_attribution,
             structured_parts,

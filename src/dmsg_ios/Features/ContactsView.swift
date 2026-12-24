@@ -318,6 +318,9 @@ struct ContactsView: View {
                     VStack(alignment: .leading) {
                         Text(verbatim: account).font(.body.monospaced()).textSelection(.enabled)
                         Button("Unblock") { unblockTarget = account }.buttonStyle(.borderless)
+                            .confirmationDialog("Unblock contact", isPresented: $unblockTarget.holds(\.self, account), titleVisibility: .visible) {
+                                Button("Unblock contact") { Task { await unblock(account) } }
+                            } message: { Text(verbatim: account) }
                     }
                 }
             }
@@ -375,18 +378,6 @@ struct ContactsView: View {
             }
             await load()
         }
-        .confirmationDialog("Unblock contact", isPresented: Binding(get: { unblockTarget != nil },
-            set: { if !$0 { unblockTarget = nil } }), titleVisibility: .visible, presenting: unblockTarget) { target in
-            Button("Unblock contact") {
-                Task {
-                    guard let engine = model.mailContactsEngine else { return }
-                    do {
-                        _ = try await engine.contactBlockAccount(accountId: target, blocked: false)
-                        model.noteContactsChanged()
-                    } catch { model.report(error) }
-                }
-            }
-        } message: { target in Text(verbatim: target) }
         .sheet(isPresented: $vcardSheet) {
             NavigationStack {
                 ContactVcardSheet {
@@ -784,8 +775,28 @@ struct ContactDetailView: View {
                     ) {
                         confirmingBlock = true
                     }
+                    .confirmationDialog(
+                        isBlocked ? "Unblock contact" : "Block contact",
+                        isPresented: $confirmingBlock,
+                        titleVisibility: .visible
+                    ) {
+                        Button(isBlocked ? "Unblock contact" : "Block contact", role: isBlocked ? nil : .destructive) {
+                            Task { await setBlocked(entry, blocked: !isBlocked) }
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text(isBlocked
+                             ? "This removes this contact from every block source and lets messages arrive again."
+                             : "This blocks mail, Screener deliveries and channel invitations from this contact across all devices.")
+                    }
                     SettingsAction("Delete contact", role: .destructive, working: working) {
                         confirmingDelete = true
+                    }
+                    .confirmationDialog("Delete contact", isPresented: $confirmingDelete, titleVisibility: .visible) {
+                        Button("Delete contact", role: .destructive) {
+                            Task { await deleteContact(entry) }
+                        }
+                        Button("Cancel", role: .cancel) {}
                     }
                 } footer: {
                     Text("Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.")
@@ -824,30 +835,6 @@ struct ContactDetailView: View {
                         model.noteContactsChanged()
                     }.id(entry.revision)
                 }
-            }
-        }
-        .confirmationDialog(
-            isBlocked ? "Unblock contact" : "Block contact",
-            isPresented: $confirmingBlock,
-            titleVisibility: .visible
-        ) {
-            if let entry {
-                Button(isBlocked ? "Unblock contact" : "Block contact", role: isBlocked ? nil : .destructive) {
-                    Task { await setBlocked(entry, blocked: !isBlocked) }
-                }
-                Button("Cancel", role: .cancel) {}
-            }
-        } message: {
-            Text(isBlocked
-                 ? "This removes this contact from every block source and lets messages arrive again."
-                 : "This blocks mail, Screener deliveries and channel invitations from this contact across all devices.")
-        }
-        .confirmationDialog("Delete contact", isPresented: $confirmingDelete, titleVisibility: .visible) {
-            if let entry {
-                Button("Delete contact", role: .destructive) {
-                    Task { await deleteContact(entry) }
-                }
-                Button("Cancel", role: .cancel) {}
             }
         }
     }
@@ -1017,6 +1004,9 @@ private struct ContactEditorView: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel", systemImage: "xmark") { if dirty { discarding = true } else { dismiss() } }
                     .labelStyle(.iconOnly).disabled(saving)
+                    .confirmationDialog("Discard unsaved changes?", isPresented: $discarding, titleVisibility: .visible) {
+                        Button("Discard", role: .destructive) { dismiss() }
+                    }
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button { Task { await save() } } label: {
@@ -1028,9 +1018,6 @@ private struct ContactEditorView: View {
             }
         }
         .background(DraftDismissGuard(blocked: dirty || saving) { if !saving { discarding = true } })
-        .confirmationDialog("Discard unsaved changes?", isPresented: $discarding, titleVisibility: .visible) {
-            Button("Discard", role: .destructive) { dismiss() }
-        }
     }
 
     @ViewBuilder private var editorRows: some View {

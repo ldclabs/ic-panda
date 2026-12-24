@@ -8,6 +8,7 @@ const HEAD: &str = "email-editor:v2";
 const DRAFT: &str = "email-draft:";
 /// Every draft in one record, written before drafts had their own.
 const SINGLE: &str = "email-editor:v1";
+const MAX_DRAFT_RECORD: usize = MAX_EMAIL_NATIVE_BYTES + 1024;
 
 #[derive(Serialize, Deserialize, Default)]
 struct Head {
@@ -43,12 +44,12 @@ fn split(state: &str) -> Result<(String, BTreeMap<String, String>)> {
 impl Client {
     fn editor_head(&self) -> Result<Option<Head>> {
         self.workspace
-            .private_bounded(self.keys()?, HEAD, MAX_EMAIL_NATIVE_BYTES + 1024)
+            .private_bounded(self.keys()?, HEAD, MAX_DRAFT_RECORD)
     }
 
     fn single_editor(&self) -> Result<Option<(u64, String)>> {
         self.workspace
-            .private_bounded(self.keys()?, SINGLE, MAX_EMAIL_NATIVE_BYTES + 1024)
+            .private_bounded(self.keys()?, SINGLE, MAX_DRAFT_RECORD)
     }
 
     /// This account's unfinished mail and open composer on this device. A
@@ -65,7 +66,7 @@ impl Client {
             let value = self.workspace.private_bounded::<String>(
                 keys,
                 &format!("{DRAFT}{name}"),
-                MAX_EMAIL_NATIVE_BYTES + 1024,
+                MAX_DRAFT_RECORD,
             );
             match value {
                 Ok(Some(value)) => {
@@ -175,8 +176,12 @@ impl Client {
                     Some((name, previous)) if previous == content => name,
                     known => {
                         let name = known.map_or_else(random_hex, |(name, _)| name);
-                        self.workspace
-                            .put_private(keys, &format!("{DRAFT}{name}"), &value)?;
+                        self.workspace.put_private_bounded(
+                            keys,
+                            &format!("{DRAFT}{name}"),
+                            &value,
+                            MAX_DRAFT_RECORD,
+                        )?;
                         name
                     }
                 };
@@ -186,7 +191,8 @@ impl Client {
                 self.workspace.delete_private(&format!("{DRAFT}{name}"))?;
             }
             self.workspace.delete_private(SINGLE)?;
-            self.workspace.put_private(keys, HEAD, &head)
+            self.workspace
+                .put_private_bounded(keys, HEAD, &head, MAX_DRAFT_RECORD)
         })
     }
 }

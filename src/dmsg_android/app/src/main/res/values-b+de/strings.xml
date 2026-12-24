@@ -264,6 +264,7 @@
     <string name="email_shared_domains_hint" formatted="false">"Präfixe auf Domains anderer Inhaber. Durch Annehmen wird die verschlüsselte Zustellung in dein Postfach aktiviert."</string>
     <string name="email_shared_domains_title" formatted="false">"Geteilte Domain-Postfächer"</string>
     <string name="email_signature" formatted="false">"Signatur"</string>
+    <string name="email_spoof_no_dmarc" formatted="false">"Die Domain des Absenders veröffentlicht kein DMARC. dMsg kann daher nicht bestätigen, wer diese Nachricht gesendet hat. Prüfe das, bevor du antwortest oder Links öffnest."</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"Äußerer SMTP-Absender (%1$s) stimmt nicht mit dem signierten PQMail-Absender (%2$s) überein."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"Möglicherweise heimliche Weiterleitung: Diese PQMail-Nachricht wurde für einen nicht in den signierten Kopfzeilen genannten Empfänger neu verschlüsselt."</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
@@ -340,6 +341,7 @@
     <string name="mail_key_title" formatted="false">"E-Mail-Verschlüsselungsschlüssel"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Veröffentlichung nicht bestätigt"</string>
     <string name="mail_outbound_plan_required" formatted="false">"Das Senden an externe E-Mail-Adressen erfordert einen kostenpflichtigen Tarif. Du kannst dMsg-Nutzern weiterhin per @handle oder Konto-ID schreiben."</string>
+    <string name="mail_outbound_refused" formatted="false">"dMsg kann derzeit keine externen E-Mails für dich senden. Möglicherweise ist dein Sendelimit erreicht oder das Senden von dieser Adresse ist pausiert."</string>
     <string name="mail_paused" formatted="false">"Pausiert"</string>
     <string name="mail_policy_stale" formatted="false">"Die Sende- oder Empfangseinstellungen haben sich geändert. Versuche erneut, diesen Brief zu senden. Falls es weiterhin fehlschlägt, sollten du und der Empfänger dMsg entsperren und vor dem nächsten Versuch synchronisieren."</string>
     <string name="mail_pq_tls" formatted="false">"Post-Quanten-TLS erforderlich"</string>

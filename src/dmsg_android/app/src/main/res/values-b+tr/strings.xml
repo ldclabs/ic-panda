@@ -264,6 +264,7 @@
     <string name="email_shared_domains_hint" formatted="false">"Başkalarına ait alan adlarındaki ön ekler. Kabul etmek gelen kutunuza şifreli teslimatı etkinleştirir."</string>
     <string name="email_shared_domains_title" formatted="false">"Paylaşılan alan adı posta kutuları"</string>
     <string name="email_signature" formatted="false">"İmza"</string>
+    <string name="email_spoof_no_dmarc" formatted="false">"Gönderenin alan adı DMARC yayımlamıyor; bu yüzden dMsg bu iletiyi kimin gönderdiğini doğrulayamıyor. Yanıtlamadan veya bağlantılara tıklamadan önce doğrulayın."</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"Dış SMTP göndereni (%1$s) imzalı PQMail göndereni (%2$s) ile eşleşmiyor."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"Olası gizli yönlendirme: Bu PQMail iletisi imzalı başlıklarda yer almayan bir alıcı için yeniden şifrelendi."</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
@@ -340,6 +341,7 @@
     <string name="mail_key_title" formatted="false">"E-posta şifreleme anahtarı"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Yayım durumu doğrulanamadı"</string>
     <string name="mail_outbound_plan_required" formatted="false">"Harici e-posta adreslerine gönderim yapmak için ücretli bir plan gerekir. @handle veya hesap kimliği ile dMsg kullanıcılarına e-posta göndermeye devam edebilirsiniz."</string>
+    <string name="mail_outbound_refused" formatted="false">"dMsg şu anda sizin için harici e-posta gönderemiyor. Gönderim sınırınıza ulaşmış olabilirsiniz veya bu adresten gönderim duraklatılmış olabilir."</string>
     <string name="mail_paused" formatted="false">"Duraklatıldı"</string>
     <string name="mail_policy_stale" formatted="false">"Gönderme veya alma ayarları değişti. Bu mektubu yeniden deneyin. Yine başarısız olursa siz ve alıcı, tekrar denemeden önce dMsg kilidini açıp eşitlemelisiniz."</string>
     <string name="mail_pq_tls" formatted="false">"Kuantum sonrası TLS gerektir"</string>

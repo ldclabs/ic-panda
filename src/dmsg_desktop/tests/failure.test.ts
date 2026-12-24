@@ -26,9 +26,9 @@ test('temporary transport errors and uncertain submissions have safe, actionable
   }
 })
 
-test('every reason the core names for a waiting recipient has its own wording', () => {
+test('every reason the core names for a waiting mail has its own wording', () => {
   const core = readFileSync(new URL('../../dmsg_client/src/email/outbox.rs', import.meta.url), 'utf8')
-  const codes = [...core.matchAll(/^const \w+: &str = "(EMAIL_RECIPIENT_\w+)";$/gm)].map(match => match[1])
-  assert.equal(codes.length, 4)
+  const codes = [...core.matchAll(/^const \w+: &str = "(EMAIL_\w+)";$/gm)].map(match => match[1])
+  assert.equal(codes.length, 5)
   for (const code of codes) assert.ok(failureLabel(code), code)
 })

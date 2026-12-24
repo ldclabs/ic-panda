@@ -340,7 +340,8 @@
     }
   }
 
-  function spoofWarningText(warning: any): string {
+  function spoofWarningText(warning: any, auth: any): string {
+    if (warning?.kind === 'dmarc_failed' && auth?.dmarc === 'none') return t('emailSpoofNoDmarc')
     if (warning?.kind === 'outer_from_mismatch') {
       return t('emailSpoofOuterFromMismatch', {
         outer: warning.outer_from || '—',
@@ -351,6 +352,10 @@
       return t('emailSpoofResealedForward')
     }
     return t('emailSpoofWarningBanner')
+  }
+
+  function partlyDelivered(recipients: string[]): string {
+    return t('emailPartlyDelivered', { recipients: new Intl.ListFormat(locale(), { type: 'conjunction' }).format(recipients) })
   }
 
   function decodeStructuredPreview(dataB64?: string): string | null {
@@ -569,15 +574,15 @@
     return restore ? t(item.source === 'sent' ? 'restore' : 'emailMoveToInbox') : t('archive')
   }
 
-  function replySummary(summary: any, messageId?: string) {
+  function replyMessage(message: any) {
+    const summary = message.summary
     const outgoing = summary.source === 'sent' || summary.folder === 'sent'
-    const target = outgoing ? (summary.to ?? []).join(', ') : summary.sender_account || summary.mail_from || summary.from || ''
     const subj = summary.subject?.toLowerCase().startsWith('re:') ? summary.subject : `Re: ${summary.subject || ''}`.trim()
     startCompose({
-      to: preferredMailRecipients(target, contactHandles),
+      to: preferredMailRecipients(message.reply_to.join(', '), contactHandles),
       from: outgoing ? summary.from : summary.rcpt_to,
       subject: subj,
-      inReplyTo: messageId || summary.email_id,
+      inReplyTo: message.message_id || summary.email_id,
       threadId: summary.thread_id || summary.email_id
     })
   }
@@ -596,15 +601,15 @@
     try {
       const message = await call<any>('email/get', { email_id: id, allow_remote_images: false })
       if (current() && message?.summary?.email_id === id) {
-        replySummary(message.summary, message.message_id)
+        replyMessage(message)
       }
     } catch (e) {
       if (!current()) return
-      if (e instanceof CallError && (e.code === 'UNAVAILABLE' || e.code === 'OFFLINE')) {
-        replySummary(entry)
-      } else {
-        toast(() => errorText(e))
-      }
+      // Offline, a row still names its dMsg sender or the recipients of a sent copy. An
+      // external message may ask for replies elsewhere, which only its header tells.
+      const known = entry.source === 'sent' ? entry.to : entry.sender_account ? [entry.sender_account] : []
+      if (known?.length && ['UNAVAILABLE', 'OFFLINE'].includes(code(e))) replyMessage({ summary: entry, reply_to: known })
+      else toast(() => errorText(e))
     }
   }
 
@@ -947,14 +952,14 @@
 
   function replyCurrent() {
     if (!detail?.summary) return
-    replySummary(detail.summary, detail.message_id)
+    replyMessage(detail)
   }
 
   function openReplyAll() {
     if (!detail?.summary) return
     const s = detail.summary
     const outgoing = s.source === 'sent' || s.folder === 'sent'
-    const primaryRaw = outgoing ? (s.to ?? []).join(', ') : s.sender_account || s.mail_from || s.from || ''
+    const primaryRaw = detail.reply_to.join(', ')
     const primaryTarget = preferredMailRecipients(primaryRaw, contactHandles)
     const selfAddr = (s.rcpt_to || '').toLowerCase()
     const uniqueCc = replyAllCcRecipients(
@@ -1636,6 +1641,9 @@
                       <span class="min-w-0 flex-1 line-clamp-2 text-callout leading-snug text-muted [line-clamp:2]">
                         {item.legacy_body_unrecoverable ? t('emailLegacyUnrecoverableShort') : item.snippet}
                       </span>
+                      {#if item.bounced?.length}
+                        <span role="img" class="shrink-0 text-warn" aria-label={partlyDelivered(item.bounced)} title={partlyDelivered(item.bounced)}><Icon name="warning" class="size-3" /></span>
+                      {/if}
                       {#if item.has_attachments}
                         <Icon name="attach" class="size-3 shrink-0 text-faint" />
                       {/if}
@@ -1879,7 +1887,7 @@
                     <div>EmailKey Gen: <span class="font-mono">#{detail.email_key_gen}</span></div>
                   {/if}
                   {#if s.dmarc_pass !== null && s.dmarc_pass !== undefined}
-                    <div>DMARC: {s.dmarc_pass ? 'pass' : 'fail'}</div>
+                    <div>DMARC: {detail.auth_results?.dmarc ?? (s.dmarc_pass ? 'pass' : 'fail')}</div>
                   {/if}
                   {#if detail.auth_results}
                     <div class="font-mono text-code break-all">{JSON.stringify(detail.auth_results)}</div>
@@ -1909,10 +1917,14 @@
               <div class="grid gap-2" data-testid="email-spoof-warning">
                 {#each s.spoof_warnings as warning, idx (idx)}
                   <Notice tone="danger">
-                    {spoofWarningText(warning)}
+                    {spoofWarningText(warning, detail.auth_results)}
                   </Notice>
                 {/each}
               </div>
+            {/if}
+
+            {#if s.bounced?.length}
+              <Notice tone="warn" testid="email-bounced">{partlyDelivered(s.bounced)}</Notice>
             {/if}
 
             <!-- Screener Decision Card -->

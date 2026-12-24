@@ -230,18 +230,26 @@ pub(crate) async fn finish<H: Hold>(raw_h: &H, refresh: EmailKeyRefresh) -> Resu
         return Ok(());
     }
 
-    match operations::publish_email_key(&h, refresh.grace_prev_gen, refresh.grace_until_ms).await {
-        Ok(_) => {
-            h.with(|c| {
-                c.workspace
-                    .store
-                    .set_meta(EMAIL_KEY_CHECKED_META, &refresh.stamp)
-            })
-            .await
-        }
-        Err(Error::VersionConflict) => Ok(()),
-        Err(err) => Err(err),
+    let published =
+        operations::publish_descriptor(&h, refresh.grace_prev_gen, refresh.grace_until_ms).await;
+    let publish_pqmail = match published {
+        Ok((_, publish_pqmail)) => publish_pqmail,
+        // The relay holds a newer descriptor. Its key generation reaches this device
+        // by sync, and that changes the stamp.
+        Err(Error::VersionConflict) => false,
+        Err(err) => return Err(err),
+    };
+    // The descriptor is settled, whatever becomes of the directory bundles.
+    h.with(|c| {
+        c.workspace
+            .store
+            .set_meta(EMAIL_KEY_CHECKED_META, &refresh.stamp)
+    })
+    .await?;
+    if publish_pqmail {
+        operations::publish_pqmail_bundles(&h).await?;
     }
+    Ok(())
 }
 
 /// Check owned domains once per certified security change, including on a recovered device.
@@ -302,11 +310,8 @@ pub(crate) async fn renew_pqmail_directory<H: Hold>(raw_h: &H) -> Result<()> {
         return Ok(());
     }
     match operations::publish_pqmail_bundles(&h).await {
-        // Another administrator device published a newer bundle; reschedule locally.
-        Err(Error::VersionConflict) => {
-            h.with(|c| c.workspace.store.delete_meta(PQMAIL_RENEW_META))
-                .await
-        }
+        // Another administrator device published a newer bundle; it syncs before the next look.
+        Err(Error::VersionConflict) => Ok(()),
         result => result,
     }
 }

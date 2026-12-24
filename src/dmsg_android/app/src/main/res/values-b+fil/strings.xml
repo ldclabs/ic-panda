@@ -264,6 +264,7 @@
     <string name="email_shared_domains_hint" formatted="false">"Mga prefix sa mga domain na pagmamay-ari ng iba. Pinapagana ng pagtanggap ang naka-encrypt na paghahatid sa iyong inbox."</string>
     <string name="email_shared_domains_title" formatted="false">"Mga shared domain mailbox"</string>
     <string name="email_signature" formatted="false">"Lagda"</string>
+    <string name="email_spoof_no_dmarc" formatted="false">"Hindi naglalathala ng DMARC ang domain ng nagpadala, kaya hindi makumpirma ng dMsg kung sino ang nagpadala ng mensaheng ito. Suriin muna bago sumagot o mag-click ng mga link."</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"Hindi tugma ang panlabas na SMTP From (%1$s) sa nilagdaang PQMail sender (%2$s)."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"Posibleng palihim na pag-forward: muling na-encrypt ang mensaheng PQMail na ito para sa tatanggap na wala sa nilagdaang header."</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
@@ -340,6 +341,7 @@
     <string name="mail_key_title" formatted="false">"Susi sa pag-encrypt ng email"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Hindi makumpirma ang paglalathala"</string>
     <string name="mail_outbound_plan_required" formatted="false">"Kailangan ng bayad na plan upang magpadala sa mga panlabas na email address. Maaari ka pa ring mag-email sa mga user ng dMsg gamit ang @handle o account ID."</string>
+    <string name="mail_outbound_refused" formatted="false">"Hindi makapagpadala ang dMsg ng external na email para sa iyo ngayon. Maaaring naabot mo na ang limitasyon sa pagpapadala, o naka-pause ang pagpapadala mula sa address na ito."</string>
     <string name="mail_paused" formatted="false">"Naka-pause"</string>
     <string name="mail_policy_stale" formatted="false">"Nagbago ang mga setting sa pagpapadala o pagtanggap. Subukang muli ang liham na ito. Kung mabigo pa rin, ikaw at ang tatanggap ay kailangang mag-unlock ng dMsg at mag-sync bago muling subukan."</string>
     <string name="mail_pq_tls" formatted="false">"Kailangan ang post-quantum TLS"</string>

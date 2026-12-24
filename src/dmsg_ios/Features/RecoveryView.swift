@@ -71,6 +71,14 @@ struct RecoveryView: View {
                     if recovery.canRequest(at: timeline.date) {
                         SettingsAction("Request account recovery") { confirming = true }.disabled(working)
                             .accessibilityIdentifier("recovery.request")
+                            .confirmationDialog("Start account recovery?", isPresented: $confirming) {
+                                Button("Request recovery") { Task {
+                                    guard !working else { return }; working = true; defer { working = false }
+                                    let epoch = model.epoch
+                                    do { _ = try await model.engine?.requestRecovery(); if epoch == model.epoch { await refresh(force: true) } }
+                                    catch { if epoch == model.epoch { model.report(error) } }
+                                } }
+                            }
                     }
                     if recovery.canComplete(at: timeline.date) && (!recovery.member || model.session?.state == "root_required") {
                         if recovery.offlineRecoveryEnabled == true || recovery.contentRecovery == "offline_pq_kit" {
@@ -85,6 +93,11 @@ struct RecoveryView: View {
                     if recovery.canResetContentRoot == true {
                         SettingsAction("Reset content root", role: .destructive) { confirmingResetRoot = true }.disabled(working)
                             .accessibilityIdentifier("recovery.reset-root")
+                            .confirmationDialog("Reset content root", isPresented: $confirmingResetRoot, titleVisibility: .visible) {
+                                Button("Reset content root", role: .destructive) { Task { await resetContentRoot() } }
+                            } message: {
+                                Text("If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.")
+                            }
                     }
                 }
                 if model.unlocked {
@@ -97,19 +110,6 @@ struct RecoveryView: View {
             .onAppear { visible = true }.onDisappear { visible = false }
             .task(id: model.contentRevision) { await refresh() }
             .approvalDestination($request, receipts: receipts, model: model)
-            .confirmationDialog("Start account recovery?", isPresented: $confirming) {
-                Button("Request recovery") { Task {
-                    guard !working else { return }; working = true; defer { working = false }
-                    let epoch = model.epoch
-                    do { _ = try await model.engine?.requestRecovery(); if epoch == model.epoch { await refresh(force: true) } }
-                    catch { if epoch == model.epoch { model.report(error) } }
-                } }
-            }
-            .confirmationDialog("Reset content root", isPresented: $confirmingResetRoot, titleVisibility: .visible) {
-                Button("Reset content root", role: .destructive) { Task { await resetContentRoot() } }
-            } message: {
-                Text("If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.")
-            }
     }
     private func refresh(force: Bool = false) async {
         let epoch = model.epoch; failed = false

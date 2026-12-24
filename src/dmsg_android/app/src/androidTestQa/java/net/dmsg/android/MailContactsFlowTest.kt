@@ -28,7 +28,7 @@ class MailContactsFlowTest {
         dateMs = 1_795_000_000_000uL
     )
     private val message = EmailDetail(
-        summary, text = "The revised schedule is ready.", cc = listOf("team@example.test"),
+        summary, text = "The revised schedule is ready.", cc = listOf("team@example.test"), replyTo = listOf("leila@example.test"),
         sanitizedHtml = "<p>The <strong>revised schedule</strong> is ready.</p>",
         attachments = listOf(EmailAttachment("schedule.txt", "text/plain", 5uL,
             "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824", "aGVsbG8")),
@@ -135,10 +135,10 @@ class MailContactsFlowTest {
         }
         compose.waitUntil(15_000) { client.accountWorkspace.cache.state.value is ReadState.Ready }
         val flags = client.accountWorkspace.cache.value()?.automation
-        assertEquals(MailAutomation(send = false, replay = true, evict = false), flags)
+        assertEquals(MailAutomation(send = false, replay = true, evict = true), flags)
         compose.onNodeWithText(str(R.string.cache_protected)).assertExists()
         capture("00-cache")
-        compose.onNodeWithText(str(R.string.auto_evict_mail)).performScrollTo().assertIsOff()
+        compose.onNodeWithText(str(R.string.auto_evict_mail)).performScrollTo().assertIsOn()
         // Sending is set with the other mail settings.
         compose.onNodeWithText(str(R.string.auto_replay_mail)).assertDoesNotExist()
         route("email")

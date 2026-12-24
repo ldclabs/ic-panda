@@ -264,6 +264,7 @@
     <string name="email_shared_domains_hint" formatted="false">"他の所有者のドメインから割り当てられたプレフィックスです。承認すると受信トレイへの暗号化配信が有効になります。"</string>
     <string name="email_shared_domains_title" formatted="false">"共有ドメインメールボックス"</string>
     <string name="email_signature" formatted="false">"署名"</string>
+    <string name="email_spoof_no_dmarc" formatted="false">"送信者のドメインは DMARC を公開していないため、dMsg はこのメールの送信者を確認できません。返信やリンクを開く前に確認してください。"</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"外側の SMTP 送信元（%1$s）が署名済み PQMail 送信者（%2$s）と一致しません。"</string>
     <string name="email_spoof_resealed_forward" formatted="false">"不正転送の疑い：この PQMail メッセージは署名済み宛先に含まれない受信者向けに再暗号化されています。"</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
@@ -340,6 +341,7 @@
     <string name="mail_key_title" formatted="false">"メール暗号化鍵"</string>
     <string name="mail_key_unconfirmed" formatted="false">"公開状態を確認できません"</string>
     <string name="mail_outbound_plan_required" formatted="false">"外部メールアドレスへの送信には有料プランが必要です。@handle またはアカウント ID を使って dMsg ユーザーへメールを送ることは引き続き可能です。"</string>
+    <string name="mail_outbound_refused" formatted="false">"現在、dMsg から外部メールを送信できません。送信数の上限に達したか、このアドレスからの送信が一時停止されている可能性があります。"</string>
     <string name="mail_paused" formatted="false">"一時停止中"</string>
     <string name="mail_policy_stale" formatted="false">"送信または受信の設定が変わりました。この手紙を再試行してください。再び失敗する場合は、あなたと受信者の両方が dMsg のロックを解除して同期した後、もう一度お試しください。"</string>
     <string name="mail_pq_tls" formatted="false">"耐量子 TLS を必須にする"</string>

@@ -108,7 +108,11 @@ struct PublicProfileView: View {
             }
             if working { ProgressView() }
             if pending { SettingsAction("Retry publication", prominent: true) { Task { await publish(retry: true) } }.disabled(working) }
-            else { SettingsAction("Publish profile", prominent: true) { confirming = true }.disabled(updated == nil || working || changingAvatar || !dirty || !draft.valid || conflict || canEdit != true).accessibilityIdentifier("profile.publish") }
+            else { SettingsAction("Publish profile", prominent: true) { confirming = true }.disabled(updated == nil || working || changingAvatar || !dirty || !draft.valid || conflict || canEdit != true).accessibilityIdentifier("profile.publish")
+                .confirmationDialog("Publish these details publicly?", isPresented: $confirming) {
+                    Button("Publish") { Task { await publish(retry: false) } }
+                }
+            }
             if updated == nil && !working { SettingsAction("Retry loading profile") { Task { await load(force: true) } } }
         }.privateScreen().onAppear { visible = true }.onDisappear { visible = false }.navigationTitle("Public profile").confirmLeavingDraft(dirty && !pending)
             .toolbar {
@@ -122,9 +126,6 @@ struct PublicProfileView: View {
             .task { scope = model.viewGeneration; await load() }
             .onDisappear { if dirty { model.keepFormDraft("profile", value: ProfileDraftRecord(value: draft, expectedVersion: updated), generation: scope) } }
             .onChange(of: photo) { _, selected in Task { await choosePhoto(selected) } }
-            .confirmationDialog("Publish these details publicly?", isPresented: $confirming) {
-                Button("Publish") { Task { await publish(retry: false) } }
-            }
     }
 
     private func choosePhoto(_ selected: PhotosPickerItem?) async {

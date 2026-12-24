@@ -1248,6 +1248,8 @@
 	<string>이메일</string>
 	<key>Email and domains</key>
 	<string>Email and domains</string>
+	<key>Email deleted</key>
+	<string>이메일을 삭제했습니다</string>
 	<key>Email encryption key</key>
 	<string>이메일 암호화 키</string>
 	<key>Email folder</key>
@@ -3872,6 +3874,8 @@
 	<string>이 요청에는 지원되는 데스크톱 클라이언트가 필요합니다.</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>향후 조회 중단을 요청합니다. 이미 저장된 사본은 계속 사용할 수 있습니다. 상태가 불확실한 게시는 여전히 조정이 필요합니다.</string>
+	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
+	<string>발신자의 도메인이 DMARC를 게시하지 않아 dMsg가 이 메일을 보낸 사람을 확인할 수 없습니다. 답장하거나 링크를 누르기 전에 확인하세요.</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>
 	<string>이 스냅샷에는 주의가 필요합니다. 계속하기 전에 상태를 확인하세요.</string>
 	<key>This tracks your work on this device. It does not create, test or revoke credentials at their provider.</key>
@@ -4354,6 +4358,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>App Store에서 dMsg %@ 버전을 이용할 수 있습니다.</string>
+	<key>dMsg can’t send external email for you right now. You may have reached your sending limit, or sending from this address may be paused.</key>
+	<string>지금은 dMsg에서 외부 이메일을 보낼 수 없습니다. 전송 한도에 도달했거나 이 주소의 전송이 일시 중지되었을 수 있습니다.</string>
 	<key>dMsg checks recipient keys before sending.</key>
 	<string>보낼 때 dMsg가 각 수신자의 암호화 키를 확인합니다.</string>
 	<key>dMsg workspace</key>

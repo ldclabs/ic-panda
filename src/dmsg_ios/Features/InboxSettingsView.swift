@@ -67,15 +67,15 @@ struct InboxSettingsView: View {
                 SettingsAction("Retry original change", prominent: true) { Task { if let pending { await save(pending) } } }.disabled(working)
             } else {
                 SettingsAction("Save receiving policy", prominent: true) { confirming = true }.disabled(!loaded || working || !changeToSave.valid || changeToSave == saved)
+                    .confirmationDialog("Apply these receiving rules?", isPresented: $confirming) {
+                        Button("Save settings") { Task { await save(changeToSave) } }
+                    }
             }
             if !loaded && !working { SettingsAction("Retry") { Task { await load(force: true) } } }
             if working { ProgressView() }
         }.privateScreen().onAppear { visible = true }.onDisappear { visible = false }.navigationTitle("Inbox settings").confirmLeavingDraft(draft != saved)
             .task { scope = model.viewGeneration; await load() }
             .onDisappear { if draft != saved || pending != nil { model.keepFormDraft("inbox", value: Draft(change: draft, pending: pending), generation: scope) } }
-            .confirmationDialog("Apply these receiving rules?", isPresented: $confirming) {
-                Button("Save settings") { Task { await save(changeToSave) } }
-            }
     }
 
     private func load(force: Bool = false) async {

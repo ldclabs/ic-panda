@@ -264,6 +264,7 @@
     <string name="email_shared_domains_hint" formatted="false">"다른 도메인 소유자가 할당한 메일 접두사입니다. 수락하면 암호화된 메일이 내 받은편지함으로 전달됩니다."</string>
     <string name="email_shared_domains_title" formatted="false">"공유 도메인 메일함"</string>
     <string name="email_signature" formatted="false">"서명"</string>
+    <string name="email_spoof_no_dmarc" formatted="false">"발신자의 도메인이 DMARC를 게시하지 않아 dMsg가 이 메일을 보낸 사람을 확인할 수 없습니다. 답장하거나 링크를 누르기 전에 확인하세요."</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"외부 SMTP 발신자(%1$s)가 서명된 PQMail 발신자(%2$s)와 일치하지 않습니다."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"은밀한 전달 의심: 이 PQMail 메시지가 서명된 헤더에 없는 수신자에게 다시 암호화되었습니다."</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
@@ -340,6 +341,7 @@
     <string name="mail_key_title" formatted="false">"이메일 암호화 키"</string>
     <string name="mail_key_unconfirmed" formatted="false">"게시 상태를 확인할 수 없음"</string>
     <string name="mail_outbound_plan_required" formatted="false">"외부 이메일 주소로 보내려면 유료 플랜이 필요합니다. @handle 또는 계정 ID로 dMsg 사용자에게 이메일을 보내는 것은 계속 이용할 수 있습니다."</string>
+    <string name="mail_outbound_refused" formatted="false">"지금은 dMsg에서 외부 이메일을 보낼 수 없습니다. 전송 한도에 도달했거나 이 주소의 전송이 일시 중지되었을 수 있습니다."</string>
     <string name="mail_paused" formatted="false">"일시 중지됨"</string>
     <string name="mail_policy_stale" formatted="false">"발신 또는 수신 설정이 변경되었습니다. 이 편지를 다시 보내세요. 계속 실패하면 본인과 받는 사람 모두 dMsg 잠금을 해제하고 동기화한 후 다시 시도하세요."</string>
     <string name="mail_pq_tls" formatted="false">"양자 내성 TLS 필수"</string>

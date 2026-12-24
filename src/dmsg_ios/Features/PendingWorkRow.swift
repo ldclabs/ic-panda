@@ -46,11 +46,6 @@ struct PendingWorkRow: View {
         .padding(.vertical, 4)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("pending.\(item.kind.rawValue)")
-        .confirmationDialog("Stop and remove", isPresented: $dismissing, titleVisibility: .visible) {
-            Button("Stop and remove", role: .destructive) { decide("dismiss") }
-        } message: {
-            Text("The message may already have been delivered. Removing it here does not recall it.")
-        }
     }
 
     @ViewBuilder private var actions: some View {
@@ -74,6 +69,11 @@ struct PendingWorkRow: View {
                 Button("Cancel", role: .destructive) { run { try await $0.emailCancelQueued(id: item.id) } }
             } else if item.canDismiss == true {
                 Button("Stop and remove", role: .destructive) { dismissing = true }.accessibilityIdentifier("pending.dismiss")
+                    .confirmationDialog("Stop and remove", isPresented: $dismissing, titleVisibility: .visible) {
+                        Button("Stop and remove", role: .destructive) { decide("dismiss") }
+                    } message: {
+                        Text("The message may already have been delivered. Removing it here does not recall it.")
+                    }
             }
         }
     }

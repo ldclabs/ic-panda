@@ -120,10 +120,10 @@ try {
   assert.equal(await rpc('vault/draft_save', { session, draft }), 'consumed')
   assert.deepEqual(await rpc('vault/draft_list', { session }), [])
   const enqueue = { session, revision: 1, draft: 'compose', input: { to: [account], subject: 'Local queue', text: 'synthetic' } }
-  assert.deepEqual((await rpc('cache/status')).automation, { send: false, replay: true, evict: false })
+  assert.deepEqual((await rpc('cache/status')).automation, { send: false, replay: true, evict: true })
   await assert.rejects(rpc('email/queue', enqueue))
   await assert.rejects(rpc('email/automation', { session: previous, feature: 'send', enabled: true }))
-  assert.deepEqual(await rpc('email/automation', { session, feature: 'send', enabled: true }), { send: true, replay: true, evict: false })
+  assert.deepEqual(await rpc('email/automation', { session, feature: 'send', enabled: true }), { send: true, replay: true, evict: true })
   assert.equal(await rpc('email/can_queue', { session, input: enqueue.input }), true)
   assert.equal(await rpc('email/can_queue', { session, input: { ...enqueue.input, library_attachments: [{ file: '01'.repeat(32) }] } }), false)
   assert.equal(await rpc('email/can_queue', { session, input: { ...enqueue.input, confirm_plaintext_recipients: true } }), false)

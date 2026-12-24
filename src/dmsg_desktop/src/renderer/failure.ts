@@ -20,6 +20,13 @@ const labels = new Map<string, Label>([
   ['EMAIL_RECIPIENT_RESET', 'mailReasonReset'],
   ['EMAIL_RECIPIENT_BLOCKED', 'mailReasonBlocked'],
   ['EMAIL_RECIPIENT_PLAN_CHANGED', 'mailReasonPlan'],
+  ['EMAIL_RECIPIENT_KEY_MISSING', 'emailRecipientKeyMissing'],
+  ['EMAIL_RECIPIENT_INVALID', 'emailRecipientInvalid'],
+  ['EMAIL_RECIPIENT_NOT_FOUND', 'emailRecipientNotFound'],
+  ['EMAIL_SENDER_REQUIRED', 'emailSenderRequired'],
+  ['EMAIL_OUTBOUND_PLAN_REQUIRED', 'emailOutboundPlanRequired'],
+  ['EMAIL_OUTBOUND_REFUSED', 'emailOutboundRefused'],
+  ['EMAIL_TOO_LARGE', 'emailBodyTooLong'],
   ['REQUEST_TOO_LARGE', 'syncSizeError'],
   ['RESPONSE_TOO_LARGE', 'syncSizeError'],
   ['UNSUPPORTED_PROTOCOL', 'syncUnsupported']

@@ -106,6 +106,16 @@ struct DeviceDetail: View {
             if device.revokedAt == nil {
                 Section {
                     SettingsAction("Revoke this device", role: .destructive) { confirming = true }.disabled(working || !canManage || receipts["device.revoke"] != nil)
+                        .confirmationDialog("Create a revocation request?", isPresented: $confirming) {
+                            Button("Review revocation", role: .destructive) { Task {
+                                guard !working, canManage else { return }; working = true; defer { working = false }
+                                let epoch = model.epoch
+                                do {
+                                    let value = try await receipts.request("device.revoke", model: model) { try await $0.revokeDevice(device: device.deviceId) }
+                                    if let value, epoch == model.epoch { request = value }
+                                } catch { if epoch == model.epoch { model.report(error) } }
+                            } }
+                        }
                     ApprovalReceiptRow(receipts: receipts, key: "device.revoke") { request = $0 }
                 } footer: {
                     VStack(alignment: .leading, spacing: 6) {
@@ -117,16 +127,6 @@ struct DeviceDetail: View {
         }.privateScreen().navigationTitle(LocalizedStringKey(device.current ? "This iPhone" : "Device"))
             .onAppear { label = model.deviceLabel(device.id) ?? "" }
             .task(id: model.contentRevision) { await refresh() }
-            .confirmationDialog("Create a revocation request?", isPresented: $confirming) {
-                Button("Review revocation", role: .destructive) { Task {
-                    guard !working, canManage else { return }; working = true; defer { working = false }
-                    let epoch = model.epoch
-                    do {
-                        let value = try await receipts.request("device.revoke", model: model) { try await $0.revokeDevice(device: device.deviceId) }
-                        if let value, epoch == model.epoch { request = value }
-                    } catch { if epoch == model.epoch { model.report(error) } }
-                } }
-            }
             .approvalDestination($request, receipts: receipts, model: model)
     }
 

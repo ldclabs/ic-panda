@@ -264,6 +264,7 @@
     <string name="email_shared_domains_hint" formatted="false">"Các tiền tố trên tên miền của người khác. Chấp nhận sẽ kích hoạt nhận thư mã hóa vào hộp thư của bạn."</string>
     <string name="email_shared_domains_title" formatted="false">"Hộp thư tên miền dùng chung"</string>
     <string name="email_signature" formatted="false">"Chữ ký"</string>
+    <string name="email_spoof_no_dmarc" formatted="false">"Tên miền của người gửi không công bố DMARC nên dMsg không thể xác nhận ai đã gửi thư này. Hãy kiểm tra trước khi trả lời hoặc nhấp vào liên kết."</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"Người gửi SMTP bên ngoài (%1$s) không khớp với người gửi PQMail đã ký (%2$s)."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"Nghi ngờ chuyển tiếp ẩn: thư PQMail này đã được mã hóa lại cho người nhận không có trong tiêu đề đã ký."</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
@@ -340,6 +341,7 @@
     <string name="mail_key_title" formatted="false">"Khóa mã hóa email"</string>
     <string name="mail_key_unconfirmed" formatted="false">"Chưa thể xác nhận việc công bố"</string>
     <string name="mail_outbound_plan_required" formatted="false">"Gửi tới địa chỉ email bên ngoài yêu cầu gói trả phí. Bạn vẫn có thể gửi email cho người dùng dMsg bằng @handle hoặc ID tài khoản."</string>
+    <string name="mail_outbound_refused" formatted="false">"Hiện dMsg không thể gửi email ra bên ngoài cho bạn. Có thể bạn đã đạt giới hạn gửi hoặc việc gửi từ địa chỉ này đang tạm dừng."</string>
     <string name="mail_paused" formatted="false">"Tạm dừng"</string>
     <string name="mail_policy_stale" formatted="false">"Cài đặt gửi hoặc nhận đã thay đổi. Hãy thử gửi lại thư này. Nếu vẫn thất bại, bạn và người nhận cần mở khóa dMsg và đồng bộ trước khi thử lại."</string>
     <string name="mail_pq_tls" formatted="false">"Yêu cầu TLS hậu lượng tử"</string>

@@ -90,6 +90,24 @@ pub(crate) struct Lanes {
     pub(super) index: Lane,
     /// Marks the relay took while a page was on its way: the page is older.
     acknowledged: Mutex<BTreeSet<String>>,
+    /// Messages an open composer is submitting itself.
+    online: Mutex<BTreeSet<String>>,
+}
+
+/// Keeps the delivery lane and the outbox view away from one message.
+pub(super) struct Online(Arc<Lanes>, String);
+
+impl Online {
+    pub(super) fn new(lanes: &Arc<Lanes>, id: &str) -> Self {
+        locked(&lanes.online).insert(id.into());
+        Self(lanes.clone(), id.into())
+    }
+}
+
+impl Drop for Online {
+    fn drop(&mut self) {
+        locked(&self.0.online).remove(&self.1);
+    }
 }
 
 impl Lanes {
@@ -99,6 +117,10 @@ impl Lanes {
 
     pub(super) fn acknowledge(&self, name: &str) {
         locked(&self.acknowledged).insert(name.into());
+    }
+
+    pub(super) fn is_online(&self, id: &str) -> bool {
+        locked(&self.online).contains(id)
     }
 
     pub(super) fn page_is_older(&self, name: &str) -> bool {

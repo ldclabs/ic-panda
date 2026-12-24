@@ -174,7 +174,12 @@ struct AccountDeletionView: View {
                     FingerprintRow(title: "Request ID", value: job.id)
                     SettingsAction("Check deletion status") { Task { await checkStatus() } }
                 }
-                if job.state == "deleted" { SettingsAction("Remove this account's local data", role: .destructive) { removingLocal = true } }
+                if job.state == "deleted" {
+                    SettingsAction("Remove this account's local data", role: .destructive) { removingLocal = true }
+                        .confirmationDialog("Remove this account's data from this device?", isPresented: $removingLocal) {
+                            Button("Remove local data", role: .destructive) { Task { await model.removeLocalAccount() } }
+                        }
+                }
             } else if let preview {
                 FingerprintRow(title: "Account ID", value: preview.details.account)
                 if preview.details.pendingSync > 0 { NoticeBar(text: String(localized: "This device has changes that have not synced. Save anything you need before deleting the account.")) }
@@ -195,17 +200,14 @@ struct AccountDeletionView: View {
                 TextField("Type this account ID to confirm", text: $confirmation).textInputAutocapitalization(.never).autocorrectionDisabled().environment(\.layoutDirection, .leftToRight)
                 SettingsAction("Request account deletion", role: .destructive) { confirming = true }
                     .disabled(working || confirmation != preview.details.account || preview.details.pendingAccountOperation || !preview.details.ownedChannels.isEmpty || ((!preview.details.wallets.isEmpty || !preview.details.walletsAvailable) && !reviewedWallets))
+                    .confirmationDialog("Permanently delete this dMsg service account?", isPresented: $confirming) {
+                        Button("Delete account", role: .destructive) { Task { await request() } }
+                    } message: { Text("This cannot be undone. Signing out alone does not delete an account.") }
             } else if working { ProgressView() }
             else { SettingsAction("Review deletion") { Task { await load() } } }
             NavigationLink("Privacy policy") { PrivacyPolicyView() }
         }.privateScreen().navigationTitle("Delete account").task { await load() }
             .refreshable { await load() }.manageSubscriptionsSheet(isPresented: $managingSubscriptions)
-            .confirmationDialog("Permanently delete this dMsg service account?", isPresented: $confirming) {
-                Button("Delete account", role: .destructive) { Task { await request() } }
-            } message: { Text("This cannot be undone. Signing out alone does not delete an account.") }
-            .confirmationDialog("Remove this account's data from this device?", isPresented: $removingLocal) {
-                Button("Remove local data", role: .destructive) { Task { await model.removeLocalAccount() } }
-            }
     }
     private func checkStatus() async {
         do { if let value = try await model.engine?.accountDeletionStatus() { let status: Status = try model.decode(value); job = status.deletion } }

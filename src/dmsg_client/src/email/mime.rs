@@ -73,7 +73,7 @@ pub(super) fn outbound_request(
         ensure_valid(
             4096 + body + key_header_bytes + super::external_mime_size(input.subject.len())
                 <= super::EMAIL_EXTERNAL_MIME_LIMIT,
-            "external MIME size",
+            super::TOO_LARGE,
         )?;
         request["subject"] = json!(input.subject);
         request["text"] = json!(text);
@@ -147,7 +147,7 @@ pub(super) fn outbound_request(
         .map_err(|e| Error::Unavailable(e.to_string()))?;
     ensure_valid(
         raw.len() + key_header_bytes <= super::EMAIL_EXTERNAL_MIME_LIMIT,
-        "external MIME size",
+        super::TOO_LARGE,
     )?;
     request["raw_mime_b64"] = json!(crate::codec::b64(&raw));
     Ok(request)
@@ -177,6 +177,8 @@ pub struct ParsedMimeEmail {
     pub to: Vec<String>,
     /// Parsed `Cc` header addresses.
     pub cc: Vec<String>,
+    /// Bare addresses of the `Reply-To` header, in order.
+    pub reply_to: Vec<String>,
     /// Decoded `Subject` header.
     pub subject: String,
     /// Raw `Date` header string.
@@ -187,9 +189,9 @@ pub struct ParsedMimeEmail {
     pub in_reply_to: Option<String>,
     /// `References` header.
     pub references: Vec<String>,
-    /// Plain-text body part (`text/plain`), if present.
+    /// Every text part of the body in reading order, as plain text.
     pub text_body: Option<String>,
-    /// Raw HTML body part (`text/html`), before sanitization.
+    /// The same parts as HTML before sanitization, if any of them is HTML.
     pub html_body: Option<String>,
     /// Extracted attachments.
     pub attachments: Vec<ParsedMimeAttachment>,
@@ -241,7 +243,7 @@ pub enum EmailSpoofWarning {
 
 /// Parse a raw RFC 5322 / MIME email into headers, text/HTML bodies, and attachments.
 pub fn parse_mime_email(raw: &[u8]) -> ParsedMimeEmail {
-    use mail_parser::{AddressList, HeaderName, MessageParser, PartKind};
+    use mail_parser::{AddressList, HeaderName, MessageParser, PartKind, PartRole};
 
     let Some(message) = MessageParser::new().parse(raw) else {
         return ParsedMimeEmail::default();
@@ -266,8 +268,14 @@ pub fn parse_mime_email(raw: &[u8]) -> ParsedMimeEmail {
                 .join(" ")
         })
     };
+    // The parser counts inline media between two text parts as body. It has no
+    // place in the text, so list it with the files instead of dropping it.
     let attachments = message
-        .attachments()
+        .root()
+        .parts()
+        .filter(|part| {
+            !part.is_multipart() && (part.role() == PartRole::Attachment || !part.is_text())
+        })
         .map(|part| {
             let content_type = part
                 .content_type()
@@ -285,6 +293,12 @@ pub fn parse_mime_email(raw: &[u8]) -> ParsedMimeEmail {
         from: addresses(message.from()).join(", "),
         to: addresses(message.to()),
         cc: addresses(message.cc()),
+        reply_to: message
+            .reply_to()
+            .into_iter()
+            .flat_map(|list| list.mailboxes())
+            .filter_map(|mailbox| mailbox.address().map(str::to_string))
+            .collect(),
         subject: message.subject().unwrap_or_default().to_string(),
         date: header(HeaderName::Date),
         message_id: header(HeaderName::MessageId),
@@ -295,14 +309,27 @@ pub fn parse_mime_email(raw: &[u8]) -> ParsedMimeEmail {
             .flat_map(|ids| ids.iter())
             .map(|id| format!("<{id}>"))
             .collect(),
-        text_body: message.body_text(0).map(|s| s.into_owned()),
+        text_body: join_bodies(message.text_bodies()),
         html_body: message
             .html_body()
-            .find(|part| matches!(part.kind(), PartKind::Html))
-            .and_then(|part| part.text())
-            .map(|s| s.into_owned()),
+            .any(|part| matches!(part.kind(), PartKind::Html))
+            .then(|| join_bodies(message.html_bodies()))
+            .flatten(),
         attachments,
     }
+}
+
+/// A message may continue after an attachment or end with a list footer.
+fn join_bodies<'a>(parts: impl Iterator<Item = std::borrow::Cow<'a, str>>) -> Option<String> {
+    parts
+        .map(std::borrow::Cow::into_owned)
+        .reduce(|mut body, part| {
+            if !body.is_empty() && !body.ends_with('\n') {
+                body.push('\n');
+            }
+            body.push_str(&part);
+            body
+        })
 }
 
 fn sanitize_filename(raw: &str) -> String {
@@ -319,92 +346,6 @@ fn sanitize_filename(raw: &str) -> String {
     } else {
         trimmed.chars().take(180).collect()
     }
-}
-
-fn decode_quoted_printable(bytes: &[u8]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'=' {
-            if i + 2 < bytes.len() && bytes[i + 1] == b'\r' && bytes[i + 2] == b'\n' {
-                i += 3;
-                continue;
-            }
-            if i + 1 < bytes.len() && bytes[i + 1] == b'\n' {
-                i += 2;
-                continue;
-            }
-            if i + 2 < bytes.len()
-                && let (Some(hi), Some(lo)) = (hex_val(bytes[i + 1]), hex_val(bytes[i + 2]))
-            {
-                out.push((hi << 4) | lo);
-                i += 3;
-                continue;
-            }
-        }
-        out.push(bytes[i]);
-        i += 1;
-    }
-    out
-}
-
-fn hex_val(b: u8) -> Option<u8> {
-    match b {
-        b'0'..=b'9' => Some(b - b'0'),
-        b'a'..=b'f' => Some(b - b'a' + 10),
-        b'A'..=b'F' => Some(b - b'A' + 10),
-        _ => None,
-    }
-}
-
-/// Decode RFC 2047 encoded-words (`=?UTF-8?B?...?=` and `=?UTF-8?Q?...?=`).
-pub fn decode_rfc2047(input: &str) -> String {
-    let mut out = String::with_capacity(input.len());
-    let mut rest = input;
-    let mut after_word = false;
-    while let Some(start) = rest.find("=?") {
-        let gap = &rest[..start];
-        let after = &rest[start + 2..];
-        match decode_encoded_word(after) {
-            Some((text, consumed)) => {
-                // Whitespace between two adjacent encoded-words is not part of the text
-                // (RFC 2047 §6.2).
-                if !(after_word && gap.trim().is_empty()) {
-                    out.push_str(gap);
-                }
-                out.push_str(&text);
-                rest = &after[consumed..];
-                after_word = true;
-            }
-            None => {
-                out.push_str(gap);
-                out.push_str("=?");
-                rest = after;
-                after_word = false;
-            }
-        }
-    }
-    out.push_str(rest);
-    out.trim().to_string()
-}
-
-/// Decode `charset?encoding?data?=` after an `=?`, returning the text and the bytes consumed.
-/// Q data may begin with `=XX`, so the closing `?=` is searched only after the encoding.
-fn decode_encoded_word(after: &str) -> Option<(String, usize)> {
-    let (charset, tail) = after.split_once('?')?;
-    let (encoding, payload) = tail.split_once('?')?;
-    if charset.is_empty() || charset.contains(char::is_whitespace) {
-        return None;
-    }
-    let end = payload.find("?=")?;
-    let data = &payload[..end];
-    let bytes = match encoding {
-        "B" | "b" => BASE64_STD.decode(data).ok()?,
-        "Q" | "q" => decode_quoted_printable(data.replace('_', " ").as_bytes()),
-        _ => return None,
-    };
-    let consumed = charset.len() + 1 + encoding.len() + 1 + end + 2;
-    Some((String::from_utf8_lossy(&bytes).into_owned(), consumed))
 }
 
 // Mailers often put a second copy of the subject and a truncated preview before the
@@ -453,6 +394,17 @@ fn hidden_email_content(attrs: &[(String, String)]) -> bool {
 ///   `<img src>` URLs and counts them in `blocked_remote_images` so the UI can show the
 ///   "Remote images blocked · Load once" banner without leaking the reader's IP or read-receipt!
 pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> SanitizedHtml {
+    sanitize_with_images(raw_html, allow_remote_images, |_| None)
+}
+
+/// As [`sanitize_email_html`], showing the images the message carries itself.
+/// `embedded` gives the `data:` URL of a `cid:` reference; one it refuses
+/// leaves only its description, since no reader can load it.
+pub(super) fn sanitize_with_images(
+    raw_html: &str,
+    allow_remote_images: bool,
+    mut embedded: impl FnMut(&str) -> Option<String>,
+) -> SanitizedHtml {
     const ALLOWED_TAGS: &[&str] = &[
         "a",
         "abbr",
@@ -723,7 +675,10 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
                 .unwrap_or("");
             let is_remote = src.to_ascii_lowercase().starts_with("http://")
                 || src.to_ascii_lowercase().starts_with("https://");
-            let is_cid = src.to_ascii_lowercase().starts_with("cid:");
+            let cid = src
+                .get(..4)
+                .filter(|scheme| scheme.eq_ignore_ascii_case("cid:"))
+                .map(|_| &src[4..]);
             if is_remote && !allow_remote_images {
                 blocked_remote_images += 1;
                 out.push_str("<span class=\"dmsg-blocked-img\" data-blocked-src=\"1\">");
@@ -733,12 +688,20 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
                 out.push_str("</span>");
                 continue;
             }
-            if !is_remote && !is_cid {
+            let src = match cid {
+                Some(cid) => match embedded(cid) {
+                    Some(url) => url,
+                    None => {
+                        out.push_str(&escape_html(alt));
+                        continue;
+                    }
+                },
+                None if is_remote => escape_html(&src),
                 // Drop data:, javascript:, file:, etc.
-                continue;
-            }
+                None => continue,
+            };
             out.push_str("<img src=\"");
-            out.push_str(&escape_html(&src));
+            out.push_str(&src);
             out.push('"');
             if !alt.is_empty() {
                 out.push_str(" alt=\"");
@@ -823,6 +786,56 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
     }
 }
 
+/// Images a message may show inside its own text. Larger ones stay files.
+const MAX_EMBEDDED_BYTES: u64 = 4 * 1024 * 1024;
+
+/// Resolve `cid:` references to the files of the same message. Only raster
+/// images qualify: an SVG is a document of its own.
+pub(super) fn embedded_images<'a>(
+    files: &'a [super::EmailAttachment],
+    content_ids: &'a [String],
+) -> impl FnMut(&str) -> Option<String> + 'a {
+    let mut left = MAX_EMBEDDED_BYTES;
+    move |cid| {
+        let cid = decode_percent(cid);
+        let (file, _) = files
+            .iter()
+            .zip(content_ids)
+            .find(|(_, id)| !id.is_empty() && id.trim_matches(['<', '>']) == cid)?;
+        let mime = file.content_type.to_ascii_lowercase();
+        if !matches!(
+            mime.as_str(),
+            "image/png" | "image/jpeg" | "image/gif" | "image/webp"
+        ) {
+            return None;
+        }
+        left = left.checked_sub(file.size)?;
+        let data = crate::codec::unb64(file.data_b64.as_deref()?).ok()?;
+        Some(format!("data:{mime};base64,{}", BASE64_STD.encode(data)))
+    }
+}
+
+/// A `cid:` URL percent-encodes what its Content-ID holds literally.
+fn decode_percent(value: &str) -> String {
+    let bytes = value.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%'
+            && let Some(byte) = value
+                .get(i + 1..i + 3)
+                .and_then(|hex| u8::from_str_radix(hex, 16).ok())
+        {
+            out.push(byte);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
 fn is_safe_link_url(url: &str) -> bool {
     let trimmed = url.trim();
     if trimmed.is_empty() || trimmed.chars().any(char::is_control) {
@@ -840,7 +853,7 @@ fn is_safe_link_url(url: &str) -> bool {
 /// composed mail never embeds unrequested remote tracking pixels. Single newlines inside a
 /// paragraph render as `<br>` to match standard email composition.
 ///
-/// Returns `QuotaExceeded` if the full document exceeds the rendering budget.
+/// Returns `EMAIL_TOO_LARGE` if the full document exceeds the rendering budget.
 pub fn render_email_markdown(markdown: &str) -> dmsg_types::Result<String> {
     use pulldown_cmark::{Event, HeadingLevel, Options, Parser, Tag, TagEnd};
 
@@ -883,7 +896,7 @@ pub fn render_email_markdown(markdown: &str) -> dmsg_types::Result<String> {
 
     for (index, event) in parser.enumerate() {
         if index >= MAX_EVENTS {
-            return Err(dmsg_types::Error::QuotaExceeded);
+            return Err(super::too_large());
         }
         match event {
             Event::Start(tag) => match tag {
@@ -1030,13 +1043,13 @@ pub fn render_email_markdown(markdown: &str) -> dmsg_types::Result<String> {
             },
             Event::Text(text) => {
                 if out.len().saturating_add(text.len()) > MAX_OUTPUT_BYTES {
-                    return Err(dmsg_types::Error::QuotaExceeded);
+                    return Err(super::too_large());
                 }
                 out.push_str(&escape_html(&text));
             }
             Event::Code(code) => {
                 if out.len().saturating_add(code.len()).saturating_add(13) > MAX_OUTPUT_BYTES {
-                    return Err(dmsg_types::Error::QuotaExceeded);
+                    return Err(super::too_large());
                 }
                 out.push_str("<code>");
                 out.push_str(&escape_html(&code));
@@ -1044,7 +1057,7 @@ pub fn render_email_markdown(markdown: &str) -> dmsg_types::Result<String> {
             }
             Event::Html(raw) | Event::InlineHtml(raw) => {
                 if out.len().saturating_add(raw.len()) > MAX_OUTPUT_BYTES {
-                    return Err(dmsg_types::Error::QuotaExceeded);
+                    return Err(super::too_large());
                 }
                 out.push_str(&escape_html(&raw));
             }
@@ -1055,13 +1068,13 @@ pub fn render_email_markdown(markdown: &str) -> dmsg_types::Result<String> {
             }
             Event::FootnoteReference(label) => {
                 if out.len().saturating_add(label.len()) > MAX_OUTPUT_BYTES {
-                    return Err(dmsg_types::Error::QuotaExceeded);
+                    return Err(super::too_large());
                 }
                 out.push_str(&escape_html(&label));
             }
             Event::InlineMath(math) | Event::DisplayMath(math) => {
                 if out.len().saturating_add(math.len()).saturating_add(13) > MAX_OUTPUT_BYTES {
-                    return Err(dmsg_types::Error::QuotaExceeded);
+                    return Err(super::too_large());
                 }
                 out.push_str("<code>");
                 out.push_str(&escape_html(&math));
@@ -1069,7 +1082,7 @@ pub fn render_email_markdown(markdown: &str) -> dmsg_types::Result<String> {
             }
         }
         if out.len() > MAX_OUTPUT_BYTES {
-            return Err(dmsg_types::Error::QuotaExceeded);
+            return Err(super::too_large());
         }
     }
     Ok(out)
@@ -1198,9 +1211,12 @@ pub fn detect_spoof_warnings(
     }
 
     if let Some(ref display) = display_name {
-        let lower_display = display.to_ascii_lowercase();
-        // If display name looks like an email address and differs from actual address, warn!
-        if lower_display.contains('@') && !lower_display.contains(&parsed_addr) {
+        // The real address beside another one does not make the other one true.
+        let names_another = display
+            .to_ascii_lowercase()
+            .split(|c: char| c.is_whitespace() || "<>()[]\",;:'".contains(c))
+            .any(|word| word.contains('@') && word.trim_matches(['.', '@']) != parsed_addr);
+        if names_another {
             warnings.push(EmailSpoofWarning::DisplayNameMismatch {
                 display_name: display.clone(),
                 actual_address: parsed_addr.clone(),
@@ -1232,14 +1248,18 @@ mod tests {
             "Content-Type: multipart/mixed; boundary=\"bnd42\"\r\n",
             "\r\n",
             "--bnd42\r\n",
+            "Content-Type: multipart/alternative; boundary=\"alt\"\r\n",
+            "\r\n",
+            "--alt\r\n",
             "Content-Type: text/plain; charset=utf-8\r\n",
             "Content-Transfer-Encoding: quoted-printable\r\n",
             "\r\n",
             "Hello =3D world!\r\n",
-            "--bnd42\r\n",
+            "--alt\r\n",
             "Content-Type: text/html; charset=utf-8\r\n",
             "\r\n",
             "<p>Hello <script>alert(1)</script><img src=\"https://track.evil/px.png\" alt=\"pic\"></p>\r\n",
+            "--alt--\r\n",
             "--bnd42\r\n",
             "Content-Type: application/pdf\r\n",
             "Content-Disposition: attachment; filename=\"../../invoice.pdf\"\r\n",
@@ -1251,14 +1271,6 @@ mod tests {
         let parsed = parse_mime_email(raw.as_bytes());
         assert_eq!(parsed.from, "张三 <alice@example.com>");
         assert_eq!(parsed.subject, "Hello World ✓");
-        // Q data starting with `=XX`, adjacent encoded-words, and a malformed word.
-        assert_eq!(decode_rfc2047("=?UTF-8?Q?=E4=BD=A0=E5=A5=BD?="), "你好");
-        assert_eq!(
-            decode_rfc2047("=?UTF-8?B?5L2g?= =?UTF-8?Q?=E5=A5=BD?= world"),
-            "你好 world"
-        );
-        assert_eq!(decode_rfc2047("a =?bad b=?UTF-8?Q?x?="), "a =?bad bx");
-        assert_eq!(decode_rfc2047("=?UTF-8?Q?a?= =?bad"), "a =?bad");
         assert_eq!(parsed.text_body.as_deref(), Some("Hello = world!"));
         assert_eq!(parsed.attachments.len(), 1);
         assert_eq!(parsed.attachments[0].filename, "invoice.pdf");
@@ -1276,6 +1288,98 @@ mod tests {
         assert!(san_allowed.html.contains("https://track.evil/px.png"));
         assert!(san_allowed.html.contains("referrerpolicy=\"no-referrer\""));
         assert_eq!(san_allowed.blocked_remote_images, 0);
+    }
+
+    fn mixed(parts: &[&str]) -> ParsedMimeEmail {
+        let mut raw = String::from(
+            "From: List <list@example.com>\r\nReply-To: Alice <alice@example.com>, bob@example.com\r\n\
+             To: carol@dmsg.net\r\nSubject: parts\r\n\
+             Content-Type: multipart/mixed; boundary=\"b\"\r\n\r\n",
+        );
+        for part in parts {
+            raw.push_str(&format!("--b\r\n{part}\r\n"));
+        }
+        raw.push_str("--b--\r\n");
+        parse_mime_email(raw.as_bytes())
+    }
+
+    const PDF: &str = "Content-Type: application/pdf; name=\"a.pdf\"\r\n\
+        Content-Disposition: attachment; filename=\"a.pdf\"\r\n\
+        Content-Transfer-Encoding: base64\r\n\r\nJVBERi0xLjQ=";
+
+    #[test]
+    fn every_body_part_around_an_attachment_is_kept() {
+        let plain = mixed(&[
+            "Content-Type: text/plain\r\n\r\nbefore",
+            PDF,
+            "Content-Type: text/plain\r\n\r\nafter",
+        ]);
+        let text = plain.text_body.unwrap();
+        assert!(text.contains("before") && text.contains("after"), "{text}");
+        assert!(plain.html_body.is_none());
+        assert_eq!(plain.attachments.len(), 1);
+        assert_eq!(plain.reply_to, ["alice@example.com", "bob@example.com"]);
+
+        let html = mixed(&[
+            "Content-Type: text/html\r\n\r\n<p>before</p>",
+            PDF,
+            "Content-Type: text/html\r\n\r\n<p>after</p>",
+        ]);
+        let body = html.html_body.unwrap();
+        assert!(body.contains("before") && body.contains("after"), "{body}");
+        assert_eq!(html.attachments.len(), 1);
+
+        // A mailing list adds an HTML footer to a plain message.
+        let footer = mixed(&[
+            "Content-Type: text/plain\r\n\r\nthe message <1>",
+            "Content-Type: text/html\r\n\r\n<p>footer</p>",
+        ]);
+        let body = footer.html_body.unwrap();
+        assert!(
+            body.contains("the message &lt;1&gt;") && body.contains("footer"),
+            "{body}"
+        );
+    }
+
+    #[test]
+    fn an_embedded_picture_is_shown_in_place_and_stays_an_attachment() {
+        let mail = mixed(&[
+            "Content-Type: text/html\r\n\r\n<p>see <img src=\"cid:pic@1\"> <img src=\"cid:none\"></p>",
+            "Content-Type: image/png; name=\"pic.png\"\r\nContent-ID: <pic@1>\r\n\
+             Content-Disposition: inline; filename=\"pic.png\"\r\n\
+             Content-Transfer-Encoding: base64\r\n\r\niVBORw0KGgo=",
+        ]);
+        assert_eq!(mail.attachments.len(), 1);
+        assert_eq!(mail.attachments[0].filename, "pic.png");
+        let mut mail = mail;
+        let body = crate::email::CachedEmailBody::from_mime(&mut mail);
+        let images = embedded_images(&body.attachments, &body.content_ids);
+        let shown = sanitize_with_images(body.html.as_deref().unwrap(), false, images);
+        assert!(
+            shown.html.contains("data:image/png;base64,"),
+            "{}",
+            shown.html
+        );
+        // An unknown picture is left out.
+        assert_eq!(shown.html.matches("<img").count(), 1, "{}", shown.html);
+        // Without the files the picture is left out.
+        let bare = sanitize_email_html(body.html.as_deref().unwrap(), false);
+        assert!(!bare.html.contains("data:"));
+    }
+
+    #[test]
+    fn a_display_name_with_the_real_and_another_address_is_reported() {
+        let warned = |from: &str| {
+            detect_spoof_warnings(from, None, Some(true))
+                .iter()
+                .any(|w| matches!(w, EmailSpoofWarning::DisplayNameMismatch { .. }))
+        };
+        assert!(warned(
+            "ceo@bank.example via eve@evil.example <eve@evil.example>"
+        ));
+        assert!(warned("ceo@bank.example <eve@evil.example>"));
+        assert!(!warned("eve@evil.example <eve@evil.example>"));
+        assert!(!warned("Eve <eve@evil.example>"));
     }
 
     #[test]
@@ -1346,7 +1450,7 @@ mod tests {
         for source in ["*a* ".repeat(13_000), "a".repeat(2 * 1024 * 1024)] {
             assert_eq!(
                 render_email_markdown(&source),
-                Err(dmsg_types::Error::QuotaExceeded)
+                Err(super::super::too_large())
             );
         }
     }

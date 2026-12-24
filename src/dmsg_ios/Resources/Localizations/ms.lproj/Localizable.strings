@@ -1248,6 +1248,8 @@
 	<string>E-mel</string>
 	<key>Email and domains</key>
 	<string>Email and domains</string>
+	<key>Email deleted</key>
+	<string>E-mel dipadamkan</string>
 	<key>Email encryption key</key>
 	<string>Kunci penyulitan e-mel</string>
 	<key>Email folder</key>
@@ -3872,6 +3874,8 @@
 	<string>Permintaan ini memerlukan klien desktop yang disokong.</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>Ini meminta penamatan untuk mendapatkan semula masa hadapan. Salinan yang telah disimpan masih boleh digunakan. Penerbitan yang tidak pasti masih perlu diselaraskan.</string>
+	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
+	<string>Domain pengirim tidak menerbitkan DMARC, jadi dMsg tidak dapat mengesahkan siapa yang menghantar mesej ini. Semak dahulu sebelum membalas atau mengklik pautan.</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>
 	<string>Gambar ini memerlukan perhatian. Semak statusnya sebelum meneruskan.</string>
 	<key>This tracks your work on this device. It does not create, test or revoke credentials at their provider.</key>
@@ -4354,6 +4358,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>dMsg %@ tersedia di App Store.</string>
+	<key>dMsg can’t send external email for you right now. You may have reached your sending limit, or sending from this address may be paused.</key>
+	<string>dMsg tidak dapat menghantar e-mel luaran untuk anda sekarang. Anda mungkin telah mencapai had penghantaran, atau penghantaran dari alamat ini sedang dijeda.</string>
 	<key>dMsg checks recipient keys before sending.</key>
 	<string>Semasa menghantar, dMsg menyemak kunci penyulitan setiap penerima.</string>
 	<key>dMsg workspace</key>

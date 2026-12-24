@@ -45,12 +45,13 @@ class EmailModelsTest {
     @Test fun replyKeepsTheAuthorAndSendingIdentityAcrossFolders() {
         val inbox = EmailSummary("a", source = "smtp_inbound", from = "Leila <leila@example.test>",
             mailFrom = "bounce@service.test", rcptTo = "team-71+review@dmsg.net", to = listOf("me@dmsg.net"))
-        assertEquals("leila@example.test", inbox.replyTo)
         assertEquals("Leila", inbox.authorName)
         assertEquals("team-71@dmsg.net", inbox.replyFrom)
         val sent = inbox.copy(source = "sent", folder = "trash", from = "me@studio.test", to = listOf("@leila", "rita@example.test"))
-        assertEquals("@leila, rita@example.test", sent.replyTo)
         assertEquals("me@studio.test", sent.replyFrom)
+        val detail = parseEmailDetail(Json.parseToJsonElement("""{"summary":{"email_id":"a","bounced":["rita@example.test"]},"reply_to":["desk@example.test"]}"""))
+        assertEquals(listOf("desk@example.test"), detail.replyTo)
+        assertEquals(listOf("rita@example.test"), detail.summary.bounced)
     }
 
     @Test fun addressValidationAndAttachmentDeliveryUseTheSameRecipientKindsAsTheCore() {
@@ -262,9 +263,9 @@ class EmailModelsTest {
         val sent = Json.parseToJsonElement(
             """{"email_id":"e1","undelivered":[{"recipient":"040g2081040g2081040g","name":"Alice","code":"FORBIDDEN"},{"recipient":"040g2081040g2017040g","code":"REKEY_REQUIRED"}]}""",
         )
-        assertEquals(listOf("Alice", "040g2081040g2017040g"), parseUndelivered(sent))
-        assertEquals(emptyList<String>(), parseUndelivered(Json.parseToJsonElement("""{"email_id":"e2","undelivered":[]}""")))
-        assertEquals(emptyList<String>(), parseUndelivered(Json.parseToJsonElement("""{"email_id":"e3"}""")))
+        assertEquals(EmailSendResult(listOf("Alice", "040g2081040g2017040g")), parseEmailSendResult(sent))
+        assertEquals(EmailSendResult(), parseEmailSendResult(Json.parseToJsonElement("""{"email_id":"e2","undelivered":[]}""")))
+        assertEquals(EmailSendResult(pending = true), parseEmailSendResult(Json.parseToJsonElement("""{"email_id":"e3","pending":true}""")))
     }
 
     @Test

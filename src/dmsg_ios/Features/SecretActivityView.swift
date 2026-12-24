@@ -23,8 +23,18 @@ struct SecretActivityView: View {
                             Text(entry.source).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
                         }
                     }
-                    if entry.state == "awaiting_user" { Button("Cancel pending request", role: .destructive) { cancelling = entry }.disabled(working) }
-                    if entry.state == "lost" { Button("Record manual review") { reviewing = entry }.disabled(working) }
+                    if entry.state == "awaiting_user" {
+                        Button("Cancel pending request", role: .destructive) { cancelling = entry }.disabled(working)
+                            .confirmationDialog("Cancel this pending request?", isPresented: $cancelling.holds(\.id, entry.id)) {
+                                Button("Cancel request", role: .destructive) { Task { await act(entry, reviewed: false) } }
+                            } message: { Text("Cancellation applies to this undecided request. It does not undo a completed delivery.") }
+                    }
+                    if entry.state == "lost" {
+                        Button("Record manual review") { reviewing = entry }.disabled(working)
+                            .confirmationDialog("Have you reviewed the missing outcome?", isPresented: $reviewing.holds(\.id, entry.id)) {
+                                Button("Record manual review") { Task { await act(entry, reviewed: true) } }
+                            } message: { Text("This records that you checked the outcome manually. It does not mark the operation successful or run it again.") }
+                    }
                 }.buttonStyle(.borderless).padding(.vertical, 4)
             }
             if !loaded { ProgressView() }
@@ -32,12 +42,6 @@ struct SecretActivityView: View {
             else if entries.isEmpty { ContentUnavailableView("No activity on this device", systemImage: "clock") }
             if next != nil { LoadMoreRow(title: "Load earlier activity", working: loading || working, trigger: entries.count) { await load(reset: false) } }
         }.privateScreen().navigationTitle("Activity on this device").navigationBarTitleDisplayMode(.inline).task { await load(reset: true) }.refreshable { await load(reset: true) }
-            .confirmationDialog("Cancel this pending request?", isPresented: Binding(get: { cancelling != nil }, set: { if !$0 { cancelling = nil } })) {
-                Button("Cancel request", role: .destructive) { if let entry = cancelling { Task { await act(entry, reviewed: false) } } }
-            } message: { Text("Cancellation applies to this undecided request. It does not undo a completed delivery.") }
-            .confirmationDialog("Have you reviewed the missing outcome?", isPresented: Binding(get: { reviewing != nil }, set: { if !$0 { reviewing = nil } })) {
-                Button("Record manual review") { if let entry = reviewing { Task { await act(entry, reviewed: true) } } }
-            } message: { Text("This records that you checked the outcome manually. It does not mark the operation successful or run it again.") }
     }
 
     private func load(reset: Bool) async {

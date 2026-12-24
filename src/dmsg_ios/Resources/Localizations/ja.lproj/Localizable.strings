@@ -1248,6 +1248,8 @@
 	<string>電子メール</string>
 	<key>Email and domains</key>
 	<string>Email and domains</string>
+	<key>Email deleted</key>
+	<string>メールを削除しました</string>
 	<key>Email encryption key</key>
 	<string>メール暗号化鍵</string>
 	<key>Email folder</key>
@@ -3872,6 +3874,8 @@
 	<string>このリクエストには、サポートされているデスクトップ クライアントが必要です。</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>今後の取得を停止するよう要求します。すでに保存されているコピーは引き続き使用できます。状態が確定していない公開は引き続き照合が必要です。</string>
+	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
+	<string>送信者のドメインは DMARC を公開していないため、dMsg はこのメールの送信者を確認できません。返信やリンクを開く前に確認してください。</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>
 	<string>このスナップショットには注意が必要です。続行する前にステータスを確認してください。</string>
 	<key>This tracks your work on this device. It does not create, test or revoke credentials at their provider.</key>
@@ -4354,6 +4358,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>dMsg %@ が App Store で利用可能です。</string>
+	<key>dMsg can’t send external email for you right now. You may have reached your sending limit, or sending from this address may be paused.</key>
+	<string>現在、dMsg から外部メールを送信できません。送信数の上限に達したか、このアドレスからの送信が一時停止されている可能性があります。</string>
 	<key>dMsg checks recipient keys before sending.</key>
 	<string>送信時に dMsg が各受信者の暗号鍵を確認します。</string>
 	<key>dMsg workspace</key>

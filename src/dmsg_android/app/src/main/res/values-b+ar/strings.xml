@@ -264,6 +264,7 @@
     <string name="email_shared_domains_hint" formatted="false">"بادئات على نطاقات يملكها آخرون. يؤدي القبول إلى تفعيل التسليم المشفر إلى صندوق الوارد الخاص بك."</string>
     <string name="email_shared_domains_title" formatted="false">"صناديق النطاقات المشتركة"</string>
     <string name="email_signature" formatted="false">"التوقيع"</string>
+    <string name="email_spoof_no_dmarc" formatted="false">"لا ينشر نطاق المرسل سجل DMARC، لذلك لا يستطيع dMsg تأكيد من أرسل هذه الرسالة. تحقّق قبل الرد أو فتح الروابط."</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"عنوان المرسل الخارجي SMTP (%1$s) لا يطابق المرسل الموقّع في PQMail (%2$s)."</string>
     <string name="email_spoof_resealed_forward" formatted="false">"احتمال إعادة توجيه خفية: أُعيد تشفير رسالة PQMail هذه لمستلم غير مدرج في الترويسات الموقّعة."</string>
     <string name="email_spoof_warning" formatted="false">"توجد شبهة في مصادقة المرسل أو اسمه الظاهر. تحقّق من هويته قبل الرد أو فتح الروابط."</string>
@@ -340,6 +341,7 @@
     <string name="mail_key_title" formatted="false">"مفتاح تشفير البريد"</string>
     <string name="mail_key_unconfirmed" formatted="false">"تعذّر تأكيد النشر"</string>
     <string name="mail_outbound_plan_required" formatted="false">"يتطلب الإرسال إلى عناوين البريد الإلكتروني الخارجية خطة مدفوعة. لا يزال بإمكانك مراسلة مستخدمي dMsg عبر @handle أو معرّف الحساب."</string>
+    <string name="mail_outbound_refused" formatted="false">"لا يستطيع dMsg إرسال بريد خارجي لك الآن. ربما بلغت حد الإرسال، أو أن الإرسال من هذا العنوان متوقف مؤقتًا."</string>
     <string name="mail_paused" formatted="false">"متوقف مؤقتًا"</string>
     <string name="mail_policy_stale" formatted="false">"تغيّرت إعدادات الإرسال أو الاستلام. أعد محاولة إرسال هذه الرسالة. إذا استمر الفشل، فعليك أنت والمستلم فتح قفل dMsg والمزامنة قبل المحاولة مجددًا."</string>
     <string name="mail_pq_tls" formatted="false">"اشتراط TLS المقاوم للحوسبة الكمّية"</string>

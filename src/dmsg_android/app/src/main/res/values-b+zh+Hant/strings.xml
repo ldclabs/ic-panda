@@ -264,6 +264,7 @@
     <string name="email_shared_domains_hint" formatted="false">"由其他網域擁有者分配給你的信箱前綴。接受後寄往該地址的郵件將端對端加密投遞至你的信箱。"</string>
     <string name="email_shared_domains_title" formatted="false">"共享網域信箱"</string>
     <string name="email_signature" formatted="false">"签名状态"</string>
+    <string name="email_spoof_no_dmarc" formatted="false">"寄件人的網域沒有發布 DMARC，dMsg 無法確認這封郵件由誰寄出。回覆或點按連結前請先核實。"</string>
     <string name="email_spoof_outer_from_mismatch" formatted="true">"外層 SMTP 寄件人（%1$s）與 PQMail 已簽章寄件人（%2$s）不一致。"</string>
     <string name="email_spoof_resealed_forward" formatted="false">"疑似隱蔽轉寄：此 PQMail 郵件被重新封裝給未出現在已簽章收件人清單中的地址。"</string>
     <string name="email_spoof_warning" formatted="false">"发件人认证或显示名存在伪造风险，回复或点击链接前请务必核实。"</string>
@@ -340,6 +341,7 @@
     <string name="mail_key_title" formatted="false">"信箱加密金鑰"</string>
     <string name="mail_key_unconfirmed" formatted="false">"暫時無法確認發布狀態"</string>
     <string name="mail_outbound_plan_required" formatted="false">"向外部電子郵件地址發信需要付費方案。你仍可透過 @handle 或帳戶 ID 向 dMsg 用戶傳送加密郵件。"</string>
+    <string name="mail_outbound_refused" formatted="false">"dMsg 目前無法為你傳送外部郵件。你可能已達到傳送上限，或者此地址的傳送已暫停。"</string>
     <string name="mail_paused" formatted="false">"已暫停"</string>
     <string name="mail_policy_stale" formatted="false">"收發設定剛剛發生變化。請重試這封信；如果仍失敗，請你和對方都解鎖 dMsg 並完成同步後再試。"</string>
     <string name="mail_pq_tls" formatted="false">"要求後量子 TLS"</string>
