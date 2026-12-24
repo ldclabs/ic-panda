@@ -13,6 +13,9 @@ final class MailEditorStore {
 
     struct QueuedDraft: Decodable {
         let to: String
+        let cc: String?
+        let bcc: String?
+        let fromAddress: String?
         let subject: String
         let text: String
         let bodyFormat: String?
@@ -27,10 +30,13 @@ final class MailEditorStore {
         let value: EmailDraft
 
         init(_ row: QueuedDraft) {
-            active = EmailComposition(initialTo: row.to, replyDraftID: row.inReplyTo,
+            let cc = row.cc ?? ""
+            let from = row.fromAddress ?? ""
+            active = EmailComposition(initialTo: row.to, initialCc: cc, initialFrom: from, replyDraftID: row.inReplyTo,
                                       inReplyTo: row.inReplyTo, threadId: row.threadId)
             key = active.id
-            value = EmailDraft(toText: row.to, subject: row.subject, bodyText: row.text,
+            value = EmailDraft(fromAddress: EmailDraft.replyIdentity(from), toText: row.to, ccText: cc, bccText: row.bcc ?? "",
+                               subject: row.subject, bodyText: row.text,
                                bodyFormat: normalizeEmailBodyFormat(row.bodyFormat), attachments: row.attachments)
         }
     }

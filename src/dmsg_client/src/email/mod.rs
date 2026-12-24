@@ -1034,8 +1034,10 @@ impl Client {
 
     /// Whether a key generation is newer than the local ring: its record has
     /// not synced to this device yet. A ring started over after a history reset
-    /// counts from one again, so there a higher number is an old, lost key.
-    fn awaits_email_key(&self, email_key_gen: u64) -> bool {
+    /// counts from one again, so a higher generation on an older message is an
+    /// abandoned pre-reset key, while one stored after the new ring started
+    /// belongs to a later rotation.
+    fn awaits_email_key(&self, email_key_gen: u64, stored_at: u64) -> bool {
         let reset = self
             .security
             .as_ref()
@@ -1047,6 +1049,15 @@ impl Client {
                     ring.keys
                         .iter()
                         .any(|key| key.created_root_generation < reset)
+                        || (stored_at > 0
+                            && ring
+                                .keys
+                                .iter()
+                                .map(|key| key.created_at)
+                                .min()
+                                .is_some_and(|started_at| {
+                                    started_at > 0 && stored_at >= started_at
+                                }))
                 })
         })
     }
@@ -4229,5 +4240,36 @@ mod tests {
             operations::resolve_compose_input(base(Some("rtf"), None)),
             Err(Error::InvalidInput(msg)) if msg == "body_format"
         ));
+    }
+
+    #[test]
+    fn awaits_email_key_skips_pre_reset_mail_and_waits_for_post_reset_rotations() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        c.root = Some(crate::root::RootKeys::single(3, [7; 32]));
+        let (ring, _) = c.ensure_email_key_ring(false).unwrap();
+        let started_at = ring.keys[0].created_at;
+        let mut security = crate::testing::account_state(&c).security;
+        security.snapshot.content_root_generation = 3;
+        security.pq = Some(dmsg_types::user::PqSnapshot {
+            schema: dmsg_types::user::PQ_SNAPSHOT_SCHEMA,
+            account_id: c.account().unwrap().id,
+            home_user: security.snapshot.home_user,
+            security_epoch: security.snapshot.security_epoch,
+            content_root_generation: 3,
+            pq_keys_root: Hash::new([1; 32]),
+            pq_lock: true,
+            pq_root_strict: true,
+            pq_since_generation: Some(3),
+            offline_recovery_digest: None,
+            content_root_reset_generation: Some(3),
+        });
+        c.security = Some(security);
+        // Pre-reset mail encrypted with a higher old generation must not stall sync.
+        assert!(!c.awaits_email_key(3, started_at.saturating_sub(1_000)));
+        // Post-reset mail encrypted with a later rotated key must wait for the ring to sync.
+        assert!(c.awaits_email_key(2, started_at.saturating_add(1_000)));
+        // Current generation is never awaited.
+        assert!(!c.awaits_email_key(1, started_at.saturating_add(1_000)));
     }
 }

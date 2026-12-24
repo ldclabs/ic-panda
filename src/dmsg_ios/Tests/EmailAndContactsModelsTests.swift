@@ -584,4 +584,20 @@ final class EmailAndContactsModelsTests: XCTestCase {
         XCTAssertTrue(html.contains("<strong>v2.2</strong>"))
         XCTAssertFalse(html.contains("<script>"))
     }
+
+    @MainActor
+    func testReturnedDraftPreservesCcBccAndFromAddress() throws {
+        let row = try decoder.decode(
+            MailEditorStore.QueuedDraft.self,
+            from: Data(#"{"to":"a@example.test","cc":"b@example.test","bcc":"c@example.test","from_address":"studio-7c+tag@dmsg.net","subject":"Hi","text":"Body","body_format":"markdown","attachments":[]}"#.utf8)
+        )
+        let returned = MailEditorStore.ReturnedDraft(row)
+        XCTAssertEqual(returned.active.initialTo, "a@example.test")
+        XCTAssertEqual(returned.active.initialCc, "b@example.test")
+        XCTAssertEqual(returned.active.initialFrom, "studio-7c+tag@dmsg.net")
+        XCTAssertEqual(returned.value.fromAddress, "studio-7c@dmsg.net")
+        XCTAssertEqual(returned.value.ccText, "b@example.test")
+        XCTAssertEqual(returned.value.bccText, "c@example.test")
+        XCTAssertEqual(returned.value.bodyFormat, "markdown")
+    }
 }

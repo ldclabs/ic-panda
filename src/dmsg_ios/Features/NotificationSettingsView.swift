@@ -188,7 +188,7 @@ struct NotificationSettingsView: View {
     }
 
     private func linkQuestion(_ control: LinkControl?) -> LinkQuestion {
-        LinkQuestion(isPresented: Binding(get: { linking && linkControl == control }, set: { linking = $0 }), others: others,
+        LinkQuestion(isPresented: Binding(get: { linking && linkControl == control }, set: { if !$0, linkControl == control { linking = false } }), others: others,
                      confirm: { Task { await save(linked: true) } }, cancel: { draft?.account?.enabled = false })
     }
 

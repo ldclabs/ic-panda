@@ -1342,9 +1342,9 @@ struct EmailComposeSheet: View {
     @State private var discarding = false
     @State private var pickingAttachment = false
     @State private var pickingTarget: RecipientField?
-    @State private var confirmingPlaintext = false
+    private enum SendConfirmation { case plaintext, expiredPqmail }
+    @State private var sendConfirmation: SendConfirmation?
     @State private var pendingPlaintextRecipients: [String] = []
-    @State private var confirmingExpiredPqmail = false
     @State private var pendingExpiredPqmailRecipients: [String] = []
     @State private var conflictedPqmailRecipients: [String] = []
     @State private var confirmingConflictForget = false
@@ -1464,34 +1464,43 @@ struct EmailComposeSheet: View {
                 .accessibilityLabel(sending ? Text("Sending") : Text("Send"))
                     .disabled(!canSend)
                     .accessibilityIdentifier("email.compose.send")
-                    .confirmationDialog("Send unencrypted copy to some recipients?", isPresented: $confirmingPlaintext, titleVisibility: .visible) {
-                        Button("Send anyway", role: .destructive) { Task { await send(confirmPlaintext: true, resetExpired: expiredKeysForgotten) } }
-                        Button("Cancel", role: .cancel) {}
-                    } message: {
-                        Text(verbatim: String(
-                            format: NSLocalizedString("These external recipients do not have a PQMail key and will receive this message over standard SMTP without end-to-end encryption: %@", comment: ""),
-                            pendingPlaintextRecipients.joined(separator: ", ")
-                        ))
-                    }
-                    .confirmationDialog("Expired encryption key", isPresented: $confirmingExpiredPqmail, titleVisibility: .visible) {
-                        Button("Forget key & send standard email", role: .destructive) {
-                            if pendingPlaintextRecipients.isEmpty {
-                                Task { await send(confirmPlaintext: true, resetExpired: true) }
-                            } else {
-                                expiredKeysForgotten = true
-                                Task {
-                                    // Present the next dialog once this one has finished dismissing.
-                                    try? await Task.sleep(for: .milliseconds(400))
-                                    confirmingPlaintext = true
+                    .confirmationDialog(
+                        sendConfirmation == .expiredPqmail
+                            ? String(localized: "Expired encryption key")
+                            : String(localized: "Send unencrypted copy to some recipients?"),
+                        isPresented: Binding(get: { sendConfirmation != nil }, set: { if !$0 { sendConfirmation = nil } }),
+                        titleVisibility: .visible
+                    ) {
+                        if sendConfirmation == .expiredPqmail {
+                            Button("Forget key & send standard email", role: .destructive) {
+                                if pendingPlaintextRecipients.isEmpty {
+                                    Task { await send(confirmPlaintext: true, resetExpired: true) }
+                                } else {
+                                    expiredKeysForgotten = true
+                                    Task {
+                                        // Present the next dialog once this one has finished dismissing.
+                                        try? await Task.sleep(for: .milliseconds(400))
+                                        sendConfirmation = .plaintext
+                                    }
                                 }
                             }
+                            Button("Cancel", role: .cancel) {}
+                        } else {
+                            Button("Send anyway", role: .destructive) { Task { await send(confirmPlaintext: true, resetExpired: expiredKeysForgotten) } }
+                            Button("Cancel", role: .cancel) {}
                         }
-                        Button("Cancel", role: .cancel) {}
                     } message: {
-                        Text(verbatim: String(
-                            format: NSLocalizedString("The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.", comment: ""),
-                            pendingExpiredPqmailRecipients.joined(separator: ", ")
-                        ))
+                        if sendConfirmation == .expiredPqmail {
+                            Text(verbatim: String(
+                                format: NSLocalizedString("The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.", comment: ""),
+                                pendingExpiredPqmailRecipients.joined(separator: ", ")
+                            ))
+                        } else {
+                            Text(verbatim: String(
+                                format: NSLocalizedString("These external recipients do not have a PQMail key and will receive this message over standard SMTP without end-to-end encryption: %@", comment: ""),
+                                pendingPlaintextRecipients.joined(separator: ", ")
+                            ))
+                        }
                     }
             }
         }
@@ -1914,12 +1923,12 @@ struct EmailComposeSheet: View {
                 if !plan.expiredPqmail.isEmpty {
                     pendingExpiredPqmailRecipients = plan.expiredPqmail
                     pendingPlaintextRecipients = plan.requiresPlaintextConfirmation ? plan.plaintextSmtp : []
-                    confirmingExpiredPqmail = true
+                    sendConfirmation = .expiredPqmail
                     return
                 }
                 if plan.requiresPlaintextConfirmation {
                     pendingPlaintextRecipients = plan.plaintextSmtp
-                    confirmingPlaintext = true
+                    sendConfirmation = .plaintext
                     return
                 }
             }

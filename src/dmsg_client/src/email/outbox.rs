@@ -118,7 +118,13 @@ impl Batch {
                         row["message"].as_str().unwrap_or_default(),
                     );
                     missed.push((recipient.clone(), crate::error_code(&error)));
-                    refusal.get_or_insert(error);
+                    // A transient error on any recipient means their service may have stored
+                    // the message; do not treat the whole batch as definitively refused.
+                    if refusal.as_ref().is_none_or(|prev| {
+                        !Retry::of(prev).automatic() && Retry::of(&error).automatic()
+                    }) {
+                        refusal = Some(error);
+                    }
                 }
                 _ => return Err(Error::ExecutionUnknown),
             }
@@ -156,11 +162,9 @@ impl Job {
     /// Record a failure and when, if ever, the queue tries again by itself.
     fn failed(&mut self, error: &Error, now: u64) {
         let retry = Retry::of(error);
-        // After a possible submission, absence is not an answer yet.
-        let again = retry.automatic() || (self.submitted && *error == Error::NotFound);
         let next = if retry == Retry::Login {
             "waiting_login"
-        } else if !again {
+        } else if !retry.automatic() {
             "action_required"
         } else if self.submitted {
             "outcome_unknown"
@@ -175,12 +179,7 @@ impl Job {
         }
         self.error = Some(crate::error_code(error));
         self.attempts = self.attempts.saturating_add(1);
-        let pace = if again && !retry.automatic() {
-            Retry::Transient
-        } else {
-            retry
-        };
-        self.retry_at = now.saturating_add(pace.delay(self.attempts));
+        self.retry_at = now.saturating_add(retry.delay(self.attempts));
     }
 
     fn pin(&self, account: &str) -> Option<&String> {
@@ -1056,7 +1055,13 @@ async fn deliver<H: Hold>(h: &Unlocked<'_, H>, job: &Job, submit: Submit) -> Res
                 // The relay keeps every request it hands to a provider, so this
                 // one never went out. It refuses the same request ID twice.
                 Err(Error::NotFound)
-                    if within_dedup_replay_window(prepared.sent.meta.date_ms, now_ms()) => {}
+                    if within_dedup_replay_window(prepared.sent.meta.date_ms, now_ms()) =>
+                {
+                    if submit == Submit::Receipts {
+                        receipt = Some(Err(Error::ExecutionUnknown));
+                    }
+                }
+                Err(Error::NotFound) => receipt = Some(Err(Error::Expired)),
                 Err(error) => receipt = Some(Err(error)),
             }
         }
@@ -1069,7 +1074,8 @@ async fn deliver<H: Hold>(h: &Unlocked<'_, H>, job: &Job, submit: Submit) -> Res
                 Err(error) => Some(error),
             }
         } else if submit == Submit::Receipts {
-            Some(Error::NotFound)
+            // Internal or unattempted batches have no external receipt to poll.
+            continue;
         } else {
             batch.check_window(prepared.sent.meta.date_ms, now_ms())?;
             let checks = if submit == Submit::Checked {
@@ -1209,6 +1215,9 @@ async fn deliver<H: Hold>(h: &Unlocked<'_, H>, job: &Job, submit: Submit) -> Res
     })
     .await?;
     if open {
+        if submit == Submit::Receipts && waiting.is_none() {
+            return Ok(outcome);
+        }
         return Err(waiting.unwrap_or(Error::ExecutionUnknown));
     }
     outcome.settled = Some(prepared);
@@ -1806,5 +1815,123 @@ mod tests {
             assert_eq!(Job::load(&c, id).unwrap().submitted, submitted);
         }
         assert_eq!(c.cancel_queued_email(id), Err(Error::ExecutionUnknown));
+    }
+
+    #[test]
+    fn mixed_internal_refusal_and_transient_failure_keeps_the_batch_uncertain() {
+        let mut batch = Batch::new(vec!["a".into(), "b".into()], false, Json::Null);
+        let reply = json!({
+            "results": [
+                {"recipient": "a", "ok": false, "code": "FORBIDDEN", "message": "blocked"},
+                {"recipient": "b", "ok": false, "code": "UNAVAILABLE", "message": "timeout"}
+            ]
+        });
+        let err = batch.answered("id", reply).unwrap().unwrap();
+        assert!(Retry::of(&err).automatic(), "{err:?}");
+        assert!(!batch.accepted);
+    }
+
+    #[tokio::test]
+    async fn receipt_pass_leaves_internal_uncertain_jobs_alone_and_expires_old_external_ones() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+        let internal_id = "aa".repeat(32);
+        let external_id = "bb".repeat(32);
+        let make_sent = |id: &str, date_ms: u64| SentCopy {
+            meta: SentMeta {
+                v: 1,
+                email_id: id.into(),
+                from: account.clone(),
+                to: vec![account.clone()],
+                cc: Vec::new(),
+                bcc: Vec::new(),
+                subject: "test".into(),
+                snippet: "test".into(),
+                date_ms,
+                mek: ByteBuf::from(vec![1; 32]),
+                inline_ciphertext: None,
+                upload_id: None,
+                bytes: 4,
+                security_tier: "dmsg_e2ee_pq".into(),
+                pq_effective: true,
+                message_id: None,
+                in_reply_to: None,
+                thread_id: None,
+                has_attachments: false,
+            },
+            body: CachedEmailBody::default(),
+            post_quantum_signed: false,
+            wire_format: None,
+        };
+        let mut internal_job = Job::online(
+            &internal_id,
+            Approved {
+                input: serde_json::from_value(json!({"to":[account],"subject":"i","text":"t"}))
+                    .unwrap(),
+                accounts: BTreeMap::new(),
+                pins: BTreeMap::new(),
+            },
+        );
+        internal_job.submitted = true;
+        internal_job.state = "outcome_unknown".into();
+        internal_job.error = Some("EXECUTION_UNKNOWN".into());
+        internal_job.save(&c).unwrap();
+        Prepared {
+            sent: make_sent(&internal_id, now_ms()),
+            batches: vec![Batch {
+                attempted: true,
+                ..Batch::new(vec![account.clone()], false, Json::Null)
+            }],
+        }
+        .save(&c, &internal_id)
+        .unwrap();
+
+        let ext_batch = Batch {
+            attempted: true,
+            ..Batch::new(vec!["bob@example.test".into()], true, Json::Null)
+        };
+        let receipt_path = format!(
+            "/v1/inboxes/{account}/outbound-receipts/{}",
+            hex::encode(*ext_batch.request_id)
+        );
+        let mut external_job = Job::online(
+            &external_id,
+            Approved {
+                input: serde_json::from_value(
+                    json!({"to":["bob@example.test"],"subject":"e","text":"t"}),
+                )
+                .unwrap(),
+                accounts: BTreeMap::new(),
+                pins: BTreeMap::new(),
+            },
+        );
+        external_job.submitted = true;
+        external_job.state = "outcome_unknown".into();
+        external_job.error = Some("EXECUTION_UNKNOWN".into());
+        external_job.save(&c).unwrap();
+        let old = now_ms().saturating_sub(dmsg_protocol::email::EMAIL_DEDUP_WINDOW_MS + 60_000);
+        Prepared {
+            sent: make_sent(&external_id, old),
+            batches: vec![ext_batch],
+        }
+        .save(&c, &external_id)
+        .unwrap();
+
+        let missing = json!({"ok":false,"error":{"code":"NOT_FOUND","message":"none"}});
+        let server =
+            crate::testing::scripted_relay(&mut c, vec![("GET", receipt_path, Some(missing))])
+                .await;
+        let hold = c.hold();
+        let pass = run_mail(&hold, true).await.unwrap();
+        assert_eq!(pass.due, None);
+        let internal_after = Job::load(&c, &internal_id).unwrap();
+        assert_eq!(internal_after.state, "outcome_unknown");
+        assert_eq!(internal_after.error.as_deref(), Some("EXECUTION_UNKNOWN"));
+        assert_eq!(internal_after.attempts, 0);
+        let external_after = Job::load(&c, &external_id).unwrap();
+        assert_eq!(external_after.state, "action_required");
+        assert_eq!(external_after.error.as_deref(), Some("EXPIRED"));
+        server.await.unwrap();
     }
 }

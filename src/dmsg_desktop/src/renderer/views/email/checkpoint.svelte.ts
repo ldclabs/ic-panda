@@ -65,15 +65,19 @@ export class MailCheckpoint {
     const revision = this.revision
     const session = this.session
     const row = await call<{
-      to: string; subject: string; text: string; body_format?: string
+      to: string; cc?: string; bcc?: string; from_address?: string | null
+      subject: string; text: string; body_format?: string
       thread_id?: string; in_reply_to?: string
       attachments: {file: string; version: string; name: string; size: number}[]
     }>('email/job_draft', { session, id })
-    const context = { to: row.to, account: '', cc: '', subject: '', from: '', inReplyTo: row.in_reply_to ?? '', threadId: row.thread_id ?? '' }
-    const key = context.inReplyTo ? 'email.reply.' + context.inReplyTo : 'email.to.' + context.to
+    const cc = row.cc ?? ''
+    const bcc = row.bcc ?? ''
+    const from = row.from_address ?? ''
+    const context = { to: row.to, account: '', cc, subject: '', from, inReplyTo: row.in_reply_to ?? '', threadId: row.thread_id ?? '' }
+    const key = context.inReplyTo ? 'email.reply.' + context.inReplyTo : context.to ? 'email.to.' + context.to : 'email.compose'
     if (this.revision !== revision || this.state.active || this.state.drafts[key]) throw new CallError('VERSION_CONFLICT')
     const value = { context, input: {
-      toText: row.to, subject: row.subject, body: row.text, bodyFormat: row.body_format ?? 'plain',
+      toText: row.to, ccText: cc, bccText: bcc, subject: row.subject, body: row.text, bodyFormat: row.body_format ?? 'plain',
       attachments: row.attachments.map(file => ({ ...file, mime: 'application/octet-stream' }))
     } }
     await call('email/return_draft', { session, id, revision, draft: { key, value, active: key } })

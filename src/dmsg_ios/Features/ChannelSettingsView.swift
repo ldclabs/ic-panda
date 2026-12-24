@@ -121,7 +121,7 @@ struct ChannelSettingsView: View {
         let confirm: (Change) -> Void
 
         func body(content: Content) -> some View {
-            content.confirmationDialog(title, isPresented: Binding(get: { selection.map(matches) ?? false }, set: { if !$0 { selection = nil } }),
+            content.confirmationDialog(title, isPresented: Binding(get: { selection.map(matches) ?? false }, set: { if !$0, selection.map(matches) == true { selection = nil } }),
                                        titleVisibility: .visible) {
                 Button("Confirm change", role: selection?.action == "role" ? nil : .destructive) { if let selection { confirm(selection) } }
             } message: {

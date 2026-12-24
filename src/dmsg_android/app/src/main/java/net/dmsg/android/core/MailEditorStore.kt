@@ -125,10 +125,13 @@ internal class MailEditorStore(private val client: ClientController) {
             if (checkpoint != null) writes.save(core, checkpoint)
             val row = core.emailJobDraft(id).decode().objectValue()
             val to = row.required("to")
+            val cc = row.text("cc").orEmpty()
+            val bcc = row.text("bcc").orEmpty()
+            val from = row.text("from_address").orEmpty()
             val reply = row.text("in_reply_to")
-            val composer = MailComposition(to = to, key = reply?.let { "reply:" + it } ?: "to:" + to,
+            val composer = MailComposition(to = to, cc = cc, from = from, key = reply?.let { "reply:" + it } ?: "to:" + to,
                 inReplyTo = reply, threadId = row.text("thread_id"))
-            val draft = MailDraft(to = to, subject = row.required("subject"), body = row.required("text"),
+            val draft = MailDraft(from = from, to = to, cc = cc, bcc = bcc, subject = row.required("subject"), body = row.required("text"),
                 bodyFormat = normalizeMailBodyFormat(row.text("body_format")), attachments = row.rows("attachments").map {
                     EmailLibraryAttachment(it.required("file"), it.required("version"), it.required("name"), it.requiredUnsigned("size"))
                 })
