@@ -435,10 +435,12 @@ final class VaultUITests: XCTestCase {
         let app = launch()
         app.buttons["vault.item.fixture-github"].tap()
         let more = app.buttons["vault.detail.more"]
-        XCTAssertTrue(more.waitForExistence(timeout: 5)); more.tap()
+        XCTAssertTrue(more.waitForExistence(timeout: 5))
+        let menu = more.frame
+        more.tap()
         let trash = app.buttons["vault.detail.trash"]
         XCTAssertTrue(trash.waitForExistence(timeout: 5)); trash.tap()
-        app.sheets.buttons["Move to Trash"].tap()
+        app.answer("Move to Trash", beside: menu)
         XCTAssertTrue(app.buttons["vault.scope.all"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["vault.item.fixture-github"].exists)
     }

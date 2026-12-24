@@ -19,6 +19,10 @@ final class InboxUITests: XCTestCase {
         policy.tap(); app.buttons["Anyone, free of charge"].tap()
         XCTAssertFalse(app.textFields["inbox.account.0"].exists)
         XCTAssertTrue(app.staticTexts["Anyone you haven’t blocked can write for free."].exists)
+        let save = app.buttons["Save receiving policy"]
+        XCTAssertTrue(save.waitForExistence(timeout: 3)); save.tap()
+        app.answer(nil, beside: save.frame)
+        XCTAssertTrue(app.buttons["Save settings"].waitForNonExistence(timeout: 5))
         policy.tap(); app.buttons["Selected accounts"].tap()
         XCTAssertTrue(account.waitForExistence(timeout: 3))
     }

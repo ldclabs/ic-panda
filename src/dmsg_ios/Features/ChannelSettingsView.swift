@@ -66,29 +66,33 @@ struct ChannelSettingsView: View {
                         MessageIdentity(account: account, showID: true)
                         Text(channelRoleTitle(details?.ledger?.members[account]?.role ?? "")).font(.footnote)
                         if myRole == "owner" && account != model.session?.account && details?.ledger?.status != "archived" {
-                            Toggle("Allow key rotation", isOn: Binding(get: { details?.ledger?.members[account]?.canRotate ?? false }, set: { allowed in
+                            Toggle("Allow key rotation", isOn: Binding(get: { canRotate(account) }, set: { allowed in
                                 selectedAction = Change(action: "role", account: account, role: details?.ledger?.members[account]?.role, canRotate: allowed)
-                            }))
+                            })).modifier(question { $0.action == "role" && $0.account == account && $0.canRotate != canRotate(account) })
                             Menu("Change role") {
                                 ForEach(["admin", "member", "publisher"], id: \.self) { role in
-                                    Button(channelRoleTitle(role)) { selectedAction = Change(action: "role", account: account, role: role, canRotate: details?.ledger?.members[account]?.canRotate ?? false) }
+                                    Button(channelRoleTitle(role)) { selectedAction = Change(action: "role", account: account, role: role, canRotate: canRotate(account)) }
                                 }
-                            }
+                            }.modifier(question { $0.action == "role" && $0.account == account && $0.canRotate == canRotate(account) })
                         }
                         if (myRole == "owner" || myRole == "admin" && ["member", "publisher"].contains(details?.ledger?.members[account]?.role)) && account != model.session?.account && details?.ledger?.status != "archived" {
                             Button("Remove member", role: .destructive) { selectedAction = Change(action: "remove", account: account, role: nil) }
                                 .buttonStyle(.borderless)
+                                .modifier(question { $0.action == "remove" && $0.account == account })
                         }
                     }
                 }
             }
             if details?.ledger?.status != "archived" && (["owner", "admin"].contains(myRole) || details?.ledger?.members[model.session?.account ?? ""]?.canRotate == true) {
                 Button("Update channel keys") { selectedAction = Change(action: "rekey", account: nil, role: nil) }
+                    .modifier(question { $0.action == "rekey" })
             }
             if myRole == "owner" && details?.ledger?.status != "archived" {
                 Button("Archive channel", role: .destructive) { selectedAction = Change(action: "archive", account: nil, role: nil) }
+                    .modifier(question { $0.action == "archive" })
             } else if myRole != nil && details?.ledger?.status != "archived" {
                 Button("Leave channel", role: .destructive) { selectedAction = Change(action: "leave", account: nil, role: nil) }
+                    .modifier(question { $0.action == "leave" })
             }
             if let pendingChange { Button("Retry original change") { Task { await change(pendingChange) } } }
             ForEach(pending) { item in
@@ -102,20 +106,38 @@ struct ChannelSettingsView: View {
             .refreshable { await load() }
             .onAppear { visible = true }
             .onDisappear { visible = false; if dirty { model.keepFormDraft("channel:" + channel, value: name, generation: scope) } }
-            .confirmationDialog(actionTitle, isPresented: Binding(get: { selectedAction != nil }, set: { if !$0 { selectedAction = nil } }), titleVisibility: .visible) {
-                Button("Confirm change", role: selectedAction?.action == "role" ? nil : .destructive) { if let action = selectedAction { Task { await change(action) } } }
-            } message: {
-                if let account = selectedAction?.account { Text(account + (selectedAction?.role.map { " · " + channelRoleTitle($0) } ?? "")) }
-            }
     }
-    private var actionTitle: String {
-        switch selectedAction?.action {
-        case "remove": String(localized: "Remove member")
-        case "role": String(localized: "Change role")
-        case "rekey": String(localized: "Update channel keys")
-        case "archive": String(localized: "Archive channel")
-        case "leave": String(localized: "Leave channel")
-        default: String(localized: "Apply this channel change?")
+    private func canRotate(_ account: String) -> Bool { details?.ledger?.members[account]?.canRotate ?? false }
+
+    /// Every control that changes the channel carries the question about its own change. A member's
+    /// key rotation and role are one kind of change, told apart by whether it alters the rotation.
+    private func question(_ matches: @escaping (Change) -> Bool) -> ChangeQuestion {
+        ChangeQuestion(selection: $selectedAction, matches: matches) { action in Task { await change(action) } }
+    }
+
+    private struct ChangeQuestion: ViewModifier {
+        @Binding var selection: Change?
+        let matches: (Change) -> Bool
+        let confirm: (Change) -> Void
+
+        func body(content: Content) -> some View {
+            content.confirmationDialog(title, isPresented: Binding(get: { selection.map(matches) ?? false }, set: { if !$0 { selection = nil } }),
+                                       titleVisibility: .visible) {
+                Button("Confirm change", role: selection?.action == "role" ? nil : .destructive) { if let selection { confirm(selection) } }
+            } message: {
+                if let account = selection?.account { Text(account + (selection?.role.map { " · " + channelRoleTitle($0) } ?? "")) }
+            }
+        }
+
+        private var title: String {
+            switch selection?.action {
+            case "remove": String(localized: "Remove member")
+            case "role": String(localized: "Change role")
+            case "rekey": String(localized: "Update channel keys")
+            case "archive": String(localized: "Archive channel")
+            case "leave": String(localized: "Leave channel")
+            default: String(localized: "Apply this channel change?")
+            }
         }
     }
     private func load() async {

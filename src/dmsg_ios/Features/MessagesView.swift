@@ -210,20 +210,6 @@ struct MessagesView: View {
             if value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { searchScope = .current; hasFileOnly = false }
         }
         .sheet(isPresented: $creating) { NavigationStack { ConversationSetupView { model.route.message = $0 } } }
-        .confirmationDialog("Empty Trash?", isPresented: $confirmingEmptyTrash, titleVisibility: .visible) {
-            Button("Empty Trash", role: .destructive) { Task { await emptyEmailTrash() } }
-        } message: {
-            Text("Permanently delete all messages in this account’s Trash?")
-        }
-        .confirmationDialog(
-            String(format: NSLocalizedString("Delete %lld screened emails?", comment: ""), emailSelection.count),
-            isPresented: $confirmingBatchDelete,
-            titleVisibility: .visible
-        ) {
-            Button("Delete", role: .destructive) { Task { await runBatchScreener("delete") } }
-        } message: {
-            Text("These screened emails will be permanently deleted.")
-        }
     }
 
     @ViewBuilder private var bars: some View {
@@ -493,6 +479,11 @@ struct MessagesView: View {
         if emailFolder == .trash && trimmedQuery.isEmpty && (model.emailCounts?.trash ?? 0) > 0 {
             Button("Empty Trash", role: .destructive) { confirmingEmptyTrash = true }
                 .accessibilityIdentifier("email.empty-trash")
+                .confirmationDialog("Empty Trash?", isPresented: $confirmingEmptyTrash, titleVisibility: .visible) {
+                    Button("Empty Trash", role: .destructive) { Task { await emptyEmailTrash() } }
+                } message: {
+                    Text("Permanently delete all messages in this account’s Trash?")
+                }
         }
         if let counts = model.emailCounts, case let waiting = counts.pendingMarks ?? 0, waiting > (counts.conflictingMarks ?? 0) {
             LabeledContent("Waiting to sync", value: (waiting - (counts.conflictingMarks ?? 0)).formatted())
@@ -659,6 +650,15 @@ struct MessagesView: View {
                     .disabled(emailSelection.isEmpty || batchWorking)
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("email.batch.screener.delete")
+                    .confirmationDialog(
+                        String(format: NSLocalizedString("Delete %lld screened emails?", comment: ""), emailSelection.count),
+                        isPresented: $confirmingBatchDelete,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Delete", role: .destructive) { Task { await runBatchScreener("delete") } }
+                    } message: {
+                        Text("These screened emails will be permanently deleted.")
+                    }
                 } else {
                     Button {
                         Task { await runBatchMark(read: anyChosenUnread) }
@@ -723,6 +723,8 @@ struct MessagesView: View {
     private func clearEmailSelection() {
         selectingEmails = false
         emailSelection = []
+        // The bar that asks goes with the selection; the question must not return with the next one.
+        confirmingBatchDelete = false
     }
 
     private func toggleEmailSelection(_ item: EmailSummaryData) {

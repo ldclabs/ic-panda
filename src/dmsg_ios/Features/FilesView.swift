@@ -18,7 +18,9 @@ struct FilesView: View {
     @Namespace private var zoom
     @State private var selecting = false
     @State private var selection: Set<String> = []
-    @State private var removing: [LibraryItemTarget] = []
+    /// The row asked to go to Trash, and the selection asked from its menu: each asks where it was chosen.
+    @State private var removing: LibraryItemTarget?
+    @State private var removingChosen: [LibraryItemTarget] = []
     @State private var working = false
     @State private var importingPhotos = false
     @State private var searchScope: WorkspaceSearchScope = .current
@@ -132,9 +134,6 @@ struct FilesView: View {
         .photosPicker(isPresented: $choosingPhotos, selection: $photos, maxSelectionCount: 30, matching: .any(of: [.images, .videos]), preferredItemEncoding: .current)
         .onChange(of: photos) { _, values in if !values.isEmpty { Task { await importPhotos(values) } } }
         .cameraImport(requested: $openingCamera) { await importCapture($0) }
-        .confirmationDialog("Move to Trash", isPresented: Binding(get: { !removing.isEmpty }, set: { if !$0 { removing = [] } }), titleVisibility: .visible) {
-            Button("Move to Trash", role: .destructive) { let values = removing; removing = []; Task { await trash(values) } }
-        } message: { Text(fileTrashConfirmation(removing.map(\.name), localAccount: model.localAccount)) }
         .fullScreenCover(item: $previewLaunch) { launch in
             FullscreenFilePreviewView(launch: launch)
         }
@@ -227,14 +226,17 @@ struct FilesView: View {
                             FileSummaryRow(name: folder.name, mime: "inode/directory", subtitle: subtitle, nameSpans: meta?.nameSpans, subtitleSpans: meta?.pathSpans)
                         }
                     }
-                }.compactObjectRow().accessibilityIdentifier("folder.item.\(folder.id)")
+                }.confirmTrash([target], localAccount: model.localAccount, isPresented: $removing.holds(\.id, target.id)) { trash($0) }
+                    .compactObjectRow().accessibilityIdentifier("folder.item.\(folder.id)")
                     .contextMenu { itemMenu(target) }
             }
             ForEach(files(shown)) { file in
+                let target = LibraryItemTarget(id: file.id, name: file.name, folder: false)
                 fileRow(file, in: shown)
+                    .confirmTrash([target], localAccount: model.localAccount, isPresented: $removing.holds(\.id, target.id)) { trash($0) }
                     .compactObjectRow().accessibilityIdentifier("file.item.\(file.id)")
                     .swipeActions {
-                        Button("Move to Trash", systemImage: "trash") { removing = [LibraryItemTarget(id: file.id, name: file.name, folder: false)] }.tint(.red)
+                        Button("Move to Trash", systemImage: "trash") { removing = target }.tint(.red)
                         if !model.localAccount { Button("Share by link", systemImage: "link") { sheet = .link(FileLinkTarget(file: file, remote: !file.canOpen)) }
                             .disabled(file.size > FileLinkTarget.maxBytes) }
                     }
@@ -243,7 +245,7 @@ struct FilesView: View {
                         if !model.localAccount { Button("Back up to cloud", glyph: .cloudUp) { sheet = .backup([file]) } }
                         if !model.localAccount { Button("Share by link", systemImage: "link") { sheet = .link(FileLinkTarget(file: file, remote: !file.canOpen)) }
                             .disabled(file.size > FileLinkTarget.maxBytes) }
-                        itemMenu(LibraryItemTarget(id: file.id, name: file.name, folder: false))
+                        itemMenu(target)
                     }
             }
         }
@@ -386,8 +388,10 @@ struct FilesView: View {
                     sheet = .backup(files(current).filter { selection.contains($0.id) })
                 }.disabled(chosen.contains { $0.folder }) }
                 Button("Move to another folder", systemImage: "folder") { sheet = .move(chosen) }
-                Button("Move to Trash", systemImage: "trash", role: .destructive) { removing = chosen }
+                Button("Move to Trash", systemImage: "trash", role: .destructive) { removingChosen = chosen }
             }.disabled(selection.isEmpty || working).frame(minWidth: 44, minHeight: 44).accessibilityIdentifier("files.selection.actions")
+                .confirmTrash(removingChosen, localAccount: model.localAccount,
+                              isPresented: Binding(get: { !removingChosen.isEmpty }, set: { if !$0 { removingChosen = [] } })) { trash($0) }
             Button("Done") { selecting = false; selection = [] }.frame(minHeight: 44)
         }.padding(.horizontal, 20).background(Theme.paper).accessibilityElement(children: .contain)
     }
@@ -395,7 +399,7 @@ struct FilesView: View {
     @ViewBuilder private func itemMenu(_ target: LibraryItemTarget) -> some View {
         Button("Rename", systemImage: "pencil") { sheet = .rename(target) }
         Button("Move to another folder", systemImage: "folder") { sheet = .move([target]) }
-        Button("Move to Trash", systemImage: "trash", role: .destructive) { removing = [target] }
+        Button("Move to Trash", systemImage: "trash", role: .destructive) { removing = target }
     }
 
     private func selectionIcon(_ id: String) -> some View {
@@ -404,7 +408,12 @@ struct FilesView: View {
 
     private func toggle(_ id: String) { if !selection.insert(id).inserted { selection.remove(id) } }
 
-    private func trash(_ values: [LibraryItemTarget]) async {
+    private func trash(_ values: [LibraryItemTarget]) {
+        removing = nil; removingChosen = []
+        Task { await moveToTrash(values) }
+    }
+
+    private func moveToTrash(_ values: [LibraryItemTarget]) async {
         guard !working else { return }; let stamp = model.epoch
         working = true; defer { working = false }
         var results: [FileActionResult] = []
@@ -469,5 +478,15 @@ struct FilesView: View {
         } catch {
             if stamp == model.epoch { model.reportFileError(error) }
         }
+    }
+}
+
+private extension View {
+    /// Asks before files or folders go to Trash, on the row or menu where that was chosen.
+    func confirmTrash(_ items: [LibraryItemTarget], localAccount: Bool, isPresented: Binding<Bool>,
+                      trash: @escaping ([LibraryItemTarget]) -> Void) -> some View {
+        confirmationDialog("Move to Trash", isPresented: isPresented, titleVisibility: .visible) {
+            Button("Move to Trash", role: .destructive) { trash(items) }
+        } message: { Text(fileTrashConfirmation(items.map(\.name), localAccount: localAccount)) }
     }
 }

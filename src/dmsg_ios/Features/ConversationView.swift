@@ -312,9 +312,6 @@ struct ConversationView: View {
             .navigationDestination(isPresented: $showingSettings) { ChannelSettingsView(channel: channel.id) }
             .sheet(item: $editingMessage) { target in NavigationStack { MessageEditView(channel: channel.id, message: target.message) { await load() } } }
             .sheet(item: $selectingText) { target in NavigationStack { MessageTextView(text: target.message.text) } }
-            .confirmationDialog("Withdraw this message?", isPresented: Binding(get: { retracting != nil }, set: { if !$0 { retracting = nil } })) {
-                Button("Withdraw", role: .destructive) { if let message = retracting { runAction { await withdraw(message) } } }
-            }
             .sheet(item: $openingFile) { file in NavigationStack { FileDetailDestination(id: file.id, version: file.current).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { openingFile = nil } } } } }
             .fullScreenCover(item: $previewLaunch) { launch in FullscreenFilePreviewView(launch: launch) }
             .sheet(isPresented: $inviting) { NavigationStack { ChannelInvitationView(channel: channel.id) } }
@@ -654,6 +651,10 @@ struct ConversationView: View {
                     }
                 }
             }.accessibilityIdentifier("message.content.\(message.sequence)")
+                // Asked beside the bubble: the row is much wider than a short message.
+                .confirmationDialog("Withdraw this message?", isPresented: $retracting.holds(\.id, message.id)) {
+                    Button("Withdraw", role: .destructive) { runAction { await withdraw(message) } }
+                }
         } actions: {
             messageActions(message, own: own)
         }
@@ -1000,6 +1001,12 @@ struct ConversationView: View {
     }
 
     private func receiveAttachment(_ message: MessageItem) async {
+        #if DEBUG
+        if model.uiTesting, ProcessInfo.processInfo.arguments.contains("--ui-channel-saved-attachment") {
+            openingFile = model.fixtureFiles.first { $0.id == "fixture-local" }
+            return
+        }
+        #endif
         guard let engine = model.engine else { return }
         guard receiving == nil else { return }
         let epoch = model.epoch; receiving = message.sequence; defer { receiving = nil }
@@ -1049,9 +1056,11 @@ struct MessageEditView: View {
             .privateScreen().navigationTitle("Edit message").onAppear { scope = model.viewGeneration; text = model.formDraft(key, as: String.self) ?? message.text }
             .interactiveDismissDisabled(working || text != message.text)
             .onDisappear { if text != message.text { model.keepFormDraft(key, value: text, generation: scope) } }
-            .confirmationDialog("Leave this form?", isPresented: $leaving) { Button("Keep draft and leave") { dismiss() } }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { if text == message.text { dismiss() } else { leaving = true } }.disabled(working) }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { if text == message.text { dismiss() } else { leaving = true } }.disabled(working)
+                        .confirmationDialog("Leave this form?", isPresented: $leaving) { Button("Keep draft and leave") { dismiss() } }
+                }
                 ToolbarItem(placement: .confirmationAction) { Button("Save") { Task { await save() } }.disabled(working || text == message.text || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || tooLong) }
             }
     }

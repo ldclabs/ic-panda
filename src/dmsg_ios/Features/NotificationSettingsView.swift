@@ -22,6 +22,10 @@ struct NotificationSettingsView: View {
     /// Other local accounts already receiving notifications on this device.
     @State private var others: [String] = []
     @State private var linking = false
+    /// The switch that turned this account's notifications on, so the question about linking accounts
+    /// points at it. A restored draft has none and Retry goes as it saves, so then the page asks.
+    private enum LinkControl { case device, account }
+    @State private var linkControl: LinkControl?
     @State private var draftGeneration: UInt64 = 0
     @State private var saveTask: Task<Void, Never>?
     @State private var saveFailed = false
@@ -65,9 +69,11 @@ struct NotificationSettingsView: View {
             if draft != nil {
                 Section(NoticeCopy.text("noticeSettings")) {
                     Toggle(NoticeCopy.text("noticeEnable"), isOn: Binding(get: { draft?.global.enabled == true }, set: { value in
+                        linkControl = .device
                         draft?.global.enabled = value
                         if value, saved?.global.revision == 0, draft?.account?.revision == 0 { draft?.account?.enabled = true }
                     })).accessibilityIdentifier("notifications.enabled")
+                        .modifier(linkQuestion(.device))
                     Picker(NoticeCopy.text("noticeBadge"), selection: Binding(get: { draft?.global.badge ?? "all" }, set: { draft?.global.badge = $0 })) {
                         Text(NoticeCopy.text("noticeBadgeAll")).tag("all")
                         Text(NoticeCopy.text("noticeBadgeActions")).tag("actions")
@@ -103,7 +109,8 @@ struct NotificationSettingsView: View {
                 }
                 if draft?.account != nil {
                     Section(NoticeCopy.text("noticeAccount")) {
-                        Toggle(NoticeCopy.text("noticeAccount"), isOn: Binding(get: { draft?.account?.enabled == true }, set: { draft?.account?.enabled = $0 })).accessibilityIdentifier("notifications.account")
+                        Toggle(NoticeCopy.text("noticeAccount"), isOn: Binding(get: { draft?.account?.enabled == true }, set: { linkControl = .account; draft?.account?.enabled = $0 })).accessibilityIdentifier("notifications.account")
+                            .modifier(linkQuestion(.account))
                         ForEach(ReminderCategory.allCases, id: \.self) { category in
                             Toggle(category.title, isOn: categoryValue(category, sound: false))
                         }
@@ -137,12 +144,7 @@ struct NotificationSettingsView: View {
             saved = value
             if !keep { draft = value }
         }
-        .confirmationDialog(NoticeCopy.text("noticeLinkTitle"), isPresented: $linking, titleVisibility: .visible) {
-            Button(NoticeCopy.text("noticeLinkConfirm")) { Task { await save(linked: true) } }
-            Button("Cancel", role: .cancel) { draft?.account?.enabled = false }
-        } message: {
-            Text(NoticeCopy.text("noticeLinkBody") + "\n\n" + NoticeCopy.text("noticeLinkAccounts") + "\n" + others.joined(separator: "\n"))
-        }
+        .modifier(linkQuestion(nil))
         .task(id: scope) { draftGeneration = model.viewGeneration; await load() }
         .onDisappear {
             // Leaving does not lose a change that was still waiting to be saved.
@@ -167,7 +169,7 @@ struct NotificationSettingsView: View {
                         .accessibilityIdentifier(saved?.pending == true ? "notifications.pending" : "notifications.status")
                 }
                 if saved?.conflict == true || saveFailed {
-                    SettingsAction("Retry", prominent: true) { Task { await save() } }.accessibilityIdentifier("notifications.save")
+                    SettingsAction("Retry", prominent: true) { linkControl = nil; Task { await save() } }.accessibilityIdentifier("notifications.save")
                 } else if saved?.global.enabled == true && saved?.account?.enabled == true && (model.push.working || saved?.pending == true || saved?.registrationRequired == true || model.push.registration != .enabled) {
                     SettingsAction(model.push.working ? "Waiting for notification registration…" : "Retry registration", prominent: focusRegistration, working: model.push.working) {
                         Task {
@@ -182,6 +184,27 @@ struct NotificationSettingsView: View {
             }
         } footer: {
             Text(NoticeCopy.text("noticeScopeHint"))
+        }
+    }
+
+    private func linkQuestion(_ control: LinkControl?) -> LinkQuestion {
+        LinkQuestion(isPresented: Binding(get: { linking && linkControl == control }, set: { linking = $0 }), others: others,
+                     confirm: { Task { await save(linked: true) } }, cancel: { draft?.account?.enabled = false })
+    }
+
+    private struct LinkQuestion: ViewModifier {
+        @Binding var isPresented: Bool
+        let others: [String]
+        let confirm: () -> Void
+        let cancel: () -> Void
+
+        func body(content: Content) -> some View {
+            content.confirmationDialog(NoticeCopy.text("noticeLinkTitle"), isPresented: $isPresented, titleVisibility: .visible) {
+                Button(NoticeCopy.text("noticeLinkConfirm"), action: confirm)
+                Button("Cancel", role: .cancel, action: cancel)
+            } message: {
+                Text(NoticeCopy.text("noticeLinkBody") + "\n\n" + NoticeCopy.text("noticeLinkAccounts") + "\n" + others.joined(separator: "\n"))
+            }
         }
     }
 

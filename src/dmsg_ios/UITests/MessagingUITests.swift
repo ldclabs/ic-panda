@@ -105,19 +105,38 @@ final class MessagingUITests: XCTestCase {
         let app = start(["--ui-channel", "--ui-channel-attachment", "--ui-channel-saved-attachment", "--ui-files-rich"])
         let channel = app.buttons["channel.row.fixture-channel"]
         XCTAssertTrue(channel.waitForExistence(timeout: 10)); channel.tap()
-        let attachment = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "plan.pdf")).firstMatch
-        XCTAssertTrue(attachment.waitForExistence(timeout: 5)); attachment.tap()
+        let attachment = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "plan.pdf"))
+        let saved = attachment.matching(NSPredicate(format: "label CONTAINS %@", "On this device")).firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout: 5))
+        let done = app.navigationBars.buttons["Done"].firstMatch
+
+        // Tapping an attachment previews it; saving it opens its file over the conversation.
+        openFile(app)
         let evict = app.buttons["file.evict"]
         XCTAssertTrue(evict.waitForExistence(timeout: 5)); evict.tap()
-        app.sheets.buttons["Remove local copy"].tap()
-        let restore = app.buttons["file.restore"]
-        XCTAssertTrue(restore.waitForExistence(timeout: 5))
+        app.answer("Remove local copy", beside: evict.frame)
+        XCTAssertTrue(app.buttons["file.restore"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Preview file"].isEnabled)
-        restore.tap()
-        let preview = app.buttons["Preview file"]
-        expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: preview)
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(attachment.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(saved.waitForNonExistence(timeout: 5))
+        capture(app, "Conversation attachment without its local copy")
+
+        openFile(app)
+        let restore = app.buttons["file.restore"]
+        XCTAssertTrue(restore.waitForExistence(timeout: 5)); restore.tap()
+        expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: app.buttons["Preview file"])
         waitForExpectations(timeout: 5)
+        done.tap()
+        XCTAssertTrue(saved.waitForExistence(timeout: 5))
         capture(app, "Conversation attachment reflects its restored local version")
+    }
+
+    private func openFile(_ app: XCUIApplication) {
+        app.staticTexts["Hello channel · 频道消息已显示"].press(forDuration: 1)
+        let save = app.buttons["Save to Files"].firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 5)); save.tap()
     }
 
     func testSavedImageAttachmentFitsAtAccessibilityTextSize() throws {

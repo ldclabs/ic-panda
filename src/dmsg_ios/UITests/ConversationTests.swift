@@ -76,6 +76,25 @@ final class ConversationTests: XCTestCase {
         XCTAssertFalse(app.buttons["conversation.retry"].exists)
     }
 
+    func testWithdrawingAsksOnThatMessage() {
+        let app = open(["--ui-channel-thread", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"])
+        let message = app.staticTexts["Perfect, thank you!"].firstMatch
+        XCTAssertTrue(message.waitForExistence(timeout: 5))
+        let bubble = message.frame
+        message.press(forDuration: 1)
+        app.buttons["Withdraw message"].tap()
+        let withdraw = app.buttons["Withdraw"]
+        XCTAssertTrue(withdraw.waitForExistence(timeout: 5))
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Withdrawing asks on the message"; shot.lifetime = .keepAlways; add(shot)
+        // A short bubble covers only the end of its row, so the question must not sit at the row's middle.
+        let popover = app.popovers.firstMatch
+        if popover.exists { XCTAssertGreaterThan(popover.frame.midX, bubble.minX) }
+        app.answer(nil, beside: bubble)
+        XCTAssertTrue(withdraw.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(message.exists)
+    }
+
     func testIncomingMessageMenuMatchesDesktopActions() {
         let app = open(["-AppleLanguages", "(en)", "-AppleLocale", "en_US"])
         let message = app.staticTexts["Hello channel · 频道消息已显示"]

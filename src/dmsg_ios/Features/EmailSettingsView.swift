@@ -156,11 +156,6 @@ struct EmailSettingsView: View {
         return max(1, accounts.count)
     }
 
-    private var unbindOtherMemberCount: Int {
-        guard let target = unbindTarget, let item = domains.first(where: { $0.domainNorm == target }) else { return 0 }
-        return otherMemberCount(for: item)
-    }
-
     var body: some View {
         List {
             if failed {
@@ -273,12 +268,7 @@ struct EmailSettingsView: View {
                                             Spacer()
                                             CopyButton("Copy", value: "\(row.localPart)@\(domain.domainNorm)")
                                             if !isSelf || ownerRows.count > 1 {
-                                                Button("Revoke", role: .destructive) {
-                                                    revokeTarget = RevokePrefixTarget(domain: domain.domainNorm, localPart: row.localPart)
-                                                }
-                                                .font(.footnote)
-                                                .buttonStyle(.borderless)
-                                                .disabled(busy)
+                                                revokeButton(RevokePrefixTarget(domain: domain.domainNorm, localPart: row.localPart))
                                             }
                                         }
                                     }
@@ -302,11 +292,7 @@ struct EmailSettingsView: View {
                                 }
                                 .buttonStyle(.borderless)
                                 .disabled(busy || domain.status == "pending_verify" || domainMemberLimit <= 1)
-                                Button("Unbind domain", role: .destructive) {
-                                    unbindTarget = domain.domainNorm
-                                }
-                                .buttonStyle(.borderless)
-                                .disabled(busy)
+                                unbindButton(domain)
                             }
                             .font(.footnote)
                         }
@@ -383,12 +369,7 @@ struct EmailSettingsView: View {
                                     }
                                 }
                                 if !activePrefixes.isEmpty {
-                                    Button("Leave domain", role: .destructive) {
-                                        leaveDomainTarget = binding.domainNorm
-                                    }
-                                    .font(.footnote)
-                                    .buttonStyle(.borderless)
-                                    .disabled(busy)
+                                    leaveButton(binding.domainNorm)
                                 }
                             }
                         }
@@ -415,12 +396,7 @@ struct EmailSettingsView: View {
                                 set: { active in Task { await toggleAlias(alias.aliasNorm, active: active) } }
                             ))
                             .disabled(busy)
-                            Button("Destroy permanently", role: .destructive) {
-                                destroyAliasTarget = alias.aliasNorm
-                            }
-                            .font(.footnote)
-                            .buttonStyle(.borderless)
-                            .disabled(busy)
+                            destroyButton(alias.aliasNorm)
                         }
                     }
                     if settings.aliasAnnualCap > 0 && settings.aliasAnnualUsed >= settings.aliasAnnualCap {
@@ -459,6 +435,9 @@ struct EmailSettingsView: View {
                             SettingsAction("Rotate email key", systemImage: "arrow.triangle.2.circlepath", working: publishingKey == true) {
                                 rotate = true
                             }.disabled(busy).accessibilityIdentifier("email.key.rotate")
+                                .confirmationDialog("Rotate email key", isPresented: $rotate, titleVisibility: .visible) {
+                                    Button("Rotate email key") { Task { await publishKey(rotate: true) } }
+                                } message: { Text("Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.") }
                         } else {
                             SettingsAction("Publish email key", systemImage: "key", working: publishingKey == false) {
                                 Task { await publishKey(rotate: false) }
@@ -503,9 +482,6 @@ struct EmailSettingsView: View {
         .sheet(item: $resumeDomain) { claimed in
             NavigationStack { AddDomainWizardSheet(resume: claimed) { await refresh() } }
         }
-        .confirmationDialog("Rotate email key", isPresented: $rotate, titleVisibility: .visible) {
-            Button("Rotate email key") { Task { await publishKey(rotate: true) } }
-        } message: { Text("Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.") }
         .sheet(isPresented: $showAddAlias) {
             NavigationStack {
                 CreateAliasSheet { await refresh() }
@@ -523,50 +499,58 @@ struct EmailSettingsView: View {
                 AssignDomainMemberSheet(domain: target.domain) { await refresh() }
             }
         }
-        .confirmationDialog("Unbind domain?", isPresented: Binding(
-            get: { unbindTarget != nil },
-            set: { if !$0 { unbindTarget = nil } }
-        ), titleVisibility: .visible) {
-            Button("Unbind domain", role: .destructive) {
-                if let target = unbindTarget { Task { await unbindDomain(target, force: unbindOtherMemberCount > 0) } }
+    }
+
+    private func unbindButton(_ domain: EmailDomainItemData) -> some View {
+        let others = otherMemberCount(for: domain)
+        return Button("Unbind domain", role: .destructive) { unbindTarget = domain.domainNorm }
+            .buttonStyle(.borderless)
+            .disabled(busy)
+            .confirmationDialog("Unbind domain?", isPresented: $unbindTarget.holds(\.self, domain.domainNorm), titleVisibility: .visible) {
+                Button("Unbind domain", role: .destructive) { Task { await unbindDomain(domain.domainNorm, force: others > 0) } }
+            } message: {
+                if others > 0 {
+                    Text("This domain still has \(others) other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.")
+                } else {
+                    Text("Unbinding stops routing mail for this domain to your dMsg inbox.")
+                }
             }
-        } message: {
-            if unbindOtherMemberCount > 0 {
-                Text("This domain still has \(unbindOtherMemberCount) other member accounts. Unbinding immediately revokes all delegated prefixes and stops mail for everyone.")
-            } else {
-                Text("Unbinding stops routing mail for this domain to your dMsg inbox.")
+    }
+
+    private func revokeButton(_ target: RevokePrefixTarget) -> some View {
+        Button("Revoke", role: .destructive) { revokeTarget = target }
+            .font(.footnote)
+            .buttonStyle(.borderless)
+            .disabled(busy)
+            .confirmationDialog("Revoke prefix?", isPresented: $revokeTarget.holds(\.id, target.id), titleVisibility: .visible) {
+                Button("Revoke", role: .destructive) { Task { await revokePrefix(target) } }
+            } message: {
+                Text("Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.")
             }
-        }
-        .confirmationDialog("Revoke prefix?", isPresented: Binding(
-            get: { revokeTarget != nil },
-            set: { if !$0 { revokeTarget = nil } }
-        ), titleVisibility: .visible) {
-            Button("Revoke", role: .destructive) {
-                if let target = revokeTarget { Task { await revokePrefix(target) } }
+    }
+
+    private func leaveButton(_ domain: String) -> some View {
+        Button("Leave domain", role: .destructive) { leaveDomainTarget = domain }
+            .font(.footnote)
+            .buttonStyle(.borderless)
+            .disabled(busy)
+            .confirmationDialog("Leave domain?", isPresented: $leaveDomainTarget.holds(\.self, domain), titleVisibility: .visible) {
+                Button("Leave domain", role: .destructive) { Task { await respondSharedDomain(domain, action: "leave") } }
+            } message: {
+                Text("Leaving immediately releases all your prefixes on this domain. Existing mail already in your inbox stays encrypted locally.")
             }
-        } message: {
-            Text("Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.")
-        }
-        .confirmationDialog("Leave domain?", isPresented: Binding(
-            get: { leaveDomainTarget != nil },
-            set: { if !$0 { leaveDomainTarget = nil } }
-        ), titleVisibility: .visible) {
-            Button("Leave domain", role: .destructive) {
-                if let target = leaveDomainTarget { Task { await respondSharedDomain(target, action: "leave") } }
+    }
+
+    private func destroyButton(_ alias: String) -> some View {
+        Button("Destroy permanently", role: .destructive) { destroyAliasTarget = alias }
+            .font(.footnote)
+            .buttonStyle(.borderless)
+            .disabled(busy)
+            .confirmationDialog("Destroy alias permanently?", isPresented: $destroyAliasTarget.holds(\.self, alias), titleVisibility: .visible) {
+                Button("Destroy permanently", role: .destructive) { Task { await destroyAlias(alias) } }
+            } message: {
+                Text("Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.")
             }
-        } message: {
-            Text("Leaving immediately releases all your prefixes on this domain. Existing mail already in your inbox stays encrypted locally.")
-        }
-        .confirmationDialog("Destroy alias permanently?", isPresented: Binding(
-            get: { destroyAliasTarget != nil },
-            set: { if !$0 { destroyAliasTarget = nil } }
-        ), titleVisibility: .visible) {
-            Button("Destroy permanently", role: .destructive) {
-                if let target = destroyAliasTarget { Task { await destroyAlias(target) } }
-            }
-        } message: {
-            Text("Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.")
-        }
     }
 
     private func domainStatusLabel(_ status: String) -> LocalizedStringKey {

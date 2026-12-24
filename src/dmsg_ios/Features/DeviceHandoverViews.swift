@@ -136,7 +136,7 @@ struct MovedCopy: Decodable, Identifiable {
 /// a device transfer or an import from a copied workspace, and it and
 /// native addresses can be left behind, which the revocation lists.
 struct SuccessionsView: View {
-    private struct Leaving { let task: Succession; let step: String; let items: [String] }
+    private struct Leaving: Identifiable { let task: Succession; let step: String; let items: [String]; var id: String { task.id + ":" + step } }
     private struct Address: Decodable, Identifiable { let wallet: String; let from: UInt32; var id: String { "\(wallet)#\(from)" } }
     private struct Outcome: Decodable { let kind: String?; let requests: [ApprovalView]?; let addresses: [Address]?; let rotations: [DisplayValue]? }
 
@@ -168,26 +168,6 @@ struct SuccessionsView: View {
             .navigationDestination(isPresented: Binding(get: { request != nil }, set: { if !$0 { request = nil } })) {
                 if let request { ApprovalDetailView(request: request) }
             }
-            .confirmationDialog("Leave this step behind?", isPresented: Binding(get: { leaving != nil }, set: { if !$0 { leaving = nil } }), titleVisibility: .visible) {
-                Button("Leave behind", role: .destructive) { if let leaving { Task { await skip(leaving) } } }
-                Button("Cancel", role: .cancel) { leaving = nil }
-            } message: {
-                Text(LocalizedStringKey(leaving?.step == "content"
-                    ? "The file library stays only on the old device. Whatever was never synced or backed up there is lost once it is revoked."
-                    : "These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough."))
-            }
-            .confirmationDialog("Stop handover", isPresented: Binding(get: { stopping != nil }, set: { if !$0 { stopping = nil } }), titleVisibility: .visible) {
-                Button("Stop handover", role: .destructive) { if let stopping { Task { await cancel(stopping) } } }
-                Button("Cancel", role: .cancel) { stopping = nil }
-            } message: { Text("Steps already taken stay. To undo the new device's enrollment, revoke it.") }
-            .confirmationDialog("Revoke the old device", isPresented: Binding(get: { revoking != nil }, set: { if !$0 { revoking = nil } }), titleVisibility: .visible) {
-                Button("Revoke the old device", role: .destructive) { if let revoking { Task { await run(revoking, "revoke") } } }
-                Button("Cancel", role: .cancel) { revoking = nil }
-            } message: {
-                let text = String(localized: "The old device stops working for this account, and anything only on it is lost.")
-                let left = revoking?.leftBehind ?? []
-                Text(left.isEmpty ? text : text + "\n\n" + String(localized: "Left behind") + ": " + left.joined(separator: ", "))
-            }
     }
 
     /// Each step is a row, and the actions of a step ready here are rows of their own below it.
@@ -202,6 +182,10 @@ struct SuccessionsView: View {
                     .font(.footnote).foregroundStyle(.green)
             } else if task.cancelledAt == nil {
                 Button("Stop handover", role: .destructive) { stopping = task }.disabled(working)
+                    .confirmationDialog("Stop handover", isPresented: $stopping.holds(\.id, task.id), titleVisibility: .visible) {
+                        Button("Stop handover", role: .destructive) { Task { await cancel(task) } }
+                        Button("Cancel", role: .cancel) { stopping = nil }
+                    } message: { Text("Steps already taken stay. To undo the new device's enrollment, revoke it.") }
             }
         } header: {
             VStack(alignment: .leading, spacing: 2) {
@@ -243,22 +227,40 @@ struct SuccessionsView: View {
                     Button("Import from copy") { Task { await importCopy(copy, into: task) } }.disabled(working)
                 }
             }
-            Button("Leave behind") { leaving = Leaving(task: task, step: step, items: ["library"]) }.disabled(working)
+            leaveBehind(Leaving(task: task, step: step, items: ["library"]))
         case "native_addresses":
             Button("Check addresses") { Task { await run(task, step) } }.disabled(working)
             ForEach(found[task.id] ?? []) { address in
                 Text(verbatim: "\(address.wallet) #\(address.from)").font(.footnote.monospaced())
             }
-            Button("Leave behind") {
-                leaving = Leaving(task: task, step: step, items: (found[task.id] ?? []).map { "\($0.wallet) #\($0.from)" })
-            }.disabled(working)
+            leaveBehind(Leaving(task: task, step: step, items: (found[task.id] ?? []).map { "\($0.wallet) #\($0.from)" }))
         case "revoke":
             Button("Revoke the old device", role: .destructive) { revoking = task }.disabled(working)
+                .confirmationDialog("Revoke the old device", isPresented: $revoking.holds(\.id, task.id), titleVisibility: .visible) {
+                    Button("Revoke the old device", role: .destructive) { Task { await run(task, "revoke") } }
+                    Button("Cancel", role: .cancel) { revoking = nil }
+                } message: {
+                    let text = String(localized: "The old device stops working for this account, and anything only on it is lost.")
+                    let left = task.leftBehind
+                    Text(left.isEmpty ? text : text + "\n\n" + String(localized: "Left behind") + ": " + left.joined(separator: ", "))
+                }
         default:
             Button(LocalizedStringKey(step == "authorize" ? "Approve" : step == "cosigners" && task.side == "successor" ? "Confirm it is done" : "Run")) {
                 Task { await run(task, step) }
             }.disabled(working)
         }
+    }
+
+    private func leaveBehind(_ choice: Leaving) -> some View {
+        Button("Leave behind") { leaving = choice }.disabled(working)
+            .confirmationDialog("Leave this step behind?", isPresented: $leaving.holds(\.id, choice.id), titleVisibility: .visible) {
+                Button("Leave behind", role: .destructive) { Task { await skip(choice) } }
+                Button("Cancel", role: .cancel) { leaving = nil }
+            } message: {
+                Text(LocalizedStringKey(choice.step == "content"
+                    ? "The file library stays only on the old device. Whatever was never synced or backed up there is lost once it is revoked."
+                    : "These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough."))
+            }
     }
 
     private func load() async {

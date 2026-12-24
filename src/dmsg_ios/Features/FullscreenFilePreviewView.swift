@@ -53,7 +53,9 @@ struct FullscreenFilePreviewView: View {
     @State private var showingDetails = false
     @State private var nearbyFile: FileSheetTarget?
     @State private var linkingFile: FileSheetTarget?
-    @State private var confirmShare = false
+    /// Sharing asks on the control used: the actions menu, or the card shown when a file has no preview.
+    private enum ShareControl { case menu, card }
+    @State private var confirmShare: ShareControl?
     @State private var shareTask: Task<Void, Never>?
     @State private var shareFile: ShareCopy?
     /// The copy to remove once the share sheet closes; SwiftUI clears `shareFile` before `onDismiss`.
@@ -154,14 +156,6 @@ struct FullscreenFilePreviewView: View {
             }
             .sheet(item: $linkingFile) { target in
                 NavigationStack { FileLinkComposer(target: FileLinkTarget(file: target.file, remote: !target.file.canOpen)) }
-            }
-            .confirmationDialog(String(localized: "Share to another app"), isPresented: $confirmShare, titleVisibility: .visible) {
-                Button(String(localized: "Share to another app")) {
-                    shareTask?.cancel()
-                    shareTask = Task { await prepareShareCopy() }
-                }
-            } message: {
-                Text("Shared copies leave dMsg's protection and cannot be recalled.")
             }
             .toolbar(.hidden, for: .navigationBar)
         }
@@ -386,7 +380,7 @@ struct FullscreenFilePreviewView: View {
 
                 if canShareCurrent {
                     Button(String(localized: "Share to another app"), systemImage: "square.and.arrow.up") {
-                        confirmShare = true
+                        confirmShare = .menu
                     }
                 }
             } label: {
@@ -398,6 +392,27 @@ struct FullscreenFilePreviewView: View {
             }
             .accessibilityLabel(String(localized: "Actions"))
             .accessibilityIdentifier("preview.actions")
+            .modifier(shareQuestion(.menu))
+        }
+    }
+
+    private func shareQuestion(_ control: ShareControl) -> ShareQuestion {
+        ShareQuestion(isPresented: $confirmShare.holds(\.self, control)) {
+            shareTask?.cancel()
+            shareTask = Task { await prepareShareCopy() }
+        }
+    }
+
+    private struct ShareQuestion: ViewModifier {
+        @Binding var isPresented: Bool
+        let share: () -> Void
+
+        func body(content: Content) -> some View {
+            content.confirmationDialog(String(localized: "Share to another app"), isPresented: $isPresented, titleVisibility: .visible) {
+                Button(String(localized: "Share to another app"), action: share)
+            } message: {
+                Text("Shared copies leave dMsg's protection and cannot be recalled.")
+            }
         }
     }
 
@@ -538,12 +553,13 @@ struct FullscreenFilePreviewView: View {
                 } else if let file = item.libraryFile {
                     if canShareCurrent {
                         Button {
-                            confirmShare = true
+                            confirmShare = .card
                         } label: {
                             Label(String(localized: "Share to another app"), systemImage: "square.and.arrow.up")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
+                        .modifier(shareQuestion(.card))
                     }
                     Button {
                         detailFile = file

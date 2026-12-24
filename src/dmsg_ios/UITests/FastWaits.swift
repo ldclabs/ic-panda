@@ -25,6 +25,19 @@ extension XCUIApplication {
         }
     }
 
+    /// Answers the open question, or dismisses it. As a popover it stands beside the control that asked.
+    func answer(_ choice: String?, beside control: CGRect) {
+        let popover = popovers.firstMatch
+        guard popover.waitForExistence(timeout: 2) else {
+            buttons[choice ?? "Cancel"].firstMatch.tap()
+            return
+        }
+        let gap = max(popover.frame.minY - control.maxY, control.minY - popover.frame.maxY)
+        XCTAssertLessThan(gap, 44, "The question belongs to the control that asked it")
+        if let choice { popover.buttons[choice].firstMatch.tap() }
+        else { coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5)).tap() }
+    }
+
     /// Comes back from the Home Screen. For a moment the system keeps a redacted copy
     /// of the screen beside the real one, so `query` has two matches until it goes.
     func returnToForeground(showing query: XCUIElementQuery) {

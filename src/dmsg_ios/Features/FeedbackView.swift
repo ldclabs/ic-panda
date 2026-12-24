@@ -77,14 +77,14 @@ struct FeedbackView: View {
                     if form.record?.state == "sent" {
                         SettingsAction("New feedback", prominent: true) { Task { await form.clear(model) } }.accessibilityIdentifier("feedback.new")
                     } else if form.record?.state == "expired" {
-                        SettingsAction("New feedback", prominent: true) { discarding = true }.disabled(form.busy).accessibilityIdentifier("feedback.new")
+                        discardAction("New feedback", prominent: true).disabled(form.busy).accessibilityIdentifier("feedback.new")
                     } else {
                         SettingsAction(form.record?.state == "pending" ? "Retry" : "Send", prominent: true, working: form.busy) { writing = false; form.send(model) }
                             .disabled(importing || !form.valid).accessibilityIdentifier("feedback.send")
                         if form.record?.state == "pending", form.record?.editable == true {
                             SettingsAction("Edit draft") { Task { await form.edit(model) } }.disabled(form.busy)
                         }
-                        if form.editable { SettingsAction("Discard", role: .destructive) { discarding = true }.disabled(form.busy || importing) }
+                        if form.editable { discardAction("Discard", role: .destructive).disabled(form.busy || importing) }
                     }
                 }
             }
@@ -99,6 +99,11 @@ struct FeedbackView: View {
                 if case .success(let url) = result { Task { await importFiles([url]) } }
                 else if case .failure(let error) = result { importFailure = model.fileFailureMessage(error) }
             }
+    }
+
+    /// An expired report offers a new one, a draft offers to discard it; only one of them shows at a time.
+    private func discardAction(_ title: LocalizedStringKey, role: ButtonRole? = nil, prominent: Bool = false) -> some View {
+        SettingsAction(title, role: role, prominent: prominent) { discarding = true }
             .confirmationDialog(
                 form.record?.state == "expired" ? String(localized: "Clear unconfirmed report?") : String(localized: "Discard feedback draft?"),
                 isPresented: $discarding,

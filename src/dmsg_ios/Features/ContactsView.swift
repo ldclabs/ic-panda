@@ -573,6 +573,14 @@ struct ContactsView: View {
         }
     }
 
+    private func unblock(_ account: String) async {
+        guard let engine = model.mailContactsEngine else { return }
+        do {
+            _ = try await engine.contactBlockAccount(accountId: account, blocked: false)
+            model.noteContactsChanged()
+        } catch { model.report(error) }
+    }
+
     private func removeExternalBlock(_ rule: String) async {
         guard let engine = model.mailContactsEngine else { return }
         do {

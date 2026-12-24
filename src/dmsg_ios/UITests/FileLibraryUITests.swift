@@ -248,6 +248,24 @@ final class FileLibraryUITests: FileLibraryTestCase {
         XCTAssertTrue(app.buttons["file.item.fixture-local"].waitForNonExistence(timeout: 5))
     }
 
+    func testMovingToTrashFromARowAsksOnThatRow() {
+        let app = launch()
+        let file = app.buttons["file.item.fixture-local"], folder = app.buttons["folder.item.fixture-folder"]
+        XCTAssertTrue(file.waitForExistence(timeout: 5))
+        let row = file.frame
+        file.swipeLeft()
+        app.buttons["Move to Trash"].firstMatch.tap()
+        capture(app, "Swiped file asks on its row")
+        app.answer(nil, beside: row)
+        XCTAssertTrue(file.exists)
+        let place = folder.frame
+        folder.press(forDuration: 1)
+        app.buttons["Move to Trash"].firstMatch.tap()
+        app.answer("Move to Trash", beside: place)
+        XCTAssertTrue(folder.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(file.exists)
+    }
+
     func testAccessibilityAndLargeText() throws {
         let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         capture(app, "Files maximum Dynamic Type header")
@@ -310,8 +328,9 @@ final class FileManagementUITests: FileLibraryTestCase {
     func testRemoveLocalCopyKeepsRestorableRecord() {
         let app = launch()
         tap(app.buttons["file.item.fixture-local"], in: app)
-        tap(app.buttons["file.evict"], in: app)
-        app.sheets.buttons["Remove local copy"].tap()
+        let evict = app.buttons["file.evict"]
+        tap(evict, in: app)
+        app.answer("Remove local copy", beside: evict.frame)
         XCTAssertTrue(app.buttons["file.restore"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Preview file"].isEnabled)
         XCTAssertTrue(app.staticTexts["Local image.png"].exists)
@@ -358,8 +377,9 @@ final class FileManagementUITests: FileLibraryTestCase {
         let app = launch()
         app.buttons["files.add"].tap(); app.buttons["New folder"].tap()
         let field = app.textFields["files.name"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5)); field.tap(); field.typeText("Audit folder")
-        app.buttons["files.name.save"].tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5)); field.tap()
+        // The keyboard submits: the sheet still rises while it comes in, so a tap on Create can miss.
+        field.typeText("Audit folder\n")
         XCTAssertTrue(field.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Audit folder")).firstMatch.waitForExistence(timeout: 5))
         tap(app.buttons["folder.item.fixture-folder"], in: app)
@@ -368,8 +388,9 @@ final class FileManagementUITests: FileLibraryTestCase {
         XCTAssertTrue(app.buttons["file.item.fixture-local"].waitForExistence(timeout: 5))
         app.buttons["files.tools"].tap(); app.buttons["Select files"].tap()
         tap(app.buttons["file.item.fixture-local"], in: app)
+        let actions = app.buttons["files.selection.actions"].frame
         app.buttons["files.selection.actions"].tap(); app.buttons["Move to Trash"].tap()
-        app.sheets.buttons["Move to Trash"].tap()
+        app.answer("Move to Trash", beside: actions)
         // A clean run reports briefly instead of opening a results page.
         XCTAssertTrue(app.descendants(matching: .any)["workspace.notice"].waitForExistence(timeout: 5))
         app.buttons["files.tools"].tap(); app.buttons["Trash"].tap()

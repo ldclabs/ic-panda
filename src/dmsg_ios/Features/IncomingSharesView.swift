@@ -79,6 +79,12 @@ struct IncomingSharesView: View {
                         if available {
                             Button("Import into this account", systemImage: "square.and.arrow.down") { importing = batch }
                                 .accessibilityIdentifier("incoming.import.\(batch.id)")
+                                .confirmationDialog("Import into this account", isPresented: $importing.holds(\.id, batch.id), titleVisibility: .visible) {
+                                    Button("Import") { Task { await receive(batch) } }
+                                } message: {
+                                    let destinations = batch.files.map { folderName($0.folder ?? folder) }
+                                    Text(verbatim: (batch.files.map(\.name) + [model.session?.account].compactMap { $0 } + Set(destinations).sorted()).joined(separator: "\n"))
+                                }
                             Button("Share nearby", systemImage: "dot.radiowaves.left.and.right") { nearby = batch }
                                 .accessibilityIdentifier("incoming.nearby.\(batch.id)")
                         } else if batch.files.contains(where: { $0.sha256.isEmpty }) {
@@ -89,6 +95,13 @@ struct IncomingSharesView: View {
                         Button(role: .destructive) { discarding = batch } label: {
                             Label("Discard staged copy", systemImage: "trash").foregroundStyle(.red)
                         }.accessibilityIdentifier("incoming.discard.\(batch.id)")
+                            .confirmationDialog("Discard staged copy", isPresented: $discarding.holds(\.id, batch.id), titleVisibility: .visible) {
+                                Button("Discard", role: .destructive) { Task {
+                                    do { let storage = try IncomingShares(); for entry in batch.files { try storage.remove(entry) }; await load(); await model.loadFileSummary() } catch { model.reportFileError(error) }
+                                } }
+                            } message: {
+                                Text(verbatim: batch.files.map(\.name).joined(separator: "\n"))
+                            }
                     }.disabled(working)
                 }
             }
@@ -122,21 +135,6 @@ struct IncomingSharesView: View {
             }
             .sheet(item: $nearby, onDismiss: { Task { await load() } }) { batch in NavigationStack { NearbySendFilesSheet(staged: batch.files) } }
             .onChange(of: model.concealed) { _, concealed in if concealed { preview = nil } }
-            .confirmationDialog("Import into this account", isPresented: Binding(get: { importing != nil }, set: { if !$0 { importing = nil } }),
-                                titleVisibility: .visible, presenting: importing) { batch in
-                Button("Import") { Task { await receive(batch) } }
-            } message: { batch in
-                let destinations = batch.files.map { folderName($0.folder ?? folder) }
-                Text(verbatim: (batch.files.map(\.name) + [model.session?.account].compactMap { $0 } + Set(destinations).sorted()).joined(separator: "\n"))
-            }
-            .confirmationDialog("Discard staged copy", isPresented: Binding(get: { discarding != nil }, set: { if !$0 { discarding = nil } }),
-                                titleVisibility: .visible, presenting: discarding) { batch in
-                Button("Discard", role: .destructive) { Task {
-                    do { let storage = try IncomingShares(); for entry in batch.files { try storage.remove(entry) }; await load(); await model.loadFileSummary() } catch { model.reportFileError(error) }
-                } }
-            } message: { batch in
-                Text(verbatim: batch.files.map(\.name).joined(separator: "\n"))
-            }
     }
 
     private func load() async {

@@ -95,6 +95,12 @@ struct HardwareSecurityView: View {
                 } else {
                     Section {
                         Toggle("Require this device to unlock", isOn: Binding(get: { status.deviceBound }, set: { bindingChange = $0 })).disabled(busy || !status.available)
+                            .confirmationDialog(LocalizedStringKey(bindingChange == true ? "Bind this workspace to this iPhone?" : "Remove device binding?"),
+                                isPresented: Binding(get: { bindingChange != nil }, set: { if !$0 { bindingChange = nil } })) {
+                                Button(LocalizedStringKey(bindingChange == true ? "Bind workspace" : "Remove device binding"), role: bindingChange == true ? nil : .destructive) {
+                                    if let enabled = bindingChange { Task { await bindWorkspace(enabled) } }
+                                }
+                            } message: { Text("This changes local unlock protection. System authentication may be required. No account recovery or other device is changed.") }
                         LocalOnlyWarning(value: local)
                         if status.deviceBound {
                             LabeledContent("Unlock policy", value: status.boundBiometryOnly == true ? String(localized: "Biometrics only") : String(localized: "System authentication"))
@@ -162,12 +168,6 @@ struct HardwareSecurityView: View {
             .task { scope = model.viewGeneration; await load(force: false) }
             .onDisappear { if dirty { model.keepFormDraft("hardware", value: Draft(policy: policy, biometry: biometryOnly), generation: scope) } }.refreshable { await load() }
             .approvalDestination($request, receipts: receipts, model: model)
-            .confirmationDialog(LocalizedStringKey(bindingChange == true ? "Bind this workspace to this iPhone?" : "Remove device binding?"),
-                isPresented: Binding(get: { bindingChange != nil }, set: { if !$0 { bindingChange = nil } })) {
-                Button(LocalizedStringKey(bindingChange == true ? "Bind workspace" : "Remove device binding"), role: bindingChange == true ? nil : .destructive) {
-                    if let enabled = bindingChange { Task { await bindWorkspace(enabled) } }
-                }
-            } message: { Text("This changes local unlock protection. System authentication may be required. No account recovery or other device is changed.") }
     }
 
     private func purposeToggle(_ title: LocalizedStringKey, purpose: String) -> some View {

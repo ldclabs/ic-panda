@@ -472,9 +472,9 @@ import XCTest
         XCTAssertTrue(app.staticTexts["Waiting period ends"].exists)
         capture(app, "Pending recovery and cancellation belong to account recovery")
         tap("recovery.policy", in: app)
-        let toggle = app.switches["On-chain recovery"]
+        let toggle = app.switches["Allow delayed login takeover"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5)); XCTAssertFalse(toggle.isEnabled)
-        XCTAssertFalse(app.buttons["recovery.cancel"].exists)
+        XCTAssertTrue(app.buttons["recovery.cancel"].waitForNonExistence(timeout: 5))
         capture(app, "Member recovery policy remains read-only")
     }
 
@@ -488,6 +488,12 @@ import XCTest
         XCTAssertFalse(app.buttons["recovery.cancel"].exists)
         XCTAssertTrue(app.staticTexts["Expired"].exists)
         capture(app, "Expired recovery can be requested again")
+        // The page redraws each second; the question stays beside its button.
+        tap("recovery.request", in: app)
+        XCTAssertTrue(app.buttons["Request recovery"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Request recovery"].waitForNonExistence(timeout: 2.5))
+        app.answer(nil, beside: app.buttons["recovery.request"].frame)
+        XCTAssertTrue(app.buttons["Request recovery"].waitForNonExistence(timeout: 5))
     }
 
     func testGlobalNotificationSettingsAreReadableBeforeLogin() {
