@@ -321,7 +321,21 @@ impl Host {
         generation: u64,
         work: impl for<'a> FnOnce(&'a mut Client) -> Work<'a, T> + Send + 'static,
     ) -> Result<T> {
-        // The work may sign for the account.
+        self.run_holding(generation, (), work).await
+    }
+
+    /// [`Self::run_at`] for work that may sign for the account with the
+    /// device's approval sequence: after the changes the device makes by
+    /// itself, and ahead of the next ones.
+    ///
+    /// # Errors
+    /// As [`Self::run_at`], or `PolicyStale`, with nothing done, while one of
+    /// those changes takes too long.
+    pub async fn run_signing<T: Send + 'static>(
+        &self,
+        generation: u64,
+        work: impl for<'a> FnOnce(&'a mut Client) -> Work<'a, T> + Send + 'static,
+    ) -> Result<T> {
         let signing = self
             .while_current(generation, self.enrollment.signing())
             .await?;
@@ -398,6 +412,43 @@ mod tests {
             host.run(|c| Box::pin(async { Ok(c.keys().is_err()) }))
                 .await
                 .unwrap()
+        );
+        host.close();
+        host.closed().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn only_signing_work_waits_for_the_devices_own_changes() {
+        use futures_util::poll;
+        let dir = TempDir::new();
+        let client = crate::testing::unlocked(&dir.0, false, None);
+        let host = Host::start(client, &tokio::runtime::Handle::current());
+        let alone = host.enrollment().alone().await.unwrap();
+        let state = host.run(|c| Box::pin(async { Ok(c.session_state().state) }));
+        assert_eq!(
+            tokio::time::timeout(Duration::from_secs(5), state)
+                .await
+                .unwrap()
+                .unwrap(),
+            "unlocked"
+        );
+        let mut signing =
+            Box::pin(host.run_signing(host.generation(), |_| Box::pin(async { Ok(()) })));
+        assert!(poll!(&mut signing).is_pending());
+        drop(alone);
+        signing.await.unwrap();
+
+        // A lock does not leave a signer waiting.
+        let _alone = host.enrollment().alone().await.unwrap();
+        let mut signing =
+            Box::pin(host.run_signing(host.generation(), |_| Box::pin(async { Ok(()) })));
+        assert!(poll!(&mut signing).is_pending());
+        host.lock();
+        assert_eq!(
+            tokio::time::timeout(Duration::from_secs(5), signing)
+                .await
+                .unwrap(),
+            Err(Error::Locked)
         );
         host.close();
         host.closed().await.unwrap();

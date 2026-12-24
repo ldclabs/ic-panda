@@ -141,19 +141,28 @@ jobs:
       # Enable `testing` so pqmail_cleanroom_interop runs and the compiled dmsg_client
       # library matches dmsg_cli and dmsg_mobile dev-dependencies.
       # The two-device daemon test (tests/dmsg_integration/tests/desktop.rs) needs the private relay.
+      # These steps override the macOS-only compact-unwind opt-level=1 on Linux ELF to cut
+      # compile RAM and time, all alike so that they share one dmsg_client.
       - name: Test dmsg_client
         env:
           PQMAIL_BIN: ${{ github.workspace }}/target/debug/pqmail
-        run: cargo test -p dmsg_client --features testing
-      # Override macOS-only compact-unwind opt-level=1 on Linux ELF to cut compile RAM and time.
+        run: >
+          cargo test -p dmsg_client --features testing
+          --config 'profile.test.package.dmsg_client.opt-level=0'
       # Unoptimized async RPC futures exceed libtest's 2 MiB default thread stack at opt-level=0.
       - name: Test dmsg_cli
         env:
           RUST_MIN_STACK: "16777216"
-        run: cargo test -p dmsg_cli --config 'profile.test.package.dmsg_cli.opt-level=0'
+        run: >
+          cargo test -p dmsg_cli
+          --config 'profile.test.package.dmsg_client.opt-level=0'
+          --config 'profile.test.package.dmsg_cli.opt-level=0'
       # `--lib` runs all dmsg_mobile unit tests without archiving staticlib or linking cdylib.
       - name: Test dmsg_mobile
-        run: cargo test -p dmsg_mobile --lib
+        run: >
+          cargo test -p dmsg_mobile --lib
+          --config 'profile.test.package.dmsg_client.opt-level=0'
+          --config 'profile.test.package.dmsg_mobile.opt-level=0'
   # The PocketIC suites take most of the run, so each runner takes a third of them.
   dmsg:
     runs-on: ubuntu-latest

@@ -351,7 +351,10 @@ impl MobileEngine {
             self.finish_setup_login_unlock(generation, prepared, &retries)
                 .await?;
             let (account, _) = retries
-                .run(|| transition.run(|c| Box::pin(async { c.finish_initialize_account().await })))
+                .run(|| {
+                    transition
+                        .run_signing(|c| Box::pin(async { c.finish_initialize_account().await }))
+                })
                 .await?;
             Ok::<_, MobileError>((pending, account))
         }

@@ -181,7 +181,7 @@ impl MobileEngine {
         ensure(fresh["digest"] == digest, Error::VersionConflict)?;
         // Erase editable public profile data while this account can still
         // publish. Public cryptographic identifiers/history are retained.
-        self.object(|c| {
+        self.object_signing(|c| {
             Box::pin(async {
                 let mut document = dmsg_client::principal::editable(&c.cooperative_hold()).await?;
                 if document.name.is_some()

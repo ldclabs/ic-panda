@@ -61,34 +61,13 @@ impl Daemon {
 
     /// Run `work` holding the client throughout, its network waits
     /// included: for what does not wait without it yet. Every other request
-    /// waits meanwhile.
-    pub(crate) async fn under_lock<T>(
-        &self,
-        work: impl AsyncFnOnce(&mut Client) -> Result<T>,
-    ) -> Result<T> {
-        // The work may sign for the account.
-        let _signing = self.enrollment().signing().await?;
-        self.holding_client(work).await
-    }
-
-    /// [`Self::under_lock`] for a change of the account the device makes by
-    /// itself, so that nothing else signs meanwhile. `None` while something
-    /// does; the next sync tries again.
-    pub(crate) async fn under_lock_alone<T>(
-        &self,
-        work: impl AsyncFnOnce(&mut Client) -> Result<T>,
-    ) -> Result<Option<T>> {
-        let Some(_alone) = self.enrollment().alone().await else {
-            return Ok(None);
-        };
-        self.holding_client(work).await.map(Some)
-    }
-
+    /// waits meanwhile. Work that may sign with the device's approval
+    /// sequence goes through [`Self::under_lock_signing`].
     #[expect(
         clippy::await_holding_invalid_type,
         reason = "the one way to wait on the network holding the client"
     )]
-    async fn holding_client<T>(
+    pub(crate) async fn under_lock<T>(
         &self,
         work: impl AsyncFnOnce(&mut Client) -> Result<T>,
     ) -> Result<T> {
@@ -104,6 +83,31 @@ impl Daemon {
             self.emit("session/changed", serde_json::json!({"state":state}));
         }
         result
+    }
+
+    /// [`Self::under_lock`] for work that may sign for the account with the
+    /// device's approval sequence: after the changes the device makes by
+    /// itself, and ahead of the next ones. `PolicyStale`, with nothing done,
+    /// while one of them takes too long.
+    pub(crate) async fn under_lock_signing<T>(
+        &self,
+        work: impl AsyncFnOnce(&mut Client) -> Result<T>,
+    ) -> Result<T> {
+        let _signing = self.enrollment().signing().await?;
+        self.under_lock(work).await
+    }
+
+    /// [`Self::under_lock`] for a change of the account the device makes by
+    /// itself, so that nothing else signs meanwhile. `None` while something
+    /// does; the next sync tries again.
+    pub(crate) async fn under_lock_alone<T>(
+        &self,
+        work: impl AsyncFnOnce(&mut Client) -> Result<T>,
+    ) -> Result<Option<T>> {
+        let Some(_alone) = self.enrollment().alone().await else {
+            return Ok(None);
+        };
+        self.under_lock(work).await.map(Some)
     }
 
     /// Wait for the right to run one operation on `resource`.

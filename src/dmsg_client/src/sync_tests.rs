@@ -1508,18 +1508,44 @@ fn incremental_sync_wire_vectors_match() {
 }
 
 #[test]
-fn a_hint_catch_up_skipped_while_locked_does_not_block_the_resident_pass() {
-    let mut schedule = Schedule::new(0);
-    let connected = |now| Moment {
+fn what_waits_for_the_unlock_does_not_block_the_resident_pass() {
+    // The daemon cannot run Due::Now while locked, so it never calls started.
+    let at = |now, local_change| Moment {
         now,
-        hinted: true,
+        local_change,
         interval: dmsg_types::MINUTE,
         ..Moment::default()
     };
-    assert_eq!(schedule.due(&connected(1_000)), Due::No);
-    // The daemon cannot run Due::Now while locked, so it never calls started.
-    assert_eq!(schedule.due(&connected(7_000)), Due::Now);
-    assert_eq!(schedule.due(&connected(HINTED_SYNC_MS)), Due::Periodic);
+    let mut catch_up = Schedule::new(0);
+    let connected = |now| Moment {
+        hinted: true,
+        ..at(now, 0)
+    };
+    assert_eq!(catch_up.due(&connected(1_000)), Due::No);
+    assert_eq!(catch_up.due(&connected(7_000)), Due::Now);
+    assert_eq!(catch_up.due(&connected(HINTED_SYNC_MS)), Due::Periodic);
+
+    let mut edited = Schedule::new(0);
+    assert_eq!(edited.due(&at(1_000, 7)), Due::No);
+    assert_eq!(edited.due(&at(2_000, 7)), Due::Now);
+    assert_eq!(edited.due(&at(dmsg_types::MINUTE, 7)), Due::Periodic);
+
+    let failure = LastSync {
+        at: 1_000,
+        error: Some("UNAVAILABLE".into()),
+        retry_at: Some(5_000),
+        ..LastSync::default()
+    };
+    let failed = |now| Moment {
+        last: Some(&failure),
+        ..at(now, 0)
+    };
+    let mut retried = Schedule::new(0);
+    assert_eq!(retried.due(&failed(5_000)), Due::Now);
+    assert_eq!(
+        retried.due(&failed(1_000 + dmsg_types::MINUTE)),
+        Due::Periodic
+    );
 }
 
 #[test]

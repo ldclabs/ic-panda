@@ -1225,7 +1225,7 @@ impl Daemon {
             }
         }
         let decision = self
-            .under_lock(async |client| {
+            .under_lock_signing(async |client| {
                 client
                     .approval_decide_with(id, digest, approve, via, confirmed, authorized)
                     .await
@@ -1286,7 +1286,7 @@ impl Daemon {
         // exclusive mutation runner; normal mailbox, wallet and display reads
         // above release the client at every network wait.
         let others = self
-            .under_lock(async |client| client.approvals_reconcile_others().await)
+            .under_lock_signing(async |client| client.approvals_reconcile_others().await)
             .await?;
         Ok(attested + wallets + connections + others)
     }
@@ -2149,7 +2149,7 @@ impl Daemon {
                 // The account's mutation journal and approval sequence must settle
                 // together; use the existing serialized account-mutation path.
                 let info = self
-                    .under_lock(async |client| client.publish_document(&document).await)
+                    .under_lock_signing(async |client| client.publish_document(&document).await)
                     .await?;
                 if info.state.version == info.published_version {
                     self.emit("profile/changed", Value::Null);
@@ -2163,7 +2163,7 @@ impl Daemon {
                 let _turn = self.turn("profile").await;
                 // Settles the same account mutation journal before republishing.
                 let info = self
-                    .under_lock(async |client| client.retry_document().await)
+                    .under_lock_signing(async |client| client.retry_document().await)
                     .await?;
                 if info.state.version == info.published_version {
                     self.emit("profile/changed", Value::Null);
@@ -3436,6 +3436,38 @@ mod tests {
             .unwrap();
         assert_eq!(origin.status(), StatusCode::UNAUTHORIZED);
         server.abort();
+    }
+
+    #[tokio::test]
+    async fn only_signing_requests_wait_for_the_devices_own_changes() {
+        let dir = dmsg_client::testing::TempDir::new();
+        let home = Home {
+            dir: dir.0.join("home"),
+        };
+        let client = dmsg_client::testing::unlocked(&dir.0.join("workspace"), false, None);
+        let daemon = Daemon::new(
+            "owner-token".into(),
+            0,
+            home.settings().unwrap(),
+            client,
+            dmsg_agent::Runtime::new(&dmsg_agent::Options::default()).unwrap(),
+            crate::mcp_events::McpEvents::new(&[]).unwrap(),
+        );
+        let wait = Duration::from_secs(5);
+        let alone = daemon.enrollment().alone().await.unwrap();
+        let state = daemon.under_lock(async |client| Ok(client.session_state().state));
+        assert_eq!(
+            tokio::time::timeout(wait, state).await.unwrap().unwrap(),
+            "unlocked"
+        );
+        let mut signing = Box::pin(daemon.under_lock_signing(async |_| Ok(())));
+        assert!(
+            tokio::time::timeout(Duration::from_millis(50), &mut signing)
+                .await
+                .is_err()
+        );
+        drop(alone);
+        tokio::time::timeout(wait, signing).await.unwrap().unwrap();
     }
 
     #[tokio::test]

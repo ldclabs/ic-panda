@@ -254,6 +254,24 @@ impl MobileEngine {
         Ok(ObjectSnapshot { generation, json })
     }
 
+    /// [`Self::object`] for work that may sign for the account, as
+    /// [`ScopedHost::run_signing`].
+    async fn object_signing<T: serde::Serialize + Send + 'static>(
+        &self,
+        work: impl for<'a> FnOnce(&'a mut Client) -> dmsg_client::host::Work<'a, T> + Send + 'static,
+    ) -> Result<ObjectSnapshot> {
+        let generation = self.host.generation();
+        let json = self
+            .host
+            .run_signing(move |c| {
+                Box::pin(async move {
+                    serde_json::to_string(&work(c).await?).map_err(|_| Error::IntegrityFailed)
+                })
+            })
+            .await?;
+        Ok(ObjectSnapshot { generation, json })
+    }
+
     /// Run a synchronous client step and serialize its snapshot without boxing an async future.
     async fn object_sync<T: serde::Serialize + Send + 'static>(
         &self,
@@ -937,7 +955,9 @@ impl MobileEngine {
         self.finish_setup_login_unlock(generation, prepared, &retries)
             .await?;
         retries
-            .run(|| transition.run(|c| Box::pin(async { c.finish_initialize_account().await })))
+            .run(|| {
+                transition.run_signing(|c| Box::pin(async { c.finish_initialize_account().await }))
+            })
             .await?;
         transition.finish()?;
         self.session_state().await
@@ -1273,7 +1293,7 @@ impl MobileEngine {
                     .await?;
                 // Account/root mutations and payment journals retain their exclusive
                 // runner. Ordinary background reads never enter that runner.
-                self.object(move |c| {
+                self.object_signing(move |c| {
                     Box::pin(async move { Ok(shared + c.approvals_reconcile_legacy().await?) })
                 })
                 .await
@@ -2238,7 +2258,7 @@ impl MobileEngine {
             .await?;
         let text = |value: String| Some(value.trim().to_string()).filter(|v| !v.is_empty());
         let (name, description) = (text(name), text(description));
-        self.object(move |c| {
+        self.object_signing(move |c| {
             Box::pin(async move {
                 let mut document = dmsg_client::principal::editable(&c.cooperative_hold()).await?;
                 ensure(
@@ -2283,7 +2303,7 @@ impl MobileEngine {
     pub async fn retry_profile_publication(&self) -> Result<ObjectSnapshot> {
         self.held(|h| Box::pin(async { h.ensure_login().await }))
             .await?;
-        self.object(|c| {
+        self.object_signing(|c| {
             Box::pin(async {
                 let info = c.retry_document().await?;
                 Ok(serde_json::json!({"updated_at": info.state.updated_at,
@@ -2503,7 +2523,7 @@ impl MobileEngine {
     pub async fn upgrade_pq_root_if_ready(&self) -> Result<ObjectSnapshot> {
         self.held(|h| Box::pin(async { h.ensure_login().await }))
             .await?;
-        self.object(|c| {
+        self.object_signing(|c| {
             Box::pin(async move {
                 let generation = c.upgrade_pq_root_if_ready().await?;
                 Ok(serde_json::json!({
@@ -2557,7 +2577,7 @@ impl MobileEngine {
             .await?;
         self.finish_login_unlock(generation, prepared).await?;
         transition
-            .run(|c| Box::pin(async { c.recovery_complete().await }))
+            .run_signing(|c| Box::pin(async { c.recovery_complete().await }))
             .await?;
         transition.finish()?;
         self.session_state().await
@@ -2580,7 +2600,9 @@ impl MobileEngine {
             .await?;
         self.finish_login_unlock(generation, prepared).await?;
         transition
-            .run(move |c| Box::pin(async move { c.recovery_complete_with_pq_kit(&kit).await }))
+            .run_signing(move |c| {
+                Box::pin(async move { c.recovery_complete_with_pq_kit(&kit).await })
+            })
             .await?;
         transition.finish()?;
         self.session_state().await
@@ -2596,7 +2618,7 @@ impl MobileEngine {
             .await?;
         self.finish_login_unlock(generation, prepared).await?;
         transition
-            .run(|c| Box::pin(async { c.recovery_reset_content_root().await }))
+            .run_signing(|c| Box::pin(async { c.recovery_reset_content_root().await }))
             .await?;
         transition.finish()?;
         self.session_state().await

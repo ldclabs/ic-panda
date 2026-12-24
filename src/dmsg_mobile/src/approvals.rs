@@ -323,7 +323,7 @@ impl MobileEngine {
             result?;
             let view = self
                 .host
-                .run_at(generation, move |c| {
+                .run_signing(move |c| {
                     Box::pin(async move { c.finish_prepared_account_approval(&followup_id).await })
                 })
                 .await?;
@@ -402,7 +402,7 @@ impl MobileEngine {
         }
         let decision = self
             .host
-            .run_at(generation, move |c| {
+            .run_signing(move |c| {
                 Box::pin(async move {
                     c.approval_decide(&id, &digest, approve, "gui", confirmed)
                         .await

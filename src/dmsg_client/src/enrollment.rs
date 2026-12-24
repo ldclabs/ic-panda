@@ -6,7 +6,8 @@
 //! keys and moves the root to them during its first sync, beside whatever is
 //! approved in those seconds, and an approval that read the account just
 //! before would be refused or lost. So the device's own changes run alone and
-//! what signs waits for them. Approvals still run side by side.
+//! what signs waits for them. Approvals still run side by side, and work that
+//! does not sign, such as an unlock or a local read, never waits here.
 //!
 //! A stalled enrollment lets the person retry the approval after a bounded
 //! wait. A long approval leaves the device's own changes to the next sync.

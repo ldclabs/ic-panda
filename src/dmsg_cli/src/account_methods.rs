@@ -44,7 +44,7 @@ impl Daemon {
         }
         let (account, generation) = retries
             .run(|| {
-                self.under_lock(async |client| {
+                self.under_lock_signing(async |client| {
                     check_session(client)?;
                     client.finish_initialize_account().await
                 })
@@ -426,7 +426,7 @@ impl Daemon {
                 self.hold().ensure_login().await?;
                 // Serialize root rotation with other account mutations.
                 let generation = self
-                    .under_lock(async |client| client.upgrade_pq_root_if_ready().await)
+                    .under_lock_signing(async |client| client.upgrade_pq_root_if_ready().await)
                     .await?;
                 return Ok(json!({
                     "upgraded": generation.is_some(),
@@ -475,7 +475,7 @@ impl Daemon {
                     .await?;
                 self.finish_login_unlock(prepared).await?;
                 return self
-                    .under_lock(async |client| {
+                    .under_lock_signing(async |client| {
                         if client.session_generation() != session {
                             return Err(Error::Locked);
                         }
@@ -500,7 +500,7 @@ impl Daemon {
                     .await?;
                 self.finish_login_unlock(prepared).await?;
                 return self
-                    .under_lock(async |client| {
+                    .under_lock_signing(async |client| {
                         if client.session_generation() != session {
                             return Err(Error::Locked);
                         }

@@ -92,10 +92,20 @@ impl ScopedHost {
         work: impl for<'a> FnOnce(&'a mut Client) -> Work<'a, T> + Send + 'static,
     ) -> Result<T> {
         ensure(stamp == self.stamp, Error::Locked)?;
-        // The work may sign for the account.
+        self.run_holding((), work).await
+    }
+
+    /// [`Self::run`] for work that may sign for the account with the device's
+    /// approval sequence: after the changes the device makes by itself, and
+    /// ahead of the next ones. `PolicyStale`, with nothing done, while one of
+    /// them takes too long.
+    pub async fn run_signing<T: Send + 'static>(
+        &self,
+        work: impl for<'a> FnOnce(&'a mut Client) -> Work<'a, T> + Send + 'static,
+    ) -> Result<T> {
         let signing = self
             .inner
-            .while_current(stamp, self.inner.enrollment().signing())
+            .while_current(self.stamp, self.inner.enrollment().signing())
             .await?;
         self.run_holding(signing, work).await
     }
@@ -188,11 +198,25 @@ impl Transition {
         &self,
         work: impl for<'a> FnOnce(&'a mut Client) -> Work<'a, T> + Send + 'static,
     ) -> Result<T> {
+        self.ensure_active()?;
+        self.inner.run_at(self.generation, work).await
+    }
+
+    /// [`Self::run`] for work that may sign for the account, as
+    /// [`ScopedHost::run_signing`].
+    pub async fn run_signing<T: Send + 'static>(
+        &self,
+        work: impl for<'a> FnOnce(&'a mut Client) -> Work<'a, T> + Send + 'static,
+    ) -> Result<T> {
+        self.ensure_active()?;
+        self.inner.run_signing(self.generation, work).await
+    }
+
+    fn ensure_active(&self) -> Result<()> {
         ensure(
             self.gate.active.load(Ordering::Acquire) == self.token,
             Error::Locked,
-        )?;
-        self.inner.run_at(self.generation, work).await
+        )
     }
 
     /// Fence even the private intermediate generation before releasing the
@@ -360,6 +384,31 @@ mod tests {
                 .unwrap(),
             "unlocked"
         );
+        host.close();
+        host.closed().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn only_signing_work_waits_for_the_devices_own_changes() {
+        use tokio::time::{Duration, timeout};
+        let dir = dmsg_client::testing::TempDir::new();
+        let client = dmsg_client::testing::unlocked(&dir.0, false, None);
+        let host = Host::start(client, &tokio::runtime::Handle::current());
+        let owner = ScopedHost::new(host.clone(), host.generation());
+        let wait = Duration::from_secs(5);
+        let alone = host.enrollment().alone().await.unwrap();
+        timeout(wait, owner.run(|_| Box::pin(async { Ok(()) })))
+            .await
+            .unwrap()
+            .unwrap();
+        let mut signing = Box::pin(owner.run_signing(|_| Box::pin(async { Ok(()) })));
+        assert!(
+            timeout(Duration::from_millis(50), &mut signing)
+                .await
+                .is_err()
+        );
+        drop(alone);
+        timeout(wait, signing).await.unwrap().unwrap();
         host.close();
         host.closed().await.unwrap();
     }

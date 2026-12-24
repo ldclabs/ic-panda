@@ -1405,9 +1405,6 @@ impl Schedule {
                 .hinted_at
                 .map(|connected| connected + HINTS_SETTLE_MS)
                 .is_some_and(|settled| self.passed_at < settled && at.now >= settled);
-        if at.requested || edited || retry {
-            return Due::Now;
-        }
         let wait = if at.interval > 0 && at.hinted {
             at.interval.max(HINTED_SYNC_MS)
         } else {
@@ -1415,11 +1412,11 @@ impl Schedule {
                 .saturating_mul(u64::from(self.idle_rounds.min(IDLE_INTERVALS - 1) + 1))
         };
         let since = self.passed_at.max(at.last.map_or(0, |last| last.at));
+        // First, since a locked resident device runs only these: what waits
+        // for the unlock must not hold them back.
         if wait > 0 && at.now >= since.saturating_add(wait) {
             Due::Periodic
-        } else if unheard {
-            // This catch-up needs an unlocked workspace. If it cannot run,
-            // the resident device must still get its regular periodic pass.
+        } else if at.requested || edited || retry || unheard {
             Due::Now
         } else {
             Due::No
