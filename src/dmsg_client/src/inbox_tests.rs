@@ -460,6 +460,37 @@ async fn cached_inbox_survives_reopen_and_a_refresh_only_reads_new_pages() {
 }
 
 #[tokio::test]
+async fn two_readers_of_the_inbox_both_finish() {
+    let dir = crate::testing::TempDir::new();
+    let mut c = crate::testing::unlocked(&dir.0, false, None);
+    let me = c.account().unwrap().id.to_string();
+    let page = |after: u64, entries: Vec<Json>| {
+        (
+            "GET",
+            format!("/v1/inboxes/{me}?after={after}&limit=20"),
+            json!({"ok":true,"data":{"entries":entries,"next_cursor":1}}),
+        )
+    };
+    // Both ask for the first page before either has stored it.
+    let replies = vec![
+        page(0, vec![aborted(&me, 1)]),
+        page(0, vec![aborted(&me, 1)]),
+        page(1, vec![]),
+        page(1, vec![]),
+    ];
+    let serve = relay_replies(&mut c, replies).await;
+    c.anonymous = Some(crate::ic::Ic::anonymous(&c.config).await.unwrap());
+    {
+        let h = c.hold();
+        let (visible, background) = futures_util::join!(sync_all(&h), sync_all(&h));
+        assert_eq!(visible.unwrap().cursor, 1);
+        assert_eq!(background.unwrap().cursor, 1);
+    }
+    serve.await.unwrap();
+    assert_eq!(c.inbox_cached().unwrap().len(), 1);
+}
+
+#[tokio::test]
 async fn a_locked_inbox_read_does_not_start_network_work() {
     let dir = crate::testing::TempDir::new();
     let mut c = crate::testing::unlocked(&dir.0, false, None);

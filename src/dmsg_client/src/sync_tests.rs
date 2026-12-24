@@ -1556,9 +1556,26 @@ fn the_schedule_waits_for_nothing_an_edit_needs_and_longer_when_nothing_moves() 
         interval: MINUTE,
         ..Moment::default()
     };
-    assert_eq!(hinted.due(&quiet(14 * MINUTE, false)), Due::No);
-    assert_eq!(hinted.due(&quiet(14 * MINUTE, true)), Due::Now);
-    assert_eq!(hinted.due(&quiet(15 * MINUTE, false)), Due::Periodic);
+    assert_eq!(hinted.due(&quiet(MINUTE, false)), Due::No);
+    // The relay may have hinted a change just before this channel connected,
+    // and then none of the next: read once more when it hints again.
+    assert_eq!(hinted.due(&quiet(MINUTE + 5_999, false)), Due::No);
+    assert_eq!(hinted.due(&quiet(MINUTE + 6_000, false)), Due::Now);
+    let read = MINUTE + 6_000;
+    hinted.started(read);
+    assert_eq!(hinted.due(&quiet(read + 14 * MINUTE, false)), Due::No);
+    assert_eq!(hinted.due(&quiet(read + 14 * MINUTE, true)), Due::Now);
+    assert_eq!(hinted.due(&quiet(read + 15 * MINUTE, false)), Due::Periodic);
+    // So does every later connection.
+    let again = read + MINUTE;
+    let down = Moment {
+        hinted: false,
+        ..quiet(again, false)
+    };
+    assert_eq!(hinted.due(&down), Due::Periodic);
+    hinted.started(again);
+    assert_eq!(hinted.due(&quiet(again + 1_000, false)), Due::No);
+    assert_eq!(hinted.due(&quiet(again + 7_000, false)), Due::Now);
 
     // No interval: nothing by itself, a failure's retry and a request aside.
     let mut manual = Schedule::new(0);

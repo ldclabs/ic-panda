@@ -87,6 +87,25 @@ test('bridge reads certified legacy and opt-in recovery policies, rejecting miss
   assert.deepEqual((await reader.account(home, f.accountId)).devices[0].pq_pub, pk)
   assert.equal(getKeysCalls, 1)
 
+  // A device added, then its keys, between the queries: the account is read again.
+  const bundle = { Ok: [{}, [[id, candidDevice], [otherId, otherDevice]]] }
+  const bundles = [{ Ok: [{}, [[id, candidDevice]]] }, bundle, bundle]
+  const heldCommitments = [[[id, commitment]], commitments]
+  Object.assign(user, {
+    get_device_bundle: async () => bundles.shift(),
+    get_device_pq_keys: async () => ({ Ok: { commitments: heldCommitments.shift(), keys } })
+  })
+  assert.equal((await reader.account(home, f.accountId)).devices.length, 2)
+  assert.equal(bundles.length, 0)
+  assert.equal(heldCommitments.length, 0)
+  Object.assign(user, {
+    get_device_bundle: async () => bundle,
+    get_device_pq_keys: async (_account: unknown, ids: Uint8Array[]) => {
+      getKeysCalls += 1
+      return { Ok: { commitments, keys: keys.filter(key => !ids.length || ids.some(value => Buffer.from(value).equals(key.device_id))) } }
+    }
+  })
+
   // Prefer `get_device_pq_commitments` + public relay content-addressed blob fetch,
   // avoiding on-chain `get_device_pq_keys` completely on cache hit.
   let fetchMode: 'ok' | 'miss' | 'tamper' | 'malformed' | 'mixed' | 'oversized' = 'ok'

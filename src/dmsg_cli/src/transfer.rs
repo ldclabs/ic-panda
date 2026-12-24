@@ -116,24 +116,28 @@ impl Transfers {
         h: &H,
         work: impl Future<Output = Result<Report>>,
     ) -> Result<Report> {
-        tokio::pin!(work);
-        let mut tick = tokio::time::interval(TICK);
-        let mut last = None;
-        loop {
-            tokio::select! {
-                result = &mut work => return result,
-                _ = tick.tick() => {
-                    h.with(|_| Ok(())).await?;
-                    let now = self.slot.report(id);
-                    if now != last {
-                        if last.is_some() {
-                            daemon.note_activity();
-                        }
-                        last = now;
-                        daemon.emit("transfer/changed", self.view());
+        let watch = async {
+            let mut tick = tokio::time::interval(TICK);
+            let mut last = None;
+            loop {
+                tick.tick().await;
+                if let Err(error) = h.with(|_| Ok(())).await {
+                    return error;
+                }
+                let now = self.slot.report(id);
+                if now != last {
+                    if last.is_some() {
+                        daemon.note_activity();
                     }
+                    last = now;
+                    daemon.emit("transfer/changed", self.view());
                 }
             }
+        };
+        // Side by side: see [`Hold::with`] on waiting for the client in an arm.
+        tokio::select! {
+            result = work => result,
+            error = watch => Err(error),
         }
     }
 
@@ -346,6 +350,34 @@ mod tests {
         ));
         daemon.transfers.bind(Arc::downgrade(&daemon));
         daemon
+    }
+
+    /// The client goes to whoever asked first. A transfer paused while its
+    /// device is checked used to get it and keep it, and the daemon froze.
+    #[tokio::test]
+    async fn checking_the_device_never_strands_a_transfer_waiting_for_the_client() {
+        let dir = TempDir::new();
+        let daemon = daemon(&dir);
+        let shared = daemon.hold();
+        // Which of the two asks first is random.
+        for _ in 0..32 {
+            let busy = daemon.client().lock().await;
+            let work = async {
+                shared.with(|_| Ok(())).await?;
+                Ok(Report::default())
+            };
+            let transfer = daemon.transfers.drive(&daemon, 0, &shared, work);
+            let release = async {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+                drop(busy);
+            };
+            let (report, ()) = tokio::time::timeout(Duration::from_secs(5), async {
+                tokio::join!(transfer, release)
+            })
+            .await
+            .expect("the client is free again");
+            report.unwrap();
+        }
     }
 
     /// Whether the port takes connections, within a second.

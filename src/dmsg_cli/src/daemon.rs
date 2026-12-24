@@ -676,6 +676,10 @@ async fn background(daemon: Arc<Daemon>) {
                 if report.fetched > 0 {
                     *daemon.last_connect.lock().expect("connect report") = Some(to_json(&report));
                 }
+                // A request put off has waited long enough by the next flush.
+                if !report.deferred.is_empty() {
+                    polled = 0;
+                }
                 if report.queued + report.refused + report.replied > 0 || report.sealed > 0 {
                     daemon.emit("approval/changed", json!({"connect": report}));
                 }

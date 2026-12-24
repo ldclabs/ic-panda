@@ -896,24 +896,21 @@ pub async fn sync<H: Hold>(h: &H, max_pages: usize) -> Result<SyncReport> {
         Error::QuotaExceeded,
     )?;
     let h = operations::Unlocked::new(h).await?;
-    let (me, mut after) = h
-        .with(|c| {
-            Ok((
-                c.account()?.id,
-                c.workspace.store.meta::<u64>(CURSOR)?.unwrap_or(0),
-            ))
-        })
-        .await?;
+    let cursor = |c: &mut Client| Ok(c.workspace.store.meta::<u64>(CURSOR)?.unwrap_or(0));
+    let (me, mut after) = h.with(|c| Ok((c.account()?.id, cursor(c)?))).await?;
     let trust = h.trust().await?;
     let mut changed = std::collections::BTreeSet::new();
     for _ in 0..max_pages {
         let page = h
             .get(&format!("/v1/inboxes/{me}?after={after}&limit=20"))
             .await?;
-        match h
-            .with(|c| c.inbox_page_settle(after, &page, &trust))
-            .await?
-        {
+        let settled = h.with(|c| c.inbox_page_settle(after, &page, &trust)).await;
+        // Another reader, such as the email pass, committed this page first.
+        if settled == Err(Error::VersionConflict) {
+            after = h.with(cursor).await?;
+            continue;
+        }
+        match settled? {
             Some(next) => {
                 after = next;
                 for row in page["entries"].as_array().ok_or(Error::IntegrityFailed)? {

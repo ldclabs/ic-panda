@@ -2119,7 +2119,9 @@ async fn submit_message<H: Hold>(
         std::future::pending::<Result<Json>>().await
     };
     match select(Box::pin(relay.send(request)), Box::pin(confirm)).await {
-        Either::Left((Err(Error::ExecutionUnknown), _)) => {
+        Either::Left((Err(Error::ExecutionUnknown), probe)) => {
+            // The probe may be waiting for the client; see [`Hold::with`].
+            drop(probe);
             // A dropped connection can return before the first delayed probe.
             match send_receipt(h, channel, message_id).await {
                 Ok(Some(receipt)) => Ok(receipt),
@@ -2329,7 +2331,12 @@ pub async fn send_file<H: Hold>(
             .await?
         }
     };
-    send_upload(h, channel, &attachment.upload, Source::Library).await?;
+    let uploaded = send_upload(h, channel, &attachment.upload, Source::Library).await;
+    if uploaded == Err(Error::ResultExpired) {
+        // The relay never extends an upload; a retry shares a new edition.
+        h.with(|c| c.forget_job(channel, &key_name)).await?;
+    }
+    uploaded?;
     Box::pin(send(h, channel, draft, Some(&message_id))).await
 }
 

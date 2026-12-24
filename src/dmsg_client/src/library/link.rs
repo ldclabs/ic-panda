@@ -16,7 +16,7 @@
 use super::Client;
 use crate::codec::canonical;
 use crate::content::empty_file;
-use crate::crypto::{Key, open, seal, seal_bytes};
+use crate::crypto::{Key, open, open_bytes, seal, seal_bytes};
 use crate::files::{BlobStore, FileManifest, MAX_FILE, Source};
 use crate::hold::Hold;
 use crate::upload::{ChunkRef, UploadPlan, hex_id, random_hex};
@@ -495,6 +495,86 @@ impl Client {
     }
 }
 
+impl Client {
+    /// What the account's devices recover the link and its source from.
+    fn seal_link_management(
+        &self,
+        plan: &UploadPlan,
+        link: &LinkRecord,
+        key_wrap: Option<&str>,
+    ) -> Result<crate::upload::ManagementEnvelope> {
+        let LinkSource::FileVersion { file, version } = &link.source else {
+            return Err(Error::IntegrityFailed);
+        };
+        self.seal_management(
+            plan,
+            &json!({"name":link.name,"source_file":file,"source_version":version,
+                "plain_bytes":link.size,"intent":link.intent(key_wrap)}),
+        )
+    }
+
+    /// Record an upload before it starts; its chunks are kept until it is done.
+    fn save_link_attempt(&self, attempt: &LinkAttempt, operation: Option<&str>) -> Result<()> {
+        self.workspace.put_private(
+            self.keys()?,
+            &format!("lib-share-job:{}", attempt.plan.upload_id),
+            &json!({"plan":attempt.plan,"manifest":crate::codec::b64(&attempt.manifest)}),
+        )?;
+        if let Some(key) = operation {
+            self.workspace.put_private(self.keys()?, key, attempt)?;
+        }
+        Ok(())
+    }
+
+    /// `attempt` under a new upload: the same edition, link and terms.
+    fn renew_link_attempt(
+        &self,
+        attempt: &LinkAttempt,
+        operation: Option<&str>,
+    ) -> Result<LinkAttempt> {
+        let mut next = attempt.clone();
+        let (link, plan) = (&mut next.link, &mut next.plan);
+        let key: Zeroizing<Key> = Zeroizing::new(
+            crate::codec::unb64(&link.key)?
+                .try_into()
+                .map_err(|_| Error::IntegrityFailed)?,
+        );
+        let manifest = open_bytes(
+            &key,
+            &attempt.manifest,
+            &share_manifest_aad(
+                &link.share_id,
+                &attempt.plan.upload_id,
+                &plan.object_id,
+                &plan.version_id,
+            ),
+        )?;
+        plan.upload_id = random_hex();
+        next.manifest = seal_bytes(
+            &key,
+            &manifest,
+            &share_manifest_aad(
+                &link.share_id,
+                &plan.upload_id,
+                &plan.object_id,
+                &plan.version_id,
+            ),
+        );
+        plan.manifest_digest = hex::encode(*crate::codec::sha256(&next.manifest));
+        plan.manifest_size = next.manifest.len() as u64;
+        plan.expires_at = crate::upload::expires_at(crate::now_ms());
+        link.upload_id = plan.upload_id.clone();
+        plan.management =
+            Some(self.seal_link_management(plan, link, attempt.key_wrap.as_deref())?);
+        self.workspace.store.atomic(|_| {
+            self.save_link_attempt(&next, operation)?;
+            self.workspace
+                .delete_private(&format!("lib-share-job:{}", attempt.plan.upload_id))
+        })?;
+        Ok(next)
+    }
+}
+
 /// A shared edition on its way to a link.
 pub(crate) struct Sharing {
     pub(crate) base: String,
@@ -700,10 +780,10 @@ async fn publish_link<H: Hold>(
         revoked_at: None,
         downloads: 0,
     };
-    plan.management = Some(h.with(|c| c.seal_management(&plan, &json!({
-        "name":manifest.name,"source_file":manifest.id,"source_version":manifest.version,"plain_bytes":manifest.size,
-        "intent":link.intent(key_wrap.as_deref())
-    }))).await?);
+    plan.management = Some(
+        h.with(|c| c.seal_link_management(&plan, &link, key_wrap.as_deref()))
+            .await?,
+    );
     let attempt = LinkAttempt {
         base,
         link,
@@ -718,14 +798,7 @@ async fn publish_link<H: Hold>(
             if let Some(key) = operation {
                 jobs::check_intent(c, key)?;
             }
-            c.workspace.put_private(
-                c.keys()?,
-                &format!("lib-share-job:{upload_id}"),
-                &json!({"plan":attempt.plan,"manifest":crate::codec::b64(&attempt.manifest)}),
-            )?;
-            if let Some(key) = operation {
-                c.workspace.put_private(c.keys()?, key, &attempt)?;
-            }
+            c.save_link_attempt(&attempt, operation)?;
             c.release_chunks(&share_id)
         })
     })
@@ -774,20 +847,37 @@ async fn submit_link<H: Hold>(
             .await;
     }
     let total = attempt.plan.chunks.len() as u64;
-    let uploaded = crate::upload::upload(
-        h,
-        &attempt.base,
-        &attempt.plan,
-        &attempt.manifest,
-        0,
-        Source::Library,
-        |_, sent| {
-            progress(LINK_UPLOADING, sent as u64, total);
-            Ok(())
-        },
-    )
-    .await;
-    uploaded?;
+    let mut renewed = false;
+    loop {
+        let uploaded = crate::upload::upload(
+            h,
+            &attempt.base,
+            &attempt.plan,
+            &attempt.manifest,
+            0,
+            Source::Library,
+            |_, sent| {
+                progress(LINK_UPLOADING, sent as u64, total);
+                Ok(())
+            },
+        )
+        .await;
+        match uploaded {
+            // The relay never extends an upload, so one that ended before it
+            // was complete, now or in an earlier run, goes again as a new one.
+            Err(Error::ResultExpired) if !renewed => {
+                renewed = true;
+                crate::upload::cancel_upload(h, &attempt.plan.upload_id).await?;
+                attempt = h
+                    .with(|c| c.renew_link_attempt(&attempt, operation))
+                    .await?;
+            }
+            uploaded => {
+                uploaded?;
+                break;
+            }
+        }
+    }
     ensure(
         attempt.link.expires_at > crate::now_ms(),
         Error::ResultExpired,

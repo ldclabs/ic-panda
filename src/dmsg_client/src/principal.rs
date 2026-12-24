@@ -417,6 +417,12 @@ impl Client {
 
     /// Reuse the last attempt for identical image bytes; never invent a new
     /// upload ID just because its publication reply was lost.
+    /// The plan of the avatar being uploaded, whose bytes a sync must keep.
+    pub(crate) fn avatar_plan(&self) -> Result<Option<UploadPlan>> {
+        let upload = self.workspace.store.meta::<AvatarUpload>(AVATAR_UPLOAD)?;
+        Ok(upload.map(|upload| upload.plan))
+    }
+
     fn avatar_upload(&self, bytes: &[u8]) -> Result<(UploadPlan, Vec<u8>)> {
         let mime = avatar_type(bytes)?;
         let account = self.account()?.id.to_string();
@@ -660,6 +666,25 @@ async fn download_avatar(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_sync_beside_an_avatar_upload_keeps_its_bytes() {
+        let dir = crate::testing::TempDir::new();
+        let client = crate::testing::unlocked(&dir.0, false, None);
+        let (plan, _) = client.avatar_upload(b"\x89PNG\r\n\x1a\nrest").unwrap();
+        let bytes = || {
+            client
+                .workspace
+                .store
+                .chunk(&plan.chunks[0].digest)
+                .unwrap()
+        };
+        client.collect_chunks(now_ms()).unwrap();
+        assert!(bytes().is_some());
+        // Once the plan has lapsed nothing uses them any more.
+        client.collect_chunks(plan.expires_at + 1).unwrap();
+        assert!(bytes().is_none());
+    }
 
     #[test]
     fn avatar_attempts_reuse_the_persisted_plan_for_identical_bytes() {

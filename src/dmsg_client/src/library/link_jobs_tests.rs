@@ -210,3 +210,122 @@ async fn a_lost_publication_reply_reuses_the_original_edition_upload_link_and_te
     assert_eq!(again["link"], recovered["link"]);
     assert_eq!(relay.creates.load(SeqCst), 1);
 }
+
+/// The relay ended the first upload before it was complete, as it does after
+/// a minute for an account without a paid plan.
+struct EndedUpload {
+    client: Mutex<Client>,
+    key: String,
+    first: String,
+    cancelled: AtomicUsize,
+}
+
+impl EndedUpload {
+    fn attempt(&self) -> LinkAttempt {
+        let client = self.client.lock().unwrap();
+        client
+            .workspace
+            .private(client.keys().unwrap(), &self.key)
+            .unwrap()
+            .unwrap()
+    }
+}
+
+impl Hold for EndedUpload {
+    async fn with<T: Send>(&self, step: impl FnOnce(&mut Client) -> Result<T> + Send) -> Result<T> {
+        step(&mut self.client.lock().unwrap())
+    }
+
+    async fn find(&self, path: &str) -> Result<Option<Value>> {
+        let plan = self.attempt().plan;
+        assert!(path.ends_with(&plan.upload_id));
+        Ok(Some(if plan.upload_id == self.first {
+            json!({"status":"staging","plan":plan,"lease_expires_at":1})
+        } else {
+            json!({"status":"committed","plan":plan})
+        }))
+    }
+
+    async fn post<P: Serialize + Sync>(
+        &self,
+        path: &str,
+        _: &str,
+        payload: &P,
+        _: &Hash,
+    ) -> Result<Value> {
+        let payload = serde_json::to_value(payload).unwrap();
+        if path.ends_with("/uploads/cancel") {
+            assert_eq!(payload["upload_id"], self.first.as_str());
+            self.cancelled.fetch_add(1, SeqCst);
+            return Ok(Value::Null);
+        }
+        assert!(path.ends_with("/shares"));
+        let link = self.attempt().link;
+        assert_eq!(payload, link.create_command(None));
+        Ok(json!({"share_id":link.share_id,"created_at":link.created_at}))
+    }
+}
+
+#[tokio::test]
+async fn an_upload_the_relay_ended_goes_again_with_the_same_link() {
+    let (_dir, mut client, file, version) = imported();
+    let view = client
+        .prepare_file_link_intent(&file, &version, LinkTerms::default())
+        .unwrap();
+    let id = view["id"].as_str().unwrap();
+    assert!(
+        run_inner(&client.hold(), id, &mut |_, _, _| {})
+            .await
+            .is_err()
+    );
+    let before = client.file_link_attempt(id).unwrap().unwrap();
+    let relay = EndedUpload {
+        client: Mutex::new(client),
+        key: format!("{PUBLICATION}{id}"),
+        first: before.plan.upload_id.clone(),
+        cancelled: AtomicUsize::new(0),
+    };
+    let done = run_inner(&relay, id, &mut |_, _, _| {}).await.unwrap();
+    assert_eq!(done["stage"], "complete");
+    assert_eq!(relay.cancelled.load(SeqCst), 1);
+
+    let after = relay.attempt();
+    assert_ne!(after.plan.upload_id, before.plan.upload_id);
+    assert_eq!(after.link.upload_id, after.plan.upload_id);
+    assert_eq!(after.link.share_id, before.link.share_id);
+    assert_eq!(after.link.key, before.link.key);
+    assert_eq!(after.link.expires_at, before.link.expires_at);
+    assert_eq!(after.plan.chunks, before.plan.chunks);
+    assert_eq!(
+        after.plan.manifest_digest,
+        hex::encode(*crate::codec::sha256(&after.manifest))
+    );
+    // Whoever opens the link reads the manifest under the new upload.
+    let open = |attempt: &LinkAttempt| {
+        let key: Key = crate::codec::unb64(&attempt.link.key)
+            .unwrap()
+            .try_into()
+            .unwrap();
+        crate::crypto::open_bytes(
+            &key,
+            &attempt.manifest,
+            &share_manifest_aad(
+                &attempt.link.share_id,
+                &attempt.plan.upload_id,
+                &attempt.plan.object_id,
+                &attempt.plan.version_id,
+            ),
+        )
+        .unwrap()
+    };
+    assert_eq!(*open(&after), *open(&before));
+    let client = relay.client.lock().unwrap();
+    assert!(
+        client
+            .workspace
+            .store
+            .sealed_keys("lib-share-job:")
+            .unwrap()
+            .is_empty()
+    );
+}

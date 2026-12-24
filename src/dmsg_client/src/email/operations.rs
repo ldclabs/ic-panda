@@ -1163,7 +1163,8 @@ async fn send_email_inner<H: Hold>(
         if ciphertext.len() <= MAX_EMAIL_INLINE_BYTES {
             inline_ciphertext = Some(b64(&ciphertext));
         } else {
-            let (upload_id, bytes) = upload_email_ciphertext(&h, &email_id, &ciphertext).await?;
+            let (upload_id, bytes) =
+                upload_email_ciphertext(&h, &h.account, &email_id, &ciphertext).await?;
             source_upload_id = Some(upload_id);
             stored_bytes = bytes;
         }
@@ -1294,7 +1295,8 @@ async fn send_email_inner<H: Hold>(
     if has_external {
         // Retain the sender's encrypted body before SMTP accepts any copy.
         if source_upload_id.is_none() && ciphertext.len() > MAX_EMAIL_INLINE_BYTES {
-            let (id, bytes) = upload_email_ciphertext(&h, &email_id, &ciphertext).await?;
+            let (id, bytes) =
+                upload_email_ciphertext(&h, &h.account, &email_id, &ciphertext).await?;
             source_upload_id = Some(id);
             stored_bytes = bytes;
         }
@@ -2057,31 +2059,55 @@ fn email_upload_plan(
     Ok((plan, manifest, stored_bytes as u64))
 }
 
-async fn upload_email_ciphertext<H: Hold>(
-    h: &Unlocked<'_, H>,
-    email_id: &str,
-    ciphertext: &[u8],
-) -> Result<(String, u64)> {
-    let root_generation = h.with(|c| Ok(c.roots()?.generation)).await?;
-    let (plan, manifest, stored_bytes) = email_upload_plan(email_id, ciphertext, root_generation)?;
-    h.with(|c| {
-        c.workspace.store.atomic(|store| {
+impl Client {
+    /// Store an email's chunks for its upload, held so that a sync running
+    /// beside it does not collect them.
+    fn stage_email_upload(&self, plan: &UploadPlan, ciphertext: &[u8]) -> Result<()> {
+        let digests = plan.chunks.iter().map(|c| c.digest.clone()).collect();
+        self.workspace.store.atomic(|store| {
             for (chunk, part) in plan.chunks.iter().zip(ciphertext.chunks(CHUNK)) {
                 store.put_chunk(&chunk.digest, part)?;
             }
-            Ok(())
+            self.hold_chunks([(plan.upload_id.clone(), plan.expires_at, digests)])
         })
-    })
-    .await?;
-    let base = format!("/v1/inboxes/{}", h.account);
-    let uploaded =
-        crate::upload::upload(h, &base, &plan, &manifest, 0, Source::Store, |_, _| Ok(())).await;
-    // The staged chunks exist only for this upload; a retry encrypts the email again.
-    let digests: Vec<_> = plan.chunks.into_iter().map(|c| c.digest).collect();
-    h.with(|c| c.workspace.store.delete_chunks(&digests))
+    }
+}
+
+async fn upload_email_ciphertext<H: Hold>(
+    h: &H,
+    account: &AccountId,
+    email_id: &str,
+    ciphertext: &[u8],
+) -> Result<(String, u64)> {
+    let base = format!("/v1/inboxes/{account}");
+    let mut renewed = false;
+    loop {
+        let root_generation = h.with(|c| Ok(c.roots()?.generation)).await?;
+        let (plan, manifest, stored_bytes) =
+            email_upload_plan(email_id, ciphertext, root_generation)?;
+        h.with(|c| c.stage_email_upload(&plan, ciphertext)).await?;
+        let uploaded =
+            crate::upload::upload(h, &base, &plan, &manifest, 0, Source::Store, |_, _| Ok(()))
+                .await;
+        // The staged chunks exist only for this upload.
+        let digests: Vec<_> = plan.chunks.into_iter().map(|c| c.digest).collect();
+        h.with(|c| {
+            c.release_chunks(&plan.upload_id)?;
+            c.workspace.store.delete_chunks(&digests)
+        })
         .await?;
-    uploaded?;
-    Ok((plan.upload_id, stored_bytes))
+        match uploaded {
+            Ok(_) => return Ok((plan.upload_id, stored_bytes)),
+            // The relay ended the upload before it was complete.
+            Err(Error::ResultExpired) if !renewed => renewed = true,
+            // To callers an expired result is the email's own; this only
+            // means the upload has to go again.
+            Err(Error::ResultExpired) => {
+                return Err(Error::Unavailable("the upload took too long".into()));
+            }
+            Err(error) => return Err(error),
+        }
+    }
 }
 
 async fn download_email_chunks<H: Hold>(
@@ -4366,6 +4392,27 @@ pub(super) async fn refresh_owned_domain_manifests<H: Hold>(h: &Unlocked<'_, H>)
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_sync_beside_an_email_upload_keeps_its_bytes() {
+        let dir = crate::testing::TempDir::new();
+        let client = crate::testing::unlocked(&dir.0, false, None);
+        let sealed = vec![7; 100];
+        let (plan, _, _) = email_upload_plan(&"ab".repeat(32), &sealed, 1).unwrap();
+        client.stage_email_upload(&plan, &sealed).unwrap();
+        let bytes = || {
+            client
+                .workspace
+                .store
+                .chunk(&plan.chunks[0].digest)
+                .unwrap()
+        };
+        client.collect_chunks(now_ms()).unwrap();
+        assert_eq!(bytes(), Some(sealed.clone()));
+        client.release_chunks(&plan.upload_id).unwrap();
+        client.collect_chunks(now_ms()).unwrap();
+        assert!(bytes().is_none());
+    }
+
     #[tokio::test]
     async fn a_handle_pinned_to_two_contacts_cannot_select_a_recipient() {
         use crate::{
@@ -4571,6 +4618,56 @@ mod tests {
             send_email_fixed(&c.hold(), input, retry()).await,
             Ok(FixedSendOutcome::ReplayExpired)
         );
+    }
+
+    /// An expired result settles a Sent copy for good, so an upload that ran
+    /// out of time must never look like one.
+    #[tokio::test]
+    async fn an_email_upload_the_relay_ends_goes_again_and_stays_retryable() {
+        use std::sync::Mutex;
+
+        struct Ending(Mutex<Client>, Mutex<Vec<String>>);
+        impl Hold for Ending {
+            async fn with<T: Send>(
+                &self,
+                step: impl FnOnce(&mut Client) -> Result<T> + Send,
+            ) -> Result<T> {
+                step(&mut self.0.lock().unwrap())
+            }
+
+            async fn find(&self, _: &str) -> Result<Option<Json>> {
+                Ok(None)
+            }
+
+            async fn post<P: Serialize + Sync>(
+                &self,
+                _: &str,
+                domain: &str,
+                payload: &P,
+                _: &Hash,
+            ) -> Result<Json> {
+                assert_eq!(domain, "dmsg/upload/reserve/v1");
+                let plan = serde_json::to_value(payload).unwrap();
+                let id = plan["upload_id"].as_str().unwrap().to_owned();
+                self.1.lock().unwrap().push(id);
+                Err(Error::ResultExpired)
+            }
+        }
+
+        let dir = crate::testing::TempDir::new();
+        let client = crate::testing::unlocked(&dir.0, false, None);
+        let account = client.account().unwrap().id;
+        let relay = Ending(Mutex::new(client), Mutex::new(Vec::new()));
+        let error = upload_email_ciphertext(&relay, &account, &random_hex(), &[7; 100])
+            .await
+            .unwrap_err();
+        assert!(matches!(error, Error::Unavailable(_)));
+        assert_eq!(Retry::of(&error), Retry::Transient);
+        let uploads = relay.1.lock().unwrap();
+        assert_eq!(uploads.len(), 2);
+        assert_ne!(uploads[0], uploads[1]);
+        let client = relay.0.lock().unwrap();
+        assert!(client.workspace.store.chunk_digests().unwrap().is_empty());
     }
 
     #[test]

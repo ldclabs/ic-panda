@@ -76,7 +76,7 @@ fn desktop_connector_profile_and_mail() {
     let mut mcp = McpClient::start(a, &token);
     let catalog = mcp.request("tools/list", json!({}));
     let tools = catalog["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 75);
+    assert_eq!(tools.len(), 81);
     let standard: Vec<_> = tools
         .iter()
         .filter(|t| t["name"].as_str().unwrap().starts_with("agent_protocols_"))

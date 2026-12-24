@@ -691,6 +691,10 @@ impl Proxy {
             .push((method.into(), path.into()));
     }
 
+    fn clear_losses(&self) {
+        self.rules.lock().unwrap().clear();
+    }
+
     /// Rules not used yet.
     fn pending(&self) -> usize {
         self.rules.lock().unwrap().len()
@@ -2245,15 +2249,7 @@ fn desktop_device_succession() {
     let (c, _) = env.desktop("c");
     let (a, b, c) = (&env.a, &env.b, &c);
     // A Free account at its limit of two devices.
-    assert_eq!(a.login(&http, 41).unwrap()["state"], "no_account");
-    let account = a.run(&["account", "create"])["account"]
-        .as_str()
-        .unwrap()
-        .to_string();
-    assert_eq!(b.login(&http, 41).unwrap()["state"], "pairing_required");
-    let request = b.run(&["device", "pair-request"]);
-    assert_eq!(a.approve_pairing(&http, &request)["state"], "done");
-    assert_eq!(b.run(&["unlock"])["state"], "unlocked");
+    let account = env.pair();
     let old = b.run(&["status"])["device_id"]
         .as_str()
         .unwrap()
@@ -2700,6 +2696,8 @@ fn desktop_moved_copy_succession() {
     let task = approval["succession"].as_str().unwrap().to_string();
     assert_eq!(c.decide(&http, &approval, true).unwrap()["state"], "done");
     assert_eq!(c.run(&["unlock"])["state"], "unlocked");
+    // Its first sync adds post-quantum keys, which use approval sequences too.
+    c.wait_for_initial_sync();
 
     // The library imports from the copy and settles the content step.
     let imported = c.run(&["device", "moved", "import", &id, "--succession", &task]);
@@ -3114,7 +3112,7 @@ fn mobile_ii_setup_with_hardware_binding_recovers_without_relogin() {
             {
                 let mut rules = rules.lock().unwrap();
                 for _ in 0..drops {
-                    rules.push(("IC_QUERY".into(), "security_snapshot_batch".into()));
+                    rules.push(("IC_QUERY".into(), "security_snapshot_with_pq_batch".into()));
                 }
             }
             Ok(Zeroizing::new([23; 32]))
@@ -3747,9 +3745,10 @@ fn account_setup_compatibility_matrix() {
     let after = candid::decode_one::<dmsg_types::Result<AccountInfo>>(&after_reply)
         .unwrap()
         .unwrap();
-    // ReserveRoot + CommitRoot (=2) plus background SetDevicePqKey + SetDevicePqSigningKey (=4)
-    // during sync, while first-time PQ enrollment preserves security_epoch (=0).
-    assert_eq!(after.account_version, 4);
+    // ReserveRoot + CommitRoot (=2), background SetDevicePqKey + SetDevicePqSigningKey (=4)
+    // during sync, then the root those keys can open, reserved and committed (=6).
+    // First-time PQ enrollment preserves security_epoch (=0).
+    assert_eq!(after.account_version, 6);
     assert_eq!(after.security_epoch, 0);
 }
 
@@ -3964,12 +3963,14 @@ fn desktop_initial_root_setup_retries_without_replacing_the_account() {
     );
 
     // A login on an unapproved device must never bootstrap over this root.
+    a.wait_for_initial_sync();
+    let root = a.run(&["account", "show"])["root_generation"].clone();
     assert_eq!(
         env.b.login(&env.http, 51).unwrap()["state"],
         "pairing_required"
     );
     assert_eq!(env.b.fail(&["account", "create"]), "IDEMPOTENCY_CONFLICT");
-    assert_eq!(a.run(&["account", "show"])["root_generation"], 1);
+    assert_eq!(a.run(&["account", "show"])["root_generation"], root);
 
     // Registration is confirmed but all transport attempts to fetch the
     // unlock secret fail. The next setup attempt must use the saved receipt.
@@ -6569,13 +6570,15 @@ fn desktop_commerce() {
     assert_eq!(plus["methods"], json!(["Cash", "Panda"]));
     assert_eq!(status["storage_available"], false);
 
+    // The first sync adds this device's keys, which takes an approval sequence.
+    a.wait_for_initial_sync();
     // Cash on ckUSDC. The merchant's reply to opening the order is lost,
     // then the ledger's reply to the funding transfer: each retry reads the
     // service and resends the same bytes, and the wallet pays once.
     let quote = a.run(&["plan", "quote", "plus", &ledger.to_text()]);
     let id = quote["id"].as_str().unwrap().to_string();
     assert_eq!(quote["terms"]["method"], "Cash");
-    assert_eq!(quote["terms"]["asset"], "CkUsdc");
+    assert_eq!(quote["terms"]["asset"], "ckUSDC");
     let before = balance(a, &ledger);
     ic_proxy.lose_next("POST", &format!("/canister/{commerce}/call"));
     let request = a.run(&["plan", "checkout", &id]);
@@ -6871,7 +6874,7 @@ fn desktop_commerce() {
         )
         .unwrap();
     assert_ne!(quoted["digest"], shown["digest"]);
-    assert_eq!(quoted["detail"]["checkout"]["terms"]["asset"], "CkUsdt");
+    assert_eq!(quoted["detail"]["checkout"]["terms"]["asset"], "ckUSDT");
     assert_eq!(
         b.decide(&http, &shown, true),
         Err("INTEGRITY_FAILED".into())
@@ -6953,7 +6956,9 @@ fn desktop_commerce() {
             "payload": base64::engine::general_purpose::STANDARD.encode(canonical(&checkout)),
         }))
         .unwrap();
+    // The request came while this new device was still adding its keys.
     let shown = eventually(30, || web_request(&c, &http, &operation_id));
+    c.wait_for_initial_sync();
     let quoted = c
         .rpc(
             &http,
@@ -8125,7 +8130,7 @@ fn desktop_agents() {
         .iter()
         .map(|t| t["name"].as_str().unwrap())
         .collect();
-    assert_eq!(names.len(), 79);
+    assert_eq!(names.len(), 81);
     assert!(names.contains(&"agent_protocols_room_join") && names.contains(&"dmsg_vault_list"));
     assert!(names.contains(&"agent_protocols_mail_send"));
     for name in [
@@ -8767,7 +8772,7 @@ fn desktop_agents() {
     let listed = modern.request("tools/list", json!({"_meta": meta}));
     assert_eq!(listed["result"]["resultType"], "complete");
     assert_eq!(listed["result"]["cacheScope"], "private");
-    assert_eq!(listed["result"]["tools"].as_array().unwrap().len(), 79);
+    assert_eq!(listed["result"]["tools"].as_array().unwrap().len(), 81);
     let unknown = modern.request(
         "tools/list",
         json!({"_meta": {"io.modelcontextprotocol/protocolVersion": "2099-01-01", "io.modelcontextprotocol/clientCapabilities": {}}}),
@@ -10309,7 +10314,8 @@ fn desktop_release() {
     assert!(
         lines
             .iter()
-            .any(|l| l.contains(" call method=account/create by=owner outcome=ok ms="))
+            .any(|l| l.contains(" call method=account/create by=owner ms=")
+                && l.ends_with(" outcome=ok"))
     );
     assert!(lines.iter().any(|l| l.contains(" call method=vault/show ")));
     for line in &lines {
@@ -10325,7 +10331,10 @@ fn desktop_release() {
         );
         for field in tokens {
             let (key, value) = field.split_once('=').unwrap();
-            assert!(key.bytes().all(|b| b.is_ascii_lowercase()), "{line}");
+            assert!(
+                key.bytes().all(|b| b.is_ascii_lowercase() || b == b'_'),
+                "{line}"
+            );
             assert!(
                 !value.is_empty()
                     && value.len() <= 40
@@ -10872,7 +10881,9 @@ fn desktop_storage_management() {
             .all(|r| r["accepted"] == true),
         "{deleted}"
     );
-    eventually(30, || {
+    // The relay keeps the space of a direct upload until its upload addresses
+    // have ended, about three minutes after they were given out.
+    eventually(300, || {
         let report = refresh(a);
         let copies: Vec<_> = report["entries"]
             .as_array()
@@ -11205,9 +11216,12 @@ fn desktop_inbox_cache_and_pagination() {
         .as_str()
         .unwrap()
         .to_string();
+    // Letters are sealed to the current root, which the first sync moves on.
+    b.wait_for_initial_sync();
     b.run(&["inbox", "configure", "free"]);
     a.login(http, 42).unwrap();
     a.run(&["account", "create"]);
+    a.wait_for_initial_sync();
     let proxy = env.relay_proxy.as_ref().unwrap();
     let mut ids = Vec::new();
     for i in 0..25 {
@@ -11225,11 +11239,18 @@ fn desktop_inbox_cache_and_pagination() {
         b.run(&["inbox", "mark", &id, "--archive"]);
         ids.push(id);
     }
-    // Marking before the first read must not fabricate an unverified body.
-    assert_eq!(
-        b.rpc(http, "inbox/list", json!({"refresh":false})).unwrap(),
-        json!([])
-    );
+    // Marking a letter not read yet must not fabricate an unverified body. The
+    // relay's hint may already have fetched and verified the first ones.
+    let early = b.rpc(http, "inbox/list", json!({"refresh":false})).unwrap();
+    for letter in early.as_array().unwrap() {
+        let index = ids.iter().position(|id| letter["order_id"] == id.as_str());
+        assert_eq!(letter["state"], "visible", "{letter}");
+        assert_eq!(
+            letter["text"],
+            format!("Letter {}", index.unwrap()),
+            "{letter}"
+        );
+    }
     let letters = b.run(&["inbox", "list"]);
     assert_eq!(letters.as_array().unwrap().len(), 25);
     for id in &ids {
@@ -11260,8 +11281,12 @@ fn desktop_inbox_cache_and_pagination() {
         (Some(false), Some(false))
     );
     // Losing a refresh response leaves the cached 25 verified bodies readable.
-    proxy.lose_next("GET", &format!("/v1/inboxes/{recipient}?"));
-    assert_eq!(b.fail(&["inbox", "list"]), "UNAVAILABLE");
+    // A safe read is tried three times, and the email pass may read beside it.
+    for _ in 0..20 {
+        proxy.lose_next("GET", &format!("/v1/inboxes/{recipient}?"));
+    }
+    assert_eq!(b.fail(&["inbox", "list"]), "NETWORK_UNAVAILABLE");
+    proxy.clear_losses();
     assert_eq!(
         b.rpc(http, "inbox/list", json!({"refresh":false})).unwrap(),
         cached

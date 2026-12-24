@@ -187,6 +187,16 @@ async fn handle<H: Hold>(h: &H, entry: &Entry, checks: &mut Checks) -> Result<Ha
     if entry.state != "pending" {
         return Ok(Handled::Ignored);
     }
+    let account = if h.with(|c| Ok(c.session().is_ok())).await? {
+        Some(crate::account::refreshed(h).await)
+    } else {
+        None
+    };
+    // An account read while it changes, as when a new device adds its keys, is
+    // no verdict on the request: it stays pending for the next pass.
+    if let Some(Err(Error::PolicyStale)) = account {
+        return Err(Error::PolicyStale);
+    }
     let admitted: Result<Option<String>> = async {
         let app = if let Some(app) = checks.apps.get(&request.command.app_id) {
             app.clone()
@@ -205,11 +215,7 @@ async fn handle<H: Hold>(h: &H, entry: &Entry, checks: &mut Checks) -> Result<Ha
             checks.apps.insert(app.app_id.clone(), app.clone());
             app
         };
-        let state = if h.with(|c| Ok(c.session().is_ok())).await? {
-            Some(crate::account::refreshed(h).await?)
-        } else {
-            None
-        };
+        let state = account.transpose()?;
         h.with(|c| -> Result<Option<String>> {
             let pairing = checks
                 .pairings

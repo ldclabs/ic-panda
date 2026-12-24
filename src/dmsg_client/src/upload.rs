@@ -9,7 +9,7 @@ use crate::cloud::Cloud;
 use crate::files::{BlobStore, Source};
 use crate::hold::Hold;
 use dmsg_types::{Error, Hash, Result, ensure};
-use futures_util::{StreamExt, stream, stream::FuturesUnordered};
+use futures_util::{StreamExt, TryStreamExt, stream, stream::FuturesUnordered};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -74,8 +74,15 @@ fn read_part(
 }
 
 async fn fetch_upload_grant<H: Hold>(h: &H, path: &str) -> Result<UploadGrant> {
-    serde_json::from_value(h.get(&format!("{path}/upload-urls")).await?)
-        .map_err(|_| Error::IntegrityFailed)
+    let grant = match h.get(&format!("{path}/upload-urls")).await {
+        // The relay also answers this when the quota lease behind the
+        // reservation has under a second left. Asking for a login would stop
+        // every upload for a quarter of an hour; a new reservation gets a new
+        // lease, and a login that did end fails there.
+        Err(Error::AuthRequired) => return Err(Error::ResultExpired),
+        grant => grant?,
+    };
+    serde_json::from_value(grant).map_err(|_| Error::IntegrityFailed)
 }
 
 async fn send_upload_slot(
@@ -561,8 +568,12 @@ async fn upload_parts_with_start<H: Hold>(
         false
     };
     if !direct_done {
-        let mut pending = stream::iter(parts.into_iter().map(|index| {
-            let path = &path;
+        // Each part records its own progress. Recording it in a loop over the
+        // results would wait for the client while other parts wait for it too,
+        // unpolled; see [`Hold::with`].
+        let progress = std::sync::Mutex::new(&mut progress);
+        stream::iter(parts.into_iter().map(|index| {
+            let (path, progress) = (&path, &progress);
             async move {
                 let part = if index == count {
                     "manifest".into()
@@ -598,16 +609,20 @@ async fn upload_parts_with_start<H: Hold>(
                         _ => break,
                     }
                 }
-                (index, result)
+                result?;
+                if index < count {
+                    h.with(|c| {
+                        let mut progress = progress.lock().expect("upload progress");
+                        (*progress)(c, PartProgress::Stored(index))
+                    })
+                    .await?;
+                }
+                Ok(())
             }
         }))
-        .buffer_unordered(width);
-        while let Some((index, result)) = pending.next().await {
-            result?;
-            if index < count {
-                h.with(|c| progress(c, PartProgress::Stored(index))).await?;
-            }
-        }
+        .buffer_unordered(width)
+        .try_collect::<()>()
+        .await?;
         // A missing or unauthorized upload alone does not establish the relay's capabilities.
         relay.disable_upload_urls();
     }

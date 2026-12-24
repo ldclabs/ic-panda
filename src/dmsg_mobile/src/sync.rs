@@ -405,14 +405,19 @@ impl MobileEngine {
                             )
                             .await
                         };
-                        tokio::pin!(pass);
-                        let result = loop {
-                            tokio::select! {
-                                result = &mut pass => break result,
-                                _ = tokio::time::sleep(PROGRESS) => {
-                                    publish(observer.as_ref()).await?;
-                                },
+                        let progress = async {
+                            loop {
+                                tokio::time::sleep(PROGRESS).await;
+                                if let Err(error) = publish(observer.as_ref()).await {
+                                    return error;
+                                }
                             }
+                        };
+                        // Side by side: see `Hold::with` on waiting for the
+                        // client in an arm.
+                        let result = tokio::select! {
+                            result = pass => result,
+                            error = progress => return Err(error),
                         };
                         if result
                             .as_ref()

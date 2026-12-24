@@ -248,6 +248,9 @@ export function buildPqCommitmentMap(
   )
 }
 
+/** Waits, in ms, before each read of an account that keeps changing between its queries. */
+const CONVERGENCE_MS = [0, 250, 500, 1_000]
+
 export class Certified {
   readonly config: IcConfig
   readonly relayOrigin?: string
@@ -315,6 +318,22 @@ export class Certified {
   /** The certified devices of `account` at `home`, which must be a registry home. */
   async account(home: string, account: Uint8Array, kemKeys: 'all' | 'approvers' | 'none' = 'all'): Promise<CertifiedAccount> {
     ensure((await this.userHomes()).includes(home), 'INTEGRITY_FAILED', 'Unknown user home')
+    // The certificate and the device map come from separate queries, which
+    // disagree for a moment when a device is added or adds its keys.
+    for (const wait of CONVERGENCE_MS) {
+      if (wait) await new Promise((resolve) => setTimeout(resolve, wait))
+      try {
+        return await this.readAccount(home, account, kemKeys)
+      } catch (error) {
+        if (!(error instanceof ConnectError) || error.code !== 'POLICY_STALE') throw error
+      }
+    }
+    // To a page, POLICY_STALE only ever means its application configuration.
+    return fail('INTEGRITY_FAILED', 'The devices do not match their certificate')
+  }
+
+  /** One read of `account`; `POLICY_STALE` when it changed between the queries. */
+  private async readAccount(home: string, account: Uint8Array, kemKeys: 'all' | 'approvers' | 'none'): Promise<CertifiedAccount> {
     const user = await this.actor(userIdl, home)
     let batch: Batch
     let legacy = false
@@ -348,10 +367,10 @@ export class Certified {
         equal(snapshot.account_id, account) &&
         snapshot.home_user instanceof Uint8Array &&
         equal(snapshot.home_user, homeBytes) &&
-        snapshot.devices_root instanceof Uint8Array &&
-        equal(snapshot.devices_root, digest('dmsg/devices/v1', wire)),
+        snapshot.devices_root instanceof Uint8Array,
       'INTEGRITY_FAILED'
     )
+    ensure(equal(snapshot.devices_root, digest('dmsg/devices/v1', wire)), 'POLICY_STALE')
     const verifiedDevices: CertifiedDevice[] = devices.map(([, d]) => ({
       device_id: bytes(d.input.device_id),
       signing_pub: bytes(d.input.signing_pub),
@@ -406,7 +425,7 @@ export class Certified {
         pqBundle = ok((await user.get_device_pq_keys(account, [])) as Answer<RawPqBundle>)
       }
       const commitmentMap = buildPqCommitmentMap(pqBundle.commitments)
-      ensure(equal(pqSnap.pq_keys_root, digest('dmsg/pq-keys/v1', commitmentMap)), 'INTEGRITY_FAILED')
+      ensure(equal(pqSnap.pq_keys_root, digest('dmsg/pq-keys/v1', commitmentMap)), 'POLICY_STALE')
       const commitmentHex = new Map<string, { id: Uint8Array; entry: WirePqCommitment }>()
       for (const [id, entry] of commitmentMap) {
         const idHex = hex(id)
@@ -458,7 +477,7 @@ export class Certified {
         const fallback = ok((await user.get_device_pq_keys(account, missingIds)) as Answer<RawPqBundle>)
         ensure(
           equal(pqSnap.pq_keys_root, digest('dmsg/pq-keys/v1', buildPqCommitmentMap(fallback.commitments))),
-          'INTEGRITY_FAILED'
+          'POLICY_STALE'
         )
         acceptCanisterKeys(fallback.keys)
       }

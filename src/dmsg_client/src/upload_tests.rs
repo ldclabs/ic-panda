@@ -339,6 +339,142 @@ async fn concurrent_upload(kind: &str) {
     assert!(progress.windows(2).all(|p| p[0] < p[1]));
 }
 
+/// The next HTTP request on `socket`: its first line and body.
+async fn read_request(socket: &mut tokio::net::TcpStream) -> (String, Vec<u8>) {
+    use tokio::io::AsyncReadExt as _;
+    let mut buf = Vec::new();
+    let header_end = loop {
+        let mut part = [0u8; 4096];
+        let n = socket.read(&mut part).await.unwrap();
+        assert!(n > 0);
+        buf.extend_from_slice(&part[..n]);
+        if let Some(pos) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+            break pos + 4;
+        }
+    };
+    let head = String::from_utf8_lossy(&buf[..header_end]).into_owned();
+    let length = head
+        .lines()
+        .find_map(|line| {
+            let (k, v) = line.split_once(':')?;
+            k.eq_ignore_ascii_case("content-length")
+                .then(|| v.trim().parse::<usize>().ok())
+                .flatten()
+        })
+        .unwrap_or(0);
+    while buf.len() < header_end + length {
+        let mut part = [0u8; 4096];
+        let n = socket.read(&mut part).await.unwrap();
+        assert!(n > 0);
+        buf.extend_from_slice(&part[..n]);
+    }
+    let target = head.lines().next().unwrap().to_owned();
+    (target, buf[header_end..header_end + length].to_vec())
+}
+
+/// More parts than go up at once, on a client others keep busy: a part
+/// waiting for the client must not stop another from recording its progress.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_shared_client_never_strands_parts_uploaded_side_by_side() {
+    use crate::testing::{TempDir, relay_to, unlocked, warm};
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    #[derive(Clone)]
+    struct Shared(Arc<tokio::sync::Mutex<Client>>, Arc<Value>);
+    impl Hold for Shared {
+        async fn with<T: Send>(
+            &self,
+            step: impl FnOnce(&mut Client) -> Result<T> + Send,
+        ) -> Result<T> {
+            step(&mut *self.0.lock().await)
+        }
+
+        async fn find(&self, _: &str) -> Result<Option<Value>> {
+            Ok(Some((*self.1).clone()))
+        }
+
+        async fn post<P: Serialize + Sync>(
+            &self,
+            _: &str,
+            _: &str,
+            _: &P,
+            _: &Hash,
+        ) -> Result<Value> {
+            let plan = &self.1["plan"];
+            Ok(
+                json!({"upload_id": plan["upload_id"], "object_id": plan["object_id"],
+                "version_id": plan["version_id"], "digest": plan["manifest_digest"]}),
+            )
+        }
+    }
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let dir = TempDir::new();
+    let mut client = unlocked(&dir.0, false, None);
+    relay_to(
+        &mut client,
+        &format!("http://{}", listener.local_addr().unwrap()),
+    );
+    warm(&mut client);
+    client.cloud.disable_upload_urls();
+    let (mut plan, _) = fixture("backup", false);
+    plan.expires_at = crate::now_ms() + 600_000;
+    for index in 0..48u8 {
+        let digest = crate::codec::hex_sha256(&[index]);
+        client.workspace.store.put_chunk(&digest, &[index]).unwrap();
+        plan.chunks.push(ChunkRef { digest, size: 1 });
+    }
+    let server = tokio::spawn(async move {
+        loop {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            tokio::spawn(async move {
+                read_request(&mut socket).await;
+                let body = r#"{"ok":true,"data":{}}"#;
+                let reply = format!(
+                    "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = tokio::io::AsyncWriteExt::write_all(&mut socket, reply.as_bytes()).await;
+            });
+        }
+    });
+    let status =
+        json!({"status": "staging", "plan": plan, "lease_expires_at": crate::now_ms() + 60_000});
+    let shared = Shared(Arc::new(tokio::sync::Mutex::new(client)), Arc::new(status));
+    let others = shared.clone();
+    let busy = tokio::spawn(async move {
+        loop {
+            let client = others.0.lock().await;
+            tokio::time::sleep(Duration::from_millis(1)).await;
+            drop(client);
+            tokio::task::yield_now().await;
+        }
+    });
+    let sent = AtomicUsize::new(0);
+    tokio::time::timeout(
+        Duration::from_secs(20),
+        upload(
+            &shared,
+            "/v1/accounts/test",
+            &plan,
+            b"manifest",
+            0,
+            Source::Store,
+            |_, through| {
+                sent.store(through, Ordering::SeqCst);
+                Ok(())
+            },
+        ),
+    )
+    .await
+    .expect("every part finishes")
+    .unwrap();
+    assert_eq!(sent.load(Ordering::SeqCst), 48);
+    busy.abort();
+    server.abort();
+}
+
 #[tokio::test]
 async fn an_expired_upload_lease_is_not_resumed() {
     let (mut plan, mut relay) = fixture("backup", false);
@@ -357,6 +493,36 @@ async fn an_expired_upload_lease_is_not_resumed() {
         .await,
         Err(Error::ResultExpired)
     );
+}
+
+#[tokio::test]
+async fn a_quota_lease_about_to_end_asks_for_a_new_reservation_not_a_login() {
+    struct Ending(Error);
+    impl Hold for Ending {
+        async fn with<T: Send>(
+            &self,
+            _: impl FnOnce(&mut Client) -> Result<T> + Send,
+        ) -> Result<T> {
+            panic!("a refused grant uploads nothing")
+        }
+
+        async fn get(&self, path: &str) -> Result<Value> {
+            assert!(path.ends_with("/upload-urls"));
+            Err(self.0.clone())
+        }
+    }
+    for (refused, expected) in [
+        (Error::AuthRequired, Error::ResultExpired),
+        (Error::NotFound, Error::NotFound),
+        (Error::PolicyStale, Error::PolicyStale),
+    ] {
+        assert_eq!(
+            fetch_upload_grant(&Ending(refused), "/v1/accounts/test/uploads/01")
+                .await
+                .err(),
+            Some(expected)
+        );
+    }
 }
 
 #[tokio::test]
@@ -624,38 +790,7 @@ async fn lost_backup_and_root_commits_are_confirmed_under_the_original_plan() {
 
 #[tokio::test]
 async fn inline_upload_attaches_unpublished_evidence_and_falls_back_on_not_found() {
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
-
-    async fn read_request(socket: &mut tokio::net::TcpStream) -> (String, Vec<u8>) {
-        let mut buf = Vec::new();
-        let header_end = loop {
-            let mut part = [0u8; 4096];
-            let n = socket.read(&mut part).await.unwrap();
-            assert!(n > 0);
-            buf.extend_from_slice(&part[..n]);
-            if let Some(pos) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                break pos + 4;
-            }
-        };
-        let head = String::from_utf8_lossy(&buf[..header_end]).into_owned();
-        let length = head
-            .lines()
-            .find_map(|line| {
-                let (k, v) = line.split_once(':')?;
-                k.eq_ignore_ascii_case("content-length")
-                    .then(|| v.trim().parse::<usize>().ok())
-                    .flatten()
-            })
-            .unwrap_or(0);
-        while buf.len() < header_end + length {
-            let mut part = [0u8; 4096];
-            let n = socket.read(&mut part).await.unwrap();
-            assert!(n > 0);
-            buf.extend_from_slice(&part[..n]);
-        }
-        let target = head.lines().next().unwrap().to_owned();
-        (target, buf[header_end..header_end + length].to_vec())
-    }
+    use tokio::io::AsyncWriteExt;
 
     #[derive(serde::Deserialize)]
     struct InlineWire {

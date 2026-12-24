@@ -583,7 +583,7 @@ impl Client {
 
     /// Collect unreferenced cache bytes using the entire verified inventory and
     /// local jobs. An empty delta never removes history or unsent ciphertext.
-    fn collect_chunks(&self, now: u64) -> Result<u64> {
+    pub(crate) fn collect_chunks(&self, now: u64) -> Result<u64> {
         let mut keep = self.held_chunks(now)?;
         keep.extend(self.attachment_chunks()?);
         let mut add = |plan: &UploadPlan| {
@@ -597,8 +597,10 @@ impl Client {
                 .chain([&job.vault])
                 .for_each(|u| add(&u.plan));
         }
-        if let Some(plan) = self.root_plan()?.filter(|p| p.expires_at > now) {
-            add(&plan);
+        for plan in [self.root_plan()?, self.avatar_plan()?] {
+            if let Some(plan) = plan.filter(|p| p.expires_at > now) {
+                add(&plan);
+            }
         }
         let garbage: Vec<String> = self
             .workspace
@@ -1318,6 +1320,10 @@ async fn sync_once<H: Hold>(
 const HINTED_SYNC_MS: u64 = 15 * dmsg_types::MINUTE;
 /// An edit waits this long for the next one before a pass takes them.
 const EDIT_SETTLE_MS: u64 = 500;
+/// How long after the hint channel connects a pass reads once more. The relay
+/// hints at most every five seconds, so a change right after the channel
+/// connected may count as told by a hint sent before.
+const HINTS_SETTLE_MS: u64 = 6_000;
 /// A wait with nothing moving grows to this many intervals.
 const IDLE_INTERVALS: u32 = 5;
 
@@ -1364,6 +1370,8 @@ pub struct Schedule {
     passed_at: u64,
     idle_rounds: u32,
     through: Option<u64>,
+    /// When the hint channel, still connected, was first seen so.
+    hinted_at: Option<u64>,
 }
 
 impl Schedule {
@@ -1383,6 +1391,7 @@ impl Schedule {
             self.seen = Some(content);
             self.idle_rounds = 0;
         }
+        self.hinted_at = at.hinted.then(|| self.hinted_at.unwrap_or(at.now));
         if at.last.is_some_and(|last| at.now < last.automatic_at()) {
             return Due::No;
         }
@@ -1391,7 +1400,11 @@ impl Schedule {
             && self.changed_at > self.passed_at
             && at.now >= self.changed_at + EDIT_SETTLE_MS;
         let retry = !at.running && at.last.is_some_and(|last| last.error.is_some());
-        if at.requested || edited || retry {
+        let unheard = self
+            .hinted_at
+            .map(|connected| connected + HINTS_SETTLE_MS)
+            .is_some_and(|settled| self.passed_at < settled && at.now >= settled);
+        if at.requested || edited || retry || unheard {
             return Due::Now;
         }
         let wait = if at.interval > 0 && at.hinted {

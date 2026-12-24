@@ -35,6 +35,13 @@ pub trait Hold: Sync {
     }
 
     /// Run `step` on the client.
+    ///
+    /// A shared client is handed over in the order it was asked for, even to
+    /// a future nobody polls at the moment. So never await this, or anything
+    /// that calls it, while a future that calls it too is alive but paused:
+    /// in an arm of a `select!` over `&mut work`, or in a loop over the
+    /// results of futures still running. The paused one gets the client, and
+    /// everything waits forever. Poll both side by side instead.
     fn with<T: Send>(
         &self,
         step: impl FnOnce(&mut Client) -> Result<T> + Send,
