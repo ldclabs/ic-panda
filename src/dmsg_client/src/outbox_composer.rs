@@ -330,30 +330,26 @@ impl Client {
         self.workspace.store.atomic(|_| {
             // A newer editor must not erase an older queue's acknowledgement.
             // Keep receipts while any original outbox entry still exists.
-            for key in self
-                .workspace
-                .store
-                .sealed_keys(&format!("{RECEIPT}{channel}:"))?
-            {
-                if let Some(old) = self.workspace.private::<QueueReceipt>(self.keys()?, &key)?
-                    && now.saturating_sub(old.created_at) > crate::approval::RETAIN_MS
-                {
-                    let mut pending = false;
-                    for id in &old.ids {
-                        if self
-                            .workspace
-                            .private::<Intent>(self.keys()?, &format!("{PREFIX}{channel}:{id}"))?
+            let keys = self.keys()?;
+            let receipt_prefix = format!("{RECEIPT}{channel}:");
+            crate::journal::prune_receipts::<QueueReceipt>(
+                &self.workspace,
+                keys,
+                &receipt_prefix,
+                now,
+                crate::approval::RETAIN_MS,
+                |_, old| {
+                    let pending = old.ids.iter().any(|id| {
+                        self.workspace
+                            .store
+                            .sealed(&format!("{PREFIX}{channel}:{id}"))
+                            .ok()
+                            .flatten()
                             .is_some()
-                        {
-                            pending = true;
-                            break;
-                        }
-                    }
-                    if !pending {
-                        self.workspace.delete_private(&key)?;
-                    }
-                }
-            }
+                    });
+                    Ok((!pending).then_some(old.created_at.saturating_add(1)))
+                },
+            )?;
             for intent in &intents {
                 self.workspace
                     .put_private(self.keys()?, &intent.key(), intent)?;

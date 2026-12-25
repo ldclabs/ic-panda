@@ -84,7 +84,9 @@ impl EncryptionAlg {
         match alg {
             ALG_HPKE_XWING => Ok(Self::XWing),
             ALG_HPKE_MLKEM1024 => Ok(Self::MlKem1024),
-            _ => Err(Error::Key(format!("unsupported encryption algorithm: {alg}"))),
+            _ => Err(Error::Key(format!(
+                "unsupported encryption algorithm: {alg}"
+            ))),
         }
     }
 
@@ -206,13 +208,9 @@ impl AkpPublicKey {
 
     /// Compute the 32-byte RFC 9964 Section 6 thumbprint `kid = SHA-256(CanonicalCBOR(AKP))`.
     pub fn kid(&self) -> [u8; 32] {
-        let encoded = self
-            .to_cbor_bytes()
-            .expect("closed 3-entry AKP map always encodes");
-        let digest = Sha256::digest(&encoded);
-        let mut out = [0u8; 32];
-        out.copy_from_slice(&digest);
-        out
+        cose2::Key::akp_public(self.alg, self.pub_bytes.clone(), None)
+            .thumbprint_with(|input| Sha256::digest(input).into())
+            .expect("closed 3-entry AKP map always thumbprints")
     }
 
     /// Parse a closed AKP public key map `{1: 7, 3: alg, -1: pub}` without yet
@@ -411,24 +409,6 @@ pub fn validate_signing_public_key(alg: SigningAlg, pub_bytes: &[u8]) -> Result<
 
 /// Reject non-canonical (`y >= p`), invalid-curve, or small-order Ed25519 points.
 pub fn validate_ed25519_public(raw: &[u8]) -> Result<()> {
-    if raw.len() != 32 {
-        return Err(Error::Key("Ed25519 public key must be 32 bytes".into()));
-    }
-    let mut y = [0u8; 32];
-    y.copy_from_slice(raw);
-    y[31] &= 0x7f;
-    if cmp_le_256(&y, &P25519_LE) != std::cmp::Ordering::Less {
-        return Err(Error::Key(
-            "non-canonical Ed25519 public key encoding (y >= p)".into(),
-        ));
-    }
-    let arr: [u8; 32] = raw
-        .try_into()
-        .map_err(|_| Error::Key("Ed25519 public key must be 32 bytes".into()))?;
-    let vk = ed25519_dalek::VerifyingKey::from_bytes(&arr)
-        .map_err(|_| Error::Key("invalid Ed25519 point".into()))?;
-    if vk.is_weak() {
-        return Err(Error::Key("small-order Ed25519 public key".into()));
-    }
-    Ok(())
+    cose2::ed25519::Ed25519Verifier::validate_canonical_public_key(raw)
+        .map_err(|e| Error::Key(e.to_string()))
 }

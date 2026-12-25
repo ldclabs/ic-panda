@@ -4,21 +4,20 @@
 
 use super::{FORMAT, FORMAT_V2, MAX_BODY, MAX_HANDSHAKE_FRAME};
 use crate::codec::{canonical, decode, digest};
-use crate::crypto::{
-    aes_cipher, aes_gcm_open_with_cipher, aes_gcm_seal_with_cipher, frame_aad, frame_nonce,
+use crate::crypto::aes_cipher;
+use crate::local_frame::{
+    EncryptedChannel, open_session_frame_with_cipher, seal_session_frame_with_cipher,
 };
+pub use crate::local_frame::{FrameTransport, RECEIVER, SENDER, StreamTransport};
 use crate::pqc::{
     XWING_ENC_LEN, XWING_PUBLIC_LEN, XWING_SEED_LEN, xwing_decaps, xwing_public,
     xwing_validate_public,
 };
-use aes_gcm::Aes256Gcm;
 use dmsg_types::{Ed25519Signature, Error, Hash, Result, ensure};
 use hkdf::Hkdf;
 use serde::{Deserialize, Serialize};
 use serde_bytes::{ByteArray, ByteBuf, Bytes};
 use sha2::Sha256;
-use std::future::Future;
-use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use x25519_dalek::{PublicKey, StaticSecret};
 use zeroize::Zeroizing;
 
@@ -37,64 +36,6 @@ const SAS_V2_DOMAIN: &str = "dmsg/nearby-share/sas/v2";
 const FRAME_DOMAIN: &str = "dmsg/nearby-share/frame/v1";
 /// Domain tag signed by an optional post-confirm `Identity` frame.
 pub const IDENTITY_DOMAIN: &str = "dmsg/nearby-share/id/v1";
-
-/// AES-256-GCM authentication tag length.
-const TAG: usize = 16;
-/// Sender direction byte in frame nonces and AAD.
-pub const SENDER: u8 = 0;
-/// Receiver direction byte in frame nonces and AAD.
-pub const RECEIVER: u8 = 1;
-
-/// Ordered binary-frame transport shared by TCP streams, WebSocket relays and
-/// Apple AWDL `NWConnection` byte bridges.
-pub trait FrameTransport: Send {
-    /// Send one complete frame payload.
-    fn send_frame(&mut self, bytes: &[u8]) -> impl Future<Output = Result<()>> + Send;
-
-    /// Receive the next complete frame payload, enforcing `max` bytes.
-    fn recv_frame(&mut self, max: usize) -> impl Future<Output = Result<Vec<u8>>> + Send;
-}
-
-/// Length-prefixed (`u32` big-endian) frame transport over any `AsyncRead + AsyncWrite`.
-pub struct StreamTransport<S> {
-    stream: S,
-}
-
-impl<S> StreamTransport<S> {
-    /// Wrap a byte stream (such as a `TcpStream` or `DuplexStream`).
-    pub fn new(stream: S) -> Self {
-        Self { stream }
-    }
-}
-
-fn io_err(e: std::io::Error) -> Error {
-    match e.kind() {
-        std::io::ErrorKind::UnexpectedEof => Error::Unavailable("nearby: connection closed".into()),
-        _ => Error::Unavailable(format!("nearby: {e}")),
-    }
-}
-
-impl<S: AsyncRead + AsyncWrite + Unpin + Send> FrameTransport for StreamTransport<S> {
-    async fn send_frame(&mut self, bytes: &[u8]) -> Result<()> {
-        let len = u32::try_from(bytes.len()).map_err(|_| Error::QuotaExceeded)?;
-        self.stream
-            .write_all(&len.to_be_bytes())
-            .await
-            .map_err(io_err)?;
-        self.stream.write_all(bytes).await.map_err(io_err)?;
-        self.stream.flush().await.map_err(io_err)
-    }
-
-    async fn recv_frame(&mut self, max: usize) -> Result<Vec<u8>> {
-        let mut head = [0u8; 4];
-        self.stream.read_exact(&mut head).await.map_err(io_err)?;
-        let len = u32::from_be_bytes(head) as usize;
-        ensure(len > 0 && len <= max, Error::QuotaExceeded)?;
-        let mut buf = vec![0u8; len];
-        self.stream.read_exact(&mut buf).await.map_err(io_err)?;
-        Ok(buf)
-    }
-}
 
 /// An ephemeral X25519 keypair used for one nearby session or receive window.
 pub struct EphemeralKey {
@@ -589,24 +530,15 @@ pub fn seal_frame(
     sequence: u64,
     body: &Body,
 ) -> Result<Vec<u8>> {
-    seal_frame_with_cipher(&aes_cipher(key), sid, direction, sequence, body)
-}
-
-fn seal_frame_with_cipher(
-    cipher: &Aes256Gcm,
-    sid: &[u8; 16],
-    direction: u8,
-    sequence: u64,
-    body: &Body,
-) -> Result<Vec<u8>> {
-    let plain = Zeroizing::new(canonical(body));
-    ensure(plain.len() <= MAX_BODY, Error::QuotaExceeded)?;
-    Ok(aes_gcm_seal_with_cipher(
-        cipher,
-        &frame_nonce(direction, sequence),
-        &plain,
-        &frame_aad(FRAME_DOMAIN, sid, direction, sequence),
-    ))
+    seal_session_frame_with_cipher(
+        &aes_cipher(key),
+        FRAME_DOMAIN,
+        sid,
+        direction,
+        sequence,
+        MAX_BODY,
+        body,
+    )
 }
 
 /// Open and decode a sealed frame body for `direction` and `sequence`.
@@ -617,70 +549,45 @@ pub fn open_frame(
     sequence: u64,
     sealed: &[u8],
 ) -> Result<Body> {
-    open_frame_with_cipher(&aes_cipher(key), sid, direction, sequence, sealed)
-}
-
-fn open_frame_with_cipher(
-    cipher: &Aes256Gcm,
-    sid: &[u8; 16],
-    direction: u8,
-    sequence: u64,
-    sealed: &[u8],
-) -> Result<Body> {
-    let plain = aes_gcm_open_with_cipher(
-        cipher,
-        &frame_nonce(direction, sequence),
+    open_session_frame_with_cipher(
+        &aes_cipher(key),
+        FRAME_DOMAIN,
+        sid,
+        direction,
+        sequence,
+        MAX_BODY,
         sealed,
-        &frame_aad(FRAME_DOMAIN, sid, direction, sequence),
-    )?;
-    decode(&plain, MAX_BODY)
+    )
 }
 
 /// Authenticated encrypted frame channel over any [`FrameTransport`].
 pub struct Channel<T> {
-    transport: T,
-    cipher: Aes256Gcm,
-    sid: [u8; 16],
-    direction: u8,
-    sent: u64,
-    received: u64,
+    inner: EncryptedChannel<T>,
 }
 
 impl<T: FrameTransport> Channel<T> {
     /// Create a channel for `direction` (`SENDER` or `RECEIVER`).
     pub fn new(transport: T, secrets: &HandshakeSecrets, direction: u8) -> Self {
         Self {
-            transport,
-            cipher: aes_cipher(&secrets.key),
-            sid: secrets.sid,
-            direction,
-            sent: 0,
-            received: 0,
+            inner: EncryptedChannel::new(
+                transport,
+                &secrets.key,
+                FRAME_DOMAIN,
+                secrets.sid,
+                MAX_BODY,
+                direction,
+            ),
         }
     }
 
     /// Encrypt and transmit the next frame.
     pub async fn send(&mut self, body: &Body) -> Result<()> {
-        let sealed =
-            seal_frame_with_cipher(&self.cipher, &self.sid, self.direction, self.sent, body)?;
-        self.sent += 1;
-        self.transport.send_frame(&sealed).await
+        self.inner.send(body).await
     }
 
     /// Receive, decrypt and authenticate the next frame within `timeout`.
     pub async fn recv(&mut self, timeout: std::time::Duration) -> Result<Body> {
-        let sealed = tokio::time::timeout(timeout, self.transport.recv_frame(MAX_BODY + TAG))
-            .await
-            .map_err(|_| Error::Unavailable("nearby: peer timed out".into()))??;
-        let body = open_frame_with_cipher(
-            &self.cipher,
-            &self.sid,
-            1 - self.direction,
-            self.received,
-            &sealed,
-        )?;
-        self.received += 1;
-        Ok(body)
+        self.inner.recv(timeout, "nearby: peer timed out").await
     }
 
     /// Best-effort abort frame before dropping the transport.

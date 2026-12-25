@@ -7,11 +7,17 @@
 //! that syncs with the vault, the file library's `blobs/` directory for the
 //! library ([`crate::library`]).
 
-use crate::codec::{b64, sha256, unb64};
-use crate::crypto::{Key, aes_cipher, open_bytes_with_cipher, random_key, seal_with_cipher_nonce};
+#[cfg(any(test, feature = "desktop"))]
+use crate::codec::b64;
+use crate::codec::{sha256, unb64};
+#[cfg(any(test, feature = "desktop"))]
+use crate::crypto::random_key;
+use crate::crypto::{
+    Aes256GcmCipher, Key, aes_cipher, open_bytes_with_cipher, seal_with_cipher_nonce,
+};
 use crate::store::Store;
+#[cfg(any(test, feature = "desktop"))]
 use crate::upload::random_hex;
-use aes_gcm::Aes256Gcm;
 use dmsg_types::{Error, Result, ensure, ensure_valid};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -157,7 +163,7 @@ pub(crate) fn seal_chunk(
 
 /// [`seal_chunk`] using a pre-expanded AES-256-GCM cipher.
 pub(crate) fn seal_chunk_with_cipher(
-    cipher: &Aes256Gcm,
+    cipher: &Aes256GcmCipher,
     id: &str,
     version: &str,
     index: u64,
@@ -183,6 +189,7 @@ pub(crate) fn io(error: std::io::Error) -> Error {
 ///
 /// # Errors
 /// Returns `Error::QuotaExceeded` beyond 100 MiB.
+#[cfg(any(test, feature = "desktop"))]
 pub(crate) fn store_file(
     blobs: &dyn BlobStore,
     name: &str,
@@ -260,7 +267,7 @@ pub(crate) fn read_chunk(
 fn read_chunk_with_cipher(
     blobs: &dyn BlobStore,
     manifest: &FileManifest,
-    cipher: &Aes256Gcm,
+    cipher: &Aes256GcmCipher,
     count: u64,
     index: u64,
 ) -> Result<Zeroizing<Vec<u8>>> {

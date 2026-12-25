@@ -1,13 +1,15 @@
 //! Only evict verified copies. Headers and pending Sent jobs are business records.
-use super::cache::{BODY_DETAILS, PQMAIL_BODY_PREFIX};
+use super::cache::{
+    BODY_DETAILS, EMAIL_BODY_EXT_PREFIX, EMAIL_META_PREFIX, EmailBodyExt, PQMAIL_BODY_PREFIX,
+};
 use super::*;
 use serde_json::{Value, json};
 use std::sync::atomic::Ordering;
 
 const ELIGIBLE: &str = "email-body-eligible:";
-const TOUCH: &str = "email-body-access:";
-const VERIFIED: &str = "email-body-verified:";
-const EVICTED: &str = "email-body-evicted:";
+pub(super) const TOUCH: &str = "email-body-access:";
+pub(super) const VERIFIED: &str = "email-body-verified:";
+pub(super) const EVICTED: &str = "email-body-evicted:";
 /// An uploaded body to download ahead of its first reading, by arrival time.
 pub(super) const WANTED: &str = "email-body-wanted:";
 const MOBILE: bool = cfg!(any(target_os = "ios", target_os = "android"));
@@ -35,7 +37,23 @@ impl Client {
     }
 
     pub(super) fn remove_body_index(&self, id: &str) -> Result<()> {
-        for prefix in [TOUCH, EVICTED, VERIFIED, ELIGIBLE, WANTED, BODY_DETAILS] {
+        if let Ok(mut meta) = self.load_email_meta(id)
+            && (meta.verified_upload.is_some() || meta.last_access_at.is_some() || meta.evicted)
+        {
+            meta.verified_upload = None;
+            meta.last_access_at = None;
+            meta.evicted = false;
+            self.save_email_meta(id, &meta)?;
+        }
+        for prefix in [
+            TOUCH,
+            EVICTED,
+            VERIFIED,
+            ELIGIBLE,
+            WANTED,
+            BODY_DETAILS,
+            EMAIL_BODY_EXT_PREFIX,
+        ] {
             self.workspace.delete_private(&format!("{prefix}{id}"))?;
         }
         Ok(())
@@ -64,40 +82,45 @@ impl Client {
         Ok(count < MAX_COUNT as u64 && bytes < MAX_BYTES)
     }
 
-    // Moving a self-sent copy changes its LDK context. Re-seal all its side records.
+    // Moving a self-sent copy changes its LDK context. Re-seal its body state onto the new ID.
     pub(super) fn move_body_index(&self, old: &str, new: &str) -> Result<()> {
         let keys = self.keys()?;
-        for prefix in [TOUCH, EVICTED, VERIFIED, ELIGIBLE] {
-            let dst = format!("{prefix}{new}");
-            if let Some(value) = self
-                .workspace
-                .private::<Value>(keys, &format!("{prefix}{old}"))?
-            {
-                self.workspace.put_private(keys, &dst, &value)?;
-            } else {
-                self.workspace.delete_private(&dst)?;
-            }
+        let old_meta = self.load_email_meta(old)?;
+        let mut new_meta = self.load_email_meta(new).unwrap_or_default();
+        new_meta.verified_upload = old_meta.verified_upload;
+        new_meta.last_access_at = old_meta.last_access_at;
+        new_meta.evicted = old_meta.evicted;
+        self.save_email_meta(new, &new_meta)?;
+        let eligible_dst = format!("{ELIGIBLE}{new}");
+        if let Some(value) = self
+            .workspace
+            .private::<Value>(keys, &format!("{ELIGIBLE}{old}"))?
+        {
+            self.workspace.put_private(keys, &eligible_dst, &value)?;
+        } else {
+            self.workspace.delete_private(&eligible_dst)?;
         }
         Ok(())
     }
 
     pub(super) fn body_stamp(&self, id: &str) -> Result<(u64, Option<String>)> {
-        // A new LDK frame is a fresh, per-copy token even after repeated evictions.
-        Ok((
-            self.email_body_generation(),
-            self.workspace.store.sealed(&format!("{EVICTED}{id}"))?,
-        ))
+        // A new LDK frame on eviction is a fresh, per-copy token even after repeated evictions.
+        let token = match self.workspace.store.sealed(&format!("{EVICTED}{id}"))? {
+            Some(legacy) => Some(legacy),
+            None if self.body_evicted(id).unwrap_or(false) => self
+                .workspace
+                .store
+                .sealed(&format!("{EMAIL_META_PREFIX}{id}"))?,
+            None => None,
+        };
+        Ok((self.email_body_generation(), token))
     }
 
     pub(super) fn body_evicted(&self, id: &str) -> Result<bool> {
-        Ok(self
-            .workspace
-            .private::<bool>(self.keys()?, &format!("{EVICTED}{id}"))?
-            .unwrap_or(false))
+        Ok(self.load_email_meta(id)?.evicted)
     }
 
     pub(super) fn touch_email_body(&self, id: &str, now: u64) -> Result<()> {
-        let keys = self.keys()?;
         if self
             .workspace
             .store
@@ -106,22 +129,23 @@ impl Client {
         {
             return Ok(());
         }
-        let key = format!("{TOUCH}{id}");
-        if self
-            .workspace
-            .private::<u64>(keys, &key)?
+        let mut meta = self.load_email_meta(id)?;
+        if meta
+            .last_access_at
             .is_some_and(|last| last <= now && now - last < 60_000)
         {
             return Ok(());
         }
-        self.workspace.put_private(keys, &key, &now)
+        meta.last_access_at = Some(now);
+        self.save_email_meta(id, &meta)
     }
 
     // Only a verified download or a confirmed Sent archive can establish an upload reference.
     pub(super) fn confirm_body_source(&self, id: &str, upload: Option<&str>) -> Result<()> {
         if let Some(upload) = upload {
-            self.workspace
-                .put_private(self.keys()?, &format!("{VERIFIED}{id}"), &upload)?;
+            let mut meta = self.load_email_meta(id)?;
+            meta.verified_upload = Some(upload.to_owned());
+            self.save_email_meta(id, &meta)?;
         }
         if let Some(item) = self.load_cached_email(id)? {
             let now = now_ms();
@@ -149,9 +173,7 @@ impl Client {
         let inline = item.inline_ciphertext.as_deref().map(unb64).transpose()?;
         if let Some(upload) = &item.upload_id {
             crate::upload::hex_id(upload)?;
-            let verified: Option<String> = self
-                .workspace
-                .private(self.keys()?, &format!("{VERIFIED}{id}"))?;
+            let verified = self.load_email_meta(id)?.verified_upload;
             if verified.as_ref() != Some(upload) || inline.is_some() || s.bytes == 0 {
                 return Ok(false);
             }
@@ -215,14 +237,36 @@ impl Client {
     }
 
     // The sealed eligibility marker is created at verified body/receipt write time.
-    // Inventory reads only key names and ciphertext sizes. Unindexed old copies are protected.
+    // Inventory reads key names, ciphertext sizes and consolidated body extension metadata.
+    // Unindexed old copies are protected.
     fn body_inventory(&self) -> Result<Inventory> {
         let mut sizes = BTreeMap::<String, (u64, bool)>::new();
-        for prefix in [EMAIL_BODY_PREFIX, PQMAIL_BODY_PREFIX] {
+        for prefix in [EMAIL_BODY_PREFIX, EMAIL_BODY_EXT_PREFIX, PQMAIL_BODY_PREFIX] {
             for (name, size) in self.workspace.store.sealed_sizes(prefix)? {
                 let row = sizes.entry(name[prefix.len()..].to_owned()).or_default();
                 row.0 += size;
                 row.1 |= prefix == EMAIL_BODY_PREFIX;
+            }
+        }
+        let ext_names = self.workspace.store.sealed_keys(EMAIL_BODY_EXT_PREFIX)?;
+        if !ext_names.is_empty()
+            && let Ok(keys) = self.keys()
+        {
+            const EXT_LIMIT: usize = 2 * MAX_EMAIL_NATIVE_BYTES + 1024 * 1024;
+            for name in ext_names {
+                if let Ok(Some(ext)) = self
+                    .workspace
+                    .private_bounded::<EmailBodyExt>(keys, &name, EXT_LIMIT)
+                {
+                    let id = &name[EMAIL_BODY_EXT_PREFIX.len()..];
+                    if let Some(row) = sizes.get_mut(id) {
+                        row.0 += ext
+                            .attachment_chunks
+                            .iter()
+                            .map(|(_, _, len)| *len)
+                            .sum::<u64>();
+                    }
+                }
             }
         }
         let count = sizes.len();
@@ -257,31 +301,29 @@ impl Client {
             .workspace
             .private::<u64>(keys, &format!("{ELIGIBLE}{id}"))?
             .ok_or(Error::NotFound)?;
-        let access = self
-            .workspace
-            .private::<u64>(keys, &format!("{TOUCH}{id}"))?
-            .unwrap_or(marker);
+        let access = self.load_email_meta(id)?.last_access_at.unwrap_or(marker);
         Ok((access, id.to_owned(), size, marker))
     }
 
-    /// Evict one copy, inside the caller's commit.
-    fn evict_body(&self, row: &Candidate) -> Result<bool> {
+    /// Evict one copy, inside the caller's commit; returns any attachment chunk digests to reclaim.
+    fn evict_body(&self, row: &Candidate) -> Result<Option<BTreeSet<String>>> {
         let (_, id, size, _) = row;
-        // Recheck the source, recency and authorization after each yield.
         if self.candidate(id, *size).as_ref().ok() != Some(row) {
-            return Ok(false);
+            return Ok(None);
         }
         let Some(mut item) = self.load_cached_email(id)? else {
-            return Ok(false);
+            return Ok(None);
         };
         if item.summary.email_id != *id || !self.can_rebuild_body(&item, now_ms()).unwrap_or(false)
         {
             self.workspace.delete_private(&format!("{ELIGIBLE}{id}"))?;
-            return Ok(false);
+            return Ok(None);
         }
+        let stale = self.email_body_chunk_digests(id)?;
         item.body_cached = false;
         for prefix in [
             EMAIL_BODY_PREFIX,
+            EMAIL_BODY_EXT_PREFIX,
             PQMAIL_BODY_PREFIX,
             BODY_DETAILS,
             TOUCH,
@@ -290,10 +332,13 @@ impl Client {
         ] {
             self.workspace.delete_private(&format!("{prefix}{id}"))?;
         }
-        self.workspace
-            .put_private(self.keys()?, &format!("{EVICTED}{id}"), &true)?;
+        let mut meta = self.load_email_meta(id).unwrap_or_default();
+        meta.verified_upload = None;
+        meta.last_access_at = None;
+        meta.evicted = true;
+        self.save_email_meta(id, &meta)?;
         self.save_cached_email(&item)?;
-        Ok(true)
+        Ok(Some(stale))
     }
 
     pub(crate) fn begin_body_clear(&self) {
@@ -304,14 +349,19 @@ impl Client {
     pub(crate) fn clear_email_bodies(&self) -> Result<()> {
         self.begin_body_clear();
         let available = self.body_inventory()?.available;
-        self.workspace.store.atomic(|_| {
+        let stale = self.workspace.store.atomic(|_| {
+            let mut stale = BTreeSet::new();
             for (id, size) in &available {
-                if let Ok(row) = self.candidate(id, *size) {
-                    self.evict_body(&row)?;
+                if let Ok(row) = self.candidate(id, *size)
+                    && let Some(chunks) = self.evict_body(&row)?
+                {
+                    stale.extend(chunks);
                 }
             }
-            Ok(())
-        })
+            Ok(stale)
+        })?;
+        let _ = self.reclaim_email_attachment_chunks(stale);
+        Ok(())
     }
 }
 
@@ -376,19 +426,22 @@ pub(crate) async fn trim<H: crate::hold::Hold>(
                 {
                     return Ok(true);
                 }
-                let (left_count, left_bytes) = c.workspace.store.atomic(|_| {
+                let (left_count, left_bytes, stale) = c.workspace.store.atomic(|_| {
                     let (mut count, mut bytes) = (count, bytes);
+                    let mut stale = BTreeSet::new();
                     for row in chunk {
                         if !manual && count <= MAX_COUNT && bytes <= MAX_BYTES {
                             break;
                         }
-                        if c.evict_body(row)? {
+                        if let Some(chunks) = c.evict_body(row)? {
                             count -= 1;
                             bytes = bytes.saturating_sub(row.2);
+                            stale.extend(chunks);
                         }
                     }
-                    Ok((count, bytes))
+                    Ok((count, bytes, stale))
                 })?;
+                let _ = c.reclaim_email_attachment_chunks(stale);
                 (count, bytes) = (left_count, left_bytes);
                 Ok(false)
             })

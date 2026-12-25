@@ -134,6 +134,34 @@ fn typed_decoding_fills_fields_an_older_record_lacks() {
         decode::<Trimmed>(&null, MAX_RECORD).unwrap_err(),
         Error::IntegrityFailed
     );
+    // Defaults sorted before, between, and after existing keys all pass zero-alloc raw_holds.
+    #[derive(serde::Serialize, serde::Deserialize, Debug, PartialEq)]
+    struct Wide {
+        #[serde(default)]
+        aa: u64,
+        b: String,
+        #[serde(default)]
+        m: Vec<u8>,
+        y: u64,
+        #[serde(default)]
+        zz: bool,
+    }
+    let sparse = canonical(
+        &(std::collections::BTreeMap::from([
+            ("b", Value::Text("ok".into())),
+            ("y", Value::Integer(9u64.into())),
+        ])),
+    );
+    assert_eq!(
+        decode::<Wide>(&sparse, MAX_RECORD).unwrap(),
+        Wide {
+            aa: 0,
+            b: "ok".into(),
+            m: Vec::new(),
+            y: 9,
+            zz: false,
+        }
+    );
 }
 
 #[test]

@@ -349,8 +349,10 @@ impl Client {
         for index in 0..count {
             self.import_check(&importing)?;
             let length = fill(reader, &mut buffer)?;
-            self.import_part(&mut importing, index, &buffer[..length])?;
-            if (index + 1) % PROGRESS_EVERY == 0 || index + 1 == count {
+            let checkpoint =
+                index == 0 || (index + 1).is_multiple_of(PROGRESS_EVERY) || index + 1 == count;
+            self.import_part_checkpoint(&mut importing, index, &buffer[..length], checkpoint)?;
+            if checkpoint {
                 progress(index + 1, count);
             }
         }
@@ -427,11 +429,22 @@ impl Client {
         Ok(())
     }
 
+    #[cfg(test)]
     pub(crate) fn import_part(
         &mut self,
         importing: &mut Importing,
         index: u64,
         plaintext: &[u8],
+    ) -> Result<()> {
+        self.import_part_checkpoint(importing, index, plaintext, true)
+    }
+
+    pub(crate) fn import_part_checkpoint(
+        &mut self,
+        importing: &mut Importing,
+        index: u64,
+        plaintext: &[u8],
+        checkpoint: bool,
     ) -> Result<()> {
         self.import_check(importing)?;
         let length = plaintext.len();
@@ -483,8 +496,13 @@ impl Client {
                 size: length as u64,
             });
             job.plain.push(plain);
-            self.workspace
-                .put_private(self.keys()?, &format!("{IMPORT}{}", job.version), &job)?;
+            if checkpoint && !job.nearby() {
+                self.workspace.put_private(
+                    self.keys()?,
+                    &format!("{IMPORT}{}", job.version),
+                    &job,
+                )?;
+            }
         }
         Ok(())
     }
@@ -861,15 +879,24 @@ pub async fn file_once<H: Hold>(
             Ok(started)
         })
         .await?;
+    let blobs = h.with(|c| Ok(c.blobs()?.clone())).await?;
     let mut reader = std::fs::File::open(path).map_err(io)?;
     let count = chunk_count(size);
     let mut buffer = Zeroizing::new(vec![0u8; CHUNK]);
     for index in 0..count {
-        h.with(|c| c.import_check(&importing)).await?;
         let length = fill(&mut reader, &mut buffer)?;
-        h.with(|c| c.import_part(&mut importing, index, &buffer[..length]))
-            .await?;
-        if (index + 1) % PROGRESS_EVERY == 0 || index + 1 == count {
+        let checkpoint =
+            index == 0 || (index + 1).is_multiple_of(PROGRESS_EVERY) || index + 1 == count;
+        import_part_unlocked(
+            h,
+            &blobs,
+            &mut importing,
+            index,
+            Zeroizing::new(buffer[..length].to_vec()),
+            checkpoint,
+        )
+        .await?;
+        if checkpoint {
             progress(index + 1, count);
         }
     }
@@ -898,9 +925,21 @@ pub(crate) async fn bytes<H: Hold>(
             c.import_start(content.len() as u64, &name, folder, None, Origin::Imported)
         })
         .await?;
+    let blobs = h.with(|c| Ok(c.blobs()?.clone())).await?;
+    let count = chunk_count(content.len() as u64);
     for (index, part) in content.chunks(CHUNK).enumerate() {
-        h.with(|c| c.import_part(&mut importing, index as u64, part))
-            .await?;
+        let index = index as u64;
+        let checkpoint =
+            index == 0 || (index + 1).is_multiple_of(PROGRESS_EVERY) || index + 1 == count;
+        import_part_unlocked(
+            h,
+            &blobs,
+            &mut importing,
+            index,
+            Zeroizing::new(part.to_vec()),
+            checkpoint,
+        )
+        .await?;
     }
     let thumbnail = importing.thumbnail_async().await;
     h.with(|c| c.import_finish(importing, thumbnail)).await
@@ -959,11 +998,13 @@ async fn reseal<H: Hold>(
     read: impl Fn(&mut Client, u64) -> Result<Zeroizing<Vec<u8>>> + Sync,
     progress: &mut (dyn FnMut(u64, u64) + Send),
 ) -> Result<Imported> {
+    let blobs = h.with(|c| Ok(c.blobs()?.clone())).await?;
     let count = chunk_count(manifest.size);
     for index in 0..count {
         let plain = h.with(|c| read(c, index)).await?;
-        h.with(|c| c.import_part(&mut importing, index, &plain))
-            .await?;
+        let checkpoint =
+            index == 0 || (index + 1).is_multiple_of(PROGRESS_EVERY) || index + 1 == count;
+        import_part_unlocked(h, &blobs, &mut importing, index, plain, checkpoint).await?;
         progress(index + 1, count);
     }
     ensure(
@@ -972,6 +1013,90 @@ async fn reseal<H: Hold>(
     )?;
     let thumbnail = importing.thumbnail_async().await;
     h.with(|c| c.import_finish(importing, thumbnail)).await
+}
+
+/// Seal and persist one chunk outside the `Client` mutex on the blocking pool,
+/// acquiring `Client` only for quick session/cancellation checks and periodic
+/// 16-chunk SQLite resume checkpoints.
+pub(crate) async fn import_part_unlocked<H: Hold>(
+    h: &H,
+    blobs: &super::blobs::Blobs,
+    importing: &mut Importing,
+    index: u64,
+    plaintext: Zeroizing<Vec<u8>>,
+    checkpoint: bool,
+) -> Result<()> {
+    h.with(|c| c.import_check(importing)).await?;
+    let length = plaintext.len();
+    let count = chunk_count(importing.job.size);
+    let expected = (importing.job.size - index * CHUNK as u64).min(CHUNK as u64);
+    ensure(length as u64 == expected, Error::IntegrityFailed)?;
+    let plain = hex::encode(*sha256(&plaintext));
+    if importing
+        .job
+        .plain
+        .get(index as usize)
+        .is_some_and(|p| *p != plain)
+    {
+        return h
+            .with(|c| c.import_part_checkpoint(importing, index, &plaintext, checkpoint))
+            .await;
+    }
+    if index == 0 {
+        let mime = sniff(&plaintext[..length.min(SNIFF)], &importing.job.name);
+        ensure(
+            importing.job.mime.is_empty() || importing.job.mime == mime,
+            Error::IntegrityFailed,
+        )?;
+        importing.job.mime = mime;
+        if importing.job.mime.starts_with("image/")
+            && importing.job.size <= importing.budget.source_bytes
+        {
+            importing.image = Some(Zeroizing::new(Vec::with_capacity(
+                importing.job.size as usize,
+            )));
+        }
+    }
+    if let Some(image) = importing.image.as_mut() {
+        image.extend_from_slice(&plaintext);
+    }
+    importing.overall.update(&plaintext);
+    if let Some(stored) = importing.job.chunks.get(index as usize) {
+        let digest = stored.digest.clone();
+        let blobs = blobs.clone();
+        let exists = tokio::task::spawn_blocking(move || blobs.has_chunk(&digest))
+            .await
+            .map_err(|_| Error::Unavailable("import worker".into()))??;
+        ensure(exists, Error::IntegrityFailed)?;
+        return Ok(());
+    }
+    let key = importing.key.clone();
+    let file_id = importing.job.file_id.clone();
+    let version = importing.job.version.clone();
+    let blobs_writer = blobs.clone();
+    let digest = tokio::task::spawn_blocking(move || -> Result<String> {
+        let (sealed, digest) = seal_chunk(&key, &file_id, &version, index, count, &plaintext);
+        blobs_writer.put_chunk(&digest, &sealed)?;
+        Ok(digest)
+    })
+    .await
+    .map_err(|_| Error::Unavailable("import worker".into()))??;
+    importing.job.chunks.push(ChunkRef {
+        digest,
+        size: length as u64,
+    });
+    importing.job.plain.push(plain);
+    if checkpoint && !importing.job.nearby() {
+        let version = importing.job.version.clone();
+        let snapshot = importing.job.clone();
+        h.with(|c| {
+            c.import_check(importing)?;
+            c.workspace
+                .put_private(c.keys()?, &format!("{IMPORT}{version}"), &snapshot)
+        })
+        .await?;
+    }
+    Ok(())
 }
 
 /// Import a directory while yielding between files and chunks.

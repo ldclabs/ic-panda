@@ -26,12 +26,11 @@
 use crate::codec::{MAX_RECORD, canonical, decode_local};
 use crate::config::environment_name;
 use crate::crypto::{
-    Key, aes_cipher, hpke_public, open, open_bounded_with_cipher, open_with_cipher, random_key,
-    seal, seal_with_cipher, signing_public,
+    Aes256GcmCipher, Key, aes_cipher, hpke_public, open, open_bounded_with_cipher,
+    open_with_cipher, random_key, seal, seal_with_cipher, signing_public,
 };
 use crate::pqc::{MLDSA65_PUBLIC_LEN, XWING_PUBLIC_LEN, mldsa65_public, xwing_public};
 use crate::store::Store;
-use aes_gcm::Aes256Gcm;
 use candid::Principal;
 use dmsg_types::{
     AccountId, Environment, Error, Hash, Result, ensure,
@@ -139,7 +138,7 @@ pub struct AccountRef {
 /// Unlocked key material; dropping it zeroes every key.
 pub struct Keys {
     pub(crate) ldk: Zeroizing<Key>,
-    pub(crate) ldk_cipher: Aes256Gcm,
+    pub(crate) ldk_cipher: Aes256GcmCipher,
     /// Device Ed25519 seed.
     pub signing: Zeroizing<Key>,
     /// Device HPKE seed.

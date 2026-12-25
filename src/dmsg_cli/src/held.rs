@@ -7,10 +7,10 @@
 //! upload or the backup pass, take turns on it ([`Daemon::turn`]).
 
 use crate::daemon::Daemon;
+pub(crate) use dmsg_client::engine::ResourceLanes as Turns;
 use dmsg_client::{Client, hold::Hold};
 use dmsg_types::{Error, Result, ensure};
-use std::collections::BTreeMap;
-use std::sync::{Arc, OnceLock};
+use std::sync::OnceLock;
 use tokio::sync::{Mutex, OwnedMutexGuard};
 
 /// The daemon's client, taken for each step of one operation alone.
@@ -44,10 +44,6 @@ impl Hold for Shared<'_> {
         result
     }
 }
-
-/// The resources operations take turns on, by name.
-#[derive(Default)]
-pub(crate) struct Turns(std::sync::Mutex<BTreeMap<String, Arc<Mutex<()>>>>);
 
 impl Daemon {
     /// The client for one operation written against [`Hold`].
@@ -112,20 +108,12 @@ impl Daemon {
 
     /// Wait for the right to run one operation on `resource`.
     pub(crate) async fn turn(&self, resource: &str) -> OwnedMutexGuard<()> {
-        self.turn_lock(resource).lock_owned().await
+        self.turns().turn(resource).await
     }
 
     /// The right to run one operation on `resource` now; `None` while
     /// another operation has it.
     pub(crate) fn try_turn(&self, resource: &str) -> Option<OwnedMutexGuard<()>> {
-        self.turn_lock(resource).try_lock_owned().ok()
-    }
-
-    /// What the operations on `resource` take turns on.
-    fn turn_lock(&self, resource: &str) -> Arc<Mutex<()>> {
-        let mut turns = self.turns().0.lock().expect("turns");
-        // A resource nobody holds or waits for is forgotten.
-        turns.retain(|_, lock| Arc::strong_count(lock) > 1);
-        turns.entry(resource.to_string()).or_default().clone()
+        self.turns().try_turn(resource)
     }
 }

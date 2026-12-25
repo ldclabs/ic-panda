@@ -2,12 +2,9 @@
 //! A256GCM, HPKE base mode (X25519, HKDF-SHA-256, AES-256-GCM) and Ed25519
 //! device keys. Contexts and AADs are any `Serialize` value, encoded canonically.
 
-use crate::codec::{b64, base64url, canonical, canonical_into, unb64};
-use aes_gcm::{
-    Aes256Gcm,
-    aead::{Aead, AeadInOut, KeyInit, Payload},
-};
-use dmsg_types::{Error, Result, ensure};
+use crate::codec::{b64, base64url, canonical, unb64};
+pub(crate) use cose2::aes_gcm::Aes256GcmCipher;
+use dmsg_types::{Error, Result};
 use ed25519_dalek::{Signer, SigningKey};
 use hkdf::Hkdf;
 use hpke::{
@@ -27,18 +24,9 @@ pub type Key = [u8; 32];
 /// Largest base64url-decoded COSE_Encrypt0 that [`open`] accepts.
 pub const MAX_SEALED: usize = 2 * 1024 * 1024;
 
-/// Canonical protected header `{1: 3}`: alg A256GCM.
-#[cfg(test)]
-const PROTECTED: [u8; 3] = [0xa1, 0x01, 0x03];
-
-/// Canonical `Enc_structure` prefix: `["Encrypt0", h'a10103', ...]`.
-const ENC_STRUCTURE_PREFIX: [u8; 14] = [
-    0x83, 0x68, b'E', b'n', b'c', b'r', b'y', b'p', b't', b'0', 0x43, 0xa1, 0x01, 0x03,
-];
-
 /// Pre-expand an AES-256-GCM key schedule for repeated sealing/opening.
-pub(crate) fn aes_cipher(key: &Key) -> Aes256Gcm {
-    Aes256Gcm::new(key.into())
+pub(crate) fn aes_cipher(key: &Key) -> Aes256GcmCipher {
+    Aes256GcmCipher::new(key)
 }
 
 /// 32 random bytes, for keys and seeds.
@@ -85,7 +73,7 @@ pub fn seal<A: Serialize>(key: &Key, plaintext: &[u8], aad: &A) -> String {
 
 /// [`seal`] using a pre-expanded AES-256-GCM cipher.
 pub(crate) fn seal_with_cipher<A: Serialize>(
-    cipher: &Aes256Gcm,
+    cipher: &Aes256GcmCipher,
     plaintext: &[u8],
     aad: &A,
 ) -> String {
@@ -113,35 +101,17 @@ pub fn seal_with_nonce<A: Serialize>(
     aad: &A,
     nonce: &[u8; 12],
 ) -> Vec<u8> {
-    seal_with_cipher_nonce(&Aes256Gcm::new(key.into()), plaintext, aad, nonce)
+    seal_with_cipher_nonce(&Aes256GcmCipher::new(key), plaintext, aad, nonce)
 }
 
 /// [`seal_with_nonce`] using a pre-expanded AES-256-GCM cipher.
 pub(crate) fn seal_with_cipher_nonce<A: Serialize>(
-    cipher: &Aes256Gcm,
+    cipher: &Aes256GcmCipher,
     plaintext: &[u8],
     aad: &A,
     nonce: &[u8; 12],
 ) -> Vec<u8> {
-    // The canonical encoding is fixed but for the ciphertext's length, so
-    // it is written directly and the plaintext encrypted in place.
-    let (head_buf, head_len) = bstr_header(plaintext.len() + 16);
-    let length = &head_buf[..head_len];
-    let start = HEAD.len() + nonce.len() + length.len();
-    let mut out = Vec::with_capacity(start + plaintext.len() + 16);
-    out.extend_from_slice(&HEAD);
-    out.extend_from_slice(nonce);
-    out.extend_from_slice(length);
-    out.extend_from_slice(plaintext);
-    let tag = cipher
-        .encrypt_inout_detached(
-            nonce.into(),
-            &enc_structure(aad),
-            (&mut out[start..]).into(),
-        )
-        .expect("AES-GCM encrypts any in-memory plaintext");
-    out.extend_from_slice(&tag);
-    out
+    cipher.seal_encrypt0_untagged(nonce, plaintext, &canonical(aad))
 }
 
 /// Open a [`seal`] result under the same key and AAD.
@@ -154,7 +124,7 @@ pub fn open<A: Serialize>(key: &Key, sealed: &str, aad: &A) -> Result<Zeroizing<
 
 /// [`open`] using a pre-expanded AES-256-GCM cipher.
 pub(crate) fn open_with_cipher<A: Serialize>(
-    cipher: &Aes256Gcm,
+    cipher: &Aes256GcmCipher,
     sealed: &str,
     aad: &A,
 ) -> Result<Zeroizing<Vec<u8>>> {
@@ -179,7 +149,7 @@ pub fn open_bytes<A: Serialize>(key: &Key, sealed: &[u8], aad: &A) -> Result<Zer
 
 /// [`open_bytes`] using a pre-expanded AES-256-GCM cipher.
 pub(crate) fn open_bytes_with_cipher<A: Serialize>(
-    cipher: &Aes256Gcm,
+    cipher: &Aes256GcmCipher,
     sealed: &[u8],
     aad: &A,
 ) -> Result<Zeroizing<Vec<u8>>> {
@@ -204,7 +174,7 @@ pub(crate) fn open_bounded<A: Serialize>(
     auth_error: Error,
 ) -> Result<Zeroizing<Vec<u8>>> {
     open_bounded_with_cipher(
-        &Aes256Gcm::new(key.into()),
+        &Aes256GcmCipher::new(key),
         sealed,
         aad,
         max_sealed,
@@ -214,92 +184,21 @@ pub(crate) fn open_bounded<A: Serialize>(
 
 /// [`open_bounded`] using a pre-expanded AES-256-GCM cipher.
 pub(crate) fn open_bounded_with_cipher<A: Serialize>(
-    cipher: &Aes256Gcm,
+    cipher: &Aes256GcmCipher,
     sealed: &[u8],
     aad: &A,
     max_sealed: usize,
     auth_error: Error,
 ) -> Result<Zeroizing<Vec<u8>>> {
-    ensure(
-        sealed.len() <= max_sealed && sealed.first() == Some(&HEAD[0]),
-        Error::IntegrityFailed,
-    )?;
-    let rest = sealed
-        .strip_prefix(&HEAD)
-        .ok_or(Error::UnsupportedProtocol)?;
-    let (nonce, rest) = rest
-        .split_first_chunk::<12>()
-        .ok_or(Error::IntegrityFailed)?;
-    let ciphertext = whole_bstr(rest).ok_or(Error::IntegrityFailed)?;
-    ensure(ciphertext.len() >= 16, Error::IntegrityFailed)?;
-    let (body, tag) = ciphertext.split_at(ciphertext.len() - 16);
-    let tag = aes_gcm::Tag::try_from(tag).map_err(|_| Error::IntegrityFailed)?;
-    let mut plain = Zeroizing::new(body.to_vec());
     cipher
-        .decrypt_inout_detached(
-            nonce.into(),
-            &enc_structure(aad),
-            plain.as_mut_slice().into(),
-            &tag,
-        )
-        .map_err(|_| auth_error)?;
-    Ok(plain)
-}
-
-/// The canonical start of every COSE_Encrypt0 this module writes: an array
-/// of three, the protected header `{1: 3}` and `{5: <12-byte nonce>}`.
-const HEAD: [u8; 8] = [0x83, 0x43, 0xa1, 0x01, 0x03, 0xa1, 0x05, 0x4c];
-
-/// The content of a canonical CBOR byte string that is all of `bytes`.
-fn whole_bstr(bytes: &[u8]) -> Option<&[u8]> {
-    let (&first, rest) = bytes.split_first()?;
-    let (len, rest) = match first {
-        0x40..=0x57 => (usize::from(first & 0x1f), rest),
-        0x58 => {
-            let (&n, rest) = rest.split_first()?;
-            (usize::from(n), rest)
-        }
-        0x59 => {
-            let (n, rest) = rest.split_first_chunk::<2>()?;
-            (usize::from(u16::from_be_bytes(*n)), rest)
-        }
-        0x5a => {
-            let (n, rest) = rest.split_first_chunk::<4>()?;
-            (u32::from_be_bytes(*n) as usize, rest)
-        }
-        _ => return None,
-    };
-    // Only the shortest head is canonical, and nothing may follow.
-    let head = &bytes[..bytes.len() - rest.len()];
-    let (expected, expected_len) = bstr_header(len);
-    (&expected[..expected_len] == head && rest.len() == len).then_some(rest)
-}
-
-/// The canonical CBOR head of a byte string of `len` bytes, on the stack.
-fn bstr_header(len: usize) -> ([u8; 5], usize) {
-    match len {
-        0..=23 => ([0x40 | len as u8, 0, 0, 0, 0], 1),
-        24..=0xff => ([0x58, len as u8, 0, 0, 0], 2),
-        0x100..=0xffff => {
-            let [b0, b1] = (len as u16).to_be_bytes();
-            ([0x59, b0, b1, 0, 0], 3)
-        }
-        _ => {
-            let [b0, b1, b2, b3] = (len as u32).to_be_bytes();
-            ([0x5a, b0, b1, b2, b3], 5)
-        }
-    }
-}
-
-fn enc_structure<A: Serialize>(aad: &A) -> Vec<u8> {
-    let mut aad_bytes = Vec::with_capacity(96);
-    canonical_into(aad, &mut aad_bytes);
-    let (head, head_len) = bstr_header(aad_bytes.len());
-    let mut out = Vec::with_capacity(ENC_STRUCTURE_PREFIX.len() + head_len + aad_bytes.len());
-    out.extend_from_slice(&ENC_STRUCTURE_PREFIX);
-    out.extend_from_slice(&head[..head_len]);
-    out.extend_from_slice(&aad_bytes);
-    out
+        .open_encrypt0_untagged_bounded(sealed, &canonical(aad), max_sealed)
+        .map_err(|err| match err {
+            cose2::Error::Verify(_) => auth_error,
+            cose2::Error::Custom(_) | cose2::Error::AlgorithmMismatch { .. } => {
+                Error::UnsupportedProtocol
+            }
+            _ => Error::IntegrityFailed,
+        })
 }
 
 /// An HPKE base-mode envelope as client records carry it: a map of base64url text.
@@ -487,25 +386,17 @@ pub(crate) fn frame_aad(domain: &str, session: &[u8; 16], direction: u8, sequenc
 /// AES-256-GCM of `plaintext` under a raw key and nonce, with `aad`: the
 /// frames of a device transfer, and the bridge page's requests in tests.
 pub fn aes_gcm_seal(key: &Key, nonce: &[u8; 12], plaintext: &[u8], aad: &[u8]) -> Vec<u8> {
-    aes_gcm_seal_with_cipher(&Aes256Gcm::new(key.into()), nonce, plaintext, aad)
+    aes_gcm_seal_with_cipher(&Aes256GcmCipher::new(key), nonce, plaintext, aad)
 }
 
 /// [`aes_gcm_seal`] using a pre-expanded AES-256-GCM cipher.
 pub(crate) fn aes_gcm_seal_with_cipher(
-    cipher: &Aes256Gcm,
+    cipher: &Aes256GcmCipher,
     nonce: &[u8; 12],
     plaintext: &[u8],
     aad: &[u8],
 ) -> Vec<u8> {
-    cipher
-        .encrypt(
-            nonce.into(),
-            Payload {
-                msg: plaintext,
-                aad,
-            },
-        )
-        .expect("AES-GCM encrypts any in-memory plaintext")
+    cipher.seal(nonce, plaintext, aad)
 }
 
 /// Open AES-256-GCM `ciphertext` under a raw key and nonce, with `aad`.
@@ -518,25 +409,18 @@ pub fn aes_gcm_open(
     ciphertext: &[u8],
     aad: &[u8],
 ) -> Result<Zeroizing<Vec<u8>>> {
-    aes_gcm_open_with_cipher(&Aes256Gcm::new(key.into()), nonce, ciphertext, aad)
+    aes_gcm_open_with_cipher(&Aes256GcmCipher::new(key), nonce, ciphertext, aad)
 }
 
 /// [`aes_gcm_open`] using a pre-expanded AES-256-GCM cipher.
 pub(crate) fn aes_gcm_open_with_cipher(
-    cipher: &Aes256Gcm,
+    cipher: &Aes256GcmCipher,
     nonce: &[u8; 12],
     ciphertext: &[u8],
     aad: &[u8],
 ) -> Result<Zeroizing<Vec<u8>>> {
     cipher
-        .decrypt(
-            nonce.into(),
-            Payload {
-                msg: ciphertext,
-                aad,
-            },
-        )
-        .map(Zeroizing::new)
+        .open(nonce, ciphertext, aad)
         .map_err(|_| Error::IntegrityFailed)
 }
 

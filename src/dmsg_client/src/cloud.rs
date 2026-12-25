@@ -8,10 +8,14 @@
 //! can be submitted, and its outcome read, without the device key until its
 //! deadline.
 
-use crate::codec::{b64, canonical, canonical_into, decode, decode_value, sha256, unb64};
-use crate::crypto::{Key, sign};
-use cbor2::Value;
-use dmsg_protocol::verify;
+use crate::codec::{CLIENT_CBOR, b64, canonical, decode, sha256, unb64};
+use crate::crypto::Key;
+use cose2::{
+    Header, Label, Sign1Message, Verifier as CoseVerifier,
+    cwt::Claims,
+    ed25519::{Ed25519Signer, Ed25519Verifier},
+    iana,
+};
 use dmsg_types::{Error, Hash, Result, ensure, user::Device};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_bytes::{ByteBuf, Bytes};
@@ -156,47 +160,55 @@ struct HttpProof<'a> {
     body_digest: &'a str,
 }
 
-/// The protected header `{1: -19, 2: [15, 16], 3: "application/cbor",
-/// 4: kid, 15: {1: issuer}, 16: typ}`.
-fn protected_header(kid: &[u8], issuer: &str, typ: &str) -> Vec<u8> {
-    canonical(&Value::Map(vec![
-        (1.into(), (-19).into()),
-        (2.into(), Value::Array(vec![15.into(), 16.into()])),
-        (3.into(), "application/cbor".into()),
-        (4.into(), Value::Bytes(kid.to_vec())),
-        (15.into(), Value::Map(vec![(1.into(), issuer.into())])),
-        (16.into(), typ.into()),
-    ]))
+const PROFILE_CRITICAL: [Label; 2] = [
+    Label::Int(iana::HeaderParameterCwtClaims),
+    Label::Int(iana::HeaderParameterTyp),
+];
+
+struct ProfileVerifier(Ed25519Verifier);
+
+impl CoseVerifier for ProfileVerifier {
+    fn alg(&self) -> Option<Label> {
+        self.0.alg()
+    }
+
+    fn understood_critical_headers(&self) -> &[Label] {
+        &PROFILE_CRITICAL
+    }
+
+    fn verify(&self, data: &[u8], signature: &[u8]) -> std::result::Result<(), cose2::Error> {
+        self.0.verify(data, signature)
+    }
 }
 
-pub(crate) fn sig_structure(protected: &[u8], payload: &[u8]) -> Vec<u8> {
-    canonical(&(
-        "Signature1",
-        Bytes::new(protected),
-        Bytes::new(&[]),
-        Bytes::new(payload),
-    ))
+/// The protected header `{1: -19, 2: [15, 16], 3: "application/cbor",
+/// 4: kid, 15: {1: issuer}, 16: typ}`.
+fn profile_header(kid: &[u8], issuer: &str, typ: &str) -> Header {
+    let mut claims = Claims::new();
+    claims.issuer = Some(issuer.into());
+    let mut header = Header::new();
+    header
+        .set_alg(iana::AlgorithmEd25519)
+        .set_crit([iana::HeaderParameterCwtClaims, iana::HeaderParameterTyp])
+        .set_content_type("application/cbor")
+        .set_kid(kid.to_vec())
+        .set_typ(typ);
+    header
+        .set_cwt_claims(&claims)
+        .expect("issuer CWT claim encodes");
+    header
 }
 
 /// Tagged COSE_Sign1 (Ed25519, empty external AAD) over a canonical payload,
 /// as base64url.
 fn sign_profile<T: Serialize>(signer: &Signer<'_>, typ: &str, body: &T) -> String {
-    let protected = protected_header(signer.device_id.as_slice(), signer.issuer, typ);
-    let payload = canonical(body);
-    let signature = sign(signer.seed, &sig_structure(&protected, &payload));
-    let mut encoded =
-        Vec::with_capacity(1 + protected.len() + payload.len() + signature.len() + 16);
-    encoded.push(0xd2);
-    canonical_into(
-        &(
-            Bytes::new(&protected),
-            Value::Map(vec![]),
-            Bytes::new(&payload),
-            Bytes::new(&signature),
-        ),
-        &mut encoded,
-    );
-    b64(&encoded)
+    let ed = Ed25519Signer::from_secret_key(signer.seed, None)
+        .expect("32-byte device Ed25519 signing seed");
+    let mut msg = Sign1Message::new(Some(canonical(body)));
+    msg.protected = profile_header(signer.device_id.as_slice(), signer.issuer, typ);
+    b64(&msg
+        .sign_and_encode(&ed, None)
+        .expect("valid profile Sign1Message"))
 }
 
 /// A device command `{protocol, action, security_epoch, request_id, deadline, payload}`.
@@ -243,9 +255,7 @@ pub struct CommandBody<P> {
 /// it claims are read without trusting them: the caller finds the device
 /// among the issuer's certified devices, then [`Self::verify`]s it.
 pub struct SignedCommand {
-    protected: Vec<u8>,
-    payload: Vec<u8>,
-    signature: Vec<u8>,
+    msg: Sign1Message,
     /// The issuer the header claims.
     pub issuer: String,
     /// The device the header claims.
@@ -260,60 +270,37 @@ impl SignedCommand {
     /// A malformed command returns `Error::IntegrityFailed`.
     pub fn parse(cose: &str) -> Result<Self> {
         let bytes = unb64(cose)?;
+        let msg = Sign1Message::from_tagged_canonical_slice_with_options(
+            &bytes,
+            &CLIENT_CBOR.with_max_bytes(262_144),
+        )
+        .map_err(|_| Error::IntegrityFailed)?;
         ensure(
-            bytes.len() <= 262_144 && bytes.first() == Some(&0xd2),
+            msg.unprotected.is_empty() && msg.payload.is_some(),
             Error::IntegrityFailed,
         )?;
-        let Value::Array(items) = decode_value(&bytes[1..], 262_144)? else {
-            return Err(Error::IntegrityFailed);
-        };
-        let [
-            Value::Bytes(protected),
-            Value::Map(unprotected),
-            Value::Bytes(payload),
-            Value::Bytes(signature),
-        ] = <[Value; 4]>::try_from(items).map_err(|_| Error::IntegrityFailed)?
-        else {
-            return Err(Error::IntegrityFailed);
-        };
-        ensure(unprotected.is_empty(), Error::IntegrityFailed)?;
-        let header = decode_value(&protected, 4096)?;
-        let field = |key: i64| match &header {
-            Value::Map(entries) => entries
-                .iter()
-                .find(|(k, _)| *k == Value::from(key))
-                .map(|(_, v)| v),
-            _ => None,
-        };
-        let Some(Value::Bytes(kid)) = field(4) else {
-            return Err(Error::IntegrityFailed);
-        };
-        let issuer = match field(15) {
-            Some(Value::Map(claims)) => claims
-                .iter()
-                .find(|(k, _)| *k == Value::from(1))
-                .and_then(|(_, v)| v.as_text())
-                .ok_or(Error::IntegrityFailed)?,
-            _ => return Err(Error::IntegrityFailed),
-        };
         let kid = Hash::new(
-            kid.as_slice()
+            msg.protected
+                .kid()
+                .ok()
+                .flatten()
+                .ok_or(Error::IntegrityFailed)?
                 .try_into()
                 .map_err(|_| Error::IntegrityFailed)?,
         );
+        let issuer = msg
+            .protected
+            .cwt_claims()
+            .ok()
+            .flatten()
+            .and_then(|claims| claims.issuer)
+            .ok_or(Error::IntegrityFailed)?;
         // The whole header must be the one this signer would produce.
-        ensure(
-            protected_header(kid.as_slice(), issuer, COMMAND_PROFILE) == protected,
-            Error::IntegrityFailed,
-        )?;
-        let issuer = issuer.to_string();
-        Ok(Self {
-            protected,
-            payload,
-            signature,
-            issuer,
-            kid,
-        })
+        let expected = profile_header(kid.as_slice(), &issuer, COMMAND_PROFILE)
+            .to_vec()
+            .map_err(|_| Error::IntegrityFailed)?;
+        ensure(msg.protected_raw() == expected, Error::IntegrityFailed)?;
+        Ok(Self { msg, issuer, kid })
     }
 
     /// Verify the command with its device's signing key and return the
@@ -328,12 +315,15 @@ impl SignedCommand {
         signing_pub: &Hash,
         action: Option<&str>,
     ) -> Result<CommandBody<P>> {
-        verify(
-            signing_pub,
-            &sig_structure(&self.protected, &self.payload),
-            &self.signature,
-        )?;
-        let body: CommandBody<P> = decode(&self.payload, 262_144)?;
+        let verifier = ProfileVerifier(
+            Ed25519Verifier::from_public_key(signing_pub.as_slice(), None)
+                .map_err(|_| Error::IntegrityFailed)?,
+        );
+        self.msg
+            .verify(&verifier, None)
+            .map_err(|_| Error::IntegrityFailed)?;
+        let payload = self.msg.payload.as_deref().ok_or(Error::IntegrityFailed)?;
+        let body: CommandBody<P> = decode(payload, 262_144)?;
         ensure(
             body.protocol == CLOUD_PROTOCOL && action.is_none_or(|a| body.action == a),
             Error::IntegrityFailed,
@@ -620,6 +610,8 @@ pub struct Cloud {
     local: bool,
     inline_upload_unsupported: std::sync::Arc<std::sync::atomic::AtomicBool>,
     upload_urls_unsupported: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    #[cfg(test)]
+    scripted: std::sync::Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl Cloud {
@@ -646,7 +638,20 @@ impl Cloud {
                 false,
             )),
             upload_urls_unsupported: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            #[cfg(test)]
+            scripted: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
         })
+    }
+
+    #[cfg(test)]
+    pub(crate) fn set_scripted(&self) {
+        self.scripted
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn is_scripted(&self) -> bool {
+        self.scripted.load(std::sync::atomic::Ordering::Relaxed)
     }
 
     pub(crate) fn supports_inline_upload(&self) -> bool {
@@ -1595,20 +1600,40 @@ impl Cloud {
     /// Returns `Error::Expired` past the deadline; relay errors as returned,
     /// a lost response is `Error::ExecutionUnknown`.
     pub async fn submit(&self, presigned: &Presigned, now: u64) -> Result<Json> {
+        self.submit_with_probe(presigned, now, true).await
+    }
+
+    /// Post a freshly minted presigned command whose `request_id` has never
+    /// been sent before, skipping the redundant initial operation-status GET.
+    ///
+    /// # Errors
+    /// As [`Self::submit`].
+    pub async fn submit_fresh(&self, presigned: &Presigned, now: u64) -> Result<Json> {
+        self.submit_with_probe(presigned, now, false).await
+    }
+
+    async fn submit_with_probe(
+        &self,
+        presigned: &Presigned,
+        now: u64,
+        probe_first: bool,
+    ) -> Result<Json> {
         ensure(now < presigned.deadline, Error::Expired)?;
-        let status = self
-            .exchange(
-                reqwest::Method::GET,
-                self.url(&presigned.status_path)?,
-                None,
-                Some(presigned.status.clone()),
-                false,
-            )
-            .await;
-        match status.and_then(Reply::json) {
-            Ok(found) if found["found"] == true => return Ok(found["result"].clone()),
-            Ok(_) | Err(Error::NotFound) => {}
-            Err(error) => return Err(error),
+        if probe_first {
+            let status = self
+                .exchange(
+                    reqwest::Method::GET,
+                    self.url(&presigned.status_path)?,
+                    None,
+                    Some(presigned.status.clone()),
+                    false,
+                )
+                .await;
+            match status.and_then(Reply::json) {
+                Ok(found) if found["found"] == true => return Ok(found["result"].clone()),
+                Ok(_) | Err(Error::NotFound) => {}
+                Err(error) => return Err(error),
+            }
         }
         self.exchange(
             reqwest::Method::POST,

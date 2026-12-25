@@ -2958,6 +2958,9 @@ mod tests {
                 json!({"published": true})
             } else if method == Method::GET && path == format!("/v1/inboxes/{me_for_srv}/projection") {
                 json!({"applied_contact_updated_at": 0})
+            } else if method == Method::POST && path == format!("{base_for_srv}/uploads/inline") {
+                status = StatusCode::NOT_FOUND;
+                json!(null)
             } else {
                 panic!("unexpected request {method} {path}");
             };

@@ -141,16 +141,7 @@ pub(crate) async fn mark_turn<H: Hold>(
     h: &Unlocked<'_, H>,
     order: &str,
 ) -> Result<tokio::sync::OwnedMutexGuard<()>> {
-    let lock = h
-        .with(|c| {
-            c.legacy_mark_turns
-                .retain(|_, lock| std::sync::Arc::strong_count(lock) > 1);
-            Ok(c.legacy_mark_turns
-                .entry(order.to_owned())
-                .or_default()
-                .clone())
-        })
-        .await?;
+    let lock = h.with(|c| Ok(c.legacy_mark_turns.lock_for(order))).await?;
     Ok(lock.lock_owned().await)
 }
 

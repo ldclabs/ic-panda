@@ -94,18 +94,10 @@ async fn a_refused_rekey_dispatch_clears_so_a_rotated_root_can_reseal() {
     client.workspace.store.set_job(&row.key, &job).unwrap();
 
     let base = client.base().unwrap();
-    let absent = reply(json!({"found": false}));
     let rekey = Some(json!({
         "ok": false, "error": {"code": "REKEY_REQUIRED", "message": "root rotated"}
     }));
-    let server = scripted_relay(
-        &mut client,
-        vec![
-            ("GET", format!("{base}/operations/*"), absent),
-            ("POST", format!("{base}/vault"), rekey),
-        ],
-    )
-    .await;
+    let server = scripted_relay(&mut client, vec![("POST", format!("{base}/vault"), rekey)]).await;
 
     assert_eq!(
         push_one(&client.hold(), row.clone()).await,
@@ -133,7 +125,6 @@ async fn a_stale_retry_keeps_an_unconfirmed_revision_until_reconciliation() {
     let server = scripted_relay(
         &mut client,
         vec![
-            ("GET", status.clone(), reply(json!({"found": false}))),
             ("POST", format!("{base}/vault"), None),
             ("GET", status.clone(), stale.clone()),
             ("GET", status.clone(), stale),
@@ -331,13 +322,18 @@ async fn a_refused_version_waits_while_the_rest_of_the_queue_moves() {
                     .unwrap()
             }
         };
+        let was_dispatched = job.dispatch.is_some();
         job.vault.done = true;
         client.workspace.store.set_job(&row.key, &job).unwrap();
         let status = format!("{base}/operations/{}", hex::encode(*job.request_id));
-        vec![
-            ("GET", status, reply(json!({"found": false}))),
-            ("POST", format!("{base}/vault"), answer),
-        ]
+        if was_dispatched {
+            vec![
+                ("GET", status, reply(json!({"found": false}))),
+                ("POST", format!("{base}/vault"), answer),
+            ]
+        } else {
+            vec![("POST", format!("{base}/vault"), answer)]
+        }
     };
     let accepted = |row: &ObjectRow| {
         reply(
@@ -412,7 +408,6 @@ async fn a_large_push_continues_after_a_committed_revisions_reply_is_lost() {
         client.workspace.store.set_job(&row.key, &job).unwrap();
         let status = format!("{base}/operations/{}", hex::encode(*job.request_id));
         let verdict = json!({"revision_id": row.revision, "head": row.revision, "conflict": false, "tombstone": false});
-        replies.push(("GET", status.clone(), reply(json!({"found": false}))));
         if i == 150 {
             replies.push(("POST", format!("{base}/vault"), None));
             replies.push((
@@ -460,19 +455,16 @@ async fn persistent_revision_failure_keeps_the_same_command_and_pending_jobs() {
     client.workspace.store.set_job(&row.key, &job).unwrap();
     let base = client.base().unwrap();
     let status = format!("{base}/operations/{}", hex::encode(*job.request_id));
-    let replies = (0..2)
-        .flat_map(|_| {
-            [
-                ("GET", status.clone(), reply(json!({"found": false}))),
-                ("POST", format!("{base}/vault"), None),
-            ]
-        })
-        .collect();
+    let replies = vec![
+        ("POST", format!("{base}/vault"), None),
+        ("GET", status, reply(json!({"found": false}))),
+        ("POST", format!("{base}/vault"), None),
+    ];
     let server = scripted_relay(&mut client, replies).await;
     tokio::time::timeout(std::time::Duration::from_secs(5), async {
         assert_eq!(push(&client.hold()).await, Err(Error::ExecutionUnknown));
         let bodies = server.await.unwrap();
-        assert_eq!(bodies[1], bodies[3]);
+        assert_eq!(bodies[0], bodies[2]);
     })
     .await
     .unwrap();
@@ -800,6 +792,7 @@ fn a_key_ring_restarted_after_a_reset_reaches_other_devices() {
     }
 }
 
+#[cfg(feature = "desktop")]
 #[test]
 fn partial_legacy_history_syncs_with_its_encrypted_parts_to_another_device() {
     use crate::legacy::{Archive, Offer};
@@ -1338,11 +1331,6 @@ async fn storage_quota_pauses_uploads_but_keeps_daily_reads_and_local_work() {
                 page.clone(),
             ),
             (
-                "GET",
-                format!("{base}/operations/{}", hex::encode(*job.request_id)),
-                reply(json!({"found":false})),
-            ),
-            (
                 "POST",
                 format!("{base}/vault"),
                 Some(json!({"ok":false,"error":{"code":"QUOTA_EXCEEDED"}})),
@@ -1436,13 +1424,10 @@ async fn upload_status_and_revision_busy_responses_do_not_trigger_immediate_retr
         if revision {
             job.vault.done = true;
             client.workspace.store.set_job(&key, &job).unwrap();
-            replies.push((
-                "GET",
-                format!("{base}/operations/{}", hex::encode(*job.request_id)),
-                reply(json!({"found":false})),
-            ));
             replies.push(("POST", format!("{base}/vault"), busy));
         } else {
+            job.vault.attempted = true;
+            client.workspace.store.set_job(&key, &job).unwrap();
             replies.push((
                 "GET",
                 format!("{base}/uploads/{}", job.vault.plan.upload_id),
@@ -1684,4 +1669,128 @@ fn the_schedule_waits_for_nothing_an_edit_needs_and_longer_when_nothing_moves() 
     assert_eq!(manual.due(&alone(4_999, Some(&failed), false)), Due::No);
     assert_eq!(manual.due(&alone(5_000, Some(&failed), true)), Due::No);
     assert_eq!(manual.due(&alone(5_000, Some(&failed), false)), Due::Now);
+}
+
+#[tokio::test]
+async fn fresh_small_items_push_in_two_rtts_with_concurrent_pipelining() {
+    use axum::{Json as AxumJson, Router, body::Bytes, extract::Path as AxumPath, routing::post};
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+
+    let dir = TempDir::new();
+    let mut client = unlocked(&dir.0, false, None);
+    for i in 0..16 {
+        client
+            .vault_create("note", &item(&format!("fast-{i}")))
+            .unwrap();
+    }
+
+    let signing_pub = client.workspace.meta.signing_pub;
+    let inline_calls = Arc::new(AtomicUsize::new(0));
+    let vault_calls = Arc::new(AtomicUsize::new(0));
+    let active = Arc::new(AtomicUsize::new(0));
+    let peak = Arc::new(AtomicUsize::new(0));
+
+    let extract_cose = |body: &[u8]| -> String {
+        let cbor2::Value::Map(entries) = crate::codec::decode_value(body, 262_144).unwrap() else {
+            panic!("expected CBOR map");
+        };
+        entries
+            .into_iter()
+            .find(|(k, _)| k.as_text() == Some("cose_sign1"))
+            .and_then(|(_, v)| v.as_text().map(str::to_owned))
+            .expect("cose_sign1")
+    };
+
+    let ic = inline_calls.clone();
+    let ac1 = active.clone();
+    let pk1 = peak.clone();
+    let inline_handler = move |AxumPath(_account): AxumPath<String>, body: Bytes| {
+        let (ic, ac, pk) = (ic.clone(), ac1.clone(), pk1.clone());
+        async move {
+            ic.fetch_add(1, Ordering::Relaxed);
+            let cur = ac.fetch_add(1, Ordering::SeqCst) + 1;
+            pk.fetch_max(cur, Ordering::SeqCst);
+            tokio::time::sleep(std::time::Duration::from_millis(12)).await;
+            ac.fetch_sub(1, Ordering::SeqCst);
+            let cose = extract_cose(&body);
+            let cmd = crate::cloud::SignedCommand::parse(&cose).unwrap();
+            let plan: UploadPlan = cmd
+                .verify(&signing_pub, Some("dmsg/upload/reserve/v1"))
+                .unwrap()
+                .payload;
+            AxumJson(json!({
+                "ok": true,
+                "data": {
+                    "upload_id": plan.upload_id,
+                    "digest": plan.manifest_digest,
+                    "object_id": plan.object_id,
+                    "version_id": plan.version_id,
+                }
+            }))
+        }
+    };
+
+    let vc = vault_calls.clone();
+    let ac2 = active.clone();
+    let pk2 = peak.clone();
+    let vault_handler = move |AxumPath(_account): AxumPath<String>, body: Bytes| {
+        let (vc, ac, pk) = (vc.clone(), ac2.clone(), pk2.clone());
+        async move {
+            vc.fetch_add(1, Ordering::Relaxed);
+            let cur = ac.fetch_add(1, Ordering::SeqCst) + 1;
+            pk.fetch_max(cur, Ordering::SeqCst);
+            tokio::time::sleep(std::time::Duration::from_millis(12)).await;
+            ac.fetch_sub(1, Ordering::SeqCst);
+            let cose = extract_cose(&body);
+            let cmd = crate::cloud::SignedCommand::parse(&cose).unwrap();
+            let rev: serde_json::Value = cmd
+                .verify(&signing_pub, Some("dmsg/vault/revision/v1"))
+                .unwrap()
+                .payload;
+            let rev_id = rev["revision_id"].as_str().unwrap().to_owned();
+            AxumJson(json!({
+                "ok": true,
+                "data": {
+                    "revision_id": rev_id,
+                    "head": rev_id,
+                    "conflict": false,
+                    "tombstone": false,
+                    "cursor": 1,
+                }
+            }))
+        }
+    };
+
+    let app = Router::new()
+        .route(
+            "/v1/accounts/{account}/uploads/inline",
+            post(inline_handler),
+        )
+        .route("/v1/accounts/{account}/vault", post(vault_handler));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let origin = format!("http://{}", listener.local_addr().unwrap());
+    let serve = tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+
+    crate::testing::relay_to(&mut client, &origin);
+    crate::testing::warm(&mut client);
+
+    let (sent, blocked) = push(&client.hold()).await.unwrap();
+    serve.abort();
+
+    assert_eq!((sent, blocked), (16, 0));
+    // Zero 404 GET probes: exactly 1 inline upload + 1 vault revision POST per item.
+    assert_eq!(inline_calls.load(Ordering::Relaxed), 16);
+    assert_eq!(vault_calls.load(Ordering::Relaxed), 16);
+    assert!(
+        peak.load(Ordering::SeqCst) >= 4,
+        "expected concurrent push lanes, peak={}",
+        peak.load(Ordering::SeqCst)
+    );
+    assert_eq!(client.workspace.store.count_in(LOCAL).unwrap(), 0);
+    assert_eq!(client.workspace.store.count_in(SYNCED).unwrap(), 16);
 }

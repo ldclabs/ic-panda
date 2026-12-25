@@ -1,18 +1,25 @@
-//! Keep the original email-item and email-body records readable by released clients.
-//! What they do not know is kept in companion records under the same local key.
+//! Keep the original `email-item:` and `email-body:` records readable by released clients,
+//! while consolidating per-email metadata and body extensions into unified companion
+//! records (`email-meta:<id>` and `email-body-ext:<id>`) plus raw binary attachment chunks.
 use super::*;
 
+/// Unified item & body-eviction metadata companion (`pqmail`, `bounced`, `verified_upload`, `last_access_at`, `evicted`).
+pub(super) const EMAIL_META_PREFIX: &str = "email-meta:";
+/// Unified body extension companion (`ai_attribution`, `structured_parts`, `reply_to`, `content_ids`, `attachment_chunks`).
+pub(super) const EMAIL_BODY_EXT_PREFIX: &str = "email-body-ext:";
+
+// Legacy companion prefixes retained for transparent reads and one-way cleanup on existing workspaces.
 const PQMAIL_ITEM_PREFIX: &str = "pqmail-item:";
 pub(super) const PQMAIL_BODY_PREFIX: &str = "pqmail-body:";
-/// Reply addresses and Content-IDs of a body. Every body has one since all of
-/// its text parts are kept; an external body without one is read again.
 pub(super) const BODY_DETAILS: &str = "email-body-details:";
-/// Recipients who never got a Sent copy's message.
 const BOUNCED_PREFIX: &str = "email-bounced:";
-const BODY_LIMIT: usize = 2 * MAX_EMAIL_NATIVE_BYTES + 1024 * 1024;
 
-#[derive(Serialize, Deserialize)]
-struct PqmailHeaders {
+pub(super) type EmailAttachmentChunk = (usize, String, u64);
+const BODY_LIMIT: usize = 2 * MAX_EMAIL_NATIVE_BYTES + 1024 * 1024;
+const ATTACHMENT_SEALED_LIMIT: usize = MAX_EMAIL_NATIVE_BYTES + 1024;
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub(super) struct PqmailHeaders {
     tier: EmailSecurityTier,
     wire_format: Option<String>,
     blind_copy: bool,
@@ -22,6 +29,46 @@ struct PqmailHeaders {
     signature_verified: bool,
     pq_signed: bool,
     dmarc_pass: Option<bool>,
+}
+
+/// Consolidated per-email companion state replacing 5 separate sealed sidecars.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub(super) struct EmailItemMeta {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) pqmail: Option<PqmailHeaders>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) bounced: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) verified_upload: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) last_access_at: Option<u64>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(super) evicted: bool,
+}
+
+impl EmailItemMeta {
+    pub(super) fn is_empty(&self) -> bool {
+        self.pqmail.is_none()
+            && self.bounced.is_empty()
+            && self.verified_upload.is_none()
+            && self.last_access_at.is_none()
+            && !self.evicted
+    }
+}
+
+/// Consolidated body extension record replacing `pqmail-body:`, `email-body-details:`, and inline double-Base64 attachments.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub(super) struct EmailBodyExt {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) ai_attribution: Option<EmailAiAttribution>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) structured_parts: Vec<EmailStructuredPart>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) reply_to: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) content_ids: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) attachment_chunks: Vec<EmailAttachmentChunk>,
 }
 
 impl EmailMessageSummary {
@@ -36,6 +83,61 @@ impl EmailMessageSummary {
 }
 
 impl Client {
+    /// Load consolidated item metadata, folding in any legacy pre-consolidation sidecars transparently.
+    pub(super) fn load_email_meta(&self, id: &str) -> Result<EmailItemMeta> {
+        let keys = self.keys()?;
+        if let Some(meta) = self
+            .workspace
+            .private::<EmailItemMeta>(keys, &format!("{EMAIL_META_PREFIX}{id}"))?
+        {
+            return Ok(meta);
+        }
+        let pqmail = self
+            .workspace
+            .private::<PqmailHeaders>(keys, &format!("{PQMAIL_ITEM_PREFIX}{id}"))?;
+        let bounced = self
+            .workspace
+            .private::<Vec<String>>(keys, &format!("{BOUNCED_PREFIX}{id}"))?
+            .unwrap_or_default();
+        let verified_upload = self
+            .workspace
+            .private::<String>(keys, &format!("{}{id}", bodies::VERIFIED))?;
+        let last_access_at = self
+            .workspace
+            .private::<u64>(keys, &format!("{}{id}", bodies::TOUCH))?;
+        let evicted = self
+            .workspace
+            .private::<bool>(keys, &format!("{}{id}", bodies::EVICTED))?
+            .unwrap_or(false);
+        Ok(EmailItemMeta {
+            pqmail,
+            bounced,
+            verified_upload,
+            last_access_at,
+            evicted,
+        })
+    }
+
+    pub(super) fn save_email_meta(&self, id: &str, meta: &EmailItemMeta) -> Result<()> {
+        let keys = self.keys()?;
+        let key = format!("{EMAIL_META_PREFIX}{id}");
+        if meta.is_empty() {
+            self.workspace.delete_private(&key)?;
+        } else {
+            self.workspace.put_private(keys, &key, meta)?;
+        }
+        for legacy in [
+            PQMAIL_ITEM_PREFIX,
+            BOUNCED_PREFIX,
+            bodies::VERIFIED,
+            bodies::TOUCH,
+            bodies::EVICTED,
+        ] {
+            self.workspace.delete_private(&format!("{legacy}{id}"))?;
+        }
+        Ok(())
+    }
+
     pub(crate) fn is_unread_email(&self, id: &str) -> Result<bool> {
         let Some(item) = self.load_cached_email(id)? else {
             return Ok(false);
@@ -73,7 +175,6 @@ impl Client {
             return Ok(());
         };
         let existing = match self.load_cached_email(id) {
-            // It may have been counted. Count again on the next look.
             Err(error) if crate::workspace::unreadable(&error) => {
                 return store.delete_meta(EMAIL_UNREAD_KEY);
             }
@@ -140,7 +241,6 @@ impl Client {
             s.pq_effective = false;
             s.signature_verified = false;
             s.post_quantum_signed = false;
-            // A client without PQMail warning support must still block automatic remote images.
             if !s.spoof_warnings.is_empty() {
                 s.dmarc_pass = Some(false);
             }
@@ -154,28 +254,29 @@ impl Client {
         }
         s.wire_format = None;
         let bounced = std::mem::take(&mut s.bounced);
-        // The beta decoder requires every persisted key to survive its typed round trip.
         let mut projection = serde_json::to_value(&base).map_err(|_| Error::IntegrityFailed)?;
         projection["summary"]
             .as_object_mut()
             .ok_or(Error::IntegrityFailed)?
             .remove("is_bcc_copy");
-        self.workspace.store.atomic(|_| {
+        self.workspace.store.atomic(|store| {
+            store.note_mail_write();
             self.update_email_unread(id, Some(&item.summary))?;
-            let key = format!("{PQMAIL_ITEM_PREFIX}{id}");
-            match &extension {
-                Some(extra) => self.workspace.put_private(keys, &key, extra)?,
-                None => self.workspace.delete_private(&key)?,
+            let mut meta = match self.load_email_meta(id) {
+                Ok(existing) => existing,
+                Err(error) if crate::workspace::unreadable(&error) => EmailItemMeta::default(),
+                Err(error) => return Err(error),
+            };
+            meta.pqmail = extension;
+            if !bounced.is_empty() || item.summary.source == "sent" {
+                meta.bounced = bounced;
             }
-            if !bounced.is_empty() {
-                self.workspace
-                    .put_private(keys, &format!("{BOUNCED_PREFIX}{id}"), &bounced)?;
-            }
+            self.save_email_meta(id, &meta)?;
             self.workspace
                 .put_private(keys, &format!("{EMAIL_ITEM_PREFIX}{id}"), &projection)
         })?;
         self.email_index
-            .put(self.workspace.store.rollbacks(), id, Some(item));
+            .put(self.workspace.store.mail_rollbacks(), id, Some(item));
         Ok(())
     }
 
@@ -200,11 +301,9 @@ impl Client {
         else {
             return Ok(None);
         };
+        let meta = self.load_email_meta(id)?;
         let s = &mut item.summary;
-        if let Some(extra) = self
-            .workspace
-            .private::<PqmailHeaders>(keys, &format!("{PQMAIL_ITEM_PREFIX}{id}"))?
-        {
+        if let Some(extra) = meta.pqmail {
             s.security_tier = extra.tier;
             s.wire_format = extra.wire_format;
             s.is_bcc_copy = extra.blind_copy;
@@ -228,47 +327,142 @@ impl Client {
             s.wire_format = Some("dmsg-email/1".into());
         }
         if s.source == "sent" {
-            s.bounced = self
-                .workspace
-                .private(keys, &format!("{BOUNCED_PREFIX}{id}"))?
-                .unwrap_or_default();
+            s.bounced = meta.bounced;
         }
         Ok(Some(item))
+    }
+
+    fn email_attachment_aad<'a>(
+        &self,
+        device_buf: &'a mut [u8; 64],
+        id: &'a str,
+        index: usize,
+        sha256_hex: &'a str,
+    ) -> (&'static str, &'a str, &'a str, usize, &'a str) {
+        hex::encode_to_slice(*self.workspace.meta.device_id, device_buf)
+            .expect("32-byte device id");
+        let device = std::str::from_utf8(device_buf).expect("hex is ASCII");
+        ("dmsg/email-att/1", device, id, index, sha256_hex)
+    }
+
+    pub(super) fn email_body_chunk_digests(&self, id: &str) -> Result<BTreeSet<String>> {
+        let Some(keys) = self.keys.as_ref() else {
+            return Ok(BTreeSet::new());
+        };
+        let key = format!("{EMAIL_BODY_EXT_PREFIX}{id}");
+        match self
+            .workspace
+            .private_bounded::<EmailBodyExt>(keys, &key, BODY_LIMIT)
+        {
+            Ok(Some(ext)) => Ok(ext
+                .attachment_chunks
+                .into_iter()
+                .map(|(_, d, _)| d)
+                .collect()),
+            Ok(None) => Ok(BTreeSet::new()),
+            Err(error) if crate::workspace::unreadable(&error) => Ok(BTreeSet::new()),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// Every binary email-attachment chunk digest referenced by cached bodies.
+    pub(crate) fn email_attachment_chunks(&self) -> Result<BTreeSet<String>> {
+        let names = self.workspace.store.sealed_keys(EMAIL_BODY_EXT_PREFIX)?;
+        if names.is_empty() {
+            return Ok(BTreeSet::new());
+        }
+        let keys = self.keys()?;
+        let mut keep = BTreeSet::new();
+        for name in names {
+            match self
+                .workspace
+                .private_bounded::<EmailBodyExt>(keys, &name, BODY_LIMIT)
+            {
+                Ok(Some(ext)) => {
+                    keep.extend(
+                        ext.attachment_chunks
+                            .into_iter()
+                            .map(|(_, digest, _)| digest),
+                    );
+                }
+                Ok(None) => {}
+                Err(error) if crate::workspace::unreadable(&error) => {
+                    crate::diagnostic::Diagnostic::new("client", "corrupt").emit();
+                }
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(keep)
+    }
+
+    pub(super) fn reclaim_email_attachment_chunks(
+        &self,
+        mut candidates: BTreeSet<String>,
+    ) -> Result<()> {
+        if candidates.is_empty() {
+            return Ok(());
+        }
+        let active_channel = self.attachment_chunks()?;
+        candidates.retain(|d| !active_channel.contains(d));
+        let disposable = self.disposable_chunks(candidates)?;
+        self.workspace.store.delete_chunks(&disposable)
     }
 
     pub(crate) fn save_cached_email_body(&self, id: &str, body: &CachedEmailBody) -> Result<()> {
         let keys = self.keys()?;
         let mut base = body.clone();
-        let extra = (
-            base.ai_attribution.take(),
-            std::mem::take(&mut base.structured_parts),
-        );
-        let details = (
-            std::mem::take(&mut base.reply_to),
-            std::mem::take(&mut base.content_ids),
-        );
-        self.workspace.store.atomic(|_| {
+        let mut prepared_chunks: Vec<(usize, String, Vec<u8>)> = Vec::new();
+        let mut device_buf = [0u8; 64];
+        for (index, att) in base.attachments.iter_mut().enumerate() {
+            if let Some(data_b64) = att.data_b64.take() {
+                let raw = unb64(&data_b64)?;
+                let mut nonce = [0u8; 12];
+                getrandom::fill(&mut nonce).expect("operating system random source");
+                let aad =
+                    self.email_attachment_aad(&mut device_buf, id, index, att.sha256.as_str());
+                let sealed =
+                    crate::crypto::seal_with_cipher_nonce(&keys.ldk_cipher, &raw, &aad, &nonce);
+                let digest = hex::encode(*sha256(&sealed));
+                prepared_chunks.push((index, digest, sealed));
+            }
+        }
+        let attachment_chunks: Vec<EmailAttachmentChunk> = prepared_chunks
+            .iter()
+            .map(|(index, digest, sealed)| (*index, digest.clone(), sealed.len() as u64))
+            .collect();
+        let ext = EmailBodyExt {
+            ai_attribution: base.ai_attribution.take(),
+            structured_parts: std::mem::take(&mut base.structured_parts),
+            reply_to: std::mem::take(&mut base.reply_to),
+            content_ids: std::mem::take(&mut base.content_ids),
+            attachment_chunks,
+        };
+        let mut stale = self.email_body_chunk_digests(id)?;
+        for (_, digest, _) in &ext.attachment_chunks {
+            stale.remove(digest);
+        }
+        self.workspace.store.atomic(|store| {
+            for (_, digest, sealed) in &prepared_chunks {
+                store.put_chunk(digest, sealed)?;
+            }
             self.remove_body_index(id)?;
             self.workspace.put_private_bounded(
                 keys,
-                &format!("{BODY_DETAILS}{id}"),
-                &details,
+                &format!("{EMAIL_BODY_EXT_PREFIX}{id}"),
+                &ext,
                 BODY_LIMIT,
             )?;
-            let key = format!("{PQMAIL_BODY_PREFIX}{id}");
-            if extra.0.is_some() || !extra.1.is_empty() {
-                self.workspace
-                    .put_private_bounded(keys, &key, &extra, BODY_LIMIT)?;
-            } else {
-                self.workspace.delete_private(&key)?;
-            }
+            self.workspace
+                .delete_private(&format!("{PQMAIL_BODY_PREFIX}{id}"))?;
             self.workspace.put_private_bounded(
                 keys,
                 &format!("{EMAIL_BODY_PREFIX}{id}"),
                 &base,
                 BODY_LIMIT,
             )
-        })
+        })?;
+        let _ = self.reclaim_email_attachment_chunks(stale);
+        Ok(())
     }
 
     pub(crate) fn load_cached_email_body(&self, id: &str) -> Result<Option<CachedEmailBody>> {
@@ -281,18 +475,51 @@ impl Client {
         else {
             return Ok(None);
         };
-        if let Some(extra) = self.workspace.private_bounded(
+        if let Some(ext) = self.workspace.private_bounded::<EmailBodyExt>(
             keys,
-            &format!("{PQMAIL_BODY_PREFIX}{id}"),
+            &format!("{EMAIL_BODY_EXT_PREFIX}{id}"),
             BODY_LIMIT,
         )? {
-            (body.ai_attribution, body.structured_parts) = extra;
-        }
-        if let Some(details) =
-            self.workspace
-                .private_bounded(keys, &format!("{BODY_DETAILS}{id}"), BODY_LIMIT)?
-        {
-            (body.reply_to, body.content_ids) = details;
+            body.ai_attribution = ext.ai_attribution;
+            body.structured_parts = ext.structured_parts;
+            body.reply_to = ext.reply_to;
+            body.content_ids = ext.content_ids;
+            let mut device_buf = [0u8; 64];
+            for (index, digest, _) in ext.attachment_chunks {
+                let att = body
+                    .attachments
+                    .get_mut(index)
+                    .ok_or(Error::IntegrityFailed)?;
+                let sealed = self
+                    .workspace
+                    .store
+                    .chunk(&digest)?
+                    .ok_or(Error::IntegrityFailed)?;
+                let aad =
+                    self.email_attachment_aad(&mut device_buf, id, index, att.sha256.as_str());
+                let plain = crate::crypto::open_bounded_with_cipher(
+                    &keys.ldk_cipher,
+                    &sealed,
+                    &aad,
+                    ATTACHMENT_SEALED_LIMIT,
+                    Error::IntegrityFailed,
+                )?;
+                att.data_b64 = Some(b64(&plain));
+            }
+        } else {
+            if let Some(extra) = self.workspace.private_bounded(
+                keys,
+                &format!("{PQMAIL_BODY_PREFIX}{id}"),
+                BODY_LIMIT,
+            )? {
+                (body.ai_attribution, body.structured_parts) = extra;
+            }
+            if let Some(details) =
+                self.workspace
+                    .private_bounded(keys, &format!("{BODY_DETAILS}{id}"), BODY_LIMIT)?
+            {
+                (body.reply_to, body.content_ids) = details;
+            }
         }
         Ok(Some(body))
     }
@@ -305,17 +532,26 @@ impl Client {
             && self
                 .workspace
                 .store
+                .sealed(&format!("{EMAIL_BODY_EXT_PREFIX}{}", s.email_id))?
+                .is_none()
+            && self
+                .workspace
+                .store
                 .sealed(&format!("{BODY_DETAILS}{}", s.email_id))?
                 .is_none())
     }
 
     pub(crate) fn delete_cached_email(&self, id: &str) -> Result<()> {
+        let stale = self.email_body_chunk_digests(id)?;
         self.workspace.store.atomic(|store| {
+            store.note_mail_write();
             self.update_email_unread(id, None)?;
             self.remove_body_index(id)?;
             for prefix in [
                 EMAIL_ITEM_PREFIX,
+                EMAIL_META_PREFIX,
                 EMAIL_BODY_PREFIX,
+                EMAIL_BODY_EXT_PREFIX,
                 PQMAIL_ITEM_PREFIX,
                 PQMAIL_BODY_PREFIX,
                 BOUNCED_PREFIX,
@@ -325,7 +561,8 @@ impl Client {
             Ok(())
         })?;
         self.email_index
-            .put(self.workspace.store.rollbacks(), id, None);
+            .put(self.workspace.store.mail_rollbacks(), id, None);
+        let _ = self.reclaim_email_attachment_chunks(stale);
         Ok(())
     }
 
@@ -365,7 +602,6 @@ impl Client {
                     }
                     self.save_cached_email(&item)
                 })?,
-                // Isolate an unreadable record just as the mailbox listing does.
                 Ok(None)
                 | Err(
                     Error::IntegrityFailed

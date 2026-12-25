@@ -1478,14 +1478,28 @@ impl Client {
     /// Returns `Error::Locked` while locked.
     pub fn pending_contact_projection_jobs(&self) -> Result<Vec<ContactProjectionJob>> {
         let keys = self.keys()?;
-        let mut jobs = Vec::new();
-        for key in self.workspace.store.sealed_keys(PROJECTION_JOB_PREFIX)? {
-            if let Some(job) = self.workspace.private::<ContactProjectionJob>(keys, &key)? {
-                jobs.push(job);
-            }
-        }
+        let mut jobs: Vec<ContactProjectionJob> = self
+            .workspace
+            .readable::<ContactProjectionJob>(keys, PROJECTION_JOB_PREFIX)?
+            .into_iter()
+            .map(|(_, job)| job)
+            .collect();
         jobs.sort_by_key(|j| (j.contact_updated_at, j.created_at));
         Ok(jobs)
+    }
+
+    pub(crate) fn retry_contact_projections_early(
+        &self,
+        cause: crate::retry::RetryCause,
+    ) -> Result<()> {
+        crate::journal::retry_singleton_early(
+            &self.workspace,
+            self.keys()?,
+            PROJECTION_RETRY,
+            cause,
+            crate::now_ms(),
+        )
+        .map(|_| ())
     }
 
     /// A failed rule write has its own deadline even if the content pass succeeded.

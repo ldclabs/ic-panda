@@ -359,14 +359,14 @@ impl Client {
     }
 
     pub(super) fn retry_marks_early(&self) -> Result<()> {
-        let keys = self.keys()?;
-        for (name, mut p) in self.workspace.readable::<Patch>(keys, PREFIX)? {
-            if p.retry_at > 0 && !p.server_cooldown && p.failure.is_none() {
+        crate::journal::retry_records_early::<Patch>(&self.workspace, self.keys()?, PREFIX, |p| {
+            let wake = p.retry_at > 0 && !p.server_cooldown && p.failure.is_none();
+            if wake {
                 p.retry_at = 1;
-                self.workspace.put_private(keys, &name, &p)?;
             }
-        }
-        Ok(())
+            wake
+        })
+        .map(|_| ())
     }
 }
 

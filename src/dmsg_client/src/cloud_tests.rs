@@ -1,5 +1,7 @@
 use super::*;
+use crate::codec::decode_value;
 use crate::vectors::{bytes, load, text};
+use cbor2::Value;
 use dmsg_types::Hash;
 use std::collections::BTreeMap;
 
@@ -80,19 +82,16 @@ fn notifications_publication_sidecar_preserves_command_and_binds_every_send_path
     // The signature covers the body digest; changing only the sidecar cannot
     // satisfy that digest even though the original command signature is intact.
     let proof_bytes = unb64(&new.pop).unwrap();
-    let Value::Array(parts) = decode_value(&proof_bytes[1..], 262_144).unwrap() else {
-        panic!("COSE");
-    };
-    let protected = parts[0].as_bytes().unwrap();
-    let proof_payload = parts[2].as_bytes().unwrap();
-    let signature = parts[3].as_bytes().unwrap();
-    verify(
-        &Hash::new(crate::crypto::signing_public(&seed)),
-        &sig_structure(protected, proof_payload),
-        signature,
-    )
-    .unwrap();
-    let proof: Json = cbor2::from_slice(proof_payload).unwrap();
+    let proof_msg = cose2::Sign1Message::from_tagged_canonical_slice(&proof_bytes).unwrap();
+    let verifier = ProfileVerifier(
+        cose2::ed25519::Ed25519Verifier::from_public_key(
+            &crate::crypto::signing_public(&seed),
+            None,
+        )
+        .unwrap(),
+    );
+    proof_msg.verify(&verifier, None).unwrap();
+    let proof: Json = cbor2::from_slice(proof_msg.payload.as_deref().unwrap()).unwrap();
     assert_eq!(
         proof["body_digest"],
         hex::encode(*sha256(new.body.as_ref().unwrap()))

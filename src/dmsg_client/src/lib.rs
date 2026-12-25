@@ -31,6 +31,7 @@ mod downloads;
 mod draft_checkpoint;
 pub mod drafts;
 pub mod email;
+pub mod engine;
 pub mod enrollment;
 pub mod evidence;
 pub mod feedback;
@@ -42,15 +43,22 @@ pub mod hold;
 pub mod host;
 pub mod ic;
 pub mod inbox;
+pub mod journal;
 mod kdf;
+#[cfg(feature = "desktop")]
 pub mod legacy;
+#[cfg(feature = "desktop")]
 pub mod legacy_proof;
 pub mod letters;
 pub mod library;
 pub mod local;
+pub mod local_frame;
 pub mod login;
+#[cfg(feature = "desktop")]
 pub mod mail_push;
+#[cfg(feature = "desktop")]
 pub mod mcp_events;
+#[cfg(feature = "desktop")]
 pub mod migration;
 pub mod moved;
 pub mod nearby;

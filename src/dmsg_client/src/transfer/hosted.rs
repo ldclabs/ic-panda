@@ -9,7 +9,7 @@ use crate::{error_code, now_ms};
 use dmsg_types::{Error, Hash, Result, ensure};
 use serde_json::{Value as Json, json};
 use std::future::Future;
-use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
+use std::net::SocketAddr;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use tokio::net::TcpListener;
@@ -194,30 +194,17 @@ impl Transfers {
     }
 }
 
-fn io(e: std::io::Error) -> Error {
-    Error::Unavailable(format!("transfer: {e}"))
-}
-
 /// A listener on a random port of every interface: IPv6 and IPv4 together
 /// where the system allows, IPv4 otherwise.
 ///
 /// # Errors
 /// Returns `Error::Unavailable` when no port opens.
 pub async fn listen() -> Result<TcpListener> {
-    match TcpListener::bind((Ipv6Addr::UNSPECIFIED, 0)).await {
-        Ok(listener) => Ok(listener),
-        Err(_) => TcpListener::bind((Ipv4Addr::UNSPECIFIED, 0))
-            .await
-            .map_err(io),
-    }
+    crate::local_frame::listen_dual_stack("transfer").await
 }
 
 /// This device's address with `port` on the network its default route
 /// leaves by, to type in on the sender.
 pub fn local_address(port: u16) -> Option<String> {
-    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
-    // Connecting a UDP socket only picks the route; nothing is sent.
-    socket.connect((Ipv4Addr::new(192, 0, 2, 1), 9)).ok()?;
-    let ip = socket.local_addr().ok()?.ip();
-    (!ip.is_unspecified()).then(|| SocketAddr::new(ip, port).to_string())
+    crate::local_frame::default_route_ip().map(|ip| SocketAddr::new(ip, port).to_string())
 }

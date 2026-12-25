@@ -300,6 +300,8 @@ pub(crate) struct Catalog {
     folder_names: BTreeMap<String, BTreeSet<(String, String)>>,
     /// Version records read so far, by file and version.
     versions: Mutex<BTreeMap<(String, String), Version>>,
+    /// Lazily populated reverse index `(channel, seq) -> file_id` for saved channel attachments.
+    shared_in: Mutex<Option<BTreeMap<(String, u64), String>>>,
 }
 
 /// Check a folder or file name.
@@ -366,6 +368,7 @@ impl Catalog {
             file_names: BTreeMap::new(),
             folder_names: BTreeMap::new(),
             versions: Mutex::new(BTreeMap::new()),
+            shared_in: Mutex::new(None),
         };
         for key in workspace.store.sealed_keys(FOLDER)? {
             if let Some(folder) = workspace.private::<Folder>(keys, &key)? {
@@ -406,11 +409,25 @@ impl Catalog {
         {
             names.remove(&(old.name, id.into()));
         }
+        let current = file.current.clone();
+        let trashed = file.trashed_at.is_some();
         self.file_names
             .entry(file.folder.clone())
             .or_default()
             .insert((file.name.clone(), id.into()));
         self.files.insert(id.into(), file);
+        let cached = self.cached_version(id, &current);
+        let mut shared = self.shared_in.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(map) = shared.as_mut() {
+            map.retain(|_, fid| fid != id);
+            if !trashed
+                && let Some(ver) = cached
+                && ver.local
+                && let Origin::SharedIn { channel, seq } = ver.origin
+            {
+                map.insert((channel, seq), id.into());
+            }
+        }
     }
 
     /// Forget a file and its versions.
@@ -423,6 +440,60 @@ impl Catalog {
             for version in old.versions {
                 versions.remove(&(id.into(), version.id));
             }
+            drop(versions);
+            let mut shared = self.shared_in.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(map) = shared.as_mut() {
+                map.retain(|_, fid| fid != id);
+            }
+        }
+    }
+
+    /// Look up or populate the `(channel, seq) -> file_id` attachment index.
+    pub(crate) fn find_shared_in(
+        &self,
+        channel: &str,
+        seq: u64,
+        mut load_version: impl FnMut(&str, &str) -> Result<Version>,
+    ) -> Result<Option<(String, FileRecord, Version)>> {
+        let key = (channel.to_owned(), seq);
+        let candidate = {
+            let mut guard = self.shared_in.lock().unwrap_or_else(|e| e.into_inner());
+            if guard.is_none() {
+                let mut map = BTreeMap::new();
+                for (id, file) in &self.files {
+                    if self.file_trashed(file) {
+                        continue;
+                    }
+                    let ver = load_version(id, &file.current)?;
+                    if ver.local
+                        && let Origin::SharedIn {
+                            channel: ref src,
+                            seq: num,
+                        } = ver.origin
+                    {
+                        map.insert((src.clone(), num), id.clone());
+                    }
+                }
+                *guard = Some(map);
+            }
+            guard.as_ref().and_then(|map| map.get(&key).cloned())
+        };
+        let Some(id) = candidate else {
+            return Ok(None);
+        };
+        let Some(file) = self.files.get(&id).filter(|f| !self.file_trashed(f)) else {
+            return Ok(None);
+        };
+        let version = load_version(&id, &file.current)?;
+        if version.local
+            && matches!(
+                &version.origin,
+                Origin::SharedIn { channel: src, seq: num } if src == channel && *num == seq
+            )
+        {
+            Ok(Some((id, file.clone(), version)))
+        } else {
+            Ok(None)
         }
     }
 

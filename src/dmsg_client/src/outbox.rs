@@ -366,19 +366,17 @@ impl Client {
 
     /// See [`crate::sync::retry_early`].
     pub(crate) fn retry_messages_early(&self, cause: RetryCause) -> Result<()> {
-        let keys = self.keys()?;
-        for (name, mut intent) in self.workspace.readable::<Intent>(keys, PREFIX)? {
-            if intent.retry_at > 0
-                && intent
-                    .error
+        crate::journal::retry_records_early::<Intent>(&self.workspace, self.keys()?, PREFIX, |i| {
+            let wake = i.retry_at > 0
+                && i.error
                     .as_deref()
-                    .is_some_and(|code| Retry::of_code(code).early(cause))
-            {
-                intent.retry_at = 0;
-                self.workspace.put_private(keys, &name, &intent)?;
+                    .is_some_and(|code| Retry::of_code(code).early(cause));
+            if wake {
+                i.retry_at = 0;
             }
-        }
-        Ok(())
+            wake
+        })
+        .map(|_| ())
     }
 }
 

@@ -349,6 +349,7 @@ fn note(title: &str) -> Changes {
     }
 }
 
+#[cfg(feature = "desktop")]
 #[tokio::test]
 async fn legacy_pairing_requires_a_ready_account() {
     let dir = TempDir::new();

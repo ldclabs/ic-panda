@@ -32,8 +32,7 @@ use zeroize::Zeroizing;
 
 /// Record kind of a kept archive.
 pub const MIGRATION: &str = "migration";
-/// Record kind of one part of a kept archive.
-pub const MIGRATION_PART: &str = "migration_part";
+pub use crate::content::MIGRATION_PART;
 /// Bytes of one part.
 pub const PART: usize = 32 * 1024 * 1024;
 /// Unfinished offers a device keeps at most.
@@ -101,10 +100,9 @@ pub(crate) struct PartRecord {
 }
 
 /// The file a content record carries, if its kind has one.
+#[allow(dead_code)]
 pub(crate) fn part_file(payload: &[u8]) -> Result<FileManifest> {
-    let part: PartRecord = decode(payload, MAX_OBJECT)?;
-    ensure(part.format == PART_FORMAT, Error::IntegrityFailed)?;
-    Ok(part.file)
+    crate::content::migration_part_file(payload)
 }
 
 fn pair_view(offer: &Offer, started: bool) -> Json {

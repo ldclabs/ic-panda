@@ -206,6 +206,59 @@ impl Blobs {
         }
         Ok(removed)
     }
+    /// Write and durability-sync a batch of chunks before publishing any of
+    /// their content-addressed paths, reducing filesystem barriers on streaming
+    /// transfers and imports while preserving atomic content-addressing.
+    pub fn put_chunks_batch(&self, chunks: &[(String, Vec<u8>)]) -> Result<()> {
+        if chunks.is_empty() {
+            return Ok(());
+        }
+        let tmp = self.dir.join(TMP);
+        let mut staged: Vec<(PathBuf, PathBuf)> = Vec::with_capacity(chunks.len());
+        let result = (|| {
+            for (digest, bytes) in chunks {
+                let path = self.path(digest)?;
+                ensure(
+                    hex::encode(*sha256(bytes)) == *digest,
+                    Error::IntegrityFailed,
+                )?;
+                if path.is_file() {
+                    continue;
+                }
+                let partial = tmp.join(hex::encode(&crate::crypto::random_id()[..16]));
+                let mut file = match create_private_file(&partial) {
+                    Ok(file) => file,
+                    Err(_) => {
+                        create_private_dir(&tmp)?;
+                        create_private_file(&partial)?
+                    }
+                };
+                file.write_all(bytes).map_err(storage)?;
+                file.sync_all().map_err(storage)?;
+                drop(file);
+                staged.push((partial, path));
+            }
+            for (partial, path) in &staged {
+                match fs::rename(partial, path) {
+                    Ok(()) => {}
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                        if let Some(parent) = path.parent() {
+                            create_private_dir(parent)?;
+                        }
+                        fs::rename(partial, path).map_err(storage)?;
+                    }
+                    Err(e) => return Err(storage(e)),
+                }
+            }
+            Ok(())
+        })();
+        if result.is_err() {
+            for (partial, _) in &staged {
+                let _ = fs::remove_file(partial);
+            }
+        }
+        result
+    }
 }
 
 impl BlobStore for Blobs {

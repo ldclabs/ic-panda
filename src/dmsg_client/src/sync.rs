@@ -24,13 +24,12 @@ use crate::client::{Client, Warm};
 use crate::cloud::{Evidence, Presigned};
 use crate::codec::{canonical, sha256};
 use crate::content::{
-    EncryptedObject, ManifestContent, Opened, VAULT, empty_file, object_container, open_manifest,
-    read_container, record, seal_manifest,
+    EncryptedObject, MIGRATION_PART, ManifestContent, Opened, VAULT, empty_file,
+    migration_part_file, object_container, open_manifest, read_container, record, seal_manifest,
 };
 use crate::evidence::{Trust, under};
 use crate::files::{FileManifest, MAX_FILE, Source, read_file};
 use crate::hold::Hold;
-use crate::migration::MIGRATION_PART;
 use crate::now_ms;
 use crate::retry::Retry;
 pub use crate::retry::RetryCause;
@@ -81,6 +80,8 @@ struct UploadJob {
     manifest: ByteBuf,
     sent: u64,
     done: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    attempted: bool,
 }
 
 /// What it takes to send one local version.
@@ -257,6 +258,7 @@ pub fn retry_early(client: &Client, cause: RetryCause) -> Result<bool> {
     if client.keys.is_some() && !client.is_local() {
         client.retry_mail_early(cause)?;
         client.retry_messages_early(cause)?;
+        client.retry_contact_projections_early(cause)?;
     }
     let Some(mut last) = client.last_sync()? else {
         return Ok(false);
@@ -395,7 +397,7 @@ fn plan_of(record: &EncryptedObject, upload_id: String, generation: u64, now: u6
 /// items carry none; the file library keeps its files out of the vault.
 fn record_file(kind: &str, payload: &[u8]) -> Result<Option<FileManifest>> {
     match kind {
-        MIGRATION_PART => crate::migration::part_file(payload).map(Some),
+        MIGRATION_PART => migration_part_file(payload).map(Some),
         _ => Ok(None),
     }
 }
@@ -455,6 +457,7 @@ impl Client {
                 manifest: ByteBuf::new(),
                 sent: 0,
                 done: false,
+                attempted: false,
             },
             dispatch: None,
         };
@@ -523,12 +526,16 @@ impl Client {
                 manifest: ByteBuf::from(manifest),
                 sent: 0,
                 done: false,
+                attempted: false,
             });
         }
         if vault {
             let object = object_container(record);
             let digest = hex::encode(*sha256(&object));
             self.workspace.store.put_chunk(&digest, &object)?;
+            self.workspace
+                .store
+                .compact_object_chunk(&digest, &record.key)?;
             let mut plan = plan_of(record, random_hex(), generation, now);
             plan.chunks = vec![ChunkRef {
                 digest,
@@ -540,6 +547,7 @@ impl Client {
                 manifest: ByteBuf::from(manifest),
                 sent: 0,
                 done: false,
+                attempted: false,
             };
             // The revision names the upload: a new upload is a new request.
             job.request_id = Hash::new(crate::crypto::random_id());
@@ -586,6 +594,7 @@ impl Client {
     pub(crate) fn collect_chunks(&self, now: u64) -> Result<u64> {
         let mut keep = self.held_chunks(now)?;
         keep.extend(self.attachment_chunks()?);
+        keep.extend(self.email_attachment_chunks()?);
         let mut add = |plan: &UploadPlan| {
             keep.extend(plan.chunks.iter().map(|c| c.digest.clone()));
             keep.insert(plan.manifest_digest.clone());
@@ -627,6 +636,7 @@ impl Client {
         // Keep even expired uploads: clearing a cache must never decide that
         // a user's pending send or root rotation may be discarded.
         let mut keep = self.held_chunks(0)?;
+        keep.extend(self.email_attachment_chunks()?);
         let mut add = |plan: &UploadPlan| {
             keep.extend(plan.chunks.iter().map(|c| c.digest.clone()));
             keep.insert(plan.manifest_digest.clone());
@@ -1002,6 +1012,14 @@ impl Client {
                         resolved: false,
                         created_at: found.created_at,
                     })?,
+                }
+            }
+            for plan in &snapshot.plans {
+                if plan.kind == "vault" && plan.chunks.len() == 1 {
+                    store.compact_object_chunk(
+                        &plan.chunks[0].digest,
+                        &format!("{}:{}", plan.object_id, plan.version_id),
+                    )?;
                 }
             }
             for key in &resolved {
@@ -1540,74 +1558,186 @@ fn upload_error(c: &mut Client) -> Result<Option<String>> {
     Ok(held_uploads(c)?.into_values().next().map(|held| held.code))
 }
 
+const PUSH_CONCURRENCY: usize = 8;
+
 async fn push<H: Hold>(h: &H) -> Result<(usize, usize)> {
-    let (rows, mut held) = h
+    let (rows, held, concurrency) = h
         .with(|c| {
             let rows = ordered(c.workspace.store.objects_in(LOCAL)?)?;
             let mut held = held_uploads(c)?;
             // An item that no longer waits has nothing left to hold.
             held.retain(|item, _| rows.iter().any(|row| row.item == *item));
             set_held_uploads(c, &held)?;
-            Ok((rows, held))
+            #[cfg(test)]
+            let width = if c.cloud.is_scripted() {
+                1
+            } else {
+                PUSH_CONCURRENCY
+            };
+            #[cfg(not(test))]
+            let width = PUSH_CONCURRENCY;
+            Ok((rows, held, width))
         })
         .await?;
-    let (mut sent, mut blocked) = (0, 0);
     let now = now_ms();
+    // Group revisions by `item` while preserving per-item causal ancestry order
+    // and first-seen item priority across independent items.
+    let mut item_order = Vec::new();
+    let mut by_item: BTreeMap<String, Vec<ObjectRow>> = BTreeMap::new();
     for row in rows {
         if held.get(&row.item).is_some_and(|hold| hold.retry_at > now) {
             continue;
         }
-        if !h
-            .with(|c| {
-                Ok(c.workspace
-                    .store
-                    .object(&row.key)?
-                    .is_some_and(|r| r.state == LOCAL))
-            })
-            .await?
-        {
-            continue;
-        }
-        let item = row.item.clone();
-        match push_one(h, row).await {
-            Ok(accepted) => {
-                if accepted {
-                    sent += 1;
-                } else {
-                    blocked += 1;
-                }
-                if held.remove(&item).is_some() {
-                    h.with(|c| set_held_uploads(c, &held)).await?;
-                }
-            }
-            Err(Error::Locked) if h.with(|c| Ok(c.keys.is_none())).await? => {}
-            Err(Error::QuotaExceeded) => {
-                h.with(|c| {
-                    c.workspace
-                        .store
-                        .set_meta(pull::UPLOAD_BLOCKED, &"QUOTA_EXCEEDED")
-                })
-                .await?;
-                break;
-            }
-            Err(error) if refuses_version(&error) => {
-                let code = crate::error_code(&error);
-                let attempts = held.get(&item).map_or(1, |hold| hold.attempts + 1);
-                let retry_at = now_ms().saturating_add(Retry::of(&error).delay(attempts));
-                held.insert(
-                    item,
-                    HeldUpload {
-                        code,
-                        attempts,
-                        retry_at,
-                    },
-                );
-                h.with(|c| set_held_uploads(c, &held)).await?;
-            }
-            Err(error) => return Err(error),
-        }
+        let chain = by_item.entry(row.item.clone()).or_insert_with(|| {
+            item_order.push(row.item.clone());
+            Vec::new()
+        });
+        chain.push(row);
     }
-    Ok((sent, blocked))
+    let chains: Vec<(String, Vec<ObjectRow>)> = item_order
+        .into_iter()
+        .filter_map(|item| by_item.remove(&item).map(|chain| (item, chain)))
+        .collect();
+    if chains.is_empty() {
+        return Ok((0, 0));
+    }
+
+    use futures_util::stream::{self, StreamExt};
+    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+    let sent = AtomicUsize::new(0);
+    let blocked = AtomicUsize::new(0);
+    let stop_all = AtomicBool::new(false);
+    let held_state = Mutex::new(held);
+    let fatal_error: Mutex<Option<Error>> = Mutex::new(None);
+
+    stream::iter(chains)
+        .for_each_concurrent(concurrency, |(item, chain)| {
+            let (sent, blocked, stop_all, held_state, fatal_error) =
+                (&sent, &blocked, &stop_all, &held_state, &fatal_error);
+            async move {
+                for row in chain {
+                    if stop_all.load(Ordering::Acquire) {
+                        break;
+                    }
+                    let still_local = match h
+                        .with(|c| {
+                            Ok(c.workspace
+                                .store
+                                .object(&row.key)?
+                                .is_some_and(|r| r.state == LOCAL))
+                        })
+                        .await
+                    {
+                        Ok(local) => local,
+                        Err(error) => {
+                            let mut slot = fatal_error.lock().unwrap_or_else(|e| e.into_inner());
+                            if slot.is_none() {
+                                *slot = Some(error);
+                            }
+                            stop_all.store(true, Ordering::Release);
+                            break;
+                        }
+                    };
+                    if !still_local {
+                        continue;
+                    }
+                    match push_one(h, row).await {
+                        Ok(accepted) => {
+                            if accepted {
+                                sent.fetch_add(1, Ordering::Relaxed);
+                            } else {
+                                blocked.fetch_add(1, Ordering::Relaxed);
+                            }
+                            let snapshot = {
+                                let mut map = held_state.lock().unwrap_or_else(|e| e.into_inner());
+                                map.remove(&item).map(|_| map.clone())
+                            };
+                            if let Some(updated) = snapshot
+                                && let Err(error) = h.with(|c| set_held_uploads(c, &updated)).await
+                            {
+                                let mut slot =
+                                    fatal_error.lock().unwrap_or_else(|e| e.into_inner());
+                                if slot.is_none() {
+                                    *slot = Some(error);
+                                }
+                                stop_all.store(true, Ordering::Release);
+                                break;
+                            }
+                        }
+                        Err(Error::Locked)
+                            if h.with(|c| Ok(c.keys.is_none())).await.unwrap_or(false) =>
+                        {
+                            break;
+                        }
+                        Err(Error::QuotaExceeded) => {
+                            stop_all.store(true, Ordering::Release);
+                            if let Err(error) = h
+                                .with(|c| {
+                                    c.workspace
+                                        .store
+                                        .set_meta(pull::UPLOAD_BLOCKED, &"QUOTA_EXCEEDED")
+                                })
+                                .await
+                            {
+                                let mut slot =
+                                    fatal_error.lock().unwrap_or_else(|e| e.into_inner());
+                                if slot.is_none() {
+                                    *slot = Some(error);
+                                }
+                            }
+                            break;
+                        }
+                        Err(error) if refuses_version(&error) => {
+                            let code = crate::error_code(&error);
+                            let updated = {
+                                let mut map = held_state.lock().unwrap_or_else(|e| e.into_inner());
+                                let attempts = map.get(&item).map_or(1, |hold| hold.attempts + 1);
+                                let retry_at =
+                                    now_ms().saturating_add(Retry::of(&error).delay(attempts));
+                                map.insert(
+                                    item.clone(),
+                                    HeldUpload {
+                                        code,
+                                        attempts,
+                                        retry_at,
+                                    },
+                                );
+                                map.clone()
+                            };
+                            if let Err(err) = h.with(|c| set_held_uploads(c, &updated)).await {
+                                let mut slot =
+                                    fatal_error.lock().unwrap_or_else(|e| e.into_inner());
+                                if slot.is_none() {
+                                    *slot = Some(err);
+                                }
+                                stop_all.store(true, Ordering::Release);
+                            }
+                            // Stop later revisions of this refused item; independent items proceed.
+                            break;
+                        }
+                        Err(error) => {
+                            let mut slot = fatal_error.lock().unwrap_or_else(|e| e.into_inner());
+                            if slot.is_none() {
+                                *slot = Some(error);
+                            }
+                            stop_all.store(true, Ordering::Release);
+                            break;
+                        }
+                    }
+                }
+            }
+        })
+        .await;
+
+    if let Some(error) = fatal_error.into_inner().unwrap_or_else(|e| e.into_inner()) {
+        return Err(error);
+    }
+    Ok((
+        sent.load(Ordering::Relaxed),
+        blocked.load(Ordering::Relaxed),
+    ))
 }
 
 fn write_security(c: &Client) -> Result<&Security> {
@@ -1745,7 +1875,11 @@ async fn push_one<H: Hold>(h: &H, mut row: ObjectRow) -> Result<bool> {
             Ok((dispatch, previous_dispatch))
         })
         .await?;
-    let mut verdict = relay.submit(&dispatch, now_ms()).await;
+    let mut verdict = if previous_dispatch.is_none() {
+        relay.submit_fresh(&dispatch, now_ms()).await
+    } else {
+        relay.submit(&dispatch, now_ms()).await
+    };
     // A refusal on retry cannot settle an earlier submission whose reply was lost.
     let refused_before_retry = matches!(verdict, Err(Error::PolicyStale | Error::RekeyRequired));
     if matches!(
@@ -1798,15 +1932,31 @@ async fn send_upload<H: Hold>(
     let mut replanned = false;
     let mut retried = false;
     loop {
-        let (base, job) = h
+        let (base, job, fresh) = h
             .with(|c| {
-                Ok((
-                    c.base()?,
-                    c.workspace
-                        .store
-                        .job::<ContentJob>(key)?
-                        .ok_or(Error::IntegrityFailed)?,
-                ))
+                let mut job = c
+                    .workspace
+                    .store
+                    .job::<ContentJob>(key)?
+                    .ok_or(Error::IntegrityFailed)?;
+                let fresh = {
+                    let current = if file {
+                        job.file.as_mut()
+                    } else {
+                        Some(&mut job.vault)
+                    };
+                    match current.filter(|u| !u.done) {
+                        Some(u) if !u.attempted && u.sent == 0 => {
+                            u.attempted = true;
+                            true
+                        }
+                        _ => false,
+                    }
+                };
+                if fresh {
+                    c.workspace.store.set_job(key, &job)?;
+                }
+                Ok((c.base()?, job, fresh))
             })
             .await?;
         let upload = if file {
@@ -1833,12 +1983,13 @@ async fn send_upload<H: Hold>(
             };
             c.workspace.store.set_job(key, &job)
         };
-        match crate::upload::upload(
+        match crate::upload::upload_with_fresh(
             h,
             &base,
             &upload.plan,
             &upload.manifest,
             upload.sent as usize,
+            fresh,
             Source::Store,
             |c, sent| update(c, Some(sent)),
         )

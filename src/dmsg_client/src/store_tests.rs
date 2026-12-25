@@ -234,3 +234,78 @@ fn mcp_count_retention_does_not_count_expired_rows() {
     assert!(store.mcp_events(&["a".into()], u64::MAX, 10).is_err());
     assert!(store.delete_mcp_events(&["a".into()], u64::MAX).is_err());
 }
+
+#[test]
+fn compacted_object_chunks_deduplicate_storage_and_verify_integrity() {
+    let store = Store::memory().unwrap();
+    let root = crate::crypto::random_key();
+    let record = crate::content::EncryptedObject::seal(
+        "local",
+        (1, &root),
+        "acc",
+        &"11".repeat(32),
+        "vault",
+        "item1".into(),
+        None,
+        false,
+        &vec![0x5a; 32 * 1024],
+        1_700_000_000_000,
+    );
+    let container = crate::content::object_container(&record);
+    let digest = hex::encode(*crate::codec::sha256(&container));
+    store
+        .put_object(&ObjectRow {
+            key: record.key.clone(),
+            item: record.id.clone(),
+            revision: record.revision.clone(),
+            kind: record.kind.clone(),
+            frame: crate::codec::canonical(&record),
+            state: SYNCED.into(),
+            conflict: false,
+            resolved: false,
+            created_at: record.created_at,
+        })
+        .unwrap();
+    store.put_chunk(&digest, &container).unwrap();
+    store.compact_object_chunk(&digest, &record.key).unwrap();
+    let stored_raw_len: i64 = store
+        .conn()
+        .query_row(
+            "SELECT length(bytes) FROM chunks WHERE digest = ?1",
+            [&digest],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(stored_raw_len < 128);
+    assert!(store.has_chunk(&digest).unwrap());
+    assert_eq!(store.chunk_size(&digest).unwrap(), container.len() as u64);
+    assert_eq!(store.chunk(&digest).unwrap().unwrap(), container);
+}
+
+#[test]
+fn mail_rollbacks_ignore_unrelated_transaction_failures() {
+    let store = Store::memory().unwrap();
+    assert_eq!(store.mail_rollbacks(), 0);
+    let _: Result<()> = store.atomic(|s| {
+        s.set_sealed("vault-draft:1", "x")?;
+        Err(Error::Forbidden)
+    });
+    assert_eq!(store.rollbacks(), 1);
+    assert_eq!(store.mail_rollbacks(), 0);
+
+    let _: Result<()> = store.atomic(|s| {
+        s.note_mail_write();
+        Err(Error::Forbidden)
+    });
+    assert_eq!(store.mail_rollbacks(), 1);
+
+    // Inner mail savepoint committed, outer transaction rolled back -> increments mail_rollbacks.
+    let _: Result<()> = store.atomic(|s| {
+        s.atomic(|inner| {
+            inner.note_mail_write();
+            Ok(())
+        })?;
+        Err(Error::Forbidden)
+    });
+    assert_eq!(store.mail_rollbacks(), 2);
+}

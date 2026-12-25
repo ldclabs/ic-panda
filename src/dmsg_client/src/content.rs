@@ -203,12 +203,16 @@ struct Container {
     record: EncryptedObject,
 }
 
+/// Deterministic CBOR header of `{format: "dmsg-cloud-object/1", record: ...}` before `record`.
+pub(crate) const OBJECT_CONTAINER_PREFIX: [u8; 35] =
+    *b"\xa2\x66format\x73dmsg-cloud-object/1\x66record";
+
 /// The cloud object container `{format: "dmsg-cloud-object/1", record}`.
 pub fn object_container(record: &EncryptedObject) -> Vec<u8> {
-    canonical(&Container {
-        format: "dmsg-cloud-object/1".into(),
-        record: record.clone(),
-    })
+    let mut out = Vec::with_capacity(OBJECT_CONTAINER_PREFIX.len() + record.ciphertext.len() + 256);
+    out.extend_from_slice(&OBJECT_CONTAINER_PREFIX);
+    crate::codec::canonical_into(record, &mut out);
+    out
 }
 
 /// Read an object container.
@@ -393,12 +397,32 @@ pub fn open_manifest(root: &Key, account: &str, plan: &UploadPlan, bytes: &[u8])
     }
 }
 
+/// Record kind of one part of a kept legacy archive.
+pub const MIGRATION_PART: &str = "migration_part";
+const MIGRATION_PART_FORMAT: &str = "dmsg-legacy-part/1";
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MigrationPartEnvelope {
+    format: String,
+    archive: String,
+    index: u64,
+    file: FileManifest,
+}
+
+/// Extract the [`FileManifest`] carried inside a `migration_part` content record.
+pub(crate) fn migration_part_file(payload: &[u8]) -> Result<FileManifest> {
+    let part: MigrationPartEnvelope = decode(payload, MAX_OBJECT)?;
+    ensure(part.format == MIGRATION_PART_FORMAT, Error::IntegrityFailed)?;
+    Ok(part.file)
+}
+
 /// The stored record of an object row.
 ///
 /// # Errors
 /// Returns `Error::IntegrityFailed` for a corrupt row.
 pub(crate) fn record(row: &ObjectRow) -> Result<EncryptedObject> {
-    decode(&row.frame, MAX_CONTAINER)
+    crate::codec::decode_local(&row.frame, MAX_CONTAINER)
 }
 
 impl Client {

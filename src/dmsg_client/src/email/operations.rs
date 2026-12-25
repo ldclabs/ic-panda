@@ -1114,17 +1114,6 @@ async fn send_email_inner<H: Hold>(
                 Err(err) => return Err(err),
             }
         }
-        for (_, request) in &external_requests {
-            h.signed(|c| {
-                c.signed_post(
-                    "/v1/emails/send-external",
-                    CMD_EMAIL_SEND_EXTERNAL,
-                    request,
-                    &Hash::new(crate::crypto::random_id()),
-                )
-            })
-            .await?;
-        }
     }
 
     let email_id = match &mode {
@@ -1878,21 +1867,22 @@ impl Client {
     }
 
     pub(super) fn retry_sent_early(&self, cause: RetryCause) -> Result<()> {
-        let keys = self.keys()?;
-        for (name, mut job) in self
-            .workspace
-            .readable::<Json>(keys, EMAIL_SENT_JOB_PREFIX)?
-        {
-            if job[JOB_RETRY_AT].as_u64().is_some_and(|at| at > 0)
-                && job[JOB_ERROR]
-                    .as_str()
-                    .is_some_and(|code| Retry::of_code(code).early(cause))
-            {
-                job[JOB_RETRY_AT] = json!(0);
-                self.workspace.put_private(keys, &name, &job)?;
-            }
-        }
-        Ok(())
+        crate::journal::retry_records_early::<Json>(
+            &self.workspace,
+            self.keys()?,
+            EMAIL_SENT_JOB_PREFIX,
+            |job| {
+                let wake = job[JOB_RETRY_AT].as_u64().is_some_and(|at| at > 0)
+                    && job[JOB_ERROR]
+                        .as_str()
+                        .is_some_and(|code| Retry::of_code(code).early(cause));
+                if wake {
+                    job[JOB_RETRY_AT] = json!(0);
+                }
+                wake
+            },
+        )
+        .map(|_| ())
     }
 }
 
@@ -1967,9 +1957,17 @@ async fn upload_email_ciphertext<H: Hold>(
         let (plan, manifest, stored_bytes) =
             email_upload_plan(email_id, ciphertext, root_generation)?;
         h.with(|c| c.stage_email_upload(&plan, ciphertext)).await?;
-        let uploaded =
-            crate::upload::upload(h, &base, &plan, &manifest, 0, Source::Store, |_, _| Ok(()))
-                .await;
+        let uploaded = crate::upload::upload_with_fresh(
+            h,
+            &base,
+            &plan,
+            &manifest,
+            0,
+            true,
+            Source::Store,
+            |_, _| Ok(()),
+        )
+        .await;
         // The staged chunks exist only for this upload.
         let digests: Vec<_> = plan.chunks.into_iter().map(|c| c.digest).collect();
         h.with(|c| {

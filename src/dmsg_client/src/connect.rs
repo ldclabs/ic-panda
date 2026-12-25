@@ -21,25 +21,29 @@ pub use prepared::{HardwareConnect, PreparedConnect, ProvedConnect};
 use crate::approval::{self, Action, State};
 use crate::attest::{Subject, statement_view};
 use crate::client::Client;
-use crate::cloud::{Prepared, sig_structure, verify_signed_command};
-use crate::codec::{b64, canonical, canonical_into, decode, sha256, unb64};
+use crate::cloud::{Prepared, verify_signed_command};
+use crate::codec::{CLIENT_CBOR, b64, canonical, decode, sha256, unb64};
 use crate::crypto::{
     HpkeEnvelope, Key, aes_gcm_open, aes_gcm_seal, hpke_open_info, hpke_seal_auth, p256_verify,
-    random_id, random_key, sign,
+    random_id, random_key,
 };
 use crate::hold::{Hold, Unlocked};
 use crate::now_ms;
 use crate::pqc::{CLASSIC_HPKE_SUITE, XWING_ENC_LEN, XWING_SUITE, XWingEnvelope, xwing_open_info};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use candid::Principal;
-use cbor2::Value;
+use cose2::{
+    Header as CoseHeader, Sign1Message,
+    ed25519::{Ed25519Signer, Ed25519Verifier},
+    iana,
+};
 use dmsg_protocol::{
     approval_message,
     authentication::{verify_authentication, verify_certified_leaf},
     connect::*,
     digest,
     integration::{validate_app, validate_authentication},
-    validate_statement, verify,
+    validate_statement,
 };
 use dmsg_types::{
     AccountId, Approval, CertifiedBatch, Ed25519Signature, Error, Hash, Result, Statement,
@@ -52,7 +56,7 @@ use dmsg_types::{
 };
 use hkdf::Hkdf;
 use serde::{Deserialize, Serialize};
-use serde_bytes::{ByteArray, ByteBuf, Bytes};
+use serde_bytes::{ByteArray, ByteBuf};
 use serde_json::{Value as Json, json};
 use sha2::Sha256;
 use std::collections::BTreeMap;
@@ -83,15 +87,22 @@ const INVITE: &str = "connect-invite:";
 const CURSOR: &str = "connect-cursor";
 const AUTH_DOMAIN: &str = "dmsg/authentication/approve/v1";
 
+fn es256_protected(kid: &Hash, typ: &str) -> CoseHeader {
+    let mut header = CoseHeader::new();
+    header
+        .set_alg(iana::AlgorithmES256)
+        .set_content_type("application/cbor")
+        .set_kid(kid.to_vec())
+        .set_typ(typ);
+    header
+}
+
 /// The protected header of a P-256 COSE_Sign1:
 /// `{1: -7, 3: "application/cbor", 4: kid, 16: typ}`.
 pub fn es256_header(kid: &Hash, typ: &str) -> Vec<u8> {
-    canonical(&Value::Map(vec![
-        (1.into(), (-7).into()),
-        (3.into(), "application/cbor".into()),
-        (4.into(), Value::Bytes(kid.to_vec())),
-        (16.into(), typ.into()),
-    ]))
+    es256_protected(kid, typ)
+        .to_vec()
+        .expect("valid ES256 protected header")
 }
 
 /// The account's browser pairings, each grant checked against the
@@ -211,21 +222,15 @@ pub async fn fetch_mailbox<H: Hold>(h: &H) -> Result<u64> {
 /// An invalid scalar returns `Error::IntegrityFailed`.
 #[cfg(test)]
 pub fn es256_sign1(secret: &Key, kid: &Hash, typ: &str, payload: &[u8]) -> Result<Vec<u8>> {
-    let protected = es256_header(kid, typ);
-    let signature = crate::crypto::p256_sign(secret, &sig_structure(&protected, payload))?;
-    let mut encoded =
-        Vec::with_capacity(1 + protected.len() + payload.len() + signature.len() + 16);
-    encoded.push(0xd2);
-    canonical_into(
-        &(
-            serde_bytes::Bytes::new(&protected),
-            Value::Map(vec![]),
-            serde_bytes::Bytes::new(payload),
-            serde_bytes::Bytes::new(&signature),
-        ),
-        &mut encoded,
-    );
-    Ok(encoded)
+    let mut msg = Sign1Message::new(Some(payload.to_vec()));
+    msg.protected = es256_protected(kid, typ);
+    let tbs = msg
+        .prepare_signature(None, None, None)
+        .map_err(|_| Error::IntegrityFailed)?;
+    let signature = crate::crypto::p256_sign(secret, &tbs)?;
+    msg.set_signature(signature.to_vec())
+        .map_err(|_| Error::IntegrityFailed)?;
+    msg.to_vec().map_err(|_| Error::IntegrityFailed)
 }
 
 /// Verify a P-256 COSE_Sign1 with exactly the header of `kid` and `typ`
@@ -234,25 +239,20 @@ pub fn es256_sign1(secret: &Key, kid: &Hash, typ: &str, payload: &[u8]) -> Resul
 /// # Errors
 /// Anything else returns `Error::IntegrityFailed`.
 pub fn es256_open(cose: &[u8], kid: &Hash, typ: &str, spki: &[u8]) -> Result<Vec<u8>> {
-    ensure(cose.first() == Some(&0xd2), Error::IntegrityFailed)?;
-    let Value::Array(items) = crate::codec::decode_value(&cose[1..], MAX_ENVELOPE)? else {
-        return Err(Error::IntegrityFailed);
-    };
-    let [
-        Value::Bytes(protected),
-        Value::Map(unprotected),
-        Value::Bytes(payload),
-        Value::Bytes(signature),
-    ] = items.as_slice()
-    else {
-        return Err(Error::IntegrityFailed);
-    };
+    let msg = Sign1Message::from_tagged_canonical_slice_with_options(
+        cose,
+        &CLIENT_CBOR.with_max_bytes(MAX_ENVELOPE),
+    )
+    .map_err(|_| Error::IntegrityFailed)?;
     ensure(
-        *protected == es256_header(kid, typ) && unprotected.is_empty(),
+        msg.protected_raw() == es256_header(kid, typ) && msg.unprotected.is_empty(),
         Error::IntegrityFailed,
     )?;
-    p256_verify(spki, &sig_structure(protected, payload), signature)?;
-    Ok(payload.clone())
+    let payload_ref = msg.payload.as_deref().ok_or(Error::IntegrityFailed)?;
+    let tbs = Sign1Message::to_be_signed(msg.protected_raw(), &[], payload_ref)
+        .map_err(|_| Error::IntegrityFailed)?;
+    p256_verify(spki, &tbs, msg.signature())?;
+    msg.payload.ok_or(Error::IntegrityFailed)
 }
 
 /// Seal a signed request to its recipients, as the bridge page does; for
@@ -441,15 +441,22 @@ fn open_versioned_request(
     open_request(&env_v1, account, pairing, request, device, hpke_seed).map(|cose| (1, cose))
 }
 
+fn ed25519_response_protected(device: &Hash) -> CoseHeader {
+    let mut header = CoseHeader::new();
+    header
+        .set_alg(iana::AlgorithmEdDSA)
+        .set_content_type("application/cbor")
+        .set_kid(device.to_vec())
+        .set_typ(RESPONSE_V2_TYP);
+    header
+}
+
 /// Protected header of a v2 device-signed response:
 /// `{1: -8 (EdDSA), 3: "application/cbor", 4: device, 16: RESPONSE_V2_TYP}`.
 pub fn ed25519_response_header(device: &Hash) -> Vec<u8> {
-    canonical(&Value::Map(vec![
-        (1.into(), (-8).into()),
-        (3.into(), "application/cbor".into()),
-        (4.into(), Value::Bytes(device.to_vec())),
-        (16.into(), RESPONSE_V2_TYP.into()),
-    ]))
+    ed25519_response_protected(device)
+        .to_vec()
+        .expect("valid EdDSA response header")
 }
 
 fn response_key_v2(
@@ -482,8 +489,6 @@ pub fn seal_response_v2(
     result_secret: &Hash,
 ) -> Result<SealedV2> {
     dmsg_protocol::nonzero(result_secret.as_slice())?;
-    let protected = ed25519_response_header(device);
-    let payload = canonical(response);
     let sig_aad = response_sig_aad_v2(
         account,
         pairing,
@@ -491,24 +496,13 @@ pub fn seal_response_v2(
         response.version,
         device,
     );
-    let to_be_signed = canonical(&(
-        "Signature1",
-        Bytes::new(&protected),
-        Bytes::new(&sig_aad),
-        Bytes::new(&payload),
-    ));
-    let signature = sign(signing_seed, &to_be_signed);
-    let mut cose = Vec::with_capacity(1 + protected.len() + payload.len() + signature.len() + 16);
-    cose.push(0xd2);
-    canonical_into(
-        &(
-            Bytes::new(&protected),
-            Value::Map(vec![]),
-            Bytes::new(&payload),
-            Bytes::new(&signature),
-        ),
-        &mut cose,
-    );
+    let signer = Ed25519Signer::from_secret_key_with_alg(iana::AlgorithmEdDSA, signing_seed, None)
+        .map_err(|_| Error::IntegrityFailed)?;
+    let mut msg = Sign1Message::new(Some(canonical(response)));
+    msg.protected = ed25519_response_protected(device);
+    let cose = msg
+        .sign_and_encode(&signer, Some(&sig_aad))
+        .map_err(|_| Error::IntegrityFailed)?;
     let mut nonce = [0u8; 12];
     getrandom::fill(&mut nonce).expect("operating system random source");
     let key = response_key_v2(
@@ -554,31 +548,25 @@ pub fn open_response_v2(
     let key = response_key_v2(result_secret, account, pairing, request, version, device);
     let aad = response_aad_v2(account, pairing, request, version, device);
     let cose = aes_gcm_open(&key, &sealed.nonce, &sealed.ciphertext, &aad)?;
-    ensure(cose.first() == Some(&0xd2), Error::IntegrityFailed)?;
-    let Value::Array(items) = crate::codec::decode_value(&cose[1..], 640 * 1024)? else {
-        return Err(Error::IntegrityFailed);
-    };
-    let [
-        Value::Bytes(protected),
-        Value::Map(unprotected),
-        Value::Bytes(payload),
-        Value::Bytes(signature),
-    ] = items.as_slice()
-    else {
-        return Err(Error::IntegrityFailed);
-    };
+    let msg = Sign1Message::from_tagged_canonical_slice_with_options(
+        &cose,
+        &CLIENT_CBOR.with_max_bytes(640 * 1024),
+    )
+    .map_err(|_| Error::IntegrityFailed)?;
     ensure(
-        *protected == ed25519_response_header(device) && unprotected.is_empty(),
+        msg.protected_raw() == ed25519_response_header(device) && msg.unprotected.is_empty(),
         Error::IntegrityFailed,
     )?;
     let sig_aad = response_sig_aad_v2(account, pairing, request, version, device);
-    let to_be_signed = canonical(&(
-        "Signature1",
-        Bytes::new(protected),
-        Bytes::new(&sig_aad),
-        Bytes::new(payload),
-    ));
-    verify(device_signing_pub, &to_be_signed, signature)?;
+    let verifier = Ed25519Verifier::from_public_key_with_alg(
+        iana::AlgorithmEdDSA,
+        device_signing_pub.as_slice(),
+        None,
+    )
+    .map_err(|_| Error::IntegrityFailed)?;
+    msg.verify(&verifier, Some(&sig_aad))
+        .map_err(|_| Error::IntegrityFailed)?;
+    let payload = msg.payload.as_deref().ok_or(Error::IntegrityFailed)?;
     let response: ConnectResponse = decode(payload, 640 * 1024)?;
     ensure(
         response.protocol == CONNECT_PROTOCOL

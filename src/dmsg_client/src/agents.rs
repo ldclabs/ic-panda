@@ -516,7 +516,10 @@ impl Client {
     /// then its Mail subscription key, mail decryption keys and seed.
     pub(crate) fn forget_resident(&self, secure: &dyn SecureStorage, agent_id: &str) -> Result<()> {
         secure.delete(&self.resident_grants_name(agent_id)?)?;
+        #[cfg(feature = "desktop")]
         self.mail_push_forget_resident(secure, agent_id)?;
+        #[cfg(not(feature = "desktop"))]
+        secure.delete(&format!("{}:mail-push:{agent_id}", self.workspace.name()?))?;
         secure.delete(&self.resident_mail_name(agent_id)?)?;
         secure.delete(&self.resident_name(agent_id)?)
     }
@@ -711,6 +714,7 @@ impl Client {
             secure.set(&slot, seed.as_slice())?;
             self.save_resident_mail_keys(&entry.agent_id, &keys)?;
             self.resident_grants_save(&entry.agent_id, &self.capability_grants()?)?;
+            #[cfg(feature = "desktop")]
             self.mail_push_keep_resident(&entry.agent_id)?;
         } else if entry.resident {
             // Preserve the latest snapshot before removing the resident copy.

@@ -170,10 +170,16 @@ pub struct ApprovalRow {
     pub expires_at: u64,
 }
 
+/// Sentinel prefix stored in `chunks.bytes` when a synced object's container
+/// chunk is already persisted in `objects.frame` (`OBJECT_CONTAINER_PREFIX + frame`).
+const OBJECT_CHUNK_REF: &[u8] = b"\0dmsg-obj-ref/1:";
+
 /// One workspace database.
 pub struct Store {
     conn: Mutex<Connection>,
     rollbacks: std::sync::atomic::AtomicU64,
+    mail_rollbacks: std::sync::atomic::AtomicU64,
+    mail_tx: Mutex<Vec<bool>>,
 }
 
 /// Lightweight routing metadata for one current head (without loading the encrypted frame).
@@ -235,12 +241,21 @@ fn cbor<T: DeserializeOwned>(bytes: &[u8]) -> Result<T> {
 }
 
 /// The least key above every key starting with `prefix`, the end of its
-/// range; the prefixes are ASCII.
-fn prefix_end(prefix: &str) -> String {
+/// range when one exists in Unicode scalar order.
+fn prefix_end(prefix: &str) -> Option<String> {
     let mut end = prefix.to_string();
-    let last = end.pop().expect("a prefix");
-    end.push(char::from_u32(u32::from(last) + 1).expect("an ASCII prefix"));
-    end
+    while let Some(last) = end.pop() {
+        let next = match u32::from(last) {
+            0xD7FF => Some('\u{E000}'),
+            0x10FFFF => None,
+            code => char::from_u32(code + 1),
+        };
+        if let Some(ch) = next {
+            end.push(ch);
+            return Some(end);
+        }
+    }
+    None
 }
 
 /// `?, ?, …` for `n` values.
@@ -264,6 +279,8 @@ impl Store {
         Ok(Self {
             conn: Mutex::new(conn),
             rollbacks: Default::default(),
+            mail_rollbacks: Default::default(),
+            mail_tx: Default::default(),
         })
     }
 
@@ -312,6 +329,8 @@ impl Store {
         Ok(Self {
             conn: Mutex::new(conn),
             rollbacks: Default::default(),
+            mail_rollbacks: Default::default(),
+            mail_tx: Default::default(),
         })
     }
 
@@ -350,23 +369,69 @@ impl Store {
                 "ROLLBACK TO dmsg_atomic; RELEASE dmsg_atomic",
             )
         };
-        self.conn().execute_batch(begin).map_err(storage)?;
+        self.mail_tx
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push(false);
+        if let Err(err) = self.conn().execute_batch(begin).map_err(storage) {
+            self.mail_tx.lock().unwrap_or_else(|e| e.into_inner()).pop();
+            return Err(err);
+        }
         let result = f(self).and_then(|result| {
             self.conn().execute_batch(commit).map_err(storage)?;
             Ok(result)
         });
-        if result.is_err() {
+        let touched_mail = self
+            .mail_tx
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .pop()
+            .unwrap_or(false);
+        if result.is_ok() {
+            if touched_mail
+                && let Some(parent) = self
+                    .mail_tx
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .last_mut()
+            {
+                *parent = true;
+            }
+        } else {
             let _ = self.conn().execute_batch(rollback);
             self.rollbacks
                 .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            if touched_mail {
+                self.mail_rollbacks
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            }
         }
         result
     }
 
     /// How often [`Self::atomic`] undid its writes. A projection kept beside
     /// the store compares it to learn that it may hold undone changes.
+    #[cfg(test)]
     pub(crate) fn rollbacks(&self) -> u64 {
         self.rollbacks.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// Mark the active transaction (if any) as having mutated cached mail rows.
+    pub(crate) fn note_mail_write(&self) {
+        if let Some(active) = self
+            .mail_tx
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .last_mut()
+        {
+            *active = true;
+        }
+    }
+
+    /// How often an [`Self::atomic`] transaction that mutated cached mail rolled back.
+    pub(crate) fn mail_rollbacks(&self) -> u64 {
+        self.mail_rollbacks
+            .load(std::sync::atomic::Ordering::Relaxed)
     }
 
     fn get<T: DeserializeOwned>(&self, table: &str, key: &str) -> Result<Option<T>> {
@@ -805,7 +870,9 @@ impl Store {
     pub fn sealed_keys(&self, prefix: &str) -> Result<Vec<String>> {
         let conn = self.conn();
         let mut statement = conn
-            .prepare_cached("SELECT key FROM sealed WHERE key >= ?1 AND key < ?2 ORDER BY key")
+            .prepare_cached(
+                "SELECT key FROM sealed WHERE key >= ?1 AND (?2 IS NULL OR key < ?2) ORDER BY key",
+            )
             .map_err(storage)?;
         let rows = statement
             .query_map(params![prefix, prefix_end(prefix)], |r| r.get(0))
@@ -818,7 +885,7 @@ impl Store {
         let conn = self.conn();
         let mut query = conn
             .prepare_cached(
-                "SELECT key, octet_length(value) FROM sealed WHERE key >= ?1 AND key < ?2 ORDER BY key",
+                "SELECT key, octet_length(value) FROM sealed WHERE key >= ?1 AND (?2 IS NULL OR key < ?2) ORDER BY key",
             )
             .map_err(storage)?;
         query
@@ -836,7 +903,7 @@ impl Store {
         let conn = self.conn();
         let mut stmt = conn
             .prepare_cached(
-                "SELECT COUNT(*), COALESCE(SUM(octet_length(value)), 0) FROM sealed WHERE key >= ?1 AND key < ?2",
+                "SELECT COUNT(*), COALESCE(SUM(octet_length(value)), 0) FROM sealed WHERE key >= ?1 AND (?2 IS NULL OR key < ?2)",
             )
             .map_err(storage)?;
         stmt.query_row(params![prefix, prefix_end(prefix)], |r| {
@@ -859,7 +926,7 @@ impl Store {
         let conn = self.conn();
         let mut statement = conn
             .prepare_cached(
-                "SELECT key, value FROM sealed WHERE key > ?1 AND key >= ?2 AND key < ?3 \
+                "SELECT key, value FROM sealed WHERE key > ?1 AND key >= ?2 AND (?3 IS NULL OR key < ?3) \
                  ORDER BY key LIMIT ?4",
             )
             .map_err(storage)?;
@@ -886,7 +953,7 @@ impl Store {
         let conn = self.conn();
         let mut statement = conn
             .prepare_cached(
-                "SELECT key, value FROM sealed WHERE key < ?1 AND key >= ?2 AND key < ?3 \
+                "SELECT key, value FROM sealed WHERE key < ?1 AND key >= ?2 AND (?3 IS NULL OR key < ?3) \
                  ORDER BY key DESC LIMIT ?4",
             )
             .map_err(storage)?;
@@ -932,7 +999,7 @@ impl Store {
     pub fn delete_sealed_prefix(&self, prefix: &str) -> Result<usize> {
         let conn = self.conn();
         let mut stmt = conn
-            .prepare_cached("DELETE FROM sealed WHERE key >= ?1 AND key < ?2")
+            .prepare_cached("DELETE FROM sealed WHERE key >= ?1 AND (?2 IS NULL OR key < ?2)")
             .map_err(storage)?;
         stmt.execute(params![prefix, prefix_end(prefix)])
             .map_err(storage)
@@ -945,7 +1012,9 @@ impl Store {
     pub fn delete_sealed_key_and_prefix(&self, key: &str, prefix: &str) -> Result<()> {
         let conn = self.conn();
         let mut stmt = conn
-            .prepare_cached("DELETE FROM sealed WHERE key = ?1 OR (key >= ?2 AND key < ?3)")
+            .prepare_cached(
+                "DELETE FROM sealed WHERE key = ?1 OR (key >= ?2 AND (?3 IS NULL OR key < ?3))",
+            )
             .map_err(storage)?;
         stmt.execute(params![key, prefix, prefix_end(prefix)])
             .map(|_| ())
@@ -1759,6 +1828,37 @@ impl Store {
             .map_err(storage)
     }
 
+    /// Replace a duplicate `object_container` blob in `chunks` with a compact
+    /// reference to `objects.frame` once the object row is stored under `object_key`.
+    pub(crate) fn compact_object_chunk(&self, digest: &str, object_key: &str) -> Result<()> {
+        use sha2::{Digest, Sha256};
+        let conn = self.conn();
+        let frame: Option<Vec<u8>> = conn
+            .prepare_cached("SELECT frame FROM objects WHERE key = ?1")
+            .map_err(storage)?
+            .query_row([object_key], |r| r.get(0))
+            .optional()
+            .map_err(storage)?;
+        let Some(frame) = frame else {
+            return Ok(());
+        };
+        let mut hasher = Sha256::new();
+        hasher.update(crate::content::OBJECT_CONTAINER_PREFIX);
+        hasher.update(&frame);
+        if hex::encode(hasher.finalize()) != digest {
+            return Ok(());
+        }
+        let mut sentinel = Vec::with_capacity(OBJECT_CHUNK_REF.len() + object_key.len());
+        sentinel.extend_from_slice(OBJECT_CHUNK_REF);
+        sentinel.extend_from_slice(object_key.as_bytes());
+        let mut stmt = conn
+            .prepare_cached("INSERT OR REPLACE INTO chunks (digest, bytes) VALUES (?1, ?2)")
+            .map_err(storage)?;
+        stmt.execute(params![digest, sentinel])
+            .map(|_| ())
+            .map_err(storage)
+    }
+
     /// A ciphertext chunk, checked against its digest.
     ///
     /// # Errors
@@ -1773,13 +1873,40 @@ impl Store {
                 .optional()
                 .map_err(storage)?
         };
-        if let Some(bytes) = &bytes {
-            ensure(
-                hex::encode(*crate::codec::sha256(bytes)) == digest,
-                Error::IntegrityFailed,
-            )?;
+        let Some(bytes) = bytes else {
+            return Ok(None);
+        };
+        if let Some(key_bytes) = bytes.strip_prefix(OBJECT_CHUNK_REF)
+            && let Ok(object_key) = std::str::from_utf8(key_bytes)
+        {
+            let frame: Option<Vec<u8>> = {
+                let conn = self.conn();
+                let mut stmt = conn
+                    .prepare_cached("SELECT frame FROM objects WHERE key = ?1")
+                    .map_err(storage)?;
+                stmt.query_row([object_key], |r| r.get(0))
+                    .optional()
+                    .map_err(storage)?
+            };
+            if let Some(frame) = frame {
+                let mut full =
+                    Vec::with_capacity(crate::content::OBJECT_CONTAINER_PREFIX.len() + frame.len());
+                full.extend_from_slice(&crate::content::OBJECT_CONTAINER_PREFIX);
+                full.extend_from_slice(&frame);
+                if hex::encode(*crate::codec::sha256(&full)) == digest {
+                    return Ok(Some(full));
+                }
+            }
+            if hex::encode(*crate::codec::sha256(&bytes)) == digest {
+                return Ok(Some(bytes));
+            }
+            return Err(Error::IntegrityFailed);
         }
-        Ok(bytes)
+        ensure(
+            hex::encode(*crate::codec::sha256(&bytes)) == digest,
+            Error::IntegrityFailed,
+        )?;
+        Ok(Some(bytes))
     }
 
     /// Whether a chunk is stored.
@@ -1800,12 +1927,27 @@ impl Store {
     pub(crate) fn chunk_size(&self, digest: &str) -> Result<u64> {
         let conn = self.conn();
         let mut stmt = conn
-            .prepare_cached("SELECT length(bytes) FROM chunks WHERE digest = ?1")
+            .prepare_cached("SELECT bytes FROM chunks WHERE digest = ?1")
             .map_err(storage)?;
-        stmt.query_row([digest], |r| r.get::<_, i64>(0))
+        let Some(bytes): Option<Vec<u8>> = stmt
+            .query_row([digest], |r| r.get(0))
             .optional()
-            .map(|size| size.unwrap_or(0) as u64)
-            .map_err(storage)
+            .map_err(storage)?
+        else {
+            return Ok(0);
+        };
+        if let Some(key_bytes) = bytes.strip_prefix(OBJECT_CHUNK_REF)
+            && let Ok(object_key) = std::str::from_utf8(key_bytes)
+            && let Some(frame_len) = conn
+                .prepare_cached("SELECT length(frame) FROM objects WHERE key = ?1")
+                .map_err(storage)?
+                .query_row([object_key], |r| r.get::<_, i64>(0))
+                .optional()
+                .map_err(storage)?
+        {
+            return Ok(crate::content::OBJECT_CONTAINER_PREFIX.len() as u64 + frame_len as u64);
+        }
+        Ok(bytes.len() as u64)
     }
 
     /// The digests of every stored chunk.
@@ -1821,11 +1963,14 @@ impl Store {
         rows.collect::<rusqlite::Result<_>>().map_err(storage)
     }
 
-    /// Delete chunks in one transaction, then give the freed pages back.
+    /// Delete chunks in one transaction, then give a bounded batch of freed pages back.
     ///
     /// # Errors
     /// Returns `Error::Unavailable` when SQLite fails.
     pub fn delete_chunks(&self, digests: &[String]) -> Result<()> {
+        if digests.is_empty() {
+            return Ok(());
+        }
         self.atomic(|store| {
             let conn = store.conn();
             let mut stmt = conn
@@ -1836,9 +1981,16 @@ impl Store {
             }
             Ok(())
         })?;
-        // Each step frees one page and returns a row: step to the end.
         let conn = self.conn();
-        let mut statement = conn.prepare("PRAGMA incremental_vacuum").map_err(storage)?;
+        if !conn.is_autocommit() {
+            return Ok(());
+        }
+        // Bound synchronous vacuum work per call so reclaiming chunks never blocks
+        // the workspace mutex across tens of thousands of historical free pages.
+        let budget = (digests.len().saturating_mul(320)).clamp(256, 4096);
+        let mut statement = conn
+            .prepare(&format!("PRAGMA incremental_vacuum({budget})"))
+            .map_err(storage)?;
         let mut rows = statement.query([]).map_err(storage)?;
         while rows.next().map_err(storage)?.is_some() {}
         Ok(())

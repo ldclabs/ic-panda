@@ -4629,30 +4629,34 @@ mod tests {
             })
             .await
             .unwrap();
-        loop {
-            assert!(
-                futures_util::poll!(&mut work).is_pending(),
-                "local reads must finish before the import does"
-            );
-            let std::task::Poll::Ready(result) = futures_util::poll!(&mut read) else {
-                panic!("local reads must run between import steps");
-            };
-            result.unwrap();
-            if !blobs.entries().unwrap().is_empty() {
-                break;
-            }
-            read = Box::pin(daemon.call_files("files/tree", &Value::Null));
-            assert!(futures_util::poll!(&mut read).is_pending());
-        }
-        assert_eq!(blobs.entries().unwrap().len(), 1);
-        // The first chunk is stored; put locking ahead of the next chunk.
-        let mut lock = Box::pin(daemon.call_daemon("session/lock", &Value::Null));
-        assert!(futures_util::poll!(&mut lock).is_pending());
-        assert_eq!(
-            futures_util::poll!(&mut work),
-            std::task::Poll::Pending,
-            "locking must run before the import completes"
+        // `work` runs `import_start` and parks at chunk 0's `import_check` behind `read`.
+        assert!(
+            futures_util::poll!(&mut work).is_pending(),
+            "local reads must finish before the import does"
         );
+        let std::task::Poll::Ready(result) = futures_util::poll!(&mut read) else {
+            panic!("local reads must run between import steps");
+        };
+        result.unwrap();
+        // Starting chunk 0 releases the client mutex while `spawn_blocking` seals the chunk,
+        // so local reads answer immediately without waiting on the chunk worker.
+        assert!(futures_util::poll!(&mut work).is_pending());
+        daemon.call_files("files/tree", &Value::Null).await.unwrap();
+        // Hold the client mutex while chunk 0 finishes writing so chunk 1 cannot start,
+        // then queue `session/lock` ahead of the import's next client step.
+        let mut lock = Box::pin(daemon.call_daemon("session/lock", &Value::Null));
+        daemon
+            .under_lock(async |_client| {
+                while blobs.entries().unwrap().is_empty() {
+                    tokio::task::yield_now().await;
+                }
+                assert!(futures_util::poll!(&mut lock).is_pending());
+                assert!(futures_util::poll!(&mut work).is_pending());
+                Ok(())
+            })
+            .await
+            .unwrap();
+        assert_eq!(blobs.entries().unwrap().len(), 1);
         let (locked, imported) = tokio::join!(lock, work);
         assert_eq!(locked.unwrap()["state"], "locked");
         assert_eq!(imported, Err(Error::Locked));

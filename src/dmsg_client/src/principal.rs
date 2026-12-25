@@ -363,6 +363,7 @@ impl Client {
     }
 
     /// Read the verified avatar bytes kept in a legacy archive.
+    #[cfg(feature = "desktop")]
     pub fn legacy_avatar(&self, id: &str, source: &str) -> Result<Vec<u8>> {
         let (_, bytes) = self.kept_archive(id)?;
         let archive = crate::legacy::Archive::decode(&bytes)?;

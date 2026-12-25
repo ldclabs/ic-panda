@@ -455,16 +455,18 @@ impl Client {
         let obj_id = self_bundle_object_id(&account, id);
         let parent_rev = self.current(&obj_id).ok().map(|(row, _)| row.revision);
         let payload = Zeroizing::new(canonical(record));
-        self.write(
-            PQMAIL_SELF_BUNDLE_KIND,
-            obj_id,
-            parent_rev,
-            false,
-            &payload,
-            None,
-        )?;
-        self.workspace
-            .put_private(self.keys()?, &self_bundle_storage_key(id), record)
+        let key = self_bundle_storage_key(id);
+        self.workspace.store.atomic(|_| {
+            self.write(
+                PQMAIL_SELF_BUNDLE_KIND,
+                obj_id,
+                parent_rev,
+                false,
+                &payload,
+                None,
+            )?;
+            self.workspace.put_private(self.keys()?, &key, record)
+        })
     }
 
     /// For an administrator device that has not published the directory bundles itself: true

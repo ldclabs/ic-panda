@@ -210,7 +210,7 @@ impl Client {
     fn with_rows<T>(&self, read: impl FnOnce(&mut Rows) -> T) -> Result<T> {
         self.migrate_email_cache()?;
         self.keys()?;
-        let rollbacks = self.workspace.store.rollbacks();
+        let rollbacks = self.workspace.store.mail_rollbacks();
         let mut guard = self.email_index.rows();
         if guard
             .as_ref()

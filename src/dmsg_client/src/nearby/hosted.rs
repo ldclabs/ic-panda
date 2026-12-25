@@ -28,7 +28,7 @@ use serde::{Deserialize, Serialize};
 use serde_bytes::ByteArray;
 use serde_json::{Value as Json, json};
 use std::collections::BTreeMap;
-use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
+use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -53,22 +53,7 @@ fn random_16() -> [u8; 16] {
 
 /// Bind a local TCP listener on an ephemeral port for nearby receiving.
 pub async fn listen() -> Result<TcpListener> {
-    // Windows defaults to an IPv6-only socket. The IPv4 address in the QR
-    // must also reach this port.
-    let dual_stack = || -> std::io::Result<TcpListener> {
-        let socket = socket2::Socket::new(socket2::Domain::IPV6, socket2::Type::STREAM, None)?;
-        socket.set_only_v6(false)?;
-        socket.set_nonblocking(true)?;
-        socket.bind(&SocketAddr::new(Ipv6Addr::UNSPECIFIED.into(), 0).into())?;
-        socket.listen(128)?;
-        TcpListener::from_std(socket.into())
-    };
-    match dual_stack() {
-        Ok(listener) => Ok(listener),
-        Err(_) => TcpListener::bind((Ipv4Addr::UNSPECIFIED, 0))
-            .await
-            .map_err(|e| Error::Unavailable(format!("nearby listen: {e}"))),
-    }
+    crate::local_frame::listen_dual_stack("nearby listen").await
 }
 
 async fn open_relay_room<H: Hold>(h: &H) -> Result<(RelayRoom, WsFrameTransport)> {
@@ -93,12 +78,10 @@ fn relay_offer(room: &RelayRoom) -> RelayOffer {
 /// Best-effort private local `ip:port` candidate addresses for `port`.
 pub fn local_addresses(port: u16, include_loopback: bool) -> Vec<String> {
     let mut addrs = Vec::new();
-    if let Ok(socket) = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))
-        && socket.connect((Ipv4Addr::new(192, 0, 2, 1), 9)).is_ok()
-        && let Ok(local) = socket.local_addr()
-        && super::offer::is_allowed_local_ip(local.ip(), include_loopback)
+    if let Some(ip) = crate::local_frame::default_route_ip()
+        && super::offer::is_allowed_local_ip(ip, include_loopback)
     {
-        addrs.push(SocketAddr::new(local.ip(), port).to_string());
+        addrs.push(SocketAddr::new(ip, port).to_string());
     }
     if include_loopback {
         let lo = SocketAddr::new(Ipv4Addr::LOCALHOST.into(), port).to_string();

@@ -623,19 +623,19 @@ impl Client {
     }
 
     pub(in crate::email) fn retry_jobs_early(&self, cause: RetryCause) -> Result<()> {
-        for (_, mut job) in self.workspace.readable::<Job>(self.keys()?, JOB)? {
-            if job.retry_at > 0
+        crate::journal::retry_records_early::<Job>(&self.workspace, self.keys()?, JOB, |job| {
+            let wake = job.retry_at > 0
                 && job.runnable()
                 && job
                     .error
                     .as_deref()
-                    .is_some_and(|code| Retry::of_code(code).early(cause))
-            {
+                    .is_some_and(|code| Retry::of_code(code).early(cause));
+            if wake {
                 job.retry_at = 0;
-                job.save(self)?;
             }
-        }
-        Ok(())
+            wake
+        })
+        .map(|_| ())
     }
 
     /// Cancellation is only possible before any submission may have reached a relay.
@@ -655,25 +655,25 @@ impl Client {
     /// Consumed revisions only matter while a lost reply can still be retried.
     fn prune_receipts(&self, keep: u64, now: u64) -> Result<()> {
         let keys = self.keys()?;
-        for name in self.workspace.store.sealed_keys(RECEIPT)? {
-            let revision = name[RECEIPT.len()..].parse::<u64>().unwrap_or(0);
-            // Records written before receipts were dated count from now.
-            let at = match self.workspace.private::<Receipt>(keys, &name) {
-                Ok(Some(Receipt::Dated(_, _, at))) => at,
-                Ok(Some(Receipt::Undated(digest, id))) => {
-                    self.workspace
-                        .put_private(keys, &name, &Receipt::Dated(digest, id, now))?;
-                    continue;
+        crate::journal::prune_receipts::<Receipt>(
+            &self.workspace,
+            keys,
+            RECEIPT,
+            now,
+            RECEIPT_MS,
+            |name, receipt| {
+                let revision = name[RECEIPT.len()..].parse::<u64>().unwrap_or(0);
+                match receipt {
+                    Receipt::Dated(_, _, at) => Ok((revision != keep).then_some(at)),
+                    Receipt::Undated(digest, id) => {
+                        self.workspace
+                            .put_private(keys, name, &Receipt::Dated(digest, id, now))?;
+                        Ok(None)
+                    }
                 }
-                Ok(None) => continue,
-                Err(error) if unreadable(&error) => 0,
-                Err(error) => return Err(error),
-            };
-            if revision != keep && at.saturating_add(RECEIPT_MS) <= now {
-                self.workspace.delete_private(&name)?;
-            }
-        }
-        Ok(())
+            },
+        )
+        .map(|_| ())
     }
 }
 

@@ -689,7 +689,7 @@ pub struct Client {
     pub(crate) mail: Arc<crate::email::lanes::Lanes>,
     pub(crate) projection_sync: Arc<tokio::sync::Mutex<()>>,
     /// The legacy mark command writes both flags, including on a partial email edit.
-    pub(crate) legacy_mark_turns: BTreeMap<String, Arc<tokio::sync::Mutex<()>>>,
+    pub(crate) legacy_mark_turns: crate::engine::ResourceLanes,
     pub(crate) read_only_previews: bool,
     pub(crate) thumbnail_budget: crate::library::import::ThumbnailBudget,
     /// When the library's maintenance last ran.

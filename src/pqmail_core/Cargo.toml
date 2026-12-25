@@ -20,18 +20,17 @@ required-features = ["cli"]
 [dependencies]
 aes-gcm = "0.11"
 base64 = "0.23"
+cbor2.workspace = true
 chacha20poly1305 = "0.11"
-ed25519-dalek = "3"
+cose2 = { workspace = true, features = ["crypto-ed25519-dalek", "crypto-ml-dsa"] }
 getrandom = "0.4"
 hex = "0.4"
 hkdf = "0.13"
 hpke = { version = "0.15", default-features = false, features = ["alloc", "aes", "x25519", "mlkem"] }
 idna = "1.1"
-ml-dsa = "0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", optional = true }
 sha2 = "0.11"
-signature = "2"
 subtle = "2.6"
 thiserror = "2"
 zeroize = "1"

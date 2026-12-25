@@ -56,7 +56,10 @@ fn seals_cose_encrypt0_exactly() {
         let (k, aad) = (key(&case["key_hex"]), value(&case["aad"]["value"]));
         let nonce = bytes(&case["iv_hex"]).try_into().unwrap();
         let plaintext = bytes(&case["plaintext_hex"]);
-        assert_eq!(enc_structure(&aad), bytes(&case["enc_structure_hex"]));
+        assert_eq!(
+            cose2::aes_gcm::enc_structure_a256gcm(&canonical(&aad)),
+            bytes(&case["enc_structure_hex"])
+        );
         let sealed = seal_with_nonce(&k, &plaintext, &aad, &nonce);
         assert_eq!(b64(&sealed), text(&case["sealed"]), "{}", case["name"]);
         assert_eq!(sealed, bytes(&case["cose_hex"]));
@@ -66,7 +69,7 @@ fn seals_cose_encrypt0_exactly() {
         // The canonical encoder writes the same bytes.
         assert_eq!(
             canonical(&(
-                serde_bytes::Bytes::new(&PROTECTED),
+                serde_bytes::Bytes::new(&cose2::aes_gcm::ENCRYPT0_PROTECTED_A256GCM),
                 std::collections::BTreeMap::from([(5u8, serde_bytes::Bytes::new(&nonce))]),
                 serde_bytes::Bytes::new(&sealed[sealed.len() - plaintext.len() - 16..]),
             )),

@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use tokio::sync::Semaphore;
 
 pub(crate) struct ReadTurns {
-    lanes: Mutex<BTreeMap<String, Arc<tokio::sync::Mutex<()>>>>,
+    lanes: dmsg_client::engine::ResourceLanes,
     names: Mutex<NameRetries>,
     avatar_downloads: Semaphore,
     pub(crate) deliveries: Semaphore,
@@ -13,7 +13,7 @@ pub(crate) struct ReadTurns {
 impl Default for ReadTurns {
     fn default() -> Self {
         Self {
-            lanes: Mutex::default(),
+            lanes: Default::default(),
             names: Mutex::default(),
             avatar_downloads: Semaphore::new(4),
             deliveries: Semaphore::new(4),
@@ -29,9 +29,7 @@ struct NameRetries {
 
 impl ReadTurns {
     pub(crate) fn lane(&self, resource: &str) -> Arc<tokio::sync::Mutex<()>> {
-        let mut lanes = self.lanes.lock().expect("read turns");
-        lanes.retain(|_, v| Arc::strong_count(v) > 1);
-        lanes.entry(resource.into()).or_default().clone()
+        self.lanes.lock_for(resource)
     }
 
     async fn fetch_avatar<H: Hold>(&self, h: &H, url: &str) -> dmsg_types::Result<Option<Avatar>> {

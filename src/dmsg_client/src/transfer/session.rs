@@ -103,20 +103,15 @@ impl Client {
 
     fn drop_transfer_pages(&self, id: &SessionId) -> Result<()> {
         let pages = format!("{}:", progress_key(id));
-        for key in self.workspace.store.sealed_keys(&pages)? {
-            self.workspace.delete_private(&key)?;
-        }
-        Ok(())
+        self.workspace
+            .store
+            .delete_sealed_prefix(&pages)
+            .map(|_| ())
     }
 
     fn save_transfer(&self, id: &SessionId, header: &Header, entries: &[Entry]) -> Result<()> {
         let keys = self.keys()?;
-        self.drop_transfer_pages(id)?;
         let parts = pages(entries);
-        for (page, part) in parts.iter().enumerate() {
-            self.workspace
-                .put_private(keys, &page_key(id, page as u32), part)?;
-        }
         let progress = Progress {
             from: header.from,
             manifest: header.manifest,
@@ -124,23 +119,32 @@ impl Client {
             created_at_ms: now_ms(),
             done_at_ms: None,
         };
-        self.workspace
-            .put_private(keys, &progress_key(id), &progress)
+        self.workspace.store.atomic(|_| {
+            self.drop_transfer_pages(id)?;
+            for (page, part) in parts.iter().enumerate() {
+                self.workspace
+                    .put_private(keys, &page_key(id, page as u32), part)?;
+            }
+            self.workspace
+                .put_private(keys, &progress_key(id), &progress)
+        })
     }
 
     fn finish_transfer(&self, id: &SessionId) -> Result<()> {
         let keys = self.keys()?;
-        self.drop_transfer_pages(id)?;
-        let Some(mut progress) = self
-            .workspace
-            .private::<Progress>(keys, &progress_key(id))?
-        else {
-            return Ok(());
-        };
-        progress.pages = 0;
-        progress.done_at_ms = Some(now_ms());
-        self.workspace
-            .put_private(keys, &progress_key(id), &progress)
+        self.workspace.store.atomic(|_| {
+            self.drop_transfer_pages(id)?;
+            let Some(mut progress) = self
+                .workspace
+                .private::<Progress>(keys, &progress_key(id))?
+            else {
+                return Ok(());
+            };
+            progress.pages = 0;
+            progress.done_at_ms = Some(now_ms());
+            self.workspace
+                .put_private(keys, &progress_key(id), &progress)
+        })
     }
 }
 
@@ -157,7 +161,7 @@ fn stopped(body: Body) -> Error {
 
 /// Tell the other side why this one stops, when the connection still
 /// works.
-async fn abort<S: AsyncRead + AsyncWrite + Unpin>(
+async fn abort<S: AsyncRead + AsyncWrite + Unpin + Send>(
     channel: &mut Channel<S>,
     result: &Result<Report>,
 ) {
@@ -579,15 +583,37 @@ where
                         blobs: wanted.to_vec(),
                     };
                     channel.send(&want).await?;
+                    let mut received_blobs = Vec::with_capacity(wanted.len());
+                    let mut batch_err = None;
                     for expected in wanted {
-                        match channel.recv().await? {
-                            Body::Blob { digest, bytes } if digest == *expected => {
-                                blobs.put_chunk(&hex::encode(*digest), &bytes)?;
+                        match channel.recv().await {
+                            Ok(Body::Blob { digest, bytes }) if digest == *expected => {
                                 got.blobs += 1;
                                 got.bytes += bytes.len() as u64;
+                                received_blobs.push((hex::encode(*digest), bytes.into_vec()));
                             }
-                            body => return Err(stopped(body)),
+                            Ok(body) => {
+                                batch_err = Some(stopped(body));
+                                break;
+                            }
+                            Err(err) => {
+                                batch_err = Some(err);
+                                break;
+                            }
                         }
+                    }
+                    if !received_blobs.is_empty() {
+                        let blobs_writer = blobs.clone();
+                        tokio::task::spawn_blocking(move || {
+                            blobs_writer.put_chunks_batch(&received_blobs)
+                        })
+                        .await
+                        .map_err(|_| {
+                            Error::Unavailable("transfer: blob writer stopped".into())
+                        })??;
+                    }
+                    if let Some(err) = batch_err {
+                        return Err(err);
                     }
                     publish(report, &got);
                 }

@@ -358,32 +358,30 @@ impl Client {
         source: Source,
         fresh: bool,
     ) -> Result<()> {
-        let total = plan
-            .chunks
-            .iter()
-            .try_fold(plan.manifest_size, |acc, c| acc.checked_add(c.size))
-            .ok_or(Error::QuotaExceeded)?;
-        if fresh
-            && plan.kind == "root"
-            && total <= INLINE_UPLOAD_MAX_BYTES
-            && base.starts_with("/v1/accounts/")
-        {
-            return upload_inline(&self.hold(), base, plan, manifest, source)
-                .await
-                .map(|_| ());
-        }
-        let acknowledged = BTreeSet::new();
-        let start = if fresh {
-            UploadStart::Fresh
-        } else {
-            UploadStart::Resume(&acknowledged)
-        };
-        upload_parts_with_start(&self.hold(), base, plan, manifest, start, source, |_, _| {
-            Ok(())
-        })
+        upload_with_fresh(
+            &self.hold(),
+            base,
+            plan,
+            manifest,
+            0,
+            fresh,
+            source,
+            |_, _| Ok(()),
+        )
         .await
         .map(|_| ())
     }
+}
+
+pub(crate) fn can_upload_inline(base: &str, plan: &UploadPlan) -> Result<bool> {
+    let total = plan
+        .chunks
+        .iter()
+        .try_fold(plan.manifest_size, |acc, c| acc.checked_add(c.size))
+        .ok_or(Error::QuotaExceeded)?;
+    Ok(base.starts_with("/v1/accounts/")
+        && matches!(plan.kind.as_str(), "root" | "vault" | "file")
+        && total <= INLINE_UPLOAD_MAX_BYTES)
 }
 
 /// Upload `plan` under `base` (`/v1/accounts/<id>` or `/v1/channels/<id>`):
@@ -403,40 +401,55 @@ pub(crate) async fn upload<H: Hold>(
     base: &str,
     plan: &UploadPlan,
     manifest: &[u8],
+    sent: usize,
+    source: Source,
+    progress: impl FnMut(&mut Client, usize) -> Result<()> + Send,
+) -> Result<Option<String>> {
+    upload_with_fresh(h, base, plan, manifest, sent, false, source, progress).await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn upload_with_fresh<H: Hold>(
+    h: &H,
+    base: &str,
+    plan: &UploadPlan,
+    manifest: &[u8],
     mut sent: usize,
+    fresh: bool,
     source: Source,
     mut progress: impl FnMut(&mut Client, usize) -> Result<()> + Send,
 ) -> Result<Option<String>> {
+    if fresh && sent == 0 && can_upload_inline(base, plan)? {
+        return upload_inline(h, base, plan, manifest, source).await;
+    }
     let mut acknowledged: BTreeSet<usize> = (0..sent.min(plan.chunks.len())).collect();
-    upload_parts(
-        h,
-        base,
-        plan,
-        manifest,
-        &acknowledged.clone(),
-        source,
-        |c, event| {
-            match event {
-                PartProgress::Reset => {
-                    acknowledged.clear();
-                    sent = 0;
-                    return progress(c, 0);
-                }
-                PartProgress::Stored(index) => {
-                    acknowledged.insert(index);
-                }
-                PartProgress::Committing => return Ok(()),
+    let initial = acknowledged.clone();
+    let start = if fresh && sent == 0 {
+        UploadStart::Fresh
+    } else {
+        UploadStart::Resume(&initial)
+    };
+    upload_parts_with_start(h, base, plan, manifest, start, source, |c, event| {
+        match event {
+            PartProgress::Reset => {
+                acknowledged.clear();
+                sent = 0;
+                return progress(c, 0);
             }
-            let through = (0..plan.chunks.len())
-                .take_while(|i| acknowledged.contains(i))
-                .count();
-            if through != sent {
-                sent = through;
-                progress(c, through)?;
+            PartProgress::Stored(index) => {
+                acknowledged.insert(index);
             }
-            Ok(())
-        },
-    )
+            PartProgress::Committing => return Ok(()),
+        }
+        let through = (0..plan.chunks.len())
+            .take_while(|i| acknowledged.contains(i))
+            .count();
+        if through != sent {
+            sent = through;
+            progress(c, through)?;
+        }
+        Ok(())
+    })
     .await
 }
 

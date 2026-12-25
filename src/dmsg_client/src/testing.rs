@@ -274,6 +274,9 @@ pub(crate) async fn scripted_relay(
         client,
         &format!("http://{}", listener.local_addr().unwrap()),
     );
+    client.cloud.set_scripted();
+    client.cloud.disable_inline_upload();
+    client.cloud.disable_upload_urls();
     crate::testing::warm(client);
     tokio::spawn(async move {
         let mut bodies = Vec::new();
@@ -319,6 +322,7 @@ pub(crate) async fn scripted_relay(
 }
 
 /// Keep a dedicated Mail callback without creating an external relay endpoint.
+#[cfg(feature = "desktop")]
 pub fn mail_push_callback(client: &mut Client, agent: &str) -> crate::mail_push::Callback {
     use crate::mcp_events::{Binding, Endpoint, Secret};
     let endpoint = Endpoint {

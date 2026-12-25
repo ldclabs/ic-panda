@@ -1,12 +1,13 @@
 //! One content lane for foreground sync and inbox key recovery.
 use super::*;
+pub(crate) use dmsg_client::engine::SyncSignal;
+use dmsg_client::engine::{SyncPassGuard, SyncTracker};
 use dmsg_client::sync::{
     Due, Moment, RetryCause, Schedule, SyncProgress, initialized, position, sync_observed,
 };
 use serde_json::{Value, json};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant};
-use tokio::sync::Notify;
+use std::sync::atomic::Ordering;
+use std::time::Duration;
 
 /// The wait between passes while nothing moves, before it grows.
 const APP_SYNC_MS: u64 = dmsg_types::MINUTE;
@@ -14,14 +15,6 @@ const APP_SYNC_MS: u64 = dmsg_types::MINUTE;
 const LOOK: Duration = Duration::from_secs(2);
 /// How often a running pass reports its progress.
 const PROGRESS: Duration = Duration::from_secs(1);
-
-/// What reaches the driver from outside its loop.
-#[derive(Default)]
-pub(crate) struct SyncSignal {
-    pub(crate) wake: Notify,
-    pub(crate) requested: AtomicBool,
-    pub(crate) hinted: AtomicBool,
-}
 
 /// Told of the status and of passes that ended, from a background thread.
 #[uniffi::export(callback_interface)]
@@ -57,113 +50,74 @@ pub(crate) enum Trigger {
     Inbox,
 }
 
-struct Running {
-    generation: u64,
-    receive_only: bool,
-    active: bool,
-    started: Instant,
-    elapsed_ms: u64,
-    progress: SyncProgress,
-}
-
 #[derive(Default)]
-pub(crate) struct Tracker(Mutex<Option<Running>>);
+pub(crate) struct Tracker(SyncTracker);
 
 struct Pass<'a> {
-    tracker: &'a Tracker,
-    trigger: Trigger,
-    outcome: &'static str,
+    _guard: SyncPassGuard<'a>,
+    outcome: Arc<Mutex<&'static str>>,
 }
 
 impl Tracker {
     fn start(&self, generation: u64, queued_ms: u64, trigger: Trigger) -> Pass<'_> {
-        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(Running {
-            generation,
-            receive_only: matches!(trigger, Trigger::Inbox),
-            active: true,
-            started: Instant::now(),
-            elapsed_ms: 0,
-            progress: SyncProgress::default(),
-        });
         eprintln!("dmsg: sync trigger={trigger:?} queue_ms={queued_ms}");
+        let outcome = Arc::new(Mutex::new("cancelled"));
+        let log_outcome = outcome.clone();
+        let guard = self.0.start(
+            generation,
+            matches!(trigger, Trigger::Inbox),
+            move |progress, elapsed_ms| {
+                let status = *log_outcome.lock().unwrap_or_else(|e| e.into_inner());
+                eprintln!(
+                    "dmsg: sync trigger={trigger:?} outcome={status} stage={} entries={} bytes={} elapsed_ms={elapsed_ms}",
+                    progress.stage.as_str(),
+                    progress.entries,
+                    progress.downloaded_bytes,
+                );
+            },
+        );
         Pass {
-            tracker: self,
-            trigger,
-            outcome: "cancelled",
+            _guard: guard,
+            outcome,
         }
     }
 
     fn progress(&self, progress: &SyncProgress) {
-        let mut state = self.0.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(run) = state.as_mut() {
-            if run.progress.stage != progress.stage
-                || run.progress.export_pages != progress.export_pages
-                || run.progress.delta_pages != progress.delta_pages
-            {
-                eprintln!(
-                    "dmsg: sync stage={} entries={} total={} bytes={} pages={} elapsed_ms={}",
-                    progress.stage.as_str(),
-                    progress.entries,
-                    progress.total,
-                    progress.downloaded_bytes,
-                    progress.export_pages + progress.delta_pages,
-                    run.started.elapsed().as_millis()
-                );
-            }
-            run.progress = progress.clone();
+        if let Some((true, elapsed_ms)) = self.0.update(progress) {
+            eprintln!(
+                "dmsg: sync stage={} entries={} total={} bytes={} pages={} elapsed_ms={elapsed_ms}",
+                progress.stage.as_str(),
+                progress.entries,
+                progress.total,
+                progress.downloaded_bytes,
+                progress.export_pages + progress.delta_pages,
+            );
         }
     }
 
     fn received_only(&self, generation: u64) -> bool {
-        self.0
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .as_ref()
-            .is_some_and(|s| s.generation == generation && s.receive_only)
+        self.0.received_only(generation)
     }
 
     fn status(&self, generation: u64) -> ContentSyncStatus {
-        let state = self.0.lock().unwrap_or_else(|e| e.into_inner());
-        let Some(run) = state.as_ref().filter(|s| s.generation == generation) else {
+        let Some(run) = self.0.snapshot(generation) else {
             return ContentSyncStatus::default();
         };
         ContentSyncStatus {
-            running: run.active,
+            running: run.running,
             stage: run.progress.stage.as_str().into(),
             entries: run.progress.entries,
             total: run.progress.total,
             downloaded_bytes: run.progress.downloaded_bytes,
-            elapsed_ms: if run.active {
-                run.started.elapsed().as_millis() as u64
-            } else {
-                run.elapsed_ms
-            },
+            elapsed_ms: run.elapsed_ms,
             ..Default::default()
         }
     }
 }
 
-impl Drop for Pass<'_> {
-    fn drop(&mut self) {
-        if let Some(run) = self
-            .tracker
-            .0
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .as_mut()
-        {
-            run.active = false;
-            run.elapsed_ms = run.started.elapsed().as_millis() as u64;
-            eprintln!(
-                "dmsg: sync trigger={:?} outcome={} stage={} entries={} bytes={} elapsed_ms={}",
-                self.trigger,
-                self.outcome,
-                run.progress.stage.as_str(),
-                run.progress.entries,
-                run.progress.downloaded_bytes,
-                run.elapsed_ms
-            );
-        }
+impl Pass<'_> {
+    fn set_outcome(&self, outcome: &'static str) {
+        *self.outcome.lock().unwrap_or_else(|e| e.into_inner()) = outcome;
     }
 }
 
@@ -224,7 +178,7 @@ pub(crate) async fn content_pass<H: Hold>(
             return Ok(json!({"paused":true,"last_sync":last}));
         }
     }
-    let mut pass = tracker.start(generation, now.saturating_sub(requested), trigger);
+    let pass = tracker.start(generation, now.saturating_sub(requested), trigger);
     let result = sync_observed(h, matches!(trigger, Trigger::Inbox), &mut |p| {
         tracker.progress(p)
     })
@@ -236,7 +190,7 @@ pub(crate) async fn content_pass<H: Hold>(
         ),
         Err(error) => eprintln!("dmsg: sync error={}", dmsg_client::error_code(error)),
     }
-    pass.outcome = if result.is_ok() { "complete" } else { "failed" };
+    pass.set_outcome(if result.is_ok() { "complete" } else { "failed" });
     if let Some(last) = h.with(|c| c.last_sync()).await? {
         eprintln!(
             "dmsg: sync failures={} retry_at_ms={}",
@@ -325,8 +279,7 @@ impl MobileEngine {
 
     /// A hint or the network says there is something to do.
     pub fn request_content_sync(&self) {
-        self.sync_signal.requested.store(true, Ordering::Relaxed);
-        self.sync_signal.wake.notify_one();
+        self.sync_signal.request();
     }
 
     /// Run automatic passes when they are due and report the status while the

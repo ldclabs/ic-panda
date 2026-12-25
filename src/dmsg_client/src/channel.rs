@@ -5555,19 +5555,10 @@ impl Client {
         {
             return Ok(None);
         }
-        let files = self.catalog()?.files.clone();
-        for (id, file) in files {
-            if file.trashed_at.is_some() {
-                continue;
-            }
-            let version = self.version(&id, &file.current)?;
-            if version.local
-                && matches!(&version.origin, Origin::SharedIn { channel: source, seq: number } if source == channel && *number == seq)
-            {
-                return Ok(Some(self.catalog()?.file_view(&id, &file, &version)));
-            }
-        }
-        Ok(None)
+        self.catalog()?;
+        let catalog = self.library.as_ref().ok_or(Error::Locked)?;
+        let found = catalog.find_shared_in(channel, seq, |id, ver| self.version(id, ver))?;
+        Ok(found.map(|(id, file, version)| catalog.file_view(&id, &file, &version)))
     }
 
     /// Read one public message by exact sequence, applying deletion markers.

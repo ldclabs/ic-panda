@@ -634,34 +634,70 @@ impl Client {
     /// `Error::IdempotencyConflict` when a name is taken there.
     pub fn files_move(&mut self, ids: &[String], folder: &str) -> Result<()> {
         let now = now_ms();
-        self.catalog()?.live_folder(folder)?;
-        for id in ids {
-            if let Some(mut file) = self.catalog()?.files.get(id).cloned() {
-                let taken = self.catalog()?.find(folder, &file.name);
+        let (staged_files, staged_folders) = {
+            let catalog = self.catalog()?;
+            catalog.live_folder(folder)?;
+            let mut staged_files = std::collections::BTreeMap::<String, FileRecord>::new();
+            let mut staged_folders = std::collections::BTreeMap::<String, Folder>::new();
+            let mut incoming_file_names = std::collections::BTreeMap::<String, String>::new();
+            let mut incoming_folder_names = std::collections::BTreeMap::<String, String>::new();
+            for id in ids {
+                if let Some(mut file) = staged_files
+                    .get(id)
+                    .cloned()
+                    .or_else(|| catalog.files.get(id).cloned())
+                {
+                    let taken = catalog.find(folder, &file.name);
+                    ensure(
+                        taken.as_deref().is_none_or(|t| t == id)
+                            && incoming_file_names.get(&file.name).is_none_or(|t| t == id),
+                        Error::IdempotencyConflict,
+                    )?;
+                    incoming_file_names.insert(file.name.clone(), id.clone());
+                    file.folder = folder.into();
+                    file.updated_at = now;
+                    staged_files.insert(id.clone(), file);
+                    continue;
+                }
+                let mut moved = staged_folders
+                    .get(id)
+                    .cloned()
+                    .or_else(|| catalog.folders.get(id).cloned())
+                    .ok_or(Error::NotFound)?;
+                ensure_valid(!catalog.within(folder, id), "folder")?;
+                let taken = catalog.find_folder(folder, &moved.name);
                 ensure(
-                    taken.as_deref().is_none_or(|t| t == id),
+                    taken.as_deref().is_none_or(|t| t == id)
+                        && incoming_folder_names
+                            .get(&moved.name)
+                            .is_none_or(|t| t == id),
                     Error::IdempotencyConflict,
                 )?;
-                file.folder = folder.into();
-                file.updated_at = now;
-                self.save_file(id, file)?;
-                continue;
+                incoming_folder_names.insert(moved.name.clone(), id.clone());
+                moved.parent = folder.into();
+                moved.updated_at = now;
+                staged_folders.insert(id.clone(), moved);
             }
-            let mut moved = self
-                .catalog()?
-                .folders
-                .get(id)
-                .cloned()
-                .ok_or(Error::NotFound)?;
-            ensure_valid(!self.catalog()?.within(folder, id), "folder")?;
-            let taken = self.catalog()?.find_folder(folder, &moved.name);
-            ensure(
-                taken.as_deref().is_none_or(|t| t == id),
-                Error::IdempotencyConflict,
-            )?;
-            moved.parent = folder.into();
-            moved.updated_at = now;
-            self.save_folder(id, moved)?;
+            (staged_files, staged_folders)
+        };
+        let keys = self.keys()?;
+        self.workspace.store.atomic(|_| {
+            for (id, file) in &staged_files {
+                self.workspace
+                    .put_private(keys, &format!("{FILE}{id}"), file)?;
+            }
+            for (id, moved) in &staged_folders {
+                self.workspace
+                    .put_private(keys, &format!("{FOLDER}{id}"), moved)?;
+            }
+            Ok(())
+        })?;
+        let catalog = self.catalog()?;
+        for (id, file) in staged_files {
+            catalog.put_file(&id, file);
+        }
+        for (id, moved) in staged_folders {
+            catalog.put_folder(&id, moved);
         }
         Ok(())
     }

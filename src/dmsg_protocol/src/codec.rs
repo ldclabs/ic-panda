@@ -80,6 +80,15 @@ pub fn bounded_digest<T: Serialize>(domain: &str, value: &T, max_bytes: usize) -
     Ok(Hash::new(hasher.finalize().into()))
 }
 
+const PROTOCOL_CBOR: cbor2::ValidateOptions = cbor2::ValidateOptions::canonical()
+    .with_max_bytes(MAX_PAYLOAD)
+    .with_max_depth(24)
+    .with_max_nodes(50_000)
+    .with_max_container_len(25_000)
+    .with_i64_negative_range(true)
+    .with_tags(cbor2::TagPolicy::PositiveBignum128)
+    .with_simples(cbor2::SimplePolicy::BoolAndNull);
+
 /// Decode a protocol record and require byte-for-byte canonical re-encoding.
 ///
 /// The target type may borrow from `bytes` and must preserve the wire representation.
@@ -92,6 +101,7 @@ pub fn bounded_digest<T: Serialize>(domain: &str, value: &T, max_bytes: usize) -
 /// Business authorization and field semantics are not checked.
 pub fn decode_canonical<'de, T: Deserialize<'de> + Serialize>(bytes: &'de [u8]) -> Result<T> {
     ensure(bytes.len() <= MAX_PAYLOAD, Error::QuotaExceeded)?;
+    cbor2::validate_slice_with(bytes, &PROTOCOL_CBOR).map_err(|_| Error::IntegrityFailed)?;
     let value: T = cbor2::from_slice(bytes).map_err(|_| Error::IntegrityFailed)?;
     let mut encoded = Vec::with_capacity(bytes.len());
     cbor2::to_canonical_vec_into(&value, &mut encoded).map_err(|_| Error::IntegrityFailed)?;

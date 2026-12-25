@@ -6,14 +6,18 @@
 
 use super::{Category, DOMAIN, Entry, SessionId};
 use crate::codec::{canonical, decode};
-use crate::crypto::{
-    aes_cipher, aes_gcm_open_with_cipher, aes_gcm_seal_with_cipher, frame_aad, frame_nonce,
+#[cfg(test)]
+use crate::crypto::aes_cipher;
+use crate::local_frame::{
+    EncryptedChannel, StreamTransport, read_length_prefixed, write_length_prefixed,
 };
-use aes_gcm::Aes256Gcm;
-use dmsg_types::{AccountId, Ed25519Signature, Error, Hash, Result, ensure};
+pub(super) use crate::local_frame::{RECEIVER, SENDER};
+#[cfg(test)]
+use crate::local_frame::{open_session_frame_with_cipher, seal_session_frame_with_cipher};
+use dmsg_types::{AccountId, Ed25519Signature, Hash, Result};
 use serde::{Deserialize, Serialize};
 use serde_bytes::{ByteArray, ByteBuf};
-use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+use tokio::io::{AsyncRead, AsyncWrite};
 use zeroize::Zeroizing;
 
 /// The largest frame body: a sealed 1 MiB chunk with its framing, or a
@@ -21,8 +25,6 @@ use zeroize::Zeroizing;
 pub const MAX_BODY: usize = 1024 * 1024 + 64 * 1024;
 /// The largest hello.
 const MAX_HELLO: usize = 4096;
-/// AES-GCM's tag.
-const TAG: usize = 16;
 
 /// What the sender signs.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -117,32 +119,6 @@ pub enum Body {
     },
 }
 
-fn io(e: std::io::Error) -> Error {
-    match e.kind() {
-        std::io::ErrorKind::UnexpectedEof => {
-            Error::Unavailable("transfer: connection closed".into())
-        }
-        _ => Error::Unavailable(format!("transfer: {e}")),
-    }
-}
-
-async fn write_frame<S: AsyncWrite + Unpin>(stream: &mut S, bytes: &[u8]) -> Result<()> {
-    let length = u32::try_from(bytes.len()).map_err(|_| Error::QuotaExceeded)?;
-    stream.write_all(&length.to_be_bytes()).await.map_err(io)?;
-    stream.write_all(bytes).await.map_err(io)?;
-    stream.flush().await.map_err(io)
-}
-
-async fn read_frame<S: AsyncRead + Unpin>(stream: &mut S, max: usize) -> Result<Vec<u8>> {
-    let mut length = [0; 4];
-    stream.read_exact(&mut length).await.map_err(io)?;
-    let length = u32::from_be_bytes(length) as usize;
-    ensure(length <= max, Error::QuotaExceeded)?;
-    let mut bytes = vec![0; length];
-    stream.read_exact(&mut bytes).await.map_err(io)?;
-    Ok(bytes)
-}
-
 /// Send the hello.
 ///
 /// # Errors
@@ -151,7 +127,7 @@ pub(super) async fn write_hello<S: AsyncWrite + Unpin>(
     stream: &mut S,
     hello: &Hello,
 ) -> Result<()> {
-    write_frame(stream, &canonical(hello)).await
+    write_length_prefixed(stream, "transfer", &canonical(hello)).await
 }
 
 /// Read the hello; its checks are the receiver's.
@@ -159,13 +135,11 @@ pub(super) async fn write_hello<S: AsyncWrite + Unpin>(
 /// # Errors
 /// Returns `Error::IntegrityFailed` for a malformed hello.
 pub(super) async fn read_hello<S: AsyncRead + Unpin>(stream: &mut S) -> Result<Hello> {
-    decode(&read_frame(stream, MAX_HELLO).await?, MAX_HELLO)
+    decode(
+        &read_length_prefixed(stream, "transfer", 0, MAX_HELLO).await?,
+        MAX_HELLO,
+    )
 }
-
-/// The sender's direction; the receiver's is 1.
-pub(super) const SENDER: u8 = 0;
-/// The receiver's direction.
-pub(super) const RECEIVER: u8 = 1;
 
 /// Seal `body` as the frame `sequence` of `direction`.
 #[cfg(test)]
@@ -176,24 +150,15 @@ pub(super) fn seal(
     sequence: u64,
     body: &Body,
 ) -> Result<Vec<u8>> {
-    seal_with_cipher(&aes_cipher(key), session, direction, sequence, body)
-}
-
-fn seal_with_cipher(
-    cipher: &Aes256Gcm,
-    session: &SessionId,
-    direction: u8,
-    sequence: u64,
-    body: &Body,
-) -> Result<Vec<u8>> {
-    let plain = Zeroizing::new(canonical(body));
-    ensure(plain.len() <= MAX_BODY, Error::QuotaExceeded)?;
-    Ok(aes_gcm_seal_with_cipher(
-        cipher,
-        &frame_nonce(direction, sequence),
-        &plain,
-        &frame_aad(DOMAIN, session, direction, sequence),
-    ))
+    seal_session_frame_with_cipher(
+        &aes_cipher(key),
+        DOMAIN,
+        session,
+        direction,
+        sequence,
+        MAX_BODY,
+        body,
+    )
 }
 
 /// Open the frame `sequence` of `direction`.
@@ -205,36 +170,23 @@ pub(super) fn open(
     sequence: u64,
     sealed: &[u8],
 ) -> Result<Body> {
-    open_with_cipher(&aes_cipher(key), session, direction, sequence, sealed)
-}
-
-fn open_with_cipher(
-    cipher: &Aes256Gcm,
-    session: &SessionId,
-    direction: u8,
-    sequence: u64,
-    sealed: &[u8],
-) -> Result<Body> {
-    let plain = aes_gcm_open_with_cipher(
-        cipher,
-        &frame_nonce(direction, sequence),
+    open_session_frame_with_cipher(
+        &aes_cipher(key),
+        DOMAIN,
+        session,
+        direction,
+        sequence,
+        MAX_BODY,
         sealed,
-        &frame_aad(DOMAIN, session, direction, sequence),
-    )?;
-    decode(&plain, MAX_BODY)
+    )
 }
 
 /// One side of the encrypted frames.
 pub(super) struct Channel<S> {
-    stream: S,
-    cipher: Aes256Gcm,
-    session: SessionId,
-    direction: u8,
-    sent: u64,
-    received: u64,
+    inner: EncryptedChannel<StreamTransport<S>>,
 }
 
-impl<S: AsyncRead + AsyncWrite + Unpin> Channel<S> {
+impl<S: AsyncRead + AsyncWrite + Unpin + Send> Channel<S> {
     pub(super) fn new(
         stream: S,
         key: Zeroizing<[u8; 32]>,
@@ -242,39 +194,29 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Channel<S> {
         direction: u8,
     ) -> Self {
         Self {
-            stream,
-            cipher: aes_cipher(&key),
-            session,
-            direction,
-            sent: 0,
-            received: 0,
+            inner: EncryptedChannel::new(
+                StreamTransport::with_tag(stream, "transfer", 0),
+                &key,
+                DOMAIN,
+                session,
+                MAX_BODY,
+                direction,
+            ),
         }
     }
 
     /// Send the next frame.
     pub(super) async fn send(&mut self, body: &Body) -> Result<()> {
-        let sealed =
-            seal_with_cipher(&self.cipher, &self.session, self.direction, self.sent, body)?;
-        self.sent += 1;
-        write_frame(&mut self.stream, &sealed).await
+        self.inner.send(body).await
     }
 
     /// Receive the next frame, within the idle timeout.
     pub(super) async fn recv(&mut self) -> Result<Body> {
-        let sealed = tokio::time::timeout(
-            super::IDLE_TIMEOUT,
-            read_frame(&mut self.stream, MAX_BODY + TAG),
-        )
-        .await
-        .map_err(|_| Error::Unavailable("transfer: the other device went silent".into()))??;
-        let body = open_with_cipher(
-            &self.cipher,
-            &self.session,
-            1 - self.direction,
-            self.received,
-            &sealed,
-        )?;
-        self.received += 1;
-        Ok(body)
+        self.inner
+            .recv(
+                super::IDLE_TIMEOUT,
+                "transfer: the other device went silent",
+            )
+            .await
     }
 }
