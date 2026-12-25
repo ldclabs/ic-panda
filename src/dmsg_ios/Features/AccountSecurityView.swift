@@ -8,6 +8,7 @@ enum AccountSecurityPage { case overview, logins, recovery }
 struct AccountSecurityView: View {
     var page = AccountSecurityPage.overview
     @Environment(SessionModel.self) private var model
+    @Environment(\.isPresented) private var isPresented
     @State private var visible = true
     @State private var display = DisplayLoad()
     @State private var deviceDisplay = DisplayLoad()
@@ -89,13 +90,25 @@ struct AccountSecurityView: View {
                 }
             }
             if actionBusy && !bindingInternetIdentity && !resettingPasskey { ProgressView() }
-        }.privateScreen().onAppear { visible = true }.onDisappear { visible = false }.navigationTitle(title).confirmLeavingDraft(dirty)
+        }.privateScreen().onAppear { visible = true }.navigationTitle(title).confirmLeavingDraft(dirty)
             .task(id: model.contentRevision) { scope = model.viewGeneration; await load(force: true) }
-            .onDisappear { if dirty { model.keepFormDraft("security", value: Draft(token: token, delay: delay, enabled: recoveryEnabled, contentRecovery: contentRecovery, pqLock: pqLock), generation: scope) } }
             .refreshable { await load(force: true) }
             .approvalDestination($request, receipts: receipts, model: model)
             .navigationDestination(isPresented: $settingUp) { NotificationSettingsView() }
+            .onChange(of: model.concealed) { _, concealed in
+                if concealed { clearGeneratedKit() }
+            }
+            .onChange(of: model.epoch) { _, _ in
+                clearGeneratedKit()
+            }
             .onDisappear {
+                visible = false
+                if dirty {
+                    model.keepFormDraft("security", value: Draft(token: token, delay: delay, enabled: recoveryEnabled, contentRecovery: contentRecovery, pqLock: pqLock), generation: scope)
+                }
+                if !isPresented {
+                    clearGeneratedKit()
+                }
                 if passkeyBinding.working || passkeyBinding.hasPending || bindingInternetIdentity || resettingPasskey {
                     model.passkeyLogin.cancel(); model.webLogin.cancel(); model.engine?.cancelLogin()
                     passkeyBinding.cancel()
@@ -333,6 +346,12 @@ struct AccountSecurityView: View {
             generatedKit = (kit, QRCode.image(kit.cardText))
             kitVerifyInput = ""; kitVerified = false
         } catch { if epoch == model.epoch && visible { model.report(error) } }
+    }
+
+    private func clearGeneratedKit() {
+        generatedKit = nil
+        kitVerifyInput = ""
+        kitVerified = false
     }
 
     private func verifyPqKit() {

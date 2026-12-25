@@ -6,5 +6,7 @@
 	<array>
 		<string>group.net.dmsg.ios.incoming</string>
 	</array>
+	<key>com.apple.developer.default-data-protection</key>
+	<string>NSFileProtectionComplete</string>
 </dict>
 </plist>

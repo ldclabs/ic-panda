@@ -107,7 +107,10 @@ struct RecoveryView: View {
                 SettingsLoadStatus(loading: working, failed: failed) { Task { await refresh(force: true) } }
             }.refreshable { await refresh(force: true) }
         }.activeNotificationTarget(.recovery(String(repeating: "0", count: 64))).privateScreen().navigationTitle("Account recovery")
-            .onAppear { visible = true }.onDisappear { visible = false }
+            .onAppear { visible = true }
+            .onDisappear { visible = false; pqKitCard = "" }
+            .onChange(of: model.concealed) { _, concealed in if concealed { pqKitCard = "" } }
+            .onChange(of: model.epoch) { _, _ in pqKitCard = "" }
             .task(id: model.contentRevision) { await refresh() }
             .approvalDestination($request, receipts: receipts, model: model)
     }

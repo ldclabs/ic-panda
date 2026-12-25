@@ -884,7 +884,9 @@ struct FullscreenFilePreviewView: View {
         shareFile = nil
         guard let copy = sharedCopy else { return }
         sharedCopy = nil
-        if copy.opened == nil {
+        if let opened = copy.opened {
+            opened.close()
+        } else {
             let dir = copy.url.deletingLastPathComponent()
             try? FileManager.default.removeItem(at: dir)
         }
