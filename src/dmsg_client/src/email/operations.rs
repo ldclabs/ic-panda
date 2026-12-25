@@ -120,7 +120,6 @@ async fn post_signed_command<H: Hold>(
             &[Kind::EmailSettings, Kind::Outbound, Kind::EmailPublication]
         }
         CMD_EMAIL_KEY => &[Kind::EmailPublication],
-        CMD_EMAIL_SCREENER => &[Kind::Screener],
         _ => &[],
     };
     if !kinds.is_empty() {
@@ -648,7 +647,17 @@ impl SentCopy {
             job["outbound_requests"] = json!(outbound);
         }
         let id = c.local_sent_id(&meta.email_id)?;
-        let mut item = sent_cache_item(c, id.clone(), &Json::Null, meta.clone())?;
+        // A late receipt extends an existing Sent copy. Keep the owner's
+        // folder, read/star marks and any bounces already seen on that copy.
+        let mut item = match c.known_email(&id)? {
+            Some(mut item) => {
+                if meta.message_id.is_some() {
+                    item.message_id.clone_from(&meta.message_id);
+                }
+                item
+            }
+            None => sent_cache_item(c, id.clone(), &Json::Null, meta.clone())?,
+        };
         item.body_cached = true;
         item.summary.post_quantum_signed = self.post_quantum_signed;
         item.summary.wire_format.clone_from(&self.wire_format);
@@ -1729,6 +1738,11 @@ async fn post_sent_meta<H: Hold>(
     }
     h.with(|c| {
         let key = format!("{EMAIL_SENT_JOB_PREFIX}{email_id}");
+        // Delivery can add another request ID while this archive is in flight.
+        // Only acknowledge the version that was actually uploaded.
+        if c.workspace.private::<Json>(c.keys()?, &key)?.as_ref() != Some(payload) {
+            return Ok(());
+        }
         if remaining.is_empty() {
             let id = c.local_sent_id(email_id)?;
             c.workspace.store.atomic(|_| {
@@ -1737,10 +1751,6 @@ async fn post_sent_meta<H: Hold>(
             })?;
             Ok(())
         } else {
-            // A deletion that arrived meanwhile removed the job for good.
-            if c.workspace.store.sealed(&key)?.is_none() {
-                return Ok(());
-            }
             wire["pending_receipts"] = json!(remaining);
             wire["sent_synced"] = json!(true);
             wire[JOB_RETRY_AT] = json!(now_ms().saturating_add(RECEIPT_WAIT_MS));
@@ -1797,7 +1807,7 @@ pub(super) async fn archive_sent<H: Hold>(
                 }
                 Err(error) => {
                     if let Some(at) = h
-                        .with(|c| c.sent_copy_failed(&name, &error, now_ms()))
+                        .with(|c| c.sent_copy_failed(&name, &job, &error, now_ms()))
                         .await?
                     {
                         pass.wait(at);
@@ -1817,7 +1827,9 @@ impl Client {
         let sealed = job["root_generation"]
             .as_u64()
             .ok_or(Error::IntegrityFailed)?;
-        if sealed == self.roots()?.generation {
+        if sealed == self.roots()?.generation
+            || self.workspace.private::<Json>(self.keys()?, name)?.as_ref() != Some(job)
+        {
             return Ok(None);
         }
         let meta: SentMeta = self.open_vrk_email_record(
@@ -1834,11 +1846,18 @@ impl Client {
     }
 
     /// When a refused Sent copy goes again, or `None` once it is settled.
-    fn sent_copy_failed(&self, name: &str, error: &Error, now: u64) -> Result<Option<u64>> {
+    fn sent_copy_failed(
+        &self,
+        name: &str,
+        sent: &Json,
+        error: &Error,
+        now: u64,
+    ) -> Result<Option<u64>> {
         let keys = self.keys()?;
-        let Some(mut job) = self.workspace.private::<Json>(keys, name)? else {
+        if self.workspace.private::<Json>(keys, name)?.as_ref() != Some(sent) {
             return Ok(None);
-        };
+        }
+        let mut job = sent.clone();
         // The relay dropped this copy, or already keeps another upload of it.
         if matches!(error, Error::ResultExpired | Error::VersionConflict) {
             self.workspace.delete_private(name)?;
@@ -2195,15 +2214,7 @@ pub async fn receive_mail<H: Hold>(raw_h: &H) -> Result<Json> {
                         c.workspace.store.atomic(|_| {
                             let mut count = 0;
                             for entry in &page.entries {
-                                match apply_record(c, key, entry) {
-                                    Ok(new) => count += usize::from(new),
-                                    // Damaged or written by a newer client: the
-                                    // others still count, see `stream_cursor`.
-                                    Err(error) if unreadable(&error) => {
-                                        c.workspace.store.set_meta(&skipped(key), &BUILD)?;
-                                    }
-                                    Err(error) => return Err(error),
-                                }
+                                count += apply_stream_row(c, key, || apply_record(c, key, entry))?;
                             }
                             save_email_cursor(c, key, cursor, page.next_cursor)?;
                             Ok(count)
@@ -2248,7 +2259,7 @@ pub async fn receive_mail<H: Hold>(raw_h: &H) -> Result<Json> {
 }
 
 /// This build, noted where it had to skip a record it could not read.
-const BUILD: &str = env!("CARGO_PKG_VERSION");
+const BUILD: &str = env!("DMSG_EMAIL_READER");
 
 pub(super) fn skipped(key: &str) -> String {
     format!("{key}:skipped")
@@ -2269,6 +2280,19 @@ impl Client {
             })?;
         }
         store.meta(key)
+    }
+}
+
+/// Roll back only the unreadable row and revisit it on the next build.
+/// Missing keys and storage failures still stop the page before its cursor advances.
+fn apply_stream_row(c: &Client, key: &str, apply: impl FnOnce() -> Result<bool>) -> Result<usize> {
+    match c.workspace.store.atomic(|_| apply()) {
+        Ok(new) => Ok(usize::from(new)),
+        Err(error) if unreadable(&error) => {
+            c.workspace.store.set_meta(&skipped(key), &BUILD)?;
+            Ok(0)
+        }
+        Err(error) => Err(error),
     }
 }
 
@@ -2411,13 +2435,9 @@ async fn apply_incoming_page<H: Hold>(
                 c.workspace.store.atomic(|_| {
                     let mut applied = 0;
                     for row in rows {
-                        applied += usize::from(apply_incoming_row(
-                            c,
-                            trust,
-                            row,
-                            infer_arrivals,
-                            cache_generation,
-                        )?);
+                        applied += apply_stream_row(c, EMAIL_CURSOR_KEY, || {
+                            apply_incoming_row(c, trust, row, infer_arrivals, cache_generation)
+                        })?;
                     }
                     Ok(applied)
                 })
@@ -2439,9 +2459,8 @@ fn apply_incoming_row(
     let me = c.account()?.id.to_string();
     let val = &row["value"];
     let row_cursor = row["cursor"].as_u64().ok_or(Error::IntegrityFailed)?;
-    let Some(email_id) = val["email_id"].as_str() else {
-        return Ok(false);
-    };
+    let email_id = val["email_id"].as_str().ok_or(Error::IntegrityFailed)?;
+    validate_email_id(email_id)?;
     if val["deleted"] == true {
         c.apply_email_deletion(email_id, false)?;
         return Ok(true);
@@ -3370,22 +3389,35 @@ async fn decide_screener_inner<H: Hold>(
         payload["allow_sender"] = Json::Bool(flag);
     }
     let path = format!("/v1/inboxes/{}/emails/screener", h.account);
-    let decide = || post_signed_command(h, &path, CMD_EMAIL_SCREENER, &payload);
-    let mut decided = decide().await;
-    // The answer got lost, such as on a connection that ended while the app was away.
-    // A message leaves the Screener once, so asking again settles it.
-    let unsure = decided == Err(Error::ExecutionUnknown);
-    if unsure {
-        decided = decide().await;
+    // The relay replays a decision by its request ID and exact signed command.
+    // Another device moving or deleting the message cannot confirm our choice.
+    let request_id = random_hex();
+    let mut signed = None;
+    let mut prepare = |c: &mut Client| {
+        let now = now_ms();
+        let signer = c.signer(c.fresh_state().ok_or(Error::PolicyStale)?)?;
+        let deadline = signer.deadline(now)?;
+        let (command, deadline) = signed.get_or_insert_with(|| {
+            let command = crate::cloud::sign_command(
+                &signer,
+                CMD_EMAIL_SCREENER,
+                &payload,
+                &request_id,
+                deadline,
+            );
+            (command, deadline)
+        });
+        c.cloud
+            .prepare_signed(&signer, &path, command, &request_id, *deadline, now)
+    };
+    let mut decided = h.send(&mut prepare).await;
+    if decided == Err(Error::ExecutionUnknown) {
+        decided = h.send(prepare).await;
     }
     let res = match decided {
         // Already gone: it expired, another device removed it, or the first request did.
-        Err(Error::NotFound) if decision == "delete" || (unsure && decision == "block") => {
+        Err(Error::NotFound) if decision == "delete" => {
             json!({"email_id": email_id, "decision": decision})
-        }
-        // The first request let it through.
-        Err(Error::VersionConflict) if unsure && decision == "allow" => {
-            json!({"email_id": email_id, "folder": "inbox"})
         }
         Err(Error::ExecutionUnknown) => {
             return Err(crate::transport::unavailable("relay", "result_unknown"));
@@ -3394,6 +3426,7 @@ async fn decide_screener_inner<H: Hold>(
     };
 
     h.with(|c| {
+        let _ = c.cache_invalidate(&[crate::cache::Kind::Screener]);
         c.workspace.store.atomic(|_| {
             let before = if project_notice {
                 c.pending_email_update()?

@@ -99,8 +99,8 @@ impl Batch {
         self.accepted || self.rejected.is_some()
     }
 
-    /// Read the relay's answer for each account. `Some` means that no account
-    /// took it and why; a message some of them hold counts as sent.
+    /// A permanent refusal matters only if no account took the message.
+    /// A missing answer still needs a retry even when others did take it.
     fn answered(&mut self, id: &str, result: Json) -> Result<Option<Error>> {
         let rows = result["results"]
             .as_array()
@@ -135,7 +135,38 @@ impl Batch {
         self.missed = missed;
         self.reply = Some(result);
         self.accepted = true;
-        Ok(None)
+        Ok(refusal.filter(|error| Retry::of(error).automatic()))
+    }
+
+    /// Keep the confirmed deliveries here. Only the unanswered accounts need
+    /// another attempt, with the same body, envelopes and delivery dedup key.
+    fn split_unanswered(&mut self) -> Result<Self> {
+        let mut pending = BTreeSet::new();
+        self.missed.retain(|(account, code)| {
+            if Retry::of_code(code).automatic() {
+                pending.insert(account.clone());
+                false
+            } else {
+                true
+            }
+        });
+        let mut payload = self.payload.take();
+        let rows = payload["recipients"]
+            .as_array_mut()
+            .ok_or(Error::IntegrityFailed)?;
+        rows.retain(|row| {
+            row["recipient"]
+                .as_str()
+                .is_some_and(|id| pending.contains(id))
+        });
+        let recipients = self
+            .recipients
+            .extract_if(.., |id| pending.contains(id))
+            .collect();
+        Ok(Self {
+            attempted: true,
+            ..Self::new(recipients, false, payload)
+        })
     }
 
     fn check_window(&self, prepared_at: u64, now: u64) -> Result<()> {
@@ -1131,7 +1162,14 @@ async fn deliver<H: Hold>(h: &Unlocked<'_, H>, job: &Job, submit: Submit) -> Res
                 Ok(reply) => match prepared.batches[i].answered(id, reply) {
                     Ok(None) => None,
                     // An account's own service may be away after it stored the message.
-                    Ok(Some(error)) if Retry::of(&error).automatic() => Some(error),
+                    Ok(Some(error)) if Retry::of(&error).automatic() => {
+                        if prepared.batches[i].accepted {
+                            let pending = prepared.batches[i].split_unanswered()?;
+                            prepared.batches.push(pending);
+                            h.with(|c| prepared.save(c, id)).await?;
+                        }
+                        Some(error)
+                    }
                     Ok(Some(error)) => {
                         prepared.refuse(i, error, &mut outcome);
                         None
@@ -1182,13 +1220,16 @@ async fn deliver<H: Hold>(h: &Unlocked<'_, H>, job: &Job, submit: Submit) -> Res
         .all(|b| b.accepted && b.missed.is_empty());
     h.with(|c| {
         c.workspace.store.atomic(|_| {
-            if any && outcome.progressed {
+            // A restart can find the final answer already saved but no Sent
+            // copy yet. Finish the archive and consume the job atomically.
+            if any && (outcome.progressed || !open) {
                 // The archive lane owns the network write and its retry deadline.
                 prepared.store_sent(c, id)?;
             }
             if open {
                 return Ok(());
             }
+            outcome.progressed = true;
             if complete {
                 return c.forget_mail_job(id);
             }
@@ -1831,19 +1872,42 @@ mod tests {
         assert!(!batch.accepted);
     }
 
-    #[tokio::test]
-    async fn receipt_pass_leaves_internal_uncertain_jobs_alone_and_expires_old_external_ones() {
-        let dir = crate::testing::TempDir::new();
-        let mut c = crate::testing::unlocked(&dir.0, false, None);
-        let account = c.account().unwrap().id.to_string();
-        let internal_id = "aa".repeat(32);
-        let external_id = "bb".repeat(32);
-        let make_sent = |id: &str, date_ms: u64| SentCopy {
+    #[test]
+    fn mixed_internal_delivery_retries_only_the_unanswered_recipient() {
+        let payload = json!({
+            "email_id":"id", "dedup_key":"same", "source_upload_id":"upload",
+            "recipients":[{"recipient":"a"},{"recipient":"b","wrapped_mek":"b-key"},{"recipient":"c"}]
+        });
+        let mut batch = Batch::new(vec!["a".into(), "b".into(), "c".into()], false, payload);
+        let reply = json!({"results":[
+            {"recipient":"a","ok":true,"email_id":"id"},
+            {"recipient":"b","ok":false,"code":"UNAVAILABLE"},
+            {"recipient":"c","ok":false,"code":"FORBIDDEN"}
+        ]});
+        let error = batch.answered("id", reply).unwrap().unwrap();
+        assert!(Retry::of(&error).automatic());
+        let retry = batch.split_unanswered().unwrap();
+        assert!(batch.accepted);
+        assert_eq!(batch.recipients, ["a", "c"]);
+        assert_eq!(batch.missed, [("c".into(), "FORBIDDEN".into())]);
+        assert!(retry.attempted && !retry.settled());
+        assert_eq!(retry.recipients, ["b"]);
+        assert_eq!(
+            retry.payload,
+            json!({
+                "email_id":"id", "dedup_key":"same", "source_upload_id":"upload",
+                "recipients":[{"recipient":"b","wrapped_mek":"b-key"}]
+            })
+        );
+    }
+
+    fn make_sent(account: &str, id: &str, date_ms: u64) -> SentCopy {
+        SentCopy {
             meta: SentMeta {
                 v: 1,
                 email_id: id.into(),
-                from: account.clone(),
-                to: vec![account.clone()],
+                from: account.to_owned(),
+                to: vec![account.to_owned()],
                 cc: Vec::new(),
                 bcc: Vec::new(),
                 subject: "test".into(),
@@ -1863,7 +1927,104 @@ mod tests {
             body: CachedEmailBody::default(),
             post_quantum_signed: false,
             wire_format: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn restart_after_the_last_answer_keeps_the_sent_copy_without_resending() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+        let id = "cc".repeat(32);
+        let approved = Approved {
+            input: serde_json::from_value(json!({"to":[account],"subject":"test","text":"body"}))
+                .unwrap(),
+            accounts: BTreeMap::new(),
+            pins: BTreeMap::new(),
         };
+        let mut sent = make_sent(&account, &id, now_ms());
+        sent.body.text = "body".into();
+        prepare(
+            &c,
+            &id,
+            Some(approved),
+            sent,
+            None,
+            vec![(vec![account], Json::Null)],
+        )
+        .unwrap();
+        let mut job = Job::load(&c, &id).unwrap();
+        job.submitted = true;
+        job.state = "submitting".into();
+        job.save(&c).unwrap();
+        let mut prepared = Prepared::load(&c, &id).unwrap().unwrap();
+        prepared.batches[0].attempted = true;
+        prepared.took_external(0, json!({"message_id":"<accepted@example.test>"}));
+        prepared.save(&c, &id).unwrap();
+
+        let hold = c.hold();
+        let h = Unlocked::new(&hold).await.unwrap();
+        assert!(drain(&h, &Requests::all()).await.unwrap().changed);
+        assert!(matches!(Job::load(&c, &id), Err(Error::NotFound)));
+        assert_eq!(c.email_get_local(&id, false).unwrap().text, "body");
+        assert_eq!(
+            c.workspace
+                .store
+                .sealed_keys(EMAIL_SENT_JOB_PREFIX)
+                .unwrap()
+                .len(),
+            1
+        );
+    }
+
+    #[tokio::test]
+    async fn late_receipts_keep_sent_marks_and_supersede_in_flight_archives() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+        let id = "dd".repeat(32);
+        let sent = make_sent(&account, &id, now_ms());
+        let old = sent.store(&c, &[]).unwrap();
+        let mut item = c.load_cached_email(&id).unwrap().unwrap();
+        item.summary.folder = "trash".into();
+        item.summary.read = false;
+        item.summary.starred = true;
+        item.summary.bounced = vec!["a@example.test".into()];
+        c.save_cached_email(&item).unwrap();
+        let latest = sent.store(&c, &["ee".repeat(32)]).unwrap();
+        assert_eq!(
+            c.load_cached_email(&id).unwrap().unwrap().summary,
+            item.summary
+        );
+
+        let key = format!("{EMAIL_SENT_JOB_PREFIX}{id}");
+        let route = format!("/v1/inboxes/{account}/emails-sent");
+        let ok = Some(json!({"ok":true,"data":{}}));
+        let server = crate::testing::scripted_relay(
+            &mut c,
+            vec![("POST", route.clone(), ok.clone()), ("POST", route, ok)],
+        )
+        .await;
+        let hold = c.hold();
+        let h = Unlocked::new(&hold).await.unwrap();
+        post_sent_meta(&h, &id, &old).await.unwrap();
+        let saved = h
+            .with(|c| c.workspace.private::<Json>(c.keys()?, &key))
+            .await
+            .unwrap();
+        assert_eq!(saved.as_ref(), Some(&latest));
+        post_sent_meta(&h, &id, &latest).await.unwrap();
+        assert!(c.workspace.store.sealed(&key).unwrap().is_none());
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn receipt_pass_leaves_internal_uncertain_jobs_alone_and_expires_old_external_ones() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+        let internal_id = "aa".repeat(32);
+        let external_id = "bb".repeat(32);
         let mut internal_job = Job::online(
             &internal_id,
             Approved {
@@ -1878,7 +2039,7 @@ mod tests {
         internal_job.error = Some("EXECUTION_UNKNOWN".into());
         internal_job.save(&c).unwrap();
         Prepared {
-            sent: make_sent(&internal_id, now_ms()),
+            sent: make_sent(&account, &internal_id, now_ms()),
             batches: vec![Batch {
                 attempted: true,
                 ..Batch::new(vec![account.clone()], false, Json::Null)
@@ -1912,7 +2073,7 @@ mod tests {
         external_job.save(&c).unwrap();
         let old = now_ms().saturating_sub(dmsg_protocol::email::EMAIL_DEDUP_WINDOW_MS + 60_000);
         Prepared {
-            sent: make_sent(&external_id, old),
+            sent: make_sent(&account, &external_id, old),
             batches: vec![ext_batch],
         }
         .save(&c, &external_id)

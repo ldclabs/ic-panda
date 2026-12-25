@@ -338,7 +338,7 @@ Deleted incoming and Sent copies are emitted as permanent tombstones in their re
 3. **Self-sent cache isolation**: Messages sent to one's own account maintain distinct local cache keys (`<email_id>` for the received copy and `sent:<email_id>` for the Sent copy) so folder moves and read flags never collide.
 4. **Legacy private letters** appear as `legacy_letter` items. Received letters (`inbox-letter:*`) can be marked read or unread and moved between Inbox and Archive. Archiving keeps the existing contact policy. Sent letters (`inbox-job:outgoing:*`) remain read-only and carry `legacy_body_unrecoverable = true` when the original body was not retained.
 
-Inbox and Sent list responses can end a page early to fit a byte budget. Continue from `next_cursor` when `has_more` is true or the page contains the requested number of entries. A page with `has_more: true` must advance the cursor. A record that a client cannot read is skipped, so it does not hold up the ones after it. The next client version reads the stream again to pick it up.
+Inbox and Sent list responses can end a page early to fit a byte budget. Continue from `next_cursor` when `has_more` is true or the page contains the requested number of entries. A page with `has_more: true` must advance the cursor. An unreadable record is skipped so later records can sync. When the mail reader changes, the client reads the affected stream again. If a key is still syncing, the cursor waits for it.
 
 Clients keep downloaded bodies up to 512 MiB and 2,048 messages on desktop, or 256 MiB and 1,024 messages on mobile. Beyond that they drop the oldest bodies that the relay can return and download them again on open. Headers stay. The setting can be turned off.
 

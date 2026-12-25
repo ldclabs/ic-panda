@@ -2612,7 +2612,7 @@ mod tests {
         let dir = crate::testing::TempDir::new();
         let mut c = crate::testing::unlocked(&dir.0, false, None);
         let account = c.account().unwrap().id.to_string();
-        let ids = ["11", "22", "33"].map(|id| id.repeat(32));
+        let ids = ["11", "22", "33", "44", "55"].map(|id| id.repeat(32));
         for id in &ids {
             c.save_cached_email(&sample_email(&account, id, "screener", false))
                 .unwrap();
@@ -2620,7 +2620,20 @@ mod tests {
         let route = format!("/v1/inboxes/{account}/emails/screener");
         let moved = json!({"ok":false,"error":{"code":"VERSION_CONFLICT","message":"moved"}});
         let gone = json!({"ok":false,"error":{"code":"NOT_FOUND","message":"gone"}});
-        let answers = [None, Some(moved), None, Some(gone), None, None];
+        let allowed = json!({"ok":true,"data":{"email_id":ids[0],"folder":"inbox","cursor":7}});
+        let blocked = json!({"ok":true,"data":{"email_id":ids[1],"decision":"block"}});
+        let answers = [
+            None,
+            Some(allowed),
+            None,
+            Some(blocked),
+            None,
+            None,
+            None,
+            Some(moved),
+            None,
+            Some(gone),
+        ];
         let script = answers.map(|answer| ("POST", route.clone(), answer));
         let server = crate::testing::scripted_relay(&mut c, script.into()).await;
         // The first request had let one through and blocked the other.
@@ -2638,7 +2651,23 @@ mod tests {
             .unwrap_err();
         assert_eq!(crate::error_code(&error), "NETWORK_UNAVAILABLE");
         assert_eq!(folder(&c, &ids[2]).as_deref(), Some("screener"));
-        server.await.unwrap();
+        // A different device acted first. Neither response proves our decision.
+        for (id, decision, error) in [
+            (&ids[3], "allow", Error::VersionConflict),
+            (&ids[4], "block", Error::NotFound),
+        ] {
+            assert_eq!(
+                decide_screener(&c.hold(), id, decision, None).await,
+                Err(error)
+            );
+            assert_eq!(folder(&c, id).as_deref(), Some("screener"));
+        }
+        for [first, retry] in server.await.unwrap().as_chunks::<2>().0 {
+            assert_eq!(
+                first, retry,
+                "the signed decision must survive a lost answer"
+            );
+        }
     }
 
     #[tokio::test]

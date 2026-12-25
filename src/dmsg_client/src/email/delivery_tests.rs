@@ -478,6 +478,34 @@ async fn a_refused_send_returns_the_reason_and_leaves_nothing_behind() {
 }
 
 #[tokio::test]
+async fn an_unreadable_inbox_tombstone_does_not_block_the_next_arrival() {
+    let dir = TempDir::new();
+    let id = "de".repeat(32);
+    let incoming = vec![
+        json!({"cursor":1,"value":{"email_id":"invalid","deleted":true}}),
+        json!({"cursor":2,"value":{"email_id":id,"folder":"inbox","stored_at":now_ms()}}),
+    ];
+    let (mut c, _, _) = external_sender(
+        &dir,
+        MailRelay {
+            incoming,
+            ..Default::default()
+        },
+    )
+    .await;
+    crate::testing::receive_all(&c.hold()).await.unwrap();
+    assert!(c.load_cached_email(&id).unwrap().is_some());
+    let store = &c.workspace.store;
+    assert_eq!(store.meta::<u64>(EMAIL_CURSOR_KEY).unwrap(), Some(2));
+    assert!(
+        store
+            .meta::<String>(&operations::skipped(EMAIL_CURSOR_KEY))
+            .unwrap()
+            .is_some()
+    );
+}
+
+#[tokio::test]
 async fn an_unreadable_record_holds_up_nothing_and_a_later_build_reads_it() {
     let dir = TempDir::new();
     let (mut sender, shared, origin) = external_sender(&dir, MailRelay::default()).await;
@@ -512,9 +540,11 @@ async fn an_unreadable_record_holds_up_nothing_and_a_later_build_reads_it() {
     other
         .with(|c| {
             c.apply_email_deletion(&id, true)?;
-            c.workspace
-                .store
-                .set_meta(&operations::skipped(EMAIL_SENT_CURSOR_KEY), &"0")
+            // Older clients used the library version, unchanged across app releases.
+            c.workspace.store.set_meta(
+                &operations::skipped(EMAIL_SENT_CURSOR_KEY),
+                &env!("CARGO_PKG_VERSION"),
+            )
         })
         .await
         .unwrap();
