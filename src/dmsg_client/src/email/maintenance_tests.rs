@@ -19,7 +19,14 @@ struct Held {
     grace_prev_gen: Option<u64>,
 }
 
-type Relay = Arc<Mutex<Held>>;
+struct State {
+    key: Held,
+    /// Version and bytes of the bundle listed in the `PQMail/1` directory,
+    /// under the same rules as a key generation.
+    bundle: Option<(u64, Vec<u8>)>,
+}
+
+type Relay = Arc<Mutex<State>>;
 
 /// A client whose account abandoned the history before root generation
 /// [`RESET`], and the relay with the key of generation 4 published before it.
@@ -48,18 +55,52 @@ async fn after_reset(dir: &TempDir) -> (Client, Relay) {
     c.security = Some(security.clone());
     c.homes = Some(vec![crate::testing::account().home]);
 
-    let held = Arc::new(Mutex::new(Held {
-        generation: 4,
-        public: sha256(&xwing_public(&[0x41; 32])),
-        bound_root: RESET - 1,
-        grace_prev_gen: None,
+    let state = Arc::new(Mutex::new(State {
+        key: Held {
+            generation: 4,
+            public: sha256(&xwing_public(&[0x41; 32])),
+            bound_root: RESET - 1,
+            grace_prev_gen: None,
+        },
+        bundle: None,
     }));
-    let relay = held.clone();
+    let relay = state.clone();
     let device = hex::encode(*c.device_id().unwrap());
     let app = Router::new().fallback(any(move |method: Method, uri: Uri, body: Bytes| {
         let refuse = |code: &str| json!({"ok": false, "error": {"code": code, "message": ""}});
-        let mut held = relay.lock().unwrap();
-        let reply = if !uri.path().ends_with("/email-key") {
+        let command = |action: &str| {
+            let wrapper: serde_json::Value = decode(&body, MAX_RECORD).unwrap();
+            crate::cloud::verify_command::<serde_json::Value>(
+                wrapper["cose_sign1"].as_str().unwrap(),
+                &security.snapshot.issuer,
+                &security.devices,
+                action,
+            )
+            .unwrap()
+        };
+        let State { key: held, bundle } = &mut *relay.lock().unwrap();
+        let reply = if uri.path().ends_with("/pqmail-key-bundle") {
+            let next = command("dmsg/email/pqmail-bundle/v1");
+            let next = (
+                next["version"].as_u64().unwrap(),
+                unb64(next["bundle_b64"].as_str().unwrap()).unwrap(),
+            );
+            match bundle {
+                Some(listed) if next.0 < listed.0 || (next.0 == listed.0 && next != *listed) => {
+                    refuse("VERSION_CONFLICT")
+                }
+                _ => {
+                    *bundle = Some(next);
+                    json!({"ok": true, "data": {}})
+                }
+            }
+        } else if uri.path().ends_with("/pqmail-discover") {
+            json!({"ok": true, "data": {
+                "policy": "optional",
+                "bundle_status": if bundle.is_some() { 200 } else { 404 },
+                "bundle_b64": bundle.as_ref().map(|(_, wire)| b64(wire)),
+            }})
+        } else if !uri.path().ends_with("/email-key") {
             refuse("NOT_FOUND")
         } else if method == Method::GET {
             match held.bound_root == RESET {
@@ -72,14 +113,7 @@ async fn after_reset(dir: &TempDir) -> (Client, Relay) {
                 false => refuse("REKEY_REQUIRED"),
             }
         } else {
-            let wrapper: serde_json::Value = decode(&body, MAX_RECORD).unwrap();
-            let command = crate::cloud::verify_command::<serde_json::Value>(
-                wrapper["cose_sign1"].as_str().unwrap(),
-                &security.snapshot.issuer,
-                &security.devices,
-                "dmsg/email/key/v1",
-            )
-            .unwrap();
+            let command = command("dmsg/email/key/v1");
             let next = dmsg_protocol::email::verify_email_key_descriptor(
                 &unb64(command["cose_sign"].as_str().unwrap()).unwrap(),
                 &security.snapshot,
@@ -115,7 +149,14 @@ async fn after_reset(dir: &TempDir) -> (Client, Relay) {
         &format!("http://{}", listener.local_addr().unwrap()),
     );
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    (c, held)
+    (c, state)
+}
+
+fn ring_synced(c: &Client) -> Result<()> {
+    let (row, _) = c.current(&email_key_object(&c.account()?.id.to_string()))?;
+    c.workspace
+        .store
+        .set_object(&row.key, crate::store::SYNCED, false)
 }
 
 /// The key maintenance of one sync pass, with the upload between its halves.
@@ -125,14 +166,7 @@ async fn pass(c: &mut Client) -> bool {
     let Some(refresh) = prepare(&h).await.unwrap() else {
         return false;
     };
-    h.with(|c| {
-        let (row, _) = c.current(&email_key_object(&c.account()?.id.to_string()))?;
-        c.workspace
-            .store
-            .set_object(&row.key, crate::store::SYNCED, false)
-    })
-    .await
-    .unwrap();
+    h.with(|c| ring_synced(c)).await.unwrap();
     // As in a sync, the directory bundles that follow have their own retries.
     let _ = finish(&h, refresh).await;
     true
@@ -151,7 +185,7 @@ async fn a_reset_account_publishes_a_key_above_the_abandoned_one() {
     let (mut c, relay) = after_reset(&dir).await;
     assert!(pass(&mut c).await);
     let (generation, public) = active(&c);
-    let held = relay.lock().unwrap().clone();
+    let held = relay.lock().unwrap().key.clone();
     assert_eq!(
         (held.generation, held.bound_root, held.public),
         (generation, RESET, public),
@@ -186,7 +220,7 @@ async fn a_ring_restarted_below_the_abandoned_key_moves_above_it() {
     assert!(pass(&mut c).await);
     let (generation, public) = active(&c);
     assert_eq!(
-        *relay.lock().unwrap(),
+        relay.lock().unwrap().key,
         Held {
             generation,
             public,
@@ -198,4 +232,68 @@ async fn a_ring_restarted_below_the_abandoned_key_moves_above_it() {
     // Mail may already be sealed to the first key of the new history.
     assert_eq!(c.email_xwing_seeds(1).unwrap().len(), 1);
     assert!(!pass(&mut c).await);
+}
+
+#[tokio::test]
+async fn a_reset_account_replaces_its_abandoned_directory_bundle() {
+    use operations::publish_one_pqmail_bundle as publish;
+
+    const ADDRESS: &str = "alice@dmsg.net";
+    let ttl = PQMAIL_DEFAULT_BUNDLE_TTL_SECS;
+    let (old_dir, dir) = (TempDir::new(), TempDir::new());
+    let mut old = unlocked(&old_dir.0, false, None);
+    old.ensure_email_key_ring(false).unwrap();
+    old.export_pqmail_key_bundle(ADDRESS, ttl, None, &[])
+        .unwrap();
+    old.ensure_email_key_ring(true).unwrap();
+    let abandoned = old
+        .export_pqmail_key_bundle(ADDRESS, ttl, None, &[])
+        .unwrap();
+    assert_eq!(abandoned.bundle_version, 2);
+
+    let (mut c, relay) = after_reset(&dir).await;
+    let wire = |bundle: &ExportedPqmailKeyBundle| {
+        base64::Engine::decode(
+            &base64::engine::general_purpose::STANDARD,
+            &bundle.bundle_cose_b64,
+        )
+        .unwrap()
+    };
+    relay.lock().unwrap().bundle = Some((2, wire(&abandoned)));
+    c.ensure_email_key_ring(false).unwrap();
+    ring_synced(&c).unwrap();
+
+    let first = {
+        let h = c.hold();
+        let h = Unlocked::new(&h).await.unwrap();
+        let (bundle, published) = publish(&h, "dmsg.net", "alice", ADDRESS).await.unwrap();
+        assert!(published);
+        bundle
+    };
+    assert!(first.bundle_version > abandoned.bundle_version);
+    assert_eq!(
+        relay.lock().unwrap().bundle,
+        Some((first.bundle_version, wire(&first)))
+    );
+
+    // Nothing links it to the abandoned one: a reader who pinned that has to
+    // give the pin up.
+    old.accept_directory_bundle(ADDRESS, &wire(&abandoned))
+        .unwrap();
+    assert_eq!(
+        old.accept_directory_bundle(ADDRESS, &wire(&first)),
+        Err(Error::IntegrityFailed)
+    );
+    assert!(old.pqmail_clear_pin(ADDRESS).unwrap());
+    old.accept_directory_bundle(ADDRESS, &wire(&first)).unwrap();
+
+    // The next one counts on from there and keeps the pin.
+    c.ensure_email_key_ring(true).unwrap();
+    ring_synced(&c).unwrap();
+    let h = c.hold();
+    let h = Unlocked::new(&h).await.unwrap();
+    let (second, _) = publish(&h, "dmsg.net", "alice", ADDRESS).await.unwrap();
+    assert_eq!(second.bundle_version, first.bundle_version + 1);
+    old.accept_directory_bundle(ADDRESS, &wire(&second))
+        .unwrap();
 }

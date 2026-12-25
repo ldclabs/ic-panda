@@ -87,11 +87,13 @@ pub const EMAIL_MAX_CHUNKS: usize = MAX_EMAIL_NATIVE_BYTES / crate::files::CHUNK
 /// M1 raw MIME ceiling inside a 256 KiB signed command, including headers and transfer encoding.
 pub const EMAIL_EXTERNAL_MIME_LIMIT: usize = 128 * 1024;
 
-/// Email key generations set aside for each content root generation. After a history reset no
-/// key ring is left to count on from, while the relay still refuses any generation up to the
-/// one it last accepted. The new ring starts above the reset's root generation times this,
-/// which is out of reach before the reset: a ring has no room for this many keys.
-const EMAIL_KEY_GENS_PER_ROOT: u64 = 1_000_000;
+/// Email key generations and directory bundle versions set aside for each content root
+/// generation. After a history reset nothing is left to count on from, while the relay still
+/// refuses any number up to the one it last accepted. Both start again above the reset's root
+/// generation times this, out of reach before the reset: a key ring has no room for this many
+/// keys, and a bundle is renewed a few times a year or with a key. The directory takes versions
+/// up to 1,000,000,000, so this holds for resets below root generation 1,000.
+const EMAIL_NUMBERS_PER_ROOT: u64 = 1_000_000;
 
 /// Deterministic content object ID for the account's synced `EmailKeyRecord`.
 pub fn email_key_object(account: &str) -> String {
@@ -860,14 +862,14 @@ impl Client {
     /// Ensure the account has a synced `EmailKeyRecord` (`gen >= 1`), migrating any existing
     /// legacy `INBOX_KEY`/`INBOX_PQ_KEY` records into `legacy_inbox_keys[]` as read-only entries.
     /// When `rotate == true`, appends a fresh X-Wing key at the next generation. A first or
-    /// next generation is always above [`Self::email_key_floor`].
+    /// next generation is always above [`Self::email_reset_floor`].
     pub fn ensure_email_key_ring(
         &mut self,
         rotate: bool,
     ) -> Result<(EmailKeyRecord, [u8; XWING_PUBLIC_LEN])> {
         let account = self.account()?.id.to_string();
         let generation = self.roots()?.generation;
-        let floor = self.email_key_floor();
+        let floor = self.email_reset_floor();
         let now = now_ms();
         let id = email_key_object(&account);
 
@@ -955,10 +957,11 @@ impl Client {
         Ok((record, pub_key))
     }
 
-    /// The highest generation an email key from before a history reset can have; zero without one.
-    fn email_key_floor(&self) -> u64 {
+    /// The highest key generation or directory bundle version the relay may hold from before a
+    /// history reset; zero without one.
+    fn email_reset_floor(&self) -> u64 {
         self.content_reset_floor()
-            .saturating_mul(EMAIL_KEY_GENS_PER_ROOT)
+            .saturating_mul(EMAIL_NUMBERS_PER_ROOT)
     }
 
     fn active_vault_unlock_device_ids(&mut self) -> Vec<String> {
@@ -1056,7 +1059,7 @@ impl Client {
             .ok()
             .flatten()
             .map_or(0, |ring| ring.current_gen);
-        email_key_gen > current.max(self.email_key_floor())
+        email_key_gen > current.max(self.email_reset_floor())
     }
 
     fn email_root_is_pq(&self, generation: u64) -> bool {

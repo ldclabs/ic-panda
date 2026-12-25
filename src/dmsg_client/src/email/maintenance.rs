@@ -74,7 +74,7 @@ pub(crate) async fn prepare<H: Hold>(h: &H) -> Result<Option<EmailKeyRefresh>> {
             }
             let ring = c.email_key_record()?;
             let current_gen = ring.as_ref().map_or(0, |r| r.current_gen);
-            let floor = c.email_key_floor();
+            let floor = c.email_reset_floor();
             if current_gen > floor
                 && c.workspace
                     .store

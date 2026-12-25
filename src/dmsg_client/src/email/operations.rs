@@ -307,7 +307,7 @@ pub(super) async fn publish_pqmail_bundles<H: Hold>(h: &Unlocked<'_, H>) -> Resu
     }
 }
 
-async fn publish_one_pqmail_bundle<H: Hold>(
+pub(super) async fn publish_one_pqmail_bundle<H: Hold>(
     h: &Unlocked<'_, H>,
     domain: &str,
     local: &str,

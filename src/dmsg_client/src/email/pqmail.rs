@@ -581,7 +581,9 @@ impl Client {
         };
         let bundle_version = prev_record
             .as_ref()
-            .map_or(1, |r| r.bundle_version.saturating_add(1));
+            .map_or(0, |r| r.bundle_version)
+            .max(self.email_reset_floor())
+            .saturating_add(1);
         let prev_bundle_hash = prev_record.as_ref().map(|r| r.payload_sha256);
 
         let signer_pub = signer.public_key();
