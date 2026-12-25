@@ -1697,9 +1697,15 @@ async fn push<H: Hold>(h: &H) -> Result<(usize, usize)> {
             Err(error) => {
                 stop.store(true, Ordering::Relaxed);
                 let priority = |e: &Error| {
+                    let wait =
+                        crate::transport::retry_after(e).unwrap_or_else(|| match Retry::of(e) {
+                            Retry::Transient | Retry::Interrupted => 0,
+                            retry => retry.delay(1),
+                        });
                     (
                         matches!(e, Error::DeviceNotApproved),
-                        crate::transport::retry_after(e),
+                        wait,
+                        matches!(e, Error::PolicyStale | Error::RekeyRequired),
                     )
                 };
                 if failure

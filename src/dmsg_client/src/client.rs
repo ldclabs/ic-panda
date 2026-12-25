@@ -2930,7 +2930,6 @@ impl Client {
         self.binding = None;
         self.bound_logins.clear();
         self.legacy_mark_turns.clear();
-        self.import_writers.clear();
         self.trust_cache = None;
         self.authorized = None;
         self.hardware_seen = None;

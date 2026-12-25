@@ -1150,6 +1150,11 @@ mod mobile_tests {
         // A file import and an email attachment may have the same name and length.
         assert!(matches!(start(&mut c), Err(Error::VersionConflict)));
         c.import_part(&mut first, 0, b"x").unwrap();
+        // Locking while a blocking chunk worker still holds `first` keeps its
+        // version reserved until that worker drops its guard.
+        c.lock();
+        c.keys = Some(c.workspace.unlock(&crate::testing::SECRET).unwrap());
+        assert!(matches!(start(&mut c), Err(Error::VersionConflict)));
         drop(first);
 
         let mut resumed = start(&mut c).unwrap();

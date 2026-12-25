@@ -1744,6 +1744,107 @@ async fn concurrent_uploads_respect_the_longest_relay_cooldown() {
 }
 
 #[tokio::test]
+async fn concurrent_uploads_preserve_policy_refresh_and_auth_backoff_over_shorter_failures() {
+    use axum::{Json, Router, routing::post};
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+
+    // 1. A short cooldown or transient failure must not mask AUTH_REQUIRED / REKEY_REQUIRED.
+    for (later_code, expected) in [
+        ("AUTH_REQUIRED", Error::AuthRequired),
+        ("REKEY_REQUIRED", Error::RekeyRequired),
+    ] {
+        let dir = TempDir::new();
+        let mut client = unlocked(&dir.0, false, None);
+        for title in ["one", "two"] {
+            client.vault_create("note", &item(title)).unwrap();
+        }
+        let seen = Arc::new(AtomicUsize::new(0));
+        let both = Arc::new(tokio::sync::Barrier::new(2));
+        let app = Router::new().route(
+            "/v1/accounts/{account}/uploads/inline",
+            post({
+                let seen = seen.clone();
+                let both = both.clone();
+                move || {
+                    let first = seen.fetch_add(1, Ordering::Relaxed) == 0;
+                    let both = both.clone();
+                    async move {
+                        both.wait().await;
+                        if first {
+                            Json(json!({"ok":false,"error":{"code":"SYNC_BUSY","retry_after_ms":1_000}}))
+                        } else {
+                            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+                            Json(json!({"ok":false,"error":{"code":later_code}}))
+                        }
+                    }
+                }
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        crate::testing::relay_to(
+            &mut client,
+            &format!("http://{}", listener.local_addr().unwrap()),
+        );
+        crate::testing::warm(&mut client);
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let result = tokio::time::timeout(std::time::Duration::from_secs(5), push(&client.hold()))
+            .await
+            .unwrap();
+        server.abort();
+        assert_eq!(result, Err(expected));
+    }
+
+    // 2. Among transient failures, POLICY_STALE wins so `sync()` refreshes security at once.
+    let dir = TempDir::new();
+    let mut client = unlocked(&dir.0, false, None);
+    for title in ["one", "two"] {
+        client.vault_create("note", &item(title)).unwrap();
+    }
+    for row in client.workspace.store.objects_in(LOCAL).unwrap() {
+        let mut job: ContentJob = client.workspace.store.job(&row.key).unwrap().unwrap();
+        job.vault.done = true;
+        client.workspace.store.set_job(&row.key, &job).unwrap();
+    }
+    let seen = Arc::new(AtomicUsize::new(0));
+    let both = Arc::new(tokio::sync::Barrier::new(2));
+    let app = Router::new().route(
+        "/v1/accounts/{account}/vault",
+        post({
+            let seen = seen.clone();
+            let both = both.clone();
+            move || {
+                let first = seen.fetch_add(1, Ordering::Relaxed) == 0;
+                let both = both.clone();
+                async move {
+                    both.wait().await;
+                    if first {
+                        Json(json!({"ok":false,"error":{"code":"RESULT_EXPIRED"}}))
+                    } else {
+                        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+                        Json(json!({"ok":false,"error":{"code":"POLICY_STALE"}}))
+                    }
+                }
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    crate::testing::relay_to(
+        &mut client,
+        &format!("http://{}", listener.local_addr().unwrap()),
+    );
+    crate::testing::warm(&mut client);
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let result = tokio::time::timeout(std::time::Duration::from_secs(5), push(&client.hold()))
+        .await
+        .unwrap();
+    server.abort();
+    assert_eq!(result, Err(Error::PolicyStale));
+}
+
+#[tokio::test]
 async fn fresh_small_items_push_in_two_rtts_with_concurrent_pipelining() {
     use axum::{Json as AxumJson, Router, body::Bytes, extract::Path as AxumPath, routing::post};
     use std::sync::{
