@@ -7,11 +7,26 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { execFileSync } from 'node:child_process'
-import { stringify } from 'yaml'
+import { parse, stringify } from 'yaml'
 
 const require = createRequire(import.meta.url)
 const { releaseConfig, publishConfig, assertLegacyLatest, assertAndroidVersion, resolvePublishIntent } = require('../../../scripts/dmsg/release-config.cjs')
 const { verifyRelease } = require('../scripts/verify-release.cjs')
+
+test('packaging configurations seal Electron fuses across local and release builds', () => {
+  const base = parse(readFileSync(new URL('../electron-builder.yml', import.meta.url), 'utf8'))
+  assert.equal(base.asar, true)
+  assert.deepEqual(base.electronFuses, {
+    runAsNode: false,
+    enableCookieEncryption: true,
+    enableNodeOptionsEnvironmentVariable: false,
+    enableNodeCliInspectArguments: false,
+    enableEmbeddedAsarIntegrityValidation: true,
+    onlyLoadAppFromAsar: true
+  })
+  const local = require('../electron-builder.local.cjs')
+  assert.deepEqual(local.electronFuses, base.electronFuses)
+})
 
 test('release tags, feed channels and publication flags agree without leaking beta into stable', () => {
   for (const bridge of ['1.5.8', '1.5.10']) {

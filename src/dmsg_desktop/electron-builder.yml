@@ -15,6 +15,13 @@ files:
   - resources/tray*.png
   - package.json
 asar: true
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
 electronDist: node_modules/electron/dist
 extraResources:
   # The release's own dmsg (scripts/prepare-runtime.mjs). The app only runs

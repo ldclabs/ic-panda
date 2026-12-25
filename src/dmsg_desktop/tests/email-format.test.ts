@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { applyMarkdownFormat, emailHtmlDocument } from '../src/renderer/views/email/format.ts'
-import { webDestination } from '../src/renderer/views/email/links.ts'
+import { mailtoAddress, webDestination } from '../src/shared/links.ts'
 
 test('applyMarkdownFormat wraps and toggles inline markers', () => {
   const wrapped = applyMarkdownFormat('hello world', 6, 11, 'bold')
@@ -89,7 +89,12 @@ test('mail links confirm the actual web host and reject non-web or credentialed 
     url: 'https://example.org:8443/meeting?answer=yes', host: 'example.org:8443'
   })
   for (const value of ['#local', '/relative', 'mailto:hi@example.org', 'file:///tmp', 'dmsg://open',
-    'javascript:alert(1)', 'data:text/plain,hello', 'https://example.org@other.example/']) {
+    'javascript:alert(1)', 'data:text/plain,hello', 'https://example.org@other.example/', 'http://user:pass@evil.example/']) {
     assert.equal(webDestination(value), null)
+  }
+  assert.equal(mailtoAddress('mailto:alice@example.org?subject=Phish&body=Click'), 'alice@example.org')
+  assert.equal(mailtoAddress('MAILTO:bob%40example.org#frag'), 'bob@example.org')
+  for (const bad of ['https://example.org', 'mailto:?subject=Empty', 'mailto:alice@example.org%0Abcc:mallory@evil.test']) {
+    assert.equal(mailtoAddress(bad), null)
   }
 })

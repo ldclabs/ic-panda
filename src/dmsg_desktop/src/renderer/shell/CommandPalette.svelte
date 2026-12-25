@@ -2,6 +2,7 @@
   import { untrack } from 'svelte'
   import { Command, Dialog } from 'bits-ui'
   import { appearances } from '../../shared/appearance'
+  import { webDestination } from '../../shared/links'
   import { localeDir, localeNames, locales } from '../../shared/locales'
   import { appearance, appearanceLabel, setAppearance } from '../appearance.svelte'
   import type { Glyph } from '../components/glyphs'
@@ -168,8 +169,8 @@
     if (secret) actions.push({ label: t('copySecret'), icon: 'password', run: () => copySecret(entry.id, secret.id) })
     const otp = otpField(entry.item)
     if (otp) actions.push({ label: t('copyCode'), icon: 'otp', run: () => copySecret(entry.id, otp.id) })
-    const url = valueOf(entry.item, 'url')
-    if (/^https?:\/\//i.test(url)) actions.push({ label: t('openWebsite'), icon: 'external', run: () => window.dmsg.openUrl(url).catch((e) => toast(() => errorText(e))) })
+    const destination = webDestination(valueOf(entry.item, 'url'))
+    if (destination) actions.push({ label: t('openWebsite'), icon: 'external', run: () => window.dmsg.openUrl(destination.url).catch((e) => toast(() => errorText(e))) })
     return actions
   }
 

@@ -262,15 +262,22 @@ test('desktop RPC recovers reads but never replays timed-out, uncertain or disco
   assert.equal(counts['channel/send'], 1)
 })
 
-test('entitlement updates are never queued as ordinary read recovery', () => {
+test('entitlement updates and secret-revealing reads are never queued as ordinary read recovery', () => {
   assert.equal(isRead('plan/status'), false)
   assert.equal(isRead('plan/status', { refresh: true }), false)
   assert.equal(isRead('plan/status', { refresh: false }), true)
   assert.equal(isRead('plan/status', { mode: 'local' }), true)
-  const recovery = new ReadRecovery(async () => assert.fail('must not replay an update'), () => {}, () => {}, 1)
+  for (const secretRead of ['vault/reveal', 'vault/otp', 'contacts/export_vcard', 'device/pair_scan']) {
+    assert.equal(isRead(secretRead), true, secretRead)
+  }
+  const recovery = new ReadRecovery(async () => assert.fail('must not replay an update or secret reveal'), () => {}, () => {}, 1)
   recovery.add('plan/status', { refresh: true }, recovery.generation)
   recovery.add('email/render_markdown', { text: 'private draft' }, recovery.generation)
   recovery.add('recovery/verify_pq_kit', { card_text: 'private readback' }, recovery.generation)
+  recovery.add('vault/reveal', { id: 'item-1', field: 'password' }, recovery.generation)
+  recovery.add('vault/otp', { id: 'item-1', field: 'totp' }, recovery.generation)
+  recovery.add('contacts/export_vcard', {}, recovery.generation)
+  recovery.add('device/pair_scan', { image: 'base64' }, recovery.generation)
   assert.equal(recovery.state, 'idle')
   recovery.reset()
 })

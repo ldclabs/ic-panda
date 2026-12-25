@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { MarkdownInline } from '../../shared/contract'
+  import { mailtoAddress, webDestination } from '../../shared/links'
   import { t } from '../i18n/index.svelte'
   import { copyText } from './clipboard'
   import Icon from './Icon.svelte'
@@ -12,13 +13,16 @@
     event.preventDefault()
     event.stopPropagation()
     if (/^mailto:/i.test(url)) {
-      void copyText(url.slice(7))
+      const address = mailtoAddress(url)
+      if (address) void copyText(address)
       return
     }
-    try {
-      const parsed = new URL(url)
-      followLink(url, parsed.host)
-    } catch { /* validated upstream */ }
+    if (/^dmsg:/i.test(url)) {
+      followLink(url)
+      return
+    }
+    const destination = webDestination(url)
+    if (destination) followLink(destination.url, destination.host)
   }
 </script>
 

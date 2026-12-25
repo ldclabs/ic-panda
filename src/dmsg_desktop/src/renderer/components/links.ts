@@ -1,3 +1,5 @@
+import { webDestination } from '../../shared/links.ts'
+
 /** Web and dMsg addresses in plain text, for messages and letters. Nothing is fetched or previewed. */
 export type LinkPart = { text: string; url?: undefined } | { text: string; url: string; host: string }
 
@@ -18,20 +20,26 @@ function trimmed(address: string): string {
   return address.slice(0, end)
 }
 
-/** The text split around its addresses; only what parses as a URL becomes a link. */
+/** The text split around its addresses; only safe web destinations and uncredentialed dmsg:// links become clickable. */
 export function linkParts(text: string): LinkPart[] {
   const parts: LinkPart[] = []
   let at = 0
   for (const match of text.matchAll(ADDRESS)) {
     const address = trimmed(match[0])
-    let url: URL
-    try {
-      url = new URL(address)
-    } catch {
-      continue
+    let host: string | null = null
+    if (/^dmsg:/i.test(address)) {
+      try {
+        const url = new URL(address)
+        if (!url.username && !url.password && (url.host || url.pathname)) host = url.host || url.protocol
+      } catch {
+        host = null
+      }
+    } else {
+      host = webDestination(address)?.host ?? null
     }
+    if (!host) continue
     if (match.index > at) parts.push({ text: text.slice(at, match.index) })
-    parts.push({ text: address, url: address, host: url.hostname || url.protocol })
+    parts.push({ text: address, url: address, host })
     at = match.index + address.length
   }
   if (at < text.length) parts.push({ text: text.slice(at) })

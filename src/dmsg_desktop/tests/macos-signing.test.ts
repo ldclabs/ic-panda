@@ -9,7 +9,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 const require = createRequire(import.meta.url)
 const { policy, requirement, assertReleaseTeam } = require('../../../scripts/dmsg/macos-signing.cjs')
 const sign = require('../scripts/sign-macos.cjs')
-const { validateDistributionProfile, verifyApp, verifyMountEntitlements } = require('../scripts/fskit-package.cjs')
+const { validateDistributionProfile, verifyApp, verifyFuses, verifyMountEntitlements } = require('../scripts/fskit-package.cjs')
 
 test('reviewed identities are pinned and only the configured team may sign a release', () => {
   assertReleaseTeam('63G8VNQPXB')
@@ -115,4 +115,26 @@ test('FSKit distribution requires the Yiwen module profile and the IPC group on 
   assert.throws(() => verifyMountEntitlements({ ...extension, ...debug }, daemon, team, true), /get-task-allow/)
   assert.throws(() => verifyMountEntitlements(extension, { ...daemon, ...debug }, team, true), /get-task-allow/)
   verifyMountEntitlements({ ...extension, ...debug }, daemon, team, false)
+})
+
+test('Electron fuse verification accepts sealed single and universal binaries and rejects unsealed fuses', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'dmsg-fuses-'))
+  try {
+    const sentinel = Buffer.from('dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX', 'utf8')
+    const wire = (fuses: number[]) => Buffer.concat([Buffer.from('prefix'), sentinel, Buffer.from([1, 8, ...fuses, 0x30, 0x30]), Buffer.from('suffix')])
+    const sealed = [0x30, 0x31, 0x30, 0x30, 0x31, 0x31]
+    const app = join(directory, 'dMsg.app')
+    const binary = join(app, 'Contents', 'Frameworks', 'Electron Framework.framework', 'Electron Framework')
+    mkdirSync(dirname(binary), { recursive: true })
+    writeFileSync(binary, Buffer.concat([wire(sealed), wire(sealed)]))
+    verifyFuses(app)
+    for (let i = 0; i < sealed.length; i++) {
+      const broken = [...sealed]
+      broken[i] = broken[i] === 0x30 ? 0x31 : 0x30
+      writeFileSync(binary, Buffer.concat([wire(sealed), wire(broken)]))
+      assert.throws(() => verifyFuses(app), /Unsealed Electron fuse/)
+    }
+    writeFileSync(binary, Buffer.from('not an electron binary'))
+    assert.throws(() => verifyFuses(app), /Missing Electron fuse sentinel/)
+  } finally { rmSync(directory, { recursive: true, force: true }) }
 })

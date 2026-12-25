@@ -35,6 +35,7 @@ import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { isAppearance, type Appearance } from '../shared/appearance'
 import type { DaemonEvent, PreviewSource } from '../shared/contract'
+import { webDestination } from '../shared/links'
 import { isLocale, resolveLocale, type Locale } from '../shared/locales'
 import { windowsMovedState } from '../shared/session-state'
 import { single } from '../shared/single'
@@ -676,8 +677,13 @@ function dropSystemCopies() {
   }
   systemCopies.clear()
 }
-async function systemCopy(id: string, name: string): Promise<string> {
+async function systemCopy(id: string, name: string, session = fileSession): Promise<string | null> {
+  if (session !== fileSession) return null
   const dir = await mkdtemp(join(tmpdir(), 'dmsg-copy-'))
+  if (session !== fileSession) {
+    await rm(dir, { recursive: true, force: true }).catch(() => {})
+    return null
+  }
   systemCopies.add(dir)
   const forget = () => {
     systemCopies.delete(dir)
@@ -687,6 +693,10 @@ async function systemCopy(id: string, name: string): Promise<string> {
     const path = join(dir, safeFileName(name, 'file'))
     if (!pathInside(dir, path)) throw new DaemonError('INVALID_INPUT', 'Invalid file name')
     await daemon.call('files/export', { id, version: null, path })
+    if (session !== fileSession) {
+      await forget().catch(() => {})
+      return null
+    }
     setTimeout(() => void forget().catch(() => {}), 10 * 60_000).unref()
     return path
   } catch (error) {
@@ -697,8 +707,12 @@ async function systemCopy(id: string, name: string): Promise<string> {
 app.on('will-quit', dropSystemCopies)
 /** The file's icon dragged out of the window: the system moves a copy to where it is dropped. */
 handle('dmsg:files-drag', 'main', async (event, id: string, name: string) => {
-  const path = await systemCopy(String(id), String(name))
-  event.sender.startDrag({ file: path, icon: await app.getFileIcon(path) })
+  const session = fileSession
+  const path = await systemCopy(String(id), String(name), session)
+  if (!path || session !== fileSession) return
+  const icon = await app.getFileIcon(path)
+  if (session !== fileSession || event.sender.isDestroyed()) return
+  event.sender.startDrag({ file: path, icon })
 })
 /** `name` in `dir`, or `name (2)` and so on when taken. */
 async function freePath(dir: string, name: string): Promise<string> {
@@ -1019,16 +1033,11 @@ handle('dmsg:vault-otp-scan', 'main', async (_event, source: string) => {
   if (!path || session !== fileSession) return null
   return daemon.call('vault/otp_scan', { path })
 })
-/** An item's web address, in the system browser: only http and https. */
+/** An item's web address, in the system browser: only uncredentialed http and https destinations. */
 handle('dmsg:open-url', 'main', async (_event, url: string) => {
-  let parsed: URL
-  try {
-    parsed = new URL(String(url))
-  } catch {
-    throw new DaemonError('INVALID_INPUT', 'Not a web address')
-  }
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') throw new DaemonError('INVALID_INPUT', 'Not a web address')
-  await shell.openExternal(parsed.toString())
+  const destination = webDestination(String(url))
+  if (!destination) throw new DaemonError('INVALID_INPUT', 'Not a web address')
+  await shell.openExternal(destination.url)
 })
 handle('dmsg:channel-download', 'main', async (_event, id: string, seq: number, name: string) => {
   const session = fileSession
@@ -1113,8 +1122,11 @@ handle('dmsg:verify-bundle', 'main', async (_event, withFile: boolean) => {
 })
 /** Verify a bundle the person dropped on the window, with the original file dropped with it; the preload resolves both. */
 handle('dmsg:verify-dropped', 'main', async (_event, bundlePath: string, filePath: string | null) => {
+  const session = fileSession
   const bundle = await readBundle(String(bundlePath))
-  return daemon.call('attest/verify', { bundle, file: typeof filePath === 'string' ? filePath : undefined })
+  if (session !== fileSession) return null
+  const result = await daemon.call('attest/verify', { bundle, file: typeof filePath === 'string' ? filePath : undefined })
+  return session === fileSession ? result : null
 })
 /** Verify one of the account's own attestations as a recipient would its bundle. */
 handle('dmsg:verify-entry', 'main', async (_event, execution: string) => {

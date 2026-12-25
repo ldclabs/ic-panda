@@ -7,6 +7,11 @@ const { policy, requirement, verifyDesignatedRequirement } = require('../../../s
 const moduleIdentifier = 'net.dmsg.desktop.SecretFiles'
 const extensionPath = 'Contents/Extensions/SecretsFS.appex'
 const daemonPath = 'Contents/Resources/runtime/dmsg'
+const frameworkPath = 'Contents/Frameworks/Electron Framework.framework/Electron Framework'
+const FUSE_SENTINEL = Buffer.from('dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX', 'utf8')
+// FuseV1 indices 0..5: RunAsNode=0, EnableCookieEncryption=1, EnableNodeOptionsEnvironmentVariable=0,
+// EnableNodeCliInspectArguments=0, EnableEmbeddedAsarIntegrityValidation=1, OnlyLoadAppFromAsar=1.
+const REQUIRED_FUSE_WIRE = [0x30, 0x31, 0x30, 0x30, 0x31, 0x31]
 
 function plistValue(plist, key, format) {
   return execFileSync('/usr/bin/plutil', ['-extract', key, format, '-o', '-', '--', '-'], { input: plist, encoding: 'utf8' }).trim()
@@ -76,12 +81,34 @@ function verifyModule(extension, daemon, team, release) {
   if (!fs.existsSync(profile)) throw new Error('Missing embedded FSKit profile')
 }
 
+function verifyFuses(target) {
+  const binary = target.endsWith('.app') ? path.join(target, frameworkPath) : target
+  const bytes = fs.readFileSync(binary)
+  let offset = bytes.indexOf(FUSE_SENTINEL)
+  if (offset === -1) throw new Error(`Missing Electron fuse sentinel in ${binary}`)
+  while (offset !== -1) {
+    const pos = offset + FUSE_SENTINEL.length
+    const version = bytes[pos]
+    const length = bytes[pos + 1]
+    if (version !== 1 || !(length >= REQUIRED_FUSE_WIRE.length)) {
+      throw new Error(`Unexpected Electron fuse wire header (v${version}, len=${length})`)
+    }
+    for (let i = 0; i < REQUIRED_FUSE_WIRE.length; i++) {
+      if (bytes[pos + 2 + i] !== REQUIRED_FUSE_WIRE[i]) {
+        throw new Error(`Unsealed Electron fuse at index ${i}: expected ${REQUIRED_FUSE_WIRE[i]}, got ${bytes[pos + 2 + i]}`)
+      }
+    }
+    offset = bytes.indexOf(FUSE_SENTINEL, pos)
+  }
+}
+
 function verifyApp(app, release) {
   const daemon = path.join(app, daemonPath)
   const team = daemonTeam(daemon, release)
   verifyCode(app, policy.desktopIdentifier, team, release, '--deep')
   if (release) verifyDesignatedRequirement(app, requirement(policy.desktopIdentifier, policy.releaseTeam))
   verifyModule(path.join(app, extensionPath), daemon, team, release)
+  verifyFuses(app)
 }
 
 function appPath(context) {
@@ -107,7 +134,7 @@ function afterSign(context) {
   }
 }
 
-module.exports = { afterPack, afterSign, verifyApp, validateDistributionProfile, verifyMountEntitlements }
+module.exports = { afterPack, afterSign, verifyApp, verifyFuses, validateDistributionProfile, verifyMountEntitlements }
 
 if (require.main === module) {
   const [operation, file, daemon] = process.argv.slice(2)

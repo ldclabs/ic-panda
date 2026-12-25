@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
-import { isRead } from '../src/shared/requests.ts'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { isRead, READ_METHODS } from '../src/shared/requests.ts'
 import { test } from 'node:test'
 import { WALLET_CREATION_PAUSED } from '../src/shared/wallet-availability.ts'
 import { allowPermissionCheck, allowPermissionRequest, APPROVAL_MAIN_ROUTES, APPROVAL_METHODS, DESKTOP_TOOLS, externalAllowed, legacyAllowed, parseLink, safeFileName, stripeCheckoutAllowed, stripePortalAllowed, windowParams, WINDOW_METHODS } from '../src/main/policy.ts'
@@ -81,7 +83,6 @@ test('windows never decide or grant, and never send human', () => {
     'session/migrate_device_bound',
     'account/pq_recovery_policy',
     'account/upgrade_pq_root',
-    'device/ensure_pq_keys',
     'recovery/generate_pq_kit',
     'recovery/verify_pq_kit',
     'recovery/reset_content_root',
@@ -119,7 +120,6 @@ test('windows never decide or grant, and never send human', () => {
     'account/bind_approve',
     'account/unbind',
     'account/policy',
-    'account/recovery_delay',
     'recovery/dispute',
     'agent/enable',
     'agent/register',
@@ -325,7 +325,6 @@ test('unified search methods are exposed to windows as read-only queries', () =>
     'channel/search_rich',
     'channel/search_all',
     'channel/search_list',
-    'inbox/search',
     'search/global',
     'files/cloud_breakdown'
   ]) {
@@ -367,5 +366,30 @@ test('approval window RPC allowlist excludes sensitive main-window mutations and
   }
   for (const denied of ['vault/reveal', 'email/send', 'channel/send', 'wallet/execute', 'device/revoke', 'session/logout', 'notifications/settings_set']) {
     assert.equal(APPROVAL_METHODS.has(denied), false, denied)
+  }
+})
+
+test('WINDOW_METHODS and READ_METHODS expose no unreferenced or retired endpoints', () => {
+  const rendererRoot = new URL('../src/renderer', import.meta.url).pathname
+  const sources: string[] = []
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) walk(full)
+      else if (entry.name.endsWith('.ts') || entry.name.endsWith('.svelte')) sources.push(readFileSync(full, 'utf8'))
+    }
+  }
+  walk(rendererRoot)
+  const rendererText = sources.join('\n')
+  const dynamicWindowMethods = new Set<string>([
+    ...['create', 'unlock', 'password', 'delete'].map((step) => `session/local_${step}`),
+    ...['owner', 'sponsor'].flatMap((kind) => ['propose', 'accept', 'commit'].map((step) => `channel/${kind}_${step}`))
+  ])
+  for (const method of WINDOW_METHODS) {
+    assert.ok(rendererText.includes(method) || dynamicWindowMethods.has(method), `unreferenced WINDOW_METHODS entry: ${method}`)
+  }
+  const mainOnlyReads = new Set(['app/initialize', 'contacts/export_vcard', 'inbox/list', 'wallet/quote_preview'])
+  for (const method of READ_METHODS) {
+    assert.ok(WINDOW_METHODS.has(method) || mainOnlyReads.has(method), `stale READ_METHODS entry: ${method}`)
   }
 })

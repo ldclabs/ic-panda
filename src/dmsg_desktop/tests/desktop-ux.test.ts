@@ -39,7 +39,14 @@ test('addresses become links without the punctuation of their sentence', () => {
   const parts = linkParts('(https://en.wikipedia.org/wiki/A_(b))')
   assert.equal(parts[1].text, 'https://en.wikipedia.org/wiki/A_(b)')
   assert.equal(linkParts('dmsg://channels/1')[0].url, 'dmsg://channels/1')
-  for (const plain of ['no address here', 'javascript:alert(1)', 'file:///etc/passwd', 'ftp://host/x']) assert.deepEqual(linkParts(plain), [{ text: plain }])
+  assert.deepEqual(linkParts('visit https://Example.org:8443/path.'), [
+    { text: 'visit ' },
+    { text: 'https://Example.org:8443/path', url: 'https://Example.org:8443/path', host: 'example.org:8443' },
+    { text: '.' }
+  ])
+  for (const plain of ['no address here', 'javascript:alert(1)', 'file:///etc/passwd', 'ftp://host/x', 'https://dmsg.net@evil.example/phish', 'dmsg://user@connect/pair']) {
+    assert.deepEqual(linkParts(plain), [{ text: plain }])
+  }
 })
 
 test('places last until the account changes, and plaintext only until it locks', () => {

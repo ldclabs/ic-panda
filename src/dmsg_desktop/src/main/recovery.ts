@@ -2,6 +2,17 @@ import { isRead, requestKey } from '../shared/requests.ts'
 
 export type RecoveryState = 'idle' | 'recovering' | 'offline'
 
+/** Side-effect-free reads that carry private input, reveal secret values, or export interactive payloads:
+ * never replayed automatically in the background after a timeout or transient error. */
+export const NO_BACKGROUND_RETRY = new Set([
+  'recovery/verify_pq_kit',
+  'email/render_markdown',
+  'vault/reveal',
+  'vault/otp',
+  'contacts/export_vcard',
+  'device/pair_scan'
+])
+
 /** Background recovery of failed reads, bound to one daemon/account session.
  * No write, approval, signing or payment operation can enter this queue. */
 export class ReadRecovery {
@@ -48,8 +59,8 @@ export class ReadRecovery {
 
   add(method: string, params: unknown, generation: number, view = this.viewGeneration) {
     if (this.displayRead(params) && (!this.visible || view !== this.viewGeneration)) return
-    // These reads carry private user input. Only the active editor may retry them.
-    if (generation !== this.generation || method === 'recovery/verify_pq_kit' || method === 'email/render_markdown' || !isRead(method, params)) return
+    // These reads carry private user input or reveal secret material. Only the active caller may retry them.
+    if (generation !== this.generation || NO_BACKGROUND_RETRY.has(method) || !isRead(method, params)) return
     this.failed.set(requestKey(method, params), { method, params })
     this.set(this.rounds ? 'offline' : 'recovering')
     this.schedule()
