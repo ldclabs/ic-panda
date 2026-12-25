@@ -288,6 +288,9 @@ pub struct VersionView {
     pub status: &'static str,
 }
 
+/// Files by the channel and sequence number of the message they came from.
+type SharedIn = BTreeMap<(String, u64), Vec<String>>;
+
 /// The unlocked index of folders and files. The maps are read directly but
 /// changed only through [`Catalog::put_file`] and its siblings, which keep
 /// the name indexes in step.
@@ -300,8 +303,11 @@ pub(crate) struct Catalog {
     folder_names: BTreeMap<String, BTreeSet<(String, String)>>,
     /// Version records read so far, by file and version.
     versions: Mutex<BTreeMap<(String, String), Version>>,
-    /// Lazily populated reverse index `(channel, seq) -> file_id` for saved channel attachments.
-    shared_in: Mutex<Option<BTreeMap<(String, u64), String>>>,
+    /// The files whose current version was saved from a channel message, by
+    /// channel and sequence number: read when first asked for, and again after
+    /// a file changed. Whether one is still on this device and out of the trash
+    /// is for the lookup to check.
+    shared_in: Mutex<Option<SharedIn>>,
 }
 
 /// Check a folder or file name.
@@ -409,25 +415,12 @@ impl Catalog {
         {
             names.remove(&(old.name, id.into()));
         }
-        let current = file.current.clone();
-        let trashed = file.trashed_at.is_some();
         self.file_names
             .entry(file.folder.clone())
             .or_default()
             .insert((file.name.clone(), id.into()));
         self.files.insert(id.into(), file);
-        let cached = self.cached_version(id, &current);
-        let mut shared = self.shared_in.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(map) = shared.as_mut() {
-            map.retain(|_, fid| fid != id);
-            if !trashed
-                && let Some(ver) = cached
-                && ver.local
-                && let Origin::SharedIn { channel, seq } = ver.origin
-            {
-                map.insert((channel, seq), id.into());
-            }
-        }
+        self.shared_in = Mutex::new(None);
     }
 
     /// Forget a file and its versions.
@@ -441,60 +434,42 @@ impl Catalog {
                 versions.remove(&(id.into(), version.id));
             }
             drop(versions);
-            let mut shared = self.shared_in.lock().unwrap_or_else(|e| e.into_inner());
-            if let Some(map) = shared.as_mut() {
-                map.retain(|_, fid| fid != id);
-            }
+            self.shared_in = Mutex::new(None);
         }
     }
 
-    /// Look up or populate the `(channel, seq) -> file_id` attachment index.
+    /// The file on this device, not in the trash, whose current version was
+    /// saved from message `seq` of `channel`.
     pub(crate) fn find_shared_in(
         &self,
         channel: &str,
         seq: u64,
         mut load_version: impl FnMut(&str, &str) -> Result<Version>,
     ) -> Result<Option<(String, FileRecord, Version)>> {
-        let key = (channel.to_owned(), seq);
-        let candidate = {
-            let mut guard = self.shared_in.lock().unwrap_or_else(|e| e.into_inner());
-            if guard.is_none() {
-                let mut map = BTreeMap::new();
-                for (id, file) in &self.files {
-                    if self.file_trashed(file) {
-                        continue;
-                    }
-                    let ver = load_version(id, &file.current)?;
-                    if ver.local
-                        && let Origin::SharedIn {
-                            channel: ref src,
-                            seq: num,
-                        } = ver.origin
-                    {
-                        map.insert((src.clone(), num), id.clone());
-                    }
+        let mut shared = self.shared_in.lock().unwrap_or_else(|e| e.into_inner());
+        if shared.is_none() {
+            let mut index = SharedIn::new();
+            for (id, file) in &self.files {
+                let version = load_version(id, &file.current)?;
+                if let Origin::SharedIn { channel, seq } = version.origin {
+                    index.entry((channel, seq)).or_default().push(id.clone());
                 }
-                *guard = Some(map);
             }
-            guard.as_ref().and_then(|map| map.get(&key).cloned())
-        };
-        let Some(id) = candidate else {
-            return Ok(None);
-        };
-        let Some(file) = self.files.get(&id).filter(|f| !self.file_trashed(f)) else {
-            return Ok(None);
-        };
-        let version = load_version(&id, &file.current)?;
-        if version.local
-            && matches!(
-                &version.origin,
-                Origin::SharedIn { channel: src, seq: num } if src == channel && *num == seq
-            )
-        {
-            Ok(Some((id, file.clone(), version)))
-        } else {
-            Ok(None)
+            *shared = Some(index);
         }
+        let ids = shared
+            .as_ref()
+            .and_then(|index| index.get(&(channel.to_owned(), seq)));
+        for id in ids.into_iter().flatten() {
+            let Some(file) = self.files.get(id).filter(|f| !self.file_trashed(f)) else {
+                continue;
+            };
+            let version = load_version(id, &file.current)?;
+            if version.local {
+                return Ok(Some((id.clone(), file.clone(), version)));
+            }
+        }
+        Ok(None)
     }
 
     /// A version record read before.

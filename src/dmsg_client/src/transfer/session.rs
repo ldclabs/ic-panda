@@ -583,37 +583,18 @@ where
                         blobs: wanted.to_vec(),
                     };
                     channel.send(&want).await?;
-                    let mut received_blobs = Vec::with_capacity(wanted.len());
-                    let mut batch_err = None;
+                    // Written one by one: a batch is up to 256 MiB, and an
+                    // interrupted transfer goes on after the last one.
                     for expected in wanted {
-                        match channel.recv().await {
-                            Ok(Body::Blob { digest, bytes }) if digest == *expected => {
+                        match channel.recv().await? {
+                            Body::Blob { digest, bytes } if digest == *expected => {
+                                let size = bytes.len() as u64;
+                                blobs.store(hex::encode(*digest), bytes.into_vec()).await?;
                                 got.blobs += 1;
-                                got.bytes += bytes.len() as u64;
-                                received_blobs.push((hex::encode(*digest), bytes.into_vec()));
+                                got.bytes += size;
                             }
-                            Ok(body) => {
-                                batch_err = Some(stopped(body));
-                                break;
-                            }
-                            Err(err) => {
-                                batch_err = Some(err);
-                                break;
-                            }
+                            body => return Err(stopped(body)),
                         }
-                    }
-                    if !received_blobs.is_empty() {
-                        let blobs_writer = blobs.clone();
-                        tokio::task::spawn_blocking(move || {
-                            blobs_writer.put_chunks_batch(&received_blobs)
-                        })
-                        .await
-                        .map_err(|_| {
-                            Error::Unavailable("transfer: blob writer stopped".into())
-                        })??;
-                    }
-                    if let Some(err) = batch_err {
-                        return Err(err);
                     }
                     publish(report, &got);
                 }

@@ -1,12 +1,14 @@
 //! Importing: one pass over the plaintext through a 1 MiB buffer, hashing
-//! the whole, sniffing the type from the first bytes, sealing each chunk
-//! into the blob directory and recording progress in a sealed job, so an
-//! interrupted import of the same file resumes with the same key. If the
-//! source changed meanwhile, the import goes on as a version of its own under
-//! a new key. Images get a sealed thumbnail. The version and its file are
-//! written in one transaction at the end, and the job goes.
+//! the whole, sniffing the type from the first bytes and sealing each chunk
+//! into the blob directory. A sealed job names every chunk before its file is
+//! written, so maintenance keeps the file and an interrupted import of the
+//! same file resumes with the same key. If the source changed meanwhile, the
+//! import goes on as a version of its own under a new key: no key ever seals
+//! two contents of one chunk. Images get a sealed thumbnail. The version and
+//! its file are written in one transaction at the end, and the job goes.
 
 use super::Client;
+use super::blobs::Blobs;
 use super::catalog::{FILE, FileRecord, Origin, Version, VersionRef, validate_name};
 use crate::codec::{b64, sha256, unb64};
 use crate::crypto::{open_bytes, random_key, seal_bytes};
@@ -24,6 +26,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use zeroize::{Zeroize, Zeroizing};
 
 pub(crate) const IMPORT: &str = "lib-import:";
+/// A chunk an import added after it was opened, by version and index: a record
+/// of its own, so a large file does not rewrite its whole job for every chunk.
+const IMPORT_CHUNK: &str = "lib-import-chunk:";
 /// The receipt of an import a nearby share writes.
 const NEARBY: &str = "nearby";
 /// How long an interrupted import waits for its file to come again, with the
@@ -69,7 +74,8 @@ const SNIFF: usize = 8192;
 /// Progress is reported every this many chunks.
 const PROGRESS_EVERY: u64 = 16;
 
-/// An unfinished import, sealed under the local data key.
+/// An unfinished import, sealed under the local data key with the chunks it had
+/// when it was last opened. [`Client::import_jobs`] adds the later ones.
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ImportJob {
@@ -138,10 +144,14 @@ pub(crate) struct Importing {
     resumed: bool,
     generation: u64,
     key: Zeroizing<[u8; 32]>,
+    blobs: Blobs,
     overall: Sha256,
     image: Option<Zeroizing<Vec<u8>>>,
     budget: ThumbnailBudget,
 }
+
+/// A sealed chunk and its digest.
+type SealedChunk = (Vec<u8>, String);
 
 impl Drop for Importing {
     fn drop(&mut self) {
@@ -170,6 +180,62 @@ impl Importing {
 
     pub(crate) fn digest_hex(&self) -> String {
         hex::encode(self.overall.clone().finalize())
+    }
+
+    /// The digest of chunk `index`'s plaintext, and whether the interrupted
+    /// attempt sealed other bytes there.
+    fn examine(&self, index: u64, plaintext: &[u8]) -> Result<(String, bool)> {
+        let expected = (self.job.size - index * CHUNK as u64).min(CHUNK as u64);
+        ensure(plaintext.len() as u64 == expected, Error::IntegrityFailed)?;
+        let plain = hex::encode(*sha256(plaintext));
+        let sealed = self.job.plain.get(index as usize);
+        let changed = sealed.is_some_and(|sealed| *sealed != plain);
+        Ok((plain, changed))
+    }
+
+    /// Take chunk `index` into the media type, the thumbnail's source and the
+    /// digest of the whole.
+    fn absorb(&mut self, index: u64, plaintext: &[u8]) -> Result<()> {
+        let job = &mut self.job;
+        if index == 0 {
+            let mime = sniff(&plaintext[..plaintext.len().min(SNIFF)], &job.name);
+            ensure(
+                job.mime.is_empty() || job.mime == mime,
+                Error::IntegrityFailed,
+            )?;
+            job.mime = mime;
+            if job.mime.starts_with("image/") && job.size <= self.budget.source_bytes {
+                self.image = Some(Zeroizing::new(Vec::with_capacity(job.size as usize)));
+            }
+        }
+        if let Some(image) = self.image.as_mut() {
+            image.extend_from_slice(plaintext);
+        }
+        self.overall.update(plaintext);
+        Ok(())
+    }
+
+    /// The work of sealing chunk `index`, for any thread; it gives nothing when
+    /// an earlier attempt stored the chunk.
+    fn sealing(
+        &self,
+        index: u64,
+    ) -> impl FnOnce(&[u8]) -> Result<Option<SealedChunk>> + Send + use<> {
+        let (key, blobs) = (self.key.clone(), self.blobs.clone());
+        let (file_id, version) = (self.job.file_id.clone(), self.job.version.clone());
+        let count = chunk_count(self.job.size);
+        let stored = self.job.chunks.get(index as usize);
+        let stored = stored.map(|chunk| chunk.digest.clone());
+        move |plaintext| {
+            if let Some(digest) = stored
+                && blobs.has_chunk(&digest)?
+            {
+                return Ok(None);
+            }
+            Ok(Some(seal_chunk(
+                &key, &file_id, &version, index, count, plaintext,
+            )))
+        }
     }
 
     /// Decode and seal a thumbnail without holding the client.
@@ -349,10 +415,8 @@ impl Client {
         for index in 0..count {
             self.import_check(&importing)?;
             let length = fill(reader, &mut buffer)?;
-            let checkpoint =
-                index == 0 || (index + 1).is_multiple_of(PROGRESS_EVERY) || index + 1 == count;
-            self.import_part_checkpoint(&mut importing, index, &buffer[..length], checkpoint)?;
-            if checkpoint {
+            self.import_part(&mut importing, index, &buffer[..length])?;
+            if (index + 1).is_multiple_of(PROGRESS_EVERY) || index + 1 == count {
                 progress(index + 1, count);
             }
         }
@@ -394,116 +458,102 @@ impl Client {
         self.import_open(job, resumed)
     }
 
-    /// Record `job` so its chunks are kept, and hold its version key.
+    /// Record `job` with every chunk it has, so they are kept, and hold its
+    /// version key.
     fn import_open(&mut self, job: ImportJob, resumed: bool) -> Result<Importing> {
-        let job_key = format!("{IMPORT}{}", job.version);
-        self.workspace.put_private(self.keys()?, &job_key, &job)?;
         let key = job.key()?;
+        self.workspace.store.atomic(|_| {
+            self.import_forget(&job.version)?;
+            self.workspace
+                .put_private(self.keys()?, &format!("{IMPORT}{}", job.version), &job)
+        })?;
         Ok(Importing {
             job,
             resumed,
             generation: self.session_generation,
             key,
+            blobs: self.blobs()?.clone(),
             overall: Sha256::new(),
             image: None,
             budget: self.thumbnail_budget,
         })
     }
 
+    /// Stop an import that was cancelled, whose session ended, or whose job is
+    /// gone: swept, or finished by another import of the same file.
     fn import_check(&mut self, importing: &Importing) -> Result<()> {
         self.keys()?;
         ensure(
             self.session_generation == importing.generation,
             Error::Locked,
         )?;
+        let job_key = format!("{IMPORT}{}", importing.job.version);
+        let job = self.workspace.store.sealed(&job_key)?;
+        ensure(job.is_some(), Error::VersionConflict)?;
         if self
             .import_cancel
             .as_ref()
             .is_some_and(|cancel| cancel.load(Ordering::Relaxed))
         {
-            self.workspace
-                .delete_private(&format!("{IMPORT}{}", importing.job.version))?;
+            self.import_forget(&importing.job.version)?;
             self.collect_blobs()?;
             return Err(Error::Unavailable("import cancelled".into()));
         }
         Ok(())
     }
 
-    #[cfg(test)]
+    /// Drop the records of the import that writes `version`.
+    fn import_forget(&self, version: &str) -> Result<()> {
+        self.workspace.store.delete_sealed_key_and_prefix(
+            &format!("{IMPORT}{version}"),
+            &format!("{IMPORT_CHUNK}{version}:"),
+        )
+    }
+
+    /// Seal and store chunk `index`.
     pub(crate) fn import_part(
         &mut self,
         importing: &mut Importing,
         index: u64,
         plaintext: &[u8],
     ) -> Result<()> {
-        self.import_part_checkpoint(importing, index, plaintext, true)
+        self.import_check(importing)?;
+        let (plain, changed) = importing.examine(index, plaintext)?;
+        if changed {
+            self.import_changed(importing, index)?;
+        }
+        importing.absorb(index, plaintext)?;
+        let seal = importing.sealing(index);
+        let Some((sealed, digest)) = seal(plaintext)? else {
+            return Ok(());
+        };
+        self.import_record(importing, index, &digest, plaintext.len() as u64, plain)?;
+        importing.blobs.put_chunk(&digest, &sealed)
     }
 
-    pub(crate) fn import_part_checkpoint(
+    /// Name chunk `index` in the job before its file is written: the collector
+    /// keeps what a job names, and a resumed import must know every chunk its
+    /// key has sealed.
+    fn import_record(
         &mut self,
         importing: &mut Importing,
         index: u64,
-        plaintext: &[u8],
-        checkpoint: bool,
+        digest: &str,
+        size: u64,
+        plain: String,
     ) -> Result<()> {
         self.import_check(importing)?;
-        let length = plaintext.len();
-        let count = chunk_count(importing.job.size);
-        let expected = (importing.job.size - index * CHUNK as u64).min(CHUNK as u64);
-        ensure(length as u64 == expected, Error::IntegrityFailed)?;
-        let plain = hex::encode(*sha256(plaintext));
-        if importing
-            .job
-            .plain
-            .get(index as usize)
-            .is_some_and(|p| *p != plain)
-        {
-            self.import_changed(importing, index)?;
-        }
         let job = &mut importing.job;
-        if index == 0 {
-            let mime = sniff(&plaintext[..length.min(SNIFF)], &job.name);
-            ensure(
-                job.mime.is_empty() || job.mime == mime,
-                Error::IntegrityFailed,
-            )?;
-            job.mime = mime;
-            if job.mime.starts_with("image/") && job.size <= importing.budget.source_bytes {
-                importing.image = Some(Zeroizing::new(Vec::with_capacity(job.size as usize)));
-            }
+        if let Some(chunk) = job.chunks.get(index as usize) {
+            // Named by an attempt that stopped before it wrote the file.
+            return ensure(chunk.digest == digest, Error::IntegrityFailed);
         }
-        if let Some(image) = importing.image.as_mut() {
-            image.extend_from_slice(plaintext);
-        }
-        importing.overall.update(plaintext);
-        if let Some(stored) = job.chunks.get(index as usize) {
-            ensure(
-                self.blobs()?.has_chunk(&stored.digest)?,
-                Error::IntegrityFailed,
-            )?;
-        } else {
-            let (sealed, digest) = seal_chunk(
-                &importing.key,
-                &job.file_id,
-                &job.version,
-                index,
-                count,
-                plaintext,
-            );
-            self.blobs()?.put_chunk(&digest, &sealed)?;
-            job.chunks.push(ChunkRef {
-                digest,
-                size: length as u64,
-            });
-            job.plain.push(plain);
-            if checkpoint && !job.nearby() {
-                self.workspace.put_private(
-                    self.keys()?,
-                    &format!("{IMPORT}{}", job.version),
-                    &job,
-                )?;
-            }
-        }
+        let digest = digest.to_string();
+        let added = (ChunkRef { digest, size }, plain);
+        let name = format!("{IMPORT_CHUNK}{}:{index:08}", job.version);
+        self.workspace.put_private(self.keys()?, &name, &added)?;
+        job.chunks.push(added.0);
+        job.plain.push(added.1);
         Ok(())
     }
 
@@ -548,8 +598,7 @@ impl Client {
         self.workspace.store.atomic(|_| {
             self.workspace
                 .put_private(self.keys()?, &format!("{IMPORT}{}", job.version), &job)?;
-            self.workspace
-                .delete_private(&format!("{IMPORT}{}", old.version))
+            self.import_forget(&old.version)
         })?;
         importing.job.key.zeroize();
         importing.job = job;
@@ -583,7 +632,6 @@ impl Client {
         let now = now_ms();
         let size = job.size;
         let file_id = job.file_id.clone();
-        let job_key = format!("{IMPORT}{}", job.version);
         if size == 0 {
             job.mime = sniff(&[], &job.name);
         }
@@ -643,7 +691,7 @@ impl Client {
                     &(file_id.clone(), job.version.clone()),
                 )?;
             }
-            self.workspace.delete_private(&job_key)
+            self.import_forget(&job.version)
         })?;
         self.catalog()?.put_file(&file_id, file);
         let duplicate_of = self.files_with_digest(&digest, &file_id)?;
@@ -677,8 +725,7 @@ impl Client {
 
     /// Remove an unfinished nearby import job and collect its unreferenced chunks.
     pub(crate) fn nearby_import_abort(&mut self, importing: Importing) {
-        let key = format!("{IMPORT}{}", importing.job.version);
-        let _ = self.workspace.delete_private(&key);
+        let _ = self.import_forget(&importing.job.version);
         let _ = self.collect_blobs();
     }
 
@@ -701,8 +748,7 @@ impl Client {
         let mut dropped = false;
         for job in self.import_jobs()? {
             if stale(&job) {
-                self.workspace
-                    .delete_private(&format!("{IMPORT}{}", job.version))?;
+                self.import_forget(&job.version)?;
                 dropped = true;
             }
         }
@@ -721,29 +767,31 @@ impl Client {
         into: Option<&str>,
         origin: &Origin,
     ) -> Result<Option<ImportJob>> {
-        for key in self.workspace.store.sealed_keys(IMPORT)? {
-            let job: Option<ImportJob> = self.workspace.private(self.keys()?, &key)?;
-            if let Some(job) = job.filter(|j| {
-                j.folder == folder
-                    && j.name == name
-                    && j.size == size
-                    && j.file.as_deref() == into
-                    && &j.origin == origin
-                    && !j.nearby()
-            }) {
-                return Ok(Some(job));
-            }
-        }
-        Ok(None)
+        Ok(self.import_jobs()?.into_iter().find(|j| {
+            j.folder == folder
+                && j.name == name
+                && j.size == size
+                && j.file.as_deref() == into
+                && &j.origin == origin
+                && !j.nearby()
+        }))
     }
 
-    /// Every unfinished import.
+    /// Every unfinished import, with the chunks added since it was opened.
     pub(crate) fn import_jobs(&self) -> Result<Vec<ImportJob>> {
+        let (store, keys) = (&self.workspace.store, self.keys()?);
         let mut jobs = Vec::new();
-        for key in self.workspace.store.sealed_keys(IMPORT)? {
-            if let Some(job) = self.workspace.private::<ImportJob>(self.keys()?, &key)? {
-                jobs.push(job);
+        for key in store.sealed_keys(IMPORT)? {
+            let Some(mut job) = self.workspace.private::<ImportJob>(keys, &key)? else {
+                continue;
+            };
+            for key in store.sealed_keys(&format!("{IMPORT_CHUNK}{}:", job.version))? {
+                if let Some((chunk, plain)) = self.workspace.private(keys, &key)? {
+                    job.chunks.push(chunk);
+                    job.plain.push(plain);
+                }
             }
+            jobs.push(job);
         }
         Ok(jobs)
     }
@@ -879,24 +927,14 @@ pub async fn file_once<H: Hold>(
             Ok(started)
         })
         .await?;
-    let blobs = h.with(|c| Ok(c.blobs()?.clone())).await?;
     let mut reader = std::fs::File::open(path).map_err(io)?;
     let count = chunk_count(size);
     let mut buffer = Zeroizing::new(vec![0u8; CHUNK]);
     for index in 0..count {
         let length = fill(&mut reader, &mut buffer)?;
-        let checkpoint =
-            index == 0 || (index + 1).is_multiple_of(PROGRESS_EVERY) || index + 1 == count;
-        import_part_unlocked(
-            h,
-            &blobs,
-            &mut importing,
-            index,
-            Zeroizing::new(buffer[..length].to_vec()),
-            checkpoint,
-        )
-        .await?;
-        if checkpoint {
+        let plain = Zeroizing::new(buffer[..length].to_vec());
+        import_part_unlocked(h, &mut importing, index, plain).await?;
+        if (index + 1).is_multiple_of(PROGRESS_EVERY) || index + 1 == count {
             progress(index + 1, count);
         }
     }
@@ -925,21 +963,9 @@ pub(crate) async fn bytes<H: Hold>(
             c.import_start(content.len() as u64, &name, folder, None, Origin::Imported)
         })
         .await?;
-    let blobs = h.with(|c| Ok(c.blobs()?.clone())).await?;
-    let count = chunk_count(content.len() as u64);
     for (index, part) in content.chunks(CHUNK).enumerate() {
-        let index = index as u64;
-        let checkpoint =
-            index == 0 || (index + 1).is_multiple_of(PROGRESS_EVERY) || index + 1 == count;
-        import_part_unlocked(
-            h,
-            &blobs,
-            &mut importing,
-            index,
-            Zeroizing::new(part.to_vec()),
-            checkpoint,
-        )
-        .await?;
+        let plain = Zeroizing::new(part.to_vec());
+        import_part_unlocked(h, &mut importing, index as u64, plain).await?;
     }
     let thumbnail = importing.thumbnail_async().await;
     h.with(|c| c.import_finish(importing, thumbnail)).await
@@ -998,13 +1024,10 @@ async fn reseal<H: Hold>(
     read: impl Fn(&mut Client, u64) -> Result<Zeroizing<Vec<u8>>> + Sync,
     progress: &mut (dyn FnMut(u64, u64) + Send),
 ) -> Result<Imported> {
-    let blobs = h.with(|c| Ok(c.blobs()?.clone())).await?;
     let count = chunk_count(manifest.size);
     for index in 0..count {
         let plain = h.with(|c| read(c, index)).await?;
-        let checkpoint =
-            index == 0 || (index + 1).is_multiple_of(PROGRESS_EVERY) || index + 1 == count;
-        import_part_unlocked(h, &blobs, &mut importing, index, plain, checkpoint).await?;
+        import_part_unlocked(h, &mut importing, index, plain).await?;
         progress(index + 1, count);
     }
     ensure(
@@ -1015,88 +1038,31 @@ async fn reseal<H: Hold>(
     h.with(|c| c.import_finish(importing, thumbnail)).await
 }
 
-/// Seal and persist one chunk outside the `Client` mutex on the blocking pool,
-/// acquiring `Client` only for quick session/cancellation checks and periodic
-/// 16-chunk SQLite resume checkpoints.
+/// As [`Client::import_part`], sealing and writing on the blocking pool: the
+/// client is held only to check the import and to name the chunk in its job.
 pub(crate) async fn import_part_unlocked<H: Hold>(
     h: &H,
-    blobs: &super::blobs::Blobs,
     importing: &mut Importing,
     index: u64,
     plaintext: Zeroizing<Vec<u8>>,
-    checkpoint: bool,
 ) -> Result<()> {
     h.with(|c| c.import_check(importing)).await?;
-    let length = plaintext.len();
-    let count = chunk_count(importing.job.size);
-    let expected = (importing.job.size - index * CHUNK as u64).min(CHUNK as u64);
-    ensure(length as u64 == expected, Error::IntegrityFailed)?;
-    let plain = hex::encode(*sha256(&plaintext));
-    if importing
-        .job
-        .plain
-        .get(index as usize)
-        .is_some_and(|p| *p != plain)
-    {
-        return h
-            .with(|c| c.import_part_checkpoint(importing, index, &plaintext, checkpoint))
-            .await;
+    let (plain, changed) = importing.examine(index, &plaintext)?;
+    if changed {
+        h.with(|c| c.import_changed(importing, index)).await?;
     }
-    if index == 0 {
-        let mime = sniff(&plaintext[..length.min(SNIFF)], &importing.job.name);
-        ensure(
-            importing.job.mime.is_empty() || importing.job.mime == mime,
-            Error::IntegrityFailed,
-        )?;
-        importing.job.mime = mime;
-        if importing.job.mime.starts_with("image/")
-            && importing.job.size <= importing.budget.source_bytes
-        {
-            importing.image = Some(Zeroizing::new(Vec::with_capacity(
-                importing.job.size as usize,
-            )));
-        }
-    }
-    if let Some(image) = importing.image.as_mut() {
-        image.extend_from_slice(&plaintext);
-    }
-    importing.overall.update(&plaintext);
-    if let Some(stored) = importing.job.chunks.get(index as usize) {
-        let digest = stored.digest.clone();
-        let blobs = blobs.clone();
-        let exists = tokio::task::spawn_blocking(move || blobs.has_chunk(&digest))
-            .await
-            .map_err(|_| Error::Unavailable("import worker".into()))??;
-        ensure(exists, Error::IntegrityFailed)?;
+    importing.absorb(index, &plaintext)?;
+    let size = plaintext.len() as u64;
+    let seal = importing.sealing(index);
+    let Some((sealed, digest)) = tokio::task::spawn_blocking(move || seal(&plaintext))
+        .await
+        .map_err(|_| Error::Unavailable("import worker".into()))??
+    else {
         return Ok(());
-    }
-    let key = importing.key.clone();
-    let file_id = importing.job.file_id.clone();
-    let version = importing.job.version.clone();
-    let blobs_writer = blobs.clone();
-    let digest = tokio::task::spawn_blocking(move || -> Result<String> {
-        let (sealed, digest) = seal_chunk(&key, &file_id, &version, index, count, &plaintext);
-        blobs_writer.put_chunk(&digest, &sealed)?;
-        Ok(digest)
-    })
-    .await
-    .map_err(|_| Error::Unavailable("import worker".into()))??;
-    importing.job.chunks.push(ChunkRef {
-        digest,
-        size: length as u64,
-    });
-    importing.job.plain.push(plain);
-    if checkpoint && !importing.job.nearby() {
-        let version = importing.job.version.clone();
-        let snapshot = importing.job.clone();
-        h.with(|c| {
-            c.import_check(importing)?;
-            c.workspace
-                .put_private(c.keys()?, &format!("{IMPORT}{version}"), &snapshot)
-        })
+    };
+    h.with(|c| c.import_record(importing, index, &digest, size, plain))
         .await?;
-    }
-    Ok(())
+    importing.blobs.store(digest, sealed).await
 }
 
 /// Import a directory while yielding between files and chunks.

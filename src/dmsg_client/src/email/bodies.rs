@@ -1,6 +1,6 @@
 //! Only evict verified copies. Headers and pending Sent jobs are business records.
 use super::cache::{
-    BODY_DETAILS, EMAIL_BODY_EXT_PREFIX, EMAIL_META_PREFIX, EmailBodyExt, PQMAIL_BODY_PREFIX,
+    BODY_DETAILS, BODY_LIMIT, EMAIL_BODY_EXT_PREFIX, EmailBodyExt, PQMAIL_BODY_PREFIX,
 };
 use super::*;
 use serde_json::{Value, json};
@@ -67,8 +67,15 @@ impl Client {
             .put_private(self.keys()?, &format!("{WANTED}{id}"), &stored_at)
     }
 
-    /// Whether to download a waiting body now, newest first.
-    fn prefetches(&self, id: &str, stored_at: u64, now: u64) -> Result<bool> {
+    /// Whether to download a waiting body now, newest first. `room` is how many
+    /// more the budget holds, counted once the first older message asks.
+    fn prefetches(
+        &self,
+        id: &str,
+        stored_at: u64,
+        now: u64,
+        room: &mut Option<usize>,
+    ) -> Result<bool> {
         let Some(item) = self.load_cached_email(id)?.filter(|item| !item.body_cached) else {
             return Ok(false);
         };
@@ -78,8 +85,12 @@ impl Client {
         {
             return Ok(true);
         }
-        let (count, bytes) = self.workspace.store.sealed_usage(EMAIL_BODY_PREFIX)?;
-        Ok(count < MAX_COUNT as u64 && bytes < MAX_BYTES)
+        let left = match *room {
+            Some(left) => left,
+            None => self.body_inventory()?.room(),
+        };
+        *room = Some(left.saturating_sub(1));
+        Ok(left > 0)
     }
 
     // Moving a self-sent copy changes its LDK context. Re-seal its body state onto the new ID.
@@ -103,17 +114,11 @@ impl Client {
         Ok(())
     }
 
-    pub(super) fn body_stamp(&self, id: &str) -> Result<(u64, Option<String>)> {
-        // A new LDK frame on eviction is a fresh, per-copy token even after repeated evictions.
-        let token = match self.workspace.store.sealed(&format!("{EVICTED}{id}"))? {
-            Some(legacy) => Some(legacy),
-            None if self.body_evicted(id).unwrap_or(false) => self
-                .workspace
-                .store
-                .sealed(&format!("{EMAIL_META_PREFIX}{id}"))?,
-            None => None,
-        };
-        Ok((self.email_body_generation(), token))
+    /// What must still hold when a body's download ends: no clearing started
+    /// meanwhile, and the copy is evicted, or not, as it was. Changes to the
+    /// headers do not count.
+    pub(super) fn body_stamp(&self, id: &str) -> Result<(u64, bool)> {
+        Ok((self.email_body_generation(), self.body_evicted(id)?))
     }
 
     pub(super) fn body_evicted(&self, id: &str) -> Result<bool> {
@@ -252,11 +257,10 @@ impl Client {
         if !ext_names.is_empty()
             && let Ok(keys) = self.keys()
         {
-            const EXT_LIMIT: usize = 2 * MAX_EMAIL_NATIVE_BYTES + 1024 * 1024;
             for name in ext_names {
                 if let Ok(Some(ext)) = self
                     .workspace
-                    .private_bounded::<EmailBodyExt>(keys, &name, EXT_LIMIT)
+                    .private_bounded::<EmailBodyExt>(keys, &name, BODY_LIMIT)
                 {
                     let id = &name[EMAIL_BODY_EXT_PREFIX.len()..];
                     if let Some(row) = sizes.get_mut(id) {
@@ -305,9 +309,11 @@ impl Client {
         Ok((access, id.to_owned(), size, marker))
     }
 
-    /// Evict one copy, inside the caller's commit; returns any attachment chunk digests to reclaim.
-    fn evict_body(&self, row: &Candidate) -> Result<Option<BTreeSet<String>>> {
+    /// Evict one copy, inside the caller's commit; returns its attachment chunks,
+    /// for the caller to delete.
+    fn evict_body(&self, row: &Candidate) -> Result<Option<Vec<String>>> {
         let (_, id, size, _) = row;
+        // Recheck the source, recency and authorization after each yield.
         if self.candidate(id, *size).as_ref().ok() != Some(row) {
             return Ok(None);
         }
@@ -319,7 +325,7 @@ impl Client {
             self.workspace.delete_private(&format!("{ELIGIBLE}{id}"))?;
             return Ok(None);
         }
-        let stale = self.email_body_chunk_digests(id)?;
+        let chunks = self.email_body_chunk_digests(id)?;
         item.body_cached = false;
         for prefix in [
             EMAIL_BODY_PREFIX,
@@ -338,7 +344,7 @@ impl Client {
         meta.evicted = true;
         self.save_email_meta(id, &meta)?;
         self.save_cached_email(&item)?;
-        Ok(Some(stale))
+        Ok(Some(chunks))
     }
 
     pub(crate) fn begin_body_clear(&self) {
@@ -349,18 +355,18 @@ impl Client {
     pub(crate) fn clear_email_bodies(&self) -> Result<()> {
         self.begin_body_clear();
         let available = self.body_inventory()?.available;
-        let stale = self.workspace.store.atomic(|_| {
-            let mut stale = BTreeSet::new();
+        let evicted = self.workspace.store.atomic(|_| {
+            let mut evicted = Vec::new();
             for (id, size) in &available {
                 if let Ok(row) = self.candidate(id, *size)
                     && let Some(chunks) = self.evict_body(&row)?
                 {
-                    stale.extend(chunks);
+                    evicted.extend(chunks);
                 }
             }
-            Ok(stale)
+            Ok(evicted)
         })?;
-        let _ = self.reclaim_email_attachment_chunks(stale);
+        let _ = self.workspace.store.delete_chunks(&evicted);
         Ok(())
     }
 }
@@ -374,6 +380,12 @@ impl Inventory {
 
     fn over_budget(&self) -> bool {
         self.available.len() > MAX_COUNT || self.clearable_bytes() > MAX_BYTES
+    }
+
+    /// How many more bodies of up to [`PREFETCH_BYTES`] the budget holds.
+    fn room(&self) -> usize {
+        let bytes = MAX_BYTES.saturating_sub(self.bytes) / PREFETCH_BYTES;
+        MAX_COUNT.saturating_sub(self.count).min(bytes as usize)
     }
 }
 
@@ -426,9 +438,9 @@ pub(crate) async fn trim<H: crate::hold::Hold>(
                 {
                     return Ok(true);
                 }
-                let (left_count, left_bytes, stale) = c.workspace.store.atomic(|_| {
+                let (left_count, left_bytes, evicted) = c.workspace.store.atomic(|_| {
                     let (mut count, mut bytes) = (count, bytes);
-                    let mut stale = BTreeSet::new();
+                    let mut evicted = Vec::new();
                     for row in chunk {
                         if !manual && count <= MAX_COUNT && bytes <= MAX_BYTES {
                             break;
@@ -436,12 +448,12 @@ pub(crate) async fn trim<H: crate::hold::Hold>(
                         if let Some(chunks) = c.evict_body(row)? {
                             count -= 1;
                             bytes = bytes.saturating_sub(row.2);
-                            stale.extend(chunks);
+                            evicted.extend(chunks);
                         }
                     }
-                    Ok((count, bytes, stale))
+                    Ok((count, bytes, evicted))
                 })?;
-                let _ = c.reclaim_email_attachment_chunks(stale);
+                let _ = c.workspace.store.delete_chunks(&evicted);
                 (count, bytes) = (left_count, left_bytes);
                 Ok(false)
             })
@@ -465,12 +477,23 @@ pub(super) async fn prefetch<H: crate::hold::Hold>(
         .with(|c| c.workspace.readable::<u64>(c.keys()?, WANTED))
         .await?;
     wanted.sort_unstable_by_key(|(_, stored_at)| std::cmp::Reverse(*stored_at));
+    let mut room = None;
     for group in wanted.chunks(DOWNLOADS) {
-        let results =
-            futures_util::future::try_join_all(group.iter().map(|(name, stored_at)| async move {
-                let id = &name[WANTED.len()..];
-                let result = if h.with(|c| c.prefetches(id, *stored_at, now_ms())).await? {
-                    Box::pin(operations::load_body(h, id)).await
+        let fetches: Vec<bool> = h
+            .with(|c| {
+                let now = now_ms();
+                group
+                    .iter()
+                    .map(|(name, stored_at)| {
+                        c.prefetches(&name[WANTED.len()..], *stored_at, now, &mut room)
+                    })
+                    .collect()
+            })
+            .await?;
+        let results = futures_util::future::try_join_all(group.iter().zip(fetches).map(
+            |((name, _), fetches)| async move {
+                let result = if fetches {
+                    Box::pin(operations::load_body(h, &name[WANTED.len()..])).await
                 } else {
                     Ok(false)
                 };
@@ -479,8 +502,9 @@ pub(super) async fn prefetch<H: crate::hold::Hold>(
                     _ => h.with(|c| c.workspace.delete_private(name)).await?,
                 }
                 Ok::<_, Error>(result)
-            }))
-            .await?;
+            },
+        ))
+        .await?;
         for result in results {
             match result {
                 Ok(loaded) => pass.changed |= loaded,
@@ -516,5 +540,61 @@ mod tests {
         assert!(!inventory.over_budget());
         inventory.available.push(("b".into(), MAX_BYTES));
         assert!(inventory.over_budget());
+    }
+
+    #[test]
+    fn older_mail_is_fetched_only_into_the_room_left() {
+        let room = |count, bytes| {
+            let available = vec![];
+            Inventory {
+                count,
+                bytes,
+                available,
+            }
+            .room()
+        };
+        assert_eq!(room(0, 0), MAX_COUNT);
+        assert_eq!(room(MAX_COUNT - 3, 0), 3);
+        assert_eq!(room(0, MAX_BYTES - 2 * PREFETCH_BYTES), 2);
+        assert_eq!(room(MAX_COUNT + 1, MAX_BYTES + 1), 0);
+    }
+
+    #[test]
+    fn attachments_are_kept_as_chunks_that_go_with_their_body() {
+        let dir = crate::testing::TempDir::new();
+        let c = crate::testing::unlocked(&dir.0, false, None);
+        let attachment = |name: &str, data: &str| EmailAttachment {
+            filename: name.into(),
+            content_type: "application/octet-stream".into(),
+            size: 5,
+            sha256: hex::encode(*sha256(name.as_bytes())),
+            data_b64: Some(data.into()),
+        };
+        let mut body = CachedEmailBody {
+            text: "attached".into(),
+            attachments: vec![
+                attachment("ours.bin", &b64(b"bytes")),
+                // Another client padded it: the message still opens as it came.
+                attachment("padded.bin", "Ynl0ZQ=="),
+            ],
+            ..CachedEmailBody::default()
+        };
+        let stored = || c.workspace.store.chunk_digests().unwrap();
+        c.save_cached_email_body("one", &body).unwrap();
+        assert_eq!(c.load_cached_email_body("one").unwrap().unwrap(), body);
+        let first = stored();
+        assert_eq!(first.len(), 1);
+        assert_eq!(c.email_body_chunk_digests("one").unwrap(), first);
+
+        // Saving it again replaces its chunk; another message keeps its own.
+        c.save_cached_email_body("two", &body).unwrap();
+        body.text = "changed".into();
+        c.save_cached_email_body("one", &body).unwrap();
+        assert_eq!(c.load_cached_email_body("one").unwrap().unwrap(), body);
+        assert_eq!(stored().len(), 2);
+        assert!(!stored().contains(&first[0]));
+        c.delete_cached_email("one").unwrap();
+        assert_eq!(stored(), c.email_body_chunk_digests("two").unwrap());
+        assert!(c.load_cached_email_body("two").unwrap().is_some());
     }
 }

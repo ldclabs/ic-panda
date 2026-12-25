@@ -2115,7 +2115,13 @@ mod tests {
         let unlocked = crate::hold::Unlocked::new(&hold).await.unwrap();
         bodies::trim(&unlocked, true, None).await.unwrap();
         assert_eq!(c.body_stamp("other").unwrap(), unrelated);
-        assert_ne!(c.body_stamp(&email_id).unwrap(), stamp);
+        let evicted = c.body_stamp(&email_id).unwrap();
+        assert_ne!(evicted, stamp);
+        // Starring it while its body is on the way leaves the download valid.
+        let mut item = c.load_cached_email(&email_id).unwrap().unwrap();
+        item.summary.starred = !item.summary.starred;
+        c.save_cached_email(&item).unwrap();
+        assert_eq!(c.body_stamp(&email_id).unwrap(), evicted);
         c.received_email_cache(&email_id).unwrap();
         let sent_id = format!("sent:{email_id}");
         assert!(c.body_evicted(&sent_id).unwrap() && !c.body_evicted(&email_id).unwrap());

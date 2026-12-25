@@ -15,8 +15,8 @@
 
 use crate::client::Client;
 use crate::codec::{canonical, decode, sha256};
-use crate::content::MAX_OBJECT;
-use crate::files::{FileManifest, MAX_FILE, read_file, store_file};
+use crate::content::{MAX_OBJECT, MIGRATION_PART_FORMAT, MigrationPart};
+use crate::files::{MAX_FILE, read_file, store_file};
 use crate::legacy::{self, Archive, Offer};
 use crate::legacy_proof::{self, Change, FrozenChannel, Trust};
 use crate::now_ms;
@@ -41,7 +41,6 @@ pub const MAX_PAIRS: usize = 8;
 pub const MAX_FROZEN: u64 = 32 * 1024 * 1024;
 const PAIR: &str = "legacy-pair:";
 const STORAGE: &str = "dmsg-legacy-storage/1";
-const PART_FORMAT: &str = "dmsg-legacy-part/1";
 /// Messages an import's report shows.
 pub const REPORT_PAGE: usize = 100;
 /// Changes kept per frozen channel; the rest are counted.
@@ -86,23 +85,6 @@ pub struct ArchiveRecord {
     pub imported_at: u64,
     /// Frozen comparison by channel: the changes kept and how many there were.
     pub frozen: BTreeMap<String, (Vec<Change>, u64)>,
-}
-
-/// One part of a kept archive; the file carries its bytes.
-#[derive(Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct PartRecord {
-    format: String,
-    /// The archive's digest.
-    archive: String,
-    index: u64,
-    file: FileManifest,
-}
-
-/// The file a content record carries, if its kind has one.
-#[allow(dead_code)]
-pub(crate) fn part_file(payload: &[u8]) -> Result<FileManifest> {
-    crate::content::migration_part_file(payload)
 }
 
 fn pair_view(offer: &Offer, started: bool) -> Json {
@@ -313,7 +295,7 @@ impl Client {
             if record.tombstone {
                 continue;
             }
-            let part: PartRecord =
+            let part: MigrationPart =
                 decode(&record.open(self.environment(), self.roots()?)?, MAX_OBJECT)?;
             if part.archive == archive_digest {
                 existing.insert(part.index, id);
@@ -332,8 +314,8 @@ impl Client {
                 "application/cbor",
                 chunk,
             )?;
-            let part = PartRecord {
-                format: PART_FORMAT.into(),
+            let part = MigrationPart {
+                format: MIGRATION_PART_FORMAT.into(),
                 archive: archive_digest.into(),
                 index,
                 file,
@@ -381,7 +363,7 @@ impl Client {
         for (index, part_id) in record.parts.iter().enumerate() {
             let (row, stored) = self.current(part_id)?;
             ensure(row.kind == MIGRATION_PART, Error::IntegrityFailed)?;
-            let part: PartRecord =
+            let part: MigrationPart =
                 decode(&stored.open(self.environment(), self.roots()?)?, MAX_OBJECT)?;
             ensure(
                 part.archive == record.archive_digest && part.index == index as u64,

@@ -339,15 +339,13 @@ impl Client {
                 now,
                 crate::approval::RETAIN_MS,
                 |_, old| {
-                    let pending = old.ids.iter().any(|id| {
-                        self.workspace
-                            .store
-                            .sealed(&format!("{PREFIX}{channel}:{id}"))
-                            .ok()
-                            .flatten()
-                            .is_some()
-                    });
-                    Ok((!pending).then_some(old.created_at.saturating_add(1)))
+                    for id in &old.ids {
+                        let entry = format!("{PREFIX}{channel}:{id}");
+                        if self.workspace.store.sealed(&entry)?.is_some() {
+                            return Ok(None);
+                        }
+                    }
+                    Ok(Some(old.created_at.saturating_add(1)))
                 },
             )?;
             for intent in &intents {

@@ -2,7 +2,7 @@
 //! per Agent under a purpose-scoped local key. Resident Agents retain only that
 //! key in the credential store so renewal can continue while the account is locked.
 
-use crate::{Client, codec, crypto, hold::Hold, now_ms, secure::SecureStorage};
+use crate::{Client, codec, crypto, hold::Hold, now_ms};
 use agent_protocols::identity::{RequestBinding, RequestJwtClaims};
 use dmsg_types::{DAY, Error, Result, ensure};
 use serde::{Deserialize, Serialize};
@@ -89,13 +89,6 @@ impl Client {
         ))
     }
 
-    fn resident_mail_push_name(&self, agent: &str) -> Result<String> {
-        Ok(format!(
-            "{}:agent-mail-push:{agent}",
-            self.workspace.name()?
-        ))
-    }
-
     fn mail_push_key(&self, agent: &str) -> Result<Zeroizing<crypto::Key>> {
         if let Ok(keys) = self.keys() {
             return Ok(keys.derive(&self.mail_push_context(agent)?));
@@ -119,14 +112,6 @@ impl Client {
         self.secure()
             .ok_or(Error::Locked)?
             .set(&self.resident_mail_push_name(agent)?, key.as_slice())
-    }
-
-    pub(crate) fn mail_push_forget_resident(
-        &self,
-        secure: &dyn SecureStorage,
-        agent: &str,
-    ) -> Result<()> {
-        secure.delete(&self.resident_mail_push_name(agent)?)
     }
 
     fn mail_push_state(&self, agent: &str) -> Result<Option<State>> {
@@ -451,6 +436,7 @@ mod tests {
 
     #[test]
     fn resident_watches_survive_lock_restart_and_unlock_without_account_keys() {
+        use crate::secure::SecureStorage;
         use crate::testing::{MemoryStorage, TempDir, config, mail_push_callback, unlocked};
         use std::sync::Arc;
         let dir = TempDir::new();

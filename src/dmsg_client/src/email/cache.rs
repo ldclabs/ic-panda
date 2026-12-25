@@ -15,7 +15,7 @@ pub(super) const BODY_DETAILS: &str = "email-body-details:";
 const BOUNCED_PREFIX: &str = "email-bounced:";
 
 pub(super) type EmailAttachmentChunk = (usize, String, u64);
-const BODY_LIMIT: usize = 2 * MAX_EMAIL_NATIVE_BYTES + 1024 * 1024;
+pub(super) const BODY_LIMIT: usize = 2 * MAX_EMAIL_NATIVE_BYTES + 1024 * 1024;
 const ATTACHMENT_SEALED_LIMIT: usize = MAX_EMAIL_NATIVE_BYTES + 1024;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -175,6 +175,7 @@ impl Client {
             return Ok(());
         };
         let existing = match self.load_cached_email(id) {
+            // It may have been counted. Count again on the next look.
             Err(error) if crate::workspace::unreadable(&error) => {
                 return store.delete_meta(EMAIL_UNREAD_KEY);
             }
@@ -241,6 +242,7 @@ impl Client {
             s.pq_effective = false;
             s.signature_verified = false;
             s.post_quantum_signed = false;
+            // A client without PQMail warning support must still block automatic remote images.
             if !s.spoof_warnings.is_empty() {
                 s.dmarc_pass = Some(false);
             }
@@ -254,6 +256,7 @@ impl Client {
         }
         s.wire_format = None;
         let bounced = std::mem::take(&mut s.bounced);
+        // The beta decoder requires every persisted key to survive its typed round trip.
         let mut projection = serde_json::to_value(&base).map_err(|_| Error::IntegrityFailed)?;
         projection["summary"]
             .as_object_mut()
@@ -345,9 +348,11 @@ impl Client {
         ("dmsg/email-att/1", device, id, index, sha256_hex)
     }
 
-    pub(super) fn email_body_chunk_digests(&self, id: &str) -> Result<BTreeSet<String>> {
+    /// The attachment chunks of one body. No other record names them: each was
+    /// sealed under the local key with a nonce of its own.
+    pub(super) fn email_body_chunk_digests(&self, id: &str) -> Result<Vec<String>> {
         let Some(keys) = self.keys.as_ref() else {
-            return Ok(BTreeSet::new());
+            return Ok(Vec::new());
         };
         let key = format!("{EMAIL_BODY_EXT_PREFIX}{id}");
         match self
@@ -359,8 +364,8 @@ impl Client {
                 .into_iter()
                 .map(|(_, d, _)| d)
                 .collect()),
-            Ok(None) => Ok(BTreeSet::new()),
-            Err(error) if crate::workspace::unreadable(&error) => Ok(BTreeSet::new()),
+            Ok(None) => Ok(Vec::new()),
+            Err(error) if crate::workspace::unreadable(&error) => Ok(Vec::new()),
             Err(error) => Err(error),
         }
     }
@@ -395,36 +400,25 @@ impl Client {
         Ok(keep)
     }
 
-    pub(super) fn reclaim_email_attachment_chunks(
-        &self,
-        mut candidates: BTreeSet<String>,
-    ) -> Result<()> {
-        if candidates.is_empty() {
-            return Ok(());
-        }
-        let active_channel = self.attachment_chunks()?;
-        candidates.retain(|d| !active_channel.contains(d));
-        let disposable = self.disposable_chunks(candidates)?;
-        self.workspace.store.delete_chunks(&disposable)
-    }
-
     pub(crate) fn save_cached_email_body(&self, id: &str, body: &CachedEmailBody) -> Result<()> {
         let keys = self.keys()?;
         let mut base = body.clone();
         let mut prepared_chunks: Vec<(usize, String, Vec<u8>)> = Vec::new();
         let mut device_buf = [0u8; 64];
         for (index, att) in base.attachments.iter_mut().enumerate() {
-            if let Some(data_b64) = att.data_b64.take() {
-                let raw = unb64(&data_b64)?;
-                let mut nonce = [0u8; 12];
-                getrandom::fill(&mut nonce).expect("operating system random source");
-                let aad =
-                    self.email_attachment_aad(&mut device_buf, id, index, att.sha256.as_str());
-                let sealed =
-                    crate::crypto::seal_with_cipher_nonce(&keys.ldk_cipher, &raw, &aad, &nonce);
-                let digest = hex::encode(*sha256(&sealed));
-                prepared_chunks.push((index, digest, sealed));
-            }
+            // What does not decode stays in the body as the sender wrote it.
+            let data = att.data_b64.as_deref();
+            let Some(raw) = data.and_then(|data| unb64(data).ok()) else {
+                continue;
+            };
+            att.data_b64 = None;
+            let mut nonce = [0u8; 12];
+            getrandom::fill(&mut nonce).expect("operating system random source");
+            let aad = self.email_attachment_aad(&mut device_buf, id, index, att.sha256.as_str());
+            let sealed =
+                crate::crypto::seal_with_cipher_nonce(&keys.ldk_cipher, &raw, &aad, &nonce);
+            let digest = hex::encode(*sha256(&sealed));
+            prepared_chunks.push((index, digest, sealed));
         }
         let attachment_chunks: Vec<EmailAttachmentChunk> = prepared_chunks
             .iter()
@@ -437,10 +431,7 @@ impl Client {
             content_ids: std::mem::take(&mut base.content_ids),
             attachment_chunks,
         };
-        let mut stale = self.email_body_chunk_digests(id)?;
-        for (_, digest, _) in &ext.attachment_chunks {
-            stale.remove(digest);
-        }
+        let replaced = self.email_body_chunk_digests(id)?;
         self.workspace.store.atomic(|store| {
             for (_, digest, sealed) in &prepared_chunks {
                 store.put_chunk(digest, sealed)?;
@@ -461,7 +452,8 @@ impl Client {
                 BODY_LIMIT,
             )
         })?;
-        let _ = self.reclaim_email_attachment_chunks(stale);
+        // The collector takes what this leaves behind.
+        let _ = self.workspace.store.delete_chunks(&replaced);
         Ok(())
     }
 
@@ -542,7 +534,7 @@ impl Client {
     }
 
     pub(crate) fn delete_cached_email(&self, id: &str) -> Result<()> {
-        let stale = self.email_body_chunk_digests(id)?;
+        let chunks = self.email_body_chunk_digests(id)?;
         self.workspace.store.atomic(|store| {
             store.note_mail_write();
             self.update_email_unread(id, None)?;
@@ -562,7 +554,7 @@ impl Client {
         })?;
         self.email_index
             .put(self.workspace.store.mail_rollbacks(), id, None);
-        let _ = self.reclaim_email_attachment_chunks(stale);
+        let _ = self.workspace.store.delete_chunks(&chunks);
         Ok(())
     }
 
@@ -602,6 +594,7 @@ impl Client {
                     }
                     self.save_cached_email(&item)
                 })?,
+                // Isolate an unreadable record just as the mailbox listing does.
                 Ok(None)
                 | Err(
                     Error::IntegrityFailed

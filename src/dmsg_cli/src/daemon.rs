@@ -4638,20 +4638,18 @@ mod tests {
             panic!("local reads must run between import steps");
         };
         result.unwrap();
-        // Starting chunk 0 releases the client mutex while `spawn_blocking` seals the chunk,
-        // so local reads answer immediately without waiting on the chunk worker.
-        assert!(futures_util::poll!(&mut work).is_pending());
-        daemon.call_files("files/tree", &Value::Null).await.unwrap();
-        // Hold the client mutex while chunk 0 finishes writing so chunk 1 cannot start,
-        // then queue `session/lock` ahead of the import's next client step.
+        // The blocking pool seals and writes the chunk without the client, so
+        // local reads answer beside it until the first chunk is stored.
+        while blobs.entries().unwrap().is_empty() {
+            assert!(futures_util::poll!(&mut work).is_pending());
+            daemon.call_files("files/tree", &Value::Null).await.unwrap();
+            tokio::task::yield_now().await;
+        }
+        // Put locking ahead of the client step that names the second chunk.
         let mut lock = Box::pin(daemon.call_daemon("session/lock", &Value::Null));
         daemon
             .under_lock(async |_client| {
-                while blobs.entries().unwrap().is_empty() {
-                    tokio::task::yield_now().await;
-                }
                 assert!(futures_util::poll!(&mut lock).is_pending());
-                assert!(futures_util::poll!(&mut work).is_pending());
                 Ok(())
             })
             .await

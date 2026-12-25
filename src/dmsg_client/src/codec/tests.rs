@@ -134,7 +134,7 @@ fn typed_decoding_fills_fields_an_older_record_lacks() {
         decode::<Trimmed>(&null, MAX_RECORD).unwrap_err(),
         Error::IntegrityFailed
     );
-    // Defaults sorted before, between, and after existing keys all pass zero-alloc raw_holds.
+    // Its new fields may sort before, between or after the ones it has.
     #[derive(serde::Serialize, serde::Deserialize, Debug, PartialEq)]
     struct Wide {
         #[serde(default)]

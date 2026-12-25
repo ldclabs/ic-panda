@@ -707,7 +707,6 @@ where
                         progress.current_name = Some(name.clone());
                         on_progress(progress.clone());
 
-                        let blobs = h.with(|c| Ok(c.blobs()?.clone())).await?;
                         let mut importing = Some(
                             h.with(|c| c.nearby_import_start(size, &name, &folder))
                                 .await?,
@@ -733,7 +732,7 @@ where
                                         let imp =
                                             importing.as_mut().ok_or(Error::IntegrityFailed)?;
                                         crate::library::import::import_part_unlocked(
-                                            h, &blobs, imp, got_chunks, plain, false,
+                                            h, imp, got_chunks, plain,
                                         )
                                         .await?;
                                         got_chunks += 1;

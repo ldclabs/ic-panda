@@ -150,6 +150,57 @@ async fn shared_manifest_import_checks_the_whole_digest_before_publishing() {
 }
 
 #[test]
+fn a_saved_attachment_is_found_whatever_happened_to_its_other_copies() {
+    let dir = TempDir::new();
+    let mut client = unlocked(&dir.0, false, None);
+    let channel = "a1".repeat(32);
+    let save = |client: &mut Client, name: &str| {
+        let origin = Origin::SharedIn {
+            channel: channel.clone(),
+            seq: 7,
+        };
+        let mut bytes = std::io::Cursor::new(b"attachment");
+        client
+            .import_stream(&mut bytes, 10, name, ROOT, None, origin, &mut no_progress)
+            .unwrap()
+    };
+    let found = |client: &mut Client| {
+        client.catalog().unwrap();
+        let catalog = client.library.as_ref().unwrap();
+        let read = |id: &str, version: &str| client.version(id, version);
+        assert!(catalog.find_shared_in(&channel, 8, read).unwrap().is_none());
+        let found = catalog.find_shared_in(&channel, 7, read).unwrap();
+        found.map(|(id, _, _)| id)
+    };
+    let keep = |client: &mut Client, saved: &import::Imported, local: bool| {
+        let mut version = client.version(&saved.file.id, &saved.version).unwrap();
+        version.local = local;
+        client
+            .save_version(&saved.file.id, &saved.version, &version)
+            .unwrap();
+    };
+
+    // Only the cloud has it, then this device does again.
+    let first = save(&mut client, "one.txt");
+    keep(&mut client, &first, false);
+    assert_eq!(found(&mut client), None);
+    keep(&mut client, &first, true);
+    assert_eq!(found(&mut client).as_ref(), Some(&first.file.id));
+
+    // It was saved twice: either copy is found once the other is gone.
+    let second = save(&mut client, "two.txt");
+    for (gone, left) in [(&first, &second), (&second, &first)] {
+        client
+            .files_trash(std::slice::from_ref(&gone.file.id))
+            .unwrap();
+        assert_eq!(found(&mut client).as_ref(), Some(&left.file.id));
+        client
+            .files_restore(std::slice::from_ref(&gone.file.id))
+            .unwrap();
+    }
+}
+
+#[test]
 fn folders_files_and_versions_round_trip_through_a_reload() {
     let dir = TempDir::new();
     let mut client = unlocked(&dir.0, false, None);
@@ -441,7 +492,9 @@ fn an_interrupted_import_resumes_only_on_the_same_bytes() {
     client.collect_blobs().unwrap();
     assert!(client.blobs().unwrap().has_chunk(&kept[0].digest).unwrap());
 
-    // The same bytes resume the stored attempt.
+    // The same bytes resume the stored attempt, and write a chunk again that
+    // was named without its file.
+    client.blobs().unwrap().delete(&kept[0].digest).unwrap();
     let imported = client
         .files_import(&path, ROOT, false, &mut no_progress)
         .unwrap();
@@ -501,6 +554,34 @@ fn a_source_that_changed_after_an_interruption_imports_under_a_new_key() {
         client.files_export(&imported.file.id, None, &out).unwrap();
         assert_eq!(std::fs::read(&out).unwrap(), data);
     }
+}
+
+#[tokio::test]
+async fn collecting_between_the_chunks_of_an_import_keeps_them() {
+    let dir = TempDir::new();
+    let mut client = unlocked(&dir.0, false, None);
+    let data = pattern(3 * CHUNK + 10, 5);
+    let size = data.len() as u64;
+    for name in ["local.bin", "nearby.bin"] {
+        let mut importing = match name {
+            "local.bin" => client.import_start(size, name, ROOT, None, Origin::Imported),
+            _ => client.nearby_import_start(size, name, ROOT),
+        }
+        .unwrap();
+        for (index, part) in data.chunks(CHUNK).enumerate() {
+            let part = zeroize::Zeroizing::new(part.to_vec());
+            import::import_part_unlocked(&client.hold(), &mut importing, index as u64, part)
+                .await
+                .unwrap();
+            // As deleting another file does.
+            client.collect_blobs().unwrap();
+        }
+        let imported = client.import_finish(importing, None).unwrap();
+        let out = dir.path(&format!("out-{name}"));
+        client.files_export(&imported.file.id, None, &out).unwrap();
+        assert_eq!(std::fs::read(&out).unwrap(), data);
+    }
+    assert!(client.import_jobs().unwrap().is_empty());
 }
 
 #[test]
@@ -1871,6 +1952,37 @@ async fn locking_stops_an_import_between_chunks_and_the_same_file_can_resume() {
         .await
         .unwrap();
     assert_eq!(std::fs::read(out).unwrap(), data);
+}
+
+#[tokio::test]
+async fn a_chunk_sealed_before_locking_is_known_when_the_import_goes_on() {
+    let dir = TempDir::new();
+    // Locked while the third chunk is sealed.
+    let h = FileSteps::new(unlocked(&dir.0, false, None), 6);
+    let mut data = pattern(3 * CHUNK, 7);
+    let source = write(&dir, "changed.bin", &data);
+    let stopped = import::file(&h, &source, ROOT, false, &mut no_progress).await;
+    assert_eq!(stopped.unwrap_err(), Error::Locked);
+    let sealed = {
+        let mut c = h.client.lock().unwrap();
+        c.keys = Some(c.workspace.unlock(&crate::testing::SECRET).unwrap());
+        c.root = Some(RootKeys_single());
+        c.import_jobs().unwrap()[0].chunks.clone()
+    };
+    assert_eq!(sealed.len(), 2);
+
+    // The second chunk differs now, so its key must not seal it again.
+    data[CHUNK + 5] ^= 1;
+    std::fs::write(&source, &data).unwrap();
+    let imported = import::file(&h, &source, ROOT, false, &mut no_progress)
+        .await
+        .unwrap();
+    assert!(!imported.resumed);
+    let version = {
+        let c = h.client.lock().unwrap();
+        c.version(&imported.file.id, &imported.version).unwrap()
+    };
+    assert!(version.chunks.iter().all(|c| !sealed.contains(c)));
 }
 
 #[tokio::test]

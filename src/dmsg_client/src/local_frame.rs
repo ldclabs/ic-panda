@@ -233,6 +233,8 @@ impl<T: FrameTransport> EncryptedChannel<T> {
 pub(crate) async fn listen_dual_stack(tag: &str) -> Result<TcpListener> {
     let dual_stack = || -> std::io::Result<TcpListener> {
         let socket = socket2::Socket::new(socket2::Domain::IPV6, socket2::Type::STREAM, None)?;
+        // Windows defaults to an IPv6-only socket; the IPv4 address shown to the
+        // other device must reach this port too.
         socket.set_only_v6(false)?;
         socket.set_nonblocking(true)?;
         socket.bind(&SocketAddr::new(Ipv6Addr::UNSPECIFIED.into(), 0).into())?;

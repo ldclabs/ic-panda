@@ -177,7 +177,6 @@ const OBJECT_CHUNK_REF: &[u8] = b"\0dmsg-obj-ref/1:";
 /// One workspace database.
 pub struct Store {
     conn: Mutex<Connection>,
-    rollbacks: std::sync::atomic::AtomicU64,
     mail_rollbacks: std::sync::atomic::AtomicU64,
     mail_tx: Mutex<Vec<bool>>,
 }
@@ -241,21 +240,13 @@ fn cbor<T: DeserializeOwned>(bytes: &[u8]) -> Result<T> {
 }
 
 /// The least key above every key starting with `prefix`, the end of its
-/// range when one exists in Unicode scalar order.
-fn prefix_end(prefix: &str) -> Option<String> {
+/// range; the prefixes are ASCII. Compare it on its own: behind an `OR`,
+/// SQLite walks the index to the end of the table instead of stopping here.
+fn prefix_end(prefix: &str) -> String {
     let mut end = prefix.to_string();
-    while let Some(last) = end.pop() {
-        let next = match u32::from(last) {
-            0xD7FF => Some('\u{E000}'),
-            0x10FFFF => None,
-            code => char::from_u32(code + 1),
-        };
-        if let Some(ch) = next {
-            end.push(ch);
-            return Some(end);
-        }
-    }
-    None
+    let last = end.pop().expect("a prefix");
+    end.push(char::from_u32(u32::from(last) + 1).expect("an ASCII prefix"));
+    end
 }
 
 /// `?, ?, …` for `n` values.
@@ -278,7 +269,6 @@ impl Store {
             .map_err(storage)?;
         Ok(Self {
             conn: Mutex::new(conn),
-            rollbacks: Default::default(),
             mail_rollbacks: Default::default(),
             mail_tx: Default::default(),
         })
@@ -328,7 +318,6 @@ impl Store {
         conn.execute_batch(SCHEMA).map_err(storage)?;
         Ok(Self {
             conn: Mutex::new(conn),
-            rollbacks: Default::default(),
             mail_rollbacks: Default::default(),
             mail_tx: Default::default(),
         })
@@ -399,21 +388,12 @@ impl Store {
             }
         } else {
             let _ = self.conn().execute_batch(rollback);
-            self.rollbacks
-                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             if touched_mail {
                 self.mail_rollbacks
                     .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             }
         }
         result
-    }
-
-    /// How often [`Self::atomic`] undid its writes. A projection kept beside
-    /// the store compares it to learn that it may hold undone changes.
-    #[cfg(test)]
-    pub(crate) fn rollbacks(&self) -> u64 {
-        self.rollbacks.load(std::sync::atomic::Ordering::Relaxed)
     }
 
     /// Mark the active transaction (if any) as having mutated cached mail rows.
@@ -428,7 +408,9 @@ impl Store {
         }
     }
 
-    /// How often an [`Self::atomic`] transaction that mutated cached mail rolled back.
+    /// How often [`Self::atomic`] undid writes to cached mail. The mail index
+    /// kept beside the store compares it to learn that it may hold undone
+    /// changes.
     pub(crate) fn mail_rollbacks(&self) -> u64 {
         self.mail_rollbacks
             .load(std::sync::atomic::Ordering::Relaxed)
@@ -870,9 +852,7 @@ impl Store {
     pub fn sealed_keys(&self, prefix: &str) -> Result<Vec<String>> {
         let conn = self.conn();
         let mut statement = conn
-            .prepare_cached(
-                "SELECT key FROM sealed WHERE key >= ?1 AND (?2 IS NULL OR key < ?2) ORDER BY key",
-            )
+            .prepare_cached("SELECT key FROM sealed WHERE key >= ?1 AND key < ?2 ORDER BY key")
             .map_err(storage)?;
         let rows = statement
             .query_map(params![prefix, prefix_end(prefix)], |r| r.get(0))
@@ -885,7 +865,7 @@ impl Store {
         let conn = self.conn();
         let mut query = conn
             .prepare_cached(
-                "SELECT key, octet_length(value) FROM sealed WHERE key >= ?1 AND (?2 IS NULL OR key < ?2) ORDER BY key",
+                "SELECT key, octet_length(value) FROM sealed WHERE key >= ?1 AND key < ?2 ORDER BY key",
             )
             .map_err(storage)?;
         query
@@ -903,7 +883,7 @@ impl Store {
         let conn = self.conn();
         let mut stmt = conn
             .prepare_cached(
-                "SELECT COUNT(*), COALESCE(SUM(octet_length(value)), 0) FROM sealed WHERE key >= ?1 AND (?2 IS NULL OR key < ?2)",
+                "SELECT COUNT(*), COALESCE(SUM(octet_length(value)), 0) FROM sealed WHERE key >= ?1 AND key < ?2",
             )
             .map_err(storage)?;
         stmt.query_row(params![prefix, prefix_end(prefix)], |r| {
@@ -924,15 +904,17 @@ impl Store {
         limit: usize,
     ) -> Result<Vec<(String, String)>> {
         let conn = self.conn();
+        // One lower bound, so that a first page starts at the prefix and not
+        // at the first record of the table.
         let mut statement = conn
             .prepare_cached(
-                "SELECT key, value FROM sealed WHERE key > ?1 AND key >= ?2 AND (?3 IS NULL OR key < ?3) \
+                "SELECT key, value FROM sealed WHERE key >= ?1 AND key <> ?2 AND key < ?3 \
                  ORDER BY key LIMIT ?4",
             )
             .map_err(storage)?;
         let rows = statement
             .query_map(
-                params![after, prefix, prefix_end(prefix), limit as i64],
+                params![after.max(prefix), after, prefix_end(prefix), limit as i64],
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .map_err(storage)?;
@@ -953,7 +935,7 @@ impl Store {
         let conn = self.conn();
         let mut statement = conn
             .prepare_cached(
-                "SELECT key, value FROM sealed WHERE key < ?1 AND key >= ?2 AND (?3 IS NULL OR key < ?3) \
+                "SELECT key, value FROM sealed WHERE key < ?1 AND key >= ?2 AND key < ?3 \
                  ORDER BY key DESC LIMIT ?4",
             )
             .map_err(storage)?;
@@ -999,7 +981,7 @@ impl Store {
     pub fn delete_sealed_prefix(&self, prefix: &str) -> Result<usize> {
         let conn = self.conn();
         let mut stmt = conn
-            .prepare_cached("DELETE FROM sealed WHERE key >= ?1 AND (?2 IS NULL OR key < ?2)")
+            .prepare_cached("DELETE FROM sealed WHERE key >= ?1 AND key < ?2")
             .map_err(storage)?;
         stmt.execute(params![prefix, prefix_end(prefix)])
             .map_err(storage)
@@ -1012,9 +994,7 @@ impl Store {
     pub fn delete_sealed_key_and_prefix(&self, key: &str, prefix: &str) -> Result<()> {
         let conn = self.conn();
         let mut stmt = conn
-            .prepare_cached(
-                "DELETE FROM sealed WHERE key = ?1 OR (key >= ?2 AND (?3 IS NULL OR key < ?3))",
-            )
+            .prepare_cached("DELETE FROM sealed WHERE key = ?1 OR (key >= ?2 AND key < ?3)")
             .map_err(storage)?;
         stmt.execute(params![key, prefix, prefix_end(prefix)])
             .map(|_| ())
@@ -1924,30 +1904,16 @@ impl Store {
             .map_err(storage)
     }
 
+    /// The bytes a chunk takes here, none when it is not stored.
     pub(crate) fn chunk_size(&self, digest: &str) -> Result<u64> {
         let conn = self.conn();
         let mut stmt = conn
-            .prepare_cached("SELECT bytes FROM chunks WHERE digest = ?1")
+            .prepare_cached("SELECT length(bytes) FROM chunks WHERE digest = ?1")
             .map_err(storage)?;
-        let Some(bytes): Option<Vec<u8>> = stmt
-            .query_row([digest], |r| r.get(0))
+        stmt.query_row([digest], |r| r.get::<_, i64>(0))
             .optional()
-            .map_err(storage)?
-        else {
-            return Ok(0);
-        };
-        if let Some(key_bytes) = bytes.strip_prefix(OBJECT_CHUNK_REF)
-            && let Ok(object_key) = std::str::from_utf8(key_bytes)
-            && let Some(frame_len) = conn
-                .prepare_cached("SELECT length(frame) FROM objects WHERE key = ?1")
-                .map_err(storage)?
-                .query_row([object_key], |r| r.get::<_, i64>(0))
-                .optional()
-                .map_err(storage)?
-        {
-            return Ok(crate::content::OBJECT_CONTAINER_PREFIX.len() as u64 + frame_len as u64);
-        }
-        Ok(bytes.len() as u64)
+            .map(|size| size.unwrap_or(0) as u64)
+            .map_err(storage)
     }
 
     /// The digests of every stored chunk.
@@ -1991,6 +1957,7 @@ impl Store {
         let mut statement = conn
             .prepare(&format!("PRAGMA incremental_vacuum({budget})"))
             .map_err(storage)?;
+        // Each step frees one page and returns a row: step to the end.
         let mut rows = statement.query([]).map_err(storage)?;
         while rows.next().map_err(storage)?.is_some() {}
         Ok(())

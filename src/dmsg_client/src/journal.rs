@@ -69,9 +69,9 @@ pub(crate) fn retry_singleton_early(
     Ok(true)
 }
 
-/// Prune LDK-sealed receipt records under `prefix` whose age exceeds `retain_ms`
-/// and that `can_prune` approves, isolating unreadable rows so expired damaged
-/// receipts do not accumulate forever.
+/// Prune LDK-sealed receipt records under `prefix` whose age exceeds
+/// `retain_ms`. Unreadable rows count as expired, so that damaged receipts do
+/// not accumulate forever.
 ///
 /// `inspect` returns `Ok(Some(created_at))` when the receipt is eligible for
 /// age-based deletion, or `Ok(None)` when the receipt must be retained (or was

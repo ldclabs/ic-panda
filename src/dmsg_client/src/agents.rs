@@ -511,15 +511,19 @@ impl Client {
         ))
     }
 
+    pub(crate) fn resident_mail_push_name(&self, agent_id: &str) -> Result<String> {
+        Ok(format!(
+            "{}:agent-mail-push:{agent_id}",
+            self.workspace.name()?
+        ))
+    }
+
     /// Delete every copy a resident Agent ID keeps in the credential store:
     /// its grants first, so a copy never allows more than the grants do,
     /// then its Mail subscription key, mail decryption keys and seed.
     pub(crate) fn forget_resident(&self, secure: &dyn SecureStorage, agent_id: &str) -> Result<()> {
         secure.delete(&self.resident_grants_name(agent_id)?)?;
-        #[cfg(feature = "desktop")]
-        self.mail_push_forget_resident(secure, agent_id)?;
-        #[cfg(not(feature = "desktop"))]
-        secure.delete(&format!("{}:mail-push:{agent_id}", self.workspace.name()?))?;
+        secure.delete(&self.resident_mail_push_name(agent_id)?)?;
         secure.delete(&self.resident_mail_name(agent_id)?)?;
         secure.delete(&self.resident_name(agent_id)?)
     }

@@ -3121,7 +3121,7 @@ pub(super) async fn load_body<H: Hold>(h: &Unlocked<'_, H>, email_id: &str) -> R
         };
         let chunks = match (&inline, cached.upload_id.as_deref()) {
             (None, Some(upload_id)) => match download_email_chunks(h, upload_id).await {
-                Err(error) if generation.1.is_some() && matches!(error, Error::Unavailable(_)) => {
+                Err(error) if generation.1 && matches!(error, Error::Unavailable(_)) => {
                     return Err(Error::InvalidInput("EMAIL_BODY_EVICTED".into()));
                 }
                 result => result?,
@@ -3200,7 +3200,7 @@ pub(super) async fn load_body<H: Hold>(h: &Unlocked<'_, H>, email_id: &str) -> R
                 Ok(trust) => Some(trust),
                 Err(error)
                     if cached.summary.signature_verified
-                        && generation.1.is_some()
+                        && generation.1
                         && matches!(error, Error::Unavailable(_)) =>
                 {
                     return Err(Error::InvalidInput("EMAIL_BODY_EVICTED".into()));
@@ -3222,13 +3222,13 @@ pub(super) async fn load_body<H: Hold>(h: &Unlocked<'_, H>, email_id: &str) -> R
                     && latest.inline_ciphertext == cached.inline_ciphertext,
                 Error::VersionConflict,
             )?;
-            if latest.body_cached && current.1.is_none() && !c.partial_body(&latest)? {
+            if latest.body_cached && !current.1 && !c.partial_body(&latest)? {
                 return Ok(());
             }
             ensure(generation == current, Error::VersionConflict)?;
             let mut cached = latest;
             // The headers of an unopened message come from another device's index.
-            let indexed = current.1.is_some()
+            let indexed = current.1
                 || !cached.summary.subject.is_empty()
                 || !cached.summary.snippet.is_empty();
             let body = if smtp {

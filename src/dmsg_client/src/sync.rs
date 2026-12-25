@@ -636,7 +636,6 @@ impl Client {
         // Keep even expired uploads: clearing a cache must never decide that
         // a user's pending send or root rotation may be discarded.
         let mut keep = self.held_chunks(0)?;
-        keep.extend(self.email_attachment_chunks()?);
         let mut add = |plan: &UploadPlan| {
             keep.extend(plan.chunks.iter().map(|c| c.digest.clone()));
             keep.insert(plan.manifest_digest.clone());

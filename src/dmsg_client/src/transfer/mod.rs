@@ -116,6 +116,7 @@ pub const PREFIXES: &[(&str, Class)] = &[
     // from the account), share links and backup jobs of this device.
     ("lib-open:", Class::Stays),
     ("lib-import:", Class::Stays),
+    ("lib-import-chunk:", Class::Stays),
     ("lib-cloud:", Class::Stays),
     ("lib-fetch:", Class::Stays),
     ("lib-link:", Class::Stays),

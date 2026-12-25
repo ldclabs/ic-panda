@@ -399,20 +399,23 @@ pub fn open_manifest(root: &Key, account: &str, plan: &UploadPlan, bytes: &[u8])
 
 /// Record kind of one part of a kept legacy archive.
 pub const MIGRATION_PART: &str = "migration_part";
-const MIGRATION_PART_FORMAT: &str = "dmsg-legacy-part/1";
+pub(crate) const MIGRATION_PART_FORMAT: &str = "dmsg-legacy-part/1";
 
+/// One part of a kept legacy archive; the file carries its bytes. It is known
+/// without the `desktop` feature too: every client syncs the parts.
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct MigrationPartEnvelope {
-    format: String,
-    archive: String,
-    index: u64,
-    file: FileManifest,
+pub(crate) struct MigrationPart {
+    pub(crate) format: String,
+    /// The archive's digest.
+    pub(crate) archive: String,
+    pub(crate) index: u64,
+    pub(crate) file: FileManifest,
 }
 
-/// Extract the [`FileManifest`] carried inside a `migration_part` content record.
+/// The file a `migration_part` record carries.
 pub(crate) fn migration_part_file(payload: &[u8]) -> Result<FileManifest> {
-    let part: MigrationPartEnvelope = decode(payload, MAX_OBJECT)?;
+    let part: MigrationPart = decode(payload, MAX_OBJECT)?;
     ensure(part.format == MIGRATION_PART_FORMAT, Error::IntegrityFailed)?;
     Ok(part.file)
 }
