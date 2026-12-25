@@ -58,18 +58,17 @@ import net.dmsg.android.core.*
             }
         }
     }
-    if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text(str(R.string.text_register_this_hardware_cosigner_5256a5f)) }, text = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SelectionContainer {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(wallet, style = MaterialTheme.typography.bodySmall.code())
-                    Text(existing?.publicKey.orEmpty(), style = MaterialTheme.typography.bodySmall.code())
-                }
-            }
-            Text(label)
-            Text(str(R.string.text_this_creates_a_proposal_it_does_not_replace_the_wallet_s_approval_b19b5c7))
-        }
-    }, confirmButton = { TextButton(onClick = { confirm = false; client.wallets.registerKey(wallet.trim(), label) }) { Text(str(R.string.text_create_proposal_4946bd1)) } }, dismissButton = { TextButton(onClick = { confirm = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    if (confirm) ConfirmDialog(
+        title = str(R.string.text_register_this_hardware_cosigner_5256a5f),
+        confirmLabel = str(R.string.text_create_proposal_4946bd1),
+        onDismiss = { confirm = false },
+        onConfirm = { confirm = false; client.wallets.registerKey(wallet.trim(), label) },
+    ) {
+        LabeledCode(value = wallet)
+        LabeledCode(value = existing?.publicKey.orEmpty())
+        Text(label)
+        Text(str(R.string.text_this_creates_a_proposal_it_does_not_replace_the_wallet_s_approval_b19b5c7))
+    }
 }
 
 @Composable fun WalletDeviceKeysScreen(client: ClientController, wallet: String) {
@@ -178,13 +177,26 @@ import net.dmsg.android.core.*
             }
         }
     }
-    action?.let { chosen -> AlertDialog(onDismissRequest = { action = null }, title = { Text(when (chosen) { "remove" -> str(R.string.text_remove_this_protector_f0ae2bc); "replace" -> str(R.string.text_propose_this_key_replacement_3b412eb); else -> str(R.string.text_update_this_device_s_wallet_keys_c4057fe) }) }, text = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SelectionContainer { Text(wallet, style = MaterialTheme.typography.bodySmall.code()) }
+    action?.let { chosen ->
+        ConfirmDialog(
+            title = when (chosen) {
+                "remove" -> str(R.string.text_remove_this_protector_f0ae2bc)
+                "replace" -> str(R.string.text_propose_this_key_replacement_3b412eb)
+                else -> str(R.string.text_update_this_device_s_wallet_keys_c4057fe)
+            },
+            confirmLabel = str(R.string.text_confirm_563fd5a),
+            onDismiss = { action = null },
+            onConfirm = {
+                action = null
+                if (chosen == "replace") replacing?.let { client.wallets.replaceKey(wallet, it, label) }
+                else client.wallets.nativeKey(wallet, chosen, biometry, protector)
+            },
+        ) {
+            LabeledCode(value = wallet)
             if (chosen == "replace") Text("#" + replacing + " → " + label)
             Text(str(R.string.text_hardware_keys_are_not_copied_between_devices_keep_a_working_way_t_d542f2c))
         }
-    }, confirmButton = { TextButton(onClick = { action = null; if (chosen == "replace") replacing?.let { client.wallets.replaceKey(wallet, it, label) } else client.wallets.nativeKey(wallet, chosen, biometry, protector) }) { Text(str(R.string.text_confirm_563fd5a)) } }, dismissButton = { TextButton(onClick = { action = null }) { Text(str(R.string.text_cancel_998b9c4)) } }) }
+    }
 }
 
 @Composable fun WalletNativeMoveScreen(client: ClientController, wallet: String, from: UInt) {
@@ -254,18 +266,17 @@ import net.dmsg.android.core.*
             }
         }
     }
-    if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text(str(R.string.text_continue_the_reviewed_move_428f83b)) }, text = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(walletMoveStep(value?.next.orEmpty()), style = MaterialTheme.typography.titleSmall)
-            SelectionContainer {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(value?.source.orEmpty(), style = MaterialTheme.typography.bodySmall.code())
-                    Text(value?.destination.orEmpty(), style = MaterialTheme.typography.bodySmall.code())
-                }
-            }
-            Text(str(R.string.text_each_transfer_still_needs_its_own_approvals_and_execution_70c66b9))
-        }
-    }, confirmButton = { TextButton(onClick = { confirm = false; client.wallets.moveNext(wallet, from, l2) }) { Text(str(R.string.text_continue_fd19155)) } }, dismissButton = { TextButton(onClick = { confirm = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    if (confirm) ConfirmDialog(
+        title = str(R.string.text_continue_the_reviewed_move_428f83b),
+        confirmLabel = str(R.string.text_continue_fd19155),
+        onDismiss = { confirm = false },
+        onConfirm = { confirm = false; client.wallets.moveNext(wallet, from, l2) },
+    ) {
+        Text(walletMoveStep(value?.next.orEmpty()), style = MaterialTheme.typography.titleSmall)
+        LabeledCode(value = value?.source.orEmpty())
+        LabeledCode(value = value?.destination.orEmpty())
+        Text(str(R.string.text_each_transfer_still_needs_its_own_approvals_and_execution_70c66b9))
+    }
 }
 
 private fun walletMoveStep(step: String) = when (step) {

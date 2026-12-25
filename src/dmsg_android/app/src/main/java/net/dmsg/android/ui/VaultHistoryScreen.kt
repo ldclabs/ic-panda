@@ -83,15 +83,16 @@ import net.dmsg.android.core.*
     naming?.let { row ->
         var name by remember(row.device) { mutableStateOf(row.alias.orEmpty()) }
         val trimmed = name.trim()
-        AlertDialog(onDismissRequest = { naming = null }, title = { Text(str(R.string.text_local_label_c31fe59)) }, text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SelectionContainer { Text(row.device, style = MaterialTheme.typography.bodySmall.code(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                OutlinedTextField(name, { name = it }, label = { Text(str(R.string.text_local_label_c31fe59)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            }
-        }, confirmButton = {
-            TextButton(enabled = trimmed != row.alias.orEmpty() && trimmed.codePointCount(0, trimmed.length) <= 80 && trimmed.none(Char::isISOControl) && !state.working("vault:history:alias"),
-                onClick = { client.vaultHistory.deviceAlias(id, row.device, trimmed) { naming = null } }) { Text(str(R.string.text_save_ec8e6d5)) }
-        }, dismissButton = { TextButton(onClick = { naming = null }) { Text(str(R.string.text_cancel_998b9c4)) } })
+        ConfirmDialog(
+            title = str(R.string.text_local_label_c31fe59),
+            confirmLabel = str(R.string.text_save_ec8e6d5),
+            confirmEnabled = trimmed != row.alias.orEmpty() && trimmed.codePointCount(0, trimmed.length) <= 80 && trimmed.none(Char::isISOControl) && !state.working("vault:history:alias"),
+            onDismiss = { naming = null },
+            onConfirm = { client.vaultHistory.deviceAlias(id, row.device, trimmed) { naming = null } },
+        ) {
+            LabeledCode(value = row.device, muted = true)
+            OutlinedTextField(name, { name = it }, label = { Text(str(R.string.text_local_label_c31fe59)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        }
     }
     restoring?.let { (revision, head) -> ConfirmDialog(
         title = str(R.string.text_restore_as_a_new_current_version_4bad49d),

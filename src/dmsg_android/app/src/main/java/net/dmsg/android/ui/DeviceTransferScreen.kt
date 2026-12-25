@@ -70,11 +70,11 @@ import net.dmsg.android.core.*
                         color = MaterialTheme.colorScheme.primary,
                     )
                     if (transfer.role == "receive") {
-                        TransferIdentity(str(R.string.text_session_code_78cc2a3), transfer.session)
+                        LabeledCode(str(R.string.text_session_code_78cc2a3), transfer.session)
                         CopyButton(str(R.string.text_copy_session_code_9c60941), outlined = true, key = transfer.session) { client.clipboard.copy(transfer.session) }
-                        TransferIdentity(str(R.string.text_receiving_device_id_2b4bb35), transfer.to)
-                        if (transfer.running) transfer.addresses.forEach { address -> TransferIdentity(str(R.string.text_address_d082ce5), address) }
-                    } else TransferIdentity(str(R.string.text_receiving_device_id_2b4bb35), transfer.to)
+                        LabeledCode(str(R.string.text_receiving_device_id_2b4bb35), transfer.to)
+                        if (transfer.running) transfer.addresses.forEach { address -> LabeledCode(str(R.string.text_address_d082ce5), address) }
+                    } else LabeledCode(str(R.string.text_receiving_device_id_2b4bb35), transfer.to)
                     if (transfer.state == "running") {
                         Progress(if (transfer.report.total == 0uL) 0f else (transfer.report.bytes.toDouble() / transfer.report.total.toDouble()).toFloat().coerceIn(0f, 1f))
                         Text(fileSize(transfer.report.bytes) + " / " + fileSize(transfer.report.total), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -129,12 +129,5 @@ import net.dmsg.android.core.*
                 Text(str(R.string.text_review_sending_a1b3596))
             }
         }
-    }
-}
-
-@Composable internal fun TransferIdentity(label: String, value: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        SelectionContainer { Text(value, style = MaterialTheme.typography.bodySmall.code()) }
     }
 }

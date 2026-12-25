@@ -105,18 +105,26 @@ import net.dmsg.core.WalletChange
         }
     }
     confirming?.let { action ->
-        AlertDialog(onDismissRequest = { confirming = null }, title = { Text(when (action) { "cancel" -> str(R.string.text_cancel_this_proposal_d1921f1); "broadcast" -> str(R.string.text_broadcast_the_original_transaction_3a87306); else -> str(R.string.text_execute_this_approved_proposal_e012aa8) }) }, text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SelectionContainer {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(wallet, style = MaterialTheme.typography.bodySmall.code())
-                        Text("#" + id, style = MaterialTheme.typography.bodySmall.code())
-                        current?.let { Text(it.digest, style = MaterialTheme.typography.bodySmall.code()) }
-                    }
-                }
-                Text(str(R.string.text_the_wallet_rechecks_the_current_policy_and_approvals_any_hardware_e74deef))
-            }
-        }, confirmButton = { TextButton(onClick = { confirming = null; if (action == "cosigned") current?.let { client.wallets.executeCosigned(wallet, id, it.plans) } else client.wallets.run(wallet, id, action) }) { Text(str(R.string.text_confirm_563fd5a)) } }, dismissButton = { TextButton(onClick = { confirming = null }) { Text(str(R.string.text_back_5db5cac)) } })
+        ConfirmDialog(
+            title = when (action) {
+                "cancel" -> str(R.string.text_cancel_this_proposal_d1921f1)
+                "broadcast" -> str(R.string.text_broadcast_the_original_transaction_3a87306)
+                else -> str(R.string.text_execute_this_approved_proposal_e012aa8)
+            },
+            confirmLabel = str(R.string.text_confirm_563fd5a),
+            dismissLabel = str(R.string.text_back_5db5cac),
+            onDismiss = { confirming = null },
+            onConfirm = {
+                confirming = null
+                if (action == "cosigned") current?.let { client.wallets.executeCosigned(wallet, id, it.plans) }
+                else client.wallets.run(wallet, id, action)
+            },
+        ) {
+            LabeledCode(value = wallet)
+            LabeledCode(value = "#" + id)
+            current?.let { LabeledCode(value = it.digest) }
+            Text(str(R.string.text_the_wallet_rechecks_the_current_policy_and_approvals_any_hardware_e74deef))
+        }
     }
 }
 
@@ -229,8 +237,21 @@ import net.dmsg.core.WalletChange
             }
         }
     }
-    confirming?.let { change -> AlertDialog(onDismissRequest = { confirming = null }, title = { Text(str(R.string.text_create_this_wallet_proposal_08ed869)) }, text = { WalletChangeReview(change) }, confirmButton = { TextButton(onClick = { confirming = null; client.wallets.change(wallet, change) }) { Text(str(R.string.text_create_proposal_4946bd1)) } }, dismissButton = { TextButton(onClick = { confirming = null }) { Text(str(R.string.text_cancel_998b9c4)) } }) }
-    if (freezing) AlertDialog(onDismissRequest = { freezing = false }, title = { Text(str(R.string.text_freeze_this_wallet_887f613)) }, text = { SelectionContainer { Text(wallet, style = MaterialTheme.typography.bodySmall.code()) } }, confirmButton = { TextButton(onClick = { freezing = false; client.wallets.freeze(wallet) }) { Text(str(R.string.text_freeze_wallet_b3bf77c), color = MaterialTheme.colorScheme.error) } }, dismissButton = { TextButton(onClick = { freezing = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    confirming?.let { change ->
+        ConfirmDialog(
+            title = str(R.string.text_create_this_wallet_proposal_08ed869),
+            confirmLabel = str(R.string.text_create_proposal_4946bd1),
+            onDismiss = { confirming = null },
+            onConfirm = { confirming = null; client.wallets.change(wallet, change) },
+        ) { WalletChangeReview(change) }
+    }
+    if (freezing) ConfirmDialog(
+        title = str(R.string.text_freeze_this_wallet_887f613),
+        confirmLabel = str(R.string.text_freeze_wallet_b3bf77c),
+        destructive = true,
+        onDismiss = { freezing = false },
+        onConfirm = { freezing = false; client.wallets.freeze(wallet) },
+    ) { LabeledCode(value = wallet) }
 }
 
 @Composable internal fun WalletSubmissionStatus(client: ClientController, key: String, wallet: String) {

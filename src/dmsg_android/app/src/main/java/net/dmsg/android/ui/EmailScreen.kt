@@ -707,47 +707,23 @@ fun EmailScreen(
         }
     }
 
-    if (confirmBatchDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmBatchDelete = false },
-            title = { Text(str(R.string.email_batch_delete_confirm_title, selection.size)) },
-            text = { Text(str(R.string.email_batch_delete_confirm_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmBatchDelete = false
-                    runBatchScreener("delete")
-                }) {
-                    Text(str(R.string.contacts_delete), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmBatchDelete = false }) {
-                    Text(str(R.string.text_cancel_998b9c4))
-                }
-            },
-        )
-    }
+    if (confirmBatchDelete) ConfirmDialog(
+        title = str(R.string.email_batch_delete_confirm_title, selection.size),
+        text = str(R.string.email_batch_delete_confirm_body),
+        confirmLabel = str(R.string.contacts_delete),
+        destructive = true,
+        onDismiss = { confirmBatchDelete = false },
+        onConfirm = { confirmBatchDelete = false; runBatchScreener("delete") },
+    )
 
-    if (confirmEmptyTrash) {
-        AlertDialog(
-            onDismissRequest = { confirmEmptyTrash = false },
-            title = { Text(str(R.string.email_empty_trash_confirm_title)) },
-            text = { Text(str(R.string.email_empty_trash_confirm_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmEmptyTrash = false
-                    client.email.emptyTrash()
-                }) {
-                    Text(str(R.string.email_empty_trash), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmEmptyTrash = false }) {
-                    Text(str(R.string.text_cancel_998b9c4))
-                }
-            },
-        )
-    }
+    if (confirmEmptyTrash) ConfirmDialog(
+        title = str(R.string.email_empty_trash_confirm_title),
+        text = str(R.string.email_empty_trash_confirm_body),
+        confirmLabel = str(R.string.email_empty_trash),
+        destructive = true,
+        onDismiss = { confirmEmptyTrash = false },
+        onConfirm = { confirmEmptyTrash = false; client.email.emptyTrash() },
+    )
 }
 
 private fun filingLabel(item: EmailSummary, restore: Boolean): Int = when {
@@ -1126,45 +1102,26 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
         if (threaded) ThreadRows(members.subList(position + 1, members.size), showAll, expand, select)
     }
 
-    if (confirmBccReplyAll && detail != null) {
-        AlertDialog(
-            onDismissRequest = { confirmBccReplyAll = false },
-            title = { Text(str(R.string.email_bcc_reply_all_confirm_title)) },
-            text = { Text(str(R.string.email_bcc_reply_all_confirm_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmBccReplyAll = false
-                    openReplyAll(detail)
-                }) {
-                    Text(str(R.string.email_reply_all), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmBccReplyAll = false }) {
-                    Text(str(R.string.text_cancel_998b9c4))
-                }
-            },
-        )
-    }
+    if (confirmBccReplyAll && detail != null) ConfirmDialog(
+        title = str(R.string.email_bcc_reply_all_confirm_title),
+        text = str(R.string.email_bcc_reply_all_confirm_body),
+        confirmLabel = str(R.string.email_reply_all),
+        destructive = true,
+        onDismiss = { confirmBccReplyAll = false },
+        onConfirm = { confirmBccReplyAll = false; openReplyAll(detail) },
+    )
 
     confirmForgetPqmailKey?.let { addr ->
-        AlertDialog(
-            onDismissRequest = { confirmForgetPqmailKey = null },
-            title = { Text(str(R.string.email_pqmail_forget_key_confirm_title)) },
-            text = { Text(str(R.string.email_pqmail_forget_key_confirm_body, addr)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmForgetPqmailKey = null
-                    client.email.forgetPqmailPin(addr) {
-                        client.noticeText(str(R.string.email_pqmail_forget_key_done))
-                    }
-                }) {
-                    Text(str(R.string.email_pqmail_forget_key), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmForgetPqmailKey = null }) {
-                    Text(str(R.string.text_cancel_998b9c4))
+        ConfirmDialog(
+            title = str(R.string.email_pqmail_forget_key_confirm_title),
+            text = str(R.string.email_pqmail_forget_key_confirm_body, addr),
+            confirmLabel = str(R.string.email_pqmail_forget_key),
+            destructive = true,
+            onDismiss = { confirmForgetPqmailKey = null },
+            onConfirm = {
+                confirmForgetPqmailKey = null
+                client.email.forgetPqmailPin(addr) {
+                    client.noticeText(str(R.string.email_pqmail_forget_key_done))
                 }
             },
         )
@@ -1172,13 +1129,16 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
 
     confirmDecision?.let { decision ->
         val label = when (decision) { "allow" -> R.string.mail_allow_future; "block" -> R.string.email_screener_block; else -> R.string.mail_delete_one }
-        AlertDialog(onDismissRequest = { confirmDecision = null }, title = { Text(str(label)) },
-            text = { Text(detail?.summary?.authorMailbox ?: detail?.summary?.from.orEmpty()) },
-            confirmButton = { TextButton(onClick = {
+        ConfirmDialog(
+            title = str(label),
+            text = detail?.summary?.authorMailbox ?: detail?.summary?.from.orEmpty(),
+            confirmLabel = str(if (decision == "delete") R.string.contacts_delete else label),
+            onDismiss = { confirmDecision = null },
+            onConfirm = {
                 confirmDecision = null
                 client.email.decideScreener(emailId, decision, allowSender = decision == "allow") { leaveMessage() }
-            }) { Text(str(if (decision == "delete") R.string.contacts_delete else label)) } },
-            dismissButton = { TextButton(onClick = { confirmDecision = null }) { Text(str(R.string.text_cancel_998b9c4)) } })
+            },
+        )
     }
 }
 

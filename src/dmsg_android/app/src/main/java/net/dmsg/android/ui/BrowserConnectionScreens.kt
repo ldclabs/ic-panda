@@ -110,23 +110,28 @@ import net.dmsg.android.core.*
         if (pairings is ReadState.Empty) item { EmptyState(str(R.string.text_no_connected_browsers_9df2681), glyph = R.drawable.glyph_browser) }
     }
     grant?.let { choice ->
-        AlertDialog(onDismissRequest = { grant = null }, title = { Text(str(R.string.text_connect_this_browser_8b0cd9a)) }, text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(choice.second.label, style = MaterialTheme.typography.titleSmall)
-                SelectionContainer { Text(choice.second.id, style = MaterialTheme.typography.bodySmall.code()) }
-                Text(str(R.string.text_confirm_this_candidate_in_the_browser_you_opened_its_label_is_not_26fee81))
-            }
-        }, confirmButton = { TextButton(onClick = { grant = null; client.browserConnections.grant(choice.first, choice.second) }) { Text(str(R.string.text_connect_b3b35de)) } }, dismissButton = { TextButton(onClick = { grant = null }) { Text(str(R.string.text_cancel_998b9c4)) } })
+        ConfirmDialog(
+            title = str(R.string.text_connect_this_browser_8b0cd9a),
+            confirmLabel = str(R.string.text_connect_b3b35de),
+            onDismiss = { grant = null },
+            onConfirm = { grant = null; client.browserConnections.grant(choice.first, choice.second) },
+        ) {
+            Text(choice.second.label, style = MaterialTheme.typography.titleSmall)
+            LabeledCode(value = choice.second.id)
+            Text(str(R.string.text_confirm_this_candidate_in_the_browser_you_opened_its_label_is_not_26fee81))
+        }
     }
     revoke?.let { pairing ->
-        AlertDialog(onDismissRequest = { revoke = null }, title = { Text(str(R.string.text_revoke_this_browser_04ff224)) }, text = {
-            SelectionContainer {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(pairing.label.orEmpty(), style = MaterialTheme.typography.titleSmall)
-                    Text(pairing.id, style = MaterialTheme.typography.bodySmall.code())
-                }
-            }
-        }, confirmButton = { TextButton(onClick = { revoke = null; client.browserConnections.revoke(pairing) }) { Text(str(R.string.text_revoke_411a6c9), color = MaterialTheme.colorScheme.error) } }, dismissButton = { TextButton(onClick = { revoke = null }) { Text(str(R.string.text_cancel_998b9c4)) } })
+        ConfirmDialog(
+            title = str(R.string.text_revoke_this_browser_04ff224),
+            confirmLabel = str(R.string.text_revoke_411a6c9),
+            destructive = true,
+            onDismiss = { revoke = null },
+            onConfirm = { revoke = null; client.browserConnections.revoke(pairing) },
+        ) {
+            Text(pairing.label.orEmpty(), style = MaterialTheme.typography.titleSmall)
+            LabeledCode(value = pairing.id)
+        }
     }
 }
 

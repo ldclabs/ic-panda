@@ -111,30 +111,37 @@ import net.dmsg.android.core.*
             }
         }
     }
-    if (attaching && form != null) AlertDialog(onDismissRequest = { attaching = false }, title = { Text(str(R.string.text_choose_a_screenshot_bf4fbfd)) }, text = {
-        Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            ReadFeedback(library, { client.library.browse("root", search = "", discarded = false) })
-            library.valueOrNull()?.files.orEmpty().filter { it.local && it.size <= 10uL * 1024u * 1024u && it.mime in setOf("image/png", "image/jpeg", "image/webp", "image/gif") && it.id !in form.files }.forEach { file ->
-                ListItem(
-                    headlineContent = { Text(file.name) },
-                    supportingContent = { Text(fileSize(file.size)) },
-                    leadingContent = { Icon(Icons.Outlined.Image, null) },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    modifier = Modifier.clickable { client.feedback.update(form.copy(files = form.files + file.id)); attaching = false },
-                )
-            }
-            Text(str(R.string.text_select_up_to_three_imported_images_at_most_10_mib_each_links_are_b2adcf5),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (attaching && form != null) LibraryFilePickerDialog(
+        client = client,
+        title = str(R.string.text_choose_a_screenshot_bf4fbfd),
+        close = { attaching = false },
+        footerText = str(R.string.text_select_up_to_three_imported_images_at_most_10_mib_each_links_are_b2adcf5),
+        fileFilter = { it.local && it.size <= 10uL * 1024u * 1024u && it.mime in setOf("image/png", "image/jpeg", "image/webp", "image/gif") && it.id !in form.files },
+    ) { file ->
+        ListRow(file.name, supporting = fileSize(file.size), icon = Icons.Outlined.Image) {
+            client.feedback.update(form.copy(files = form.files + file.id))
+            attaching = false
         }
-    }, confirmButton = { TextButton(onClick = { attaching = false }) { Text(str(R.string.text_close_6cf4a77)) } })
-    if (confirming && form != null) AlertDialog(onDismissRequest = { confirming = false }, title = { Text(str(R.string.text_send_this_report_589df5d)) }, text = {
-        Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(form.text); Text(form.context, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            LabelValue(str(R.string.text_recipient_cc4bc59).trimEnd(' ', '·', ':'), "dbrt466u97gecq800000", code = true)
-            if (form.files.isNotEmpty()) Notice(str(R.string.text_the_recipient_will_receive_private_links_to_the_selected_screensh_4d5142e))
-        }
-    }, confirmButton = { TextButton(onClick = { confirming = false; client.feedback.send() }) { Text(str(R.string.text_send_06acd73)) } }, dismissButton = { TextButton(onClick = { confirming = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
-    if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text(str(R.string.text_clear_the_current_report_fb452fb)) }, text = { Text(str(R.string.text_already_delivered_copies_cannot_be_recalled_086aeef)) }, confirmButton = { TextButton(onClick = { discard = false; client.feedback.discard() }) { Text(str(R.string.text_continue_fd19155)) } }, dismissButton = { TextButton(onClick = { discard = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    }
+    if (confirming && form != null) ConfirmDialog(
+        title = str(R.string.text_send_this_report_589df5d),
+        confirmLabel = str(R.string.text_send_06acd73),
+        scrollable = true,
+        onDismiss = { confirming = false },
+        onConfirm = { confirming = false; client.feedback.send() },
+    ) {
+        Text(form.text)
+        Text(form.context, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LabelValue(str(R.string.text_recipient_cc4bc59).trimEnd(' ', '·', ':'), "dbrt466u97gecq800000", code = true)
+        if (form.files.isNotEmpty()) Notice(str(R.string.text_the_recipient_will_receive_private_links_to_the_selected_screensh_4d5142e))
+    }
+    if (discard) ConfirmDialog(
+        title = str(R.string.text_clear_the_current_report_fb452fb),
+        text = str(R.string.text_already_delivered_copies_cannot_be_recalled_086aeef),
+        confirmLabel = str(R.string.text_continue_fd19155),
+        onDismiss = { discard = false },
+        onConfirm = { discard = false; client.feedback.discard() },
+    )
 }
 
 private fun feedbackSendError(code: String): String = when (code) {

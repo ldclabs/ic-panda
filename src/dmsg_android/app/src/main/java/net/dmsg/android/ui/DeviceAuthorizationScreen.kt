@@ -21,7 +21,7 @@ import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import net.dmsg.android.core.*
-import java.security.MessageDigest
+import net.dmsg.android.platform.SidecarCrypto
 
 @Composable fun JoinAccountScreen(client: ClientController) {
     val state by client.state.collectAsStateWithLifecycle()
@@ -105,7 +105,7 @@ import java.security.MessageDigest
             token?.let { encoded ->
                 QrCode(encoded)
                 DetailCard {
-                    TransferIdentity(str(R.string.text_device_id_b31993b), state.session?.deviceId.orEmpty())
+                    LabeledCode(str(R.string.text_device_id_b31993b), state.session?.deviceId.orEmpty())
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CopyButton(str(R.string.text_copy_device_request_7bde6dd), key = encoded) { client.clipboard.copy(encoded) }
                         TextButton(onClick = ::request, enabled = !state.working("access:pair-request")) {
@@ -141,24 +141,12 @@ import java.security.MessageDigest
     }
 }
 
-@Composable private fun DeviceFingerprint(value: String) {
-    SelectionContainer {
-        Text(value.chunked(4).joinToString(" "), style = MaterialTheme.typography.bodySmall.code())
-    }
-}
-
 @Composable internal fun DeviceRequestCode(client: ClientController, token: String, device: String?, key: String? = null) {
     val context = LocalContext.current
     QrCode(token)
     DetailCard {
-        if (device != null) {
-            Text(str(R.string.text_device_id_b31993b), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            DeviceFingerprint(device)
-        }
-        if (key != null) {
-            Text(str(R.string.pair_key_fingerprint), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            DeviceFingerprint(key)
-        }
+        if (device != null) LabeledCode(str(R.string.text_device_id_b31993b), device, chunked = true)
+        if (key != null) LabeledCode(str(R.string.pair_key_fingerprint), key, chunked = true)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = { context.sharePlainText(client, token) }) { Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.pair_share_request)) }
             CopyButton(str(R.string.text_copy_request_b707c92), key = token) { client.clipboard.copy(token) }
@@ -167,7 +155,7 @@ import java.security.MessageDigest
 }
 
 private fun pairingReceipt(token: String): String =
-    "pair:" + MessageDigest.getInstance("SHA-256").digest(token.trim().toByteArray()).joinToString("") { "%02x".format(it) }
+    "pair:" + SidecarCrypto.sha256Hex(token.trim().toByteArray())
 
 @Composable fun PairApprovalScreen(client: ClientController, enrollmentOnly: Boolean = false) {
     val state by client.state.collectAsStateWithLifecycle()
@@ -238,7 +226,7 @@ private fun pairingReceipt(token: String): String =
                             Notice(str(R.string.pair_no_approver))
                             Section { ListRow(str(R.string.text_account_recovery_04aaf7e), glyph = R.drawable.glyph_recovery) { client.navigation.open("recovery") } }
                         } else DetailCard {
-                            devices.forEach { id -> DeviceFingerprint(id) }
+                            devices.forEach { id -> LabeledCode(value = id, chunked = true) }
                         }
                     }
                     if (enrollment == null && inspected.requiredFlag("can_enroll")) {
@@ -279,5 +267,11 @@ private fun pairingReceipt(token: String): String =
             }
         }
     }
-    if (confirming) AlertDialog(onDismissRequest = { confirming = false }, title = { Text(str(R.string.text_keep_this_copy_and_continue_4a04eef)) }, text = { Text(str(R.string.text_the_copied_workspace_stays_on_this_device_for_later_import_or_rev_2d360d1)) }, confirmButton = { TextButton(onClick = { confirming = false; client.perform({ it.setAsideMoved() }, transition = true) { client.showAccess(AccessPage.WELCOME) } }) { Text(str(R.string.text_continue_fd19155)) } }, dismissButton = { TextButton(onClick = { confirming = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    if (confirming) ConfirmDialog(
+        title = str(R.string.text_keep_this_copy_and_continue_4a04eef),
+        text = str(R.string.text_the_copied_workspace_stays_on_this_device_for_later_import_or_rev_2d360d1),
+        confirmLabel = str(R.string.text_continue_fd19155),
+        onDismiss = { confirming = false },
+        onConfirm = { confirming = false; client.perform({ it.setAsideMoved() }, transition = true) { client.showAccess(AccessPage.WELCOME) } },
+    )
 }

@@ -92,10 +92,13 @@ import net.dmsg.android.core.*
             SecretDependencyRows(value.index)
         }
     }
-    if (confirming && reference != null) AlertDialog(onDismissRequest = { confirming = false }, title = { Text(str(R.string.text_start_a_rotation_checklist_1941735)) },
-        text = { Text(str(R.string.text_this_tracks_your_work_on_this_device_you_create_test_and_revoke_c_4c60133)) },
-        confirmButton = { TextButton(onClick = { confirming = false; client.secretTools.createRotation(reference) }) { Text(str(R.string.text_start_checklist_a7a9f7e)) } },
-        dismissButton = { TextButton(onClick = { confirming = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    if (confirming && reference != null) ConfirmDialog(
+        title = str(R.string.text_start_a_rotation_checklist_1941735),
+        text = str(R.string.text_this_tracks_your_work_on_this_device_you_create_test_and_revoke_c_4c60133),
+        confirmLabel = str(R.string.text_start_checklist_a7a9f7e),
+        onDismiss = { confirming = false },
+        onConfirm = { confirming = false; client.secretTools.createRotation(reference) },
+    )
 }
 
 @Composable private fun SecretDependencyRows(index: SecretDependencyIndex) {
@@ -183,10 +186,15 @@ import net.dmsg.android.core.*
             }
         }
     }
-    dismiss?.let { finding -> AlertDialog(onDismissRequest = { dismiss = null }, title = { Text(str(R.string.text_dismiss_this_observation_7571b06)) },
-        text = { Text(str(R.string.text_only_this_exact_finding_and_revision_is_hidden_on_this_device_fut_e8c95f1)) },
-        confirmButton = { TextButton(onClick = { dismiss = null; client.secretTools.dismiss(finding.id) }) { Text(str(R.string.text_dismiss_observation_3d24435)) } },
-        dismissButton = { TextButton(onClick = { dismiss = null }) { Text(str(R.string.text_cancel_998b9c4)) } }) }
+    dismiss?.let { finding ->
+        ConfirmDialog(
+            title = str(R.string.text_dismiss_this_observation_7571b06),
+            text = str(R.string.text_only_this_exact_finding_and_revision_is_hidden_on_this_device_fut_e8c95f1),
+            confirmLabel = str(R.string.text_dismiss_observation_3d24435),
+            onDismiss = { dismiss = null },
+            onConfirm = { dismiss = null; client.secretTools.dismiss(finding.id) },
+        )
+    }
 }
 
 @Composable fun SecretRotationScreen(client: ClientController, id: String) {
@@ -242,10 +250,15 @@ import net.dmsg.android.core.*
             }
         }
     }
-    confirming?.let { step -> if (detail != null) AlertDialog(onDismissRequest = { confirming = null }, title = { Text(str(R.string.text_record_this_step_as_completed_414dc52)) },
-        text = { Text(rotationStepTitle(step) + "\n\n" + str(R.string.text_confirm_only_work_you_have_actually_completed_this_does_not_execu_f4bd7d1)) },
-        confirmButton = { TextButton(onClick = { confirming = null; client.secretTools.record(detail, step) }) { Text(str(R.string.text_i_completed_this_step_40b1a3e)) } },
-        dismissButton = { TextButton(onClick = { confirming = null }) { Text(str(R.string.text_cancel_998b9c4)) } }) }
+    confirming?.let { step ->
+        if (detail != null) ConfirmDialog(
+            title = str(R.string.text_record_this_step_as_completed_414dc52),
+            text = rotationStepTitle(step) + "\n\n" + str(R.string.text_confirm_only_work_you_have_actually_completed_this_does_not_execu_f4bd7d1),
+            confirmLabel = str(R.string.text_i_completed_this_step_40b1a3e),
+            onDismiss = { confirming = null },
+            onConfirm = { confirming = null; client.secretTools.record(detail, step) },
+        )
+    }
 }
 
 @Composable fun SecretActivityScreen(client: ClientController) {
@@ -296,10 +309,14 @@ import net.dmsg.android.core.*
     }
     action?.let { entry ->
         val reviewed = entry.state == "lost"
-        AlertDialog(onDismissRequest = { action = null }, title = { Text(if (reviewed) str(R.string.text_have_you_checked_the_missing_outcome_311ca9c) else str(R.string.text_cancel_this_request_e55f895)) },
-            text = { Text(if (reviewed) str(R.string.text_this_records_your_review_it_does_not_mark_the_operation_successfu_ee7049c) else str(R.string.text_only_this_undecided_request_will_be_cancelled_completed_deliverie_0d19134)) },
-            confirmButton = { TextButton(onClick = { action = null; client.secretTools.activityAction(entry.id, reviewed) }) { Text(if (reviewed) str(R.string.text_record_review_f505ca6) else str(R.string.text_cancel_request_9dfee80)) } },
-            dismissButton = { TextButton(onClick = { action = null }) { Text(str(R.string.text_go_back_7741045)) } })
+        ConfirmDialog(
+            title = if (reviewed) str(R.string.text_have_you_checked_the_missing_outcome_311ca9c) else str(R.string.text_cancel_this_request_e55f895),
+            text = if (reviewed) str(R.string.text_this_records_your_review_it_does_not_mark_the_operation_successfu_ee7049c) else str(R.string.text_only_this_undecided_request_will_be_cancelled_completed_deliverie_0d19134),
+            confirmLabel = if (reviewed) str(R.string.text_record_review_f505ca6) else str(R.string.text_cancel_request_9dfee80),
+            dismissLabel = str(R.string.text_go_back_7741045),
+            onDismiss = { action = null },
+            onConfirm = { action = null; client.secretTools.activityAction(entry.id, reviewed) },
+        )
     }
 }
 

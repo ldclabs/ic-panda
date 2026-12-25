@@ -1,6 +1,8 @@
 package net.dmsg.android.ui.kit
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Close
@@ -10,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import net.dmsg.android.R
@@ -17,25 +20,54 @@ import net.dmsg.android.platform.str
 import net.dmsg.android.ui.SyncSystemBars
 import net.dmsg.android.ui.page
 
-/** Standard confirmation dialog with title, optional body text, and confirm/dismiss actions. */
+/** Standard confirmation or informational dialog with title, optional text/custom body, and confirm/dismiss actions. */
 @Composable internal fun ConfirmDialog(
     title: String,
     onDismiss: () -> Unit,
     confirmLabel: String,
     onConfirm: () -> Unit,
     text: String? = null,
-    dismissLabel: String = str(R.string.text_cancel_998b9c4),
+    dismissLabel: String? = str(R.string.text_cancel_998b9c4),
     onDismissAction: () -> Unit = onDismiss,
     confirmEnabled: Boolean = true,
+    dismissEnabled: Boolean = true,
+    destructive: Boolean = false,
+    scrollable: Boolean = false,
+    body: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
+    val bodyContent: (@Composable () -> Unit)? = when {
+        body != null -> {
+            {
+                val modifier = if (scrollable) Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()) else Modifier
+                Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (text != null) Text(text)
+                    body()
+                }
+            }
+        }
+        text != null -> {
+            {
+                if (scrollable) Text(text, Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()))
+                else Text(text)
+            }
+        }
+        else -> null
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = text?.let { body -> { Text(body) } },
+        text = bodyContent,
         confirmButton = {
-            TextButton(onClick = onConfirm, enabled = confirmEnabled) { Text(confirmLabel) }
+            TextButton(onClick = onConfirm, enabled = confirmEnabled) {
+                Text(
+                    confirmLabel,
+                    color = if (destructive && confirmEnabled) MaterialTheme.colorScheme.error else Color.Unspecified,
+                )
+            }
         },
-        dismissButton = { TextButton(onClick = onDismissAction) { Text(dismissLabel) } },
+        dismissButton = dismissLabel?.let { label ->
+            { TextButton(onClick = onDismissAction, enabled = dismissEnabled) { Text(label) } }
+        },
     )
 }
 

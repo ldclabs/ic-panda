@@ -80,9 +80,15 @@ import net.dmsg.core.PasskeyOperation
             ListRow(str(R.string.text_sign_out_all_devices_ad29137), icon = Icons.AutoMirrored.Outlined.Logout, destructive = true, enabled = !session.busy) { logoutAll = true }
         }
     }
-    if (choose) AlertDialog(onDismissRequest = { choose = false }, title = { Text(str(R.string.text_add_a_passkey_login_4978775)) }, text = { Text(str(R.string.text_use_a_saved_passkey_or_create_a_new_one_then_review_linking_that_0850b83)) },
-        confirmButton = { TextButton(onClick = { choose = false; client.passkey(PasskeyOperation.BIND_EXISTING) }) { Text(str(R.string.text_use_saved_passkey_32922fb)) } },
-        dismissButton = { TextButton(onClick = { choose = false; client.passkey(PasskeyOperation.BIND) }) { Text(str(R.string.text_create_new_passkey_9a542ac)) } })
+    if (choose) ConfirmDialog(
+        title = str(R.string.text_add_a_passkey_login_4978775),
+        text = str(R.string.text_use_a_saved_passkey_or_create_a_new_one_then_review_linking_that_0850b83),
+        confirmLabel = str(R.string.text_use_saved_passkey_32922fb),
+        dismissLabel = str(R.string.text_create_new_passkey_9a542ac),
+        onDismiss = { choose = false },
+        onConfirm = { choose = false; client.passkey(PasskeyOperation.BIND_EXISTING) },
+        onDismissAction = { choose = false; client.passkey(PasskeyOperation.BIND) },
+    )
     if (logoutAll) ConfirmDialog(
         title = str(R.string.text_sign_out_all_devices_df1c53c),
         text = str(R.string.text_this_passkey_stops_renewing_its_devices_existing_authorizations_c_091e795),
@@ -178,30 +184,30 @@ import net.dmsg.core.PasskeyOperation
             ListRow(str(R.string.text_on_chain_recovery_policy_2a130d0), glyph = R.drawable.glyph_recovery) { client.navigation.open("recovery-policy") }
         }
     }
-    if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text(str(R.string.text_start_account_recovery_0b7ddb1)) }, text = { Text(str(R.string.text_authorized_devices_can_cancel_the_request_during_the_waiting_peri_7e54d5f)) }, confirmButton = { TextButton(onClick = { confirm = false; client.perform({ it.requestRecovery() }, key = "recovery:request") { client.account.recovery() } }) { Text(str(R.string.text_request_recovery_9ec2322)) } }, dismissButton = { TextButton(onClick = { confirm = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
-    if (confirmResetRoot) AlertDialog(
-        onDismissRequest = { confirmResetRoot = false; resetRootAcknowledged = false },
-        title = { Text(str(R.string.pq_reset_content_root)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(str(R.string.pq_reset_content_root_hint))
-                OnCard {
-                    SelectionRow(str(R.string.pq_reset_content_root_confirm), resetRootAcknowledged) { resetRootAcknowledged = it }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    confirmResetRoot = false
-                    resetRootAcknowledged = false
-                    client.perform({ core -> core.resetContentRootAfterRecovery() }, transition = true) { client.account.recovery() }
-                },
-                enabled = resetRootAcknowledged,
-            ) { Text(str(R.string.pq_reset_content_root), color = MaterialTheme.colorScheme.error) }
-        },
-        dismissButton = { TextButton(onClick = { confirmResetRoot = false; resetRootAcknowledged = false }) { Text(str(R.string.text_cancel_998b9c4)) } },
+    if (confirm) ConfirmDialog(
+        title = str(R.string.text_start_account_recovery_0b7ddb1),
+        text = str(R.string.text_authorized_devices_can_cancel_the_request_during_the_waiting_peri_7e54d5f),
+        confirmLabel = str(R.string.text_request_recovery_9ec2322),
+        onDismiss = { confirm = false },
+        onConfirm = { confirm = false; client.perform({ it.requestRecovery() }, key = "recovery:request") { client.account.recovery() } },
     )
+    if (confirmResetRoot) ConfirmDialog(
+        title = str(R.string.pq_reset_content_root),
+        text = str(R.string.pq_reset_content_root_hint),
+        confirmLabel = str(R.string.pq_reset_content_root),
+        confirmEnabled = resetRootAcknowledged,
+        destructive = true,
+        onDismiss = { confirmResetRoot = false; resetRootAcknowledged = false },
+        onConfirm = {
+            confirmResetRoot = false
+            resetRootAcknowledged = false
+            client.perform({ core -> core.resetContentRootAfterRecovery() }, transition = true) { client.account.recovery() }
+        },
+    ) {
+        OnCard {
+            SelectionRow(str(R.string.pq_reset_content_root_confirm), resetRootAcknowledged) { resetRootAcknowledged = it }
+        }
+    }
 }
 
 @Composable internal fun ApprovalReceipt(client: ClientController, key: String) {
@@ -315,9 +321,18 @@ import net.dmsg.core.PasskeyOperation
             }
         }
     }
-    binding?.let { enabled -> AlertDialog(onDismissRequest = { binding = null }, title = { Text(if (enabled) str(R.string.text_bind_this_workspace_to_this_device_fbab30d) else str(R.string.text_remove_device_binding_a43e7dd)) }, text = { Text(str(R.string.text_this_changes_local_unlock_protection_it_does_not_change_recovery_869ba15)) }, confirmButton = { TextButton(onClick = {
-        binding = null; client.perform({ it.setDeviceBound(enabled, form.biometryOnly) }, key = "hardware:binding") { client.account.hardware() }
-    }) { Text(str(R.string.text_continue_fd19155)) } }, dismissButton = { TextButton(onClick = { binding = null }) { Text(str(R.string.text_cancel_998b9c4)) } }) }
+    binding?.let { enabled ->
+        ConfirmDialog(
+            title = if (enabled) str(R.string.text_bind_this_workspace_to_this_device_fbab30d) else str(R.string.text_remove_device_binding_a43e7dd),
+            text = str(R.string.text_this_changes_local_unlock_protection_it_does_not_change_recovery_869ba15),
+            confirmLabel = str(R.string.text_continue_fd19155),
+            onDismiss = { binding = null },
+            onConfirm = {
+                binding = null
+                client.perform({ it.setDeviceBound(enabled, form.biometryOnly) }, key = "hardware:binding") { client.account.hardware() }
+            },
+        )
+    }
 }
 
 @Composable fun RecoveryPolicyScreen(client: ClientController) {

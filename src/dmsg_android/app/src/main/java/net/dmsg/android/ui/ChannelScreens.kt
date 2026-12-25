@@ -229,8 +229,13 @@ import net.dmsg.android.core.*
             }
         }
     }
-    action?.let { chosen -> AlertDialog(onDismissRequest = { action = null }, title = { Text(channelActionTitle(chosen.action)) }, text = {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    action?.let { chosen ->
+        ConfirmDialog(
+            title = channelActionTitle(chosen.action),
+            confirmLabel = str(R.string.text_confirm_change_595ac7f),
+            onDismiss = { action = null },
+            onConfirm = { action = null; client.channels.change(channel, chosen) },
+        ) {
             chosen.account?.let { ParticipantIdentity(client, it, true) }
             chosen.role?.let { Text(channelRole(it) + if (chosen.canRotate) str(R.string.text_may_update_keys_df6de73) else "") }
             Text(when (chosen.action) {
@@ -239,8 +244,15 @@ import net.dmsg.android.core.*
                 else -> str(R.string.text_apply_these_permissions_to_this_exact_account_6bf3eaa)
             })
         }
-    }, confirmButton = { TextButton(onClick = { action = null; client.channels.change(channel, chosen) }) { Text(str(R.string.text_confirm_change_595ac7f)) } }, dismissButton = { TextButton(onClick = { action = null }) { Text(str(R.string.text_cancel_998b9c4)) } }) }
-    if (leaveDraft) AlertDialog(onDismissRequest = { leaveDraft = false }, title = { Text(str(R.string.text_keep_this_name_draft_9beac5b)) }, text = { Text(str(R.string.text_it_stays_in_this_unlocked_session_until_saved_or_locked_24805d7)) }, confirmButton = { TextButton(onClick = { leaveDraft = false; client.navigation.back() }) { Text(str(R.string.text_keep_and_leave_fec37fb)) } }, dismissButton = { TextButton(onClick = { leaveDraft = false }) { Text(str(R.string.text_keep_editing_4d9eb3d)) } })
+    }
+    if (leaveDraft) ConfirmDialog(
+        title = str(R.string.text_keep_this_name_draft_9beac5b),
+        text = str(R.string.text_it_stays_in_this_unlocked_session_until_saved_or_locked_24805d7),
+        confirmLabel = str(R.string.text_keep_and_leave_fec37fb),
+        dismissLabel = str(R.string.text_keep_editing_4d9eb3d),
+        onDismiss = { leaveDraft = false },
+        onConfirm = { leaveDraft = false; client.navigation.back() },
+    )
 }
 
 @Composable fun HiddenChannelsScreen(client: ClientController) {

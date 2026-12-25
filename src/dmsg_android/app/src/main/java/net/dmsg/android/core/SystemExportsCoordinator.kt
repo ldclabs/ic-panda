@@ -11,7 +11,6 @@ data class SystemExportStatus(val credentials: ExportHeader?, val files: ExportH
 
 class SystemExportsCoordinator(private val client: ClientController, private val context: Context, private val scope: CoroutineScope, private val paths: () -> PrivateFiles?) {
     val status = ReadStore<SystemExportStatus>()
-    val fileChoices = ReadStore<FileCoordinator.Listing>()
     private val filesValue = MutableStateFlow<List<LibraryFile>>(emptyList())
     val chosenFiles = filesValue.asStateFlow()
     private val onlyValue = MutableStateFlow(false)
@@ -40,9 +39,6 @@ class SystemExportsCoordinator(private val client: ClientController, private val
             status.accept(request, it.first); onlyValue.value = it.second
         }
     }
-    fun browseFiles(folder: String = "root") = client.read(fileChoices, "exports:file-list", keep = false, work = {
-        parseFiles(it.files(folder).json).let { FileCoordinator.Listing(folder, "", false, it.first, it.second) }
-    })
     fun toggle(file: LibraryFile) {
         client.activity()
         filesValue.value = if (filesValue.value.any { it.id == file.id }) filesValue.value.filterNot { it.id == file.id }
@@ -141,6 +137,6 @@ class SystemExportsCoordinator(private val client: ClientController, private val
     }
     fun clear() {
         generation++; startedStamp = null; ExportFileAccess.lock()
-        status.reset(); fileChoices.reset(); filesValue.value = emptyList(); failureValue.value = null; autoFillFailureValue.value = null; onlyValue.value = false
+        status.reset(); filesValue.value = emptyList(); failureValue.value = null; autoFillFailureValue.value = null; onlyValue.value = false
     }
 }

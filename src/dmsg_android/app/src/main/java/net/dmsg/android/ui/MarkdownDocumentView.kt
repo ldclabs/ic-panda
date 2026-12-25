@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import net.dmsg.android.R
 import net.dmsg.android.core.*
 import net.dmsg.android.platform.str
-import net.dmsg.android.ui.kit.Notice
+import net.dmsg.android.ui.kit.*
 
 /** Native Compose renderer for the safe, bounded Markdown AST produced by Rust. */
 @Composable internal fun MarkdownDocumentView(
@@ -58,21 +58,14 @@ import net.dmsg.android.ui.kit.Notice
         }
     }
     pendingUrl?.let { url ->
-        AlertDialog(
-            onDismissRequest = { pendingUrl = null },
-            title = { Text(str(R.string.preview_open_external_link)) },
-            text = { Text(url, style = MaterialTheme.typography.bodyMedium.code()) },
-            confirmButton = {
-                TextButton(onClick = { pendingUrl = null; browser(url) }) {
-                    Text(str(R.string.text_continue_fd19155))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingUrl = null }) {
-                    Text(str(R.string.text_cancel_998b9c4))
-                }
-            },
-        )
+        ConfirmDialog(
+            title = str(R.string.preview_open_external_link),
+            confirmLabel = str(R.string.text_continue_fd19155),
+            onDismiss = { pendingUrl = null },
+            onConfirm = { pendingUrl = null; browser(url) },
+        ) {
+            LabeledCode(value = url)
+        }
     }
 }
 

@@ -63,7 +63,6 @@ class MessageCoordinator(private val client: ClientController, private val scope
     private val recoverDue = DueTimer(scope)
     private val syncError = MutableStateFlow<Pair<String, String>?>(null)
     val channelSyncError = syncError.asStateFlow()
-    val attachmentChoices = ReadStore<FileCoordinator.Listing> { it.files.isEmpty() && it.folders.isEmpty() }
     data class ReferencedMessage(val channel: String, val sequence: ULong, val message: MessageItem?)
     val reference = ReadStore<ReferencedMessage> { it.message == null }
     private val mutableComposers = MutableStateFlow<Map<String, MessageComposer>>(emptyMap())
@@ -270,12 +269,6 @@ class MessageCoordinator(private val client: ClientController, private val scope
         edit(channel, previous.copy(attachments = previous.attachments + ComposerAttachment(file.id, file.version, file.name)))
     }
 
-    fun chooseFolder(folder: String) {
-        val request = attachmentChoices.begin(false)
-        client.perform({ parseFiles(it.files(folder).json).let { (folders, files) -> FileCoordinator.Listing(folder, "", false, folders, files) } },
-            key = "message:attachment-choices", replace = true, quiet = true, refreshSession = false, onError = { attachmentChoices.fail(request, it) }) { attachmentChoices.accept(request, it) }
-    }
-
     fun locate(channel: String, sequence: ULong) {
         val request = reference.begin(false)
         client.perform({ core ->
@@ -456,7 +449,7 @@ class MessageCoordinator(private val client: ClientController, private val scope
     internal fun cancelTimers() = recoverDue.cancel()
     fun suspend() { recoverDue.cancel(); writes.values.forEach { it.cancel() }; writes.clear(); cursorJobs.values.forEach { it.cancel() }; cursorJobs.clear(); pendingCursors.clear(); pendingReads.clear(); refreshAgain = false }
     fun clear(account: String?, retainDrafts: Boolean = false) {
-        suspend(); syncError.value = null; channelHits.reset(); richMatches.reset(); conversationSearch.reset(); directoryText.value = ""; directoryFilesOnly.value = false; channels.reset(); timeline.reset(); outbox.reset(); attachmentChoices.reset(); reference.reset()
+        suspend(); syncError.value = null; channelHits.reset(); richMatches.reset(); conversationSearch.reset(); directoryText.value = ""; directoryFilesOnly.value = false; channels.reset(); timeline.reset(); outbox.reset(); reference.reset()
         if (!retainDrafts) { account?.let(ledger::clear); mutableComposers.value = emptyMap(); readyValue.value = false; pendingQueues.clear(); selected = null }
     }
 }

@@ -524,47 +524,33 @@ internal fun EmailComposeDialog(
     }
 
     confirmPlaintextRecipients?.let { recipients ->
-        AlertDialog(
-            onDismissRequest = { confirmPlaintextRecipients = null },
-            title = { Text(str(R.string.email_plaintext_group_confirm_title)) },
-            text = { Text(str(R.string.email_plaintext_group_confirm_body, recipients.joinToString(", "))) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmPlaintextRecipients = null
-                    dispatchSend(confirmPlaintext = true, resetExpiredPqmail = expiredKeysForgotten)
-                }) {
-                    Text(str(R.string.email_plaintext_group_confirm_action), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmPlaintextRecipients = null }) {
-                    Text(str(R.string.text_cancel_998b9c4))
-                }
+        ConfirmDialog(
+            title = str(R.string.email_plaintext_group_confirm_title),
+            text = str(R.string.email_plaintext_group_confirm_body, recipients.joinToString(", ")),
+            confirmLabel = str(R.string.email_plaintext_group_confirm_action),
+            destructive = true,
+            onDismiss = { confirmPlaintextRecipients = null },
+            onConfirm = {
+                confirmPlaintextRecipients = null
+                dispatchSend(confirmPlaintext = true, resetExpiredPqmail = expiredKeysForgotten)
             },
         )
     }
 
     confirmExpiredPqmail?.let { plan ->
-        AlertDialog(
-            onDismissRequest = { confirmExpiredPqmail = null },
-            title = { Text(str(R.string.email_pqmail_expired_title)) },
-            text = { Text(str(R.string.email_pqmail_expired_body, plan.expiredPqmailRecipients.joinToString(", "))) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmExpiredPqmail = null
-                    if (plan.plaintextRecipients.isNotEmpty()) {
-                        expiredKeysForgotten = true
-                        confirmPlaintextRecipients = plan.plaintextRecipients
-                    } else {
-                        dispatchSend(confirmPlaintext = true, resetExpiredPqmail = true)
-                    }
-                }) {
-                    Text(str(R.string.email_pqmail_expired_action), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmExpiredPqmail = null }) {
-                    Text(str(R.string.text_cancel_998b9c4))
+        ConfirmDialog(
+            title = str(R.string.email_pqmail_expired_title),
+            text = str(R.string.email_pqmail_expired_body, plan.expiredPqmailRecipients.joinToString(", ")),
+            confirmLabel = str(R.string.email_pqmail_expired_action),
+            destructive = true,
+            onDismiss = { confirmExpiredPqmail = null },
+            onConfirm = {
+                confirmExpiredPqmail = null
+                if (plan.plaintextRecipients.isNotEmpty()) {
+                    expiredKeysForgotten = true
+                    confirmPlaintextRecipients = plan.plaintextRecipients
+                } else {
+                    dispatchSend(confirmPlaintext = true, resetExpiredPqmail = true)
                 }
             },
         )
@@ -572,42 +558,39 @@ internal fun EmailComposeDialog(
 
     if (confirmForgetConflictKey && conflictedPqmailRecipients.isNotEmpty()) {
         val targets = conflictedPqmailRecipients
-        AlertDialog(
-            onDismissRequest = { confirmForgetConflictKey = false },
-            title = { Text(str(R.string.email_pqmail_conflict_forget_title)) },
-            text = { Text(str(R.string.email_pqmail_conflict_forget_body, targets.joinToString(", "))) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmForgetConflictKey = false
-                    sending = true
-                    client.email.forgetPqmailPins(
-                        targets,
-                        onError = { code ->
-                            sending = false
-                            error = errorText(code)
-                        },
-                    ) {
+        ConfirmDialog(
+            title = str(R.string.email_pqmail_conflict_forget_title),
+            text = str(R.string.email_pqmail_conflict_forget_body, targets.joinToString(", ")),
+            confirmLabel = str(R.string.email_pqmail_forget_key),
+            destructive = true,
+            onDismiss = { confirmForgetConflictKey = false },
+            onConfirm = {
+                confirmForgetConflictKey = false
+                sending = true
+                client.email.forgetPqmailPins(
+                    targets,
+                    onError = { code ->
                         sending = false
-                        conflictedPqmailRecipients = emptyList()
-                        error = null
-                        client.noticeText(str(R.string.email_pqmail_forget_key_done))
-                    }
-                }) {
-                    Text(str(R.string.email_pqmail_forget_key), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmForgetConflictKey = false }) {
-                    Text(str(R.string.text_cancel_998b9c4))
+                        error = errorText(code)
+                    },
+                ) {
+                    sending = false
+                    conflictedPqmailRecipients = emptyList()
+                    error = null
+                    client.noticeText(str(R.string.email_pqmail_forget_key_done))
                 }
             },
         )
     }
 
-    if (deciding) AlertDialog(onDismissRequest = { deciding = false },
-        title = { Text(str(R.string.text_keep_your_changes_01fdac5)) },
-        confirmButton = { TextButton(onClick = ::onDismiss) { Text(str(R.string.text_keep_draft_89639c8)) } },
-        dismissButton = { TextButton(onClick = { client.email.editors.edit(draftKey, null); onDismiss() }) { Text(str(R.string.text_discard_changes_9c7370b)) } })
+    if (deciding) ConfirmDialog(
+        title = str(R.string.text_keep_your_changes_01fdac5),
+        confirmLabel = str(R.string.text_keep_draft_89639c8),
+        dismissLabel = str(R.string.text_discard_changes_9c7370b),
+        onDismiss = { deciding = false },
+        onConfirm = ::onDismiss,
+        onDismissAction = { client.email.editors.edit(draftKey, null); onDismiss() },
+    )
     pickTarget?.let { target ->
         MailContactPicker(client, close = { pickTarget = null }) { picked ->
             fun append(value: String) = appendMailRecipient(value, picked.address, picked.accountId)
@@ -616,67 +599,22 @@ internal fun EmailComposeDialog(
         }
     }
 
-    if (pickingFiles) {
-        val path = remember { mutableStateListOf("root") }
-        val folder = path.last()
-        val store = remember(folder) { ReadStore<Pair<List<LibraryFolder>, List<LibraryFile>>>() }
-        val library by store.state.collectAsStateWithLifecycle()
-        fun load() {
-            val request = store.begin()
-            client.perform({ parseFiles(it.files(folder).json) }, key = "mail:attach-files", replace = true, quiet = true,
-                onError = { store.fail(request, it) }) { store.accept(request, it) }
+    if (pickingFiles) LibraryFilePickerDialog(
+        client = client,
+        title = str(R.string.text_attach_from_files_d9fc92f),
+        close = { pickingFiles = false },
+        footerText = str(R.string.mail_file_limits),
+    ) { file ->
+        val overLimit = file.size > EMAIL_CLOUD_ATTACHMENT_MAX_BYTES
+        val already = draft.attachments.any { it.file == file.id && it.version == file.version }
+        ListRow(
+            headline = file.name,
+            supporting = if (overLimit) "${formatEmailSizeBytes(file.size)} · ${str(R.string.email_cloud_over_100mib)}" else formatEmailSizeBytes(file.size),
+            enabled = !overLimit && !already,
+        ) {
+            edit(draft.copy(attachments = draft.attachments + EmailLibraryAttachment(file.id, file.version, file.name, file.size)))
+            pickingFiles = false
         }
-        LaunchedEffect(folder) { load() }
-        AlertDialog(
-            onDismissRequest = { pickingFiles = false },
-            title = { Text(str(R.string.text_attach_from_files_d9fc92f)) },
-            text = {
-                Column(
-                    Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    ReadFeedback(library, ::load)
-                    val listing = library.valueOrNull()
-                    if (folder != "root") ListRow(str(R.string.text_back_5db5cac), icon = Icons.Outlined.ArrowUpward) {
-                        path.removeAt(path.lastIndex)
-                    }
-                    listing?.first.orEmpty().forEach { child ->
-                        ListRow(child.name, icon = Icons.Outlined.Folder) { path.add(child.id) }
-                    }
-                    if (listing != null && listing.first.isEmpty() && listing.second.isEmpty()) Text(str(R.string.empty_folder))
-                    val files = listing?.second.orEmpty()
-                    files.forEach { file ->
-                        val overLimit = file.size > EMAIL_CLOUD_ATTACHMENT_MAX_BYTES
-                        val already = draft.attachments.any { it.file == file.id && it.version == file.version }
-                        ListRow(
-                            headline = file.name,
-                            supporting = if (overLimit) {
-                                "${formatEmailSizeBytes(file.size)} · ${str(R.string.email_cloud_over_100mib)}"
-                            } else {
-                                formatEmailSizeBytes(file.size)
-                            },
-                            enabled = !overLimit && !already,
-                        ) {
-                            edit(draft.copy(attachments = draft.attachments + EmailLibraryAttachment(
-                                file = file.id,
-                                version = file.version,
-                                name = file.name,
-                                size = file.size,
-                            )))
-                            pickingFiles = false
-                        }
-                    }
-                    Text(
-                        text = str(R.string.mail_file_limits),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { pickingFiles = false }) { Text(str(R.string.text_close_6cf4a77)) }
-            },
-        )
     }
 }
 

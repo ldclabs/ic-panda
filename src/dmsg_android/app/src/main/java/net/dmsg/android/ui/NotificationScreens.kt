@@ -227,14 +227,16 @@ internal fun noticeCategoryTitle(category: String) = when (category) {
     if (confirmingAccount) {
         val noticeStatus by client.notifications.status.state.collectAsStateWithLifecycle()
         val otherEnabled = noticeStatus.valueOrNull()?.accounts.orEmpty().filter { it.enabled && it.account != draft?.accountId }.map { it.account }
-        AlertDialog(onDismissRequest = { confirmingAccount = false }, title = { Text(str(R.string.text_enable_this_account_s_reminders_5429cc5)) }, text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(str(R.string.text_this_is_a_separate_choice_for_this_account_when_remote_delivery_i_76004c5))
-                if (otherEnabled.isNotEmpty()) {
-                    Text(otherEnabled.joinToString("\n"), style = MaterialTheme.typography.bodySmall.code(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }, confirmButton = { TextButton(onClick = { confirmingAccount = false; draft?.account?.let { client.notifications.edit(account = it.copy(enabled = true)) } }) { Text(str(R.string.text_enable_for_this_account_85ff77f)) } }, dismissButton = { TextButton(onClick = { confirmingAccount = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+        ConfirmDialog(
+            title = str(R.string.text_enable_this_account_s_reminders_5429cc5),
+            text = str(R.string.text_this_is_a_separate_choice_for_this_account_when_remote_delivery_i_76004c5),
+            confirmLabel = str(R.string.text_enable_for_this_account_85ff77f),
+            onDismiss = { confirmingAccount = false },
+            onConfirm = { confirmingAccount = false; draft?.account?.let { client.notifications.edit(account = it.copy(enabled = true)) } },
+            body = if (otherEnabled.isEmpty()) null else ({
+                Text(otherEnabled.joinToString("\n"), style = MaterialTheme.typography.bodySmall.code(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }),
+        )
     }
     if (confirmingRetry) ConfirmDialog(
         title = str(R.string.text_apply_your_reviewed_preferences_4d34d52),

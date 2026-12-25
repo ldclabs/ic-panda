@@ -180,13 +180,22 @@ fun relativeTime(ms: ULong, now: Long = System.currentTimeMillis()): String = fo
             }
         }
     }
-    if (deleting && item != null) AlertDialog(onDismissRequest = { if (!changing) deleting = false }, title = { Text(str(R.string.text_move_this_item_to_trash_2a04c82)) },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(item.title, style = MaterialTheme.typography.titleMedium)
-            if (state.session?.accountKind != "local") Text(str(R.string.text_a_deletion_marker_will_sync_to_your_other_devices_version_history_18e2556))
-        } },
-        confirmButton = { TextButton(onClick = { client.perform({ it.deleteItem(id) }, key = "vault:edit:" + id) { deleting = false; client.vault.changed(); client.vault.select(id); client.notice("VAULT_TRASHED") } }, enabled = !changing) { Text(str(R.string.text_move_to_trash_c4056f9), color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = { deleting = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    if (deleting && item != null) ConfirmDialog(
+        title = str(R.string.text_move_this_item_to_trash_2a04c82),
+        confirmLabel = str(R.string.text_move_to_trash_c4056f9),
+        confirmEnabled = !changing,
+        dismissEnabled = !changing,
+        destructive = true,
+        onDismiss = { if (!changing) deleting = false },
+        onConfirm = {
+            client.perform({ it.deleteItem(id) }, key = "vault:edit:" + id) {
+                deleting = false; client.vault.changed(); client.vault.select(id); client.notice("VAULT_TRASHED")
+            }
+        },
+    ) {
+        Text(item.title, style = MaterialTheme.typography.titleMedium)
+        if (state.session?.accountKind != "local") Text(str(R.string.text_a_deletion_marker_will_sync_to_your_other_devices_version_history_18e2556))
+    }
 }
 
 /** A relative time; tapping shows the full date and time. */

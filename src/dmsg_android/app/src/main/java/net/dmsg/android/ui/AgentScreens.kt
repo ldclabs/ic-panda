@@ -108,7 +108,7 @@ import net.dmsg.android.platform.numericExpression
                     DetailCard {
                         SelectionContainer { Text(grant.capabilities.joinToString("\n", transform = ::permissionDescription), style = MaterialTheme.typography.bodyMedium) }
                         grant.expiresAt?.let { LabelValue(str(R.string.text_expires_12414d7), displayTime(it)) }
-                        AgentFingerprint(str(R.string.text_grant_id_1fc1a04), grant.id)
+                        LabeledCode(str(R.string.text_grant_id_1fc1a04), grant.id)
                         if (grant.revokedAt != null) Text(str(R.string.text_revoked_c4fbad3), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         else {
                             if (grant.expiresAt?.let { it <= System.currentTimeMillis().toULong() } == true) Text(str(R.string.text_expired_70446d7), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
@@ -132,12 +132,28 @@ import net.dmsg.android.platform.numericExpression
                 modifier = Modifier.fillMaxWidth()) { Text(str(R.string.text_review_permissions_7194a14)) }
         }
     }
-    if (removing && agent != null) AlertDialog(onDismissRequest = { removing = false }, title = { Text(str(R.string.text_remove_this_local_agent_4a373f8)) }, text = {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { AgentFingerprint(str(R.string.text_agent_id_badfded), id); Text(str(R.string.text_previously_delivered_credentials_and_copies_remain_independent_re_045f5cb)) }
-    }, confirmButton = { TextButton(onClick = { removing = false; client.agents.remove(agent) }) { Text(str(R.string.text_remove_78190c6), color = MaterialTheme.colorScheme.error) } }, dismissButton = { TextButton(onClick = { removing = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
-    revoking?.let { grant -> AlertDialog(onDismissRequest = { revoking = null }, title = { Text(str(R.string.text_revoke_this_device_grant_bfda0fb)) }, text = {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { Text(grant.capabilities.joinToString("\n", transform = ::permissionDescription)); AgentFingerprint(str(R.string.text_grant_id_1fc1a04), grant.id) }
-    }, confirmButton = { TextButton(onClick = { revoking = null; client.agents.revokeGrant(grant) }) { Text(str(R.string.text_revoke_411a6c9), color = MaterialTheme.colorScheme.error) } }, dismissButton = { TextButton(onClick = { revoking = null }) { Text(str(R.string.text_cancel_998b9c4)) } }) }
+    if (removing && agent != null) ConfirmDialog(
+        title = str(R.string.text_remove_this_local_agent_4a373f8),
+        confirmLabel = str(R.string.text_remove_78190c6),
+        destructive = true,
+        onDismiss = { removing = false },
+        onConfirm = { removing = false; client.agents.remove(agent) },
+    ) {
+        LabeledCode(str(R.string.text_agent_id_badfded), id)
+        Text(str(R.string.text_previously_delivered_credentials_and_copies_remain_independent_re_045f5cb))
+    }
+    revoking?.let { grant ->
+        ConfirmDialog(
+            title = str(R.string.text_revoke_this_device_grant_bfda0fb),
+            text = grant.capabilities.joinToString("\n", transform = ::permissionDescription),
+            confirmLabel = str(R.string.text_revoke_411a6c9),
+            destructive = true,
+            onDismiss = { revoking = null },
+            onConfirm = { revoking = null; client.agents.revokeGrant(grant) },
+        ) {
+            LabeledCode(str(R.string.text_grant_id_1fc1a04), grant.id)
+        }
+    }
 }
 
 @Composable private fun AgentPermissionPicker(client: ClientController, id: String, draft: AgentPermissionsDraft) {
@@ -292,7 +308,7 @@ internal fun permissionDescription(value: String): String {
                     record.controllers.forEach { controller ->
                         DetailCard {
                             Text(controller.name ?: ("#" + controller.generation), style = MaterialTheme.typography.titleMedium)
-                            AgentFingerprint(str(R.string.text_controller_id_b3d512a), controller.id)
+                            LabeledCode(str(R.string.text_controller_id_b3d512a), controller.id)
                             LabelValue(str(R.string.text_valid_from_a50ea2d), displayTime(controller.validFrom))
                             if (controller.unrestricted) Text(str(R.string.text_unrestricted_delegation_authority_db589ee), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
                             else {
@@ -317,13 +333,13 @@ internal fun permissionDescription(value: String): String {
         credentials.valueOrNull().orEmpty().forEach { credential ->
             item(key = credential.id) {
                 DetailCard {
-                    AgentFingerprint(str(R.string.text_subject_agent_id_a88565c), credential.subject)
+                    LabeledCode(str(R.string.text_subject_agent_id_a88565c), credential.subject)
                     Text(agentCredentialState(credential.status), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                     LabelValue(str(R.string.text_scopes_b1c46da), credential.scopes.joinToString("\n"))
                     LabelValue(str(R.string.text_audiences_bb87be7), credential.audiences.joinToString("\n"))
                     credential.notBefore?.let { LabelValue(str(R.string.text_valid_from_a50ea2d), displayTime(it)) }
                     credential.expiresAt?.let { LabelValue(str(R.string.text_expires_12414d7), displayTime(it)) }
-                    AgentFingerprint(str(R.string.text_credential_id_b5cd509), credential.id)
+                    LabeledCode(str(R.string.text_credential_id_b5cd509), credential.id)
                     if (credential.status != "revoked") TextButton(onClick = { client.agents.revokeDelegation(credential.id) }, enabled = manages && fresh && credentials is ReadState.Ready && !state.busy) {
                         Text(str(R.string.text_review_revocation_e403289), color = MaterialTheme.colorScheme.error)
                     }
@@ -381,13 +397,6 @@ internal fun permissionDescription(value: String): String {
 
 @Composable private fun AgentDaysField(value: String, edit: (String) -> Unit) {
     OutlinedTextField(value, edit, Modifier.fillMaxWidth().revealFocusedInput(), label = { Text(str(R.string.text_valid_for_days_13075ad)) }, supportingText = { Text(str(R.string.text_1_366_days_602f2fd)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-}
-
-@Composable private fun AgentFingerprint(label: String, value: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        SelectionContainer { Text(value, style = MaterialTheme.typography.bodySmall.code()) }
-    }
 }
 
 private fun agentCredentialState(value: String) = when (value) {

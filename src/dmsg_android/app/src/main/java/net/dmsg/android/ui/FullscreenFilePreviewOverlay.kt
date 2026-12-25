@@ -48,6 +48,7 @@ import net.dmsg.android.R
 import net.dmsg.android.core.*
 import net.dmsg.android.platform.localizedNumber
 import net.dmsg.android.platform.str
+import net.dmsg.android.ui.kit.ConfirmDialog
 import net.dmsg.android.ui.kit.DetailCard
 import net.dmsg.android.ui.kit.LabelValue
 import net.dmsg.android.ui.kit.Notice
@@ -357,26 +358,13 @@ import kotlinx.coroutines.flow.first
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
     }
 
-    if (confirmShare) {
-        AlertDialog(
-            onDismissRequest = { confirmShare = false },
-            title = { Text(str(R.string.share_to_another_app)) },
-            text = { Text(str(R.string.text_shared_copies_leave_dmsg_s_protection_and_cannot_be_recalled_84ddf5e)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmShare = false
-                    client.fullscreenPreview.shareCurrent(share)
-                }) {
-                    Text(str(R.string.share_to_another_app))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmShare = false }) {
-                    Text(str(R.string.text_cancel_998b9c4))
-                }
-            },
-        )
-    }
+    if (confirmShare) ConfirmDialog(
+        title = str(R.string.share_to_another_app),
+        text = str(R.string.text_shared_copies_leave_dmsg_s_protection_and_cannot_be_recalled_84ddf5e),
+        confirmLabel = str(R.string.share_to_another_app),
+        onDismiss = { confirmShare = false },
+        onConfirm = { confirmShare = false; client.fullscreenPreview.shareCurrent(share) },
+    )
 }
 
 @Composable private fun PreviewPageContent(

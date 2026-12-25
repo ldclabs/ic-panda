@@ -145,6 +145,25 @@ import net.dmsg.android.ui.code
     onCopy: (() -> Unit)? = null,
 ) = InfoRow(label = label, value = value, modifier = modifier, code = true, selectable = true, onCopy = onCopy)
 
+/** Compact selectable monospace identifier block with an optional caption label and 4-character grouping. */
+@Composable internal fun LabeledCode(
+    label: String? = null,
+    value: String,
+    chunked: Boolean = false,
+    muted: Boolean = false,
+) {
+    val formatted = if (chunked) value.chunked(4).joinToString(" ") else value
+    val color = if (muted) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified
+    if (label == null) {
+        SelectionContainer { Text(formatted, style = MaterialTheme.typography.bodySmall.code(), color = color) }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SelectionContainer { Text(formatted, style = MaterialTheme.typography.bodySmall.code(), color = color) }
+        }
+    }
+}
+
 /** A transparent action row inside a [ModalBottomSheet]. */
 @Composable internal fun SheetAction(
     label: String,

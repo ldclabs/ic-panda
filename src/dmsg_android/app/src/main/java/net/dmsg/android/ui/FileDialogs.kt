@@ -2,6 +2,8 @@ package net.dmsg.android.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -19,10 +21,64 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.dmsg.android.R
 import net.dmsg.android.core.*
 import net.dmsg.android.platform.str
+import net.dmsg.android.ui.kit.ListRow
 
 internal val List<LibraryFolder>.folderId get() = lastOrNull()?.id ?: "root"
 internal val List<LibraryFolder>.folderLabel get() = (listOf(str(R.string.text_files_c79ddc2)) + map { it.name }).joinToString(" / ")
 internal fun fileActionError(code: String) = if (code == "IDEMPOTENCY_CONFLICT") str(R.string.file_name_taken) else errorText(code)
+
+@Composable internal fun LibraryFilePickerDialog(
+    client: ClientController,
+    title: String,
+    close: () -> Unit,
+    closeLabel: String = str(R.string.text_close_6cf4a77),
+    emptyText: String? = str(R.string.empty_folder),
+    footerText: String? = null,
+    header: (@Composable () -> Unit)? = null,
+    fileFilter: (LibraryFile) -> Boolean = { true },
+    fileRow: @Composable (LibraryFile) -> Unit,
+) {
+    var path by remember { mutableStateOf(emptyList<LibraryFolder>()) }
+    val folder = path.folderId
+    val read by client.library.destinations.state.collectAsStateWithLifecycle()
+    val listing = read.valueOrNull()?.takeIf { it.folder == folder }
+    val folders = listing?.folders.orEmpty()
+    val visibleFiles = listing?.files.orEmpty().filter(fileFilter)
+    LaunchedEffect(folder) { client.library.destination(folder) }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(title) },
+        text = {
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 380.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (header != null) item(key = "header") { header() }
+                item(key = "crumb") {
+                    Text(path.folderLabel, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                }
+                if (path.isNotEmpty()) item(key = "parent") {
+                    ListRow(str(R.string.text_parent_folder_3af9479), icon = Icons.Outlined.ArrowUpward) { path = path.dropLast(1) }
+                }
+                item(key = "feedback") {
+                    ReadFeedback(read) { client.library.destination(folder) }
+                }
+                items(folders, key = { "folder:" + it.id }) { child ->
+                    ListRow(child.name, icon = Icons.Outlined.Folder) { path = path + child }
+                }
+                items(visibleFiles, key = { it.id }) { file ->
+                    fileRow(file)
+                }
+                if (emptyText != null && listing != null && folders.isEmpty() && listing.files.isEmpty()) {
+                    item(key = "empty") { Text(emptyText) }
+                }
+                if (footerText != null) {
+                    item(key = "footer") {
+                        Text(footerText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = close) { Text(closeLabel) } },
+    )
+}
 
 @Composable internal fun FileFolderDialog(
     client: ClientController, title: String, close: () -> Unit,

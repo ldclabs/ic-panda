@@ -51,9 +51,14 @@ import net.dmsg.android.core.*
             TextButton(onClick = { confirming = true }, enabled = !busy) { Text(str(R.string.text_cancel_background_transfer_606bbfe), color = MaterialTheme.colorScheme.error) }
         }
     }
-    if (confirming) AlertDialog(onDismissRequest = { confirming = false }, title = { Text(str(R.string.text_cancel_this_background_transfer_98b5509)) }, text = {
-        Text(str(R.string.text_stops_this_device_s_system_task_and_revokes_its_scoped_transfer_a_4d47f3a))
-    }, confirmButton = { TextButton(onClick = { confirming = false; client.backgroundFiles.cancel() }) { Text(str(R.string.text_cancel_transfer_23833f9)) } }, dismissButton = { TextButton(onClick = { confirming = false }) { Text(str(R.string.text_keep_transfer_6c3b2ef)) } })
+    if (confirming) ConfirmDialog(
+        title = str(R.string.text_cancel_this_background_transfer_98b5509),
+        text = str(R.string.text_stops_this_device_s_system_task_and_revokes_its_scoped_transfer_a_4d47f3a),
+        confirmLabel = str(R.string.text_cancel_transfer_23833f9),
+        dismissLabel = str(R.string.text_keep_transfer_6c3b2ef),
+        onDismiss = { confirming = false },
+        onConfirm = { confirming = false; client.backgroundFiles.cancel() },
+    )
 }
 
 private fun cipherError(code: String) = when (code) {

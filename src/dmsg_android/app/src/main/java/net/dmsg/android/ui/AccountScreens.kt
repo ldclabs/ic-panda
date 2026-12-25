@@ -100,11 +100,14 @@ import net.dmsg.core.*
             ListRow(str(R.string.text_sign_out_7bfa045), icon = Icons.AutoMirrored.Outlined.Logout, destructive = true) { signingOut = true }
         }
     }
-    if (signingOut) AlertDialog(onDismissRequest = { signingOut = false },
-        title = { Text(str(R.string.text_sign_out_of_this_account_c08b5b1)) },
-        text = { Text(str(R.string.text_encrypted_content_stays_on_this_device_saved_login_and_quick_unlo_40bc13b)) },
-        confirmButton = { TextButton(onClick = { signingOut = false; client.logout() }) { Text(str(R.string.text_sign_out_7bfa045), color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = { signingOut = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    if (signingOut) ConfirmDialog(
+        title = str(R.string.text_sign_out_of_this_account_c08b5b1),
+        text = str(R.string.text_encrypted_content_stays_on_this_device_saved_login_and_quick_unlo_40bc13b),
+        confirmLabel = str(R.string.text_sign_out_7bfa045),
+        destructive = true,
+        onDismiss = { signingOut = false },
+        onConfirm = { signingOut = false; client.logout() },
+    )
 }
 
 /** Compact trailing sync indicator for the Account screen row; keeps status off a second line. */
@@ -385,56 +388,57 @@ private fun approvalSource(source: String): String = when {
         if (current?.id != pending.id || current.digest != pending.digest || current.state != "awaiting_user" || now >= pending.expiresAt) decision = null
     }
     decision?.let { (value, approve) ->
-        AlertDialog(onDismissRequest = { decision = null }, title = { Text(if (approve) str(R.string.text_approve_the_reviewed_request_18d90f3) else str(R.string.text_reject_this_request_24df6c9)) }, text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(approvalTitle(value.kind), style = MaterialTheme.typography.titleMedium)
-                LabelValue(str(R.string.text_source_fcdba0f), approvalSource(value.source))
-                val secret = value.secret
-                if (secret != null) {
-                    Text(secret.title, style = MaterialTheme.typography.titleSmall)
-                    val recipient = when {
-                        secret.importing -> secret.destination
-                        secret.channel != null -> secret.channel.name + " · " + secret.channel.id
-                        secret.nearby != null -> secret.nearby.peerLabel + " · " + groupedNearbySas(secret.nearby.sas)
-                        secret.password == true -> str(R.string.review_anyone_with_the_link_and_password)
-                        else -> str(R.string.review_anyone_with_the_link)
-                    }
-                    recipient?.let { LabelValue(str(R.string.text_destination_63c1289), it) }
-                    if (secret.fields.isNotEmpty()) LabelValue(str(R.string.text_selected_fields_cf5d199), secret.fields.joinToString { vaultFieldTitle(it.id, it.kind, it.label) })
-                    if (secret.notes) Text(str(R.string.text_notes_f7df47b))
-                    if (secret.files.isNotEmpty()) LabelValue(str(R.string.text_selected_attachments_4c5e318), secret.files.joinToString { it.name })
-                    secret.expiry?.let { Text(str(R.string.text_expires_1efbbe3) + displayTime(it)) }
-                } else {
-                    val body = value.detail as? JsonObject
-                    if (value.kind == "wallet" && (body?.get("action") as? JsonPrimitive)?.contentOrNull == "create") {
-                        listOf("price_e8s" to R.string.text_amount_bfc0adf, "ledger_fee_e8s" to R.string.text_fee_92d2050).forEach { (key, label) ->
-                            val atomic = (body[key] as? JsonPrimitive)?.contentOrNull
-                            val formatted = atomic?.let { runCatching { AtomicAmount.display(it, 8) }.getOrNull() }
-                            if (formatted != null) LabelValue(str(label), formatted + " ICP")
-                        }
-                    }
-                    val webLogin = value.browserLogin()
-                    if (webLogin != null) BrowserLoginReview(webLogin)
-                    else if (value.kind == "vault_backup" && body != null) BackupApprovalContent(body)
-                    else HumanRecord(value.detail)
-                }
-                HorizontalDivider()
-                SelectionContainer { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    LabelValue(str(R.string.text_request_id_3182520), value.id, code = true)
-                    LabelValue(str(R.string.text_reviewed_digest_ea1e6f9), value.digest, code = true)
-                } }
-                Text(str(R.string.text_this_decision_is_bound_to_the_exact_request_and_digest_shown_0594140), style = MaterialTheme.typography.bodySmall)
-            }
-        }, confirmButton = {
-            TextButton(onClick = {
+        ConfirmDialog(
+            title = if (approve) str(R.string.text_approve_the_reviewed_request_18d90f3) else str(R.string.text_reject_this_request_24df6c9),
+            confirmLabel = if (approve) str(R.string.text_approve_this_request_fac866f) else str(R.string.text_reject_this_request_46758a1),
+            confirmEnabled = current?.id == value.id && current.digest == value.digest && current.state == "awaiting_user" &&
+                detail is ReadState.Ready && now < value.expiresAt && (!approve || current.supported) &&
+                !state.working("approval:decide:" + selected) && state.unlocked,
+            scrollable = true,
+            onDismiss = { decision = null },
+            onConfirm = {
                 decision = null
                 client.approvals.decide(value, approve) { haptics.performHapticFeedback(HapticFeedbackType.Confirm) }
-            }, enabled = current?.id == value.id && current.digest == value.digest && current.state == "awaiting_user" &&
-                detail is ReadState.Ready && now < value.expiresAt && (!approve || current.supported) &&
-                !state.working("approval:decide:" + selected) && state.unlocked) {
-                Text(if (approve) str(R.string.text_approve_this_request_fac866f) else str(R.string.text_reject_this_request_46758a1))
+            },
+        ) {
+            Text(approvalTitle(value.kind), style = MaterialTheme.typography.titleMedium)
+            LabelValue(str(R.string.text_source_fcdba0f), approvalSource(value.source))
+            val secret = value.secret
+            if (secret != null) {
+                Text(secret.title, style = MaterialTheme.typography.titleSmall)
+                val recipient = when {
+                    secret.importing -> secret.destination
+                    secret.channel != null -> secret.channel.name + " · " + secret.channel.id
+                    secret.nearby != null -> secret.nearby.peerLabel + " · " + groupedNearbySas(secret.nearby.sas)
+                    secret.password == true -> str(R.string.review_anyone_with_the_link_and_password)
+                    else -> str(R.string.review_anyone_with_the_link)
+                }
+                recipient?.let { LabelValue(str(R.string.text_destination_63c1289), it) }
+                if (secret.fields.isNotEmpty()) LabelValue(str(R.string.text_selected_fields_cf5d199), secret.fields.joinToString { vaultFieldTitle(it.id, it.kind, it.label) })
+                if (secret.notes) Text(str(R.string.text_notes_f7df47b))
+                if (secret.files.isNotEmpty()) LabelValue(str(R.string.text_selected_attachments_4c5e318), secret.files.joinToString { it.name })
+                secret.expiry?.let { Text(str(R.string.text_expires_1efbbe3) + displayTime(it)) }
+            } else {
+                val body = value.detail as? JsonObject
+                if (value.kind == "wallet" && (body?.get("action") as? JsonPrimitive)?.contentOrNull == "create") {
+                    listOf("price_e8s" to R.string.text_amount_bfc0adf, "ledger_fee_e8s" to R.string.text_fee_92d2050).forEach { (key, label) ->
+                        val atomic = (body[key] as? JsonPrimitive)?.contentOrNull
+                        val formatted = atomic?.let { runCatching { AtomicAmount.display(it, 8) }.getOrNull() }
+                        if (formatted != null) LabelValue(str(label), formatted + " ICP")
+                    }
+                }
+                val webLogin = value.browserLogin()
+                if (webLogin != null) BrowserLoginReview(webLogin)
+                else if (value.kind == "vault_backup" && body != null) BackupApprovalContent(body)
+                else HumanRecord(value.detail)
             }
-        }, dismissButton = { TextButton(onClick = { decision = null }) { Text(str(R.string.text_cancel_998b9c4)) } })
+            HorizontalDivider()
+            SelectionContainer { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                LabelValue(str(R.string.text_request_id_3182520), value.id, code = true)
+                LabelValue(str(R.string.text_reviewed_digest_ea1e6f9), value.digest, code = true)
+            } }
+            Text(str(R.string.text_this_decision_is_bound_to_the_exact_request_and_digest_shown_0594140), style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
 

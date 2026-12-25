@@ -188,12 +188,16 @@ import net.dmsg.android.core.*
             modifier = Modifier.fillMaxWidth(),
         ) { Text(str(R.string.text_remove_this_account_s_local_data_a2189f8)) }
     }
-    if (confirming) AlertDialog(onDismissRequest = { confirming = false }, title = { Text(str(R.string.text_remove_local_data_permanently_46fc877)) }, text = {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SelectionContainer { Text(account, style = MaterialTheme.typography.bodySmall.code(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Text(str(R.string.text_anything_that_exists_only_in_this_copy_cannot_be_recovered_from_t_838c951))
-        }
-    }, confirmButton = { TextButton(onClick = { confirming = false; client.accountWorkspace.remove() }) { Text(str(R.string.text_remove_local_data_c45125e), color = MaterialTheme.colorScheme.error) } }, dismissButton = { TextButton(onClick = { confirming = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    if (confirming) ConfirmDialog(
+        title = str(R.string.text_remove_local_data_permanently_46fc877),
+        confirmLabel = str(R.string.text_remove_local_data_c45125e),
+        destructive = true,
+        onDismiss = { confirming = false },
+        onConfirm = { confirming = false; client.accountWorkspace.remove() },
+    ) {
+        LabeledCode(value = account, muted = true)
+        Text(str(R.string.text_anything_that_exists_only_in_this_copy_cannot_be_recovered_from_t_838c951))
+    }
 }
 
 @Composable fun DisplayCacheScreen(client: ClientController) {
@@ -227,7 +231,13 @@ import net.dmsg.android.core.*
             }
         }
     }
-    if (confirming) AlertDialog(onDismissRequest = { confirming = false }, title = { Text(str(R.string.text_clear_display_copies_a1c040d)) }, text = { Text(str(R.string.text_you_may_need_a_connection_to_refresh_them_next_time_3141771)) }, confirmButton = { TextButton(onClick = { confirming = false; client.accountWorkspace.clearCache() }) { Text(str(R.string.text_clear_cf745bc)) } }, dismissButton = { TextButton(onClick = { confirming = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    if (confirming) ConfirmDialog(
+        title = str(R.string.text_clear_display_copies_a1c040d),
+        text = str(R.string.text_you_may_need_a_connection_to_refresh_them_next_time_3141771),
+        confirmLabel = str(R.string.text_clear_cf745bc),
+        onDismiss = { confirming = false },
+        onConfirm = { confirming = false; client.accountWorkspace.clearCache() },
+    )
 }
 
 @Composable fun PublicProfileScreen(client: ClientController) {
@@ -329,5 +339,11 @@ import net.dmsg.android.core.*
             ) { Text(if (pending) str(R.string.text_retry_publication_1d487c8) else str(R.string.text_publish_profile_5b8d8d6)) }
         }
     }
-    if (confirming) AlertDialog(onDismissRequest = { confirming = false }, title = { Text(str(R.string.text_publish_these_details_publicly_efc379b)) }, text = { Text(str(R.string.text_your_name_description_avatar_and_listed_links_will_be_public_1025600)) }, confirmButton = { TextButton(onClick = { confirming = false; client.profile.publish() }) { Text(str(R.string.text_publish_88bb01f)) } }, dismissButton = { TextButton(onClick = { confirming = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    if (confirming) ConfirmDialog(
+        title = str(R.string.text_publish_these_details_publicly_efc379b),
+        text = str(R.string.text_your_name_description_avatar_and_listed_links_will_be_public_1025600),
+        confirmLabel = str(R.string.text_publish_88bb01f),
+        onDismiss = { confirming = false },
+        onConfirm = { confirming = false; client.profile.publish() },
+    )
 }

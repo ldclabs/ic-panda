@@ -277,13 +277,16 @@ import net.dmsg.android.core.*
             } else Button(onClick = { client.wallets.preview(wallet) }, modifier = Modifier.fillMaxWidth(), enabled = client.wallets.input(draft) != null && !state.working("wallet:preview:" + wallet)) { Text(str(R.string.text_preview_transfer_4baa969)) }
         }
     }
-    if (confirming) AlertDialog(onDismissRequest = { confirming = false }, title = { Text(str(R.string.text_create_this_transfer_proposal_52293a6)) }, text = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SelectionContainer { Text(draft.recipient, style = MaterialTheme.typography.bodySmall.code()) }
-            Text(draft.amount + " " + (asset?.symbol ?: draft.asset), style = MaterialTheme.typography.titleSmall)
-            Text(str(R.string.text_the_reviewed_maximum_fee_remains_fixed_this_does_not_execute_the_3bcde84))
-        }
-    }, confirmButton = { TextButton(onClick = { confirming = false; client.wallets.submitTransfer(wallet) }) { Text(str(R.string.text_create_proposal_4946bd1)) } }, dismissButton = { TextButton(onClick = { confirming = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    if (confirming) ConfirmDialog(
+        title = str(R.string.text_create_this_transfer_proposal_52293a6),
+        confirmLabel = str(R.string.text_create_proposal_4946bd1),
+        onDismiss = { confirming = false },
+        onConfirm = { confirming = false; client.wallets.submitTransfer(wallet) },
+    ) {
+        LabeledCode(value = draft.recipient)
+        Text(draft.amount + " " + (asset?.symbol ?: draft.asset), style = MaterialTheme.typography.titleSmall)
+        Text(str(R.string.text_the_reviewed_maximum_fee_remains_fixed_this_does_not_execute_the_3bcde84))
+    }
 }
 
 @Composable internal fun WalletIntentContent(value: kotlinx.serialization.json.JsonObject) {

@@ -75,15 +75,12 @@ import net.dmsg.android.ui.kit.*
             }
         }
     }
-    if (dismissing) AlertDialog(
-        onDismissRequest = { dismissing = false },
-        title = { Text(str(R.string.mail_dismiss)) },
-        text = { Text(str(R.string.mail_dismiss_body)) },
-        confirmButton = {
-            TextButton(onClick = { dismissing = false; client.email.jobAction(row.id, "dismiss") }) {
-                Text(str(R.string.mail_dismiss), color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = { TextButton(onClick = { dismissing = false }) { Text(str(R.string.text_cancel_998b9c4)) } },
+    if (dismissing) ConfirmDialog(
+        title = str(R.string.mail_dismiss),
+        text = str(R.string.mail_dismiss_body),
+        confirmLabel = str(R.string.mail_dismiss),
+        destructive = true,
+        onDismiss = { dismissing = false },
+        onConfirm = { dismissing = false; client.email.jobAction(row.id, "dismiss") },
     )
 }

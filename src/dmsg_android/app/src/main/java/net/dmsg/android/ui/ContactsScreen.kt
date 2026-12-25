@@ -278,12 +278,16 @@ fun ContactsScreen(client: ClientController, state: UiState, select: (String) ->
     }
 
     unblock?.let { target ->
-        AlertDialog(onDismissRequest = { unblock = null }, title = { Text(str(R.string.contacts_unblock)) },
-            text = { Text(target) }, confirmButton = { TextButton(onClick = {
+        ConfirmDialog(
+            title = str(R.string.contacts_unblock),
+            text = target,
+            confirmLabel = str(R.string.contacts_unblock),
+            onDismiss = { unblock = null },
+            onConfirm = {
                 unblock = null
                 if (validAccount(target)) client.contacts.unblockAccount(target) else client.contacts.blockExternal(target, false)
-            }) { Text(str(R.string.contacts_unblock)) } },
-            dismissButton = { TextButton(onClick = { unblock = null }) { Text(str(R.string.text_cancel_998b9c4)) } })
+            },
+        )
     }
 
     editor?.takeIf { it.entry == null }?.let { draft ->
@@ -300,24 +304,29 @@ fun ContactsScreen(client: ClientController, state: UiState, select: (String) ->
 
     if (vcardOpen) {
         ContactVcardDialog(
-            client = client,
             onDismiss = { vcardOpen = false },
         )
     }
 }
 
 @Composable
-private fun ContactVcardDialog(client: ClientController, onDismiss: () -> Unit) {
+private fun ContactVcardDialog(onDismiss: () -> Unit) {
     val pickers = LocalMailPickers.current
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(str(R.string.contacts_vcard_title)) },
-        text = { Column(Modifier.verticalScroll(rememberScrollState())) {
-            ListRow(str(R.string.contacts_vcard_import), supporting = str(R.string.mail_choose_vcard), icon = Icons.Outlined.FileOpen) {
-                onDismiss(); pickers.importCard()
-            }
-            ListRow(str(R.string.contacts_vcard_export), supporting = str(R.string.mail_vcard_copy), icon = Icons.Outlined.SaveAlt) {
-                onDismiss(); pickers.exportCard()
-            }
-        } }, confirmButton = { TextButton(onClick = onDismiss) { Text(str(R.string.text_close_6cf4a77)) } })
+    ConfirmDialog(
+        title = str(R.string.contacts_vcard_title),
+        confirmLabel = str(R.string.text_close_6cf4a77),
+        dismissLabel = null,
+        scrollable = true,
+        onDismiss = onDismiss,
+        onConfirm = onDismiss,
+    ) {
+        ListRow(str(R.string.contacts_vcard_import), supporting = str(R.string.mail_choose_vcard), icon = Icons.Outlined.FileOpen) {
+            onDismiss(); pickers.importCard()
+        }
+        ListRow(str(R.string.contacts_vcard_export), supporting = str(R.string.mail_vcard_copy), icon = Icons.Outlined.SaveAlt) {
+            onDismiss(); pickers.exportCard()
+        }
+    }
 }
 
 @Composable
@@ -521,47 +530,30 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
 
     if (confirmingBlock && entry != null) {
         val blocked = entry.record.blocked || entry.record.dmsg?.accountId?.let { projection.blocksAccount(it) } == true
-        AlertDialog(
-            onDismissRequest = { confirmingBlock = false },
-            title = { Text(str(if (blocked) R.string.contacts_unblock_action else R.string.contacts_block_action)) },
-            text = { Text(str(if (blocked) R.string.contacts_unblock_confirm else R.string.contacts_block_confirm)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmingBlock = false
-                    client.contacts.setBlocked(entry.id, !blocked)
-                }) {
-                    Text(
-                        str(if (blocked) R.string.contacts_unblock_action else R.string.contacts_block_action),
-                        color = if (blocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmingBlock = false }) {
-                    Text(str(R.string.text_cancel_998b9c4))
-                }
+        ConfirmDialog(
+            title = str(if (blocked) R.string.contacts_unblock_action else R.string.contacts_block_action),
+            text = str(if (blocked) R.string.contacts_unblock_confirm else R.string.contacts_block_confirm),
+            confirmLabel = str(if (blocked) R.string.contacts_unblock_action else R.string.contacts_block_action),
+            destructive = !blocked,
+            onDismiss = { confirmingBlock = false },
+            onConfirm = {
+                confirmingBlock = false
+                client.contacts.setBlocked(entry.id, !blocked)
             },
         )
     }
 
     if (confirmingDelete && entry != null) {
-        AlertDialog(
-            onDismissRequest = { confirmingDelete = false },
-            title = { Text(str(R.string.contacts_delete_action)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmingDelete = false
-                    client.contacts.delete(entry.id, entry.revision) {
-                        val page = client.navigation.state.value.current
-                        if (page.page == "contacts" && page.id == entry.id) client.navigation.back()
-                    }
-                }) {
-                    Text(str(R.string.contacts_delete_action), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmingDelete = false }) {
-                    Text(str(R.string.text_cancel_998b9c4))
+        ConfirmDialog(
+            title = str(R.string.contacts_delete_action),
+            confirmLabel = str(R.string.contacts_delete_action),
+            destructive = true,
+            onDismiss = { confirmingDelete = false },
+            onConfirm = {
+                confirmingDelete = false
+                client.contacts.delete(entry.id, entry.revision) {
+                    val page = client.navigation.state.value.current
+                    if (page.page == "contacts" && page.id == entry.id) client.navigation.back()
                 }
             },
         )
@@ -772,7 +764,12 @@ private fun ContactEditorDialog(
                 )
             }
     }
-    if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text(str(R.string.text_keep_your_changes_01fdac5)) },
-        confirmButton = { TextButton(onClick = { discard = false }) { Text(str(R.string.text_keep_editing_4d9eb3d)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.text_discard_changes_9c7370b)) } })
+    if (discard) ConfirmDialog(
+        title = str(R.string.text_keep_your_changes_01fdac5),
+        confirmLabel = str(R.string.text_keep_editing_4d9eb3d),
+        dismissLabel = str(R.string.text_discard_changes_9c7370b),
+        onDismiss = { discard = false },
+        onConfirm = { discard = false },
+        onDismissAction = onDismiss,
+    )
 }

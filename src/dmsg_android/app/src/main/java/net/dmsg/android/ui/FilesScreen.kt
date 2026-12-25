@@ -179,12 +179,21 @@ import java.io.File
         }
     }
     if (metadata && current != null) FileMetadataEditor(client, current.file) { metadata = false }
-    if (versionAction != null && current != null && file != null) AlertDialog(onDismissRequest = { versionAction = null }, title = { Text(if (versionAction == "use") str(R.string.text_use_this_version_628b39c) else str(R.string.text_delete_this_historical_version_0144ce0)) }, text = {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(file.name); Text(fileSize(file.size)); Text(file.version, style = MaterialTheme.typography.bodySmall)
-            Text(if (versionAction == "use") str(R.string.text_the_selected_immutable_version_becomes_current_other_versions_rem_558f51b) else str(R.string.text_this_permanently_removes_this_version_from_the_local_library_its_4a332f6))
-        }
-    }, confirmButton = { TextButton(onClick = { if (versionAction == "use") client.library.useVersion(current.file, file.version) else client.library.deleteVersion(current.file, file.version); versionAction = null }) { Text(str(R.string.text_confirm_563fd5a)) } }, dismissButton = { TextButton(onClick = { versionAction = null }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    if (versionAction != null && current != null && file != null) ConfirmDialog(
+        title = if (versionAction == "use") str(R.string.text_use_this_version_628b39c) else str(R.string.text_delete_this_historical_version_0144ce0),
+        confirmLabel = str(R.string.text_confirm_563fd5a),
+        destructive = versionAction != "use",
+        onDismiss = { versionAction = null },
+        onConfirm = {
+            if (versionAction == "use") client.library.useVersion(current.file, file.version) else client.library.deleteVersion(current.file, file.version)
+            versionAction = null
+        },
+    ) {
+        Text(file.name)
+        Text(fileSize(file.size))
+        Text(file.version, style = MaterialTheme.typography.bodySmall)
+        Text(if (versionAction == "use") str(R.string.text_the_selected_immutable_version_becomes_current_other_versions_rem_558f51b) else str(R.string.text_this_permanently_removes_this_version_from_the_local_library_its_4a332f6))
+    }
     if (rename && file != null) FileNameDialog(client, file.folder, FileActionTarget(file.id, file.name, false), { rename = false }) { rename = false }
     if (move && file != null) FileFolderDialog(client, str(R.string.text_move_to_folder_1c1670d), { move = false },
         action = str(R.string.text_move_here_2a2705e), unchanged = file.folder, busy = state.working("files:move:" + file.id),
@@ -192,21 +201,36 @@ import java.io.File
         moveError = null
         client.library.move(file.id, path.folderId, { moveError = path.folderId to it }) { move = false; client.notice("FILE_MOVED") }
     }
-    if (confirmation != null && file != null) AlertDialog(onDismissRequest = { confirmation = null }, title = { Text(when (confirmation) { "share" -> str(R.string.share_to_another_app); "backup" -> str(R.string.text_back_up_this_version_179ee9c); "evict" -> str(R.string.text_free_local_space_e8ccb7a); else -> str(R.string.text_move_to_trash_79243d8) }) }, text = {
-        Text(when (confirmation) {
+    if (confirmation != null && file != null) ConfirmDialog(
+        title = when (confirmation) {
+            "share" -> str(R.string.share_to_another_app)
+            "backup" -> str(R.string.text_back_up_this_version_179ee9c)
+            "evict" -> str(R.string.text_free_local_space_e8ccb7a)
+            else -> str(R.string.text_move_to_trash_79243d8)
+        },
+        text = when (confirmation) {
             "share" -> str(R.string.text_shared_copies_leave_dmsg_s_protection_and_cannot_be_recalled_84ddf5e)
             "backup" -> str(R.string.text_save_an_encrypted_cloud_copy_of_this_immutable_version_your_local_3f2e4a7)
             "evict" -> str(R.string.text_keep_the_catalog_and_verified_cloud_copy_this_version_must_be_dow_67e3ca1)
             else -> str(R.string.text_this_changes_the_local_library_cloud_backups_are_unchanged_2cc3422)
-        })
-    }, confirmButton = { TextButton(onClick = {
-        when (confirmation) {
-            "share" -> client.transfers.share(file, share)
-            "backup" -> client.fileWork.backup(file)
-            "evict" -> client.perform({ core -> client.operation { core.evictFile(file.id, file.version, it) } }, key = "file:evict:" + file.id) { client.library.select(file.id); client.library.browse() }
-            else -> client.library.remove(file.id) { select("") }
-        }; confirmation = null
-    }) { Text(str(when (confirmation) { "share" -> R.string.share_to_another_app; "evict" -> R.string.text_free_local_space_89b2267; "backup" -> R.string.text_back_up_this_version_f74abb5; else -> R.string.text_move_to_trash_c4056f9 })) } }, dismissButton = { TextButton(onClick = { confirmation = null }) { Text(str(R.string.text_cancel_998b9c4)) } })
+        },
+        confirmLabel = str(when (confirmation) {
+            "share" -> R.string.share_to_another_app
+            "evict" -> R.string.text_free_local_space_89b2267
+            "backup" -> R.string.text_back_up_this_version_f74abb5
+            else -> R.string.text_move_to_trash_c4056f9
+        }),
+        onDismiss = { confirmation = null },
+        onConfirm = {
+            when (confirmation) {
+                "share" -> client.transfers.share(file, share)
+                "backup" -> client.fileWork.backup(file)
+                "evict" -> client.perform({ core -> client.operation { core.evictFile(file.id, file.version, it) } }, key = "file:evict:" + file.id) { client.library.select(file.id); client.library.browse() }
+                else -> client.library.remove(file.id) { select("") }
+            }
+            confirmation = null
+        },
+    )
 }
 
 internal fun fileSize(value: ULong): String = formatFileSize(value)

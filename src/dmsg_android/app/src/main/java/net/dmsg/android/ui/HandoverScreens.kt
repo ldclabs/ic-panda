@@ -45,8 +45,8 @@ import net.dmsg.android.core.*
             item(key = task.id) {
                 DetailCard {
                     Text(if (task.side == "successor") str(R.string.text_this_device_replaces_defb22c) else str(R.string.text_this_device_is_replaced_by_03bfeef), style = MaterialTheme.typography.titleMedium)
-                    TransferIdentity(str(R.string.text_other_device_id_9cd966d), if (task.side == "successor") task.predecessor else task.successor)
-                    TransferIdentity(str(R.string.text_handover_id_ef2f040), task.id)
+                    LabeledCode(str(R.string.text_other_device_id_9cd966d), if (task.side == "successor") task.predecessor else task.successor)
+                    LabeledCode(str(R.string.text_handover_id_ef2f040), task.id)
                     val busy = state.working("handover:step:" + task.id)
                     if (task.cancelledAt != null) Notice(str(R.string.text_handover_stopped_completed_changes_remain_b4f2752))
                     task.steps.forEach { step ->
@@ -118,7 +118,7 @@ import net.dmsg.android.core.*
             copies.valueOrNull().orEmpty().filter { it.account == state.session?.account }.forEach { copy ->
                 DetailCard {
                     Text(str(R.string.text_saved_copy_from_another_device_a18a734), style = MaterialTheme.typography.titleMedium)
-                    TransferIdentity(str(R.string.text_original_device_8637057), copy.device)
+                    LabeledCode(str(R.string.text_original_device_8637057), copy.device)
                     Text(displayTime(copy.movedAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedButton(onClick = { client.handovers.import(copy, null) }, enabled = copies is ReadState.Ready && !state.working("handover:import:" + copy.id), modifier = Modifier.fillMaxWidth()) {
                         Text(str(R.string.text_import_file_library_a7b7ac3))
@@ -127,14 +127,21 @@ import net.dmsg.android.core.*
             }
         }
     }
-    confirming?.let { (task, action) -> AlertDialog(onDismissRequest = { confirming = null }, title = { Text(when (action) { "stop" -> str(R.string.text_stop_this_handover_f0b2cc5); "revoke" -> str(R.string.text_revoke_the_old_device_0a5eeb4); else -> str(R.string.text_leave_this_step_behind_82f82d9) }) }, text = {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TransferIdentity(str(R.string.text_old_device_ce381e3), task.predecessor)
+    confirming?.let { (task, action) ->
+        ConfirmDialog(
+            title = when (action) { "stop" -> str(R.string.text_stop_this_handover_f0b2cc5); "revoke" -> str(R.string.text_revoke_the_old_device_0a5eeb4); else -> str(R.string.text_leave_this_step_behind_82f82d9) },
+            confirmLabel = str(R.string.text_confirm_563fd5a),
+            destructive = true,
+            scrollable = true,
+            onDismiss = { confirming = null },
+            onConfirm = { confirming = null; when (action) { "stop" -> client.handovers.cancel(task); "revoke" -> client.handovers.run(task, action); else -> client.handovers.skip(task, action) } },
+        ) {
+            LabeledCode(str(R.string.text_old_device_ce381e3), task.predecessor)
             Text(when (action) { "stop" -> str(R.string.text_completed_changes_remain_revoke_the_new_device_separately_if_you_a52187b); "content" -> str(R.string.text_files_without_a_cloud_backup_remain_only_on_the_old_device_unsync_1e3326b); "native_addresses" -> str(R.string.text_l1_still_needs_the_old_device_members_may_sweep_through_l2_once_t_1e1b586); else -> str(R.string.text_the_old_device_will_lose_access_to_this_account_content_existing_e9fcbb1) })
             if (action == "revoke" && task.leftBehind.isNotEmpty()) LabelValue(str(R.string.text_left_behind_da0536b), task.leftBehind.joinToString("\n"))
             if (action == "native_addresses") client.handovers.addresses(task.id).forEach { Text(it.wallet + " #" + it.from, style = MaterialTheme.typography.bodySmall.code()) }
         }
-    }, confirmButton = { TextButton(onClick = { confirming = null; when (action) { "stop" -> client.handovers.cancel(task); "revoke" -> client.handovers.run(task, action); else -> client.handovers.skip(task, action) } }) { Text(str(R.string.text_confirm_563fd5a), color = MaterialTheme.colorScheme.error) } }, dismissButton = { TextButton(onClick = { confirming = null }) { Text(str(R.string.text_cancel_998b9c4)) } }) }
+    }
 }
 
 @Composable fun HandoverReviewScreen(client: ClientController) {
@@ -165,13 +172,13 @@ import net.dmsg.android.core.*
             if (review !is ReadState.Idle) ReadFeedback(review, client.handovers::checkRequest)
             review.valueOrNull()?.let { value ->
                 DetailCard {
-                    TransferIdentity(str(R.string.text_new_device_id_9d9457b), value.device)
+                    LabeledCode(str(R.string.text_new_device_id_9d9457b), value.device)
                     LabelValue(str(R.string.text_role_b9e0249), value.role)
                     LabelValue(str(R.string.text_permissions_be9338a), value.capabilities.joinToString("\n"))
                     LabelValue(str(R.string.text_approval_key_ebe1d40), if (value.approvalKey) str(R.string.text_created_on_new_device_a77d6d9) else str(R.string.text_unavailable_a19c84a))
                     LabelValue(str(R.string.text_cosigner_262b6c6), if (value.cosigner) str(R.string.text_created_on_new_device_a77d6d9) else str(R.string.text_unavailable_a19c84a))
                     LabelValue(str(R.string.text_expires_12414d7), displayTime(value.expires))
-                    value.wallets.forEach { wallet -> TransferIdentity(wallet.name.ifBlank { str(R.string.text_wallet_77c08be) }, wallet.id) }
+                    value.wallets.forEach { wallet -> LabeledCode(wallet.name.ifBlank { str(R.string.text_wallet_77c08be) }, wallet.id) }
                 }
                 ReadFeedback(local, client.accountWorkspace::local)
                 local.valueOrNull()?.let { LocalContentPanel(it) }
@@ -226,7 +233,7 @@ import net.dmsg.android.core.*
         requested.valueOrNull()?.let { value ->
             QrCode(value.token, str(R.string.text_replacement_request_64790c0))
             DetailCard {
-                TransferIdentity(str(R.string.text_new_device_id_9d9457b), value.device)
+                LabeledCode(str(R.string.text_new_device_id_9d9457b), value.device)
                 LabelValue(str(R.string.text_approval_key_ebe1d40), if (value.approvalKey) str(R.string.text_created_36ba304) else str(R.string.text_unavailable_a19c84a))
                 LabelValue(str(R.string.text_cosigner_262b6c6), if (value.cosigner) str(R.string.text_created_36ba304) else str(R.string.text_unavailable_a19c84a))
                 Text(str(R.string.text_on_the_old_device_open_devices_replace_a_device_review_a_request_c03fa26),
@@ -240,19 +247,24 @@ import net.dmsg.android.core.*
         ReadFeedback(copies, client.handovers::loadCopies)
         copies.valueOrNull().orEmpty().filter { it.account == state.session?.account }.forEach { copy ->
             DetailCard {
-                TransferIdentity(str(R.string.text_saved_original_device_106ee51), copy.device)
+                LabeledCode(str(R.string.text_saved_original_device_106ee51), copy.device)
                 OutlinedButton(onClick = { copyConfirm = copy }, enabled = !state.working("handover:copy-approve:" + copy.id), modifier = Modifier.fillMaxWidth()) {
                     Text(str(R.string.text_review_authorization_using_saved_copy_352bc69))
                 }
             }
         }
     }
-    copyConfirm?.let { copy -> AlertDialog(onDismissRequest = { copyConfirm = null }, title = { Text(str(R.string.text_use_this_saved_administrator_copy_1332ff2)) }, text = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            TransferIdentity(str(R.string.text_original_device_8637057), copy.device)
+    copyConfirm?.let { copy ->
+        ConfirmDialog(
+            title = str(R.string.text_use_this_saved_administrator_copy_1332ff2),
+            confirmLabel = str(R.string.text_review_9a1a906),
+            onDismiss = { copyConfirm = null },
+            onConfirm = { copyConfirm = null; client.handovers.approveFromCopy(copy) },
+        ) {
+            LabeledCode(str(R.string.text_original_device_8637057), copy.device)
             Text(str(R.string.text_the_core_verifies_that_the_copy_can_authorize_this_replacement_de_a241c36))
         }
-    }, confirmButton = { TextButton(onClick = { copyConfirm = null; client.handovers.approveFromCopy(copy) }) { Text(str(R.string.text_review_9a1a906)) } }, dismissButton = { TextButton(onClick = { copyConfirm = null }) { Text(str(R.string.text_cancel_998b9c4)) } }) }
+    }
 }
 
 internal fun handoverStepTitle(value: String) = when (value) {

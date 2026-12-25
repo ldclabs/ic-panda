@@ -143,7 +143,15 @@ import net.dmsg.android.core.*
             }
         }
     }
-    if (confirming) AlertDialog(onDismissRequest = { confirming = false }, title = { Text(str(R.string.text_apply_these_receiving_rules_f6a2126)) }, text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Text(receivingMode((pending ?: form)?.mode.orEmpty())); Text(str(R.string.text_choose_who_may_send_you_free_letters_existing_blocks_invitations_b203311)) } }, confirmButton = { TextButton(onClick = { confirming = false; client.safety.savePolicy() }) { Text(str(R.string.text_save_settings_a01ddf9)) } }, dismissButton = { TextButton(onClick = { confirming = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    if (confirming) ConfirmDialog(
+        title = str(R.string.text_apply_these_receiving_rules_f6a2126),
+        confirmLabel = str(R.string.text_save_settings_a01ddf9),
+        onDismiss = { confirming = false },
+        onConfirm = { confirming = false; client.safety.savePolicy() },
+    ) {
+        Text(receivingMode((pending ?: form)?.mode.orEmpty()))
+        Text(str(R.string.text_choose_who_may_send_you_free_letters_existing_blocks_invitations_b203311))
+    }
 }
 
 @Composable fun BlockedAccountsScreen(client: ClientController, initial: String? = null) {
@@ -186,7 +194,16 @@ import net.dmsg.android.core.*
             }
         }
     }
-    change?.let { (account, block) -> AlertDialog(onDismissRequest = { change = null }, title = { Text(if (block) str(R.string.text_block_this_account_c023ae0) else str(R.string.text_unblock_this_account_b9a3a3b)) }, text = { ParticipantIdentity(client, account, true) }, confirmButton = { TextButton(onClick = { change = null; client.safety.block(account, block); input = "" }) { Text(str(R.string.text_confirm_563fd5a)) } }, dismissButton = { TextButton(onClick = { change = null }) { Text(str(R.string.text_cancel_998b9c4)) } }) }
+    change?.let { (account, block) ->
+        ConfirmDialog(
+            title = if (block) str(R.string.text_block_this_account_c023ae0) else str(R.string.text_unblock_this_account_b9a3a3b),
+            confirmLabel = str(R.string.text_confirm_563fd5a),
+            onDismiss = { change = null },
+            onConfirm = { change = null; client.safety.block(account, block); input = "" },
+        ) {
+            ParticipantIdentity(client, account, true)
+        }
+    }
 }
 
 @Composable fun ReportComposeScreen(client: ClientController, target: ReportTarget) {

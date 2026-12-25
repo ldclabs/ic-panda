@@ -109,7 +109,7 @@ class FileCoordinator(private val client: ClientController) {
         val same = selected == id; selected = id
         client.read(detail, "files:detail", keep = same, quiet = false, work = { parseFileDetails(it.fileDetails(id).decode()) })
     }
-    fun destination(parent: String) = client.read(destinations, "files:destinations", keep = false, quiet = false, work = {
+    fun destination(parent: String) = client.read(destinations, "files:destinations", keep = false, work = {
         parseFiles(it.files(parent).json).let { Listing(parent, "", false, it.first, it.second) }
     })
     fun loadTree() = client.read(tree, "files:tree", work = { it.fileFolders().decode().arrayRows().map(::parseFolder) })

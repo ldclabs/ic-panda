@@ -395,16 +395,30 @@ import net.dmsg.android.core.*
         }
     } else action?.let { chosen ->
         val label = when (chosen) { "purge" -> R.string.text_delete_permanently_994ca5c; "restore" -> R.string.text_restore_b04c493; else -> R.string.text_move_to_trash_c4056f9 }
-        AlertDialog(onDismissRequest = { action = null }, title = { Text(str(when (chosen) { "restore" -> R.string.text_restore_selected_items_26adad4; "purge" -> R.string.text_delete_permanently_37eaf8d; else -> R.string.text_move_to_local_trash_d27df84 })) }, text = {
-            Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                reviewed.forEach { Text(it.name + if (it.folder) str(R.string.text_includes_folder_contents_8e9a5e9) else "") }
-                if (chosen == "purge") Notice(str(R.string.text_all_local_versions_will_be_removed_unbacked_versions_cannot_be_re_0e233a3), true)
-            }
-        }, confirmButton = { TextButton(onClick = { client.library.batch(chosen, reviewed) { finish(chosen) }; action = null }, enabled = !state.working("files:batch")) {
-            Text(str(label), color = if (chosen == "purge") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
-        } }, dismissButton = { TextButton(onClick = { action = null }) { Text(str(R.string.text_cancel_998b9c4)) } })
+        ConfirmDialog(
+            title = str(when (chosen) { "restore" -> R.string.text_restore_selected_items_26adad4; "purge" -> R.string.text_delete_permanently_37eaf8d; else -> R.string.text_move_to_local_trash_d27df84 }),
+            confirmLabel = str(label),
+            confirmEnabled = !state.working("files:batch"),
+            destructive = chosen == "purge",
+            scrollable = true,
+            onDismiss = { action = null },
+            onConfirm = { client.library.batch(chosen, reviewed) { finish(chosen) }; action = null },
+        ) {
+            reviewed.forEach { Text(it.name + if (it.folder) str(R.string.text_includes_folder_contents_8e9a5e9) else "") }
+            if (chosen == "purge") Notice(str(R.string.text_all_local_versions_will_be_removed_unbacked_versions_cannot_be_re_0e233a3), true)
+        }
     }
-    if (showingResults) AlertDialog(onDismissRequest = { showingResults = false }, title = { Text(str(R.string.text_operation_results_71f0b9e)) }, text = {
-        Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) { results.forEach { result -> Text(result.name, style = MaterialTheme.typography.titleSmall); Text(result.error?.let(::errorText) ?: str(R.string.text_completed_6ff49bc), color = if (result.error == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) } }
-    }, confirmButton = { TextButton(onClick = { showingResults = false }) { Text(str(R.string.text_done_9ffd599)) } })
+    if (showingResults) ConfirmDialog(
+        title = str(R.string.text_operation_results_71f0b9e),
+        confirmLabel = str(R.string.text_done_9ffd599),
+        dismissLabel = null,
+        scrollable = true,
+        onDismiss = { showingResults = false },
+        onConfirm = { showingResults = false },
+    ) {
+        results.forEach { result ->
+            Text(result.name, style = MaterialTheme.typography.titleSmall)
+            Text(result.error?.let(::errorText) ?: str(R.string.text_completed_6ff49bc), color = if (result.error == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+        }
+    }
 }

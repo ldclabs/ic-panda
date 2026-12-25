@@ -341,10 +341,13 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
         }
     }
 
-    if (rotate) AlertDialog(onDismissRequest = { rotate = false }, title = { Text(str(R.string.email_rotate_key)) },
-        text = { Text(str(R.string.email_key_hint)) },
-        confirmButton = { TextButton(onClick = { rotate = false; client.email.publishKey(true) { client.noticeText(str(R.string.mail_saved)) } }) { Text(str(R.string.email_rotate_key)) } },
-        dismissButton = { TextButton(onClick = { rotate = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    if (rotate) ConfirmDialog(
+        title = str(R.string.email_rotate_key),
+        text = str(R.string.email_key_hint),
+        confirmLabel = str(R.string.email_rotate_key),
+        onDismiss = { rotate = false },
+        onConfirm = { rotate = false; client.email.publishKey(true) { client.noticeText(str(R.string.mail_saved)) } },
+    )
     if (showAddDomain) {
         AddDomainWizardDialog(
             client = client,
@@ -379,87 +382,57 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
 
     unbindDomainTarget?.let { target ->
         val otherCount = domains.firstOrNull { it.domainNorm == target }?.let { otherMemberCount(it) } ?: 0
-        val bodyText = if (otherCount > 0) {
-            str(R.string.email_unbind_domain_force_body, otherCount)
-        } else {
-            str(R.string.email_unbind_domain_body)
-        }
-        AlertDialog(
-            onDismissRequest = { unbindDomainTarget = null },
-            title = { Text(str(R.string.email_unbind_domain_title)) },
-            text = { Text(target + "\n\n" + bodyText) },
-            confirmButton = {
-                TextButton(onClick = {
-                    unbindDomainTarget = null
-                    client.email.unbindDomain(target, force = otherCount > 0)
-                }) {
-                    Text(str(R.string.email_unbind_domain), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { unbindDomainTarget = null }) { Text(str(R.string.text_cancel_998b9c4)) }
-            },
+        val bodyText = if (otherCount > 0) str(R.string.email_unbind_domain_force_body, otherCount) else str(R.string.email_unbind_domain_body)
+        ConfirmDialog(
+            title = str(R.string.email_unbind_domain_title),
+            text = "$target\n\n$bodyText",
+            confirmLabel = str(R.string.email_unbind_domain),
+            destructive = true,
+            onDismiss = { unbindDomainTarget = null },
+            onConfirm = { unbindDomainTarget = null; client.email.unbindDomain(target, force = otherCount > 0) },
         )
     }
 
     revokePrefixTarget?.let { (domain, localPart) ->
-        AlertDialog(
-            onDismissRequest = { revokePrefixTarget = null },
-            title = { Text(str(R.string.email_domain_revoke_title)) },
-            text = { Text("$localPart@$domain\n\n" + str(R.string.email_domain_revoke_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    revokePrefixTarget = null
-                    client.email.manageDomainMember("revoke", domain, prefixes = listOf(localPart)) {
-                        client.noticeText(str(R.string.email_domain_member_revoked))
-                    }
-                }) {
-                    Text(str(R.string.email_domain_revoke_prefix), color = MaterialTheme.colorScheme.error)
+        ConfirmDialog(
+            title = str(R.string.email_domain_revoke_title),
+            text = "$localPart@$domain\n\n" + str(R.string.email_domain_revoke_body),
+            confirmLabel = str(R.string.email_domain_revoke_prefix),
+            destructive = true,
+            onDismiss = { revokePrefixTarget = null },
+            onConfirm = {
+                revokePrefixTarget = null
+                client.email.manageDomainMember("revoke", domain, prefixes = listOf(localPart)) {
+                    client.noticeText(str(R.string.email_domain_member_revoked))
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { revokePrefixTarget = null }) { Text(str(R.string.text_cancel_998b9c4)) }
             },
         )
     }
 
     leaveDomainTarget?.let { target ->
-        AlertDialog(
-            onDismissRequest = { leaveDomainTarget = null },
-            title = { Text(str(R.string.email_shared_domain_leave_title)) },
-            text = { Text(target + "\n\n" + str(R.string.email_shared_domain_leave_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    leaveDomainTarget = null
-                    client.email.manageDomainMember("leave", target) {
-                        client.noticeText(str(R.string.email_shared_domain_left))
-                    }
-                }) {
-                    Text(str(R.string.email_shared_domain_leave), color = MaterialTheme.colorScheme.error)
+        ConfirmDialog(
+            title = str(R.string.email_shared_domain_leave_title),
+            text = target + "\n\n" + str(R.string.email_shared_domain_leave_body),
+            confirmLabel = str(R.string.email_shared_domain_leave),
+            destructive = true,
+            onDismiss = { leaveDomainTarget = null },
+            onConfirm = {
+                leaveDomainTarget = null
+                client.email.manageDomainMember("leave", target) {
+                    client.noticeText(str(R.string.email_shared_domain_left))
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { leaveDomainTarget = null }) { Text(str(R.string.text_cancel_998b9c4)) }
             },
         )
     }
 
     destroyAliasTarget?.let { target ->
-        AlertDialog(
-            onDismissRequest = { destroyAliasTarget = null },
-            title = { Text(str(R.string.email_destroy_alias_title)) },
-            text = { Text(target + "@dmsg.net\n\n" + str(R.string.email_destroy_alias_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    destroyAliasTarget = null
-                    client.email.manageAlias("destroy", target)
-                }) {
-                    Text(str(R.string.email_destroy_alias), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { destroyAliasTarget = null }) { Text(str(R.string.text_cancel_998b9c4)) }
-            },
+        ConfirmDialog(
+            title = str(R.string.email_destroy_alias_title),
+            text = target + "@dmsg.net\n\n" + str(R.string.email_destroy_alias_body),
+            confirmLabel = str(R.string.email_destroy_alias),
+            destructive = true,
+            onDismiss = { destroyAliasTarget = null },
+            onConfirm = { destroyAliasTarget = null; client.email.manageAlias("destroy", target) },
         )
     }
 }

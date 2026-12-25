@@ -254,10 +254,14 @@ private fun packageFieldTitle(field: PackageField): String = field.label.ifBlank
             }
         }
     }
-    if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text(str(R.string.text_discard_this_form_1a5950c)) },
-        text = { Text(str(R.string.text_any_snapshot_already_prepared_stays_in_shared_snapshots_until_you_b89ed23)) },
-        confirmButton = { TextButton(onClick = { discard = false; client.secretSharing.discardDraft(); client.navigation.back() }) { Text(str(R.string.text_discard_form_9141552)) } },
-        dismissButton = { TextButton(onClick = { discard = false }) { Text(str(R.string.text_keep_form_8789c0c)) } })
+    if (discard) ConfirmDialog(
+        title = str(R.string.text_discard_this_form_1a5950c),
+        text = str(R.string.text_any_snapshot_already_prepared_stays_in_shared_snapshots_until_you_b89ed23),
+        confirmLabel = str(R.string.text_discard_form_9141552),
+        dismissLabel = str(R.string.text_keep_form_8789c0c),
+        onDismiss = { discard = false },
+        onConfirm = { discard = false; client.secretSharing.discardDraft(); client.navigation.back() },
+    )
 }
 
 @Composable fun SecretSharesScreen(client: ClientController) {
@@ -375,10 +379,14 @@ private fun packageFieldTitle(field: PackageField): String = field.label.ifBlank
             }
         }
     }
-    if (revoke) AlertDialog(onDismissRequest = { revoke = false }, title = { Text(str(R.string.text_revoke_this_snapshot_link_f42190b)) },
-        text = { Text(str(R.string.text_this_requests_an_end_to_future_retrieval_saved_copies_remain_usab_4d07816)) },
-        confirmButton = { TextButton(onClick = { revoke = false; client.secretSharing.revoke(id) }) { Text(str(R.string.text_revoke_or_cancel_0e052a1)) } },
-        dismissButton = { TextButton(onClick = { revoke = false }) { Text(str(R.string.text_go_back_7741045)) } })
+    if (revoke) ConfirmDialog(
+        title = str(R.string.text_revoke_this_snapshot_link_f42190b),
+        text = str(R.string.text_this_requests_an_end_to_future_retrieval_saved_copies_remain_usab_4d07816),
+        confirmLabel = str(R.string.text_revoke_or_cancel_0e052a1),
+        dismissLabel = str(R.string.text_go_back_7741045),
+        onDismiss = { revoke = false },
+        onConfirm = { revoke = false; client.secretSharing.revoke(id) },
+    )
 }
 
 @Composable fun SecretPackageScreen(client: ClientController, channel: String?, sequence: ULong?, nearbyDigest: String? = null) {

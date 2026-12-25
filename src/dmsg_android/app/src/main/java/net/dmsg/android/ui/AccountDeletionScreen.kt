@@ -128,10 +128,14 @@ import net.dmsg.android.core.*
             ) { Text(str(R.string.text_request_account_deletion_b443c94)) }
         }
     }
-    if (confirming) AlertDialog(onDismissRequest = { confirming = false }, title = { Text(str(R.string.text_permanently_delete_this_service_account_cf40644)) }, text = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SelectionContainer { Text(preview.valueOrNull()?.account.orEmpty(), style = MaterialTheme.typography.bodySmall.code(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Text(str(R.string.text_this_cannot_be_undone_the_app_will_ask_for_system_confirmation_an_183ced9))
-        }
-    }, confirmButton = { TextButton(onClick = { confirming = false; client.accountDeletion.submit() }) { Text(str(R.string.text_delete_account_4899915), color = MaterialTheme.colorScheme.error) } }, dismissButton = { TextButton(onClick = { confirming = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    if (confirming) ConfirmDialog(
+        title = str(R.string.text_permanently_delete_this_service_account_cf40644),
+        confirmLabel = str(R.string.text_delete_account_4899915),
+        destructive = true,
+        onDismiss = { confirming = false },
+        onConfirm = { confirming = false; client.accountDeletion.submit() },
+    ) {
+        LabeledCode(value = preview.valueOrNull()?.account.orEmpty(), muted = true)
+        Text(str(R.string.text_this_cannot_be_undone_the_app_will_ask_for_system_confirmation_an_183ced9))
+    }
 }

@@ -49,7 +49,7 @@ import net.dmsg.android.platform.IncomingShare
                     ?: if (intake.duplicate) Notice(str(R.string.text_this_shared_copy_was_already_received_it_will_not_be_imported_twi_64ed5e3))
                     else Notice(str(R.string.text_shared_items_wait_in_an_independently_encrypted_copy_on_this_devi_ac0b59d))
                 state.session?.account?.let {
-                    DetailCard { TransferIdentity(str(R.string.text_import_account_2335d8d), it) }
+                    DetailCard { LabeledCode(str(R.string.text_import_account_2335d8d), it) }
                 }
                 Section {
                     ListRow(str(R.string.text_destination_63c1289), supporting = destination.folderLabel, icon = Icons.Outlined.Folder) { choosing = true }
@@ -108,18 +108,30 @@ import net.dmsg.android.platform.IncomingShare
             }
         }
     }
-    importing?.let { files -> AlertDialog(onDismissRequest = { importing = null }, title = { Text(str(R.string.text_import_into_this_account_098cc0d)) }, text = {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(files.joinToString("\n") { it.name })
-            TransferIdentity(str(R.string.text_account_4ab56e9), state.session?.account.orEmpty())
+    importing?.let { files ->
+        ConfirmDialog(
+            title = str(R.string.text_import_into_this_account_098cc0d),
+            text = files.joinToString("\n") { it.name },
+            confirmLabel = str(R.string.text_import_1a200b3),
+            scrollable = true,
+            onDismiss = { importing = null },
+            onConfirm = { importing = null; client.incoming.import(files, folder) },
+        ) {
+            LabeledCode(str(R.string.text_account_4ab56e9), state.session?.account.orEmpty())
             LabelValue(str(R.string.text_destination_63c1289), files.map { displayFolder(it.folder) }.distinct().joinToString("\n"))
         }
-    }, confirmButton = { TextButton(onClick = { importing = null; client.incoming.import(files, folder) }) { Text(str(R.string.text_import_1a200b3)) } }, dismissButton = { TextButton(onClick = { importing = null }) { Text(str(R.string.text_cancel_998b9c4)) } }) }
-    discard?.let { files -> AlertDialog(onDismissRequest = { discard = null }, title = { Text(str(R.string.text_discard_staged_copy_5a040f7)) }, text = {
-        Text(files.joinToString("\n") { it.name }, modifier = Modifier.verticalScroll(rememberScrollState()))
-    }, confirmButton = {
-        TextButton(onClick = { discard = null; client.incoming.discard(files) }) { Text(str(R.string.text_discard_475cd3e), color = MaterialTheme.colorScheme.error) }
-    }, dismissButton = { TextButton(onClick = { discard = null }) { Text(str(R.string.text_cancel_998b9c4)) } }) }
+    }
+    discard?.let { files ->
+        ConfirmDialog(
+            title = str(R.string.text_discard_staged_copy_5a040f7),
+            text = files.joinToString("\n") { it.name },
+            confirmLabel = str(R.string.text_discard_475cd3e),
+            destructive = true,
+            scrollable = true,
+            onDismiss = { discard = null },
+            onConfirm = { discard = null; client.incoming.discard(files) },
+        )
+    }
     if (choosing) FileFolderDialog(client, str(R.string.text_import_destination_4146867), { choosing = false }, initial = destination) {
         destination = it; choosing = false
     }

@@ -214,12 +214,9 @@ import net.dmsg.core.MessageItem
     val syncFailure by client.messages.channelSyncError.collectAsStateWithLifecycle()
     val composers by client.messages.composers.collectAsStateWithLifecycle()
     val draftsReady by client.messages.draftsReady.collectAsStateWithLifecycle()
-    val files by client.messages.attachmentChoices.state.collectAsStateWithLifecycle()
     val composer = composers[channel] ?: client.messages.composer(channel)
     val info = channels.valueOrNull()?.firstOrNull { it.id == channel }
     var attachment by remember { mutableStateOf(false) }
-    var attachmentFolder by remember(channel) { mutableStateOf("root") }
-    var attachmentParents by remember(channel) { mutableStateOf(listOf("root")) }
     var search by remember(channel) { mutableStateOf("") }
     var searchHasFile by remember(channel) { mutableStateOf(false) }
     var activeHitIndex by remember(channel) { mutableIntStateOf(-1) }
@@ -571,7 +568,7 @@ import net.dmsg.core.MessageItem
                 Row(verticalAlignment = Alignment.Bottom) {
                     // The 48dp button sits 4dp up so its centre meets the last text line, as the send button does.
                     Box(Modifier.padding(start = 4.dp, bottom = 4.dp)) {
-                        FileIntakeButton(client, channel = channel, enabled = writable, chooseExisting = { attachmentFolder = "root"; attachmentParents = listOf("root"); client.messages.chooseFolder("root"); attachment = true })
+                        FileIntakeButton(client, channel = channel, enabled = writable, chooseExisting = { attachment = true })
                     }
                     TextField(composer.text, { update(composer.copy(text = it)) }, Modifier.weight(1f).focusRequester(composerFocus).revealFocusedInput(), enabled = writable,
                         placeholder = { Text(str(R.string.text_say_something_c413667)) }, maxLines = 5,
@@ -585,20 +582,24 @@ import net.dmsg.core.MessageItem
                 modifier = Modifier.padding(bottom = 4.dp).graphicsLayer { scaleX = scale; scaleY = scale }) { Icon(Icons.AutoMirrored.Outlined.Send, str(R.string.text_send_06acd73)) }
         }
     }
-    if (attachment) AlertDialog(onDismissRequest = { attachment = false }, title = { Text(str(R.string.text_attach_from_files_d9fc92f)) }, text = {
-        Column(Modifier.heightIn(max = 350.dp).verticalScroll(rememberScrollState())) {
-            TextButton(onClick = { attachment = false; client.secretSharing.picker.reset(); client.navigation.push(Route("secret-picker", channel = channel)) }) { Icon(Icons.Outlined.Shield, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_share_a_secret_snapshot_7502b61)) }
-            ReadFeedback(files, { client.messages.chooseFolder(attachmentFolder) })
-            if (attachmentParents.size > 1) TextButton(onClick = { attachmentParents = attachmentParents.dropLast(1); attachmentFolder = attachmentParents.last(); client.messages.chooseFolder(attachmentFolder) }) { Text(str(R.string.text_parent_folder_3af9479)) }
-            val choices = files.valueOrNull()?.takeIf { it.folder == attachmentFolder }
-            choices?.folders.orEmpty().forEach { folder -> TextButton(onClick = { attachmentFolder = folder.id; attachmentParents += folder.id; client.messages.chooseFolder(folder.id) }) { Icon(Icons.Outlined.Folder, null); Spacer(Modifier.width(8.dp)); Text(folder.name) } }
-            choices?.files.orEmpty().filter { it.local && it.size <= 100uL * 1024u * 1024u }.forEach { file ->
-                val chosen = composer.attachments.any { it.file == file.id && it.version == file.version }
-                SelectionRow(file.name, chosen, enabled = chosen || composer.attachments.size < 10) { checked -> if (checked) client.messages.attach(channel, file) else update(composer.copy(attachments = composer.attachments.filterNot { it.file == file.id && it.version == file.version })) }
+    if (attachment) LibraryFilePickerDialog(
+        client = client,
+        title = str(R.string.text_attach_from_files_d9fc92f),
+        close = { attachment = false },
+        emptyText = str(R.string.text_import_a_file_in_files_first_d76a295),
+        header = {
+            TextButton(onClick = { attachment = false; client.secretSharing.picker.reset(); client.navigation.push(Route("secret-picker", channel = channel)) }) {
+                Icon(Icons.Outlined.Shield, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_share_a_secret_snapshot_7502b61))
             }
-            if (files is ReadState.Empty) Text(str(R.string.text_import_a_file_in_files_first_d76a295))
+        },
+        fileFilter = { it.local && it.size <= 100uL * 1024u * 1024u },
+    ) { file ->
+        val chosen = composer.attachments.any { it.file == file.id && it.version == file.version }
+        SelectionRow(file.name, chosen, subtitle = fileSize(file.size), enabled = chosen || composer.attachments.size < 10) { checked ->
+            if (checked) client.messages.attach(channel, file)
+            else update(composer.copy(attachments = composer.attachments.filterNot { it.file == file.id && it.version == file.version }))
         }
-    }, confirmButton = { TextButton(onClick = { attachment = false }) { Text(str(R.string.text_close_6cf4a77)) } })
+    }
     action?.takeIf { editText == null && !retract }?.let { message -> ModalBottomSheet(onDismissRequest = { action = null }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
             if (message.text.isNotEmpty() && !message.unreadable && !message.retracted) Text(message.text, Modifier.padding(horizontal = pageMargin()).padding(bottom = 8.dp),
@@ -621,17 +622,23 @@ import net.dmsg.core.MessageItem
             }
         }
     } }
-    if ((editText != null || retract) && action != null) AlertDialog(onDismissRequest = { editText = null; retract = false }, title = { Text(if (retract) str(R.string.text_withdraw_this_message_6ad534b) else str(R.string.text_edit_message_320c6f1)) }, text = {
-        if (retract) Text(str(R.string.text_copies_already_read_or_saved_cannot_be_recalled_0717a55)) else {
+    if ((editText != null || retract) && action != null) ConfirmDialog(
+        title = if (retract) str(R.string.text_withdraw_this_message_6ad534b) else str(R.string.text_edit_message_320c6f1),
+        text = if (retract) str(R.string.text_copies_already_read_or_saved_cannot_be_recalled_0717a55) else null,
+        confirmLabel = str(R.string.text_confirm_563fd5a),
+        confirmEnabled = !state.working("message:action:" + action!!.id) && (retract || (editText != action!!.text && MessageComposer(editText.orEmpty()).sendable)),
+        onDismiss = { editText = null; retract = false },
+        onConfirm = {
+            val message = action!!; val actionName = if (retract) "retract" else "edit"; val text = if (retract) "" else editText.orEmpty()
+            client.perform({ it.queueMessageAction(channel, actionName, message.sequence, message.digest, text) }, key = "message:action:" + message.id) { client.messages.retry(channel, it); action = null; editText = null; retract = false }
+        },
+        body = if (retract) null else ({
             val edit = MessageComposer(editText.orEmpty())
             OutlinedTextField(edit.text, { editText = it }, minLines = 3, isError = edit.tooLong, supportingText = {
                 Text(localizedNumber(edit.bytes) + " / " + localizedNumber(MessageComposer.MAX_TEXT_BYTES) + " " + str(R.string.text_utf_8_bytes_121f5ad))
             })
-        }
-    }, confirmButton = { TextButton(onClick = {
-        val message = action!!; val actionName = if (retract) "retract" else "edit"; val text = if (retract) "" else editText.orEmpty()
-        client.perform({ it.queueMessageAction(channel, actionName, message.sequence, message.digest, text) }, key = "message:action:" + message.id) { client.messages.retry(channel, it); action = null; editText = null; retract = false }
-    }, enabled = !state.working("message:action:" + action!!.id) && (retract || (editText != action!!.text && MessageComposer(editText.orEmpty()).sendable))) { Text(str(R.string.text_confirm_563fd5a)) } }, dismissButton = { TextButton(onClick = { editText = null; retract = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+        }),
+    )
 }
 
 internal fun messageTime(ms: ULong?): String = if (ms == null || ms == 0uL || ms > Long.MAX_VALUE.toULong()) "—" else displayTime(ms)

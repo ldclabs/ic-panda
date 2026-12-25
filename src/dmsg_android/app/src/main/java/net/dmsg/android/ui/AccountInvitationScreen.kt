@@ -155,7 +155,7 @@ private val transientPollCodes = setOf("UNAVAILABLE", "NETWORK_UNAVAILABLE", "EX
                             SelectionContainer { Text(it, style = MaterialTheme.typography.headlineSmall.code().tabular(), color = MaterialTheme.colorScheme.primary) }
                             Text(str(R.string.join_compare_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        current.text("device_id")?.let { TransferIdentity(str(R.string.text_device_id_b31993b), it) }
+                        current.text("device_id")?.let { LabeledCode(str(R.string.text_device_id_b31993b), it) }
                     }
                     when (stage) {
                         "sign_in", "other_account", "linked_login_required" -> {
@@ -293,7 +293,7 @@ private val transientPollCodes = setOf("UNAVAILABLE", "NETWORK_UNAVAILABLE", "EX
                         SelectionContainer { Text(it, style = MaterialTheme.typography.headlineSmall.code().tabular(), color = MaterialTheme.colorScheme.primary) }
                         Text(str(R.string.join_compare_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    TransferIdentity(str(R.string.text_device_id_b31993b), shown.required("device_id"))
+                    LabeledCode(str(R.string.text_device_id_b31993b), shown.required("device_id"))
                     shown.text("principal")?.let { LabelValue(str(R.string.join_identity), it, code = true) }
                     shown.text("role")?.let { LabelValue(str(R.string.text_role_b9e0249), deviceRoleText(it)) }
                     if (shown.containsKey("capabilities")) LabelValue(str(R.string.text_permissions_be9338a), shown.strings("capabilities").joinToString(", ", transform = ::deviceCapabilityText))
