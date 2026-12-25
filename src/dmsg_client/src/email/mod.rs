@@ -2671,6 +2671,50 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_screener_decision_whose_signature_ran_out_is_not_reported_as_expired() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+        let ids = ["11", "22", "33"].map(|id| id.repeat(32));
+        for id in &ids {
+            c.save_cached_email(&sample_email(&account, id, "screener", false))
+                .unwrap();
+        }
+        let route = format!("/v1/inboxes/{account}/emails/screener");
+        // This device refuses a signature past its deadline before it asks. Here the
+        // relay says so, which needs no 45-second wait.
+        let failed = |code: &str| Some(json!({"ok":false,"error":{"code":code,"message":code}}));
+        let answers = [
+            None,
+            failed("EXPIRED"),
+            failed("NOT_FOUND"),
+            None,
+            failed("EXPIRED"),
+            None,
+            failed("EXPIRED"),
+        ];
+        let script = answers.map(|answer| ("POST", route.clone(), answer));
+        let server = crate::testing::scripted_relay(&mut c, script.into()).await;
+        // The first request had deleted it, which a newly signed one confirms.
+        decide_screener(&c.hold(), &ids[0], "delete", None)
+            .await
+            .unwrap();
+        assert!(c.load_cached_email(&ids[0]).unwrap().is_none());
+        // Nobody knows whether these went through. The owner can try again.
+        for (id, decision) in ids[1..].iter().zip(["allow", "block"]) {
+            let error = decide_screener(&c.hold(), id, decision, None)
+                .await
+                .unwrap_err();
+            assert_eq!(crate::error_code(&error), "NETWORK_UNAVAILABLE");
+            let kept = c.load_cached_email(id).unwrap().unwrap();
+            assert_eq!(kept.summary.folder, "screener");
+        }
+        let sent = server.await.unwrap();
+        assert_eq!(sent[0], sent[1]);
+        assert_ne!(sent[1], sent[2]);
+    }
+
+    #[tokio::test]
     async fn smtp_unknown_receipt_repairs_the_sent_copy_without_resending() {
         // A standby relay may confirm acceptance without an internet Message-ID.
         for mid in [Some("<receipt@eu-west-1.amazonses.com>"), None] {

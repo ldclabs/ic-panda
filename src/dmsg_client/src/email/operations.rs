@@ -3412,7 +3412,15 @@ async fn decide_screener_inner<H: Hold>(
     };
     let mut decided = h.send(&mut prepare).await;
     if decided == Err(Error::ExecutionUnknown) {
-        decided = h.send(prepare).await;
+        decided = match h.send(prepare).await {
+            // The app was away until the signature ran out. Deleting a message that is
+            // already gone does no harm, so sign that again. The others stay unknown.
+            Err(Error::Expired) if decision == "delete" => {
+                post_signed_command(h, &path, CMD_EMAIL_SCREENER, &payload).await
+            }
+            Err(Error::Expired) => Err(Error::ExecutionUnknown),
+            decided => decided,
+        };
     }
     let res = match decided {
         // Already gone: it expired, another device removed it, or the first request did.

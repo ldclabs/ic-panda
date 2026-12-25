@@ -1162,13 +1162,14 @@ async fn deliver<H: Hold>(h: &Unlocked<'_, H>, job: &Job, submit: Submit) -> Res
                 Ok(reply) => match prepared.batches[i].answered(id, reply) {
                     Ok(None) => None,
                     // An account's own service may be away after it stored the message.
+                    // The relay did answer, so the other batches and messages still go.
                     Ok(Some(error)) if Retry::of(&error).automatic() => {
                         if prepared.batches[i].accepted {
                             let pending = prepared.batches[i].split_unanswered()?;
                             prepared.batches.push(pending);
                             h.with(|c| prepared.save(c, id)).await?;
                         }
-                        Some(error)
+                        Some(Error::ExecutionUnknown)
                     }
                     Ok(Some(error)) => {
                         prepared.refuse(i, error, &mut outcome);
@@ -1899,6 +1900,62 @@ mod tests {
                 "recipients":[{"recipient":"b","wrapped_mek":"b-key"}]
             })
         );
+    }
+
+    #[tokio::test]
+    async fn an_account_without_an_answer_does_not_hold_back_external_mail() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+        let id = "ab".repeat(32);
+        let outside = "bob@example.test";
+        let to = [account.as_str(), "away", outside];
+        let approved = Approved {
+            input: serde_json::from_value(json!({"to":to,"subject":"test","text":"body"})).unwrap(),
+            accounts: [&account, "away"]
+                .map(|to| (to.to_owned(), (to.to_owned(), None)))
+                .into(),
+            pins: BTreeMap::new(),
+        };
+        let internal = json!({"recipients":[{"recipient":account},{"recipient":"away"}]});
+        prepare(
+            &c,
+            &id,
+            Some(approved),
+            make_sent(&account, &id, now_ms()),
+            Some(internal),
+            vec![(vec![outside.into()], json!({}))],
+        )
+        .unwrap();
+        // The owner sends by hand: nothing here goes out later by itself.
+        assert!(!c.mail_automation().unwrap().send);
+        let partly = json!({"ok":true,"data":{"results":[
+            {"recipient":account,"ok":true,"email_id":id},
+            {"recipient":"away","ok":false,"code":"UNAVAILABLE","message":"Delivery failed"}
+        ]}});
+        let taken = json!({"ok":true,"data":{"message_id":"<out@example.test>"}});
+        let server = crate::testing::scripted_relay(
+            &mut c,
+            vec![
+                ("POST", "/v1/emails/deliver".into(), Some(partly)),
+                ("POST", "/v1/emails/send-external".into(), Some(taken)),
+            ],
+        )
+        .await;
+        let hold = c.hold();
+        let h = Unlocked::new(&hold).await.unwrap();
+        let reply = deliver_online(&h, &id).await.unwrap();
+        assert_eq!(reply["pending"], true, "{reply}");
+        let batches = h
+            .with(|c| Ok(Prepared::load(c, &id)?.unwrap().batches))
+            .await
+            .unwrap();
+        // Only the account without an answer is left, for the outbox.
+        let left: Vec<_> = batches.iter().filter(|b| !b.settled()).collect();
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].recipients, ["away"]);
+        assert!(batches.iter().any(|b| b.external && b.accepted));
+        server.await.unwrap();
     }
 
     fn make_sent(account: &str, id: &str, date_ms: u64) -> SentCopy {
