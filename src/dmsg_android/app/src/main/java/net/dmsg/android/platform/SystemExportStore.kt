@@ -46,14 +46,7 @@ class SystemExportStore(val root: File, val purpose: ExportPurpose, private val 
     val installation: String
     init {
         synchronized(guard) {
-            check(root.mkdirs() || root.isDirectory)
-            val marker = File(root, "installation")
-            if (!marker.exists()) {
-                check(root.listFiles().isNullOrEmpty()) { "INSTALLATION_MISMATCH" }
-                PrivateFiles.atomicWrite(marker, UUID.randomUUID().toString().toByteArray())
-            }
-            check(marker.length() in 1..128) { "INSTALLATION_MISMATCH" }
-            installation = marker.readText().also(::uuid)
+            installation = SidecarCrypto.ensureInstallationMarker(root)
             // After process death, incomplete copies have no publication pointer.
             // Live preparations in this process remain protected by this guard.
             val current = header(false)?.id
@@ -152,7 +145,7 @@ class SystemExportStore(val root: File, val purpose: ExportPurpose, private val 
                             finally { bytes.fill(0) }
                         }
                     }
-                    check(size == value.size && hash.digest().hex() == value.sha256) { "INTEGRITY_FAILED" }
+                    check(size == value.size && SidecarCrypto.run { hash.digest().toHex() } == value.sha256) { "INTEGRITY_FAILED" }
                     add(buildJsonObject { put("id", id); put("name", value.name); put("mime", value.mime); put("size", size); put("sha256", value.sha256); put("parts", parts); put("modified", prepared.opened.header.created) })
                 }
             }
@@ -199,7 +192,7 @@ class SystemExportStore(val root: File, val purpose: ExportPurpose, private val 
     private fun remove(header: ExportHeader) { keys.remove(header); directory(header).deleteRecursively() }
     private fun directory(header: ExportHeader): File {
         uuid(header.id); check(header.installation == installation && header.purpose == purpose) { "INTEGRITY_FAILED" }
-        return File(root, header.id).also { check(it.canonicalFile == File(root.canonicalFile, header.id)) { "INTEGRITY_FAILED" } }
+        return SidecarCrypto.safeChildDirectory(root, header.id, "INTEGRITY_FAILED")
     }
     private fun file(header: ExportHeader, name: String) = File(directory(header), name).also {
         check(name == "manifest" || name.matches(Regex("[a-f0-9-]{36}(\\.[0-9]{1,3})?"))) { "INTEGRITY_FAILED" }
@@ -224,18 +217,14 @@ class SystemExportStore(val root: File, val purpose: ExportPurpose, private val 
 
     private fun seal(opened: OpenExport, name: String, bytes: ByteArray, sync: Boolean = true) {
         check(bytes.size <= limit(name))
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, SecretKeySpec(opened.key, "AES")); updateAAD(opened.header.binding() + ":$name".toByteArray()) }
-        PrivateFiles.atomicWrite(file(opened.header, name), cipher.iv + cipher.doFinal(bytes), sync = sync)
+        val sealed = SidecarCrypto.sealAesGcm(SecretKeySpec(opened.key, "AES"), opened.header.binding() + ":$name".toByteArray(), bytes)
+        PrivateFiles.atomicWrite(file(opened.header, name), sealed, sync = sync)
     }
     fun plain(opened: OpenExport, name: String): ByteArray {
         check(current(opened.header)) { "EXPORT_EXPIRED" }
         val source = file(opened.header, name)
         check(source.length() in 28..limit(name) + 28L) { "INTEGRITY_FAILED" }
-        val bytes = source.readBytes()
-        return Cipher.getInstance("AES/GCM/NoPadding").run {
-            init(Cipher.DECRYPT_MODE, SecretKeySpec(opened.key, "AES"), GCMParameterSpec(128, bytes.copyOfRange(0, 12)))
-            updateAAD(opened.header.binding() + ":$name".toByteArray()); doFinal(bytes, 12, bytes.size - 12)
-        }
+        return SidecarCrypto.openAesGcm(SecretKeySpec(opened.key, "AES"), opened.header.binding() + ":$name".toByteArray(), source.readBytes(), limit(name))
     }
     private fun metadata(opened: OpenExport): List<JsonObject> {
         val bytes = plain(opened, "manifest")
@@ -259,8 +248,7 @@ class SystemExportStore(val root: File, val purpose: ExportPurpose, private val 
         const val MAX_FILE = 100L * PART
         const val DAY = 86_400_000L
         private val guards = mutableMapOf<String, Guard>()
-        private fun uuid(value: String) { check(UUID.fromString(value).toString() == value) { "INTEGRITY_FAILED" } }
-        fun digest(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).hex()
-        private fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
+        private fun uuid(value: String) = SidecarCrypto.checkCanonicalUuid(value)
+        fun digest(bytes: ByteArray) = SidecarCrypto.sha256Hex(bytes)
     }
 }

@@ -91,21 +91,17 @@ class VaultCoordinator(private val client: ClientController) {
         else { beforeTrash = query; browse(VaultQuery(sort = query.sort, trash = true)) }
     }
 
-    fun loadAttachmentFiles() {
-        val request = attachmentFiles.begin()
-        client.perform({ it.searchFiles("", null).decode().arrayRows().map(::parseFile) }, key = "vault:attachment-files", replace = true, quiet = true, refreshSession = false,
-            onError = { attachmentFiles.fail(request, it) }) { attachmentFiles.accept(request, it) }
-    }
+    fun loadAttachmentFiles() = client.read(attachmentFiles, "vault:attachment-files", work = {
+        it.searchFiles("", null).decode().arrayRows().map(::parseFile)
+    })
 
     fun select(id: String) {
-        val same = selected == id
-        selected = id
-        val request = detail.begin(keep = same)
-        client.perform({ core ->
+        val same = selected == id; selected = id
+        client.read(detail, "vault:detail", keep = same, work = { core ->
             val value = core.vaultItem(id, null)
             check(value.generation == core.controlGeneration()) { "LOCKED" }
             value.item
-        }, key = "vault:detail", replace = true, quiet = true, refreshSession = false, onError = { detail.fail(request, it) }) { detail.accept(request, it) }
+        })
     }
 
     fun changed() {

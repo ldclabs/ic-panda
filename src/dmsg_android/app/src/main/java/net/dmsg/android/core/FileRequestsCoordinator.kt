@@ -62,18 +62,12 @@ class FileRequestsCoordinator(private val client: ClientController) {
     fun edit(value: RequestDraft) { client.activity(); draftValue.value = value }
     fun leaveComposer() { form += 1; client.cancelOperation("requests:prepare") }
     fun browse(refresh: Boolean = true, refreshAfter: Boolean = false) {
-        val request = links.begin()
-        client.perform({ core -> client.operation { core.fileRequests(refresh, it) }.decode().arrayRows().map(::parseFileRequest) },
-            key = "requests:list:$refresh", replace = true, quiet = true, refreshSession = false, onError = { links.fail(request, it) }) {
-            links.accept(request, it); if (refreshAfter) browse(true)
+        client.read(links, "requests:list:$refresh", work = { core -> client.operation { core.fileRequests(refresh, it) }.decode().arrayRows().map(::parseFileRequest) }) {
+            if (refreshAfter) browse(true)
         }
         loadIntents()
     }
-    fun loadIntents() {
-        val request = intents.begin()
-        client.perform({ it.fileRequestIntents().decode().arrayRows().map(::parseFileRequestIntent) }, key = "requests:intents", replace = true, quiet = true, refreshSession = false,
-            onError = { intents.fail(request, it) }) { intents.accept(request, it) }
-    }
+    fun loadIntents() = client.read(intents, "requests:intents", work = { it.fileRequestIntents().decode().arrayRows().map(::parseFileRequestIntent) })
     fun create() {
         val draft = draftValue.value
         if (!draft.valid || client.isWorking("requests:prepare")) return
@@ -105,10 +99,10 @@ class FileRequestsCoordinator(private val client: ClientController) {
     fun pausePublication() { client.cancelOperation("requests:publish"); publicationValue.value = null; loadIntents() }
     fun discard(id: String) = client.perform({ core -> client.operation { core.discardFileRequestIntent(id, it) } }, key = "requests:discard:$id", onError = { loadIntents() }) { loadIntents() }
     fun select(id: String) {
-        val request = received.begin(selected == id); selected = id
-        client.perform({ core -> Received(id, client.operation { core.fileRequestFiles(id, it) }.decode().arrayRows().map(::parseReceivedFile).also { files -> check(files.all { it.request == id }) { "INTEGRITY_FAILED" } }) },
-            key = "requests:files", replace = true, quiet = true, refreshSession = false, onError = { received.fail(request, it) }) {
-            received.accept(request, it)
+        val same = selected == id; selected = id
+        client.read(received, "requests:files", keep = same, work = { core ->
+            Received(id, client.operation { core.fileRequestFiles(id, it) }.decode().arrayRows().map(::parseReceivedFile).also { files -> check(files.all { it.request == id }) { "INTEGRITY_FAILED" } })
+        }) {
             links.value()?.let { values -> links.accept(links.begin(), values.map { if (it.id == id) it.copy(unread = false) else it }) }
         }
     }

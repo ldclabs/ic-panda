@@ -44,8 +44,9 @@ class MessageAttachmentsCoordinator(private val client: ClientController) {
             val thumbnail = if (file?.mime?.startsWith("image/") == true) try {
                 val thumbKey = "msg:thumb:${file.id}:${file.version}"
                 client.thumbnails.get(thumbKey) ?: client.thumbnails.permit {
-                    val preview = core.filePreview(file.id, file.version).decode().objectValue()
-                    preview.text("content_base64url")?.takeIf { preview.text("kind") == "image" }?.let { BoundedImages.thumbnail(it) }
+                    core.fileThumbnail(file.id, file.version)?.let { bytes ->
+                        try { BoundedImages.thumbnail(bytes, 320) } finally { bytes.fill(0) }
+                    }
                 }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Throwable) { null } else null

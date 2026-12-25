@@ -40,10 +40,9 @@ class SystemExportsCoordinator(private val client: ClientController, private val
             status.accept(request, it.first); onlyValue.value = it.second
         }
     }
-    fun browseFiles(folder: String = "root") {
-        val request = fileChoices.begin(false)
-        client.perform({ parseFiles(it.files(folder).json).let { FileCoordinator.Listing(folder, "", false, it.first, it.second) } }, key = "exports:file-list", replace = true, quiet = true, refreshSession = false, onError = { fileChoices.fail(request, it) }) { fileChoices.accept(request, it) }
-    }
+    fun browseFiles(folder: String = "root") = client.read(fileChoices, "exports:file-list", keep = false, work = {
+        parseFiles(it.files(folder).json).let { FileCoordinator.Listing(folder, "", false, it.first, it.second) }
+    })
     fun toggle(file: LibraryFile) {
         client.activity()
         filesValue.value = if (filesValue.value.any { it.id == file.id }) filesValue.value.filterNot { it.id == file.id }

@@ -53,8 +53,7 @@ class FileLinksCoordinator(private val client: ClientController) {
         val key = "$backup:$id:$version"
         if (!retained || formKey != key) draftValue.value = FileLinkDraft()
         retained = false; formKey = key
-        val request = target.begin(false)
-        client.perform({ core ->
+        client.read(target, "links:target", keep = false, work = { core ->
             if (backup) {
                 val inventory = parseCloudInventory(client.operation { core.cloudBackups(false, it) }.decode(), core.cloudBackupStatus().decode())
                 val found = inventory.items.singleOrNull { it.id == id } ?: error("NOT_FOUND")
@@ -65,25 +64,19 @@ class FileLinksCoordinator(private val client: ClientController) {
                 val selected = details.versions.singleOrNull { it.id == version } ?: error("NOT_FOUND")
                 FileLinkTarget(id, selected.id, false, details.file.name, selected.mime ?: (if (selected.current) details.file.mime else "application/octet-stream"), selected.size, !selected.local)
             }
-        }, key = "links:target", replace = true, quiet = true, onError = { target.fail(request, it) }) { target.accept(request, it) }
+        })
     }
     fun leaveComposer() {
         form += 1; client.cancelOperation("links:prepare"); client.cancelOperation("links:target")
         draftValue.value = draftValue.value.copy(password = ""); target.reset()
     }
     fun browse(refresh: Boolean = true, refreshAfter: Boolean = false) {
-        val request = links.begin()
-        client.perform({ core -> client.operation { core.fileLinks(refresh, it) }.decode().arrayRows().map(::parseFileLink) },
-            key = "links:list:$refresh", replace = true, quiet = true, refreshSession = false, onError = { links.fail(request, it) }) {
-            links.accept(request, it); if (refreshAfter) browse(true)
+        client.read(links, "links:list:$refresh", work = { core -> client.operation { core.fileLinks(refresh, it) }.decode().arrayRows().map(::parseFileLink) }) {
+            if (refreshAfter) browse(true)
         }
         loadIntents()
     }
-    fun loadIntents() {
-        val request = intents.begin()
-        client.perform({ it.fileLinkIntents().decode().arrayRows().map(::parseFileLinkIntent) }, key = "links:intents", replace = true, quiet = true, refreshSession = false,
-            onError = { intents.fail(request, it) }) { intents.accept(request, it) }
-    }
+    fun loadIntents() = client.read(intents, "links:intents", work = { it.fileLinkIntents().decode().arrayRows().map(::parseFileLinkIntent) })
     private fun keep(value: FileLinkIntent) {
         val current = intents.value().orEmpty().filterNot { it.id == value.id }
         intents.accept(intents.begin(), (current + value).sortedByDescending { it.createdAt })

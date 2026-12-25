@@ -36,16 +36,11 @@ class AccountDeletionCoordinator(private val client: ClientController) {
     fun load() {
         val account = client.state.value.session?.account ?: return
         client.account.devices()
-        val loaded = status.begin()
-        client.perform({ parseAccountDeletionStatus(it.accountDeletionStatus().decode()) }, key = "account-deletion:status", replace = true, quiet = true, onError = { status.fail(loaded, it) }) { value ->
-            status.accept(loaded, value)
+        client.read(status, "account-deletion:status", work = { parseAccountDeletionStatus(it.accountDeletionStatus().decode()) }) { value ->
             if (value.deletion != null) { request = value.deletion.id; preview.reset() }
-            else {
-                val review = preview.begin()
-                client.perform({ parseAccountDeletionPreview(it.accountDeletionPreview().decode()) }, key = "account-deletion:preview", replace = true, quiet = true, onError = { preview.fail(review, it) }) {
-                    check(it.account == account) { "INTEGRITY_FAILED" }; preview.accept(review, it)
-                }
-            }
+            else client.read(preview, "account-deletion:preview", work = {
+                parseAccountDeletionPreview(it.accountDeletionPreview().decode()).also { p -> check(p.account == account) { "INTEGRITY_FAILED" } }
+            })
         }
     }
     fun ready(): Boolean {

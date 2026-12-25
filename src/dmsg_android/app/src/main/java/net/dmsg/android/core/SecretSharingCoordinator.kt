@@ -152,14 +152,11 @@ class SecretSharingCoordinator(private val client: ClientController) {
 
     fun discardDraft() { mutableDraft.value?.let { client.cancelOperation("secret:prepare:" + it.id) }; mutableDraft.value = null; source.reset() }
 
-    fun list() {
-        val request = jobs.begin()
-        client.perform({ core ->
-            val value = core.secretShares().decode().objectValue()
-            check(value.requiredFlag("device_local")) { "INTEGRITY_FAILED" }
-            value.rows("shares").map(::parseSecretShare)
-        }, key = "secret:shares", replace = true, onError = { jobs.fail(request, it) }) { jobs.accept(request, it) }
-    }
+    fun list() = client.read(jobs, "secret:shares", quiet = false, work = { core ->
+        val value = core.secretShares().decode().objectValue()
+        check(value.requiredFlag("device_local")) { "INTEGRITY_FAILED" }
+        value.rows("shares").map(::parseSecretShare)
+    })
 
     fun select(id: String, reveal: Boolean = false) {
         val request = job.begin(job.value()?.id == id)

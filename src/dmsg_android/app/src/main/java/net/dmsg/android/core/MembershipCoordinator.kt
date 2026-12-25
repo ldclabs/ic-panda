@@ -185,12 +185,8 @@ fun parsePromoRedemption(value: JsonElement): PromoRedemption {
     )
 }
 
-internal fun ClientController.loadStorageBreakdown(store: ReadStore<CloudStorageBreakdown>, key: String) {
-    val request = store.begin()
-    perform({ core -> parseCloudStorageBreakdown(operation { core.cloudStorageBreakdown(it) }.decode()) },
-        key = key, replace = true, quiet = true, refreshSession = false,
-        onError = { store.fail(request, it) }) { store.accept(request, it) }
-}
+internal fun ClientController.loadStorageBreakdown(store: ReadStore<CloudStorageBreakdown>, key: String) =
+    read(store, key, work = { core -> parseCloudStorageBreakdown(operation { core.cloudStorageBreakdown(it) }.decode()) })
 
 /** The entitlement, catalogue and usage have independent failures and request ownership. */
 class MembershipCoordinator(private val client: ClientController) {

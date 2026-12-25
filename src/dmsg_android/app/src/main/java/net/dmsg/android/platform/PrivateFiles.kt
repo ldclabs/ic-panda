@@ -39,13 +39,7 @@ class PrivateFiles(private val context: Context) {
     init {
         check(context.getSystemService(UserManager::class.java).isUserUnlocked) { "DEVICE_LOCKED" }
         listOf(root, workspace, staging, credentials, shared).forEach { check(it.mkdirs() || it.isDirectory) }
-        val marker = File(root, "installation")
-        if (!marker.exists()) {
-            // Never adopt a restored workspace under a fresh installation identity.
-            check(workspace.listFiles().isNullOrEmpty()) { "INSTALLATION_MISMATCH" }
-            atomicWrite(marker, UUID.randomUUID().toString().toByteArray())
-        }
-        installation = marker.readText().also { require(UUID.fromString(it).toString() == it) }
+        installation = SidecarCrypto.ensureInstallationMarker(root, guardedDir = workspace)
         cleanShared()
         val now = System.currentTimeMillis()
         staging.listFiles()?.filter { it.isDirectory }?.forEach { account ->

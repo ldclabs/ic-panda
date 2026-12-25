@@ -19,11 +19,18 @@ fun JsonObject.unsigned(key: String): ULong? = when (val value = this[key]) {
     else -> error("INTEGRITY_FAILED")
 }
 fun JsonObject.requiredUnsigned(key: String): ULong = unsigned(key) ?: error("INTEGRITY_FAILED")
-fun JsonObject.requiredUInt(key: String): UInt = requiredUnsigned(key).also { check(it <= UInt.MAX_VALUE.toULong()) { "INTEGRITY_FAILED" } }.toUInt()
+fun JsonObject.uint(key: String): UInt? = unsigned(key)?.also { check(it <= UInt.MAX_VALUE.toULong()) { "INTEGRITY_FAILED" } }?.toUInt()
+fun JsonObject.requiredUInt(key: String): UInt = uint(key) ?: error("INTEGRITY_FAILED")
+fun JsonObject.int(key: String, default: Int = 0): Int = unsigned(key)?.also { check(it <= Int.MAX_VALUE.toULong()) { "INTEGRITY_FAILED" } }?.toInt() ?: default
+fun JsonObject.objOrNull(key: String): JsonObject? = when (val value = this[key]) {
+    null, JsonNull -> null
+    else -> value.objectValue()
+}
 fun JsonObject.requiredFlag(key: String): Boolean {
     check(containsKey(key) && this[key] != JsonNull) { "INTEGRITY_FAILED" }
     return flag(key)
 }
+fun JsonObject.optionalFlag(key: String): Boolean? = if (this[key] == null || this[key] == JsonNull) null else requiredFlag(key)
 fun JsonObject.flag(key: String, default: Boolean = false): Boolean =
     when (val value = this[key]) {
         null, JsonNull -> default
@@ -47,6 +54,10 @@ fun JsonObject.strings(key: String): List<String> = (this[key] as? JsonArray)?.m
     val value = it as? JsonPrimitive ?: error("INTEGRITY_FAILED")
     check(value.isString) { "INTEGRITY_FAILED" }; value.content
 } ?: error("INTEGRITY_FAILED")
+fun JsonObject.optionalStrings(key: String): List<String> {
+    val arr = this[key] as? JsonArray ?: return emptyList()
+    return arr.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
+}
 
 sealed interface ReadState<out T> {
     data object Idle : ReadState<Nothing>

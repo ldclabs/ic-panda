@@ -7,19 +7,8 @@ import net.dmsg.core.MessageItem
 
 data class HighlightSpan(val text: String, val matched: Boolean)
 
-fun JsonObject.spans(key: String): List<HighlightSpan> {
-    val arr = this[key] as? JsonArray ?: return emptyList()
-    return arr.mapNotNull { el ->
-        val obj = el as? JsonObject ?: return@mapNotNull null
-        val text = obj.text("text") ?: return@mapNotNull null
-        HighlightSpan(text, obj.flag("matched"))
-    }
-}
-
-fun JsonObject.optionalStrings(key: String): List<String> {
-    val arr = this[key] as? JsonArray ?: return emptyList()
-    return arr.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
-}
+fun JsonObject.spans(key: String): List<HighlightSpan> =
+    optionalRows(key).mapNotNull { obj -> obj.text("text")?.let { HighlightSpan(it, obj.flag("matched")) } }
 
 data class ChannelSearchHit(
     val id: String,

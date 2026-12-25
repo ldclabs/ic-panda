@@ -34,7 +34,7 @@ class PlayPurchase(val token: String, val product: String, val kind: PlayKind, v
 }
 fun playHash(value: String) = value.matches(Regex("[a-f0-9]{64}"))
 fun playProductId(value: String) = value.matches(Regex("[A-Za-z0-9._-]{1,200}"))
-fun playDigest(value: String): String = MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
+fun playDigest(value: String): String = net.dmsg.android.platform.SidecarCrypto.sha256Hex(value.toByteArray())
 
 fun parsePlayCatalog(value: JsonElement): PlayCatalog? {
     val root = value.objectValue()

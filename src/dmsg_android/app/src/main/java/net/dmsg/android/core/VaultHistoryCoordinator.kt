@@ -54,9 +54,9 @@ class VaultHistoryCoordinator(private val client: ClientController) {
             var page = core.vaultHistoryPage(id, previous?.versions?.lastOrNull()?.revision, 50u).decode().objectValue()
             val append = previous != null && page.required("head") == previous.current.revision
             if (previous != null && !append) page = core.vaultHistoryPage(id, null, 50u).decode().objectValue()
-            val current = if (append) previous!!.current else core.vaultItem(id, page.required("head")).item
+            val current = if (append) previous.current else core.vaultItem(id, page.required("head")).item
             val versions = parseVaultVersions(page.getValue("versions"))
-            VaultHistory(current, if (append) previous!!.versions + versions else versions, page.requiredFlag("more"))
+            VaultHistory(current, if (append) previous.versions + versions else versions, page.requiredFlag("more"))
         }, key = "vault:history", replace = true, quiet = true, onError = { history.fail(request, it) }) { history.accept(request, it) }
     }
 
@@ -73,22 +73,15 @@ class VaultHistoryCoordinator(private val client: ClientController) {
     }
 
     fun select(id: String, revision: String) {
-        val request = historical.begin(keep = version == (id to revision)); version = id to revision
-        client.perform({ it.vaultItem(id, revision).item }, key = "vault:historical", replace = true,
-            onError = { historical.fail(request, it) }) { historical.accept(request, it) }
+        val same = version == (id to revision); version = id to revision
+        client.read(historical, "vault:historical", keep = same, quiet = false, work = { it.vaultItem(id, revision).item })
     }
-    fun compare(id: String, revision: String) {
-        val request = comparison.begin(false)
-        client.perform({ core -> core.vaultItem(id, null).item to core.vaultItem(id, revision).item }, key = "vault:compare", replace = true,
-            onError = { comparison.fail(request, it) }) { comparison.accept(request, it) }
-    }
+    fun compare(id: String, revision: String) = client.read(comparison, "vault:compare", keep = false, quiet = false, work = { core ->
+        core.vaultItem(id, null).item to core.vaultItem(id, revision).item
+    })
     fun restore(id: String, revision: String, expected: String) = client.perform({ it.revertItem(id, revision, expected) }, key = "vault:restore:" + id,
         onError = { load(id) }) { load(id); client.vault.changed(); client.vault.select(id) }
-    fun conflicts() {
-        val request = conflicts.begin()
-        client.perform({ parseVaultConflicts(it.conflicts().decode()) }, key = "vault:conflicts", replace = true,
-            onError = { conflicts.fail(request, it) }) { conflicts.accept(request, it) }
-    }
+    fun conflicts() = client.read(conflicts, "vault:conflicts", quiet = false, work = { parseVaultConflicts(it.conflicts().decode()) })
     fun resolve(value: VaultConflict, current: Boolean, done: () -> Unit) = client.perform({ it.resolveConflict(value.key, value.current.revision, current) }, key = "vault:resolve:" + value.key,
         onError = { conflicts() }) { mutableChoices.value -= value.key; conflicts(); client.vault.changed(); done() }
     fun merge(value: VaultConflict, theirs: Set<String>, done: () -> Unit) = client.perform({ it.mergeVaultConflict(value.key, value.current.revision, theirs.sorted()) }, key = "vault:resolve:" + value.key,

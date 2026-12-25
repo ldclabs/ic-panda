@@ -125,29 +125,22 @@ class CloudFilesCoordinator(private val client: ClientController) {
     }
 
     fun browse(refresh: Boolean = true, refreshAfter: Boolean = false) {
-        val request = inventory.begin()
-        client.perform({ core ->
+        client.read(inventory, "cloud:list:$refresh", work = { core ->
             val items = client.operation { core.cloudBackups(refresh, it) }.decode()
             parseCloudInventory(items, core.cloudBackupStatus().decode())
-        }, key = "cloud:list:$refresh", replace = true, quiet = true, onError = { inventory.fail(request, it) }) {
-            inventory.accept(request, it)
+        }) {
             if (refreshAfter) browse(true)
         }
     }
     fun listUnbacked() {
-        val request = unbacked.begin()
-        client.perform({ core -> core.unbackedFileVersions().decode().arrayRows().map(::parseFileDetails) },
-            key = "cloud:unbacked", replace = true, quiet = true, refreshSession = false, onError = { unbacked.fail(request, it) }) {
-            unbacked.accept(request, it)
+        client.read(unbacked, "cloud:unbacked", work = { core -> core.unbackedFileVersions().decode().arrayRows().map(::parseFileDetails) }) {
             val keys = it.flatMap { group -> group.versions.map { v -> BackupVersionKey(group.file.id, v.id) } }.toSet()
             batchValue.value = batchValue.value.copy(selected = batchValue.value.selected.intersect(keys))
         }
     }
     fun capacity() {
         breakdown.reset()
-        val request = capacity.begin()
-        client.perform({ core -> parseBackupCapacity(client.operation { core.fileBackupCapacity(it) }.decode()) },
-            key = "cloud:capacity", replace = true, quiet = true, refreshSession = false, onError = { capacity.fail(request, it) }) { capacity.accept(request, it) }
+        client.read(capacity, "cloud:capacity", work = { core -> parseBackupCapacity(client.operation { core.fileBackupCapacity(it) }.decode()) })
     }
     fun delete(backup: CloudBackup, done: () -> Unit) {
         client.perform({ core -> client.operation { core.deleteBackup(backup.id, it) } }, key = "cloud:delete:${backup.id}") {

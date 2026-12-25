@@ -50,9 +50,8 @@ class SafetyCoordinator(private val client: ClientController) {
     private var dirty = false
     private var preparedReport: String? = null
     fun loadBlocks(refresh: Boolean = false) {
-        val request = blocked.begin()
-        client.perform({ it.blockedAccounts().toSet() }, key = "safety:blocks", replace = true, quiet = true, onError = { blocked.fail(request, it) }) {
-            blocked.accept(request, it); if (refresh) syncBlocks()
+        client.read(blocked, "safety:blocks", work = { it.blockedAccounts().toSet() }) {
+            if (refresh) syncBlocks()
         }
     }
     fun syncBlocks() = client.perform({ it.syncBlockedAccounts() }, key = "safety:block-sync", quiet = true, onError = { blockErrorValue.value = it; loadBlocks() }) { blockErrorValue.value = null; loadBlocks(); client.messages.browse(); client.email.browse(syncRemote = false); client.notifications.status(); client.notices.refresh() }
@@ -93,10 +92,10 @@ class SafetyCoordinator(private val client: ClientController) {
         val request = report.begin(false)
         client.perform({ parseReportReview(it.prepareReport(form.input()).decode()) }, key = "safety:report:prepare", onError = { report.fail(request, it) }) { preparedReport = it.report.id; report.accept(request, it); loadReports(false) }
     }
-    fun reviewReport(id: String) {
-        val request = report.begin(report.value()?.report?.id == id)
-        client.perform({ parseReportReview(it.reportDetails(id).decode()) }, key = "safety:report:detail", replace = true, quiet = true, onError = { report.fail(request, it) }) { report.accept(request, it) }
-    }
+    fun reviewReport(id: String) = client.read(
+        report, "safety:report:detail", keep = report.value()?.report?.id == id,
+        work = { parseReportReview(it.reportDetails(id).decode()) },
+    )
     fun submitReport(id: String) {
         submissionErrorsValue.value -= id
         client.perform({ core -> client.operation { core.submitReport(id, it) } }, key = "safety:report:submit:$id", quiet = true,

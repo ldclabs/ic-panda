@@ -127,24 +127,15 @@ data class EmailBatchReport(
 
 fun parseEmailBatchReport(value: JsonElement): EmailBatchReport {
     val row = value.objectValue()
-    val succeeded = (row["succeeded"] as? JsonArray)
-        ?.mapNotNull { (it as? JsonPrimitive)?.content }
-        .orEmpty()
-    val skipped = (row["skipped"] as? JsonArray).orEmpty().mapNotNull { entry ->
-        val obj = entry as? JsonObject ?: return@mapNotNull null
-        val id = obj.text("email_id") ?: return@mapNotNull null
-        EmailBatchSkip(id, obj.text("reason") ?: "unsupported_action")
-    }
-    val failed = (row["failed"] as? JsonArray).orEmpty().mapNotNull { entry ->
-        val obj = entry as? JsonObject ?: return@mapNotNull null
-        val id = obj.text("email_id") ?: return@mapNotNull null
-        EmailBatchFailure(id, obj.text("code") ?: "ERROR", obj.text("message").orEmpty())
-    }
     return EmailBatchReport(
-        requested = (row.unsigned("requested") ?: 0uL).toInt(),
-        succeeded = succeeded,
-        skipped = skipped,
-        failed = failed,
+        requested = row.int("requested"),
+        succeeded = row.optionalStrings("succeeded"),
+        skipped = row.optionalRows("skipped").mapNotNull { obj ->
+            obj.text("email_id")?.let { EmailBatchSkip(it, obj.text("reason") ?: "unsupported_action") }
+        },
+        failed = row.optionalRows("failed").mapNotNull { obj ->
+            obj.text("email_id")?.let { EmailBatchFailure(it, obj.text("code") ?: "ERROR", obj.text("message").orEmpty()) }
+        },
     )
 }
 
@@ -477,18 +468,17 @@ fun parseEmailSendResult(value: JsonElement): EmailSendResult {
     )
 }
 
-fun parseEmailCounts(value: JsonElement): EmailCounts {
-    val row = value.objectValue()
-    return EmailCounts(
-        automation = (row["automation"] as? JsonObject)?.let(::parseMailAutomation),
-        pendingMarks = (row.unsigned("pending_marks") ?: 0uL).toInt(),
-        conflictingMarks = (row.unsigned("conflicting_marks") ?: 0uL).toInt(),
-        inbox = (row.unsigned("inbox") ?: 0uL).toInt(),
-        inboxUnread = (row.unsigned("inbox_unread") ?: 0uL).toInt(),
-        screener = (row.unsigned("screener") ?: 0uL).toInt(),
-        sent = (row.unsigned("sent") ?: 0uL).toInt(),
-        archive = (row.unsigned("archive") ?: 0uL).toInt(),
-        trash = (row.unsigned("trash") ?: 0uL).toInt(),
+fun parseEmailCounts(value: JsonElement): EmailCounts = value.objectValue().let { row ->
+    EmailCounts(
+        automation = row.objOrNull("automation")?.let(::parseMailAutomation),
+        pendingMarks = row.int("pending_marks"),
+        conflictingMarks = row.int("conflicting_marks"),
+        inbox = row.int("inbox"),
+        inboxUnread = row.int("inbox_unread"),
+        screener = row.int("screener"),
+        sent = row.int("sent"),
+        archive = row.int("archive"),
+        trash = row.int("trash"),
     )
 }
 
@@ -863,22 +853,17 @@ class EmailCoordinator(private val client: ClientController, scope: CoroutineSco
 
     internal val syncError = MutableStateFlow<String?>(null)
 
-    fun loadThread(emailId: String) {
-        val request = thread.begin(thread.value()?.any { it.emailId == emailId } == true)
-        client.perform({ core -> parseEmailSummaries(core.emailThread(emailId).decode()) },
-            key = "email:thread", replace = true, quiet = true, refreshSession = false, onError = { thread.fail(request, it) }) {
-            thread.accept(request, it)
-        }
-    }
+    fun loadThread(emailId: String) = client.read(
+        thread, "email:thread", keep = thread.value()?.any { it.emailId == emailId } == true,
+        work = { core -> parseEmailSummaries(core.emailThread(emailId).decode()) },
+    )
 
-    fun loadDetail(emailId: String, allowRemoteImages: Boolean = false, markRead: Boolean = false) {
-        val request = detail.begin(detail.value()?.summary?.emailId == emailId)
-        client.perform({ core ->
-            parseEmailDetail(core.emailReaderView(emailId, allowRemoteImages).decode())
-        }, key = "email:detail", replace = true, quiet = true, refreshSession = false, onError = { detail.fail(request, it) }) { loaded ->
-            if (detail.accept(request, loaded) && markRead && !loaded.summary.read && loaded.summary.canMarkRead && loaded.summary.folder == "inbox") {
-                mark(emailId, read = true)
-            }
+    fun loadDetail(emailId: String, allowRemoteImages: Boolean = false, markRead: Boolean = false) = client.read(
+        detail, "email:detail", keep = detail.value()?.summary?.emailId == emailId,
+        work = { core -> parseEmailDetail(core.emailReaderView(emailId, allowRemoteImages).decode()) },
+    ) { loaded ->
+        if (markRead && !loaded.summary.read && loaded.summary.canMarkRead && loaded.summary.folder == "inbox") {
+            mark(emailId, read = true)
         }
     }
 

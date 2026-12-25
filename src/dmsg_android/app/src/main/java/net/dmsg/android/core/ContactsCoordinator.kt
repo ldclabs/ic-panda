@@ -168,14 +168,8 @@ data class VcardImportResult(
     val skipped: Int = 0,
 )
 
-fun parseVcardImportResult(value: JsonElement): VcardImportResult {
-    val obj = value.objectValue()
-    return VcardImportResult(
-        totalCards = obj.unsigned("total_cards")?.toInt() ?: 0,
-        imported = obj.unsigned("imported")?.toInt() ?: 0,
-        updated = obj.unsigned("updated")?.toInt() ?: 0,
-        skipped = obj.unsigned("skipped")?.toInt() ?: 0,
-    )
+fun parseVcardImportResult(value: JsonElement): VcardImportResult = value.objectValue().let { obj ->
+    VcardImportResult(obj.int("total_cards"), obj.int("imported"), obj.int("updated"), obj.int("skipped"))
 }
 
 internal data class ContactEditorDraft(
@@ -242,8 +236,7 @@ fun encodeContactInput(input: ContactInput): String = buildJsonObject {
 fun parseContactEntry(value: JsonElement): ContactEntry {
     val row = value.objectValue()
     val rec = row["record"]!!.objectValue()
-    val dmsgObj = rec["dmsg"]?.takeUnless { it is JsonNull }?.objectValue()
-    val dmsg = dmsgObj?.let {
+    val dmsg = rec.objOrNull("dmsg")?.let {
         ContactDmsgLink(
             accountId = it.required("account_id"),
             pinnedHandle = it.text("pinned_handle"),
@@ -253,8 +246,7 @@ fun parseContactEntry(value: JsonElement): ContactEntry {
             verifiedAt = it.unsigned("verified_at"),
         )
     }
-    val emails = (rec["external_emails"] as? JsonArray).orEmpty().map { item ->
-        val obj = item.objectValue()
+    val emails = rec.optionalRows("external_emails").map { obj ->
         ContactExternalEmail(
             address = obj.required("address"),
             trustScreener = obj.flag("trust_screener"),
@@ -262,15 +254,13 @@ fun parseContactEntry(value: JsonElement): ContactEntry {
             pgp = obj["pgp"] as? JsonObject,
         )
     }
-    val fields = (rec["fields"] as? JsonArray).orEmpty().map { item ->
-        val obj = item.objectValue()
+    val fields = rec.optionalRows("fields").map { obj ->
         ContactFieldItem(
             label = obj.required("label"),
             kind = obj.required("kind"),
             value = obj.required("value"),
         )
     }
-    val groups = (rec["groups"] as? JsonArray).orEmpty().map { (it as JsonPrimitive).content }
     return ContactEntry(
         id = row.required("id"),
         revision = row.required("revision"),
@@ -282,7 +272,7 @@ fun parseContactEntry(value: JsonElement): ContactEntry {
             contactId = rec.required("contact_id"),
             nickname = rec.text("nickname").orEmpty(),
             displayName = rec.text("display_name"),
-            groups = groups,
+            groups = rec.optionalStrings("groups"),
             notes = rec.text("notes"),
             dmsg = dmsg,
             externalEmails = emails,
@@ -380,16 +370,13 @@ class ContactsCoordinator(private val client: ClientController) {
     private var pickerScope: Pair<String, Boolean>? = null
 
     fun browse(query: String = lastQuery, filterKind: String = lastFilter, group: String? = lastGroup, syncRemote: Boolean = false) {
-        val request = hits.begin(keep = query == lastQuery && filterKind == lastFilter && group == lastGroup)
-        lastQuery = query
-        lastFilter = filterKind
-        lastGroup = group
+        val same = query == lastQuery && filterKind == lastFilter && group == lastGroup
+        lastQuery = query; lastFilter = filterKind; lastGroup = group
+        val request = hits.begin(keep = same)
         client.perform({ core ->
             val env = parseContactProjectionEnvelope(core.contactProjectionStatus().decode())
-            val effectiveFilter = if (group != null) "group" else filterKind
-            val found = parseContactHits(core.contactsSearch(query.trim(), effectiveFilter, group, 200u).decode())
-            val groupList = core.contactGroups()
-            Triple(env, found, groupList)
+            val found = parseContactHits(core.contactsSearch(query.trim(), if (group != null) "group" else filterKind, group, 200u).decode())
+            Triple(env, found, core.contactGroups())
         }, key = "contacts:browse", replace = true, quiet = true, refreshSession = false, onError = { hits.fail(request, it) }) { (env, found, groupList) ->
             if (hits.accept(request, found)) {
                 projectionValue.value = env.projection
@@ -407,15 +394,15 @@ class ContactsCoordinator(private val client: ClientController) {
         pickerScope = scope
         client.perform({ core ->
             val projection = parseContactProjectionEnvelope(core.contactProjectionStatus().decode()).projection
-            val hits = parseContactHits(core.contactsSearch(query.trim(), if (forEmail) "all" else "dmsg", null, 50u).decode())
+            val found = parseContactHits(core.contactsSearch(query.trim(), if (forEmail) "all" else "dmsg", null, 50u).decode())
                 .filter { hit ->
                     val rec = hit.entry.record
                     if (forEmail) rec.mailRecipients(projection).isNotEmpty()
                     else !rec.blocked && rec.dmsg?.accountId?.let { !projection.blocksAccount(it) } == true
                 }
-            hits to projection
-        }, key = "contacts:picker", replace = true, quiet = true, refreshSession = false, onError = { pickerHits.fail(request, it) }) { (hits, projection) ->
-            if (pickerHits.accept(request, hits)) projectionValue.value = projection
+            found to projection
+        }, key = "contacts:picker", replace = true, quiet = true, refreshSession = false, onError = { pickerHits.fail(request, it) }) { (found, projection) ->
+            if (pickerHits.accept(request, found)) projectionValue.value = projection
         }
     }
 

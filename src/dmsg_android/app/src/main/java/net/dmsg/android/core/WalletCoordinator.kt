@@ -41,19 +41,14 @@ class WalletCoordinator(private val client: ClientController) {
     fun newSubmission(key: String) { if (submissionsValue.value[key]?.result != null) submissionsValue.value -= key }
     fun change(wallet: String, change: WalletChange) = submit("controls:" + wallet, wallet) { core, request -> core.walletChange(wallet, change, request) }
     fun freeze(wallet: String) = client.perform({ it.freezeWallet(wallet) }, key = "wallet:freeze:" + wallet) { select(wallet, true) }
-    fun keys() {
-        val request = localKeys.begin()
-        client.perform({ parseLocalWalletKeys(it.walletCosigners().decode()) }, key = "wallet:keys", replace = true, quiet = true, onError = { localKeys.fail(request, it) }) { localKeys.accept(request, it) }
-    }
+    fun keys() = client.read(localKeys, "wallet:keys", work = { parseLocalWalletKeys(it.walletCosigners().decode()) })
     fun newKey(label: String) = client.perform({ it.newWalletCosigner(label.trim()) }, key = "wallet:new-key") { keys() }
     fun testKey(label: String) = client.perform({ it.walletCosignerTest(label) }, key = "wallet:test-key") { client.notice("KEY_VERIFIED") }
     fun registerKey(wallet: String, label: String) = submit("register-key:" + label, wallet) { core, request -> core.registerWalletCosigner(wallet, label, request) }
     fun deviceKeys(wallet: String) {
         select(wallet); keys()
-        val request = native.begin()
-        client.perform({ parseNativeWalletKeys(it.walletNativeStatus(wallet).decode()) }, key = "wallet:native", replace = true, quiet = true, onError = { native.fail(request, it) }) { native.accept(request, it) }
-        val bound = bindings.begin()
-        client.perform({ it.walletBindings(wallet).decode().objectValue().strings("unbind") }, key = "wallet:bindings", replace = true, quiet = true, onError = { bindings.fail(bound, it) }) { bindings.accept(bound, it) }
+        client.read(native, "wallet:native", work = { parseNativeWalletKeys(it.walletNativeStatus(wallet).decode()) })
+        client.read(bindings, "wallet:bindings", work = { it.walletBindings(wallet).decode().objectValue().strings("unbind") })
     }
     fun nativeKey(wallet: String, action: String, biometry: Boolean, index: UInt? = null) = client.perform({ core -> when (action) {
         "create" -> core.walletNativeCreate(biometry)
@@ -66,8 +61,7 @@ class WalletCoordinator(private val client: ClientController) {
     fun move(wallet: String, from: UInt, l2: Boolean) {
         val target = Triple(wallet, from, l2)
         if (moveTarget != target) { move.reset(); moveTarget = target }
-        val request = move.begin()
-        client.perform({ parseNativeWalletMove(it.walletNcMigratePlan(wallet, from, l2).decode()) }, key = "wallet:move", replace = true, quiet = true, onError = { move.fail(request, it) }) { move.accept(request, it) }
+        client.read(move, "wallet:move", work = { parseNativeWalletMove(it.walletNcMigratePlan(wallet, from, l2).decode()) })
     }
     fun moveNext(wallet: String, from: UInt, l2: Boolean) = client.perform({ it.walletNcMigrateStart(wallet, from, l2) }, key = "wallet:move-next", onError = { move(wallet, from, l2) }) { move(wallet, from, l2) }
     fun cosignHere(wallet: String, id: ULong, plan: UInt) = client.approvals.request("wallet:cosign:" + wallet + ":" + id + ":" + plan) { it.walletCosignRequest(wallet, id, plan) }
@@ -88,10 +82,7 @@ class WalletCoordinator(private val client: ClientController) {
         client.perform({ it.cachedDisplay(kind, id).decode() }, key = "wallet:cached:" + kind, replace = true, quiet = true, onError = { refresh() }) { accept(it); refresh() }
     }
     fun list(force: Boolean = false) { cached(wallets, "wallets", "", force, ::parseWallets); pending() }
-    fun pending() {
-        val request = pending.begin()
-        client.perform({ parseWalletPending(it.pendingWalletProposals().decode()) }, key = "wallet:pending", replace = true, quiet = true, onError = { pending.fail(request, it) }) { pending.accept(request, it) }
-    }
+    fun pending() = client.read(pending, "wallet:pending", work = { parseWalletPending(it.pendingWalletProposals().decode()) })
     fun select(wallet: String, force: Boolean = false) {
         if (selected != wallet) { selected = wallet; details.reset(); history.reset(); balances.reset(); assets.reset() }
         cached(details, "wallet", wallet, force) { parseWalletDetails(it).also { value -> check(value.id == wallet) { "INTEGRITY_FAILED" } } }
@@ -101,8 +92,7 @@ class WalletCoordinator(private val client: ClientController) {
     fun transfer(wallet: String) {
         select(wallet)
         if (wallet !in transferValue.value) transferValue.value += wallet to WalletTransferDraft(wallet)
-        val request = assets.begin()
-        client.perform({ parseWalletAssets(it.walletAssets(wallet).decode()) }, key = "wallet:assets", replace = true, quiet = true, onError = { assets.fail(request, it) }) { assets.accept(request, it) }
+        client.read(assets, "wallet:assets", work = { parseWalletAssets(it.walletAssets(wallet).decode()) })
     }
     fun edit(value: WalletTransferDraft) {
         if (submissionsValue.value["transfer:" + value.wallet]?.attempted == true) return
@@ -165,9 +155,9 @@ class WalletCoordinator(private val client: ClientController) {
     fun join(wallet: String) = client.approvals.request("wallet:join:" + wallet) { it.walletJoin(wallet.trim(), emptyList(), false) }
     fun proposal(wallet: String, id: ULong) {
         if (selectedProposal != (wallet to id)) { proposal.reset(); cosign.reset(); selectedProposal = wallet to id }
-        val request = proposal.begin()
-        client.perform({ parseWalletProposal(it.walletProposal(wallet, id).decode()) }, key = "wallet:proposal", replace = true, quiet = true, onError = { proposal.fail(request, it) }) { value ->
-            check(value.id == id) { "INTEGRITY_FAILED" }; proposal.accept(request, value)
+        client.read(proposal, "wallet:proposal", work = {
+            parseWalletProposal(it.walletProposal(wallet, id).decode()).also { p -> check(p.id == id) { "INTEGRITY_FAILED" } }
+        }) { value ->
             cosign(wallet, id, value.plans)
         }
     }

@@ -84,18 +84,16 @@ class ChannelCoordinator(private val client: ClientController) {
     private var selected: String? = null
     fun load(channel: String) {
         val same = selected == channel; selected = channel
-        val request = review.begin(same)
-        client.perform({ core ->
+        client.read(review, "channel:review", keep = same, work = { core ->
             val details = parseChannelDetails(core.channelDetails(channel).decode())
             val pending = parseChannelPending(core.pendingChannelOperations(channel).decode())
             val pq = runCatching { parseChannelPqStatus(core.channelPqStatus(channel).decode()) }.getOrNull()
             ChannelReview(details, pending, pq)
-        },
-            key = "channel:review", replace = true, quiet = true, onError = { review.fail(request, it) }) {
-            review.accept(request, it); if (channel !in namesValue.value) namesValue.value += channel to it.details.name
+        }) {
+            if (channel !in namesValue.value) namesValue.value += channel to it.details.name
         }
     }
-    fun browseHidden() { val request = hidden.begin(); client.perform({ core -> core.hiddenChannels().decode().arrayRows().map(::parseChannelDetails) }, key = "channel:hidden", replace = true, onError = { hidden.fail(request, it) }) { hidden.accept(request, it) } }
+    fun browseHidden() = client.read(hidden, "channel:hidden", quiet = false, work = { core -> core.hiddenChannels().decode().arrayRows().map(::parseChannelDetails) })
     fun editName(channel: String, name: String) { client.activity(); namesValue.value += channel to name }
     fun saveName(channel: String) {
         val original = review.value()?.takeIf { it.details.id == channel }?.details ?: return
@@ -123,7 +121,7 @@ class ChannelCoordinator(private val client: ClientController) {
         setupValue.value = setupValue.value.copy(joining = joining, invitation = invitation ?: setupValue.value.invitation, invitee = invitee, error = null)
         client.navigation.push(Route("channel-setup")); loadCreations()
     }
-    fun loadCreations() { val request = creations.begin(); client.perform({ parseChannelCreations(it.channelCreations().decode()) }, key = "channel:creations", replace = true, quiet = true, onError = { creations.fail(request, it) }) { creations.accept(request, it) } }
+    fun loadCreations() = client.read(creations, "channel:creations", work = { parseChannelCreations(it.channelCreations().decode()) })
     fun completeSetup() {
         val form = setupValue.value
         if (form.joining) {
@@ -152,11 +150,10 @@ class ChannelCoordinator(private val client: ClientController) {
         if (setupValue.value.request == intent.request) setupValue.value = setupValue.value.copy(request = null, error = null)
         loadCreations()
     }
-    fun loadInvites(channel: String) {
-        val request = invitationAttempts.begin(invitationAttempts.value()?.channel == channel)
-        client.perform({ core -> InvitationAttempts(channel, core.channelInvitationAttempts(channel).decode().arrayRows().map { InvitationAttempt(it.required("request"), it.required("account"), it.requiredUnsigned("expires_at"), it.text("link")) }) },
-            key = "channel:invitations", replace = true, quiet = true, onError = { invitationAttempts.fail(request, it) }) { invitationAttempts.accept(request, it) }
-    }
+    fun loadInvites(channel: String) = client.read(
+        invitationAttempts, "channel:invitations", keep = invitationAttempts.value()?.channel == channel,
+        work = { core -> InvitationAttempts(channel, core.channelInvitationAttempts(channel).decode().arrayRows().map { InvitationAttempt(it.required("request"), it.required("account"), it.requiredUnsigned("expires_at"), it.text("link")) }) },
+    )
     fun continueInvite(channel: String, attempt: InvitationAttempt) {
         editInvite(channel, ChannelInvite(attempt.account, attempt.request, attempt.link))
         if (attempt.link == null) invite(channel)

@@ -75,49 +75,44 @@ class SecretToolsCoordinator(private val client: ClientController) {
     val rotation = ReadStore<SecretRotationDetail>()
     val activity = ReadStore<SecretActivity> { it.items.isEmpty() }
 
-    fun attachments(item: String) {
-        val request = attachments.begin(attachments.state.value.valueOrNull()?.item == item)
-        client.perform({ parseSecretAttachments(it.secretItemAttachments(item).decode()) }, key = "secret:attachments", replace = true,
-            onError = { attachments.fail(request, it) }) { attachments.accept(request, it) }
-    }
+    fun attachments(item: String) = client.read(
+        attachments, "secret:attachments", keep = attachments.state.value.valueOrNull()?.item == item, quiet = false,
+        work = { parseSecretAttachments(it.secretItemAttachments(item).decode()) },
+    )
 
     fun reference(item: String, field: String) {
         val old = reference.state.value.valueOrNull()
-        val request = reference.begin(old?.item == item && old.field == field)
-        client.perform({ core ->
+        client.read(reference, "secret:reference", keep = old?.item == item && old.field == field, quiet = false, work = { core ->
             val uri = core.secretReference(item, field).decode().objectValue().required("uri")
             SecretFieldReference(item, field, uri, parseSecretDependencies(core.secretReferences(uri).decode()))
-        }, key = "secret:reference", replace = true, onError = { reference.fail(request, it) }) { reference.accept(request, it) }
+        })
     }
 
-    fun health() {
-        val request = health.begin()
-        client.perform({ core ->
-            val report = parseSecretHealth(core.secretHealth().decode())
-            val subjects = mutableMapOf<String, VaultItem>()
-            for (id in report.findings.filter { it.field != null }.map { it.subject }.distinct()) {
-                try { subjects[id] = core.vaultItem(id, null).item }
-                catch (error: CancellationException) { throw error }
-                catch (_: Exception) { /* A missing local subject remains visible by ID. */ }
-            }
-            report.copy(subjects = subjects)
-        }, key = "secret:health", replace = true, onError = { health.fail(request, it) }) { health.accept(request, it) }
-    }
+    fun health() = client.read(health, "secret:health", quiet = false, work = { core ->
+        val report = parseSecretHealth(core.secretHealth().decode())
+        val subjects = mutableMapOf<String, VaultItem>()
+        for (id in report.findings.filter { it.field != null }.map { it.subject }.distinct()) {
+            try { subjects[id] = core.vaultItem(id, null).item }
+            catch (error: CancellationException) { throw error }
+            catch (_: Exception) { /* A missing local subject remains visible by ID. */ }
+        }
+        report.copy(subjects = subjects)
+    })
 
     fun dismiss(id: String) = client.perform({ it.secretHealthDismiss(id) }, key = "secret:dismiss:" + id) { health() }
 
     fun createRotation(value: SecretFieldReference) = client.perform({ parseSecretRotation(it.secretRotationCreate(value.uri).decode()) },
         key = "secret:rotation:create:" + value.item + ":" + value.field) { client.navigation.push(Route("secret-rotation", it.id)); health() }
 
-    fun rotation(id: String) {
-        val request = rotation.begin(rotation.state.value.valueOrNull()?.rotation?.id == id)
-        client.perform({ core ->
+    fun rotation(id: String) = client.read(
+        rotation, "secret:rotation", keep = rotation.state.value.valueOrNull()?.rotation?.id == id,
+        work = { core ->
             val rotations = core.secretRotations().decode().objectValue()
             check(rotations.requiredFlag("device_local")) { "INTEGRITY_FAILED" }
             val found = rotations.rows("rotations").map(::parseSecretRotation).singleOrNull { it.id == id } ?: error("NOT_FOUND")
             SecretRotationDetail(found, parseSecretDependencies(core.secretRotationDependencies(id).decode()))
-        }, key = "secret:rotation", replace = true, quiet = true, onError = { rotation.fail(request, it) }) { rotation.accept(request, it) }
-    }
+        },
+    )
 
     fun record(value: SecretRotationDetail, step: String) = client.perform({
         it.secretRotationUpdate(value.rotation.id, step, if (step == "references_checked") value.index.digest else null)

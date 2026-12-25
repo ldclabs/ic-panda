@@ -176,7 +176,7 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
                 }
             } finally { buffer.fill(0) }
             check(current() && (expected == null || size == expected)) { "SOURCE_CHANGED" }
-            val digest = hash.digest().joinToString("") { "%02x".format(it) }
+            val digest = SidecarCrypto.run { hash.digest().toHex() }
             val fingerprint = CipherTransferStore.digest((sourceHash + ":" + digest + ":" + provisional.name).toByteArray())
             val now = System.currentTimeMillis()
             synchronized(lock) {
@@ -250,7 +250,7 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
                 }
                 output.fd.sync()
             }
-            check(current() && size == item.size && hash.digest().joinToString("") { "%02x".format(it) } == item.digest) { "INTEGRITY_FAILED" }
+            check(current() && size == item.size && SidecarCrypto.run { hash.digest().toHex() } == item.digest) { "INTEGRITY_FAILED" }
             finished = true
         } finally {
             dek?.fill(0)
@@ -317,7 +317,7 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
     }
     private fun directory(id: String): File {
         check(uuid(id))
-        val file = File(root, id); check(file.canonicalFile == File(root.canonicalFile, id)) { "FORBIDDEN" }
+        val file = SidecarCrypto.safeChildDirectory(root, id, "FORBIDDEN")
         check(file.mkdirs() || file.isDirectory); return file
     }
     private fun validate(item: IncomingShare) {
@@ -331,17 +331,9 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
         private var indexRevision = 0L
         private fun uuid(value: String) = runCatching { UUID.fromString(value).toString() == value }.getOrDefault(false)
         fun safeName(value: String) = value.replace(Regex("[\\\\/\\p{Cntrl}]"), "_").take(180).takeIf { it.isNotBlank() && it != "." && it != ".." } ?: "Shared file"
-        private fun sealWithDek(key: SecretKeySpec, scope: String, bytes: ByteArray, length: Int): ByteArray {
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key); updateAAD(scope.toByteArray()) }
-            return cipher.iv + cipher.doFinal(bytes, 0, length)
-        }
-        private fun openWithDek(key: SecretKeySpec, scope: String, bytes: ByteArray): ByteArray {
-            check(bytes.size >= 28) { "INTEGRITY_FAILED" }
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply {
-                init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, bytes.copyOfRange(0, 12)))
-                updateAAD(scope.toByteArray())
-            }
-            return cipher.doFinal(bytes, 12, bytes.size - 12)
-        }
+        private fun sealWithDek(key: SecretKeySpec, scope: String, bytes: ByteArray, length: Int): ByteArray =
+            SidecarCrypto.sealAesGcm(key, scope.toByteArray(), bytes, length)
+        private fun openWithDek(key: SecretKeySpec, scope: String, bytes: ByteArray): ByteArray =
+            SidecarCrypto.openAesGcm(key, scope.toByteArray(), bytes, PART)
     }
 }

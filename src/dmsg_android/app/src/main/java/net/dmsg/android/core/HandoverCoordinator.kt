@@ -54,14 +54,10 @@ class HandoverCoordinator(private val client: ClientController) {
     fun editToken(value: String) { client.activity(); tokenValue.value = value; reviewedToken = null; review.reset(); confirmationValue.value = "" }
     fun editConfirmation(value: String) { client.activity(); confirmationValue.value = value }
     fun load() {
-        val read = listing.begin()
-        client.perform({ parseHandovers(it.successions().decode()).reversed() }, key = "handover:list", replace = true, quiet = true, onError = { listing.fail(read, it) }) { listing.accept(read, it) }
+        client.read(listing, "handover:list", work = { parseHandovers(it.successions().decode()).reversed() })
         loadCopies(); client.accountWorkspace.local(); client.approvals.settle()
     }
-    fun loadCopies() {
-        val read = copies.begin()
-        client.perform({ parseMovedCopies(it.movedCopies().decode()) }, key = "handover:copies", replace = true, quiet = true, onError = { copies.fail(read, it) }) { copies.accept(read, it) }
-    }
+    fun loadCopies() = client.read(copies, "handover:copies", work = { parseMovedCopies(it.movedCopies().decode()) })
     fun createRequest() {
         val chosen = predecessorValue.value.trim().lowercase()
         if (!transferHex(chosen) || requested.value() != null) return

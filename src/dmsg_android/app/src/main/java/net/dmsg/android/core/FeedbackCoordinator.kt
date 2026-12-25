@@ -45,13 +45,8 @@ class FeedbackCoordinator(private val client: ClientController) {
     val draft = mutable.asStateFlow()
     private val turn = Mutex()
     private var dirty = false
-    fun load() {
-        val request = report.begin()
-        client.perform({ parseFeedback(it.feedback().decode()) }, key = "feedback:read", replace = true, refreshSession = false,
-            onError = { report.fail(request, it) }) { value ->
-            if (!report.accept(request, value)) return@perform
-            if (!dirty) mutable.value = feedbackDraftInput(value, feedbackContext())
-        }
+    fun load() = client.read(report, "feedback:read", quiet = false, work = { parseFeedback(it.feedback().decode()) }) { value ->
+        if (!dirty) mutable.value = feedbackDraftInput(value, feedbackContext())
     }
     fun update(value: FeedbackDraftInput) {
         client.activity()

@@ -42,6 +42,24 @@ class ReadStore<T>(private val empty: (T) -> Boolean = { false }) {
     fun reset() { revision += 1; mutable.value = ReadState.Idle }
 }
 
+/** Standard request-fenced read into a [ReadStore], replacing in-flight reads and skipping session snapshots by default. */
+internal fun <T> ClientController.read(
+    store: ReadStore<T>,
+    key: String,
+    keep: Boolean = true,
+    replace: Boolean = true,
+    quiet: Boolean = true,
+    refreshSession: Boolean = false,
+    debounceMs: Long = 0L,
+    work: suspend (net.dmsg.core.MobileEngine) -> T,
+    apply: (T) -> Unit = {},
+) {
+    val request = store.begin(keep)
+    perform(work, key = key, replace = replace, quiet = quiet, refreshSession = refreshSession, debounceMs = debounceMs, onError = { store.fail(request, it) }) {
+        if (store.accept(request, it)) apply(it)
+    }
+}
+
 private data class Observation<T>(val data: T?, val absent: Boolean, val stale: Boolean, val observed: Boolean)
 
 /** Keep the saved value readable without marking a stale entitlement verified. */

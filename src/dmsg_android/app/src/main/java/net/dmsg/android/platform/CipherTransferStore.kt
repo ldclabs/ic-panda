@@ -157,22 +157,19 @@ class CipherTransferStore(val root: File, private val installation: String) {
         val current = read()
         if (current != null) check(current.plan.id == plan.id) { "TRANSFER_PENDING" }
         if (current?.plan?.id == plan.id) Files.deleteIfExists(index.toPath())
-        val directory = File(root, plan.id).canonicalFile
-        check(directory.parentFile == root.canonicalFile) { "FORBIDDEN" }
+        val directory = SidecarCrypto.safeChildDirectory(root, plan.id, "FORBIDDEN")
         if (directory.exists()) check(directory.deleteRecursively()) { "FILE_UNAVAILABLE" }
     }
     private fun path(plan: CipherPlan, slot: String): File {
         check(transferHex(plan.id) && (slot == "manifest" || slot.matches(Regex("0|[1-9][0-9]{0,2}")))) { "INTEGRITY_FAILED" }
         check(plan.parts.any { it.slot == slot }) { "NOT_FOUND" }
-        val directory = File(root, plan.id); check(directory.mkdirs() || directory.isDirectory)
-        val target = File(directory, slot)
-        check(directory.canonicalFile == File(root.canonicalFile, plan.id) && target.canonicalFile.parentFile == directory.canonicalFile) { "FORBIDDEN" }
-        return target
+        val directory = SidecarCrypto.safeChildDirectory(root, plan.id, "FORBIDDEN"); check(directory.mkdirs() || directory.isDirectory)
+        return SidecarCrypto.safeChildDirectory(directory, slot, "FORBIDDEN")
     }
     companion object {
         private val lock = Any()
         private val revisions = mutableMapOf<String, Long>()
-        fun digest(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        fun digest(bytes: ByteArray): String = SidecarCrypto.sha256Hex(bytes)
         private fun verify(part: CipherPart, bytes: ByteArray) { check(bytes.size.toLong() == part.size && digest(bytes) == part.digest) { "INTEGRITY_FAILED" } }
         private fun planJson(value: CipherPlan) = buildJsonObject {
             put("id", value.id); put("account", value.account); put("device", value.device); put("method", value.method); put("upload_id", value.upload)

@@ -65,12 +65,9 @@ class AgentCoordinator(private val client: ClientController) {
     fun editPermissions(id: String, value: AgentPermissionsDraft) { client.activity(); permissionsValue.value += id to value }
     fun editDelegation(value: AgentDelegationDraft) { client.activity(); delegationValue.value = value }
     fun load() {
-        val read = listing.begin()
-        client.perform({ parseManagedAgents(it.agents().decode()) }, key = "agents:list", replace = true, quiet = true, onError = { listing.fail(read, it) }) { listing.accept(read, it) }
-        val seats = quota.begin()
-        client.perform({ parseHostedAgentQuota(it.hostedAgentQuota().decode()) }, key = "agents:quota", replace = true, quiet = true, onError = { quota.fail(seats, it) }) { quota.accept(seats, it) }
-        val access = grants.begin()
-        client.perform({ parseAgentDeviceGrants(it.agentGrants().decode()) }, key = "agents:grants", replace = true, quiet = true, onError = { grants.fail(access, it) }) { grants.accept(access, it) }
+        client.read(listing, "agents:list", work = { parseManagedAgents(it.agents().decode()) })
+        client.read(quota, "agents:quota", work = { parseHostedAgentQuota(it.hostedAgentQuota().decode()) })
+        client.read(grants, "agents:grants", work = { parseAgentDeviceGrants(it.agentGrants().decode()) })
     }
     fun create(label: String) {
         if (!validAgentLabel(label.trim())) { client.showError("INVALID_AGENT_LABEL"); return }
@@ -86,16 +83,11 @@ class AgentCoordinator(private val client: ClientController) {
     fun revokeGrant(grant: AgentDeviceGrant) = client.perform({ it.revokeAgentPermissions(grant.id) }, key = "agents:revoke:" + grant.id, onError = { load() }) { load() }
     fun loadPrincipal() {
         client.account.devices()
-        val read = principal.begin()
-        client.perform({ parseAgentPrincipal(it.agentPrincipal().decode()) }, key = "agents:principal", replace = true, quiet = true, onError = { principal.fail(read, it) }) {
-            principal.accept(read, it)
+        client.read(principal, "agents:principal", work = { parseAgentPrincipal(it.agentPrincipal().decode()) }) {
             if (it != null) loadCredentials() else credentials.reset()
         }
     }
-    fun loadCredentials() {
-        val read = credentials.begin()
-        client.perform({ parseAgentCredentials(it.agentDelegations().decode()) }, key = "agents:credentials", replace = true, quiet = true, onError = { credentials.fail(read, it) }) { credentials.accept(read, it) }
-    }
+    fun loadCredentials() = client.read(credentials, "agents:credentials", work = { parseAgentCredentials(it.agentDelegations().decode()) })
     fun enablePrincipal() = client.approvals.request("agent:enable") { it.enableAgentPrincipal() }
     fun registerController() {
         val form = delegationValue.value

@@ -55,22 +55,17 @@ class ApprovalCoordinator(private val client: ClientController) {
     val receipts = mutableReceipts.asStateFlow()
     private var selected: String? = null
     fun refresh() {
-        val request = listing.begin()
-        client.perform({ parseApprovals(it.approvals().json) }, key = "approval:list", replace = true, quiet = true,
-            onError = { listing.fail(request, it) }) { listing.accept(request, it) }
+        client.read(listing, "approval:list", refreshSession = true, work = { parseApprovals(it.approvals().json) })
         selected?.let(::select)
         settle()
     }
     fun refreshRemote() {
         if (client.state.value.session?.accountKind != "cloud") { refresh(); return }
-        val cached = listing.begin()
-        client.perform({ parseApprovals(it.approvals().json) }, key = "approval:list", replace = true, quiet = true,
-            onError = { listing.fail(cached, it) }) { values ->
-            if (listing.accept(cached, values)) {
-                val request = listing.begin()
-                client.perform({ core -> client.operation { core.syncConnect(it) }; parseApprovals(core.approvals().json) },
-                    key = "approval:remote", replace = true, quiet = true, onError = { listing.fail(request, it) }) { listing.accept(request, it) }
-            }
+        client.read(listing, "approval:list", work = { parseApprovals(it.approvals().json) }) {
+            client.read(listing, "approval:remote", refreshSession = true, work = { core ->
+                client.operation { core.syncConnect(it) }
+                parseApprovals(core.approvals().json)
+            })
         }
         settle()
     }
@@ -83,9 +78,8 @@ class ApprovalCoordinator(private val client: ClientController) {
     }
 
     fun select(id: String) {
-        val request = detail.begin(keep = selected == id); selected = id
-        client.perform({ parseApproval(it.approval(id).decode()) }, key = "approval:detail", replace = true, quiet = true,
-            onError = { detail.fail(request, it) }) { detail.accept(request, it) }
+        val same = selected == id; selected = id
+        client.read(detail, "approval:detail", keep = same, work = { parseApproval(it.approval(id).decode()) })
     }
     fun leave(id: String) { if (selected == id) { selected = null; detail.reset() } }
     fun open(id: String) { client.navigation.push(Route("approvals", id)) }

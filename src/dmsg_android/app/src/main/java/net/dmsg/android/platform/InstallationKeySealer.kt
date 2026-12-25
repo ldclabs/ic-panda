@@ -30,14 +30,7 @@ internal class InstallationKeySealer(
 
     init {
         val (loadedInstallation, loadedAlias) = KeystoreLock.withStore {
-            check(root.mkdirs() || root.isDirectory)
-            val marker = File(root, "installation")
-            if (!marker.exists()) {
-                check(root.listFiles().isNullOrEmpty()) { initError }
-                PrivateFiles.atomicWrite(marker, UUID.randomUUID().toString().toByteArray())
-            }
-            check(marker.length() in 1..128) { initError }
-            val id = marker.readText().also { check(UUID.fromString(it).toString() == it) }
+            val id = SidecarCrypto.ensureInstallationMarker(root, mismatchError = initError)
             id to "${context.packageName}.$aliasNamespace.$id"
         }
         installation = loadedInstallation
@@ -62,20 +55,9 @@ internal class InstallationKeySealer(
 
     fun seal(bytes: ByteArray, scope: String? = null): ByteArray {
         check(bytes.size <= maxPlaintextBytes)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply {
-            init(Cipher.ENCRYPT_MODE, key(true))
-            updateAAD(aad(scope))
-        }
-        return cipher.iv + cipher.doFinal(bytes)
+        return SidecarCrypto.sealAesGcm(key(true), aad(scope), bytes)
     }
 
-    fun open(bytes: ByteArray, scope: String? = null): ByteArray {
-        val maxCiphertext = if (maxPlaintextBytes == Int.MAX_VALUE) Int.MAX_VALUE else maxPlaintextBytes + 28
-        check(bytes.size in 28..maxCiphertext) { openError }
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply {
-            init(Cipher.DECRYPT_MODE, key(false), GCMParameterSpec(128, bytes.copyOfRange(0, 12)))
-            updateAAD(aad(scope))
-        }
-        return cipher.doFinal(bytes, 12, bytes.size - 12)
-    }
+    fun open(bytes: ByteArray, scope: String? = null): ByteArray =
+        SidecarCrypto.openAesGcm(key(false), aad(scope), bytes, maxPlaintextBytes, openError)
 }

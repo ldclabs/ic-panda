@@ -36,25 +36,22 @@ class AccountWorkspaceCoordinator(private val client: ClientController) {
     val local = ReadStore<LocalContent>()
     val cache = ReadStore<DisplayCacheUsage>()
     fun accounts(resolveNames: Boolean = true) {
-        val request = accounts.begin()
-        client.perform({ parseSavedAccounts(it.accounts().decode()) }, key = "account:local-list", replace = true, quiet = true, onError = { accounts.fail(request, it) }) { values ->
-            accounts.accept(request, values)
+        client.read(accounts, "account:local-list", work = { parseSavedAccounts(it.accounts().decode()) }) { values ->
             val online = values.filter { it.id != LOCAL_ACCOUNT }
-            if (resolveNames && client.state.value.unlocked && client.state.value.session?.accountKind == "cloud" && online.isNotEmpty()) client.perform({ core -> parseParticipants(client.operation { core.channelNames(online.map { it.id }.take(100), true, it) }.decode()) }, key = "account:local-names", replace = true, quiet = true) { names ->
-                client.rememberAccountNames(names.filterKeys { it != client.state.value.session?.account || client.profile.saved.value() == null }.mapValues { it.value.name })
+            if (resolveNames && client.state.value.unlocked && client.state.value.session?.accountKind == "cloud" && online.isNotEmpty()) {
+                client.perform({ core -> parseParticipants(client.operation { core.channelNames(online.map { it.id }.take(100), true, it) }.decode()) }, key = "account:local-names", replace = true, quiet = true, refreshSession = false) { names ->
+                    client.rememberAccountNames(names.filterKeys { it != client.state.value.session?.account || client.profile.saved.value() == null }.mapValues { it.value.name })
+                }
             }
         }
     }
-    fun local() { val request = local.begin(); client.perform({ parseLocalContent(it.localOnly().decode()) }, key = "account:local-only", replace = true, quiet = true, onError = { local.fail(request, it) }) { local.accept(request, it) } }
+    fun local() = client.read(local, "account:local-only", work = { parseLocalContent(it.localOnly().decode()) })
     fun cache() = loadUsage(null)
 
-    private fun loadUsage(before: ULong?) {
-        val request = cache.begin()
-        client.perform({ parseDisplayUsage(it.displayCacheStatus().decode()) }, key = "account:display-cache",
-            replace = true, quiet = true, onError = { cache.fail(request, it) }) { usage ->
-            cache.accept(request, usage.copy(cleared = before?.let { it - minOf(it, usage.bytes) }))
-        }
-    }
+    private fun loadUsage(before: ULong?) = client.read(cache, "account:display-cache", work = {
+        val usage = parseDisplayUsage(it.displayCacheStatus().decode())
+        usage.copy(cleared = before?.let { it - minOf(it, usage.bytes) })
+    })
 
     fun automation(feature: String, enabled: Boolean) {
         client.perform({ it.setMailAutomation(feature, enabled) }, key = "account:mail-automation") {

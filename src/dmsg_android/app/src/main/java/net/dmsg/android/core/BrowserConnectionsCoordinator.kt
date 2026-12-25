@@ -55,19 +55,16 @@ class BrowserConnectionsCoordinator(private val client: ClientController) {
     private var requestLink: ConnectLink? = null
 
     fun load() {
-        val local = invitations.begin()
-        client.perform({ parseBrowserInvitations(it.browserInvitations().decode()) }, key = "browser:invitations", replace = true, quiet = true, onError = { invitations.fail(local, it) }) { values ->
-            invitations.accept(local, values)
+        client.read(invitations, "browser:invitations", work = { parseBrowserInvitations(it.browserInvitations().decode()) }) { values ->
             candidatesValue.value = candidatesValue.value.filterKeys { id -> values.any { it.id == id } }
             errorsValue.value = errorsValue.value.filterKeys { id -> values.any { it.id == id } }
             values.forEach(::candidates)
         }
-        val remote = pairings.begin()
-        client.perform({ parseBrowserPairings(it.browserPairings().decode()) }, key = "browser:pairings", replace = true, quiet = true, onError = { pairings.fail(remote, it) }) { pairings.accept(remote, it) }
+        client.read(pairings, "browser:pairings", work = { parseBrowserPairings(it.browserPairings().decode()) })
     }
     fun candidates(invite: BrowserInvitation) {
         if (client.isWorking("browser:candidates:" + invite.id) || invite.expiresAt <= System.currentTimeMillis().toULong()) return
-        client.perform({ parseBrowserCandidates(it.browserCandidates(invite.id).decode()) }, key = "browser:candidates:" + invite.id, quiet = true, onError = { errorsValue.value += invite.id to it }) {
+        client.perform({ parseBrowserCandidates(it.browserCandidates(invite.id).decode()) }, key = "browser:candidates:" + invite.id, quiet = true, refreshSession = false, onError = { errorsValue.value += invite.id to it }) {
             candidatesValue.value += invite.id to it; errorsValue.value -= invite.id
         }
     }
@@ -83,8 +80,7 @@ class BrowserConnectionsCoordinator(private val client: ClientController) {
     fun locate(link: ConnectLink) {
         if (link.account != client.state.value.session?.account || !client.state.value.unlocked || link.request == null) return
         if (requestLink != link) { request.reset(); requestLink = link }
-        val read = request.begin()
-        client.perform({ core -> client.operation { core.syncConnect(it) }; core.browserRequestApproval(link.request) }, key = "browser:request", replace = true, quiet = true, onError = { request.fail(read, it) }) { request.accept(read, it) }
+        client.read(request, "browser:request", refreshSession = true, work = { core -> client.operation { core.syncConnect(it) }; core.browserRequestApproval(link.request) })
     }
     fun clear() { invitations.reset(); pairings.reset(); request.reset(); candidatesValue.value = emptyMap(); errorsValue.value = emptyMap(); requestLink = null }
 }

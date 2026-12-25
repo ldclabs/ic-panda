@@ -102,31 +102,20 @@ class FileCoordinator(private val client: ClientController) {
         if (tree.value() == null) loadTree()
         if (tags.value() == null) loadTags()
     }
-    fun loadTags() {
-        val request = tags.begin()
-        client.perform({ it.fileTags().decode().arrayRows().map { row -> FileTagCount(row.required("tag"), row.requiredUnsigned("files")) } },
-            key = "files:tags", replace = true, quiet = true, refreshSession = false, onError = { tags.fail(request, it) }) { tags.accept(request, it) }
-    }
+    fun loadTags() = client.read(tags, "files:tags", work = {
+        it.fileTags().decode().arrayRows().map { row -> FileTagCount(row.required("tag"), row.requiredUnsigned("files")) }
+    })
     fun select(id: String) {
-        val request = detail.begin(keep = selected == id); selected = id
-        client.perform({ parseFileDetails(it.fileDetails(id).decode()) }, key = "files:detail", replace = true, refreshSession = false,
-            onError = { detail.fail(request, it) }) { detail.accept(request, it) }
+        val same = selected == id; selected = id
+        client.read(detail, "files:detail", keep = same, quiet = false, work = { parseFileDetails(it.fileDetails(id).decode()) })
     }
-    fun destination(parent: String) {
-        val request = destinations.begin(false)
-        client.perform({ parseFiles(it.files(parent).json).let { Listing(parent, "", false, it.first, it.second) } }, key = "files:destinations", replace = true, refreshSession = false,
-            onError = { destinations.fail(request, it) }) { destinations.accept(request, it) }
-    }
-    fun loadTree() {
-        val request = tree.begin()
-        client.perform({ it.fileFolders().decode().arrayRows().map(::parseFolder) },
-            key = "files:tree", replace = true, quiet = true, refreshSession = false, onError = { tree.fail(request, it) }) { tree.accept(request, it) }
-    }
-    fun loadUsage() {
-        val request = usage.begin()
-        client.perform({ it.fileLibraryUsage().decode().objectValue().let { row -> LibraryUsage(row.requiredUnsigned("files"), row.requiredUnsigned("trashed"), row.requiredUnsigned("versions"), row.requiredUnsigned("local_versions"), row.requiredUnsigned("blob_bytes"), row.requiredUnsigned("open_copies"), row.requiredUnsigned("trash_days")) } },
-            key = "files:usage", replace = true, quiet = true, refreshSession = false, onError = { usage.fail(request, it) }) { usage.accept(request, it) }
-    }
+    fun destination(parent: String) = client.read(destinations, "files:destinations", keep = false, quiet = false, work = {
+        parseFiles(it.files(parent).json).let { Listing(parent, "", false, it.first, it.second) }
+    })
+    fun loadTree() = client.read(tree, "files:tree", work = { it.fileFolders().decode().arrayRows().map(::parseFolder) })
+    fun loadUsage() = client.read(usage, "files:usage", work = {
+        it.fileLibraryUsage().decode().objectValue().let { row -> LibraryUsage(row.requiredUnsigned("files"), row.requiredUnsigned("trashed"), row.requiredUnsigned("versions"), row.requiredUnsigned("local_versions"), row.requiredUnsigned("blob_bytes"), row.requiredUnsigned("open_copies"), row.requiredUnsigned("trash_days")) }
+    })
     fun changed(search: String = query) { cache.clear(); client.messageAttachments.invalidate(); browse(search = search); loadTree(); loadTags(); selected?.let(::select) }
     fun saveName(id: String?, parent: String, name: String, onError: (String) -> Unit, done: () -> Unit) = client.perform({
         if (id == null) it.createFolder(parent, name) else it.renameFile(id, name)
