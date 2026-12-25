@@ -128,13 +128,13 @@ dMsg decouples email decryption keys from ephemeral device sessions and routine 
   - `created_root_generation`: account `content_root_generation` when this key was generated, proving whether the private seed was ever exposed to a legacy classical root;
   - `vault_unlock_devices[]`: sorted list of active `VaultUnlock` device IDs observed holding this generation;
   - `retired_at`: retirement timestamp after rotation; retired private keys stay in the ring for reading historical mail.
-- **Read-only legacy archive**: On first initialization, existing `INBOX_KEY` (X25519) and `INBOX_PQ_KEY` (X-Wing) records are archived read-only into `legacy_inbox_keys[]` while `EmailKey` starts at `gen = 1`. Decryption also checks sync conflict copies of the same object ID so concurrent rotations never strand mail.
+- **Read-only legacy archive**: On first initialization, existing `INBOX_KEY` (X25519) and `INBOX_PQ_KEY` (X-Wing) records are archived read-only into `legacy_inbox_keys[]` while `EmailKey` starts at `gen = 1` (see below for an account whose content root was reset). Decryption also checks sync conflict copies of the same object ID so concurrent rotations never strand mail.
 
 **Automatic rotation triggers and synced-before-publish pipeline (`src/dmsg_client/src/email/maintenance.rs`)**:
 
 Only the following events rotate `EmailKey` to `gen + 1`:
 1. A device recorded in `vault_unlock_devices[]` is revoked or loses `Capability::VaultUnlock`;
-2. Account recovery or destructive content-root reset occurs (`created_root_generation < content_root_reset_generation`);
+2. A destructive content-root reset occurs. The old ring is unreadable, but the relay remembers the last generation it accepted and refuses to go back, so the new ring starts at `content_root_reset_generation × 1,000,000 + 1`, above every generation from before the reset; a ring below that start rotates past it;
 3. The account upgrades from a classical content root to a strict PQ content root (`created_root_generation < pq_since_generation <= content_root_generation`), eliminating HNDL exposure from prior classical root copies;
 4. An administrator triggers manual emergency rotation (zero grace window).
 

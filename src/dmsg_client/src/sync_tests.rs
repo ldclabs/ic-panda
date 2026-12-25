@@ -588,8 +588,9 @@ async fn a_sync_response_cannot_follow_a_lock_and_reopen_of_the_same_account() {
 }
 
 /// The relay's rules over vault revisions, in memory: a revision whose base
-/// is not the head is stored as a conflict copy; a tombstone needs the head
-/// as its base; a deleted item takes only an explicit restore.
+/// is not the head is stored as a conflict copy, unless a reset abandoned the
+/// head; a tombstone needs the head as its base; a deleted item takes only an
+/// explicit restore.
 #[derive(Default)]
 pub(super) struct Relay {
     through: u64,
@@ -598,6 +599,8 @@ pub(super) struct Relay {
     heads: BTreeMap<String, String>,
     tombstones: BTreeMap<String, bool>,
     chunks: BTreeMap<String, Vec<u8>>,
+    /// The root generation whose reset abandoned everything sealed before it.
+    reset: u64,
 }
 
 impl Relay {
@@ -651,7 +654,12 @@ impl Relay {
                 refused += 1;
                 continue;
             }
-            let conflict = head != found.parent;
+            let abandoned = head.as_ref().is_some_and(|head| {
+                self.plans
+                    .iter()
+                    .any(|p| p.version_id == *head && p.root_generation < self.reset)
+            });
+            let conflict = !abandoned && head != found.parent;
             self.tombstones
                 .insert(found.revision.clone(), found.tombstone);
             if !conflict {
@@ -716,6 +724,26 @@ fn titles(client: &Client, trash: bool) -> Vec<String> {
         .collect()
 }
 
+/// An account whose history before root generation `reset` was abandoned.
+fn reset_security(reset: u64) -> crate::account::Security {
+    let mut security = crate::testing::security(3, BTreeMap::new());
+    security.snapshot.content_root_generation = reset;
+    security.pq = Some(dmsg_types::user::PqSnapshot {
+        schema: 1,
+        account_id: security.snapshot.account_id,
+        home_user: security.snapshot.home_user,
+        security_epoch: 3,
+        content_root_generation: reset,
+        pq_keys_root: dmsg_protocol::pq_keys_root(&BTreeMap::new()),
+        pq_lock: true,
+        pq_root_strict: true,
+        pq_since_generation: Some(reset),
+        offline_recovery_digest: None,
+        content_root_reset_generation: Some(reset),
+    });
+    security
+}
+
 #[test]
 fn reset_workspace_syncs_new_content_past_abandoned_history() {
     let (old_dir, new_dir, reader_dir) = (TempDir::new(), TempDir::new(), TempDir::new());
@@ -731,28 +759,45 @@ fn reset_workspace_syncs_new_content_past_abandoned_history() {
     new.vault_create("note", &item("after reset")).unwrap();
     assert_eq!(relay.accept(&mut new), (1, 0));
     assert_eq!(relay.deliver(&mut reader), Err(Error::RecoveryIncomplete));
-    let mut security = crate::testing::security(3, BTreeMap::new());
-    security.snapshot.content_root_generation = 2;
-    security.pq = Some(dmsg_types::user::PqSnapshot {
-        schema: 1,
-        account_id: security.snapshot.account_id,
-        home_user: security.snapshot.home_user,
-        security_epoch: 3,
-        content_root_generation: 2,
-        pq_keys_root: dmsg_protocol::pq_keys_root(&BTreeMap::new()),
-        pq_lock: true,
-        pq_root_strict: true,
-        pq_since_generation: Some(2),
-        offline_recovery_digest: None,
-        content_root_reset_generation: Some(2),
-    });
-    reader.security = Some(security);
+    reader.security = Some(reset_security(2));
     assert_eq!(relay.deliver(&mut reader), Ok(1));
     assert_eq!(titles(&reader, false), ["after reset"]);
     assert_eq!(
         reader.workspace.store.meta::<u64>(pull::CURSOR).unwrap(),
         Some(relay.through)
     );
+}
+
+#[test]
+fn a_key_ring_restarted_after_a_reset_reaches_other_devices() {
+    let (old_dir, new_dir, reader_dir) = (TempDir::new(), TempDir::new(), TempDir::new());
+    let mut old = unlocked(&old_dir.0, false, None);
+    let mut new = unlocked(&new_dir.0, false, None);
+    let mut reader = unlocked(&reader_dir.0, false, None);
+    let mut relay = Relay::default();
+    old.ensure_email_key_ring(false).unwrap();
+    assert_eq!(relay.accept(&mut old), (1, 0));
+    relay.reset = 2;
+    for c in [&mut new, &mut reader] {
+        c.root = Some(crate::root::RootKeys::single(2, [8; 32]));
+        c.security = Some(reset_security(2));
+    }
+
+    // The ring has one fixed item ID, and its abandoned version is still the
+    // relay's head.
+    let (ring, _) = new.ensure_email_key_ring(false).unwrap();
+    assert_eq!(relay.accept(&mut new), (1, 0));
+    for c in [&mut reader, &mut new] {
+        relay.deliver(c).unwrap();
+        assert_eq!(c.email_key_record().unwrap().as_ref(), Some(&ring));
+        assert!(
+            c.workspace
+                .store
+                .conflicts(crate::email::EMAIL_KEY_KIND)
+                .unwrap()
+                .is_empty()
+        );
+    }
 }
 
 #[test]

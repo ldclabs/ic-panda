@@ -54,14 +54,15 @@ fn email_key_stamp(security: &Security, current_gen: u64) -> (u64, u64, u64) {
 /// Called after pulling content and before uploading in `sync.rs`.
 ///
 /// Handles all 5 EMAIL-D05 triggers:
-/// 1. Initial `EmailKeyRecord` creation (`gen = 1`, archiving legacy `INBOX_KEY`/`INBOX_PQ_KEY` read-only)
+/// 1. Initial `EmailKeyRecord` creation (`gen = 1`, or above every key from before a history
+///    reset, archiving legacy `INBOX_KEY`/`INBOX_PQ_KEY` read-only)
 /// 2. `content_root_generation` advanced (rotates if PQ status or root reset requires, otherwise refreshes binding)
 /// 3. Pure `security_epoch` change -> **no-op**
 /// 4. Previous descriptor signer revoked or lost `root_manage` -> re-signs with this `root_administrator`
 /// 5. This device upgraded to ML-DSA-65 -> re-signs hybrid Tag 98 descriptor
 pub(crate) async fn prepare<H: Hold>(h: &H) -> Result<Option<EmailKeyRefresh>> {
     let h = Unlocked::new(h).await?;
-    let Some((security, device_id, local_ring)) = h
+    let Some((security, device_id, local_ring, floor)) = h
         .with(|c| {
             let security = c.fresh()?;
             let device_id = c.device_id()?;
@@ -73,7 +74,8 @@ pub(crate) async fn prepare<H: Hold>(h: &H) -> Result<Option<EmailKeyRefresh>> {
             }
             let ring = c.email_key_record()?;
             let current_gen = ring.as_ref().map_or(0, |r| r.current_gen);
-            if current_gen > 0
+            let floor = c.email_key_floor();
+            if current_gen > floor
                 && c.workspace
                     .store
                     .meta::<(u64, u64, u64)>(EMAIL_KEY_CHECKED_META)?
@@ -81,7 +83,7 @@ pub(crate) async fn prepare<H: Hold>(h: &H) -> Result<Option<EmailKeyRefresh>> {
             {
                 return Ok(None);
             }
-            Ok(Some((security, device_id, ring)))
+            Ok(Some((security, device_id, ring, floor)))
         })
         .await?
     else {
@@ -153,11 +155,8 @@ pub(crate) async fn prepare<H: Hold>(h: &H) -> Result<Option<EmailKeyRefresh>> {
                 .is_some_and(|since| {
                     created_root < since && security.snapshot.content_root_generation >= since
                 });
-            let reset_occurred = security
-                .pq
-                .as_ref()
-                .and_then(|p| p.content_root_reset_generation)
-                .is_some_and(|reset_gen| created_root < reset_gen);
+            // The relay refuses a generation it may have accepted before the reset.
+            let reset_occurred = ring.current_gen <= floor;
             vault_device_removed || pq_upgrade_needed || reset_occurred
         }
     };
@@ -171,7 +170,6 @@ pub(crate) async fn prepare<H: Hold>(h: &H) -> Result<Option<EmailKeyRefresh>> {
         || !remote_signer_active
         || (device_has_pq_sig && !remote_pq_signed);
 
-    let prev_gen = local_ring.as_ref().map(|r| r.current_gen);
     let observed = email_key_stamp(&security, current_gen);
     let next = h
         .with(|c| {
@@ -192,6 +190,11 @@ pub(crate) async fn prepare<H: Hold>(h: &H) -> Result<Option<EmailKeyRefresh>> {
     if !needs_publish {
         return Ok(None);
     }
+    // The relay may know a generation up to the floor as a key from before the reset.
+    let prev_gen = local_ring
+        .as_ref()
+        .map(|r| r.current_gen)
+        .filter(|prev| *prev > floor);
     let (grace_prev_gen, grace_until_ms) = if needs_rotate && let Some(prev) = prev_gen {
         (Some(prev), Some(now_ms() + GRACE_WINDOW_MS))
     } else {
@@ -315,3 +318,7 @@ pub(crate) async fn renew_pqmail_directory<H: Hold>(raw_h: &H) -> Result<()> {
         result => result,
     }
 }
+
+#[cfg(test)]
+#[path = "maintenance_tests.rs"]
+mod tests;

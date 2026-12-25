@@ -817,7 +817,8 @@ impl Client {
         self.apply_versions(snapshot, true, &[])
     }
 
-    fn content_reset_floor(&self) -> u64 {
+    /// The first content root generation after a history reset; zero without one.
+    pub(crate) fn content_reset_floor(&self) -> u64 {
         self.security
             .as_ref()
             .and_then(|security| security.pq.as_ref())

@@ -128,13 +128,13 @@ dMsg 将邮件收信私钥与设备日常会话密钥、内容根换代解耦，
   - `created_root_generation`：创建该代邮件密钥时的账户 `content_root_generation`，用于准确判定该私钥是否从未被旧经典内容根接触；
   - `vault_unlock_devices[]`：曾接触过该代密钥的活跃 `VaultUnlock` 设备 ID 集合；
   - `retired_at`：轮换后的退役时间戳，退役私钥保留在密钥环中用于解密历史归档邮件。
-- **旧版私信只读归档**：首次初始化 `EmailKeyRecord` 时，客户端自动将存量 `INBOX_KEY`（X25519）与 `INBOX_PQ_KEY`（X-Wing）归档到 `legacy_inbox_keys[]` 只读保存，新邮件密钥从 `gen = 1` 起算；解密时还会扫描同对象 ID 的同步冲突副本，避免并发换钥导致邮件不可解。
+- **旧版私信只读归档**：首次初始化 `EmailKeyRecord` 时，客户端自动将存量 `INBOX_KEY`（X25519）与 `INBOX_PQ_KEY`（X-Wing）归档到 `legacy_inbox_keys[]` 只读保存，新邮件密钥从 `gen = 1` 起算（内容根重置后的账户见下文）；解密时还会扫描同对象 ID 的同步冲突副本，避免并发换钥导致邮件不可解。
 
 **自动轮换触发与“先同步、后发布”管线（`src/dmsg_client/src/email/maintenance.rs`）**：
 
 只有以下场景才会触发 `EmailKey` 生成新代次 `gen + 1`：
 1. 曾持有 `VaultUnlock` 的设备被撤销，或通过能力变更移除了 `VaultUnlock` 权限（即 `vault_unlock_devices` 中出现不再具备 `VaultUnlock` 的设备）；
-2. 账户发生恢复接管或破坏性内容根重置（`created_root_generation < content_root_reset_generation`）；
+2. 账户发生破坏性内容根重置。旧密钥环已不可读，而中继仍记得最后接受的代次并拒绝回退，所以新密钥环从 `content_root_reset_generation × 1,000,000 + 1` 起算，必然高于重置前的任何代次；低于这一起点的密钥环同样换钥越过它；
 3. 账户从经典内容根升级至严格后量子内容根（`created_root_generation < pq_since_generation <= content_root_generation`），彻底阻断旧经典根副本对未来邮件的 HNDL 威胁；
 4. 管理员手动触发应急换钥（宽限期为 0）。
 

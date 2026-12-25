@@ -2542,7 +2542,7 @@ fn apply_incoming_row(
                 parsed_external = opened.parsed;
                 raw_external_mime = opened.raw_mime;
             }
-            Err(Error::RecoveryIncomplete) if c.awaits_email_key(email_key_gen, stored_at) => {
+            Err(Error::RecoveryIncomplete) if c.awaits_email_key(email_key_gen) => {
                 return Err(Error::RecoveryIncomplete);
             }
             Err(_) => {
@@ -2558,7 +2558,7 @@ fn apply_incoming_row(
                 mek = Some(key);
                 recipient_pq = is_pq;
             }
-            Err(Error::RecoveryIncomplete) if c.awaits_email_key(email_key_gen, stored_at) => {
+            Err(Error::RecoveryIncomplete) if c.awaits_email_key(email_key_gen) => {
                 return Err(Error::RecoveryIncomplete);
             }
             Err(_) => {}

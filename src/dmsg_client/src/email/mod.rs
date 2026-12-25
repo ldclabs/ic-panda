@@ -87,6 +87,12 @@ pub const EMAIL_MAX_CHUNKS: usize = MAX_EMAIL_NATIVE_BYTES / crate::files::CHUNK
 /// M1 raw MIME ceiling inside a 256 KiB signed command, including headers and transfer encoding.
 pub const EMAIL_EXTERNAL_MIME_LIMIT: usize = 128 * 1024;
 
+/// Email key generations set aside for each content root generation. After a history reset no
+/// key ring is left to count on from, while the relay still refuses any generation up to the
+/// one it last accepted. The new ring starts above the reset's root generation times this,
+/// which is out of reach before the reset: a ring has no room for this many keys.
+const EMAIL_KEY_GENS_PER_ROOT: u64 = 1_000_000;
+
 /// Deterministic content object ID for the account's synced `EmailKeyRecord`.
 pub fn email_key_object(account: &str) -> String {
     hex::encode(*sha256(&canonical(&("dmsg/email-key-ring/1", account))))
@@ -853,13 +859,15 @@ impl Client {
 
     /// Ensure the account has a synced `EmailKeyRecord` (`gen >= 1`), migrating any existing
     /// legacy `INBOX_KEY`/`INBOX_PQ_KEY` records into `legacy_inbox_keys[]` as read-only entries.
-    /// When `rotate == true`, appends a fresh X-Wing key at `current_gen + 1`.
+    /// When `rotate == true`, appends a fresh X-Wing key at the next generation. A first or
+    /// next generation is always above [`Self::email_key_floor`].
     pub fn ensure_email_key_ring(
         &mut self,
         rotate: bool,
     ) -> Result<(EmailKeyRecord, [u8; XWING_PUBLIC_LEN])> {
         let account = self.account()?.id.to_string();
         let generation = self.roots()?.generation;
+        let floor = self.email_key_floor();
         let now = now_ms();
         let id = email_key_object(&account);
 
@@ -895,6 +903,7 @@ impl Client {
                 }
                 let next_gen = existing
                     .current_gen
+                    .max(floor)
                     .checked_add(1)
                     .ok_or(Error::IntegrityFailed)?;
                 let seed = Zeroizing::new(random_key());
@@ -914,9 +923,9 @@ impl Client {
                 let seed = Zeroizing::new(random_key());
                 EmailKeyRecord {
                     format: "dmsg-email-key-ring/1".into(),
-                    current_gen: 1,
+                    current_gen: floor + 1,
                     keys: vec![EmailKeyEntry {
-                        r#gen: 1,
+                        r#gen: floor + 1,
                         created_root_generation: generation,
                         xwing_seed: b64(&seed[..]),
                         created_at: now,
@@ -944,6 +953,12 @@ impl Client {
         self.write(EMAIL_KEY_KIND, id, parent_rev, false, &payload, None)?;
         record.keys.sort_by_key(|k| k.r#gen);
         Ok((record, pub_key))
+    }
+
+    /// The highest generation an email key from before a history reset can have; zero without one.
+    fn email_key_floor(&self) -> u64 {
+        self.content_reset_floor()
+            .saturating_mul(EMAIL_KEY_GENS_PER_ROOT)
     }
 
     fn active_vault_unlock_device_ids(&mut self) -> Vec<String> {
@@ -1033,33 +1048,15 @@ impl Client {
     }
 
     /// Whether a key generation is newer than the local ring: its record has
-    /// not synced to this device yet. A ring started over after a history reset
-    /// counts from one again, so a higher generation on an older message is an
-    /// abandoned pre-reset key, while one stored after the new ring started
-    /// belongs to a later rotation.
-    fn awaits_email_key(&self, email_key_gen: u64, stored_at: u64) -> bool {
-        let reset = self
-            .security
-            .as_ref()
-            .and_then(|s| s.pq.as_ref())
-            .and_then(|pq| pq.content_root_reset_generation);
-        self.email_key_record().ok().flatten().is_none_or(|ring| {
-            email_key_gen > ring.current_gen
-                && reset.is_none_or(|reset| {
-                    ring.keys
-                        .iter()
-                        .any(|key| key.created_root_generation < reset)
-                        || (stored_at > 0
-                            && ring
-                                .keys
-                                .iter()
-                                .map(|key| key.created_at)
-                                .min()
-                                .is_some_and(|started_at| {
-                                    started_at > 0 && stored_at >= started_at
-                                }))
-                })
-        })
+    /// not synced to this device yet. A key abandoned by a history reset never
+    /// will, and every ring after the reset counts on from above it.
+    fn awaits_email_key(&self, email_key_gen: u64) -> bool {
+        let current = self
+            .email_key_record()
+            .ok()
+            .flatten()
+            .map_or(0, |ring| ring.current_gen);
+        email_key_gen > current.max(self.email_key_floor())
     }
 
     fn email_root_is_pq(&self, generation: u64) -> bool {
@@ -4320,8 +4317,6 @@ mod tests {
         let dir = crate::testing::TempDir::new();
         let mut c = crate::testing::unlocked(&dir.0, false, None);
         c.root = Some(crate::root::RootKeys::single(3, [7; 32]));
-        let (ring, _) = c.ensure_email_key_ring(false).unwrap();
-        let started_at = ring.keys[0].created_at;
         let mut security = crate::testing::account_state(&c).security;
         security.snapshot.content_root_generation = 3;
         security.pq = Some(dmsg_types::user::PqSnapshot {
@@ -4338,11 +4333,15 @@ mod tests {
             content_root_reset_generation: Some(3),
         });
         c.security = Some(security);
-        // Pre-reset mail encrypted with a higher old generation must not stall sync.
-        assert!(!c.awaits_email_key(3, started_at.saturating_sub(1_000)));
-        // Post-reset mail encrypted with a later rotated key must wait for the ring to sync.
-        assert!(c.awaits_email_key(2, started_at.saturating_add(1_000)));
-        // Current generation is never awaited.
-        assert!(!c.awaits_email_key(1, started_at.saturating_add(1_000)));
+        // Without a ring yet, mail to an abandoned key must not stall sync either.
+        assert!(!c.awaits_email_key(4));
+        assert!(c.awaits_email_key(3_000_001));
+
+        let (ring, _) = c.ensure_email_key_ring(false).unwrap();
+        assert_eq!(ring.current_gen, 3_000_001);
+        assert!(!c.awaits_email_key(4));
+        // The current generation is never awaited; a later rotation is, until the ring syncs.
+        assert!(!c.awaits_email_key(3_000_001));
+        assert!(c.awaits_email_key(3_000_002));
     }
 }
