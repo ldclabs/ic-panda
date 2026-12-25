@@ -137,7 +137,7 @@ extension SessionModel {
 
     func dismissBackupHint() {
         guard let account = session?.account, backupHintDismissed.insert(account).inserted else { return }
-        if let files { try? writePreferences(at: files.root) }
+        persistPreferencesQuietly()
     }
 
     func removeLocalAccount() async {
@@ -156,7 +156,7 @@ extension SessionModel {
             manualSyncAccounts.remove(account); syncIntroduced.remove(account); notificationSetupDismissed.remove(account); backupHintDismissed.remove(account)
             accountIdentities.removeValue(forKey: account)
             deviceLabels = deviceLabels.filter { !$0.key.hasPrefix(account + "/") }
-            try writePreferences(at: files.root)
+            try writePreferences(at: files.root, syncAvatars: true)
             let staging = files.staging.appending(path: account)
             if FileManager.default.fileExists(atPath: staging.path) { try FileManager.default.removeItem(at: staging) }
             try AppAttestation.removeRecords(root: files.root, account: account)

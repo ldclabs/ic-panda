@@ -30,7 +30,7 @@ struct LocalPreferences: Codable, Equatable, Sendable {
     /// Latest optional update version dismissed via "Later".
     var dismissedUpdateVersion: String?
 
-    private static let writeQueue = DispatchQueue(label: "net.dmsg.preferences.write", qos: .utility)
+    private static let writeQueue = DispatchQueue(label: "net.dmsg.preferences.write", qos: .userInitiated)
 
     private static func avatarDirectory(at root: URL) -> URL {
         root.appending(path: "avatars", directoryHint: .isDirectory)

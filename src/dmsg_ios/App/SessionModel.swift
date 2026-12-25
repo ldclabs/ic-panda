@@ -178,9 +178,7 @@ final class SessionModel {
 
     var immediateBackgroundLock = false {
         didSet {
-            guard let files else { return }
-            do { try writePreferences(at: files.root) }
-            catch { report(error) }
+            if immediateBackgroundLock != oldValue { persistPreferencesQuietly() }
         }
     }
     /// Accounts whose security-alert prompt was set aside on this device.
@@ -209,7 +207,7 @@ final class SessionModel {
     private var lifecycleGeneration: UInt64 = 0
     var pushRouteGeneration: UInt64 = 0
     var resolvingPushRoute: (route: String, epoch: UInt64)?
-    private var backgroundFinish: (operation: OperationToken, task: UIBackgroundTaskIdentifier)?
+    private var backgroundFinish: (operation: OperationToken, task: UIBackgroundTaskIdentifier, timeout: Task<Void, Never>)?
     var cursorReports: [String: Task<Void, Never>] = [:]
     var pendingCursorChannels: Set<String> = []
     var hintFollowups: [String: Task<Void, Never>] = [:]
@@ -368,11 +366,11 @@ final class SessionModel {
     func rememberIdentity(name: String?, avatar: Data?) {
         guard unlocked, let account = session?.account else { return }
         let identity = LocalAccountIdentity(name: name, avatar: avatar)
-        guard accountIdentities[account] != identity else { return }
+        let previous = accountIdentities[account]
+        guard previous != identity else { return }
+        let avatarChanged = previous?.avatar != avatar
         accountIdentities[account] = identity
-        if let files {
-            do { try writePreferences(at: files.root) } catch { report(error) }
-        }
+        persistPreferencesQuietly(syncAvatars: avatarChanged)
     }
 
     func rememberAccountNames(_ names: [String: String?], epoch: UInt64) {
@@ -387,9 +385,7 @@ final class SessionModel {
                                                 avatar: accountIdentities[account]?.avatar)
             if accountIdentities[account] != identity { accountIdentities[account] = identity; changed = true }
         }
-        if changed, let files {
-            do { try writePreferences(at: files.root) } catch { report(error) }
-        }
+        if changed { persistPreferencesQuietly() }
     }
 
     func deviceLabel(_ device: String) -> String? {
@@ -401,7 +397,7 @@ final class SessionModel {
         guard unlocked, let account = session?.account else { return }
         let value = String(label.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
         deviceLabels[account + "/" + device] = value.isEmpty ? nil : value
-        if let files { do { try writePreferences(at: files.root) } catch { report(error) } }
+        persistPreferencesQuietly()
     }
 
     func formDraft<T: Decodable>(_ key: String, as: T.Type) -> T? {
@@ -471,28 +467,20 @@ final class SessionModel {
     func setAutomaticSync(_ enabled: Bool) {
         guard let account = session?.account else { return }
         if enabled { manualSyncAccounts.remove(account) } else { manualSyncAccounts.insert(account); stopAutomaticSync(.disabled) }
-        if let files {
-            do { try writePreferences(at: files.root) }
-            catch { report(error) }
-        }
+        persistPreferencesQuietly()
     }
 
     func setNearbyDiscovery(_ enabled: Bool) {
         guard let account = session?.account else { return }
         if enabled { nearbyDiscoveryAccounts.insert(account) } else { nearbyDiscoveryAccounts.remove(account) }
-        if let files {
-            do { try writePreferences(at: files.root) } catch { report(error) }
-        }
+        persistPreferencesQuietly()
     }
 
     /// "Not now" on the security-alert prompt; binding another login offers it again.
     func setNotificationSetupDismissed(_ dismissed: Bool, account: String) {
         guard notificationSetupDismissed.contains(account) != dismissed else { return }
         if dismissed { notificationSetupDismissed.insert(account) } else { notificationSetupDismissed.remove(account) }
-        if let files {
-            do { try writePreferences(at: files.root) }
-            catch { report(error) }
-        }
+        persistPreferencesQuietly()
     }
 
     private func makePreferences() -> LocalPreferences {
@@ -505,13 +493,13 @@ final class SessionModel {
                          dismissedUpdateVersion: appUpdates.dismissedVersion)
     }
 
-    func writePreferences(at root: URL, syncAvatars: Bool = true) throws {
+    func writePreferences(at root: URL, syncAvatars: Bool = false) throws {
         try makePreferences().write(at: root, syncAvatars: syncAvatars)
     }
 
-    private func persistPreferencesQuietly() {
+    func persistPreferencesQuietly(syncAvatars: Bool = false) {
         guard let files else { return }
-        makePreferences().writeInBackground(at: files.root, syncAvatars: false)
+        makePreferences().writeInBackground(at: files.root, syncAvatars: syncAvatars)
     }
 
     func checkAppUpdateIfDue() {
@@ -651,12 +639,23 @@ final class SessionModel {
     private func finishInBackground(_ engine: MobileEngine, vaultDrafts: [VaultDraftInput], pendingCursors: [String], mailDraft: EmailEditorCheckpoint?) {
         endBackgroundFinish()
         let operation = OperationToken(), syncing = automaticSyncEnabled
+        let box = BackgroundTaskBox()
         let task = UIApplication.shared.beginBackgroundTask(withName: "dMsg finish") { [weak self] in
-            self?.endBackgroundFinish(); engine.suspend()
+            operation.cancel()
+            engine.suspend()
+            box.end()
+            Task { @MainActor [weak self] in self?.endBackgroundFinish() }
         }
         guard task != .invalid else { engine.suspend(); return }
-        backgroundFinish = (operation, task)
+        box.adopt(task)
+        let timeout = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(20))
+            guard !Task.isCancelled, let self, self.backgroundFinish?.task == task else { return }
+            self.endBackgroundFinish(); box.end(); engine.suspend()
+        }
+        backgroundFinish = (operation, task, timeout)
         Task { [weak self] in
+            defer { box.end() }
             if let mailDraft {
                 do { _ = try await engine.saveEmailEditorCheckpoint(checkpoint: mailDraft) } catch { self?.reportBackground(error) }
             }
@@ -676,40 +675,25 @@ final class SessionModel {
             guard let self, self.backgroundFinish?.task == task else { return }
             self.endBackgroundFinish(); engine.suspend()
         }
-        Task { [weak self] in
-            try? await Task.sleep(for: .seconds(20))
-            guard let self, self.backgroundFinish?.task == task else { return }
-            self.endBackgroundFinish(); engine.suspend()
-        }
     }
 
     private func endBackgroundFinish() {
         guard let finish = backgroundFinish else { return }
         backgroundFinish = nil
+        finish.timeout.cancel()
         finish.operation.cancel()
         UIApplication.shared.endBackgroundTask(finish.task)
     }
 
-    private func startClosingTask(name: String, onExpire: (@MainActor () -> Void)? = nil, _ work: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
-        var taskID = UIBackgroundTaskIdentifier.invalid
-        taskID = UIApplication.shared.beginBackgroundTask(withName: name) {
-            Task { @MainActor in
-                onExpire?()
-                if taskID != .invalid {
-                    let ended = taskID
-                    taskID = .invalid
-                    UIApplication.shared.endBackgroundTask(ended)
-                }
-            }
+    private func startClosingTask(name: String, onExpire: (@Sendable () -> Void)? = nil, _ work: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
+        let box = BackgroundTaskBox()
+        let task = UIApplication.shared.beginBackgroundTask(withName: name) {
+            onExpire?()
+            box.end()
         }
+        box.adopt(task)
         return Task { @MainActor in
-            defer {
-                if taskID != .invalid {
-                    let ended = taskID
-                    taskID = .invalid
-                    UIApplication.shared.endBackgroundTask(ended)
-                }
-            }
+            defer { box.end() }
             await work()
         }
     }
@@ -990,5 +974,45 @@ struct AutomaticUnlockPolicy {
         guard pending, locked, fastUnlock, !busy else { return false }
         pending = false
         return true
+    }
+}
+
+/// Thread-safe one-shot guard so UIKit expiration handlers always call
+/// `endBackgroundTask` synchronously before returning.
+final class BackgroundTaskBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var id = UIBackgroundTaskIdentifier.invalid
+    private var ended = false
+
+    func adopt(_ task: UIBackgroundTaskIdentifier) {
+        let endImmediately: Bool = lock.withLock {
+            if ended { return task != .invalid }
+            id = task
+            return false
+        }
+        if endImmediately {
+            Self.finish(task)
+        }
+    }
+
+    func end() {
+        let current: UIBackgroundTaskIdentifier = lock.withLock {
+            ended = true
+            let value = id
+            id = .invalid
+            return value
+        }
+        Self.finish(current)
+    }
+
+    private static func finish(_ task: UIBackgroundTaskIdentifier) {
+        guard task != .invalid else { return }
+        if Thread.isMainThread {
+            MainActor.assumeIsolated { UIApplication.shared.endBackgroundTask(task) }
+        } else {
+            DispatchQueue.main.sync {
+                MainActor.assumeIsolated { UIApplication.shared.endBackgroundTask(task) }
+            }
+        }
     }
 }

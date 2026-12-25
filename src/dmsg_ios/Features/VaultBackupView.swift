@@ -43,6 +43,7 @@ private struct BackupReceipt: Decodable { let receipt: BackupResult? }
 
 struct VaultBackupView: View {
     @Environment(SessionModel.self) private var model
+    @Environment(\.isPresented) private var isPresented
     private enum Step { case home, export, pick, preview, waiting, ready, done }
     @State private var step = Step.home
     @State private var id = ""
@@ -182,7 +183,9 @@ struct VaultBackupView: View {
         .onChange(of: model.lifecycle) { _, phase in
             if phase == .background || phase == .protectedDataUnavailable { reset() }
         }
-        .onDisappear { reset() }
+        .onDisappear {
+            if !isPresented && !choosing && !showApproval && !saving { reset() }
+        }
     }
 
     @ViewBuilder private var exportForm: some View {

@@ -187,6 +187,8 @@ private struct MailWebView: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ web: WKWebView, coordinator: Coordinator) {
+        coordinator.resizeTask?.cancel()
+        coordinator.resizeTask = nil
         coordinator.observation = nil
         coordinator.boundsObservation = nil
         web.navigationDelegate = nil
@@ -234,6 +236,7 @@ private struct MailWebView: UIViewRepresentable {
         var size: DynamicTypeSize?
         var observation: NSKeyValueObservation?
         var boundsObservation: NSKeyValueObservation?
+        var resizeTask: Task<Void, Never>?
         private var lastWidth: CGFloat = 0
         init(openLink: @escaping (URL) -> Void) { self.openLink = openLink }
 
@@ -247,7 +250,9 @@ private struct MailWebView: UIViewRepresentable {
                     let measured = ceil(scroll.contentSize.height)
                     let limit: CGFloat = 4096
                     scroll.isScrollEnabled = measured > limit
-                    height.wrappedValue = min(limit, max(1, measured))
+                    if height.wrappedValue != min(limit, max(1, measured)) {
+                        height.wrappedValue = min(limit, max(1, measured))
+                    }
                 }
             }
             boundsObservation = scroll.observe(\.bounds, options: [.new]) { [weak self, weak web] scroll, _ in
@@ -257,11 +262,18 @@ private struct MailWebView: UIViewRepresentable {
                     guard width > 0 else { return }
                     if self.lastWidth == 0 {
                         self.lastWidth = width
-                    } else if abs(width - self.lastWidth) > 0.5 {
+                    } else if abs(width - self.lastWidth) > 1 {
                         self.lastWidth = width
-                        scroll.isScrollEnabled = false
-                        height.wrappedValue = 1
-                        if !self.document.isEmpty { web.loadHTMLString(self.document, baseURL: nil) }
+                        self.resizeTask?.cancel()
+                        self.resizeTask = Task { @MainActor [weak self, weak web, weak scroll] in
+                            try? await Task.sleep(for: .milliseconds(100))
+                            guard let self, !Task.isCancelled, let web, let scroll else { return }
+                            scroll.isScrollEnabled = false
+                            // Collapse viewport height once width settles so WebKit reports
+                            // the reflowed body height without reloading the HTML document.
+                            height.wrappedValue = 1
+                            web.setNeedsLayout()
+                        }
                     }
                 }
             }

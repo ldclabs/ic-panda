@@ -37,10 +37,7 @@ extension SessionModel {
             // Said once per account, where it first syncs by itself.
             syncIntroduced.insert(account)
             notice = String(localized: "Your vault syncs automatically while dMsg is open.")
-            if let files {
-                do { try writePreferences(at: files.root) }
-                catch { report(error) }
-            }
+            persistPreferencesQuietly()
         }
         let (events, continuation) = AsyncStream.makeStream(of: ContentSyncBridge.Event.self)
         let bridge = ContentSyncBridge(continuation)
