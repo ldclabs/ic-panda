@@ -370,7 +370,8 @@ impl Client {
         }
     }
 
-    /// Every binary email-attachment chunk digest referenced by cached bodies.
+    /// Collection needs a complete set of references. An extension unreadable
+    /// by this build can still own the only local copy of an attachment.
     pub(crate) fn email_attachment_chunks(&self) -> Result<BTreeSet<String>> {
         let names = self.workspace.store.sealed_keys(EMAIL_BODY_EXT_PREFIX)?;
         if names.is_empty() {
@@ -379,22 +380,15 @@ impl Client {
         let keys = self.keys()?;
         let mut keep = BTreeSet::new();
         for name in names {
-            match self
+            if let Some(ext) = self
                 .workspace
-                .private_bounded::<EmailBodyExt>(keys, &name, BODY_LIMIT)
+                .private_bounded::<EmailBodyExt>(keys, &name, BODY_LIMIT)?
             {
-                Ok(Some(ext)) => {
-                    keep.extend(
-                        ext.attachment_chunks
-                            .into_iter()
-                            .map(|(_, digest, _)| digest),
-                    );
-                }
-                Ok(None) => {}
-                Err(error) if crate::workspace::unreadable(&error) => {
-                    crate::diagnostic::Diagnostic::new("client", "corrupt").emit();
-                }
-                Err(error) => return Err(error),
+                keep.extend(
+                    ext.attachment_chunks
+                        .into_iter()
+                        .map(|(_, digest, _)| digest),
+                );
             }
         }
         Ok(keep)

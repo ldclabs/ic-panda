@@ -141,6 +141,7 @@ impl ImportJob {
 /// the client; the version key and plaintext buffers are erased on drop.
 pub(crate) struct Importing {
     job: ImportJob,
+    writer: tokio::sync::OwnedMutexGuard<()>,
     resumed: bool,
     generation: u64,
     key: Zeroizing<[u8; 32]>,
@@ -461,6 +462,12 @@ impl Client {
     /// Record `job` with every chunk it has, so they are kept, and hold its
     /// version key.
     fn import_open(&mut self, job: ImportJob, resumed: bool) -> Result<Importing> {
+        // Other entry points can start a matching import while a chunk is
+        // being sealed outside the client. Only interrupted jobs can resume.
+        let writer = self
+            .import_writers
+            .try_turn(&job.version)
+            .ok_or(Error::VersionConflict)?;
         let key = job.key()?;
         self.workspace.store.atomic(|_| {
             self.import_forget(&job.version)?;
@@ -469,6 +476,7 @@ impl Client {
         })?;
         Ok(Importing {
             job,
+            writer,
             resumed,
             generation: self.session_generation,
             key,
@@ -480,7 +488,7 @@ impl Client {
     }
 
     /// Stop an import that was cancelled, whose session ended, or whose job is
-    /// gone: swept, or finished by another import of the same file.
+    /// gone after a sweep.
     fn import_check(&mut self, importing: &Importing) -> Result<()> {
         self.keys()?;
         ensure(
@@ -561,6 +569,7 @@ impl Client {
     /// read again before it is the same, so it moves to a version of its own,
     /// whose key has sealed nothing else, and the old attempt goes.
     fn import_changed(&mut self, importing: &mut Importing, index: u64) -> Result<()> {
+        self.import_check(importing)?;
         let old = &importing.job;
         let count = chunk_count(old.size);
         let mut job = ImportJob::new(
@@ -572,6 +581,10 @@ impl Client {
             now_ms(),
         );
         job.receipt = old.receipt.clone();
+        let writer = self
+            .import_writers
+            .try_turn(&job.version)
+            .ok_or(Error::VersionConflict)?;
         if index > 0 {
             job.mime = old.mime.clone();
         }
@@ -602,6 +615,7 @@ impl Client {
         })?;
         importing.job.key.zeroize();
         importing.job = job;
+        importing.writer = writer;
         importing.key = key;
         importing.resumed = false;
         self.collect_blobs()?;
@@ -1126,6 +1140,29 @@ fn directory_entries(path: &Path) -> Result<Vec<(std::path::PathBuf, bool)>> {
 #[cfg(test)]
 mod mobile_tests {
     use super::*;
+
+    #[test]
+    fn a_running_import_cannot_be_resumed_by_another_writer() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let start = |c: &mut Client| c.import_start(1, "file", "root", None, Origin::Imported);
+        let mut first = start(&mut c).unwrap();
+        // A file import and an email attachment may have the same name and length.
+        assert!(matches!(start(&mut c), Err(Error::VersionConflict)));
+        c.import_part(&mut first, 0, b"x").unwrap();
+        drop(first);
+
+        let mut resumed = start(&mut c).unwrap();
+        assert!(resumed.resumed);
+        c.import_part(&mut resumed, 0, b"y").unwrap();
+        assert!(!resumed.resumed);
+        assert!(matches!(start(&mut c), Err(Error::VersionConflict)));
+        let done = c.import_finish(resumed, None).unwrap();
+        assert_eq!(
+            &*c.files_chunk(&done.file.id, &done.version, 0).unwrap(),
+            b"y"
+        );
+    }
 
     #[test]
     fn maintenance_keeps_the_chunks_of_a_resumed_import() {

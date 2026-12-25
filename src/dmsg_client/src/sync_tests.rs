@@ -475,6 +475,31 @@ async fn persistent_revision_failure_keeps_the_same_command_and_pending_jobs() {
 }
 
 #[tokio::test]
+async fn a_legacy_upload_without_progress_checks_the_existing_reservation() {
+    let dir = TempDir::new();
+    let mut client = unlocked(&dir.0, false, None);
+    client.vault_create("note", &item("resume")).unwrap();
+    let row = client.workspace.store.objects_in(LOCAL).unwrap().remove(0);
+    let store = &client.workspace.store;
+    let job: ContentJob = store.job(&row.key).unwrap().unwrap();
+    // Old clients could reserve a plan and stop before recording the first PUT.
+    let mut legacy: BTreeMap<String, cbor2::Value> = store.job(&row.key).unwrap().unwrap();
+    let Some(cbor2::Value::Map(fields)) = legacy.get_mut("vault") else {
+        panic!("missing vault upload");
+    };
+    fields.retain(|(k, _)| matches!(k.as_text(), Some("plan" | "manifest" | "sent" | "done")));
+    store.set_job(&row.key, &legacy).unwrap();
+
+    let plan = job.vault.plan;
+    let path = format!("{}/uploads/{}", client.base().unwrap(), plan.upload_id);
+    let busy = Some(json!({"ok":false,"error":{"code":"SYNC_BUSY","retry_after_ms":90_000}}));
+    let server = scripted_relay(&mut client, vec![("GET", path, busy)]).await;
+    let result = send_upload(&client.hold(), &row.key, &record(&row).unwrap(), false).await;
+    server.await.unwrap();
+    assert_eq!(result, Err(crate::transport::busy(90_000)));
+}
+
+#[tokio::test]
 async fn upload_retry_reconciles_a_lost_finalize_and_stops_on_persistent_failure() {
     for committed in [true, false] {
         let dir = TempDir::new();
@@ -1426,7 +1451,7 @@ async fn upload_status_and_revision_busy_responses_do_not_trigger_immediate_retr
             client.workspace.store.set_job(&key, &job).unwrap();
             replies.push(("POST", format!("{base}/vault"), busy));
         } else {
-            job.vault.attempted = true;
+            job.vault.fresh = false;
             client.workspace.store.set_job(&key, &job).unwrap();
             replies.push((
                 "GET",
@@ -1669,6 +1694,53 @@ fn the_schedule_waits_for_nothing_an_edit_needs_and_longer_when_nothing_moves() 
     assert_eq!(manual.due(&alone(4_999, Some(&failed), false)), Due::No);
     assert_eq!(manual.due(&alone(5_000, Some(&failed), true)), Due::No);
     assert_eq!(manual.due(&alone(5_000, Some(&failed), false)), Due::Now);
+}
+
+#[tokio::test]
+async fn concurrent_uploads_respect_the_longest_relay_cooldown() {
+    use axum::{Json, Router, routing::post};
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+
+    let dir = TempDir::new();
+    let mut client = unlocked(&dir.0, false, None);
+    for title in ["one", "two"] {
+        client.vault_create("note", &item(title)).unwrap();
+    }
+    let calls = Arc::new(AtomicUsize::new(0));
+    let seen = calls.clone();
+    let both = Arc::new(tokio::sync::Barrier::new(2));
+    let app = Router::new().route(
+        "/v1/accounts/{account}/uploads/inline",
+        post(move || {
+            let first = seen.fetch_add(1, Ordering::Relaxed) == 0;
+            let both = both.clone();
+            async move {
+                both.wait().await;
+                if !first {
+                    tokio::time::sleep(std::time::Duration::from_millis(30)).await;
+                }
+                let delay = if first { 1_000 } else { 90_000 };
+                Json(json!({"ok":false,"error":{"code":"SYNC_BUSY","retry_after_ms":delay}}))
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    crate::testing::relay_to(
+        &mut client,
+        &format!("http://{}", listener.local_addr().unwrap()),
+    );
+    crate::testing::warm(&mut client);
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let result = tokio::time::timeout(std::time::Duration::from_secs(5), push(&client.hold()))
+        .await
+        .unwrap();
+    server.abort();
+    assert_eq!(calls.load(Ordering::Relaxed), 2);
+    assert_eq!(result, Err(crate::transport::busy(90_000)));
+    assert_eq!(client.workspace.store.count_in(LOCAL).unwrap(), 2);
 }
 
 #[tokio::test]

@@ -560,6 +560,34 @@ mod tests {
     }
 
     #[test]
+    fn collection_keeps_attachments_when_the_reference_list_is_unreadable() {
+        let dir = crate::testing::TempDir::new();
+        let c = crate::testing::unlocked(&dir.0, false, None);
+        let body = CachedEmailBody {
+            attachments: vec![EmailAttachment {
+                filename: "only.txt".into(),
+                content_type: "text/plain".into(),
+                size: 4,
+                sha256: hex::encode(*sha256(b"only")),
+                data_b64: Some(b64(b"only")),
+            }],
+            ..Default::default()
+        };
+        c.save_cached_email_body("one", &body).unwrap();
+        let key = format!("{EMAIL_BODY_EXT_PREFIX}one");
+        let store = &c.workspace.store;
+        let ext = store.sealed(&key).unwrap().unwrap();
+        // This build cannot read the extension. Another build may still open it.
+        c.workspace
+            .put_private(c.keys().unwrap(), &key, &42u64)
+            .unwrap();
+        assert!(c.collect_chunks(now_ms()).is_err());
+        store.set_sealed(&key, &ext).unwrap();
+        assert_eq!(c.collect_chunks(now_ms()).unwrap(), 0);
+        assert_eq!(c.load_cached_email_body("one").unwrap().unwrap(), body);
+    }
+
+    #[test]
     fn attachments_are_kept_as_chunks_that_go_with_their_body() {
         let dir = crate::testing::TempDir::new();
         let c = crate::testing::unlocked(&dir.0, false, None);

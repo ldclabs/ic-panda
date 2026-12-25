@@ -80,8 +80,10 @@ struct UploadJob {
     manifest: ByteBuf,
     sent: u64,
     done: bool,
+    // Only an explicit marker permits skipping the status check. Older clients
+    // could reserve an upload without recording any acknowledged chunks.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    attempted: bool,
+    fresh: bool,
 }
 
 /// What it takes to send one local version.
@@ -457,7 +459,7 @@ impl Client {
                 manifest: ByteBuf::new(),
                 sent: 0,
                 done: false,
-                attempted: false,
+                fresh: true,
             },
             dispatch: None,
         };
@@ -526,7 +528,7 @@ impl Client {
                 manifest: ByteBuf::from(manifest),
                 sent: 0,
                 done: false,
-                attempted: false,
+                fresh: true,
             });
         }
         if vault {
@@ -547,7 +549,7 @@ impl Client {
                 manifest: ByteBuf::from(manifest),
                 sent: 0,
                 done: false,
-                attempted: false,
+                fresh: true,
             };
             // The revision names the upload: a new upload is a new request.
             job.request_id = Hash::new(crate::crypto::random_id());
@@ -1602,141 +1604,114 @@ async fn push<H: Hold>(h: &H) -> Result<(usize, usize)> {
     }
 
     use futures_util::stream::{self, StreamExt};
-    use std::sync::Mutex;
-    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::sync::atomic::{AtomicBool, Ordering};
 
-    let sent = AtomicUsize::new(0);
-    let blocked = AtomicUsize::new(0);
-    let stop_all = AtomicBool::new(false);
-    let held_state = Mutex::new(held);
-    let fatal_error: Mutex<Option<Error>> = Mutex::new(None);
-
-    stream::iter(chains)
-        .for_each_concurrent(concurrency, |(item, chain)| {
-            let (sent, blocked, stop_all, held_state, fatal_error) =
-                (&sent, &blocked, &stop_all, &held_state, &fatal_error);
+    let stop = AtomicBool::new(false);
+    let mut work = stream::iter(chains)
+        .map(|(item, chain)| {
+            let stop = &stop;
+            let mut was_held = held.contains_key(&item);
             async move {
+                let (mut sent, mut blocked) = (0, 0);
                 for row in chain {
-                    if stop_all.load(Ordering::Acquire) {
+                    if stop.load(Ordering::Relaxed) {
                         break;
                     }
-                    let still_local = match h
+                    let local = h
                         .with(|c| {
                             Ok(c.workspace
                                 .store
                                 .object(&row.key)?
                                 .is_some_and(|r| r.state == LOCAL))
                         })
-                        .await
-                    {
-                        Ok(local) => local,
-                        Err(error) => {
-                            let mut slot = fatal_error.lock().unwrap_or_else(|e| e.into_inner());
-                            if slot.is_none() {
-                                *slot = Some(error);
-                            }
-                            stop_all.store(true, Ordering::Release);
-                            break;
-                        }
-                    };
-                    if !still_local {
+                        .await?;
+                    if !local {
                         continue;
                     }
                     match push_one(h, row).await {
                         Ok(accepted) => {
                             if accepted {
-                                sent.fetch_add(1, Ordering::Relaxed);
+                                sent += 1;
                             } else {
-                                blocked.fetch_add(1, Ordering::Relaxed);
+                                blocked += 1;
                             }
-                            let snapshot = {
-                                let mut map = held_state.lock().unwrap_or_else(|e| e.into_inner());
-                                map.remove(&item).map(|_| map.clone())
-                            };
-                            if let Some(updated) = snapshot
-                                && let Err(error) = h.with(|c| set_held_uploads(c, &updated)).await
-                            {
-                                let mut slot =
-                                    fatal_error.lock().unwrap_or_else(|e| e.into_inner());
-                                if slot.is_none() {
-                                    *slot = Some(error);
-                                }
-                                stop_all.store(true, Ordering::Release);
-                                break;
-                            }
-                        }
-                        Err(Error::Locked)
-                            if h.with(|c| Ok(c.keys.is_none())).await.unwrap_or(false) =>
-                        {
-                            break;
-                        }
-                        Err(Error::QuotaExceeded) => {
-                            stop_all.store(true, Ordering::Release);
-                            if let Err(error) = h
-                                .with(|c| {
-                                    c.workspace
-                                        .store
-                                        .set_meta(pull::UPLOAD_BLOCKED, &"QUOTA_EXCEEDED")
+                            if was_held {
+                                h.with(|c| {
+                                    let mut held = held_uploads(c)?;
+                                    held.remove(&item);
+                                    set_held_uploads(c, &held)
                                 })
-                                .await
-                            {
-                                let mut slot =
-                                    fatal_error.lock().unwrap_or_else(|e| e.into_inner());
-                                if slot.is_none() {
-                                    *slot = Some(error);
-                                }
+                                .await?;
+                                was_held = false;
                             }
+                        }
+                        Err(Error::Locked) if h.with(|c| Ok(c.keys.is_none())).await? => break,
+                        Err(Error::QuotaExceeded) => {
+                            stop.store(true, Ordering::Relaxed);
+                            h.with(|c| {
+                                c.workspace
+                                    .store
+                                    .set_meta(pull::UPLOAD_BLOCKED, &"QUOTA_EXCEEDED")
+                            })
+                            .await?;
                             break;
                         }
                         Err(error) if refuses_version(&error) => {
-                            let code = crate::error_code(&error);
-                            let updated = {
-                                let mut map = held_state.lock().unwrap_or_else(|e| e.into_inner());
-                                let attempts = map.get(&item).map_or(1, |hold| hold.attempts + 1);
+                            h.with(|c| {
+                                let mut held = held_uploads(c)?;
+                                let code = crate::error_code(&error);
+                                let attempts = held.get(&item).map_or(1, |hold| hold.attempts + 1);
                                 let retry_at =
                                     now_ms().saturating_add(Retry::of(&error).delay(attempts));
-                                map.insert(
-                                    item.clone(),
+                                held.insert(
+                                    item,
                                     HeldUpload {
                                         code,
                                         attempts,
                                         retry_at,
                                     },
                                 );
-                                map.clone()
-                            };
-                            if let Err(err) = h.with(|c| set_held_uploads(c, &updated)).await {
-                                let mut slot =
-                                    fatal_error.lock().unwrap_or_else(|e| e.into_inner());
-                                if slot.is_none() {
-                                    *slot = Some(err);
-                                }
-                                stop_all.store(true, Ordering::Release);
-                            }
-                            // Stop later revisions of this refused item; independent items proceed.
+                                set_held_uploads(c, &held)
+                            })
+                            .await?;
                             break;
                         }
-                        Err(error) => {
-                            let mut slot = fatal_error.lock().unwrap_or_else(|e| e.into_inner());
-                            if slot.is_none() {
-                                *slot = Some(error);
-                            }
-                            stop_all.store(true, Ordering::Release);
-                            break;
-                        }
+                        Err(error) => return Err(error),
                     }
                 }
+                Ok((sent, blocked))
             }
         })
-        .await;
+        .buffer_unordered(concurrency);
 
-    if let Some(error) = fatal_error.into_inner().unwrap_or_else(|e| e.into_inner()) {
-        return Err(error);
+    // Drain requests already in flight. A later response may extend the relay's
+    // cooldown or require a device check, even after the first request failed.
+    let (mut sent, mut blocked) = (0, 0);
+    let mut failure = None;
+    while let Some(result) = work.next().await {
+        match result {
+            Ok((accepted, refused)) => {
+                sent += accepted;
+                blocked += refused;
+            }
+            Err(error) => {
+                stop.store(true, Ordering::Relaxed);
+                let priority = |e: &Error| {
+                    (
+                        matches!(e, Error::DeviceNotApproved),
+                        crate::transport::retry_after(e),
+                    )
+                };
+                if failure
+                    .as_ref()
+                    .is_none_or(|first| priority(&error) > priority(first))
+                {
+                    failure = Some(error);
+                }
+            }
+        }
     }
-    Ok((
-        sent.load(Ordering::Relaxed),
-        blocked.load(Ordering::Relaxed),
-    ))
+    failure.map_or(Ok((sent, blocked)), Err)
 }
 
 fn write_security(c: &Client) -> Result<&Security> {
@@ -1938,20 +1913,13 @@ async fn send_upload<H: Hold>(
                     .store
                     .job::<ContentJob>(key)?
                     .ok_or(Error::IntegrityFailed)?;
-                let fresh = {
-                    let current = if file {
-                        job.file.as_mut()
-                    } else {
-                        Some(&mut job.vault)
-                    };
-                    match current.filter(|u| !u.done) {
-                        Some(u) if !u.attempted && u.sent == 0 => {
-                            u.attempted = true;
-                            true
-                        }
-                        _ => false,
-                    }
+                let current = if file {
+                    job.file.as_mut()
+                } else {
+                    Some(&mut job.vault)
                 };
+                let fresh =
+                    current.is_some_and(|u| !u.done && u.sent == 0 && std::mem::take(&mut u.fresh));
                 if fresh {
                     c.workspace.store.set_job(key, &job)?;
                 }

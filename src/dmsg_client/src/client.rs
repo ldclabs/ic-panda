@@ -711,6 +711,8 @@ pub struct Client {
         BTreeMap<(AccountId, Hash), (Hash, crate::cloud::PqKeyUploadItem)>,
     /// A verified v4 root using vetKD stays non-strict until the user changes recovery.
     pub(crate) pq_v4_vetkd_root: Option<Hash>,
+    /// A resumable file version has at most one writer in this session.
+    pub(crate) import_writers: crate::engine::ResourceLanes,
     /// Set from outside the client to stop the imports under way; checked
     /// only while one is given.
     pub(crate) import_cancel: Option<Arc<AtomicBool>>,
@@ -1148,6 +1150,7 @@ impl Client {
             pq_mirror_after: BTreeMap::new(),
             pending_pq_mirrors: BTreeMap::new(),
             pq_v4_vetkd_root: None,
+            import_writers: Default::default(),
             import_cancel: None,
         })
     }
@@ -1376,6 +1379,7 @@ impl Client {
         self.binding = None;
         self.bound_logins.clear();
         self.legacy_mark_turns.clear();
+        self.import_writers.clear();
         self.trust_cache = None;
         // Close the database before its directory moves or another opens.
         self.workspace = idle(&self.config.environment)?;
@@ -2926,6 +2930,7 @@ impl Client {
         self.binding = None;
         self.bound_logins.clear();
         self.legacy_mark_turns.clear();
+        self.import_writers.clear();
         self.trust_cache = None;
         self.authorized = None;
         self.hardware_seen = None;
