@@ -101,7 +101,7 @@ import net.dmsg.android.core.*
                 }
             }
             if (selected.isEmpty()) {
-                items(entries, key = { it.id }) { item ->
+                items(entries, key = { it.id }, contentType = { "cloud-file" }) { item ->
                     BrowseRow(item.name ?: str(R.string.text_encrypted_backup_2ad5848), Modifier.animateItem().clickable { client.navigation.select(item.id) },
                         leading = { BrowseIcon(if (item.needsRoot) R.drawable.glyph_key else R.drawable.glyph_sync) }) {
                         Text(listOfNotNull(item.size?.let(::fileSize), str(if (item.needsRoot) R.string.text_waiting_for_the_required_content_key_1d9169d

@@ -33,9 +33,10 @@ pub use mime::{
 pub use operations::{
     EmailBatchFailure, EmailBatchReport, EmailBatchSkip, MAX_EMAIL_BATCH_ITEMS, decide_screener,
     decide_screener_batch, email_key_publication, email_settings, empty_sent, empty_trash,
-    ensure_and_publish_email_key, get_email, manage_email_alias, manage_email_domain,
-    manage_email_domain_member, mark_email, mark_emails_batch, outbound_status, plan_email_send,
-    publish_email_key, receive_mail, screener_status, send_email, update_email_settings,
+    ensure_and_publish_email_key, get_email, get_email_for_reader, manage_email_alias,
+    manage_email_domain, manage_email_domain_member, mark_email, mark_emails_batch,
+    outbound_status, plan_email_send, publish_email_key, receive_mail, screener_status, send_email,
+    update_email_settings,
 };
 pub use pqmail::{
     ExportedPqmailKeyBundle, OpenedPqmailMessage, PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
@@ -1481,12 +1482,71 @@ impl Client {
         Ok(out)
     }
 
+    /// Check whether an email header (or projected legacy letter) is locally cached without loading its body.
+    pub fn email_has_cached_header(&self, email_id: &str) -> Result<bool> {
+        let keys = self.keys()?;
+        if let Some(order_id) = email_id.strip_prefix("legacy:") {
+            let key = format!("inbox-letter:{order_id}");
+            return Ok(self
+                .workspace
+                .private::<serde_json::Value>(keys, &key)?
+                .is_some_and(|letter| letter["state"] == "visible"));
+        }
+        if let Some(order_id) = email_id.strip_prefix("legacy-sent:") {
+            let key = format!("inbox-job:outgoing:{order_id}");
+            return Ok(!order_id.is_empty()
+                && self
+                    .workspace
+                    .private::<serde_json::Value>(keys, &key)?
+                    .is_some());
+        }
+        Ok(self.load_cached_email(email_id)?.is_some())
+    }
+
     /// Read a locally cached email (or migrated legacy private letter) with sanitized HTML and spoof warnings.
     pub fn email_get_local(
         &self,
         email_id: &str,
         allow_remote_images: bool,
     ) -> Result<EmailMessageDetail> {
+        Ok(self
+            .email_get_local_inner(email_id, allow_remote_images, false, false)?
+            .0)
+    }
+
+    /// Read a locally cached email for interactive viewing in a single pass, resolving contact
+    /// image rules before HTML sanitization and optionally stripping non-inline attachment payloads.
+    pub fn email_reader_local(
+        &self,
+        email_id: &str,
+        allow_remote_images: bool,
+        strip_attachments: bool,
+    ) -> Result<serde_json::Value> {
+        let (mut detail, available, contact_allows) =
+            self.email_get_local_inner(email_id, allow_remote_images, true, strip_attachments)?;
+        if strip_attachments {
+            for att in &mut detail.attachments {
+                att.data_b64 = None;
+            }
+        }
+        let mut out = serde_json::to_value(detail).map_err(|_| Error::IntegrityFailed)?;
+        if contact_allows {
+            out["contact_images_allowed"] = serde_json::Value::Bool(true);
+        }
+        if strip_attachments {
+            out["attachment_available"] =
+                serde_json::to_value(available).map_err(|_| Error::IntegrityFailed)?;
+        }
+        Ok(out)
+    }
+
+    fn email_get_local_inner(
+        &self,
+        email_id: &str,
+        allow_remote_images: bool,
+        check_contact_images: bool,
+        selective_attachments: bool,
+    ) -> Result<(EmailMessageDetail, Vec<bool>, bool)> {
         let keys = self.keys()?;
         if let Some(order_id) = email_id.strip_prefix("legacy:") {
             let key = format!("inbox-letter:{order_id}");
@@ -1500,24 +1560,28 @@ impl Client {
                 .into_iter()
                 .find(|s| s.email_id == email_id)
                 .ok_or(Error::NotFound)?;
-            return Ok(EmailMessageDetail {
-                reply_to: reply_recipients(&summary, Vec::new()),
-                summary,
-                cc: Vec::new(),
-                bcc: Vec::new(),
-                text,
-                sanitized_html: None,
-                blocked_remote_images: 0,
-                attachments: Vec::new(),
-                cloud_attachments: Vec::new(),
-                in_reply_to: None,
-                message_id: None,
-                auth_results: None,
-                email_key_gen: None,
-                ai_attribution: None,
-                structured_parts: Vec::new(),
-                pqmail_sender_pinned: false,
-            });
+            return Ok((
+                EmailMessageDetail {
+                    reply_to: reply_recipients(&summary, Vec::new()),
+                    summary,
+                    cc: Vec::new(),
+                    bcc: Vec::new(),
+                    text,
+                    sanitized_html: None,
+                    blocked_remote_images: 0,
+                    attachments: Vec::new(),
+                    cloud_attachments: Vec::new(),
+                    in_reply_to: None,
+                    message_id: None,
+                    auth_results: None,
+                    email_key_gen: None,
+                    ai_attribution: None,
+                    structured_parts: Vec::new(),
+                    pqmail_sender_pinned: false,
+                },
+                Vec::new(),
+                false,
+            ));
         }
         if let Some(order_id) = email_id.strip_prefix("legacy-sent:") {
             let key = format!("inbox-job:outgoing:{order_id}");
@@ -1531,24 +1595,28 @@ impl Client {
                 .into_iter()
                 .find(|s| s.email_id == email_id)
                 .ok_or(Error::NotFound)?;
-            return Ok(EmailMessageDetail {
-                reply_to: reply_recipients(&summary, Vec::new()),
-                summary,
-                cc: Vec::new(),
-                bcc: Vec::new(),
-                text,
-                sanitized_html: None,
-                blocked_remote_images: 0,
-                attachments: Vec::new(),
-                cloud_attachments: Vec::new(),
-                in_reply_to: None,
-                message_id: None,
-                auth_results: None,
-                email_key_gen: None,
-                ai_attribution: None,
-                structured_parts: Vec::new(),
-                pqmail_sender_pinned: false,
-            });
+            return Ok((
+                EmailMessageDetail {
+                    reply_to: reply_recipients(&summary, Vec::new()),
+                    summary,
+                    cc: Vec::new(),
+                    bcc: Vec::new(),
+                    text,
+                    sanitized_html: None,
+                    blocked_remote_images: 0,
+                    attachments: Vec::new(),
+                    cloud_attachments: Vec::new(),
+                    in_reply_to: None,
+                    message_id: None,
+                    auth_results: None,
+                    email_key_gen: None,
+                    ai_attribution: None,
+                    structured_parts: Vec::new(),
+                    pqmail_sender_pinned: false,
+                },
+                Vec::new(),
+                false,
+            ));
         }
 
         let cached = self.load_cached_email(email_id)?.ok_or(Error::NotFound)?;
@@ -1558,13 +1626,26 @@ impl Client {
         if cached.body_cached {
             let _ = self.touch_email_body(email_id, now_ms());
         }
-        let body = self
-            .load_cached_email_body(email_id)?
-            .unwrap_or_else(|| CachedEmailBody {
-                text: cached.summary.snippet.clone(),
-                ..Default::default()
+        let contact_allows = !allow_remote_images
+            && check_contact_images
+            && self
+                .email_contact_allows_images(&cached.summary)
+                .unwrap_or(false);
+        let inline_mode =
+            selective_attachments.then_some(cached.summary.folder != "screener");
+        let (body, available) = self
+            .load_cached_email_body_selective(email_id, inline_mode)?
+            .unwrap_or_else(|| {
+                (
+                    CachedEmailBody {
+                        text: cached.summary.snippet.clone(),
+                        ..Default::default()
+                    },
+                    Vec::new(),
+                )
             });
-        let (sanitized_html, blocked_remote_images) = match body.html.as_deref() {
+        let effective_allow_images = allow_remote_images || contact_allows;
+        let (sanitized_html, mut blocked_remote_images) = match body.html.as_deref() {
             Some(raw_html) => {
                 // A stranger's images are not decoded before the owner lets them in.
                 let files = if cached.summary.folder == "screener" {
@@ -1574,36 +1655,51 @@ impl Client {
                 };
                 let san = mime::sanitize_with_images(
                     raw_html,
-                    allow_remote_images,
+                    effective_allow_images,
                     mime::embedded_images(files, &body.content_ids),
                 );
                 (Some(san.html), san.blocked_remote_images)
             }
             None => (None, 0),
         };
+        let mut reported_contact_allows = contact_allows;
+        if contact_allows {
+            // Confirm whether the HTML actually contained remote images so `contact_images_allowed`
+            // is only flagged when remote images were present and auto-allowed.
+            if let Some(raw_html) = body.html.as_deref()
+                && mime::sanitize_email_html(raw_html, false).blocked_remote_images == 0
+            {
+                reported_contact_allows = false;
+            }
+            blocked_remote_images = 0;
+        }
         let pqmail_sender_pinned = pqmail_core::smtp::extract_addr_spec(&cached.summary.from)
             .ok()
             .or(cached.summary.mail_from.as_deref())
             .and_then(|addr| self.pqmail_get_pin(addr).ok().flatten())
             .is_some();
-        Ok(EmailMessageDetail {
-            reply_to: reply_recipients(&cached.summary, body.reply_to),
-            summary: cached.summary,
-            cc: cached.cc,
-            bcc: cached.bcc,
-            text: body.text,
-            sanitized_html,
-            blocked_remote_images,
-            attachments: body.attachments,
-            cloud_attachments: body.cloud_attachments,
-            in_reply_to: cached.in_reply_to,
-            message_id: cached.message_id,
-            auth_results: cached.auth_results,
-            email_key_gen: cached.email_key_gen,
-            ai_attribution: body.ai_attribution,
-            structured_parts: body.structured_parts,
-            pqmail_sender_pinned,
-        })
+        Ok((
+            EmailMessageDetail {
+                reply_to: reply_recipients(&cached.summary, body.reply_to),
+                summary: cached.summary,
+                cc: cached.cc,
+                bcc: cached.bcc,
+                text: body.text,
+                sanitized_html,
+                blocked_remote_images,
+                attachments: body.attachments,
+                cloud_attachments: body.cloud_attachments,
+                in_reply_to: cached.in_reply_to,
+                message_id: cached.message_id,
+                auth_results: cached.auth_results,
+                email_key_gen: cached.email_key_gen,
+                ai_attribution: body.ai_attribution,
+                structured_parts: body.structured_parts,
+                pqmail_sender_pinned,
+            },
+            available,
+            reported_contact_allows,
+        ))
     }
 
     /// Whether the stored contact explicitly allows images from this authenticated sender.
@@ -1848,6 +1944,98 @@ mod tests {
         summary.dmarc_pass = Some(true);
         client.contact_block_external("example.org", true).unwrap();
         assert!(!client.email_contact_allows_images(&summary).unwrap());
+    }
+
+    #[test]
+    fn email_reader_local_strips_non_inline_attachments_and_reads_single_chunk() {
+        use crate::contacts::{ContactInput, ExternalEmailEntry};
+        let dir = crate::testing::TempDir::new();
+        let mut client = crate::testing::unlocked(&dir.0, false, None);
+        let email_id = "ab".repeat(32);
+        let summary: EmailMessageSummary = serde_json::from_value(json!({
+            "email_id": email_id, "folder": "inbox", "source": "smtp_inbound",
+            "from": "Studio <studio@example.org>", "subject": "Report", "snippet": "hello",
+            "date_ms": 1, "stored_at": 1, "read": false, "starred": false,
+            "has_attachments": true, "bytes": 128, "security_tier": "external_tls",
+            "pq_effective": false, "signature_verified": false, "post_quantum_signed": false,
+            "dmarc_pass": true
+        }))
+        .unwrap();
+        let item = CachedEmailItem {
+            summary,
+            upload_id: None,
+            email_key_gen: None,
+            wrapped_mek: None,
+            mek_b64: None,
+            inline_ciphertext: None,
+            auth_results: None,
+            evidence: None,
+            cc: Vec::new(),
+            bcc: Vec::new(),
+            in_reply_to: None,
+            message_id: None,
+            references: Vec::new(),
+            body_cached: true,
+        };
+        let inline_png = b"\x89PNG\r\n\x1a\ninline-logo".to_vec();
+        let pdf_bytes = b"%PDF-1.7-large-report-payload".to_vec();
+        let body = CachedEmailBody {
+            text: "Plain report".into(),
+            html: Some("<p><img src=\"cid:logo@cid\"><img src=\"https://cdn.example.org/hero.png\"></p>".into()),
+            attachments: vec![
+                EmailAttachment {
+                    filename: "logo.png".into(),
+                    content_type: "image/png".into(),
+                    size: inline_png.len() as u64,
+                    sha256: hex::encode(*sha256(&inline_png)),
+                    data_b64: Some(b64(&inline_png)),
+                },
+                EmailAttachment {
+                    filename: "report.pdf".into(),
+                    content_type: "application/pdf".into(),
+                    size: pdf_bytes.len() as u64,
+                    sha256: hex::encode(*sha256(&pdf_bytes)),
+                    data_b64: Some(b64(&pdf_bytes)),
+                },
+            ],
+            content_ids: vec!["<logo@cid>".into(), String::new()],
+            ..Default::default()
+        };
+        assert!(!client.email_has_cached_header(&email_id).unwrap());
+        client.save_cached_email(&item).unwrap();
+        client.save_cached_email_body(&email_id, &body).unwrap();
+        assert!(client.email_has_cached_header(&email_id).unwrap());
+
+        let stripped = client.email_reader_local(&email_id, false, true).unwrap();
+        assert_eq!(stripped["blocked_remote_images"], json!(1));
+        assert!(stripped["sanitized_html"].as_str().unwrap().contains("data:image/png;base64,"));
+        assert!(stripped["attachments"][0]["data_b64"].is_null());
+        assert!(stripped["attachments"][1]["data_b64"].is_null());
+        assert_eq!(stripped["attachment_available"], json!([true, true]));
+        assert_eq!(
+            client.email_attachment_bytes(&email_id, 1).unwrap().as_slice(),
+            pdf_bytes.as_slice()
+        );
+
+        client
+            .contact_upsert(
+                None,
+                None,
+                ContactInput {
+                    external_emails: vec![ExternalEmailEntry {
+                        address: "studio@example.org".into(),
+                        trust_screener: false,
+                        auto_load_images: true,
+                        pgp: None,
+                    }],
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        let allowed = client.email_reader_local(&email_id, false, true).unwrap();
+        assert_eq!(allowed["contact_images_allowed"], json!(true));
+        assert_eq!(allowed["blocked_remote_images"], json!(0));
+        assert!(allowed["sanitized_html"].as_str().unwrap().contains("https://cdn.example.org/hero.png"));
     }
 
     #[test]

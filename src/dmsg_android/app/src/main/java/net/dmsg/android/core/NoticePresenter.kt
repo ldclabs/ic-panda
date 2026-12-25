@@ -36,7 +36,7 @@ class NoticePresenter(private val client: ClientController, private val context:
                 receiveAgain = true
             } else {
                 receiving = true
-                client.perform({ it.notificationRefresh().decode().objectValue().flag("email_pending") }, key = "notices:receive", quiet = true, onError = {
+                client.perform({ it.notificationRefresh().decode().objectValue().flag("email_pending") }, key = "notices:receive", quiet = true, refreshSession = false, onError = {
                     receiving = false
                     val more = receiveAgain
                     receiveAgain = false
@@ -57,19 +57,22 @@ class NoticePresenter(private val client: ClientController, private val context:
         running = true
         client.perform({ core ->
             val preferences = parseNoticePreferences(core.notificationPreferences(stamp.account).decode())
-            val batch = parseNoticeBatch(core.notificationNext(NotificationPresentationContext(system.allowed(), foreground, preferences.global.quiet?.until(Instant.now()), activeTargetJson, emptyList())).decode())
+            val prefsCache = HashMap<String?, NoticePreferences>(4).apply { put(stamp.account, preferences) }
+            val now = Instant.now()
+            val batch = parseNoticeBatch(core.notificationNext(NotificationPresentationContext(system.allowed(), foreground, preferences.global.quiet?.until(now), activeTargetJson, emptyList())).decode())
             // The core has forgotten these groups, so they are closed even if the session changed since.
             system.remove(batch.remove, batch.remoteRemoveBefore)
             val eligible = mutableSetOf<String>()
             for (plan in batch.plans) {
-                val current = parseNoticePreferences(core.notificationPreferences(plan.account).decode())
-                val now = Instant.now()
+                val current = prefsCache.getOrPut(plan.account) {
+                    parseNoticePreferences(core.notificationPreferences(plan.account).decode())
+                }
                 val quiet = current.global.quiet?.until(now) != null && !(plan.category == "security" && current.global.securityException)
                 if (current.global.enabled && current.account?.enabled == true && current.account.categories[plan.category]?.enabled == true && current.global.pausedUntil?.let { it > now.toEpochMilli().toULong() } != true && !quiet)
                     eligible += plan.deliveryId
             }
             Triple(batch, eligible, preferences.registrationRequired)
-        }, key = "notices:presentation", quiet = true, onError = {
+        }, key = "notices:presentation", quiet = true, refreshSession = false, onError = {
             running = false
             if (active) schedule(30_000)
         }) { (batch, eligible, registrationRequired) ->
@@ -99,17 +102,20 @@ class NoticePresenter(private val client: ClientController, private val context:
     /** Deliver local-only reminders, and pushes the open app took without showing them, when backgrounding. */
     suspend fun deliverBackgroundLocal(core: net.dmsg.core.MobileEngine) {
         val preferences = parseNoticePreferences(core.notificationPreferences(null).decode())
+        val prefsCache = HashMap<String?, NoticePreferences>(4).apply { put(null, preferences) }
         val taken = withheld.toList()
-        val batch = parseNoticeBatch(core.notificationNext(NotificationPresentationContext(system.allowed(), false, preferences.global.quiet?.until(Instant.now()), null, taken)).decode())
+        val now = Instant.now()
+        val batch = parseNoticeBatch(core.notificationNext(NotificationPresentationContext(system.allowed(), false, preferences.global.quiet?.until(now), null, taken)).decode())
         withheld.removeAll(taken.toSet())
         system.remove(batch.remove, batch.remoteRemoveBefore)
-        val now = Instant.now()
         for (plan in batch.plans) {
             if (plan.inApp) {
                 core.notificationResult(plan.account, plan.systemId, plan.deliveryId, NotificationPresentationResult.SUPPRESSED)
                 continue
             }
-            val current = parseNoticePreferences(core.notificationPreferences(plan.account).decode())
+            val current = prefsCache.getOrPut(plan.account) {
+                parseNoticePreferences(core.notificationPreferences(plan.account).decode())
+            }
             val quiet = current.global.quiet?.until(now) != null && !(plan.category == "security" && current.global.securityException)
             val allowed = current.global.enabled && current.account?.enabled == true && current.account.categories[plan.category]?.enabled == true && current.global.pausedUntil?.let { it > now.toEpochMilli().toULong() } != true && !quiet
             val outcome = if (allowed) postLocal(plan) else NotificationPresentationResult.SUPPRESSED

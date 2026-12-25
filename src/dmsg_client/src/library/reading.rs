@@ -185,6 +185,49 @@ pub async fn preview<H: Hold>(h: &H, id: &str, version: Option<&str>) -> Result<
     Ok(result)
 }
 
+/// Return raw verified thumbnail or bounded image bytes without Base64/JSON serialization,
+/// releasing the client lock between chunks when no precomputed thumbnail exists.
+pub async fn thumbnail_bytes<H: Hold>(
+    h: &H,
+    id: &str,
+    version: Option<&str>,
+) -> Result<Option<Zeroizing<Vec<u8>>>> {
+    let (reading, thumbnail) = h
+        .with(|c| {
+            let (_, record, manifest) = c.library_manifest(id, version)?;
+            if !manifest.mime.starts_with("image/") || !record.local {
+                return Ok((None, None));
+            }
+            if let Some(digest) = record.thumbnail
+                && let Some(bytes) = c.open_thumbnail(&manifest, &digest)?
+            {
+                return Ok((None, Some(bytes)));
+            }
+            if manifest.size <= MAX_PREVIEW_IMAGE {
+                return Ok((
+                    Some(Reading {
+                        manifest,
+                        generation: c.session_generation,
+                        max: MAX_PREVIEW_IMAGE,
+                    }),
+                    None,
+                ));
+            }
+            Ok((None, None))
+        })
+        .await?;
+    if let Some(bytes) = thumbnail {
+        return Ok(Some(bytes));
+    }
+    let Some(reading) = reading else {
+        return Ok(None);
+    };
+    let mut bytes = Zeroizing::new(Vec::with_capacity(reading.manifest.size as usize));
+    reading.read(h, &mut *bytes).await?;
+    h.with(|c| reading.check(c)).await?;
+    Ok(Some(bytes))
+}
+
 /// Build a full verified in-memory preview for fullscreen viewing (original image up to
 /// 20 MiB, parsed safe Markdown up to 2 MiB, or plain text up to 1 MiB) without writing
 /// plaintext temporary files. Cloud-only, trashed, oversized, or unsupported files return

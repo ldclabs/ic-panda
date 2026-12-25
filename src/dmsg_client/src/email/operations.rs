@@ -3060,10 +3060,31 @@ pub async fn get_email<H: Hold>(
     allow_remote_images: bool,
 ) -> Result<EmailMessageDetail> {
     let h = Unlocked::new(raw_h).await?;
-    match load_body(&h, email_id).await {
-        Ok(false) => {}
+    ensure_email_body_ready(&h, email_id).await?;
+    h.with(|c| c.email_get_local(email_id, allow_remote_images))
+        .await
+}
+
+/// Read an email for interactive viewing in a single pass, resolving contact image
+/// rules before HTML sanitization and optionally omitting non-inline attachment bytes.
+pub async fn get_email_for_reader<H: Hold>(
+    raw_h: &H,
+    email_id: &str,
+    allow_remote_images: bool,
+    strip_attachments: bool,
+) -> Result<Json> {
+    let h = Unlocked::new(raw_h).await?;
+    ensure_email_body_ready(&h, email_id).await?;
+    h.with(|c| c.email_reader_local(email_id, allow_remote_images, strip_attachments))
+        .await
+}
+
+async fn ensure_email_body_ready<H: Hold>(h: &Unlocked<'_, H>, email_id: &str) -> Result<()> {
+    match load_body(h, email_id).await {
+        Ok(false) => Ok(()),
         Ok(true) => {
-            let _ = bodies::trim(&h, false, Some(email_id)).await;
+            let _ = bodies::trim(h, false, Some(email_id)).await;
+            Ok(())
         }
         // An older copy is still readable while a complete one is out of reach.
         Err(error) => {
@@ -3073,11 +3094,9 @@ pub async fn get_email<H: Hold>(
                         .is_some_and(|item| item.body_cached))
                 })
                 .await?;
-            ensure(readable, error)?;
+            ensure(readable, error)
         }
     }
-    h.with(|c| c.email_get_local(email_id, allow_remote_images))
-        .await
 }
 
 /// Fetch, verify and keep a body this device does not hold yet. Returns

@@ -249,17 +249,17 @@ import kotlinx.coroutines.launch
                                         else VaultScreen(client, ::select)
                                     }
                                     "messages" -> {
-                                        val list: @Composable () -> Unit = { WithClientState(client) { live -> MessagesScreen(client, live, ::select, email = { client.navigation.messageScope("email") }) } }
+                                        val list: @Composable () -> Unit = { WithScopedState(client) { live -> MessagesScreen(client, live, ::select, email = { client.navigation.messageScope("email") }) } }
                                         val detail: @Composable () -> Unit = {
                                             if (selected.isEmpty()) EmptyState(str(R.string.text_choose_a_conversation_f1e5111), glyph = R.drawable.glyph_channels)
-                                            else WithClientState(client) { live -> ConversationScreen(client, live, selected, page.sequence, threadSearch) { threadSearch = it } }
+                                            else WithScopedState(client, "message:") { live -> ConversationScreen(client, live, selected, page.sequence, threadSearch) { threadSearch = it } }
                                         }
                                         if (wide) WorkspacePanes(fold, list = list, detail = { if (selected.isEmpty()) detail() else DetailPane(detail) })
                                         else if (inConversation) detail() else list()
                                     }
                                     "email" -> {
                                         val list: @Composable () -> Unit = {
-                                            WithClientState(client) { live ->
+                                            WithScopedState(client, "email:") { live ->
                                                 EmailScreen(
                                                     client = client,
                                                     state = live,
@@ -273,15 +273,15 @@ import kotlinx.coroutines.launch
                                         }
                                         val detail: @Composable () -> Unit = {
                                             if (selected.isEmpty()) EmptyState(str(R.string.email_select_prompt), icon = Icons.Outlined.MailOutline)
-                                            else WithClientState(client) { live -> EmailDetailScreen(client, live, selected, inPane = wide, folderHint = page.field) }
+                                            else WithScopedState(client, "email:") { live -> EmailDetailScreen(client, live, selected, inPane = wide, folderHint = page.field) }
                                         }
                                         if (wide) WorkspacePanes(fold, list = list, detail = { if (selected.isEmpty()) detail() else DetailPane(detail) })
                                         else if (selected.isNotEmpty()) detail() else list()
                                     }
-                                    "email-settings" -> WithClientState(client) { live -> EmailSettingsScreen(client, live) }
+                                    "email-settings" -> WithScopedState(client, "email:") { live -> EmailSettingsScreen(client, live) }
                                     "contacts" -> {
-                                        if (selected.isEmpty()) WithClientState(client) { live -> ContactsScreen(client, live, ::select, null) }
-                                        else WithClientState(client) { live -> ContactDetailScreen(client, live, selected) }
+                                        if (selected.isEmpty()) WithScopedState(client, "contacts:") { live -> ContactsScreen(client, live, ::select, null) }
+                                        else WithScopedState(client, "contacts:") { live -> ContactDetailScreen(client, live, selected) }
                                     }
                                     "email-draft" -> LegacyEmailDraftScreen(client, selected)
                                     "message-settings" -> MessageSettingsScreen(client)
@@ -294,15 +294,15 @@ import kotlinx.coroutines.launch
                                     "channel-invite" -> ChannelInviteScreen(client, page.channel.orEmpty())
                                     "channel-hidden" -> HiddenChannelsScreen(client)
                                     "message-reference" -> ReferencedMessageScreen(client, page.channel.orEmpty(), page.sequence ?: 0u)
-                                    "files" -> if (wide) WorkspacePanes(fold, list = { WithClientState(client) { live -> FilesScreen(client, live, page.copy(id = null, revision = null), ::select, share) } }, detail = {
-                                        if (selected.isNotEmpty()) WithClientState(client) { live -> FilesScreen(client, live, page, ::select, share) } else EmptyState(str(R.string.text_choose_a_file_2916860), glyph = R.drawable.glyph_file)
-                                    }) else WithClientState(client) { live -> FilesScreen(client, live, page, ::select, share) }
+                                    "files" -> if (wide) WorkspacePanes(fold, list = { WithScopedState(client, "files:") { live -> FilesScreen(client, live, page.copy(id = null, revision = null), ::select, share) } }, detail = {
+                                        if (selected.isNotEmpty()) WithScopedState(client, "files:", "file:restore:", "file:open:", "file:backup:") { live -> FilesScreen(client, live, page, ::select, share) } else EmptyState(str(R.string.text_choose_a_file_2916860), glyph = R.drawable.glyph_file)
+                                    }) else WithScopedState(client, "files:", "file:restore:", "file:open:", "file:backup:") { live -> FilesScreen(client, live, page, ::select, share) }
                                     "incoming-shares" -> IncomingSharesScreen(client, page.id)
                                     "workspace-entries" -> WorkspaceEntriesScreen()
                                     "system-autofill" -> SystemExportsScreen(client, net.dmsg.android.platform.ExportPurpose.credentials)
                                     "system-files" -> SystemExportsScreen(client, net.dmsg.android.platform.ExportPurpose.files)
-                                    "file-trash" -> WithClientState(client) { live -> FilesScreen(client, live, page, ::select, share, trash = true) }
-                                    "approvals" -> WithClientState(client) { live -> ApprovalsScreen(client, live, selected, ::select) }
+                                    "file-trash" -> WithScopedState(client, "files:", "file:restore:", "file:open:", "file:backup:") { live -> FilesScreen(client, live, page, ::select, share, trash = true) }
+                                    "approvals" -> WithScopedState(client, "approval:") { live -> ApprovalsScreen(client, live, selected, ::select) }
                                     "account" -> if (local) LocalSettings(client, ::go) else WithClientState(client) { live -> AccountScreen(client, live, ::go, openLogin) }
                                     "system-integrations" -> SystemIntegrationsScreen(client)
                                     "advanced" -> AdvancedAccountScreen(client)
@@ -433,6 +433,29 @@ import kotlinx.coroutines.launch
 
 @Composable private fun WithClientState(client: ClientController, content: @Composable (UiState) -> Unit) {
     val state by client.state.collectAsStateWithLifecycle()
+    content(state)
+}
+
+/**
+ * Filter [UiState.operations] to only the operation prefixes [content] inspects,
+ * preventing unrelated background tasks (thumbnails, notices, cursors) from recomposing the screen.
+ */
+@Composable private fun WithScopedState(
+    client: ClientController,
+    vararg prefixes: String,
+    content: @Composable (UiState) -> Unit,
+) {
+    val live = client.state.collectAsStateWithLifecycle()
+    val state by remember(live, *prefixes) {
+        derivedStateOf {
+            val current = live.value
+            val filtered = if (current.operations.isEmpty()) emptySet()
+            else current.operations.filterTo(linkedSetOf()) { op ->
+                op == "session" || prefixes.any { op.startsWith(it) }
+            }
+            if (filtered.size == current.operations.size) current else current.copy(operations = filtered)
+        }
+    }
     content(state)
 }
 

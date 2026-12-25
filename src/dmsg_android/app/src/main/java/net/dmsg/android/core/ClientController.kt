@@ -540,6 +540,7 @@ class ClientController internal constructor(private val application: Application
     private fun adopt(next: SessionSnapshot, pending: EditorDrafts? = null, draftError: String? = null) {
         val before = state.value.session
         if (!sessions.adopt(next)) return
+        if (before != null && !state.value.starting && pending == null && draftError == null && before.copy(sequence = next.sequence) == next) return
         navigation.activate(next.account)
         if (next.state == "unlocked") mutableAccess.value = AccessPage.WELCOME
         val workspaceChanged = before != null && (before.account != next.account || before.deviceId != next.deviceId)

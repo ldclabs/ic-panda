@@ -24,8 +24,26 @@ impl MobileEngine {
 
     /// Local-only bounded content/thumbnail preview; never restores a cloud copy.
     pub async fn file_preview(&self, id: String, version: String) -> Result<ObjectSnapshot> {
-        self.object(move |c| Box::pin(async move { c.files_preview(&id, Some(&version)) }))
-            .await
+        self.held_object(move |h| {
+            Box::pin(async move {
+                dmsg_client::library::reading::preview(h, &id, Some(&version)).await
+            })
+        })
+        .await
+    }
+
+    /// Raw verified image thumbnail or bounded preview bytes without Base64/JSON encoding.
+    pub async fn file_thumbnail(&self, id: String, version: String) -> Result<Option<Vec<u8>>> {
+        self.held(move |h| {
+            Box::pin(async move {
+                Ok(
+                    dmsg_client::library::reading::thumbnail_bytes(h, &id, Some(&version))
+                        .await?
+                        .map(|mut bytes| std::mem::take(&mut *bytes)),
+                )
+            })
+        })
+        .await
     }
 
     /// Full verified in-memory preview for fullscreen viewing (images up to 20 MiB,

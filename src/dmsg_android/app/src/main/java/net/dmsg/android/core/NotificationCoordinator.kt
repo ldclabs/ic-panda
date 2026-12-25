@@ -57,22 +57,13 @@ class NotificationCoordinator(private val client: ClientController) {
                     else client.email.syncRemote()
                 } else {
                     client.perform({ core ->
-                        try {
-                            core.emailGet(emailId, false)
+                        if (core.emailExists(emailId)) {
                             true to false
-                        } catch (error: Exception) {
-                            if (client.errorCode(error) != "NOT_FOUND") throw error
+                        } else {
                             val synced = receiveMail(core)
-                            val found = try {
-                                core.emailGet(emailId, false)
-                                true
-                            } catch (retry: Exception) {
-                                if (client.errorCode(retry) != "NOT_FOUND") throw retry
-                                false
-                            }
-                            found to synced
+                            core.emailExists(emailId) to synced
                         }
-                    }, key = "notices:email-open", replace = true, quiet = true) { (found, synced) ->
+                    }, key = "notices:email-open", replace = true, quiet = true, refreshSession = false) { (found, synced) ->
                         if (synced) {
                             client.email.browse()
                             client.email.runMail()
@@ -166,14 +157,14 @@ class NotificationCoordinator(private val client: ClientController) {
         if (more && reminders.state.value is ReadState.Loading) return
         val page = reminders.value(); val offset = if (more) page?.next ?: return else 0u
         val request = reminders.begin()
-        client.perform({ parseReminderPage(it.notificationItems(account, offset).decode()) }, key = "notices:list", replace = true, quiet = true, onError = { reminders.fail(request, it) }) { value ->
+        client.perform({ parseReminderPage(it.notificationItems(account, offset).decode()) }, key = "notices:list", replace = true, quiet = true, refreshSession = false, onError = { reminders.fail(request, it) }) { value ->
             check(value.items.all { it.account == account }) { "INTEGRITY_FAILED" }
             reminders.accept(request, if (more) value.copy(items = (page!!.items + value.items).distinctBy { it.id }) else value)
         }
         status()
     }
 
-    fun refresh() = client.perform({ it.notificationRefresh() }, key = "notices:refresh", quiet = true, onError = { list(); load() }) { list(); load() }
+    fun refresh() = client.perform({ it.notificationRefresh() }, key = "notices:refresh", quiet = true, refreshSession = false, onError = { list(); load() }) { list(); load() }
 
     /** Null takes a later reminder back. */
     fun snooze(item: ReminderItem, until: ULong?) = client.perform({ it.notificationSnooze(item.account, item.id, item.version.toString(), until) }, key = "notices:snooze:" + item.id) { list(); client.notices.refresh(receive = true) }

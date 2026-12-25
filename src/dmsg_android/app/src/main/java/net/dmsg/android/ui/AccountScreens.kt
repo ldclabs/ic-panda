@@ -264,12 +264,11 @@ private fun approvalSource(source: String): String = when {
 @Composable fun ApprovalsScreen(client: ClientController, state: UiState, selected: String, select: (String) -> Unit) {
     val listing by client.approvals.listing.state.collectAsStateWithLifecycle()
     val detail by client.approvals.detail.state.collectAsStateWithLifecycle()
-    var now by remember { mutableStateOf(System.currentTimeMillis().toULong()) }
-    var uptime by remember { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
-    var readyAt by remember(selected, state.epoch) { mutableLongStateOf(Long.MAX_VALUE) }
+    var ready by remember(selected, state.epoch) { mutableStateOf(false) }
     var decision by remember(selected, state.epoch) { mutableStateOf<Pair<ApprovalDetail, Boolean>?>(null) }
     var technical by remember(selected) { mutableStateOf(false) }
     val current = detail.valueOrNull()?.takeIf { it.id == selected }
+    val now = rememberDeadlineClock(current?.takeIf { it.state == "awaiting_user" }?.expiresAt)
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(selected, state.epoch) { if (selected.isEmpty()) client.approvals.refreshRemote() else client.approvals.select(selected) }
     DisposableEffect(selected) { onDispose { client.approvals.leave(selected) } }
@@ -277,12 +276,11 @@ private fun approvalSource(source: String): String = when {
     LaunchedEffect(current?.id, current?.state) {
         if (current != null && current.state != "awaiting_user") scroll.scrollTo(0)
     }
-    LaunchedEffect(current?.digest) { readyAt = if (current == null) Long.MAX_VALUE else android.os.SystemClock.elapsedRealtime() + 1000 }
-    LaunchedEffect(current?.id, current?.state) {
-        while (current?.state == "awaiting_user") {
-            now = System.currentTimeMillis().toULong()
-            uptime = android.os.SystemClock.elapsedRealtime()
+    LaunchedEffect(current?.id, current?.digest, current?.state) {
+        ready = false
+        if (current != null && current.state == "awaiting_user") {
             kotlinx.coroutines.delay(1000)
+            ready = true
         }
     }
     Column(Modifier.fillMaxSize()) {
@@ -373,7 +371,7 @@ private fun approvalSource(source: String): String = when {
                 } else {
                     Text(str(if (submitting) R.string.text_waiting_for_confirmation_9c87aad else R.string.text_your_decision_applies_only_to_this_request_a7693fb),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                    val actionable = !submitting && detail is ReadState.Ready && uptime >= readyAt
+                    val actionable = !submitting && detail is ReadState.Ready && ready
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedButton(enabled = actionable, onClick = { decision = value to false }, modifier = Modifier.weight(1f)) { Text(str(R.string.text_reject_52e8be4)) }
                         Button(enabled = actionable && value.supported, onClick = { decision = value to true }, modifier = Modifier.weight(1f)) { Text(str(R.string.text_approve_8d032fb)) }

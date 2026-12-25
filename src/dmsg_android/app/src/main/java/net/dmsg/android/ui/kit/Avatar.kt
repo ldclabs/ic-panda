@@ -10,10 +10,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
@@ -27,21 +28,35 @@ import net.dmsg.android.ui.Motion
  */
 @Composable internal fun Avatar(label: String, seed: String, modifier: Modifier = Modifier, size: Dp = 40.dp, image: ImageBitmap? = null, icon: Painter? = null) {
     val colors = MaterialTheme.colorScheme
-    val tones = listOf(colors.primaryContainer to colors.onPrimaryContainer, colors.secondaryContainer to colors.onSecondaryContainer,
-        colors.tertiaryContainer to colors.onTertiaryContainer)
-    val (background, content) = tones[Math.floorMod(seed.hashCode(), tones.size)]
+    val (background, content) = when (Math.floorMod(seed.hashCode(), 3)) {
+        0 -> colors.primaryContainer to colors.onPrimaryContainer
+        1 -> colors.secondaryContainer to colors.onSecondaryContainer
+        else -> colors.tertiaryContainer to colors.onTertiaryContainer
+    }
+    var startedEmpty by remember(seed) { mutableStateOf(image == null) }
+    var transitionNeeded by remember(seed) { mutableStateOf(false) }
+    if (image != null && startedEmpty) transitionNeeded = true
+    if (image == null && !transitionNeeded) startedEmpty = true
     Box(modifier.size(size).clip(CircleShape).background(background), contentAlignment = Alignment.Center) {
-        // A picture that arrives after the initial fades in over it; one already loaded shows at once.
-        Crossfade(image, animationSpec = Motion.effects(), label = "avatar") { picture ->
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                when {
-                    picture != null -> Image(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    icon != null -> Icon(icon, null, Modifier.size(size * 0.55f), tint = content)
-                    else -> Text(initial(label), color = content, maxLines = 1,
-                        style = if (size >= 40.dp) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge)
+        if (!transitionNeeded) {
+            AvatarFace(image, icon, label, size, content)
+        } else {
+            // A picture that arrives after the initial fades in over it; one already loaded or static skips Transition overhead.
+            Crossfade(image, animationSpec = Motion.effects(), label = "avatar") { picture ->
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    AvatarFace(picture, icon, label, size, content)
                 }
             }
         }
+    }
+}
+
+@Composable private fun AvatarFace(picture: ImageBitmap?, icon: Painter?, label: String, size: Dp, content: Color) {
+    when {
+        picture != null -> Image(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        icon != null -> Icon(icon, null, Modifier.size(size * 0.55f), tint = content)
+        else -> Text(initial(label), color = content, maxLines = 1,
+            style = if (size >= 40.dp) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge)
     }
 }
 

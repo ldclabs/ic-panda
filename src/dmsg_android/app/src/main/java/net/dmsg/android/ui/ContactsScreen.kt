@@ -218,7 +218,8 @@ fun ContactsScreen(client: ClientController, state: UiState, select: (String) ->
             }
             if (scope == ContactScopeTab.BLOCKED) {
                 items(otherBlockedAccounts,
-                    key = { "blocked-account:" + it }) { account ->
+                    key = { "blocked-account:" + it },
+                    contentType = { "blocked-account" }) { account ->
                     ListRow(account, supporting = str(R.string.contacts_blocked), trailing = {
                         TextButton(onClick = { unblock = account }) { Text(str(R.string.contacts_unblock)) }
                     })
@@ -238,7 +239,7 @@ fun ContactsScreen(client: ClientController, state: UiState, select: (String) ->
             } else {
                 directory.forEach { (label, members) ->
                     if (label != null) item { SectionTitle(label) }
-                    items(members, key = { it.entry.id }) { hit ->
+                    items(members, key = { it.entry.id }, contentType = { "contact-row" }) { hit ->
                         val entry = hit.entry
                         val rec = entry.record
                         BrowseRow(

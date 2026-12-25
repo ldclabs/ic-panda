@@ -78,9 +78,15 @@ data class FullscreenPreviewSession(
     val content: LoadedPreviewContent = LoadedPreviewContent.Loading(),
     val savingToFiles: Boolean = false,
 ) {
-    val counts: Map<PreviewFilter, Int> get() = PreviewFilterLogic.counts(allItems)
-    val filteredItems: List<FullscreenPreviewItem> get() = allItems.filter { PreviewFilterLogic.matches(it, filter) }
-    val activeIndex: Int get() = filteredItems.indexOfFirst { it.id == activeId }.takeIf { it >= 0 } ?: 0
+    val counts: Map<PreviewFilter, Int> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        PreviewFilterLogic.counts(allItems)
+    }
+    val filteredItems: List<FullscreenPreviewItem> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        allItems.filter { PreviewFilterLogic.matches(it, filter) }
+    }
+    val activeIndex: Int by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        filteredItems.indexOfFirst { it.id == activeId }.takeIf { it >= 0 } ?: 0
+    }
     val activeItem: FullscreenPreviewItem? get() = filteredItems.getOrNull(activeIndex)
     val isImagePage: Boolean
         get() {

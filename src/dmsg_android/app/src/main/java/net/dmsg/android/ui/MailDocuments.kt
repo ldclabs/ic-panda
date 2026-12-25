@@ -72,7 +72,7 @@ internal val LocalMailPickers = staticCompositionLocalOf<MailPickers> { error("M
 @Composable internal fun MailAttachmentRow(file: EmailAttachment) {
     val pickers = LocalMailPickers.current
     val size = formatEmailSizeBytes(file.size)
-    if (file.dataB64 == null) {
+    if (!file.available) {
         ListRow(file.filename, supporting = size + " · " + str(R.string.text_unavailable_4ae32d2), icon = Icons.Outlined.AttachFile)
     } else ListRow(file.filename, supporting = size, icon = Icons.Outlined.SaveAlt) { pickers.saveFile(file) }
 }

@@ -106,15 +106,24 @@ data class ContactProjection(
     val allowedExternal: List<String> = emptyList(),
     val standaloneBlockedExternal: List<String> = emptyList(),
     val standaloneBlockedAccounts: List<String> = emptyList(),
-)
+) {
+    internal val effectiveBlockedAccountSet: Set<String> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        effectiveBlockedAccounts.toHashSet()
+    }
+    internal val blockedExternalLower: Set<String> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        buildSet(blockedExternal.size + standaloneBlockedExternal.size) {
+            blockedExternal.forEach { add(it.lowercase()) }
+            standaloneBlockedExternal.forEach { add(it.lowercase()) }
+        }
+    }
+}
 
-internal fun ContactProjection?.blocksAccount(account: String) = this != null && account in effectiveBlockedAccounts
+internal fun ContactProjection?.blocksAccount(account: String) = this != null && account in effectiveBlockedAccountSet
 
 internal fun ContactProjection?.blocksAddress(address: String): Boolean {
-    val domain = address.substringAfterLast('@')
-    return this != null && (blockedExternal + standaloneBlockedExternal).any {
-        it.equals(address, ignoreCase = true) || it.equals(domain, ignoreCase = true)
-    }
+    if (this == null || blockedExternalLower.isEmpty()) return false
+    val lower = address.lowercase()
+    return lower in blockedExternalLower || lower.substringAfterLast('@') in blockedExternalLower
 }
 
 internal fun ContactRecord.mailTargets(projection: ContactProjection?): List<ContactMailTarget> =
@@ -411,19 +420,28 @@ class ContactsCoordinator(private val client: ClientController) {
     }
 
     fun resolveMailHandles(accounts: Set<String>, onDone: (Map<String, String>) -> Unit) {
-        val targets = accounts.map { it.trim() }.filter { validAccount(it) }.distinct()
+        val targets = accounts.map { it.trim().lowercase() }.filter { validAccount(it) }.distinct()
         if (targets.isEmpty()) {
             onDone(emptyMap())
             return
         }
         client.perform({ core ->
-            buildMap {
-                for (account in targets) {
-                    val found = parseContactHits(core.contactsSearch(account, "dmsg", null, 5u).decode())
-                    val dmsg = found.firstOrNull { it.entry.record.dmsg?.accountId.equals(account, ignoreCase = true) }
-                        ?.entry?.record?.dmsg ?: continue
-                    if (dmsg.mailRecipient != dmsg.accountId) {
-                        put(account.lowercase(), dmsg.mailRecipient)
+            if (targets.size == 1) {
+                val account = targets.single()
+                val found = parseContactHits(core.contactsSearch(account, "dmsg", null, 5u).decode())
+                val dmsg = found.firstOrNull { it.entry.record.dmsg?.accountId.equals(account, ignoreCase = true) }
+                    ?.entry?.record?.dmsg
+                if (dmsg != null && dmsg.mailRecipient != dmsg.accountId) mapOf(account to dmsg.mailRecipient)
+                else emptyMap()
+            } else {
+                val targetSet = targets.toHashSet()
+                buildMap {
+                    for (row in core.contactsList(false).decode().arrayRows()) {
+                        val dmsg = parseContactEntry(row).record.dmsg ?: continue
+                        val key = dmsg.accountId.lowercase()
+                        if (key in targetSet && key !in this && dmsg.mailRecipient != dmsg.accountId) {
+                            put(key, dmsg.mailRecipient)
+                        }
                     }
                 }
             }
@@ -436,7 +454,7 @@ class ContactsCoordinator(private val client: ClientController) {
         client.perform({ core ->
             val entry = parseContactEntryOrNull(core.contactGet(id).decode())
             entry to parseContactProjectionEnvelope(core.contactProjectionStatus().decode()).projection
-        }, key = "contacts:detail", replace = true, quiet = true, onError = { detail.fail(request, it) }) { (entry, projection) ->
+        }, key = "contacts:detail", replace = true, quiet = true, refreshSession = false, onError = { detail.fail(request, it) }) { (entry, projection) ->
             if (entry == null) detail.fail(request, "NOT_FOUND")
             else if (detail.accept(request, entry)) projectionValue.value = projection
         }
@@ -500,7 +518,7 @@ class ContactsCoordinator(private val client: ClientController) {
 
     fun reviewIdentity(entry: ContactEntry, onError: (String) -> Unit, onDone: (ContactSafetyReport) -> Unit) {
         client.perform({ parseContactSafetyReport(it.contactReviewIdentity(entry.id, entry.revision).decode()) },
-            key = "contacts:review", replace = true, quiet = true, onError = onError, apply = onDone)
+            key = "contacts:review", replace = true, quiet = true, refreshSession = false, onError = onError, apply = onDone)
     }
 
     fun acceptReview(entry: ContactEntry, report: ContactSafetyReport, onError: (String) -> Unit, onDone: () -> Unit) {

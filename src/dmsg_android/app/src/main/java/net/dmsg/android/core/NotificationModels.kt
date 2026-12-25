@@ -6,13 +6,16 @@ import kotlinx.serialization.json.*
 import java.time.*
 
 val noticeCategories = listOf("security", "action", "message", "service")
+private val availableTimezones: Set<String> by lazy {
+    java.util.Collections.unmodifiableSet(HashSet(ZoneId.getAvailableZoneIds()))
+}
 fun tomorrowMorning(timezone: String? = null, now: Instant = Instant.now()): ULong {
-    val zone = timezone?.takeIf { it in ZoneId.getAvailableZoneIds() }?.let(ZoneId::of) ?: ZoneId.systemDefault()
+    val zone = timezone?.takeIf { it in availableTimezones }?.let(ZoneId::of) ?: ZoneId.systemDefault()
     return now.atZone(zone).toLocalDate().plusDays(1).atTime(8, 0).atZone(zone).toInstant().toEpochMilli().toULong()
 }
 data class NoticeCategory(val enabled: Boolean, val sound: Boolean)
 data class NoticeQuietHours(val start: Int, val end: Int, val timezone: String) {
-    val valid get() = start in 0..1439 && end in 0..1439 && start != end && timezone in ZoneId.getAvailableZoneIds()
+    val valid get() = start in 0..1439 && end in 0..1439 && start != end && timezone in availableTimezones
     fun until(now: Instant): ULong? {
         if (!valid) return null
         val zone = ZoneId.of(timezone); val today = now.atZone(zone).toLocalDate()

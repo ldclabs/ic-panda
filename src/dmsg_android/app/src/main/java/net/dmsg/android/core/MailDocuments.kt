@@ -61,10 +61,18 @@ internal class MailDocuments(private val client: ClientController, private val r
                 client.safety.loadBlocks()
                 client.noticeText(result.description())
             } else client.perform({ core ->
-                val bytes = file?.verifiedBytes() ?: core.contactsExportVcard().toByteArray()
-                check(client.sessionCurrent(owner)) { "LOCKED" }
-                checkNotNull(resolver.openOutputStream(uri, "wt")).use { it.write(bytes) }
-            }, key = "mail:export") { client.notice("FILE_EXPORTED") }
+                val bytes = when {
+                    file == null -> core.contactsExportVcard().toByteArray()
+                    file.dataB64 != null -> file.verifiedBytes()
+                    else -> core.emailAttachmentBytes(file.emailId, file.index.toUInt())
+                }
+                try {
+                    check(client.sessionCurrent(owner)) { "LOCKED" }
+                    checkNotNull(resolver.openOutputStream(uri, "wt")).use { it.write(bytes) }
+                } finally {
+                    bytes.fill(0)
+                }
+            }, key = "mail:export", refreshSession = false) { client.notice("FILE_EXPORTED") }
         }
     }
 

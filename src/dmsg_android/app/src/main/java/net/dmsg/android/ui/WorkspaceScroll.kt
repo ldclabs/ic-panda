@@ -9,14 +9,31 @@ import net.dmsg.android.core.WorkspaceNavigation
 @Composable internal fun workspaceListState(navigation: WorkspaceNavigation, key: String): LazyListState {
     val owner = navigation.scrollOwner()
     val state = remember(owner, key) { navigation.scrollPosition(key).let { LazyListState(it.first, it.offset) } }
-    LaunchedEffect(state) { snapshotFlow { WorkspaceNavigation.ScrollPosition(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset) }
-        .collect { navigation.rememberScroll(owner, key, it) } }
+    LaunchedEffect(owner, key, state) {
+        snapshotFlow { state.isScrollInProgress }.collect { scrolling ->
+            if (!scrolling) {
+                navigation.rememberScroll(owner, key, WorkspaceNavigation.ScrollPosition(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset))
+            }
+        }
+    }
+    DisposableEffect(owner, key, state) {
+        onDispose {
+            navigation.rememberScroll(owner, key, WorkspaceNavigation.ScrollPosition(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset))
+        }
+    }
     return state
 }
 
 @Composable internal fun workspaceScrollState(navigation: WorkspaceNavigation, key: String): ScrollState {
     val owner = navigation.scrollOwner()
     val state = remember(owner, key) { ScrollState(navigation.scrollPosition(key).offset) }
-    LaunchedEffect(state) { snapshotFlow { state.value }.collect { navigation.rememberScroll(owner, key, WorkspaceNavigation.ScrollPosition(offset = it)) } }
+    LaunchedEffect(owner, key, state) {
+        snapshotFlow { state.isScrollInProgress }.collect { scrolling ->
+            if (!scrolling) navigation.rememberScroll(owner, key, WorkspaceNavigation.ScrollPosition(offset = state.value))
+        }
+    }
+    DisposableEffect(owner, key, state) {
+        onDispose { navigation.rememberScroll(owner, key, WorkspaceNavigation.ScrollPosition(offset = state.value)) }
+    }
     return state
 }

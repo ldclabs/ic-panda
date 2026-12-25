@@ -27,8 +27,9 @@ import net.dmsg.android.platform.BoundedImages
         if (bitmap != null || !file.mime.startsWith("image/")) return@LaunchedEffect
         client.perform({ core ->
             client.thumbnails.get(cacheKey) ?: client.thumbnails.permit {
-                val value = core.filePreview(file.id, file.version).decode().objectValue()
-                value.text("content_base64url")?.takeIf { value.text("kind") == "image" }?.let { BoundedImages.thumbnail(it, 160) }
+                core.fileThumbnail(file.id, file.version)?.let { bytes ->
+                    try { BoundedImages.thumbnail(bytes, 160) } finally { bytes.fill(0) }
+                }
             }
         }, key = operation, quiet = true, refreshSession = false) { loaded ->
             if (loaded != null) client.thumbnails.put(cacheKey, loaded)

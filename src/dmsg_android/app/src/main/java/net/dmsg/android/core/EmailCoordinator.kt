@@ -154,6 +154,9 @@ data class EmailAttachment(
     val size: ULong,
     val sha256: String,
     val dataB64: String? = null,
+    val emailId: String = "",
+    val index: Int = 0,
+    val available: Boolean = dataB64 != null,
 )
 
 data class EmailCloudAttachment(
@@ -491,14 +494,22 @@ fun parseEmailCounts(value: JsonElement): EmailCounts {
 
 fun parseEmailDetail(value: JsonElement): EmailDetail {
     val row = value.objectValue()
-    val attachments = (row["attachments"] as? JsonArray).orEmpty().map { item ->
+    val summary = parseEmailSummary(row["summary"] ?: error("INTEGRITY_FAILED"))
+    val availableFlags = (row["attachment_available"] as? JsonArray)?.map {
+        (it as? JsonPrimitive)?.booleanOrNull == true
+    }
+    val attachments = (row["attachments"] as? JsonArray).orEmpty().mapIndexed { index, item ->
         val obj = item.objectValue()
+        val data = obj.text("data_b64")
         EmailAttachment(
             filename = obj.text("filename").orEmpty(),
             contentType = obj.text("content_type").orEmpty(),
             size = obj.unsigned("size") ?: 0uL,
             sha256 = obj.text("sha256").orEmpty(),
-            dataB64 = obj.text("data_b64"),
+            dataB64 = data,
+            emailId = summary.emailId,
+            index = index,
+            available = availableFlags?.getOrNull(index) ?: (data != null),
         )
     }
     val cloudAttachments = (row["cloud_attachments"] as? JsonArray).orEmpty().map { item ->
@@ -529,7 +540,7 @@ fun parseEmailDetail(value: JsonElement): EmailDetail {
         )
     }
     return EmailDetail(
-        summary = parseEmailSummary(row["summary"] ?: error("INTEGRITY_FAILED")),
+        summary = summary,
         cc = (row["cc"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }.orEmpty(),
         bcc = (row["bcc"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }.orEmpty(),
         messageId = row.text("message_id"),
@@ -855,7 +866,7 @@ class EmailCoordinator(private val client: ClientController, scope: CoroutineSco
     fun loadThread(emailId: String) {
         val request = thread.begin(thread.value()?.any { it.emailId == emailId } == true)
         client.perform({ core -> parseEmailSummaries(core.emailThread(emailId).decode()) },
-            key = "email:thread", replace = true, quiet = true, onError = { thread.fail(request, it) }) {
+            key = "email:thread", replace = true, quiet = true, refreshSession = false, onError = { thread.fail(request, it) }) {
             thread.accept(request, it)
         }
     }
@@ -863,8 +874,8 @@ class EmailCoordinator(private val client: ClientController, scope: CoroutineSco
     fun loadDetail(emailId: String, allowRemoteImages: Boolean = false, markRead: Boolean = false) {
         val request = detail.begin(detail.value()?.summary?.emailId == emailId)
         client.perform({ core ->
-            parseEmailDetail(core.emailGetForReader(emailId, allowRemoteImages).decode())
-        }, key = "email:detail", replace = true, quiet = true, onError = { detail.fail(request, it) }) { loaded ->
+            parseEmailDetail(core.emailReaderView(emailId, allowRemoteImages).decode())
+        }, key = "email:detail", replace = true, quiet = true, refreshSession = false, onError = { detail.fail(request, it) }) { loaded ->
             if (detail.accept(request, loaded) && markRead && !loaded.summary.read && loaded.summary.canMarkRead && loaded.summary.folder == "inbox") {
                 mark(emailId, read = true)
             }
@@ -889,7 +900,7 @@ class EmailCoordinator(private val client: ClientController, scope: CoroutineSco
                     ?.mapNotNull { (it as? JsonPrimitive)?.content }
                     .orEmpty(),
             )
-        }, key = "email:plan-send", quiet = true, onError = onError) { onDone(it) }
+        }, key = "email:plan-send", quiet = true, refreshSession = false, onError = onError) { onDone(it) }
     }
 
     fun forgetPqmailPin(address: String, onDone: () -> Unit = {}) {

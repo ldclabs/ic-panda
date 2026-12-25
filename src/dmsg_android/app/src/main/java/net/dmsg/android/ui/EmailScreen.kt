@@ -475,7 +475,7 @@ fun EmailScreen(
                 if (queued.any { it.state == "paused" }) item(key = "paused-mail") {
                     SettingToggle(str(R.string.mail_paused), showPaused, { showPaused = it })
                 }
-                items(queued.filter { it.state != "paused" || showPaused }, key = { "queued:" + it.id }) { row ->
+                items(queued.filter { it.state != "paused" || showPaused }, key = { "queued:" + it.id }, contentType = { "pending-work" }) { row ->
                     PendingWorkRow(client, state, row)
                 }
             }
@@ -520,7 +520,7 @@ fun EmailScreen(
                     )
                 }
             } else {
-                items(items, key = { it.emailId }) { item ->
+                items(items, key = { it.emailId }, contentType = { "email-row" }) { item ->
                     val sender = item.authorName?.takeUnless { item.outgoing || item.spoofWarnings.isNotEmpty() } ?: item.displaySender(str(R.string.email_no_recipient), str(R.string.email_unknown_sender))
                     val subject = item.displaySubject(str(R.string.email_legacy_letter), str(R.string.email_no_subject))
                     val snippet = if (item.legacyBodyUnrecoverable) str(R.string.email_legacy_unrecoverable_short) else item.snippet

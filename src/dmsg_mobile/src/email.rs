@@ -5,9 +5,9 @@ use super::*;
 use dmsg_client::email::{
     ComposeEmailInput, decide_screener, decide_screener_batch, email_key_publication,
     email_settings, empty_sent, empty_trash, ensure_and_publish_email_key, get_email,
-    manage_email_alias, manage_email_domain, manage_email_domain_member, mark_email,
-    mark_emails_batch, outbound_status, receive_mail, run_mail, screener_status, send_email,
-    update_email_settings,
+    get_email_for_reader, manage_email_alias, manage_email_domain, manage_email_domain_member,
+    mark_email, mark_emails_batch, outbound_status, receive_mail, run_mail, screener_status,
+    send_email, update_email_settings,
 };
 
 use dmsg_client::drafts::DraftSave;
@@ -104,23 +104,44 @@ impl MobileEngine {
     ) -> Result<ObjectSnapshot> {
         self.held_object(move |h| {
             Box::pin(async move {
-                let detail = get_email(h, &email_id, allow_remote_images).await?;
-                if detail.blocked_remote_images == 0 {
-                    return Ok(json!(detail));
-                }
+                get_email_for_reader(h, &email_id, allow_remote_images, false).await
+            })
+        })
+        .await
+    }
+
+    /// Read an email for viewing without Base64-encoding non-inline attachment payloads into JSON.
+    pub async fn email_reader_view(
+        &self,
+        email_id: String,
+        allow_remote_images: bool,
+    ) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move {
+                get_email_for_reader(h, &email_id, allow_remote_images, true).await
+            })
+        })
+        .await
+    }
+
+    /// Decrypt and verify one native email attachment by index as raw bytes.
+    pub async fn email_attachment_bytes(&self, email_id: String, index: u32) -> Result<Vec<u8>> {
+        self.held(move |h| {
+            Box::pin(async move {
                 h.with(|c| {
-                    if c.email_contact_allows_images(&detail.summary)
-                        .unwrap_or(false)
-                    {
-                        let mut result = json!(c.email_get_local(&email_id, true)?);
-                        result["contact_images_allowed"] = true.into();
-                        Ok(result)
-                    } else {
-                        Ok(json!(detail))
-                    }
+                    let mut plain = c.email_attachment_bytes(&email_id, index as usize)?;
+                    Ok(std::mem::take(&mut *plain))
                 })
                 .await
             })
+        })
+        .await
+    }
+
+    /// Check whether an email header (or projected legacy letter) is locally cached.
+    pub async fn email_exists(&self, email_id: String) -> Result<bool> {
+        self.held(move |h| {
+            Box::pin(async move { h.with(|c| c.email_has_cached_header(&email_id)).await })
         })
         .await
     }

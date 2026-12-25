@@ -131,7 +131,7 @@ import net.dmsg.core.MessageItem
                 globalSearchResults(client, search, globalRead) { client.search.searchAll(search) }
             } else {
             item { ReadFeedback(listing, client.messages::browse) }
-            items(matchingChannels, key = { it.id }) { channel ->
+            items(matchingChannels, key = { it.id }, contentType = { "channel-row" }) { channel ->
                 val draft = drafts[channel.id]?.text ?: channel.draft
                 val attachmentCount = drafts[channel.id]?.attachments?.size ?: 0
                 val unread = channel.unread > 0u
@@ -180,7 +180,7 @@ import net.dmsg.core.MessageItem
                     richMatchesState.valueOrNull().orEmpty().forEach { group ->
                         val visible = group.hits.filter { it.account !in blocked }
                         if (visible.isNotEmpty()) item(key = "gh:" + group.channelId) { SectionTitle(group.channelName) }
-                        items(visible, key = { "hit:${group.channelId}:${it.sequence}" }) { hit ->
+                        items(visible, key = { "hit:${group.channelId}:${it.sequence}" }, contentType = { "message-hit" }) { hit ->
                             BrowseRow(buildHighlightedText(hit.previewText, hit.previewSpans),
                                 Modifier.clickable { client.navigation.push(Route("messages", id = group.channelId, sequence = hit.sequence)) },
                                 leading = { BrowseIcon(Icons.Outlined.Forum) }) {
@@ -432,7 +432,7 @@ import net.dmsg.core.MessageItem
                     Text(str(R.string.text_load_earlier_messages_1e9b531))
                 }
             }
-            itemsIndexed(rows, key = { _, message -> "message:" + message.id }) { index, message ->
+            itemsIndexed(rows, key = { _, message -> "message:" + message.id }, contentType = { _, message -> if (message.attachmentName != null) "message-attachment" else "message-text" }) { index, message ->
                 val mine = message.account == state.session?.account
                 val isAnchor = currentTimeline?.anchor == message.sequence
                 val previous = rows.getOrNull(index - 1)
@@ -504,7 +504,7 @@ import net.dmsg.core.MessageItem
                 }
             }
             item { ReadFeedback(outgoing, { client.messages.load(channel, false) }) }
-            items(pending, key = { "outgoing:" + it.id }) { queued ->
+            items(pending, key = { "outgoing:" + it.id }, contentType = { "message-outgoing" }) { queued ->
                 Column(Modifier.animateItem().fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.End) {
                     Text(queued.text.ifBlank { queued.attachmentName.orEmpty() }, Modifier.padding(start = 48.dp)
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest, bubbleShape(mine = true, joinsPrevious = false, joinsNext = false)).padding(horizontal = 14.dp, vertical = 10.dp))

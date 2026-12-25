@@ -102,6 +102,7 @@ class AndroidSecurity(
 ) : Platform {
     private val prefix = "dmsg." + context.packageName + "." + files.installation + "."
     private val storageAlias = prefix + "storage"
+    private val confirmHandle = Handle(prefix + "confirm-p256-v1", "confirm-p256-v1", false)
     private val cancellation = AtomicLong()
     private val sequence = AtomicLong()
     private val prepared = mutableMapOf<ULong, PreparedSigning>()
@@ -434,15 +435,59 @@ class AndroidSecurity(
     override fun authorizeKeys(reason: String, biometryOnly: Boolean, handles: List<ByteArray>): ULong = throw PresencePrompts.failure("SIGNATURE_PREPARATION_REQUIRED")
     override fun signAuthorized(authorization: ULong, handle: ByteArray, message: ByteArray): ByteArray = throw PresencePrompts.failure("SIGNATURE_PREPARATION_REQUIRED")
     override fun releaseAuthorization(authorization: ULong) = Unit
+    private fun confirmSignature(): Signature {
+        hardwareError(false)?.let { throw PresencePrompts.failure(it) }
+        fun generateConfirmKey() {
+            val useStrongBox = preferStrongBox(
+                context.packageManager.hasSystemFeature("android.hardware.strongbox_keystore"),
+                authenticated = true,
+                biometryOnly = false,
+            )
+            fun create(strongBox: Boolean) {
+                val spec = KeyGenParameterSpec.Builder(confirmHandle.alias, KeyProperties.PURPOSE_SIGN)
+                    .setIsStrongBoxBacked(strongBox)
+                    .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
+                    .setDigests(KeyProperties.DIGEST_SHA256)
+                    .setUserAuthenticationRequired(true)
+                    .setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL)
+                    .setInvalidatedByBiometricEnrollment(false)
+                    .build()
+                KeyPairGenerator.getInstance("EC", "AndroidKeyStore").apply { initialize(spec) }.generateKeyPair()
+            }
+            KeystoreLock.withStore { store ->
+                store.deleteEntry(confirmHandle.alias)
+                if (useStrongBox) {
+                    try { create(true) }
+                    catch (_: StrongBoxUnavailableException) { create(false) }
+                    catch (_: ProviderException) { create(false) }
+                } else create(false)
+            }
+        }
+        fun openSignature(): Signature =
+            Signature.getInstance("SHA256withECDSA").apply { initSign(privateKey(confirmHandle, true)) }
+        return try {
+            val exists = KeystoreLock.withStore { it.containsAlias(confirmHandle.alias) }
+            if (!exists) generateConfirmKey()
+            openSignature()
+        } catch (_: KeyPermanentlyInvalidatedException) {
+            generateConfirmKey()
+            openSignature()
+        } catch (_: UnrecoverableKeyException) {
+            generateConfirmKey()
+            openSignature()
+        } catch (error: MobileException.Failure) {
+            if (error.code != "INTEGRITY_FAILED") throw error
+            generateConfirmKey()
+            openSignature()
+        }
+    }
+
     override fun confirm(requestId: String, digest: String, reason: String) = guarded("confirm") {
         val epoch = cancellation.get()
         require(requestId.isNotEmpty() && requestId.length <= 128 && digest.length == 64)
-        val (handle, _) = pair("approval-p256-v1", false, true)
-        try {
-            val signature = Signature.getInstance("SHA256withECDSA").apply { initSign(privateKey(handle, true)) }
-            prompts.signature(str(net.dmsg.android.R.string.security_confirm), approvalTitle(reason), signature, false) { epoch == cancellation.get() }
-                .run { update("$requestId:$digest".toByteArray()); sign().fill(0) }
-        } finally { KeystoreLock.withStore { it.deleteEntry(handle.alias) } }
+        val signature = confirmSignature()
+        prompts.signature(str(net.dmsg.android.R.string.security_confirm), approvalTitle(reason), signature, false) { epoch == cancellation.get() }
+            .run { update("$requestId:$digest".toByteArray()); sign().fill(0) }
     }
     override fun cancelPresence() {
         cancellation.incrementAndGet(); prompts.cancel()

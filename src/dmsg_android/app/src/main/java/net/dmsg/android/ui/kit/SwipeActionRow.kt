@@ -76,7 +76,9 @@ internal fun SwipeActionRow(
     val hasEndFull = hasEnd && resolvedEndFull != null
     val swipeEnabled = enabled && (hasStart || hasEnd)
 
-    var rowWidthPx by remember { mutableFloatStateOf(0f) }
+    // Keep measured row width outside Compose snapshot state so initial row measurement
+    // during LazyColumn scrolling never triggers a second recomposition pass per row.
+    val widthRef = remember { FloatArray(1) }
     val startWidthPx = with(density) { 84.dp.toPx() }
     val endWidthPx = with(density) { (76.dp * endActions.size + 12.dp).toPx() }
     val startTriggerMinPx = with(density) { 156.dp.toPx() }
@@ -85,12 +87,13 @@ internal fun SwipeActionRow(
     val overPullPx = with(density) { 24.dp.toPx() }
     val flingVelocityPx = with(density) { 720.dp.toPx() }
 
-    val startTriggerPx = maxOf(startTriggerMinPx, rowWidthPx * 0.48f)
-    val endTriggerPx = maxOf(endWidthPx + endTriggerMarginPx, rowWidthPx * 0.52f)
-    val maxStartPx = if (hasStart) maxOf(startTriggerPx + extraPullPx, rowWidthPx * 0.70f) else 0f
-    val maxEndPx = when {
-        !hasEnd -> 0f
-        hasEndFull -> maxOf(endTriggerPx + extraPullPx, rowWidthPx * 0.74f)
+    fun currentStartTriggerPx(): Float = maxOf(startTriggerMinPx, widthRef[0] * 0.48f)
+    fun currentEndTriggerPx(): Float = maxOf(endWidthPx + endTriggerMarginPx, widthRef[0] * 0.52f)
+    fun currentMaxStartPx(hasStartFlag: Boolean): Float =
+        if (hasStartFlag) maxOf(currentStartTriggerPx() + extraPullPx, widthRef[0] * 0.70f) else 0f
+    fun currentMaxEndPx(hasEndFlag: Boolean, hasEndFullFlag: Boolean): Float = when {
+        !hasEndFlag -> 0f
+        hasEndFullFlag -> maxOf(currentEndTriggerPx() + extraPullPx, widthRef[0] * 0.74f)
         else -> endWidthPx + overPullPx
     }
 
@@ -105,10 +108,6 @@ internal fun SwipeActionRow(
     val latestHasEndFull by rememberUpdatedState(hasEndFull)
     val latestStartWidth by rememberUpdatedState(startWidthPx)
     val latestEndWidth by rememberUpdatedState(endWidthPx)
-    val latestStartTrigger by rememberUpdatedState(startTriggerPx)
-    val latestEndTrigger by rememberUpdatedState(endTriggerPx)
-    val latestMaxStart by rememberUpdatedState(maxStartPx)
-    val latestMaxEnd by rememberUpdatedState(maxEndPx)
 
     LaunchedEffect(revealed, swipeEnabled) {
         if ((!revealed || !swipeEnabled) && (settledOpen || abs(offsetAnim.value) > 0.5f)) {
@@ -124,14 +123,15 @@ internal fun SwipeActionRow(
             candidate > 0f && !latestHasStart -> 0f
             candidate < 0f && !latestHasEnd -> 0f
             candidate > 0f -> {
-                if (candidate <= latestMaxStart) candidate else latestMaxStart
+                val maxStart = currentMaxStartPx(latestHasStart)
+                if (candidate <= maxStart) candidate else maxStart
             }
             candidate < 0f -> {
                 if (!latestHasEndFull && candidate < -latestEndWidth) {
                     val excess = -candidate - latestEndWidth
                     -(latestEndWidth + (excess * 0.25f).coerceAtMost(overPullPx))
                 } else {
-                    candidate.coerceAtLeast(-latestMaxEnd)
+                    candidate.coerceAtLeast(-currentMaxEndPx(latestHasEnd, latestHasEndFull))
                 }
             }
             else -> 0f
@@ -151,12 +151,13 @@ internal fun SwipeActionRow(
             }
         }
     }
-    val armedSide by remember(hasStart, hasEndFull, startTriggerPx, endTriggerPx) {
+    val armedSide by remember(hasStart, hasEndFull, endWidthPx) {
         derivedStateOf {
             val x = offsetAnim.value
             when {
-                hasStart && x >= startTriggerPx -> 1
-                hasEndFull && x <= -endTriggerPx -> -1
+                abs(x) <= 1f -> 0
+                hasStart && x >= currentStartTriggerPx() -> 1
+                hasEndFull && x <= -currentEndTriggerPx() -> -1
                 else -> 0
             }
         }
@@ -172,21 +173,11 @@ internal fun SwipeActionRow(
 
     val startArmed = armedSide == 1
     val endArmed = armedSide == -1
-    val startBg by animateColorAsState(
-        targetValue = if (startArmed) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.page,
-        animationSpec = Motion.effects(),
-        label = "swipe-start-bg",
-    )
-    val endBg by animateColorAsState(
-        targetValue = if (endArmed) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.page,
-        animationSpec = Motion.effects(),
-        label = "swipe-end-bg",
-    )
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .onSizeChanged { rowWidthPx = it.width.toFloat() }
+            .onSizeChanged { widthRef[0] = it.width.toFloat() }
             .clip(MaterialTheme.shapes.small)
             .draggable(
                 state = draggableState,
@@ -196,11 +187,11 @@ internal fun SwipeActionRow(
                 onDragStopped = { velocity ->
                     val x = offsetAnim.value
                     val fullStart = latestHasStart && (
-                        x >= latestStartTrigger ||
+                        x >= currentStartTriggerPx() ||
                             (x > latestStartWidth * 0.85f && velocity >= flingVelocityPx)
                         )
                     val fullEnd = latestHasEndFull && (
-                        x <= -latestEndTrigger ||
+                        x <= -currentEndTriggerPx() ||
                             (x < -latestEndWidth * 0.85f && velocity <= -flingVelocityPx)
                         )
                     scope.launch {
@@ -252,6 +243,11 @@ internal fun SwipeActionRow(
             },
     ) {
         if (swipeDirection > 0 && startAction != null) {
+            val startBg by animateColorAsState(
+                targetValue = if (startArmed) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.page,
+                animationSpec = Motion.effects(),
+                label = "swipe-start-bg",
+            )
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -273,6 +269,11 @@ internal fun SwipeActionRow(
                 }
             }
         } else if (swipeDirection < 0 && endActions.isNotEmpty()) {
+            val endBg by animateColorAsState(
+                targetValue = if (endArmed) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.page,
+                animationSpec = Motion.effects(),
+                label = "swipe-end-bg",
+            )
             Row(
                 modifier = Modifier
                     .matchParentSize()

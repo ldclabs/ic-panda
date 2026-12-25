@@ -452,6 +452,19 @@ impl Client {
     }
 
     pub(crate) fn load_cached_email_body(&self, id: &str) -> Result<Option<CachedEmailBody>> {
+        Ok(self
+            .load_cached_email_body_selective(id, None)?
+            .map(|(body, _)| body))
+    }
+
+    /// Load a cached email body, optionally decrypting only attachment chunks that can
+    /// render as inline `cid:` raster images (`Some(true)`) or none at all (`Some(false)`).
+    /// Returns the body alongside per-attachment local availability flags.
+    pub(crate) fn load_cached_email_body_selective(
+        &self,
+        id: &str,
+        inline_images_only: Option<bool>,
+    ) -> Result<Option<(CachedEmailBody, Vec<bool>)>> {
         let keys = self.keys()?;
         let Some(mut body) = self.workspace.private_bounded::<CachedEmailBody>(
             keys,
@@ -461,6 +474,11 @@ impl Client {
         else {
             return Ok(None);
         };
+        let mut available: Vec<bool> = body
+            .attachments
+            .iter()
+            .map(|att| att.data_b64.is_some())
+            .collect();
         if let Some(ext) = self.workspace.private_bounded::<EmailBodyExt>(
             keys,
             &format!("{EMAIL_BODY_EXT_PREFIX}{id}"),
@@ -470,27 +488,53 @@ impl Client {
             body.structured_parts = ext.structured_parts;
             body.reply_to = ext.reply_to;
             body.content_ids = ext.content_ids;
+            let has_cid_html = body
+                .html
+                .as_deref()
+                .is_some_and(|html| html.to_ascii_lowercase().contains("cid:"));
             let mut device_buf = [0u8; 64];
             for (index, digest, _) in ext.attachment_chunks {
                 let att = body
                     .attachments
                     .get_mut(index)
                     .ok_or(Error::IntegrityFailed)?;
-                let sealed = self
-                    .workspace
-                    .store
-                    .chunk(&digest)?
-                    .ok_or(Error::IntegrityFailed)?;
-                let aad =
-                    self.email_attachment_aad(&mut device_buf, id, index, att.sha256.as_str());
-                let plain = crate::crypto::open_bounded_with_cipher(
-                    &keys.ldk_cipher,
-                    &sealed,
-                    &aad,
-                    ATTACHMENT_SEALED_LIMIT,
-                    Error::IntegrityFailed,
-                )?;
-                att.data_b64 = Some(b64(&plain));
+                let need_bytes = match inline_images_only {
+                    None => true,
+                    Some(false) => false,
+                    Some(true) => {
+                        has_cid_html
+                            && body.content_ids.get(index).is_some_and(|cid| !cid.is_empty())
+                            && att.size <= 4 * 1024 * 1024
+                            && matches!(
+                                att.content_type.to_ascii_lowercase().as_str(),
+                                "image/png" | "image/jpeg" | "image/gif" | "image/webp"
+                            )
+                    }
+                };
+                if need_bytes {
+                    let sealed = self
+                        .workspace
+                        .store
+                        .chunk(&digest)?
+                        .ok_or(Error::IntegrityFailed)?;
+                    let aad = self.email_attachment_aad(
+                        &mut device_buf,
+                        id,
+                        index,
+                        att.sha256.as_str(),
+                    );
+                    let plain = crate::crypto::open_bounded_with_cipher(
+                        &keys.ldk_cipher,
+                        &sealed,
+                        &aad,
+                        ATTACHMENT_SEALED_LIMIT,
+                        Error::IntegrityFailed,
+                    )?;
+                    att.data_b64 = Some(b64(&plain));
+                    available[index] = true;
+                } else {
+                    available[index] = self.workspace.store.has_chunk(&digest)?;
+                }
             }
         } else {
             if let Some(extra) = self.workspace.private_bounded(
@@ -507,7 +551,74 @@ impl Client {
                 (body.reply_to, body.content_ids) = details;
             }
         }
-        Ok(Some(body))
+        Ok(Some((body, available)))
+    }
+
+    /// Decrypt and verify one locally cached native email attachment by index without loading siblings.
+    pub fn email_attachment_bytes(&self, email_id: &str, index: usize) -> Result<Zeroizing<Vec<u8>>> {
+        let keys = self.keys()?;
+        if email_id.starts_with("legacy:") || email_id.starts_with("legacy-sent:") {
+            return Err(Error::NotFound);
+        }
+        let body = self
+            .workspace
+            .private_bounded::<CachedEmailBody>(
+                keys,
+                &format!("{EMAIL_BODY_PREFIX}{email_id}"),
+                BODY_LIMIT,
+            )?
+            .ok_or(Error::NotFound)?;
+        let att = body.attachments.get(index).ok_or(Error::NotFound)?;
+        ensure(
+            att.size <= MAX_EMAIL_NATIVE_BYTES as u64,
+            Error::IntegrityFailed,
+        )?;
+        let plain = if let Some(ext) = self.workspace.private_bounded::<EmailBodyExt>(
+            keys,
+            &format!("{EMAIL_BODY_EXT_PREFIX}{email_id}"),
+            BODY_LIMIT,
+        )? && let Some((_, digest, _)) = ext
+            .attachment_chunks
+            .iter()
+            .find(|(chunk_idx, _, _)| *chunk_idx == index)
+        {
+            let sealed = self
+                .workspace
+                .store
+                .chunk(digest)?
+                .ok_or(Error::IntegrityFailed)?;
+            let mut device_buf = [0u8; 64];
+            let aad =
+                self.email_attachment_aad(&mut device_buf, email_id, index, att.sha256.as_str());
+            crate::crypto::open_bounded_with_cipher(
+                &keys.ldk_cipher,
+                &sealed,
+                &aad,
+                ATTACHMENT_SEALED_LIMIT,
+                Error::IntegrityFailed,
+            )?
+        } else if let Some(encoded) = att.data_b64.as_deref() {
+            let decoded = match unb64(encoded) {
+                Ok(bytes) => bytes,
+                Err(_) => {
+                    let normalized = encoded
+                        .trim()
+                        .trim_end_matches('=')
+                        .replace('+', "-")
+                        .replace('/', "_");
+                    unb64(&normalized)?
+                }
+            };
+            Zeroizing::new(decoded)
+        } else {
+            return Err(Error::NotFound);
+        };
+        ensure(
+            plain.len() as u64 == att.size
+                && hex::encode(*sha256(&plain)).eq_ignore_ascii_case(&att.sha256),
+            Error::IntegrityFailed,
+        )?;
+        Ok(plain)
     }
 
     /// An external body kept by a build that stored only its first text part.

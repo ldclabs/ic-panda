@@ -291,7 +291,7 @@ import net.dmsg.android.core.*
                         }
                     }
                 }
-                items(visible, key = { it.id }) { entry ->
+                items(visible, key = { it.id }, contentType = { if (it.folder) "library-folder" else "library-file" }) { entry ->
                     val file = filesById[entry.id]
                     val matchedFolder = matchedFoldersById[entry.id]
                     val nameSpans = file?.nameSpans ?: matchedFolder?.nameSpans.orEmpty()

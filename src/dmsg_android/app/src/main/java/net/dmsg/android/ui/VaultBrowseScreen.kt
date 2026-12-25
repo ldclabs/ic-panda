@@ -187,7 +187,7 @@ fun vaultKindName(kind: String): String = when (kind) {
                 } else {
                 item { ReadFeedback(read) { client.vault.browse(query) } }
                 val rows = page?.items.orEmpty()
-                items(rows, key = { it.id }) { item ->
+                items(rows, key = { it.id }, contentType = { "vault-item" }) { item ->
                     val hint = vaultSearchHint(item)
                     BrowseRow(buildHighlightedText(item.title, item.titleSpans), Modifier.animateItem().clickable { select(item.id) }, leading = { SecretIcon(item.kind) },
                         supporting = {
