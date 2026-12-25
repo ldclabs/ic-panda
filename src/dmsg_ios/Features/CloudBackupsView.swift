@@ -200,12 +200,7 @@ struct CloudBackupDetailView: View {
         guard !working else { return }; let stamp = model.epoch
         working = true; failure = nil; defer { working = false }
         do {
-            #if DEBUG
-            if model.uiTesting { model.deleteFileCloudFixture(backup.id) }
-            else { try await deleteRemote() }
-            #else
-            try await deleteRemote()
-            #endif
+            try await model.deleteCloudBackup(backup.id)
             // The copy is gone even if this page was popped meanwhile; only dismissing needs it shown.
             guard stamp == model.epoch, !Task.isCancelled else { return }
             await model.refreshCloudBackups()
@@ -214,11 +209,6 @@ struct CloudBackupDetailView: View {
             guard stamp == model.epoch, visible, !Task.isCancelled else { return }
             dismiss()
         } catch { if stamp == model.epoch, visible, !Task.isCancelled { failure = model.fileFailureMessage(error) } }
-    }
-
-    private func deleteRemote() async throws {
-        guard let engine = model.engine else { throw CancellationError() }
-        _ = try await coreOperation { try await engine.deleteBackup(upload: backup.id, operation: $0) }
     }
 }
 

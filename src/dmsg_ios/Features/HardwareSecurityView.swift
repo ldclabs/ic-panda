@@ -96,7 +96,7 @@ struct HardwareSecurityView: View {
                     Section {
                         Toggle("Require this device to unlock", isOn: Binding(get: { status.deviceBound }, set: { bindingChange = $0 })).disabled(busy || !status.available)
                             .confirmationDialog(LocalizedStringKey(bindingChange == true ? "Bind this workspace to this iPhone?" : "Remove device binding?"),
-                                isPresented: Binding(get: { bindingChange != nil }, set: { if !$0 { bindingChange = nil } })) {
+                                isPresented: $bindingChange.isPresent()) {
                                 Button(LocalizedStringKey(bindingChange == true ? "Bind workspace" : "Remove device binding"), role: bindingChange == true ? nil : .destructive) {
                                     if let enabled = bindingChange { Task { await bindWorkspace(enabled) } }
                                 }
@@ -183,9 +183,8 @@ struct HardwareSecurityView: View {
             let unchanged = !dirty && (status != nil || !editing && policy == previousPolicy && biometryOnly == previousBiometry)
             status = next
             if unchanged { policy = Set(next.policy); biometryOnly = next.key?.biometryOnly ?? next.boundBiometryOnly ?? false }
-            if let draft = model.formDraft("hardware", as: Draft.self) {
+            if let draft = model.takeFormDraft("hardware", as: Draft.self) {
                 policy = draft.policy; biometryOnly = draft.biometry
-                model.settingsDrafts.removeValue(forKey: "hardware")
             }
         }
         local = await LocalOnly.load(model)

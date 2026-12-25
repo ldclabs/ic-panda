@@ -69,7 +69,7 @@ final class OpenedFile: @unchecked Sendable {
         struct Opened: Decodable { let path: String; let nonce: String }
         let result = try await coreOperation { try await engine.openFile(id: id, version: version, operation: $0) }
         // Decoded even when cancelled, so that the returned object closes what the core opened.
-        let value = try JSONDecoder().decode(Opened.self, from: Data(result.json.utf8))
+        let value = try CoreJSON.decode(Opened.self, from: result.json)
         let file = OpenedFile(url: URL(fileURLWithPath: value.path), version: version, nonce: value.nonce, engine: engine)
         try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: file.url.path)
         return file
@@ -358,20 +358,10 @@ struct FileDetailView: View {
         guard !working else { return }; let stamp = model.epoch
         working = true; failure = nil; defer { working = false }
         do {
-            #if DEBUG
-            if model.uiTesting { try model.evictFileFixture(file.id, version: file.current) }
-            else { try await evictRemote() }
-            #else
-            try await evictRemote()
-            #endif
+            try await model.evictLibraryFile(file.id, version: file.current)
             guard stamp == model.epoch, visible, !Task.isCancelled else { return }
             cleanup(); await model.loadFiles(); await model.loadCloudBackups(refresh: false)
         } catch { if stamp == model.epoch, visible, !Task.isCancelled { failure = model.fileFailureMessage(error) } }
-    }
-
-    private func evictRemote() async throws {
-        guard let engine = model.engine else { throw CancellationError() }
-        _ = try await coreOperation { try await engine.evictFile(id: file.id, version: file.current, operation: $0) }
     }
 
     private func runAction(_ work: @escaping @MainActor () async -> Void) {

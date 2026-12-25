@@ -197,11 +197,20 @@ struct MessagesView: View {
         .onChange(of: model.concealed) { _, hidden in if hidden { clearEmailSelection() } }
         .onChange(of: searchingAll) { _, _ in clearEmailSelection() }
         .task(id: model.route.letterDraft) {
+            struct LegacyLetterDraft: Decodable { let id: String; let recipient: String; let text: String }
             guard let id = model.route.letterDraft else { return }
-            await model.letters.load(model)
-            guard !Task.isCancelled, model.route.letterDraft == id else { return }
+            let epoch = model.epoch
+            let drafts: [LegacyLetterDraft]
+            if model.unlocked, !model.uiTesting, let engine = model.engine,
+               let snap = try? await engine.letterDrafts(),
+               let loaded: [LegacyLetterDraft] = try? model.decode(snap) {
+                drafts = loaded
+            } else {
+                drafts = []
+            }
+            guard !Task.isCancelled, epoch == model.epoch, model.route.letterDraft == id else { return }
             model.route.letterDraft = nil
-            if let draft = model.letters.drafts[id] {
+            if let draft = drafts.first(where: { $0.id == id }) {
                 model.mailEditor.open(EmailComposition(initialTo: draft.recipient, initialBody: draft.text, legacyDraftID: draft.id), model: model)
             }
         }

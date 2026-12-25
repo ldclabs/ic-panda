@@ -266,6 +266,10 @@ extension Binding {
             if !shown, wrappedValue?[keyPath: key] == id { wrappedValue = nil }
         })
     }
+
+    @MainActor func isPresent<Item>() -> Binding<Bool> where Value == Item? {
+        Binding<Bool>(get: { wrappedValue != nil }, set: { if !$0 { wrappedValue = nil } })
+    }
 }
 
 extension View {

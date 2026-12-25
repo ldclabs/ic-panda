@@ -86,24 +86,12 @@ struct FileNameEditor: View {
         working = true; failure = nil; defer { working = false }
         do {
             if let target { try await model.renameLibraryItem(target.id, name: value) }
-            else {
-                #if DEBUG
-                if model.uiTesting { try model.createFileFolderFixture(parent: parent, name: value) }
-                else { try await create(value) }
-                #else
-                try await create(value)
-                #endif
-            }
+            else { try await model.createLibraryFolder(parent: parent, name: value) }
             guard stamp == model.epoch, visible, !Task.isCancelled else { return }
             model.settingsDrafts.removeValue(forKey: draftKey)
             if target == nil { model.revealLocalFileListing(in: parent) }
             await model.loadFiles(); dismiss()
         } catch { if stamp == model.epoch, visible, !Task.isCancelled { failure = model.fileFailureMessage(error) } }
-    }
-
-    private func create(_ name: String) async throws {
-        guard let engine = model.engine else { throw CancellationError() }
-        _ = try await engine.createFolder(parent: parent, name: name)
     }
 }
 
@@ -204,20 +192,9 @@ struct FileFolderPicker: View {
         let stamp = model.epoch, target = folder; loading = true; failure = nil; listing = nil
         defer { if folder == target { loading = false } }
         do {
-            let value: LibraryListing
-            #if DEBUG
-            if model.uiTesting { value = try await model.fileListingFixture(folder: target, query: "") }
-            else { value = try await read(target) }
-            #else
-            value = try await read(target)
-            #endif
+            let value = try await model.readFileListing(folder: target, query: "")
             guard stamp == model.epoch, target == folder, !Task.isCancelled else { return }; listing = value
         } catch { if stamp == model.epoch, target == folder, !Task.isCancelled { failure = model.fileFailureMessage(error) } }
-    }
-
-    private func read(_ folder: String) async throws -> LibraryListing {
-        guard let engine = model.engine else { throw CancellationError() }
-        return try model.decode(try await engine.files(folder: folder))
     }
 }
 

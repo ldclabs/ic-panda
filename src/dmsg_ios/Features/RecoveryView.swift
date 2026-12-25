@@ -159,7 +159,7 @@ struct RecoveryView: View {
         }
         do { if let result = try await model.engine?.recoveryStatus() {
             guard epoch == model.epoch, !Task.isCancelled else { return }
-            recovery = try JSONDecoder().decode(RecoveryState.self, from: Data(result.json.utf8))
+            recovery = try CoreJSON.decode(RecoveryState.self, from: result.json)
         } }
         catch { if epoch == model.epoch, !Task.isCancelled { failed = true } }
     }

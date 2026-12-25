@@ -324,10 +324,9 @@ struct AccountSecurityView: View {
             }
         }
         guard epoch == model.epoch, visible, !Task.isCancelled else { return }
-        if page != .overview, let restored = model.formDraft("security", as: Draft.self) {
+        if page != .overview, let restored = model.takeFormDraft("security", as: Draft.self) {
             token = restored.token; delay = restored.delay; recoveryEnabled = restored.enabled
             contentRecovery = restored.contentRecovery; pqLock = restored.pqLock
-            model.settingsDrafts.removeValue(forKey: "security")
         }
         await deviceDisplay.load(model, kind: "account-summary", force: force) { (state: DevicesView.AccountDevices) in
             guard epoch == model.epoch && visible else { return }

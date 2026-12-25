@@ -78,7 +78,10 @@ extension SessionModel {
     }
 
     func readFileListing(folder: String, query: String) async throws -> LibraryListing {
-        try await readRichFileListing(folder: folder, query: query).listing
+        #if DEBUG
+        if uiTesting { return try await fileListingFixture(folder: folder, query: query) }
+        #endif
+        return try await readRichFileListing(folder: folder, query: query).listing
     }
 
     func readRichFileListing(folder: String, query: String, starred: Bool = false, tag: String = "") async throws -> (listing: LibraryListing, folderMeta: [String: FileSearchMeta], fileMeta: [String: FileSearchMeta]) {
@@ -399,5 +402,65 @@ extension SessionModel {
         #endif
         guard let engine else { throw CancellationError() }
         try await engine.trashFile(id: id)
+    }
+
+    func createLibraryFolder(parent: String, name: String) async throws {
+        #if DEBUG
+        if uiTesting { try createFileFolderFixture(parent: parent, name: name); return }
+        #endif
+        guard let engine else { throw CancellationError() }
+        _ = try await engine.createFolder(parent: parent, name: name)
+    }
+
+    func evictLibraryFile(_ id: String, version: String) async throws {
+        #if DEBUG
+        if uiTesting { try evictFileFixture(id, version: version); return }
+        #endif
+        guard let engine else { throw CancellationError() }
+        _ = try await coreOperation { try await engine.evictFile(id: id, version: version, operation: $0) }
+    }
+
+    func deleteCloudBackup(_ uploadId: String) async throws {
+        #if DEBUG
+        if uiTesting { deleteFileCloudFixture(uploadId); return }
+        #endif
+        guard let engine else { throw CancellationError() }
+        _ = try await coreOperation { try await engine.deleteBackup(upload: uploadId, operation: $0) }
+    }
+
+    func restoreTrashItem(_ id: String) async throws {
+        #if DEBUG
+        if uiTesting { try restoreTrashFixture(id); return }
+        #endif
+        guard let engine else { throw CancellationError() }
+        try await engine.restoreFile(id: id)
+    }
+
+    func readTrashListing(query: String, fallbackTrashDays: UInt64?) async throws -> (listing: LibraryListing, folderMeta: [String: FileSearchMeta], fileMeta: [String: FileSearchMeta]) {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        #if DEBUG
+        if uiTesting {
+            let raw = fileTrashFixture()
+            if trimmed.isEmpty { return (raw, [:], [:]) }
+            let filtered = LibraryListing(
+                folder: raw.folder,
+                folders: raw.folders.filter { $0.name.localizedCaseInsensitiveContains(trimmed) },
+                files: raw.files.filter { $0.name.localizedCaseInsensitiveContains(trimmed) },
+                trashDays: raw.trashDays
+            )
+            return (filtered, [:], [:])
+        }
+        #endif
+        guard let engine else { throw CancellationError() }
+        if trimmed.isEmpty {
+            let raw: LibraryListing = try decode(try await engine.fileTrash())
+            return (raw, [:], [:])
+        }
+        let response: FileSearchListingResponse = try await decodeInBackground(
+            try await engine.searchFilesListing(query: trimmed, folder: nil, starred: false, tag: nil, trash: true)
+        )
+        let folderMeta = Dictionary(uniqueKeysWithValues: response.folders.map { ($0.id, $0.meta) })
+        let fileMeta = Dictionary(uniqueKeysWithValues: response.files.map { ($0.id, $0.meta) })
+        return (LibraryListing(folder: nil, folders: response.folders.map(\.folder), files: response.files.map(\.file), trashDays: fallbackTrashDays), folderMeta, fileMeta)
     }
 }

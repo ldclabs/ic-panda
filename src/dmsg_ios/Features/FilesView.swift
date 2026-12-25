@@ -126,7 +126,7 @@ struct FilesView: View {
             }
         }
         .sheet(isPresented: $nearbyReceiving) { NavigationStack { NearbyReceiveSheet() } }
-        .sheet(isPresented: Binding(get: { nearbySending != nil }, set: { if !$0 { nearbySending = nil } })) {
+        .sheet(isPresented: $nearbySending.isPresent()) {
             if let list = nearbySending { NavigationStack { NearbySendFilesSheet(files: list) } }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in

@@ -5,15 +5,15 @@ import XCTest
 @MainActor
 final class InboxTests: XCTestCase {
     func testSendFailuresNameTheRecipientActionWithoutChangingGenericConflicts() {
-        let pending = letterSendFailure(MobileError.Failure(code: "VERSION_CONFLICT"))
-        let rekey = letterSendFailure(MobileError.Failure(code: "REKEY_REQUIRED"))
-        let stale = letterSendFailure(MobileError.Failure(code: "POLICY_STALE"))
+        let pending = CoreErrorMessage.message(MobileError.Failure(code: "VERSION_CONFLICT"), context: .letter)
+        let rekey = CoreErrorMessage.message(MobileError.Failure(code: "REKEY_REQUIRED"), context: .letter)
+        let stale = CoreErrorMessage.message(MobileError.Failure(code: "POLICY_STALE"), context: .letter)
         XCTAssertFalse(pending.contains("VERSION_CONFLICT"))
         XCTAssertFalse(rekey.contains("REKEY_REQUIRED"))
         XCTAssertFalse(stale.contains("POLICY_STALE"))
         XCTAssertNotEqual(pending, rekey)
         XCTAssertNotEqual(stale, rekey)
-        XCTAssertEqual(letterSendFailure(MobileError.Failure(code: "EXECUTION_UNKNOWN")), CoreErrorMessage.message(MobileError.Failure(code: "EXECUTION_UNKNOWN")))
+        XCTAssertEqual(CoreErrorMessage.message(MobileError.Failure(code: "EXECUTION_UNKNOWN"), context: .letter), CoreErrorMessage.message(MobileError.Failure(code: "EXECUTION_UNKNOWN")))
     }
 
     func testCoreErrorMessageMapsKnownCodesWithoutExposingRawNSErrorText() {

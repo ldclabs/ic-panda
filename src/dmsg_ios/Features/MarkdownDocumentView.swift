@@ -30,10 +30,7 @@ struct MarkdownDocumentView: View {
             }
             return .discarded
         })
-        .alert(
-            String(localized: "Open external link?"),
-            isPresented: Binding(get: { pendingURL != nil }, set: { if !$0 { pendingURL = nil } })
-        ) {
+        .alert(String(localized: "Open external link?"), isPresented: $pendingURL.isPresent()) {
             Button(String(localized: "Cancel"), role: .cancel) { pendingURL = nil }
             Button(String(localized: "Open")) {
                 if let url = pendingURL {

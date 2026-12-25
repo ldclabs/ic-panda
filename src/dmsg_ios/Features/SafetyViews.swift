@@ -2,59 +2,6 @@ import SwiftUI
 @preconcurrency import DMsgCore
 import StoreKit
 
-struct ReportTarget: Identifiable {
-    let kind: String; let account: String; let resource: String; var sequence: UInt64? = nil
-    var id: String { kind + ":" + resource + ":" + String(sequence ?? 0) }
-}
-
-struct ReportContentView: View {
-    let target: ReportTarget
-    @Environment(SessionModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    @State private var reason = "spam"
-    @State private var note = ""
-    @State private var disclose = false
-    @State private var reportID: String?
-    @State private var working = false
-    @State private var received = false
-    var body: some View {
-        Form {
-            FingerprintRow(title: "Reported account", value: target.account)
-            Picker("Reason", selection: $reason) {
-                Text("Spam").tag("spam"); Text("Harassment").tag("harassment")
-                Text("Illegal content").tag("illegal"); Text("Other").tag("other")
-            }
-            TextField("Describe the issue", text: $note, axis: .vertical).lineLimit(3...8)
-            if target.kind != "account" { Toggle("Include this message's text", isOn: $disclose) }
-            NoticeBar(text: String(localized: "Your report and any text you explicitly include will be sent to the moderation team. Other private content and keys are not included."))
-            if received { Label("Report received for review", systemImage: "checkmark.circle") }
-            else { SettingsAction(LocalizedStringKey(reportID == nil ? "Submit report" : "Retry this report"), prominent: true) { Task { await submit() } } }
-            SettingsAction("Block this account", role: .destructive) { Task { await model.blockAccount(target.account, blocked: true) } }
-            Link("Contact support", destination: URL(string: "https://dmsg.net/_/support")!)
-        }.disabled(working).privateScreen().navigationTitle("Report content")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } }
-            .onChange(of: reason) { _, _ in reportID = nil; received = false }
-            .onChange(of: note) { _, _ in reportID = nil; received = false }
-            .onChange(of: disclose) { _, _ in reportID = nil; received = false }
-    }
-    private func submit() async {
-        struct Prepared: Decodable { let id: String }
-        guard let engine = model.engine, !working else { return }; let epoch = model.epoch
-        working = true; model.activity(); defer { working = false }
-        do {
-            if reportID == nil {
-                let value = try await engine.prepareReport(input: ReportInput(kind: target.kind, target: target.account, resource: target.resource,
-                    sequence: target.sequence, reason: reason, note: note, disclose: disclose))
-                guard epoch == model.epoch else { return }
-                let prepared: Prepared = try model.decode(value); reportID = prepared.id
-            }
-            guard let reportID else { return }
-            _ = try await coreOperation { try await engine.submitReport(id: reportID, operation: $0) }
-            guard epoch == model.epoch else { return }; received = true
-        } catch { if epoch == model.epoch { model.report(error) } }
-    }
-}
-
 struct MessageSettingsView: View {
     var body: some View {
         List {

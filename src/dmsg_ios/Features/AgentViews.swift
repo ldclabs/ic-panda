@@ -162,9 +162,8 @@ struct AgentDetailView: View {
             .task {
                 scope = model.viewGeneration
                 if !loaded { paused = agent.paused }
-                if let draft = model.formDraft("agent:" + agent.id, as: Draft.self) {
+                if let draft = model.takeFormDraft("agent:" + agent.id, as: Draft.self) {
                     capabilities = draft.capabilities; days = draft.days; pattern = draft.pattern; target = draft.target
-                    model.settingsDrafts.removeValue(forKey: "agent:" + agent.id)
                 }
                 await load()
             }
@@ -176,7 +175,7 @@ struct AgentDetailView: View {
             .sheet(isPresented: $choosingFolder) {
                 NavigationStack { FileFolderPicker { id, _ in target = id } }
             }
-            .navigationDestination(isPresented: Binding(get: { request != nil }, set: { if !$0 { request = nil } })) { if let request { ApprovalDetailView(request: request) } }
+            .approvalDestination($request)
     }
     private func reviewPermissions() async {
         #if DEBUG
@@ -343,14 +342,13 @@ struct AgentDelegationsView: View {
         }.disabled(working).privateScreen().onAppear { visible = true }.onDisappear { visible = false }.navigationTitle("Delegations").confirmLeavingDraft(draft != Draft())
             .task(id: model.contentRevision) {
                 scope = model.viewGeneration
-                if let restored = model.formDraft("agent-delegation", as: Draft.self) {
+                if let restored = model.takeFormDraft("agent-delegation", as: Draft.self) {
                     draft = restored
-                    model.settingsDrafts.removeValue(forKey: "agent-delegation")
                 }
                 await load()
             }.refreshable { await load() }
             .onDisappear { if draft != Draft() { model.keepFormDraft("agent-delegation", value: draft, generation: scope) } }
-            .navigationDestination(isPresented: Binding(get: { request != nil }, set: { if !$0 { request = nil } })) { if let request { ApprovalDetailView(request: request) } }
+            .approvalDestination($request)
     }
 
     private func load() async {

@@ -41,7 +41,7 @@ struct LoginBindingRequestView: View {
         #endif
         guard let engine = model.engine else { throw CancellationError() }
         let result = try await engine.createBindingRequest(account: target)
-        return try JSONDecoder().decode(String.self, from: Data(result.json.utf8))
+        return try CoreJSON.decode(String.self, from: result.json)
     }
 
     private func accept(_ target: String) async {

@@ -61,64 +61,20 @@ struct FileTrashView: View {
         guard restoring.insert(id).inserted else { return }; let stamp = model.epoch
         errors[id] = nil; defer { restoring.remove(id) }
         do {
-            #if DEBUG
-            if model.uiTesting { try model.restoreTrashFixture(id) }
-            else { try await restoreRemote(id) }
-            #else
-            try await restoreRemote(id)
-            #endif
+            try await model.restoreTrashItem(id)
             guard stamp == model.epoch, visible, !Task.isCancelled else { return }
             model.notice = String(localized: "Restored")
             await load(); await model.loadFiles()
         } catch { if stamp == model.epoch, visible, !Task.isCancelled { errors[id] = model.fileFailureMessage(error) } }
     }
 
-    private func restoreRemote(_ id: String) async throws {
-        guard let engine = model.engine else { throw CancellationError() }
-        try await engine.restoreFile(id: id)
-    }
-
     private func load() async {
-        let stamp = model.epoch, trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let stamp = model.epoch
         loading = true; failure = nil; defer { loading = false }
         do {
-            let value: LibraryListing
-            var nextFolderMeta: [String: FileSearchMeta] = [:]
-            var nextFileMeta: [String: FileSearchMeta] = [:]
-            #if DEBUG
-            if model.uiTesting {
-                let raw = model.fileTrashFixture()
-                if trimmed.isEmpty { value = raw }
-                else {
-                    value = LibraryListing(folder: raw.folder,
-                                           folders: raw.folders.filter { $0.name.localizedCaseInsensitiveContains(trimmed) },
-                                           files: raw.files.filter { $0.name.localizedCaseInsensitiveContains(trimmed) },
-                                           trashDays: raw.trashDays)
-                }
-            } else {
-                let loaded = try await read(query: trimmed)
-                value = loaded.listing; nextFolderMeta = loaded.folderMeta; nextFileMeta = loaded.fileMeta
-            }
-            #else
-            let loaded = try await read(query: trimmed)
-            value = loaded.listing; nextFolderMeta = loaded.folderMeta; nextFileMeta = loaded.fileMeta
-            #endif
+            let loaded = try await model.readTrashListing(query: query, fallbackTrashDays: listing.trashDays)
             guard stamp == model.epoch, visible, !Task.isCancelled else { return }
-            listing = value; folderMeta = nextFolderMeta; fileMeta = nextFileMeta
+            listing = loaded.listing; folderMeta = loaded.folderMeta; fileMeta = loaded.fileMeta
         } catch { if stamp == model.epoch, visible, !Task.isCancelled { failure = model.fileFailureMessage(error) } }
-    }
-
-    private func read(query: String) async throws -> (listing: LibraryListing, folderMeta: [String: FileSearchMeta], fileMeta: [String: FileSearchMeta]) {
-        guard let engine = model.engine else { throw CancellationError() }
-        if query.isEmpty {
-            let raw: LibraryListing = try model.decode(try await engine.fileTrash())
-            return (raw, [:], [:])
-        }
-        let response: FileSearchListingResponse = try await model.decodeInBackground(
-            try await engine.searchFilesListing(query: query, folder: nil, starred: false, tag: nil, trash: true)
-        )
-        let fMeta = Dictionary(uniqueKeysWithValues: response.folders.map { ($0.id, $0.meta) })
-        let dMeta = Dictionary(uniqueKeysWithValues: response.files.map { ($0.id, $0.meta) })
-        return (LibraryListing(folder: nil, folders: response.folders.map(\.folder), files: response.files.map(\.file), trashDays: listing.trashDays), fMeta, dMeta)
     }
 }

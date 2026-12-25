@@ -20,8 +20,7 @@ struct ChannelInvitationSummary: Decodable {
             base64 += String(repeating: "=", count: (4 - base64.count % 4) % 4)
             data = Data(base64Encoded: base64)
         } else { data = input.data(using: .utf8) }
-        let decoder = JSONDecoder(); decoder.keyDecodingStrategy = .convertFromSnakeCase
-        guard let data, let value = try? decoder.decode(Self.self, from: data), value.format == "dmsg-channel-invitation/1",
+        guard let data, let value = try? CoreJSON.decoder().decode(Self.self, from: data), value.format == "dmsg-channel-invitation/1",
               validMessageAccount(value.account), validHexID(value.channel) else { return nil }
         return value
     }

@@ -11,11 +11,11 @@ final class SessionModel {
     var engine: MobileEngine?
     private(set) var files: PrivateFiles?
     var session: SessionSnapshot?
-    var epoch: UInt64 = 0 { didSet { messageSending.reset(); letters.suspend(); feedback.suspend(); vaultEditing.suspend(); people.suspend(); resetFilePresentation() } }
+    var epoch: UInt64 = 0 { didSet { messageSending.reset(); feedback.suspend(); vaultEditing.suspend(); people.suspend(); resetFilePresentation() } }
     // Background invalidates reads through epoch while retaining this workspace's forms.
     var viewGeneration: UInt64 = 0 { didSet {
         domainSetupRecords.removeAll(); mailEditor.reset(); settingsDrafts = [:]; attachmentDrafts = [:]; replyDrafts = [:]; queuingChannels = []; composerQueue = ComposerQueue()
-        letters.reset(); feedback.reset(); vaultEditing.reset(); people.reset(); thumbnails.reset()
+        feedback.reset(); vaultEditing.reset(); people.reset(); thumbnails.reset()
     } }
     var lifecycle = SessionLifecycle.inactive
     var concealed: Bool { lifecycle != .active }
@@ -99,7 +99,6 @@ final class SessionModel {
     /// When waiting mail and messages may go again.
     @ObservationIgnored let mailDue = DueTimer()
     @ObservationIgnored let messagesDue = DueTimer()
-    let letters = LetterWorkspace()
     let feedback = FeedbackWorkspace()
     let vaultEditing = VaultEditing()
     let people = PeopleDirectory()
@@ -404,6 +403,11 @@ final class SessionModel {
 
     func formDraft<T: Decodable>(_ key: String, as: T.Type) -> T? {
         settingsDrafts[key].flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+    }
+
+    func takeFormDraft<T: Decodable>(_ key: String, as: T.Type) -> T? {
+        defer { settingsDrafts.removeValue(forKey: key) }
+        return formDraft(key, as: T.self)
     }
 
     func keepFormDraft<T: Encodable>(_ key: String, value: T, generation: UInt64) {

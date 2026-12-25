@@ -165,9 +165,7 @@ struct SuccessionsView: View {
         }.privateScreen().navigationTitle("Replace a device").navigationBarTitleDisplayMode(.inline)
             .task(id: model.session?.generation) { await load() }
             .refreshable { await load() }
-            .navigationDestination(isPresented: Binding(get: { request != nil }, set: { if !$0 { request = nil } })) {
-                if let request { ApprovalDetailView(request: request) }
-            }
+            .approvalDestination($request)
     }
 
     /// Each step is a row, and the actions of a step ready here are rows of their own below it.
@@ -387,9 +385,7 @@ struct SuccessionReviewView: View {
             }
         }.privateScreen().navigationTitle("Review a request").navigationBarTitleDisplayMode(.inline)
             .task(id: model.session?.generation) { local = await LocalOnly.load(model) }
-            .navigationDestination(isPresented: Binding(get: { created != nil }, set: { if !$0 { created = nil } })) {
-                if let created { ApprovalDetailView(request: created) }
-            }
+            .approvalDestination($created)
     }
 
     private func check() async {

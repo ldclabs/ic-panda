@@ -64,22 +64,11 @@ struct FileBackupView: View {
     private func load() async {
         let stamp = model.epoch; loading = true; failure = nil; defer { loading = false }
         do {
-            let value: FileBackupCapacity
-            #if DEBUG
-            if model.uiTesting { value = FileBackupCapacity(backupMaxFileBytes: 100 * 1024 * 1024, storageLimit: 1024 * 1024 * 1024, committed: 0, reserved: 0) }
-            else { value = try await readCapacity() }
-            #else
-            value = try await readCapacity()
-            #endif
+            let value = try await model.fileRequestCapacity()
             guard stamp == model.epoch, !Task.isCancelled else { return }
             capacity = value
             if value.backupMaxFileBytes == nil { failure = String(localized: "Your current entitlement could not be refreshed. Retry when the verification service is available.") }
         } catch { if stamp == model.epoch, !Task.isCancelled { failure = model.fileFailureMessage(error) } }
-    }
-
-    private func readCapacity() async throws -> FileBackupCapacity {
-        guard let engine = model.engine else { throw CancellationError() }
-        return try model.decode(try await coreOperation { try await engine.fileBackupCapacity(operation: $0) })
     }
 
     private func submit() async {

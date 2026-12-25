@@ -83,13 +83,7 @@ struct AttachmentPicker: View {
         defer { if epoch == model.epoch, term == libraryQuery, !Task.isCancelled { loading = false } }
         do {
             if !term.isEmpty { try await Task.sleep(for: .milliseconds(180)) }
-            let value: LibraryListing
-            #if DEBUG
-            if model.uiTesting { value = try await model.fileListingFixture(folder: folder, query: term) }
-            else { value = try await model.readFileListing(folder: folder, query: term) }
-            #else
-            value = try await model.readFileListing(folder: folder, query: term)
-            #endif
+            let value = try await model.readFileListing(folder: folder, query: term)
             guard epoch == model.epoch, term == libraryQuery, !Task.isCancelled else { return }
             listing = value; loadedQuery = term
         } catch { if epoch == model.epoch, term == libraryQuery, !Task.isCancelled { failed = true } }

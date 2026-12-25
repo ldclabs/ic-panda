@@ -80,7 +80,7 @@ struct PairView: View {
         do {
             if let result = try await model.engine?.pairRequest() {
                 // Pairing is available before a content root is opened.
-                token = try JSONDecoder().decode(String.self, from: Data(result.json.utf8)); expires = .now.addingTimeInterval(270)
+                token = try CoreJSON.decode(String.self, from: result.json); expires = .now.addingTimeInterval(270)
                 qrImage = token.flatMap(QRCode.image)
             }
         } catch { model.reportBackground(error) }

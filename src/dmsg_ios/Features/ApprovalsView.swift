@@ -65,9 +65,7 @@ struct ApprovalsView: View {
                 Text("Desktop-local command approvals stay on that desktop. Only requests available to this device appear here.")
             }
         }.privateScreen().navigationTitle("Approvals")
-            .navigationDestination(isPresented: Binding(get: { selected != nil }, set: { if !$0 { selected = nil } })) {
-                if let selected { ApprovalDetailView(request: selected) }
-            }
+            .approvalDestination($selected)
             .toolbar { if showsDone { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } } }
             .task(id: model.contentRevision) { await reload(showCached: true) }
             .refreshable { await reload() }
@@ -312,7 +310,7 @@ struct ApprovalDetailView: View {
                 }
                 .task(id: readKey) { await load() }
                 .alert(LocalizedStringKey(decision == true ? "Approve the reviewed request?" : "Reject this request?"),
-                    isPresented: Binding(get: { decision != nil }, set: { if !$0 { decision = nil } }), presenting: decision) { approve in
+                    isPresented: $decision.isPresent(), presenting: decision) { approve in
                     Button(LocalizedStringKey(approve ? "Approve this request" : "Reject"), role: approve ? nil : .destructive) {
                         decisionTask = Task { await decide(approve) }
                     }
@@ -775,6 +773,12 @@ struct ApprovalReceiptRow: View {
 }
 
 extension View {
+    func approvalDestination(_ request: Binding<ApprovalView?>) -> some View {
+        navigationDestination(isPresented: request.isPresent()) {
+            if let shown = request.wrappedValue { ApprovalDetailView(request: shown) }
+        }
+    }
+
     /// Shows `request`; closing it re-reads the screen's kept requests.
     func approvalDestination(_ request: Binding<ApprovalView?>, receipts: ApprovalReceipts, model: SessionModel) -> some View {
         navigationDestination(isPresented: Binding(get: { request.wrappedValue != nil }, set: {
