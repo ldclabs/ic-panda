@@ -10,8 +10,10 @@ import { shortId } from '../../shell/session'
  * in batches. Freshness and persistence belong to the unlocked daemon.
  */
 type Name = { name: string | null; avatar_url?: string | null; stale: boolean }
+const MAX_AVATARS = 128
 const known = $state<Record<string, Name>>({})
 const avatars = $state<Record<string, string | null>>({})
+const avatarOrder = new Set<string>()
 const avatarRequests = new Map<string, number>()
 const asked = new Map<string, number>()
 let refresh = $state(0)
@@ -39,6 +41,7 @@ export function namesSession(status: any) {
   rerun.clear()
   for (const id of Object.keys(known)) delete known[id]
   for (const url of Object.keys(avatars)) delete avatars[url]
+  avatarOrder.clear()
   avatarRequests.clear()
 }
 
@@ -128,21 +131,41 @@ export function label(account: string | undefined, fetch: Demand = true): string
   return nameOf(account, fetch) ?? shortId(account ?? '')
 }
 
+function storeAvatar(url: string, value: string | null) {
+  avatarOrder.delete(url)
+  avatarOrder.add(url)
+  avatars[url] = value
+  while (avatarOrder.size > MAX_AVATARS) {
+    const oldest = avatarOrder.values().next().value
+    if (!oldest) break
+    avatarOrder.delete(oldest)
+    delete avatars[oldest]
+    avatarRequests.delete(oldest)
+  }
+}
+
 /** Only the daemon fetches published images; rows share one request per URL. */
 export function avatarOf(account: string | undefined): string | null {
   if (!account || !session) return null
   ask(account, true)
   const url = known[account]?.avatar_url
   if (!url) return null
+  if (url in avatars) {
+    avatarOrder.delete(url)
+    avatarOrder.add(url)
+  }
   if ((avatarRequests.get(url) ?? 0) <= Date.now()) {
     avatarRequests.set(url, Infinity)
     const read = generation
     void (async () => {
-      for (const refresh of [false, true]) {
-        if (read !== generation) return
-        const image = await call<{ url: string } | null>('channel/avatar', { avatar_url: url, refresh })
-        if (read === generation) avatars[url] = image?.url ?? null
+      const cached = await call<{ url: string } | null>('channel/avatar', { avatar_url: url, refresh: false })
+      if (read !== generation) return
+      if (cached?.url) {
+        storeAvatar(url, cached.url)
+        return
       }
+      const fetched = await call<{ url: string } | null>('channel/avatar', { avatar_url: url, refresh: true })
+      if (read === generation) storeAvatar(url, fetched?.url ?? null)
     })()
       .catch(() => { /* A missing avatar keeps the initials. */ })
       .finally(() => {

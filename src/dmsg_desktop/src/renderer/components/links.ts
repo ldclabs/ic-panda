@@ -5,19 +5,30 @@ export type LinkPart = { text: string; url?: undefined } | { text: string; url: 
 
 const ADDRESS = /(?:https?|dmsg):\/\/[^\s<>"'`，。！？；：（）【】《》「」『』、]+/gi
 
-const unbalanced = (text: string, open: string, close: string) => text.split(close).length > text.split(open).length
-
 /** Trailing punctuation belongs to the sentence, a closing bracket only when the address did not open it. */
 function trimmed(address: string): string {
+  let parens = 0
+  let brackets = 0
+  for (let i = 0; i < address.length; i++) {
+    const ch = address[i]
+    if (ch === '(') parens++
+    else if (ch === ')') parens--
+    else if (ch === '[') brackets++
+    else if (ch === ']') brackets--
+  }
   let end = address.length
   while (end > 0) {
     const last = address[end - 1]
     if ('.,;:!?*_~'.includes(last)) end--
-    else if (last === ')' && unbalanced(address.slice(0, end), '(', ')')) end--
-    else if (last === ']' && unbalanced(address.slice(0, end), '[', ']')) end--
-    else break
+    else if (last === ')' && parens < 0) {
+      parens++
+      end--
+    } else if (last === ']' && brackets < 0) {
+      brackets++
+      end--
+    } else break
   }
-  return address.slice(0, end)
+  return end === address.length ? address : address.slice(0, end)
 }
 
 /** The text split around its addresses; only safe web destinations and uncredentialed dmsg:// links become clickable. */

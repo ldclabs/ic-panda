@@ -8,6 +8,8 @@
 import { createHash } from 'node:crypto'
 import { EventEmitter } from 'node:events'
 import { execFile } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { promisify } from 'node:util'
 import WebSocket from 'ws'
 import type { DaemonEvent, PreviewJsonPayload, PreviewMeta, PreviewResult, PreviewSource } from '../shared/contract'
@@ -110,10 +112,19 @@ export class Daemon extends EventEmitter {
     )
   }
 
-  /** The daemon's address and owner credential, starting the daemon if it is not running. */
-  private async credential(): Promise<{ url: string; token: string }> {
-    if (this.options.fixed) return this.options.fixed
+  /** The daemon's address and owner credential, starting the daemon only if it is not already running. */
+  private async credential(forceStart = false): Promise<{ url: string; token: string; started: boolean }> {
+    if (this.options.fixed) return { ...this.options.fixed, started: true }
     const home = ['--home', this.options.home]
+    if (!forceStart && this.options.home && existsSync(join(this.options.home, 'daemon.json'))) {
+      try {
+        const { stdout } = await run(this.options.binary, [...home, 'app-token'], { timeout: 15_000, windowsHide: true })
+        const parsed = JSON.parse(stdout.trim().split('\n').pop()!) as { url: string; token: string }
+        if (parsed?.url && parsed?.token) return { ...parsed, started: false }
+      } catch {
+        // Stale discovery file or stopped daemon: fall through to `dmsg start`.
+      }
+    }
     // Returns once the daemon answers; a bad config.toml fails here. Allow
     // time for macOS Keychain permission prompts after a signing-team change.
     const started = await run(this.options.binary, [...home, '--json', 'start'], { timeout: 135_000, windowsHide: true })
@@ -122,7 +133,7 @@ export class Daemon extends EventEmitter {
       requireRuntimeVersion(status.version, this.options.minimumVersion)
     }
     const { stdout } = await run(this.options.binary, [...home, 'app-token'], { timeout: 120_000, windowsHide: true })
-    return JSON.parse(stdout.trim().split('\n').pop()!) as { url: string; token: string }
+    return { ...(JSON.parse(stdout.trim().split('\n').pop()!) as { url: string; token: string }), started: true }
   }
 
   /** Connect now; a try already under way, such as the backoff's, is the same try. */
@@ -154,18 +165,32 @@ export class Daemon extends EventEmitter {
         this.preparing = undefined
         this.emit('runtime', runtime)
       }
-      const { url, token } = await this.credential()
+      let cred = await this.credential(false)
       if (!this.owns(attempt)) return
-      this.endpoint = { url, token }
-      const ws = url.replace(/^http/, 'ws') + '/ws/app/v1'
-      const socket = new WebSocket(ws, { handshakeTimeout: 10_000, headers: { authorization: `Bearer ${token}` } })
-      attempt.socket = socket
-      await new Promise<void>((resolve, reject) => {
-        socket.once('open', () => resolve())
-        socket.once('error', reject)
-        socket.once('close', () => reject(new Error('connection closed')))
-      })
+      const openSocket = async (url: string, token: string) => {
+        const ws = url.replace(/^http/, 'ws') + '/ws/app/v1'
+        const s = new WebSocket(ws, { handshakeTimeout: 10_000, headers: { authorization: `Bearer ${token}` } })
+        attempt.socket = s
+        await new Promise<void>((resolve, reject) => {
+          s.once('open', () => resolve())
+          s.once('error', reject)
+          s.once('close', () => reject(new Error('connection closed')))
+        })
+        return s
+      }
+      let socket: WebSocket
+      try {
+        socket = await openSocket(cred.url, cred.token)
+      } catch (openError) {
+        if (cred.started || !this.owns(attempt)) throw openError
+        attempt.socket?.terminate()
+        attempt.socket = null
+        cred = await this.credential(true)
+        if (!this.owns(attempt)) return
+        socket = await openSocket(cred.url, cred.token)
+      }
       if (!this.owns(attempt)) { socket.terminate(); return }
+      this.endpoint = { url: cred.url, token: cred.token }
       this.connection = { kind: 'initializing', attempt }
       socket.on('message', (data) => {
         this.clearPong()
@@ -175,8 +200,11 @@ export class Daemon extends EventEmitter {
       socket.on('close', () => { if (this.socket === socket) this.lost('connection closed') })
       socket.on('error', (error) => { if (this.socket === socket) this.lost(error.message) })
       // No business call can use this socket before initialization finishes.
-      await this.requestOnce('app/initialize', { activity: 'reported' })
+      const init = (await this.requestOnce('app/initialize', { activity: 'reported' })) as { daemonVersion?: string } | null
       if (!this.owns(attempt)) return
+      if (!cred.started && this.options.minimumVersion) {
+        requireRuntimeVersion(init?.daemonVersion, this.options.minimumVersion)
+      }
       this.connection = { kind: 'ready', socket }
       this.startHeartbeat(socket)
       this.lastError = undefined

@@ -81,7 +81,8 @@
   } = $props()
 
   let folder = $state<Folder>((remembered('email.folder') as Folder) ?? 'inbox')
-  let items = $state<any[]>([])
+  let items = $state.raw<any[]>([])
+  let activeQuickId = $state<string | null>(null)
   let listedQuery = $state('')
   let counts = $state({ automation: undefined as { send: boolean } | undefined, pending_marks: 0, conflicting_marks: 0, inbox: 0, inbox_unread: 0, screener: 0, sent: 0, archive: 0, trash: 0 })
   let screenerPool = $state<any>(null)
@@ -97,7 +98,7 @@
   let detailLoading = $state(false)
   let allowRemoteImages = $state(false)
   let query = $state('')
-  let pageSize = $state(remembered<number>('email.page') ?? PAGE)
+  let pageSize = $state(PAGE)
   let hasMore = $state(false)
   let subjectSpans = $state(new Map<string, HighlightSpan[]>())
   let width = $state(0)
@@ -190,9 +191,31 @@
   let sessionSeq = 0
   let contactHandles = $state<Record<string, string>>({})
   let handleSeq = 0
+  let dmsgContactCache: { stamp: string; handles: Map<string, string> } | null = null
+
+  async function loadDmsgHandleMap(stamp: string): Promise<Map<string, string> | null> {
+    if (dmsgContactCache && dmsgContactCache.stamp === stamp) return dmsgContactCache.handles
+    try {
+      const hits = await call<any[]>('contacts/search', { query: '', filter: 'dmsg', limit: 2000 })
+      const handles = new Map<string, string>()
+      for (const hit of hits ?? []) {
+        const dmsg = hit?.entry?.record?.dmsg
+        if (typeof dmsg?.account_id === 'string') {
+          const recipient = dmsgMailRecipient(dmsg.account_id, dmsg.pinned_handle, dmsg.display_handle)
+          if (recipient !== dmsg.account_id) handles.set(dmsg.account_id.toLowerCase(), recipient)
+        }
+      }
+      if (alive && sessionStamp() === stamp) dmsgContactCache = { stamp, handles }
+      return handles
+    } catch {
+      // Reader stays available when contacts search is unavailable.
+      return null
+    }
+  }
 
   async function resolveContactHandles(message: any) {
     const seq = ++handleSeq
+    const stamp = sessionStamp()
     const emailId = message?.summary?.email_id
     const accounts = [...new Set(
       [
@@ -207,19 +230,14 @@
       contactHandles = {}
       return
     }
+    const handles = await loadDmsgHandleMap(stamp)
     const resolved: Record<string, string> = {}
-    await Promise.all(accounts.map(async (account) => {
-      try {
-        const hits = await call<any[]>('contacts/search', { query: account, filter: 'dmsg', limit: 5 })
-        const dmsg = hits?.find((hit) => hit?.entry?.record?.dmsg?.account_id?.toLowerCase() === account.toLowerCase())?.entry?.record?.dmsg
-        if (dmsg) {
-          const recipient = dmsgMailRecipient(dmsg.account_id, dmsg.pinned_handle, dmsg.display_handle)
-          if (recipient !== dmsg.account_id) resolved[account.toLowerCase()] = recipient
-        }
-      } catch {
-        // Reader stays available when contacts search is unavailable.
+    if (handles) {
+      for (const account of accounts) {
+        const found = handles.get(account.toLowerCase())
+        if (found) resolved[account.toLowerCase()] = found
       }
-    }))
+    }
     if (alive && unlocked && seq === handleSeq && detail?.summary?.email_id === emailId) {
       contactHandles = resolved
     }
@@ -1088,7 +1106,6 @@
       // Coming back to the view keeps the rows, and the message, that were open.
       if (returning) return void reloadLocal()
       pageSize = PAGE
-      remember('email.page', PAGE)
       hasMore = false
       error = null
       if (!searchChanged || folderChanged) items = []
@@ -1153,6 +1170,7 @@
     })
     const offSettings = onChange(['email/settings_changed'], refreshSettings)
     const offContacts = onChange(['contacts/changed'], () => {
+      dmsgContactCache = null
       if (detail) void resolveContactHandles(detail)
     })
     const stop = watchContent('email', () => unlocked && status.automatic_sync !== false ? 'email' : null, syncRemote)
@@ -1573,14 +1591,20 @@
               <Empty icon="mail" title={t('emailEmptyFolder')} description={folder === 'inbox' ? t('emailEmptyFolderBody') : undefined} />
             </li>
           {:else}
-            {#each items as item (item.email_id)}
+            {#each items as item, rowIndex (item.email_id)}
               {@const isSelected = !selecting && selectedId === item.email_id}
               {@const isChosen = chosen.has(item.email_id)}
               {@const selectable = isSelectable(item)}
               {@const restore = isRestoreFolder(item)}
               {@const hasQuick = isScreener(item) || canMarkRead(item) || canArchive(item) || canTrash(item)}
               {@const spans = subjectSpans.get(item.email_id) ?? []}
-              <li class="group relative" data-id={item.email_id}>
+              <li
+                class="group relative"
+                data-id={item.email_id}
+                style={rowIndex >= 16 ? 'content-visibility: auto; contain-intrinsic-size: auto 76px;' : undefined}
+                onpointerenter={() => (activeQuickId = item.email_id)}
+                onfocusin={() => (activeQuickId = item.email_id)}
+              >
                 <div
                   class={cn(
                     'flex w-full min-w-0 items-start rounded-lg transition-colors',
@@ -1664,7 +1688,7 @@
                   </button>
                 </div>
 
-                {#if !selecting && hasQuick}
+                {#if !selecting && hasQuick && activeQuickId === item.email_id}
                   <div
                     role="group"
                     aria-label={t('moreActions')}
@@ -1738,7 +1762,7 @@
                 {/if}
               </li>
             {/each}
-            {#if hasMore}<li><button class={buttonClass('subtle','sm','m-2')} disabled={loading} onclick={() => { pageSize += PAGE; remember('email.page', pageSize); void reloadLocal() }}>{t('more')}</button></li>{/if}
+            {#if hasMore}<li><button class={buttonClass('subtle','sm','m-2')} disabled={loading} onclick={() => { pageSize += PAGE; void reloadLocal() }}>{t('more')}</button></li>{/if}
           {/if}
         </ul>
         </TargetMenu>

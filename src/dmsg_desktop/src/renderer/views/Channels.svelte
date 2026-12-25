@@ -335,6 +335,18 @@
   const random = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join('')
   const ref = (message: any) => ({ seq: message.seq, digest: message.digest })
 
+  const reloadListOnly = single(async () => {
+    try {
+      channels = await call('channel/list')
+      error = ''
+      readAhead()
+      if (selected && !channels.some((c) => c.id === selected)) selected = channel = null
+    } catch (e) {
+      channels = []
+      error = closed(e, status) ? 'LOCKED' : errorText(e)
+    }
+  })
+
   const reload = single(async () => {
     try {
       channels = await call('channel/list')
@@ -361,9 +373,17 @@
     // Device enrollment and root policy can change without a channel control entry.
     if (id === pqChannelId && Date.now() - pqCheckedAt >= 30_000) void refreshPq()
     let failure = ''
-    try { await call('channel/sync', { id, recent: true }) }
-    catch (e) { failure = closed(e, status) ? 'LOCKED' : errorText(e) }
-    if (alive && selected === id) { await reload(); if (alive && selected === id) error = failure }
+    let received = 0
+    try {
+      const synced = await call<{ received?: number } | null>('channel/sync', { id, recent: true })
+      received = synced?.received ?? 0
+    } catch (e) {
+      failure = closed(e, status) ? 'LOCKED' : errorText(e)
+    }
+    if (alive && selected === id) {
+      if (failure || received > 0) await reload()
+      if (alive && selected === id) error = failure
+    }
   })
 
   function pickLegacy(entry: any) {
@@ -436,6 +456,39 @@
       messageDeliveries.loaded(id, win.items.map((m: any) => m.seq), sendRevision)
       for (const item of box) if (!persistent && messageDeliveries.adopt(id, item)) retry(item)
       return
+    }
+    if (!switching && !reading && !moreAfter && messages.length > 0) {
+      const tailSeq = messages[messages.length - 1]?.seq ?? 0
+      const prevCursor = channel?.message_cursor
+      const prevEpoch = channel?.ledger?.epoch
+      const [next, box] = await Promise.all([
+        call<any>('channel/show', { id }),
+        call<Outgoing[]>('channel/outbox', { id }).catch(() => [])
+      ])
+      if (!alive || selected !== id || openRequest !== request) return
+      const nextCursor = typeof next?.message_cursor === 'number' ? next.message_cursor : null
+      const deltaCount = nextCursor !== null ? nextCursor - tailSeq : -1
+      if (deltaCount >= 0 && deltaCount < PAGE && next?.ledger?.epoch === prevEpoch) {
+        const delta = await call<{ items?: any[] } | null>('channel/messages_after', { id, after: tailSeq, limit: PAGE }).catch(() => null)
+        if (!alive || selected !== id || openRequest !== request) return
+        if (
+          delta &&
+          Array.isArray(delta.items) &&
+          ((deltaCount === 0 && prevCursor === nextCursor && delta.items.length === 0) ||
+            (deltaCount > 0 && delta.items.length === deltaCount && delta.items.every((m: any) => m.seq > tailSeq)))
+        ) {
+          if (delta.items.length > 0) {
+            messages = [...messages, ...delta.items]
+            messageDeliveries.loaded(id, delta.items.map((m: any) => m.seq), sendRevision)
+          } else {
+            messageDeliveries.loaded(id, [], sendRevision)
+          }
+          channel = next
+          outbox = box
+          for (const item of box) if (!persistent && messageDeliveries.adopt(id, item)) retry(item)
+          return
+        }
+      }
     }
     // Edits and withdrawals update their original rows; reread the opening
     // page rather than assuming only the last few messages can change.
@@ -1139,7 +1192,16 @@
     void reload()
     void readLegacy()
     const offs = [
-      onChange(['channel/changed', 'session/changed', 'sync/changed'], () => {
+      window.dmsg.onEvent((event) => {
+        if (event.type === 'channel/changed') {
+          const changedId = (event.data as { id?: string } | null)?.id
+          if (typeof changedId === 'string' && changedId && selected && changedId !== selected) {
+            void reloadListOnly()
+            return
+          }
+        } else if (event.type !== 'session/changed' && event.type !== 'sync/changed' && event.type !== 'resync') {
+          return
+        }
         void reload()
         if (lightboxOpen && selected) refreshAttachments(selected)
         if (channel && Date.now() - receiptsAt > 10_000) void loadReceipts(channel.id)

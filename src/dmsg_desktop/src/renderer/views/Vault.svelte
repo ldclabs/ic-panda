@@ -41,6 +41,7 @@
     otpField,
     sorted,
     sorts,
+    summaryToEntry,
     typeLabel,
     types,
     valueOf,
@@ -67,10 +68,15 @@
   /** Rows rendered at first and added each time the list's end comes into view. */
   const PAGE = 200
 
-  let entries = $state<any[]>([])
-  let trashed = $state<any[]>([])
-  let conflicts = $state<any[]>([])
-  let findings = $state<any[]>([])
+  let entries = $state.raw<any[]>([])
+  let trashed = $state.raw<any[]>([])
+  let conflicts = $state.raw<any[]>([])
+  let findings = $state.raw<any[]>([])
+  let browseSupported: boolean | null = null
+  const MAX_DETAIL_CACHE = 64
+  const detailCache = new Map<string, any>()
+  let loadedDetail = $state.raw<any>(null)
+  let detailSeq = 0
   let templates = $state<Templates | null>(null)
   let scope = $state<Scope>(rememberedPlain<Scope>('vault.tag') ?? remembered<Scope>('vault.scope') ?? 'all')
   /** The tag whose Agent access is open. */
@@ -137,27 +143,52 @@
   const trimmedQuery = $derived(query.trim())
   const searchKey = $derived(trimmedQuery ? `${sessionKey}:${trash}:${scope}:${searchSortOverride}:${trimmedQuery}` : '')
   const activeHits = $derived(searchResult && searchResult.key === searchKey ? searchResult.hits : null)
+  let previousShown: any[] = []
   const shown = $derived.by(() => {
     const base = trash ? trashed : entries
-    if (trimmedQuery && activeHits) {
-      const matched = base.filter((entry) => (editing && entry.id === selected) || (activeHits.has(entry.id) && (scope !== 'health' || flagged.has(entry.id))))
-      if (searchSortOverride === 'relevance') {
-        return matched.sort((a, b) => (activeHits.get(a.id)?.rank ?? 1e9) - (activeHits.get(b.id)?.rank ?? 1e9))
+    if (trimmedQuery) {
+      if (activeHits) {
+        const matched = base.filter((entry) => (editing && entry.id === selected) || (activeHits.has(entry.id) && (scope !== 'health' || flagged.has(entry.id))))
+        const next =
+          searchSortOverride === 'relevance'
+            ? matched.sort((a, b) => (activeHits.get(a.id)?.rank ?? 1e9) - (activeHits.get(b.id)?.rank ?? 1e9))
+            : sorted(matched, searchSortOverride, trash)
+        previousShown = next
+        return next
       }
-      return sorted(matched, searchSortOverride, trash)
+      // Keep the current list steady while the debounced daemon browse runs; only fall back to
+      // synchronous client scan on mock daemons that do not implement `vault/browse`.
+      if (browseSupported !== false) return previousShown
+      const fallback = sorted(
+        base.filter((entry) => (editing && entry.id === selected) || (inScope(entry, scope, flagged) && matches(entry.item, query))),
+        sort,
+        trash
+      )
+      previousShown = fallback
+      return fallback
     }
-    return sorted(
-      base.filter((entry) => (editing && entry.id === selected) || (inScope(entry, scope, flagged) && matches(entry.item, query))),
+    const next = sorted(
+      base.filter((entry) => (editing && entry.id === selected) || inScope(entry, scope, flagged)),
       sort,
       trash
     )
+    previousShown = next
+    return next
   })
   const listed = $derived(shown.slice(0, limit))
-  const current = $derived(shown.find((entry) => entry.id === selected) ?? null)
+  const selectedRow = $derived(shown.find((entry) => entry.id === selected) ?? null)
+  const current = $derived.by(() => {
+    if (!selectedRow) return null
+    if (!selectedRow.summaryOnly) return selectedRow
+    if (loadedDetail && loadedDetail.id === selectedRow.id && loadedDetail.revision === selectedRow.revision) return loadedDetail
+    return detailCache.get(`${selectedRow.id}:${selectedRow.revision}`) ?? null
+  })
   const nearbyVaultEntry = $derived.by(() => {
     const active = nearby
     if (active?.mode !== 'send-vault') return null
-    return entries.find((e) => e.id === active.selection.item_id)
+    const id = active.selection.item_id
+    if (loadedDetail?.id === id) return loadedDetail
+    return entries.find((e) => e.id === id)
   })
   const nearbyVaultConflict = $derived(
     nearby?.mode === 'send-vault' ? conflicted.has(nearby.selection.item_id) : false
@@ -239,11 +270,44 @@
     }
   })
 
+  async function fetchVaultEntries(inTrash: boolean): Promise<any[]> {
+    if (browseSupported !== false) {
+      const browsed = await call<{ items?: any[] } | null>('vault/browse', {
+        trash: inTrash,
+        sort: 'updated',
+        offset: 0,
+        limit: 10_000
+      }).catch((e) => {
+        if (closed(e, status)) throw e
+        return null
+      })
+      if (browsed && Array.isArray(browsed.items)) {
+        browseSupported = true
+        return browsed.items.map(summaryToEntry)
+      }
+      browseSupported = false
+    }
+    return call('vault/list', inTrash ? { trash: true } : undefined)
+  }
+
+  function rememberDetail(full: any) {
+    if (!full?.id || !full?.revision) return
+    const key = `${full.id}:${full.revision}`
+    detailCache.delete(key)
+    detailCache.set(key, full)
+    while (detailCache.size > MAX_DETAIL_CACHE) {
+      const oldest = detailCache.keys().next().value
+      if (!oldest) break
+      detailCache.delete(oldest)
+    }
+    loadedDetail = full
+  }
+
   const loadTrash = single(async () => {
     const at = generation
     if (!valid(at) || !trash) return
     try {
-      const next = await call('vault/list', { trash: true })
+      const next = await fetchVaultEntries(true)
       if (valid(at)) {
         trashed = next
         searchVersion += 1
@@ -259,7 +323,7 @@
     const at = generation
     if (!valid(at)) return
     try {
-      const next = await call('vault/list')
+      const next = await fetchVaultEntries(false)
       if (!valid(at)) return
       entries = next
       searchVersion += 1
@@ -284,6 +348,10 @@
     untrack(() => {
       generation += 1
       entries = trashed = conflicts = findings = []
+      previousShown = []
+      detailCache.clear()
+      loadedDetail = null
+      detailSeq += 1
       contentKey = checkedKey = ''
       editing = dirty = savingEdit = trashing = applyingTags = creating = importing = backingUp = comparing = false
       nearby = null
@@ -322,7 +390,7 @@
     const key = searchKey
     const at = generation
     void searchVersion
-    if (!q || !unlocked) {
+    if (!q || !unlocked || browseSupported === false) {
       searchResult = null
       if (!q) searchSortOverride = 'relevance'
       return
@@ -334,7 +402,7 @@
     let cancelled = false
     const timer = setTimeout(async () => {
       try {
-        const res = await call<{ items: any[] }>('vault/browse', {
+        const res = await call<{ items: any[] } | null>('vault/browse', {
           trash: currentTrash,
           query: q,
           kind: currentScope.startsWith('type:') ? currentScope.slice(5) : null,
@@ -346,8 +414,14 @@
           limit: 10_000
         })
         if (cancelled || !valid(at) || req !== searchSeq) return
+        if (!res || !Array.isArray(res.items)) {
+          browseSupported = false
+          searchResult = null
+          return
+        }
+        browseSupported = true
         const hits = new Map<string, VaultSearchMeta>()
-        for (let i = 0; i < (res.items ?? []).length; i++) {
+        for (let i = 0; i < res.items.length; i++) {
           const item = res.items[i]
           hits.set(item.id, {
             rank: i,
@@ -361,11 +435,45 @@
       } catch {
         // Fallback to local matches() if daemon browse fails transiently.
       }
-    }, 80)
+    }, 60)
     return () => {
       cancelled = true
       clearTimeout(timer)
     }
+  })
+
+  // Load full item detail on demand when the selected list row holds only a lightweight summary.
+  $effect(() => {
+    const row = selectedRow
+    const at = generation
+    if (!row || !unlocked || !row.summaryOnly) return
+    const key = `${row.id}:${row.revision}`
+    const cached = detailCache.get(key)
+    if (cached) {
+      loadedDetail = cached
+      return
+    }
+    const req = ++detailSeq
+    void call('vault/show', { id: row.id })
+      .then((full: any) => {
+        if (valid(at) && req === detailSeq && full?.id === row.id) rememberDetail(full)
+      })
+      .catch((e) => {
+        if (valid(at) && req === detailSeq && !closed(e, status)) toast(() => errorText(e))
+      })
+  })
+
+  // Also ensure nearby share vault sends fetch full entry if summary-only.
+  $effect(() => {
+    const active = nearby
+    const at = generation
+    if (!unlocked || active?.mode !== 'send-vault') return
+    const id = active.selection.item_id
+    const row = entries.find((e) => e.id === id)
+    if (!row?.summaryOnly || loadedDetail?.id === id) return
+    void call('vault/show', { id }).then((full: any) => {
+      if (valid(at) && full?.id === id) rememberDetail(full)
+    }).catch(() => {})
   })
 
   // A filter that no longer has items falls back to everything.
@@ -415,7 +523,7 @@
 
   // Keep an item open: the first one when the open one left the list.
   $effect(() => {
-    if (!current && shown.length && !editing) selected = shown[0].id
+    if (!selectedRow && shown.length && !editing) selected = shown[0].id
   })
 
   // An item that changed under an edit's form, or a lock, ends nothing: the save names its version.
@@ -544,8 +652,8 @@
       event.preventDefault()
       if (chosen.size) {
         if (picked.length) void trashChosen()
-      } else if (current && !isManaged(current.item)) void discard(current)
-    } else if (event.key === 'Enter' && current) {
+      } else if (selectedRow && !isManaged(selectedRow.item)) void discard(selectedRow)
+    } else if (event.key === 'Enter' && selectedRow) {
       event.preventDefault()
       document.querySelector<HTMLElement>('[data-testid="vault-inspector"] button')?.focus()
     } else if (event.key === 'Escape' && chosen.size) {
@@ -570,7 +678,7 @@
     if (event.isComposing) return
     if (event.key === 'ArrowDown' && shown.length) {
       event.preventDefault()
-      void select(current?.id ?? shown[0].id, true)
+      void select(selectedRow?.id ?? shown[0].id, true)
     } else if (event.key === 'Escape' && query) {
       event.stopPropagation()
       query = ''
@@ -944,7 +1052,7 @@
     </section>
     <PaneHandle name="vault" />
 
-    <div class="min-w-0 flex-1" use:arrive={current?.id}>
+    <div class="min-w-0 flex-1" use:arrive={selectedRow?.id}>
       {#if picked.length > 1}
         <div class="grid h-full place-items-center p-8 text-body text-muted">{t('nSelected', { n: picked.length })}</div>
       {:else if current}
@@ -969,6 +1077,8 @@
             onDuplicated={saved}
           />
         {/key}
+      {:else if selectedRow}
+        <Placeholder />
       {:else if loaded}
         <div class="grid h-full place-items-center p-8 text-center text-body text-faint">
           <p>{shown.length ? t('selectItem') : ''}</p>

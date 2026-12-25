@@ -74,7 +74,7 @@ const home = resolve(homeArg || process.env.DMSG_HOME || join(homedir(), '.dmsg'
 const daemon = new Daemon({
   binary: process.env.DMSG_BIN || 'dmsg',
   minimumVersion: app.isPackaged ? app.getVersion() : undefined,
-  resolveRuntime: () => resolveRuntime(app.isPackaged, process.resourcesPath),
+  resolveRuntime: () => resolveRuntime(app.isPackaged, process.resourcesPath, join(app.getPath('userData'), 'runtime-cache.json')),
   home,
   fixed:
     testMode && process.env.DMSG_DESKTOP_DAEMON

@@ -183,14 +183,42 @@ export function sections(fields: Field[]): { title: string; fields: Field[] }[] 
 export const valueOf = (item: any, id: string): string => (item.fields ?? []).find((f: Field) => f.id === id)?.value ?? ''
 
 /** dMsg's own keys: shown read-only, never edited, copied or trashed. */
-export const isManaged = (item: any) => (item.tags ?? []).some((tag: string) => tag.startsWith('dmsg-'))
+export const isManaged = (item: any) => Boolean(item?.reserved) || (item?.tags ?? []).some((tag: string) => tag.startsWith('dmsg-'))
 
 /** The one-time-password field an item shows a code for. */
 export const otpField = (item: any): Field | undefined => (item.fields ?? []).find((f: Field) => f.type === 'otp' && f.value)
 
+/** Project a `vault/browse` lightweight summary into a list entry without loading full notes or fields. */
+export function summaryToEntry(summary: any) {
+  return {
+    id: summary.id,
+    revision: summary.revision,
+    at: summary.updatedAt ?? 0,
+    synced: !!summary.synced,
+    save_state: summary.saveState ?? 'synced',
+    conflict: !!summary.conflict,
+    deleted: !!summary.deleted,
+    summaryOnly: true,
+    item: {
+      type: summary.kind,
+      title: summary.title ?? '',
+      subtitle: typeof summary.subtitle === 'string' ? summary.subtitle : '',
+      favorite: !!summary.favorite,
+      tags: summary.tags ?? [],
+      reserved: !!summary.reserved,
+      createdAt: summary.createdAt ?? 0,
+      updatedAt: summary.updatedAt ?? 0,
+      notes: '',
+      files: [],
+      fields: []
+    }
+  }
+}
+
 /** List summaries never preview free-form notes, hidden fields or URL credentials/tokens. */
 export function line(item: any, t: (label: Label) => string): string {
   const type = typeOf(item)
+  if (typeof item.subtitle === 'string') return item.subtitle || t(typeLabel[type])
   if (['login', 'api', 'server', 'database'].includes(type)) {
     const fields: Field[] = item.fields ?? []
     const shown = (id: string) => fields.find((f) => f.id === id && !isHidden(f))?.value.trim() ?? ''
@@ -236,6 +264,8 @@ export interface Facets {
   tags: [string, number][]
 }
 
+const textCollator = new Intl.Collator()
+
 /** How many items each filter holds. */
 export function facets(entries: any[]): Facets {
   const result: Facets = { all: entries.length, starred: 0, types: {}, tags: [] }
@@ -246,7 +276,7 @@ export function facets(entries: any[]): Facets {
     if (isType(type)) result.types[type] = (result.types[type] ?? 0) + 1
     for (const tag of item.tags ?? []) tags.set(tag, (tags.get(tag) ?? 0) + 1)
   }
-  result.tags = [...tags].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+  result.tags = [...tags].sort((a, b) => b[1] - a[1] || textCollator.compare(a[0], b[0]))
   return result
 }
 
@@ -269,7 +299,7 @@ export const sorts: { value: Sort; label: Label }[] = [
 export function sorted(entries: any[], sort: Sort, trash = false): any[] {
   const list = [...entries]
   if (trash) return list.sort((a, b) => (b.at ?? 0) - (a.at ?? 0))
-  if (sort === 'title') return list.sort((a, b) => String(a.item.title).localeCompare(String(b.item.title)))
+  if (sort === 'title') return list.sort((a, b) => textCollator.compare(String(a.item.title), String(b.item.title)))
   const key = sort === 'created' ? 'createdAt' : 'updatedAt'
   return list.sort((a, b) => (b.item[key] ?? 0) - (a.item[key] ?? 0))
 }
@@ -305,26 +335,97 @@ export interface DiffLine {
   changed: boolean
 }
 
+const MAX_DIFF_CELLS = 4_000_000
+
+function lcsRowForward(a: string[], a0: number, a1: number, b: string[], b0: number, b1: number): Uint32Array {
+  const n = b1 - b0
+  let prev = new Uint32Array(n + 1)
+  let curr = new Uint32Array(n + 1)
+  for (let i = a0; i < a1; i++) {
+    const lineA = a[i]
+    for (let j = 0; j < n; j++) {
+      curr[j + 1] = lineA === b[b0 + j] ? prev[j] + 1 : prev[j + 1] >= curr[j] ? prev[j + 1] : curr[j]
+    }
+    ;[prev, curr] = [curr, prev]
+    curr.fill(0)
+  }
+  return prev
+}
+
+function lcsRowBackward(a: string[], a0: number, a1: number, b: string[], b0: number, b1: number): Uint32Array {
+  const n = b1 - b0
+  let prev = new Uint32Array(n + 1)
+  let curr = new Uint32Array(n + 1)
+  for (let i = a1 - 1; i >= a0; i--) {
+    const lineA = a[i]
+    for (let j = n - 1; j >= 0; j--) {
+      curr[j] = lineA === b[b0 + j] ? prev[j + 1] + 1 : prev[j] >= curr[j + 1] ? prev[j] : curr[j + 1]
+    }
+    ;[prev, curr] = [curr, prev]
+    curr.fill(0)
+  }
+  return prev
+}
+
+function hirschberg(a: string[], a0: number, a1: number, b: string[], b0: number, b1: number, keptA: Set<number>, keptB: Set<number>) {
+  while (a0 < a1 && b0 < b1 && a[a0] === b[b0]) {
+    keptA.add(a0++)
+    keptB.add(b0++)
+  }
+  while (a0 < a1 && b0 < b1 && a[a1 - 1] === b[b1 - 1]) {
+    keptA.add(--a1)
+    keptB.add(--b1)
+  }
+  const m = a1 - a0
+  const n = b1 - b0
+  if (m === 0 || n === 0) return
+  if (m === 1) {
+    for (let j = b0; j < b1; j++) {
+      if (a[a0] === b[j]) {
+        keptA.add(a0)
+        keptB.add(j)
+        return
+      }
+    }
+    return
+  }
+  if (n === 1) {
+    for (let i = a0; i < a1; i++) {
+      if (a[i] === b[b0]) {
+        keptA.add(i)
+        keptB.add(b0)
+        return
+      }
+    }
+    return
+  }
+  if (m * n > MAX_DIFF_CELLS) return
+  const mid = a0 + (m >> 1)
+  const top = lcsRowForward(a, a0, mid, b, b0, b1)
+  const bottom = lcsRowBackward(a, mid, a1, b, b0, b1)
+  let split = 0
+  let best = -1
+  for (let j = 0; j <= n; j++) {
+    const score = top[j] + bottom[j]
+    if (score > best) {
+      best = score
+      split = j
+    }
+  }
+  hirschberg(a, a0, mid, b, b0, b0 + split, keptA, keptB)
+  hirschberg(a, mid, a1, b, b0 + split, b1, keptA, keptB)
+}
+
 /**
- * A line diff of two texts for side-by-side reading: each side keeps its
- * own lines, and the lines the other side lacks are marked (longest common
- * subsequence).
+ * A line diff of two texts for side-by-side reading: strips shared prefix/suffix
+ * lines in O(N) and computes exact LCS over the changed middle in O(min(M, N)) memory.
  */
 export function lineDiff(current: string, copy: string): { current: DiffLine[]; copy: DiffLine[] } {
   const a = current.split('\n')
   const b = copy.split('\n')
-  const lcs: number[][] = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0))
-  for (let i = a.length - 1; i >= 0; i--)
-    for (let j = b.length - 1; j >= 0; j--) lcs[i][j] = a[i] === b[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1])
   const keptA = new Set<number>()
   const keptB = new Set<number>()
-  for (let i = 0, j = 0; i < a.length && j < b.length; ) {
-    if (a[i] === b[j]) {
-      keptA.add(i++)
-      keptB.add(j++)
-    } else if (lcs[i + 1][j] >= lcs[i][j + 1]) i++
-    else j++
-  }
+  hirschberg(a, 0, a.length, b, 0, b.length, keptA, keptB)
   return {
     current: a.map((text, i) => ({ text, changed: !keptA.has(i) })),
     copy: b.map((text, j) => ({ text, changed: !keptB.has(j) }))
@@ -468,5 +569,5 @@ export const issueLabel: Record<string, Label> = {
 
 /** Security findings only change with item versions or the date, not upload ACKs. */
 export function healthKey(entries: { id: string; revision: string }[], now = Date.now()): string {
-  return JSON.stringify([Math.floor(now / 86_400_000), entries.map(({ id, revision }) => [id, revision]).sort(([a], [b]) => a.localeCompare(b))])
+  return JSON.stringify([Math.floor(now / 86_400_000), entries.map(({ id, revision }) => [id, revision]).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))])
 }

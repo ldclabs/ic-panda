@@ -152,6 +152,14 @@ test('a line diff marks the lines each side lacks', () => {
     [false, true, false, true]
   )
   assert.deepEqual(lineDiff('', 'x').copy, [{ text: 'x', changed: true }])
+
+  const prefix = Array.from({ length: 1500 }, (_, i) => `line ${i}`).join('\n')
+  const suffix = Array.from({ length: 1500 }, (_, i) => `tail ${i}`).join('\n')
+  const started = performance.now()
+  const large = lineDiff(`${prefix}\nold middle\n${suffix}`, `${prefix}\nnew middle 1\nnew middle 2\n${suffix}`)
+  assert.ok(performance.now() - started < 50, 'linear-space diff handles multi-thousand-line notes quickly')
+  assert.equal(large.current.filter((l) => l.changed).length, 1)
+  assert.equal(large.copy.filter((l) => l.changed).length, 2)
 })
 
 test('the list sorts by edit, creation or title; the trash by deletion', () => {
