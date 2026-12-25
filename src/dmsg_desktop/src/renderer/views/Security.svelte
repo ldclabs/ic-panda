@@ -24,7 +24,7 @@
   import Section from '../components/page/Section.svelte'
   import { buttonClass } from '../components/ui'
   import { t, type Label } from '../i18n/index.svelte'
-  import { bridge, call, CallError, code, errorText, onChange, single } from '../rpc'
+  import { bridge, call, CallError, code, errorText, onChange, singleMode } from '../rpc'
   import { choosePasskeyBinding, startLogin } from '../shell/login.svelte'
   import { hardwarePurposeLabels, purposeLabels } from '../approval'
   import { dailyLimit, policyChanges, sameSelection } from './security'
@@ -87,7 +87,7 @@
   const unchanged = $derived(editor === 'policy' ? dailyLimit(daily) !== null && !policy : editor === 'hardware' ? !hardwareChanged : false)
   const purposeText = (list: string[]) => list.map((p) => hardwarePurposeLabels[p] ? t(hardwarePurposeLabels[p]) : p).join(', ')
 
-  const reload = single(async (mode: Mode = 'swr') => {
+  const reload = singleMode(async (mode: Mode = 'swr') => {
     if (!alive) return
     try {
       const next: any = await display('account/security', {}, mode)

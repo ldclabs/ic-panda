@@ -81,8 +81,9 @@
 
   // The main process shares identical in-flight calls. Wait for the old request
   // to settle before asking for a report after a deletion or explicit refresh.
-  const read = single(async (seq: number) => {
-    if (seq !== requestId || !unlocked) return
+  const read = single(async () => {
+    const seq = requestId
+    if (!unlocked) return
     try {
       const next = await call<CloudBreakdown>('files/cloud_breakdown')
       if (seq === requestId && unlocked) data = next
@@ -97,7 +98,8 @@
     if (!unlocked) return
     loading = true
     error = ''
-    return read(++requestId)
+    requestId++
+    return read()
   }
 
   $effect(() => {

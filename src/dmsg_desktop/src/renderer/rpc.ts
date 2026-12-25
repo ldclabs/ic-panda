@@ -2,7 +2,7 @@ import { failureLabel } from './failure'
 import { locale, t } from './i18n/index.svelte'
 import { localeDir } from '../shared/locales'
 
-export { single } from '../shared/single'
+export { single, singleMode } from '../shared/single'
 
 /** Calls through `window.dmsg`, with the daemon's error code split off. */
 export class CallError extends Error {

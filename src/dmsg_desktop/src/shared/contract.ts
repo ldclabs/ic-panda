@@ -201,8 +201,6 @@ export interface DesktopBridge {
   pickVcard(): Promise<string | null>
   /** Export a library file's version to a place the person picks in a system dialog; null when cancelled. */
   filesExport(id: string, version: string | null, name: string): Promise<unknown>
-  /** Hands a dragged file's decrypted copy to the system's drag. */
-  filesDrag(id: string, name: string): Promise<void>
   /** The approval window has done its work. */
   closeApproval(): Promise<void>
   /** Open a library file's version in its program, from a temporary copy the daemon cleans up. */

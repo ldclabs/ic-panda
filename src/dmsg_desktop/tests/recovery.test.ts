@@ -305,3 +305,33 @@ test('account setup, file downloads and local imports outlive the normal write d
     assert.equal(counts[method], 1)
   }
 })
+
+test('WebSocket heartbeat tears down an unresponsive socket and reconnects cleanly', async (t) => {
+  const server = new WebSocketServer({ port: 0, host: '127.0.0.1', autoPong: false })
+  await new Promise<void>(resolve => server.on('listening', resolve))
+  let connections = 0
+  server.on('connection', socket => {
+    const index = ++connections
+    socket.on('ping', () => {
+      // First connection goes unresponsive after initialization; second answers pings normally.
+      if (index >= 2) socket.pong()
+    })
+    socket.on('message', raw => {
+      const { id } = JSON.parse(String(raw))
+      socket.send(JSON.stringify({ id, result: { connection: index } }))
+    })
+  })
+  const port = (server.address() as { port: number }).port
+  const daemon = new Daemon({
+    binary: '', home: '',
+    fixed: { url: `http://127.0.0.1:${port}`, token: 'test' },
+    timing: { pingInterval: 20, pingTimeout: 20 }
+  })
+  t.after(() => { daemon.close(); for (const socket of server.clients) socket.terminate(); server.close() })
+  await daemon.connect()
+  assert.equal(connections, 1)
+  await until(() => !daemon.connected && daemon.lastError === 'daemon heartbeat timed out')
+  await daemon.connect()
+  assert.equal(daemon.connected, true)
+  assert.deepEqual(await daemon.call('daemon/status'), { connection: 2 })
+})

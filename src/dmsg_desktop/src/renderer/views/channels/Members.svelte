@@ -153,8 +153,8 @@
     {#if invitationQr}
       <QrImage src={invitationQr} alt={t('channelInvitationQr')} size={152} class="justify-self-center" testid="channel-invitation-qr" />
     {/if}
-    <input readonly value={invitationLink(packet)} class="font-mono text-code" data-testid="channel-invitation-link" />
-    <textarea readonly class="hidden" data-testid="channel-invitation">{JSON.stringify(packet)}</textarea>
+    <input readonly value={invitationLink(packet)} aria-label={t('copyLink')} class="font-mono text-code" data-testid="channel-invitation-link" />
+    <textarea readonly aria-label={t('copyJson')} class="hidden" data-testid="channel-invitation">{JSON.stringify(packet)}</textarea>
     <div class="flex flex-wrap gap-1.5">
       <CopyButton class={buttonClass('secondary', 'sm')} value={() => invitationLink(packet)} testid="invitation-copy-link" icon="link" label={t('copyLink')} />
       <CopyButton class={buttonClass('ghost', 'sm')} value={() => JSON.stringify(packet)} label={t('copyJson')} />

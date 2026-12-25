@@ -29,7 +29,7 @@ import {
   type IpcMainInvokeEvent
 } from 'electron'
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
@@ -42,6 +42,7 @@ import { single } from '../shared/single'
 import { walletHistoryCsv } from '../shared/wallet-report'
 import { Daemon, reasonOf } from './daemon'
 import { DaemonError } from './error'
+import { readRegularFile, readRegularText } from './local-file'
 import { PreparedOperation } from './prepared-operation'
 import { preferencesWriter } from './preferences'
 import { allowPermissionCheck, allowPermissionRequest, APPROVAL_MAIN_ROUTES, APPROVAL_METHODS, externalAllowed, legacyAllowed, parseLink, safeFileName, stripeCheckoutAllowed, stripePortalAllowed, windowParams } from './policy'
@@ -534,12 +535,11 @@ handle('dmsg:contacts-pick-vcard', 'main', async () => {
   const session = fileSession
   const path = await pickFile({ filters: [{ name: 'vCard', extensions: ['vcf', 'vcard'] }] })
   if (!path || session !== fileSession) return null
-  if ((await stat(path)).size > MAX_BRIDGE_BYTES) throw new DaemonError('QUOTA_EXCEEDED', 'vCard exceeds 8 MiB')
-  const text = await readFile(path, 'utf8')
+  const text = await readRegularText(path, MAX_BRIDGE_BYTES, 'vCard exceeds 8 MiB')
   return session === fileSession ? text : null
 })
 
-handle('dmsg:call', 'any', (event, method: string, params: unknown) => {
+handle('dmsg:call', 'any', async (event, method: string, params: unknown) => {
   const fromApproval = !!approval && !approval.isDestroyed() && event.sender === approval.webContents
   if (fromApproval && !APPROVAL_METHODS.has(method)) throw new DaemonError('FORBIDDEN', 'Not allowed from approval window')
   if (['notifications/settings_set', 'notifications/snooze'].includes(method)) trust(event, 'main')
@@ -548,7 +548,9 @@ handle('dmsg:call', 'any', (event, method: string, params: unknown) => {
     if (zone !== undefined && (typeof zone !== 'string' || !validTimeZone(zone))) throw new DaemonError('INVALID_INPUT', 'Time zone')
   }
   if (['notifications/settings_set', 'notifications/snooze', 'channel/settings'].includes(method)) noticeEpoch++
-  return daemon.call(method, windowParams(method, params))
+  const validated = windowParams(method, params)
+  if (daemon.connecting && !installingUpdate) await daemon.connect()
+  return daemon.call(method, validated)
 })
 handle('dmsg:decide', 'approval', (_event, id: string, digest: string, approve: boolean, password?: string) =>
   daemon.call('approval/respond', { id, digest, password, approve: approve === true, human: true, source: 'gui' })
@@ -668,51 +670,6 @@ handle('dmsg:files-paste-image', 'main', async (_event, folder: string) => {
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
-})
-/** Decrypted copies handed to the system: each goes after a while, and all of them when the session changes or the app quits. */
-const systemCopies = new Set<string>()
-function dropSystemCopies() {
-  for (const dir of systemCopies) {
-    try { rmSync(dir, { recursive: true, force: true }) } catch { /* Best-effort cleanup if the OS still holds a handle. */ }
-  }
-  systemCopies.clear()
-}
-async function systemCopy(id: string, name: string, session = fileSession): Promise<string | null> {
-  if (session !== fileSession) return null
-  const dir = await mkdtemp(join(tmpdir(), 'dmsg-copy-'))
-  if (session !== fileSession) {
-    await rm(dir, { recursive: true, force: true }).catch(() => {})
-    return null
-  }
-  systemCopies.add(dir)
-  const forget = () => {
-    systemCopies.delete(dir)
-    return rm(dir, { recursive: true, force: true })
-  }
-  try {
-    const path = join(dir, safeFileName(name, 'file'))
-    if (!pathInside(dir, path)) throw new DaemonError('INVALID_INPUT', 'Invalid file name')
-    await daemon.call('files/export', { id, version: null, path })
-    if (session !== fileSession) {
-      await forget().catch(() => {})
-      return null
-    }
-    setTimeout(() => void forget().catch(() => {}), 10 * 60_000).unref()
-    return path
-  } catch (error) {
-    await forget().catch(() => {})
-    throw error
-  }
-}
-app.on('will-quit', dropSystemCopies)
-/** The file's icon dragged out of the window: the system moves a copy to where it is dropped. */
-handle('dmsg:files-drag', 'main', async (event, id: string, name: string) => {
-  const session = fileSession
-  const path = await systemCopy(String(id), String(name), session)
-  if (!path || session !== fileSession) return
-  const icon = await app.getFileIcon(path)
-  if (session !== fileSession || event.sender.isDestroyed()) return
-  event.sender.startDrag({ file: path, icon })
 })
 /** `name` in `dir`, or `name (2)` and so on when taken. */
 async function freePath(dir: string, name: string): Promise<string> {
@@ -1007,8 +964,7 @@ handle('dmsg:device-qr-image', 'main', async (_event, source: string, invitation
   } else if (source === 'file') {
     const path = await pickFile({ title: text.pickQrImage, filters: [{ name: text.images, extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'] }] })
     if (!path || session !== fileSession) return null
-    if ((await stat(path)).size > limit) throw new DaemonError('QUOTA_EXCEEDED', 'QR image too large')
-    bytes = await readFile(path)
+    bytes = await readRegularFile(path, limit, 'QR image too large')
   } else throw new DaemonError('INVALID_INPUT', 'QR image source')
   if (bytes.length > limit) throw new DaemonError('QUOTA_EXCEEDED', 'QR image too large')
   if (session !== fileSession) return null
@@ -1065,9 +1021,8 @@ handle('dmsg:attest-action', 'main', async () => {
   const session = fileSession
   const path = await pickFile({ title: text.pickAction })
   if (!path || session !== fileSession) return null
-  if ((await stat(path)).size > MAX_BRIDGE_BYTES) throw new DaemonError('QUOTA_EXCEEDED', 'Action file exceeds 8 MiB')
-  const bytes = await readFile(path)
-  if (bytes.length > MAX_BRIDGE_BYTES || session !== fileSession) return null
+  const bytes = await readRegularFile(path, MAX_BRIDGE_BYTES, 'Action file exceeds 8 MiB')
+  if (session !== fileSession) return null
   return daemon.call('attest/action', { action: bytes.toString('base64url'), source: 'gui' })
 })
 /** A digest or file statement over a local file the person picks; only this path names a local file for one. */
@@ -1095,9 +1050,9 @@ handle('dmsg:show-main', 'approval', (_event, route: string) => {
 
 /** A bundle's JSON from a file. */
 async function readBundle(path: string): Promise<unknown> {
-  if ((await stat(path)).size > MAX_BRIDGE_BYTES) throw new DaemonError('QUOTA_EXCEEDED', 'Attestation bundle exceeds 8 MiB')
+  const raw = await readRegularText(path, MAX_BRIDGE_BYTES, 'Attestation bundle exceeds 8 MiB')
   try {
-    return JSON.parse(await readFile(path, 'utf8'))
+    return JSON.parse(raw)
   } catch {
     throw new DaemonError('INVALID_INPUT', 'Not an attestation bundle')
   }
@@ -1767,7 +1722,7 @@ function updateMenu() {
 daemon.on('event', (event: DaemonEvent) => {
   if (event.type === 'session/changed') { fileSession++; closeBackup() }
   if (event.type === 'session/changed' || event.type === 'resync') cancelImport()
-  if (event.type === 'session/changed') { cancelAllPreviews(); dropSystemCopies(); void updates.sessionChanged() }
+  if (event.type === 'session/changed') { cancelAllPreviews(); void updates.sessionChanged() }
   broadcast('dmsg:event', event)
   // Sync projects its own notifications, and the daemon announces those.
   if (['notifications/changed', 'session/changed', 'resync'].includes(event.type)) {
@@ -1896,9 +1851,10 @@ app.whenReady().then(async () => {
     if (process.platform === 'win32') tray.on('click', () => showMain())
     updateTray('connecting')
   }
+  const connecting = daemon.connect()
   // Opened at login, the app starts in the tray.
   if (!process.argv.includes('--hidden') && !app.getLoginItemSettings().wasOpenedAtLogin) showMain(noticeActivation ? '/reminders' : undefined)
-  await daemon.connect()
+  await connecting
   const link = pendingLink ?? process.argv.find((a) => a.startsWith('dmsg://'))
   if (link) void openLink(link)
 })

@@ -18,7 +18,7 @@
   import TabBar from '../components/page/TabBar.svelte'
   import { buttonClass, iconButtonClass } from '../components/ui'
   import { toast } from '../components/toast.svelte'
-  import { call, bridge, code, single, when, units } from '../rpc'
+  import { call, bridge, code, single, singleMode, when, units } from '../rpc'
   import { t, stateLabel } from '../i18n/index.svelte'
   import AgentAccess from './agents/AgentAccess.svelte'
   import Create from './wallet/Create.svelte'
@@ -206,7 +206,7 @@
         tasks = []
         queueKey = balanceAttemptKey = ''
         queueRevision++
-        loadList = single(readList)
+        loadList = singleMode(readList)
         loadPrincipal = single(readPrincipal)
         loadDeposits = single(readDeposits)
         busy = false
@@ -300,7 +300,7 @@
       if (active && run === listEpoch) depositError = errorText(e)
     }
   }
-  let loadList = single(readList),
+  let loadList = singleMode(readList),
     loadPrincipal = single(readPrincipal),
     loadDeposits = single(readDeposits)
 
@@ -346,7 +346,7 @@
       transferOpen = false
       receive = null
       access = false
-      readCore = single(async (mode: Mode = 'swr') => {
+      readCore = singleMode(async (mode: Mode = 'swr') => {
         if (!fresh(run)) return
         try {
           const shown = await display<Wallet>('wallet/show', { wallet: id }, mode)

@@ -21,7 +21,7 @@
   import { buttonClass } from '../components/ui'
   import MailAutomation from './email/MailAutomation.svelte'
   import { t } from '../i18n/index.svelte'
-  import { call, errorText, single } from '../rpc'
+  import { call, errorText, singleMode } from '../rpc'
 
   let { status }: { status: any; go?: (path: string) => void } = $props()
 
@@ -118,7 +118,7 @@
     return `${word}-${suffix}`
   }
 
-  const refreshSettings = single(async (mode: Mode = 'swr') => {
+  const refreshSettings = singleMode(async (mode: Mode = 'swr') => {
     if (!unlocked) return
     error = ''
     try {

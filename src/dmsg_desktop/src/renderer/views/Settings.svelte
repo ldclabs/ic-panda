@@ -22,7 +22,7 @@
   import { buttonClass, cn } from '../components/ui'
   import { appearance, appearanceLabel, setAppearance } from '../appearance.svelte'
   import { locale, sessionLabel, setLocale, t } from '../i18n/index.svelte'
-  import { bridge, call, code, errorText, single, when } from '../rpc'
+  import { bridge, call, code, errorText, singleMode, when } from '../rpc'
   import { settingsGroupsFor, type SettingsPage } from '../shell/nav'
   import LocalAccount from '../shell/LocalAccount.svelte'
   import { lock, unlock, unlocking } from '../shell/session'
@@ -106,7 +106,7 @@
   }
 
   function reader(key: string, method: string, visible: () => boolean, apply: (value: any) => void) {
-    return single(async (mode: Mode = 'swr') => {
+    return singleMode(async (mode: Mode = 'swr') => {
       if (!alive || !visible()) return
       const turn = generation
       try {

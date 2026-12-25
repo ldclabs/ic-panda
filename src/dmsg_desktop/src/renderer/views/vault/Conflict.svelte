@@ -164,7 +164,7 @@
                   <Icon name="edit" />{t('editMergedNotes')}
                 </button>
               {:else}
-                <textarea bind:value={notes} rows="5" class="text-body text-ink" data-testid="conflict-notes"></textarea>
+                <textarea bind:value={notes} rows="5" aria-label={t('editMergedNotes')} class="text-body text-ink" data-testid="conflict-notes"></textarea>
               {/if}
             {/if}
           </div>

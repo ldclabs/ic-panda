@@ -42,14 +42,46 @@ export function sharedImplementation(control: Control) {
   )
 }
 
-function walk(node: any, visit: (node: any) => void) {
+function walk(node: any, visit: (node: any, ancestors: any[]) => void, ancestors: any[] = []) {
   if (!node || typeof node !== 'object') return
-  visit(node)
+  visit(node, ancestors)
+  const next = node.type ? [...ancestors, node] : ancestors
   for (const [key, value] of Object.entries(node)) {
     if (key === 'loc') continue
-    if (Array.isArray(value)) value.forEach((child) => walk(child, visit))
-    else if (value && typeof value === 'object') walk(value, visit)
+    if (Array.isArray(value)) value.forEach((child) => walk(child, visit, next))
+    else if (value && typeof value === 'object') walk(value, visit, next)
   }
+}
+
+function staticAttr(node: any, name: string): string | null {
+  const attr = node.attributes?.find((a: any) => a.type === 'Attribute' && a.name === name)
+  if (!attr) return null
+  if (Array.isArray(attr.value) && attr.value.every((v: any) => v.type === 'Text')) {
+    return attr.value.map((v: any) => v.data).join('')
+  }
+  return ''
+}
+
+function hasAccessibleLabel(node: any, ancestors: any[], hasForLabel: boolean): boolean {
+  if (
+    ancestors.some(
+      (a) =>
+        (a.type === 'RegularElement' && a.name === 'label') ||
+        (a.type === 'Component' && a.name === 'Field')
+    )
+  )
+    return true
+  const attrs = node.attributes ?? []
+  if (
+    attrs.some(
+      (a: any) =>
+        a.type === 'SpreadAttribute' ||
+        (a.type === 'Attribute' && (a.name === 'aria-label' || a.name === 'aria-labelledby'))
+    )
+  )
+    return true
+  if (hasForLabel && attrs.some((a: any) => a.type === 'Attribute' && a.name === 'id')) return true
+  return false
 }
 
 /** Source occurrences, not rendered instances; comments and example strings do not count. */
@@ -62,25 +94,33 @@ export function inspectSvelte(source: string, file: string): Control[] {
       kind,
       review
     })
-  walk(parse(source, { modern: true }), (node) => {
+  const ast = parse(source, { modern: true })
+  let hasForLabel = false
+  walk(ast, (node) => {
+    if (
+      node.type === 'RegularElement' &&
+      node.name === 'label' &&
+      node.attributes?.some((a: any) => a.type === 'Attribute' && a.name === 'for')
+    ) {
+      hasForLabel = true
+    }
+  })
+  walk(ast, (node, ancestors) => {
     if (node.type === 'RegularElement' && elements.has(node.name)) {
       let kind = node.name
       if (kind === 'input') {
-        const attr = node.attributes.find(
-          (a: any) => a.type === 'Attribute' && a.name === 'type'
-        )
-        const type = !attr
-          ? 'text'
-          : Array.isArray(attr.value) &&
-              attr.value.every((v: any) => v.type === 'Text')
-            ? attr.value
-                .map((v: any) => v.data)
-                .join('')
-                .toLowerCase()
-            : 'dynamic'
+        const rawType = staticAttr(node, 'type')
+        const type = rawType === null ? 'text' : rawType ? rawType.toLowerCase() : 'dynamic'
         kind = `input:${type}`
-        add(node, kind, !textTypes.has(type))
-      } else add(node, kind, kind !== 'textarea')
+        const allowedType = textTypes.has(type)
+        const labelled = type === 'hidden' || hasAccessibleLabel(node, ancestors, hasForLabel)
+        add(node, !allowedType ? kind : labelled ? kind : `unlabelled:${kind}`, !allowedType || !labelled)
+      } else if (kind === 'textarea') {
+        const labelled = hasAccessibleLabel(node, ancestors, hasForLabel)
+        add(node, labelled ? kind : 'unlabelled:textarea', !labelled)
+      } else {
+        add(node, kind, true)
+      }
     }
     if (node.type !== 'CallExpression') return
     const callee = node.callee

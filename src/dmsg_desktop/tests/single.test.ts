@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { single } from '../src/shared/single.ts'
+import { single, singleMode } from '../src/shared/single.ts'
 
 test('calls while a run is under way ask for one more run, however many there are', async () => {
   const started: number[] = []
@@ -20,47 +20,40 @@ test('calls while a run is under way ask for one more run, however many there ar
   assert.equal(started.length, 3)
 })
 
-test('a failed run lets the next call start afresh', async () => {
-  let fail = true
+test('a failed run rejects its own callers without swallowing the error or blocking a queued run', async () => {
   let runs = 0
+  let rejectFirst!: (error: Error) => void
   const run = single(async () => {
-    runs++
-    if (fail) throw new Error('down')
+    if (++runs === 1) await new Promise<void>((_, reject) => { rejectFirst = reject })
   })
-  await assert.rejects(run(), /down/)
-  fail = false
-  await run()
+  const first = run()
+  const queued = run()
+  const queuedAgain = run()
+  rejectFirst(new Error('down'))
+  await assert.rejects(first, /down/)
+  await Promise.all([queued, queuedAgain])
   assert.equal(runs, 2)
 })
 
-test('a queued local reread retains its own mode', async () => {
+test('singleMode upgrades queued reads to the highest freshness priority and keeps explicit failures observable', async () => {
   const modes: string[] = []
-  let release!: () => void
-  const read = single(async (mode: 'swr' | 'local' = 'swr') => {
+  let settleFirst!: (error?: Error) => void
+  const read = singleMode(async (mode: 'local' | 'swr' | 'fresh') => {
     modes.push(mode)
-    if (modes.length === 1) await new Promise<void>((resolve) => { release = resolve })
+    if (modes.length === 1) {
+      await new Promise<void>((resolve, reject) => {
+        settleFirst = (error) => (error ? reject(error) : resolve())
+      })
+    }
   })
-  const first = read()
-  const event = read('local')
-  read('local')
-  release()
-  await Promise.all([first, event])
-  assert.deepEqual(modes, ['swr', 'local'])
-})
-
-test('a failed refresh still drains the latest queued read', async () => {
-  const seen: string[] = []
-  let rejectFirst!: (error: Error) => void
-  const read = single(async (mode: string) => {
-    seen.push(mode)
-    if (seen.length === 1) await new Promise<void>((_, reject) => { rejectFirst = reject })
-  })
-  const first = read('swr')
-  const second = read('fresh')
-  const last = read('local')
-  rejectFirst(new Error('offline'))
-  await Promise.all([first, second, last])
-  assert.deepEqual(seen, ['swr', 'local'])
+  const first = read('fresh')
+  const event1 = read('local')
+  const explicit = read('fresh')
+  const event2 = read('swr')
+  settleFirst(new Error('offline'))
+  await assert.rejects(first, /offline/)
+  await Promise.all([event1, explicit, event2])
+  assert.deepEqual(modes, ['fresh', 'fresh'])
 })
 
 test('a synchronous error releases the shared refresh', async () => {

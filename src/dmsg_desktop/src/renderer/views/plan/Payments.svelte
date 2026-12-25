@@ -13,7 +13,7 @@
   import { toast } from '../../components/toast.svelte'
   import { buttonClass } from '../../components/ui'
   import { t, type Label } from '../../i18n/index.svelte'
-  import { ago, bridge, call, code, errorText, onChange, single, storageSize, units, when } from '../../rpc'
+  import { ago, bridge, call, code, errorText, onChange, single, singleMode, storageSize, units, when } from '../../rpc'
   import Operations from '../Operations.svelte'
   import { reviewApproval } from './approval'
   import { deadlineOf, quoteDeadline, quoteExpired, moving, orderActions, orderState, refundOutcome, skuOf, stripeRenewal, stripeRenewalTime, type OrderAction } from './plan'
@@ -132,7 +132,7 @@
     })
     if (alive) payerReading = false
   })
-  const readCatalog = single((mode: Mode = 'swr') => part('catalog', async () => {
+  const readCatalog = singleMode((mode: Mode = 'swr') => part('catalog', async () => {
     if (!alive) return
     const next = await display('plan/catalog', {}, mode)
     if (alive) catalog = next

@@ -20,7 +20,7 @@
   import { toast } from '../../components/toast.svelte'
   import { buttonClass } from '../../components/ui'
   import { locale, t } from '../../i18n/index.svelte'
-  import { ago, call, errorText, onChange, single, units, when } from '../../rpc'
+  import { ago, call, errorText, onChange, single, singleMode, units, when } from '../../rpc'
   import { startLogin } from '../../shell/login.svelte'
   import { acceptLink, callerLabels, canonicalName, covers, ledgerBlock, mergeNameOperations, nameActionLabels, nameProblem, namePrice, nameState, nameStateLabels, PRICE_TIERS, tokenOf } from './plan'
 
@@ -102,7 +102,7 @@
     updateOperations(cached, 'local')
     void refreshOperations()
   }))
-  const readMine = single((mode: Mode = 'swr') => part('mine', async () => {
+  const readMine = singleMode((mode: Mode = 'swr') => part('mine', async () => {
     if (!alive) return
     const next = await display('handle/mine', {}, mode)
     if (alive) mine = next

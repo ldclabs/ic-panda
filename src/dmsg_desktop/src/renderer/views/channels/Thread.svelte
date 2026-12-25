@@ -762,6 +762,7 @@
         bind:this={input}
         bind:value={() => composerText, (text) => { if (editing) editing.text = text; else draft = text }}
         rows="1"
+        aria-label={t('messageTo', { name: channel.name })}
         class="max-h-40 min-h-8 flex-1 resize-none border-0 bg-transparent px-1 py-1.5 text-body shadow-none [field-sizing:content] focus-visible:shadow-none"
         placeholder={t('messageTo', { name: channel.name })}
         onkeydown={onKey}

@@ -98,7 +98,7 @@
   {:else}
     <div class="grid gap-2">
       <p class="text-callout text-ink-2">{t(inChannel ? 'transferSent' : 'handPacket')}</p>
-      <textarea readonly class="min-h-24 font-mono text-code" data-testid="channel-handed">{JSON.stringify(packet)}</textarea>
+      <textarea readonly aria-label={t('transferPacket')} class="min-h-24 font-mono text-code" data-testid="channel-handed">{JSON.stringify(packet)}</textarea>
       {#if !inChannel}<p class="text-callout text-muted">{t('transferNext')}</p>{/if}
     </div>
   {/if}

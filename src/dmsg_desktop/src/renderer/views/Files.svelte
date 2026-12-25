@@ -24,7 +24,7 @@
   import { iconButtonClass, buttonClass, cn, menuContentClass, menuItemClass } from '../components/ui'
   import { arrive, land } from '../components/motion'
   import { locale, t } from '../i18n/index.svelte'
-  import { bridge, call, closed, code, errorText, onChange, planAction, single, size, storageSize } from '../rpc'
+  import { bridge, call, closed, code, errorText, onChange, planAction, single, singleMode, size, storageSize } from '../rpc'
   import { passwordShort } from '../password'
   import { remember, remembered, rememberedPlain, rememberPlain } from '../view-memory'
   import { added, backups, downloads, scopeJobs, dismiss, failed, forget, jobs, picked, progress, type Job } from './files/adding.svelte'
@@ -357,7 +357,7 @@
   }
 
   /** Cloud accounting is ancillary; an offline relay must not hold up local navigation. */
-  const refreshCloudUsage = single(async (mode: Mode = 'swr') => {
+  const refreshCloudUsage = singleMode(async (mode: Mode = 'swr') => {
     const account = status?.account
     const current = () => alive && unlocked && status?.account === account && scope === 'cloud'
     if (!current()) return

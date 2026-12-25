@@ -17,7 +17,7 @@
   import { toast } from '../../components/toast.svelte'
   import { buttonClass, cn } from '../../components/ui'
   import { locale, t } from '../../i18n/index.svelte'
-  import { bridge, call, code, errorText, onChange, single, storageSize, units, when } from '../../rpc'
+  import { bridge, call, code, errorText, onChange, single, singleMode, storageSize, units, when } from '../../rpc'
   import { startLogin } from '../../shell/login.svelte'
   import Promotions from './Promotions.svelte'
   import Checkout from './Checkout.svelte'
@@ -115,19 +115,19 @@
 
   // Each part coalesces its own reads. A slow usage request never queues
   // a later entitlement refresh behind it.
-  const readPlan = single((mode: Mode = 'swr') => part('plan', async () => {
+  const readPlan = singleMode((mode: Mode = 'swr') => part('plan', async () => {
     if (!alive) return
     const refresh = refreshPlan || (mode !== 'local' && !daemonBlocked() && Date.now() - paidAt < 15 * 60_000)
     refreshPlan = false
     const next = refresh ? await call('plan/status', { refresh: true }) : await display('plan/status', { refresh: false }, mode)
     if (alive) plan = next
   }))
-  const readCatalog = single((mode: Mode = 'swr') => part('catalog', async () => {
+  const readCatalog = singleMode((mode: Mode = 'swr') => part('catalog', async () => {
     if (!alive) return
     const next = await display('plan/catalog', {}, mode)
     if (alive) catalog = next
   }))
-  const readCloud = single((mode: Mode = 'swr') => part('cloud', async () => {
+  const readCloud = singleMode((mode: Mode = 'swr') => part('cloud', async () => {
     if (!alive) return
     const next = await display('files/cloud_usage', {}, mode)
     if (alive) cloud = next

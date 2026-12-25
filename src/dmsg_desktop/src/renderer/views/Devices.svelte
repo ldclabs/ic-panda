@@ -14,7 +14,7 @@
   import Section from '../components/page/Section.svelte'
   import { buttonClass, cn } from '../components/ui'
   import { t } from '../i18n/index.svelte'
-  import { ago, bridge, call, errorText, onChange, single, when } from '../rpc'
+  import { ago, bridge, call, errorText, onChange, singleMode, when } from '../rpc'
   import DeviceTransfer from './DeviceTransfer.svelte'
   import DeviceAuthorization from './DeviceAuthorization.svelte'
   import Succession from './Succession.svelte'
@@ -42,7 +42,7 @@
   const changed = $derived(!!target && !sameSelection(chosen, grantable(target.capabilities)))
   const canSubmit = $derived(editable && changed && !busy)
 
-  const reload = single(async (mode: Mode = 'swr') => {
+  const reload = singleMode(async (mode: Mode = 'swr') => {
     if (!alive) return
     try {
       const next = await display('account/show', {}, mode)

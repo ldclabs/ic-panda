@@ -20,7 +20,7 @@
   import { toast } from '../components/toast.svelte'
   import { buttonClass } from '../components/ui'
   import { t } from '../i18n/index.svelte'
-  import { bridge, call, code, errorText, single } from '../rpc'
+  import { bridge, call, code, errorText, single, singleMode } from '../rpc'
 
   /** The same certified PrincipalDocument used by JSON and human readers. */
   let { status }: { status: any } = $props()
@@ -119,7 +119,7 @@
     void avatarOf(document)
   }
 
-  const loadDocument = single(async (mode: Mode = 'swr') => {
+  const loadDocument = singleMode(async (mode: Mode = 'swr') => {
     if (!alive) return
     try {
       const document = await display('profile/show', {}, publishedReadPending ? 'fresh' : mode)

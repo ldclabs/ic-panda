@@ -28,7 +28,7 @@
   import { toast } from '../components/toast.svelte'
   import { buttonClass, cn, iconButtonClass, menuItemClass, modalOpen } from '../components/ui'
   import { locale, t, type Label } from '../i18n/index.svelte'
-  import { ago, bridge, call, CallError, code, errorText, onChange, single, when } from '../rpc'
+  import { ago, bridge, call, CallError, code, errorText, onChange, single, singleMode, when } from '../rpc'
   import { remember, remembered } from '../view-memory'
   import { nameOf } from './channels/names.svelte'
   import { display, watchDisplays, type Mode } from '../display.svelte'
@@ -417,7 +417,7 @@
     } catch { /* The local message list remains available. */ }
   })
 
-  const refreshSettings = single(async (mode: Mode = 'swr') => {
+  const refreshSettings = singleMode(async (mode: Mode = 'swr') => {
     try {
       const next = await display('email/settings_get', {}, mode)
       if (alive && unlocked) settings = next
@@ -608,7 +608,7 @@
       // Offline, a row still names its dMsg sender or the recipients of a sent copy. An
       // external message may ask for replies elsewhere, which only its header tells.
       const known = entry.source === 'sent' ? entry.to : entry.sender_account ? [entry.sender_account] : []
-      if (known?.length && ['UNAVAILABLE', 'OFFLINE'].includes(code(e))) replyMessage({ summary: entry, reply_to: known })
+      if (known?.length && ['UNAVAILABLE', 'NETWORK_UNAVAILABLE', 'DAEMON_DISCONNECTED'].includes(code(e))) replyMessage({ summary: entry, reply_to: known })
       else toast(() => errorText(e))
     }
   }

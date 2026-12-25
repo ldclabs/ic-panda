@@ -166,8 +166,10 @@
   let pqState = $state<{ key: string; value: ChannelPqStatus } | null>(null)
   const currentPq = $derived(pqState?.key === pqKey ? pqState.value : null)
   let pqCheckedAt = 0
-  const refreshPq = single(async (id: string, key: string) => {
-    if (!alive || key !== pqKey) return
+  const refreshPq = single(async () => {
+    const id = pqChannelId
+    const key = pqKey
+    if (!alive || !id || !key) return
     pqCheckedAt = Date.now()
     try {
       const value = await call<ChannelPqStatus>('channel/pq_status', { id })
@@ -178,7 +180,7 @@
   })
   $effect(() => {
     pqState = null
-    if (pqChannelId) void refreshPq(pqChannelId, pqKey)
+    if (pqChannelId && pqKey) void refreshPq()
   })
   const trimmedListQuery = $derived(query.trim())
   const activeChannelHits = $derived(listSearchHits && listSearchHits.key === trimmedListQuery ? listSearchHits.map : null)
@@ -353,10 +355,11 @@
       void call('channel/catch_up', { id: entry.id }).catch(() => {})
   }
 
-  const refreshChannel = single(async (id: string | null = selected) => {
-    if (!alive || !unlocked || !id || selected !== id || document.visibilityState !== 'visible' || daemonBlocked()) return
+  const refreshChannel = single(async () => {
+    const id = selected
+    if (!alive || !unlocked || !id || document.visibilityState !== 'visible' || daemonBlocked()) return
     // Device enrollment and root policy can change without a channel control entry.
-    if (id === pqChannelId && Date.now() - pqCheckedAt >= 30_000) void refreshPq(id, pqKey)
+    if (id === pqChannelId && Date.now() - pqCheckedAt >= 30_000) void refreshPq()
     let failure = ''
     try { await call('channel/sync', { id, recent: true }) }
     catch (e) { failure = closed(e, status) ? 'LOCKED' : errorText(e) }
@@ -418,7 +421,7 @@
         drafts[id] ??= next.draft ?? ''
         marked = 0
         void loadReceipts(id)
-        if (next.ledger?.members?.[me ?? '']) void refreshChannel(id)
+        if (next.ledger?.members?.[me ?? '']) void refreshChannel()
       }
       messages = win.items
       more = win.has_before
@@ -464,7 +467,7 @@
       void loadReceipts(id)
       // Show local history immediately, then catch up this channel without
       // waiting for its place in the background pass.
-      if (next.ledger?.members?.[me ?? '']) void refreshChannel(id)
+      if (next.ledger?.members?.[me ?? '']) void refreshChannel()
     } else if (reading) {
       // Around a search result: what is shown may change, what came later waits.
       const changed = new Map(list.map((m: any) => [m.seq, m]))

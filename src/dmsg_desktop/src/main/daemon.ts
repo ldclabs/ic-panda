@@ -67,7 +67,7 @@ export interface DaemonOptions {
   /** Test only: a daemon URL and credential instead of `dmsg app-token`. */
   fixed?: { url: string; token: string }
   /** Bounded test timings; production reads and writes use separate budgets. */
-  timing?: { read?: number; write?: number; recovery?: number }
+  timing?: { read?: number; write?: number; recovery?: number; pingInterval?: number; pingTimeout?: number }
 }
 
 export class Daemon extends EventEmitter {
@@ -80,6 +80,8 @@ export class Daemon extends EventEmitter {
   private next = 0
   private delay = 1000
   private inFlight = new Map<string, Promise<unknown>>()
+  private pingTimer?: NodeJS.Timeout
+  private pongTimer?: NodeJS.Timeout
   readonly recovery: ReadRecovery
 
   get connected() { return this.connection.kind === 'ready' }
@@ -165,13 +167,18 @@ export class Daemon extends EventEmitter {
       })
       if (!this.owns(attempt)) { socket.terminate(); return }
       this.connection = { kind: 'initializing', attempt }
-      socket.on('message', (data) => this.receive(String(data)))
+      socket.on('message', (data) => {
+        this.clearPong()
+        this.receive(String(data))
+      })
+      socket.on('pong', () => this.clearPong())
       socket.on('close', () => { if (this.socket === socket) this.lost('connection closed') })
       socket.on('error', (error) => { if (this.socket === socket) this.lost(error.message) })
       // No business call can use this socket before initialization finishes.
       await this.requestOnce('app/initialize', { activity: 'reported' })
       if (!this.owns(attempt)) return
       this.connection = { kind: 'ready', socket }
+      this.startHeartbeat(socket)
       this.lastError = undefined
       this.delay = 1000
       // Windows hear of the connection once their reads no longer count as a person's activity.
@@ -182,8 +189,41 @@ export class Daemon extends EventEmitter {
     }
   }
 
+  private clearPong() {
+    if (this.pongTimer) {
+      clearTimeout(this.pongTimer)
+      this.pongTimer = undefined
+    }
+  }
+
+  private startHeartbeat(socket: WebSocket) {
+    const interval = this.options.timing?.pingInterval ?? 15_000
+    const timeout = this.options.timing?.pingTimeout ?? 5_000
+    this.pingTimer = setInterval(() => {
+      if (this.connection.kind !== 'ready' || this.connection.socket !== socket) return
+      if (!this.pongTimer) {
+        this.pongTimer = setTimeout(() => {
+          this.pongTimer = undefined
+          if (this.socket === socket) this.lost('daemon heartbeat timed out')
+        }, timeout)
+        this.pongTimer.unref?.()
+      }
+      try {
+        socket.ping()
+      } catch (error) {
+        if (this.socket === socket) this.lost(reasonOf(error))
+      }
+    }, interval)
+    this.pingTimer.unref?.()
+  }
+
   /** Release the current attempt/socket before another one can take its place. */
   private stopConnection() {
+    if (this.pingTimer) {
+      clearInterval(this.pingTimer)
+      this.pingTimer = undefined
+    }
+    this.clearPong()
     const state = this.connection
     this.connection = { kind: 'stopped' }
     this.endpoint = null

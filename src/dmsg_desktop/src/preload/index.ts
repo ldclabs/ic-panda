@@ -75,7 +75,6 @@ const api: DesktopBridge = {
   pickVcard: () => unwrap(ipcRenderer.invoke('dmsg:contacts-pick-vcard')),
   filesExport: (id, version, name) => unwrap(ipcRenderer.invoke('dmsg:files-export', id, version, name)),
   filesExportMany: (items) => unwrap(ipcRenderer.invoke('dmsg:files-export-many', items)),
-  filesDrag: (id, name) => unwrap(ipcRenderer.invoke('dmsg:files-drag', id, name)),
   closeApproval: () => unwrap(ipcRenderer.invoke('dmsg:close-approval')),
   filesPreferences: (changes) => unwrap(ipcRenderer.invoke('dmsg:files-preferences', changes)),
   filesOpen: (id, version) => unwrap(ipcRenderer.invoke('dmsg:files-open', id, version)),

@@ -6,7 +6,7 @@
   import { modalOpen } from '../components/ui'
   import { arrive } from '../components/motion'
   import { MessageDeliveries, type Delivery } from '../message-delivery'
-  import { call, onChange, single } from '../rpc'
+  import { call, onChange, single, singleMode } from '../rpc'
   import { watchDisplays, type Mode, type Snapshot } from '../display.svelte'
   import { lastRoute, noteRoute, visitRoute } from '../view-memory'
   import { namesChanged } from '../views/channels/names.svelte'
@@ -242,7 +242,7 @@
       if (Array.isArray(deposits)) hasDeposits = deposits.length > 0
       else checkDeposits = true
     })
-    const readWallets = single(async (mode: Mode = 'swr') => {
+    const readWallets = singleMode(async (mode: Mode = 'swr') => {
       if (session !== walletSession) return
       const snapshot = await call<Snapshot<unknown[]> | unknown[]>('wallet/list', { mode }).catch(() => null)
       if (session !== walletSession) return

@@ -21,7 +21,7 @@
   import Section from '../components/page/Section.svelte'
   import { buttonClass } from '../components/ui'
   import { t } from '../i18n/index.svelte'
-  import { bridge, call, code, errorText, onChange, single, when } from '../rpc'
+  import { bridge, call, code, errorText, onChange, singleMode, when } from '../rpc'
   import { startLogin } from '../shell/login.svelte'
 
   let { status }: { status: any } = $props()
@@ -73,7 +73,7 @@
     !!pq?.all_vault_devices_pq && !!pq?.root_suite && pq.root_suite !== 'dmsg-root-v4' && !security?.recovery_updating
   )
 
-  const reload = single(async (mode: Mode = 'swr') => {
+  const reload = singleMode(async (mode: Mode = 'swr') => {
     if (!alive) return
     try {
       const next: any = await display('account/security', {}, mode)

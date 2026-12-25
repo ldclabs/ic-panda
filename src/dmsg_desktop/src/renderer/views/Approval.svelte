@@ -29,6 +29,7 @@
   import Collapsible from '../components/Collapsible.svelte'
   import Icon from '../components/Icon.svelte'
   import Select from '../components/Select.svelte'
+  import TextField from '../components/TextField.svelte'
   import { buttonClass, cn } from '../components/ui'
   import { idChunks } from '../components/id-chunks'
   import { callerLabels, cashTotal, nameActionLabels, skuOf } from './plan/plan'
@@ -999,7 +1000,7 @@
             {#if d.content?.method === 'Cash'}
               <Select bind:value={selection} testid="quote-asset" placeholder={t('choose')} options={assets.map((a) => ({ value: a.ledger, label: a.asset }))} />
             {:else}
-              <input placeholder={t('neuronHint')} bind:value={selection} />
+              <TextField label={t('neuronHint')} hideLabel class="flex-1" placeholder={t('neuronHint')} bind:value={selection} />
             {/if}
             <button class={buttonClass()} disabled={busy || !selection.trim()} onclick={quote}>{t('quote')}</button>
           </div>

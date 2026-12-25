@@ -32,20 +32,21 @@ test('views have no remaining browser-default controls or dialogs', () => {
   )
 })
 
-test('control inventory distinguishes actual markup from comments and themed text fields', () => {
+test('control inventory distinguishes actual markup from comments, themed text fields and unlabelled inputs', () => {
   const controls = inspectSvelte(
     `
     <script>const example = '<select><option>example</option></select>'</script>
     <!-- <input type="checkbox" /> -->
-    <input /><textarea></textarea><input type="number" />
+    <label>Name <input /></label><textarea aria-label="Note"></textarea><input type="number" aria-label="Count" />
+    <input placeholder="unlabelled" /><textarea placeholder="bare"></textarea>
     <select><option>actual</option></select><input type="checkbox" />
-    <input type={kind} /><button onclick={() => window.confirm('sure')}>Go</button>
+    <input type={kind} aria-label="Dynamic" /><button onclick={() => window.confirm('sure')}>Go</button>
   `,
     'fixture.svelte'
   )
   assert.deepEqual(
     controls.filter((c) => c.review).map((c) => c.kind),
-    ['select', 'input:checkbox', 'input:dynamic', 'dialog:confirm']
+    ['unlabelled:input:text', 'unlabelled:textarea', 'select', 'input:checkbox', 'input:dynamic', 'dialog:confirm']
   )
   assert.equal(controls.filter((c) => !c.review).length, 3)
 })
