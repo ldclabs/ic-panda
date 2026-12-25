@@ -242,7 +242,15 @@ struct PairApprovalView: View {
 }
 
 enum QRCode {
+    private static let context = CIContext()
+    private static let cacheLock = NSLock()
+    private nonisolated(unsafe) static var cached: (text: String, image: UIImage)?
+
     static func image(_ text: String) -> UIImage? {
+        guard !text.isEmpty else { return nil }
+        if let hit = cacheLock.withLock({ cached?.text == text ? cached?.image : nil }) {
+            return hit
+        }
         let filter = CIFilter.qrCodeGenerator()
         filter.message = Data(text.utf8)
         filter.correctionLevel = "M"
@@ -252,8 +260,10 @@ enum QRCode {
             code = filter.outputImage
         }
         guard let output = code?.transformed(by: CGAffineTransform(scaleX: 5, y: 5)),
-              let image = CIContext().createCGImage(output, from: output.extent) else { return nil }
-        return UIImage(cgImage: image)
+              let cgImage = context.createCGImage(output, from: output.extent) else { return nil }
+        let rendered = UIImage(cgImage: cgImage)
+        cacheLock.withLock { cached = (text, rendered) }
+        return rendered
     }
 }
 

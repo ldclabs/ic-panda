@@ -20,34 +20,21 @@ struct VaultLargeTypeView: View {
     @State private var reload = 0
     @State private var copiedAt: Date?
 
+    private var needsLiveCountdown: Bool {
+        target.field.kind == "otp" && !target.historical && value?.expires != nil
+    }
+
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { timeline in
-            let text = model.concealed ? nil : value?.value(at: timeline.date)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    Text(target.item.title).font(.subheadline).foregroundStyle(.secondary)
-                    if let text {
-                        Text(verbatim: text).font(.system(size: fontSize, weight: .medium, design: .monospaced))
-                            .lineSpacing(8).fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .environment(\.layoutDirection, vaultFieldIsLTR(target.field, value: text) ? .leftToRight : direction)
-                            .accessibilityIdentifier("vault.large.value")
-                        if let remaining = value?.remaining(at: timeline.date), let expires = value?.expires {
-                            VaultCodeCountdown(remaining: remaining, expires: expires)
-                        }
-                    } else if let failure {
-                        NoticeBar(text: failure)
-                        Button("Retry") { reload &+= 1 }.accessibilityIdentifier("vault.large.retry")
-                    } else if value != nil { Text("Expired").foregroundStyle(.secondary) }
-                    else { ProgressView().accessibilityIdentifier("vault.large.loading") }
-                }.frame(maxWidth: .infinity, alignment: .leading).padding(24)
-            }.accessibilityIdentifier("vault.large.scroll").toolbar {
-                ToolbarItem(placement: .bottomBar) {
-                    Button(copiedAt == nil ? "Copy" : "Copied") { copy() }
-                        .disabled(text == nil).accessibilityIdentifier("vault.large.copy")
+        Group {
+            if needsLiveCountdown {
+                TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                    contentView(at: timeline.date)
                 }
+            } else {
+                contentView(at: .now)
             }
-        }.privateScreen(.plain).navigationTitle(vaultFieldTitle(target.field)).navigationBarTitleDisplayMode(.inline)
+        }
+        .privateScreen(.plain).navigationTitle(vaultFieldTitle(target.field)).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.accessibilityIdentifier("vault.large.done") } }
             .presentationDetents([.large]).presentationDragIndicator(.visible)
             .task(id: "\(model.epoch):\(model.concealed):\(reload)") { await load() }
@@ -59,6 +46,34 @@ struct VaultLargeTypeView: View {
             .onChange(of: model.concealed) { _, concealed in if concealed { value = nil; dismiss() } }
             .onChange(of: model.epoch) { _, _ in value = nil; dismiss() }
             .onDisappear { value = nil }
+    }
+
+    private func contentView(at date: Date) -> some View {
+        let text = model.concealed ? nil : value?.value(at: date)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                Text(target.item.title).font(.subheadline).foregroundStyle(.secondary)
+                if let text {
+                    Text(verbatim: text).font(.system(size: fontSize, weight: .medium, design: .monospaced))
+                        .lineSpacing(8).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .environment(\.layoutDirection, vaultFieldIsLTR(target.field, value: text) ? .leftToRight : direction)
+                        .accessibilityIdentifier("vault.large.value")
+                    if let remaining = value?.remaining(at: date), let expires = value?.expires {
+                        VaultCodeCountdown(remaining: remaining, expires: expires)
+                    }
+                } else if let failure {
+                    NoticeBar(text: failure)
+                    Button("Retry") { reload &+= 1 }.accessibilityIdentifier("vault.large.retry")
+                } else if value != nil { Text("Expired").foregroundStyle(.secondary) }
+                else { ProgressView().accessibilityIdentifier("vault.large.loading") }
+            }.frame(maxWidth: .infinity, alignment: .leading).padding(24)
+        }.accessibilityIdentifier("vault.large.scroll").toolbar {
+            ToolbarItem(placement: .bottomBar) {
+                Button(copiedAt == nil ? "Copy" : "Copied") { copy() }
+                    .disabled(text == nil).accessibilityIdentifier("vault.large.copy")
+            }
+        }
     }
 
     private func load() async {

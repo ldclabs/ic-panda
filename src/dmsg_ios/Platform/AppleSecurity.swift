@@ -83,15 +83,14 @@ enum SeHybridCodec {
 final class AppleSecurity: Platform, @unchecked Sendable {
     private final class HybridProbe: @unchecked Sendable {
         private let lock = NSLock()
-        private var verified = false
+        private var checked: Bool?
         func isSupported() -> Bool {
             guard SecureEnclave.isAvailable else { return false }
             if #available(iOS 26.0, *) {
-                if lock.withLock({ verified }) { return true }
-                if (try? SecureEnclave.MLKEM768.PrivateKey.generate()) != nil {
-                    lock.withLock { verified = true }
-                    return true
-                }
+                if let cached = lock.withLock({ checked }) { return cached }
+                let supported = (try? SecureEnclave.MLKEM768.PrivateKey.generate()) != nil
+                lock.withLock { checked = supported }
+                return supported
             }
             return false
         }

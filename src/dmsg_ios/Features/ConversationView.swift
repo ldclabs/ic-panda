@@ -79,15 +79,16 @@ struct ConversationView: View {
         var signature = 0
     }
     @State private var timeline = TimelineCache()
+    @State private var messagesGeneration: UInt64 = 0
     private static let timelinePadding: CGFloat = 16
     struct MessageEdit: Identifiable { let message: MessageItem; var id: String { message.id } }
 
-    /// Whole rows go into the hash: a later edit or a body that opens after its key
-    /// arrives keeps the same ID and digest, which only name the signed command.
+    /// Lightweight revision key over `messagesGeneration` instead of hashing
+    /// every `MessageItem` string on each SwiftUI `body` evaluation.
     private var timelineSignature: Int {
         var hasher = Hasher()
         hasher.combine(channel.id)
-        hasher.combine(messages)
+        hasher.combine(messagesGeneration)
         hasher.combine(model.messageSending.revision)
         hasher.combine(model.blockedAccounts)
         hasher.combine(model.session?.account)
@@ -117,6 +118,11 @@ struct ConversationView: View {
         if timeline.signature != sig {
             timeline = computeTimeline(signature: sig)
         }
+    }
+
+    private func setMessages(_ next: [MessageItem], animated: Bool = false) {
+        messagesGeneration &+= 1
+        if animated { withAnimation(Motion.move) { messages = next } } else { messages = next }
     }
 
     /// Actions run side by side; leaving the conversation cancels all of them.
@@ -538,7 +544,7 @@ struct ConversationView: View {
             let window = try await engine.messagesAround(channel: channel.id, seq: sequence, before: 30, after: 30)
             guard epoch == model.epoch, messageRequest == request, !Task.isCancelled else { return }
             guard window.items.contains(where: { $0.sequence == sequence }) else { return }
-            messages = window.items
+            setMessages(window.items)
             hasEarlier = window.hasBefore
             nextBefore = window.nextBefore
             hasAfter = window.hasAfter
@@ -561,7 +567,7 @@ struct ConversationView: View {
         messageRequest = nil
         highlightedSequence = nil; highlightSpans = []; scrolledAnchor = nil
         if wasAnchored {
-            messages = []; messagesKnown = false; loadFailed = false
+            setMessages([]); messagesKnown = false; loadFailed = false
             oldestLoaded = nil; nextBefore = nil; hasEarlier = false; preserveMessage = nil
             hasAfter = false; nextAfter = nil
             nearBottom = true
@@ -782,8 +788,9 @@ struct ConversationView: View {
         // A slow later request must not leave the whole conversation blank.
         let local = Task {
             while !Task.isCancelled {
-                await load()
                 do { try await Task.sleep(for: .seconds(1)) } catch { break }
+                guard !Task.isCancelled else { break }
+                await load()
             }
         }
         defer { local.cancel() }
@@ -872,7 +879,7 @@ struct ConversationView: View {
                 // a first page, earlier history and anchored windows show at once.
                 let arrived = !hasAfter && historyAnchor == nil && !reduceMotion && messages.last.map { last in
                     fresh.contains { $0.id == last.id } && (fresh.last?.sequence ?? 0) > last.sequence } == true
-                if arrived { withAnimation(Motion.move) { messages = fresh } } else { messages = fresh }
+                setMessages(fresh, animated: arrived)
             }
             if hasEarlier != moreBefore { hasEarlier = moreBefore }
             if nextBefore != cursorBefore { nextBefore = cursorBefore }
@@ -955,7 +962,7 @@ struct ConversationView: View {
             let page = try await engine.messagesAfter(channel: channel.id, after: after, limit: 100)
             guard epoch == model.epoch, messageRequest == request, !Task.isCancelled else { return }
             let merged = Dictionary((messages + page.items).map { ($0.sequence, $0) }, uniquingKeysWith: { _, next in next })
-            messages = merged.values.sorted { $0.sequence < $1.sequence }
+            setMessages(merged.values.sorted { $0.sequence < $1.sequence })
             hasAfter = page.hasMore
             nextAfter = page.nextBefore
             if !hasAfter { historyAnchor = nil }
@@ -980,7 +987,7 @@ struct ConversationView: View {
             guard epoch == model.epoch, messageRequest == request, !Task.isCancelled else { return }
             preserveMessage = first?.id
             let rows = Dictionary((page.items + messages).map { ($0.sequence, $0) }, uniquingKeysWith: { first, _ in first })
-            messages = rows.values.sorted { $0.sequence < $1.sequence }
+            setMessages(rows.values.sorted { $0.sequence < $1.sequence })
             oldestLoaded = messages.first?.sequence; hasEarlier = page.hasMore; nextBefore = page.nextBefore
         } catch { if epoch == model.epoch, messageRequest == request, !Task.isCancelled { model.report(error) } }
     }

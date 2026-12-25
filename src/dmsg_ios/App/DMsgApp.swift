@@ -69,7 +69,7 @@ struct DMsgApp: App {
                     guard model.cloudAccount, scenePhase != .background, model.unlocked else { return }
                     await model.watchContentSync()
                 }
-                .task(id: "autofill:\(scenePhase == .active):\(model.epoch):\(model.unlocked):\(model.concealed):\(model.contentRevision)") {
+                .task(id: "autofill:\(scenePhase == .active):\(model.epoch):\(model.unlocked):\(model.concealed):\(model.autoFillRevision)") {
                     guard scenePhase == .active, model.unlocked, !model.concealed else { return }
                     while !Task.isCancelled {
                         await model.refreshAutoFill().value

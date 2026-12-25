@@ -220,7 +220,7 @@ final class DeviceTransferModel {
             var moved: UInt64?
             while !Task.isCancelled, let self, let model, let engine = model.engine {
                 guard let next: Status = try? model.decode(engine.transferStatus()) else { return }
-                self.status = next
+                if self.status != next { self.status = next }
                 // Moving bytes keep the app from locking for idleness.
                 if let moved, moved != next.report.bytes { model.transferMoved() }
                 moved = next.report.bytes

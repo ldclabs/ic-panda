@@ -40,9 +40,10 @@ final class SessionModel {
     var vaultSearchMeta: [String: VaultSearchMeta] = [:]
     var channels: [ChannelItem] = []
     var blockedAccounts: Set<String> = []
-    var blockedAccountsEpoch: UInt64?
+    @ObservationIgnored var blockedAccountsEpoch: UInt64?
     var activeChannel: String?
     var contentRevision: UInt64 = 0
+    var autoFillRevision: UInt64 = 0
     var messageSearchRevision: UInt64 = 0
     var profileRevision: UInt64 = 0
     var contactsRevision: UInt64 = 0
@@ -73,11 +74,12 @@ final class SessionModel {
     var vaultCountsAreCurrent: Bool { vaultLoaded && vaultCountsQuery == vaultCountsKey }
     var vaultCountsQuery = ""
     var loadingVault = false
-    var vaultRequest: UUID?
+    @ObservationIgnored var vaultRequest: UUID?
     var vaultQuery = ""
     /// Navigation/layout may recreate a detail column; drafts belong to the
-    /// account session and are also persisted by the core.
-    var drafts: [String: String] = [:]
+    /// account session and are also persisted by the core. Per-channel slots
+    /// keep typing in one conversation from invalidating every other ChannelRow.
+    @ObservationIgnored let drafts = ChannelDraftStore()
     // Attachments and reply targets survive navigation within this unlocked workspace.
     var attachmentDrafts: [String: [LibraryFile]] = [:]
     var replyDrafts: [String: MessageItem] = [:]
@@ -92,8 +94,8 @@ final class SessionModel {
     let mailEditor = MailEditorStore()
     var emailRevision = 0
     var syncingEmail = false
-    var syncEmailAgain = false
-    var syncEmailEpoch: UInt64 = 0
+    @ObservationIgnored var syncEmailAgain = false
+    @ObservationIgnored var syncEmailEpoch: UInt64 = 0
     /// When waiting mail and messages may go again.
     @ObservationIgnored let mailDue = DueTimer()
     @ObservationIgnored let messagesDue = DueTimer()
@@ -103,7 +105,7 @@ final class SessionModel {
     let people = PeopleDirectory()
     let thumbnails = ThumbnailStore()
     // A paste can stay in the editor while the last text that fits is checkpointed.
-    var dirtyDrafts: [String: String] = [:]
+    @ObservationIgnored var dirtyDrafts: [String: String] = [:]
     private var pendingMessageDrafts: [MessageDraft] {
         dirtyDrafts.map { channel, text in
             MessageDraft(channel: channel, text: text, stamp: nil, attachments: [], replySequence: nil, replyDigest: nil)
@@ -139,7 +141,7 @@ final class SessionModel {
     var filesLoading = false
     var filesLoaded = false
     var filesFailed = false
-    var filesRequest: UUID?
+    @ObservationIgnored var filesRequest: UUID?
     var filesQuery = ""
     var filesRevision: UInt64 = 0
     var filesLocalOnly: LocalOnly?
@@ -170,7 +172,7 @@ final class SessionModel {
     /// Where the person is in each tab. Unlocking returns there; it stays in memory,
     /// so a restart or another account starts fresh.
     var route = WorkspaceRoute()
-    private var routeAccount: String?
+    @ObservationIgnored private var routeAccount: String?
     /// Accounts that dismissed the reminder about files without a cloud backup.
     var backupHintDismissed: Set<String> = []
     var nearbyDiscoveryAccounts: Set<String> = []
@@ -197,47 +199,47 @@ final class SessionModel {
     let appUpdates = AppUpdateModel()
     let webLogin = WebLogin()
     let passkeyLogin = PasskeyLogin()
-    private let privacyShield = PrivacyShield()
-    private var backgroundAt: ContinuousClock.Instant?
-    private var lastActivity = ContinuousClock.now
-    private var security: AppleSecurity?
+    @ObservationIgnored private let privacyShield = PrivacyShield()
+    @ObservationIgnored private var backgroundAt: ContinuousClock.Instant?
+    @ObservationIgnored private var lastActivity = ContinuousClock.now
+    @ObservationIgnored private var security: AppleSecurity?
     private(set) var opening = false
-    private var closing: Task<Void, Never>?
+    @ObservationIgnored private var closing: Task<Void, Never>?
     var authenticationGeneration: UInt64 = 0
-    private var lifecycleGeneration: UInt64 = 0
-    var pushRouteGeneration: UInt64 = 0
-    var resolvingPushRoute: (route: String, epoch: UInt64)?
-    private var backgroundFinish: (operation: OperationToken, task: UIBackgroundTaskIdentifier, timeout: Task<Void, Never>)?
-    var cursorReports: [String: Task<Void, Never>] = [:]
-    var pendingCursorChannels: Set<String> = []
-    var hintFollowups: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored private var lifecycleGeneration: UInt64 = 0
+    @ObservationIgnored var pushRouteGeneration: UInt64 = 0
+    @ObservationIgnored var resolvingPushRoute: (route: String, epoch: UInt64)?
+    @ObservationIgnored private var backgroundFinish: (operation: OperationToken, task: UIBackgroundTaskIdentifier, timeout: Task<Void, Never>)?
+    @ObservationIgnored var cursorReports: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored var pendingCursorChannels: Set<String> = []
+    @ObservationIgnored var hintFollowups: [String: Task<Void, Never>] = [:]
     var emailCounts: EmailCountsData?
-    var channelChecked: [String: ContinuousClock.Instant] = [:]
-    var channelReadAhead: [String: ContinuousClock.Instant] = [:]
+    @ObservationIgnored var channelChecked: [String: ContinuousClock.Instant] = [:]
+    @ObservationIgnored var channelReadAhead: [String: ContinuousClock.Instant] = [:]
     var isForeground: Bool { lifecycle == .active || lifecycle == .resuming }
-    var automaticUnlock = AutomaticUnlockPolicy()
+    @ObservationIgnored var automaticUnlock = AutomaticUnlockPolicy()
     private var busyOperation: (id: UUID, kind: SessionOperation)?
-    private var lastSessionSequence: UInt64 = 0
-    private var fixtureLoaded = false
+    @ObservationIgnored private var lastSessionSequence: UInt64 = 0
+    @ObservationIgnored private var fixtureLoaded = false
     /// Accounts that turned automatic sync off; every other account syncs.
     var manualSyncAccounts: Set<String> = []
     /// Accounts already told that they sync automatically.
     var syncIntroduced: Set<String> = []
-    var automaticPassRunning = false
-    var automaticOperation: OperationToken?
-    var unlockRetryDue = false
+    @ObservationIgnored var automaticPassRunning = false
+    @ObservationIgnored var automaticOperation: OperationToken?
+    @ObservationIgnored var unlockRetryDue = false
     /// The relay is telling this device what moved, so polling is only a backstop.
     var hintsConnected = false
     /// Counts hints per channel; an open conversation reads when its count moves.
     var channelHints: [String: UInt64] = [:]
     /// Moves on each letter hint; an open inbox reads when it does.
     var inboxHints: UInt64 = 0
-    var recoveryOperation: OperationToken?
-    var recoveryRequest: UUID?
-    var seenRecoveryDigests: [String: String] = [:]
-    var integrationReset: Task<Void, Never>?
-    var autoFillGeneration: UInt64 = 0
-    var autoFillTask: Task<Void, Never>?
+    @ObservationIgnored var recoveryOperation: OperationToken?
+    @ObservationIgnored var recoveryRequest: UUID?
+    @ObservationIgnored var seenRecoveryDigests: [String: String] = [:]
+    @ObservationIgnored var integrationReset: Task<Void, Never>?
+    @ObservationIgnored var autoFillGeneration: UInt64 = 0
+    @ObservationIgnored var autoFillTask: Task<Void, Never>?
     var autoFillIssue: String?
     var autoFillHeader: ExportHeader?
     #if DEBUG
@@ -701,7 +703,7 @@ final class SessionModel {
     private func resetWorkspaceContent() {
         for task in hintFollowups.values { task.cancel() }
         hintFollowups.removeAll()
-        drafts = [:]; dirtyDrafts = [:]
+        drafts.reset(); dirtyDrafts = [:]
         vault = []; vaultSearchMeta = [:]; blockedAccounts = []; vaultCounts = VaultCounts(); vaultLoaded = false; vaultFailed = false; vaultHasMore = false
         vaultQuery = ""; vaultCountsQuery = ""; vaultFilter = "all"; vaultTag = ""; vaultRequest = nil; loadingVault = false
         activeChannel = nil; channels = []; emailCounts = nil
@@ -974,6 +976,44 @@ struct AutomaticUnlockPolicy {
         guard pending, locked, fastUnlock, !busy else { return false }
         pending = false
         return true
+    }
+}
+
+/// Per-channel observable draft slots so typing in one conversation only
+/// notifies that channel's composer and row instead of every ChannelRow.
+@MainActor
+final class ChannelDraftStore {
+    @MainActor @Observable
+    final class Slot {
+        var text: String?
+        init(_ text: String? = nil) { self.text = text }
+    }
+
+    private var slots: [String: Slot] = [:]
+
+    var isEmpty: Bool {
+        !slots.values.contains { $0.text != nil }
+    }
+
+    subscript(channel: String) -> String? {
+        get {
+            if let slot = slots[channel] { return slot.text }
+            let slot = Slot()
+            slots[channel] = slot
+            return slot.text
+        }
+        set {
+            if let slot = slots[channel] {
+                if slot.text != newValue { slot.text = newValue }
+            } else if newValue != nil {
+                slots[channel] = Slot(newValue)
+            }
+        }
+    }
+
+    func reset() {
+        for slot in slots.values where slot.text != nil { slot.text = nil }
+        slots.removeAll()
     }
 }
 

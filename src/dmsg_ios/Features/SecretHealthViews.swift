@@ -73,12 +73,14 @@ struct SecretHealthView: View {
             guard let result = try await model.engine?.secretHealth(), epoch == model.epoch, !Task.isCancelled else { return }
             let loaded: SecretHealthReport = try model.decode(result)
             report = loaded
+            var resolved = subjects
             for id in Set(loaded.findings.filter { $0.field != nil }.map(\.subject)) {
                 if let item = try? await model.readVaultItem(id: id) {
                     guard epoch == model.epoch, !Task.isCancelled else { return }
-                    subjects[id] = item
+                    resolved[id] = item
                 }
             }
+            if subjects != resolved { subjects = resolved }
         } catch { if epoch == model.epoch { model.report(error) } }
     }
     private func dismiss(_ finding: SecretHealthReport.Finding) async {

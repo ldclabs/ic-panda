@@ -21,7 +21,14 @@ extension EmailAttachmentData {
         }
         encoded = encoded.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
         encoded += String(repeating: "=", count: (4 - encoded.utf8.count % 4) % 4)
-        guard let bytes = Data(base64Encoded: encoded), bytes.count == size,
+        guard let bytes = Data(base64Encoded: encoded) else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        return try verifiedDocument(bytes: bytes)
+    }
+
+    func verifiedDocument(bytes: Data) throws -> MailDocument {
+        guard size <= emailNativeAttachmentLimit, bytes.count == size,
               SHA256.hash(data: bytes).map({ String(format: "%02x", $0) }).joined() == sha256.lowercased() else {
             throw CocoaError(.fileReadCorruptFile)
         }

@@ -9,6 +9,7 @@ struct VaultView: View {
     @State private var searchScope: WorkspaceSearchScope = .current
     @State private var globalSearch = GlobalSearchStore()
     @State private var nearbyReceiving = false
+    @State private var debouncedSearch = ""
 
     private var searchingAll: Bool {
         searchScope == .all && !model.search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -93,8 +94,13 @@ struct VaultView: View {
                     }
                 }
                 .task(id: model.vaultQueryKey) {
-                    try? await Task.sleep(for: .milliseconds(200))
-                    if !Task.isCancelled { await model.loadVault() }
+                    let trimmed = model.search.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !trimmed.isEmpty && trimmed != debouncedSearch {
+                        try? await Task.sleep(for: .milliseconds(160))
+                        guard !Task.isCancelled else { return }
+                    }
+                    debouncedSearch = trimmed
+                    await model.loadVault()
                 }
         } detail: { id in
             if let id { VaultDetailView(id: id) }

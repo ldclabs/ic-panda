@@ -206,17 +206,14 @@ struct ReminderDestinationView: View {
             case .email(let id):
                 var resolvedId = id
                 if let id {
-                    do {
-                        _ = try await engine.emailGet(emailId: id, allowRemoteImages: false)
-                    } catch MobileError.Failure("NOT_FOUND") {
+                    if !(try await engine.emailExists(emailId: id)) {
                         try await model.receiveMail(engine)
                         guard epoch == model.epoch, !Task.isCancelled else { return }
                         await model.loadEmailCounts()
                         guard epoch == model.epoch, !Task.isCancelled else { return }
                         await model.notifications.refresh(model)
                         guard epoch == model.epoch, !Task.isCancelled else { return }
-                        do { _ = try await engine.emailGet(emailId: id, allowRemoteImages: false) }
-                        catch MobileError.Failure("NOT_FOUND") { resolvedId = nil }
+                        if !(try await engine.emailExists(emailId: id)) { resolvedId = nil }
                     }
                 }
                 guard epoch == model.epoch, !Task.isCancelled else { return }

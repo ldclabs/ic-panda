@@ -205,6 +205,18 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
                              "attachments": [["filename": "notes.txt", "content_type": "text/plain", "size": 5,
                                               "data_b64": "SGVsbG8", "sha256": "185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969"]]])
     }
+    override func emailReaderView(emailId: String, allowRemoteImages: Bool) async throws -> ObjectSnapshot {
+        try await emailGetForReader(emailId: emailId, allowRemoteImages: allowRemoteImages)
+    }
+    override func emailAttachmentBytes(emailId: String, index: UInt32) async throws -> Data {
+        guard index == 0, await summaries().contains(where: { $0["email_id"] as? String == emailId }) else {
+            throw MobileError.Failure(code: "NOT_FOUND")
+        }
+        return Data("Hello".utf8)
+    }
+    override func emailExists(emailId: String) async throws -> Bool {
+        await summaries().contains { $0["email_id"] as? String == emailId }
+    }
     override func emailMark(emailId: String, folder: String?, read: Bool?, starred: Bool?) async throws -> ObjectSnapshot {
         await mailbox.mark(emailId, folder, read)
         return try snapshot([:])
@@ -252,6 +264,9 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
     override func contactsSearch(query: String, filterKind: String, group: String?, limit: UInt32) async throws -> ObjectSnapshot {
         let matches = filterKind != "blocked" && (query.isEmpty || String(describing: record).localizedCaseInsensitiveContains(query))
         return try snapshot(matches ? [["entry": entry, "score": 1]] : [])
+    }
+    override func contactMailHandles(accounts: [String]) async throws -> [String: String] {
+        accounts.contains { $0.caseInsensitiveCompare(recipient) == .orderedSame } ? [recipient.lowercased(): "@ada"] : [:]
     }
     override func contactGroups() async throws -> [String] { ["Studio"] }
     override func contactGet(id: String) async throws -> ObjectSnapshot {

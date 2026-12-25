@@ -60,7 +60,7 @@ extension SessionModel {
                 await adoptSyncStatus(status)
             case let .passed(changed, error):
                 if let error, error == "DEVICE_NOT_APPROVED" { report(MobileError.Failure(code: error)) }
-                if changed { contentRevision &+= 1; await refresh() }
+                if changed { contentRevision &+= 1; autoFillRevision &+= 1; await refresh() }
                 await readSession()
             }
         }
@@ -150,7 +150,7 @@ extension SessionModel {
         // Inbox recovery also applies account content; publish it without
         // waiting for a separate automatic pass to finish. A pass that
         // verified nothing new leaves the views alone.
-        if changed { contentRevision &+= 1; await refresh() }
+        if changed { contentRevision &+= 1; autoFillRevision &+= 1; await refresh() }
     }
 
     /// Vault completion is published before any independent service work.
@@ -165,7 +165,7 @@ extension SessionModel {
             let revision = contentRevision
             await updateSyncStatus()
             if contentRevision == revision, (report.changes ?? 0) + (report.sent ?? 0) + (report.blocked ?? 0) > 0 {
-                contentRevision &+= 1; await refresh()
+                contentRevision &+= 1; autoFillRevision &+= 1; await refresh()
             }
             await readSession()
         } catch {

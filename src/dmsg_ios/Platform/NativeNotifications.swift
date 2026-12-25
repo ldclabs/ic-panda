@@ -108,9 +108,18 @@ final class NativeNotifications {
                 }
                 center.removeDeliveredNotifications(withIdentifiers: resolved.map { $0.request.identifier })
             }
+            var preferencesByAccount: [String: NoticePreferences] = [:]
+            if let account = model.session?.account { preferencesByAccount[account] = nextPreferences }
             for plan in batch.plans {
                 guard model.epoch == epoch, !Task.isCancelled else { return }
-                let current: NoticePreferences = try model.decode(try await engine.notificationPreferences(selected: plan.account))
+                let current: NoticePreferences
+                if let cached = preferencesByAccount[plan.account] {
+                    current = cached
+                } else {
+                    let loaded: NoticePreferences = try model.decode(try await engine.notificationPreferences(selected: plan.account))
+                    preferencesByAccount[plan.account] = loaded
+                    current = loaded
+                }
                 guard model.epoch == epoch, !Task.isCancelled else { return }
                 if !enabled(plan, in: current) {
                     try await engine.notificationResult(selected: plan.account, systemId: plan.systemId, deliveryId: plan.deliveryId, result: .suppressed)
@@ -162,8 +171,16 @@ final class NativeNotifications {
                 allowed: allowed, foreground: false, quietUntil: NotificationTime.quietUntil(current.global), activeTargetJson: nil, withheld: Array(taken))))
             withheld.subtract(taken)
             close(batch.remove, in: center)
+            var preferencesByAccount: [String: NoticePreferences] = [:]
             for plan in batch.plans {
-                let preferences: NoticePreferences = try decode(try await engine.notificationPreferences(selected: plan.account))
+                let preferences: NoticePreferences
+                if let cached = preferencesByAccount[plan.account] {
+                    preferences = cached
+                } else {
+                    let loaded: NoticePreferences = try decode(try await engine.notificationPreferences(selected: plan.account))
+                    preferencesByAccount[plan.account] = loaded
+                    preferences = loaded
+                }
                 if !plan.inApp, enabled(plan, in: preferences) {
                     await post(plan, in: center, engine: engine)
                 } else {

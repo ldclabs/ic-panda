@@ -879,11 +879,11 @@ private struct EmailDetailView: View {
 
                 if !detail.attachments.isEmpty || !detail.cloudAttachments.isEmpty {
                     Section("Attachments") {
-                        ForEach(Array(detail.attachments.enumerated()), id: \.offset) { _, attachment in
-                            Button { Task { await export(attachment) } } label: {
+                        ForEach(Array(detail.attachments.enumerated()), id: \.offset) { index, attachment in
+                            Button { Task { await export(attachment, index: index) } } label: {
                                 attachmentLabel(attachment.filename, attachment.size, "square.and.arrow.down")
                             }
-                            .disabled(attachment.dataB64 == nil || busy)
+                            .disabled(attachment.size > emailNativeAttachmentLimit || busy)
                         }
                         ForEach(detail.cloudAttachments) { cloud in
                             if let url = emailWebURL(cloud.shareUrl) {
@@ -1112,13 +1112,20 @@ private struct EmailDetailView: View {
         } icon: { Image(systemName: icon) }
     }
 
-    private func export(_ attachment: EmailAttachmentData) async {
+    private func export(_ attachment: EmailAttachmentData, index: Int) async {
         guard !busy else { return }
         busy = true
         defer { busy = false }
         let epoch = model.epoch
         do {
-            let verified = try await Task.detached { try attachment.verifiedDocument() }.value
+            let verified: MailDocument
+            if attachment.dataB64 != nil {
+                verified = try await Task.detached { try attachment.verifiedDocument() }.value
+            } else {
+                guard let engine = model.mailContactsEngine else { throw MobileError.Failure(code: "UNAVAILABLE") }
+                let bytes = try await engine.emailAttachmentBytes(emailId: emailId, index: UInt32(index))
+                verified = try await Task.detached { try attachment.verifiedDocument(bytes: bytes) }.value
+            }
             guard epoch == model.epoch, !model.concealed else { return }
             document = verified
             exportName = (attachment.filename as NSString).lastPathComponent
@@ -1133,39 +1140,14 @@ private struct EmailDetailView: View {
         failed = false
         do {
             let loaded: EmailDetailData = try await model.decodeInBackground(
-                try await engine.emailGetForReader(emailId: emailId, allowRemoteImages: allowRemoteImages)
+                try await engine.emailReaderView(emailId: emailId, allowRemoteImages: allowRemoteImages)
             )
             guard epoch == model.epoch, !model.concealed, !Task.isCancelled else { return }
             detail = loaded
-            let accounts = Array(Set(([loaded.summary.senderAccount].compactMap { $0 } + loaded.summary.to + loaded.cc + loaded.bcc)
-                .filter(validMessageAccount)))
-            let resolved: [String: String] = await withTaskGroup(of: (String, String)?.self) { group in
-                var iterator = accounts.makeIterator()
-                for _ in 0..<6 {
-                    guard let account = iterator.next() else { break }
-                    group.addTask {
-                        guard let snap = try? await engine.contactsSearch(query: account, filterKind: "dmsg", group: nil, limit: 5),
-                              let hits: [ContactSearchHitData] = try? await CoreJSON.decodeInBackground([ContactSearchHitData].self, from: snap.json),
-                              let dmsg = hits.first(where: { $0.entry.record.dmsg?.accountId.caseInsensitiveCompare(account) == .orderedSame })?.entry.record.dmsg,
-                              dmsg.mailRecipient != dmsg.accountId else { return nil }
-                        return (account.lowercased(), dmsg.mailRecipient)
-                    }
-                }
-                var dict: [String: String] = [:]
-                while let next = await group.next() {
-                    if let (k, v) = next { dict[k] = v }
-                    if let account = iterator.next() {
-                        group.addTask {
-                            guard let snap = try? await engine.contactsSearch(query: account, filterKind: "dmsg", group: nil, limit: 5),
-                                  let hits: [ContactSearchHitData] = try? await CoreJSON.decodeInBackground([ContactSearchHitData].self, from: snap.json),
-                                  let dmsg = hits.first(where: { $0.entry.record.dmsg?.accountId.caseInsensitiveCompare(account) == .orderedSame })?.entry.record.dmsg,
-                                  dmsg.mailRecipient != dmsg.accountId else { return nil }
-                            return (account.lowercased(), dmsg.mailRecipient)
-                        }
-                    }
-                }
-                return dict
-            }
+            let wanted = Array(Set(([loaded.summary.senderAccount].compactMap { $0 } + loaded.summary.to + loaded.cc + loaded.bcc)
+                .filter(validMessageAccount)
+                .map { $0.lowercased() }))
+            let resolved = wanted.isEmpty ? [:] : ((try? await engine.contactMailHandles(accounts: wanted)) ?? [:])
             guard epoch == model.epoch, !model.concealed, !Task.isCancelled else { return }
             contactRecipients = resolved
             if !automaticallyMarked && !loaded.summary.read && loaded.summary.canMarkRead && loaded.summary.folder == "inbox" {

@@ -458,7 +458,7 @@ final class NearbyShareModel {
                 try? await Task.sleep(for: .milliseconds(350))
                 guard let self, current == self.epoch, let engine = model.engine else { return }
                 if let next: Status = try? model.decode(engine.nearbyStatus()) {
-                    self.status = next
+                    if self.status != next { self.status = next }
                     if let pending = self.pendingSend, let send = next.send, pending.id == send.id, !send.active {
                         self.pendingSend = nil
                         if send.state == "done" {

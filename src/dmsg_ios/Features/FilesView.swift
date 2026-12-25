@@ -28,6 +28,7 @@ struct FilesView: View {
     @State private var previewLaunch: FullscreenPreviewLaunch?
     @State private var nearbyReceiving = false
     @State private var nearbySending: [LibraryFile]?
+    @State private var debouncedSearch = ""
 
     private var opensFullscreenPreview: Bool {
         #if DEBUG
@@ -83,8 +84,12 @@ struct FilesView: View {
             }
         }
         .task(id: model.filesQueryKey) {
-            try? await Task.sleep(for: .milliseconds(200))
-            guard !Task.isCancelled else { return }
+            let trimmed = model.filesSearch.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty && trimmed != debouncedSearch {
+                try? await Task.sleep(for: .milliseconds(160))
+                guard !Task.isCancelled else { return }
+            }
+            debouncedSearch = trimmed
             await model.loadFiles(quiet: true)
         }
         .task(id: model.contentRevision) { await model.loadFileTags() }

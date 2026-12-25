@@ -159,10 +159,13 @@ extension SessionModel {
         }
         #endif
         guard let engine else { return }
+        if let existing = channels.first(where: { $0.id == channel }), existing.readThrough >= through, existing.unread == 0 {
+            return
+        }
         let current = epoch
         try? await engine.markRead(channel: channel, through: through)
         guard current == epoch else { return }
-        await loadChannels()
+        await loadChannels(includeEmailCounts: false)
         await notifications.refresh(self)
         guard current == epoch else { return }
         pendingCursorChannels.insert(channel)
@@ -432,14 +435,15 @@ extension SessionModel {
         await loadChannels()
     }
 
-    func loadChannels() async {
+    func loadChannels(includeEmailCounts: Bool = true) async {
         guard let engine, unlocked else { return }; let current = epoch
         do {
             if blockedAccountsEpoch != current { await loadBlockedAccounts() }
             guard current == epoch, !Task.isCancelled else { return }
             let result = try await engine.channels()
-            guard current == epoch, !Task.isCancelled else { return }; channels = result.items
-            await loadEmailCounts()
+            guard current == epoch, !Task.isCancelled else { return }
+            if channels != result.items { channels = result.items }
+            if includeEmailCounts { await loadEmailCounts() }
         } catch { if current == epoch { reportBackground(error) } }
     }
 }

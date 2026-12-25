@@ -36,6 +36,8 @@ struct FullscreenFilePreviewView: View {
     enum MarkdownMode { case reading, source }
 
     @State private var allItems: [FullscreenPreviewItem]
+    @State private var counts: [PreviewFilter: Int]
+    @State private var filteredItems: [FullscreenPreviewItem]
     @State private var filter: PreviewFilter = .all
     @State private var activeID: String
     @State private var loadedForID: String?
@@ -76,19 +78,16 @@ struct FullscreenFilePreviewView: View {
     init(launch: FullscreenPreviewLaunch) {
         self.launch = launch
         _allItems = State(initialValue: launch.items)
+        _counts = State(initialValue: PreviewFilterLogic.counts(for: launch.items))
+        _filteredItems = State(initialValue: launch.items)
         _activeID = State(initialValue: launch.initialID)
     }
 
-    private var counts: [PreviewFilter: Int] { PreviewFilterLogic.counts(for: allItems) }
-    private var filteredItems: [FullscreenPreviewItem] {
-        allItems.filter { PreviewFilterLogic.matches($0, filter: filter) }
-    }
     private var activeIndex: Int {
         filteredItems.firstIndex(where: { $0.id == activeID }) ?? 0
     }
     private var activeItem: FullscreenPreviewItem? {
-        let items = filteredItems
-        return items.first { $0.id == activeID } ?? items.first
+        filteredItems.first { $0.id == activeID } ?? filteredItems.first
     }
     private var canShareCurrent: Bool {
         guard let item = activeItem else { return false }
@@ -600,6 +599,7 @@ struct FullscreenFilePreviewView: View {
         guard next != filter, (counts[next] ?? 0) > 0 else { return }
         let picked = PreviewFilterLogic.pickNearest(items: allItems, currentID: activeID, filter: next)
         filter = next
+        filteredItems = allItems.filter { PreviewFilterLogic.matches($0, filter: next) }
         if let nextID = picked.activeID {
             activeID = nextID
         }
@@ -817,6 +817,8 @@ struct FullscreenFilePreviewView: View {
         if !items.contains(where: { PreviewFilterLogic.matches($0, filter: filter) }) { filter = .all }
         let picked = PreviewFilterLogic.pickNearest(items: items, currentID: activeID, filter: filter)
         allItems = items
+        counts = PreviewFilterLogic.counts(for: items)
+        filteredItems = items.filter { PreviewFilterLogic.matches($0, filter: filter) }
         if let id = picked.activeID { activeID = id }
     }
 

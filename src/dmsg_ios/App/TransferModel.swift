@@ -18,7 +18,9 @@ final class TransferModel {
         operation = token; self.label = label; completed = 0; total = 0; phase = nil
         let polling = Task {
             while !Task.isCancelled {
-                let progress = token.progress(); completed = progress.completed; total = progress.total
+                let progress = token.progress()
+                if completed != progress.completed { completed = progress.completed }
+                if total != progress.total { total = progress.total }
                 do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
             }
         }

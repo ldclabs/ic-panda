@@ -42,6 +42,7 @@ struct VaultItemPicker<Header: View, Row: View>: View {
     @ViewBuilder let header: () -> Header
     @ViewBuilder let row: (VaultItem) -> Row
     @Environment(SessionModel.self) private var model
+    @State private var debouncedQuery = ""
 
     var body: some View {
         List {
@@ -58,7 +59,11 @@ struct VaultItemPicker<Header: View, Row: View>: View {
         .task(id: "\(model.epoch):\(model.concealed):\(search.query)") {
             search.reset()
             guard !model.concealed else { return }
-            do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
+            let trimmed = search.query.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty && trimmed != debouncedQuery {
+                do { try await Task.sleep(for: .milliseconds(160)) } catch { return }
+            }
+            debouncedQuery = trimmed
             await load()
         }
     }
