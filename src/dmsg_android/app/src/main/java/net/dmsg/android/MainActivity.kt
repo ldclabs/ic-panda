@@ -1,9 +1,7 @@
 package net.dmsg.android
 
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
@@ -15,7 +13,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.browser.auth.AuthTabIntent
 import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
-import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import net.dmsg.android.core.LoginCallback
 import net.dmsg.android.platform.InternalIntents
@@ -42,9 +39,6 @@ class MainActivity : ComponentActivity() {
             else -> client.browserLoginFailed("UNAVAILABLE")
         }
     }
-    private val screenOff = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) { if (intent.action == Intent.ACTION_SCREEN_OFF) client.lock() }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,14 +47,16 @@ class MainActivity : ComponentActivity() {
         RecentsPrivacy(this).install()
         enableEdgeToEdge()
         if (savedInstanceState == null) receive(intent)
-        ContextCompat.registerReceiver(this, screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
         setContent {
             DMsgApp(client,
                 browser = { url ->
                     val safe = safeWebUrl(url)
                     if (safe == null) client.showError("INVALID_LINK")
-                    else runCatching { CustomTabsIntent.Builder().build().launchUrl(this, Uri.parse(safe)) }
-                        .onFailure { client.showError("UNAVAILABLE") }
+                    else {
+                        client.beginExternalInteraction()
+                        runCatching { CustomTabsIntent.Builder().build().launchUrl(this, Uri.parse(safe)) }
+                            .onFailure { client.showError("UNAVAILABLE") }
+                    }
                 },
                 openLogin = ::openLogin,
                 share = { file, mime ->
@@ -147,6 +143,6 @@ class MainActivity : ComponentActivity() {
     override fun onStart() { super.onStart(); client.prompts.attach(this); client.passkeys.attach(this); (application as DMsgApplication).mainStarted() }
     override fun onResume() { super.onResume(); consumeCallback() }
     override fun onStop() { client.prompts.detach(this); (application as DMsgApplication).mainStopped(); super.onStop() }
-    override fun onDestroy() { unregisterReceiver(screenOff); client.prompts.detach(this); client.passkeys.detach(this); super.onDestroy() }
+    override fun onDestroy() { client.prompts.detach(this); client.passkeys.detach(this); super.onDestroy() }
     override fun onUserInteraction() { super.onUserInteraction(); client.activity() }
 }

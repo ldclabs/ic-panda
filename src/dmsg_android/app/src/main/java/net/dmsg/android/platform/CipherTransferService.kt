@@ -234,21 +234,48 @@ fun cipherStore(context: Context): CipherTransferStore? {
     return CipherTransferStore(File(root, "cipher-transfers"), installation)
 }
 
+internal data class CipherJobSpec(val userInitiated: Boolean, val expedited: Boolean, val persisted: Boolean)
+
+/** Android rejects persisted UIDT or expedited jobs in JobInfo.Builder.build(); fall back to a standard persisted job only when immediate scheduling is unavailable. */
+internal fun cipherJobSpecs(sdkInt: Int): List<CipherJobSpec> =
+    if (sdkInt >= 34) {
+        listOf(
+            CipherJobSpec(userInitiated = true, expedited = false, persisted = false),
+            CipherJobSpec(userInitiated = false, expedited = false, persisted = true),
+        )
+    } else {
+        listOf(
+            CipherJobSpec(userInitiated = false, expedited = true, persisted = false),
+            CipherJobSpec(userInitiated = false, expedited = false, persisted = true),
+        )
+    }
+
 class CipherScheduler(private val context: Context) {
     private val scheduler = context.getSystemService(JobScheduler::class.java)
-    fun schedule(state: CipherJob) {
-        check(state.phase == CipherPhase.TRANSFERRING) { "TRANSFER_PENDING" }
+
+    private fun buildJob(state: CipherJob, spec: CipherJobSpec): JobInfo {
         val extras = PersistableBundle().apply { putString("id", state.plan.id); putInt("attempt", state.attempt) }
         val builder = JobInfo.Builder(CipherTransferService.JOB_ID, ComponentName(context, CipherTransferService::class.java))
-            .setExtras(extras).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true)
+            .setExtras(extras)
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
             .setEstimatedNetworkBytes(if (state.plan.method == "GET") state.plan.size else 0, if (state.plan.method == "PUT") state.plan.size else 0)
-        if (Build.VERSION.SDK_INT >= 33) builder.setMinimumNetworkChunkBytes(state.plan.parts.maxOf { it.size }.coerceAtLeast(1))
-        if (Build.VERSION.SDK_INT >= 34) builder.setUserInitiated(true)
-        else builder.setExpedited(true)
-        var result = scheduler.schedule(builder.build())
-        if (result != JobScheduler.RESULT_SUCCESS && Build.VERSION.SDK_INT < 34) result = scheduler.schedule(builder.setExpedited(false).build())
-        check(result == JobScheduler.RESULT_SUCCESS) { "SYSTEM_TRANSFER_UNAVAILABLE" }
+        if (spec.persisted) builder.setPersisted(true)
+        if (Build.VERSION.SDK_INT >= 33 && state.plan.parts.isNotEmpty()) {
+            builder.setMinimumNetworkChunkBytes(state.plan.parts.maxOf { it.size }.coerceAtLeast(1))
+        }
+        if (spec.userInitiated && Build.VERSION.SDK_INT >= 34) builder.setUserInitiated(true)
+        if (spec.expedited) builder.setExpedited(true)
+        return builder.build()
     }
+
+    fun schedule(state: CipherJob) {
+        check(state.phase == CipherPhase.TRANSFERRING) { "TRANSFER_PENDING" }
+        val scheduled = cipherJobSpecs(Build.VERSION.SDK_INT).any { spec ->
+            runCatching { scheduler.schedule(buildJob(state, spec)) == JobScheduler.RESULT_SUCCESS }.getOrDefault(false)
+        }
+        check(scheduled) { "SYSTEM_TRANSFER_UNAVAILABLE" }
+    }
+
     fun exists(state: CipherJob): Boolean = scheduler.getPendingJob(CipherTransferService.JOB_ID)?.extras?.let { it.getString("id") == state.plan.id && it.getInt("attempt", -1) == state.attempt } == true
     fun cancel() = scheduler.cancel(CipherTransferService.JOB_ID)
 }

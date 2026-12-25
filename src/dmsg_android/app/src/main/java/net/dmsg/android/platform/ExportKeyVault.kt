@@ -11,9 +11,14 @@ import javax.crypto.Cipher
 import javax.crypto.spec.OAEPParameterSpec
 import javax.crypto.spec.PSource
 
+internal fun unwrapExportKeyPayload(header: ExportHeader, plain: ByteArray, valid: Boolean): ByteArray {
+    check(valid) { "CANCELLED" }
+    check(plain.size == 64 && MessageDigest.isEqual(plain.copyOfRange(0, 32), MessageDigest.getInstance("SHA-256").digest(header.binding()))) { "INTEGRITY_FAILED" }
+    return plain.copyOfRange(32, 64)
+}
+
 /** This alias namespace never contains account roots, device keys or intake keys. */
 class ExportKeyVault(private val context: Context, private val prompts: PresencePrompts?) : ExportKeys {
-    private val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
     private fun alias(header: ExportHeader) = context.packageName + ".export." + header.purpose + "." + header.installation + "." + header.id
     private val oaep = OAEPParameterSpec("SHA-256", "MGF1", MGF1ParameterSpec.SHA1, PSource.PSpecified.DEFAULT)
     override fun create(header: ExportHeader): ExportWrappedKey {
@@ -28,7 +33,7 @@ class ExportKeyVault(private val context: Context, private val prompts: Presence
         }
         try {
             val strongBox = preferStrongBox(context.packageManager.hasSystemFeature("android.hardware.strongbox_keystore"), authenticated = true, biometryOnly = header.biometryOnly)
-            val pair = synchronized(store) {
+            val pair = KeystoreLock.withStore {
                 if (strongBox) {
                     try { generate(true) }
                     catch (_: StrongBoxUnavailableException) { generate(false) }
@@ -43,12 +48,14 @@ class ExportKeyVault(private val context: Context, private val prompts: Presence
                 val wrapped = Cipher.getInstance("RSA/ECB/OAEPPadding").run { init(Cipher.ENCRYPT_MODE, public, oaep); doFinal(payload) }
                 return ExportWrappedKey(key.copyOf(), wrapped)
             } finally { key.fill(0); payload.fill(0) }
-        } catch (error: Throwable) { synchronized(store) { store.deleteEntry(alias) }; throw error }
+        } catch (error: Throwable) { KeystoreLock.withStore { it.deleteEntry(alias) }; throw error }
     }
     private fun authenticators(header: ExportHeader) = if (header.biometryOnly) KeyProperties.AUTH_BIOMETRIC_STRONG else KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL
     private fun checkedKey(header: ExportHeader): Pair<PrivateKey, KeyInfo> {
-        val key = synchronized(store) { store.getKey(alias(header), null) as? PrivateKey } ?: error("EXPORT_KEY_UNAVAILABLE")
-        val info = KeyFactory.getInstance("RSA", "AndroidKeyStore").getKeySpec(key, KeyInfo::class.java)
+        val (key, info) = KeystoreLock.withStore { store ->
+            val loaded = store.getKey(alias(header), null) as? PrivateKey ?: error("EXPORT_KEY_UNAVAILABLE")
+            loaded to KeyFactory.getInstance("RSA", "AndroidKeyStore").getKeySpec(loaded, KeyInfo::class.java)
+        }
         check(isHardwareSecurityLevel(info.securityLevel)) { "HARDWARE_UNAVAILABLE" }
         check(info.isUserAuthenticationRequired && info.userAuthenticationValidityDurationSeconds <= 0 && info.userAuthenticationType == authenticators(header)) { "INTEGRITY_FAILED" }
         return key to info
@@ -70,11 +77,10 @@ class ExportKeyVault(private val context: Context, private val prompts: Presence
             throw failure
         }
         try {
-            check(valid() && plain.size == 64 && MessageDigest.isEqual(plain.copyOfRange(0, 32), MessageDigest.getInstance("SHA-256").digest(header.binding()))) { "CANCELLED" }
-            return plain.copyOfRange(32, 64)
+            return unwrapExportKeyPayload(header, plain, valid())
         } finally { plain.fill(0) }
     }
-    override fun remove(header: ExportHeader) { synchronized(store) { store.deleteEntry(alias(header)) } }
+    override fun remove(header: ExportHeader) { KeystoreLock.withStore { it.deleteEntry(alias(header)) } }
 }
 
 fun systemExports(context: Context, purpose: ExportPurpose, prompts: PresencePrompts? = null) =

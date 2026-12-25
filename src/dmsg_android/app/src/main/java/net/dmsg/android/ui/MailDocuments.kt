@@ -13,6 +13,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import java.io.ByteArrayInputStream
+import java.util.concurrent.atomic.AtomicBoolean
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -170,7 +171,7 @@ internal fun markMailActions(html: String): String {
         val inner = html.substring(tdOpenEnd + 1, tdClose)
         val trimmed = trimHtmlSpaces(inner)
         val anchorEnd = if (trimmed.startsWith("<a href=") && trimmed.endsWith("</a>")) trimmed.indexOf('>') else -1
-        val isStandaloneAction = anchorEnd > 0 && run {
+        val isStandaloneAction = anchorEnd > 0 && " class=" !in trimmed.substring(0, anchorEnd) && run {
             val anchorBody = trimmed.substring(anchorEnd + 1, trimmed.length - 4)
             "</a>" !in anchorBody && "<a " !in anchorBody && "<img " !in anchorBody && hasVisibleHtmlText(anchorBody)
         }
@@ -269,6 +270,17 @@ internal fun markMailActions(html: String): String {
     }
 }
 
+private val webViewCookiesDisabled = AtomicBoolean(false)
+
+private fun disableCookiesForMailWebView(webView: WebView) {
+    val manager = CookieManager.getInstance()
+    if (webViewCookiesDisabled.compareAndSet(false, true)) {
+        manager.setAcceptCookie(false)
+        manager.removeAllCookies(null)
+    }
+    manager.setAcceptThirdPartyCookies(webView, false)
+}
+
 @Composable internal fun MailHtml(
     html: String,
     remote: Boolean,
@@ -335,11 +347,7 @@ internal fun markMailActions(html: String): String {
                     cacheMode = WebSettings.LOAD_NO_CACHE
                     textZoom = zoom
                 }
-                val web = this
-                CookieManager.getInstance().apply {
-                    setAcceptCookie(false)
-                    setAcceptThirdPartyCookies(web, false)
-                }
+                disableCookiesForMailWebView(this)
                 webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                         if (request.isForMainFrame && request.hasGesture()) open(request.url.toString())

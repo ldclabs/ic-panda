@@ -771,7 +771,7 @@ private fun ComposeMailField(editors: MailEditorStore, field: String, initialFoc
 @Composable
 internal fun LegacyEmailDraftScreen(client: ClientController, id: String) {
     val saved by client.letters.saved.state.collectAsStateWithLifecycle()
-    LaunchedEffect(id) { client.letters.refresh(network = false) }
+    LaunchedEffect(id) { client.letters.loadSavedDrafts() }
     val draft = saved.valueOrNull()?.find { it.id == id }
     if (draft != null) {
         LaunchedEffect(draft.id) {
@@ -779,7 +779,7 @@ internal fun LegacyEmailDraftScreen(client: ClientController, id: String) {
             client.email.editors.open(MailComposition(to = draft.recipient, body = draft.text, key = "legacy:" + id))
         }
     } else {
-        ReadFeedback(saved, { client.letters.refresh(network = false) })
+        ReadFeedback(saved, client.letters::loadSavedDrafts)
         if (saved is ReadState.Ready || saved is ReadState.Empty) EmptyState(str(R.string.text_unavailable_4ae32d2))
     }
 }

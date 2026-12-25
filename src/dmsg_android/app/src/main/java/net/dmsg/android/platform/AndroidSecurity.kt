@@ -87,13 +87,19 @@ internal object PresenceCipherCodec {
     }.getOrNull()
 }
 
+/** Process-wide guard for AndroidKeyStore SPI and Keystore2 binder access across components. */
+internal object KeystoreLock {
+    private val lock = Any()
+    private val store by lazy { KeyStore.getInstance("AndroidKeyStore").apply { load(null) } }
+    fun <T> withStore(block: (KeyStore) -> T): T = synchronized(lock) { block(store) }
+}
+
 /** Authentication prepares single-use Keystore operations outside Client. */
 class AndroidSecurity(
     private val context: Context,
     private val files: PrivateFiles,
     private val prompts: PresencePrompts,
 ) : Platform {
-    private val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
     private val prefix = "dmsg." + context.packageName + "." + files.installation + "."
     private val storageAlias = prefix + "storage"
     private val cancellation = AtomicLong()
@@ -121,19 +127,21 @@ class AndroidSecurity(
             hardwareKeystore?.let { return it }
             val alias = prefix + "probe." + UUID.randomUUID()
             return try {
-                val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-                val spec = KeyGenParameterSpec.Builder(
-                    alias,
-                    KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
-                )
-                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                    .setKeySize(256)
-                    .build()
-                generator.init(spec)
-                val key = generator.generateKey()
-                val info = SecretKeyFactory.getInstance(key.algorithm, "AndroidKeyStore")
-                    .getKeySpec(key, KeyInfo::class.java) as KeyInfo
+                val info = KeystoreLock.withStore {
+                    val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+                    val spec = KeyGenParameterSpec.Builder(
+                        alias,
+                        KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+                    )
+                        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                        .setKeySize(256)
+                        .build()
+                    generator.init(spec)
+                    val key = generator.generateKey()
+                    SecretKeyFactory.getInstance(key.algorithm, "AndroidKeyStore")
+                        .getKeySpec(key, KeyInfo::class.java) as KeyInfo
+                }
                 val label = hardwareSecurityLabel(info.securityLevel)
                 val supported = label != null
                 if (label != null) securityLevel = label
@@ -143,7 +151,7 @@ class AndroidSecurity(
                 android.util.Log.w("AndroidSecurity", "hardware probe failed: ${error.javaClass.simpleName}")
                 false
             } finally {
-                runCatching { synchronized(store) { store.deleteEntry(alias) } }
+                runCatching { KeystoreLock.withStore { it.deleteEntry(alias) } }
             }
         }
     }
@@ -193,9 +201,11 @@ class AndroidSecurity(
             ?: throw PresencePrompts.failure("HARDWARE_UNAVAILABLE")
     }
     private fun secretKey(handle: Handle): SecretKey {
-        val key = synchronized(store) { store.getKey(handle.alias, null) as? SecretKey }
-            ?: throw PresencePrompts.failure("INTEGRITY_FAILED")
-        val info = SecretKeyFactory.getInstance(key.algorithm, "AndroidKeyStore").getKeySpec(key, KeyInfo::class.java) as KeyInfo
+        val (key, info) = KeystoreLock.withStore { store ->
+            val loaded = store.getKey(handle.alias, null) as? SecretKey
+                ?: throw PresencePrompts.failure("INTEGRITY_FAILED")
+            loaded to (SecretKeyFactory.getInstance(loaded.algorithm, "AndroidKeyStore").getKeySpec(loaded, KeyInfo::class.java) as KeyInfo)
+        }
         hardware(info)
         require(info.keySize == 256 && info.isUserAuthenticationRequired)
         require(info.userAuthenticationValidityDurationSeconds <= 0)
@@ -228,19 +238,23 @@ class AndroidSecurity(
         }
         try {
             val useStrongBox = preferStrongBox(context.packageManager.hasSystemFeature("android.hardware.strongbox_keystore"), authenticated = true, biometryOnly = only)
-            val key = if (useStrongBox) {
-                try { generate(true) }
-                catch (_: StrongBoxUnavailableException) { generate(false) }
-                catch (_: ProviderException) { generate(false) }
-            } else generate(false)
+            val key = KeystoreLock.withStore {
+                if (useStrongBox) {
+                    try { generate(true) }
+                    catch (_: StrongBoxUnavailableException) { generate(false) }
+                    catch (_: ProviderException) { generate(false) }
+                } else generate(false)
+            }
             secretKey(handle)
             return handle to key
-        } catch (error: Throwable) { synchronized(store) { store.deleteEntry(handle.alias) }; throw error }
+        } catch (error: Throwable) { KeystoreLock.withStore { it.deleteEntry(handle.alias) }; throw error }
     }
     private fun privateKey(handle: Handle, authenticated: Boolean): PrivateKey {
-        val key = synchronized(store) { store.getKey(handle.alias, null) as? PrivateKey }
-            ?: throw PresencePrompts.failure("INTEGRITY_FAILED")
-        val info = KeyFactory.getInstance(key.algorithm, "AndroidKeyStore").getKeySpec(key, KeyInfo::class.java)
+        val (key, info) = KeystoreLock.withStore { store ->
+            val loaded = store.getKey(handle.alias, null) as? PrivateKey
+                ?: throw PresencePrompts.failure("INTEGRITY_FAILED")
+            loaded to KeyFactory.getInstance(loaded.algorithm, "AndroidKeyStore").getKeySpec(loaded, KeyInfo::class.java)
+        }
         hardware(info)
         require(info.isUserAuthenticationRequired == authenticated)
         if (authenticated) {
@@ -267,17 +281,19 @@ class AndroidSecurity(
         }
         try {
             val useStrongBox = preferStrongBox(context.packageManager.hasSystemFeature("android.hardware.strongbox_keystore"), authenticated = authentication, biometryOnly = only)
-            val value = if (useStrongBox) {
-                try { create(true) }
-                catch (_: StrongBoxUnavailableException) { create(false) }
-                catch (_: ProviderException) { create(false) }
-            } else create(false)
+            val value = KeystoreLock.withStore {
+                if (useStrongBox) {
+                    try { create(true) }
+                    catch (_: StrongBoxUnavailableException) { create(false) }
+                    catch (_: ProviderException) { create(false) }
+                } else create(false)
+            }
             privateKey(handle, authentication)
             return handle to value
-        } catch (error: Throwable) { synchronized(store) { store.deleteEntry(handle.alias) }; throw error }
+        } catch (error: Throwable) { KeystoreLock.withStore { it.deleteEntry(handle.alias) }; throw error }
     }
-    private fun storageKey(create: Boolean): SecretKey = synchronized(store) {
-        (store.getKey(storageAlias, null) as? SecretKey)?.let { return it }
+    private fun storageKey(create: Boolean): SecretKey = KeystoreLock.withStore { store ->
+        (store.getKey(storageAlias, null) as? SecretKey)?.let { return@withStore it }
         if (!create || !files.credentials.listFiles().isNullOrEmpty()) throw PresencePrompts.failure("INTEGRITY_FAILED")
         val generator = KeyGenerator.getInstance("AES", "AndroidKeyStore")
         generator.init(KeyGenParameterSpec.Builder(storageAlias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
@@ -322,7 +338,7 @@ class AndroidSecurity(
             if (epoch != cancellation.get()) throw PresencePrompts.failure("CANCELLED")
             val contextBytes = PresenceCipherCodec.packAesContext(authorized.iv, ciphertext)
             HardwareSecret(bytes, contextBytes, secret.copyOf())
-        } catch (error: Throwable) { synchronized(store) { store.deleteEntry(handle.alias) }; throw error }
+        } catch (error: Throwable) { KeystoreLock.withStore { it.deleteEntry(handle.alias) }; throw error }
         finally { secret.fill(0); payload.fill(0) }
     }
     override fun openSecret(handle: ByteArray, context: ByteArray, biometryOnly: Boolean): ByteArray = guarded("openSecret") {
@@ -364,7 +380,7 @@ class AndroidSecurity(
         val kind = JSONObject(handle.toString(Charsets.UTF_8)).getString("kind")
         require(kind in setOf("approval-p256-v1", PresenceCipherCodec.AES_KIND, PresenceCipherCodec.RSA_KIND, "anchor-p256-v1"))
         val key = decode(handle, kind)
-        synchronized(store) { store.deleteEntry(key.alias) }
+        KeystoreLock.withStore { it.deleteEntry(key.alias) }
     }
     override fun createAnchor(): SigningKey = guarded("createAnchor") {
         val (handle, pair) = pair("anchor-p256-v1", false, false)
@@ -382,7 +398,7 @@ class AndroidSecurity(
         val decoded = decode(handle, "approval-p256-v1")
         require(!decoded.only || biometryOnly)
         val key = privateKey(decoded, true)
-        val public = synchronized(store) { store.getCertificate(decoded.alias).publicKey }
+        val public = KeystoreLock.withStore { it.getCertificate(decoded.alias).publicKey }
         val operation = SigningOperation(Signature.getInstance("SHA256withECDSA").apply { initSign(key) }, public)
         val item = PreparedSigning(epoch, SystemClock.elapsedRealtime() + 90_000, reason.take(100), biometryOnly, message.copyOf(), operation)
         synchronized(prepared) {
@@ -426,7 +442,7 @@ class AndroidSecurity(
             val signature = Signature.getInstance("SHA256withECDSA").apply { initSign(privateKey(handle, true)) }
             prompts.signature(str(net.dmsg.android.R.string.security_confirm), approvalTitle(reason), signature, false) { epoch == cancellation.get() }
                 .run { update("$requestId:$digest".toByteArray()); sign().fill(0) }
-        } finally { synchronized(store) { store.deleteEntry(handle.alias) } }
+        } finally { KeystoreLock.withStore { it.deleteEntry(handle.alias) } }
     }
     override fun cancelPresence() {
         cancellation.incrementAndGet(); prompts.cancel()

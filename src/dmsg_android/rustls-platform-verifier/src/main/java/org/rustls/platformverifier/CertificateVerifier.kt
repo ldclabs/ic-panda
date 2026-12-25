@@ -23,6 +23,7 @@ import java.security.cert.PKIXRevocationChecker
 import java.security.cert.X509Certificate
 import java.util.Date
 import java.util.EnumSet
+import java.util.concurrent.ConcurrentHashMap
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 import javax.security.auth.x500.X500Principal
@@ -111,7 +112,7 @@ internal object CertificateVerifier {
 
         val alias = "root_${mockKeystore.size()}"
         // Throwing here is fine since test roots should always be well-formed
-        val cert = certFactory.generateCertificate(ByteArrayInputStream(root))
+        val cert = certFactory().generateCertificate(ByteArrayInputStream(root))
         mockKeystore.setCertificateEntry(alias, cert)
 
         reloadMockData()
@@ -158,9 +159,12 @@ internal object CertificateVerifier {
 
     // -- End testing requirements --
 
-    private val certFactory: CertificateFactory = CertificateFactory.getInstance("X.509")
+    private fun certFactory(): CertificateFactory = CertificateFactory.getInstance("X.509")
 
-    private var systemTrustAnchorCache = hashSetOf<Pair<X500Principal, PublicKey>>()
+    private val systemKeystoreLock = Any()
+
+    private val systemTrustAnchorCache: MutableSet<Pair<X500Principal, PublicKey>> =
+        ConcurrentHashMap.newKeySet()
 
     @get:Synchronized
     private var systemCertificateDirectory: File? = System.getenv("ANDROID_ROOT")?.let { rootPath ->
@@ -189,10 +193,11 @@ internal object CertificateVerifier {
         certChain: Array<ByteArray>,
     ): VerificationResult {
         // Convert the array of (supposedly) DER bytes into certificates.
+        val factory = certFactory()
         val certificateChain = mutableListOf<X509Certificate>()
         certChain.forEach { certBytes ->
             val certificate = try {
-                certFactory.generateCertificate(ByteArrayInputStream(certBytes))
+                factory.generateCertificate(ByteArrayInputStream(certBytes))
             } catch (e: CertificateException) {
                 return VerificationResult(StatusCode.InvalidEncoding)
             }
@@ -355,7 +360,7 @@ internal object CertificateVerifier {
 
             // Validate the revocation status of the end entity certificate.
             try {
-                validator.validate(certFactory.generateCertPath(validChain), parameters)
+                validator.validate(factory.generateCertPath(validChain), parameters)
             } catch (e: CertPathValidatorException) {
                 return VerificationResult(StatusCode.Revoked, e.toString())
             }
@@ -429,7 +434,9 @@ internal object CertificateVerifier {
                         break
                     }
 
-                    val anchor = loadedSystemKeystore.getCertificate("system:$alias")
+                    val anchor = synchronized(systemKeystoreLock) {
+                        loadedSystemKeystore.getCertificate("system:$alias")
+                    }
 
                     // It's possible for `anchor` to be `null` if the user deleted a trust anchor.
                     // Continue iterating as there may be further collisions after the deleted anchor.

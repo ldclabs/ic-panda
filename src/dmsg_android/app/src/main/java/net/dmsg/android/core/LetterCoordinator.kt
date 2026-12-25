@@ -44,6 +44,17 @@ class LetterCoordinator(private val client: ClientController) {
         private set
     fun rememberLocation(value: LetterLocation, owner: SessionStamp?) { if (owner != null && client.sessionCurrent(owner)) location = value }
 
+    fun loadSavedDrafts() {
+        val loaded = saved.begin()
+        val started = revision
+        client.perform({ core -> parseLetterDrafts(core.letterDrafts().decode()) },
+            key = "letter:drafts", replace = true, quiet = true, onError = { saved.fail(loaded, it) }) { values ->
+            saved.accept(loaded, values)
+            val local = mutable.value.filterKeys { it in dirty || started != revision }
+            mutable.value = values.associateBy { it.id } + local
+        }
+    }
+
     fun refresh(network: Boolean = true) {
         val request = incoming.begin()
         client.perform({ parseLetters(it.inbox(false).json) }, key = "letter:inbox", replace = true, quiet = true,

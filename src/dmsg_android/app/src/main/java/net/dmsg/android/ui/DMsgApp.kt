@@ -244,8 +244,8 @@ import kotlinx.coroutines.launch
                                     when (route) {
                                     "vault" -> {
                                         if (wide) WorkspacePanes(fold, list = { VaultScreen(client, ::select) }, detail = {
-                                            if (selected.isNotEmpty()) DetailPane { SecretScreen(client, selected) { client.vaultDrafts.open(it) } } else EmptyState(str(R.string.text_choose_an_item_3782357), glyph = R.drawable.glyph_vault)
-                                        }) else if (selected.isNotEmpty()) SecretScreen(client, selected) { client.vaultDrafts.open(it) }
+                                            if (selected.isNotEmpty()) DetailPane { SecretScreen(client, selected, browser = browser) { client.vaultDrafts.open(it) } } else EmptyState(str(R.string.text_choose_an_item_3782357), glyph = R.drawable.glyph_vault)
+                                        }) else if (selected.isNotEmpty()) SecretScreen(client, selected, browser = browser) { client.vaultDrafts.open(it) }
                                         else VaultScreen(client, ::select)
                                     }
                                     "messages" -> {
@@ -365,7 +365,7 @@ import kotlinx.coroutines.launch
                                     "file-link-compose" -> FileLinkComposerScreen(client, selected, page.revision, false)
                                     "backup-link-compose" -> FileLinkComposerScreen(client, selected, null, true)
                                     "vault-history" -> VaultHistoryScreen(client, selected)
-                                    "vault-version" -> HistoricalSecretScreen(client, selected, page.revision.orEmpty())
+                                    "vault-version" -> HistoricalSecretScreen(client, selected, page.revision.orEmpty(), browser = browser)
                                     "vault-compare" -> VaultComparisonScreen(client, selected, page.revision.orEmpty())
                                     "conflicts" -> VaultConflictsScreen(client, selected, ::select)
                                     "secret-attachments" -> SecretAttachmentsScreen(client, selected)

@@ -31,7 +31,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextDirection
@@ -55,23 +54,23 @@ fun displayTime(ms: ULong): String = formatDisplayTime(ms)
 /** "Now", "3 minutes ago", "Today at 07:21", "Yesterday at 07:21", or a date and time without seconds. */
 fun relativeTime(ms: ULong, now: Long = System.currentTimeMillis()): String = formatRelativeTime(ms, now)
 
-@Composable fun SecretScreen(client: ClientController, id: String, edit: (VaultItem) -> Unit) {
+@Composable fun SecretScreen(client: ClientController, id: String, browser: (String) -> Unit = {}, edit: (VaultItem) -> Unit) {
     val read by client.vault.detail.state.collectAsStateWithLifecycle()
     LaunchedEffect(id) { client.vault.select(id) }
-    SecretDetailBody(client, id, read, false, { client.vault.select(id) }, edit)
+    SecretDetailBody(client, id, read, false, { client.vault.select(id) }, browser, edit)
 }
 
-@Composable fun HistoricalSecretScreen(client: ClientController, id: String, revision: String) {
+@Composable fun HistoricalSecretScreen(client: ClientController, id: String, revision: String, browser: (String) -> Unit = {}) {
     val read by client.vaultHistory.historical.state.collectAsStateWithLifecycle()
     LaunchedEffect(id, revision) { client.vaultHistory.select(id, revision) }
-    SecretDetailBody(client, id, read, true, { client.vaultHistory.select(id, revision) }) { }
+    SecretDetailBody(client, id, read, true, { client.vaultHistory.select(id, revision) }, browser) { }
 }
 
 /**
  * The item's title, favourite and edit sit in the page bar and the rarer actions in its ⋮ menu.
  * Fields keep their sections; each row copies on tap and reveals inline.
  */
-@Composable private fun SecretDetailBody(client: ClientController, id: String, read: ReadState<VaultItem>, historical: Boolean, reload: () -> Unit, edit: (VaultItem) -> Unit) {
+@Composable private fun SecretDetailBody(client: ClientController, id: String, read: ReadState<VaultItem>, historical: Boolean, reload: () -> Unit, browser: (String) -> Unit, edit: (VaultItem) -> Unit) {
     val item = read.valueOrNull()?.takeIf { it.id == id }
     val state by client.state.collectAsStateWithLifecycle()
     val changing = state.working("vault:edit:" + id)
@@ -158,7 +157,7 @@ fun relativeTime(ms: ULong, now: Long = System.currentTimeMillis()): String = fo
             }
             sections.forEach { fields ->
                 Section(title = fields.first().section.ifBlank { null }) {
-                    fields.forEach { field -> key(item.revision, field.id) { SecretValueRow(client, item, field, historical) } }
+                    fields.forEach { field -> key(item.revision, field.id) { SecretValueRow(client, item, field, historical, browser) } }
                 }
             }
             if (item.notes.isNotEmpty()) Section(title = str(R.string.text_notes_f7df47b)) {
@@ -201,7 +200,7 @@ fun relativeTime(ms: ULong, now: Long = System.currentTimeMillis()): String = fo
  * offers large type and the field reference. The copy icon turns into a tick for two seconds.
  */
 @OptIn(ExperimentalFoundationApi::class)
-@Composable private fun SecretValueRow(client: ClientController, item: VaultItem, field: VaultField, historical: Boolean) {
+@Composable private fun SecretValueRow(client: ClientController, item: VaultItem, field: VaultField, historical: Boolean, browser: (String) -> Unit) {
     var revealed by remember { mutableStateOf<String?>(null) }
     var otp by remember { mutableStateOf<String?>(null) }
     var deadline by remember { mutableLongStateOf(0) }
@@ -209,7 +208,6 @@ fun relativeTime(ms: ULong, now: Long = System.currentTimeMillis()): String = fo
     var tick by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     var menu by remember { mutableStateOf(false) }
     var large by remember { mutableStateOf<String?>(null) }
-    val uri = LocalUriHandler.current
     val haptics = LocalHapticFeedback.current
     val isOtp = field.kind == "otp"
     val readOnly = item.reserved || item.deleted
@@ -301,7 +299,7 @@ fun relativeTime(ms: ULong, now: Long = System.currentTimeMillis()): String = fo
                         Icon(if (shown) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                             str(if (shown) R.string.text_hide_d2e660d else R.string.text_reveal_5917b8a) + " · " + label)
                     }
-                    if (website != null) IconButton(onClick = { uri.openUri(website.toASCIIString()) }) {
+                    if (website != null) IconButton(onClick = { browser(website.toASCIIString()) }) {
                         Icon(Icons.AutoMirrored.Outlined.OpenInNew, str(R.string.text_open_website_2c9debd) + " · " + label)
                     }
                     IconButton(onClick = ::copyValue) { CopyIcon(copiedAt != 0L, str(R.string.text_copy_d6e9651) + " · " + label) }

@@ -175,4 +175,42 @@ class SystemExportStoreTest {
         store.open().use { assertEquals(credential.password, store.plain(it, store.credentials(it).single().id).toString(Charsets.UTF_8)) }
         old.close()
     }
+
+    @Test fun exportKeyPayloadDistinguishesCancellationFromIntegrityFailure() {
+        val header = ExportHeader(
+            id = "ab".repeat(16),
+            installation = "cd".repeat(16),
+            purpose = ExportPurpose.files,
+            account = "ef".repeat(32),
+            created = 1000L,
+            expires = 2000L,
+            count = 1,
+            biometryOnly = false,
+            wrapped = byteArrayOf(1, 2, 3),
+        )
+        val secret = ByteArray(32) { (it + 1).toByte() }
+        val binding = java.security.MessageDigest.getInstance("SHA-256").digest(header.binding())
+        val validPayload = binding + secret
+
+        assertArrayEquals(secret, unwrapExportKeyPayload(header, validPayload, valid = true))
+        assertEquals(
+            "CANCELLED",
+            assertThrows(IllegalStateException::class.java) {
+                unwrapExportKeyPayload(header, validPayload, valid = false)
+            }.message,
+        )
+        val tampered = validPayload.copyOf().also { it[0] = (it[0].toInt() xor 0xFF).toByte() }
+        assertEquals(
+            "INTEGRITY_FAILED",
+            assertThrows(IllegalStateException::class.java) {
+                unwrapExportKeyPayload(header, tampered, valid = true)
+            }.message,
+        )
+        assertEquals(
+            "INTEGRITY_FAILED",
+            assertThrows(IllegalStateException::class.java) {
+                unwrapExportKeyPayload(header, validPayload.copyOf(63), valid = true)
+            }.message,
+        )
+    }
 }

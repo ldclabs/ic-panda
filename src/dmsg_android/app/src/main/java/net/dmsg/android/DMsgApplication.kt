@@ -41,8 +41,10 @@ class DMsgApplication : Application() {
         appScope.launch { runCatching { net.dmsg.android.platform.GooglePush.initializeConsented(this@DMsgApplication) } }
         androidx.core.content.ContextCompat.registerReceiver(this, object : android.content.BroadcastReceiver() {
             override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
+                if (intent.action != android.content.Intent.ACTION_SCREEN_OFF) return
                 net.dmsg.android.platform.ExportFileAccess.lock()
                 net.dmsg.android.platform.AutofillRequests.clear()
+                if (hasMainClient) client.lock()
             }
         }, android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
     }

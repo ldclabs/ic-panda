@@ -117,4 +117,20 @@ class CipherTransferStoreTest {
         assertTrue(runCatching { clean.copy(token = null).valid() }.isFailure)
         assertTrue(runCatching { legacy.copy(token = "34".repeat(32)).valid() }.isFailure)
     }
+
+    @Test fun schedulerSpecsNeverCombinePersistenceWithExpeditedOrUserInitiatedJobs() {
+        for (sdk in 31..36) {
+            val specs = cipherJobSpecs(sdk)
+            assertEquals("sdk=$sdk should have immediate + persisted fallback", 2, specs.size)
+            for (spec in specs) {
+                assertFalse("sdk=$sdk cannot persist immediate job: $spec", spec.persisted && (spec.userInitiated || spec.expedited))
+            }
+            if (sdk >= 34) {
+                assertTrue(specs[0].userInitiated && !specs[0].expedited && !specs[0].persisted)
+            } else {
+                assertTrue(specs[0].expedited && !specs[0].userInitiated && !specs[0].persisted)
+            }
+            assertTrue(specs[1].persisted && !specs[1].userInitiated && !specs[1].expedited)
+        }
+    }
 }

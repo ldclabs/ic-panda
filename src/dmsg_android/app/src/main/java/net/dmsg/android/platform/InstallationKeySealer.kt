@@ -6,7 +6,6 @@ import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import java.io.File
-import java.security.KeyStore
 import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -26,12 +25,11 @@ internal class InstallationKeySealer(
     private val requireUnlocked: Boolean = false,
     private val maxPlaintextBytes: Int = Int.MAX_VALUE,
 ) {
-    private val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
     private val installation: String
     private val alias: String
 
     init {
-        synchronized(lock) {
+        val (loadedInstallation, loadedAlias) = KeystoreLock.withStore {
             check(root.mkdirs() || root.isDirectory)
             val marker = File(root, "installation")
             if (!marker.exists()) {
@@ -39,14 +37,16 @@ internal class InstallationKeySealer(
                 PrivateFiles.atomicWrite(marker, UUID.randomUUID().toString().toByteArray())
             }
             check(marker.length() in 1..128) { initError }
-            installation = marker.readText().also { check(UUID.fromString(it).toString() == it) }
-            alias = "${context.packageName}.$aliasNamespace.$installation"
+            val id = marker.readText().also { check(UUID.fromString(it).toString() == it) }
+            id to "${context.packageName}.$aliasNamespace.$id"
         }
+        installation = loadedInstallation
+        alias = loadedAlias
     }
 
-    private fun key(create: Boolean): SecretKey = synchronized(lock) {
+    private fun key(create: Boolean): SecretKey = KeystoreLock.withStore { store ->
         if (requireUnlocked) check(!context.getSystemService(KeyguardManager::class.java).isDeviceLocked) { "DEVICE_LOCKED" }
-        (store.getKey(alias, null) as? SecretKey)?.let { return it }
+        (store.getKey(alias, null) as? SecretKey)?.let { return@withStore it }
         check(create && !File(root, sentinelFile).exists()) { missingKeyError }
         val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
             .setKeySize(256)
@@ -77,9 +77,5 @@ internal class InstallationKeySealer(
             updateAAD(aad(scope))
         }
         return cipher.doFinal(bytes, 12, bytes.size - 12)
-    }
-
-    companion object {
-        private val lock = Any()
     }
 }
